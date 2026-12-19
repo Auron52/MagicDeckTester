@@ -1,0 +1,760 @@
+# Triple Triad: the preparation cross product (memory AND branching)
+
+Owner: Claude session of 2026-12-18 (Triple+Coin takeover). Branch `wip/triple-prep-branching-20261218-claude`
+(from b76b95801, the tutor tip the landing batch carries). Checkpoint for this work stream.
+
+## USER direction (2026-12-18, verbatim)
+
+> "4.3 GB is nowhere near the limit and the first few GB is expected. The real question is where the rest is coming from."
+> "Are there heavy branches for Triple Triad? We might want to tackle those if so."
+> "We especially need some good heuristics to cover our tutor branches. My experience is that often branching causes high memory usage, so what you said makes sense."
+> "Though we should perhaps have a more general answer that handles this memory problem since we won't always be able to rely on heavy prunes in say 1v1 mode."
+> "But, if anything, I'm just saying we should do both, because we need the additional prunes for performance reasons even if memory is under control."
+
+> "For (a) not being byte identical is okay. However, I'm a bit leery of your comment about unlimited depth. I very much want any changes to retain the quality and use the budget effectively. This means that a high finite budget is going to the same as unlimited and a highish finite budget will explore most of the same lines. We don't want to cut any lines except those that are relatively low value and hence don't reduce the average to skip even under budgeted play. Also, I don't get why elf untaps are searched. Those should be treated as part of the mana engine and not searched."
+
+> "Yes, fetch activations should also not be hitting us hard. In fact in this deck I would only consider holding if we have a topdeck setup that we don't want to disturb."
+> "And fetch searches shouldn't be too difficult to prune either."
+> "Although the fetch choices are not 100% obvious because there are 4 relevant colours. That said, they are usually not too difficult, since we only need 2 forests, 3 red, 2 blue and 1 white in the ideal situation. The forests are usually a priority up front. At the start landing Triple Triad and sometimes One with the Multiverse is the priority, so we would target whatever we are likely to drop first. If we have the option there we would also get white while doing so. Only rarely do we target blue for One with the Multiverse early. I more often find myself using an Enlightened Tutor with Triple Triad already out."
+> "White is a good thing to get as the second priority or when we have the option to get it as well as the Red or occasionally Blue mana."
+> "Forests are important up front, though, as we are heavily reliant on Green acceleration. So unless we already have the forests we need that is the place to start."
+> "As a side note, the land enchantments should be stacked on a forest (preferably a stomping ground or the like) to get the best use of untaps."
+
+Tutor prune questions (Q1-Q3, asked 2026-12-18 ~11:40 UTC):
+> Q1 (fail-to-find when a legal target exists): "Yes, that sounds good. The find nothing option is worse than not casting except because of clairvoyance. Arguably you could say because of cards you know about on top, but this deck doesn't run Brainstorm or other cards that like to stick junk on top."
+> Q2 (Enlightened with Triad held, not out -> the mana Aura that most advances Triad, plus One with the Multiverse): "That makes sense. One with the multiverse search is probably not great, though, unless you can cast it more easily than the Triple Triad."
+> Q2 follow-up: "The ease of casting is more about colours than anything else. The bigger thing is that Triple Triad into Enlightened tutor for One with the Multiverse is an easier way to get out One with the Multiverse. That said, if you can actually cast one after the other (and start dropping threats instead of more enablers) I could see a use for having both in hand."
+> "But most redundant search-to-top effects should just be used to drop something for free with Triple Triad."
+> "I also just realized that the opponents have cards. I suppose those should be castable."
+> "All that said, Enlightened Tutor is the weakest of the search-to-top effects. If we use it early, but have any other effects available (especially Congregation at Dawn) we don't need to retain it."
+> "With Worldly Tutor it might still be helpful as one Emrakul will not lethal on its own and the One with the Multiverse can cash any Emrakul (or other tough eldrazi in hand) into a card on the field."
+> "Yeah, it should always get something powerful that will end the game earlier if we can drop something for free. The whole creature list would be a poor choice."
+> "I would skip Platinum Emperion unless nothing else is available."
+> "No, that applies to the creature searching tutors. Enlightened Tutor should consider its only creature unless it has an Emrakul deployment from hand with One with the Multiverse kind of plan."
+> "And, to be clear, if you have one with the Multiverse already out, you would probably want the Emperion as you can already cast something for free."
+> "If you have no Triple Triad or One with the Multiverse you should get one."
+> Congregation (Q3): "That's a good question on Congregation. I essentially always hold it, but I could see an argument in the situation where you know you can bring the engine online in the next couple of turns. Potentially you could even get an Arbor Elf to play next turn and enable it the turn after. So you obviously want emrakul to be dropped by Triad or One with the Multiverse. The question would be which other creatures you want in hand. If you are dropping One with the Multiverse (or have a plan to do so) extra Emrakuls are the obvious choice. If Triple Triad you would prefer something you can actually cast on the turn when Emrakul drops, to go for lethal."
+> "So it would be a hold unless you have a setup in mind."
+> On searching the package order: "We don't want to search it. That makes no sense. The Elf should always go first if we need it. If we don't need it don't get an elf."
+> "The threats should always come later, unless we would draw them rather than Triad cast them into play. So Emrakul we need to be a bit careful that it ends up on top after we play triad. So really the "threat to draw" is the one we need to place correctly."
+> "But with One with the Multiverse you can just spam Emrakuls after we believe it will be active." / "Because they are castable no matter where they are."
+> "Naturally, you might still need the Elf first if we are casting One with the Multiverse and need the mana."
+> "In the One with the Multiverse play we might even want to consider the 3-turn horizon. i.e. Draw Elf, Elf, Emrakul and play one with the multiverse."
+> "Keep in mind it is not 2 mana short. It is two untaps short."
+
+So: (A) a GENERAL memory fix that does not rely on prunes, and (B) provider tutor prunes for speed.
+
+## Where the memory is (measured)
+
+Standard1000 recipe (`mtg-analyze "Triple Triad.cod" --seed 2215001`, d5 b20 max_turns 8), 32 workers.
+glibc: RSS 19 GB at 4 min, host swapping; MemReport pools held only ~154 MB.
+
+jemalloc heap profile (`build/scratch/claude-triple/memprof-32w/`, `jeprof --inuse_space`), 10.2 GB live:
+* 93% under `MainPreparationPlans` (via `EnumeratePlansWithLand`);
+* 52% of the total inside rollouts (`SimulateToEnd -> RolloutPreCombatSolve -> SolveWithLookahead`), 38% in
+  `ApplyPlanDirect -> RunNativeMainContinuation`; each nested level holds its own list.
+* Top self sites: base enumeration emission (2.2 GB), vector insert/copy (3 GB), `PbLazyAppend` (0.9 GB).
+
+It is not cache, fragmentation or a leak: it is live candidate lists.
+
+## Why: the list is a SUM over preparation endpoints
+
+`MainPreparationLive` holds in almost every Triple main phase: an untapped Arbor Elf (untap a land), an
+uncracked fetch, or anything on the stack. `MainPreparationPlans` then DFS-explores every response script
+(taps, Elf untaps, fetch cracks with target pins, tutor resolutions with target pins, spells), and at
+EACH completed endpoint runs the full base enumeration, concatenating all of them into ONE candidate list:
+
+    candidates(node) = U_e { script_e + p : p in base(board_e) }
+
+Every nested search level does the same, so memory ~ depth x endpoints x |base|. Codex's ~20 storage
+compactions (lazy fans, compact tutor runs, pooled prepared-action rows, shared prototypes) shrink the
+bytes per plan; none changes the product, which is why each fixed one game and the next one failed.
+
+`MTG_PREP_CENSUS=4` run (`build/scratch/claude-triple/prepcensus-32w/`, ~2 min, 32 games, stopped at 11 GB):
+* 13,485 preparation calls with >200 DFS children; endpoints per call p50 33, p90 198, p99 1,597, max 8,475;
+  1.44M endpoints in total, each one a full base enumeration.
+* Endpoint scripts' last choice: Pass 1.37M, TutorResolve 884k, LandSearch 125k. DFS children: Pass 11.8M,
+  Activation (Elf untap / fetch) 9.05M, TutorResolve 6.86M, LandSearch 2.0M, Spell 1.66M, Mana 0.85M.
+* Lists over 100k: all at depth 1 (rollout solves), largest 1,006,822 candidates from 118 endpoints
+  (~8.5k plans per endpoint); 4 of the 10 were built with the node's budget ALREADY EXHAUSTED.
+* 9,190 of the calls are greedy (`Solve`, depth 0) rollout calls: those keep one plan per endpoint, so
+  they cost CPU (the DFS) but little memory.
+
+## (A) General fix: make preparation a search PLY, not a list prefix
+
+Proposal: when preparation is live, the host's candidate list is the ENDPOINTS (plus the no-preparation
+branch), not their union of base lists. Searching an endpoint = apply its script, then run the ordinary
+main-phase search at `board_e` (same turn, same depth; preparation closed for that window), and drop
+that list before the next endpoint. The endpoint's value is the best of its own search, so the node's
+value at unlimited budget is max over endpoints of max over plans: the same set of lines, nothing
+unfindable (USER budget rule). Memory per level becomes O(#endpoints + one endpoint's list), i.e.
+depth x width instead of depth x width^2, at every budget including b0, and independent of any prune.
+It is also the shape a 1v1 priority window needs: each priority decision is a node, never a prefix
+fanned into the next node's list.
+
+Second effect (performance): base enumeration then runs only for endpoints the budget actually
+visits. Today every endpoint is enumerated even where the budget is already exhausted.
+
+Costs and open design points:
+* It changes budgeted play (endpoint order and the per-endpoint budget share decide what a finite budget
+  reaches). Validate as a play change: smoke/regression GT accept plus a Triple held-out A/B, and the
+  slower-game recovery at d8 b0. Endpoint ORDER is the lever: rank by a cheap static read of board_e
+  (or by budget-staged waves, the sanctioned shape: wave 0 = no-preparation branch plus best-ranked
+  endpoints). The search over endpoints is a real search, so no greedy pick is introduced.
+* The executor follows the chosen endpoint's script and then RE-SOLVES at board_e (a real decision with
+  its own budget), as breakpoints already do.
+* Exact alternative considered and NOT recommended: keep the union list but hold each endpoint as a
+  regenerable block (compact order keys + re-run base on access). Exact, but every whole-list
+  consumer (several `PbLazyMaterialize` sites, the idle-pass appenders, ordering) would need auditing.
+  It keeps the CPU cost of enumerating every endpoint and reproduces the per-case work Codex did.
+
+### (A) implementation plan (2026-12-18, branch `wip/triple-prep-ply-20261218`, flag `MTG_PREP_PLY`, default OFF)
+
+Settled after reading the code:
+* **Emission (`MainPreparationPlans`).** The root's own no-preparation list (empty-stack root) is emitted
+  first and unchanged, so "do nothing more" and every ordinary plan stay listed. Each surviving endpoint
+  (after the DFS, the unspent-tap / mana-run / pool-dominance folds and the emit cut, all unchanged)
+  becomes ONE stub plan: `main_preparation = script_e`, no actions, `land_decided`, and
+  `prep_ply_depth = the enumerating host's remaining depth` (new int8 in Plan's tail padding; >0 marks a
+  stub). Terminal endpoints (a script that wins or loses) keep their old terminal plan. Only searched
+  hosts get stubs: `greedywindow::t_depth > 0`, `t_main_continuation` live, not while a breakpoint
+  continuation list is being built (`g_bp_enum_depth > 0`: those plans are applied by
+  `apply_continuation_plan`, which has no stub hook yet), and not from the greedy `Solve` (depth <= 0,
+  the permitted horizon policy, which already keeps one plan per endpoint).
+* **Cheap read for ORDER only.** Each endpoint's base list is enumerated once, transiently, and the stub
+  takes `value` / `wins_this_turn` of that list's first plan under `MoveOrderLess` (the order the hosts
+  already sort by), then the list is dropped. FSLine hosts therefore place a stub where its best plan
+  sorted in the old union; SolveWithLookahead keeps emission order (as before). Memory per call becomes
+  O(one endpoint's list), not the sum.
+* **Evaluation (`ApplyPlanDirect`).** A stub is applied as: discard the armed pre-plan share; on a copy,
+  apply `script_e`; run `SolveWithLookahead` at `board_e` with preparation CLOSED for that window
+  (`PrepClosedScope`: `EnumeratePlansWithLand` / `EnumeratePlansM2Memoized` return the base list for
+  exactly that board+phase key, as the old endpoint enumeration did); then apply the merged plan
+  `script_e + chosen` through the ordinary `ApplyPlanDirect` -- byte-for-byte the apply path the old
+  union's entry took. Nested depth = `min(stub.prep_ply_depth, current host pass depth)`, so pass k of a
+  SolveWithLookahead host evaluates a stub at the same fidelity it scores its own candidates (k+1), and a
+  stub returned to a rollout is evaluated at the depth of the host that chose it. Breakpoint report
+  channels are cleared after a stub apply (the nested search already fanned the endpoint's breakpoints;
+  the host must not make bp variants of a stub).
+* **`RunNativeMainContinuation`** (mid-plan priority, stack non-empty, no root list) gets the same
+  treatment: a returned stub is resolved by a closed nested solve on a copy, and the merged plan is
+  handed to the existing `apply` callback.
+* **Executor:** unchanged. It already commits only the FIRST choice of a chosen script
+  (`MainPreparationRestart`) and re-solves on the actual board, so a chosen stub plays out as before.
+* **Unlimited budget:** the candidate set of a node is base(root) + {stubs}; a stub's value is the best
+  of the full search of base(board_e) at the same depth, i.e. max over endpoints of max over plans --
+  the same lines. Finite budget: the root list is scored first, then stubs in the old order; a stub's
+  nested search spends the shared decision budget like the old in-list entries did.
+* **Known differences / forks (USER-visible):** (1) the nested evaluator is SolveWithLookahead even under
+  an FSLine host (the `RunNativeMainContinuation` precedent); (2) the host's branch-and-bound cutoff is
+  not passed into the nested search; (3) the endpoint base is enumerated twice when the stub is scored
+  (cheap read + nested root). None changes what is findable at an unlimited budget.
+
+### (A) results (2026-12-18, binary d79e53d4e + test-only change, `build/scratch/prepply/`)
+
+Compiled clean (sizeof(Plan) pin unchanged). `mtg-test` 5245/5245 with `MTG_PREP_PLY` unset and with `=1`.
+The three "prep ply:" cases pass; the unlimited-budget case now also asserts that the fixture's kill needs the
+preparation (Thalia-taxed Bolt via the Satyr's Foundry untap), so the stub path is what finds it. 8-game smoke
+(flag on, seed 2215001, d5 b20 T8, 2 threads): no logic_error, avg 5.50, 6:49, peak 1.43 GB.
+
+A/B, both arms in one heavy.lock slot, same binary, 64 g, seed 2215001, d5 b20 T8, 32 threads, census on:
+
+| arm | avg win turn | unwon | wall | peak RSS | listed tails (endpoint plans) | stubs / stub searches | prep children | base calls |
+|---|---|---|---|---|---|---|---|---|
+| off (`MTG_PREP_PLY=0`) | 5.2969 | 3 (gi 24, 39, 63) | 779 s | 16.98 GB | 89.37M | 0 / 0 | 4.94M | 925K |
+| on  (`MTG_PREP_PLY=1`) | 5.2969 | 3 (gi 24, 39, 63) | 758 s | 14.84 GB | 0.63M | 568K / 646K | 3.17M | 610K |
+
+* The off arm reproduces the combined A/B's "all" row exactly (5.2969, same unwon).
+* **Per game: all 61 won games win on the same turn in both arms.** No game is slower, so the d8 b0 recovery
+  check has nothing to recover. Internals did move (units per game differ, e.g. gi21 8.07M -> 9.75M,
+  gi52 1.01M -> 1.57M, gi6 3.72M -> 2.40M, gi18 4.36M -> 3.16M). Slow-game (>30 s) CPU 3945 s -> 3703 s.
+* **Memory:** the listed preparation union fell 142x (89.4M -> 0.63M entries), but peak RSS fell only
+  2.1 GB (-13%). So the union was no longer the dominant peak-RSS holder on this binary: most of the
+  remaining ~14.8 GB is elsewhere (next step: per-game RSS / heap profile of the slowest games gi21, gi10).
+* Default stays OFF in the code. Recommendation: ON. At an unlimited budget it finds the same lines (see the
+  plan above), and on this sample it is outcome-identical with less memory and wall time. Flipping it is a
+  play change: accept smoke/regression GT for Triple.
+
+### (A) memory: where the remaining ~14.8 GB peak goes (2026-12-19, flag ON)
+
+Instruments (scratch `build/scratch/prepply/mem/`): single-game repros at 1 thread with RSS sampled every 2 s;
+the 64-game batch with jemalloc preloaded (RSS sampled); the same batch on the Profile binary with a jemalloc heap
+profile dumped at every new peak (`prof_gdump`, 1 MB sampling), read with `jeprof`; `MTG_AXIS_TRACE=250000` on gi10
+and gi21.
+
+* **It is a concurrent spike, not the tail, not caches, not the allocator.** The batch peak comes at ~140-200 s, while
+  most of the 32 games are in flight. The rest of the run sits at 2-4 GB and the tail at 1.6 GB. jemalloc peaks at
+  15.0 GB against glibc's 14.8 GB, so retained free memory is not the cause.
+* **Single games:** gi21 peaks at 3.57 GB and gi10 at 3.91 GB (1 thread). Each peak is a spike of a few seconds over
+  a 0.4-1.3 GB baseline, and RSS drops back as soon as one candidate list is freed.
+* **Holders at the batch peak** (jemalloc live total 15.05 GB; inclusive bytes):
+
+  | holder | bytes | bounded? |
+  |---|---|---|
+  | `AppendSubdecisionAxes` axis clones (Plan member copies 4.29 GB + list growth/realloc 3.82 GB) | 8.16 GB | no: scales with the list |
+  | core enumeration lists (`EnumeratePlansWithLandUncachedBody` copies 1.85 GB, `EnumeratePlansCoreOnBoard` reserve 1.18 GB, emplace 0.62 GB) | ~3.7 GB | no |
+  | preparation prepared-action prototypes (`PbLazyCompactPreparedActions` / `PbPlanPrototypes::push_back`) | 2.04 GB | no |
+  | TT, FSL pool, plan cache, tier-1/2, memos, interning | < 0.5 GB | yes (MemBudget) |
+
+  86% of the peak sits under `MainPreparationPlans` -> base enumeration. That is mostly the stubs' cheap ORDER read,
+  which enumerates each endpoint's base list in turn, plus the nested stub roots. Each one is a single board's list.
+* **The big lists** (`MTG_AXIS_TRACE`) are 260K-475K plans at turn-6/8 boards with up to 9-10 actions per plan:
+  One with the Multiverse x2 plus three Triple Triads, or Triad-stolen permanents (Emiel the Blessed, Kitchen, a Clue).
+  On the turn-8 tutor boards 236K of 357K plans are tutor-axis clones (`tutor_choice`). The 475K turn-6 list has no
+  tutor clones: it is the core cast/activation enumeration itself.
+* **Ruled out:** the legend-keep turn twin. A fetchland plus an Ulamog paired as an "entry route", but that twin is
+  rarely live in Triple. Scoping land-only routes to legendary lands (`MTG_LEGEND_KEEP_LAND_ROUTE_SCOPE`, a sound
+  identity fold, committed separately) left the peak at 14.97 GB and every game's turn unchanged.
+
+**Proposed fix (not implemented; exact, budget-independent):** build axis clones as LAZY FANS when they are created,
+not as materialised plans. `PbLazyLayout` already holds a tutor run as one prototype plus a pin list
+(`kFanTutorRun`). But `PbLazyCompactTutorRuns` runs only after every axis has cloned the materialised list ("compress
+only FINAL tutor clones"), so the transient peak still holds every clone. Emitting the tutor axis (and the other
+pin-only axes) as fans at the source keeps the list identical through `CandSeq`, checked by
+`MTG_PB_LAZY_CANDS_VERIFY`, and cuts no line. Every later axis must then treat a fan prototype the way the legend
+twin and the soulbond twins already do. Second target: the core lists of 300-475K plans, by streaming the
+enumeration or interning action sequences instead of holding a vector of actions per plan.
+
+### (A) memory: lazy tutor fans at the source (2026-12-19, commits 9c3e91390 + b700bfa6c)
+
+**What changed.** The tutor index axis now emits one `kFanTutorRun` fan per tutored plan (prototype + pick codes)
+whenever the caller requests a lazy layout, instead of copying one full Plan per pick and compacting at the end
+(`MTG_PB_LAZY_TUTOR_FAN`, default ON; `=0` restores the eager clones). Every later axis whose base-only filter does not
+skip `tutor_choice` calls a barrier first, inside its own gates. The barrier materialises the layout only when some
+tutor fan's prototype passes that axis's filter. A clone passes exactly when its prototype does, because they differ
+only in `tutor_choice`, which none of those filters read. Mid-axes materialisation remaps the put-back and dig-twin
+stamp lists through `FullOf`.
+
+**Identity.** The lists were compared with `MTG_PB_LAZY_CANDS_VERIFY`: 17 decks x 6 games plus Triple Triad's 8, and
+two new unit fixtures (plain tutor plans, and a tutor x Ponder cross product). The Triple 64-game arms are per-game
+identical (same `[win] gi wt` lines) across lazy fans on, lazy fans off, and the pre-change baseline, in both
+preparation modes. `mtg-test` passed 5249/5249 with `MTG_PREP_PLY` unset, with `=1`, and with VERIFY on.
+
+| arm (64 games, seed 2215001, d5 b20 T8, 32 thr) | avg | unwon | wall | peak RSS |
+|---|---|---|---|---|
+| baseline PREP_PLY=1 (binary 946b27076) | 5.2969 | 24/39/63 | 758 s | 14.84 GB |
+| PREP_PLY=1, lazy tutor fans | 5.2969 | 24/39/63 | 839 s* | 15.20 GB |
+| PREP_PLY=1, `MTG_PB_LAZY_TUTOR_FAN=0` | 5.2969 | 24/39/63 | 848 s* | 15.00 GB |
+| baseline PREP_PLY=0 | 5.2969 | same | 779 s | 16.98 GB |
+| PREP_PLY=0, lazy tutor fans | 5.2969 | same | 832 s* | 16.60 GB |
+
+\* Contended: 2-slot unit-test runs and builds ran beside these arms, so wall time does not compare with the
+baselines.
+
+**The peak did not move, and the data says why.** Over the whole run only about 2.7M tutor clones stayed lazy, against
+about 520M cast-trigger and other clones that were already lazy. The turn-6 lists of 260K-475K plans hold no tutor
+clones at all, and the turn-8 tutor lists were already compacted by `PbLazyCompactTutorRuns` before the next axis
+copied them. So the change is an identity-preserving clean-up of the turn-8 transient, not the peak fix. It is kept
+(sound, default ON) per the collapse rule.
+
+**A defect predating this branch (fixed in b700bfa6c).** VERIFY flagged Triple Triad seed 2215001 gi0 T5: the eager
+list had 398 entries and the lazy list 208. It reproduces with tutor fans off. The cause: the dig axis's base-only
+filter does not read `cast_trigger_target_choice`, so the EAGER list gives every cast-trigger target clone its own
+no-dig twin, while the lazily held cast-trigger fan (`MTG_TRIPLE_LAZY_CTT`) was invisible to it. Shipped play was
+therefore missing the no-dig world of every target clone whenever a dig source met an Ulamog fan. The fix materialises
+before the dig axis when a fan's prototype is covered, with a unit fixture (Ulamog board plus Horizon Canopy). It can
+move Triple Triad play where that happens. In the 64-game arm it materialised 246 times and moved no game: avg
+5.2969, the same per-game turns, 14.91 GB peak, 864 s contended. Blood Sun has no dig source and is unaffected. With the fix, VERIFY over Triple Triad's 8 games (seed 2215001) reads MISMATCH=0 (169,478 lists, 37.3M entries). The
+other 16 decks were already at 0 before it (6 games each, seed 4410001).
+
+**Where the peak goes now** (jemalloc heap profile at the run's last new peak, `prof_gdump`, 15.16 GB live, binary
+9c3e91390 without the dig fix; `build/scratch/claude-lazy-fans/peak_{flat,cum}.txt`):
+
+| holder (inclusive) | bytes |
+|---|---|
+| `MainPreparationPlans` -> base enumeration (`EnumeratePlansWithLandUncachedBody`) | 12.2 GB |
+| ... of it `PbAxesAndTwins` / `AppendSubdecisionAxes` | 7.9 GB (Plan copies 4.2 GB) |
+| ... `PrepPlyMerge` / `PbLazyCompactPreparedActions` (prepared-action prototypes) | 1.9-2.0 GB |
+| ... core enumeration (`EnumeratePlansCoreOnBoard`, `PlainOdometerDfs`) | ~2.5 GB |
+| `AIEngine::BottomCards` mulligan rollouts (under the same stacks) | 2.7 GB |
+
+**The doubling, located.** `MTG_AXIS_TRACE=150000` on gi10 shows each big turn-6 list arriving at the axes at about
+HALF its size and doubling between the `pre-vial` and `pre-sweep` trace points: 237,840 -> 475,581,
+183,264 -> 366,429, 169,512 -> 338,925 (each n -> 2n - 99). The earlier reading ("the 475K list is the core
+enumeration itself") was wrong: the core list is 238K. The doubler is the OPTIONAL ETB COUNTER axis (confirmed with
+`MTG_TRACE=etbcounter`: `etb-counter axis -> 237741 variants` on the 237,840 list, 183,165 on the 183,264 one;
+`build/scratch/claude-lazy-fans/g10etb.txt`). With a Triad-stolen Emiel the Blessed on the battlefield (`watcher`),
+it gives EVERY plan with a non-empty action list a twin (`etbcounter_choice` = the opposite answer), including plans
+where no creature enters, whose twin is inert.
+
+**Proposed next cut (not implemented).** (1) a sound identity fold, twinning only plans in which a
+creature can enter under the active player (an inert twin reaches its base's state, so dropping it loses no line);
+the hard part is a conservative "can a creature enter" test (casts, puts, tokens, reanimation, flicker, Triad's stolen
+cards). (2) Independently, a lazy EDIT TWIN: an entry that is "base i with one field set", held as an index, not a
+Plan copy. Per-base fans of n=1 (today's prototypes) save nothing, because the prototype is itself a full Plan. Either
+way it is exact through `CandSeq` and checked by VERIFY.
+
+### (A) memory: the ETB-counter twin (2026-12-19, branch `wip/triple-prep-ply-20261218`)
+
+**The doubling.** With a Triad-stolen Emiel the Blessed on our battlefield, the optional ETB counter axis gives every
+base plan with an action one twin (`etbcounter_choice` = the provider default's opposite): 237,840 -> 475,581 on the
+gi10 turn-6 list. Two changes, both default ON:
+
+**(a) The inertness test (`MTG_ETBC_TWIN_INERT`, a sound identity fold).** The pin's only reader is FireEtbWatchers'
+optional-counter loop, which runs only when a creature enters under the payer's controller. A plan inside whose apply
+no creature can enter gets no twin. The test is a proof that fails toward keeping the twin: reviewed per-definition
+bytes (`CardDefinition::etbc_*`, `EtbcInertBytesFromJson`, JSON key/template/type/keyword whitelists) for the board
+(battlefield, every graveyard, the library's lands), and per plan only casts and land plays of noncreature cards that
+neither draw nor put anything onto the battlefield; a preparation stub, an unknown Action kind, a creature, a draw or a
+definition-less permanent keeps the twin. A top-play permission (One with the Multiverse) is admitted only for a plan
+that leaves the library top alone, since a changed top can be a castable creature whose breakpoint continuation runs
+under the pin. `MTG_ETBC_TWIN_INERT_VERIFY=1` keeps each would-be-dropped twin marked (pin + 2) and counts any read of a
+marked pin as a MISMATCH.
+
+**Census (gi10, seed 2215011 gi 10, PREP_PLY=1).** The test is sound but finds almost nothing to drop where it
+matters. On the turn-6 lists it called 34 of 49,425 and 34 of 76,029 twins inert. The 237,741-twin list keeps every
+twin: a Clue token (no definition) is on the board, and even without it the plans cast creatures (the commonest
+reasons: Terastodon, Platinum Emperion). The turn-7 rollout lists play a land from the top under One with the
+Multiverse (genuinely live: the next top can be a creature). So (a) is not the peak fix.
+
+**(b) The twins as compacted action rows (`MTG_PB_LAZY_ETBC_TWINS`, identity-preserving).** The twins were held as
+full Plans for the whole life of the list, because `PbLazyCompactPreparedActions` refused any plan with
+`etbcounter_choice >= 0`. The refusal protected SolveWithLookahead's arming check for the ETB-counter fold, which looked
+for a twin in the real vector only (FSLineWin already read the prototypes). That check now reads the prototypes too,
+so a twin is compacted like any other plan: an interned shell plus a row of pooled action indices that shares its
+base's pool entries. The materialised list is unchanged at every index, and both hosts arm (and materialise for) the
+fold exactly when they did.
+
+**Results** (64 games, seed 2215001, d5 b20 T8, 32 threads, `MTG_RSS_CAP_GB=17`, each run alone under heavy.lock;
+`build/scratch/claude-etb-twin/ab/`; base = binary of a2bb11964, new = ba0f286ab). All six arms are per-game identical
+(the same `[win] gi wt` lines; avg 5.2969 everywhere). `mtg-test` 5252/5252.
+
+| arm | PREP_PLY | avg | wall | peak RSS |
+|---|---|---|---|---|
+| base | 1 | 5.2969 | 826 s | 15.16 GB |
+| (b) only (`MTG_ETBC_TWIN_INERT=0`) | 1 | 5.2969 | 820 s | 15.01 GB |
+| (a)+(b) (defaults) | 1 | 5.2969 | 813 s | 15.29 GB |
+| base | 0 | 5.2969 | 837 s | 16.56 GB |
+| (b) only | 0 | 5.2969 | 836 s | 16.49 GB |
+| (a)+(b) | 0 | 5.2969 | 830 s | 15.70 GB |
+
+**VERIFY** (`MTG_ETBC_TWIN_INERT_VERIFY=1`, the same 64 games, PREP_PLY=1): 616 twins called inert and kept marked,
+**MISMATCH 0** (no marked pin was ever read); 3,342,291 kept. The kept reasons over the whole run: a Clue token on the
+board 841,814; a fetch land drop (Wooded Foothills) 732,458; Terastodon cast 697,440; casting Triple Triad from the top
+under One with the Multiverse 506,880; Emrakul cast 420,096; Arbor Elf 65,028. So (a) is sound and nearly idle here.
+
+**Reading.** Identity holds, but the peak barely moves (within the run-to-run spread of a single peak sample; the
+(a)+(b) PREP_PLY=0 arm's 0.86 GB drop is one sample, not established). So the twins held whole in the compacted lists
+were NOT what sets the peak. The likely reason: both hosts MATERIALISE the whole list whenever it holds an ETB-counter
+twin (the EtbcFold arming checks), so the list being searched is full-size, twins included, whatever its storage; and
+the transient during the axis (base + full twin copies, before the end-of-preparation compaction) is unchanged. The
+next step is a heap profile of the new binary at its peak to see whether the twin copies are still the holder and in
+which frame; making EtbcFold work on the lazy view (no materialisation) would be the change if so.
+
+#### Follow-up: where the twin memory actually is (2026-12-19, same branch)
+
+**The 64-game peak is not a twin measurement.** The ETB-counter twins exist in ONE of the 64 games: gi10 (seed
+2215011), the only game with a Triad-stolen Emiel (EDF is the only pool deck holding Emiel). The single-game census and
+the whole 64-game VERIFY count the same 3.55M twins. A jemalloc heap profile of the 64-game run at its high-water mark
+(15.5 GB, `build/scratch/claude-etb-twin/prof/`) holds lists of every game: the bulk is base plans' action vectors and
+prepared-row prototypes under MainPreparationPlans / PrepPlyMerge, not twins. So no twin change can move that number much,
+and the table above shows exactly that.
+
+**gi10's own peak IS the twin step.** Heap profile of gi10 alone (`prof10a/`, --threads 1): 3,223 MB live at the high-water
+mark, of which 1,397 MB the base plans' action vectors, 988 MB the twin copies (`TurnSolver::Plan v = p` in the axis),
+224 MB the axis's side vector of twin shells (which exists only while the axis runs) and 224 MB the list's own buffer,
+all under PrepPlyMerge's nested search (a stub's endpoint list, which MainPreparationPlans never compacts). The side
+vector being live proves the high-water mark is taken inside the twin step on the biggest list.
+
+Three identity-preserving changes, all default ON:
+
+* **`MTG_ETBC_FOLD_VIEW`: EtbcFold over the lazy view.** Both hosts materialised the whole candidate list for the fold
+  whenever it held a twin. `EtbcFold::BuildView` builds the same index (same multimap, same insert order, same probe) by
+  reading entries through the `CandSeq`; the pin is read off the prototype, so non-twins are never synthesised. The
+  materialisation trace (`MTG_PB_LAZY_MAT_TRACE`) on the 64-game run now shows no large materialisation at all (the
+  largest is a ~6.7K-entry dig barrier).
+* **`MTG_PB_LAZY_ETBC_TWINS_EARLY`: twin rows at the twin step.** `PbAxesAndTwins` compacts the twin runs (only them,
+  each run's first twin kept real) once every axis has run, for every lazy Triad list, so the lists outside a main
+  preparation (the stub's nested lists, rollouts) stop holding full twins for their lifetime. A list MainPreparationPlans
+  later compacts carries the rows through.
+* **`MTG_ETBC_TWIN_INPLACE`: no side vector.** The twins are copied straight onto `all` after one reserve to exactly the
+  capacity the old insert gave (libstdc++: size + max(size, n)), which removes the side vector's shells and the moment the
+  insert held old buffer, new buffer and side vector at once.
+
+**gi10 single game** (seed 2215011 gi 10, PREP_PLY=1, d5 b20 T8, one thread, `MTG_RSS_CAP_GB=17`, same Release binary,
+glibc; every arm `[win] gi=0 wt=6`, identical fold stats `la_cand=140, read_pin=160, hit_bp=20`):
+
+| arm | peak RSS | wall |
+|---|---|---|
+| all three off (the (a)+(b) behaviour) | 3.92 GB | 9:43 |
+| `INPLACE` only | 3.50 GB | 9:42 |
+| all three on (defaults) | 3.55 GB | 9:56 |
+
+So INPLACE takes ~0.4 GB (~11%) off the game's peak; VIEW and EARLY leave the PEAK where it is (it is the twin step itself,
+before either acts) and cut what the lists hold afterwards. The 50 MB between the last two rows is within glibc's
+run-to-run spread for one peak sample. `MTG_PB_LAZY_CANDS_VERIFY=1` on gi10: 10,634 lists, 62.0M entries, MISMATCH 0.
+
+**64 games** (the recipe above, binary of 5c8e23346, defaults; each run alone under heavy.lock): PREP_PLY=1 828 s,
+15.49 GB; PREP_PLY=0 837 s, 15.33 GB. Both per-game identical to every earlier arm (avg 5.2969); `mtg-test` 5253/5253, and as expected (twins in
+one game of 64) within the spread of the table above.
+
+**What would take the rest (the 988 MB of twin actions).** The twins would have to be born as rows (or as a marker on the
+base) inside the axis. That is the tutor-fan shape (a lazy block at the list end) and it inherits that shape's audit:
+every axis that runs after the ETB-counter axis and does not skip `etbcounter_choice` (or edits entries in place: the
+wave-0 clear, the no-dig base mark) must either handle the block or materialise it first, or the lazy list stops being
+the eager list. Most later axes skip twins (`PlanIsAxisVariantExceptOrder` includes `etbcounter_choice`), but not all.
+"Resolve the pin at apply time" (a twin only when its base's apply reads the pin) would be smaller but changes the
+candidate ORDER, so it is a play change that needs the held-out A/B and the d8 b0 recovery bar. Both would buy at most
+~1 GB in a game that has a stolen Emiel (1 in 64 here) and nothing at the 64-game peak, so neither is started.
+
+### (A) the stub is scored by the HOST's own search; default ON (2026-12-19, branch `wip/triple-prep-ply-host-20261219`)
+
+**The defect** (root-caused on held-out seed 2216002 gi1, T5 off / T6 on at d5 b20). PrepPlyMerge resolved a stub
+with a nested `SolveWithLookahead` that ignored the host scoring it: `enforce_budget=false`, so no start gate and
+every iterative-deepening pass from 0 up to the stub's depth; no branch-and-bound cutoff from the host; the depth cap
+reset; no cache (23,948 nested searches for 12,225 stubs). At the T2 FullSearchLine root the depth-2 pass hit the
+overrun ceiling (450,093 units against 119,326 off) and the P18 ladder rolled back to the depth-1 line. The extra
+spend also truncated later enumerations (93% of preparation DFS calls at b20), which blocked memo stores.
+
+**The fix (option 1 of the brief, done in the hosts' own code).** Every host frame pushes a `PrepPlyHost` (innermost
+wins), and PrepPlyMerge searches the endpoint with THAT host's machinery:
+* **FullSearchLine hosts** (`FSLineWin` main 1, `FSLineTail` main 2): the endpoint is the host's own kind of node
+  (`PrepPlyNestedFs`): `FSLineWin` / `FSLineTail` at the endpoint board, at the host's depth, line cache, TT and
+  budget, with the host's CHILD cut (the node cutoff tightened by the incumbent through `FsChildCut`). Each endpoint
+  plan is therefore scored exactly as the old union entry was: apply, then `FSLineTail(depth - 1)` under the same
+  cut, with the same budget exits and unit charging. No line under the cut means every endpoint plan is a no-win
+  there; the stub then takes the "do nothing more" plan, which the host's own tail scores the same.
+* **SolveWithLookahead hosts:** ONE pass at the scoring pass's fidelity (`t_prep_first_pass`; kill-only keeps pass 0),
+  not passes 0..k again, under the host pass's budget gate (`t_prep_inherit_gate`: the overrun guard of an enforcing
+  root's pass applies inside the endpoint's pass too). Results are memoised per decision epoch (`prepplymemo`),
+  keyed on the endpoint's priority key, phase, fidelity, horizon and the narrow/rollout context. A result is stored
+  unless the overrun ceiling or a void game cut the pass: a search that a spent budget merely truncated is still what
+  the host scored the stub with, so a re-apply or the native continuation's merge re-reads it rather than searching
+  again with less budget (inert at an unlimited budget, where nothing truncates).
+* **RunNativeMainContinuation** resolves a stub its solve returned at that solve's committed fidelity
+  (`out_committed_sub_depth + 1`), i.e. the same search the pass ran: a memo hit when it completed.
+* **Cache hygiene:** `BuildSimKeyBase` folds a tag on the closed window's board (`PrepClosedSimKeyTag`, cheap witnesses
+  first), so no line cache, game line cache or TT entry computed with preparation closed can answer the same board
+  with preparation open (a later root on an endpoint board, for example).
+
+Unlimited budget: the FullSearchLine node at the endpoint searches every endpoint plan under the same cut the host
+used, and the single pass scores every endpoint plan at the host's fidelity, so the set of lines is the union's.
+Nothing here reads the budget except through the hosts' existing gates, so a finite budget only re-prices.
+
+Also fixed (side bug): `MTG_FD_TRACE`'s line replay applied the committed line outside any search frame and threw
+"native main continuation has no current search horizon" on Triple Triad. It now opens the search's own context
+(`MainContinuationScope` + a greedy-window frame at the search depth).
+
+**Default ON**: `EnvOn("MTG_PREP_PLY", true)`; `MTG_PREP_PLY=0` restores the union list.
+
+**Measured** (binary 55693401a for gi1, the final source for gi20; scratch `build/scratch/claude-prepply-host/`; single
+games at 1 thread):
+
+| game (d5 b20 T8) | off | old on (946b27076 era) | new on |
+|---|---|---|---|
+| s2216002 gi1 | T5, 65 s, T2 root 119,048 units (depth 2), T3 118,966 (depth 1) | T6, 70 s, T2 450,093 (rolled back to depth 1) | **T5**, 11.7 s, T2 18,066 units (depth 2), T3 5,449 (depth 3) |
+| s2216021 gi20 | T7, 22 s, 606k units | T6 (luck: ceiling aborts) | **T6**, 209 s, 1.04M units, 1.2 GB |
+
+gi20 diverges at T1: both arms commit a depth-1 line, and the stub arm's endpoint search sees Enlightened Tutor for
+One with the Multiverse (predicted win T6 against T7 off) and plays it. The win is one turn earlier, but the
+trajectory's T3-T5 boards are expensive: ~320-330k units and ~40 s each. A diagnostic run (uncommitted hack: stubs
+only under roots before T3, the union list after) played the same T6 line, and the OFF path on those same T3/T4/T5
+boards hit the 450k overrun ceiling (28-29 s each). So the cost belongs to the board, which the off arm never reaches,
+not to the ply; on those boards the ply spends fewer units than the union (it stays under the ceiling). Its wall per
+unit was higher (~124 us against ~64 us off); the next subsection finds where that came from and removes it.
+
+The gi1 game as a whole: 892,879 units off, 192,659 new on; preparation DFS truncations 11,269 -> 0; nested endpoint
+searches 23,948 -> 2,442. Most of the drop is real: an endpoint searched as its own node gets that node's own proofs
+and caches (last-ply fold, winless certificates, line-cache hits), which the union entries never had.
+
+64 games, seed 2215001, d5 b20 T8, 32 threads, each arm alone in the heavy slot (the off row of mine is 55693401a with
+`=0`; "final" is the committed source with the store-unless-overrun memo rule; the a2bb11964 rows are the base binary,
+run by the ETB-twin session the same morning on the same box):
+
+| arm | avg | unwon | per-game turns | wall | peak RSS | listed endpoint plans | stubs / endpoint searches |
+|---|---|---|---|---|---|---|---|
+| off, a2bb11964 | 5.2969 | 24/39/63 | (reference) | 837 s | 16.56 GB | | |
+| old on, a2bb11964 | 5.2969 | 24/39/63 | identical | 826 s | 15.16 GB | | |
+| off (`MTG_PREP_PLY=0`), 55693401a | 5.2969 | 24/39/63 | identical (inert) | 837 s | 15.83 GB | 113.8M | 0 / 0 |
+| new on (default), 55693401a | 5.2969 | 24/39/63 | identical, all 61 won games | 759 s | 15.01 GB | 0.76M | 707,820 / 79,089 |
+| **new on (default), final** | **5.2969** | 24/39/63 | **identical, all 61 won games** | **750 s** | **15.17 GB** | | 911,542 / 1,091,366 applies: 46 FS nodes, 192,000 solves, 899,320 memo hits (24,333 stored), 825,117 from native continuations |
+
+Wall -9% / -10% against off. The peak is the concurrent spike described above (axis clones and base enumerations), which this
+change does not touch; the union's share of it was already gone in the old on arm. Two off runs of the same binary
+read 15.83 and 16.56 GB, so read the RSS column to about +-0.7 GB.
+
+`mtg-test` 5249/5249 with `MTG_PREP_PLY` unset (now ON) and with `=0`, on 55693401a and again on eb4314642; the unlimited-budget prep-ply case now also
+checks a FullSearchLine host (the stub path finds the preparation-only kill, the same turn as the union).
+
+### (A) follow-up: where the stub path's unpriced work went (2026-12-19)
+
+Decomposition on gi20 (s2216021, d5 b20 T8), from the prep census, the turn census and perf:
+
+* **Memo misses: negligible.** 549 endpoint solves for 171,024 memo hits.
+* **Double enumeration (the stub's ORDER pass): real but small.** Every window enumerated its endpoint's base list to
+  read two keys (85,850 enumerations of ~92 plans). Now memoised per decision (`prepplymemo::Order`, keyed like the
+  solve memo plus the base enumerator; stored only from an uncut enumeration): base enumerations 85,850 -> 572. Wall
+  moved ~1.5%: the freed budget bought more windows.
+* **The bulk: a full search of a forced choice.** A native continuation window must answer priority, so its list is
+  the stub ALONE (no pass beside it), yet `RunNativeMainContinuation` ran an un-gated iterative-deepening solve over
+  it: passes 0..d-1 each scored the one stub (a nested endpoint search at fidelity k+1, then a lookahead past it
+  that enumerated a deep list and scored ~4 of its ~77 plans), only for the merge to re-read the depth-d endpoint
+  search. The window cost the budget ~1 unit, so a decision bought ~34k of them (the off path: ~3.3k windows of ~93
+  plans each). Fixed: a lone stub in that window is returned unscored at committed depth-1 (`t_prep_lone_window`,
+  set only by `RunNativeMainContinuation`, consumed at the solve's entry), so only the deciding endpoint search runs.
+  Sound: one candidate, the same endpoint search, inert in what is findable.
+* **Not the ply: the One with the Multiverse boards themselves.** On the T3-T6 boards of the on trajectory the OFF
+  path (the diagnostic run, union list from T3) costs the same or more: T3-T5 28-29 s each at the 450k ceiling, and
+  the three T6 decisions 23.8 / 13.3 / 34.6 s on 5k / 10k / 2k units (4M plans emitted, 7M payment checks), the same
+  as the on arm's 22.4 / 13.2 / 34.8 s. That is the plan enumerator's cost on those boards (priced per scored
+  candidate, not per enumerated plan), in every arm.
+* **Still open: the T1 root (pre, empty stack, two Enlightened Tutors).** 16 s for 18k units on (the diagnostic arm
+  likewise), against 8 s for 287k units off. Its unpriced work is enumeration under the endpoint searches (3.0M
+  payment checks, 2.4M sim keys, 240k plans emitted against off's 224k / 386k / 7k). Not resolved here.
+
+Tried and rejected: listing a lone endpoint's base plans directly (the old union entry for a one-endpoint window).
+It made both games the off arm again (gi20 T7, 22 s, units identical to off; gi1 T5 but 71 s and 974k units against
+11.5 s and 193k), because the stub's per-board memo is what shares one endpoint's search across the many host lines
+that reach it. The forced-choice collapse above keeps that and removes the waste instead.
+
+| gi20 (d5 b20 T8) | off | stub, 3de1cf76a | + order memo | + lone-window collapse |
+|---|---|---|---|---|
+| result | T7 | T6 | T6 | T6 |
+| wall | 22 s | 209 s | 206 s | **153 s** |
+| units | 606,658 | 1,036,746 | 1,151,682 | 236,308 |
+| T3 / T4 / T5 decision | (other boards) | 40 / 40 / 40 s, ~320-330k units | 40 / 39 / 39 s, ~366k | **22 / 22 / 22 s, ~61k** |
+| native windows / base enumerations | 1,719 / 1,719 | 85,850 / 85,850 | 101,832 / 572 | 9,320 / 611 |
+
+gi1 (s2216002): T5, 11.4 s, 213,605 units (192,659 before the collapse; same 34 decisions).
+
+64 games (seed 2215001, d5 b20 T8, 32 threads), 104d74cf4: avg 5.3125 against 5.2969 off and on-before (unwon
+24/39/63 as before), wall 765 s (off 837 s, 3de1cf76a 750 s), peak RSS 16.23 GB (off reads 15.83-16.56 GB). NOT
+per-game identical: gi15 T4 -> T6 and gi41 T7 -> T6 (net +1 turn). gi15 single-game (s2215016): 3de1cf76a and the
+order-memo-only build win T4 in ~20 s; with the collapse T6 in 4 s. It diverges at T1: before, the root's deepening
+passes spent 2.7M units on lone-window searches (idwaste_passes=16) and rolled back to the 2,107-unit warm rung;
+with the collapse a deeper rung completes inside the budget (21,407 units committed, a fill-in pass), and that deeper
+pick (Temple Garden + Arbor Elf instead of the fetch for Jetmir's Garden) loses two turns here. The change re-prices
+(the same lines are findable at an unlimited budget), so its quality is a held-out A/B question.
+
+## (B) Tutor prunes (provider, for speed)
+
+Tutor menus inside the preparation DFS come from `GameEngine::UpkeepTutorResolutionOptions`, which is
+`RankedTutorCandidates` (provider-pruned: `TripleTriadProvider::TutorCandidates`) or, for Congregation,
+`OrderedTutorTopPackages`, plus a fail-to-find option for every typed search. The provider narrows only
+a few states (Triad not held, enabler live, the Emrakul-X-Emrakul package); otherwise every legal name.
+A per-(tutor, pin) census (`MTG_PREP_CENSUS>=1`, `TUTOR` lines, added on this branch) measures which
+tutors and pins create the endpoints. Prune proposals follow from it and are a USER sign-off (deck policy).
+
+### Tutor-pin census (MTG_PREP_CENSUS=1, `build/scratch/claude-triple/tutorcensus-32w/`, 32 games, ~3 min)
+
+3,407,872 endpoints; 2,678,951 (79%) hold a tutor resolution. Per tutor (endpoints / DFS children):
+* Congregation at Dawn 2,416,628 / 5,705,700. Emrakul-Elf-Emrakul alone 257,418; the EMPTY package 136,104;
+  the long tail is ordered Elf/Satyr/Emrakul triples (10-18k each).
+* Enlightened Tutor 1,008,709 / 1,989,709. FAIL-TO-FIND 433,959 (43% of its endpoints); Utopia Sprawl 185,931;
+  Triple Triad 125,948; One with the Multiverse 116,602; Wild Growth 56,985; Overgrowth 45,879; Emperion 43,405.
+* Worldly Tutor 174,346 / 659,339. Emrakul 59,420; FAIL-TO-FIND 56,212; Satyr 14,060; Elf 13,742.
+Obvious first candidates (USER sign-off): fail-to-find for a tutor-to-top when a legal target exists;
+Congregation ordered packages beyond the provider's current single package; mana-piece pins (Sprawl /
+Wild Growth / Overgrowth / Elf / Satyr) when the mana is not needed.
+
+### Arbor Elf untaps (USER: should be the mana engine's, not searched)
+Census: Activation (Elf untap / fetch) 9.05M DFS children. WHY they are searched: the Triple integration
+(192476787, 12-15) made `NativeUntapPreparationRequired` (SpellEffects.h) true for every untapper in a
+`triad_rules_observable` game. That zeroes the payer's projection for Arbor Elf / Voyaging Satyr
+(`EffectiveProducesFor`, `AddSourceToPool`, `UntapLandSourceDef` all return nothing), so their mana exists
+only as literal preparation scripts (untap activation, host taps, banking pass) -- per host, per order.
+Codex's reason (analysis-Triple Triad.md "Untappers -- confirmed gaps"): the legacy projection is printed
+{G} + the best host's Aura bonus, so it misses host base colours (Elf on Breeding Pool = U), unenchanted
+hosts, and Satyr's any-land target (cards.json gives Satyr `mana_requires_land_subtype: Forest`).
+Fix direction: the payer owns untapper mana, exactly -- an untapper = one more tap of ONE legal host, host
+recipe = base colours + Aura output (`UntapLandManaModesFor` / `LandManaModeRecipesFor` already exist), the
+payer choosing the host. State-exact: tap host / untap / re-tap leaves the host's tapped flag as it was;
+only the untapper taps. Then UntapLand leaves the PaymentOwned preparation menu and an untapped untapper
+no longer makes `MainPreparationLive` true. Human play keeps the literal activation.
+
+### Fetches (USER: crack unless a topdeck setup; targets prunable)
+Default policy already cracks on play (`ConsiderFetchHold` false). What branches is the land-search
+resolution: target x entry x shock pay. Provider rules to build from the USER's guidance above: hold only
+with a known library top a shuffle would destroy; target order = Forests first (2), then the colour of the
+first likely drop (Triple Triad: red, picking up white when a land offers both), blue rarely early.
+
+## State / next (2026-12-18 ~11:30 UTC)
+
+* [x] Census build + 32-worker census runs; (B) tutor data above.
+* [x] f967ef752: Triple provider fetch hold (stacked top only), USER fetch target order (width 1, 2 when the
+  top pick enters tapped), Aura stacking host (Jumbo shape). Flags MTG_TRIPLE_FETCH_HOLD_TOP /
+  MTG_TRIPLE_FETCH_RANK / MTG_TRIPLE_AURA_STACK (default on).
+* [x] Fetch A/B `build/scratch/claude-triple/fetchab/` (same binary f967ef752, arm off = the three flags 0;
+  64 g, seed 2215001, d5 b20 T8, 32 threads, census on):
+
+  | arm | avg win turn | unwon | wall | peak RSS | slow-game (>30 s) CPU | units in slow games |
+  |---|---|---|---|---|---|---|
+  | on  | 6.9375 | 17 | 2869 s | 10.4 GB | 16113 s | 143.8M |
+  | off | 7.2031 | 20 | 1451 s | 11.2 GB | 10641 s | 89.7M |
+
+  Better play, +51% CPU, concentrated in four games: gi54 (T5 both arms, 22.6M vs 1.2M units, 18x),
+  gi36 (T5 vs T7, 17.8M vs 2.7M), gi5 (T8 vs T7, 17.9M vs 6.8M), gi21 (T5 vs T7, 31.0M vs 12.8M). Wall =
+  the slowest single game (gi54 2819 s). The census also shows the opponent's Eladamri's Call cast through
+  Triad (opponent cards confirmed castable).
+* [x] Elf/Satyr untaps as exact payer-owned mana (subagent, `wip/triple-elf-payer-20261218`, 54e3e6216 +
+  363dfea74; cherry-picked here): an untapper = one more tap of ONE legal host chosen by the payer (base colour
+  + Aura + land-tap bonus from the same host; non-plain-land hosts get no credit); UntapLand out of the
+  autonomous upkeep menu; an untapped untapper no longer makes `MainPreparationLive`; human/viewer keep the
+  literal activation (`LiteralUntapModelActive`). Triad-only (every path needs the Triad flag). mtg-test
+  5242/5242. 8-game smoke (seed 2215001, d5 b20 T8, 2 threads) before -> after: avg 6.25 (1 unwon) -> 6.125;
+  wall 9:49 -> 4:33; peak 3.94 -> 2.36 GB; preparation children 15.33M -> 0.668M; Activation 4.42M -> 25k;
+  TutorResolve 3.44M -> 154k. gi2 T5 -> T6 (Satyr no longer attacks for 1 on T3: attack choice, not payment).
+* [x] (superseded) the tutor-only census was stopped; the combined binary was measured instead.
+* [x] Quadratic intern walk (35a5eb61c, exact): the combined A/B's first arm stalled three times (>2 h, one
+  core) in `PbPlanPrototypes::InternLast` (perf: InternLast 58%, memcmp 37%, Plan== 3%). Two guessed hash fixes
+  (pin vectors; the scripts' tutor targets, 2e17a6624) did not clear it; `MTG_INTERN_DIAG` (new, default off)
+  did: one bucket of 26,001 distinct same-byte prototypes differing only in `bounce_choice` / `bounce_group`,
+  which `MaskedHash` (the put/bounce fold's hash) omits by design. The intern hash now mixes them and the other
+  per-plan choice pins. Equality decides, so play is byte-identical (same per-game units before and after).
+  OPEN: `UpkeepResponseScriptKeyOf` omits each choice's `action.tutor_target`, and it is used as an identity in
+  the state key (CardOrigins.h) and `ActionFoldSig` -> two preparation lines differing only in a Congregation
+  package can collide there. Fix = fold it into the key (moves play; validate as a play change).
+* [x] Combined A/B (`build/scratch/claude-triple/diag/`, binary 35a5eb61c = fetch rules + tutor prunes +
+  Congregation plan + Elf payer + intern fix; same recipe as fetchab; arm notutor = the six tutor flags 0):
+
+  | arm | avg win turn | unwon | wall | peak RSS | prep children | tails (endpoint x base plans) | Mana | TutorResolve |
+  |---|---|---|---|---|---|---|---|---|
+  | fetchab on (earlier binary) | 6.9375 | 17 | 2869 s | 10.4 GB | ~94M | | | 16.7M |
+  | all | 5.2969 | 3 | 767 s | 17.1 GB | 4.94M | 89.4M | 2.04M | 651K |
+  | notutor | 5.6250 | 3 | 683 s | 14.2 GB | 3.22M | 166.7M | 113K | 1.55M |
+
+  The tutor prunes buy 0.33 turns over notutor; the Elf payer + intern fix buy most of the rest. Slowest
+  games (all): gi21 767 s (8.1M units), gi10 647 s, gi6 357 s. Peak RSS is the concern (17.1 GB, host 23 GB).
+* [ ] NEXT CUT: Mana choices = 41% of the remaining preparation children (2.04M, zero endpoints) in the all
+  arm. `CollectUpkeepResponses` (UpkeepPriority.h ~127) still offers per-source x face x Aura-colour taps for
+  every land the payer cannot bank (`CanBankNativePreparationLand`) -- Aura'd Forests above all. USER: do not
+  branch on mana -> make those lands payer-owned like the untappers.
+* [ ] Census printer: `TOTAL TUTOR` labels print freed memory (dangling c_str); cosmetic.
+* [x] Q1 implemented: `TutorFailToFindSearched` provider hook (DecisionProvider.h), applied in
+  `CollectUpkeepResponses` under PaymentOwned (human / MTG_UNPRUNE=tutor bypass); Triple returns false under
+  MTG_TRIPLE_TUTOR_NO_WHIFF (default on): drops "(decline search)" AND Congregation's empty package (same
+  argument: a whiff is worse than not casting) whenever another pick exists.
+* [x] Q2 implemented in `TripleTriadProvider::TutorCandidates` (MTG_TRIPLE_ET_HELD, default on): Triad held
+  and not out -> Utopia Sprawl / Overgrowth / Wild Growth (legal ones, all searched) + One with the
+  Multiverse only when (a) its COLOUR shortfall against AvailableManaPool is smaller than Triad's, or (b) Triad
+  is castable now and One with the Multiverse's colours are covered with MV <= pool + 1 (back to back).
+  Redundant-tutor follow-up: once Triad is castable the Auras are dropped; an empty list HOLDS the tutor
+  (Triple `TutorNeedsCandidate` true under the same flag; the priority-window announcement path in
+  TurnSolver now honours TutorNeedsCandidate too, single-target tutors, never human play). Not applied with
+  One with the Multiverse out (Triad casts free there).
+  The hold applies only when this is our LAST tutor-to-top effect (another Congregation / Worldly /
+  Enlightened in hand, or our own on the stack besides this one, releases it).
+* Worldly with Triad/OwtM out: Emrakul first (already, even with one out); no Emrakul left -> Kozilek /
+  Ulamog / Terastodon (+ Emperion while no threat out) instead of the full list. MTG_TRIPLE_WORLDLY_ELDRAZI (default on).
+* Same doctrine for Congregation with an enabler out: new hook `OrderedTutorTopCandidateFilter` (restriction
+  only, validated against the legal census, human/unpruned bypass); Triple keeps Emrakul/Kozilek/Ulamog/
+  Terastodon (+ Emperion while no threat out), every ordered package of those still searched. Same flag.
+* Emperion last resort for the CREATURE tutors (MTG_TRIPLE_EMPERION_LAST, default on): Worldly -> Emperion only when no Emrakul/Kozilek/Ulamog/Terastodon is left;
+  Congregation keeps Emperion only when no other threat copy remains.
+* Enlightened with Triad out (MTG_TRIPLE_ET_EMPERION, default on): One with the Multiverse + Emperion; One
+  with the Multiverse alone when an Emrakul/Kozilek/Ulamog in hand waits for it.
+  One with the Multiverse already out -> Emperion alone. Neither enabler held nor out -> Triple Triad, plus One
+  with the Multiverse when its colour shortfall is smaller (alone if no Triad is left). Same flag.
+* Opponent cards: already castable. Every game deals the opponent a pool list (GoldFishRunner Deal);
+  `ResolveTriadUpkeepTrigger` exiles every head's top and permits opposing cards with lower MV; the cast
+  emitter offers every permitted exile card regardless of owner (TurnSolver ~49252). To confirm in a log.
+* [x] Q3 Congregation before an enabler (MTG_TRIPLE_CONG_SETUP, default on): HOLD (new hook
+  `OrderedTutorTopHold`, honoured on both emission paths) unless Triad / One with the Multiverse is in hand
+  within one unit of reach (colour pips, or amount after the next land drop) and an Emrakul is left. Then ONE
+  package (OrderedTutorTopSinglePackage), never an order search. Triad plan: D = our draws before Triad is
+  cast (0 castable this turn after paying Congregation; 1 next turn; 2 with an Elf, which is draw one and
+  summoning sick); positions 1..D drawn (Elf first if needed, then the threat to draw), Emrakul at D+1 (top
+  right after Triad is cast), then one more castable threat drawn on the drop turn. Two plain draws (upkeep
+  cast) -> hold until after the draw. One with the Multiverse plan: up to two
+  mana pieces first (2 UNTAPS short of the best Forest host's yield,
+  Auras included -> [Elf, Elf, Emrakul]), then Emrakuls. Threat to
+  draw = strongest the drop turn pays (Kozilek > Ulamog > Terastodon > Emperion); none -> hold. Elf only
+  when needed (Satyr if no Elf is left).
+* [ ] (was) Tutor prune proposals to the USER (questions: Enlightened/Worldly fail-to-find with a legal target;
+  Enlightened with Triad held but not out; Congregation with no enabler -- it enumerates every ordered
+  package, e.g. all 6 orders of Emperion/Ulamog/Kozilek at ~700 endpoints each).
+* [ ] (A) endpoint-as-ply design, after re-census with the prunes. Note: `RunNativeMainContinuation`
+  (mid-plan re-solve after a cast opens native priority) nests another union list.
+* [ ] Shock pay/tapped choice on fetch resolution still branches.
+* [ ] Triple Triad is NOT in test/regression_cases.sh -- required (suite_gate) before its mulligan profile.
+* Landing batch (separate): e90801dc2 squash on `wip/triple-coin-landing-squash-20261218-claude`; Release +
+  unit build rc=0; full unit run PASS (unit_exit=0, `build/scratch/claude-triple/landing-unit.log`). Next:
+  smoke under the lease, push_queue join/land, CI watch.
+
+## Landing readiness (2026-12-19, branch `wip/triple-landing-20261219`, scratch `build/scratch/claude-landing/`)
+
+### Reference play-drift fix (e46794f47)
+`Accomplished_Alchemist/claude_s12345681_gi12345680` replayed to a loss. Cause: ae57f73e7 made the DrawX enumerator
+count the floating reserve once (AvailableManaPool already credits it), but `DecisionProvider::DrawXCandidates`'
+human-play branch still subtracted `floating_mana.Total()` to undo the old double count, so it removed the float
+twice; after the Crab Umbra loop (54 floating) the lethal Stroke representative fell to X = 0. Fix: the human branch
+uses `max_affordable` as is (human play only; GT cannot move). Bisect: replays up to 805aec5a1, drifts from ae57f73e7.
+VPC after the fix: all 11 Accomplished_Alchemist references and all Coin_Flip references pass. Unit test
+"Stroke of Genius: a FLOATING pool funds the opponent's lethal X once" passes normal and under MTG_HUMAN_PLAY=1.
+613ef6ddc cherry-picks the MSVC capacity CHECK guard (95880654d).
+
+The same double count in `JumboCactuarProvider::PutTargetPolicy` (put mask sized from
+`AvailableManaPool(s).Total() + floating_mana.Total()`) is fixed in 2222c81f9 with a unit test (4 Forests + 4 floating
+green keeps both Cactuar and Surrak; the old code read 12 and kept Cactuar alone). Jumbo play change: 8 of 2,140
+regression games change play, all on the same turn, every aggregate unchanged; digests move in jumbo_regression
+d0_s2002 / d3_s2002 / d5_s2002 / d5_s3003 and in jumbo_smoke_d5_s1001 (1 game, gi172, T4 both). Other sites with the
+same `AvailableManaPool(..).Total() + floating_mana.Total()` shape, left alone: AIEngine.cpp ~12801 (audit-only
+counter), TurnSolver.cpp ~16879 (census), ~44530 `OptimisticTurnMana` (an upper bound: an over-count only loosens
+it), ~163902 (argmax over TapTutorPut candidate names: the doubled float is a common offset unless a candidate changes the float),
+SpellEffects.h ~55913 `UntapLoopBootOp` P (an abstract loop model whose ops the real payments validate). The last
+can over-credit a boot op when mana floats; flagged, not changed.
+
+### Regression tier (cdc0d76a8 + e46794f47 source, MTG_PGO=0, `reg.out`, logs `reg-logs/`)
+451 pass, 50 FAIL vs committed GT (GT not accepted). Searched: slower 12, faster 297, play-changed 1183. d0: slower
+59, faster 98. Every fingerprint equals the predecessor run (61fa81e0d line + PREP_PLY on) except
+galadriel_regression_d3_s2002 4.68 -> 4.64 (the legend-route fold, below).
+
+Per-deck net (loss-penalized, unwon = 9, tier vs GT; `deckdelta.txt`); negative = faster:
+
+| deck | d0 | d3 | play depth | 2HG play |
+|---|---|---|---|---|
+| alchemist | 0 | | 0 | |
+| breaching | | | 0 | |
+| buyback | | | 0 | |
+| coinflip | +13 | 0 | -1 | |
+| creature_giving | -40 | -29 | -293 | |
+| dragonstorm | 0 | | 0 | |
+| edf | -1 | 0 | 0 | |
+| extraturns | +21 | 0 | 0 | 0 |
+| galadriel | | -2 | | |
+| hinata | -5 | -6 | -17 | -3 |
+| merfolkturns | +1 | 0 | -1 | |
+| stuffy | -13 | -2 | -5 | -3 |
+
+Every deck's searched net is <= 0. d0 net worse: coinflip +13, extraturns +21 (explained below), merfolkturns +1.
+
+All 12 searched slower games recover at depth 8, budget 0 (turn <= the GT turn; `attrib/d8b0/`):
+coinflip d5 s3003 gi12 4->5 (d8b0 T3); creature_giving d5 s2002 gi306 5->6 (T5), gi397 4->5 (T4), d5 s3003 gi258
+4->5 (T4), gi408 4->5 (T4); extraturns d5 s3003 gi41 5->6 (T5); hinata d3 s2002 gi9 5->6 (T5), gi73 5->6 (T5); hinata
+d5 s2002 gi109 5->6 (T5); hinata d5 s3003 gi37 6->7 (T6), gi91 6->7 (T6), gi110 7->8 (T7).
+
+### Legend-route fold 787315f17 (MTG_LEGEND_KEEP_LAND_ROUTE_SCOPE, default ON)
+Flag 0 vs the tier (flag 1), all 95 regression jobs of the 14 fetch/land-route + legend decks (cmcburn beasts cyclone
+fivecolour minotaur landfall galadriel gods hydras spirits boars sea keepmana walls, with 2HG rows; 20,585 games,
+`attrib/legend-off/`): every per-game digest identical except galadriel_regression_d3_s2002 gi2 (T5 both, play
+differs), gi5 5->4 and gi9 5->4 (faster with the fold). No slower game. At depth 3, budget 0 the three games
+finish T5 / T4 / T4 with the flag on AND off (`galb0/`), so the fold changes nothing a large budget can find; the
+d3 b10 gains are budget freed from inert twins. Verdict: sound, keep default ON.
+
+### Attribution (one-game jobs across prebuilt binaries; `attrib/pred.json`, `attrib.py rep`)
+Numbering is the first-parent order from 3e8e42649; b017 = ab6793322 reproduces GT on all 117 sampled games.
+
+| interval | decks moved | cause |
+|---|---|---|
+| #18..#24 (cfa974dae, 0c5875bdc, 9a9997988, ec8b45634, d5f730171, 192476787) | buyback, dragonstorm, edf, extraturns (+2hg), merfolkturns | split with a #24 build: every sampled game of these decks already moves at 192476787, none moves in #25..#56 (2546e7584 etc.) |
+| #57..#153 (Orchard series) | hinata (+2hg), stuffy (+2hg), creature_giving, coinflip, breaching | the four Orchard decks; Breaching: a Sakashima's Protege copying the opponent's Forbidden Orchard is now tapped (pure upside) in the killing main phase, same turn; commit inside the series not split |
+| #153..#165 (incl. ae57f73e7) | alchemist (same turn), more coinflip d0 (Braingeyser) | |
+| after #165 | only galadriel d3 (legend fold) | |
+
+* Extra Turns d0 (+21): gi72, gi315, gi322, gi457, gi859 won -> unwon, gi688 5 -> 6. Every old win cast Walk the
+  Aeons with buyback more often than it sacrificed three Islands each (gi72: two buybacks for 3 Islands; gi457: four
+  for 3), i.e. the old GT wins rested on an unpaid additional cost. cfa974dae ("Validate mandatory cast victims
+  before mana payment", CR 601.2h) makes the cast illegal when the Islands are not there. Correctness fix, not a
+  defect. (The handoff's "Myriad Landscape instead of an Island" reading of gi72 was wrong: both arms play the
+  same lands; the old arm reaches Ulamog off a buyback it never paid.)
+* EDF d0 gi594 7 -> 6: in #19..#24; the d0 runner now casts an Overgrowth drawn mid-turn before the second Trace of
+  Abundance instead of after. Not split further.
+* Buyback d5 gi22 (unwon both): in #19..#24. The new line plays NOTHING on turn 1 (hand: Exploration, two Simic
+  Growth Chambers, Forest, Island, two Utopia Sprawls) and plays the old turn-1 lands on turn 2. The game is unwon
+  either way, so the search's evaluation cannot tell the lines apart. A turn-1 idle with a land in hand is an odd
+  tie break; flagged for a look, no aggregate effect.
+
+### Open
+* GT acceptance (smoke/regression) is the landing's; with 2222c81f9 add the Jumbo keys above.
+* Buyback gi22 turn-1 idle tie break (above).
+* `UntapLoopBootOp` float over-credit (above).

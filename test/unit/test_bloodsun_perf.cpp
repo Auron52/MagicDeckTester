@@ -1,6 +1,7 @@
 // Blood Sun perf step (docs/design/blood-sun-pipeline.md §14 "Performance diagnosis"): the go-off front's test
 // (BloodSunGoOffRank, ORDER only) and the Grim Tutor B12 arms (DEFAULT OFF until measured, USER 2026-11-21: "We should
 // probably be measuring branching and performance more first.").
+#include <map>
 #include <doctest/doctest.h>
 
 #include "ai/DecisionProviders.h"
@@ -751,6 +752,38 @@ TEST_CASE("Blood Sun lazy cast-trigger fan: another deck's provider keeps the ea
     const std::vector<TurnSolver::Plan> lazy = TurnSolver::LazySubdecisionAxesViewForTest(s, true, UlamogPlansPf(), lazy_n);
     CHECK(lazy_n == 0);
     CheckSameListPf(eager, lazy);
+}
+
+TEST_CASE("Lazy cast-trigger fan: a live dig offer gives every target clone its no-dig twin, as the eager list does")
+{
+    // The dig axis's base-only filter does not read cast_trigger_target_choice, so the EAGER list gives each target
+    // clone of a covered base its own no-dig twin (and marks the clone 2). The lazily held fan was invisible to that
+    // loop, so the lazy list dropped those twins (Triple Triad seed 2215001 gi0 T5: eager 398 vs lazy 208 under
+    // MTG_PB_LAZY_CANDS_VERIFY). The dig axis now materialises the layout first when a fan's prototype is covered.
+    GameState s = UlamogBoardPf();
+    PutPf(s, "Horizon Canopy", 203);   // an untapped sac-draw land: a dig source now, so the offer covers every plan
+    const std::vector<TurnSolver::Plan> eager = TurnSolver::SubdecisionAxesForTest(s, true, UlamogPlansPf());
+    std::size_t twinned_clones = 0;
+    for (const TurnSolver::Plan& p : eager)
+    { twinned_clones += (p.cast_trigger_target_choice >= 0 && p.dig_choice == 0) ? 1 : 0; }
+    REQUIRE(twinned_clones > 2);
+    std::size_t lazy_n = 0;
+    const std::vector<TurnSolver::Plan> lazy = TurnSolver::LazySubdecisionAxesViewForTest(s, true, UlamogPlansPf(), lazy_n);
+    REQUIRE(eager.size() == lazy.size());
+    // The dig groups are process-unique labels drawn on each run, so compare them up to a consistent relabelling.
+    std::map<int, int> fwd, back;
+    for (std::size_t i = 0; i < eager.size(); ++i)
+    {
+        TurnSolver::Plan a = eager[i], b = lazy[i];
+        CHECK_MESSAGE((a.dig_group == 0) == (b.dig_group == 0), "index ", i);
+        if (a.dig_group != 0)
+        {
+            CHECK_MESSAGE(fwd.emplace(a.dig_group, b.dig_group).first->second == b.dig_group, "index ", i);
+            CHECK_MESSAGE(back.emplace(b.dig_group, a.dig_group).first->second == a.dig_group, "index ", i);
+        }
+        b.dig_group = a.dig_group;
+        CHECK_MESSAGE(a == b, "index ", i);
+    }
 }
 
 // ---- Blood Sun perf part 6: the Grim prune's three AMENDMENT ARMS (DEFAULT OFF; the USER's call). Fixtures are the

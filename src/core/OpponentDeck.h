@@ -382,10 +382,11 @@ inline bool CastableWith(const CardDefinition* d, const HeadMana& m)
 // had cast the nonland PERMANENT cards in its hand it could afford (CastableWith its head's lands; MDFCs by their
 // front face, the placeholder sorcery never) would have had more than `total` permanents, so kept one? Both heads
 // (2HG: the defending team's shared board; each hand on its own head's lands). A check only: no state changes.
-inline bool AnnihilatorWouldKeepPermanent(const GameState& state, int total)
+inline bool AnnihilatorWouldKeepPermanent(const GameState& state, int total, int defender_head = 0)
 {
     int real = 0;
-    for (const Permanent& p : state.battlefield) { if (p.controller_index == 1) { ++real; } }
+    for (const Permanent& p : state.battlefield)
+    { if (defender_head == 0 ? p.controller_index == 1 : HeadControls(p,defender_head)) { ++real; } }
     if (real > total) { return false; }   // it keeps a real permanent: the lock check reads the board as usual
     int virt = 0;
     auto count_hand = [&](const std::vector<Card>& hand, int head) {
@@ -397,8 +398,9 @@ inline bool AnnihilatorWouldKeepPermanent(const GameState& state, int total)
             if (CastableWith(d, m)) { ++virt; }
         }
     };
-    count_hand(state.players[1].hand, 1);
-    if (HasSecondHead(state)) { count_hand(state.opponent2_hand, 2); }
+    if (defender_head == 0 || defender_head == 1) { count_hand(state.players[1].hand, 1); }
+    if ((defender_head == 0 || defender_head == 2) && HasSecondHead(state))
+    { count_hand(state.opponent2_hand, 2); }
     return real + virt > total;
 }
 
@@ -467,40 +469,56 @@ inline int EndOfTurnCleanup(GameState& state)
     return shed;
 }
 
+// Legacy decks project a library emptied during our turn as a win on the
+// opponent's imminent draw. Native Triad permits extra turns and foreign-owner
+// graveyard refills before that draw, so only an actually failed draw is a loss.
+inline bool ProjectsEmptyLibraryLoss(const GameState& state)
+{ return !state.triad_rules_observable; }
+
 // THE mill / exile-from-library primitive: take `n` cards off the top of the opponent's library
 // into the shared exile zone (CR 406.1). Returns the number actually taken.
 //
 // Every effect that removes cards from the opponent's library must go through here, because of the
 // second half: emptying the library **immediately** sets `opponent_decked`.
 //
-// That is not the CR rule (running out is not a loss; being asked to draw from empty is) but it is
-// EXACT under this model, and the difference matters enormously to the search. Our turn always ends
+// For legacy non-Triad states this is a same-turn projection, not the CR rule
+// (running out is not a loss; being asked to draw from empty is). It is exact under that old model, and the difference matters enormously to the search. Our turn always ends
 // with their draw, and nothing can refill the zone, so a library emptied at any point during turn T
 // loses them the game at the end of turn T -- the same win turn either way. Setting the flag at
 // empty-time is what lets the SEARCH see it: `wins_this_turn`, the go-off short-circuit and every
 // mid-turn OpponentHasLost check run before that end-of-turn draw, so deferring the flag would make
 // a mill kill invisible to every within-turn win check and the search would never steer toward it.
+// Native Triad states do not apply that projection (see ProjectsEmptyLibraryLoss).
 // That is precisely the Dragonstorm go-off that executed as a kill zero times.
-inline int TakeFromTop(GameState& state, int n)
+inline int TakeFromHeadTop(GameState& state, int n, int head)
 {
-    if (!state.opponent_library_dealt || n <= 0) { return 0; }
-    Player& opp = state.players[1];
+    if (!state.opponent_library_dealt || n <= 0
+        || (head != 1 && !(head == 2 && HasSecondHead(state)))) { return 0; }
+    auto& library = head == 2 ? state.opponent2_library : state.players[1].library;
     int taken = 0;
-    for (; taken < n && !opp.library.empty(); ++taken)
+    for (; taken < n && !library.empty(); ++taken)
     {
-        state.exile.push_back(opp.library.front());
-        opp.library.erase(opp.library.begin());
+        state.exile.push_back(library.front());
+        library.erase(library.begin());
     }
-    if (opp.library.empty()) { state.opponent_decked = true; }
+    if (library.empty() && ProjectsEmptyLibraryLoss(state)) { state.opponent_decked = true; }
     return taken;
 }
+inline int TakeFromTop(GameState& state, int n)
+{ return TakeFromHeadTop(state,n,1); }
 
 // Literal mill: cards move from the opponent's library into their graveyard.
 // Keep the same immediate deck-out projection as TakeFromTop: the passive
 // opponent's next draw is unavoidable before our next turn.
+namespace detail {
+// Defined beside the owned graveyard-entry dispatcher, without importing
+// SpellEffects.h into this passive-opponent header.
+int MillNativeToGraveyard(GameState& state, int n);
+}
 inline int MillToGraveyard(GameState& state, int n)
 {
     if (!state.opponent_library_dealt || n <= 0) { return 0; }
+    if (state.triad_rules_observable) { return detail::MillNativeToGraveyard(state,n); }
     Player& opp = state.players[1];
     int milled = 0;
     for (; milled < n && !opp.library.empty(); ++milled)
@@ -508,7 +526,7 @@ inline int MillToGraveyard(GameState& state, int n)
         opp.graveyard.push_back(opp.library.front());
         opp.library.erase(opp.library.begin());
     }
-    if (opp.library.empty()) { state.opponent_decked = true; }
+    if (opp.library.empty() && ProjectsEmptyLibraryLoss(state)) { state.opponent_decked = true; }
     return milled;
 }
 
@@ -527,6 +545,7 @@ inline int MillToGraveyard(GameState& state, int n)
 //     while turn_number is still ours). Setting the flag now is what lets every within-turn win
 //     check (wins_this_turn, the go-off short-circuit, the rollout's OpponentHasLost) SEE the kill.
 //     So the minimal lethal X is max(1, library) -- one card less than "library + 1".
+// Native Triad requires the first case: n == library alone is not a failed draw.
 // n <= 0 (an X = 0 cast) draws nothing and decks nobody, even against an empty library: no draw was
 // asked for. Inert when no library was dealt (the empty-is-not-absent trap, see Deal).
 inline int ForcedDraw(GameState& state, int n)
@@ -544,7 +563,8 @@ inline int ForcedDraw(GameState& state, int n)
         opp.library.erase(opp.library.begin());
     }
     if (state.deck_has_draw_cap) { opp.cards_drawn_this_turn += drawn; }
-    if (opp.library.empty()) { state.opponent_decked = true; }
+    if (drawn < n || (opp.library.empty() && ProjectsEmptyLibraryLoss(state)))
+    { state.opponent_decked = true; }
     return drawn;
 }
 
@@ -572,8 +592,9 @@ inline int ForcedDrawLethalX(const GameState& state)
     const int lib = static_cast<int>(state.players[1].library.size());
     // Under a per-turn draw cap only the draws they may still make this turn count: no X decks them
     // when the library holds more than that (ForcedDraw ignores the rest).
-    if (drawcap::Allowed(state, 1, std::max(1, lib)) < std::max(1, lib)) { return 0; }
-    return std::max(1, lib);
+    const int lethal = ProjectsEmptyLibraryLoss(state) ? std::max(1, lib) : lib + 1;
+    if (drawcap::Allowed(state, 1, lethal) < lethal) { return 0; }
+    return lethal;
 }
 
 } // namespace opponentdeck

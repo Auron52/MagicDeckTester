@@ -1,0 +1,50 @@
+{
+  "_comment": "Joint prepayment must create Orchard's Spirit before any cast: the two burns deal six and Chain Reaction sees Nemesis plus the Spirit, reflecting two more.",
+  "deck": "decks/Stuffy Doll/Stuffy Doll.cod",
+  "turn": 4,
+  "resume_at": "main2",
+  "max_turns": 4,
+  "depth": 0,
+  "budget_ms": 0,
+  "active_life": 20,
+  "opponent_life": 20,
+  "lands_played_this_turn": 1,
+  "battlefield": [
+    {
+      "name": "Forbidden Orchard"
+    },
+    {
+      "name": "Mountain"
+    },
+    {
+      "name": "Mountain"
+    },
+    {
+      "name": "Mountain"
+    },
+    {
+      "name": "Mountain"
+    },
+    {
+      "name": "Mountain"
+    },
+    {
+      "name": "Screaming Nemesis",
+      "sick": true
+    }
+  ],
+  "hand": [
+    "Lightning Bolt",
+    "Lava Spike",
+    "Chain Reaction"
+  ],
+  "library_filler": "Mountain",
+  "library_size": 40,
+  "expect_opponent_life": 12,
+  "expect_no_win": true,
+  "expect_graveyard_contains": [
+    "Lightning Bolt",
+    "Lava Spike",
+    "Chain Reaction"
+  ]
+}

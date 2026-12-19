@@ -28,11 +28,13 @@
 #include "Tier2Overflow.h"
 #include "WorkCounters.h"
 #include "SpellEffects.h"
+#include "../ai/TurnSolver.h"   // MidTurnStateKeyOfPayment for life-sensitive payer memo
 #include "MemBudget.h"
 #include "RouteTape.h"
 #include <bit>            // std::popcount -- portable replacement for __builtin_popcount (MSVC has no such builtin)
 #include <memory>         // std::unique_ptr (MTG_MANA_CACHE_VERIFY_TAPS)
 #include <map>           // MTG_TAP_DEPTH_TRACE board census
+#include <unordered_map>
 
 // core/WorkCounters.h: MTG_MUTE_NO_STORE (default ON; see the declaration).
 bool workctr::MuteNoStoreOn()
@@ -69,6 +71,22 @@ void QueueKeranosActualDraw(GameState& state, int player_index, bool card_is_lan
         if (card_is_land) { ++state.keranos_pending_land_draws; }
         else              { ++state.keranos_pending_nonland_hits; }
     }
+}
+
+// Native opponent mill is a library-to-graveyard event, not a death. Keep
+// each physical card's owner and queue its entry trigger without resolving it
+// in the middle of the mill. The legacy inline path remains unchanged.
+int opponentdeck::detail::MillNativeToGraveyard(GameState& state, int n)
+{
+    auto& library = state.players[1].library;
+    int milled = 0;
+    while (milled < n && !library.empty())
+    {
+        Card card = library.DrawTop();
+        EnterCardOwnersGraveyard(state,1,std::move(card));
+        ++milled;
+    }
+    return milled;
 }
 
 // ---- Human-play tutor pick, asked at RESOLUTION off the LIVE zone -----------------------------
@@ -2083,6 +2101,7 @@ void ApplyJitteMode(GameState& state, int controller, int jitte_id, int mode, in
         // Unearth's replacement (CR 702.84a): an unearthed creature shrunk to 0 is exiled instead.
         if (tough <= 0 && !UnearthExileInstead(state, static_cast<std::size_t>(ti), "would die (0 toughness)"))
         {
+            const PendingDeathDamage pending_death{t.controller_index, DeathTriggerDamageLki(t)};
             const int dead_num = t.card.m_number;
             const bool is_token = t.is_token;
             if (!is_token)
@@ -2093,6 +2112,7 @@ void ApplyJitteMode(GameState& state, int controller, int jitte_id, int mode, in
                 if (e.equipped_to      == dead_num) { e.equipped_to = 0; }
                 if (e.aura_attached_to == dead_num) { e.aura_attached_to = 0; }
             }
+            ResolvePendingDeathDamage(state, pending_death.controller, pending_death.head);
         }
     }
     else if (mode == 2)
@@ -2461,7 +2481,12 @@ void FireAttackAttachEquipment(GameState& state, int controller, std::vector<int
         {
             Permanent& q = state.battlefield[static_cast<std::size_t>(qi)];
             if (q.card.IsCreature() || q.is_animated) { repaired.push_back(qi); }
-            else if (!q.card.HasKeyword(Keyword::Vigilance)) { q.tapped = true; }
+            else
+            {
+                if (!(state.triad_rules_observable && q.declared_attack_member)
+                    && !q.card.HasKeyword(Keyword::Vigilance)) { q.tapped = true; }
+                q.declared_attack_member = false;
+            }
         }
         atk_idx.swap(repaired);
         if (declared_n != nullptr) { *declared_n = RecountDeclared(state, atk_idx, decl_nums); }
@@ -2807,7 +2832,9 @@ void ApplyCombatAuraSwap(GameState& state, int controller, std::vector<int>& atk
         {
             if (ai < 0 || ai >= static_cast<int>(state.battlefield.size())) { continue; }
             Permanent& ap = state.battlefield[static_cast<std::size_t>(ai)];
-            if (ap.controller_index == controller && !CreatureHasVigilance(ap, state)) { ap.tapped = true; }
+            if (ap.controller_index == controller
+                && !(state.triad_rules_observable && ap.declared_attack_member)
+                && !CreatureHasVigilance(ap, state)) { ap.tapped = true; }
         }
     }
     for (const int wnum : wings_list)
@@ -4257,7 +4284,8 @@ static bool TapFlowInfeasible(const GameState& state, const ManaCost& cost, bool
             : (def->params.mana_colors_of_graveyard_legends
                || !def->params.mana_colors_of_controlled_subtype.empty()) ? gl_cols
             : ((def->params.etb_choose_color && EtbBtLockEnabled())
-                  || (BtPaySacColoursOn() && IsPaySacSource(*def)))   // Treasure: any colour (see BtPaySacColoursOn)
+                  || (BtPaySacColoursOn() && IsPaySacSource(*def))   // Treasure: any colour (see BtPaySacColoursOn)
+                  || UntapperPaymentOwned(state, *def))              // Triad untapper: its hosts' base colours
                   ? EffectiveProducesFor(state, active, *def, &state.battlefield[i], /*in_hand=*/false)
                   : def->params.produces;
         std::uint8_t bits = 0;
@@ -4623,7 +4651,8 @@ static bool TapForCostBacktrackWorker(GameState& state, const ManaCost& cost,
                                 // indexed by Color ordinal; nullptr at the top level = compute here
                                 // and thread down (the same shape `untapped_max` uses). See
                                 // TapColorGateEnabled / SourceColorCapLive.
-                                const int* colcap = nullptr)
+                                const int* colcap = nullptr,
+                                bool life_history_sensitive = false)
 {
     TapSpeculationScope _spec;   // suppress phantom drip-land life events from speculative taps
     // MTG_TAP_DEPTH_TRACE (DIAGNOSTIC, default OFF; no play change): this worker recurses one level per tapped
@@ -5224,7 +5253,7 @@ static bool TapForCostBacktrackWorker(GameState& state, const ManaCost& cost,
         colcap = colcap_local;
     }
 
-    std::pair<std::uint64_t, std::uint64_t> key{0, 0};
+    TapBacktrackMemoKey key{};
     if (fail_memo)
     {
         // key.first = the active player's tapped-source bitmask. Computed ONCE by scanning at the
@@ -5278,6 +5307,11 @@ static bool TapForCostBacktrackWorker(GameState& state, const ManaCost& cost,
         // are free; 0 whenever no cap is live (every unarmed board), so those keys are unchanged.
         if (dmgev::t_pay_cap.live && dmgev::t_pay_cap.cap < dmgev::kNoCap)
         { key.second |= (dmgev::PaymentCapKey(state, active, &dmgev::t_bt_dmg) & 0xFFull) << 56; }
+        // A lock sacrificed during this request changes later pain/life-cost
+        // eligibility. Keep the latch after it leaves; the same mask/pool may
+        // have arrived through a different actual life and pending-event history.
+        if (life_history_sensitive)
+        { key.payment_state = TurnSolver::MidTurnStateKeyOfPayment(state); }
         if (fail_memo->count(key)) { return false; }
     }
 
@@ -5663,7 +5697,8 @@ static bool TapForCostBacktrackWorker(GameState& state, const ManaCost& cost,
                || !def->params.mana_colors_of_controlled_subtype.empty()) ? gl_cols
             : ((def->params.etb_choose_color && EtbBtLockEnabled())
                   || def->params.enters_with_mana_counters > 0
-                  || (BtPaySacColoursOn() && IsPaySacSource(*def)))   // Treasure: any colour (see BtPaySacColoursOn)
+                  || (BtPaySacColoursOn() && IsPaySacSource(*def))   // Treasure: any colour (see BtPaySacColoursOn)
+                  || UntapperPaymentOwned(state, *def))              // Triad untapper: its hosts' base colours
                   ? EffectiveProducesFor(state, active, *def, &state.battlefield[i], /*in_hand=*/false)
                   : def->params.produces;
         // colored_creature_only (Unclaimed Territory / Cavern of Souls): a non-creature spell may take
@@ -5728,6 +5763,7 @@ static bool TapForCostBacktrackWorker(GameState& state, const ManaCost& cost,
         const int src_max_net  = source_max_net(state.battlefield[i], *def); // captured pre-tap (storage_snap-aware)
         const int life_snap = state.players[active].life;
         const std::uint8_t mark_snap = state.battlefield[i].mana_tap_mark;   // Prevent Damage (armed only)
+        const int tap_loss_snap = state.battlefield[i].mana_tap_life_loss;
         const int opp_life_snap = state.players[1 - active].life;   // for tap_opponent_lifegain undo
         const bool oll_snap = state.opponent_lost_life_this_turn;
         const decltype(GameState::player_dealt_damage_this_turn) pdd_snap = state.player_dealt_damage_this_turn;   // rides with oll_snap
@@ -5813,7 +5849,11 @@ static bool TapForCostBacktrackWorker(GameState& state, const ManaCost& cost,
                                     hurts ? def->params.tap_self_damage : 0);
             }
             else if (hurts)
-            { state.players[active].life -= def->params.tap_self_damage; }
+            {
+                if (def->params.tap_is_life_payment)
+                { (void)lifechange::PayNoEvents(state, active, def->params.tap_self_damage); }
+                else { lifechange::ChangeNoEvents(state, active, -def->params.tap_self_damage); }
+            }
             // Deathrite Shaman: the tap exiles a graveyard land (eligibility guaranteed one).
             // Remember which slot so a failed branch re-inserts it exactly (byte-identical undo).
             // gy_exiled_card is lazy (std::optional): a plain `Card` here default-constructs an
@@ -5878,10 +5918,28 @@ static bool TapForCostBacktrackWorker(GameState& state, const ManaCost& cost,
             }
             // ARBOR ELF re-tapping one of several INCOMPARABLE enchanted Forests (a blue Sprawl's {U}
             // vs a Wild Growth's {G}): which Forest is the payer's choice, so the child is tried once
-            // per class (UntapLandHostsOf; class 0 is the default credited above). 0 for every other
-            // source, and 1 whenever the Forests' bonuses are nested -- the loop below then runs once.
-            const int host_classes = state.battlefield[i].card.IsLand()
+            // per physical host (UntapLandHostsOf; host 0 is credited above). Equal or nested
+            // numerical bonuses do not erase distinct physical identities.
+            int host_classes = state.battlefield[i].card.IsLand()
                 ? 0 : UntapLandHostCount(state, state.battlefield[i]);
+            // PAYER-OWNED UNTAPPER (Triad Arbor Elf / Voyaging Satyr; see UntapperPaymentOwned): the tap is one
+            // more tap of ONE host, so its base unit (`next` minus `floating`, one unit of one colour) and the
+            // bonus must come from the SAME host. Every host whose own colours include that unit is tried (the
+            // dominated ones were removed when the list was built); a host that cannot make it is no branch.
+            UntapLandHosts owned_hosts;
+            int owned_base = -1;
+            const bool owned_untapper = !state.battlefield[i].card.IsLand() && UntapperPaymentOwned(state, *def);
+            if (owned_untapper)
+            {
+                host_classes = UntapLandHostsOf(state, state.battlefield[i], owned_hosts);
+                const int d[6] = { next.white - floating.white, next.blue - floating.blue,
+                                   next.black - floating.black, next.red - floating.red,
+                                   next.green - floating.green, next.colorless - floating.colorless };
+                int k = 0;
+                for (int c = 0; c < 6; ++c) { if (d[c] != 0) { ++k; owned_base = c; } }
+                if (k != 1 || d[owned_base] != 1 || next.wild != floating.wild) { owned_base = -1; }
+                if (owned_base < 0) { host_classes = 0; }   // not a single base unit: no legal re-tap
+            }
             // Per-colour capacity for the child: this source is now tapped, so drop its whole share
             // from every colour it could have made. Mirrors the `untapped_max - src_max_net` subtract
             // on the line below, and stays an over-count for the same reason (one tap makes one
@@ -5909,9 +5967,24 @@ static bool TapForCostBacktrackWorker(GameState& state, const ManaCost& cost,
                 ~DmgRestore() { dmgev::t_bt_dmg = v; }
             } dmg_restore;
             dmgev::t_bt_dmg += dmg_delta;
-            for (int hk = 0; hk < std::max(1, host_classes); ++hk)
+            for (int hk = 0; hk < (owned_untapper ? host_classes : std::max(1, host_classes)); ++hk)
             {
-            if (hk > 0)
+            if (owned_untapper)
+            {
+                const UntapLandHosts::Host& h = owned_hosts.hosts[static_cast<std::size_t>(hk)];
+                if (!(h.base_mask & (1u << owned_base))) { continue; }
+                next_with_aura = next;
+                next_with_aura.AddPool(h.bonus);
+                // The flex label (above) read the UNION of host colours; the unit is really any colour of
+                // THIS host (same host, same bonus), so the label is narrowed to it.
+                if (t_bt_flex_collect && out_full_pool != nullptr)
+                {
+                    const unsigned have = h.base_mask & 0x1Fu;
+                    state.battlefield[i].mana_flex = (owned_base < 5 && PwtPop(have) >= 2)
+                        ? BtFlexPack(1, owned_base, have) : std::uint8_t{0};
+                }
+            }
+            else if (hk > 0)
             {
                 next_with_aura = next;
                 UntapLandHostAddToPool(next_with_aura, state, state.battlefield[i], hk);
@@ -5926,7 +5999,8 @@ static bool TapForCostBacktrackWorker(GameState& state, const ManaCost& cost,
                                     tapped_mask | (1ull << ((TapMemoBattlefieldGate()
                                                              ? static_cast<std::size_t>(i) : ci) & 63)),
                                     untapped_max < 0 ? -1 : untapped_max - src_max_net,
-                                    reserved_mask, out_full_pool, src_cands, child_cap)) { return true; }
+                                    reserved_mask, out_full_pool, src_cands, child_cap,
+                                    life_history_sensitive)) { return true; }
             }
             state.battlefield[i].tapped = tapped_snap;   // only this source was touched at this level
             if (has_counters) { state.battlefield[i].counters = counters_snap; }
@@ -5939,6 +6013,7 @@ static bool TapForCostBacktrackWorker(GameState& state, const ManaCost& cost,
             }
             state.players[active].life = life_snap;
             state.battlefield[i].mana_tap_mark  = mark_snap;
+            state.battlefield[i].mana_tap_life_loss = tap_loss_snap;
             state.players[1 - active].life      = opp_life_snap;
             state.opponent_lost_life_this_turn  = oll_snap;
             state.player_dealt_damage_this_turn = pdd_snap;
@@ -6314,6 +6389,9 @@ static bool TapForCostBacktrackWorker(GameState& state, const ManaCost& cost,
                     continue;   // no single-colour branch exists for this source
                 }
                 bool generic_rep_done = false;   // collapse: explore one generic-only colour, skip the rest
+                // A payer-owned untapper's colours belong to DIFFERENT hosts with different bonuses, so they are
+                // not interchangeable for a generic pip: explore each (activate() keeps base and bonus on one host).
+                const bool collapse_here = collapse_colors && !UntapperPaymentOwned(state, *def);
                 // GENERIC-SURPLUS applies only when this tap's WHOLE yield is `amt` units of the branch colour:
                 // activate() adds a land-aura bonus, lens mana or an untap-land host's mana on top, and that
                 // extra unit may be the colour the cost still lacks (Mariposa Military Base under Fertile
@@ -6325,7 +6403,7 @@ static bool TapForCostBacktrackWorker(GameState& state, const ManaCost& cost,
                 for (Color c : *order_ptr)
                 {
                     if (plain_yield && !bt_colour_still_helps(c)) { continue; }   // see GENERIC-SURPLUS / FLOAT CONSUMERS
-                    if (collapse_colors && !(special_mask & (1u << static_cast<int>(c))))
+                    if (collapse_here && !(special_mask & (1u << static_cast<int>(c))))
                     {
                         if (generic_rep_done) { continue; }   // interchangeable generic mana already tried
                         generic_rep_done = true;
@@ -6426,6 +6504,18 @@ static bool TapForCostBacktrackSolve(GameState& state, const ManaCost& cost, boo
                                      std::uint64_t reserved_mask, ManaPool* out_full_pool,
                                      const std::vector<std::pair<int, const CardDefinition*>>* src_cands)
 {
+    // Inspect definitions, not LockedNow: a logically removed source can already
+    // have stopped protecting life, but its earlier taps still determine history.
+    // Both controllers count, with no initial deck-stamp gate. Passed explicitly
+    // to every recursive child, so a later removal cannot turn this off.
+    bool life_history_sensitive = false;
+    for (const Permanent& p : state.battlefield)
+    {
+        if (p.def_absent) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d && d->params.controller_life_cant_change)
+        { life_history_sensitive = true; break; }
+    }
     if (fail_memo == nullptr && !g_bt_painless_pass && PayPainLastOn() && !state.dmg_events_armed
         && !g_bt_pay_with_pain && BoardHasPainfulColourSource(state, reserved_mask))
     {
@@ -6436,12 +6526,12 @@ static bool TapForCostBacktrackSolve(GameState& state, const ManaCost& cost, boo
         } _pass;
         if (TapForCostBacktrackWorker(state, cost, for_creature, floating, rp_colors, nullptr,
                                       out_leftover, tapped_mask, untapped_max, reserved_mask,
-                                      out_full_pool, src_cands))
+                                      out_full_pool, src_cands, nullptr, life_history_sensitive))
         { return true; }
     }
     return TapForCostBacktrackWorker(state, cost, for_creature, floating, rp_colors, fail_memo,
                                      out_leftover, tapped_mask, untapped_max, reserved_mask,
-                                     out_full_pool, src_cands);
+                                     out_full_pool, src_cands, nullptr, life_history_sensitive);
 }
 
 // ============================ PAYABLE MANA CACHE (MTG_MANA_CACHE) ============================
@@ -6523,6 +6613,7 @@ struct ManaCacheTap
     // events are per tap (Dina drains per event). Always 0 on an unarmed board. The pain it records
     // depends on Purity and on the pay-with-pain mode, both hashed into the key when armed.
     std::uint8_t dmg_mark;
+    int life_loss; // observed armed life loss; key admission requires no pre-existing marks
     // The tap's any-colour label (Permanent::mana_flex), replayed onto the hit (0 unless the prepay collects).
     std::uint8_t flex = 0;
 };
@@ -6798,8 +6889,30 @@ inline bool ManaCacheKey(const GameState& state, const ManaCost& cost, bool for_
                          std::vector<std::uint64_t>* out_desc,
                          std::vector<int>* out_ord = nullptr, int* out_nsrc = nullptr)
 {
+    // A payment may carry an announced spell and a copied visibility latch.
+    // This compact replay cache does not encode that transient rules state.
+    if (state.casting_library_mask != 0) { return false; }
+    // Old cached tap-set replay does not own current-combat source membership.
+    // Decline all cache tiers until their source transitions carry that receipt.
+    for (const auto& permanent : state.battlefield)
+    { if (permanent.declared_attack_member) { return false; } }
     auto mix = [](std::uint64_t& h, std::uint64_t v){ h ^= v; h *= 1099511628211ull; h ^= h >> 29; };
     std::uint64_t h1 = 1469598103934665603ull, h2 = 14695981039346656037ull;
+    // Entries carry observed life deltas. Locks are live controller state, even
+    // on an unarmed board or for an Emperion stolen from the opponent.
+    const auto locks = lifechange::Snapshot(state);
+    if (locks.mask != 0)
+    {
+        mix(h1, 0x11FEC10C01ull ^ locks.mask);
+        mix(h2, 0x11FEC10C02ull ^ locks.mask);
+    }
+    // A tap entry stores fresh event totals. Do not merge/replay a cached solve
+    // into a payment that already carries historical damage and life loss.
+    if (state.dmg_events_armed)
+    {
+        for (const Permanent& p : state.battlefield)
+        { if (p.mana_tap_mark != 0 || p.mana_tap_life_loss != 0) { return false; } }
+    }
     // Any flag that changes the BACKTRACKER'S ANSWER for the same board+cost must be hashed into
     // the key: the cache is thread_local and outlives a batch job switch, so in a mixed-arm pooled
     // batch (per-job heurarm flags) a worker would otherwise replay one arm's solve inside the
@@ -6874,7 +6987,7 @@ inline bool ManaCacheKey(const GameState& state, const ManaCost& cost, bool for_
     {
         const Permanent& ap = state.battlefield[i];
         if (!ap.lens_imprinted_land.empty()) { any_lens = true; }
-        if (ap.aura_attached_to == 0 || ap.controller_index != active) { continue; }
+        if (ap.aura_attached_to == 0 || ap.pay_sac_eaten) { continue; }
         const CardDefinition* ad = CardDatabase::Instance().LookupCached(ap.card);
         if (!ad || !ad->params.is_land_aura || ad->params.land_aura_extra_mana <= 0) { continue; }
         std::uint64_t ah = 0xA02A'11ull
@@ -6973,6 +7086,11 @@ inline bool ManaCacheKey(const GameState& state, const ManaCost& cost, bool for_
         // land was used. A spent Tendo/Vivid still taps for its base colour, so
         // replaying a cached tap could remove a counter that the real payment kept.
         if (d->params.enters_with_mana_counters > 0) { scaling_bail = true; }
+        // Target legality and the ordered physical host alternatives are not part
+        // of the old tap-list replay key. Decline it for legacy untappers until
+        // the complete mode/host transition is keyed and replayed.
+        if (!d->params.mana_requires_land_subtype.empty() || d->params.untap_target_land)
+        { scaling_bail = true; }
         if (scaling_bail) { if (!out_ord) { return false; } continue; }
         if (McDomain(d) && !domain_done)
         {
@@ -7901,6 +8019,7 @@ static bool TapForCostBacktrackTop(GameState& state, const ManaCost& cost,
                 Permanent& p = state.battlefield[idx];
                 p.tapped = true;
                 p.mana_tap_mark |= t.dmg_mark;   // Prevent Damage (0 unless armed)
+                p.mana_tap_life_loss += t.life_loss;
                 if (t_bt_flex_collect && out_full_pool != nullptr) { p.mana_flex = t.flex; }   // the prepay's label
                 const CardDefinition* td = CardDatabase::Instance().LookupCached(p.card);
                 if (!td) { continue; }
@@ -8218,7 +8337,8 @@ static bool TapForCostBacktrackTop(GameState& state, const ManaCost& cost,
                         slot = 0;                                        // ORDINAL position in the source list
                         for (int q = 0; q < i; ++q) { if (mc_desc[q] != 0ull) { ++slot; } }
                     }
-                    e.taps.push_back({ desc, slot, burn, p.mana_tap_mark, t_bt_flex_collect ? p.mana_flex : std::uint8_t{0} });
+                    e.taps.push_back({ desc, slot, burn, p.mana_tap_mark, p.mana_tap_life_loss,
+                                       t_bt_flex_collect ? p.mana_flex : std::uint8_t{0} });
                 }
             }
             e.drip_life = std::abs(mc_opp_life_post - mc_opp_life_pre + mc_ping_total);
@@ -8306,6 +8426,163 @@ std::string DescribeLifeWatchers(const GameState& state, int subject_controller,
          + head + " \xE2\x80\x94 " + body;                          // em dash
 }
 
+static bool OrderedTutorMatches(const Card& card, const CardParams& pp)
+{
+    const CardDefinition* d = CardDatabase::Instance().LookupCached(card);
+    const Card& printed = d ? d->card : card;
+    if (!TutorNumericFilterOk(printed, pp)) { return false; }
+    if (pp.tutor_types.empty()) { return true; }
+    for (const std::string& type : pp.tutor_types)
+    { if (CardMatchesTypeName(printed, type)) { return true; } }
+    return false;
+}
+
+std::vector<std::string> OrderedTutorTopPackages(const GameState& state, int controller,
+                                                const CardParams& pp)
+{
+    std::map<std::string, int> copies;
+    for (const Card& c : state.players[static_cast<std::size_t>(controller)].library)
+    { if (OrderedTutorMatches(c, pp)) { ++copies[c.m_name.str()]; } }
+    if (!HumanPlayActive() && !DecisionUnpruned(UnprunedGate::Tutor))
+    {
+        const auto package = ResolveProvider(state).OrderedTutorTopSinglePackage(
+            state, controller, pp, {copies.begin(),copies.end()});
+        if (package && package->size() <= static_cast<std::size_t>(std::max(0,pp.tutor_top_count)))
+        {
+            auto remaining = copies;
+            bool valid = true;
+            for (const auto& name : *package)
+            {
+                const auto found = remaining.find(name);
+                if (found == remaining.end() || found->second <= 0) { valid = false; break; }
+                --found->second;
+            }
+            if (valid) { return {orderedtutor::Encode(*package)}; }
+        }
+    }
+    std::vector<std::pair<std::string,int>> admitted{copies.begin(), copies.end()};
+    if (!HumanPlayActive() && !DecisionUnpruned(UnprunedGate::Tutor))
+    {
+        auto filtered = admitted;
+        ResolveProvider(state).OrderedTutorTopCandidateFilter(state, controller, pp, filtered);
+        bool any = false;
+        for (const auto& entry : filtered)
+        {
+            // Restriction only: a name/count the legal census lacks is ignored, never added.
+            const auto found = copies.find(entry.first);
+            if (found != copies.end() && entry.second > 0 && entry.second <= found->second) { any = true; }
+            else { any = false; break; }
+        }
+        if (any) { admitted = std::move(filtered); }
+    }
+    std::vector<std::string> legal = orderedtutor::Enumerate(admitted, pp.tutor_top_count);
+    const auto preferred = ResolveProvider(state).OrderedTutorTopPriorityPackages(state, controller, pp);
+    if (preferred.empty()) { return legal; }
+    std::unordered_map<std::string, std::size_t> legal_index;
+    legal_index.reserve(legal.size());
+    for (std::size_t i = 0; i < legal.size(); ++i) { legal_index.emplace(legal[i], i); }
+    std::vector<bool> emitted(legal.size(), false);
+    std::vector<std::string> ranked;
+    ranked.reserve(legal.size());
+    for (const auto& names : preferred)
+    {
+        const std::string pin = orderedtutor::Encode(names);
+        const auto found = legal_index.find(pin);
+        if (found == legal_index.end() || emitted[found->second]) { continue; }
+        emitted[found->second] = true;
+        ranked.push_back(legal[found->second]);
+    }
+    for (std::size_t i = 0; i < legal.size(); ++i)
+    { if (!emitted[i]) { ranked.push_back(legal[i]); } }
+    return ranked;
+}
+
+void PerformOrderedTutorToTop(GameState& state, int controller, const CardDefinition& def,
+                               const std::string& encoded, bool human_repick)
+{
+    Player& ap = state.players[static_cast<std::size_t>(controller)];
+    const int maximum = def.params.tutor_top_count;
+    std::vector<std::string> names = orderedtutor::Decode(encoded);
+    if (static_cast<int>(names.size()) > maximum) { names.resize(static_cast<std::size_t>(maximum)); }
+    if (human_repick && g_play_sac_tutor_chooser)
+    {
+        std::vector<Card> candidates;
+        for (const Card& c : ap.library)
+        { if (OrderedTutorMatches(c, def.params)) { candidates.push_back(c); } }
+        std::stable_sort(candidates.begin(), candidates.end(), [](const Card& a, const Card& b)
+        { return a.m_name.str() < b.m_name.str(); });
+        std::vector<int> suggested;
+        std::vector<bool> used(candidates.size(), false);
+        for (const std::string& name : names)
+        {
+            for (std::size_t i = 0; i < candidates.size(); ++i)
+            {
+                if (!used[i] && candidates[i].m_name.str() == name)
+                { used[i] = true; suggested.push_back(static_cast<int>(i)); break; }
+            }
+        }
+        const std::vector<int> picked = (*g_play_sac_tutor_chooser)(
+            state, controller, def.card.m_name.str() + " (put on TOP)", candidates, maximum, suggested);
+        names.clear();
+        std::fill(used.begin(), used.end(), false);
+        for (int i : picked)
+        {
+            if (i < 0 || i >= static_cast<int>(candidates.size()) || used[i]
+                || static_cast<int>(names.size()) >= maximum) { continue; }
+            used[i] = true;
+            names.push_back(candidates[i].m_name.str());
+        }
+    }
+    std::vector<Card> selected;
+    for (const std::string& name : names)
+    {
+        for (std::size_t i = 0; i < ap.library.size(); ++i)
+        {
+            if (ap.library[i].m_name.str() != name || !OrderedTutorMatches(ap.library[i], def.params)) { continue; }
+            selected.push_back(ap.library[i]);
+            ap.library.erase(ap.library.begin() + static_cast<std::ptrdiff_t>(i));
+            break;
+        }
+    }
+    if (RevealVisible() && !selected.empty())
+    {
+        // The revealed SET is public; the final top-first order is private.
+        std::vector<Card> revealed = selected;
+        std::stable_sort(revealed.begin(), revealed.end(), [](const Card& a, const Card& b)
+        { return a.m_name.str() < b.m_name.str(); });
+        std::vector<int> nums;
+        std::vector<std::string> seen_names;
+        for (const Card& c : revealed) { nums.push_back(c.m_number); seen_names.push_back(c.m_name.str()); }
+        EmitReveal(state.turn_number, def.card.m_name.str() + " (searched)", nums, seen_names, nums, {},
+                   std::vector<std::string>(nums.size(), "to top"));
+    }
+    // The shuffle is unconditional, including a fail-to-find, and precedes placement.
+    ShuffleAfterSearch(state, controller);
+    if (human_repick && g_play_top_chooser && selected.size() > 1)
+    {
+        const TopDisposition disp = (*g_play_top_chooser)(
+            state, def.card.m_name.str(), selected, LookKind::ReorderNoShuffle);
+        std::vector<Card> ordered;
+        std::vector<bool> used(selected.size(), false);
+        for (int i : disp.top_order)
+        {
+            if (i < 0 || i >= static_cast<int>(selected.size()) || used[i]) { continue; }
+            used[i] = true;
+            ordered.push_back(selected[i]);
+        }
+        for (std::size_t i = 0; i < selected.size(); ++i)
+        { if (!used[i]) { ordered.push_back(selected[i]); } }
+        selected = std::move(ordered);
+    }
+    for (auto it = selected.rbegin(); it != selected.rend(); ++it)
+    { ap.library.insert(ap.library.begin(), *it); }
+    if (!selected.empty())
+    {
+        state.top_stacked_turn = state.TurnSeq();
+        state.top_stacked_card_number = selected.front().m_number;
+    }
+}
+
 // Ranger of Eos: "search your library for up to two creature cards with mana value 1 or less,
 // reveal them, put them into your hand, then shuffle." The etb_tutor_hand_count > 1 multi-tutor:
 // resolved once, at the ETB, identically on the cast path and the Birthing Pod / Chord put path
@@ -8380,4 +8657,116 @@ void PerformEtbTutorToHandMulti(GameState& state, int controller_index, const Ca
     // Searching the library shuffles it (CR 701.19) -- unconditional like PerformTutor's, and
     // exactly ONCE for the whole multi-fetch.
     ShuffleAfterSearch(state, controller_index);
+}
+
+// ---- PAYER-OWNED UNTAPPERS: the exact host model (see UntapperPaymentOwned, SpellEffects.h) -------------------
+// A host is a land the untapper may legally target (LiteralUntapLandTargetLegal: Arbor Elf a current Forest,
+// Voyaging Satyr any land) whose mana ability is a PLAIN one: one unit of one of its own colours, no activation
+// cost, no tap side effect, no spending restriction. Re-tapping it then makes exactly (one of its colours) +
+// (everything its tap adds: land Auras, global land-tap bonuses -- LandAuraAddToPoolOfLand, the land's own tap
+// credit). A land with any other shape is NOT a host here: the payer credits nothing for it, an under-credit
+// (never a phantom). No such land is in a Triad list today; widen this predicate, with the recipe, if one is.
+static bool OwnedUntapBoardBlocksHosts(const GameState& state)
+{
+    // A land tap that is OBSERVABLE beyond its mana (Manabarbs-style damage on every land tap) would make the
+    // re-tap a different event from "one more tap of the host's mana"; the payer does not model that.
+    if (state.dmg_events_armed) { return true; }
+    for (const Permanent& p : state.battlefield)
+    {
+        if (p.pay_sac_eaten || p.def_absent) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d != nullptr && d->params.land_tap_damage_each_player) { return true; }
+    }
+    return false;
+}
+
+static std::uint8_t OwnedUntapHostBaseMask(const GameState& state, int controller, const Permanent& q,
+                                           const CardDefinition& sd)
+{
+    if (q.controller_index != controller || q.pay_sac_eaten || q.def_absent || !q.card.IsLand()) { return 0; }
+    if (q.card.HasSupertype(Supertype::Snow)) { return 0; }
+    // A land creature (an animated Forest that attacked) re-taps like any land, unless it may not tap for mana
+    // now (summoning sick, CR 302.6).
+    if ((q.card.IsCreature() || q.is_animated) && !CanTapNow(q, state.battlefield)) { return 0; }
+    if (!LiteralUntapLandTargetLegal(state, q, controller, sd)) { return 0; }
+    const CardDefinition* ld = CardDatabase::Instance().LookupCached(q.card);
+    if (ld == nullptr) { return 0; }
+    if (LandTypeChangedToIsland(state, q)) { return 1u << static_cast<int>(Color::Blue); }
+    const CardParams& k = ld->params;
+    if (ld->tmpl != CardTemplate::BasicLand || IsForbiddenOrchard(ld) || ManaProducedPerTap(*ld) != 1
+        || k.is_filter || k.any_color_filter || k.ramp_filter || k.storage_land || k.domain_mana
+        || k.produces_any_combination || k.reflecting || k.mana_colors_of_graveyard_legends
+        || !k.mana_colors_of_controlled_subtype.empty() || k.untap_creature_cost.has_value()
+        || k.enters_with_mana_counters > 0 || k.energy_per_colored_tap > 0 || k.gy_land_exile_mana
+        || k.tap_self_damage > 0 || EffectiveTapSelfDamage(state, *ld) > 0 || k.tap_is_life_payment
+        || k.tap_opponent_lifegain > 0 || k.tap_mana_damage_each_opponent > 0
+        || k.colored_creature_only || k.creature_mana_only || !k.mana_only_subtype.empty()
+        || k.mana_only_spell_min_mv > 0 || k.mana_only_spell_or_x || IsScaledManaLand(*ld)
+        || IsPaySacSource(*ld) || IsOnDemandSacDef(*ld) || DepletionCountersOn(q) > 0
+        || !dmgev::CanPayManaTapLife(state, controller, *ld))
+    { return 0; }
+    std::uint8_t mask = 0;
+    for (Color c : EffectiveProducesFor(state, controller, *ld, &q, /*in_hand=*/false))
+    {
+        const int ci = static_cast<int>(c);
+        if (ci >= 0 && ci < 6) { mask |= static_cast<std::uint8_t>(1u << ci); }
+    }
+    return mask;
+}
+
+std::uint8_t OwnedUntapHostUnionMask(const GameState& state, int controller, const CardDefinition& sd)
+{
+    if (!sd.params.untap_target_land || OwnedUntapBoardBlocksHosts(state)) { return 0; }
+    std::uint8_t mask = 0;
+    for (const Permanent& q : state.battlefield)
+    {
+        if (q.controller_index != controller || !q.card.IsLand()) { continue; }
+        mask |= OwnedUntapHostBaseMask(state, controller, q, sd);
+        if (mask == 63u) { break; }
+    }
+    return mask;
+}
+
+// `a` makes at least everything `b` makes: a superset of base colours and at least as much of every kind of bonus
+// mana. Then any payment reachable through `b` is reachable through `a` (more floating mana never blocks one), and
+// the choice of physical host changes nothing else (its tapped state is the same after either), so `b` is no branch.
+static bool OwnedUntapHostDominates(const UntapLandHosts::Host& a, const UntapLandHosts::Host& b)
+{
+    const ManaPool& x = a.bonus;
+    const ManaPool& y = b.bonus;
+    return (a.base_mask & b.base_mask) == b.base_mask
+        && x.white >= y.white && x.blue >= y.blue && x.black >= y.black && x.red >= y.red
+        && x.green >= y.green && x.colorless >= y.colorless && x.wild >= y.wild
+        && x.wild_c == y.wild_c && x.wild_phantom == y.wild_phantom && x.wild_conv == y.wild_conv
+        && x.snow_units == y.snow_units;
+}
+
+std::uint8_t OwnedUntapHostsBuild(const GameState& state, int controller, const CardDefinition& sd,
+                                  UntapLandHosts* out)
+{
+    if (out != nullptr) { out->hosts.clear(); }
+    if (!sd.params.untap_target_land || OwnedUntapBoardBlocksHosts(state)) { return 0; }
+    std::uint8_t mask = 0;
+    for (const Permanent& q : state.battlefield)
+    {
+        if (q.controller_index != controller || !q.card.IsLand()) { continue; }
+        const std::uint8_t m = OwnedUntapHostBaseMask(state, controller, q, sd);
+        if (m == 0) { continue; }
+        mask |= m;
+        if (out == nullptr) { continue; }
+        UntapLandHosts::Host h{ q.card.m_number, ManaPool{}, m };
+        LandAuraAddToPoolOfLand(h.bonus, state, q);   // the host's own tap credit beyond its base unit
+        bool dominated = false;
+        for (const UntapLandHosts::Host& o : out->hosts)
+        { if (OwnedUntapHostDominates(o, h)) { dominated = true; break; } }
+        if (dominated) { continue; }
+        std::erase_if(out->hosts, [&](const UntapLandHosts::Host& o) { return OwnedUntapHostDominates(h, o); });
+        out->hosts.push_back(h);
+    }
+    if (out != nullptr)
+    {
+        std::stable_sort(out->hosts.begin(), out->hosts.end(), [](const auto& a, const auto& b)
+        { return a.bonus.Total() > b.bonus.Total(); });
+    }
+    return mask;
 }

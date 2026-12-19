@@ -1,6 +1,7 @@
 #pragma once
 #include "../core/GameState.h"
 #include "../core/LiteralManaTaps.h"
+#include "../core/AttackDefenders.h"
 #include "../cards/CardDatabase.h"
 #include "PlanContext.h"   // PlanTraits (ComputePlanTraits below); header is Action-free on purpose
 #include "SearchBudget.h"
@@ -343,6 +344,7 @@ struct Action
         CompanionToHand,     // Kaheera: pay {3} at sorcery speed, consume the chosen sideboard
                              // copy and put it in hand. chosen_x=1 also casts it in this main phase;
                              // that compound line is searched alongside the hand-only option.
+        MainPreparation,     // Internal recorded continuation: owned priority prefix, never a menu action.
     };
 
     // ActivatePermAbility sub-mode. Defined in the CORE layer (core/Permanent.h) because the shared
@@ -417,7 +419,12 @@ struct Action
     // than a hand copy. Same reason as the three above -- the record must carry the WHOLE land choice,
     // or the replay plays a hand copy the search never played.
     bool        land_from_top  = false;
-    bool        cast_from_top  = false; // Mihail: this cast uses the exact current library top, not a hand copy.
+    int         land_exile_number = 0; // exact native-exile land; mutually exclusive with top
+    bool        cast_from_top  = false; // This cast uses the exact current library top, not a hand copy.
+    int         cast_card_number = 0;  // physical source when top/permission variants require exact identity
+    int         free_mana_source_number = 0; // One with the Multiverse's physical permanent; no global credit.
+    int         exile_cast_source_number = 0; // Exact native-exile object with a live per-card grant.
+
     bool        alt_cost       = false;// CastFromHand via an alternative cost (Invigorate /
     bool        awaken         = false; // Part the Waterveil: alternative mana cost and target land.
                                        // Skyshroud Cutter / Reverent Silence): pay no mana and
@@ -1057,6 +1064,7 @@ struct Action
     // records alone cannot rebuild it; replay_recorded installs this value for the cast and keeps it through the
     // rest of that cast section, as the rollout's scope did. Null = legacy record: the replay keeps its own.
     std::shared_ptr<const LineHoldStamp> rec_line_hold;
+    UpkeepResponseScriptRef rec_main_preparation; // complete forecast prefix; real replay re-solves each current choice
     // Which MAIN-LEVEL breakpoint of the apply produced this TOP-LEVEL breakpoint record (0 = the
     // first). The executor replays each recorded segment at the matching main-level breakpoint.
     // Before 2026-09-30 the whole top-level list replayed at the FIRST one, which is right only
@@ -1085,6 +1093,16 @@ struct Action
     // SolveWithLookahead (Plan::operator==), which must prove a variant IS its base plan but for the
     // combat pins; a member compared by identity (cont_pins, def) only makes the test stricter.
     bool operator==(const Action&) const = default;
+};
+
+// Internal control transfer after an actual human main loses priority. An owned
+// cast, when present, has not been announced yet; the caller must first unwind
+// the old plan's payment and resolution scopes. A preview may validate that cast
+// on a quiet copy, but cannot certify an unexecuted requested suffix.
+struct HumanMainPriorityBoundary
+{
+    std::optional<Action> cast;
+    bool requested_suffix = false;
 };
 
 // VAMPIRES A1: the part of a discard-cost activation's `cost` the OUTLET itself pays -- `cost` minus the
@@ -1174,6 +1192,18 @@ inline int ResolveHandSourceActivation(const GameState& state, const Action& a)
 inline const CardDefinition* ActionCastDef(const Action& a)
 { return a.def != nullptr ? a.def : CardDatabase::Instance().Lookup(a.card_name); }
 
+// Timing follows the selected spell face, including an instant Adventure whose
+// physical card is a creature in its source zone.
+inline bool ActionHasInstantTiming(const Action& action)
+{
+    if (action.face_down != 0) { return false; }
+    const CardDefinition* definition = ActionCastDef(action);
+    if (!definition) { return false; }
+    if (action.adventure && !definition->params.adventure_face_name.empty())
+    { definition = CardDatabase::Instance().Lookup(definition->params.adventure_face_name); }
+    return definition && (definition->card.IsInstant() || definition->card.HasKeyword(Keyword::Flash));
+}
+
 // CAST RIDERS -- the per-cast values a plan action hands to ONE cast that are NOT positional parameters
 // of the executor's cast_by_name / cast_alt or the rollout's apply_one (each already takes ~20): Magnetic
 // Theft's Equipment target, Mycoloth's devour count, Beseech's coloured twobrid pips, Search for
@@ -1260,6 +1290,10 @@ inline void AddSpellRedirectPip(ManaCost& c)
 struct CastRiders
 {
     bool     cast_from_top   = false;
+    int      cast_card_number = 0;
+    int      free_mana_source_number = 0;
+    int      exile_cast_source_number = 0;
+
     bool     miracle         = false;   // exact first-drawn card, offered only in its trigger window
     bool     awaken          = false;
     int      loyalty_ability = -1;   // Action::loyalty_ability on a walker CAST (the rollout's activation;
@@ -1329,6 +1363,10 @@ struct CastRiders
         r.delve_exile       = a.delve_exile;
         r.cast_from_top = a.cast_from_top;
         r.ritual_taps = a.ritual_taps;
+        r.cast_card_number = a.cast_card_number;
+        r.free_mana_source_number = a.free_mana_source_number;
+        r.exile_cast_source_number = a.exile_cast_source_number;
+
         r.emerge            = a.emerge;
         r.dies_tuck         = a.dies_tuck;
         r.legend_keep       = a.legend_keep;
@@ -1826,6 +1864,7 @@ public:
         // different lines, BRANCHED and never folded. Composes with land_slot (a top land played
         // after a cast) and the other land sub-decisions. Human play: the `landtop=` line verb.
         bool        land_from_top = false;
+    int         land_exile_number = 0; // exact native-exile land; mutually exclusive with top
         std::string land_to_play;
 
         // Fetchland search target (Pass 2 of the real-fetch model): when land_to_play is a
@@ -2216,6 +2255,9 @@ public:
         // Next upkeep's paid tutor-to-top choice: 0 hold, positive index into the
         // live payable source/target menu. The boundary fan chooses it before draw.
         std::int16_t upkeep_tutor_choice = -1;
+        UpkeepResponseScriptRef upkeep_responses;
+        // Consumed BEFORE this main phase plan's land/casts, never at the next upkeep.
+        UpkeepResponseScriptRef main_preparation;
         // Herald's Horn's next-upkeep take/leave mask (GameState::scripted_upkeep_horn; -1 = none chosen).
         std::int64_t upkeep_horn_choice = -1;
         std::int8_t miracle_choice = -1; // first-draw optional cast: 0 decline, 1 cast
@@ -2491,6 +2533,13 @@ public:
         // recognise the no-dig twin of a base whose apply did NOT dig (then an exact duplicate of it) and
         // decline it before the apply. Here, at the tail, because it fits the struct's tail padding.
         int dig_group = 0;
+
+        // MTG_PREP_PLY (docs/design/triple-preparation-branching-20261218-claude.md, "(A)"): > 0 marks a
+        // PREPARATION ENDPOINT STUB -- main_preparation is a completed priority script and the rest of the
+        // main is not listed; applying the stub searches it (a SolveWithLookahead at the endpoint board, at
+        // most this depth, preparation closed for that window) and applies script + the chosen plan. The
+        // value is the enumerating host's remaining depth. 0 on every ordinary plan. In the tail padding.
+        std::int8_t prep_ply_depth = 0;
 
         bool empty() const { return actions.empty(); }
         // Memberwise equality (C++20 defaulted: every member, a new field included automatically).
@@ -3487,6 +3536,15 @@ public:
     // The main-2 HOST's plan list inside search (EnumerateM2PlansBody, unmemoized) -- Maze's End F5 pins that it
     // applies the provider's plan-list restriction like every other enumeration.
     static std::vector<Plan> EnumerateM2HostPlansForTest(const GameState& state);
+    static std::vector<Plan> EnumerateMainPreparationForTest(const GameState& state, bool pre, SearchBudget* budget);
+    // MTG_PREP_PLY test seams: force the flag (-1 = env, 0 off, 1 on); enumerate / apply inside a searched
+    // host frame of `depth` with a live native continuation context (the only place stubs are listed).
+    static void SetPrepPlyForTest(int value);
+    // MTG_ETBC_TWIN_INERT test seam (the ETB-counter twin's inertness test): -1 = env, 0 off, 1 on.
+    static void SetEtbcTwinInertForTest(int value);
+    static void SetEtbcTwinInplaceForTest(int value);   // MTG_ETBC_TWIN_INPLACE override (-1 = env)
+    static std::vector<Plan> EnumerateMainPreparationPlyForTest(const GameState& state, bool pre, int depth, int passes = 1);
+    static void ApplyPlanInSearchForTest(GameState& state, const Plan& plan, bool pre, int depth);
     // ...and the NEXT upkeep's legend-rule keep (Boars LK3): an upkeep legend rule whose copies differ that the
     // committed line left unpinned is searched at the end of the real turn; the winner goes to bits 2-3 of
     // state.scripted_legend_keep (-2 = nothing to decide).
@@ -3512,6 +3570,30 @@ public:
     static std::vector<std::pair<int, int>> FaceUpBoundaryForTest(const GameState& state);
     // ...and its RESOLUTION node: a suspended tutor's search the real upkeep meets uncovered (a ripple free copy no
     // crossing could foresee) is searched at resolution, one copy per rank; returns the rank (-1 = one candidate).
+    static std::pair<bool, bool> UpkeepBoundaryForTest(GameState& state, SearchBudget* budget);
+    static std::pair<std::uint64_t, std::uint64_t> MainPreparationStateKey(const GameState& state, bool pre);
+    // Exact owned pre-cast priority replay; stale/incomplete scripts are rejected.
+    static bool ApplyMainPreparation(GameState& state, const Plan& plan, bool is_pre_combat,
+                                     bool current_choice_only = false);
+    // Current declaration node, shared by actual combat and forecast combat.
+    // `staged_held` is the forecast host's immutable out-of-hand receipt.
+    static AttackDefenderDeclarations ChooseAttackDefenders(const GameState& state,
+        const std::vector<int>& attackers, CombatContinuationPosition position,
+        const std::vector<Card>& staged_held, int depth, int max_turns,
+        SearchBudget* budget, bool second_main, TranspositionTable* tt = nullptr,
+        int* selected_subdepth = nullptr, bool* truncated = nullptr);
+    // Current declaration-trigger segment; the returned script completes this
+    // segment before the exact current-combat suffix, never a future crossing script.
+    static UpkeepResponseScriptRef ChooseDeclaredAttackResponses(const GameState& state,
+        CombatContinuationPosition position, const std::vector<Card>& staged_held,
+        int depth, int max_turns, SearchBudget* budget, bool second_main,
+        TranspositionTable* tt = nullptr, int* selected_subdepth = nullptr, bool* truncated = nullptr);
+    // Current native cleanup-priority node; the remainder repeats cleanup before crossing.
+    static UpkeepResponseScriptRef ChooseRealCleanupResponses(const GameState& state, int depth, int max_turns,
+        SearchBudget* budget, bool second_main, int* selected_subdepth = nullptr, bool* truncated = nullptr);
+    static UpkeepResponseScriptRef ChooseRealUpkeepResponses(const GameState& state, int depth, int max_turns,
+                                                              SearchBudget* budget, bool second_main,
+                                                              int* selected_subdepth = nullptr, bool* truncated = nullptr);
     static int ChooseRealResolutionFetch(const GameState& state, int controller, const CardParams& pp,
                                          const Card& card, const SuspendArrivalCtx& ctx, int depth, int max_turns,
                                          SearchBudget* budget, bool second_main);
@@ -3520,7 +3602,8 @@ public:
                                         SearchBudget* budget, bool second_main);
     static int ChooseRealAttackLand(const GameState& state, const std::vector<int>& attackers,
                                     bool additional, int depth, int max_turns, SearchBudget* budget,
-                                    bool second_main);
+                                    bool second_main, std::optional<CombatContinuationPosition> position = std::nullopt,
+                                    const DeclaredAttackTriggers* captured = nullptr);
     // True inside a horizon playout -- beyond the search window, where a greedy policy is permitted.
     static bool              InRolloutPlayout();
     // Unit-test seam: enter (+1) / leave (-1) a horizon playout's nest, so InRolloutPlayout() reads true for code
@@ -3670,6 +3753,14 @@ public:
     // and sets `lazy_entries` to how many of its entries were held lazily (never built as Plans by the axes).
     static std::vector<Plan> LazySubdecisionAxesViewForTest(const GameState& state, bool is_pre_combat,
                                                             std::vector<Plan> plans, std::size_t& lazy_entries);
+    // Exact representation oracle: full order, fold base/deviation positions, per-entry heap price,
+    // and concatenation of two independent lazy preparation lists against their eager forms.
+    static bool LazyTutorRunStorageMatchesForTest(int variant);
+    static bool LazyPreparedActionStorageMatchesForTest(int variant);
+    static bool LazyLandSearchActionStorageMatchesForTest(int variant);
+    static bool LazySubdecisionStorageMatchesForTest(const GameState& state, bool is_pre_combat,
+                                                      const std::vector<Plan>& plans);
+
     // Test hook (searched echo, MTG_ECHO_AXIS): the rollout's turn boundary itself (end step, cleanup,
     // untap, upkeep -- echo included -- and the draw), exactly as every search host runs it. False = the
     // game ended on the boundary (an empty-library draw).
@@ -3917,6 +4008,12 @@ public:
     // Scratch-board projection of the automatic pre-cast pass. Uses each selected tap's actual
     // face and the real tap/Spirit pipeline; false means a selected tap cannot execute. Does not
     // copy a board. Explicit human orders keep their existing ordered execution path.
+    // Mana allocation is payment work, never a game-search colour axis. Empty
+    // automatic Orchard faces are bound together from this plan's actual bill.
+    // Explicit/manual/recorded faces remain literal.
+    static void AssignOrchardFloatColors(const GameState& state, std::vector<Action>& acts);
+    static std::string OrchardFloatColorFor(const GameState& state, const std::vector<Action>& acts,
+                                             const Action& self);
     static bool ApplyOrchardPreCastTaps(GameState& scratch, const std::vector<Action>& acts,
                                         const std::vector<int>* selected = nullptr);
     // DOUBLER AFTER EXALTED (MTG_DOUBLER_AFTER_EXALTED, USER 2026-11-13; GameState::dbl_defer_* note):
@@ -4341,6 +4438,9 @@ public:
     // The same raw candidate list, for a provider-side go-off route that drives the engine's own actions link by
     // link (CoinRouteTrial): each link is one of these actions, applied alone with ApplyPlan.
     static std::vector<Action> CollectActionsForRoute(const GameState& state, bool is_pre_combat);
+    static std::vector<Action> CollectPrioritySpellActions(const GameState& state);
+    static std::pair<std::uint64_t, std::uint64_t> PriorityStateKeyForTest(
+        const GameState& state, bool breakpoint);
     // The cast-cap rules (TurnSolver.cpp): does executing `acts` in order cast past the cap; does a subset of
     // `cands` hold more casts than a cap LIVE at `state` leaves.
     static bool OrderBreachesCastCapForTest(const GameState& state, const std::vector<Action>& acts);
@@ -4479,8 +4579,10 @@ public:
         // false == a hand copy, as `land=` / `landafter=` always meant, so saved references replay
         // unchanged.
         bool        land_from_top = false;
+    int         land_exile_number = 0; // exact native-exile land; mutually exclusive with top
         std::vector<std::string> casts;      // hand spells to cast, in clicked order
         std::vector<std::string> cast_tops;  // casttop= spells; included in casts order, but exact source matched
+        std::vector<std::string> cast_exiles; // native exile casts, exact physical pins in sequence
         // "seq=<step>|...": the "**" whole-sequence pin the commit will use (the viewer's
         // validationLine). Never a matching key; the validation previews the commit in this order.
         std::vector<std::string> sequence;
@@ -4901,6 +5003,20 @@ public:
     static const GameState* CurrentSearchRootState();
     static const GameState* CurrentFullSearchRootState();
     struct ObservedContinuation;
+    // An internal same-main priority continuation inherits the caller's actual
+    // horizon and table; it never invents a new turn limit or decision budget.
+    class MainContinuationScope
+    {
+        bool saved_live;
+        int saved_max_turns;
+        bool saved_second_main;
+        TranspositionTable* saved_tt;
+    public:
+        MainContinuationScope(int max_turns, bool second_main, TranspositionTable* tt);
+        ~MainContinuationScope();
+        MainContinuationScope(const MainContinuationScope&) = delete;
+        MainContinuationScope& operator=(const MainContinuationScope&) = delete;
+    };
     static Plan SolveWithLookahead(const GameState& state, bool is_pre_combat,
                                    int depth, int max_turns = 20,
                                    SearchBudget* budget = nullptr,
@@ -4990,6 +5106,7 @@ public:
         // caller stamps it there (StampBoundaryPins); -2 = nothing chosen. Never set by FSLineWin itself.
         int boundary_doth = -2;
         int boundary_tutor = -2;
+        UpkeepResponseScriptRef boundary_upkeep_responses;
         std::int64_t boundary_horn = -2;    // upkeep reveal pin (Horn and kinship)
         int boundary_ulk = -2;     // ...and the next upkeep's legend keep (Plan::upkeep_legend_keep_choice, LK3)
         int boundary_miracle = -2;

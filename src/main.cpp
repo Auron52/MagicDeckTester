@@ -1,3 +1,4 @@
+#include "core/UpkeepPriority.h"
 #include "core/OutputHealth.h"
 #include "core/EnvFlags.h"
 #include <bit>            // std::popcount -- portable replacement for __builtin_popcount (MSVC has no such builtin)
@@ -749,6 +750,7 @@ static std::string SummarizePlan(const TurnSolver::Plan& plan, const GameState& 
         // copy. Annotated only when set (every other deck reads byte-identically), and the top Forest
         // and a hand Forest are never menu twins.
         if (plan.land_from_top) { os << " (from library top)"; }
+        if (plan.land_exile_number > 0) { os << " (from exile #" << plan.land_exile_number << ")"; }
         os << "; ";
     }
     else if (plan.land_decided)                           { os << "land=none; "; }
@@ -980,6 +982,14 @@ static std::string SummarizePlan(const TurnSolver::Plan& plan, const GameState& 
                         }
                         tag += ")";
                     }
+                }
+                else if (orderedtutor::IsPackage(a.tutor_target.str()))
+                {
+                    const auto names = orderedtutor::Decode(a.tutor_target.str());
+                    tag += names.empty() ? " (find nothing)" : " (top first: ";
+                    for (std::size_t k = 0; k < names.size(); ++k)
+                    { if (k) { tag += ", "; } tag += names[k]; }
+                    if (!names.empty()) { tag += ")"; }
                 }
                 else if (!a.tutor_target.empty())
                 {
@@ -1973,16 +1983,34 @@ static void WriteBoardContext(std::ostream& os, const GameState& s, int reveal_c
     // played as the land drop right now as far as its source goes (PlayableTopLandNumber -- a land
     // under a play-from-top permanent); whether a drop is left is land_drops_left, as for a hand land.
     // RawAt, not front(): the viewer reading a revealed card is not a decision reading the library.
-    if (!me.library.empty() && (LibraryTopVisible(s) || MayCastTopMerfolk(s)))
+    if (!me.library.empty() && LibraryTopLookable(s))
     {
         const Card& top = me.library.RawAt(0);
         const CardDefinition* td = CardDatabase::Instance().LookupCached(top);
         os << ", \"library_top\": {\"name\": "; JsonStr(os, top.m_name.str());
         os << ", \"number\": " << top.m_number
-           << ", \"kind\": \"" << (td && td->card.IsLand() ? "land" : "spell") << "\""
+           << ", \"kind\": \"" << HandKind(td) << "\""
            << ", \"playable_land\": " << (PlayableTopLandNumber(s) != 0 ? "true" : "false")
-           << ", \"playable_spell\": " << (PlayableTopMerfolkNumber(s) != 0 ? "true" : "false")
+           << ", \"playable_spell\": " << (PlayableTopSpellNumber(s) != 0 ? "true" : "false")
            << ", \"private\": " << (LibraryTopVisible(s) ? "false" : "true") << "}";
+    }
+    if (s.triad_rules_observable)
+    {
+        os << ", \"exile_cards\": [";
+        bool first = true;
+        for (const Card& card : s.exile)
+        {
+            if (card.m_origin_head == Card::OriginHead::Legacy) { continue; }
+            if (!first) { os << ", "; } first = false;
+            const CardDefinition* definition = CardDatabase::Instance().LookupCached(card);
+            const auto* permission = ExilePermissionFor(s, s.active_player_index, card.m_number);
+            os << "{\"name\": "; JsonStr(os, card.m_name);
+            os << ", \"number\": " << card.m_number << ", \"kind\": "; JsonStr(os, HandKind(definition));
+            os << ", \"owner_head\": " << CardOwnerHead(card, s.active_player_index)
+               << ", \"playable\": " << (permission ? "true" : "false")
+               << ", \"mana_cost_waived\": " << (permission && permission->mana_cost_waived ? "true" : "false") << "}";
+        }
+        os << "]";
     }
     // Land drops still available this turn (1 normally; more after a Scale the Heights / Explore
     // grants one). A committed segment carries at most ONE land -- Plan::land_to_play is a single
@@ -2514,7 +2542,7 @@ static void WriteDecisionJson(std::ostream& os, const GameState& s,
             std::string key = plans[i].land_to_play + "|" + plans[i].land_face + "|"
                             + std::to_string(plans[i].rad_mode)
                             + (plans[i].land_slot != 0 ? "@at" + std::to_string(plans[i].land_slot) : "")
-                            + (plans[i].land_from_top ? "@top" : "") + "#";
+                            + (plans[i].land_from_top ? "@top" : "") + (plans[i].land_exile_number > 0 ? "@exile" + std::to_string(plans[i].land_exile_number) : "") + "#";
             for (const Action& a : plans[i].actions)
             {
                 if (a.kind == Action::Kind::ActivatePod)
@@ -2568,6 +2596,10 @@ static void WriteDecisionJson(std::ostream& os, const GameState& s,
                      + "|" + std::to_string(a.phyrexian_life)
                      + "|" + std::to_string(a.twobrid_colored)
                      + (a.draw_target != 0 ? "|dt" + std::to_string(a.draw_target) : std::string())
+                     + (a.cast_from_top ? "|top" : "")
+                     + "|owm" + std::to_string(a.free_mana_source_number)
+                     + "|exile" + std::to_string(a.exile_cast_source_number)
+                     + (a.cast_card_number != 0 ? "|src" + std::to_string(a.cast_card_number) : std::string())
                      + (a.evoke ? "|e" : "") + (a.free_cast ? "|f" : "")
                      + (a.browbeat_flip != 0 ? "|bb" + std::to_string(a.browbeat_flip) : std::string())
                      + (a.delve_exile >= 0 ? "|dv" + std::to_string(a.delve_exile) : std::string())
@@ -2651,7 +2683,7 @@ static void WriteDecisionJson(std::ostream& os, const GameState& s,
         {
             auto twin_key = [](const TurnSolver::Plan& p) {
                 return p.land_to_play + "|" + p.fetch_target + "|" + p.land_face + "|"
-                     + std::to_string(static_cast<int>(p.land_slot)) + (p.land_from_top ? "T|" : "|")
+                     + std::to_string(static_cast<int>(p.land_slot)) + (p.land_from_top ? "T|" : "|") + (p.land_exile_number > 0 ? "E" + std::to_string(p.land_exile_number) + "|" : "")
                      + std::to_string(p.actions.size());
             };
             // (1) LAND-SEARCH PIN TWINS (item 3: every sweep agent saw "hold, then crack this main + cast X" once
@@ -2846,7 +2878,7 @@ static void WriteDecisionJson(std::ostream& os, const GameState& s,
             // different lines too.
             std::string k = p.land_to_play + "|" + p.land_face
                           + (p.land_slot != 0 ? "@at" + std::to_string(p.land_slot) : "")
-                          + (p.land_from_top ? "@top" : "") + "#";
+                          + (p.land_from_top ? "@top" : "") + (p.land_exile_number > 0 ? "@exile" + std::to_string(p.land_exile_number) : "") + "#";
             for (const Action& a : p.actions) { k += payload_key(a); k += ';'; }
             return k;
         };
@@ -2935,7 +2967,7 @@ static void WriteDecisionJson(std::ostream& os, const GameState& s,
             if (hide_bundle[i] || taken[i]) { continue; }
             std::string key = plans[i].land_to_play + "|" + plans[i].land_face
                             + (plans[i].land_slot != 0 ? "@at" + std::to_string(plans[i].land_slot) : "")
-                            + (plans[i].land_from_top ? "@top" : "") + "#";
+                            + (plans[i].land_from_top ? "@top" : "") + (plans[i].land_exile_number > 0 ? "@exile" + std::to_string(plans[i].land_exile_number) : "") + "#";
             std::vector<std::string> nm;
             nm.reserve(plans[i].actions.size());
             for (const Action& a : plans[i].actions) { nm.push_back(a.card_name); }
@@ -3106,6 +3138,7 @@ static void WriteDecisionJson(std::ostream& os, const GameState& s,
         // The land's SOURCE (Plan::land_from_top, Courser of Kruphix): emitted only when set, so every
         // other plan serialises byte-identically. The GUI encodes a top land it queued as `landtop=`.
         if (p.land_from_top) { os << ", \"land_from_top\": true"; }
+        if (p.land_exile_number > 0) { os << ", \"land_exile_number\": " << p.land_exile_number; }
         // Casts this plan DECLARES but cannot make in its own cast order. Emitted only when
         // non-empty, so summaries and every other plan serialise byte-identically -- which is
         // deliberate: the alternative (deleting these plans) was measured to move Dragonstorm's GT
@@ -3249,6 +3282,10 @@ static void WriteDecisionJson(std::ostream& os, const GameState& s,
             const Action& ac = p.actions[a];
             os << "{ \"card\": "; JsonStr(os, ac.card_name);
             if (ac.cast_from_top) { os << ", \"cast_from_top\": true, \"verb\": \"casttop\""; }
+            if (ac.exile_cast_source_number > 0) { os << ", \"verb\": \"castexile\""; }
+            os << ", \"free_mana_source_number\": " << ac.free_mana_source_number
+               << ", \"exile_cast_source_number\": " << ac.exile_cast_source_number;
+            if (ac.cast_card_number != 0) { os << ", \"cast_card_number\": " << ac.cast_card_number; }
             // PER-COPY IDENTITY of a board activation's source (Action::sac_source_id is the
             // permanent's stable card.m_number). Without it, two plans that activate DIFFERENT
             // COPIES of the same card serialise byte-identically -- same summary, same casts, same
@@ -4105,6 +4142,8 @@ static void WriteDecisionJson(std::ostream& os, const GameState& s,
             if (vt.executor_menu) { os << ", \"executor_menu\": true"; }
             else if (!vt.dropped_names.empty())
             { os << ", \"dropped_names\": "; JsonStr(os, vt.dropped_names); }
+            if (!vt.executor_menu && vt.standalone_casts)
+            { os << ", \"standalone_casts\": true"; }
             os << " },\n";
         }
     }
@@ -5944,6 +5983,222 @@ static void WriteLifegainCountersDecisionJson(std::ostream& os, const GameState&
 // `suggested` (indices into `candidates`) = the provider's narrowed set (Bruna's Glittering Wish
 // candidate rule): emitted as `"suggested": true` on those candidates ONLY, so every other tutor's
 // payload is byte-identical. A badge in the viewer; the order is never changed.
+static void WriteAttackDefenderDecisionJson(std::ostream& os, const GameState& state,
+    int attacker_number, const std::vector<int>& heads, int decision_index)
+{
+    const auto attacker = std::find_if(state.battlefield.begin(),state.battlefield.end(),
+        [&](const auto& p) { return p.controller_index == state.active_player_index
+            && p.card.m_number == attacker_number; });
+    if (attacker == state.battlefield.end()) { throw std::runtime_error("missing declared attacker"); }
+    const std::string name = attacker->card.m_name.str();
+    DecisionJson json(os,decision_index);
+    json.Type("attack_defender").Source(name).Turn(state).Board(state)
+        .Int("attacker_number",attacker_number);
+    json.Array("options",heads.size(),[&](std::size_t i)
+    {
+        const std::string label = name + " #" + std::to_string(attacker_number)
+            + " attacks opponent head " + std::to_string(heads[i]);
+        os << "{\"index\":" << i << ",\"defender_head\":" << heads[i] << ",\"name\":";
+        JsonStr(os,name); os << ",\"label\":"; JsonStr(os,label); os << "}";
+    });
+    json.Note("Choose this creature's defending player before attack triggers resolve.");
+}
+
+static void WriteUpkeepPriorityDecisionJson(std::ostream& os, const GameState& state,
+                                            const std::vector<UpkeepResponseChoice>& choices,
+                                            int decision_index)
+{
+    const bool cleanup = state.phase == Phase::Ending && state.step == Step::Cleanup;
+    const bool main_phase = state.phase == Phase::PreCombatMain || state.phase == Phase::PostCombatMain;
+    const bool attack = state.phase == Phase::Combat && state.step == Step::DeclareAttackers;
+    const char* window = attack ? "attack" : cleanup ? "cleanup" : main_phase ? "main" : "upkeep";
+    DecisionJson json(os, decision_index);
+    json.Type("upkeep_priority").Source(attack ? "Declare attackers" : cleanup ? "Cleanup" : main_phase ? "Main phase" : "Upkeep")
+        .Turn(state).Board(state).Str("priority_window", window)
+        .Int("stack_size", static_cast<int>(state.stack.size()));
+    static constexpr const char* colors[]{"white", "blue", "black", "red", "green", "colorless"};
+    const auto searches = GameEngine::UpkeepLandSearchOptions(state);
+    json.Array("options", choices.size(), [&](std::size_t i)
+    {
+        const auto& choice = choices[i];
+        std::string label, card, kind, mana_note;
+        int mana_amount = 0;
+        bool mana_sacrifice = false;
+        using Kind = UpkeepResponseChoice::Kind;
+        switch (choice.kind)
+        {
+            case Kind::AttackTrigger:
+                kind = "attack_trigger"; card = choice.attack_trigger.source.m_name.str();
+                label = "Put on top: " + card + " #" + std::to_string(choice.attack_trigger.source.m_number)
+                    + (choice.attack_trigger.trigger_kind == StackEntry::TriggerKind::DeclaredAnnihilator
+                        ? " — defending head sacrifices " : " — defending head exiles top ")
+                    + std::to_string(choice.attack_trigger.chosen_x.value_or(0))
+                    + " (head " + std::to_string(choice.attack_trigger.player_target) + ")";
+                break;
+            case Kind::Pass:
+                kind = "pass";
+                label = state.stack.empty()
+                    ? attack ? "Pass — continue combat" : cleanup ? "Pass — start another cleanup" : main_phase ? "Pass — continue main phase" : "Pass — end upkeep"
+                    : "Pass — resolve " + state.stack.back().source.m_name.str();
+                break;
+            case Kind::Spell:
+            case Kind::Activation:
+            {
+                kind = choice.kind == Kind::Spell ? "spell" : "activation";
+                card = choice.action.card_name.str();
+                TurnSolver::Plan plan; plan.land_decided = true; plan.actions.push_back(choice.action);
+                label = SummarizePlan(plan, state);
+                if (choice.kind == Kind::Activation)
+                {
+                    label += " (source #" + std::to_string(choice.action.sac_source_id);
+                    if (choice.action.sac_victim_id > 0)
+                    { label += ", target #" + std::to_string(choice.action.sac_victim_id); }
+                    label += ")";
+                }
+                if (choice.action.exile_cast_source_number > 0)
+                { label += " (from exile #" + std::to_string(choice.action.exile_cast_source_number) + ")"; }
+                else if (choice.action.cast_from_top) { label += " (from library top)"; }
+                if (choice.action.free_mana_source_number > 0)
+                { label += " (One with the Multiverse #" + std::to_string(choice.action.free_mana_source_number) + ")"; }
+                break;
+            }
+            case Kind::Mana:
+            {
+                kind = "mana"; card = choice.mana.name;
+                const auto source = std::find_if(state.battlefield.begin(), state.battlefield.end(), [&](const auto& p)
+                { return p.controller_index == state.active_player_index && p.card.m_number == choice.mana.num; });
+                if (source != state.battlefield.end())
+                {
+                    const auto offer = HumanPreTapOfferFor(state, *source);
+                    mana_sacrifice = offer.sacrifice; mana_note = offer.note;
+                    if (offer.sacrifice) { mana_amount = offer.sac_amount; }
+                    else if (source->card.IsLand())
+                    {
+                        const auto modes = LandManaModeRecipesFor(state, *source);
+                        const auto mode = std::find_if(modes.modes.begin(), modes.modes.end(), [&](const auto& value)
+                        { return value.tap.color == choice.mana.color && value.tap.combo == choice.mana.combo; });
+                        if (modes.Complete() && mode != modes.modes.end()) { mana_amount = mode->Total(); }
+                    }
+                    else if (const auto* def = CardDatabase::Instance().LookupCached(source->card))
+                    { mana_amount = PermanentManaYield(state, *source, *def); }
+                }
+                label = (mana_sacrifice ? "Sacrifice " : "Activate mana: ") + card + " #"
+                    + std::to_string(choice.mana.num) + " — ";
+                if (mana_amount > 0) { label += std::to_string(mana_amount) + " mana, "; }
+                label += "selected ";
+                if (choice.mana.combo.empty())
+                { label += choice.mana.color >= 0 && choice.mana.color < 6 ? colors[choice.mana.color] : "mana"; }
+                else
+                {
+                    for (const int color : choice.mana.combo)
+                    { if (color >= 0 && color < 6) { label += std::string(colors[color]) + " "; } }
+                }
+                for (const int color : choice.mana.aura_colors)
+                { if (color >= 0 && color < 6) { label += " + " + std::string(colors[color]) + " from Aura"; } }
+                if (!mana_note.empty()) { label += " — " + mana_note; }
+                break;
+            }
+            case Kind::MiracleAccept:
+            case Kind::MiracleDecline:
+                kind = "miracle";
+                for (const auto& c : state.ActivePlayer().hand)
+                { if (c.m_number == choice.card_number) { card = c.m_name.str(); break; } }
+                label = (choice.kind == Kind::MiracleAccept ? "Cast for its miracle cost: " : "Decline miracle: ") + card;
+                break;
+            case Kind::TutorResolve:
+                kind = "tutor_resolution"; card = choice.action.card_name.str();
+                label = "Resolve " + card + " #" + std::to_string(choice.card_number) + " — ";
+                if (choice.action.tutor_target == kTutorDeclineTarget)
+                { label += "find nothing, then shuffle"; }
+                else
+                {
+                    const auto* def = CardDatabase::Instance().Lookup(card);
+                    const auto names = def && def->params.tutor_top_count > 1
+                        ? orderedtutor::Decode(choice.action.tutor_target.str())
+                        : std::vector<std::string>{choice.action.tutor_target.str()};
+                    if (names.empty()) { label += "find nothing, then shuffle"; }
+                    else
+                    {
+                        label += def && def->params.tutor_to_hand
+                            ? "put into your hand: " : "put on top (first to last): ";
+                        for (std::size_t n = 0; n < names.size(); ++n)
+                        { if (n) { label += ", "; } label += names[n]; }
+                    }
+                }
+                break;
+            case Kind::LandSearch:
+            {
+                kind = "land_search";
+                const auto selected = std::find_if(searches.begin(), searches.end(), [&](const auto& value)
+                { return value.first == choice.search_pin; });
+                label = "Search, find nothing, then shuffle";
+                if (selected != searches.end() && !selected->second.empty())
+                {
+                    card = selected->second.front(); label = "Find ";
+                    for (std::size_t n = 0; n != selected->second.size(); ++n)
+                    { if (n) { label += ", "; } label += selected->second[n]; }
+                    const auto* printed = CardDatabase::Instance().Lookup(card);
+                    if (printed)
+                    {
+                        const auto& def = EffectiveLandDef(state, *printed);
+                        if (choice.shock_choice >= 0)
+                        { label += choice.shock_choice ? " — pay " + std::to_string(def.params.etb_pay_life_to_untap) + " life, enter untapped"
+                                                       : " — enter tapped"; }
+                        if (choice.entry_pin >= 0)
+                        {
+                            if (def.params.etb_choose_color && choice.entry_pin < 6)
+                            { label += " — choose " + std::string(colors[choice.entry_pin]); }
+                            else if (def.params.etb_sacrifice_unless_pay)
+                            { label += choice.entry_pin ? " — pay " + def.params.etb_sacrifice_unless_pay->ToString()
+                                                        : " — sacrifice it"; }
+                            else if (LandLotusSacrificeCount(def.params) > 0)
+                            {
+                                const auto picks = LotusSacrificePicks(state,state.active_player_index,def,-1);
+                                if (static_cast<std::size_t>(choice.entry_pin) < picks.size())
+                                {
+                                    label += " — sacrifice ";
+                                    for (const int index : picks[static_cast<std::size_t>(choice.entry_pin)])
+                                    {
+                                        if (index >= 0 && static_cast<std::size_t>(index) < state.battlefield.size())
+                                        {
+                                            const auto& land = state.battlefield[static_cast<std::size_t>(index)].card;
+                                            label += land.m_name.str() + " #" + std::to_string(land.m_number) + " ";
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                break;
+            }
+        }
+        os << "{\"index\":" << i << ",\"kind\":"; JsonStr(os,kind);
+        os << ",\"name\":"; JsonStr(os,card);
+        os << ",\"label\":"; JsonStr(os,label);
+        os << ",\"card_number\":" << (choice.kind == Kind::Mana ? choice.mana.num : choice.kind == Kind::AttackTrigger
+               ? choice.attack_trigger.source.m_number : choice.card_number)
+           << ",\"activation_source_number\":" << choice.action.sac_source_id
+           << ",\"activation_target_number\":" << choice.action.sac_victim_id
+           << ",\"cast_card_number\":" << choice.action.cast_card_number
+           << ",\"exile_card_number\":" << choice.action.exile_cast_source_number
+           << ",\"free_source_number\":" << choice.action.free_mana_source_number
+           << ",\"search_pin\":" << choice.search_pin << ",\"entry_pin\":" << choice.entry_pin
+           << ",\"defender_head\":" << (choice.kind == Kind::AttackTrigger ? choice.attack_trigger.player_target : 0)
+           << ",\"trigger_count\":" << (choice.kind == Kind::AttackTrigger ? choice.attack_trigger.chosen_x.value_or(0) : 0)
+           << ",\"shock_choice\":" << choice.shock_choice
+           << ",\"mana_amount\":" << mana_amount
+           << ",\"mana_sacrifice\":" << (mana_sacrifice ? "true" : "false")
+           << ",\"mana_note\":"; JsonStr(os, mana_note); os << "}";
+    });
+    json.Note(!state.waiting_declared_attack_triggers.empty()
+        ? "Place every waiting attack trigger before taking priority. Each selected trigger goes on top."
+        : attack ? "Choose a response, or pass to resolve one object. An empty-stack pass continues combat."
+        : cleanup ? "Choose a response, or pass to resolve one object. An empty-stack pass starts another cleanup."
+        : main_phase ? "Choose a response, or pass to resolve one object. An empty-stack pass continues main phase."
+        : "Choose a response, or pass to resolve one object. An empty-stack pass ends upkeep.");
+}
+
 static void WriteTutorDecisionJson(std::ostream& os, const GameState& s, const std::string& source,
                                    const std::vector<std::string>& candidates, int heuristic_default,
                                    int decision_index, const std::vector<int>& suggested)
@@ -6055,6 +6310,8 @@ static void WriteSacTutorDecisionJson(std::ostream& os, const GameState& s, cons
     { d.Note("reply one int per candidate (1 = put this library or graveyard creature onto the battlefield), at most one. Choosing none may offer a library-search choice. Default = the AI's pick."); }
     else if (source.size() >= 13 && source.compare(source.size() - 13, 13, "(put in HAND)") == 0)
     { d.Note("reply one int per candidate (1 = put this card into your hand), up to max_puts total. Default = the AI's pick."); }
+    else if (source.ends_with("(put on TOP)"))
+    { d.Note("Choose up to max_puts library creatures to reveal. Shuffle once, then choose their top-first order in the next prompt."); }
     else
     { d.Note("reply one int per candidate (1 = put this creature onto the battlefield), up to max_puts total. They enter in ascending candidate order. Default = the AI's pick."); }
 }
@@ -6646,6 +6903,24 @@ static TurnSolver::LineSpec ParseLineSpec(const std::string& spec)
         // "landtop=<name>": the land is the library TOP (Plan::land_from_top, Courser of Kruphix).
         // `land=` / `landafter=` keep meaning a HAND copy, so every saved reference replays unchanged.
         else if (key == "landtop")   { ls.has_land = true; ls.land = val; ls.land_from_top = true; }
+        else if (key == "landexile")
+        {
+            const auto pin = val.rfind('#');
+            ls.has_land = true;
+            ls.land = val.substr(0, pin);
+            if (pin != std::string::npos)
+            {
+                try
+                {
+                    const std::string number = val.substr(pin + 1);
+                    std::size_t used = 0;
+                    ls.land_exile_number = std::stoi(number, &used);
+                    if (used != number.size() || ls.land_exile_number <= 0) { ls.land_exile_number = -1; }
+                }
+                catch (...) { ls.land_exile_number = -1; }
+            }
+            else { ls.land_exile_number = -1; }
+        }
         // "landat=all" / "landat=<k>": POSITION modifier for whichever land token the line carries --
         // after all the casts, or right after the line's k-th cast (click order; CheckLine maps k onto
         // Plan::land_slot's watcher count). `landtop=<name>;landat=all` is a top land after the casts
@@ -6683,6 +6958,7 @@ static TurnSolver::LineSpec ParseLineSpec(const std::string& spec)
         }
         else if (key == "cast")      { ls.casts.push_back(val); }
         else if (key == "casttop")   { ls.casts.push_back(val); ls.cast_tops.push_back(val); }
+        else if (key == "castexile") { ls.casts.push_back(val); ls.cast_exiles.push_back(val); }
         else if (key == "act")       { ls.casts.push_back(val); ls.board_acts.push_back(val); }  // board activation
         else if (key == "landsedge") { ls.lands_edge = std::atoi(val.c_str()); }
         else if (key == "delve")
@@ -7208,6 +7484,8 @@ g_play_attack_mode_chooser = nullptr;
 g_play_lifegain_counters_chooser = nullptr;
 g_play_fling_chooser = nullptr;
 g_play_tutor_chooser = nullptr;
+g_play_upkeep_response_chooser = nullptr;
+g_play_attack_defender_chooser = nullptr;
 g_play_lightpaws_chooser = nullptr;
 g_play_firebreathe_chooser = nullptr;
 g_play_jitte_chooser = nullptr;
@@ -7601,6 +7879,8 @@ struct ClaudePlayHarness
     LifegainCountersChooser lifegain_counters_chooser;
     BounceChooser         fling_chooser;
     TutorChooser          tutor_chooser;
+    UpkeepResponseChooser upkeep_response_chooser;
+    AttackDefenderChooser attack_defender_chooser;
     DragonChooser         dragon_chooser;
     SacTutorChooser       sac_tutor_chooser;
     ReviveChooser         revive_chooser;
@@ -7997,7 +8277,16 @@ void ClaudePlayHarness::WriteValidation(std::ostream& os, const std::string& lin
             for (size_t a = 0; a < mp.actions.size(); ++a)
             {
                 if (a) { os << ", "; }
-                os << "{ \"card\": "; JsonStr(os, mp.actions[a].card_name); os << " }";
+                const Action& action = mp.actions[a];
+                os << "{ \"card\": "; JsonStr(os, action.card_name);
+                os << ", \"is_cast\": " << (action.kind == Action::Kind::CastFromHand ? "true" : "false")
+                   << ", \"cast_from_top\": " << (action.cast_from_top ? "true" : "false")
+                   << ", \"cast_card_number\": " << action.cast_card_number
+                   << ", \"free_mana_source_number\": " << action.free_mana_source_number
+                   << ", \"exile_cast_source_number\": " << action.exile_cast_source_number
+                   << ", \"free_mana_choice\": " << (action.free_mana_source_number > 0
+                        || (action.kind == Action::Kind::CastFromHand && !FreeHandOrTopCastSourceNumbers(s).empty()) ? "true" : "false");
+                os << " }";
             }
             os << "]";
             // Same >=2 gate as the `plans` entry above, so the two views of one plan agree field
@@ -9891,6 +10180,64 @@ void ClaudePlayHarness::InstallCardChoosers(AIEngine& ai)
             std::exit(70);
         };
     g_play_lifegain_counters_chooser = &lifegain_counters_chooser;
+
+    upkeep_response_chooser = [this](const GameState& state,
+                                      const std::vector<UpkeepResponseChoice>& options) -> int
+    {
+        const int di = static_cast<int>(cursor);
+        for (;;)
+        {
+            if (cursor < choices.size())
+            {
+                const int selected = choices[cursor++];
+                if (selected < 0 || static_cast<std::size_t>(selected) >= options.size())
+                { throw std::runtime_error("invalid upkeep priority choice"); }
+                ++decisions_made;
+                if (!log_dir.empty())
+                {
+                    std::ostringstream trace_entry;
+                    trace_entry << "{\"chosen\":" << selected << ",\"decision\":";
+                    WriteUpkeepPriorityDecisionJson(trace_entry,state,options,di);
+                    trace_entry << "}"; trace.push_back(trace_entry.str());
+                }
+                return selected;
+            }
+            std::cout << "<<<CLAUDE_DECISION>>>\n";
+            WriteUpkeepPriorityDecisionJson(std::cout,state,options,di);
+            std::cout << "<<<END_DECISION>>>\n"; std::cout.flush();
+            if (!AwaitMoreChoices()) { std::exit(70); }
+        }
+    };
+    g_play_upkeep_response_chooser = &upkeep_response_chooser;
+
+    attack_defender_chooser = [this](const GameState& state,int number,const std::vector<int>& heads)
+    {
+        const int di = static_cast<int>(cursor);
+        for (;;)
+        {
+            if (cursor < choices.size())
+            {
+                const int selected = choices[cursor++];
+                if (selected < 0 || static_cast<std::size_t>(selected) >= heads.size())
+                { throw std::runtime_error("invalid attack defender choice"); }
+                ++decisions_made;
+                if (!log_dir.empty())
+                {
+                    std::ostringstream entry;
+                    entry << "{\"chosen\":" << selected << ",\"decision\":";
+                    WriteAttackDefenderDecisionJson(entry,state,number,heads,di);
+                    entry << "}"; trace.push_back(entry.str());
+                }
+                return selected;
+            }
+            std::cout << "<<<CLAUDE_DECISION>>>\n";
+            WriteAttackDefenderDecisionJson(std::cout,state,number,heads,di);
+            std::cout << "<<<END_DECISION>>>\n"; std::cout.flush();
+            if (!AwaitMoreChoices()) { std::exit(70); }
+        }
+    };
+    g_play_attack_defender_chooser = &attack_defender_chooser;
+
 
     // Tutor pick: the human picks WHICH card to search up, or -1 to decline ("you MAY search").
     // Fires both for an ETB off a PUT (Lackey cheat / Vial deploy / Muxus reveal drops a Goblin
@@ -11883,6 +12230,8 @@ static int RunScenario(const std::filesystem::path& scenario_path)
     }
     catch (const std::exception& e) { std::cerr << e.what() << "\n"; return 2; }
 
+    GoldFishRunner::StampReachableOpponentRules(state, deck);
+
     // Optional LINE assertion: reconcile a hand-assembled main-phase line against the model on this
     // exact board (TurnSolver::CheckLine -- the same path the play viewer and --validate-line use).
     // This is the only way to regression-guard a line the SEARCH will not choose on its own: against
@@ -11895,6 +12244,88 @@ static int RunScenario(const std::filesystem::path& scenario_path)
     // summary substring. Guards menu-display collapses, which no line verdict can see (a hidden twin row still
     // matches every line). Optional per entry: "fetch_target" (exact) narrows the rows counted. Runs on the board
     // as authored, like validate_line, and returns.
+    // Test the same owned upkeep menu and JSON writer the interactive hook uses.
+    if (j.contains("expect_attack_defender_menu"))
+    {
+        GameState view = state;
+        view.phase = Phase::Combat; view.step = Step::DeclareAttackers;
+        view.turn_number = turn; view.triad_rules_observable = true;
+        view.opponent2_slot = 0;
+        std::vector<int> attackers;
+        for (std::size_t k = 0; k < view.battlefield.size(); ++k)
+        {
+            const auto& p = view.battlefield[k];
+            if (p.controller_index == view.active_player_index && p.card.IsCreature())
+            { attackers.push_back(static_cast<int>(k)); }
+        }
+        const auto declaration = DefaultAttackDefenderDeclaration(view,view.active_player_index,attackers);
+        if (!declaration) { throw std::runtime_error("invalid scenario attacker declaration"); }
+        json emitted = json::array();
+        int ordinal = 0;
+        for (const auto& attacker : *declaration)
+        {
+            std::ostringstream out;
+            WriteAttackDefenderDecisionJson(out,view,attacker.attacker_number,{1,2},ordinal++);
+            const auto text = out.str();
+            emitted.push_back(json::parse(text.substr(text.find('{'),text.rfind('}')-text.find('{')+1)));
+        }
+        if (emitted.size() != j.at("expect_attack_defender_menu").get<std::size_t>())
+        { std::cerr << "scenario: FAIL attack defender menu count\n"; return 1; }
+        std::cout << emitted.dump() << "\nscenario: PASS (attack defender menu)\n";
+        return 0;
+    }
+    if (j.contains("expect_upkeep_menu"))
+    {
+        GameState view = state;
+        view.turn_number = turn;
+        view.phase = Phase::Beginning; view.step = Step::Upkeep;
+        if (j.value("upkeep_menu_window", std::string("upkeep")) == "cleanup")
+        { view.phase = Phase::Ending; view.step = Step::Cleanup; view.triad_rules_observable = true; }
+        if (j.contains("upkeep_menu_spell"))
+        {
+            const auto& pending = j.at("upkeep_menu_spell");
+            const auto* def = CardDatabase::Instance().Lookup(pending.at("name").get<std::string>());
+            if (!def) { throw std::runtime_error("unknown pending upkeep-menu spell"); }
+            StackEntry entry; entry.source = def->card;
+            entry.source.m_number = pending.at("number").get<int>();
+            entry.controller_index = view.active_player_index;
+            view.stack.push_back(std::move(entry));
+            view.triad_rules_observable = true;
+        }
+        if (j.value("upkeep_menu_window", std::string("upkeep")) == "attack")
+        {
+            view.phase = Phase::Combat; view.step = Step::DeclareAttackers;
+            view.triad_rules_observable = true;
+            std::vector<int> attackers;
+            for (std::size_t i = 0; i != view.battlefield.size(); ++i)
+            { if (view.battlefield[i].controller_index == view.active_player_index
+                    && view.battlefield[i].card.IsCreature()) { attackers.push_back(static_cast<int>(i)); } }
+            const auto declaration = DefaultAttackDefenderDeclaration(view,view.active_player_index,attackers);
+            const auto captured = declaration ? CaptureDeclaredAttackTriggers(view,view.active_player_index,attackers,*declaration)
+                                              : std::nullopt;
+            if (!captured || !OpenDeclaredAttackPriority(view,view.active_player_index,attackers,*captured))
+            { throw std::runtime_error("invalid attack-menu declaration"); }
+            if (j.value("attack_menu_resolved",false))
+            { view.waiting_declared_attack_triggers.clear(); } // writer-only already-resolved open-window seam
+        }
+        const auto choices = CollectUpkeepResponses(view);
+        std::ostringstream emitted;
+        WriteUpkeepPriorityDecisionJson(emitted, view, choices, 0);
+        const std::string text = emitted.str();
+        const auto first = text.find('{'), last = text.rfind('}');
+        const json decision = json::parse(text.substr(first, last - first + 1));
+        const auto& options = decision.at("options");
+        for (const auto& expected : j.at("expect_upkeep_menu"))
+        {
+            const std::string kind = expected.at("kind").get<std::string>();
+            const auto count = std::count_if(options.begin(), options.end(), [&](const auto& option)
+            { return option.at("kind") == kind; });
+            if (count != expected.at("count").get<int>())
+            { std::cerr << "scenario: FAIL upkeep menu count for " << kind << "\n"; return 1; }
+        }
+        std::cout << text << "\nscenario: PASS (upkeep menu)\n";
+        return 0;
+    }
     if (j.contains("expect_menu"))
     {
         GameState s = state;

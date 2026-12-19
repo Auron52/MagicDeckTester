@@ -89,6 +89,9 @@ struct CardParams
     // Skullcrack's this-turn flags above): "Players can't gain life." (GainLife / OpponentGainsLife via
     // PlayersCantGainLifeNow) and "Damage can't be prevented." (every modelled prevention site via
     // DamageCantBePreventedNow). Deck-gated by GameState::deck_has_static_life_locks.
+    // Platinum Emperion: the live controller's life total cannot change. This is
+    // not damage prevention and does not make a positive life cost payable.
+    bool controller_life_cant_change = false;
     bool static_players_cant_gain_life  = false;
     bool static_damage_cant_be_prevented = false;
     bool chain_lightning_copy = false; // damaged player/controller may pay RR and copy
@@ -451,6 +454,12 @@ struct CardParams
     // (Radha / Augur) and a "revealed" one (Future Sight / Oracle of Mul Daya) stay distinguishable
     // when an opponent that reads public information arrives (phase 2).
     bool                     library_top_revealed           = false;
+    // Private continuous permission to look; distinct from revealing the top publicly.
+    bool                     library_top_look               = false;
+    // One permission per physical object, usable only during its controller's turn.
+    // Casting/alternative-cost transport must name which source it spends.
+    bool                     free_hand_or_top_cast_once_own_turn = false;
+    bool                     upkeep_triad_exile_free_play = false;
     // "You may play lands from the top of your library." A STATIC permission on the battlefield
     // (TopLandPlayStaticSource, SpellEffects.h): while its controller is the active player, the
     // library TOP is a second source for the turn's land drop -- the SAME drop, not an extra one
@@ -459,6 +468,7 @@ struct CardParams
     // its own land option (Plan::land_from_top); never folded into a same-name hand land.
     bool                     play_lands_from_library_top    = false;
     bool                     cast_merfolk_from_library_top  = false;
+    bool                     cast_spells_from_library_top   = false;
 
     // If true, drawn cards are placed in the staged exile zone rather than the hand
     // and expire at the end of the player's next turn (e.g. Light Up the Stage).
@@ -1823,6 +1833,9 @@ struct CardParams
     // Tutor (enchantment -> hand), Enlightened Tutor (artifact/enchantment -> top).
     bool                     tutor_to_hand = false;
     bool                     tutor_to_top  = false;
+    // Congregation at Dawn: an ordered selection of UP TO this many matching
+    // cards, revealed together, one shuffle, then placed on top in chosen order.
+    int                      tutor_top_count = 1;
     // "Search your library for a card, then shuffle and put that card N-th from the top" (Long-Term
     // Plans: 3). 0 = off; N >= 2 (1 IS tutor_to_top, and the loader refuses it and any combination
     // with tutor_to_hand / tutor_to_top). Deliberately NOT tutor_to_top: about 30 provider sites read
@@ -2542,10 +2555,10 @@ struct CardParams
     // a pure cantrip that needs the spell on the stack. Read by the remand rider only.
     bool cant_be_countered = false;
     // "Protection from spells that are one or more colors" (Emrakul, the Aeons Torn; CR 702.16). Read by
-    // SpellTargetBlockedByProtection: a COLORED SPELL can't target this permanent (CR 702.16b) -- every spell
-    // target enumerator (the {X} count-target burn order shared by the search, the rollout, the executor and
-    // the viewer; the fixed any-target burn pins; Aura spells) skips it. Abilities (a colorless Ulamog trigger,
-    // Drop of Honey's enchantment trigger) are not spells and are unaffected.
+    // SpellTargetBlockedByProtection rejects colored burn/Aura spell targets (CR 702.16b);
+    // SpellDamageBlockedByProtection prevents colored spell damage at the final damage recipient
+    // (CR 702.16e), unless damage cannot be prevented. Abilities remain distinct. General spell
+    // target coverage, Bestow fallback and replacement/prevention ordering remain separate obligations.
     bool protection_from_colored_spells = false;
 
     // Hinata, Dawn-Crowned's static: "Spells you cast cost {1} less to cast for each target."
@@ -4363,6 +4376,9 @@ struct CardParams
     // Human play of an untap-land mana source exposes the literal target as a
     // main-phase action. Autonomous search keeps the equivalent mana abstraction.
     bool untap_target_land = false;
+    // Literal targeting is independent of the legacy automatic mana projection.
+    // Empty permits any land; Arbor Elf requires a current Forest.
+    std::string untap_target_land_subtype;
 
     // Craterhoof Behemoth ETB: "creatures you control gain trample and get +X/+X until end of
     // turn, where X is the number of creatures you control" (X counted AFTER it enters, so it
@@ -6359,6 +6375,28 @@ struct CardDefinition
     //                       a GRAVEYARD, and nothing it does rewards mana spent, lands tapped or a smaller hand.
     bool dup_legend_inert = false;
     bool watch_free       = false;
+    // THE ETB-COUNTER TWIN's inertness bytes (EtbcTwinInert, TurnSolver.cpp, "SEARCHED OPTIONAL ETB COUNTER"). Derived
+    // at load from the JSON entry -- template, types, keywords and every `parameters` KEY -- against reviewed
+    // whitelists (EtbcInertBytesFromJson, CardDatabase.cpp). All FAIL CLOSED: the default is false, and an unknown key,
+    // template or keyword (a param invented tomorrow), or a definition registered without JSON, keeps the twin.
+    //   etbc_spell_inert -- a NONCREATURE card whose cast, land play, resolution and own entry never put a creature
+    //                       onto the battlefield and never draw, reveal or otherwise open a breakpoint continuation
+    //                       (whose casts would run under the plan's pin).
+    //   etbc_top_tutor   -- ...its only such route is a tutor to the library TOP, which arms a continuation exactly
+    //                       when TopResolveActive (the tutor-to-top reset); the reader tests that per state.
+    //   etbc_board_inert -- as a permanent on the battlefield or a card in a graveyard it never puts a creature onto
+    //                       the battlefield, nor opens a continuation, during a main phase except through an
+    //                       activation the plan carries as an Action (each of which the reader checks by kind).
+    //   etbc_top_play    -- ...board-inert, but it lets us cast or play from the library TOP (One with the
+    //                       Multiverse): a plan that changes the top can reveal a castable creature there, and the
+    //                       continuation that casts it runs under the pin. The reader then requires a top-blind plan.
+    //   etbc_moves_top   -- a spell-inert card that changes the library top when it resolves or is activated (a
+    //                       tutor to the top, a fetch's search and shuffle).
+    bool etbc_spell_inert = false;
+    bool etbc_top_tutor   = false;
+    bool etbc_board_inert = false;
+    bool etbc_top_play    = false;
+    bool etbc_moves_top   = false;
     // "This definition returns ITSELF FROM THE GRAVEYARD on a landfall" (Bloodghast;
     // CardParams::landfall_return_self_from_gy). Deliberately NOT part of DefHasLandfallTrigger /
     // landfall_watcher: a Bloodghast ON THE BATTLEFIELD watches nothing (CR 113.6k), and folding it in

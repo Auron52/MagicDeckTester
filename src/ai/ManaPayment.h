@@ -29,6 +29,31 @@
 #include <utility>
 #include <vector>
 
+// FORBIDDEN ORCHARD'S TRIGGER ON A COMMITTED PAYMENT. "Whenever you tap Forbidden Orchard for mana, target opponent
+// creates a 1/1 Spirit" -- whichever payer did the tapping. Open one around any call that COMMITS mana taps to `state`
+// (a spell's payment, the joint line prepay that floats a whole main phase's mana before its casts, an owed-activation
+// joint prepay): on close it resolves the trigger once for every active-player Orchard that was untapped when it opened
+// and is tapped now. Nested scopes on the same state defer to the outermost, a failed payment calls Dismiss() (its
+// taps were rolled back), and a site that resolved the trigger itself (OrchardTapTrigger) is not counted twice.
+// Before 2026-12-13 only TapForCostShared resolved it, so the joint prepay (BatchPrepayMainCasts, which pays through
+// the backtracker directly) tapped Orchards for every multi-cast main phase and made no Spirit at all: Hinata s2002
+// gi70 T2 paid Gamble's {R} from the Orchard with no Spirit, and 94 of 2,382 traced phases showed the same loss.
+class OrchardPaymentTriggerScope
+{
+public:
+    explicit OrchardPaymentTriggerScope(GameState& state);
+    ~OrchardPaymentTriggerScope();
+    void Dismiss() { m_dismissed = true; }
+    OrchardPaymentTriggerScope(const OrchardPaymentTriggerScope&) = delete;
+    OrchardPaymentTriggerScope& operator=(const OrchardPaymentTriggerScope&) = delete;
+private:
+    GameState&       m_state;
+    bool             m_outer = false;
+    bool             m_dismissed = false;
+    std::vector<int> m_untapped;    // Orchards untapped at open (outermost scope only)
+    std::vector<int> m_triggered;   // Orchards whose trigger a direct site already resolved
+};
+
 bool TapForCostSharedOnce(GameState& state, const ManaCost& cost_in, bool for_creature,
                           std::uint64_t reserved_mask, ManaPool* available,
                           bool honor_legacy_cco);
@@ -91,6 +116,20 @@ ManaCost SoulfireDeclaredSpellCost(const CardDefinition& def, const GameState& s
 bool SpliceHandHasReveals(const GameState& state, const Card& base, int splice_count);
 ManaCost EffectiveSpellCostWithBase(const CardDefinition& def, const GameState& state,
                                     const ManaCost& alternate_base);
+
+// Selected additional mana is assembled before increases/reductions (CR 601.2f).
+// Printed-mana X is zero under the waiver; additional-life X is a separate rider.
+struct FreeCastAdditionalMana
+{
+    int announced_number = 0; // exact physical self; zero means it is already outside the hand
+    int splice_count = 0;
+    int replicate_count = 0;
+    int strive_targets = 0;
+    bool entwine = false;
+};
+ManaCost EffectiveFreeCastSpellCost(const CardDefinition& chosen_face, const GameState& state,
+                                   const FreeCastAdditionalMana& selected = {});
+
 // SURGE (CR 702.117; CardParams::surge_cost -- Fall of the Titans). Live once ANOTHER spell was cast this turn
 // (spells_cast_this_turn > 0 when the cost is determined: every cast site counts its own cast AFTER paying).
 // EffectiveSpellCost takes the surge cost as its alternate base whenever it is live (no card carries a surge
@@ -1396,6 +1435,23 @@ void TapSourceIntoFloat(GameState& state, int active, Permanent& p, const CardDe
                         const std::vector<int>* aura_colors = nullptr);
 bool ApplyKruphixBankTap(GameState& state, int source_id, char face);
 
+// FORBIDDEN ORCHARD BEFORE A CREATURE-COUNT COST (MTG_ORCHARD_COST_PRETAP, DEFAULT ON; a rules-ordering fold,
+// USER 2026-12-13: "The token should be created before we cast and pay for the costs" ... "(to pay the higher
+// cost for Blasphemous Act)"). A spell whose total cost counts the creatures on the battlefield
+// (cost_less_per_creature_on_battlefield: Blasphemous Act) locks that cost at CR 601.2f, before any mana is
+// paid. A Forbidden Orchard tapped DURING that payment (601.2g) makes its Spirit too late to lower the cost; the
+// same Orchard tapped for mana BEFORE the cast (a mana ability, priority held, the trigger resolves) makes the
+// Spirit first and its mana floats into the payment. The before-tap line taps the SAME Orchards, makes the SAME
+// Spirits and pays a cost that is lower or equal, so it dominates the during-payment line and the latter is
+// folded away: called by both casters (CastSpellFromHand and the rollout's apply_one, lockstep) just before the
+// payment, with `bill` the cost about to be paid (the printed-cost route only; the caller excludes free and
+// alternative costs). It dry-runs the payment on a copy; the Orchards that payment would tap (all untapped ones
+// when the bill is not payable as it stands) are tapped first for real, through the engine's pre-tap pipeline
+// (ApplyKruphixBankTap: the Spirit is created there), with one face chosen so the discounted bill pays on a
+// second copy -- otherwise nothing changes. Returns the generic reduction gained (0 = untouched); `bill`
+// becomes the discounted bill. Human play keeps the human's own taps.
+int OrchardPreTapForCreatureCost(GameState& state, const CardDefinition& def, ManaCost& bill, bool for_creature);
+
 // ---- KEEP MANA: the BANK FOLD and the untap triggers it rides (2026-12-03; ManaPayment.cpp) ------------
 // BankFoldTapAll taps every FREE mana source the active player controls into the floating pool, through the
 // payer's own pre-tap route (ApplyEnginePreTap), when a retention permanent (Kruphix / Horizon Stone / Omnath)
@@ -1554,6 +1610,119 @@ struct HumanPreTapOffer
     std::string why_not;                 // when nothing is offered: the reason, for the rejection
 };
 HumanPreTapOffer HumanPreTapOfferFor(const GameState& state, const Permanent& p);
+
+// An owned description of ONE ordinary land mana activation. This is a recipe,
+// not a floating pool or permission to replace its costs/effects with arithmetic.
+// Re-resolve host_number before commitment; no battlefield pointer survives here.
+// Base alternatives stay separate; each additional output has independent
+// provenance and choice, so snow/restrictions cannot leak between abilities.
+struct LandManaOutput
+{
+    int producer_number = 0;
+    ManaPool fixed;
+    int choose_one_color_units = 0;
+    unsigned choose_color_mask = 0;  // WUBRGC bits, for THIS independent output
+    bool snow = false;
+    bool creature_only = false;
+    std::string required_subtype;
+    bool subtype_abilities = false;
+    int spell_min_mv = 0;
+    bool spell_or_x = false;
+    bool chosen_type_only = false;
+    std::uint16_t chosen_type = SubtypeRegistry::kNone;
+    bool chosen_type_abilities = false;
+
+    int Total() const { return fixed.Total() + choose_one_color_units; }
+};
+
+struct LandManaModeRecipe
+{
+    int host_number = 0;
+    HumanPreTapOffer::Route route = HumanPreTapOffer::Route::None;
+    TurnSolver::PreTap tap;
+    bool fed = false;
+    ManaCost generic_feed;
+    unsigned hybrid_feed_mask = 0;
+    std::vector<LandManaOutput> outputs;
+    // Costs are read before activation and cannot be replaced by a numerical pool.
+    int pay_life = 0;
+    int self_damage = 0;
+    int energy = 0;
+    int remove_charge = 0;
+    int remove_storage = 0;
+    bool remove_depletion = false;
+    bool exile_graveyard_land = false;
+    bool sacrifices_host = false;
+    // A descriptor always commits through the ordinary activation machinery.
+    // Counter/life/energy/tap-trigger/sacrifice effects are deliberately NOT
+    // inferred absent by looking only at its numerical output.
+    int Total() const
+    {
+        int n = 0;
+        for (const auto& out : outputs) { n += out.Total(); }
+        return n;
+    }
+};
+
+// Intrinsic modes on the CURRENT board, independently of whether the host is
+// tapped or a mana feed is floating already. Restrictions remain attached to the
+// base output. Non-mana fetch proxies yield no recipe; island replacement is
+// resolved first. No host or mode cap and no output-only dominance folding.
+// These are ordinary land MANA abilities, not additional priority actions such as
+// Wirewood Lodge's targeted creature untap or a fetch activation.
+struct LandManaModeCatalog
+{
+    enum class Missing
+    {
+        UnknownLandDefinition,
+        EffectiveDefinitionMismatch,
+        SourceTemplate,
+        SacrificeManaRoute,
+        StorageAmountChoice,
+        OnDemandSacrificeAbility,
+        GrantedSwampManaAbility,
+        GrantedLandManaAbility,
+        AnyCombinationManaAbility,
+        LandTapBonusChoice,
+    };
+    std::vector<LandManaModeRecipe> modes;
+    std::vector<Missing> missing;
+    bool Complete() const { return missing.empty(); }
+};
+// Missing is explicit. A pruning oracle must decline an incomplete catalog;
+// treating it as zero or exhausting only its listed recipes is unsound.
+LandManaModeCatalog LandManaModeRecipesFor(const GameState& state,
+                                           const Permanent& land);
+
+// Native preparation banks only a free land activation with one independent
+// base pip and fixed Aura output. Its base colour remains the payer's decision;
+// human pre-taps keep their concrete face. Refusal leaves the state untouched.
+bool CanBankNativePreparationLand(const GameState& state, int source_number);
+bool BankNativePreparationLand(GameState& state, int source_number);
+
+
+// Intrinsic host modes for a physical targeted land untapper. This is an owned
+// choice catalog for pre-cast priority preparation, never a mana-payment activation.
+// Readiness, feed funding and actual stack/host commitment are separate checks.
+struct UntapLandManaModeCatalog
+{
+    struct Mode
+    {
+        int source_number = 0;
+        LandManaModeRecipe land;
+    };
+    struct Missing
+    {
+        int host_number = 0;
+        LandManaModeCatalog::Missing reason;
+    };
+    bool source_valid = false;
+    std::vector<Mode> modes;
+    std::vector<Missing> missing;
+    bool Complete() const { return source_valid && missing.empty(); }
+};
+UntapLandManaModeCatalog UntapLandManaModesFor(const GameState& state,
+                                               int controller, int source_number);
 
 // The faces `p` may be pre-tapped for WITHOUT a feed, as the letters the token format uses ("GU"),
 // or "" when there are none -- HumanPreTapOfferFor's `free_faces`, published as `taps`. Unchanged

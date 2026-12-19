@@ -1793,7 +1793,7 @@ def _needs_orchard_fallback(path):
         return False
 
 
-def check_reference(path, collect=None):
+def check_reference(path, collect=None, metadata=None):
     """_check_reference_walk (the plain replay), then the FALLBACK REPAIR for a reference recorded before Forbidden
     Orchard's tap-trigger correction (see recording_rule_args, `orchard_tap_trigger`).
 
@@ -1805,13 +1805,13 @@ def check_reference(path, collect=None):
     never silent: the detail starts with ORCHARD_REPAIR_TAG and main() prints a tally of them.
     """
     c1 = {} if collect is not None else None
-    ok, kind, detail = _check_reference_walk(path, c1, orchard_tap=False)
+    ok, kind, detail = _check_reference_walk(path, c1, orchard_tap=False, metadata=metadata)
     if not (ok and kind in _FALLBACK_FAILED and _needs_orchard_fallback(path)):
         if collect is not None and c1:
             collect.clear(); collect.update(c1)
         return ok, kind, detail
     c2 = {} if collect is not None else None
-    ok2, kind2, detail2 = _check_reference_walk(path, c2, orchard_tap=True)
+    ok2, kind2, detail2 = _check_reference_walk(path, c2, orchard_tap=True, metadata=metadata)
     if ok2 and kind2 in _FALLBACK_FAILED and kind2 != "unresolvable":
         # _check_reference_walk pins the recorded line by name only after an enum-gap, because on the plain path a
         # board difference means the game diverged upstream. Under the taps the board DOES differ by construction
@@ -1821,7 +1821,7 @@ def check_reference(path, collect=None):
         # fallback's own walk gets the pin for every failing class. Still accepted only if line and outcome match.
         c3 = {} if collect is not None else None
         ok3, kind3, detail3 = walk_reference(path, collect=c3, valve=VALVE_POSITIONS, pin_lines=True,
-                                             orchard_tap=True)
+                                             orchard_tap=True, metadata=metadata)
         if ok3 and kind3 in ("ok", "repaired"):
             detail2 = (f"{detail3}; the recorded line was PINNED by name (the unpinned tapped walk: {kind2}: "
                        f"{detail2[:200]})")
@@ -1838,15 +1838,15 @@ def check_reference(path, collect=None):
                       f"{kind2 if ok2 else 'contract'}: {detail2[:300]})")
 
 
-def _check_reference_walk(path, collect=None, orchard_tap=False):
+def _check_reference_walk(path, collect=None, orchard_tap=False, metadata=None):
     """walk_reference at the replay plan-space bound, with ONE retry that additionally PINS the
     recorded line by name if the first attempt died inside the engine rather than reaching a
     verdict.
 
     TWO LAYERS, because they answer two different failures and the cheap one answers almost
     everything. The bound (VALVE_POSITIONS) is what keeps a wide frame's plan list inside this
-    harness's memory, and it applies to every reference. The PIN is what guarantees a specific
-    recorded line is enumerated at all -- it buys reachability, not memory -- so it is held back for
+    harness's memory, and it applies to every reference. The PIN prioritizes a specific
+    recorded line's groups -- it does not exempt them from the bound -- so it is held back for
     a reference the bound alone cannot replay. Keeping it off the common path is not timidity:
     `--full-enum` is not a neutral pin (it re-enumerates the frame a second time and emits a
     `search_gap` event asserting the search failed to offer the line), so applying it to all 442
@@ -1857,30 +1857,31 @@ def _check_reference_walk(path, collect=None, orchard_tap=False):
     THE RETRY ALSO FIRES ON ENUM-GAP, and that is what makes the bound above safe to apply at all.
     A tighter bound means the valve drops MORE groups, so it can take a recorded line out of the
     menu -- which the walk would report as "a previously-offered plan is no longer enumerated", the
-    loud class. Pinning separates the two causes exactly: a line the VALVE dropped comes back when
-    it is named, and a line the ENUMERATOR no longer produces does not. So this is attribution
-    rather than masking -- the enum-gap class gets STRICTER, because a gap that survives a pin is
-    now known to be the engine and not the bound. The report says which happened.
+    loud class. A successful pin establishes bound loss, but a failed pin is inconclusive:
+    its requested groups can themselves exceed the budget. The CLI retries truncated failures
+    serially at the actual viewer bound before attributing them to an engine change.
 
     USER 2026-10-03: *"there should not be failing references. We should repair them."*
     """
     RETRYABLE = ("engine",        # the engine fell over (bad_alloc on a wide frame)
                  "unresolvable")  # enum-gap: possibly only the valve's doing -- see above
-    ok, kind, detail = walk_reference(path, collect=collect, valve=VALVE_POSITIONS, orchard_tap=orchard_tap)
+    ok, kind, detail = walk_reference(path, collect=collect, valve=VALVE_POSITIONS,
+                                       orchard_tap=orchard_tap, metadata=metadata)
     if ok and kind != "unresolvable":
         return ok, kind, detail
     if kind not in RETRYABLE:
         return ok, kind, detail
     c2 = {} if collect is not None else None
     ok2, kind2, detail2 = walk_reference(path, collect=c2, valve=VALVE_POSITIONS, pin_lines=True,
-                                         orchard_tap=orchard_tap)
+                                         orchard_tap=orchard_tap, metadata=metadata)
     if not ok2 or kind2 == "unresolvable":
         # Still failing: report the FIRST verdict, which describes the reference as it is actually
-        # configured, and say the fallback was tried so the next reader does not repeat it. For an
-        # enum-gap this is now a STRONGER claim than before -- the plan is gone from the
-        # enumeration itself, not merely from a bounded menu.
-        return ok, kind, (f"{detail} (also absent with the recorded line PINNED by name, so this is "
-                          f"the enumeration and not the plan-space bound)" if kind == "unresolvable"
+        # configured, and say the fallback was tried so the next reader does not repeat it.
+        # A name pin can itself lose a group when its variants/orders exceed the cap.
+        # It therefore cannot prove the recorded line is absent from the enumerator.
+        return ok, kind, (f"{detail} (also absent with the recorded line PINNED by name "
+                          f"at the {VALVE_POSITIONS}-position replay bound; a name pin does not "
+                          f"prove the bound retained every required group)" if kind == "unresolvable"
                           else f"{detail} (retry with the recorded line pinned by name also failed)")
     if collect is not None and c2:
         collect.clear(); collect.update(c2)
@@ -1888,16 +1889,16 @@ def _check_reference_walk(path, collect=None, orchard_tap=False):
                         f"plan-space valve had dropped it, the enumerator still offers it")
 
 
-def walk_reference(path, collect=None, valve=None, pin_lines=False, orchard_tap=False):
+def walk_reference(path, collect=None, valve=None, pin_lines=False, orchard_tap=False, metadata=None):
     """See _walk_reference. Owns the walk's interactive replay child (closed on every exit)."""
     sess = _ReplaySession()
     try:
-        return _walk_reference(path, collect, valve, pin_lines, sess, orchard_tap)
+        return _walk_reference(path, collect, valve, pin_lines, sess, orchard_tap, metadata)
     finally:
         sess.close()
 
 
-def _walk_reference(path, collect, valve, pin_lines, sess, orchard_tap=False):
+def _walk_reference(path, collect, valve, pin_lines, sess, orchard_tap=False, metadata=None):
     """Replay one reference by INTENT, validating the contract at every step.
 
     collect: optional dict; on return it holds the replay ingredients ('deck', 'prof', 'seed',
@@ -2046,6 +2047,8 @@ def _walk_reference(path, collect, valve, pin_lines, sess, orchard_tap=False):
             if not m:
                 return False, "play", f"exit 0 but no well-formed CLAUDE_RESULT after {len(resolved)} picks"
             res = json.loads(m.group(1))
+            if metadata is not None:
+                metadata["terminal"] = {"won": res.get("won"), "win_turn": res.get("win_turn")}
             drift = (res.get("won") != ref.get("won")) or (res.get("win_turn") != ref.get("win_turn"))
             repairs = []
             if shifted:
@@ -2091,6 +2094,11 @@ def _walk_reference(path, collect, valve, pin_lines, sess, orchard_tap=False):
             return False, "play", f"decision after {len(resolved)} picks missing keys {missing}"
         if dec.get("type") == "main_phase" and not isinstance(dec.get("plans"), list):
             return False, "play", f"main_phase decision after {len(resolved)} picks has no plans list"
+        # Observe BEFORE alignment/defaults: a dropped activation can make the walk
+        # pass this frame and drift much later. Keep this evidence across every
+        # plain/pinned/Orchard attempt, separately from the chosen resolved stream.
+        if metadata is not None and dec.get("plans_truncated"):
+            metadata["truncated"] = True
 
         aligned = ri < len(kept) and frame_ident(dec) == frame_ident(kept[ri]["decision"])
         if aligned and legacy_blaze_player_stage(dec, kept[ri]["decision"]):
@@ -2558,6 +2566,115 @@ def _walk_reference(path, collect, valve, pin_lines, sess, orchard_tap=False):
     return True, "unresolvable", f"replay did not terminate within 400 decisions ({len(resolved)} picks sent)"
 
 
+NORMAL_CAP_POSITIONS = "65536"   # the actual viewer bound, never an unbounded retry
+_NORMAL_CAP_FAILURES = {"play", "unresolvable", "board-diverged"}
+
+
+def _normal_cap_retry(path):
+    """One isolated parser + engine, each at most 4 GiB address space.
+
+    Called serially AFTER the parallel pool has drained. The parser must be
+    capped too: its uncapped-emission JSON is larger than the engine's frame.
+    The enclosing run's whole-session guard protects their combined memory.
+    """
+    env = dict(os.environ, MTG_BIN=MTG, MTG_REPLAY_VALVE_POSITIONS=NORMAL_CAP_POSITIONS,
+               MTG_REPLAY_AS_CAP_MB="4096")
+    cmd = ["/bin/sh", "-c", 'ulimit -v 4194304 && exec "$@"', "sh", sys.executable,
+           os.path.abspath(__file__), "--normal-cap-retry", path]
+    fd = _jobserver_fd()
+    if fd is not None:
+        os.read(fd, 1)
+    try:
+        p = subprocess.run(cmd, capture_output=True, text=True, env=env)
+    finally:
+        if fd is not None:
+            os.write(fd, b"+")
+    try:
+        payload = json.loads(p.stdout)
+    except (ValueError, TypeError) as e:
+        raise ValueError(f"retry rc={p.returncode}, malformed/incomplete result: {e}; "
+                         f"{p.stderr[-240:]}") from e
+    if not isinstance(payload, dict):
+        raise ValueError("retry returned a malformed result envelope")
+    # Keep valid telemetry even when this attempt failed; the parent counts all
+    # attempted work, not just successful retries. The actual exit code is ours.
+    payload["returncode"] = p.returncode
+    payload["stderr_tail"] = p.stderr[-240:]
+    return payload
+
+
+def _retry_truncated_failure(path, result, metadata, collect=None):
+    """Promote only a complete, exact-outcome replay at the real viewer cap."""
+    if (not result[0] or result[1] not in _NORMAL_CAP_FAILURES
+            or not metadata.get("truncated")
+            or float(VALVE_POSITIONS) <= 0 or float(VALVE_POSITIONS) >= float(NORMAL_CAP_POSITIONS)):
+        return result
+    accounted = False
+    with _replay_stats_lock:
+        _replay_stats["isolated_retries"] = _replay_stats.get("isolated_retries", 0) + 1
+    try:
+        payload = _normal_cap_retry(path)
+        stats = payload["stats"]
+        if (not isinstance(stats, dict) or any(type(stats.get(key)) is not int or stats[key] < 0
+                                             for key in ("steps", "fallbacks"))):
+            raise ValueError("retry returned incomplete replay telemetry")
+        with _replay_stats_lock:
+            for key in ("steps", "fallbacks"):
+                _replay_stats[key] += stats[key]
+        accounted = True
+        retry = payload["result"]
+        stream = payload["collect"]
+        terminal = payload["terminal"]
+        with open(path) as f:
+            ref = json.load(f)
+        expected = {"won": ref.get("won"), "win_turn": ref.get("win_turn")}
+        deckdir = os.path.dirname(os.path.relpath(path, "references"))
+        if deckdir.startswith("suboptimal/"):
+            deckdir = deckdir[len("suboptimal/"):]
+        deck, prof = DECKS.get(deckdir, (None, None))
+        if (payload.get("returncode") != 0 or payload.get("path") != path
+                or payload.get("valve") != NORMAL_CAP_POSITIONS
+                or not isinstance(retry, list) or len(retry) != 3
+                or retry[0] is not True or retry[1] not in ("ok", "repaired")
+                or not isinstance(retry[2], str) or terminal != expected
+                or not isinstance(stream, dict) or stream.get("valve") != NORMAL_CAP_POSITIONS
+                or deck is None or stream.get("deck") != deck or stream.get("prof") != prof
+                or stream.get("seed") != ref.get("seed") or stream.get("gi") != ref.get("game_index")
+                or not isinstance(stream.get("resolved"), list)
+                or any(type(pick) is not int for pick in stream["resolved"])):
+            raise ValueError("retry did not reproduce the reference's exact line/outcome and resolved stream")
+        if collect is not None:
+            collect.clear(); collect.update(stream)
+        return True, "repaired", (f"reproduced at the viewer's {NORMAL_CAP_POSITIONS}-position bound "
+                                   f"after the truncated {VALVE_POSITIONS}-position replay failed "
+                                   f"({result[1]}); {retry[2]}")
+    except (OSError, ValueError, TypeError, KeyError) as e:
+        if not accounted:
+            with _replay_stats_lock:
+                _replay_stats["isolated_incomplete"] = _replay_stats.get("isolated_incomplete", 0) + 1
+        return result[0], result[1], (f"{result[2]}; isolated viewer-bound retry FAILED "
+                                     f"(still gating): {str(e)[:400]}")
+
+
+def check_reference_with_retry(path, collect=None):
+    """Serial entrypoint shared by resolved-stream consumers and the CLI."""
+    metadata = {}
+    result = check_reference(path, collect=collect, metadata=metadata)
+    return _retry_truncated_failure(path, result, metadata, collect=collect)
+
+
+def _emit_normal_cap_retry(path):
+    # The parent set this BEFORE module import; never recurse through the service.
+    if VALVE_POSITIONS != NORMAL_CAP_POSITIONS or AS_CAP_MB != 4096:
+        raise ValueError("isolated retry requires the fixed viewer cap and 4 GiB engine cap")
+    collect, metadata = {}, {}
+    result = check_reference(path, collect=collect, metadata=metadata)
+    print(json.dumps({"path": path, "valve": VALVE_POSITIONS, "result": result,
+                      "terminal": metadata.get("terminal"), "collect": collect,
+                      "stats": {key: _replay_stats[key] for key in ("steps", "fallbacks")}}))
+    return 0 if result[0] and result[1] in ("ok", "repaired") else 1
+
+
 def emit_resolved(paths):
     """--emit-resolved <ref.json>...: print this walk's ALIGNMENT as JSON, one object per line.
 
@@ -2569,12 +2686,12 @@ def emit_resolved(paths):
     `valve` IS A REPLAY INVARIANT, not a diagnostic, and shipping it is what keeps the two checks
     honest: `resolved` holds positional indices into the menu the engine enumerated, so a consumer
     that replays the same stream under a different plan-space bound addresses DIFFERENT plans. It is
-    null for every reference that replayed at the viewer's own bound (nearly all of them) and set
-    only for one that needed the reduced-bound retry.
+    8192 for ordinary replay and 65536 for the isolated viewer-bound retry. A null value only
+    means the walk was explicitly called without a bound override.
     """
     for path in paths:
         c = {}
-        ok, kind, detail = check_reference(path, collect=c)
+        ok, kind, detail = check_reference_with_retry(path, collect=c)
         print(json.dumps({"path": path, "ok": ok, "kind": kind, "detail": detail,
                           "deck": c.get("deck"), "prof": c.get("prof"), "seed": c.get("seed"),
                           "gi": c.get("gi"), "force": c.get("force"), "side": c.get("side", []),
@@ -2637,14 +2754,18 @@ def _timed_check(path):
         os.read(fd, 1)                          # blocks until a token is free (any byte is one)
     try:
         t0 = time.monotonic()
-        r = check_reference(path)
-        return r, round(time.monotonic() - t0, 2)
+        metadata = {}
+        r = check_reference(path, metadata=metadata)
+        return r, round(time.monotonic() - t0, 2), metadata
     finally:
         if fd is not None:
             os.write(fd, b"+")
 
 
 def main():
+    if "--normal-cap-retry" in sys.argv[1:]:
+        i = sys.argv.index("--normal-cap-retry")
+        return _emit_normal_cap_retry(sys.argv[i + 1])
     if "--emit-resolved" in sys.argv[1:]:
         i = sys.argv.index("--emit-resolved")
         return emit_resolved([a for a in sys.argv[i + 1:] if not a.startswith("--")])
@@ -2750,9 +2871,16 @@ def main():
         with ThreadPoolExecutor(max_workers=threads) as ex:
             timed = dict(zip(order, ex.map(_timed_check, [refs[i] for i in order])))
         results = [timed[i][0] for i in range(len(refs))]
+        metadata = [timed[i][2] for i in range(len(refs))]
         _save_ref_times(prev, {refs[i]: timed[i][1] for i in range(len(refs))})
     else:
-        results = [check_reference(p) for p in refs]
+        timed = [_timed_check(p) for p in refs]
+        results = [item[0] for item in timed]
+        metadata = [item[2] for item in timed]
+    # Never move these retries into a worker: only one large JSON parser/engine
+    # pair may run, after all ordinary parallel replay children have closed.
+    results = [_retry_truncated_failure(path, result, meta)
+               for path, result, meta in zip(refs, results, metadata)]
     orchard_repaired = 0
     for path, (c_ok, kind, detail) in zip(refs, results):
         rel = path[len("references/"):]
@@ -2773,6 +2901,9 @@ def main():
     if INTERACTIVE_REPLAY:
         print(f"Interactive replay: {_replay_stats['fallbacks']} stateless fallbacks "
               f"in {_replay_stats['steps']} steps")
+        if _replay_stats.get("isolated_retries"):
+            print(f"  included {_replay_stats['isolated_retries']} isolated viewer-bound retry attempt(s); "
+                  f"{_replay_stats.get('isolated_incomplete', 0)} lacked complete step telemetry")
     if counts["repaired"]:
         print("  repaired     = recorded line REPRODUCED after repairing stale indices / answering decision")
         print("                 points the reference predates. Not a regression; no action (never ask the user to re-save)")

@@ -465,6 +465,59 @@ public:
     virtual CertStance Certificate() const = 0;
 };
 
+// Triple's policies start from the neutral deck surface, without Stompy's
+// creature tutor, cast-tier or cleanup assumptions.
+class TripleTriadProvider : public DeckProvider
+{
+public:
+    const char* Name() const override { return "TripleTriad"; }
+    std::vector<std::string> TutorCandidates(const GameState&, int, const CardParams&) const override;
+    // USER 2026-12-18: "in this deck I would only consider holding if we have a topdeck setup that we don't
+    // want to disturb". MTG_TRIPLE_FETCH_HOLD_TOP (DEFAULT ON): hold only while the deliberately stacked card
+    // (a tutor-to-top) is still on top; =0 restores always-hold.
+    bool ConsiderFetchHold(const GameState&, const CardDefinition&) const override;
+    // USER fetch doctrine (2026-12-18, see docs/design/triple-preparation-branching-20261218-claude.md):
+    // Forests first (2), then the colour of the likely first drop (Triple Triad: red), white second, blue
+    // rarely early. MTG_TRIPLE_FETCH_RANK (DEFAULT ON): the order + a width of 1 (2 when the top pick enters
+    // tapped and the next does not); =0 restores the generic order and full width.
+    void LandSearchFetchPickOrder(const GameState&, int, int, int, bool, bool, std::uint16_t, std::uint16_t,
+                                  std::vector<std::vector<std::string>>&) const override;
+    int LandSearchFetchPickWidth(const GameState&, int, int, int, bool, bool, std::uint16_t, std::uint16_t,
+                                 const std::vector<std::vector<std::string>>&) const override;
+    bool LandSearchPickOrderKey(const GameState&, int, std::uint64_t&) const override;
+    // USER 2026-12-18: "the land enchantments should be stacked on a forest (preferably a stomping ground or
+    // the like) to get the best use of untaps." MTG_TRIPLE_AURA_STACK (DEFAULT ON); =0 no narrowing.
+    std::vector<int> LandAuraHostCandidates(const GameState&, int) const override;
+    // USER 2026-12-18 on Enlightened/Worldly fail-to-find: "The find nothing option is worse than not
+    // casting except because of clairvoyance. Arguably you could say because of cards you know about on
+    // top, but this deck doesn't run Brainstorm or other cards that like to stick junk on top."
+    // MTG_TRIPLE_TUTOR_NO_WHIFF (default on) drops the whiff whenever a legal pick exists.
+    bool TutorFailToFindSearched(const GameState&, const CardDefinition&) const override
+    { static const bool s_on = EnvOn("MTG_TRIPLE_TUTOR_NO_WHIFF", true); return !s_on; }
+    // USER 2026-12-18: "But most redundant search-to-top effects should just be used to drop something for
+    // free with Triple Triad." An empty TutorCandidates list (e.g. Enlightened with Triad held and already
+    // castable) means HOLD the tutor, not cast it to whiff. Under MTG_TRIPLE_ET_HELD (default on).
+    bool TutorNeedsCandidate(const GameState&, int, const CardParams&) const override
+    { static const bool s_on = EnvOn("MTG_TRIPLE_ET_HELD", true); return s_on; }
+    CertStance Certificate() const override
+    { return {CertState::NotAssessed, "Extra turns, upkeep exile and free top/hand casts require reachable-state verification."}; }
+    // USER 2026-12-18 (Worldly, and by the same doctrine Congregation): "it should always get something
+    // powerful that will end the game earlier if we can drop something for free. The whole creature list
+    // would be a poor choice." With Triad / One with the Multiverse out, Congregation's package is built
+    // from the threats only. MTG_TRIPLE_WORLDLY_ELDRAZI (DEFAULT ON).
+    void OrderedTutorTopCandidateFilter(const GameState&, int, const CardParams&,
+                                        std::vector<std::pair<std::string,int>>&) const override;
+    // USER 2026-12-18 on Congregation at Dawn before an enabler: "I essentially always hold it, but I could
+    // see an argument in the situation where you know you can bring the engine online in the next couple of
+    // turns." / "So it would be a hold unless you have a setup in mind." MTG_TRIPLE_CONG_SETUP (DEFAULT ON).
+    bool OrderedTutorTopHold(const GameState&, int, const CardParams&) const override;
+    std::optional<std::vector<std::string>> OrderedTutorTopSinglePackage(
+        const GameState&, int, const CardParams&,
+        const std::vector<std::pair<std::string,int>>&) const override;
+    // MTG_TRIPLE_LAZY_CTT (DEFAULT ON, exact): Ulamog's cast-trigger target fan held lazily, as Blood Sun's.
+    bool LazyCastTriggerTargetFan() const override;
+};
+
 // Zombies starts with the generic search policy. Its own provider gives future
 // deck-specific pruning and certificates a distinct, auditable home.
 class ZombiesProvider : public DeckProvider
@@ -2102,6 +2155,10 @@ class HinataProvider : public DeckProvider
 {
 public:
     bool UsesAutomaticOrchardPreparations() const override;
+    bool UsesPlanOwnedOrchardPreparation() const override;
+    bool PlanOwnedOrchardPreparation(const GameState& s, bool pre,
+        const std::vector<Action>& legal, std::vector<Action>& taps,
+        std::vector<int>& payoffs) const override;
     bool MayOfferAutomaticOrchardSetup(const GameState& s, bool pre) const override;
     void AutomaticOrchardSetupActions(const GameState& s, bool pre,
         const std::vector<Action>& legal, std::vector<Action>& out,
@@ -2573,6 +2630,9 @@ public:
     CertStance Certificate() const override
     { return { CertState::NotAssessed, "NOT ASSESSED. Test: is combat the ONLY route to the opponent's life, and does nothing in the pool grant haste or untap? See SnowProvider/FungusProvider for the worked shape." }; }
     const char* Name() const override { return "CreatureGiving"; }
+    int BankManaTapEval(const GameState&, const Permanent&, const CardDefinition*, bool) const override;
+    bool RestrictsCollectedActions() const override { return true; }
+    bool CollectedActionAllowed(const GameState&, const Action&, bool) const override;
     std::vector<std::string> TutorCandidates(const GameState&, int, const CardParams&) const override;
     // The USER's cleanup-discard buckets (2026-10-09, docs/design/creature-giving-discard-policy-
     // proposal.md "Creature Giving: SETTLED"): MANA 5 sources / Suture Priest / Birds / Defense /
@@ -4776,6 +4836,12 @@ class StuffyDollProvider : public DeckProvider
 public:
     int BankManaTapEval(const GameState& s, const Permanent& source,
                        const CardDefinition* def, bool is_pre_combat) const override;
+    bool HasGreedyPrefixValueAdjustment() const override;
+    int GreedyPrefixValueAdjustment(const GameState& before, const GameState& prefix,
+                                    const std::vector<Action>& cands, const std::vector<int>& sel,
+                                    bool is_pre_combat) const override;
+    bool CollectedOrchardTailAllowed(const GameState& prefix, const std::vector<Action>& tail,
+                                    bool is_pre_combat) const override;
     void ReflectTargetCandidates(const GameState& s, int src_number, int controller, int amount, int kind,
                                  std::vector<int>& io) const override;
     // Step 9b, USER-approved HEURISTIC prunes (restrict-only; lifted by MTG_UNPRUNE=redirectwindow / gchost /
