@@ -11034,15 +11034,15 @@ std::vector<int> DecisionProvider::DrawXCandidates(const GameState& s, const Car
     // False in every rollout (HumanPlaySuppress), so the search is unchanged.
     if (HumanPlayActive())
     {
-        // The enumerator's max_affordable counts the floating pool TWICE (AvailableManaPool already
-        // credits it under FloatLeftoverManaEnabled, and the DrawX branch adds it again -- harmless
-        // over-generation for the search, whose payment validates). A human menu with ONE variant per
-        // target cannot afford an unpayable representative (the target would vanish), so take the
-        // double count back out here.
-        int pips = def.card.m_mana_cost.x_pips; if (pips < 1) { pips = 1; }
-        const int honest = FloatLeftoverManaEnabled()
-            ? max_affordable - static_cast<int>(s.floating_mana.Total()) / pips : max_affordable;
-        if (honest < 0) { return out; }
+        // max_affordable is the honest pool: the DrawX enumerator counts the floating reserve ONCE
+        // (AvailableManaPool credits it under FloatLeftoverManaEnabled; ae57f73e7 stopped the branch
+        // adding it a second time). This branch used to subtract the float back out to undo that old
+        // double count; kept after the fix, it removed the float TWICE, so after the Crab Umbra loop
+        // (54 floating) the lethal representative vanished and the human menu offered only X = 0
+        // (Accomplished_Alchemist/claude_s12345681_gi12345680 play-drift, 2026-12-19). (void)def:
+        // the X pips are already folded into max_affordable by the enumerator.
+        (void)def;
+        const int honest = max_affordable;
         if (target_opponent)
         {
             // The kill when the pool pays it (the menu then reads "lethal X=n"); otherwise the

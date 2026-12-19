@@ -533,6 +533,30 @@ TEST_CASE("Braingeyser: collected floating mana sizes the max-only Coin X exactl
     CHECK(realised);
 }
 
+TEST_CASE("Stroke of Genius: a FLOATING pool funds the opponent's lethal X once, in the search AND the human menu")
+{
+    // The Crab Umbra loop banks its mana in floating_mana, and the kill is Stroke at the opponent off
+    // that float. The enumerator counts the float once (AvailableManaPool); the human menu used to take
+    // the float back out to undo an older double count, so after ae57f73e7 it subtracted it twice and the
+    // lethal representative vanished (Accomplished_Alchemist claude_s12345681_gi12345680 play-drift).
+    // MTG_HUMAN_PLAY is process-static: this asserts the search's menu in the normal unit run; run it
+    // again under MTG_HUMAN_PLAY=1 for the viewer's one-representative menu. Both read X = 9 here.
+    GameState s = FreshAa();
+    REQUIRE(FloatLeftoverManaEnabled());
+    PutAa(s, "Island"); PutAa(s, "Island");
+    s.floating_mana.blue = 10;              // 12 mana: {2}{U} + X up to 9
+    HandAa(s, "Stroke of Genius");
+    DealOppAa(s, 9);                        // lethal X = 9, affordable exactly
+    REQUIRE(AvailableManaPool(s).Total() == 12);
+    std::set<int> opp_x;
+    for (const TurnSolver::Plan& p : TurnSolver::EnumerateMainPlans(s, /*is_pre_combat=*/true))
+    {
+        const Action* a = StrokeCastAa(p);
+        if (a != nullptr && a->draw_target != 0) { opp_x.insert(a->chosen_x); }
+    }
+    CHECK(opp_x == std::set<int>{ 9 });
+}
+
 TEST_CASE("Stroke of Genius: the search is offered BOTH targets; the opponent variant is the lethal X")
 {
     GameState s = FreshAa();
