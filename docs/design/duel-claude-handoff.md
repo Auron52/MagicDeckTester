@@ -228,3 +228,24 @@ Next steps, in order:
   (`logs/duel/k16-extension/report419.py` = the strict report minus the stalled pair): K16 vs K8 -0.72pp, 95% CI
   [-4.49, +3.06], flips 31/34, A-CPU 2.09x. K8 stays; no K32. The stalled pair's K16 game is replayed on the fixed
   binary only as the fix's repro, not as a K16 data point.
+* **06:50 UTC 12-19 (pre-compact).** Stall fix LANDED `8d329e15f` (Windows CI green, run 50410377064). The fixed-build
+  repro then hit a ROUND-5 MEMORY BLOWUP (10 GB in one horizon-playout enumeration). Agent findings:
+  `logs/duel/k16-stuck/mem-findings.md` and `build/scratch/duel/dvspace/findings.md`. Two fixes on `wip/duel-dvspace`
+  (pushed): `88d65f5a3` deletes the duplicate held-fetch crack-first pass (identity fold, 61% of the plans);
+  `dcc2f7581` makes the full-depth search's TAIL rollout (t_rollout_narrow, beyond the horizon) cast Force of Vigor /
+  Calming Verse unpinned (dv_space ignored it because g_search_candidate_enum is true at every EnumeratePlans).
+  Blowup game now finishes (3.42 GB peak, A wins r6); 8 K8 EE-vs-PD duels identical at -42% CPU; 10 EE goldfish
+  identical at -31% CPU. **Combined gate RUNNING:** `build/scratch/duel/dvfix/gate.sh` (worktree
+  `build/scratch/duel/dvfix_wt` on the BUILD VOLUME because C: is full), markers `build/scratch/duel/dvfix/*.DONE`:
+  build/provenance/units 4792/4792/identity 23/23/smoke 255/255 0 changed all PASS; regression then the paired
+  60-game K8 EE-vs-PD A/B (control = `.claude/worktrees/duel-k16-stall` binary, src f14b97e9) still to run.
+  identity/smoke/regression are informational (play changes): review every changed config, then land via the queue.
+  Follow-up (not started): ~a dozen other decision-space gates (Parallax Wave targets etc.) share the same
+  tail-rollout pattern.
+* **HOST DRIVE C: FULL (12-19):** ~680 MB free of 1.9 TB; the repo is ~160 GB (149 GB = .claude/worktrees). Audit
+  (read-only) `build/scratch/worktree_audit_20261219.txt`: 134 STALE worktrees on C: = 121.9 GB. **USER OK needed**
+  before `scripts/worktree_audit.py --prune-stale --yes`. Keep all scratch on the build volume.
+* **USER 12-18:** a proven infinite loop is stopped without asking (CLAUDE.md). K16 CLOSED on 419 pairs
+  (-0.72pp, CI [-4.49,+3.06], A-CPU 2.09x; K8 stays). Cron `0cd02643` (2-hourly, session-only).
+* **Open USER questions:** worktree prune OK; heuristic design Q1-Q3 (threat tiers draft, order vs prune, close-call
+  margin); primary checkout rebuild + viewer restart; "detrimental ETB" reading.
