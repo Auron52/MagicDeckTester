@@ -151,3 +151,12 @@ Ledger (full detail): `docs/design/analysis-Flicker.md`. Worktree `.claude/workt
   no payoff needed) > Birds/Thassa (Soulherder payoff) > fresh Soulherder > Soulherder with counters; watcher-first
   ordering for multiple flickers; arm H measured; widened Mage lock carve-out (b) measured, default OFF; Slime stays
   normal (Q7 answered). Q5/Q6/Q9 superseded by these; Q8 (carve-out) unanswered, default ON.
+
+## Perf pass 5 done / perf pass 6 running (2026-12-19 ~21:00 UTC)
+- `3373bc299`, `ce020474f`: ladder gate cache pricing `MTG_LADDER_GATE_HIT_PRICE` (default OFF). Flicker 40 games:
+  d3 b20 6.2250 -> 6.2500, units -27.9%; d5 b40 6.2000 -> 6.2250, units -46.0% (cpu -23%); slower gi 9, 19 recover at
+  d8 b0; inert at d3 b0. Blocker: end-step blink ordinal limit overflow (seed 9007, 12 triggers). Fleet A/B + gate
+  re-measure parked. Handoff `logs/flicker/perf6-handoff.md`.
+- Running: Venser attribution batch `build/scratch/flicker/p5/vrun.sh` -> `p5/v1/DONE` (5 arms x d3/d5; working tree
+  holds TEMPORARY `MTG_XV_*` levers, must not ship). Agent perf pass 6 owns it: Venser breakdown + cuts, then tier work
+  (arm H, Mage tier, carve-out (b), Birds-mana check), then cache-pricing fixes + fleet A/B. Handoff: `perf7-handoff.md`.
