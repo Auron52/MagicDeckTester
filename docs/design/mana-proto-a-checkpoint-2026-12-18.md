@@ -1,4 +1,4 @@
-# Mana prototype A: running-work checkpoint (December 19, 11:45 UTC)
+# Mana prototype A: running-work checkpoint (December 19, 12:00 UTC)
 
 Owner: the mana-redesign Claude session. Evidence worktree `.claude/worktrees/mana-proto-a` (branch `wip/mana-proto-a-20261210`).
 Scratch `/workspaces/MagicDeckTester/build/scratch/mana-proto-a` (`$L`). Evidence dir
@@ -22,9 +22,11 @@ measurement): `mtg.spsctx`, `mtg.pcx`, `mtg.pcpost` (patches in `$L/wallunits-re
    one preceding A game is enough). Introduced in `3ba6348d8`, so **inner3 has it**: the original arms of the full-suite blocks
    1550000/1551000 (`inner3_paired_full`) are contaminated, and so are S's/Q's same-batch 1542000 original arm (use the archived
    original there). m2 does not have it. Fix `d949dcdaa` (`HEAD:src 9e21ce99`, pushed); build → `$L/inner/mtg.inner8`
-   (`$L/inner/build8.log`). NEXT: (a) fill BINARY_SHA in `$E/run-clean-orig.py` (old-only arms of 1550000/1551000 on inner8, ~2 h)
-   and chain it after Q in the big slot; (b) re-run `$L/leakbisect` m_full on inner8 (expect old == archive `ea6225f3…`);
-   (c) recompute RS and S for 1550000/1551000 against the clean originals; Q's checker uses the archived 1542000 original.
+   (sha `13bc5d5d…`). **Verified (`$L/leak8`):** on inner8 the 1-thread repro's original game is back to the archive
+   (`ea6225f3…`, T4) and the A games are unchanged (`686481…`). **Clean originals chained after Q** (`$L/big-chain-1219c.sh`, pid
+   `$L/big-chain-1219c.pid`): waits for Q's chain (pid 2265502), then `$E/run-clean-orig.py` (dry-run to the engine launch passed:
+   13,800 jobs / 138,000 games, A off, 32 workers) → `$L/clean-orig-1550-1551`, DONE `$L/clean-orig-1550-1551.DONE`. NEXT after it:
+   recompute RS and S for 1550000/1551000 against the clean originals; Q's checker uses the archived 1542000 original.
 USER ruling 18 Dec: split the rollouts (`MTG_AUG_SPLIT_PLAYOUT=1`); the candidate is both split components on, p100.
 1. **S: DONE (10:52 UTC), archived `$E/psplit_p100_pooled`.** S equals RS (S−O −219 vs RS−O −216 over six blocks), so R is not
    triggered. Doc: "Rollouts-split screen S: result". Open: the original-arm drift on 1542000 (90 games), being tested by
@@ -45,16 +47,21 @@ USER ruling 18 Dec: split the rollouts (`MTG_AUG_SPLIT_PLAYOUT=1`); the candidat
 
 4. **Lane: depth/budget ladder for the two deferred games** (USER 19 Dec: *"try increasing budget and depth gradually to see if
    we can find a setting that recovers it without going all of the way. Though, that said, it running for over a day at d8 b0 is
-   still suspect."*). `$L/ladder-1219` (pid `$L/ladder-1219/lane.pid`, DONE `$L/ladder-1219/DONE`): AA 1544185 (original T7) and
-   EDF 1545011 (original T8) on `mtg.inner5` with S's flags, 22 rungs from d5 b40 (play = d5 b20) to d8 b10000, cheapest first,
-   2 workers. Also `$L/fd1544185`: one AA 1544185 game at play settings with `MTG_FD_TRACE=1` (S has the same digest as m2,
-   `953d9f44…`; proven T7 at T4, realized no win). Lane order note: lsplit-rest needs 2 slots and 18 GB, so it is re-queued
-   behind these two jobs. At 14 GB/slot it had blocked the whole lane for 2 h.
+   still suspect."*). The first ladder (`$L/ladder-1219`) was scheduled most-expensive-first by the batch LPT order: EDF 1545011
+   recovered at d8 b10000 (T8 = original, 2,619 s, 73.3 M units). I stopped it at 12:00 UTC (AA's d8 b10000 / b3000 rungs at
+   3.7 h / 2.9 h). AA's fd looks like an executor payment defect that no budget fixes, so AA is re-laddered after the fix.
+   **Now: `$L/ladder-cheap`** (lane, 2 slots, DONE `$L/ladder-cheap/DONE`): the other 41 rungs (d5 b40 … d8 b1000) with a manifest
+   `weight` so the cheapest run first, on `mtg.inner5` with S's flags.
+5. **Agents (background).** (a) AA 1544185 fd: the search's T6 line (Stroke X=2, Crab Umbra, Utopia Sprawl #57 blue on Forest #28,
+   bp Forest) is only payable if Sprawl #57 is paid by the Alchemist so both Forest taps get #57's bonus; the executor cast Sprawl
+   first but (apparently) paid it from the Forest and had no blue left for Umbra. Agent works in `.claude/worktrees/mana-proto-a-payfix`
+   (branch `wip/mana-proto-a-payfix-20261219` from `d949dcdaa`), report `logs/mana-proto-a/payfix-1544185.md` there, binaries
+   `$L/payfix/`. (b) Triage of the other A-only fds (NivMizzet 1541369, EDF 1550546, Snow 1551632), first re-checking each is A-only
+   against a CLEAN original on inner8: `$L/fdtriage/report.md`.
 
 ## Then
 - After S: archive, doc, push; d8/b0-recover S's later games not already replayed (≤6 workers; d8/b0 runs no rollouts and the
   allowance is inert at unlimited budget, so it does not depend on P or PCT), plus the 16 P-off later games of 1550000/1551000.
-- Two A-only forecast divergences from the full-suite blocks to diagnose: EldraziDisplacerFlicker 1550546, Snow 1551632.
 - Wall/units defect: located and fixed behind the lever (doc, "Priced allowance"); Q measures it at population scale.
 - Dec 22 recommendation: doc + report, incl. the extra-search site list. Inputs: full-suite RS (no deck worse on fresh blocks; suite
   same-batch CPU +11.9%, units +7.65%; 2 A-only fd), S, the identity result, the wall/units defect and its fix.
