@@ -397,6 +397,87 @@ the eager list. Most later axes skip twins (`PlanIsAxisVariantExceptOrder` inclu
 candidate ORDER, so it is a play change that needs the held-out A/B and the d8 b0 recovery bar. Both would buy at most
 ~1 GB in a game that has a stolen Emiel (1 in 64 here) and nothing at the 64-game peak, so neither is started.
 
+### (A) the stub is scored by the HOST's own search; default ON (2026-12-19, branch `wip/triple-prep-ply-host-20261219`)
+
+**The defect** (root-caused on held-out seed 2216002 gi1, T5 off / T6 on at d5 b20). PrepPlyMerge resolved a stub
+with a nested `SolveWithLookahead` that ignored the host scoring it: `enforce_budget=false`, so no start gate and
+every iterative-deepening pass from 0 up to the stub's depth; no branch-and-bound cutoff from the host; the depth cap
+reset; no cache (23,948 nested searches for 12,225 stubs). At the T2 FullSearchLine root the depth-2 pass hit the
+overrun ceiling (450,093 units against 119,326 off) and the P18 ladder rolled back to the depth-1 line. The extra
+spend also truncated later enumerations (93% of preparation DFS calls at b20), which blocked memo stores.
+
+**The fix (option 1 of the brief, done in the hosts' own code).** Every host frame pushes a `PrepPlyHost` (innermost
+wins), and PrepPlyMerge searches the endpoint with THAT host's machinery:
+* **FullSearchLine hosts** (`FSLineWin` main 1, `FSLineTail` main 2): the endpoint is the host's own kind of node
+  (`PrepPlyNestedFs`): `FSLineWin` / `FSLineTail` at the endpoint board, at the host's depth, line cache, TT and
+  budget, with the host's CHILD cut (the node cutoff tightened by the incumbent through `FsChildCut`). Each endpoint
+  plan is therefore scored exactly as the old union entry was: apply, then `FSLineTail(depth - 1)` under the same
+  cut, with the same budget exits and unit charging. No line under the cut means every endpoint plan is a no-win
+  there; the stub then takes the "do nothing more" plan, which the host's own tail scores the same.
+* **SolveWithLookahead hosts:** ONE pass at the scoring pass's fidelity (`t_prep_first_pass`; kill-only keeps pass 0),
+  not passes 0..k again, under the host pass's budget gate (`t_prep_inherit_gate`: the overrun guard of an enforcing
+  root's pass applies inside the endpoint's pass too). Results are memoised per decision epoch (`prepplymemo`),
+  keyed on the endpoint's priority key, phase, fidelity, horizon and the narrow/rollout context. A result is stored
+  unless the overrun ceiling or a void game cut the pass: a search that a spent budget merely truncated is still what
+  the host scored the stub with, so a re-apply or the native continuation's merge re-reads it rather than searching
+  again with less budget (inert at an unlimited budget, where nothing truncates).
+* **RunNativeMainContinuation** resolves a stub its solve returned at that solve's committed fidelity
+  (`out_committed_sub_depth + 1`), i.e. the same search the pass ran: a memo hit when it completed.
+* **Cache hygiene:** `BuildSimKeyBase` folds a tag on the closed window's board (`PrepClosedSimKeyTag`, cheap witnesses
+  first), so no line cache, game line cache or TT entry computed with preparation closed can answer the same board
+  with preparation open (a later root on an endpoint board, for example).
+
+Unlimited budget: the FullSearchLine node at the endpoint searches every endpoint plan under the same cut the host
+used, and the single pass scores every endpoint plan at the host's fidelity, so the set of lines is the union's.
+Nothing here reads the budget except through the hosts' existing gates, so a finite budget only re-prices.
+
+Also fixed (side bug): `MTG_FD_TRACE`'s line replay applied the committed line outside any search frame and threw
+"native main continuation has no current search horizon" on Triple Triad. It now opens the search's own context
+(`MainContinuationScope` + a greedy-window frame at the search depth).
+
+**Default ON**: `EnvOn("MTG_PREP_PLY", true)`; `MTG_PREP_PLY=0` restores the union list.
+
+**Measured** (binary 55693401a for gi1, the final source for gi20; scratch `build/scratch/claude-prepply-host/`; single
+games at 1 thread):
+
+| game (d5 b20 T8) | off | old on (946b27076 era) | new on |
+|---|---|---|---|
+| s2216002 gi1 | T5, 65 s, T2 root 119,048 units (depth 2), T3 118,966 (depth 1) | T6, 70 s, T2 450,093 (rolled back to depth 1) | **T5**, 11.7 s, T2 18,066 units (depth 2), T3 5,449 (depth 3) |
+| s2216021 gi20 | T7, 22 s, 606k units | T6 (luck: ceiling aborts) | **T6**, 209 s, 1.04M units, 1.2 GB |
+
+gi20 diverges at T1: both arms commit a depth-1 line, and the stub arm's endpoint search sees Enlightened Tutor for
+One with the Multiverse (predicted win T6 against T7 off) and plays it. The win is one turn earlier, but the
+trajectory's T3-T5 boards are expensive: ~320-330k units and ~40 s each. A diagnostic run (uncommitted hack: stubs
+only under roots before T3, the union list after) played the same T6 line, and the OFF path on those same T3/T4/T5
+boards hit the 450k overrun ceiling (28-29 s each). So the cost belongs to the board, which the off arm never reaches,
+not to the ply; on those boards the ply spends fewer units than the union (it stays under the ceiling). Its wall per
+unit is higher (~124 us against ~64 us off), the unpriced overhead of the preparation DFS plus the stub's enumeration
+in windows with one endpoint each (every gi20 window had max_endpoints=1). A possible follow-up, NOT done: list a
+lone endpoint's base entries directly instead of a stub (an identity change for that window) to drop that overhead.
+
+The gi1 game as a whole: 892,879 units off, 192,659 new on; preparation DFS truncations 11,269 -> 0; nested endpoint
+searches 23,948 -> 2,442. Most of the drop is real: an endpoint searched as its own node gets that node's own proofs
+and caches (last-ply fold, winless certificates, line-cache hits), which the union entries never had.
+
+64 games, seed 2215001, d5 b20 T8, 32 threads, each arm alone in the heavy slot (the off row of mine is 55693401a with
+`=0`; "final" is the committed source with the store-unless-overrun memo rule; the a2bb11964 rows are the base binary,
+run by the ETB-twin session the same morning on the same box):
+
+| arm | avg | unwon | per-game turns | wall | peak RSS | listed endpoint plans | stubs / endpoint searches |
+|---|---|---|---|---|---|---|---|
+| off, a2bb11964 | 5.2969 | 24/39/63 | (reference) | 837 s | 16.56 GB | | |
+| old on, a2bb11964 | 5.2969 | 24/39/63 | identical | 826 s | 15.16 GB | | |
+| off (`MTG_PREP_PLY=0`), 55693401a | 5.2969 | 24/39/63 | identical (inert) | 837 s | 15.83 GB | 113.8M | 0 / 0 |
+| new on (default), 55693401a | 5.2969 | 24/39/63 | identical, all 61 won games | 759 s | 15.01 GB | 0.76M | 707,820 / 79,089 |
+| **new on (default), final** | **5.2969** | 24/39/63 | **identical, all 61 won games** | **750 s** | **15.17 GB** | | 911,542 / 1,091,366 applies: 46 FS nodes, 192,000 solves, 899,320 memo hits (24,333 stored), 825,117 from native continuations |
+
+Wall -9% / -10% against off. The peak is the concurrent spike described above (axis clones and base enumerations), which this
+change does not touch; the union's share of it was already gone in the old on arm. Two off runs of the same binary
+read 15.83 and 16.56 GB, so read the RSS column to about +-0.7 GB.
+
+`mtg-test` 5249/5249 with `MTG_PREP_PLY` unset (now ON) and with `=0`; the unlimited-budget prep-ply case now also
+checks a FullSearchLine host (the stub path finds the preparation-only kill, the same turn as the union).
+
 ## (B) Tutor prunes (provider, for speed)
 
 Tutor menus inside the preparation DFS come from `GameEngine::UpkeepTutorResolutionOptions`, which is
