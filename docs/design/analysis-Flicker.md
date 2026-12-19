@@ -754,7 +754,21 @@ new stamped field. So the timing rides the existing POST-COMBAT TAIL route (Keep
 
 ## Approved deferrals
 
-(none)
+USER 2026-12-19, verbatim: "3A. Those look good" -- group A of the Stage 6 deferral walk-through ("card text that does
+nothing against the goldfish opponent"):
+- **2.** Reflector Mage's cast-lock rider not modelled.
+- **7.** Thassa's `{3}{U}: Tap another target creature` not modelled.
+- **14.** Venser -1 is a no-op, never offered to the autonomous search (a human still sees it).
+- **1.** Reflector Mage target pick = identity fold (largest opponent creature first).
+- **20.** Channeler opponent bounce targets dropped from the search (superseded in practice by the item 29 ruling).
+
+Still awaiting sign-off: 3-6, 8-13, 15, 16, 19, 21-23 (groups B-E).
+
+USER 2026-12-19 on the Bird "visible clock" prune (item 24's follow-up), verbatim: "Yeah, I think we should only bother
+if there is a cost to cut. I will say that in real play I almost always use draw, hence why I mentioned the prune in the
+first place. The Bird is pretty weak, overall. (the best effect in real play is probably the control one in bouncing
+opponents creatures that is not relevant in real play, but the draw is good as a flexible alternative when you don't need
+the bounce)" -> build it only if the perf profile shows a Channeler cost to cut.
 
 ## Stage 4/5 verdicts
 

@@ -55,8 +55,9 @@ Ledger (full detail): `docs/design/analysis-Flicker.md`. Worktree `.claude/workt
 6. Session close: `python3 scripts/check_references_safe.py`.
 
 ## Open USER questions (surfaced, defaults taken)
-1. Abiding Grace has the same double search the blinks had; default: fix after Flicker with a held-out A/B.
-2. Keep the Channeler bounce prune (costs a turn on one constructed Thragtusk board)? default: keep (USER ruling).
-3. Bird clock prune as an A/B in perf pass 2? default: only if Channeler cost matters.
-4. Venser item 17 (attack then +2 post-combat second main): default not built while over the cost gate.
-5. Provisional deferrals 1-27 in the ledger await sign-off in the Stage 6 report.
+1. (not a question; mine to do) Abiding Grace double search: sound fold, fix after Flicker, validate as a play change
+   (Grace census 0, d3 b0 per-game equality, GT accept for Martyr Lifegain / Lifegain Heliod Combo).
+2. (answered 2026-12-19) Bird clock prune: only if the perf profile shows a Channeler cost to cut. Ledger "Approved deferrals".
+3. Deferrals: group A (1, 2, 7, 14, 20) APPROVED 2026-12-19. Awaiting: 3-6, 8-13, 15, 16, 19, 21-23. Item 23 is the one
+   the search could reach; offer to measure its frequency.
+4. Channeler bounce (item 29) and Venser timing (item 17): USER rulings, built / being built; no question.
