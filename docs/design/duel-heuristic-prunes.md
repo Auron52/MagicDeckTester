@@ -143,8 +143,11 @@ divergent decision.
 
 * **Q1. Target threat tiers per deck:** who drafts them? *Default:* the agent drafts each deck's tier list from its
   card data and list, and the USER reviews, as for cast orders.
-* **Q2. Order or prune:** where should the threat ranking prune rather than order? *Default:* order only, with prunes
-  proposed per deck with an A/B.
+* **Q2. Order or prune:** where should the threat ranking prune rather than order? **USER answer 2026-12-19
+  (verbatim):** *"I think we'll order and prune options depending."* So both, chosen per case: a ranking orders by
+  default, and where a case warrants it, it also prunes (each prune still a per-deck proposal with its A/B, per item 3).
+  Q1 and Q3 were unclear to the USER as worded (*"I'm not sure what the other questions are actually asking here."*);
+  they were re-asked in plainer terms on 2026-12-19 and remain open with their defaults.
 * **Q3. Close-call margin:** how close must a searched decision be before a provider heuristic may decide it?
   *Default:* exact ties only, until the flip review shows the sizes involved.
 
