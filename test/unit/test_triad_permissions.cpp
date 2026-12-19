@@ -4163,6 +4163,7 @@ TEST_CASE("ETB-counter twin: no twin for a plan inside which no creature can ent
 }
 TEST_CASE("ETB-counter twin: an unreviewed source on the board, in a graveyard or in the library keeps every twin")
 {
+    (void)TriadCard("Forest", 1);   // load the card data before building the plans
     const auto aura = EtbcPlan({"Overgrowth"});
     const auto creature = EtbcPlan({"Arbor Elf"});
     {

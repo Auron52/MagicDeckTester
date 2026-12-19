@@ -111963,8 +111963,9 @@ struct EtbcTwinInertCtx
         }
         for (const Card& c : state.ActivePlayer().library)
         {
-            if (!c.IsLand()) { continue; }
+            // Read the type off the DEFINITION: a library card may be a name-only placeholder with no types.
             const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+            if (d != nullptr && !d->card.IsLand()) { continue; }
             if ((d == nullptr || !d->etbc_spell_inert) && !fail("lib:", c)) { return; }
         }
         board_ok = ok;
