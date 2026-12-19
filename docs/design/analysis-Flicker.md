@@ -1008,6 +1008,12 @@ outputs `build/scratch/flicker/p3/d8/`): win turn (free-turn LOCKs in the game)
   gi 19, 47, 88, 91; slower gi 90 (7 -> 8) and 98 (5 -> 6). At d8 b0 (`p3/d8s`): gi 90 is T7 in every arm (recovers);
   gi 98 is T5 in base / B / F and **T6 under C** -- the fresh-Soulherder case again, fixed by the amendment.
 
+**Gate re-measure** (one pooled batch, 8 threads, `build/scratch/flicker/gate/p3`, the `764a5d8b7` binary; the box was
+heavily loaded, ~1.8x the p1 run's per-game wall): ms/game Hinata 7,499; **Flicker d5 b20 68,336 (9.11x)**, avg 6.5000
+-> 6.4833, units 36.52M -> 31.68M (-13.2%); **d3 b10 30,946 (4.13x)**, avg 6.5667 -> 6.5667, units 17.31M -> 15.34M
+(-11.4%). Before (p1, same manifest): 9.75x / 4.50x. Hinata's digest is unchanged (c35ca399). The gate (3x) is still far
+off; the units cut is real but the mulligan-trial share (above) dominates.
+
 **USER decisions this needs (data above; the tier prune ships ON because the USER asked for it):**
 1. **Soulherder tier.** Recommend the fresh-watcher amendment (`MTG_FLICKER_FRESH_WATCHER_LOW`): it recovers gi 22 at
    every budget for no cost. gi 4 would further need "a watcher target is offered while another trigger of the same end
