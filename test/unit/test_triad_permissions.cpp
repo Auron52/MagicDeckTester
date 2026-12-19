@@ -4197,6 +4197,23 @@ TEST_CASE("ETB-counter twin: no twin for a plan inside which no creature can ent
     fetch.fetch_target = "Forest";
     CheckEtbcList(s, {fetch, creature}, {fetch});
 }
+TEST_CASE("Hedron Crab under a provider with no target policy: no target axis, no abort (Triad steal)")
+{
+    // A Triad steal can put the opponent's Hedron Crab under the Triple Triad provider, which has no Hedron period.
+    // The registry's fallback for period 0 is no axis (the trigger mills the opponent); it used to throw and abort
+    // the whole run (held-out seed 2216129, 2026-12-19).
+    GameState s = EtbcTwinBoard();
+    s.deck_has_landfall = true;
+    Permanent crab;
+    crab.card = TriadCard("Hedron Crab", 402);
+    crab.controller_index = 0;
+    crab.owner_index = 0;
+    s.battlefield.push_back(crab);
+    const std::vector<TurnSolver::Plan> plans{EtbcPlan({}, "Forest"), EtbcPlan({"Arbor Elf"}, "Forest")};
+    std::vector<TurnSolver::Plan> out;
+    REQUIRE_NOTHROW(out = TurnSolver::SubdecisionAxesForTest(s, true, plans));
+    for (const auto& q : out) { CHECK(q.landfall_target_choice < 0); }
+}
 TEST_CASE("ETB-counter twin: twins copied in place are the side-vector insert's list, capacities included")
 {
     const GameState s = EtbcTwinBoard();
