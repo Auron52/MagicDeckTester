@@ -1270,6 +1270,8 @@ enum Slot : int
     BUYBACK_CONVOKE_FREE_FIRST, // MTG_BUYBACK_CONVOKE_FREE_FIRST  Buyback perf part 5 (USER proposal under measurement, analysis-Buyback.md): a noncreature convoke cast (Sprout Swarm) is offered only with every FREE body tapped that the bill can take (free = cannot attack this turn: summoning-sick, power 0, or any body after combat); taps beyond them that cost an attacker stay searched. DEFAULT ON (USER 2026-12-14: "your rule in 1 is fine"); =0 -> every convoke arm searched
     BUYBACK_EXPLORATION_NEEDS_LAND, // MTG_BUYBACK_EXPLORATION_NEEDS_LAND  Buyback perf part 5 (USER proposal, measured net -3 game-turns): autonomous search does not cast Exploration while the hand holds no land. DEFAULT ON (USER 2026-12-15: "1. That seems fine if you want to do it."); =0 -> Exploration is cast with no land in hand
     BUYBACK_KAROO_RULE,       // MTG_BUYBACK_KAROO_RULE  Buyback perf part 5 (USER proposal under measurement): Simic Growth Chamber's return is not searched; it returns the front of the bounce order (BounceLandCandidates: never a Karoo or the Sprawl host, a spent land first, one that re-enters untapped, the USER bounce rule's pick first). DEFAULT ON (USER 2026-12-14: "I would probably turn on 4"); =0 -> the return is searched
+    LADDER_GATE_HIT_PRICE,    // MTG_LADDER_GATE_HIT_PRICE  the iterative-deepening ladder's start gate (FullSearchLineHybrid) reads each pass's cost as its units PLUS the stored computation cost of every game-line-cache / in-window-cache hit inside it, so a warm-up pass answered from those caches for a few units no longer predicts a cheap next pass (Flicker s2034 gi32 T4: passes 1-3 cost 2 units, pass 4 189,870 against 18,000). Gate estimate only, never the budget; inert at unlimited budget. DEFAULT OFF (a fleet-wide budgeted-play change, USER decision); see docs/design/ladder-gate-cache-pricing.md
+    LADDER_GATE_HIT_PRICE_XDEC, // MTG_LADDER_GATE_HIT_PRICE_XDEC  MTG_LADDER_GATE_HIT_PRICE (implied) priced only for hits on entries an EARLIER top-level decision stored (the cross-decision reuse that fools the gate); a hit on an entry this decision's own earlier pass stored stays at its read cost, as the next pass will get the same reuse. DEFAULT OFF (measurement arm)
     COUNT
 };
 
@@ -2484,6 +2486,8 @@ inline const char* Name(int slot)
         "MTG_BUYBACK_CONVOKE_FREE_FIRST",
         "MTG_BUYBACK_EXPLORATION_NEEDS_LAND",
         "MTG_BUYBACK_KAROO_RULE",
+        "MTG_LADDER_GATE_HIT_PRICE",
+        "MTG_LADDER_GATE_HIT_PRICE_XDEC",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).

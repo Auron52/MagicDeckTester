@@ -1139,6 +1139,69 @@ Validation of the lazy blink keys (`build/scratch/flicker/p4/chainV.sh`, binary 
    stored cost in the start gate (fleet-wide budgeted-play change, inert at unlimited budget, up to ~26% of Flicker's
    gate units, ~2% of Hinata's)? Build and A/B it, or leave it?
 
+### Perf pass 5 (2026-12-19)
+
+**USER ruling 2026-12-19 (verbatim):** "Search cuts cut the cost of mulligan trials so I reject that premise." The
+rejected premise is perf 4's conclusion that search cuts are worth percent, not 3x, because the cost is the mulligan
+bottom trials. The trials ARE full games played with the same search, so every per-playthrough search cut shrinks them
+too. The gate (8.14x -> 3x) needs about a 2.7x cut in Flicker's per-playthrough search cost, measured over ALL
+playthroughs (trials plus the real game). Coordinator's restatement of what follows: the mulligan POLICY and which
+bottoms are tried stay untouchable; the cost of searching each trial is fair game; budget adherence that only re-prices
+work (inert at unlimited budget) is a legitimate cut. Perf 4's USER decision 2 ("measure the gate differently for a deck
+with no keep table / waive it") is WITHDRAWN.
+
+#### Ladder start-gate cache pricing (`MTG_LADDER_GATE_HIT_PRICE`, default OFF; built, measured, PARKED)
+
+Built per `docs/design/ladder-gate-cache-pricing.md`: every game-line-cache / in-window-cache entry carries its stored
+computation cost (GameWorkMeter units of its node's subtree + the priced hits inside it) in a side map (`gatehit`,
+TurnSolver.cpp; `sizeof(FSLineEntry)` and both byte caps unchanged); the ladder's start gate reads each pass as units +
+priced hits. Gate estimate only. Per-job heurarm slots `MTG_LADDER_GATE_HIT_PRICE` and the measurement arm
+`MTG_LADDER_GATE_HIT_PRICE_XDEC` (price only hits on entries an EARLIER top-level decision stored).
+
+Batch 1 (`build/scratch/flicker/p5/b1`, binary p5b, one pooled batch, 8 threads, cap 12, `MTG_FD_ORACLE=1`, 40 games seed
+9001; shared box at load ~35-40):
+
+| arm | d3 b20 avg | d3 units | d5 b40 avg | d5 units | d5 cpu ms |
+|---|---|---|---|---|---|
+| off (= perf 4 C, digest-identical) | 6.2250 | 17,758,504 | 6.2000 | 37,556,203 | 5,707,305 |
+| on | 6.2500 | 12,800,217 (-27.9%) | 6.2250 | 20,284,973 (-46.0%) | 4,382,973 (-23%) |
+| xdec | 6.2500 (= on digest) | 12,827,709 | 6.2250 (= on digest) | 20,790,577 | 4,083,271 |
+
+- Per game (on vs off), both depths: slower gi 9 (6 -> 7) and gi 19 (5 -> 6); faster gi 1 (7 -> 6). Units moved in 27/40
+  (d3), 31/40 (d5). xdec plays the same games as on (digests equal), 3 / 11 games' units differ.
+- 0 `[fd-diverge]`. One `[endstep-blink] WARNING: decision past the pin's reach (ordinal 12, width 2, seed=9007 T8)` in
+  an on/xd arm (a path the off arm never reaches). The process-wide census line: searched-frame 0, etb-choose overflow 0,
+  but **overflow=30,720 (must be 0)** -- the off arm alone was 0 in perf 4 (same digests), so the ON play of seed 9007
+  (gi 6) reaches an end step with 12 blink ordinals, past `kEndStepBlinkMaxOrdinals`'s pin reach, and that frame takes its
+  front. A pre-existing capacity limit the new play path exposes, not a defect of the pricing; it must be widened
+  (or the ordinal count bounded) before the lever could ship.
+- Units fall far more than CPU (-46% vs -23% at d5): the work the gate avoids is unit-dense; the rest of a game's wall
+  is unmetered work (see the Venser attribution below).
+- Inertness at unlimited budget (d3 b0, 6 games, seed 9001, all three arms in the same batch; plus the same check on
+  the p5a binary): per-game win turns and units IDENTICAL in every game (79,215 / 270,405 / 849,483 / 90,218 / 6,341 /
+  2,040,660), job digests equal.
+
+PARKED (USER priority change to Venser): the gate re-measure (Flicker d5 b20 + d3 b10 vs Hinata d5 b30, off vs on),
+the fleet spot set (7 decks + Hinata, 100 games, held-out seed), and d8 b0 of gi 9 / gi 19 (below if run). Manifest
+generator `build/scratch/flicker/p5/mk.py fleet off,on <out>`. The default stays OFF: a fleet-wide budgeted-play change.
+
+**USER ruling 2026-12-19 (verbatim), priority:** "It seems like we need to start with Venser first. I don't quite get
+why he is so insanely expensive as a 1-of." -> Venser's cost is the top priority; cache pricing parks after batch 1.
+
+**USER rulings 2026-12-19 on the flicker tiers (verbatim):** "1. What is wrong with flickering Birds as long as we
+generate the mana when doing so. (like bouncelands) But yes, a Soulherder with no counters is less crucial. Still better
+to flicker other things if you can, though. (because the Soulherder doesn't get new counters if you flicker it) 2. Sure,
+we can test (b). Also, we shouldn't hold back on flickering Reflector Mage if there are no other good targets. It is
+small value, but better than something with no value. 3. Okay, let's keep it normal for the time being."
+Coordinator's reading (to verify against the code): (1) end-step Birds flicker with no Soulherder = declining (sound
+fold); VERIFY that a main-phase Venser +2 on Birds / a land can tap it for mana first and keep the mana (else a modelling
+gap). (1b) fresh Soulherder ranks BELOW Birds-class low-value targets, above a counter-laden Soulherder: arm H = C +
+watcher-first with fresh Soulherder its own tier (not arm F); check gi 22 and spot gi 98. (2) Reflector Mage above
+no-value targets: offered with no tier-1 target when an opposing creature is there to bounce, no Soulherder payoff needed
+(ships ON, USER-directed); Birds and Thassa still need a payoff; arm (b) = widened lock carve-out (default OFF, A/B, how
+often it fires, gi 8 at d8 b0). (3) Acidic Slime stays tier 1 (no change). (4) The narrow lock carve-out stays ON.
+H ships ON if no worse than C, else report.
+
 ## Approved deferrals
 
 USER 2026-12-19, verbatim: "3A. Those look good" -- group A of the Stage 6 deferral walk-through ("card text that does

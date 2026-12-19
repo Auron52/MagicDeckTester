@@ -1,6 +1,7 @@
 # Ladder start gate fooled by cache-answered passes (deferred; found 2026-12-19, Flicker perf 4)
 
-Status: **diagnosed, not built.** A fleet-wide change to budgeted play, so adoption is the USER's call.
+Status: **built default OFF (2026-12-19, Flicker perf 5), measured on Flicker, fleet A/B PARKED.** A fleet-wide change to
+budgeted play, so adoption is the USER's call.
 
 ## The defect
 
@@ -62,3 +63,26 @@ The same census splits Flicker's cost: 135 playthroughs for 30 games (the pre-ke
 each candidate bottom as a full game), the real game being 26% of units (~87K units/game against Hinata's 79K) and
 11.2K units per decision against Hinata's 20.2K. Per-unit wall is ~1.23x Hinata's. So Flicker's real-game search is
 about Hinata's; the ~9x gate ratio is the bottom trials.
+
+## Built (2026-12-19, Flicker perf 5) -- `MTG_LADDER_GATE_HIT_PRICE`, default OFF
+
+`gatehit` in `src/ai/TurnSolver.cpp`: side maps `t_glc` / `t_iw` (entry key -> {stored cost, storing decision id}),
+written at every gamelc / inwin store and widen when the lever is on; the cost is the node's GameWorkMeter units plus the
+priced hits inside its subtree. Every hit (gamelc win / no-win / leaf-free / leafless-reads-leafed, inwin win / no-win)
+adds the entry's cost to a thread-local sum; FullSearchLine's start gate reads each pass as units + its priced hits
+(`gc_prev`, `gc_prev2`). Per-job heurarm slots `MTG_LADDER_GATE_HIT_PRICE` and `MTG_LADDER_GATE_HIT_PRICE_XDEC` (price
+only entries an EARLIER top-level decision stored; `gatehit::DecScope` at FullSearchLineHybrid). `MTG_P16_TRACE` prints a
+`g<k>:<priced>` record per pass. Not applied to the jump ladder (`s_esc_jump`, escalation only) or the sampled-gate arms.
+
+Measured (Flicker 40 games seed 9001, one pooled batch, `MTG_FD_ORACLE=1`; details in `analysis-Flicker.md`, "Perf pass 5"):
+
+| arm | d3 b20 avg / units | d5 b40 avg / units |
+|---|---|---|
+| off | 6.2250 / 17.76M | 6.2000 / 37.56M |
+| on | 6.2500 / 12.80M (-27.9%) | 6.2250 / 20.28M (-46.0%; cpu -23%) |
+| xdec | 6.2500 / 12.83M | 6.2250 / 20.79M |
+
+Slower under on: gi 9 (6 -> 7), gi 19 (5 -> 6); faster gi 1 (7 -> 6); same at both depths. d3 b0 per-game units and win
+turns identical in all three arms (inert at unlimited budget). The on arm exposes an end-step blink pin overflow (seed 9007
+T8, 12 ordinals; census overflow 30,720) that must be fixed before shipping. Still owed: the gate re-measure vs Hinata,
+the fleet spot set (7 decks + Hinata, held-out seed), and d8 b0 of gi 9 / 19.
