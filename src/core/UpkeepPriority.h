@@ -259,6 +259,34 @@ inline UpkeepResponseResult ApplyUpkeepResponsePrefix(GameState& state, GameEngi
     return UpkeepResponseResult::NeedChoice;
 }
 
+// ONE choice DRAWN from CollectUpkeepResponses(board, control) applied to `state`, an exact copy of that
+// board, under the same context scope as the collection: the complete one-choice script. Equal to
+// ApplyUpkeepResponsePrefix(state, game, {{choice}, control}) by construction. The prefix runner opens with
+// OwnedResponseWindow (true: the menu is non-empty only in an owned window) and re-collects the menu to check
+// menu[rank] == choice (true: the same pure function of the same board), then takes this exact step with
+// last = true. A searcher that loops over its menu therefore paid one full re-collection PER CHILD -- O(M^2)
+// in the menu width M. With a stolen Thrumming Stone the menu holds every ripple-pin spell variant, and
+// the re-collections (vectors large enough for jemalloc's oversize arena, >= 8 MiB, whose pages go straight
+// back to the kernel on free) made Triple s2216192 gi191 spend 1,432 s in the kernel on 946M page faults (docs/design/
+// triple-preparation-branching-20261218-claude.md). The main-preparation search already applies a drawn choice
+// this way (ApplyUpkeepResponseStep, same argument). MTG_UPKEEP_DRAWN_VERIFY=1 (default OFF; diagnostic)
+// re-collects and throws on a mismatch, i.e. it runs the old validation and checks the argument above.
+inline UpkeepResponseResult ApplyDrawnUpkeepResponse(GameState& state, GameEngine& game,
+    const UpkeepResponseChoice& choice, UpkeepResponseScript::Control control)
+{
+    static const bool s_verify = EnvOn("MTG_UPKEEP_DRAWN_VERIFY");
+    if (s_verify)
+    {
+        if (!GameEngine::OwnedResponseWindow(state))
+        { throw std::logic_error("drawn upkeep response: not an owned window"); }
+        const auto menu = CollectUpkeepResponses(state, control);
+        if (choice.menu_rank < 0 || static_cast<std::size_t>(choice.menu_rank) >= menu.size()
+            || menu[static_cast<std::size_t>(choice.menu_rank)] != choice)
+        { throw std::logic_error("drawn upkeep response: not drawn from this board's menu"); }
+    }
+    return ApplyUpkeepResponseStep(state, game, choice, true, control);
+}
+
 // Discovery is tied to one crossing board. Copies/nested forecasts cannot publish
 // their menus into an enclosing crossing's first uncovered choice.
 struct UpkeepResponseProbe
