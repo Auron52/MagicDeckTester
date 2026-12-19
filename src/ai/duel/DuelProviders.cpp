@@ -272,6 +272,8 @@ OpponentProfile DeriveOpponentProfile(const Decklist& opp, const DecisionProvide
         if (p.destroy_all_enchantments) { ++r.enchantment_sweepers; }
         if (IsExileRemoval(*d)) { ++r.exile_removal_cards; }
         if (IsLifePressureCard(*d)) { ++r.life_pressure_cards; }
+        // Hand disruption (OpponentProfile::hand_disruption): a card that makes the other player discard from hand.
+        if (p.endstep_each_player_discards_hand || p.combat_damage_each_discards > 0) { ++r.discard_cards; }
         if (k.IsLand()) { continue; }
         // A body: a printed creature, or a non-Aura enchantment an in-deck Opalescence animates (P/T = its MV). An
         // Opalescence counts too: another copy animates it.
@@ -292,6 +294,7 @@ OpponentProfile DeriveOpponentProfile(const Decklist& opp, const DecisionProvide
     r.small_creatures = r.creature_cards > 0 && 3 * r.small_creature_cards >= r.creature_cards;
     r.relies_on_art_ench = r.art_ench_cards >= 8 || r.lock_pieces > 0;
     r.pressures_life = r.life_pressure_cards >= OpponentProfile::kLifePressureCards;
+    r.hand_disruption = r.discard_cards > 0;
     return r;
 }
 

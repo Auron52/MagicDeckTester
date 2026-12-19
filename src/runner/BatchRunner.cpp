@@ -3057,6 +3057,7 @@ std::vector<BatchJobResult> BatchRunner::RunManifest(
                     dc.a.turn_budget_ms = ds.a_turn_budget_ms;
                     dc.a.arm = job.arm;
                     dc.a.flags = job.flags;
+                    dc.a.job_name = job.name.c_str();
                     dc.a.starting_life = job.starting_life;
                     dc.a.provider = ds.a_prov;
                     if (!job.duel_mull_key_a.empty())

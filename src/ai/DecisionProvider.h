@@ -5730,6 +5730,21 @@ public:
     virtual bool OffersPutSubset(const GameState&, int /*controller*/, const CardDefinition&) const { return false; }
     // (The duel's response windows are not here: a duel provider's menus are duelresp::Responder, ai/duel/DuelResponse.h.
     // The dead DuelWindow / DuelResponseMenu / DuelCounterResponseMenu interface was deleted in WP-S0.)
+
+    // ---- THE LAND-DROP PRUNE (USER suggestion 2026-12-19, docs/design/duel-heuristic-prunes.md "a land-drop prune";
+    // MEASUREMENT ONLY, both arms default OFF, adoption is the USER's) ----
+    // LandDropBeforeIdlePass -- arm P2: at a main whose land drop is still open and whose enumerated list holds a plan
+    // that MAKES the drop, the hosts that append the idle pass (IdlePassMissing: FSLineWin, SolveWithLookahead,
+    // NcRootPlans, EnumerateEarliestWins) do NOT append the no-land pass; the land-only plan ("play the land, do nothing
+    // more") is then the phase's "do nothing more", and the K aggregate (AIEngine NC K) drops its "<pass>" candidate on
+    // the same answer. THIS CONFLICTS WITH THE CLAUDE.md HARD RULE "DO NOTHING MORE IS ALWAYS AN OPTION" AS WORDED (the
+    // pure idle pass is offered at every root): it exists ONLY so the USER can see what that pass costs, and whether it
+    // may ever be removed is the USER's decision. Default false: the pass is appended wherever missing.
+    virtual bool LandDropBeforeIdlePass(const GameState&) const { return false; }
+    // LandDropPruneReason -- observability for the census: -1 = this provider has no land-drop prune; 0 = not
+    // applicable on this state (the drop is made, or no land in hand); 1 = the prune's premise holds (it fires when an
+    // arm is on); 2 = exception, the opponent has hand disruption; 3 = exception, enough mana is out. Never read by play.
+    virtual int LandDropPruneReason(const GameState&) const { return -1; }
 };
 
 // ---------------------------------------------------------------------------------------------------

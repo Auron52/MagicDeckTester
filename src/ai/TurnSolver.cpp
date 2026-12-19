@@ -33196,6 +33196,23 @@ static bool IdlePassMissing(const std::vector<TurnSolver::Plan>& plans)
     for (const TurnSolver::Plan& p : plans) { if (IsApplyEmptyPlan(p)) { return false; } }
     return true;
 }
+// THE LAND-DROP PRUNE'S ARM P2 (DecisionProvider::LandDropBeforeIdlePass; USER suggestion 2026-12-19, MEASUREMENT
+// ONLY, default off for every provider): the provider asks that the land drop be treated as made before "do nothing
+// more" is offered. True only when the provider answers true on this state AND the list holds a plan that makes the
+// drop (land decided, a land named); the land-only plan is then the phase's "do nothing more". An empty list, a list
+// with no land-drop plan, human play and the unpruned audit keep the pass. THIS CONFLICTS WITH THE CLAUDE.md HARD RULE
+// "DO NOTHING MORE IS ALWAYS AN OPTION" as worded; it exists so the USER can see what the pure pass costs.
+static bool IdlePassYieldsToLandDrop(const GameState& state, const std::vector<TurnSolver::Plan>& plans)
+{
+    if (plans.empty() || HumanPlayActive() || DecisionUnpruned()) { return false; }
+    if (!ResolveProvider(state).LandDropBeforeIdlePass(state)) { return false; }
+    for (const TurnSolver::Plan& p : plans)
+    { if (p.land_decided && !p.land_to_play.empty()) { return true; } }
+    return false;
+}
+// The pass is appended where it is missing, unless arm P2 yields it to the land drop (above).
+static bool IdlePassOwed(const GameState& state, const std::vector<TurnSolver::Plan>& plans)
+{ return IdlePassMissing(plans) && !IdlePassYieldsToLandDrop(state, plans); }
 // A SUB-DECISION AXIS VARIANT: a plan that differs from a sibling base plan only by a pinned
 // resolution choice (breakpoint continuation, scry/ponder/tutor/dig pick, discard, Emiel counter,
 // end-of-main-1 sweep, ...). The post-apply state dedup may SKIP such a plan when an earlier
@@ -110312,7 +110329,7 @@ std::vector<TurnSolver::Plan> TurnSolver::IdlePassAppendViewForTest(const GameSt
 {
     PbLazyLayout lz;
     AppendSubdecisionAxes(state, is_pre_combat, plans, /*idle_pass=*/false, lazy ? &lz : nullptr);
-    if (IdlePassMissing(plans)) { AppendSwlIdlePass(state, is_pre_combat, plans); }
+    if (IdlePassOwed(state, plans)) { AppendSwlIdlePass(state, is_pre_combat, plans); }
     lazy_entries = lz.active ? lz.P : 0;   // still lazy after the append: nothing materialised it
     return CandSeq(plans, &lz).Materialised();
 }
@@ -123257,8 +123274,9 @@ std::vector<TurnSolver::Plan> TurnSolver::EnumerateM2HostPlansForTest(const Game
 
 bool TurnSolver::HoldPassAppendedForTest(const GameState& state, const std::vector<Plan>& plans)
 {
-    (void)state;   // the pass no longer depends on the board (IdlePassMissing, USER 2026-11-22)
-    return !plans.empty() && IdlePassMissing(plans);
+    // The pass no longer depends on the board (IdlePassMissing, USER 2026-11-22) -- except under the land-drop
+    // prune's measurement arm P2 (IdlePassOwed; off for every provider by default).
+    return !plans.empty() && IdlePassOwed(state, plans);
 }
 std::vector<std::pair<int, int>> TurnSolver::HornBoundaryForTest(const GameState& state)
 {
@@ -126718,7 +126736,7 @@ static TurnSolver::SearchLine FSLineWinBody(const GameState& state, int depth, i
         // ...and the same pass whenever the list has plans but no apply-empty one (IdlePassMissing, USER hard rule
         // 2026-11-22: a mid-turn root with the drop spent -- an interior node is a turn start, whose drop is open
         // and whose DEFER branch already carries the pass). Unconditional: no lever.
-        if (IdlePassMissing(pre))
+        if (IdlePassOwed(state, pre))
         {
             // The pass and its clones go after every plan: appended to the REAL list (after every lazy block) and
             // to the end of the order, so a lazy list stays lazy (PbLazyOrderAppendReal;
@@ -133981,7 +133999,7 @@ TurnSolver::EarliestWinReport TurnSolver::EnumerateEarliestWins(const GameState&
     std::vector<TurnSolver::Plan> pre = EnumeratePlansWithLand(state, true);
     // ...plus the pass wherever the list lacks it (IdlePassMissing, USER hard rule 2026-11-22): a label rooted mid-turn
     // with the drop spent must still see "do nothing more". An EMPTY list keeps its historical empty report.
-    if (!pre.empty() && IdlePassMissing(pre))
+    if (!pre.empty() && IdlePassOwed(state, pre))
     {
         pre.push_back(TurnSolver::Plan{});
         pre.back().land_decided = true;
@@ -134456,7 +134474,7 @@ static std::vector<TurnSolver::Plan> NcRootPlans(const GameState& state, bool is
         // the combat pins -- AppendIdlePassAxes), so each is ranked by the reshuffle average rather
         // than taken. One plan = byte-identical. And wherever the list has plans but no pass (a mid-turn root with
         // the drop spent): the same pass, land decided (IdlePassMissing, USER hard rule 2026-11-22).
-        if (IdlePassMissing(plans))
+        if (IdlePassOwed(state, plans))
         {
             const bool had_plans = !plans.empty();
             plans.push_back(TurnSolver::Plan{});
@@ -135383,7 +135401,7 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
     // ...and THE PASS WHEREVER IT IS MISSING (IdlePassMissing, USER hard rule 2026-11-22): candidates exist but
     // none is "do nothing more" -- a mid-turn root with the drop spent, or any post-combat main with something
     // castable -- so the pass is appended and SCORED like any candidate. Unconditional: no lever.
-    if (IdlePassMissing(candidates))
+    if (IdlePassOwed(state, candidates))
     {
         // The pass and its clones go after every plan: appended to the REAL list, which puts them after every lazy
         // block, so the list stays lazy (AppendSwlIdlePass; docs/design/pb-lazy-materialize-memory.md).

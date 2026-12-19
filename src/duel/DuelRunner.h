@@ -53,6 +53,7 @@ struct SideConfig
     bool life_taken_only = false;
     valuearm::Arm arm;                                 // the per-job thread-local arms, set on the side's thread
     heurarm::Arm flags = heurarm::Unset();
+    const char* job_name = nullptr;                    // DIAGNOSTIC: the batch job (heurarm::t_job_name on this side's threads); never read by play
     int starting_life = -1;
     int game_index = -1;                               // this side's game index for SetupGame (-1 = the duel's)
     // SHARED MULLIGAN (L1, docs/design/duel-s1-results.md 4.2). Non-empty = this side's mulligan is a pure function of

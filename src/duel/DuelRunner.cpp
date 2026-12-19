@@ -2757,6 +2757,9 @@ void InstallThreadSettings(const SideConfig& c, bool own_side = false)
 {
     valuearm::t_arm = c.arm;
     heurarm::t_arm  = c.flags;
+    // DIAGNOSTIC only (never read by play): the batch job on the side's OWN thread (its real decisions), so a pooled
+    // batch's trace lines are attributable; a scratch thread (a forecast of this side, a window scorer) gets none.
+    heurarm::t_job_name = own_side ? c.job_name : nullptr;
     gamesetup::t_setup = gamesetup::Setup{};
     gamesetup::t_setup.starting_life = c.starting_life;
     if (own_side && c.nc) { gamesetup::t_setup.blind_salt = 1; }

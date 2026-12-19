@@ -1160,6 +1160,8 @@ enum Slot : int
     CCO_RESERVE_JOINT,        // MTG_CCO_RESERVE_JOINT  the CCO line reserve's "the other creature-only lands cover the shortfall" test is JOINT (Hall's condition over the held colours): one tap makes one unit, so two Unclaimed Territories do not each cover both of Karrthus's {B} and {G} (Dragonstorm s30096797 T5: Desperate Ritual's generic took a Territory's {C}). DEFAULT ON; =0 -> the per-colour test, byte-identical
     LINE_NC_LEFT,             // MTG_LINE_NC_LEFT  the line-keep rung (LineReducerKeepHold) judges the rest of the line as creature casts only once the line has no NONCREATURE cast left to pay (both apply worlds count them down at the cast site), not only when this payment's mana value covers the line's whole noncreature bill: a colored_creature_only land then makes a colour for the rest (Dragonstorm s30129376 T4 {Ruby Medallion, Seething Song, Karrthus}: at Song's payment Karrthus read as a noncreature bill, unpayable either way, so Song's {1} drained the floating {B} instead of Sandstone Needle paying it). DEFAULT ON; =0 -> the mana-value test alone, byte-identical
     ELVES_BUCKET_DISCARD,     // MTG_ELVES_BUCKET_DISCARD  Elves: the USER's cleanup-discard buckets (2026-11-27: "a discard policy that just buckets mana and threats. (mana elves can go in the mana bucket)"; amended: "feel free to add more mana as long as we have 1-2 scaling threats"): DEAD (2nd legend / 2nd world enchantment of ours) first; MANA = lands + mana creatures; SCALING = the mana sinks (Wave, Warcaller, Brigade, Ezuri, Shepherd), the best 2 kept and every other threat shed before mana; with no sink, up to 3 threats kept ahead of the mana past the land floor + 2. ElvesProvider::CleanupDiscardCandidates. Default ON (USER rule); =0 -> the inherited SelesnyaLifegain buckets
+    EE_LANDDROP_P1,           // MTG_EE_LANDDROP_P1        Enchanted Evening DUEL land-drop prune, arm P1 (USER suggestion 2026-12-19; MEASUREMENT ONLY, adoption is the USER's): while EE holds a land and has made no land drop this turn (exceptions: an opponent with hand disruption, enough mana out), the no-land CAST plans are dropped (DecisionProvider::NoLandPlanDominated); the pure idle pass stays offered at every root. Default OFF
+    EE_LANDDROP_P2,           // MTG_EE_LANDDROP_P2        ...arm P2: P1 AND the pure no-land idle pass is not offered while a land-drop plan is (DecisionProvider::LandDropBeforeIdlePass). CONFLICTS with the CLAUDE.md hard rule "DO NOTHING MORE IS ALWAYS AN OPTION" as worded: built only to measure, adoption is a USER question. Default OFF
     COUNT
 };
 
@@ -2264,6 +2266,8 @@ inline const char* Name(int slot)
         "MTG_CCO_RESERVE_JOINT",
         "MTG_LINE_NC_LEFT",
         "MTG_ELVES_BUCKET_DISCARD",
+        "MTG_EE_LANDDROP_P1",
+        "MTG_EE_LANDDROP_P2",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).

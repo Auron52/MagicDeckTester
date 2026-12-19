@@ -21,4 +21,9 @@ public:
     // rule each option follows: EnchantedEveningDuel.cpp, "WP10b".
     unsigned DuelResponseWindows(const GameState& own) const override;
     void DuelResponseMenu(const duelresp::MenuCtx& c, std::vector<duelresp::Option>& out) const override;
+
+    // THE LAND-DROP PRUNE (USER suggestion 2026-12-19; measurement arms P1 / P2, both DEFAULT OFF; EnchantedEveningDuel.cpp).
+    bool NoLandPlanDominated(const GameState& s) const override;
+    bool LandDropBeforeIdlePass(const GameState& s) const override;
+    int LandDropPruneReason(const GameState& s) const override;
 };

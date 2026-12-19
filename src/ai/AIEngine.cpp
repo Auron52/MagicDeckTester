@@ -5188,9 +5188,15 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                         // (duel-nc.md 6.10). MTG_NCK_LONE_PROPOSAL=0 restores the shortcut.
                         static const bool s_nck_lone = EnvOn("MTG_NCK_LONE_PROPOSAL", true);
                         const bool lone = s_nck_lone && n_prop == 1 && own[0] != cand[0];
+                        // THE LAND-DROP PRUNE's arm P2 (DecisionProvider::LandDropBeforeIdlePass; MEASUREMENT ONLY, default
+                        // off): the pure idle pass is not a candidate while a land-drop plan is offered -- the same answer
+                        // every sample's own search gave (TurnSolver IdlePassOwed), read on the blind view (a provider never
+                        // reads our real library). Conflicts with the "do nothing more" hard rule as worded: USER question.
+                        const bool pass_yields = !HumanPlayActive() && !DecisionUnpruned()
+                            && ResolveProvider(views[0]).LandDropBeforeIdlePass(views[0]);
                         if (n_prop > 1 || lone)
                         {
-                            add_cand("<pass>");
+                            if (!pass_yields) { add_cand("<pass>"); }
                             // values[c][k]: candidate c's win turn on sample k; lines_ck holds a playable line for c.
                             std::vector<std::vector<int>> values;
                             std::vector<TurnSolver::SearchLine> cline;
@@ -5338,13 +5344,39 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                         int agree0 = 0;
                         for (const std::string& o : own) { agree0 += (o == own[0]) ? 1 : 0; }
                         std::fprintf(stderr, "[nc-k] seed=%llu T%d pre=%d K=%d agree0=%d proposed=%d cands=%zu rounds=%d dropped=%d "
-                                     "pick=%d changed=%d extra_units=%lld nowin=%d landtie=%d lone=%d\n",
+                                     "pick=%d changed=%d extra_units=%lld nowin=%d landtie=%d lone=%d job=%s\n",
                                      static_cast<unsigned long long>(state.game_seed), state.turn_number,
                                      is_pre_combat_main ? 1 : 0, K, agree0, n_prop, cand.size(), rounds, dropped, picked,
                                      ((n_prop > 1 || lone) && cand[static_cast<std::size_t>(picked)] != own[0]) ? 1 : 0, extra, nowin, landtie,
-                                     lone ? 1 : 0);
+                                     lone ? 1 : 0, heurarm::t_job_name != nullptr ? heurarm::t_job_name : "-");
                         line = std::move(chosen);
                         searched_depth = chosen_depth;
+                    }
+                    // THE LAND-DROP PRUNE census (MTG_LANDDROP_TRACE, diagnostic, default off; never read by play): at each
+                    // real main-phase root of a side whose provider has the prune, its reason code
+                    // (DecisionProvider::LandDropPruneReason: 0 n/a, 1 premise holds, 2 discard exception, 3 enough mana),
+                    // the arms in force, and whether the chosen root plan makes the land drop.
+                    {
+                        static const bool s_ld_trace = EnvOn("MTG_LANDDROP_TRACE");
+                        if (s_ld_trace && !m_in_rollout)
+                        {
+                            const DecisionProvider& lp = ResolveProvider(state);
+                            const int why = lp.LandDropPruneReason(state);
+                            if (why >= 0)
+                            {
+                                const bool has = !line.phases.empty();
+                                const TurnSolver::Plan* rp = has ? &line.phases.front().plan : nullptr;
+                                const bool plays = rp != nullptr && rp->land_decided && !rp->land_to_play.empty();
+                                std::fprintf(stderr, "[landdrop] job=%s seed=%llu T%d pre=%d reason=%d p1=%d p2=%d line=%d "
+                                             "land=%d casts=%zu {%s}\n",
+                                             heurarm::t_job_name != nullptr ? heurarm::t_job_name : "-",
+                                             static_cast<unsigned long long>(state.game_seed), state.turn_number,
+                                             is_pre_combat_main ? 1 : 0, why, lp.NoLandPlanDominated(state) ? 1 : 0,
+                                             lp.LandDropBeforeIdlePass(state) ? 1 : 0, has ? 1 : 0, plays ? 1 : 0,
+                                             rp != nullptr ? rp->actions.size() : static_cast<std::size_t>(0),
+                                             rp != nullptr ? rp->land_to_play.c_str() : "");
+                            }
+                        }
                     }
 
                     // Oracle: track the EARLIEST win the search actually FOUND this game --

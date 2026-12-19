@@ -454,6 +454,7 @@ add_executable(mtg-test
     test/unit/test_duel_wp10a.cpp
     test/unit/test_duel_human.cpp
     test/unit/test_duel_wp10b.cpp
+    test/unit/test_duel_landdrop.cpp
     test/unit/test_duel_wp10c.cpp
     test/unit/test_duel_wp10d.cpp
     test/unit/test_duel_wp10e.cpp

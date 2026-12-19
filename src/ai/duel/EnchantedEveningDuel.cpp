@@ -1,5 +1,7 @@
 #include "EnchantedEveningDuel.h"
+#include "../HeuristicArm.h"
 #include "../ManaPayment.h"
+#include "../../core/EnvFlags.h"
 #include "../../cards/CardDatabase.h"
 #include "../../core/ControlInject.h"
 #include "../../core/SpellEffects.h"
@@ -1148,4 +1150,76 @@ void EnchantedEveningDuel::DuelResponseMenu(const duelresp::MenuCtx& c, std::vec
         default:
             return;
     }
+}
+
+// ==== THE LAND-DROP PRUNE (USER suggestion 2026-12-19; docs/design/duel-heuristic-prunes.md "a land-drop prune") ========
+// The USER (verbatim): "skipping land drops is the kind of thing we can heuristically prune for many decks as there is
+// little to no benefit except perhaps against discard decks and when we already have a good set of lands out." A
+// heuristic RESTRICTION (the Q3 route: it may fully prune, with supporting data and USER approval), MEASUREMENT ONLY:
+// both arms default OFF, and adopting either is the USER's decision (logs/duel/landdrop/findings.md).
+//   * Premise (reason 1): EE is the active player, has made no land drop this turn, and holds a land card.
+//   * Exceptions, read from public state + our own hand only: (2) the opponent's printed list has hand disruption
+//     (OpponentProfile::hand_disruption: a card that makes us discard -- a held land is fodder); (3) "a good set of
+//     lands out": our mana sources (eeprune::CensusOf().total: each land 1, an uncracked fetch 1, + each land Aura's
+//     extra) reach MTG_EE_LANDDROP_ENOUGH (default 6). Why 6: the deck's dearest card is Enchanted Evening (5) and its
+//     lock pieces cost 4 (Opalescence, Parallax Wave); at 6 every single card is castable with a land Aura / 1-drop
+//     beside it, and from there the hold reasons the land-tie study found (lands in hand as the mana after an
+//     Enchanted Evening + Opalescence wipe, 9 mana; Calming Verse's untapped-land clause) are the turns that matter.
+//   * P1 (MTG_EE_LANDDROP_P1): the no-land CAST plans are dropped (NoLandPlanDominated: the enumeration's no-drop
+//     family). The pure idle pass is still appended by every host (IdlePassMissing), so "do nothing more" stays at every
+//     root: rule-compliant as-is. WHICH land (fetch vs dual vs basic, the Sprawl host, the fetch target, the shock pay)
+//     stays searched: every land-drop plan is still enumerated.
+//   * P2 (MTG_EE_LANDDROP_P2): P1, AND the pure no-land idle pass is not offered while a land-drop plan is
+//     (LandDropBeforeIdlePass): the land drop is treated as made before "do nothing more" is offered; after the land,
+//     ending the phase with nothing further (the land-only plan) is still offered. P2 CONFLICTS with the CLAUDE.md hard
+//     rule "DO NOTHING MORE IS ALWAYS AN OPTION" as currently worded. It is built ONLY to measure what that pass costs;
+//     its adoption is a USER question.
+// Both arms are per job (heurarm, a manifest "flags" block) so one pooled batch runs control, P1 and P2 together.
+namespace
+{
+bool LandDropArmP1()
+{
+    static const bool env = EnvOn("MTG_EE_LANDDROP_P1");   // DEFAULT OFF (measurement arm)
+    return heurarm::Flag(heurarm::EE_LANDDROP_P1, env);
+}
+bool LandDropArmP2()
+{
+    static const bool env = EnvOn("MTG_EE_LANDDROP_P2");   // DEFAULT OFF (measurement arm; see the hard-rule note above)
+    return heurarm::Flag(heurarm::EE_LANDDROP_P2, env);
+}
+int LandDropEnoughMana()
+{
+    static const int n = EnvInt("MTG_EE_LANDDROP_ENOUGH", 6);   // the "good set of lands out" threshold (mana sources)
+    return n;
+}
+}  // namespace
+
+int EnchantedEveningDuel::LandDropPruneReason(const GameState& s) const
+{
+    if (HumanPlayActive() || DecisionUnpruned()) { return 0; }
+    const int me = s.active_player_index;
+    const Player& ap = s.players[static_cast<std::size_t>(me)];
+    if (ap.lands_played_this_turn > 0) { return 0; }
+    bool land = false;
+    for (const Card& c : ap.hand)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        if (d != nullptr && d->card.IsLand()) { land = true; break; }
+    }
+    if (!land) { return 0; }
+    if (Opp().hand_disruption) { return 2; }
+    if (eeprune::CensusOf(s, me).total >= LandDropEnoughMana()) { return 3; }
+    return 1;
+}
+
+bool EnchantedEveningDuel::NoLandPlanDominated(const GameState& s) const
+{
+    if (!LandDropArmP1() && !LandDropArmP2()) { return false; }
+    return LandDropPruneReason(s) == 1;
+}
+
+bool EnchantedEveningDuel::LandDropBeforeIdlePass(const GameState& s) const
+{
+    if (!LandDropArmP2()) { return false; }
+    return LandDropPruneReason(s) == 1;
 }
