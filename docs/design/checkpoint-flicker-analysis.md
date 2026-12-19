@@ -1,4 +1,4 @@
-# Checkpoint — Flicker analyze-deck run (updated 2026-12-19 ~16:00 UTC, perf pass 3 done, perf pass 4 running)
+# Checkpoint — Flicker analyze-deck run (updated 2026-12-19 ~19:30 UTC, perf pass 4 done, perf pass 5 running)
 
 Ledger (full detail): `docs/design/analysis-Flicker.md`. Worktree `.claude/worktrees/flicker`, branch `flicker-analysis`
 (LOCAL, not pushed), based on `28951079b`.
@@ -53,7 +53,23 @@ Ledger (full detail): `docs/design/analysis-Flicker.md`. Worktree `.claude/workt
   at d8 b0; prune loses gi 4, 8 at d8 b0 (gi 22 / spot gi 98 too, recovered by fresh-watcher amendment).
 - USER decisions surfaced (see Open questions 5-8).
 
-## Running (2026-12-19 ~16:00 UTC)
+## Done 2026-12-19 (perf pass 4, handoff `logs/flicker/perf5-handoff.md`)
+- `ef208c5f3` `MTG_FLICKER_WATCHER_FIRST` (default OFF): arm G = fresh-watcher + watcher-first: d3 b20 6.1750, d5 b40
+  6.1500 (best arm; base 6.2500/6.1750, shipped C 6.2250/6.2000); recovers gi 4 at d8 b0. gi 8 still T7 (Mage question).
+- `39d8a1a1f` exact cut: blink option-list keys built lazily (8 decks identical; ~1-2% wall).
+- `818699a7f` gate 8.14x / 3.90x (play/units identical to perf 3; the drop is box load). Real-game search ~ Hinata;
+  bottom trials ~74% of units. Free-turn certificate + Venser wall fold not built (no sound cheap bound / 0 of 273 turns).
+- Finding: ladder start gate fooled by cache-answered warm-up passes (`docs/design/ladder-gate-cache-pricing.md`),
+  ~26% of Flicker units, ~2% Hinata.
+- Stage 3 coverage re-check (me, 19:00 UTC): 23/23 full, 0 missing. `audit_card_fields.py` offline: 1068 checked,
+  0 mismatches, 0 unfetched (snapshot `9a30e5814` covers the deck; `--update` not needed).
+
+## Running (2026-12-19 ~19:30 UTC)
+- Agent perf pass 5: ladder gate cache pricing as a default-OFF selector, measured (Flicker d3/d5, gate both arms,
+  7-deck spot + Hinata held-out), data for the USER. Then sound bottom-trial search cuts if room. Handoff:
+  `logs/flicker/perf6-handoff.md`.
+
+## Earlier running note (perf pass 4, now done)
 - Agent perf pass 4 (fresh, from perf4-handoff): (1) gi 4 amendment "Soulherder blinks the other Soulherder first" as
   default-OFF selector + measure; (2) sound cuts: free-turn certificate, Venser +2 wall fold, re-profile heavy d5 b20
   games; (3) gate re-measure + 7-deck spot. Handoff if it stops: `logs/flicker/perf5-handoff.md`.
@@ -94,7 +110,7 @@ Ledger (full detail): `docs/design/analysis-Flicker.md`. Worktree `.claude/workt
 2. (done: 18, 17, gi 47, 29, perf change 1) perf pass 3 toward the 3x gate + flicker-target rulings; was: perf pass 2 on the full deck (profile first): crossing cost, option-list string keys (~8%), blink choice ordering,
    Venser cast cost; include item 18 fix (cast a creature then Venser +2 it in the same main: re-plan breakpoint),
    default = fix per completeness rule. Bird clock prune only as a measured A/B for the USER.
-3. `python3 scripts/audit_card_fields.py --update` clean run (was rate-limited).
+3. (done 12-19) card-field audit clean; Stage 3 coverage re-check clean.
 4. Stage 3 coverage re-check; Stage 4 (analyze_deck.py, Flicker-owned provider, provider_audit, suite_gate --cost, all
    three tiers + GT accept if under the gate); Stage 5 (verify_deck, nonconv/fd, d0/3/5 sweep, leaf_tiebreak, claude-play
    sweep fan-out, viewer audit, discard buckets, fetch-hold review); Stage 6 report with 6a disclosure.
@@ -116,3 +132,9 @@ Ledger (full detail): `docs/design/analysis-Flicker.md`. Worktree `.claude/workt
 7. Acidic Slime: data says keep it normal tier (low tier costs 2-3 turns / 40 games, 5-7 lock turns). Default: normal.
 8. Keep the lock carve-out (without it -2 turns per depth; the paying part is Channeler bouncing the last creature).
    Default: ON.
+9. Adopt arm G (`MTG_FLICKER_FRESH_WATCHER_LOW` + `MTG_FLICKER_WATCHER_FIRST`) as the Soulherder rule? Best arm both
+   depths. Default: off (USER's "Soulherder itself is worst" stands).
+10. Suite entry under the 3x gate before a keep table: bottom trials are ~74-91% of Flicker's gate units and search
+    cuts are worth percent, not 3x. Options: gate a no-keep-table deck differently, a USER waiver
+    (`MTG_ALLOW_UNTESTED_DECK`), or other. Default: keep cutting; deck not added.
+11. Ladder gate cache pricing (fleet-wide budgeted play change): being measured by perf pass 5; decision after data.
