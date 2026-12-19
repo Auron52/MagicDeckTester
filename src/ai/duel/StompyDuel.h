@@ -18,4 +18,7 @@ public:
 
 protected:
     bool TutorOffersRefillBody() const override;
+    // ST3 (TEMPORARY A/B lever MTG_DUEL_STOMPY_ST3, default OFF; docs/design/duel-threat-tiers-draft.md section 7):
+    // the opponent holds an untapped creature or a Parallax Wave with a fade counter.
+    bool TutorKillContested(const GameState& s, int controller) const override;
 };
