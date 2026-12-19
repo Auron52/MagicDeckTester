@@ -2254,13 +2254,20 @@ namespace augprice
 inline long long UnitNs() { static const long long v = std::max(0, EnvInt("MTG_AUG_ALLOWANCE_PRICED_NS", 0)); return v; }
 inline bool On() { return UnitNs() > 0; }
 inline thread_local long long t_wm = 0, t_acc = 0;
-inline void Open() { t_wm = workctr::t_priced; t_acc = 0; }
+// Priced work done inside an ObserverIsolationScope (e.g. A's plan-certificate replays). The scope puts
+// workctr::t_priced back on exit so an observer never moves play; this running total keeps that work visible to
+// the priced allowance alone, so A's certification is billed to A's allowance like the rest of A's work. Read
+// nowhere else, so with the lever off it changes nothing.
+inline thread_local long long t_obs = 0;
+inline long long Meter() { return workctr::t_priced + t_obs; }
+inline void Open() { t_wm = Meter(); t_acc = 0; }
 // Units' worth of the priced work since the watermark, plus n charged units at their interior price.
 inline long long Take(long long n)
 {
-    long long d = workctr::t_priced - t_wm;
-    if (d < 0) { d = workctr::t_priced; }
-    t_wm = workctr::t_priced;
+    const long long m = Meter();
+    long long d = m - t_wm;
+    if (d < 0) { d = 0; }
+    t_wm = m;
     const long long ns = t_acc + n * workctr::kInteriorNs + d;
     const long long u = ns / UnitNs();
     t_acc = ns - u * UnitNs();
@@ -157346,6 +157353,7 @@ TurnSolver::ObserverIsolationScope::~ObserverIsolationScope()
     --observeriso::t_depth;
     if (!m_outer) { return; }
     observeriso::Saved& v = observeriso::t_saved;
+    if (workctr::t_priced > v.work_priced) { augprice::t_obs += workctr::t_priced - v.work_priced; }   // MTG_AUG_ALLOWANCE_PRICED_NS
     observeriso::SwapAll(/*restore=*/true);
     plancache::Release(plancache::t_enum_bytes);   // the observer's own entries, dropped with the stash
     plancache::Release(plancache::t_bp_bytes);
