@@ -1,0 +1,82 @@
+=== MULLIGAN PROFILE GEN SETTINGS ===
+  recipe          : env (MTG_KEEP_EXHAUSTIVE)
+  bottoming       : FULL  (baked ON at runtime)
+  cap R (rollouts): 100  (source: recipe/default)
+  floor R         : 2  (adaptive keep -- the only schedule; clamped below the cap)
+  rollout depth   : 5  (source: gen-default)
+  rollout budget  : 20 ms  (source: gen-default)
+  discovery depth : 5  (source: gen-default)
+  discovery budget: 20 ms
+  flip_eps        : 0.1   se_prior: 8   r_batch: 8
+  max_mull        : 6   max_turns: 8
+  bucket probes   : 400   threshold: 0.01
+  bucket policy   : /workspaces/MagicDeckTester/.claude/worktrees/donate-k17-20261219-claude/decks/Donate/Donate.buckets.json
+     merge        : Memory Lapse / Thoughtseize / Toxic Deluge / Innocent Blood
+                     (USER 2026-12-17 12:44 UTC: "run Donate generation using 17 buckets: combine Memory Lapse, Thoughtseize, Toxic Deluge and Innocent Blood." One bucket for Donate's four low-impact goldfish spells. This supersedes the K18 policy's two groups (Toxic Deluge + Innocent Blood; Thoughtseize + Memory Lapse) and its four keep_apart pairs, every one of which named two cards that are now in this single bucket, so they cannot coexist with the requested merge. The mulligan table therefore no longer distinguishes the two cards that can remove our own Abyssal Persecutor from the two that cannot; Abyssal Persecutor itself keeps its own bucket. Actual casting costs, effects and the provider's control pruning remain modelled per card during play; sharing a mulligan bucket is an approximation subject to the normal in-game adoption checks.)
+  seed            : 11461447637154022072
+  out profile     : /workspaces/MagicDeckTester/.claude/worktrees/donate-k17-20261219-claude/decks/Donate/Donate.keepmodel.exhaustive.profile.json
+  out raw         : /workspaces/MagicDeckTester/.claude/worktrees/donate-k17-20261219-claude/decks/Donate/Donate.keepmodel.exhaustive.raw.json
+  gen cache       : /workspaces/MagicDeckTester/.claude/worktrees/donate-k17-20261219-claude/decks/Donate/Donate.keepmodel.gencache.json
+  slow-rollout log: /workspaces/MagicDeckTester/.claude/worktrees/donate-k17-20261219-claude/decks/Donate/Donate.keepmodel.exhaustive.raw.json.slow.log  (stream >= 30000ms; cannot be disabled)
+  probe carry     : ON (reuse /workspaces/MagicDeckTester/.claude/worktrees/donate-k17-20261219-claude/decks/Donate/Donate.keepmodel.exhaustive.raw.json.probe if it matches)
+=====================================
+rollout-config play digest (d5/b20, 64-game battery): b014e081cca066fc
+=== EXHAUSTIVE KEEP (deck=60 cards, 17 buckets) ===
+  [0] Bloodstained Mire Flooded Strand Polluted Delta
+  [1] Watery Grave
+  [2] Abyssal Persecutor
+  [3] Treasure Cruise
+  [4] Swamp
+  [5] Puca's Mischief
+  [6] Preordain
+  [7] Ponder
+  [8] Memory Lapse Thoughtseize Toxic Deluge Innocent Blood
+  [9] Island
+  [10] Illusions of Grandeur
+  [11] Gitaxian Probe
+  [12] Drowned Catacomb
+  [13] Donate
+  [14] Dimir Aqueduct
+  [15] Dig Through Time
+  [16] Brainstorm
+discovery-only: K=17
+[keepgen] play digest: b014e081cca066fc (19s)
+  slowest rollouts after the play-digest battery (top 12; watch for degenerate cells):
+    19601ms  play-digest  game gi=14 seed=11400714819323198499
+    11134ms  play-digest  game gi=24 seed=11400714819323198509
+    10186ms  play-digest  game gi=16 seed=11400714819323198501
+    7757ms  play-digest  game gi=26 seed=11400714819323198511
+    7146ms  play-digest  game gi=61 seed=11400714819323198546
+    6646ms  play-digest  game gi=63 seed=11400714819323198548
+    6079ms  play-digest  game gi=9 seed=11400714819323198494
+    5820ms  play-digest  game gi=18 seed=11400714819323198503
+    5283ms  play-digest  game gi=21 seed=11400714819323198506
+    4967ms  play-digest  game gi=60 seed=11400714819323198545
+    4890ms  play-digest  game gi=33 seed=11400714819323198518
+    4838ms  play-digest  game gi=58 seed=11400714819323198543
+[keepgen] equivalence discovery: CACHE HIT (20 buckets from /workspaces/MagicDeckTester/.claude/worktrees/donate-k17-20261219-claude/decks/Donate/Donate.keepmodel.gencache.json) -- skipped
+[keepgen] force-merge applied: -> 17 buckets
+[keepgen] K CHANGED 18 -> 17, accepted via MTG_KEEP_ACCEPT_K; update value_play.expected_buckets
+  slowest rollouts after equivalence discovery (top 12; watch for degenerate cells):
+    19601ms  play-digest  game gi=14 seed=11400714819323198499
+    11134ms  play-digest  game gi=24 seed=11400714819323198509
+    10186ms  play-digest  game gi=16 seed=11400714819323198501
+    7757ms  play-digest  game gi=26 seed=11400714819323198511
+    7146ms  play-digest  game gi=61 seed=11400714819323198546
+    6646ms  play-digest  game gi=63 seed=11400714819323198548
+    6079ms  play-digest  game gi=9 seed=11400714819323198494
+    5820ms  play-digest  game gi=18 seed=11400714819323198503
+    5283ms  play-digest  game gi=21 seed=11400714819323198506
+    4967ms  play-digest  game gi=60 seed=11400714819323198545
+    4890ms  play-digest  game gi=33 seed=11400714819323198518
+    4838ms  play-digest  game gi=58 seed=11400714819323198543
+[inwin-cache] win_hits=0 nowin_hits=369 win_stores=98 nowin_stores=4673 widened=613 full_refusals=0
+[game-line-cache] win_hits=894 nowin_hits=8356 stores=5616 full_refusals=0 leafless_reads=0
+[id-hint-game] lookups=1402 cur_hits=763 prev_hits=56
+[rollout-game-cache] lookups=38843 hits=8751 win_hits=2556 stores=53307 full_refusals=0
+[enum-memo] hits=734 misses=95405 clears=0
+[solve-memo] hits=1221957 misses=1696922 clears=70
+[m2-search-memo] hits=154792 misses=590977 clears=14
+[leaf-eval] published=452893 ties=283588 flips=7795 life-equal-ties=246413
+[pb-lazy-cands] lazy_lists=135132 clones_not_materialised=1532808 materialised_on_demand=37552 | verify lists=0 entries=0 MISMATCH=0
+[pb-lazy-cands] bp-cache lazy_lists=61835 entries_not_materialised=642528 m2-memo lazy_lists=0 | bp verify lists=0 entries=0 MISMATCH=0
