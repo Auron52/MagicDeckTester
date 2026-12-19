@@ -6666,8 +6666,9 @@ static long long RaggaUntapPumpAxisWidth(const GameState& state, const TurnSolve
 // options) -- the StatePinVariantRanks rule per digit, so every tuple is reachable from every state. Lossless: a digit
 // past the real option count clamps at resolution, and two tuples that land on the same state are folded by the
 // post-apply state dedup (PlanIsAxisVariant), so an instance that never fires costs applies, never a line. Identical
-// targets are already one option (the CastTriggerTargetFoldKey identity fold). No cap; the only bound is the int32
-// storage (27 payload bits: 6 instances at w <= 16) -- 42+ mana of qualifying casts in one turn, out of reach.
+// targets are already one option (the CastTriggerTargetFoldKey identity fold). No cap; the only bound is the tuple's
+// storage (V1's 27 payload bits: 6 instances at w <= 16 -- 42+ mana of qualifying casts in one turn, out of reach; past
+// that the V2 form of fix 27 takes over, AppendCttTupleVariants).
 // Instances fired by a breakpoint CONTINUATION's casts are that continuation's own digits: the axis also fans
 // continuation plans (cont_axes_only) for this card, so the instance a site-9 refund makes affordable is searched
 // in the rollout too, not inherited as the front.
@@ -6800,50 +6801,105 @@ static long long EtbChooseOneAxisWidth(const GameState& state, const TurnSolver:
     return std::max<long long>(1, w);
 }
 
-static void AppendRaggaInstanceVariants(const GameState& state, const TurnSolver::Plan& p, long long w, int instances,
-                                        std::vector<TurnSolver::Plan>& extra)
+// THE TUPLE ENUMERATOR shared by both emitters below (Flicker fix 27). Digit j over [0, wd[j]), digit 0 fastest; with
+// `grp`, the digits of one group non-decreasing (the same-entry order fold, AppendEtbChooseLayoutVariants). Every tuple
+// but the inherited one (the base plan's own) is a variant. STORAGE: the V1 form (UntapPumpRankPack, B = the widest
+// digit's bits) whenever it holds every digit -- the same values, in the same order, as before fix 27 -- else the V2
+// form (CttPackV2: per-digit widths, a narrow 2-option digit costs 2 bits, 57 bits of stream), which reaches every digit
+// a Flicker plan can fire (one emblem: 57 / (1 + 6) = 8 emblem digits with 64 permanents on the battlefield, plus 2 bits
+// per Channeler instance). A tuple that still does not fit is LOUD (counted + warned), never a silent front.
+static void AppendCttTupleVariants(const GameState& state, const TurnSolver::Plan& p, const std::vector<int>& wd,
+                                   const std::vector<int>* grp, std::vector<TurnSolver::Plan>& extra, bool observe_cap)
 {
-    if (w <= 1 || instances <= 0) { return; }
+    const int n = static_cast<int>(wd.size());
+    if (n == 0) { return; }
+    const int wmax = *std::max_element(wd.begin(), wd.end());
+    if (wmax <= 1) { return; }
     int b = 1;
-    while ((1LL << b) < w) { ++b; }
-    const int m = std::max(1, std::min(instances, kUntapPumpPayloadBits / b));
-    // The oracle's mana-gate observation can admit tens of thousands of otherwise rejected base plans.
+    while ((1LL << b) < wmax) { ++b; }
+    const int m1 = std::max(1, std::min(n, kUntapPumpPayloadBits / b));
+    bool v2 = false;
+    int bw = 1;
+    int m = m1;
+    if (m1 < n || b > 15)   // V1 cannot hold it (b > 15 would not fit V1's 4-bit B field either)
+    {
+        int wide = 1;
+        for (const int w : wd) { if (w > 2) { wide = std::max(wide, w); } }
+        while ((1LL << bw) < wide) { ++bw; }
+        int pos = 0, m2 = 0;
+        for (; m2 < n; ++m2)
+        {
+            const int c = CttV2DigitBits(wd[static_cast<std::size_t>(m2)], bw);
+            if (pos + c > kCttV2StreamBits) { break; }
+            pos += c;
+        }
+        if (m2 >= m1 && bw <= 31) { v2 = true; m = m2; }
+    }
+    // The mana oracle's gate observation can admit tens of thousands of otherwise rejected base plans.
     // A per-instance target product over those plans is unbounded before the oracle's decision-work poll.
     // Stop the OBSERVATION explicitly; AuditDecision reports CAPPED-DECISION, never a clean verdict.
-    if (manaoracle::t_gate_observe)
+    if (observe_cap && manaoracle::t_gate_observe)
     {
         constexpr std::size_t kObservedAxisMax = 50000;
         std::size_t fan = 1;
         for (int j = 0; j < m; ++j)
         {
-            if (extra.size() >= kObservedAxisMax || fan > (kObservedAxisMax - extra.size() + 1) / static_cast<std::size_t>(w))
+            const std::size_t w = static_cast<std::size_t>(wd[static_cast<std::size_t>(j)]);
+            if (extra.size() >= kObservedAxisMax || fan > (kObservedAxisMax - extra.size() + 1) / w)
             { throw manaoracle::ObservedAxisCap{}; }
-            fan *= static_cast<std::size_t>(w);
+            fan *= w;
         }
         if (fan - 1 > kObservedAxisMax - extra.size())
         { throw manaoracle::ObservedAxisCap{}; }
     }
-    // THE STORAGE GUARD (Flicker int#4): instances past the 27-bit tuple would take digit 0 -- the provider's front --
+    // THE STORAGE GUARD (Flicker int#4): instances past the tuple's storage would take digit 0 -- the provider's front --
     // at every budget. Never silent: counted (g_etb_choose_overflow, MTG_ENDSTEP_BLINK_STATS) and warned once.
-    if (m < instances) { EtbChooseOverflowWarn(state, "cast-trigger tuple has more instances than its 27 bits hold"); }
+    if (m < n)
+    {
+        EtbChooseOverflowWarn(state, "cast-trigger tuple has more instances than its storage holds");
+        if (EnvInt("MTG_ENDSTEP_BLINK_STATS", 0) >= 2)
+        { std::fprintf(stderr, "[etb-choose] overflow: seed=%llu T%d wmax=%d b=%d v2=%d bw=%d instances=%d m=%d\n",
+                       static_cast<unsigned long long>(state.game_seed), state.turn_number, wmax, b, (int)v2, bw, n, m); }
+    }
+    auto pack = [&](const std::vector<int>& d) -> std::int64_t { return v2 ? CttPackV2(d, wd, bw) : UntapPumpRankPack(d, b); };
     std::vector<int> inh(static_cast<std::size_t>(m), 0);
     for (int j = 0; j < m; ++j)
-    { inh[static_cast<std::size_t>(j)] = std::min<int>(std::max(0, CastTargetTriggerRankFor(state, j)), static_cast<int>(w - 1)); }
-    const int inh_k = UntapPumpRankPack(inh, b);
+    {
+        inh[static_cast<std::size_t>(j)]
+            = std::min<int>(std::max(0, CastTargetTriggerRankFor(state, j)), wd[static_cast<std::size_t>(j)] - 1);
+    }
+    const std::int64_t inh_k = pack(inh);
     std::vector<int> d(static_cast<std::size_t>(m), 0);
     for (;;)
     {
-        const int k = UntapPumpRankPack(d, b);
+        const std::int64_t k = pack(d);
         if (k != inh_k)
         {
             TurnSolver::Plan v = p;
             v.cast_trigger_target_choice = k;
             extra.push_back(std::move(v));
         }
-        std::size_t j = 0;
-        while (j < d.size() && ++d[j] >= w) { d[j] = 0; ++j; }
-        if (j == d.size()) { break; }
+        // Digit j's ceiling: its own width, and (same group as digit j+1) digit j+1's value. A carry resets the lower
+        // digits to 0, which every ceiling admits.
+        int j = 0;
+        for (; j < m; ++j)
+        {
+            const std::size_t ju = static_cast<std::size_t>(j);
+            int ub = wd[ju] - 1;
+            if (grp != nullptr && j + 1 < m && (*grp)[ju + 1] == (*grp)[ju]) { ub = std::min(ub, d[ju + 1]); }
+            if (d[ju] < ub) { ++d[ju]; break; }
+            d[ju] = 0;
+        }
+        if (j == m) { break; }
     }
+}
+
+static void AppendRaggaInstanceVariants(const GameState& state, const TurnSolver::Plan& p, long long w, int instances,
+                                        std::vector<TurnSolver::Plan>& extra)
+{
+    if (w <= 1 || instances <= 0) { return; }
+    const std::vector<int> wd(static_cast<std::size_t>(instances), static_cast<int>(std::min<long long>(w, 1 << 20)));
+    AppendCttTupleVariants(state, p, wd, nullptr, extra, /*observe_cap=*/true);
 }
 
 // THE CHANNELER TUPLE'S PER-DIGIT LAYOUT (Flicker int#4c -- the memory blowup fix). The uniform tuple above crosses
@@ -6916,52 +6972,12 @@ static void EtbChooseOneDigitLayout(const GameState& state, const TurnSolver::Pl
 }
 
 // The tuple variants over a per-digit layout (above): digit j in [0, wd[j]), digits of one group non-decreasing,
-// packed exactly as AppendRaggaInstanceVariants packs them (UntapPumpRankPack, B = the widest digit's bits), so the
-// resolution-side decode is unchanged. Every tuple but the inherited one (the base plan's own) is a variant; the
+// packed by the shared enumerator (V1 = UntapPumpRankPack, B = the widest digit's bits, when it fits; else V2 with
+// per-digit widths, fix 27), so the resolution-side decode is format-agnostic. Every tuple but the inherited one (the base plan's own) is a variant; the
 // inherited tuple itself is never folded away (the base plays it). Digit 0 varies fastest, as in the uniform emitter.
 static void AppendEtbChooseLayoutVariants(const GameState& state, const TurnSolver::Plan& p, const std::vector<int>& wd,
                                           const std::vector<int>& grp, std::vector<TurnSolver::Plan>& extra)
-{
-    const int n = static_cast<int>(wd.size());
-    if (n == 0) { return; }
-    const int wmax = *std::max_element(wd.begin(), wd.end());
-    if (wmax <= 1) { return; }
-    int b = 1;
-    while ((1LL << b) < wmax) { ++b; }
-    const int m = std::max(1, std::min(n, kUntapPumpPayloadBits / b));
-    // THE STORAGE GUARD (as in AppendRaggaInstanceVariants): never silent.
-    if (m < n) { EtbChooseOverflowWarn(state, "cast-trigger tuple has more instances than its 27 bits hold"); }
-    std::vector<int> inh(static_cast<std::size_t>(m), 0);
-    for (int j = 0; j < m; ++j)
-    {
-        inh[static_cast<std::size_t>(j)]
-            = std::min<int>(std::max(0, CastTargetTriggerRankFor(state, j)), wd[static_cast<std::size_t>(j)] - 1);
-    }
-    const int inh_k = UntapPumpRankPack(inh, b);
-    std::vector<int> d(static_cast<std::size_t>(m), 0);
-    for (;;)
-    {
-        const int k = UntapPumpRankPack(d, b);
-        if (k != inh_k)
-        {
-            TurnSolver::Plan v = p;
-            v.cast_trigger_target_choice = k;
-            extra.push_back(std::move(v));
-        }
-        // Digit j's ceiling: its own width, and (same group as digit j+1) digit j+1's value. A carry resets the lower
-        // digits to 0, which every ceiling admits.
-        int j = 0;
-        for (; j < m; ++j)
-        {
-            const std::size_t ju = static_cast<std::size_t>(j);
-            int ub = wd[ju] - 1;
-            if (j + 1 < m && grp[ju + 1] == grp[ju]) { ub = std::min(ub, d[ju + 1]); }
-            if (d[ju] < ub) { ++d[ju]; break; }
-            d[ju] = 0;
-        }
-        if (j == m) { break; }
-    }
-}
+{ AppendCttTupleVariants(state, p, wd, &grp, extra, /*observe_cap=*/false); }
 
 static bool BpSiteAddedMana(const GameState& state)
 {
@@ -113550,12 +113566,12 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
             }
             if (w <= 1) { continue; }
             const int width = static_cast<int>(std::min<long long>(w, 32767));   // int16_t rank storage
-            const std::vector<int> ranks = StatePinVariantRanks(CastTriggerTargetPinFor(state), width);
+            const std::vector<int> ranks = StatePinVariantRanks(static_cast<int>(CastTriggerTargetPinFor(state)), width);
             if (ctt_lazy)
             {
                 if (!ranks.empty())
                 { ctt_fans.push_back(CttFan{ extra.size(), ctt_pi, static_cast<int>(ranks.size()),
-                                             CastTriggerTargetPinFor(state) }); }
+                                             static_cast<int>(CastTriggerTargetPinFor(state)) }); }
                 continue;
             }
             for (const int k : ranks)
@@ -119628,7 +119644,7 @@ static std::vector<TurnSolver::Plan> EnumerateM2PlansBody(const GameState& state
     return plans;
 }
 
-static constexpr std::size_t kPlanDomAssertedSize = 856;   // +8: endstep_blink_choice (Flicker; in Xaxes). +16: setup prefix, content-keyed by AppendOrchardCollectionSignature in Xaxes.
+static constexpr std::size_t kPlanDomAssertedSize = 864;   // +8: cast_trigger_target_choice int32 -> int64 (Flicker fix 27; already in Xaxes). +8: endstep_blink_choice (Flicker; in Xaxes). +16: setup prefix, content-keyed by AppendOrchardCollectionSignature in Xaxes.
 // Recheck after integrating Boars axes with dynamic Mihail choices.
 // ---- PLAN-LEVEL SUBSET DOMINANCE CENSUS (MTG_PLANDOM_CENSUS, default OFF) ----------------------
 //
@@ -127150,6 +127166,7 @@ static void RolloutSuffixProbeClear() { sfxprobe::Clear(); rgc::t_map.clear(); }
 // it had spent at the head of each simulated turn, so the sampled-gate price can re-cost that rollout under a tighter
 // cutoff (an incumbent found earlier in the pass's visit order) without running it again. Print/price only.
 namespace p18 { inline thread_local std::vector<std::pair<int, long long>>* t_prof = nullptr; }
+static bool CutoffTurnBlinkFanCross(GameState& state, bool& ok);   // Flicker fix 26b (defined beside the kill-only probe)
 static int SimulateToEndImplBody(GameState& state, int depth, int max_turns,
                                  SearchBudget* budget, int cutoff_turn,
                                  bool second_main, TranspositionTable* tt,
@@ -127698,7 +127715,20 @@ static int SimulateToEndImplBody(GameState& state, int depth, int max_turns,
         if (budget != nullptr && budget->OverrunQuiet() && state.turn_number >= max_turns
             && state.pending_extra_turns <= 0)
         { ++g_fs_trunc_events; leafeval::Publish(leafeval::kInvalid); return max_turns + 1; }
-        if (!SimulateEndAndStartNextTurn(state))
+        // THE CUTOFF TURN'S CROSSING (Flicker fix 26b): this crossing's only reader is "did the game end in the boundary,
+        // credited to this turn" -- the loop head below returns no-win for any state past cutoff_turn -- the same
+        // question as the kill-only probe (KillOnlyBoundaryEndsGame), and in the same place: the kill-only turn's plan
+        // carries no end-step blink pin (its solve skips every non-killing candidate before the boundary fan), so this
+        // crossing used to resolve the blinks at the provider's front with depth remaining (census: 9% of the 8,557
+        // searched-frame hits, all here). It fans the blink digit the same way (CutoffTurnBlinkFanCross). Not on the
+        // horizon turn (cutoff_turn == max_turns: that crossing's state is GRADED, not discarded) and not where another
+        // turn of this round may follow.
+        bool eb_crossed = false;
+        if (!(turn_depth > 0 && !chain_only && state.turn_number == cutoff_turn && cutoff_turn < max_turns
+              && !state.deck_has_extra_turn && !(state.deck_has_free_turn && freeturn::FreeTurnMayFollow(state))
+              && state.pending_extra_turns <= 0 && CutoffTurnBlinkFanCross(state, eb_crossed)))
+        { eb_crossed = SimulateEndAndStartNextTurn(state); }
+        if (!eb_crossed)
         { leafeval::Publish(leafeval::kInvalid); return max_turns + 1; }
     }
     // NATURAL horizon exit: the rollout played every turn and found no win, so `state` is a real
@@ -146764,16 +146794,76 @@ static bool CrossEndsThisTurn(const GameState& after_turn)
     StopScope _st(&ce, KoCrossRoundStopOn());
     return SimulateEndAndStartNextTurn(ce) && OpponentHasLost(ce) && ce.turn_number == t;
 }
+// THE END-STEP BLINK DIGIT IN THE PROBE (Flicker fix 26, 2026-12-19). The probe's question -- does SOME line of the
+// boundary end the game, credited to this turn -- is a search over the boundary's choices, so a crossing that resolves
+// our end-step blink triggers (Teleportation Circle / Soulherder / Thassa, a blinked or Venser-returned Aether
+// Channeler's modes) with no pin must fan them like the real crossing does (BoundaryFan's blink digit, widths learned
+// per crossing), not cross one copy at the provider's front: that was a front pick inside the search window (census
+// searched-frame 8,557 at d5 b40, seed 9026 gi 25). The fan stops at the first code that ends the game; a "no" costs one
+// crossing per distinct blink code. Live only while the blink digit is (EndStepBlinkUncoveredPending), so every deck
+// without an end-step blinker crosses exactly as before. With MTG_KO_CROSS_ROUND_STOP each crossing still stops at the
+// round advance (the answer needs `turn_number == t`; the blink digits are all read before it).
+static bool KoBoundaryFanEndsGame(const GameState& after_turn, BoundaryFan& fan)
+{
+    const int t = after_turn.turn_number;
+    while (fan.Next())
+    {
+        GameState ce = after_turn;
+        fan.Stamp(ce);
+        const GameState* prev = t_cross_stop_at_round;
+        if (KoCrossRoundStopOn() && !fan.CrossingLandLive()) { t_cross_stop_at_round = &ce; }
+        const bool crossed = fan.Cross(ce);
+        t_cross_stop_at_round = prev;
+        if (crossed && OpponentHasLost(ce) && ce.turn_number == t) { return true; }
+    }
+    return false;
+}
+// THE CUTOFF TURN'S CROSSING (fix 26b; SimulateToEndImplBody): false = not applicable (no live blink digit: cross
+// normally). Otherwise crosses `state` -- the first blink code whose crossing ends the game, credited to this turn; else
+// the first code's crossing, which the caller's loop head discards (its turn is past the cutoff) -- and sets `ok` to
+// that crossing's result.
+static bool CutoffTurnBlinkFanCross(GameState& state, bool& ok)
+{
+    if (!state.deck_has_endstep_blink) { return false; }
+    BoundaryFan fan(state, false, false, false, false, false, false, false, /*cl_only=*/true);
+    fan.ArmEndStepBlink(state);
+    if (!fan.EndStepBlinkLive()) { return false; }
+    const int t = state.turn_number;
+    std::optional<GameState> first;
+    bool first_ok = false;
+    while (fan.Next())
+    {
+        GameState ce = state;
+        fan.Stamp(ce);
+        const GameState* prev = t_cross_stop_at_round;
+        if (KoCrossRoundStopOn() && !fan.CrossingLandLive()) { t_cross_stop_at_round = &ce; }
+        const bool r = fan.Cross(ce);
+        t_cross_stop_at_round = prev;
+        if (r && OpponentHasLost(ce) && ce.turn_number == t) { state = std::move(ce); ok = true; return true; }
+        if (!first) { first.emplace(std::move(ce)); first_ok = r; }
+    }
+    if (!first) { return false; }
+    state = std::move(*first);
+    ok = first_ok;
+    return true;
+}
 static bool KillOnlyBoundaryEndsGame(const GameState& after_turn, bool cl_only)
 {
     const int t = after_turn.turn_number;
     if (!after_turn.deck_has_crossing_land_put)
     {
         if (!KoBoundarySimOn()) { return false; }
+        if (after_turn.deck_has_endstep_blink)
+        {
+            BoundaryFan fan(after_turn, false, false, false, false, false, false, false, /*cl_only=*/true);
+            fan.ArmEndStepBlink(after_turn);
+            if (fan.EndStepBlinkLive()) { return KoBoundaryFanEndsGame(after_turn, fan); }
+        }
         return CrossEndsThisTurn(after_turn);
     }
     BoundaryFan fan(after_turn, /*with_echo=*/!cl_only, false, false, false, false, false, false, cl_only);
-    if (cl_only ? !fan.CrossingLandLive() : !fan.Copies())
+    if (cl_only) { fan.ArmEndStepBlink(after_turn); }   // false for every deck without an end-step blinker
+    if (cl_only ? !(fan.CrossingLandLive() || fan.EndStepBlinkLive()) : !fan.Copies())
     { return CrossEndsThisTurn(after_turn); }
     while (fan.Next())
     {

@@ -24410,16 +24410,17 @@ inline void ResolveEtbDestroyMandatory(GameState& state, int controller, int sou
 //     the rest still happen. Exile ignores indestructible and is not a graveyard (no Emrakul shuffle;
 //     LTB triggers fire); destroy skips an indestructible target (legal, no effect) and a destroyed
 //     creature dies through OnCreatureDies (+ FireOppCreatureDies for the opponent's).
-inline thread_local int g_cast_trigger_target_pin      = -1;
+inline thread_local std::int64_t g_cast_trigger_target_pin = -1;   // int64 since Flicker fix 27 (the V2 tuple)
 inline thread_local int g_cast_trigger_target_pin_turn = -1;
 // The Raggadragga instance ordinal (GameState::cast_target_trigger_ordinal) when the live pin was installed: the pin's
 // digit j belongs to the j-th untap-pump trigger AFTER the install (Boars I4c). Read only by CastTargetTriggerRankFor.
 inline thread_local int g_cast_trigger_target_pin_base = 0;
 struct ScriptedCastTriggerTarget
 {
-    int saved, saved_turn, saved_base;
+    std::int64_t saved;
+    int saved_turn, saved_base;
     bool active;
-    ScriptedCastTriggerTarget(int k, int turn_seq, int ordinal = 0)
+    ScriptedCastTriggerTarget(std::int64_t k, int turn_seq, int ordinal = 0)
         : saved(g_cast_trigger_target_pin), saved_turn(g_cast_trigger_target_pin_turn),
           saved_base(g_cast_trigger_target_pin_base), active(k >= 0)
     {
@@ -24436,7 +24437,7 @@ struct ScriptedCastTriggerTarget
 };
 // The policy live for THIS turn, or -1 (the provider's front). Keyed on TurnSeq: a pin from the regular
 // turn of a round is stale inside that round's extra turn.
-inline int CastTriggerTargetPinFor(const GameState& state)
+inline std::int64_t CastTriggerTargetPinFor(const GameState& state)
 { return g_cast_trigger_target_pin_turn == state.TurnSeq() ? g_cast_trigger_target_pin : -1; }
 
 // RAGGADRAGGA'S PER-INSTANCE RANK (Boars I4c -- ledger risk 3). Raggadragga's untap-pump trigger takes ONE target
@@ -24452,30 +24453,81 @@ inline int CastTriggerTargetPinFor(const GameState& state)
 // Only the untap-pump consumer decodes; the Ulamogs read the raw rank exactly as before (byte-identical). B and the
 // digit count come from RaggaUntapPumpAxisWidth / RaggaUntapPumpInstances at variant generation; a digit past the real
 // option count clamps at resolution like every other rank.
-constexpr int kUntapPumpPayloadBits = 27;   // int32 rank storage: 31 value bits minus the 4-bit B field
-inline int UntapPumpRankDigit(int k, int j)
+constexpr int kUntapPumpPayloadBits = 27;   // V1: 31 value bits minus the 4-bit B field
+// THE V2 TUPLE (Flicker fix 27, 2026-12-19). The V1 form above packs every digit at the WIDEST digit's bit count into 27
+// bits, so a Venser emblem digit (one per emblem per cast, ~5-6 bits: every permanent is a target) and a few more instances
+// overflowed it, and the instances past the reach took the provider's front at every budget (loud since int#4). The
+// storage is int64 since then (Plan::cast_trigger_target_choice, the pin), and a tuple that does NOT fit V1 is packed as V2
+// (a value >= 2^62, so the two never collide -- V1 is < 2^31):
+//     kCttV2Marker | (stream << 5) | Bw          Bw = the bit count of the WIDEST wide digit (1..31)
+//     stream (57 bits, digit 0 first): per digit a FLAG bit -- 0 = NARROW (a digit with at most 2 options: 1 value bit
+//     follows; an Aether Channeler instance under the Draw + Bird ruling), 1 = WIDE (Bw value bits follow).
+// Self-describing, so every decoder reads it without knowing the instance kinds; past the packed digits the stream is
+// zero, i.e. narrow digits of value 0 = the front, exactly as V1's missing digits. The emitter uses V1 whenever the
+// tuple fits it, so every tuple that fitted before is the same value (byte-identical for Raggadragga / Brinelin /
+// Hullbreaker); only a tuple that used to overflow moves to V2. A tuple too long even for V2 is still loud.
+constexpr std::int64_t kCttV2Marker = std::int64_t{1} << 62;
+constexpr int kCttV2StreamBits = 57;
+// Digit j of a tuple, or -1 if digit j starts past the storage (V1: past 27 bits; V2: past the 57-bit stream).
+inline int CttTupleDigitOrPast(std::int64_t k, int j)
 {
     if (k <= 0 || j < 0) { return 0; }
-    const int b = k & 15;
-    if (b <= 0 || b * j >= kUntapPumpPayloadBits) { return 0; }
-    return ((k >> 4) >> (b * j)) & ((1 << b) - 1);
+    if (k < kCttV2Marker)
+    {
+        const int b = static_cast<int>(k & 15);
+        if (b <= 0) { return 0; }
+        if (b * j >= kUntapPumpPayloadBits) { return -1; }
+        return static_cast<int>(((k >> 4) >> (b * j)) & ((std::int64_t{1} << b) - 1));
+    }
+    const int bw = static_cast<int>(k & 31);
+    const std::int64_t s = (k >> 5) & ((std::int64_t{1} << kCttV2StreamBits) - 1);
+    int pos = 0;
+    for (int i = 0;; ++i)
+    {
+        if (pos >= kCttV2StreamBits) { return -1; }
+        const int nb = ((s >> pos) & 1) != 0 ? bw : 1;
+        ++pos;
+        if (pos + nb > kCttV2StreamBits) { return -1; }
+        if (i == j) { return static_cast<int>((s >> pos) & ((std::int64_t{1} << nb) - 1)); }
+        pos += nb;
+    }
 }
+inline int UntapPumpRankDigit(std::int64_t k, int j) { return std::max(0, CttTupleDigitOrPast(k, j)); }
 // `ahead`: the instance that many triggers after the next one (the axis reads the base plan's inherited digits).
 inline int CastTargetTriggerRankFor(const GameState& state, int ahead)
 {
-    const int k = CastTriggerTargetPinFor(state);
-    if (k <= 0) { return k; }
+    const std::int64_t k = CastTriggerTargetPinFor(state);
+    if (k <= 0) { return static_cast<int>(k); }
     const int j = static_cast<std::uint8_t>(state.cast_target_trigger_ordinal
                                             - static_cast<std::uint8_t>(g_cast_trigger_target_pin_base));
     return UntapPumpRankDigit(k, j + ahead);
 }
 // Pack per-instance digits (each < 2^b) into the rank above. All zero -> 0.
-inline int UntapPumpRankPack(const std::vector<int>& digits, int b)
+inline std::int64_t UntapPumpRankPack(const std::vector<int>& digits, int b)
 {
     long long payload = 0;
     for (std::size_t j = 0; j < digits.size(); ++j)
     { payload |= static_cast<long long>(digits[j]) << (b * static_cast<int>(j)); }
-    return payload == 0 ? 0 : static_cast<int>((payload << 4) | b);
+    return payload == 0 ? 0 : static_cast<std::int64_t>((payload << 4) | b);
+}
+// V2's per-digit cost: a digit with at most 2 options is NARROW (flag + 1 bit), else WIDE (flag + Bw bits).
+inline int CttV2DigitBits(int width, int bw) { return 1 + (width <= 2 ? 1 : bw); }
+// Pack digits (digit j < widths[j]) as V2 with wide bit count `bw`. All zero -> 0. The caller guarantees the fit.
+inline std::int64_t CttPackV2(const std::vector<int>& digits, const std::vector<int>& widths, int bw)
+{
+    std::int64_t s = 0;
+    int pos = 0;
+    bool any = false;
+    for (std::size_t j = 0; j < digits.size(); ++j)
+    {
+        const bool wide = widths[j] > 2;
+        if (wide) { s |= std::int64_t{1} << pos; }
+        ++pos;
+        s |= static_cast<std::int64_t>(digits[j]) << pos;
+        pos += wide ? bw : 1;
+        any = any || digits[j] != 0;
+    }
+    return any ? (kCttV2Marker | (s << 5) | bw) : 0;
 }
 
 // How many N-target options the classes (sizes `counts`) give: multisets of size n with each class used at
@@ -24644,7 +24696,7 @@ inline std::vector<int> ChooseCastTriggerTargets(const GameState& state, int con
     // The fixed pick ignores every rank: no plan carries a target pin for it (the axis has width 1), and a stray pin
     // (an inherited one, AIEngine's install) must not reopen the choice.
     const int rank = CastTriggerTargetFixedPickLive(state, untap_pump)
-                   ? 0 : (rank_override >= -1 ? rank_override : CastTriggerTargetPinFor(state));
+                   ? 0 : (rank_override >= -1 ? rank_override : static_cast<int>(CastTriggerTargetPinFor(state)));
     std::vector<int> pick = CastTriggerTargetOption(classes, n, rank);
     if (static_cast<int>(pick.size()) != n) { return {}; }
     // HUMAN PLAY: one board-click per target over the FULL legal set (every permanent not yet picked).
@@ -69101,13 +69153,13 @@ inline void FireEtbChooseOneInstance(GameState& state, int controller, int src_n
     { rank = EndStepEtbChoiceRank(state, static_cast<int>(opts.size())); }
     else
     {
-        const int k = CastTriggerTargetPinFor(state);
+        const std::int64_t k = CastTriggerTargetPinFor(state);
         const int j = static_cast<std::uint8_t>(state.cast_target_trigger_ordinal
                                                 - static_cast<std::uint8_t>(g_cast_trigger_target_pin_base));
         rank = CastTargetTriggerRankFor(state);
         state.cast_target_trigger_ordinal = static_cast<std::uint8_t>(state.cast_target_trigger_ordinal + 1);
-        if (k > 0 && opts.size() > 1 && (k & 15) * (j + 1) > kUntapPumpPayloadBits)
-        { EtbChooseOverflowWarn(state, "main-phase instance past the 27-bit cast-trigger tuple"); }
+        if (k > 0 && opts.size() > 1 && CttTupleDigitOrPast(k, j) < 0)
+        { EtbChooseOverflowWarn(state, "main-phase instance past the cast-trigger tuple's storage"); }
     }
     int pick = opts[static_cast<std::size_t>(std::min<int>(std::max(0, rank), static_cast<int>(opts.size()) - 1))];
     if (human)
