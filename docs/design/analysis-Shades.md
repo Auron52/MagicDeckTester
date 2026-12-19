@@ -14,6 +14,17 @@ Exsanguinate; Nirkana's {B}: +1/+1 is a second mana sink; extort drains per spel
 
 ## Checkpoint (update after every milestone)
 
+- 2026-12-19 17:40 UTC (coordinator): MULLGEN RUN 5 DONE, VALIDATION PASSED 17:28 UTC (exit 0). Gen complete 12:42 UTC
+  (K=15, 79,982 entries, bottoming_enabled, 86,070 sub-cells). Keep A/B (static vs exh, d5 b20, early stop at 4 pairs):
+  -0.3053 t (se 0.0150, 4/4). Confounded bottoming A/B (lookahead vs table): -0.1288 t (se 0.0071, 4/4); table
+  bottoming costs ~1/10 the CPU (1.8M vs 16.5-19.0M ms per 1000 games). mullgen's visibility regression: searched
+  faster 127 / slower 59, d0 faster 347 / slower 157 (GT not accepted). Artifacts backed up:
+  logs/shades/artifact-backup/run5-20261219T1440/ (cmp-identical).
+  - ADOPTION step 1 RUNNING: overnight rows resized to the FULL set (d5 4x425, shades2hg 4x100; uncommitted edit to
+    test/regression_cases.sh); keep table set ASIDE to logs/shades/adopt-hold/ (profile + raw); running
+    `regression.sh --overnight --deck=shades,shades2hg` with the profile ABSENT (PID in
+    logs/shades/adopt-overnight-absent.pid, log logs/shades/adopt-overnight-absent.log). Next: accept it, restore the
+    table, smoke + regression + overnight with it, keep_adoption_attribution, accept, commit, push queue.
 - 2026-12-19 ~02:30 UTC (coordinator): USER (verbatim): "Okay, please plan to run the value-leaf after the keep table is
   validated, adopted and pushed, though I may choose to redirect you at some point." PLAN after mullgen VALIDATION
   PASSED: (1) read the validation / A/B output; (2) replay the two WIPE_NEVER-slower rollouts with logs (small);
