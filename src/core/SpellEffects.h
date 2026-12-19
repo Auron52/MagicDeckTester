@@ -42144,6 +42144,26 @@ inline std::vector<int> EndStepBlinkOptions(const GameState& s, const EndStepBli
 {
     constexpr int kDecline = DecisionProvider::kEndStepBlinkDeclineOption;
     const std::vector<int> legal = EndStepBlinkLegalNow(s, snap, j, blinked);
+    // WHICH CANONICAL KEYS ARE READ (perf 4, exact): ordinal j's keys are read only by the multiset fold AT j (against
+    // the nearest earlier interchangeable ordinal's recorded key, `pk`) and, through keys_out -> prior, by a LATER
+    // ordinal interchangeable with j. Neither read exists -> no key string is built (an unread key changes nothing).
+    auto interch = [&snap](std::size_t a, std::size_t b)
+    { return snap.filter[a] == snap.filter[b] && snap.other[a] == snap.other[b] && snap.legal[a] == snap.legal[b]; };
+    const bool order_on = !DecisionUnpruned(UnprunedGate::BlinkOrder);
+    bool read_later = false;
+    if (keys_out != nullptr && order_on)
+    { for (std::size_t k = j + 1; k < snap.src.size() && !read_later; ++k) { read_later = interch(j, k); } }
+    const std::string* pk_ptr = nullptr;   // the fold's constraint (non-empty), or none
+    if (prior != nullptr && j > 0 && order_on)
+    {
+        for (std::size_t i = j; i-- > 0;)
+        {
+            if (i >= prior->size() || !interch(i, j)) { continue; }
+            if (!(*prior)[i].empty()) { pk_ptr = &(*prior)[i]; }
+            break;   // the NEAREST interchangeable ordinal chains the order
+        }
+    }
+    const bool need_okey = read_later || pk_ptr != nullptr;
     struct Rep { int num; int tier; int mv; std::string key; bool commutes; };
     std::vector<Rep> reps;
     std::vector<std::string> seen;
@@ -42175,16 +42195,25 @@ inline std::vector<int> EndStepBlinkOptions(const GameState& s, const EndStepBli
             }
             if (watcher == 0)
             {
-                char buf[24];
-                std::snprintf(buf, sizeof(buf), "~F%016llx", static_cast<unsigned long long>(d->blink_fungible_sig));
-                key = buf;
+                // "~F%016llx" of the sig, written without snprintf (byte-identical).
+                static constexpr char kHex[] = "0123456789abcdef";
+                const std::uint64_t sig = d->blink_fungible_sig;
+                key.assign("~F0000000000000000");
+                for (int h = 0; h < 16; ++h) { key[static_cast<std::size_t>(2 + h)] = kHex[(sig >> (60 - 4 * h)) & 0xFu]; }
             }
         }
         if (key.empty()) { key = SacReadinessBaseKey(s, q); }
         if (std::find(seen.begin(), seen.end(), key) != seen.end()) { continue; }   // the IDENTITY fold
-        seen.push_back(key);
-        const std::string okey = std::string(1, static_cast<char>('0' + FlickerStaticTier(q, d))) + "|" + key;
-        reps.push_back(Rep{ q.card.m_number, clean ? 0 : 2, q.card.m_mana_cost.ManaValue(), okey,
+        std::string okey;
+        if (need_okey)
+        {
+            okey.reserve(key.size() + 2);
+            okey.push_back(static_cast<char>('0' + FlickerStaticTier(q, d)));
+            okey.push_back('|');
+            okey.append(key);
+        }
+        seen.push_back(std::move(key));
+        reps.push_back(Rep{ q.card.m_number, clean ? 0 : 2, q.card.m_mana_cost.ManaValue(), std::move(okey),
                             EndStepBlinkCommutes(q, d) });
     }
     std::stable_sort(reps.begin(), reps.end(), [](const Rep& a, const Rep& b)
@@ -42205,28 +42234,18 @@ inline std::vector<int> EndStepBlinkOptions(const GameState& s, const EndStepBli
         if (!pv.empty()) { opts.swap(pv); }
     }
     auto rep_of = [&reps](int num) -> const Rep* { for (const Rep& r : reps) { if (r.num == num) { return &r; } } return nullptr; };
-    // THE MULTISET FOLD.
-    if (prior != nullptr && j > 0 && opts.size() > 1 && !DecisionUnpruned(UnprunedGate::BlinkOrder))
+    // THE MULTISET FOLD (pk_ptr: the nearest earlier interchangeable ordinal's non-empty key, found above).
+    if (pk_ptr != nullptr && opts.size() > 1)
     {
-        for (std::size_t i = j; i-- > 0;)
+        const std::string& pk = *pk_ptr;
+        std::vector<int> kept;
+        for (int o : opts)
         {
-            if (i >= prior->size()) { continue; }
-            if (snap.filter[i] != snap.filter[j] || snap.other[i] != snap.other[j] || snap.legal[i] != snap.legal[j])
-            { continue; }
-            const std::string& pk = (*prior)[i];
-            if (!pk.empty())
-            {
-                std::vector<int> kept;
-                for (int o : opts)
-                {
-                    if (o == kDecline) { kept.push_back(o); continue; }   // the largest key: always >= pk
-                    const Rep* r = rep_of(o);
-                    if (r == nullptr || !r->commutes || r->key >= pk) { kept.push_back(o); }
-                }
-                if (!kept.empty()) { opts.swap(kept); }
-            }
-            break;   // the NEAREST interchangeable ordinal chains the order
+            if (o == kDecline) { kept.push_back(o); continue; }   // the largest key: always >= pk
+            const Rep* r = rep_of(o);
+            if (r == nullptr || !r->commutes || r->key >= pk) { kept.push_back(o); }
         }
+        if (!kept.empty()) { opts.swap(kept); }
     }
     if (keys_out != nullptr)
     {
@@ -42234,7 +42253,7 @@ inline std::vector<int> EndStepBlinkOptions(const GameState& s, const EndStepBli
         for (int o : opts)
         {
             if (o == kDecline) { keys_out->push_back(kEndStepBlinkDeclineKey); continue; }
-            const Rep* r = rep_of(o);
+            const Rep* r = read_later ? rep_of(o) : nullptr;   // unread by any later ordinal: no constraint recorded
             keys_out->push_back(r != nullptr && r->commutes ? r->key : std::string());
         }
     }
@@ -42399,7 +42418,7 @@ inline void PerformEndStepBlinks(GameState& state, const EndStepBlinkSnapshot& s
         const int k = EndStepBlinkRank(state, pin, static_cast<int>(j), static_cast<int>(opts.size()), blink_fixed);
         int choice = opts[static_cast<std::size_t>(k)];
         prior.push_back(keys[static_cast<std::size_t>(k)]);
-        const std::string label = snap.name[j] + " (end step)";
+        auto label = [&snap, j]() { return snap.name[j] + " (end step)"; };   // built only where narrated
         // Human play (`flicker`, optional): every legal target, unfolded; -1 declines.
         if (g_play_flicker_chooser != nullptr)
         {
@@ -42409,7 +42428,7 @@ inline void PerformEndStepBlinks(GameState& state, const EndStepBlinkSnapshot& s
                 int heur = -1;
                 for (std::size_t li = 0; li < legal.size(); ++li)
                 { if (state.battlefield[legal[li]].card.m_number == choice) { heur = static_cast<int>(li); break; } }
-                const int c = (*g_play_flicker_chooser)(state, me, label, legal, heur);
+                const int c = (*g_play_flicker_chooser)(state, me, label(), legal, heur);
                 choice = (c >= 0 && c < static_cast<int>(legal.size()))
                     ? state.battlefield[legal[static_cast<std::size_t>(c)]].card.m_number
                     : DecisionProvider::kEndStepBlinkDeclineOption;
@@ -42419,7 +42438,7 @@ inline void PerformEndStepBlinks(GameState& state, const EndStepBlinkSnapshot& s
         if (choice == DecisionProvider::kEndStepBlinkDeclineOption)
         {
             if (g_play_event_sink && opts.size() > 1)
-            { EmitPlayEvent(state.turn_number, "trigger", label + ": no blink"); }
+            { EmitPlayEvent(state.turn_number, "trigger", label() + ": no blink"); }
             continue;
         }
         if (g_play_event_sink)
@@ -42427,7 +42446,7 @@ inline void PerformEndStepBlinks(GameState& state, const EndStepBlinkSnapshot& s
             std::string tname;
             for (const Permanent& q : state.battlefield)
             { if (q.card.m_number == choice) { tname = q.card.m_name.str(); break; } }
-            EmitPlayEvent(state.turn_number, "trigger", label + ": exile and return " + tname);
+            EmitPlayEvent(state.turn_number, "trigger", label() + ": exile and return " + tname);
         }
         if (t_flicker_exec_log)
         {
