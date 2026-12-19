@@ -1,0 +1,40 @@
+=== BATCH (streaming per-job results as each job finishes) ===
+L1544000__Bruna__1544959: played=1 avg=6.0000 digest=5173c4d291b6f18b ms=7739 units=51974 cpu=6863
+L1541000__FiveColour__1541021: played=1 avg=4.0000 digest=fdd5f70f5b95ed03 ms=97281 units=507288 cpu=79343
+L1542000__Gods__1542189: played=1 avg=6.0000 digest=908e7815a1838c5c ms=110944 units=263417 cpu=90704
+L1542000__Gods__1542498: played=1 avg=5.0000 digest=a79ca6d5c445148e ms=100405 units=92253 cpu=81382
+L1542000__Gods__1542984: played=1 avg=6.0000 digest=4900020cc5c73cdd ms=149661 units=133073 cpu=121943
+L1545000__Gods__1545021: played=1 avg=6.0000 digest=d0f715aa3d21b94e ms=116582 units=249668 cpu=94344
+L1544000__Gods__1544095: played=1 avg=6.0000 digest=a6f0e275ca8b8d7d ms=253459 units=1085698 cpu=204986
+L1545000__Gods__1545377: played=1 avg=7.0000 digest=04cf80e15eab17bb ms=126736 units=590806 cpu=100122
+L1550000__Gods__1550308: played=1 avg=7.0000 digest=30b3c18edd1ac97a ms=117005 units=251699 cpu=94661
+L1545000__Gods__1545677: played=1 avg=6.0000 digest=fc364695d9dad140 ms=214159 units=997333 cpu=174276
+L1550000__Gods__1550410: played=1 avg=6.0000 digest=ec7d2b28607cc4a1 ms=34543 units=109807 cpu=26933
+L1550000__Gods__1550515: played=1 avg=8.0000 digest=5ad15b4c7626c9fd ms=135492 units=194664 cpu=108871
+L1550000__Gods__1550401: played=1 avg=8.0000 digest=1499f80b6a4d5b81 ms=288441 units=329212 cpu=231215
+L1550000__Gods__1550590: played=1 avg=6.0000 digest=ea24265128d6c081 ms=121567 units=123550 cpu=96964
+L1550000__Gods__1550677: played=1 avg=5.0000 digest=c0066020bd942eb7 ms=119867 units=107628 cpu=96488
+L1550000__Gods__1550873: played=1 avg=6.0000 digest=ba1b9ff489120606 ms=192685 units=115515 cpu=154975
+L1550000__Gods__1550919: played=1 avg=8.0000 digest=ecfcd4e0bf93f7f1 ms=47677 units=175399 cpu=38583
+L1550000__Gods__1550889: played=1 avg=7.0000 digest=30bb597ad1bcd98b ms=188102 units=124258 cpu=147819
+L1551000__Gods__1551233: played=1 avg=6.0000 digest=5e9acf201a5ae68a ms=105755 units=87124 cpu=87609
+L1551000__Gods__1551277: played=1 avg=6.0000 digest=d7125c11a5ce05c3 ms=163611 units=93804 cpu=131164
+L1551000__Gods__1551483: played=1 avg=7.0000 digest=d3d4a2b805f416a5 ms=115529 units=519227 cpu=94467
+L1541000__Hinata__1541439: played=1 avg=5.0000 digest=a7031e09a9df4674 ms=81376 units=158106 cpu=67318
+L1551000__Gods__1551943: played=1 avg=7.0000 digest=691a283d3d0c2d62 ms=132727 units=546967 cpu=109126
+L1543000__Hinata__1543458: played=1 avg=5.0000 digest=68e4ac21d4832dd1 ms=252250 units=198864 cpu=206671
+L1545000__Hinata__1545153: played=1 avg=5.0000 digest=d6104a69395b833e ms=207509 units=138778 cpu=167139
+L1544000__Hinata__1544019: played=1 avg=8.0000 digest=f296213cc0ca4580 ms=538481 units=183740 cpu=432396
+L1541000__AccomplishedAlchemist__1541948: played=1 avg=5.0000 digest=2081a5ff66e77cc5 ms=4691 units=29822 cpu=3235
+L1544000__AccomplishedAlchemist__1544185: played=1 avg=7.0000 digest=f9c6c0a64a950376 ms=15905 units=110612 cpu=13104
+L1545000__Hinata__1545657: played=1 avg=5.0000 digest=509719cd0ac81c6f ms=223840 units=1379919 cpu=181801
+L1550000__BloodSun__1550084: played=1 avg=7.0000 digest=c5a985c6d8d73acd ms=9686 units=94076 cpu=6971 free_avg=1.0000 extra_avg=1.0000
+L1551000__BloodSun__1551495: played=1 avg=6.0000 digest=2c5eee30127e9e92 ms=38030 units=340285 cpu=30956 free_avg=0.0000 extra_avg=4.0000
+L1545000__BloodSun__1545533: played=1 avg=5.0000 digest=33f994caca37f67f ms=196522 units=1667132 cpu=163727 free_avg=0.0000 extra_avg=3.0000
+L1545000__EldraziDisplacerFlicker__1545011: played=1 avg=9.0000 digest=d00a3b7e76f7c2bb ms=48452 units=360164 cpu=39957
+L1541000__NivMizzetCombo__1541369: played=1 avg=4.0000 digest=67ddb718cb935202 ms=4589 units=52428 cpu=3361
+L1542000__Snow__1542996: played=1 avg=6.0000 digest=88831f9fecd4c7e3 ms=112483 units=720840 cpu=92986
+L1542000__Snow__1542191: played=1 avg=7.0000 digest=bae76f730c1259c6 ms=139612 units=712902 cpu=114817
+L1544000__Snow__1544126: played=1 avg=6.0000 digest=9fcc2764c24e5e35 ms=81211 units=478583 cpu=65197
+L1544000__Snow__1544846: played=1 avg=7.0000 digest=e6cea4cfa2df3137 ms=144159 units=645665 cpu=119048
+=== BATCH done (38 jobs, 38 games) ===

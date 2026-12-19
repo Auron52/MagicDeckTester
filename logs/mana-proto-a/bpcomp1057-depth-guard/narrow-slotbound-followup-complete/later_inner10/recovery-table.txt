@@ -1,0 +1,43 @@
+rc=0
+1541000 AccomplishedAlchemist 1541948 orig 4 S 5 inner10 5 
+1541000 FiveColour 1541021 orig 4 S 5 inner10 4 RECOVERED
+1541000 Hinata 1541439 orig 5 S 6 inner10 5 RECOVERED
+1541000 NivMizzetCombo 1541369 orig 4 S 5 inner10 4 RECOVERED
+1542000 Gods 1542189 orig 6 S 8 inner10 6 RECOVERED
+1542000 Gods 1542498 orig 5 S 6 inner10 5 RECOVERED
+1542000 Gods 1542984 orig 6 S 7 inner10 6 RECOVERED
+1542000 Snow 1542191 orig 7 S 8 inner10 7 RECOVERED
+1542000 Snow 1542996 orig 6 S 7 inner10 6 RECOVERED
+1543000 Hinata 1543458 orig 5 S -1 inner10 5 RECOVERED
+1544000 AccomplishedAlchemist 1544185 orig 7 S -1 inner10 7 RECOVERED
+1544000 Bruna 1544959 orig 5 S 6 inner10 6 
+1544000 Gods 1544095 orig 6 S 8 inner10 6 RECOVERED
+1544000 Hinata 1544019 orig 8 S -1 inner10 8 RECOVERED
+1544000 Snow 1544126 orig 6 S 7 inner10 6 RECOVERED
+1544000 Snow 1544846 orig 7 S 8 inner10 7 RECOVERED
+1545000 BloodSun 1545533 orig 5 S -1 inner10 5 RECOVERED
+1545000 EldraziDisplacerFlicker 1545011 orig 8 S -1 inner10 -1 
+1545000 Gods 1545021 orig 6 S 8 inner10 6 RECOVERED
+1545000 Gods 1545377 orig 7 S 8 inner10 7 RECOVERED
+1545000 Gods 1545677 orig 6 S 8 inner10 6 RECOVERED
+1545000 Hinata 1545153 orig 5 S 6 inner10 5 RECOVERED
+1545000 Hinata 1545657 orig 5 S 6 inner10 5 RECOVERED
+1550000 BloodSun 1550084 orig 5 S 7 inner10 7 
+1550000 Gods 1550308 orig 6 S 7 inner10 7 
+1550000 Gods 1550401 orig 7 S 8 inner10 8 
+1550000 Gods 1550410 orig 5 S 6 inner10 6 
+1550000 Gods 1550515 orig 7 S 8 inner10 8 
+1550000 Gods 1550590 orig 5 S 6 inner10 6 
+1550000 Gods 1550677 orig 4 S 5 inner10 5 
+1550000 Gods 1550873 orig 5 S 6 inner10 6 
+1550000 Gods 1550889 orig 6 S 7 inner10 7 
+1550000 Gods 1550919 orig 7 S 8 inner10 8 
+1551000 BloodSun 1551495 orig 5 S 6 inner10 6 
+1551000 Gods 1551233 orig 5 S 6 inner10 6 
+1551000 Gods 1551277 orig 5 S 6 inner10 6 
+1551000 Gods 1551483 orig 6 S 7 inner10 7 
+1551000 Gods 1551943 orig 6 S 7 inner10 7 
+recovered 20 of 38 net turns vs S on these games -31
+ci_exit=0
+
+[exited with code 0]

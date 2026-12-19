@@ -1,0 +1,245 @@
+{
+ "same_seed_inflight": 0,
+ "jobs": [
+  {
+   "name": "O1550000__BloodSun__1550084",
+   "deck": "decks/Blood Sun/Blood Sun.cod",
+   "profile": "decks/Blood Sun/Blood Sun.profile.json",
+   "games": 1,
+   "seed": 1550084,
+   "game_index": 1550084,
+   "flags": {
+    "MTG_MANA_SOLVER_PLAY": false,
+    "MTG_MANA_SOLVER_AUGMENT_EXT": false
+   },
+   "starting_life": 20,
+   "opponent_heads": 1,
+   "max_turns": 8,
+   "same_seed_inflight": 0
+  },
+  {
+   "name": "O1550000__Gods__1550308",
+   "deck": "decks/Gods/Gods.cod",
+   "profile": "decks/Gods/Gods.profile.json",
+   "games": 1,
+   "seed": 1550308,
+   "game_index": 1550308,
+   "flags": {
+    "MTG_MANA_SOLVER_PLAY": false,
+    "MTG_MANA_SOLVER_AUGMENT_EXT": false
+   },
+   "starting_life": 20,
+   "opponent_heads": 1,
+   "max_turns": 8,
+   "same_seed_inflight": 0
+  },
+  {
+   "name": "O1550000__Gods__1550401",
+   "deck": "decks/Gods/Gods.cod",
+   "profile": "decks/Gods/Gods.profile.json",
+   "games": 1,
+   "seed": 1550401,
+   "game_index": 1550401,
+   "flags": {
+    "MTG_MANA_SOLVER_PLAY": false,
+    "MTG_MANA_SOLVER_AUGMENT_EXT": false
+   },
+   "starting_life": 20,
+   "opponent_heads": 1,
+   "max_turns": 8,
+   "same_seed_inflight": 0
+  },
+  {
+   "name": "O1550000__Gods__1550410",
+   "deck": "decks/Gods/Gods.cod",
+   "profile": "decks/Gods/Gods.profile.json",
+   "games": 1,
+   "seed": 1550410,
+   "game_index": 1550410,
+   "flags": {
+    "MTG_MANA_SOLVER_PLAY": false,
+    "MTG_MANA_SOLVER_AUGMENT_EXT": false
+   },
+   "starting_life": 20,
+   "opponent_heads": 1,
+   "max_turns": 8,
+   "same_seed_inflight": 0
+  },
+  {
+   "name": "O1550000__Gods__1550515",
+   "deck": "decks/Gods/Gods.cod",
+   "profile": "decks/Gods/Gods.profile.json",
+   "games": 1,
+   "seed": 1550515,
+   "game_index": 1550515,
+   "flags": {
+    "MTG_MANA_SOLVER_PLAY": false,
+    "MTG_MANA_SOLVER_AUGMENT_EXT": false
+   },
+   "starting_life": 20,
+   "opponent_heads": 1,
+   "max_turns": 8,
+   "same_seed_inflight": 0
+  },
+  {
+   "name": "O1550000__Gods__1550590",
+   "deck": "decks/Gods/Gods.cod",
+   "profile": "decks/Gods/Gods.profile.json",
+   "games": 1,
+   "seed": 1550590,
+   "game_index": 1550590,
+   "flags": {
+    "MTG_MANA_SOLVER_PLAY": false,
+    "MTG_MANA_SOLVER_AUGMENT_EXT": false
+   },
+   "starting_life": 20,
+   "opponent_heads": 1,
+   "max_turns": 8,
+   "same_seed_inflight": 0
+  },
+  {
+   "name": "O1550000__Gods__1550677",
+   "deck": "decks/Gods/Gods.cod",
+   "profile": "decks/Gods/Gods.profile.json",
+   "games": 1,
+   "seed": 1550677,
+   "game_index": 1550677,
+   "flags": {
+    "MTG_MANA_SOLVER_PLAY": false,
+    "MTG_MANA_SOLVER_AUGMENT_EXT": false
+   },
+   "starting_life": 20,
+   "opponent_heads": 1,
+   "max_turns": 8,
+   "same_seed_inflight": 0
+  },
+  {
+   "name": "O1550000__Gods__1550873",
+   "deck": "decks/Gods/Gods.cod",
+   "profile": "decks/Gods/Gods.profile.json",
+   "games": 1,
+   "seed": 1550873,
+   "game_index": 1550873,
+   "flags": {
+    "MTG_MANA_SOLVER_PLAY": false,
+    "MTG_MANA_SOLVER_AUGMENT_EXT": false
+   },
+   "starting_life": 20,
+   "opponent_heads": 1,
+   "max_turns": 8,
+   "same_seed_inflight": 0
+  },
+  {
+   "name": "O1550000__Gods__1550889",
+   "deck": "decks/Gods/Gods.cod",
+   "profile": "decks/Gods/Gods.profile.json",
+   "games": 1,
+   "seed": 1550889,
+   "game_index": 1550889,
+   "flags": {
+    "MTG_MANA_SOLVER_PLAY": false,
+    "MTG_MANA_SOLVER_AUGMENT_EXT": false
+   },
+   "starting_life": 20,
+   "opponent_heads": 1,
+   "max_turns": 8,
+   "same_seed_inflight": 0
+  },
+  {
+   "name": "O1550000__Gods__1550919",
+   "deck": "decks/Gods/Gods.cod",
+   "profile": "decks/Gods/Gods.profile.json",
+   "games": 1,
+   "seed": 1550919,
+   "game_index": 1550919,
+   "flags": {
+    "MTG_MANA_SOLVER_PLAY": false,
+    "MTG_MANA_SOLVER_AUGMENT_EXT": false
+   },
+   "starting_life": 20,
+   "opponent_heads": 1,
+   "max_turns": 8,
+   "same_seed_inflight": 0
+  },
+  {
+   "name": "O1551000__BloodSun__1551495",
+   "deck": "decks/Blood Sun/Blood Sun.cod",
+   "profile": "decks/Blood Sun/Blood Sun.profile.json",
+   "games": 1,
+   "seed": 1551495,
+   "game_index": 1551495,
+   "flags": {
+    "MTG_MANA_SOLVER_PLAY": false,
+    "MTG_MANA_SOLVER_AUGMENT_EXT": false
+   },
+   "starting_life": 20,
+   "opponent_heads": 1,
+   "max_turns": 8,
+   "same_seed_inflight": 0
+  },
+  {
+   "name": "O1551000__Gods__1551233",
+   "deck": "decks/Gods/Gods.cod",
+   "profile": "decks/Gods/Gods.profile.json",
+   "games": 1,
+   "seed": 1551233,
+   "game_index": 1551233,
+   "flags": {
+    "MTG_MANA_SOLVER_PLAY": false,
+    "MTG_MANA_SOLVER_AUGMENT_EXT": false
+   },
+   "starting_life": 20,
+   "opponent_heads": 1,
+   "max_turns": 8,
+   "same_seed_inflight": 0
+  },
+  {
+   "name": "O1551000__Gods__1551277",
+   "deck": "decks/Gods/Gods.cod",
+   "profile": "decks/Gods/Gods.profile.json",
+   "games": 1,
+   "seed": 1551277,
+   "game_index": 1551277,
+   "flags": {
+    "MTG_MANA_SOLVER_PLAY": false,
+    "MTG_MANA_SOLVER_AUGMENT_EXT": false
+   },
+   "starting_life": 20,
+   "opponent_heads": 1,
+   "max_turns": 8,
+   "same_seed_inflight": 0
+  },
+  {
+   "name": "O1551000__Gods__1551483",
+   "deck": "decks/Gods/Gods.cod",
+   "profile": "decks/Gods/Gods.profile.json",
+   "games": 1,
+   "seed": 1551483,
+   "game_index": 1551483,
+   "flags": {
+    "MTG_MANA_SOLVER_PLAY": false,
+    "MTG_MANA_SOLVER_AUGMENT_EXT": false
+   },
+   "starting_life": 20,
+   "opponent_heads": 1,
+   "max_turns": 8,
+   "same_seed_inflight": 0
+  },
+  {
+   "name": "O1551000__Gods__1551943",
+   "deck": "decks/Gods/Gods.cod",
+   "profile": "decks/Gods/Gods.profile.json",
+   "games": 1,
+   "seed": 1551943,
+   "game_index": 1551943,
+   "flags": {
+    "MTG_MANA_SOLVER_PLAY": false,
+    "MTG_MANA_SOLVER_AUGMENT_EXT": false
+   },
+   "starting_life": 20,
+   "opponent_heads": 1,
+   "max_turns": 8,
+   "same_seed_inflight": 0
+  }
+ ]
+}

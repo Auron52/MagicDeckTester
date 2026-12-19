@@ -1,0 +1,17 @@
+=== BATCH (streaming per-job results as each job finishes) ===
+O1550000__Gods__1550308: played=1 avg=7.0000 digest=30b3c18edd1ac97a ms=96034 units=232867 cpu=79224
+O1550000__Gods__1550410: played=1 avg=6.0000 digest=ec7d2b28607cc4a1 ms=24512 units=87425 cpu=19679
+O1550000__Gods__1550515: played=1 avg=8.0000 digest=5ad15b4c7626c9fd ms=120058 units=144360 cpu=97617
+O1550000__Gods__1550401: played=1 avg=8.0000 digest=1499f80b6a4d5b81 ms=248988 units=270104 cpu=202673
+O1550000__Gods__1550590: played=1 avg=6.0000 digest=ea24265128d6c081 ms=112158 units=96036 cpu=89755
+O1550000__Gods__1550677: played=1 avg=5.0000 digest=c0066020bd942eb7 ms=109280 units=77222 cpu=87417
+O1550000__Gods__1550889: played=1 avg=7.0000 digest=30bb597ad1bcd98b ms=163350 units=96397 cpu=135318
+O1550000__Gods__1550873: played=1 avg=6.0000 digest=ba1b9ff489120606 ms=175257 units=92412 cpu=144831
+O1550000__Gods__1550919: played=1 avg=8.0000 digest=ecfcd4e0bf93f7f1 ms=37854 units=128314 cpu=30681
+O1551000__Gods__1551233: played=1 avg=6.0000 digest=5e9acf201a5ae68a ms=96273 units=65027 cpu=79209
+O1551000__Gods__1551277: played=1 avg=6.0000 digest=d7125c11a5ce05c3 ms=144950 units=66947 cpu=121984
+O1551000__Gods__1551483: played=1 avg=7.0000 digest=d3d4a2b805f416a5 ms=88890 units=499061 cpu=75654
+O1550000__BloodSun__1550084: played=1 avg=7.0000 digest=c5a985c6d8d73acd ms=6256 units=92686 cpu=5510 free_avg=1.0000 extra_avg=1.0000
+O1551000__BloodSun__1551495: played=1 avg=6.0000 digest=2c5eee30127e9e92 ms=30063 units=293212 cpu=25214 free_avg=0.0000 extra_avg=4.0000
+O1551000__Gods__1551943: played=1 avg=7.0000 digest=691a283d3d0c2d62 ms=117031 units=538743 cpu=95864
+=== BATCH done (15 jobs, 15 games) ===

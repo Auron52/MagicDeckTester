@@ -1,4 +1,4 @@
-# Mana prototype A: running-work checkpoint (December 19, 16:30 UTC)
+# Mana prototype A: running-work checkpoint (December 19, 17:50 UTC)
 
 Owner: the mana-redesign Claude session. Evidence worktree `.claude/worktrees/mana-proto-a` (branch `wip/mana-proto-a-20261210`).
 Scratch `/workspaces/MagicDeckTester/build/scratch/mana-proto-a` (`$L`). Evidence dir
@@ -94,6 +94,13 @@ USER ruling 18 Dec: split the rollouts (`MTG_AUG_SPLIT_PLAYOUT=1`); the candidat
    until the clean run lands. Pooled: 22 better / 43 tie / 4 worse: Hinata +6, Snow +4 (1542000 now +2), BloodSun +1 (1545000 +4),
    FiveColour +1. Earlier 285, later 38. 33 of 34 gains kept (lost BloodSun 1542373). Re-run with `CLEAN_ORIG=$L/clean-orig-1550-1551`
    once it lands; Q with `CHECK_OUT=$L/priced-p100-pooled LABEL=Q PREV=$E/psplit_p100_pooled/all-games.json.gz CLEAN_ORIG=...`.
+
+7. **S's 38 later games replayed on inner10 at play settings (`$E/later_inner10/`, 17:20 UTC): 20 of 38 recover** (net -31 turns
+   vs S on those games). Of the 18 left, **15 are artefacts of the contaminated 1550000/1551000 originals**: A-off on inner10 gives
+   the identical digest on all 15 (`$E/later_inner10/aoff_contaminated_blocks/aoff-vs-aon.txt`). **Three are genuinely A-later**:
+   AA 1541948 (orig 4, A 5; recovered T4 at d8/b0 on inner9), EDF 1545011 (orig 8, A unwon; recovers at d5 b160 on inner5), and
+   Bruna 1544959 (orig 5, A 6 on inner9 and inner10; under diagnosis in `$L/bruna-1544959/`, A-off vs A-on with `MTG_FD_TRACE=1`).
+   Windows CI on the payfix branch (`12aa7c849`): success.
 
 ## Then
 - After S: archive, doc, push; d8/b0-recover S's later games not already replayed (≤6 workers; d8/b0 runs no rollouts and the
