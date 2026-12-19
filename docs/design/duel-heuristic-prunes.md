@@ -141,15 +141,25 @@ divergent decision.
 
 ## Open questions for the USER (defaults in force until answered)
 
-* **Q1. Target threat tiers per deck:** who drafts them? *Default:* the agent drafts each deck's tier list from its
-  card data and list, and the USER reviews, as for cast orders.
+* **Q1. Target threat tiers per deck:** who drafts them? **USER answer 2026-12-19 (verbatim):** *"You drafting some
+  makes sense to me. Note that we should consider existing goldfish heuristics and how they apply. Some of them are
+  fine rules to work with. Others just need adjustments and still others are inapplicable."* So the agent drafts, and
+  each draft starts from an audit of the deck's existing goldfish heuristics (provider orders and prunes): keep the
+  ones that apply to a duel as-is, adjust the ones that need it, and drop the inapplicable ones, saying which is which.
 * **Q2. Order or prune:** where should the threat ranking prune rather than order? **USER answer 2026-12-19
   (verbatim):** *"I think we'll order and prune options depending."* So both, chosen per case: a ranking orders by
   default, and where a case warrants it, it also prunes (each prune still a per-deck proposal with its A/B, per item 3).
   Q1 and Q3 were unclear to the USER as worded (*"I'm not sure what the other questions are actually asking here."*);
-  they were re-asked in plainer terms on 2026-12-19 and remain open with their defaults.
-* **Q3. Close-call margin:** how close must a searched decision be before a provider heuristic may decide it?
-  *Default:* exact ties only, until the flip review shows the sizes involved.
+  they were re-asked in plainer terms on 2026-12-19 and answered the same day (below).
+* **Q3. Close-call margin / may a heuristic overrule the search?** **USER answer 2026-12-19 (verbatim):** *"The
+  heuristic should be able to overrule the search (i.e. fully prune options so the search does not consider them)
+  however all of these require supporting data and (at some point) user approval. However, if you draft a heuristic
+  and it seems to work really well in testing on a sizeable set of games there is likely going to be something to it.
+  However, if this is expensive some of them can go through approvals first. (so you draft them or I suggest them and
+  only then we go through the testing)"* So: a heuristic MAY fully prune (overrule the search), not just break ties.
+  Every one needs supporting data and, eventually, USER approval. Cheap ones: draft, test on a sizeable set of games,
+  then bring the result for approval. Expensive ones: get the draft (or the USER's suggestion) approved first, then
+  test. The margin question is superseded: a prune is judged by its measured result, not by a closeness threshold.
 
 ## Next step
 

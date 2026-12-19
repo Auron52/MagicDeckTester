@@ -21,8 +21,11 @@ Vigor own-target fix):
 
 ## The wanted uses (all are LEAVE-AND-RETURN under the Parallax Wave + Opalescence combo, never a destroy)
 
-1. **Recurring an opponent creature's ETB.** An opposing creature whose ETB is detrimental (reading: to its
-   controller) is made to leave and re-enter repeatedly under the combo.
+1. **Recurring an opponent creature's ETB.** An opposing creature whose ETB is detrimental to its controller (our
+   opponent) is made to leave and re-enter repeatedly under the combo. Reading CONFIRMED by the USER 2026-12-19
+   (verbatim): *"Yes, this is something that hurts the owner who is our opponent, so we can take advantage of recurring
+   the drawback, especially in a "lose life" case like the one you mentioned. That is perfect becase we can end the
+   game just using our combo."* So a lose-life drawback ETB makes the combo a win condition on its own.
 2. **Re-targeting Oblivion Ring.** Blink our own Oblivion Ring (a creature under Opalescence, so the Wave can exile it):
    its exiled card returns, and the Ring re-enters and exiles something more important.
 3. **Protecting a more important enchantment from a sweeper** by having our Oblivion Ring exile our OWN card (it returns
