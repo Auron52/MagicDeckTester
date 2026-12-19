@@ -31069,6 +31069,58 @@ struct CondemnRootTurnGuard
     ~CondemnRootTurnGuard() { if (owner) { g_condemn_root_turn = -1; } }
 };
 
+// MTG_ROLLOUT_FAN_NARROW's flag (see RolloutNarrowScope, with the axes): true for the WHOLE tail rollout of the
+// full-depth search (the SimulateToEnd beyond the horizon, armed at the leaf sites only). Defined up here, beside the
+// root-turn marker, because both answer "is this enumeration the decision space or the playout": the echo census
+// classifies by it, and CollectActions' destroy-variant post-pass treats an armed rollout as beyond the horizon.
+static thread_local bool t_rollout_narrow = false;
+
+// MTG_DV_CENSUS (diagnostic, default off; counters only, play byte-identical): where the destroy-variant post-pass
+// (Calming Verse / Force of Vigor, CollectActions) runs, and how many cast actions it leaves. Buckets: 0 EXEC (no
+// solver frame), 1 GREEDY (Solve's collect), 2 TAIL (the full-depth search's tail rollout, t_rollout_narrow),
+// 3 WIN-ROLL (a searched enumeration inside a SolveWithLookahead root's own rollout, g_rollout_nest > 0),
+// 4 WIN-ROOT (a searched enumeration outside any rollout), 5 HUMAN. `noroot_in_roll` counts a post-pass inside a
+// playout with no root-turn marker (g_condemn_root_turn < 0 while g_rollout_nest > 0), i.e. a host that never
+// installed CondemnRootTurnGuard. Printed at exit.
+namespace dvcensus
+{
+inline bool On() { static const bool on = EnvOn("MTG_DV_CENSUS"); return on; }
+inline constexpr int kBuckets = 6;
+inline std::atomic<long long> g_calls[kBuckets], g_fov_base[kBuckets], g_fov_out[kBuckets],
+                              g_verse_base[kBuckets], g_verse_out[kBuckets];
+inline std::atomic<long long> g_noroot_in_roll{0};
+struct Dumper
+{
+    ~Dumper()
+    {
+        if (!On()) { return; }
+        static const char* const kName[kBuckets] = { "EXEC", "GREEDY", "TAIL", "WIN-ROLL", "WIN-ROOT", "HUMAN" };
+        for (int b = 0; b < kBuckets; ++b)
+        {
+            std::fprintf(stderr, "[dv-census] %-8s calls=%lld fov_base=%lld fov_out=%lld verse_base=%lld verse_out=%lld\n",
+                         kName[b], g_calls[b].load(), g_fov_base[b].load(), g_fov_out[b].load(),
+                         g_verse_base[b].load(), g_verse_out[b].load());
+        }
+        std::fprintf(stderr, "[dv-census] noroot_in_roll=%lld\n", g_noroot_in_roll.load());
+    }
+};
+inline Dumper g_dumper;
+}   // namespace dvcensus
+
+TurnSolver::PlayoutFrameForTest::PlayoutFrameForTest(int root_turn, bool tail)
+    : m_prev_root(g_condemn_root_turn), m_prev_tail(t_rollout_narrow)
+{
+    if (g_condemn_root_turn < 0) { g_condemn_root_turn = root_turn; }
+    ++g_rollout_nest;
+    t_rollout_narrow = tail;
+}
+TurnSolver::PlayoutFrameForTest::~PlayoutFrameForTest()
+{
+    --g_rollout_nest;
+    g_condemn_root_turn = m_prev_root;
+    t_rollout_narrow = m_prev_tail;
+}
+
 // CONDEMNATION ESCALATION plumbing (the lossless beam -- see the root loop's escalation block).
 // g_condemn_drops counts every action the post-combat condemnation filter deletes on this thread;
 // the root loop reads it around each candidate's evaluation to know whether that candidate's
@@ -58661,14 +58713,37 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
     //     beyond-horizon option first (DestroyUpToArtEnchPick), so a budgeted search spends on it first. Targets
     //     are taken off the EMISSION board: a permanent entering earlier in the same main phase is targetable from
     //     the next main phase's root (each main is its own search root), never unfindable.
-    // Rollout leaves keep the UNPINNED base (the provider's beyond-horizon pick), EXCEPT a cast whose beyond-horizon
+    // Rollout leaves (Solve's greedy collect, and every enumeration of the full-depth search's tail rollout -- see
+    // dv_space) keep the UNPINNED base (the provider's beyond-horizon pick), EXCEPT a cast whose beyond-horizon
     // resolution does nothing (FoV's pick is the empty set; a Verse KEEP the provider withdrew as a no-op): the
     // playout does not spend mana and a card on it (2026-11-25: the playout's no-op casts spend the mana of real
     // plays). Measured neutral on 200 held-out EE games (seed 9000, d3 b10: 6.92 vs 6.93, -0.01 +- 0.03 turns,
     // 17 faster / 16 slower); kept as wasted-work removal, no lever. A REMAND variant never resolves: no
     // variants. Gated on the two params.
     {
-        const bool dv_space = (g_search_candidate_enum || g_condemn_root_turn < 0) || HumanPlayActive();
+        // The decision space is the searched enumeration (g_search_candidate_enum) and the executor (no solver frame),
+        // EXCEPT the full-depth search's tail rollout (t_rollout_narrow): that SimulateToEnd runs beyond the horizon,
+        // so its per-turn lookahead enumeration is playout policy, not the search window (MTG_ROLLOUT_FAN_NARROW; the
+        // SolveWithLookahead root's own rollouts are never armed, so every in-window enumeration keeps every variant).
+        // g_search_candidate_enum is true at EVERY EnumeratePlans call -- only Solve's greedy collect clears it -- so
+        // without the t_rollout_narrow term the tail rollout's 1-ply lookahead fanned every Force of Vigor target set
+        // (duel K16 2026-12-19: ~465 sets per FoV against a Prevent Damage board under Enchanted Evening, crossed
+        // with the rest of the plan space inside ONE horizon-playout enumeration, past 12 GB).
+        const bool dv_space = ((g_search_candidate_enum && !t_rollout_narrow) || g_condemn_root_turn < 0)
+                           || HumanPlayActive();
+        const int dv_bucket = !dvcensus::On() ? -1
+                            : HumanPlayActive() ? 5
+                            : g_condemn_root_turn < 0 ? 0
+                            : !g_search_candidate_enum ? 1
+                            : t_rollout_narrow ? 2
+                            : g_rollout_nest > 0 ? 3 : 4;
+        long long dv_fov_base = 0, dv_verse_base = 0;
+        if (dv_bucket >= 0)
+        {
+            dvcensus::g_calls[dv_bucket].fetch_add(1, std::memory_order_relaxed);
+            if (g_condemn_root_turn < 0 && g_rollout_nest > 0)
+            { dvcensus::g_noroot_in_roll.fetch_add(1, std::memory_order_relaxed); }
+        }
         const std::size_t dv_n = actions.size();
         const int me = state.active_player_index;
         bool fv_built = false, fv_noop_built = false, fv_noop = false;
@@ -58684,6 +58759,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             if (!verse && !fov) { continue; }
             if (!actions[i].remand_by.empty() && actions[i].remand_chain_by.empty()
                 && !pp.cant_be_countered) { continue; }
+            if (verse) { ++dv_verse_base; } else { ++dv_fov_base; }
             if (verse)
             {
                 bool untapped = false;
@@ -58767,6 +58843,20 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
         }
         for (auto it = dv_drop.rbegin(); it != dv_drop.rend(); ++it)
         { actions.erase(actions.begin() + static_cast<std::ptrdiff_t>(*it)); }
+        if (dv_bucket >= 0 && (dv_fov_base > 0 || dv_verse_base > 0))
+        {
+            long long fov_out = 0, verse_out = 0;
+            for (const Action& a : actions)
+            {
+                if (a.kind != Action::Kind::CastFromHand || a.def == nullptr) { continue; }
+                if (a.def->params.destroy_opp_enchantments_then_own_if_untapped_land) { ++verse_out; }
+                else if (a.def->params.destroy_up_to_artifacts_enchantments > 0) { ++fov_out; }
+            }
+            dvcensus::g_fov_base[dv_bucket].fetch_add(dv_fov_base, std::memory_order_relaxed);
+            dvcensus::g_fov_out[dv_bucket].fetch_add(fov_out, std::memory_order_relaxed);
+            dvcensus::g_verse_base[dv_bucket].fetch_add(dv_verse_base, std::memory_order_relaxed);
+            dvcensus::g_verse_out[dv_bucket].fetch_add(verse_out, std::memory_order_relaxed);
+        }
     }
 
     // ETB CHOICE AXIS post-pass (AccomplishedAlchemist, 2026-10-18). A choice the card makes AS IT
@@ -87003,9 +87093,9 @@ bool RolloutRunPostMain2ExtraCombats(GameState& state) { return RunPostMain2Extr
 
 // End-of-turn cleanup + start of next turn (untap, draw).
 // Returns false if the player lost on draw (empty library).
-// MTG_ROLLOUT_FAN_NARROW's flag (see RolloutNarrowScope, with the axes): defined up here because the echo
-// block below classifies its cover census by it.
-static thread_local bool t_rollout_narrow = false;
+// MTG_ROLLOUT_FAN_NARROW's flag (see RolloutNarrowScope, with the axes): t_rollout_narrow is defined with
+// CondemnRootTurnGuard, because the echo block below classifies its cover census by it and the destroy-variant
+// post-pass in CollectActions reads it as "beyond the horizon".
 // THE EDGE FOLD (searched echo; defined with the leaf modes): true when this enumeration / boundary belongs to
 // a full-line node whose NEXT turn is a CONSTANT leaf (the no-leaf stand-in, a forced constant leaf). That leaf
 // answers max_turns+1 for every state, so the next upkeep's echo answer cannot move any value the node

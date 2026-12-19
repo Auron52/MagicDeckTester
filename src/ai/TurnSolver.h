@@ -3300,6 +3300,21 @@ public:
     // Unit-test seam: enter (+1) / leave (-1) a horizon playout's nest, so InRolloutPlayout() reads true for code
     // unit-tested outside a real playout (test_line_keep_rock.cpp, MTG_LKR_PLAYOUT_OFF). Never called by the engine.
     static void              RolloutNestAdjustForTest(int delta);
+    // Unit-test seam: the frame a horizon playout runs under, for code unit-tested outside a real search. Opens the
+    // root-turn marker at `root_turn` when none is open (as the outermost solve's CondemnRootTurnGuard does) and one
+    // playout nest level; `tail` also arms the full-depth search's tail-rollout flag (RolloutNarrowScope: beyond the
+    // horizon), false is a SolveWithLookahead root's own rollout (inside the window). Never constructed by the engine.
+    class PlayoutFrameForTest
+    {
+    public:
+        PlayoutFrameForTest(int root_turn, bool tail);
+        ~PlayoutFrameForTest();
+        PlayoutFrameForTest(const PlayoutFrameForTest&) = delete;
+        PlayoutFrameForTest& operator=(const PlayoutFrameForTest&) = delete;
+    private:
+        int  m_prev_root;
+        bool m_prev_tail;
+    };
     // True inside the depth-0 executor's greedy pick (a GreedyPermit(D0Runner) is live) -- the
     // doctrine's other permitted greedy site, so likewise not owed completeness.
     static bool              InD0Runner();

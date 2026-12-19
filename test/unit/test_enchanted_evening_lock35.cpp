@@ -612,6 +612,49 @@ TEST_CASE("EnchantedEveningProvider: Force of Vigor never targets our own perman
     }
 }
 
+// The target-set fan is a SEARCH-WINDOW axis only (duel K16 2026-12-19). The full-depth search's tail rollout runs
+// beyond the horizon: its per-turn lookahead enumeration casts Force of Vigor UNPINNED (the provider's beyond-horizon
+// pick), as Solve's greedy collect does. Before the fix it fanned every target set there (g_search_candidate_enum is
+// true at every EnumeratePlans call), which against a Prevent Damage board under Enchanted Evening was ~465 sets per
+// FoV inside one horizon-playout enumeration. A SolveWithLookahead root's own rollout is inside the window and keeps
+// every set; so does the decision space outside any playout.
+TEST_CASE("Force of Vigor target sets fan inside the search window only; the tail rollout casts it unpinned")
+{
+    static const EnchantedEveningProvider ee_prov;
+    GameState f = L5Board();
+    f.m_provider = &ee_prov;
+    L5Put(f, kEE, 51);
+    for (int k = 0; k < 4; ++k) { L5Put(f, "Forest", 101 + k); }
+    L5Put(f, "Forest", 100001, 1);
+    L5Put(f, "Plains", 100002, 1);
+    L5Spawn(f, 2, 600001);
+    RefreshTypeStatics(f);
+    f.players[0].hand.push_back(L5Card(kFoV, 30));
+    const std::set<std::string> window = L5Pins(TurnSolver::EnumerateMainPlans(f, true), kFoV);
+    CHECK(window.size() == 6);                                  // 3 opposing singles + their 3 pairs
+    CHECK(window.count("") == 0);                               // the window carries no unpinned cast
+    {
+        const TurnSolver::PlayoutFrameForTest in_window(f.TurnSeq(), /*tail=*/false);
+        CHECK(L5Pins(TurnSolver::EnumerateMainPlans(f, true), kFoV) == window);
+    }
+    std::vector<TurnSolver::Plan> tail_plans;
+    {
+        const TurnSolver::PlayoutFrameForTest tail(f.TurnSeq(), /*tail=*/true);
+        tail_plans = TurnSolver::EnumerateMainPlans(f, true);
+    }
+    CHECK(L5Pins(tail_plans, kFoV) == std::set<std::string>{ "" });   // one unpinned cast, no fan
+    // The unpinned cast resolves on the provider's beyond-horizon pick: two opposing targets, none of ours.
+    const std::optional<TurnSolver::Plan> unpinned = L5Plan(tail_plans, kFoV, "");
+    REQUIRE(unpinned.has_value());
+    GameState r = f;
+    TurnSolver::ApplyPlan(r, *unpinned, true);
+    CHECK(L5Count(r, 1) == 1);
+    CHECK(L5Find(r, 51) != nullptr);
+    CHECK(L5InGy(r, 0, 30));
+    // Outside any playout the decision space is unchanged.
+    CHECK(L5Pins(TurnSolver::EnumerateMainPlans(f, true), kFoV) == window);
+}
+
 // Calming Verse under EnchantedEveningProvider (2026-11-29): the no-op cast (no enchantment on either side) is a sound
 // fold; SWEEP-SELF is never offered (USER rule: always cast with every land tapped); KEEP stays whenever it hits an
 // opposing enchantment; the idle pass stays.
