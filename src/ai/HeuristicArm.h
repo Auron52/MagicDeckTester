@@ -1170,6 +1170,8 @@ enum Slot : int
     DUEL_DELUGE_CYCLE,        // MTG_DUEL_DELUGE_CYCLE  review set 1 WP-C1 follow-up, Cyclone in a DUEL only: the goldfish CYCLER RULE ("I like to keep Street Wraith for Cyclone when that is an option") drops the free creature cycler (Street Wraith) from a plan's cycle seed while a Cyclone is in hand; in a duel that removed the only line to a Toxic Deluge KNOWN on top of the library (C1ALL__006 R5: a Ponder kept Wraith over Deluge, EE had 11 power on board, no Wave, Cyclone at 14 life with {2}{B} open). The duel class re-admits the free cycler when the known top card is a Deluge, an opposing creature exists and the power read rates the Deluge live. A restriction widened by one option; the search branches. USER 2026-12-20: "we cannot leave those heuristics as-is for 1v1." DEFAULT OFF until the A/B; =1 -> admitted
     NC_REDRAW_SEEN,           // MTG_NC_REDRAW_SEEN  review set 1 WP-C1 follow-up, NON-CLAIRVOYANT play (duel NC / the blind search): the post-draw re-decision (MTG_NC_REDRAW) skipped a draw whose card was KNOWN by the library mask, but a Ponder places the cards it looks at and draws the top one inside ONE resolution, so the drawn card is mask-known yet was never seen by the decision that cast the Ponder (it searched a sampled library). Now a draw counts as new information unless its card was known WHEN THE POLICY LAST DECIDED (Library::UnknownDrawScope::SeenAtDecision). C1ALL__006 R5: the Ponder-order chooser kept Street Wraith over Toxic Deluge FOR the line cycle-Wraith-then-Deluge, and the phase ended without a decision. A completeness fix (a decision point that was missing), DEFAULT ON; =0 restores the mask-only rule (A/B and identity checks)
     DUEL_FETCH_DEFER,         // MTG_DUEL_FETCH_DEFER  DUEL-FETCH (USER 2026-12-20): on a duel side a fetch takes the BASIC and defers the shock dual when the colours the dual adds are covered elsewhere (board, a land in hand, a remaining fetch that can reach them) and those sources pay the hand's pips as well as the dual-now plan would, turn by turn (duelprov::DuelFetchDeferBasic). Duel only; goldfish byte-identical. DEFAULT OFF (a heuristic restriction: A/B + the USER's per-deck approval)
+    EE_LANDDROP_P1,           // MTG_EE_LANDDROP_P1        Enchanted Evening DUEL land-drop prune, arm P1 (USER suggestion 2026-12-19; MEASUREMENT ONLY, adoption is the USER's): while EE holds a land and has made no land drop this turn (exceptions: an opponent with hand disruption, enough mana out), the no-land CAST plans are dropped (DecisionProvider::NoLandPlanDominated); the pure idle pass stays offered at every root. Default OFF
+    EE_LANDDROP_P2,           // MTG_EE_LANDDROP_P2        ...arm P2: P1 AND the pure no-land idle pass is not offered while a land-drop plan is (DecisionProvider::LandDropBeforeIdlePass). CONFLICTS with the CLAUDE.md hard rule "DO NOTHING MORE IS ALWAYS AN OPTION" as worded: built only to measure, adoption is a USER question. Default OFF
     COUNT
 };
 
@@ -2284,6 +2286,8 @@ inline const char* Name(int slot)
         "MTG_DUEL_DELUGE_CYCLE",
         "MTG_NC_REDRAW_SEEN",
         "MTG_DUEL_FETCH_DEFER",
+        "MTG_EE_LANDDROP_P1",
+        "MTG_EE_LANDDROP_P2",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).
