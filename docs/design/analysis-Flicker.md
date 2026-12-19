@@ -824,7 +824,11 @@ hand without being able to replay immediately) seems like a waste."* (amending t
   No game of either set holds the bounce line (a Thragtusk on board, a Channeler and 8 mana); units move in a few games
   (d5 gi 5 1.98M -> 1.12M, d3 gi 6 +0.6%). Wall (9:52 d3, 28:26 d5) was measured with the host at load ~35-39 on 24
   cores (the other container); units are the comparison.
-- SPOT_PENDING
+- Spot-check (100 games, seed 5101, d3 b20, `--ignore-play-profile`, full logs ignoring `runId`): **Flicker, Keep Mana,
+  Boars, Melira Pod, Eldrazi Displacer Flicker (vs `perf2/spot-i17`) and Sea Creatures, Blood Sun (vs `fix28/spot-new`):
+  all 700 logs identical** (6.44, 5.81, 4.76, 4.62, 4.15, 5.67, 5.35); 0 `[fd-diverge]` in Flicker. Keep Mana shares the
+  post-combat tail and Boars / Sea Creatures / Blood Sun set `deck_has_cast_target_trigger` (the split's new gate): no
+  move. Outputs `build/scratch/flicker/i29/` (scen.log, d3, d5, spot); chain `logs/flicker/i29-chain.sh`.
 
 ## Approved deferrals
 
