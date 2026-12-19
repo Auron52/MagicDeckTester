@@ -109407,110 +109407,15 @@ static bool CrackPutsUntappedLand(const CardDefinition& d)
     return !spec.tapped && spec.count - spec.to_hand >= 1;
 }
 
-// `plans` = EnumeratePlans(copy); `state` = the board before this enumeration's land drop (it decides
-// which sources are HELD -- a fetch played by this very drop is FetchCrackOnPlayOffered's business).
-// Appends the crack-first plans to `plans`.
-static void AppendHeldFetchCrackFirstPlans(const GameState& state, const GameState& copy, bool is_pre_combat,
-                                           std::vector<TurnSolver::Plan>& plans)
-{
-    // TOP-LEVEL lists only: a breakpoint continuation's activations keep the trailing order (its apply has
-    // no pre-cast pass -- ApplyPlanDirect arms the positions for the top-level plan's section only), so a
-    // crack-first continuation would crack after its casts. (The residual hole: docs/design/
-    // held-fetch-crack-then-cast-hole.md, "What is left".)
-    if (!copy.deck_has_land_search || g_bp_enum_depth != 0 || HumanPlayActive() || !HeldFetchCrackFirstOn())
-    { return; }
-    const int me = copy.active_player_index;
-    auto held = [&](int num)
-    {
-        for (const Permanent& q : state.battlefield)
-        { if (q.card.m_number == num && q.controller_index == me) { return true; } }
-        return false;
-    };
-    // One crack TEMPLATE per held source name, taken from the actions the enumerator itself emitted on
-    // `copy` -- so the activation's legality (life, the dominated-crack gates, any provider prune) is
-    // exactly the base enumeration's: a source it does not offer is not cracked first either.
-    std::vector<std::pair<std::string, Action>> tmpl;
-    for (const TurnSolver::Plan& p : plans)
-    {
-        for (const Action& a : p.actions)
-        {
-            if (!TurnSolver::IsLandSearchActivation(a) || a.def == nullptr
-                || a.ability_mode != Action::AbilityMode::SacLandSearch || !CrackPutsUntappedLand(*a.def)
-                || !held(a.sac_source_id)) { continue; }
-            const std::string nm = a.card_name.str();
-            bool seen = false;
-            for (const auto& e : tmpl) { if (e.first == nm) { seen = true; break; } }
-            if (!seen) { tmpl.emplace_back(nm, a); }
-        }
-    }
-    if (tmpl.empty()) { return; }
-    // The cracks below are hypothetical (enumeration), like every trial apply: no play event, no chooser
-    // (EnumerateM2PlansBody is not itself under a pause).
-    RevealLogPause _rlp;
-    std::sort(tmpl.begin(), tmpl.end(), [](const auto& x, const auto& y) { return x.first < y.first; });
-    std::vector<TurnSolver::Plan> out;
-    std::vector<Action> prefix;
-    std::vector<int> pins;
-    // Sources are taken in name order (min_t) so a pair of cracks is one ordering, never both.
-    std::function<void(const GameState&, std::size_t)> expand = [&](const GameState& cur, std::size_t min_t)
-    {
-        for (std::size_t t = min_t; t < tmpl.size(); ++t)
-        {
-            int num = 0;
-            for (const Permanent& q : cur.battlefield)
-            {
-                if (q.controller_index != me || q.tapped || q.card.m_name.str() != tmpl[t].first) { continue; }
-                if (!held(q.card.m_number) || !CanTapNow(q, cur.battlefield)) { continue; }
-                if (!PermAbilitySourceLive(cur, me, q.card.m_number, tmpl[t].second.ability_mode)) { continue; }
-                num = q.card.m_number;
-                break;
-            }
-            if (num == 0) { continue; }
-            Action act = tmpl[t].second;
-            act.sac_source_id = num;
-            const int w = std::max<int>(1, static_cast<int>(
-                LandSearchPicksMemo(cur, me, LandSearchSpecOf(act.def->params)).size()));
-            for (int k = 0; k < w; ++k)
-            {
-                GameState next = cur;
-                {
-                    const std::vector<int> pin{ k };
-                    ScriptedLandSearch _sls(pin);
-                    TurnSolver::ApplyLandSearchActs(next, std::vector<Action>{ act });
-                }
-                bool cracked = true;
-                for (const Permanent& q : next.battlefield) { if (q.card.m_number == num) { cracked = false; break; } }
-                if (!cracked) { continue; }   // stranded (nothing paid it): the apply would do nothing either
-                prefix.push_back(act);
-                pins.push_back(k);
-                std::vector<TurnSolver::Plan> sub = EnumeratePlans(next, is_pre_combat);
-                for (TurnSolver::Plan& p2 : sub)
-                {
-                    if (p2.actions.empty()) { continue; }   // == the trailing-crack plan (identity fold)
-                    if (p2.land_search_act_slot != -1 || !p2.land_search_pins.empty()) { continue; }   // never set pre-axes
-                    int more = 0;
-                    for (const Action& a : p2.actions) { if (TurnSolver::IsLandSearchActivation(a)) { ++more; } }
-                    TurnSolver::Plan v = std::move(p2);
-                    v.actions.insert(v.actions.begin(), prefix.begin(), prefix.end());
-                    v.land_search_act_slot = more == 0
-                        ? TurnSolver::kLandSlotFirst
-                        : TurnSolver::LandSearchActSlotForMask((1 << prefix.size()) - 1);
-                    // Pick 0 == the provider's front == an absent entry: trailing zeros are dropped, so the
-                    // all-front plan stays a BASE for every other axis (land_search_pins empty).
-                    v.land_search_pins = pins;
-                    while (!v.land_search_pins.empty() && v.land_search_pins.back() == 0)
-                    { v.land_search_pins.pop_back(); }
-                    out.push_back(std::move(v));
-                }
-                expand(next, t);   // a further held source (this name's next copy included) before the casts
-                prefix.pop_back();
-                pins.pop_back();
-            }
-        }
-    };
-    expand(copy, 0);
-    plans.insert(plans.end(), std::make_move_iterator(out.begin()), std::make_move_iterator(out.end()));
-}
+// AppendHeldFetchCrackFirstPlans (the Spirits E1 pass above) was DELETED 2026-12-19 (wip/duel-k16-mem;
+// logs/duel/k16-stuck/mem-findings.md). It ran AFTER EnumeratePlans on the same board and, for every held-crack
+// prefix, re-ran EnumeratePlans -- whose CRACK-FIRST ROOTS (EnumeratePlansCrackFirst, Boars 2026-11-14) already
+// crack every live untapped-land fetch first, one per pick, recursively, held or just dropped -- and kept the
+// base plans of each re-run under a second slot encoding (kLandSlotFirst vs the roots' pre-cast mask). Every plan it
+// added applied to the same board as a root plan: an identity fold, deleted. Keeping it cost one full
+// crack-first subtree per held prefix and the duplicate list: 61% of the 3.4M plans (>10 GB) one playout
+// enumeration materialised in the K16 duel E315H (Enchanted Evening, two Force of Vigor, three held fetches).
+// Nothing is unfindable: the roots cover every held source, every pick and every multi-crack set.
 
 // Mill fetch timing is a provider-owned one-option rule, rather than a search
 // over a known post-shuffle draw. A crack remains when its extra mana (or the
@@ -109622,7 +109527,7 @@ static void PreferMillFetchHold(const GameState& state, std::vector<TurnSolver::
 //  * a fetch cracked ON PLAY when the held fetch (the same land drop, no target) makes the same actions, and a plan that
 //    cracks a fetch already on the battlefield when the same plan without the crack exists (the pass counts as the
 //    empty twin) -- an unneeded crack waits for the end of the opponent's turn (DuelRunner.cpp, the real game's crack
-//    into a TAPPED land; the lookahead cracks a held fetch when a later line needs it: AppendHeldFetchCrackFirstPlans).
+//    into a TAPPED land; the lookahead cracks a held fetch when a later line needs it: EnumeratePlansCrackFirst).
 // Actions are compared as Mill's timing rule compares them (PreferMillFetchHold): the plan's signature, casts of cards
 // drawn inside the plan removed -- so a fetch's shuffle or a mid-plan draw is never the evidence that the land was
 // needed. Known model limits (results doc section 13): a fetched shock still pays when the crack is needed for a
@@ -109683,7 +109588,7 @@ static void DuelLandTimingFold(const GameState& state, bool is_pre_combat, std::
                           && !TurnSolver::InBpContinuation();
     // AN EXTRA LAND DROP STILL OPEN AFTER THE PLAN (Exploration; duel-critter agent, 2026-12-06). A Plan carries ONE
     // land drop: the second is reached only through the site-10 continuation (TurnSolver::LandDropNewlyOpen), and a
-    // continuation cannot crack a held fetch BEFORE its casts (AppendHeldFetchCrackFirstPlans is top-level only:
+    // continuation cannot crack a held fetch BEFORE its casts (the crack-first roots are top-level only:
     // docs/design/held-fetch-crack-then-cast-hole.md, "What is left"). So when this plan's section can open that
     // continuation, a crack (on play or of a held fetch) or a paid shock whose mana this section does not use may be
     // exactly what the continuation needs ("the earliest legal time prior to when we need it" -- the need is in the
@@ -109779,9 +109684,8 @@ static void PreAxesProviderPlanListFilter(const GameState& state, bool is_pre_co
 static std::vector<TurnSolver::Plan> EnumerateM2PlansBody(const GameState& state, PbLazyLayout* pb_lazy = nullptr)
 {
     std::vector<TurnSolver::Plan> plans = EnumeratePlans(state, false);
-    // The post-combat main's crack-first plans of every held untapped-land fetch (no land drop here: the board
-    // is its own pre-drop state). See AppendHeldFetchCrackFirstPlans.
-    AppendHeldFetchCrackFirstPlans(state, state, /*is_pre_combat=*/false, plans);
+    // The post-combat main's crack-first plans of every held untapped-land fetch are EnumeratePlans' own
+    // crack-first roots (EnumeratePlansCrackFirst).
     PreferMillFetchHold(state, plans);
     DuelLandTimingFold(state, /*is_pre_combat=*/false, plans);
     // Wave-0 bp_choice variants BEFORE the axes, mirroring the m1 host's order
@@ -110888,9 +110792,8 @@ static std::vector<TurnSolver::Plan> EnumeratePlansWithLandUncachedBody(const Ga
         // back to greedy land play for these searched plans. Human play: still offer Land's Edge
         // as a standalone line here (this is the post-Treasure-Hunt breakpoint, drop already used).
         std::vector<TurnSolver::Plan> plans = EnumeratePlans(state, is_pre_combat);
-        // The held fetch can crack before a cast in either main, even when the
-        // turn's land drop is already spent (Mill's post-draw re-solve included).
-        AppendHeldFetchCrackFirstPlans(state, state, is_pre_combat, plans);
+        // A held fetch can crack before a cast in either main, even when the turn's land drop is already spent
+        // (Mill's post-draw re-solve included): EnumeratePlans' crack-first roots (EnumeratePlansCrackFirst).
         AppendHumanPlayLandsEdgePlans(state, plans);
         AppendHumanPlayDigPlans(state, plans);
         for (TurnSolver::Plan& p : plans) { p.land_decided = true; }
@@ -111531,8 +111434,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansWithLandUncachedBody(const Ga
         std::vector<TurnSolver::Plan> plans;
         {
             KarooDropEnumScope _kd(karoo_drop, karoo_num);   // the host signature reads it (EnumeratePlans)
-            plans = EnumeratePlans(copy, is_pre_combat);
-            AppendHeldFetchCrackFirstPlans(state, copy, is_pre_combat, plans);
+            plans = EnumeratePlans(copy, is_pre_combat);   // crack-first roots included (held fetches too)
         }
         for (TurnSolver::Plan& p : plans)
         {

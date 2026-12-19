@@ -1,8 +1,10 @@
 // The HELD-fetch crack-then-cast hole (Spirits integrator E1, 2026-11-13;
 // docs/design/held-fetch-crack-then-cast-hole.md). A Flooded Strand held on the battlefield from an
 // earlier turn must be crackable to fund a cast in the SAME main: the enumerator prices those casts on
-// the post-crack board (AppendHeldFetchCrackFirstPlans) and emits them with the crack in the pre-cast
-// pass (Plan::land_search_act_slot 0 / the pre-cast subset) and the pick pinned (land_search_pins).
+// the post-crack board (EnumeratePlans' crack-first roots, EnumeratePlansCrackFirst; the older
+// AppendHeldFetchCrackFirstPlans pass duplicated them and was deleted 2026-12-19) and emits them with the
+// crack in the pre-cast pass (the pre-cast mask of Plan::land_search_act_slot) and the pick pinned
+// (land_search_pins).
 // ApplyPlan runs the same ApplyPlanDirect path the rollout uses; AIEngine::TakeTurn's pre-cast twin
 // is exercised end to end by test/scenarios/spirits_held_strand_crack_then_cast.json and
 // spirits_two_held_strands_crack_then_cast.json (both at --budget-ms 0).
@@ -141,4 +143,41 @@ TEST_CASE("Held Strand with nothing to fund: no crack-first plan is emitted for 
         if (p.land_search_act_slot == TurnSolver::kLandSlotFirst && CountCracks(p) == static_cast<int>(p.actions.size()))
         { CHECK_MESSAGE(false, "a crack-only plan carries the pre-cast slot"); }
     }
+}
+
+TEST_CASE("Held Strand: the crack-then-cast line is enumerated ONCE (no second crack-first pass duplicating the roots)")
+{
+    // Two passes used to emit this line: the crack-first ROOTS inside EnumeratePlans (EnumeratePlansCrackFirst) and
+    // the older held-fetch pass (AppendHeldFetchCrackFirstPlans), which re-ran EnumeratePlans -- roots included --
+    // on every held-crack prefix and kept the copies under a different slot encoding (kLandSlotFirst vs the
+    // pre-cast mask). The copies applied to the same board, so they were pure duplicates; on a wide board
+    // (Enchanted Evening + two Force of Vigor + three held fetches, K16 duel E315H) the duplicates were 61% of a
+    // 3.4M-plan list that took the process past its 10 GB RSS cap. Each crack-first line must appear once.
+    GameState s = HfBoard({"Plains", "Plains", "Flooded Strand"});
+    const SpiritsProvider prov;
+    s.m_provider = &prov;
+    int n = 0;
+    for (const TurnSolver::Plan& p : TurnSolver::EnumerateMainPlans(s, /*is_pre_combat=*/true))
+    {
+        if (!CastsCaptain(p) || CountCracks(p) != 1) { continue; }
+        GameState g = s;
+        TurnSolver::ApplyPlan(g, p, /*is_pre_combat=*/true);
+        if (OnBattlefield(g, "Drogskol Captain") && OnBattlefield(g, "Island")) { ++n; }
+    }
+    CHECK(n == 1);
+
+    // Two held Strands (Plains + Strand + Strand): the Captain needs BOTH cracks (an Island and a second white
+    // source). The roots emit the two pick orders, Island-then-Plains and Plains-then-Island (one canonical source
+    // order, every pick searched); the deleted pass added a second copy of each (4 lines).
+    GameState s2 = HfBoard({"Plains", "Flooded Strand", "Flooded Strand"});
+    s2.m_provider = &prov;
+    int two = 0;
+    for (const TurnSolver::Plan& p : TurnSolver::EnumerateMainPlans(s2, /*is_pre_combat=*/true))
+    {
+        if (!CastsCaptain(p)) { continue; }
+        GameState g = s2;
+        TurnSolver::ApplyPlan(g, p, /*is_pre_combat=*/true);
+        if (OnBattlefield(g, "Drogskol Captain") && CountCracks(p) == 2) { ++two; }
+    }
+    CHECK(two == 2);
 }
