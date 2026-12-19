@@ -69016,9 +69016,12 @@ inline void FireBounceTriggerInstance(GameState& state, int controller, const Ca
 //         it): the passive goldfish opponent's permanents (spawned creature tokens; it never casts) never attack, block
 //         or are read by anything we do, a bounced spawn ceases to exist, so "bounce theirs" changes nothing for us,
 //         and drawing (always a mode here) is never worse short of decking. NOT a proven dominance (no decline mode).
-//       - THE BOUNCE MODE DROPPED (USER RULING 2026-12-18, a USER-ruled heuristic prune; MTG_UNPRUNE=channelerbounce
-//         restores it, and then the two folds above apply): "we should only be testing the draw and bird options". The
-//         search offers Draw and Bird for every instance (main phase and end step); human play still offers all three.
+//       - THE BOUNCE MODE RESTRICTED (USER RULINGS 2026-12-18 and 2026-12-19, item 29; MTG_UNPRUNE=channelerbounce
+//         restores every target, and then the two folds above apply): "we should only be testing the draw and bird
+//         options", amended to the one bounce line that can pay: an OWN permanent with a leaves-the-battlefield payoff
+//         (Thragtusk) whose recast the available mana pays now -- DecisionProvider::EtbChooseOneBounceAdmits. The
+//         attack-first timing ("attack -> bounce -> replay") is the post-combat pin on the Channeler cast (TurnSolver,
+//         EtbChooseOnePostCombatPin). Human play still offers all three modes over every legal target.
 //     Options are ordered by DecisionProvider::EtbChooseOneOrder (order / restrict only; the playout's FRONT beyond the
 //     horizon: Draw, Bird, own nontoken permanents cheapest first, own tokens, opponent's).
 //   * THE SEARCHED PICK: a rank into that list, clamped (duplicate-not-whiff).
@@ -69073,12 +69076,15 @@ inline void EtbChooseOneOptions(const GameState& s, int controller, int src_numb
     opts.clear();
     if (p.etb_choose_draw > 0) { opts.push_back(kEtbChooseDraw); }
     if (p.etb_choose_token_power > 0 || p.etb_choose_token_toughness > 0) { opts.push_back(kEtbChooseToken); }
-    // USER ruling 2026-12-18: the search tests only Draw and Bird (see the header); never empties a list that has a mode.
-    if (p.etb_choose_bounce_other_nonland && !(fold && !opts.empty() && !DecisionUnpruned(UnprunedGate::ChannelerBounce)))
+    // USER rulings 2026-12-18 / 2026-12-19 (item 29): the search's bounce targets are the provider's restriction
+    // (DecisionProvider::EtbChooseOneBounceAdmits: an own LTB-payoff permanent recastable now); never empties a list
+    // that has a mode.
+    if (p.etb_choose_bounce_other_nonland)
     {
         const bool drop_opp = fold && !opts.empty() && !DecisionUnpruned(UnprunedGate::ChannelerOpp);
+        const DecisionProvider* bounce_prov = (fold && !opts.empty()) ? &ResolveProvider(s) : nullptr;
         std::vector<int> linked;
-        if (fold) { LandfallTargetLinks(s, linked); }
+        bool linked_ready = false;   // LandfallTargetLinks only once a target is admitted (most instances admit none)
         struct Member { int idx; std::uint64_t key; bool keyed; int bits; };
         std::vector<Member> mem;
         for (int i = 0; i < static_cast<int>(s.battlefield.size()); ++i)
@@ -69086,7 +69092,9 @@ inline void EtbChooseOneOptions(const GameState& s, int controller, int src_numb
             const Permanent& q = s.battlefield[static_cast<std::size_t>(i)];
             if (!EtbChooseBounceLegal(s, controller, src_number, q)) { continue; }
             if (drop_opp && q.controller_index != controller) { continue; }
+            if (bounce_prov != nullptr && !bounce_prov->EtbChooseOneBounceAdmits(s, controller, q)) { continue; }
             Member m{ i, 0, false, VenserRestrictBits(q) };
+            if (fold && !linked_ready) { LandfallTargetLinks(s, linked); linked_ready = true; }
             if (fold && VenserBlinkClassKey(s, q, linked, m.key))
             { m.key ^= 0xC7A6E7ull * (static_cast<std::uint64_t>(q.controller_index) + 1); m.keyed = true; }
             mem.push_back(m);

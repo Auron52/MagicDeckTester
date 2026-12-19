@@ -6762,8 +6762,9 @@ static long long EtbChooseOneAxisWidth(const GameState& state, const TurnSolver:
 {
     if (instances) { *instances = 0; }
     const int me = state.active_player_index;
+    const DecisionProvider& prov = ResolveProvider(state);
     int doublers = 0;
-    long long own = 0, opp = 0;
+    long long own = 0, opp = 0, own_cand = 0;
     for (const Permanent& q : state.battlefield)
     {
         if (q.card.IsLand()) { continue; }
@@ -6772,16 +6773,18 @@ static long long EtbChooseOneAxisWidth(const GameState& state, const TurnSolver:
         if (q.def_absent) { continue; }
         const CardDefinition* d = CardDatabase::Instance().LookupCached(q.card);
         if (d && (d->params.enter_trigger_doubler_mask & kEnterDoublerCreature) != 0) { ++doublers; }
+        if (!q.is_token && prov.EtbChooseOneBounceCandidate(d)) { ++own_cand; }
     }
     int inst = 0;
-    long long added = 0, modes = 0;
+    long long added = 0, modes = 0, added_cand = 0;
     bool bounce = false;
     for (const Action& a : p.actions)
     {
         if (a.kind != Action::Kind::CastFromHand) { continue; }
         const CardDefinition* d = a.def ? a.def : CardDatabase::Instance().LookupInterned(a.card_name);
         if (d == nullptr) { continue; }
-        if (d->card.IsPermanentCard() && !d->card.IsLand()) { added += 2; }
+        if (d->card.IsPermanentCard() && !d->card.IsLand())
+        { added += 2; if (prov.EtbChooseOneBounceCandidate(d)) { ++added_cand; } }
         if (d->params.etb_choose_one)
         {
             inst += 1 + doublers;
@@ -6795,9 +6798,12 @@ static long long EtbChooseOneAxisWidth(const GameState& state, const TurnSolver:
     if (inst == 0) { return 0; }
     if (instances) { *instances = inst; }
     long long w = modes;
-    // The bounce mode is searched only under MTG_UNPRUNE=channelerbounce (USER ruling 2026-12-18; EtbChooseOneOptions).
+    // The bounce mode: every target under MTG_UNPRUNE=channelerbounce (or with no other mode); else only the provider's
+    // candidates (USER rulings 2026-12-18 / 2026-12-19, item 29: an own LTB-payoff permanent -- an upper bound of
+    // DecisionProvider::EtbChooseOneBounceAdmits, which also needs the recast mana).
     if (bounce && (modes == 0 || DecisionUnpruned(UnprunedGate::ChannelerBounce)))
     { w += own + added + (DecisionUnpruned(UnprunedGate::ChannelerOpp) ? opp : 0); }
+    else if (bounce) { w += own_cand + added_cand; }
     return std::max<long long>(1, w);
 }
 
@@ -6927,13 +6933,15 @@ static void AppendRaggaInstanceVariants(const GameState& state, const TurnSolver
 // Used only when the tuple's contributors are Channeler groups and Venser's emblem (the Raggadragga / bounce-trigger
 // digits keep the uniform emitter: no deck holds both kinds). Inert for every deck without an etb_choose_one card.
 static void EtbChooseOneDigitLayout(const GameState& state, const TurnSolver::Plan& p, std::vector<int>& wd,
-                                    std::vector<int>& grp)
+                                    std::vector<int>& grp, std::vector<int>* act = nullptr)
 {
     wd.clear();
     grp.clear();
+    if (act != nullptr) { act->clear(); }
     const int me = state.active_player_index;
+    const DecisionProvider& prov = ResolveProvider(state);
     int doublers = 0;
-    long long own = 0, opp = 0;
+    long long own = 0, opp = 0, own_cand = 0;
     for (const Permanent& q : state.battlefield)
     {
         if (q.card.IsLand()) { continue; }
@@ -6942,17 +6950,26 @@ static void EtbChooseOneDigitLayout(const GameState& state, const TurnSolver::Pl
         if (q.def_absent) { continue; }
         const CardDefinition* d = CardDatabase::Instance().LookupCached(q.card);
         if (d && (d->params.enter_trigger_doubler_mask & kEnterDoublerCreature) != 0) { ++doublers; }
+        if (!q.is_token && prov.EtbChooseOneBounceCandidate(d)) { ++own_cand; }
     }
     const int emblems = state.players[static_cast<std::size_t>(me)].emblem_spell_cast_exile;
     const long long em_w = emblems > 0 ? VenserEmblemAxisWidth(state, p) : 0;
     const bool opp_open = DecisionUnpruned(UnprunedGate::ChannelerOpp);
-    long long cast_before = 0;   // nonland permanents the plan cast before this action
+    long long cast_before = 0;        // nonland permanents the plan cast before this action
+    long long cand_cast_before = 0;   // ...of them, the provider's bounce candidates (item 29)
     int g = 0;
-    for (const Action& a : p.actions)
+    for (std::size_t ai = 0; ai < p.actions.size(); ++ai)
     {
+        const Action& a = p.actions[ai];
         if (a.kind != Action::Kind::CastFromHand && a.kind != Action::Kind::CastFromGraveyard) { continue; }
         if (em_w > 0)
-        { for (int e = 0; e < emblems; ++e) { wd.push_back(static_cast<int>(std::min<long long>(em_w, 1 << 20))); grp.push_back(g++); } }
+        {
+            for (int e = 0; e < emblems; ++e)
+            {
+                wd.push_back(static_cast<int>(std::min<long long>(em_w, 1 << 20))); grp.push_back(g++);
+                if (act != nullptr) { act->push_back(-1); }   // an emblem digit (fired at the cast, not the entry)
+            }
+        }
         const CardDefinition* d = a.def ? a.def : CardDatabase::Instance().LookupInterned(a.card_name);
         if (d == nullptr) { continue; }
         if (a.kind == Action::Kind::CastFromHand && d->params.etb_choose_one)
@@ -6962,11 +6979,14 @@ static void EtbChooseOneDigitLayout(const GameState& state, const TurnSolver::Pl
             long long w = (cp.etb_choose_draw > 0 ? 1 : 0) + (token_mode ? 1 : 0);
             if (cp.etb_choose_bounce_other_nonland && (w == 0 || DecisionUnpruned(UnprunedGate::ChannelerBounce)))
             { w += own + 2 * cast_before + (token_mode ? 1 : 0) + (opp_open ? opp : 0); }
+            else if (cp.etb_choose_bounce_other_nonland) { w += own_cand + cand_cast_before; }   // item 29 (see AxisWidth)
             const int wi = static_cast<int>(std::max<long long>(1, std::min<long long>(w, 1 << 20)));
-            for (int i = 0; i < 1 + doublers; ++i) { wd.push_back(wi); grp.push_back(g); }
+            for (int i = 0; i < 1 + doublers; ++i)
+            { wd.push_back(wi); grp.push_back(g); if (act != nullptr) { act->push_back(static_cast<int>(ai)); } }
             ++g;
         }
-        if (d->card.IsPermanentCard() && !d->card.IsLand()) { ++cast_before; }
+        if (d->card.IsPermanentCard() && !d->card.IsLand())
+        { ++cast_before; if (prov.EtbChooseOneBounceCandidate(d)) { ++cand_cast_before; } }
         if ((d->params.enter_trigger_doubler_mask & kEnterDoublerCreature) != 0) { ++doublers; }
     }
 }
@@ -6978,6 +6998,42 @@ static void EtbChooseOneDigitLayout(const GameState& state, const TurnSolver::Pl
 static void AppendEtbChooseLayoutVariants(const GameState& state, const TurnSolver::Plan& p, const std::vector<int>& wd,
                                           const std::vector<int>& grp, std::vector<TurnSolver::Plan>& extra)
 { AppendCttTupleVariants(state, p, wd, &grp, extra, /*observe_cap=*/false); }
+
+// THE POST-COMBAT PIN'S EMITTER (Flicker item 29; EtbChooseOnePostCombatPin). For each tuple variant just emitted (extra
+// [n0, end)) whose LAST Channeler cast's instances pick a rank past its non-bounce modes (a bounce -- the provider admits
+// only an own LTB-payoff permanent recastable now, DecisionProvider::EtbChooseOneBounceAdmits), ONE more variant: the
+// same plan with that cast pinned post-combat (attack first, then bounce + replay). The precombat variant stays (both
+// timings searched). Only that cast's instances may end the tuple (an emblem digit or a later Channeler after it would
+// need a re-split of the head's digits; no Flicker line reaches 11 mana for two Channelers and a replay). Not in human
+// play (the viewer keeps its two mains) and not on a deck that plays a full main 2 (its main 2 already offers the cast).
+static void AppendEtbChoosePostCombatVariants(const GameState& state, const TurnSolver::Plan& p,
+                                              const std::vector<int>& act, std::size_t n0,
+                                              std::vector<TurnSolver::Plan>& extra)
+{
+    if (extra.size() <= n0 || act.empty() || state.uses_second_main || HumanPlayActive()) { return; }
+    const int n = static_cast<int>(act.size());
+    const int ai = act[static_cast<std::size_t>(n - 1)];
+    if (ai < 0 || ai >= static_cast<int>(p.actions.size())) { return; }
+    const Action& ca = p.actions[static_cast<std::size_t>(ai)];
+    if (ca.kind != Action::Kind::CastFromHand || ca.chosen_x != 0) { return; }
+    const CardDefinition* d = ca.def ? ca.def : CardDatabase::Instance().LookupInterned(ca.card_name);
+    if (d == nullptr || !d->params.etb_choose_one || !d->params.etb_choose_bounce_other_nonland) { return; }
+    int h = n - 1;
+    while (h > 0 && act[static_cast<std::size_t>(h - 1)] == ai) { --h; }
+    const int modes = (d->params.etb_choose_draw > 0 ? 1 : 0)
+                    + ((d->params.etb_choose_token_power > 0 || d->params.etb_choose_token_toughness > 0) ? 1 : 0);
+    const std::size_t n1 = extra.size();
+    for (std::size_t i = n0; i < n1; ++i)
+    {
+        const std::int64_t k = extra[i].cast_trigger_target_choice;
+        bool bounce = false;
+        for (int j = h; j < n && !bounce; ++j) { if (CttTupleDigitOrPast(k, j) >= modes) { bounce = true; } }
+        if (!bounce) { continue; }
+        TurnSolver::Plan v = extra[i];
+        v.actions[static_cast<std::size_t>(ai)].chosen_x = 2 + h;
+        extra.push_back(std::move(v));
+    }
+}
 
 static bool BpSiteAddedMana(const GameState& state)
 {
@@ -43371,21 +43427,98 @@ static std::uint64_t M2TailActionKey(const Action& a)
 std::uint64_t M2TailKeyOf(const M2DeferredTail& t) { return t.key; }
 bool M2TailPendingThisTurn(const GameState& s) { return s.m2_tail != nullptr && s.m2_tail->turn_seq == s.TurnSeq(); }
 
+// AETHER CHANNELER'S POST-COMBAT PIN (Flicker item 29; USER 2026-12-19: "the attack -> bounce -> replay Thragtusk line").
+// A SEARCHED timing variant of a Channeler cast whose tuple digits bounce (emitted beside the precombat plan in
+// AppendSubdecisionAxes, never instead of it): Action::chosen_x = 2 + h on the CastFromHand of an etb_choose_one card,
+// where h = the cast-trigger tuple digits that fire BEFORE this cast's instances (its instances are the tuple's LAST
+// digits). SplitPostCombatTail moves the cast to the post-combat tail (the KeepMana route: SimulateCombat's end in the
+// rollout, the executor's main 2), so the bounced permanent attacks first and its recast (the site-10 continuation)
+// resolves after combat. Returns h, or -1 for an unpinned action. chosen_x is otherwise unread on such a cast (no {X}).
+static int EtbChooseOnePostCombatPin(const Action& a)
+{
+    if (a.kind != Action::Kind::CastFromHand || a.chosen_x < 2) { return -1; }
+    const CardDefinition* d = a.def ? a.def : CardDatabase::Instance().LookupInterned(a.card_name);
+    return (d != nullptr && d->params.etb_choose_one) ? a.chosen_x - 2 : -1;
+}
+static bool PlanHasEtbChoosePostPin(const GameState& s, const TurnSolver::Plan& plan)
+{
+    if (!s.deck_has_cast_target_trigger || HumanPlayActive()) { return false; }
+    for (const Action& a : plan.actions) { if (EtbChooseOnePostCombatPin(a) >= 0) { return true; } }
+    return false;
+}
+// Digits [from, from + count) of a packed cast-trigger tuple (count < 0: to the end), repacked in the SAME format (V1: the
+// same B; V2: the same Bw and per-digit narrow / wide flags), digit `from` becoming digit 0. k <= 0 (no pin / all front)
+// is returned as is. The post-combat pin's split: the head keeps digits [0, h), the tail installs [h, end) at its own
+// ordinal (both worlds install a tail's tuple when its apply starts).
+static std::int64_t CttTupleSlice(std::int64_t k, int from, int count)
+{
+    if (k <= 0) { return k; }
+    if (k < kCttV2Marker)
+    {
+        const int b = static_cast<int>(k & 15);
+        if (b <= 0) { return k; }
+        const long long payload = static_cast<long long>(k >> 4);
+        const int shift = b * from;
+        long long out = shift >= 63 ? 0 : (payload >> shift);
+        if (count >= 0 && b * count < 63) { out &= (1LL << (b * count)) - 1; }
+        return out == 0 ? 0 : static_cast<std::int64_t>((out << 4) | b);
+    }
+    const int bw = static_cast<int>(k & 31);
+    const std::int64_t st = (k >> 5) & ((std::int64_t{1} << kCttV2StreamBits) - 1);
+    std::int64_t out = 0;
+    int pos = 0, opos = 0;
+    bool any = false;
+    for (int i = 0; count < 0 || i < from + count; ++i)
+    {
+        if (pos >= kCttV2StreamBits) { break; }
+        const bool wide = ((st >> pos) & 1) != 0;
+        const int nb = wide ? bw : 1;
+        ++pos;
+        if (pos + nb > kCttV2StreamBits) { break; }
+        const std::int64_t v = (st >> pos) & ((std::int64_t{1} << nb) - 1);
+        pos += nb;
+        if (i < from) { continue; }
+        if (wide) { out |= std::int64_t{1} << opos; }
+        ++opos;
+        out |= v << opos;
+        opos += nb;
+        any = any || v != 0;
+    }
+    return any ? (kCttV2Marker | (out << 5) | bw) : 0;
+}
+
 bool TurnSolver::SplitPostCombatTail(const GameState& s, const Plan& plan, Plan& head, Plan& tail)
 {
     const DecisionProvider& prov = ResolveProvider(s);
-    if (!prov.MayDeferToPostCombat() || HumanPlayActive() || plan.actions.empty()) { return false; }
-    bool any = false;
-    for (const Action& a : plan.actions) { if (prov.DefersToPostCombat(s, a)) { any = true; break; } }
+    const bool deck_defers = prov.MayDeferToPostCombat();
+    if ((!deck_defers && !s.deck_has_cast_target_trigger) || HumanPlayActive() || plan.actions.empty()) { return false; }
+    // The first post-combat-pinned Channeler cast (item 29; at most one per plan by construction).
+    int pin_ai = -1, pin_h = -1;
+    for (std::size_t i = 0; i < plan.actions.size(); ++i)
+    {
+        const int h = EtbChooseOnePostCombatPin(plan.actions[i]);
+        if (h >= 0) { pin_ai = static_cast<int>(i); pin_h = h; break; }
+    }
+    auto defers = [&](std::size_t i, const Action& a)
+    { return static_cast<int>(i) == pin_ai || (deck_defers && prov.DefersToPostCombat(s, a)); };
+    bool any = pin_ai >= 0;
+    for (std::size_t i = 0; i < plan.actions.size() && !any; ++i) { if (defers(i, plan.actions[i])) { any = true; } }
     if (!any) { return false; }
     head = plan;
     head.actions.clear();
     tail = plan;
     tail.actions.clear();
-    for (const Action& a : plan.actions)
+    for (std::size_t i = 0; i < plan.actions.size(); ++i)
     {
+        const Action& a = plan.actions[i];
         const bool required_prefix = TurnSolver::IsCollectedOrchardPrefixAction(plan, a);
-        ((!required_prefix && prov.DefersToPostCombat(s, a)) ? tail : head).actions.push_back(a);
+        ((!required_prefix && defers(i, a)) ? tail : head).actions.push_back(a);
+        if (static_cast<int>(i) == pin_ai && !required_prefix) { tail.actions.back().chosen_x = 0; }   // a plain cast now
+    }
+    if (pin_ai >= 0)
+    {
+        head.cast_trigger_target_choice = CttTupleSlice(plan.cast_trigger_target_choice, 0, pin_h);
+        tail.cast_trigger_target_choice = CttTupleSlice(plan.cast_trigger_target_choice, pin_h, -1);
     }
     if (tail.orchard_collection_prefix)
     {
@@ -43419,6 +43552,18 @@ static std::uint64_t M2TailKeyCompute(const M2DeferredTail& t)
     for (const TurnSolver::Plan& seg : t.segments)
     {
         for (const Action& a : seg.actions) { mix(M2TailActionKey(a)); }
+        // A Channeler tail's own tuple (item 29's post-combat pin): two tails that differ only in its modes / targets
+        // resolve differently after combat. Only a tail holding an etb_choose_one cast mixes it (KeepMana's keys are
+        // unchanged).
+        if (seg.cast_trigger_target_choice > 0)
+        {
+            for (const Action& a : seg.actions)
+            {
+                const CardDefinition* d = a.def ? a.def : CardDatabase::Instance().LookupInterned(a.card_name);
+                if (a.kind == Action::Kind::CastFromHand && d != nullptr && d->params.etb_choose_one)
+                { mix(0xC4A77E1ULL ^ static_cast<std::uint64_t>(seg.cast_trigger_target_choice)); break; }
+            }
+        }
         if (seg.orchard_collection_prefix)
         {
             const auto& prefix = *seg.orchard_collection_prefix;
@@ -82880,7 +83025,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan_in, b
     // apply (bp_resume) re-derives the same head from the same plan on a snapshot that carries the CAPTURING plan's
     // tail: same actions, but that plan's breakpoint pins -- so its segment is swapped for this plan's.
     // One deck-level virtual call on every other deck.
-    if (!is_pre_combat || !ResolveProvider(state).MayDeferToPostCombat())
+    if (!is_pre_combat || !(ResolveProvider(state).MayDeferToPostCombat() || PlanHasEtbChoosePostPin(state, plan_in)))
     {
         ApplyPlanDirectBody(state, plan_in, plan_in, is_pre_combat, out_breakpoint, bp_capture, bp_resume,
                             caller_line, m2_seen0, nullptr, passive_complete, passive_events);
@@ -113613,7 +113758,7 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
         const bool ctt_lazy = pb_lazy != nullptr && !cont_axes_only && ResolveProvider(state).LazyCastTriggerTargetFan();
         struct CttFan { std::size_t at; std::size_t pi; int n; int inh; };   // `at`: extra.size() when recorded
         std::vector<CttFan> ctt_fans;
-        std::vector<int> ec_wd, ec_grp;   // EtbChooseOneDigitLayout scratch, reused across plans
+        std::vector<int> ec_wd, ec_grp, ec_act;   // EtbChooseOneDigitLayout scratch, reused across plans
         static const bool etb_collision_census = EnvOn("MTG_ENDSTEP_BLINK_STATS");
         bool etb_collision_frame = false;
         for (std::size_t ctt_pi = 0, ctt_n = all.size(); ctt_pi < ctt_n; ++ctt_pi)
@@ -113684,8 +113829,10 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
             {
                 if (ec_layout)
                 {
-                    EtbChooseOneDigitLayout(state, p, ec_wd, ec_grp);
+                    const std::size_t ec_n0 = extra.size();
+                    EtbChooseOneDigitLayout(state, p, ec_wd, ec_grp, &ec_act);
                     AppendEtbChooseLayoutVariants(state, p, ec_wd, ec_grp, extra);
+                    AppendEtbChoosePostCombatVariants(state, p, ec_act, ec_n0, extra);
                 }
                 else { AppendRaggaInstanceVariants(state, p, ragga_w, ragga_inst, extra); }
             };

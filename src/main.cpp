@@ -12523,6 +12523,22 @@ static int RunScenario(const std::filesystem::path& scenario_path)
     {
         for (const std::string& l : logger.ActionLines()) { std::cout << "scenario:   log " << l << "\n"; }
     }
+    // "expect_log_lacks": substrings NO action line of the game log may contain (a line the search must not play).
+    if (j.contains("expect_log_lacks"))
+    {
+        const std::vector<std::string> lines = logger.ActionLines();
+        for (const std::string& bad : j.at("expect_log_lacks").get<std::vector<std::string>>())
+        {
+            for (const std::string& l : lines)
+            {
+                if (l.find(bad) == std::string::npos) { continue; }
+                for (const std::string& x : lines) { std::cout << "scenario:   log " << x << "\n"; }
+                std::cout << "scenario: FAIL log line contains \"" << bad << "\": " << l << "\n";
+                return 1;
+            }
+        }
+        std::cout << "scenario: PASS (log lacks " << j.at("expect_log_lacks").size() << " entries)\n";
+    }
     if (!human_lines.empty())
     {
         g_play_event_sink = nullptr;

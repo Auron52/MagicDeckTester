@@ -1,0 +1,64 @@
+{
+  "_comment": [
+    "Flicker item 29: Wall of Blossoms (no leaves-the-battlefield payoff) is never a searched bounce target, even",
+    "with the mana to recast it (\"bouncing anything else ... seems like a waste\"). 8 lands, Wall of Blossoms out,",
+    "Channeler in hand, opponent at 4: Channeler attacks T6 and T7. The log never recasts the Wall."
+  ],
+  "deck": "decks/Flicker/Flicker.cod",
+  "on_the_play": true,
+  "active_life": 20,
+  "depth": 3,
+  "budget_ms": 100,
+  "library_size": 30,
+  "max_turns": 7,
+  "turn": 5,
+  "resume_at": "main1",
+  "opponent_life": 4,
+  "battlefield": [
+    {
+      "name": "Wall of Blossoms",
+      "controller": 0
+    },
+    {
+      "name": "Island",
+      "controller": 0
+    },
+    {
+      "name": "Forest",
+      "controller": 0
+    },
+    {
+      "name": "Forest",
+      "controller": 0
+    },
+    {
+      "name": "Forest",
+      "controller": 0
+    },
+    {
+      "name": "Forest",
+      "controller": 0
+    },
+    {
+      "name": "Forest",
+      "controller": 0
+    },
+    {
+      "name": "Forest",
+      "controller": 0
+    },
+    {
+      "name": "Forest",
+      "controller": 0
+    }
+  ],
+  "hand": [
+    "Aether Channeler"
+  ],
+  "library_filler": "Plains",
+  "expect_log_lacks": [
+    "CAST_SPELL Wall of Blossoms"
+  ],
+  "expect_win_turn": 7,
+  "expect_active_life": 20
+}

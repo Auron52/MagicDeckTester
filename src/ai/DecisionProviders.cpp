@@ -10448,6 +10448,31 @@ bool DecisionProvider::OffersVenserEmblem(const GameState& s, const CardDefiniti
     return DecisionUnpruned(UnprunedGate::VenserEmblem);
 }
 
+// Aether Channeler's searched bounce targets (Flicker item 29; the USER ruling is quoted at the declaration).
+bool DecisionProvider::EtbChooseOneBounceCandidate(const CardDefinition* d) const
+{
+    if (DecisionUnpruned(UnprunedGate::ChannelerBounce)) { return true; }
+    if (d == nullptr) { return false; }
+    const CardParams& p = d->params;
+    return p.ltb_self_creates_tokens > 0 || p.ltb_return_creatures > 0 || p.ltb_damage_any > 0;
+}
+
+bool DecisionProvider::EtbChooseOneBounceAdmits(const GameState& s, int controller, const Permanent& q) const
+{
+    if (DecisionUnpruned(UnprunedGate::ChannelerBounce)) { return true; }
+    // Our own nontoken permanent (a bounced token ceases to exist; the opponent's goes to ITS hand).
+    if (q.controller_index != controller || q.is_token || q.def_absent || q.card.IsLand()) { return false; }
+    const CardDefinition* d = CardDatabase::Instance().LookupCached(q.card);
+    if (!EtbChooseOneBounceCandidate(d)) { return false; }
+    // Recastable IMMEDIATELY: sorcery timing (an end-step resolution -- a blink's or Venser's return -- cannot recast a
+    // creature without flash), a cast left under a restrictor, and the available mana pays its cost now.
+    if (t_endstep_choice_ctx != nullptr && !d->card.HasKeyword(Keyword::Flash)) { return false; }
+    if (s.casts_remaining_this_turn == 0) { return false; }
+    ManaPool pool = AvailableManaPool(s, nullptr);
+    if (!FloatLeftoverManaEnabled()) { pool.AddPool(s.floating_mana); }
+    return pool.CanPay(EffectiveSpellCost(*d, s, 1));
+}
+
 bool BeastsProvider::RestrictedSecondMainLive(const GameState& s) const
 { return s.combat_resource_turn == static_cast<std::int16_t>(s.TurnSeq()); }
 

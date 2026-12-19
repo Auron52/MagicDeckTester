@@ -770,6 +770,62 @@ new stamped field. So the timing rides the existing POST-COMBAT TAIL route (Keep
   (The first repro attempt used `--seed 5101 --game-index 47`, which replays seed 5101's game 0 with gi 47's spawn slot --
   a different game; in single-game mode the seed must be base + gi.)
 
+### Item 29: Aether Channeler's bounce -- own LTB payoff, recastable now, attack first (USER ruling, 2026-12-19)
+
+**The USER's words (verbatim):** *"The greatest mana we can hit by turn 7 is 11 even in the best case, since we only have
+4 birds for acceleration. So 13 will never be reached in a helpful state. 8 with a Thragtusk out is somewhat unlikely, but
+not impossible. In that case the attack -> bounce -> replay Thragtusk line might make sense when we have no other
+significant threats to play and this line speeds up our clock. Any other situation (bouncing anything else or Thragtusk to
+hand without being able to replay immediately) seems like a waste."* (amending the 2026-12-18 Draw + Bird ruling, item 24.)
+
+**What was built.**
+- **The restriction lives in the provider.** `DecisionProvider::EtbChooseOneBounceAdmits` (root, every provider; only the
+  Flicker 60 runs `etb_choose_one`) admits a searched bounce target only if it is OUR OWN nontoken permanent whose card has
+  a leaves-the-battlefield payoff (`EtbChooseOneBounceCandidate`: `ltb_self_creates_tokens` -- Thragtusk --,
+  `ltb_return_creatures`, `ltb_damage_any`), at sorcery timing (not in an end-step resolution unless it has flash), with a
+  cast left under a restrictor, and its `EffectiveSpellCost` payable by `AvailableManaPool` (+ floating) at the moment the
+  trigger resolves -- optimistic, a superset, as the ruling allows. `EtbChooseOneOptions` consults it in place of the old
+  whole-mode drop (autonomous only, and only while the instance has a draw / token mode, so a list is never emptied).
+  `MTG_UNPRUNE=channelerbounce` still admits every target. Human play is unchanged (all three modes, every legal target).
+- **Widths.** `EtbChooseOneAxisWidth` / `EtbChooseOneDigitLayout` add, under the restriction, one rank per own candidate on
+  the battlefield plus one per candidate the plan casts before that Channeler (an upper bound: affordability is not
+  counted, so a rank past the real list clamps). A board with no LTB-payoff permanent keeps width 2 (byte-identical).
+- **Timing (attack -> bounce -> replay).** A searched post-combat PIN, beside the precombat plan, never instead of it:
+  `AppendEtbChoosePostCombatVariants` emits, for each Channeler tuple variant whose LAST Channeler cast picks a rank past
+  its modes (a bounce), one more variant with that cast pinned post-combat (`Action::chosen_x = 2 + h`, h = the tuple
+  digits before its instances; `EtbChooseOnePostCombatPin`). `SplitPostCombatTail` (the KeepMana route) moves a pinned cast
+  to the post-combat tail for ANY provider (gated on `deck_has_cast_target_trigger`), splits the tuple (`CttTupleSlice`:
+  head digits [0, h), tail digits [h, end), same V1/V2 format; both worlds install a tail's tuple at its own ordinal) and
+  clears the pin on the tail's cast. `M2TailKeyCompute` mixes a Channeler tail's tuple (KeepMana keys unchanged). The
+  rollout applies the tail at `SimulateCombat`'s end and the executor in its main 2 (`ProviderSecondMainLive`, item 17);
+  the bounced Thragtusk's recast is the tail's site-10 continuation. Not emitted in human play or on a deck with a full
+  main 2. Limitation (stated in code): only the plan's last Channeler can be pinned (two Channelers and a replay is 11+
+  mana; the USER: 11 is the T7 ceiling).
+- Item 17's placement re-checked as asked: its decision is `DecisionProvider::VenserPlus2PostCombat` (a provider hook;
+  `MTG_UNPRUNE=vensertiming` offers both timings); the engine only measures the two combat deltas and applies the
+  provider's choice. No move needed.
+- Harness: `expect_log_lacks` (main.cpp) -- substrings no game-log action line may contain.
+
+**Validation** (binary `build/scratch/flicker/i29/mtg.i29`).
+- Fixtures: `flicker_channeler_bounce_attack_then_replay` (Thragtusk can attack, 8 lands, opponent 15: T5 attack, main 2
+  Channeler bounces Thragtusk + recast, **T6** at life 25 -- precombat bounce or no bounce are T7);
+  `flicker_channeler_bounce_no_replay_mana` (7 lands: no bounce, T7, life 20); `flicker_channeler_bounce_skips_wall_of_blossoms`
+  (the Wall is never recast); `flicker_channeler_search_skips_bounce` renamed `flicker_channeler_bounce_sick_thragtusk_recast`
+  (the 13-mana board: now **T6** life 25, was T7). `test/scenarios.sh` **831/831**.
+- Panharmonicon re-probes (d3 b20, 1 thread, cap 4): seed 9011 gi 10 wt 6, 36,445 units, 102 MB; seed 9006 gi 5 wt 5,
+  291,425 units, 567 MB (was 276,132 under fix 25). Census 0, overflow 0.
+- Flicker 40 games, seed 9001, 8 threads, cap 12, oracle + census, vs item 17 (`perf2/i17-*`):
+
+  | cell | avg win turn | units | `[fd-diverge]` | census | logs differ |
+  |---|---|---|---|---|---|
+  | d3 b20 | 6.2500 -> **6.2500** | 21,664,112 -> 21,685,908 (+0.1%) | 0 | 0 / 0 / 0 | none |
+  | d5 b40 | 6.1750 -> **6.1750** | 44,379,137 -> 43,578,181 (-1.8%) | 0 | 0 / 0 / 0 | none |
+
+  No game of either set holds the bounce line (a Thragtusk on board, a Channeler and 8 mana); units move in a few games
+  (d5 gi 5 1.98M -> 1.12M, d3 gi 6 +0.6%). Wall (9:52 d3, 28:26 d5) was measured with the host at load ~35-39 on 24
+  cores (the other container); units are the comparison.
+- SPOT_PENDING
+
 ## Approved deferrals
 
 USER 2026-12-19, verbatim: "3A. Those look good" -- group A of the Stage 6 deferral walk-through ("card text that does

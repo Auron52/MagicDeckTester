@@ -1,8 +1,11 @@
 {
   "_comment": [
-    "USER ruling 2026-12-18: the autonomous search offers only Draw and Bird for Aether Channeler. The same board as",
-    "flicker_channeler_bounce_own_thragtusk WITHOUT MTG_UNPRUNE=channelerbounce: the bounce-Thragtusk-and-recast line (T6 kill,",
-    "life 25) is not searched, so the game is a T7 kill at life 20. This pins the prune (and records the line it costs here)."
+    "Flicker item 29 (USER 2026-12-19, amending 2026-12-18): the search's Channeler bounce is admitted on an own permanent",
+    "with a leaves-the-battlefield payoff whose recast the mana pays now. A frame inside T5's first main (resume_at: the",
+    "Thragtusk cast this turn stays summoning-sick), 8 lands: Channeler {2}{U} bounces Thragtusk (a 3/3 Beast) and the",
+    "site-10 continuation recasts it with the other 5 lands -> T6 kill (Beast 3 + Thragtusk 5 + Channeler 2 = 10), life 25.",
+    "Before item 29 (Draw + Bird only) this board was a T7 kill at life 20. (The USER: 13 mana on T5 never happens; the board",
+    "is kept as the bounce-and-recast resolution pin. The attack-first board is flicker_channeler_bounce_attack_then_replay.)"
   ],
   "deck": "decks/Flicker/Flicker.cod",
   "on_the_play": true,
@@ -57,6 +60,6 @@
     "Aether Channeler"
   ],
   "library_filler": "Plains",
-  "expect_win_turn": 7,
-  "expect_active_life": 20
+  "expect_win_turn": 6,
+  "expect_active_life": 25
 }

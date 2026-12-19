@@ -1480,6 +1480,22 @@ public:
         };
         std::stable_sort(opts.begin(), opts.end(), [&tier](int a, int b) { return tier(a) < tier(b); });
     }
+    // EtbChooseOneBounceAdmits / EtbChooseOneBounceCandidate -- Aether Channeler's BOUNCE mode in the SEARCH (Flicker item
+    // 29). A RESTRICTION of the searched bounce targets (EtbChooseOneOptions calls it for autonomous play only, and only
+    // while the instance also has a draw / token mode, so a list is never emptied). The USER, 2026-12-19, verbatim: "The
+    // greatest mana we can hit by turn 7 is 11 even in the best case, since we only have 4 birds for acceleration. So 13
+    // will never be reached in a helpful state. 8 with a Thragtusk out is somewhat unlikely, but not impossible. In that
+    // case the attack -> bounce -> replay Thragtusk line might make sense when we have no other significant threats to
+    // play and this line speeds up our clock. Any other situation (bouncing anything else or Thragtusk to hand without
+    // being able to replay immediately) seems like a waste." (amending the 2026-12-18 ruling "we should only be testing
+    // the draw and bird options".) ROOT: admit only OUR OWN nontoken permanent whose card has a leaves-the-battlefield
+    // payoff (EtbChooseOneBounceCandidate: an LTB token, an LTB return or an LTB damage trigger -- Thragtusk) AND whose
+    // recast the available mana pays NOW at sorcery timing (not in an end-step resolution unless it has flash) -- an
+    // optimistic affordability (a superset, as the ruling allows). The attack-first TIMING is the engine's post-combat
+    // pin on the Channeler cast (TurnSolver, EtbChooseOnePostCombatPin). MTG_UNPRUNE=channelerbounce admits every target.
+    // Candidate = the static half (the search's digit widths count only these). Never consulted in human play.
+    virtual bool EtbChooseOneBounceAdmits(const GameState& s, int controller, const Permanent& q) const;
+    virtual bool EtbChooseOneBounceCandidate(const CardDefinition* d) const;
 
     // JitteSpendCount -- Umezawa's Jitte: how many charge counters to spend on "+2/+2 until end
     // of turn" for THIS attacker's combat damage. Default -1 = greedy spend-all INCLUDING the
