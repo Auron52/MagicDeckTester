@@ -229,7 +229,8 @@ Moved games (EE won under cand11, lost under NC), first divergence of EE's actio
   main 2 played nothing. cand11 on its own hand also stopped at depth 1 (59768 units) but its line was Foothills +
   Exploration. So under NC the budget-bound T1 root can return the idle pass over an equal-win-turn line that makes a
   land drop. EE's T1-T3 no-land turns across the A/B rose (T1 203 vs 150 of 1199, T2 238 vs 208, T3 476 vs 412; a
-  held uncracked fetch also counts as no land, so this is an upper bound). OPEN: root-cause why the NC root spent fewer
+  held uncracked fetch also counts as no land, so this is an upper bound). ANSWERED in 6.7 (the shuffle re-roll) and 6.10
+  (the K = 8 tip: strict sample-level differences, EE has no main 2). Was OPEN: root-cause why the NC root spent fewer
   units and preferred the pass on the tie (budget order: pass evaluated first and the budget cut before the land
   lines? or the graded tie-break `tb` missing on the blinded root). Likely a real part of the EE drop below.
 
@@ -554,6 +555,45 @@ landing tip's own K = 1 output (`nckland/refHX`: c11fix7/binHX, src-identical to
 cloned build dir); K = 1 nc_known on (the new default) 21/21 identical to it too (no smoke duel carries public knowledge
 on this base); split viewer process == in-process 7/7 (`nckland/parity`: K = 4 merfolk e005_g16, pd e005_g03n, burn
 e005_g08, galadriel e005_g08, cyclone e007_g12; K = 1 elementals e004_g15, cyclone e007_g12), 0 gaps, 0 failures.
+
+### 6.10 The land-drop "tie" (6.4's OPEN question) on the current tip (wip/duel-landtie, 2026-12-19)
+Repros on the feature/control-mode tip (src d64c19290, K = 8), `build/scratch/duel/landtie/` (`probe.sh`, `runs/`);
+full write-up `logs/duel/landtie/findings.md`.
+* **6.4's Dragons e006_g19 T1 is fixed on the tip** (6.7's sampled-copy shuffle): EE plays Temple Garden + Exploration
+  (K = 8 aggregate: TG + Exploration 56, the idle pass 67, summed win turns).
+* **Main 2 never plays the deferred land because EE has no main 2.** `play_this_phase` (AIEngine::TakeTurn) opens a
+  post-combat main only for a `DeckUsesSecondMain` deck (or the untap / dig / provider live cases); EE is not one, and the
+  search runs with `second_main = false` too. So "(defer)" at main 1 IS "no land this turn", in the model and the game
+  alike; nothing is lost between them.
+* **The three dv_space misplays are not ties, not a budget order, and not the missing `tb`.** The K aggregate picked the
+  no-land candidate on a STRICT difference every time (summed win turns over 8 samples, no win = 16): Prevent Damage
+  e053 T1 (control) idle pass 86 vs Temple Garden + Wild Growth 87; e036 T3 (tip) idle pass 114 vs Heath / Foothills 115;
+  e036 T4 (tip) no land + Enchantress's Presence 112 vs Heath + EP 113; e043 T2 (control) no land + Wild Growth 62 vs
+  Heath + Wild Growth 64 (all 8 samples win). Each restricted search reaches the depth its sample's own search reached
+  (traced: `reached == want_depth`), every candidate gets a fresh budget, and the idle pass is scored like any other
+  candidate, so the evaluation order cannot starve the land lines. The difference is ONE or TWO samples: e.g. e036 T3
+  sample 2 (d2) plays nothing on T3 and T4 and wins T8 in its rollout, the Heath line T9; e036 T4 sample 2: Heath + EP no
+  win, no land + EP T8. With 2 of 8 samples winning at all (T3/T4), one sample's line decides.
+* **Holding lands is a REAL option for this deck, so no land-drop dominance exists.** Enchanted Evening + Opalescence
+  makes every land a 0/0 creature (both sides), so lands kept in hand are the mana after the wipe (the real game does it:
+  control e036 r8 casts EE + Opalescence and then plays Windswept Heath); Calming Verse destroys our own enchantments
+  (every permanent under EE) only if we control an untapped land; and against Prevent Damage each fetch crack is a life in
+  a race EE won at 1 life (candidate e036). A per-sample line knows its sample's draws (strategy fusion), so with few
+  winning samples it can time the hold perfectly; that is the mechanism, and the remedy is an evaluation question (K, the
+  aggregate), not a tie-break. A "land drop dominates the pass" fold would be unsound for EE.
+* **Two real defects in the K aggregate, fixed** (both ORDER / completeness, no option removed, the idle pass stays):
+  (1) an EXACT tie on (samples won, mean win turn) went to sample 0's candidate order, dropping the root's own land order
+  (`EnumeratePlansWithLand`: the deck's LandPlanTieKey, else develop first unless PreferHoldLandDrop); `nck::LandTieKey`
+  restores it for exact ties only (`MTG_NCK_LAND_TIE`, default on; `[nc-k] ... landtie=1` when it decided). (2) ONE
+  proposal that is not sample 0's answer (sample 0 found no line) skipped the scoring shortcut's assumption: the empty
+  sample-0 line was played, i.e. the K = 1 fallback on sample 0 alone, and the other samples' plan was never scored
+  against the idle pass; it is now scored (`MTG_NCK_LONE_PROPOSAL`, default on; `lone=1`).
+* **Measured:** 737d700ad. Units 4793 / 4793; smoke 0 of 255 configs changed (no K > 1
+  duel rows). The three misplay games replay IDENTICALLY to the tip on the fix (e053 and e043 were control-only misplays
+  already fixed on the tip; e036 r3's hold remains): across their 59 K decisions `landtie=1` fired 0 times and `lone=1` 4
+  times, every one picking what the old path played. The misplays are strict 1-2-sample differences (see above), so
+  moving them is an aggregate-design question (K, the few-winners rule) for the USER, not a tie-break. The 60-game fix
+  arm and its paired compare: `logs/duel/landtie/findings.md` section 5.
 
 ## 7. K joint samples per decision (wip/duel-nc-k, 2026-12-11)
 
