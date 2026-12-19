@@ -180,10 +180,10 @@ Integrator #4 (Aether Channeler), 2026-12-18:
     the base continuation (ctt -1) and the game played T7 (fixture `two_casts_bird_bird` under the WIP). Not root-caused;
     suspects: the state-keyed continuation-list memo (`BpEnumEntryFor`) ignoring the outer pin while tuple emission reads
     it (`inh_k`), or a rank remap between the scoring apply and the recording apply. Owed a fix in its own slice.
-    **FIX COMMITTED `8712e0c5e`, root-caused (a rank remap at the BP-node / prefix resume), but its d3 validation is
-    BLOCKED by item 28** (the Venser emblem's per-cast cross product, now searched inside continuations, OOMs gi 6).
-    See "Fix for item 25" below.
-28. **FOUND (fix 25 validation, cap abort at d3 b20): the Venser emblem's per-cast tuple is an eager cross product.**
+    **RESOLVED `8712e0c5e`** (root-caused: a rank remap at the BP-node / prefix resume). Its d3 validation was blocked by
+    item 28 until the USER's -8 ruling (`4f5dfcc07`); validated with it -- see "Fix for item 25" and "Item 28" below.
+28. **RESOLVED BY USER RULING `4f5dfcc07` (goldfish-scoped): the search is never offered Venser's -8.** See "Item 28" below.
+    FOUND (fix 25 validation, cap abort at d3 b20): the Venser emblem's per-cast tuple is an eager cross product.
     `VenserEmblemAxisWidth` gives every emblem instance a digit over EVERY permanent (w = 15-26 late), and the uniform
     emitter builds all w^m tuples (m = casts x emblems) as Plan clones. Since fix 25 those clones are live inside
     breakpoint continuations, so each is a distinct BP-node child with its own recursion (before, all but the base were
@@ -585,7 +585,7 @@ The same remap applies to the wave loop's prefix resume (non-pending capture).
   derived under its own live Ulamog pin rather than served from another pin's entry). Avg 4.76 -> 4.76.
   Outputs: `build/scratch/flicker/fix25/` (spot-new, spot-ubase, spot-unew, oracle-d3, big, diag-g6-d3, g5stats, g6dbg).
 
-**Open (item 28, a decision for the parent / USER):** the fix is complete and sound, but it makes the search honour every
+**Item 28 as it stood before the ruling (superseded):** the fix is complete and sound, but it makes the search honour every
 Venser-emblem target of every continuation cast, and the emblem's eager w^m fan makes that unaffordable in gi 6. Options:
 (a) search each cast's emblem target sequentially (at its own cast, as int#4d's option B did for Channeler) or lazily, so
 the cost is a tree over the casts actually reached, not a product; (b) a sound emblem-target collapse (e.g. tighten the
@@ -593,6 +593,72 @@ width from permanents to identity classes -- sound, but only trims clamped dupli
 emblem (opponent lands / opponent creatures as classes) -- LOSSY-in-principle (Soulherder counts creature exiles; a lock
 win can count lands), so USER-owned and PROVISIONAL like item 20. Until one lands, `8712e0c5e` cannot pass the 40-game
 d3 / d5 Flicker validation at 8 threads under the 12 GB cap.
+
+### Item 28: Venser's -8 is not offered to goldfish play (USER ruling, 2026-12-19, commit `4f5dfcc07`)
+
+**The USER's words (verbatim):** *"I feel like the Venser Emblem is not even something we should create in goldfishing?"*;
+then *"It isn't particularly helpful except perhaps to exile all opponent permanents and lock them out, (with our current
+lockout mechanism) but I figure we might win before that happens anyway ?"*; and *"Naturally in 1v1 the emblem can be great
+if the game lasts that long, (being unable to activate it is why it is still a mediocre ability at best) because you can
+target the top permanent that your opponent controls each time. But goldfishing is quite different as the ability lands late
+and doesn't realistically speed up the win."*
+
+**What was built.** A provider prune, `DecisionProvider::OffersVenserEmblem` (root: false), consulted in the loyalty
+enumeration's `emblem_spell_cast_exile_target` branch for autonomous play only. The engine still implements the emblem and
+resolves it, and a human / the viewer is still offered the -8 whenever it is legal. `MTG_UNPRUNE=venseremblem` restores it
+(UnprunedGate::VenserEmblem). Why it is a dominance in our model: the goldfish opponent never blocks or acts, so exiling its
+permanents does nothing for our clock except toward the free-turn lock, and exiling our own is at best neutral (in theory an
+own-permanent leaves-the-battlefield trigger -- Thragtusk's Beast, Soulherder's counter on a creature exile -- could make an
+own exile worth something; the ruling stands regardless). The -1 needed nothing: it was already never offered to autonomous
+play (the Serra -6 precedent). Decks that run the card: **Flicker only** (`grep` of `decks/`, archived lists excluded).
+- **GOLDFISH-SCOPED.** This tree has no 1v1 / control-mode predicate, so the prune is unconditional here; the code comment
+  at the prune site and the hook's header say a 1v1 mode MUST lift it whenever the opponent acts.
+- **Information for the USER: autonomous Flicker play can no longer lock.** The deck keeps its free-turn lock TRAIT
+  (`GoldFishRunner::DeckMayLockOpponent` still reads `emblem_spell_cast_exile_target`), so `deck_has_free_turn` -- and with it
+  the opponent's opening-hand hurdles and the spawn land requirement -- is unchanged (changing it would re-deal every
+  opponent, and a human can still reach the -8 in the viewer). Only the autonomous route to the lock is gone.
+- **"We win before that" has a number:** in the 80 played games of `fix2627/new-d3` + `new-d5`, and again in the 80 of this
+  change's d3 / d5 runs, 0 games hold an emblem or a free turn; Venser is cast in 5 of 40 games per run, activated in 4, and
+  the highest loyalty any played game reached is **9 (seed 9001 gi 18, which never activated the -8 at 9)**. So the -8 the search
+  explored in gi 6 was a hypothetical deeper turn, never a played line.
+
+**Validation** (binary `build/scratch/flicker/fix28/mtg.fix28`; the committed source differs from it by comments only):
+- `test/scenarios.sh` **824/824** (incl. `flicker_venser_emblem_exiles_on_cast`, which stages the emblem directly).
+- gi 6 (seed 9007), 1 thread, `MTG_RSS_CAP_GB=4`, oracle on: **passes** -- wt 7 (= before), 2,746,247 units (base
+  3,372,023, -18.6%), 3:26 wall (base 4:53), census searched-frame 0, overflow 0, 0 `[fd-diverge]`.
+- Flicker 40 games seed 9001, 8 threads, cap 12, `MTG_FD_ORACLE=1 MTG_ENDSTEP_BLINK_STATS=1`, vs `fix2627/new-d3` / `new-d5`
+  (the `0dfe2d8f9` binary, i.e. before fix 25 and this change):
+
+  | run | avg win turn | units | wall (8 thr) | `[fd-diverge]` | census |
+  |---|---|---|---|---|---|
+  | d3 b20 | 6.2500 -> **6.2500** | 22,820,446 -> 22,195,088 (-2.7%) | 6:10 -> 6:21 | 0 | searched-frame 0, overflow 0, etb overflow 0 |
+  | d5 b40 | 6.2000 -> **6.1750** | 46,600,328 -> 45,944,439 (-1.4%) | 10:36 -> 15:50 | 0 | searched-frame 0, overflow 0, etb overflow 0 |
+
+  Per game: d3 -- every win turn identical; full logs differ in gi 15 and gi 30 only (the fix-25 moves, same win turn).
+  d5 -- logs differ in gi 15 (wt 7 -> 7) and **gi 34 (wt 6 -> 5, units 759,890 -> 234,061)**; no game is slower. No played
+  game used the -8 before, so no game lost one. WALL IS CONTENDED: the box's load average was ~14 against our 8 threads (the
+  other container), and games with IDENTICAL units took up to 2.1x the wall (d5 ms/unit 0.055 -> 0.090, d3 0.076 -> 0.088);
+  units are the comparison.
+- Spot-check (100 games, seed 5101, d3 b20, `--ignore-play-profile`, full logs ignoring `runId`): **Flicker** vs `0dfe2d8f9` (fix 25 + this change together): avg 6.44 -> **6.43**, 0 `[fd-diverge]`, logs differ in 4 games -- gi 30 **wt 7 -> 6**, gi 22 / 53 / 77 same win turn; no game slower. Neither arm's 100 games hold an emblem or a free turn (Venser cast in 11, activated in 8, max loyalty 9 at gi 65). **Controls, vs the fix-25 arms: Boars, Sea Creatures, Melira Pod, Eldrazi Displacer Flicker, Keep Mana, Extra Turns, Blood Sun, Unpredictable Cyclone -- all 100/100 logs identical** (4.76, 5.67, 4.62, 4.15, 5.81, 4.76, 5.35, 4.77); the change cannot reach a deck without Venser. Outputs: `build/scratch/flicker/fix28/` (g6, oracle-d3, oracle-d5, spot-new, spot-base, scen.log); scripts `logs/flicker/fix28-*`.
+
+**Deferred design note (a): searching a live emblem per instance.** Needed only if a board WITH an emblem is searched again
+(the viewer's search-from-here after a human -8, `MTG_UNPRUNE=venseremblem`, or a 1v1 mode). Findings from the slice that
+stopped for the ruling (no code kept; a probe diff is `logs/flicker/fix28-emw-probe.diff`):
+- The blowup is the eager fan itself: gi 6's 10 GB was one continuation derivation materialising a 4-5 instance fan
+  (26^4 = 457k, 26^5 = 11.8M Plan clones) -- the plan pool held only 37-495 MB at the abort.
+- The LAZY route (`kFanCastTrigger` / `PbLazyLayout`, Blood Sun perf part 3) removes the Plan clones but not the exponent:
+  every lazy consumer still walks positions (`PbLazyOrderFs` sorts a uint32 perm over the whole list; the continuation
+  derivation's selection is per position; `BpLazyFullBytes` walks them), so an 11.8M fan is still ~47 MB of perm and an
+  O(N log N) sort per derivation. It would also need a multi-digit (mixed-radix, per-group) fan kind, int64 fan sizes, and the
+  dig-axis twin fix from `b700bfa6c` (origin/wip/triple-prep-ply-20261218) wherever a dig source meets the fan.
+- The PER-CAST route is the one that removes the exponent: a plan's tuple carries the emblem digits of its FIRST cast only,
+  and each later cast re-opens the site-10 continuation (the int#4d option-B shape for Channeler, `logs/flicker/int4d-optionB-wip.diff`:
+  arming predicate + snapshot forget + nested re-arm from the continuation top + the AIEngine `put_in_hand_armed` twin), so the
+  search is a tree over the casts actually reached, with each level's width the exact class count at that cast. It must keep
+  fix 25's `pin_ctt_base` restore and key fold, and it needs the site-10 TRUNCATION (node hosting) wherever the base plan's
+  later emblem instances would otherwise resolve at the front digit.
+- (b), a tighter sound width, is small: classes split mid-turn (tapped / untapped, per-turn flags), so the only safe bound is
+  own permanents + added + the opponent's classes now -- roughly 26 -> 21 per digit.
 
 ## Approved deferrals
 
