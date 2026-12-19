@@ -5743,6 +5743,30 @@ static bool PbLazyLandSearchOn()
 // the list's end -- the same entries at the same full-list indices. An axis that runs later and would clone, edit
 // or drop a tutor clone (its base-only filter does not skip tutor_choice) materialises the layout first
 // (TutorFanBarrier), so its output is the eager one; MTG_PB_LAZY_CANDS_VERIFY compares every index.
+// THE DREDGE PROBE ON THE LAZY VIEW (MTG_PB_LAZY_DREDGE, DEFAULT ON; =0 materialises the layout before the dredge
+// axis probes, as before). Exact: see the dredge axis in AppendSubdecisionAxes. Census at exit with
+// MTG_PB_LAZY_MAT_TRACE=1.
+static bool PbLazyDredgeOn()
+{
+    static const bool v = EnvOn("MTG_PB_LAZY_DREDGE", true);
+    return v;
+}
+namespace pbdredge
+{
+inline std::atomic<long long> g_scans{0}, g_scanned{0}, g_kept_lazy{0}, g_kept_entries{0};
+struct Dump
+{
+    ~Dump()
+    {
+        if (g_scans.load() == 0 || !EnvOn("MTG_PB_LAZY_MAT_TRACE")) { return; }
+        std::fprintf(stderr, "[pb-lazy-dredge] lazy scans=%lld entries probed=%lld lists kept lazy=%lld"
+                     " (entries not materialised=%lld)\n",
+                     g_scans.load(), g_scanned.load(), g_kept_lazy.load(), g_kept_entries.load());
+    }
+};
+inline Dump g_dump;
+}   // namespace pbdredge
+
 static bool PbLazyTutorFanOn()
 {
     static const bool v = EnvOn("MTG_PB_LAZY_TUTOR_FAN", true);
@@ -6220,7 +6244,21 @@ static void PbLazyMaterialize(std::vector<TurnSolver::Plan>& all, PbLazyLayout& 
     // MTG_PB_LAZY_MAT_TRACE=1 (diagnostic, print-only, DEFAULT OFF): name the CALLER line of every materialisation
     // (Blood Sun perf part 4: which consumer gives a lazy list back as the eager one).
     static const bool s_mat_trace = EnvOn("MTG_PB_LAZY_MAT_TRACE");
-    if (s_mat_trace) { std::fprintf(stderr, "[pb-lazy-mat] line %d lazy=%zu real=%zu\n", dbg_line, lz.P, all.size()); }
+    if (s_mat_trace)
+    {
+        // Per fan kind: fans / entries (print-only).
+        std::size_t kf[10] = {}, kn[10] = {};
+        for (std::size_t f = 0; f < lz.fan_kind.size(); ++f)
+        {
+            const int k = lz.fan_kind[f] >= 0 && lz.fan_kind[f] < 10 ? lz.fan_kind[f] : 0;
+            ++kf[k]; kn[k] += static_cast<std::size_t>(lz.fan_n[f]);
+        }
+        std::string kinds;
+        for (int k = 0; k < 10; ++k)
+        { if (kf[k] != 0) { kinds += " k" + std::to_string(k) + "=" + std::to_string(kf[k]) + "/" + std::to_string(kn[k]); } }
+        std::fprintf(stderr, "[pb-lazy-mat] line %d lazy=%zu real=%zu fans(kind=fans/entries):%s\n",
+                     dbg_line, lz.P, all.size(), kinds.c_str());
+    }
     const std::size_t total = all.size() + lz.P;
     std::vector<TurnSolver::Plan> full;
     full.reserve(total);
@@ -121403,50 +121441,38 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                            membudget::CurrentRssBytes() / (1024 * 1024)); }
         };
         dredge_mem_trace("pre-dredge");
-        if (pb_lazy && pb_lazy->active) { axes_materialize(__LINE__); }
-        dredge_mem_trace("materialized-dredge");
-        if (DredgeSearchSingletonPolicy(state))
+        // THE DREDGE PROBE ON THE LAZY VIEW (MTG_PB_LAZY_DREDGE, DEFAULT ON; =0 materialises first, as before).
+        // Both branches below change a plan only when its probe answers: the singleton record comes back
+        // non-empty, or the adaptive probe offers a first menu. An entry whose probe is silent is kept exactly
+        // as it was, in place. So every entry of the FULL list (real ones and synthesised fan entries alike) is
+        // probed in list order first, with the same apply the eager loop runs; while every probe is silent the
+        // list is unchanged and the lazily held clones are never built. At the first answering entry the layout
+        // is materialised and the eager loop runs, skipping the `inert_prefix` entries already probed silent
+        // (each list entry is applied once either way, in the same order). Exact: same list at every index.
+        // WHY (Triple Triad 2026-12-19, s2216163 gi162): `deck_has_dredge` is the opponent POOL's flag there,
+        // and the step used to materialise a 1.91M-entry cast-trigger-fan list (18.5K real plans) inside a
+        // post-combat main-2 enumeration only to find no dredge menu anywhere: 9 GB of the game's 11.2 GB peak.
+        const bool dredge_singleton = DredgeSearchSingletonPolicy(state);
+        auto dredge_record_probe = [&](const TurnSolver::Plan& p, std::vector<int>& recorded)
         {
-            // The Gods provider has exactly one live answer at every draw. Record
-            // all of those answers in one execution of each plan, preserving the
-            // same physical-card pins and plan order as the general adaptive tree.
-            // The general path below has to replay after each unanswered draw;
-            // doing that for a one-choice menu repeats work without adding an arm.
-            for (TurnSolver::Plan& p : all)
+            GameState copy = state;
+            struct RecordScope
             {
-                GameState copy = state;
-                std::vector<int> recorded;
-                struct RecordScope
-                {
-                    std::vector<int>* saved;
-                    int saved_depth;
-                    explicit RecordScope(std::vector<int>& out)
-                        : saved(g_dredge_singleton_record), saved_depth(g_dredge_singleton_record_depth)
-                    { g_dredge_singleton_record = &out; g_dredge_singleton_record_depth = g_apd_depth + 1; }
-                    ~RecordScope()
-                    { g_dredge_singleton_record = saved; g_dredge_singleton_record_depth = saved_depth; }
-                } record(recorded);
-                {
-                    RevealLogPause quiet;
-                    ApplyPlanDirect(copy, p, is_pre_combat);
-                }
-                if (!recorded.empty())
-                {
-                    p.dredge_pins.insert(p.dredge_pins.end(), recorded.begin(), recorded.end());
-                    p.bp_wave0 = false;
-                }
+                std::vector<int>* saved;
+                int saved_depth;
+                explicit RecordScope(std::vector<int>& out)
+                    : saved(g_dredge_singleton_record), saved_depth(g_dredge_singleton_record_depth)
+                { g_dredge_singleton_record = &out; g_dredge_singleton_record_depth = g_apd_depth + 1; }
+                ~RecordScope()
+                { g_dredge_singleton_record = saved; g_dredge_singleton_record_depth = saved_depth; }
+            } record(recorded);
+            {
+                RevealLogPause quiet;
+                ApplyPlanDirect(copy, p, is_pre_combat);
             }
-            dredge_mem_trace("recorded-dredge");
-        }
-        else
+        };
+        auto dredge_offer_probe = [&](const TurnSolver::Plan& p, std::vector<int>& offer)
         {
-        std::vector<TurnSolver::Plan> expanded;
-        std::reverse(all.begin(), all.end());
-        std::vector<TurnSolver::Plan> work = std::move(all);
-        while (!work.empty())
-        {
-            TurnSolver::Plan p = std::move(work.back()); work.pop_back();
-            std::vector<int> offer;
             GameState copy = state;
             {
                 RevealLogPause quiet;
@@ -121462,6 +121488,77 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                 } probe(offer);
                 ApplyPlanDirect(copy, p, is_pre_combat);
             }
+        };
+        std::size_t inert_prefix = 0;   // full-list entries already probed silent (the eager loop skips them)
+        bool dredge_inert = false;
+        // The entry at `inert_prefix` when the scan stopped on it: its probe's answer, reused by the eager loop
+        // below instead of applying that entry a second time.
+        bool have_first_answer = false;
+        std::vector<int> first_answer;
+        if (pb_lazy && pb_lazy->active && PbLazyDredgeOn())
+        {
+            const std::size_t total = all.size() + pb_lazy->P;
+            TurnSolver::Plan scratch;
+            std::vector<int> answer;
+            for (; inert_prefix < total; ++inert_prefix)
+            {
+                std::size_t li = 0;
+                const TurnSolver::Plan& q = pb_lazy->Synth(inert_prefix, li, scratch) ? scratch : all[li];
+                answer.clear();
+                if (dredge_singleton) { dredge_record_probe(q, answer); }
+                else                  { dredge_offer_probe(q, answer); }
+                if (!answer.empty()) { have_first_answer = true; first_answer = std::move(answer); break; }
+            }
+            dredge_inert = inert_prefix == total;
+            pbdredge::g_scans.fetch_add(1, std::memory_order_relaxed);
+            pbdredge::g_scanned.fetch_add(static_cast<long long>(inert_prefix), std::memory_order_relaxed);
+            if (dredge_inert)
+            {
+                pbdredge::g_kept_lazy.fetch_add(1, std::memory_order_relaxed);
+                pbdredge::g_kept_entries.fetch_add(static_cast<long long>(pb_lazy->P), std::memory_order_relaxed);
+            }
+        }
+        if (dredge_inert) { dredge_mem_trace("lazy-dredge-inert"); }
+        else
+        {
+        if (pb_lazy && pb_lazy->active) { axes_materialize(__LINE__); }
+        dredge_mem_trace("materialized-dredge");
+        if (dredge_singleton)
+        {
+            // The Gods provider has exactly one live answer at every draw. Record
+            // all of those answers in one execution of each plan, preserving the
+            // same physical-card pins and plan order as the general adaptive tree.
+            // The general path below has to replay after each unanswered draw;
+            // doing that for a one-choice menu repeats work without adding an arm.
+            for (std::size_t pi = inert_prefix; pi < all.size(); ++pi)
+            {
+                TurnSolver::Plan& p = all[pi];
+                std::vector<int> recorded;
+                if (have_first_answer) { have_first_answer = false; recorded = std::move(first_answer); }
+                else { dredge_record_probe(p, recorded); }
+                if (!recorded.empty())
+                {
+                    p.dredge_pins.insert(p.dredge_pins.end(), recorded.begin(), recorded.end());
+                    p.bp_wave0 = false;
+                }
+            }
+            dredge_mem_trace("recorded-dredge");
+        }
+        else
+        {
+        std::vector<TurnSolver::Plan> expanded;
+        std::reverse(all.begin(), all.end());
+        std::vector<TurnSolver::Plan> work = std::move(all);
+        // The first `inert_prefix` pops are the list's first entries (a clone is pushed only after an answering
+        // probe, which comes later), already probed silent on the lazy view: kept as they are.
+        std::size_t skip = inert_prefix;
+        while (!work.empty())
+        {
+            TurnSolver::Plan p = std::move(work.back()); work.pop_back();
+            if (skip > 0) { --skip; expanded.push_back(std::move(p)); continue; }
+            std::vector<int> offer;
+            if (have_first_answer) { have_first_answer = false; offer = std::move(first_answer); }
+            else { dredge_offer_probe(p, offer); }
             if (offer.empty()) { expanded.push_back(std::move(p)); }
             else
             {
@@ -121476,6 +121573,7 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
         }
         all = std::move(expanded);
         dredge_mem_trace("expanded-dredge");
+        }
         }
     }
 
@@ -153106,13 +153204,21 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
     prepcensus::BigList("SolveWithLookahead", candidates.size(), pb_lazy.active ? pb_lazy.P : 0, budget, depth, &candidates, state.turn_number);
     if (!NativeMainPriorityRequired(state) && IdlePassMissing(candidates))
     {
-        PbLazyMaterialize(candidates, pb_lazy);   // the pass and its clones go after every plan
+        // The pass and its clones go after every plan. On a lazy list (MTG_PB_LAZY_IDLE_PASS, DEFAULT ON) they are
+        // appended to the stored vector WITHOUT materialising: every clone block sits before the stored entry at
+        // its blk_at <= the stored size, so a stored entry pushed now follows the whole full list -- the same
+        // position materialising first gave it. The helpers below read and extend only the stored tail
+        // (list.back(), the range from `idle_at`). =0 materialises first, as before. Exact. (Triple Triad
+        // s2216163 gi162: the post-combat main-2 list this host received held 1.9M lazily held entries.)
+        static const bool s_lazy_idle = EnvOn("MTG_PB_LAZY_IDLE_PASS", true);
+        if (!s_lazy_idle) { PbLazyMaterialize(candidates, pb_lazy); }
+        const std::size_t idle_full = cands.size();   // the full list's size before the pass
         const std::size_t idle_at = candidates.size();
         candidates.push_back(Plan{});
         // Appended beside other plans it is the PASS, never a greedy land play (a drop still open here means the
         // provider folded the no-land family away -- NoLandPlanDominated -- and the pass outranks that prune).
         // The lone-pass case keeps its historical Plan{}.
-        if (idle_at > 0) { candidates.back().land_decided = true; }
+        if (idle_full > 0) { candidates.back().land_decided = true; }
         // A pre-combat pass gets every sub-decision axis an enumerated plan would (the no-dig twin and
         // every pin it carries into this turn's combat and beyond -- AppendIdlePassAxes); a post-combat
         // one only its no-dig twin (its combat is over).
@@ -153123,7 +153229,7 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
             AppendIdleEchoVariants(state, candidates, idle_at);   // an echo obligation since main 1 (MTG_ECHO_AXIS)
         }
         // (A lone pass is returned unscored -- unless Soulstoke's end-step HOLD makes passing two lines, below.)
-        if (candidates.size() == 1 && !(is_pre_combat && EotHoldTwinGate(state)))
+        if (cands.size() == 1 && !(is_pre_combat && EotHoldTwinGate(state)))
         { report(max_turns + 1, 0); return Plan{}; }
     }
     // KIND 4 IN THIS HOST (AppendEotHoldTwins): every pre-combat candidate gets its Soulstoke-HOLD twin right after
