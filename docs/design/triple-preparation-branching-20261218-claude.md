@@ -608,7 +608,11 @@ silent-dredge case FAILS with `MTG_PB_LAZY_DREDGE=0` as intended. Windows CI (ru
 
 The same 64 games with MTG_PREP_PLY=0: per-game `[win]` lines IDENTICAL (base 13:59 / 16.5 GB, fix 14:16 / 16.9 GB). Chunk 2 of the 256-game A/B (seed 2216129, gi 128-191, 24 threads) on the fix: all 64 games completed, 38:02, peak RSS 9.17 GB for the whole process (before the fix both arms were killed near 18 GB after ~5 min); its tail is gi191 alone (2,220 s). Census: 115 dredge scans, all kept lazy (3,669,745 entries never materialised), 322 lazy idle-pass appends.
 
-Not yet run (stopped to give the push-queue landing the heavy lock): an 8-game `MTG_PB_LAZY_CANDS_VERIFY=1` run on the 64-game set, Gods 32 games (seed 4410001) base vs fix per-game, and 8 Gods verify games.
+Verification (2026-12-19, after the landing): `MTG_PB_LAZY_CANDS_VERIFY=1` on 8 games of the 64-game set: 129,500 lists /
+25.17M entries checked, MISMATCH=0 (bp-cache 409 lists, MISMATCH=0); 8.70M clones never materialised, 37,496 on demand.
+Gods 32 games (seed 4410001, the deck's value_play profile, max-turns 8): base mtg2 vs fix mtg-b per-game IDENTICAL
+(avg 5.1250 both; 1:06 wall, 0.47 GB both). Gods verify 8 games: 57,500 lists / 4.62M entries, MISMATCH=0 (Gods builds
+no lazy lists, so the dredge path is inert there; the run checks the eager path is untouched).
 
 ## (B) Tutor prunes (provider, for speed)
 
