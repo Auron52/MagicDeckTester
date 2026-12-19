@@ -3543,7 +3543,7 @@ public:
     // MTG_ETBC_TWIN_INERT test seam (the ETB-counter twin's inertness test): -1 = env, 0 off, 1 on.
     static void SetEtbcTwinInertForTest(int value);
     static void SetEtbcTwinInplaceForTest(int value);   // MTG_ETBC_TWIN_INPLACE override (-1 = env)
-    static std::vector<Plan> EnumerateMainPreparationPlyForTest(const GameState& state, bool pre, int depth);
+    static std::vector<Plan> EnumerateMainPreparationPlyForTest(const GameState& state, bool pre, int depth, int passes = 1);
     static void ApplyPlanInSearchForTest(GameState& state, const Plan& plan, bool pre, int depth);
     // ...and the NEXT upkeep's legend-rule keep (Boars LK3): an upkeep legend rule whose copies differ that the
     // committed line left unpinned is searched at the end of the real turn; the winner goes to bits 2-3 of

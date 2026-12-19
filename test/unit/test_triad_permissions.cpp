@@ -1803,6 +1803,32 @@ TEST_CASE("prep ply: a searched host lists one stub per endpoint beside the unch
     }
 }
 
+TEST_CASE("prep ply: a stub's order keys read from the decision's memo equal a fresh enumeration's")
+{
+    HumanPlaySuppress autonomous;
+    TripleTriadProvider provider;
+    PrepPlyForce f(1);
+    for (const bool pre : {true,false})
+    {
+        INFO("pre=" << pre);
+        const GameState state = FetchTutorPreparationBoard(pre,provider);
+        const auto fresh = TurnSolver::EnumerateMainPreparationPlyForTest(state,pre,2,1);
+        const auto again = TurnSolver::EnumerateMainPreparationPlyForTest(state,pre,2,2);
+        REQUIRE(std::any_of(fresh.begin(),fresh.end(),[](const auto& p) { return p.prep_ply_depth != 0; }));
+        REQUIRE(fresh.size() == again.size());
+        for (std::size_t i = 0; i != fresh.size(); ++i)
+        {
+            INFO("i=" << i);
+            CHECK(fresh[i].prep_ply_depth == again[i].prep_ply_depth);
+            CHECK(fresh[i].wins_this_turn == again[i].wins_this_turn);
+            CHECK(fresh[i].value == again[i].value);
+            CHECK(!fresh[i].main_preparation == !again[i].main_preparation);
+            if (fresh[i].main_preparation && again[i].main_preparation)
+            { CHECK(fresh[i].main_preparation->choices.size() == again[i].main_preparation->choices.size()); }
+        }
+    }
+}
+
 TEST_CASE("prep ply: applying a stub searches its endpoint board and plays script then the chosen plan")
 {
     HumanPlaySuppress autonomous;
