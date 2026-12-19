@@ -138,3 +138,16 @@ Ledger (full detail): `docs/design/analysis-Flicker.md`. Worktree `.claude/workt
     cost of mulligan trials so I reject that premise." Trials are full games under the same search; the gate target is
     a ~2.7x per-playthrough search cut (8.14x -> 3x) measured over trials + real game. Perf pass 5 redirected to it.
 11. Ladder gate cache pricing (fleet-wide budgeted play change): being measured by perf pass 5; decision after data.
+
+## USER rulings 2026-12-19 evening (VERBATIM; relayed to perf pass 5 agent)
+- "It seems like we need to start with Venser first. I don't quite get why he is so insanely expensive as a 1-of."
+  -> perf pass 5 pivots to a Venser cost decomposition (after its cache-pricing batch).
+- "1. What is wrong with flickering Birds as long as we generate the mana when doing so. (like bouncelands) But yes, a
+  Soulherder with no counters is less crucial. Still better to flicker other things if you can, though. (because the
+  Soulherder doesn't get new counters if you flicker it) 2. Sure, we can test (b). Also, we shouldn't hold back on
+  flickering Reflector Mage if there are no other good targets. It is small value, but better than something with no
+  value. 3. Okay, let's keep it normal for the time being."
+  -> verify Venser +2 on Birds/land taps for mana first; tiers: normal > Reflector Mage (opposing creature present,
+  no payoff needed) > Birds/Thassa (Soulherder payoff) > fresh Soulherder > Soulherder with counters; watcher-first
+  ordering for multiple flickers; arm H measured; widened Mage lock carve-out (b) measured, default OFF; Slime stays
+  normal (Q7 answered). Q5/Q6/Q9 superseded by these; Q8 (carve-out) unanswered, default ON.
