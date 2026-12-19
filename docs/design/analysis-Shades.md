@@ -14,6 +14,10 @@ Exsanguinate; Nirkana's {B}: +1/+1 is a second mana sink; extort drains per spel
 
 ## Checkpoint (update after every milestone)
 
+- 2026-12-19 02:17 UTC (coordinator): run 5 FLOOR DONE, phase=refine since ~01:20 UTC (84,644 s): sub-refine waves
+  34,207 -> 30,437 -> 23,688 -> 21,540 -> 2,148 -> 404 -> 88 -> 2 -> conv (wave 9); frozen 29,414/159,964 (18.3%,
+  ~8 cells/s), idle 0%, K=15. ETA from other decks' refine curves (18% frozen at 4-9% of refine time): refine ~11-25 h,
+  then validation ~3-6 h -> validated ~13:00 PDT 12-19 (range 08:00 PDT 12-19 .. 01:00 PDT 12-20).
 - 2026-12-18 10:45 UTC (coordinator): USER RULINGS (verbatim): "1. Yeah, I think its fine to accept. 2. I don't want
   to mess around too much. Let's run it as-is. It sounds like we are pretty close to the goal. 3. Sure, that makes
   sense, we should only prune if we cannot extort."
