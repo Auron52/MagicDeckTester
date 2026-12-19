@@ -856,6 +856,12 @@ damage, `VenserPlus2PostCombat` cannot choose the post-combat route, so the exil
 - Gate batch (one pooled batch, 8 threads, `build/scratch/flicker/gate/manifest.json`: Flicker d5 b20 60g + d3 b10
   60g, Hinata d5 b30 150g, seed 2002), core-ms per game: Hinata 4,154; Flicker d5 b20 **40,489** (**9.75x** Hinata in
   the same run; 8.36x the cached 4,842.7); Flicker d3 b10 18,685 (4.50x).
+  Baseline (item 29 binary, same manifest, run afterwards under heavier host load): Hinata 8,228; Flicker d5 b20
+  75,795 (**9.21x**); d3 b10 38,371 (4.66x). All six digests identical between the arms (Hinata c35ca399, Flicker d5
+  ecdda72d, d3 463a6cb5); units identical. The in-run ratio moves 9.21x -> 9.75x, inside the host-load noise (the
+  baseline ran at ~2x the per-game wall of every job): change 1's ~6% is below what the gate batch resolves on this
+  shared box, so the paired single games are its measurement. **Flicker is ~9-10x Hinata at d5 b20, not ~4x**: the gate
+  is far off, and a per-node or branching cut of order 3x is needed, not a few percent.
 
 ## Approved deferrals
 
