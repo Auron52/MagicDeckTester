@@ -37063,7 +37063,13 @@ DecisionProvider::PutPolicy JumboCactuarProvider::PutTargetPolicy(
         if (d && (d->params.tutor_mv_max_is_x || d->params.finale_of_devastation))
         { ++tutor_count; }
     }
-    const int mana = AvailableManaPool(s).Total() + s.floating_mana.Total();
+    // Count the floating reserve ONCE: AvailableManaPool already credits it under
+    // FloatLeftoverManaEnabled (the default), so adding it again double-counted any banked mana
+    // and could narrow a tutor to Cactuar alone a turn before Cactuar is castable (the shape
+    // e46794f47 fixed in the human Stroke menu). Under MTG_NO_FLOAT_LEFTOVER the pool is board-only
+    // and the float is still spendable, so add it there.
+    const int mana = static_cast<int>(AvailableManaPool(s).Total())
+                   + (FloatLeftoverManaEnabled() ? 0 : static_cast<int>(s.floating_mana.Total()));
     unsigned mask = mana >= 9 ? cactuar : (mana == 8 ? cactuar | surrak
                                 : (mana == 7 ? surrak | elf : elf));
     if (tutor_count >= 2 && mana >= 7) { mask |= cactuar | surrak; }
