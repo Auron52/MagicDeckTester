@@ -14,6 +14,14 @@ Exsanguinate; Nirkana's {B}: +1/+1 is a second mana sink; extort drains per spel
 
 ## Checkpoint (update after every milestone)
 
+- 2026-12-19 ~02:30 UTC (coordinator): USER (verbatim): "Okay, please plan to run the value-leaf after the keep table is
+  validated, adopted and pushed, though I may choose to redirect you at some point." PLAN after mullgen VALIDATION
+  PASSED: (1) read the validation / A/B output; (2) replay the two WIPE_NEVER-slower rollouts with logs (small);
+  (3) adoption per regression-testing.md "Sizing a deck's overnight rows": resize shades/shades2hg overnight rows to the
+  FULL set (>= Hinata's play-row counts), run + accept them with the profile ABSENT (copy the profile aside, never
+  delete), restore it, then smoke + regression (+ the overnight shades rows) with the table, keep_adoption_attribution,
+  accept GT, check_gt_logs; (4) commit the keep table (.profile.json.gz + .raw.json.gz) + GT, push_queue join, at the
+  lease: rebase, Release build, scoped smoke (MTG_PGO=0), land, CI watch; (5) THEN `valueleaf.sh run decks/Shades`.
 - 2026-12-19 02:17 UTC (coordinator): run 5 FLOOR DONE, phase=refine since ~01:20 UTC (84,644 s): sub-refine waves
   34,207 -> 30,437 -> 23,688 -> 21,540 -> 2,148 -> 404 -> 88 -> 2 -> conv (wave 9); frozen 29,414/159,964 (18.3%,
   ~8 cells/s), idle 0%, K=15. ETA from other decks' refine curves (18% frozen at 4-9% of refine time): refine ~11-25 h,
