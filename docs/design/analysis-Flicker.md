@@ -42,7 +42,7 @@ Goldfish notes that shape this deck:
 | Soulherder | 3 | implemented (int#2) | A (`flicker`) | + exile watcher NoteCreatureExiledFromBattlefield at every battlefield->exile route |
 | Thassa, Deep-Dwelling | 3 | implemented (int#2) | A (`flicker`) | devotion gate (Heliod path); provisional: {3}{U} tap ability inert |
 | Venser, the Sojourner | 3 | implemented (int#3) | A (target; land_entry on a returning shock) | +2 searched per target class, delayed end-step return through the shared blink return half; -1 no-op (human only); -8 emblem = searched per-instance cast-trigger target |
-| Aether Channeler | 3 | drafted | A (attack_mode etb + target) | per-instance searched modal ETB incl. non-cast entries |
+| Aether Channeler | 3 | implemented (int#4) | A (attack_mode etb + target) | per-instance searched modal ETB (cast-trigger tuple digit in main phase, end-step ETB ordinal at the crossing); search offers Draw + Bird only (USER 2026-12-18), human all three |
 | Acidic Slime (existing) | - | revisited (int#1) | A (target, once per instance) | multi-instance pick (EtbDestroyTargetPicks), own-indestructible tier, oracle bracket refreshed (opponent lands exist) |
 
 Drafts: `logs/flicker/draft-*.md` (gitignored scratch).
@@ -146,6 +146,49 @@ Integrator #3 (Venser, the Sojourner), 2026-12-18:
     cost: a continuation re-plan on every plan that casts a permanent with Venser on the battlefield. USER question.
 19. **Venser exiling a permanent with an Athreos coin counter** does not run ResolveAthreosExile (the ApplyBlink shape;
     no list holds both).
+
+Integrator #4 (Aether Channeler), 2026-12-18:
+
+20. **Opponent bounce targets are dropped from the search** (`!DecisionUnpruned(UnprunedGate::ChannelerOpp)`,
+    `MTG_UNPRUNE=channeleropp` restores them). Since the USER's Draw+Bird ruling (item 24) this applies only when the
+    bounce mode itself is searched (`MTG_UNPRUNE=channelerbounce`). A heuristic prune, not a proven dominance (no decline
+    mode): the passive opponent's spawns never attack or block, nothing we do reads them, a bounced spawn ceases to exist,
+    and Draw is never worse short of decking. Human play offers every legal target.
+21. **Instances choose and resolve one after another** (the Brinelin shape), not all at stack time (CR 700.2a / 603.3d).
+22. **A Channeler record whose source is neither on the battlefield nor in the graveyard at drain time is dropped**
+    (Brinelin's liveness rule). The only route is another Channeler bouncing it between its own instances -- unreachable
+    in search since item 24.
+23. **Known gaps:** (a) "one axis at a time" in AppendSubdecisionAxes: a plan that is already a variant on another axis
+    (scry, tutor, sac_pins, a wave-0 breakpoint rank, ...) and casts Channeler carries the FRONT tuple; the other tuple
+    members are reached through the tuple variant itself (for the breakpoint axis: via the deferred wave walker, see the
+    int#4 section), but for the non-bp axes the cross product (e.g. scry variant x Bird) is not built -- pre-existing for
+    every tuple-axis card (Raggadragga, Brinelin, Venser emblem). (b) Main-phase non-hand entries (put, reanimate,
+    mid-main blink) are not counted in the axis width; the Flicker 60 has none.
+24. **USER-RULED (2026-12-18): the search offers only Draw and Bird** (`UnprunedGate::ChannelerBounce`,
+    `MTG_UNPRUNE=channelerbounce` restores bounce; `EtbChooseOneOptions` drops the bounce mode in fold mode; the viewer
+    keeps all three). A LOSSY restriction by the USER's own decision, recorded here because it can cost a turn: fixture
+    `flicker_channeler_search_skips_bounce` (the `bounce_own_thragtusk` board without the unprune) is a T7 kill at life 20
+    where the bounce-and-recast line is T6 / life 25. The USER's further "Bird only at a damage breakpoint" prune is NOT
+    built (the USER said "as needed"; see the int#4 section for why it was not needed).
+25. **FOUND DEFECT (pre-existing, not fixed): a breakpoint continuation's own cast-trigger tuple choices take the
+    front option.** `ContPins` / `ContPinScope` do not carry `Plan::cast_trigger_target_choice`, so the tuple variants
+    `AppendSubdecisionAxes` emits inside a continuation derivation (`cont_axes_only`; the Boars I4c path) are INERT: the
+    continuation's casts read the OUTER pin's leftover digits, normally the front. That is a greedy pick inside the search
+    window for Raggadragga, Brinelin / Hullbreaker, the Venser emblem and Aether Channeler whenever they are cast inside a
+    breakpoint continuation. A WIP that adds the field (`logs/flicker/int4d-optionB-wip.diff`, reverted) exposed a second
+    problem: the search scored a T6 line (continuation tuple Bird) while the recorded apply's `bp_choice=0` resolved to
+    the base continuation (ctt -1) and the game played T7 (fixture `two_casts_bird_bird` under the WIP). Not root-caused;
+    suspects: the state-keyed continuation-list memo (`BpEnumEntryFor`) ignoring the outer pin while tuple emission reads
+    it (`inh_k`), or a rank remap between the scoring apply and the recording apply. Owed a fix in its own slice.
+26. **FOUND (check failure at d5 b40): in-window unpinned end-step decisions in the kill-only boundary probe.**
+    `KillOnlyBoundaryEndsGame` -> `CrossEndsThisTurn` crosses one UNFANNED copy for every deck without a crossing land,
+    so end-step blink targets and a blinked Channeler's ETB modes take the front (census searched-frame 8,557, all in
+    seed 9026 gi 25; 91% this probe, 9% undiagnosed plain rollout crossings). Outcome-identical in the Flicker 60 (no
+    end-step effect can end the game) but a front pick in the window. Pre-existing int#2 mechanism. Details in the int#4
+    section. Owed: fan it for `deck_has_endstep_blink` decks + diagnose the 9%.
+27. **FOUND (check failure at d5 b40): cast-trigger tuple storage overflow** with a Venser emblem (seed 9007 gi 6 T7,
+    14 hits, loud; instances past the 27 bits take the front). Pre-existing since int#3 (silent until int#4's guard).
+    Owed: per-digit bit widths or wider storage.
 
 ### Integrator #2 implementation notes (2026-12-18)
 
@@ -327,6 +370,130 @@ further SOUND fold was found: folding "tapped ETB-less lands" into one class is 
 "+2 on Venser himself is dominated by not activating" holds only while no watcher reads a planeswalker leaving or
 entering (not checked engine-wide; ~1 class of ~10). The deck was already above the suite gate (~14.5 s/game at its
 worst searched cell) before Venser; this slice makes the d5 b40 cell about 2.3x more expensive (units) with no win-turn gain on these 40 games.
+
+### Integrator #4: Aether Channeler (2026-12-18)
+
+Commits: `99c305ea9` (implementation, WIP), `755dc816e` (partial memory fix + Venser-return stamp for a no-blinker deck +
+the one-axis census), `3f1f58938` (the USER's Draw+Bird ruling = the final fix).
+
+**Design.** ONE decision per trigger INSTANCE (1 + one per Panharmonicon); option list `-1` draw, `-2` Bird token, `>0` a
+bounce target's m_number.
+- `cards.json`: `{2}{U}` (Scryfall), 2/1 Human Wizard, `etb_choose_one` + `etb_choose_token_*`,
+  `etb_choose_bounce_other_nonland`, `etb_choose_draw`; parsing throws if no mode is set. `deck_has_cast_target_trigger`
+  is also set by `etb_choose_one` (opens the tuple block and the site-10 clause).
+- Record / drain: in FireOwnEtbTriggersBody beside Brinelin; `PendingEtbBounce::choose_one`, one record per
+  `g_etb_instance` on Brinelin's queue; `DrainPendingEtbBounces` -> `FireEtbChooseOneInstance`. `EtbChooseOneOptions`
+  applies the identity + restricted-twin fold (VenserBlinkClassKey + controller, maximally restricted twins only; sound),
+  the provisional opponent-target drop (item 20) and, since `3f1f58938`, the USER's bounce drop (item 24), then the
+  provider ORDER `DecisionProvider::EtbChooseOneOrder` (draw, Bird, own nontoken by MV, own tokens, opponent's).
+- Rank source: main phase = the cast-trigger TUPLE (`Plan::cast_trigger_target_choice`, one digit per instance, shared
+  with Raggadragga / bounce triggers / Venser's emblem; `EtbChooseOneAxisWidth` in AppendSubdecisionAxes); end step =
+  `EndStepEtbChoiceRank`, ETB instance e at ordinal `11-e` of the end-step blink pin, searched ONCE at the crossing whose
+  end step blinks or returns it (USER: "Entries at the end step must be searched exactly ONCE, at the crossing where they
+  happen"); the inherited-pin plan fan emits PARTIAL pins so the crossing's BoundaryFan digit fans the ETB ordinals; the
+  odometer keeps the WIDEST observed width per ordinal. Overflow is loud (`g_etb_choose_overflow`, stderr warning, census).
+- Human play: mode through `g_play_attack_mode_chooser` (0 Bird / 1 bounce / 2 draw; `"trigger":"etb"`), then the target
+  through `g_play_loyalty_chooser` over the full legal set. DECISIONS.md row, viewer-audit MANIFEST.
+- A Venser-returned Channeler is searched even in a deck without a blinker (`deck_has_endstep_blink` is also stamped for
+  Venser + `etb_choose_one`; fixture `flicker_channeler_venser_return_bird_noblinker_deck`).
+- Fixtures (all pass, scenarios 823/823): `cast_draw`, `cast_bird`, `bounce_own_thragtusk` and `endstep_blink_bounce`
+  (both with `MTG_UNPRUNE=channelerbounce`), `panharmonicon_bird_and_draw`, `venser_return_draw`, `venser_return_bird`,
+  `venser_return_bird_noblinker_deck`, `search_skips_bounce` (item 24's cost), `two_casts_bird_bird`,
+  `two_casts_panharmonicon_all_birds` (two Channelers in one main, every instance needing the non-front Bird).
+  The brief's "bounce own Acidic Slime" line was built on Thragtusk (a replayed Slime never moves a goldfish win turn;
+  same code path).
+
+**The memory blowup (int#4 -> OOM).** The first build OOM'd the box. Cause (verified with a probe): the main-phase tuple
+emitter (`AppendRaggaInstanceVariants`) builds the FULL cross product of every instance's digit over ONE shared upper-bound
+width, eagerly: `w^m` clones per base plan. Two Channelers under two Panharmonicons = six digits; seed 9011 gi 10 had one
+base plan at `w=13, inst=6` = 13^6 = **4.8M clones** (~7 GB). Partial fix `755dc816e` (`EtbChooseOneDigitLayout` +
+`AppendEtbChooseLayoutVariants`, Channeler plans only; every other deck keeps the uniform emitter): (1) a per-digit TIGHT
+width (nonland permanents now + 2 per nonland permanent cast before that Channeler + its own Bird), (2) the SAME-ENTRY
+ORDER FOLD (one Channeler's Panharmonicon copies commute, so their digits are enumerated non-decreasing; needs the fold
+list pre-sorted by a per-option key with twins adjacent). gi 10 then finished (1.6 GB, 58 s) but the CROSS-GROUP product
+remained: two groups of three are C(w+2,3)^2, x 42 base plans in one breakpoint-continuation list (seed 9006 gi 5: 1,240
+fans of 309,399 plans, ~4e8 clones built in one game, >4 GB). Two groups do not commute (a first-group bounce of
+Panharmonicon changes the second group's instance count), so no sound order fold reaches it. Final fix `3f1f58938`: the
+USER's ruling (below) removes the bounce mode from the search, leaving 2 options per instance; with the same-entry fold a
+group of k instances has k+1 tuples, so the product is tiny and the tuple stays the one mechanism (option B --
+sequential search of later groups -- was not needed and was not built).
+
+**USER ruling (verbatim, 2026-12-18):** "we should only be testing the draw and bird options and, in addition, might even
+be able to prune those more as needed. For example, the Bird is only useful when it helps us hit certain damage
+breakpoints. In particular when it helps speed up the visible clock." Built as a reversible provider restriction
+(`MTG_UNPRUNE=channelerbounce`); the human viewer keeps all three modes. The Bird clock prune ("as needed") was not built:
+see the cost below.
+
+Single games, d3 b20, 1 thread, cap 4 GB (units / wall / maxrss):
+
+| gi | pre-Channeler (`d4a9e44cc`) | int#4c tuple (bounce on) | final (Draw + Bird) |
+|---|---|---|---|
+| 5 | 216,261 / 9.0 s | > 4 GB, killed | 224,064 / 11.4 s / 107 MB |
+| 6 | 3,630,032 / 215 s | - | 3,372,023 / 303 s / 1.97 GB (pre-existing heavy game) |
+| 8 | 7,898 / 0.3 s | - | 38,761 / 1.1 s / 75 MB |
+| 10 | 29,690 / 1.8 s | 516,549 / 58 s / 1.6 GB | 36,419 / 2.0 s / 102 MB |
+
+**Measurements (40 games, seed 9001, `--threads 8`, `MTG_RSS_CAP_GB=12`).** Before arm = `d4a9e44cc` (Venser, Channeler
+not implemented), built fresh in `.claude/worktrees/flicker-base` and run with ITS OWN `cards.json` (`--cards-json`;
+cards.json is read at run time from the cwd, so without it the old binary plays the new Channeler entry as a vanilla
+2/1 -- a first base run did exactly that). The fresh before arm hit the 12 GB cap with the heavy games in flight (d3: 36
+of 40 finished, gi 6/30/32/35 missing; d5: 38 of 40, gi 6/32 missing); every game it finished is IDENTICAL (win turn and
+units) to the earlier uncapped Venser-binary runs (`build/scratch/flicker/venser/final-d3`, `final-d5`), so those full sets
+are the deterministic before arm. The new arm's d3 run is identical game-for-game to the int#4d run. Wall: the two arms
+ran BACK TO BACK on the same load (d3 then d5), compared on the games both finished.
+
+| cell | avg win turn before -> after | units before -> after | same-load ms/game (common games) | per-game win turns |
+|---|---|---|---|---|
+| d3 b20 | 6.550 -> **6.250** | 18.22M -> 22.82M (**1.25x**) | 11.0 s -> 20.8 s (1.88x; 36 games, units 1.68x on them) | 9 faster (gi 9, 17, 21 no-win->6, 26, 28, 29, 32 8->6, 35, 36), 0 slower |
+| d5 b40 | 6.525 -> **6.200** | 33.74M -> 46.60M (**1.38x**) | 23.3 s -> 43.4 s (1.86x; 38 games, units 1.55x on them) | 10 faster (gi 9, 17, 21 no-win->6, 25, 26, 28, 29, 32 8->6, 35, 36), 0 slower |
+
+New arm wall over all 40 games: d3 29.7 s/game (4m57s), d5 61.2 s/game (10m03s). The cost is concentrated: gi 25 at d5
+651K -> 9.33M units (T7 -> T6), gi 21 64K -> 2.70M (no win -> T6), while gi 35 FELL 2.65M -> 0.18M (T8 -> T7). Wall per
+unit also rose (~41 -> ~47 s per M units at d3): the Channeler frames are enumeration-heavier per unit. The USER's Bird
+clock prune was not prototyped (the brief for this pass did not include it); the numbers above are the input for that
+decision.
+
+**Oracle + census** (`MTG_FD_ORACLE=1 MTG_ENDSTEP_BLINK_STATS=1`; play identical to the plain runs):
+- d3 b20: **0 [fd-diverge]**, searched-frame 0, overflow 0, etb-choose main-phase overflow 0, no warning;
+  one-axis-at-a-time gap frames=96,413, plans bp=2,187,756.
+- d5 b40: **0 [fd-diverge]**; one-axis gap frames=222,314, plans bp=5,803,188. **Two checks FAIL** (items 26, 27):
+  searched-frame **8,557** (must be 0) and etb-choose main-phase overflow **14** (must be 0; one
+  `[etb-choose] WARNING ... 27 bits` at seed 9007 T7). End-step overflow 0.
+
+**The one-axis-at-a-time gap is NOT unreachable lines (verified by code reading).** Every counted plan is a WAVE-0
+breakpoint rank variant (`bp_choice >= 0`) of a Channeler-casting plan; `AppendBreakpointVariants` runs before the axes on
+every host, so those variants carry the base's (front) tuple. The other tuple members are reached: the tuple variants are
+appended after `n_before_axes` and have `bp_wave0` cleared (`MTG_BP_AXIS_W0_CLEAR`, default on), and `BpWaveWalker`
+opens slots for every scanned plan that is not itself a `bp_choice` variant -- tuple clones included -- starting at rank 0
+(`AddSlots`: `k0 = W` only for a `bp_wave0` plan). So (non-front tuple x breakpoint rank k) is walked by the deferred wave
+walker at every rank: re-priced to a later wave under a finite budget, findable at unlimited budget. The count measures
+that ordering asymmetry, not a hole. (The scry / tutor / sac-pin axes are different: there the cross product is not
+built -- item 23a. Inside a breakpoint CONTINUATION the tuple is inert -- item 25.)
+
+**Spot-check** (`logs/flicker/int4e-spot.sh`, 100 games each, seed 5101, d3 b20, `--ignore-play-profile`; base binary with
+its own cards.json): Melira Pod, Eldrazi Displacer Flicker, Sea Creatures, Hydras, Accomplished Alchemist, Gods, Boars --
+all 700 game-log JSONs IDENTICAL (byte-for-byte after removing the `runId` timestamp) and every `[win]` line identical.
+
+**Open check failures (found at d5 b40, all in single games):**
+- **26. searched-frame 8,557 = seed 9026 (gi 25) only, T7 frames, nest 2-3, echo_td 1-2.** gdb watchpoint on the
+  census counter (single game, d5 b40, 6,771 hits sampled): **91%** come from `CrossEndsThisTurn` (the kill-only
+  boundary probe `KillOnlyBoundaryEndsGame`, MTG_KO_BOUNDARY_SIM): it crosses ONE unfanned copy for every deck without a
+  crossing land, so the end-step blink targets (Soulherder x2 here) and the blinked Channeler's ETB modes take the front.
+  Only the boolean "did the game end in the boundary" is used; nothing in the Flicker 60 can end the game at our end
+  step, so it is outcome-identical here, but it is an in-window front pick for any blink deck whose blink could
+  matter. Shape of a fix: fan it like the crossing-land decks (`deck_has_endstep_blink` -> `BoundaryFan` with the blink
+  digit armed), at a cost per kill-only candidate. The other **9%** are plain rollout crossings in
+  `SimulateToEndImplBody` (under `BoundaryChooseByRollout` and under a nested `SolveWithLookahead`) reaching an in-window end
+  step with no pin -- not diagnosed (suspects: a nested solve that returned an unfanned plan, a pin consumed by an earlier
+  re-solve). The mechanism is the int#2 end-step blink digit, not Channeler code; gi 25 reaches it only because Channeler
+  changed its play (Venser-binary census at d5: 0). Logs: `build/scratch/flicker/int4d/stats2-d5/err` (=2 per-hit
+  lines), `build/scratch/flicker/int4e/gdb25.out` (backtraces).
+- **27. main-phase tuple overflow 14 = seed 9007 (gi 6) T7, in rollouts.** The game never casts a Channeler; Venser is
+  in it. The 27-bit tuple packs every digit at the WIDEST digit's bit count, and a Venser emblem digit (one per emblem per
+  cast, width = its target classes) needs ~4-5 bits, so a T7 rollout plan with an emblem and ~6 digits overflows; the
+  instances past the reach take the front (loud). Pre-existing since int#3 (the emblem's uniform tuple had no guard, so it
+  was silent until int#4 added the storage guard); Channeler digits in the same plan make it likelier, since each takes
+  the wide B too. Fix shape: per-digit bit widths (Channeler digits need 1 bit) or 64-bit storage, decode side included.
 
 ## Approved deferrals
 
