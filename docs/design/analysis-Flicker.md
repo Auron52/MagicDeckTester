@@ -138,7 +138,7 @@ Integrator #3 (Venser, the Sojourner), 2026-12-18:
     that Venser's ActivateLoyalty actions plus the idle pass. Expected cost: a searched main 2 on every turn Venser is
     out, each main-1 leaf fanned by (1 + +2 classes) (~6-12 on a typical board), i.e. roughly another 1.5-3x on top of
     the numbers below on Venser turns. USER question.
-18. **Not reachable: "+2 a permanent cast EARLIER IN THE SAME MAIN PHASE while Venser is already out"** (e.g. cast Wall
+18. **FIXED 2026-12-19 (see "Fix for item 18" below).** Was: **Not reachable: "+2 a permanent cast EARLIER IN THE SAME MAIN PHASE while Venser is already out"** (e.g. cast Wall
     of Omens, +2 it, draw again at the end step). The loyalty enumeration reads the plan-start board, and breakpoint
     site 9's delta rule keys new ABILITIES, not new TARGETS of an existing one (the same shape as Oko's Elk / any
     targeted loyalty ability). Casting Venser in the same plan IS covered (his entry opens site 9 and the continuation
@@ -659,6 +659,45 @@ stopped for the ruling (no code kept; a probe diff is `logs/flicker/fix28-emw-pr
   later emblem instances would otherwise resolve at the front digit.
 - (b), a tighter sound width, is small: classes split mid-turn (tapped / untapped, per-turn flags), so the only safe bound is
   own permanents + added + the opponent's classes now -- roughly 26 -> 21 per digit.
+
+### Fix for item 18: Venser +2 on a permanent cast earlier in the same main (2026-12-19)
+
+**The gap.** Venser's +2 is enumerated on the board a plan STARTS from (one action per target representative), and the
+activation trails the plan's casts. Breakpoint site 9's delta rule keyed new ABILITIES, and the +2 was there from the
+start, so "cast Thragtusk / Wall of Omens, then +2 it in the same main" with Venser already out was unfindable at every
+budget. Completeness fix, no flag.
+
+**The fix** (TurnSolver.cpp, no other file):
+- `VenserPlus2Reps` is now THE one enumerator of +2 target representatives (identity class + restricted-twin fold,
+  moved out of the loyalty enumeration unchanged); the enumeration and site 9 both read it.
+- Site 9 key `kActVenserTarget` (231): `SnapshotActivatableAbilities` records one key per representative while a +2 is
+  live (`VenserPlus2Live`: an own walker with the ability, loyalty > 0, not activated this turn).
+- Gate `VenserNewTargetPending` (inside `PostEntryActivationPending`): opens when a representative NOW is not reachable
+  from the plan-start ones. Reachability is the activation's own resolution rule: a start representative r, trailing
+  the casts, exiles `VenserBlinkTargetIndex(r)` on the current board. So a second Plains, or a land the plan tapped for
+  mana while its untapped twin was the representative, opens nothing; a new class (a cast creature, a token, a first
+  land of its kind) or a representative whose start twin is gone does. Fast path: every current representative is a
+  start representative -> no open, no twin walk.
+- `PlanOpensBreakpoint`: with a +2 live at plan start, a plan holding any action other than the Venser activation is
+  marked for site 9 (superset in the safe direction; a plan that activates Venser cannot open it).
+- The re-plan is the ordinary searched site-9 continuation (searched-only, "do nothing more" included).
+
+**Validation.**
+- Fixture `flicker_venser_plus2_same_main_cast` (Venser out, Thragtusk in hand, opponent 8): `mtg.fix28` T7 (FAIL),
+  fix T6 (PASS, life 30). `test/scenarios.sh` 825/825.
+- Flicker 40 games, seed 9001, 8 threads, cap 12, `MTG_FD_ORACLE=1 MTG_ENDSTEP_BLINK_STATS=1`, vs `fix28/oracle-d3|d5`:
+
+  | cell | avg win turn | units | `[fd-diverge]` | census |
+  |---|---|---|---|---|
+  | d3 b20 | 6.2500 -> **6.2500** | 22,195,088 -> 21,988,971 (-0.9%) | 0 | searched-frame 0, overflow 0, etb overflow 0 |
+  | d5 b40 | 6.1750 -> **6.1750** | 45,944,439 -> 45,222,568 (-1.6%) | 0 | searched-frame 0, overflow 0, etb overflow 0 |
+
+  Full game logs IDENTICAL in all 40 games at both cells (no game faster or slower); units move both ways per game
+  (d5 gi 11 +4.9%, gi 6 -12.8%). No played game in this set casts a permanent beside an unactivated Venser in a way the
+  new continuation beats. Wall 6:21 -> 3:55 (d3) and 15:50 -> 9:52 (d5) is box load, not the change.
+- No spot-check of other decks: every new path is gated on `VenserPlus2Live` (Flicker is the only deck running Venser)
+  and the enumeration refactor is the same code moved. Outputs `build/scratch/flicker/perf2/i18-d3`, `i18-d5`;
+  scripts `logs/flicker/perf2-run.sh`, `perf2-cmp.py`.
 
 ## Approved deferrals
 

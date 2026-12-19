@@ -1,0 +1,51 @@
+{
+  "_comment": [
+    "Flicker item 18 (completeness): Venser, the Sojourner is ALREADY on the battlefield; Thragtusk is in HAND. The",
+    "kill needs 'cast Thragtusk, THEN +2 it in the same main': its LTB makes a 3/3 Beast now (attacks T6), and it",
+    "returns at this turn's end step (gain 5 again) and attacks T6 (CR 302.6). T6: Thragtusk 5 + Beast 3 = 8 = the",
+    "kill. The +2 was enumerated on the plan-START board (Venser + Forests only) and breakpoint site 9 keyed new",
+    "abilities, not new targets, so the line was unfindable at every budget (T7: Thragtusk alone deals 5 on T6).",
+    "Site 9's Venser target key (VenserNewTargetPending) re-plans the main once Thragtusk lands. Life 20+5+5 = 30."
+  ],
+  "deck": "decks/Flicker/Flicker.cod",
+  "on_the_play": true,
+  "active_life": 20,
+  "depth": 3,
+  "budget_ms": 100,
+  "turn": 5,
+  "resume_at": "main1",
+  "opponent_life": 8,
+  "battlefield": [
+    {
+      "name": "Venser, the Sojourner",
+      "controller": 0,
+      "loyalty": 3
+    },
+    {
+      "name": "Forest",
+      "controller": 0
+    },
+    {
+      "name": "Forest",
+      "controller": 0
+    },
+    {
+      "name": "Forest",
+      "controller": 0
+    },
+    {
+      "name": "Forest",
+      "controller": 0
+    },
+    {
+      "name": "Forest",
+      "controller": 0
+    }
+  ],
+  "hand": ["Thragtusk"],
+  "library_filler": "Reflector Mage",
+  "library_size": 30,
+  "max_turns": 7,
+  "expect_win_turn": 6,
+  "expect_active_life": 30
+}

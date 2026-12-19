@@ -38098,6 +38098,59 @@ bool TurnSolver::BpAbilityDeltaOn()
     return heurarm::Flag(heurarm::BP_ABILITY_DELTA, env);
 }
 
+// Venser, the Sojourner +2's TARGET REPRESENTATIVES on `state` (Flicker int#3): one entry per identity class of legal
+// target (VenserBlinkClassKey; an unfoldable permanent is its own class), and within a class only the MAXIMALLY
+// RESTRICTED members (VenserRestrictBits) -- see the restricted-twin fold at VenserBlinkClassKey. Battlefield order.
+// `human`: one representative only (the human is asked over the full set at resolution). THE ONE ENUMERATOR: the
+// loyalty enumeration emits one +2 per entry, and breakpoint site 9's Venser key (VenserNewTargetPending, item 18)
+// reads the same list, so the gate can never disagree with what a re-plan would offer.
+static void VenserPlus2Reps(const GameState& state, int me, bool human, std::vector<const Permanent*>& out)
+{
+    out.clear();
+    std::vector<int> linked;
+    LandfallTargetLinks(state, linked);
+    struct VCls { bool fold; std::uint64_t key; std::vector<std::pair<int, const Permanent*>> reps; };
+    std::vector<VCls> cls;
+    for (const Permanent& q : state.battlefield)
+    {
+        if (!VenserBlinkTargetLegal(state, me, q)) { continue; }
+        std::uint64_t k = 0;
+        const bool fold = !human && VenserBlinkClassKey(state, q, linked, k);
+        const int r = VenserRestrictBits(q);
+        VCls* c = nullptr;
+        if (fold) { for (VCls& x : cls) { if (x.fold && x.key == k) { c = &x; break; } } }
+        if (c == nullptr)
+        {
+            cls.push_back(VCls{ fold, k, { { r, &q } } });
+            if (human) { break; }
+            continue;
+        }
+        bool dominated = false;
+        for (const auto& e : c->reps) { if ((e.first & r) == r) { dominated = true; break; } }
+        if (dominated) { continue; }   // an equally or more restricted twin is already a rep
+        c->reps.erase(std::remove_if(c->reps.begin(), c->reps.end(),
+                                     [r](const std::pair<int, const Permanent*>& e)
+                                     { return (r & e.first) == e.first; }), c->reps.end());
+        c->reps.push_back({ r, &q });
+    }
+    for (const VCls& c : cls) { for (const auto& e : c.reps) { out.push_back(e.second); } }
+}
+
+// Is a Venser +2 LIVE for `ctrl` right now -- an own walker carrying the blink_own_permanent_until_end_step loyalty
+// ability, with loyalty, not yet activated this turn? (Breakpoint site 9's Venser target key, item 18.)
+static bool VenserPlus2Live(const GameState& state, int ctrl)
+{
+    for (const Permanent& p : state.battlefield)
+    {
+        if (p.controller_index != ctrl || p.loyalty <= 0 || p.loyalty_activated_this_turn || p.def_absent) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d == nullptr || d->params.loyalty_start <= 0) { continue; }
+        for (const auto& ab : d->params.loyalty_abilities)
+        { if (ab.effect == "blink_own_permanent_until_end_step") { return true; } }
+    }
+    return false;
+}
+
 namespace {
 
 // MTG_BP_SPEAKER_GATE (DEFAULT ON; =0 -> the life gate is read at plan start only), heurarm BP_SPEAKER_GATE.
@@ -38217,7 +38270,11 @@ enum : uint64_t {
     kActSwampEmblemMana = 229,
     // Imperious Perfect's token, then the scaled dork (Wellwisher Elves, 2026-12-06): an untapped, able-to-tap scaled
     // mana dork with the number of TOKEN creatures its count includes in bits 40+ -- see CollectActivationKeys.
-    kActScaledDorkTokens = 230
+    kActScaledDorkTokens = 230,
+    // Venser, the Sojourner +2 (Flicker item 18): one key per TARGET REPRESENTATIVE (VenserPlus2Reps) while a +2 is
+    // live, keyed by the representative's number. Board-level; judged by VenserNewTargetPending, never by the
+    // generic per-permanent delta loop (CollectActivationKeys never emits it).
+    kActVenserTarget = 231
 };
 inline uint64_t ActKey(int m_number, uint64_t ability)
 { return (static_cast<uint64_t>(static_cast<uint32_t>(m_number)) << 8) | ability; }
@@ -38949,6 +39006,13 @@ std::vector<uint64_t> TurnSolver::SnapshotActivatableAbilities(const GameState& 
     }
     if (const auto key = SelfGyCastKey(state, ctrl)) { out.push_back(*key); }
     if (const auto key = SwampEmblemManaKey(state, ctrl)) { out.push_back(*key); }
+    // Venser's +2 target representatives (item 18; VenserNewTargetPending is the gate's half).
+    if (VenserPlus2Live(state, ctrl))
+    {
+        std::vector<const Permanent*> reps;
+        VenserPlus2Reps(state, ctrl, false, reps);
+        for (const Permanent* q : reps) { out.push_back(ActKey(q->card.m_number, kActVenserTarget)); }
+    }
     // A companion moved from outside the game into hand is a new same-main
     // option. The selected copy keeps its number there; an ordinary main-deck
     // Kaheera or an unselected wish copy never carries this key.
@@ -39026,6 +39090,42 @@ static bool S9SacManaDemand(const GameState& state, int ctrl)
     return !have.CanPayFlat(sum);
 }
 
+// BREAKPOINT SITE 9 FOR A NEW VENSER +2 TARGET (Flicker item 18, a COMPLETENESS fix). Venser's +2 is enumerated on the
+// board a plan STARTS from (the loyalty enumeration, one action per target representative), and the activation trails
+// the plan's casts. So "cast Thragtusk / Wall of Omens, then +2 it in the same main" -- with Venser already out -- was
+// unfindable at every budget: the delta rule keyed new ABILITIES, and the +2 was there from the start. The key is the
+// set of +2 target representatives (VenserPlus2Reps, the enumeration's own list) while the +2 is live; the gate opens
+// when a representative NOW is not one the plan-start enumeration reaches. Reaching is judged EXACTLY by the
+// activation's own resolution rule: a plan-start +2 on representative r, trailing the casts, exiles
+// VenserBlinkTargetIndex(r) on the current board (the most restricted twin dominating r). So a second Plains, or a
+// land the plan tapped for mana while its untapped twin was the representative, opens nothing; a new class (a cast
+// creature, a token, a first land of its kind) or a representative whose start twin is gone does. A NEW OPTION, not a
+// heuristic: the re-plan is a searched continuation (site 9 is searched-only) over the whole post-entry menu, Venser's
+// "do nothing more" included. Budget-independent; no flag (completeness, USER hard rule).
+static bool VenserNewTargetPending(const GameState& state, int ctrl, const std::vector<uint64_t>& pre_plan_keys)
+{
+    if (!VenserPlus2Live(state, ctrl)) { return false; }
+    std::vector<const Permanent*> reps;
+    VenserPlus2Reps(state, ctrl, false, reps);
+    std::vector<int> pending;   // battlefield indices of representatives that were not plan-start representatives
+    for (const Permanent* q : reps)
+    {
+        if (!std::binary_search(pre_plan_keys.begin(), pre_plan_keys.end(), ActKey(q->card.m_number, kActVenserTarget)))
+        { pending.push_back(static_cast<int>(q - state.battlefield.data())); }
+    }
+    if (pending.empty()) { return false; }   // every representative IS a start representative (it resolves to itself)
+    std::vector<int> reach;
+    for (const uint64_t k : pre_plan_keys)
+    {
+        if ((k & 0xFF) != kActVenserTarget) { continue; }
+        const int idx = VenserBlinkTargetIndex(state, ctrl, static_cast<int>(static_cast<uint32_t>(k >> 8)));
+        if (idx >= 0) { reach.push_back(idx); }
+    }
+    for (const int i : pending)
+    { if (std::find(reach.begin(), reach.end(), i) == reach.end()) { return true; } }
+    return false;
+}
+
 bool TurnSolver::PostEntryActivationPending(const GameState& state,
                                             const std::vector<uint64_t>& pre_plan_keys)
 {
@@ -39080,6 +39180,7 @@ bool TurnSolver::PostEntryActivationPending(const GameState& state,
                                 ActKey(300000, kActCompanionHand))) { return true; }
         break;
     }
+    if (VenserNewTargetPending(state, ctrl, pre_plan_keys)) { return true; }
     return false;
 }
 
@@ -55934,48 +56035,21 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                     // (summoning sick or tapped) re-enters at the end step, so its ETB fires again -- DMG/2; anything
                     // else 1.
                     const int me = state.active_player_index;
-                    std::vector<int> linked;
-                    LandfallTargetLinks(state, linked);
-                    // Classes (key) -> their maximally restricted members' (bits, number); unfoldable = singleton.
-                    struct VCls { bool fold; std::uint64_t key; std::vector<std::pair<int, const Permanent*>> reps; };
-                    std::vector<VCls> cls;
-                    for (const Permanent& q : state.battlefield)
+                    // Classes -> their maximally restricted members (VenserPlus2Reps, shared with site 9's key).
+                    std::vector<const Permanent*> venser_reps;
+                    VenserPlus2Reps(state, me, HumanPlayActive(), venser_reps);
+                    for (const Permanent* qp : venser_reps)
                     {
-                        if (!VenserBlinkTargetLegal(state, me, q)) { continue; }
-                        std::uint64_t k = 0;
-                        const bool fold = !HumanPlayActive() && VenserBlinkClassKey(state, q, linked, k);
-                        const int r = VenserRestrictBits(q);
-                        VCls* c = nullptr;
-                        if (fold) { for (VCls& x : cls) { if (x.fold && x.key == k) { c = &x; break; } } }
-                        if (c == nullptr)
-                        {
-                            cls.push_back(VCls{ fold, k, { { r, &q } } });
-                            if (HumanPlayActive()) { break; }
-                            continue;
-                        }
-                        bool dominated = false;
-                        for (const auto& e : c->reps) { if ((e.first & r) == r) { dominated = true; break; } }
-                        if (dominated) { continue; }   // an equally or more restricted twin is already a rep
-                        c->reps.erase(std::remove_if(c->reps.begin(), c->reps.end(),
-                                                     [r](const std::pair<int, const Permanent*>& e)
-                                                     { return (r & e.first) == e.first; }), c->reps.end());
-                        c->reps.push_back({ r, &q });
-                    }
-                    for (const VCls& c : cls)
-                    {
-                        for (const auto& e : c.reps)
-                        {
-                            const Permanent& q = *e.second;
-                            const bool body = q.card.IsCreature() || q.is_animated;
-                            const bool can_attack = body && !q.tapped && CanAttackFull(q, state.battlefield, me);
-                            Action a;
-                            a.kind = Action::Kind::ActivateLoyalty; a.card_name = p.card.m_name;
-                            a.hand_index = -1; a.cost = ManaCost{}; a.sac_source_id = p.card.m_number;
-                            a.loyalty_ability = li; a.enchant_target = q.card.m_number;
-                            a.eval = (body && !q.is_token && !can_attack) ? DMG / 2 : 1;
-                            a.is_noncreature = true;
-                            actions.push_back(std::move(a));
-                        }
+                        const Permanent& q = *qp;
+                        const bool body = q.card.IsCreature() || q.is_animated;
+                        const bool can_attack = body && !q.tapped && CanAttackFull(q, state.battlefield, me);
+                        Action a;
+                        a.kind = Action::Kind::ActivateLoyalty; a.card_name = p.card.m_name;
+                        a.hand_index = -1; a.cost = ManaCost{}; a.sac_source_id = p.card.m_number;
+                        a.loyalty_ability = li; a.enchant_target = q.card.m_number;
+                        a.eval = (body && !q.is_token && !can_attack) ? DMG / 2 : 1;
+                        a.is_noncreature = true;
+                        actions.push_back(std::move(a));
                     }
                     continue;
                 }
@@ -105984,6 +106058,29 @@ static int PlanOpensBreakpoint(const GameState& state, const TurnSolver::Plan& p
     // direction, as this predicate's contract requires: any non-cast action while a permission is open
     // on our battlefield or cast by this plan. A Lurrus CAST is marked by CardHasPostEntryActivation, a
     // graveyard cast of an activatable card by the same. Deck-gated (GyR_GyCastNames).
+    // Site 9's VENSER TARGET route (item 18; VenserNewTargetPending): with a +2 live at plan start, any plan action can
+    // put a new +2 target onto the battlefield (a cast permanent, a land, a token an ETB or activation makes) or remove
+    // a start representative, and the gate re-plans onto it -- so the plan must be fanned or the continuation is an
+    // unchallengeable canon. A superset in the safe direction, as this predicate's contract requires; a plan that
+    // activates the Venser itself is not marked (the activation spends the +2, so the gate cannot open).
+    if (!p.actions.empty() && TurnSolver::PostEntryBreakpointClassOn()
+        && VenserPlus2Live(state, state.active_player_index))
+    {
+        bool other = false, venser_act = false;
+        for (const Action& a : p.actions)
+        {
+            if (a.kind == Action::Kind::ActivateLoyalty)
+            {
+                const CardDefinition* d = CardDatabase::Instance().Lookup(a.card_name);
+                bool v = false;
+                if (d != nullptr)
+                { for (const auto& ab : d->params.loyalty_abilities) { if (ab.effect == "blink_own_permanent_until_end_step") { v = true; break; } } }
+                if (v) { venser_act = true; break; }
+            }
+            other = true;
+        }
+        if (other && !venser_act) { mask |= 1 << 9; }
+    }
     bool gy_cast_live = state.deck_has_self_gy_cast;
     if ((state.deck_gy_readers & GyR_GyCastNames) != 0 && TurnSolver::PostEntryBreakpointClassOn())
     {
