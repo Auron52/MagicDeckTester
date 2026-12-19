@@ -166,3 +166,19 @@ divergent decision.
 Review the set5 flip replays, find each pair's first divergent decision, and classify it as a target choice, a timing
 choice (hold or cast), a block, or a mulligan or bottom. That says which heuristic family would buy the most
 consistency, and gives concrete states to test a threat ranking against.
+
+## USER suggestion 2026-12-19 (evening): a land-drop prune
+
+Context: the NC-K land-drop "tie" root cause (`logs/duel/landtie/findings.md`): EE's skipped land drops are strict K=8
+picks decided by 1-2 sampled futures whose lines know their own draws. Asked whether that means the samples are
+clairvoyant, the USER added (verbatim): *"Does that mean they are working with full clairvoyance? Does that not cause
+other issues. As a side note, though, skipping land drops is the kind of thing we can heuristically prune for many
+decks as there is little to no benefit except perhaps against discard decks and when we already have a good set of
+lands out. Naturally this does not apply to decks like Treasure Hunt except very early in the game."*
+
+So a land-drop prune is a USER-suggested heuristic (Q3 route: draft, test on a sizeable set of games, bring the data).
+Shape: a per-deck opt-in provider prune that removes the no-land plans while the deck holds a land and has not made
+its drop, with the exceptions the USER named (an opponent with hand disruption; a land count already sufficient for
+the deck; never for Treasure Hunt-style decks after the first turns). Conflict to resolve with the USER before
+adoption: the hard rule that "do nothing more" is always offered at every root covers the pure idle pass, and two of
+the three EE misplays were pure passes.

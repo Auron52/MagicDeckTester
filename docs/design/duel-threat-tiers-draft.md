@@ -445,3 +445,31 @@ fix.
 * **Q-D. Who owns the opponents' tier lists?** These rules change how the OPPONENTS play (SPI3, ST3, ST4, AL3, MER4).
   Are those decks' opponent-side rules yours to approve per deck, like a cast order, or is approval of the tier list
   enough? Default: treated as per-deck USER-owned.
+
+### USER answers to section 10 (2026-12-19 evening, verbatim) and the resulting amendments
+
+* **Q-A (Ajani):** *"That might make some sense. If we have the combo or are near landing it, though, we might want to
+  prioritize Ajani as the threat we cannot remove easily. However, note that Ajani is removable with Enchanted Evening
+  out. (either Calming Verse or Force of Vigor)"*
+  **Amendment.** Ajani's row becomes: T0 when CL's life >= 34 (or one more +1 reaches 35), OR when EE has the combo
+  (Enchanted Evening + Opalescence) on the battlefield or is near it (one piece on the battlefield and the other in
+  EE's own hand, or both in hand with the mana to cast them next turn). Its 0 exiles every artifact and creature EE
+  controls, which under Opalescence is EE's whole board. **Reach fact the draft missed:** under Enchanted Evening every
+  permanent is an enchantment, Ajani included, so Force of Vigor (destroy) and Calming Verse (destroy all other
+  enchantments) reach it, not only Oblivion Ring. The same fact widens EE's reach to every opposing nonland permanent
+  for Force and Verse; indestructible ones (Heliod, Voice at 10+) still need exile.
+* **Q-B (Sterling Grove):** *"That makes sense, except I don't understand what the dropped means in this context.
+  Sterling Grove should be something to target here."*
+  **Amendment.** The lone Grove stays in EE's tier list as a top (T0) target. (The agent had proposed dropping the row
+  because, while EE controls exactly one Grove, it is the only legal target for an opponent's nonland targeted removal,
+  so the tier cannot change WHICH target is picked. It still matters where the list is read for anything else: the
+  order in which the opponent's search tries "remove the Grove" plans, the pick beyond the horizon, counter choices
+  on a Grove spell, and Surgical Extraction.)
+* **Q-C (Merfolk islandizing a Sprawl land):** *"A land with Utopia Sprawl is often a good target for merfolk because
+  it provides extra value beyond making colours more difficult."*
+  **Amendment.** MER4 stands as drafted: an EE land enchanted by Utopia Sprawl first, then EE's W dual. The engine
+  check is done: an islandized land drops its "Enchant Forest" Aura (`src/duel/DuelChannel.cpp`, MsgKind::Island,
+  `SweepOrphanedAuras`, CR 305.7 / 704.5m).
+* **Q-D (who approves opponent-side rules):** *"Let's approve deck by deck."*
+  So every opponent-side rule (SPI3, ST3, ST4, AL3, MER4, ...) is approved per deck, like a cast order: tested, then
+  brought to the USER with its numbers, one deck at a time.
