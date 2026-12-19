@@ -362,7 +362,7 @@ Wall -9% / -10% against off. The peak is the concurrent spike described above (a
 change does not touch; the union's share of it was already gone in the old on arm. Two off runs of the same binary
 read 15.83 and 16.56 GB, so read the RSS column to about +-0.7 GB.
 
-`mtg-test` 5249/5249 with `MTG_PREP_PLY` unset (now ON) and with `=0`; the unlimited-budget prep-ply case now also
+`mtg-test` 5249/5249 with `MTG_PREP_PLY` unset (now ON) and with `=0`, on 55693401a and again on eb4314642; the unlimited-budget prep-ply case now also
 checks a FullSearchLine host (the stub path finds the preparation-only kill, the same turn as the union).
 
 ## (B) Tutor prunes (provider, for speed)
