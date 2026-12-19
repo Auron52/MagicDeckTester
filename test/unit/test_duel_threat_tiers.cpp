@@ -120,7 +120,13 @@ TEST_CASE("E1: Enchanted Evening's own tiers, read off projections in the remove
     CHECK(ee.ThreatTier(s, grove) == 4 * T);              // the lone Grove: T0 (USER Q-B)
     CHECK(ee.ThreatTier(s, opal) == 3 * T + 30);          // Opalescence, no partner yet
     CHECK(ee.ThreatTier(s, oring) == 50);                 // an empty O-Ring: below T3
-    CHECK(ee.ThreatTier(s, sprawl) == 2 * T + 10);        // mana Aura while 3 or fewer lands, no lock piece: T2
+    CHECK(ee.ThreatTier(s, sprawl) == 1 * T + 10);        // Opalescence (a lock piece) is out: the mana Aura is T3
+    {
+        GameState e = TtBoard();                          // early: 3 or fewer lands and no lock piece -> T2
+        const int sp = TtPut(e, "Utopia Sprawl", 900104, 1, true);
+        TtPut(e, "Forest", 900105, 1);
+        CHECK(ee.ThreatTier(e, sp) == 2 * T + 10);
+    }
     CHECK(ee.ThreatTier(s, forest) == 0);                 // a basic land: untagged
     CHECK(ee.ThreatTier(s, temple) == 1 * T);             // a nonbasic land: T3
     const int ench = TtPut(s, "Enchanted Evening", 900007, 1, true);
