@@ -48,7 +48,10 @@ def main():
     finished = {p.read_text().split()[0] for p in DONE_DIR.glob('*.wins')} if REST else set()
     source_jobs = json.loads((RUN / 'manifest.json').read_text())['jobs']
     jobs = []
-    todo = [g for g in result['later'] if str(g[2]) not in finished]
+    # DEFERRED (2026-12-19, stuck-run rule): both ran ~30 h at d8/b0 on the m2 binary without finishing
+    # (allowance-p50-block1544000/1545000-recover); kept out so they do not hold the lane again.
+    deferred = {'1544185', '1545011'} if REST else set()
+    todo = [g for g in result['later'] if str(g[2]) not in finished and str(g[2]) not in deferred]
     for cohort, deck, seed, _old, _new in todo:
         source = [j for j in source_jobs if j['name'].startswith(f'k{cohort}__trial__{deck}_alpha_bloom_c')
                   and j['seed'] <= seed < j['seed'] + j['games']]
@@ -68,7 +71,7 @@ def main():
     workers = min(2 if REST else 8, len(jobs))
     meta = {'status': 'RUNNING', 'started_utc': now(), 'source_commit': prior['source_commit'],
             'source_tree': prior['source_tree'], 'binary_sha256': prior['binary_sha256'],
-            'games': todo, 'manifest_sha256': sha256(manifest), 'runner_sha256': sha256(Path(__file__)),
+            'games': todo, 'deferred': sorted(deferred), 'manifest_sha256': sha256(manifest), 'runner_sha256': sha256(Path(__file__)),
             'jobs': len(jobs), 'workers': workers, 'worker_limit_reason': 'unlimited-depth replay memory',
             'flags': flags}
     (OUT / 'meta.json').write_text(json.dumps(meta, indent=2) + '\n')

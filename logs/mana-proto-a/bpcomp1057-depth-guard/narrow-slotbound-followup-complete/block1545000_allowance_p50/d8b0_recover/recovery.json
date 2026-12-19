@@ -1,0 +1,23 @@
+{
+  "block": 1545000,
+  "binary": "mana-proto-a-allowance-m2 (tree b722b88f)",
+  "rows": [
+    {
+      "deck": "AccomplishedAlchemist",
+      "seed": 1545067,
+      "old_wt": 6,
+      "trial_wt": 7,
+      "d8b0_wt": 5,
+      "status": "recovered"
+    },
+    {
+      "deck": "EldraziDisplacerFlicker",
+      "seed": 1545011,
+      "old_wt": 8,
+      "trial_wt": -1,
+      "d8b0_wt": null,
+      "status": "DEFERRED (stopped after ~30 h at d8b0, unfinished)"
+    }
+  ],
+  "note": "engine stopped 2026-12-19 06:2x UTC by the agent under the stuck-run rule; unfinished games are DEFERRED, not failures of recovery"
+}

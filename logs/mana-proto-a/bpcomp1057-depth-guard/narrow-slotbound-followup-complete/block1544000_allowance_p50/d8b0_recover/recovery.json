@@ -1,0 +1,87 @@
+{
+  "block": 1544000,
+  "binary": "mana-proto-a-allowance-m2 (tree b722b88f)",
+  "rows": [
+    {
+      "deck": "AccomplishedAlchemist",
+      "seed": 1544185,
+      "old_wt": 7,
+      "trial_wt": -1,
+      "d8b0_wt": null,
+      "status": "DEFERRED (stopped after ~30 h at d8b0, unfinished)"
+    },
+    {
+      "deck": "AccomplishedAlchemist",
+      "seed": 1544196,
+      "old_wt": 5,
+      "trial_wt": 6,
+      "d8b0_wt": 5,
+      "status": "recovered"
+    },
+    {
+      "deck": "AccomplishedAlchemist",
+      "seed": 1544318,
+      "old_wt": 4,
+      "trial_wt": 5,
+      "d8b0_wt": 4,
+      "status": "recovered"
+    },
+    {
+      "deck": "AccomplishedAlchemist",
+      "seed": 1544473,
+      "old_wt": 4,
+      "trial_wt": 5,
+      "d8b0_wt": 4,
+      "status": "recovered"
+    },
+    {
+      "deck": "AccomplishedAlchemist",
+      "seed": 1544565,
+      "old_wt": 7,
+      "trial_wt": 8,
+      "d8b0_wt": 7,
+      "status": "recovered"
+    },
+    {
+      "deck": "AccomplishedAlchemist",
+      "seed": 1544566,
+      "old_wt": 6,
+      "trial_wt": 7,
+      "d8b0_wt": 6,
+      "status": "recovered"
+    },
+    {
+      "deck": "AccomplishedAlchemist",
+      "seed": 1544773,
+      "old_wt": 4,
+      "trial_wt": 5,
+      "d8b0_wt": 4,
+      "status": "recovered"
+    },
+    {
+      "deck": "Bruna",
+      "seed": 1544959,
+      "old_wt": 5,
+      "trial_wt": 6,
+      "d8b0_wt": 5,
+      "status": "recovered"
+    },
+    {
+      "deck": "Hinata",
+      "seed": 1544380,
+      "old_wt": 6,
+      "trial_wt": 7,
+      "d8b0_wt": 6,
+      "status": "recovered"
+    },
+    {
+      "deck": "JumboCactuar",
+      "seed": 1544077,
+      "old_wt": 4,
+      "trial_wt": 5,
+      "d8b0_wt": 4,
+      "status": "recovered"
+    }
+  ],
+  "note": "engine stopped 2026-12-19 06:2x UTC by the agent under the stuck-run rule; unfinished games are DEFERRED, not failures of recovery"
+}

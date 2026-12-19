@@ -1,0 +1,98 @@
+{
+  "status": "ENGINE_FAILED",
+  "started_utc": "2026-12-18T00:56:49.796339+00:00",
+  "source_commit": "8b5be31875527cb5941c3eefa04c4ca46362fd23",
+  "source_tree": "b722b88fbcece24d3a56ba2c78bae40941075f0b",
+  "binary_sha256": "9e4f19bcf4871af22ab000cb8eb49804af2235d3487abcaf8a496a276ed4fd41",
+  "run_manifest_sha256": {
+    "block": "7db4a77cf0ee48166fd057f98cd5fe8f03d962093f96a830bf636892fabfc297"
+  },
+  "games": [
+    [
+      "block",
+      "AccomplishedAlchemist",
+      1544185
+    ],
+    [
+      "block",
+      "AccomplishedAlchemist",
+      1544196
+    ],
+    [
+      "block",
+      "AccomplishedAlchemist",
+      1544318
+    ],
+    [
+      "block",
+      "AccomplishedAlchemist",
+      1544473
+    ],
+    [
+      "block",
+      "AccomplishedAlchemist",
+      1544565
+    ],
+    [
+      "block",
+      "AccomplishedAlchemist",
+      1544566
+    ],
+    [
+      "block",
+      "AccomplishedAlchemist",
+      1544773
+    ],
+    [
+      "block",
+      "Bruna",
+      1544959
+    ],
+    [
+      "block",
+      "Hinata",
+      1544380
+    ],
+    [
+      "block",
+      "JumboCactuar",
+      1544077
+    ]
+  ],
+  "manifest_sha256": "d4e65db364db1b55d3ecbe06514b5f47bb7d2f18d9049e72c622bb75f2b7058e",
+  "runner_sha256": "75ffc496861e927cc6d05a3ea39579471b2a379ce7f6be24091faf2d71ba4b4b",
+  "jobs": 10,
+  "workers": 2,
+  "worker_limit_reason": "unlimited-depth replay memory isolation",
+  "flags": {
+    "MTG_BP_DEV_SEQ_ALL": "1",
+    "MTG_DVS_DEFER_DEPTH_GUARD": "1",
+    "MTG_AUGMENT_HASTE_SPLIT": "1",
+    "MTG_EDF_EMPTY_M2_MIRROR": "1",
+    "MTG_DRAGONSTORM_T1_BLOOM_FRONT": "1",
+    "MTG_LA_START_ALPHA_PCT": "126",
+    "MTG_FD_ORACLE": "1",
+    "MTG_DUMP_UNITS": "1",
+    "MTG_RSS_CAP_GB": "30",
+    "MTG_AUGMENT_WALK_CUT": "0",
+    "MTG_BP_WAVE_RESERVE_PCT": "10",
+    "MTG_BP_DEPTH": "1",
+    "MTG_BP_DEPTH_ONLY_TURN": "0",
+    "MTG_MANA_WAVE_TAIL": "0",
+    "MTG_MANA_WAVE_CADENCE": "0",
+    "MTG_MANA_COMPOUND_EARLY": "1",
+    "MTG_MANA_COMPOUND_SIDECAR": "1",
+    "MTG_MANA_COMPOUND_NOW_ONLY": "1",
+    "MTG_MANA_WAVE_BURST": "16",
+    "MTG_MANA_WAVE_EARLY_PCT": "1",
+    "MTG_BP_WAVE_RESERVE_MAX_TURN": "0",
+    "MTG_BP_WAVE_RESERVE_MAX_UNSCANNED": "1",
+    "MTG_BP_WAVE_RESERVE_MAX_SLOTS": "4",
+    "MTG_AUG_ALLOWANCE": "1",
+    "MTG_AUG_ALLOWANCE_PCT": "50",
+    "MTG_AUG_ALLOWANCE_LOG": "1"
+  },
+  "engine_pid": 1992646,
+  "finished_utc": "2026-12-19T06:18:39.058892+00:00",
+  "engine_exit": -15
+}

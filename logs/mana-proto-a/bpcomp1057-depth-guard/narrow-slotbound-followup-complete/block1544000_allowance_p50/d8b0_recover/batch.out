@@ -1,0 +1,10 @@
+=== BATCH (streaming per-job results as each job finishes) ===
+trial__AccomplishedAlchemist_alpha_bloom_c19_d8b0_1544196: played=1 avg=5.0000 digest=376c7415d3c33ce1 ms=9937 units=88527 cpu=8754
+trial__AccomplishedAlchemist_alpha_bloom_c31_d8b0_1544318: played=1 avg=4.0000 digest=b55076a4623558eb ms=4474 units=32586 cpu=3918
+trial__AccomplishedAlchemist_alpha_bloom_c47_d8b0_1544473: played=1 avg=4.0000 digest=ece2e99edcf19475 ms=58162 units=181411 cpu=50884
+trial__AccomplishedAlchemist_alpha_bloom_c56_d8b0_1544565: played=1 avg=7.0000 digest=5bc93bcf893af27b ms=17067 units=158306 cpu=14594
+trial__AccomplishedAlchemist_alpha_bloom_c56_d8b0_1544566: played=1 avg=6.0000 digest=3486984030146fcb ms=168174 units=1111010 cpu=148288
+trial__AccomplishedAlchemist_alpha_bloom_c77_d8b0_1544773: played=1 avg=4.0000 digest=a4fa15c7477c0ace ms=32754 units=96295 cpu=30071
+trial__Bruna_alpha_bloom_c95_d8b0_1544959: played=1 avg=5.0000 digest=d017e8255b252823 ms=8952 units=71821 cpu=8508
+trial__Hinata_alpha_bloom_c38_d8b0_1544380: played=1 avg=6.0000 digest=e01aa38144e6ba9d ms=23785 units=277491 cpu=21418
+trial__JumboCactuar_alpha_bloom_c7_d8b0_1544077: played=1 avg=4.0000 digest=5578761c23ed3f04 ms=352 units=836 cpu=209

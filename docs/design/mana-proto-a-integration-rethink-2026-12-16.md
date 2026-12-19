@@ -1001,3 +1001,20 @@ It is a re-pricing of a finite budget: at an unlimited budget the allowance is n
 
   Every game keeps the original's digest. Plan: once S finishes, screen S + priced allowance (`mtg.inner7`, PCT=100, P=1,
   `MTG_AUG_ALLOWANCE_PRICED_NS=28300`) against the original in one batch on S's blocks, for outcomes and same-batch CPU.
+
+### Block 1544000/1545000 d8/b0 recoveries finished; two deferred (December 19, 06:25 UTC)
+
+These replay the m2 (p50 allowance, tree `b722b88f`) A-later games of the two extra paired blocks at `--depth 8 --budget-ms 0`.
+Of 12 games, 10 recovered to the original's turn or better:
+
+- AA 1544196/1544318/1544473/1544565/1544566/1544773.
+- AA 1545067: T5 against the original's T6.
+- Bruna 1544959.
+- Hinata 1544380.
+- Jumbo Cactuar 1544077.
+
+Two did not finish. AccomplishedAlchemist 1544185 (original T7, budgeted A loss) ran ~31 h as a single game, and EldraziDisplacerFlicker
+1545011 (original T8, budgeted A loss) ran ~29 h. Each held one lane slot and blocked the queued lsplit replay. I stopped both under
+the stuck-run rule. They are **DEFERRED d8/b0 tractability defects under A**, to be repro'd with a probe (`--seed N --game-index N
+--games 1 --depth 8 --budget-ms 0`). They are not recovery failures, and per the USER ruling not an R trigger. They are left
+out of the lsplit "rest" replay for the same reason. Archive: `$E/block154{4,5}000_allowance_p50/d8b0_recover/recovery.json`.

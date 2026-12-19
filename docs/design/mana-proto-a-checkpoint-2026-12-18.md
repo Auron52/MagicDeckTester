@@ -1,4 +1,4 @@
-# Mana prototype A: running-work checkpoint (December 19, 04:30 UTC)
+# Mana prototype A: running-work checkpoint (December 19, 06:40 UTC)
 
 Owner: the mana-redesign Claude session. Evidence worktree `.claude/worktrees/mana-proto-a` (branch `wip/mana-proto-a-20261210`).
 Scratch `/workspaces/MagicDeckTester/build/scratch/mana-proto-a` (`$L`). Evidence dir
@@ -28,11 +28,14 @@ USER ruling 18 Dec: split the rollouts (`MTG_AUG_SPLIT_PLAYOUT=1`); the candidat
    `$L/priced-p100-pooled.DONE`, chain marker `$L/big-chain-1219b.DONE`. Same jobs as S plus `MTG_AUG_ALLOWANCE_PRICED_NS=28300` on
    `mtg.inner7`. Checker: adapt `check-psplit-pooled.py` (run dir + output dir), adding a Q-vs-S column. Single-game results already in
    (doc, "Priced allowance"): every outlier keeps the original's digest; EDF 1551110 271 s → 26.5 s once the observer work is billed.
-2. **Lane: rest of the lsplit d8/b0 replay.** `recover-lsplit-later.py rest` (2 workers), pid `$L/lsplit-recover-rest.pid`, output
-   `$L/lsplit-p100-pooled-recover-rest`; binary = the `-leak` worktree's `build/Release/mtg` (sha `a898670a…`, intact). Queued behind
-   the two block recoveries. Seven games: Hinata 1541439/1545657, Gods 1544095/1545377/1545677, EDF 1545011, AA 1544185.
-3. **Lane: m2 block recoveries.** `$L/block1544000-recover.pid` (AA 1544185 pending; 9/10 recovered) and `$L/block1545000-recover.pid`
-   (EDF 1545011 pending). Outputs `$L/allowance-p50-block<N>-recover`.
+2. **Lane: rest of the lsplit d8/b0 replay.** `recover-lsplit-later.py rest` (2 workers), relaunched 06:35 UTC, pid
+   `$L/lsplit-recover-rest.pid`, output `$L/lsplit-p100-pooled-recover-rest`; binary = the `-leak` worktree's `build/Release/mtg`
+   (sha `a898670a…`, intact). Five games: Hinata 1541439/1545657, Gods 1544095/1545377/1545677. AA 1544185 and EDF 1545011 are
+   left out as DEFERRED (item 3). Waits for 30 GB free while S runs.
+3. **m2 block recoveries: DONE / DEFERRED (06:25 UTC).** 10 of 12 recovered at d8/b0 to the original's turn or better (AA 1545067
+   one turn better). AA 1544185 (original T7, budgeted A loss) and EDF 1545011 (original T8, budgeted A loss) ran ~31 h and ~29 h
+   as one game each without finishing. The agent stopped them under the stuck-run rule. They are DEFERRED d8/b0 tractability bugs, not R
+   triggers. Archived: `$E/block154{4,5}000_allowance_p50/d8b0_recover/` (`recovery.json`).
 
 ## Then
 - After S: archive, doc, push; d8/b0-recover S's later games not already replayed (≤6 workers; d8/b0 runs no rollouts and the
