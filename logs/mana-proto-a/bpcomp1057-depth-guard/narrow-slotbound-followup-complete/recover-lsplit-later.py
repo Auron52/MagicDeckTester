@@ -15,6 +15,12 @@ SOURCE = Path('/workspaces/MagicDeckTester/.claude/worktrees/mana-proto-a-allowa
 SCRATCH = Path('/workspaces/MagicDeckTester/build/scratch/mana-proto-a')
 RUN = SCRATCH / 'lsplit-p100-pooled'
 OUT = SCRATCH / 'lsplit-p100-pooled-recover'
+# argv[1] == 'rest': lane re-run (2 workers, no big-slot lock) of the games the first replay did not finish (it was
+# killed at its 30 GiB process cap with 7 long games in flight).
+REST = len(__import__('sys').argv) > 1 and __import__('sys').argv[1] == 'rest'
+DONE_DIR = OUT / 'wins'
+if REST:
+    OUT = SCRATCH / 'lsplit-p100-pooled-recover-rest'
 BINARY = SOURCE / 'build/Release/mtg'
 LOCK = Path('/workspaces/MagicDeckTester/build/scratch/claude_box.lock')
 
@@ -36,11 +42,14 @@ def main():
     prior = json.loads((RUN / 'meta.json').read_text())
     result = json.loads((RUN / 'result.json').read_text())
     assert prior['engine_exit'] == 0 and prior['binary_sha256'] == sha256(BINARY)
-    lock = LOCK.open('a+')
-    fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    if not REST:
+        lock = LOCK.open('a+')
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    finished = {p.read_text().split()[0] for p in DONE_DIR.glob('*.wins')} if REST else set()
     source_jobs = json.loads((RUN / 'manifest.json').read_text())['jobs']
     jobs = []
-    for cohort, deck, seed, _old, _new in result['later']:
+    todo = [g for g in result['later'] if str(g[2]) not in finished]
+    for cohort, deck, seed, _old, _new in todo:
         source = [j for j in source_jobs if j['name'].startswith(f'k{cohort}__trial__{deck}_alpha_bloom_c')
                   and j['seed'] <= seed < j['seed'] + j['games']]
         assert len(source) == 1, (cohort, deck, seed)
@@ -49,17 +58,17 @@ def main():
         job['seed'] = job['game_index'] = seed
         job.update(games=1, depth=8, budget_ms=0, ignore_play_profile=True)
         jobs.append(job)
-    assert len({j['name'] for j in jobs}) == len(jobs) == len(result['later'])
+    assert len({j['name'] for j in jobs}) == len(jobs) == len(todo)
     OUT.mkdir(parents=True)
     manifest = OUT / 'manifest.json'
     manifest.write_text(json.dumps({'same_seed_inflight': 0, 'jobs': jobs}, indent=2) + '\n')
     flags = dict(prior['flags'])
-    flags['MTG_RSS_CAP_GB'] = '30'
+    flags['MTG_RSS_CAP_GB'] = os.environ.get('MTG_RSS_CAP_GB', '28') if REST else '30'
     # d8 b0 games can each reach ~8 GiB; 8 workers under one 30 GiB process cap (other sessions live).
-    workers = min(8, len(jobs))
+    workers = min(2 if REST else 8, len(jobs))
     meta = {'status': 'RUNNING', 'started_utc': now(), 'source_commit': prior['source_commit'],
             'source_tree': prior['source_tree'], 'binary_sha256': prior['binary_sha256'],
-            'games': result['later'], 'manifest_sha256': sha256(manifest), 'runner_sha256': sha256(Path(__file__)),
+            'games': todo, 'manifest_sha256': sha256(manifest), 'runner_sha256': sha256(Path(__file__)),
             'jobs': len(jobs), 'workers': workers, 'worker_limit_reason': 'unlimited-depth replay memory',
             'flags': flags}
     (OUT / 'meta.json').write_text(json.dumps(meta, indent=2) + '\n')
