@@ -1,4 +1,4 @@
-# Checkpoint — Flicker analyze-deck run (updated 2026-12-19 ~13:00 UTC, perf pass 3 + flicker-target rulings)
+# Checkpoint — Flicker analyze-deck run (updated 2026-12-19 ~16:00 UTC, perf pass 3 done, perf pass 4 running)
 
 Ledger (full detail): `docs/design/analysis-Flicker.md`. Worktree `.claude/worktrees/flicker`, branch `flicker-analysis`
 (LOCAL, not pushed), based on `28951079b`.
@@ -44,7 +44,21 @@ Ledger (full detail): `docs/design/analysis-Flicker.md`. Worktree `.claude/workt
 - gate baseline `825e61777`: Flicker d5 b20 = 9.75x Hinata d5 b30 (d3 b10 4.50x); gate 3x. ("~4x" earlier = ~4x OVER the
   gate.) Need ~3x cut. Bird prune: not built (no Channeler cost in profile, per USER ruling).
 
-## Running (2026-12-19 ~13:00 UTC)
+## Done 2026-12-19 (perf pass 3, handoff `logs/flicker/perf4-handoff.md`)
+- `764a5d8b7` flicker target dedup (`blinkfungible`, `blinkorder`, Channeler draw twin at the last end-step blink) +
+  USER tier prune (`flickertier`, ON) + free-turn lock carve-out (`MTG_FLICKER_LOCK_CARVE`, ON). Default-OFF selectors:
+  `MTG_FLICKER_SLIME_LOWTIER`, `MTG_FLICKER_FRESH_WATCHER_LOW`.
+- `1aa3cc271` spot: 7 other decks identical; Flicker 6.44 -> 6.42. `1204d78fa` gate: d5 b20 9.75x -> 9.11x, d3 b10 4.50x -> 4.13x.
+- 40 games: base 6.2500 / 6.1750 (d3 b20 / d5 b40); shipped 6.2250 / 6.2000 (units -18.1% / -13.8%); folds alone lossless
+  at d8 b0; prune loses gi 4, 8 at d8 b0 (gi 22 / spot gi 98 too, recovered by fresh-watcher amendment).
+- USER decisions surfaced (see Open questions 5-8).
+
+## Running (2026-12-19 ~16:00 UTC)
+- Agent perf pass 4 (fresh, from perf4-handoff): (1) gi 4 amendment "Soulherder blinks the other Soulherder first" as
+  default-OFF selector + measure; (2) sound cuts: free-turn certificate, Venser +2 wall fold, re-profile heavy d5 b20
+  games; (3) gate re-measure + 7-deck spot. Handoff if it stops: `logs/flicker/perf5-handoff.md`.
+
+## Earlier running note (perf pass 3, now done)
 - Agent (fresh, from perf3-handoff) on perf pass 3: cuts toward the 3x gate (T2-T4 main-1 decisions 9K-24K candidates;
   memoise keep-home probe across targets) + the USER flicker rulings below. Handoff if it stops: `logs/flicker/perf4-handoff.md`.
 - USER rulings sent to it 2026-12-19 (VERBATIM; it copies them into the ledger):
@@ -95,3 +109,10 @@ Ledger (full detail): `docs/design/analysis-Flicker.md`. Worktree `.claude/workt
 3. Deferrals: group A (1, 2, 7, 14, 20) APPROVED 2026-12-19. Awaiting: 3-6, 8-13, 15, 16, 19, 21-23. Item 23 is the one
    the search could reach; offer to measure its frequency.
 4. Channeler bounce (item 29) and Venser timing (item 17): USER rulings, built / being built; no question.
+5. Tier prune (USER ruling, ON) is lossy at d8 b0: gi 4, 8. Adopt `MTG_FLICKER_FRESH_WATCHER_LOW` (Soulherder with no
+   counters = low-value tier, not last resort)? Recovers gi 22 / 98 at no cost. Default: off (USER's words stand).
+6. gi 8: Reflector Mage (no Soulherder) bouncing opponent tokens via Teleportation Circle sets up the lock; narrow
+   carve-out can't see it. Accept the loss or widen? Default: narrow ("I don't think we should enable this often").
+7. Acidic Slime: data says keep it normal tier (low tier costs 2-3 turns / 40 games, 5-7 lock turns). Default: normal.
+8. Keep the lock carve-out (without it -2 turns per depth; the paying part is Channeler bouncing the last creature).
+   Default: ON.
