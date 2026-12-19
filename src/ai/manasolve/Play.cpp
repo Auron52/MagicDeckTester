@@ -604,7 +604,14 @@ bool AddedPlanPaymentScript(const GameState& st, const TurnSolver::Plan& plan, b
     const long long start = NowNs();
     ++t_plan_repair.probes;
     ++t_plan_cert_depth;
-    const bool complete = CheckScript(st, plan, pre_combat, {}, /*engine_payments=*/true).ok();
+    bool complete = CheckScript(st, plan, pre_combat, {}, /*engine_payments=*/true).ok();
+    // A RECORDED plan is complete only when the ordinary payer re-derives ITS records (fd NivMizzetCombo 1541369
+    // T3, 2026-12-19). The probe above re-solves the breakpoint on the ordinary payer's board: Servant #1 took
+    // both filtered {R} and left Sol Ring's {C}{C}, the re-solve found one Generator Servant, nothing dropped, and
+    // the probe read "complete" -- while the committed records hold two Servants, the search paid that child
+    // with the base plan's certificate (BpPrefixSnap::safe_payment), and the executor's record replay on the
+    // ordinary payer failed the second. Execution replays the records, so they are part of what has to be paid.
+    if (complete && !plan.breakpoint_actions.empty()) { complete = OrdinaryApplyKeepsRecords(st, plan, pre_combat); }
     --t_plan_cert_depth;
     t_plan_repair.ns += NowNs() - start;
     static const int probe_trace_limit = EnvInt("MTG_MANA_SOLVER_PLAY_AUDIT_TRACE", 0);

@@ -17725,6 +17725,27 @@ static bool TapForCostSharedBody(GameState& state, const ManaCost& cost_in, bool
     return paid;
 }
 
+// THE SAFE HOOK'S BILL IDENTITY (fd AccomplishedAlchemist 1544185, 2026-12-19). A SAFE entry names its bill by
+// the string its producer saw ("{X}{4}{U}": the certificate's step cost, the search's apply bill). Both apply
+// worlds fold a chosen X into generic before paying, but only the search's apply keeps the {X} flag on the
+// bill; the executor's CastSpell clears it (AIEngine.cpp: "drop the {X} symbol so ToString() prints the actual
+// mana paid"), so the real board asked for "{4}{U}". The exact-string test then abandoned the certificate at
+// every X spell in the executor while the search's replays (and both SAFE preflights) served it, and the
+// engine's colour-blind generic spent the {U} the certificate had stashed for Crab Umbra. The flag is display
+// metadata once X is folded (the generic already carries it), so it is not part of the bill's identity: compare
+// with it cleared on both sides. Every other field still has to match exactly. SAFE hooks exist only under A's
+// plan certificate (or the default-off MTG_REAL_PAY_SCRIPT), so default play never reaches this.
+static bool SafeScriptBillMatches(const std::string& what, const ManaCost& bill)
+{
+    ManaCost flat = bill;
+    flat.has_x  = false;
+    flat.x_pips = 0;
+    const std::string want = flat.ToString();
+    static const std::string kX = "{X}";
+    if (what.compare(0, kX.size(), kX) == 0) { return what.compare(kX.size(), std::string::npos, want) == 0; }
+    return what == want;
+}
+
 // MANA ORACLE -- one scripted payment on the oracle's own copy (ManaOracle.h). The script entry's taps
 // go in through ApplyHumanPreTap (the engine's own mechanic per source), its set-aside units leave the
 // general float for the duration, and the payment is then made FLOAT-ONLY through the normal pipeline,
@@ -17775,7 +17796,7 @@ bool manaoracle::ScriptedPay(GameState& state, const ManaCost& cost_in, bool for
         const PayOption& opt = h.script[h.next++];
         h.pay_steps.push_back(t_seq_step);
         if (opt.engine) { return engine_pay(); }
-        if (opt.fail || opt.what != cost_in.ToString()) { h.abandoned = true; return engine_pay(); }
+        if (opt.fail || !SafeScriptBillMatches(opt.what, cost_in)) { h.abandoned = true; return engine_pay(); }
         const auto st_before = storage_before();
         // The board as this payment found it, to put back if the entry does not pay. A scripted tap may
         // SACRIFICE (a sac land's crack, a Treasure: ApplyHumanPreTap's SacAction route), which is a zone

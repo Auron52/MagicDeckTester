@@ -100,6 +100,12 @@ bool CheckSafeScript(const GameState& board, const TurnSolver::Plan& plan, bool 
 bool CompletePrefixScript(const GameState& board, const TurnSolver::Plan& plan, bool pre_combat,
                           std::vector<manaoracle::PayOption>& script);
 
+// Does the engine's OWN payment realise this recorded plan: its complete recording apply drops nothing and
+// re-derives exactly `plan.breakpoint_actions`? True for a plan with no records. A recording-free probe of a
+// recorded plan re-solves its breakpoint on the ordinary payer's board and can pass on a different child (fd
+// NivMizzetCombo 1541369: one Generator Servant where the committed records hold two).
+bool OrdinaryApplyKeepsRecords(const GameState& board, const TurnSolver::Plan& plan, bool pre_combat);
+
 // Check a Payable verdict's certificate against the query (the form is picked as described at the top).
 CertCheck CheckCertificate(const LineQuery& q, const Certificate& c, GameState* end_board = nullptr);
 

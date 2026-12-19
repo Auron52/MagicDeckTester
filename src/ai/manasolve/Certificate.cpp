@@ -352,6 +352,29 @@ bool CompletePrefixScript(const GameState& st, const TurnSolver::Plan& plan, boo
     return true;
 }
 
+bool OrdinaryApplyKeepsRecords(const GameState& st, const TurnSolver::Plan& plan, bool pre_combat)
+{
+    if (plan.breakpoint_actions.empty()) { return true; }
+    TurnSolver::ObserverIsolationScope isolate;
+    RevealLogPause quiet;
+    GameState copy = st;
+    std::vector<std::string> cast_drops, act_drops;
+    std::vector<std::string>* const saved_cast = g_play_dropped_cast_sink;
+    std::vector<std::string>* const saved_act = g_act_drop_sink;
+    manaoracle::Hook* const saved_hook = manaoracle::t_hook;
+    g_play_dropped_cast_sink = &cast_drops;
+    g_act_drop_sink = &act_drops;
+    manaoracle::t_hook = nullptr;   // the engine's own payments, as CheckScript's engine_payments probe
+    std::vector<Action> records;
+    TurnSolver::ApplyPlan(copy, plan, pre_combat, &records);
+    manaoracle::t_hook = saved_hook;
+    g_play_dropped_cast_sink = saved_cast;
+    g_act_drop_sink = saved_act;
+    return cast_drops.empty() && act_drops.empty()
+        && copy.players[static_cast<std::size_t>(copy.active_player_index)].life > 0
+        && SameRecordedActions(plan.breakpoint_actions, records);
+}
+
 bool CheckCompleteCertificate(const LineQuery& q, Certificate& c, std::string* why)
 {
     const CertCheck strict = CheckCertificate(q, c);
