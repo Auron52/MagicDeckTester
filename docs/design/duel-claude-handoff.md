@@ -321,3 +321,33 @@ Next steps, in order:
 * Open USER questions: EE duel K (default 8); aggregate rule when 1-2 samples win (unchanged); NoLandPlanDominated
   prune (not built); threat-tier Qs in `docs/design/duel-threat-tiers-draft.md` (Ajani, lone Sterling Grove,
   islandizing a Sprawl land, approval granularity for opponent-side rules).
+
+## Checkpoint 21:30 UTC 12-19 (pre-compact #4)
+
+* LANDED `c40293560` on feature/control-mode (Knight Exemplar indestructible `6e7432a02` + docs). Windows CI run
+  50540912370 watched in the background (`build/scratch/ci_50540912370.txt`). Primary fast-forwarded; backup branch
+  `backup/duel-overnight-20261217-0335` = c40293560.
+* USER answers 12-19 evening recorded verbatim (`duel-threat-tiers-draft.md` last section; `duel-heuristic-prunes.md`
+  last section): Ajani T0 also when EE has / is near the combo, and under Enchanted Evening Force + Calming Verse reach it;
+  lone Sterling Grove stays a T0 target; Merfolk islandizes the Sprawl land first (MER4); opponent-side rules approved
+  DECK BY DECK; the USER suggested a land-drop prune (exceptions: discard opponents, enough lands out; not Treasure Hunt
+  after the early turns). K stays 8 (K16 -0.72pp at 2.09x CPU); aggregate rule unchanged.
+* OPEN USER QUESTION: P2 of the land-drop prune removes the pure no-land idle pass (the land drop counts as made before
+  "do nothing more" is offered). Conflicts with the "do nothing more" hard rule as worded; measured, not adopted.
+* RUNNING:
+  1. Stompy ST3 A/B (agent; USER-authored rule -> numbers to the USER, do NOT land). Pipeline PID 359193
+     (`build/scratch/duel/stompy-st3/pipeline.sh`; the off arm hit MTG_RSS_CAP_GB=10 at 68/100 and was resumed at cap 20;
+     off arm done, on arm running). Ends in ALL.DONE (result.txt) or STOPPED. The agent (~199K tokens) has a waiter
+     and a first-divergence tool ready; findings `logs/duel/stompy-st3/findings.md`.
+  2. Land-drop prune (wip/duel-landdrop, 2773ecc30, levers MTG_EE_LANDDROP_P1 / _P2, enough-lands threshold 6 via
+     MTG_EE_LANDDROP_ENOUGH, new OpponentProfile hand_disruption bit). Agent HANDED OFF:
+     `logs/duel/landdrop/landdrop-handoff.md`. Its pipeline PID 350743 (`build/scratch/duel/landdrop/pipeline.sh`: build
+     -> units -> smoke -> 60-game census, ends PIPE.DONE / STOPPED). NEXT: when it ends, launch a FRESH agent from the
+     handoff (A/B control/P1/P2 one pooled manifest under both locks, flip root causes).
+  3. Threat tiers E1 + MER2/3/4 (wip/duel-threat-tiers, levers MTG_DUEL_THREAT_ORDER, MTG_DUEL_MER2/3/4; also a batch
+     fix: duel jobs' "flags" never reached side B -> new `b_flags`). Agent handing off after its build:
+     `logs/duel/threat-tiers/threat-tiers-handoff.md`. NEXT: launch a FRESH agent from it.
+  4. USER-approved worktree prune PID 3944316 (`build/scratch/prune_run.txt`, buffered output; 8 "Permission denied"
+     failures to inspect). After it: `python3 build/scratch/rm_orphan_builds.py`, report space (C: 162 GB free at 19:53).
+* Cron `81be2667` (2-hourly, session-only). Merged worktrees to remove (refsafe first, scripts/safe_worktree_remove.sh):
+  duel-landtie, duel-drogskol-int, duel-int-1219, knight-exemplar, build/scratch/duel/dvfix_wt.
