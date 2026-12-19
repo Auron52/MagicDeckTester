@@ -1,4 +1,4 @@
-# Checkpoint — Flicker analyze-deck run (updated 2026-12-19, after items 25/28)
+# Checkpoint — Flicker analyze-deck run (updated 2026-12-19 ~13:00 UTC, perf pass 3 + flicker-target rulings)
 
 Ledger (full detail): `docs/design/analysis-Flicker.md`. Worktree `.claude/worktrees/flicker`, branch `flicker-analysis`
 (LOCAL, not pushed), based on `28951079b`.
@@ -36,21 +36,48 @@ Ledger (full detail): `docs/design/analysis-Flicker.md`. Worktree `.claude/workt
 - item 18 Venser +2 same-main target (`ef39d11e7`), item 17 Venser +2 timing rule (`84d97b190`): play-neutral on the 40-game
   sets except gi 18 (same win turn); d3 b20 21.66M units, d5 b40 44.38M.
 
-## Running (2026-12-19 ~07:45 UTC)
-- Done since last update: item 18 `ef39d11e7`; item 17 timing rule `84d97b190` (USER rule, default ON; deferral route,
-  not a restricted main 2); item 17 spot-check `12f153178`: controls 100/100 identical, Flicker spot gi 47 (seed 5148)
-  wt 6 -> 7 -- OWED ROOT CAUSE (40-game A/B rule vs both-mains had no win-turn differences). Scryfall snapshot `9a30e5814`.
-- Agent (fresh, from `logs/flicker/perf2-handoff.md`) doing, in order: (1) gi 47 root cause -- rule vs
-  `MTG_UNPRUNE=vensertiming`, d3 b0 / d8 b0, log diff, amended rule + numbers for the USER (never turn the USER rule
-  off); (2) item 29 Channeler bounce (USER ruling: only Thragtusk-like LTB payoff, only if recastable immediately,
-  attack -> bounce -> replay; Flicker's provider is shared, gate to Channeler) + confirm item 17's combat comparison is
-  provider-owned; (3) perf pass 2 (pooled ratio vs Hinata d5 b30, profile seed 5101 gi 80, item 17's unmetered combat
-  sims). Handoff file if it stops: `logs/flicker/perf3-handoff.md`.
-- Note: `12f153178` swept in that agent's staged fixture rename (content unchanged); harmless.
+## Done 2026-12-19 (perf3 slice, handoff `logs/flicker/perf3-handoff.md`)
+- gi 47 root cause `a6ae46d5e`: budget re-pricing, NOT a lost line (rule and both-mains both T7 at d3 b20, both T6 at
+  d3 b0 / d8 b0). No amendment; USER told.
+- item 29 Channeler bounce `8338caebb` (+ spot `9b1b4bf36`: 7 decks x 100 games identical; 40-game d3/d5 play identical).
+- perf change 1 `10db944fe` (exact: skip Venser +2 exile probe when keep-home costs no damage; ~6% CPU, play identical).
+- gate baseline `825e61777`: Flicker d5 b20 = 9.75x Hinata d5 b30 (d3 b10 4.50x); gate 3x. ("~4x" earlier = ~4x OVER the
+  gate.) Need ~3x cut. Bird prune: not built (no Channeler cost in profile, per USER ruling).
+
+## Running (2026-12-19 ~13:00 UTC)
+- Agent (fresh, from perf3-handoff) on perf pass 3: cuts toward the 3x gate (T2-T4 main-1 decisions 9K-24K candidates;
+  memoise keep-home probe across targets) + the USER flicker rulings below. Handoff if it stops: `logs/flicker/perf4-handoff.md`.
+- USER rulings sent to it 2026-12-19 (VERBATIM; it copies them into the ledger):
+  1. "We should also deduplicate flicker targets as much as possible. For example Wall of Blossoms and Wall of Omens are the
+     same. In theory if done after the attack phase flickering Aether Channeler to draw is the same kind of thing. Also, we
+     don't care about the flicker order unless the timing within the turn is different."
+  2. "Of course if you have multiple flickers that is where multiple even of the same type are relevant, since you can pick
+     one and then the other. Otherwise they don't need to be considered. But as mentioned the order doesn't matter."
+     -> canonical form = multiset count per equivalence class within a timing window; identity folds, default ON, unprune key.
+  3. "Also, we should prune less desirable options like Reflector Mage or Birds as flicker targets except when there is no
+     other target and we want to enable something like Soulherder. Even worse of a target would be Soulherder itself."
+     -> provider tiers (normal / low-value only if no normal target and a payoff like Soulherder / Soulherder last resort);
+     lossy, so measured as a play change with slower games checked at d8 b0; numbers to the USER.
+  4. "Acidic Slime is more arguable. In a real game it is great, but it might be too weak here." -> NOT pruned; measure
+     frequency + A/B, USER decides the tier.
+  5. "Yes exactly. If the slime can get the extra turn that might be an actual use case for flickering Reflector Mage to
+     remove any tokens from the opponent."
+  6. "And similarily that would be an exception to the bounce from Aether Channeler. However, I don't think we should
+     enable this often."
+     -> 5+6: removal ETB / Channeler bounce of an opposing creature (or Slime on a land) admitted ONLY when it completes the
+     free-turn lock condition at the next check (other half already met or met by the same plan; no token arriving first).
+     Measure how often it fires and whether the lockout speeds the win (0/260 games reached a free turn earlier).
+
+## Housekeeping 2026-12-19
+- Disk: Windows drive was full (645 MB). Pruned 86 STALE worktrees (worktree_audit + safe_worktree_remove batch; refs check
+  OK), orphan build/wt trees, old build/scratch+runs (>=14 d, kept scratch/ref_promote: 18 roundtrip refs not in git),
+  /tmp perf data, keeptables unused >7 d. Now C: 65 GB free, docker 502 GB used. Saved WIP of /tmp merfolk-c2 /
+  merfolk-integration (KEEP, superseded) in build/scratch/cleanup-20261219/. USER told: docker VHDX needs compacting from
+  Windows to return space.
 
 ## Next, in order
 1. (done) Items 25/28.
-2. (done: 18, 17) gi 47 root cause, item 29, then perf pass 2 on the full deck (profile first): crossing cost, option-list string keys (~8%), blink choice ordering,
+2. (done: 18, 17, gi 47, 29, perf change 1) perf pass 3 toward the 3x gate + flicker-target rulings; was: perf pass 2 on the full deck (profile first): crossing cost, option-list string keys (~8%), blink choice ordering,
    Venser cast cost; include item 18 fix (cast a creature then Venser +2 it in the same main: re-plan breakpoint),
    default = fix per completeness rule. Bird clock prune only as a measured A/B for the USER.
 3. `python3 scripts/audit_card_fields.py --update` clean run (was rate-limited).
