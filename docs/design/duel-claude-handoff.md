@@ -249,3 +249,25 @@ Next steps, in order:
   (-0.72pp, CI [-4.49,+3.06], A-CPU 2.09x; K8 stays). Cron `0cd02643` (2-hourly, session-only).
 * **Open USER questions:** worktree prune OK; heuristic design Q1-Q3 (threat tiers draft, order vs prune, close-call
   margin); primary checkout rebuild + viewer restart; "detrimental ETB" reading.
+* **11:45 UTC 12-19 (pre-compact #2).** Combined dv_space gate DONE (`build/scratch/duel/dvfix/ALL.DONE`):
+  build/provenance/units 4792/identity 23/smoke 0 changed/check_gt_logs PASS. Regression rc=1 (39 configs changed,
+  0 slower/faster) -> control regression on landed `8d329e15f` (`build/scratch/duel/ctl_wt`, build volume) is
+  BYTE-IDENTICAL to the candidate's (all 413 `.wins` incl. digests): **stale regression GT, not the fix**. Accepted
+  in `dvfix_wt` as `60bb703b9` (regression_gt + 39 gt_logs + job_cost; check_gt_logs 1483/0 stale); pushed
+  `wip/duel-dvspace` = 88d65f5a3, dcc2f7581, 60bb703b9. No goldfish deck moves -> no held-out goldfish A/B.
+  **60-game K8 EE-vs-PD A/B NOT identical:** EE 35 vs 36 (-1.67pp, CI [-7.36,+4.02]), flips 1 to EE / 2 to PD,
+  CPU 0.90x; 8 changed pairs in `build/scratch/duel/dvfix/ab/pairs.csv` (e016, e028 -> PD; e053 -> EE; e021, e029,
+  e036, e043, e051 round shifts). **Opus agent root-causing them** (findings -> `logs/duel/dvspace-ab-flips/
+  findings.md`, scratch `build/scratch/duel/dvspace-flips/`). NEXT: on a chaos/no-misplay verdict, join the push
+  queue (`MDT_SHARED_BRANCH=feature/control-mode`), rebase the 3 commits + local docs commits onto origin, land,
+  watch CI; on a misplay verdict, fix the narrowing first.
+* **USER 12-19: OK to prune stale worktrees + clean the docker drive.** Done/running: 71 orphan `build/wt/*` build
+  dirs deleted (97 GB), `niv/agent_rss/jeprof2` heap dumps + big traces + old scratch binaries (32 GB);
+  keeptable cache (26 GB, self-evicting, all used <1 d) kept; old scratch per-game logs (~22 GB, mixed with journal
+  /artifact copies) kept pending USER. Reference check passed (212 checkouts). 29 untracked handoff notes from STALE
+  worktrees copied to `build/scratch/prune_saved/`. `worktree_audit.py --no-size --prune-stale --yes` RUNNING
+  (PID 3944316, output `build/scratch/prune_run.txt`; 179 STALE: 135 C:, 29 build/scratch/duel, 15 /tmp;
+  ~3 h left at 11:45). AFTER it: re-run `build/scratch/rm_orphan_builds.py` to drop the pruned worktrees' build
+  dirs (~24 GB). C: 67 GB free, docker disk 474 GB free at 11:45.
+* **Open USER questions:** old scratch per-game logs (~22 GB) delete?; heuristic design Q1-Q3; primary checkout
+  rebuild + viewer restart; "detrimental ETB" reading.
