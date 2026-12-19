@@ -115862,7 +115862,13 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                 if (d && d->params.landfall_mill_target_player) { has_crab = true; break; }
             }
             if (!has_crab) { continue; }
-            if (period <= 0 || period > 8)
+            // A provider with NO policy (period 0) gets the registry's documented fallback: no target axis, and the
+            // trigger mills the opponent at resolution (SpellEffects, LandfallTargetPinFor -1). That is not only a
+            // deck holding the card with no policy (the RED FLAG case): a Triple Triad Triad steal casts the
+            // opponent's Hedron Crab under a provider that never held one (held-out seed 2216129+ aborted the whole
+            // run here, 2026-12-19). "Nothing refuses to run" (USER 2026-11-20, provider-heuristic-required.md).
+            if (period <= 0) { continue; }
+            if (period > 8)
             { throw std::runtime_error("Hedron Crab requires a provider target-policy period (1..8)"); }
             const int bound = trigger_bound(p);
             if (bound == 0 && fold_zero_trigger) { continue; }
