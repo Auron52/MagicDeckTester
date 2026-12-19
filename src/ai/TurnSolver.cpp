@@ -2242,6 +2242,38 @@ static void CacheChargeNote(SearchBudget* budget, long long n);   // defined wit
 // work since the previous charge instead of the n units. An unlimited or null budget is charged exactly as before
 // and the work is dropped. The cache recorder still notes n (whether a computation charged at all is what decides
 // its storability), and a cache-hit REPLAY consumes its recorded units unbilled (`bill` false).
+// MTG_AUG_ALLOWANCE_PRICED_NS=<ns per unit> (comparison lever, DEFAULT 0 = off = byte-identical). A's allowance is billed
+// in PRICED work, not only in charged units: A's subtrees re-enumerate at every node (an original walk, then the delta walk)
+// and enumeration charges no units, so a unit-billed allowance let A spend 37-82x the original's wall at the same units
+// (Dragonstorm 1550838, AccomplishedAlchemist 1551042, EldraziDisplacerFlicker 1551110; docs/design/
+// mana-proto-a-integration-rethink-2026-12-16.md, "Wall/units"). workctr::t_priced is deterministic and residency-
+// independent (the plan caches' priced ledger), so the bill is too. A RE-PRICING: the allowance exists only at a finite
+// budget, so an unlimited search is untouched and every A line stays findable at a large enough budget.
+namespace augprice
+{
+inline long long UnitNs() { static const long long v = std::max(0, EnvInt("MTG_AUG_ALLOWANCE_PRICED_NS", 0)); return v; }
+inline bool On() { return UnitNs() > 0; }
+inline thread_local long long t_wm = 0, t_acc = 0;
+inline void Open() { t_wm = workctr::t_priced; t_acc = 0; }
+// Units' worth of the priced work since the watermark, plus n charged units at their interior price.
+inline long long Take(long long n)
+{
+    long long d = workctr::t_priced - t_wm;
+    if (d < 0) { d = workctr::t_priced; }
+    t_wm = workctr::t_priced;
+    const long long ns = t_acc + n * workctr::kInteriorNs + d;
+    const long long u = ns / UnitNs();
+    t_acc = ns - u * UnitNs();
+    return u;
+}
+}
+// After a charge of n units to `budget`: inside an open allowance scope, bill the priced excess to the allowance.
+static inline void AugPricedExtra(SearchBudget* budget, long long n)
+{
+    if (!augprice::On() || budget == nullptr || budget->Unlimited() || !budget->InAllowance()) { return; }
+    const long long u = augprice::Take(n);
+    if (u > n) { budget->ChargeAllowance(u - n); }
+}
 static inline long long PricedUnits(SearchBudget* budget, long long n)
 {
     if (!pricedbudget::On()) { return n; }
@@ -2286,6 +2318,7 @@ static inline void ConsumeAt(SearchBudget* budget, unitsite::Site site)
     { g_units_after_spent.fetch_add(1, std::memory_order_relaxed); }
     const long long u = PricedUnits(budget, 1);
     budget->Consume(u);
+    AugPricedExtra(budget, u);
     PricedTraceAt(static_cast<int>(site), u);
     if (augtrace::On() && augtrace::t_open == 0) { AugLeakTraceCharge(budget, static_cast<int>(site), u); }
     if (s_rollout_stats) { unitsite::g_units[site].fetch_add(u, std::memory_order_relaxed); }
@@ -2343,6 +2376,7 @@ static inline void ConsumeAtN(SearchBudget* budget, unitsite::Site site, long lo
     if (budget == nullptr || n <= 0) { if (budget == nullptr && pricedbudget::On()) { pricedbudget::Drop(); } return; }
     const long long u = bill ? PricedUnits(budget, n) : n;
     budget->Consume(u);
+    if (bill) { AugPricedExtra(budget, u); }
     PricedTraceAt(static_cast<int>(site), u);
     if (augtrace::On() && augtrace::t_open == 0) { AugLeakTraceCharge(budget, static_cast<int>(site), u); }
     if (s_rollout_stats) { unitsite::g_units[site].fetch_add(u, std::memory_order_relaxed); }
@@ -130713,6 +130747,7 @@ struct AugAllowanceScope
         {   // the thread's outermost scope: the game's allowance tally is the per-game meter's delta while any
             // scope is open, whichever budget objects the work charged (print-only; see [aug-allow])
             if (FrameAllScopes()) { out_frame.emplace(); }
+            if (augprice::On()) { augprice::Open(); }
             ++gamework::t_allow_scopes;
             augtrace::t_gw_at_open = gamework::t_used;
             if (augtrace::On())
@@ -130737,6 +130772,8 @@ struct AugAllowanceScope
     ~AugAllowanceScope()
     {
         if (b == nullptr) { return; }
+        // The thread's outermost scope settles the priced work its charges did not bill (a delta walk charges nothing).
+        if (augprice::On() && augtrace::t_open == 1 && !b->Unlimited()) { b->ChargeAllowance(augprice::Take(0)); }
         if (d != nullptr) { (void)d->LeaveAllowance(); }
         (void)b->LeaveAllowance();
         if (--augtrace::t_open == 0)

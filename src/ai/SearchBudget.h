@@ -182,6 +182,10 @@ public:
         m_allow_line = m_used + AllowanceLeft(cap) + m_allow_credit;
         m_overrun_limit = m_allow_line;   // the subtree's own ceiling; restored on the outermost Leave
     }
+    // MTG_AUG_ALLOWANCE_PRICED_NS: extra units billed to an OPEN scope only (A's priced work beyond its charged units).
+    // Moves m_used inside the scope, so the allowance line binds and Leave bills it to the allowance; the per-game and
+    // per-decision work meters keep counting real units only (they are not touched here).
+    void ChargeAllowance(long long n) { if (m_allow_nest > 0 && n > 0) { m_used += n; } }
     // Returns the units this scope billed to the allowance (outermost Leave only; 0 for a nested one).
     long long LeaveAllowance()
     {
