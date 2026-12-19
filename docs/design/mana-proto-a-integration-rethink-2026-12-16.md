@@ -1042,9 +1042,11 @@ Archive: `$E/psplit_p100_pooled/` (`table.md`, `result.json`).
   payment/continuation divergence in the executor. A-only (the original arm plays the same T7 line through).
 - **The 34 fresh A-earlier gains:** 33 kept; BloodSun 1542373 lost (old T7, A T6, S T7).
 - **Cost:** same batch on 1542000, CPU +13.42% and units +7.62%. Units against the original by block: +7.5% to +9.9%.
-- **Original-arm drift: open.** This batch's original arm differs from the archived original (`b686d64`) on **90 of 69,000** games:
-  Gods 35, MazesEnd 13, BloodSun 8, EDF 8, and others. 20 of them change win turn, net 7 turns slower. Yet the inner5
-  identity arm (A on, PCT 0, same env) matched the archive on all 69,000. So either a per-thread state leaks from A jobs into later
-  A-off jobs on the same worker in a mixed batch, or something in inner5's A-off path changed. Test queued: the 90 games re-run in
-  an A-off-only batch (`$L/drift1542000`). Until it reports, the 1542000 column is relative to a possibly contaminated original arm.
-  The other six blocks use archived originals.
+- **Original-arm drift: a cross-job leak (December 19, 11:08 UTC).** This batch's original arm differs from the archived original
+  (`b686d64`) on **90 of 69,000** games: Gods 35, MazesEnd 13, BloodSun 8, EDF 8, and others. 20 change win turn, net 7 turns
+  slower. Re-run alone in an A-off-only batch on the same inner5 binary and env (`$L/drift1542000`), **all 90 reproduce the archived
+  original digest-for-digest.** So inner5's A-off path is unchanged, and the drift comes from state that A jobs leave behind for
+  later games in a mixed batch. This is a real defect: in deck play every game is an A game, so the same leak makes a game depend on
+  which games its worker ran before. The minimal repro is running (`$L/leak1542000`: one thread, an A job, then a drifted original
+  game). The 1542000 column of the S table is measured against this contaminated original arm; the other six blocks use archived
+  originals.
