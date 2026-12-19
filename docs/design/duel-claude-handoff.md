@@ -271,3 +271,16 @@ Next steps, in order:
   dirs (~24 GB). C: 67 GB free, docker disk 474 GB free at 11:45.
 * **Open USER questions:** old scratch per-game logs (~22 GB) delete?; heuristic design Q1-Q3; primary checkout
   rebuild + viewer restart; "detrimental ETB" reading.
+
+## Checkpoint 11:55 UTC 12-19 (post-landing)
+
+* LANDED `4d032287e` on feature/control-mode: the held-fetch dedup `88d65f5a3`, tail-rollout dv_space gate `dcc2f7581`, the
+  regression GT rebaseline `60bb703b9`, plus docs. Verdicts: `docs/design/duel-k16-stall.md`. Windows CI run 50483879713
+  being watched. Primary checkout fast-forwarded to it.
+* Running: (1) Opus agent on the land-drop tie (`duel-nc.md` 6.4) in `.claude/worktrees/duel-landtie`
+  (wip/duel-landtie); findings -> `logs/duel/landtie/findings.md`. It does smoke only; the parent runs regression + the
+  60-game duel A/B and lands. (2) Opus agent drafting duel threat tiers + goldfish-heuristic audit (draft only) ->
+  `logs/duel/threat-tiers/draft.md`. (3) Worktree prune (USER-approved), output `build/scratch/prune_run.txt`; after
+  it ends, re-run `build/scratch/rm_orphan_builds.py`.
+* USER answers 12-19 recorded verbatim in `duel-heuristic-prunes.md` (Q1-Q3) and `ee-own-ring-combo-uses.md`.
+* Old scratch per-game logs deleted (USER OK): 16.2 GB, script `build/scratch/rm_old_scratch_logs.py`.
