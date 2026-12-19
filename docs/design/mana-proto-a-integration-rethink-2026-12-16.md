@@ -905,3 +905,18 @@ re-pricing, inert at an unlimited budget) or stop the widened subsets earlier wi
 **Chain fix:** `run-psplit-pooled.py` asserted the inner worktree's `HEAD:src` was inner3's (`ff1271701`), but the worktree had moved to
 inner4 for the PCT=0 arms, so the screen would have refused to launch. It now runs on `mtg.inner4` (a06ccf523, `42e8ee1e849b`): inner3
 plus only the allowance clamp's floor 1 → 0, inert at PCT=100. The pre-launch assertions were dry-checked.
+
+### Identity arm (PCT=0, rollouts split): result (December 19, 00:12 UTC)
+
+`identity_pct0/` (mtg.inner4, `MTG_AUG_ALLOWANCE_PCT=0`, `MTG_AUG_SPLIT_LISTS=1`, `MTG_AUG_SPLIT_PLAYOUT=1`; the trial__ arm of
+block 1542000, 69,000 games, engine exit 0, ~1 h). Against the archived original arm of the same block
+(`bp-wave-balanced-positive-fresh1542000-complete`, binary tree `b686d64`):
+
+- **6 games differ**, all AccomplishedAlchemist: 1542070 T6→T7 and 1542268 T5→T6 (win turn), and 1542285, 1542343, 1542347, 1542513
+  (same win turn, different digest). 68,994 games are identical.
+- Units differ in 68 games across nine decks (NivMizzetCombo 25, Gods 22, AccomplishedAlchemist 9, Hinata 6, Bruna 2, one each for
+  Beasts, LandfallElementals, MazesEnd and SeaCreatures); total +0.001%.
+
+Not yet attributable: a leak of A into a game whose A is fully refused, or drift of the original arm between binary `b686d64` and
+inner4. The rollouts-split screen (running) re-runs the original arm of 1542000 on inner4 in the same batch. If that arm reproduces
+these six digests, it is drift and the identity holds; otherwise they are leaks to trace (AccomplishedAlchemist only).

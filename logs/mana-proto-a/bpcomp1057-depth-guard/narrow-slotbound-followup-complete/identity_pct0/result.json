@@ -1,0 +1,125 @@
+{
+ "games": 69000,
+ "digest_or_wt_differences": 6,
+ "win_turn_differences": 2,
+ "win_turn_differences_by_deck": {
+  "AccomplishedAlchemist": 2
+ },
+ "units_differences_by_deck": {
+  "AccomplishedAlchemist": 9,
+  "Beasts": 1,
+  "Bruna": 2,
+  "Gods": 22,
+  "Hinata": 6,
+  "LandfallElementals": 1,
+  "MazesEnd": 1,
+  "NivMizzetCombo": 25,
+  "SeaCreatures": 1
+ },
+ "units_old": 1586329796,
+ "units_identity": 1586339170,
+ "cpu_ms_identity": 102693820,
+ "differences": [
+  {
+   "deck": "AccomplishedAlchemist",
+   "seed": 1542070,
+   "old_wt": 6,
+   "new_wt": 7,
+   "old_digest": "55d5583d56054700",
+   "new_digest": "a09bbd11bb14ce75"
+  },
+  {
+   "deck": "AccomplishedAlchemist",
+   "seed": 1542268,
+   "old_wt": 5,
+   "new_wt": 6,
+   "old_digest": "903a8fd1f78861ae",
+   "new_digest": "6dffb4a055d9d95c"
+  },
+  {
+   "deck": "AccomplishedAlchemist",
+   "seed": 1542285,
+   "old_wt": 5,
+   "new_wt": 5,
+   "old_digest": "f0ebeda7e935f558",
+   "new_digest": "1757c7dc4dc781c9"
+  },
+  {
+   "deck": "AccomplishedAlchemist",
+   "seed": 1542343,
+   "old_wt": 5,
+   "new_wt": 5,
+   "old_digest": "e938cb740e06365d",
+   "new_digest": "aca8582efe5842b2"
+  },
+  {
+   "deck": "AccomplishedAlchemist",
+   "seed": 1542347,
+   "old_wt": 6,
+   "new_wt": 6,
+   "old_digest": "06655e276242d2d5",
+   "new_digest": "a06fdf522ecb87f7"
+  },
+  {
+   "deck": "AccomplishedAlchemist",
+   "seed": 1542513,
+   "old_wt": 4,
+   "new_wt": 4,
+   "old_digest": "470352cdd86faf68",
+   "new_digest": "9c2d4761d6e28303"
+  }
+ ],
+ "meta": {
+  "status": "ENGINE_COMPLETE",
+  "started_utc": "2026-12-18T23:10:36.575994+00:00",
+  "arm": "identity",
+  "source_commit": "a06ccf5236dfb33775db8af0b4227ff028f24805",
+  "source_tree": "42e8ee1e849bd0b3737471e394ac6438fc5eaf14",
+  "binary": "/workspaces/MagicDeckTester/build/scratch/mana-proto-a/inner/mtg.inner4",
+  "binary_sha256": "9550f5fc1ab7774d02fe80ed4a216d73e5c01a8e2557366b7ccf97668695b230",
+  "cohort_manifest_sha256": {
+   "1542000": "b6c836ad69eead1304be8f9b2d4abeb9caf09b240badc20fc1c21d3be692c698"
+  },
+  "manifest_sha256": "db77c43cb341c4b7390a9107bb7fdb70729cc2ad46582943367321c3a28fc1fe",
+  "runner_sha256": "6b0bf78d9ab558a923b65df934cc06a9f5537ca0a9691c01d50d6bcc1d865985",
+  "cohorts": [
+   "1542000"
+  ],
+  "jobs": 6900,
+  "games": 69000,
+  "workers": 32,
+  "flags": {
+   "MTG_BP_DEV_SEQ_ALL": "1",
+   "MTG_DVS_DEFER_DEPTH_GUARD": "1",
+   "MTG_AUGMENT_HASTE_SPLIT": "1",
+   "MTG_EDF_EMPTY_M2_MIRROR": "1",
+   "MTG_DRAGONSTORM_T1_BLOOM_FRONT": "1",
+   "MTG_LA_START_ALPHA_PCT": "126",
+   "MTG_FD_ORACLE": "1",
+   "MTG_DUMP_UNITS": "1",
+   "MTG_RSS_CAP_GB": "30",
+   "MTG_AUGMENT_WALK_CUT": "0",
+   "MTG_BP_WAVE_RESERVE_PCT": "10",
+   "MTG_BP_DEPTH": "1",
+   "MTG_BP_DEPTH_ONLY_TURN": "0",
+   "MTG_MANA_WAVE_TAIL": "0",
+   "MTG_MANA_WAVE_CADENCE": "0",
+   "MTG_MANA_COMPOUND_EARLY": "1",
+   "MTG_MANA_COMPOUND_SIDECAR": "1",
+   "MTG_MANA_COMPOUND_NOW_ONLY": "1",
+   "MTG_MANA_WAVE_BURST": "16",
+   "MTG_MANA_WAVE_EARLY_PCT": "1",
+   "MTG_BP_WAVE_RESERVE_MAX_TURN": "0",
+   "MTG_BP_WAVE_RESERVE_MAX_UNSCANNED": "1",
+   "MTG_BP_WAVE_RESERVE_MAX_SLOTS": "4",
+   "MTG_AUG_ALLOWANCE": "1",
+   "MTG_AUG_ALLOWANCE_PCT": "0",
+   "MTG_AUG_ALLOWANCE_LOG": "1",
+   "MTG_AUG_SPLIT_LISTS": "1",
+   "MTG_AUG_SPLIT_PLAYOUT": "1"
+  },
+  "engine_pid": 2214438,
+  "engine_exit": 0,
+  "finished_utc": "2026-12-19T00:12:14.981157+00:00"
+ }
+}

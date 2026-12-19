@@ -1,0 +1,53 @@
+{
+  "status": "ENGINE_COMPLETE",
+  "started_utc": "2026-12-18T23:10:36.575994+00:00",
+  "arm": "identity",
+  "source_commit": "a06ccf5236dfb33775db8af0b4227ff028f24805",
+  "source_tree": "42e8ee1e849bd0b3737471e394ac6438fc5eaf14",
+  "binary": "/workspaces/MagicDeckTester/build/scratch/mana-proto-a/inner/mtg.inner4",
+  "binary_sha256": "9550f5fc1ab7774d02fe80ed4a216d73e5c01a8e2557366b7ccf97668695b230",
+  "cohort_manifest_sha256": {
+    "1542000": "b6c836ad69eead1304be8f9b2d4abeb9caf09b240badc20fc1c21d3be692c698"
+  },
+  "manifest_sha256": "db77c43cb341c4b7390a9107bb7fdb70729cc2ad46582943367321c3a28fc1fe",
+  "runner_sha256": "6b0bf78d9ab558a923b65df934cc06a9f5537ca0a9691c01d50d6bcc1d865985",
+  "cohorts": [
+    "1542000"
+  ],
+  "jobs": 6900,
+  "games": 69000,
+  "workers": 32,
+  "flags": {
+    "MTG_BP_DEV_SEQ_ALL": "1",
+    "MTG_DVS_DEFER_DEPTH_GUARD": "1",
+    "MTG_AUGMENT_HASTE_SPLIT": "1",
+    "MTG_EDF_EMPTY_M2_MIRROR": "1",
+    "MTG_DRAGONSTORM_T1_BLOOM_FRONT": "1",
+    "MTG_LA_START_ALPHA_PCT": "126",
+    "MTG_FD_ORACLE": "1",
+    "MTG_DUMP_UNITS": "1",
+    "MTG_RSS_CAP_GB": "30",
+    "MTG_AUGMENT_WALK_CUT": "0",
+    "MTG_BP_WAVE_RESERVE_PCT": "10",
+    "MTG_BP_DEPTH": "1",
+    "MTG_BP_DEPTH_ONLY_TURN": "0",
+    "MTG_MANA_WAVE_TAIL": "0",
+    "MTG_MANA_WAVE_CADENCE": "0",
+    "MTG_MANA_COMPOUND_EARLY": "1",
+    "MTG_MANA_COMPOUND_SIDECAR": "1",
+    "MTG_MANA_COMPOUND_NOW_ONLY": "1",
+    "MTG_MANA_WAVE_BURST": "16",
+    "MTG_MANA_WAVE_EARLY_PCT": "1",
+    "MTG_BP_WAVE_RESERVE_MAX_TURN": "0",
+    "MTG_BP_WAVE_RESERVE_MAX_UNSCANNED": "1",
+    "MTG_BP_WAVE_RESERVE_MAX_SLOTS": "4",
+    "MTG_AUG_ALLOWANCE": "1",
+    "MTG_AUG_ALLOWANCE_PCT": "0",
+    "MTG_AUG_ALLOWANCE_LOG": "1",
+    "MTG_AUG_SPLIT_LISTS": "1",
+    "MTG_AUG_SPLIT_PLAYOUT": "1"
+  },
+  "engine_pid": 2214438,
+  "engine_exit": 0,
+  "finished_utc": "2026-12-19T00:12:14.981157+00:00"
+}
