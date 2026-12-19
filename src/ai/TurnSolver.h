@@ -2941,6 +2941,13 @@ public:
     // worlds. False (head/tail untouched) when nothing is deferred: the deck gate, human play, or no deferred action
     // in the plan. ONE function for both worlds.
     static bool SplitPostCombatTail(const GameState& s, const Plan& plan, Plan& head, Plan& tail);
+    // VENSER +2 TIMING (Flicker item 17; DecisionProvider::VenserPlus2PostCombat). Called by BOTH worlds' trailing pass
+    // right before a Venser +2 (ActivateLoyalty) applies in the PRECOMBAT main: when the timing says post-combat, the
+    // action is attached to this turn's post-combat tail (GameState::m2_tail, the SplitPostCombatTail route -- applied at
+    // SimulateCombat's end / the executor's main 2) and true is returned (the caller skips it). Action::chosen_x pins the
+    // timing (1 = precombat, 2 = post-combat; the MTG_UNPRUNE=vensertiming enumeration emits both); 0 = the provider's
+    // rule on the CURRENT board. Never in human play, never on a deck that plays a full second main.
+    static bool DeferVenserPlus2ToPostCombat(GameState& s, const Action& a, bool is_pre_combat);
     // Append `tail` to THIS turn's pending tail (a stale tail from another turn is dropped first). replace_last: a
     // RESUMED apply (bp_resume) re-splits on a snapshot that already carries the capturing plan's tail -- swap that
     // segment for this plan's (same actions, this plan's pins) instead of appending a second copy.

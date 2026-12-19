@@ -233,6 +233,8 @@ enum class UnprunedGate
                       // ruling 2026-12-18: the search tests only Draw and Bird; the human viewer always offers all three)
     VenserEmblem,     // Venser, the Sojourner's -8 emblem offered to the search (DecisionProvider::OffersVenserEmblem's
                       // goldfish prune; USER ruling 2026-12-19, Flicker item 28)
+    VenserTiming,     // Venser, the Sojourner's +2 TIMING rule (DecisionProvider::VenserPlus2PostCombat, Flicker item 17):
+                      // every +2 target offered BOTH precombat and post-combat (the rule's A/B arm and completeness backstop)
     _Count
 };
 // The gate masks are a std::bitset (widened from a uint64_t on 2026-11-21, Beasts E: OilGrant was the 65th gate).
@@ -7221,9 +7223,15 @@ inline bool ExtraCombatSecondMainLive(const GameState& s)
     }
     return false;
 }
+bool M2TailPendingThisTurn(const GameState& s);   // TurnSolver.cpp (M2DeferredTail is complete there)
 inline bool ProviderSecondMainLive(const GameState& s)
 {
     if (s.uses_second_main) { return false; }
+    // A pending POST-COMBAT TAIL (GameState::m2_tail) opens the executor's main 2, which executes it (AIEngine::TakeTurn).
+    // KeepManaProvider's RestrictedSecondMainLive says the same for its deferral; this covers the engine's own tail user,
+    // Venser's post-combat +2 (TurnSolver::DeferVenserPlus2ToPostCombat, Flicker item 17), on any provider. In the
+    // search the tail is consumed at SimulateCombat's end, before any post-combat site asks, so no frame opens there.
+    if (s.m2_tail != nullptr && M2TailPendingThisTurn(s)) { return true; }
     return ExtraCombatSecondMainLive(s) || ResolveProvider(s).RestrictedSecondMainLive(s);
 }
 

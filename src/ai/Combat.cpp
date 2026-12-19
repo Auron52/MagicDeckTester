@@ -992,7 +992,8 @@ bool FbHoldBankedThisCombat(const GameState& state, const std::vector<int>& atk_
     // bank and spending it are both real lines. The verdict below is the ORDER (the heuristic's side);
     // MTG_FB_HOLD_SEARCHED lets the searched pin take the other side.
     if (flip_req && FbHoldFlipDominanceOn() && !state.uses_second_main && !state.deck_has_attack_untap
-        && !state.deck_has_attack_dig_hand && !ResolveProvider(state).RestrictedSecondMainLive(state))
+        && !state.deck_has_attack_dig_hand && !ResolveProvider(state).RestrictedSecondMainLive(state)
+        && state.m2_tail == nullptr)   // a pending post-combat tail (Venser's +2, Flicker item 17) is a main 2
     {
         // The flip pin on a contested hold: read as the verdict when the flip cannot be strictly better
         // (FbFlipDominatedByNextTurn). The two projections it runs are the verdict's own, so the verdict

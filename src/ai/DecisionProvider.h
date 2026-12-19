@@ -4249,6 +4249,22 @@ public:
     // realistically speed up the win."): no 1v1 / control-mode predicate exists in this tree, so a 1v1 mode MUST lift it.
     virtual bool OffersVenserEmblem(const GameState& s, const CardDefinition& src) const;
 
+    // VenserPlus2PostCombat -- Venser, the Sojourner's +2 TIMING rule (Flicker item 17). The +2 is enumerated once per
+    // target in main 1 (it trails the plan's casts, TurnSolver::DeferVenserPlus2ToPostCombat); when it is applied there,
+    // on the board the plan has built, the engine measures THIS turn's combat damage twice with its own combat
+    // (SimulateCombat on copies): `d_keep` with the target on the battlefield, `d_exile` after the +2's exile (Soulherder's
+    // exile counters, devotion / type statics refreshed -- Thassa stops attacking when a blue permanent leaves -- and
+    // every other leave effect). true = the +2 resolves AFTER combat instead (the target attacks first; the Soulherder
+    // counters land either way, so later turns gain the same). The USER, 2026-12-19, verbatim: "Flicker timing is tricky
+    // because we do want to do it later in the turn in most cases, but, occasionally we want to do it earlier to boost
+    // Soulherder. It depends on whether that 1 damage x number of soulherders out is more than the creature we are
+    // flickering can attack for this turn." and "Also, we need to be careful since Thassa being no longer available as an
+    // attacker due to lower devotion is an other case that could lead to us wanting to go late." ROOT: post-combat iff
+    // the precombat exile loses damage this turn (ties stay precombat). A heuristic RESTRICTION of the timing (each
+    // target is offered in one main); MTG_UNPRUNE=vensertiming offers both. Never consulted in human play.
+    virtual bool VenserPlus2PostCombat(const GameState& s, int d_keep, int d_exile) const
+    { (void)s; return d_exile < d_keep; }
+
     // ProliferateCollapse -- Bloated Contaminator's "Whenever this creature deals combat damage to a player, proliferate"
     // (CR 701.34a: choose ANY number of the permanents / players that have a counter; each gets one more of each kind
     // it has). The ENGINE builds and searches the full subset menu (ProliferateMenu, SpellEffects.h; ranked through

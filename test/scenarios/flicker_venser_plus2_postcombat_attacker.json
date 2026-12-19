@@ -1,0 +1,53 @@
+{
+  "_comment": [
+    "Flicker item 17 (USER timing rule): Venser out, Thragtusk NOT sick (attacks for 5). Opponent at 13.",
+    "Post-combat +2 on Thragtusk: T5 attack 5 (8 left), then exile (LTB: a 3/3 Beast), Thragtusk returns at this",
+    "end step (gain 5); T6 Thragtusk 5 + Beast 3 = 8 = the kill. A PRECOMBAT +2 throws away T5's 5 (T6: 8 of 13 ->",
+    "T7); no +2: 5 + 5 by T6 -> T7. Main-1-only +2 (before item 17) wins T7. Life 20 + 5 = 25."
+  ],
+  "deck": "decks/Flicker/Flicker.cod",
+  "on_the_play": true,
+  "active_life": 20,
+  "depth": 3,
+  "budget_ms": 100,
+  "turn": 5,
+  "resume_at": "main1",
+  "opponent_life": 13,
+  "battlefield": [
+    {
+      "name": "Venser, the Sojourner",
+      "controller": 0,
+      "loyalty": 3
+    },
+    {
+      "name": "Thragtusk",
+      "controller": 0
+    },
+    {
+      "name": "Forest",
+      "controller": 0
+    },
+    {
+      "name": "Forest",
+      "controller": 0
+    },
+    {
+      "name": "Forest",
+      "controller": 0
+    },
+    {
+      "name": "Forest",
+      "controller": 0
+    },
+    {
+      "name": "Forest",
+      "controller": 0
+    }
+  ],
+  "hand": [],
+  "library_filler": "Reflector Mage",
+  "library_size": 30,
+  "max_turns": 8,
+  "expect_win_turn": 6,
+  "expect_active_life": 25
+}

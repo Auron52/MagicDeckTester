@@ -1,0 +1,66 @@
+{
+  "_comment": [
+    "Flicker item 17 (USER 2026-12-19: Thassa losing devotion is a reason to go late). Thassa, Deep-Dwelling is a",
+    "creature (6/5) only at devotion to blue >= 5: Thassa, Venser, Reflector Mage and two Aether Channelers = 5. T5",
+    "attack: Thassa 6 + Mage 2 + Channelers 2 + 2 = 12. A PRECOMBAT +2 on a blue permanent drops devotion to 4 and",
+    "Thassa does not attack (4 damage). POST-COMBAT +2 on Channeler A: 12 now, A returns at the end step (Bird) and",
+    "Thassa's end-step blink makes a second Bird from Channeler B; T6 = 6+2+2+2+1+1 = 14, total 26 = the kill.",
+    "No +2: one Bird, 12 + 13 = 25 by T6 -> T7. Main-1-only +2 (before item 17) wins T7."
+  ],
+  "deck": "decks/Flicker/Flicker.cod",
+  "on_the_play": true,
+  "active_life": 20,
+  "depth": 3,
+  "budget_ms": 100,
+  "turn": 5,
+  "resume_at": "main1",
+  "opponent_life": 26,
+  "battlefield": [
+    {
+      "name": "Venser, the Sojourner",
+      "controller": 0,
+      "loyalty": 3
+    },
+    {
+      "name": "Thassa, Deep-Dwelling",
+      "controller": 0
+    },
+    {
+      "name": "Reflector Mage",
+      "controller": 0
+    },
+    {
+      "name": "Aether Channeler",
+      "controller": 0
+    },
+    {
+      "name": "Aether Channeler",
+      "controller": 0
+    },
+    {
+      "name": "Island",
+      "controller": 0
+    },
+    {
+      "name": "Island",
+      "controller": 0
+    },
+    {
+      "name": "Island",
+      "controller": 0
+    },
+    {
+      "name": "Island",
+      "controller": 0
+    },
+    {
+      "name": "Island",
+      "controller": 0
+    }
+  ],
+  "hand": [],
+  "library_filler": "Reflector Mage",
+  "library_size": 30,
+  "max_turns": 8,
+  "expect_win_turn": 6
+}

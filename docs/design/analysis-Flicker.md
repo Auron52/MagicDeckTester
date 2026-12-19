@@ -132,7 +132,7 @@ Integrator #3 (Venser, the Sojourner), 2026-12-18:
 16. **A returning SHOCK land enters TAPPED autonomously** (no 2 life): at the end step an untapped land buys nothing
     (no instant / flash / end-step sink in the list) and untaps next turn. A human is asked (EnterLand's land-entry
     chooser).
-17. **Not built: "attack, then +2 the attacker post-combat"** (a searched second main). The +2, like every loyalty
+17. **BUILT 2026-12-19 as a timing rule (see "Item 17" below).** Was: **Not built: "attack, then +2 the attacker post-combat"** (a searched second main). The +2, like every loyalty
     activation, trails the FIRST main's plan. Building it = a provider `RestrictedSecondMainLive` that is true while we
     control a Venser with loyalty, not activated this turn, and an own creature that could attack; main 2 admits only
     that Venser's ActivateLoyalty actions plus the idle pass. Expected cost: a searched main 2 on every turn Venser is
@@ -698,6 +698,59 @@ budget. Completeness fix, no flag.
 - No spot-check of other decks: every new path is gated on `VenserPlus2Live` (Flicker is the only deck running Venser)
   and the enumeration refactor is the same code moved. Outputs `build/scratch/flicker/perf2/i18-d3`, `i18-d5`;
   scripts `logs/flicker/perf2-run.sh`, `perf2-cmp.py`.
+
+### Item 17: Venser's +2 timing, precombat or post-combat (USER rulings, 2026-12-19)
+
+**The USER's words (verbatim):** *"Flicker timing is tricky because we do want to do it later in the turn in most cases,
+but, occasionally we want to do it earlier to boost Soulherder. It depends on whether that 1 damage x number of
+soulherders out is more than the creature we are flickering can attack for this turn."* and *"Also, we need to be careful
+since Thassa being no longer available as an attacker due to lower devotion is an other case that could lead to us
+wanting to go late."*
+
+**What was built (a deviation from the ledger's `RestrictedSecondMainLive` sketch, and why).** A restricted main 2
+would have to classify each target on the POST-combat board, where every attacker is already tapped (the combat delta is
+0 for all of them); the classification needs the board at the END of main 1, which no post-combat state holds without a
+new stamped field. So the timing rides the existing POST-COMBAT TAIL route (KeepMana's `GameState::m2_tail`):
+- The +2 is still enumerated ONCE per target in main 1 (menu unchanged; item 18's site-9 continuation composes: a
+  just-cast target is summoning-sick, so it normally stays precombat unless its exile costs damage, e.g. devotion).
+- When the trailing pass applies it in the precombat main, `TurnSolver::DeferVenserPlus2ToPostCombat` (rollout and
+  executor alike) measures THIS turn's combat damage on two copies with the engine's own `SimulateCombat`: `d_keep`, and
+  `d_exile` after `ExileOwnPermanentUntilEndStep` (Soulherder's exile counters, devotion / type statics -- Thassa --
+  and every leave effect). `DecisionProvider::VenserPlus2PostCombat` (root rule: post-combat iff `d_exile < d_keep`;
+  ties stay precombat) decides. Post-combat -> the action is attached to the tail and skipped; the rollout applies the
+  tail at `SimulateCombat`'s end, the executor in its main 2 (`ProviderSecondMainLive` now opens while a tail is
+  pending, `M2TailPendingThisTurn`). Exact at the point of application (the board the plan built), so no "both mains"
+  fallback was needed. Generic: no card names; the delta is whatever the engine's combat says.
+- `MTG_UNPRUNE=vensertiming` (`UnprunedGate::VenserTiming`): each target is enumerated twice, pinned precombat
+  (`chosen_x` 1) and post-combat (`chosen_x` 2). Not in human play (the viewer keeps both mains) and not on a deck that
+  plays a full second main (its main 2 already offers the +2).
+- Precombat-ETB exceptions in this 60: none found. The +2's return is at the end step either way; nothing pumps
+  attackers but Soulherder (the rule counts it); Restoration Angel's flash, Blade Splicer's Golem and Thragtusk's Beast
+  are summoning-sick or unaffected either way.
+- Cost note for perf pass 2: the two probes (state copies + SimulateCombat) run per precombat +2 apply and are NOT
+  metered in units.
+
+**Validation.**
+- Fixtures: `flicker_venser_plus2_postcombat_attacker` (Thragtusk attacks, then +2: T7 -> **T6**),
+  `flicker_venser_plus2_precombat_soulherder` (+2 on Wall of Omens before combat pumps Soulherder: T5 both, stays
+  precombat), `flicker_venser_plus2_postcombat_thassa_devotion` (a precombat +2 on a blue Channeler drops devotion to 4
+  and Thassa stops attacking: T7 -> **T6**). `test/scenarios.sh` 828/828.
+- Flicker 40 games, seed 9001, 8 threads, cap 12, oracle + census, vs item 18 (`perf2/i18-*`):
+
+  | cell | avg win turn | units | `[fd-diverge]` | census | logs differ |
+  |---|---|---|---|---|---|
+  | d3 b20 | 6.2500 -> **6.2500** | 21,988,971 -> 21,664,112 (-1.5%) | 0 | 0 / 0 / 0 | gi 18 (same wt) |
+  | d5 b40 | 6.1750 -> **6.1750** | 45,222,568 -> 44,379,137 (-1.9%) | 0 | 0 / 0 / 0 | gi 18 (same wt) |
+
+  gi 18: the +2 on Acidic Slime moved post-combat, so the Slime attacks first (T6 damage 2 -> 4); same win turn.
+- **A/B for the USER: rule vs `MTG_UNPRUNE=vensertiming` (both mains), same 40-game sets:** d3 avg 6.2500 vs 6.2500,
+  units 21.66M vs 23.08M (unprune +6.6%); d5 avg 6.1750 vs 6.1750, units 44.38M vs 45.80M (+3.2%). **No game's win turn
+  differs in either cell; the rule loses no game here.** Logs differ in gi 18 (d3) and gi 8, 18 (d5), same win turns.
+  0 `[fd-diverge]` and census 0 in both arms.
+- Spot-check (100 games, seed 5101, d3 b20, full logs ignoring `runId`): PENDING at commit time -- chain
+  `logs/flicker/perf2-chain-i17.sh` (DONE marker `build/scratch/flicker/perf2/CHAIN_I17_DONE`): Flicker / Keep Mana (the
+  other tail user) / Boars / Melira Pod / Eldrazi Displacer Flicker in `perf2/spot-i17`, controls compared against
+  `fix28/spot-new` (item 18 cannot reach them), Flicker against `perf2/spot-i18`; `logs/flicker/perf2-spotcmp.py`.
 
 ## Approved deferrals
 

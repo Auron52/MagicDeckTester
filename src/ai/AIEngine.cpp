@@ -9258,6 +9258,8 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
         }
         else if (a.kind == Action::Kind::ActivateLoyalty)
         {
+            // Venser's +2 timing (Flicker item 17): a post-combat +2 rides this turn's tail (rollout twin: TurnSolver).
+            if (TurnSolver::DeferVenserPlus2ToPostCombat(state, a, is_pre_combat_main)) { continue; }
             // Planeswalker loyalty (executor mirror; no mana cost).
             const WalkerBefore b = walker_before(a.sac_source_id, "");
             const PaidExileCastFn chandra_cast = [this, &resolve_stack](GameState& live, int controller,

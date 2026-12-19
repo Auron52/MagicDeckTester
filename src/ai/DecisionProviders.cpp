@@ -1449,6 +1449,7 @@ static const std::pair<const char*, UnprunedGate> kGateNames[] = {
     {"channeleropp", UnprunedGate::ChannelerOpp},
     {"channelerbounce", UnprunedGate::ChannelerBounce},
     {"venseremblem", UnprunedGate::VenserEmblem},
+    {"vensertiming", UnprunedGate::VenserTiming},
 };
 
 const char* GateName(UnprunedGate g)

@@ -43369,6 +43369,7 @@ static std::uint64_t M2TailActionKey(const Action& a)
 }
 
 std::uint64_t M2TailKeyOf(const M2DeferredTail& t) { return t.key; }
+bool M2TailPendingThisTurn(const GameState& s) { return s.m2_tail != nullptr && s.m2_tail->turn_seq == s.TurnSeq(); }
 
 bool TurnSolver::SplitPostCombatTail(const GameState& s, const Plan& plan, Plan& head, Plan& tail)
 {
@@ -43455,6 +43456,58 @@ void TurnSolver::AttachPostCombatTail(GameState& s, Plan&& tail, bool replace_la
     else { t->segments.push_back(std::move(tail)); }
     t->key = M2TailKeyCompute(*t);
     s.m2_tail = std::move(t);
+}
+
+static void SimulateCombat(GameState& state);   // defined below
+
+// Is `a` Venser, the Sojourner's +2 (an ActivateLoyalty of a blink_own_permanent_until_end_step ability)?
+static bool IsVenserPlus2Action(const Action& a)
+{
+    if (a.kind != Action::Kind::ActivateLoyalty || a.loyalty_ability < 0) { return false; }
+    const CardDefinition* d = CardDatabase::Instance().Lookup(a.card_name);
+    return d != nullptr && a.loyalty_ability < static_cast<int>(d->params.loyalty_abilities.size())
+        && d->params.loyalty_abilities[static_cast<std::size_t>(a.loyalty_ability)].effect
+               == "blink_own_permanent_until_end_step";
+}
+
+// The opponent life THIS turn's combat takes on `c` (a copy; consumed), by the engine's own combat (SimulateCombat:
+// the attack declaration, every attack trigger and pump the real combat runs). A pending post-combat tail is dropped
+// first: it is not combat damage. Speculative (no play events).
+static int VenserProbeCombatDamage(GameState& c)
+{
+    c.m2_tail.reset();
+    const int opp = 1 - c.active_player_index;
+    const int before = c.players[static_cast<std::size_t>(opp)].life;
+    SimulateCombat(c);
+    return before - c.players[static_cast<std::size_t>(opp)].life;
+}
+
+bool TurnSolver::DeferVenserPlus2ToPostCombat(GameState& s, const Action& a, bool is_pre_combat)
+{
+    if (!is_pre_combat || s.uses_second_main || HumanPlayActive() || !IsVenserPlus2Action(a)) { return false; }
+    bool post = false;
+    if (a.chosen_x == 1) { return false; }
+    if (a.chosen_x == 2) { post = true; }
+    else
+    {
+        const int me = s.active_player_index;
+        const int idx = VenserBlinkTargetIndex(s, me, a.enchant_target);
+        if (idx < 0) { return false; }   // no legal target: the activation fails where it stands
+        const int target = s.battlefield[static_cast<std::size_t>(idx)].card.m_number;
+        TapSpeculationScope _spec;   // the probes emit no play events
+        GameState keep = s;
+        const int d_keep = VenserProbeCombatDamage(keep);
+        GameState ex = s;
+        if (!ExileOwnPermanentUntilEndStep(ex, me, target, a.card_name.str())) { return false; }
+        const int d_exile = VenserProbeCombatDamage(ex);
+        post = ResolveProvider(s).VenserPlus2PostCombat(s, d_keep, d_exile);
+    }
+    if (!post) { return false; }
+    Plan tail;
+    tail.actions.push_back(a);
+    tail.land_decided = true;   // the tail plays no land
+    AttachPostCombatTail(s, std::move(tail));
+    return true;
 }
 
 void TurnSolver::SetPostCombatTailSeen0(GameState& s, int bp_seen0)
@@ -56038,18 +56091,27 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                     // Classes -> their maximally restricted members (VenserPlus2Reps, shared with site 9's key).
                     std::vector<const Permanent*> venser_reps;
                     VenserPlus2Reps(state, me, HumanPlayActive(), venser_reps);
+                    // TIMING (Flicker item 17): the action carries no timing (chosen_x 0) -- when it applies in main 1,
+                    // DecisionProvider::VenserPlus2PostCombat decides on the board the plan built whether it resolves
+                    // there or after combat (TurnSolver::DeferVenserPlus2ToPostCombat). MTG_UNPRUNE=vensertiming emits
+                    // each target twice instead, pinned precombat (chosen_x 1) and post-combat (chosen_x 2).
+                    const bool both_timings = is_pre_combat && !HumanPlayActive() && !state.uses_second_main
+                                           && DecisionUnpruned(UnprunedGate::VenserTiming);
                     for (const Permanent* qp : venser_reps)
                     {
                         const Permanent& q = *qp;
                         const bool body = q.card.IsCreature() || q.is_animated;
                         const bool can_attack = body && !q.tapped && CanAttackFull(q, state.battlefield, me);
-                        Action a;
-                        a.kind = Action::Kind::ActivateLoyalty; a.card_name = p.card.m_name;
-                        a.hand_index = -1; a.cost = ManaCost{}; a.sac_source_id = p.card.m_number;
-                        a.loyalty_ability = li; a.enchant_target = q.card.m_number;
-                        a.eval = (body && !q.is_token && !can_attack) ? DMG / 2 : 1;
-                        a.is_noncreature = true;
-                        actions.push_back(std::move(a));
+                        for (int timing = both_timings ? 1 : 0; timing <= (both_timings ? 2 : 0); ++timing)
+                        {
+                            Action a;
+                            a.kind = Action::Kind::ActivateLoyalty; a.card_name = p.card.m_name;
+                            a.hand_index = -1; a.cost = ManaCost{}; a.sac_source_id = p.card.m_number;
+                            a.loyalty_ability = li; a.enchant_target = q.card.m_number; a.chosen_x = timing;
+                            a.eval = (body && !q.is_token && !can_attack) ? DMG / 2 : 1;
+                            a.is_noncreature = true;
+                            actions.push_back(std::move(a));
+                        }
                     }
                     continue;
                 }
@@ -91677,6 +91739,8 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
         }
         else if (a.kind == Action::Kind::ActivateLoyalty)
         {
+            // Venser's +2 timing (Flicker item 17): a post-combat +2 rides this turn's tail (executor twin: AIEngine).
+            if (TurnSolver::DeferVenserPlus2ToPostCombat(state, a, is_pre_combat)) { continue; }
             // Planeswalker loyalty: no mana cost (the cost is the loyalty delta, paid inside).
             const PaidExileCastFn chandra_cast = [&](GameState& live, int controller,
                                                      const Card& card, const std::string& option, bool probe) {
