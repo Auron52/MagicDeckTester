@@ -1160,6 +1160,10 @@ enum Slot : int
     CCO_RESERVE_JOINT,        // MTG_CCO_RESERVE_JOINT  the CCO line reserve's "the other creature-only lands cover the shortfall" test is JOINT (Hall's condition over the held colours): one tap makes one unit, so two Unclaimed Territories do not each cover both of Karrthus's {B} and {G} (Dragonstorm s30096797 T5: Desperate Ritual's generic took a Territory's {C}). DEFAULT ON; =0 -> the per-colour test, byte-identical
     LINE_NC_LEFT,             // MTG_LINE_NC_LEFT  the line-keep rung (LineReducerKeepHold) judges the rest of the line as creature casts only once the line has no NONCREATURE cast left to pay (both apply worlds count them down at the cast site), not only when this payment's mana value covers the line's whole noncreature bill: a colored_creature_only land then makes a colour for the rest (Dragonstorm s30129376 T4 {Ruby Medallion, Seething Song, Karrthus}: at Song's payment Karrthus read as a noncreature bill, unpayable either way, so Song's {1} drained the floating {B} instead of Sandstone Needle paying it). DEFAULT ON; =0 -> the mana-value test alone, byte-identical
     ELVES_BUCKET_DISCARD,     // MTG_ELVES_BUCKET_DISCARD  Elves: the USER's cleanup-discard buckets (2026-11-27: "a discard policy that just buckets mana and threats. (mana elves can go in the mana bucket)"; amended: "feel free to add more mana as long as we have 1-2 scaling threats"): DEAD (2nd legend / 2nd world enchantment of ours) first; MANA = lands + mana creatures; SCALING = the mana sinks (Wave, Warcaller, Brigade, Ezuri, Shepherd), the best 2 kept and every other threat shed before mana; with no sink, up to 3 threats kept ahead of the mana past the land floor + 2. ElvesProvider::CleanupDiscardCandidates. Default ON (USER rule); =0 -> the inherited SelesnyaLifegain buckets
+    DUEL_THREAT_ORDER,        // MTG_DUEL_THREAT_ORDER     duel E1 (docs/design/duel-threat-tiers-draft.md): an opposing permanent's ORDER as a removal target reads the OWNER's declared ThreatTier (DuelBase: O-Ring / Wave / ETB-removal / Sink targets, the unpinned picks, Force of Vigor sets). ORDER only. Default OFF (measurement)
+    DUEL_MER2,                // MTG_DUEL_MER2             duel MER2: Merfolk's islandwalk lords (and the Island-maker) lift to T0 while the remover controls an Island and such a lord is out. ORDER only (read through E1). Default OFF (measurement)
+    DUEL_MER3,                // MTG_DUEL_MER3             duel MER3 (PRUNE): while the owner declares an answer-first permanent (Merfolk: a lord, an Image copying one, the Island-maker), Oblivion Ring's and Parallax Wave's single-target OPPOSING targets are restricted to that class (own targets and the loop sweep untouched). Default OFF (measurement)
+    DUEL_MER4,                // MTG_DUEL_MER4             duel MER4 (Merfolk's own side): islandize-target ORDER (Spreading Seas host, kicked Tide Shaper): an opposing land enchanted by Utopia Sprawl first, then an opposing W-producing dual, then the rest. ORDER only. Default OFF (measurement)
     COUNT
 };
 
@@ -2264,6 +2268,10 @@ inline const char* Name(int slot)
         "MTG_CCO_RESERVE_JOINT",
         "MTG_LINE_NC_LEFT",
         "MTG_ELVES_BUCKET_DISCARD",
+        "MTG_DUEL_THREAT_ORDER",
+        "MTG_DUEL_MER2",
+        "MTG_DUEL_MER3",
+        "MTG_DUEL_MER4",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).

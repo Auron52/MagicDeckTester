@@ -19,8 +19,56 @@
 #include "OpponentResponses.h"
 #include "OpponentProfile.h"
 #include <algorithm>
+#include <cstdio>
+#include <map>
 #include <string>
 #include <vector>
+
+namespace duelprov
+{
+// A permanent's printed name as its OWNER knows it: a projection in the other side's state carries "<name> (opp)".
+inline std::string BaseName(const Permanent& p)
+{
+    std::string n = p.card.m_name.str();
+    if (n.size() > 6 && n.compare(n.size() - 6, 6, " (opp)") == 0) { n.resize(n.size() - 6); }
+    return n;
+}
+// The duel threat-tier levers (docs/design/duel-threat-tiers-draft.md; ai/HeuristicArm.h, per job). All default OFF:
+// the E1 ORDER and the Merfolk rules are measured before the USER rules on them (Q3; "approve deck by deck").
+inline bool ThreatOrderOn()
+{
+    static const bool s_env = EnvOn("MTG_DUEL_THREAT_ORDER");
+    return heurarm::Flag(heurarm::DUEL_THREAT_ORDER, s_env);
+}
+inline bool Mer2On()
+{
+    static const bool s_env = EnvOn("MTG_DUEL_MER2");
+    return heurarm::Flag(heurarm::DUEL_MER2, s_env);
+}
+inline bool Mer3On()
+{
+    static const bool s_env = EnvOn("MTG_DUEL_MER3");
+    return heurarm::Flag(heurarm::DUEL_MER3, s_env);
+}
+inline bool Mer4On()
+{
+    static const bool s_env = EnvOn("MTG_DUEL_MER4");
+    return heurarm::Flag(heurarm::DUEL_MER4, s_env);
+}
+// Fire census (MTG_DUEL_THREAT_CENSUS=1): a hook call whose ORDER or option SET the threat rules changed (search nodes
+// included). One stderr line at the first such call per (job, rule, site) on this thread and at every power of two
+// after it, so the last line's n bounds the count. Diagnostic only; never read by play.
+inline void ThreatCensus(const char* rule, const char* site)
+{
+    static const bool s_on = EnvOn("MTG_DUEL_THREAT_CENSUS");
+    if (!s_on) { return; }
+    thread_local std::map<std::string, long long> t_n;
+    const char* job = heurarm::t_job_name != nullptr ? heurarm::t_job_name : "-";
+    const long long n = ++t_n[std::string(job) + "|" + rule + "|" + site];
+    if ((n & (n - 1)) != 0) { return; }
+    std::fprintf(stderr, "[threat-census] job=%s rule=%s site=%s n=%lld\n", job, rule, site, n);
+}
+}  // namespace duelprov
 
 // duelresp::Responder (DuelResponse.h, WP10a): the response menus of the generalised windows, empty here; a deck's
 // <Deck>Duel class overrides them (10b Enchanted Evening, 10c the opponents). The driver reaches them by dynamic_cast.
@@ -61,26 +109,140 @@ public:
     bool SearchesOpposingEtbTargets() const override { return true; }
     void OpponentTargetOrder(const GameState& s, int controller, const CardDefinition& /*src*/,
                              std::vector<int>& targets) const override
-    { OrderByRemovalValue(s, controller, targets); }
+    { OrderByThreat(s, controller, targets, "OpponentTargetOrder", /*generic_when_off=*/true); }
     int EtbDestroyTargetPick(const GameState& s, int controller, const std::vector<int>& legal) const override
     {
-        const int k = BestOpposing(s, controller, legal);
+        const int k = BestOpposingThreat(s, controller, legal, false);
         return k >= 0 ? k : Base::EtbDestroyTargetPick(s, controller, legal);
     }
     int EtbOptionalDestroyTargetPick(const GameState& s, int controller, const std::vector<int>& legal) const override
     {
-        const int k = BestOpposing(s, controller, legal);
+        const int k = BestOpposingThreat(s, controller, legal, false);
         return k >= 0 ? k : Base::EtbOptionalDestroyTargetPick(s, controller, legal);
     }
     int EtbOptionalExileTargetPick(const GameState& s, int controller, const std::vector<int>& legal) const override
     {
-        const int k = BestOpposing(s, controller, legal);
+        const int k = BestOpposingThreat(s, controller, legal, false);
         return k >= 0 ? k : Base::EtbOptionalExileTargetPick(s, controller, legal);
     }
     // Oblivion Ring's unpinned pick defaults to EtbDestroyTargetPick; it is Enchanted Evening's (WP14's) to change, so it
-    // keeps exactly the deck's goldfish ladder here (the qualified call skips the override above).
+    // keeps exactly the deck's goldfish ladder here (the qualified call skips the override above). With the E1 lever on
+    // (beyond the horizon only: the in-window choice is the searched OR<n> pin) it takes the front of the threat order,
+    // restricted to the owner's answer-first class under MER3.
     int EtbExileNonlandTargetPick(const GameState& s, int controller, const std::vector<int>& legal) const override
-    { return Base::EtbDestroyTargetPick(s, controller, legal); }
+    {
+        if (duelprov::ThreatOrderOn() || duelprov::Mer3On())
+        {
+            const int k = BestOpposingThreat(s, controller, legal, duelprov::Mer3On());
+            if (k >= 0) { return k; }
+        }
+        return Base::EtbDestroyTargetPick(s, controller, legal);
+    }
+
+    // ---- THREAT TIERS (docs/design/duel-threat-tiers-draft.md E1, MER3) -------------------------------------------
+    // E1 ORDER: Oblivion Ring's searched targets (the OR<n> post-pass) and Parallax Wave's activation targets come in
+    // the opponent's declared tier order, opposing first. MER3 PRUNE: while the opponent declares an answer-first
+    // permanent (Merfolk's lords ...), the OPPOSING targets outside that class are dropped. Our own targets (the Wave's
+    // self-exile / blink, an O-Ring on our own permanent) and the whole-loop sweep are untouched, and "do nothing more"
+    // stays offered by the phase. Both levers default OFF; off, both hooks return the base's answer unchanged.
+    std::vector<int> EtbExileNonlandTargets(const GameState& s, int controller,
+                                            const std::vector<int>& legal) const override
+    {
+        std::vector<int> out = Base::EtbExileNonlandTargets(s, controller, legal);
+        Mer3Restrict(s, controller, out, "oring");
+        OrderByThreat(s, controller, out, "oring", /*generic_when_off=*/false);
+        return out;
+    }
+    std::vector<int> FadeExileCreatureTargets(const GameState& s, int controller, const Permanent& src,
+                                              const std::vector<int>& legal) const override
+    {
+        std::vector<int> out = Base::FadeExileCreatureTargets(s, controller, src, legal);
+        Mer3Restrict(s, controller, out, "wave");
+        OrderByThreat(s, controller, out, "wave", /*generic_when_off=*/false);
+        return out;
+    }
+    void ThreatOrderTargets(const GameState& s, int controller, std::vector<int>& idx) const override
+    { OrderByThreat(s, controller, idx, "targets", /*generic_when_off=*/false); }
+
+    // The opponent's declared tier of `q` (battlefield index), 0 when the lever is off or it declares none.
+    int OppThreatTier(const GameState& s, int perm_index) const
+    {
+        if (!duelprov::ThreatOrderOn() || m_opp.threat_owner == nullptr) { return 0; }
+        return m_opp.threat_owner->ThreatTier(s, perm_index);
+    }
+    // The removal key: the declared tier above the generic RemovalValue (which stays the tie-break). With no
+    // declaration (or the lever off) the key IS RemovalValue: today's order.
+    long long ThreatKey(const GameState& s, int perm_index) const
+    {
+        const Permanent& q = s.battlefield[static_cast<std::size_t>(perm_index)];
+        return (static_cast<long long>(OppThreatTier(s, perm_index)) << 42) + RemovalValue(q);
+    }
+    // Stable sort of battlefield indices: opposing permanents first, by ThreatKey (own ones keep their order after).
+    // Lever off (or no declaration): `generic_when_off` -> today's RemovalValue order (the OpponentTargetOrder site),
+    // else no reorder at all (the sites that never ordered before keep their engine order exactly).
+    void OrderByThreat(const GameState& s, int controller, std::vector<int>& idx, const char* site,
+                       bool generic_when_off) const
+    {
+        if (!duelprov::ThreatOrderOn() || m_opp.threat_owner == nullptr)
+        {
+            if (generic_when_off) { OrderByRemovalValue(s, controller, idx); }
+            return;
+        }
+        std::vector<int> generic = idx;   // the order the lever-off hook returns (the census's reference)
+        if (generic_when_off) { OrderByRemovalValue(s, controller, generic); }
+        std::stable_sort(idx.begin(), idx.end(), [&](int a, int b)
+        {
+            const Permanent& pa = s.battlefield[static_cast<std::size_t>(a)];
+            const Permanent& pb = s.battlefield[static_cast<std::size_t>(b)];
+            const bool oa = pa.controller_index != controller, ob = pb.controller_index != controller;
+            if (oa != ob) { return oa; }
+            if (!oa) { return false; }
+            return ThreatKey(s, a) > ThreatKey(s, b);
+        });
+        if (idx != generic) { duelprov::ThreatCensus("E1", site); }
+    }
+    // The index INTO `legal` of the opposing permanent first in the threat order (MER3 `restrict`: only the owner's
+    // answer-first class while one is on the battlefield), or -1 when none is opposing.
+    int BestOpposingThreat(const GameState& s, int controller, const std::vector<int>& legal, bool restrict) const
+    {
+        const bool klass = restrict && AnswerFirstPresent(s, controller);
+        int best = -1;
+        long long best_v = 0;
+        for (int k = 0; k < static_cast<int>(legal.size()); ++k)
+        {
+            const int bi = legal[static_cast<std::size_t>(k)];
+            const Permanent& q = s.battlefield[static_cast<std::size_t>(bi)];
+            if (q.controller_index == controller) { continue; }
+            if (klass && !m_opp.threat_owner->ThreatAnswerFirst(s, bi)) { continue; }
+            const long long v = ThreatKey(s, bi);
+            if (best < 0 || v > best_v) { best = k; best_v = v; }
+        }
+        return best;
+    }
+    // MER3: is any permanent of the opponent's answer-first class on the battlefield (lever on)?
+    bool AnswerFirstPresent(const GameState& s, int controller) const
+    {
+        if (!duelprov::Mer3On() || m_opp.threat_owner == nullptr) { return false; }
+        for (int i = 0; i < static_cast<int>(s.battlefield.size()); ++i)
+        {
+            if (s.battlefield[static_cast<std::size_t>(i)].controller_index == controller) { continue; }
+            if (m_opp.threat_owner->ThreatAnswerFirst(s, i)) { return true; }
+        }
+        return false;
+    }
+    // MER3: drop the OPPOSING battlefield indices outside the answer-first class while one is present. Never empties
+    // the list of its class members (they are legal targets in it); own indices kept.
+    void Mer3Restrict(const GameState& s, int controller, std::vector<int>& idx, const char* site) const
+    {
+        if (!AnswerFirstPresent(s, controller)) { return; }
+        const std::size_t n0 = idx.size();
+        idx.erase(std::remove_if(idx.begin(), idx.end(), [&](int i)
+        {
+            const Permanent& q = s.battlefield[static_cast<std::size_t>(i)];
+            return q.controller_index != controller && !m_opp.threat_owner->ThreatAnswerFirst(s, i);
+        }), idx.end());
+        if (idx.size() != n0) { duelprov::ThreatCensus("MER3", site); }
+    }
     // Bilbo, Birthday Celebrant's put list: the goldfish rule leaves Acidic Slime out ALWAYS (its mandatory ETB can only
     // destroy one of OUR permanents against the goldfish). In a duel that holds only while the opponent controls no
     // artifact, enchantment or land; otherwise the Slime's ETB has an opposing target and it is put like every other

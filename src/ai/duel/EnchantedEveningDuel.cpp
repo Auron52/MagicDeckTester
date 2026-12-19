@@ -35,6 +35,94 @@ int EnchantedEveningDuel::DefenderPermanentValue(const GameState& s, int owner, 
     return 0;
 }
 
+// ==== E1: THIS DECK'S THREAT TIERS (docs/design/duel-threat-tiers-draft.md section 1) ===================================
+// Read from the REMOVER's state: our permanent there is usually a projection ("<name> (opp)"; fade counters and land-Aura
+// hosts travel, the hidden hand does not). Public information only. Tiers (kThreatTierStep each):
+//   T0  Sterling Grove, the ONLY one we control (USER Q-B 2026-12-19: "Sterling Grove should be something to target
+//       here": under Enchanted Evening it shrouds every other enchantment of ours, so it is the shield).
+//   T1  Opalescence (+20 paired with Enchanted Evening or a Wave on board), Enchanted Evening (+20 with Opalescence on
+//       board), Parallax Wave (4 per fade counter, +10 per card of the REMOVER's it holds: they return when it leaves),
+//       Oblivion Ring holding a card of the remover's (that card comes back).
+//   T2  Enchantress's Presence; a second Sterling Grove (the tutor role); Wild Growth / Utopia Sprawl while we have 3
+//       or fewer lands and neither lock piece (Opalescence, Enchanted Evening) is on the battlefield.
+//   T3  Wild Growth, Utopia Sprawl; Exploration; our nonbasic lands (Temple Garden, Sunpetal Grove, an uncracked fetch).
+//   below T3 (inside tier 0, above untagged): an Oblivion Ring holding nothing of the remover's.
+//   untagged: basic lands, anything else (the generic RemovalValue decides).
+int EnchantedEveningDuel::ThreatTier(const GameState& s, int perm_index) const
+{
+    const Permanent& p = s.battlefield[static_cast<std::size_t>(perm_index)];
+    const int owner = p.controller_index, remover = 1 - owner;
+    const std::string n = duelprov::BaseName(p);
+    constexpr int T = kThreatTierStep;
+    auto owner_has = [&](const char* name)
+    {
+        int c = 0;
+        for (const Permanent& q : s.battlefield)
+        { if (q.controller_index == owner && duelprov::BaseName(q) == name) { ++c; } }
+        return c;
+    };
+    // Cards of the remover's held by our permanent `p` (Wave / O-Ring linked exile, CR 607.2a / 610.3c).
+    auto held = [&]()
+    {
+        int c = 0;
+        for (const Card& e : s.exile)
+        {
+            if (CardIsExileUntilLeaves(e) && ExileUntilLeavesSource(e) == p.card.m_number
+                && ExileUntilLeavesOwner(e) == remover) { ++c; }
+        }
+        return c;
+    };
+    if (n == "Sterling Grove") { return owner_has("Sterling Grove") == 1 ? 4 * T : 2 * T; }
+    if (n == "Opalescence")
+    { return 3 * T + 30 + ((owner_has("Enchanted Evening") > 0 || owner_has("Parallax Wave") > 0) ? 20 : 0); }
+    if (n == "Enchanted Evening") { return 3 * T + 25 + (owner_has("Opalescence") > 0 ? 20 : 0); }
+    if (n == "Parallax Wave") { return 3 * T + std::min(T - 1, 4 * std::max(0, p.fade_counters) + 10 * held()); }
+    if (n == "Oblivion Ring") { return held() > 0 ? 3 * T : 50; }
+    if (n == "Enchantress's Presence") { return 2 * T + 20; }
+    if (n == "Wild Growth" || n == "Utopia Sprawl")
+    {
+        int lands = 0;
+        for (const Permanent& q : s.battlefield) { if (q.controller_index == owner && q.card.IsLand()) { ++lands; } }
+        const bool early = lands <= 3 && owner_has("Opalescence") == 0 && owner_has("Enchanted Evening") == 0;
+        return (early ? 2 * T : 1 * T) + 10;
+    }
+    if (n == "Exploration") { return 1 * T + 5; }
+    if (p.card.IsLand() && !p.card.HasSupertype(Supertype::Basic)) { return 1 * T; }
+    return 0;
+}
+
+void EnchantedEveningDuel::DestroyUpToArtEnchTargetOptions(const GameState& s, int controller,
+                                                           std::vector<std::vector<int>>& options) const
+{
+    EnchantedEveningProvider::DestroyUpToArtEnchTargetOptions(s, controller, options);
+    if (!duelprov::ThreatOrderOn() || Opp().threat_owner == nullptr || options.size() < 2) { return; }
+    // Each set's key: its opposing targets' ThreatKeys, largest first; sets compare lexicographically (a superset with
+    // the same leading targets ranks above the subset). Own targets add nothing. Stable: ties keep the engine order.
+    auto key = [&](const std::vector<int>& set)
+    {
+        std::vector<long long> k;
+        for (int bi : set)
+        {
+            if (bi < 0 || bi >= static_cast<int>(s.battlefield.size())
+                || s.battlefield[static_cast<std::size_t>(bi)].controller_index == controller) { continue; }
+            k.push_back(ThreatKey(s, bi));
+        }
+        std::sort(k.rbegin(), k.rend());
+        return k;
+    };
+    const std::vector<std::vector<int>> before = options;
+    std::vector<std::vector<long long>> keys;
+    for (const auto& o : options) { keys.push_back(key(o)); }
+    std::vector<std::size_t> ord(options.size());
+    for (std::size_t i = 0; i < ord.size(); ++i) { ord[i] = i; }
+    std::stable_sort(ord.begin(), ord.end(), [&](std::size_t a, std::size_t b) { return keys[a] > keys[b]; });
+    std::vector<std::vector<int>> out;
+    out.reserve(options.size());
+    for (std::size_t i : ord) { out.push_back(options[i]); }
+    options.swap(out);
+    if (options != before) { duelprov::ThreatCensus("E1", "force"); }
+}
+
 // ==== WP10b: EE's RESPONSE MENU on the opponent's turn (duel-audit-round2.md R2-13) =====================================
 // The windows are WP10a's (core/DuelResponseHooks.h; the driver's GenericWindow searches {pass} + this menu with the
 // Force of Vigor windows' whole-position scorer). Every option here is a legal instant-speed action of ours; the menu

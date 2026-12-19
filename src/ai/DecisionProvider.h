@@ -5629,6 +5629,26 @@ public:
     // card the deck's provider names as a lock or combo piece", round-2 Q1 default). Read only from the deck's duel
     // class at duel setup; never in play. Default false.
     virtual bool IsLockOrComboPiece(const CardDefinition&) const { return false; }
+    // ---- DUEL THREAT TIERS (docs/design/duel-threat-tiers-draft.md section 0 / E1; duel-heuristic-prunes.md item 1) ----
+    // Declared by the deck that OWNS the permanents and read by the OPPONENT (the remover) through DuelBase, from the
+    // REMOVER's state: the permanent at `perm_index` is the owner's, usually a projection there ("<name> (opp)", number
+    // kDuelProjectionBase + n, no definition -- read names through duelprov::BaseName). Public information only.
+    // ThreatTier: larger = answer first. 0 = untagged (falls through to DuelBase::RemovalValue); a tagged permanent is
+    // tier * kThreatTierStep + a within-tier score in [0, kThreatTierStep). T0 = 4, T1 = 3, T2 = 2, T3 = 1, and the
+    // draft's "below T3" (an empty Oblivion Ring) = a score inside tier 0 above untagged. Default: untagged.
+    static constexpr int kThreatTierStep = 100;
+    virtual int ThreatTier(const GameState&, int /*perm_index*/) const { return 0; }
+    // ThreatAnswerFirst: the owner's answer-first class (MER3: Merfolk's lords, an Image copying one, the Island-maker
+    // while a lord is out). While any permanent of the class is on the battlefield, a remover running the MER3 rule
+    // restricts its single-target Oblivion Ring / Parallax Wave answers to the class. Default: none.
+    virtual bool ThreatAnswerFirst(const GameState&, int /*perm_index*/) const { return false; }
+    // ThreatOrderTargets: the REMOVER orders the battlefield indices `idx` (any mix of sides) by the opponent's
+    // declared tier, opposing permanents first, when the duel threat-order lever (MTG_DUEL_THREAT_ORDER) is on. An
+    // ORDER only, never a removal. Default (and lever off): no reorder.
+    virtual void ThreatOrderTargets(const GameState&, int /*controller*/, std::vector<int>& /*idx*/) const {}
+    // IslandizeHostOrder (MER4): ORDER the land targets (card numbers) of an islandize effect we control (Spreading
+    // Seas' host, kicked Tide Shaper). An order only. Default: no reorder.
+    virtual void IslandizeHostOrder(const GameState&, int /*controller*/, std::vector<int>& /*land_numbers*/) const {}
 
     // ---- the duel switches that move INTO DuelBase (duel-provider.md B.1). Today they are thread-locals set by
     // DuelRunner (core/DuelHooks.h) and read at their engine / channel sites; DuelBase answers from the same

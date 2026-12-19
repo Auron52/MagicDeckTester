@@ -400,7 +400,8 @@ const DecisionProvider& SelectDuelProvider(const DecisionProvider& self_goldfish
     // The opponent's lock pieces are named by ITS duel class; the answer does not depend on a profile, so a probe
     // instance with the empty profile asks it.
     const DecisionProvider* opp_duel = DuelProviderFor(opp_goldfish, OpponentProfile{});
-    const OpponentProfile prof = DeriveOpponentProfile(opp_deck, opp_duel);
+    OpponentProfile prof = DeriveOpponentProfile(opp_deck, opp_duel);
+    prof.threat_owner = opp_duel;   // E1: the owner's ThreatTier declaration (read only behind MTG_DUEL_THREAT_ORDER)
     if (profile_out != nullptr) { *profile_out = prof; }
     if (const DecisionProvider* d = DuelProviderFor(self_goldfish, prof)) { return *d; }
     static std::mutex note_mx;

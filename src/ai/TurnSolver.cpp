@@ -47054,6 +47054,11 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                     && ResolveProvider(state).UsesLandAuraHostHeuristic())
                 { aura_hosts = PickLandAuraHosts(state, aura_hosts, def); }
             }
+            // MER4 (duel-threat-tiers-draft.md): an islandize Aura's host ORDER (Spreading Seas). The provider may only
+            // reorder; every legal host stays a variant. Base / lever off: no reorder. Never under human play.
+            if (def.params.is_land_aura && def.params.land_aura_sets_island && aura_hosts.size() > 1
+                && !HumanPlayActive())
+            { ResolveProvider(state).IslandizeHostOrder(state, state.active_player_index, aura_hosts); }
             // SAME-TURN KAROO HOST (Bruna sweep D, seed 77001 T2). On the deferred-karoo branch the
             // karoo is not on the battlefield at enumeration (the apply plays it after the casts), so
             // "Wild Growth -> the Azorius Chancery played this turn" was inexpressible at any budget:
@@ -48894,13 +48899,23 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                 { actions.push_back(a); }
                 continue;
             }
-            for (const Permanent& target : state.battlefield)
+            // The opposing targets, in the provider's threat ORDER (E1, duel-threat-tiers-draft.md: the owner's declared
+            // tiers; base / lever off: battlefield order, unchanged). Every legal target stays a variant.
+            std::vector<int> bounce_idx;
+            for (int bi = 0; bi < static_cast<int>(state.battlefield.size()); ++bi)
             {
+                const Permanent& target = state.battlefield[static_cast<std::size_t>(bi)];
                 if (target.controller_index == state.active_player_index || target.card.IsLand())
                 { continue; }
                 if (!SpellCanTargetPermanent(state, state.active_player_index, target)) { continue; }
+                bounce_idx.push_back(bi);
+            }
+            if (bounce_idx.size() > 1)
+            { ResolveProvider(state).ThreatOrderTargets(state, state.active_player_index, bounce_idx); }
+            for (int bi : bounce_idx)
+            {
                 Action v = a;
-                v.enchant_target = target.card.m_number;
+                v.enchant_target = state.battlefield[static_cast<std::size_t>(bi)].card.m_number;
                 actions.push_back(std::move(v));
             }
             if (def.params.bounce_target_spell
