@@ -111645,7 +111645,8 @@ namespace dothstats
 //   * R2 COPY: a token-copy / copy-entrant source (on our battlefield or in the plan) with any NAME present.
 //   * R3 ENTRY: a non-cast entry source (a put from hand / library, a tutor-put, a nested free cast, a reanimation,
 //     a dig-attach -- LegendEntryRouteParams) on our battlefield or in the plan, AND a legendary permanent card of a
-//     NAME in our hand, library or graveyard.
+//     NAME in our hand, library or graveyard. When every route present is LAND-ONLY (LegendLandOnlyEntryRouteParams:
+//     a fetch can put nothing but a land), the NAME must be a legendary land (MTG_LEGEND_KEEP_LAND_ROUTE_SCOPE).
 // Upkeep-only routes (Marit Lage's Slumber, Emeria) fire before any plan of their turn and are not covered here.
 static bool LegendEntryRouteParams(const CardParams& q)
 {
@@ -111664,6 +111665,35 @@ static bool LegendEntryRouteParams(const CardParams& q)
         || q.tutor_to_battlefield
         || (q.land_search_count > q.land_search_to_hand && !q.land_search_basic_only);
 }
+// The LAND-ONLY subset of LegendEntryRouteParams: routes that can put nothing but a land onto the battlefield (a fetch /
+// land search, a land tutor-put, Galadriel's scry reveal, a look-top land). Such a route can make a legend group only
+// with a legendary LAND, so it pairs only with legendary land names (MTG_LEGEND_KEEP_LAND_ROUTE_SCOPE, below).
+static bool LegendLandOnlyEntryRouteParams(const CardParams& q)
+{
+    return q.scry_reveal_land_to_battlefield || q.enters_look_top_land_or_hand || q.tutor_land_to_battlefield
+        || (q.land_search_count > q.land_search_to_hand && !q.land_search_basic_only);
+}
+// LegendEntryRouteParams minus the land-only routes: a route that can put a non-land legendary permanent.
+static bool LegendAnyEntryRouteParams(const CardParams& q)
+{
+    CardParams r = q;
+    r.scry_reveal_land_to_battlefield = false; r.enters_look_top_land_or_hand = false;
+    r.tutor_land_to_battlefield = false; r.land_search_count = 0;
+    return LegendEntryRouteParams(r);
+}
+// MTG_LEGEND_KEEP_LAND_ROUTE_SCOPE (default ON; sound identity fold, 2026-12-18). R3 used to pair ANY entry route with
+// ANY legendary name in our zones, so a fetchland on the battlefield plus an Ulamog cast (or out) and another Ulamog in
+// the library twinned every plan of the turn (Triple Triad) -- yet a fetch cannot put Ulamog onto the battlefield, so
+// every such twin met no group and was folded only after its apply (the inert-twin identity fold). The twins doubled
+// the deck's largest candidate lists: at the 64-game batch's peak RSS the twin copies were the largest heap holder
+// (docs/design/triple-preparation-branching-20261218-claude.md, "(A) memory"). Scoped, a land-only route pairs only
+// with legendary LAND names; every other route keeps the old pairing. No group the old test could reach is lost:
+// a land-only route has no other way to make one. =0 restores the old pairing (A/B control).
+static bool LegendKeepLandRouteScopeOn()
+{
+    static const bool v = EnvOn("MTG_LEGEND_KEEP_LAND_ROUTE_SCOPE", true);
+    return v;
+}
 static bool LegendCopyRouteParams(const CardParams& q)
 {
     return q.token_copy_of_target || q.enter_as_copy_of_entrant || q.enter_as_copy_of_creature;
@@ -111672,7 +111702,9 @@ struct LegendKeepTurnZones
 {
     std::vector<InternedName> bf_names;     // our legendary permanents' names
     std::vector<InternedName> zone_names;   // legendary permanent cards in our hand / library / graveyard
+    std::vector<InternedName> zone_land_names;   // ...the LANDS among them (land-only routes pair with these only)
     bool entry_route = false;               // a LegendEntryRouteParams source on our battlefield
+    bool entry_any_route = false;           // ...a non-land-only one (LegendAnyEntryRouteParams)
     bool copy_route  = false;               // a LegendCopyRouteParams source on our battlefield
 };
 static LegendKeepTurnZones LegendKeepTurnZonesOf(const GameState& state)
@@ -111689,6 +111721,7 @@ static LegendKeepTurnZones LegendKeepTurnZonesOf(const GameState& state)
         if (d != nullptr)
         {
             z.entry_route = z.entry_route || LegendEntryRouteParams(d->params);
+            z.entry_any_route = z.entry_any_route || LegendAnyEntryRouteParams(d->params);
             z.copy_route  = z.copy_route || LegendCopyRouteParams(d->params);
         }
     }
@@ -111699,7 +111732,10 @@ static LegendKeepTurnZones LegendKeepTurnZonesOf(const GameState& state)
         {
             const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
             if (d != nullptr && d->card.HasSupertype(Supertype::Legendary) && d->card.IsPermanentCard())
-            { add(z.zone_names, c.m_name); }
+            {
+                add(z.zone_names, c.m_name);
+                if (d->card.IsLand()) { add(z.zone_land_names, c.m_name); }
+            }
         }
     };
     scan(pl.hand);
@@ -111719,13 +111755,14 @@ static bool LegendKeepTurnFanLive(const GameState& state, const LegendKeepTurnZo
             { if (q.controller_index == me && q.card.m_name == ld->card.m_name) { return true; } }
         }
     }
-    bool entry = z.entry_route, copy = z.copy_route;
+    bool entry = z.entry_route, entry_any = z.entry_any_route, copy = z.copy_route;
     std::vector<InternedName> cast_names;
     for (const Action& a : p.actions)
     {
         const CardDefinition* d = a.def ? a.def : CardDatabase::Instance().LookupInterned(a.card_name);
         if (d == nullptr) { continue; }
         entry = entry || LegendEntryRouteParams(d->params);
+        entry_any = entry_any || LegendAnyEntryRouteParams(d->params);
         copy  = copy || LegendCopyRouteParams(d->params);
         if (a.kind == Action::Kind::CastFromHand && d->card.HasSupertype(Supertype::Legendary) && d->card.IsPermanentCard())
         { cast_names.push_back(a.card_name); }
@@ -111743,7 +111780,9 @@ static bool LegendKeepTurnFanLive(const GameState& state, const LegendKeepTurnZo
     if (z.bf_names.empty() && cast_names.empty()) { return false; }
     if (copy) { return true; }
     if (!entry) { return false; }
-    for (const InternedName& n : z.zone_names)
+    // Only land-only routes: the group needs a legendary LAND (scoped pairing, LegendKeepLandRouteScopeOn).
+    const bool lands_only = !entry_any && LegendKeepLandRouteScopeOn();
+    for (const InternedName& n : lands_only ? z.zone_land_names : z.zone_names)
     {
         if (std::find(z.bf_names.begin(), z.bf_names.end(), n) != z.bf_names.end()) { return true; }
         if (std::find(cast_names.begin(), cast_names.end(), n) != cast_names.end()) { return true; }

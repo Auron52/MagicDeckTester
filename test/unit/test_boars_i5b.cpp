@@ -1056,6 +1056,26 @@ TEST_CASE("LK put: Galadriel of Lothlorien's scry-reveal land put of a second Gr
     }
 }
 
+TEST_CASE("LK put: a land-only route (a fetchland) pairs only with legendary LANDS -- Ulamog beside a fetch is not twinned")
+{
+    // MTG_LEGEND_KEEP_LAND_ROUTE_SCOPE (default on): a fetch can put nothing but a land, so an Ulamog out and another
+    // in the library make no group on its route (Triple Triad: these inert twins doubled the largest lists).
+    LkSearchedScope searched;
+    GameState s = IBase();
+    IPut(s, "Misty Rainforest", 5);
+    IPut(s, "Ulamog, the Ceaseless Hunger", 6);
+    s.players[0].library.push_back(ICard("Ulamog, the Ceaseless Hunger", 20));
+    TurnSolver::Plan base;
+    base.land_decided = true;
+    CHECK(LkTurnKeeps(s, base) == std::vector<int>{ 0 });
+    {   // ...but a legendary LAND it could fetch beside a same-name one on the battlefield still twins
+        GameState t = s;
+        IPut(t, kHavens, 10);
+        t.players[0].library.push_back(ICard(kHavens, 21));
+        CHECK(LkTurnKeeps(t, base) == std::vector<int>{ 1, 2 });
+    }
+}
+
 TEST_CASE("LK land: the EXECUTOR's main-1 land drop reads the turn pin (written before the drop, as the rollout does)")
 {
     for (int keep : { 1, 2 })
