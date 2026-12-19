@@ -186,9 +186,10 @@ Integrator #4 (Aether Channeler), 2026-12-18:
     seed 9026 gi 25; 91% this probe, 9% undiagnosed plain rollout crossings). Outcome-identical in the Flicker 60 (no
     end-step effect can end the game) but a front pick in the window. Pre-existing int#2 mechanism. Details in the int#4
     section. Owed: fan it for `deck_has_endstep_blink` decks + diagnose the 9%.
+    **RESOLVED `4edc82da6`** (see "Fixes for items 26/27" below).
 27. **FOUND (check failure at d5 b40): cast-trigger tuple storage overflow** with a Venser emblem (seed 9007 gi 6 T7,
     14 hits, loud; instances past the 27 bits take the front). Pre-existing since int#3 (silent until int#4's guard).
-    Owed: per-digit bit widths or wider storage.
+    Owed: per-digit bit widths or wider storage. **RESOLVED `4edc82da6`** (see "Fixes for items 26/27" below).
 
 ### Integrator #2 implementation notes (2026-12-18)
 
@@ -494,6 +495,28 @@ all 700 game-log JSONs IDENTICAL (byte-for-byte after removing the `runId` times
   instances past the reach take the front (loud). Pre-existing since int#3 (the emblem's uniform tuple had no guard, so it
   was silent until int#4 added the storage guard); Channeler digits in the same plan make it likelier, since each takes
   the wide B too. Fix shape: per-digit bit widths (Channeler digits need 1 bit) or 64-bit storage, decode side included.
+
+### Fixes for items 26/27 (2026-12-19, commit `4edc82da6`)
+
+- **26, kill-only probe (7,816 of 8,557 hits):** `KillOnlyBoundaryEndsGame` now fans the end-step blink digit through
+  the same search the real crossing uses and stops at the first choice that ends the game. Decks without an end-step
+  blinker cross exactly as before.
+- **26, the "9%" (741 hits):** all were the rollout's end-of-turn crossing on the kill-only CUTOFF turn, whose plan never
+  carries a blink pin (its solve skips non-killing candidates before the boundary search). That crossing only decides
+  "did the game end in the boundary", so it now searches the same choices (`CutoffTurnBlinkFanCross`). Not applied on the
+  horizon turn (scored, not discarded; no hits seen). The gate uses the kill-only turn's own free-turn test (Flicker is a
+  "free turn may follow" deck via Acidic Slime / Venser emblem). No census exemption by argument: both search the choice.
+- **27:** the stored tuple pin is now 64-bit (Plan 856 -> 864 B). A tuple that fits the old uniform layout keeps it
+  (Raggadragga, Brinelin, Hullbreaker: same values, same order); otherwise a per-digit-width layout (2-option digit =
+  2 bits; wide digit = 1 + width). Overflow guard stays loud.
+- **Validation:** scenarios 823/823. 40 games seed 9001, 8 threads, cap 12 GB, `MTG_FD_ORACLE=1 MTG_ENDSTEP_BLINK_STATS=1`:
+  d3 b20 and d5 b40 both **0 `[fd-diverge]`, searched-frame 0, end-step overflow 0, main-phase overflow 0**.
+  Per-game win turns and work units IDENTICAL to the int#4 arm (d3 22,820,446 units, avg 6.25; d5 46,600,328 units,
+  avg 6.20). The added crossings are not metered in units; wall d3 4m57 -> 6m10, d5 10m03 -> 10m36 (different box load,
+  the other container shares the host; not a same-load comparison). Spot-check 7 decks x 100 games (Melira Pod, Eldrazi
+  Displacer Flicker, Sea Creatures, Hydras, Accomplished Alchemist, Gods, Boars): full game logs identical except `runId`.
+  Outputs `build/scratch/flicker/fix2627/`, `build/scratch/flicker/int4d/spot-fix{base,new}/`; handoff
+  `logs/flicker/fix2627-handoff.md`.
 
 ## Approved deferrals
 
