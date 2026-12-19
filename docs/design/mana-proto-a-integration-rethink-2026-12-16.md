@@ -947,3 +947,8 @@ units. The subtree's nodes are billed to the allowance; its enumeration is not, 
 (this game: 2,558 units in total). The sequential walk is only ~8 s of this game's 248 s; the rest is the same unmetered enumeration
 in other forms (plan signatures, sim keys, payment). The fix shape this points to: charge enumeration work done inside A scopes to the
 allowance (a re-pricing, inert at an unlimited budget), so the allowance bounds A's real cost and not only its node count.
+
+**Identity arm on inner5: exact (December 19, 01:28 UTC).** `identity_pct0_inner5/` (mtg.inner5, PCT=0, both split components on,
+block 1542000): **69,000 of 69,000 games equal the original digest for digest, and units are identical to the unit** (1,586,329,796
+both). With A refused everywhere, the split now leaves no trace of A in a game. The rollouts-split screen S launched on inner5 at
+01:28 (engine pid in `$L/psplit-p100-pooled/meta.json`, ~9 h).
