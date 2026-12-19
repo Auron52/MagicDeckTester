@@ -1002,6 +1002,11 @@ outputs `build/scratch/flicker/p3/d8/`): win turn (free-turn LOCKs in the game)
     complete NOW) cannot see token-clearing as set-up for a later lock.
   - gi 22: fresh Soulherder blinks the other Soulherder, then Birds; fixed by the fresh-watcher amendment.
 - Scenarios: 831 / 831 pass (`build/scratch/flicker/p3/scen.log`).
+- Spot-check (100 games, seed 5101, d3 b20, `--ignore-play-profile`, `build/scratch/flicker/p3/spot`): **Keep Mana, Boars,
+  Sea Creatures, Blood Sun, Melira Pod, Eldrazi Displacer Flicker 100/100 logs identical** to `i29/spot`; **Prevent
+  Damage** (holds an affected card) 100/100 identical to the HEAD binary (`p3/spotbase`). **Flicker 6.44 -> 6.42**: faster
+  gi 19, 47, 88, 91; slower gi 90 (7 -> 8) and 98 (5 -> 6). At d8 b0 (`p3/d8s`): gi 90 is T7 in every arm (recovers);
+  gi 98 is T5 in base / B / F and **T6 under C** -- the fresh-Soulherder case again, fixed by the amendment.
 
 **USER decisions this needs (data above; the tier prune ships ON because the USER asked for it):**
 1. **Soulherder tier.** Recommend the fresh-watcher amendment (`MTG_FLICKER_FRESH_WATCHER_LOW`): it recovers gi 22 at
