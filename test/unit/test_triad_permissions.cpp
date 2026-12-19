@@ -3918,6 +3918,67 @@ TEST_CASE("Triad lazy land search: Prophets champion retains the pin cross produ
     CheckLazyLandSearchList(s, false, {p}, false);
 }
 
+namespace
+{
+// A board where Worldly Tutor's index-pin axis fans: four distinct creature names in the library.
+GameState LazyTutorBoard()
+{
+    GameState s = LazyLandSearchBoard();
+    s.deck_has_land_search = false;
+    auto& lib = s.players[0].library;
+    lib.insert(lib.begin(), TriadCard("Emrakul, the Aeons Torn", 301));
+    lib.insert(lib.begin(), TriadCard("Voyaging Satyr", 302));
+    lib.insert(lib.begin(), TriadCard("Arbor Elf", 303));
+    lib.insert(lib.begin(), TriadCard("Terastodon", 304));
+    return s;
+}
+std::size_t TutorVariants(const std::vector<TurnSolver::Plan>& plans)
+{
+    std::size_t n = 0;
+    for (const auto& q : plans) { n += q.tutor_choice != -1; }
+    return n;
+}
+}
+TEST_CASE("Lazy tutor fan: the tutor-pin clones are fans from the axis on, and the list is the eager one")
+{
+    // MTG_PB_LAZY_TUTOR_FAN: the clones are never materialised (lazy_n counts them), and the lazy view equals
+    // the eager list entry for entry, with the clones interleaved among plans a later axis appends.
+    const GameState s = LazyTutorBoard();
+    TurnSolver::Plan plain;
+    plain.land_decided = true;
+    TurnSolver::Plan tut = plain;
+    tut.actions = {LazySearchCast("Worldly Tutor")};
+    TurnSolver::Plan tut2 = tut;
+    tut2.land_to_play = "Misty Rainforest";
+    const std::vector<TurnSolver::Plan> plans{plain, tut, plain, tut2};
+    for (bool pre : {true, false})
+    {
+        CAPTURE(pre);
+        const auto eager = TurnSolver::SubdecisionAxesForTest(s, pre, plans);
+        REQUIRE(TutorVariants(eager) >= 6);   // >= 3 further picks per tutor plan
+        std::size_t lazy_n = 0;
+        const auto lazy = TurnSolver::LazySubdecisionAxesViewForTest(s, pre, plans, lazy_n);
+        if (EnvOn("MTG_PB_LAZY_TUTOR_FAN", true)) { CHECK(lazy_n >= TutorVariants(eager)); }
+        CheckLazyLandSearchList(s, pre, plans, false);
+    }
+}
+TEST_CASE("Lazy tutor fan: an axis that clones tutor variants (the Ponder order fan) sees the eager list")
+{
+    // The Ponder axis's base-only filter does not skip a tutor variant, so the eager list holds the Ponder
+    // clones of every tutor clone. Its barrier materialises the fans first: the cross product survives.
+    const GameState s = LazyTutorBoard();
+    TurnSolver::Plan p;
+    p.land_decided = true;
+    p.actions = {LazySearchCast("Worldly Tutor"), LazySearchCast("Ponder")};
+    TurnSolver::Plan plain;
+    plain.land_decided = true;
+    const auto eager = TurnSolver::SubdecisionAxesForTest(s, true, {plain, p});
+    bool cross = false;
+    for (const auto& q : eager) { cross |= q.tutor_choice != -1 && q.ponder_choice >= 1; }
+    REQUIRE(cross);
+    CheckLazyLandSearchList(s, true, {plain, p}, false);
+}
+
 TEST_CASE("Triad lazy land search: ordered continuation selections preserve remaps, idle and cache prices")
 {
     const GameState s = LazyLandSearchBoard();

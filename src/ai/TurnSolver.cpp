@@ -5699,6 +5699,21 @@ static bool PbLazyLandSearchOn()
     return v;
 }
 
+// THE TUTOR-PIN AXIS AT ITS SOURCE (MTG_PB_LAZY_TUTOR_FAN, DEFAULT ON; =0 copies every clone and leaves only the
+// Triple Triad end-of-axes compaction, PbLazyCompactTutorRuns). The index-pin tutor axis (AppendSubdecisionAxes,
+// MTG_TUTOR_AXIS_RESOLVE) copies each base plan that casts a tutor once per further pick (and the "may" decline):
+// on turn-8 Triple Triad boards 236K of a 357K-plan list, each with 9-10 actions, all live at once until the end-
+// of-axes compaction folded them back. Held here as kFanTutorRun fans from the moment the axis makes them: one
+// prototype per base (the first clone, copy-constructed as the eager clone is) plus its pick row, in one block at
+// the list's end -- the same entries at the same full-list indices. An axis that runs later and would clone, edit
+// or drop a tutor clone (its base-only filter does not skip tutor_choice) materialises the layout first
+// (TutorFanBarrier), so its output is the eager one; MTG_PB_LAZY_CANDS_VERIFY compares every index.
+static bool PbLazyTutorFanOn()
+{
+    static const bool v = EnvOn("MTG_PB_LAZY_TUTOR_FAN", true);
+    return v;
+}
+
 enum : char { kFanPutBack = 0, kFanLookTop = 1, kFanPonder = 2,
               kFanProphetsChampion = 3, kFanProphetsSac = 4, kFanCastTrigger = 5, kFanPayDraw = 6, kFanLandSearch = 7, kFanTutorRun = 8, kFanPreparedActions = 9 };
 
@@ -6064,6 +6079,9 @@ inline std::atomic<long long> g_lazy{0}, g_avoided{0}, g_materialised{0}, g_veri
 inline std::atomic<long long> g_bp_lists{0}, g_bp_avoided{0}, g_bp_verified{0}, g_bp_verified_n{0},
                               g_bp_bad{0}, g_m2_lists{0};
 inline std::atomic<long long> g_ctt_fans{0};   // kFanCastTrigger fans held lazily (MTG_BLOODSUN_LAZY_CTT)
+// The tutor-pin axis emitted as fans at its source (MTG_PB_LAZY_TUTOR_FAN): fans, the clones they stand for, and
+// the fans a later axis needed whole (TutorFanBarrier, materialised mid-axes).
+inline std::atomic<long long> g_tut_fans{0}, g_tut_avoided{0}, g_tut_barrier{0};
 inline std::atomic<long long> g_run_checked{0}, g_run_entries{0}, g_run_bad{0}; // exact permutation verifier
 struct Dump
 {
@@ -6081,6 +6099,11 @@ struct Dump
                      g_bp_verified.load(), g_bp_verified_n.load(), g_bp_bad.load());
         if (g_ctt_fans.load() != 0)
         { std::fprintf(stderr, "[pb-lazy-cands] cast-trigger fans held lazily=%lld\n", g_ctt_fans.load()); }
+        if (g_tut_fans.load() != 0)
+        {
+            std::fprintf(stderr, "[pb-lazy-cands] tutor fans at source=%lld clones_not_materialised=%lld"
+                         " materialised_mid_axes=%lld\n", g_tut_fans.load(), g_tut_avoided.load(), g_tut_barrier.load());
+        }
         if (g_run_checked.load() != 0)
         {
             std::fprintf(stderr, "[pb-lazy-run-order] verified lists=%lld entries=%lld MISMATCH=%lld\n",
@@ -112436,17 +112459,57 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
     // base does, they differ only in the put-back fields no such filter reads -- the clone block is put
     // back into the list (at its own position) and the layout retired. Positions past it move, so the
     // per-plan trait cache is dropped (recomputed lazily; it is a function of each plan's content).
-    auto pb_lazy_materialize_if = [&](auto&& base_passes)
+    // Base plans the end of the axes stamps (index into `all`, sibling group): the put-back fan bases above and
+    // the no-dig twin bases (the dig axis below).
+    std::vector<std::pair<std::size_t, int>> dig_twinned;
+    // Materialise the layout MID-AXES. Every index recorded into `all` so far (the two stamp lists) is an index
+    // into the stored list; materialising inserts each clone block at its own position, so those indices are
+    // remapped to the full list first (PbLazyLayout::FullOf). A tutor fan's block sits at the tutor axis's list
+    // end, BEFORE every plan a later axis appended, so without the remap such a base would be stamped at the
+    // wrong position.
+    auto axes_materialize = [&](int line)
+    {
+        if (pb_lazy == nullptr || !pb_lazy->active) { return; }
+        for (auto& t : putback_based) { t.first = pb_lazy->FullOf(t.first); }
+        for (auto& t : dig_twinned)   { t.first = pb_lazy->FullOf(t.first); }
+        PbLazyMaterialize(all, *pb_lazy, line);
+        plan_tr.clear();
+    };
+    // `base_passes(base index, plan)`: the plan is the fan's base, or -- for a tutor fan (kFanTutorRun, emitted
+    // by the tutor axis below) -- its prototype, which IS a clone up to the pick, so a filter that skips tutor
+    // variants (tutor_choice >= 0) skips it exactly as it skips every entry of the fan.
+    auto pb_lazy_materialize_if = [&](auto&& base_passes, int line = __builtin_LINE())
     {
         if (pb_lazy == nullptr || !pb_lazy->active) { return; }
         for (std::size_t f = 0; f < pb_lazy->fan_base.size(); ++f)
         {
-            if (!base_passes(pb_lazy->fan_base[f])) { continue; }
-            PbLazyMaterialize(all, *pb_lazy);
-            plan_tr.clear();
+            const TurnSolver::Plan& q = pb_lazy->fan_kind[f] == kFanTutorRun ? pb_lazy->protos[f]
+                                                                              : all[pb_lazy->fan_base[f]];
+            if (!base_passes(pb_lazy->fan_base[f], q)) { continue; }
+            axes_materialize(line);
             return;
         }
     };
+    // TUTOR-FAN BARRIER (MTG_PB_LAZY_TUTOR_FAN). Called by every axis after the tutor axis whose base-only filter
+    // does NOT skip a tutor variant, right before it reads the list: the eager list holds the tutor clones there,
+    // so the axis would clone, edit or drop them too. When some tutor fan's prototype passes `proto_passes`
+    // (a clone passes exactly when its prototype does: they differ only in tutor_choice, which these filters do
+    // not read), the layout is materialised first and the axis runs on the eager list. Placed INSIDE each axis's
+    // own state-level gates, so a deck that never reaches the axis keeps its fans.
+    auto tutor_fan_barrier = [&](auto&& proto_passes, int line = __builtin_LINE())
+    {
+        if (pb_lazy == nullptr || !pb_lazy->active) { return; }
+        for (std::size_t f = 0; f < pb_lazy->fan_kind.size(); ++f)
+        {
+            if (pb_lazy->fan_kind[f] != kFanTutorRun) { continue; }
+            if (!proto_passes(pb_lazy->protos[f], pb_lazy->fan_base[f])) { continue; }
+            pblazycands::g_tut_barrier.fetch_add(1, std::memory_order_relaxed);
+            axes_materialize(line);
+            return;
+        }
+    };
+    auto tutor_fan_barrier_all = [&](int line = __builtin_LINE())
+    { tutor_fan_barrier([](const TurnSolver::Plan&, std::size_t) { return true; }, line); };
     // ---- SEARCHED ECHO (MTG_ECHO_AXIS; see AppendEchoAxisRange) -- FIRST, so every axis below fans each echo
     // world. A lazy layout cannot be live yet (the put-back axis below builds it); materialise defensively.
     if (EchoAxisLiveHere(state))
@@ -112943,7 +113006,27 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                 break;   // vary ONE tutor per variant; the first to resolve consumes the pin
             }
         }
-        if (n_extra > 0)
+        if (n_extra > 0 && pb_lazy != nullptr && PbLazyTutorFanOn())
+        {
+            // MTG_PB_LAZY_TUTOR_FAN (see PbLazyTutorFanOn): the same clones as fans -- one block at the list's
+            // end, one fan per emit in emit order, entry k carrying the k-th code of the row below (the
+            // decline last), so full-list index n_tut + j is the j-th clone the eager loop would append.
+            pb_lazy->OpenBlock(all.size());
+            for (const TutorEmit& e : emits)
+            {
+                const std::size_t off = pb_lazy->pin_flat.size();
+                pb_lazy->pin_flat.insert(pb_lazy->pin_flat.end(), e.codes->begin(), e.codes->end());
+                if (e.decline) { pb_lazy->pin_flat.push_back(kTutorDeclineChoice); }
+                const int n = static_cast<int>(pb_lazy->pin_flat.size() - off);
+                TurnSolver::Plan proto = all[e.i];   // copy-constructed, as each eager clone is
+                proto.tutor_choice = pb_lazy->pin_flat[off];
+                pb_lazy->AddFan(std::move(proto), n, kFanTutorRun, e.i, off, 1);
+            }
+            pb_lazy->CloseBlock();
+            pblazycands::g_tut_fans.fetch_add(static_cast<long long>(emits.size()), std::memory_order_relaxed);
+            pblazycands::g_tut_avoided.fetch_add(static_cast<long long>(n_extra), std::memory_order_relaxed);
+        }
+        else if (n_extra > 0)
         {
             // Capacity EXACTLY as vector::insert grew it (reallocate only when short, to size +
             // max(size, n)) -- capacity feeds the plan cache's byte accounting (ApproxPlansBytes),
@@ -113236,6 +113319,8 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
     // line -- drop it; every distinct-target combination is still offered. Inert unless a plan holds
     // two or more name-bound wish casts (tutor_to_hand + wish_from_sideboard).
     {
+        // The wish fix-up edits each two-wish plan's targets in place (and human play drops plans).
+        tutor_fan_barrier([&](const TurnSolver::Plan&, std::size_t bi) { return (plan_traits(bi) & kTrWish2) != 0; });
         const Player& wap = state.players[state.active_player_index];
         auto is_wish = [](const Action& a) -> const CardDefinition*
         {
@@ -113319,6 +113404,15 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
             // std::remove_if spelled out (P3) so the trait cache moves with its plans, and a plan with no
             // loop activation (trait clear: `loop` would stay false) is never walked. Same survivors,
             // same move-assignments, same order; the erase leaves the capacity as it was.
+            // A removal moves every lazy block (MTG_PB_LAZY_TUTOR_FAN): materialise first when one will happen.
+            // A tutor clone is dominated exactly when its base is (same actions), so scanning `all` decides.
+            if (pb_lazy != nullptr && pb_lazy->active)
+            {
+                bool any_dom = false;
+                for (std::size_t r = 0; r < all.size() && !any_dom; ++r)
+                { any_dom = (plan_traits(r) & kTrLoop) != 0 && dominated(all[r]); }
+                if (any_dom) { tutor_fan_barrier_all(); }
+            }
             std::size_t w = 0;
             const std::size_t n_dom = all.size();
             for (std::size_t r = 0; r < n_dom; ++r)
@@ -113347,6 +113441,8 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
     // the turn -- which is exactly why it must stay a searched axis rather than a ranked default.)
     if (EtbDigAxisEnabled() && EtbDigAxisWidth(state) > 1 && !HumanPlayActive())
     {
+        tutor_fan_barrier([&](const TurnSolver::Plan& p, std::size_t bi)
+        { return !(p.scry_choice >= 0 || p.bp_choice >= 0 || p.etbdig_choice >= 0) && (plan_traits(bi) & kTrDig) != 0; });
         std::vector<TurnSolver::Plan> extra;
         for (std::size_t pi = 0, n_dig = all.size(); pi < n_dig; ++pi)
         {
@@ -113435,6 +113531,11 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
         }
         if (has_dork)
         {
+            tutor_fan_barrier([&](const TurnSolver::Plan& p, std::size_t)
+            {
+                return !(p.scry_choice >= 0 || p.bp_choice >= 0 || p.etbdig_choice >= 0
+                         || p.lackey_choice >= 0 || p.ponder_choice >= 0 || p.putback_choice >= 0 || p.tapmode_choice != 0);
+            });
             std::vector<TurnSolver::Plan> extra;
             for (const TurnSolver::Plan& p : all)
             {
@@ -113467,6 +113568,11 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
     const int discard_width = ResolveProvider(state).CleanupDiscardSearchWidth();
     if (!cont_axes_only && discard_width > 1 && !HumanPlayActive())
     {
+        tutor_fan_barrier([&](const TurnSolver::Plan& p, std::size_t)
+        {
+            return !(p.scry_choice >= 0 || p.bp_choice >= 0 || p.etbdig_choice >= 0
+                     || p.lackey_choice >= 0 || p.ponder_choice >= 0 || p.putback_choice >= 0);
+        });
         const std::vector<int> discard_ranks = StatePinVariantRanks(state.scripted_discard_choice, discard_width);
         std::vector<TurnSolver::Plan> extra;
         for (const TurnSolver::Plan& p : all)
@@ -113534,6 +113640,7 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                       && is_vial(CardDatabase::Instance().LookupInterned(a.card_name)); });
             })))
         {
+            tutor_fan_barrier_all();
             std::vector<TurnSolver::Plan> extra;
             for (const TurnSolver::Plan& p : all)
             {
@@ -113617,6 +113724,7 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
             // the pin is a CARD NUMBER, so a shifted ranking cannot mis-resolve it.
             const std::vector<int> bf_cands = fling_src_id >= 0
                 ? FlingVictimCandidates(state, me, fling_src_id, dsub, std::vector<int>{}) : std::vector<int>{};
+            tutor_fan_barrier_all();
             std::vector<TurnSolver::Plan> extra;
             std::vector<int> cands;
             std::size_t n_fanned = 0;
@@ -113814,6 +113922,7 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
         constexpr int kTectonicProductCap = 27;
         if (modal_present || cast_route)
         {
+            tutor_fan_barrier_all();
             std::vector<TurnSolver::Plan> extra;
             for (const TurnSolver::Plan& p : all)
             {
@@ -114002,6 +114111,7 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                 ? StatePinVariantRanks(state.scripted_bruna_gather, gather_width) : std::vector<int>{};
             const int swap_inh = state.scripted_combat_aura_swap;
             const bool swap_none_variant = !wings.empty() && StatePinFrontIsVariant(swap_inh, kCombatAuraSwapNoSwap);
+            tutor_fan_barrier_all();
             std::vector<TurnSolver::Plan> extra;
             for (const TurnSolver::Plan& p : all)
             {
@@ -114081,6 +114191,7 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
         }
         else if (attach_width > 1)
         {
+            tutor_fan_barrier_all();
             std::vector<TurnSolver::Plan> extra;
             const std::vector<int> ranks = AttackAttachVariantRanks(state, attach_width);
             for (const TurnSolver::Plan& p : all)
@@ -114180,6 +114291,9 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
             }
             return c;
         };
+        // The fan's clones hold their base's actions: the axis fans them when it fans their prototype.
+        tutor_fan_barrier([&](const TurnSolver::Plan& q, std::size_t)
+        { const CardDefinition* const keep = src_def; const bool r = n_bf > 0 || src_entries(q) > 0; src_def = keep; return r; });
         std::vector<int> entries_per_plan(all.size(), 0);
         bool any = n_bf > 0;
         for (std::size_t i = 0; i < all.size(); ++i)
@@ -114329,6 +114443,8 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
             }
             return (c > 0 && (haste_bf || c_haste)) ? c : 0;
         };
+        tutor_fan_barrier([&](const TurnSolver::Plan& q, std::size_t)
+        { const CardDefinition* const keep = src_def; const bool r = n_bf > 0 || plan_brings(q) > 0; src_def = keep; return r; });
         std::vector<int> brings(all.size(), 0);
         bool any = n_bf > 0;
         for (std::size_t i = 0; i < all.size(); ++i)
@@ -114471,6 +114587,8 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
             // dig sources still require haste when cast in this plan.
             return equip_c + ((haste_bf || c_haste) ? c : 0);
         };
+        tutor_fan_barrier([&](const TurnSolver::Plan& q, std::size_t)
+        { int scratch = 0; return n_bf > 0 || plan_brings(q, scratch) > 0; });
         std::vector<int> brings(all.size(), 0), depth_of(all.size(), 0);
         bool any = n_bf > 0;
         for (std::size_t i = 0; i < all.size(); ++i)
@@ -114612,6 +114730,8 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
             }
             return (c > 0 && (haste_bf || c_haste)) ? c : 0;
         };
+        tutor_fan_barrier([&](const TurnSolver::Plan& q, std::size_t)
+        { int scratch = 0; return n_bf > 0 || plan_brings(q, scratch) > 0; });
         std::vector<int> brings(all.size(), 0), casts_of(all.size(), 0);
         bool any = n_bf > 0;
         for (std::size_t i = 0; i < all.size(); ++i)
@@ -114698,6 +114818,11 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
     // base plan already resolves the Ponder through the provider, so skipping the variants leaves it.
     if (PonderAxisEnabled() && !HumanPlayActive() && !ResolveProvider(state).ReorderSingleCandidate(state))
     {
+        tutor_fan_barrier([&](const TurnSolver::Plan& p, std::size_t bi)
+        {
+            return !(p.scry_choice >= 0 || p.bp_choice >= 0 || p.etbdig_choice >= 0 || p.lackey_choice >= 0)
+                && (plan_traits(bi) & kTrPonder) != 0;
+        });
         std::vector<TurnSolver::Plan> extra;
         // THE CANON FRONT DERIVATION reads only front(), which is never a Ponder clone (the put-back
         // axis's argument below: a clone is its base with only ponder_choice changed, appended after
@@ -114838,6 +114963,27 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
     // ReorderSingleCandidate prune. Human play never reaches this block.
     if (PutBackAxisEnabled() && !HumanPlayActive() && !ResolveProvider(state).PutBackSingleCandidate(state))
     {
+        // A tutor clone whose plan holds a put-back source would be fanned too: the action test of the loop
+        // below (a superset: a width <= 1 source fans nothing, and materialising costs memory only).
+        tutor_fan_barrier([&](const TurnSolver::Plan& p, std::size_t)
+        {
+            if (p.scry_choice >= 0 || p.bp_choice >= 0 || p.etbdig_choice >= 0
+                || p.lackey_choice >= 0 || p.ponder_choice >= 0 || p.putback_choice >= 0) { return false; }
+            for (const Action& act : p.actions)
+            {
+                const CardDefinition* d = act.def ? act.def : CardDatabase::Instance().LookupInterned(act.card_name);
+                const bool loot = act.kind == Action::Kind::ActivatePermAbility
+                               && ((act.ability_mode == Action::AbilityMode::TapDraw
+                                    && d != nullptr && d->params.tap_post_draw_discard > 0)
+                                   || (act.ability_mode == Action::AbilityMode::ThresholdLoot && act.draw_target == 0));
+                if (loot) { return true; }
+                if (act.kind != Action::Kind::CastFromHand
+                    && !(act.kind == Action::Kind::CastFromGraveyard && d != nullptr && d->params.post_draw_discard > 0))
+                { continue; }
+                if (d != nullptr && d->params.put_back_from_hand > 0) { return true; }
+            }
+            return false;
+        });
         std::vector<TurnSolver::Plan> extra;
         std::size_t fanned = 0, widest = 0;
         const std::size_t n_now = all.size();
@@ -115005,6 +115151,7 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
             return d != nullptr && d->params.dig_take > 0;
         }))
     {
+        tutor_fan_barrier_all();
         std::vector<TurnSolver::Plan> extra;
         const std::size_t n_now = all.size();
         for (std::size_t pi = 0; pi < n_now; ++pi)
@@ -115340,6 +115487,17 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
             }
             return entries * (crabs_on_board + cast_crabs);
         };
+        tutor_fan_barrier([&](const TurnSolver::Plan& p, std::size_t)
+        {
+            if (p.landfall_target_choice >= 0) { return false; }
+            if (crabs_on_board > 0) { return true; }
+            for (const Action& a : p.actions)
+            {
+                const CardDefinition* d = CardDatabase::Instance().LookupInterned(a.card_name);
+                if (d && d->params.landfall_mill_target_player) { return true; }
+            }
+            return false;
+        });
         for (const TurnSolver::Plan& p : all)
         {
             if (p.landfall_target_choice >= 0 || (p.land_to_play.empty() && p.actions.empty()))
@@ -115776,9 +115934,8 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
             {
                 const std::vector<int> lackey_ranks = StatePinVariantRanks(state.scripted_cheat_choice,
                                                                            static_cast<int>(k));
-                pb_lazy_materialize_if([&](std::size_t bi)
+                pb_lazy_materialize_if([&](std::size_t, const TurnSolver::Plan& p)
                 {
-                    const TurnSolver::Plan& p = all[bi];
                     return !(p.scry_choice >= 0 || p.bp_choice >= 0 || p.etbdig_choice >= 0 || p.lackey_choice >= 0);
                 });
                 std::vector<TurnSolver::Plan> extra;
@@ -115906,9 +116063,8 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
             }
             if (will_fan)
             {
-                pb_lazy_materialize_if([&](std::size_t bi)
+                pb_lazy_materialize_if([&](std::size_t, const TurnSolver::Plan& p)
                 {
-                    const TurnSolver::Plan& p = all[bi];
                     return !(p.scry_choice >= 0 || p.bp_choice >= 0 || p.etbdig_choice >= 0 || p.lackey_choice >= 0);
                 });
                 constexpr int kLackeyProductCap = 27;
@@ -116007,9 +116163,8 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
         const std::size_t W = std::min<std::size_t>(4, sac_names.size() + 1);
         if (W > 1)
         {
-            pb_lazy_materialize_if([&](std::size_t bi)
+            pb_lazy_materialize_if([&](std::size_t bi, const TurnSolver::Plan& p)
             {
-                const TurnSolver::Plan& p = all[bi];
                 if (p.scry_choice >= 0 || p.bp_choice >= 0 || p.tutor_choice >= 0
                     || p.etbdig_choice >= 0 || p.lackey_choice >= 0 || !p.sac_pins.empty()) { return false; }
                 return (plan_traits(bi) & kTrSacLand) != 0;
@@ -116378,6 +116533,20 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
             if (((d && d->card.IsCreature()) || q.is_animated) && !CreatureHasShroud(q, state)) { ++bodies_now; }
         }
         std::vector<TurnSolver::Plan> extra;
+        // A superset of the loop's test (a source now, or one this plan casts / puts, or a Replenish).
+        tutor_fan_barrier([&](const TurnSolver::Plan& p, std::size_t)
+        {
+            if (p.athreos_coin_choice >= 0) { return false; }
+            if (source_now) { return true; }
+            for (const Action& a : p.actions)
+            {
+                if (a.kind != Action::Kind::CastFromHand && a.kind != Action::Kind::BronzePut) { continue; }
+                if (a.kind == Action::Kind::CastFromHand && a.card_name == "Replenish") { return true; }
+                const CardDefinition* d = a.def ? a.def : CardDatabase::Instance().Lookup(a.card_name.str());
+                if (d && d->params.athreos_shroud) { return true; }
+            }
+            return false;
+        });
         for (const TurnSolver::Plan& p : all)
         {
             if (p.athreos_coin_choice >= 0) { continue; }
@@ -116817,9 +116986,8 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
             }
             return true;
         };
-        pb_lazy_materialize_if([&](std::size_t bi)
+        pb_lazy_materialize_if([&](std::size_t bi, const TurnSolver::Plan& p)
         {
-            const TurnSolver::Plan& p = all[bi];
             if (p.scry_choice >= 0 || p.bp_choice >= 0 || p.tutor_choice >= 0
                 || p.etbdig_choice >= 0 || p.lackey_choice >= 0
                 || p.saga_target_choice >= 0 || p.grace_choice >= 0 || p.upkeep_gy_reanimate_choice >= 0 || p.demon_trigger_choice >= 0 || p.saga_ch1_choice != -1
@@ -116926,7 +117094,7 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
             }
             return false;
         };
-        pb_lazy_materialize_if([&](std::size_t bi) { return fresh_wants(all[bi]); });
+        pb_lazy_materialize_if([&](std::size_t, const TurnSolver::Plan& p) { return fresh_wants(p); });
         std::vector<TurnSolver::Plan> extra;
         for (const TurnSolver::Plan& p : all)
         {
@@ -116973,7 +117141,6 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
     //     MTG_DIG_CENSUS as "auto".)
     // =0 restores the old pre-gate and the opt-in-only axis byte-identically.
     // Base plans given a no-dig sibling (lever on), with their fan identity; marked 2 at the end.
-    std::vector<std::pair<std::size_t, int>> dig_twinned;
     // The idle pass a host appends had NO dig axis before MTG_DIG_SEARCHED_CHOICE (AppendIdleDigSiblings
     // is lever-only), so with the lever at =0 it keeps none -- the hatch stays byte-identical there.
     if (!cont_axes_only && !HumanPlayActive() && !(idle_pass && !DigSearchedChoiceOn()))
@@ -117273,6 +117440,20 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
     // dispatches a Seahunter put at that position through the activation body.
     if (!HumanPlayActive() && !cont_axes_only)
     {
+        // Every plan holding a Mihail put and a cast is re-timed (no base-only filter).
+        tutor_fan_barrier([&](const TurnSolver::Plan& p, std::size_t)
+        {
+            bool put = false, cast = false;
+            for (const Action& a : p.actions)
+            {
+                put = put || (a.kind == Action::Kind::ActivateVial && a.card_name == "Emperor Mihail II")
+                          || (a.kind == Action::Kind::ActivatePermAbility
+                              && a.ability_mode == Action::AbilityMode::TapTutorPut
+                              && a.tutor_target == "Emperor Mihail II");
+                cast = cast || a.kind == Action::Kind::CastFromHand;
+            }
+            return put && cast;
+        });
         std::vector<TurnSolver::Plan> timed;
         for (const TurnSolver::Plan& p : all)
         {
@@ -117344,6 +117525,7 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                 { return puts_mihail(a) || (a.card_name == "Emperor Mihail II"
                     && (a.kind == Action::Kind::CastFromHand || a.kind == Action::Kind::CastFromGraveyard)); }); }))
         {
+            tutor_fan_barrier_all();
             std::vector<TurnSolver::Plan> extra;
             for (const TurnSolver::Plan& p : all)
             {
@@ -117413,6 +117595,7 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
         }
         if (!mihail_type && (!live.empty() || plan_casts_source))
         {
+            tutor_fan_barrier_all();
             const bool fold = BpPutInHandEnabled();
             // THE LAZY FAN (kFanPayDraw; MTG_PB_LAZY_PAYDRAW, DEFAULT ON, =0 materialises it). Held as one prototype
             // per base plan in the lazy clone layout instead of sum_j s_j Plans. WHY (Elves 2026-11-27, mulligan gen at
@@ -117593,7 +117776,7 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
         if (!any_well) { for (const TurnSolver::Plan& p : all) { if (casts_well(p)) { any_well = true; break; } } }
         if (any_well && !shared_stream)
         {
-            if (pb_lazy != nullptr && pb_lazy->active) { PbLazyMaterialize(all, *pb_lazy); }
+            if (pb_lazy != nullptr && pb_lazy->active) { axes_materialize(__LINE__); }
             const int mana_now = WellMaxAffordableX(state, 127);
             const bool lifelink_now = lifelink_on(state);
             struct BaseInfo { bool well = false; int mana_after = 0; bool lifelink = false; };
@@ -117927,6 +118110,20 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
             source_now = source_now || (d && d->params.xenagos_combat_pump);
             if (((d && d->card.IsCreature()) || q.is_animated) && !CreatureHasShroud(q, state)) { ++bodies_now; }
         }
+        // A superset of the loop's test (a source now, or one this plan casts / puts, or a Replenish).
+        tutor_fan_barrier([&](const TurnSolver::Plan& p, std::size_t)
+        {
+            if (p.combat_landfall_target_choice >= 0) { return false; }
+            if (source_now) { return true; }
+            for (const Action& a : p.actions)
+            {
+                if (a.kind != Action::Kind::CastFromHand && a.kind != Action::Kind::BronzePut) { continue; }
+                if (a.kind == Action::Kind::CastFromHand && a.card_name == "Replenish") { return true; }
+                const CardDefinition* d = a.def ? a.def : CardDatabase::Instance().Lookup(a.card_name.str());
+                if (d && d->params.xenagos_combat_pump) { return true; }
+            }
+            return false;
+        });
         for (const TurnSolver::Plan& p : all)
         {
             if (p.combat_landfall_target_choice >= 0) { continue; }
@@ -118259,6 +118456,24 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
         if (state.deck_has_land_search && !cont_axes_only && !acts_at_end && !t_rollout_narrow)
         {
             std::vector<TurnSolver::Plan> twins;
+            // A tutor variant is twinned when it reads the library top and holds a land-search activation
+            // (the reader cross product below): then the fan's clones are twinned too. A fan's row ends with
+            // its decline, so its prototype carries a non-decline pick unless the fan is the decline alone.
+            tutor_fan_barrier([&](const TurnSolver::Plan& p, std::size_t)
+            {
+                if (p.land_search_act_slot != -1 || p.tutor_choice == kTutorDeclineChoice) { return false; }
+                TurnSolver::Plan q = p;
+                q.tutor_choice = -1;
+                if (!base_plan(q)) { return false; }
+                bool acts = false, reads_top = false;
+                for (const Action& a : p.actions)
+                {
+                    if (TurnSolver::IsLandSearchActivation(a)) { acts = true; continue; }
+                    if (ActionReadsLibraryTop(a)) { reads_top = true; }
+                }
+                if (!acts) { return false; }
+                return reads_top || PlanLookTopShape(state, p).total > 0;
+            });
             for (const TurnSolver::Plan& p : all)
             {
                 if (p.land_search_act_slot != -1) { continue; }
@@ -119036,6 +119251,13 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
         // any put-back / Ponder block the layout already holds (M3, 2026-10-28; before it the layout held ONE
         // block and this fan stayed whole behind a put-back block). LandfallElementals 2026-10-23: one
         // turn-6 FSLineWin list was 1.64M variants of 161k bases, ~9.8 GB materialised.
+        // A pure tutor variant is a look-top base too (its order ordinals): the fan's clones fan when their
+        // prototype would (the decline aside, which the loop skips -- it is last in every row).
+        tutor_fan_barrier([&](const TurnSolver::Plan& q, std::size_t)
+        {
+            bool tv = false;
+            return look_top_base(q, tv) && q.tutor_choice != kTutorDeclineChoice && PlanLookTopShape(state, q).total > 0;
+        });
         static const bool s_lt_lazy = EnvOn("MTG_PB_LAZY_LOOKTOP", true);
         PbLazyLayout* const lt_lz = (s_lt_lazy && pb_lazy != nullptr) ? pb_lazy : nullptr;
         if (lt_lz != nullptr) { lt_lz->OpenBlock(all.size()); }
@@ -119202,10 +119424,11 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
     // event gets its own ordinal, so two Prophets may champion different bodies.
     if (state.deck_has_prophets && !HumanPlayActive())
     {
+        tutor_fan_barrier_all();   // the champion axis has no base-only filter for tutor variants
         // Champion clones land-search variants too; unlike the later base-only axes it needs their
         // full cross product. Materialise before its snapshot of the input list, not at combat-sac.
         if (pb_lazy != nullptr && std::find(pb_lazy->fan_kind.begin(), pb_lazy->fan_kind.end(), kFanLandSearch)
-                != pb_lazy->fan_kind.end()) { PbLazyMaterialize(all, *pb_lazy); }
+                != pb_lazy->fan_kind.end()) { axes_materialize(__LINE__); }
         std::vector<TurnSolver::Plan> extra;
         if (pb_lazy != nullptr) { pb_lazy->OpenBlock(all.size()); }
         const int me = state.active_player_index;
@@ -119292,7 +119515,7 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
     {
         // The combat axis also visits champion variants. Restore those bases in
         // their original order before building the later, much wider combat fan.
-        if (pb_lazy != nullptr && pb_lazy->active) { PbLazyMaterialize(all, *pb_lazy); }
+        if (pb_lazy != nullptr && pb_lazy->active) { axes_materialize(__LINE__); }
         int ready_prophets = 0, merfolk = 0;
         for (const Permanent& q : state.battlefield)
         {
@@ -119441,7 +119664,7 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
         }
         if (has_watcher && has_target)
         {
-            if (pb_lazy && pb_lazy->active) { PbLazyMaterialize(all, *pb_lazy); }
+            if (pb_lazy && pb_lazy->active) { axes_materialize(__LINE__); }
             std::vector<TurnSolver::Plan> expanded;
             std::reverse(all.begin(), all.end());
             std::vector<TurnSolver::Plan> work = std::move(all);
@@ -119525,7 +119748,7 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
         { for (const TurnSolver::Plan& p : pb_lazy->protos) { if (plan_may_choose(p)) { any = true; break; } } }
         if (any)
         {
-            if (pb_lazy && pb_lazy->active) { PbLazyMaterialize(all, *pb_lazy); }
+            if (pb_lazy && pb_lazy->active) { axes_materialize(__LINE__); }
             std::vector<TurnSolver::Plan> expanded;
             expanded.reserve(all.size());
             std::reverse(all.begin(), all.end());
@@ -119665,7 +119888,7 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
         { for (const TurnSolver::Plan& p : pb_lazy->protos) { if (plan_may_hold(p)) { any = true; break; } } }
         if (any)
         {
-            if (pb_lazy && pb_lazy->active) { PbLazyMaterialize(all, *pb_lazy); }
+            if (pb_lazy && pb_lazy->active) { axes_materialize(__LINE__); }
             std::vector<TurnSolver::Plan> expanded;
             expanded.reserve(all.size());
             const int me = state.active_player_index;
@@ -119768,7 +119991,7 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
         { for (const TurnSolver::Plan& p : pb_lazy->protos) { if (plan_may_choose_in_combat(p)) { any = true; break; } } }
         if (any)
         {
-            if (pb_lazy && pb_lazy->active) { PbLazyMaterialize(all, *pb_lazy); }
+            if (pb_lazy && pb_lazy->active) { axes_materialize(__LINE__); }
             std::vector<TurnSolver::Plan> expanded;
             expanded.reserve(all.size());
             std::reverse(all.begin(), all.end());
@@ -119885,7 +120108,7 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
         }
         if (lake)
         {
-            if (pb_lazy != nullptr && pb_lazy->active) { PbLazyMaterialize(all, *pb_lazy); }
+            if (pb_lazy != nullptr && pb_lazy->active) { axes_materialize(__LINE__); }
             std::vector<TurnSolver::Plan> extra;
             extra.reserve(all.size());
             for (const TurnSolver::Plan& p : all)
@@ -119916,7 +120139,7 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                            membudget::CurrentRssBytes() / (1024 * 1024)); }
         };
         dredge_mem_trace("pre-dredge");
-        if (pb_lazy && pb_lazy->active) { PbLazyMaterialize(all, *pb_lazy); }
+        if (pb_lazy && pb_lazy->active) { axes_materialize(__LINE__); }
         dredge_mem_trace("materialized-dredge");
         if (DredgeSearchSingletonPolicy(state))
         {
@@ -120014,7 +120237,7 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
         if (s_axes_mem_trace && all.size() >= 500)
         { std::fprintf(stderr, "[axes-mem] turn=%d stage=pre-keranos plans=%zu rss_mb=%lld\n",
                        state.turn_number, all.size(), membudget::CurrentRssBytes() / (1024 * 1024)); }
-        if (pb_lazy && pb_lazy->active) { PbLazyMaterialize(all, *pb_lazy); }
+        if (pb_lazy && pb_lazy->active) { axes_materialize(__LINE__); }
         std::vector<TurnSolver::Plan> expanded;
         std::reverse(all.begin(), all.end());
         std::vector<TurnSolver::Plan> work = std::move(all);
@@ -120067,7 +120290,7 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
           { has_loam = true; break; } }
         if (has_loam)
         {
-            if (pb_lazy && pb_lazy->active) { PbLazyMaterialize(all, *pb_lazy); }
+            if (pb_lazy && pb_lazy->active) { axes_materialize(__LINE__); }
             std::vector<TurnSolver::Plan> expanded;
             std::reverse(all.begin(), all.end());
             std::vector<TurnSolver::Plan> work = std::move(all);
@@ -120130,7 +120353,7 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
         }
         if (has_harvest)
         {
-            if (pb_lazy && pb_lazy->active) { PbLazyMaterialize(all, *pb_lazy); }
+            if (pb_lazy && pb_lazy->active) { axes_materialize(__LINE__); }
             static const InternedName kNone("@H");
             std::vector<TurnSolver::Plan> expanded;
             std::reverse(all.begin(), all.end());
@@ -121605,6 +121828,11 @@ static std::size_t PbAxesAndTwins(const GameState& state, bool is_pre_combat,
                          state.turn_number, is_pre_combat ? "m1" : "m2", copy.size(), view.size(), all.size(),
                          pb_lazy->NumBlocks(), pb_lazy->fan_n.size(), pb_lazy->P, pb_lazy->active ? 1 : 0,
                          same_counter ? 1 : 0, first_bad == SIZE_MAX ? -1 : static_cast<std::ptrdiff_t>(first_bad), bad);
+            std::string kinds;
+            for (std::size_t f = 0; f < pb_lazy->fan_kind.size(); ++f)
+            { kinds += " " + std::to_string(static_cast<int>(pb_lazy->fan_kind[f])) + "x" + std::to_string(pb_lazy->fan_n[f]); }
+            std::fprintf(stderr, "[pb-lazy-cands]   job=%s gi=%d fan kinds:%s\n",
+                         escstats::t_job ? escstats::t_job : "-", escstats::t_gi, kinds.c_str());
         }
     }
     return after_axes;
