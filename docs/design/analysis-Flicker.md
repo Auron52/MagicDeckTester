@@ -747,10 +747,11 @@ new stamped field. So the timing rides the existing POST-COMBAT TAIL route (Keep
   units 21.66M vs 23.08M (unprune +6.6%); d5 avg 6.1750 vs 6.1750, units 44.38M vs 45.80M (+3.2%). **No game's win turn
   differs in either cell; the rule loses no game here.** Logs differ in gi 18 (d3) and gi 8, 18 (d5), same win turns.
   0 `[fd-diverge]` and census 0 in both arms.
-- Spot-check (100 games, seed 5101, d3 b20, full logs ignoring `runId`): PENDING at commit time -- chain
-  `logs/flicker/perf2-chain-i17.sh` (DONE marker `build/scratch/flicker/perf2/CHAIN_I17_DONE`): Flicker / Keep Mana (the
-  other tail user) / Boars / Melira Pod / Eldrazi Displacer Flicker in `perf2/spot-i17`, controls compared against
-  `fix28/spot-new` (item 18 cannot reach them), Flicker against `perf2/spot-i18`; `logs/flicker/perf2-spotcmp.py`.
+- Spot-check (100 games, seed 5101, d3 b20, full logs ignoring `runId`): **Keep Mana (the other post-combat-tail user),
+  Boars, Melira Pod, Eldrazi Displacer Flicker: 100/100 logs identical** to `fix28/spot-new` (5.81, 4.76, 4.62, 4.15).
+  **Flicker vs item 18: avg 6.43 -> 6.44, one game moved: gi 47 (seed 5148) wt 6 -> 7 -- a game the rule LOSES on this
+  sample.** 0 `[fd-diverge]`. OWED: root-cause gi 47 (rerun it with `MTG_UNPRUNE=vensertiming` and at d3 b0 to see
+  whether the timing restriction or budget re-pricing costs the turn) and report it to the USER with the A/B.
 
 ## Approved deferrals
 
