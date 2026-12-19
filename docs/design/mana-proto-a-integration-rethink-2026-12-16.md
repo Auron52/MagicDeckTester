@@ -920,3 +920,30 @@ block 1542000, 69,000 games, engine exit 0, ~1 h). Against the archived original
 Not yet attributable: a leak of A into a game whose A is fully refused, or drift of the original arm between binary `b686d64` and
 inner4. The rollouts-split screen (running) re-runs the original arm of 1542000 on inner4 in the same batch. If that arm reproduces
 these six digests, it is drift and the identity holds; otherwise they are leaks to trace (AccomplishedAlchemist only).
+
+**Identity leak: found and fixed (December 19, 00:30 UTC).** Replaying the six AccomplishedAlchemist games alone on inner4: the
+original arm reproduced the archived digests exactly (no drift), and the identity arm reproduced the batch's different ones (incl.
+1542070 T6→T7). So it was a real, deterministic leak. First divergence (1542513, T4): after the combo route's "win" ability the
+original plays Forest, casts Crab Umbra and untaps the Alchemist before attacking; the identity arm attacks at once. Knocking out the
+trial arm's flags one at a time on that game: the difference needs BOTH `MTG_MANA_SOLVER_AUGMENT` and `MTG_MANA_NATIVE_TAIL`. Cause:
+`NativeManaTailActive()` was folded into the sim key (`kNativeManaTailTag`) and the plan-cache context bits wherever the native-tail
+scope was open, including where A's generation is already gated off (outside every A scope with the rollouts split; inside an
+original kOld walk). There the tail changes nothing, and the fold only parts cache entries the original engine shares, so budgeted
+play (hit pattern → units → search) left the original's. Fix `623e2715c` (`HEAD:src 59c871ca4d2e`, binary `mtg.inner5`): keys fold
+`NativeManaTailMatters()` = active ∧ AugmentOn ∧ ¬GenerationGatedOff. The original arm is unchanged by construction (AugmentOn false →
+the scope never activates). All six games now equal the original digest for digest. The fold still separates entries wherever the
+tail does change generation (A's delta walks inside a rollout), so no cache answer is shared across different generation.
+
+The rollouts-split screen had started on inner4 at 00:12; it carried the same leak in every A arm, so it was stopped at 25 min
+(`psplit-p100-pooled.inner4-aborted`) and relaunched on inner5 behind a full identity re-run: `$L/big-chain-1219.sh` = identity on
+inner5 (`$L/pct0-identity-inner5`, ~1 h; checker `check-pct0-identity.py` with `CHECK_OUT`) → S on inner5 (`$L/psplit-p100-pooled`,
+~9 h; checker `check-psplit-pooled.py`, written and its reference loading tested). R stays deferred.
+
+**Wall/units: context split (EldraziDisplacerFlicker 1551110, print-only `MTG_AUG_SPS_CTX`, patch in `$L/wallunits-repro/spsctx.patch`).**
+1,216 delta walks, all billed to a live decision budget, none refused, none in the executor. SubsetPayableSequential calls: 16,904 in
+original walks with no A scope open (the base search), 420,374 in original walks inside an open A scope, 442,581 in A's delta walks.
+So the excess is A's allowance subtrees: every node there re-enumerates (original walk, then delta walk), and enumeration charges no
+units. The subtree's nodes are billed to the allowance; its enumeration is not, which is why wall time is out of line with units
+(this game: 2,558 units in total). The sequential walk is only ~8 s of this game's 248 s; the rest is the same unmetered enumeration
+in other forms (plan signatures, sim keys, payment). The fix shape this points to: charge enumeration work done inside A scopes to the
+allowance (a re-pricing, inert at an unlimited budget), so the allowance bounds A's real cost and not only its node count.

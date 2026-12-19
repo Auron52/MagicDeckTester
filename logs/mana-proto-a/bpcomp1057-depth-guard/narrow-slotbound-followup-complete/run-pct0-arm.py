@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""The two MTG_AUG_ALLOWANCE_PCT=0 arms (a06ccf523, HEAD:src 42e8ee1e849b; binary mtg.inner4) -- A refused in search
+"""The two MTG_AUG_ALLOWANCE_PCT=0 arms (binary mtg.inner5 = 623e2715c, HEAD:src 59c871ca4d2e: a06ccf523 plus the
+native-tail key fix; the first identity run, on mtg.inner4, found that leak; PCT0_TAG suffixes the output directory) -- A refused in search
 everywhere, so a budgeted search sees exactly the original's plan lists. argv[1]:
 
   identity  MTG_AUG_SPLIT_PLAYOUT=1: nothing of A may reach the game, so every game must equal the original arm
@@ -27,8 +28,8 @@ ROOT = HERE.parent
 SOURCE = Path('/workspaces/MagicDeckTester/.claude/worktrees/mana-proto-a-allowance-inner')
 SCRATCH = Path('/workspaces/MagicDeckTester/build/scratch/mana-proto-a')
 LOCK = Path('/workspaces/MagicDeckTester/build/scratch/claude_box.lock')
-BINARY = SCRATCH / 'inner/mtg.inner4'
-TREE = '42e8ee1e849bd0b3737471e394ac6438fc5eaf14'
+BINARY = SCRATCH / 'inner/mtg.inner5'
+TREE = '59c871ca4d2e4daeb82194bfd91342245f53ee08'
 MANIFESTS = {
     '1541000': ROOT / 'full-alpha-bloom-1541000-complete/manifest.json',
     '1542000': ROOT / 'bp-wave-balanced-positive-fresh1542000-complete/manifest.json',
@@ -63,10 +64,10 @@ def deck_of(name):
 
 def main(arm):
     spec = ARMS[arm]
-    out = SCRATCH / f'pct0-{arm}'
+    out = SCRATCH / f'pct0-{arm}{os.environ.get("PCT0_TAG", "")}'
     assert not out.exists(), out
     assert subprocess.check_output(['git', 'rev-parse', 'HEAD:src'], cwd=SOURCE, text=True).strip() == TREE
-    assert (SCRATCH / 'inner/mtg.inner4.SRC_TREE').read_text().strip() == TREE
+    assert (SCRATCH / 'inner/mtg.inner5.SRC_TREE').read_text().strip() == TREE
     lock = LOCK.open('a+')
     fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
     jobs = []

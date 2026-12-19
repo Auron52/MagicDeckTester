@@ -1,46 +1,46 @@
-# Mana prototype A: running-work checkpoint (December 18, 21:25 UTC)
+# Mana prototype A: running-work checkpoint (December 19, 00:40 UTC)
 
 Owner: the mana-redesign Claude session. Evidence worktree `.claude/worktrees/mana-proto-a` (branch `wip/mana-proto-a-20261210`).
 Scratch `/workspaces/MagicDeckTester/build/scratch/mana-proto-a` (`$L`). Evidence dir
 `logs/mana-proto-a/bpcomp1057-depth-guard/narrow-slotbound-followup-complete` (`$E`). Results so far are in
 `mana-proto-a-integration-rethink-2026-12-16.md` (sections from "Pooled screen of the split-lists candidate" on, incl. the USER
-rulings of 18 Dec on the rollout split and the two-way design).
+rulings of 18 Dec on the rollout split and the two-way design, the full-suite paired blocks, the identity leak and its fix, and
+the wall/units root cause).
+
+Source: inner worktree `.claude/worktrees/mana-proto-a-allowance-inner` (branch `wip/mana-proto-a-allowance-inner-20261218`) at
+`623e2715c` (`HEAD:src 59c871ca4d2e`) = inner4 (`a06ccf523`, PCT=0 allowed) + the native-tail key fix. Binary `$L/inner/mtg.inner5`
+(sha `ed9946de…`, `mtg.inner5.SRC_TREE`). Its `build/Release` holds that binary; `$L/inner/mtg.spsctx` is a print-only diagnostic
+build (`MTG_AUG_SPS_CTX`, patch `$L/wallunits-repro/spsctx.patch`), never for measurement.
 
 ## Running
-USER ruling 18 Dec: split the rollouts (`MTG_AUG_SPLIT_PLAYOUT=1`); the candidate is inner3 with both split components on.
-1. **Big slot: full-suite paired blocks (P off)**, 15,812/27,600 jobs at 21:20 UTC, heavy decks first (chain `$L/inner3-paired-chain.sh`, pid `$L/inner3-paired-chain.pid`). Out
-   `$L/inner3-paired-full`; check `$L/inner3-paired-full.check.txt`; DONE `$L/inner3-paired-full.DONE` (STOPPED on failure). Its d8/b0
-   replay is cancelled (placeholder dir `$L/inner3-heldout-recover`, so the chain's last step refuses and writes a nonzero DONE).
-   Next: archive into `$E/inner3_paired_full` (batch.out, meta, manifest, batch.err.gz, wins tarball), doc, push.
-2. **Then big slot: `$L/big-chain-1218.sh`** (pid `$L/big-chain-1218.pid`; waits for chain 1; final marker `$L/big-chain-1218.DONE`):
-   a. build inner4 = `a06ccf523` (PCT=0 allowed) in `.claude/worktrees/mana-proto-a-allowance-inner` → `$L/inner/mtg.inner4`
-      (`inner4-build.DONE` / `.STOPPED`, log `inner4-build.log`);
-   b. identity arm `run-pct0-arm.py identity` (PCT=0, P on, block 1542000; must equal the original digest for digest) → `$L/pct0-identity`,
-      DONE `$L/pct0-identity.DONE`;
-   c. rollouts-split screen S `run-psplit-pooled.py` (inner3, p100, P on; 7 blocks + 1542000 original arm) → `$L/psplit-p100-pooled`,
-      DONE `$L/psplit-p100-pooled.DONE`, ~9 h;
-   d. reverse arm R: DEFERRED (USER: "I would only run step 4 if 3 shows a problem"; "only averages should count here. Unrecoverable
-      games are a problem that doesn't care about rollouts and a bug to fix" -> trigger = pooled per-deck averages only). The placeholder `$L/pct0-reverse/DEFERRED.txt`
-      makes the chain's step refuse (nonzero `pct0-reverse.DONE`). If S shows a problem: remove the placeholder, run
-      `run-pct0-arm.py reverse` (PCT=0, P off; 6 blocks; ~7 h).
-   Next for each: write the checkers (identity: digest equality vs `../bp-wave-balanced-positive-fresh1542000-complete` old and S's old arm;
-   S and R: per-block nets vs each block's original arm; 2x2: S−O vs RS−R per deck), archive, doc, push; d8/b0-recover S's later games.
-3. **Lane: rest of the lsplit d8/b0 replay.** `recover-lsplit-later.py rest` (2 workers), pid `$L/lsplit-recover-rest.pid`, output
-   `$L/lsplit-p100-pooled-recover-rest`. Queued behind the two block recoveries (the lane is full: each holds 2 slots for its last game). Seven games: Hinata 1541439/1545657, Gods 1544095/1545377/1545677, EDF 1545011, AA 1544185.
-   The first replay (`$L/lsplit-p100-pooled-recover`, exit 137) recovered all 14 it finished.
-4. **Lane: m2 block recoveries.** `$L/block1544000-recover.pid` (AA 1544185 pending; 9/10 recovered) and `$L/block1545000-recover.pid`
-   (EDF 1545011 pending; AA 1545067 recovered at T5). Outputs `$L/allowance-p50-block<N>-recover`.
+USER ruling 18 Dec: split the rollouts (`MTG_AUG_SPLIT_PLAYOUT=1`); the candidate is both split components on, p100.
+1. **Big slot: `$L/big-chain-1219.sh`** (pid `$L/big-chain-1219.pid`; final marker `$L/big-chain-1219.DONE`):
+   a. identity arm on inner5: `PCT0_TAG=-inner5 run-pct0-arm.py identity` → `$L/pct0-identity-inner5`, DONE
+      `$L/pct0-identity-inner5.DONE` (~1 h from 00:32). Check: `CHECK_OUT=$L/pct0-identity-inner5 python3 check-pct0-identity.py
+      identity_pct0_inner5` (run from `$E`). Must be 69,000/69,000 identical; the inner4 run (`identity_pct0/`) had 6 AA differences,
+      all traced to the native-tail key fold and fixed.
+   b. rollouts-split screen S: `run-psplit-pooled.py` (inner5) → `$L/psplit-p100-pooled`, DONE `$L/psplit-p100-pooled.DONE`, ~9 h.
+      Check: `python3 check-psplit-pooled.py` (writes `$E/psplit_p100_pooled/`). The aborted inner4 launch is
+      `$L/psplit-p100-pooled.inner4-aborted`.
+   c. reverse arm R: DEFERRED, not in the chain (USER: "I would only run step 4 if 3 shows a problem"; "only averages should count
+      here. Unrecoverable games are a problem that doesn't care about rollouts and a bug to fix"). If S's pooled per-deck averages show
+      a problem: remove the placeholder `$L/pct0-reverse`, run `PCT0_TAG= run-pct0-arm.py reverse` (inner5; PCT=0, P off; 6 blocks; ~7 h).
+2. **Lane: rest of the lsplit d8/b0 replay.** `recover-lsplit-later.py rest` (2 workers), pid `$L/lsplit-recover-rest.pid`, output
+   `$L/lsplit-p100-pooled-recover-rest`; binary = the `-leak` worktree's `build/Release/mtg` (sha `a898670a…`, intact). Queued behind
+   the two block recoveries. Seven games: Hinata 1541439/1545657, Gods 1544095/1545377/1545677, EDF 1545011, AA 1544185.
+3. **Lane: m2 block recoveries.** `$L/block1544000-recover.pid` (AA 1544185 pending; 9/10 recovered) and `$L/block1545000-recover.pid`
+   (EDF 1545011 pending). Outputs `$L/allowance-p50-block<N>-recover`.
 
 ## Then
-- Archive the recoveries into `$E`, regenerate `$E/SHA256SUMS` over `git ls-files`, update the doc, push (`git add -f`).
-- d8/b0 runs no rollouts (depth 8 spans the 8-turn game) and the allowance is inert at unlimited budget, so a d8/b0 replay does not
-  depend on P or PCT: a game's d8/b0 result on inner3/inner4 holds for every arm. Replay only S's later games not already replayed.
-- Current reading (to update with S): the inner3 pooled screen equals the split-lists screen (0 win-turn changes), so the inner-node
-  gap was not the cause of the pooled losses. On four FRESH blocks the six previously worse decks are all <= 0 (Hinata −1, BloodSun
-  −12, Snow 0, FiveColour 0, Gods −28, JumboCactuar −4); pooled over 8 blocks Hinata +6, Snow +2, FiveColour +1 remain. Same-batch
-  cost on those decks: units +4.5%, CPU +6.6% (the cross-batch +21% was wrong). The "moves a loss" reading is weaker than it looked;
-  the Dec 22 recommendation waits on the P-off full-suite blocks (suite-wide same-batch CPU, unbiased nets) and on S.
-- Dec 22 recommendation: doc + report; include the extra-search site list of the recommended option.
-- p100 vs p50: the USER's "rather cost CPU than quality" points to p100; drop it as a question if the suite same-batch CPU stays near
-  single digits.
+- After S: archive, doc, push; d8/b0-recover S's later games not already replayed (≤6 workers; d8/b0 runs no rollouts and the
+  allowance is inert at unlimited budget, so it does not depend on P or PCT), plus the 16 P-off later games of 1550000/1551000.
+- Two A-only forecast divergences from the full-suite blocks to diagnose: EldraziDisplacerFlicker 1550546, Snow 1551632.
+- **Wall/units defect (A's real cost unbounded by the budget):** A's allowance subtrees re-enumerate at every node and enumeration
+  charges no units (EDF 1551110: 2,558 units, 248 s; Dragonstorm 1550838 909 s vs 12 s; AA 1551042 2,126 s vs 26 s; same outcomes).
+  Fix shape to build and measure: bill enumeration work inside A scopes to the allowance (a re-pricing, inert at unlimited budget).
+  The Dragonstorm context split (`$L/wallunits-repro/ctx_trial_Dragonstorm_1550838.err`) was still running at 00:40.
+- Dec 22 recommendation: doc + report, incl. the extra-search site list. Inputs: full-suite RS (no deck worse on fresh blocks; suite
+  same-batch CPU +11.9%, units +7.65%; 2 A-only fd), S, the identity result, the wall/units defect and its fix.
+- p100 vs p50: the USER's "rather cost CPU than quality" points to p100; the suite same-batch CPU is +11.9% (+9.7% without the seven
+  wall/units outliers), so revisit after the wall/units fix.
 - Session close: `python3 scripts/check_references_safe.py`; CronDelete the session status timer.

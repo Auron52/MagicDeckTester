@@ -7,13 +7,14 @@ of 1542000 on inner3, which separates the two. argv[1]: destination directory (d
 
 import gzip
 import json
+import os
 import re
 import sys
 from collections import Counter, defaultdict
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-RUN = Path('/workspaces/MagicDeckTester/build/scratch/mana-proto-a/pct0-identity')
+RUN = Path(os.environ.get('CHECK_OUT', '/workspaces/MagicDeckTester/build/scratch/mana-proto-a/pct0-identity'))
 REF = HERE.parent / 'bp-wave-balanced-positive-fresh1542000-complete/all-games.json.gz'
 ROW = re.compile(r'^([^:]+): played=(\d+) avg=\S+ digest=\S+ ms=\d+ units=(\d+) cpu=(\d+)(?: .*)?$')
 
