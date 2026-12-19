@@ -1024,6 +1024,39 @@ off; the units cut is real but the mulligan-trial share (above) dominates.
 3. **Acidic Slime: keep tier 1** (D costs +3 / +2 turns and 5-7 lock turns).
 4. **The carve-out:** keep it (E costs +2 turns at each depth).
 
+### Perf pass 4 (2026-12-19)
+
+#### gi 4 amendment: watcher first (`MTG_FLICKER_WATCHER_FIRST`, default OFF; commit `ef208c5f3`)
+
+gi 4's winning line (d8 b0, folds-only arm): T4 end step, Soulherder A (1 counter) blinks the FRESH Soulherder B first,
+then B's trigger blinks Wall of Omens -- A ends on 3 counters, B on 1. The fresh-watcher amendment makes B tier 2, but a
+tier-2 target is still dropped while a tier-1 target (the Wall) is in the list, so A was offered only the Wall. The new
+selector: when a LATER end-step blink trigger of the same end step remains (`later_triggers > 0`, passed from the
+resolver to `DecisionProvider::EndStepBlinkOptions`), a paying exile-payoff watcher target (a Soulherder, with another
+watcher on our side) is offered BESIDE the tier-1 targets. Blinked first, it returns in time to count the later blink;
+at the last ordinal it is not offered (it would only lose what the earlier blinks gave it). This is the USER's "if you
+have multiple flickers that is where multiple even of the same type are relevant, since you can pick one and then the
+other." Arm G = F (fresh-watcher) + this selector.
+
+40 games (seed 9001), `MTG_FD_ORACLE=1`, p4a binary (`build/scratch/flicker/p4/G`):
+
+| arm | d3 b20 avg | d3 units | d5 b40 avg | d5 units |
+|---|---|---|---|---|
+| base (HEAD `825e61777`) | 6.2500 | 21.69M | 6.1750 | 43.58M |
+| B folds only | 6.2000 | 20.33M | 6.1500 | 38.47M |
+| C default | 6.2250 | 17.76M | 6.2000 | 37.56M |
+| F fresh-watcher | 6.2000 | 17.79M | 6.1750 | 37.42M |
+| **G = F + watcher first** | **6.1750** | 18.18M (-16.2% vs base) | **6.1500** | 37.86M (-13.1% vs base) |
+
+- G vs B (folds only): d3 slower gi 8, faster 6, 36 (-1 turn); d5 slower gi 1, 8, faster 6, 36 (0). gi 4 and gi 22 are
+  recovered at both depths. G costs +2.2% / +1.2% units over F.
+- 0 `[fd-diverge]`; census searched-frame 0, overflow 0, etb-choose overflow 0 at both depths.
+- d8 b0 (`build/scratch/flicker/p4/d8`, single games, 1 thread): G wins gi 1 T6, **gi 4 T6** (C on the same binary: T7),
+  gi 22 T5, gi 36 T6, gi 8 T7 (the Reflector Mage token-clearing line; G does not address it). So with G the tier prune
+  loses only gi 8 at unlimited budget in this set (gi 1 at d5 b40 is T6 at d8 b0 in every arm, a budget effect).
+- **USER decision:** adopt F + watcher-first (G) as the Soulherder rule? Recommended: it is the best arm on both depths
+  and recovers gi 4 / 22 at every budget. gi 8 remains the Reflector Mage question (decision 2 above).
+
 ## Approved deferrals
 
 USER 2026-12-19, verbatim: "3A. Those look good" -- group A of the Stage 6 deferral walk-through ("card text that does
