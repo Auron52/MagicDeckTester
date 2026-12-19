@@ -5157,6 +5157,16 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                         std::vector<std::string> own(static_cast<std::size_t>(K));
                         for (int k = 0; k < K; ++k)
                         { own[static_cast<std::size_t>(k)] = nck::RootKey(lines[static_cast<std::size_t>(k)], &views[static_cast<std::size_t>(k)]); }
+                        static const bool s_nck_trace = EnvOn("MTG_NCK_TRACE");
+                        if (s_fd_trace || s_nck_trace)
+                        {
+                            for (int k = 0; k < K; ++k)
+                            {
+                                const std::size_t kk = static_cast<std::size_t>(k);
+                                std::fprintf(stderr, "[nc-k]   own k=%d depth=%d win=%d {%s}\n", k, depths[kk],
+                                             lines[kk].win_turn, own[kk].c_str());
+                            }
+                        }
                         std::vector<std::string> cand;   // candidate keys: sample order (sample 0 = the K = 1 answer first)
                         auto add_cand = [&](const std::string& key)
                         {
@@ -5166,12 +5176,19 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                             return true;
                         };
                         for (const std::string& o : own) { add_cand(o); }
-                        int picked = 0, rounds = 0, dropped = 0, nowin = 0;
+                        int picked = 0, rounds = 0, dropped = 0, nowin = 0, landtie = 0;
                         long long extra = 0;
                         const int n_prop = static_cast<int>(cand.size());
                         TurnSolver::SearchLine chosen = line;
                         int chosen_depth = searched_depth;
-                        if (n_prop > 1)
+                        // ONE proposal that is NOT sample 0's answer (sample 0's own search found no line, "<none>"): it
+                        // must be scored against the idle pass too. The shortcut below plays sample 0's line when the
+                        // proposals agree with it; with sample 0 empty that line is empty, so the decision fell to the
+                        // K = 1 fallback on sample 0 alone and the other samples' proposal was never played or scored
+                        // (duel-nc.md 6.10). MTG_NCK_LONE_PROPOSAL=0 restores the shortcut.
+                        static const bool s_nck_lone = EnvOn("MTG_NCK_LONE_PROPOSAL", true);
+                        const bool lone = s_nck_lone && n_prop == 1 && own[0] != cand[0];
+                        if (n_prop > 1 || lone)
                         {
                             add_cand("<pass>");
                             // values[c][k]: candidate c's win turn on sample k; lines_ck holds a playable line for c.
@@ -5216,6 +5233,13 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                             /*allow_chain_tape=*/!m_in_rollout);
                                         extra += pb.Used();
                                         const std::string got = nck::RootKey(pl, &views[kk]);
+                                        if (s_fd_trace || s_nck_trace)
+                                        {
+                                            std::fprintf(stderr, "[nc-k]   score c=%zu k=%d want_depth=%d reached=%d used=%lld "
+                                                         "admitted=%d win=%d got {%s}\n", c, k, depths[kk], pd,
+                                                         static_cast<long long>(pb.Used()), nck::t_filter.admitted,
+                                                         pl.win_turn, got.c_str());
+                                        }
                                         if (got != cand[c])
                                         {
                                             // No win on this sample (the root admitted the plan, no line won) or
@@ -5272,7 +5296,28 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                 agg_vals.push_back(values[c]);
                                 agg_idx.push_back(c);
                             }
-                            const int best = nck::Pick(agg_vals, m_max_turns);
+                            // EXACT TIES keep the root's own land-drop order (nck::LandTieKey; duel-nc.md 6.10): the deck's
+                            // LandPlanTieKey, else develop first unless the provider banks the drop -- the same order
+                            // EnumeratePlansWithLand gives equal plans inside one sample's search. ORDER only: a tie on
+                            // samples won AND mean win turn. MTG_NCK_LAND_TIE=0 restores the candidate order alone.
+                            static const bool s_nck_land_tie = EnvOn("MTG_NCK_LAND_TIE", true);
+                            std::vector<int> tie;
+                            if (s_nck_land_tie && agg_idx.size() > 1)
+                            {
+                                static const bool s_develop_rule = !EnvOn("MTG_NO_DEVELOP_TIEBREAK");
+                                const GameState& tv = views[0];   // the blind view: a provider never reads our real library
+                                const DecisionProvider& tprov = ResolveProvider(tv);
+                                const bool hold = tprov.PreferHoldLandDrop(tv, tv.active_player_index);
+                                for (std::size_t i : agg_idx)
+                                {
+                                    const TurnSolver::Plan& tp = cline[i].phases.front().plan;
+                                    const bool plays = tp.land_decided && !tp.land_to_play.empty();
+                                    tie.push_back(nck::LandTieKey(tprov.LandPlanTieKey(tv, tp.actions, plays, hold),
+                                                                  plays, hold, s_develop_rule));
+                                }
+                            }
+                            const int best = nck::Pick(agg_vals, m_max_turns, {}, tie);
+                            landtie = (!tie.empty() && best != nck::Pick(agg_vals, m_max_turns)) ? 1 : 0;
                             if (best >= 0)
                             {
                                 picked = static_cast<int>(agg_idx[static_cast<std::size_t>(best)]);
@@ -5293,10 +5338,11 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                         int agree0 = 0;
                         for (const std::string& o : own) { agree0 += (o == own[0]) ? 1 : 0; }
                         std::fprintf(stderr, "[nc-k] seed=%llu T%d pre=%d K=%d agree0=%d proposed=%d cands=%zu rounds=%d dropped=%d "
-                                     "pick=%d changed=%d extra_units=%lld nowin=%d\n",
+                                     "pick=%d changed=%d extra_units=%lld nowin=%d landtie=%d lone=%d\n",
                                      static_cast<unsigned long long>(state.game_seed), state.turn_number,
                                      is_pre_combat_main ? 1 : 0, K, agree0, n_prop, cand.size(), rounds, dropped, picked,
-                                     (n_prop > 1 && cand[static_cast<std::size_t>(picked)] != own[0]) ? 1 : 0, extra, nowin);
+                                     ((n_prop > 1 || lone) && cand[static_cast<std::size_t>(picked)] != own[0]) ? 1 : 0, extra, nowin, landtie,
+                                     lone ? 1 : 0);
                         line = std::move(chosen);
                         searched_depth = chosen_depth;
                     }
