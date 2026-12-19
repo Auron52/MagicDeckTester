@@ -786,6 +786,47 @@ TEST_CASE("Lazy cast-trigger fan: a live dig offer gives every target clone its 
     }
 }
 
+// ---- The dredge probe on the lazy view (MTG_PB_LAZY_DREDGE; Triple Triad s2216163 gi162, 2026-12-19) ----------------
+// deck_has_dredge can be set with no dredger anywhere (Triple Triad ORs it from the dealt opponent pool). The dredge axis
+// used to materialise every lazily held fan before probing each plan; now it probes the full list through the layout
+// and keeps it lazy while every probe is silent, materialising only at the first answering entry.
+TEST_CASE("Lazy dredge probe: a silent dredge axis keeps the cast-trigger fan lazy and the list eager-identical")
+{
+    GameState s = UlamogBoardPf();
+    s.deck_has_dredge = true;   // the axis is live, but no graveyard holds a dredger: every probe is silent
+    const std::vector<TurnSolver::Plan> eager = TurnSolver::SubdecisionAxesForTest(s, true, UlamogPlansPf());
+    std::size_t clones = 0;
+    for (const TurnSolver::Plan& p : eager) { clones += p.cast_trigger_target_choice >= 0 ? 1 : 0; }
+    REQUIRE(clones > 2);
+    std::size_t lazy_n = 0;
+    const std::vector<TurnSolver::Plan> lazy = TurnSolver::LazySubdecisionAxesViewForTest(s, true, UlamogPlansPf(), lazy_n);
+    CHECK(lazy_n == (BloodSunProvider().LazyCastTriggerTargetFan() ? clones : 0));   // was 0: materialised
+    CheckSameListPf(eager, lazy);
+}
+
+TEST_CASE("Lazy dredge probe: an answering entry materialises, and the list is still the eager one")
+{
+    GameState s = UlamogBoardPf();
+    s.deck_has_dredge = true;
+    s.players[0].graveyard.push_back(CardPf("Life from the Loam", 300));   // dredge 3
+    for (int i = 0; i < 6; ++i) { s.players[0].library.push_back(CardPf("Forest", 310 + i)); }
+    s.players[0].hand.push_back(CardPf("Careful Study", 320));
+    std::vector<TurnSolver::Plan> plans = UlamogPlansPf();
+    TurnSolver::Plan study;
+    study.actions = { CastPf("Careful Study") };   // draws: each draw may be dredged
+    study.value = 500;
+    study.land_decided = true;
+    plans.push_back(study);
+    const std::vector<TurnSolver::Plan> eager = TurnSolver::SubdecisionAxesForTest(s, true, plans);
+    std::size_t dredged = 0;
+    for (const TurnSolver::Plan& p : eager) { dredged += p.dredge_pins.empty() ? 0 : 1; }
+    REQUIRE(dredged > 0);   // the Careful Study plan's probe answered: the adaptive tree was built
+    std::size_t lazy_n = 0;
+    const std::vector<TurnSolver::Plan> lazy = TurnSolver::LazySubdecisionAxesViewForTest(s, true, plans, lazy_n);
+    CHECK(lazy_n == 0);     // materialised at the answering entry
+    CheckSameListPf(eager, lazy);
+}
+
 // ---- Blood Sun perf part 6: the Grim prune's three AMENDMENT ARMS (DEFAULT OFF; the USER's call). Fixtures are the
 // boards of the four d8 b0 games the prune lost (gi 7 / 277 DROP, gi 141 BOARD, gi 431 TWNEXT).
 namespace
