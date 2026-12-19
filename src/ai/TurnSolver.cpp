@@ -129819,12 +129819,8 @@ bool TurnSolver::ApplyMainPreparation(GameState& state, const Plan& plan, bool p
     { return false; } // no recursive no-op preparation
     AIEngine response_ai(MulliganProfile::DefaultProfile(), 1);
     GameEngine game(response_ai);
-    if (current_choice_only)
-    {
-        UpkeepResponseScript one{{selected}};
-        one.control = script.control;
-        return ApplyUpkeepResponsePrefix(state, game, one) != UpkeepResponseResult::Invalid;
-    }
+    if (current_choice_only)   // selected was just validated against this board's menu, same scope
+    { return ApplyDrawnUpkeepResponse(state, game, selected, script.control) != UpkeepResponseResult::Invalid; }
     return ApplyUpkeepResponsePrefix(state, game, script) == UpkeepResponseResult::Complete;
 }
 
@@ -140081,11 +140077,12 @@ UpkeepResponseScriptRef TurnSolver::ChooseDeclaredAttackResponses(const GameStat
                 GameState child = node.state;
                 AIEngine response_ai(MulliganProfile::DefaultProfile(),1);
                 GameEngine game(response_ai);
+                // *it is drawn from node.state's menu under the same neutral scope, and child is an exact
+                // copy: apply it without re-collecting the menu per child (ApplyDrawnUpkeepResponse).
                 const auto result = [&]
                 {
                     MainPreparationContextScope neutral;
-                    UpkeepResponseScript one{{*it}}; one.control = node.script.control;
-                    return ApplyUpkeepResponsePrefix(child,game,one);
+                    return ApplyDrawnUpkeepResponse(child,game,*it,node.script.control);
                 }();
                 ConsumeAt(budget,unitsite::kDeadCross);
                 cut = incomplete();
