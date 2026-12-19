@@ -1,4 +1,4 @@
-# Mana prototype A: running-work checkpoint (December 19, 06:40 UTC)
+# Mana prototype A: running-work checkpoint (December 19, 08:20 UTC)
 
 Owner: the mana-redesign Claude session. Evidence worktree `.claude/worktrees/mana-proto-a` (branch `wip/mana-proto-a-20261210`).
 Scratch `/workspaces/MagicDeckTester/build/scratch/mana-proto-a` (`$L`). Evidence dir
@@ -36,6 +36,14 @@ USER ruling 18 Dec: split the rollouts (`MTG_AUG_SPLIT_PLAYOUT=1`); the candidat
    one turn better). AA 1544185 (original T7, budgeted A loss) and EDF 1545011 (original T8, budgeted A loss) ran ~31 h and ~29 h
    as one game each without finishing. The agent stopped them under the stuck-run rule. They are DEFERRED d8/b0 tractability bugs, not R
    triggers. Archived: `$E/block154{4,5}000_allowance_p50/d8b0_recover/` (`recovery.json`).
+
+4. **Lane: depth/budget ladder for the two deferred games** (USER 19 Dec: *"try increasing budget and depth gradually to see if
+   we can find a setting that recovers it without going all of the way. Though, that said, it running for over a day at d8 b0 is
+   still suspect."*). `$L/ladder-1219` (pid `$L/ladder-1219/lane.pid`, DONE `$L/ladder-1219/DONE`): AA 1544185 (original T7) and
+   EDF 1545011 (original T8) on `mtg.inner5` with S's flags, 22 rungs from d5 b40 (play = d5 b20) to d8 b10000, cheapest first,
+   2 workers. Also `$L/fd1544185`: one AA 1544185 game at play settings with `MTG_FD_TRACE=1` (S has the same digest as m2,
+   `953d9f44…`; proven T7 at T4, realized no win). Lane order note: lsplit-rest needs 2 slots and 18 GB, so it is re-queued
+   behind these two jobs. At 14 GB/slot it had blocked the whole lane for 2 h.
 
 ## Then
 - After S: archive, doc, push; d8/b0-recover S's later games not already replayed (≤6 workers; d8/b0 runs no rollouts and the
