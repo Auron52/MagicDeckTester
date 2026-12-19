@@ -1057,6 +1057,88 @@ other." Arm G = F (fresh-watcher) + this selector.
 - **USER decision:** adopt F + watcher-first (G) as the Soulherder rule? Recommended: it is the best arm on both depths
   and recovers gi 4 / 22 at every budget. gi 8 remains the Reflector Mage question (decision 2 above).
 
+#### Where the gate cost is (perf 4 profile + census)
+
+**Census batch** (`build/scratch/flicker/p4/cgate`, p4a binary, `MTG_TURN_CENSUS` + `_JOB`, one pooled batch, 7 threads,
+seed 2002: Flicker d5 b20 30 games, Hinata d5 b30 75 games; `../ovr.py` summarises):
+
+| | Flicker d5 b20 | Hinata d5 b30 |
+|---|---|---|
+| playthroughs (real games + mulligan bottom trials) | 135 for 30 games | 75 for 75 games |
+| units | 10.07M | 5.93M |
+| real game (last playthrough) share of units | **26.0%** (~87K units / game) | 100% (79K units / game) |
+| units per decision | **11,169** | 20,181 |
+| ms per unit (census-instrumented) | 0.147 | 0.120 (**1.23x**) |
+| ms per game | 49.5K | 9.5K (5.2x in this run) |
+
+So Flicker's real-game search costs about what Hinata's does (1.1x per game, 0.55x per decision); the gate's ~9x is the
+pre-keep-table bottom trials (~3.5 extra full games per game) times a ~1.2x per-unit cost. Play-search cuts scale the
+whole thing, but a 3x gate needs Flicker's search ~2-3x cheaper than Hinata's per game, which no cut identified here
+reaches. **This is a USER question** (below): the deck cannot pass the 3x gate before its keep table exists unless the
+gate is measured differently, and the standing rule forbids making the trials cheaper on their own.
+
+**The ladder start gate is fooled by cache-answered passes** (new finding; fleet-wide; written up in
+`docs/design/ladder-gate-cache-pricing.md`, not built). Over-budget decisions carry 65.3% of Flicker's units (excess over
+budget 33.3%) and 72.5% of Hinata's (34.7%), i.e. both overshoot by about a third through the ordinary ladder. The
+Flicker-specific shape: 73 decisions (25.9% of units, 12.9% excess; Hinata 3, 1.7%) commit a pass more than 20x the
+cost of all their warm-up passes, which the per-game line cache answered for 2-15 units with no leaves, so the gate's
+growth estimate admits a pass that costs 5-10x the budget. gi 32 (seed 2034) T4, `MTG_P16_TRACE`: passes 1-3 cost 2
+units each, pass 4 189,870 against 18,000. Pricing cache hits at their stored computation cost in the gate only (not
+the budget) is inert at unlimited budget; its upper bound here is ~26% of Flicker's units. It changes budgeted play on
+every deck where it fires, so it is a USER decision (depth vs budget adherence), not a Flicker cut.
+
+**Profile** (Profile build, perf dwarf call graph, gi 32 seed 2034 d5 b20, 1 thread, 641 s; `/tmp/flk32.cg.data` while
+it lasts): diffuse. Inclusive: ApplyPlanDirectBody 30.7%, SolveWithLookahead 29.4%, SimulateEndAndStartNextTurn 16.7%
+(PerformEndStepBlinks 8.2%, of which EndStepBlinkOptions 4.3% -- about half of that string keys: snprintf 0.7%,
+SacReadinessBaseKey 0.4%, string/vector<string> ops ~0.8%), EnumeratePlans* 10.6%, SimulateToEnd 9.2%, CollectActions
+7.4% (self 3.6%, no single hot block), TapForCost 5.5%, AppendSubdecisionAxes 5.1%, DrainPendingEtbBounces 2.1%. Self
+top: CollectActions 3.6%, BuildSimKeyBase 2.6%, operator new 2.4%, ApplyPlanDirectBody 1.7%.
+
+**Perf 4 change (exact, commit `39d8a1a1f`): lazy blink keys.** EndStepBlinkOptions builds the canonical key strings
+(`okey`) only where they are read -- by the multiset fold at this ordinal, or by a later ordinal interchangeable with it
+(two Teleportation Circles) -- and writes the fungible class key's hex without snprintf (byte-identical);
+PerformEndStepBlinks builds its narration label only when it narrates. Validation below.
+
+Validation of the lazy blink keys (`build/scratch/flicker/p4/chainV.sh`, binary p4b vs the `764a5d8b7` binary p3b):
+- scenarios 831 / 831 pass;
+- Flicker 40 games, `MTG_FD_ORACLE=1`, default arm: d3 b20 and d5 b40 **40/40 logs identical, per-game units identical**
+  to `p3/C2` (17,758,504 and 37,556,203); 0 `[fd-diverge]`; census searched-frame 0, overflow 0;
+- spot-check (100 games, seed 5101, d3 b20, `--ignore-play-profile`): Flicker, Keep Mana, Boars, Sea Creatures, Blood
+  Sun, Melira Pod, Eldrazi Displacer Flicker, Prevent Damage **100/100 logs identical** to `p3/spot` (Flicker 6.42);
+- paired single game (gi 32 seed 2034, d5 b20, 1 thread each, run concurrently, units 3,732,320 both): p4a 702.5 ->
+  p4b 604.1 user-s; a second concurrent pair read gi 32 758.7 -> 679.9 and gi 2 (seed 2004, units 3,340,075 both)
+  629.9 -> 723.6 (+14.9%). Three pairs sum 2,091 -> 2,008 user-s (-4.0%), but single pairs swing +-15% on this shared
+  box, so the wall effect is below what they resolve; the profile puts it at ~1-2% (the strings were ~2% of samples);
+- gate batch (`p4/gate`, same manifest, one pooled batch, 8 threads; loaded box): ms/game Hinata 7,590; **Flicker d5 b20
+  61,754 (8.14x)**, digest d2b5bc9e and units 31,681,992 identical to perf 3; **d3 b10 29,588 (3.90x)**, digest
+  ea03a154 identical. Perf 3's run read 9.11x / 4.13x under heavier load; the in-run ratio is load-confounded, the
+  paired single games are the wall measurement.
+
+**Assessed, not built:**
+- **Venser +2 wall fold.** Venser was on the battlefield with BOTH Wall of Blossoms and Wall of Omens in 0 of 273 real
+  main-1 turns (G d5, 40 games). Folding them for the +2 would also need colour (Thassa's blue devotion -- the walls
+  carry none) and subtype (Plant) axes keyed or proven unread. Nothing to cut.
+- **Per-candidate free-turn certificate.** Ceiling: the whole stand-down is -9.6% units (MTG_FREE_TURNS=0, which also
+  drops the 0.30 free turns / game the deck uses). The existing certificate fails once the opponent holds no "sure land"
+  (common from turn ~4). A sound extension must bound the land removals the rest of OUR turn can make (Acidic Slime
+  entries x (1 + Panharmonicons), from casts -- mana-bounded, and a draw can find another Slime -- from end-step
+  blinkers including ones cast this turn, and Venser's return) against the opponent's lands on the battlefield, for
+  every lock-trait route in the engine (Fulminator, Kiora, Ulamog, annihilator, the Venser emblem). I found no bound
+  that is both sound and cheap. Judging it per candidate after the main plan does not reach the main stand-down site
+  (kill-only on the cutoff turn), whose value is in not applying the non-killing candidates at all.
+
+**USER decisions (perf 4):**
+1. **Soulherder rule:** adopt G = fresh-watcher (`MTG_FLICKER_FRESH_WATCHER_LOW`) + watcher-first
+   (`MTG_FLICKER_WATCHER_FIRST`) as the tier rule? Recommended (best arm at both depths, recovers gi 4 and 22 at d8 b0,
+   +1-2% units over F). Both stay default OFF until then.
+2. **The 3x suite-cost gate before a keep table exists:** Flicker's real-game search is ~Hinata's (1.1x per game, 0.55x
+   per decision); the ~8-9x is the pre-keep-table bottom trials. Sound play-search cuts found so far are worth percent,
+   not 3x. How should Flicker enter the suite: measure the gate differently for a deck with no keep table, waive it
+   (`MTG_ALLOW_UNTESTED_DECK` is the USER's), or something else?
+3. **Ladder gate cache pricing** (`docs/design/ladder-gate-cache-pricing.md`): price cache-answered passes at their
+   stored cost in the start gate (fleet-wide budgeted-play change, inert at unlimited budget, up to ~26% of Flicker's
+   gate units, ~2% of Hinata's)? Build and A/B it, or leave it?
+
 ## Approved deferrals
 
 USER 2026-12-19, verbatim: "3A. Those look good" -- group A of the Stage 6 deferral walk-through ("card text that does
