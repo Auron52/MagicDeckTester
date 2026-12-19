@@ -1018,3 +1018,29 @@ Two did not finish. AccomplishedAlchemist 1544185 (original T7, budgeted A loss)
 the stuck-run rule. They are **DEFERRED d8/b0 tractability defects under A**, to be repro'd with a probe (`--seed N --game-index N
 --games 1 --depth 8 --budget-ms 0`). They are not recovery failures, and per the USER ruling not an R trigger. They are left
 out of the lsplit "rest" replay for the same reason. Archive: `$E/block154{4,5}000_allowance_p50/d8b0_recover/recovery.json`.
+
+## Rollouts-split screen S: result (December 19, 10:52 UTC)
+
+S = A in search only (`mtg.inner5`, `MTG_AUG_SPLIT_LISTS=1`, `MTG_AUG_SPLIT_PLAYOUT=1`, `MTG_AUG_ALLOWANCE_PCT=100`). It covers seven
+held-out blocks × 1,000 games per deck × 69 decks (552,000 games), with the original arm re-run in the same batch on block 1542000.
+Archive: `$E/psplit_p100_pooled/` (`table.md`, `result.json`).
+
+- **S equals RS (A in both).** Over the six blocks RS also ran, S−O = −219 turns and RS−O = −216. Per deck, S is worse than RS only
+  on NivMizzetCombo (+1); AA is −3 and Gods −1. **The rollout split does not move the averages, so R (the reverse arm) is not
+  triggered** (USER: R only if S shows a problem).
+- **Pooled over seven blocks:** 23 decks better, 43 tied, 3 worse. The worse three are FiveColour +1, Hinata +6 and Snow +2, the
+  same three as RS. Elves −119, AA −50, EDF −27, Gods −20, Mazes End −16.
+- **Against the bar:** the per-deck net ≤ 0 condition still fails on Hinata (+6), Snow (+2) and FiveColour (+1). Earlier games 295,
+  later games 38 (25 of them Gods, a deck that is −20 overall).
+- **A-only forecast divergences:** four, the same set as RS: NivMizzetCombo 1541369, AA 1544185, EDF 1550546, Snow 1551632. AA
+  1544185 is traced: on T4 the search proves a 4-phase T7 kill (the original's turn). The executor carries out phases 1–3, but in
+  phase 4 the Crab Umbra untap loop on the Alchemist (K = 2^20) never runs after Staff, Staff and Nourish resolve. That is a
+  search/executor payment divergence in the loop phase. A game-log replay to pin the payment is queued.
+- **The 34 fresh A-earlier gains:** 33 kept; BloodSun 1542373 lost (old T7, A T6, S T7).
+- **Cost:** same batch on 1542000, CPU +13.42% and units +7.62%. Units against the original by block: +7.5% to +9.9%.
+- **Original-arm drift: open.** This batch's original arm differs from the archived original (`b686d64`) on **90 of 69,000** games:
+  Gods 35, MazesEnd 13, BloodSun 8, EDF 8, and others. 20 of them change win turn, net 7 turns slower. Yet the inner5
+  identity arm (A on, PCT 0, same env) matched the archive on all 69,000. So either a per-thread state leaks from A jobs into later
+  A-off jobs on the same worker in a mixed batch, or something in inner5's A-off path changed. Test queued: the 90 games re-run in
+  an A-off-only batch (`$L/drift1542000`). Until it reports, the 1542000 column is relative to a possibly contaminated original arm.
+  The other six blocks use archived originals.

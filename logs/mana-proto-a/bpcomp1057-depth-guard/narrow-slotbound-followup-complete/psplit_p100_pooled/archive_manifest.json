@@ -1,0 +1,14 @@
+{
+ "source_run": "/workspaces/MagicDeckTester/build/scratch/mana-proto-a/psplit-p100-pooled",
+ "files": {
+  "all-games.json.gz": "f07804d3e3f04365c40ab2c894a68050898e8e9a230c5bbd6938c7140bfc085f",
+  "batch.err.gz": "b876ec71d760222aeb31559a9a04497569a849a80ef2a4dcbd9436664bc711f5",
+  "batch.out": "e3b273f632741c917fe1e8f423e196c07201c4939289a4ae360e244a4fe43a99",
+  "manifest.json": "a8c610fc5e6997fe04ff2a8af5ddc9944c8a421a642e0518b7a3bbc882ab1884",
+  "meta.json": "01a5a51cbccfeaedb04dfc6677fe15b5ed2123d8e919378c18633093ea4515d0",
+  "result.json": "19c8ec275a5a884f700638e91f544125827c8d400a4eae6bacaa31cf124a61f7",
+  "runner.log": "5858fe5d7c669cdadb0f6333b17e9fb4fcd01407ef20d9fe74ea5d1e86ea8f31",
+  "table.md": "7a6c5637f0fd030df305f54305d3d1c1f76863c98d8550885b3f1d8c95714d87",
+  "wins.tar.gz": "5bba5596e1d24187f1a8a6a366e891479cd057a668675ecec440177b2ea4ca4c"
+ }
+}

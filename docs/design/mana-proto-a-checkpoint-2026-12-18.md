@@ -1,4 +1,4 @@
-# Mana prototype A: running-work checkpoint (December 19, 08:20 UTC)
+# Mana prototype A: running-work checkpoint (December 19, 11:30 UTC)
 
 Owner: the mana-redesign Claude session. Evidence worktree `.claude/worktrees/mana-proto-a` (branch `wip/mana-proto-a-20261210`).
 Scratch `/workspaces/MagicDeckTester/build/scratch/mana-proto-a` (`$L`). Evidence dir
@@ -16,14 +16,10 @@ measurement): `mtg.spsctx`, `mtg.pcx`, `mtg.pcpost` (patches in `$L/wallunits-re
 
 ## Running
 USER ruling 18 Dec: split the rollouts (`MTG_AUG_SPLIT_PLAYOUT=1`); the candidate is both split components on, p100.
-1. **Big slot: rollouts-split screen S on inner5** (`$L/big-chain-1219.sh`, pid `$L/big-chain-1219.pid`; launched 01:28 UTC, ~9 h):
-   `run-psplit-pooled.py` → `$L/psplit-p100-pooled`, DONE `$L/psplit-p100-pooled.DONE`, chain marker `$L/big-chain-1219.DONE`.
-   Check: `python3 check-psplit-pooled.py` from `$E` (writes `$E/psplit_p100_pooled/`; reference loading tested; the main path is
-   untested until the run ends). The identity arm on inner5 already finished EXACT (69,000/69,000, units identical;
-   `$E/identity_pct0_inner5`). R (reverse arm) stays DEFERRED (USER: "I would only run step 4 if 3 shows a problem"; "only averages
-   should count here. Unrecoverable games are a problem that doesn't care about rollouts and a bug to fix"); if S's pooled per-deck
-   averages show a problem: remove the placeholder `$L/pct0-reverse`, run `run-pct0-arm.py reverse` (inner5; PCT=0, P off; ~7 h).
-1b. **Big slot next: priced-allowance screen Q** (`$L/big-chain-1219b.sh`, pid `$L/big-chain-1219b.pid`): waits for S's chain
+1. **S: DONE (10:52 UTC), archived `$E/psplit_p100_pooled`.** S equals RS (S−O −219 vs RS−O −216 over six blocks), so R is not
+   triggered. Doc: "Rollouts-split screen S: result". Open: the original-arm drift on 1542000 (90 games), being tested by
+   `$L/drift1542000` (lane, pid `$L/drift1542000/lane.pid`, DONE marker `$L/drift1542000/DONE`, expectations in `expected.json`).
+1b. **Big slot NOW: priced-allowance screen Q** (launched 10:53 UTC) (`$L/big-chain-1219b.sh`, pid `$L/big-chain-1219b.pid`): waits for S's chain
    (pid 2229301) to exit, then `run-priced-pooled.py` (dry asserts passed) → `$L/priced-p100-pooled`, DONE
    `$L/priced-p100-pooled.DONE`, chain marker `$L/big-chain-1219b.DONE`. Same jobs as S plus `MTG_AUG_ALLOWANCE_PRICED_NS=28300` on
    `mtg.inner7`. Checker: adapt `check-psplit-pooled.py` (run dir + output dir), adding a Q-vs-S column. Single-game results already in
