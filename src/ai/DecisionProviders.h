@@ -3070,6 +3070,12 @@ protected:
     // immediate threat."): true when the tutors' contender list also offers the card-refilling big body. The goldfish
     // has no removal: false here, byte-identical; StompyDuel answers from the opponent profile (exile_removal).
     virtual bool TutorOffersRefillBody() const { return false; }
+    // DUEL HOOK (ST3, docs/design/duel-threat-tiers-draft.md section 7; a TEMPORARY A/B lever awaiting the USER): true
+    // when the tutor's "certain lethal" read must NOT collapse the contender list to the single pick, because the
+    // read's own premise (no blockers: "does that swing close the opponent's CURRENT life") is false on this board.
+    // Consulted only when the read is certain. The goldfish has no defender: false here, byte-identical; StompyDuel
+    // answers under MTG_DUEL_STOMPY_ST3 (default off).
+    virtual bool TutorKillContested(const GameState&, int /*controller*/) const { return false; }
 };
 
 // Bogle Auras (hexproof voltron): signature is Light-Paws' aura_cast_tutor_attach (unique to

@@ -45560,9 +45560,13 @@ StompyProvider::TutorCandidates(const GameState& s, int controller, const CardPa
             // been keeping the variants alive by accident). Collapse only when the kill
             // survives losing the biggest single attacker to the cost; at RESOLUTION the board
             // is post-payment and the read is real, so collapse freely.
+            // ST3 (duel only, TutorKillContested; goldfish: always false): a certain read against a board that can
+            // block or blank the swing is not certain, so it falls to the contender list below (same order, lethal
+            // pick first).
             const bool robust_kill = best.kill < 1000
                 && (g_tutor_at_resolution
-                    || best.tie - (max_atk + n_cre + 1) >= opp_life);
+                    || best.tie - (max_atk + n_cre + 1) >= opp_life)
+                && !TutorKillContested(s, controller);
             if (robust_kill)
             {
                 for (const std::string& c : threats)
