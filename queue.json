@@ -1,16 +1,8 @@
 {
  "entries": [
   {
-   "branch": "wip/shades-analysis",
-   "head_since": "2026-12-19T19:06:32Z",
-   "heartbeat": "2026-12-19T21:10:31Z",
-   "host": "a7c2d36c718e",
-   "id": "a7c2d36c718e:wip/shades-analysis",
-   "joined": "2026-12-19T19:06:32Z",
-   "note": ""
-  },
-  {
    "branch": "wip/knight-exemplar-indestructible",
+   "head_since": "2026-12-19T21:11:10Z",
    "host": "67d5329561c0",
    "id": "67d5329561c0:wip/knight-exemplar-indestructible",
    "joined": "2026-12-19T19:26:21Z",
