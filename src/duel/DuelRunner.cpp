@@ -2757,6 +2757,7 @@ void InstallThreadSettings(const SideConfig& c, bool own_side = false)
 {
     valuearm::t_arm = c.arm;
     heurarm::t_arm  = c.flags;
+    heurarm::t_job_name = c.job_name;   // diagnostic trace attribution only
     gamesetup::t_setup = gamesetup::Setup{};
     gamesetup::t_setup.starting_life = c.starting_life;
     if (own_side && c.nc) { gamesetup::t_setup.blind_salt = 1; }
