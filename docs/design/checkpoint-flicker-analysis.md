@@ -36,14 +36,21 @@ Ledger (full detail): `docs/design/analysis-Flicker.md`. Worktree `.claude/workt
 - item 18 Venser +2 same-main target (`ef39d11e7`), item 17 Venser +2 timing rule (`84d97b190`): play-neutral on the 40-game
   sets except gi 18 (same win turn); d3 b20 21.66M units, d5 b40 44.38M.
 
-## Running
-- Agent: item 18 (Venser +2 a permanent cast earlier in the same main) then perf pass 2. Handoff file:
-  `logs/flicker/perf2-handoff.md`.
-- `audit_card_fields.py --update` output -> `logs/flicker/audit-card-fields.txt`.
+## Running (2026-12-19 ~07:45 UTC)
+- Done since last update: item 18 `ef39d11e7`; item 17 timing rule `84d97b190` (USER rule, default ON; deferral route,
+  not a restricted main 2); item 17 spot-check `12f153178`: controls 100/100 identical, Flicker spot gi 47 (seed 5148)
+  wt 6 -> 7 -- OWED ROOT CAUSE (40-game A/B rule vs both-mains had no win-turn differences). Scryfall snapshot `9a30e5814`.
+- Agent (fresh, from `logs/flicker/perf2-handoff.md`) doing, in order: (1) gi 47 root cause -- rule vs
+  `MTG_UNPRUNE=vensertiming`, d3 b0 / d8 b0, log diff, amended rule + numbers for the USER (never turn the USER rule
+  off); (2) item 29 Channeler bounce (USER ruling: only Thragtusk-like LTB payoff, only if recastable immediately,
+  attack -> bounce -> replay; Flicker's provider is shared, gate to Channeler) + confirm item 17's combat comparison is
+  provider-owned; (3) perf pass 2 (pooled ratio vs Hinata d5 b30, profile seed 5101 gi 80, item 17's unmetered combat
+  sims). Handoff file if it stops: `logs/flicker/perf3-handoff.md`.
+- Note: `12f153178` swept in that agent's staged fixture rename (content unchanged); harmless.
 
 ## Next, in order
 1. (done) Items 25/28.
-2. Item 18 then perf pass 2 on the full deck (profile first): crossing cost, option-list string keys (~8%), blink choice ordering,
+2. (done: 18, 17) gi 47 root cause, item 29, then perf pass 2 on the full deck (profile first): crossing cost, option-list string keys (~8%), blink choice ordering,
    Venser cast cost; include item 18 fix (cast a creature then Venser +2 it in the same main: re-plan breakpoint),
    default = fix per completeness rule. Bird clock prune only as a measured A/B for the USER.
 3. `python3 scripts/audit_card_fields.py --update` clean run (was rate-limited).
