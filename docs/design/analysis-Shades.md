@@ -14,6 +14,14 @@ Exsanguinate; Nirkana's {B}: +1/+1 is a second mana sink; extort drains per spel
 
 ## Checkpoint (update after every milestone)
 
+- 2026-12-19 ~19:20 UTC (coordinator): LANDING IN PROGRESS. push_queue join -> at the HEAD at once; branch already on
+  origin/phase-1-2-deck-analyzer (63 ahead, 0 behind; no rebase). landing_scope: SCOPE full (CMakeLists.txt). Running
+  under `push_queue.py hold` (PID in logs/shades/land-hold.pid, log logs/shades/land-hold.log):
+  logs/shades/land-validate.sh = check_references_safe, Release build (MTG_BUILD_JOBS=4, heavy.lock), full smoke
+  (MTG_PGO=0), check_gt_logs; outputs logs/shades/land/{refs,build,smoke,gtlogs}.log and RESULT. On "smoke rc=0":
+  `python3 scripts/push_queue.py land`, then gh run watch (--interval 60) on the pushed run, then
+  `bash scripts/valueleaf.sh run decks/Shades` alone (PID waiter + 2-hourly cron). On a smoke failure (another
+  deck moved by the branch's engine fixes): `push_queue.py requeue`, attribute, fix, re-join.
 - 2026-12-19 19:15 UTC (coordinator): KEEP TABLE ADOPTED on wip/shades-analysis (208748162; overnight FULL-set resize
   accepted profile-absent in 4fd8d8788). With the table every Shades case is faster (d5 -0.2..-0.3 t, d0 -0.55 t);
   keep_adoption_attribution 0 unexplained in all 3 tiers x {shades, shades2hg}; GT accepted, check_gt_logs 1798/0/0.
