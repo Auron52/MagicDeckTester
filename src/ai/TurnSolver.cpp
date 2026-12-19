@@ -5754,14 +5754,16 @@ static bool PbLazyDredgeOn()
 namespace pbdredge
 {
 inline std::atomic<long long> g_scans{0}, g_scanned{0}, g_kept_lazy{0}, g_kept_entries{0};
+inline std::atomic<long long> g_idle_lazy{0}, g_idle_lazy_entries{0};   // SolveWithLookahead's lazy idle-pass appends
 struct Dump
 {
     ~Dump()
     {
-        if (g_scans.load() == 0 || !EnvOn("MTG_PB_LAZY_MAT_TRACE")) { return; }
+        if ((g_scans.load() == 0 && g_idle_lazy.load() == 0) || !EnvOn("MTG_PB_LAZY_MAT_TRACE")) { return; }
         std::fprintf(stderr, "[pb-lazy-dredge] lazy scans=%lld entries probed=%lld lists kept lazy=%lld"
-                     " (entries not materialised=%lld)\n",
-                     g_scans.load(), g_scanned.load(), g_kept_lazy.load(), g_kept_entries.load());
+                     " (entries not materialised=%lld) | idle pass appended lazily=%lld (entries not materialised=%lld)\n",
+                     g_scans.load(), g_scanned.load(), g_kept_lazy.load(), g_kept_entries.load(),
+                     g_idle_lazy.load(), g_idle_lazy_entries.load());
     }
 };
 inline Dump g_dump;
@@ -153212,6 +153214,11 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
         // s2216163 gi162: the post-combat main-2 list this host received held 1.9M lazily held entries.)
         static const bool s_lazy_idle = EnvOn("MTG_PB_LAZY_IDLE_PASS", true);
         if (!s_lazy_idle) { PbLazyMaterialize(candidates, pb_lazy); }
+        else if (pb_lazy.active)
+        {
+            pbdredge::g_idle_lazy.fetch_add(1, std::memory_order_relaxed);
+            pbdredge::g_idle_lazy_entries.fetch_add(static_cast<long long>(pb_lazy.P), std::memory_order_relaxed);
+        }
         const std::size_t idle_full = cands.size();   // the full list's size before the pass
         const std::size_t idle_at = candidates.size();
         candidates.push_back(Plan{});
