@@ -1875,6 +1875,16 @@ TEST_CASE("prep ply: an unlimited-budget search finds the same win turn with end
                 // must find the same line through a stub, not through the unchanged no-preparation list.
                 CHECK(win_off == state.turn_number);
                 CHECK(win_on == win_off);
+                // The FullSearchLine host scores a stub as its own node at the endpoint (PrepPlyNestedFs): the
+                // same kill, found through the stub. Main 1 only (main 2 is FSLineTail's, reached from a main 1).
+                if (pre && !pending)
+                {
+                    int fs_off = -1, fs_on = -1;
+                    { PrepPlyForce f(0); fs_off = TurnSolver::FullSearchLine(state,depth,max_turns,true).win_turn; }
+                    { PrepPlyForce f(1); fs_on = TurnSolver::FullSearchLine(state,depth,max_turns,true).win_turn; }
+                    CHECK(fs_off == state.turn_number);
+                    CHECK(fs_on == fs_off);
+                }
             }
         }
     }
