@@ -1,0 +1,14 @@
+{
+  "started": "2026-12-19T12:05:55.911407+00:00",
+  "policy_sha": "1a406e2a7c36a68ddc8077dcc0b112628b02140519b6183ae9de5eb0ca1eba4b",
+  "profile_sha": "a62bdffe0f7d62366bc0b5917d9c3e0c59138834f3aea3c33a23d8ff56f65312",
+  "binary_sha": "01eacbfdba5013dede42bb3e1856a98cd807905e823b0aa2b279b543aa78b98e",
+  "value_play": {
+    "expected_buckets": 18,
+    "mull_gen_depth": 1,
+    "mull_gen_budget_ms": 1
+  },
+  "native_rc": 0,
+  "k": 17,
+  "finished": "2026-12-19T12:06:15.879066+00:00"
+}

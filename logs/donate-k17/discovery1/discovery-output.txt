@@ -1,0 +1,124 @@
+=== MULLIGAN PROFILE GEN SETTINGS ===
+  recipe          : env (MTG_KEEP_EXHAUSTIVE)
+  bottoming       : FULL  (baked ON at runtime)
+  cap R (rollouts): 100  (source: recipe/default)
+  floor R         : 2  (adaptive keep -- the only schedule; clamped below the cap)
+  rollout depth   : 5  (source: gen-default)
+  rollout budget  : 20 ms  (source: gen-default)
+  discovery depth : 5  (source: gen-default)
+  discovery budget: 20 ms
+  flip_eps        : 0.1   se_prior: 8   r_batch: 8
+  max_mull        : 6   max_turns: 8
+  bucket probes   : 400   threshold: 0.01
+  bucket policy   : /workspaces/MagicDeckTester/.claude/worktrees/donate-k17-20261219-claude/decks/Donate/Donate.buckets.json
+     merge        : Memory Lapse / Thoughtseize / Toxic Deluge / Innocent Blood
+                     (USER 2026-12-17 12:44 UTC: "run Donate generation using 17 buckets: combine Memory Lapse, Thoughtseize, Toxic Deluge and Innocent Blood." One bucket for Donate's four low-impact goldfish spells. This supersedes the K18 policy's two groups (Toxic Deluge + Innocent Blood; Thoughtseize + Memory Lapse) and its four keep_apart pairs, every one of which named two cards that are now in this single bucket, so they cannot coexist with the requested merge. The mulligan table therefore no longer distinguishes the two cards that can remove our own Abyssal Persecutor from the two that cannot; Abyssal Persecutor itself keeps its own bucket. Actual casting costs, effects and the provider's control pruning remain modelled per card during play; sharing a mulligan bucket is an approximation subject to the normal in-game adoption checks.)
+  seed            : 14004486833493759621
+  out profile     : /workspaces/MagicDeckTester/.claude/worktrees/donate-k17-20261219-claude/decks/Donate/Donate.keepmodel.exhaustive.profile.json
+  out raw         : /workspaces/MagicDeckTester/.claude/worktrees/donate-k17-20261219-claude/decks/Donate/Donate.keepmodel.exhaustive.raw.json
+  gen cache       : /workspaces/MagicDeckTester/.claude/worktrees/donate-k17-20261219-claude/decks/Donate/Donate.keepmodel.gencache.json
+  slow-rollout log: /workspaces/MagicDeckTester/.claude/worktrees/donate-k17-20261219-claude/decks/Donate/Donate.keepmodel.exhaustive.raw.json.slow.log  (stream >= 30000ms; cannot be disabled)
+  probe carry     : ON (reuse /workspaces/MagicDeckTester/.claude/worktrees/donate-k17-20261219-claude/decks/Donate/Donate.keepmodel.exhaustive.raw.json.probe if it matches)
+=====================================
+rollout-config play digest (d5/b20, 64-game battery): b014e081cca066fc
+[keepgen] play digest: b014e081cca066fc (18s)
+  slowest rollouts after the play-digest battery (top 12; watch for degenerate cells):
+    18358ms  play-digest  game gi=14 seed=11400714819323198499
+    10386ms  play-digest  game gi=24 seed=11400714819323198509
+    9603ms  play-digest  game gi=16 seed=11400714819323198501
+    6509ms  play-digest  game gi=61 seed=11400714819323198546
+    6506ms  play-digest  game gi=26 seed=11400714819323198511
+    6126ms  play-digest  game gi=63 seed=11400714819323198548
+    5423ms  play-digest  game gi=18 seed=11400714819323198503
+    5371ms  play-digest  game gi=9 seed=11400714819323198494
+    4762ms  play-digest  game gi=60 seed=11400714819323198545
+    4618ms  play-digest  game gi=21 seed=11400714819323198506
+    4526ms  play-digest  game gi=13 seed=11400714819323198498
+    4522ms  play-digest  game gi=58 seed=11400714819323198543
+[keepgen] equivalence discovery: 400 probes, depth 5 ...
+[keepgen]   discovery 3%  (287/8800 rollouts, 9/s, 30s)
+[keepgen]   discovery 9%  (861/8800 rollouts, 14/s, 60s)
+[keepgen] SLOW-ROLLOUT 32948ms  discovery  probe=17 candidate=Toxic Deluge
+[keepgen]   discovery 14%  (1295/8800 rollouts, 14/s, 90s)
+[keepgen]   discovery 18%  (1611/8800 rollouts, 13/s, 120s)
+[keepgen]   discovery 23%  (2090/8800 rollouts, 13/s, 150s)
+[keepgen] SLOW-ROLLOUT 34288ms  discovery  probe=95 candidate=Abyssal Persecutor
+[keepgen] SLOW-ROLLOUT 35470ms  discovery  probe=95 candidate=Gitaxian Probe
+[keepgen]   discovery 26%  (2341/8800 rollouts, 13/s, 180s)
+[keepgen] SLOW-ROLLOUT 34569ms  discovery  probe=95 candidate=Ponder
+[keepgen]   discovery 31%  (2745/8800 rollouts, 13/s, 210s)
+[keepgen]   discovery 35%  (3134/8800 rollouts, 13/s, 240s)
+[keepgen]   discovery 40%  (3560/8800 rollouts, 13/s, 270s)
+[keepgen]   monitor: 300s  phase=pre-pool  roll7=0 (0/s)  rollsub=0 (0/s)  frozen=0/0  subwave=0x0  journal=0 (300s ago)  cap=0
+  slowest rollouts so far (top 3; watch for degenerate cells):
+    35471ms  discovery  probe=95 candidate=Gitaxian Probe
+    34570ms  discovery  probe=95 candidate=Ponder
+    34289ms  discovery  probe=95 candidate=Abyssal Persecutor
+[keepgen] SLOW-ROLLOUT 37298ms  discovery  probe=157 candidate=Bloodstained Mire
+[keepgen]   discovery 45%  (3991/8800 rollouts, 13/s, 300s)
+[keepgen] SLOW-ROLLOUT 41922ms  discovery  probe=157 candidate=Polluted Delta
+[keepgen]   discovery 50%  (4416/8800 rollouts, 13/s, 330s)
+[keepgen]   discovery 54%  (4807/8800 rollouts, 13/s, 360s)
+[keepgen] SLOW-ROLLOUT 30360ms  discovery  probe=206 candidate=Dig Through Time
+[keepgen]   discovery 58%  (5118/8800 rollouts, 13/s, 390s)
+[keepgen]   discovery 61%  (5451/8800 rollouts, 12/s, 420s)
+[keepgen]   discovery 62%  (5526/8800 rollouts, 12/s, 450s)
+[keepgen] SLOW-ROLLOUT 30864ms  discovery  probe=250 candidate=Bloodstained Mire
+[keepgen] SLOW-ROLLOUT 31791ms  discovery  probe=250 candidate=Innocent Blood
+[keepgen] SLOW-ROLLOUT 40797ms  discovery  probe=250 candidate=Abyssal Persecutor
+[keepgen] SLOW-ROLLOUT 38292ms  discovery  probe=250 candidate=Flooded Strand
+[keepgen] SLOW-ROLLOUT 42293ms  discovery  probe=250 candidate=Brainstorm
+[keepgen] SLOW-ROLLOUT 39230ms  discovery  probe=250 candidate=Preordain
+[keepgen] SLOW-ROLLOUT 44739ms  discovery  probe=250 candidate=Dimir Aqueduct
+[keepgen] SLOW-ROLLOUT 45445ms  discovery  probe=250 candidate=Ponder
+[keepgen]   discovery 65%  (5777/8800 rollouts, 12/s, 480s)
+[keepgen] SLOW-ROLLOUT 49495ms  discovery  probe=250 candidate=Island
+[keepgen] SLOW-ROLLOUT 53799ms  discovery  probe=250 candidate=Drowned Catacomb
+[keepgen] SLOW-ROLLOUT 55082ms  discovery  probe=250 candidate=Dig Through Time
+[keepgen] SLOW-ROLLOUT 54979ms  discovery  probe=250 candidate=Treasure Cruise
+[keepgen] SLOW-ROLLOUT 59770ms  discovery  probe=250 candidate=Gitaxian Probe
+[keepgen] SLOW-ROLLOUT 62546ms  discovery  probe=250 candidate=Memory Lapse
+[keepgen]   discovery 69%  (6122/8800 rollouts, 12/s, 510s)
+[keepgen] SLOW-ROLLOUT 38144ms  discovery  probe=275 candidate=Donate
+[keepgen]   discovery 74%  (6556/8800 rollouts, 12/s, 540s)
+[keepgen]   discovery 77%  (6837/8800 rollouts, 11/s, 570s)
+[keepgen] SLOW-ROLLOUT 32196ms  discovery  probe=298 candidate=Treasure Cruise
+[keepgen]   monitor: 600s  phase=pre-pool  roll7=0 (0/s)  rollsub=0 (0/s)  frozen=0/0  subwave=0x0  journal=0 (600s ago)  cap=0
+  slowest rollouts so far (top 3; watch for degenerate cells):
+    62546ms  discovery  probe=250 candidate=Memory Lapse
+    59770ms  discovery  probe=250 candidate=Gitaxian Probe
+    55083ms  discovery  probe=250 candidate=Dig Through Time
+[keepgen]   discovery 82%  (7222/8800 rollouts, 12/s, 600s)
+[keepgen] SLOW-ROLLOUT 34871ms  discovery  probe=326 candidate=Brainstorm
+[keepgen]   discovery 85%  (7535/8800 rollouts, 11/s, 630s)
+[keepgen] SLOW-ROLLOUT 42190ms  discovery  probe=326 candidate=Ponder
+[keepgen]   discovery 88%  (7790/8800 rollouts, 11/s, 660s)
+[keepgen] SLOW-ROLLOUT 31056ms  discovery  probe=351 candidate=Preordain
+[keepgen]   discovery 92%  (8142/8800 rollouts, 11/s, 690s)
+[keepgen]   discovery 96%  (8521/8800 rollouts, 11/s, 720s)
+[keepgen] equivalence discovery done: 20 raw buckets (745s)
+[keepgen] equivalence cache WROTE /workspaces/MagicDeckTester/.claude/worktrees/donate-k17-20261219-claude/decks/Donate/Donate.keepmodel.gencache.json
+[keepgen] force-merge applied: -> 17 buckets
+
+[keepgen] *** BUCKET COUNT (K) MISMATCH -- REFUSING TO GENERATE ***
+    expected K=18 (value_play.expected_buckets)
+    discovered K=17
+    The hand space is C(K+6,7), so this is a DIFFERENT table: its cost and its
+    shape both move, and it cannot pool with sidecars generated at K=18.
+    Find out WHAT changed the bucketing before spending the hours -- a card
+    edit, a discovery parameter, the play digest, or a discovery-algorithm bump.
+    If the change is intended, re-run with MTG_KEEP_ACCEPT_K=1 and update
+    value_play.expected_buckets to 17.
+
+Error: keepgen: bucket count K changed (18 -> 17); see the message above
+[inwin-cache] win_hits=0 nowin_hits=10036 win_stores=5575 nowin_stores=263805 widened=52356 full_refusals=0
+[game-line-cache] win_hits=42728 nowin_hits=500664 stores=332454 full_refusals=0 leafless_reads=0
+[id-hint-game] lookups=92802 cur_hits=39938 prev_hits=3936
+[tier1] refusals (deterministic, per-thread fixed allocations): tt=441643 (8 MB)
+[rollout-game-cache] lookups=2836527 hits=784321 win_hits=115924 stores=2871371 full_refusals=0
+[enum-memo] hits=111849 misses=11910561 clears=52
+[solve-memo] hits=78173419 misses=132091319 clears=4012
+[m2-search-memo] hits=15365020 misses=51121233 clears=523
+[leaf-eval] published=100049173 ties=70746695 flips=1316464 life-equal-ties=63624304
+[pb-lazy-cands] lazy_lists=11436263 clones_not_materialised=135935280 materialised_on_demand=3489374 | verify lists=0 entries=0 MISMATCH=0
+[pb-lazy-cands] bp-cache lazy_lists=4630840 entries_not_materialised=48976374 m2-memo lazy_lists=0 | bp verify lists=0 entries=0 MISMATCH=0

@@ -1,5 +1,89 @@
 # Donate K18 preparation
 
+## K17 (Claude, 2026-12-19) -- PREPARED, NOT LAUNCHED
+
+Branch `wip/donate-k17-20261219-claude`, worktree
+`.claude/worktrees/donate-k17-20261219-claude` (from `origin/wip/donate-k18-20261216-codex`
+51559aa29). The K18 and the 2026-12-15 Codex worktrees were not touched. The K18 scout archive is
+unchanged.
+
+USER 2026-12-17 12:44 UTC (verbatim): "Finish Triple Triad readiness FIRST. Then seek easy Donate
+provider prunes to improve normal play cost, check quality/cost and adopt supported changes. After that
+run Donate generation using 17 buckets: combine Memory Lapse, Thoughtseize, Toxic Deluge and Innocent
+Blood." USER 2026-12-19: "If you run out of Triple Triad work ... then you can feel free to continue the
+Donate mulligan profile with the settings discussed."
+
+**1. Easy provider prunes: none left; src unchanged.** I reviewed the existing evidence in
+`analysis-Donate.md` and `donate-branching-profile-2026-12-11.md` without running new trials:
+- Sound folds: "none left of consequence" (PERF part 2, Step 2). The F3 put-back mirror never fires
+  (`groups=0`). The node-level mirror is already discarded by post-apply dedup (577,884 of 1.34M
+  children), and a pre-apply fold would leave units unchanged. Gitaxian Probe's pay-life/pay-U twins are
+  already folded by `SubsetPhyrexianDominated`. Ordered put-backs over an unshuffled library are real
+  breadth. Exact repeated plans are 0.2%. The cross-list main-2 fold (`MTG_XTURN_M2_FOLD`) removed nothing
+  and was deleted.
+- Already adopted: control-cast pruning (Thoughtseize and Memory Lapse are omitted; Innocent Blood and
+  Toxic Deluge are offered only with our Persecutor), the Brainstorm single pair, the Dig first-two
+  pairs, `MTG_NESTED_EXH_PUTBACK`, the Donate-target land omission, the echo-pay restriction and the
+  upkeep-exchange dominance order.
+- Already rejected (measured): the Donate target restriction (+10.7% d5 CPU), Deluge X restricted to
+  0/lethal (+1.9%; +19.8% combined with the target restriction), Ponder keep/shuffle, Preordain
+  keep/skip, the main-2-only, main-2-on-damage, Persecutor-presence and draw-aware second-main gates,
+  keep buckets with or without the bucket restriction (blind losses, 3.45x and 4.85x cost-gate
+  failures), and Brainstorm plan grouping / state-conditioned / discard-ranked variants.
+- Normal play already passes the cost gate (final-source PGO 1.57x Hinata; six-worker regression
+  2.33x). Generation rolls out at d1/b1, where nested-lookahead prunes have little to bite on.
+So src stays at the frozen tree `82fe9c4c`, and no build or validation is owed.
+
+**2. K17 bucket policy (commit bc2cc5be2).** `Donate.buckets.json` now has one merge group: Memory
+Lapse, Thoughtseize, Toxic Deluge and Innocent Blood. The four K18 `keep_apart` pairs (Deluge/Seize,
+Deluge/Lapse, Blood/Seize, Blood/Lapse) were removed because every one names two cards now in the same
+bucket. That Persecutor-removal separation is exactly what the user's merge gives up. Abyssal
+Persecutor keeps its own bucket. Policy SHA
+`1a406e2a7c36a68ddc8077dcc0b112628b02140519b6183ae9de5eb0ca1eba4b`.
+
+Discovery used the canonical `discover_k` (not `main()`) with `play=value_play` (no target_depth, so the
+built-in PLAY d5/b20 discovery), under `build/heavy.lock` with `MTG_RSS_CAP_GB=17`, all 32 cores, and
+`MTG_HEURISTIC_DEFAULTS_FILE` pinned to this worktree. The frozen PGO `mtg-analyze` `01eacbfd...` was used.
+- Pass 1 (12m45s, max RSS 3.68 GB): play digest `b014e081cca066fc`, which is identical to the K18
+  discovery. It found 20 raw buckets (745 s) and the force-merge gave 17. The engine K guard then refused
+  (rc 1) because the profile still recorded K18, so `discover_k` returned None. It wrote the gencache
+  (SHA `e0efc378...`).
+- Pass 2 (21 s, cache hit, `MTG_KEEP_ACCEPT_K=1` as the guard instructs): `discovery-only: K=17`, rc 0.
+  Classes: [0] Bloodstained Mire/Flooded Strand/Polluted Delta, [1] Watery Grave, [2] Abyssal Persecutor,
+  [3] Treasure Cruise, [4] Swamp, [5] Puca's Mischief, [6] Preordain, [7] Ponder, [8] Memory Lapse/
+  Thoughtseize/Toxic Deluge/Innocent Blood, [9] Island, [10] Illusions of Grandeur, [11] Gitaxian
+  Probe, [12] Drowned Catacomb, [13] Donate, [14] Dimir Aqueduct, [15] Dig Through Time, [16]
+  Brainstorm. The cache `policy_fp` is `merge|Innocent Blood|Memory Lapse|Thoughtseize|Toxic Deluge`
+  (no apart rules).
+- `write_expected_buckets(profile, 17)` changed only that field. `value_play` is now
+  `{expected_buckets 17, mull_gen_depth 1, mull_gen_budget_ms 1}`, and the rest of the profile is
+  byte-identical. Profile SHA `0d41337f6e5d2c6d9ac338a62d54f1cdb1c7d318d1cea8abaeec2a598b5e9afc`.
+- Receipts: `logs/donate-k17/` (driver scripts, both passes' output and result.json).
+
+**3. Readiness.** `suite_gate.py --require decks/Donate` reports ok (key `donate`). The goldfish check
+reports ok. No journal exists in this deck path, so there is nothing to copy aside. The profile holds
+the d1/b1 pair, so the settings screen is skipped. `HEAD:src` is `82fe9c4c` with `src/` clean. The
+official PGO images were copied from the K18 build volume into this worktree's `build/PGO` (`build` is a
+symlink to `/workspaces/MagicDeckTester/build/offmount/worktrees/donate-k17-20261219-claude`) and
+rehashed: `mtg` b1dd92c0..., `mtg-analyze` 01eacbfd..., SRC_TREE 82fe9c4c. `harness_pgo_fresh` is true,
+so `harness_pgo_ensure` will not build. There is no K17 `recommend` scout. The K18 probe cannot carry
+over (different K), and `mullgen.sh run` does not require a scout.
+
+**Launch (parent, when the box is free).** Run from this worktree under the heavy lock:
+
+    cd /workspaces/MagicDeckTester/.claude/worktrees/donate-k17-20261219-claude
+    flock /workspaces/MagicDeckTester/build/heavy.lock env MTG_RSS_CAP_GB=17 \
+      MTG_HEURISTIC_DEFAULTS_FILE=$PWD/src/ai/data/heuristic_defaults.env \
+      bash scripts/mullgen.sh run decks/Donate fast
+
+`MTG_HEURISTIC_DEFAULTS_FILE` is REQUIRED. Without it the PGO binary resolves the defaults file
+through its compiled-in source dir, which is the PRIMARY checkout's `heuristic_defaults.env`. That file
+currently carries `MTG_STUFFY_ESCAPE_SCRY_LAST=1` and two other lines, where the frozen tree has none, so
+generation would not run on the frozen play identity. Logs: `logs/Donate_mullgen/` (gen.log,
+VALIDATION.txt). The gencache's discovery fingerprint is the d5/b20 discovery digest. Generation's d1/b1
+config digest differs (K18: `7923f378bab85c02`), so expect a ~12-13 min re-discovery at start, with the
+K guard checking for 17.
+
 
 ### Latest user authorization — December17,12:44UTC
 
