@@ -14,6 +14,12 @@ Exsanguinate; Nirkana's {B}: +1/+1 is a second mana sink; extort drains per spel
 
 ## Checkpoint (update after every milestone)
 
+- 2026-12-19 21:15 UTC (coordinator): LANDED cc705f267 on phase-1-2-deck-analyzer (full smoke 311/311 passed, makespan
+  119 min; check_gt_logs 1798/0/0; lease held 19:06-21:11). Windows CI run 50540237245 watched in background
+  (logs/shades/ci-5054.log). VALUE LEAF STARTED 21:11 UTC: `valueleaf.sh run decks/Shades`, PID 1949481
+  (logs/shades/valueleaf.pid), log logs/shades/valueleaf.log, queue logs/vlq_shades (fresh; FROZEN at cc705f267,
+  src-tree 9e8274ee25dc, PGO engine). Next slow-box join not before 01:11 UTC 12-20. After the leaf: the wasted-ritual
+  fold + the USER's cleanup discard order + a SOLVE_CHARGE_W play-setting A/B (one batch).
 - 2026-12-19 ~19:20 UTC (coordinator): LANDING IN PROGRESS. push_queue join -> at the HEAD at once; branch already on
   origin/phase-1-2-deck-analyzer (63 ahead, 0 behind; no rebase). landing_scope: SCOPE full (CMakeLists.txt). Running
   under `push_queue.py hold` (PID in logs/shades/land-hold.pid, log logs/shades/land-hold.log):
