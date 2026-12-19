@@ -180,6 +180,18 @@ Integrator #4 (Aether Channeler), 2026-12-18:
     the base continuation (ctt -1) and the game played T7 (fixture `two_casts_bird_bird` under the WIP). Not root-caused;
     suspects: the state-keyed continuation-list memo (`BpEnumEntryFor`) ignoring the outer pin while tuple emission reads
     it (`inh_k`), or a rank remap between the scoring apply and the recording apply. Owed a fix in its own slice.
+    **FIX COMMITTED `8712e0c5e`, root-caused (a rank remap at the BP-node / prefix resume), but its d3 validation is
+    BLOCKED by item 28** (the Venser emblem's per-cast cross product, now searched inside continuations, OOMs gi 6).
+    See "Fix for item 25" below.
+28. **FOUND (fix 25 validation, cap abort at d3 b20): the Venser emblem's per-cast tuple is an eager cross product.**
+    `VenserEmblemAxisWidth` gives every emblem instance a digit over EVERY permanent (w = 15-26 late), and the uniform
+    emitter builds all w^m tuples (m = casts x emblems) as Plan clones. Since fix 25 those clones are live inside
+    breakpoint continuations, so each is a distinct BP-node child with its own recursion (before, all but the base were
+    post-apply duplicates). Seed 9007 gi 6 (no Venser in the real game; the search's T7/T8 lookahead after a
+    hypothetical -8): continuation fans of up to 17,575 clones (26^3 - 1) inside the first 3 GB, then a jump past 10 GB
+    in ~30 s (a 4-5 instance fan: 26^4 = 457k, 26^5 = 11.8M clones). The same cross product exists at plan level since
+    int#3 (a plan with 3+ casts under an emblem). Owed: a structural fix (per-cast sequential or lazy emblem search, or a
+    sound emblem-target fold); not built in this slice -- see the decision list in "Fix for item 25".
 26. **FOUND (check failure at d5 b40): in-window unpinned end-step decisions in the kill-only boundary probe.**
     `KillOnlyBoundaryEndsGame` -> `CrossEndsThisTurn` crosses one UNFANNED copy for every deck without a crossing land,
     so end-step blink targets and a blinked Channeler's ETB modes take the front (census searched-frame 8,557, all in
@@ -517,6 +529,70 @@ all 700 game-log JSONs IDENTICAL (byte-for-byte after removing the `runId` times
   Displacer Flicker, Sea Creatures, Hydras, Accomplished Alchemist, Gods, Boars): full game logs identical except `runId`.
   Outputs `build/scratch/flicker/fix2627/`, `build/scratch/flicker/int4d/spot-fix{base,new}/`; handoff
   `logs/flicker/fix2627-handoff.md`.
+
+### Fix for item 25 (2026-12-19, commit `8712e0c5e`)
+
+**Root cause of the T6-scored / T7-played mismatch** (reproduced on the int#4d WIP rebuilt on `0dfe2d8f9`, fixture
+`two_casts_bird_bird`, traced with a per-instance pick print). The committed line was `Channeler (tuple Bird) | bp k0`
+(k0 = the base continuation, which inherits the outer tuple's remaining digits). Its score came from the BP NODE: a
+node child is re-applied from the pend SNAPSHOT (`BpPrefixSnap`, `ApplyPlanDirect(..., &node_snap)`), and that apply's
+entry guard `_sctt` re-installed the plan's tuple at the SNAPSHOT's ordinal (1, after Channeler 1 fired) instead of the
+ordinal the full apply installed it at (0). So the resumed tail re-read the tuple from digit 0: Channeler 2 took digit 0
+(Bird) in the scoring, while the executor's full replay of the same line read digit 1 (the front, Draw). Neither memo
+suspect was the cause; it was a rank remap between the scoring (resumed) apply and the recording/executor (full) apply.
+The same remap applies to the wave loop's prefix resume (non-pending capture).
+
+**The fix** (all in `8712e0c5e`):
+- `ContPins::cast_trigger` (int64) + `ContPinsOf` + `ContPinScope` install the continuation's OWN tuple at its own
+  ordinal (digit 0 = its first instance), in every continuation scope of both worlds (ContPinFrame in the rollout, the
+  record replay and both breakpoint routes in the executor). This is item 25 proper: the continuation tuple variants
+  `AppendSubdecisionAxes` already emitted (`cont_axes_only`) were inert duplicates of the base continuation.
+- `BpPrefixSnap::pin_ctt_base`: both capture sites record `g_cast_trigger_target_pin_base`; the resume restores it when
+  the plan carries its own tuple (`_sctt` active, so its dtor restores the outer base). This is the mismatch fix.
+- `BuildBreakpointKey` folds the live cast-trigger pin (raw value + the cursor since its install) while > 0, exactly the
+  landfall-policy precedent: the continuation list's base entry plays the outer pin's remaining digits and the emitter
+  skips that inherited tuple, so a list derived under one outer pin must not be served under another (BpEnumEntryFor).
+  The raw value also covers the Ulamogs' flat read.
+- No search of one digit at two levels: a plan's tuple counts only its own casts' instances; a continuation's tuple
+  only the continuation's. The WIP's sequential Channeler search (option B) and its `all_tuples` emission are NOT in
+  this fix (option B was superseded by the USER's Draw + Bird ruling; the key fold replaces `all_tuples`).
+
+**Validation.**
+- Build clean; `test/scenarios.sh` **824/824**. New fixture `flicker_channeler_continuation_bird` (Panharmonicon;
+  Channeler A's instances Bird + bounce Channeler B, B recast in the site-10 continuation needing Bird + Bird; needs
+  `MTG_UNPRUNE=channelerbounce`): `0dfe2d8f9` **T7 (FAIL)**, fix **T6 (PASS)**. On the int#4d WIP rebuilt with the fix,
+  `two_casts_bird_bird` goes T7 -> T6 (committed continuation `bp_choice=1`, the ctt-17 entry, replayed under its own pin
+  at base 1).
+- Flicker 40 games seed 9001 d3 b20, 8 threads, cap 12 GB, `MTG_FD_ORACLE=1 MTG_ENDSTEP_BLINK_STATS=1`: **ABORTED by the
+  RSS cap** (12.9 GB, gi 6 and gi 25 in flight; item 28). The 38 finished games: **0 `[fd-diverge]`**, win turns
+  identical game for game to `fix2627/new-d3`; full logs differ in gi 15 and gi 30 (same win turn); units move in most
+  games both ways (gi 5 224,064 -> 276,132; gi 21 2,243,557 -> 1,820,307; gi 26 41,077 -> 12,509). No census line (the
+  process aborted). d5 b40 not run (it would hit the same wall).
+- Single games, 1 thread: gi 25 (seed 9026) wt 7, 3,801,114 units (was 3,803,620), 158 MB, census searched-frame 0,
+  overflows 0. gi 6 (seed 9007): **> 10 GB at 2:54** (was 293 s / 1.98 GB / 3,372,023 units).
+- Isolation on gi 6 (temporary env toggles, not committed; cap 4 GB): the continuation-pin install OFF (snapshot base +
+  key fold ON) = wt 7, 3,371,955 units, 1.94 GB, 5:08 -- the baseline; key fold OFF or snapshot base OFF (pin ON) both
+  exceed 4 GB. So the cost is entirely the newly searched continuation tuple, and it is the Venser emblem (a census of
+  the continuation fans: 1,069 one-instance, 169 two, 18 three, 49 four-instance fans in the first 3 GB, the big ones all
+  with an emblem; Channeler-only fans add at most 8 clones).
+- gi 5 rollout stats (pin on vs off): node children 546 -> 742, interior nodes 5,603 -> 25,852, continuation derivations
+  23,844 -> 30,920, units 223,974 -> 276,132, wt 5 both.
+- Spot-check vs `0dfe2d8f9` (`mtg.fix3`), 100 games each, seed 5101, d3 b20, `--ignore-play-profile`, full game logs
+  compared ignoring `"runId": ...`: **Boars, Sea Creatures, Melira Pod, Eldrazi Displacer Flicker: identical** (avg 4.76,
+  5.67, 4.62, 4.15). Ulamog decks (the key fold's raw-pin part): **Keep Mana, Blood Sun, Unpredictable Cyclone:
+  identical** (5.81, 5.35, 4.77); **Extra Turns: 1 game moved, gi 92, win turn 4 -> 4** (a third Walk the Aeons cast in
+  the T4 main; the only change that can reach a deck without a tuple card is the key fold, i.e. a continuation list now
+  derived under its own live Ulamog pin rather than served from another pin's entry). Avg 4.76 -> 4.76.
+  Outputs: `build/scratch/flicker/fix25/` (spot-new, spot-ubase, spot-unew, oracle-d3, big, diag-g6-d3, g5stats, g6dbg).
+
+**Open (item 28, a decision for the parent / USER):** the fix is complete and sound, but it makes the search honour every
+Venser-emblem target of every continuation cast, and the emblem's eager w^m fan makes that unaffordable in gi 6. Options:
+(a) search each cast's emblem target sequentially (at its own cast, as int#4d's option B did for Channeler) or lazily, so
+the cost is a tree over the casts actually reached, not a product; (b) a sound emblem-target collapse (e.g. tighten the
+width from permanents to identity classes -- sound, but only trims clamped duplicates); (c) a goldfish target fold for the
+emblem (opponent lands / opponent creatures as classes) -- LOSSY-in-principle (Soulherder counts creature exiles; a lock
+win can count lands), so USER-owned and PROVISIONAL like item 20. Until one lands, `8712e0c5e` cannot pass the 40-game
+d3 / d5 Flicker validation at 8 threads under the 12 GB cap.
 
 ## Approved deferrals
 
