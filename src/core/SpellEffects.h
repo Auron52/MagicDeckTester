@@ -42200,7 +42200,8 @@ inline std::vector<int> EndStepBlinkOptions(const GameState& s, const EndStepBli
     if (opts.size() > 1)
     {
         std::vector<int> pv = opts;
-        ResolveProvider(s).EndStepBlinkOptions(s, s.active_player_index, snap.src[j], pv);
+        ResolveProvider(s).EndStepBlinkOptions(s, s.active_player_index, snap.src[j], pv,
+                                                 static_cast<int>(snap.src.size() - j - 1));
         if (!pv.empty()) { opts.swap(pv); }
     }
     auto rep_of = [&reps](int num) -> const Rep* { for (const Rep& r : reps) { if (r.num == num) { return &r; } } return nullptr; };

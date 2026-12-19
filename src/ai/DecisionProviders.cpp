@@ -10502,13 +10502,22 @@ static bool FlickerExilePays(const GameState& s, int controller, const Permanent
     }
     return false;
 }
+// MTG_FLICKER_WATCHER_FIRST=1 (A/B selector for a proposed AMENDMENT, default OFF -- the USER's tier rule stands):
+// with a LATER end-step blink trigger still to resolve, a paying exile-payoff watcher target (a Soulherder, while
+// another one is on our side) is offered beside the tier-1 targets. The USER, 2026-12-19: "Of course if you have
+// multiple flickers that is where multiple even of the same type are relevant, since you can pick one and then the
+// other." Blinked FIRST, the watcher returns in time to count the later trigger's blink (Flicker 40-game gi 4: A blinks
+// the fresh Soulherder B, then B blinks Wall of Omens -- two exiles seen instead of one); blinked last it would lose
+// what the earlier blinks gave it, so only an earlier ordinal needs it.
+static bool FlickerWatcherFirstOn() { static const bool on = EnvOn("MTG_FLICKER_WATCHER_FIRST"); return on; }
 void DecisionProvider::EndStepBlinkOptions(const GameState& s, int controller, int source_num,
-                                           std::vector<int>& opts) const
+                                           std::vector<int>& opts, int later_triggers) const
 {
     (void)source_num;
     if (DecisionUnpruned(UnprunedGate::FlickerTier) || HumanPlayActive()) { return; }
     std::vector<int> tier(opts.size(), 0);
-    std::vector<bool> pays(opts.size(), false);
+    std::vector<bool> pays(opts.size(), false), first(opts.size(), false);
+    const bool watcher_first = later_triggers > 0 && FlickerWatcherFirstOn();
     int best = 4;
     for (std::size_t i = 0; i < opts.size(); ++i)
     {
@@ -10519,11 +10528,16 @@ void DecisionProvider::EndStepBlinkOptions(const GameState& s, int controller, i
         tier[i] = FlickerTargetTier(s, controller, *q);
         pays[i] = tier[i] > 1 && FlickerExilePays(s, controller, *q);
         if (tier[i] == 1 || pays[i]) { best = std::min(best, tier[i]); }
+        if (watcher_first && pays[i] && !q->def_absent)
+        {
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(q->card);
+            first[i] = d != nullptr && d->params.creature_exiled_self_counters > 0;
+        }
     }
     std::vector<int> kept;
     for (std::size_t i = 0; i < opts.size(); ++i)
     {
-        if (opts[i] == kEndStepBlinkDeclineOption || tier[i] == 1 || (tier[i] == best && pays[i]))
+        if (opts[i] == kEndStepBlinkDeclineOption || tier[i] == 1 || (tier[i] == best && pays[i]) || first[i])
         { kept.push_back(opts[i]); }
     }
     if (!kept.empty()) { opts.swap(kept); }

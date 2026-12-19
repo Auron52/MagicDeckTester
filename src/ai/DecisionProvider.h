@@ -667,7 +667,11 @@ public:
     // itself." Each target's FlickerTargetTier: tier-1 targets are offered as usual; tier-2 ones only when no tier-1
     // target is in the list AND the exile pays (an exile-payoff watcher other than the target, e.g. a Soulherder, is on
     // our battlefield); tier-3 ones only when neither tier 1 nor tier 2 is in the list and the exile pays. Decline stays.
-    virtual void EndStepBlinkOptions(const GameState& s, int controller, int source_num, std::vector<int>& opts) const;
+    // `later_triggers`: how many end-step blink triggers of this end step resolve AFTER this one (the
+    // MTG_FLICKER_WATCHER_FIRST amendment selector, default OFF: with a later trigger left, a paying exile-payoff
+    // WATCHER target is offered beside tier 1 -- blinked first, it is back in time to count the later blink).
+    virtual void EndStepBlinkOptions(const GameState& s, int controller, int source_num, std::vector<int>& opts,
+                                     int later_triggers = 0) const;
     // FlickerTargetTier -- the tier of `q` as a flicker target (end-step blink, Venser's +2): FlickerStaticTier
     // (SpellEffects.h: 1 normal, 2 low, 3 worst; card data) LIFTED TO 1 by the free-turn LOCK CARVE-OUT (USER
     // 2026-12-19, "If the slime can get the extra turn that might be an actual use case for flickering Reflector Mage
