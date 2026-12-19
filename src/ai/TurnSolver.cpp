@@ -130707,8 +130707,12 @@ static void AugLeakTracePlan(const char* where, const GameState& st, int depth, 
 }
 bool augview::Split()
 {
-    static const bool on = augallow::SwitchOn() && manasolve::play::AugmentOn();
-    return on && g_unbudgeted_play == 0;
+    // AugmentOn() is a PER-JOB lever (heurarm::Flag over MTG_MANA_SOLVER_AUGMENT), so it is read on every call and never
+    // latched: a process-wide `static const` of it took the first game's value for the whole batch, and in a mixed
+    // batch every original-arm game after an A game took the split enumeration (90 of 69,000 original games of block
+    // 1542000 left the original's digest; all 90 return to it alone). Only the process-wide switch is latched.
+    static const bool sw = augallow::SwitchOn();
+    return sw && manasolve::play::AugmentOn() && g_unbudgeted_play == 0;
 }
 bool augview::SplitLists() { static const bool v = EnvOn("MTG_AUG_SPLIT_LISTS", true); return v; }
 bool augview::SplitPlayout() { static const bool v = EnvOn("MTG_AUG_SPLIT_PLAYOUT", false); return v; }
