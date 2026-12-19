@@ -6081,7 +6081,7 @@ inline std::atomic<long long> g_bp_lists{0}, g_bp_avoided{0}, g_bp_verified{0}, 
 inline std::atomic<long long> g_ctt_fans{0};   // kFanCastTrigger fans held lazily (MTG_BLOODSUN_LAZY_CTT)
 // The tutor-pin axis emitted as fans at its source (MTG_PB_LAZY_TUTOR_FAN): fans, the clones they stand for, and
 // the fans a later axis needed whole (TutorFanBarrier, materialised mid-axes).
-inline std::atomic<long long> g_tut_fans{0}, g_tut_avoided{0}, g_tut_barrier{0};
+inline std::atomic<long long> g_tut_fans{0}, g_tut_avoided{0}, g_tut_barrier{0}, g_dig_barrier{0};
 inline std::atomic<long long> g_run_checked{0}, g_run_entries{0}, g_run_bad{0}; // exact permutation verifier
 struct Dump
 {
@@ -6098,7 +6098,10 @@ struct Dump
                      g_bp_lists.load(), g_bp_avoided.load(), g_m2_lists.load(),
                      g_bp_verified.load(), g_bp_verified_n.load(), g_bp_bad.load());
         if (g_ctt_fans.load() != 0)
-        { std::fprintf(stderr, "[pb-lazy-cands] cast-trigger fans held lazily=%lld\n", g_ctt_fans.load()); }
+        {
+            std::fprintf(stderr, "[pb-lazy-cands] cast-trigger fans held lazily=%lld (materialised for the dig axis=%lld)\n",
+                         g_ctt_fans.load(), g_dig_barrier.load());
+        }
         if (g_tut_fans.load() != 0)
         {
             std::fprintf(stderr, "[pb-lazy-cands] tutor fans at source=%lld clones_not_materialised=%lld"
@@ -117149,12 +117152,9 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
         const bool dg_choice = DigSearchedChoiceOn();
         if (dg.Any())
         {
-            std::vector<TurnSolver::Plan> extra;
-            const std::size_t n_all = all.size();
-            for (std::size_t i = 0; i < n_all; ++i)
+            // Base plans only -- one axis at a time, so cost stays additive (tutor's rule).
+            auto dig_twins = [&](const TurnSolver::Plan& p)
             {
-                const TurnSolver::Plan& p = all[i];
-                // Base plans only -- one axis at a time, so cost stays additive (tutor's rule).
                 if (p.scry_choice >= 0 || p.bp_choice >= 0 || p.tutor_choice >= 0
                     || p.etbdig_choice >= 0 || p.lackey_choice >= 0 || p.ponder_choice >= 0 || p.putback_choice >= 0 || p.looktake_choice >= 0
                     || p.discard_choice >= 0 || p.vial_charge_choice >= 0
@@ -117164,8 +117164,32 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                     || p.attack_attach_choice >= 0 || p.attack_reanimate_choice >= 0 || p.attack_choose_mode_choice >= 0 || p.combat_dig_choice >= 0
                     || p.saga_target_choice >= 0 || p.grace_choice >= 0 || p.upkeep_gy_reanimate_choice >= 0 || p.demon_trigger_choice >= 0 || p.saga_ch1_choice != -1
                     || !p.sac_pins.empty() || p.tapmode_choice != 0
-                    || p.freshmode_choice != 0) { continue; }
-                if (!DigOfferCovers(dg, p)) { continue; }
+                    || p.freshmode_choice != 0) { return false; }
+                return DigOfferCovers(dg, p);
+            };
+            // MTG_PB_LAZY_CANDS: the filter above does not read cast_trigger_target_choice, so in the eager list every
+            // cast-trigger target clone (kFanCastTrigger, the Triple Triad / Blood Sun lazy fan) whose base is covered
+            // gets its own no-dig twin. A lazily held fan is invisible to the loop below, so the lazy list lost those
+            // twins (and its entries their end-of-axes "2" mark): Triple Triad seed 2215001 gi0 T5, eager 398 vs lazy
+            // 208 (MTG_PB_LAZY_CANDS_VERIFY). Materialise first when some fan's prototype passes -- an entry passes
+            // exactly when its prototype does: every fan kind held here varies one field the filter either skips on
+            // (tutor / put-back / Ponder: the prototype is skipped like each entry) or never reads (cast-trigger).
+            if (pb_lazy != nullptr && pb_lazy->active)
+            {
+                for (std::size_t f = 0; f < pb_lazy->protos.size(); ++f)
+                {
+                    if (!dig_twins(pb_lazy->protos[f])) { continue; }
+                    pblazycands::g_dig_barrier.fetch_add(1, std::memory_order_relaxed);
+                    axes_materialize(__LINE__);
+                    break;
+                }
+            }
+            std::vector<TurnSolver::Plan> extra;
+            const std::size_t n_all = all.size();
+            for (std::size_t i = 0; i < n_all; ++i)
+            {
+                const TurnSolver::Plan& p = all[i];
+                if (!dig_twins(p)) { continue; }
                 // The deck's offer: the no-dig twin (0), plus dig-while-affordable (1) for an opt-in.
                 const int grp = dg_choice ? NextDigGroup() : 0;
                 AppendDigSiblings(dg, p, extra, grp);
