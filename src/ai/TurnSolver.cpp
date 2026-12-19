@@ -2259,7 +2259,11 @@ inline thread_local long long t_wm = 0, t_acc = 0;
 // the priced allowance alone, so A's certification is billed to A's allowance like the rest of A's work. Read
 // nowhere else, so with the lever off it changes nothing.
 inline thread_local long long t_obs = 0;
-inline long long Meter() { return workctr::t_priced + t_obs; }
+// Priced work A's allowance-side work did (an allowance scope's subtree, a split enumeration's delta walk, the compound
+// sidecar), moved off workctr::t_priced when that work closes (augmeter below) so the base's priced ceiling never sees
+// it. Kept here so the priced allowance still bills it: Meter() is continuous across the move.
+inline thread_local long long t_aug = 0;
+inline long long Meter() { return workctr::t_priced + t_obs + t_aug; }
 inline void Open() { t_wm = Meter(); t_acc = 0; }
 // Units' worth of the priced work since the watermark, plus n charged units at their interior price.
 inline long long Take(long long n)
@@ -2274,12 +2278,56 @@ inline long long Take(long long n)
     return u;
 }
 }
+// A'S PRICED WORK STAYS OFF THE BASE'S PRICED METER (MTG_AUG_ALLOWANCE, budgeted split games). The allowance leaves the
+// base's UNITS where the original engine has them (SearchBudget::EnterAllowance), but A's work -- above all the delta
+// walk, which charges no units -- still counted into workctr::t_priced, the meter of the base's per-decision priced
+// ceiling (MTG_DECISION_PRICED_X), the cache-replay headroom checks and the P18 priced cap. The ceiling then tripped
+// mid rollout pass, the pass rolled back and a worse line was committed: Hinata 1543458 / 1544019 and Blood Sun
+// 1545533 lost outright at play settings, each played exactly like the original with the ceiling off
+// (build/scratch/mana-proto-a/losses/report.md). So the thread's outermost A-side region snapshots the meter (t_n,
+// t_replayed, t_priced) and puts it back on close, as ObserverIsolationScope does, moving the priced delta to
+// augprice::t_aug where MTG_AUG_ALLOWANCE_PRICED_NS still bills it to A's allowance. Inside the region the meter still
+// counts A's work, so A's own subtree stays bounded by the decision's priced ceiling (its headroom left by the base).
+// A RE-PRICING: it exists only in a budgeted game with A's allowance live (augview::Split / augallow::Live), is never
+// reached with A off, and removes no line -- every A line is still bounded only by the allowance, which grows with the
+// budget. pricedbudget's watermark (MTG_PRICED_BUDGET) is pulled back to the restored meter: the work done inside was
+// billed (or is A's), and a watermark above the meter would read as a new game.
+namespace augmeter
+{
+inline thread_local int t_depth = 0;
+struct Saved { long long n[workctr::kKinds], rep[workctr::kKinds], priced; };
+inline thread_local Saved t_saved;
+inline void Open()
+{
+    if (t_depth++ > 0) { return; }
+    for (int k = 0; k < workctr::kKinds; ++k) { t_saved.n[k] = workctr::t_n[k]; t_saved.rep[k] = workctr::t_replayed[k]; }
+    t_saved.priced = workctr::t_priced;
+}
+inline void Close()
+{
+    if (--t_depth > 0) { return; }
+    const long long d = workctr::t_priced - t_saved.priced;
+    if (d > 0) { augprice::t_aug += d; gamework::t_allow_moved_ns += d; }
+    for (int k = 0; k < workctr::kKinds; ++k) { workctr::t_n[k] = t_saved.n[k]; workctr::t_replayed[k] = t_saved.rep[k]; }
+    workctr::t_priced = t_saved.priced;
+    if (pricedbudget::t_wm > workctr::t_priced) { pricedbudget::t_wm = workctr::t_priced; }
+}
+struct Scope
+{
+    bool on;
+    explicit Scope(bool open) : on(open) { if (on) { Open(); } }
+    void Close() { if (on) { on = false; augmeter::Close(); } }
+    ~Scope() { Close(); }
+    Scope(const Scope&) = delete;
+    Scope& operator=(const Scope&) = delete;
+};
+}
 // After a charge of n units to `budget`: inside an open allowance scope, bill the priced excess to the allowance.
 static inline void AugPricedExtra(SearchBudget* budget, long long n)
 {
     if (!augprice::On() || budget == nullptr || budget->Unlimited() || !budget->InAllowance()) { return; }
     const long long u = augprice::Take(n);
-    if (u > n) { budget->ChargeAllowance(u - n); }
+    if (u > n) { budget->ChargeAllowance(u - n); gamework::t_allow_priced_units += u - n; }
 }
 static inline long long PricedUnits(SearchBudget* budget, long long n)
 {
@@ -130754,6 +130802,7 @@ struct AugAllowanceScope
         if (!aug_plan || !augallow::Live(budget)) { return; }
         b = budget;
         outer = !b->InAllowance();
+        augmeter::Open();   // A's priced work stays off the base's priced meter (see augmeter)
         if (augtrace::t_open++ == 0)
         {   // the thread's outermost scope: the game's allowance tally is the per-game meter's delta while any
             // scope is open, whichever budget objects the work charged (print-only; see [aug-allow])
@@ -130784,7 +130833,12 @@ struct AugAllowanceScope
     {
         if (b == nullptr) { return; }
         // The thread's outermost scope settles the priced work its charges did not bill (a delta walk charges nothing).
-        if (augprice::On() && augtrace::t_open == 1 && !b->Unlimited()) { b->ChargeAllowance(augprice::Take(0)); }
+        if (augprice::On() && augtrace::t_open == 1 && !b->Unlimited())
+        {
+            const long long u = augprice::Take(0);
+            b->ChargeAllowance(u);
+            gamework::t_allow_priced_units += u;
+        }
         if (d != nullptr) { (void)d->LeaveAllowance(); }
         (void)b->LeaveAllowance();
         if (--augtrace::t_open == 0)
@@ -130798,6 +130852,10 @@ struct AugAllowanceScope
                              gamework::t_used - augtrace::t_gw_at_open);
             }
         }
+        // Put the base's priced meter back BEFORE the exemption below reads it: the priced ceiling has tripped for the
+        // base only if the base's own work tripped it. A trip caused by A's work inside the scope cut A's subtree and
+        // nothing else, so the base's search counters are restored as for any untripped scope.
+        augmeter::Close();
         if (!outer) { return; }
         if (decisionwork::Exceeded() || decisionwork::PricedExceededQuiet() || gamework::Abandoned()) { return; }
         g_fs_trunc_events = trunc; budgetbind::t_binds = binds; g_condemn_drops = drops;
@@ -130858,6 +130916,9 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
         const long long credit_b = bill == cwb ? (cwb != nullptr ? cwb->Used() - cwb0 : 0) : (dec != nullptr ? dec->Used() - dec0 : 0);
         const long long credit_d = dec != nullptr ? dec->Used() - dec0 : 0;
         const AugAllowanceScope _aas(bill, augallow::Live(bill), credit_b, credit_d);
+        // The delta walk is A's even when no budget bills it (see augmeter). Declared AFTER the scope so it closes
+        // first: the scope's own close is then the outermost and restores the meter before its exemption reads it.
+        const augmeter::Scope _am(true);
         ++augtrace::t_open;   // A's side even without a budget (no shared store, A's own views)
         augview::t_frame = augview::kDelta;
         full = EnumeratePlansCoreBody(state, is_pre_combat);
@@ -134508,9 +134569,15 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
                 // through sidecar_best below, as before.
                 const bool aug_side = augview::Split() && augtrace::t_open == 0;
                 const long long gw_before = gamework::Used();
+                // Its priced work is A's too: it is kept off the base's priced meter (augmeter), as its units are refunded.
+                // Its nested allowance scopes are then not the thread's outermost, so the priced allowance's watermark is
+                // set here (MTG_AUG_ALLOWANCE_PRICED_NS): they bill the sidecar's own work, not the base's since the last scope.
+                augmeter::Scope am(aug_side);
+                if (aug_side && augprice::On()) { augprice::Open(); }
                 if (aug_side) { ++augtrace::t_open; }
                 const auto win = sidecar_probe(before + (sidecar_cap - sidecar_used));
                 if (aug_side) { --augtrace::t_open; gamework::t_allow_units += gamework::Used() - gw_before; }
+                am.Close();
                 const long long spent = budget->Used() - before;
                 sidecar_used += spent;
                 budget->Refund(spent);

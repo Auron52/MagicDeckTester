@@ -59,6 +59,9 @@ inline thread_local Cause     t_cause     = Cause::kNone;
 // augment allowance (outermost scopes), the outermost scopes opened, and the A-added plans not scored because the
 // allowance was spent. Reset by Begin. See SearchBudget::EnterAllowance.
 inline thread_local long long t_allow_units = 0, t_allow_scopes = 0, t_allow_refused = 0;
+// Also print-only: the priced work (ns) A's allowance-side work did that was moved OFF the base's priced meter
+// (workctr::t_priced; augmeter in TurnSolver.cpp), and the units MTG_AUG_ALLOWANCE_PRICED_NS billed to the allowance.
+inline thread_local long long t_allow_moved_ns = 0, t_allow_priced_units = 0;
 
 // ---------------------------------------------------------------- CALIBRATION-WINDOW PUBLICATION
 // A game whose cell is still CALIBRATING its relative ceiling (BatchRunner's CellCeiling) has no
@@ -173,6 +176,7 @@ inline void Begin(long long limit_units)
 {
     t_used = 0;
     t_allow_units = 0; t_allow_scopes = 0; t_allow_refused = 0;
+    t_allow_moved_ns = 0; t_allow_priced_units = 0;
     t_limit = limit_units > 0 ? limit_units : 0;
     t_abandoned = false;
     t_cause = Cause::kNone;

@@ -2808,9 +2808,11 @@ std::vector<BatchJobResult> BatchRunner::RunManifest(
                 static const bool s_allow_log = EnvOn("MTG_AUG_ALLOWANCE_LOG");
                 if (s_allow_log)
                 {
-                    std::fprintf(stderr, "[aug-allow] job=%s gi=%d units=%lld allow=%lld base=%lld scopes=%lld refused=%lld\n",
+                    std::fprintf(stderr, "[aug-allow] job=%s gi=%d units=%lld allow=%lld base=%lld scopes=%lld refused=%lld"
+                                 " moved_ms=%lld priced_bill=%lld\n",
                                  job.name.c_str(), global_gi, g_units, gamework::t_allow_units,
-                                 g_units - gamework::t_allow_units, gamework::t_allow_scopes, gamework::t_allow_refused);
+                                 g_units - gamework::t_allow_units, gamework::t_allow_scopes, gamework::t_allow_refused,
+                                 gamework::t_allow_moved_ns / 1000000, gamework::t_allow_priced_units);
                 }
                 if (s_esc_job_stats)
                 {
