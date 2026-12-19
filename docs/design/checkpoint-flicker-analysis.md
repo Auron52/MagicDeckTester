@@ -160,3 +160,6 @@ Ledger (full detail): `docs/design/analysis-Flicker.md`. Worktree `.claude/workt
 - Running: Venser attribution batch `build/scratch/flicker/p5/vrun.sh` -> `p5/v1/DONE` (5 arms x d3/d5; working tree
   holds TEMPORARY `MTG_XV_*` levers, must not ship). Agent perf pass 6 owns it: Venser breakdown + cuts, then tier work
   (arm H, Mage tier, carve-out (b), Birds-mana check), then cache-pricing fixes + fleet A/B. Handoff: `perf7-handoff.md`.
+- 22:30 UTC: Venser attribution batch `p5/v1` DONE. Perf pass 6 agent running an A/B batch `build/scratch/flicker/p6/ab1/`
+  (binary `p6/mtg.p6b`, 560 games, DONE marker `p6/ab1/DONE`); no commits yet. 2-hourly session-only status cron armed.
+  Open for USER: lock carve-out keep (default ON); deferrals 3-6, 8-13, 15, 16, 19, 21-23; cache pricing after fleet A/B.
