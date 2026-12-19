@@ -1578,7 +1578,7 @@ shades2hg_overnight_d5_s5005	12024
 shades2hg_overnight_d5_s6006	14840
 shades2hg_overnight_d5_s7007	14351
 shades2hg_regression_d5_s2002	16512
-shades2hg_smoke_d5_s1001	16727
+shades2hg_smoke_d5_s1001	16646
 shades_overnight_d0_s10010	1
 shades_overnight_d0_s4004	1
 shades_overnight_d0_s6006	1
@@ -1597,8 +1597,8 @@ shades_regression_d5_s2002	13930
 shades_regression_d5_s3003	15313
 shades_regression_d5_s30041	7976
 shades_smoke_d0_s1001	1
-shades_smoke_d3_s1001	7730
-shades_smoke_d5_s1001	13539
+shades_smoke_d3_s1001	7876
+shades_smoke_d5_s1001	13464
 shadowborn2hg_smoke_d3_s1001	22294
 shadowborn_overnight_d0_s10010	1
 shadowborn_overnight_d0_s4004	1
@@ -1820,7 +1820,7 @@ th_smoke_d3_s1001	5633
 th_smoke_d5_s1001	8317
 treefolk2hg_overnight_d5_s4004	16817
 treefolk2hg_regression_d5_s2002	15968
-treefolk2hg_smoke_d3_s1001	10110
+treefolk2hg_smoke_d3_s1001	10129
 treefolk_overnight_d0_s10010	1
 treefolk_overnight_d0_s4004	1
 treefolk_overnight_d0_s6006	1
