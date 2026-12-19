@@ -1172,6 +1172,10 @@ enum Slot : int
     DUEL_FETCH_DEFER,         // MTG_DUEL_FETCH_DEFER  DUEL-FETCH (USER 2026-12-20): on a duel side a fetch takes the BASIC and defers the shock dual when the colours the dual adds are covered elsewhere (board, a land in hand, a remaining fetch that can reach them) and those sources pay the hand's pips as well as the dual-now plan would, turn by turn (duelprov::DuelFetchDeferBasic). Duel only; goldfish byte-identical. DEFAULT OFF (a heuristic restriction: A/B + the USER's per-deck approval)
     EE_LANDDROP_P1,           // MTG_EE_LANDDROP_P1        Enchanted Evening DUEL land-drop prune, arm P1 (USER suggestion 2026-12-19; MEASUREMENT ONLY, adoption is the USER's): while EE holds a land and has made no land drop this turn (exceptions: an opponent with hand disruption, enough mana out), the no-land CAST plans are dropped (DecisionProvider::NoLandPlanDominated); the pure idle pass stays offered at every root. Default OFF
     EE_LANDDROP_P2,           // MTG_EE_LANDDROP_P2        ...arm P2: P1 AND the pure no-land idle pass is not offered while a land-drop plan is (DecisionProvider::LandDropBeforeIdlePass). CONFLICTS with the CLAUDE.md hard rule "DO NOTHING MORE IS ALWAYS AN OPTION" as worded: built only to measure, adoption is a USER question. Default OFF
+    DUEL_THREAT_ORDER,        // MTG_DUEL_THREAT_ORDER     duel E1 (docs/design/duel-threat-tiers-draft.md): an opposing permanent's ORDER as a removal target reads the OWNER's declared ThreatTier (DuelBase: O-Ring / Wave / ETB-removal / Sink targets, the unpinned picks, Force of Vigor sets). ORDER only. Default OFF (measurement)
+    DUEL_MER2,                // MTG_DUEL_MER2             duel MER2: Merfolk's islandwalk lords (and the Island-maker) lift to T0 while the remover controls an Island and such a lord is out. ORDER only (read through E1). Default OFF (measurement)
+    DUEL_MER3,                // MTG_DUEL_MER3             duel MER3 (PRUNE): while the owner declares an answer-first permanent (Merfolk: a lord, an Image copying one, the Island-maker), Oblivion Ring's and Parallax Wave's single-target OPPOSING targets are restricted to that class (own targets and the loop sweep untouched). Default OFF (measurement)
+    DUEL_MER4,                // MTG_DUEL_MER4             duel MER4 (Merfolk's own side): islandize-target ORDER (Spreading Seas host, kicked Tide Shaper): an opposing land enchanted by Utopia Sprawl first, then an opposing W-producing dual, then the rest. ORDER only. Default OFF (measurement)
     COUNT
 };
 
@@ -2288,6 +2292,10 @@ inline const char* Name(int slot)
         "MTG_DUEL_FETCH_DEFER",
         "MTG_EE_LANDDROP_P1",
         "MTG_EE_LANDDROP_P2",
+        "MTG_DUEL_THREAT_ORDER",
+        "MTG_DUEL_MER2",
+        "MTG_DUEL_MER3",
+        "MTG_DUEL_MER4",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).

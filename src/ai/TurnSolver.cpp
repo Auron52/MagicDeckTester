@@ -47195,6 +47195,12 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             // Never under human play (the viewer's order is the battlefield's).
             if (def.params.is_land_aura && def.params.land_aura_sets_island && !HumanPlayActive())
             { OrderLandHateHosts(state, state.active_player_index, aura_hosts); }
+            // MER4 (duel-threat-tiers-draft.md): a deck refinement of the islandize host ORDER, run AFTER the WP-B partition
+            // (a stable reorder). The provider may only reorder; every legal host stays a variant. Base / lever off: no
+            // reorder. Never under human play.
+            if (def.params.is_land_aura && def.params.land_aura_sets_island && aura_hosts.size() > 1
+                && !HumanPlayActive())
+            { ResolveProvider(state).IslandizeHostOrder(state, state.active_player_index, aura_hosts); }
             // SAME-TURN KAROO HOST (Bruna sweep D, seed 77001 T2). On the deferred-karoo branch the
             // karoo is not on the battlefield at enumeration (the apply plays it after the casts), so
             // "Wild Growth -> the Azorius Chancery played this turn" was inexpressible at any budget:
@@ -49058,6 +49064,8 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             // the legal opposing nonland permanents (FoldedTargetNumbers; the k-th Sink in hand names the k-th
             // class member). Before 2026-12-20 every target was emitted but the signatures had no key for it, so
             // the dedup kept the FIRST emitted and the search never compared targets (a greedy pick: duel deal 077).
+            // The opposing targets are first put in the provider's threat ORDER (E1, duel-threat-tiers-draft.md: the owner's
+            // declared tiers; base / lever off: battlefield order, unchanged); the fold keeps first-member order.
             std::vector<int> bounce_idx;
             for (int bi = 0; bi < static_cast<int>(state.battlefield.size()); ++bi)
             {
@@ -49067,6 +49075,8 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                 if (!SpellCanTargetPermanent(state, state.active_player_index, target)) { continue; }
                 bounce_idx.push_back(bi);
             }
+            if (bounce_idx.size() > 1)
+            { ResolveProvider(state).ThreatOrderTargets(state, state.active_player_index, bounce_idx); }
             const int bounce_rank = HandFamilyRank(ap, i, [](const CardDefinition& kd)
                                                    { return kd.params.bounce_opponent_nonland_permanent; });
             for (int tnum : FoldedTargetNumbers(state, bounce_idx, bounce_rank))

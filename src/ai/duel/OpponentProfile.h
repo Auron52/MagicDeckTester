@@ -28,10 +28,17 @@
 #include <utility>
 #include <vector>
 
+class DecisionProvider;
+
 namespace duelprov
 {
 struct OpponentProfile
 {
+    // The opponent's duel class (the interned probe instance SelectDuelProvider asks for its lock pieces): the OWNER
+    // of the permanents a threat-tier read asks (DecisionProvider::ThreatTier, duel-threat-tiers-draft.md E1). Set by
+    // SelectDuelProvider; nullptr = no declaration (every permanent untagged). Process-lifetime (interned).
+    const DecisionProvider* threat_owner = nullptr;
+
     bool has_sweepers = false;
     bool exile_removal = false;
     bool small_creatures = false;

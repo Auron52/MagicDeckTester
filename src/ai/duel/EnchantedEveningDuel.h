@@ -11,6 +11,13 @@ public:
     const char* DuelName() const override;
     bool IsLockOrComboPiece(const CardDefinition& def) const override;
     int DefenderPermanentValue(const GameState& s, int owner, int perm_index) const override;
+    // E1 (docs/design/duel-threat-tiers-draft.md section 1, with the USER's Q-B amendment: the lone Sterling Grove is a
+    // T0 target): this deck's OWN threat tiers, read by the opponent (DuelBase, MTG_DUEL_THREAT_ORDER).
+    int ThreatTier(const GameState& s, int perm_index) const override;
+    // E1 consumer: Force of Vigor's target SETS in the opponent's declared tier order (MTG_DUEL_THREAT_ORDER; ORDER only,
+    // after the goldfish provider's own-target restriction). Off: the provider's answer unchanged.
+    void DestroyUpToArtEnchTargetOptions(const GameState& s, int controller,
+                                         std::vector<std::vector<int>>& options) const override;
     // USER 2026-12-11 Q2 ("Always sweep makes sense for any opponent creatures."): the loop sweep is never held while
     // the opponent controls a creature our Wave can target (DecisionProvider.h; the creature check is at each site).
     bool DuelAlwaysSweepsCreatures() const override { return true; }
