@@ -215,6 +215,73 @@ pin-only axes) as fans at the source keeps the list identical through `CandSeq`,
 twin and the soulbond twins already do. Second target: the core lists of 300-475K plans, by streaming the
 enumeration or interning action sequences instead of holding a vector of actions per plan.
 
+### (A) memory: lazy tutor fans at the source (2026-12-19, commits 9c3e91390 + b700bfa6c)
+
+**What changed.** The tutor index axis now emits one `kFanTutorRun` fan per tutored plan (prototype + pick codes)
+whenever the caller requests a lazy layout, instead of copying one full Plan per pick and compacting at the end
+(`MTG_PB_LAZY_TUTOR_FAN`, default ON; `=0` restores the eager clones). Every later axis whose base-only filter does not
+skip `tutor_choice` calls a barrier first, inside its own gates. The barrier materialises the layout only when some
+tutor fan's prototype passes that axis's filter. A clone passes exactly when its prototype does, because they differ
+only in `tutor_choice`, which none of those filters read. Mid-axes materialisation remaps the put-back and dig-twin
+stamp lists through `FullOf`.
+
+**Identity.** The lists were compared with `MTG_PB_LAZY_CANDS_VERIFY`: 17 decks x 6 games plus Triple Triad's 8, and
+two new unit fixtures (plain tutor plans, and a tutor x Ponder cross product). The Triple 64-game arms are per-game
+identical (same `[win] gi wt` lines) across lazy fans on, lazy fans off, and the pre-change baseline, in both
+preparation modes. `mtg-test` passed 5249/5249 with `MTG_PREP_PLY` unset, with `=1`, and with VERIFY on.
+
+| arm (64 games, seed 2215001, d5 b20 T8, 32 thr) | avg | unwon | wall | peak RSS |
+|---|---|---|---|---|
+| baseline PREP_PLY=1 (binary 946b27076) | 5.2969 | 24/39/63 | 758 s | 14.84 GB |
+| PREP_PLY=1, lazy tutor fans | 5.2969 | 24/39/63 | 839 s* | 15.20 GB |
+| PREP_PLY=1, `MTG_PB_LAZY_TUTOR_FAN=0` | 5.2969 | 24/39/63 | 848 s* | 15.00 GB |
+| baseline PREP_PLY=0 | 5.2969 | same | 779 s | 16.98 GB |
+| PREP_PLY=0, lazy tutor fans | 5.2969 | same | 832 s* | 16.60 GB |
+
+\* Contended: 2-slot unit-test runs and builds ran beside these arms, so wall time does not compare with the
+baselines.
+
+**The peak did not move, and the data says why.** Over the whole run only about 2.7M tutor clones stayed lazy, against
+about 520M cast-trigger and other clones that were already lazy. The turn-6 lists of 260K-475K plans hold no tutor
+clones at all, and the turn-8 tutor lists were already compacted by `PbLazyCompactTutorRuns` before the next axis
+copied them. So the change is an identity-preserving clean-up of the turn-8 transient, not the peak fix. It is kept
+(sound, default ON) per the collapse rule.
+
+**A defect predating this branch (fixed in b700bfa6c).** VERIFY flagged Triple Triad seed 2215001 gi0 T5: the eager
+list had 398 entries and the lazy list 208. It reproduces with tutor fans off. The cause: the dig axis's base-only
+filter does not read `cast_trigger_target_choice`, so the EAGER list gives every cast-trigger target clone its own
+no-dig twin, while the lazily held cast-trigger fan (`MTG_TRIPLE_LAZY_CTT`) was invisible to it. Shipped play was
+therefore missing the no-dig world of every target clone whenever a dig source met an Ulamog fan. The fix materialises
+before the dig axis when a fan's prototype is covered, with a unit fixture (Ulamog board plus Horizon Canopy). It moves
+Triple Triad play where that happens. Blood Sun has no dig source and is unaffected.
+
+**Where the peak goes now** (jemalloc heap profile at the run's last new peak, `prof_gdump`, 15.16 GB live, binary
+9c3e91390 without the dig fix; `build/scratch/claude-lazy-fans/peak_{flat,cum}.txt`):
+
+| holder (inclusive) | bytes |
+|---|---|
+| `MainPreparationPlans` -> base enumeration (`EnumeratePlansWithLandUncachedBody`) | 12.2 GB |
+| ... of it `PbAxesAndTwins` / `AppendSubdecisionAxes` | 7.9 GB (Plan copies 4.2 GB) |
+| ... `PrepPlyMerge` / `PbLazyCompactPreparedActions` (prepared-action prototypes) | 1.9-2.0 GB |
+| ... core enumeration (`EnumeratePlansCoreOnBoard`, `PlainOdometerDfs`) | ~2.5 GB |
+| `AIEngine::BottomCards` mulligan rollouts (under the same stacks) | 2.7 GB |
+
+**The doubling, located.** `MTG_AXIS_TRACE=150000` on gi10 shows each big turn-6 list arriving at the axes at about
+HALF its size and doubling between the `pre-vial` and `pre-sweep` trace points: 237,840 -> 475,581,
+183,264 -> 366,429, 169,512 -> 338,925 (each n -> 2n - 99). The earlier reading ("the 475K list is the core
+enumeration itself") was wrong: the core list is 238K. The doubler is the OPTIONAL ETB COUNTER axis (confirmed with
+`MTG_TRACE=etbcounter`: `etb-counter axis -> 237741 variants` on the 237,840 list, 183,165 on the 183,264 one;
+`build/scratch/claude-lazy-fans/g10etb.txt`). With a Triad-stolen Emiel the Blessed on the battlefield (`watcher`),
+it gives EVERY plan with a non-empty action list a twin (`etbcounter_choice` = the opposite answer), including plans
+where no creature enters, whose twin is inert.
+
+**Proposed next cut (not implemented).** (1) a sound identity fold, twinning only plans in which a
+creature can enter under the active player (an inert twin reaches its base's state, so dropping it loses no line);
+the hard part is a conservative "can a creature enter" test (casts, puts, tokens, reanimation, flicker, Triad's stolen
+cards). (2) Independently, a lazy EDIT TWIN: an entry that is "base i with one field set", held as an index, not a
+Plan copy. Per-base fans of n=1 (today's prototypes) save nothing, because the prototype is itself a full Plan. Either
+way it is exact through `CandSeq` and checked by VERIFY.
+
 ## (B) Tutor prunes (provider, for speed)
 
 Tutor menus inside the preparation DFS come from `GameEngine::UpkeepTutorResolutionOptions`, which is
