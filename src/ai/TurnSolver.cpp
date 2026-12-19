@@ -126291,11 +126291,11 @@ struct PrepClosedScope
     ~PrepClosedScope() { t_prep_closed = saved; }
 };
 
-namespace prepcensus { inline void NotePlyEval(); }
+namespace prepcensus { inline void NotePlyEval(); inline void NotePlyHow(int k, std::uint64_t v); }
 
-// kLa results, per decision: (endpoint board, phase, fidelity, horizon) -> the endpoint's chosen plan. Stored only
-// for an untruncated search, so a hit is exactly what the search would return again; cleared with the decision
-// epoch, and wholesale past a small cap. A stub is applied by every re-apply of its candidate (the combat-pin
+// kLa results, per decision: (endpoint board, phase, fidelity, horizon) -> the endpoint's chosen plan (not stored
+// when the overrun ceiling or a void game cut the pass); cleared with the decision epoch, and wholesale past a
+// small cap. A stub is applied by every re-apply of its candidate (the combat-pin
 // share, breakpoint waves, the tie scan, the executor's continuation) and would otherwise search each time.
 namespace prepplymemo
 {
@@ -126332,6 +126332,14 @@ static void PrepPlyMerge(const GameState& state, const TurnSolver::Plan& stub, b
         return;
     }
     prepcensus::NotePlyEval();
+    SearchBudget* const census_budget = TurnSolver::DecisionBudget();
+    const long long census_u0 = census_budget != nullptr ? census_budget->Used() : 0;
+    struct CensusUnits
+    {
+        SearchBudget* b; long long u0;
+        ~CensusUnits() { if (b != nullptr) { prepcensus::NotePlyHow(5, static_cast<std::uint64_t>(std::max(0LL, b->Used() - u0))); } }
+    } census_units{census_budget, census_u0};
+    if (la_depth > 0) { prepcensus::NotePlyHow(4, 1); }
     const PrepPlyHost* host = la_depth > 0 ? nullptr : t_prep_host;
     TurnSolver::Plan chosen;
     bool have = false;
@@ -126340,6 +126348,7 @@ static void PrepPlyMerge(const GameState& state, const TurnSolver::Plan& stub, b
         // The FullSearchLine host's own node at the endpoint. No line under the cut: every endpoint plan is a
         // no-win there, so "do nothing more" stands for the endpoint (the host's own tail scores it the same).
         PrepClosedScope closed(board, pre);
+        prepcensus::NotePlyHow(0, 1);
         if (!PrepPlyNestedFs(board, pre, *host, chosen)) { chosen = TurnSolver::Plan{}; chosen.land_decided = true; }
         have = true;
     }
@@ -126357,11 +126366,11 @@ static void PrepPlyMerge(const GameState& state, const TurnSolver::Plan& stub, b
         Fold(key, (t_rollout_narrow ? 1u : 0u) | (g_rollout_nest > 0 ? 2u : 0u));   // contexts that reshape the search
         auto& memo = prepplymemo::Map();
         const auto hit = memo.find(key);
-        if (hit != memo.end()) { chosen = hit->second; }
+        if (hit != memo.end()) { chosen = hit->second; prepcensus::NotePlyHow(2, 1); }
         else
         {
+            prepcensus::NotePlyHow(1, 1);
             SearchBudget* budget = host != nullptr && host->budget != nullptr ? host->budget : TurnSolver::DecisionBudget();
-            const auto trunc0 = g_fs_trunc_events;
             {
                 PrepClosedScope closed(board, pre);
                 t_prep_first_pass = depth - 1;
@@ -126370,8 +126379,13 @@ static void PrepPlyMerge(const GameState& state, const TurnSolver::Plan& stub, b
                     budget, false, t_main_continuation.second_main, t_main_continuation.tt);
                 t_prep_first_pass = 0; t_prep_inherit_gate = false;
             }
-            if (g_fs_trunc_events == trunc0 && !(budget != nullptr && budget->Overrun()) && !gamework::Abandoned())
-            { prepplymemo::Map().emplace(key, chosen); }
+            // Stored unless the pass was cut by the overrun ceiling or a void game (its pick is then a placeholder).
+            // A search a spent budget truncated (a cut preparation frontier, a gated candidate loop) is still the
+            // search this fidelity ran at this point of the decision, i.e. exactly what the host scored the stub
+            // with: the native continuation's merge re-reads it instead of searching again, and a later re-apply
+            // could only search it with less budget. Inert at an unlimited budget, where nothing truncates.
+            if (!(budget != nullptr && budget->Overrun()) && !gamework::Abandoned())
+            { prepplymemo::Map().emplace(key, chosen); prepcensus::NotePlyHow(3, 1); }
         }
     }
     if (chosen.main_preparation || chosen.prep_ply_depth > 0)
@@ -126504,8 +126518,15 @@ inline void TutorEndpoint(const std::vector<std::pair<std::string, std::string>>
 // MTG_PREP_PLY: stubs searched (PrepPlyMerge), process-wide.
 inline std::atomic<std::uint64_t>& PlyEvals() { static std::atomic<std::uint64_t> n{0}; return n; }
 inline void NotePlyEval() { if (Level() > 0) { PlyEvals().fetch_add(1, std::memory_order_relaxed); } }
+// ...and how each was searched: 0 FullSearchLine node, 1 single-pass solve, 2 its memo hit, 3 solve stored,
+// 4 solve named by a native continuation (la_depth), 5 work units spent in the endpoint searches.
+inline std::atomic<std::uint64_t>* PlyHow() { static std::atomic<std::uint64_t> n[6]{}; return n; }
+inline void NotePlyHow(int k, std::uint64_t v = 1) { if (Level() > 0) { PlyHow()[k].fetch_add(v, std::memory_order_relaxed); } }
 inline void Print(const char* tag, const Counts& c)
 {
+    std::fprintf(stderr, "[prep-census] %s PLY fs=%llu la=%llu la_memo_hit=%llu la_stored=%llu la_native=%llu units=%llu\n", tag,
+        (unsigned long long)PlyHow()[0].load(), (unsigned long long)PlyHow()[1].load(), (unsigned long long)PlyHow()[2].load(),
+        (unsigned long long)PlyHow()[3].load(), (unsigned long long)PlyHow()[4].load(), (unsigned long long)PlyHow()[5].load());
     std::fprintf(stderr, "[prep-census] %s calls=%llu budgeted=%llu trunc=%llu nodes=%llu children=%llu invalid=%llu "
         "pushed=%llu visited_dup=%llu complete=%llu complete_dup=%llu unspent_drop=%llu pool_drop=%llu root_pass=%llu base_calls=%llu "
         "tails=%llu run_skip=%llu postpone_skip=%llu emit_cut=%llu ply_stubs=%llu ply_evals=%llu max_len=%llu max_children=%llu max_endpoints=%llu\n", tag,
