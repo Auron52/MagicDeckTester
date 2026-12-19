@@ -139,6 +139,33 @@ TEST_CASE("duel NC K: the aggregate prefers the plan that survives every sample 
     CHECK(nck::Pick({}, kMax) == -1);
 }
 
+TEST_CASE("duel NC K: an exact tie keeps the root's land-drop order, never more (duel-nc.md 6.10)")
+{
+    constexpr int kMax = 15;
+    constexpr int kNoWin = kMax + 1;
+    // Candidate 0 = the idle pass (sample 0's answer), candidate 1 = the same turn with the land drop: equal on every key.
+    const std::vector<int> pass = { 8, kNoWin, 10, kNoWin };
+    const std::vector<int> land = { 10, kNoWin, 8, kNoWin };
+    const int dev_pass = nck::LandTieKey(-1, false, false, true);
+    const int dev_land = nck::LandTieKey(-1, true, false, true);
+    CHECK(dev_land < dev_pass);                                            // develop first, as EnumeratePlansWithLand
+    CHECK(nck::Pick({ pass, land }, kMax) == 0);                           // no tie keys: candidate order
+    CHECK(nck::Pick({ pass, land }, kMax, {}, { dev_pass, dev_land }) == 1);   // exact tie: the land drop
+    // The order never outranks a real difference: one turn better in one sample keeps the pass.
+    CHECK(nck::Pick({ { 8, kNoWin, 9, kNoWin }, land }, kMax, {}, { dev_pass, dev_land }) == 0);
+    // ...nor a sample won.
+    CHECK(nck::Pick({ { 8, 12, 10, kNoWin }, land }, kMax, {}, { dev_pass, dev_land }) == 0);
+    // A deck that banks the drop (PreferHoldLandDrop) keeps the hold first; a provider key replaces the rule.
+    CHECK(nck::LandTieKey(-1, false, true, true) < nck::LandTieKey(-1, true, true, true));
+    CHECK(nck::Pick({ land, pass }, kMax, {}, { nck::LandTieKey(-1, true, true, true),
+                                              nck::LandTieKey(-1, false, true, true) }) == 1);
+    CHECK(nck::LandTieKey(3, true, false, true) == 3);
+    // MTG_NO_DEVELOP_TIEBREAK (the root's rule off): no order, the candidate order alone.
+    CHECK(nck::LandTieKey(-1, true, false, false) == nck::LandTieKey(-1, false, false, false));
+    // Equal keys keep the lower index.
+    CHECK(nck::Pick({ land, land }, kMax, {}, { dev_land, dev_land }) == 0);
+}
+
 TEST_CASE("duel NC K: the root key names the root decision, not its re-solved continuation")
 {
     EnsureCardsNck();

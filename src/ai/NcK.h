@@ -157,16 +157,39 @@ inline bool Better(const Agg& a, const Agg& b)
     if (a.wins < b.wins - eps) { return false; }
     return a.sum < b.sum - eps;
 }
-// Index of the best candidate (values[c][k]); ties keep the lower index. -1 when there is none.
-inline int Pick(const std::vector<std::vector<int>>& values, int max_turns, const std::vector<double>& w = {})
+// Index of the best candidate (values[c][k]). An EXACT tie on (1) and (2) goes to the lower `tie[c]` (the root's own
+// land-drop ORDER among equal plans, see LandTieKey), then to the lower index. -1 when there is none. `tie` empty (or
+// shorter than `values`) = every key 0, i.e. the lower index alone.
+inline int Pick(const std::vector<std::vector<int>>& values, int max_turns, const std::vector<double>& w = {},
+                const std::vector<int>& tie = {})
 {
     int best = -1;
     Agg ba;
+    auto key = [&](std::size_t c) { return c < tie.size() ? tie[c] : 0; };
     for (std::size_t c = 0; c < values.size(); ++c)
     {
         const Agg a = Aggregate(values[c], max_turns, w);
-        if (best < 0 || Better(a, ba)) { best = static_cast<int>(c); ba = a; }
+        const bool exact_tie = best >= 0 && !Better(a, ba) && !Better(ba, a);
+        if (best < 0 || Better(a, ba) || (exact_tie && key(c) < key(static_cast<std::size_t>(best))))
+        { best = static_cast<int>(c); ba = a; }
     }
     return best;
+}
+
+// THE EXACT-TIE ORDER (land drop). Inside ONE sample's search, plans of equal value are ordered by the root
+// enumeration's land rule (EnumeratePlansWithLand's final sort): the deck's DecisionProvider::LandPlanTieKey when it
+// answers, else develop first (a plan that makes the land drop before one that does not) unless the provider banks the
+// drop (PreferHoldLandDrop). The K aggregate compares candidates found on DIFFERENT samples, so that order was lost and
+// an exact tie went to the candidate order (sample 0's answer first) -- an idle pass or a no-land plan that sample 0
+// happened to return kept the tie over an equal plan that makes the drop (docs/design/duel-nc.md 6.10). This restores
+// the root's own ORDER for exact ties only: it never outranks a difference in samples won or mean win turn, and it
+// removes no candidate (the idle pass stays scored on every sample). `provider_key` = LandPlanTieKey's answer (-1 = no
+// opinion); `plays_land` = the candidate plays the drop up front (land decided and named). Lower sorts first.
+inline int LandTieKey(int provider_key, bool plays_land, bool provider_hold, bool develop_rule)
+{
+    if (provider_key >= 0) { return provider_key; }
+    if (!develop_rule) { return 0; }
+    if (provider_hold) { return plays_land ? 1 : 0; }
+    return plays_land ? 0 : 1;
 }
 }   // namespace nck
