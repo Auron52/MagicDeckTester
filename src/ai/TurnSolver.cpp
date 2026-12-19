@@ -33982,6 +33982,7 @@ struct PrepPlyHostScope
 // host pass's budget gate. Set only by PrepPlyMerge, immediately around that one call.
 static thread_local int t_prep_first_pass = 0;
 static thread_local bool t_prep_inherit_gate = false;
+static thread_local bool t_prep_lone_window = false;   // RunNativeMainContinuation -> its SolveWithLookahead only
 // The kFs* searches (defined after FSLineTail). True with `chosen` set when the node returned a line; false when
 // it has none (no win under the cut, refused, or a cache answer without a replayable line).
 static bool PrepPlyNestedFs(const GameState& board, bool pre, const PrepPlyHost& h, TurnSolver::Plan& chosen);
@@ -34003,7 +34004,7 @@ static void PrepPlyMerge(const GameState& state, const TurnSolver::Plan& stub, b
 static bool MainPreparationLive(const GameState& state);
 static std::vector<TurnSolver::Plan> MainPreparationPlans(const GameState& state, bool pre,
     const std::function<std::vector<TurnSolver::Plan>(const GameState&, PbLazyLayout*)>& base,
-    PbLazyLayout* lazy = nullptr, bool prepared_full_view = false, bool ply_ok = false);
+    PbLazyLayout* lazy = nullptr, bool prepared_full_view = false, bool ply_ok = false, int ply_base = 0);
 static std::vector<TurnSolver::Plan> EnumeratePlansWithLand(const GameState& state,
                                                             bool is_pre_combat,
                                                             PbLazyLayout* pb_lazy = nullptr,
@@ -126231,6 +126232,7 @@ static void RunNativeMainContinuation(const GameState& state, bool pre,
     { throw std::logic_error("native main continuation has no current search horizon"); }
     MainPreparationContextScope context;
     int committed_sub = -1;
+    t_prep_lone_window = true;   // consumed at the solve's entry (a lone stub there is returned unscored)
     const auto plan = TurnSolver::SolveWithLookahead(state,pre,greedywindow::t_depth,
         t_main_continuation.max_turns,TurnSolver::DecisionBudget(),false,
         t_main_continuation.second_main,t_main_continuation.tt,nullptr,&committed_sub);
@@ -126308,6 +126310,15 @@ inline auto& Map()
     if (t_epoch != g_decision_epoch) { t_map.clear(); t_epoch = g_decision_epoch; }
     if (t_map.size() >= 4096) { t_map.clear(); }
     return t_map;
+}
+// A stub's ORDER keys (wins_this_turn, value) per endpoint (see MainPreparationPlans' emit_point).
+static thread_local std::unordered_map<TranspositionTable::Key, std::pair<bool, decltype(TurnSolver::Plan::value)>, KeyHash, KeyEq> t_order;
+static thread_local std::uint64_t t_order_epoch = ~std::uint64_t{0};
+inline auto& Order()
+{
+    if (t_order_epoch != g_decision_epoch) { t_order.clear(); t_order_epoch = g_decision_epoch; }
+    if (t_order.size() >= 16384) { t_order.clear(); }
+    return t_order;
 }
 }
 
@@ -126445,7 +126456,7 @@ struct Counts
 {
     std::uint64_t calls = 0, calls_budgeted = 0, calls_trunc = 0, nodes = 0, children = 0, invalid = 0;
     std::uint64_t pushed = 0, visited_dup = 0, complete = 0, complete_dup = 0, unspent_drop = 0, pool_drop = 0;
-    std::uint64_t root_pass = 0, base_calls = 0, tails = 0, run_skip = 0, postpone_skip = 0, emit_cut = 0, ply_stubs = 0, max_len = 0, max_children = 0, max_endpoints = 0;
+    std::uint64_t root_pass = 0, base_calls = 0, tails = 0, run_skip = 0, postpone_skip = 0, emit_cut = 0, ply_stubs = 0, ply_order_hits = 0, max_len = 0, max_children = 0, max_endpoints = 0;
     std::uint64_t by_kind[kKinds] = {}, pushed_by_kind[kKinds] = {}, end_by_kind[kKinds] = {};
 };
 inline int Level() { static const int v = EnvInt("MTG_PREP_CENSUS", 0); return v; }
@@ -126519,17 +126530,19 @@ inline void TutorEndpoint(const std::vector<std::pair<std::string, std::string>>
 inline std::atomic<std::uint64_t>& PlyEvals() { static std::atomic<std::uint64_t> n{0}; return n; }
 inline void NotePlyEval() { if (Level() > 0) { PlyEvals().fetch_add(1, std::memory_order_relaxed); } }
 // ...and how each was searched: 0 FullSearchLine node, 1 single-pass solve, 2 its memo hit, 3 solve stored,
-// 4 solve named by a native continuation (la_depth), 5 work units spent in the endpoint searches.
-inline std::atomic<std::uint64_t>* PlyHow() { static std::atomic<std::uint64_t> n[6]{}; return n; }
+// 4 solve named by a native continuation (la_depth), 5 work units spent in the endpoint searches, 6 lone-stub
+// native windows returned unscored.
+inline std::atomic<std::uint64_t>* PlyHow() { static std::atomic<std::uint64_t> n[7]{}; return n; }
 inline void NotePlyHow(int k, std::uint64_t v = 1) { if (Level() > 0) { PlyHow()[k].fetch_add(v, std::memory_order_relaxed); } }
 inline void Print(const char* tag, const Counts& c)
 {
-    std::fprintf(stderr, "[prep-census] %s PLY fs=%llu la=%llu la_memo_hit=%llu la_stored=%llu la_native=%llu units=%llu\n", tag,
+    std::fprintf(stderr, "[prep-census] %s PLY fs=%llu la=%llu la_memo_hit=%llu la_stored=%llu la_native=%llu units=%llu lone_windows=%llu\n", tag,
         (unsigned long long)PlyHow()[0].load(), (unsigned long long)PlyHow()[1].load(), (unsigned long long)PlyHow()[2].load(),
-        (unsigned long long)PlyHow()[3].load(), (unsigned long long)PlyHow()[4].load(), (unsigned long long)PlyHow()[5].load());
+        (unsigned long long)PlyHow()[3].load(), (unsigned long long)PlyHow()[4].load(), (unsigned long long)PlyHow()[5].load(),
+        (unsigned long long)PlyHow()[6].load());
     std::fprintf(stderr, "[prep-census] %s calls=%llu budgeted=%llu trunc=%llu nodes=%llu children=%llu invalid=%llu "
         "pushed=%llu visited_dup=%llu complete=%llu complete_dup=%llu unspent_drop=%llu pool_drop=%llu root_pass=%llu base_calls=%llu "
-        "tails=%llu run_skip=%llu postpone_skip=%llu emit_cut=%llu ply_stubs=%llu ply_evals=%llu max_len=%llu max_children=%llu max_endpoints=%llu\n", tag,
+        "tails=%llu run_skip=%llu postpone_skip=%llu emit_cut=%llu ply_stubs=%llu ply_order_hits=%llu ply_evals=%llu max_len=%llu max_children=%llu max_endpoints=%llu\n", tag,
         (unsigned long long)c.calls, (unsigned long long)c.calls_budgeted, (unsigned long long)c.calls_trunc,
         (unsigned long long)c.nodes, (unsigned long long)c.children, (unsigned long long)c.invalid,
         (unsigned long long)c.pushed, (unsigned long long)c.visited_dup, (unsigned long long)c.complete,
@@ -126537,7 +126550,7 @@ inline void Print(const char* tag, const Counts& c)
         (unsigned long long)c.root_pass,
         (unsigned long long)c.base_calls, (unsigned long long)c.tails, (unsigned long long)c.run_skip,
         (unsigned long long)c.postpone_skip, (unsigned long long)c.emit_cut,
-        (unsigned long long)c.ply_stubs, (unsigned long long)PlyEvals().load(std::memory_order_relaxed),
+        (unsigned long long)c.ply_stubs, (unsigned long long)c.ply_order_hits, (unsigned long long)PlyEvals().load(std::memory_order_relaxed),
         (unsigned long long)c.max_len,
         (unsigned long long)c.max_children, (unsigned long long)c.max_endpoints);
     std::fprintf(stderr, "[prep-census] %s   kind: children/pushed/endpoints-ending-with", tag);
@@ -127334,7 +127347,7 @@ bool TurnSolver::LazySubdecisionStorageMatchesForTest(const GameState& state, bo
 
 static std::vector<TurnSolver::Plan> MainPreparationPlans(const GameState& state, bool pre,
     const std::function<std::vector<TurnSolver::Plan>(const GameState&, PbLazyLayout*)>& base,
-    PbLazyLayout* lazy, bool prepared_full_view, bool ply_ok)
+    PbLazyLayout* lazy, bool prepared_full_view, bool ply_ok, int ply_base)
 {
     // MTG_PREP_PLY (see PrepPlyOn): list one stub per completed endpoint instead of its base enumeration. Only
     // for a SEARCHED host (a frame with depth left and a live native continuation context) that scores its
@@ -127824,7 +127837,21 @@ static std::vector<TurnSolver::Plan> MainPreparationPlans(const GameState& state
         TurnSolver::Plan stub;
         stub.land_decided = true;
         stub.prep_ply_depth = ply_depth;
+        // The ORDER keys are memoised per decision (prepplymemo::Order): one endpoint board is reached by many host
+        // lines, and each re-enumerated its whole base list only to read two keys (Triple s2216021 gi20: 85,850
+        // windows over ~550 endpoint boards, ~92 plans per enumeration, the bulk of the stub path's wall). Keyed on
+        // the endpoint board, phase, base enumerator, host depth and the contexts that reshape an enumeration;
+        // stored only from an enumeration no budget cut, so a hit is the keys an uncut enumeration returns.
+        TranspositionTable::Key okey = PrepPriorityKey(child, pre);
+        Fold(okey, 0x9E9A0DE5ULL);
+        Fold(okey, (static_cast<std::uint64_t>(ply_base) << 9) | (static_cast<std::uint64_t>(ply_depth) << 1) | (pre ? 1u : 0u));
+        Fold(okey, (t_rollout_narrow ? 1u : 0u) | (g_rollout_nest > 0 ? 2u : 0u));
+        auto& omemo = prepplymemo::Order();
+        if (const auto hit = omemo.find(okey); hit != omemo.end())
+        { stub.wins_this_turn = hit->second.first; stub.value = hit->second.second; ++census.ply_order_hits; }
+        else
         {
+            const auto trunc0 = g_fs_trunc_events;
             PbLazyLayout part;
             const std::vector<TurnSolver::Plan> tails = base(child, lazy ? &part : nullptr); ++census.base_calls;
             const CandSeq seq(tails, lazy ? &part : nullptr);
@@ -127836,6 +127863,8 @@ static std::vector<TurnSolver::Plan> MainPreparationPlans(const GameState& state
                     || (p.wins_this_turn == stub.wins_this_turn && p.value > stub.value))
                 { stub.wins_this_turn = p.wins_this_turn; stub.value = p.value; have = true; }
             }
+            if (g_fs_trunc_events == trunc0 && !gamework::Abandoned())
+            { omemo.emplace(okey, std::make_pair(stub.wins_this_turn, stub.value)); }
         }
         stub.main_preparation = std::make_shared<const UpkeepResponseScript>(materialise(end_link));
         ++census.tails; ++census.ply_stubs;
@@ -128347,14 +128376,14 @@ static std::vector<TurnSolver::Plan> EnumeratePlansWithLand(const GameState& sta
     // their layouts (PbLazyAppend): the same full list, field for field, as materialising every one.
     return MainPreparationPlans(state, is_pre_combat, [&](const GameState& copy, PbLazyLayout* lz)
     { return EnumeratePlansWithLandBase(copy, is_pre_combat, lz); },
-       pb_lazy && PbLazyCandsOn() ? pb_lazy : nullptr, prepared_full_view, /*ply_ok=*/true);
+       pb_lazy && PbLazyCandsOn() ? pb_lazy : nullptr, prepared_full_view, /*ply_ok=*/true, /*ply_base=*/1);
 }
 static std::vector<TurnSolver::Plan> EnumeratePlansM2Memoized(const GameState& state)
 {
     if (!MainPreparationLive(state) || PrepClosedHere(state, false))
     { return EnumeratePlansM2MemoizedBase(state); }
     return MainPreparationPlans(state, false, [&](const GameState& copy, PbLazyLayout*)
-    { return EnumeratePlansM2MemoizedBase(copy); }, nullptr, false, /*ply_ok=*/true);
+    { return EnumeratePlansM2MemoizedBase(copy); }, nullptr, false, /*ply_ok=*/true, /*ply_base=*/2);
 }
 
 std::pair<std::uint64_t, std::uint64_t> TurnSolver::MainPreparationStateKey(const GameState& state, bool pre)
@@ -151471,6 +151500,7 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
     // host pass that scores the stub is. Read here, before anything can open another solve.
     const int  prep_first_pass   = std::exchange(t_prep_first_pass, 0);
     const bool prep_inherit_gate = std::exchange(t_prep_inherit_gate, false);
+    const bool prep_lone_window  = std::exchange(t_prep_lone_window, false);
     PrepPlyHostScope _prep_host(PrepPlyHost{PrepPlyHost::kLa, depth, false, 0, nullptr, max_turns, second_main,
                                             tt, nullptr, budget});
     std::optional<TurnSolver::MainContinuationScope> native_context;
@@ -151750,6 +151780,15 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
     // ...and THE PASS WHEREVER IT IS MISSING (IdlePassMissing, USER hard rule 2026-11-22): candidates exist but
     // none is "do nothing more" -- a mid-turn root with the drop spent, or any post-combat main with something
     // castable -- so the pass is appended and SCORED like any candidate. Unconditional: no lever.
+    // A NATIVE CONTINUATION WINDOW WHOSE WHOLE LIST IS ONE MTG_PREP_PLY STUB (sound: a forced choice). The window
+    // must answer priority, so there is no pass beside the stub, and the solve can only return it. Its passes
+    // 0..depth-1 would each score the stub (a nested endpoint search at fidelity k+1 plus a lookahead past it)
+    // only to rank a single candidate, and the continuation then re-reads the depth-`depth` endpoint search
+    // (PrepPlyMerge at committed_sub + 1). So the stub is returned unscored at committed depth-1, and that last
+    // endpoint search -- the one that decides the window -- is the only one run. Triple s2216021 gi20: ~34k such
+    // windows per decision, each enumerating a deep list it scored ~4 entries of.
+    if (prep_lone_window && cands.size() == 1 && cands.Shared(0).prep_ply_depth > 0)
+    { Plan stub = cands[0]; report(max_turns + 1, depth - 1); prepcensus::NotePlyHow(6, 1); return stub; }
     prepcensus::BigList("SolveWithLookahead", candidates.size(), pb_lazy.active ? pb_lazy.P : 0, budget, depth, &candidates, state.turn_number);
     if (!NativeMainPriorityRequired(state) && IdlePassMissing(candidates))
     {
@@ -165903,12 +165942,16 @@ std::vector<TurnSolver::Plan> TurnSolver::EnumerateMainPreparationForTest(
 
 void TurnSolver::SetPrepPlyForTest(int value) { t_prep_ply_override = value; }
 
-std::vector<TurnSolver::Plan> TurnSolver::EnumerateMainPreparationPlyForTest(const GameState& state, bool pre, int depth)
+std::vector<TurnSolver::Plan> TurnSolver::EnumerateMainPreparationPlyForTest(const GameState& state, bool pre, int depth,
+                                                                            int passes)
 {
     DecisionBudgetScope root(true, nullptr, state);
     const greedywindow::Frame frame(depth);
     const MainContinuationScope context(state.turn_number + 4, false, nullptr);
-    return pre ? EnumeratePlansWithLand(state, true, nullptr) : EnumeratePlansM2Memoized(state);
+    std::vector<Plan> out;
+    for (int i = 0; i < std::max(1, passes); ++i)   // later passes read this decision's memos
+    { out = pre ? EnumeratePlansWithLand(state, true, nullptr) : EnumeratePlansM2Memoized(state); }
+    return out;
 }
 
 void TurnSolver::ApplyPlanInSearchForTest(GameState& state, const Plan& plan, bool pre, int depth)

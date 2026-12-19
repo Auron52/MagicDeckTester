@@ -338,9 +338,7 @@ trajectory's T3-T5 boards are expensive: ~320-330k units and ~40 s each. A diagn
 only under roots before T3, the union list after) played the same T6 line, and the OFF path on those same T3/T4/T5
 boards hit the 450k overrun ceiling (28-29 s each). So the cost belongs to the board, which the off arm never reaches,
 not to the ply; on those boards the ply spends fewer units than the union (it stays under the ceiling). Its wall per
-unit is higher (~124 us against ~64 us off), the unpriced overhead of the preparation DFS plus the stub's enumeration
-in windows with one endpoint each (every gi20 window had max_endpoints=1). A possible follow-up, NOT done: list a
-lone endpoint's base entries directly instead of a stub (an identity change for that window) to drop that overhead.
+unit was higher (~124 us against ~64 us off); the next subsection finds where that came from and removes it.
 
 The gi1 game as a whole: 892,879 units off, 192,659 new on; preparation DFS truncations 11,269 -> 0; nested endpoint
 searches 23,948 -> 2,442. Most of the drop is real: an endpoint searched as its own node gets that node's own proofs
@@ -364,6 +362,47 @@ read 15.83 and 16.56 GB, so read the RSS column to about +-0.7 GB.
 
 `mtg-test` 5249/5249 with `MTG_PREP_PLY` unset (now ON) and with `=0`, on 55693401a and again on eb4314642; the unlimited-budget prep-ply case now also
 checks a FullSearchLine host (the stub path finds the preparation-only kill, the same turn as the union).
+
+### (A) follow-up: where the stub path's unpriced work went (2026-12-19)
+
+Decomposition on gi20 (s2216021, d5 b20 T8), from the prep census, the turn census and perf:
+
+* **Memo misses: negligible.** 549 endpoint solves for 171,024 memo hits.
+* **Double enumeration (the stub's ORDER pass): real but small.** Every window enumerated its endpoint's base list to
+  read two keys (85,850 enumerations of ~92 plans). Now memoised per decision (`prepplymemo::Order`, keyed like the
+  solve memo plus the base enumerator; stored only from an uncut enumeration): base enumerations 85,850 -> 572. Wall
+  moved ~1.5%: the freed budget bought more windows.
+* **The bulk: a full search of a forced choice.** A native continuation window must answer priority, so its list is
+  the stub ALONE (no pass beside it), yet `RunNativeMainContinuation` ran an un-gated iterative-deepening solve over
+  it: passes 0..d-1 each scored the one stub (a nested endpoint search at fidelity k+1, then a lookahead past it
+  that enumerated a deep list and scored ~4 of its ~77 plans), only for the merge to re-read the depth-d endpoint
+  search. The window cost the budget ~1 unit, so a decision bought ~34k of them (the off path: ~3.3k windows of ~93
+  plans each). Fixed: a lone stub in that window is returned unscored at committed depth-1 (`t_prep_lone_window`,
+  set only by `RunNativeMainContinuation`, consumed at the solve's entry), so only the deciding endpoint search runs.
+  Sound: one candidate, the same endpoint search, inert in what is findable.
+* **Not the ply: the One with the Multiverse boards themselves.** On the T3-T6 boards of the on trajectory the OFF
+  path (the diagnostic run, union list from T3) costs the same or more: T3-T5 28-29 s each at the 450k ceiling, and
+  the three T6 decisions 23.8 / 13.3 / 34.6 s on 5k / 10k / 2k units (4M plans emitted, 7M payment checks), the same
+  as the on arm's 22.4 / 13.2 / 34.8 s. That is the plan enumerator's cost on those boards (priced per scored
+  candidate, not per enumerated plan), in every arm.
+* **Still open: the T1 root (pre, empty stack, two Enlightened Tutors).** 16 s for 18k units on (the diagnostic arm
+  likewise), against 8 s for 287k units off. Its unpriced work is enumeration under the endpoint searches (3.0M
+  payment checks, 2.4M sim keys, 240k plans emitted against off's 224k / 386k / 7k). Not resolved here.
+
+Tried and rejected: listing a lone endpoint's base plans directly (the old union entry for a one-endpoint window).
+It made both games the off arm again (gi20 T7, 22 s, units identical to off; gi1 T5 but 71 s and 974k units against
+11.5 s and 193k), because the stub's per-board memo is what shares one endpoint's search across the many host lines
+that reach it. The forced-choice collapse above keeps that and removes the waste instead.
+
+| gi20 (d5 b20 T8) | off | stub, 3de1cf76a | + order memo | + lone-window collapse |
+|---|---|---|---|---|
+| result | T7 | T6 | T6 | T6 |
+| wall | 22 s | 209 s | 206 s | **153 s** |
+| units | 606,658 | 1,036,746 | 1,151,682 | 236,308 |
+| T3 / T4 / T5 decision | (other boards) | 40 / 40 / 40 s, ~320-330k units | 40 / 39 / 39 s, ~366k | **22 / 22 / 22 s, ~61k** |
+| native windows / base enumerations | 1,719 / 1,719 | 85,850 / 85,850 | 101,832 / 572 | 9,320 / 611 |
+
+gi1 (s2216002): T5, 11.4 s, 213,605 units (192,659 before the collapse; same 34 decisions).
 
 ## (B) Tutor prunes (provider, for speed)
 

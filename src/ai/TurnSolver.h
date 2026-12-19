@@ -3540,7 +3540,7 @@ public:
     // MTG_PREP_PLY test seams: force the flag (-1 = env, 0 off, 1 on); enumerate / apply inside a searched
     // host frame of `depth` with a live native continuation context (the only place stubs are listed).
     static void SetPrepPlyForTest(int value);
-    static std::vector<Plan> EnumerateMainPreparationPlyForTest(const GameState& state, bool pre, int depth);
+    static std::vector<Plan> EnumerateMainPreparationPlyForTest(const GameState& state, bool pre, int depth, int passes = 1);
     static void ApplyPlanInSearchForTest(GameState& state, const Plan& plan, bool pre, int depth);
     // ...and the NEXT upkeep's legend-rule keep (Boars LK3): an upkeep legend rule whose copies differ that the
     // committed line left unpinned is searched at the end of the real turn; the winner goes to bits 2-3 of
