@@ -80299,6 +80299,12 @@ struct BpPrefixSnap
     int  pin_look_top_land_cursor  = 0;   // ...and Plan::look_top_pins' two streams (Risen Reef):
     int  pin_look_top_order_cursor = 0;   // the list is re-installed by _slt, the cursors are prefix state
     int  pin_bounce = -1;            // the put-Karoo bounce pin (ScriptedPutBounce) as the prefix left it
+    // The cast-trigger tuple pin's INSTALL ORDINAL (g_cast_trigger_target_pin_base) as the prefix left it (Flicker fix
+    // 25). The resumed apply's entry guard (_sctt) re-installs the plan's tuple at the SNAPSHOT's ordinal -- past the
+    // instances the prefix already fired -- so without this the resumed tail re-read the tuple from digit 0: a node
+    // child scored a continuation's Aether Channeler at the prefix Channeler's digit (Bird) while the executor's full
+    // apply read the next digit (the front, Draw) -- the search ranked a T6 line and the game played T7.
+    int  pin_ctt_base = 0;
     const CardDefinition* deferred_site = nullptr;   // MTG_CANTRIP_ORDER watermark (registry-stable)
     std::vector<int>      deferred_hand;             // PRE-DRAW hand of that site (drawn-card exemption)
     ManaCost              line_unpaid;               // g_line_unpaid_cost as the prefix left it (MTG_BP_RESUME_LINE_HOLD)
@@ -91667,6 +91673,12 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
         g_scripted_look_top_order_cursor = bp_resume->pin_look_top_order_cursor;
         // ...and the put-Karoo bounce pin (re-installed by _spb; a prefix that spent it stays spent).
         if (put_bounce_pin >= 1) { g_scripted_bounce_choice = bp_resume->pin_bounce; }
+        // ...and the cast-trigger tuple's install ordinal (BpPrefixSnap::pin_ctt_base): the entry guard _sctt installed
+        // the plan's tuple at the snapshot's ordinal, i.e. with its digit 0 on the first instance AFTER the prefix; the
+        // full apply (and the executor) installed it before the prefix fired any. Only when the plan carries its own
+        // tuple (_sctt active, so its dtor restores the outer base on exit); a plan without one reads the enclosing
+        // pin, which the node / wave host holds unchanged between the capturing apply and this one.
+        if (plan.cast_trigger_target_choice >= 0) { g_cast_trigger_target_pin_base = bp_resume->pin_ctt_base; }
         if (out_breakpoint != nullptr) { *out_breakpoint = bp_resume->sink; }
         // ...and the main-level segment count those records were stamped with, so this apply's passes take
         // the NEXT ordinals (see BpPrefixSnap::main_bp_ord). Before 2026-11-19 a resume restarted at -1: a
@@ -92325,6 +92337,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
             bp_capture->pin_look_top_land_cursor  = g_scripted_look_top_land_cursor;
             bp_capture->pin_look_top_order_cursor = g_scripted_look_top_order_cursor;
             bp_capture->pin_bounce   = g_scripted_bounce_choice;
+            bp_capture->pin_ctt_base = g_cast_trigger_target_pin_base;
             bp_capture->deferred_site = deferred_cantrip_site;
             bp_capture->deferred_hand = deferred_hand_before;
             bp_capture->line_unpaid   = g_line_unpaid_cost;   // MTG_BP_RESUME_LINE_HOLD (restored on resume)
@@ -92372,6 +92385,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
             bp_capture->pin_look_top_land_cursor  = g_scripted_look_top_land_cursor;
             bp_capture->pin_look_top_order_cursor = g_scripted_look_top_order_cursor;
             bp_capture->pin_bounce   = g_scripted_bounce_choice;
+            bp_capture->pin_ctt_base = g_cast_trigger_target_pin_base;
             bp_capture->deferred_site = deferred_cantrip_site;
             bp_capture->deferred_hand = deferred_hand_before;
             bp_capture->line_unpaid   = g_line_unpaid_cost;   // MTG_BP_RESUME_LINE_HOLD (restored on resume)
@@ -113388,9 +113402,13 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
     // PHASE 3 (Unpredictable Cyclone): a plan whose CYCLE SEED can walk to such a card free-casts it, and its
     // trigger reads the same policy -- so the plan gets the axis too (CycleSeedCastTriggerTargets: the exact
     // hit when the walk is predictable, else every library card of a shared type). Same no-cap rule.
-    // BOARS I4c: in a breakpoint CONTINUATION (cont_axes_only) only Raggadragga's per-instance axis runs -- its digits
-    // are per trigger INSTANCE (AppendRaggaInstanceVariants), installed for the continuation's own apply, so a
-    // continuation's qualifying cast is searched rather than inheriting the outer plan's digit. The Ulamog path is
+    // BOARS I4c: in a breakpoint CONTINUATION (cont_axes_only) only the per-instance tuple runs (Raggadragga,
+    // Hullbreaker / Brinelin, Venser's emblem, Aether Channeler) -- its digits are per trigger INSTANCE, and the
+    // continuation's tuple is installed for the continuation's own apply at its own ordinal (ContPins::cast_trigger,
+    // ContPinScope; Flicker fix 25 -- before it no scope installed it, so every such variant was an inert duplicate of
+    // the base continuation and the continuation's casts took the outer pin's leftover digits, the front). The base
+    // continuation (-1) still inherits the outer pin's remaining digits, which the emitter skips as the inherited
+    // tuple; the continuation memo's key folds the live pin for that reason (BuildBreakpointKey). The Ulamog path is
     // unchanged (outer plans only).
     if (!HumanPlayActive()
         && (state.deck_has_cast_target_trigger
@@ -151177,6 +151195,21 @@ static TranspositionTable::Key BuildBreakpointKey(const GameState& state, bool i
     // card never installs one, so its key is unchanged.
     if (const int lf_pin = LandfallTargetPinFor(state); lf_pin >= 0)
     { Fold(k, 0x1A4DFA11ull); Fold(k, static_cast<uint64_t>(lf_pin)); }
+    // LIVE CAST-TRIGGER TARGET PIN (Plan::cast_trigger_target_choice; Flicker fix 25). The same argument: an outer
+    // candidate's pin steers every cast-trigger instance resolved beneath it that installs none of its own -- a
+    // breakpoint continuation's base entry (-1) plays the outer tuple's REMAINING digits -- and AppendSubdecisionAxes'
+    // continuation tuple fan skips exactly those digits (the inherited tuple, CastTargetTriggerRankFor). So a
+    // continuation list derived under one outer pin is a different list under another, and the state-keyed memo
+    // (BpEnumEntryFor) must hold it: the raw pin (the Ulamogs read it flat) and the cursor into it (the instances
+    // fired since its install). Folded only while live with a non-front value (0 = every instance at the front, the
+    // same play as no pin); every deck without a cast-trigger card never installs one, so its key is unchanged.
+    if (const std::int64_t ctt_pin = CastTriggerTargetPinFor(state); ctt_pin > 0)
+    {
+        Fold(k, 0xC77C77ull);
+        Fold(k, static_cast<uint64_t>(ctt_pin));
+        Fold(k, static_cast<uint64_t>(static_cast<std::uint8_t>(state.cast_target_trigger_ordinal
+                                                                - static_cast<std::uint8_t>(g_cast_trigger_target_pin_base))));
+    }
     // LAND-SEARCH pins (Plan::land_search_pins): the sac-pin rule exactly -- live only while
     // unconsumed entries remain, and then the whole remaining SUFFIX folds (a -1 entry is inert but
     // decides which later ordinal a pinned entry lands on). Its own gate, so every key without a

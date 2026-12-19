@@ -66,13 +66,20 @@ struct ContPins
     // the thread-local pins above it lives in GameState (scripted_mihail_pay_choice + its ordinal), so
     // ContPinScope installs it on the state it is handed (LOCKSTEP #21, docs/design/rollout-executor-lockstep.md).
     MihailPayChoices mihail;
+    // Plan::cast_trigger_target_choice: the continuation's OWN per-instance cast-trigger tuple (Raggadragga's untap-pump,
+    // Hullbreaker / Brinelin bounces, Venser's emblem, Aether Channeler's modes). AppendSubdecisionAxes fans it inside a
+    // continuation derivation (cont_axes_only), but until Flicker fix 25 no scope installed it, so every such variant
+    // resolved on the OUTER pin's leftover digits -- an inert duplicate of the base continuation, i.e. the front picked
+    // inside the search window. Installed at the continuation's own ordinal (its digit 0 = its first instance), as the
+    // executor's searched re-solve installs a re-solve plan's tuple (adopt_resolve_post_apply).
+    std::int64_t cast_trigger = -1;
     bool Any() const
     {
         return etbdig >= 0 || saga_ch1 >= 0 || ponder >= 0 || etbcounter >= 0 || tutor >= 0
             || scry >= 0 || bounce >= 1 || !sac.empty() || !land_search.empty() || put_bounce >= 1
             || putback >= 0 || looktake >= 0 || !look_top.empty() || !dredge.empty() || !incinerator_targets.empty()
             || !reflect_targets.empty()
-            || !champion.empty() || mihail.IsPinned();
+            || !champion.empty() || mihail.IsPinned() || cast_trigger >= 0;
     }
 };
 
