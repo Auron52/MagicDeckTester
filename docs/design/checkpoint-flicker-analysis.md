@@ -1,4 +1,4 @@
-# Checkpoint — Flicker analyze-deck run (updated 2026-12-19 ~02:30 UTC)
+# Checkpoint — Flicker analyze-deck run (updated 2026-12-19, after items 25/28)
 
 Ledger (full detail): `docs/design/analysis-Flicker.md`. Worktree `.claude/worktrees/flicker`, branch `flicker-analysis`
 (LOCAL, not pushed), based on `28951079b`.
@@ -19,18 +19,27 @@ Ledger (full detail): `docs/design/analysis-Flicker.md`. Worktree `.claude/workt
   the visible clock." -> search offers Draw+Bird only (`MTG_UNPRUNE=channelerbounce` restores bounce); Bird clock prune
   NOT built (off unless USER adopts).
 - items 26/27 no-greedy fixes (`4edc82da6`, ledger `0dfe2d8f9`): census 0, 0 diverges d3/d5, play identical.
+- item 25 continuation tuple pin now searched (`8712e0c5e`, ledger `8212174ec`).
+- item 28 Venser -8 not offered to goldfish search (`4f5dfcc07`, ledger `0c80b619e`). USER 2026-12-19, verbatim: "I feel
+  like the Venser Emblem is not even something we should create in goldfishing?" / "It isn't particularly helpful except
+  perhaps to exile all opponent permanents and lock them out, (with our current lockout mechanism) but I figure we might
+  win before that happens anyway ?" / "Naturally in 1v1 the emblem can be great if the game lasts that long, ... But
+  goldfishing is quite different as the ability lands late and doesn't realistically speed up the win." Goldfish-only;
+  `MTG_UNPRUNE=venseremblem`; a 1v1 mode must lift it. 0/260 played games ever had an emblem or free turn.
 
 ## Current numbers (40 games seed 9001, 8 threads)
-- d3 b20 avg 6.25, 22.8M units; d5 b40 avg 6.20, 46.6M units, ~61 s/game. Suite gate (3x Hinata) ~14.5 s/game -> deck is
+- d3 b20 avg 6.25, 22.2M units; d5 b40 avg 6.175, 45.9M units (binary build/scratch/flicker/fix28/mtg.fix28).
+  Earlier wall estimate ~61 s/game at d5. Suite gate (3x Hinata) ~14.5 s/game -> deck is
   ~4x over: PERFORMANCE IS THE FIRST GOAL before Stage 4 suite entry.
 
 ## Running
-- Agent fixing item 25 (continuation tuple pin inert = greedy pick; Boars / Sea Creatures play will move). Handoff file if
-  it stops at context limit: `logs/flicker/fix25-handoff.md`.
+- Agent: item 18 (Venser +2 a permanent cast earlier in the same main) then perf pass 2. Handoff file:
+  `logs/flicker/perf2-handoff.md`.
+- `audit_card_fields.py --update` output -> `logs/flicker/audit-card-fields.txt`.
 
 ## Next, in order
-1. Item 25 result -> ledger.
-2. Perf pass 2 on the full deck (profile first): crossing cost, option-list string keys (~8%), blink choice ordering,
+1. (done) Items 25/28.
+2. Item 18 then perf pass 2 on the full deck (profile first): crossing cost, option-list string keys (~8%), blink choice ordering,
    Venser cast cost; include item 18 fix (cast a creature then Venser +2 it in the same main: re-plan breakpoint),
    default = fix per completeness rule. Bird clock prune only as a measured A/B for the USER.
 3. `python3 scripts/audit_card_fields.py --update` clean run (was rate-limited).
