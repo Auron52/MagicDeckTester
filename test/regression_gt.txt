@@ -1,4 +1,4 @@
-# Regression ground truth -- commit c74723b9a  date 2026-12-17
+# Regression ground truth -- commit ca319af66  date 2026-12-19
 # Promoted from accepted runs by 'regression.sh --accept' -- do not hand-edit.
 # accepted-with-regressions (overnight, 2026-12-05): Beasts exhaustive keep adoption (fast K=23): ~6000 changed games attributed to mulligan count / bottom choice / bottom order; 19 same-hand games (smoke 1, regression 1, overnight 17) all reproduce their old play with lookahead bottoming (MTG_EXHAUSTIVE_BOTTOM=0), i.e. bottoming-method residue; searched slower/faster smoke 6/4, regression 17/13, overnight 288/276; paired keep A/B -0.077t 4/4 seeds and confounded bottoming A/B -0.025t 7/7
 # accepted-with-regressions (overnight, 2026-12-05): Beasts play setting d5/b30 (USER 2026-12-05; sparse ladder; play rows re-tuned 20->30 in all tiers): searched slower 0 / faster 19 (smoke 1, regression 3, overnight 15), 60 play changes; held-out b30 vs b20 std -0.0055 t/g (44/0) at 1.34x units, 2HG -0.0085 (17/0) at 1.47x. Overnight d3 s5005/s7007: 3 same-turn digest changes reproduce with the old sidecar on this binary = upstream engine (storage-lands/Worldfire commits), not b30
@@ -1797,22 +1797,22 @@ blackdrain2hg_overnight_d5_s4004=5.9500/3e5c983f516f1c66
 blackdrain2hg_overnight_d5_s5005=5.9800/42f9dbf60586b293
 blackdrain2hg_overnight_d5_s6006=5.9800/7417b98629399801
 blackdrain2hg_overnight_d5_s7007=6.1200/a9155fd9141a9b3d
-shades_overnight_d0_s4004=6.9925/153129fcec4ed866
-shades_overnight_d0_s6006=6.8765/bb0fefeb7c0d440e
-shades_overnight_d0_s8008=6.9005/64c4ebac1bcfe29c
-shades_overnight_d0_s10010=6.9775/18bc18385b42def4
-shades_overnight_d3_s4004=5.6720/f0035cafc5bb707f
-shades_overnight_d5_s4004=5.6533/80fa62781b5b0f78
-shades_overnight_d5_s5005=5.5167/3fa8a795bfb92a8b
-shades_overnight_d5_s6006=5.6267/85e97020d7162ff9
-shades_overnight_d5_s7007=5.5700/3d5ee572fc6b8528
-shades2hg_overnight_d5_s4004=5.6933/64896884777ca844
-shades2hg_overnight_d5_s5005=5.4667/79d493c95a486bd4
-shades2hg_overnight_d5_s6006=5.7467/884cd578aa78c3b0
-shades2hg_overnight_d5_s7007=5.7200/c14f986cd9c36d29
+shades_overnight_d0_s4004=6.9815/4b7c039216b1778f
+shades_overnight_d0_s6006=6.8665/f3ab0acfc05de8fc
+shades_overnight_d0_s8008=6.8830/66bf2bd05b499374
+shades_overnight_d0_s10010=6.9690/e5c835ced1202423
+shades_overnight_d3_s4004=5.6560/50511c25cfe411f5
+shades_overnight_d5_s4004=5.5765/66c0cc0dc34bd4cd
+shades_overnight_d5_s5005=5.5082/033b85fea5d9695a
+shades_overnight_d5_s6006=5.5718/cea022c086ee4dc2
+shades_overnight_d5_s7007=5.5176/a4ad8dfef0f4c5a1
+shades2hg_overnight_d5_s4004=5.5100/f60be62ff9ce52e5
+shades2hg_overnight_d5_s5005=5.4900/a98238c92971a1b4
+shades2hg_overnight_d5_s6006=5.6500/1861e9e6c04e1ca4
+shades2hg_overnight_d5_s7007=5.5200/21b1f02179055f56
 walls_overnight_d3_s30151=4.6000/99adedf824ce8aff
 walls_overnight_d5_s30151=4.6000/fc204b354b499064
 blackdrain_overnight_d3_s30081=5.6000/d24ba13c9d694ab8
 blackdrain_overnight_d5_s30081=5.6000/186d1922a294ff7d
-shades_overnight_d3_s30091=5.4000/49d43690ba145b3a
-shades_overnight_d5_s30091=5.4000/5a7585eae3c97a76
+shades_overnight_d3_s30091=5.4000/aaea1a90a155dbaa
+shades_overnight_d5_s30091=5.4000/7b31b71259f84ba6

@@ -3060,21 +3060,21 @@ OVERNIGHT_CASES=(
   "blackdrain2hg 5  5005  100 20"
   "blackdrain2hg 5  6006  100 20"
   "blackdrain2hg 5  7007  100 20"
-  # shades: overnight ENTRY set (2026-12-15, pre-keep-table; expand at the keep-table adoption): d0 4x2000, one d3
-  # b10 sanity row, d5 4x300 and shades2hg 4x75.
+  # shades: overnight FULL set (2026-12-19, at the keep-table adoption; was the 2026-12-15 ENTRY set d5 4x300 and
+  # shades2hg 4x75): d0 4x2000, one d3 b10 sanity row, d5 4x425 and shades2hg 4x100 (Hinata's play-row counts, the floor).
   "shades        0  4004 2000  0"
   "shades        0  6006 2000  0"
   "shades        0  8008 2000  0"
   "shades        0 10010 2000  0"
   "shades        3  4004  125 10"
-  "shades        5  4004  300 20"
-  "shades        5  5005  300 20"
-  "shades        5  6006  300 20"
-  "shades        5  7007  300 20"
-  "shades2hg     5  4004   75 20"
-  "shades2hg     5  5005   75 20"
-  "shades2hg     5  6006   75 20"
-  "shades2hg     5  7007   75 20"
+  "shades        5  4004  425 20"
+  "shades        5  5005  425 20"
+  "shades        5  6006  425 20"
+  "shades        5  7007  425 20"
+  "shades2hg     5  4004  100 20"
+  "shades2hg     5  5005  100 20"
+  "shades2hg     5  6006  100 20"
+  "shades2hg     5  7007  100 20"
   # Walls unlimited backstop (2026-12-01): block 30151 from the same screen (d3 17.3 s / 335K units, d5 15.5 s /
   # 314K units for 5 games, slowest game 9.3 s). Disjoint from the regression block (30071).
   "walls            3 30151   5 0"
