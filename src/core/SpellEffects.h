@@ -42002,6 +42002,7 @@ struct EndStepChoiceCtx
     int          blink_ordinals = 0;
     int          etb_next = 0;
     bool         silent = false;
+    int          draw_twin = 0;   // the draw-twin fold: m_number of the blinked entrant whose draw mode is a wall's twin
 };
 inline thread_local EndStepChoiceCtx* t_endstep_choice_ctx = nullptr;
 // Venser, the Sojourner's delayed "return it to the battlefield under your control at the beginning of the next end
@@ -42079,30 +42080,112 @@ inline bool EndStepBlinkHasAttachments(const GameState& s, const Permanent& q)
     { if (a.equipped_to == q.card.m_number || a.aura_attached_to == q.card.m_number) { return true; } }
     return false;
 }
+// ---- FLICKER TARGET TIERS + DEDUP (USER rulings 2026-12-19, Flicker perf 3) ----------------------------------------
+// The USER, verbatim: "We should also deduplicate flicker targets as much as possible. For example Wall of Blossoms and
+// Wall of Omens are the same. In theory if done after the attack phase flickering Aether Channeler to draw is the same
+// kind of thing. Also, we don't care about the flicker order unless the timing within the turn is different." and "Of
+// course if you have multiple flickers that is where multiple even of the same type are relevant, since you can pick
+// one and then the other. Otherwise they don't need to be considered. But as mentioned the order doesn't matter." and
+// "Also, we should prune less desirable options like Reflector Mage or Birds as flicker targets except when there is
+// no other target and we want to enable something like Soulherder. Even worse of a target would be Soulherder itself."
+//
+// FlickerStaticTier: the CARD-DATA tier of a flicker target (CardDefinition::blink_value_class): 1 normal, 2 low (no
+// own-benefit enter / leave: Birds, Reflector Mage, Thassa), 3 worst (an exile-payoff watcher whose counters a flicker
+// resets: Soulherder; or a low creature carrying counters). Noncreatures and unknown cards are 1. The provider's
+// FlickerTargetTier adds the free-turn LOCK carve-out on top (DecisionProviders.cpp); the canonical ORDER below keys on
+// this static tier so the carve-out (state-dependent) can never make a multiset unreachable.
+// MTG_FLICKER_SLIME_LOWTIER=1 (A/B selector, default OFF; USER 2026-12-19: "Acidic Slime is more arguable"): a land /
+// artifact / enchantment destroy ETB (class 2, Acidic Slime) is a LOW target (with the lock carve-out) instead of normal.
+// MTG_FLICKER_EXEC_LOG=1 (DIAGNOSTIC, no behaviour): GameEngine sets this around the REAL end step, so each executed
+// end-step blink prints one [flicker-exec] line (the search's copies never do).
+inline thread_local bool t_flicker_exec_log = false;
+inline bool FlickerSlimeLowTier() { static const bool on = EnvOn("MTG_FLICKER_SLIME_LOWTIER"); return on; }
+inline int FlickerStaticTier(const Permanent& q, const CardDefinition* d)
+{
+    if (d == nullptr || q.def_absent || !q.card.IsCreature()) { return 1; }
+    const int c = d->blink_value_class;
+    int t = c == 1 ? 2 : c == 2 ? (FlickerSlimeLowTier() ? 2 : 1) : c == 3 ? 3 : 1;
+    if (t == 2 && !q.counters.empty()) { t = 3; }
+    // MTG_FLICKER_FRESH_WATCHER_LOW=1 (A/B selector for a proposed AMENDMENT, default OFF -- the USER's rule stands):
+    // an exile-payoff watcher with NO counters (a Soulherder cast this turn) loses nothing when blinked, while another
+    // watcher gains, so it is tier 2 (like Birds) rather than tier 3. Measured because the 40-game sets lose gi 4 / 22
+    // to the line "fresh Soulherder blinks the other Soulherder, then Birds" (3 counters instead of 2).
+    static const bool fresh_low = EnvOn("MTG_FLICKER_FRESH_WATCHER_LOW");
+    if (t == 3 && fresh_low && q.counters.empty()) { t = 2; }
+    return t;
+}
+// Does blinking `q` COMMUTE with any other end-step blink (the multiset fold's precondition)? Not for an exile / enter
+// watcher (a Soulherder blinked first keeps the later exiles' counters; blinked last it loses them) nor a Channeler
+// whose bounce mode is open (an earlier bounce removes a later target). Draws, life, tokens, opponent removals commute.
+inline bool EndStepBlinkCommutes(const Permanent& q, const CardDefinition* d)
+{
+    if (d == nullptr || q.def_absent) { return false; }
+    if (d->params.creature_exiled_self_counters > 0 || d->enter_watcher) { return false; }
+    if (d->params.etb_choose_bounce_other_nonland && DecisionUnpruned(UnprunedGate::ChannelerBounce)) { return false; }
+    return true;
+}
+inline constexpr char kEndStepBlinkDeclineKey[] = "\x7f";
 // ONE trigger's option list (class representatives' m_numbers + kEndStepBlinkDeclineOption), in rank order.
+// `prior` (the multiset fold): the canonical key of each EARLIER ordinal's choice ("" = unconstrained: a non-commuting
+// choice; kEndStepBlinkDeclineKey = declined). `keys_out`: each returned option's canonical key (what the caller records
+// for the choice it applies). THE FOLDS (autonomous only; every one is an identity, restored by its MTG_UNPRUNE key):
+//   * FUNGIBLE CLASS (blinkfungible): a clean permanent with a nonzero CardDefinition::blink_fungible_sig is keyed by
+//     the sig instead of name / MV / P/T, unless an enter watcher is on the battlefield (it could read the entrant's
+//     characteristics): Wall of Blossoms and Wall of Omens are one class.
+//   * MULTISET (blinkorder): an ordinal whose trigger is INTERCHANGEABLE with an earlier one (same filter, same "other",
+//     same snapshot legal set: two Teleportation Circles) offers only options whose key is >= that ordinal's choice
+//     (tier digit first, decline last), unless the option does not commute. Each multiset of classes stays reachable
+//     in exactly one order; a class with two members can still be taken twice.
+//   * TIERS (flickertier): the provider's EndStepBlinkOptions (DecisionProvider default: the tier prune).
 inline std::vector<int> EndStepBlinkOptions(const GameState& s, const EndStepBlinkSnapshot& snap, std::size_t j,
-                                            const std::vector<int>& blinked)
+                                            const std::vector<int>& blinked,
+                                            const std::vector<std::string>* prior = nullptr,
+                                            std::vector<std::string>* keys_out = nullptr)
 {
     constexpr int kDecline = DecisionProvider::kEndStepBlinkDeclineOption;
     const std::vector<int> legal = EndStepBlinkLegalNow(s, snap, j, blinked);
-    struct Rep { int num; int tier; int mv; };
+    struct Rep { int num; int tier; int mv; std::string key; bool commutes; };
     std::vector<Rep> reps;
     std::vector<std::string> seen;
+    int watcher = -1;   // lazily: is an enter watcher on the battlefield?
+    const bool fungible_on = !DecisionUnpruned(UnprunedGate::BlinkFungible);
     for (int i : legal)
     {
         const Permanent& q = s.battlefield[static_cast<std::size_t>(i)];
         const bool attached = EndStepBlinkHasAttachments(s, q);
+        const CardDefinition* d = q.def_absent ? nullptr : CardDatabase::Instance().LookupCached(q.card);
         if (!q.def_absent && !q.is_token && !q.is_animated && q.counters.empty() && !attached
             && !q.card.IsCreature())
         {
-            const CardDefinition* d = CardDatabase::Instance().LookupCached(q.card);
             if (d != nullptr && d->blink_noop) { continue; }   // the NO-OP fold: same as declining
         }
-        std::string key = SacReadinessBaseKey(s, q);
-        if (std::find(seen.begin(), seen.end(), key) != seen.end()) { continue; }   // the IDENTITY fold
-        seen.push_back(std::move(key));
         const bool clean = !q.is_token && q.counters.empty() && !attached;
-        reps.push_back(Rep{ q.card.m_number, clean ? 0 : 2, q.card.m_mana_cost.ManaValue() });
+        std::string key;
+        if (fungible_on && clean && !q.is_animated && d != nullptr && d->blink_fungible_sig != 0)
+        {
+            if (watcher < 0)
+            {
+                watcher = 0;
+                for (const Permanent& w : s.battlefield)
+                {
+                    if (w.def_absent) { continue; }
+                    const CardDefinition* wd = CardDatabase::Instance().LookupCached(w.card);
+                    if (wd != nullptr && wd->enter_watcher) { watcher = 1; break; }
+                }
+            }
+            if (watcher == 0)
+            {
+                char buf[24];
+                std::snprintf(buf, sizeof(buf), "~F%016llx", static_cast<unsigned long long>(d->blink_fungible_sig));
+                key = buf;
+            }
+        }
+        if (key.empty()) { key = SacReadinessBaseKey(s, q); }
+        if (std::find(seen.begin(), seen.end(), key) != seen.end()) { continue; }   // the IDENTITY fold
+        seen.push_back(key);
+        const std::string okey = std::string(1, static_cast<char>('0' + FlickerStaticTier(q, d))) + "|" + key;
+        reps.push_back(Rep{ q.card.m_number, clean ? 0 : 2, q.card.m_mana_cost.ManaValue(), okey,
+                            EndStepBlinkCommutes(q, d) });
     }
     std::stable_sort(reps.begin(), reps.end(), [](const Rep& a, const Rep& b)
     { return a.tier != b.tier ? a.tier < b.tier : (a.tier == 0 && a.mv > b.mv); });
@@ -42119,6 +42202,40 @@ inline std::vector<int> EndStepBlinkOptions(const GameState& s, const EndStepBli
         std::vector<int> pv = opts;
         ResolveProvider(s).EndStepBlinkOptions(s, s.active_player_index, snap.src[j], pv);
         if (!pv.empty()) { opts.swap(pv); }
+    }
+    auto rep_of = [&reps](int num) -> const Rep* { for (const Rep& r : reps) { if (r.num == num) { return &r; } } return nullptr; };
+    // THE MULTISET FOLD.
+    if (prior != nullptr && j > 0 && opts.size() > 1 && !DecisionUnpruned(UnprunedGate::BlinkOrder))
+    {
+        for (std::size_t i = j; i-- > 0;)
+        {
+            if (i >= prior->size()) { continue; }
+            if (snap.filter[i] != snap.filter[j] || snap.other[i] != snap.other[j] || snap.legal[i] != snap.legal[j])
+            { continue; }
+            const std::string& pk = (*prior)[i];
+            if (!pk.empty())
+            {
+                std::vector<int> kept;
+                for (int o : opts)
+                {
+                    if (o == kDecline) { kept.push_back(o); continue; }   // the largest key: always >= pk
+                    const Rep* r = rep_of(o);
+                    if (r == nullptr || !r->commutes || r->key >= pk) { kept.push_back(o); }
+                }
+                if (!kept.empty()) { opts.swap(kept); }
+            }
+            break;   // the NEAREST interchangeable ordinal chains the order
+        }
+    }
+    if (keys_out != nullptr)
+    {
+        keys_out->clear();
+        for (int o : opts)
+        {
+            if (o == kDecline) { keys_out->push_back(kEndStepBlinkDeclineKey); continue; }
+            const Rep* r = rep_of(o);
+            keys_out->push_back(r != nullptr && r->commutes ? r->key : std::string());
+        }
     }
     return opts;
 }
@@ -42216,6 +42333,42 @@ inline void ApplyEndStepBlinkChoice(GameState& s, const EndStepBlinkSnapshot& sn
         DrainPendingEtbBounces(s);
     }
 }
+// The draw-twin fold's test (see EtbChooseOneOptions): `choice` is a clean etb_choose_one creature with a draw mode,
+// its enter trigger fires once (no creature-ETB doubler), and `opts` (this trigger's list) also offers a clean draw wall
+// -- a fungible creature whose one own-benefit behaviour is drawing the same count.
+inline bool EndStepBlinkDrawTwin(const GameState& s, const std::vector<int>& opts, int choice)
+{
+    if (choice == DecisionProvider::kEndStepBlinkDeclineOption || DecisionUnpruned(UnprunedGate::BlinkFungible)) { return false; }
+    const Permanent* ch = nullptr;
+    for (const Permanent& q : s.battlefield)
+    {
+        if (q.def_absent) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(q.card);
+        if (d != nullptr && (d->params.enter_trigger_doubler_mask & kEnterDoublerCreature) != 0
+            && q.controller_index == s.active_player_index) { return false; }
+        if (q.card.m_number == choice) { ch = &q; }
+    }
+    if (ch == nullptr || !ch->card.IsCreature()) { return false; }
+    const CardDefinition* cd = CardDatabase::Instance().LookupCached(ch->card);
+    if (cd == nullptr || !cd->params.etb_choose_one || cd->params.etb_choose_draw <= 0) { return false; }
+    for (int o : opts)
+    {
+        if (o == choice || o == DecisionProvider::kEndStepBlinkDeclineOption) { continue; }
+        for (const Permanent& q : s.battlefield)
+        {
+            if (q.card.m_number != o) { continue; }
+            if (q.def_absent || q.is_token || !q.counters.empty() || !q.card.IsCreature()) { break; }
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(q.card);
+            if (d != nullptr && d->blink_fungible_sig != 0 && d->params.etb_self_draw == cd->params.etb_choose_draw
+                && !d->params.etb_choose_one && d->params.etb_self_lifegain == 0 && d->params.ltb_self_creates_tokens == 0
+                && !d->params.etb_destroy_artifact_enchantment_land && !d->params.etb_bounce_opp_creature
+                && d->params.creature_exiled_self_counters == 0)
+            { return true; }
+            break;
+        }
+    }
+    return false;
+}
 inline void PerformEndStepBlinks(GameState& state, const EndStepBlinkSnapshot& snap)
 {
     const std::int64_t pin = state.scripted_endstep_blink;
@@ -42238,11 +42391,13 @@ inline void PerformEndStepBlinks(GameState& state, const EndStepBlinkSnapshot& s
     if (snap.empty()) { return; }
     const int me = state.active_player_index;
     std::vector<int> blinked;
+    std::vector<std::string> prior, keys;   // the multiset fold's per-ordinal choice keys (EndStepBlinkOptions)
     for (std::size_t j = 0; j < snap.src.size(); ++j)
     {
-        const std::vector<int> opts = EndStepBlinkOptions(state, snap, j, blinked);
+        const std::vector<int> opts = EndStepBlinkOptions(state, snap, j, blinked, &prior, &keys);
         const int k = EndStepBlinkRank(state, pin, static_cast<int>(j), static_cast<int>(opts.size()), blink_fixed);
         int choice = opts[static_cast<std::size_t>(k)];
+        prior.push_back(keys[static_cast<std::size_t>(k)]);
         const std::string label = snap.name[j] + " (end step)";
         // Human play (`flicker`, optional): every legal target, unfolded; -1 declines.
         if (g_play_flicker_chooser != nullptr)
@@ -42257,6 +42412,7 @@ inline void PerformEndStepBlinks(GameState& state, const EndStepBlinkSnapshot& s
                 choice = (c >= 0 && c < static_cast<int>(legal.size()))
                     ? state.battlefield[legal[static_cast<std::size_t>(c)]].card.m_number
                     : DecisionProvider::kEndStepBlinkDeclineOption;
+                prior.back().clear();   // a human pick: no order constraint on the later ordinals
             }
         }
         if (choice == DecisionProvider::kEndStepBlinkDeclineOption)
@@ -42272,7 +42428,24 @@ inline void PerformEndStepBlinks(GameState& state, const EndStepBlinkSnapshot& s
             { if (q.card.m_number == choice) { tname = q.card.m_name.str(); break; } }
             EmitPlayEvent(state.turn_number, "trigger", label + ": exile and return " + tname);
         }
+        if (t_flicker_exec_log)
+        {
+            for (const Permanent& q : state.battlefield)
+            {
+                if (q.card.m_number != choice) { continue; }
+                std::fprintf(stderr, "[flicker-exec] seed=%llu T%d src=%s tgt=%s tier=%d eff=%d\n",
+                             static_cast<unsigned long long>(state.game_seed), state.turn_number, snap.name[j].c_str(),
+                             q.card.m_name.str().c_str(),
+                             FlickerStaticTier(q, q.def_absent ? nullptr : CardDatabase::Instance().LookupCached(q.card)),
+                             ResolveProvider(state).FlickerTargetTier(state, me, q));
+                break;
+            }
+        }
+        // Only at the LAST ordinal: there the wall stands in for this choice with nothing after it, so the substituted
+        // sequence is one the multiset fold keeps (earlier, the wall may be needed by a later ordinal).
+        ctx.draw_twin = j + 1 == snap.src.size() && EndStepBlinkDrawTwin(state, opts, choice) ? choice : 0;
         ApplyEndStepBlinkChoice(state, snap, j, choice, blinked);
+        ctx.draw_twin = 0;
     }
 }
 
@@ -69091,7 +69264,8 @@ inline void EtbChooseOneOptions(const GameState& s, int controller, int src_numb
         {
             const Permanent& q = s.battlefield[static_cast<std::size_t>(i)];
             if (!EtbChooseBounceLegal(s, controller, src_number, q)) { continue; }
-            if (drop_opp && q.controller_index != controller) { continue; }
+            if (drop_opp && q.controller_index != controller && !bounce_prov->EtbChooseOneBounceAdmits(s, controller, q))
+            { continue; }   // (the provider admits an opponent creature only for the free-turn LOCK carve-out)
             if (bounce_prov != nullptr && !bounce_prov->EtbChooseOneBounceAdmits(s, controller, q)) { continue; }
             Member m{ i, 0, false, VenserRestrictBits(q) };
             if (fold && !linked_ready) { LandfallTargetLinks(s, linked); linked_ready = true; }
@@ -69146,6 +69320,16 @@ inline void EtbChooseOneOptions(const GameState& s, int controller, int src_numb
         bool subset = !ordered.empty();
         for (int o : ordered) { if (std::find(opts.begin(), opts.end(), o) == opts.end()) { subset = false; break; } }
         if (subset) { opts.swap(ordered); }   // a provider may reorder / restrict, never add
+    }
+    // THE DRAW-TWIN FOLD (USER 2026-12-19: "In theory if done after the attack phase flickering Aether Channeler to draw
+    // is the same kind of thing."; MTG_UNPRUNE=blinkfungible restores it): an END-STEP blink of this entrant whose
+    // trigger also offered a draw wall of the same count (PerformEndStepBlinks sets draw_twin) reaches, with the draw
+    // mode, exactly the state blinking the wall reaches -- both stay on the battlefield and the hand gains the same
+    // card -- so the draw mode is dropped here and the trigger's wall option carries that line. One instance only.
+    if (fold && t_endstep_choice_ctx != nullptr && t_endstep_choice_ctx->draw_twin == src_number && opts.size() > 1)
+    {
+        const auto it = std::find(opts.begin(), opts.end(), kEtbChooseDraw);
+        if (it != opts.end()) { opts.erase(it); }
     }
 }
 inline void FireEtbChooseOneInstance(GameState& state, int controller, int src_number, const CardDefinition& src)

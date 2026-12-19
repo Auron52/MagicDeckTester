@@ -6758,6 +6758,39 @@ static long long VenserEmblemAxisWidth(const GameState& state, const TurnSolver:
 // and one token, e.g. an earlier instance's Bird) + the opponent's nonland permanents while MTG_UNPRUNE=channeleropp
 // opens them. NO CAP. 0 when the plan casts none. [OWED: non-hand entries in a main phase (a put, a reanimation, a
 // mid-main blink) are not counted -- the Flicker list has none; its end-step entries ride the end-step pin.]
+// Aether Channeler's bounce LOCK carve-out (USER 2026-12-19; DecisionProvider::EtbChooseOneBounceAdmits): an UPPER BOUND
+// on the opponent creatures one instance may be offered while `p` resolves -- every opposing creature when the lock's
+// land half can hold by then (the lock trait armed, no land in an opposing hand, the opponent's lands no more than the
+// land-destroy ETB copies the plan casts), else 0.
+static long long ChannelerLockCarveWidth(const GameState& state, const TurnSolver::Plan& p)
+{
+    if (!FlickerLockCarveOn() || DecisionUnpruned(UnprunedGate::ChannelerBounce) || !freeturn::RuleArmed(state)) { return 0; }
+    const int me = state.active_player_index;
+    long long lands = 0, creatures = 0, doublers = 0, lde = 0;
+    for (const Permanent& q : state.battlefield)
+    {
+        if (q.controller_index != me)
+        {
+            if (q.card.IsLand()) { ++lands; }
+            if (q.card.IsCreature() || q.is_animated) { ++creatures; }
+            continue;
+        }
+        if (q.def_absent) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(q.card);
+        if (d && (d->params.enter_trigger_doubler_mask & kEnterDoublerCreature) != 0) { ++doublers; }
+    }
+    if (creatures == 0) { return 0; }
+    for (const Card& c : state.players[1].hand) { if (opponentdeck::HandCardIsLandFront(c)) { return 0; } }
+    for (const Action& a : p.actions)
+    {
+        if (a.kind != Action::Kind::CastFromHand) { continue; }
+        const CardDefinition* d = a.def ? a.def : CardDatabase::Instance().LookupInterned(a.card_name);
+        if (d == nullptr) { continue; }
+        if (d->params.etb_destroy_artifact_enchantment_land) { lde += 1 + doublers; }
+        if ((d->params.enter_trigger_doubler_mask & kEnterDoublerCreature) != 0) { ++doublers; }
+    }
+    return lands <= lde ? creatures : 0;
+}
 static long long EtbChooseOneAxisWidth(const GameState& state, const TurnSolver::Plan& p, int* instances = nullptr)
 {
     if (instances) { *instances = 0; }
@@ -6803,7 +6836,7 @@ static long long EtbChooseOneAxisWidth(const GameState& state, const TurnSolver:
     // DecisionProvider::EtbChooseOneBounceAdmits, which also needs the recast mana).
     if (bounce && (modes == 0 || DecisionUnpruned(UnprunedGate::ChannelerBounce)))
     { w += own + added + (DecisionUnpruned(UnprunedGate::ChannelerOpp) ? opp : 0); }
-    else if (bounce) { w += own_cand + added_cand; }
+    else if (bounce) { w += own_cand + added_cand + ChannelerLockCarveWidth(state, p); }
     return std::max<long long>(1, w);
 }
 
@@ -6955,6 +6988,7 @@ static void EtbChooseOneDigitLayout(const GameState& state, const TurnSolver::Pl
     const int emblems = state.players[static_cast<std::size_t>(me)].emblem_spell_cast_exile;
     const long long em_w = emblems > 0 ? VenserEmblemAxisWidth(state, p) : 0;
     const bool opp_open = DecisionUnpruned(UnprunedGate::ChannelerOpp);
+    const long long lock_w = ChannelerLockCarveWidth(state, p);   // the LOCK carve-out's opponent targets (bound)
     long long cast_before = 0;        // nonland permanents the plan cast before this action
     long long cand_cast_before = 0;   // ...of them, the provider's bounce candidates (item 29)
     int g = 0;
@@ -6979,7 +7013,7 @@ static void EtbChooseOneDigitLayout(const GameState& state, const TurnSolver::Pl
             long long w = (cp.etb_choose_draw > 0 ? 1 : 0) + (token_mode ? 1 : 0);
             if (cp.etb_choose_bounce_other_nonland && (w == 0 || DecisionUnpruned(UnprunedGate::ChannelerBounce)))
             { w += own + 2 * cast_before + (token_mode ? 1 : 0) + (opp_open ? opp : 0); }
-            else if (cp.etb_choose_bounce_other_nonland) { w += own_cand + cand_cast_before; }   // item 29 (see AxisWidth)
+            else if (cp.etb_choose_bounce_other_nonland) { w += own_cand + cand_cast_before + lock_w; }   // item 29 (see AxisWidth)
             const int wi = static_cast<int>(std::max<long long>(1, std::min<long long>(w, 1 << 20)));
             for (int i = 0; i < 1 + doublers; ++i)
             { wd.push_back(wi); grp.push_back(g); if (act != nullptr) { act->push_back(static_cast<int>(ai)); } }
@@ -38190,6 +38224,20 @@ static void VenserPlus2Reps(const GameState& state, int me, bool human, std::vec
         c->reps.push_back({ r, &q });
     }
     for (const VCls& c : cls) { for (const auto& e : c.reps) { out.push_back(e.second); } }
+    // THE FLICKER-TARGET TIER PRUNE (USER 2026-12-19; DecisionProvider::FlickerTargetTier; MTG_UNPRUNE=flickertier):
+    // only the best tier present is offered. The +2's loyalty is its own payoff, so a lower tier is offered whenever no
+    // better target exists (never an empty list while a target is legal); not activating the +2 stays an option.
+    if (!human && out.size() > 1 && !DecisionUnpruned(UnprunedGate::FlickerTier))
+    {
+        const DecisionProvider& prov = ResolveProvider(state);
+        std::vector<int> tier(out.size());
+        int best = 4;
+        for (std::size_t i = 0; i < out.size(); ++i)
+        { tier[i] = prov.FlickerTargetTier(state, me, *out[i]); best = std::min(best, tier[i]); }
+        std::size_t k = 0;
+        for (std::size_t i = 0; i < out.size(); ++i) { if (tier[i] == best) { out[k++] = out[i]; } }
+        out.resize(k);
+    }
 }
 
 // Is a Venser +2 LIVE for `ctrl` right now -- an own walker carrying the blink_own_permanent_until_end_step loyalty
@@ -109457,30 +109505,36 @@ static void EnumerateReanimateCodes(const GameState& s, const ReanimateAxisSpec&
 // duplicate-not-whiff). ORDER IS KEPT (a Soulherder blinked first sees the later exiles; a Thragtusk's Beast).
 static void EnumerateEndStepBlinkCodes(const GameState& s, const EndStepBlinkSnapshot& snap, int n, int headroom,
                                        int j, std::int64_t packed, std::vector<int>& blinked,
-                                       std::vector<std::int64_t>& out)
+                                       std::vector<std::int64_t>& out, std::vector<std::string>& prior)
 {
     if (j == n) { out.push_back(packed); return; }
     const int shift = kEndStepBlinkPinBits * j;
     std::vector<int> opts;
+    std::vector<std::string> keys;
     if (static_cast<std::size_t>(j) < snap.src.size())
-    { opts = EndStepBlinkOptions(s, snap, static_cast<std::size_t>(j), blinked); }
-    else { opts.push_back(DecisionProvider::kEndStepBlinkDeclineOption); }
+    { opts = EndStepBlinkOptions(s, snap, static_cast<std::size_t>(j), blinked, &prior, &keys); }
+    else { opts.push_back(DecisionProvider::kEndStepBlinkDeclineOption); keys.push_back(kEndStepBlinkDeclineKey); }
     const int w = std::min(static_cast<int>(opts.size()), kEndStepBlinkPinMask + 1);
-    if (w <= 1 && headroom == 0) { EnumerateEndStepBlinkCodes(s, snap, n, headroom, j + 1, packed, blinked, out); return; }
+    // An ordinal past the walk's choices (headroom or a clamped rank) records no order constraint ("").
+    auto recurse = [&](const GameState& st, std::int64_t code, std::vector<int>& bl, const std::string& key)
+    {
+        prior.push_back(key);
+        EnumerateEndStepBlinkCodes(st, snap, n, headroom, j + 1, code, bl, out, prior);
+        prior.pop_back();
+    };
+    if (w <= 1 && headroom == 0) { recurse(s, packed, blinked, keys.empty() ? std::string() : keys[0]); return; }
     for (int r = 0; r < w; ++r)
     {
         const int opt = opts[static_cast<std::size_t>(r)];
         const std::int64_t code = packed | (static_cast<std::int64_t>(r) << shift);
-        if (opt == DecisionProvider::kEndStepBlinkDeclineOption)
-        { EnumerateEndStepBlinkCodes(s, snap, n, headroom, j + 1, code, blinked, out); continue; }
+        if (opt == DecisionProvider::kEndStepBlinkDeclineOption) { recurse(s, code, blinked, keys[static_cast<std::size_t>(r)]); continue; }
         GameState c = s;
         std::vector<int> b2 = blinked;
         ApplyEndStepBlinkChoice(c, snap, static_cast<std::size_t>(j), opt, b2);
-        EnumerateEndStepBlinkCodes(c, snap, n, headroom, j + 1, code, b2, out);
+        recurse(c, code, b2, keys[static_cast<std::size_t>(r)]);
     }
     const int top = std::min(w + headroom, kEndStepBlinkPinMask + 1);
-    for (int r = w; r < top; ++r)
-    { EnumerateEndStepBlinkCodes(s, snap, n, headroom, j + 1, packed | (static_cast<std::int64_t>(r) << shift), blinked, out); }
+    for (int r = w; r < top; ++r) { recurse(s, packed | (static_cast<std::int64_t>(r) << shift), blinked, std::string()); }
 }
 
 // How many distinct eligible card NAMES that are not in the graveyard now could be there when the
@@ -114911,7 +114965,8 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                 walk_ctx.silent = true;
                 EndStepChoiceCtx* const prior_walk_ctx = t_endstep_choice_ctx;
                 t_endstep_choice_ctx = &walk_ctx;
-                EnumerateEndStepBlinkCodes(state, snap, n, pb.bodies, 0, 0, blinked, codes);
+                std::vector<std::string> prior_keys;
+                EnumerateEndStepBlinkCodes(state, snap, n, pb.bodies, 0, 0, blinked, codes, prior_keys);
                 t_endstep_choice_ctx = prior_walk_ctx;
                 if (codes.empty()) { codes.push_back(0); }   // no blink ordinal: the one (empty) blink code
                 return codes_cache.emplace(std::move(key), std::move(codes)).first->second;

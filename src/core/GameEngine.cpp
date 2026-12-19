@@ -428,6 +428,12 @@ void GameEngine::RunTurnFrom(GameState& state, ResumeAt from)
         opponent_turn();
         freeturn::NoteOpponentTurnEnd(state);
         freeturn::ReachAuditAfter(state, reach_audit);
+        static const bool exec_log = EnvOn("MTG_FLICKER_EXEC_LOG");   // diagnostic only
+        if (exec_log && !t_in_bottom_trial && state.pending_free_turn)
+        {
+            std::fprintf(stderr, "[flicker-exec] seed=%llu T%d LOCK\n", static_cast<unsigned long long>(state.game_seed),
+                         state.turn_number);
+        }
     }
     // Heap Gate's last-chance Treasure (Maze's End P5, MTG_MAZE_HEAP_STRICT; a no-op unless the lever is on): the
     // last point before our untap step, after every off-main activation. Rollout twin, same position.
@@ -1662,7 +1668,12 @@ void GameEngine::EndStep(GameState& state)
     // The end-step blinks (searched Plan::endstep_blink_choice, consumed here; ONE shared resolver). After the
     // intervening-if checks above, before Manabond / Grace. Lockstep twin in TurnSolver::SimulateEndAndStartNextTurn,
     // same position. Deck-gated no-op elsewhere.
-    PerformEndStepBlinks(state, blink_snapshot);
+    {
+        static const bool exec_log = EnvOn("MTG_FLICKER_EXEC_LOG");   // diagnostic only (SpellEffects.h)
+        t_flicker_exec_log = exec_log && !t_in_bottom_trial;
+        PerformEndStepBlinks(state, blink_snapshot);
+        t_flicker_exec_log = false;
+    }
     // Abiding Grace's "choose one" (gain 1 / return an MV-1 creature card), the searched
     // Plan::grace_choice pin. Last: the intervening-ifs above (Ocelot's "if you gained life this
     // turn", Pyrohemia's "if no creatures") were checked as the step began (CR 603.4), so neither may

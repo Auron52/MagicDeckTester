@@ -8,6 +8,7 @@
 #include <cstring>
 #include <functional>
 #include <unordered_set>
+#include <unordered_map>
 #include <nlohmann/json.hpp>
 
 using json = nlohmann::json;
@@ -117,6 +118,58 @@ static bool BlinkNoopFromJson(const json& entry)
         { if (kStatics.find(it.key()) == kStatics.end()) { return false; } }
     }
     return true;
+}
+// CardDefinition::blink_fungible_sig and blink_value_class (see the header). Reviewed keys: each one's enter / leave
+// behaviour reads nothing of the permanent's own colour, cost, P/T or subtypes, and its value class.
+static void BlinkFungibleFromJson(const json& entry, std::uint64_t& sig, std::uint8_t& value_class)
+{
+    sig = 0; value_class = 0;
+    // key -> value class contribution: 0 = an own-benefit behaviour (normal target), 1 = no own benefit,
+    // 2 = a land / artifact / enchantment destroy (low only under the Slime selector), 3 = an exile-payoff watcher.
+    static const std::unordered_map<std::string, int> kKeys = {
+        { "etb_self_draw", 0 }, { "etb_choose_one", 0 }, { "etb_choose_draw", 0 }, { "etb_choose_token_power", 0 },
+        { "etb_choose_token_toughness", 0 }, { "etb_choose_token_subtypes", 0 }, { "etb_choose_token_keywords", 0 },
+        { "etb_choose_token_color", 0 }, { "etb_choose_bounce_other_nonland", 0 }, { "etb_self_lifegain", 0 },
+        { "ltb_self_creates_tokens", 0 }, { "ltb_token_power", 0 }, { "ltb_token_toughness", 0 },
+        { "ltb_token_subtypes", 0 }, { "created_token_color", 0 }, { "enter_trigger_doubler_types", 1 },
+        { "endstep_blink_target", 1 }, { "endstep_blink_other", 1 }, { "produces", 1 },
+        { "etb_bounce_opp_creature", 1 }, { "creature_requires_devotion", 1 }, { "devotion_color", 1 },
+        { "etb_destroy_artifact_enchantment_land", 2 }, { "creature_exiled_self_counters", 3 } };
+    const std::string tmpl = entry.value("template", std::string("custom"));
+    if (tmpl != "custom" && tmpl != "vanilla_creature" && tmpl != "mana_dork") { return; }
+    bool creature = false;
+    for (const auto& t : entry.value("types", json::array()))
+    { if (t.is_string() && t.get<std::string>() == "Creature") { creature = true; } }
+    int own_benefit = 0, low = 0, lde = 0, watcher = 0;
+    json params = json::object();
+    if (entry.contains("parameters") && entry["parameters"].is_object())
+    {
+        params = entry["parameters"];
+        for (auto it = params.begin(); it != params.end(); ++it)
+        {
+            const auto k = kKeys.find(it.key());
+            if (k == kKeys.end()) { return; }   // an unreviewed key: no fold, a normal target
+            if (k->second == 0) { ++own_benefit; }
+            else if (k->second == 1) { ++low; }
+            else if (k->second == 2) { ++lde; }
+            else { ++watcher; }
+        }
+    }
+    json ident = json::object();
+    ident["types"] = entry.value("types", json::array());
+    ident["supertypes"] = entry.value("supertypes", json::array());
+    ident["keywords"] = entry.value("keywords", json::array());
+    ident["template"] = tmpl;
+    ident["parameters"] = params;
+    const std::string s = ident.dump();
+    std::uint64_t h = 1469598103934665603ULL;   // FNV-1a 64
+    for (char c : s) { h ^= static_cast<std::uint64_t>(static_cast<unsigned char>(c)); h *= 1099511628211ULL; }
+    sig = h ? h : 1ULL;
+    if (!creature) { return; }
+    if (watcher > 0) { value_class = own_benefit == 0 && lde == 0 ? 3 : 0; }
+    else if (own_benefit > 0) { value_class = 0; }
+    else if (lde > 0) { value_class = 2; }
+    else { value_class = 1; }
 }
 static bool BpPutLandReaderFromJson(const json& entry, bool& mana_reader)
 {
@@ -308,6 +361,7 @@ void CardDatabase::LoadFromJson(const std::filesystem::path& path)
         }
         def.bpput_land_reader = BpPutLandReaderFromJson(entry, def.bpput_mana_reader);
         def.blink_noop = BlinkNoopFromJson(entry);
+        BlinkFungibleFromJson(entry, def.blink_fungible_sig, def.blink_value_class);
         DupLegendBytesFromJson(entry, def.dup_legend_inert, def.watch_free);
         // Planar Nexus: the CDA lives on the card's subtype set, where every subtype reader looks.
         if (def.params.all_nonbasic_land_types) { def.card.m_subtypes.SetAllNonbasicLandTypes(true); }

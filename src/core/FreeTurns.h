@@ -201,6 +201,50 @@ inline bool LandStaysAlone(const CardDefinition* def)
     return !face->params.etb_bounce_land && face->params.etb_replace_sacrifice_land_subtype.empty();
 }
 
+// ---- the flicker-target LOCK CARVE-OUT (USER 2026-12-19, Flicker perf 3) ---------------------------------------
+//
+// USER, verbatim: "If the slime can get the extra turn that might be an actual use case for flickering Reflector Mage
+// to remove any tokens from the opponent." and "And similarily that would be an exception to the bounce from Aether
+// Channeler. However, I don't think we should enable this often." So a removal that the flicker-target tier prune
+// (DecisionProvider::FlickerTargetTier) or Aether Channeler's bounce restriction would drop is admitted ONLY when,
+// after it, the lock would hold at the next check given the state NOW -- not when it merely makes progress:
+//   * the removal is needed and enough: 1 <= the opponent side's creatures <= `remove_creatures` when it removes
+//     creatures, 1 <= its lands <= `remove_lands` when it removes lands, and the other kind is already 0;
+//   * the "no land" half then holds through its coming turn as far as the state shows: no land (or MDFC) in any
+//     opposing head's hand to drop (only its unknown draw can still break it); the "no nonland" half is not used;
+//   * no scheduled spawn will appear before the check (with no land left, SpawnNeedsLand stops every one).
+// Armed only for a lock-trait deck (RuleArmed).
+inline bool LockCompletedByRemoval(const GameState& state, int remove_creatures, int remove_lands)
+{
+    if (!RuleArmed(state) || !state.opponent_plays_lands || state.opponent_decked) { return false; }
+    int lands = 0, creatures = 0;
+    for (const Permanent& p : state.battlefield)
+    {
+        if (p.controller_index == 0) { continue; }
+        if (p.card.IsLand()) { ++lands; }
+        if (p.card.IsCreature() || p.is_animated) { ++creatures; }
+    }
+    if (lands > remove_lands || creatures > remove_creatures) { return false; }
+    if (!((remove_creatures > 0 && creatures > 0) || (remove_lands > 0 && lands > 0))) { return false; }
+    auto hand_has_land = [](const std::vector<Card>& hand)
+    {
+        for (const Card& c : hand)
+        {
+            if (opponentdeck::HandCardIsLandFront(c)) { return true; }
+            if (opponentdeck::IsSpellLandMdfc(CardDatabase::Instance().LookupCached(c))) { return true; }
+        }
+        return false;
+    };
+    if (hand_has_land(state.players[1].hand)) { return false; }
+    if (opponentdeck::HasSecondHead(state) && hand_has_land(state.opponent2_hand)) { return false; }
+    if (state.opponent_spawns != nullptr && !SpawnNeedsLand(state))
+    {
+        const int next_raw = state.RawRound() + 1;
+        for (const OpponentSpawn& sp : *state.opponent_spawns) { if (sp.turn == next_raw) { return false; } }
+    }
+    return true;
+}
+
 // ---- the round + 1 stand-down, narrowed to a REACHABLE lock (MTG_FREE_TURN_REACH) -------------------------------
 //
 // A lock-trait deck's next turn may share this round (a free turn), so the turn-edge prunes that assume "the next turn

@@ -235,6 +235,12 @@ enum class UnprunedGate
                       // goldfish prune; USER ruling 2026-12-19, Flicker item 28)
     VenserTiming,     // Venser, the Sojourner's +2 TIMING rule (DecisionProvider::VenserPlus2PostCombat, Flicker item 17):
                       // every +2 target offered BOTH precombat and post-combat (the rule's A/B arm and completeness backstop)
+    BlinkFungible,    // Flicker perf 3 (USER 2026-12-19): the end-step blink's FUNGIBLE identity fold (CardDefinition::
+                      // blink_fungible_sig: Wall of Blossoms == Wall of Omens) restored to the name/MV/PT class key
+    BlinkOrder,       // Flicker perf 3 (USER 2026-12-19): the end-step blink MULTISET fold (interchangeable triggers take
+                      // their classes in one canonical order) restored to every ordered sequence
+    FlickerTier,      // Flicker perf 3 (USER 2026-12-19): the flicker-target TIER prune (DecisionProvider::
+                      // FlickerTargetTier: low-value Reflector Mage / Birds, worst Soulherder) restored to every target
     _Count
 };
 // The gate masks are a std::bitset (widened from a uint64_t on 2026-11-21, Beasts E: OilGrant was the 65th gate).
@@ -246,6 +252,9 @@ static_assert(static_cast<int>(UnprunedGate::_Count) <= kUnprunedGateBits, "Unpr
 // else MTG_UNPRUNE=<list> opens the named subset. Same human-play suppression as the no-arg
 // form. Default (neither env) => false.
 bool DecisionUnpruned(UnprunedGate g);
+// MTG_FLICKER_LOCK_CARVE (DEFAULT ON; =0 off): the free-turn LOCK carve-out of the flicker-target tier prune and of
+// Aether Channeler's bounce restriction (USER 2026-12-19; DecisionProvider::FlickerTargetTier).
+bool FlickerLockCarveOn();
 
 // DecisionProvider::OpponentDrawCandidates' default body with its two process-static reads (MTG_UNPRUNE
 // and HumanPlayActive) passed in, so a unit test can pin every branch. See the virtual's comment.

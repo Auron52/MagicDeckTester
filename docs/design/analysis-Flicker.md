@@ -863,6 +863,156 @@ damage, `VenserPlus2PostCombat` cannot choose the post-combat route, so the exil
   shared box, so the paired single games are its measurement. **Flicker is ~9-10x Hinata at d5 b20, not ~4x**: the gate
   is far off, and a per-node or branching cut of order 3x is needed, not a few percent.
 
+### Perf pass 3
+
+**The gated shape.** `scripts/suite_gate.py` gates on the largest pooled ms/game over the searched (depth > 0,
+budget > 0) shapes; `test/regression.sh` drops the depth key on depth-5 rows (value_play decides) and Flicker has no
+`value_play` block, so its suite rows would run **d5 b20** (play row) and **d3 b10** (sanity row). They would also attach
+`decks/Flicker/Flicker.profile.json`, which DOES NOT EXIST yet (the Stage-4 baseline profile): every gate number so far
+uses the engine-default keep rule (no profile).
+
+**Where the cost is: mulligan bottom trials.** p1 binary, d5 b40, 40 games (seed 9001): the 24 keep-7 games cost 3.73M
+units (avg 155K), the 9 one-mulligan games 9.69M, the 7 two-mulligan games 30.15M, of 43.58M total. ~91% of the cost is
+in mulligan games, ~86% in the pre-keep-table bottom trials (each candidate bottom played out as a full game at play
+settings). Flicker mulligans 40% of hands under the default keep rule. So the gate ratio is roughly (mulligan
+multiplier ~7) x (per-game search cost ~1.4-2.3x Hinata). Per the standing USER rule, making only the trials cheaper
+(or changing the keep policy) to pass the gate is not allowed; only play-search cuts count, and those are what this
+pass works on. The number the gate reads will move a lot once a Stage-4 profile / keep table exists -- a USER-facing
+fact, not a lever.
+
+**Free turns cost ~10% units, and they are used.** Flicker carries the lock trait (Acidic Slime's land destroy, Venser's
+emblem), so the turn-edge prunes stand down wherever `FreeTurnMayFollow` cannot certify "no free turn"; on the heavy
+games kill-only is armed 0 times. Gate manifest Flicker d5 b20 (60 games, seed 2002, p1 binary): MTG_FREE_TURNS=0 ->
+units 36.52M -> 33.00M (**-9.6%**), avg 6.5000 -> 6.6167; the default run's `free_avg=0.30` (free turns per game). So
+the lock is reached often enough to be worth 0.12 turns per game; the stand-down is not waste. Single games: gi14 (9015,
+d5 b40) 591,591 -> 428,582 units; gi32 (2034, d5 b20) 4.56M -> 3.77M. `MTG_FREE_TURN_REACH_AUDIT` on gi4: 16,729 checks,
+11,276 certified, UNSOUND 0. A sounder per-candidate certificate could buy part of the ~10%; not built yet.
+
+**Land-drop fold: a USER proposal only.** T4 of gi32 enumerates 34 main plans for 12 distinct post-apply states; about 5
+of the 12 hold a land. Folding "hold the land" plans away would be lossy here (mid-turn draws, Azorius Chancery's
+bounce, fetch shuffles, checkland ordering), so it is not built; it needs a USER decision.
+
+#### Flicker target dedup + tiers (USER rulings 2026-12-19)
+
+**The USER's words (verbatim):**
+- *"We should also deduplicate flicker targets as much as possible. For example Wall of Blossoms and Wall of Omens are the
+  same. In theory if done after the attack phase flickering Aether Channeler to draw is the same kind of thing. Also, we
+  don't care about the flicker order unless the timing within the turn is different."*
+- *"Of course if you have multiple flickers that is where multiple even of the same type are relevant, since you can pick
+  one and then the other. Otherwise they don't need to be considered. But as mentioned the order doesn't matter."*
+- *"Also, we should prune less desirable options like Reflector Mage or Birds as flicker targets except when there is no
+  other target and we want to enable something like Soulherder. Even worse of a target would be Soulherder itself."*
+- *"Acidic Slime is more arguable. In a real game it is great, but it might be too weak here."*
+- *"Yes exactly. If the slime can get the extra turn that might be an actual use case for flickering Reflector Mage to
+  remove any tokens from the opponent."*
+- *"And similarily that would be an exception to the bounce from Aether Channeler. However, I don't think we should
+  enable this often."*
+
+**What was built** (all autonomous-search only; the human viewer still sees every target):
+1. **Fungible class (identity fold, `MTG_UNPRUNE=blinkfungible`).** `CardDefinition::blink_fungible_sig`, derived at load
+   (`BlinkFungibleFromJson`): a hash of types, supertypes, keywords, template and parameters, nonzero only when every
+   parameter key is on a reviewed list of enter/leave behaviours that read nothing of the permanent's own colour, cost,
+   P/T or subtypes. The end-step blink's class key uses it for a clean permanent unless an enter watcher is on the
+   battlefield. Wall of Blossoms and Wall of Omens (both `vanilla_creature`, Defender, `{etb_self_draw: 1}`) are one class.
+   Venser's +2 is NOT folded this way: its exile lasts until the end step, so colour (devotion), subtypes and P/T are
+   visible mid-turn; its existing class key stays.
+2. **Multiset fold (identity, `MTG_UNPRUNE=blinkorder`).** An end-step ordinal whose trigger is interchangeable with an
+   earlier one (same filter, same "other", same snapshot legal set -- two Teleportation Circles) offers only options whose
+   key is >= that ordinal's choice (static tier digit first, then the class key, decline last). A class with two members
+   can still be taken twice; a non-commuting option (an exile/enter watcher such as Soulherder, or Channeler with its
+   bounce mode open) is exempt.
+3. **Channeler draw twin (identity, under `blinkfungible`).** At the LAST end-step ordinal, a blinked Aether Channeler whose
+   trigger also offered a clean draw wall loses its Draw mode (the wall option reaches the same state); one ETB instance
+   only (no creature-ETB doubler on the battlefield). Earlier ordinals keep Draw, because there the wall may be needed by a
+   later ordinal (the first build applied it at every ordinal, which made "Channeler draws + the only wall" unreachable
+   under the multiset order; fixed before any measurement).
+4. **Tier prune (USER heuristic, `MTG_UNPRUNE=flickertier`)** in `DecisionProvider::EndStepBlinkOptions` (default body) and
+   in `VenserPlus2Reps`: `FlickerStaticTier` from `CardDefinition::blink_value_class` -- tier 1 normal; tier 2 a creature
+   with no own-benefit enter/leave (Birds' mana, Reflector Mage's opponent bounce, Thassa); tier 3 an exile-payoff
+   watcher (Soulherder) or a low creature carrying counters. End step: tier 2 only when no tier-1 target is in the list
+   and an exile-payoff watcher other than the target is on our side; tier 3 only when neither tier 1 nor a paying tier 2
+   is there. Venser +2: only the best tier present (the +2's loyalty is its own payoff). Decline / not activating stays.
+5. **Lock carve-out (`MTG_FLICKER_LOCK_CARVE=0` turns it off).** `freeturn::LockCompletedByRemoval`: a removal ETB target
+   (Reflector Mage's bounce, Acidic Slime's land destroy) is lifted to tier 1, and an opposing creature is admitted to
+   Aether Channeler's bounce (widths bounded by `ChannelerLockCarveWidth`), only when the removal COMPLETES the lock at the
+   next check given the state now: the removal is needed and enough (1 <= opposing creatures <= ETB copies and no land
+   left, or 1 <= lands <= copies and no creature), no land or MDFC in an opposing hand, and no spawn due that could appear.
+   Narrow by design ("not often"); it does not see a Slime + Mage pair across two triggers of one end step, nor a token
+   cleared on an earlier turn to set up a later lock.
+6. **Selectors for the USER's open questions** (default OFF): `MTG_FLICKER_SLIME_LOWTIER=1` (Acidic Slime as tier 2, with
+   the carve-out), `MTG_FLICKER_FRESH_WATCHER_LOW=1` (a proposed amendment, below). `MTG_FLICKER_EXEC_LOG=1` prints each
+   executed end-step blink and each free-turn LOCK of the real game (not the mulligan trials).
+
+**Flicker 40 games (seed 9001), MTG_FD_ORACLE=1, vs item 29 / perf-2 change 1 (`i29/d3`, `i29/d5`):**
+
+| arm | d3 b20 avg | d3 units | d5 b40 avg | d5 units | lock turns / games d3, d5 |
+|---|---|---|---|---|---|
+| base (HEAD `825e61777`) | 6.2500 | 21.69M | 6.1750 | 43.58M | - |
+| B folds 1-3 only | **6.2000** | 20.33M (-6.3%) | **6.1500** | 38.47M (-11.7%) | 27/14, 29/15 |
+| C default (folds + tiers + carve) | 6.2250 | 17.76M (-18.1%) | 6.2000 | 37.56M (-13.8%) | 26/14, 26/14 |
+| D = C + Slime as tier 2 | 6.3000 | 17.59M | 6.2500 | 34.94M | 21/11, 19/10 |
+| E = C without the carve-out | 6.2750 | 17.45M | 6.2500 | 36.62M | 24/13, 24/13 |
+| F = C + fresh-watcher amendment | **6.2000** | 17.79M (-18.0%) | **6.1750** | 37.42M (-14.1%) | 26/14, 26/14 |
+
+All arms: 0 `[fd-diverge]`; census searched-frame 0, overflow 0, etb-choose overflow 0.
+- **B vs base:** d3 one game slower (gi 36, 6 -> 7), three faster (14, 25, 37); d5 gi 36 slower, 14 / 37 faster.
+- **C vs B (the tier prune + carve-out):** d3 slower gi 4, 8, 22, faster 6, 36 (+1 turn); d5 slower gi 1, 4, 8, 22, faster
+  6, 36 (+2 turns), for a further -12.6% units at d3 and -2.4% at d5. Root causes (executed blinks, `MTG_FLICKER_EXEC_LOG`):
+  - gi 4 and gi 22: the folds-only line blinks a FRESH Soulherder with the other Soulherder (tier 3), then Birds: three
+    counters instead of two. The prune drops the fresh Soulherder while Birds (tier 2) is there. A fresh Soulherder has
+    no counters to lose -> the amendment `MTG_FLICKER_FRESH_WATCHER_LOW` (below).
+  - gi 8: the folds-only line has Teleportation Circle blink Reflector Mage on T4 and T5 (clearing the opponent's
+    tokens), then Slime + Mage on T6 reach the lock three times. The narrow carve-out cannot see a token cleared on an
+    earlier turn as lock set-up; the prune drops those blinks (no Soulherder, so no payoff).
+  - gi 1: Slime stays tier 1 in both arms; C picks Channeler over Slime at T5/T6 under the budget (re-pricing).
+- **Acidic Slime (USER question).** C: Slime is blinked 37 times at d3 / 35 at d5 (14 / 13 games); games that blink it
+  average 6.00 vs 6.35 / 6.30 for the rest, and every Slime-blink game but one reaches the lock (14 lock games at each
+  depth). Moving Slime to tier 2 (D): +3 turns at d3, +2 at d5, locks 26 -> 21 / 26 -> 19 turns. **Recommendation: keep
+  Acidic Slime a normal (tier-1) target.**
+- **Carve-out (USER question).** Without it (E): +2 turns at both depths (gi 6 and 36 lose a turn), locks 26 -> 24.
+  In the executed end-step blinks the Reflector Mage / Slime carve-out never fired (C: all 12 Mage blinks were tier 2
+  with a Soulherder payoff, `eff=2`); what pays is Aether Channeler's bounce carve-out: gi 6 (T6 Channeler + Slime, LOCK,
+  win T6 instead of T7) and gi 36 (T6 end step Thassa blinks Channeler, two LOCKs, win T6 instead of T7). The main-phase
+  Channeler bounce is not in the executor log, so its exact count is not measured.
+- **Fresh-watcher AMENDMENT (proposal, `MTG_FLICKER_FRESH_WATCHER_LOW=1`, default OFF):** a Soulherder with no counters
+  is tier 2 instead of tier 3 (blinking it loses nothing; the other Soulherder gains). It recovers gi 22 at d3 (and gi 22
+  at d5): F is 6.2000 / 6.1750 -- equal to base at d5 and -2 turns at d3 -- for the same units as C. Remaining F-vs-B
+  losses: gi 4 (d3, d5), 8 (d3, d5), 1 (d5); gains 6, 36. A re-run of C on the logging build reproduced C exactly
+  (40/40 logs identical at both depths).
+
+**Every slower game at `--depth 8 --budget-ms 0`** (single games, `--seed 9001+gi --game-index gi`, 1 thread, cap 4;
+outputs `build/scratch/flicker/p3/d8/`): win turn (free-turn LOCKs in the game)
+
+| gi | base | B folds only | C default | F amendment |
+|---|---|---|---|---|
+| 1 | T6 | T6 (2) | T6 (2) | T6 (2) |
+| 4 | T6 | T6 | **T7** | **T7** |
+| 8 | T6 | T6 (3) | **T7** | **T7** |
+| 22 | T5 | T5 | **T6** | T5 |
+| 36 | T6 | T6 (2) | T6 (2) | T6 (2) |
+
+- **The folds (B) recover everything** (gi 36, their one slower game, is T6 in every arm at d8 b0).
+- **The tier prune is LOSSY at unlimited budget** on gi 4 and gi 8 (both C and F), and on gi 22 without the amendment:
+  - gi 4: the winning line's T4 end step has Soulherder A blink Soulherder B FIRST, then B blink Wall of Omens: the
+    Soulherder with fewer counters is the one reset. The prune offers A only the Wall (tier 1), so that order is gone.
+    "Soulherder is the worst target" holds for a lone blink; with two Soulherders the ORDER of the two exiles decides
+    which one keeps its counters, which is the timing-within-the-step exception the USER's order ruling already names.
+  - gi 8: the winning line has Teleportation Circle blink Reflector Mage on T4 and T5 with no Soulherder out, bouncing the
+    opponent's spawned tokens, and then Slime + Mage reach the lock three times on T6. The narrow carve-out (lock must
+    complete NOW) cannot see token-clearing as set-up for a later lock.
+  - gi 22: fresh Soulherder blinks the other Soulherder, then Birds; fixed by the fresh-watcher amendment.
+- Scenarios: 831 / 831 pass (`build/scratch/flicker/p3/scen.log`).
+
+**USER decisions this needs (data above; the tier prune ships ON because the USER asked for it):**
+1. **Soulherder tier.** Recommend the fresh-watcher amendment (`MTG_FLICKER_FRESH_WATCHER_LOW`): it recovers gi 22 at
+   every budget for no cost. gi 4 would further need "a watcher target is offered while another trigger of the same end
+   step remains" (the A-then-B order), not built.
+2. **Reflector Mage without Soulherder.** gi 8 shows token-clearing Mage blinks paying off two turns later via the lock.
+   Options: keep the narrow carve-out (USER: "not often") and accept gi 8, or widen it to "the opponent has no land in
+   hand and at most N lands", which fires more often.
+3. **Acidic Slime: keep tier 1** (D costs +3 / +2 turns and 5-7 lock turns).
+4. **The carve-out:** keep it (E costs +2 turns at each depth).
+
 ## Approved deferrals
 
 USER 2026-12-19, verbatim: "3A. Those look good" -- group A of the Stage 6 deferral walk-through ("card text that does

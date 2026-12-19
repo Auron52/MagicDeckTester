@@ -661,8 +661,20 @@ public:
     // (and must leave at least one entry -- an emptied list is ignored). Default: untouched. Never consulted in
     // human play's prompt (the human sees every legal target and decline).
     static constexpr int kEndStepBlinkDeclineOption = -1;
-    virtual void EndStepBlinkOptions(const GameState& s, int controller, int source_num, std::vector<int>& opts) const
-    { (void)s; (void)controller; (void)source_num; (void)opts; }
+    // DEFAULT (USER 2026-12-19, Flicker perf 3; MTG_UNPRUNE=flickertier restores every target): THE TIER PRUNE --
+    // "we should prune less desirable options like Reflector Mage or Birds as flicker targets except when there is no
+    // other target and we want to enable something like Soulherder. Even worse of a target would be Soulherder
+    // itself." Each target's FlickerTargetTier: tier-1 targets are offered as usual; tier-2 ones only when no tier-1
+    // target is in the list AND the exile pays (an exile-payoff watcher other than the target, e.g. a Soulherder, is on
+    // our battlefield); tier-3 ones only when neither tier 1 nor tier 2 is in the list and the exile pays. Decline stays.
+    virtual void EndStepBlinkOptions(const GameState& s, int controller, int source_num, std::vector<int>& opts) const;
+    // FlickerTargetTier -- the tier of `q` as a flicker target (end-step blink, Venser's +2): FlickerStaticTier
+    // (SpellEffects.h: 1 normal, 2 low, 3 worst; card data) LIFTED TO 1 by the free-turn LOCK CARVE-OUT (USER
+    // 2026-12-19, "If the slime can get the extra turn that might be an actual use case for flickering Reflector Mage
+    // to remove any tokens from the opponent."): a removal ETB (opponent creature bounce / land destroy) whose
+    // removal COMPLETES the lock at the next check, given the state now (freeturn::LockCompletedByRemoval; narrow by
+    // the USER's "I don't think we should enable this often"). MTG_FLICKER_LOCK_CARVE=0 turns the carve-out off.
+    virtual int FlickerTargetTier(const GameState& s, int controller, const Permanent& q) const;
 
     // TreasurifyTarget -- Kitesail Larcenist's ETB ("for each player, choose up to one other target
     // artifact or creature that player controls ... become Treasure artifacts"): the m_number of the

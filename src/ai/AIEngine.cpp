@@ -2362,7 +2362,10 @@ int AIEngine::RolloutWinTurnFrom(GameState trial, int max_turns,
     GameEngine engine(*this);
     engine.SetStopAfterTurn(m_bottom_turn_cap);   // MTG_BOTTOM_TURN_CUT (0 = off); consumed here
     m_bottom_turn_cap = 0;
+    const bool prior_in_trial = t_in_bottom_trial;
+    t_in_bottom_trial = true;   // diagnostics only (MTG_FLICKER_EXEC_LOG): a trial is not the real game
     int win_turn = engine.PlayOutFrom(trial, max_turns, from);
+    t_in_bottom_trial = prior_in_trial;
     if (lands_out)
     {
         int n = 0;

@@ -11,6 +11,8 @@ class AIEngine;
 // this to the trial's id right before a bottom trial's playout; PlayOutFrom takes it (resetting it
 // to 0, so a rollout NESTED in the trial is not traced) and prints the trial's per-turn work units.
 inline thread_local long long t_bottom_trial_trace = 0;
+// Set while a mulligan BOTTOM TRIAL plays out (AIEngine), read by diagnostics only (MTG_FLICKER_EXEC_LOG).
+inline thread_local bool t_in_bottom_trial = false;
 
 class GameEngine
 {

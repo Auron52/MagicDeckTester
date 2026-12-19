@@ -1450,6 +1450,9 @@ static const std::pair<const char*, UnprunedGate> kGateNames[] = {
     {"channelerbounce", UnprunedGate::ChannelerBounce},
     {"venseremblem", UnprunedGate::VenserEmblem},
     {"vensertiming", UnprunedGate::VenserTiming},
+    {"blinkfungible", UnprunedGate::BlinkFungible},
+    {"blinkorder", UnprunedGate::BlinkOrder},
+    {"flickertier", UnprunedGate::FlickerTier},
 };
 
 const char* GateName(UnprunedGate g)
@@ -10457,9 +10460,84 @@ bool DecisionProvider::EtbChooseOneBounceCandidate(const CardDefinition* d) cons
     return p.ltb_self_creates_tokens > 0 || p.ltb_return_creatures > 0 || p.ltb_damage_any > 0;
 }
 
+// ---- FLICKER TARGET TIERS (USER rulings 2026-12-19, Flicker perf 3; see DecisionProvider::EndStepBlinkOptions) ----
+bool FlickerLockCarveOn() { static const bool on = EnvOn("MTG_FLICKER_LOCK_CARVE", true); return on; }
+// Copies of a CREATURE's enter trigger on this board: 1 + our creature-ETB doublers (Panharmonicon).
+static int CreatureEtbInstances(const GameState& s, int controller)
+{
+    int n = 1;
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != controller || p.def_absent) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d != nullptr && (d->params.enter_trigger_doubler_mask & kEnterDoublerCreature) != 0) { ++n; }
+    }
+    return n;
+}
+// The free-turn LOCK CARVE-OUT for one flicker target: its removal ETB completes the lock (FreeTurns.h).
+static bool FlickerLockCarve(const GameState& s, int controller, const CardDefinition* d)
+{
+    if (d == nullptr || !FlickerLockCarveOn()) { return false; }
+    const bool bounce = d->params.etb_bounce_opp_creature, lde = d->params.etb_destroy_artifact_enchantment_land;
+    if (!bounce && !lde) { return false; }
+    const int n = CreatureEtbInstances(s, controller);
+    return freeturn::LockCompletedByRemoval(s, bounce ? n : 0, lde ? n : 0);
+}
+int DecisionProvider::FlickerTargetTier(const GameState& s, int controller, const Permanent& q) const
+{
+    const CardDefinition* d = q.def_absent ? nullptr : CardDatabase::Instance().LookupCached(q.card);
+    const int t = FlickerStaticTier(q, d);
+    if (t > 1 && FlickerLockCarve(s, controller, d)) { return 1; }
+    return t;
+}
+// Does exiling `q` pay by itself (the tier-2 / tier-3 admission): an exile-payoff watcher other than `q` on our side.
+static bool FlickerExilePays(const GameState& s, int controller, const Permanent& q)
+{
+    if (!q.card.IsCreature()) { return false; }
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != controller || p.def_absent || p.card.m_number == q.card.m_number) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d != nullptr && d->params.creature_exiled_self_counters > 0) { return true; }
+    }
+    return false;
+}
+void DecisionProvider::EndStepBlinkOptions(const GameState& s, int controller, int source_num,
+                                           std::vector<int>& opts) const
+{
+    (void)source_num;
+    if (DecisionUnpruned(UnprunedGate::FlickerTier) || HumanPlayActive()) { return; }
+    std::vector<int> tier(opts.size(), 0);
+    std::vector<bool> pays(opts.size(), false);
+    int best = 4;
+    for (std::size_t i = 0; i < opts.size(); ++i)
+    {
+        if (opts[i] == kEndStepBlinkDeclineOption) { continue; }
+        const Permanent* q = nullptr;
+        for (const Permanent& p : s.battlefield) { if (p.card.m_number == opts[i]) { q = &p; break; } }
+        if (q == nullptr) { tier[i] = 1; best = 1; continue; }
+        tier[i] = FlickerTargetTier(s, controller, *q);
+        pays[i] = tier[i] > 1 && FlickerExilePays(s, controller, *q);
+        if (tier[i] == 1 || pays[i]) { best = std::min(best, tier[i]); }
+    }
+    std::vector<int> kept;
+    for (std::size_t i = 0; i < opts.size(); ++i)
+    {
+        if (opts[i] == kEndStepBlinkDeclineOption || tier[i] == 1 || (tier[i] == best && pays[i]))
+        { kept.push_back(opts[i]); }
+    }
+    if (!kept.empty()) { opts.swap(kept); }
+}
+
 bool DecisionProvider::EtbChooseOneBounceAdmits(const GameState& s, int controller, const Permanent& q) const
 {
     if (DecisionUnpruned(UnprunedGate::ChannelerBounce)) { return true; }
+    // The free-turn LOCK CARVE-OUT (USER 2026-12-19: "And similarily that would be an exception to the bounce from
+    // Aether Channeler. However, I don't think we should enable this often."): an OPPONENT creature whose bounce
+    // completes the lock at the next check (freeturn::LockCompletedByRemoval, one creature per Channeler instance).
+    if (q.controller_index != controller && FlickerLockCarveOn() && (q.card.IsCreature() || q.is_animated)
+        && freeturn::LockCompletedByRemoval(s, CreatureEtbInstances(s, controller), 0))
+    { return true; }
     // Our own nontoken permanent (a bounced token ceases to exist; the opponent's goes to ITS hand).
     if (q.controller_index != controller || q.is_token || q.def_absent || q.card.IsLand()) { return false; }
     const CardDefinition* d = CardDatabase::Instance().LookupCached(q.card);

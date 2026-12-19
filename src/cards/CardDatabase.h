@@ -6395,6 +6395,21 @@ struct CardDefinition
     // enter_trigger_doubler_types). FAILS TOWARD FALSE (no fold): an unknown key declines the fold. The board
     // half (no counters, nothing attached, not a token, not animated) is checked per permanent at the fold.
     bool blink_noop = false;
+    // FLICKER TARGET DEDUP + TIERS (USER rulings 2026-12-19; Flicker perf 3). Both derived at load from the JSON
+    // (BlinkFungibleFromJson, CardDatabase.cpp) and both FAIL SAFE (0 = no fold / a normal target):
+    //   blink_fungible_sig -- the END-STEP blink identity: two clean permanents with the same nonzero sig re-fire the
+    //     same enter / leave behaviour when exiled and returned at the end step, so blinking either reaches the same
+    //     next turn (USER: "Wall of Blossoms and Wall of Omens are the same"). Hash of types, supertypes, keywords,
+    //     template and the parameters; nonzero only when EVERY parameter key is on a reviewed list of behaviours that
+    //     do not read the permanent's own colour, mana cost, P/T or subtypes. Name, cost, colour, P/T and subtypes are
+    //     left out because both permanents stay on the battlefield: only the exile/return event tells them apart.
+    //   blink_value_class -- the flicker-target TIER class of a creature (USER 2026-12-19: "prune less desirable
+    //     options like Reflector Mage or Birds as flicker targets ... Even worse of a target would be Soulherder
+    //     itself"): 0 = normal (or unknown: any unreviewed key), 1 = low (no own-benefit enter / leave: a mana dork,
+    //     an opponent-creature removal ETB, no ETB at all), 2 = low only under the Acidic Slime A/B selector (a land /
+    //     artifact / enchantment destroy ETB), 3 = an exile-payoff watcher (Soulherder: a flicker resets its counters).
+    std::uint64_t blink_fungible_sig = 0;
+    std::uint8_t blink_value_class = 0;
     // ...and its MANA half: a definition whose only reads are a non-cast MANA SINK outside the cast funding order (a
     // suspend from hand, a mana-cost activation). It reads an UNTAPPED put land's mana -- the land-put credit funds
     // later CASTS only -- and nothing of a tapped one. Same derivation, same fail-toward-reader default.
