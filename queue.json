@@ -1,3 +1,12 @@
 {
- "entries": []
+ "entries": [
+  {
+   "branch": "HEAD",
+   "head_since": "2026-12-19T11:45:50Z",
+   "host": "67d5329561c0",
+   "id": "67d5329561c0:HEAD",
+   "joined": "2026-12-19T11:45:50Z",
+   "note": ""
+  }
+ ]
 }
