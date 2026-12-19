@@ -599,6 +599,46 @@ taken through Triad (ripple for every spell), so very large ripple-pin action ve
 upkeep-response collection, each large enough to be mmapped and returned to the kernel. A reuse buffer or reserve
 there is the likely CPU fix; it is wall, not peak, and is left as a finding.
 
+**gi191 FIXED (wip/triple-gi191-20261219, exact).** The root cause was quadratic, not the allocator. jemalloc 5.3 is
+linked (the binaries were checked with `ldd`). `ChooseDeclaredAttackResponses` collected a node's response menu (M
+choices) and then applied EVERY child through a one-choice `ApplyUpkeepResponsePrefix`. That runner re-collects the
+whole menu to check `menu[rank] == choice`, so each node cost M+1 collections. With the stolen Thrumming Stone, M holds
+every ripple-pin spell variant. Each collection rebuilds the CollectActions/EmitRipplePins vectors and a menu of
+UpkeepResponseChoice entries large enough to churn pages. The child is an exact copy of the node's board, under the same
+context scope, so the check is always true. The new `ApplyDrawnUpkeepResponse` (UpkeepPriority.h) applies the step
+that runner would take; the main-preparation search already did this. `ApplyMainPreparation`'s current-choice path,
+which had just validated its choice, uses it too. `MTG_UPKEEP_DRAWN_VERIFY=1` re-collects and throws on a mismatch.
+
+| s2216192 gi191, 1 thread, box lane | wall | user | sys | minor faults | peak RSS | result / units |
+|---|---|---|---|---|---|---|
+| before (5c7ce935b src; contended rerun) | 45:01 | 962 s | 1,727 s | 946.6M | 4.07 GB | T8 / 264,778 |
+| before (prior clean runs) | 34:43-35:45 | 651 s | 1,432 s | 946M | 4.2 GB | T8 / 264,778 |
+| after (d779b6177) | **2:18.7** | 119 s | 19.6 s | 10.6M | 4.17 GB | T8 / 264,778 |
+
+Peak RSS is unchanged: the peak is a different structure. Identity: 64 games, seed 2215001 (d5 b20 T8, 32 threads):
+all 64 per-game `[win]` lines are IDENTICAL old vs new (avg 5.3125 both). Unit counts are identical on the 22 games that
+both arms reported as SLOW-GAME. Wall on that set: 12:35 new vs 12:17 old. The set has no ripple-heavy declaration
+window, and the box was shared, so the difference is noise. Unit tests: 5258/5258, including the new "a drawn response
+applies exactly as its one-choice prefix" case (173 assertions, both controls, root plus one level down).
+`MTG_UPKEEP_DRAWN_VERIFY=1` on 8 of those games (8 threads) ran clean, with no mismatch throw and all 8 `[win]` lines
+equal to the old binary's. Those games were not instrumented to confirm that they reach the declaration-priority path;
+the unit test exercises it directly.
+
+**gi179 (6.0 GB): proposed exact storage change, not implemented.** Each Ulamog cast-trigger fan
+(`kFanCastTrigger`, ~510K in gi179) stores a full prototype `Plan v = all[f.pi]`, about 2.2 GB in all. The prototype
+differs from its base L entry only in `cast_trigger_target_choice`, and `PbLazyLayout::Edit` rewrites that field for
+every k. A BORROWED fan would store no Plan: `Synth` would copy `L[fan_base[f]]` and then `Edit`. To stay exact, two
+things are required:
+(1) `fan_base` must stay correct through every L mutation while the layout is live. It is maintained through the
+axes and remapped at line ~122227, but it is documented as NOT maintained by the final preparation and bp
+compaction (~127203); those paths must remap it or materialise borrowed prototypes first.
+(2) The price must be unchanged. `MTG_PLAN_CACHE_STORED_PRICE` (default ON) charges `ApproxPlansBytes(lz.protos)`, and
+plan-pool admission reads that charge. A borrowed fan must therefore be charged `ApproxPlanBytes(L[fan_base])`.
+That equals the prototype's charge, because both are copy-constructed from the same plan, as `EntryHeapBytes` already
+assumes.
+With both in place, play and units are byte-identical, and about 2.2 GB of the 6.0 GB peak goes away. The remaining
+2.39 GB of action vectors and 0.91 GB of list growth would need a smaller Action/Plan.
+
 **Identity.** 64 games, seed 2215001 (d5 b20 T8, 24 threads, `MTG_DUMP_WINS=1`), MTG_PREP_PLY on: per-game `[win]`
 lines IDENTICAL between base and fix (avg 5.3125; wall 12:50 base vs 13:18 fix; peak 16.0 vs 16.4 GB for the whole
 24-thread process). The fix's census on those 64 games: 196 dredge scans kept lazy, 935 lazy idle-pass appends
