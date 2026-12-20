@@ -14,6 +14,19 @@ Exsanguinate; Nirkana's {B}: +1/+1 is a second mana sink; extort drains per spel
 
 ## Checkpoint (update after every milestone)
 
+- 2026-12-20 ~13:00 UTC (coordinator): `_prgw` (rollout game cache widen-on-store) is now the DEFAULT, on
+  wip/shades-prgw 99c9286de (header src/ai/RolloutGameCacheStore.h, test/unit/test_rgc_widen.cpp; `MTG_RGC_WIDEN=0` or
+  arm key `_xrgw` restores first-store-stands for A/B) + d13884590 (sparse-heuristic-ladder.md section). Old-vs-new
+  binary identity: 1400/1400 digests + units. Held-out A/B, 7 decks x 2000 paired games (seeds 31405000..31435000,
+  profile+keep+sidecar; Shades forced sparse as E.8): 1 earlier / 0 later, net -1, units 0.9984x pooled, no deck > 1.0x
+  units (Beasts, Maze's End, Merfolk Turns, Storage Lands, Treefolk, Walls all 0/0; Shades sparse 1/0, s31435000 gi49
+  T7->T6). No slower game, so no d8 b0 replays needed. Full smoke: 310 pass, 1 moved key storagelands_smoke_d5_s1001
+  (score 5.9250 unchanged; gi31 plays differently, still T7; attributed to the change by an `_xrgw` replay) -- accept at
+  landing; regression may move Storage Lands keys. Pass-2 price: `_pbadd` (c1x6 + price) REJECTED (0 earlier / 7 later,
+  1.0113x units; kept on backup/prgw-pbadd-rejected 74e624ab5). With `_pbc`, the start-gate overestimate is not where
+  sparse Shades loses; mechanism A is two-way noise. NEXT: land play batch + `_prgw` in one push_queue batch, then the
+  pooled Shades ladder comparison (live / sparse / sparse aspiration-off / emul / sparse at emul cost) for the USER.
+
 - 2026-12-20 ~06:10 UTC (play-batch agent): PLAY BATCH DONE on wip/shades-analysis (Stage 5f part 11). Commits:
   6a58957ba fold re-applied, a241c27aa the USER's discard order, 04ca5ee9b fold fix (the A/B found the fold folding
   "Dark Ritual + Bauble" whose ritual pays the Bauble's crack; kept hands identical in all 10 losers), bddc44b32 smoke +
