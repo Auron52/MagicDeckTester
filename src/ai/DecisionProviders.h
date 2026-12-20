@@ -1842,9 +1842,15 @@ public:
     int  CastOrderRank(const GameState& s, const CardDefinition& def) const override;
     const char* CastOrderTierName(int rank) const override;
     bool CastOrderTotalByName() const override;
-    // MTG_BURN_BLOOD_FIRST (PROPOSED amendment, OFF): Searing Blood one slot earlier -- before Searing
-    // Blaze -- when Blood alone cannot kill its target (see the definition for both measured boards).
+    // MTG_BURN_BLOOD_FIRST (PROPOSED amendment, default ON pending the USER): Searing Blood one slot earlier --
+    // before Searing Blaze -- when Blood alone cannot kill its target (see the definition for both measured boards);
+    // the USER's 2026-12-20 answers B1-B3 add three default-OFF levers here (MTG_BURN_BLOOD_FIRST_NARROW,
+    // MTG_BURN_LUTS_BEFORE_BLAZE, MTG_BURN_RETURN_HASTE_FIRST).
     int  CastOrderActionRank(const GameState& s, const Action& a, int rank) const override;
+    // MTG_BURN_BLOOD_FIRST_NARROW (USER B1, default OFF): Searing Blood's pick reads remaining toughness and puts a
+    // high-value creature first. Off: the base rule.
+    std::vector<int> BurnCreatureTargetCandidates(const GameState& s, int active, int damage,
+                                                  const std::vector<int>& opp_creatures) const override;
     bool OrderOpaqueCastsByRank() const override;
     bool SacLandCastsInOrder() const override;
     int  LandPlanTieKey(const GameState& s, const std::vector<Action>& acts, bool plays_land,

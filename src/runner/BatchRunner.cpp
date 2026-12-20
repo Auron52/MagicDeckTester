@@ -262,6 +262,7 @@ struct Job
         int              fov_window_k = duel::kDefaultNcK;       // "fov_window_k" (determinisations per candidate)
         int              nc_k = duel::kDefaultNcK;               // "nc_k": joint samples per NC decision (NcK.h; default MTG_DUEL_NC_K, else kDefaultNcK = 8)
         int              a_nc_k = duel::kDefaultNcK, b_nc_k = duel::kDefaultNcK;   // "a_nc_k" / "b_nc_k": one side's K (default "nc_k"; attribution arms)
+        heurarm::Arm     b_flags = heurarm::Unset();   // "b_flags": side B's per-job levers (the job's "flags" stay side A's only)
         int              a_fov_k = duel::kDefaultNcK, b_fov_k = duel::kDefaultNcK;   // each side's window K: "fov_window_k", else its own nc_k
         std::vector<std::string> a_start_perms, b_start_perms;   // "start_perms" / "a_" / "b_": card names (duel-nc.md 7.8)
         bool             a_develop_alt = true, b_develop_alt = true;   // "develop_alt" / "a_" / "b_" (default on)
@@ -1354,6 +1355,25 @@ Job ParseJob(const json& jspec, ProfileCache& cache)
         // "nc_k". A side's window K then follows its own K unless "fov_window_k" is named.
         ds.a_nc_k = dj.value("a_nc_k", ds.nc_k);
         ds.b_nc_k = dj.value("b_nc_k", ds.nc_k);
+        // "b_flags": {"MTG_X": bool, ...} -- per-job lever overrides for side B (the opponent). The job's top-level "flags"
+        // reach side A only (dc.a.flags), so an opponent-side lever needs its own block. An unknown name throws (as
+        // "flags"). Absent = unset everywhere: byte-identical for every existing manifest. (Ported from wip/duel-threat-tiers
+        // 589845374 without its diagnostic job-name half.)
+        if (dj.contains("b_flags"))
+        {
+            if (!dj["b_flags"].is_object())
+            { throw std::runtime_error("manifest job \"" + j.name + "\": duel b_flags must be an object of ENV_NAME -> bool"); }
+            for (auto it = dj["b_flags"].begin(); it != dj["b_flags"].end(); ++it)
+            {
+                const int slot = heurarm::SlotOf(it.key().c_str());
+                if (slot >= heurarm::COUNT)
+                {
+                    throw std::runtime_error("manifest job \"" + j.name + "\": duel b_flags \"" + it.key()
+                                             + "\" is not a per-job overridable lever (see ai/HeuristicArm.h)");
+                }
+                ds.b_flags[static_cast<std::size_t>(slot)] = static_cast<std::int8_t>(it.value().get<bool>() ? 1 : 0);
+            }
+        }
         if (ds.a_nc_k < 1 || ds.a_nc_k > 16 || ds.b_nc_k < 1 || ds.b_nc_k > 16)
         { throw std::runtime_error("manifest job \"" + j.name + "\": duel a_nc_k / b_nc_k must be 1..16"); }
         ds.a_fov_k = dj.contains("fov_window_k") ? ds.fov_window_k : std::min(ds.a_nc_k, duel::kFovKMax);
@@ -3073,6 +3093,7 @@ std::vector<BatchJobResult> BatchRunner::RunManifest(
                     dc.b.budget_ms = ds.budget_ms;
                     dc.b.second_main = ds.second_main;
                     dc.b.seed = ds.seed + static_cast<uint64_t>(wi.game);
+                    dc.b.flags = ds.b_flags;
                     dc.b.game_index = ds.game_index >= 0 ? ds.game_index + wi.game : -1;
                     dc.b.blocks = ds.b_blocks;
                     dc.b.channel = ds.b_channel;

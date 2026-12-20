@@ -1160,6 +1160,9 @@ enum Slot : int
     CCO_RESERVE_JOINT,        // MTG_CCO_RESERVE_JOINT  the CCO line reserve's "the other creature-only lands cover the shortfall" test is JOINT (Hall's condition over the held colours): one tap makes one unit, so two Unclaimed Territories do not each cover both of Karrthus's {B} and {G} (Dragonstorm s30096797 T5: Desperate Ritual's generic took a Territory's {C}). DEFAULT ON; =0 -> the per-colour test, byte-identical
     LINE_NC_LEFT,             // MTG_LINE_NC_LEFT  the line-keep rung (LineReducerKeepHold) judges the rest of the line as creature casts only once the line has no NONCREATURE cast left to pay (both apply worlds count them down at the cast site), not only when this payment's mana value covers the line's whole noncreature bill: a colored_creature_only land then makes a colour for the rest (Dragonstorm s30129376 T4 {Ruby Medallion, Seething Song, Karrthus}: at Song's payment Karrthus read as a noncreature bill, unpayable either way, so Song's {1} drained the floating {B} instead of Sandstone Needle paying it). DEFAULT ON; =0 -> the mana-value test alone, byte-identical
     ELVES_BUCKET_DISCARD,     // MTG_ELVES_BUCKET_DISCARD  Elves: the USER's cleanup-discard buckets (2026-11-27: "a discard policy that just buckets mana and threats. (mana elves can go in the mana bucket)"; amended: "feel free to add more mana as long as we have 1-2 scaling threats"): DEAD (2nd legend / 2nd world enchantment of ours) first; MANA = lands + mana creatures; SCALING = the mana sinks (Wave, Warcaller, Brigade, Ezuri, Shepherd), the best 2 kept and every other threat shed before mana; with no sink, up to 3 threats kept ahead of the mana past the land floor + 2. ElvesProvider::CleanupDiscardCandidates. Default ON (USER rule); =0 -> the inherited SelesnyaLifegain buckets
+    BURN_BLOOD_FIRST_NARROW,  // MTG_BURN_BLOOD_FIRST_NARROW  USER B1 (2026-12-20, duel review set 1): MTG_BURN_BLOOD_FIRST fires only when Blood's target is the ONLY legal opposing creature or the ONE high-value one (the opponent's declared lock/combo piece, or a permanent holding our card in linked exile), and Blood + Searing Blaze kill it (remaining toughness <= 2 + Blaze's damage this turn: 3 with landfall possible, else 1); Blood's target pick becomes damage-aware (remaining toughness) with high-value first. Default OFF (A/B; adoption is the USER's)
+    BURN_LUTS_BEFORE_BLAZE,   // MTG_BURN_LUTS_BEFORE_BLAZE   USER B2 (2026-12-20): in MAIN 2 with spectacle already live, no land entered this turn and no land in hand, Light Up the Stage ranks before Searing Blaze, so a land it exiles turns on Blaze's landfall (3+3 instead of 1+1). Default OFF (A/B; adoption is the USER's)
+    BURN_RETURN_HASTE_FIRST,  // MTG_BURN_RETURN_HASTE_FIRST  USER B3 (2026-12-20, duel only in practice): a burn cast that KILLS an opposing permanent holding one of our HASTE creatures in linked exile (an Opalescence-animated Oblivion Ring) ranks first among the burn, so the creature returns before the rest (it attacks; Swiftspear's prowess sees the later spells). Default OFF (USER-owned order)
     COUNT
 };
 
@@ -2264,6 +2267,9 @@ inline const char* Name(int slot)
         "MTG_CCO_RESERVE_JOINT",
         "MTG_LINE_NC_LEFT",
         "MTG_ELVES_BUCKET_DISCARD",
+        "MTG_BURN_BLOOD_FIRST_NARROW",
+        "MTG_BURN_LUTS_BEFORE_BLAZE",
+        "MTG_BURN_RETURN_HASTE_FIRST",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).

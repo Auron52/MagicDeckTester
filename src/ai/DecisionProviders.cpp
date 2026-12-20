@@ -17437,6 +17437,124 @@ static bool BurnBloodFirstEnabled()
     static const bool on = EnvOn("MTG_BURN_BLOOD_FIRST", true);   // DEFAULT ON pending the USER (measured 2026-10-15); =0 -> the literal list
     return heurarm::Flag(heurarm::BURN_BLOOD_FIRST, on);
 }
+// THE USER'S ANSWERS ON THE BURN ORDER (2026-12-20, duel review set 1; logs/duel/cast-order/task2-drafts.md section 4,
+// docs/design/duel-review-set1-plan.md (the USER answers B1-B3)). Three levers, each DEFAULT OFF: each needs its A/B, and the adoption is the USER's.
+//   B1 MTG_BURN_BLOOD_FIRST_NARROW. USER: "That could be fine, but a lot of the time you want to hit different targets
+//      with blood and blaze and kill them both. However, if there is one high-value or only target that has 5 or less
+//      toughness hitting with both, blood first makes sense." A sub-lever of MTG_BURN_BLOOD_FIRST (inert with it off).
+//   B2 MTG_BURN_LUTS_BEFORE_BLAZE. USER: "That makes sense to me." (main 2, spectacle live, no land entered and none
+//      in hand: Light Up the Stage before Searing Blaze, so a land it exiles turns on landfall).
+//   B3 MTG_BURN_RETURN_HASTE_FIRST. USER: "Yes, we should consider this option." (a burn spell that kills an
+//      Opalescence-animated Oblivion Ring holding our haste creature goes first: the creature attacks, and Swiftspear's
+//      prowess sees the rest).
+static bool BurnBloodFirstNarrowEnabled()
+{
+    static const bool on = EnvOn("MTG_BURN_BLOOD_FIRST_NARROW");   // DEFAULT OFF (A/B pending; USER adopts); =1 enables
+    return heurarm::Flag(heurarm::BURN_BLOOD_FIRST_NARROW, on);
+}
+static bool BurnLutsBeforeBlazeEnabled()
+{
+    static const bool on = EnvOn("MTG_BURN_LUTS_BEFORE_BLAZE");   // DEFAULT OFF (A/B pending; USER adopts); =1 enables
+    return heurarm::Flag(heurarm::BURN_LUTS_BEFORE_BLAZE, on);
+}
+static bool BurnReturnHasteFirstEnabled()
+{
+    static const bool on = EnvOn("MTG_BURN_RETURN_HASTE_FIRST");   // DEFAULT OFF (USER-owned order); =1 enables
+    return heurarm::Flag(heurarm::BURN_RETURN_HASTE_FIRST, on);
+}
+
+namespace
+{
+// Does opposing permanent `p` hold one of `me`'s cards in LINKED exile ("until it leaves", CR 607.2a / 610.3c: an
+// Oblivion Ring, a Parallax Wave)? In a duel the link lives in the OWNER's state: our card parked in our exile with the
+// marker of the source's PROJECTION number (duel/DuelChannel.h, E10), so killing that projection returns it here
+// (FireLeavesBattlefieldTriggers). `haste_creature`: only a creature card with haste counts (it can attack the turn it
+// returns; an Eidolon returning early would only tax the rest of our turn).
+bool BurnHoldsOurCard(const GameState& s, int me, const Permanent& p, bool haste_creature)
+{
+    for (const Card& c : s.exile)
+    {
+        if (!CardIsExileUntilLeaves(c) || ExileUntilLeavesSource(c) != p.card.m_number
+            || ExileUntilLeavesOwner(c) != me) { continue; }
+        if (!haste_creature) { return true; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        const Card& k = d != nullptr ? d->card : c;
+        if (k.IsCreature() && k.HasKeyword(Keyword::Haste)) { return true; }
+    }
+    return false;
+}
+// B1's "high-value target", from what already exists (no new scale): an opposing permanent the OPPONENT's duel provider
+// declares a lock / combo piece (OpponentProfile::lock_piece_names, IsLockOrComboPiece -- Enchanted Evening's are
+// Opalescence, Enchanted Evening and Parallax Wave; the threat-tier draft's T1), or one holding a card of ours in linked
+// exile (the draft's "Oblivion Ring: worth the tier of the card it holds"). A goldfish has no profile: only the second.
+bool BurnHighValueTarget(const DecisionProvider& prov, const GameState& s, int me, const Permanent& p)
+{
+    if (BurnHoldsOurCard(s, me, p, /*haste_creature=*/false)) { return true; }
+    const duelprov::OpponentProfile* opp = prov.DuelOpponent();
+    if (opp == nullptr || opp->lock_piece_names.empty()) { return false; }
+    std::string n = p.card.m_name.str();
+    static const std::string kOpp = " (opp)";   // a projection's name (DuelChannel Snapshot)
+    if (n.size() > kOpp.size() && n.compare(n.size() - kOpp.size(), kOpp.size(), kOpp) == 0) { n.resize(n.size() - kOpp.size()); }
+    return std::find(opp->lock_piece_names.begin(), opp->lock_piece_names.end(), n) != opp->lock_piece_names.end();
+}
+// The damage still needed to kill `p` (its lethal toughness less the damage already marked this turn).
+int BurnRemainingToughness(const GameState& s, const Permanent& p) { return LethalToughness(p, s) - p.damage; }
+// The creature damage a Searing Blaze (landfall_damage) cast this turn deals: landfall if a land has entered, or if
+// the drop is open and a land is in hand (the order plays the land before Blaze: LandPlanTieKey / the d0 land drop);
+// else its base damage. The rank is computed on the plan's ROOT state, before the plan's own land drop.
+int BurnBlazeDamageThisTurn(const GameState& s, int me, const CardDefinition& blaze)
+{
+    if (LandEnteredUnderControlThisTurn(s, me)) { return blaze.params.landfall_damage; }
+    const Player& pl = s.players[static_cast<std::size_t>(me)];
+    if (pl.lands_played_this_turn < pl.LandDropsAvailable())
+    {
+        for (const Card& c : pl.hand)
+        {
+            if (c.m_impulse_no_land) { continue; }
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+            if (d != nullptr && d->card.IsLand()) { return blaze.params.landfall_damage; }
+        }
+    }
+    return blaze.params.damage;
+}
+// Blood's opposing legal creature targets, exactly FindBurnKillTarget's list (battlefield indices).
+std::vector<int> BurnOpposingCreatureTargets(const GameState& s, int me)
+{
+    std::vector<int> out;
+    for (int i = 0; i < static_cast<int>(s.battlefield.size()); ++i)
+    {
+        const Permanent& p = s.battlefield[static_cast<std::size_t>(i)];
+        if (p.controller_index == me || !p.card.IsCreature() || OpposingUntargetable(s, p, me)) { continue; }
+        out.push_back(i);
+    }
+    return out;
+}
+// B3: the opposing permanent (battlefield index) a concrete burn cast KILLS by itself, or -1. The target: the searched
+// fixed-burn pin (Lightning Bolt / Shard Volley "any target", Searing Blaze's creature), or Searing Blood's pick.
+int BurnCastKillsPermanent(const GameState& s, int me, const Action& a, const CardDefinition& d)
+{
+    int target_index = -1, dmg = 0;
+    if (d.params.death_trigger_damage > 0 && d.params.targeting == Targeting::Creature)
+    {
+        target_index = FindBurnKillTarget(s, me, d.params.damage);
+        dmg = d.params.damage;
+    }
+    else if (FixedTargetedBurn(d))
+    {
+        FixedBurnPin pin;
+        if (!DecodeFixedBurnPin(a.tutor_target.str(), pin)) { return -1; }
+        const int num = d.params.targeting == Targeting::Multi ? pin.second : pin.first;
+        if (num <= 0) { return -1; }
+        for (int i = 0; i < static_cast<int>(s.battlefield.size()); ++i)
+        { if (s.battlefield[static_cast<std::size_t>(i)].card.m_number == num) { target_index = i; break; } }
+        dmg = d.params.landfall_damage > 0 ? BurnBlazeDamageThisTurn(s, me, d) : d.params.damage;
+    }
+    if (target_index < 0) { return -1; }
+    const Permanent& p = s.battlefield[static_cast<std::size_t>(target_index)];
+    if (p.controller_index == me || PermanentIndestructible(s, p)) { return -1; }
+    return dmg >= BurnRemainingToughness(s, p) ? target_index : -1;
+}
+}  // namespace
 
 // The order is read from PARAMS; the NAME is only the final tie-break (CastOrderTotalByName ->
 // CastOrderNameTieLess, the canonical total-order tie-break). Ranks:
@@ -17478,6 +17596,8 @@ const char* BurnProvider::CastOrderTierName(int rank) const
 {
     if (!BurnOrderEnabled()) { return DeckProvider::CastOrderTierName(rank); }
     if (rank >= 10 && rank < 20) { return "HASTE CREATURE (USER order; mana value, then name): first -- prowess sees every later spell"; }
+    if (rank == 21) { return "BURN that kills a permanent holding our haste creature (MTG_BURN_RETURN_HASTE_FIRST, USER B3): first of the burn"; }
+    if (rank == 23) { return "Searing Blood before Searing Blaze (MTG_BURN_BLOOD_FIRST), or main-2 Light Up before Blaze (MTG_BURN_LUTS_BEFORE_BLAZE, USER B2)"; }
     if (rank >= 20 && rank < 30)
     {
         return (rank % 2 == 1) ? "BURN, kill-trigger (MTG_BURN_BLOOD_FIRST amendment): before the same-cost burn"
@@ -17511,15 +17631,97 @@ bool BurnProvider::CastOrderTotalByName() const   { return BurnOrderEnabled(); }
 //     under the unconditional form).
 // The target test is FindBurnKillTarget's own pick (the one the apply worlds use), and no opposing
 // creature at all keeps the list's order (Blood has only our own creatures then).
+//
+// MTG_BURN_BLOOD_FIRST_NARROW (USER B1, 2026-12-20; default OFF): Blood first only when ONE creature is the point --
+// Blood's target is the only legal opposing creature, or the one high-value one (BurnHighValueTarget) -- and Blood +
+// Blaze kill it (remaining toughness <= 2 + Blaze's damage this turn: 5 with landfall possible, else 3). "Kills alone"
+// reads the REMAINING toughness (damage already marked counts), and the pick (BurnCreatureTargetCandidates) puts a
+// high-value creature first. The split the USER names ("hit different targets with blood and blaze and kill them both")
+// needs a creature Blood kills ALONE, and then neither form moves Blood first: Blaze (searched over every opposing
+// creature in the duel, BurnDuel's fixed-burn axis) takes the other one.
+//
+// MTG_BURN_LUTS_BEFORE_BLAZE (USER B2; default OFF): in main 2, with spectacle live (the opponent lost life this turn),
+// no land entered under our control this turn, no land in hand, and a Searing Blaze in hand, Light Up the Stage ranks
+// 23 -- before Blaze (24) -- so a land it exiles can be played first and Blaze deals 3 + 3, not 1 + 1. Today such a
+// set sorts Blaze first (the line existed only as "Light Up, then a continuation casts Blaze").
+//
+// MTG_BURN_RETURN_HASTE_FIRST (USER B3; default OFF): a burn cast that kills, by itself, an opposing permanent holding
+// one of our haste creatures in linked exile (an Opalescence-animated Oblivion Ring) ranks 21, first of the burn: the
+// creature returns before the rest, so it attacks and Swiftspear's prowess sees every later spell. An order only: the
+// search still chooses whether and at what to cast it.
 int BurnProvider::CastOrderActionRank(const GameState& s, const Action& a, int rank) const
 {
-    if (!BurnOrderEnabled() || !BurnBloodFirstEnabled() || a.kind != Action::Kind::CastFromHand) { return rank; }
+    if (!BurnOrderEnabled() || a.kind != Action::Kind::CastFromHand) { return rank; }
     const CardDefinition* d = a.def ? a.def : CardDatabase::Instance().Lookup(a.card_name);
-    if (d == nullptr || d->params.death_trigger_damage <= 0) { return rank; }
-    const int ti = FindBurnKillTarget(s, s.active_player_index, d->params.damage);
+    if (d == nullptr) { return rank; }
+    const int me = s.active_player_index;
+    if (BurnReturnHasteFirstEnabled() && d->tmpl == CardTemplate::DirectDamage)
+    {
+        const int k = BurnCastKillsPermanent(s, me, a, *d);
+        if (k >= 0 && BurnHoldsOurCard(s, me, s.battlefield[static_cast<std::size_t>(k)], /*haste_creature=*/true))
+        { return std::min(rank, 21); }
+    }
+    if (BurnLutsBeforeBlazeEnabled() && d->params.stages_cards && d->params.spectacle_cost.has_value()
+        && s.phase == Phase::PostCombatMain && s.opponent_lost_life_this_turn && !LandEnteredUnderControlThisTurn(s, me))
+    {
+        bool land = false, blaze = false;
+        for (const Card& c : s.players[static_cast<std::size_t>(me)].hand)
+        {
+            const CardDefinition* hd = CardDatabase::Instance().LookupCached(c);
+            if (hd == nullptr) { continue; }
+            if (hd->card.IsLand()) { land = true; }
+            if (hd->params.landfall_damage > 0) { blaze = true; }
+        }
+        if (blaze && !land) { return std::min(rank, 23); }
+    }
+    if (!BurnBloodFirstEnabled() || d->params.death_trigger_damage <= 0) { return rank; }
+    const int ti = FindBurnKillTarget(s, me, d->params.damage);
     if (ti < 0) { return rank; }
-    const bool kills_alone = s.battlefield[static_cast<std::size_t>(ti)].EffectiveToughness() <= d->params.damage;
-    return kills_alone ? rank : rank - 1;
+    const Permanent& t = s.battlefield[static_cast<std::size_t>(ti)];
+    if (!BurnBloodFirstNarrowEnabled())
+    {
+        const bool kills_alone = t.EffectiveToughness() <= d->params.damage;
+        return kills_alone ? rank : rank - 1;
+    }
+    const int rem = BurnRemainingToughness(s, t);
+    if (rem <= d->params.damage) { return rank; }                       // Blood kills it alone: Blaze first
+    const CardDefinition* blaze = nullptr;
+    for (const Card& c : s.players[static_cast<std::size_t>(me)].hand)
+    {
+        const CardDefinition* hd = CardDatabase::Instance().LookupCached(c);
+        if (hd != nullptr && hd->params.landfall_damage > 0 && hd->params.targeting == Targeting::Multi) { blaze = hd; break; }
+    }
+    if (blaze == nullptr) { return rank; }
+    if (rem > d->params.damage + BurnBlazeDamageThisTurn(s, me, *blaze)) { return rank; }   // both cannot kill it
+    const std::vector<int> legal = BurnOpposingCreatureTargets(s, me);
+    int high = 0;
+    bool t_high = false;
+    for (int i : legal)
+    {
+        if (!BurnHighValueTarget(*this, s, me, s.battlefield[static_cast<std::size_t>(i)])) { continue; }
+        ++high;
+        if (i == ti) { t_high = true; }
+    }
+    return (legal.size() == 1 || (high == 1 && t_high)) ? rank - 1 : rank;
+}
+
+// Searing Blood's target pick under MTG_BURN_BLOOD_FIRST_NARROW (USER B1): a creature Blood KILLS first, by its
+// REMAINING toughness (a creature Blaze or Bolt already damaged this turn counts as killable, so a Blood cast after
+// them follows it), then a high-value one (BurnHighValueTarget), then the engine order. Lever off: the base rule.
+// Still ONE pick (Blood's creature is not a searched axis: duel-audit-round2.md R2-39 / WP12b).
+std::vector<int> BurnProvider::BurnCreatureTargetCandidates(const GameState& s, int active, int damage,
+                                                            const std::vector<int>& opp_creatures) const
+{
+    if (!BurnOrderEnabled() || !BurnBloodFirstEnabled() || !BurnBloodFirstNarrowEnabled())
+    { return DeckProvider::BurnCreatureTargetCandidates(s, active, damage, opp_creatures); }
+    std::vector<int> out = opp_creatures;
+    auto key = [&](int i)
+    {
+        const Permanent& p = s.battlefield[static_cast<std::size_t>(i)];
+        return (BurnRemainingToughness(s, p) <= damage ? 2 : 0) + (BurnHighValueTarget(*this, s, active, p) ? 1 : 0);
+    };
+    std::stable_sort(out.begin(), out.end(), [&](int x, int y) { return key(x) > key(y); });
+    return out;
 }
 bool BurnProvider::OrderOpaqueCastsByRank() const { return BurnOrderEnabled(); }
 bool BurnProvider::SacLandCastsInOrder() const    { return BurnOrderEnabled(); }

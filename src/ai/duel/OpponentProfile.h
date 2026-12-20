@@ -56,6 +56,10 @@ struct OpponentProfile
     // Extraction ranking reads the REAL opponent's list in a duel, not the goldfish pool's). Not part of Bits() / Key():
     // it is matchup knowledge for a ranking, not a profile condition.
     std::vector<std::pair<std::string, int>> decklist;
+    // The NAMES of the cards the opponent's duel provider declares as lock / combo pieces (IsLockOrComboPiece; the
+    // evidence behind lock_pieces), in first-occurrence order. Not part of Bits() / Key(): matchup knowledge for an
+    // ORDER, read by Burn's Searing Blood rule as the "high-value target" (USER B1, 2026-12-20; MTG_BURN_BLOOD_FIRST_NARROW).
+    std::vector<std::string> lock_piece_names;
 
     bool operator==(const OpponentProfile&) const = default;
 

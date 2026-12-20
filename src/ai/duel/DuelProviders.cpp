@@ -284,7 +284,12 @@ OpponentProfile DeriveOpponentProfile(const Decklist& opp, const DecisionProvide
             if (toughness <= 2) { ++r.small_creature_cards; }
         }
         if (k.IsEnchantment() || k.HasType(CardType::Artifact)) { ++r.art_ench_cards; }
-        if (opp_duel != nullptr && opp_duel->IsLockOrComboPiece(*d)) { ++r.lock_pieces; }
+        if (opp_duel != nullptr && opp_duel->IsLockOrComboPiece(*d))
+        {
+            ++r.lock_pieces;
+            if (std::find(r.lock_piece_names.begin(), r.lock_piece_names.end(), c.m_name.str()) == r.lock_piece_names.end())
+            { r.lock_piece_names.push_back(c.m_name.str()); }
+        }
     }
     r.wave_opal_pair = wave && opal;
     r.has_sweepers = r.creature_sweepers > 0 || r.wave_opal_pair;
