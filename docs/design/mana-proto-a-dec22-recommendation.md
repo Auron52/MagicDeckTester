@@ -127,6 +127,28 @@ the fix-history classification (replace-gap probe) lands:
    the engine on 26,575 of 26,575 Sea plans and 99.8% of Jumbo plans. Its cost came from proving lines *unpayable* by
    replay at the walk sites: Sea +235% and Jumbo +9,550% estimated.
 
+**Replace-gap probe result (December 20, `logs/mana-proto-a/replace-gap/report.md`, `06f35c2ec`): A does not beat native
+on development speed or convergence.**
+
+| | native (Oct 25 – Dec 10) | A (Dec 10 – 19) |
+|---|---|---|
+| Regressions per fix | 23 of 40 fixes had one (0.58) | 23 broken seeds over 60 fixes (0.38); counted differently |
+| Rework share | 47% | 45% (25% Dec 10–12, **75% Dec 13–19**) |
+| Leading root classes | payment re-decided after the search **58%**, two descriptions disagree **32%** | missing mechanic 26%, cost 26%, payment re-decided 19%, integration seams 15% |
+
+* **A's model work is fast and contained:** about 1–2 h per fix. No commit has touched `ResourceSolver.cpp` since
+  Dec 13. All the slow, churning work is at the seams and in payment being re-decided after the search.
+* **Replacement mode (A answers first) now plays like native:** 180 of 200 paired games are identical and 2 are slower.
+  CPU ranges from −18% (EDF) to +94% (Sea) against native. A answers 94–100% of gate asks on 9 of 10 decks. Hinata's
+  86% no-verdict is one missing mechanic, Reality Spasm's untap-X, a contained fix.
+* **Replacing the gate retires none of the named native defects.** Mirrorwing ENUM-GAP 18/18, Merfolk ORACLE-GAP 52/52
+  and Beasts APPLY-DROP 236/236 are unchanged. They live in the payer, the oracle and the hold policy. About 3,000 of
+  about 31,000 native lines would become deletable.
+
+**The common root across both systems is payment being decided again after the search, plus two descriptions that must
+agree.** That accounts for 90% of native's fix effort and for most of A's integration churn. A next design has to remove
+it by construction. Swapping one gate model for another does not do that.
+
 Properties a next design must have, to be tested before building on them:
 
 * **One description of mana effects.** Either the engine's own apply is the only authority (D's property), or the
