@@ -359,6 +359,12 @@ my review and then move on to a larger set. I feel like, so far, we are getting 
 already can you spend some time evaluating our implementation and prunes to either get it ready for me to review or, if
 it is already ready, provide games for me to look at?"
 
+* USER, same day, on the intent: "As-in, I do want to move gradually toward getting the full set of decks ready because
+  realistically doing so is a monumental task. So we want to make the engine truly play well on a smaller set of decks
+  first and this will provide a foundation to build out the full set. While we are doing so we also want to consider
+  some prunes to make it act smarter in general." So: make play GOOD on the small set (not just "no crashes"), build
+  the fixes as reusable foundations (DuelBase / OpponentProfile / card-driven menus, not one-deck patches), and collect
+  GENERAL prune candidates (each still needs data + USER approval) along the way.
 * No such set existed (the only review set is the 105-game set4: EE vs 21 opponents x 5). Chosen (agent default, the
   USER may swap): **EE vs Stompy Surprise, Merfolk, Spirits, Burn**: big green / tribal / flash-tempo / fast burn; most
   drafted duel rules target them (ST3 + Terastodon, MER4, SPI3); EE is weak in all four (K8: 5/20, 3/20, 9/20, 4/20).
