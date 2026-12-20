@@ -82,10 +82,20 @@ resolver skips the leave hook.
 5. Garruk emblem fail-to-find offered to the human only (Chord of Calling precedent).
 6. Mosswort Bridge activation offered in our main phase only; face-down visibility unmodelled.
 
+### USER rulings (2026-12-20)
+- Primalcrux in value-leaf / keep-model features, verbatim: "Yes, Primalcrux should not be read
+  as 0 power. It should always be at least a 6/6 and typically bigger because we have other
+  permanents out." -> features must read the live (chroma) P/T. TODO after Mosswort integration.
+- Indrik target ORDER, verbatim: "For indrik your idea seems reasonable exvept that I would always
+  drop Exploration first since we already have 5 mana and the curve tops out at 6 and ideally we
+  would also calculate the cost of hitting the greaves. It is quite likely that the land aura
+  should go first if we are near winning or have significant excess mana."
+  -> order: Exploration always first; a land aura next when near winning or with significant
+  excess mana; otherwise Rancor; Greaves ranked by a computed cost (lost haste), not a fixed slot.
+  Ordering only -- every target stays searched. TODO after Mosswort integration.
+
 ### Open USER questions
 - Cast order: Overwhelming Stampede after creatures and Rancor (default: yes, rank 24).
-- Value-leaf / keep-model features read printed power (Primalcrux reads 0, as Adeline etc.
-  already do); fixing changes every leaf's inputs — decide before a Green Stompy value leaf.
 
 ## Checkpoint
 
