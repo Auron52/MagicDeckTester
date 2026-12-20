@@ -1,0 +1,74 @@
+#pragma once
+// THE DEFENDER'S VISIBLE ANSWERS IN THE ACTIVE SIDE'S OWN-TURN SEARCH (duel review set 1, WP-A;
+// docs/design/duel-review-set1-plan.md, logs/duel/review-set1/wp-a-findings.md).
+//
+// In a 1v1 duel each side searches its own turn against the other side's permanents as PROJECTIONS: "<name> (opp)",
+// no definition, so no abilities (duel::Snapshot, DuelChannel.cpp). The active side therefore planned "this-turn kills"
+// into a face-up Parallax Wave with counters: the full-line search's verified-win exits (FSLineWinBody's this-turn kill
+// on the first option, the horizon exit, LethalCutKillIsReal) all verify a kill with the rollout combat
+// (TurnSolver SimulateCombat), and that combat had no Wave in it. USER ruling 2026-12-13, asked whether the opponent
+// should model Enchanted Evening's defence: "Yes, it should."
+//
+// What is modelled here (search and rollout only, like GameState::duel_hex_search's Hexcatcher counter model; the
+// executor's real combat meets the real Wave in the defender's after-attackers window, and the committed line is then
+// re-planned): after attackers are declared, the DEFENDING side's public "remove a fade counter: exile target
+// creature" sources (CardParams::fade_exile_target_creature, read off the projection's printed card -- card-driven,
+// not a name) exile up to one creature per counter, chosen as the defender's best response: each exile takes the
+// creature whose leaving removes the most damage from this combat (a lord at home counts through the attackers it
+// pumps), until the counters run out or nothing left deals damage. With the Wave + Opalescence loop live on the
+// defender's side (an Opalescence-param permanent, at most one Sterling-Grove-type shroud granter, and a Wave holding
+// enough counters to exile its enablers and itself) the counters come back, so every attacker is exiled for good, the
+// defender's always-sweep (USER 2026-12-11 Q2). Nothing is removed from the search: every line is still offered; only
+// the predicted outcome of a combat into a public Wave is the real one, at every budget.
+#include "../core/GameState.h"
+#include <vector>
+
+struct Action;
+struct CardDefinition;
+
+namespace dueldef
+{
+// A projection's printed definition: a cross-side card keeps its own; a projection "<name> (opp)" is looked up by the
+// printed name (ProjectionPtMods' rule). nullptr for a non-projection (number below kDuelProjectionBase) or an unknown
+// card (a token).
+const CardDefinition* ProjectionBaseDef(const Permanent& p);
+
+constexpr int kUnbounded = 1 << 20;
+
+// The defending (non-active) side's public attacker-exile answer on this duel side's state: `capacity` exiles this turn
+// (the fade counters of its Wave projections; kUnbounded while the Wave + Opalescence loop is live), 0 = none.
+// Always {0, false} outside a duel side's state (GameState::duel_hex_search, stamped by duel::PrepareDuelState), and
+// for the defender's real permanents (only the other side's projections are read).
+struct ExileAnswer
+{
+    int capacity = 0;
+    bool loop = false;
+};
+ExileAnswer DefenderAttackerExile(const GameState& s);
+
+// THE KILL-TRUST PREDICATE: does the defender show an untapped answer it can use against this turn's combat? (Today:
+// a fade-exile source with a counter.) Every this-turn-kill verification of the search goes through SimulateCombat,
+// which applies ApplyDefenderAttackerExile, so a kill is only reported when it survives the answer.
+inline bool DefenderShowsAnswer(const GameState& s) { return DefenderAttackerExile(s).capacity > 0; }
+
+// MTG_DUEL_WAVE_MODEL (heurarm DUEL_WAVE_MODEL; DEFAULT ON -- a modelling capability the USER ruled for, 2026-12-13;
+// =0 is the control arm of its paired A/B only, to be deleted once the A/B is recorded: "delete, don't lever").
+bool WaveModelOn();
+
+// The defender's after-attackers exile (see the header comment), applied to the rollout combat. `atk_idx` /
+// `declared_n` are repaired (an exiled attacker leaves; order kept). Returns how many creatures were exiled.
+int ApplyDefenderAttackerExile(GameState& s, std::vector<int>& atk_idx, int& declared_n);
+
+// MTG_DUEL_HEX_TAX_ORDER (heurarm DUEL_HEX_TAX_ORDER; DEFAULT OFF -- a heuristic ORDER for its A/B, merfolk audit G6 /
+// F2b): true for a plan that taps out into the other side's public Vodalian Hexcatcher -- it casts a counterable
+// noncreature spell and its casts' total mana value reaches the mana available, so no {1} is left for the tax. The
+// duel providers answer PlanMoveOrderBack with it: such a plan is TRIED AFTER its peers (ordering only; a strictly
+// better line still wins its pass, and nothing is removed at any budget).
+bool HexTaxOrderOn();
+
+// MTG_DUEL_WAVE_LOOP_HOLD (heurarm DUEL_WAVE_LOOP_HOLD; DEFAULT OFF -- the standing attack policy, for its A/B): true
+// when the defender's Wave + Opalescence loop is live and can target `attacker`, so attacking only feeds the loop.
+// DecisionProvider::AttackWith reads it beside the control-mode hold-back (both worlds alike).
+bool LoopHoldsAttacker(const GameState& s, const Permanent& attacker);
+bool TapsOutIntoHexTax(const GameState& s, const std::vector<Action>& cands, const std::vector<int>& sel);
+}   // namespace dueldef

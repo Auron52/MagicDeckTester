@@ -26,6 +26,7 @@
 #include <unordered_map>  // ProvenWinlessThisTurn's per-definition pool memo
 #include <unordered_set>  // MazeIdleFetchAdmit (Maze's End P5d prune)
 #include "DecisionProviders.h"
+#include "DuelDefenderModel.h"   // duel review set 1 WP-A (LoopHoldsAttacker)
 
 #include "../core/SpellEffects.h"   // shared rules helpers + the archetype heuristic free fns
 #include "../core/OpponentDeck.h"   // frozen printed copy counts for Mill's Surgical target rule
@@ -9081,6 +9082,9 @@ bool DecisionProvider::AttackWith(const GameState& s, const Permanent& attacker)
             [this, &s](const Permanent& p) { return AttackWith(s, p); },
             [&s](const Permanent& p) { return AttackHasNonPowerValue(s, p); } };
         if (ctrlblock::HoldBackAttacker(s, attacker, oracle)) { return false; }
+        // DUEL review set 1 WP-A (MTG_DUEL_WAVE_LOOP_HOLD, DEFAULT OFF): the defender's live Wave + Opalescence loop
+        // would exile this attacker for good (ai/DuelDefenderModel.h LoopHoldsAttacker).
+        if (dueldef::LoopHoldsAttacker(s, attacker)) { return false; }
     }
     return ShouldAttackWith(s, attacker);
 }
