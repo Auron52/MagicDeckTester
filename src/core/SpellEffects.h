@@ -2822,6 +2822,37 @@ inline int SelectIslandLandTarget(const GameState& state, int requested, int con
     return requested == 0 ? fallback : 0;
 }
 
+// ISLANDIZING THIS LAND CHANGES NOTHING (WP-B item 6, duel review set 1; merfolk audit G2, e173 r3): "target land
+// becomes an Island" on a BASIC land whose only land subtype is Island. It already has exactly the subtype the effect
+// sets (CR 305.7 removes the other land types and their abilities -- it has none) and keeps its supertypes, so the
+// state is identical. Read off the printed definition; a land some effect made an Island is NOT included (the effect may
+// end before ours). Used only where the target is the effect's whole content (a kicked Tide Shaper), never for an
+// Aura's host (Spreading Seas lives on that land and draws a card whatever it enchants).
+inline bool IslandizeIsNoOp(const Permanent& land)
+{
+    if (!land.card.IsLand() || land.def_absent) { return false; }
+    const CardDefinition* d = CardDatabase::Instance().LookupCached(land.card);
+    if (d == nullptr || !d->card.HasSupertype(Supertype::Basic)) { return false; }
+    int n = 0;
+    bool island = false;
+    for (const std::string& st : d->card.m_subtypes) { ++n; island = island || st == "Island"; }
+    return n == 1 && island;
+}
+// THE LAND-HATE ORDER (WP-B item 6; DecisionProvider::LandHateOpposingFirst): a stable partition of `land_numbers`
+// (card numbers; a 0 "no land" entry stays where it is relative to the lands it follows) putting `controller`'s
+// OPPONENTS' lands first. An order only. No-op unless the provider asks for it (every duel side).
+inline void OrderLandHateHosts(const GameState& state, int controller, std::vector<int>& land_numbers)
+{
+    if (land_numbers.size() < 2 || !ResolveProvider(state).LandHateOpposingFirst(state)) { return; }
+    auto opposing = [&](int num)
+    {
+        for (const Permanent& p : state.battlefield)
+        { if (p.card.m_number == num) { return p.controller_index != controller; } }
+        return false;
+    };
+    std::stable_partition(land_numbers.begin(), land_numbers.end(), opposing);
+}
+
 inline bool LandHasSubtypeNow(const GameState& state, const Permanent& land,
                               const std::string& subtype)
 {
