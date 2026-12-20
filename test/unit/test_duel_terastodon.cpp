@@ -1,0 +1,297 @@
+// TERASTODON'S OPPOSING TARGETS in a duel (2026-12-20). USER: "Removing crucial targets like that, Parallax
+// Wave/Opalescence/Enchanted Evening or other key engine cards is extremely powerful." Before this, autonomous play could
+// only ever destroy Terastodon's OWNER's permanents (DefaultEtbDestroyVictimClass). Covered here:
+//   * the duel search fans (opposing target set, own count K) with |S| + K <= 3 -- every count 0..3, own-only,
+//     opposing-only, mixed; the goldfish provider keeps the single projected cast (byte-identity's precondition);
+//   * legality on CURRENT characteristics: under Opalescence the animated Parallax Wave is a creature and not a target,
+//     a lone Opalescence is not animated and is a target;
+//   * the resolution: the opponent's Elephant goes to the OPPONENT, ours to us; an indestructible target survives and
+//     makes no Elephant; a land's Aura goes to the graveyard with it (CR 704.5m);
+//   * the "worth more or less than an Elephant" prune's verdicts (MTG_DUEL_TERA_PRUNE's rule, called directly).
+#include <doctest/doctest.h>
+
+#include "ai/DecisionProviders.h"
+#include "ai/TurnSolver.h"
+#include "ai/duel/DuelProviders.h"
+#include "cards/CardDatabase.h"
+#include "core/GameSetup.h"
+#include "core/GameState.h"
+#include "core/HeuristicDefaults.h"
+#include "core/SpellEffects.h"
+#include "deck/DeckLoader.h"
+
+#include <algorithm>
+#include <deque>
+#include <set>
+#include <string>
+#include <utility>
+#include <vector>
+
+namespace
+{
+const CardDefinition& TDef(const std::string& name)
+{
+    static const bool loaded = [] {
+        CardDatabase::Instance().LoadFromJson(ResolveHeuristicDefaultsPath("src/cards/data/cards.json"));
+        return true;
+    }();
+    REQUIRE(loaded);
+    const CardDefinition* d = CardDatabase::Instance().Lookup(name);
+    REQUIRE_MESSAGE(d != nullptr, "card not in cards.json: ", name);
+    return *d;
+}
+Card TCard(const std::string& name, int number)
+{
+    Card c = TDef(name).card;
+    c.m_number = number;
+    return c;
+}
+int TPut(GameState& s, const std::string& name, int number, int controller = 0, bool tapped = false)
+{
+    Permanent p;
+    p.card = TCard(name, number);
+    p.controller_index = p.owner_index = controller;
+    p.tapped = tapped;
+    s.battlefield.push_back(p);
+    return static_cast<int>(s.battlefield.size()) - 1;
+}
+const Decklist& TDeck(const std::string& path)
+{
+    static std::deque<std::pair<std::string, Decklist>> cache;
+    for (const auto& e : cache) { if (e.first == path) { return e.second; } }
+    TDef("Forest");
+    cache.emplace_back(path, DeckLoader::LoadFromFile(ResolveHeuristicDefaultsPath(path)));
+    return cache.back().second;
+}
+const char* const kStompy = "decks/Stompy Surprise/Stompy Surprise.cod";
+const char* const kEE     = "decks/Enchanted Evening/Enchanted Evening.cod";
+const DecisionProvider& StompyVsEE()
+{
+    const Decklist& st = TDeck(kStompy);
+    const Decklist& ee = TDeck(kEE);
+    return duelprov::SelectDuelProvider(DetectDecisionProvider(st), ee, DetectDecisionProvider(ee));
+}
+const DecisionProvider& StompyGold() { return DetectDecisionProvider(TDeck(kStompy)); }
+
+// Our side: nine untapped Forests (Terastodon's {6}{G}{G} castable), Terastodon in hand. The opponent: Opalescence,
+// Parallax Wave (animated by the Opalescence -> a creature, not a target), a Forest wearing Wild Growth, two
+// identical untapped Plains (one class).
+GameState Board()
+{
+    GameState s;
+    s.active_player_index = 0;
+    s.turn_number         = 6;
+    s.phase               = Phase::PreCombatMain;
+    s.step                = Step::MainPhase;
+    s.players[0].life     = gamesetup::StartingLife();
+    s.players[1].life     = gamesetup::StartingLife();
+    s.players[0].lands_played_this_turn = 1;
+    for (int k = 0; k < 8; ++k) { s.players[0].library.push_back(TCard("Forest", 900 + k)); }
+    for (int k = 0; k < 8; ++k) { s.players[1].library.push_back(TCard("Plains", 100900 + k)); }
+    for (int k = 0; k < 9; ++k) { TPut(s, "Forest", 101 + k); }
+    TPut(s, "Opalescence", 100001, 1);
+    TPut(s, "Parallax Wave", 100002, 1);
+    TPut(s, "Forest", 100003, 1);
+    const int wg = TPut(s, "Wild Growth", 100004, 1);
+    s.battlefield[static_cast<std::size_t>(wg)].aura_attached_to = 100003;
+    TPut(s, "Plains", 100005, 1);
+    TPut(s, "Plains", 100006, 1);
+    s.players[1].hand.push_back(TCard("Calming Verse", 100050));
+    s.players[0].hand.push_back(TCard("Terastodon", 50));
+    RefreshTypeStatics(s);
+    return s;
+}
+const Permanent* Find(const GameState& s, int number)
+{
+    for (const Permanent& p : s.battlefield) { if (p.card.m_number == number) { return &p; } }
+    return nullptr;
+}
+int Elephants(const GameState& s, int controller)
+{
+    int n = 0;
+    for (const Permanent& p : s.battlefield)
+    { if (p.is_token && p.controller_index == controller && CardHasSubtype(p.card, "Elephant")) { ++n; } }
+    return n;
+}
+int OwnForests(const GameState& s)
+{
+    int n = 0;
+    for (const Permanent& p : s.battlefield)
+    { if (p.controller_index == 0 && p.card.IsLand()) { ++n; } }
+    return n;
+}
+// Every (pin, K) Terastodon cast variant in the single-cast plans.
+std::set<std::pair<std::string, int>> TeraVariants(const std::vector<TurnSolver::Plan>& plans)
+{
+    std::set<std::pair<std::string, int>> out;
+    for (const TurnSolver::Plan& p : plans)
+    {
+        for (const Action& a : p.actions)
+        {
+            if (a.kind == Action::Kind::CastFromHand && a.card_name.str() == "Terastodon")
+            { out.insert({ a.tutor_target.str(), a.chosen_x }); }
+        }
+    }
+    return out;
+}
+int Slot(const GameState& s, int number)
+{
+    for (int i = 0; i < static_cast<int>(s.battlefield.size()); ++i)
+    { if (s.battlefield[static_cast<std::size_t>(i)].card.m_number == number) { return i; } }
+    return -1;
+}
+// Put Terastodon onto our battlefield and fire its ETB with (pin, K).
+void EnterTera(GameState& s, const std::string& pin, int k)
+{
+    s.players[0].hand.clear();
+    TPut(s, "Terastodon", 50);
+    FireOwnEtbTriggers(s, 0, static_cast<int>(s.battlefield.size()) - 1, pin, k);
+}
+}  // namespace
+
+TEST_CASE("Terastodon duel: legality reads current characteristics (Opalescence animates the Wave, not itself)")
+{
+    GameState s = Board();
+    REQUIRE(Find(s, 100002) != nullptr);
+    CHECK(Find(s, 100002)->card.IsCreature());                     // the Wave is a 4/4 under Opalescence
+    CHECK_FALSE(TeraOppTargetLegal(s, 0, *Find(s, 100002)));
+    CHECK(TeraOppTargetLegal(s, 0, *Find(s, 100001)));             // a lone Opalescence is not a creature
+    CHECK(TeraOppTargetLegal(s, 0, *Find(s, 100004)));             // an Aura
+    CHECK(TeraOppTargetLegal(s, 0, *Find(s, 100003)));             // a land
+    CHECK_FALSE(TeraOppTargetLegal(s, 0, *Find(s, 101)));          // our own: the goldfish rule's side
+    s.m_provider = &StompyVsEE();
+    std::vector<std::vector<int>> classes;
+    TeraOppTargetClasses(s, 0, classes);
+    CHECK(classes.size() == 4);   // Opalescence, the Wild Growth Forest, Wild Growth, the two Plains as ONE class
+    REQUIRE(!classes.empty());
+    CHECK(s.battlefield[static_cast<std::size_t>(classes.front().front())].card.m_number == 100001);   // lock piece first
+    bool plains2 = false;
+    for (const auto& c : classes) { if (c.size() == 2) { plains2 = true; } }
+    CHECK(plains2);
+}
+
+TEST_CASE("Terastodon duel: the search offers every count, own-only, opposing-only and mixed; goldfish unchanged")
+{
+    GameState g = Board();
+    g.m_provider = &StompyGold();
+    const auto gv = TeraVariants(TurnSolver::EnumerateMainPlans(g, true));
+    REQUIRE(!gv.empty());
+    for (const auto& v : gv) { CHECK(v.first.empty()); CHECK(v.second == kEtbKxHeuristic); }
+
+    GameState s = Board();
+    s.m_provider = &StompyVsEE();
+    const auto dv = TeraVariants(TurnSolver::EnumerateMainPlans(s, true));
+    for (int k = 0; k <= 3; ++k) { CHECK(dv.count({ "TD", k }) == 1); }               // own-only, every count
+    CHECK(dv.count({ TeraOppPin({ 100001 }), 0 }) == 1);                               // opposing-only
+    CHECK(dv.count({ TeraOppPin({ 100001 }), 2 }) == 1);                               // mixed
+    CHECK(dv.count({ TeraOppPin({ 100001 }), 3 }) == 0);                               // never more than three
+    CHECK(dv.count({ TeraOppPin({ 100001, 100003 }), 1 }) == 1);
+    bool three_opp = false, wave = false, both_plains = false;
+    for (const auto& v : dv)
+    {
+        std::vector<int> nums;
+        REQUIRE(TeraOppPinTargets(v.first, nums));
+        if (nums.size() == 3) { three_opp = true; }
+        if (std::find(nums.begin(), nums.end(), 100002) != nums.end()) { wave = true; }
+        if (std::count_if(nums.begin(), nums.end(), [](int n) { return n == 100005 || n == 100006; }) == 2)
+        { both_plains = true; }
+        CHECK(static_cast<int>(nums.size()) + v.second <= 3);
+    }
+    CHECK(three_opp);
+    CHECK_FALSE(wave);         // the animated Wave is a creature
+    CHECK(both_plains);        // a folded class still offers both copies
+}
+
+TEST_CASE("Terastodon duel resolution: Elephants go to each destroyed permanent's controller")
+{
+    GameState s = Board();
+    s.m_provider = &StompyVsEE();
+    const int forests = OwnForests(s);
+    EnterTera(s, TeraOppPin({ 100001 }), 1);
+    CHECK(Find(s, 100001) == nullptr);                 // Opalescence destroyed
+    CHECK(OwnForests(s) == forests - 1);               // one of our Forests
+    CHECK(Elephants(s, 1) == 1);                       // the opponent's Elephant
+    CHECK(Elephants(s, 0) == 1);                       // ours
+    REQUIRE(Find(s, 100002) != nullptr);
+    CHECK_FALSE(Find(s, 100002)->card.IsCreature());   // the Wave is no longer animated
+
+    // A land with an Aura: the Aura goes too (CR 704.5m), one Elephant for the land only.
+    GameState a = Board();
+    a.m_provider = &StompyVsEE();
+    EnterTera(a, TeraOppPin({ 100003 }), 0);
+    CHECK(Find(a, 100003) == nullptr);
+    CHECK(Find(a, 100004) == nullptr);
+    CHECK(Elephants(a, 1) == 1);
+    CHECK(Elephants(a, 0) == 0);
+
+    // Indestructible: targeted, survives, no Elephant.
+    GameState i = Board();
+    i.m_provider = &StompyVsEE();
+    i.battlefield[static_cast<std::size_t>(Slot(i, 100001))].temp_indestructible = true;
+    EnterTera(i, TeraOppPin({ 100001, 100005 }), 0);
+    CHECK(Find(i, 100001) != nullptr);
+    CHECK(Find(i, 100005) == nullptr);
+    CHECK(Elephants(i, 1) == 1);
+
+    // "TD" with K: own-only, the goldfish victim rule.
+    GameState o = Board();
+    o.m_provider = &StompyVsEE();
+    EnterTera(o, "TD", 2);
+    CHECK(OwnForests(o) == forests - 2);
+    CHECK(Elephants(o, 0) == 2);
+    CHECK(Elephants(o, 1) == 0);
+}
+
+TEST_CASE("Terastodon duel: Enchanted Evening and a lone Parallax Wave are targets when not animated")
+{
+    GameState s = Board();
+    s.battlefield.erase(s.battlefield.begin() + Slot(s, 100001));   // no Opalescence
+    TPut(s, "Enchanted Evening", 100007, 1);
+    RefreshTypeStatics(s);
+    s.m_provider = &StompyVsEE();
+    REQUIRE(Find(s, 100002) != nullptr);
+    CHECK(TeraOppTargetLegal(s, 0, *Find(s, 100002)));
+    CHECK(TeraOppTargetLegal(s, 0, *Find(s, 100007)));
+    EnterTera(s, TeraOppPin({ 100002, 100007 }), 0);
+    CHECK(Find(s, 100002) == nullptr);
+    CHECK(Find(s, 100007) == nullptr);
+    CHECK(Elephants(s, 1) == 2);
+}
+
+TEST_CASE("Terastodon duel prune (MTG_DUEL_TERA_PRUNE's rule): lock pieces in, a land Aura out, own lands kept for follow-ups")
+{
+    GameState s = Board();
+    s.m_provider = &StompyVsEE();
+    const duelprov::OpponentProfile* opp = StompyVsEE().DuelOpponent();
+    REQUIRE(opp != nullptr);
+    CHECK(std::find(opp->lock_piece_names.begin(), opp->lock_piece_names.end(), "Opalescence")
+          != opp->lock_piece_names.end());
+    std::vector<std::vector<int>> classes;
+    TeraOppTargetClasses(s, 0, classes);
+    std::vector<int> reps;
+    for (const auto& c : classes) { reps.push_back(c.front()); }
+    std::vector<int> verdict;
+    int kmin = -1, kmax = -1;
+    REQUIRE(duelprov::TeraMenuPrune(s, 0, TDef("Terastodon"), *opp, reps, verdict, kmin, kmax));
+    REQUIRE(verdict.size() == reps.size());
+    for (std::size_t i = 0; i < reps.size(); ++i)
+    {
+        const int n = s.battlefield[static_cast<std::size_t>(reps[i])].card.m_number;
+        if (n == 100001) { CHECK(verdict[i] == 1); }    // Opalescence: lock piece
+        if (n == 100003) { CHECK(verdict[i] == 1); }    // the Wild Growth Forest, opponent still developing
+        if (n == 100004) { CHECK(verdict[i] == -1); }   // Wild Growth itself: its host is the better target
+    }
+    // Nine Forests and nothing else to cast: the follow-up need is the 4-mana floor, so three Forests are clearly
+    // spare (collapsed in), and not desperate -> nothing beyond.
+    CHECK(kmin == 3);
+    CHECK(kmax == kmin);
+    // A Craterhoof (MV 8) in hand: only one Forest is spare; the other two would cost the follow-up.
+    s.players[0].hand.push_back(TCard("Craterhoof Behemoth", 51));
+    REQUIRE(duelprov::TeraMenuPrune(s, 0, TDef("Terastodon"), *opp, reps, verdict, kmin, kmax));
+    CHECK(kmin == 1);
+    CHECK(kmax == 1);
+    // Desperate (life 4): the rest go to the searched margin.
+    s.players[0].life = 4;
+    REQUIRE(duelprov::TeraMenuPrune(s, 0, TDef("Terastodon"), *opp, reps, verdict, kmin, kmax));
+    CHECK(kmax == 3);
+}
