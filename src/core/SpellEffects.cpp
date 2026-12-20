@@ -5911,10 +5911,15 @@ static bool TapForCostBacktrackWorker(GameState& state, const ManaCost& cost,
             // always credited it, so the two payers DISAGREED -- a line the pool said was payable
             // could not be paid by the backtracking solver. Found while fixing the user's
             // 2026-09-03 viewer report; see LandAuraColorMask for the colour-gate half.
+            // A PAYER-OWNED UNTAPPER (below) overwrites `next_with_aura` and `host_classes` for every host it tries,
+            // so the class-0 credit and the host count read here are dead for it. Each was a fresh host-list build
+            // (UntapLandHostsOf: every land x every permanent), four per node with the one below -- a third of a
+            // Triple Triad untapper game's CPU (gi13 profile, 2026-12-20). Skipping them changes no value.
+            const bool owned_untapper = !state.battlefield[i].card.IsLand() && UntapperPaymentOwned(state, *def);
             ManaPool next_with_aura = next;
-            if (LandAuraBonus(state, state.battlefield[i]) > 0)
+            if (!owned_untapper && LandAuraBonus(state, state.battlefield[i]) > 0)
             { LandAuraAddToPool(next_with_aura, state, state.battlefield[i]); }
-            if (const int ln = LensBonusCount(state, state.battlefield[i]))
+            if (const int ln = owned_untapper ? 0 : LensBonusCount(state, state.battlefield[i]))
             {
                 const auto& lp = EffectiveProducesFor(state, active, *def, &state.battlefield[i]);
                 AddLensMana(next_with_aura, state, state.battlefield[i], *def,
@@ -5924,7 +5929,7 @@ static bool TapForCostBacktrackWorker(GameState& state, const ManaCost& cost,
             // vs a Wild Growth's {G}): which Forest is the payer's choice, so the child is tried once
             // per physical host (UntapLandHostsOf; host 0 is credited above). Equal or nested
             // numerical bonuses do not erase distinct physical identities.
-            int host_classes = state.battlefield[i].card.IsLand()
+            int host_classes = (state.battlefield[i].card.IsLand() || owned_untapper)
                 ? 0 : UntapLandHostCount(state, state.battlefield[i]);
             // PAYER-OWNED UNTAPPER (Triad Arbor Elf / Voyaging Satyr; see UntapperPaymentOwned): the tap is one
             // more tap of ONE host, so its base unit (`next` minus `floating`, one unit of one colour) and the
@@ -5932,7 +5937,6 @@ static bool TapForCostBacktrackWorker(GameState& state, const ManaCost& cost,
             // dominated ones were removed when the list was built); a host that cannot make it is no branch.
             UntapLandHosts owned_hosts;
             int owned_base = -1;
-            const bool owned_untapper = !state.battlefield[i].card.IsLand() && UntapperPaymentOwned(state, *def);
             if (owned_untapper)
             {
                 host_classes = UntapLandHostsOf(state, state.battlefield[i], owned_hosts);
