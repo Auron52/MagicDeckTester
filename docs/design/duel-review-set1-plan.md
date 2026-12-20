@@ -132,3 +132,21 @@ viewer from the primary checkout once everything has landed there, and give the 
   the opponent's end step (searched option). USER: *"Maybe there is some edge case with the Sterling Grove where you need
   to draw a land or something off the top and so don't want to use the tutor in the upkeep to allow for that, but it
   seems unlikely to me. We'll posit that it doesn't exist for now."*
+
+## USER rulings 2026-12-20 (Sunday)
+
+* Destroying our own O-Ring / Wave (Q4): *"No is correct. I don't think we even need to consider Oblivion Ring on our own
+  permanents except in response to a sweeper using the combo as discussed before."* -> the Force own-target prune stands;
+  the Ring-on-own-permanent option is only for the sweeper-response combo already parked in
+  `docs/design/ee-own-ring-combo-uses.md`.
+* Toxic Deluge as a Long-Term Plans target (LTP Q5): *"Yes in matchups where it is good and we have a way to get it into
+  hand earlier. (like Brainstorm etc.)"* -> Cyclone's LTP may target Deluge, conditional on (a) Deluge being good in the
+  matchup (same power read as below) and (b) the deck holding a way to draw the third-from-top card early (Brainstorm
+  etc.). WP-C1 follow-up.
+* Cyclone's put-back / discard ranks treating Deluge as dead: *"Yes, this is a tricky case but we cannot leave those
+  heuristics as-is for 1v1. Instead we should be looking at the board and deck profile of our opponent and deciding the
+  power level of Deluge in that context."* -> in duels Deluge's put-back / discard rank comes from the opponent's board
+  and deck profile (creature-light opponents such as EE: low; creature decks such as Merfolk / Stompy: high), not the
+  goldfish "dead card" rank. WP-C1 follow-up.
+* MER3: the USER asked what it is (*"I don't know what this is."*) -> explained in chat with the threat-tier data; still
+  open.

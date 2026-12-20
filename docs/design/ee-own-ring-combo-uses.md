@@ -52,3 +52,7 @@ Vigor own-target fix):
   NO-GREEDY and DO-NOTHING-MORE rules apply).
 * These are rare lines: validate as a play change (units, the 23-game identity, the paired K8 EE A/B with a trace scan
   showing the new options actually chosen), not by a default-off lever.
+
+**USER 2026-12-20:** *"I don't think we even need to consider Oblivion Ring on our own permanents except in response to a
+sweeper using the combo as discussed before."* So the only own-permanent Ring target worth offering is the
+sweeper-response exile; the other parked uses are not to be built.
