@@ -788,7 +788,7 @@ changed, units went DOWN in 43; wall went UP in 31.
 | held-out gi | off | on (c456bfbef) | on + legend fix | on, MTG_ENUM_CHARGE=1 | off, MTG_ENUM_CHARGE=1 |
 |---|---|---|---|---|---|
 | 69 | 60 s unwon | 238 s T8 | 164 s T8 | **7 s T8** | 43 s unwon |
-| 13 | 138 s T5 | 752 s T5 | 775 s T5 | (see handoff) | 107 s T5 |
+| 13 | 138 s T5 | 752 s T5 | 775 s T5 | 678 s **T6** | 107 s T5 |
 | 4 | 175 s T6 | 670 s T6 | 646 s T6 | | |
 | 87 | 36 s | 148 s | 126 s | | |
 | 119 | 369 s T8 | 549 s T8 | 479 s T8 | | |
@@ -806,6 +806,14 @@ changed, units went DOWN in 43; wall went UP in 31.
    i.e. the oracle table cannot reproduce the payer's payment, so the refine cannot succeed. OPEN (a sound skip needs
    that gap explained first). A City-of-Brass life-trigger skip was built (54107d9ff) and reverted (7d472d6fa): exact,
    but eligible 0 times in every measured game.
+
+4. **The untapper host computation** (Elf/Satyr payer, 54e3e6216): gi13 on's flat profile is LandHasShroud 7.6%,
+   OwnedUntapHostBaseMask 5.5%, LandAuraAddToPoolOfLand 4.9%, OwnedUntapHostsBuild 4.2% (gi4's call graph:
+   UntapLandHostsOfUncached 7.7% inclusive). MTG_ENUM_CHARGE does not touch it: gi13 on with the charge is 678 s and
+   loses a turn (T5 -> T6). Likely an exact memo target (the hosts depend on the board, not the node). OPEN.
+
+So `MTG_ENUM_CHARGE=1` is not a blanket answer: it fixes gi69 outright and costs gi13 a turn. A 64-game probe of it
+(both payer arms, seed 2215001) is queued (`ec64/`).
 
 Separate open lead: gi103 on T6 charged 7.18M units to the GAME meter but only 55k to the decision budget (off: 219k
 vs 200k), so some nested search there runs on its own budget, 130x the decision's. Not yet located.
