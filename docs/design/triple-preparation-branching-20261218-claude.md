@@ -435,7 +435,7 @@ Also fixed (side bug): `MTG_FD_TRACE`'s line replay applied the committed line o
 "native main continuation has no current search horizon" on Triple Triad. It now opens the search's own context
 (`MainContinuationScope` + a greedy-window frame at the search depth).
 
-**Default ON**: `EnvOn("MTG_PREP_PLY", true)`; `MTG_PREP_PLY=0` restores the union list.
+**Default ON**: `EnvOn("MTG_PREP_PLY", true)`; `MTG_PREP_PLY=0` restores the union list. **USER 2026-12-20: "Okay, let's keep MTG_PREP_PLY on."** (given the held-out A/B below: results slightly better, wall -6% to -10%, peak RSS not shown lower.)
 
 **Measured** (binary 55693401a for gi1, the final source for gi20; scratch `build/scratch/claude-prepply-host/`; single
 games at 1 thread):
