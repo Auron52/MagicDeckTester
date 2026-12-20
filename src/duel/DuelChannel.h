@@ -124,7 +124,10 @@ enum class Blocks : std::uint8_t { Searched, Rule, None };
 // the owner's player 1 loses life) go BACK in the same exchange as Apply's `reply`, which the driver applies in the
 // sender's state (and so on, until nothing more crosses).
 enum class MsgKind : std::uint8_t { Life, Poison, Destroy, Exile, Bounce, Tap, Gift, Return, Mill, ExileTop,
-                                    ExileUntilMv, ExileName, Sacrifice, Dies, Tuck, Counters, SearchBasic, Island };
+                                    ExileUntilMv, ExileName, Sacrifice, Dies, Tuck, Counters, SearchBasic, Island,
+                                    // WP-B item 3: `amount` Goblin Guide reveals of the OWNER's real top card (a land goes
+                                    // to its hand; a nonland stays on top). GameState::duel_guide_reveals.
+                                    RevealTopLand };
 struct Msg
 {
     MsgKind kind = MsgKind::Life;

@@ -343,8 +343,8 @@ namespace
 {
 const char* const kMsgNames[] = { "Life", "Poison", "Destroy", "Exile", "Bounce", "Tap", "Gift", "Return", "Mill",
                                   "ExileTop", "ExileUntilMv", "ExileName", "Sacrifice", "Dies", "Tuck", "Counters",
-                                  "SearchBasic", "Island" };
-static_assert(sizeof(kMsgNames) / sizeof(kMsgNames[0]) == static_cast<std::size_t>(MsgKind::Island) + 1,
+                                  "SearchBasic", "Island", "RevealTopLand" };
+static_assert(sizeof(kMsgNames) / sizeof(kMsgNames[0]) == static_cast<std::size_t>(MsgKind::RevealTopLand) + 1,
               "a MsgKind was added: name it on the duel wire (and in docs/design/duel-protocol-v1.md 3.3)");
 const char* const kLifeEvNames[] = { "?", "Damage", "Gain", "SourceDealt" };
 const char* const kBlocksNames[] = { "Searched", "Rule", "None" };
