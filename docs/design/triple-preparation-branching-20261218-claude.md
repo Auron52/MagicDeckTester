@@ -703,7 +703,7 @@ mana solver's job."
 
 **Default: ON (USER ruling, 2026-12-20).** USER: "Okay, we'll keep the mana-choice change on." So
 `MTG_TRIAD_PREP_LAND_PAYER` ships default ON. The recovery checks still run and are reported, but landing does not wait
-on them. `MTG_ENUM_CHARGE` (default OFF) stays an open USER question until the 64-game A/B (`ec64/`) is in.
+on them. `MTG_ENUM_CHARGE` (default OFF) stays an open USER question; the 64-game A/B is under "Wall regression: root cause".
 
 **Re-census first** (shared head 5984ba1fa, MTG_PREP_PLY on; 32 games, seed 2215001, d5 b20 T8, 32 threads,
 MTG_PREP_CENSUS=1): Mana = 4,618,347 of 8,757,070 preparation children (53%), zero endpoints. Aura'd Forests were
@@ -756,9 +756,24 @@ on 32,885 children (TutorResolve 17k, Spell 4k), 6.49M ply units. The trajectory
 live in later windows), so the extra cost is the new game's, not payer overhead per node. Not yet root-caused: why
 the on arm's line costs 5-10x in gi103 / gi87, and gi4's ms-per-unit jump (3.0M -> 0.36M units but 2.6x the ms).
 
-Recovery (single game, lane, one thread): 64-game gi19 at d8 b0: on wins T5 (108 s); off still running after
-1 h 50 min. Held-out gi4 / gi13 / gi87 at d8 b0 queued on the lane (`rec/trace`); gi3, gi103, gi164 (the worse game)
-not yet run.
+Recovery (single games, one thread, `rec*/trace`, final 2026-12-20 ~12:20 UTC). Each was tried at d8 b0 first and
+then at d5 b0 where d8 b0 did not finish. "Stopped" means the agent's 2 h driver limit, or the coordinator's 1 h rule
+for d5 b0 (killed by PID and recorded as intractable at that setting). A stopped run is not a result.
+
+| game | why checked | on | off | verdict |
+|---|---|---|---|---|
+| gi164 | the one worse game (5 -> 6) | d8b0 T5 | d8b0 T5 | recovers |
+| gi165 | slower | d8b0 T5 (9 s) | d8b0 T5 (836 s) | recovers |
+| gi119 | slower | d8b0 T5 | d8b0 T5 (identical units) | recovers |
+| gi136 | slower | d8b0 T5 (124 s); d5b0 T5 (60 s) | d8b0 stopped 2 h; d5b0 stopped 1 h | on recovers; off intractable |
+| 64g gi19 | slower | d8b0 T5 (108 s); d5b0 T5 (263 s) | d8b0 stopped (7553 s); d5b0 stopped 2 h | on recovers; off intractable |
+| gi3, gi4, gi13 | slower | d8b0 stopped 2 h; d5b0 stopped 2 h | same | intractable both arms |
+| gi69 | slower | d8b0 out of memory at 4 GB; d5b0 stopped 1 h | d8b0 stopped 2 h; d5b0 stopped 1 h | intractable both arms |
+| gi87, gi103 | slower | d8b0 stopped 2 h; d5b0 stopped 1 h | same | intractable both arms |
+
+Every game that finishes recovers: the on arm wins no later than the off arm. Seven slower games do not finish at
+unlimited budget on either arm. Unbudgeted Triple Triad search is intractable on those boards whatever the cut does,
+so the bar cannot be read there.
 
 Status: NOT ready to land. Quality is better (net -8 held-out, -5 on the 64), Mana branching is gone (99.9%),
 peak RSS is flat, but held-out wall doubled on two tail games and the recovery checks are incomplete. Remaining
@@ -816,8 +831,17 @@ changed, units went DOWN in 43; wall went UP in 31.
    UntapLandHostsOfUncached 7.7% inclusive). MTG_ENUM_CHARGE does not touch it: gi13 on with the charge is 678 s and
    loses a turn (T5 -> T6). Likely an exact memo target (the hosts depend on the board, not the node). OPEN.
 
-So `MTG_ENUM_CHARGE=1` is not a blanket answer: it fixes gi69 outright and costs gi13 a turn. A 64-game probe of it
-(both payer arms, seed 2215001) is queued (`ec64/`).
+So `MTG_ENUM_CHARGE=1` is not a blanket answer: it fixes gi69 outright and costs gi13 a turn. The 64-game probe
+(seed 2215001, mtg-flag3, `ec64/` against `ab64/`, `cmp64.py`; an unwon game counts as 9) bears that out on both arms:
+
+| arm | avg win turn, charge off -> on | unwon | games worse / better | batch wall |
+|---|---|---|---|---|
+| payer on | 5.2344 -> 5.3750 | 2 -> 2 | 8 / 2 (worse: gi1, 3, 12, 22, 26, 41, 45, 50; better: gi30, 43) | 767 -> 299 s |
+| payer off | 5.3125 -> 5.4375 | 3 -> 3 | 7 / 2 (the same games without gi3) | 771 -> 289 s |
+
+The charge buys a 2.6x wall cut and gives up about 0.13 turns. Every changed game changes the same way on both arms.
+Pricing enumeration at today's unit rate leaves less budget for search. The default stays OFF, and it is the USER's
+call. If it is wanted, it needs a lower per-plan price, not this one.
 
 Separate open lead: gi103 on T6 charged 7.18M units to the GAME meter but only 55k to the decision budget (off: 219k
 vs 200k), so some nested search there runs on its own budget, 130x the decision's. Not yet located.
@@ -907,8 +931,10 @@ both arms).
 | s2037 gi35 | off | T8 decision alone 12,676 s (intractable) | wt 8, 279,768 units, 49 s |
 | s2037 gi35 | on | wt 6, 123,003 units, 57 s | wt 6, 122,731 units, 58 s |
 | s2216104 gi103 | off | wt 8, 3,111,373 units, 145 s | wt 8, 3,075,431 units, 138 s |
+| s2216104 gi103 | on | wt 8, 15,281,484 units, 1,882 s | wt 8, 15,255,181 units, 1,855 s |
 
-Units move a little even on gi35's on arm and gi103's off arm. Overruns also fire inside nested passes (gi35 off T6:
+gi103's on-arm cost is not an overrun scan. Its T6 window (7.18M game-work units against 55k decision units, 922 s)
+is unchanged. Units move a little even on gi35's on arm and gi103's off arm. Overruns also fire inside nested passes (gi35 off T6:
 52,219 to 51,947 units), where the loop used to run on to the end of its list. The cost left at gi35 T8 is unpriced:
 20 s at 0 units. 60% is `PbLazyOrderFs -> PbLazyIndexOrder` stable-sorting the 33.5M-entry root index, and 25% is
 enumerating it. That is the size of the put-back fan, not a budget leak.
