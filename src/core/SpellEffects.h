@@ -42082,6 +42082,7 @@ struct EndStepChoiceCtx
     int          twin_src = 0;
     int          twin_draws = 0;
     int          prev_pick = 0;   // the current entry's previous instance's pick (the instance order fold), 0 = none
+    int          cur_ordinal = -1;   // perf 8: the blink ordinal being resolved (-1 = Venser's returns, before every blink)
     bool IsDrawTwin(int src) const
     {
         if (src == 0) { return false; }
@@ -42671,6 +42672,7 @@ inline void PerformEndStepBlinks(GameState& state, const EndStepBlinkSnapshot& s
         // of its tier (EndStepBlinkOptions' order sub-byte). Hence 2 flickers + 1 wall still reach {wall, Channeler draws}.
         const bool twin_any = ChannelerDrawFoldOn();
         ctx.draw_twin = (twin_any || j + 1 == snap.src.size()) && EndStepBlinkDrawTwin(state, opts, choice) ? choice : 0;
+        ctx.cur_ordinal = static_cast<int>(j);
         ApplyEndStepBlinkChoice(state, snap, j, choice, blinked);
         ctx.draw_twin = 0;
     }
@@ -69586,6 +69588,21 @@ inline void EtbChooseOneOptions(const GameState& s, int controller, int src_numb
         {
             const auto it = std::find(opts.begin(), opts.end(), kEtbChooseDraw);
             if (it != opts.end()) { opts.erase(it); }
+        }
+    }
+    // THE BIRD CLOCK RESTRICTION (Flicker perf 8, USER-approved; DecisionProvider::EtbChooseTokenAdmits, which quotes
+    // the rulings): at an END-STEP entry the Bird mode is offered only when the Birds this step could still make move
+    // the turn the opponent dies on the visible board. Never empties the list (a mandatory "choose one").
+    if (fold && t_endstep_choice_ctx != nullptr && opts.size() > 1)
+    {
+        const auto it = std::find(opts.begin(), opts.end(), kEtbChooseToken);
+        if (it != opts.end())
+        {
+            const EndStepChoiceCtx& c = *t_endstep_choice_ctx;
+            const int later = std::max(0, c.blink_ordinals - c.cur_ordinal - 1);
+            const int inst = std::max(1, c.cur_instances);
+            const int birds = std::max(1, inst - c.cur_instance) + later * inst;
+            if (!ResolveProvider(s).EtbChooseTokenAdmits(s, controller, src, birds, later)) { opts.erase(it); }
         }
     }
 }

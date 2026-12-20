@@ -1453,6 +1453,7 @@ static const std::pair<const char*, UnprunedGate> kGateNames[] = {
     {"blinkfungible", UnprunedGate::BlinkFungible},
     {"blinkorder", UnprunedGate::BlinkOrder},
     {"flickertier", UnprunedGate::FlickerTier},
+    {"channelerbird", UnprunedGate::ChannelerBird},
 };
 
 const char* GateName(UnprunedGate g)
@@ -10463,6 +10464,8 @@ bool DecisionProvider::EtbChooseOneBounceCandidate(const CardDefinition* d) cons
 // ---- FLICKER TARGET TIERS (USER rulings 2026-12-19, Flicker perf 3; see DecisionProvider::EndStepBlinkOptions) ----
 bool FlickerLockCarveOn() { static const bool on = EnvOn("MTG_FLICKER_LOCK_CARVE", true); return on; }
 // Copies of a CREATURE's enter trigger on this board: 1 + our creature-ETB doublers (Panharmonicon).
+static void EndStepChannelerBirdDrop(const GameState& s, int controller, std::vector<int>& opts, int later_triggers,
+                                     const DecisionProvider& prov);   // perf 8, defined below
 static int CreatureEtbInstances(const GameState& s, int controller)
 {
     int n = 1;
@@ -10560,6 +10563,7 @@ void DecisionProvider::EndStepBlinkOptions(const GameState& s, int controller, i
                                            std::vector<int>& opts, int later_triggers) const
 {
     (void)source_num;
+    EndStepChannelerBirdDrop(s, controller, opts, later_triggers, *this);   // perf 8, its own flag and gate
     if (DecisionUnpruned(UnprunedGate::FlickerTier) || HumanPlayActive()) { return; }
     std::vector<int> tier(opts.size(), 0);
     std::vector<bool> pays(opts.size(), false), first(opts.size(), false);
@@ -10641,6 +10645,96 @@ bool DecisionProvider::EtbChooseOneBounceAdmits(const GameState& s, int controll
     ManaPool pool = AvailableManaPool(s, nullptr);
     if (!FloatLeftoverManaEnabled()) { pool.AddPool(s.floating_mana); }
     return pool.CanPay(EffectiveSpellCost(*d, s, 1));
+}
+
+// THE CHANNELER BIRD CLOCK RESTRICTION (Flicker perf 8; the USER rulings are quoted at the declaration).
+static constexpr int kBirdClockCap = 10;
+bool DecisionProvider::EtbChooseTokenAdmits(const GameState& s, int controller, const CardDefinition& src, int birds_max,
+                                            int later_blinks) const
+{
+    if (!heurarm::Flag(heurarm::FLICKER_BIRD_CLOCK, true) || DecisionUnpruned(UnprunedGate::ChannelerBird)
+        || HumanPlayActive()) { return true; }
+    const int tp = src.params.etb_choose_token_power;
+    if (tp <= 0 || birds_max <= 0 || s.players.size() < 2) { return true; }   // nothing to judge: keep it
+    const int L = s.players[static_cast<std::size_t>(1 - controller)].life;
+    if (L <= 0) { return true; }
+    int P = 0, ctr = 0, watch = 0, ltb = 0;
+    for (const Permanent& q : s.battlefield)
+    {
+        if (q.controller_index != controller || !(q.card.IsCreature() || q.is_animated)) { continue; }
+        const CardDefinition* d = q.def_absent ? nullptr : CardDatabase::Instance().LookupCached(q.card);
+        if (d != nullptr)
+        {
+            watch += std::max(0, d->params.creature_exiled_self_counters);
+            if (d->params.ltb_self_creates_tokens > 0)
+            { ltb = std::max(ltb, d->params.ltb_self_creates_tokens * std::max(0, d->params.ltb_token_power)); }
+        }
+        if (q.card.HasKeyword(Keyword::Defender) && !q.temp_attack_despite_defender) { continue; }
+        const int mult = CreatureHasDoubleStrike(q, s) ? 2 : 1;
+        P += std::max(0, CombatPowerOf(q, s)) * mult;
+        for (const Counter& c : q.counters) { if (c.type == Counter::Type::PlusOnePlusOne) { ctr += c.count * mult; } }
+    }
+    const int lo = later_blinks > 0 ? std::max(0, P - ctr) : P;
+    const int hi = P + later_blinks * (watch + ltb);
+    const int k = birds_max * tp;
+    auto clock = [L](int x) { return x <= 0 ? kBirdClockCap + 1 : std::min(kBirdClockCap + 1, (L + x - 1) / x); };
+    for (int x = lo; x <= hi; ++x) { if (clock(x) != clock(x + k)) { return true; } }
+    return false;
+}
+// Is a Channeler bounce admissible at an END-STEP resolution, whatever the context (the enumeration walks options
+// with no end-step context set, so this must not read t_endstep_choice_ctx): the unprune, the lock carve-out (an
+// opponent creature whose removal completes the lock), or an own LTB-payoff permanent with FLASH (recastable at the
+// end step; optimistic, no mana test -- keeping the Channeler is the safe side).
+static bool EndStepChannelerBounceLive(const GameState& s, int controller, int src_num, const DecisionProvider& prov)
+{
+    if (DecisionUnpruned(UnprunedGate::ChannelerBounce)) { return true; }
+    for (const Permanent& q : s.battlefield)
+    {
+        if (q.card.m_number == src_num || q.card.IsLand() || !SpellCanTargetPermanent(s, controller, q)) { continue; }
+        if (q.controller_index != controller)
+        {
+            if (FlickerLockCarveOn() && (q.card.IsCreature() || q.is_animated)
+                && freeturn::LockCompletedByRemoval(s, CreatureEtbInstances(s, controller), 0)) { return true; }
+            continue;
+        }
+        if (q.is_token || q.def_absent) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(q.card);
+        if (d != nullptr && prov.EtbChooseOneBounceCandidate(d) && d->card.HasKeyword(Keyword::Flash)) { return true; }
+    }
+    return false;
+}
+// THE BIRD-USELESS CHANNELER TARGET DROP (same flag and gate). At an end-step blink whose list also offers a clean draw
+// wall (EndStepBlinkDrawTwin: the Channeler's draw mode is folded under the wall there, MTG_FLICKER_CHANNELER_DRAW_FOLD),
+// a Channeler whose Bird cannot move the visible clock (EtbChooseTokenAdmits, for every Bird this step could still make)
+// and whose bounce is not admissible can at best produce "draw" (or all-draw under a doubler) or a Bird the restriction
+// rules out -- the wall's blink gives the same exile counter plus the same card, so the wall dominates and the Channeler
+// is not offered. A later ordinal, once the wall is used, still offers the Channeler (its draw is not folded there).
+static void EndStepChannelerBirdDrop(const GameState& s, int controller, std::vector<int>& opts, int later_triggers,
+                                     const DecisionProvider& prov)
+{
+    if (opts.size() < 3 || !heurarm::Flag(heurarm::FLICKER_BIRD_CLOCK, true) || !ChannelerDrawFoldOn()
+        || DecisionUnpruned(UnprunedGate::ChannelerBird) || HumanPlayActive()) { return; }
+    int inst = -1;
+    std::vector<int> drop;
+    for (int o : opts)
+    {
+        if (o == DecisionProvider::kEndStepBlinkDeclineOption) { continue; }
+        const Permanent* q = nullptr;
+        for (const Permanent& p : s.battlefield) { if (p.card.m_number == o) { q = &p; break; } }
+        if (q == nullptr || q->def_absent || !q->card.IsCreature()) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(q->card);
+        if (d == nullptr || !d->params.etb_choose_one || d->params.etb_choose_draw <= 0
+            || !(d->params.etb_choose_token_power > 0 || d->params.etb_choose_token_toughness > 0)) { continue; }
+        if (!EndStepBlinkDrawTwin(s, opts, o)) { continue; }
+        if (EndStepChannelerBounceLive(s, controller, o, prov)) { continue; }
+        if (inst < 0) { inst = CreatureEtbInstances(s, controller); }
+        if (prov.EtbChooseTokenAdmits(s, controller, *d, inst * (1 + std::max(0, later_triggers)), later_triggers)) { continue; }
+        drop.push_back(o);
+    }
+    if (drop.empty()) { return; }
+    std::vector<int> kept;
+    for (int o : opts) { if (std::find(drop.begin(), drop.end(), o) == drop.end()) { kept.push_back(o); } }
+    opts.swap(kept);
 }
 
 bool BeastsProvider::RestrictedSecondMainLive(const GameState& s) const

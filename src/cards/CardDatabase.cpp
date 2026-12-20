@@ -101,7 +101,7 @@ static ManaCost ManaCostFromString(const std::string& cost_str);   // defined be
 // (produces, produces_amount), how it enters (enters_tapped; a shock's pay-2-life choice; a check land's subtype
 // test), a fetch's own sacrifice-search ability (only usable while it is on the battlefield, i.e. its exile only
 // removes that option until the end step), and cycling (a hand ability). None re-fires anything on a return.
-static bool ManaOnlyLandFromJson(const json& entry)
+static bool ManaOnlyLandFromJson(const json& entry, bool* cycling = nullptr)
 {
     static const std::unordered_set<std::string> kKeys = {
         "produces", "produces_amount", "enters_tapped", "etb_pay_life_to_untap", "checkland_subtypes", "cycling_cost",
@@ -119,7 +119,48 @@ static bool ManaOnlyLandFromJson(const json& entry)
     if (!land) { return false; }
     for (const auto& t : entry.value("supertypes", json::array()))
     { if (!t.is_string() || t.get<std::string>() == "Snow") { return false; } }
-    if (!entry.value("keywords", json::array()).empty()) { return false; }
+    // Keywords: none, or Cycling alone (perf 8: a hand ability, so nothing on the battlefield; `cycling` reports it).
+    bool cyc = false;
+    for (const auto& k : entry.value("keywords", json::array()))
+    {
+        if (!k.is_string() || k.get<std::string>() != "Cycling") { return false; }
+        cyc = true;
+    }
+    if (entry.contains("parameters"))
+    {
+        if (!entry["parameters"].is_object()) { return false; }
+        for (auto it = entry["parameters"].begin(); it != entry["parameters"].end(); ++it)
+        { if (kKeys.find(it.key()) == kKeys.end()) { return false; } }
+    }
+    if (cycling != nullptr) { *cycling = cyc; }
+    return true;
+}
+// CardDefinition::venser_twin_inert (Flicker perf 8). Reviewed keys: each one's behaviour reads no OTHER permanent's
+// name, colour, mana value, P/T or creature subtypes -- it reads only its own permanent, lands (land subtypes / land
+// search), mana, counts, card draw, life, its own tokens, or creature-ness (an ETB doubler reads card types, which
+// twins share). devotion_color / creature_requires_devotion read colour and are compared per pair by the fold.
+// Keywords: a reviewed list of self-only keywords (no Convoke: tapping a creature for its colour reads the colour).
+static bool VenserTwinInertFromJson(const json& entry)
+{
+    static const std::unordered_set<std::string> kKeys = {
+        "produces", "produces_amount", "enters_tapped", "etb_pay_life_to_untap", "checkland_subtypes", "cycling_cost",
+        "fetch_land_types", "land_search_count", "land_search_activation_cost", "land_search_activation_taps",
+        "land_search_activation_sacrifice_self", "land_search_activation_life_cost", "fetch_hold_human_only",
+        "etb_bounce_land", "etb_destroy_artifact_enchantment_land", "land_search_on_enter_or_attack",
+        "land_search_optional", "land_search_tapped", "created_token_color", "etb_self_lifegain",
+        "ltb_self_creates_tokens", "ltb_token_power", "ltb_token_toughness", "ltb_token_subtypes", "etb_self_draw",
+        "etb_bounce_opp_creature", "etb_choose_one", "etb_choose_draw", "etb_choose_token_power",
+        "etb_choose_token_toughness", "etb_choose_token_subtypes", "etb_choose_token_keywords", "etb_choose_token_color",
+        "etb_choose_bounce_other_nonland", "enter_trigger_doubler_types", "endstep_blink_target", "endstep_blink_other",
+        "creature_exiled_self_counters", "loyalty_abilities", "loyalty_start", "creature_requires_devotion",
+        "devotion_color" };
+    static const std::unordered_set<std::string> kKw = {
+        "Flying", "Defender", "Trample", "Deathtouch", "Indestructible", "Cycling", "Vigilance", "Reach", "Haste",
+        "Lifelink", "Flash", "First Strike", "Double Strike", "Hexproof", "Shroud", "Menace" };
+    const std::string tmpl = entry.value("template", std::string("custom"));
+    if (tmpl != "custom" && tmpl != "basic_land" && tmpl != "vanilla_creature" && tmpl != "mana_dork") { return false; }
+    for (const auto& k : entry.value("keywords", json::array()))
+    { if (!k.is_string() || kKw.find(k.get<std::string>()) == kKw.end()) { return false; } }
     if (entry.contains("parameters"))
     {
         if (!entry["parameters"].is_object()) { return false; }
@@ -418,7 +459,8 @@ void CardDatabase::LoadFromJson(const std::filesystem::path& path)
         }
         def.bpput_land_reader = BpPutLandReaderFromJson(entry, def.bpput_mana_reader);
         def.blink_noop = BlinkNoopFromJson(entry);
-        def.mana_only_land = ManaOnlyLandFromJson(entry);
+        def.mana_only_land = ManaOnlyLandFromJson(entry, &def.mana_only_land_cycling);
+        def.venser_twin_inert = VenserTwinInertFromJson(entry);
         def.novalue_noncreature = NoValueNoncreatureFromJson(entry);
         BlinkFungibleFromJson(entry, def.blink_fungible_sig, def.blink_value_class);
         DupLegendBytesFromJson(entry, def.dup_legend_inert, def.watch_free);

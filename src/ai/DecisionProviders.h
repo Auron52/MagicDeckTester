@@ -241,6 +241,9 @@ enum class UnprunedGate
                       // their classes in one canonical order) restored to every ordered sequence
     FlickerTier,      // Flicker perf 3 (USER 2026-12-19): the flicker-target TIER prune (DecisionProvider::
                       // FlickerTargetTier: low-value Reflector Mage / Birds, worst Soulherder) restored to every target
+    ChannelerBird,    // Flicker perf 8 (USER 2026-12-18 / 12-19): Aether Channeler's Bird mode at the end step offered even
+                      // when it cannot move the visible clock (DecisionProvider::EtbChooseTokenAdmits), and the Channeler
+                      // end-step blink target it drops restored
     _Count
 };
 // The gate masks are a std::bitset (widened from a uint64_t on 2026-11-21, Beasts E: OilGrant was the 65th gate).

@@ -1518,6 +1518,22 @@ public:
     // Candidate = the static half (the search's digit widths count only these). Never consulted in human play.
     virtual bool EtbChooseOneBounceAdmits(const GameState& s, int controller, const Permanent& q) const;
     virtual bool EtbChooseOneBounceCandidate(const CardDefinition* d) const;
+    // EtbChooseTokenAdmits -- Aether Channeler's BIRD mode at the END STEP (Flicker perf 8; MTG_FLICKER_BIRD_CLOCK, per-job
+    // heurarm, DEFAULT ON; MTG_UNPRUNE=channelerbird restores). A USER-APPROVED RESTRICTION. The USER, 2026-12-18,
+    // verbatim: "we should only be testing the draw and bird options and, in addition, might even be able to prune those
+    // more as needed. For example, the Bird is only useful when it helps us hit certain damage breakpoints. In particular
+    // when it helps speed up the visible clock." and 2026-12-19: "Yeah, I think we should only bother if there is a cost
+    // to cut. I will say that in real play I almost always use draw, hence why I mentioned the prune in the first place.
+    // The Bird is pretty weak, overall." (The cost: perf 7's widest residual end-step menu was {Acidic Slime, Aether
+    // Channeler (Bird), wall}.) TRUE = offer the Bird: up to `birds_max` tokens of this mode (this entry's remaining
+    // instances plus every later blink's), attacking from our next turn on the visible board, can MOVE THE TURN THE
+    // OPPONENT DIES: for some power P in [P_lo, P_hi], ceil(L / P) != ceil(L / (P + birds_max * token power)), where L is
+    // the opponent's life, P the attack power of our non-defender creatures now, and the interval widens P for the end
+    // step's `later_blinks` (a later blink can reset a creature's +1/+1 counters, add an exile watcher's counter, or make
+    // an LTB token). Clocks past kBirdClockCap more turns count as "no clock" (a goldfish game is over long before). Only
+    // an END-STEP choice is restricted (a main-phase cast keeps both modes: the board can still change this turn).
+    virtual bool EtbChooseTokenAdmits(const GameState& s, int controller, const CardDefinition& src, int birds_max,
+                                      int later_blinks) const;
 
     // JitteSpendCount -- Umezawa's Jitte: how many charge counters to spend on "+2/+2 until end
     // of turn" for THIS attacker's combat damage. Default -1 = greedy spend-all INCLUDING the

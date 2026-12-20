@@ -38277,6 +38277,8 @@ static bool ChanceryNoValue(const CardDefinition& d)
     return p.etb_bounce_land && d.card.IsLand() && !d.landfall_watcher && !d.gy_landfall_watcher && !d.enter_watcher;
 }
 static bool VenserSelfFoldOn() { return heurarm::Flag(heurarm::VENSER_SELF_FOLD, true); }
+// Perf 8: Spara's Headquarters (a triome whose only keyword is Cycling, a hand ability) counts as a mana-only land.
+static bool VenserCyclingLandOn() { return heurarm::Flag(heurarm::VENSER_CYCLING_LAND, true); }
 static bool OurCardsHaveLandfallWatcher(const GameState& state, int me)
 {
     // Per game (the card multiset is fixed); keyed on the seed and the total own-card count.
@@ -38335,7 +38337,8 @@ static void VenserNoValueFold(const GameState& state, int me, std::vector<const 
                  && q->counters.empty() && !EndStepBlinkHasAttachments(state, *q))
         {
             const CardDefinition* d = CardDatabase::Instance().LookupCached(q->card);
-            novalue = d != nullptr && (d->mana_only_land || ChanceryNoValue(*d));
+            novalue = d != nullptr && ((d->mana_only_land && (!d->mana_only_land_cycling || VenserCyclingLandOn()))
+                                       || ChanceryNoValue(*d));
         }
         else if (land_on && !q->card.IsCreature() && !q->card.IsLand() && !q->is_animated && !q->is_token
                  && !q->def_absent && q->counters.empty() && !EndStepBlinkHasAttachments(state, *q))
@@ -38345,6 +38348,100 @@ static void VenserNoValueFold(const GameState& state, int me, std::vector<const 
         }
         if (!novalue) { out[k++] = q; }
     }
+    out.resize(k);
+}
+// THE VENSER WALL-TWIN FOLD (Flicker perf 8; MTG_VENSER_WALL_TWIN_FOLD, per-job heurarm, SOUND, DEFAULT ON;
+// MTG_UNPRUNE=blinkfungible restores). USER 2026-12-19, verbatim: "We should also deduplicate flicker targets as much
+// as possible. For example Wall of Blossoms and Wall of Omens are the same." and "Of course if you have multiple
+// flickers that is where multiple even of the same type are relevant, since you can pick one and then the other.
+// Otherwise they don't need to be considered." THE ARGUMENT: two clean creatures (no counters, nothing attached, not
+// a token, not animated) with the same nonzero CardDefinition::blink_fungible_sig (same types, keywords, template and
+// enter / leave parameters) and the same P/T and mana value differ only in name, colour and subtypes. Exiling one until
+// the end step: (i) the exile and the return re-fire the same behaviour (the sig); (ii) the twin left on the
+// battlefield does the same things for the rest of the turn -- same P/T and keywords for combat, same creature count
+// for every count reader -- PROVIDED nothing of ours reads a permanent's name, colour, MV, P/T or creature subtypes:
+// the per-game deck guard below (every card of ours in any zone has CardDefinition::venser_twin_inert, no enter
+// watcher) plus equal devotion in each colour a card of ours reads devotion in (Thassa: blue). So the two +2 lines
+// reach the same state up to the twins' names, and only one is offered. Within the merged class the restricted-twin
+// rule still applies (a sick / tapped member dominates). Venser activates once a turn, so "one, then the other" needs
+// a second flicker: an end-step blink, whose own menu still offers whichever twin remains. Under
+// MTG_UNPRUNE=channelerbounce the fold is off (bouncing the remaining twin and recasting it reads its colour).
+static bool VenserWallTwinFoldOn() { return heurarm::Flag(heurarm::VENSER_WALL_TWIN_FOLD, true); }
+struct VenserTwinGuard { bool ok = false; std::uint8_t devo_colors = 0; };   // devo bits: W U B R G
+static VenserTwinGuard VenserTwinDeckGuard(const GameState& state, int me)
+{
+    static thread_local unsigned long long s_seed = ~0ull;
+    static thread_local std::size_t s_n = ~std::size_t{0};
+    static thread_local VenserTwinGuard s_v;
+    const Player& p = state.players[static_cast<std::size_t>(me)];
+    std::size_t n = p.library.size() + p.hand.size() + p.graveyard.size() + p.sideboard.size() + state.exile.size()
+                  + state.exiled_until_end_step.size();
+    for (const Permanent& q : state.battlefield) { if (q.owner_index == me) { ++n; } }
+    if (s_seed == state.game_seed && s_n == n) { return s_v; }
+    VenserTwinGuard g;
+    g.ok = true;
+    auto w = [&g](const Card& c)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        if (d == nullptr) { return; }   // def-less (a token, an undefined sideboard card): no behaviour, cannot be played
+        if (!d->venser_twin_inert || d->enter_watcher) { g.ok = false; return; }
+        const std::string& dc = d->params.devotion_color;
+        for (char ch : dc)
+        {
+            const char* kC = "WUBRG";
+            for (int i = 0; i < 5; ++i) { if (ch == kC[i]) { g.devo_colors = static_cast<std::uint8_t>(g.devo_colors | (1u << i)); } }
+        }
+    };
+    for (const Card& c : p.library)   { if (g.ok) { w(c); } }
+    for (const Card& c : p.hand)      { if (g.ok) { w(c); } }
+    for (const Card& c : p.graveyard) { if (g.ok) { w(c); } }
+    for (const Card& c : p.sideboard) { if (g.ok) { w(c); } }
+    for (const Card& c : state.exile) { if (g.ok) { w(c); } }
+    for (const auto& r : state.exiled_until_end_step) { if (g.ok) { w(r.card); } }
+    for (const Permanent& q : state.battlefield) { if (g.ok && q.owner_index == me && !q.def_absent) { w(q.card); } }
+    s_seed = state.game_seed; s_n = n; s_v = g;
+    return g;
+}
+static void VenserWallTwinFold(const GameState& state, int me, std::vector<const Permanent*>& out)
+{
+    if (out.size() < 2 || !VenserWallTwinFoldOn() || DecisionUnpruned(UnprunedGate::BlinkFungible)
+        || DecisionUnpruned(UnprunedGate::ChannelerBounce) || HumanPlayActive()) { return; }
+    struct M { std::size_t i; std::uint64_t sig; int pw, tg, mv, bits; std::uint32_t devo; };
+    std::vector<M> el;
+    const VenserTwinGuard* guard = nullptr;
+    VenserTwinGuard gv;
+    for (std::size_t i = 0; i < out.size(); ++i)
+    {
+        const Permanent& q = *out[i];
+        if (!q.card.IsCreature() || q.is_animated || q.is_token || q.def_absent || !q.counters.empty()
+            || EndStepBlinkHasAttachments(state, q)) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(q.card);
+        if (d == nullptr || d->blink_fungible_sig == 0) { continue; }
+        if (guard == nullptr) { gv = VenserTwinDeckGuard(state, me); guard = &gv; }
+        if (!guard->ok) { return; }
+        std::uint32_t devo = 0;
+        const ManaCost& mc = q.card.m_mana_cost;
+        const int pips[5] = { mc.white, mc.blue, mc.black, mc.red, mc.green };
+        for (int c = 0; c < 5; ++c) { if (guard->devo_colors & (1u << c)) { devo = devo * 64u + static_cast<std::uint32_t>(pips[c] & 63); } }
+        el.push_back(M{ i, d->blink_fungible_sig, q.EffectivePower(), q.EffectiveToughness(), mc.ManaValue(),
+                        VenserRestrictBits(q), devo });
+    }
+    if (el.size() < 2) { return; }
+    std::vector<bool> drop(out.size(), false);
+    for (std::size_t a = 0; a < el.size(); ++a)
+    {
+        for (std::size_t b = 0; b < el.size(); ++b)
+        {
+            if (a == b || drop[el[b].i]) { continue; }
+            const M& x = el[a];
+            const M& y = el[b];
+            if (x.sig != y.sig || x.pw != y.pw || x.tg != y.tg || x.mv != y.mv || x.devo != y.devo) { continue; }
+            // y dominates x when y is at least as restricted; equal bits: the later one goes (battlefield order).
+            if ((y.bits & x.bits) == x.bits && (y.bits != x.bits || b < a)) { drop[x.i] = true; break; }
+        }
+    }
+    std::size_t k = 0;
+    for (std::size_t i = 0; i < out.size(); ++i) { if (!drop[i]) { out[k++] = out[i]; } }
     out.resize(k);
 }
 // Venser, the Sojourner +2's TARGET REPRESENTATIVES on `state` (Flicker int#3): one entry per identity class of legal
@@ -38383,6 +38480,7 @@ static void VenserPlus2Reps(const GameState& state, int me, bool human, std::vec
         c->reps.push_back({ r, &q });
     }
     for (const VCls& c : cls) { for (const auto& e : c.reps) { out.push_back(e.second); } }
+    if (!human) { VenserWallTwinFold(state, me, out); }
     // THE FLICKER-TARGET TIER PRUNE (USER 2026-12-19; DecisionProvider::VenserPlus2Targets; MTG_UNPRUNE=flickertier):
     // among the CREATURE targets, tier 1 is offered, and a lower tier only when no tier-1 creature is and its exile is
     // admitted (an exile payoff such as Soulherder; Reflector Mage with an opponent creature out). Noncreature targets

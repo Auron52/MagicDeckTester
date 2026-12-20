@@ -6401,6 +6401,17 @@ struct CardDefinition
     // custom, every JSON parameter key on a reviewed list of mana / entry-tapped / fetch / cycling keys with no enter
     // effect beyond tapped-or-untapped. FAILS TOWARD FALSE (no fold).
     bool mana_only_land = false;
+    // Perf 8 (Spara's Headquarters, Flicker): mana_only_land was derived with the land's ONLY keyword being Cycling.
+    // Cycling is a HAND ability ("{3}, Discard this card: Draw a card"), so on the battlefield it reads nothing and an
+    // exile / return re-fires nothing -- the same no-value argument as every other mana-only land. Kept as its own bit
+    // so the A/B can switch this widening off (MTG_VENSER_CYCLING_LAND, VenserNoValueFold).
+    bool mana_only_land_cycling = false;
+    // THE VENSER WALL-TWIN FOLD's deck guard byte (Flicker perf 8, MTG_VENSER_WALL_TWIN_FOLD; VenserWallTwinFold,
+    // TurnSolver.cpp). True when NOTHING in this card reads another permanent's NAME, COLOUR, mana value, P/T or
+    // creature SUBTYPES (the only characteristics in which two blink_fungible_sig twins with equal P/T and MV can
+    // differ): every JSON parameter key and keyword is on a reviewed list (CardDatabase.cpp VenserTwinInertFromJson).
+    // Devotion is the one reviewed colour reader and is compared per pair instead (devotion_color). FAILS TOWARD FALSE.
+    bool venser_twin_inert = false;
     // "A NONCREATURE BLINK SOURCE OR STATIC WITH NO ENTER / LEAVE BEHAVIOUR" -- the second reader byte of the flicker
     // no-value fold (Flicker perf 6, USER 2026-12-20: "we should drop anything pointless to flicker"). Derived at load
     // (NoValueNoncreatureFromJson, CardDatabase.cpp): types only Artifact / Enchantment / Creature (the fold also
