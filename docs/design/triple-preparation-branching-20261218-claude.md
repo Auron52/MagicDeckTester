@@ -933,11 +933,39 @@ both arms).
 | s2216104 gi103 | off | wt 8, 3,111,373 units, 145 s | wt 8, 3,075,431 units, 138 s |
 | s2216104 gi103 | on | wt 8, 15,281,484 units, 1,882 s | wt 8, 15,255,181 units, 1,855 s |
 
+**64-game set (seed 2215001, `ab64/`, `cmp64.py`, one binary, the cut on and `=0`).** With the cut off (payer-on arm), every
+game matches the earlier `on2` arm (units and win turn). With it on, 49 of 64 games are unit-identical. The other 15
+change units only, and every change is a decrease (gi1 16,953 -> 16,937; gi10 581,937 -> 580,901; gi25 78,231 ->
+77,759; ...). No win turn moves. Average win turn: on 5.2344 -> 5.2344, off 5.3125 -> 5.3125. The cut reads nothing
+until `Overrun()` holds, so the 49 identical games are the ones where it never fired. On this set the cut buys no wall.
+The pooled batch wall fell 767 -> 563 s with the cut OFF, which is the two exact per-node fixes (untapper hosts,
+upkeep menu). With the cut on it was 586 s. The per-game ms sums are 4.40M (on2), 3.41M (cut off) and 3.67M (cut on);
+that difference is pooled-batch timing noise, since units only fall. Payer-off arm with the cut: 771 -> 571 s.
+
 gi103's on-arm cost is not an overrun scan. Its T6 window (7.18M game-work units against 55k decision units, 922 s)
 is unchanged. Units move a little even on gi35's on arm and gi103's off arm. Overruns also fire inside nested passes (gi35 off T6:
 52,219 to 51,947 units), where the loop used to run on to the end of its list. The cost left at gi35 T8 is unpriced:
 20 s at 0 units. 60% is `PbLazyOrderFs -> PbLazyIndexOrder` stable-sorting the 33.5M-entry root index, and 25% is
 enumerating it. That is the size of the put-back fan, not a budget leak.
+
+### Deferred (2026-12-20, second agent; not being worked on)
+
+* **Pay-refine oracle gap.** No-trade refines enumerate 14.6M verifies on gi4 and find nothing, because the table's
+  ceiling never beats E. `MTG_PAY_REFINE_NOTRADE_BOUND` (DEFAULT OFF) skips them, but it moves units (a play change),
+  so it needs a held-out A/B and the USER's call. An exact version needs `net` to be proven never to under-credit a
+  source.
+* **Untap-host memo.** 5f293380c builds the host list once per backtracker node instead of four times. A memo across
+  nodes (keyed on the board, since the hosts depend on the board and not the node) is not built and is not proven
+  exact.
+* **Spell menu.** Spell children are never an endpoint's last choice: 991,738 children in the 64-game on arm, 19% of
+  preparation children. Not started.
+* **Census tutor-name labels.** `prepcensus::PrintTutors` printed garbage bytes for row names in one run. This is a
+  diagnostic only and was not investigated.
+* **gi35 T8 root ordering.** 20 s of unpriced work: a stable sort of a 33.5M-entry lazy put-back index
+  (`PbLazyIndexOrder`) and its enumeration.
+* **gi103 playout upkeep.** `CollectUpkeepResponses` under Triple Triad's trigger tutor pins: `CollectActions` 22%,
+  `HumanPreTapOfferFor` 22%. The 7.18M game-work units in the T6 window are unchanged by every fix so far.
+* **MTG_ENUM_CHARGE.** It is a USER question; the 64-game A/B is above.
 
 ## State / next (2026-12-18 ~11:30 UTC)
 
