@@ -237,3 +237,20 @@ viewer from the primary checkout once everything has landed there, and give the 
   pass) is NOT adoptable: it violates the hard rule "do nothing more is always an option"; dropped. Deal 080's held lands
   fall exactly under P1's premise (Merfolk has no hand disruption, EE < 6 lands), so P1 removes them by construction; no
   separate replay (the M arm also needs MER3, now off).
+
+## Threat tiers: one-sided arms (measured 2026-12-20)
+
+Same 100 EE-vs-Merfolk deals and binary as the threat-tier A/B. EA = E1 on EE's side only; MB = MER4 on Merfolk's side
+only; EAMB = both. The earlier "E" arm had E1 on BOTH sides. EE win-rate deltas, paired:
+
+| Comparison | EE delta | 95% CI | Flips to EE / to Merfolk | CPU |
+|---|---|---|---|---|
+| EA vs control (E1, EE only) | +1.0 pp | [-1.0, +3.0] | 1 / 0 | 0.99x |
+| MB vs control (MER4, Merfolk only) | -5.0 pp | [-10.8, +0.8] | 2 / 7 | 0.95x |
+| EAMB vs control (both) | -8.0 pp | [-14.0, -2.0] | 1 / 9 | 0.91x |
+| EA vs E (E1 added on Merfolk's side) | -3.0 pp | [-6.4, +0.4] | 0 / 3 | 1.02x |
+
+* Most of E1's earlier +4 pp came from Merfolk also playing E1: three deals (020, 038, 077) flip to EE when Merfolk uses
+  it. E1 on EE's own side is +1 pp (one flip). Root-causing the three Merfolk-side flips is owed.
+* MER4 makes Merfolk stronger (7 flips to Merfolk against 2).
+* USER questions (defaults until answered: both OFF): adopt E1 on EE's side; adopt MER4 on Merfolk's side.
