@@ -38,6 +38,7 @@
 #include "ManaPayment.h"            // AvailableManaPool (echo "no gas" check; MTG_LACKEY_RANK=uncast)
 #include "GameWorkMeter.h"          // gamework::t_used (MTG_AA_ROUTE_STATS: the work a route walk runs)
 #include "TurnCensus.h"             // whole-game trial tag for Gods' bottoming-only Loam A/B
+#include "duel/OpponentProfile.h"    // BurnHighValueTarget reads the opponent's lock_piece_names (B1)
 
 int DecisionProvider::ProphetsMerfolkVictimWidth(
     const GameState&, const std::vector<Action>& actions,
