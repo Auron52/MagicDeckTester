@@ -5400,6 +5400,7 @@ public:
     // Off (every goldfish / control / mulligan thread, and a duel without "draft"): the generic order, byte for byte.
     int CastOrderRank(const GameState& s, const CardDefinition& def) const override;
     int CastOrderRankLatest(const GameState& s, const CardDefinition& def) const override;
+    std::vector<int> CastOrderFallbackRanks(const GameState& s, const CardDefinition& def) const override;
     int CastOrderActionRank(const GameState& s, const Action& a, int rank) const override;
     bool CastOrderTotalByName() const override;
     bool OrderOpaqueCastsByRank() const override;
@@ -5407,20 +5408,19 @@ public:
     const char* CastOrderTierName(int rank) const override;
 };
 
-// The Enchanted Evening duel cast-order draft's positions, exposed for the unit tests. Position 1 is the land drop (the
-// engine's default land-first execution; not a rank). A rank is kStep x its position, so a RANGE end can sit between
-// two positions: DraftPosition returns the position (2..14) of each of the twelve listed spells' CASTS (0 for any other
-// card); kIdyllicLate is Idyllic Tutor's cost-efficient end (right after Exploration); kGroveTutor is Sterling Grove's
-// sacrifice tutor (the LEAD form) and kWaveExile Parallax Wave's exile (label only -- every activation of that kind
-// trails the casts structurally). kUnlisted is the floor every other card ranks above (then by name).
+// The Enchanted Evening duel cast-order draft's positions (the table is in DecisionProviders.cpp), exposed for the unit
+// tests. Position 1 is the land drop (the engine's default land-first execution; not a rank). A rank is kStep x the
+// position. DraftPosition: a listed spell's CAST position, 0 for any other card. DraftRungs: a ranged spell's ladder
+// (ideal rank first, then the later rungs), empty for a point. kGroveTutor: an already-out Sterling Grove's lead tutor;
+// kWaveExile: Parallax Wave's exile (label only -- it trails every cast). kUnlisted: every other card ranks above it.
 namespace eecastorder
 {
-constexpr int kStep        = 10;
-constexpr int kIdyllicLate = 5 * kStep + kStep / 2;   // between Exploration (5) and Enchantress's Presence (6)
-constexpr int kGroveTutor  = 7 * kStep;
-constexpr int kWaveExile   = 15 * kStep;
-constexpr int kUnlisted    = 1000;
+constexpr int kStep       = 10;
+constexpr int kGroveTutor = 8 * kStep;
+constexpr int kWaveExile  = 15 * kStep;
+constexpr int kUnlisted   = 1000;
 int DraftPosition(const std::string& name);
+std::vector<int> DraftRungs(const std::string& name);
 }
 
 // The Enchanted Evening tutor prune's census and pick (USER rulings 15 / 16), exposed for the unit tests.

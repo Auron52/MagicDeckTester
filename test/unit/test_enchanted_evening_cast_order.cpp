@@ -41,10 +41,10 @@ const char* const kDraft[] = {
     "Utopia Sprawl", "Wild Growth", "Exploration", "Enchantress's Presence", "Idyllic Tutor", "Sterling Grove",
     "Oblivion Ring", "Parallax Wave", "Enchanted Evening", "Force of Vigor", "Calming Verse", "Opalescence" };
 // The USER's order, positions 2..14 (1 = the land drop; 15 = Parallax Wave's exile, which trails every cast). kTutor marks
-// Sterling Grove's sacrifice tutor (the LEAD activation). Idyllic Tutor (4) carries a range to right after Exploration.
+// Sterling Grove's sacrifice tutor (the LEAD activation). Idyllic Tutor (2) and Enchantress's Presence (3) carry ranges.
 const char* const kTutor = "#Sterling Grove: tutor";
 const char* const kTable[] = {
-    "Utopia Sprawl", "Wild Growth", "Idyllic Tutor", "Exploration", "Enchantress's Presence", kTutor, "Sterling Grove",
+    "Idyllic Tutor", "Enchantress's Presence", "Utopia Sprawl", "Wild Growth", "Exploration", "Sterling Grove", kTutor,
     "Oblivion Ring", "Parallax Wave", "Enchanted Evening", "Force of Vigor", "Calming Verse", "Opalescence" };
 
 const CardDefinition& CoDef(const std::string& name)
@@ -172,7 +172,7 @@ static Action CoLead()
     return lead;
 }
 
-TEST_CASE("EE cast-order draft ON: one item per position 2..15, Idyllic Tutor's range, unlisted after the list, hooks on")
+TEST_CASE("EE cast-order draft ON: one item per position 2..15, the two ranges, unlisted after the list, hooks on")
 {
     GameState s = CoBoard();
     const DecisionProvider& p = ResolveProvider(s);
@@ -202,15 +202,12 @@ TEST_CASE("EE cast-order draft ON: one item per position 2..15, Idyllic Tutor's 
     wave.card_name = std::string("Parallax Wave");
     wave.def = &CoDef("Parallax Wave");
     CHECK(p.CastOrderActionRank(s, wave, p.CastOrderRank(s, CoDef("Parallax Wave"))) == 15 * eecastorder::kStep);
-    // Idyllic Tutor's range: ideal 4, cost-efficient end right after Exploration (before Enchantress's Presence); the
-    // late end is also what breakpoint condemnation reads. Every other card is a point.
-    const CastOrderRange r = CastOrderRangeOf(s, CoDef("Idyllic Tutor"));
-    CHECK(r.ideal == 40);
-    CHECK(r.cost_efficient == eecastorder::kIdyllicLate);
-    CHECK(r.cost_efficient > p.CastOrderRank(s, CoDef("Exploration")));
-    CHECK(r.cost_efficient < p.CastOrderRank(s, CoDef("Enchantress's Presence")));
-    CHECK(p.CastOrderRankLatest(s, CoDef("Idyllic Tutor")) == eecastorder::kIdyllicLate);
-    CHECK_FALSE(CastOrderRangeOf(s, CoDef("Exploration")).Ranged());
+    // The two ranges: ideal, then behind Utopia Sprawl / Wild Growth / Exploration; the late end is what breakpoint
+    // condemnation reads. Every other card is a point.
+    CHECK(p.CastOrderFallbackRanks(s, CoDef("Idyllic Tutor")) == std::vector<int>{ 20, 44, 54, 64 });
+    CHECK(p.CastOrderFallbackRanks(s, CoDef("Enchantress's Presence")) == std::vector<int>{ 30, 46, 56, 66 });
+    CHECK(p.CastOrderRankLatest(s, CoDef("Enchantress's Presence")) == 66);
+    CHECK(p.CastOrderFallbackRanks(s, CoDef("Exploration")).empty());
     for (const char* other : { "Lightning Bolt", "Llanowar Elves" })
     {
         CAPTURE(other);
@@ -301,100 +298,11 @@ static void CoWorlds(const GameState& s, const TurnSolver::Plan& plan, const std
     }
 }
 
-static int CoInHand(const GameState& g, const std::string& name)
+[[maybe_unused]] static int CoInHand(const GameState& g, const std::string& name)
 {
     int n = 0;
     for (const Card& c : g.players[0].hand) { if (c.m_name.str() == name) { ++n; } }
     return n;
-}
-
-// A Presence and a Grove on our battlefield, the land drop spent, eight Plains on top of the library.
-static GameState CoGroveBoard()
-{
-    GameState s = CoBoard();
-    s.deck_float_wild_exact = true;
-    CoPut(s, "Enchantress's Presence", 77);
-    CoPut(s, "Sterling Grove", 78);
-    CoPut(s, "Forest", 101);
-    for (int k = 0; k < 4; ++k) { CoPut(s, "Plains", 102 + k); }
-    s.players[0].lands_played_this_turn = 1;
-    s.players[0].library.push_back(CoCard("Opalescence", 960));        // below the eight Plains
-    s.players[0].library.push_back(CoCard("Enchanted Evening", 961));
-    return s;
-}
-
-TEST_CASE("EE cast-order draft ON: Sterling Grove's lead tutor goes right before the first DRAWING cast, after Idyllic Tutor's shuffle (both worlds)")
-{
-    // Presence out; the line casts Idyllic Tutor (for Enchanted Evening; it SHUFFLES) and Exploration (draws), and leads
-    // the Grove's tutor for Opalescence. The rule: tutor right before Exploration, so after the shuffle -- Exploration's
-    // Presence draw takes Opalescence. The pre-cast pass (draft off) tutors first and the shuffle buries it.
-    GameState s = CoGroveBoard();
-    s.players[0].hand.push_back(CoCard("Idyllic Tutor", 30));
-    s.players[0].hand.push_back(CoCard("Exploration", 31));
-    DraftOn on(true);
-    const std::optional<TurnSolver::Plan> plan = CoFindPlan(TurnSolver::EnumerateMainPlans(s, true),
-        { { "Idyllic Tutor", "Enchanted Evening" }, { "Exploration", "" } }, "Opalescence");
-    REQUIRE(plan.has_value());
-    CoWorlds(s, *plan, [](const GameState& g) {
-        CHECK_FALSE(CoOnBattlefield(g, "Sterling Grove"));                   // the tutor ran
-        CHECK(CoOnBattlefield(g, "Exploration"));
-        CHECK(CoInHand(g, "Enchanted Evening") == 1);                        // Idyllic Tutor's find
-        CHECK(CoInHand(g, "Opalescence") == 1);                              // Exploration's draw took the tutored card
-    });
-}
-
-TEST_CASE("EE cast-order draft ON: with a Presence out the Grove's tutor goes before the first mana Aura (both worlds)")
-{
-    // "We still want the Sterling Grove Tutor ability first if the earlier enchantments would draw." Wild Growth (3)
-    // draws off the Presence, so the tutor goes before it: Wild Growth draws Opalescence; the top is a Plains again.
-    GameState s = CoGroveBoard();
-    s.players[0].hand.push_back(CoCard("Wild Growth", 30));
-    DraftOn on(true);
-    const std::optional<TurnSolver::Plan> plan =
-        CoFindPlan(TurnSolver::EnumerateMainPlans(s, true), { { "Wild Growth", "" } }, "Opalescence");
-    REQUIRE(plan.has_value());
-    CoWorlds(s, *plan, [](const GameState& g) {
-        CHECK_FALSE(CoOnBattlefield(g, "Sterling Grove"));
-        CHECK(CoOnBattlefield(g, "Wild Growth"));
-        CHECK(CoInHand(g, "Opalescence") == 1);
-        REQUIRE(g.players[0].library.size() > 0);
-        CHECK(g.players[0].library.RawAt(0).m_name.str() == "Plains");
-    });
-}
-
-TEST_CASE("PlaceSacTutorTopLeads: before the first drawing enchantment cast; at its rank when nothing draws")
-{
-    DraftOn on(true);
-    auto names = [](const std::vector<Action>& acts, const std::vector<int>& ord)
-    {
-        std::vector<std::string> v;
-        for (int i : ord)
-        { v.push_back(TurnSolver::IsSacTutorTopLead(acts[static_cast<std::size_t>(i)]) ? std::string(kTutor)
-                                                                                         : acts[static_cast<std::size_t>(i)].card_name.str()); }
-        return v;
-    };
-    const std::vector<Action> acts = { CoLead(), CoCast("Utopia Sprawl"), CoCast("Idyllic Tutor"), CoCast("Enchantress's Presence"),
-                                       CoCast("Oblivion Ring") };
-    const std::vector<int> casts = { 1, 2, 3, 4 };   // already in draft order, the lead not yet placed
-    {   // Presence out: Utopia Sprawl draws -> the tutor goes first.
-        GameState s = CoBoard();
-        CoPut(s, "Enchantress's Presence", 77);
-        std::vector<int> ord = casts;
-        TurnSolver::PlaceSacTutorTopLeads(s, acts, ord);
-        CHECK(names(acts, ord) == std::vector<std::string>{ kTutor, "Utopia Sprawl", "Idyllic Tutor", "Enchantress's Presence", "Oblivion Ring" });
-    }
-    {   // No Presence out, one cast in the line: Oblivion Ring is the first drawing cast (after the Presence cast).
-        GameState s = CoBoard();
-        std::vector<int> ord = casts;
-        TurnSolver::PlaceSacTutorTopLeads(s, acts, ord);
-        CHECK(names(acts, ord) == std::vector<std::string>{ "Utopia Sprawl", "Idyllic Tutor", "Enchantress's Presence", kTutor, "Oblivion Ring" });
-    }
-    {   // Nothing draws: its rank, 7 (after Idyllic Tutor, before Oblivion Ring).
-        GameState s = CoBoard();
-        std::vector<int> ord = { 1, 2, 4 };
-        TurnSolver::PlaceSacTutorTopLeads(s, acts, ord);
-        CHECK(names(acts, ord) == std::vector<std::string>{ "Utopia Sprawl", "Idyllic Tutor", kTutor, "Oblivion Ring" });
-    }
 }
 
 TEST_CASE("Under EE + Opalescence a land played from hand dies to the SBA before its controller has priority")

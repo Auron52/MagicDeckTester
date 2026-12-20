@@ -39861,62 +39861,78 @@ EnchantedEveningProvider::TutorCandidates(const GameState& s, int controller, co
 // THE DUEL FULL CAST-ORDER DRAFT (duelhook::t_ee_cast_draft, manifest "ee_cast": "draft"; an agent DRAFT for USER review,
 // never adopted by an agent -- cast order is USER-owned per deck). It replaces the A6 draft (mana Auras 1, Exploration 3,
 // the rest generic), which left ten of the twelve spells tied at the generic 20 and so ordered by plan (= hand) order.
-// The USER (2026-12-20): "For an order I want a full list with one item per position always." and "Exactly, ties are
-// broken my hand order or something that isn't useful. We should do the tie breaking." Revised the same day: "We should
-// include abilities in the list. (like Sterling Groves tutor and Parallax Wave) Also Force of Vigor before Enchanted
-// Evening makes no sense. we should be using it to destroy the best permanents when those are cast together."
-// Then: "we should ensure that Idyllic Tutor happens early. Arguably even before exploration, but after if the order
-// requires it." -- Idyllic Tutor carries a RANGE (ideal 4, cost-efficient end right after Exploration). Idyllic Tutor
-// SHUFFLES the library, so Sterling Grove's tutor-to-top always comes after it.
-// So: ONE item per position; abilities are items. The order sequences a main phase; WHETHER to use an item stays the
-// search's choice. A reorder is a one-line change in the table below.
-//     1   land drop               -- not a rank: the engine's default execution plays the plan's land before every cast
-//                                    (LandDropCastOrderRank stays -1: under Enchanted Evening + Opalescence a land dies
-//                                    as it enters, so HOLDING the drop can pay -- condition 1 of that hook fails)
-//     2   Utopia Sprawl           -- mana first (A6: "the land enchantments do need to be first")
-//     3   Wild Growth
-//     4   Idyllic Tutor           -- RANGE [4 .. right after Exploration]: the shared ideal -> cost-efficient ladder
-//                                    (ApplyCastOrderRangeLadder, entered for this deck through OrderOpaqueCastsByRank)
-//                                    walks it after Exploration only when the line cannot be paid with it at 4.
-//                                    CastOrderRankLatest carries the late end, so a breakpoint after Exploration never
-//                                    condemns it.
-//     5   Exploration             -- the extra land drop, before the casts it can fund
-//     6   Enchantress's Presence  -- before every other enchantment so each later one draws
-//     7   Sterling Grove: tutor   -- the LEAD activation ({1}, sacrifice; to the top) rides the cast sequence
-//                                    (SacTutorTopLeadInCastOrder). WHERE is a rule, not a fixed slot (USER: "We still
-//                                    want the Sterling Grove Tutor ability first if the earlier enchantments would
-//                                    draw."): TurnSolver::PlaceSacTutorTopLeads puts it immediately before the line's
-//                                    first enchantment cast that draws (a Presence out, or cast earlier in the line) --
-//                                    so after every shuffle before that draw (Idyllic Tutor; a fetch crack is the land
-//                                    drop). With a Presence out and a mana Aura in the line that is position 2 (before
-//                                    Utopia Sprawl). A line with no drawing cast keeps it here, at 7.
-//     8   Sterling Grove (cast)   -- shroud for what follows
-//     9   Oblivion Ring
-//    10   Parallax Wave (cast)
-//    11   Enchanted Evening
-//    12   Force of Vigor          -- hard cast; after Evening every opposing permanent is an enchantment: the best two
-//    13   Calming Verse
-//    14   Opalescence             -- completes the lock: with Evening every land is a 0/0 and dies
-//    15   Parallax Wave: exile    -- after Opalescence every opposing non-Aura enchantment is a creature; no mana. Every
-//                                    Wave activation already trails every cast (the trailing pass): the rank is a label.
-// Any other card ranks after the list (kUnlisted + its generic rank) and CastOrderTotalByName breaks every remaining tie
-// by name. OrderOpaqueCastsByRank makes the order govern every cast set, not only the "clean" ones (none of these twelve
-// is OrderingOpaque today, so it matters only for a card added later). Off: the generic order, byte for byte.
+// The USER (2026-12-20): "For an order I want a full list with one item per position always." / "ties are broken my
+// hand order or something that isn't useful. We should do the tie breaking." / "We should include abilities in the
+// list. (like Sterling Groves tutor and Parallax Wave)" / "there definitely are games where you want to play
+// Enchantresses Presence and then land enchantments or Exploration." The USER is still iterating: THE TABLE BELOW
+// (kOrder) IS THE ONE PLACE TO CHANGE IT. ONE item per position; abilities are items; WHETHER to use an item stays the
+// search's choice. A rank is kStep x the position; a RANGE is a rung list (CastOrderFallbackRanks) walked LATER by the
+// shared ideal -> cost-efficient ladder (ApplyCastOrderRangeLadder, entered for this deck through OrderOpaqueCastsByRank)
+// only as far as paying for the line requires; CastOrderRankLatest = the last rung, so condemnation never cuts a range.
+//     1  land drop               -- not a rank: the engine plays the plan's land before every cast (LandDropCastOrderRank
+//                                   stays -1: under Evening + Opalescence a land dies as it enters, so HOLDING can pay)
+//     2  Idyllic Tutor           -- range: ideal; then behind Utopia Sprawl / Wild Growth / Exploration as it needs them
+//     3  Enchantress's Presence  -- range: ideal (4-6 each draw); then behind Sprawl / Growth / Exploration likewise
+//     4  Utopia Sprawl
+//     5  Wild Growth
+//     6  Exploration
+//     7  Sterling Grove (cast)
+//     8  Sterling Grove: tutor   -- an ALREADY-OUT Grove's LEAD tutor rides the sequence here (SacTutorTopLeadInCastOrder;
+//                                   TurnSolver::PlaceSacTutorTopLeads). A Grove CAST this turn is activated by the
+//                                   trailing pass (after every cast), as before.
+//     9  Oblivion Ring
+//    10  Parallax Wave (cast)
+//    11  Enchanted Evening
+//    12  Force of Vigor          -- hard cast; after Evening every opposing permanent is an enchantment: the best two
+//    13  Calming Verse
+//    14  Opalescence             -- completes the lock: with Evening every land is a 0/0 and dies
+//    15  Parallax Wave: exile    -- every Wave activation trails every cast already (the trailing pass): a label.
+// Any other card ranks after the list (kUnlisted + its generic rank); CastOrderTotalByName breaks every remaining tie by
+// name. OrderOpaqueCastsByRank makes the order govern every cast set. Off: the generic order, byte for byte.
 namespace eecastorder
 {
-int DraftPosition(const std::string& name)
+namespace
 {
-    struct Pos { const char* name; int pos; };
-    static const Pos kOrder[] = {
-        { "Utopia Sprawl", 2 }, { "Wild Growth", 3 }, { "Idyllic Tutor", 4 }, { "Exploration", 5 },
-        { "Enchantress's Presence", 6 },
-        // 7: Sterling Grove's tutor (kGroveTutor)
-        { "Sterling Grove", 8 }, { "Oblivion Ring", 9 }, { "Parallax Wave", 10 }, { "Enchanted Evening", 11 },
-        { "Force of Vigor", 12 }, { "Calming Verse", 13 }, { "Opalescence", 14 },
+// pos = position; late = the range's later rungs (ranks, ascending), empty for a point. Idyllic Tutor's rungs sit just
+// below Enchantress's Presence's at each step so the two keep their relative order when both fall back.
+struct Pos { const char* name; int pos; std::vector<int> late; };
+const std::vector<Pos>& Table()
+{
+    static const std::vector<Pos> kOrder = {
+        { "Idyllic Tutor",          2,  { 44, 54, 64 } },   // behind Sprawl (4) / Growth (5) / Exploration (6)
+        { "Enchantress's Presence", 3,  { 46, 56, 66 } },
+        { "Utopia Sprawl",          4,  {} },
+        { "Wild Growth",            5,  {} },
+        { "Exploration",            6,  {} },
+        { "Sterling Grove",         7,  {} },
+        // 8: Sterling Grove's tutor (kGroveTutor)
+        { "Oblivion Ring",          9,  {} },
+        { "Parallax Wave",          10, {} },
+        { "Enchanted Evening",      11, {} },
+        { "Force of Vigor",         12, {} },
+        { "Calming Verse",          13, {} },
+        { "Opalescence",            14, {} },
         // 15: Parallax Wave's exile (kWaveExile)
     };
-    for (const Pos& p : kOrder) { if (name == p.name) { return p.pos; } }
-    return 0;
+    return kOrder;
+}
+const Pos* Find(const std::string& name)
+{
+    for (const Pos& p : Table()) { if (name == p.name) { return &p; } }
+    return nullptr;
+}
+}   // namespace
+
+int DraftPosition(const std::string& name)
+{ const Pos* p = Find(name); return p != nullptr ? p->pos : 0; }
+
+std::vector<int> DraftRungs(const std::string& name)
+{
+    const Pos* p = Find(name);
+    if (p == nullptr || p->late.empty()) { return {}; }
+    std::vector<int> r{ p->pos * kStep };
+    r.insert(r.end(), p->late.begin(), p->late.end());
+    return r;
 }
 }   // namespace eecastorder
 
@@ -39924,17 +39940,23 @@ int EnchantedEveningProvider::CastOrderRank(const GameState& s, const CardDefini
 {
     const int g = DeckProvider::CastOrderRank(s, def);
     if (!duelhook::t_ee_cast_draft) { return g; }
-    const std::string& name = def.card.m_name.str();
-    const int pos = eecastorder::DraftPosition(name);
-    if (pos <= 0) { return eecastorder::kUnlisted + std::max(g, 0); }
-    // The range's cost-efficient end is this same rank with the ideal promotion suppressed (CastOrderRangeOf).
-    if (g_suppress_ideal_order_tier && name == "Idyllic Tutor") { return eecastorder::kIdyllicLate; }
-    return pos * eecastorder::kStep;
+    const int pos = eecastorder::DraftPosition(def.card.m_name.str());
+    return pos > 0 ? pos * eecastorder::kStep : eecastorder::kUnlisted + std::max(g, 0);
+}
+
+std::vector<int> EnchantedEveningProvider::CastOrderFallbackRanks(const GameState& s, const CardDefinition& def) const
+{
+    if (!duelhook::t_ee_cast_draft) { return DeckProvider::CastOrderFallbackRanks(s, def); }
+    return eecastorder::DraftRungs(def.card.m_name.str());
 }
 
 int EnchantedEveningProvider::CastOrderRankLatest(const GameState& s, const CardDefinition& def) const
 {
-    if (duelhook::t_ee_cast_draft && def.card.m_name.str() == "Idyllic Tutor") { return eecastorder::kIdyllicLate; }
+    if (duelhook::t_ee_cast_draft)
+    {
+        const std::vector<int> r = eecastorder::DraftRungs(def.card.m_name.str());
+        if (!r.empty()) { return r.back(); }
+    }
     return DeckProvider::CastOrderRankLatest(s, def);
 }
 
@@ -39961,21 +39983,20 @@ const char* EnchantedEveningProvider::CastOrderTierName(int rank) const
     if (!duelhook::t_ee_cast_draft) { return DeckProvider::CastOrderTierName(rank); }
     switch (rank)
     {
-        case 20:  return "EE DRAFT 2: Utopia Sprawl -- mana Aura first";
-        case 30:  return "EE DRAFT 3: Wild Growth -- mana Aura";
-        case 40:  return "EE DRAFT 4: Idyllic Tutor -- ideal end (falls back right after Exploration when unpayable)";
-        case 50:  return "EE DRAFT 5: Exploration -- the extra land drop before what it funds";
-        case 55:  return "EE DRAFT 5.5: Idyllic Tutor's cost-efficient end -- right after Exploration";
-        case 60:  return "EE DRAFT 6: Enchantress's Presence -- before every enchantment it draws off";
-        case 70:  return "EE DRAFT 7: Sterling Grove's tutor (lead activation) -- after Idyllic Tutor's shuffle";
-        case 80:  return "EE DRAFT 8: Sterling Grove (cast) -- shroud for what follows";
+        case 20:  return "EE DRAFT 2: Idyllic Tutor (range: behind the mana it needs)";
+        case 30:  return "EE DRAFT 3: Enchantress's Presence (range: behind the mana it needs) -- 4-6 then draw";
+        case 40:  return "EE DRAFT 4: Utopia Sprawl";
+        case 50:  return "EE DRAFT 5: Wild Growth";
+        case 60:  return "EE DRAFT 6: Exploration";
+        case 70:  return "EE DRAFT 7: Sterling Grove (cast)";
+        case 80:  return "EE DRAFT 8: Sterling Grove's tutor (an already-out Grove's lead activation)";
         case 90:  return "EE DRAFT 9: Oblivion Ring";
         case 100: return "EE DRAFT 10: Parallax Wave (cast)";
         case 110: return "EE DRAFT 11: Enchanted Evening";
         case 120: return "EE DRAFT 12: Force of Vigor (hard cast) -- after Evening it can take the best two permanents";
         case 130: return "EE DRAFT 13: Calming Verse";
         case 140: return "EE DRAFT 14: Opalescence -- completes the lock (lands die)";
-        case 150: return "EE DRAFT 15: Parallax Wave's exile -- after Opalescence (trails every cast)";
+        case 150: return "EE DRAFT 15: Parallax Wave's exile (trails every cast)";
         default: return rank > eecastorder::kUnlisted ? "EE DRAFT: unlisted card -- after the list, then by name"
                                                       : DeckProvider::CastOrderTierName(rank);
     }

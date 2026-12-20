@@ -15614,47 +15614,15 @@ bool TurnSolver::SacTutorTopLeadInSequence(const GameState& state, bool explicit
 
 void TurnSolver::PlaceSacTutorTopLeads(const GameState& state, const std::vector<Action>& acts, std::vector<int>& order)
 {
-    // THE RULE (USER 2026-12-20, Enchanted Evening: "We still want the Sterling Grove Tutor ability first if the earlier
-    // enchantments would draw."): the tutor-to-top goes IMMEDIATELY BEFORE the line's first enchantment cast that DRAWS
-    // (an on-cast draw watcher -- Enchantress's Presence -- on our battlefield, or one cast earlier in this line), and so
-    // after every shuffle that precedes that draw (Idyllic Tutor; a fetch crack is the land drop, before every cast).
-    // With no drawing cast in the line it sits at its own rank (CastOrderActionRank) among the casts.
-    const int me = state.active_player_index;
-    auto draws_on_ench = [](const CardDefinition* d)
-    {
-        if (d == nullptr) { return false; }
-        const std::vector<std::string>& t = d->params.draw_on_cast_types;
-        return std::find(t.begin(), t.end(), std::string("Enchantment")) != t.end();
-    };
-    bool watcher = false;
-    for (const Permanent& p : state.battlefield)
-    {
-        if (p.controller_index != me || p.def_absent) { continue; }
-        if (draws_on_ench(CardDatabase::Instance().LookupCached(p.card))) { watcher = true; break; }
-    }
-    std::size_t at = order.size();
-    bool found = false;
-    for (std::size_t k = 0; k < order.size(); ++k)
-    {
-        const Action& a = acts[static_cast<std::size_t>(order[k])];
-        if (a.kind != Action::Kind::CastFromHand) { continue; }
-        const CardDefinition* d = a.def ? a.def : CardDatabase::Instance().Lookup(a.card_name);
-        if (d == nullptr) { continue; }
-        if (watcher && d->card.IsEnchantment()) { at = k; found = true; break; }
-        if (draws_on_ench(d)) { watcher = true; }   // its own cast does not draw (it is on the stack)
-    }
+    // Inserted into the FINISHED order at its own rank (CastOrderActionRank; ties go after the casts of that key), after
+    // every ordering pass -- those passes project payments and would price the activation as a cast of its source card.
     for (int i = 0; i < static_cast<int>(acts.size()); ++i)
     {
         if (!IsSacTutorTopLead(acts[static_cast<std::size_t>(i)])) { continue; }
-        std::size_t pos = at;
-        if (!found)
-        {
-            const int key = CastOrderKeyOf(state, acts[static_cast<std::size_t>(i)]);
-            pos = 0;
-            while (pos < order.size() && CastOrderKeyOf(state, acts[static_cast<std::size_t>(order[pos])]) <= key) { ++pos; }
-        }
+        const int key = CastOrderKeyOf(state, acts[static_cast<std::size_t>(i)]);
+        std::size_t pos = 0;
+        while (pos < order.size() && CastOrderKeyOf(state, acts[static_cast<std::size_t>(order[pos])]) <= key) { ++pos; }
         order.insert(order.begin() + static_cast<std::ptrdiff_t>(pos), i);
-        if (found) { ++at; }   // a second lead (never today: one activation family per source) follows the first
     }
 }
 
