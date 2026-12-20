@@ -110447,6 +110447,150 @@ static bool ExtortIncidentalLifeCost(const CardDefinition* d)
 // The EXTORT WAVE's unit-test seam (AppendSubdecisionAxes, "THE EXTORT WAVE"): -1 = the MTG_EXTORT_WAVE flag decides;
 // 0 / 1 force it off / on on this thread. Set only by SubdecisionAxesUnderBudgetForTest; never by the engine.
 namespace extortwave { inline thread_local int t_force = -1; }
+// THE TUPLE CROSS CENSUS (Flicker item 23a; MTG_TUPLE_CROSS_STATS=1, diagnostic only -- nothing reads it but the exit
+// line). For every enumerated plan that is not a breakpoint rank variant (the deferred wave walker crosses those, see
+// analysis-Flicker.md int#4), carries no cast-trigger tuple yet, and casts / fires a tuple-axis card (Raggadragga,
+// Hullbreaker / Brinelin, Venser's emblem, Aether Channeler, the Ulamogs): is a plan EQUAL to it but for
+// cast_trigger_target_choice in the list (or a lazy kFanCastTrigger fan on it)? If not, its trigger instances can only
+// take the provider's front -- a combination unfindable at any budget. Counted per plan by the axis it is a variant
+// on ("base" = none of the listed ones). Eager entries only (a lazily held put-back / Ponder / look-top clone is not
+// in the list).
+namespace tuplecross
+{
+constexpr int kKinds = 21;
+constexpr const char* kNames[kKinds] = {
+    "base", "scry", "tutor", "etbdig", "discard", "ponder", "putback", "looktake", "etbcounter", "landfall", "lackey",
+    "sac_pins", "land_search", "look_top", "sweep", "le_fire", "endstep_blink", "dig", "bounce", "combat_pin", "other" };
+inline std::atomic<long long> g_front_only[kKinds] = {};
+inline std::atomic<long long> g_covered[kKinds] = {};
+inline std::atomic<long long> g_frames{0};
+inline bool On() { static const bool on = EnvOn("MTG_TUPLE_CROSS_STATS"); return on; }
+struct Reporter
+{
+    ~Reporter()
+    {
+        if (!On()) { return; }
+        std::string fo, cv;
+        for (int k = 0; k < kKinds; ++k)
+        {
+            if (const long long n = g_front_only[k].load()) { fo += " " + std::string(kNames[k]) + "=" + std::to_string(n); }
+            if (const long long n = g_covered[k].load()) { cv += " " + std::string(kNames[k]) + "=" + std::to_string(n); }
+        }
+        std::fprintf(stderr, "[tuple-cross] frames-with-front-only=%lld | front-only plans (UNFINDABLE tuple):%s | "
+                             "crossed plans:%s\n", g_frames.load(), fo.empty() ? " none" : fo.c_str(),
+                     cv.empty() ? " none" : cv.c_str());
+    }
+};
+inline Reporter s_reporter;
+inline int KindOf(const TurnSolver::Plan& p)
+{
+    if (p.scry_choice >= 0) { return 1; }
+    if (p.tutor_choice >= 0) { return 2; }
+    if (p.etbdig_choice >= 0) { return 3; }
+    if (p.discard_choice >= 0) { return 4; }
+    if (p.ponder_choice >= 0) { return 5; }
+    if (p.putback_choice >= 0) { return 6; }
+    if (p.looktake_choice >= 0) { return 7; }
+    if (p.etbcounter_choice >= 0) { return 8; }
+    if (p.landfall_target_choice >= 0) { return 9; }
+    if (p.lackey_choice >= 0) { return 10; }
+    if (!p.sac_pins.empty()) { return 11; }
+    if (!p.land_search_pins.empty() || p.attack_land_search_choice >= 0 || p.upkeep_land_search_choice >= 0
+        || p.land_search_act_slot != -1) { return 12; }
+    if (!p.look_top_pins.empty()) { return 13; }
+    if (p.sweep_choice >= 0) { return 14; }
+    if (p.le_fire_choice >= 0) { return 15; }
+    if (p.endstep_blink_choice >= 0) { return 16; }
+    if (p.dig_choice == 0 || p.dig_choice == 1) { return 17; }
+    if (p.bounce_choice >= 1) { return 18; }
+    if (PlanHasCombatPin(p)) { return 19; }
+    if (PlanIsAxisVariant(p) || p.vial_charge_choice != -1 || p.fling_victim_choice != -1 || p.tectonic_mode_choice != -1
+        || p.tectonic_keep_choice != -1 || p.saga_target_choice != -1 || p.saga_ch1_choice != -1 || p.grace_choice != -1
+        || p.freshmode_choice != 0 || p.tapmode_choice != 0 || p.rad_mode != -1 || p.soulbond_decline
+        || p.echo_choice != -1) { return 20; }
+    return 0;
+}
+inline std::size_t HashModCtt(const TurnSolver::Plan& p)
+{
+    std::size_t x = p.actions.size() * 0x9E3779B97F4A7C15ull;
+    for (const Action& a : p.actions)
+    {
+        x = (x ^ std::hash<std::string>{}(a.card_name.str())) * 1099511628211ull;
+        x = (x ^ static_cast<std::size_t>(a.kind)) * 1099511628211ull;
+    }
+    x ^= std::hash<std::string>{}(p.land_to_play) + 0x9E3779B9u + (x << 6) + (x >> 2);
+    x = (x ^ static_cast<std::size_t>(KindOf(p))) * 1099511628211ull;
+    return x;
+}
+} // namespace tuplecross
+// Would the cast-trigger tuple axis vary this plan if it were a base plan? (Its widths; see the SEARCHED CAST-TRIGGER
+// TARGETS block of AppendSubdecisionAxes.)
+static bool PlanTupleAxisLive(const GameState& state, const TurnSolver::Plan& p)
+{
+    long long w = RaggaUntapPumpAxisWidth(state, p);
+    w = std::max(w, BounceTriggerAxisWidth(state, p));
+    w = std::max(w, VenserEmblemAxisWidth(state, p));
+    w = std::max(w, EtbChooseOneAxisWidth(state, p));
+    if (w > 1) { return true; }
+    int n_max = 0;
+    for (const Action& a : p.actions)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupInterned(a.card_name);
+        if (d == nullptr) { continue; }
+        n_max = std::max({ n_max, d->params.cast_trigger_exile_target_permanents,
+                           d->params.cast_trigger_destroy_target_permanents });
+    }
+    if (const Action* seed = CycleSeedOf(p.actions)) { n_max = std::max(n_max, CycleSeedCastTriggerTargets(state, p, *seed)); }
+    return n_max > 0 && !CastTriggerTargetFixedPickLive(state, /*untap_pump=*/false);
+}
+static void TupleCrossCensus(const GameState& state, const std::vector<TurnSolver::Plan>& all, const PbLazyLayout* lz)
+{
+    if (!tuplecross::On() || HumanPlayActive()) { return; }
+    if (!state.deck_has_cast_target_trigger && state.players[state.active_player_index].emblem_spell_cast_exile <= 0)
+    { return; }
+    std::unordered_multimap<std::size_t, std::size_t> fans;   // hash (mod ctt) -> index of a tuple variant
+    for (std::size_t i = 0; i < all.size(); ++i)
+    { if (all[i].cast_trigger_target_choice >= 0) { fans.emplace(tuplecross::HashModCtt(all[i]), i); } }
+    std::vector<char> lazy_fanned(all.size(), 0);
+    if (lz != nullptr && lz->active)
+    {
+        for (std::size_t f = 0; f < lz->fan_kind.size(); ++f)
+        { if (lz->fan_kind[f] == kFanCastTrigger && lz->fan_base[f] < all.size()) { lazy_fanned[lz->fan_base[f]] = 1; } }
+    }
+    bool frame = false;
+    for (std::size_t i = 0; i < all.size(); ++i)
+    {
+        const TurnSolver::Plan& q = all[i];
+        if (q.cast_trigger_target_choice >= 0 || q.bp_choice >= 0) { continue; }
+        if (!PlanTupleAxisLive(state, q)) { continue; }
+        bool covered = lazy_fanned[i] != 0;
+        if (!covered)
+        {
+            auto [b, e] = fans.equal_range(tuplecross::HashModCtt(q));
+            for (; b != e && !covered; ++b)
+            {
+                TurnSolver::Plan c = q;
+                c.cast_trigger_target_choice = all[b->second].cast_trigger_target_choice;
+                c.bp_wave0 = all[b->second].bp_wave0;
+                covered = c == all[b->second];
+            }
+        }
+        const int k = tuplecross::KindOf(q);
+        if (covered) { tuplecross::g_covered[k].fetch_add(1, std::memory_order_relaxed); continue; }
+        const long long nth = tuplecross::g_front_only[k].fetch_add(1, std::memory_order_relaxed);
+        if (!frame) { frame = true; tuplecross::g_frames.fetch_add(1, std::memory_order_relaxed); }
+        static const int s_examples = EnvInt("MTG_TUPLE_CROSS_STATS", 0) >= 2 ? 3 : 0;   // =2: a few examples per kind
+        if (nth < s_examples)
+        {
+            std::string acts;
+            for (const Action& a : q.actions)
+            { acts += " " + std::to_string(static_cast<int>(a.kind)) + ":" + a.card_name.str(); }
+            std::fprintf(stderr, "[tuple-cross] example %s seed=%llu T%d land=%s bp_depth=%d acts:%s\n",
+                         tuplecross::kNames[k], static_cast<unsigned long long>(state.game_seed), state.turn_number,
+                         q.land_to_play.c_str(), g_bp_enum_depth, acts.c_str());
+        }
+    }
+}
 static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                                   std::vector<TurnSolver::Plan>& all, bool idle_pass = false,
                                   PbLazyLayout* pb_lazy = nullptr)
@@ -118760,6 +118904,7 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
         }
     }
     AxisTrace("post-prophets-combat", state, all);
+    TupleCrossCensus(state, all, pb_lazy);   // MTG_TUPLE_CROSS_STATS (Flicker item 23a), diagnostic only
     // ---- A CLONE DID NOT INHERIT WAVE 0's FAN-OUT (MTG_BP_AXIS_W0_CLEAR) ----------------------
     // `bp_wave0` is a record of a FACT ABOUT ONE PLAN: "wave 0 emitted ranks 0..W-1 for this plan,
     // so its continuations below W are already scored". Every axis above builds its variants with
