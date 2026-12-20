@@ -368,6 +368,12 @@ it is already ready, provide games for me to look at?"
 * No such set existed (the only review set is the 105-game set4: EE vs 21 opponents x 5). Chosen (agent default, the
   USER may swap): **EE vs Stompy Surprise, Merfolk, Spirits, Burn**: big green / tribal / flash-tempo / fast burn; most
   drafted duel rules target them (ST3 + Terastodon, MER4, SPI3); EE is weak in all four (K8: 5/20, 3/20, 9/20, 4/20).
+* USER, same day: "4 decks + EE sounds good to start. I might choose a non-tribal deck instead of either Spirits or
+  Merfolk, though for variety. We have no combo or comboish decks in there yet, so that would be preferable." ->
+  **Spirits swapped for Unpredictable Cyclone** (cascade into Emrakul / Ulamog, Remand, Toxic Deluge; K8 EE 16/20).
+  Merfolk kept (EE's worst matchup, 3/20; threat-tier A/B running on it). Alternatives offered: Creature Giving (15/20),
+  Prevent Damage (11/19). The Spirits auditor stopped with a partial file logs/duel/review-set1/spirits-partial.md.
+  **Current set: EE vs Stompy Surprise, Merfolk, Unpredictable Cyclone, Burn.**
 * Step 1 (running 12-20 ~01:10 UTC): four read-only audit agents, one per matchup -> logs/duel/review-set1/<opp>-audit.md
   (duel capability gaps per card, every rule/prune acting with its status, misplays in the set4 games, readiness verdict
   + fix list or game picks).
