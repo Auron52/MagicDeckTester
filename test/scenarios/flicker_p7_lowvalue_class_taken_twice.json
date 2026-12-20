@@ -1,0 +1,53 @@
+{
+  "deck": "decks/Flicker/Flicker.cod",
+  "on_the_play": true,
+  "active_life": 20,
+  "depth": 3,
+  "budget_ms": 100,
+  "turn": 5,
+  "library_size": 30,
+  "max_turns": 7,
+  "_comment": [
+    "Perf 7 low-value identity class (Birds of Paradise and a Reflector Mage with no opponent creature are ONE class at",
+    "the end step): the class must still be TAKEN TWICE by two triggers. Soulherder's own end-step blink plus a",
+    "Teleportation Circle blink Birds and the Mage: two exiles, Soulherder 1/1 -> 3/3. T5: Soulherder 1 + Mage 2 = 3;",
+    "T6: 3 + 2 = 5; total 8 = the opponent's life. One blink: 3 + 4 = 7."
+  ],
+  "opponent_life": 8,
+  "battlefield": [
+    {
+      "name": "Soulherder",
+      "controller": 0,
+      "sick": false
+    },
+    {
+      "name": "Birds of Paradise",
+      "controller": 0,
+      "sick": false
+    },
+    {
+      "name": "Reflector Mage",
+      "controller": 0,
+      "sick": false
+    },
+    {
+      "name": "Teleportation Circle",
+      "controller": 0
+    },
+    {
+      "name": "Forest",
+      "controller": 0
+    },
+    {
+      "name": "Forest",
+      "controller": 0
+    },
+    {
+      "name": "Forest",
+      "controller": 0
+    }
+  ],
+  "hand": [],
+  "library_filler": "Plains",
+  "expect_win_turn": 6
+}
