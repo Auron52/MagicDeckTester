@@ -14,6 +14,16 @@ Exsanguinate; Nirkana's {B}: +1/+1 is a second mana sink; extort drains per spel
 
 ## Checkpoint (update after every milestone)
 
+- 2026-12-20 03:20 UTC (coordinator): VALUE LEAF DONE 03:15 UTC (valueleaf.sh exit 0, FROZEN cc705f267). Windows CI
+  for cc705f267 GREEN (run 50540237245, 1h11m). NOTHING ADOPTED: decks/Shades unchanged (no sidecar; the bare heuristic
+  ladder stays live). Phase E, 8 seeds x 1000 paired games vs live (5.32325):
+  staged leaf -0.00312 t (t -1.96) at 1.465x units; nlesc -0.00250 (t -1.38) at 1.471x; emul ladder -0.00550 (t -4.08)
+  at 1.073x; nlfit +0.01100 (t +5.45, worse) at 1.068x. E.5 rule: every better arm costs more = a TRADE, USER's call
+  (asked; default = leave as is). Staged model: logs/eval/Shades.value.STAGED.json; shapes in logs/vlq_shades/.
+  C0 calibration: K=none (1-ply leaf everywhere). C.5 CLEAN. E.6/E.7 skipped (no live leaf). E.8 sparse ladder NOT
+  adopted: net +1 turn over 4000 games (t +0.45; 2 earlier / 3 later: s7715000 gi91 T5->T6, gi216 T4->T5, s7755000
+  gi117 T5->T6) -> RESIDUAL LOSER, owed root-cause (USER 2026-11-17 rule). NEXT (one batch, then land): re-apply the
+  wasted-ritual fold (0d4eac083), the USER's cleanup discard order, the SOLVE_CHARGE_W play-setting A/B; E.8 root-cause.
 - 2026-12-19 21:15 UTC (coordinator): LANDED cc705f267 on phase-1-2-deck-analyzer (full smoke 311/311 passed, makespan
   119 min; check_gt_logs 1798/0/0; lease held 19:06-21:11). Windows CI run 50540237245 watched in background
   (logs/shades/ci-5054.log). VALUE LEAF STARTED 21:11 UTC: `valueleaf.sh run decks/Shades`, PID 1949481
