@@ -58915,7 +58915,12 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
         {
             if (actions[i].kind != Action::Kind::CastFromHand || actions[i].def == nullptr
                 || actions[i].def->params.etb_destroy_own_noncreature_max <= 0
-                || actions[i].chosen_x != kEtbKxHeuristic || !actions[i].tutor_target.str().empty()) { continue; }
+                || !actions[i].tutor_target.str().empty()) { continue; }
+            // The unpruned K fan (MTG_UNPRUNE's TeraK gate, or human play's, which never reaches here) already carries
+            // every own-only K explicitly: keep those as they are and hang the opposing sets off its K = 0 member.
+            const bool k_fanned = actions[i].chosen_x >= 0;
+            if (actions[i].chosen_x != kEtbKxHeuristic && !k_fanned) { continue; }
+            if (k_fanned && actions[i].chosen_x != 0) { continue; }
             if (!actions[i].remand_by.empty() && actions[i].remand_chain_by.empty()
                 && !actions[i].def->params.cant_be_countered) { continue; }
             if (!td_built)
@@ -58949,7 +58954,8 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                 for (const auto& c : classes) { reps.push_back(c.front()); }
                 std::vector<int> verdict;
                 int pk_min = 0, pk_max = kmax;
-                const bool pruned = ResolveProvider(state).EtbDestroyMenuPrune(state, me, tdef, reps, verdict,
+                const bool pruned = !DecisionUnpruned(UnprunedGate::TeraK)
+                                 && ResolveProvider(state).EtbDestroyMenuPrune(state, me, tdef, reps, verdict,
                                                                                pk_min, pk_max)
                                  && verdict.size() == reps.size();
                 auto admit = [&](const std::vector<int>& set, int k)
@@ -58969,16 +58975,32 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                     return k <= std::max(pk_max, 0);
                 };
                 std::vector<std::pair<std::string, int>> full;
+                int aura_folded = 0;
                 for (const auto& set : sets)
                 {
                     std::vector<int> nums;
+                    std::vector<int> hosts;   // what each chosen permanent is enchanting (0 = nothing)
                     for (std::size_t j = 0; j < set.size(); ++j)
                     {
                         const int c = set[j];
                         const int nth = static_cast<int>(std::count(set.begin(), set.begin() + static_cast<std::ptrdiff_t>(j), c));
-                        nums.push_back(state.battlefield[static_cast<std::size_t>(
-                            classes[static_cast<std::size_t>(c)][static_cast<std::size_t>(nth)])].card.m_number);
+                        const Permanent& q = state.battlefield[static_cast<std::size_t>(
+                            classes[static_cast<std::size_t>(c)][static_cast<std::size_t>(nth)])];
+                        nums.push_back(q.card.m_number);
+                        hosts.push_back(q.aura_attached_to);
                     }
+                    // DOMINATED-SET FOLD (sound): an Aura targeted together with the permanent it enchants. The host's
+                    // destruction takes the Aura anyway (CR 704.5m), so the set without the Aura leaves the same board
+                    // except that the opponent gets one FEWER Elephant (an Aura put into the graveyard by the SBA is not
+                    // "put into a graveyard this way"), and it frees a slot. Both sets stay legal or illegal together
+                    // up to the Aura's own targetability, which the smaller set does not need.
+                    bool aura_with_host = false;
+                    for (std::size_t j = 0; j < nums.size() && !aura_with_host; ++j)
+                    {
+                        if (hosts[j] != 0 && std::find(nums.begin(), nums.end(), hosts[j]) != nums.end())
+                        { aura_with_host = true; }
+                    }
+                    if (aura_with_host) { ++aura_folded; continue; }
                     const std::string pin = TeraOppPin(nums);
                     const int kcap = std::min(own_cap, kmax - static_cast<int>(set.size()));
                     std::vector<int> ks;
@@ -58999,6 +59021,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                                      + " classes=" + std::to_string(classes.size()) + " own_cap="
                                      + std::to_string(own_cap) + " proj=" + std::to_string(proj) + " full="
                                      + std::to_string(full.size()) + " menu=" + std::to_string(td_menu.size())
+                                     + " aura_fold=" + std::to_string(aura_folded)
                                      + (pruned ? " PRUNED" : "") + " opp:";
                     for (const auto& c : classes)
                     {
@@ -59015,6 +59038,19 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                 }
             }
             if (td_menu.empty()) { continue; }
+            if (k_fanned)
+            {
+                // Only the opposing sets: the own-only entries ("TD", K) are the fan's own members.
+                for (const auto& e : td_menu)
+                {
+                    if (e.first == "TD") { continue; }
+                    Action v = actions[i];           // copy BEFORE push_back (reallocation)
+                    v.tutor_target = e.first;
+                    v.chosen_x = e.second;
+                    actions.push_back(std::move(v));
+                }
+                continue;
+            }
             actions[i].tutor_target = td_menu.front().first;
             actions[i].chosen_x = td_menu.front().second;
             for (std::size_t k = 1; k < td_menu.size(); ++k)

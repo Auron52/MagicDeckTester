@@ -296,7 +296,7 @@ OpponentProfile DeriveOpponentProfile(const Decklist& opp, const DecisionProvide
         // A body: a printed creature, or a non-Aura enchantment an in-deck Opalescence animates (P/T = its MV). An
         // Opalescence counts too: another copy animates it.
         int toughness = -1;
-        if (k.IsCreature()) { toughness = k.m_toughness.value_or(0); }
+        if (k.IsCreature()) { toughness = k.m_toughness.value_or(0); ++r.printed_creature_cards; }
         else if (animator && k.IsEnchantment() && !IsAura(k)) { toughness = k.m_mana_cost.ManaValue(); }
         if (toughness >= 0)
         {
@@ -505,8 +505,10 @@ int TeraYield(const GameState& s, const Permanent& q)
 }
 bool TeraFastOpponent(const OpponentProfile& opp)
 {
-    // "a fast deck like burn or tribal decks ... they empty their hands ... they often have other creatures on board"
-    return opp.pressures_life || (opp.small_creatures && opp.creature_cards >= 16);
+    // "a fast deck like burn or tribal decks ... they empty their hands ... they often have other creatures on board".
+    // PRINTED creatures: Enchanted Evening's Opalescence bodies make it "small_creatures" with a big creature_cards count,
+    // and it is the slow lock deck the USER names as the case FOR hitting its pieces.
+    return opp.pressures_life || (opp.small_creatures && opp.printed_creature_cards >= 16);
 }
 long long TeraOrderScore(const GameState& s, int controller, const OpponentProfile& opp, const Permanent& q)
 {

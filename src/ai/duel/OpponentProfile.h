@@ -53,6 +53,8 @@ struct OpponentProfile
     int exile_removal_cards = 0;
     int creature_cards = 0;        // printed creatures + enchantments an in-deck Opalescence animates
     int small_creature_cards = 0;  // of those, toughness <= 2
+    int printed_creature_cards = 0;   // PRINTED creatures only (an Opalescence body is not a tribal attacker; Terastodon's
+                                      // fast-opponent read, DuelProviders.cpp TeraFastOpponent)
     int art_ench_cards = 0;        // nonland artifacts / enchantments (artifact and enchantment creatures included)
     int lock_pieces = 0;           // copies the deck's duel provider names (IsLockOrComboPiece)
     int life_pressure_cards = 0;   // cheap attackers + cheap player burn + repeating player damage (pressures_life)
