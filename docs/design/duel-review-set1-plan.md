@@ -199,3 +199,7 @@ viewer from the primary checkout once everything has landed there, and give the 
   board, by a land in hand, or by a remaining fetchland that can still reach a source of that colour); take the dual
   when it is needed now or no deferral path is left. Under construction on wip/duel-fetch-defer (A/B before adoption;
   the deal-080 M arm is its first test case).
+  USER addendum: *"As long as we don't need them all at once anyway."* -> the deferral holds only if the remaining
+  sources (board + lands in hand + what the remaining fetches can still reach, one land per turn) can pay the colours
+  SIMULTANEOUSLY when the hand's spells need them (e.g. Wave's {W}{W} plus a {G} spell the same turn), using the same
+  simultaneous pip matching the goldfish fetch rank already does; otherwise take the dual now.
