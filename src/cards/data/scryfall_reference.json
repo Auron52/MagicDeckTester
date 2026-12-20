@@ -2297,8 +2297,8 @@
   "Draco": {
     "cmc": 16.0,
     "keywords": [
-      "Flying",
-      "Domain"
+      "Domain",
+      "Flying"
     ],
     "mana_cost": "{16}",
     "oracle_text": "Domain — This spell costs {2} less to cast for each basic land type among lands you control.\nFlying\nDomain — At the beginning of your upkeep, sacrifice this creature unless you pay {10}. This cost is reduced by {2} for each basic land type among lands you control.",
@@ -3243,6 +3243,15 @@
     "toughness": null,
     "type_line": "Enchantment"
   },
+  "Forgotten Ancient": {
+    "cmc": 4.0,
+    "keywords": [],
+    "mana_cost": "{3}{G}",
+    "oracle_text": "Whenever a player casts a spell, you may put a +1/+1 counter on this creature.\nAt the beginning of your upkeep, you may move any number of +1/+1 counters from this creature onto other creatures.",
+    "power": "0",
+    "toughness": "3",
+    "type_line": "Creature — Elemental"
+  },
   "Forgotten Cave": {
     "cmc": 0.0,
     "keywords": [
@@ -3484,6 +3493,15 @@
     "power": "4",
     "toughness": "4",
     "type_line": "Creature — Beast"
+  },
+  "Garruk, Caller of Beasts": {
+    "cmc": 6.0,
+    "keywords": [],
+    "mana_cost": "{4}{G}{G}",
+    "oracle_text": "+1: Reveal the top five cards of your library. Put all creature cards revealed this way into your hand and the rest on the bottom of your library in any order.\n−3: You may put a green creature card from your hand onto the battlefield.\n−7: You get an emblem with \"Whenever you cast a creature spell, you may search your library for a creature card, put it onto the battlefield, then shuffle.\"",
+    "power": null,
+    "toughness": null,
+    "type_line": "Legendary Planeswalker — Garruk"
   },
   "Garruk, Primal Hunter": {
     "cmc": 5.0,
@@ -6150,6 +6168,17 @@
     "keywords": [],
     "mana_cost": "",
     "oracle_text": "{1}, {T}: Add {R}{G}.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Land"
+  },
+  "Mosswort Bridge": {
+    "cmc": 0.0,
+    "keywords": [
+      "Hideaway"
+    ],
+    "mana_cost": "",
+    "oracle_text": "Hideaway 4 (When this land enters, look at the top four cards of your library, exile one face down, then put the rest on the bottom in a random order.)\nThis land enters tapped.\n{T}: Add {G}.\n{G}, {T}: You may play the exiled card without paying its mana cost if creatures you control have total power 10 or greater.",
     "power": null,
     "toughness": null,
     "type_line": "Land"
