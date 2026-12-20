@@ -102,6 +102,12 @@ doesn't run into the same issues. The original mana engine went for 1.5 months s
 full-featured and still has way too many problems. We don't want to just get stuck again, so if we are redesigning again
 we need to do it in a way that addresses inherent problems with A that make it difficult to support everything."
 
+And: "As-in we can't keep working on one solution for months and months, but we can't keep switching solutions constantly
+either. We need a design that actually addresses the problems we are facing." So the next design comes from the evidence
+in a fixed order. First, every defect fixed in native (November) and in A (December 10–19) is tagged with its root
+mechanism. Second, the design is chosen to remove the largest classes by construction. Third, its riskiest assumption
+is tested cheaply before anything is built on it.
+
 Structural reading so far, from the design doc (`unified-mana-payment-solver.md` §5), the D spike
 (`wip/mana-proto-d-20261210`, `docs/design/mana-proto-d-report.md`) and this month's A work. These are hypotheses until
 the fix-history classification (replace-gap probe) lands:
