@@ -235,3 +235,8 @@ Ledger (full detail): `docs/design/analysis-Flicker.md`. Worktree `.claude/workt
   C vs notier at d5 b40 / d3 b20 / held-out d5 b20 seeds 2002; refuse-only M 2/4/8 on Flicker gates + 5 fleet decks;
   Flicker gi 33 d8 b0), DONE marker `build/scratch/flicker/p9/b3/DONE`. Ledger "Perf pass 9" written (tier A/B pending).
 - 12:55 UTC 12-20: Panharmonicon validation DONE (flicker-panh f9cbe490c, 3559bdc6b, ed46fc509, f8c55ee36): Flicker 40 games byte-identical game logs vs base (gi 16 +21 units = item 21 stack-time choice); Sea Creatures smoke rows identical; scenarios 840/840; unit 12/12 + Sea 19/19. Item 22 review found the pending-ETB queue was a shared thread-local (phantom triggers from discarded branches) -> moved into GameState::pending_etb_bounces. Item 5 residual = hard stop + re-entry watch. Cherry-picked onto flicker-analysis as 539f10dae, e4df2c2ba, 5723ebecd, 96014387a (ledger conflict resolved). Rules agent launched in the flicker-panh worktree on new branch flicker-rules (items 12a/b/c, 13, 10/15 human trigger order, 19); handoff logs/flicker/rules-handoff.md. Then: search agent 23a/23b.
+- ~13:30 UTC 12-20: perf 9 agent HANDED OFF at ~250K -> `logs/flicker/perf10-handoff.md`. Batch 3 still RUNNING
+  (PID 2466818, DONE marker `build/scratch/flicker/p9/b3/DONE`). Early b3 results: **tier order (USER item 8) is WORSE
+  at d5 b40** (6.2750 vs 6.1250, 7 slower / 1 faster, units +19.5%): root cause + amended order owed (hypothesis: Slime's
+  opponent-land destroy = lock progress lost from the playout front); Flicker gi 33 d8 b0 = 7 (recovers); refuse-only
+  pricing arms in progress. b2's searched-frame=216 still unexplained (b3 has STATS=2: 0 so far).
