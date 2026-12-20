@@ -160,3 +160,12 @@ viewer from the primary checkout once everything has landed there, and give the 
   to go off. Sometimes it could be even more if the opponent really committed everything to the board."* -> the
   calibration is "Deluge typically buys 2-3 turns, more when the opponent has committed its whole board", and its value
   scales with how much the opponent has committed to the battlefield.
+* USER, scope of the Deluge read: *"Naturally this does not apply to decks without creatures or only a few unimportant
+  ones, but it might still have sufficient upside against lynchpin creatures like say Tamanoa in prevent damage."* ->
+  the power read is not just creature count: a single lynchpin creature (Tamanoa in Prevent Damage) can carry Deluge's
+  value on its own; creatureless decks, or a few unimportant creatures, leave Deluge low.
+* USER, Galadriel (future opponent-side rule, not review set 1): *"As a side note, this is not helpful against properly
+  played Galadriel, since the opponent should hold her until they can drop a land immediately after. (though against
+  discard you may want to do the opposite)"* -> when the Galadriel deck joins duels: against a sweeper deck (Deluge) hold
+  Galadriel until a land drop can follow at once (she pays for herself before a sweeper can answer); against discard,
+  deploy her early instead of holding her in hand. Record here; build with that deck's duel work.
