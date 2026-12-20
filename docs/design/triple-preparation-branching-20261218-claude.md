@@ -954,6 +954,24 @@ is unchanged. Units move a little even on gi35's on arm and gi103's off arm. Ove
 20 s at 0 units. 60% is `PbLazyOrderFs -> PbLazyIndexOrder` stable-sorting the 33.5M-entry root index, and 25% is
 enumerating it. That is the size of the put-back fan, not a budget leak.
 
+### The overrun cut gets an allowance (2026-12-20, batch 4 smoke)
+
+Batch 4's full smoke (rebased on b4e368a4e) failed 3 Extra Turns rows: 4 searched games T4 -> T5 (extraturns d5 s1001
+gi13, gi80; extraturns2hg d5 s1001 gi13, gi24), none faster, 16 play-changed at the same score. With
+`MTG_FS_OVERRUN_CUT=0` gi13 wins T4 again; the payer is not involved. Extra Turns finds its kills in a candidate whose
+APPLY alone wins after the pass has overrun -- exactly the anytime rescue the immediate stop gave up.
+
+Fix: after the loop's first `Overrun()` read it keeps scanning for a further `MTG_FS_OVERRUN_CUT_K` x the budget's
+limit in decision units (default 25, the overrun guard's own factor; `=0` is the old immediate stop), then stops.
+The allowance scales with the budget, so it is a re-price and nothing is unfindable at a larger budget.
+
+| probe | K=0 | K=5 | K=25 | K=100 |
+|---|---|---|---|---|
+| Extra Turns 4 slower games | all T5 | all T4 | all T4 | all T4 |
+| Triple s2037 gi35 payer off | wt 8, 49 s | | wt 8, 1,180,041 units, 84 user s | wt 8, 3,880,047 units, 112 user s |
+
+(gi35 payer off took 12,676 s for its T8 decision uncut. The payer is ON by default, where gi35 was 57 s uncut.)
+
 ### Deferred (2026-12-20, second agent; not being worked on)
 
 * **Pay-refine oracle gap.** No-trade refines enumerate 14.6M verifies on gi4 and find nothing, because the table's

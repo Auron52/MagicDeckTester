@@ -144188,6 +144188,7 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
     int oo_best_idx = -1;   // index in `pre` of the plan that set `best` (the ID hint's record)
     const bool idh_rec = idh_on;
     int _beam_i = 0;
+    long long fs_overrun_mark = -1;   // decisionwork units when this loop first saw Overrun() (MTG_FS_OVERRUN_CUT_K)
     std::size_t scanned = 0;   // how far the loop actually got (the beam can cut it short) -- the
                                // deferred wave phase below stays inside it
     // Set when an in-horizon win BROKE the loop so the wave phase can try to beat it (see
@@ -144409,13 +144410,25 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
         // applies -- and a Triple Triad apply re-solves its preparation stub (PrepPlyMerge / a breakpoint
         // SolveWithLookahead -> MainPreparationPlans) before that guard. s2037 gi35 (payer off, d5 b20) T8: an
         // FSLineWin root of 33.5M (lazy) candidates kept applying after the pass overran, 627M units and
-        // 12,676 s for one decision. The pass is rolled back by its ladder anyway; what the cut gives up is a
-        // later candidate whose APPLY alone wins (the ladder's anytime rescue). Finite budgets only: Overrun()
-        // never holds at an unlimited one, so nothing becomes unfindable there.
+        // 12,676 s for one decision. The pass is rolled back by its ladder anyway; what an immediate stop gives
+        // up is a later candidate whose APPLY alone wins (the ladder's anytime rescue) -- and Extra Turns finds
+        // its kills exactly there: stopping at the first Overrun() read made 4 smoke games T4 -> T5 (d5 s1001
+        // gi13/gi80, 2HG gi13/gi24). So after the first overrun read the loop keeps scanning for a further
+        // MTG_FS_OVERRUN_CUT_K x the budget's limit in decision units (default 25, the overrun guard's own
+        // factor; 0 = stop at once), then stops. Measured: the 4 Extra Turns games win T4 at K = 5, 25 and 100
+        // (T5 at 0); gi35 payer off is wt 8 at 84 user s (K=25) / 112 s (K=100) / 49 s (K=0), against 12,676 s
+        // uncut. Finite budgets only: Overrun() never holds at an unlimited one, and the allowance scales with
+        // the budget, so nothing becomes unfindable and a larger budget restores what the price removed.
         {
             static const bool s_fs_overrun_cut = EnvOn("MTG_FS_OVERRUN_CUT", true);
+            static const int  s_fs_overrun_k   = EnvInt("MTG_FS_OVERRUN_CUT_K", 25);
             if (s_fs_overrun_cut && budget != nullptr && !budget->Unlimited() && budget->Overrun())
-            { ++g_fs_trunc_events; break; }
+            {
+                if (s_fs_overrun_k <= 0) { ++g_fs_trunc_events; break; }
+                if (fs_overrun_mark < 0) { fs_overrun_mark = decisionwork::t_used; }
+                else if (decisionwork::t_used - fs_overrun_mark >= static_cast<long long>(s_fs_overrun_k) * budget->Limit())
+                { ++g_fs_trunc_events; break; }
+            }
         }
         // COUNTERFACTUAL PIN (MTG_FORCE_T1_LAND=<name>, diagnosis only, unset = byte-identical):
         // at the REAL turn-1 root, keep only plans whose land drop is the named land. Exists to
