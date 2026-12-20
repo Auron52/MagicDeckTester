@@ -822,6 +822,62 @@ So `MTG_ENUM_CHARGE=1` is not a blanket answer: it fixes gi69 outright and costs
 Separate open lead: gi103 on T6 charged 7.18M units to the GAME meter but only 55k to the decision budget (off: 219k
 vs 200k), so some nested search there runs on its own budget, 130x the decision's. Not yet located.
 
+### Two exact per-node fixes (2026-12-20, second agent; scratch `prof/`, `idt/`, `idtb/`, `upk/`)
+
+Call-graph profiles (`perf record --call-graph dwarf`, a 60 s window mid-game, mtg-flag3) located two hot spots that
+the cut exposes but did not create. Both fixes are exact: units and win turns are identical game by game.
+
+* **Untapper host lists built four times per backtracker node (5f293380c).** For a payer-owned untapper (Voyaging
+  Satyr, Arbor Elf) `TapForCostBacktrackWorker` asked `LandAuraBonus`, `LandAuraAddToPool`, `UntapLandHostCount` and
+  `UntapLandHostsOf`. Each one rebuilt the host list (every land x every permanent: `LandHasShroud`,
+  `OwnedUntapHostBaseMask`, `LandAuraAddToPoolOfLand`), and the owned-untapper branch then overwrote the first three
+  answers. These builds were ~33% of gi13 on's CPU. Each node now builds the list once.
+* **The playout's upkeep menu built in full to read entry 0 (ef88a9ccb).** This was the gi103 T6 lead above. The
+  T6 window is not a nested search. 70% of it is the playouts' `SimulateEndAndStartNextTurn -> RunUpkeepResponses`,
+  and 59% is `CollectUpkeepResponses`, which builds a pre-tap token for every source x face x Aura colour (strings,
+  then a parse). It ran twice per upkeep step: once for the provider default (`DefaultUpkeepResponse` answers 0) and
+  once for the rank-0 validation. Rank 0 is always a tutor pin, a land search or the pass, so `first_only` cuts the
+  menu before the spell, activation and mana sections. A provider that overrides `DefaultUpkeepResponse` must answer
+  false to `DefaultUpkeepResponseTakesFirst()`.
+
+User seconds, single thread, d5 b20, held-out seeds, run two at a time in the small-job lane. Columns are under the
+same conditions only. The `tm/` numbers above came from a contended box and are not comparable.
+
+| gi | arm | before (mtg-flag3) | + untapper fix | + upkeep menu fix |
+|---|---|---|---|---|
+| 13 | on | 317 | 239 | 215 |
+| 4 | on | 270 | 246 | 240 |
+| 119 | on | 222 | 222 | 164 |
+| 69 | on | 76 | 71 | 79 |
+| 87 | on | 51 | 48 | 45 |
+| 165 | on | 53 | 53 | 42 |
+| 136 | on | 27 | 26 | 21 |
+| 4 | off | 73 | 71 | 50 |
+| 13 | off | 56 | 52 | 45 |
+| 165 | off | 45 | 43 | 34 |
+| 69 | off | 25 | 24 | 20 |
+| 87 | off | 13 | 13 | 9 |
+| 136 | off | 17 | 12 | 12 |
+| 103 | on | | 2547 | 1882 (off arm: 145) |
+
+After both fixes the gi103 T6 window still goes to the playout upkeep (68%). `CollectUpkeepResponses` is now 54%:
+the playout's upkeep crosses Triple Triad's own trigger, where rank 0 is a tutor pin and the scripted (searched)
+prefixes validate ranks other than 0. Inside it, `CollectActions` is 22% and `HumanPreTapOfferFor` 22%.
+
+**The pay-refine "oracle gap", re-read.** The 72% of surplus refines that enumerate no payment are cheap: they make
+677 verifies in total. The cost is the other refines (gi4: 14.6M verifies, mostly the {6}{G}{G} and {8} bills). Nearly
+all of their candidates are rejected by the no-trade cover. This deck has a same-phase untapper, so a candidate must
+keep the engine's float outright. Over 183,426 traced refines (diag build `mtg-rdiag`), the table's whole-tap
+ceiling `suffix_max[0]` was never above E, the mana the engine's payment made. It equalled E in 55% of the refines
+(those carry 14.6M verifies) and was below E in 45%. So no candidate can make more than the engine did, and 0 refines
+found a payment.
+`MTG_PAY_REFINE_NOTRADE_BOUND` (1dfd2bbd4, DEFAULT OFF) skips a no-trade refine when ceiling <= E and no face gains
+life or energy. It is not proven exact, because the table's measured `net` can under-credit a source. With `_DIAG=1`,
+gi4 had 210,824 eligible refines and 0 of them found a payment. With the lever on, gi4's refine time fell from 99.5 s
+to 7.6 s and the game from 249 s to 214 s (still T6), but **units changed** (361,016 to 449,792). The refine's
+verifies are priced work, so skipping them moves the search: this is a play change. gi13 is identical
+(2,877,732 units). The default is the USER's call and would need an A/B.
+
 ## State / next (2026-12-18 ~11:30 UTC)
 
 * [x] Census build + 32-worker census runs; (B) tutor data above.
