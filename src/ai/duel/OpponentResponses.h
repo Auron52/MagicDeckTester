@@ -21,6 +21,16 @@
 //      in the burn windows.
 //   4. FIREBREATHING BLOCKERS: after blockers, a blocking creature of ours with "{R}: +1/+0" (Scourge of Valkas,
 //      Inferno of the Star Mounts) pumps just enough to kill the attacker it blocks (every count when it shares it).
+//   5. COUNTERSPELLS AND THEIR KIN (WP10d; below).
+//   6. OUR OWN INSTANT-SPEED ACTIONS (WP-C2; OpponentResponses.cpp section 6 states windows, prunes and choices):
+//      CYCLING at the end step and after a cast of a spell that threatens our cycling-draw replacer (Unpredictable
+//      Cyclone's walk and free cast run in our own state; a free-cast Emrakul's extra turn is taken right after the
+//      other side's turn); INSTANT DRAWS AND TUTORS at the end step (Brainstorm, Brainsurge, Long-Term Plans; any
+//      instant draw_spell without a target or another resolution choice); a HORIZON LAND's draw at the end step
+//      (Waterlogged Grove); SINK INTO STUPOR's permanent mode after attackers and at the end step; a FLASH CREATURE
+//      (Vodalian Hexcatcher) after attackers (a blocker) and at the end step; and AETHER VIAL after a cast of a spell
+//      that threatens the Vial. A choice made while the action resolves (a put-back, the tutored card, a cycling
+//      scry, the free cast) is the driver's searched OwnerChoose (DuelResponse.h).
 //
 // THE PRUNES (provider restrictions, each stated where it is applied in OpponentResponses.cpp):
 //   * face damage only at the end step (the same damage earlier in the turn reaches the same total, and the end step
@@ -33,7 +43,11 @@
 //     same name (a sound dominance: the remaining lands are then a superset in untapped mana).
 // NOT OFFERED YET (WP10c's remaining list, reported): Vial / Soulstoke puts of a creature whose enter trigger acts on
 // the OTHER side (Skyclave Apparition, White Orchid Phantom, Fury, Foundation Breaker) or that copies (Phantasmal
-// Image); Searing Blaze; end-step tutors and digs; combat tricks (Swords to Plowshares, Invigorate, Heliod, Dina, Unexpectedly Absent).
+// Image), and a flash creature of either kind; Cyclone's free cast of a hit whose cast or enter trigger acts on the
+// other side (the Ulamogs) or carries its own resolution choice (declined to the bottom instead); the active side's
+// own cycling in answer to a response (a second cycle against a Force of Vigor at its cycle point); instant digs with
+// a look (Opt's scry, a cast_reorder) or a target; the split route's responder extra turn (in-process only);
+// Searing Blaze; combat tricks (Swords to Plowshares, Invigorate, Heliod, Dina, Unexpectedly Absent).
 #include "DuelResponse.h"
 
 #include <vector>
