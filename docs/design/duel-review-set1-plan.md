@@ -114,3 +114,13 @@ viewer from the primary checkout once everything has landed there, and give the 
 * Land holds: *"Can you give me an actual reason to hold lands beyond trying to fake out another deck? (cards in hand
   against counterspells, maybe holding keeping extra lands vs mass land destruction) I can't think of any. If not, why
   would we not want to try this?"* -> the EE land-drop prune is to be tried (P1 is that prune; its A/B is queued).
+* Orders: *"For an order I want a full list with one item per position always."*; *"Exactly, ties are broken my hand
+  order or something that isn't useful. We should do the tie breaking."* -> wip/duel-castorder (EE full order + drafts
+  for the four opponents).
+* EE order revision: *"We should include abilities in the list. (like Sterling Groves tutor and Parallax Wave) Also Force
+  of Vigor before Enchanted Evening makes no sense. we should be using it to destroy the best permanents when those are
+  cast together. Granted this will only rarely come up (hardcasting force on the same turn as Enchanted Evening) but we
+  should try to make it as correct as possible."*
+* *"we need to allow tutoring in the upkeep with Sterling Grove if we didn't have extra mana last turn."* and *"if we kill
+  the lands by casting an enchantment we must pull mana out of them first. So for example, Enchanted Evening + Calming
+  Verse should be allowed even if Opalescence is out, since we can float the mana."* -> wip/duel-ee-lockmana.
