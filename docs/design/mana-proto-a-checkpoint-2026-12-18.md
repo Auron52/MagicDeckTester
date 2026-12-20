@@ -1,4 +1,4 @@
-# Mana prototype A: running-work checkpoint (December 19, 22:15 UTC)
+# Mana prototype A: running-work checkpoint (December 20, 07:45 UTC)
 
 Owner: the mana-redesign Claude session. Evidence worktree `.claude/worktrees/mana-proto-a` (branch `wip/mana-proto-a-20261210`).
 Scratch `/workspaces/MagicDeckTester/build/scratch/mana-proto-a` (`$L`). Evidence dir
@@ -123,6 +123,20 @@ USER ruling 18 Dec: split the rollouts (`MTG_AUG_SPLIT_PLAYOUT=1`); the candidat
    - Most of S's later games (Hinata, Snow, BloodSun) are among the 20 that recover on inner10 (item 7), so **S10 is the decisive
      run**: it started 22:07 UTC (`$L/s10-p100-pooled`, DONE `$L/s10-p100-pooled.DONE`), ETA ~08:00 UTC Dec 20. Score with
      `CHECK_OUT=$L/s10-p100-pooled LABEL=S10 PREV=$E/psplit_p100_pooled/all-games.json.gz CLEAN_ORIG=$L/clean-orig-1550-1551`.
+
+10. **S10 DONE (07:23 UTC Dec 20), scored v2 vs clean originals (`$E/s10_p100_pooled/`). DECISIVE QUALITY RESULT:**
+   - Pooled per deck **9 better / 60 tie / 0 worse**; total **-201 turns** over 69,000 games (Elves -119, AA -46, EDF -21, Niv -5,
+     Bruna -4, Beasts -3, Fungus/StorageLands/TreasureHunt -1). Earlier 203, **later 3** (AA 1541948, Bruna 1544959, EDF 1545011, all
+     recovered above play settings, item 7). **No A-only fd.** 33 of 34 gains kept (lost BloodSun 1542373).
+   - The same-batch A-off arm (1542000, inner10) equals the archived original digest-for-digest (drift 0): no leak.
+   - S10 vs S: Hinata -9, Snow -5, others -1 (the leak losses fixed) but **Gods +13** (S's Gods gain came from the priced-meter leak
+     rolling passes back; Q lost it too).
+   - **COST: same-batch CPU +28.5%, units +10.1%** (clean A-off arm). Correction: S's "+13.4%" and Q's "+7.4%" were against
+     contaminated original arms that themselves ran +12.6%/+13.6% CPU; vs the clean arm S was +27.7%, Q +22.0%. So refusing most delta
+     walks (Q) saves only ~6 points: **most of A's cost is per-node, not the walks.** Per deck (1542000): BloodSun +15% (17% of the
+     delta), AA +251% (14%), EDF +91%, Gods +18%, Hinata +35%, Snow +32%, Cyclone +36%, MeliraPod +26%; broad, not one deck.
+   - Next: Profile build of `59f53dff` (payfix worktree, `build/Profile`) and a perf A-on vs A-off on a heavy deck to locate the
+     per-node cost; then the Dec 22 recommendation.
 
 ## Then
 - After S: archive, doc, push; d8/b0-recover S's later games not already replayed (≤6 workers; d8/b0 runs no rollouts and the
