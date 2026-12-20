@@ -1457,6 +1457,46 @@ End step 0:846K 1:7.08M 2:4.51M 3:1.28M 4:100K 5:953. Venser 0:16K 1:335K 2:1.23
 - end step {Acidic Slime, Thragtusk, wall} (61K): land destroy vs 5 life + a 3/3 Beast vs a card.
 Acidic Slime is in most of them; the USER ruled it a normal target ("let's keep it normal for the time being").
 
+#### Cache pricing (`MTG_LADDER_GATE_HIT_PRICE`): the six slower games and the two cost rises (perf 8)
+
+Single games on the fleet's own binary p6c (`build/scratch/flicker/p8/cp`, 1 thread each, cap 4; every budgeted
+ON/OFF pair reproduces the fleet's units). `MTG_P16_TRACE` gives each decision's passes.
+
+| game | OFF | ON | d8 b0 | first divergent decision |
+|---|---|---|---|---|
+| Flicker gi 58 (seed 2060) d3 b10 | 6 | 7 | **6** | T2 main 1 |
+| Flicker gi 58 d5 b20 | 6 | 7 | **6** | T2 main 1 (same) |
+| Keep Mana gi 33 | 5 | 6 | **5** | T1 main 1 |
+| Keep Mana gi 61 | 8 | no win | **8** | T2 main 1 |
+| Prevent Damage gi 38 | 7 | 8 | **7** | T2 main 1 |
+| Prevent Damage gi 94 | 5 | 6 | **5** | T1 main 1 |
+
+**All six recover at d8 b0** (pricing is inert there). **One root cause for all six:** the priced gate refuses the
+deep pass that OFF admitted, and that over-budget pass was the one that found the faster line. Flicker gi 58 T2 (limit
+9,000): OFF runs H1 19 and H2 19 units (both answered by the line cache), then H3 for 22,013 (2.4x the limit) and finds
+win turn 6. ON prices H2 at its stored cost (g2 = 4,804), projects H3 over budget, commits depth 2 (win 7) and plays
+only a land. Keep Mana gi 33 T1: OFF's H5 costs 53,004 (2.9x the 18,000 limit) and finds turn 5; ON (g4 = 1,416)
+refuses it. Prevent Damage gi 94 T1: OFF's H4 costs 94,021 (5.2x); ON (g3 = 2,626) refuses it and commits depth 1.
+So this is the budget-adherence trade the pricing makes by design, not a defect: the lost games are exactly the
+decisions where a 2-5x overrun paid. That is a USER decision (depth vs budget adherence).
+
+**Eldrazi Displacer Flicker (+47% units) is ONE decision, and it IS a defect.** gi 50 (seed 81051) carries +401K of the
+deck's +507K. Its T2 decision: OFF 45,881 units, ON 450,205 (25x the 18,000 limit). OFF: leafless probes P1 56, P2 56
+(cache-answered), P3 17,888, then the FIT pass at depth 1 (F1 27,881). ON: the priced gate (g2 = 5,609) refuses P3, so
+the FIT walk (`TurnSolver.cpp`, the `dpass` loop over `g_probe_cost` / `g_probe_leaves`) has only the cache-answered
+d1/d2 probe records, whose cost and leaf counts are near zero, estimates depth 2 as affordable and runs F2: 450,093
+units, overrun at the 25x proportional ceiling, rolled back. **The pricing fixed the ladder start gate but not the FIT
+walk's estimates, which are fooled by the same cache-answered passes.** Fix to propose: price the FIT walk's probe
+records the same way (stored computation cost), or admit a FIT depth only above a depth with a measured, non-cache
+probe. Blood Sun (+7%): gi 57 (seed 81058) carries +2.59M of +2.31M (others net negative); trace below.
+
+**Gate ratio 14.5x vs 8.14x: load, not a regression.** Hinata's gate job has the SAME digest and units in both runs
+(c35ca399, 10,070,460), yet ms/game fell 7.59 s -> 4.33 s (cpu 1,118,827 -> 649,113 ms: the thread-CPU clock inflates
+under SMT contention too). Flicker d5 b20 units fell 2.3% (31.68M -> 30.97M, perf 5/6 play changes) while its ms/game
+rose 3%. The units ratio is steady: 7.9x (perf 4) and 7.7x (fleet). The ms ratio swings with whatever shares the box
+with the Hinata games; the fleet pool ran Blood Sun, Eldrazi and the 9007 overflow replay at the same time. The "arms"
+are not the cause (Flicker's gate jobs carry no trial-changing flags).
+
 ## Approved deferrals
 
 USER 2026-12-19, verbatim: "3A. Those look good" -- group A of the Stage 6 deferral walk-through ("card text that does
