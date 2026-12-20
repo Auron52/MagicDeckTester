@@ -769,6 +769,30 @@ struct ReplayRec
 };
 thread_local ReplayRec* t_rec = nullptr;
 
+// WP-B 7 (review set 1): a board diff for the replay's end-step steps (log only). A permanent is keyed by controller
+// and card number; the other side's projections keep their " (opp)" names, so a line reads "leaves: Ghalta (opp)".
+struct BfKey { int ctrl; int num; std::string name; };
+static std::vector<BfKey> BfKeys(const GameState& s)
+{
+    std::vector<BfKey> v;
+    v.reserve(s.battlefield.size());
+    for (const Permanent& p : s.battlefield) { v.push_back(BfKey{ p.controller_index, p.card.m_number, p.card.m_name.str() }); }
+    return v;
+}
+static std::string BfDiffText(const std::vector<BfKey>& before, const std::vector<BfKey>& after)
+{
+    auto has = [](const std::vector<BfKey>& v, const BfKey& k)
+    { for (const BfKey& o : v) { if (o.ctrl == k.ctrl && o.num == k.num) { return true; } } return false; };
+    std::string left, entered;
+    for (const BfKey& k : before) { if (!has(after, k)) { left += (left.empty() ? "" : ", ") + k.name; } }
+    for (const BfKey& k : after) { if (!has(before, k)) { entered += (entered.empty() ? "" : ", ") + k.name; } }
+    if (left.empty() && entered.empty()) { return "no change"; }
+    std::string t;
+    if (!left.empty()) { t = "leaves: " + left; }
+    if (!entered.empty()) { t += (t.empty() ? "" : "; ") + std::string("enters: ") + entered; }
+    return t;
+}
+
 // The agreement metric's observer on a side's real logger (log only): the replay recorder's, then the side's decision
 // actions of the real game (g_real_resolution, as the recorder reads them).
 struct AgreeObsCtx { ReplayRec* rec = nullptr; std::vector<std::pair<int, std::string>>* acts = nullptr; };
@@ -3990,9 +4014,9 @@ bool SweepWindow(Side& X, bool own_end, int round, const DuelConfig& cfg, int gi
     else         { ++X.sw_opp_n; if (!sweep) { ++X.sw_opp_hold; } }
     if (cfg.log)
     {
-        std::fprintf(stderr, "[duel-resp] job=%s gi=%d by=%s round=%d %s end step sweep window: %s [keys %s: %s]\n",
-                     cfg.job, gi, X.cfg->name.c_str(), round, own_end ? "own" : "opponent's", sweep ? "sweep" : "hold",
-                     cands[0] ? "sweep,hold" : "hold,sweep", keys.c_str());
+        Trace("[duel-resp] job=%s gi=%d by=%s round=%d %s end step sweep window: %s [keys %s: %s]\n",
+              cfg.job, gi, X.cfg->name.c_str(), round, own_end ? "own" : "opponent's", sweep ? "sweep" : "hold",
+              cands[0] ? "sweep,hold" : "hold,sweep", keys.c_str());   // WP-B 7: also the replay step's "why"
     }
     return sweep;
 }
@@ -4340,22 +4364,50 @@ DuelResult RunDuel(const DuelConfig& cfg)
         Loop(pv2);
         std::vector<Msg> m2;
         std::vector<std::string> notes2;
+        std::vector<BfKey> s_before, s_after, o_before, o_after;   // the replay's board diffs (log only, rec set)
         S.thread.Run([&]
         {
             if (S.reads_lib) { CarryProjectedLibrary(S.st, pv2); }   // E8: a reader keeps its projected library
             const Given g2 = Project(S.st, pv2);
+            if (rec) { s_before = BfKeys(S.st); }
             DuelLifeScope life_rec(S.st);
             body();
+            if (rec) { s_after = BfKeys(S.st); }
             m2 = Diff(S.st, g2, S.cfg->channel, &notes2);
         });
         Loop(m2);
         ++S.sw_syncs;
+        // WP-B 7 (review set 1): THE SWEEP WINDOW AS A REPLAY STEP of S -- its decision line (SweepWindow's Trace, the
+        // step's "why") and what it did on S's board: the opponent creatures it exiled or returned and S's own blinks.
+        // Recorded on the calling thread with both side threads idle (ReplayRec's contract); log only.
+        if (rec)
+        {
+            // What crosses (m2, the Diff): a Wave cycle that re-exiles an already-exiled creature leaves S's board as it
+            // was, so the board diff alone would read "no change" for a sweep that did act.
+            std::string crossed;
+            for (const Msg& m : m2)
+            {
+                if (m.kind == MsgKind::Life) { continue; }
+                crossed += (crossed.empty() ? "" : ", ") + std::string(MsgKindName(m.kind))
+                         + (m.name.empty() ? std::string() : " " + m.name);
+            }
+            const std::string bd = BfDiffText(s_before, s_after);
+            std::string t = "end step sweep window: ";
+            if (crossed.empty() && bd == "no change") { t += "nothing done"; }
+            else
+            {
+                t += bd == "no change" ? std::string() : bd;
+                if (!crossed.empty()) { t += (bd == "no change" ? "" : "; ") + std::string("crosses: ") + crossed; }
+            }
+            rec->Step(S.idx, "END_STEP_ACTION", nullptr, t);
+        }
         std::vector<Msg> reply;
         std::vector<std::string> applied, bounced;
         const int s_life = S.st.players[0].life;
         O.thread.Run([&]
         {
-            const bool ch = Apply(O.st, m2, cfg.log ? &applied : nullptr, &reply, s_life);
+            if (rec) { o_before = BfKeys(O.st); }
+            const bool ch = Apply(O.st, m2, (cfg.log || rec) ? &applied : nullptr, &reply, s_life);
             for (const Msg& m : m2) { if (m.kind == MsgKind::Life && m.amount < 0) { O.dmg_in -= m.amount; } }
             if (!m2.empty() && (ch || !OnlyLifeEvents(m2))) { O.msgs_since_turn = true; }
             o_lost = Lost(O);
@@ -4364,6 +4416,20 @@ DuelResult RunDuel(const DuelConfig& cfg)
         const bool hopped = bounce(S, O, reply, bounced);
         s_lost = (hopped || HasLifeEvents(m2)) && Lost(S);
         o_lost = o_lost || ((hopped || HasLifeEvents(m2)) && Lost(O));
+        // WP-B 7: THE OTHER SIDE'S CONSEQUENCES as O's SYNC step -- the messages applied in O's real state, the replies,
+        // and O's own board change (a creature the Wave returned re-entering, what its enter trigger made).
+        if (rec && (!m2.empty() || hopped))
+        {
+            O.thread.Run([&] { o_after = BfKeys(O.st); });
+            std::string t;
+            for (const std::vector<std::string>* v : { &applied, &bounced })
+            { for (const std::string& m : *v) { t += (t.empty() ? "" : "; ") + m; } }
+            const std::string d = BfDiffText(o_before, o_after);
+            if (d != "no change") { t += (t.empty() ? "" : "; ") + std::string("board: ") + d; }
+            rec->phase[O.idx] = "SYNC";
+            rec->Step(O.idx, "SYNC", nullptr,
+                      t.empty() ? std::to_string(m2.size()) + " end-step message(s) from " + name(S) + " applied" : t);
+        }
         if (cfg.log)
         {
             for (const std::string& m : applied)
