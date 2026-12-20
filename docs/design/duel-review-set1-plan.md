@@ -1,0 +1,100 @@
+# Duel review set 1: merged fix plan (2026-12-20)
+
+Review set 1 (USER 2026-12-20): Enchanted Evening (side A) against Stompy Surprise, Merfolk, Unpredictable Cyclone and
+Burn. The goal, in the USER's words: *"make the engine truly play well on a smaller set of decks first and this will
+provide a foundation to build out the full set. While we are doing so we also want to consider some prunes to make it
+act smarter in general."*
+
+Sources: the four audits in `logs/duel/review-set1/{stompy,merfolk,cyclone,burn}-audit.md` (plus `spirits-partial.md`
+for when Spirits returns). Each was read against the set4 traces (commit 6817272e6) and re-checked at c40293560.
+
+## Verdicts
+
+None of the four matchups is ready for game review yet. EE's own lock play (Force of Vigor, the Wave + Opalescence
+loop, Enchanted Evening) is close to right. The opponents mostly still play like goldfish decks.
+
+| Matchup | What blocks review |
+|---|---|
+| Stompy | Terastodon cannot target EE's permanents; the MDFC land always pays life; the end-step Wave loop is missing from the viewer file |
+| Merfolk | Spreading Seas / Tide Shaper only ever hit Merfolk's own lands; neither side sees the other's visible instant-speed interaction |
+| Cyclone | Toxic Deluge not castable; no instant-speed cycling or draws; Remand never held up; Force of Vigor may target Emrakul |
+| Burn | Goblin Guide's reveal is a no-op; Burn plans into a face-up Wave; EE's own life is never priced; Burn's goldfish mulligans |
+
+## Work packages (no USER decision needed: completeness or rules correctness)
+
+Each is GENERAL (a reusable foundation) unless marked.
+
+* **WP-A: Model the defender's visible instant-speed interaction.** (Merfolk F2, Burn #2, Stompy e002.)
+  * The other side's permanents reach the search without their abilities (`DuelChannel.cpp:348-350`).
+  * At least a Parallax Wave with counters (and the Wave + Opalescence loop), Hexcatcher's tax, Vial puts and the
+    Force of Vigor pitch must be modelled.
+  * First step: the "this-turn kill" first-option commit is not trusted while the defender shows an untapped answer.
+  * USER ruling 2026-12-13: *"Yes, it should."* Adoption needs a paired A/B.
+* **WP-B: Small rules and engine fixes.**
+  * Force of Vigor's legality checks protection (Emrakul) (`SpellEffects.h:24058`).
+  * An MDFC land face with "pay N life" offers pay and tapped (`TurnSolver.cpp:111673`, fold `:109651`).
+  * Goblin Guide's reveal through a duel message to the owner's state.
+  * Root-cause the Wild Growth that was chosen but never cast after a mid-turn fetch (Burn e172 T1).
+  * Annihilator / edict candidates: the 24 cap, and the sound fold "sacrifice the host, keep the Aura" is never better
+    than the reverse. The value ORDER needs an A/B.
+  * Land-hate and islandize effects list the opponent's lands first (an ORDER), plus the sound fold "never islandize a
+    land that is already a basic Island". MER4 (Sprawl land first) is Merfolk's refinement and goes to the USER with
+    its numbers.
+  * The end-step sweep window (WP9) is written as viewer Steps (`DuelRunner.cpp:4044`); needed before any EE review.
+  * Stale card notes the viewer shows (Force of Vigor's pitch, Elderscale, Hornet Queen, Sterling Grove, Calming
+    Verse).
+* **WP-C1: Toxic Deluge.** Bring the implementation over from `origin/phase-1-2-deck-analyzer` (modelled since
+  2026-12-04), then WP13 (Cyclone casts it under USER ruling 2), then EE's `MassThreat` reader so the Wave can save
+  EE's creatures from it.
+* **WP-C2: Instant-speed actions of the non-active side** (card-driven, `OpponentResponses`):
+  * cycling at the end step and in response to removal;
+  * instant draws at the end step (Brainstorm, Brainsurge, Long-Term Plans);
+  * Sink into Stupor's permanent mode at the end step;
+  * Hexcatcher as a plain flash creature;
+  * Vial put in response to a spell;
+  * Waterlogged Grove's draw;
+  * Vial / Soulstoke puts of creatures with an enters trigger that acts on the other side (Spirits' main gap; Phantasmal
+    Image for Merfolk).
+* **Already running:** Terastodon's opposing targets (wip/duel-terastodon, including put paths and the EtbTrigger window
+  for put creatures). ST3 (adopted, wip/duel-stompy-st3 8121ac188; lands with the next batch). Threat tiers (4-arm A/B
+  vs Merfolk). Land-drop prune (census resuming, then A/B).
+
+## After the foundations (each needs an A/B; some need the USER)
+
+* **Value held interaction and resource denial in the own-turn search** (Cyclone's Remand, EE e017 holding Enchanted
+  Evening). Option (a) a plan-dependent opponent forecast; option (b) a reactive-reserve leaf term (heuristic, so
+  USER-owned). Large.
+* **Price own life against a life-pressure opponent** (Burn: 8 of 13 EE losses ended at 0 or -1). First a tie-break
+  among equal plans (an order); the two lossy prunes (shock only as an accelerant, keep the needed blocker) after data,
+  with the USER.
+* **EE valuation:** Oblivion Ring is worth the card it holds (today 0); the Wave's last counter is priced while it holds
+  opposing cards. A d8 b0 repro first (Merfolk e057 r5).
+
+## Waiting on the USER
+
+* **Burn's duel mulligans** (Burn audit Q1): (a) a DuelBase keep floor, (b) a duel keep table later, or (c) leave as is.
+  The default is (c) until the USER answers.
+* **EE's keep and bottoming** (deferred by the USER earlier): a reviewer will see one-land fives and bottomed
+  Opalescence / Enchanted Evening.
+* **Opponent-side rules, per deck:** MER4 (with its A/B), Cyclone's Remand rules (no self-Remand on a cantrip; Remand
+  ranks higher against lock decks), Burn's Volley hold vs a land wipe, Stompy's tutor pool (Terastodon vs Wave /
+  Opalescence / Evening; Hornet Queen vs animated attackers), the Terastodon "worth more than an Elephant" prune.
+* **Land-drop P2** (play the land before "do nothing more" is offered).
+
+## General prune candidates collected (proposals: each needs data and USER approval)
+
+From the audits' section 5 (details and risks there):
+* Stompy audit P1: when no line wins, "do nothing" must not beat free development (EE skipped T1 Wild Growth twice).
+* Stompy audit P2: removal never targets one's own permanent while an opposing target exists (declared own-use cases
+  excepted).
+* Stompy audit P3: pay life for an untapped land only when the mana is used this turn.
+* Stompy audit P4: a land-drop prune must allow holding an MDFC as a spell.
+* Cyclone audit: when sacrificing, give up an Aura before its host; sacrifice order by the owner's value; never spend
+  the last counter on one's own turn; a counter-target worth floor; cast-the-lock ordering for lock decks.
+* Burn audit G1-G6 and Merfolk audit G1-G7 (see the files).
+
+## Then
+
+Regenerate traced games at the new tip for the picks named in each audit (Stompy e002 e072 e098 e117; Merfolk e049 e057
+e173 e061; Cyclone e017 e105 e147 e117; Burn e196 e029 e186 e172), preferring deals where EE keeps seven. Restart the
+viewer from the primary checkout once everything has landed there, and give the USER curated links.
