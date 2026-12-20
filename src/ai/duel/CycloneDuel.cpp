@@ -1,6 +1,9 @@
 #include "CycloneDuel.h"
 // Unpredictable Cyclone duel overrides (see CycloneDuel.h). The out-of-line DuelName() anchors the class's vtable in this file.
 
+#include "../HeuristicArm.h"
+#include "../../cards/CardDatabase.h"
+#include "../../core/EnvFlags.h"
 #include "../../core/GameLogger.h"
 #include "../../core/SpellEffects.h"
 
@@ -139,4 +142,80 @@ void CycloneDuel::SweepXCandidates(const GameState& s, int controller, const Car
     if (keep.empty()) { return; }
     std::sort(keep.begin(), keep.end());
     xs = std::move(keep);
+}
+
+// ---- review set 1 WP-C1: THE DELUGE POWER READ (see CycloneDuel.h for the USER's words and the calibration) ---------
+CycloneDuel::DelugeRead CycloneDuel::ReadDelugePower(const GameState& s, int me, const duelprov::OpponentProfile& opp)
+{
+    DelugeRead r;
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index == me) { continue; }
+        if (p.card.IsLand()) { ++r.opp_mana; }
+        if (!p.card.IsCreature() && !p.is_animated) { continue; }
+        const int mv = std::max(1, p.card.m_mana_cost.ManaValue());
+        r.board += mv;
+        if (p.card.HasSupertype(Supertype::Legendary)) { r.board += mv + 2; }   // the lynchpin weight
+    }
+    r.opp_mana = std::max(1, r.opp_mana);
+    r.turns10 = 10 * r.board / r.opp_mana;
+    r.creature_cards = opp.creature_cards;
+    const bool creature_deck = r.creature_cards >= kCreatureDeckCards;
+    if (r.turns10 >= 20 || (creature_deck && r.turns10 >= 10)) { r.level = 2; }
+    else if (r.turns10 >= 10 || creature_deck)                { r.level = 1; }
+    return r;
+}
+
+namespace
+{
+// MTG_DUEL_DELUGE_FETCH (DEFAULT OFF; HeuristicArm.h): the Tarn doctrine's black target for a live Deluge.
+bool DelugeFetchOn()
+{
+    static const bool on = EnvOn("MTG_DUEL_DELUGE_FETCH");   // DEFAULT OFF; =1 -> the black target is admitted
+    return heurarm::Flag(heurarm::DUEL_DELUGE_FETCH, on);
+}
+bool DefMakesBlack(const CardDefinition& d)
+{
+    return std::find(d.params.produces.begin(), d.params.produces.end(), Color::Black) != d.params.produces.end();
+}
+}   // namespace
+
+// THE DUEL TARN DOCTRINE (MTG_DUEL_DELUGE_FETCH). The goldfish doctrine (CycloneProvider::FetchSearchCandidates: the
+// rule's pick, plus Xander's Lounge when the mana is idle) never looks at black, because the goldfish never casts Toxic
+// Deluge. e017 (review set 1, EE vs Cyclone, set-4 deal g19n): the T2 Tarn took Steam Vents over Watery Grave, no black
+// source ever followed, and Deluge sat uncastable in hand on T6-T7 against an Opalescence board until EE won on T9. The
+// duel variant ADMITS the first black-producing target of the doctrine's own ranking beside its answer when a Toxic
+// Deluge is in hand, no land we control or hold makes black, and the power read rates the Deluge live (level >= 1). A
+// restriction widened by one option; the search branches over the result (and WP21's ruled duel prune applies after it,
+// as for every duel fetch). The fetch-defer work (wip/duel-fetch-defer) does not reach this deck: its own doctrine
+// narrows first.
+std::vector<std::string> CycloneDuel::FetchSearchCandidates(const GameState& s, int controller, const CardParams& fetch_pp,
+                                                            const std::vector<std::string>& ranked) const
+{
+    std::vector<std::string> out = DuelBase<CycloneProvider>::FetchSearchCandidates(s, controller, fetch_pp, ranked);
+    if (!DelugeFetchOn() || ranked.size() <= out.size()) { return out; }
+    bool deluge = false;
+    for (const Card& c : s.players[static_cast<std::size_t>(controller)].hand)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        if (d == nullptr) { continue; }
+        if (d->params.pay_x_life_all_creatures_minus_x) { deluge = true; }
+        if (d->card.IsLand() && d->params.fetch_land_types.empty() && DefMakesBlack(*d)) { return out; }
+    }
+    if (!deluge) { return out; }
+    for (const Permanent& q : s.battlefield)
+    {
+        if (q.controller_index != controller || !q.card.IsLand()) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(q.card);
+        if (d != nullptr && d->params.fetch_land_types.empty() && DefMakesBlack(*d)) { return out; }
+    }
+    if (ReadDelugePower(s, controller, Opp()).level < 1) { return out; }
+    for (const std::string& nm : ranked)
+    {
+        const CardDefinition* d = CardDatabase::Instance().Lookup(nm);
+        if (d == nullptr || !DefMakesBlack(*d)) { continue; }
+        if (std::find(out.begin(), out.end(), nm) == out.end()) { out.push_back(nm); }
+        break;
+    }
+    return out;
 }
