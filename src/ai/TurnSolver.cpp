@@ -129318,6 +129318,12 @@ static std::vector<TurnSolver::Plan> MainPreparationPlans(const GameState& state
         else { plans.push_back(std::move(stub)); }
     };
     bool stop = false;
+    // The frontier cut needs a completed endpoint. A window opened on a non-empty stack has no base plans and
+    // must answer priority with a stub (SolveWithLookahead reads the list's first entry), so an overrun cannot
+    // end it empty: a 2026-12-20 trial that did crashed s2037 gi35 (SIGSEGV copying cands[0]), and ending it
+    // on one default endpoint would pick one option from several. Overrun work here is bounded one level up:
+    // FSLineWin stops scanning an overrun list (MTG_FS_OVERRUN_CUT), and these calls are small (< 200
+    // children each on gi35; the one larger call truncated).
     while (!pending.empty())
     {
         if (has_complete && budget && (budget->Exhausted() || budget->Overrun()))
@@ -144397,6 +144403,20 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
         // every candidate of a label ladder that was the 100 s an AccomplishedAlchemist label game spent
         // after its cap had fired (2026-10-21). Always false unless a ceiling or a cap is armed.
         if (gamework::Abandoned()) { ++g_fs_trunc_events; break; }
+        // ...and the same for an OVERRUN pass (MTG_FS_OVERRUN_CUT, default ON; =0 restores the full scan). Once
+        // budget->Overrun() holds (the ladder's 25x pass guard, a crossing-pass ceiling, the decision-work or
+        // priced ceiling), every remaining child returns at its entry guard, so the rest of the list only pays
+        // applies -- and a Triple Triad apply re-solves its preparation stub (PrepPlyMerge / a breakpoint
+        // SolveWithLookahead -> MainPreparationPlans) before that guard. s2037 gi35 (payer off, d5 b20) T8: an
+        // FSLineWin root of 33.5M (lazy) candidates kept applying after the pass overran, 627M units and
+        // 12,676 s for one decision. The pass is rolled back by its ladder anyway; what the cut gives up is a
+        // later candidate whose APPLY alone wins (the ladder's anytime rescue). Finite budgets only: Overrun()
+        // never holds at an unlimited one, so nothing becomes unfindable there.
+        {
+            static const bool s_fs_overrun_cut = EnvOn("MTG_FS_OVERRUN_CUT", true);
+            if (s_fs_overrun_cut && budget != nullptr && !budget->Unlimited() && budget->Overrun())
+            { ++g_fs_trunc_events; break; }
+        }
         // COUNTERFACTUAL PIN (MTG_FORCE_T1_LAND=<name>, diagnosis only, unset = byte-identical):
         // at the REAL turn-1 root, keep only plans whose land drop is the named land. Exists to
         // measure a land-sequencing counterfactual (EDF s1: T1 Conservatory-vs-Aether Hub) with
