@@ -47110,6 +47110,11 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                     && ResolveProvider(state).UsesLandAuraHostHeuristic())
                 { aura_hosts = PickLandAuraHosts(state, aura_hosts, def); }
             }
+            // WP-B item 6 (duel review set 1, merfolk audit F1): an islandize Aura's hosts (Spreading Seas) list the
+            // opponent's lands first on a duel side (LandHateOpposingFirst; an ORDER, every host stays a variant).
+            // Never under human play (the viewer's order is the battlefield's).
+            if (def.params.is_land_aura && def.params.land_aura_sets_island && !HumanPlayActive())
+            { OrderLandHateHosts(state, state.active_player_index, aura_hosts); }
             // SAME-TURN KAROO HOST (Bruna sweep D, seed 77001 T2). On the deferred-karoo branch the
             // karoo is not on the battlefield at enumeration (the apply plays it after the casts), so
             // "Wild Growth -> the Azorius Chancery played this turn" was inexpressible at any budget:
@@ -47278,9 +47283,24 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                 {
                     // Human play sees every rules-legal land target. Only a deck provider
                     // may narrow the autonomous choice (Merfolk needs one opponent Island).
-                    const std::vector<int> targets = HumanPlayActive()
+                    std::vector<int> targets = HumanPlayActive()
                         ? GenericProvider().KickedIslandizeTargets(state, state.active_player_index)
                         : ResolveProvider(state).KickedIslandizeTargets(state, state.active_player_index);
+                    if (!HumanPlayActive())
+                    {
+                        // WP-B item 6. THE NO-OP FOLD (SOUND, default ON, no lever: CLAUDE.md "collapse wasted search"):
+                        // islandizing a basic Island changes nothing (IslandizeIsNoOp), and the land is this trigger's
+                        // only content, so that kicked cast reaches the board the plain cast reaches for {1} more --
+                        // dominated; the plain cast is enumerated below. (e173 r3: a kicked Tide Shaper islandized
+                        // Merfolk's own basic Island.) Then the ORDER: opposing lands first on a duel side.
+                        targets.erase(std::remove_if(targets.begin(), targets.end(), [&](int n)
+                                      {
+                                          for (const Permanent& p : state.battlefield)
+                                          { if (n != 0 && p.card.m_number == n) { return IslandizeIsNoOp(p); } }
+                                          return false;
+                                      }), targets.end());
+                        OrderLandHateHosts(state, state.active_player_index, targets);
+                    }
                     for (int target : targets)
                     {
                         Action v = a;

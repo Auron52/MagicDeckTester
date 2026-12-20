@@ -5636,6 +5636,14 @@ public:
     // card the deck's provider names as a lock or combo piece", round-2 Q1 default). Read only from the deck's duel
     // class at duel setup; never in play. Default false.
     virtual bool IsLockOrComboPiece(const CardDefinition&) const { return false; }
+    // LAND HATE, OPPOSING LANDS FIRST (WP-B item 6, duel review set 1, merfolk audit F1): an islandize effect's land
+    // targets (Spreading Seas' host, a kicked Tide Shaper's land) list the OPPONENT's lands before our own
+    // (OrderLandHateHosts, SpellEffects.h). An ORDER only -- every legal target stays a searched variant; it decides
+    // only which of two equally scored lines is found first. DuelBase: true (a real opponent's lands are the effect's
+    // point: 59/59 Seas casts and 8/8 kicked Shapers in the set-4 corpus hit Merfolk's OWN land, in battlefield order).
+    // Default false: goldfish order unchanged. A deck refinement (MER4, IslandizeHostOrder on wip/duel-threat-tiers)
+    // runs AFTER this partition and keeps it (a stable reorder of the opposing lands).
+    virtual bool LandHateOpposingFirst(const GameState&) const { return false; }
 
     // ---- the duel switches that move INTO DuelBase (duel-provider.md B.1). Today they are thread-locals set by
     // DuelRunner (core/DuelHooks.h) and read at their engine / channel sites; DuelBase answers from the same

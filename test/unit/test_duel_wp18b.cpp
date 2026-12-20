@@ -236,3 +236,72 @@ TEST_CASE("WP19d Critter Lifegain duel: Heliod's lifelink target is searched ove
         CHECK(granted == 12);
     }
 }
+
+// WP-B item 6 (duel review set 1, merfolk audit F1 / G2). On a duel side an islandize effect's land targets list the
+// OPPONENT's lands first (an ORDER: every target stays offered), and a kicked Tide Shaper never islandizes a basic Island
+// (the SOUND no-op fold: that kicked cast reaches the plain cast's board for {1} more). Goldfish: no reorder.
+TEST_CASE("WP-B 6: land hate lists opposing lands first; a kicked Tide Shaper never islandizes a basic Island")
+{
+    EnsureCardsLoadedW18();
+    const MerfolkProvider gold;
+    const MerfolkDuel duel(duelprov::OpponentProfile{});
+    GameState s = BaseW();
+    const int i1 = PutW(s, "Island", 0, 1);
+    PutW(s, "Island", 0, 2);
+    PutW(s, "Forest", 0, 3);
+    const int of = PutW(s, "Forest", 1, kProj + 1);
+    PutW(s, "Snow-Covered Island", 1, kProj + 5);
+    CHECK(IslandizeIsNoOp(s.battlefield[static_cast<std::size_t>(i1)]));
+    CHECK(IslandizeIsNoOp(s.battlefield.back()));                              // snow: still only an Island
+    CHECK_FALSE(IslandizeIsNoOp(s.battlefield[static_cast<std::size_t>(of)]));
+    {   // the order
+        std::vector<int> v{ 1, 3, kProj + 1, 2, kProj + 5 };
+        s.m_provider = &gold;
+        OrderLandHateHosts(s, 0, v);
+        CHECK(v == std::vector<int>{ 1, 3, kProj + 1, 2, kProj + 5 });       // goldfish: untouched
+        s.m_provider = &duel;
+        OrderLandHateHosts(s, 0, v);
+        CHECK(v == std::vector<int>{ kProj + 1, kProj + 5, 1, 3, 2 });       // stable within each side
+    }
+    {   // the enumeration: a kicked Tide Shaper with {U}{U}{G} up targets the opposing Forest and our Forest, never an
+        // Island; the opposing Forest comes first; the plain cast is still offered
+        s.m_provider = &duel;
+        s.players[0].hand.push_back(CardW("Tide Shaper", 50));
+        for (int k = 0; k < 5; ++k) { s.players[0].library.push_back(CardW("Island", 60 + k)); }
+        std::vector<int> kicked_targets;
+        bool plain = false;
+        for (const TurnSolver::Plan& p : TurnSolver::EnumerateMainPlans(s, /*is_pre_combat=*/true))
+        {
+            for (const Action& a : p.actions)
+            {
+                if (a.card_name.str() != "Tide Shaper" && a.card_name.str().rfind("Tide Shaper", 0) != 0) { continue; }
+                if (a.kicked)
+                {
+                    if (std::find(kicked_targets.begin(), kicked_targets.end(), a.enchant_target) == kicked_targets.end())
+                    { kicked_targets.push_back(a.enchant_target); }
+                }
+                else { plain = true; }
+            }
+        }
+        CHECK(plain);
+        // What item 6 changes: no basic Island is a kicked target (ours 1, 2 or the opposing Snow-Covered Island), and
+        // the opposing Forest is offered first. (Our own Forest 3 is not a plan-level kicked target here: the provider
+        // lists it -- MerfolkDuel's set -- but no plan of this fixture carries it; that is outside item 6.)
+        std::string seen;
+        for (int t : kicked_targets) { seen += std::to_string(t) + " "; }
+        INFO("kicked targets in order: ", seen);
+        REQUIRE_FALSE(kicked_targets.empty());
+        CHECK(kicked_targets.front() == kProj + 1);
+        for (int t : kicked_targets) { CHECK((t != 1 && t != 2 && t != kProj + 5)); }
+        // The provider's own list still holds every non-Island land, opposing first after the fold + order.
+        std::vector<int> listed = duel.KickedIslandizeTargets(s, 0);
+        listed.erase(std::remove_if(listed.begin(), listed.end(), [&](int n)
+                     {
+                         for (const Permanent& p : s.battlefield)
+                         { if (n != 0 && p.card.m_number == n) { return IslandizeIsNoOp(p); } }
+                         return false;
+                     }), listed.end());
+        OrderLandHateHosts(s, 0, listed);
+        CHECK(listed == std::vector<int>{ kProj + 1, 3 });
+    }
+}

@@ -59,6 +59,9 @@ public:
     // dominance PRUNE (MTG_DOM_PRUNE, default off) never drops a sibling on a duel side, even when the flag is set.
     bool DominancePruneSound() const override { return false; }
     //
+    // WP-B item 6: an islandize effect's land targets list the opponent's lands first (DecisionProvider.h; an ORDER).
+    bool LandHateOpposingFirst(const GameState&) const override { return true; }
+    //
     // R2-49: WHICH opposing permanent a targeted ETB removal takes (Shriekmaw, Acidic Slime, Foundation Breaker, Skyclave
     // Apparition) is a real decision against a real opponent, so it is SEARCHED: each opposing legal target is a cast
     // variant (TurnSolver's opposing-ETB-target post-pass, in OpponentTargetOrder's order). The unpinned resolution pick
