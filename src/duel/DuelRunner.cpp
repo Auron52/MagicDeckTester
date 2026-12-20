@@ -233,6 +233,11 @@ struct RespCtx
     int fc_n = 0;                      // the current window's candidate bound (FovForecastMs)
     struct PitchMemo { std::vector<int> key; int pick = 0; int ties = 0; };
     std::vector<PitchMemo> pitch_memo;
+    // WP-C2 (duelresp::OwnerChoose, DuelResponse.h): the responder's choices at resolution, SEARCHED (OwnerPick) and
+    // memoised for the turn so every reconstruction of Y's state agrees with the real application. owner_search =
+    // false only on the window scorer's own copy (FovForecast), whose leaf plays the provider's default.
+    bool owner_search = true;
+    mutable std::vector<PitchMemo> owner_memo;
     long long fov_cpu_x_us = 0, fov_cpu_y_us = 0, fov_cpu_pitch_us = 0;   // instrumentation: the scorer's CPU by part
     // what Y did
     int wave_spent = 0;
@@ -932,6 +937,8 @@ std::vector<LeafWave> RespLeafWaves(const GameState& s, const RespCtx& r)
 FovScore FovForecast(RespCtx& r, GameState& probe, int resume, bool cast, int det, bool combat_probe);
 // The searched pitch (SearchPitch) for Y's state `st` and candidates, memoised per turn in r.pitch_memo.
 int FovPitch(RespCtx& r, const GameState& st, const std::vector<int>& cands);
+// WP-C2: the responder's choice at resolution (duelresp::OwnerChoose), SEARCHED and memoised (defined after SearchPitch).
+int OwnerPick(const RespCtx& r, const GameState& st, const duelresp::OwnerChoice& c);
 std::vector<int> PitchKey(const GameState& st, const std::vector<int>& cands);
 long long PitchRes(const GameState& g);
 RespCtx::OwnerPay FovCostOp(RespCtx& r, int card, bool pitched);
@@ -1945,6 +1952,12 @@ bool ApplyResponses(GameState& st, const RespCtx& r,
                     const std::function<int(const GameState&, const std::vector<int>&)>& choose_pitch)
 {
     bool changed = false;
+    // WP-C2: a choice an action makes while it resolves in Y's state (Brainstorm's put-back, a cycling scry, Cyclone's
+    // free cast) is SEARCHED here (OwnerPick, memoised for the turn); the scorer's leaf copy (owner_search false) plays
+    // the provider's default instead (DuelResponse.h OwnerChoice).
+    duelresp::OwnerChooser chooser;
+    if (r.owner_search) { chooser = [&r](const GameState& g, const duelresp::OwnerChoice& c) { return OwnerPick(r, g, c); }; }
+    const duelresp::OwnerChooserScope owner_scope(r.owner_search ? &chooser : nullptr);
     // Generic actions and Force costs are in their actual order among Wave exiles (owner_ops_at).
     // An operation without a position runs after all exiles, as before.
     std::size_t op = 0;
@@ -3166,6 +3179,7 @@ FovScore FovForecast(RespCtx& r, GameState& probe, int resume, bool cast, int de
     const SideConfig& yc = *r.y_cfg;
     const int gi = r.gi;
     RespCtx pay;
+    pay.owner_search = false;   // WP-C2: the leaf's own resolution choices are the playout's (provider default)
     pay.wave_spent = r.wave_spent;
     pay.wave_ex = r.wave_ex;
     if (combat_probe)
@@ -3209,6 +3223,7 @@ FovScore FovForecast(RespCtx& r, GameState& probe, int resume, bool cast, int de
     Capture xcap, ycap;
     int y_lost = 0, won = 0;
     bool stop = false;
+    bool y_gained_extra = false;   // WP-C2: Y's first forecast ply is two turns (the gained extra turn, then its own)
     long long xcpu = 0, ycpu = 0;
     // E8 (RespCtx::x_reads_lib / y_reads_lib): a side's view of the other carries the other's library, hidden as the
     // real exchange hides it (HiddenLibrary: the owner's hand and library pooled and shuffled, the hand's share drawn),
@@ -3279,6 +3294,7 @@ FovScore FovForecast(RespCtx& r, GameState& probe, int resume, bool cast, int de
         if (yc.nc) { NcBlind(yc, *ys, FovDetSeed(r.win_seed, det) ^ 0x5953454544ull); }
         (void)ApplyResponses(*ys, pay, [&r](const GameState& s, const std::vector<int>& cands)
                              { return FovPitch(r, s, cands); });
+        y_gained_extra = ys->NextExtraTurnIsOurs();   // WP-C2: a response gave Y an extra turn (see below)
         Apply(*ys, msgs);
         if (!yc.nc) { ys->players[0].library.Shuffle(FovDetSeed(r.win_seed, det) ^ 0x5953454544ull); }
         yai.emplace(*r.y_ai);
@@ -3306,6 +3322,14 @@ FovScore FovForecast(RespCtx& r, GameState& probe, int resume, bool cast, int de
             yai->DropCommittedLineForCtrlInject();   // the other side acted since any line was committed
             ye->RunDuelTurn(*ys);
             ys->proven_no_win = false;
+            // WP-C2: the extra turn a response of this window gave Y (Emrakul cast for free at X's end step) is taken
+            // right after X's turn, as the real round loop does; the ply then holds both of Y's turns.
+            if (k == 0 && y_gained_extra && !SideLost(*ys) && !OpponentHasLost(*ys) && !gamework::Abandoned())
+            {
+                yai->DropCommittedLineForCtrlInject();
+                ye->RunDuelTurn(*ys);
+                ys->proven_no_win = false;
+            }
             msgs = Diff(*ys, yg, yc.channel);
             yv = Snapshot(*ys);
             with_lib(yv, *ys, r.x_reads_lib, 2 * k + 1);
@@ -3493,10 +3517,14 @@ long long PitchRes(const GameState& g)
     }
     return res + static_cast<long long>(g.players[0].hand.size());
 }
-int SearchPitch(const SideConfig& ycfg, const AIEngine& yai, const GameState& st, const std::vector<int>& cands,
-                std::uint64_t seed, long long abandon_units, int gi, bool pitch_res, int& pitch_ties, long long& cpu_us)
+// THE SEARCHED CHOICE AMONG VARIANTS OF Y'S STATE (the pitch search, generalised for WP-C2's resolution choices): each
+// variant `apply(g, i)` of a copy of `st`, i = 0..n-1, played forward kPitchTurns turns by a copy of Y's engine and
+// scored as the pitch is. Returns the best index (ties keep the lower one: the provider's order).
+int SearchVariants(const SideConfig& ycfg, const AIEngine& yai, const GameState& st, int n,
+                   const std::function<void(GameState&, int)>& apply, std::uint64_t seed, long long abandon_units,
+                   int gi, bool pitch_res, int& pitch_ties, long long& cpu_us)
 {
-    int best_card = cands.empty() ? 0 : cands[0];
+    int best_idx = 0;
     PooledThread f;
     f.Run([&]
     {
@@ -3512,17 +3540,11 @@ int SearchPitch(const SideConfig& ycfg, const AIEngine& yai, const GameState& st
         int best_alive = 0;
         long long best_res = 0;
         LeafScore best;
-        for (int cand : cands)
+        for (int ci = 0; ci < n; ++ci)
         {
             GameState g = st;
             Player& me = g.players[0];
-            for (std::size_t i = 0; i < me.hand.size(); ++i)
-            {
-                if (me.hand[i].m_number != cand) { continue; }
-                g.exile.push_back(me.hand[i]);
-                me.hand.erase(me.hand.begin() + static_cast<std::ptrdiff_t>(i));
-                break;
-            }
+            apply(g, ci);
             if (ycfg.nc) { NcBlind(ycfg, g, seed); }   // NC: sample the unknown order, keep what Y knows
             else         { me.library.Shuffle(seed); }
             AIEngine ai(yai);
@@ -3565,12 +3587,29 @@ int SearchPitch(const SideConfig& ycfg, const AIEngine& yai, const GameState& st
                              || (alive == best_alive && (won > best_won || (won == best_won
                                  && (best < sc || (tie_leaf && res > best_res)))));
             if (have && alive == best_alive && won == best_won && tie_leaf) { ++pitch_ties; }
-            if (better) { have = true; best_alive = alive; best_won = won; best = sc; best_card = cand; best_res = res; }
+            if (better) { have = true; best_alive = alive; best_won = won; best = sc; best_idx = ci; best_res = res; }
         }
         TurnSolver::ClearPerGameCaches();
         cpu_us = ThisThreadCpuUs() - c0;
     });
-    return best_card;
+    return best_idx;
+}
+
+int SearchPitch(const SideConfig& ycfg, const AIEngine& yai, const GameState& st, const std::vector<int>& cands,
+                std::uint64_t seed, long long abandon_units, int gi, bool pitch_res, int& pitch_ties, long long& cpu_us)
+{
+    const int k = SearchVariants(ycfg, yai, st, static_cast<int>(cands.size()), [&cands](GameState& g, int i)
+    {
+        Player& me = g.players[0];
+        for (std::size_t h = 0; h < me.hand.size(); ++h)
+        {
+            if (me.hand[h].m_number != cands[static_cast<std::size_t>(i)]) { continue; }
+            g.exile.push_back(me.hand[h]);
+            me.hand.erase(me.hand.begin() + static_cast<std::ptrdiff_t>(h));
+            break;
+        }
+    }, seed, abandon_units, gi, pitch_res, pitch_ties, cpu_us);
+    return cands.empty() ? 0 : cands[static_cast<std::size_t>(k)];
 }
 
 std::vector<int> PitchKey(const GameState& st, const std::vector<int>& cands)
@@ -3598,6 +3637,51 @@ int FovPitch(RespCtx& r, const GameState& st, const std::vector<int>& cands)
     r.pitch_memo.push_back(RespCtx::PitchMemo{ key, pick, ties });
     r.fov_cpu_us += pc;
     r.fov_cpu_pitch_us += pc;
+    return pick;
+}
+
+// WP-C2: the responder's choice at resolution (duelresp::OwnerChoose; DuelResponse.h OwnerChoice), keyed on Y's hand,
+// library top, battlefield and the choice, memoised for the turn (every reconstruction of Y's state within the turn and
+// the real application then agree). A human responder is asked; otherwise SearchVariants over the candidates with Y's
+// engine copy (r.y_ai, X's turn start) at Y's model settings. Without an engine copy: candidate 0.
+int OwnerPick(const RespCtx& r, const GameState& st, const duelresp::OwnerChoice& c)
+{
+    std::vector<int> key;
+    for (const Card& h : st.players[0].hand) { key.push_back(h.m_number); }
+    key.push_back(-1);
+    const std::size_t top = std::min<std::size_t>(st.players[0].library.size(), 16);
+    for (std::size_t i = 0; i < top; ++i) { key.push_back(st.players[0].library[i].m_number); }
+    key.push_back(-2);
+    for (const Permanent& p : st.battlefield)
+    { if (p.controller_index == 0) { key.push_back(p.card.m_number * 2 + (p.tapped ? 1 : 0)); } }
+    key.push_back(-3);
+    key.push_back(c.n);
+    for (char ch : c.what) { key.push_back(static_cast<int>(ch)); }
+    for (const RespCtx::PitchMemo& m : r.owner_memo) { if (m.key == key) { return m.pick; } }
+    int pick = 0, ties = 0;
+    if (HumanSide* const human = HumanResponder(&r))
+    {
+        HumanAsk a;
+        a.type = "duel_owner_choice";
+        a.prompt = c.what + ": which?";
+        for (int i = 0; i < c.n; ++i)
+        { a.options.push_back(HumanOption{ c.describe ? c.describe(i) : std::to_string(i), {} }); }
+        pick = std::clamp(human->Ask(a), 0, c.n - 1);
+    }
+    else if (r.y_cfg != nullptr && r.y_ai)
+    {
+        long long pc = 0;
+        pick = SearchVariants(*r.y_cfg, *r.y_ai, st, c.n, c.apply, r.seed ^ 0x4F574E4552ull
+                              ^ (static_cast<std::uint64_t>(r.round) << 20), r.abandon_units, r.gi, r.y_cfg->pitch_res,
+                              ties, pc);
+        const_cast<RespCtx&>(r).fov_cpu_us += pc;   // instrumentation only (the scorer's CPU booked to Y)
+    }
+    if (r.log)
+    {
+        Trace("[duel-resp] job=%s gi=%d resolution choice %s: %s (of %d)\n", r.job, r.gi, c.what.c_str(),
+              c.describe ? c.describe(pick).c_str() : std::to_string(pick).c_str(), c.n);
+    }
+    r.owner_memo.push_back(RespCtx::PitchMemo{ key, pick, ties });
     return pick;
 }
 
@@ -4963,6 +5047,19 @@ DuelResult RunDuel(const DuelConfig& cfg)
                 ++X.extra_turns;
                 if (cfg.log)
                 { Trace("[duel-turn] job=%s gi=%d round=%d side=%s takes an extra turn\n", cfg.job, gi, round, name(X)); }
+            }
+            // WP-C2: an extra turn the OTHER side gained on X's turn (Emrakul, the Aeons Torn cast for free by an
+            // Unpredictable Cyclone walk at X's end step, OpponentResponses.cpp section 6): Y takes it right after X's
+            // turn (CR 500.7: the most recently created extra turn first, so before X's own), then its normal turn. Y's
+            // state holds it as its own pending extra turn, consumed by Y's engine at that turn's start (the round does
+            // not advance, as for X's above). No response queues one in a game without such a card: inert there.
+            if (Y.st.NextExtraTurnIsOurs() && !Y.st.TurnSeqCapped(cfg.max_turns))
+            {
+                order.insert(order.begin() + static_cast<std::ptrdiff_t>(oi) + 1, &Y);
+                ++Y.extra_turns;
+                if (cfg.log)
+                { Trace("[duel-turn] job=%s gi=%d round=%d side=%s takes an extra turn (gained on the other side's turn)\n",
+                        cfg.job, gi, round, name(Y)); }
             }
         }
     }

@@ -82,6 +82,47 @@ struct Option
     std::vector<int> drop_spell_targets;
 };
 
+// THE RESPONDER'S CHOICES AT RESOLUTION (WP-C2; docs/design/duel-review-set1-plan.md). Some actions carry a decision
+// that the rules make WHILE they resolve, after information the window did not have: Brainstorm's put-back (after the
+// three draws), Long-Term Plans' card, the Curator of Mysteries scry before a cycling draw, Unpredictable Cyclone's
+// "you may cast" of the walk's hit. Such an action's `pay` asks OwnerChoose with the number of candidates and a closure
+// applying candidate i to a state; whoever runs the pay decides how the candidate is chosen:
+//   * the driver's REAL application of the responder's actions (and every reconstruction of "the responder's state now"
+//     within the turn) installs a SEARCHED chooser (DuelRunner: each candidate applied to a copy and played forward by
+//     the responder's engine, scored as the Force of Vigor pitch is; memoised for the turn, so every reconstruction
+//     agrees with the real one);
+//   * a human responder is asked (decision type duel_owner_choice);
+//   * with no chooser installed -- the menu's own dry run (which only learns what the action taps) and the window
+//     scorer's forecast (FovForecast: the leaf's playout, beyond the window search's horizon) -- candidate 0, the
+//     provider's default, is the playout policy.
+// The choice never changes what the OTHER side sees during the window (an option whose choice would reach the active
+// state leaves its `resolve` empty: what it put onto our battlefield reaches the other side through the channel at the
+// end of the turn), so the real choice and the scorer's default cannot disagree about the active state.
+struct OwnerChoice
+{
+    std::string what;                                   // "Brainstorm put-back", "Cyclone free cast", ... (log / human)
+    int n = 0;                                          // the candidates, 0..n-1 (0 = the provider's default)
+    std::function<void(GameState& own, int i)> apply;   // candidate i, applied to the responder's state (player 0)
+    std::function<std::string(int i)> describe;         // candidate i, for a human and the log
+};
+using OwnerChooser = std::function<int(const GameState& own, const OwnerChoice& c)>;
+inline thread_local const OwnerChooser* t_owner_chooser = nullptr;
+struct OwnerChooserScope
+{
+    const OwnerChooser* prev;
+    explicit OwnerChooserScope(const OwnerChooser* c) : prev(t_owner_chooser) { t_owner_chooser = c; }
+    ~OwnerChooserScope() { t_owner_chooser = prev; }
+    OwnerChooserScope(const OwnerChooserScope&) = delete;
+    OwnerChooserScope& operator=(const OwnerChooserScope&) = delete;
+};
+// The candidate `pay` applies (see above). Never out of range.
+inline int OwnerChoose(const GameState& own, const OwnerChoice& c)
+{
+    if (c.n <= 1 || t_owner_chooser == nullptr || !*t_owner_chooser) { return 0; }
+    const int k = (*t_owner_chooser)(own, c);
+    return k < 0 ? 0 : (k >= c.n ? c.n - 1 : k);
+}
+
 // The window a responder's menu is asked for.
 struct MenuCtx
 {

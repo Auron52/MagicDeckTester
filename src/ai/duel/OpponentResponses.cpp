@@ -12,6 +12,7 @@
 // What it does to our projections (a death, a sacrifice) and to our life crosses back through the channel's Diff; the
 // driver adds a put's new projection to X's baseline (RespCtx::added_perms) so it is tracked like any other.
 #include "../../cards/CardDatabase.h"
+#include "../../core/EffectHandler.h"
 #include "../../core/SpellEffects.h"
 #include "../../duel/DuelChannel.h"
 #include "../DecisionProviders.h"
@@ -375,6 +376,9 @@ void SacrificeOwn(GameState& g, int number)
     if (i >= 0 && g.battlefield[static_cast<std::size_t>(i)].controller_index == 0) { SacrificePermanentAt(g, 0, i); }
 }
 
+// WP-C2 (section 6): does X's spell on the stack threaten our permanent `num`?
+bool SpellThreatens(const duelresp::MenuCtx& c, int num);
+
 // ---- 1. Aether Vial / Soulstoke puts --------------------------------------------------------------------------------
 void PutOptions(const duelresp::MenuCtx& c, const std::vector<int>& unusable, std::vector<Option>& out)
 {
@@ -385,16 +389,19 @@ void PutOptions(const duelresp::MenuCtx& c, const std::vector<int>& unusable, st
     if (c.site != nullptr && c.site->blocks != nullptr)
     { for (const auto& row : *c.site->blocks) { if (!row.empty()) { we_blocked = true; } } }
     // Which windows a put is offered in (OpponentResponses.h): after attackers only as a blocker (X attacked); after
-    // blockers only a lord, when we blocked; always at the end step. Never at begin-combat or after a cast.
+    // blockers only a lord, when we blocked; always at the end step; after a cast only when the spell threatens the
+    // Vial (WP-C2: put the creature while the Vial is still there). Never at begin-combat.
     const bool vial_window = (c.window == Window::AfterAttackers && attacked)
-                          || (c.window == Window::AfterBlockers && we_blocked) || c.window == Window::EndStep;
+                          || (c.window == Window::AfterBlockers && we_blocked) || c.window == Window::EndStep
+                          || c.window == Window::AfterCast;
     std::vector<int> vial_levels;   // charge counter levels already offered (two untapped Vials at one level: identical)
     for (const Permanent& v : own.battlefield)
     {
         if (v.controller_index != 0 || v.tapped) { continue; }
         if (std::find(unusable.begin(), unusable.end(), v.card.m_number) != unusable.end()) { continue; }
         const CardDefinition* vd = Def(v.card);
-        if (IsVial(v, vd) && vial_window)
+        if (IsVial(v, vd) && vial_window
+            && (c.window != Window::AfterCast || SpellThreatens(c, v.card.m_number)))
         {
             const int k = v.charge_counters;
             if (k < 0 || std::find(vial_levels.begin(), vial_levels.end(), k) != vial_levels.end()) { continue; }
@@ -1171,6 +1178,459 @@ void AnswerOptions(const duelresp::CounterCtx& c, std::vector<Option>& out)
     }
 }
 
+// ---- 6. INSTANT-SPEED ACTIONS OF OUR OWN (WP-C2; docs/design/duel-review-set1-plan.md, the review-set-1 audits) -------
+// What the non-active side does at instant speed that is not an answer to a spell: cycling, instant draws and tutors,
+// a Horizon land's draw, Sink into Stupor's permanent mode, a flash creature, and an Aether Vial put in response to a
+// spell that would remove the Vial. Each is a SEARCHED option beside pass (the driver always offers pass, which wins
+// every tie). Card-driven: read from cards.json params (and the Flash keyword), so every deck holding such a card gains
+// it.
+// THE WINDOWS (which windows an action is offered in; not a prune of a legal option in an offered window):
+//   * cycling, instant draws / tutors, a Horizon land's draw: the END STEP (draw-go: the mana untaps with us, and the
+//     card is ours one turn earlier than a main-phase cast) -- and cycling also AFTER A CAST of a spell that would
+//     destroy, exile or bounce our cycling-draw replacer (Unpredictable Cyclone: the walk resolves before the spell
+//     does, CR 608.1);
+//   * Sink into Stupor's permanent mode: after attackers (an attacking creature) and at the end step;
+//   * a flash creature (Vodalian Hexcatcher; any creature card with Flash): after attackers when X attacked (a flash
+//     blocker) and at the end step (it untaps with us); its counter use stays in section 5;
+//   * Aether Vial: after a cast whose spell targets the Vial or destroys permanents of ours (section 1 otherwise).
+// THE PRUNES (provider restrictions, each stated):
+//   * two copies of a card in hand are one option (an identity fold);
+//   * a cycler with a life cost only while life > that cost (CyclingLifePayable: paying to 0 loses before the draw);
+//   * Sink into Stupor's permanent mode after attackers only at an ATTACKING creature (a non-attacker can wait for the
+//     end step: the same dominance section 2 uses for burn); identical targets folded (LegendCopiesInterchangeable);
+//   * Cyclone's free cast of the walk's hit is not TAKEN when the hit's cast or enter trigger acts on the OTHER side
+//     (Ulamog's cast triggers, a Skyclave Apparition) or carries its own resolution choice (a put-back, a tutor, a
+//     look): our own state cannot reach the other side's permanents, and the nested choice would be unsearched. The
+//     hit is then declined to the bottom (a stated gap, OpponentResponses.h NOT OFFERED YET).
+// THE CHOICES AT RESOLUTION (Brainstorm's put-back, Long-Term Plans' card, Curator's scry, Cyclone's take / decline)
+// are made by duelresp::OwnerChoose (DuelResponse.h): searched by the driver when the action really resolves, the
+// provider's default (candidate 0) in the menu's dry run and in the window scorer's leaf. An option whose resolution
+// holds such a choice leaves `resolve` EMPTY: what it changes on our battlefield (a free-cast Emrakul) reaches the other
+// side through the channel when the turn ends, so the active state never depends on the choice. At the end step
+// nothing of X's turn is left but cleanup, so nothing is lost; after a cast (cycling in response to removal) X does not
+// see the free-cast permanent for the rest of its turn (a stated approximation).
+
+// Resolve our own stack in our state (the spell cast at instant speed, its cast triggers, a free cast): the engine's
+// resolver, top first, then the creature state-based actions.
+void ResolveOwnStack(GameState& g)
+{
+    for (int guard = 0; !g.stack.empty() && guard < 64; ++guard)
+    {
+        StackEntry e = g.stack.back();
+        g.stack.pop_back();
+        const CardDefinition* d = Def(e.source);
+        if (d == nullptr) { continue; }
+        (void)EffectHandler::Resolve(g, e, *d);
+    }
+    (void)SbaKillDeadCreatures(g, "duel response (own state)");
+}
+
+// A free cast of the walk's hit that our own state cannot carry faithfully (THE PRUNES above).
+bool FreeCastUnsupported(const CardDefinition& d)
+{
+    const CardParams& p = d.params;
+    return PutUnsupported(d) || p.cast_trigger_exile_target_permanents > 0 || p.cast_trigger_destroy_target_permanents > 0
+        || p.put_back_from_hand > 0 || IsLibraryTutor(p) || p.cast_reorder > 0 || p.cast_scry > 0
+        || p.targeting != Targeting::None || p.bounce_opponent_nonland_permanent;
+}
+
+// The cycling draw (or its replacement) in our state, after the cost and the discard: Curator's scry triggers (j
+// searched: OwnerChoose), then Cyclone's walk and the free cast (take / decline searched), else the draw.
+void CycleResolveOwn(GameState& g, const CardDefinition& cyc)
+{
+    const int nscry = DiscardScryTriggers(g, 0);
+    if (nscry > 0)
+    {
+        int j = -1;
+        if (DiscardScryTriggersAllOne(g, 0))
+        {
+            duelresp::OwnerChoice oc;
+            oc.what = "scry before " + cyc.card.m_name.str() + "'s cycling draw";
+            oc.n = nscry + 1;
+            const CardDefinition* cp = &cyc;
+            oc.apply = [nscry, cp](GameState& h, int i)
+            {
+                ResolveDiscardScryTriggers(h, 0, nscry, i);
+                OnCardCycled(h, 0, cp->params.cycling_mill_opponent);
+                TrickDraw(h, 0, 1);   // the variant's playout: the draw (a replacer's walk is its own choice below)
+            };
+            oc.describe = [](int i) { return "bottom the top " + std::to_string(i); };
+            j = duelresp::OwnerChoose(g, oc);
+        }
+        ResolveDiscardScryTriggers(g, 0, nscry, j);
+    }
+    OnCardCycled(g, 0, cyc.params.cycling_mill_opponent);
+    if (CycleDrawReplacer(g, 0, cyc) == nullptr) { TrickDraw(g, 0, 1); return; }
+    CycleWalk w;
+    WalkExileUntilSharedType(g, 0, CycleWalkTypeMask(cyc.card), w);
+    const CardDefinition* hd = w.have ? Def(w.hit) : nullptr;
+    const bool castable = w.have && CycleHitCastable(g, 0, hd) && !FreeCastUnsupported(*hd);
+    // Candidate 0 = the provider's default (TakeFreeCast, or a provably dominant take), 1 = the other.
+    const bool def_take = castable && ResolveCycleFreeCastChoice(g, 0, *hd, true, -1, nullptr) != kCycFcDecline;
+    auto finish = [](GameState& h, CycleWalk wk, bool take)
+    {
+        bool cast = false;
+        if (take && wk.have) { cast = EffectHandler::PushFreeCast(h, wk.hit, 0); }
+        if (!cast && wk.have) { wk.rest.push_back(std::move(wk.hit)); }
+        BottomInRandomOrder(h, 0, std::move(wk.rest));
+        if (cast) { ResolveOwnStack(h); }
+    };
+    bool take = def_take;
+    if (castable)
+    {
+        duelresp::OwnerChoice oc;
+        oc.what = cyc.card.m_name.str() + " cycled: free cast of " + w.hit.m_name.str();
+        oc.n = 2;
+        oc.apply = [w, def_take, finish](GameState& h, int i) { finish(h, w, i == 0 ? def_take : !def_take); };
+        oc.describe = [def_take](int i) { return (i == 0) == def_take ? std::string("cast it") : std::string("decline"); };
+        take = duelresp::OwnerChoose(g, oc) == 0 ? def_take : !def_take;
+    }
+    finish(g, std::move(w), take);
+}
+
+// Does X's spell on the stack threaten our permanent `num` (its projection targeted, or a spell that destroys
+// permanents of ours)?
+bool SpellThreatens(const duelresp::MenuCtx& c, int num)
+{
+    if (c.window != Window::AfterCast || c.site == nullptr || c.site->spell == nullptr) { return false; }
+    const StackEntry& e = *c.site->spell;
+    const CardDefinition* d = Def(e.source);
+    if (d != nullptr && DestroysPermanents(*d)) { return true; }
+    const GameState& X = *c.active;
+    for (const Target& t : e.targets)
+    {
+        if (t.type != Target::Type::Permanent || t.permanent_index < 0
+            || t.permanent_index >= static_cast<int>(X.battlefield.size()))
+        { continue; }
+        if (X.battlefield[static_cast<std::size_t>(t.permanent_index)].card.m_number == kProjBase + num) { return true; }
+    }
+    return false;
+}
+
+// Our cycling-draw replacers on the battlefield that X's spell threatens.
+bool ReplacerThreatened(const duelresp::MenuCtx& c, const std::vector<int>& gone)
+{
+    for (const Permanent& p : c.owner->battlefield)
+    {
+        if (p.controller_index != 0 || std::find(gone.begin(), gone.end(), p.card.m_number) != gone.end()) { continue; }
+        const CardDefinition* d = Def(p.card);
+        if (d != nullptr && d->params.cycle_draw_exile_shared_type_freecast && SpellThreatens(c, p.card.m_number))
+        { return true; }
+    }
+    return false;
+}
+
+// An instant draw spell this menu casts (draw N, maybe "put two back"; no target, no other resolution choice).
+bool IsInstantDraw(const CardDefinition* d)
+{
+    if (d == nullptr || !d->card.IsInstant() || d->card.IsCreature()) { return false; }
+    const CardParams& p = d->params;
+    if (d->tmpl != CardTemplate::DrawSpell || p.draw <= 0 || d->card.m_mana_cost.has_x) { return false; }
+    return p.targeting == Targeting::None && p.cast_scry == 0 && p.cast_reorder == 0 && !p.stages_cards
+        && !p.expressive_iteration && p.opp_may_take_damage_instead_of_draw == 0 && !p.counters_target_spell_to_hand
+        && !p.counters_target_spell_to_graveyard && !p.bounce_target_spell && !p.bounce_opponent_nonland_permanent;
+}
+// An instant library tutor (Long-Term Plans): no target.
+bool IsInstantTutor(const CardDefinition* d)
+{
+    return d != nullptr && d->card.IsInstant() && !d->card.IsCreature() && IsLibraryTutor(d->params)
+        && d->params.targeting == Targeting::None && !d->card.m_mana_cost.has_x && d->params.draw == 0;
+}
+bool IsSacDrawLand(const CardDefinition* d) { return d != nullptr && d->card.IsLand() && d->params.sacrifice_draw_cost.has_value(); }
+bool IsSink(const CardDefinition* d) { return d != nullptr && d->params.bounce_opponent_nonland_permanent && d->card.IsInstant(); }
+bool IsFlashCreature(const CardDefinition* d)
+{ return d != nullptr && d->card.IsCreature() && d->card.HasKeyword(Keyword::Flash) && !PutUnsupported(*d); }
+
+// Cast `hn` (an instant in our hand) in our state and resolve it, with its resolution choice searched.
+void CastOwnInstant(GameState& g, int hn, const ManaCost& cost, const std::vector<int>& unusable)
+{
+    Player& me = g.players[0];
+    auto it = std::find_if(me.hand.begin(), me.hand.end(), [hn](const Card& c) { return c.m_number == hn; });
+    if (it == me.hand.end()) { return; }
+    const CardDefinition* d = Def(*it);
+    if (d == nullptr || !PayMana(g, unusable, cost)) { return; }
+    it = std::find_if(me.hand.begin(), me.hand.end(), [hn](const Card& c) { return c.m_number == hn; });
+    if (it == me.hand.end()) { return; }
+    StackEntry e;
+    e.type = StackEntry::EntryType::Spell;
+    e.source = *it;
+    e.controller_index = 0;
+    me.hand.erase(it);
+    FireOnCastTriggers(g, *d, cost.ManaValue());
+    ResolveOwnStack(g);   // its cast triggers (our own Eidolon / prowess) resolve first
+    const CardParams& p = d->params;
+    if (IsInstantTutor(d))
+    {
+        // The card: every name the provider ranks (RankedTutorCandidates; it restricts and orders, it does not pick).
+        std::vector<std::string> names;
+        for (const std::string& n : RankedTutorCandidates(ResolveProvider(g), g, 0, p))
+        { if (std::find(names.begin(), names.end(), n) == names.end()) { names.push_back(n); } }
+        duelresp::OwnerChoice oc;
+        oc.what = d->card.m_name.str() + " (the card)";
+        oc.n = static_cast<int>(names.size());
+        oc.apply = [e, names, d](GameState& h, int i)
+        {
+            StackEntry x = e;
+            x.tutor_target = names[static_cast<std::size_t>(i)];
+            (void)EffectHandler::Resolve(h, x, *d);
+        };
+        oc.describe = [names](int i) { return names[static_cast<std::size_t>(i)]; };
+        if (!names.empty()) { e.tutor_target = names[static_cast<std::size_t>(duelresp::OwnerChoose(g, oc))]; }
+        (void)EffectHandler::Resolve(g, e, *d);
+        return;
+    }
+    if (p.put_back_from_hand > 0)
+    {
+        // The put-back: the candidates the resolution will list after its draws (PutBackCandidates, provider-ordered,
+        // every distinct ordered selection), read on a copy that has drawn them.
+        GameState probe = g;
+        TrickDraw(probe, 0, SpellDrawCount(probe, p));
+        const std::vector<std::vector<int>> cands = PutBackCandidates(probe, 0, p.put_back_from_hand);
+        duelresp::OwnerChoice oc;
+        oc.what = d->card.m_name.str() + " put-back";
+        oc.n = static_cast<int>(cands.size());
+        oc.apply = [e, d](GameState& h, int i)
+        {
+            g_scripted_putback_choice = i;
+            (void)EffectHandler::Resolve(h, e, *d);
+            g_scripted_putback_choice = -1;
+        };
+        oc.describe = [cands, probe](int i)
+        {
+            std::string s;
+            for (int k : cands[static_cast<std::size_t>(i)])
+            {
+                if (k >= 0 && k < static_cast<int>(probe.players[0].hand.size()))
+                { s += (s.empty() ? "" : ", ") + probe.players[0].hand[static_cast<std::size_t>(k)].m_name.str(); }
+            }
+            return "put back " + s + " (first on top)";
+        };
+        g_scripted_putback_choice = cands.empty() ? -1 : duelresp::OwnerChoose(g, oc);
+        (void)EffectHandler::Resolve(g, e, *d);
+        g_scripted_putback_choice = -1;
+        return;
+    }
+    (void)EffectHandler::Resolve(g, e, *d);
+}
+
+void OwnActionOptions(const duelresp::MenuCtx& c, const std::vector<int>& unusable, const std::vector<int>& gone,
+                      std::vector<Option>& out)
+{
+    const GameState& X = *c.active;
+    const GameState& own = *c.owner;
+    const bool end = c.window == Window::EndStep;
+    const bool attacked = c.site != nullptr && c.site->atk_idx != nullptr && !c.site->atk_idx->empty();
+    const bool cycle_window = end || (c.window == Window::AfterCast && ReplacerThreatened(c, gone));
+    std::vector<std::string> names;
+    auto first_of = [&names](const std::string& n)
+    {
+        if (std::find(names.begin(), names.end(), n) != names.end()) { return false; }
+        names.push_back(n);
+        return true;
+    };
+    for (const Card& h : own.players[0].hand)
+    {
+        const CardDefinition* d = Def(h);
+        if (d == nullptr) { continue; }
+        const int hn = h.m_number;
+        // (a) Cycling.
+        if (cycle_window && d->params.cycling_cost.has_value() && CyclingLifePayable(own, 0, *d)
+            && first_of("cycle " + h.m_name.str()))
+        {
+            const ManaCost cost = EffectiveCyclingCostFor(own, *d);
+            if (CanPayLive(own, unusable, cost))
+            {
+                Option o;
+                o.label = "cycle " + h.m_name.str();
+                o.pay = [hn, cost, unusable](GameState& g)
+                {
+                    Player& me = g.players[0];
+                    auto it = std::find_if(me.hand.begin(), me.hand.end(), [hn](const Card& x) { return x.m_number == hn; });
+                    if (it == me.hand.end()) { return; }
+                    const CardDefinition* cd = Def(*it);
+                    if (cd == nullptr || !CyclingLifePayable(g, 0, *cd) || !PayMana(g, unusable, cost)) { return; }
+                    PayCyclingLife(g, 0, *cd);
+                    it = std::find_if(me.hand.begin(), me.hand.end(), [hn](const Card& x) { return x.m_number == hn; });
+                    if (it == me.hand.end()) { return; }
+                    {
+                        std::vector<MadnessPending> mq;
+                        const CycleDiscardScope cds;   // the cycle fires Curator's trigger itself (CycleResolveOwn)
+                        (void)DiscardCardFromHand(g, 0, static_cast<int>(it - me.hand.begin()), &mq, cd->card.m_name.str());
+                        ResolveEffectMadness(g, mq, cd->card.m_name.str());
+                    }
+                    CycleResolveOwn(g, *cd);
+                };
+                GameState after = own;
+                o.pay(after);
+                o.pay_active = TapProjections(TapsOf(own, after));
+                out.push_back(std::move(o));   // resolve: none in X's turn (see the section comment)
+            }
+        }
+        // (b) Instant draws and tutors, at the end step.
+        if (end && (IsInstantDraw(d) || IsInstantTutor(d)) && first_of(h.m_name.str()))
+        {
+            const ManaCost cost = d->card.m_mana_cost;
+            if (CanPayLive(own, unusable, cost))
+            {
+                Option o;
+                o.label = h.m_name.str();
+                o.spell_def = d;   // a spell: the active side's counterspells may answer it
+                o.spell_number = hn;
+                o.pay = [hn, cost, unusable](GameState& g) { CastOwnInstant(g, hn, cost, unusable); };
+                GameState after = own;
+                o.pay(after);
+                o.pay_active = TapProjections(TapsOf(own, after));
+                out.push_back(std::move(o));
+            }
+        }
+        // (c) Sink into Stupor's permanent mode (its spell mode is section 5).
+        if ((end || (c.window == Window::AfterAttackers && attacked)) && IsSink(d) && first_of(h.m_name.str()))
+        {
+            const ManaCost cost = d->card.m_mana_cost;
+            if (CanPayLive(own, unusable, cost))
+            {
+                std::vector<int> atk;
+                if (!end && c.site != nullptr && c.site->atk_idx != nullptr)
+                {
+                    for (int i : *c.site->atk_idx)
+                    {
+                        if (i >= 0 && i < static_cast<int>(X.battlefield.size()))
+                        { atk.push_back(X.battlefield[static_cast<std::size_t>(i)].card.m_number); }
+                    }
+                }
+                std::vector<int> kept;
+                for (std::size_t i = 0; i < X.battlefield.size(); ++i)
+                {
+                    const Permanent& p = X.battlefield[i];
+                    if (p.controller_index != 0 || p.card.IsLand() || !SpellCanTargetPermanent(X, 1, p)) { continue; }
+                    if (!end && std::find(atk.begin(), atk.end(), p.card.m_number) == atk.end()) { continue; }
+                    bool dup = false;
+                    for (int k : kept)
+                    {
+                        if (X.battlefield[static_cast<std::size_t>(k)].card.m_name != p.card.m_name) { continue; }
+                        if (LegendCopiesInterchangeable(X, std::vector<int>{ k, static_cast<int>(i) })) { dup = true; break; }
+                    }
+                    if (dup) { continue; }
+                    kept.push_back(static_cast<int>(i));
+                    const int t = p.card.m_number;
+                    const CardDefinition* dd = d;
+                    Option o;
+                    o.label = h.m_name.str() + " -> " + p.card.m_name.str();
+                    o.spell_def = d;
+                    o.spell_number = hn;
+                    o.pay = [hn, cost, unusable, dd](GameState& g)
+                    {
+                        std::vector<Card> gy;
+                        if (!TakeFromHand(g, hn, gy)) { return; }
+                        (void)PayMana(g, unusable, cost);
+                        for (Card& c2 : gy) { g.players[0].graveyard.push_back(std::move(c2)); }
+                        FireOnCastTriggers(g, *dd, cost.ManaValue());
+                    };
+                    GameState after = own;
+                    o.pay(after);
+                    o.pay_active = TapProjections(TapsOf(own, after));
+                    o.resolve = [t](GameState& g)
+                    {
+                        const int i2 = BfIndex(g, t);
+                        if (i2 < 0 || !SpellCanTargetPermanent(g, 1, g.battlefield[static_cast<std::size_t>(i2)])) { return; }
+                        (void)ReturnPermanentToOwnersHand(g, i2, std::string("Sink into Stupor"));
+                        SweepOrphanedAuras(g);
+                        if (g.deck_has_type_statics) { (void)RefreshTypeStatics(g); }
+                    };
+                    o.remap_spell_targets = true;
+                    out.push_back(std::move(o));
+                }
+            }
+        }
+        // (d) A flash creature: a blocker after attackers, or a creature that untaps with us at the end step.
+        if ((end || (c.window == Window::AfterAttackers && attacked)) && IsFlashCreature(d)
+            && first_of("flash " + h.m_name.str()))
+        {
+            const ManaCost cost = d->card.m_mana_cost;
+            if (CanPayLive(own, unusable, cost))
+            {
+                const CardDefinition* dd = d;
+                Option o;
+                o.label = h.m_name.str() + " (flash)";
+                o.spell_def = d;
+                o.spell_number = hn;
+                o.pay = [hn, cost, unusable, dd](GameState& g)
+                {
+                    if (!PayMana(g, unusable, cost)) { return; }
+                    PutFromHand(g, hn, false);   // cast and resolved (one level: an answer is never answered)
+                    FireOnCastTriggers(g, *dd, cost.ManaValue());
+                };
+                GameState after = own;
+                o.pay(after);
+                o.pay_active = TapProjections(TapsOf(own, after));
+                o.resolve = PutResolve(own, after, hn, false);
+                out.push_back(std::move(o));
+            }
+        }
+    }
+    // (e) A Horizon land's draw ({1}, {T}, sacrifice it: draw a card), at the end step. Two lands of one name: one option.
+    if (end)
+    {
+        std::vector<std::string> lands;
+        for (const Permanent& p : own.battlefield)
+        {
+            if (p.controller_index != 0 || p.tapped) { continue; }
+            if (std::find(unusable.begin(), unusable.end(), p.card.m_number) != unusable.end()) { continue; }
+            const CardDefinition* d = Def(p.card);
+            if (!IsSacDrawLand(d)) { continue; }
+            if (std::find(lands.begin(), lands.end(), p.card.m_name.str()) != lands.end()) { continue; }
+            const ManaCost cost = *d->params.sacrifice_draw_cost;
+            std::vector<int> un = unusable;
+            un.push_back(p.card.m_number);   // {T} is part of the cost: it cannot pay its own {1}
+            if (!CanPayLive(own, un, cost)) { continue; }
+            lands.push_back(p.card.m_name.str());
+            const int src = p.card.m_number;
+            Option o;
+            o.label = p.card.m_name.str() + " (sacrifice: draw)";
+            o.pay = [src, cost, un](GameState& g)
+            {
+                const int si = BfIndex(g, src);
+                if (si < 0 || g.battlefield[static_cast<std::size_t>(si)].tapped) { return; }
+                g.battlefield[static_cast<std::size_t>(si)].tapped = true;
+                if (!PayMana(g, un, cost)) { g.battlefield[static_cast<std::size_t>(BfIndex(g, src))].tapped = false; return; }
+                SacrificeOwn(g, src);
+                TrickDraw(g, 0, 1);
+            };
+            o.answerable = true;
+            GameState after = own;
+            o.pay(after);
+            o.pay_active = TapProjections(TapsOf(own, after));
+            out.push_back(std::move(o));
+        }
+    }
+}
+
+// The windows section 6 may need during the other side's coming turn.
+unsigned OwnActionWindows(const GameState& own)
+{
+    const unsigned aa = WindowBit(Window::AfterAttackers), es = WindowBit(Window::EndStep),
+                   ac = WindowBit(Window::AfterCast);
+    unsigned m = 0;
+    bool replacer = false;
+    for (const Permanent& p : own.battlefield)
+    {
+        if (p.controller_index != 0) { continue; }
+        const CardDefinition* d = Def(p.card);
+        if (d == nullptr) { continue; }
+        if (d->params.cycle_draw_exile_shared_type_freecast) { replacer = true; }
+        if (IsSacDrawLand(d) && !p.tapped) { m |= es; }
+    }
+    for (const Card& h : own.players[0].hand)
+    {
+        const CardDefinition* d = Def(h);
+        if (d == nullptr) { continue; }
+        if (d->params.cycling_cost.has_value()) { m |= es | (replacer ? ac : 0u); }
+        if (IsInstantDraw(d) || IsInstantTutor(d)) { m |= es; }
+        if (IsSink(d) || IsFlashCreature(d)) { m |= aa | es; }
+    }
+    return m;
+}
+
 // The windows our counters may need during the other side's coming turn.
 unsigned CounterWindows(const GameState& own)
 {
@@ -1207,7 +1667,7 @@ unsigned Windows(const GameState& own)
             {
                 const CardDefinition* hd = Def(h);
                 if (hd != nullptr && hd->card.IsCreature() && hd->card.m_mana_cost.ManaValue() == p.charge_counters)
-                { m |= aa | ab | es; break; }
+                { m |= aa | ab | es | WindowBit(Window::AfterCast); break; }   // after a cast: WP-C2
             }
         }
         if (IsCreaturePutter(d) && !p.tapped && CanTapNow(p, own.battlefield))
@@ -1221,7 +1681,7 @@ unsigned Windows(const GameState& own)
         { m |= aa | ab | es; }
     }
     for (const Card& h : me.hand) { if (IsInstantBurn(Def(h))) { m |= aa | ab | es; break; } }
-    return m | CounterWindows(own);   // WP10d
+    return m | CounterWindows(own) | OwnActionWindows(own);   // WP10d, WP-C2
 }
 
 void Menu(const duelresp::MenuCtx& c, std::vector<Option>& out)
@@ -1233,6 +1693,7 @@ void Menu(const duelresp::MenuCtx& c, std::vector<Option>& out)
     PingOptions(c, unusable, out);
     FirebreathOptions(c, unusable, out);
     CounterMenu(c, out);   // WP10d
+    OwnActionOptions(c, unusable, Gone(*c.active, *c.owner), out);   // WP-C2
 }
 
 void CounterMenu(const duelresp::MenuCtx& c, std::vector<Option>& out)
