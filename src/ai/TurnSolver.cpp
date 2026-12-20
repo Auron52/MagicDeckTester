@@ -15607,6 +15607,57 @@ bool TurnSolver::IsSacTutorTopLead(const Action& a)
         && a.chosen_x == 1;
 }
 
+bool TurnSolver::SacTutorTopLeadInSequence(const GameState& state, bool explicit_order)
+{
+    return !explicit_order && state.deck_has_enchantment_shroud && ResolveProvider(state).SacTutorTopLeadInCastOrder();
+}
+
+void TurnSolver::PlaceSacTutorTopLeads(const GameState& state, const std::vector<Action>& acts, std::vector<int>& order)
+{
+    // THE RULE (USER 2026-12-20, Enchanted Evening: "We still want the Sterling Grove Tutor ability first if the earlier
+    // enchantments would draw."): the tutor-to-top goes IMMEDIATELY BEFORE the line's first enchantment cast that DRAWS
+    // (an on-cast draw watcher -- Enchantress's Presence -- on our battlefield, or one cast earlier in this line), and so
+    // after every shuffle that precedes that draw (Idyllic Tutor; a fetch crack is the land drop, before every cast).
+    // With no drawing cast in the line it sits at its own rank (CastOrderActionRank) among the casts.
+    const int me = state.active_player_index;
+    auto draws_on_ench = [](const CardDefinition* d)
+    {
+        if (d == nullptr) { return false; }
+        const std::vector<std::string>& t = d->params.draw_on_cast_types;
+        return std::find(t.begin(), t.end(), std::string("Enchantment")) != t.end();
+    };
+    bool watcher = false;
+    for (const Permanent& p : state.battlefield)
+    {
+        if (p.controller_index != me || p.def_absent) { continue; }
+        if (draws_on_ench(CardDatabase::Instance().LookupCached(p.card))) { watcher = true; break; }
+    }
+    std::size_t at = order.size();
+    bool found = false;
+    for (std::size_t k = 0; k < order.size(); ++k)
+    {
+        const Action& a = acts[static_cast<std::size_t>(order[k])];
+        if (a.kind != Action::Kind::CastFromHand) { continue; }
+        const CardDefinition* d = a.def ? a.def : CardDatabase::Instance().Lookup(a.card_name);
+        if (d == nullptr) { continue; }
+        if (watcher && d->card.IsEnchantment()) { at = k; found = true; break; }
+        if (draws_on_ench(d)) { watcher = true; }   // its own cast does not draw (it is on the stack)
+    }
+    for (int i = 0; i < static_cast<int>(acts.size()); ++i)
+    {
+        if (!IsSacTutorTopLead(acts[static_cast<std::size_t>(i)])) { continue; }
+        std::size_t pos = at;
+        if (!found)
+        {
+            const int key = CastOrderKeyOf(state, acts[static_cast<std::size_t>(i)]);
+            pos = 0;
+            while (pos < order.size() && CastOrderKeyOf(state, acts[static_cast<std::size_t>(order[pos])]) <= key) { ++pos; }
+        }
+        order.insert(order.begin() + static_cast<std::ptrdiff_t>(pos), i);
+        if (found) { ++at; }   // a second lead (never today: one activation family per source) follows the first
+    }
+}
+
 void TurnSolver::ApplySacTutorTopLeadActs(GameState& state, const std::vector<Action>& acts, GameLogger* log)
 {
     if (!state.deck_has_enchantment_shroud) { return; }   // the Sterling Grove deck stamp (one bool test)
@@ -78673,6 +78724,9 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
     // the trailing pass) skip exactly those. Empty for every apply that is not a human sequence.
     bool              human_v2_armed = false;
     std::vector<char> human_v2_done;
+    // Sterling Grove's LEAD activations ride the canonical cast sequence at their rank (TurnSolver::
+    // SacTutorTopLeadInSequence): armed for the top-level committed plan's section only, consumed at entry.
+    bool              lead_seq_top_armed = false;
     // Armed by apply_continuation_plan for an UNBRANCHED-CANON continuation (Plan::cont_canon) and
     // consumed at the entry of the apply_plan_actions call it wraps: that cast section records the
     // Equips its CastSectionUnlock fires into the breakpoint sink. A canon continuation's board
@@ -83462,6 +83516,8 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
         // dispatched-step flags (human_v2_done) index both.
         const bool v2_walk = explicit_order && human_v2_armed;
         human_v2_armed = false;
+        const bool lead_seq = lead_seq_top_armed && !explicit_order;
+        lead_seq_top_armed = false;
         // ...and the same hook for a BREAKPOINT CONTINUATION's own positioned land (cont_land), armed
         // by apply_continuation_plan for exactly that continuation's section, consumed here likewise.
         const bool slot_cont = cont_land.armed;
@@ -84215,9 +84271,12 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
                 // (MTG_ETB_TREASURE_SPEND; no-op without a stamped maker; MTG_PAYABLE_ORDER generalises it to
                 // the nearest payable, reveal-aware order). Mirrored in TakeTurn.
                 ApplyPayableCastOrder(state, acts, ord);
+                if (lead_seq) { TurnSolver::PlaceSacTutorTopLeads(state, acts, ord); }   // the Grove lead (TakeTurn twin)
                 for (int i : ord)
                 {
                     const Action& a = acts[i];
+                    if (lead_seq && TurnSolver::IsSacTutorTopLead(a))   // the Grove lead at its rank (TakeTurn twin)
+                    { line_order_trace("activate", a); TurnSolver::ApplySacTutorTopLeadActs(state, std::vector<Action>{ a }); continue; }
                     if (is_ordered_garth(a)) { line_order_trace("garth", a); apply_garth(a); continue; }
                     if (a.kind == Action::Kind::CastFromGraveyard) { apply_gy_in_seq(i); continue; }
                     line_order_trace(is_put(a) ? "vial" : a.sacrifice_land ? "sacland" : "cast", a);
@@ -84278,9 +84337,12 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
                 // no-op without a stamped maker; MTG_PAYABLE_ORDER generalises it). Mirrored in
                 // AIEngine::TakeTurn (lockstep).
                 ApplyPayableCastOrder(state, acts, order);
+                if (lead_seq) { TurnSolver::PlaceSacTutorTopLeads(state, acts, order); }   // the Grove lead (TakeTurn twin)
                 for (int i : order)
                 {
                     const Action& a = acts[i];
+                    if (lead_seq && TurnSolver::IsSacTutorTopLead(a))   // the Grove lead at its rank (TakeTurn twin)
+                    { line_order_trace("activate", a); TurnSolver::ApplySacTutorTopLeadActs(state, std::vector<Action>{ a }); continue; }
                     if (is_ordered_garth(a)) { line_order_trace("garth", a); apply_garth(a); continue; }
                     if (a.kind == Action::Kind::CastFromGraveyard) { apply_gy_in_seq(i); continue; }
                     line_order_trace(is_put(a) ? "vial" : a.sacrifice_land ? "sacland" : "cast", a);
@@ -85777,7 +85839,9 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
         TurnSolver::ApplyFaceUpLeadActs(state, plan.actions);
         // Sterling Grove's LEAD activations (SacTutorTop, chosen_x == 1), at the same point. Executor twin:
         // AIEngine::TakeTurn's pre-cast pass. No-op for a plan without one.
-        TurnSolver::ApplySacTutorTopLeadActs(state, plan.actions);
+        // ...unless they ride the cast sequence at their rank (SacTutorTopLeadInSequence; the cast loops below).
+        if (!TurnSolver::SacTutorTopLeadInSequence(state, plan.searched_order))
+        { TurnSolver::ApplySacTutorTopLeadActs(state, plan.actions); }
         for (std::size_t i = 0; i < lead_live.size(); ++i)
         {
             const Action& a = plan.actions[i];
@@ -85948,7 +86012,10 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
     PlanSoulbondDeclineScope _sbd_top(plan.soulbond_decline);   // Plan::soulbond_decline (executor twin: TakeTurn)
     land_slot_top_armed = true;   // the plan's land position counts THIS section's casts (consumed at entry)
     human_v2_armed      = human_v2;   // the whole-sequence walk, TOP-LEVEL section only (consumed at entry)
+    // Sterling Grove leads at their rank (SacTutorTopLeadInSequence): the TOP-LEVEL section only, consumed at entry.
+    lead_seq_top_armed  = TurnSolver::SacTutorTopLeadInSequence(state, plan.searched_order);
     apply_plan_actions(plan.actions, plan.searched_order);
+    lead_seq_top_armed = false;
     land_slot_top_armed = false;
     human_v2_armed   = false;
     pre_taps_armed   = false;

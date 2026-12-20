@@ -1875,6 +1875,15 @@ public:
     // apply worlds and the walk agree. Default false -> byte-identical for every other deck.
     virtual bool CastOrderTotalByName() const { return false; }
 
+    // SacTutorTopLeadInCastOrder -- Sterling Grove's LEAD activation (TurnSolver::IsSacTutorTopLead: "{1}, sacrifice:
+    // tutor an enchantment to the top" before the casts that draw it) rides the rank-sorted cast sequence instead of
+    // the pre-cast pass ahead of every cast: TurnSolver::PlaceSacTutorTopLeads inserts it immediately before the line's
+    // first enchantment cast that draws (else at its CastOrderActionRank). Read through TurnSolver::
+    // SacTutorTopLeadInSequence by both worlds' main-plan apply (ApplyPlanDirect / AIEngine::TakeTurn, lockstep): the
+    // pre-pass skips it and the canonical cast loops dispatch it there. A searched (explicit) order and every breakpoint
+    // continuation are untouched. Default false -> byte-identical.
+    virtual bool SacTutorTopLeadInCastOrder() const { return false; }
+
     // ArrangeCastOrder -- the SET-level half: `order` (indices into `actions`) arrives sorted by the
     // comparator and may be rearranged where the right position depends on the other casts or on
     // what the line can pay (Dragonstorm: the earliest payable Ruby Medallion slot, Irencrag

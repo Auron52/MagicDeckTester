@@ -9525,12 +9525,16 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
     // after in both); the trailing pass skips them.
     // MTG_LINE_PAY_AUDIT (Morph INT-14): measurement only -- arms a frame over the rest of this apply.
     LinePayAuditGuard _line_pay_audit(state, plan.actions, m_in_rollout, &plan.breakpoint_actions);
+    // Sterling Grove's LEAD activations at their rank in the canonical cast sequence (TurnSolver::
+    // SacTutorTopLeadInSequence; ApplyPlanDirect's lead_seq twin). Decided once, before the pre-cast pass.
+    const bool exec_lead_seq = TurnSolver::SacTutorTopLeadInSequence(state, plan.searched_order);
     // MORPH -- the plan's LEAD turn-face-up actions, before every cast (lockstep twin of ApplyPlanDirect's).
     if (!(plan.human_sequence && plan.human_action_order && plan.searched_order && HumanPlayActive()))
     {
         TurnSolver::ApplyFaceUpLeadActs(state, plan.actions, m_logger);
-        // Sterling Grove's LEAD activations (SacTutorTop, chosen_x == 1) -- twin of ApplyPlanDirect's.
-        TurnSolver::ApplySacTutorTopLeadActs(state, plan.actions, m_logger);
+        // Sterling Grove's LEAD activations (SacTutorTop, chosen_x == 1) -- twin of ApplyPlanDirect's. Skipped when
+        // they ride the cast sequence at their rank (exec_lead_seq; the cast loops below).
+        if (!exec_lead_seq) { TurnSolver::ApplySacTutorTopLeadActs(state, plan.actions, m_logger); }
     }
     if (plan.land_search_act_slot == 0 && !exec_ls_act_done)
     {
@@ -9834,11 +9838,14 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
     // ETB-Treasure maker first when the line needs its Treasure (MTG_ETB_TREASURE_SPEND; no-op
     // without a stamped maker; MTG_PAYABLE_ORDER generalises it). Mirrors ApplyPlanDirect's opaque branch (lockstep).
     ApplyPayableCastOrder(state, plan.actions, ord);
+    if (exec_lead_seq) { TurnSolver::PlaceSacTutorTopLeads(state, plan.actions, ord); }   // the Grove lead (ApplyPlanDirect twin)
     if (UserOrderTraceOn() && !m_in_rollout)   // MTG_USER_ORDER_TRACE (diagnostic)
     { TraceUserCastOrder(state, plan.actions, ord, "opaque", is_pre_combat_main); }
     for (int oi : ord)
     {
         const Action& a = plan.actions[oi];
+        if (exec_lead_seq && TurnSolver::IsSacTutorTopLead(a))   // the Grove lead at its rank (ApplyPlanDirect twin)
+        { TurnSolver::ApplySacTutorTopLeadActs(state, std::vector<Action>{ a }, m_logger); continue; }
         if (is_put(a)) { exec_karoo_pre_hook(a); deploy_via_vial(a.card_name, a.tutor_target.str()); resolve_now(); fire_unlock(); exec_slot_hook(a); continue; }
         if (a.kind == Action::Kind::CastFromGraveyard) { exec_gy_in_seq_cast(oi); continue; }
         if (a.kind == Action::Kind::GarthActivate)   // only present under MTG_GARTH_ORDERED
@@ -9950,11 +9957,14 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
     // ETB-Treasure maker first when the line needs its Treasure (MTG_ETB_TREASURE_SPEND; no-op
     // without a stamped maker; MTG_PAYABLE_ORDER generalises it). Mirrors ApplyPlanDirect's clean branch (lockstep).
     ApplyPayableCastOrder(state, plan.actions, order);
+    if (exec_lead_seq) { TurnSolver::PlaceSacTutorTopLeads(state, plan.actions, order); }   // the Grove lead (ApplyPlanDirect twin)
     if (UserOrderTraceOn() && !m_in_rollout)   // MTG_USER_ORDER_TRACE (diagnostic)
     { TraceUserCastOrder(state, plan.actions, order, "clean", is_pre_combat_main); }
     for (int oi : order)
     {
         const Action& a = plan.actions[oi];
+        if (exec_lead_seq && TurnSolver::IsSacTutorTopLead(a))   // the Grove lead at its rank (ApplyPlanDirect twin)
+        { TurnSolver::ApplySacTutorTopLeadActs(state, std::vector<Action>{ a }, m_logger); continue; }
         if (is_put(a)) { exec_karoo_pre_hook(a); deploy_via_vial(a.card_name, a.tutor_target.str()); resolve_now(); fire_unlock(); exec_slot_hook(a); continue; }
         if (a.kind == Action::Kind::CastFromGraveyard) { exec_gy_in_seq_cast(oi); continue; }
         if (a.kind == Action::Kind::GarthActivate)   // only present under MTG_GARTH_ORDERED

@@ -4001,6 +4001,14 @@ public:
     // the trailing pass (never lost). No-op for a plan without one.
     static bool IsSacTutorTopLead(const Action& a);
     static void ApplySacTutorTopLeadActs(GameState& state, const std::vector<Action>& acts, GameLogger* log = nullptr);
+    // ...and whether this main plan's leads instead ride the rank-sorted cast sequence (the provider's
+    // SacTutorTopLeadInCastOrder; never for a searched/explicit order). Both worlds ask it at the pre-cast pass and
+    // dispatch the lead inside their canonical cast loops (lockstep). False for every deck without the hook.
+    static bool SacTutorTopLeadInSequence(const GameState& state, bool explicit_order);
+    // ...and WHERE it rides: inserted into the finished cast order (after every ordering pass, before dispatch; both
+    // worlds) immediately before the line's first enchantment cast that draws off an on-cast watcher (Enchantress's
+    // Presence out or cast earlier), else at its own rank. Never seen by the order passes (they would price it as a cast).
+    static void PlaceSacTutorTopLeads(const GameState& state, const std::vector<Action>& acts, std::vector<int>& order);
     // ...and the plan's TRAIL turn-face-up sources (TurnFaceUpLate), for the cast-time largest-attacker pick's
     // look-ahead (PlanTrailFlips, SpellEffects.h). ONE builder for both worlds' PlanTrailFlipsScope; empty
     // (n == 0) for a plan without one and for every deck without a morph card.

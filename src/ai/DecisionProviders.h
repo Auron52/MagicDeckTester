@@ -5395,9 +5395,33 @@ public:
     // Utopia Sprawl's colour fan restricted to {W, G}: a SOUND DOMINANCE fold (proof at the definition), the
     // JumboCactuar / Hydras / Sea Creatures precedent. MTG_UNPRUNE=etbcolor opens the full five-colour fan.
     std::vector<int> EtbChoiceCandidates(const GameState& s, int controller, const CardDefinition& def) const override;
-    // The A6 duel cast-order DRAFT (duelhook::t_ee_cast_draft; USER review pending): DecisionProviders.cpp.
+    // The duel FULL cast-order DRAFT (duelhook::t_ee_cast_draft, manifest "ee_cast": "draft"; USER review pending, never
+    // adopted by an agent): one card per position, ties broken by name, every cast set rank-sorted. DecisionProviders.cpp.
+    // Off (every goldfish / control / mulligan thread, and a duel without "draft"): the generic order, byte for byte.
     int CastOrderRank(const GameState& s, const CardDefinition& def) const override;
+    int CastOrderRankLatest(const GameState& s, const CardDefinition& def) const override;
+    int CastOrderActionRank(const GameState& s, const Action& a, int rank) const override;
+    bool CastOrderTotalByName() const override;
+    bool OrderOpaqueCastsByRank() const override;
+    bool SacTutorTopLeadInCastOrder() const override;
+    const char* CastOrderTierName(int rank) const override;
 };
+
+// The Enchanted Evening duel cast-order draft's positions, exposed for the unit tests. Position 1 is the land drop (the
+// engine's default land-first execution; not a rank). A rank is kStep x its position, so a RANGE end can sit between
+// two positions: DraftPosition returns the position (2..14) of each of the twelve listed spells' CASTS (0 for any other
+// card); kIdyllicLate is Idyllic Tutor's cost-efficient end (right after Exploration); kGroveTutor is Sterling Grove's
+// sacrifice tutor (the LEAD form) and kWaveExile Parallax Wave's exile (label only -- every activation of that kind
+// trails the casts structurally). kUnlisted is the floor every other card ranks above (then by name).
+namespace eecastorder
+{
+constexpr int kStep        = 10;
+constexpr int kIdyllicLate = 5 * kStep + kStep / 2;   // between Exploration (5) and Enchantress's Presence (6)
+constexpr int kGroveTutor  = 7 * kStep;
+constexpr int kWaveExile   = 15 * kStep;
+constexpr int kUnlisted    = 1000;
+int DraftPosition(const std::string& name);
+}
 
 // The Enchanted Evening tutor prune's census and pick (USER rulings 15 / 16), exposed for the unit tests.
 namespace eeprune
