@@ -14219,7 +14219,7 @@ inline void FireLandfallTriggers(GameState& state, int controller, int land_numb
                 // trigger from the same land. The viewer chooses afresh below.
                 const int policy = LandfallTargetPinFor(state);
                 const int ordinal = state.hedron_mill_trigger_ordinal;
-                const int period = ResolveProvider(state).HedronMillTargetPolicyPeriod();
+                const int period = HedronMillTargetPeriod(ResolveProvider(state));
                 if (policy >= 0x100 && ((policy >> ordinal) & 1) != 0)
                 { target = controller; }
                 if (period > 0)

@@ -115984,14 +115984,15 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                               std::make_move_iterator(extra.end()));
     }
 
-    // Hedron Crab uses the provider's searched periodic target policy. Its bits
+    // Hedron Crab's target is SEARCHED here as a periodic policy axis. Its bits
     // select self (1) or opponent (0) independently for each trigger
-    // in the cycle, including separate Crabs on the same land entry. This is a
-    // MillProvider search narrowing: all 16 periodic policies are enumerated,
-    // avoiding exponential 2^N expansion from held fetchlands and four Crabs.
+    // in the cycle, including separate Crabs on the same land entry. The engine
+    // default is kHedronSearchedPeriod (8); the provider prunes it: MillProvider
+    // to period 4 (all 16 policies), the root default to opponent-only (period 0,
+    // no axis). See HedronMillTargetPeriod (DecisionProvider.h).
     if (!cont_axes_only && !HumanPlayActive() && state.deck_has_landfall)
     {
-        const int period = ResolveProvider(state).HedronMillTargetPolicyPeriod();
+        const int period = HedronMillTargetPeriod(ResolveProvider(state));
         int crabs_on_board = 0;
         bool board_simple = true;
         for (const Permanent& q : state.battlefield)
@@ -116114,11 +116115,9 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                 if (d && d->params.landfall_mill_target_player) { has_crab = true; break; }
             }
             if (!has_crab) { continue; }
-            // A provider with NO policy (period 0) gets the registry's documented fallback: no target axis, and the
-            // trigger mills the opponent at resolution (SpellEffects, LandfallTargetPinFor -1). That is not only a
-            // deck holding the card with no policy (the RED FLAG case): a Triple Triad Triad steal casts the
-            // opponent's Hedron Crab under a provider that never held one (held-out seed 2216129+ aborted the whole
-            // run here, 2026-12-19). "Nothing refuses to run" (USER 2026-11-20, provider-heuristic-required.md).
+            // Period 0 is the ROOT provider's default policy pruning the axis to "opponent on every trigger"
+            // (DecisionProvider::HedronMillTargetPolicyPeriod; USER 2026-12-20). It also covers a Triple Triad steal
+            // that casts the opponent's Crab under a provider that never held one (seed 2216129+ once aborted here).
             if (period <= 0) { continue; }
             if (period > 8)
             { throw std::runtime_error("Hedron Crab requires a provider target-policy period (1..8)"); }
