@@ -701,6 +701,10 @@ first likely drop (Triple Triad: red, picking up white when a land offers both),
 USER: "In general, my rule is that we should not be branching on mana. Handling any complexity this brings is the
 mana solver's job."
 
+**Default: ON (USER ruling, 2026-12-20).** USER: "Okay, we'll keep the mana-choice change on." So
+`MTG_TRIAD_PREP_LAND_PAYER` ships default ON. The recovery checks still run and are reported, but landing does not wait
+on them. `MTG_ENUM_CHARGE` (default OFF) stays an open USER question until the 64-game A/B (`ec64/`) is in.
+
 **Re-census first** (shared head 5984ba1fa, MTG_PREP_PLY on; 32 games, seed 2215001, d5 b20 T8, 32 threads,
 MTG_PREP_CENSUS=1): Mana = 4,618,347 of 8,757,070 preparation children (53%), zero endpoints. Aura'd Forests were
 NOT the cause: they were already bankable (`CanBankNativePreparationLand`). The earlier cut for this item
