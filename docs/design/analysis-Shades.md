@@ -14,6 +14,15 @@ Exsanguinate; Nirkana's {B}: +1/+1 is a second mana sink; extort drains per spel
 
 ## Checkpoint (update after every milestone)
 
+- 2026-12-20 ~04:00 UTC (play-batch agent, wip/shades-analysis): 1+2 COMMITTED, A/B RUNNING. 6a58957ba re-applies the
+  wasted-ritual fold (MTG_SHADES_RITUAL_WASTE_FOLD, default ON); a241c27aa is the USER's cleanup discard order
+  (MTG_SHADES_DISCARD_KEEP, default ON; it REPLACES the generic highest-MV shed -- Shades had no discard rule; Stage 5f
+  part 11 below). Both read through heurarm slots so the arms pool. Unit tests 85/85 (mini-link). Flags-off new binary
+  vs the committed tree's binary: 32/32 digests identical. RUNNING: one pooled batch, 5 arms x 600 held-out games
+  (seed 23310000+i, gi 5000+i; 400 std + 200 2HG; d5 b20, profile + keep table): base (both off), fold only, new,
+  new + SOLVE_CHARGE W=16, new + W=4. Output build/scratch/shades/playbatch/ab5.{out,err}, DONE marker ab5.DONE;
+  analysis logs/shades/playbatch/abstat.py. Next: slower games (kept hand fixed for the fold), smoke + regression
+  --deck=shades,shades2hg, d8 b0 on every slower game, accept GT.
 - 2026-12-20 03:40 UTC (coordinator): E.8 RESIDUAL LOSER ROOT-CAUSED (agent; replays on the frozen PGO binary, src
   9e8274ee = cc705f267; traces logs/shades/e8/traces/, raw + variant arms build/scratch/shades/e8/). All 5 moved games
   reproduce; all 3 slower recover at d8 b0 (gi216 T4, gi91 T5, gi117 T5 = live). Two mechanisms, both from the sparse
