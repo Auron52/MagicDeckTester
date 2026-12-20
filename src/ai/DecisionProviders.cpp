@@ -39870,7 +39870,8 @@ int EnchantedEveningProvider::CastOrderRank(const GameState& s, const CardDefini
 bool EnchantedEveningProvider::TutorNeedsCandidate(const GameState&, int, const CardParams& pp) const
 { return eeprune::On() && eeprune::IsEnchantmentTutor(pp); }
 
-bool EnchantedEveningProvider::PlanListFilterLive(const GameState& s) const
+// (A) of the USER's Grove prune is live (see PlanListAdmit).
+static bool EeGrovePlanPruneLive(const GameState& s)
 {
     if (!eeprune::On()) { return false; }
     const int me = s.active_player_index;
@@ -39887,9 +39888,83 @@ bool EnchantedEveningProvider::PlanListFilterLive(const GameState& s) const
     return false;
 }
 
+// THE LOCK FOLLOW-UP FOLD, per LINE (USER 2026-12-20, the lock mana float: *"Enchanted Evening + Calming Verse should be
+// allowed even if Opalescence is out, since we can float the mana."*). TurnSolver's Verse / Force of Vigor post-pass
+// also builds its variants on the board an Enchanted Evening cast on the same menu makes (every opposing permanent an
+// enchantment): a Verse KEEP CalmingVerseVariants withdrew on the emission board (it would destroy nothing of theirs),
+// and Force of Vigor target sets naming a permanent that is only an enchantment after the Evening. A line that casts
+// such a variant WITHOUT the Evening resolves it on the emission board, where it does nothing more than a variant the
+// menu already holds: the Verse destroys nothing of theirs and (KEEP, every land tapped first) nothing of ours, so
+// not casting it dominates; the Force of Vigor's re-check (CR 608.2b) skips the non-enchantment targets, so it
+// reaches the board of the smaller set (or of not casting it). No opposing permanent can become an enchantment during
+// our own main phase otherwise. A SOUND fold (not the USER's prune lever): without the Evening it removes exactly the
+// variants the emission menu removed before. An Evening reaching the battlefield another way inside one plan (a put)
+// is not a route this deck has. Live while the Evening and a Verse / Force of Vigor are both in hand.
+static bool EeIsVerse(const CardDefinition* d)
+{ return d != nullptr && d->params.destroy_opp_enchantments_then_own_if_untapped_land; }
+static bool EeIsFov(const CardDefinition* d)
+{ return d != nullptr && d->params.destroy_up_to_artifacts_enchantments > 0; }
+static bool EeIsEvening(const CardDefinition* d)
+{ return d != nullptr && d->params.static_all_permanents_enchantments; }
+static bool EeLockFollowUpFoldLive(const GameState& s)
+{
+    const int me = s.active_player_index;
+    bool follow = false, evening = false;
+    for (const Card& h : s.players[static_cast<std::size_t>(me)].hand)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(h);
+        follow = follow || EeIsVerse(d) || EeIsFov(d);
+        evening = evening || EeIsEvening(d);
+    }
+    return follow && evening;
+}
+// The cast `a` resolves to a no-op / a duplicate unless an Evening resolved first (see above).
+static bool EeNeedsEvening(const GameState& s, const Action& a, const CardDefinition* d)
+{
+    if (a.kind != Action::Kind::CastFromHand) { return false; }
+    const int me = s.active_player_index;
+    if (EeIsVerse(d))
+    {
+        for (const Permanent& p : s.battlefield)
+        { if (p.controller_index != me && p.card.IsEnchantment()) { return false; } }
+        return true;
+    }
+    if (!EeIsFov(d)) { return false; }
+    std::vector<int> nums;
+    if (!DestroyUpToArtEnchPinTargets(a.tutor_target.str(), nums)) { return false; }
+    for (int n : nums)
+    {
+        const Permanent* q = nullptr;
+        for (const Permanent& p : s.battlefield) { if (p.card.m_number == n) { q = &p; break; } }
+        if (q == nullptr || !DestroyUpToArtEnchTargetLegal(s, me, *q)) { return true; }
+    }
+    return false;
+}
+
+bool EnchantedEveningProvider::PlanListFilterLive(const GameState& s) const
+{
+    return EeGrovePlanPruneLive(s) || EeLockFollowUpFoldLive(s);
+}
+
 void EnchantedEveningProvider::PlanListAdmit(const GameState& s, const std::vector<PlanView>& plans,
                                              std::vector<char>& admit) const
 {
+    if (EeLockFollowUpFoldLive(s))
+    {
+        for (std::size_t i = 0; i < plans.size(); ++i)
+        {
+            if (!admit[i] || plans[i].actions == nullptr) { continue; }
+            bool needs = false, evening = false;
+            for (const Action& a : *plans[i].actions)
+            {
+                const CardDefinition* d = a.def != nullptr ? a.def : CardDatabase::Instance().Lookup(a.card_name);
+                if (EeIsEvening(d)) { evening = true; }
+                else if (!needs) { needs = EeNeedsEvening(s, a, d); }
+            }
+            if (needs && !evening) { admit[i] = 0; }
+        }
+    }
+    if (!EeGrovePlanPruneLive(s)) { return; }
     const int me = s.active_player_index;
     int ours = 0;
     for (const Permanent& p : s.battlefield)
