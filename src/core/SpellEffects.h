@@ -4756,6 +4756,7 @@ inline void PerformExileLibraryLands(GameState& state, int controller, int self_
                                      const CardDefinition& def, int pin);   // LandSearch.h
 inline void FireCombatLandSearchCracks(GameState& state, int controller, std::vector<int>& atk_idx);
 
+inline void ClearAthreosMark(GameState& state, int num);   // defined below (the Athreos coin marks)
 // ---- Progenitus: "If ~ would be put into a graveyard from anywhere, reveal it and shuffle it
 // into its owner's library instead." (CardParams::graveyard_replace_shuffle_library, CR 614 self-
 // replacement.) Called at the graveyard-push sites reachable for a hand card in this engine (the
@@ -4767,6 +4768,7 @@ inline bool MaybeReplaceGraveyardWithLibraryShuffle(GameState& state, int contro
 {
     const CardDefinition* def = CardDatabase::Instance().LookupCached(c);
     if (!def || !def->params.graveyard_replace_shuffle_library) { return false; }
+    ClearAthreosMark(state, c.m_number);   // the card in the library is a new object (CR 400.7): its coin mark ends
     state.players[controller_index].library.push_back(c);
     ShuffleAfterSearch(state, controller_index);
     return true;
@@ -14697,6 +14699,12 @@ inline void FireEtbWatchers(GameState& state, int controller, int entered_index,
     // doubled entry beside an unreviewed watcher or entrant stops here, before any watcher below runs. One bool for
     // every deck without a doubler.
     EnterDoublerReviewNet(state, state.battlefield[static_cast<std::size_t>(entered_index)]);
+    // AN ENTERING PERMANENT IS A NEW OBJECT (CR 400.7): no Athreos coin mark of an earlier object with this card number
+    // survives. Every route that ends an object's mark on the way out clears it (death, exile, blink, bounce); this is
+    // the backstop for any route that does not (a battlefield -> library move such as Progenitus's shuffle replacement;
+    // Flicker residual 2026-12-20), so a stale number can never meet the new object. One empty() test otherwise.
+    if (!state.athreos_coin_ids.empty())
+    { ClearAthreosMark(state, state.battlefield[static_cast<std::size_t>(entered_index)].card.m_number); }
     // SIN, UNENDING CATACLYSM's counter harvest -- the as-enters replacement with a choice (see
     // ApplyCounterHarvestAsEnters above). Here, before every other enters-with and every watcher, so the
     // board the choice reads is the one the entrant meets and nothing below sees a 5/5. Param-gated: one
