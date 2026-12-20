@@ -94,6 +94,37 @@ resolver skips the leave hook.
   excess mana; otherwise Rancor; Greaves ranked by a computed cost (lost haste), not a fixed slot.
   Ordering only -- every target stays searched. TODO after Mosswort integration.
 
+#### Rulings implemented (2026-12-20, NOT BUILT -- the box was busy; grep + re-read only)
+- **Primalcrux live P/T in the learned features: 5510bebdc.** New featurizer version
+  `kFeaturizerLivePT = 3` (now `kFeaturizerCurrent`, `src/ai/KeepModel.h`). Under 3,
+  `ExtractMidGameFeatures` sums `max(0, CombatPowerOf)` for `our_total_power` / `opp_total_power`
+  (CDA, lords, Auras, Equipment, animation), and `plan_power_added` / `plan_toughness_added` add each cast
+  creature's entry CDA off the pre-plan board (`SummarizePlanByNames(..., &state)` fills
+  `MidGamePlanSummary::cda_*` via `ProjectedEntryCdaPower` and the new `ProjectedEntryCdaToughness`), so a
+  Primalcrux cast off an empty board reads 6/6. The keep model and the exhaustive keep tables read no P/T at
+  all (nothing to change there). Featurizer 1 / 2 models -- every shipped sidecar -- read exactly as before, so
+  NO deck's play moves now; Green Stompy's first value leaf (and any regenerated one) is fitted on 3.
+  Generation gate: label dumps now write `# label:featurizer=3`, so `valueleaf.sh check_featurizer` refuses to
+  resume any value-leaf queue whose banked rows say 2 (archive it, as for the 1 -> 2 change). No mulligan / keep
+  journal fingerprint involves these features.
+  Decks that ship a value sidecar or keep table AND hold a dynamic-P/T creature (they move only when their leaf
+  is regenerated onto featurizer 3; all their leaves are featurizer 1 today): **Knights** and **White Knights**
+  (Adeline), **Critter Lifegain** (Daxos, toughness only), **Melira Pod** (Voice of Resurgence's Elemental
+  token). **Snow** (Abominable Treefolk, Rimefeather Owl) and **Treefolk** (Dungrove Elder, Dauntless Dourbark)
+  ship a no-model value sidecar (`value_play` only), so no feature is read. Their keep tables read no P/T.
+- **Indrik target order: 0efdae554** (`GreenStompyProvider::CastTriggerTargetOrder`; order only, every class
+  still a searched DA<n> variant). After the base rule (the opponent's permanents, an indestructible one of ours):
+  1. Exploration, always. 2. A land Aura (tapped host first) when NEAR WINNING (next attack = sum of
+  `CombatPowerOf` over our non-Defender creatures plus the entering Indrik, less the Aura's pips on our chroma
+  bodies, >= the opponent's life) or with SIGNIFICANT EXCESS MANA (next turn's mana -- every source's
+  `PermanentManaYield` plus land drops from hand -- less the Aura's yield still casts the highest-MV castable hand
+  card; 0 if none). 3. Rancor. 4. Lightning Greaves and the remaining land Auras by computed cost, the cheaper
+  first: Greaves = the haste damage lost (a mana-capped 0/1 knapsack of hand creatures' live power castable next
+  turn; an X body takes the leftover; 0 when a second haste Equipment is out); land Aura = (top castable MV at
+  next turn's mana - at that mana less the yield) x that card's impact (live power, or 3 for a non-creature).
+  Ties: Aura on a tapped host, then the Equipment, then an Aura on an untapped host. 5. The rest.
+  Moves Green Stompy play only (its own provider).
+
 ### Stage 2 integration (2026-12-20, NOT BUILT -- the box was busy; grep + re-read only)
 
 Commits since e504646c4 (all local on `wip/greenstompy-analysis`, unpushed):
@@ -139,7 +170,7 @@ Still open (engineering, not USER questions):
   site 9 fires once per apply, so "power rises mid-plan -> activate -> follow up" needs the next root; the hand
   cast's Greaves-shrouded host injection is not mirrored for a free Rancor; the emblem's DA-coded values
   union with a land search in a deck holding both (inert here).
-- The two USER rulings above (Primalcrux leaf features, Indrik target order) are queued after this integration.
+- The two USER rulings above are implemented (5510bebdc, 0efdae554; see "Rulings implemented"), unbuilt.
 
 PROVISIONAL deferrals 1-6 above stand (bracket notes in cards.json), plus two PROVISIONAL provider ORDERS
 (USER-owned, order only, every option still searched): the Bridge activation trails the other activations
