@@ -1532,7 +1532,14 @@ USER 2026-12-20 (second answer), verbatim: "3C: 8. It should be searched and the
   instances choose one after another instead of at stack time), 22 (a Channeler trigger whose source left is dropped).
   21 + 22 go to the Panharmonicon agent (same trigger mechanics as item 5); 12, 13, 19 to a follow-up rules agent.
 
-Still awaiting sign-off: 23 (group E; 23a to be measured in Flicker first, 23b recommended accept).
+USER 2026-12-20 (third answer, on group E), verbatim: "Same for group E. The more we can fix up now, the less trouble this will cause us later."
+- **Group E NOT deferred -- fix both:** 23a (build the cross product of a tuple axis -- Channeler draw/Bird, Raggadragga,
+  Brinelin, Venser emblem -- with the other subdecision axes: scry, tutor, sac_pins, ... instead of carrying the front
+  tuple; measure its frequency and cost in Flicker as part of the fix) and 23b (count main-phase non-hand entries --
+  put, reanimate, mid-main blink -- in the axis width).
+
+No provisional deferral is awaiting sign-off any more. Being fixed: 4, 5, 6, 21, 22 (Panharmonicon agent), item 8 tier
+order (perf 9), then 12, 13, 19 and 23a, 23b (follow-up agents, serial, once threads free up).
 
 USER 2026-12-19 on the Bird "visible clock" prune (item 24's follow-up), verbatim: "Yeah, I think we should only bother
 if there is a cost to cut. I will say that in real play I almost always use draw, hence why I mentioned the prune in the

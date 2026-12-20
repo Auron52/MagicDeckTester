@@ -215,4 +215,8 @@ Ledger (full detail): `docs/design/analysis-Flicker.md`. Worktree `.claude/workt
   breakdown), d8 b0 on slower games, gate cuts.
 - 08:30 UTC 12-20: USER (verbatim): "3C: 8. It should be searched and then pruned as we have been working on. Otherwise these look good. 3D. I feel like we might be better off just fixing up some of these. I don't want too many deferrals that are like: "this was done wrong, but don't need to worry about it until later:." -> C accepted except 8 (perf 9: tier order replaces MV order, window + playout);
   D to be FIXED: 21+22 -> Panharmonicon agent (worktree flicker-panh), 12/13/19 -> follow-up rules agent after it. E open.
+- 08:40 UTC 12-20: USER (verbatim): "Same for group E. The more we can fix up now, the less trouble this will cause us later." -> 23a + 23b to be FIXED. QUEUE once the Panharmonicon agent (flicker-panh)
+  finishes: (1) rules agent for 12, 13, 19 on top of flicker-panh; (2) search agent for 23a, 23b (TurnSolver
+  AppendSubdecisionAxes; coordinate with perf 9 edits -- base it on flicker-analysis after perf 9's latest commit).
+  Total threads stay at 8. All deferrals now ruled; none awaiting the USER.
 
