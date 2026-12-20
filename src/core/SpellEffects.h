@@ -41892,7 +41892,7 @@ inline void ApplyBlink(GameState& state, int controller, int source_id, int targ
 // line is offered at the same decision. Channeler's OTHER modes (the Bird for a damage breakpoint, the item 29 bounce)
 // are different value and are never touched. Only the DRAW mode, and only the all-draw combination under a doubler
 // (draw+Bird / Bird+Bird are not the wall's outcome).
-inline bool ChannelerDrawFoldOn() { return heurarm::Flag(heurarm::FLICKER_CHANNELER_DRAW_FOLD, true); }
+inline bool ChannelerDrawFoldOn() { return heurarm::Flag(heurarm::FLICKER_CHANNELER_DRAW_FOLD, []{ static const bool e = EnvOn("MTG_FLICKER_CHANNELER_DRAW_FOLD", true); return e; }()); }
 // `q` is a clean draw wall drawing `draw_count`: the draw-twin of a Channeler's draw mode.
 inline bool CleanDrawWallOf(const Permanent& q, int draw_count)
 {
@@ -42202,7 +42202,7 @@ inline int FlickerStaticTier(const Permanent& q, const CardDefinition* d)
     // crucial. Still better to flicker other things if you can, though. (because the Soulherder doesn't get new counters
     // if you flicker it)"): a watcher with no counters is its OWN tier, 3, between the low tier 2 and a counter-laden
     // watcher / low creature with counters, 4.
-    if (heurarm::Flag(heurarm::FLICKER_ARM_H, true))
+    if (heurarm::Flag(heurarm::FLICKER_ARM_H, []{ static const bool e = EnvOn("MTG_FLICKER_ARM_H", true); return e; }()))
     {
         if (c == 3) { return q.counters.empty() ? 3 : 4; }
         return t == 3 ? 4 : t;
@@ -42306,7 +42306,7 @@ inline std::vector<int> EndStepBlinkOptions(const GameState& s, const EndStepBli
     const bool twin_order = need_okey && ChannelerDrawFoldOn();
     struct Rep { int num; int tier; int mv; std::string key; bool commutes; signed char low = 0; };   // low: 1 empty, 2 Mage w/ target
     // THE LOW-VALUE FOLDS (MTG_FLICKER_LOWVALUE_FOLD, perf 7, DEFAULT ON, sound): see FlickerLowValueKind.
-    const bool lowvalue_on = !DecisionUnpruned(UnprunedGate::BlinkFungible) && heurarm::Flag(heurarm::FLICKER_LOWVALUE_FOLD, true);
+    const bool lowvalue_on = !DecisionUnpruned(UnprunedGate::BlinkFungible) && heurarm::Flag(heurarm::FLICKER_LOWVALUE_FOLD, []{ static const bool e = EnvOn("MTG_FLICKER_LOWVALUE_FOLD", true); return e; }());
     int opp_target = -1;   // lazily: can a Reflector Mage's enter bounce reach an opponent creature?
     std::vector<Rep> reps;
     std::vector<std::string> seen;

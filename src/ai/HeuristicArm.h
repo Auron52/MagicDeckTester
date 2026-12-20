@@ -1282,6 +1282,7 @@ enum Slot : int
     VENSER_WALL_TWIN_FOLD,    // MTG_VENSER_WALL_TWIN_FOLD  Flicker perf 8 (USER 2026-12-19 "Wall of Blossoms and Wall of Omens are the same"): Venser, the Sojourner's +2 offers ONE of two clean blink_fungible_sig twins with equal P/T and MV (and equal devotion in every colour a card of ours reads), when no card of ours reads another permanent's name / colour / MV / P/T / subtypes (CardDefinition::venser_twin_inert): the exiled one returns with the same enter behaviour and the one left behind does the same things for the rest of the turn. One Venser activation per turn; an end-step blink can still take the other twin. SOUND, DEFAULT ON
     VENSER_CYCLING_LAND,      // MTG_VENSER_CYCLING_LAND  Flicker perf 8: a mana-only land whose only keyword is Cycling (Spara's Headquarters; CardDefinition::mana_only_land_cycling) is a no-value Venser +2 target like the other mana-only lands (cycling is a hand ability). Inside MTG_VENSER_NOVALUE (USER-adopted). SOUND (same Slime corner), DEFAULT ON
     FLICKER_BIRD_CLOCK,       // MTG_FLICKER_BIRD_CLOCK  Flicker perf 8, USER-APPROVED RESTRICTION (2026-12-18 "the Bird is only useful when it helps us hit certain damage breakpoints. In particular when it helps speed up the visible clock."; 2026-12-19 "we should only bother if there is a cost to cut"): at the END STEP Aether Channeler's Bird mode is offered only when the 1/1 flier(s) can move the turn the opponent dies on the visible board (DecisionProvider::EtbChooseTokenAdmits), and an end-step blink of a Channeler whose draw is folded under a wall and whose Bird cannot move the clock is dropped (the wall dominates it). DEFAULT ON (MTG_UNPRUNE=channelerbird restores)
+    FLICKER_BIRD_CLOCK_VENSER,// MTG_FLICKER_BIRD_CLOCK_VENSER  Flicker perf 8: the Bird clock restriction one step earlier -- Venser's +2 on an Aether Channeler is not offered when a clean draw wall is a legal +2 target, the bounce cannot be admitted at the end step and the Bird cannot move the visible clock (with slack for the rest of the turn); the wall dominates (DecisionProvider::VenserPlus2ChannelerDrop). DEFAULT ON (inside MTG_FLICKER_BIRD_CLOCK)
     COUNT
 };
 
@@ -2508,6 +2509,7 @@ inline const char* Name(int slot)
         "MTG_VENSER_WALL_TWIN_FOLD",
         "MTG_VENSER_CYCLING_LAND",
         "MTG_FLICKER_BIRD_CLOCK",
+        "MTG_FLICKER_BIRD_CLOCK_VENSER",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).

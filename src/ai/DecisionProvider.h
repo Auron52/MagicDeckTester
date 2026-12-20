@@ -1532,8 +1532,18 @@ public:
     // step's `later_blinks` (a later blink can reset a creature's +1/+1 counters, add an exile watcher's counter, or make
     // an LTB token). Clocks past kBirdClockCap more turns count as "no clock" (a goldfish game is over long before). Only
     // an END-STEP choice is restricted (a main-phase cast keeps both modes: the board can still change this turn).
+    // `life_slack` / `power_slack` (the Venser +2 use below): L ranges over [L - life_slack, L] (combat may still happen
+    // before the end step) and P_hi grows by power_slack (creatures the turn may still add).
     virtual bool EtbChooseTokenAdmits(const GameState& s, int controller, const CardDefinition& src, int birds_max,
-                                      int later_blinks) const;
+                                      int later_blinks, int life_slack = 0, int power_slack = 0) const;
+    // VenserPlus2ChannelerDrop -- the same restriction one step earlier (MTG_FLICKER_BIRD_CLOCK_VENSER, DEFAULT ON, inside
+    // MTG_FLICKER_BIRD_CLOCK): Venser's +2 on an Aether Channeler is not offered when a clean draw wall is also a legal +2
+    // target (the return's draw is folded under it, MTG_FLICKER_CHANNELER_DRAW_FOLD), its bounce cannot be admitted at the
+    // end step, and its Bird cannot move the visible clock judged NOW with slack for the rest of the turn (L down to
+    // L - our attack power, P up by the power of the creature cards in hand and a noncreature God's). Then the return
+    // can only make a Bird the restriction rules out, and "+2 the wall" gives a card and keeps the Channeler's attack:
+    // the wall dominates.
+    virtual void VenserPlus2ChannelerDrop(const GameState& s, int controller, std::vector<const Permanent*>& reps) const;
 
     // JitteSpendCount -- Umezawa's Jitte: how many charge counters to spend on "+2/+2 until end
     // of turn" for THIS attacker's combat damage. Default -1 = greedy spend-all INCLUDING the

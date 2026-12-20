@@ -1,0 +1,28 @@
+{
+  "deck": "decks/Flicker/Flicker.cod",
+  "on_the_play": true,
+  "active_life": 20,
+  "depth": 3,
+  "budget_ms": 100,
+  "turn": 5,
+  "library_size": 30,
+  "max_turns": 8,
+  "_comment": [
+    "Perf 8 Bird clock restriction, root cause of the A/B's slower games (gi 34 / 37 at d8 b0): the end-step blink of the",
+    "Channeler ITSELF gives Soulherder its +1 counter before the Bird is chosen, so the clock test must count it. T5:",
+    "Soulherder 1 + Aether Channeler 2 attack, 8 -> 5. End step: Soulherder blinks the Channeler (Soulherder 2/2) -> Bird.",
+    "T6: 2 + 2 + 1 = 5 = lethal. Blinking Wall of Omens instead (a Plains) gives T6 4 damage, lethal T7. The pre-fix",
+    "predicate judged P = 3 (before the counter): ceil(5/3) = ceil(5/4), so it dropped the Channeler target (T7)."
+  ],
+  "opponent_life": 8,
+  "battlefield": [
+    { "name": "Soulherder", "controller": 0, "sick": false },
+    { "name": "Aether Channeler", "controller": 0, "sick": false },
+    { "name": "Wall of Omens", "controller": 0, "sick": false },
+    { "name": "Forest", "controller": 0 },
+    { "name": "Plains", "controller": 0 }
+  ],
+  "hand": [],
+  "library_filler": "Plains",
+  "expect_win_turn": 6
+}

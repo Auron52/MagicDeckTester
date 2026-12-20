@@ -38268,7 +38268,7 @@ static void VenserTargetStatsNote(const GameState& state, int me, const std::vec
 // NOT dropped: any land with a landfall watcher of ours.
 // "Birds without Soulherder" is the tier rule's (DecisionProvider::VenserPlus2Targets: a low creature is offered only
 // when its exile pays).
-static bool VenserNoValueOn() { return heurarm::Flag(heurarm::VENSER_NOVALUE, true); }
+static bool VenserNoValueOn() { return heurarm::Flag(heurarm::VENSER_NOVALUE, []{ static const bool e = EnvOn("MTG_VENSER_NOVALUE", true); return e; }()); }
 // The Karoo arm of the no-value fold (above): a Karoo bounce land (etb_bounce_land) that is not itself a landfall or
 // enter watcher. Its other keys in this pool are mana production and enters-tapped only (cards.json, Azorius Chancery).
 static bool ChanceryNoValue(const CardDefinition& d)
@@ -38276,9 +38276,9 @@ static bool ChanceryNoValue(const CardDefinition& d)
     const CardParams& p = d.params;
     return p.etb_bounce_land && d.card.IsLand() && !d.landfall_watcher && !d.gy_landfall_watcher && !d.enter_watcher;
 }
-static bool VenserSelfFoldOn() { return heurarm::Flag(heurarm::VENSER_SELF_FOLD, true); }
+static bool VenserSelfFoldOn() { return heurarm::Flag(heurarm::VENSER_SELF_FOLD, []{ static const bool e = EnvOn("MTG_VENSER_SELF_FOLD", true); return e; }()); }
 // Perf 8: Spara's Headquarters (a triome whose only keyword is Cycling, a hand ability) counts as a mana-only land.
-static bool VenserCyclingLandOn() { return heurarm::Flag(heurarm::VENSER_CYCLING_LAND, true); }
+static bool VenserCyclingLandOn() { return heurarm::Flag(heurarm::VENSER_CYCLING_LAND, []{ static const bool e = EnvOn("MTG_VENSER_CYCLING_LAND", true); return e; }()); }
 static bool OurCardsHaveLandfallWatcher(const GameState& state, int me)
 {
     // Per game (the card multiset is fixed); keyed on the seed and the total own-card count.
@@ -38366,7 +38366,7 @@ static void VenserNoValueFold(const GameState& state, int me, std::vector<const 
 // rule still applies (a sick / tapped member dominates). Venser activates once a turn, so "one, then the other" needs
 // a second flicker: an end-step blink, whose own menu still offers whichever twin remains. Under
 // MTG_UNPRUNE=channelerbounce the fold is off (bouncing the remaining twin and recasting it reads its colour).
-static bool VenserWallTwinFoldOn() { return heurarm::Flag(heurarm::VENSER_WALL_TWIN_FOLD, true); }
+static bool VenserWallTwinFoldOn() { return heurarm::Flag(heurarm::VENSER_WALL_TWIN_FOLD, []{ static const bool e = EnvOn("MTG_VENSER_WALL_TWIN_FOLD", true); return e; }()); }
 struct VenserTwinGuard { bool ok = false; std::uint8_t devo_colors = 0; };   // devo bits: W U B R G
 static VenserTwinGuard VenserTwinDeckGuard(const GameState& state, int me)
 {
@@ -38489,6 +38489,7 @@ static void VenserPlus2Reps(const GameState& state, int me, bool human, std::vec
     // so a low-tier creature was NEVER offered -- "+2 Birds for a Soulherder counter" was unfindable at every budget.)
     if (!human && !out.empty()) { ResolveProvider(state).VenserPlus2Targets(state, me, out); }
     if (!human) { VenserNoValueFold(state, me, out); }
+    if (!human && out.size() > 1) { ResolveProvider(state).VenserPlus2ChannelerDrop(state, me, out); }
     if (!human && VenserTargetStatsOn()) { VenserTargetStatsNote(state, me, out); }
 }
 

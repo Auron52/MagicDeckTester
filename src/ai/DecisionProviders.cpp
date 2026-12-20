@@ -10466,6 +10466,7 @@ bool FlickerLockCarveOn() { static const bool on = EnvOn("MTG_FLICKER_LOCK_CARVE
 // Copies of a CREATURE's enter trigger on this board: 1 + our creature-ETB doublers (Panharmonicon).
 static void EndStepChannelerBirdDrop(const GameState& s, int controller, std::vector<int>& opts, int later_triggers,
                                      const DecisionProvider& prov);   // perf 8, defined below
+static bool EndStepChannelerBounceLive(const GameState& s, int controller, int src_num, const DecisionProvider& prov);
 static int CreatureEtbInstances(const GameState& s, int controller)
 {
     int n = 1;
@@ -10513,7 +10514,7 @@ static bool FlickerExilePays(const GameState& s, int controller, const Permanent
 static bool FlickerLowAdmitted(const GameState& s, int controller, const Permanent& q)
 {
     if (FlickerExilePays(s, controller, q)) { return true; }
-    if (q.def_absent || !heurarm::Flag(heurarm::FLICKER_MAGE_ADMIT, true)) { return false; }
+    if (q.def_absent || !heurarm::Flag(heurarm::FLICKER_MAGE_ADMIT, []{ static const bool e = EnvOn("MTG_FLICKER_MAGE_ADMIT", true); return e; }())) { return false; }
     const CardDefinition* d = CardDatabase::Instance().LookupCached(q.card);
     if (d == nullptr || !d->params.etb_bounce_opp_creature) { return false; }
     for (const Permanent& o : s.battlefield)
@@ -10528,7 +10529,7 @@ static bool FlickerLowAdmitted(const GameState& s, int controller, const Permane
 // dominated by not flickering it -- an exiled token ceases to exist (CR 111.7) and has no CardDefinition, so no enter
 // or leave behaviour of its own; the only modelled exile reader is creature_exiled_self_counters (Soulherder).
 static bool FlickerTokenPointless(const GameState& s, int controller, const Permanent& q)
-{ return q.is_token && heurarm::Flag(heurarm::FLICKER_TOKEN_FOLD, true) && !FlickerExilePays(s, controller, q); }
+{ return q.is_token && heurarm::Flag(heurarm::FLICKER_TOKEN_FOLD, []{ static const bool e = EnvOn("MTG_FLICKER_TOKEN_FOLD", true); return e; }()) && !FlickerExilePays(s, controller, q); }
 void DecisionProvider::VenserPlus2Targets(const GameState& s, int controller, std::vector<const Permanent*>& reps) const
 {
     if (reps.empty() || DecisionUnpruned(UnprunedGate::FlickerTier) || HumanPlayActive()) { return; }
@@ -10568,7 +10569,7 @@ void DecisionProvider::EndStepBlinkOptions(const GameState& s, int controller, i
     std::vector<int> tier(opts.size(), 0);
     std::vector<bool> pays(opts.size(), false), first(opts.size(), false);
     const bool watcher_first = later_triggers > 0
-                            && (FlickerWatcherFirstOn() || heurarm::Flag(heurarm::FLICKER_ARM_H, true));
+                            && (FlickerWatcherFirstOn() || heurarm::Flag(heurarm::FLICKER_ARM_H, []{ static const bool e = EnvOn("MTG_FLICKER_ARM_H", true); return e; }()));
     int best = 99;
     // THE PAYING-TOKEN DOMINANCE (MTG_FLICKER_LOWVALUE_FOLD, Flicker perf 7, sound, DEFAULT ON; USER 2026-12-20 "We
     // should also remove dominated cases."): a TOKEN whose exile pays (an exile watcher's counter) ceases to exist, so
@@ -10580,7 +10581,7 @@ void DecisionProvider::EndStepBlinkOptions(const GameState& s, int controller, i
     // 1 only because it has no CardDefinition; it no longer hides a paying Birds). The canonical multiset key puts a
     // token after every card (EndStepBlinkOptions' tier digit '8'), so "creature first, token later" stays reachable.
     bool token_dom = false;
-    if (heurarm::Flag(heurarm::FLICKER_LOWVALUE_FOLD, true))
+    if (heurarm::Flag(heurarm::FLICKER_LOWVALUE_FOLD, []{ static const bool e = EnvOn("MTG_FLICKER_LOWVALUE_FOLD", true); return e; }()))
     {
         bool tok = false, dom = false;
         for (int o : opts)
@@ -10650,9 +10651,9 @@ bool DecisionProvider::EtbChooseOneBounceAdmits(const GameState& s, int controll
 // THE CHANNELER BIRD CLOCK RESTRICTION (Flicker perf 8; the USER rulings are quoted at the declaration).
 static constexpr int kBirdClockCap = 10;
 bool DecisionProvider::EtbChooseTokenAdmits(const GameState& s, int controller, const CardDefinition& src, int birds_max,
-                                            int later_blinks) const
+                                            int later_blinks, int life_slack, int power_slack) const
 {
-    if (!heurarm::Flag(heurarm::FLICKER_BIRD_CLOCK, true) || DecisionUnpruned(UnprunedGate::ChannelerBird)
+    if (!heurarm::Flag(heurarm::FLICKER_BIRD_CLOCK, []{ static const bool e = EnvOn("MTG_FLICKER_BIRD_CLOCK", true); return e; }()) || DecisionUnpruned(UnprunedGate::ChannelerBird)
         || HumanPlayActive()) { return true; }
     const int tp = src.params.etb_choose_token_power;
     if (tp <= 0 || birds_max <= 0 || s.players.size() < 2) { return true; }   // nothing to judge: keep it
@@ -10675,11 +10676,56 @@ bool DecisionProvider::EtbChooseTokenAdmits(const GameState& s, int controller, 
         for (const Counter& c : q.counters) { if (c.type == Counter::Type::PlusOnePlusOne) { ctr += c.count * mult; } }
     }
     const int lo = later_blinks > 0 ? std::max(0, P - ctr) : P;
-    const int hi = P + later_blinks * (watch + ltb);
+    const int hi = P + later_blinks * (watch + ltb) + std::max(0, power_slack);
     const int k = birds_max * tp;
-    auto clock = [L](int x) { return x <= 0 ? kBirdClockCap + 1 : std::min(kBirdClockCap + 1, (L + x - 1) / x); };
-    for (int x = lo; x <= hi; ++x) { if (clock(x) != clock(x + k)) { return true; } }
+    for (int life = std::max(1, L - std::max(0, life_slack)); life <= L; ++life)
+    {
+        auto clock = [life](int x) { return x <= 0 ? kBirdClockCap + 1 : std::min(kBirdClockCap + 1, (life + x - 1) / x); };
+        for (int x = lo; x <= hi; ++x) { if (clock(x) != clock(x + k)) { return true; } }
+    }
     return false;
+}
+void DecisionProvider::VenserPlus2ChannelerDrop(const GameState& s, int controller, std::vector<const Permanent*>& reps) const
+{
+    if (reps.size() < 2 || !heurarm::Flag(heurarm::FLICKER_BIRD_CLOCK, []{ static const bool e = EnvOn("MTG_FLICKER_BIRD_CLOCK", true); return e; }())
+        || !heurarm::Flag(heurarm::FLICKER_BIRD_CLOCK_VENSER, []{ static const bool e = EnvOn("MTG_FLICKER_BIRD_CLOCK_VENSER", true); return e; }()) || !ChannelerDrawFoldOn()
+        || DecisionUnpruned(UnprunedGate::ChannelerBird) || HumanPlayActive()) { return; }
+    int inst = -1, later = -1, P = -1, slack = 0;
+    std::vector<const Permanent*> kept;
+    for (const Permanent* q : reps)
+    {
+        bool drop = false;
+        const CardDefinition* d = (q->def_absent || q->is_token || !q->card.IsCreature()) ? nullptr
+                                : CardDatabase::Instance().LookupCached(q->card);
+        if (d != nullptr && d->params.etb_choose_one && d->params.etb_choose_draw > 0
+            && (d->params.etb_choose_token_power > 0 || d->params.etb_choose_token_toughness > 0)
+            && VenserExileDrawTwin(s, controller, *q) && !EndStepChannelerBounceLive(s, controller, q->card.m_number, *this))
+        {
+            if (inst < 0)
+            {
+                inst = CreatureEtbInstances(s, controller);
+                later = static_cast<int>(SnapshotEndStepBlinks(s).src.size());
+                P = 0;
+                for (const Permanent& c : s.battlefield)
+                {
+                    if (c.controller_index != controller) { continue; }
+                    if ((c.card.IsCreature() || c.is_animated) && !(c.card.HasKeyword(Keyword::Defender) && !c.temp_attack_despite_defender))
+                    { P += std::max(0, CombatPowerOf(c, s)) * (CreatureHasDoubleStrike(c, s) ? 2 : 1); }
+                    else if (!c.card.IsCreature() && !c.is_animated && !c.def_absent)
+                    {   // a God below devotion may become a creature this turn
+                        const CardDefinition* cd = CardDatabase::Instance().LookupCached(c.card);
+                        if (cd != nullptr && cd->params.creature_requires_devotion > 0) { slack += std::max(0, c.card.m_power.value_or(0)); }
+                    }
+                }
+                for (const Card& h : s.players[static_cast<std::size_t>(controller)].hand)
+                { if (h.IsCreature()) { slack += std::max(0, h.m_power.value_or(0)); } }
+            }
+            // later + 1 for the gains: the +2's own exile feeds the exile watchers too (Soulherder's counter).
+            drop = !EtbChooseTokenAdmits(s, controller, *d, inst * (1 + later), later + 1, P, slack);
+        }
+        if (!drop) { kept.push_back(q); }
+    }
+    if (!kept.empty() && kept.size() != reps.size()) { reps.swap(kept); }
 }
 // Is a Channeler bounce admissible at an END-STEP resolution, whatever the context (the enumeration walks options
 // with no end-step context set, so this must not read t_endstep_choice_ctx): the unprune, the lock carve-out (an
@@ -10712,7 +10758,7 @@ static bool EndStepChannelerBounceLive(const GameState& s, int controller, int s
 static void EndStepChannelerBirdDrop(const GameState& s, int controller, std::vector<int>& opts, int later_triggers,
                                      const DecisionProvider& prov)
 {
-    if (opts.size() < 3 || !heurarm::Flag(heurarm::FLICKER_BIRD_CLOCK, true) || !ChannelerDrawFoldOn()
+    if (opts.size() < 3 || !heurarm::Flag(heurarm::FLICKER_BIRD_CLOCK, []{ static const bool e = EnvOn("MTG_FLICKER_BIRD_CLOCK", true); return e; }()) || !ChannelerDrawFoldOn()
         || DecisionUnpruned(UnprunedGate::ChannelerBird) || HumanPlayActive()) { return; }
     int inst = -1;
     std::vector<int> drop;
@@ -10728,7 +10774,9 @@ static void EndStepChannelerBirdDrop(const GameState& s, int controller, std::ve
         if (!EndStepBlinkDrawTwin(s, opts, o)) { continue; }
         if (EndStepChannelerBounceLive(s, controller, o, prov)) { continue; }
         if (inst < 0) { inst = CreatureEtbInstances(s, controller); }
-        if (prov.EtbChooseTokenAdmits(s, controller, *d, inst * (1 + std::max(0, later_triggers)), later_triggers)) { continue; }
+        // later_blinks + 1: THIS blink's own exile also feeds the exile watchers (a Soulherder's counter lands before the
+        // returning Channeler chooses), so P must be widened for it too (perf 8 root cause, gi 37 at d8 b0).
+        if (prov.EtbChooseTokenAdmits(s, controller, *d, inst * (1 + std::max(0, later_triggers)), later_triggers + 1)) { continue; }
         drop.push_back(o);
     }
     if (drop.empty()) { return; }
