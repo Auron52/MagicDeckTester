@@ -208,3 +208,9 @@ viewer from the primary checkout once everything has landed there, and give the 
   check will usually demand the duals there, and that is the intended outcome (DUEL-FETCH mostly bites on 2-colour decks).
   USER: *"Five Colour would be a good example where you can only rarely afford to get a basic."* -> Five Colour is the
   3+ colour test deck for DUEL-FETCH: the rule should almost never pick a basic there.
+* USER, general: *"We may need to fiddle with the existing heuristics for 1v1. It's important that we don't just take the
+  goldfish heuristics at face value. The existing five colour heuristic does not consider life loss."* -> standing
+  instruction for every duel deck: audit each goldfish heuristic for a goldfish-only premise (life loss ignored, no
+  blockers, no interaction) before using it in duels. Life-blind ones (fetch / shock picks, pain-land taps, Five Colour's
+  own fetch doctrine) get a duel variant. DUEL-FETCH covers the generic fetch rank and must also propose one for Five
+  Colour's doctrine.
