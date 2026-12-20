@@ -447,8 +447,9 @@ MANIFEST = {
     # with every legal target, -1 = decline; the JSON carries optional:true so the GUI asks even with one target.
     # Since 2026-12-20 (Flicker items 13, 10/15) every target is asked UP FRONT, then -- when two or more of these
     # triggers and Venser's delayed returns will do something -- their ORDER as `dig` "(end-step trigger order)"
-    # (PerformEndStepTriggersHuman). That second prompt is state-gated (two live triggers at one end step), so it is
-    # not an expected type here; scenario-free coverage is the unit test test/unit/test_flicker_rules.cpp.
+    # (PerformEndStepTriggersHuman). That second prompt is state-gated (two live triggers at one end step): it is
+    # attributed to the card in expected_for_card and soft-gated in STATE_GATED_TYPES; coverage is the unit test
+    # test/unit/test_flicker_rules.cpp.
     "endstep_blink_target":  ("flicker",              truthy),
     "pyromancer_ascension": ("free_cast", truthy),  # quest counter and optional spell copy use the free-cast chooser
     "scepter_imprint_instant": ("free_cast", truthy),  # ETB imprint uses the free-cast chooser
@@ -2687,6 +2688,12 @@ STATE_GATED_TYPES = {
     ("loyalty_abilities", "free_cast"): "Chandra's first +1 needs a payable nonland on top; deterministic paid/decline/unpayable fixtures cover the branches",
     ("loyalty_abilities", "target"): "Chandra -3 needs a creature and the emblem needs seven loyalty; dedicated unit fixtures exercise both target paths",
 
+    ("endstep_blink_target", "dig"):
+        "The end-step blinkers' (Teleportation Circle / Soulherder / Thassa) trigger ORDER prompt `dig` 'End step "
+        "triggers (end-step trigger order)' (PerformEndStepTriggersHuman) is asked only when two or more end-step "
+        "triggers (two blinkers, or a blinker and Venser's delayed return) will each do something at one end step. "
+        "Pinned by test/unit/test_flicker_rules.cpp 'Flicker 13/10/15: a human picks every end-step target before any "
+        "trigger resolves, then orders them'.",
     ("aura_host_damage_back", "dig"):
         "Guilty Conscience's `dig` prompts are both state-gated. The trigger-order prompt '(reflection order)' (step 9f) "
         "needs one damage event to raise two or more triggers whose order can change the outcome (e.g. Chain Reaction "
@@ -2809,6 +2816,11 @@ def expected_for_card(card, deck_cards=None):
     # surfaces the `face_up` board prompt (one flip per answer, -1 = done).
     if p.get("morph_cost") or p.get("megamorph_cost"):
         exp.add("face_up")
+    # The end-step blinkers (Flicker items 13, 10/15): beside the `flicker` target pick, the ORDER of two or more live
+    # end-step triggers is the `dig` prompt "End step triggers (end-step trigger order)". Its source names no card, so
+    # it is attributed here (state-gated: STATE_GATED_TYPES). Without this the sweep showed a `dig` no card expected.
+    if p.get("endstep_blink_target"):
+        exp.add("dig")
     # Trench Gorger: the "may search" yes/no asked before the dragon exile pick.
     if p.get("etb_exile_library_lands_set_base_pt"):
         exp.add("dig")
