@@ -1,4 +1,4 @@
-# Regression ground truth -- commit bfe223002  date 2026-12-19
+# Regression ground truth -- commit 83a69be8f  date 2026-12-20
 # Promoted from accepted runs by 'regression.sh --accept' -- do not hand-edit.
 # accepted-with-regressions (overnight, 2026-12-05): Beasts exhaustive keep adoption (fast K=23): ~6000 changed games attributed to mulligan count / bottom choice / bottom order; 19 same-hand games (smoke 1, regression 1, overnight 17) all reproduce their old play with lookahead bottoming (MTG_EXHAUSTIVE_BOTTOM=0), i.e. bottoming-method residue; searched slower/faster smoke 6/4, regression 17/13, overnight 288/276; paired keep A/B -0.077t 4/4 seeds and confounded bottoming A/B -0.025t 7/7
 # accepted-with-regressions (overnight, 2026-12-05): Beasts play setting d5/b30 (USER 2026-12-05; sparse ladder; play rows re-tuned 20->30 in all tiers): searched slower 0 / faster 19 (smoke 1, regression 3, overnight 15), 60 play changes; held-out b30 vs b20 std -0.0055 t/g (44/0) at 1.34x units, 2HG -0.0085 (17/0) at 1.47x. Overnight d3 s5005/s7007: 3 same-turn digest changes reproduce with the old sidecar on this binary = upstream engine (storage-lands/Worldfire commits), not b30
@@ -10,7 +10,6 @@
 # accepted-with-regressions (overnight, 2026-12-15): CMC Burn K17 user bucket merges: all 25 cases improve; all 14325 physical games replayed, 6968 mull-count + 4212 bottom + 212 order-only changes, 0 unexplained; 581 searched slowdowns all changed starting hands (483 mull-count, 98 bottom). KEEP -0.207750t and confound3 BOTTOM -0.181750t pass. Regression/overnight measured source c9aec00fb0c0af967049a904d9ab6256edc08f6b; current 25e8bfb96a4b328d3ea800ba13ae843796f99181 smoke reproduces all 1175 CMC turns/digests exactly; later Buyback/Anvil/Scepter/Ascension/suspend changes not remeasured in preserved deeper tiers. See docs/design/cmc-burn-mulligan-adoption-20261215-codex.md and physical-parity-reviewed.json.
 # accepted-with-regressions (regression, 2026-12-15): CMC Burn canonical leafless d6/b20/single/relaxed-alpha play policy: all 25 current-source cases/14325 physical games reviewed; 21 searched slower games all recover at4x/16x, net +15 turns (d0 0/10000, d3 +10/1725, solo play +4/2100, 2HG +1/500). All214 changed games exact proper old/no-sidecar and new paired traces, same openings/mulligans. Smoke units .690x (solo play .561x, 2HG .582x, d3 1.150x); documented cost/quality trade retained. Learned model DISABLED; no trust depth. All25cases now measured on source25e8bfb96a4b328d3ea800ba13ae843796f99181, superseding the previous CMC deeper-tier source limit. See docs/design/cmc-burn-valueleaf-adoption-20261215-codex.md.
 # accepted-with-regressions (overnight, 2026-12-15): CMC Burn canonical leafless d6/b20/single/relaxed-alpha play policy: all 25 current-source cases/14325 physical games reviewed; 21 searched slower games all recover at4x/16x, net +15 turns (d0 0/10000, d3 +10/1725, solo play +4/2100, 2HG +1/500). All214 changed games exact proper old/no-sidecar and new paired traces, same openings/mulligans. Smoke units .690x (solo play .561x, 2HG .582x, d3 1.150x); documented cost/quality trade retained. Learned model DISABLED; no trust depth. All25cases now measured on source25e8bfb96a4b328d3ea800ba13ae843796f99181, superseding the previous CMC deeper-tier source limit. See docs/design/cmc-burn-valueleaf-adoption-20261215-codex.md.
-# accepted-with-regressions (smoke, 2026-12-19): Triple Triad / Coin Flip / Orchard integration (squash of wip/triple-landing-20261219 @ e6c309de1 onto 28951079b): every changed regression game equals the source branch's validated tier, attributed there (cfa974dae buyback-cost legality = Extra Turns d0 +21; Orchard series = hinata, stuffy, creature_giving, coinflip, breaching; ae57f73e7 = alchemist, coinflip d0; 787315f17 legend-route fold = galadriel d3 and keepmana(+2hg) smoke same-turn, confirmed by MTG_LEGEND_KEEP_LAND_ROUTE_SCOPE=0; 2222c81f9 Jumbo float = jumbo same-turn); Shades(+2hg, new on the shared side) moves are the lazy land-search / tutor fans (MTG_PB_LAZY_LANDSEARCH, MTG_PB_LAZY_TUTOR_FAN) leaving fewer materialised plans for Shades' plan-list price to bill, a re-price (8/8 changed games identical on/off at d5 b0) and held-out 750 Shades games vs the shared tip net 0 (0 slower, 0 faster, 3 same-turn); every searched slower game recovers at d8 b0 (smoke 9: coinflip gi39, creature_giving gi83, creature_giving2hg gi39, hinata d3 gi22, hinata d5 gi22/46/70/89, shades gi27; regression 13: the source's 12 plus shades d5 s2002 gi24 7->8 -> T6); searched nets smoke: coinflip +1, hinata +3, shades +1, others <= 0; regression every deck <= 0 except shades +1; d0 worse: coinflip +17/+13, extraturns +2/+21, merfolkturns +1 (regression)
 # accepted-with-regressions (regression, 2026-12-19): Triple Triad / Coin Flip / Orchard integration (squash of wip/triple-landing-20261219 @ e6c309de1 onto 28951079b): every changed regression game equals the source branch's validated tier, attributed there (cfa974dae buyback-cost legality = Extra Turns d0 +21; Orchard series = hinata, stuffy, creature_giving, coinflip, breaching; ae57f73e7 = alchemist, coinflip d0; 787315f17 legend-route fold = galadriel d3 and keepmana(+2hg) smoke same-turn, confirmed by MTG_LEGEND_KEEP_LAND_ROUTE_SCOPE=0; 2222c81f9 Jumbo float = jumbo same-turn); Shades(+2hg, new on the shared side) moves are the lazy land-search / tutor fans (MTG_PB_LAZY_LANDSEARCH, MTG_PB_LAZY_TUTOR_FAN) leaving fewer materialised plans for Shades' plan-list price to bill, a re-price (8/8 changed games identical on/off at d5 b0) and held-out 750 Shades games vs the shared tip net 0 (0 slower, 0 faster, 3 same-turn); every searched slower game recovers at d8 b0 (smoke 9: coinflip gi39, creature_giving gi83, creature_giving2hg gi39, hinata d3 gi22, hinata d5 gi22/46/70/89, shades gi27; regression 13: the source's 12 plus shades d5 s2002 gi24 7->8 -> T6); searched nets smoke: coinflip +1, hinata +3, shades +1, others <= 0; regression every deck <= 0 except shades +1; d0 worse: coinflip +17/+13, extraturns +2/+21, merfolkturns +1 (regression)
 # Key: <deck>_<mode>_d<depth>_s<seed> = <avg>[/<play_digest>]   (avg = mean turn-to-win, unwon = max_turns+1)
 # Modes: smoke (<15m), regression (<45m), overnight (full sweep; host-dependent); seeds disjoint.
@@ -58,7 +57,7 @@ wwelves_smoke_d5_s1001=4.6250/21aab05cc414aacc
 wwelves2hg_smoke_d5_s1001=4.9500/d44c34e82f299855
 storagelands_smoke_d0_s1001=8.3510/b1c78f1a0d3c18e6
 storagelands_smoke_d3_s1001=6.0000/7fd3799fb2a75a31
-storagelands_smoke_d5_s1001=5.9250/9aadd47dbdf8a037
+storagelands_smoke_d5_s1001=5.9250/247b36b8635559b4
 storagelands2hg_smoke_d5_s1001=5.5000/c4278bb08f9c5fb2
 mill_smoke_d0_s1001=6.1200/398fc11e7602c763
 mill_smoke_d3_s1001=4.8000/c97ac4a6805a7c6c
@@ -146,7 +145,7 @@ antilife_smoke_d3_s1001=4.0400/f141675feaf9821b
 antilife_smoke_d5_s1001=4.2092/07a43f98ff4b18f2
 hinata_smoke_d0_s1001=6.7530/03dc55121d6a5a15
 hinata_smoke_d3_s1001=5.4400/2b20155ae3a2cdb0
-hinata_smoke_d5_s1001=5.4100/074a5f47ff09a7ea
+hinata_smoke_d5_s1001=5.4100/bff851d4b3bd5555
 beasts_smoke_d0_s1001=5.5260/243fc2aab1f0a64f
 beasts_smoke_d3_s1001=4.9667/1e5c6cc10dd5e2a3
 beasts_smoke_d5_s1001=4.8667/e6d04931875dad2e
@@ -323,10 +322,10 @@ blackdrain_smoke_d0_s1001=5.9600/489ac123fc6382f0
 blackdrain_smoke_d3_s1001=5.6000/b280b67eecf70e15
 blackdrain_smoke_d5_s1001=5.5500/02d70ca54b8a9c67
 blackdrain2hg_smoke_d5_s1001=6.4000/fe9d84848aa736e9
-shades_smoke_d0_s1001=6.3970/3fd25094624369e7
-shades_smoke_d3_s1001=5.6000/f4610d187cdd5ded
-shades_smoke_d5_s1001=5.3700/7c78bc9e5391b2b2
-shades2hg_smoke_d5_s1001=5.6000/ee99fdbc75f80d37
+shades_smoke_d0_s1001=6.3970/33f2aa6dc23b5c74
+shades_smoke_d3_s1001=5.6000/02d81a45793a1482
+shades_smoke_d5_s1001=5.3700/8b014c8b5f6cb61d
+shades2hg_smoke_d5_s1001=5.6000/700b895b12c4a442
 
 # --- regression ---
 creaturelessburn_regression_d3_s30002=4.3333/e7039a932bc7e12a
@@ -825,11 +824,11 @@ blackdrain_regression_d3_s2002=5.3400/45a3e0e6715888f9
 blackdrain_regression_d5_s2002=5.4333/5730695acea546ac
 blackdrain_regression_d5_s3003=5.1467/cd22dc03d12501ab
 blackdrain2hg_regression_d5_s2002=5.8000/377536f1106c9aa1
-shades_regression_d0_s2002=6.3900/7e1ad03c822529bf
-shades_regression_d3_s2002=5.4000/62f12db828b18c7c
-shades_regression_d5_s2002=5.2267/68573a093c0e4d02
-shades_regression_d5_s3003=5.3333/94fbf6e918336c45
-shades2hg_regression_d5_s2002=5.4267/f203ed71b303cfe2
+shades_regression_d0_s2002=6.3900/b27c730911806f8e
+shades_regression_d3_s2002=5.4000/2972c279ab256de0
+shades_regression_d5_s2002=5.2267/bebf3d9b38278c58
+shades_regression_d5_s3003=5.3333/fb5f5fba26059030
+shades2hg_regression_d5_s2002=5.4133/fde314dd8faf47ac
 walls_regression_d3_s30071=4.4000/911e9c83189067b4
 walls_regression_d5_s30071=4.4000/911e9c83189067b4
 blackdrain_regression_d3_s30091=5.2000/7594105c9957ebe3
