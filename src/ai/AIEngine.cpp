@@ -12046,6 +12046,8 @@ void AIEngine::CastSpellFromHand(GameState& state, Card& hand_card_in, ManaPool&
         {
             return;
         }
+        // Toxic Deluge's "pay X life" additional cost: the same must-leave-us-alive gate (rollout twin in apply_one).
+        if (!AllCreaturesMinusXLifePayable(state, state.active_player_index, *def, chosen_x)) { return; }
         // "Sacrifice a creature" with NO creature left (the generic route): the spell cannot be cast
         // (CR 601.2h) -- drop it before any mana moves. Twin of the rollout apply's identical gate.
         if ((SacCreatureCostFoldsByReadiness(def->params)
@@ -12174,6 +12176,8 @@ void AIEngine::CastSpellFromHand(GameState& state, Card& hand_card_in, ManaPool&
         // (CR 601.2h; lockstep twin of the rollout apply's deduction).
         if (phyrexian_life > 0)
         { state.players[state.active_player_index].life -= phyrexian_life; }
+        // ...and Toxic Deluge's X life (an additional cost; rollout twin in apply_one).
+        PayAllCreaturesMinusXLife(state, state.active_player_index, *def, chosen_x);
         // Paid, so the line no longer owes it -- the executor half of ApplyPlanDirect's identical
         // decrement, keeping the mid-line replicate gate below in lockstep with the rollout's.
         SubManaCost(g_line_unpaid_cost, effective);
@@ -12212,7 +12216,11 @@ void AIEngine::CastSpellFromHand(GameState& state, Card& hand_card_in, ManaPool&
         // field flowed at all, because absence was ambiguous. GameLogger's digest deliberately
         // keeps folding the OLD expression, so this changes what the log SAYS, never what the
         // engine DID -- every existing fingerprint is preserved byte for byte.
-        int logged_x = def->card.m_mana_cost.has_x ? chosen_x : -1;
+        // Toxic Deluge's X is LIFE (no {X} in its cost) but it is the whole difference between its casts, so it is
+        // logged too -- only when X > 0, so the X = 0 cast (Unpredictable Cyclone's Remand-only Deluge) logs exactly
+        // as before. The digest folds X > 0 here, i.e. two Deluge casts at different X are different play.
+        int logged_x = (def->card.m_mana_cost.has_x
+                        || (def->params.pay_x_life_all_creatures_minus_x && chosen_x > 0)) ? chosen_x : -1;
         // Resolve the spell's targets to stable descriptors (card identity + controller),
         // so the viewer can show e.g. Crackle -> opponent, removal -> a specific creature.
         std::vector<GameLogger::TargetDesc> tgts;
