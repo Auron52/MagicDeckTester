@@ -192,8 +192,8 @@ feasible, and it is partly in place already.
 
   About one week to a measured go/no-go, and 5–8 weeks in all.
 * **What one applier removes:** the search-vs-execution class, and A's coexistence rows.
-* **What it leaves:** native's line-blind payer (c2, about 72% of native class-c commits). That needs a line-level payer
-  inside the one applier.
+* **What it leaves:** native's line-blind payer (c2, about 72% of native class-c commits). That needs a payer that takes
+  the line as optional input, inside the one applier (see "One payer with an optional line" below).
 
 Properties a next design must have, to be tested before building on them:
 
@@ -204,8 +204,21 @@ Properties a next design must have, to be tested before building on them:
   never accumulate.
 * **One applier.** The executor plays the chosen line by calling the same apply the search used, with no twin. A
   search-vs-executor mismatch then cannot exist, whichever payer is installed.
-* **The payment belongs to the line.** The search chooses the line and its payment together, and the executor replays
-  that payment without re-deciding it. Then APPLY-DROP cannot occur.
+* **The payment belongs to the line, when there is one.** The search chooses the line and its payment together, and the
+  executor replays that payment without re-deciding it. Then APPLY-DROP cannot occur.
+* **One payer with an optional line, not a line-only payer (USER, December 20).** The USER: *"One problem for me is that
+  a full line payer does not replace smart payment on smaller lines. This is especially true for the non-clairvoyant
+  player using the viewer and non-clairvoyant 1v1 play which is currently being started in another branch."* So the
+  payer answers "pay this cost now, given what is known about what comes next", at three levels of knowledge:
+  1. a known line (the search): the rest of the line is a hard demand;
+  2. no line (the viewer, a single cast): pay so that the remainder stays as flexible as possible for the hand and
+     the board's abilities;
+  3. 1v1: the same, plus demands on the opponent's turn (mana held for instants, activations, responses).
+  Per-cast quality (level 2) is the base case and must be good on its own; the line is extra input, not a
+  precondition. Native's line-keep / line-spare / Worldfire rules are hand-written level-2/level-1 demands bolted onto
+  a per-cast payer; under this shape they become demands fed into one payer. A's model is plan-certificate shaped
+  (level 1), so before it is a candidate payer, check how it pays a single cast with no line. Agree the payer interface
+  with the 1v1 branch early, so that branch does not grow a third payer.
 * **Speed only from sound relaxations.** A fast check may only over-admit lines, never refuse a payable one. A bug in
   it then costs CPU, not correctness, and the existing oracle detects any refusal of a payable line.
 * **Kill criteria set up front.** Measure regressions per fix and the share of effort spent on rework every week from
