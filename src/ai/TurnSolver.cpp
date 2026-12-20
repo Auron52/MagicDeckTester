@@ -110694,27 +110694,86 @@ inline std::size_t HashModCtt(const TurnSolver::Plan& p)
     return x;
 }
 } // namespace tuplecross
-// Would the cast-trigger tuple axis vary this plan if it were a base plan? (Its widths; see the SEARCHED CAST-TRIGGER
-// TARGETS block of AppendSubdecisionAxes.)
-static bool PlanTupleAxisLive(const GameState& state, const TurnSolver::Plan& p)
+// The Ulamog whole-turn rank's width for plan `p` (the cast-trigger exile/destroy targets; Blood Sun, Cyclone, Extra
+// Turns, Keep Mana): -1 when the plan casts no such card or the provider's fixed pick holds, else the option count the
+// SEARCHED CAST-TRIGGER TARGETS block of AppendSubdecisionAxes clones over (it calls this, so the census below and the
+// lazy-fan materialisation read the very width the block uses). `board_counts()` returns the board's target-class
+// sizes (computed once per frame by the block).
+template<class BoardCounts>
+static long long UlamogCttWidth(const GameState& state, const TurnSolver::Plan& p, BoardCounts&& board_counts)
+{
+    const int me = state.active_player_index;
+    int n_max = 0, added = p.land_to_play.empty() ? 0 : 1;
+    for (const Action& a : p.actions)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupInterned(a.card_name);
+        if (d == nullptr) { continue; }
+        const int n = std::max(d->params.cast_trigger_exile_target_permanents,
+                               d->params.cast_trigger_destroy_target_permanents);
+        if (n > 0) { n_max = std::max(n_max, n); }
+        if (d->card.IsPermanentCard()) { ++added; }   // may add a class before (or be) the trigger
+    }
+    if (const Action* seed = CycleSeedOf(p.actions))
+    { n_max = std::max(n_max, CycleSeedCastTriggerTargets(state, p, *seed)); }
+    // THE FIXED PICK (DecisionProvider::CastTriggerTargetFixedPick; Keep Mana, USER 2026-12-05): the Ulamogs'
+    // targets are ONE option -- the chooser takes rank 0 of the provider's fixed ranking whatever the pin -- so
+    // their width is 1 and no clone is made. Raggadragga's own digits (ragga_w) are unaffected.
+    if (n_max > 0 && CastTriggerTargetFixedPickLive(state, /*untap_pump=*/false)) { n_max = 0; }
+    if (n_max <= 0) { return -1; }   // no Ulamog rank in this plan (distinct from a rank of width <= 1)
+    std::vector<int> counts = board_counts();
+    // The Blood Sun provider's Ulamog chooser keeps only opposing
+    // permanents when it has two legal opposing targets. Every
+    // permanent this plan can add before that cast is ours, so
+    // counting it here creates target ranks that later clamp to
+    // an existing choice. Match the chooser's premise exactly.
+    static const bool narrow_opp_width = EnvOn("MTG_BLOODSUN_CTT_OPP_WIDTH", true)
+        && !EnvOn("MTG_LEGACY_BLOODSUN_CTT_OPP_WIDTH"); // DEFAULT ON; legacy=1 restores
+    bool added_can_target = true;
+    if (narrow_opp_width && !g_play_loyalty_chooser
+        && std::strcmp(ResolveProvider(state).Name(), "BloodSun") == 0
+        && ResolveProvider(state).CastTriggerTargetsOpponentOnly(
+            state, me, /*destroy=*/false, /*untap_pump=*/false))
+    {
+        int legal_opp = 0;
+        for (const Permanent& q : state.battlefield)
+        {
+            if (q.controller_index != me
+                && (!(q.card.IsCreature() || q.is_animated) || !CreatureHasShroud(q, state)))
+            { ++legal_opp; }
+        }
+        if (legal_opp >= 2) { added_can_target = false; }
+    }
+    if (added_can_target)
+    { for (int k = 0; k < added; ++k) { counts.push_back(1); } }
+    return CastTriggerOptionCount(counts, n_max);
+}
+// Would the cast-trigger tuple axis vary this plan if it were a base plan? (The widths the SEARCHED CAST-TRIGGER
+// TARGETS block of AppendSubdecisionAxes uses; inside a breakpoint continuation (`cont_axes_only`) the block emits the
+// per-instance digits only, not the Ulamog rank.)
+static bool PlanTupleAxisLive(const GameState& state, const TurnSolver::Plan& p, bool cont_axes_only = false)
 {
     long long w = RaggaUntapPumpAxisWidth(state, p);
     w = std::max(w, BounceTriggerAxisWidth(state, p));
     w = std::max(w, VenserEmblemAxisWidth(state, p));
     w = std::max(w, EtbChooseOneAxisWidth(state, p));
     if (w > 1) { return true; }
-    int n_max = 0;
-    for (const Action& a : p.actions)
+    if (cont_axes_only) { return false; }
+    std::vector<int> base_counts;
+    bool base_done = false;
+    return UlamogCttWidth(state, p, [&]() -> const std::vector<int>&
     {
-        const CardDefinition* d = CardDatabase::Instance().LookupInterned(a.card_name);
-        if (d == nullptr) { continue; }
-        n_max = std::max({ n_max, d->params.cast_trigger_exile_target_permanents,
-                           d->params.cast_trigger_destroy_target_permanents });
-    }
-    if (const Action* seed = CycleSeedOf(p.actions)) { n_max = std::max(n_max, CycleSeedCastTriggerTargets(state, p, *seed)); }
-    return n_max > 0 && !CastTriggerTargetFixedPickLive(state, /*untap_pump=*/false);
+        if (!base_done)
+        {
+            std::vector<std::vector<int>> classes;
+            CastTriggerTargetClasses(state, state.active_player_index, /*destroy=*/false, classes);
+            for (const auto& c : classes) { base_counts.push_back(static_cast<int>(c.size())); }
+            base_done = true;
+        }
+        return base_counts;
+    }) > 1;
 }
-static void TupleCrossCensus(const GameState& state, const std::vector<TurnSolver::Plan>& all, const PbLazyLayout* lz)
+static void TupleCrossCensus(const GameState& state, const std::vector<TurnSolver::Plan>& all, const PbLazyLayout* lz,
+                             bool cont_axes_only)
 {
     if (!tuplecross::On() || HumanPlayActive()) { return; }
     if (!state.deck_has_cast_target_trigger && state.players[state.active_player_index].emblem_spell_cast_exile <= 0)
@@ -110733,7 +110792,7 @@ static void TupleCrossCensus(const GameState& state, const std::vector<TurnSolve
     {
         const TurnSolver::Plan& q = all[i];
         if (q.cast_trigger_target_choice >= 0 || q.bp_choice >= 0) { continue; }
-        if (!PlanTupleAxisLive(state, q)) { continue; }
+        if (!PlanTupleAxisLive(state, q, cont_axes_only)) { continue; }
         bool covered = lazy_fanned[i] != 0;
         if (!covered)
         {
@@ -118869,7 +118928,7 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
         pb_lazy_materialize_if([&](std::size_t bi)
         {
             const TurnSolver::Plan& b = all[bi];
-            return b.cast_trigger_target_choice < 0 && b.bp_choice < 0 && PlanTupleAxisLive(state, b);
+            return b.cast_trigger_target_choice < 0 && b.bp_choice < 0 && PlanTupleAxisLive(state, b, cont_axes_only);
         });
         std::vector<int> base_counts;
         bool base_done = false;
@@ -118980,24 +119039,10 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                 emit_instance_tuple();
                 continue;
             }
-            int n_max = 0, added = p.land_to_play.empty() ? 0 : 1;
-            for (const Action& a : p.actions)
-            {
-                const CardDefinition* d = CardDatabase::Instance().LookupInterned(a.card_name);
-                if (d == nullptr) { continue; }
-                const int n = std::max(d->params.cast_trigger_exile_target_permanents,
-                                       d->params.cast_trigger_destroy_target_permanents);
-                if (n > 0) { n_max = std::max(n_max, n); }
-                if (d->card.IsPermanentCard()) { ++added; }   // may add a class before (or be) the trigger
-            }
-            if (const Action* seed = CycleSeedOf(p.actions))
-            { n_max = std::max(n_max, CycleSeedCastTriggerTargets(state, p, *seed)); }
-            // THE FIXED PICK (DecisionProvider::CastTriggerTargetFixedPick; Keep Mana, USER 2026-12-05): the Ulamogs'
-            // targets are ONE option -- the chooser takes rank 0 of the provider's fixed ranking whatever the pin -- so
-            // their width is 1 and no clone is made. Raggadragga's own digits (ragga_w) are unaffected.
-            if (n_max > 0 && CastTriggerTargetFixedPickLive(state, /*untap_pump=*/false)) { n_max = 0; }
-            if (n_max <= 0 && ragga_w <= 1) { continue; }
-            if (n_max <= 0)
+            // The Ulamog whole-turn rank (UlamogCttWidth: -1 without one, or under the provider's fixed pick).
+            const long long ul_w = UlamogCttWidth(state, p, board_counts);
+            if (ul_w < 0 && ragga_w <= 1) { continue; }
+            if (ul_w < 0)
             {
                 // Raggadragga only: one searched digit per trigger instance (Boars I4c).
                 emit_instance_tuple();
@@ -119005,36 +119050,7 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
             }
             // An Ulamog in the same plan: the shared whole-turn rank (unchanged). OWED (no deck runs both): a Ragga
             // instance then decodes that flat rank as a per-instance tuple.
-            long long w = ragga_w;
-            if (n_max > 0)
-            {
-                std::vector<int> counts = board_counts();
-                // The Blood Sun provider's Ulamog chooser keeps only opposing
-                // permanents when it has two legal opposing targets. Every
-                // permanent this plan can add before that cast is ours, so
-                // counting it here creates target ranks that later clamp to
-                // an existing choice. Match the chooser's premise exactly.
-                static const bool narrow_opp_width = EnvOn("MTG_BLOODSUN_CTT_OPP_WIDTH", true)
-                    && !EnvOn("MTG_LEGACY_BLOODSUN_CTT_OPP_WIDTH"); // DEFAULT ON; legacy=1 restores
-                bool added_can_target = true;
-                if (narrow_opp_width && !g_play_loyalty_chooser
-                    && std::strcmp(ResolveProvider(state).Name(), "BloodSun") == 0
-                    && ResolveProvider(state).CastTriggerTargetsOpponentOnly(
-                        state, me, /*destroy=*/false, /*untap_pump=*/false))
-                {
-                    int legal_opp = 0;
-                    for (const Permanent& q : state.battlefield)
-                    {
-                        if (q.controller_index != me
-                            && (!(q.card.IsCreature() || q.is_animated) || !CreatureHasShroud(q, state)))
-                        { ++legal_opp; }
-                    }
-                    if (legal_opp >= 2) { added_can_target = false; }
-                }
-                if (added_can_target)
-                { for (int k = 0; k < added; ++k) { counts.push_back(1); } }
-                w = std::max(w, CastTriggerOptionCount(counts, n_max));
-            }
+            const long long w = std::max(ragga_w, ul_w);
             if (w <= 1) { continue; }
             const int width = static_cast<int>(std::min<long long>(w, 32767));   // int16_t rank storage
             const std::vector<int> ranks = StatePinVariantRanks(static_cast<int>(CastTriggerTargetPinFor(state)), width);
@@ -119091,7 +119107,7 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
         all.insert(all.end(), std::make_move_iterator(extra.begin()),
                               std::make_move_iterator(extra.end()));
     }
-    TupleCrossCensus(state, all, pb_lazy);   // MTG_TUPLE_CROSS_STATS (Flicker item 23a), diagnostic only
+    TupleCrossCensus(state, all, pb_lazy, cont_axes_only);   // MTG_TUPLE_CROSS_STATS (Flicker item 23a), diagnostic only
     // ---- A CLONE DID NOT INHERIT WAVE 0's FAN-OUT (MTG_BP_AXIS_W0_CLEAR) ----------------------
     // `bp_wave0` is a record of a FACT ABOUT ONE PLAN: "wave 0 emitted ranks 0..W-1 for this plan,
     // so its continuations below W are already scored". Every axis above builds its variants with
