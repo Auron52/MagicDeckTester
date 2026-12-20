@@ -214,3 +214,6 @@ viewer from the primary checkout once everything has landed there, and give the 
   blockers, no interaction) before using it in duels. Life-blind ones (fetch / shock picks, pain-land taps, Five Colour's
   own fetch doctrine) get a duel variant. DUEL-FETCH covers the generic fetch rank and must also propose one for Five
   Colour's doctrine.
+  USER clarification: *"Or rather, we should have both, goldfish should maintain the existing one and five colour should
+  occasionally grab basics to minimize life loss."* -> two variants side by side: goldfish keeps the existing (life-blind)
+  doctrine unchanged; the duel variant of Five Colour occasionally takes a basic to save life when the colours allow.
