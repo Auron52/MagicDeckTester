@@ -124,3 +124,11 @@ viewer from the primary checkout once everything has landed there, and give the 
 * *"we need to allow tutoring in the upkeep with Sterling Grove if we didn't have extra mana last turn."* and *"if we kill
   the lands by casting an enchantment we must pull mana out of them first. So for example, Enchanted Evening + Calming
   Verse should be allowed even if Opalescence is out, since we can float the mana."* -> wip/duel-ee-lockmana.
+* EE cast order, settled for now (USER: *"Sounds good. I think we'll stick with that for now."*): 1 Land drop, 2 Idyllic
+  Tutor (range: behind the mana source it needs), 3 Enchantress's Presence (range: behind Sprawl / Wild Growth /
+  Exploration when their mana is needed), 4 Utopia Sprawl, 5 Wild Growth, 6 Exploration, 7 Sterling Grove (cast),
+  8 Sterling Grove: tutor ability, 9 Oblivion Ring, 10 Parallax Wave (cast), 11 Enchanted Evening, 12 Force of Vigor (hard
+  cast), 13 Calming Verse, 14 Opalescence, 15 Parallax Wave: exile ability. A Grove already out is used in upkeep / at
+  the opponent's end step (searched option). USER: *"Maybe there is some edge case with the Sterling Grove where you need
+  to draw a land or something off the top and so don't want to use the tutor in the upkeep to allow for that, but it
+  seems unlikely to me. We'll posit that it doesn't exist for now."*
