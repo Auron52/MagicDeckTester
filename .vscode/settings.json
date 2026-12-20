@@ -55,8 +55,10 @@
   // Python: no language server (Pylance) and no indexing.
   "python.languageServer": "None",
   "python.analysis.indexing": false,
-  // JS/TS (tools/play): no automatic type acquisition downloads.
+  // JS/TS (tools/play): no automatic type acquisition downloads, and no ESLint extension server (the eslint CLI is
+  // unaffected).
   "typescript.disableAutomaticTypeAcquisition": true,
+  "eslint.enable": false,
   // Git: no periodic fetch, no auto-refresh scans over 9p (refresh the Source Control view by hand), no
   // repository scan of parent/sub folders.
   "git.autofetch": false,
