@@ -58797,7 +58797,8 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                 if (!fv_noop_built)
                 {
                     const std::vector<std::vector<int>> all
-                        = DestroyUpToArtEnchOptions(state, me, pp.destroy_up_to_artifacts_enchantments);
+                        = DestroyUpToArtEnchOptions(state, me, pp.destroy_up_to_artifacts_enchantments,
+                                                    actions[i].def->card.m_color_mask);
                     const int k = ResolveProvider(state).DestroyUpToArtEnchPick(state, me, all);
                     fv_noop = !(k >= 0 && k < static_cast<int>(all.size()))
                            || all[static_cast<std::size_t>(k)].empty();
@@ -58809,7 +58810,8 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             if (!fv_built)
             {
                 const std::vector<std::vector<int>> all
-                    = DestroyUpToArtEnchOptions(state, me, pp.destroy_up_to_artifacts_enchantments);
+                    = DestroyUpToArtEnchOptions(state, me, pp.destroy_up_to_artifacts_enchantments,
+                                                    actions[i].def->card.m_color_mask);
                 std::vector<std::vector<int>> offered = all;
                 // CY2: the spared-target fold (FoldSparedDestroyTargets, SpellEffects.h) -- a sound identity fold, so
                 // it runs before the provider and for every deck; never in human play (every legal set is offered).

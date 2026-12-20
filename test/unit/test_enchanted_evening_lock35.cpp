@@ -426,7 +426,7 @@ TEST_CASE("Force of Vigor hard cast: 0, 1 and 2 target sets are each a searched 
     for (int k = 0; k < 4; ++k) { L5Put(t, "Forest", 101 + k); }
     L5Put(t, "Plains", 100001, 1);
     L5Put(t, kExpl, 40);
-    const std::vector<std::vector<int>> opts = DestroyUpToArtEnchOptions(t, 0, 2);
+    const std::vector<std::vector<int>> opts = DestroyUpToArtEnchOptions(t, 0, 2, Card::Bit(Color::Green));
     REQUIRE(opts.size() == 2);                                // {} and {Exploration}
     CHECK(opts[0].empty());
     // The unpinned (rollout-leaf) pick never destroys our own: the empty set here.
@@ -448,7 +448,7 @@ TEST_CASE("Force of Vigor: Sterling Grove's shroud removes our own permanents fr
     L5Put(s, "Plains", 100001, 1);
     RefreshTypeStatics(s);
     std::set<int> legal;
-    for (const auto& o : DestroyUpToArtEnchOptions(s, 0, 2))
+    for (const auto& o : DestroyUpToArtEnchOptions(s, 0, 2, Card::Bit(Color::Green)))
     { for (int bi : o) { legal.insert(s.battlefield[static_cast<std::size_t>(bi)].card.m_number); } }
     CHECK(legal == std::set<int>{ 60, 100001 });              // the Grove and the opponent's land only
     // A target that gains shroud before resolution is unaffected (CR 608.2b).
@@ -602,7 +602,7 @@ TEST_CASE("EnchantedEveningProvider: Force of Vigor never targets our own perman
     og.m_provider = nullptr;
     CHECK(L5Pins(TurnSolver::EnumerateMainPlans(og, true), kFoV).count(DestroyUpToArtEnchPin({ 52 })) == 1);
     // The hook itself, on the raw option list: every option with one of ours is withdrawn, the opponent's kept.
-    std::vector<std::vector<int>> opts = DestroyUpToArtEnchOptions(f, 0, 2);
+    std::vector<std::vector<int>> opts = DestroyUpToArtEnchOptions(f, 0, 2, Card::Bit(Color::Green));
     ee_prov.DestroyUpToArtEnchTargetOptions(f, 0, opts);
     REQUIRE_FALSE(opts.empty());
     for (const auto& opt : opts)
@@ -750,9 +750,9 @@ TEST_CASE("CY2: Force of Vigor target sets drop indestructible targets (Ulamog, 
         RefreshTypeStatics(r);
         const Permanent* q = L5Find(r, ulamog);
         REQUIRE(q != nullptr);
-        REQUIRE(DestroyUpToArtEnchTargetLegal(r, 0, *q));   // a legal target: only the fold drops it
+        REQUIRE(DestroyUpToArtEnchTargetLegal(r, 0, *q, Card::Bit(Color::Green)));   // a legal target: only the fold drops it
         CHECK(DestroyTargetSpared(r, *q));
-        std::vector<std::vector<int>> all = DestroyUpToArtEnchOptions(r, 0, 2);
+        std::vector<std::vector<int>> all = DestroyUpToArtEnchOptions(r, 0, 2, Card::Bit(Color::Green));
         CHECK(std::any_of(all.begin(), all.end(), [&](const std::vector<int>& o)
                           { return o.size() == 2; }));       // the unfolded list holds the pair
     }
