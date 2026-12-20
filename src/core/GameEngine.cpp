@@ -1064,6 +1064,23 @@ void GameEngine::UpkeepTail(GameState& state)
     m_ai.ResolveUpkeepRevealTop(state);
     if (state.deck_has_dredge) { PerformProviderUpkeepTapDraw(state); }
 
+    // MTG_UPKEEP_TUTOR_TRACE (diagnostic, default off; logging only): at the REAL upkeep's tutor window, the menu's
+    // width (hold + every tutor-to-top instant / Sterling Grove option) and the pin the committed line left for it
+    // (-1 = none decided, 0 = hold, > 0 = an option). One line per real upkeep with a non-trivial menu.
+    static const bool s_upkeep_tutor_trace = EnvOn("MTG_UPKEEP_TUTOR_TRACE");
+    if (s_upkeep_tutor_trace && g_play_tutor_chooser == nullptr)
+    {
+        ResolveStack(state);   // as both branches below do first (nothing happens in between)
+        const auto opts = UpkeepTutorOptions(state);
+        if (opts.size() > 1)
+        {
+            std::string names;
+            for (std::size_t k = 1; k < opts.size(); ++k) { names += (k > 1 ? "," : "") + opts[k].second; }
+            std::fprintf(stderr, "[upkeep-tutor] seed=%llu turn=%d width=%zu pin=%d menu=[%s]\n",
+                         static_cast<unsigned long long>(state.game_seed), state.turn_number, opts.size(),
+                         static_cast<int>(state.scripted_upkeep_tutor), names.c_str());
+        }
+    }
     // Human-play priority window after upkeep triggers and before the draw. A tutor-to-top
     // instant cast here supplies THIS turn's draw. The ordinary cast path pays mana and fires
     // cast triggers; its normal resolution performs the library search and shuffle.

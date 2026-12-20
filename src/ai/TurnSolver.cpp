@@ -58752,6 +58752,36 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
         const int me = state.active_player_index;
         bool fv_built = false, fv_noop_built = false, fv_noop = false;
         std::vector<std::string> fv_pins;
+        // THE LOCK ENTRANT on this menu (USER 2026-12-20, the lock mana float): a cast of a card that makes every
+        // permanent an enchantment (Enchanted Evening, static_all_permanents_enchantments). A Verse / Force of Vigor
+        // cast later in the same line resolves on the board it makes -- every opposing permanent an enchantment -- and
+        // with Opalescence out that cast also kills our lands, so the follow-up can only come in the SAME phase, off
+        // the lock pre-float (no later root has the mana). Each variant menu below is therefore also built on that
+        // board (the entrant added as a hypothetical object, the type statics refreshed; existing battlefield indices
+        // unchanged), and the union is offered. Null for every menu without both: byte-identical.
+        const CardDefinition* lock_entrant = nullptr;
+        for (std::size_t j = 0; j < dv_n && lock_entrant == nullptr; ++j)
+        {
+            const Action& b = actions[j];
+            if (b.kind != Action::Kind::CastFromHand) { continue; }
+            const CardDefinition* bd = b.def != nullptr ? b.def : CardDatabase::Instance().Lookup(b.card_name);
+            if (bd != nullptr && bd->params.static_all_permanents_enchantments) { lock_entrant = bd; }
+        }
+        std::optional<GameState> lock_after;
+        auto after_board = [&]() -> const GameState&
+        {
+            if (!lock_after.has_value())
+            {
+                lock_after.emplace(state);
+                Permanent e;
+                e.card = lock_entrant->card;
+                e.card.m_number = -1;   // hypothetical: no real card carries this number
+                e.controller_index = e.owner_index = me;
+                lock_after->battlefield.push_back(e);
+                RefreshTypeStatics(*lock_after);
+            }
+            return *lock_after;
+        };
         std::vector<std::size_t> dv_drop;   // base casts withdrawn (descending erase after the loop)
         for (std::size_t i = 0; i < dv_n; ++i)
         {
@@ -58771,6 +58801,18 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                 { if (p.controller_index == me && p.card.IsLand() && !p.tapped) { untapped = true; break; } }
                 bool keep = true, sweep = untapped;
                 ResolveProvider(state).CalmingVerseVariants(state, me, keep, sweep);   // restrict only
+                // THE BOARD THE VERSE RESOLVES ON (lock_entrant, above): the provider judged the emission board; a
+                // line that casts the entrant first resolves the Verse where every opposing permanent is an enchantment,
+                // so a variant either board admits is offered (withdrawing KEEP made "Enchanted Evening, then the
+                // Verse" unfindable at every budget with Opalescence out). A line casting the Verse WITHOUT the entrant
+                // stays a no-op: the provider folds it per line (EnchantedEveningProvider::PlanListAdmit).
+                if ((!keep || !sweep) && lock_entrant != nullptr)
+                {
+                    bool keep2 = true, sweep2 = untapped;
+                    ResolveProvider(state).CalmingVerseVariants(after_board(), me, keep2, sweep2);
+                    keep = keep || keep2;
+                    sweep = sweep || sweep2;
+                }
                 sweep = sweep && untapped;
                 if (!dv_space)
                 {
@@ -58796,11 +58838,16 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                 // does not make it.
                 if (!fv_noop_built)
                 {
-                    const std::vector<std::vector<int>> all
-                        = DestroyUpToArtEnchOptions(state, me, pp.destroy_up_to_artifacts_enchantments);
-                    const int k = ResolveProvider(state).DestroyUpToArtEnchPick(state, me, all);
-                    fv_noop = !(k >= 0 && k < static_cast<int>(all.size()))
-                           || all[static_cast<std::size_t>(k)].empty();
+                    auto noop_on = [&](const GameState& b)
+                    {
+                        const std::vector<std::vector<int>> all
+                            = DestroyUpToArtEnchOptions(b, me, pp.destroy_up_to_artifacts_enchantments);
+                        const int k = ResolveProvider(state).DestroyUpToArtEnchPick(b, me, all);
+                        return !(k >= 0 && k < static_cast<int>(all.size())) || all[static_cast<std::size_t>(k)].empty();
+                    };
+                    // ...and on the lock entrant's board (lock_entrant, above): the unpinned cast resolves on the live
+                    // pick, so after the entrant it has the opposing permanents to take.
+                    fv_noop = noop_on(state) && (lock_entrant == nullptr || noop_on(after_board()));
                     fv_noop_built = true;
                 }
                 if (fv_noop) { dv_drop.push_back(i); }
@@ -58853,6 +58900,40 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                 }
                 const auto fit = std::find(fv_pins.begin(), fv_pins.end(), front_pin);
                 if (fit != fv_pins.end() && fit != fv_pins.begin()) { std::rotate(fv_pins.begin(), fit, fit + 1); }
+                // THE LOCK ENTRANT's board (lock_entrant, above; USER 2026-12-20: *"we should be using it to destroy
+                // the best permanents when those are cast together"*): the target sets a Force of Vigor cast AFTER
+                // the entrant can take -- every opposing permanent is an enchantment there. Same folds, same provider
+                // restriction, appended after the emission board's (pins are card numbers; the hypothetical entrant,
+                // the last battlefield slot, is never a target). A set cast before the entrant resolves on the
+                // emission board: CR 608.2b's re-check leaves its illegal targets alone.
+                if (lock_entrant != nullptr)
+                {
+                    const GameState& ab = after_board();
+                    const int hypo = static_cast<int>(ab.battlefield.size()) - 1;
+                    std::vector<std::vector<int>> all_a
+                        = DestroyUpToArtEnchOptions(ab, me, pp.destroy_up_to_artifacts_enchantments);
+                    all_a.erase(std::remove_if(all_a.begin(), all_a.end(), [&](const std::vector<int>& o)
+                                { return std::find(o.begin(), o.end(), hypo) != o.end(); }),
+                                all_a.end());
+                    std::vector<std::vector<int>> offered_a = all_a;
+                    if (fold_spared) { (void)FoldSparedDestroyTargets(ab, offered_a); }
+                    ResolveProvider(state).DestroyUpToArtEnchTargetOptions(ab, me, offered_a);
+                    auto pin_a = [&](const std::vector<int>& opt)
+                    {
+                        std::vector<int> nums;
+                        for (int bi : opt) { nums.push_back(ab.battlefield[static_cast<std::size_t>(bi)].card.m_number); }
+                        return DestroyUpToArtEnchPin(nums);
+                    };
+                    std::vector<std::string> legal_a;
+                    for (const auto& o : all_a) { legal_a.push_back(pin_a(o)); }
+                    for (const auto& o : offered_a)
+                    {
+                        const std::string pin = pin_a(o);
+                        if (std::find(legal_a.begin(), legal_a.end(), pin) == legal_a.end()) { continue; }   // restrict only
+                        if (std::find(fv_pins.begin(), fv_pins.end(), pin) != fv_pins.end()) { continue; }
+                        fv_pins.push_back(pin);
+                    }
+                }
                 fv_built = true;
             }
             // A provider that withheld EVERY option withdrew the cast (not casting covers it). The unpinned base
