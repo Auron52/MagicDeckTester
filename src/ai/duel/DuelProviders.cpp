@@ -70,6 +70,7 @@
 #include "ZombiesDuel.h"
 #include "../../cards/CardDatabase.h"
 #include "../../core/GameState.h"
+#include "../../core/SpellEffects.h"
 #include "../../core/SubtypeRegistry.h"
 #include "../../deck/DeckLoader.h"
 #include <algorithm>
@@ -303,7 +304,12 @@ OpponentProfile DeriveOpponentProfile(const Decklist& opp, const DecisionProvide
             if (toughness <= 2) { ++r.small_creature_cards; }
         }
         if (k.IsEnchantment() || k.HasType(CardType::Artifact)) { ++r.art_ench_cards; }
-        if (opp_duel != nullptr && opp_duel->IsLockOrComboPiece(*d)) { ++r.lock_pieces; }
+        if (opp_duel != nullptr && opp_duel->IsLockOrComboPiece(*d))
+        {
+            ++r.lock_pieces;
+            if (std::find(r.lock_piece_names.begin(), r.lock_piece_names.end(), k.m_name.str()) == r.lock_piece_names.end())
+            { r.lock_piece_names.push_back(k.m_name.str()); }
+        }
     }
     r.wave_opal_pair = wave && opal;
     r.has_sweepers = r.creature_sweepers > 0 || r.wave_opal_pair;
@@ -437,4 +443,166 @@ const DecisionProvider& SelectDuelProvider(const DecisionProvider& self_goldfish
 }
 
 int RegisteredDuelClasses() { return static_cast<int>(Registry().size()); }
+
+// ---- TERASTODON'S OPPOSING TARGETS: the ORDER and the "worth more or less than an Elephant" PRUNE (2026-12-20) ----
+namespace
+{
+std::string TeraBaseName(const Permanent& q)
+{
+    std::string n = q.card.m_name.str();
+    if (n.size() > 6 && n.compare(n.size() - 6, 6, " (opp)") == 0) { n.resize(n.size() - 6); }
+    return n;
+}
+bool TeraLockPiece(const OpponentProfile& opp, const Permanent& q)
+{
+    const std::string n = TeraBaseName(q);
+    return std::find(opp.lock_piece_names.begin(), opp.lock_piece_names.end(), n) != opp.lock_piece_names.end();
+}
+// A linked-exile source (Oblivion Ring, Parallax Wave) holding a card WE own: destroying it returns that card.
+bool TeraHoldsOurCard(const GameState& s, int controller, const Permanent& q)
+{
+    for (const Card& c : s.exile)
+    {
+        if (CardIsExileUntilLeaves(c) && ExileUntilLeavesSource(c) == q.card.m_number
+            && ExileUntilLeavesOwner(c) == controller) { return true; }
+    }
+    return false;
+}
+bool TeraAuraHosted(const GameState& s, const Permanent& q)
+{
+    for (const Permanent& a : s.battlefield) { if (a.aura_attached_to == q.card.m_number) { return true; } }
+    return false;
+}
+bool TeraBounceLand(const Permanent& q)
+{
+    const CardDefinition* d = q.def_absent ? nullptr : CardDatabase::Instance().LookupCached(q.card);
+    return d != nullptr && d->params.etb_bounce_land;
+}
+bool TeraLandAura(const Permanent& q)
+{
+    const CardDefinition* d = q.def_absent ? nullptr : CardDatabase::Instance().LookupCached(q.card);
+    return d != nullptr && d->params.is_land_aura;
+}
+// The mana `q` adds per turn (a rough count: a land's produces_amount plus a mana Aura's extra; a mana rock's or a mana
+// creature's produces_amount; anything else 0).
+int TeraYield(const GameState& s, const Permanent& q)
+{
+    const CardDefinition* d = q.def_absent ? nullptr : CardDatabase::Instance().LookupCached(q.card);
+    if (d == nullptr) { return q.card.IsLand() ? 1 : 0; }
+    int y = 0;
+    if (q.card.IsLand()) { y = std::max(1, d->params.produces_amount); }
+    else if (!d->params.produces.empty()) { y = std::max(1, d->params.produces_amount); }
+    if (q.card.IsLand())
+    {
+        for (const Permanent& a : s.battlefield)
+        {
+            if (a.aura_attached_to != q.card.m_number) { continue; }
+            const CardDefinition* ad = a.def_absent ? nullptr : CardDatabase::Instance().LookupCached(a.card);
+            if (ad != nullptr) { y += ad->params.land_aura_extra_mana; }
+        }
+    }
+    return y;
+}
+bool TeraFastOpponent(const OpponentProfile& opp)
+{
+    // "a fast deck like burn or tribal decks ... they empty their hands ... they often have other creatures on board"
+    return opp.pressures_life || (opp.small_creatures && opp.creature_cards >= 16);
+}
+long long TeraOrderScore(const GameState& s, int controller, const OpponentProfile& opp, const Permanent& q)
+{
+    long long tier = 0;
+    if (TeraLockPiece(opp, q) || TeraHoldsOurCard(s, controller, q)) { tier = 6; }
+    else if (!q.card.IsLand() && !TeraLandAura(q))                    { tier = 5; }
+    else if (q.card.IsLand() && (TeraAuraHosted(s, q) || TeraBounceLand(q))) { tier = 4; }
+    else if (TeraLandAura(q))                                         { tier = 3; }
+    else if (q.card.IsLand() && !q.card.HasSupertype(Supertype::Basic)) { tier = 2; }
+    else                                                              { tier = 1; }
+    const int mv = std::max(0, q.card.m_mana_cost.ManaValue());
+    return (tier << 20) + (static_cast<long long>(mv) << 4) + (q.tapped ? 0 : 1);
+}
+}  // namespace
+
+void TeraOpposingOrder(const GameState& s, int controller, const OpponentProfile& opp, std::vector<int>& reps)
+{
+    std::stable_sort(reps.begin(), reps.end(), [&](int a, int b)
+    {
+        return TeraOrderScore(s, controller, opp, s.battlefield[static_cast<std::size_t>(a)])
+             > TeraOrderScore(s, controller, opp, s.battlefield[static_cast<std::size_t>(b)]);
+    });
+}
+
+bool TeraMenuPrune(const GameState& s, int controller, const CardDefinition& def, const OpponentProfile& opp,
+                   const std::vector<int>& reps, std::vector<int>& verdict, int& own_kmin, int& own_kmax)
+{
+    const int kmax = def.params.etb_destroy_own_noncreature_max;
+    const int other = 1 - controller;
+    const Player& op = s.players[static_cast<std::size_t>(other)];
+    const Player& me = s.players[static_cast<std::size_t>(controller)];
+    const bool fast = TeraFastOpponent(opp);
+    int opp_lands = 0, opp_power = 0;
+    for (const Permanent& q : s.battlefield)
+    {
+        if (q.controller_index != other) { continue; }
+        if (q.card.IsLand()) { ++opp_lands; }
+        if (q.card.IsCreature() || q.is_animated) { opp_power += std::max(0, q.card.m_power.value_or(0)); }
+    }
+    const bool opp_hand = !op.hand.empty();
+    const bool developing = !fast && opp_hand && opp_lands <= 5;
+    verdict.assign(reps.size(), 0);
+    for (std::size_t i = 0; i < reps.size(); ++i)
+    {
+        const Permanent& q = s.battlefield[static_cast<std::size_t>(reps[i])];
+        int v = 0;
+        if (TeraLockPiece(opp, q) || TeraHoldsOurCard(s, controller, q)) { v = 1; }
+        else if (fast) { v = q.card.IsLand() ? -1 : 0; }
+        else if (q.card.IsLand())
+        {
+            if (!opp_hand) { v = -1; }   // an empty hand: denying mana buys nothing
+            else if (TeraAuraHosted(s, q) || TeraBounceLand(q)) { v = developing ? 1 : 0; }
+            else if (!q.card.HasSupertype(Supertype::Basic)) { v = developing ? 0 : -1; }
+            else { v = (developing && opp_lands <= 3) ? 0 : -1; }
+        }
+        else if (TeraLandAura(q))
+        {
+            // Its host land is the better target when that is legal: destroying it takes the Aura too (CR 704.5m) for
+            // the same one Elephant.
+            v = 0;
+            for (const Permanent& h : s.battlefield)
+            {
+                if (h.card.m_number == q.aura_attached_to && TeraOppTargetLegal(s, controller, h)) { v = -1; break; }
+            }
+        }
+        verdict[i] = v;
+    }
+    // OWN side (USER 2026-12-20: "hitting our own land when it prevents important followups is likely one of those
+    // cases that we wouldn't want to do unless we are desperate"). The follow-up need is the largest mana value in hand
+    // (a threat, a tutor, Natural Order, the next big body), at least 4 (a draw step's fatty). Own victims in the deck's
+    // order are clearly worth less than an Elephant while the mana left still meets that need (collapsed IN); past
+    // that, clearly not (collapsed OUT) -- unless we are DESPERATE (life <= 5, or the opposing board's power is lethal
+    // next swing), when the rest go to the searched, uncertain margin.
+    int need = 4;
+    bool self_skipped = false;   // the Terastodon being cast is not its own follow-up
+    for (const Card& c : me.hand)
+    {
+        if (c.IsLand()) { continue; }
+        if (!self_skipped && c.m_name == def.card.m_name) { self_skipped = true; continue; }
+        need = std::max(need, c.m_mana_cost.ManaValue());
+    }
+    int mana = 0;
+    for (const Permanent& q : s.battlefield) { if (q.controller_index == controller) { mana += TeraYield(s, q); } }
+    const int own_cap = std::min(kmax, CountEtbDestroyTargets(s, controller));
+    const std::vector<int> victims = TeraOwnVictims(s, controller, own_cap);
+    own_kmin = 0;
+    for (int num : victims)
+    {
+        int y = 0;
+        for (const Permanent& q : s.battlefield) { if (q.card.m_number == num) { y = TeraYield(s, q); break; } }
+        if (mana - y < need) { break; }
+        mana -= y;
+        ++own_kmin;
+    }
+    const bool desperate = me.life <= 5 || (opp_power > 0 && me.life <= opp_power);
+    own_kmax = desperate ? own_cap : own_kmin;
+    return true;
+}
 }  // namespace duelprov

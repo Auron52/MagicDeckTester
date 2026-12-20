@@ -1614,6 +1614,53 @@ inline int OpposingEtbPinIndex(const GameState& state, const std::vector<int>& l
     }
     return -1;
 }
+// TERASTODON'S OPPOSING TARGETS (duel; 2026-12-20). A searched Terastodon cast variant carries tutor_target "TD" + the
+// OPPOSING targets' m_numbers, comma-separated ("TD" alone = explicitly none), and its own-permanent count K in
+// chosen_x (explicit, >= 0). Only a duel provider's search emits one (TurnSolver's Terastodon post-pass), so every
+// goldfish cast keeps the empty pin + the kEtbKxHeuristic projection. ONE encoder / parser for the enumerator, the
+// resolver, the plan signatures (#TD) and the viewer label.
+inline std::string TeraOppPin(const std::vector<int>& numbers)
+{
+    std::string s = "TD";
+    for (std::size_t i = 0; i < numbers.size(); ++i)
+    {
+        if (i > 0) { s += ','; }
+        s += std::to_string(numbers[i]);
+    }
+    return s;
+}
+inline bool TeraOppPinTargets(const std::string& pin, std::vector<int>& numbers)
+{
+    numbers.clear();
+    if (pin.size() < 2 || pin[0] != 'T' || pin[1] != 'D') { return false; }
+    int n = 0;
+    bool any = false;
+    for (std::size_t i = 2; i < pin.size(); ++i)
+    {
+        const char ch = pin[i];
+        if (ch == ',')
+        {
+            if (!any) { numbers.clear(); return false; }
+            numbers.push_back(n); n = 0; any = false;
+            continue;
+        }
+        if (ch < '0' || ch > '9') { numbers.clear(); return false; }
+        n = n * 10 + (ch - '0');
+        any = true;
+    }
+    if (!any && pin.size() > 2) { numbers.clear(); return false; }
+    if (any) { numbers.push_back(n); }
+    return true;
+}
+// Is `q` a legal OPPOSING Terastodon target for `controller` right now: "target noncreature permanent" read on its
+// CURRENT characteristics (an Opalescence-animated enchantment is a creature and is not legal; a lone Opalescence, an
+// Aura, and an Enchanted Evening land are not creatures and are legal), and targetable (hexproof / shroud: a Sterling
+// Grove's grant). Defined beside the resolver.
+inline bool TeraOppTargetLegal(const GameState& state, int controller, const Permanent& q);
+// The mixed resolution (own victims by the deck's victim order, up to `own_k`; the opposing `opp_numbers`), one
+// simultaneous destroy, then one Elephant per permanent put into a graveyard, for ITS controller. Defined below.
+inline void ResolveTerastodonMixed(GameState& state, int controller, const CardDefinition& def, int own_k,
+                                   const std::vector<int>& opp_numbers);
 inline void ResolveEtbTapMandatory(GameState& state, int controller, int source_id,
                                    const std::string& src_name);
 // Fury's divided-damage ETB (etb_damage_divided_creatures), defined beside the destroy resolver.
@@ -16673,6 +16720,28 @@ inline void FireOwnEtbTriggersBody(GameState& state, int controller, int entered
                          && g_play_loyalty_chooser != nullptr && !g_tap_speculating;
     if (tera_human)
     { AskHumanEtbDestroyVictims(state, controller, *def, std::min(etb_kx, p.etb_destroy_own_noncreature_max)); }
+    // DUEL: Terastodon's OPPOSING targets (2026-12-20). A searched duel variant pins them ("TD<n>,..."; TurnSolver's
+    // Terastodon post-pass) with its own-permanent count K in etb_kx; an unpinned entry (a put, a rollout leaf beyond
+    // the horizon) takes DecisionProvider::EtbDestroyOpposingPick, which is EMPTY for every provider today. With no
+    // opposing target this block does nothing and the own-permanent rule below runs exactly as before (every goldfish
+    // game: the goldfish opponent's permanents are never offered). With one, the mixed resolver destroys the own
+    // victims (the deck's victim order, K of them) and the opposing targets together, and makes each Elephant for the
+    // controller of the permanent it replaces.
+    if (p.etb_destroy_own_noncreature_max > 0 && !tera_human)
+    {
+        std::vector<int> tera_opp;
+        if (!TeraOppPinTargets(chosen_tutor, tera_opp))
+        { ResolveProvider(state).EtbDestroyOpposingPick(state, controller, *def, tera_opp); }
+        if (static_cast<int>(tera_opp.size()) > p.etb_destroy_own_noncreature_max)
+        { tera_opp.resize(static_cast<std::size_t>(p.etb_destroy_own_noncreature_max)); }
+        if (!tera_opp.empty())
+        {
+            const int own_k = std::max(0, std::min(etb_kx, p.etb_destroy_own_noncreature_max
+                                                         - static_cast<int>(tera_opp.size())));
+            ResolveTerastodonMixed(state, controller, *def, own_k, tera_opp);
+            etb_kx = 0;   // done: the own-only rule below has nothing left to destroy
+        }
+    }
     if (p.etb_destroy_own_noncreature_max > 0 && etb_kx > 0 && !tera_human)
     {
         int k = std::min(etb_kx, p.etb_destroy_own_noncreature_max);
@@ -24633,6 +24702,141 @@ inline bool CardIsExileUntilLeaves(const Card& c)
 }
 inline int ExileUntilLeavesSource(const Card& c) { return (kExileUntilLeavesBase - c.m_staged_expiry) >> 1; }
 inline int ExileUntilLeavesOwner(const Card& c)  { return (kExileUntilLeavesBase - c.m_staged_expiry) & 1; }
+
+// ---- TERASTODON'S OPPOSING TARGETS (duel; 2026-12-20) -----------------------------------------------------------
+// "When this creature enters, you may destroy up to three target noncreature permanents. For each permanent put into a
+// graveyard this way, its controller creates a 3/3 green Elephant creature token." The goldfish rule (own permanents
+// only, DefaultEtbDestroyVictimClass) is unchanged; these serve the duel's OPPOSING half (pin: TeraOppPin above).
+inline bool TeraOppTargetLegal(const GameState& state, int controller, const Permanent& q)
+{
+    if (q.controller_index == controller) { return false; }
+    if (q.is_animated || q.card.IsCreature()) { return false; }   // CURRENT characteristics (Opalescence, layer 4)
+    return !OpposingUntargetable(state, q, controller);
+}
+// The opposing legal targets, identity-FOLDED and ORDERED (the Force of Vigor shape): classes[c] = the battlefield
+// indices of class c, the classes in the provider's EtbDestroyOpposingOrder. Two SOUND folds, nothing else:
+//   * identical permanents (CastTriggerTargetFoldKey: same characteristics, untapped/tapped, counters, nothing
+//     attached to them or linked to them; an untapped basic Forest with no Aura is one class however many there are);
+//   * a target destroy would leave in place (indestructible, DestroyTargetSpared) is dropped: targeting it does
+//     nothing a smaller target set does not do (no destroy, no Elephant).
+inline void TeraOppTargetClasses(const GameState& state, int controller, std::vector<std::vector<int>>& classes)
+{
+    classes.clear();
+    std::vector<int> linked;
+    LandfallTargetLinks(state, linked);
+    // A linked-exile source (Oblivion Ring, Parallax Wave holding a card) is never folded: its leave returns ITS cards.
+    for (const Card& c : state.exile)
+    { if (CardIsExileUntilLeaves(c)) { linked.push_back(ExileUntilLeavesSource(c)); } }
+    std::vector<std::uint64_t> keys;
+    for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
+    {
+        const Permanent& q = state.battlefield[static_cast<std::size_t>(i)];
+        if (!TeraOppTargetLegal(state, controller, q)) { continue; }
+        if (DestroyTargetSpared(state, q)) { continue; }
+        std::uint64_t k = 0;
+        const bool foldable = CastTriggerTargetFoldKey(state, q, k, &linked) && k != 0;
+        bool placed = false;
+        if (foldable)
+        {
+            for (std::size_t c = 0; c < classes.size(); ++c)
+            { if (keys[c] == k) { classes[c].push_back(i); placed = true; break; } }
+        }
+        if (!placed) { classes.push_back({ i }); keys.push_back(foldable ? k : 0); }
+    }
+    if (classes.size() < 2) { return; }
+    std::vector<int> reps;
+    for (const auto& c : classes) { reps.push_back(c.front()); }
+    ResolveProvider(state).EtbDestroyOpposingOrder(state, controller, reps);
+    std::vector<std::vector<int>> ordered;
+    for (int r : reps)
+    { for (const auto& c : classes) { if (c.front() == r) { ordered.push_back(c); break; } } }
+    if (ordered.size() == classes.size()) { classes.swap(ordered); }   // a provider must not add / drop
+}
+// The own victims the deck's rule takes for K (DefaultEtbDestroyVictimClass order: class, tapped first, last slot
+// first) -- the dry run of the own-only loop in FireOwnEtbTriggersBody, by card number.
+inline std::vector<int> TeraOwnVictims(const GameState& state, int controller, int k)
+{
+    std::vector<int> out;
+    std::vector<bool> taken(state.battlefield.size(), false);
+    for (int cls = 0; cls <= 4 && k > 0; ++cls)
+    {
+        for (int pass = 0; pass < 2 && k > 0; ++pass)
+        {
+            const bool want_tapped = (pass == 0);
+            for (std::size_t i = state.battlefield.size(); i-- > 0 && k > 0; )
+            {
+                const Permanent& q = state.battlefield[i];
+                if (taken[i] || q.tapped != want_tapped) { continue; }
+                if (EtbDestroyVictimClass(state, controller, q) != cls) { continue; }
+                taken[i] = true; --k;
+                out.push_back(q.card.m_number);
+            }
+        }
+    }
+    return out;
+}
+inline void ResolveTerastodonMixed(GameState& state, int controller, const CardDefinition& def, int own_k,
+                                   const std::vector<int>& opp_numbers)
+{
+    const CardParams& p = def.params;
+    const std::string src = def.card.m_name.str();
+    std::vector<int> own = TeraOwnVictims(state, controller, std::max(0, own_k));
+    // The doomed-source drain (MTG_TERA_DRAIN_DOOMED): an untapped own basic victim is tapped for its colour first.
+    if (g_tera_drain_hook != nullptr && TeraDrainDoomedOn())
+    {
+        for (int num : own)
+        {
+            for (const Permanent& q : state.battlefield)
+            {
+                if (q.card.m_number != num || q.tapped || !q.card.IsLand()) { continue; }
+                const CardDefinition* qd = CardDatabase::Instance().LookupCached(q.card);
+                if (qd && qd->tmpl == CardTemplate::BasicLand && qd->params.produces.size() == 1)
+                { g_tera_drain_hook(state, controller, num); }
+                break;
+            }
+        }
+    }
+    // CR 608.2b: an opposing target that is gone or no longer legal is unaffected.
+    std::vector<int> all = own;
+    for (int num : opp_numbers)
+    {
+        if (std::find(all.begin(), all.end(), num) != all.end()) { continue; }
+        for (const Permanent& q : state.battlefield)
+        { if (q.card.m_number == num && TeraOppTargetLegal(state, controller, q)) { all.push_back(num); break; } }
+    }
+    if (g_play_event_sink && !g_tap_speculating)
+    {
+        std::string names;
+        for (int num : all)
+        {
+            for (const Permanent& q : state.battlefield)
+            {
+                if (q.card.m_number != num) { continue; }
+                if (!names.empty()) { names += ", "; }
+                names += (q.controller_index == controller ? "your " : "the opponent's ") + q.card.m_name.str()
+                       + (q.tapped ? " (tapped)" : "");
+                break;
+            }
+        }
+        EmitPlayEvent(state.turn_number, "trigger", src + ": destroys " + (names.empty() ? std::string("nothing") : names));
+    }
+    if (all.empty()) { return; }
+    // One simultaneous destroy (CR 608.2): indestructible stays (no Elephant); every leave reaches the chokepoints (an
+    // Oblivion Ring returns its card) and an Aura on a destroyed land goes to the graveyard (CR 704.5m, SweepOrphanedAuras).
+    std::vector<DestroyedTogether> gone;
+    std::vector<Permanent> unearth_left;
+    DestroyRemoveTogether(state, all, src, gone, unearth_left);
+    DestroyFireTogether(state, controller, gone, unearth_left);
+    // "For each permanent put into a graveyard this way, ITS CONTROLLER creates a 3/3 green Elephant" (a token goes to
+    // the graveyard before it ceases to exist, CR 111.7; an unearthed creature exiled instead makes none). In a duel an
+    // Elephant for the opponent is a GIFT: the channel re-creates it in the opponent's state under its control.
+    for (const DestroyedTogether& g : gone)
+    {
+        CreateToken(state, g.controller, p.etb_created_token_power, p.etb_created_token_toughness,
+                    p.etb_created_token_subtypes, p.created_token_color);
+    }
+}
+
 
 // The SEARCHED target pin (Action::tutor_target / StackEntry::tutor_target): "OR<n>" = the permanent numbered
 // n. ONE encoder / parser for the enumerator (TurnSolver's Oblivion Ring post-pass), the resolver and the

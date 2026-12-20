@@ -58884,6 +58884,149 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
         }
     }
 
+    // TERASTODON post-pass (duel, 2026-12-20). "Destroy up to three target noncreature permanents; for each, its
+    // controller creates a 3/3 Elephant." Against the goldfish only our own permanents are worth a target, and K (how
+    // many) is projected at resolution (USER 2026-08-21, ProjectEtbDestroyK). Against a real opponent WHICH permanents
+    // and HOW MANY are a real decision (USER 2026-12-20: "Removing crucial targets like that, Parallax Wave/Opalescence/
+    // Enchanted Evening or other key engine cards is extremely powerful"; "For some other decks Terastodon can also just
+    // destroy lands and slow the deck down a few turns"; "I wouldn't usually give Elephants against a fast deck like
+    // burn or tribal decks ... you might want your own elephants instead or to even not use the full 3"), so in the
+    // DECISION space of a duel side (SearchesOpposingEtbTargets) the projected cast is REPLACED by one variant per
+    // (opposing target set S, own count K) with |S| + K <= 3: every count from 0 to 3, own-only, opposing-only and
+    // mixed. S ranges over the identity-folded opposing classes (TeraOppTargetClasses: identical permanents fold, an
+    // indestructible target is dropped); own victims for K are the deck's own victim ORDER (DefaultEtbDestroyVictimClass,
+    // the USER's), so K is the own axis. Pin: tutor_target TeraOppPin(S) ("TD" = no opposing target), chosen_x = K;
+    // #TD + #K in both plan signatures. ORDER (a binding budget spends on the front): the empty S first with the
+    // provider's projected K leading (today's line), then the sets in lexicographic order over the provider's class
+    // order (EtbDestroyOpposingOrder), each with K ascending. The provider may PRUNE (EtbDestroyMenuPrune, restriction
+    // only; DuelBase's is behind MTG_DUEL_TERA_PRUNE, default off). Targets are taken off the EMISSION board; an own K
+    // above what resolution finds just destroys fewer (the post-apply dedup drops the duplicate). Rollout leaves beyond
+    // the horizon keep the unpinned projected cast (the goldfish rule + EtbDestroyOpposingPick, empty today); human play
+    // keeps its own K fan and board-clicks the targets (AskHumanEtbDestroyVictims). A REMAND variant never resolves.
+    // MTG_DUEL_TERA_TRACE=1 (diagnostic) prints each distinct menu to stderr.
+    if (!HumanPlayActive() && ((g_search_candidate_enum && !t_rollout_narrow) || g_condemn_root_turn < 0)
+        && ResolveProvider(state).SearchesOpposingEtbTargets())
+    {
+        const int me = state.active_player_index;
+        const std::size_t td_n = actions.size();
+        bool td_built = false;
+        std::vector<std::pair<std::string, int>> td_menu;   // (pin, own K)
+        for (std::size_t i = 0; i < td_n; ++i)
+        {
+            if (actions[i].kind != Action::Kind::CastFromHand || actions[i].def == nullptr
+                || actions[i].def->params.etb_destroy_own_noncreature_max <= 0
+                || actions[i].chosen_x != kEtbKxHeuristic || !actions[i].tutor_target.str().empty()) { continue; }
+            if (!actions[i].remand_by.empty() && actions[i].remand_chain_by.empty()
+                && !actions[i].def->params.cant_be_countered) { continue; }
+            if (!td_built)
+            {
+                td_built = true;
+                const CardDefinition& tdef = *actions[i].def;
+                const int kmax = tdef.params.etb_destroy_own_noncreature_max;
+                const int own_cap = std::min(kmax, CountEtbDestroyTargets(state, me));
+                const int proj = std::clamp(ResolveProvider(state).EtbDestroyK(state, me, tdef), 0, own_cap);
+                std::vector<std::vector<int>> classes;
+                TeraOppTargetClasses(state, me, classes);
+                // Every multiset of classes of size <= kmax (a class used at most its size), as sorted class indices.
+                std::vector<std::vector<int>> sets;
+                std::vector<int> cur;
+                std::function<void(std::size_t)> rec = [&](std::size_t ci)
+                {
+                    sets.push_back(cur);
+                    if (static_cast<int>(cur.size()) >= kmax) { return; }
+                    for (std::size_t c = ci; c < classes.size(); ++c)
+                    {
+                        const int used = static_cast<int>(std::count(cur.begin(), cur.end(), static_cast<int>(c)));
+                        if (used >= static_cast<int>(classes[c].size())) { continue; }
+                        cur.push_back(static_cast<int>(c));
+                        rec(c);
+                        cur.pop_back();
+                    }
+                };
+                rec(0);
+                std::sort(sets.begin(), sets.end());   // lexicographic: {} first, then sets holding the front class
+                std::vector<int> reps;
+                for (const auto& c : classes) { reps.push_back(c.front()); }
+                std::vector<int> verdict;
+                int pk_min = 0, pk_max = kmax;
+                const bool pruned = ResolveProvider(state).EtbDestroyMenuPrune(state, me, tdef, reps, verdict,
+                                                                               pk_min, pk_max)
+                                 && verdict.size() == reps.size();
+                auto admit = [&](const std::vector<int>& set, int k)
+                {
+                    if (!pruned) { return true; }
+                    const bool room = static_cast<int>(set.size()) + k < kmax;
+                    for (int c : set) { if (verdict[static_cast<std::size_t>(c)] < 0) { return false; } }
+                    if (room)
+                    {
+                        for (std::size_t c = 0; c < verdict.size(); ++c)
+                        {
+                            if (verdict[c] > 0 && std::find(set.begin(), set.end(), static_cast<int>(c)) == set.end())
+                            { return false; }
+                        }
+                        if (k < std::min(pk_min, own_cap)) { return false; }
+                    }
+                    return k <= std::max(pk_max, 0);
+                };
+                std::vector<std::pair<std::string, int>> full;
+                for (const auto& set : sets)
+                {
+                    std::vector<int> nums;
+                    for (std::size_t j = 0; j < set.size(); ++j)
+                    {
+                        const int c = set[j];
+                        const int nth = static_cast<int>(std::count(set.begin(), set.begin() + static_cast<std::ptrdiff_t>(j), c));
+                        nums.push_back(state.battlefield[static_cast<std::size_t>(
+                            classes[static_cast<std::size_t>(c)][static_cast<std::size_t>(nth)])].card.m_number);
+                    }
+                    const std::string pin = TeraOppPin(nums);
+                    const int kcap = std::min(own_cap, kmax - static_cast<int>(set.size()));
+                    std::vector<int> ks;
+                    if (set.empty()) { ks.push_back(proj); }
+                    for (int k = 0; k <= kcap; ++k) { if (!set.empty() || k != proj) { ks.push_back(k); } }
+                    for (int k : ks)
+                    {
+                        full.emplace_back(pin, k);
+                        if (admit(set, k)) { td_menu.emplace_back(pin, k); }
+                    }
+                }
+                if (td_menu.empty()) { td_menu = full; }   // a prune must never withdraw the cast
+                static const bool s_trace = EnvOn("MTG_DUEL_TERA_TRACE");   // diagnostic only
+                if (s_trace)
+                {
+                    static thread_local std::string t_last;
+                    std::string line = "[tera] T" + std::to_string(state.turn_number) + " side=" + std::to_string(me)
+                                     + " classes=" + std::to_string(classes.size()) + " own_cap="
+                                     + std::to_string(own_cap) + " proj=" + std::to_string(proj) + " full="
+                                     + std::to_string(full.size()) + " menu=" + std::to_string(td_menu.size())
+                                     + (pruned ? " PRUNED" : "") + " opp:";
+                    for (const auto& c : classes)
+                    {
+                        const Permanent& q = state.battlefield[static_cast<std::size_t>(c.front())];
+                        line += " " + q.card.m_name.str() + (q.tapped ? "(t)" : "") + "x" + std::to_string(c.size());
+                    }
+                    if (pruned)
+                    {
+                        line += " verdict:";
+                        for (int v : verdict) { line += " " + std::to_string(v); }
+                        line += " k=[" + std::to_string(pk_min) + "," + std::to_string(pk_max) + "]";
+                    }
+                    if (line != t_last) { std::fprintf(stderr, "%s\n", line.c_str()); t_last = line; }
+                }
+            }
+            if (td_menu.empty()) { continue; }
+            actions[i].tutor_target = td_menu.front().first;
+            actions[i].chosen_x = td_menu.front().second;
+            for (std::size_t k = 1; k < td_menu.size(); ++k)
+            {
+                Action v = actions[i];               // copy BEFORE push_back (reallocation)
+                v.tutor_target = td_menu[k].first;
+                v.chosen_x = td_menu[k].second;
+                actions.push_back(std::move(v));
+            }
+        }
+    }
+
     // ETB CHOICE AXIS post-pass (AccomplishedAlchemist, 2026-10-18). A choice the card makes AS IT
     // ENTERS is part of the play, so the SEARCH owns it: Utopia Sprawl's "As this Aura enters, choose a
     // color" (the colour is LOCKED for the object's life -- a U Sprawl pays Stroke of Genius / Crab
@@ -89471,6 +89614,8 @@ static std::string PlanSignatureFast(const TurnSolver::Plan& p, bool legacy_best
                 if (d && d->params.etb_exile_nonland_until_leaves) { w.Put("#OR"); w.Put(act.tutor_target); }   // Oblivion Ring target
                 if (d && HasOpposingEtbRemoval(d->params) && OpposingEtbPinTarget(act.tutor_target.str()) > 0)
                 { w.Put("#OT"); w.Put(act.tutor_target); }   // the searched opposing ETB target (R2-49, duel only)
+                if (d && d->params.etb_destroy_own_noncreature_max > 0 && !act.tutor_target.str().empty())
+                { w.Put("#TD"); w.Put(act.tutor_target); }   // Terastodon's searched opposing target set (duel only)
                 // R2-40 (WP18a): a single-target fixed burn pinned at a PERMANENT (or our own face) is a different spell
                 // from the face Bolt; without the key the names-only dedup folded every such pin into the face variant
                 // (the higher-ranked), so the opposing-creature axis a duel class opens was unreachable. The face pin
@@ -95290,6 +95435,9 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
                         // The searched opposing ETB target (R2-49; duel providers only, so no goldfish key moves).
                         if (cd && HasOpposingEtbRemoval(cd->params) && OpposingEtbPinTarget(act.tutor_target.str()) > 0)
                         { k += "#OT"; k += act.tutor_target.str(); }
+                        // Terastodon's searched opposing target set (duel only; the goldfish pin is empty).
+                        if (cd && cd->params.etb_destroy_own_noncreature_max > 0 && !act.tutor_target.str().empty())
+                        { k += "#TD"; k += act.tutor_target.str(); }
                         // R2-40 / R2-46 (WP18a): lockstep with PlanSignatureFast (see there).
                         if (!s_human_play_sig && cd && FixedTargetedBurn(*cd) && cd->params.targeting != Targeting::Multi)
                         {

@@ -77,6 +77,21 @@ public:
         const int k = BestOpposing(s, controller, legal);
         return k >= 0 ? k : Base::EtbOptionalExileTargetPick(s, controller, legal);
     }
+    // TERASTODON'S OPPOSING TARGETS (2026-12-20): the search fans every (opposing set, own count) itself (TurnSolver's
+    // Terastodon post-pass, gated on SearchesOpposingEtbTargets above); the duel side only ORDERS the opposing classes,
+    // and, behind the default-off A/B lever MTG_DUEL_TERA_PRUNE, applies the USER-suggested "worth more or less than an
+    // Elephant" prune (DuelProviders.h TeraMenuPrune). The unpinned pick (EtbDestroyOpposingPick) stays the goldfish
+    // rule's "none".
+    void EtbDestroyOpposingOrder(const GameState& s, int controller, std::vector<int>& reps) const override
+    { duelprov::TeraOpposingOrder(s, controller, m_opp, reps); }
+    bool EtbDestroyMenuPrune(const GameState& s, int controller, const CardDefinition& def,
+                             const std::vector<int>& opp_reps, std::vector<int>& verdict, int& own_kmin,
+                             int& own_kmax) const override
+    {
+        static const bool s_prune = EnvOn("MTG_DUEL_TERA_PRUNE");   // A/B lever, DEFAULT OFF (USER rules on the A/B)
+        if (!s_prune) { return false; }
+        return duelprov::TeraMenuPrune(s, controller, def, m_opp, opp_reps, verdict, own_kmin, own_kmax);
+    }
     // Oblivion Ring's unpinned pick defaults to EtbDestroyTargetPick; it is Enchanted Evening's (WP14's) to change, so it
     // keeps exactly the deck's goldfish ladder here (the qualified call skips the override above).
     int EtbExileNonlandTargetPick(const GameState& s, int controller, const std::vector<int>& legal) const override

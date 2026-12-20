@@ -62,6 +62,10 @@ struct OpponentProfile
     // Extraction ranking reads the REAL opponent's list in a duel, not the goldfish pool's). Not part of Bits() / Key():
     // it is matchup knowledge for a ranking, not a profile condition.
     std::vector<std::pair<std::string, int>> decklist;
+    // The printed names of the cards the opponent's duel class names as lock / combo pieces (IsLockOrComboPiece; EE:
+    // Opalescence, Enchanted Evening, Parallax Wave). Matchup knowledge for target ORDER / the Terastodon value rule
+    // (DuelProviders.h TeraOpposingOrder / TeraMenuPrune), not a profile condition: not in Bits() / Key().
+    std::vector<std::string> lock_piece_names;
 
     bool operator==(const OpponentProfile&) const = default;
 

@@ -9,6 +9,7 @@
 class DecisionProvider;
 struct Decklist;
 struct GameState;
+struct CardDefinition;
 
 namespace duelprov
 {
@@ -47,4 +48,18 @@ std::vector<int> MissingColourRequirements(const GameState& state, int controlle
 
 // Number of registered duel classes (the unit test checks every gauntlet deck has one).
 int RegisteredDuelClasses();
+
+// TERASTODON'S OPPOSING TARGETS (2026-12-20; DecisionProvider::EtbDestroyOpposingOrder / EtbDestroyMenuPrune, DuelBase).
+// TeraOpposingOrder: ORDER the opposing target classes (battlefield indices of each class's first member): the
+// opponent's lock / combo pieces and a linked-exile source holding one of our cards first; then other nonland
+// noncreature permanents (higher mana value first); then a land with an Aura on it or a bounceland (USER 2026-12-20:
+// "This is especially worthwhile on Bouncelands or lands that have attached auras"); then a land Aura itself; then other
+// nonbasic lands; then basics. Untapped before tapped within a tier. An order only.
+void TeraOpposingOrder(const GameState& s, int controller, const OpponentProfile& opp, std::vector<int>& reps);
+// TeraMenuPrune: the USER-suggested "is each target worth more or less than an Elephant" rule (2026-12-20; "A lot of
+// the time you know exactly what to hit, but we can search the cases that are less obvious"). Fills `verdict`
+// (+1 clearly hit, 0 uncertain, -1 clearly not) per opposing class and the own count range. Behind
+// MTG_DUEL_TERA_PRUNE (default off) until the USER rules on its A/B. See logs/duel/terastodon/findings.md.
+bool TeraMenuPrune(const GameState& s, int controller, const CardDefinition& def, const OpponentProfile& opp,
+                   const std::vector<int>& reps, std::vector<int>& verdict, int& own_kmin, int& own_kmax);
 }  // namespace duelprov

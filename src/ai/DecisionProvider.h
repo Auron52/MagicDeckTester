@@ -2815,6 +2815,27 @@ public:
     // USER's 2026-08-20 order (Forests, other lands, rocks, other noncreatures, the reveal engine).
     virtual int EtbDestroyVictimClass(const GameState& s, int controller, const Permanent& q) const;
 
+    // TERASTODON'S OPPOSING TARGETS (duel, 2026-12-20; SpellEffects.h TeraOppPin / ResolveTerastodonMixed). In a duel
+    // (SearchesOpposingEtbTargets) the search fans every (opposing target set, own count K) with at most three targets
+    // in all (TurnSolver's Terastodon post-pass). These three hooks are the provider's only say in it:
+    //   EtbDestroyOpposingOrder -- ORDER the opposing target classes (battlefield indices of each class's first member;
+    //     reorder in place, never add or drop). A binding budget tries the front first. Default: engine order.
+    //   EtbDestroyOpposingPick -- the UNPINNED entry's opposing targets (a put: Natural Order, Call of the Wild,
+    //     Turntimber; a rollout leaf beyond the horizon): card numbers into `out`. Default: none (= the goldfish rule,
+    //     own permanents only), and no provider picks any today -- a put's opposing targets are not searched (owed).
+    //   EtbDestroyMenuPrune -- an optional PRUNE of the searched menu (the USER's "is each target worth more or less than
+    //     an Elephant" suggestion, 2026-12-20; DuelBase, behind MTG_DUEL_TERA_PRUNE). Fill `verdict` parallel to
+    //     `opp_reps` (+1 = clearly worth hitting, 0 = uncertain: branch, -1 = clearly not) and the own count range
+    //     [own_kmin, own_kmax]; return false to keep the full menu. Restriction only: TurnSolver keeps a menu entry
+    //     unless it holds a -1 target, omits a +1 target while it still has room, or has an own count outside the range
+    //     while it has room.
+    virtual void EtbDestroyOpposingOrder(const GameState&, int /*controller*/, std::vector<int>& /*reps*/) const {}
+    virtual void EtbDestroyOpposingPick(const GameState&, int /*controller*/, const CardDefinition&,
+                                        std::vector<int>& /*out*/) const {}
+    virtual bool EtbDestroyMenuPrune(const GameState&, int /*controller*/, const CardDefinition&,
+                                     const std::vector<int>& /*opp_reps*/, std::vector<int>& /*verdict*/,
+                                     int& /*own_kmin*/, int& /*own_kmax*/) const { return false; }
+
     // TopDispositionPick -- the autonomous scry / surveil / reorder disposition of the looked-at
     // cards (keep_decision: Reorder only, -1 heuristic, 0 forced shuffle, 1 forced keep). It is
     // candidate 0 of every searched top-disposition fan, so the engine's four call sites and the

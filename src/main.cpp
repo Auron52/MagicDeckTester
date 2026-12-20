@@ -789,6 +789,23 @@ static std::string SummarizePlan(const TurnSolver::Plan& plan, const GameState& 
                         else { tag += " (destroy " + std::to_string(a.chosen_x) + ")"; }
                     }
                 }
+                else if (const CardDefinition* tdd = a.def ? a.def : CardDatabase::Instance().Lookup(a.card_name);
+                         tdd && tdd->params.etb_destroy_own_noncreature_max > 0
+                         && a.tutor_target.str().rfind("TD", 0) == 0)
+                {
+                    // Terastodon's searched duel variant: K own permanents + the named opposing targets.
+                    std::vector<int> nums;
+                    TeraOppPinTargets(a.tutor_target.str(), nums);
+                    tag += " (destroy " + std::to_string(std::max(0, a.chosen_x)) + " own";
+                    for (int n : nums)
+                    {
+                        std::string nm = "permanent";
+                        for (const Permanent& q : s.battlefield)
+                        { if (q.card.m_number == n) { nm = q.card.m_name.str(); break; } }
+                        tag += ", opponent's " + nm;
+                    }
+                    tag += ")";
+                }
                 // AuraHostLabel, not EnchantTargetName: two same-named candidate hosts (one in play,
                 // one being played this turn) otherwise render this plan and its sibling identically.
                 // Magnetic Theft: the EQUIPMENT target is half of what tells two pair variants apart
