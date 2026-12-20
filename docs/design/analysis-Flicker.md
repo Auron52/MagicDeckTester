@@ -1721,7 +1721,7 @@ naming the card and the gap, then `abort()`). Nothing in the Flicker 60 reaches 
 - **Item 6: route (b).** A non-empty cast-pinned tutor/name choice (`chosen_tutor`) on an entry with more than one
   instance stops in `FireOwnEtbTriggers`. Other per-cast pins (modal `etb_kx` axes, thread-local pins) are covered by the
   review: Aether Channeler, the one reviewed card with a per-instance choice, reads `g_etb_instance` per record.
-- **Tests:** `test/unit/test_panharmonicon_hard_stop.cpp` (PANH_UNIT_RESULT). Scenarios 840/840 PASS (in-state
+- **Tests:** `test/unit/test_panharmonicon_hard_stop.cpp` 12/12 test cases pass (`mtg-test` built at ed46fc509; with `test_sea_bounce.cpp` 10/10 and `test_sea_gorger.cpp` 9/9, 1,948 assertions). Scenarios 840/840 PASS (in-state
   binary). Flicker 40 games (seed 9001, d3 b20, no profile, 2 threads), base `a89f4903b` vs this branch: avg 6.1500 both;
   total units 15,976,116 vs 15,976,137; all 40 game logs byte-identical. The +21 units are ONE game (gi 16): a London
   bottoming trial's T6 search (`MTG_DECISION_PROGRESS`), same chosen line. Attribution by elimination: items 4-6 alone
