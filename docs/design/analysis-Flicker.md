@@ -1382,6 +1382,37 @@ and sometimes have 2 options" / "Because we can remove duplicate or dominated op
    - a MAIN-PHASE cast keeps both modes (the board can still change this turn).
    Acidic Slime stays a normal target (USER: "let's keep it normal for the time being").
 
+#### Perf 8 A/B (`build/scratch/flicker/p8/ab`, binary p8 = `20340143f`, one pooled batch, 800 games)
+
+8 threads, cap 12, 40 games seed 9001, `MTG_FD_ORACLE=1`: **0 `[fd-diverge]`; census searched-frame 0, overflow 0,
+etb-choose overflow 0.** C = every fold ON. Each other arm turns one fold (or a group) OFF; "units vs C" is what that
+fold saves when ON. CPU is load-confounded (the box is shared); read units.
+
+| arm (OFF) | d3 b20 avg | d3 units vs C | d5 b40 avg | d5 units vs C | games vs C |
+|---|---|---|---|---|---|
+| C (all ON) | 6.2000 | 16,513,759 | 6.2000 | 29,388,703 | |
+| pre (all perf 7+8 folds OFF) | 6.1500 | +7.8% | 6.1250 | +24.8% | faster: gi 14, 37 (d3); 14, 34, 37 (d5) |
+| p7 (perf 8 folds OFF) | 6.1500 | +0.6% | 6.1250 | +2.0% | same as pre |
+| nonov (`MTG_VENSER_NOVALUE`) | 6.2000 | +10.1% | 6.2000 | +16.3% | none |
+| notwin (Channeler draw fold) | 6.1750 | -4.0% | 6.1250 | +3.5% | d3 gi 9 SLOWER off (6->7); faster as pre |
+| nolow (low-value fold) | 6.2000 | +1.2% | 6.2000 | +1.8% | none |
+| notok (token fold) | 6.2000 | +0.0% | 6.2000 | +0.0% | none (inert here) |
+| nowt (Venser wall twin) | 6.2000 | +0.5% | 6.2000 | +0.6% | none |
+| nocyc (Spara's HQ) | 6.2000 | +0.4% | 6.2000 | +4.4% | none |
+| nobird (Bird clock) | 6.1500 | -0.0% | 6.1250 | **-2.9%** | faster: gi 14, 37 (d3); 14, 34, 37 (d5) |
+
+- Every sound fold changes no game (nonov, nolow, notok, nowt, nocyc) except the Channeler draw fold, whose OFF arm
+  loses gi 9 at d3 and mixes units (-4.0% d3, +3.5% d5). Together the perf 7 + 8 folds save 7.8% (d3) and 24.8% (d5)
+  of units; the land / Chancery no-value fold is most of it (10-16%), Spara's HQ adds 4.4% at d5.
+- **The Bird clock restriction as first built made 3 games slower and saved nothing** (d5 units -2.9% with it OFF).
+  All three recover with it OFF (gi 34/37 with units identical to p7, so it is the only difference). d8 b0 (binary
+  p8b): gi 34 C 6 vs OFF 5, gi 37 C 7 vs OFF 6 -- LOSSY at unlimited budget. ROOT CAUSE: the end-step TARGET test
+  priced P before the Channeler's own exile, so the +1 counter that blink gives Soulherder was missing. gi 34 T4 end
+  step (L = 11, P = 9 before the counter, 10 after): ceil(11/9) = ceil(11/10) = 2, so "+Bird" (11 power = lethal T5) was
+  ruled out and the search, seeing those futures, drew instead of making the T2 Bird. gi 37 the same at T5 (L = 11).
+  FIX (`65b9fa5ee`): widen P for the current blink (later_blinks + 1). Fixture
+  `flicker_p8_bird_clock_counts_soulherder_counter`: T7 on the old predicate, T6 now. Re-measured below.
+
 ## Approved deferrals
 
 USER 2026-12-19, verbatim: "3A. Those look good" -- group A of the Stage 6 deferral walk-through ("card text that does
