@@ -211,10 +211,12 @@ Properties a next design must have, to be tested before building on them:
   player using the viewer and non-clairvoyant 1v1 play which is currently being started in another branch."* So the
   payer answers "pay this cost now, given what is known about what comes next", at three levels of knowledge:
   1. a known line (the search): the rest of the line is a hard demand;
-  2. no line (the viewer, a single cast): pay so that the remainder stays as flexible as possible for the hand and
-     the board's abilities;
+  2. a short known line that ends at a breakpoint (a draw spell, a reveal) with an unknown continuation: pay the known
+     prefix so that what is left stays as flexible as possible for whatever the draw makes castable, plus the hand and
+     the board's abilities. The USER: *"We don't usually have one spell at a time, but with draw spells there are
+     breakpoints."* This is the common non-clairvoyant case (the viewer, the AI's own breakpoint turns);
   3. 1v1: the same, plus demands on the opponent's turn (mana held for instants, activations, responses).
-  Per-cast quality (level 2) is the base case and must be good on its own; the line is extra input, not a
+  Short-line quality (level 2) is the base case and must be good on its own; the line is extra input, not a
   precondition. Native's line-keep / line-spare / Worldfire rules are hand-written level-2/level-1 demands bolted onto
   a per-cast payer; under this shape they become demands fed into one payer. A's model is plan-certificate shaped
   (level 1), so before it is a candidate payer, check how it pays a single cast with no line. Agree the payer interface
