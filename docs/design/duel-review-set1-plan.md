@@ -175,3 +175,8 @@ viewer from the primary checkout once everything has landed there, and give the 
   hard-to-replace engine (Hinata) rather than one the deck can re-find several ways (Tamanoa in Prevent Damage); Deluge's
   value against a lynchpin drops when the opponent has redundancy for it. Both of those decks likely lose to Cyclone
   anyway, so this is a tie-break consideration, not a matchup driver.
+* USER, same thread: *"Most key lynchpin decks also run a bunch of other creatures. So even cards like Mirrorwing Dragon
+  or Zada would have other critters on board. That said, those with just a little help would be worth wiping."* -> the
+  read is the WHOLE committed board: a lynchpin plus a little support already makes the wipe worth it, so the power read
+  does not need a separate lynchpin special case so much as a board value that counts the lynchpin heavily and adds the
+  supporting creatures.
