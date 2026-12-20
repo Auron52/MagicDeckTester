@@ -179,3 +179,10 @@ Ledger (full detail): `docs/design/analysis-Flicker.md`. Worktree `.claude/workt
   NEXT: the 40-game A/B (`p7/mk7.py` + `brun.sh`, DONE `p7/ab/DONE`), d8 b0 on slower games. Handoff
   `logs/flicker/perf8-handoff.md` (on disk, logs/ is gitignored).
 - 02:40 UTC 12-20: perf 7 handed off (folds 91349cb58, fixtures 87f1339f0, land-fold fix 2a4dc1e76: def-less tokens/sideboard had read as landfall watchers). Histogram d3 b20: end-step 2.37 -> 1.72 targets (<=2: 52% -> 80%), Venser +2 6.89 -> 2.80 (0% -> 35%), units -6.7%, avg unchanged 6.15. Perf 8 agent launched from logs/flicker/perf8-handoff.md: Venser wall-twin + Spara's HQ folds, Channeler Bird breakpoint prune (USER "only bother if there is a cost to cut" -> residual {Slime, Channeler-Bird, wall} ~1.6M decisions is that cost), 40-game A/B, then cache-pricing slower games + gate 14.5x question.
+- 03:00 UTC 12-20: perf 8 agent. Built + committed `20340143f` (Venser wall-twin fold, Spara's HQ cycling land, Channeler
+  Bird clock restriction; scenarios 837/837) and ledger `8ecd7614b`. After-histogram d3 b20 (`build/scratch/flicker/p8/
+  hafter`): end step mean 1.43 (<=2: 90.3%), Venser +2 1.98 (<=2: 82.3%), avg 6.20 (perf 7 C 6.15), units 16.51M.
+  RUNNING: pooled A/B `build/scratch/flicker/p8/ab` (10 arms x d3 b20 / d5 b40, 40 games), DONE marker `p8/ab/DONE`.
+  Next: table (`python3 ../p6/vtab.py`), d8 b0 on slower games, then cache-pricing slower games (Eldrazi gi 50 +401K
+  units and Blood Sun gi 57 +2.59M units carry almost all of those decks' rises) and the gate ratio (load: Hinata same
+  digest + units, ms/game 7.59 s -> 4.33 s; Flicker units -2.3%).
