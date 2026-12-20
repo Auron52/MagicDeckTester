@@ -75120,7 +75120,7 @@ TurnSolver::Plan TurnSolver::SolveUncachedBody(const GameState& state, bool is_p
         if (ev && !wins)
         {
             const std::vector<std::string> cnames = PlanCastNames(cands, sel);
-            MidGamePlanSummary psum = SummarizePlanByNames(cnames, PlanHasLand(cands, sel));
+            MidGamePlanSummary psum = SummarizePlanByNames(cnames, PlanHasLand(cands, sel), &state);
             // Anchor on the EXACT heuristic ranking key (total_eval) available right here -- this carries
             // Vial/X/ritual evals the name-only PlanBaselineEval can't reconstruct, so a unit-weight model
             // reproduces the heuristic exactly and learns a correction on top. See learned-d0-policy.md.
@@ -125708,7 +125708,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansWithLandUncachedBody(const Ga
         {
             if (p.wins_this_turn) { continue; }
             const std::vector<std::string> cnames = PlanCastNames(p.actions);
-            MidGamePlanSummary sum = SummarizePlanByNames(cnames, !p.land_to_play.empty());
+            MidGamePlanSummary sum = SummarizePlanByNames(cnames, !p.land_to_play.empty(), &state);
             sum.baseline_eval = TurnSolver::PlanBaselineEval(state, cnames);
             p.value = LearnedPlanScore(state, sum, *ev_root);
         }

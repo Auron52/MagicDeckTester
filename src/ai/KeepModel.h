@@ -25,13 +25,26 @@
 //       keep model's subtype_density was always 0. ABSENT FIELD = 1: every model fitted before the field
 //       existed was fitted on this read, so default play is byte-identical.
 //   2 = the DEFINITION read (ZoneCard): every characteristic off the card's definition.
+//   3 = 2 plus the LIVE P/T read (USER 2026-12-20, Green Stompy: "Primalcrux should not be read as 0 power. It
+//       should always be at least a 6/6 and typically bigger because we have other permanents out."). Under 1
+//       and 2 a creature whose P/T is a characteristic-defining ability (Primalcrux's chroma, Adeline,
+//       Dungrove / Dourbark, the snow twins, Daxos's toughness, Voice's Elemental) reads as its printed 0:
+//       our_total_power / opp_total_power summed EffectivePower (printed + temp + counters) and
+//       plan_power_added / plan_toughness_added summed the printed P/T. Under 3 the board sums read
+//       max(0, CombatPowerOf) -- the power combat realises (CDA, lords, Auras, Equipment, animation) -- and
+//       the plan summary adds each cast creature's projected entry CDA (ProjectedEntryCdaPower /
+//       ProjectedEntryCdaToughness: the pre-plan board plus the creature itself, so a Primalcrux cast off an
+//       empty board is at least 6/6). Every shipped model names 1 or 2, so play is byte-identical until a
+//       deck's leaf is regenerated onto 3.
 // kFeaturizerCurrent is what every GENERATOR uses: the label dumps write it into their rows header and the
 // trainers stamp the rows' version into the model they write. A model naming a version this binary does
 // not know is refused at load (an older binary must never read a newer model's inputs under old rules).
 constexpr int kFeaturizerPlaceholder = 1;
 constexpr int kFeaturizerDefinition  = 2;
-constexpr int kFeaturizerCurrent     = kFeaturizerDefinition;
-inline bool FeaturizerKnown(int v) { return v == kFeaturizerPlaceholder || v == kFeaturizerDefinition; }
+constexpr int kFeaturizerLivePT      = 3;
+constexpr int kFeaturizerCurrent     = kFeaturizerLivePT;
+inline bool FeaturizerKnown(int v)
+{ return v == kFeaturizerPlaceholder || v == kFeaturizerDefinition || v == kFeaturizerLivePT; }
 
 // Named features the tree may split on. The ORDER is the contract: the runtime feature vector is
 // indexed by these positions, while the serialized model references features by KeepFeatureName.
@@ -366,7 +379,7 @@ enum class MidGameFeature : int
     GraveyardSize,
     ExileSize,
     OurCreatures,         // creatures we control
-    OurTotalPower,        // summed EffectivePower of our creatures
+    OurTotalPower,        // summed EffectivePower of our creatures (featurizer 3: max(0, CombatPowerOf), live CDA P/T)
     OurReadyAttackers,    // our creatures that could attack now (untapped, not summoning-sick)
     OurLands,
     UntappedManaSources,  // untapped lands + usable dorks + rocks we control
@@ -428,8 +441,8 @@ enum class MidGameFeature : int
     //     candidate plans at ONE decision, so only features that DIFFER across candidates carry signal
     //     (the pre-plan board/lib/hand feats are constant per decision and cancel). Coarse counts couldn't
     //     tell a 3/3 plan from a 1/1 plan; these expose the board a plan develops. learned-d0-policy.md
-    PlanPowerAdded,       // summed printed power of creatures this plan casts
-    PlanToughnessAdded,   // summed printed toughness of creatures this plan casts
+    PlanPowerAdded,       // summed printed power of creatures this plan casts (+ entry CDA under featurizer 3)
+    PlanToughnessAdded,   // summed printed toughness of creatures this plan casts (+ entry CDA under featurizer 3)
     // --- appended (v9): plan x board INTERACTION. The d0 ranker is linear over plan-varying features, so
     //     it can't learn "fire the dig engine WHEN the library is land-dense" (the board term is constant
     //     across a decision's candidates and cancels). This product is high exactly when a candidate casts
@@ -517,6 +530,12 @@ struct MidGamePlanSummary
                              // value); set by PlanBaselineEval at the seam + dump. 0 for the null/leaf plan.
     int power_added    = 0;  // summed printed POWER of creatures this plan casts (board development)
     int toughness_added = 0; // summed printed TOUGHNESS of creatures this plan casts (resilience)
+    // Characteristic-defining P/T the casts add on entry (ProjectedEntryCdaPower / ...Toughness off the
+    // PRE-plan board), filled only when SummarizePlanByNames is given that board. Added onto power_added /
+    // toughness_added by ExtractMidGameFeatures under featurizer >= kFeaturizerLivePT only, so a model
+    // fitted on the printed read (1, 2) sees exactly the values it was trained on.
+    int cda_power_added    = 0;
+    int cda_toughness_added = 0;
 };
 
 // One node of a fixed-point regression tree. Internal nodes split on an INTEGER feature threshold
@@ -758,4 +777,7 @@ std::vector<int> ExtractMidGameFeatures(const GameState& state, const MidGamePla
 // canonical summary builder, used by BOTH runtime inference (the TurnSolver seams) and offline label
 // emission (AIEngine's EnumerateEarliestWins dump) -- so both compute byte-identical summaries from
 // the same names -> no train/serve skew. Looks each name up in the card database (deterministic).
-MidGamePlanSummary SummarizePlanByNames(const std::vector<std::string>& cast_names, bool plays_land);
+// `pre_state` (the board BEFORE the plan, active player = the caster) fills cda_power_added /
+// cda_toughness_added; nullptr leaves them 0. Every runtime seam and the label dump pass their state.
+MidGamePlanSummary SummarizePlanByNames(const std::vector<std::string>& cast_names, bool plays_land,
+                                        const GameState* pre_state = nullptr);

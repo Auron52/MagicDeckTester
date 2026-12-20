@@ -10,9 +10,15 @@
 //  4. Lightning Greaves' haste host ranking reads the CDA: a fresh Primalcrux in hand is offered Greaves
 //     over a Kalonian Tusker (it was never offered while the ranking read printed power 0).
 //  5. The attack projection adds the plan's own pre-combat green pips to a ready Primalcrux.
+//  6. USER ruling 2026-12-20 ("Primalcrux should not be read as 0 power. It should always be at least a 6/6
+//     and typically bigger because we have other permanents out."): the learned-model features under
+//     featurizer 3 (kFeaturizerLivePT) read the live P/T -- the board power sums CombatPowerOf, the plan
+//     summary adds the cast creature's entry CDA (6/6 off an empty board) -- while featurizers 1 / 2 (every
+//     shipped model) read exactly what they were fitted on, and a non-CDA board reads the same under all.
 #include <doctest/doctest.h>
 
 #include "ai/HeuristicArm.h"
+#include "ai/KeepModel.h"
 #include "ai/TurnSolver.h"
 #include "cards/CardDatabase.h"
 #include "core/GameState.h"
@@ -255,4 +261,95 @@ TEST_CASE("Primalcrux projection: the plan's own pre-combat green pips pump a re
     }
     CHECK(seen);
     CHECK(best == 9);
+}
+
+namespace
+{
+const int kOurPowerPx   = static_cast<int>(MidGameFeature::OurTotalPower);
+const int kPlanPowerPx  = static_cast<int>(MidGameFeature::PlanPowerAdded);
+const int kPlanToughPx  = static_cast<int>(MidGameFeature::PlanToughnessAdded);
+
+// Callers run heurarm::Clear() first, so the MTG_PLACEHOLDER_FEATURES experiment override is unset and each
+// call reads exactly the featurizer it names.
+std::vector<int> FeatsPx(const GameState& s, const MidGamePlanSummary& plan, int featurizer)
+{
+    return ExtractMidGameFeatures(s, plan, featurizer);
+}
+}   // namespace
+
+TEST_CASE("Featurizer 3 (USER 2026-12-20): a Primalcrux on the board reads its chroma, not printed 0")
+{
+    EnsureCardsPx();
+    heurarm::Clear();
+    GameState s = FreshPx();
+    PutPx(s, "Primalcrux", 1);                          // chroma 6 + Tusker's 2 = 8
+    PutPx(s, "Kalonian Tusker", 2);                     // printed 3/3, {G}{G}
+    for (int k = 0; k < 4; ++k) { PutPx(s, "Forest", 10 + k); }
+    REQUIRE(kFeaturizerLivePT == 3);
+    CHECK(FeaturizerKnown(kFeaturizerLivePT));
+    const MidGamePlanSummary none{};
+    CHECK(FeatsPx(s, none, kFeaturizerLivePT)[kOurPowerPx] == 8 + 3);
+    // Every shipped model (1 / 2) keeps the read it was fitted on: Primalcrux printed 0.
+    CHECK(FeatsPx(s, none, kFeaturizerDefinition)[kOurPowerPx] == 3);
+    CHECK(FeatsPx(s, none, kFeaturizerPlaceholder)[kOurPowerPx] == 3);
+    // Live: Rancor on the Primalcrux adds its own green pip AND its +2/+0 (the power combat realises).
+    PutPx(s, "Rancor", 3, 0, /*attached_to=*/1);
+    CHECK(FeatsPx(s, none, kFeaturizerLivePT)[kOurPowerPx] == (9 + 2) + 3);
+    CHECK(FeatsPx(s, none, kFeaturizerDefinition)[kOurPowerPx] == 3);
+}
+
+TEST_CASE("Featurizer 3: a Primalcrux cast from an opening hand is at least a 6/6 in the plan summary")
+{
+    EnsureCardsPx();
+    heurarm::Clear();
+    GameState s = FreshPx();
+    for (int k = 0; k < 6; ++k) { PutPx(s, "Forest", 10 + k); }   // lands carry no green symbol
+    const MidGamePlanSummary sum = SummarizePlanByNames({ "Primalcrux" }, false, &s);
+    CHECK(sum.power_added == 0);                        // the printed read, unchanged
+    CHECK(sum.toughness_added == 0);
+    CHECK(sum.cda_power_added == 6);                    // its own six {G}
+    CHECK(sum.cda_toughness_added == 6);
+    const std::vector<int> f3 = FeatsPx(s, sum, kFeaturizerLivePT);
+    CHECK(f3[kPlanPowerPx] == 6);
+    CHECK(f3[kPlanToughPx] == 6);
+    const std::vector<int> f2 = FeatsPx(s, sum, kFeaturizerDefinition);
+    CHECK(f2[kPlanPowerPx] == 0);
+    CHECK(f2[kPlanToughPx] == 0);
+    // Typically bigger: green permanents already out add their pips (Tusker {G}{G}, Wild Growth {G}).
+    PutPx(s, "Kalonian Tusker", 2);
+    PutPx(s, "Wild Growth", 3, 0, /*attached_to=*/10);
+    const MidGamePlanSummary sum2 = SummarizePlanByNames({ "Primalcrux", "Kalonian Tusker" }, false, &s);
+    CHECK(sum2.power_added == 3);
+    CHECK(sum2.cda_power_added == 3 + 6);
+    CHECK(FeatsPx(s, sum2, kFeaturizerLivePT)[kPlanPowerPx] == 3 + 9);
+    CHECK(FeatsPx(s, sum2, kFeaturizerLivePT)[kPlanToughPx] == 3 + 9);
+    // No board given (an old caller): the CDA terms stay 0, so nothing is invented.
+    const MidGamePlanSummary bare = SummarizePlanByNames({ "Primalcrux" }, false);
+    CHECK(bare.cda_power_added == 0);
+    CHECK(bare.cda_toughness_added == 0);
+}
+
+TEST_CASE("Featurizer 3: a non-CDA board's features are unchanged from featurizer 2")
+{
+    EnsureCardsPx();
+    heurarm::Clear();
+    GameState s = FreshPx();
+    PutPx(s, "Kalonian Tusker", 1);
+    PutPx(s, "Leatherback Baloth", 2);
+    for (int k = 0; k < 5; ++k) { PutPx(s, "Forest", 10 + k); }
+    AddHand(s, "Gigantosaurus", 100);
+    AddHand(s, "Forest", 101);
+    AddLibrary(s);
+    const MidGamePlanSummary sum = SummarizePlanByNames({ "Kalonian Tusker", "Leatherback Baloth" }, true, &s);
+    CHECK(sum.cda_power_added == 0);
+    CHECK(sum.cda_toughness_added == 0);
+    CHECK(sum.power_added == 3 + 4);
+    CHECK(sum.toughness_added == 3 + 5);
+    const std::vector<int> f3 = FeatsPx(s, sum, kFeaturizerLivePT);
+    const std::vector<int> f2 = FeatsPx(s, sum, kFeaturizerDefinition);
+    CHECK(f3 == f2);                                    // every feature, not just the power ones
+    CHECK(f3[kOurPowerPx] == 3 + 4);
+    // The entry estimate's toughness twin is 0 for an ordinary creature, chroma for Primalcrux.
+    CHECK(ProjectedEntryCdaToughness(DefPx("Kalonian Tusker"), s, 0) == 0);
+    CHECK(ProjectedEntryCdaToughness(DefPx("Primalcrux"), s, 0) == 2 + 3 + 6);
 }

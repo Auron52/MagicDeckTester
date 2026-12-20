@@ -438,6 +438,13 @@ std::vector<int> ExtractMidGameFeatures(const GameState& state, const MidGamePla
     int our_creatures = 0, our_power = 0, our_ready = 0, our_lands = 0, untapped_sources = 0;
     int src[kNumColors] = {0};
     int opp_creatures = 0, opp_power = 0;
+    // Featurizer 3 (KeepModel.h): a creature's power is what combat realises (CombatPowerOf: printed + temp +
+    // counters + lords + Auras + Equipment + animation + the characteristic-defining term), so a Primalcrux
+    // reads its chroma instead of its printed 0 (USER 2026-12-20). 1 / 2 keep the EffectivePower read every
+    // shipped model was fitted on.
+    const bool live_pt = featurizer >= kFeaturizerLivePT;
+    auto power_of = [&](const Permanent& p)
+    { return live_pt ? std::max(0, CombatPowerOf(p, state)) : p.EffectivePower(); };
 
     for (const Permanent& p : state.battlefield)
     {
@@ -448,7 +455,7 @@ std::vector<int> ExtractMidGameFeatures(const GameState& state, const MidGamePla
             if (is_creature)
             {
                 ++our_creatures;
-                our_power += p.EffectivePower();
+                our_power += power_of(p);
                 if (p.CanAttack()) { ++our_ready; }
             }
             if (p.card.IsLand()) { ++our_lands; }
@@ -474,7 +481,7 @@ std::vector<int> ExtractMidGameFeatures(const GameState& state, const MidGamePla
         else if (is_creature)
         {
             ++opp_creatures;
-            opp_power += p.EffectivePower();
+            opp_power += power_of(p);
         }
     }
 
@@ -558,8 +565,9 @@ std::vector<int> ExtractMidGameFeatures(const GameState& state, const MidGamePla
     set(MidGameFeature::HandCastableNow,   hand_castable);
 
     // v8 plan-varying resulting-state (the d0 RANKER discriminators): the board a plan develops.
-    set(MidGameFeature::PlanPowerAdded,     plan.power_added);
-    set(MidGameFeature::PlanToughnessAdded, plan.toughness_added);
+    // Featurizer 3 adds the casts' projected entry CDA (SummarizePlanByNames' cda_* off the pre-plan board).
+    set(MidGameFeature::PlanPowerAdded,     plan.power_added + (live_pt ? plan.cda_power_added : 0));
+    set(MidGameFeature::PlanToughnessAdded, plan.toughness_added + (live_pt ? plan.cda_toughness_added : 0));
     // v9 plan x board interaction: firing a dig engine into a land-dense library (expected yield).
     const int lib_land_density = lib_size > 0 ? (100 * lib_lands) / lib_size : 0;
     set(MidGameFeature::PlanDigYield, plan.draw_engine ? lib_land_density : 0);
@@ -568,7 +576,8 @@ std::vector<int> ExtractMidGameFeatures(const GameState& state, const MidGamePla
 
 // Single canonical plan-summary builder (see KeepModel.h). Shared by the runtime seams and the
 // offline label dump so both see byte-identical summaries from the same card names (no skew).
-MidGamePlanSummary SummarizePlanByNames(const std::vector<std::string>& cast_names, bool plays_land)
+MidGamePlanSummary SummarizePlanByNames(const std::vector<std::string>& cast_names, bool plays_land,
+                                        const GameState* pre_state)
 {
     MidGamePlanSummary sum;
     sum.plays_land = plays_land ? 1 : 0;
@@ -582,6 +591,14 @@ MidGamePlanSummary SummarizePlanByNames(const std::vector<std::string>& cast_nam
             ++sum.creatures_cast;
             sum.power_added     += def->card.m_power.value_or(0);   // printed P/T (v8 plan-varying board dev)
             sum.toughness_added += def->card.m_toughness.value_or(0);
+            // Characteristic-defining P/T on entry, off the PRE-plan board (+ the creature itself): a
+            // Primalcrux is at least 6/6 from its own six {G} pips. Read only under featurizer 3.
+            if (pre_state != nullptr)
+            {
+                const int me = pre_state->active_player_index;
+                sum.cda_power_added     += ProjectedEntryCdaPower(*def, *pre_state, me);
+                sum.cda_toughness_added += ProjectedEntryCdaToughness(*def, *pre_state, me);
+            }
         }
         const int mv = def->card.m_mana_cost.ManaValue();
         sum.total_mv += mv;

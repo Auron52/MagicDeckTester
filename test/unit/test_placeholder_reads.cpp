@@ -236,8 +236,9 @@ TEST_CASE("Placeholder: mid-game features count a placeholder land in hand as a 
     const std::vector<int> forced = WithArm(heurarm::PLACEHOLDER_FEATURES, 1,
         [&] { return ExtractMidGameFeatures(s, MidGamePlanSummary{}, kFeaturizerPlaceholder); });
     CHECK(forced == v2);
-    // Generators fit on the definition read.
-    CHECK(kFeaturizerCurrent == kFeaturizerDefinition);
+    // Generators fit on the definition read (featurizer 3 = the definition read plus live P/T).
+    CHECK(kFeaturizerCurrent == kFeaturizerLivePT);
+    CHECK(kFeaturizerCurrent >= kFeaturizerDefinition);
 }
 
 TEST_CASE("Featurizer: a sidecar without the field reads the historical placeholder values")

@@ -36740,6 +36740,33 @@ inline int ProjectedEntryCdaPower(const CardDefinition& def, const GameState& st
     return 0;
 }
 
+// Toughness twin of ProjectedEntryCdaPower: the CDA toughness a creature card will have the moment it
+// ENTERS, estimated from the board before it enters. Same "+itself" terms; the toughness-only arms are
+// Daxos (toughness = devotion to white, plus its own white pips) and the Voice of Resurgence Elemental
+// (toughness = creature count, plus itself). Adeline's CDA is power-only (printed toughness 4), so it adds
+// 0 here. Read by the learned-model plan summary under featurizer 3 (KeepModel.cpp SummarizePlanByNames).
+inline int ProjectedEntryCdaToughness(const CardDefinition& def, const GameState& state, int controller_index)
+{
+    if (!def.params.toughness_equals_devotion_color.empty())
+    {
+        return DevotionTo(state, controller_index, def.params.toughness_equals_devotion_color)
+             + ManaCostDevotionPips(def.card.m_mana_cost,
+                                    DevotionColourMask(def.params.toughness_equals_devotion_color));
+    }
+    if (def.params.toughness_equals_creature_count) { return CreatureCount(state, controller_index) + 1; }
+    if (def.params.pt_equals_snow_permanents_you_control) { return SnowPermanentCount(state, controller_index) + 1; }
+    if (def.params.pt_equals_snow_permanents_on_battlefield) { return SnowPermanentCount(state, -1) + 1; }
+    if (def.params.pt_equals_forests_you_control) { return TreefolkForestCdaCount(state, controller_index, false); }
+    if (def.params.pt_equals_forests_plus_treefolk_you_control)
+    { return TreefolkForestCdaCount(state, controller_index, true) + 1; }
+    if (!def.params.pt_equals_devotion_color.empty())
+    {
+        return DevotionTo(state, controller_index, def.params.pt_equals_devotion_color)
+             + ManaCostDevotionPips(def.card.m_mana_cost, DevotionColourMask(def.params.pt_equals_devotion_color));
+    }
+    return 0;
+}
+
 // The power a creature deals in combat, summed exactly as ResolveCombatDamage / PendingAttackDamage
 // sum it (printed + temp + counters + lords + animation + CDA + Auras + Equipment), WITHOUT the
 // double-strike doubling. Used by the Bruna gather projection and Arcanum Wings' damage ranking so

@@ -142,6 +142,21 @@ was trained on and leaves move onto the corrected read one deck at a time.
   its leaf on a tree containing this change (the artifact queue: `artifact_queue.py mark <deck> valueleaf`).
   An earlier `logs/vlq_<deck>` queue must be moved aside first (the queue worker does this itself).
 
+### Featurizer 3: live P/T (2026-12-20)
+
+USER ruling (Green Stompy): *"Primalcrux should not be read as 0 power. It should always be at least a 6/6 and
+typically bigger because we have other permanents out."* Under 1 and 2 a creature whose P/T is a
+characteristic-defining ability (Primalcrux, Adeline, Dungrove Elder, Dauntless Dourbark, Abominable Treefolk,
+Rimefeather Owl, Daxos's toughness, Voice of Resurgence's Elemental) read as its printed 0 in the value-leaf /
+eval features. `kFeaturizerLivePT = 3` (now `kFeaturizerCurrent`) is the definition read plus:
+`our_total_power` / `opp_total_power` sum `max(0, CombatPowerOf)` (CDA, lords, Auras, Equipment, animation --
+the power combat realises), and `plan_power_added` / `plan_toughness_added` add each cast creature's
+`ProjectedEntryCdaPower` / `ProjectedEntryCdaToughness` off the pre-plan board (`SummarizePlanByNames`' new
+`pre_state` argument fills `MidGamePlanSummary::cda_*`). The keep model and the exhaustive keep tables read no
+power or toughness at all, so they are unaffected. Every shipped model names 1 or 2, so play is byte-identical
+until a deck's leaf is regenerated; label dumps now write `# label:featurizer=3`, and `valueleaf.sh
+check_featurizer` refuses to resume a queue whose banked rows say 2 (archive it, as for 1 -> 2).
+
 ## NO-GREEDY finding: echo and the other upkeep picks are not searched
 
 `DecisionProvider::PayEchoToKeep` is a one-answer provider pick in BOTH worlds: the executor at the real
