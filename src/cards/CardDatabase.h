@@ -6401,6 +6401,15 @@ struct CardDefinition
     // custom, every JSON parameter key on a reviewed list of mana / entry-tapped / fetch / cycling keys with no enter
     // effect beyond tapped-or-untapped. FAILS TOWARD FALSE (no fold).
     bool mana_only_land = false;
+    // "A NONCREATURE BLINK SOURCE OR STATIC WITH NO ENTER / LEAVE BEHAVIOUR" -- the second reader byte of the flicker
+    // no-value fold (Flicker perf 6, USER 2026-12-20: "we should drop anything pointless to flicker"). Derived at load
+    // (NoValueNoncreatureFromJson, CardDatabase.cpp): types only Artifact / Enchantment / Creature (the fold also
+    // requires the permanent to be a NONcreature right now: Thassa below devotion), template custom, no keywords, no
+    // Snow, and every parameter key on a reviewed list with no enter / leave behaviour of its own: an end-step blink
+    // trigger (endstep_blink_target / _other: Teleportation Circle, Conjurer's Closet, Thassa), an enter-trigger doubler
+    // (Panharmonicon) and devotion-gated creature-ness. Exiled by Venser until the end step, such a permanent re-fires
+    // nothing on its return and only LOSES its static / its end-step trigger meanwhile. FAILS TOWARD FALSE.
+    bool novalue_noncreature = false;
     // FLICKER TARGET DEDUP + TIERS (USER rulings 2026-12-19; Flicker perf 3). Both derived at load from the JSON
     // (BlinkFungibleFromJson, CardDatabase.cpp) and both FAIL SAFE (0 = no fold / a normal target):
     //   blink_fungible_sig -- the END-STEP blink identity: two clean permanents with the same nonzero sig re-fire the

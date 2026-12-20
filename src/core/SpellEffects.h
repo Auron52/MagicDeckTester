@@ -42169,6 +42169,21 @@ inline constexpr char kEndStepBlinkDeclineKey[] = "\x7f";
 //     (tier digit first, decline last), unless the option does not commute. Each multiset of classes stays reachable
 //     in exactly one order; a class with two members can still be taken twice.
 //   * TIERS (flickertier): the provider's EndStepBlinkOptions (DecisionProvider default: the tier prune).
+// MTG_VENSER_TARGET_STATS=1 (DIAGNOSTIC, no behaviour; Flicker perf 6, USER 2026-12-20 "usually 1, sometimes 2"): a
+// histogram of the TARGETS (decline excluded) each end-step blink ordinal's final option list offers, and the
+// name lists of the ones offering more than 2 (printed at exit by TurnSolver.cpp's venserstats printer).
+inline bool FlickerTargetStatsOn() { static const bool on = EnvOn("MTG_VENSER_TARGET_STATS"); return on; }
+inline std::atomic<long long> g_endstep_opts_hist[16];
+inline std::mutex g_flicker_wide_mu;
+inline std::map<std::string, long long> g_flicker_wide_sets;   // "es:" / "vs:" + sorted target names -> count
+inline void FlickerWideNote(const char* tag, std::vector<std::string> names)
+{
+    std::sort(names.begin(), names.end());
+    std::string k(tag);
+    for (const std::string& n : names) { k += n; k += " | "; }
+    std::lock_guard<std::mutex> g(g_flicker_wide_mu);
+    if (g_flicker_wide_sets.size() < 20000 || g_flicker_wide_sets.count(k) != 0) { ++g_flicker_wide_sets[k]; }
+}
 inline std::vector<int> EndStepBlinkOptions(const GameState& s, const EndStepBlinkSnapshot& snap, std::size_t j,
                                             const std::vector<int>& blinked,
                                             const std::vector<std::string>* prior = nullptr,
@@ -42288,6 +42303,27 @@ inline std::vector<int> EndStepBlinkOptions(const GameState& s, const EndStepBli
             const Rep* r = read_later ? rep_of(o) : nullptr;   // unread by any later ordinal: no constraint recorded
             keys_out->push_back(r != nullptr && r->commutes ? r->key : std::string());
         }
+    }
+    if (FlickerTargetStatsOn())
+    {
+        std::size_t n = 0;
+        std::vector<std::string> names;
+        for (int o : opts)
+        {
+            if (o == kDecline) { continue; }
+            ++n;
+            for (const Permanent& p : s.battlefield)
+            {
+                if (p.card.m_number != o) { continue; }
+                std::string nm = p.card.m_name.str();
+                if (p.is_token) { nm += "(token)"; }
+                if (!p.counters.empty()) { nm += "(ctr)"; }
+                names.push_back(std::move(nm));
+                break;
+            }
+        }
+        g_endstep_opts_hist[std::min<std::size_t>(n, 15)].fetch_add(1, std::memory_order_relaxed);
+        if (n > 2) { FlickerWideNote("es: ", std::move(names)); }
     }
     return opts;
 }

@@ -38203,7 +38203,18 @@ namespace venserstats
             std::fprintf(stderr, "[venser-targets] calls=%lld reps=%lld land=%lld self=%lld noncreature=%lld creature=%lld |",
                          g_calls.load(), g_reps.load(), g_land.load(), g_self.load(), g_noncreature.load(), g_creature.load());
             for (int i = 0; i < 16; ++i) { std::fprintf(stderr, " %d:%lld", i, g_hist[i].load()); }
+            std::fprintf(stderr, "\n[endstep-targets] per ordinal (decline excluded) |");
+            for (int i = 0; i < 16; ++i) { std::fprintf(stderr, " %d:%lld", i, g_endstep_opts_hist[i].load()); }
             std::fprintf(stderr, "\n");
+            // The >2-target sets, most frequent first (es: = an end-step blink ordinal, vs: = a Venser +2 menu).
+            std::vector<std::pair<long long, std::string>> w;
+            {
+                std::lock_guard<std::mutex> g(g_flicker_wide_mu);
+                for (const auto& kv : g_flicker_wide_sets) { w.push_back({ kv.second, kv.first }); }
+            }
+            std::sort(w.begin(), w.end(), [](const auto& a, const auto& b) { return a.first > b.first; });
+            for (std::size_t i = 0; i < w.size() && i < 60; ++i)
+            { std::fprintf(stderr, "[flicker-wide] %lld %s\n", w[i].first, w[i].second.c_str()); }
         }
     };
     static Printer s_printer;
@@ -38213,6 +38224,13 @@ static void VenserTargetStatsNote(const GameState& state, int me, const std::vec
     venserstats::g_calls.fetch_add(1, std::memory_order_relaxed);
     venserstats::g_reps.fetch_add(static_cast<long long>(out.size()), std::memory_order_relaxed);
     venserstats::g_hist[std::min<std::size_t>(out.size(), 15)].fetch_add(1, std::memory_order_relaxed);
+    if (out.size() > 2)
+    {
+        std::vector<std::string> names;
+        for (const Permanent* q : out)
+        { names.push_back(q->card.m_name.str() + (q->is_token ? "(token)" : "") + (q->counters.empty() ? "" : "(ctr)")); }
+        FlickerWideNote("vs: ", std::move(names));
+    }
     for (const Permanent* q : out)
     {
         if (q->card.IsCreature() || q->is_animated) { venserstats::g_creature.fetch_add(1, std::memory_order_relaxed); }
@@ -38235,9 +38253,16 @@ static void VenserTargetStatsNote(const GameState& state, int me, const std::vec
 // only switches a God off, and Soulherder counts creatures -- so his self-exile is dominated, SOUND. For a LAND, the
 // one modelled case where the exile can
 // HELP is a forced own-target removal later in the turn (an Acidic Slime entry with no opponent target must hit one
-// of our artifacts / enchantments / lands; an exiled land is not in that set) -- so the fold is LOSSY there, and it is
-// a USER proposal, default OFF.
-static bool VenserNoValueOn() { return heurarm::Flag(heurarm::VENSER_NOVALUE, false); }
+// of our artifacts / enchantments / lands; an exiled land is not in that set) -- so the fold is LOSSY there. ADOPTED
+// by the USER 2026-12-20 (verbatim): "Yes, we should drop anything pointless to flicker. Lands, birds without
+// Soulherder. We should also remove dominated cases." -> DEFAULT ON, and widened to the NONCREATURE no-value
+// permanents (CardDefinition::novalue_noncreature, currently a noncreature: Panharmonicon, Teleportation Circle,
+// Conjurer's Closet, Thassa below devotion): exiled until the end step each one only loses its static or its end-step
+// trigger meanwhile and re-fires nothing on return, so NOT activating is at least as good (same Slime corner).
+// NOT dropped (a real enter behaviour): Azorius Chancery (etb_bounce_land), any land with a landfall watcher of ours.
+// "Birds without Soulherder" is the tier rule's (DecisionProvider::VenserPlus2Targets: a low creature is offered only
+// when its exile pays).
+static bool VenserNoValueOn() { return heurarm::Flag(heurarm::VENSER_NOVALUE, true); }
 static bool VenserSelfFoldOn() { return heurarm::Flag(heurarm::VENSER_SELF_FOLD, true); }
 static bool OurCardsHaveLandfallWatcher(const GameState& state, int me)
 {
@@ -38296,6 +38321,12 @@ static void VenserNoValueFold(const GameState& state, int me, std::vector<const 
             const CardDefinition* d = CardDatabase::Instance().LookupCached(q->card);
             novalue = d != nullptr && d->mana_only_land;
         }
+        else if (land_on && !q->card.IsCreature() && !q->card.IsLand() && !q->is_animated && !q->is_token
+                 && !q->def_absent && q->counters.empty() && !EndStepBlinkHasAttachments(state, *q))
+        {
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(q->card);
+            novalue = d != nullptr && (d->novalue_noncreature || d->blink_noop);
+        }
         if (!novalue) { out[k++] = q; }
     }
     out.resize(k);
@@ -38342,7 +38373,7 @@ static void VenserPlus2Reps(const GameState& state, int me, bool human, std::vec
     // (lands, Venser himself, Panharmonicon) stand outside the tiers and are always offered: the +2's loyalty is its own
     // payoff. (Perf 6 fix: the perf 3 version ranked noncreatures as tier 1, and Venser is always his own legal target,
     // so a low-tier creature was NEVER offered -- "+2 Birds for a Soulherder counter" was unfindable at every budget.)
-    if (!human && out.size() > 1) { ResolveProvider(state).VenserPlus2Targets(state, me, out); }
+    if (!human && !out.empty()) { ResolveProvider(state).VenserPlus2Targets(state, me, out); }
     if (!human) { VenserNoValueFold(state, me, out); }
     if (!human && VenserTargetStatsOn()) { VenserTargetStatsNote(state, me, out); }
 }
@@ -133393,8 +133424,6 @@ struct Installer
         }
         std::fprintf(stderr, "[endstep-blink] etb-choose one-axis-at-a-time gap: frames=%lld plans:%s\n",
                      g_etb_axis_collision_frames.load(), col.empty() ? " none" : col.c_str());
-        // Arm (b)'s frequency (MTG_FLICKER_LOCK_CARVE_WIDE): tier lifts the narrow carve-out would not have made.
-        std::fprintf(stderr, "[endstep-blink] lock-carve-wide lifts=%lld\n", g_flicker_carve_wide_fires.load());
     }
 };
 static Installer s_installer;

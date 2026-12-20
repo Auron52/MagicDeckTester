@@ -128,6 +128,32 @@ static bool ManaOnlyLandFromJson(const json& entry)
     }
     return true;
 }
+static bool NoValueNoncreatureFromJson(const json& entry)
+{
+    static const std::unordered_set<std::string> kKeys = {
+        "endstep_blink_target", "endstep_blink_other", "enter_trigger_doubler_types", "creature_requires_devotion",
+        "devotion_color" };
+    if (entry.value("template", std::string("custom")) != "custom") { return false; }
+    bool any = false;
+    for (const auto& t : entry.value("types", json::array()))
+    {
+        if (!t.is_string()) { return false; }
+        const std::string ts = t.get<std::string>();
+        if (ts != "Artifact" && ts != "Enchantment" && ts != "Creature") { return false; }
+        any = true;
+    }
+    if (!any) { return false; }
+    for (const auto& t : entry.value("supertypes", json::array()))
+    { if (!t.is_string() || t.get<std::string>() == "Snow") { return false; } }
+    if (!entry.value("keywords", json::array()).empty()) { return false; }
+    if (entry.contains("parameters"))
+    {
+        if (!entry["parameters"].is_object()) { return false; }
+        for (auto it = entry["parameters"].begin(); it != entry["parameters"].end(); ++it)
+        { if (kKeys.find(it.key()) == kKeys.end()) { return false; } }
+    }
+    return true;
+}
 static bool BlinkNoopFromJson(const json& entry)
 {
     static const std::unordered_set<std::string> kStatics = { "enter_trigger_doubler_types" };
@@ -393,6 +419,7 @@ void CardDatabase::LoadFromJson(const std::filesystem::path& path)
         def.bpput_land_reader = BpPutLandReaderFromJson(entry, def.bpput_mana_reader);
         def.blink_noop = BlinkNoopFromJson(entry);
         def.mana_only_land = ManaOnlyLandFromJson(entry);
+        def.novalue_noncreature = NoValueNoncreatureFromJson(entry);
         BlinkFungibleFromJson(entry, def.blink_fungible_sig, def.blink_value_class);
         DupLegendBytesFromJson(entry, def.dup_legend_inert, def.watch_free);
         // Planar Nexus: the CDA lives on the card's subtype set, where every subtype reader looks.

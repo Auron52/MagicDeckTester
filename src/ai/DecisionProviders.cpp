@@ -10462,7 +10462,6 @@ bool DecisionProvider::EtbChooseOneBounceCandidate(const CardDefinition* d) cons
 
 // ---- FLICKER TARGET TIERS (USER rulings 2026-12-19, Flicker perf 3; see DecisionProvider::EndStepBlinkOptions) ----
 bool FlickerLockCarveOn() { static const bool on = EnvOn("MTG_FLICKER_LOCK_CARVE", true); return on; }
-std::atomic<long long> g_flicker_carve_wide_fires{0};
 // Copies of a CREATURE's enter trigger on this board: 1 + our creature-ETB doublers (Panharmonicon).
 static int CreatureEtbInstances(const GameState& s, int controller)
 {
@@ -10489,13 +10488,6 @@ int DecisionProvider::FlickerTargetTier(const GameState& s, int controller, cons
     const CardDefinition* d = q.def_absent ? nullptr : CardDatabase::Instance().LookupCached(q.card);
     const int t = FlickerStaticTier(q, d);
     if (t > 1 && FlickerLockCarve(s, controller, d)) { return 1; }
-    if (t > 1 && d != nullptr && heurarm::Flag(heurarm::FLICKER_LOCK_CARVE_WIDE, false) && FlickerLockCarveOn()
-        && freeturn::LockRemovalTowardLock(s, d->params.etb_bounce_opp_creature,
-                                           d->params.etb_destroy_artifact_enchantment_land))
-    {
-        g_flicker_carve_wide_fires.fetch_add(1, std::memory_order_relaxed);
-        return 1;
-    }
     return t;
 }
 // Does exiling `q` pay by itself (the tier-2 / tier-3 admission): an exile-payoff watcher other than `q` on our side.
@@ -10528,9 +10520,18 @@ static bool FlickerLowAdmitted(const GameState& s, int controller, const Permane
     }
     return false;
 }
+// THE TOKEN FOLD (Flicker perf 6, USER 2026-12-20 "We should also remove dominated cases"; sound, under
+// MTG_UNPRUNE=flickertier): a TOKEN target whose exile pays nothing (no exile-payoff watcher of ours other than it) is
+// dominated by not flickering it -- an exiled token ceases to exist (CR 111.7) and has no CardDefinition, so no enter
+// or leave behaviour of its own; the only modelled exile reader is creature_exiled_self_counters (Soulherder).
+static bool FlickerTokenPointless(const GameState& s, int controller, const Permanent& q)
+{ return q.is_token && heurarm::Flag(heurarm::FLICKER_TOKEN_FOLD, true) && !FlickerExilePays(s, controller, q); }
 void DecisionProvider::VenserPlus2Targets(const GameState& s, int controller, std::vector<const Permanent*>& reps) const
 {
-    if (reps.size() <= 1 || DecisionUnpruned(UnprunedGate::FlickerTier) || HumanPlayActive()) { return; }
+    if (reps.empty() || DecisionUnpruned(UnprunedGate::FlickerTier) || HumanPlayActive()) { return; }
+    reps.erase(std::remove_if(reps.begin(), reps.end(), [&](const Permanent* q)
+               { return FlickerTokenPointless(s, controller, *q); }), reps.end());
+    if (reps.size() <= 1) { return; }
     std::vector<int> tier(reps.size(), 0);   // 0 = a noncreature: outside the creature tiers, always offered
     std::vector<bool> adm(reps.size(), false);
     int best = 99;
@@ -10571,6 +10572,7 @@ void DecisionProvider::EndStepBlinkOptions(const GameState& s, int controller, i
         const Permanent* q = nullptr;
         for (const Permanent& p : s.battlefield) { if (p.card.m_number == opts[i]) { q = &p; break; } }
         if (q == nullptr) { tier[i] = 1; best = 1; continue; }
+        if (FlickerTokenPointless(s, controller, *q)) { tier[i] = 99; continue; }   // THE TOKEN FOLD (above)
         tier[i] = FlickerTargetTier(s, controller, *q);
         pays[i] = tier[i] > 1 && FlickerLowAdmitted(s, controller, *q);
         if (tier[i] == 1 || pays[i]) { best = std::min(best, tier[i]); }
