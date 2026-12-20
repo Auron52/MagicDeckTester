@@ -1,0 +1,77 @@
+{
+  "card_scores": {
+    "Arbor Elf": [
+      0.5357142857142856,
+      0.008620689655172598
+    ],
+    "Exploration": [
+      -0.02765151515151487
+    ],
+    "Forgotten Ancient": [
+      -0.15709728867623607
+    ],
+    "Garruk, Caller of Beasts": [
+      -0.15249116039858546
+    ],
+    "Gigantosaurus": [
+      0.02111446015920926,
+      -0.2932920536635706
+    ],
+    "Indrik Stomphowler": [
+      -0.33487975835495476
+    ],
+    "Kalonian Tusker": [
+      0.0026440764985240506
+    ],
+    "Kitchen Finks": [
+      -0.009668148682207445,
+      -0.022295321637426646
+    ],
+    "Leatherback Baloth": [
+      -0.011008861622357813
+    ],
+    "Lightning Greaves": [
+      -0.021719943901731043
+    ],
+    "Mosswort Bridge": [
+      0.11431760727535423
+    ],
+    "Overwhelming Stampede": [
+      -0.07211987226725558
+    ],
+    "Primalcrux": [
+      -0.11100338332575888
+    ],
+    "Primordial Hydra": [
+      -0.05822480464836666
+    ],
+    "Rancor": [
+      -0.029616436613446595
+    ],
+    "Silvos, Rogue Elemental": [
+      -0.3486296282307917
+    ],
+    "Thrun, the Last Troll": [
+      -0.08111426005948719
+    ],
+    "Utopia Sprawl": [
+      0.24312234539785305
+    ],
+    "Wild Growth": [
+      0.32425059721044924,
+      -0.0035087719298241282
+    ]
+  },
+  "hand_score_threshold": -1e+18,
+  "mulligan": {
+    "bottom_order": "count_first",
+    "curve_check": "two_drop",
+    "max_lands": 5,
+    "min_color_sources": {},
+    "min_lands": 1,
+    "min_playable": 0,
+    "required_pieces": [],
+    "stop_at": 4
+  },
+  "version": 1
+}

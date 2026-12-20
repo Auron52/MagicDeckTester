@@ -197,3 +197,15 @@ CDA, so Gigantosaurus, then Primalcrux at its own six pips, then the rest).
 - 2026-12-20 ~10:30 UTC: integrator B done (FA 5ecd33630, Garruk 3c99094be, Mosswort Bridge db57990e4, snapshot
   7e5ee8d94, audits clean). NOTHING BUILT yet. Next: first `./build.sh` + `--target mtg-test` (all Green Stompy unit
   files), then the two queued USER rulings (Primalcrux leaf features, Indrik order), then smoke/regression.
+- 2026-12-20 ~22:00 UTC: FIRST BUILD clean (Release 0 errors). mtg-test: 4 test-only compile/logic fixes (ManaPayment
+  include, bit-field CHECK, three idle-pass tests read EnumerateMainPlans -- the hosts append the pass, so they now use
+  IdlePassWithAxes; the Indrik Greaves-then-Indrik board had 6 lands for a 7-mana line) -> 88/88 Green Stompy,
+  5368/5372 full suite before the fix (the 4 were these). REBASED onto origin b4e368a4e (one TurnSolver conflict:
+  upstream's `spare_mana()` lambda + our ProjectedEntryCdaPower line, both kept); pushed wip/greenstompy-analysis;
+  backup/greenstompy-prerebase-1 local. Post-rebase Release rebuilt rc 0; mtg-test rebuilding in the lane.
+  Sanity (24 games d5 b20, seed 500000): 24/24 won, avg 5.29, ~8.9 core-s/game; SLOW gi1 51.8 s (231k units, T5),
+  gi4 34.0 s (T7) -- to investigate at 5f. STAGE 4: profile written (analyze_deck rc 0; cost diag NO_COST_INTERACTIONS;
+  discard STATUS_QUO_OK); provider_audit: Green Stompy -> GreenStompy, cert NotAssessed, provider_policy PASS (the
+  audit's FAIL is pre-existing: Landfall / Selesnya_Lifegain Genesis Wave, Nykthos Paragon). 4-bis: screening the
+  budget-0 backstop blocks (d3/d5 x 30001/30101, 20 games, build/scratch/greenstompy/backstop/), then rows in all three
+  tiers + `suite_gate.py --cost` (sanity cost ~1.8x Hinata, under the 3x line).
