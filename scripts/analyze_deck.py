@@ -735,6 +735,60 @@ def CheckExistingCoverage(card_names: list[str], cards_json: Path,
 
     return coverage
 
+def EnterTriggerSentence(oracle: str) -> str:
+    """The first ENTER-TRIGGER sentence of an oracle text, or "". Mirrors EnterTriggerSentence in
+    src/cards/CardDatabase.cpp exactly: [bracket notes] removed, split at '.' and newlines, a sentence
+    holding the word "when"/"whenever" (any case) and a word starting with "enter"."""
+    out, depth = [], 0
+    for ch in oracle:
+        if ch == "[":
+            depth += 1
+            continue
+        if ch == "]":
+            depth = max(0, depth - 1)
+            continue
+        if depth == 0:
+            out.append(ch)
+    for sentence in re.split(r"[.\n]", "".join(out)):
+        words = [w.lower() for w in re.findall(r"[A-Za-z]+", sentence)]
+        if any(w in ("when", "whenever") for w in words) and any(w.startswith("enter") for w in words):
+            return sentence.lstrip(" \t")
+    return ""
+
+
+def EnterDoublerReviewGaps(card_names: list[str], cards_json: Path) -> dict[str, str]:
+    """THE DOUBLER HARD STOP, coverage half (Flicker items 4-6; USER 2026-12-20: "there is no way we can
+    just keep running without addressing the problem"). When the scanned cards hold an enter-trigger doubler
+    (Panharmonicon, `enter_trigger_doubler_types`), every scanned card whose enter triggers are not reviewed
+    for doubling (src/cards/data/enter_trigger_doubler_review.json, the engine's
+    CardDefinition::enter_doubler_reviewed) is a coverage gap -- the engine refuses to play that deck
+    (GoldFishRunner::StampDeckTraits). Returns {card: reason}; empty for a deck without a doubler."""
+    entries = {n: LoadCardEntry(n, cards_json) for n in card_names}
+    doublers = [n for n, e in entries.items()
+                if e and e.get("parameters", {}).get("enter_trigger_doubler_types")]
+    if not doublers:
+        return {}
+    review_path = cards_json.parent / "enter_trigger_doubler_review.json"
+    review = json.loads(review_path.read_text(encoding="utf-8")) if review_path.exists() else {}
+    keywords = set(review.get("keywords", []))
+    reviewed = set(review.get("cards", {}).keys())
+    gaps: dict[str, str] = {}
+    for n, e in entries.items():
+        if not e:
+            continue
+        bad_kw = [k for k in e.get("keywords", []) if k not in keywords]
+        if bad_kw:
+            why = f"keyword '{bad_kw[0]}' not reviewed"
+        else:
+            sentence = EnterTriggerSentence(e.get("oracle_text", ""))
+            if not sentence or n in reviewed:
+                continue
+            why = f'enter trigger not reviewed: "{sentence}"'
+        gaps[n] = (f"Enter-trigger doubler ({doublers[0]}) in this deck, and this card's enter triggers are "
+                   f"not reviewed for doubling ({why}) -- the engine HARD-STOPS this deck; implement the "
+                   f"doubling and add the card to {review_path.name}")
+    return gaps
+
 # ---------------------------------------------------------------------------
 # Card dependency map (docs/design/card-dependency-map.md)
 # ---------------------------------------------------------------------------
@@ -1358,6 +1412,11 @@ def Main():
     missing     = [n for n in scanned if n not in implemented]
     existing    = [n for n in scanned if n in implemented]
     coverage    = CheckExistingCoverage(existing, cards_json, boards)
+    doubler_gaps = EnterDoublerReviewGaps(existing, cards_json)
+    for rec in coverage:
+        if rec["card"] in doubler_gaps:
+            rec.setdefault("gaps", []).append(doubler_gaps[rec["card"]])
+            rec["status"] = "partial"
 
     report = {
         "deck":     deck_path.stem,

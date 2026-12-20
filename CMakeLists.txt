@@ -473,6 +473,7 @@ add_executable(mtg-test
     test/unit/test_etb_treasure_spend.cpp
     test/unit/test_payable_order.cpp
     test/unit/test_etb_target_carriage.cpp
+    test/unit/test_panharmonicon_hard_stop.cpp
     test/unit/test_in_place_rename.cpp
     test/unit/test_battle_cry.cpp
     test/unit/test_vampires_combat.cpp

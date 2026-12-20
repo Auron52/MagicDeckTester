@@ -1,0 +1,29 @@
+{
+  "_comment": [
+    "ENTER-TRIGGER DOUBLER REVIEW (Panharmonicon; Flicker deferral items 4-6, USER ruling 2026-12-20: \"there is no",
+    "way we can just keep running without addressing the problem\"). Read by CardDatabase::LoadFromJson (the sibling of",
+    "cards.json; CardDefinition::enter_doubler_reviewed) and by scripts/analyze_deck.py --coverage-only.",
+    "A card is REVIEWED when every keyword it has is in `keywords` (reviewed: no enter-triggered behaviour) AND either",
+    "its oracle text (bracket notes stripped) has no sentence holding both 'when'/'whenever' and an 'enter' word, or",
+    "its name is a key of `cards` (a human/agent checked that EVERY enter-triggered ability it has, its own and any",
+    "watcher of other entrants, is doubled correctly by the engine: own ETBs once per instance in FireOwnEtbTriggers,",
+    "per-instance choices, no cast-pinned choice read alike by every instance, no self-removal between instances).",
+    "An UNREVIEWED card is a HARD STOP whenever a doubler can double it: GoldFishRunner::StampDeckTraits refuses a deck",
+    "that holds a doubler and an unreviewed card (main deck + the sideboard the game can reach), and the runtime net",
+    "(EnterDoublerReviewNet, SpellEffects.h) aborts at any artifact/creature entry while a doubler and an unreviewed",
+    "permanent share a controller. Add a card here ONLY after checking its code paths, with the reason as the value."
+  ],
+  "keywords": [
+    "Flying", "Defender", "Trample", "Deathtouch", "Indestructible", "Vigilance", "Reach", "Haste", "Lifelink",
+    "Flash", "First Strike", "Double Strike", "Hexproof", "Shroud", "Menace", "Cycling"
+  ],
+  "cards": {
+    "Thragtusk": "own ETB gain 5 life (etb_self_lifegain) resolves once per instance in FireOwnEtbTriggersBody; the leave trigger is not an enter trigger. Fixture flicker_panharmonicon_thragtusk_gains_ten.",
+    "Wall of Blossoms": "own ETB draw (etb_self_draw), once per instance. Fixtures flicker_panharmonicon_wall_draws_two(_control).",
+    "Wall of Omens": "own ETB draw (etb_self_draw), once per instance (same param as Wall of Blossoms).",
+    "Acidic Slime": "own mandatory targeted ETB: instance 0 chooses every instance's target from the pre-resolution board (CR 603.3d) and resolves them in order (ResolveEtbDestroyMandatory); a creature entrant is never its own legal target. Fixtures flicker_panharmonicon_slime_*.",
+    "Reflector Mage": "own mandatory targeted ETB on an opponent creature, all instances targeted at instance 0 (ResolveEtbBounceOppCreature); cannot target itself. Fixture flicker_panharmonicon_reflector_two_opp_creatures.",
+    "Aether Channeler": "own modal ETB: one PendingEtbBounce record per instance, each its own mode and target (FireEtbChooseOneInstance; per-instance pin digit); 'another' target, so an instance never removes its own source, and a record whose source leaves mid-drain still resolves (DrainPendingEtbBounces). Fixtures flicker_channeler_*panharmonicon*.",
+    "Azorius Chancery": "a LAND's own ETB: a land entering is not covered by an artifact/creature doubler (EnterDoublerMaskOf = 0)."
+  }
+}

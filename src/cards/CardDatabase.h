@@ -698,6 +698,8 @@ struct CardParams
     // own-enter wrapper FireOwnEtbTriggers and in FireCreatureEnterWatchers. JSON
     // "enter_trigger_doubler_types": ["Artifact","Creature"] -> bit mask (kEnterDoublerArtifact /
     // kEnterDoublerCreature): which ENTRANT types make the trigger fire again. 0 = not a doubler.
+    // A card whose enter triggers are not reviewed for doubling (CardDefinition::enter_doubler_reviewed) beside a
+    // doubler is a HARD STOP (EnterDoublerHardStop, SpellEffects.h; USER 2026-12-20).
     int enter_trigger_doubler_mask = 0;
 
     // ---- DEVOUR (Mycoloth) --------------------------------------------------------------------
@@ -6421,6 +6423,14 @@ struct CardDefinition
     // (Panharmonicon) and devotion-gated creature-ness. Exiled by Venser until the end step, such a permanent re-fires
     // nothing on its return and only LOSES its static / its end-step trigger meanwhile. FAILS TOWARD FALSE.
     bool novalue_noncreature = false;
+    // ENTER-TRIGGER DOUBLER REVIEW (Panharmonicon; Flicker items 4-6, USER 2026-12-20). True when the engine is known
+    // to double every enter-triggered ability of this card correctly: every keyword is on the reviewed list and either
+    // the oracle text has no enter-trigger sentence or the card is named in src/cards/data/
+    // enter_trigger_doubler_review.json (EnterDoublerReviewFromJson, CardDatabase.cpp). FAILS TOWARD FALSE: an
+    // unreviewed card beside a doubler is a HARD STOP (StampDeckTraits; EnterDoublerReviewNet in SpellEffects.h).
+    // `enter_doubler_unreviewed_why` names the unreviewed keyword or enter-trigger sentence for the stop message.
+    bool enter_doubler_reviewed = false;
+    std::string enter_doubler_unreviewed_why;
     // FLICKER TARGET DEDUP + TIERS (USER rulings 2026-12-19; Flicker perf 3). Both derived at load from the JSON
     // (BlinkFungibleFromJson, CardDatabase.cpp) and both FAIL SAFE (0 = no fold / a normal target):
     //   blink_fungible_sig -- the END-STEP blink identity: two clean permanents with the same nonzero sig re-fire the
@@ -6663,6 +6673,10 @@ inline bool DefHasLandfallTrigger(const CardParams& p)
 #define MTG_DB_ALWAYS_INLINE inline
 #define MTG_DB_NOINLINE
 #endif
+
+// The first ENTER-TRIGGER sentence of an oracle text (bracket notes stripped), or "" -- the test behind
+// CardDefinition::enter_doubler_reviewed (CardDatabase.cpp; mirrored by scripts/analyze_deck.py).
+std::string EnterTriggerSentence(const std::string& oracle);
 
 // Singleton registry of all known card definitions.
 // Populated from:

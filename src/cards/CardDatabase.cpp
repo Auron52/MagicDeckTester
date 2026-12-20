@@ -217,6 +217,71 @@ static bool BlinkNoopFromJson(const json& entry)
     }
     return true;
 }
+// CardDefinition::enter_doubler_reviewed (see the header and src/cards/data/enter_trigger_doubler_review.json).
+// The ENTER-TRIGGER SENTENCE test, mirrored exactly by scripts/analyze_deck.py (EnterTriggerSentence): the oracle
+// with every [bracket note] removed, split at '.' and newlines; a sentence counts when it holds the word "when" or
+// "whenever" (any case: soulbond's reminder reads "...when either enters") and a word starting with "enter".
+// Deliberately coarse -- a false hit only asks for a review, a miss would let a run continue past a gap.
+std::string EnterTriggerSentence(const std::string& oracle_in)
+{
+    std::string oracle;
+    int depth = 0;
+    for (char ch : oracle_in)
+    {
+        if (ch == '[') { ++depth; continue; }
+        if (ch == ']') { if (depth > 0) { --depth; } continue; }
+        if (depth == 0) { oracle.push_back(ch); }
+    }
+    std::size_t start = 0;
+    while (start < oracle.size())
+    {
+        std::size_t end = oracle.find_first_of(".\n", start);
+        if (end == std::string::npos) { end = oracle.size(); }
+        const std::string sentence = oracle.substr(start, end - start);
+        bool when = false, enter = false;
+        std::size_t i = 0;
+        while (i < sentence.size())
+        {
+            while (i < sentence.size() && !std::isalpha(static_cast<unsigned char>(sentence[i]))) { ++i; }
+            std::size_t j = i;
+            while (j < sentence.size() && std::isalpha(static_cast<unsigned char>(sentence[j]))) { ++j; }
+            std::string w = sentence.substr(i, j - i);
+            for (char& ch : w) { ch = static_cast<char>(std::tolower(static_cast<unsigned char>(ch))); }
+            if (w == "when" || w == "whenever") { when = true; }
+            if (w.rfind("enter", 0) == 0) { enter = true; }
+            i = j;
+        }
+        if (when && enter)
+        {
+            std::size_t a = sentence.find_first_not_of(" \t");
+            return a == std::string::npos ? sentence : sentence.substr(a);
+        }
+        start = end + 1;
+    }
+    return std::string();
+}
+static void EnterDoublerReviewFromJson(const json& entry, const std::unordered_set<std::string>& reviewed_cards,
+                                       const std::unordered_set<std::string>& reviewed_keywords,
+                                       bool& reviewed, std::string& why)
+{
+    reviewed = false;
+    why.clear();
+    for (const auto& k : entry.value("keywords", json::array()))
+    {
+        if (!k.is_string() || reviewed_keywords.find(k.get<std::string>()) == reviewed_keywords.end())
+        {
+            why = "keyword '" + (k.is_string() ? k.get<std::string>() : std::string("?")) + "' not reviewed";
+            return;
+        }
+    }
+    const std::string sentence = EnterTriggerSentence(entry.value("oracle_text", std::string()));
+    if (!sentence.empty() && reviewed_cards.find(entry.value("name", std::string())) == reviewed_cards.end())
+    {
+        why = "enter trigger not reviewed: \"" + sentence + "\"";
+        return;
+    }
+    reviewed = true;
+}
 // CardDefinition::blink_fungible_sig and blink_value_class (see the header). Reviewed keys: each one's enter / leave
 // behaviour reads nothing of the permanent's own colour, cost, P/T or subtypes, and its value class.
 static void BlinkFungibleFromJson(const json& entry, std::uint64_t& sig, std::uint8_t& value_class)
@@ -445,6 +510,24 @@ void CardDatabase::LoadFromJson(const std::filesystem::path& path)
     }
     // Blood Sun's mana-only projections to build once every definition is final (see the land block below).
     std::vector<std::pair<std::string, json>> land_twin_params;
+    // The enter-trigger doubler review (CardDefinition::enter_doubler_reviewed), the sibling of the card file. A
+    // missing file reviews nothing, which fails safe: every enter-trigger card is then unreviewed.
+    std::unordered_set<std::string> doubler_reviewed_cards, doubler_reviewed_keywords;
+    {
+        const std::filesystem::path review_path = path.parent_path() / "enter_trigger_doubler_review.json";
+        std::ifstream rf(review_path);
+        if (rf)
+        {
+            const json review = json::parse(rf);
+            for (const auto& k : review.value("keywords", json::array()))
+            { if (k.is_string()) { doubler_reviewed_keywords.insert(k.get<std::string>()); } }
+            if (review.contains("cards") && review["cards"].is_object())
+            {
+                for (auto it = review["cards"].begin(); it != review["cards"].end(); ++it)
+                { doubler_reviewed_cards.insert(it.key()); }
+            }
+        }
+    }
 
     for (const json& entry : root["cards"])
     {
@@ -462,6 +545,8 @@ void CardDatabase::LoadFromJson(const std::filesystem::path& path)
         def.mana_only_land = ManaOnlyLandFromJson(entry, &def.mana_only_land_cycling);
         def.venser_twin_inert = VenserTwinInertFromJson(entry);
         def.novalue_noncreature = NoValueNoncreatureFromJson(entry);
+        EnterDoublerReviewFromJson(entry, doubler_reviewed_cards, doubler_reviewed_keywords,
+                                   def.enter_doubler_reviewed, def.enter_doubler_unreviewed_why);
         BlinkFungibleFromJson(entry, def.blink_fungible_sig, def.blink_value_class);
         DupLegendBytesFromJson(entry, def.dup_legend_inert, def.watch_free);
         // Planar Nexus: the CDA lives on the card's subtype set, where every subtype reader looks.

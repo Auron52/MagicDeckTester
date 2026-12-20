@@ -1667,6 +1667,40 @@ USER 2026-12-20, verbatim: "1. For the cache fix I agree that we should leave it
   be made impossible to run past: the situation is detected the moment it can arise and the run stops (no warning that
   lets play continue). USER prefers implementing where that detection cannot be made airtight.
 
+**Group B (items 4, 5, 6) -- what was done (2026-12-20, branch `flicker-panh`).** The `[panharmonicon] WARNING` is gone;
+every gap is now either implemented or a HARD STOP (`EnterDoublerHardStop`, `src/core/SpellEffects.h`: one stderr line
+naming the card and the gap, then `abort()`). Nothing in the Flicker 60 reaches a stop.
+- **The review (one mechanism for every enter trigger, listed or not).** `CardDefinition::enter_doubler_reviewed`
+  (derived at load, `CardDatabase.cpp` `EnterDoublerReviewFromJson`): a card is reviewed when all its keywords are on a
+  reviewed list and either its oracle has no enter-trigger sentence ("when"/"whenever" + an "enter" word, bracket notes
+  stripped; `EnterTriggerSentence`) or it is named in `src/cards/data/enter_trigger_doubler_review.json` with the reason.
+  Reviewed today: the seven Flicker cards with an enter trigger (Thragtusk, both Walls, Acidic Slime, Reflector Mage,
+  Aether Channeler, Azorius Chancery). Everything else with an enter trigger is unreviewed (301 of 1,074 cards). Three
+  places stop on an unreviewed card beside a doubler:
+  - deck setup, `GoldFishRunner::StampDeckTraits` -> `EnterDoublerDeckGate`: main deck plus the sideboard a game can
+    reach (wish / Kaheera), so every entry point (runner, batch, analyzer, scenarios, viewer) refuses the deck;
+  - the runtime net `EnterDoublerReviewNet`, at the top of `FireEtbWatchers` and in `FireOwnEtbTriggers`: an
+    artifact/creature entering while a doubler and an unreviewed permanent share a controller. It reads the board, so a
+    token, copy, wished-in or fixture-staged card is covered whatever its origin;
+  - `scripts/analyze_deck.py --coverage-only` (`EnterDoublerReviewGaps`): a `partial` coverage gap, exit 1.
+- **Item 4: route (b), every card.** Dragon Tempest, Scourge of Valkas, Lathliss, Puresteel Paladin, soulbond (Silverblade
+  Paladin), Risen Reef, Celes, Breaching Dragonstorm, plus three more the audit found with the same shape (Sigarda's Aid,
+  Amulet of Vigor, the snow / other-subtype enter watchers), the own-ETBs outside the wrapper (etb_dig cards, Tourach's
+  kicked discard, kicked land-to-Island) and the imprints (Lens, Scepter, Anvil). No deck under `decks/` pairs any of
+  them with Panharmonicon (Flicker is the only Panharmonicon deck), so each is a stop, not an implementation; implementing
+  one means doubling it, testing it, and adding it to the review file.
+- **Item 5: (a) where Flicker can reach it, (b) elsewhere.** `DrainPendingEtbBounces` now takes each record's liveness
+  once, when the drain starts: a source live then that an earlier record removes mid-drain (an Aether Channeler bouncing
+  a second Channeler that entered with it, a Brinelin bouncing itself) still resolves its remaining records (CR 113.7a);
+  before, they were dropped as stale. A record whose source was already gone at the start is still dropped. In
+  `FireOwnEtbTriggers` an entrant that leaves between its own instances with instances left is a stop (the own-ETB body
+  reads its entrant's slot throughout and cannot run sourceless); no reviewed card can remove itself.
+- **Item 6: route (b).** A non-empty cast-pinned tutor/name choice (`chosen_tutor`) on an entry with more than one
+  instance stops in `FireOwnEtbTriggers`. Other per-cast pins (modal `etb_kx` axes, thread-local pins) are covered by the
+  review: Aether Channeler, the one reviewed card with a per-instance choice, reads `g_etb_instance` per record.
+- **Tests:** `test/unit/test_panharmonicon_hard_stop.cpp` (PANH_UNIT_RESULT). Scenarios PANH_SCEN_RESULT. Flicker 40 games
+  (seed 9001, d3 b20, no profile, 2 threads) PANH_FLICKER_RESULT.
+
 USER 2026-12-20 (second answer), verbatim: "3C: 8. It should be searched and then pruned as we have been working on. Otherwise these look good. 3D. I feel like we might be better off just fixing up some of these. I don't want too many deferrals that are like: "this was done wrong, but don't need to worry about it until later:."
 - **Group C ACCEPTED except item 8:** items 3, 9, 10, 11, 15, 16 approved. **Item 8** (end-step blink default order,
   MV-descending): replace the fixed order with the searched-then-pruned dominance tiers built in perf passes 6-8, for

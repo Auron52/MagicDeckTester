@@ -1576,6 +1576,67 @@ inline int EnterTriggerCount(const GameState& state, int trigger_controller, con
     }
     return n;
 }
+// ---- THE DOUBLER HARD STOP (Flicker deferral items 4-6; USER ruling 2026-12-20, verbatim: "3B. These are potentially
+// deferrable, but I'm not totally sold on it unless we are very careful to make sure that we know immediately when
+// these situations are encountered. (there is no way we can just keep running without addressing the problem) If not,
+// I would rather implement them.") A situation the engine does not double correctly STOPS THE RUN the moment it can
+// arise -- never a warning that lets play continue. The three ways in:
+//   * an UNREVIEWED permanent (CardDefinition::enter_doubler_reviewed; src/cards/data/enter_trigger_doubler_review.json)
+//     on the battlefield under a controller whose doubler covers an entering artifact/creature: EnterDoublerReviewNet,
+//     run at the universal enter cascade (FireEtbWatchers) and at the own-ETB wrapper (FireOwnEtbTriggers). This is the
+//     net for item 4 (enter triggers not doubled: the inline watchers of FireEtbWatchers, the own-ETBs resolved
+//     outside the wrapper, the imprint triggers) and for every enter trigger nobody has checked yet. It reads the
+//     BOARD, so a token, a copy, a wished-in or a fixture-staged card is covered whatever its origin;
+//     GoldFishRunner::StampDeckTraits refuses the same pairing up front from the decklist.
+//   * item 5: an entrant that LEAVES between its own instances with instances still to resolve (FireOwnEtbTriggers).
+//   * item 6: a CAST-PINNED tutor/name choice (FireOwnEtbTriggers' chosen_tutor) on an entry with more than one
+//     instance: one pin would be read by every instance alike.
+// The stop prints one line naming the card and the gap and aborts (non-zero). `g_enter_doubler_stop_hook` is for unit
+// tests only: it must THROW (doctest has no death tests); if it returns, the stop still aborts.
+inline void (*g_enter_doubler_stop_hook)(const std::string&) = nullptr;
+[[noreturn]] inline void EnterDoublerHardStop(const GameState& state, const std::string& card, const std::string& gap)
+{
+    const std::string msg = "[panharmonicon] HARD STOP: " + card + " -- " + gap
+        + " (seed=" + std::to_string(static_cast<unsigned long long>(state.game_seed)) + " T"
+        + std::to_string(state.turn_number) + "). The engine does not double this correctly yet: implement it and"
+        " review the card (src/cards/data/enter_trigger_doubler_review.json); see docs/design/analysis-Flicker.md,"
+        " Approved deferrals, items 4-6.";
+    if (g_enter_doubler_stop_hook != nullptr) { g_enter_doubler_stop_hook(msg); }
+    std::fprintf(stderr, "%s\n", msg.c_str());
+    std::fflush(stderr);
+    std::abort();
+}
+// The net (see above): for an entering artifact/creature, every permanent whose controller controls a doubler that
+// covers the entrant must be reviewed. One battlefield walk, only when the exact presence stamp is set (a deck with a
+// doubler), so every other deck pays one bool. Tokens carry no definition (their abilities are their creator's).
+inline void EnterDoublerReviewNet(const GameState& state, const Permanent& entrant)
+{
+    if (!state.deck_has_enter_trigger_doubler) { return; }
+    const int em = EnterDoublerMaskOf(entrant);
+    if (em == 0) { return; }
+    bool doubler[2] = { false, false };
+    const Permanent* unreviewed[2] = { nullptr, nullptr };
+    const CardDefinition* unreviewed_def[2] = { nullptr, nullptr };
+    for (const Permanent& q : state.battlefield)
+    {
+        if (q.def_absent) { continue; }
+        const int c = q.controller_index & 1;
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(q.card);
+        if (d == nullptr) { continue; }
+        if ((d->params.enter_trigger_doubler_mask & em) != 0) { doubler[c] = true; }
+        if (!d->enter_doubler_reviewed && unreviewed[c] == nullptr) { unreviewed[c] = &q; unreviewed_def[c] = d; }
+    }
+    for (int c = 0; c < 2; ++c)
+    {
+        if (doubler[c] && unreviewed[c] != nullptr)
+        {
+            EnterDoublerHardStop(state, unreviewed[c]->card.m_name.str(),
+                                 "an enter-trigger doubler is on its controller's battlefield as "
+                                 + entrant.card.m_name.str() + " enters, and this card's enter triggers are not "
+                                 "reviewed for doubling (" + unreviewed_def[c]->enter_doubler_unreviewed_why + ")");
+        }
+    }
+}
 // Viewer narration: "(Panharmonicon: trigger i of n)" -- the doubler names behind the count.
 inline std::string EnterDoublerLabel(const GameState& state, int trigger_controller, int i, int n)
 {
@@ -14600,6 +14661,10 @@ inline void FireEtbWatchers(GameState& state, int controller, int entered_index,
     // as a Human/Soldier for Champion of the Parish / Thalia's Lieutenant's watchers). Param-gated
     // inside (one cached lookup) -> byte-identical for every other deck.
     ApplyDayboundOnEnter(state, entered_index);
+    // THE DOUBLER HARD STOP's net (items 4-6; see EnterDoublerReviewNet): every enter route reaches this cascade, so a
+    // doubled entry beside an unreviewed watcher or entrant stops here, before any watcher below runs. One bool for
+    // every deck without a doubler.
+    EnterDoublerReviewNet(state, state.battlefield[static_cast<std::size_t>(entered_index)]);
     // SIN, UNENDING CATACLYSM's counter harvest -- the as-enters replacement with a choice (see
     // ApplyCounterHarvestAsEnters above). Here, before every other enters-with and every watcher, so the
     // board the choice reads is the one the entrant meets and nothing below sees a 5/5. Param-gated: one
@@ -17708,8 +17773,8 @@ inline void FireOwnEtbTriggersBody(GameState& state, int controller, int entered
     // physical land number in etb_kx (zero declines); a human may repick or decline on resolution.
     // Recheck control and land type now. The exiled card stays in exile when Lens later leaves.
     // IMPRINT triggers (Lens / Scepter / Anvil) run at enter-trigger instance 0 only: a second Panharmonicon
-    // instance (exile a second card; only the last stays imprinted) is NOT modelled -- PROVISIONAL deferral,
-    // unreachable today (no deck pairs an imprint card with a doubler; GoldFishRunner warns if one does).
+    // instance (exile a second card) is NOT modelled. Never reached under a doubler: no imprint card is reviewed for
+    // doubling, so the doubler hard stop (EnterDoublerReviewNet / EnterDoublerDeckGate) halts first.
     if (p.lens_imprint_land && g_etb_instance == 0)
     {
         const int lens_num = state.battlefield[entered_index].card.m_number;
@@ -18154,18 +18219,28 @@ inline void FireOwnEtbTriggers(GameState& state, int controller, int entered_ind
     // before anything resolves (CR 603.2: the count is decided when the event happens; a doubler that leaves
     // mid-resolution does not take an instance back). Instance k runs the whole body with g_etb_instance = k;
     // the body runs its replacement / as-enters / record blocks at instance 0 only. Between instances the
-    // entrant is re-found by number (an instance can erase an earlier slot); if it has LEFT the battlefield
-    // the remaining instances are dropped -- a disclosed approximation (real triggers resolve without their
-    // source), unreachable in the Flicker 60 (no own-ETB there can remove its own source). n == 1 for every
-    // deck without a doubler (presence stamp), so the loop is the old single call.
+    // entrant is re-found by number (an instance can erase an earlier slot). If it has LEFT the battlefield
+    // with instances still to resolve, the run STOPS (item 5; real triggers resolve without their source, and the
+    // body reads its entrant's slot throughout): EnterDoublerHardStop. Unreachable in the Flicker 60 (no own-ETB
+    // there can remove its own source). n == 1 for every deck without a doubler (presence stamp), so the loop is
+    // the old single call.
     int n_inst = 1;
     int ent_number = 0, ent_ctl = -1;
+    std::string ent_card_name;
     if (entered_index >= 0 && entered_index < static_cast<int>(state.battlefield.size()))
     {
         const Permanent& ep = state.battlefield[static_cast<std::size_t>(entered_index)];
+        EnterDoublerReviewNet(state, ep);   // the doubler hard stop's net (items 4-6)
         n_inst = EnterTriggerCount(state, controller, ep);
         ent_number = ep.card.m_number;
         ent_ctl = ep.controller_index;
+        if (n_inst > 1) { ent_card_name = ep.card.m_name.str(); }
+    }
+    // Item 6: ONE cast-pinned tutor/name choice cannot serve n instances (each instance is its own search).
+    if (n_inst > 1 && !chosen_tutor.empty())
+    {
+        EnterDoublerHardStop(state, ent_card_name, "a cast-pinned enter-trigger choice (\"" + chosen_tutor + "\") would be read "
+                             "alike by all " + std::to_string(n_inst) + " instances of its enter trigger");
     }
     ++g_own_etb_depth;
     const int saved_inst = g_etb_instance, saved_insts = g_etb_instances;
@@ -18179,7 +18254,13 @@ inline void FireOwnEtbTriggers(GameState& state, int controller, int entered_ind
                 const Permanent& q = state.battlefield[static_cast<std::size_t>(i)];
                 if (q.card.m_number == ent_number && q.controller_index == ent_ctl) { entered_index = i; break; }
             }
-            if (entered_index < 0) { break; }
+            if (entered_index < 0)
+            {
+                EnterDoublerHardStop(state, ent_card_name, "it left the battlefield after enter-trigger instance "
+                                     + std::to_string(k) + " of " + std::to_string(n_inst) + "; the remaining "
+                                     "instances must resolve without their source (CR 113.7a), which the own-ETB "
+                                     "body cannot do");
+            }
         }
         g_etb_instance = k;
         g_etb_instances = n_inst;
@@ -69859,24 +69940,36 @@ inline void FireEtbChooseOneInstance(GameState& state, int controller, int src_n
 // safety nets). A record resolves when its source is on the battlefield or -- removed by the legend rule -- in its
 // controller's graveyard (it triggered on entering, CR 603.6a); any other record is stale (a projection that never
 // drained) and is dropped. One instance per source per drain (a duplicate record is dropped).
+// PANHARMONICON (Flicker item 5): that liveness test is taken ONCE, when the drain starts. A source live then whose
+// earlier record (its own earlier instance, or another entrant's record -- an Aether Channeler bouncing a second
+// Channeler that entered with it) removes it mid-drain still resolves its remaining records: a trigger on the stack
+// resolves without its source (CR 113.7a), and each instance needs only the record (the definition, the controller,
+// and the source's number for "another"). Before, those instances were dropped as stale.
+inline bool PendingEtbBounceSourceLive(const GameState& state, const PendingEtbBounce& b)
+{
+    for (const Permanent& q : state.battlefield) { if (q.card.m_number == b.src_number) { return true; } }
+    if (b.controller >= 0 && b.controller < static_cast<int>(state.players.size()))
+    {
+        for (const Card& c : state.players[static_cast<std::size_t>(b.controller)].graveyard)
+        { if (c.m_number == b.src_number) { return true; } }
+    }
+    return false;
+}
 inline void DrainPendingEtbBounces(GameState& state)
 {
     if (g_pending_etb_bounces.empty()) { return; }
     std::vector<PendingEtbBounce> pend;
     pend.swap(g_pending_etb_bounces);
+    std::vector<char> live_at_start(pend.size(), 0);
+    for (std::size_t i = 0; i < pend.size(); ++i)
+    { live_at_start[i] = pend[i].src != nullptr && PendingEtbBounceSourceLive(state, pend[i]) ? 1 : 0; }
     std::vector<std::pair<int, int>> done;   // (src_number, instance)
-    for (const PendingEtbBounce& b : pend)
+    for (std::size_t i = 0; i < pend.size(); ++i)
     {
+        const PendingEtbBounce& b = pend[i];
         if (b.src == nullptr
             || std::find(done.begin(), done.end(), std::make_pair(b.src_number, b.instance)) != done.end()) { continue; }
-        bool live = false;
-        for (const Permanent& q : state.battlefield) { if (q.card.m_number == b.src_number) { live = true; break; } }
-        if (!live && b.controller >= 0 && b.controller < static_cast<int>(state.players.size()))
-        {
-            for (const Card& c : state.players[static_cast<std::size_t>(b.controller)].graveyard)
-            { if (c.m_number == b.src_number) { live = true; break; } }
-        }
-        if (!live) { continue; }
+        if (!live_at_start[i]) { continue; }   // stale (see above); a source that left MID-drain still resolves
         done.emplace_back(b.src_number, b.instance);
         if (b.choose_one)
         {
