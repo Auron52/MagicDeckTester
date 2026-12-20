@@ -389,6 +389,7 @@ add_executable(mtg-test
     test/unit/test_lurrus.cpp
     test/unit/test_jumbo_cactuar.cpp
     test/unit/test_edf_blink_target.cpp
+    test/unit/test_flicker_rules.cpp
     test/unit/test_edf_d0_play.cpp
     test/unit/test_critter_lifegain.cpp
     test/unit/test_mass_death_sba.cpp

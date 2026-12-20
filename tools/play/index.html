@@ -5438,6 +5438,22 @@ function digPanelHtml(d){
   // The ORDER of one damage event's simultaneous triggers ("(reflection order)" in the source; Stuffy Doll step 9f):
   // asked only where the order can change the outcome. One tile per still-unplaced trigger (its source: a reflector,
   // or a Guilty Conscience) -- pick which resolves NEXT; asked again until one is left. Nothing has resolved yet.
+  // The ORDER of our beginning-of-end-step triggers ("(end-step trigger order)"; Flicker items 10/15): Venser's delayed
+  // returns and the end-step blinks whose targets were chosen just before. One tile per still-unplaced trigger.
+  if (/\(end-step trigger order\)/.test(d.source||'')) {
+    let h=`<h3>Order the end-step triggers</h3>`;
+    h+=`<div class="sub">These triggered together at the beginning of the end step (you already chose each blink's target). Choose which resolves <b>next</b>. A blink whose target is gone, or was blinked by an earlier trigger, does nothing. You are asked again until one is left. Nothing has resolved yet.</div>`;
+    h+=`<div class="tutgrid">`;
+    (d.examined||[]).forEach(c=>{
+      const def=c.index===d.heuristic_default;
+      h+=`<span class="cardmini tdig${def?' def':''}" data-opt="${c.index}" data-name="${esc(c.name)}" title="${esc(c.label||c.name)} — resolves next">`+
+         `<img loading="lazy" src="${scryImg(c.name,'small')}" onerror="this.style.opacity=.15"/><em>${esc(c.label||c.name)}</em>`+
+         (def?`<span class="deftag">AI pick</span>`:'')+`</span>`;
+    });
+    h+=`</div><div class="pbtns" style="margin-top:10px"><span class="spacer"></span>`+
+       `<button class="ghost" data-opt="-1">Use the AI's order</button></div>`;
+    return h;
+  }
   if (/\(reflection order\)/.test(d.source||'')) {
     let h=`<h3>Order the damage triggers</h3>`;
     h+=`<div class="sub">One damage event triggered these together, and their order can change the result. Choose which resolves <b>next</b> (its whole chain resolves first; you choose its target when it resolves). You are asked again until one is left. Nothing has resolved yet.</div>`;

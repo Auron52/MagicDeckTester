@@ -165,6 +165,15 @@ public:
     // Returns true if a phase was started but not yet committed.
     bool InPhase() const { return m_in_phase; }
 
+    // THE LOG-ONLY PHASE (Flicker item 12c, 2026-12-20: the END step). Opens a phase whose actions are RECORDED in the
+    // saved log but fold NOTHING into the play digest -- no phase marker, and no Log* call made while it is open --
+    // so every recorded fingerprint and GT digest is byte-identical whether or not the step is logged. Closed by
+    // CommitPhase (kept) or DropPhase (discarded, e.g. nothing happened). A digest-only logger opens nothing.
+    void StartLogOnlyPhase(int turn, const std::string& phase, int extra);
+    bool PhaseHasActions() const { return m_in_phase && !m_current.actions.empty(); }
+    void DropPhase() { m_in_phase = false; m_fold_paused = false; }
+    bool DigestOnly() const { return m_digest_only; }
+
     // win_turn: turn the opponent reached 0 life; -1 if the game was not won.
     void EndGame(int win_turn);
 
@@ -213,7 +222,7 @@ public:
 private:
     static constexpr uint64_t FNV_OFFSET = 1469598103934665603ULL;
     static constexpr uint64_t FNV_PRIME  = 1099511628211ULL;
-    void FoldByte(uint8_t b)            { m_digest ^= b; m_digest *= FNV_PRIME; }
+    void FoldByte(uint8_t b)            { if (m_fold_paused) { return; } m_digest ^= b; m_digest *= FNV_PRIME; }
     void FoldStr(const std::string& s)  { for (char c : s) { FoldByte(static_cast<uint8_t>(c)); } FoldByte(0); }
     void FoldInt(int64_t v)             { for (int i = 0; i < 8; ++i) { FoldByte(static_cast<uint8_t>(v & 0xff)); v >>= 8; } }
 
@@ -280,6 +289,7 @@ private:
     std::vector<int>                        m_pb_nums;
     std::vector<std::string>                m_pb_names;
     bool                                    m_in_phase    = false;
+    bool                                    m_fold_paused = false;   // a log-only phase is open (StartLogOnlyPhase)
     int                                     m_win_turn    = -1;
     bool                                    m_digest_only = false;
     uint64_t                                m_digest      = FNV_OFFSET;
@@ -498,6 +508,14 @@ using DigChooser = std::function<int(const GameState& state, int controller, con
                                      const std::vector<Card>& examined,
                                      const std::vector<int>& legal_indices, int heuristic_pick)>;
 extern thread_local DigChooser* g_play_dig_chooser;
+namespace dmgrx
+{
+// Per-entry labels for a trigger-ORDER prompt (the damage-trigger order, OrderSimultaneousTriggers; the end-step order,
+// PerformEndStepTriggersHuman), read by main.cpp's dig emitter while set. Two Guilty Conscience triggers share a card
+// name; only the host and the amount tell them apart (claude-play sweep 2026-11-20, seed 930011: one GC on Boros
+// Reckoner for 3, one on Spiteful Sliver for 2, both listed as 'Guilty Conscience').
+inline thread_local const std::vector<std::string>* t_viewer_dig_labels = nullptr;
+}   // namespace dmgrx
 // WHAT a dig-chooser frame asks, for the sites whose `source` is a bare card name (USER 2026-11-19: the
 // viewer showed the generic "look at the top N ... the rest go to the bottom" text for prompts that are not
 // digs). The chooser is shared by ~30 different questions and its `source` string is the frame's IDENTITY
@@ -1106,10 +1124,19 @@ std::string RevealDisposition(int card_num,
 struct PlayEvent { int turn; std::string kind; std::string text; int extra = 0; };
 extern thread_local std::vector<PlayEvent>* g_play_event_sink;
 extern thread_local int g_play_extra_turns_taken;
+// THE END-STEP LOG MIRROR (Flicker item 12c): while GameEngine::EndStep runs a game whose log is SAVED, every play
+// event is also recorded in that log's log-only END phase (an ABILITY action, card 0, the event text), in order with
+// the step's DRAW lines. Only inside the sink branch, so a search scope (RevealLogPause nulls the sink) never reaches
+// it. Null everywhere else.
+extern thread_local GameLogger* g_play_event_log_mirror;
 // Append a play event if the sink is live (real play only). Safe no-op otherwise.
 inline void EmitPlayEvent(int turn, const char* kind, std::string text)
 {
-    if (g_play_event_sink) { g_play_event_sink->push_back({ turn, kind, std::move(text), g_play_extra_turns_taken }); }
+    if (g_play_event_sink)
+    {
+        if (g_play_event_log_mirror != nullptr) { g_play_event_log_mirror->LogAbility(0, "", text, /*fold_digest=*/false); }
+        g_play_event_sink->push_back({ turn, kind, std::move(text), g_play_extra_turns_taken });
+    }
 }
 
 // Server-truth "dropped cast" sink for the play viewer (SERVER-TRUTH RESOLUTION). When a committed

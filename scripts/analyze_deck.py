@@ -789,6 +789,25 @@ def EnterDoublerReviewGaps(card_names: list[str], cards_json: Path) -> dict[str,
                    f"doubling and add the card to {review_path.name}")
     return gaps
 
+def BlinkedAuraGaps(card_names: list[str], cards_json: Path) -> dict[str, str]:
+    """THE BLINKED-AURA HARD STOP, coverage half (Flicker item 12a; USER 2026-12-20). A permanent blinker (Felidar
+    Guardian's `etb_blink_permanent`, Venser, the Sojourner's +2 `blink_own_permanent_until_end_step`) beside an Aura
+    card: blinking the Aura needs its owner's host choice as it returns (CR 303.4f), which the engine does not model,
+    so it refuses the deck (GoldFishRunner BlinkedAuraDeckGate). Returns {aura: reason}; empty otherwise."""
+    entries = {n: LoadCardEntry(n, cards_json) for n in card_names}
+    blinkers = []
+    for n, e in entries.items():
+        params = (e or {}).get("parameters", {})
+        if params.get("etb_blink_permanent") or any(
+                (ab or {}).get("effect") == "blink_own_permanent_until_end_step"
+                for ab in params.get("loyalty_abilities", []) or []):
+            blinkers.append(n)
+    if not blinkers:
+        return {}
+    return {n: (f"Aura card beside a permanent blinker ({blinkers[0]}): a blinked Aura returns attached to a host its "
+                f"owner chooses (CR 303.4f), which is not modelled -- the engine HARD-STOPS this deck")
+            for n, e in entries.items() if e and e.get("parameters", {}).get("is_aura")}
+
 # ---------------------------------------------------------------------------
 # Card dependency map (docs/design/card-dependency-map.md)
 # ---------------------------------------------------------------------------
@@ -1413,10 +1432,12 @@ def Main():
     existing    = [n for n in scanned if n in implemented]
     coverage    = CheckExistingCoverage(existing, cards_json, boards)
     doubler_gaps = EnterDoublerReviewGaps(existing, cards_json)
+    aura_gaps = BlinkedAuraGaps(existing, cards_json)
     for rec in coverage:
-        if rec["card"] in doubler_gaps:
-            rec.setdefault("gaps", []).append(doubler_gaps[rec["card"]])
-            rec["status"] = "partial"
+        for gaps in (doubler_gaps, aura_gaps):
+            if rec["card"] in gaps:
+                rec.setdefault("gaps", []).append(gaps[rec["card"]])
+                rec["status"] = "partial"
 
     report = {
         "deck":     deck_path.stem,

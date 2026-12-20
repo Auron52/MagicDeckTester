@@ -5302,6 +5302,19 @@ static void WriteDigDecisionJson(std::ostream& os, const GameState& s, const std
                "tapped -- you are asked separately if it is yours), or -1 to destroy nothing. Default = "
                "the AI's pick (an opponent's, else nothing).");
     }
+    else if (source.find("(end-step trigger order)") != std::string::npos)
+    {
+        // Flicker items 10/15 (SpellEffects.h PerformEndStepTriggersHuman): our beginning-of-end-step triggers -- Venser,
+        // the Sojourner's delayed returns and the end-step blinks (Teleportation Circle, Soulherder, Thassa) whose
+        // targets were already chosen -- go on the stack together (CR 603.3b). examined = one entry per still-unplaced
+        // trigger (the returning card, or the blink's source; `label` says which); asked repeatedly UP FRONT, before any
+        // of them resolves. Mandatory.
+        d.Note("order the end-step triggers: reply the examined index of the trigger that resolves NEXT (a Venser "
+               "return, or a blink of the target you already chose -- a blink whose target is gone or was already "
+               "blinked by then does nothing). You are asked again until one is left. Nothing has resolved yet. "
+               "-1 = the AI's order for the rest (returns first, then the blinks in battlefield order). Default = the "
+               "AI's order.");
+    }
     else if (source.find("(reflection order)") != std::string::npos)
     {
         // Step 9f (dmgrx::OrderSimultaneousTriggers): one damage event raised several triggers whose ORDER can change

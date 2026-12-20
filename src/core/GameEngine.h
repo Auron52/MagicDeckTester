@@ -93,6 +93,7 @@ private:
     // Returns true if one of them won the game.
     bool RunQueuedExtraCombats(GameState& state);
     void EndStep(GameState& state);
+    void EndStepBody(GameState& state);   // EndStep = this, plus the saved log's log-only END phase (Flicker 12c)
     void CleanupStep(GameState& state);
 
     void ResolveStack(GameState& state);

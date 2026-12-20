@@ -1597,7 +1597,35 @@ void GameEngine::CombatPhase(GameState& state, bool additional)
     }
 }
 
+// THE END STEP IN THE SAVED LOG (Flicker item 12c, USER 2026-12-20). Every beginning-of-end-step action -- the end-step
+// blinks and Venser's returns, a delayed sacrifice / return, a token, Manabond, Abiding Grace, a Reclamation untap, the
+// draws they cause -- is recorded in an "END" phase entry with the board after the step. The entry is LOG-ONLY
+// (GameLogger::StartLogOnlyPhase): nothing folds into the play digest, so every fingerprint and GT digest is unchanged,
+// and it is written only when the step did something. The actions are the step's play events (EmitPlayEvent ->
+// g_play_event_log_mirror: ABILITY, card 0, the event text) and its DRAW lines, in order. A saved-log game without the
+// viewer gets a local event sink for the step's duration (narration only: the sink is never read by a decision; the
+// viewer plays the same game with its own sink installed throughout).
 void GameEngine::EndStep(GameState& state)
+{
+    if (m_logger == nullptr || m_logger->DigestOnly() || m_logger->InPhase()) { EndStepBody(state); return; }
+    m_logger->StartLogOnlyPhase(state.turn_number, "END", state.in_extra_turn ? state.extra_turns_taken : 0);
+    std::vector<PlayEvent> local_events;
+    std::vector<PlayEvent>* const outer_sink = g_play_event_sink;
+    GameLogger* const outer_mirror = g_play_event_log_mirror;
+    if (outer_sink == nullptr) { g_play_event_sink = &local_events; }
+    g_play_event_log_mirror = m_logger;
+    EndStepBody(state);
+    g_play_event_sink = outer_sink;
+    g_play_event_log_mirror = outer_mirror;
+    if (!m_logger->PhaseHasActions()) { m_logger->DropPhase(); return; }
+    std::vector<GameLogger::PermSnapshot> bf, obf;
+    std::vector<int> hand, gy, staged;
+    CollectBoardState(state, bf, hand, obf, gy, staged);
+    m_logger->CommitPhase(state.ActivePlayer().life, state.Opponent().life, bf, hand, obf, gy, staged,
+                          PhaseLibraryTop(state));
+}
+
+void GameEngine::EndStepBody(GameState& state)
 {
     // The end-of-turn loyalty fold (Shades' Liliana +1, a provider dominance fold): the last act of the last main phase,
     // so BEFORE the mana boundary. Lockstep twin at the top of TurnSolver::SimulateEndAndStartNextTurn. No-op for every

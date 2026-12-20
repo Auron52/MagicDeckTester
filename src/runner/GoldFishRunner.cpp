@@ -1541,6 +1541,38 @@ static void EnterDoublerDeckGate(const GameState& state, const Decklist& deck)
     }
 }
 
+// THE BLINKED-AURA HARD STOP, deck half (Flicker item 12a; see BlinkedAuraHardStop, SpellEffects.h). A deck whose game
+// can hold a PERMANENT blinker (Felidar Guardian's etb_blink_permanent, Venser, the Sojourner's +2) and an Aura card is
+// refused before a game is played: blinking the Aura would need its owner's host choice as it returns (CR 303.4f),
+// which is not modelled. The creature / artifact blinkers (Displacer, Emiel, the end-step blinkers) cannot target an
+// Aura. Same card set as EnterDoublerDeckGate (main deck + the sideboard a game can reach).
+static void BlinkedAuraDeckGate(const GameState& state, const Decklist& deck)
+{
+    std::vector<const Card*> cards;
+    for (const Card& c : deck.mainboard) { cards.push_back(&c); }
+    const bool wish = GoldFishRunner::DeckWishesFromSideboard(deck);
+    const bool kaheera = !deck.sideboard.empty() && KaheeraCompanionEligible(deck.mainboard);
+    for (const Card& c : deck.sideboard)
+    { if (wish || (kaheera && c.m_name == "Kaheera, the Orphanguard")) { cards.push_back(&c); } }
+    const Card* blinker = nullptr;
+    const Card* aura = nullptr;
+    for (const Card* c : cards)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(*c);
+        if (d == nullptr) { continue; }
+        bool blinks = d->params.etb_blink_permanent;
+        for (const auto& ab : d->params.loyalty_abilities)
+        { if (ab.effect == "blink_own_permanent_until_end_step") { blinks = true; } }
+        if (blinks && blinker == nullptr) { blinker = c; }
+        if (d->params.is_aura && aura == nullptr) { aura = c; }
+    }
+    if (blinker != nullptr && aura != nullptr)
+    {
+        BlinkedAuraHardStop(state, aura->m_name.str() + " (this deck also holds " + blinker->m_name.str()
+                            + ", which can blink a permanent of ours)");
+    }
+}
+
 void GoldFishRunner::StampDeckTraits(GameState& state, const Decklist& deck)
 {
     // Shuffle-variance instrument (see GameState::shuffle_salt): an independent salt lets the SAME
@@ -2494,6 +2526,7 @@ void GoldFishRunner::StampDeckTraits(GameState& state, const Decklist& deck)
         // Exact, no lever: a clear bit proves EnterTriggerCount is 1 for every entrant (no doubler can exist).
         state.deck_has_enter_trigger_doubler = garth || enter_trigger_doubler;
         EnterDoublerDeckGate(state, deck);
+        BlinkedAuraDeckGate(state, deck);
         // Its own lever (MTG_ENTER_WATCHER_GATE), not MTG_ETB_WATCHER_GATES: this one is worth a
         // slot of its own because it is the largest of the family and must be measurable alone --
         // sharing the lever above would have made its control arm turn off six gates at once.

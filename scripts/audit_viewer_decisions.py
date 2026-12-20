@@ -445,6 +445,10 @@ MANIFEST = {
     # Teleportation Circle / Soulherder / Thassa, Deep-Dwelling (Flicker 2026-12-18): the end-step blink target or
     # decline, asked by the SHARED resolver PerformEndStepBlinks (both end-step sites) through g_play_flicker_chooser
     # with every legal target, -1 = decline; the JSON carries optional:true so the GUI asks even with one target.
+    # Since 2026-12-20 (Flicker items 13, 10/15) every target is asked UP FRONT, then -- when two or more of these
+    # triggers and Venser's delayed returns will do something -- their ORDER as `dig` "(end-step trigger order)"
+    # (PerformEndStepTriggersHuman). That second prompt is state-gated (two live triggers at one end step), so it is
+    # not an expected type here; scenario-free coverage is the unit test test/unit/test_flicker_rules.cpp.
     "endstep_blink_target":  ("flicker",              truthy),
     "pyromancer_ascension": ("free_cast", truthy),  # quest counter and optional spell copy use the free-cast chooser
     "scepter_imprint_instant": ("free_cast", truthy),  # ETB imprint uses the free-cast chooser

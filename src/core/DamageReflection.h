@@ -874,11 +874,8 @@ inline thread_local const std::vector<int>* t_viewer_legal = nullptr;
 // as-enters choice. main.cpp cannot tell them apart by the def: a Spiteful Sliver's GRANTED reflection
 // resolves with the damaged Sliver's def, whose own reflect_dealt_damage is None.
 inline thread_local bool t_viewer_reflection = false;
-// Per-entry labels for the trigger-ORDER prompt (OrderSimultaneousTriggers), read by main.cpp's dig emitter while set.
-// Two Guilty Conscience triggers share a card name; only the host and the amount tell them apart (claude-play sweep
-// 2026-11-20, seed 930011: one GC on Boros Reckoner for 3, one on Spiteful Sliver for 2, both listed as 'Guilty
-// Conscience').
-inline thread_local const std::vector<std::string>* t_viewer_dig_labels = nullptr;
+// Per-entry labels for the trigger-ORDER prompt (OrderSimultaneousTriggers): dmgrx::t_viewer_dig_labels, defined in
+// GameLogger.h since the end-step order prompt (SpellEffects.h, ahead of this header) sets it too.
 
 // Probe ownership follows the plan VECTOR (IncineratorTargetProbeScope): a nested continuation with its
 // own pins searches its own targets and cannot add speculative choices to its parent's fan.
