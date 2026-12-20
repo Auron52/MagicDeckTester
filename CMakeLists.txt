@@ -441,6 +441,7 @@ add_executable(mtg-test
     test/unit/test_duel_leave.cpp
     test/unit/test_duel_provider.cpp
     test/unit/test_duel_wp18a.cpp
+    test/unit/test_duel_deluge.cpp
     test/unit/test_duel_wp16.cpp
     test/unit/test_duel_wp18b.cpp
     test/unit/test_duel_wp19e.cpp

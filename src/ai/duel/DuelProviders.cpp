@@ -87,16 +87,15 @@ namespace
 {
 // ---- the opponent profile's card classes (OpponentProfile.h) ----
 
-// Mass CREATURE removal: one card that can remove or shrink several opposing creatures at once. The Toxic Deluge param
-// joins this list when WP13 implements the card (today it carries only goldfish_inert, so Unpredictable Cyclone's two
-// Deluges do not count yet). Reverent Silence's destroy-all-enchantments is an ENCHANTMENT sweeper: recorded separately
+// Mass CREATURE removal: one card that can remove or shrink several opposing creatures at once, Toxic Deluge included
+// (pay_x_life_all_creatures_minus_x, cast in a duel since WP13). Reverent Silence's destroy-all-enchantments is an ENCHANTMENT sweeper: recorded separately
 // and kept out of has_sweepers (ruling 6's "sweepers" are what Ghalta's held-back creatures dodge).
 bool IsCreatureSweeper(const CardDefinition& d)
 {
     const CardParams& p = d.params;
     if (p.damage_all_creatures > 0 || p.damage_all_creatures_count_creatures || p.bounce_all_creatures
         || p.x_damage_each_creature_and_player || p.ping_all_amount > 0 || p.etb_opp_creatures_debuff > 0
-        || p.exile_all_permanents_hands_graveyards)
+        || p.exile_all_permanents_hands_graveyards || p.pay_x_life_all_creatures_minus_x)
     { return true; }
     for (const auto& la : p.loyalty_abilities)
     {
