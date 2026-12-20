@@ -133543,6 +133543,20 @@ static void Note(const GameState& s, int width, bool overflow)
                      s.turn_number, width, g_rollout_nest, t_echo_rollout_turn_depth, g_bp_enum_depth,
                      escstats::t_job ? escstats::t_job : "-", escstats::t_gi, t_in_bottom_trial ? 1 : 0);
     }
+#if defined(__linux__)
+    if (EnvInt("MTG_ENDSTEP_BLINK_STATS", 0) >= 3)   // print-only: the caller chain, as offsets for addr2line -f -C
+    {
+        void* fr[48];
+        const int n = backtrace(fr, 48);
+        std::string ln = "[endstep-blink] BT";
+        for (int i = 0; i < n; ++i)
+        {
+            char b[32]; std::snprintf(b, sizeof b, " 0x%zx", static_cast<std::size_t>(static_cast<char*>(fr[i]) - &__executable_start));
+            ln += b;
+        }
+        std::fprintf(stderr, "%s\n", ln.c_str());
+    }
+#endif
 }
 struct Installer
 {
