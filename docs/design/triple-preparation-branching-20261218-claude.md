@@ -676,6 +676,51 @@ writes after the tutor axis is the real work). The other exact levers left are r
 and Plan (880 B) for the 2.39 GB of core action vectors and the 0.53 GB of shells, while keeping the priced
 `ApproxPlanBytes` unchanged (the plan pool admits by that price).
 
+**gi179: RELEASING THE TUTOR PROTOTYPES AFTER THE AXES IS NEITHER EXACT NOR A PEAK FIX (audit, 2026-12-20, base
+5984ba1fa; nothing implemented).** The question was whether `PbLazyLayout::protos` could be cleared once the axes
+return, or never kept past them. Two independent findings rule it out.
+
+1. *It does not touch the peak.* In the previous run's trace (`build/scratch/claude-gi179/diag179.err`, `.rss`), the
+   process peak (5,999,076 kB = 5,858 MiB) is the RSS logged when the tutor axis finished creating the 498,916 fans
+   (`tutor-created ... rss_mb=5859`). RSS is 5,848 MiB at axes-done and stays there until `~PbLazyLayout` at the
+   end of `SolveWithLookahead` (the 1 s sampler shows a flat 5,995,236 kB plateau for ~7 s, then the drop). The peak
+   is reached INSIDE the axes, while the later axes (tutor-fan barrier predicates, `pb_lazy_materialize_if`, the
+   bp_wave0 `Mutable` clear, the legend-twin `live_of` scan) still read the prototypes. Releasing them after the
+   axes would only shorten that ~7 s plateau. A lower peak needs the prototypes never to be built, or built smaller.
+2. *It is not exact.* For a `kFanTutorRun` fan the prototype is the ONLY copy of its entries. Every consumer of a
+   lazy list that reaches a fan position reads it, and whether one does is decided at run time (budget, where the
+   first winning entry sits), not by the code path. Readers after the axes, at 5984ba1fa:
+   - `SolveWithLookahead`: the projected-win loop (`cands.Proto(i)` per synthesised position); the scored passes
+     (`cands[i]` / `At` / `Shared` / `CopyTo` -> `Synth`, i.e. `out = protos[f]`); the whole-store scans
+     `pin_fold_here` (~153935), the prepared-actions dup scan (~153960) and the ETB-counter twin `any_of` (~153999);
+     and every `PbLazyMaterialize` there (EDF combo-off 153174, idle pass with `MTG_PB_LAZY_IDLE_PASS=0` 153213,
+     Soulstoke HOLD twins 153243, 153353, PutBounceFold 153940, ETBC 154004, 154019).
+   - The enumeration memo (`EnumeratePlansWithLandBase`): a stored lazy entry is copied back to a lazy caller
+     (`*pb_lazy = it->second.lazy`) or materialised for an eager one (127200), so a cached list's prototypes outlive
+     the call that built them.
+   - `FSLineWin` (`pre_lazy`, ~143633): the root/FS search's view and its `PbLazyMaterializeOrdered` sites
+     (143759-144085), plus the `lz_copy` verifier (143671).
+   - `EnumerateMainPlansSeq` (`MainPlanSeq::At` / `Shared` over `m_impl->lz`, read by ManaOracle.cpp:8550), the m2
+     memo (127506, 127541), the breakpoint continuation pipeline (`BpLazyPipeline`, ~158945 / 159576 / 160510) and
+     `PbLazyAppend` (127934).
+   Clearing the store after the axes deletes those candidates: a line the eager list holds becomes unfindable at
+   any budget, which the USER's rule forbids ("Budget may re-price work, it may not make a line unfindable"). It
+   cannot be served another way exactly without the borrowed-prototype work described above.
+
+*Why the peak list's prototypes go unread anyway (an inference, not yet verified by a probe).* Between axes-done
+and the destructor the trace logs no read of a tutor prototype at all, and the first consumer after
+`EnumeratePlansWithLand` returns is the projected-win loop, which reads `Proto(i)` at every fan position it passes
+(`prefer_myriad_now` is false: Triple Triad has no Myriad Landscape). So the loop must have returned a winning REAL
+entry that sits before the tutor block. If that is right, this rollout node built a 599,448-plan list (2.2 GB of
+prototypes plus everything else) to return its first winning entry. The exact lever that would lower the peak is a
+**win-first short-circuit**: when a `SolveWithLookahead` request's list already holds, ahead of an axis's append
+point, an entry the win loop would return, skip building the entries that can only come after it. Its exactness
+obligations, to audit before writing it: the memo must never store the short list (or key it separately), and no
+later axis may insert before the winner an entry that wins (a clone can set its own `wins_this_turn`), clear the
+winner's flag, drop it, or reorder another entry ahead of it (tutor-run compaction, bp compaction, `PbLazyOrderFs`, final
+preparation). First step: a probe that logs the returned index, its position against the first fan block, and
+the axis that created it, on gi179 and the 64-game set.
+
 **Identity.** 64 games, seed 2215001 (d5 b20 T8, 24 threads, `MTG_DUMP_WINS=1`), MTG_PREP_PLY on: per-game `[win]`
 lines IDENTICAL between base and fix (avg 5.3125; wall 12:50 base vs 13:18 fix; peak 16.0 vs 16.4 GB for the whole
 24-thread process). The fix's census on those 64 games: 196 dredge scans kept lazy, 935 lazy idle-pass appends
