@@ -55641,11 +55641,12 @@ inline bool UntapPumpProveLethalOn()
     static const bool s_env = EnvOn("MTG_UNTAP_PUMP_PROVE_LETHAL", true);
     return heurarm::Flag(heurarm::UNTAP_PUMP_PROVE_LETHAL, s_env);
 }
-// The pool that can pay a team pump without spending one of its attackers (+ the float, as every such gate adds it).
+// The pool that can pay a team pump without spending one of its attackers, the float counted once.
 inline ManaPool TeamPumpPayersPool(const GameState& s)
 {
     ManaPool have = PumpPayNoAttackersOn() ? AvailableManaPoolNoAttackers(s) : AvailableManaPool(s, nullptr);
-    have.AddPool(s.floating_mana);
+    // Both pools already credit the float under FloatLeftoverManaEnabled (the default): add it only when not.
+    if (!FloatLeftoverManaEnabled()) { have.AddPool(s.floating_mana); }
     return have;
 }
 
@@ -56066,7 +56067,10 @@ inline int UntapLoopNextOp(const GameState& s, int ctrl, int shape, int si, int 
     // A Staff that gains but is NOT the untapper keeps its own tapped state; the abstract model shares one
     // "Staff tapped" bit, exact when the Staff is the untapper and when it is the only Staff -- the real
     // payments validate every op either way.
-    const int P = static_cast<int>(AvailableManaPool(s, &tgt).Total() + s.floating_mana.Total());
+    // Count the float ONCE: AvailableManaPool already credits it under FloatLeftoverManaEnabled (the default),
+    // so adding it again over-credited P by the whole bank and could pick a boot op the real payment refuses.
+    const int P = static_cast<int>(AvailableManaPool(s, &tgt).Total())
+                + (FloatLeftoverManaEnabled() ? 0 : static_cast<int>(s.floating_mana.Total()));
     return UntapLoopBootOp(P, X, sT, tgt.tapped, staff_shape, c_untap, staff_shape ? self_untap : gain_untap,
                            gi >= 0, gain_cost);
 }
@@ -56169,7 +56173,9 @@ inline bool UntapLoopWorthOffering(const GameState& s, int ctrl, int shape, int 
         // A pump payoff is "already funded" only by mana that is not one of its own attackers (PumpPayNoAttackersOn).
         const bool pump = need.payoff == kLoopPayPump || need.payoff == kLoopPayCastPump;
         ManaPool have = pump ? TeamPumpPayersPool(s) : AvailableManaPool(s, nullptr);
-        if (!pump) { have.AddPool(s.floating_mana); }
+        // Count the float ONCE: AvailableManaPool already credits it under FloatLeftoverManaEnabled (the
+        // default); adding it again read banked mana twice and could call a payoff "already funded".
+        if (!pump && !FloatLeftoverManaEnabled()) { have.AddPool(s.floating_mana); }
         // A draw engine's CAST alone is usually payable off the board, but the dig after it is not: price the
         // whole chain (kLoopPayCastDraw), or the loop that keeps the Alchemist untapped for it is never offered.
         buys = !have.CanPay(need.payoff == kLoopPayCastDraw ? need.chain : need.cost);   // the board already funds it
