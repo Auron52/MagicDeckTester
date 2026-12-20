@@ -351,3 +351,21 @@ Next steps, in order:
      failures to inspect). After it: `python3 build/scratch/rm_orphan_builds.py`, report space (C: 162 GB free at 19:53).
 * Cron `81be2667` (2-hourly, session-only). Merged worktrees to remove (refsafe first, scripts/safe_worktree_remove.sh):
   duel-landtie, duel-drogskol-int, duel-int-1219, knight-exemplar, build/scratch/duel/dvfix_wt.
+
+## Review set 1 (USER 2026-12-20): focus before widening
+
+USER, verbatim: "One thing I would like to ask, though, is that we start with a smaller set of decks for completion and
+my review and then move on to a larger set. I feel like, so far, we are getting a bit scattered. If we have such a set
+already can you spend some time evaluating our implementation and prunes to either get it ready for me to review or, if
+it is already ready, provide games for me to look at?"
+
+* No such set existed (the only review set is the 105-game set4: EE vs 21 opponents x 5). Chosen (agent default, the
+  USER may swap): **EE vs Stompy Surprise, Merfolk, Spirits, Burn**: big green / tribal / flash-tempo / fast burn; most
+  drafted duel rules target them (ST3 + Terastodon, MER4, SPI3); EE is weak in all four (K8: 5/20, 3/20, 9/20, 4/20).
+* Step 1 (running 12-20 ~01:10 UTC): four read-only audit agents, one per matchup -> logs/duel/review-set1/<opp>-audit.md
+  (duel capability gaps per card, every rule/prune acting with its status, misplays in the set4 games, readiness verdict
+  + fix list or game picks).
+* Step 2: merge into one ordered fix list; land fixes (ST3 adopted 8121ac188 on wip/duel-stompy-st3; Terastodon
+  opposing targets on wip/duel-terastodon; land-drop prune A/B; threat-tier A/B).
+* Step 3: fresh traced games at the new tip for these four matchups, curated links for the USER (viewer restart from the
+  primary checkout only once everything has landed there).
