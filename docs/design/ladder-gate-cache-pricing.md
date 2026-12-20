@@ -86,3 +86,9 @@ Slower under on: gi 9 (6 -> 7), gi 19 (5 -> 6); faster gi 1 (7 -> 6); same at bo
 turns identical in all three arms (inert at unlimited budget). The on arm exposes an end-step blink pin overflow (seed 9007
 T8, 12 ordinals; census overflow 30,720) that must be fixed before shipping. Still owed: the gate re-measure vs Hinata,
 the fleet spot set (7 decks + Hinata, held-out seed). d8 b0: gi 9 T6, gi 19 T5 (both recover).
+
+Perf 12 (2026-12-20): perf 11's "priced seed 9006 gi 5 d3 b0 ran > 3 h" was a misread (batch 4 was killed at 3 h of batch
+wall; no running game was older than 17 min). Pooled d3 b0, 12 games, arms off / on / nowin+mult4 / refuse-only: identical
+digest and units. The lever is now inert at b0 BY CONSTRUCTION rather than by `Remaining() == LLONG_MAX` arithmetic:
+`gatehit::On()` is false in an unbudgeted play frame (`g_unbudgeted_play`), so nothing is written or read there. Budgeted
+priced play unchanged (d3 b10 seed 2002, 60 games: d10d6906 / 11,188,205). Details: `analysis-Flicker.md`, "Perf pass 12".

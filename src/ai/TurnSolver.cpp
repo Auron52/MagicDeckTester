@@ -136979,8 +136979,8 @@ static void FswDeclinedTrace(const GameState& state, int depth, const TurnSolver
 // that subtree (so nesting prices recursively) -- in a side map keyed like the entry (sizeof(FSLineEntry), the entry
 // byte accounting and both byte caps are unchanged), and the ladder's start gate reads c_k = units + priced hits of
 // pass k. GATE ESTIMATE ONLY: nothing is charged to the budget. The cost is a function of the game's own work units (per
-// game, per thread), never of threads, machine or wall. Inert at an unlimited budget: Remaining() is LLONG_MAX there, so
-// the gate admits every pass either way. Off: no side map is written and t_sum never moves (byte-identical).
+// game, per thread), never of threads, machine or wall. Inert at an unlimited budget by construction: On() is false in
+// an unbudgeted play frame (see On()). Off: no side map is written and t_sum never moves (byte-identical).
 namespace gatehit
 {
     // MTG_LADDER_GATE_HIT_PRICE_XDEC (implies the lever): price only hits on entries an EARLIER top-level decision stored.
@@ -136989,10 +136989,19 @@ namespace gatehit
         static const bool env = EnvOn("MTG_LADDER_GATE_HIT_PRICE_XDEC");
         return heurarm::Flag(heurarm::LADDER_GATE_HIT_PRICE_XDEC, env);
     }
+    // OFF IN AN UNBUDGETED PLAY FRAME (perf 12, 2026-12-20). STRUCTURAL, not a dodge: the price is an input to two
+    // budget-reading estimates only -- the ladder's start gate and the FIT walk -- and both compare it against what is
+    // LEFT of a finite budget. With no budget there is nothing for it to be compared against: the FIT walk never runs
+    // (`!budget->Unlimited()`), and the start gate admits every pass only because Remaining() is LLONG_MAX, i.e. by
+    // arithmetic, which a recursively priced sum (stored cost includes the priced hits beneath it) could in principle
+    // overflow. Keyed on the PLAY frame's latch (g_unbudgeted_play, raised only by a frame whose real play budget is 0),
+    // never on `budget->Unlimited()` at a node: budgeted searches build unlimited sub-budgets, and pricing inside those
+    // is part of the budgeted lever. So at --budget-ms 0 the lever writes no side map, moves no t_sum, records no 'g'
+    // pass and reads nothing: byte-identical to off by construction, in units and in wall.
     inline bool On()
     {
         static const bool env = EnvOn("MTG_LADDER_GATE_HIT_PRICE");
-        return heurarm::Flag(heurarm::LADDER_GATE_HIT_PRICE, env) || XDec();
+        return g_unbudgeted_play == 0 && (heurarm::Flag(heurarm::LADDER_GATE_HIT_PRICE, env) || XDec());
     }
     // Quality-neutral recovery arms (perf 9, USER 2026-12-20: keep it quality neutral or leave it off). See ValueArm.h.
     inline double Mult()

@@ -1763,8 +1763,10 @@ Repro (`build/scratch/flicker/p11/sfrepro2.sh`, binary p11b = the fix, `MTG_FD_O
 Follow-up `f4818f53b`: a crossing whose digit is pending but has no real choice is answered from the crossings alone
 (`CrossingFanWide`), no rollout spent -- without it batch b5's default d5 b40 arm kept its digest at +0.3% units. With
 it (batch b6, binary p11d): **default Flicker d5 b40 40 games byte-identical to batch 4** (digest 119f71893cc3d39d,
-32,979,557 units). The rest of b6 (default d5 b20 / d3 b20 / d3 b10, priced arms, repro in batch) was still running at
-the handoff: `logs/flicker/perf12-handoff.md`.
+32,979,557 units). Batch b6 finished (perf 12): every arm it shares with batch 4 is byte-identical (digest AND units):
+default t_d5b20_C 256413b0 / 32,150,400, f_d3b20_C a33a376f / 17,852,221; priced sf_d5b20_on 30d8ab0e / 18,067,206,
+sf_d3b10_on d10d6906 / 11,188,205; the in-batch repro sf_ovf9007_on 9d659596 / 2,343,873. Census: searched-frame 0,
+overflow 0, 0 `[fd-diverge]`. New default g_d3b10_C (seed 2002, 60 games): avg 6.6167, digest a9589c7c, 15,213,420 units.
 
 **2. Tier order `mv` at d8 b0 (the owed check).** mv's one slower game (Flicker seed 9005 gi 4, 6 -> 7 at d3 b20): at
 d8 b0 **both arms win on turn 6** (`MTG_FLICKER_TIER_MV=1` and `MTG_FLICKER_TIER_ORDER=0`; 0 `[fd-diverge]`), so it
@@ -1801,12 +1803,63 @@ seed 2037 gi 35 d5 b20, with `MTG_BRANCH_STATS` / `MTG_BRANCH_SHAPE` / `MTG_ROLL
   ApplyPlanDirectBody ~3.9% over three entries, BuildSimKeyBase 1.8%, SolveUncachedBody ~1.9%, memmove 1.1%, the end-step
   blink path ~2.1% (EndStepBlinkOptions x2 + PerformEndStepBlinks); no hotspot above 5%, so allocation/evaluation work
   cannot buy a multiple either.
-- **Gate ratios** (batch 4, contended; b6 refreshes them): units d5 b20 7.3-8.0x, d3 b10 3.8x Hinata d5 b30 (Hinata
-  79,111 units/game, identical in b5 and b6: 5,933,341 over 75 games).
+- **Gate ratios** (batch b6, same pooled batch, seed 2002, Hinata d5 b30 75 games run WITHOUT its profile): d5 b20
+  6.77x units / 5.10x ms per game; d3 b10 3.21x units / 2.35x ms (Hinata 79,111 units, 12,158 ms per game). Perf 12
+  re-measures the gate at HEAD with Hinata's profile attached, as the suite's own gate runs it.
 - **Not pursued (mulligan policy):** a capped trial (`stop = G - 1`) still searches every decision toward the game's
   max_turns; searching it toward `stop` instead would cut T3-T4 trial decisions hard, but it changes how a trial is
   played (a horizon that values only wins by `stop`), not just its cost, so it would move chosen bottoms. Off limits
   without the USER.
+
+### Perf pass 12 (2026-12-20): combined tree verified, pricing inert at b0 by construction, the gate at HEAD
+
+**Combined tree** (perf 11 + the rules agent's f5eacf085 / 7ba09eb01 / 03ab77c42, first build of the combination, binary
+p12a): scenarios 842/842. Flicker d5 b40 40 games seed 9001 byte-identical to batches b4 and b6 (digest 119f71893cc3d39d,
+32,979,557 units), and the gate batch's Flicker d5 b20 seed 2002 equals b4/b6's t_d5b20_C (256413b0, 32,150,400) and
+d3 b10 seed 2002 equals b6's g_d3b10_C (a9589c7c, 15,213,420): the rules commits move no autonomous play. Census in the
+gate batch: searched-frame 0, overflow 0, 0 `[fd-diverge]`.
+
+**Batch b6** (perf 11's binary p11d): every arm shared with batch 4 is byte-identical (default and priced; see "Perf pass
+11"); searched-frame 0, 0 `[fd-diverge]`.
+
+**Cache pricing at budget 0.** Perf 11's "seed 9006 gi 5 d3 b0: priced > 3 h vs 328 s off" does not reproduce, and the
+batch-4 log shows it never happened: b4 was killed at 3 h of BATCH wall, and its last heartbeats name a finished game
+(sf_ovf9007_on, 0.29 h) as the slowest, so no running game (the priced gi 5 included) was older than 17 minutes. The
+priced d3 b0 job simply had not reached gi 5. Measured now:
+- single game seed 9006 gi 5 d3 b0, off vs on: identical per-decision `[p16]` units and identical bottom-trial traces on
+  both b4's binary (p10a: 6m09s off, 5m58s on) and HEAD's (p12a: 6m04s off, 5m27s on);
+- pooled d3 b0 batch (12 games: seed 9001 gi 0-5 = batch 4's set incl. 9006 gi 5, and seed 2002 gi 0-5), arms off / on /
+  nwm4 (nowin + mult 4) / refuse-only: every arm 94a183b0 / 2,463,661 (seed 9001) and bc4eba7a / 2,970,438 (seed 2002),
+  wall within noise (on 372 s vs off 406 s for the 9001 job).
+So the lever was already inert at b0 in digest and units. It was inert by ARITHMETIC, though, not by construction: the
+side maps were written and t_sum accumulated at b0, and the ladder's start gate (which runs with an Unlimited budget
+object) admitted every pass only because Remaining() is LLONG_MAX -- a recursively priced sum could in principle overflow
+that. Fix: `gatehit::On()` is false in an unbudgeted PLAY frame (`g_unbudgeted_play`, raised only by a frame whose real
+play budget is 0; never `budget->Unlimited()` at a node, since budgeted searches build unlimited sub-budgets). At b0 the
+lever now writes nothing and reads nothing. The code comment states the structural reason (the price only feeds
+estimates compared against what is left of a finite budget). Verified on p12b: the b0 batch above repeated (off / on /
+nwm4 again 94a183b0 / 2,463,661 and bc4eba7a / 2,970,438), the priced budgeted arm sf_d3b10_on (d3 b10 seed 2002, 60 games) unchanged at
+d10d6906 / 11,188,205, scenarios 842/842. Pricing stays OFF by default (USER).
+
+**The gate at HEAD** (one pooled batch, binary p12a, 4 threads; Flicker profile ABSENT; Hinata WITH its profile and
+`ignore_play_profile`, exactly as the suite's own gate runs it; seeds pooled per shape as `suite_gate.py --cost` does:
+ms and games summed over seeds 2002 + 3003, then divided):
+
+| shape | games | ms/game | units/game | trial units/game | real-game units/game | trial share |
+|---|---|---|---|---|---|---|
+| Hinata d5 b30 (yardstick) | 300 | 8,396 | 71,142 | 0 | 71,142 | 0% |
+| Hinata d3 b10 | 75 (s2002) | 3,780 | 49,647 | 0 | 49,647 | 0% |
+| Flicker d5 b20 | 120 | 33,842 | 424,890 | 337,963 | 86,928 | 79.5% |
+| Flicker d3 b10 | 120 | 15,514 | 211,373 | 167,737 | 43,637 | 79.4% |
+
+Ratios vs Hinata d5 b30: **Flicker d5 b20 4.03x ms** (the gated number; over the 3x limit), 5.97x units, real-game units
+1.22x; Flicker d3 b10 1.85x ms, 2.97x units, real-game units 0.61x. Per seed, d5 b20: s2002 43,924 ms / 535,840 units
+(83.6% trials, 346 bottom trials over 60 games), s3003 23,761 ms / 313,941 units (72.6%, 173 trials). Hinata plays no
+bottom trials (its keep table answers). So Flicker's real games cost about what Hinata's do; the excess over 3x is the
+mulligan bottom trials (each candidate bottom played out as a full game at play settings, which a keep table would
+replace). Units per ms differ by deck (Flicker 12.6 units/ms, Hinata 8.5), which is why the ms ratio sits below the units
+ratio. (Earlier passes' ratios used a profile-less Hinata at seed 2002 only: 79,111 units, 12,158 ms per game there.)
+No new cut was hunted this pass; nothing in the data looked unreasonable beyond the known trial share.
 
 ## Approved deferrals
 
