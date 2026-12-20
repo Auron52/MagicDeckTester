@@ -149,6 +149,24 @@ on development speed or convergence.**
 agree.** That accounts for 90% of native's fix effort and for most of A's integration churn. A next design has to remove
 it by construction. Swapping one gate model for another does not do that.
 
+**Class (c) split (`logs/mana-proto-a/replace-gap/class-c-split.md`, `f88aad661`).** The same label covers a different
+mechanism in each system:
+
+* **Native:** 11 of 17 rows (about 77 of 107 commits) are **c2, a per-cast payer blind to the rest of the line.** It
+  strands a later cast of the line in the search, the rollouts and play alike, so the line can never be found. Line-keep,
+  line-spare, excess-release and Worldfire's per-line rules (77 `MTG_WF_*` flags) are all patches for c2. Three rows are
+  dominated payments. None of these rows is a search-vs-executor mismatch, but such mismatches exist and are tracked by a
+  different checker (fd-diverge / lockstep).
+* **A:** 9 of 13 rows (about 23 h) are **coexistence**: the search paid with A's certificate and the executor paid
+  another way. Four rows (about 4 h) are translating the certificate into engine actions. None is a model gap. A's
+  certificate covers the whole line, so A does not have c2.
+* **The structural root under both:** the line is applied by **two implementations kept in step by convention.** The
+  search and rollouts use `ApplyPlanDirect` (`TurnSolver.cpp`, about 9,700 lines). The executor uses its own code in
+  `AIEngine::TakeTurn` (about 6,700 lines). There are 289 "twin" comments in `AIEngine.cpp` and 1,089 in
+  `TurnSolver.cpp`. The payer learns about the line only through thread-local scopes, which each world binds separately.
+  Any payment authority installed in one world has to be re-installed identically at every twin point of the other.
+  That is exactly where A's certificate churned.
+
 Properties a next design must have, to be tested before building on them:
 
 * **One description of mana effects.** Either the engine's own apply is the only authority (D's property), or the
@@ -156,6 +174,8 @@ Properties a next design must have, to be tested before building on them:
   added once, and a disagreement cannot exist.
 * **Replace, never augment.** Move one caller at a time, and delete the old path at each step, so agreement seams
   never accumulate.
+* **One applier.** The executor plays the chosen line by calling the same apply the search used, with no twin. A
+  search-vs-executor mismatch then cannot exist, whichever payer is installed.
 * **The payment belongs to the line.** The search chooses the line and its payment together, and the executor replays
   that payment without re-deciding it. Then APPLY-DROP cannot occur.
 * **Speed only from sound relaxations.** A fast check may only over-admit lines, never refuse a payable one. A bug in
