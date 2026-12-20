@@ -140600,6 +140600,11 @@ TurnSolver::SearchLine TurnSolver::FullSearchLine(const GameState& state, int de
     long long c_prev = 0, c_prev2 = 0;       // work units of passes k-1, k-2
     long long p18_ab_boot = 0;               // _pabb: a bounded pass 1's game-cache hits, priced at their stored cost
     const bool p18_ab_carry = valuearm::t_deck_key.find("_pbc") != std::string::npos; // A/B: correct the bounded-pass gate
+    // _pbadd (A/B, measure-only, 2026-12-20): the bootstrap price of a bounded pass 1 (_pabc) is ADDED to pass 2's
+    // estimate instead of grown with it -- (c1 x ratio) + price, not (c1 + price) x ratio. The price is the stored cost
+    // of rollouts the bound let pass 1 skip (narrow entries an unbounded pass re-runs once); growing it by the default 6x
+    // refused pass 2 on Shades 7755117 T2 (c1 67 + price 3,701 -> 22.6k vs live's c1 301 -> 1.8k; pass 2 costs 7.3k).
+    const bool p18_ab_add = valuearm::t_deck_key.find("_pbadd") != std::string::npos;
     bool      p18_ab_p1 = false;             // _pabk: this decision's pass 1 ran bounded and its bound held
     bool      p18_pck = false;               // _pck is on (set at the pass loop's _pab block; the gate runs before it)
     bool      have_prev = false, have_prev2 = false;
@@ -142182,7 +142187,9 @@ TurnSolver::SearchLine TurnSolver::FullSearchLine(const GameState& state, int de
                             : kDefaultGrowth;
             if (p18_qg && p18_K > 0 && have_prev2 && l_prev2 == 0 && ratio > kDefaultGrowth) { ratio = kDefaultGrowth; }
             double estimate = static_cast<double>(c_prev) * ratio;
-            if (p18_ab_boot > 0 && !p18_pck && !(have_prev2 && c_prev2 > 0)) { estimate = static_cast<double>(c_prev + p18_ab_boot) * ratio; }
+            if (p18_ab_boot > 0 && !p18_pck && !(have_prev2 && c_prev2 > 0))
+            { estimate = p18_ab_add ? static_cast<double>(c_prev) * ratio + static_cast<double>(p18_ab_boot)
+                                    : static_cast<double>(c_prev + p18_ab_boot) * ratio; }
             const double remaining = static_cast<double>(budget->Remaining()) + p18_credit;
             bool fits = g_reserve_value_pass ? (estimate + estimate <= gate_alpha * remaining)
                                              : (estimate <= gate_alpha * remaining);
