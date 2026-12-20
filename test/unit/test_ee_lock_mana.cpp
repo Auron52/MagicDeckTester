@@ -259,6 +259,61 @@ TEST_CASE("Grove upkeep tutor (goldfish search): the upkeep activation is a sear
     CHECK(LmFind(applied, 42) == nullptr);   // the Grove was sacrificed
 }
 
+// The executor's crossing node for the same window (TurnSolver::ChooseRealCrossingUpkeepTutor). When the committed
+// line did not cross into the next upkeep (a small per-turn budget, every duel), no pin covers it and the real upkeep
+// used to hold unsearched. The node searches that crossing at the end of the real turn: here the Grove fetching
+// Concordant Crossroads (haste for Atsushi) wins on turn 2, so it must be picked and left on the state. A covered
+// upkeep (pin already set) and a board without a tutor have nothing to decide.
+TEST_CASE("Grove upkeep tutor (executor crossing node): an uncovered upkeep is searched at the end of the turn")
+{
+    GameState s;
+    s.active_player_index = 0;
+    s.turn_number = 1;
+    s.phase = Phase::PostCombatMain;
+    s.step = Step::MainPhase;
+    s.players[0].life = 20;
+    s.players[1].life = 4;
+    s.players[0].lands_played_this_turn = 1;
+    for (int k = 0; k < 4; ++k) { LmPut(s, "Mountain", 1 + k, 0, /*tapped=*/true); }
+    for (int k = 0; k < 2; ++k) { LmPut(s, "Forest", 5 + k, 0, /*tapped=*/true); }
+    LmPut(s, "Sterling Grove", 42);
+    s.players[0].hand.push_back(LmCard("Atsushi, the Blazing Sky", 20));
+    for (int k = 0; k < 6; ++k) { s.players[0].library.push_back(LmCard("Mountain", 60 + k)); }
+    s.players[0].library.push_back(LmCard("Concordant Crossroads", 70));
+    for (int k = 0; k < 6; ++k) { s.players[0].library.push_back(LmCard("Mountain", 80 + k)); }
+    for (int k = 0; k < 8; ++k) { s.players[1].library.push_back(LmCard("Plains", 100900 + k)); }
+    REQUIRE(s.scripted_upkeep_tutor < 0);
+
+    GameState up = s;
+    for (Permanent& p : up.battlefield) { p.tapped = false; }
+    const auto opts = GameEngine::UpkeepTutorOptions(up);
+    int crossroads = -1;
+    for (std::size_t i = 0; i < opts.size(); ++i)
+    { if (opts[i].first == 42 && opts[i].second == "Concordant Crossroads") { crossroads = static_cast<int>(i); } }
+    REQUIRE(crossroads > 0);
+
+    GameState node = s;
+    const int pin = TurnSolver::ChooseRealCrossingUpkeepTutor(node, 2, 5, nullptr, /*second_main=*/false);
+    CHECK(pin == crossroads);
+    CHECK(node.scripted_upkeep_tutor == crossroads);
+    REQUIRE(TurnSolver::SimulateEndAndStartNextTurnForTest(node));
+    CHECK(std::any_of(node.players[0].hand.begin(), node.players[0].hand.end(),
+                      [](const Card& c) { return c.m_name.str() == "Concordant Crossroads"; }));
+    CHECK(LmFind(node, 42) == nullptr);   // the Grove was sacrificed at the upkeep
+
+    GameState covered = s;
+    covered.scripted_upkeep_tutor = 0;     // the committed line already decided this upkeep (hold)
+    CHECK(TurnSolver::ChooseRealCrossingUpkeepTutor(covered, 2, 5, nullptr, false) == -2);
+    CHECK(covered.scripted_upkeep_tutor == 0);
+
+    GameState no_grove = s;
+    no_grove.battlefield.erase(std::remove_if(no_grove.battlefield.begin(), no_grove.battlefield.end(),
+                                              [](const Permanent& p) { return p.card.m_number == 42; }),
+                               no_grove.battlefield.end());
+    CHECK(TurnSolver::ChooseRealCrossingUpkeepTutor(no_grove, 2, 5, nullptr, false) == -2);
+    CHECK(no_grove.scripted_upkeep_tutor < 0);
+}
+
 // The same lock with Force of Vigor hard cast after Enchanted Evening (USER 2026-12-20: *"we should be using it to
 // destroy the best permanents when those are cast together"*): Llanowar Elves is no enchantment on the emission board,
 // so before this change no target set could name it; after Evening it is one, and with Opalescence out the lands are

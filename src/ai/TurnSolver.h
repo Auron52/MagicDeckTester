@@ -3251,6 +3251,11 @@ public:
     // searched at the end of the real turn; the winner goes to state.scripted_upkeep_horn (-2 = nothing to decide).
     static int ChooseRealCrossingHorn(GameState& state, int depth, int max_turns,
                                       SearchBudget* budget, bool second_main);
+    // ...and the next upkeep's tutor-to-top window (a tutor-to-top instant, or a Sterling Grove activation; USER
+    // 2026-12-20): a pick the committed line left unpinned is searched at the end of the real turn; the winner goes
+    // to state.scripted_upkeep_tutor (an index into GameEngine::UpkeepTutorOptions, 0 = hold; -2 = nothing to decide).
+    static int ChooseRealCrossingUpkeepTutor(GameState& state, int depth, int max_turns,
+                                             SearchBudget* budget, bool second_main);
     // Test hook: every crossing the horn axis makes from `state`, as (recorded pin or -2, hand size after it).
     static std::vector<std::pair<int, int>> HornBoundaryForTest(const GameState& state);
     // Test hook: whether the main-phase hosts (FSLineWin's idle node, SolveWithLookahead) append the HOLD pass

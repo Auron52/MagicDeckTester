@@ -3554,6 +3554,22 @@ void AIEngine::DecideCrossingFetch(GameState& state)
         state.scripted_upkeep_horn = static_cast<std::int16_t>(horn_pin);
         if (horn_pin != 0) { m_committed_line.clear(); }
     }
+    // The next upkeep's tutor-to-top window (a tutor-to-top instant in hand, or a Sterling Grove activation; USER
+    // 2026-12-20), when the committed line's crossing recorded none. The queued line's playout held (rank 0), so any
+    // other pick deviates from it and clears that line.
+    const int tut_pin = TurnSolver::ChooseRealCrossingUpkeepTutor(view, m_lookahead_depth, m_max_turns, &budget,
+                                                                  m_search_post_combat);
+    static const bool s_tut_trace = EnvOn("MTG_UPKEEP_TUTOR_TRACE");   // diagnostic only (stderr), default off
+    if (s_tut_trace && tut_pin != -2)
+    {
+        std::fprintf(stderr, "[upkeep-tutor-node] seed=%llu turn=%d pin=%d\n",
+                     static_cast<unsigned long long>(state.game_seed), state.turn_number, tut_pin);
+    }
+    if (tut_pin != -2)
+    {
+        state.scripted_upkeep_tutor = static_cast<std::int16_t>(tut_pin);
+        if (tut_pin != 0) { m_committed_line.clear(); }
+    }
     // The NEXT upkeep's legend-rule keep (Boars LK3), when the committed line's crossing recorded none (no-op without
     // an upkeep entry route beside a legend of ours). A pick other than the provider's deviates from the queued line.
     const int ulk_pin = TurnSolver::ChooseRealCrossingUpkeepLegend(view, m_lookahead_depth, m_max_turns, &budget,
