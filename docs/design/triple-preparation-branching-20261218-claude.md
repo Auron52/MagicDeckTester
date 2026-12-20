@@ -878,6 +878,41 @@ to 7.6 s and the game from 249 s to 214 s (still T6), but **units changed** (361
 verifies are priced work, so skipping them moves the search: this is a play change. gi13 is identical
 (2,877,732 units). The default is the USER's call and would need an A/B.
 
+### The gi35 runaway: an overrun FSLineWin kept applying (2026-12-20, second agent; scratch `g35/`, `ovr/`)
+
+s2037 gi35 (d5 b20, payer off) spent 627,500,942 units and 12,676 s on one T8 decision (T7: 8.39M units, 182 s).
+Neither the 25x overrun guard nor the 45 s priced ceiling stopped it. **Where:** stacks taken under gdb in T8
+(`g35/gdb/gdb.log`) all read `FullSearchLine -> FSLineWin -> ApplyPlanDirect -> ApplyPlanDirectBody -> (PrepPlyMerge
+or a breakpoint) SolveWithLookahead -> EnumeratePlansWithLand -> MainPreparationPlans`. The T8 root list held
+33,567,992 candidates (206,008 real, the rest lazy put-back clones). The guards did fire: `Overrun()` was true. But
+FSLineWin's candidate loop never read it. Every child FSLineWin returned at its entry guard, but each candidate's
+APPLY runs first, and a Triple Triad apply re-solves its preparation stub. That cost 12.5M preparation children
+charged past the budget, in millions of small preparation calls (each under 200 children).
+
+**Fix (70bc4b492, `MTG_FS_OVERRUN_CUT`, default ON, `=0` restores the full scan):** the loop stops on
+`budget->Overrun()` beside its existing `gamework::Abandoned()` stop. It applies only when the budget is finite, and
+`Overrun()` never holds at an unlimited budget. The ladder rolls the overrun pass back anyway. The only thing lost is a
+later candidate whose apply alone wins (the ladder's anytime rescue). So this re-prices the search and leaves every
+line findable at unlimited budget.
+
+**A preparation-local cut was tried and dropped.** That cut stopped the DFS on overrun with no completed endpoint and
+returned an empty list. With only that cut active, gi35 died with SIGSEGV: `SolveWithLookahead` copies `cands[0]`,
+and a window opened on a non-empty stack must answer priority with a stub. Ending the DFS on one default endpoint
+instead would pick one option from several. So no such cut ships. The comment at `MainPreparationPlans`' frontier cut
+records why. With the FSLineWin cut on, units are identical whether or not the preparation cut is also on (gi35
+both arms).
+
+| game | arm | before | after |
+|---|---|---|---|
+| s2037 gi35 | off | T8 decision alone 12,676 s (intractable) | wt 8, 279,768 units, 49 s |
+| s2037 gi35 | on | wt 6, 123,003 units, 57 s | wt 6, 122,731 units, 58 s |
+| s2216104 gi103 | off | wt 8, 3,111,373 units, 145 s | wt 8, 3,075,431 units, 138 s |
+
+Units move a little even on gi35's on arm and gi103's off arm. Overruns also fire inside nested passes (gi35 off T6:
+52,219 to 51,947 units), where the loop used to run on to the end of its list. The cost left at gi35 T8 is unpriced:
+20 s at 0 units. 60% is `PbLazyOrderFs -> PbLazyIndexOrder` stable-sorting the 33.5M-entry root index, and 25% is
+enumerating it. That is the size of the put-back fan, not a budget leak.
+
 ## State / next (2026-12-18 ~11:30 UTC)
 
 * [x] Census build + 32-worker census runs; (B) tutor data above.
