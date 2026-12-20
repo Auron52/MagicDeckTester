@@ -1323,6 +1323,65 @@ Gate ratio (Flicker d5 b20 ms/game over Hinata d5 b30 ms/game, same run): off 62
 10.1x. Verdict: NOT net <= 0 per deck (Keep Mana, Prevent Damage, Flicker each lose games; Eldrazi and Blood Sun get
 MORE expensive). Default stays OFF; d8 b0 of the slower games and a root cause are owed before any proposal.
 
+### Perf pass 7 (2026-12-20): Chancery, Channeler-draw and low-value folds; the land fold was mostly dead
+
+Commits `91349cb58` (folds), `87f1339f0` (3 fixtures, scenarios 836/836), `2a4dc1e76` (land-fold fix). All DEFAULT ON.
+1. **Azorius Chancery is a no-value Venser +2 target** (USER 2026-12-20: "Why do we want Azorius Chancery to bounce a
+   land? That is a drawback in this deck."), inside `MTG_VENSER_NOVALUE` (`ChanceryNoValue`). It re-enters tapped, its
+   trigger costs a land on the battlefield and replaying it costs a future land drop; nothing of ours triggers on a land
+   entering or a Karoo leaving; Soulherder counts creatures only. Never better than not activating.
+2. **`MTG_FLICKER_CHANNELER_DRAW_FOLD`** (sound; USER: Channeler-draw "should also be prioritized under the walls" /
+   "So that would be a dominated option as well."): Channeler's draw mode is dropped at every end-step ordinal whose
+   list offers an unused clean draw wall (the multiset key sorts a draw-mode Channeler after the walls, so "wall first,
+   then Channeler draws" stays reachable), on a Venser +2 return when a clean draw wall was a legal +2 target, under a
+   creature-ETB doubler only for the all-draw combination, and after a Bird instance (Bird+draw == draw+Bird).
+3. **`MTG_FLICKER_LOWVALUE_FOLD`** (sound): the value-empty low targets (Birds; Reflector Mage with nothing to bounce)
+   are ONE end-step identity class; a Reflector Mage WITH a target dominates that class; a token blinked only for a
+   Soulherder counter is dominated by a clean nontoken creature of class 0/1 (same counter, keeps its body).
+4. **Bug: the USER-adopted land no-value fold was mostly dead.** `OurCardsHaveLandfallWatcher` read every card with no
+   definition (Flicker's Bird / Beast tokens, its undefined sideboard) as a possible landfall watcher. Venser land reps
+   8.6M -> 1.0M after the fix (same games).
+
+Targets per decision (decline excluded), d3 b20, 40 games seed 9001, one process per arm: end step mean 2.37 -> 1.72
+(at most 2 targets: 51.9% -> 79.6%); Venser +2 6.89 -> 2.80 (0% -> 35.2%). Units 17.81M -> 16.62M (-6.7%), avg 6.15 both.
+
+### Perf pass 8 (2026-12-20): Venser wall twin, Spara's Headquarters, the Channeler Bird clock
+
+Commit `20340143f`; scenarios 837/837 (new fixture `flicker_p8_bird_clock_wall_kept`). The USER's goal (2026-12-20):
+"make these decisions close to as easy for the search as they are for the human" / "we should usually have 1 option
+and sometimes have 2 options" / "Because we can remove duplicate or dominated options."
+1. **`MTG_VENSER_WALL_TWIN_FOLD`** (sound, DEFAULT ON; `VenserWallTwinFold`, TurnSolver.cpp). Venser's +2 offers ONE of
+   two clean creatures with the same `blink_fungible_sig`, P/T and mana value (Wall of Blossoms / Wall of Omens). They
+   differ only in name, colour and subtypes. The exiled one returns with the same enter behaviour, and the one left
+   behind does the same things for the rest of the turn, provided nothing of ours reads a permanent's name, colour, MV,
+   P/T or creature subtypes. That is checked per game over every card of ours in every zone
+   (`CardDefinition::venser_twin_inert`: a reviewed key and keyword list; no enter watcher), plus equal devotion in each
+   colour a card of ours reads devotion in (Thassa: blue; both walls have none). The restricted-twin rule still applies
+   inside the merged class. Venser activates once a turn, so "one then the other" needs a second flicker: an end-step
+   blink still offers the remaining wall (USER: "if you have multiple flickers that is where multiple even of the same
+   type are relevant"). Off under `MTG_UNPRUNE=channelerbounce` (bouncing and recasting the remaining twin reads its
+   colour). (Perf 4 had assessed this fold as needing colour/subtype axes; the deck guard is that proof.)
+2. **`MTG_VENSER_CYCLING_LAND`** (sound, DEFAULT ON, inside the USER-adopted `MTG_VENSER_NOVALUE`): a mana-only land
+   whose only keyword is Cycling (Spara's Headquarters; `CardDefinition::mana_only_land_cycling`) is a no-value +2
+   target. Cycling is a hand ability, so on the battlefield the triome is a plain enters-tapped tri-land; its exile only
+   removes its mana until the end step. Same Slime corner as the other lands.
+3. **`MTG_FLICKER_BIRD_CLOCK`** (USER-approved restriction, DEFAULT ON; `MTG_UNPRUNE=channelerbird` restores;
+   `DecisionProvider::EtbChooseTokenAdmits`). The USER, 2026-12-18: "the Bird is only useful when it helps us hit certain
+   damage breakpoints. In particular when it helps speed up the visible clock."; 2026-12-19: "we should only bother if
+   there is a cost to cut ... The Bird is pretty weak, overall." The cost: perf 7's widest residual end-step menu,
+   {Acidic Slime, Aether Channeler (Bird only: its draw is folded under the wall), wall}, ~1.6M decisions. Rule:
+   - at an END-STEP Channeler entry (a blink's or Venser's return) the Bird mode is offered only when the Birds this
+     step could still make (this entry's remaining instances plus one per instance for every later blink trigger) can
+     move the turn the opponent dies on the visible board: for some attack power P in [P_lo, P_hi],
+     ceil(L / P) != ceil(L / (P + Birds)). L = opponent life; P = power of our non-defender creatures now (double
+     strike x2); the interval widens P for the later blinks (a blink can reset +1/+1 counters, add a Soulherder counter,
+     or make an LTB token). A clock longer than 10 more turns counts as no clock. Never empties the mode list.
+   - an end-step blink TARGET that is a Channeler whose draw is folded under a wall at that ordinal, whose Bird cannot
+     move the clock, and whose bounce is not admissible is dropped: the wall's blink gives the same exile counter and the
+     same card, so the wall dominates. Once the wall is used, a later ordinal still offers the Channeler.
+   - a MAIN-PHASE cast keeps both modes (the board can still change this turn).
+   Acidic Slime stays a normal target (USER: "let's keep it normal for the time being").
+
 ## Approved deferrals
 
 USER 2026-12-19, verbatim: "3A. Those look good" -- group A of the Stage 6 deferral walk-through ("card text that does
