@@ -1332,6 +1332,28 @@ units at a +0.017-turn cost. Gate ratio (cpu per game vs Hinata d5 b30, same run
 d3 b10 6.5x -> 5.6x. **Verdict: not a fleet-wide default as it stands** (two decks pay more, two slower by 0.02); it
 stays OFF and is a USER decision. If wanted, root-cause Eldrazi Displacer's +47% first.
 
+#### Cache pricing fleet + gate re-measure (perf 6; `build/scratch/flicker/p6/fleet`, binary p6c, one pooled batch)
+
+8 threads, cap 12, `MTG_FD_ORACLE=1`: 0 `[fd-diverge]`; census searched-frame 0, **overflow 0** including the gate-ON
+replay of seed 9007 gi 6 (the perf 5 overflow case) -> the pin re-layout fixes it. Fleet = 100 games, seed 81001, play
+settings; gate = 60 games seed 2002 (Flicker) and 150 (Hinata).
+
+| job | off avg | on avg | units on/off | cpu on/off | games changed |
+|---|---|---|---|---|---|
+| Flicker d5 b20 | 6.4833 | 6.5000 | -32.3% | -30.2% | gi 58 6 -> 7 |
+| Flicker d3 b10 | 6.5667 | 6.5833 | -14.2% | -14.6% | gi 58 6 -> 7 |
+| Hinata d5 b30 (gate) | 5.4200 | same digest | 0 | +0.2% | none |
+| Keep Mana | 5.7800 | 5.8000 | -14.2% | -15.5% | gi 33 5 -> 6; gi 61 8 -> NO WIN |
+| Prevent Damage | 5.2900 | 5.3100 | +1.6% | +2.8% | gi 38 7 -> 8; gi 94 5 -> 6 |
+| Blood Sun | 5.2400 | 5.2400 | +6.7% | +23.9% | none (digest differs) |
+| Eldrazi Displacer Flicker | 4.0800 | 4.0800 | +47.1% | +48.1% | none (digest differs) |
+| Boars | 4.8900 | same digest | -4.6% | -4.4% | none |
+| Hinata, Melira Pod, Sea Creatures | same digests | | 0 | noise | none |
+
+Gate ratio (Flicker d5 b20 ms/game over Hinata d5 b30 ms/game, same run): off 62.9 s / 4.33 s = 14.5x; on 43.9 s =
+10.1x. Verdict: NOT net <= 0 per deck (Keep Mana, Prevent Damage, Flicker each lose games; Eldrazi and Blood Sun get
+MORE expensive). Default stays OFF; d8 b0 of the slower games and a root cause are owed before any proposal.
+
 ## Approved deferrals
 
 USER 2026-12-19, verbatim: "3A. Those look good" -- group A of the Stage 6 deferral walk-through ("card text that does
