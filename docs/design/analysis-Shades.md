@@ -14,6 +14,14 @@ Exsanguinate; Nirkana's {B}: +1/+1 is a second mana sink; extort drains per spel
 
 ## Checkpoint (update after every milestone)
 
+- 2026-12-20 ~06:10 UTC (play-batch agent): PLAY BATCH DONE on wip/shades-analysis (Stage 5f part 11). Commits:
+  6a58957ba fold re-applied, a241c27aa the USER's discard order, 04ca5ee9b fold fix (the A/B found the fold folding
+  "Dark Ritual + Bauble" whose ritual pays the Bauble's crack; kept hands identical in all 10 losers), bddc44b32 smoke +
+  regression GT. Held-out 600 (seed 23310000+i, gi 5000+i, d5 b20, keep table): new vs committed tree 3221 vs 3221 (net 0;
+  3 slower / 3 faster, all 3 slower recover at d8 b0), units 0.972x; the discard order alone moves 1 game in 600 (+1).
+  SOLVE_CHARGE_W at play settings vs live: W=16 +3 turns (t +1.73) at 0.956x CPU; W=4 +9 (t +2.73) at 0.834x CPU -- a
+  TRADE, USER's call (rec.: leave uncharged). Tiers: 1 slower (smoke d3 gi13, recovers at d8 b0), net -1. Overnight GT left
+  for the periodic run. Not pushed to the shared branch (parent lands).
 - 2026-12-20 ~04:00 UTC (play-batch agent, wip/shades-analysis): 1+2 COMMITTED, A/B RUNNING. 6a58957ba re-applies the
   wasted-ritual fold (MTG_SHADES_RITUAL_WASTE_FOLD, default ON); a241c27aa is the USER's cleanup discard order
   (MTG_SHADES_DISCARD_KEEP, default ON; it REPLACES the generic highest-MV shed -- Shades had no discard rule; Stage 5f
@@ -1139,6 +1147,110 @@ lighter bar). They are noted, not chased.
 * The wasted-ritual fold (sound; reverted because the measured noise went against it). Ship it or not?
 * In Garruk's Wake never cast (lossy; from part 8, still open).
 * The remaining metered work is the uncharged greedy subset walk (`MTG_SOLVE_CHARGE`, USER-owned; part 8).
+
+## Stage 5f, part 11: the play batch -- the wasted-ritual fold ON, the USER's cleanup discard order, the SOLVE_CHARGE_W A/B (2026-12-20)
+
+Commits on `wip/shades-analysis`: 6a58957ba (fold re-applied), a241c27aa (discard order + test), 04ca5ee9b (fold fix: the
+Bauble / Myriad crack guard + test), bddc44b32 (smoke + regression GT for shades, shades2hg). Outputs:
+`logs/shades/playbatch/` (builds, unit tests, abstat.py, cmpgames.py), heavy scratch `build/scratch/shades/playbatch/`
+(ab5 = first A/B, ab6 = after the fix, logs/ = per-game JSON logs, d8slow = the d8 b0 checks).
+
+USER rulings this part implements (verbatim): on the fold, *"This is the kind of thing we could include but just test
+against a stable hand when it falls short."* and *"Either way this fold should be on at the end."*; on the discard order,
+ruling (8) and every amendment in the 2026-12-18 Checkpoint entries (quoted again in the code comment); on charging,
+*"I'm not sure of the benefit either at play settings, but it does seem a bit weird that we don't charge the playout
+costs in any manner."*
+
+**(1) The wasted-ritual fold, re-applied and FIXED.** 0d4eac083 re-applied as 6a58957ba (default ON, now read through
+heurarm slot `SHADES_RITUAL_WASTE_FOLD` so the A/B arms pool). The first held-out A/B (ab5) had the fold arm 10 slower /
+6 faster (+4 turns). Every slower game was replayed with a JSON log in both arms: the KEPT HAND AND BOTTOM WERE IDENTICAL
+in all 10, so these were the fold's own losses, not a changed keep. The mechanism (gi 5232, 5121, 5233): "Dark Ritual +
+Wayfarer's Bauble" -- the ritual pays the Bauble AND its {2},{T} crack -- was folded onto "Bauble". The crack is not an
+action in the plan but a plan field applied after the casts from leftover mana, so the ritual-free sibling sits in the list
+with the same crack pin even though its crack cannot be paid; list membership did not certify the sibling's whole line,
+and the T1 land search was lost (gi 5121 then cast Exsanguinate X=0 to spend the floating mana). Fix (04ca5ee9b): no fold
+when the plan casts or plays a card with `land_search_activation_cost` (Bauble, Myriad Landscape) or one is on our
+battlefield; only casts and the land drop in an eligible plan. Unit sub-case "a ritual that pays an ACTIVATION is not
+folded" (0 such plans before the guard).
+
+**(2) The USER's cleanup discard order** (a241c27aa; `MTG_SHADES_DISCARD_KEEP`, default ON, heurarm slot
+`SHADES_DISCARD_KEEP`). **It REPLACES the generic rule** for this deck: Shades had no cleanup-discard policy (the generic
+highest-MV shed ran; 5i). The part 8 "bucket merge" is the keep table's `buckets.json` (a mulligan classifier) and is
+untouched; nothing in the mulligan path reads the cleanup order. Provider ORDER only: `ShadesProvider::
+CleanupDiscardCandidates` returns the full ranking through `CleanupDiscardRankingWithOrder` (staged cards stay protected),
+the house mechanism takes index 0 (CleanupDiscardSearchWidth 1, as for every bucket precedent), and it is re-asked after
+every shed (`CleanupDiscardShedStable` false). Keep order, first kept to first shed:
+1. Exsanguinate: 1. A tutor fills the empty slot here.
+2. Doublers, 2 slots net of the board: board + hand ranked together, the top 2 fill the slots. 1st Nirkana > 1st Ghast >
+   {1st Gauntlet, 2nd Nirkana: Gauntlet first while MANA < 6, the 2nd Nirkana at 6+} > 2nd Ghast > the rest. Liliana is
+   not a doubler. A tutor fills each slot no doubler fills, right after the kept doublers. (A Ghast + Gauntlet on the
+   board do not take the Nirkana's place: ranked together, the hand Nirkana is in the top 2.)
+3. Mana: lands (Swamps first) up to the land quota, then Dark Ritual (2 early, 1 late), Sol Ring, one Bauble, Liliana
+   while MANA < 6, then (early) the one Arena when the land quota is unfilled. Quota: late 2 (1 with 2 Dark Ritual + Sol
+   Ring in hand), never 0; early the larger of that floor and the lands that bring board + kept lands to the largest
+   mana value among the kept hand doublers (Ghast 4, Gauntlet 5, Nirkana 6), at most 4.
+4. Tutors: one (Diabolic before Increasing Ambition, cheaper). Early, with none left for this slot, the Arena.
+5. Extra space: a 3rd land (early), Liliana at MANA 6+, the Arena (late; early when no slot needed it).
+6. Overflow: further doublers by rank, Rituals, rocks, tutors, Exsanguinates, Lilianas.
+7. Shed first: Wake > Hymn > Thoughtseize (highest mana value first), then a 2nd Arena (an Arena on our battlefield counts
+   as the first), extra Baubles, lands above the quota (a Myriad before a Swamp).
+
+Agent readings (stated to the USER; the spec is silent): MANA = our lands on board + our rocks' output on board + lands,
+Baubles (1 each), rocks (their output) and Dark Rituals (net +2 each) in hand; the floor applies early too (the early
+target can only raise it); "unfilled mana slot" for the Arena backup = lands + Baubles kept below the land quota; the
+tutor tier holds one tutor; a 2nd Ghast ranks after Gauntlet / 2nd Nirkana (a mix curves out); the overflow tier (6) sits
+between the extra space and the shed-first group; an extra Liliana (legend rule) is overflow; early with every slot
+filled, the Arena is extra space. Unit test "Shades cleanup discard: the USER's keep order" (12 sub-cases).
+
+**(3) Held-out A/B** (one pooled batch, 5 arms x 600 games, seed 23310000+i, game_index 5000+i, 400 std + 200 2HG,
+d5 b20, profile + keep table attached; the arms are heurarm flags on one binary, and the flags-off arm was checked
+byte-identical to the committed tree's binary on 32 other games, 32/32). After the fix (ab6):
+
+| arm | turn sum (std / 2HG) | vs base | slower / faster | t | units | CPU |
+|---|---|---|---|---|---|---|
+| base (both off = committed tree) | 3221 (2139 / 1082) | | | | 8.36M | 1703 s |
+| fold only | 3220 | -1 | 2 / 3 | -0.45 | 0.963x | 0.978x |
+| **new (fold + discard)** | **3221** | **0** | 3 / 3 | 0.00 | 0.972x | 0.976x |
+
+The discard order changes one game in 600 (new vs fold: 1 digest differs, gi 5337 T6 -> T7). Cleanups are rare here
+(5i: 10 in 400 d3 games). Before the fix (ab5) the fold arm read +4 (10 / 6), new +5.
+
+Slower games (new vs base), kept hand checked identical in each: 
+
+| game | base -> new (d5) | first difference | d8 b0 (new) |
+|---|---|---|---|
+| gi 5299 | T6 -> T7 | T2: new spends Dark Ritual on Bauble + crack; base holds it for a T3 Liliana | T6 (= base) |
+| gi 5390 | T5 -> T6 | T2: new plays Myriad; base plays Swamp + Ritual + Liliana (a walker plan, not eligible for the fold: a search-depth difference) | T5 (= base) |
+| gi 5337 | T6 -> T7 | T1 (the discard order, through the rollouts' cleanups): new casts Exsanguinate X=1, the fold arm Bauble + crack | T6 (= base) |
+
+All three recover at d8 b0 (both arms run there: base T6, T5, T6).
+
+**(4) SOLVE_CHARGE_W at play settings** (same batch, arms on the new tree; `"flags": {"MTG_SOLVE_CHARGE": true}` +
+`solve_charge_w`). NOT adopted: a USER-owned default.
+
+| arm | turn sum | vs new (live, uncharged) | slower / faster | paired t | units | CPU |
+|---|---|---|---|---|---|---|
+| live (off) | 3221 | | | | 8.13M | 1661 s |
+| W=16 | 3224 | +3 (+0.0050/game) | 3 / 0 | +1.73 | 1.002x | 0.956x |
+| W=4 | 3230 | +9 (+0.0150/game) | 10 / 1 | +2.73 | 1.023x | 0.834x |
+
+Both charged arms are slower in play and cheaper in CPU: a TRADE (W=16 -4.4% CPU for +0.005 t/game; W=4 -16.6% CPU for
++0.015 t/game, significant). Recommendation: leave Shades uncharged at play settings. (The first batch, on the unfixed
+fold, read the same shape: W=16 +3 / 0.964x CPU, W=4 +7 / 0.838x.)
+
+**(5) Tiers** (`MTG_PGO=0 test/regression.sh --both --deck=shades,shades2hg`, one pooled batch, makespan 11 min;
+scenarios 791/791): every case's average is equal except shades2hg regression d5 5.4267 -> 5.4133 (gi54 T6 -> T5).
+Searched: 1 slower, 1 faster, 27 play-changed at the same score; d0: 0 slower, 12 play-changed. The slower game, smoke d3
+gi13 (T5 -> T6; the draws diverge at T5 after a Bauble crack moved), plays **T5 at d8 b0** (= GT). GT accepted for both
+tiers (bddc44b32); `check_gt_logs.py` consistent 1798 / stale 0 / missing 0. Overnight GT left for the periodic run.
+
+**Finding (not changed here; for the USER / the E.8 root-cause).** Several changed games open with a T1 line that casts
+Exsanguinate for X = 0 or 1 (gi 5121 first arm, gi 5337, smoke d3 gi13 new: "Swamp; Dark Ritual; Wayfarer's Bauble;
+Exsanguinate"). On T1 every root plan reads "no win by T9" (no draws in the search), so the tie-break picks among them, and
+a plan that spends the deck's only kill card for one point of drain is not distinguished from one that keeps it. The
+wasted-ritual fold removes the old shape of this tie ("Dark Ritual" cast into nothing); the X = 0 cast is the same tie
+with a different sink. An Exsanguinate at X = 0 with no extort trigger is dominated by not casting it (a sound fold
+candidate); the general cure is the no-win tie-break.
 
 ## Stage 5f, part 10: keep-gen cost -- measurement, census, two sound folds (2026-12-17)
 
