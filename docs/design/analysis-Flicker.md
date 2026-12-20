@@ -1740,6 +1740,74 @@ the d5 b20 gate shape, committed tier order).** 27 of 60 games mulligan; 346 tri
   Hinata d5 b30 7.75 s -> 7.5x / 6.7x; d3 b10 17.8 s -> 2.3x. Units: d5 b20 535,840 / 490,749 per game vs 67,136 ->
   7.98x / 7.31x; d3 b10 253,557 -> 3.78x. The `mv` amendment alone takes d5 b20 back from 7.98x to ~7.3x units.
 
+### Perf pass 11 (2026-12-20): the searched-frame hole closed, `mv` recovers at d8 b0, where a gate decision's units go
+
+**1. searched-frame (NO-GREEDY): FIXED, commit `fc5e208ea`.** The `MTG_ENDSTEP_BLINK_STATS=3` backtrace on the repro
+(seed 9007 gi 6, d5 b40, `MTG_LADDER_GATE_HIT_PRICE=1`, notier) reads: `AIEngine::TakeTurn` (the lookahead FALLBACK of
+a bottom trial's turn) -> `SolveWithLookahead` -> `BoundaryChooseByRollout` -> `SimulateToEnd` (three nested levels) ->
+`SimulateToEndImplBody` -> `SimulateEndAndStartNextTurn` -> `PerformEndStepBlinks`. The new crossing-context line says
+every hit is a rollout turn 8 = cutoff = max_turns (the horizon turn, whose crossed state is GRADED), turn_depth 1,
+no second main, the pre-combat plan with NO end-step digit (`pre_eb=-1`), and the decision budget **exhausted** (not
+overrun). So the nested depth-1 solve ran out of budget and handed back a plan without the digit (the priced gate is
+what puts the budget there; no unpriced run has hit it), and the end step resolved the blinks at the provider's front
+with depth remaining. Fix (`InWindowEndStepBlinkFanPin`, SimulateToEndImplBody): an in-window rollout turn
+(turn_depth > 0) whose end step still has an uncovered blink digit FANS it -- one crossing per code, the rest of the
+rollout played from each at this turn's depth, the strictly earliest win taken, ties keeping the provider's order --
+exactly what `BoundaryChooseByRollout` does at a candidate's crossing. Not on the cutoff turn (the fix-26b fan answers
+it) and never beyond the horizon. Live only while the digit is uncovered, so a plan that carries its digit, and every
+deck without an end-step blinker, crosses as before. Fixture `flicker_p11_inwindow_unpinned_endstep_fanned` (the test
+lever `MTG_TEST_ROLLOUT_DROP_EB_PIN` drops every in-window rollout plan's digit; new scenario key
+`expect_endstep_blink_searched_frame`): 239 crossings fanned, searched-frame 0. Scenarios 841/841.
+Repro (`build/scratch/flicker/p11/sfrepro2.sh`, binary p11b = the fix, `MTG_FD_ORACLE=1`): **searched-frame 0** (was
+150), overflow 0, **0 `[fd-diverge]`**, 109 in-window crossings fanned, win turn 6 (unchanged).
+Follow-up `f4818f53b`: a crossing whose digit is pending but has no real choice is answered from the crossings alone
+(`CrossingFanWide`), no rollout spent -- without it batch b5's default d5 b40 arm kept its digest at +0.3% units. With
+it (batch b6, binary p11d): **default Flicker d5 b40 40 games byte-identical to batch 4** (digest 119f71893cc3d39d,
+32,979,557 units). The rest of b6 (default d5 b20 / d3 b20 / d3 b10, priced arms, repro in batch) was still running at
+the handoff: `logs/flicker/perf12-handoff.md`.
+
+**2. Tier order `mv` at d8 b0 (the owed check).** mv's one slower game (Flicker seed 9005 gi 4, 6 -> 7 at d3 b20): at
+d8 b0 **both arms win on turn 6** (`MTG_FLICKER_TIER_MV=1` and `MTG_FLICKER_TIER_ORDER=0`; 0 `[fd-diverge]`), so it
+recovers. Every number for the USER decision is now in: `mv` = 0 slower / 0 faster vs the MV order at d5 b40, d5 b20,
+d3 b20 held-out, one game a turn slower at d3 b20 that recovers at d8 b0; vs the COMMITTED tier order 0 slower and 23
+faster. **USER DECISION (not taken): adopt `mv` (the USER's tiers decide first, mana value orders within a tier)?** The
+committed order stays until the USER answers.
+
+**3. Cache pricing is NOT inert in COST at an unlimited budget.** Batch 4's "inert" d3 b0 jobs: seed 9006 gi 5 took
+328 s with pricing off and had not finished after **3 h** with pricing on (`on` and `nwm4` arms; killed as an agent
+experiment). Its decisions are supposed to be unchanged at b0 (the gate admits every pass), so the extra cost is the
+pricing's own bookkeeping (the per-thread cost side maps `gatehit::t_glc` / `t_iw` written for every cache store) or a
+play change the doc says cannot happen; either way it is a defect of the parked lever, to be root-caused before any
+quality-neutral pricing arm is measured at b0. Pricing stays OFF (USER).
+
+**4. The gate: where a trial decision's units go.** (Census = batch 4 `t_d5b20_C` probe rows + one single-threaded game,
+seed 2037 gi 35 d5 b20, with `MTG_BRANCH_STATS` / `MTG_BRANCH_SHAPE` / `MTG_ROLLOUT_STATS`; `build/scratch/flicker/p11/br/`.)
+- **Units are leaves.** Exact per-site split (single thread): rollout turn-steps 34.5%, depth-0 playout solves (the
+  greedy beyond the horizon, one unit each) 33.6%, lookahead candidates scored 27.4%, FS pre 2.0%, the rest < 2%. So a
+  decision's units are (candidates scored) x (~2.5 units of playout each); there is no separate expensive component.
+- **Overrun, not the base budget, holds most of it.** In the d5 b20 trials, 2,021 decisions: those over 1.1x their
+  budget (354, 18%) carry **66%** of trial units, the 18 over 8x carry 13% (one T4 decision: 344,209 units = 19x, 32 s).
+  Capping every decision at exactly 1x its budget would leave 0.567 of the units (Hinata, perf 4 census: 0.653), at 2x
+  0.730. This is the ladder admitting a pass whose real cost is many times its estimate (perf 4/5/6 finding), bounded
+  only by the 25x overrun ceiling.
+- **Branching is distinct, not duplicated.** The odometer is entirely "flat optional casts" (every option group size 1:
+  the subsets of castable spells, 2^k), 5.35M positions -> 1.13M plans over the game; the subset funnel rejects 0; the
+  interchangeable-copy fold would remove 0.8%, the land-aura host fold 0. At the heaviest root (T4, 8 cards in hand) 44
+  plans enumerate to 20 distinct post-apply states and only those 20 are scored (dedup is on). The 20 differ in land
+  (Temple Garden / Misty -> Spara's HQ / Plains / none) x cast (Reflector Mage / Soulherder / Thassa / Circle / Wall /
+  none): no two reach the same state, and the obvious dominance ("play a land" over "no land") is the idle option the
+  hard rule keeps. I found no sound fold that removes candidates at a material rate.
+- **Per-node cost is diffuse** (perf, same game, Release symbols): top self CollectActions 4.5%, operator new 2.0%,
+  ApplyPlanDirectBody ~3.9% over three entries, BuildSimKeyBase 1.8%, SolveUncachedBody ~1.9%, memmove 1.1%, the end-step
+  blink path ~2.1% (EndStepBlinkOptions x2 + PerformEndStepBlinks); no hotspot above 5%, so allocation/evaluation work
+  cannot buy a multiple either.
+- **Gate ratios** (batch 4, contended; b6 refreshes them): units d5 b20 7.3-8.0x, d3 b10 3.8x Hinata d5 b30 (Hinata
+  79,111 units/game, identical in b5 and b6: 5,933,341 over 75 games).
+- **Not pursued (mulligan policy):** a capped trial (`stop = G - 1`) still searches every decision toward the game's
+  max_turns; searching it toward `stop` instead would cut T3-T4 trial decisions hard, but it changes how a trial is
+  played (a horizon that values only wins by `stop`), not just its cost, so it would move chosen bottoms. Off limits
+  without the USER.
+
 ## Approved deferrals
 
 USER 2026-12-19, verbatim: "3A. Those look good" -- group A of the Stage 6 deferral walk-through ("card text that does
