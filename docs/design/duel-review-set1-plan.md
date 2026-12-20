@@ -98,3 +98,19 @@ From the audits' section 5 (details and risks there):
 Regenerate traced games at the new tip for the picks named in each audit (Stompy e002 e072 e098 e117; Merfolk e049 e057
 e173 e061; Cyclone e017 e105 e147 e117; Burn e196 e029 e186 e172), preferring deals where EE keeps seven. Restart the
 viewer from the primary checkout once everything has landed there, and give the USER curated links.
+
+## USER rulings 2026-12-20 (morning)
+
+* Burn duel mulligans: *"I would just leave it as-is pending a new mulligan table that we will eventually generate more
+  applicable to 1v1. Frankly all decks have some kind of problem with goldfishing and burn is far from the only one."*
+  -> (c), no keep floor.
+* Keeps in review games: *"No issues with keeping the wrong hand for now are concerning to me. The main thing is that we
+  get good play with what we do end up with. The mulligans will fall into place once we figure out how we want to
+  generate it."*
+* K for EE duels: *"Maybe, but perhaps we don't even want 16 samples, but 12 or something else. It really comes down to
+  how much value this provides in terms of winning, which I'm not sure of. If there is a tendency to get drawn away by
+  1-2 bad rollouts it might make sense to have enough that these don't derail sensible play"* -> measure K 8/12/16.
+* Aggregate rule when 1-2 samples win: *"Yeah, I don't think this should change."*
+* Land holds: *"Can you give me an actual reason to hold lands beyond trying to fake out another deck? (cards in hand
+  against counterspells, maybe holding keeping extra lands vs mass land destruction) I can't think of any. If not, why
+  would we not want to try this?"* -> the EE land-drop prune is to be tried (P1 is that prune; its A/B is queued).
