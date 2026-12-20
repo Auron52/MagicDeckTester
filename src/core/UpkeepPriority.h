@@ -130,9 +130,11 @@ inline std::vector<UpkeepResponseChoice> CollectUpkeepResponses(const GameState&
         // Numerical supply belongs to the payer. Native free land taps bank
         // automatically at the selected untap/destruction window, never as
         // source/colour permutations. Unsupported effects keep their old menu.
+        HumanPreTapOffer offer;
+        bool offer_set = false;
         if (control == UpkeepResponseScript::Control::PaymentOwned
-            && CanBankNativePreparationLand(state, source.card.m_number)) { continue; }
-        const auto offer = HumanPreTapOfferFor(state, source);
+            && CanBankNativePreparationLand(state, source.card.m_number, offer, offer_set)) { continue; }
+        if (!offer_set) { offer = HumanPreTapOfferFor(state, source); }
         if (offer.route == HumanPreTapOffer::Route::None) { continue; }
         std::vector<std::string> faces = offer.fed_faces;
         for (const char face : offer.free_faces) { faces.emplace_back(1, face); }
