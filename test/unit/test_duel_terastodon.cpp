@@ -281,6 +281,15 @@ TEST_CASE("Terastodon duel prune (MTG_DUEL_TERA_PRUNE's rule): lock pieces in, a
         if (n == 100003) { CHECK(verdict[i] == 1); }    // the Wild Growth Forest, opponent still developing
         if (n == 100004) { CHECK(verdict[i] == -1); }   // Wild Growth itself: its host is the better target
     }
+    // The opponent's hand is NOT an input (a duel side's state never holds it): an empty hand changes no verdict.
+    {
+        GameState e = s;
+        e.players[1].hand.clear();
+        std::vector<int> v2;
+        int a = -1, b = -1;
+        REQUIRE(duelprov::TeraMenuPrune(e, 0, TDef("Terastodon"), *opp, reps, v2, a, b));
+        CHECK(v2 == verdict);
+    }
     // Nine Forests and nothing else to cast: the follow-up need is the 4-mana floor, so three Forests are clearly
     // spare (collapsed in), and not desperate -> nothing beyond.
     CHECK(kmin == 3);
