@@ -1,16 +1,8 @@
 {
  "entries": [
   {
-   "branch": "wip/shades-analysis",
-   "head_since": "2026-12-20T12:40:41Z",
-   "heartbeat": "2026-12-20T15:25:41Z",
-   "host": "a7c2d36c718e",
-   "id": "a7c2d36c718e:wip/shades-analysis",
-   "joined": "2026-12-20T12:39:27Z",
-   "note": ""
-  },
-  {
    "branch": "wip/triple-batch4-20261220",
+   "head_since": "2026-12-20T15:26:25Z",
    "host": "550a08fdc1f3",
    "id": "550a08fdc1f3:wip/triple-batch4-20261220",
    "joined": "2026-12-20T13:55:57Z",
