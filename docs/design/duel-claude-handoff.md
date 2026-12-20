@@ -442,3 +442,7 @@ A/B (to build: census of 1-2-sample decisions first).
 Open USER Qs: MER3 drop?; Deluge as Long-Term Plans target; Cyclone put-back/discard ranks treating Deluge as dead;
 destroying our own O-Ring/Wave ever right?; then E1 / MER4 / P1 / opponent orders when their data lands.
 Local docs commits up to here ride the next landing. Cron dc7cbe2c (2-hourly) stays.
+* (10:55) Cast-order agent handed off at 325K (logs/duel/cast-order/castorder-handoff.md; EE order committed c66d4fc9a,
+  unbuilt; opponent drafts logs/duel/cast-order/task2-drafts.md: Stompy/Burn already fully ordered, Merfolk 15-position
+  draft, Cyclone 19-position draft). Fresh agent continues: build, units, Presence tests, Grove-cast-this-turn at
+  position 8, A/B. Land under the lock dies: confirmed by test_enchanted_evening_lock1 (no rules bug).
