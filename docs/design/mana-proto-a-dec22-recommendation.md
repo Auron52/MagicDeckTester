@@ -60,6 +60,11 @@ The gains are concentrated: Elves −119, AA −46 and EDF −21 are 186 of the 
 > heavy cost. Whether that worthwhile thing is quality or implementation simplicity is not clear, but we will need some
 > notable wins or cut the cost."
 
+The USER then named the deciding bar: development speed, "i.e. The original reason for this new redesign", and "If it
+doesn't help that bar vs the original we should just discard it." So the Dec 22 call is this: does A make mana fixes land
+faster and converge (regressions per fix; contained per-case logic against churn on shared logic) compared with the
+native payer? If not, discard A, whatever the small quality gain.
+
 Where A stands against that test today:
 
 * **Quality:** not notable. −201 turns over 483,000 games (about −0.0004 turns per game overall). Nine decks gain, and
