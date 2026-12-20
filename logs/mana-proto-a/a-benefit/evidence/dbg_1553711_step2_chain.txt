@@ -1,0 +1,60 @@
+[dbgmulti] t2 n=2 reject=1 mana_ok=0 cost=5 why=ef-scalar [Leaf-Crowned Visionary,Elvish Archdruid,]
+[chain] t2 pool=2 hand=4 ef-scalar: Leaf-Crowned Visionary + Elvish Archdruid
+[dbgmulti] t2 n=2 reject=1 mana_ok=0 cost=4 why=ef-walk-fail [Leaf-Crowned Visionary,Priest of Titania,]
+[chain] t2 pool=2 hand=4 ef-walk-fail: Leaf-Crowned Visionary + Priest of Titania
+[dbgmulti] t2 n=2 reject=1 mana_ok=0 cost=5 why=ef-walk-fail [Elvish Archdruid,Priest of Titania,]
+[chain] t2 pool=2 hand=4 ef-walk-fail: Elvish Archdruid + Priest of Titania
+[dbgmulti] t2 n=3 reject=1 mana_ok=0 cost=7 why=ef-walk-fail [Leaf-Crowned Visionary,Elvish Archdruid,Priest of Titania,]
+[chain] t2 pool=2 hand=4 ef-walk-fail: Leaf-Crowned Visionary + Elvish Archdruid + Priest of Titania
+[dbgmulti] t2 n=2 reject=0 mana_ok=1 cost=3 why=early-gate [Leaf-Crowned Visionary,Elvish Mystic,]
+[chain] t2 pool=2 hand=4 OFFERED: Leaf-Crowned Visionary + Elvish Mystic
+[dbgmulti] t2 n=2 reject=1 mana_ok=0 cost=4 why=ef-walk-fail [Elvish Archdruid,Elvish Mystic,]
+[chain] t2 pool=2 hand=4 ef-walk-fail: Elvish Archdruid + Elvish Mystic
+[dbgmulti] t2 n=3 reject=1 mana_ok=0 cost=6 why=ef-walk-fail [Leaf-Crowned Visionary,Elvish Archdruid,Elvish Mystic,]
+[chain] t2 pool=2 hand=4 ef-walk-fail: Leaf-Crowned Visionary + Elvish Archdruid + Elvish Mystic
+[dbgmulti] t2 n=2 reject=0 mana_ok=1 cost=3 why=early-gate [Priest of Titania,Elvish Mystic,]
+[chain] t2 pool=2 hand=4 OFFERED: Priest of Titania + Elvish Mystic
+[dbgmulti] t2 n=3 reject=1 mana_ok=0 cost=5 why=ef-walk-fail [Leaf-Crowned Visionary,Priest of Titania,Elvish Mystic,]
+[chain] t2 pool=2 hand=4 ef-walk-fail: Leaf-Crowned Visionary + Priest of Titania + Elvish Mystic
+[dbgmulti] t2 n=3 reject=1 mana_ok=0 cost=6 why=ef-walk-fail [Elvish Archdruid,Priest of Titania,Elvish Mystic,]
+[chain] t2 pool=2 hand=4 ef-walk-fail: Elvish Archdruid + Priest of Titania + Elvish Mystic
+[dbgmulti] t2 n=4 reject=1 mana_ok=0 cost=8 why=ef-walk-fail [Leaf-Crowned Visionary,Elvish Archdruid,Priest of Titania,Elvish Mystic,]
+[chain] t2 pool=2 hand=4 ef-walk-fail: Leaf-Crowned Visionary + Elvish Archdruid + Priest of Titania + Elvish Mystic
+[dbgmulti] t2 n=2 reject=1 mana_ok=0 cost=5 why=ef-scalar [Leaf-Crowned Visionary,Elvish Archdruid,]
+[chain] t2 pool=1 hand=5 ef-scalar: Leaf-Crowned Visionary + Elvish Archdruid
+[dbgmulti] t2 n=2 reject=1 mana_ok=0 cost=4 why=ef-scalar [Leaf-Crowned Visionary,Priest of Titania,]
+[chain] t2 pool=1 hand=5 ef-scalar: Leaf-Crowned Visionary + Priest of Titania
+[dbgmulti] t2 n=2 reject=1 mana_ok=0 cost=5 why=ef-walk-fail [Elvish Archdruid,Priest of Titania,]
+[chain] t2 pool=1 hand=5 ef-walk-fail: Elvish Archdruid + Priest of Titania
+[dbgmulti] t2 n=3 reject=1 mana_ok=0 cost=7 why=ef-walk-fail [Leaf-Crowned Visionary,Elvish Archdruid,Priest of Titania,]
+[chain] t2 pool=1 hand=5 ef-walk-fail: Leaf-Crowned Visionary + Elvish Archdruid + Priest of Titania
+[dbgmulti] t2 n=2 reject=1 mana_ok=0 cost=3 why=ef-scalar [Leaf-Crowned Visionary,Elvish Mystic,]
+[chain] t2 pool=1 hand=5 ef-scalar: Leaf-Crowned Visionary + Elvish Mystic
+[dbgmulti] t2 n=2 reject=1 mana_ok=0 cost=4 why=ef-walk-fail [Elvish Archdruid,Elvish Mystic,]
+[chain] t2 pool=1 hand=5 ef-walk-fail: Elvish Archdruid + Elvish Mystic
+[dbgmulti] t2 n=3 reject=1 mana_ok=0 cost=6 why=ef-scalar [Leaf-Crowned Visionary,Elvish Archdruid,Elvish Mystic,]
+[chain] t2 pool=1 hand=5 ef-scalar: Leaf-Crowned Visionary + Elvish Archdruid + Elvish Mystic
+[dbgmulti] t2 n=2 reject=1 mana_ok=0 cost=3 why=ef-walk-fail [Priest of Titania,Elvish Mystic,]
+[chain] t2 pool=1 hand=5 ef-walk-fail: Priest of Titania + Elvish Mystic
+[dbgmulti] t2 n=3 reject=1 mana_ok=0 cost=5 why=ef-walk-fail [Leaf-Crowned Visionary,Priest of Titania,Elvish Mystic,]
+[chain] t2 pool=1 hand=5 ef-walk-fail: Leaf-Crowned Visionary + Priest of Titania + Elvish Mystic
+[dbgmulti] t2 n=3 reject=1 mana_ok=0 cost=6 why=ef-walk-fail [Elvish Archdruid,Priest of Titania,Elvish Mystic,]
+[chain] t2 pool=1 hand=5 ef-walk-fail: Elvish Archdruid + Priest of Titania + Elvish Mystic
+[dbgmulti] t2 n=4 reject=1 mana_ok=0 cost=8 why=ef-walk-fail [Leaf-Crowned Visionary,Elvish Archdruid,Priest of Titania,Elvish Mystic,]
+[chain] t2 pool=1 hand=5 ef-walk-fail: Leaf-Crowned Visionary + Elvish Archdruid + Priest of Titania + Elvish Mystic
+[dbgmulti] t2 n=2 reject=1 mana_ok=0 cost=3 why=ef-no-interact [Leaf-Crowned Visionary,Concordant Crossroads,]
+[chain] t2 pool=2 hand=5 ef-no-interact: Leaf-Crowned Visionary + Concordant Crossroads
+[dbgmulti] t2 n=2 reject=1 mana_ok=0 cost=5 why=ef-no-interact [Leaf-Crowned Visionary,Elvish Archdruid,]
+[chain] t2 pool=2 hand=5 ef-no-interact: Leaf-Crowned Visionary + Elvish Archdruid
+[dbgmulti] t2 n=2 reject=1 mana_ok=0 cost=4 why=ef-walk-fail [Concordant Crossroads,Elvish Archdruid,]
+[chain] t2 pool=2 hand=5 ef-walk-fail: Concordant Crossroads + Elvish Archdruid
+[dbgmulti] t2 n=3 reject=1 mana_ok=0 cost=6 why=ef-scalar [Leaf-Crowned Visionary,Concordant Crossroads,Elvish Archdruid,]
+[chain] t2 pool=2 hand=5 ef-scalar: Leaf-Crowned Visionary + Concordant Crossroads + Elvish Archdruid
+[dbgmulti] t2 n=2 reject=1 mana_ok=0 cost=4 why=ef-no-interact [Leaf-Crowned Visionary,Priest of Titania,]
+[chain] t2 pool=2 hand=5 ef-no-interact: Leaf-Crowned Visionary + Priest of Titania
+[dbgmulti] t2 n=2 reject=1 mana_ok=0 cost=3 why=ef-walk-fail [Concordant Crossroads,Priest of Titania,]
+[chain] t2 pool=2 hand=5 ef-walk-fail: Concordant Crossroads + Priest of Titania
+[dbgmulti] t2 n=3 reject=1 mana_ok=0 cost=5 why=ef-walk-fail [Leaf-Crowned Visionary,Concordant Crossroads,Priest of Titania,]
+[chain] t2 pool=2 hand=5 ef-walk-fail: Leaf-Crowned Visionary + Concordant Crossroads + Priest of Titania
+[dbgmulti] t2 n=2 reject=1 mana_ok=0 cost=5 why=ef-no-interact [Elvish Archdruid,Priest of Titania,]
+[chain] t2 pool=2 hand=5 ef-no-interact: Elvish Archdruid + Priest of Titania

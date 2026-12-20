@@ -1,0 +1,17 @@
+{
+ "E1 same-plan haste grant (Concordant Crossroads cast in the plan funds hasted dorks)": {
+   "Elves": [1552349,1552483,1552485,1552577,1552714,1552765,1552790,1552825,1552899,1552945,1553015,1553031,1553205,1553331,1553360,1553383,1553405,1553418,1553483,1553496,1553682,1553779,1553793,1553887,1553963,1553965,1553982],
+   "Fungus": [1553947]},
+ "E2 board haste lord, scaled dork counts same-plan Elves (Priest/Archdruid yield)": {
+   "Elves": [1552127,1552194,1552837,1553151,1553338,1553711,1553722,1553925,1553941]},
+ "L1 same-plan lifegain grows Accomplished Alchemist (Nourish/Feed/Weather then Stroke + Staff/Umbra loop)": {
+   "AccomplishedAlchemist": [1552264,1552392,1552419,1552537,1552545,1552654,1552736,1552884,1553037,1553248,1553308,1553371,1553444,1553540]},
+ "S1 scaled land as a colour filter (Baldur's Gate fed mode at N < feed+1)": {
+   "MazesEnd": [1552406]},
+ "R1 EDF: ETB-untap refund (Drake/Cloud) spent on draw activations / held for the combo turn": {
+   "EldraziDisplacerFlicker": [1552548,1552771,1552850,1552887,1553528,1553750]},
+ "X1 line choice with gates complete at native's decisions (oracle clean)": {
+   "Bruna": [1552828,1553535,1553578], "MerfolkTurns": [1552086,1553386], "TreasureHunt": [1553335]},
+ "X2 other / unexplained": {
+   "AccomplishedAlchemist": [1552608], "BloodSun": [1552131]}
+}
