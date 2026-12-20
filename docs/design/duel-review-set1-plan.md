@@ -203,3 +203,6 @@ viewer from the primary checkout once everything has landed there, and give the 
   sources (board + lands in hand + what the remaining fetches can still reach, one land per turn) can pay the colours
   SIMULTANEOUSLY when the hand's spells need them (e.g. Wave's {W}{W} plus a {G} spell the same turn), using the same
   simultaneous pip matching the goldfish fetch rank already does; otherwise take the dual now.
+  USER addendum: *"In decks with more than 2 colours you much more often need to get multiple shocks taking 6 or more
+  damage."* -> the deferral must not starve a 3+ colour deck: with basics covering one colour each, the simultaneous-need
+  check will usually demand the duals there, and that is the intended outcome (DUEL-FETCH mostly bites on 2-colour decks).
