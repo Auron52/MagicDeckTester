@@ -43,8 +43,51 @@ Research agents (no builds), drafts in `logs/greenstompy/drafts/`:
 7. Overwhelming Stampede
 8. Mosswort Bridge
 
-Integration (serial, one agent) follows; the build waits for the box.
+Integration (serial) follows; the build waits for the box.
+
+### Research results (2026-12-20, drafts in `logs/greenstompy/drafts/*.md`, gitignored)
+
+| card(s) | tier | shape |
+|---|---|---|
+| Gigantosaurus, Kalonian Tusker, Leatherback Baloth | 1 | `vanilla_creature` |
+| Silvos, Thrun | 1 | `vanilla_creature`; Thrun `cant_be_countered`; hexproof is opponent-only in every reader |
+| Primalcrux | 2 | `pt_equals_devotion_color: "G"` in DynamicBasePower/Toughness (chroma == devotion here); EvalCard; same-plan attack projection term |
+| Overwhelming Stampede | 2 | `resolve_team_pump_greatest_power` (+ trample tag); X once at resolution; projection + EvalCard branches |
+| Indrik Stomphowler | 2 | `etb_destroy_artifact_enchantment`: searched `DA<n>` target variants (incl. a same-plan cast artifact/enchantment), shared DestroyRemove/FireTogether path; second main ON for it |
+| Rancor (existing) | 2 | NEW `to_graveyard_from_battlefield_return_to_hand` — never modelled before; may move Auras / Modern Auras GT (a play change) |
+| Forgotten Ancient | 3 | any-spell cast trigger (+1 counter, always taken: sound); searched upkeep move with sound folds (all-to-one or keep; non-Hydra recipients only when Stampede can resolve this turn; exact Hydra counts while Bridge holds a card; move before Hydra doubling) |
+| Garruk, Caller of Beasts | 3 | +1 / −3 (green creature name per variant) / −7 emblem (Karametra-style pin); post-put continuation key so Stampede can follow a −3 |
+| Mosswort Bridge | 3 | hideaway 4 (searched exile pick, Scepter linked-card field), activation offered only when playable; free Aura host variants; re-solve after activation |
+
+Cross-card items the integrator must handle:
+- `DuplicateCastHasUpside` must see Forgotten Ancient and the Garruk emblem (a 2nd Thrun cast).
+- Mosswort Bridge's free play and Garruk's emblem must call `FireOnCastTriggers` where the
+  play is a cast; Stampede reads X after cast triggers (Forgotten Ancient's counter counts).
+- Greaves host score ranks by printed power: a fresh Primalcrux is never offered Greaves
+  (DEFECT; the fix also moves Adeline, Dungrove, Treefolk — play change).
+- Garruk −3 putting Indrik needs the same `DA` target variants.
+- Pay with a doomed land-aura host first (mana solver, not a search branch).
+- Upkeep trigger order comment in the Hydra doubling helper becomes false.
+
+Pre-existing defects found (not Green Stompy's): Acidic Slime / Shriekmaw choose an own-side
+target without searching it (`ResolveEtbDestroyMandatory`, a no-greedy violation); Slime's
+resolver skips the leave hook.
+
+### PROVISIONAL deferrals (USER sign-off pending)
+1. Silvos {G} / Thrun {1}{G} regenerate not modelled (no destruction event exists; Krosan
+   Warchief precedent 2026-11-22).
+2. Trample inert: Silvos, Primalcrux, Overwhelming Stampede (no blocks).
+3. Rancor's return not hooked for sacrifice / library / stack routes (unreachable today).
+4. Garruk +1 bottom order not searched (unreachable within 8 turns; Dig Through Time precedent).
+5. Garruk emblem fail-to-find offered to the human only (Chord of Calling precedent).
+6. Mosswort Bridge activation offered in our main phase only; face-down visibility unmodelled.
+
+### Open USER questions
+- Cast order: Overwhelming Stampede after creatures and Rancor (default: yes, rank 24).
+- Value-leaf / keep-model features read printed power (Primalcrux reads 0, as Adeline etc.
+  already do); fixing changes every leaf's inputs — decide before a Green Stompy value leaf.
 
 ## Checkpoint
 
 - 2026-12-20 ~06:00 UTC: Stage 1 done; Stage 2 research fan-out launched.
+- 2026-12-20 ~07:00 UTC: all 8 research drafts in; serial integration starting (edits only, no build).
