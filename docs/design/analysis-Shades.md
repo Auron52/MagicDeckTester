@@ -44,6 +44,20 @@ Exsanguinate; Nirkana's {B}: +1/+1 is a second mana sink; extort drains per spel
   new + SOLVE_CHARGE W=16, new + W=4. Output build/scratch/shades/playbatch/ab5.{out,err}, DONE marker ab5.DONE;
   analysis logs/shades/playbatch/abstat.py. Next: slower games (kept hand fixed for the fold), smoke + regression
   --deck=shades,shades2hg, d8 b0 on every slower game, accept GT.
+- 2026-12-20 21:10 UTC (coordinator): POOLED LADDER COMPARISON DONE (one `mtg --batch`, 112 jobs / 56,000 games, 12
+  workers 12/12, Release binary of b4e368a4e = `_prgw` default; d5, profile + keep table, max_turns 8; E.8's seeds
+  7705000.. x8 + FRESH 32005000.. x8, 500 games each; spec logs/shades/ladder/mk.py, report logs/shades/ladder/report.txt,
+  scratch build/scratch/shades/ladder/). Paired vs live, net turns (earlier/later), units / live; pooled 8000 games:
+  sparse -4 (7/3) 0.973x | sparse `_xrgw` 0 (7/7) 0.977x | sparse aspiration-off 0 (0/0, = live) 0.999x |
+  emul -22 (56/33) 1.060x | sparse b22 -22 (26/5) 1.024x | sparse b24 -29 (36/8) 1.071x. Halves: sparse -4 on E.8 seeds
+  (5/1), 0 on fresh (2/2). `_prgw` turns E.8's net +1 into -4 (s7715000 gi91 recovered).
+  d8 b0 recovery of every slower sparse/b22/b24 game (8 distinct): 6 recover; s32005000 gi88 (live T6, sparse T7) and
+  s7705000 gi122 (live T5, b24 T6) do NOT -- but LIVE at d8 b0 is ALSO T7 / T6 (single-game repro, d5 b20 reproduces
+  the batch): the deeper unbounded search is worse than d5 b20 on both games for every arm, so the live turn is a
+  budgeted tie-break outcome, not a ladder loss. Owed: root-cause why d8 b0 < d5 b20 on those two games (likely the
+  no-win tie-break, docs/design/shades-t1-nowin-tiebreak.md). USER decisions: (a) sparse at 20 ms (better AND cheaper:
+  -4 at 0.973x; gi88 the one non-recovered later game, which live's own d8 b0 shares); (b) a budget setting (b22 dominates
+  emul: same -22 at 1.024x vs 1.060x and 5 later vs 33; b24 -29 at 1.071x) -- a settings trade. Defaults: unchanged.
 - 2026-12-20 03:40 UTC (coordinator): E.8 RESIDUAL LOSER ROOT-CAUSED (agent; replays on the frozen PGO binary, src
   9e8274ee = cc705f267; traces logs/shades/e8/traces/, raw + variant arms build/scratch/shades/e8/). All 5 moved games
   reproduce; all 3 slower recover at d8 b0 (gi216 T4, gi91 T5, gi117 T5 = live). Two mechanisms, both from the sparse
