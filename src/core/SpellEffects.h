@@ -13503,7 +13503,8 @@ inline thread_local std::vector<PendingSelfBounce> g_pending_self_bounces;
 // `instance` = the enter-trigger instance (g_etb_instance; Panharmonicon) -- the drain's de-duplication is per
 // (source, instance), so a doubled Brinelin trigger is not dropped as a duplicate record.
 // `choose_one` (Flicker int#4): an Aether Channeler modal enter trigger (FireEtbChooseOneInstance) instead of Brinelin's.
-struct PendingEtbBounce { int controller; int src_number; const CardDefinition* src; int instance = 0; bool choose_one = false; };
+struct PendingEtbBounce { int controller; int src_number; const CardDefinition* src; int instance = 0; bool choose_one = false;
+                          int instances = 1; };   // instances: the entry's EnterTriggerCount (Channeler draw-twin fold)
 inline thread_local std::vector<PendingEtbBounce> g_pending_etb_bounces;
 
 // Marit Lage's Slumber clause 1: "Whenever Marit Lage's Slumber or another snow permanent you
@@ -16337,7 +16338,8 @@ inline void FireOwnEtbTriggersBody(GameState& state, int controller, int entered
     if (p.etb_choose_one)
     {
         g_pending_etb_bounces.push_back(
-            PendingEtbBounce{ controller, state.battlefield[entered_index].card.m_number, def, g_etb_instance, true });
+            PendingEtbBounce{ controller, state.battlefield[entered_index].card.m_number, def, g_etb_instance, true,
+                              g_etb_instances });
     }
 
     // SAGA (CR 714.2a): record the enter so the first lore counter -- and therefore chapter I --
@@ -41879,6 +41881,47 @@ inline void ApplyBlink(GameState& state, int controller, int source_id, int targ
                        permanents_ok ? BlinkFilter::Permanent : BlinkFilter::Creature);
 }
 
+// ---- THE CHANNELER DRAW-TWIN DOMINANCE (Flicker perf 7; MTG_FLICKER_CHANNELER_DRAW_FOLD, per-job heurarm, DEFAULT ON) --
+// USER 2026-12-20, verbatim: "Note that Aether Channeler flicker choosing draw should also be prioritized under the
+// walls. This is because walls have no ability to attack, so they are easier to flicker at any time." / "So that would
+// be a dominated option as well." THE ARGUMENT: a clean draw wall (Wall of Blossoms / Omens: a fungible creature whose
+// one own-benefit behaviour is drawing N) flickered instead of an Aether Channeler that would choose "draw N" leaves both
+// creatures on the battlefield and puts the same cards in hand (the same library top, the same count: a creature-ETB
+// doubler doubles both); the Channeler keeps its attack (a precombat Venser +2), its blue devotion and anything attached
+// or counted on it. So the Channeler-draw line is never better than the wall line, and it is dropped wherever the wall
+// line is offered at the same decision. Channeler's OTHER modes (the Bird for a damage breakpoint, the item 29 bounce)
+// are different value and are never touched. Only the DRAW mode, and only the all-draw combination under a doubler
+// (draw+Bird / Bird+Bird are not the wall's outcome).
+inline bool ChannelerDrawFoldOn() { return heurarm::Flag(heurarm::FLICKER_CHANNELER_DRAW_FOLD, true); }
+// `q` is a clean draw wall drawing `draw_count`: the draw-twin of a Channeler's draw mode.
+inline bool CleanDrawWallOf(const Permanent& q, int draw_count)
+{
+    if (q.def_absent || q.is_token || !q.counters.empty() || !q.card.IsCreature()) { return false; }
+    const CardDefinition* d = CardDatabase::Instance().LookupCached(q.card);
+    return d != nullptr && d->blink_fungible_sig != 0 && d->params.etb_self_draw == draw_count
+        && !d->params.etb_choose_one && d->params.etb_self_lifegain == 0 && d->params.ltb_self_creates_tokens == 0
+        && !d->params.etb_destroy_artifact_enchantment_land && !d->params.etb_bounce_opp_creature
+        && d->params.creature_exiled_self_counters == 0;
+}
+// Venser +2 (the exile half, below): is `leaving` a draw-mode Channeler whose +2 had a clean draw wall of ours as an
+// alternative legal target (owned and controlled by `controller`, still on the battlefield)? Venser's own menu never
+// drops a clean wall (tier 1; the identity fold keeps one per class), so "+2 the wall" was offered beside it.
+inline bool VenserExileDrawTwin(const GameState& state, int controller, const Permanent& leaving)
+{
+    if (!ChannelerDrawFoldOn() || DecisionUnpruned(UnprunedGate::BlinkFungible) || HumanPlayActive()) { return false; }
+    if (leaving.def_absent || leaving.is_token || !leaving.card.IsCreature()) { return false; }
+    const CardDefinition* cd = CardDatabase::Instance().LookupCached(leaving.card);
+    if (cd == nullptr || !cd->params.etb_choose_one || cd->params.etb_choose_draw <= 0) { return false; }
+    for (const Permanent& q : state.battlefield)
+    {
+        if (q.card.m_number == leaving.card.m_number || q.owner_index != controller || q.controller_index != controller)
+        { continue; }
+        if (CreatureHasShroud(q, state, nullptr)) { continue; }
+        if (CleanDrawWallOf(q, cd->params.etb_choose_draw)) { return true; }
+    }
+    return false;
+}
+
 // ==== VENSER, THE SOJOURNER +2 (Flicker int#3, 2026-12-18) =========================================================
 // "Exile target permanent you own. Return it to the battlefield under your control at the beginning of the next end
 // step." The EXILE half, now: the target leaves (CR 400.7: the returning card is a new object) --
@@ -41926,7 +41969,10 @@ inline bool ExileOwnPermanentUntilEndStep(GameState& state, int controller, int 
     RefreshReconfigureCreatures(state);
     SweepOrphanedAuras(state);
     if (!leaving.is_token)
-    { state.exiled_until_end_step.push_back(GameState::EndStepReturn{ raw, leaving.owner_index, controller }); }
+    {
+        state.exiled_until_end_step.push_back(GameState::EndStepReturn{ raw, leaving.owner_index, controller,
+                                                                        VenserExileDrawTwin(state, controller, leaving) });
+    }
     return true;
 }
 
@@ -42026,6 +42072,23 @@ struct EndStepChoiceCtx
     int          etb_next = 0;
     bool         silent = false;
     int          draw_twin = 0;   // the draw-twin fold: m_number of the blinked entrant whose draw mode is a wall's twin
+    // THE CHANNELER DRAW-TWIN FOLD, perf 7 (MTG_FLICKER_CHANNELER_DRAW_FOLD): Venser returns carrying the mark
+    // (EndStepReturn::draw_twin), the instance being drained (DrainPendingEtbBounces), and the draws the current
+    // draw-twin entry's earlier instances chose (a creature-ETB doubler: only the ALL-draw combination is dropped).
+    int          venser_twin[4] = { 0, 0, 0, 0 };
+    int          venser_twin_n = 0;
+    int          cur_instance = 0;
+    int          cur_instances = 1;
+    int          twin_src = 0;
+    int          twin_draws = 0;
+    int          prev_pick = 0;   // the current entry's previous instance's pick (the instance order fold), 0 = none
+    bool IsDrawTwin(int src) const
+    {
+        if (src == 0) { return false; }
+        if (draw_twin == src) { return true; }
+        for (int i = 0; i < venser_twin_n; ++i) { if (venser_twin[i] == src) { return true; } }
+        return false;
+    }
 };
 inline thread_local EndStepChoiceCtx* t_endstep_choice_ctx = nullptr;
 // Venser, the Sojourner's delayed "return it to the battlefield under your control at the beginning of the next end
@@ -42157,6 +42220,34 @@ inline bool EndStepBlinkCommutes(const Permanent& q, const CardDefinition* d)
     return true;
 }
 inline constexpr char kEndStepBlinkDeclineKey[] = "\x7f";
+// THE LOW-VALUE FLICKER CLASSES (MTG_FLICKER_LOWVALUE_FOLD; Flicker perf 7; USER 2026-12-20 "Because we can remove
+// duplicate or dominated options."). 1 = VALUE-EMPTY: a clean (no counters, nothing attached, not a token, not animated)
+// low-tier creature (blink_value_class 1: no own-benefit enter / leave) that is NOT a blink source itself (a blinker's
+// "other" would make two members unequal) and whose own enter does nothing now -- Birds of Paradise (returns untapped at
+// the end step: no end-step mana sink in this list), Reflector Mage with no opponent creature to bounce. Blinked at the
+// end step, every member only feeds an exile watcher (Soulherder) the same counter and returns a new object that can
+// attack next turn (CR 302.6), so they are ONE identity class (the "~G" key; still takeable twice by two triggers).
+// 2 = Reflector Mage WITH an opponent creature to bounce: a value-empty blink plus a bounce that never hurts us against
+// the passive goldfish opponent -- it DOMINATES class 1, which is dropped while one is offered. Its fungible key sorts
+// before "~G", so the canonical multiset order is "Mage first", the order in which class 1 is still offered later.
+inline int FlickerLowValueKind(const GameState& s, const Permanent& q, const CardDefinition* d, bool attached,
+                               int& opp_target)
+{
+    if (d == nullptr || q.def_absent || !q.card.IsCreature() || q.is_token || q.is_animated || !q.counters.empty()
+        || attached || d->blink_value_class != 1 || d->params.endstep_blink_target != 0 || d->params.creature_requires_devotion)
+    { return 0; }
+    if (!d->params.etb_bounce_opp_creature) { return 1; }
+    if (opp_target < 0)
+    {
+        opp_target = 0;
+        for (const Permanent& o : s.battlefield)
+        {
+            if (o.controller_index == q.controller_index || !(o.card.IsCreature() || o.is_animated)) { continue; }
+            if (SpellCanTargetPermanent(s, q.controller_index, o)) { opp_target = 1; break; }
+        }
+    }
+    return opp_target ? 2 : 1;
+}
 // ONE trigger's option list (class representatives' m_numbers + kEndStepBlinkDeclineOption), in rank order.
 // `prior` (the multiset fold): the canonical key of each EARLIER ordinal's choice ("" = unconstrained: a non-commuting
 // choice; kEndStepBlinkDeclineKey = declined). `keys_out`: each returned option's canonical key (what the caller records
@@ -42211,7 +42302,11 @@ inline std::vector<int> EndStepBlinkOptions(const GameState& s, const EndStepBli
         }
     }
     const bool need_okey = read_later || pk_ptr != nullptr;
-    struct Rep { int num; int tier; int mv; std::string key; bool commutes; };
+    const bool twin_order = need_okey && ChannelerDrawFoldOn();
+    struct Rep { int num; int tier; int mv; std::string key; bool commutes; signed char low = 0; };   // low: 1 empty, 2 Mage w/ target
+    // THE LOW-VALUE FOLDS (MTG_FLICKER_LOWVALUE_FOLD, perf 7, DEFAULT ON, sound): see FlickerLowValueKind.
+    const bool lowvalue_on = !DecisionUnpruned(UnprunedGate::BlinkFungible) && heurarm::Flag(heurarm::FLICKER_LOWVALUE_FOLD, true);
+    int opp_target = -1;   // lazily: can a Reflector Mage's enter bounce reach an opponent creature?
     std::vector<Rep> reps;
     std::vector<std::string> seen;
     int watcher = -1;   // lazily: is an enter watcher on the battlefield?
@@ -42249,19 +42344,43 @@ inline std::vector<int> EndStepBlinkOptions(const GameState& s, const EndStepBli
                 for (int h = 0; h < 16; ++h) { key[static_cast<std::size_t>(2 + h)] = kHex[(sig >> (60 - 4 * h)) & 0xFu]; }
             }
         }
+        signed char low = 0;
+        if (lowvalue_on && watcher <= 0)
+        {
+            if (watcher < 0)
+            {
+                watcher = 0;
+                for (const Permanent& w : s.battlefield)
+                {
+                    if (w.def_absent) { continue; }
+                    const CardDefinition* wd = CardDatabase::Instance().LookupCached(w.card);
+                    if (wd != nullptr && wd->enter_watcher) { watcher = 1; break; }
+                }
+            }
+            if (watcher == 0)
+            {
+                low = static_cast<signed char>(FlickerLowValueKind(s, q, d, attached, opp_target));
+                if (low == 1) { key.assign("~G"); }   // the value-empty identity class
+            }
+        }
         if (key.empty()) { key = SacReadinessBaseKey(s, q); }
         if (std::find(seen.begin(), seen.end(), key) != seen.end()) { continue; }   // the IDENTITY fold
         std::string okey;
         if (need_okey)
         {
-            okey.reserve(key.size() + 2);
-            okey.push_back(static_cast<char>('0' + FlickerStaticTier(q, d)));
+            okey.reserve(key.size() + 3);
+            // A token sorts after every card under the paying-token dominance (DecisionProvider::EndStepBlinkOptions).
+            okey.push_back(q.is_token && lowvalue_on ? '8' : static_cast<char>('0' + FlickerStaticTier(q, d)));
+            // The Channeler draw-twin fold's order sub-byte (MTG_FLICKER_CHANNELER_DRAW_FOLD): a draw-mode
+            // etb_choose_one creature sorts AFTER every other class of its tier, so the canonical order of a multiset
+            // holding a wall and a Channeler is "wall first" -- the order in which the Channeler's draw is still offered.
+            if (twin_order) { okey.push_back(d != nullptr && d->params.etb_choose_one && d->params.etb_choose_draw > 0 ? '1' : '0'); }
             okey.push_back('|');
             okey.append(key);
         }
         seen.push_back(std::move(key));
         reps.push_back(Rep{ q.card.m_number, clean ? 0 : 2, q.card.m_mana_cost.ManaValue(), std::move(okey),
-                            EndStepBlinkCommutes(q, d) });
+                            EndStepBlinkCommutes(q, d), low });
     }
     std::stable_sort(reps.begin(), reps.end(), [](const Rep& a, const Rep& b)
     { return a.tier != b.tier ? a.tier < b.tier : (a.tier == 0 && a.mv > b.mv); });
@@ -42281,6 +42400,19 @@ inline std::vector<int> EndStepBlinkOptions(const GameState& s, const EndStepBli
         if (!pv.empty()) { opts.swap(pv); }
     }
     auto rep_of = [&reps](int num) -> const Rep* { for (const Rep& r : reps) { if (r.num == num) { return &r; } } return nullptr; };
+    // THE LOW-VALUE DOMINANCE (FlickerLowValueKind 2 over 1): after the tiers, a value-empty option is dropped while a
+    // Reflector Mage with a target is offered at the same ordinal.
+    if (lowvalue_on && opts.size() > 2)
+    {
+        bool mage = false;
+        for (int o : opts) { const Rep* r = o == kDecline ? nullptr : rep_of(o); if (r != nullptr && r->low == 2) { mage = true; break; } }
+        if (mage)
+        {
+            std::vector<int> kept;
+            for (int o : opts) { const Rep* r = o == kDecline ? nullptr : rep_of(o); if (r == nullptr || r->low != 1) { kept.push_back(o); } }
+            opts.swap(kept);
+        }
+    }
     // THE MULTISET FOLD (pk_ptr: the nearest earlier interchangeable ordinal's non-empty key, found above).
     if (pk_ptr != nullptr && opts.size() > 1)
     {
@@ -42421,18 +42553,20 @@ inline void ApplyEndStepBlinkChoice(GameState& s, const EndStepBlinkSnapshot& sn
         DrainPendingEtbBounces(s);
     }
 }
-// The draw-twin fold's test (see EtbChooseOneOptions): `choice` is a clean etb_choose_one creature with a draw mode,
-// its enter trigger fires once (no creature-ETB doubler), and `opts` (this trigger's list) also offers a clean draw wall
-// -- a fungible creature whose one own-benefit behaviour is drawing the same count.
+// The draw-twin fold's test (see EtbChooseOneOptions): `choice` is an etb_choose_one creature with a draw mode, its
+// enter trigger fires once (no creature-ETB doubler; with MTG_FLICKER_CHANNELER_DRAW_FOLD a doubler is allowed: the
+// all-draw combination is the one dropped), and `opts` (this trigger's list) also offers a clean draw wall -- a fungible
+// creature whose one own-benefit behaviour is drawing the same count (CleanDrawWallOf).
 inline bool EndStepBlinkDrawTwin(const GameState& s, const std::vector<int>& opts, int choice)
 {
     if (choice == DecisionProvider::kEndStepBlinkDeclineOption || DecisionUnpruned(UnprunedGate::BlinkFungible)) { return false; }
+    const bool doubler_ok = ChannelerDrawFoldOn();
     const Permanent* ch = nullptr;
     for (const Permanent& q : s.battlefield)
     {
         if (q.def_absent) { continue; }
         const CardDefinition* d = CardDatabase::Instance().LookupCached(q.card);
-        if (d != nullptr && (d->params.enter_trigger_doubler_mask & kEnterDoublerCreature) != 0
+        if (!doubler_ok && d != nullptr && (d->params.enter_trigger_doubler_mask & kEnterDoublerCreature) != 0
             && q.controller_index == s.active_player_index) { return false; }
         if (q.card.m_number == choice) { ch = &q; }
     }
@@ -42445,13 +42579,7 @@ inline bool EndStepBlinkDrawTwin(const GameState& s, const std::vector<int>& opt
         for (const Permanent& q : s.battlefield)
         {
             if (q.card.m_number != o) { continue; }
-            if (q.def_absent || q.is_token || !q.counters.empty() || !q.card.IsCreature()) { break; }
-            const CardDefinition* d = CardDatabase::Instance().LookupCached(q.card);
-            if (d != nullptr && d->blink_fungible_sig != 0 && d->params.etb_self_draw == cd->params.etb_choose_draw
-                && !d->params.etb_choose_one && d->params.etb_self_lifegain == 0 && d->params.ltb_self_creates_tokens == 0
-                && !d->params.etb_destroy_artifact_enchantment_land && !d->params.etb_bounce_opp_creature
-                && d->params.creature_exiled_self_counters == 0)
-            { return true; }
+            if (CleanDrawWallOf(q, cd->params.etb_choose_draw)) { return true; }
             break;
         }
     }
@@ -42476,6 +42604,7 @@ inline void PerformEndStepBlinks(GameState& state, const EndStepBlinkSnapshot& s
     // either way). No-op (one empty() test) for every deck without Venser.
     PerformEndStepVenserReturns(state);
     DrainPendingEtbBounces(state);   // a returned permanent's recorded enter choices (Channeler); empty check otherwise
+    ctx.venser_twin_n = 0;           // the Venser draw-twin marks apply to those returns only
     if (snap.empty()) { return; }
     const int me = state.active_player_index;
     std::vector<int> blinked;
@@ -42532,9 +42661,16 @@ inline void PerformEndStepBlinks(GameState& state, const EndStepBlinkSnapshot& s
                 break;
             }
         }
-        // Only at the LAST ordinal: there the wall stands in for this choice with nothing after it, so the substituted
-        // sequence is one the multiset fold keeps (earlier, the wall may be needed by a later ordinal).
-        ctx.draw_twin = j + 1 == snap.src.size() && EndStepBlinkDrawTwin(state, opts, choice) ? choice : 0;
+        // Perf 3: only at the LAST ordinal (there the wall stands in for this choice with nothing after it). Perf 7
+        // (MTG_FLICKER_CHANNELER_DRAW_FOLD, DEFAULT ON): at EVERY ordinal whose list offers an unused wall. Why every
+        // sequence stays reachable: a sequence with "Channeler draws" at ordinal j while wall W is offered at j maps to
+        // one with W at j -- (i) W is not blinked later: swap in W (same state up to the Channeler/wall roles, above);
+        // (ii) W is blinked at a later ordinal k: swap the two (W at j, Channeler draws at k). At k, W is used, so the
+        // draw mode is offered unless ANOTHER unused wall is (then repeat with it; walls are finite). The multiset fold
+        // keeps "W first, Channeler later" because the canonical key puts a draw-mode Channeler AFTER every other class
+        // of its tier (EndStepBlinkOptions' order sub-byte). Hence 2 flickers + 1 wall still reach {wall, Channeler draws}.
+        const bool twin_any = ChannelerDrawFoldOn();
+        ctx.draw_twin = (twin_any || j + 1 == snap.src.size()) && EndStepBlinkDrawTwin(state, opts, choice) ? choice : 0;
         ApplyEndStepBlinkChoice(state, snap, j, choice, blinked);
         ctx.draw_twin = 0;
     }
@@ -59565,6 +59701,16 @@ inline void PerformEndStepVenserReturns(GameState& state)
     if (state.exiled_until_end_step.empty()) { return; }
     std::vector<GameState::EndStepReturn> due;
     due.swap(state.exiled_until_end_step);
+    // The Channeler draw-twin marks (EndStepReturn::draw_twin, set at the +2): the returned Channeler's draw mode is
+    // the +2-on-the-wall line's twin. Read by EtbChooseOneOptions while the end-step context drains the returns.
+    if (t_endstep_choice_ctx != nullptr)
+    {
+        for (const GameState::EndStepReturn& r : due)
+        {
+            if (r.draw_twin && t_endstep_choice_ctx->venser_twin_n < 4)
+            { t_endstep_choice_ctx->venser_twin[t_endstep_choice_ctx->venser_twin_n++] = r.card.m_number; }
+        }
+    }
     for (const GameState::EndStepReturn& r : due)
     {
         const CardDefinition* d = CardDatabase::Instance().LookupCached(r.card);
@@ -69417,10 +69563,30 @@ inline void EtbChooseOneOptions(const GameState& s, int controller, int src_numb
     // trigger also offered a draw wall of the same count (PerformEndStepBlinks sets draw_twin) reaches, with the draw
     // mode, exactly the state blinking the wall reaches -- both stay on the battlefield and the hand gains the same
     // card -- so the draw mode is dropped here and the trigger's wall option carries that line. One instance only.
-    if (fold && t_endstep_choice_ctx != nullptr && t_endstep_choice_ctx->draw_twin == src_number && opts.size() > 1)
+    // Perf 7 (MTG_FLICKER_CHANNELER_DRAW_FOLD, DEFAULT ON): also a Venser +2 return marked EndStepReturn::draw_twin,
+    // and under a creature-ETB doubler only the LAST instance of the entry, and only when every earlier instance drew
+    // (the all-draw combination is the wall's outcome; draw+Bird and Bird+Bird are not dropped).
+    if (fold && t_endstep_choice_ctx != nullptr && opts.size() > 1)
     {
-        const auto it = std::find(opts.begin(), opts.end(), kEtbChooseDraw);
-        if (it != opts.end()) { opts.erase(it); }
+        const EndStepChoiceCtx& c = *t_endstep_choice_ctx;
+        bool drop = false;
+        if (!ChannelerDrawFoldOn()) { drop = c.draw_twin == src_number; }
+        else if (c.IsDrawTwin(src_number))
+        {
+            const int earlier_draws = c.twin_src == src_number ? c.twin_draws : 0;
+            drop = c.cur_instance >= c.cur_instances - 1 && earlier_draws >= c.cur_instances - 1;
+        }
+        // THE INSTANCE ORDER FOLD (perf 7, same flag; an IDENTITY): under a creature-ETB doubler the entry's instances
+        // resolve one after another, and "Bird, then draw" reaches exactly the state "draw, then Bird" does (the token
+        // and the card are independent; nothing of ours reads either in between), so after a Bird instance the draw
+        // mode is not offered again -- the draw-first order carries that multiset. Bounce picks are not folded.
+        if (!drop && ChannelerDrawFoldOn() && c.cur_instance > 0 && c.twin_src == src_number && c.prev_pick == kEtbChooseToken)
+        { drop = true; }
+        if (drop)
+        {
+            const auto it = std::find(opts.begin(), opts.end(), kEtbChooseDraw);
+            if (it != opts.end()) { opts.erase(it); }
+        }
     }
 }
 inline void FireEtbChooseOneInstance(GameState& state, int controller, int src_number, const CardDefinition& src)
@@ -69429,6 +69595,12 @@ inline void FireEtbChooseOneInstance(GameState& state, int controller, int src_n
     const std::string name = src.card.m_name.str();
     const bool human = g_play_attack_mode_chooser != nullptr && !g_tap_speculating;
     std::vector<int> opts;
+    if (t_endstep_choice_ctx != nullptr && t_endstep_choice_ctx->cur_instance == 0)
+    {   // a new entry
+        t_endstep_choice_ctx->twin_src = src_number;
+        t_endstep_choice_ctx->twin_draws = 0;
+        t_endstep_choice_ctx->prev_pick = 0;
+    }
     EtbChooseOneOptions(state, controller, src_number, src, /*fold=*/!human, opts);
     if (opts.empty()) { return; }
     int rank = 0;
@@ -69445,6 +69617,8 @@ inline void FireEtbChooseOneInstance(GameState& state, int controller, int src_n
         { EtbChooseOverflowWarn(state, "main-phase instance past the cast-trigger tuple's storage"); }
     }
     int pick = opts[static_cast<std::size_t>(std::min<int>(std::max(0, rank), static_cast<int>(opts.size()) - 1))];
+    struct PrevPick { int& pick; ~PrevPick() { if (t_endstep_choice_ctx != nullptr) { t_endstep_choice_ctx->prev_pick = pick; } } }
+        prev_pick_note{ pick };   // the instance order fold's record (every exit below)
     if (human)
     {
         // HUMAN PLAY: the mode (attack_mode, trigger "etb": 0 Bird / 1 bounce / 2 draw), then the bounce target over the
@@ -69481,6 +69655,8 @@ inline void FireEtbChooseOneInstance(GameState& state, int controller, int src_n
     }
     if (pick == kEtbChooseDraw)
     {
+        if (t_endstep_choice_ctx != nullptr && t_endstep_choice_ctx->twin_src == src_number)
+        { ++t_endstep_choice_ctx->twin_draws; }   // the draw-twin fold's all-draw tracking (EtbChooseOneOptions)
         if (g_play_event_sink && !g_tap_speculating)
         { EmitPlayEvent(state.turn_number, "etb_mode", name + " -- chose: draw " + std::to_string(p.etb_choose_draw)); }
         TriggeredDraw(state, controller, p.etb_choose_draw, /*sink_skips_speculation=*/true);
@@ -69536,7 +69712,13 @@ inline void DrainPendingEtbBounces(GameState& state)
         }
         if (!live) { continue; }
         done.emplace_back(b.src_number, b.instance);
-        if (b.choose_one) { FireEtbChooseOneInstance(state, b.controller, b.src_number, *b.src); continue; }
+        if (b.choose_one)
+        {
+            if (t_endstep_choice_ctx != nullptr)
+            { t_endstep_choice_ctx->cur_instance = b.instance; t_endstep_choice_ctx->cur_instances = b.instances; }
+            FireEtbChooseOneInstance(state, b.controller, b.src_number, *b.src);
+            continue;
+        }
         FireBounceTriggerInstance(state, b.controller, *b.src, "enters");
     }
 }

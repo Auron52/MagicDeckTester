@@ -447,6 +447,10 @@ struct GameState
         Card card;              // the exiled card (its per-copy m_number survives the round trip, the blink convention)
         int  owner      = 0;
         int  controller = 0;    // "under your control": Venser's controller
+        // The Channeler draw-twin fold (MTG_FLICKER_CHANNELER_DRAW_FOLD, Flicker perf 7): set when the exiled card is
+        // an etb_choose_one creature with a draw mode and a clean draw wall of the same count was a legal target of the
+        // same +2 -- its return then drops the all-draw choice (the +2 on the wall reaches it). Keyed when set.
+        bool draw_twin  = false;
         bool operator==(const EndStepReturn&) const = default;
     };
     std::vector<EndStepReturn> exiled_until_end_step;

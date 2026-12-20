@@ -10566,6 +10566,35 @@ void DecisionProvider::EndStepBlinkOptions(const GameState& s, int controller, i
     const bool watcher_first = later_triggers > 0
                             && (FlickerWatcherFirstOn() || heurarm::Flag(heurarm::FLICKER_ARM_H, true));
     int best = 99;
+    // THE PAYING-TOKEN DOMINANCE (MTG_FLICKER_LOWVALUE_FOLD, Flicker perf 7, sound, DEFAULT ON; USER 2026-12-20 "We
+    // should also remove dominated cases."): a TOKEN whose exile pays (an exile watcher's counter) ceases to exist, so
+    // its blink is "the counter, minus the token". A clean NONTOKEN creature whose blink is never worse than nothing --
+    // blink_value_class 0 (an own-benefit enter / leave: a wall's draw, Channeler's Bird or draw, Thragtusk) or 1 (none:
+    // Birds, Reflector Mage, Thassa) -- gives the same counter and keeps its body, so it dominates the token. Not class 2
+    // (Acidic Slime: a forced own target when the opponent has nothing to destroy) nor 3 (a watcher resets). When such a
+    // creature is a legal option here the tokens are dropped and the tiers are computed without them (a token's tier is
+    // 1 only because it has no CardDefinition; it no longer hides a paying Birds). The canonical multiset key puts a
+    // token after every card (EndStepBlinkOptions' tier digit '8'), so "creature first, token later" stays reachable.
+    bool token_dom = false;
+    if (heurarm::Flag(heurarm::FLICKER_LOWVALUE_FOLD, true))
+    {
+        bool tok = false, dom = false;
+        for (int o : opts)
+        {
+            if (o == kEndStepBlinkDeclineOption) { continue; }
+            for (const Permanent& p : s.battlefield)
+            {
+                if (p.card.m_number != o) { continue; }
+                if (p.is_token) { tok = true; break; }
+                if (p.def_absent || !p.card.IsCreature() || p.is_animated || !p.counters.empty()
+                    || EndStepBlinkHasAttachments(s, p)) { break; }
+                const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+                if (d != nullptr && d->blink_value_class <= 1 && d->params.creature_exiled_self_counters == 0) { dom = true; }
+                break;
+            }
+        }
+        token_dom = tok && dom;
+    }
     for (std::size_t i = 0; i < opts.size(); ++i)
     {
         if (opts[i] == kEndStepBlinkDeclineOption) { continue; }
@@ -10573,6 +10602,7 @@ void DecisionProvider::EndStepBlinkOptions(const GameState& s, int controller, i
         for (const Permanent& p : s.battlefield) { if (p.card.m_number == opts[i]) { q = &p; break; } }
         if (q == nullptr) { tier[i] = 1; best = 1; continue; }
         if (FlickerTokenPointless(s, controller, *q)) { tier[i] = 99; continue; }   // THE TOKEN FOLD (above)
+        if (token_dom && q->is_token) { tier[i] = 99; continue; }   // THE PAYING-TOKEN DOMINANCE (below)
         tier[i] = FlickerTargetTier(s, controller, *q);
         pays[i] = tier[i] > 1 && FlickerLowAdmitted(s, controller, *q);
         if (tier[i] == 1 || pays[i]) { best = std::min(best, tier[i]); }
@@ -55465,7 +55495,7 @@ static void RouteSig(const GameState& s, std::vector<long long>& v)
     {
         v.push_back(0x5E7E9);
         for (const GameState::EndStepReturn& r : s.exiled_until_end_step)
-        { v.push_back(r.card.m_number); v.push_back(r.owner * 2 + r.controller); }
+        { v.push_back(r.card.m_number); v.push_back(r.owner * 2 + r.controller); if (r.draw_twin) { v.push_back(0xD7A1); } }
     }
     for (const Player& p : s.players)
     { if (p.emblem_spell_cast_exile > 0) { v.push_back(0x5E7E8); v.push_back(p.emblem_spell_cast_exile); } }

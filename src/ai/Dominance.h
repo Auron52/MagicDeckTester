@@ -1525,6 +1525,7 @@ inline DomSnap Build(const GameState& s, const DecisionProvider& prov,
                 fold(static_cast<std::uint64_t>(r.card.m_number));
                 fold(r.card.m_name_hash);
                 fold(static_cast<std::uint64_t>(r.owner) * 2 + static_cast<std::uint64_t>(r.controller));
+                if (r.draw_twin) { fold(0xD7A1ull); }   // the Channeler draw-twin fold's mark (value-gated)
             }
         }
         if (!s.phased_out_permanents.empty())

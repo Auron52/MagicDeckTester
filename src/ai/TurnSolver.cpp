@@ -38259,10 +38259,23 @@ static void VenserTargetStatsNote(const GameState& state, int me, const std::vec
 // permanents (CardDefinition::novalue_noncreature, currently a noncreature: Panharmonicon, Teleportation Circle,
 // Conjurer's Closet, Thassa below devotion): exiled until the end step each one only loses its static or its end-step
 // trigger meanwhile and re-fires nothing on return, so NOT activating is at least as good (same Slime corner).
-// NOT dropped (a real enter behaviour): Azorius Chancery (etb_bounce_land), any land with a landfall watcher of ours.
+// AZORIUS CHANCERY (a Karoo, CardParams::etb_bounce_land) IS dropped too (USER correction 2026-12-20, verbatim: "Why
+// do we want Azorius Chancery to bounce a land? That is a drawback in this deck."): it re-enters TAPPED at the end
+// step (no mana this turn, and a land returned at the end step cannot be replayed this turn); its enter trigger costs
+// us a land on the battlefield, and replaying that land costs a future land drop; nothing of ours triggers on a land
+// entering (the landfall-watcher guard below) or on a Karoo leaving, and Soulherder counts creatures only -- so
+// flickering it is never better than not activating (same Slime corner as the other lands). Guard: ChanceryNoValue.
+// NOT dropped: any land with a landfall watcher of ours.
 // "Birds without Soulherder" is the tier rule's (DecisionProvider::VenserPlus2Targets: a low creature is offered only
 // when its exile pays).
 static bool VenserNoValueOn() { return heurarm::Flag(heurarm::VENSER_NOVALUE, true); }
+// The Karoo arm of the no-value fold (above): a Karoo bounce land (etb_bounce_land) that is not itself a landfall or
+// enter watcher. Its other keys in this pool are mana production and enters-tapped only (cards.json, Azorius Chancery).
+static bool ChanceryNoValue(const CardDefinition& d)
+{
+    const CardParams& p = d.params;
+    return p.etb_bounce_land && d.card.IsLand() && !d.landfall_watcher && !d.gy_landfall_watcher && !d.enter_watcher;
+}
 static bool VenserSelfFoldOn() { return heurarm::Flag(heurarm::VENSER_SELF_FOLD, true); }
 static bool OurCardsHaveLandfallWatcher(const GameState& state, int me)
 {
@@ -38319,7 +38332,7 @@ static void VenserNoValueFold(const GameState& state, int me, std::vector<const 
                  && q->counters.empty() && !EndStepBlinkHasAttachments(state, *q))
         {
             const CardDefinition* d = CardDatabase::Instance().LookupCached(q->card);
-            novalue = d != nullptr && d->mana_only_land;
+            novalue = d != nullptr && (d->mana_only_land || ChanceryNoValue(*d));
         }
         else if (land_on && !q->card.IsCreature() && !q->card.IsLand() && !q->is_animated && !q->is_token
                  && !q->def_absent && q->counters.empty() && !EndStepBlinkHasAttachments(state, *q))
@@ -125598,6 +125611,7 @@ static TranspositionTable::Key BuildSimKeyBase(const GameState& state, int max_t
                 Fold(k, static_cast<uint64_t>(r.card.m_number));
                 Fold(k, r.card.m_name_hash);
                 Fold(k, static_cast<uint64_t>(r.owner) * 2 + static_cast<uint64_t>(r.controller));
+                if (r.draw_twin) { Fold(k, 0xD7A1); }   // the Channeler draw-twin fold's mark (value-gated)
             }
         }
         if (!state.phased_out_permanents.empty())
