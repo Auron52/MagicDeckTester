@@ -206,3 +206,5 @@ viewer from the primary checkout once everything has landed there, and give the 
   USER addendum: *"In decks with more than 2 colours you much more often need to get multiple shocks taking 6 or more
   damage."* -> the deferral must not starve a 3+ colour deck: with basics covering one colour each, the simultaneous-need
   check will usually demand the duals there, and that is the intended outcome (DUEL-FETCH mostly bites on 2-colour decks).
+  USER: *"Five Colour would be a good example where you can only rarely afford to get a basic."* -> Five Colour is the
+  3+ colour test deck for DUEL-FETCH: the rule should almost never pick a basic there.
