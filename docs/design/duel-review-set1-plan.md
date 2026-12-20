@@ -169,3 +169,9 @@ viewer from the primary checkout once everything has landed there, and give the 
   discard you may want to do the opposite)"* -> when the Galadriel deck joins duels: against a sweeper deck (Deluge) hold
   Galadriel until a land drop can follow at once (she pays for herself before a sweeper can answer); against discard,
   deploy her early instead of holding her in hand. Record here; build with that deck's duel work.
+* USER refinement on the lynchpin example: *"The Tamanoa case is a bit arguable, though. That deck probably loses to
+  cyclone anyway and does have multiple ways to get Tamanoas out. A better example could be Hinata, though the deck
+  probably also loses to Cyclone most of the time."* -> the lynchpin case is strongest when the creature is a single
+  hard-to-replace engine (Hinata) rather than one the deck can re-find several ways (Tamanoa in Prevent Damage); Deluge's
+  value against a lynchpin drops when the opponent has redundancy for it. Both of those decks likely lose to Cyclone
+  anyway, so this is a tie-break consideration, not a matchup driver.
