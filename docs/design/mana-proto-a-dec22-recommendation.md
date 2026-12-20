@@ -167,6 +167,32 @@ mechanism in each system:
   Any payment authority installed in one world has to be re-installed identically at every twin point of the other.
   That is exactly where A's certificate churned.
 
+**One-applier scope (`logs/mana-proto-a/replace-gap/one-applier-scope.md`, `667b145b0`, read-only).** One applier is
+feasible, and it is partly in place already.
+
+* **What already works:** the executor calls `ApplyPlanDirect` on the real state for human-play commits, the Maelstrom
+  free cast, the second-main kill scan and Hinata's mode-2 fixpoint.
+* **What the sample found:** all 48 sampled executor twin blocks are duplicated logic. 23% of them record a past
+  divergence. Only 5 items are executor-only by necessity: the log and digest, the viewer, fresh-budget re-solves at
+  breakpoints, blind search, and bookkeeping. There are 5 accidental divergences today, including the `{X}` bill and
+  A's certificate being installed at 1 site in the search and 4 in the executor.
+* **A third twin:** spell resolution. The search resolves inline in `apply_one`; the executor uses the stack and
+  `EffectHandler`.
+* **Plan:**
+
+  | Step | What | Byte-identical? | Effort |
+  |---|---|---|---|
+  | 0 | Shadow census | yes | 1–2 days |
+  | 1 | In-apply logger | yes | 2–4 days |
+  | 2 | Cutover for plans with no breakpoint | no (play change) | 1–2 weeks |
+  | 3 | Breakpoint plans; delete about 1,300 lines of record/replay | no | 2–3 weeks |
+  | 4 | Delete the rest of the executor applier | no | about 1 week |
+
+  About one week to a measured go/no-go, and 5–8 weeks in all.
+* **What one applier removes:** the search-vs-execution class, and A's coexistence rows.
+* **What it leaves:** native's line-blind payer (c2, about 72% of native class-c commits). That needs a line-level payer
+  inside the one applier.
+
 Properties a next design must have, to be tested before building on them:
 
 * **One description of mana effects.** Either the engine's own apply is the only authority (D's property), or the
