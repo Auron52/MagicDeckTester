@@ -146,7 +146,9 @@ viewer from the primary checkout once everything has landed there, and give the 
 * Cyclone's put-back / discard ranks treating Deluge as dead: *"Yes, this is a tricky case but we cannot leave those
   heuristics as-is for 1v1. Instead we should be looking at the board and deck profile of our opponent and deciding the
   power level of Deluge in that context."* -> in duels Deluge's put-back / discard rank comes from the opponent's board
-  and deck profile (creature-light opponents such as EE: low; creature decks such as Merfolk / Stompy: high), not the
+  and deck profile (creatureless opponents: low; creature decks such as Merfolk / Stompy: high. EE is NOT creature-light once
+  Opalescence animates its enchantments; the WP-C1 agent counts those bodies, as OpponentProfile already does -- my
+  earlier "EE: low" gloss was not the USER's words), not the
   goldfish "dead card" rank. WP-C1 follow-up.
 * MER3: the USER asked what it is (*"I don't know what this is."*) -> explained in chat with the threat-tier data; still
   open.
