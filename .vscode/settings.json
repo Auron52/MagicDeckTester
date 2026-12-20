@@ -10,7 +10,13 @@
     "**/.claude/worktrees/**": true,
     "**/build/**": true,
     "**/build.*/**": true,
-    "**/*.journal*": true
+    "**/*.journal*": true,
+    "**/references/**": true,
+    "**/docs/**": true,
+    "**/.git/objects/**": true,
+    "**/.git/subtree-cache/**": true,
+    "**/test/gt_logs/**": true,
+    "**/node_modules/**": true
   },
   "search.exclude": {
     "**/logs": true,
@@ -29,5 +35,37 @@
     "**/build": true,
     "**/build.*": true
   },
-  "git.detectWorktrees": false
+  "git.detectWorktrees": false,
+
+  // BACKGROUND SERVICES OFF, EVERYWHERE THIS FOLDER IS OPENED (USER 2026-12-20: "I can always use an IDE (Like
+  // Visual Studio 2022) and it helps all of the containers (even those with more memory) to not have this stuff
+  // run. So essentially let's disable as much as we can everywhere."; 2026-12-19: "The important part is that we
+  // don't add costs when I'm not doing so."). With the C++ IntelliSense engine, Pylance and the watchers on, the
+  // VS Code server held ~5 GB in the devcontainer; off, 0.84 GB. Visual Studio does not read this file.
+  // C++: no IntelliSense engine, no cached IntelliSense processes, no squiggles/autocomplete, no clang-tidy runs.
+  "C_Cpp.intelliSenseEngine": "disabled",
+  "C_Cpp.maxCachedProcesses": 0,
+  "C_Cpp.autocomplete": "disabled",
+  "C_Cpp.errorSquiggles": "disabled",
+  "C_Cpp.codeAnalysis.runAutomatically": false,
+  // CMake Tools: never configure or reconfigure by itself (build only with ./build.sh, CLAUDE.md).
+  "cmake.configureOnOpen": false,
+  "cmake.configureOnEdit": false,
+  "cmake.automaticReconfigure": false,
+  // Python: no language server (Pylance) and no indexing.
+  "python.languageServer": "None",
+  "python.analysis.indexing": false,
+  // JS/TS (tools/play): no automatic type acquisition downloads.
+  "typescript.disableAutomaticTypeAcquisition": true,
+  // Git: no periodic fetch, no auto-refresh scans over 9p (refresh the Source Control view by hand), no
+  // repository scan of parent/sub folders.
+  "git.autofetch": false,
+  "git.autorefresh": false,
+  "git.autoRepositoryDetection": false,
+  // Search does not follow the build/ symlinks that worktrees point into the build volume.
+  "search.followSymlinks": false,
+  // Extensions: no background update checks (the devcontainer firewall blocks them anyway).
+  "extensions.autoCheckUpdates": false,
+  "extensions.autoUpdate": false,
+  "telemetry.telemetryLevel": "off"
 }

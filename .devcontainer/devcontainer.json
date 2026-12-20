@@ -82,16 +82,18 @@
       // can't cleanly pin. Install them ONCE with egress briefly lifted (see README
       // "Editor extensions behind the firewall"); the mdt-vscode-extensions volume
       // then keeps them across rebuilds.
+      //
+      // Only the agent extensions (USER 2026-12-20: "At the moment I am just using VSCode for running agents, so I
+      // want it lightweight."). The C/C++ pack (cpptools + CMake Tools) and the Python extension were dropped from
+      // this list; code review happens in Visual Studio or another machine. Re-add them here if that changes.
       "extensions": [
-        "ms-vscode.cpptools-extension-pack",
-        "ms-python.python",
         "anthropic.claude-code",
         "openai.chatgpt"
       ],
       "settings": {
         "cmake.generator": "Ninja Multi-Config",
         "cmake.buildDirectory": "${workspaceFolder}/build",
-        "cmake.configureOnOpen": true,
+        "cmake.configureOnOpen": false,   // never configure by itself: build with ./build.sh (and see .vscode/settings.json)
         "cmake.configureArgs": ["-DCMAKE_EXPORT_COMPILE_COMMANDS=ON"],
         "C_Cpp.default.cppStandard": "c++20",
         "C_Cpp.default.compilerPath": "/usr/bin/g++",
