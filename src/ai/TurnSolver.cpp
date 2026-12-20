@@ -38289,8 +38289,11 @@ static bool OurCardsHaveLandfallWatcher(const GameState& state, int me)
     if (s_seed == state.game_seed && s_n == n) { return s_v; }
     auto w = [](const Card& c)
     {
+        // A card with NO definition fires no landfall trigger (triggers are definition params) and cannot be
+        // played, so it is not a watcher (perf 7 fix: Flicker's Bird / Beast TOKENS and its undefined sideboard read
+        // as "a watcher might exist" and switched the USER-adopted land fold off in most games).
         const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
-        return d == nullptr || d->landfall_watcher || d->gy_landfall_watcher;
+        return d != nullptr && (d->landfall_watcher || d->gy_landfall_watcher);
     };
     bool v = false;
     for (const Card& c : p.library)   { if (w(c)) { v = true; break; } }
