@@ -2780,6 +2780,14 @@ json SideToJson(const SideConfig& c, const SplitSide& p)
                  { "fov_close_opp", c.fov_close_opp }, { "fov_k", c.fov_k }, { "nc", c.nc },
                  { "nc_k", c.nc_k }, { "nc_known", c.nc_known }, { "human", c.human != nullptr } };
     if (!c.start_perms.empty()) { j["start_perms"] = c.start_perms; }   // the Telepathy test fixture (duel-nc.md 7.8)
+    // The side's per-job heurarm overrides (InstallThreadSettings installs them on the side's thread): without them a
+    // split duel's server-side model of a side ran every lever on the env default. Sent only when one is set.
+    if (c.flags != heurarm::Unset())
+    {
+        std::vector<int> f;
+        for (const std::int8_t v : c.flags) { f.push_back(static_cast<int>(v)); }
+        j["flags"] = f;
+    }
     return j;
 }
 void SideScalarsFromJson(const json& j, SideConfig& c)
@@ -2819,6 +2827,12 @@ void SideScalarsFromJson(const json& j, SideConfig& c)
     c.nc_k = j.value("nc_k", kDefaultNcK);              // K joint samples per NC decision (NcK.h; duel-nc.md 7)
     c.nc_known = j.value("nc_known", true);   // public card knowledge (duel-nc.md 7.5)
     if (j.contains("start_perms")) { c.start_perms = j.at("start_perms").get<std::vector<std::string>>(); }
+    if (j.contains("flags"))
+    {
+        const std::vector<int> f = j.at("flags").get<std::vector<int>>();
+        if (f.size() != c.flags.size()) { throw wire::ProtocolGap("side flags: slot count differs across the split"); }
+        for (std::size_t i = 0; i < f.size(); ++i) { c.flags[i] = static_cast<std::int8_t>(f[i]); }
+    }
 }
 json DuelSpecToJson(const DuelConfig& c)
 {

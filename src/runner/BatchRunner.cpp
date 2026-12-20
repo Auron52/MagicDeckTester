@@ -252,6 +252,11 @@ struct Job
         bool             a_gifts = true, b_gifts = true;           // "gifts" / "a_" / "b_": "searched" | "model" (WP20)
         bool             a_vexing = true, b_vexing = true;         // "vexing" / "a_" / "b_": "defender" | "rule"
         bool             a_block_prune = false, b_block_prune = false;   // "block_prune" / "a_" / "b_": "on" | "off"
+        // "flags" inside "duel": SIDE B's per-job heurarm overrides (the job's own top-level "flags" are side A's). Without
+        // it a lever read on side B's thread could never be armed per job, so a paired A/B of a lever whose effect is in
+        // the OTHER deck's play (duel review set 1 WP-A: MTG_DUEL_WAVE_MODEL is read by the attacker's search) silently ran
+        // both arms on the env default.
+        heurarm::Arm     b_flags = heurarm::Unset();
         bool             a_respond = true, b_respond = true;     // "respond" / "a_" / "b_": "on" | "off" (default on)
         bool             a_nc_known = true, b_nc_known = true;   // "nc_known" / "a_" / "b_": "on" | "off" (default on)
         bool             a_nc = true, b_nc = true;               // "nc" / "a_" / "b_": "on" | "off" (default MTG_DUEL_NC, on)
@@ -1272,6 +1277,21 @@ Job ParseJob(const json& jspec, ProfileCache& cache)
         two("vexing", "defender", "rule", "defender", ds.a_vexing, ds.b_vexing);
         two("gifts", "searched", "model", "searched", ds.a_gifts, ds.b_gifts);
         two("block_prune", "on", "off", "off", ds.a_block_prune, ds.b_block_prune);
+        if (dj.contains("flags"))   // side B's heurarm overrides (same contract as the job's "flags": unknown name throws)
+        {
+            if (!dj["flags"].is_object())
+            { throw std::runtime_error("manifest job \"" + j.name + "\": duel \"flags\" must be an object of ENV_NAME -> bool"); }
+            for (auto it = dj["flags"].begin(); it != dj["flags"].end(); ++it)
+            {
+                const int slot = heurarm::SlotOf(it.key().c_str());
+                if (slot >= heurarm::COUNT)
+                {
+                    throw std::runtime_error("manifest job \"" + j.name + "\": duel \"flags\": \"" + it.key() +
+                                             "\" is not a per-job overridable lever (see ai/HeuristicArm.h)");
+                }
+                ds.b_flags[static_cast<std::size_t>(slot)] = static_cast<std::int8_t>(it.value().get<bool>() ? 1 : 0);
+            }
+        }
         two("respond", "on", "off", "on", ds.a_respond, ds.b_respond);
         // NON-CLAIRVOYANT DUELS (USER 2026-12-10, docs/design/duel-nc.md): each side's decisions never read its own
         // library order. Default ON; MTG_DUEL_NC=0 flips the default (the clairvoyant A/B arm is "nc": "off").
@@ -3085,6 +3105,7 @@ std::vector<BatchJobResult> BatchRunner::RunManifest(
                     dc.b.ee_cast_draft = ds.b_ee_cast;
                     dc.b.vexing_defender = ds.b_vexing;
                     dc.b.block_prune = ds.b_block_prune;
+                    dc.b.flags = ds.b_flags;   // side B's heurarm overrides ("duel": {"flags": ...})
                     dc.b.respond = ds.b_respond;
                     dc.b.nc = ds.b_nc;
                     dc.b.nc_known = ds.b_nc_known;
