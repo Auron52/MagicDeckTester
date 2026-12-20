@@ -4837,6 +4837,12 @@ public:
     std::vector<std::string> TutorCandidates(const GameState& s, int controller, const CardParams& pp) const override;
     bool RestrictsCollectedActions() const override { return true; }
     bool CollectedActionAllowed(const GameState& s, const Action& a, bool is_pre_combat) const override;
+    // THE DUEL TOXIC DELUGE LEVEL (review set 1 WP-C1): 0 = dead (the goldfish rank: the goldfish Cyclone never casts
+    // it, USER 2026-10-27), 1 = live, 2 = top. The goldfish provider answers 0 always; CycloneDuel answers from its
+    // power read (the opponent's committed board and deck profile). Read only under MTG_DUEL_DELUGE_RANKS (the keep
+    // need, the discard bucket, the put-back tie-break) and MTG_DUEL_DELUGE_LTP (Long-Term Plans' target), both
+    // DEFAULT OFF, so every caller is byte-identical with the levers off.
+    virtual int DuelDelugeLevel(const GameState& s, int me) const { (void)s; (void)me; return 0; }
     // THE SCORED CANTRIP ORDER (MTG_CYCLONE_CANTRIP_ORDER, DEFAULT ON; an ORDER, inert at unlimited budget):
     // the go-off estimate {k, c} (CycloneGoOff) and the USER's put-back / Ponder rules (2026-10-27) score every
     // Brainstorm / Brainsurge put-back and every Ponder order; the engine stable-sorts the fan by it.
@@ -4922,11 +4928,13 @@ enum CycShedTier : int
     kCycTierCyclerSurplus  = 70,    // creature cyclers beyond three (Curator before Wraith)
     kCycTierDigSurplus     = 80,    // dig beyond its quota of 2 (the reverse of the fill order)
     kCycTierEldrazi1       = 90,    // the first Eldrazi (Emrakul when held): the last non-crucial card
+    kCycTierDelugeLive     = 95,    // DUEL only (MTG_DUEL_DELUGE_RANKS): a LIVE Toxic Deluge -- above every non-crucial card
     kCycTierDigSlot2       = 100,   // ---- quota from here on ----
     kCycTierLandQuota      = 110,   // lands within the go-off need, beyond the minimum
     kCycTierSong           = 120,   // the one Seething Song before Cyclone is out
     kCycTierCycler         = 130,   // creature cyclers within three
     kCycTierDigSlot1       = 140,   // the put-back slot
+    kCycTierDelugeTop      = 145,   // DUEL only (MTG_DUEL_DELUGE_RANKS): a TOP Toxic Deluge (the power read: 2+ turns bought)
     kCycTierLandMin        = 150,   // the minimum land (the next drop)
     kCycTierEngine         = 200,   // the last Cyclone, or Long-Term Plans standing in while none is found
 };

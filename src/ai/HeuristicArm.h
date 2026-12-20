@@ -1164,6 +1164,9 @@ enum Slot : int
     DUEL_PAIN_PAY,            // MTG_DUEL_PAIN_PAY  WP-L item 2 (dominance fold): a duel side whose own list holds a pain source (tap_self_damage) arms the damage-event model (GameState::dmg_events_armed, PrepareDuelState), so the pain-aware minimum-damage payer (dmgev::PainAwarePay) chooses among payments that make the same mana. Own life always matters on a duel side. DEFAULT ON; =0 -> life-blind pain payment (the A/B control arm). Goldfish untouched
     DUEL_LIFE_TIE,            // MTG_DUEL_LIFE_TIE  WP-L item 3 (an ORDER, USER-owned): on a duel side facing a life-pressure opponent (OpponentProfile::pressures_life, WP21), the root ranking breaks a tie on win turn and the graded leaf by OWN LIFE spent this turn (more life kept first) before plan.value. Reorders ties only, never removes a plan (DuelBase::OwnLifeTieBreak). DEFAULT OFF (the USER's call)
     TOXIC_DELUGE_X_FOLD,      // MTG_TOXIC_DELUGE_X_FOLD  Toxic Deluge X (pay_x_life_all_creatures_minus_x; AllCreaturesMinusXCandidates): the SOUND dominance fold -- one X per distinct death set, the smallest (less life paid, every survivor larger), unless a later same-turn shrink of a survivor is reachable (MinusXSurvivorShrinkMatters). An X above the one that kills every creature is never offered either way (it only pays more life). Default ON (a sound fold); =0 -> every X 0..the top threshold
+    DUEL_DELUGE_RANKS,        // MTG_DUEL_DELUGE_RANKS  review set 1 WP-C1, Unpredictable Cyclone in a DUEL only (CycloneDuel): Toxic Deluge's keep need (the scored put-back / Ponder keep), its cleanup-discard bucket and the put-back tie-break come from the duel Deluge POWER READ (CycloneDuel::ReadDelugePower: the opponent's committed board and its printed creature count) instead of the goldfish DEAD rank. USER 2026-12-20: "we cannot leave those heuristics as-is for 1v1. Instead we should be looking at the board and deck profile of our opponent and deciding the power level of Deluge in that context." A USER-owned rank (discard buckets): DEFAULT OFF until the A/B and the USER's per-deck approval; =1 -> the duel ranks. Goldfish Cyclone never reads it
+    DUEL_DELUGE_LTP,          // MTG_DUEL_DELUGE_LTP  review set 1 WP-C1, Cyclone in a DUEL only: Long-Term Plans may fetch Toxic Deluge (third from the top) when the Deluge power read rates it good in this matchup AND a hand card draws or reorders down to that position (Brainstorm / Brainsurge / Ponder). USER 2026-12-20 (LTP Q5): "Yes in matchups where it is good and we have a way to get it into hand earlier. (like Brainstorm etc.)" DEFAULT OFF until the A/B; =1 -> admitted
+    DUEL_DELUGE_FETCH,        // MTG_DUEL_DELUGE_FETCH  review set 1 WP-C1, Cyclone in a DUEL only: the Scalding Tarn doctrine (one pick + Xander's Lounge) also admits the best BLACK-producing target when a Toxic Deluge in hand has no black source and the power read rates it good (e017: the Tarn took Steam Vents on T2 and Deluge sat uncastable through T6-T7 against an Opalescence board). The search branches; WP21's ruled prune then applies as for every duel fetch. DEFAULT OFF until the A/B; =1 -> admitted
     COUNT
 };
 
@@ -2272,6 +2275,9 @@ inline const char* Name(int slot)
         "MTG_DUEL_PAIN_PAY",
         "MTG_DUEL_LIFE_TIE",
         "MTG_TOXIC_DELUGE_X_FOLD",
+        "MTG_DUEL_DELUGE_RANKS",
+        "MTG_DUEL_DELUGE_LTP",
+        "MTG_DUEL_DELUGE_FETCH",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).

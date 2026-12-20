@@ -41426,6 +41426,31 @@ bool CycloneLtpSongOn()
     static const bool on = EnvOn("MTG_CYCLONE_LTP_SONG");   // DEFAULT OFF (the USER's "maybe", measured)
     return heurarm::Flag(heurarm::CYCLONE_LTP_SONG, on);
 }
+// ---- review set 1 WP-C1: TOXIC DELUGE IN A DUEL (USER 2026-12-20) --------------------------------------------------
+// Put-back / discard: "Yes, this is a tricky case but we cannot leave those heuristics as-is for 1v1. Instead we should
+// be looking at the board and deck profile of our opponent and deciding the power level of Deluge in that context."
+// LTP Q5: "Yes in matchups where it is good and we have a way to get it into hand earlier. (like Brainstorm etc.)"
+// The level is CycloneProvider::DuelDelugeLevel (0 for the goldfish provider; CycloneDuel's power read in a duel). Both
+// levers DEFAULT OFF (USER-owned ranks / targets: A/B first, then the USER's call); off -> no read, byte-identical.
+bool CycDuelDelugeRanksOn()
+{
+    static const bool on = EnvOn("MTG_DUEL_DELUGE_RANKS");   // DEFAULT OFF; =1 -> the duel Deluge ranks
+    return heurarm::Flag(heurarm::DUEL_DELUGE_RANKS, on);
+}
+bool CycDuelDelugeLtpOn()
+{
+    static const bool on = EnvOn("MTG_DUEL_DELUGE_LTP");   // DEFAULT OFF; =1 -> LTP may fetch a good Deluge
+    return heurarm::Flag(heurarm::DUEL_DELUGE_LTP, on);
+}
+// The deck provider's Deluge level for `me` (0 = dead) -- the state's own provider, so a duel side reads its CycloneDuel
+// and every goldfish state reads 0.
+int CycDelugeLevelRaw(const GameState& s, int me)
+{
+    const CycloneProvider* cp = dynamic_cast<const CycloneProvider*>(&ResolveProvider(s));
+    return cp != nullptr ? cp->DuelDelugeLevel(s, me) : 0;
+}
+// The level the RANKS read: 0 unless MTG_DUEL_DELUGE_RANKS.
+int CycDelugeRankLevel(const GameState& s, int me) { return CycDuelDelugeRanksOn() ? CycDelugeLevelRaw(s, me) : 0; }
 bool DefMakes(const CardDefinition& d, Color c)
 {
     for (Color x : d.params.produces) { if (x == c) { return true; } }
@@ -41488,7 +41513,8 @@ bool IsLongTermPlansTutor(const CardParams& pp) { return IsLibraryTutor(pp) && p
 // Emrakul in hand" (the hold is right); "a street wraith might be worth it if we have no cyclers ... and have
 // nothing else missing. I would probably only apply the nothing missing + no cyclers and see how that goes to
 // start. Maybe even consider Seething Song if we have a way to pull it off the top."
-std::vector<std::string> CycloneLtpTargets(const GameState& s, int me, const std::vector<std::string>& all)
+std::vector<std::string> CycloneLtpTargets(const GameState& s, int me, const std::vector<std::string>& all,
+                                           int ltp_pos)
 {
     const Player& pl = s.players[static_cast<std::size_t>(me)];
     bool cyclone_have = false, emrakul_hand = false, putback_hand = false, cycler_hand = false;
@@ -41556,6 +41582,32 @@ std::vector<std::string> CycloneLtpTargets(const GameState& s, int me, const std
     if (!cycler_hand && cyclone_have && !eldrazi_admitted) { out.insert(out.end(), cycler.begin(), cycler.end()); }
     // Seething Song (MTG_CYCLONE_LTP_SONG, OFF): a way to draw it off the top, and none held.
     if (CycloneLtpSongOn() && top_drawer_hand && !song_hand) { out.insert(out.end(), song.begin(), song.end()); }
+    // Toxic Deluge (MTG_DUEL_DELUGE_LTP, DEFAULT OFF; a duel only -- the goldfish level is 0). USER 2026-12-20, LTP Q5:
+    // "Yes in matchups where it is good and we have a way to get it into hand earlier. (like Brainstorm etc.)" Admitted
+    // when the power read rates it good (level >= 1), no Deluge is in hand, and a hand card reaches LTP's position
+    // `ltp_pos` (third from the top): a draw that deep (Brainstorm 3, Brainsurge 4) or a reorder that deep that then
+    // draws (Ponder: the Deluge goes on top and is drawn). Appended last: the search branches over every admitted name.
+    if (CycDuelDelugeLtpOn() && CycDelugeLevelRaw(s, me) >= 1)
+    {
+        const int pos = std::max(1, ltp_pos);
+        bool deluge_hand = false, reach = false;
+        for (const Card& c : pl.hand)
+        {
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+            if (d == nullptr || d->card.IsLand()) { continue; }
+            const CardParams& pp = d->params;
+            if (pp.pay_x_life_all_creatures_minus_x) { deluge_hand = true; }
+            if (pp.draw >= pos || (pp.draw > 0 && pp.cast_reorder >= pos)) { reach = true; }
+        }
+        if (!deluge_hand && reach)
+        {
+            for (const std::string& nm : all)
+            {
+                const CardDefinition* d = CardDatabase::Instance().Lookup(nm);
+                if (d != nullptr && d->params.pay_x_life_all_creatures_minus_x) { out.push_back(nm); break; }
+            }
+        }
+    }
     return out;
 }
 }   // namespace
@@ -41684,7 +41736,7 @@ std::vector<std::string> CycloneProvider::TutorCandidates(const GameState& s, in
 {
     std::vector<std::string> all = DeckProvider::TutorCandidates(s, controller, pp);
     if (!IsLongTermPlansTutor(pp) || !CycloneLtpRuleOn() || DecisionUnpruned(UnprunedGate::Tutor)) { return all; }
-    std::vector<std::string> out = CycloneLtpTargets(s, controller, all);
+    std::vector<std::string> out = CycloneLtpTargets(s, controller, all, pp.tutor_library_position);
     // Never a forced whiff: a resolution reached with nothing admitted (the cast was held at enumeration, so only a
     // state the plan changed mid-turn gets here) keeps the full list.
     return out.empty() ? all : out;
@@ -41700,7 +41752,7 @@ bool CycloneProvider::CollectedActionAllowed(const GameState& s, const Action& a
     // HOLD Long-Term Plans when the rule admits no target: a Cyclone is already ours and there is another way to top
     // an Emrakul (or none is left to find).
     const std::vector<std::string> all = DeckProvider::TutorCandidates(s, s.active_player_index, d->params);
-    return !CycloneLtpTargets(s, s.active_player_index, all).empty();
+    return !CycloneLtpTargets(s, s.active_player_index, all, d->params.tutor_library_position).empty();
 }
 
 // ---- CycloneProvider: the CANTRIP PROPOSALS (phase 5; DEFAULT OFF, the USER's call) ----------------------
@@ -41825,6 +41877,15 @@ bool CycLandEntersUntapped(const CardDefinition& d) { return d.card.IsLand() && 
 constexpr int kCycCyclone = 1000, kCycLandNeeded = 300, kCycSongNeeded = 300, kCycFreeCycler = 250,
               kCycManaCycler = 240, kCycPiece = 240, kCycSelection = 60, kCycOther = 50, kCycRemand = 30,
               kCycSong = 25, kCycLandSurplus = 20, kCycCyclerSurplus = 15, kCycEldrazi = 10, kCycDead = 0;
+// DUEL only (MTG_DUEL_DELUGE_RANKS; review set 1 WP-C1): a LIVE Toxic Deluge keeps above every dig / other card; a TOP one
+// just below the go-off pieces (kCycPiece: below it, so putting it back never voids the go-off estimate).
+constexpr int kCycDelugeLive = 70, kCycDelugeTop = 235;
+// A goldfish_inert card's keep need at Deluge level `lvl` (CycDelugeRankLevel): only the Deluge itself is lifted.
+int CycInertNeed(const CardDefinition& d, int lvl)
+{
+    if (!d.params.pay_x_life_all_creatures_minus_x || lvl <= 0) { return kCycDead; }
+    return lvl >= 2 ? kCycDelugeTop : kCycDelugeLive;
+}
 }   // namespace
 int CycloneBucketKeepNeed(int tier, bool free_cycler);   // the bucket model's keep need (defined with the discard)
 namespace
@@ -41835,12 +41896,12 @@ constexpr int kCycEldraziStash = 22, kCycMyriadEarly = 310;
 // aux[] layout of the Cyclone readiness (provider-private).
 enum CycAux { kAuxCycBf = 0, kAuxCycHand, kAuxFree, kAuxManaCyc, kAuxLandsHand, kAuxLandsNeeded, kAuxSongNeeded,
               kAuxSongHand, kAuxEldHand, kAuxBranch, kAuxAvail0, kAuxAvail1, kAuxDropOpen, kAuxAvail3,
-              kAuxPbSpell, kAuxLandDemote };
+              kAuxPbSpell, kAuxLandDemote, kAuxDelugeLevel };
 
 // A library card's keep need if it joined the hand (Ponder's look). Same tiers, judged against the hand as it is.
 int CycNeedOfNew(const CantripReadiness& r, const CardDefinition& d)
 {
-    if (d.params.goldfish_inert) { return kCycDead; }
+    if (d.params.goldfish_inert) { return CycInertNeed(d, r.aux[kAuxDelugeLevel]); }
     if (d.params.cycle_draw_exile_shared_type_freecast)
     { return (r.aux[kAuxCycBf] == 0 && r.aux[kAuxCycHand] == 0) ? kCycCyclone : kCycDead; }
     if (CycIsEldrazi(d)) { return r.aux[kAuxPbSpell] != 0 ? kCycEldraziStash : kCycEldrazi; }
@@ -41987,6 +42048,7 @@ void CycloneGoOff(const GameState& s, int me, CantripReadiness& r)
     const bool song_needed = !cyc_bf && total + lands_hand < 5;
     r.keep_need.assign(static_cast<std::size_t>(hn), kCycOther);
     int cyc_seen = 0, lands_given = 0, cyclers_given = 0;
+    const int deluge_lvl = CycDelugeRankLevel(s, me);   // 0 unless MTG_DUEL_DELUGE_RANKS in a duel
     // MTG_CYCLONE_KEEP_AMEND (a): THE LAST NEEDED LAND IS DEMOTED to the surplus tier when the draws before the go-off
     // are expected to bring a land: E = D * L / N >= 1, D = k draw steps + the kept cantrips' looks (Brainstorm 3,
     // Brainsurge 4, Ponder 3) + one per creature cycler in hand, L / N = the library's land density (its composition,
@@ -42106,7 +42168,7 @@ void CycloneGoOff(const GameState& s, int me, CantripReadiness& r)
         if (d == nullptr) { continue; }
         const CardParams& pp = d->params;
         if (d->card.IsLand() || CycIsCreatureCycler(*d)) { /* assigned above */ }
-        else if (pp.goldfish_inert) { need = kCycDead; }
+        else if (pp.goldfish_inert) { need = CycInertNeed(*d, deluge_lvl); }
         else if (pp.cycle_draw_exile_shared_type_freecast) { need = (!cyc_bf && cyc_seen++ == 0) ? kCycCyclone : kCycDead; }
         else if (CycIsEldrazi(*d)) { need = (amend && pb_spell) ? kCycEldraziStash : kCycEldrazi; }
         else if (CycIsSong(*d)) { need = song_needed ? kCycSongNeeded : kCycSong; }
@@ -42147,6 +42209,7 @@ void CycloneGoOff(const GameState& s, int me, CantripReadiness& r)
     r.aux[kAuxAvail3]      = avail_at(3);   // the estimate's last projected turn (read by the cycler rule only)
     r.aux[kAuxPbSpell]     = (amend && pb_spell) ? 1 : 0;
     r.aux[kAuxLandDemote]  = (amend && demote) ? 1 : 0;
+    r.aux[kAuxDelugeLevel] = deluge_lvl;
     if (amend && myr_ramp) { r.aux[kAuxLandsHand] = lands_hand - 1; }   // the ramp Myriad is outside the land need
     // THE SHUFFLE LINE (design §3.2 item 3): admitted only when ALL hold -- go-off 2+ draws away, 1-2 dead cards
     // in hand, a piece missing, and a shuffle available after the cantrip this turn.
@@ -42351,6 +42414,9 @@ bool CycloneProvider::CantripOrderKey(const GameState& s, int controller, std::v
         key.push_back(0xB0C70000ull | 4u | (o.dig_putback_first_after_cyclone ? 1u : 0u) | (o.eldrazi2_over_remand ? 2u : 0u)
                       | (o.eldrazi2_shuffle_early ? 8u : 0u));
     }
+    // MTG_DUEL_DELUGE_RANKS: the Deluge's keep need reads the OPPONENT's board (CycloneDuel's power read), which no
+    // word above covers -- its level is the input.
+    if (CycDuelDelugeRanksOn()) { key.push_back(0xDE1A0000ull | static_cast<std::uint64_t>(CycDelugeLevelRaw(s, controller))); }
     key.push_back(static_cast<std::uint64_t>(controller));
     key.push_back(static_cast<std::uint64_t>(static_cast<std::int64_t>(pl.life)));
     key.push_back(static_cast<std::uint64_t>(pl.lands_played_this_turn));
@@ -43369,6 +43435,7 @@ CycloneBucketRank CycloneBucketRankOf(const GameState& s, int me, const CycloneB
 
     // ---- classify -------------------------------------------------------------------------------------------
     bool engine_given = false, song_seen = false, song_kept = false;
+    int deluge_lvl = -1;   // CycDelugeRankLevel, read on the first Deluge only (0 unless MTG_DUEL_DELUGE_RANKS)
     std::vector<int> lands, cyclers_free, cyclers_mana, dig, eldrazi;
     for (int i = 0; i < hn; ++i)
     {
@@ -43376,7 +43443,17 @@ CycloneBucketRank CycloneBucketRankOf(const GameState& s, int me, const CycloneB
         if (d == nullptr) { set(i, kCycTierRemand, 1000 + i); continue; }
         const CardParams& pp = d->params;
         if (d->card.IsLand()) { lands.push_back(i); continue; }
-        if (pp.goldfish_inert) { set(i, kCycTierDead, 0); continue; }
+        if (pp.goldfish_inert)
+        {
+            int tier = kCycTierDead;
+            if (pp.pay_x_life_all_creatures_minus_x)
+            {
+                if (deluge_lvl < 0) { deluge_lvl = CycDelugeRankLevel(s, me); }
+                tier = deluge_lvl >= 2 ? kCycTierDelugeTop : deluge_lvl == 1 ? kCycTierDelugeLive : kCycTierDead;
+            }
+            set(i, tier, 0);
+            continue;
+        }
         if (pp.cycle_draw_exile_shared_type_freecast)
         {
             if (!cyc_bf && !engine_given) { set(i, kCycTierEngine, 0); engine_given = true; }
@@ -43576,6 +43653,8 @@ int CycloneBucketKeepNeed(int tier, bool free_cycler)
     case kCycTierCyclerSurplus: return 35;
     case kCycTierDigSurplus:    return 50;
     case kCycTierEldrazi1:      return 65;
+    case kCycTierDelugeLive:    return kCycDelugeLive;
+    case kCycTierDelugeTop:     return kCycDelugeTop;
     case kCycTierDigSlot2:      return 70;
     case kCycTierDigSlot1:      return 75;
     case kCycTierLandQuota:     return kCycLandNeeded;
