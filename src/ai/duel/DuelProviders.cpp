@@ -538,7 +538,6 @@ bool TeraMenuPrune(const GameState& s, int controller, const CardDefinition& def
 {
     const int kmax = def.params.etb_destroy_own_noncreature_max;
     const int other = 1 - controller;
-    const Player& op = s.players[static_cast<std::size_t>(other)];
     const Player& me = s.players[static_cast<std::size_t>(controller)];
     const bool fast = TeraFastOpponent(opp);
     int opp_lands = 0, opp_power = 0;
@@ -548,8 +547,10 @@ bool TeraMenuPrune(const GameState& s, int controller, const CardDefinition& def
         if (q.card.IsLand()) { ++opp_lands; }
         if (q.card.IsCreature() || q.is_animated) { opp_power += std::max(0, q.card.m_power.value_or(0)); }
     }
-    const bool opp_hand = !op.hand.empty();
-    const bool developing = !fast && opp_hand && opp_lands <= 5;
+    // The opponent's HAND is not an input: a duel side's state never holds it (DuelChannel's PublicView projects the
+    // board, life and poison only; NC samples may fill it at some roots and not others), so "hand empty" read as
+    // "nothing left to cast" in the first sanity run and marked every land -1 against a developing Enchanted Evening.
+    const bool developing = !fast && opp_lands <= 5;
     verdict.assign(reps.size(), 0);
     for (std::size_t i = 0; i < reps.size(); ++i)
     {
@@ -559,8 +560,7 @@ bool TeraMenuPrune(const GameState& s, int controller, const CardDefinition& def
         else if (fast) { v = q.card.IsLand() ? -1 : 0; }
         else if (q.card.IsLand())
         {
-            if (!opp_hand) { v = -1; }   // an empty hand: denying mana buys nothing
-            else if (TeraAuraHosted(s, q) || TeraBounceLand(q)) { v = developing ? 1 : 0; }
+            if (TeraAuraHosted(s, q) || TeraBounceLand(q)) { v = developing ? 1 : 0; }
             else if (!q.card.HasSupertype(Supertype::Basic)) { v = developing ? 0 : -1; }
             else { v = (developing && opp_lands <= 3) ? 0 : -1; }
         }
