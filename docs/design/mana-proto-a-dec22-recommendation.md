@@ -94,3 +94,43 @@ own, not defects on the original list retired by A, and A still runs alongside t
 * **Otherwise: rethink.** The evidence then says A buys about 200 turns in 483,000 games, almost all in three decks, for
   roughly a quarter more CPU. The better route would be to find what A finds in Elves, AA and EDF and give that capability
   to the native payer directly.
+
+## If A is discarded: what made A hard, and what a next design must avoid (WORKING NOTES, December 20)
+
+The USER, December 20: "Discarding A is a valid option, but we would then need to decide what approach we can take that
+doesn't run into the same issues. The original mana engine went for 1.5 months so it is obviously had more time to become
+full-featured and still has way too many problems. We don't want to just get stuck again, so if we are redesigning again
+we need to do it in a way that addresses inherent problems with A that make it difficult to support everything."
+
+Structural reading so far, from the design doc (`unified-mana-payment-solver.md` §5), the D spike
+(`wip/mana-proto-d-20261210`, `docs/design/mana-proto-d-report.md`) and this month's A work. These are hypotheses until
+the fix-history classification (replace-gap probe) lands:
+
+1. **Two descriptions of what mana does.** Native has about 15 payability approximations that must agree (§5.1: land
+   Auras are encoded at about 14 sites, filters at about 10). A merged those into one model, but the model is still a
+   second description beside the engine's own apply. Every mechanic is written twice, and every difference between the
+   two copies is a defect: the Elf-count scaler, the AA repeat sentinel, certificates the executor did not replay. The
+   design doc named this as A's "main risk".
+2. **A was integrated as an add-on, so it recreated the agreement problem at the seams.** A answers only where native
+   refuses, and native still pays and executes. So A has to agree with native at the gate, at consider, in the payer,
+   in the executor, in the budget meters and in the rollouts. All three of this week's defects were at those seams.
+   About 106 `wip/mana-proto-a*` branches in 10 days suggests the same churn.
+3. **Payment is decided again after the search.** The applier re-decides payment per cast, separately from the line
+   the search chose. That is the source of the APPLY-DROP class in both native and A.
+4. **The one design without a second description (D) was correct but too slow.** On the oracle shadow D agreed with
+   the engine on 26,575 of 26,575 Sea plans and 99.8% of Jumbo plans. Its cost came from proving lines *unpayable* by
+   replay at the walk sites: Sea +235% and Jumbo +9,550% estimated.
+
+Properties a next design must have, to be tested before building on them:
+
+* **One description of mana effects.** Either the engine's own apply is the only authority (D's property), or the
+  engine's apply and the solver are generated from one declarative description per mana ability. Then a mechanic is
+  added once, and a disagreement cannot exist.
+* **Replace, never augment.** Move one caller at a time, and delete the old path at each step, so agreement seams
+  never accumulate.
+* **The payment belongs to the line.** The search chooses the line and its payment together, and the executor replays
+  that payment without re-deciding it. Then APPLY-DROP cannot occur.
+* **Speed only from sound relaxations.** A fast check may only over-admit lines, never refuse a payable one. A bug in
+  it then costs CPU, not correctness, and the existing oracle detects any refusal of a payable line.
+* **Kill criteria set up front.** Measure regressions per fix and the share of effort spent on rework every week from
+  the start, with a stop rule. Discover non-convergence in a week, not in 1.5 months.
