@@ -3547,6 +3547,27 @@ static bool RefineVictimSpentOn()
 // counted apart by whether either enumeration hit the probe cap. The recompute pays, so the priced meter moves.
 static thread_local bool t_refine_eager_fed = false;   // the verify's recompute
 static thread_local bool t_refine_capped    = false;   // the last RefinePaymentImpl's enumeration hit the probe cap
+// MTG_PAY_REFINE_NOTRADE_BOUND (DEFAULT OFF; a measured lever, not proven exact -- USER decision). In a deck with a
+// same-phase untapper (no_trade) a candidate must keep the engine's float outright, so it must make at least the mana
+// the engine's payment made (E = float growth + the bill). When the table's whole-tap ceiling (suffix_max[0], every
+// tapped source on its largest net face) is no more than E and no face raises life or energy, only the engine's own
+// taps at their largest faces can match it, and nothing is left to be strictly better. Triple Triad gi4 (on arm,
+// 2026-12-20): every one of 183,426 traced refines had ceiling <= E; 0 found; the refine was ~40% of the game's CPU.
+// Not proven: `net` is measured on the masked board, and a candidate's real yield could exceed it (45% of those
+// refines had ceiling < E, i.e. the engine made more than the table credits). _DIAG=1 runs every refine anyway and
+// counts the eligible ones that found a payment (any nonzero count refutes the lever on that deck).
+static thread_local bool t_ntb_eligible = false;
+static std::atomic<long long> g_ntb_eligible{0}, g_ntb_found{0};
+struct NotradeBoundReport
+{
+    ~NotradeBoundReport()
+    {
+        static const bool s_on = EnvOn("MTG_PAY_REFINE_STATS");
+        if (!s_on) { return; }
+        std::fprintf(stderr, "=== PAY REFINE (no-trade bound): eligible=%lld found_among_eligible=%lld ===\n",
+                     g_ntb_eligible.load(), g_ntb_found.load());
+    }
+} g_ntb_report;
 static std::atomic<long long> g_rbound_cmp{0}, g_rbound_bad{0}, g_rbound_bad_capped{0}, g_rbound_capped{0};
 struct RefineBoundReport
 {
@@ -3609,6 +3630,25 @@ static bool RefinePaymentImpl(const GameState& pre, const GameState& post, const
     std::vector<int> suffix_max(srcs.size() + 1, 0);
     for (std::size_t i = srcs.size(); i-- > 0;)
     { suffix_max[i] = suffix_max[i + 1] + srcs[i].max_net * static_cast<int>(srcs[i].nums.size()); }
+    t_ntb_eligible = false;
+    {
+        static const bool s_ntb      = EnvOn("MTG_PAY_REFINE_NOTRADE_BOUND");        // DEFAULT OFF (see above)
+        static const bool s_ntb_diag = EnvOn("MTG_PAY_REFINE_NOTRADE_BOUND_DIAG");   // DEFAULT OFF; counts only
+        if ((s_ntb || s_ntb_diag) && no_trade)
+        {
+            auto ftot = [](const GameState& g) { return g.floating_mana.Total() + g.floating_creature_mana.Total()
+                                                     + g.floating_bigspell_mana.Total() + g.floating_haste_c; };
+            const int made = ftot(post) - ftot(pre) + cost.ManaValue();
+            bool gains = false;
+            for (const SrcClass& sc : srcs) { for (const Face& fx : sc.faces) { gains = gains || fx.gains; } }
+            if (!gains && suffix_max[0] <= made)
+            {
+                t_ntb_eligible = true;
+                g_ntb_eligible.fetch_add(1, std::memory_order_relaxed);
+                if (!s_ntb_diag) { return false; }
+            }
+        }
+    }
     const ManaPool& fc  = masked.floating_creature_mana;
     const ManaPool& fbg = masked.floating_bigspell_mana;
     const ManaPool& f   = masked.floating_mana;
@@ -3948,6 +3988,7 @@ static bool RefineImplChecked(const GameState& pre, const GameState& post, const
                               bool creature_ability, int useful, bool no_trade, PayOption& out)
 {
     const bool found = RefinePaymentImpl(pre, post, cost, for_creature, creature_ability, useful, no_trade, out);
+    if (found && t_ntb_eligible) { g_ntb_found.fetch_add(1, std::memory_order_relaxed); }
     static const bool s_verify = EnvOn("MTG_PAY_REFINE_BOUND_VERIFY");
     if (!s_verify || t_refine_eager_fed) { return found; }
     const bool cap1 = t_refine_capped;
