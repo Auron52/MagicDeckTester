@@ -172,6 +172,9 @@ public:
     void StartLogOnlyPhase(int turn, const std::string& phase, int extra);
     bool PhaseHasActions() const { return m_in_phase && !m_current.actions.empty(); }
     void DropPhase() { m_in_phase = false; m_fold_paused = false; }
+    // A DRAW line for a log-only phase (the END step's library->hand cards, GameEngine::EndStep): the action only --
+    // no digest fold and no card-summary record (LogDraw's) -- and none for a card already drawn on a LogDraw line.
+    void LogDrawLine(int card_num, const std::string& card_name);
     bool DigestOnly() const { return m_digest_only; }
 
     // win_turn: turn the opponent reached 0 life; -1 if the game was not won.

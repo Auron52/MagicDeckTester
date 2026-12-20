@@ -1614,9 +1614,27 @@ void GameEngine::EndStep(GameState& state)
     GameLogger* const outer_mirror = g_play_event_log_mirror;
     if (outer_sink == nullptr) { g_play_event_sink = &local_events; }
     g_play_event_log_mirror = m_logger;
+    const int ap_idx = state.active_player_index;
+    std::vector<int> lib_before, hand_before;
+    {
+        // CONST and NON-RECORDING (RawAt): the numbers only label log lines and never reach a decision, so the
+        // read must not unseal the library nor mark it whole-read for the index carry (an iteration would, and only
+        // in logged games).
+        const Player& ap = state.players[ap_idx];
+        for (std::size_t i = 0; i < ap.library.size(); ++i) { lib_before.push_back(ap.library.RawAt(i).m_number); }
+        for (const Card& c : ap.hand) { hand_before.push_back(c.m_number); }
+    }
     EndStepBody(state);
     g_play_event_sink = outer_sink;
     g_play_event_log_mirror = outer_mirror;
+    // The step's DRAWS (a blinked Wall's enter draw, ...): every card that went library -> hand, after the step's
+    // events (log only; a card a LogDraw line already recorded is not repeated).
+    for (const Card& c : static_cast<const Player&>(state.players[ap_idx]).hand)
+    {
+        if (std::find(hand_before.begin(), hand_before.end(), c.m_number) != hand_before.end()) { continue; }
+        if (std::find(lib_before.begin(), lib_before.end(), c.m_number) == lib_before.end()) { continue; }
+        m_logger->LogDrawLine(c.m_number, c.m_name.str());
+    }
     if (!m_logger->PhaseHasActions()) { m_logger->DropPhase(); return; }
     std::vector<GameLogger::PermSnapshot> bf, obf;
     std::vector<int> hand, gy, staged;

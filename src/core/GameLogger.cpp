@@ -571,6 +571,17 @@ void GameLogger::LogAbility(int source_card_num, const std::string& source_card_
     m_current.actions.push_back(std::move(a));
 }
 
+void GameLogger::LogDrawLine(int card_num, const std::string& card_name)
+{
+    if (!m_in_phase || m_digest_only || !m_fold_paused) { return; }
+    for (const Action& a : m_current.actions) { if (a.type == "DRAW" && a.card_num == card_num) { return; } }
+    Action a;
+    a.type      = "DRAW";
+    a.card_num  = card_num;
+    a.card_name = card_name;
+    m_current.actions.push_back(std::move(a));
+}
+
 void GameLogger::LogDraw(int card_num, const std::string& card_name)
 {
     // ABOVE the phase guard, unlike the trace's DRAW action: the turn's draw-step draw happens

@@ -240,11 +240,14 @@ TEST_CASE("Flicker 12c: a log-only END phase records actions without moving the 
     b.StartLogOnlyPhase(3, "END", 0);
     b.LogAbility(7, "Soulherder", "exile and return Wall of Omens");   // fold_digest default true: suppressed
     b.LogDraw(12, "Forest");
+    b.LogDrawLine(12, "Forest");    // GameEngine::EndStep's library->hand scan: already on a DRAW line, not repeated
+    b.LogDrawLine(13, "Island");    // a draw no LogDraw recorded (a blinked Wall's enter draw)
     CHECK(b.PhaseHasActions());
     b.CommitPhase(20, 20, {}, {});
     CHECK(a.Digest() == b.Digest());
     const std::vector<std::string> lines = b.ActionLines();
-    REQUIRE(lines.size() == 2);
+    REQUIRE(lines.size() == 3);
+    CHECK(lines[2].find("DRAW Island") != std::string::npos);
     CHECK(lines[0].find("T3 END ABILITY Soulherder") == 0);
     // An empty log-only phase is dropped (no entry); the next phase folds normally.
     b.StartLogOnlyPhase(3, "END", 0);
