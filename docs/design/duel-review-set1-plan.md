@@ -156,3 +156,7 @@ viewer from the primary checkout once everything has landed there, and give the 
   combo deck Deluge is a top card (multi-turn tempo swing, usually game-winning when it resolves), and Cyclone vs Lifegain
   Heliod Combo should sit near even. Heliod Combo is not in any duel manifest yet; when it joins, check (a) the matchup
   rate and (b) Cyclone's win rate in games where Deluge resolves.
+* USER correction on the size of the swing: *"Not really several, but it often does buy 2-3 turns which is usually enough
+  to go off. Sometimes it could be even more if the opponent really committed everything to the board."* -> the
+  calibration is "Deluge typically buys 2-3 turns, more when the opponent has committed its whole board", and its value
+  scales with how much the opponent has committed to the battlefield.
