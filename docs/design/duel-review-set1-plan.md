@@ -192,3 +192,10 @@ viewer from the primary checkout once everything has landed there, and give the 
   USER correction on the T1 fetch: *"That isn't entirely correct. Sometimes you want the dual for future turns."* -> the
   T1 shock-dual fetch is a legitimate searched choice (fixing for later turns, e.g. EE's WW spells), not a defect;
   deal 080's actionable defect is the held lands (rounds 3-4) only.
+  USER, same thread: *"But, if you already have the other colours you need in hand or board or additional fetchlands
+  that can get them we can defer it as needed."* -> duel fetch rule (DUEL-FETCH): the goldfish rule "shock over basic"
+  assumed no life term (*"Even if you pay every fetch + shock cost you will still have remaining life"*), which does not
+  hold in a duel. In duels, take the basic and defer the dual when the colours the dual adds are already covered (on the
+  board, by a land in hand, or by a remaining fetchland that can still reach a source of that colour); take the dual
+  when it is needed now or no deferral path is left. Under construction on wip/duel-fetch-defer (A/B before adoption;
+  the deal-080 M arm is its first test case).
