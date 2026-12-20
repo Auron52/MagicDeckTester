@@ -241,3 +241,10 @@ Ledger (full detail): `docs/design/analysis-Flicker.md`. Worktree `.claude/workt
   opponent-land destroy = lock progress lost from the playout front); Flicker gi 33 d8 b0 = 7 (recovers); refuse-only
   pricing arms in progress. b2's searched-frame=216 still unexplained (b3 has STATS=2: 0 so far).
 - 13:20 UTC 12-20: perf 9 handed off at ~283K (logs/flicker/perf10-handoff.md). Slime fold ON (units -1%/-2%, no game moved); FIT-walk fix (Eldrazi gi 50 450K -> 29K units); Blood Sun cause = priced gate refuses a cache-cheap pass -> no-line fallback; pricing fleet b2: no arm quality-neutral (refuse-only arm pending in b3). Tier order (item 8) WORSE at d5 b40: 6.2750 vs 6.1250, units +19.5%, 7 slower / 1 faster -> root cause + amended order owed (USER rule stays ON). b2 printed searched-frame=216 (must be 0) -> no-greedy violation candidate, hunt first. Gate: 7.31x units (85% mulligan bottom trials; real games 1.11x Hinata); perf 9 called it un-cuttable, but USER already rejected that premise -> perf 10 told to cut TRIAL cost soundly (dedup bottoms, bound trials by incumbent, cross-trial sharing), never policy. Perf 10 agent launched (waits for b3 DONE; handoff perf11-handoff.md).
+- 12-20 (perf 10, handed off at ~245K -> logs/flicker/perf11-handoff.md): tier order ROOT CAUSE = the within-tier sub-order
+  demoted a lock-progress Acidic Slime (seed 9024 gi23) and Aether Channeler's Bird (seed 9035 gi34) below the draw walls in
+  the playout front; amended arm `MTG_FLICKER_TIER_MV` (tiers + mana value) recovers every shape (1 game slower in 200 vs the
+  MV order; USER decision pending, committed order stays ON). searched-frame source = Flicker seed 9007 gi6 with the priced
+  gate ON, bottom trial T8 (fix pending: STATS=3 backtrace built next). Refuse-only pricing: r8 fleet-neutral, loses Flicker
+  gate gi 23. Gate: trial-level sound cuts exhausted (level-sync 0.2%); per-decision cost is the remaining lever. Commits
+  fbd72b5e2, 0fa251ff1, c3b48cbe2. Batch 4 (b4/DONE) was finishing its d3 b0 jobs at the handoff.
