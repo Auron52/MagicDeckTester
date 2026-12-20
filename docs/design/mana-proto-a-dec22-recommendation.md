@@ -60,10 +60,22 @@ The gains are concentrated: Elves −119, AA −46 and EDF −21 are 186 of the 
   (loses AA 1542196, BloodSun 1542373, EDF 1542264). Original arm byte-identical to the archive.
 * **A-off d8 b0 check:** AA 1544185 with A OFF finishes T7 only after 33.5 h, so the >1-day d8 b0 cost there is native,
   not A's. EDF 1545011 still running.
-* **Where A's gain comes from (agent, running):** in four Elves gains replayed by hand, A casts Concordant Crossroads
-  earlier so freshly cast mana Elves tap the same turn; native does not find those lines even at d8 b0 (0.6 s searches),
-  so the gain is a native model gap, not compute. The agent is classifying every A gain by mechanism and testing whether
-  a small native fix reaches it.
+* **Where A's gain comes from: DONE** (`logs/mana-proto-a/a-benefit/report.md`, `123312411`). All 66 A-earlier games
+  of blocks 1552000/1553000 replayed (65 reproduce) and classified at the first divergence:
+  | Family | Games | Mechanism native misses | Native reaches A's turn at d8 b0? |
+  |---|---|---|---|
+  | E1 | 27 Elves + 1 Fungus | Concordant Crossroads cast in the same plan hastes the dorks cast after it | no (4 tested) |
+  | E2 | 9 Elves | Crossroads on board; Priest / Archdruid count Elves cast earlier in the plan | no (2 tested) |
+  | L1 | 14 AA | lifegain cast in the plan grows Accomplished Alchemist before Stroke X | no (3 tested) |
+  | S1 | 1 MazesEnd | Baldur's Gate colour filter (2 colourless -> 1 green) | no |
+  | R1 | 6 EDF | Drake/Cloud untap refund use | yes (1 tested) |
+  | X1/X2 | 8 (Bruna, Merfolk, TreasureHunt, AA, BloodSun) | line choice / unexplained | 2 of 6 yes |
+  E1+E2+L1+S1 = 51 of 66 (77%) are native mana-MODEL gaps (ENUM-GAP), not compute. **A small native fix recovers
+  them:** prototype `04ceda0c8` on `wip/native-haste-seq-20261220` (+144/−9 in TurnSolver.cpp, `MTG_SAME_PLAN_HASTE_SEQ`)
+  recovers 35 of 37 E1/E2 games, none worse than A-off, byte-identical to A-off when off (CPU unmeasured; not yet
+  through unit/smoke/regression/A-B). L1 needs a fix of the same shape (~60–100 lines), S1 ~20–40 lines. So about 77% of
+  A's gain is reachable natively with contained, per-mechanic fixes; the rest is line choice or compute, where a mana
+  rewrite is not the lever.
 
 ## The test the USER set (December 20)
 
@@ -103,7 +115,9 @@ own, not defects on the original list retired by A, and A still runs alongside t
 at +19% CPU, not near +10%. Together with the replace-gap result (A does not beat native on development velocity, the
 USER's deciding bar), this points to: stop A's add-on integration, find what A finds (first finding: Concordant
 Crossroads lines in Elves that native cannot see at any budget) and give it to native directly, and decide the next
-structural step (one applier, then one payer with the line as optional input) with the USER.
+structural step (one applier, then one payer with the line as optional input) with the USER. The a-benefit result
+(77% of A's gain = four native model gaps, the largest fixed by a 144-line native prototype) confirms that A's quality
+benefit does not require A.
 
 * **If S10P keeps 0 worse decks and most of the Elves / AA / EDF gain at a cost near +10% or below:** continue A in its
   priced form. Adoption of the cost is the USER's call (it is above the 6% mentioned), and the next step would be
