@@ -3812,10 +3812,12 @@ void EndOfTurnFetchCracks(Side& X, int round, const DuelConfig& cfg, int gi)
                 if (LandTypeChangedToIsland(st, p)) { continue; }   // WP8 (R2-20): a Seas'd fetch has no ability
                 // Held on by an earlier search this turn: not asked again.
                 if (std::find(X.xc_held.begin(), X.xc_held.end(), p.card.m_number) != X.xc_held.end()) { continue; }
-                cands = OnPlayFetchCandidates(st, 0, *d);
                 {
                     const bool off0 = duelhook::t_fetch_off_turn;
                     duelhook::t_fetch_off_turn = true;   // WP21: the mana is not needed this turn (it enters tapped)
+                    // The candidate list too (DUEL-FETCH's provider-ranked route, DuelFetchDeferFront, reads it there;
+                    // nothing else reads the flag outside NarrowOnPlayFetch, so this is byte-identical lever-off).
+                    cands = OnPlayFetchCandidates(st, 0, *d);
                     NarrowOnPlayFetch(st, 0, *d, cands);
                     duelhook::t_fetch_off_turn = off0;
                 }

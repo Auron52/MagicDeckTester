@@ -9,6 +9,7 @@
 class DecisionProvider;
 struct Decklist;
 struct GameState;
+struct CardDefinition;
 
 namespace duelprov
 {
@@ -39,8 +40,43 @@ const DecisionProvider& SelectDuelProvider(const DecisionProvider& self_goldfish
 // (entering tapped: the end-step crack, so a shock costs no life); (b) false -> the basic meeting the most needs (the
 // most-colours land when no basic is a target); (c) false -> the most-colours land (paid: the line uses its mana now).
 // Ties keep the provider's order. Holding the fetch stays an option wherever it was one.
+// `fetch` (optional) is the fetchland being cracked: DUEL-FETCH (below) does not count it as a remaining fetch.
 void RuledFetchPrune(const GameState& state, int controller, std::vector<std::string>& cands, bool off_turn,
-                     bool pressured);
+                     bool pressured, const CardDefinition* fetch = nullptr);
+
+// DUEL-FETCH (USER rulings 2026-12-20, verbatim: (1) "That isn't entirely correct. Sometimes you want the dual for future
+// turns." (2) "But, if you already have the other colours you need in hand or board or additional fetchlands that can
+// get them we can defer it as needed." (3) "As long as we don't need them all at once anyway." (4) "In decks with more
+// than 2 colours you much more often need to get multiple shocks taking 6 or more damage." (5) Five Colour: "goldfish
+// should maintain the existing one and five colour should occasionally grab basics to minimize life loss.").
+// The goldfish fetch ranks (MTG_FETCH_RANK_PIPS, the Boars shock-first rule, Five Colour's doctrine) carry no life term
+// ("Even if you pay every fetch + shock cost you will still have remaining life"), which does not hold in a duel.
+// A PROVIDER heuristic (RESTRICT/ORDER only), duel sides only, behind MTG_DUEL_FETCH_DEFER (heurarm DUEL_FETCH_DEFER,
+// DEFAULT OFF: adoption needs an A/B and the USER's per-deck approval).
+bool DuelFetchDeferOn();
+// The index in `cands` of the basic to take INSTEAD of the shock dual `cands[dual]`, or -1 to take the dual now. A basic
+// qualifies when BOTH hold:
+//  (1) COVERAGE -- every colour the dual adds over the basic that a hand spell asks for is made by a source we already
+//      have besides this fetch: a mana permanent we control, a land in hand, or a remaining fetchland (held or in hand)
+//      that can still reach a library land of that colour;
+//  (2) SIMULTANEOUS NEED, ONE LAND PER TURN -- for every set of the hand's nonland spells, at the turn it first becomes
+//      castable on land mana (k = its total mana value minus the mana we will have this turn; k future land drops, each
+//      one hand land or one hand fetch, a held fetch available now; past the known lands at most one UNKNOWN draw, a land
+//      of one hand-asked colour, scored at its WORST colour for the plan), the maximum simultaneous matching of its coloured pips against the sources (one pip per
+//      source; a fetch is one source that becomes one specific library land, copies counted) is as large with the
+//      basic now as with the dual now. A spell set the dual pays more of then (a 3+ colour deck's usual case) keeps
+//      the dual.
+// Ties between qualifying basics: the most hand-needed colours covered, then `cands` order. `fetch_types` (optional)
+// names the cracking fetch's land types, so that copy is not counted as a remaining fetch (a held one first). Returns
+// -1 when the dual is not a pay-life shock (a basic saves no life against it) or the inputs exceed the small caps
+// (more than 10 nonland spells in hand, more than 7 future land drops): the dual stands.
+int DuelFetchDeferBasic(const GameState& state, int controller, const std::vector<std::string>& cands, int dual,
+                        const std::vector<std::string>* fetch_types);
+// The provider-ranked fetch route (Five Colour's doctrine, FiveColourDuel::FetchCandidates): on a duel side, lever on,
+// on our own turn's crack (not duelhook::t_fetch_off_turn), a shock dual at the FRONT of `ranked` gives way to the
+// qualifying basic (moved to the front; the rest keep their order). Nothing else changes.
+void DuelFetchDeferFront(const GameState& state, int controller, const std::vector<std::string>& fetch_types,
+                         std::vector<std::string>& ranked);
 // The hand's colour requirements (a mask each; a hybrid pip is one mask of two colours) that no land `controller`
 // controls can produce.
 std::vector<int> MissingColourRequirements(const GameState& state, int controller);

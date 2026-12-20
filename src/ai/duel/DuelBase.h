@@ -43,8 +43,10 @@ public:
     bool DuelVexingDefender(const GameState&) const override { return duelhook::t_vexing_defender; }
     int DuelFetchMode(const GameState&) const override { return duelhook::t_land_life ? duelhook::t_fetch_mode : -1; }
     // WP21: the USER's fetch ruling (DuelProviders.h RuledFetchPrune), both sides, every deck.
-    void DuelFetchTargets(const GameState& s, int controller, std::vector<std::string>& cands, bool off_turn) const override
-    { duelprov::RuledFetchPrune(s, controller, cands, off_turn, m_opp.pressures_life); }
+    // DUEL-FETCH (MTG_DUEL_FETCH_DEFER, default off) rides inside it (DuelProviders.h DuelFetchDeferBasic).
+    void DuelFetchTargets(const GameState& s, int controller, std::vector<std::string>& cands, bool off_turn,
+                          const CardDefinition* fetch) const override
+    { duelprov::RuledFetchPrune(s, controller, cands, off_turn, m_opp.pressures_life, fetch); }
 
     // ---- WP18a: deck-independent soundness / completeness restorations (duel-audit-round2.md) ----------------------
     //

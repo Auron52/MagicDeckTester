@@ -68,12 +68,16 @@
 #include "WhiteKnightsDuel.h"
 #include "WorldfireDuel.h"
 #include "ZombiesDuel.h"
+#include "../HeuristicArm.h"
 #include "../../cards/CardDatabase.h"
+#include "../../core/DuelHooks.h"
+#include "../../core/EnvFlags.h"
 #include "../../core/GameState.h"
 #include "../../core/SubtypeRegistry.h"
 #include "../../deck/DeckLoader.h"
 #include <algorithm>
 #include <cstdio>
+#include <functional>
 #include <memory>
 #include <mutex>
 #include <set>
@@ -345,7 +349,7 @@ std::vector<int> MissingColourRequirements(const GameState& state, int controlle
 }
 
 void RuledFetchPrune(const GameState& state, int controller, std::vector<std::string>& cands, bool off_turn,
-                     bool pressured)
+                     bool pressured, const CardDefinition* fetch)
 {
     if (cands.size() <= 1) { return; }
     const std::vector<int> missing = MissingColourRequirements(state, controller);
@@ -371,9 +375,346 @@ void RuledFetchPrune(const GameState& state, int controller, std::vector<std::st
     if (off_turn) { keep(most); return; }
     // (b) false -- no needed colour that a basic would not give: a basic (the most-colours land when none is a target).
     if (best_cover <= std::max(basic_cover, 0)) { keep(basic >= 0 ? basic : most); return; }
+    // DUEL-FETCH (MTG_DUEL_FETCH_DEFER, default off; DuelFetchDeferBasic): the dual covers a needed colour no basic
+    // does, yet that colour is covered elsewhere and the remaining sources pay the hand as well as the dual would --
+    // take the basic and defer the dual. Off: byte-identical (the branch is never entered).
+    if (DuelFetchDeferOn())
+    {
+        const int b = DuelFetchDeferBasic(state, controller, cands, most,
+                                          fetch != nullptr ? &fetch->params.fetch_land_types : nullptr);
+        if (b >= 0) { keep(b); return; }
+    }
     // (c) false -- no early-mid pressure on our life: the most-colours land (paid: the line that cracks now uses it).
     if (!pressured) { keep(most); return; }
     // (a), (b) and (c) all hold: every target stays searched.
+}
+
+// ---- DUEL-FETCH (DuelProviders.h DuelFetchDeferBasic) ------------------------------------------------------------------
+bool DuelFetchDeferOn()
+{
+    static const bool on = EnvOn("MTG_DUEL_FETCH_DEFER", false);   // DEFAULT OFF; =1 enables (per job: "flags")
+    return heurarm::Flag(heurarm::DUEL_FETCH_DEFER, on);
+}
+
+namespace
+{
+bool SameFetchTypes(const CardDefinition& d, const std::vector<std::string>& types)
+{
+    const std::vector<std::string>& t = d.params.fetch_land_types;
+    if (t.empty() || t.size() != types.size()) { return false; }
+    for (const std::string& x : types) { if (std::find(t.begin(), t.end(), x) == t.end()) { return false; } }
+    return true;
+}
+bool HasAnySubtype(const Card& c, const std::vector<std::string>& types)
+{
+    for (const std::string& want : types)
+    { for (const std::string& cs : c.m_subtypes) { if (cs == want) { return true; } } }
+    return false;
+}
+// One library land class: its colours, how many copies, its subtypes (a representative card).
+struct LibLand
+{
+    int mask = 0;
+    int count = 0;
+    const Card* card = nullptr;
+};
+// A remaining fetch: the library classes it can reach (indices into the LibLand list).
+struct FetchSrc
+{
+    std::vector<int> reach;
+};
+// The whole input of the deferral test, read once per call.
+struct DeferInput
+{
+    std::vector<int> fixed;              // masks of the mana permanents we control (one source each)
+    int board_mana = 0;                  // the mana they make
+    std::vector<FetchSrc> held;          // fetches on the battlefield: usable now, no land drop
+    std::vector<int> hand_lands;         // masks of non-fetch lands in hand (one land drop each)
+    std::vector<FetchSrc> hand_fetches;  // fetches in hand (one land drop each)
+    std::vector<LibLand> lib;            // the library's land classes
+    std::vector<std::vector<int>> spells;   // per nonland hand spell: its coloured pips (one mask each)
+    std::vector<int> mv;                    // ... and its mana value
+};
+
+int MaxMatch(const std::vector<int>& pips, const std::vector<int>& srcs)
+{
+    // Kuhn's augmenting paths, pips -> sources (a pip mask meets a source mask when they share a colour).
+    std::vector<int> owner(srcs.size(), -1);
+    std::vector<char> seen;
+    int matched = 0;
+    std::function<bool(std::size_t)> augment = [&](std::size_t p) -> bool
+    {
+        for (std::size_t s = 0; s < srcs.size(); ++s)
+        {
+            if ((pips[p] & srcs[s]) == 0 || seen[s]) { continue; }
+            seen[s] = 1;
+            if (owner[s] < 0 || augment(static_cast<std::size_t>(owner[s]))) { owner[s] = static_cast<int>(p); return true; }
+        }
+        return false;
+    };
+    for (std::size_t p = 0; p < pips.size(); ++p)
+    {
+        seen.assign(srcs.size(), 0);
+        if (augment(p)) { ++matched; }
+    }
+    return matched;
+}
+
+// The best matching of `pips` over: the fixed sources + `now` (0 = none) + every held fetch + `k` of the future land
+// drops (hand lands / hand fetches), each fetch assigned a distinct library copy (`left` = copies left per class), plus
+// `extra` (0 = none: the unknown draw's colour, see PlanMatch). `work` caps the enumeration; -1 = exhausted (the caller
+// then lets the dual stand).
+int BestMatch(const DeferInput& in, int now, std::vector<int> left, int k, const std::vector<int>& pips, long& work,
+              int extra)
+{
+    const int n_hl = static_cast<int>(in.hand_lands.size());
+    const int n_u = n_hl + static_cast<int>(in.hand_fetches.size());
+    const int take = std::min(k, n_u);
+    const int want = static_cast<int>(pips.size());
+    int best = 0;
+    std::vector<int> base = in.fixed;
+    if (now != 0) { base.push_back(now); }
+    if (extra != 0) { base.push_back(extra); }
+    for (unsigned sub = 0; sub < (1u << n_u) && best < want; ++sub)
+    {
+        int bits = 0;
+        for (unsigned t = sub; t != 0; t &= t - 1) { ++bits; }
+        if (bits != take) { continue; }
+        std::vector<int> srcs = base;
+        std::vector<const FetchSrc*> fetches;
+        for (const FetchSrc& f : in.held) { fetches.push_back(&f); }
+        for (int u = 0; u < n_u; ++u)
+        {
+            if (((sub >> u) & 1u) == 0) { continue; }
+            if (u < n_hl) { srcs.push_back(in.hand_lands[static_cast<std::size_t>(u)]); }
+            else { fetches.push_back(&in.hand_fetches[static_cast<std::size_t>(u - n_hl)]); }
+        }
+        // Assign the fetches to distinct library copies; one try per distinct mask at each fetch (same-mask classes
+        // only differ in which later fetch they leave a copy for, and the first with copies left is taken).
+        std::function<void(std::size_t)> assign = [&](std::size_t i)
+        {
+            if (best >= want || --work < 0) { return; }
+            if (i == fetches.size())
+            {
+                best = std::max(best, MaxMatch(pips, srcs));
+                return;
+            }
+            unsigned tried = 0;   // masks tried at this level (a 32-bit set of the colour masks)
+            bool any = false;
+            for (int c : fetches[i]->reach)
+            {
+                const int m = in.lib[static_cast<std::size_t>(c)].mask;
+                if (left[static_cast<std::size_t>(c)] <= 0 || (m != 0 && ((tried >> m) & 1u))) { continue; }
+                if (m != 0) { tried |= 1u << m; }
+                any = true;
+                --left[static_cast<std::size_t>(c)];
+                srcs.push_back(m);
+                assign(i + 1);
+                srcs.pop_back();
+                ++left[static_cast<std::size_t>(c)];
+                if (best >= want || work < 0) { return; }
+            }
+            if (!any) { assign(i + 1); }   // nothing left to find: the fetch whiffs
+        };
+        assign(0);
+        if (work < 0) { return -1; }
+    }
+    return best;
+}
+
+// A plan's matching for a spell set first castable `k` land drops from now. Past the known future drops one UNKNOWN draw
+// is a land of a single colour the hand asks for -- ADVERSARIALLY: the plan scores its worst colour. This is what keeps a
+// 3+ colour deck on its duals: a basic leaves the plan able to finish only off the right colour of the next draw, where
+// the dual's plan finishes off any (USER: "In decks with more than 2 colours you much more often need to get multiple
+// shocks taking 6 or more damage.").
+int PlanMatch(const DeferInput& in, int now, const std::vector<int>& left, int k, const std::vector<int>& pips,
+              int demanded, long& work)
+{
+    const int n_u = static_cast<int>(in.hand_lands.size() + in.hand_fetches.size());
+    if (k <= n_u || demanded == 0) { return BestMatch(in, now, left, k, pips, work, 0); }
+    int worst = -1;
+    for (int c = 0; c < 5; ++c)
+    {
+        if (((demanded >> c) & 1) == 0) { continue; }
+        const int m = BestMatch(in, now, left, k, pips, work, 1 << c);
+        if (m < 0) { return -1; }
+        worst = worst < 0 ? m : std::min(worst, m);
+    }
+    return worst;
+}
+}  // namespace
+
+int DuelFetchDeferBasic(const GameState& state, int controller, const std::vector<std::string>& cands, int dual,
+                        const std::vector<std::string>* fetch_types)
+{
+    if (dual < 0 || dual >= static_cast<int>(cands.size()) || cands.size() < 2) { return -1; }
+    const CardDatabase& db = CardDatabase::Instance();
+    const CardDefinition* dd = db.Lookup(cands[static_cast<std::size_t>(dual)]);
+    // Only a pay-life shock: against any other dual a basic saves no life.
+    if (dd == nullptr || dd->params.etb_pay_life_to_untap <= 0) { return -1; }
+    const int dual_mask = ProducedColours(*dd);
+
+    DeferInput in;
+    const Player& pl = state.players[static_cast<std::size_t>(controller)];
+    // The library's land classes (by name).
+    std::vector<std::string> lib_names;
+    for (const Card& c : pl.library)
+    {
+        const CardDefinition* d = db.LookupCached(c);
+        const Card& card = d != nullptr ? d->card : c;
+        if (!card.IsLand()) { continue; }
+        const std::string& nm = c.m_name.str();
+        auto it = std::find(lib_names.begin(), lib_names.end(), nm);
+        if (it != lib_names.end()) { ++in.lib[static_cast<std::size_t>(it - lib_names.begin())].count; continue; }
+        lib_names.push_back(nm);
+        LibLand l;
+        l.mask = d != nullptr ? ProducedColours(*d) : 0;
+        l.count = 1;
+        l.card = d != nullptr ? &d->card : &c;
+        in.lib.push_back(l);
+    }
+    auto reach_of = [&](const CardDefinition& f)
+    {
+        FetchSrc r;
+        for (std::size_t i = 0; i < in.lib.size(); ++i)
+        { if (HasAnySubtype(*in.lib[i].card, f.params.fetch_land_types)) { r.reach.push_back(static_cast<int>(i)); } }
+        return r;
+    };
+    bool dropped = fetch_types == nullptr;   // the cracking fetch: not a remaining one (a held copy first)
+    for (const Permanent& p : state.battlefield)
+    {
+        if (p.controller_index != controller || p.def_absent) { continue; }
+        const CardDefinition* d = db.LookupCached(p.card);
+        if (d == nullptr) { continue; }
+        if (!d->params.fetch_land_types.empty() && d->card.IsLand())
+        {
+            if (!dropped && SameFetchTypes(*d, *fetch_types)) { dropped = true; continue; }
+            in.held.push_back(reach_of(*d));
+            continue;
+        }
+        const int m = ProducedColours(*d);
+        if (m == 0) { continue; }
+        in.fixed.push_back(m);
+        in.board_mana += std::max(1, d->params.produces_amount);
+    }
+    for (const Card& c : pl.hand)
+    {
+        const CardDefinition* d = db.LookupCached(c);
+        if (d == nullptr) { continue; }
+        if (d->card.IsLand())
+        {
+            if (!d->params.fetch_land_types.empty())
+            {
+                if (!dropped && SameFetchTypes(*d, *fetch_types)) { dropped = true; continue; }
+                in.hand_fetches.push_back(reach_of(*d));
+            }
+            else { in.hand_lands.push_back(ProducedColours(*d)); }
+            continue;
+        }
+        const ManaCost& m = d->card.m_mana_cost;
+        int flat[5] = { m.white, m.blue, m.black, m.red, m.green };
+        std::vector<int> pips;
+        for (int h = 0; h < m.hybrid_count && h < 6; ++h)
+        {
+            const int a = m.hybrid_pair[h] >> 4, b = m.hybrid_pair[h] & 15;
+            if (a < 0 || a > 4 || b < 0 || b > 4) { continue; }
+            if (flat[a] > 0) { --flat[a]; }
+            pips.push_back((1 << a) | (1 << b));
+        }
+        for (int k = 0; k < 5; ++k) { for (int n = 0; n < std::min(flat[k], 7); ++n) { pips.push_back(1 << k); } }
+        in.spells.push_back(std::move(pips));
+        in.mv.push_back(m.ManaValue());
+    }
+    const int n_sp = static_cast<int>(in.spells.size());
+    const int n_u = static_cast<int>(in.hand_lands.size() + in.hand_fetches.size());
+    if (n_sp > 10 || n_u > 7) { return -1; }
+
+    // The colours the hand asks for (a hybrid pip asks for either: it never makes a colour "needed").
+    int demanded = 0;
+    for (const std::vector<int>& ps : in.spells) { for (int pm : ps) { if (Popcount(pm) == 1) { demanded |= pm; } } }
+
+    // The spell sets to test, deduplicated by (mana value, sorted pips).
+    std::set<std::pair<int, std::vector<int>>> sets;
+    const int mana_now = in.board_mana + static_cast<int>(in.held.size()) + 1;
+    for (unsigned sub = 1; sub < (1u << n_sp); ++sub)
+    {
+        int mvs = 0;
+        std::vector<int> pips;
+        for (int i = 0; i < n_sp; ++i)
+        {
+            if (((sub >> i) & 1u) == 0) { continue; }
+            mvs += in.mv[static_cast<std::size_t>(i)];
+            pips.insert(pips.end(), in.spells[static_cast<std::size_t>(i)].begin(),
+                        in.spells[static_cast<std::size_t>(i)].end());
+        }
+        if (pips.empty() || mvs - mana_now > n_u + 1) { continue; }
+        std::sort(pips.begin(), pips.end());
+        sets.insert({ mvs, std::move(pips) });
+    }
+
+    std::vector<int> left_all(in.lib.size());
+    for (std::size_t i = 0; i < in.lib.size(); ++i) { left_all[i] = in.lib[i].count; }
+    auto lib_minus = [&](const std::string& nm)
+    {
+        std::vector<int> l = left_all;
+        auto it = std::find(lib_names.begin(), lib_names.end(), nm);
+        if (it != lib_names.end()) { --l[static_cast<std::size_t>(it - lib_names.begin())]; }
+        return l;
+    };
+    const std::vector<int> left_dual = lib_minus(cands[static_cast<std::size_t>(dual)]);
+
+    int pick = -1, pick_cover = -1;
+    for (std::size_t bi = 0; bi < cands.size(); ++bi)
+    {
+        const CardDefinition* bd = db.Lookup(cands[bi]);
+        if (bd == nullptr || !bd->card.IsLand() || !bd->card.HasSupertype(Supertype::Basic)) { continue; }
+        const int bmask = ProducedColours(*bd);
+        const std::vector<int> left_basic = lib_minus(cands[bi]);
+        // (1) COVERAGE of every hand-asked colour the dual adds over this basic.
+        bool covered = true;
+        for (int c = 0; c < 5 && covered; ++c)
+        {
+            const int bit = 1 << c;
+            if ((dual_mask & ~bmask & demanded & bit) == 0) { continue; }
+            bool have = false;
+            for (int m : in.fixed) { have = have || (m & bit) != 0; }
+            for (int m : in.hand_lands) { have = have || (m & bit) != 0; }
+            auto reaches = [&](const FetchSrc& f)
+            {
+                for (int i : f.reach)
+                { if (left_basic[static_cast<std::size_t>(i)] > 0 && (in.lib[static_cast<std::size_t>(i)].mask & bit) != 0) { return true; } }
+                return false;
+            };
+            for (const FetchSrc& f : in.held) { have = have || reaches(f); }
+            for (const FetchSrc& f : in.hand_fetches) { have = have || reaches(f); }
+            covered = have;
+        }
+        if (!covered) { continue; }
+        // (2) SIMULTANEOUS NEED, turn by turn: the basic plan pays every spell set as much as the dual plan does.
+        bool ok = true;
+        long work = 20000;   // enumeration cap per basic; exhausted -> the dual stands
+        for (const auto& st : sets)
+        {
+            const int k = std::max(0, st.first - mana_now);
+            const int md = PlanMatch(in, dual_mask, left_dual, k, st.second, demanded, work);
+            if (md < 0) { ok = false; break; }
+            if (md == 0) { continue; }
+            const int mb = PlanMatch(in, bmask, left_basic, k, st.second, demanded, work);
+            if (mb < 0 || mb < md) { ok = false; break; }
+        }
+        if (!ok) { continue; }
+        int cover = Popcount(bmask & demanded);
+        if (cover > pick_cover) { pick = static_cast<int>(bi); pick_cover = cover; }
+    }
+    return pick;
+}
+
+void DuelFetchDeferFront(const GameState& state, int controller, const std::vector<std::string>& fetch_types,
+                         std::vector<std::string>& ranked)
+{
+    if (ranked.size() < 2 || !duelhook::t_land_life || duelhook::t_fetch_off_turn || !DuelFetchDeferOn()) { return; }
+    const int b = DuelFetchDeferBasic(state, controller, ranked, 0, &fetch_types);
+    if (b > 0) { std::rotate(ranked.begin(), ranked.begin() + b, ranked.begin() + b + 1); }
 }
 
 const DecisionProvider* DuelProviderFor(const DecisionProvider& goldfish, const OpponentProfile& opp)
