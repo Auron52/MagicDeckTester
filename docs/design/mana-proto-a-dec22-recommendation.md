@@ -64,13 +64,17 @@ Where A stands against that test today:
 
 * **Quality:** not notable. −201 turns over 483,000 games (about −0.0004 turns per game overall). Nine decks gain, and
   Elves, AA and EDF hold 186 of the 201 turns.
-* **Simplicity:** negative so far. A adds about 12,300 lines of source beside a native payer of about 31,000 lines
+* **Simplicity** here means time to implement first, and code size only second. The USER, December 20: "Simplicity is less
+  about lines of code here and more about time to implement primarily. Certainly lines of code being less might help, but
+  it is not as crucial." An earlier USER ruling: "It has to show a signficantly accelerated development effort and that we
+  can converge toward a solution." The evidence so far does not show faster development. This week's three defects were in
+  A's integration and took the week. Size, the secondary measure, is negative so far. A adds about 12,300 lines of source beside a native payer of about 31,000 lines
   (`ManaPayment.cpp` 20,244, `ManaOracle.cpp` 8,743, plus headers). It also adds about 50 `MTG_*` reads. The coverage
   census classes (ENUM-GAP, APPLY-DROP, ORACLE-GAP, CAPPED) are unchanged by A. A simplicity win needs A to *replace*
   native paths. The December 11 replacement mode (`MTG_MANA_SOLVER_PLAY=1`) lost quality on Jumbo, Elves and AA (missing
   mechanics) and cost +24% to +464% CPU, so Codex moved to the add-beside AUGMENT form. **Being measured:** a
   replacement-gap probe on the current source (`logs/mana-proto-a/replace-gap/`). It measures how much A can answer alone,
-  what it still refuses, and which native code would become deletable.
+  what it still refuses, and how long a fix takes in A compared with native, using the November native fix chain and this month's A fixes as history.
 * **Cost:** +28.5% CPU. **PENDING:** S10P (priced form).
 
 ## Recommendation (to finalize once the pending runs land)
