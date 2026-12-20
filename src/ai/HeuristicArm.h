@@ -1270,6 +1270,7 @@ enum Slot : int
     BUYBACK_CONVOKE_FREE_FIRST, // MTG_BUYBACK_CONVOKE_FREE_FIRST  Buyback perf part 5 (USER proposal under measurement, analysis-Buyback.md): a noncreature convoke cast (Sprout Swarm) is offered only with every FREE body tapped that the bill can take (free = cannot attack this turn: summoning-sick, power 0, or any body after combat); taps beyond them that cost an attacker stay searched. DEFAULT ON (USER 2026-12-14: "your rule in 1 is fine"); =0 -> every convoke arm searched
     BUYBACK_EXPLORATION_NEEDS_LAND, // MTG_BUYBACK_EXPLORATION_NEEDS_LAND  Buyback perf part 5 (USER proposal, measured net -3 game-turns): autonomous search does not cast Exploration while the hand holds no land. DEFAULT ON (USER 2026-12-15: "1. That seems fine if you want to do it."); =0 -> Exploration is cast with no land in hand
     BUYBACK_KAROO_RULE,       // MTG_BUYBACK_KAROO_RULE  Buyback perf part 5 (USER proposal under measurement): Simic Growth Chamber's return is not searched; it returns the front of the bounce order (BounceLandCandidates: never a Karoo or the Sprawl host, a spent land first, one that re-enters untapped, the USER bounce rule's pick first). DEFAULT ON (USER 2026-12-14: "I would probably turn on 4"); =0 -> the return is searched
+    SHADES_RITUAL_WASTE_FOLD, // MTG_SHADES_RITUAL_WASTE_FOLD  Shades (sound fold, USER 2026-12-18: "Either way this fold should be on at the end."): a plan casting a Dark Ritual its own line never spends is dominated by the same plan without it (ShadesProvider::PlanListAdmit). Default ON; =0 keeps those plans. A slot so the play-change A/B pools both arms
     COUNT
 };
 
@@ -2484,6 +2485,7 @@ inline const char* Name(int slot)
         "MTG_BUYBACK_CONVOKE_FREE_FIRST",
         "MTG_BUYBACK_EXPLORATION_NEEDS_LAND",
         "MTG_BUYBACK_KAROO_RULE",
+        "MTG_SHADES_RITUAL_WASTE_FOLD",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).
