@@ -189,3 +189,6 @@ viewer from the primary checkout once everything has landed there, and give the 
   nothing at all in round 4 at 5 life (Wild Growth in hand), and the draws diverged after E's round-3 fetch shuffle.
   M dies at exactly 0 on round 7. Follow-up: replay this deal (M flags) with the land-drop prune P1 on once its A/B
   reports; the held lands are exactly what P1 removes.
+  USER correction on the T1 fetch: *"That isn't entirely correct. Sometimes you want the dual for future turns."* -> the
+  T1 shock-dual fetch is a legitimate searched choice (fixing for later turns, e.g. EE's WW spells), not a defect;
+  deal 080's actionable defect is the held lands (rounds 3-4) only.
