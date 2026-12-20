@@ -135,8 +135,11 @@ USER ruling 18 Dec: split the rollouts (`MTG_AUG_SPLIT_PLAYOUT=1`); the candidat
      contaminated original arms that themselves ran +12.6%/+13.6% CPU; vs the clean arm S was +27.7%, Q +22.0%. So refusing most delta
      walks (Q) saves only ~6 points: **most of A's cost is per-node, not the walks.** Per deck (1542000): BloodSun +15% (17% of the
      delta), AA +251% (14%), EDF +91%, Gods +18%, Hinata +35%, Snow +32%, Cyclone +36%, MeliraPod +26%; broad, not one deck.
-   - Next: Profile build of `59f53dff` (payfix worktree, `build/Profile`) and a perf A-on vs A-off on a heavy deck to locate the
-     per-node cost; then the Dec 22 recommendation.
+   - Profile build of `59f53dff` done (`$L/perf-s10/mtg.profile`); lane: perf A vs O on one median AA job and one median BloodSun
+     job of 1542000 (`$L/perf-s10/run.sh <deck>`, DONE `$L/perf-s10/<deck>.DONE`).
+   - **Big slot: two MORE paired blocks 1552000/1553000 for S10** (`$E/run-s10-extra.py`, 07:35 UTC, 27,600 jobs, engine pid in
+     `$L/s10-extra-1552-1553/meta.json`, DONE `$L/s10-extra-1552-1553.DONE`): same-batch A-off arm on both, so a second clean CPU figure
+     and 138,000 more games for the per-deck averages. Then the Dec 22 recommendation.
 
 ## Then
 - After S: archive, doc, push; d8/b0-recover S's later games not already replayed (≤6 workers; d8/b0 runs no rollouts and the
