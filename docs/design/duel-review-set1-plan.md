@@ -182,3 +182,10 @@ viewer from the primary checkout once everything has landed there, and give the 
   supporting creatures.
 * MER3: *"For MER3 I think its fine to leave off."* -> MER3 stays OFF (not adopted); the USER asked why the one flipped
   game (deal 080) was lost -> root-caused in chat.
+* Deal 080 (the one MER3 flip, M arm lost / E arm won), root cause from the traces
+  (build/scratch/duel/threat-tiers/ab/trace/TT{E,M}__merfolk__080_gi680_duel.json): not a removal choice. EE's T1 land
+  changed (M cracks Windswept Heath for an untapped shock land, 20 -> 17, where Foothills -> basic Forest at 19 cast the
+  same Wild Growth), then EE in M skipped its land drop on rounds 3 AND 4 while holding Forest + Wooded Foothills, did
+  nothing at all in round 4 at 5 life (Wild Growth in hand), and the draws diverged after E's round-3 fetch shuffle.
+  M dies at exactly 0 on round 7. Follow-up: replay this deal (M flags) with the land-drop prune P1 on once its A/B
+  reports; the held lands are exactly what P1 removes.
