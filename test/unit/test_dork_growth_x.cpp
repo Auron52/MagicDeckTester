@@ -11,6 +11,8 @@
 #include "core/GameState.h"
 #include "core/GameSetup.h"
 #include "core/HeuristicDefaults.h"
+#include "core/SpellEffects.h"
+#include "ai/ManaPayment.h"
 #include "ai/TurnSolver.h"
 
 #include <algorithm>
@@ -124,4 +126,30 @@ TEST_CASE("Plan dedup keeps two plans that differ only in Genesis Wave's X (ever
     }
     CHECK(std::find(xs_with_elf.begin(), xs_with_elf.end(), 8) != xs_with_elf.end());
     CHECK(std::find(xs_with_elf.begin(), xs_with_elf.end(), 10) != xs_with_elf.end());
+}
+
+// THE FLOAT IS COUNTED ONCE (MTG_NO_FLOAT_LEFTOVER aside). AvailableManaPool already credits the floating reserve, and
+// the Wave branch used to add it again: three Forests + two banked {G} (5 mana) sized the max-only X at 4, an X the
+// real payer cannot fund, instead of the payable X = 2.
+TEST_CASE("Genesis Wave X counts the floating reserve once")
+{
+    REQUIRE(FloatLeftoverManaEnabled());
+    GameState s;
+    s.active_player_index = 0;
+    s.turn_number = 5;
+    s.players[0].life = s.players[1].life = gamesetup::StartingLife();
+    s.players[0].lands_played_this_turn = 1;
+    for (int k = 0; k < 3; ++k) { PutDG(s, "Forest", 1 + k); }
+    s.floating_mana.green = 2;
+    { Card c = DefDG("Genesis Wave").card; c.m_number = 10; s.players[0].hand.push_back(c); }
+    for (int k = 0; k < 30; ++k)
+    { Card c = DefDG("Forest").card; c.m_number = 900 + k; s.players[0].library.push_back(c); }
+    REQUIRE(AvailableManaPool(s).Total() == 5);
+    int best = -1;
+    for (const TurnSolver::Plan& p : TurnSolver::EnumerateMainPlans(s, true))
+    {
+        bool elf = false;
+        best = std::max(best, WaveX(p, elf));
+    }
+    CHECK(best == 2);
 }

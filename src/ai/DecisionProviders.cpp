@@ -28233,7 +28233,7 @@ static std::vector<std::string> VampFreeDiscards(const GameState& s, const CardD
     const int me = s.active_player_index;
     const Player& ap = s.players[static_cast<std::size_t>(me)];
     ManaPool have = AvailableManaPool(s);
-    have.AddPool(s.floating_mana);
+    if (!FloatLeftoverManaEnabled()) { have.AddPool(s.floating_mana); }   // the pool already credits the float
     // The land drop still to come counts as one wild source (the engine's OptimisticTurnMana is TurnSolver's).
     const int extra = (ap.lands_played_this_turn < ap.LandDropsAvailable() && VampHandHasLand(s)) ? 1 : 0;
     const int outlet_mv = src_def.params.sac_outlet_discard_cost > 0 && src_def.params.sac_creature_cost.has_value()
@@ -28342,7 +28342,7 @@ std::vector<std::string> VampiresProvider::ActivationDiscardCandidates(
     // lands past four in play + hand are surplus. A draft constant -- the USER owns the real number.
     const bool land_surplus = (lands_bf + lands_hand) > 4;
     ManaPool have = AvailableManaPool(s);
-    have.AddPool(s.floating_mana);
+    if (!FloatLeftoverManaEnabled()) { have.AddPool(s.floating_mana); }   // the pool already credits the float
     const int pool = static_cast<int>(have.Total());
     auto tier = [&](const std::string& nm) -> int
     {
@@ -30586,8 +30586,11 @@ static bool ShadesSwampInHand(const Player& pl)
 static void ShadesThisTurnUpper(const GameState& s, int me, int& mana, int& combat)
 {
     const Player& pl = s.players[static_cast<std::size_t>(me)];
-    mana = static_cast<int>(AvailableManaPool(s).Total() + s.floating_mana.Total() + s.floating_creature_mana.Total()
-                            + s.floating_bigspell_mana.Total());
+    // AvailableManaPool already credits all three floating pools under FloatLeftoverManaEnabled (the default): add
+    // them only when not. Counted twice, a bank read as lethal and narrowed the tutor to Exsanguinate.
+    mana = static_cast<int>(AvailableManaPool(s).Total());
+    if (!FloatLeftoverManaEnabled())
+    { mana += static_cast<int>(s.floating_mana.Total() + s.floating_creature_mana.Total() + s.floating_bigspell_mana.Total()); }
     mana += HinataRitualNetBonus(s, false) + ShadesHandRockNet(pl);
     int untapped = 0, swamps = 0;
     for (const Permanent& q : s.battlefield)
@@ -32788,7 +32791,12 @@ bool BoastSecondMainLive(const GameState& s)
         if (p.controller_index != me || p.def_absent || p.AttacksThisTurn() <= 0) { continue; }
         const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
         if (!IsBoastDef(d) || !PermAbilitySourceLive(s, me, p.card.m_number, PermAbilityMode::PayToken)) { continue; }
-        if (!built) { have = AvailableManaPool(s); have.AddPool(s.floating_mana); built = true; }
+        if (!built)
+        {
+            have = AvailableManaPool(s);
+            if (!FloatLeftoverManaEnabled()) { have.AddPool(s.floating_mana); }   // the pool already credits the float
+            built = true;
+        }
         if (have.CanPay(EffectiveActivationCost(s, me, p.card, *d->params.pay_token_cost))) { return true; }
     }
     return false;
@@ -37156,7 +37164,7 @@ bool PreventDamageProvider::OfferDuplicateLegendCast(const GameState& s, int con
     // only over-offer; without it a Tamanoa stuck in hand re-opened the very line this prunes
     // (gi196 T6: 3 mana, Tamanoa costs 4).
     ManaPool pool = AvailableManaPool(s);
-    pool.AddPool(s.floating_mana);
+    if (!FloatLeftoverManaEnabled()) { pool.AddPool(s.floating_mana); }   // the pool already credits the float
     const int budget = pool.Total() - def.card.m_mana_cost.ManaValue();
     bool shock = false, engine = false;
     auto scan = [&](const CardDefinition* d, bool in_hand)
@@ -37228,7 +37236,7 @@ std::vector<int> PreventDamageProvider::XCandidates(const GameState& s, const Ca
             board_ceil = std::min(board_ceil, std::max(0, LethalToughness(p, s) - p.damage - 1));
         }
         ManaPool pool = AvailableManaPool(s);
-        pool.AddPool(s.floating_mana);
+        if (!FloatLeftoverManaEnabled()) { pool.AddPool(s.floating_mana); }   // the pool already credits the float
         const int spare = pool.Total() - def.card.m_mana_cost.ManaValue();
         int hand_ceil = board_ceil;
         // Characteristics off the DEFINITION: a hand card is a name-only placeholder (no creature type,
@@ -37472,7 +37480,7 @@ bool PreventDamageProvider::FodderSacUseful(const GameState& s, const Permanent&
     }
     std::sort(fodder.begin(), fodder.end(), std::greater<int>());
     ManaPool pool = AvailableManaPool(s);
-    pool.AddPool(s.floating_mana);
+    if (!FloatLeftoverManaEnabled()) { pool.AddPool(s.floating_mana); }   // the pool already credits the float
     const int per = std::max(1, sd.params.sac_creature_cost.has_value()
                                     ? sd.params.sac_creature_cost->ManaValue() : 1);
     const int n_sacs = std::min<int>(static_cast<int>(fodder.size()), pool.Total() / per);
@@ -71575,7 +71583,7 @@ EldraziFlickerProvider::HandGoOffCandidates(const GameState& s, int me) const
         if (p.card.IsCreature() && d->params.etb_untap_lands > 0)     { b_pay.push_back({p.card.m_number, d}); }
     }
     ManaPool have = AvailableManaPool(s);
-    have.AddPool(s.floating_mana);
+    if (!FloatLeftoverManaEnabled()) { have.AddPool(s.floating_mana); }   // the pool already credits the float
     const int have_total = static_cast<int>(have.Total());
 
     auto consider = [&](const Piece& o, bool o_hand, const Piece& p, bool p_hand)
@@ -71799,7 +71807,7 @@ int EldraziFlickerProvider::ExtraLethalDamage(const GameState& s,
     if (!loop.ok) { return 0; }
 
     ManaPool have = AvailableManaPool(s);
-    have.AddPool(s.floating_mana);
+    if (!FloatLeftoverManaEnabled()) { have.AddPool(s.floating_mana); }   // the pool already credits the float
     // MANA LEFT AFTER ASSEMBLY (the user's point 3: "enough mana to play them and flicker when
     // counting any benefit from playing 1"). The casts are already known payable -- the plan
     // enumerator proved that -- but paying for them consumes the pool the first activation needs.
@@ -71918,7 +71926,7 @@ bool EldraziFlickerProvider::ProjectsAlternateWin(
     // after paying for the assembly and crediting the payload's ETB untap, exactly as the damage
     // projection does -- the two must agree or one route would claim a kill the other refuses.
     ManaPool have = AvailableManaPool(s);
-    have.AddPool(s.floating_mana);
+    if (!FloatLeftoverManaEnabled()) { have.AddPool(s.floating_mana); }   // the pool already credits the float
     long long avail = static_cast<long long>(have.Total());
     if (loop.prospective)
     {
@@ -72486,7 +72494,7 @@ inline LoopSupply SupplyFor(const GameState& s, int c, const FlickerLoop& loop, 
     o.n_yield = y.yield - loop.cost_mv;  o.c_yield = std::max(0, y.c_n - c_cost);  o.r_yield = y.r_n;
     o.n_res   = r.yield - loop.cost_mv;  o.c_res   = std::max(0, r.c_n - c_cost);
     ManaPool have = AvailableManaPool(s);
-    have.AddPool(s.floating_mana);
+    if (!FloatLeftoverManaEnabled()) { have.AddPool(s.floating_mana); }   // the pool already credits the float
     o.avail   = have.Total();
     o.avail_c = FloatingCPips(have);
     o.avail_r = have.red + have.wild;
@@ -75439,7 +75447,7 @@ bool WestvaleActivationLive(const GameState& s)
         if (total < 0)
         {
             ManaPool have = AvailableManaPool(s);
-            have.AddPool(s.floating_mana);
+            if (!FloatLeftoverManaEnabled()) { have.AddPool(s.floating_mana); }   // the pool already credits the float
             total = static_cast<int>(have.Total());
         }
         const int other = total - 1;   // the Abbey's own {C} pays nothing toward its own activation
