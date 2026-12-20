@@ -381,3 +381,37 @@ it is already ready, provide games for me to look at?"
   opposing targets on wip/duel-terastodon; land-drop prune A/B; threat-tier A/B).
 * Step 3: fresh traced games at the new tip for these four matchups, curated links for the USER (viewer restart from the
   primary checkout only once everything has landed there).
+
+## Checkpoint 04:50 UTC 12-20 (pre-compact #5)
+
+Focus: review set 1 = EE vs Stompy Surprise, Merfolk, Unpredictable Cyclone, Burn. Plan: docs/design/duel-review-set1-plan.md;
+audits logs/duel/review-set1/{stompy,merfolk,cyclone,burn}-audit.md (+ spirits-partial.md). None ready for USER review.
+
+USER rulings this stretch (verbatim in the plan doc / terastodon handoff): ST3 adopted and broadened to any interaction
+(counterspells, removal, ...); Ensnaring Bridge owed when the USER's Bridge deck arrives; Terastodon must hit opposing
+key pieces and valuable lands (bouncelands, Aura lands), Elephants usually worth it but NOT vs fast decks (burn,
+tribal), "worth more or less than an Elephant" prune with own-land follow-up check ("unless we are desperate").
+
+Branches (none landed; origin/feature/control-mode still c40293560; local primary has docs commits up to this one):
+* wip/duel-stompy-st3 8121ac188: ST3 unconditional + OpponentProfile::has_interaction. Built, units 4805/4805 pass.
+  Confirmation A/B (EE vs Stompy) to be folded into the Terastodon A/B; smoke still owed.
+* wip/duel-terastodon d0adb9604+ (agent running): opposing targets, searched menu, MTG_DUEL_TERA_PRUNE lever (off),
+  put paths to build. Lane build PID 576756.
+* wip/duel-rs1-wpa 2cea0a8e2 (WP-A, agent): Wave in the search's combat (MTG_DUEL_WAVE_MODEL on), HEX_TAX_ORDER and
+  WAVE_LOOP_HOLD levers off. Lane jobs 612726 (baseline), 619198 (build+tests+repros).
+* rs1-wpb (WP-B, agent, uncommitted in worktree): 8 small fixes coded. Lane job 613868.
+* wip/duel-rs1-wpc1 (WP-C1 Toxic Deluge, agent). Lane job 616838.
+* wip/duel-rs1-wpc2 98f54d196 (WP-C2 opponent-turn menus, fresh agent). Lane job 616306.
+* Pre-builds of rs1-wpc1 / rs1-wpa at normal priority: build/scratch/duel/review-set1/prebuild/ (prebuild3.pid,
+  wpX.DONE; guard3.sh kills a pre-build if its lane job is admitted first; the container cannot un-nice processes).
+
+Big box: threat-tier A/B (400 jobs, its agent) holds both locks since 03:04; then the land-drop A/B (agent;
+$S=build/scratch/duel/landdrop/ab, 189 games, RSS cap 20). Land-drop census merged 60/60
+(logs/duel/landdrop/census-report.txt): EE 8/20 in all arms; P1 0 flips, CPU 0.78x; P2 flips 1/1, CPU 0.81x.
+
+Open USER questions: Burn duel mulligans (a keep floor / b duel keep table / c as is = default); land-drop P1 adopt
+after A/B; land-drop P2 vs the do-nothing rule; per-deck opponent rules once measured (MER4, Cyclone Remand rules,
+Burn Volley hold, Stompy tutor pool, Terastodon Elephant prune).
+
+Cron dc7cbe2c (2-hourly, session-only). Next: as agents report, review, smoke under both locks, batch-land through the
+push queue; then regenerate the picked review games and restart the viewer from the primary checkout.
