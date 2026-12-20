@@ -55013,6 +55013,23 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
         // cast Greaves + Maelstrom Archangel, equip {0}, attack with haste NOW -- was structurally
         // unreachable (claude-play sweep gi15). Sorcery-speed, no tap; variants of one Equipment
         // are mutually exclusive per plan (shared sac_source_id -> one PlanGroupKey family).
+        // NO EQUIPMENT, NO BLOCK: every action this block emits names one of `equips` (ours on the battlefield or
+        // in hand, the same is_equipment test as the collection loops below), and the human-play macro bundles
+        // only such pieces too, so with none of them the block emits nothing. Skipping it saves the host scoring
+        // (PermanentManaYield of each dork, SpareUntappedMana for the hand-host gate) that ran on every frame of
+        // a deck without Equipment -- Triple 2HG s2008 gi6, 2026-12-20: ~9% of the game. Only the diagnostic
+        // counters EquipTokenHosts / FreeEquipDiagNoteOneHost (stderr reports) no longer count such frames.
+        if (std::any_of(state.battlefield.begin(), state.battlefield.end(), [&](const Permanent& p)
+                {
+                    if (p.controller_index != state.active_player_index) { return false; }
+                    const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+                    return d != nullptr && d->params.is_equipment;
+                })
+            || std::any_of(ap.hand.begin(), ap.hand.end(), [](const Card& c)
+                {
+                    const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+                    return d != nullptr && d->params.is_equipment;
+                }))
         {
             // (id, def, entered_this_turn) for each equipment / host candidate, battlefield + hand.
             std::vector<std::pair<const CardDefinition*, const Card*>> equips;
@@ -55057,9 +55074,16 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                                              mdfc_land ? 1 : std::max(1, ld->params.produces_amount));
                 }
             }
-            const int spare_mana = s_afford_gate
-                                 ? SpareUntappedMana(state, state.active_player_index) + drop_headroom
-                                 : 0;
+            // Read only by the hand-host gate below, so it is computed on first use there (SpareUntappedMana reads
+            // the const board; a frame with no creature card in hand never needed it -- Triple 2HG s2008 gi6,
+            // 2026-12-20: ~6% of the game was this call, almost all with no hand host to gate).
+            int spare_mana_v = -1;
+            auto spare_mana = [&]() -> int
+            {
+                if (spare_mana_v < 0)
+                { spare_mana_v = SpareUntappedMana(state, state.active_player_index) + drop_headroom; }
+                return spare_mana_v;
+            };
             // The "and/or EFFECT creature" half of the ranking rule (user-directed 2026-08-08).
             // Haste's value is not just the body swinging -- on a creature whose payoff triggers
             // on ATTACKING it also pulls that payoff a full turn forward, which is why Maelstrom
@@ -55158,7 +55182,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                     // subset is still priced at full -- a disclosed conservative bound of the same
                     // shape as the equip cost's own same-turn-metalcraft note below.
                     if (s_afford_gate
-                        && EffectiveCost(*d, state).ManaValue() > spare_mana) { continue; }
+                        && EffectiveCost(*d, state).ManaValue() > spare_mana()) { continue; }
                     // In hand there is no Permanent yet, so the body is the printed power (a
                     // domain_self_pump card reads 0 here and is ranked on its mana instead).
                     const bool src = (d->tmpl == CardTemplate::ManaDork) || d->params.mana_rock;
@@ -112000,7 +112024,8 @@ namespace dothstats
 //     NAME in our hand, library or graveyard. When every route present is LAND-ONLY (LegendLandOnlyEntryRouteParams:
 //     a fetch can put nothing but a land), the NAME must be a legendary land (MTG_LEGEND_KEEP_LAND_ROUTE_SCOPE).
 // Upkeep-only routes (Marit Lage's Slumber, Emeria) fire before any plan of their turn and are not covered here.
-static bool LegendEntryRouteParams(const CardParams& q)
+// The routes of LegendEntryRouteParams that are NOT land-only (every term but the four land puts below).
+static bool LegendNonLandEntryRouteTerms(const CardParams& q)
 {
     return !q.combat_damage_puts_subtype_from_hand.empty() || q.tooth_and_nail || q.finale_of_devastation
         || q.tutor_to_battlefield_single || q.reveal_x_put_permanents || q.replenish_enchantments
@@ -112008,13 +112033,17 @@ static bool LegendEntryRouteParams(const CardParams& q)
         || q.etb_exile_free_cast_max_mv > 0 || q.cycle_draw_exile_shared_type_freecast || q.cascade_max_mv > 0
         || q.shuffle_reveal_freecast || q.combat_damage_free_cast || q.upkeep_adds_charge
         || q.tap_put_from_hand_cost.has_value() || q.pod_activation_cost.has_value() || q.attack_dig_attach_count > 0
+        || q.tutor_to_battlefield;
+}
+static bool LegendEntryRouteParams(const CardParams& q)
+{
+    return LegendNonLandEntryRouteTerms(q)
         // The LAND puts (every EnterLand route that can find a non-basic land, so a legendary one: The Grey Havens).
         // scry_reveal_land_to_battlefield was the Galadriel miss (LK, 2026-11-13): Galadriel of Lothlorien's "whenever
         // you scry, reveal the top card; a land is put onto the battlefield tapped" put a second Havens on T5 of seed
         // 9101 gi1/gi2/gi6 with the keep left to the provider (pinned=0) -- no listed route matched, so no plan of
         // that turn was twinned.
         || q.scry_reveal_land_to_battlefield || q.enters_look_top_land_or_hand || q.tutor_land_to_battlefield
-        || q.tutor_to_battlefield
         || (q.land_search_count > q.land_search_to_hand && !q.land_search_basic_only);
 }
 // The LAND-ONLY subset of LegendEntryRouteParams: routes that can put nothing but a land onto the battlefield (a fetch /
@@ -112026,12 +112055,14 @@ static bool LegendLandOnlyEntryRouteParams(const CardParams& q)
         || (q.land_search_count > q.land_search_to_hand && !q.land_search_basic_only);
 }
 // LegendEntryRouteParams minus the land-only routes: a route that can put a non-land legendary permanent.
+// It is LegendEntryRouteParams evaluated with the land-only fields cleared (scry reveal, look-top land, land tutor-put
+// off; land_search_count 0), written out so it reads the card's params in place. It used to build that cleared COPY of
+// the whole CardParams (strings, vectors, optionals) per call, and it is called per action of every plan the
+// legend-keep reach test sees: 35% of the CPU of Triple s2026 gi24 (2026-12-20). Exact: with land_search_count 0 the
+// land-search term is 0 > land_search_to_hand.
 static bool LegendAnyEntryRouteParams(const CardParams& q)
 {
-    CardParams r = q;
-    r.scry_reveal_land_to_battlefield = false; r.enters_look_top_land_or_hand = false;
-    r.tutor_land_to_battlefield = false; r.land_search_count = 0;
-    return LegendEntryRouteParams(r);
+    return LegendNonLandEntryRouteTerms(q) || (0 > q.land_search_to_hand && !q.land_search_basic_only);
 }
 // MTG_LEGEND_KEEP_LAND_ROUTE_SCOPE (default ON; sound identity fold, 2026-12-18). R3 used to pair ANY entry route with
 // ANY legendary name in our zones, so a fetchland on the battlefield plus an Ulamog cast (or out) and another Ulamog in
@@ -125215,7 +125246,9 @@ static std::vector<TurnSolver::Plan> EnumeratePlansWithLandUncachedBody(const Ga
             if (p.land_tie_key >= 0) { land_tie = true; }
         }
     }
-    std::stable_sort(all.begin(), all.end(),
+    // StableSortPlans: the same permutation as std::stable_sort with this comparator, with each Plan moved once
+    // instead of through the merge buffer (Triple s2026 gi24, 2026-12-20: ~5% of the game in Plan moves here).
+    StableSortPlans(all,
         [&](const TurnSolver::Plan& a, const TurnSolver::Plan& b)
         {
             if (a.wins_this_turn != b.wins_this_turn) { return a.wins_this_turn > b.wins_this_turn; }
