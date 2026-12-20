@@ -2024,6 +2024,79 @@ Every item is IMPLEMENTED; one sub-case is a hard stop (12a, a blinked Aura card
   Eldrazi Displacer Flicker (Auras + creature blinkers; not stopped by the deck gate): avg 5.7500 / 5.0833 / 4.8333 /
   4.1667 and units identical before and after, 0 games and 0 logs differ.
 
+**Items 23a/23b + residuals -- what was done (2026-12-20, branch `flicker-search`).** USER rulings in force: group E
+"Same for group E. The more we can fix up now, the less trouble this will cause us later."; on search cost "Essentially
+my take for flickering is that we should usually have 1 option and sometimes have 2 options. We should almost never have
+more than that." / "So essentially our goal here is to make these decisions close to as easy for the search as they are
+for the human." (folds keep the menus small; they never excuse an unfindable line).
+- **23a (the cross product).** The SEARCHED CAST-TRIGGER TARGETS block of `AppendSubdecisionAxes` (TurnSolver.cpp) moved
+  from among the axes to after the last eager axis (`post-prophets-combat`). It now fans EVERY plan without a tuple, a
+  variant on any other axis included; only breakpoint rank variants (`bp_choice >= 0`) are skipped, because the deferred
+  wave walker opens every tuple clone at rank 0 (int#4 section above). No earlier axis sees a tuple clone, so each
+  combination is built once. Lazily held fans (put-back / Ponder / look-top / Prophets / pay-draw) whose base the tuple
+  would vary are materialised first. The Ulamog rank's width is one helper (`UlamogCttWidth`) read by the block, the
+  census and the materialisation. No new fold was needed: Channeler's two modes per instance, the same-entry order fold
+  and the post-apply dedup keep each menu at 1-2 options per Channeler.
+  - **How often it fired (census `MTG_TUPLE_CROSS_STATS`, diagnostic, old binary = HEAD 39dd17c2e + census only):**
+    Flicker 40 games (seed 9001, d3 b20, profile absent, 2 threads): **115,832 plans had an unfindable tuple** (Azorius
+    Chancery bounce variants 85,824; dig/no-dig twins 30,008), vs ~1.07M base plans that were crossed. New: 0 left
+    front-only (125,436 such variants now crossed). Other decks (8 games each, same settings; plans now crossed that
+    the old code left front-only, from the new binary's census): Boars 24 (combat pins x Raggadragga), Unpredictable
+    Cyclone 1,648 (Brainstorm put-back 1,051, Ponder 198, fetch land-search pins 399, each x Ulamog), Extra Turns 529
+    (land-search 110, dig 419), Blood Sun 1,917 (Karoo bounce x Ulamog); Sea Creatures and Keep Mana 0. Every deck's
+    residual is 0. (The old binary's own census over-counts the Ulamog decks: it read any Ulamog plan as live even at
+    width 1, and it could not see lazily held fans.)
+  - **Fixtures.** `test_flicker_rules.cpp` "Flicker 23a: a Karoo bounce variant carries the Channeler's mode tuple" (T5:
+    Island, Island, Plains; hand Channeler, Azorius Chancery, Forest; the enumeration holds Chancery-returns-the-other-land
+    x Bird). The same board as a scenario under the census: old binary 49 front-only bounce plans (the T5 root frame
+    among them), new 0. The menu is the same at every depth and budget, so the line is findable at d8 b0. No board was
+    found where that crossed line is the only kill (none of the 40 Flicker games changed its win turn), so there is no
+    win-turn scenario for 23a.
+  - **Cost (Flicker d3 b20, 40 games, before -> after):** avg 6.3750 -> 6.3750; units 17,852,221 -> 17,874,885
+    (+0.13%); 28 of 40 games' units moved, no win turn moved, 0 game logs differ; wall 22m36s -> 22m22s. d5 b40 40 games:
+    avg 6.2750 -> 6.2750; units 32,979,557 -> 32,943,330 (-0.1%); 29 games' units moved, no win turn moved, 0 game logs
+    differ; wall 41m16s -> 38m53s. No game got slower in turns, so there was nothing to root-cause at d8 b0.
+  - **Other tuple-axis decks (8 games each, d3 b20, seed 9001, before -> after):** Boars 5.1250 = 5.1250, units 84,336 ->
+    84,446; Sea Creatures 5.7500 =, units identical; Blood Sun 4.3750 =, units 6,748,065 -> 6,709,377 (-0.6%); Unpredictable
+    Cyclone 4.0000 =, units 380,324 -> 403,086 (+6.0%: its lazy Brainstorm / Ponder fans are now materialised and crossed
+    with the Ulamog rank); Extra Turns 5.0000 =, units 55,921 -> 56,344 (+0.8%); Keep Mana 5.6250 =, units identical. No
+    win turn moved in any deck; 0 game logs differ.
+- **23b (non-hand entries).** `NonHandEntriesOf` counts the main-phase entries that are not a hand cast -- Aether Vial,
+  Bronze, put-from-hand, a graveyard cast, Eternalize, Pod, a graveyard play, Garth, a blink activation, a Felidar-style
+  ETB blink, a reanimation, a tutor to the battlefield -- in the Channeler, Hullbreaker/Brinelin, Raggadragga widths and the
+  Channeler digit layout. Counting alone did not make the Vial line findable: a non-cast entrant's recorded enter choice
+  (`pending_etb_bounces`) was drained only after a CAST, so a Vial-put Channeler chose at the next turn's untap, outside
+  the plan's pin and a turn late (the Bird stayed summoning-sick). Both worlds now drain after the Vial put (after the legend
+  rule, as a cast does) and in the trailing activation pass (each iteration and after it). Fixture
+  `flicker_channeler_vial_put_bird` (Vial at 3, Channeler put on T5, opponent at 3): T6 kill; old code T7, at d3 b100 and
+  at d8 b0.
+- **Residual: Athreos coin mark through a library (CR 400.7).** `ClearAthreosMark` now runs on the graveyard -> library
+  replacement (Progenitus) and on every battlefield entry (`FireEtbWatchers`, the universal enter cascade), so no stale
+  number survives. Unit test "a coin mark never survives a trip through a library" (fails on the old code: the re-entered
+  creature returned from the graveyard under the stale mark).
+- **Residual: the human end-step trigger order covers only Venser's returns and the blinkers -- ASSESSED LARGE, not
+  changed; raised for the USER.** `GameEngine::EndStepBody` resolves about fifteen beginning-of-end-step trigger kinds in
+  a fixed order, each its own function kept in lockstep with `TurnSolver::SimulateEndAndStartNextTurn`: Zhur-Taa ping,
+  Athreos coins, `exile_at_end` tokens, Unearth exiles, delayed sacrifices (Soulstoke), delayed returns (Ilharg), Berserk
+  destroy, Firecat self-sacrifice, Ocelot Pride token, Pyrohemia, the blinks + Venser returns (the only ones with a human
+  order prompt, `PerformEndStepTriggersHuman`), Manabond, Maze's End, Abiding Grace, Reaper from the Abyss, Sire discard,
+  Wilderness Reclamation. Generalising the prompt needs a trigger-item model for the human path (one record per pending
+  trigger with its source, intervening-if snapshot and resolver), each kind's intervening-if re-checked at resolution, and
+  a fixture per kind; the autonomous order stays. Decks holding two or more of these kinds outside Flicker: Creature Burn
+  (Ball Lightning / Hellspark / Spark self-sacrifices, Hellspark unearth), Red Elementals (self-sacrifices, Soulstoke,
+  Thunderkin, unearth), Morph (Berserk + Firecat), Shadowborn (Reaper + Sire). In each the kinds commute today (no order
+  changes the result), so a human loses no line, only the CR 603.3b choice itself.
+- **Item 5 (viewer audit: a `dig` with no card).** A sweep that logs every decision (`logs/flicker/fs-digwho.py`, 12
+  games, seed 9001) shows ONE `dig` source in Flicker: "End step triggers (end-step trigger order)", the order prompt
+  `PerformEndStepTriggersHuman` asks when two or more end-step triggers will act (seen: Teleportation Circle + Venser's
+  return, turn 7). The surfacing is right (CR 603.3b). The gap was the tool's: the source names no card, and the
+  manifest called the prompt "not an expected type". `scripts/audit_viewer_decisions.py` now attributes `dig` to every
+  `endstep_blink_target` card (`expected_for_card`) and soft-gates it (`STATE_GATED_TYPES`: needs two live triggers at one
+  end step). Rerun: expected types now include `dig`, observed include it, "5h PASS".
+- **Tests:** `mtg-test` 4,954 / 4,954 (also on the final binary, after the `UlamogCttWidth` refactor, which plays
+  identically to the measured one: same units in all 8 games of each of the six other decks); scenarios 842 / 842 (with
+  `flicker_channeler_vial_put_bird`).
+
 USER 2026-12-19 on the Bird "visible clock" prune (item 24's follow-up), verbatim: "Yeah, I think we should only bother
 if there is a cost to cut. I will say that in real play I almost always use draw, hence why I mentioned the prune in the
 first place. The Bird is pretty weak, overall. (the best effect in real play is probably the control one in bouncing
