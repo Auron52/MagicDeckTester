@@ -81,7 +81,19 @@ the main-preparation ply: `MainPreparationPlans` 43%, `ApplyMainPreparation` 17%
 solves), so this is charged search overrunning the budget, not uncharged work, in the preparation-ply machinery the
 other Triple branches own. The exact fixes here cut it only 0.872x.
 
-(Instrumented decision wall under a contended box; the per-game split is what matters. s2002 gi35 (a35) census is still running: 3 h 15 min single-threaded at base, 636,171,026 units, wt 8.)
+**a35 census (f3): NOT bottoming (probe 0%).** 14 real-game decisions; ONE of them, turn 8, charged
+**627,500,942 units (~35,000x the 18K budget) and 12,676 s**: `dead_cross` 593.9M + `fs_pre` 33.6M. Turn 7 charged
+8.39M (466x). Neither the 25x overrun guard (450K) nor the 45 s priced ceiling stopped them. **This is a DEFECT,
+the largest single item in the d5 row: an UNBOUNDED pass.** Likely mechanism, from the profile, not yet traced
+line by line: a main-preparation / prep-ply pass runs with no overrun limit armed. Its upkeep-response and fan
+crossings charge `ConsumeAt(kDeadCross)` units, but `workctr::kDeadCross` is incremented only in
+`BillDeadCrossing`, so the priced ceiling never sees them, and `incomplete()`
+(`Exhausted() || Overrun() || decisionwork::...`) never fires with the soft limit suspended. Fix shape (a budget
+re-price, so a play change with a held-out A/B): arm the same 25x pass ceiling on that pass, and/or count those
+crossings as priced work. Owner: the preparation-ply branch (`MTG_PREP_PLY`, docs/design/triple-preparation-branching-20261218-claude.md).
+If it were bounded at 25x (450K units, ~1-2 min), the d5 row would be ~36 s/game, not ~110.
+
+(Instrumented decision wall under a contended box; the per-game split is what matters.)
 
 Categories (per game, share of instrumented decision wall):
 * **probe%**: decisions inside mulligan BOTTOMING trial games (`probe=1`: each legal bottom subset is played
