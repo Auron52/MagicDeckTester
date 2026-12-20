@@ -171,3 +171,10 @@ Ledger (full detail): `docs/design/analysis-Flicker.md`. Worktree `.claude/workt
 - USER (verbatim, 2026-12-20): "So essentially our goal here is to make these decisions close to as easy for the search as they are for the human. I can tell you I do not have to spend a lot of time to figure out what I should flicker and these dominance arguments are a big part of that."
 - USER (verbatim, 2026-12-20): "Why do we want Azorius Chancery to bounce a land? That is a drawback in this deck." -> Chancery dropped as a no-value/dominated flicker target (perf 6 had kept it). Relayed to perf 7 agent.
 - 01:00 UTC 12-20: fleet A/B DONE (e7b722347): cache pricing stays OFF pending root cause of slower games (Flicker gi 58 both depths, Keep Mana gi 33/61, Prevent Damage gi 38/94) and cost rises (Eldrazi Displacer +47% units, Blood Sun +7%); overflow 0 incl. seed 9007 gi 6; fd-diverge 0. Gate in that run: Flicker d5 b20 14.5x Hinata (off) / 10.1x (on) vs 8.14x in perf 4 -- to investigate. Perf 7 agent: build + scenarios + histograms of 91349cb58 (Chancery drop, Channeler-draw fold, low-value fold), then perf8 handoff for the A/B.
+- Perf 7 (12-20) handed off at ~275K: commits 91349cb58 (folds), 87f1339f0 (fixtures, scenarios 836/836), 2a4dc1e76
+  (land no-value fold was mostly dead: def-less tokens / sideboard read as landfall watchers -- fixed). New sound folds,
+  DEFAULT ON: Chancery no-value (USER), MTG_FLICKER_CHANNELER_DRAW_FOLD (every ordinal + Venser + Panharmonicon all-draw +
+  instance order), MTG_FLICKER_LOWVALUE_FOLD (value-empty class, Mage-with-target dominance, paying-token dominance).
+  Targets per decision (d3 b20, 40 games): end step mean 2.37 -> 1.72 (<=2: 52% -> 80%); Venser +2 6.89 -> 2.80.
+  NEXT: the 40-game A/B (`p7/mk7.py` + `brun.sh`, DONE `p7/ab/DONE`), d8 b0 on slower games. Handoff
+  `logs/flicker/perf8-handoff.md` (on disk, logs/ is gitignored).
