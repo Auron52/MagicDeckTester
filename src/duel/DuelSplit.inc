@@ -1363,6 +1363,7 @@ public:
         Y.resp.abandon_units = cfg.abandon_units;
         Y.resp.unlimited = Y.cfg->budget_ms == 0;
         Y.block.unlimited = Y.cfg->PlayBudgetMs() == 0;
+        Y.block.budget_ms = Y.cfg->PlayBudgetMs();
         Y.block.mode = Y.cfg->blocks;
         Y.block.human = Y.cfg->human;
         Y.block.log = cfg.log;
