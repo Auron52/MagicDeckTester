@@ -31365,6 +31365,193 @@ std::vector<int> ShadesProvider::EtbChoiceCandidates(const GameState& s, int con
     }
     return { black };
 }
+// ---- ShadesProvider: the USER's cleanup discard order (2026-12-20) -------------------------------------------------
+// MTG_SHADES_DISCARD_KEEP, DEFAULT ON (the USER's own order; =0 -> the generic highest-MV shed). It REPLACES the generic
+// cleanup rule for this deck (Shades had no discard policy of its own: the part 8 "bucket merge" is the KEEP-TABLE's
+// buckets.json, a mulligan classifier, and it is untouched). The USER, verbatim (2026-12-18, ledger Checkpoint ruling 8
+// and its amendments): "Mana shoud go before tutors, but the tutors can fill the space for Exsanguinate or Doublers. If
+// we are early in the game 2 dark ritual should be kept. Note that this deck loves lands so I would never empty the
+// bucket of swamps. We should always have at least 1 (when 2 Dark Ritual + 1 Sol Ring) and usually more like 2 in
+// hand." / "Early in the game you should keep more lands of course. Even 4 could make sense when we need them to drop
+// our doublers. Keeping 3 is not a bad bet when there is extra space." / "Honestly arena is also pretty solid as a
+// 1-of. Particularly if we have a turn to cast it." / "So, as a backup to tutors or mana that could work." / "Liliana
+// is not a doubler. She is a land producing engine." / "I would keep Ghast over the second Nirkana. Ghast is easier to
+// cast which is a big deal." / "I would keep 1 Nirkana pretty much either way," / "But, keeping a mix is often better
+// because it allows us to curve out, so the Gauntlet may often be better than the second Nirkana." / "If they cost the
+// same I would always play Nirkana, though".
+// THE KEEP ORDER (first kept -> first shed; the shed order returned is its reverse):
+//   1. EXSANGUINATE: one. A TUTOR fills an empty Exsanguinate slot here.
+//   2. DOUBLERS, 2 slots counted NET of the board (board + hand ranked together, the top 2 fill the slots; a hand card in
+//      them is kept here): 1st Nirkana > 1st Ghast > {1st Gauntlet, 2nd Nirkana} > 2nd Ghast > the rest, where Gauntlet
+//      beats the 2nd Nirkana while our MANA is below 6 and loses to it at 6+. Liliana is NOT a doubler. A TUTOR fills
+//      each slot no doubler fills, right after the kept doublers.
+//   3. MANA: lands (Swamps first: a Myriad Landscape counts toward the quota only when no Swamp fills it) up to the land
+//      quota, then Dark Ritual (2 early, 1 late), Sol Ring, one Bauble, then Liliana while our MANA is below 6, then
+//      (early) the one Phyrexian Arena when the land quota is unfilled (lands + Baubles kept < quota).
+//      Land quota: LATE 2 (1 when the hand holds 2 Dark Ritual + Sol Ring), never 0; EARLY the larger of that floor and
+//      the lands that bring our lands on board + kept to the largest mana value of the kept hand doublers (Ghast 4,
+//      Gauntlet 5, Nirkana 6), at most 4.
+//   4. TUTORS: one (Diabolic Tutor before Increasing Ambition: cheaper). EARLY, with none left for this slot, the Arena.
+//   5. EXTRA SPACE: a 3rd land (early), Liliana once our MANA is 6+, the Arena (late; early when no slot needed it).
+//   6. OVERFLOW (agent default, the spec is silent): further doublers by rank, Rituals, rocks, tutors, Exsanguinates,
+//      Lilianas.
+//   7. SHED FIRST (kept last): lands above the quota (Myriad before Swamps), extra Baubles, a 2nd Arena (an Arena on
+//      our battlefield is the first), then In Garruk's Wake, Hymn to Tourach, Thoughtseize and anything unclassified
+//      (highest mana value shed first: Wake 9 > Hymn 2 > Thoughtseize 1, the USER's order).
+// MANA = our lands on board + our rocks' output on board + lands, Baubles (1 each), rocks (their output) and Rituals
+// (their net mana, +2) in hand. EARLY = before our turn 5. Both are agent readings stated to the USER.
+// HOW THE SEARCH STILL DECIDES: the return is the FULL ranking through CleanupDiscardRankingWithOrder (staged cards stay
+// engine-protected); the executor and the rollouts take index 0 (the house mechanism, CleanupDiscardSearchWidth 1, as
+// for every bucket precedent), so the order decides which cards survive a cleanup and the search plays the lines they
+// make. Re-asked after every shed (CleanupDiscardShedStable false): a shed land or doubler moves MANA and the land quota.
+static bool ShadesDiscardKeepOn()
+{
+    static const bool env = EnvOn("MTG_SHADES_DISCARD_KEEP", true);   // DEFAULT ON (USER's order); =0 the generic shed
+    return heurarm::Flag(heurarm::SHADES_DISCARD_KEEP, env);
+}
+namespace
+{
+enum ShDKind : signed char
+{
+    kShDExs, kShDNirk, kShDGhast, kShDGaunt, kShDLili, kShDSwamp, kShDLand, kShDRitual, kShDRock, kShDBauble, kShDTutor,
+    kShDArena, kShDOther, kShDCount
+};
+ShDKind ShDClassify(const CardDefinition* d)
+{
+    if (d == nullptr) { return kShDOther; }
+    const CardParams& q = d->params;
+    if (d->card.IsLand()) { return ShadesIsSwampLand(d->card) ? kShDSwamp : kShDLand; }
+    if (q.x_drain_each_opponent) { return kShDExs; }
+    if (ShadesIsLilianaDarkRealms(d)) { return kShDLili; }
+    if (q.ritual_floating_mana > 0) { return kShDRitual; }
+    if (q.mana_rock) { return kShDRock; }
+    if (q.land_tap_bonus > 0)
+    { return !d->card.IsCreature() ? kShDGaunt : q.firebreathing_cost.has_value() ? kShDNirk : kShDGhast; }
+    if (q.land_search_activation_sacrifice_self) { return kShDBauble; }
+    if (q.tutor_to_hand && q.tutor_types.empty()) { return kShDTutor; }
+    if (q.upkeep_draw > 0) { return kShDArena; }
+    return kShDOther;
+}
+}   // namespace
+// The KEEP order, best first, over every non-staged hand index.
+static std::vector<int> ShadesDiscardKeepOrder(const GameState& s)
+{
+    const int me = s.active_player_index;
+    const Player& ap = s.players[static_cast<std::size_t>(me)];
+    const int n = static_cast<int>(ap.hand.size());
+    auto at = [](int i) { return static_cast<std::size_t>(i); };
+    std::vector<const CardDefinition*> def(at(n), nullptr);
+    std::vector<std::vector<int>> by(kShDCount);
+    for (int i = 0; i < n; ++i)
+    {
+        if (ap.hand[at(i)].m_is_staged) { continue; }
+        def[at(i)] = CardDatabase::Instance().LookupCached(ap.hand[at(i)]);
+        by[static_cast<std::size_t>(ShDClassify(def[at(i)]))].push_back(i);
+    }
+    auto list = [&](ShDKind k) -> std::vector<int>& { return by[static_cast<std::size_t>(k)]; };
+    auto mv = [&](int i) { return def[at(i)] != nullptr ? def[at(i)]->card.m_mana_cost.ManaValue() : 0; };
+
+    // ---- the board ----
+    int lands_board = 0, mana_board = 0, arena_board = 0, lili_board = 0;
+    int board_doublers[3] = { 0, 0, 0 };   // Nirkana, Ghast, Gauntlet
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != me || p.def_absent) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (p.card.IsLand()) { ++lands_board; ++mana_board; continue; }
+        const ShDKind k = ShDClassify(d);
+        if (k == kShDRock && d != nullptr) { mana_board += std::max(1, d->params.produces_amount); }
+        else if (k == kShDArena) { ++arena_board; }
+        else if (k == kShDLili) { ++lili_board; }
+        else if (k == kShDNirk || k == kShDGhast || k == kShDGaunt) { ++board_doublers[k - kShDNirk]; }
+    }
+    // ---- MANA (board + hand) and EARLY ----
+    int mana = mana_board + static_cast<int>(list(kShDSwamp).size() + list(kShDLand).size() + list(kShDBauble).size());
+    for (int i : list(kShDRock)) { mana += std::max(1, def[at(i)]->params.produces_amount); }
+    for (int i : list(kShDRitual)) { mana += std::max(0, def[at(i)]->params.ritual_floating_mana - mv(i)); }
+    const bool early = s.turn_number < 5;
+    std::stable_sort(list(kShDTutor).begin(), list(kShDTutor).end(), [&](int a, int b) { return mv(a) < mv(b); });
+
+    std::vector<int> keep;
+    keep.reserve(at(n));
+    std::vector<char> used(at(n), 0);
+    auto take = [&](int i) { if (!used[at(i)]) { used[at(i)] = 1; keep.push_back(i); return true; } return false; };
+    auto next_of = [&](ShDKind k) -> int
+    { for (int i : list(k)) { if (!used[at(i)]) { return i; } } return -1; };
+    auto take_next = [&](ShDKind k) { const int i = next_of(k); return i >= 0 && take(i); };
+
+    // 1. Exsanguinate (a tutor fills the empty slot).
+    if (!take_next(kShDExs)) { take_next(kShDTutor); }
+
+    // 2. Doublers: board and hand ranked together, the top two fill the slots.
+    struct Dbl { int rank; bool board; int idx; };
+    std::vector<Dbl> dbl;
+    const bool six = mana >= 6;
+    auto rank_of = [&](int kind, int ordinal)
+    {
+        if (kind == 0) { return ordinal == 0 ? 0 : ordinal == 1 ? (six ? 2 : 3) : 10 + 3 * ordinal; }   // Nirkana
+        if (kind == 1) { return ordinal == 0 ? 1 : ordinal == 1 ? 4 : 11 + 3 * ordinal; }              // Ghast
+        return ordinal == 0 ? (six ? 3 : 2) : 12 + 3 * ordinal;                                        // Gauntlet
+    };
+    for (int kind = 0; kind < 3; ++kind)
+    {
+        int ord = 0;
+        for (int b = 0; b < board_doublers[kind]; ++b) { dbl.push_back({ rank_of(kind, ord++), true, -1 }); }
+        for (int i : list(static_cast<ShDKind>(kShDNirk + kind))) { dbl.push_back({ rank_of(kind, ord++), false, i }); }
+    }
+    std::stable_sort(dbl.begin(), dbl.end(), [](const Dbl& a, const Dbl& b)
+                     { return a.rank != b.rank ? a.rank < b.rank : (a.board && !b.board); });
+    int max_doubler_mv = 0;
+    for (std::size_t k = 0; k < dbl.size() && k < 2; ++k)
+    { if (!dbl[k].board) { take(dbl[k].idx); max_doubler_mv = std::max(max_doubler_mv, mv(dbl[k].idx)); } }
+    for (std::size_t k = dbl.size(); k < 2; ++k) { take_next(kShDTutor); }   // an empty slot: a tutor fills it
+
+    // 3. Mana.
+    const int floor_q = (list(kShDRitual).size() >= 2 && !list(kShDRock).empty()) ? 1 : 2;
+    const int land_q = early ? std::max(floor_q, std::min(4, max_doubler_mv - lands_board)) : floor_q;
+    int lands_kept = 0, baubles_kept = 0;
+    for (int k = 0; k < land_q; ++k)
+    { if (take_next(kShDSwamp) || take_next(kShDLand)) { ++lands_kept; } }
+    for (int k = 0; k < (early ? 2 : 1); ++k) { take_next(kShDRitual); }
+    take_next(kShDRock);
+    if (take_next(kShDBauble)) { ++baubles_kept; }
+    if (!six && lili_board == 0) { take_next(kShDLili); }
+    if (early && arena_board == 0 && lands_kept + baubles_kept < land_q) { take_next(kShDArena); }
+
+    // 4. Tutors: one; early, the Arena backs up an unfilled slot.
+    if (!take_next(kShDTutor) && early && arena_board == 0) { take_next(kShDArena); }
+
+    // 5. Extra space.
+    if (early && lands_kept < 3) { if (take_next(kShDSwamp) || take_next(kShDLand)) { ++lands_kept; } }
+    if (six && lili_board == 0) { take_next(kShDLili); }
+    if (arena_board == 0) { take_next(kShDArena); }
+
+    // 6. Overflow: further doublers by rank, Rituals, rocks, tutors, Exsanguinates, Lilianas.
+    for (const Dbl& d : dbl) { if (!d.board) { take(d.idx); } }
+    for (ShDKind k : { kShDRitual, kShDRock, kShDTutor, kShDExs, kShDLili })
+    { for (int i : list(k)) { take(i); } }
+
+    // 7. Shed first, kept last: lands above the quota (Swamps kept before Myriad), extra Baubles, extra Arenas, then
+    //    Wake / Hymn / Thoughtseize / unclassified, the highest mana value shed first.
+    for (ShDKind k : { kShDSwamp, kShDLand, kShDBauble, kShDArena }) { for (int i : list(k)) { take(i); } }
+    std::vector<int> other = list(kShDOther);
+    std::stable_sort(other.begin(), other.end(), [&](int a, int b) { return mv(a) < mv(b); });
+    for (int i : other) { take(i); }
+    return keep;
+}
+bool ShadesProvider::CleanupDiscardShedStable() const
+{
+    return ShadesDiscardKeepOn() ? false : DeckProvider::CleanupDiscardShedStable();
+}
+std::vector<int> ShadesProvider::CleanupDiscardCandidates(const GameState& s,
+                                                          const std::vector<std::string>* required_pieces) const
+{
+    if (!ShadesDiscardKeepOn()) { return DeckProvider::CleanupDiscardCandidates(s, required_pieces); }
+    const int n = static_cast<int>(s.players[static_cast<std::size_t>(s.active_player_index)].hand.size());
+    if (n <= 0 || n > 64) { return DeckProvider::CleanupDiscardCandidates(s, required_pieces); }
+    const std::vector<int> keep = ShadesDiscardKeepOrder(s);
+    return CleanupDiscardRankingCounted(s, required_pieces, std::vector<int>(keep.rbegin(), keep.rend()));
+}
 
 bool WallsProvider::PlanListFilterLive(const GameState& s) const
 {

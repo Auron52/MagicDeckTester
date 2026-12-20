@@ -1903,3 +1903,176 @@ TEST_CASE("Shades wasted-ritual fold: no plan casts a Dark Ritual its own line d
     }
 }
 
+// THE USER's CLEANUP DISCARD ORDER (MTG_SHADES_DISCARD_KEEP, DEFAULT ON; ledger Checkpoint ruling 8 + amendments). Each
+// case reads the SHED order (index 0 = discarded first). Several fail with MTG_SHADES_DISCARD_KEEP=0, where the generic
+// rule sheds the highest mana value first (a Nirkana / In Garruk's Wake / Exsanguinate before a Thoughtseize).
+namespace
+{
+std::vector<std::string> ShShedNames(const ShadesProvider& prov, const GameState& s)
+{
+    std::vector<std::string> out;
+    for (int i : prov.CleanupDiscardCandidates(s, nullptr))
+    { out.push_back(s.players[0].hand[static_cast<std::size_t>(i)].m_name.str()); }
+    return out;
+}
+GameState ShHand(int swamps_on_board, int turn, const std::vector<const char*>& hand)
+{
+    GameState s = ShBase(swamps_on_board);
+    s.turn_number = turn;
+    s.phase = Phase::Ending;
+    int num = 600;
+    for (const char* n : hand) { s.players[0].hand.push_back(ShCard(n, num++)); }
+    return s;
+}
+}   // namespace
+TEST_CASE("Shades cleanup discard: the USER's keep order (MTG_SHADES_DISCARD_KEEP)")
+{
+    const ShadesProvider prov;
+    CHECK_FALSE(prov.CleanupDiscardShedStable());   // re-asked after every shed
+
+    SUBCASE("shed first: Wake > Hymn > Thoughtseize (highest mana value first)")
+    {
+        const GameState s = ShHand(3, 6, { "Thoughtseize", "Exsanguinate", "In Garruk's Wake", "Nirkana Revenant",
+                                           "Hymn to Tourach", "Swamp", "Swamp", "Crypt Ghast", "Swamp" });
+        const auto v = ShShedNames(prov, s);
+        REQUIRE(v.size() == 9);
+        CHECK(v[0] == "In Garruk's Wake");
+        CHECK(v[1] == "Hymn to Tourach");
+        CHECK(v[2] == "Thoughtseize");
+        CHECK(v[3] == "Swamp");                 // late: the third Swamp is above the floor of 2
+        CHECK(v.back() == "Exsanguinate");      // kept first
+    }
+    SUBCASE("doubler slot 2: Ghast beats a 2nd Nirkana")
+    {
+        const GameState s = ShHand(3, 6, { "Nirkana Revenant", "Nirkana Revenant", "Crypt Ghast", "Swamp", "Swamp",
+                                           "Exsanguinate", "Dark Ritual", "Dark Ritual" });
+        const auto v = ShShedNames(prov, s);
+        // Late: one Ritual kept in the mana tier, the 2nd is overflow (kept over nothing but the shed group, empty here);
+        // the 2nd Nirkana is overflow too and ranks ahead of the Ritual overflow.
+        CHECK(v[0] == "Dark Ritual");
+        CHECK(v[1] == "Nirkana Revenant");
+        CHECK(v.back() == "Exsanguinate");
+        CHECK(v[v.size() - 2] == "Nirkana Revenant");   // slot 1: one Nirkana, always
+        CHECK(v[v.size() - 3] == "Crypt Ghast");        // slot 2
+    }
+    SUBCASE("no Ghast: Gauntlet beats the 2nd Nirkana below 6 mana, loses to it at 6+")
+    {
+        // Mana = 2 Swamps on board + 2 in hand = 4.
+        GameState lo = ShHand(2, 6, { "Nirkana Revenant", "Gauntlet of Power", "Nirkana Revenant", "Swamp", "Swamp",
+                                      "Exsanguinate", "Hymn to Tourach", "Thoughtseize" });
+        auto v = ShShedNames(prov, lo);
+        CHECK(v[0] == "Hymn to Tourach");
+        CHECK(v[1] == "Thoughtseize");
+        CHECK(v[2] == "Nirkana Revenant");      // the 2nd Nirkana goes before the Gauntlet
+        // Mana = 2 + 2 + a Dark Ritual's net 2 = 6.
+        GameState hi = ShHand(2, 6, { "Nirkana Revenant", "Gauntlet of Power", "Nirkana Revenant", "Swamp", "Swamp",
+                                      "Exsanguinate", "Dark Ritual", "Thoughtseize" });
+        v = ShShedNames(prov, hi);
+        CHECK(v[0] == "Thoughtseize");
+        CHECK(v[1] == "Gauntlet of Power");     // at 6+ the 2nd Nirkana's 4/4 body wins
+    }
+    SUBCASE("doublers are counted net of the board")
+    {
+        GameState s = ShHand(4, 6, { "Nirkana Revenant", "Crypt Ghast", "Swamp", "Swamp", "Swamp", "Exsanguinate",
+                                     "Dark Ritual", "Diabolic Tutor" });
+        ShPut(s, "Nirkana Revenant", 300);
+        ShPut(s, "Crypt Ghast", 301);
+        const auto v = ShShedNames(prov, s);
+        CHECK(v[0] == "Swamp");                 // late floor 2: the third Swamp sheds first
+        // Both slots are filled by the board: the hand doublers are overflow, behind the kept tutor.
+        const auto pos = [&](const char* nm) { return std::find(v.begin(), v.end(), nm) - v.begin(); };
+        CHECK(pos("Nirkana Revenant") < pos("Diabolic Tutor"));
+        CHECK(pos("Crypt Ghast") < pos("Diabolic Tutor"));
+    }
+    SUBCASE("a Ghast and Gauntlet on the board do not take the Nirkana's slot")
+    {
+        GameState s = ShHand(4, 6, { "Nirkana Revenant", "Swamp", "Swamp", "Swamp", "Exsanguinate", "Dark Ritual",
+                                     "Thoughtseize", "Diabolic Tutor" });
+        ShPut(s, "Crypt Ghast", 300);
+        ShPut(s, "Gauntlet of Power", 301);
+        const auto v = ShShedNames(prov, s);
+        CHECK(v[0] == "Thoughtseize");
+        CHECK(v[1] == "Swamp");
+        CHECK(v[v.size() - 2] == "Nirkana Revenant");
+    }
+    SUBCASE("late land floor: 1 with 2 Dark Ritual + Sol Ring, else 2; Myriad counts only when no Swamp fills it")
+    {
+        GameState one = ShHand(5, 6, { "Swamp", "Swamp", "Dark Ritual", "Dark Ritual", "Sol Ring", "Exsanguinate",
+                                       "Nirkana Revenant", "Crypt Ghast" });
+        auto v = ShShedNames(prov, one);
+        CHECK(v[0] == "Swamp");                 // floor 1: the second Swamp is above it
+        CHECK(v[1] == "Dark Ritual");           // late: one Ritual kept, the 2nd is overflow
+        GameState myr = ShHand(5, 6, { "Myriad Landscape", "Swamp", "Myriad Landscape", "Exsanguinate",
+                                       "Nirkana Revenant", "Crypt Ghast", "Dark Ritual", "Hymn to Tourach" });
+        v = ShShedNames(prov, myr);
+        CHECK(v[0] == "Hymn to Tourach");
+        CHECK(v[1] == "Myriad Landscape");      // floor 2 = Swamp + one Myriad; the other Myriad sheds
+        CHECK(std::find(v.begin(), v.begin() + 3, "Swamp") == v.begin() + 3);   // the Swamp is not among the first
+    }
+    SUBCASE("early: lands up to the kept doublers' mana value (at most 4), and 2 Dark Ritual")
+    {
+        // Turn 3, one Swamp on board, Nirkana (6) kept: lands to 6 - 1 = 5, capped at 4 -> all four Swamps kept.
+        const GameState early = ShHand(1, 3, { "Swamp", "Nirkana Revenant", "Swamp", "Crypt Ghast", "Swamp", "Swamp",
+                                               "Exsanguinate", "Dark Ritual", "Dark Ritual", "Thoughtseize" });
+        auto v = ShShedNames(prov, early);
+        CHECK(v[0] == "Thoughtseize");
+        CHECK(v[1] == "Dark Ritual");           // the mana tier keeps the lands up to the quota before the Rituals,
+        CHECK(v[2] == "Dark Ritual");           // so the two (both kept early) are its last cards ...
+        CHECK(v[3] == "Swamp");                 // ... and the 4th Swamp is inside the quota
+        // The same hand late (turn 6): floor 2, one Ritual -- the extra Swamps and the 2nd Ritual shed first.
+        GameState late = early;
+        late.turn_number = 6;
+        v = ShShedNames(prov, late);
+        CHECK(v[0] == "Thoughtseize");
+        CHECK(v[1] == "Swamp");
+        CHECK(v[2] == "Swamp");
+        CHECK(v[3] == "Dark Ritual");
+    }
+    SUBCASE("a tutor fills the empty Exsanguinate slot; a 2nd Arena sheds before a land above the floor")
+    {
+        const GameState s = ShHand(4, 6, { "Phyrexian Arena", "Swamp", "Diabolic Tutor", "Swamp", "Phyrexian Arena",
+                                           "Swamp", "Nirkana Revenant", "Crypt Ghast" });
+        const auto v = ShShedNames(prov, s);
+        CHECK(v[0] == "Phyrexian Arena");
+        CHECK(v[1] == "Swamp");
+        CHECK(v.back() == "Diabolic Tutor");
+    }
+    SUBCASE("early: the one Arena backs up an unfilled land quota, ahead of a tutor's own slot")
+    {
+        // Turn 2, one Swamp on board, Nirkana kept: land quota 4, one land in hand -> unfilled; the Arena is kept in the
+        // mana tier, ahead of the second tutor (the tutor tier's one; the first fills the Exsanguinate slot).
+        const GameState s = ShHand(1, 2, { "Diabolic Tutor", "Phyrexian Arena", "Nirkana Revenant", "Swamp",
+                                           "Increasing Ambition", "Hymn to Tourach", "Crypt Ghast", "In Garruk's Wake" });
+        const auto v = ShShedNames(prov, s);
+        CHECK(v[0] == "In Garruk's Wake");
+        CHECK(v[2] == "Increasing Ambition");
+        CHECK(v[3] == "Phyrexian Arena");
+        CHECK(v.back() == "Diabolic Tutor");    // the cheaper tutor fills the Exsanguinate slot
+    }
+    SUBCASE("a tutor fills an empty doubler slot, ahead of the mana")
+    {
+        const GameState s = ShHand(1, 2, { "Diabolic Tutor", "Phyrexian Arena", "Nirkana Revenant", "Swamp",
+                                           "Increasing Ambition", "Hymn to Tourach", "Thoughtseize", "In Garruk's Wake" });
+        const auto v = ShShedNames(prov, s);
+        REQUIRE(v.size() == 8);
+        CHECK(v[3] == "Phyrexian Arena");
+        CHECK(v[4] == "Swamp");
+        CHECK(v[5] == "Increasing Ambition");   // slot 2 has no doubler: the second tutor fills it
+        CHECK(v[6] == "Nirkana Revenant");
+    }
+    SUBCASE("Liliana: a mana backup below 6 mana, extra space at 6+")
+    {
+        // Mana 2 + 2 = 4: she sits at the end of the mana tier, ahead of the tutor.
+        GameState lo = ShHand(2, 6, { "Liliana of the Dark Realms", "Diabolic Tutor", "Swamp", "Swamp", "Exsanguinate",
+                                      "Nirkana Revenant", "Crypt Ghast", "Thoughtseize" });
+        auto v = ShShedNames(prov, lo);
+        CHECK(v[0] == "Thoughtseize");
+        CHECK(v[1] == "Diabolic Tutor");
+        // Mana 4 + 2 = 6: extra space, behind the tutor.
+        GameState hi = ShHand(4, 6, { "Liliana of the Dark Realms", "Diabolic Tutor", "Swamp", "Swamp", "Exsanguinate",
+                                      "Nirkana Revenant", "Crypt Ghast", "Thoughtseize" });
+        v = ShShedNames(prov, hi);
+        CHECK(v[0] == "Thoughtseize");
+        CHECK(v[1] == "Liliana of the Dark Realms");
+    }
+}

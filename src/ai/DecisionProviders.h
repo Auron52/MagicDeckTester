@@ -5880,6 +5880,14 @@ public:
     // MTG_SHADES_TUTOR_NEXTTURN_NIRKANA=1, the ac88b02c7 reading). Virtual so a test can pin one.
     virtual int TutorRuleReading() const;
     bool ExtortExcessOnly(const GameState& s, int* per_fetch, int* fetch_min = nullptr) const override;
+    // ---- THE USER's CLEANUP DISCARD ORDER (2026-12-18 ruling 8 + amendments; DecisionProviders.cpp "ShadesProvider: the
+    // USER's cleanup discard order"). MTG_SHADES_DISCARD_KEEP, DEFAULT ON (the USER's order); =0 -> the generic highest-MV
+    // shed. Keep: Exsanguinate 1 > doublers 2 net of the board > mana > one tutor (a tutor fills an empty Exsanguinate /
+    // doubler slot at that slot's priority) > extra space; Wake / Hymn / Thoughtseize, a 2nd Arena, extra Baubles and
+    // lands above the quota shed first. Re-asked after every shed (not prefix-stable).
+    std::vector<int> CleanupDiscardCandidates(
+        const GameState& s, const std::vector<std::string>* required_pieces) const override;
+    bool CleanupDiscardShedStable() const override;
 };
 
 // KEEP MANA (mono-G / Simic-splash mana-retention ramp; onboarding 2026-12-03, docs/design/analysis-Keep Mana.md).

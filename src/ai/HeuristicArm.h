@@ -1280,6 +1280,7 @@ enum Slot : int
     SOULFIRE_COUNT_SIG,       // MTG_SOULFIRE_COUNT_SIG  the autonomous powerset dedup keys Soulfire Eruption's own-target count (#OT<k>): without it every count collapsed to the first-ranked variant (a pick inside the search window). DEFAULT ON (a completeness fix)
     GREEDY_ORCHARD_FLAT_FOLD, // DEFAULT ON; collect greedy Orchard banks once, on their real post-trigger board.
     SHADES_RITUAL_WASTE_FOLD, // MTG_SHADES_RITUAL_WASTE_FOLD  Shades (sound fold, USER 2026-12-18: "Either way this fold should be on at the end."): a plan casting a Dark Ritual its own line never spends is dominated by the same plan without it (ShadesProvider::PlanListAdmit). Default ON; =0 keeps those plans. A slot so the play-change A/B pools both arms
+    SHADES_DISCARD_KEEP,      // MTG_SHADES_DISCARD_KEEP  Shades (the USER's cleanup discard order, ledger Checkpoint ruling 8 + amendments): ShadesProvider::CleanupDiscardCandidates. Default ON; =0 the generic highest-MV shed. A slot so the play-change A/B pools both arms
     COUNT
 };
 
@@ -2504,6 +2505,7 @@ inline const char* Name(int slot)
         "MTG_SOULFIRE_COUNT_SIG",
         "MTG_GREEDY_ORCHARD_FLAT_FOLD",
         "MTG_SHADES_RITUAL_WASTE_FOLD",
+        "MTG_SHADES_DISCARD_KEEP",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).
