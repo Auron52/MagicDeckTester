@@ -932,6 +932,7 @@ Job ParseJob(const json& jspec, ProfileCache& cache)
     if (jspec.contains("trust_slack"))  { j.arm.trust_slack  = jspec["trust_slack"].get<double>(); }
     if (jspec.contains("gate_hit_mult"))  { j.arm.gate_hit_mult  = jspec["gate_hit_mult"].get<double>(); }
     if (jspec.contains("gate_hit_nowin")) { j.arm.gate_hit_nowin = jspec["gate_hit_nowin"].get<bool>() ? 1 : 0; }
+    if (jspec.contains("gate_hit_refuse_only")) { j.arm.gate_hit_refuse_only = jspec["gate_hit_refuse_only"].get<bool>() ? 1 : 0; }
     // Visits per charged unit for the greedy-walk charge (see ValueArm.h / GreedyChargeGuard). Paired
     // with "flags": {"MTG_SOLVE_CHARGE": true} -- the flag says WHETHER to charge, this says HOW MUCH,
     // and the sweep needs both varying inside one pool.

@@ -132198,6 +132198,9 @@ struct Printer
 }
 inline thread_local long long g_probe_leaves[16] = {0};   // probe leaf count at each pass depth (0 = unmeasured)
 inline thread_local long long g_probe_cost[16]   = {0};   // probe budget-work at each pass depth
+// ...and the same records WITHOUT the gate-hit price (MTG_LADDER_GATE_HIT_PRICE_REFUSE_ONLY's FIT test reads both).
+inline thread_local long long g_probe_leaves_raw[16] = {0};
+inline thread_local long long g_probe_cost_raw[16]   = {0};
 // value_play.fit_gate "ladder" / MTG_FIT_GATE_LADDER (P12 prototype; see FIT GATE = THE LADDER'S RULE).
 // value_play.fit_gate "ladder_rem" / MTG_FIT_GATE_LADDER_REM (P14): the same, with the climb charged against the
 // decision's true Remaining. FitGateCode() = 0 off | 1 ladder | 2 ladder_rem (valuearm::FitGateResolve).
@@ -136929,6 +136932,11 @@ namespace gatehit
     {
         static const bool env = EnvOn("MTG_LADDER_GATE_HIT_PRICE_NOWIN");
         return valuearm::t_arm.gate_hit_nowin >= 0 ? valuearm::t_arm.gate_hit_nowin != 0 : env;
+    }
+    inline bool RefuseOnly()
+    {
+        static const bool env = EnvOn("MTG_LADDER_GATE_HIT_PRICE_REFUSE_ONLY");
+        return valuearm::t_arm.gate_hit_refuse_only >= 0 ? valuearm::t_arm.gate_hit_refuse_only != 0 : env;
     }
     inline thread_local long long t_sum = 0;   // priced hits on this thread so far (monotone; readers take deltas)
     // ...and their stored LEAF counts (perf 9, the FIT walk's records: see the probe record in FullSearchLine).
@@ -142423,7 +142431,8 @@ TurnSolver::SearchLine TurnSolver::FullSearchLine(const GameState& state, int de
             line = att; committed_depth = k; last_done = k;
             // The hybrid's K-predictor / path-to-trust read the PROBE's per-depth structure; this ladder
             // IS the probe under a per-deck shape, so record it as FullSearchLine's ladder would.
-            if (g_probe_recording && k >= 0 && k < 16) { g_probe_leaves[k] = leaves; g_probe_cost[k] = cost; }
+            if (g_probe_recording && k >= 0 && k < 16) { g_probe_leaves[k] = leaves; g_probe_cost[k] = cost;
+                                                          g_probe_leaves_raw[k] = leaves; g_probe_cost_raw[k] = cost; }
             if (escstats::t_rec == 1 && g_fsline_nest == 0 && g_rollout_nest == 0 && k >= 0 && k < 16)
             { escstats::t_pl[k] = leaves; escstats::t_pc[k] = cost; }
             TRACE("search", "T%d emul pass=%d %s done win=%d cost=%lld leaves=%lld ch=%.0f",
@@ -143615,20 +143624,22 @@ TurnSolver::SearchLine TurnSolver::FullSearchLine(const GameState& state, int de
             bool fits = g_reserve_value_pass ? (estimate + estimate <= gate_alpha * remaining)
                                              : (estimate <= gate_alpha * remaining);
             // Quality-neutral recovery arms for the priced gate (default inert: Mult() == 1, NoWinRaw() off).
-            if (!fits && gh_gate)
+            if (gh_gate)
             {
-                const double m = gatehit::Mult();
-                if (m > 1.0)
+                const double m        = gatehit::Mult();
+                const bool   priced_m = g_reserve_value_pass ? (estimate + estimate <= m * gate_alpha * remaining)
+                                                             : (estimate <= m * gate_alpha * remaining);
+                const double rr       = (have_prev2 && c_prev2 > 0)
+                                      ? static_cast<double>(c_prev) / static_cast<double>(c_prev2) : kDefaultGrowth;
+                const double est_raw  = static_cast<double>(c_prev) * rr;
+                const bool   raw_ok   = g_reserve_value_pass ? (est_raw + est_raw <= gate_alpha * remaining)
+                                                             : (est_raw <= gate_alpha * remaining);
+                const bool   nowin    = gatehit::NoWinRaw() && line.win_turn > max_turns;
+                if (gatehit::RefuseOnly()) { fits = raw_ok && (priced_m || nowin); }
+                else
                 {
-                    fits = g_reserve_value_pass ? (estimate + estimate <= m * gate_alpha * remaining)
-                                                : (estimate <= m * gate_alpha * remaining);
-                }
-                if (!fits && gatehit::NoWinRaw() && line.win_turn > max_turns)
-                {
-                    const double rr  = (have_prev2 && c_prev2 > 0)
-                                     ? static_cast<double>(c_prev) / static_cast<double>(c_prev2) : kDefaultGrowth;
-                    const double est = static_cast<double>(c_prev) * rr;
-                    fits = g_reserve_value_pass ? (est + est <= gate_alpha * remaining) : (est <= gate_alpha * remaining);
+                    if (!fits && m > 1.0) { fits = priced_m; }
+                    if (!fits && nowin)   { fits = raw_ok; }
                 }
             }
             // _pbc (A/B): a cache price can refuse pass 2 even though the ordinary ladder's raw
@@ -143938,12 +143949,16 @@ TurnSolver::SearchLine TurnSolver::FullSearchLine(const GameState& state, int de
             // An estimate only: nothing is charged; at an unlimited budget the walk admits every recorded depth either way.
             const long long lv = g_fs_leaf_evals - leaves_before + (gatehit::t_leaf_sum - gh_lbefore);
             const long long pcost = cost + (gatehit::t_sum - gh_before);
+            const long long rlv = g_fs_leaf_evals - leaves_before;
             if (FitGateLadderOn())
             {
                 g_probe_leaves[pass_depth] = std::max(g_probe_leaves[pass_depth], lv);
                 g_probe_cost[pass_depth]   = std::max(g_probe_cost[pass_depth], pcost);
+                g_probe_leaves_raw[pass_depth] = std::max(g_probe_leaves_raw[pass_depth], rlv);
+                g_probe_cost_raw[pass_depth]   = std::max(g_probe_cost_raw[pass_depth], cost);
             }
-            else { g_probe_leaves[pass_depth] = lv; g_probe_cost[pass_depth] = pcost; }
+            else { g_probe_leaves[pass_depth] = lv; g_probe_cost[pass_depth] = pcost;
+                   g_probe_leaves_raw[pass_depth] = rlv; g_probe_cost_raw[pass_depth] = cost; }
         }
         if (g_hlad_recording && pass_depth >= 0 && pass_depth < 16)
         {
@@ -144806,7 +144821,7 @@ TurnSolver::SearchLine TurnSolver::FullSearchLineHybrid(const GameState& state, 
     // docs/design/minotaur-d5-regression-flake.md. A non-recording deck now reliably reads 0 (an
     // `avoided` credit of 0), which is what it already read whenever its worker was clean -- i.e.
     // the ISOLATED answer, not the contaminated one.
-    for (int d = 0; d < 16; ++d) { g_probe_leaves[d] = 0; g_probe_cost[d] = 0; }
+    for (int d = 0; d < 16; ++d) { g_probe_leaves[d] = 0; g_probe_cost[d] = 0; g_probe_leaves_raw[d] = 0; g_probe_cost_raw[d] = 0; }
     // Skip-prototype recording (EscStats.h): outermost decisions only, so a nested hybrid cannot clobber it.
     const bool esk_outer = (g_fsline_nest == 0 && g_rollout_nest == 0);
     if (esk_outer)
@@ -145251,13 +145266,21 @@ TurnSolver::SearchLine TurnSolver::FullSearchLineHybrid(const GameState& state, 
                 const double fit_alpha = (valuearm::t_arm.esc_fit_alpha > 0.0) ? valuearm::t_arm.esc_fit_alpha
                                        : (valuearm::t_deck_fit_alpha > 0.0) ? valuearm::t_deck_fit_alpha
                                                                             : s_fit_alpha_env;
-                const double gate = kStartGateAlpha * (fit_alpha > 0.0 ? fit_alpha : 1.0) * rem
-                                  * (gatehit::On() ? gatehit::Mult() : 1.0);   // priced-record recovery arm (inert at 1)
+                const double gate0 = kStartGateAlpha * (fit_alpha > 0.0 ? fit_alpha : 1.0) * rem;
+                const double gate  = gate0 * (gatehit::On() ? gatehit::Mult() : 1.0);   // priced-record recovery arm (inert at 1)
+                const bool   fit_ro = gatehit::On() && gatehit::RefuseOnly();
                 dpass = 1;
                 for (int d = dtop; d >= 1; --d)
                 {
                     const double est_h = ecost[d] + R * eleaf[d];
-                    if (ecost[d] > 0.0 && est_h <= gate) { dpass = d; break; }
+                    if (!(ecost[d] > 0.0 && est_h <= gate)) { continue; }
+                    if (fit_ro)   // refuse-only: the unpriced record must fit the plain gate too (off's own test)
+                    {
+                        const double rc = static_cast<double>(g_probe_cost_raw[d]);
+                        const double rl = static_cast<double>(std::max<long long>(0, g_probe_leaves_raw[d]));
+                        if (!(rc > 0.0 && rc + R * rl <= gate0)) { continue; }
+                    }
+                    dpass = d; break;
                 }
                 static const bool s_p12_fit_trace = EnvOn("MTG_P12_FIT_TRACE");   // P12 diagnostic, print-only
                 if (s_p12_fit_trace)

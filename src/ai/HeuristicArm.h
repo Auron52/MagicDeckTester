@@ -1284,6 +1284,7 @@ enum Slot : int
     FLICKER_BIRD_CLOCK,       // MTG_FLICKER_BIRD_CLOCK  Flicker perf 8, USER-APPROVED RESTRICTION (2026-12-18 "the Bird is only useful when it helps us hit certain damage breakpoints. In particular when it helps speed up the visible clock."; 2026-12-19 "we should only bother if there is a cost to cut"): at the END STEP Aether Channeler's Bird mode is offered only when the 1/1 flier(s) can move the turn the opponent dies on the visible board (DecisionProvider::EtbChooseTokenAdmits), and an end-step blink of a Channeler whose draw is folded under a wall and whose Bird cannot move the clock is dropped (the wall dominates it). DEFAULT ON (MTG_UNPRUNE=channelerbird restores)
     FLICKER_BIRD_CLOCK_VENSER,// MTG_FLICKER_BIRD_CLOCK_VENSER  Flicker perf 8: the Bird clock restriction one step earlier -- Venser's +2 on an Aether Channeler is not offered when a clean draw wall is a legal +2 target, the bounce cannot be admitted at the end step and the Bird cannot move the visible clock (with slack for the rest of the turn); the wall dominates (DecisionProvider::VenserPlus2ChannelerDrop). DEFAULT ON (inside MTG_FLICKER_BIRD_CLOCK)
     FLICKER_SLIME_FOLD,       // MTG_FLICKER_SLIME_FOLD  Flicker perf 9: an END-STEP blink of a clean Acidic Slime (blink_value_class 2) whose enter trigger has NO opponent target (it must hit one of our mana-only lands / Karoos, or an own indestructible no-op) takes Birds' LOW tier (DecisionProvider::FlickerTargetTier: offered only when its exile pays and no tier-1 target is; the USER tier rule), is dropped when no exile watcher of ours pays for it (dominated by declining) and, at the last blink ordinal, when a clean never-worse creature target that gives the same exile counter is offered (dominated by it). DEFAULT ON (MTG_UNPRUNE=flickertier restores). SpellEffects.h FlickerSlimeNoTargetKind
+    FLICKER_TIER_ORDER,       // MTG_FLICKER_TIER_ORDER  Flicker perf 9, USER 2026-12-20 item 8 ("It should be searched and then pruned as we have been working on"): the END-STEP blink option ORDER (the in-window branch order and the beyond-horizon playout's front) follows the provider's dominance tiers -- FlickerTargetTier ascending, within a tier own-benefit enter (a wall, Thragtusk) before a modal enter (Aether Channeler) before a land/artifact/enchantment destroy (Acidic Slime) before the rest -- instead of mana value descending. Clean permanents before DECLINE, tokens / counters / attachments after it, as before. ORDER ONLY (every option stays a searched rank). DEFAULT ON; =0 restores the mana-value order. DecisionProvider::EndStepBlinkOptions
     COUNT
 };
 
@@ -2512,6 +2513,7 @@ inline const char* Name(int slot)
         "MTG_FLICKER_BIRD_CLOCK",
         "MTG_FLICKER_BIRD_CLOCK_VENSER",
         "MTG_FLICKER_SLIME_FOLD",
+        "MTG_FLICKER_TIER_ORDER",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).

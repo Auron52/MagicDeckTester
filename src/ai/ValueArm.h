@@ -148,6 +148,11 @@ struct Arm
     // (-1 unset => env MTG_LADDER_GATE_HIT_PRICE_NOWIN => off | 0 off | 1 on).
     double      gate_hit_mult     = -1.0;
     int         gate_hit_nowin    = -1;
+    // gate_hit_refuse_only: the price may only REFUSE a pass the unpriced (off) gate admits, never admit one it refuses:
+    // admitted = off's test AND (priced estimate fits M x alpha x remaining, or the gate_hit_nowin case); the FIT walk
+    // likewise admits a depth only if both its unpriced and its priced (M x) estimate fit. So M -> infinity is the off arm.
+    // (-1 unset => env MTG_LADDER_GATE_HIT_PRICE_REFUSE_ONLY => off | 0 off | 1 on).
+    int         gate_hit_refuse_only = -1;
     // GREEDY-WALK CHARGE WEIGHT (MTG_SOLVE_CHARGE_W): visits per charged unit, >=1. NOT a value-leaf
     // setting -- it lives here because this struct is the per-job NUMERIC arm (heurarm::Arm is
     // boolean-only), and the question it answers is a SWEEP: W is the exchange rate between the

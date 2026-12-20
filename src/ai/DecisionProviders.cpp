@@ -10579,11 +10579,61 @@ void DecisionProvider::VenserPlus2Targets(const GameState& s, int controller, st
 // the fresh Soulherder B, then B blinks Wall of Omens -- two exiles seen instead of one); blinked last it would lose
 // what the earlier blinks gave it, so only an earlier ordinal needs it.
 static bool FlickerWatcherFirstOn() { static const bool on = EnvOn("MTG_FLICKER_WATCHER_FIRST"); return on; }
+// THE TIER ORDER (MTG_FLICKER_TIER_ORDER, per-job heurarm, DEFAULT ON; Flicker perf 9). The USER, 2026-12-20, on the
+// end-step blink default order (deferral item 8, which was clean nontokens by MANA VALUE descending, then decline, then
+// the rest), verbatim: "It should be searched and then pruned as we have been working on." So the order -- the
+// in-window branch order and the beyond-horizon playout's front (a pin of -1 takes opts[0]) -- follows the same
+// dominance tiers the pruning uses: FlickerTargetTier ascending (1 normal; then the low tiers, which the prune admits
+// only when they pay), and within a tier by the kind of value the blink re-buys: an own-benefit enter / leave with no
+// mode (blink_value_class 0: a wall's draw, Thragtusk) first, then a modal enter (etb_choose_one: Aether Channeler,
+// whose draw mode is the wall's value and whose other modes are situational), then a land / artifact / enchantment
+// destroy (class 2: Acidic Slime), then everything else; battlefield order breaks ties. DECLINE keeps its place: after
+// every clean permanent, before tokens / permanents with counters or attachments (blinking those loses something).
+// ORDER ONLY: nothing is dropped, every option stays a searched rank, and no fold reads list positions (the multiset
+// fold and the Slime / low-value folds key on membership and the canonical okey).
+static void FlickerTierOrder(const GameState& s, int controller, std::vector<int>& opts, const DecisionProvider& dp)
+{
+    if (opts.size() <= 2
+        || !heurarm::Flag(heurarm::FLICKER_TIER_ORDER, []{ static const bool e = EnvOn("MTG_FLICKER_TIER_ORDER", true); return e; }()))
+    { return; }
+    struct K { int band; int tier; int sub; std::size_t pos; int num; };
+    std::vector<K> ks;
+    ks.reserve(opts.size());
+    for (std::size_t i = 0; i < opts.size(); ++i)
+    {
+        const int o = opts[i];
+        if (o == DecisionProvider::kEndStepBlinkDeclineOption) { ks.push_back(K{ 1, 0, 0, i, o }); continue; }
+        const Permanent* q = nullptr;
+        std::size_t bf = 0;
+        for (const Permanent& p : s.battlefield) { if (p.card.m_number == o) { q = &p; break; } ++bf; }
+        if (q == nullptr) { ks.push_back(K{ 0, 1, 3, i, o }); continue; }
+        const bool dirty = q->is_token || !q->counters.empty() || EndStepBlinkHasAttachments(s, *q);   // the engine's `clean`
+        const CardDefinition* d = q->def_absent ? nullptr : CardDatabase::Instance().LookupCached(q->card);
+        int sub = 3;
+        if (d != nullptr && q->card.IsCreature())
+        {
+            if (d->blink_value_class == 0) { sub = d->params.etb_choose_one ? 1 : 0; }
+            else if (d->blink_value_class == 2) { sub = 2; }
+        }
+        ks.push_back(K{ dirty ? 2 : 0, dp.FlickerTargetTier(s, controller, *q), sub, bf, o });
+    }
+    std::stable_sort(ks.begin(), ks.end(), [](const K& a, const K& b)
+    {
+        if (a.band != b.band) { return a.band < b.band; }
+        if (a.tier != b.tier) { return a.tier < b.tier; }
+        if (a.sub != b.sub)   { return a.sub < b.sub; }
+        return a.pos < b.pos;
+    });
+    // Ties keep BATTLEFIELD order (`pos` is the battlefield index), not the engine's mana-value order.
+    for (std::size_t i = 0; i < ks.size(); ++i) { opts[i] = ks[i].num; }
+}
+
 void DecisionProvider::EndStepBlinkOptions(const GameState& s, int controller, int source_num,
                                            std::vector<int>& opts, int later_triggers) const
 {
     (void)source_num;
     EndStepChannelerBirdDrop(s, controller, opts, later_triggers, *this);   // perf 8, its own flag and gate
+    FlickerTierOrder(s, controller, opts, *this);   // perf 9, USER item 8: ORDER only (filters below preserve it)
     if (DecisionUnpruned(UnprunedGate::FlickerTier) || HumanPlayActive()) { return; }
     std::vector<int> tier(opts.size(), 0);
     std::vector<bool> pays(opts.size(), false), first(opts.size(), false);
