@@ -105,7 +105,31 @@
         // Applied as the container's Machine ("Remote") settings on rebuild.
         // NOTE: committed, so anyone who builds this container gets this default.
         "claudeCode.allowDangerouslySkipPermissions": true,
-        "claudeCode.initialPermissionMode": "bypassPermissions"
+        "claudeCode.initialPermissionMode": "bypassPermissions",
+
+        // Keep the editor's background language services OFF in this container (USER 2026-12-19: "I think we'll
+        // just leave them off. I can always use a different editor or work on a different machine if I want to
+        // review code", and "The important part is that we don't add costs when I'm not doing so."). With the C++
+        // IntelliSense engine, Pylance and the file watchers on, the VS Code server held ~5 GB on a box whose engine
+        // runs already press its RAM (an OOM took
+        // down VS Code and WSL on 2026-12-19). With these settings the server measured 0.84 GB. They were first set
+        // by hand in ~/.vscode-server/data/Machine/settings.json, which lives on the container overlay and is lost on
+        // a rebuild; here they are re-applied on every rebuild.
+        "C_Cpp.intelliSenseEngine": "disabled",
+        "C_Cpp.maxCachedProcesses": 0,
+        "python.languageServer": "None",
+        "files.watcherExclude": {
+          "**/references/**": true,
+          "**/docs/**": true,
+          "**/.git/objects/**": true,
+          "**/.git/subtree-cache/**": true,
+          "**/logs/**": true,
+          "**/build/**": true,
+          "**/.claude/worktrees/**": true,
+          "**/test/logs/**": true,
+          "**/test/gt_logs/**": true,
+          "**/node_modules/**": true
+        }
       }
     }
   },
