@@ -1502,6 +1502,151 @@ rose 3%. The units ratio is steady: 7.9x (perf 4) and 7.7x (fleet). The ms ratio
 with the Hinata games; the fleet pool ran Blood Sun, Eldrazi and the 9007 overflow replay at the same time. The "arms"
 are not the cause (Flicker's gate jobs carry no trial-changing flags).
 
+### Perf pass 9 (2026-12-20): Acidic Slime no-target fold, priced FIT records, Blood Sun cause, quality-neutral pricing arms
+
+Commits `6fedd1eb5` (Slime fold + FIT priced records + fixture), `a89f4903b`, `7af0627ae` (recovery arms). Scenarios
+840/840 on every binary (new fixture `flicker_p9_slime_notarget_birds_dominate`: FAILS on p8c, which blinks the Slime
+and destroys our own Forest; passes after).
+
+**1. `MTG_FLICKER_SLIME_FOLD` (SOUND, DEFAULT ON; `MTG_UNPRUNE=flickertier` restores).** The USER keeps Acidic Slime a
+NORMAL flicker target ("let's keep it normal for the time being"); this fold touches only the case where its land
+destroy cannot be value. The argument: if the opponent controls NO artifact, enchantment or land when we blink at our
+end step, it cannot gain one before the trigger resolves (it plays lands on its own turn, and nothing of ours gives it
+one), so the returning Slime's MANDATORY trigger (CR 603.3d) must take one of OUR artifacts, enchantments or lands. Then
+the blink is either a NO-OP (kind 1: no legal target, or every pick the resolver itself makes -- Panharmonicon instances
+included -- is an own indestructible permanent such as Thassa) or a PURE LOSS (kind 2: a pick destroys one of our
+mana-only lands or a Karoo; nothing of ours fires on a noncreature leaving, and the deck reads nothing of its graveyard,
+`deck_gy_readers == GyR_None`). In both kinds the blink's only gain is one exile-watcher counter (Soulherder), which is
+exactly Birds' value, so:
+- the provider gives such a Slime Birds' LOW tier (`FlickerTargetTier`; the USER's tier rule then decides when a low
+  target is offered);
+- (a) with no exile watcher of ours other than it, the blink is never better than DECLINING (always offered): dropped;
+- (b) kind 2 at the LAST blink ordinal, beside a clean never-worse creature target (same counter, no land lost): dropped;
+- (c) kind 1 at the last ordinal is the value-empty class "~G" under another name: a "~G" option beside it is dropped.
+Requires a clean Slime (no counters, nothing attached, not a token/animated) and no ENTER watcher on the board.
+
+Targets per decision, d3 b20, 40 games, own process (`build/scratch/flicker/p9/hafter`; decline excluded):
+
+| menu | perf 8 after | perf 9 after |
+|---|---|---|
+| end-step blink ordinal: mean / at most 2 | 1.47 / 90.0% | **1.35 / 94.4%** |
+| Venser +2: mean / at most 2 | 1.93 / 86.5% | **1.77 / 95.0%** |
+
+End step 0:750K 1:7.97M 2:3.86M 3:686K 4:55K 5:68 (3-target ordinals 1.28M -> 686K). Venser 0:17K 1:458K 2:1.18M
+3:87K 4:0 (3-target lists 246K -> 87K). Same avg (6.1500); units 16,327,876 -> 15,976,116 (-2.2%).
+Pooled A/B (batch `build/scratch/flicker/p9/b2`, binary p9c, 40 games seed 9001, fold ON vs `MTG_FLICKER_SLIME_FOLD=0`):
+d5 b40 6.1250 both, units 27,590,174 vs 27,865,052 (-1.0%); d3 b20 6.1500 both, 15,976,116 vs 16,327,876 (-2.2%).
+**No game slower or faster at either depth** (22 games' units moved at each), so no d8 b0 run is owed.
+
+**2. FIT walk priced records (behind `MTG_LADDER_GATE_HIT_PRICE`, which stays OFF).** Perf 8 found the Eldrazi gi 50 T2
+defect: the priced gate refused P3, so the FIT walk had only the cache-answered d1/d2 probe records (cost 56, 0 leaves),
+estimated depth 2 as affordable, ran F2 for 450,093 units (25x the limit) and rolled it back. Fix: a probe pass's record
+now carries the stored cost AND stored leaf count of the cache hits inside it (`gatehit::Cost::leaves`,
+`gatehit::t_leaf_sum`), so `g_probe_cost[d] + R x g_probe_leaves[d]` prices a cache-answered depth as what it cost to
+compute. Eldrazi gi 50 T2 with the fix: d2 = 1,274,326 (c 5,665, l 3,968), F2 refused, F1 runs for 28,671 units; the
+game costs 73,904 units (perf 8 ON: 450K for that one decision) and still wins turn 6. Inert when the lever is off.
+
+**Blood Sun gi 57 (seed 81058), the +2.59M cost rise: ROOT CAUSE.** Trace run `build/scratch/flicker/p9/bs` (binary p6c,
+pricing ON, `MTG_FD_TRACE` + `MTG_P16_TRACE`; units 4,522,045 = the fleet's). Matching the census rows by state key:
+ON spends 3.19M units on the 152 states both arms reach, OFF 1.72M on the same states, so it is not only the game
+diverging. Each of the five >100K decisions is a PAIR of census rows: a hybrid root (root 2) that costs 2 - 4,346
+units, then a **SolveWithLookahead root (root 1) on the same state** that costs 269K - 450K (15-25x the 18,000 limit;
+u_la_cand, i.e. its candidate loop's rollouts, 13 aborted passes). The second row is AIEngine's no-line FALLBACK
+(`[fd] T1 pre=1 FALLBACK lookahead`, AIEngine.cpp "No committed play for this phase ... Rank this turn with the SAME
+full lookahead baseline uses -- on a FRESH budget"): when the hybrid's line has no phases (no win found, even by the
+greedy tail), the turn is re-solved by the full lookahead.
+- T1 (skey 3498...): OFF H1-H5 = 177 / 316 / 716 / 2,901 / **1,613**, H5 finds win turn 6, line committed, 5,723 units.
+  ON H1-H4 = 177 / 316 / 762 / 3,091 with g4 = 1,694 priced hits, so the gate reads c4 = 4,785 against c3 = 762 and
+  projects H5 at ~30K > what is left: refused. The line has no phases (win 9 = none) -> FALLBACK -> 269,433 units.
+- T2 (skey 5279...): OFF H1-H5 = 10 / 10 / 10 / 10 / 544 (the T1 decision's deeper search answers them), win 6, 584
+  units. ON H1 10, H2 10 + g2 751 priced: c2 = 761 against c1 = 10 is a "76x growth", so H3 is projected at ~58K and
+  refused. Its real cost was 10 units. FALLBACK -> 275,200 units.
+- T3 (skey 1000...): OFF H5 = 41,784 (a real expensive pass, 2.3x the limit) finds the win; ON refuses it; FALLBACK ->
+  450,005 units.
+So the priced gate saves the 2-40K pass and buys a 270-450K fallback. Two defects of the pricing, both fleet-wide:
+(1) the growth ratio prices pass k's cache hits but the NEXT pass is very often answered by the same game-line cache
+too (OFF's T2 passes H3-H5 cost 10 / 10 / 544), so a priced c_k / c_{k-1} invents a 76x growth; (2) the gate does not
+price what refusing costs: with no line yet, a refusal means the no-line fallback, a full lookahead on a fresh budget
+that this deck runs to its overrun ceiling. The Eldrazi FIT case is the same family (an estimate fed by cache-answered
+passes). Built as the `gate_hit_nowin` arm (below): when the start gate would refuse while the incumbent line has no win, it
+uses the unpriced estimate. In batch 2 it takes Blood Sun from +6.7% (on) to -1.7% vs off with every game's turn
+unchanged. (Not built: an estimate of max(raw growth, priced level) instead of priced level x priced growth.)
+
+
+**4. Cache pricing: the quality-neutral arms (USER 2026-12-20: keep it OFF unless a version is quality neutral).**
+Commit `7af0627ae`, per-job manifest keys (ValueArm), all inert unless `MTG_LADDER_GATE_HIT_PRICE` is on:
+`gate_hit_nowin` (while the incumbent line has no win, the start gate uses the unpriced estimate, so a priced refusal
+never strands the decision on the no-line fallback: the Blood Sun cause) and `gate_hit_mult` M (the priced gate and the
+priced FIT walk admit up to M x alpha x remaining). Batch 2 (`build/scratch/flicker/p9/b2`, binary p9c, one pooled
+batch, 6 threads, 5,529 games, 3 h 2 min; 0 `[fd-diverge]`, overflow 0; held-out seeds: fleet 81001 x 100, Flicker
+gate seeds 2002 x 60, Hinata 2002 x 150). Units vs off; "slower / faster" = games whose win turn moved:
+
+| job | off avg / units | on | nw | nwm2 | nwm4 |
+|---|---|---|---|---|---|
+| Flicker d5b20 | 6.4833 / 29.44M | -38.6%, slower 33,58 / faster - | -29.3%, slower 33,58 / faster - | -20.0%, slower 33,58 / faster - | -14.5%, slower 58 / faster - |
+| Flicker d3b10 | 6.5333 / 13.50M | -17.1%, slower 33,58 / faster - | -14.8%, slower 33,58 / faster - | +5.8%, slower 33,58 / faster 13,35 | +19.5%, slower 33,58 / faster 13,47,35 |
+| KeepMana | 5.7800 / 2.03M | -14.2%, slower 33,61 / faster - | -14.2%, slower 33,61 / faster - | -6.5%, slower - / faster 26,17 | +6.9%, slower - / faster 26,17 |
+| PreventDamage | 5.2900 / 3.07M | +1.6%, slower 38,94 / faster - | +1.6%, slower 38,94 / faster - | +14.8%, slower 38 / faster 59 | +18.6%, slower - / faster 59 |
+| BloodSun | 5.2400 / 34.38M | +6.7%, slower - / faster - | -1.7%, slower - / faster - | +4.1%, slower - / faster 40,95 | +7.3%, slower - / faster 40,72,95 |
+| EldraziDisplacerFlicker | 4.0800 / 1.08M | +7.8%, slower - / faster - | -0.9%, slower - / faster - | -0.4%, slower - / faster - | +1.4%, slower - / faster - |
+| Boars | 4.8900 / 0.72M | -4.6%, slower - / faster - | -4.6%, slower - / faster - | -0.2%, slower - / faster - | +4.2%, slower - / faster - |
+| SeaCreatures | 5.4500 / 1.03M | +0.0%, slower - / faster - | +0.0%, slower - / faster - | +0.0%, slower - / faster - | +0.0%, slower - / faster - |
+| MeliraPod | 4.4600 / 8.70M | +0.0%, slower - / faster - | +0.0%, slower - / faster - | +0.0%, slower - / faster - | +0.0%, slower - / faster - |
+| Hinata | 5.5800 / 7.94M | +0.0%, slower - / faster - | +0.0%, slower - / faster - | +0.0%, slower - / faster - | +0.0%, slower - / faster - |
+| Hinata d5b30 | 5.4200 / 10.07M | +0.0%, slower - / faster - | +0.0%, slower - / faster - | +0.0%, slower - / faster - | +0.0%, slower - / faster - |
+
+- **No arm is quality neutral.** `on` and `nw` lose the same games as perf 8 (Flicker gi 33 and gi 58 at both shapes,
+  Keep Mana 33 / 61, Prevent Damage 38 / 94). Raising M recovers Keep Mana and Prevent Damage 94 (and finds faster
+  games in Keep Mana, Blood Sun and Prevent Damage) but at M = 4 still loses Flicker gi 58 at both shapes and gi 33 at
+  d3 b10, while costing MORE units than off on six of the eleven rows. The reason: the mult arm makes the priced gate
+  more PERMISSIVE than off where the priced growth ratio is smaller than the raw one (a cache-answered pass k-1 priced
+  high), so it admits passes off refuses. That is "more budget", not neutrality.
+- `nw` alone is a clean improvement over `on` (never worse, Blood Sun +6.7% -> -1.7%, Eldrazi +7.8% -> -0.9%) and
+  changes no game against `on`.
+- Inert checks: Hinata, Melira Pod and Sea Creatures byte-identical in every arm; Flicker d3 b0 (6 games) identical
+  in off / on / nwm4 (pricing is inert at an unlimited budget).
+- Next arm (batch 3): `gate_hit_refuse_only` -- the price may only REFUSE a pass off admits (admitted = off's test AND
+  priced <= M x alpha x remaining, or the nowin case), so M -> infinity IS off and every M is cheaper than off by
+  construction; swept at M = 2, 4, 8.
+
+**5. The gate path: where Flicker's units go (batch 2 census, `MTG_TURN_CENSUS`, profile absent, off arm).**
+
+| job | units / game | vs Hinata (units) | ms / game (contended) | vs Hinata (ms) | decisions / game | units / decision |
+|---|---|---|---|---|---|---|
+| Hinata d5 b30 (150 games) | 67,136 | 1.00x | 8.64 s | 1.00x | 3.6 | 18,512 |
+| Flicker d5 b20 (60 games) | 490,749 | **7.31x** | 37.30 s | 4.32x | 37.6 | 13,040 |
+| Flicker d3 b10 (60 games) | 225,054 | 3.35x | 26.06 s | 3.02x | 41.6 | 5,406 |
+
+- **Flicker's REAL game costs about what Hinata's does.** Real-game decisions (census `probe` 0): 74,587 units/game at
+  d5 b20, **1.11x Hinata**. A Flicker decision is cheaper than a Hinata one (13,040 vs 18,512 units).
+- **85% of the units are mulligan BOTTOM TRIALS** (`probe` 1): 416,163 units/game. With no keep table, every mulligan
+  scores each legal bottom by playing it out as a full game at play settings. 27 of the 60 games mulligan, and those
+  play ~12.8 trial games each (346 trial playthroughs; ~72K units per trial, a real game's cost). Hinata ships a keep
+  table, so it plays no trials. The trial machinery already has its sound cuts on (`MTG_BOTTOM_TURN_CUT`,
+  `MTG_BOTTOM_NAME_DEDUPE`, the preference-order strict stop).
+- Over-budget decisions: 18.7% of decisions run past their budget and hold 68.5% of the units; the excess over budget is
+  42.7% of all units (Hinata: 24.3% / 68.8% / 33.4%). This is the overrun the cache pricing targets, and section 4
+  shows no quality-neutral way to remove it yet.
+- By card in hand (a decision can count under several): Teleportation Circle 55%, Reflector Mage 43%, Aether
+  Channeler 43%, Panharmonicon 42%, Soulherder 38%, Acidic Slime 31%. No single card dominates; nothing here is a
+  branching defect of the kind perf 3-9 removed (end-step and Venser menus are now 1-2 options 94-95% of the time).
+- **What it means for the gate:** a sound in-search cut applies equally to trials and the real game. Reaching 3x at
+  d5 b20 needs 490,749 -> 201,408 units/game, a 2.4x cut of ALL search, from a deck whose real game is already ~Hinata's
+  cost per game. No remaining sound cut is that size. The gap is the absent keep table, and mulligan / keep policy is
+  off limits for the gate (USER rule). This is a question for the USER (see "Open USER decisions").
+
+**6. End-step blink TIER ORDER (`MTG_FLICKER_TIER_ORDER`, per-job heurarm, DEFAULT ON; commit `e052a8722`).** USER
+2026-12-20 on deferral item 8, verbatim: "3C: 8. It should be searched and then pruned as we have been working on."
+Before: the engine ordered each ordinal's list clean nontokens by MANA VALUE descending, then decline, then tokens /
+counters / attachments, and the provider only filtered (it never reordered), so MV still decided the in-window branch
+order and the beyond-horizon playout front (a pin of -1 takes opts[0]). Now `DecisionProvider::EndStepBlinkOptions`
+reorders first (`FlickerTierOrder`): FlickerTargetTier ascending; within a tier an own-benefit enter with no mode
+(class 0: a wall, Thragtusk) before a modal enter (Aether Channeler) before a land / artifact / enchantment destroy
+(Acidic Slime) before the rest; battlefield order breaks ties. Decline keeps its place (after every clean permanent,
+before tokens / counters / attachments). Order only: no option is dropped, and no fold reads list positions (the
+multiset fold and the Slime / low-value folds key on membership and the canonical okey). Scenarios 840/840.
+TIER_AB_PLACEHOLDER
+
 ## Approved deferrals
 
 USER 2026-12-19, verbatim: "3A. Those look good" -- group A of the Stage 6 deferral walk-through ("card text that does

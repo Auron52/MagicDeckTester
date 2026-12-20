@@ -222,3 +222,15 @@ Ledger (full detail): `docs/design/analysis-Flicker.md`. Worktree `.claude/workt
 - 08:50 UTC 12-20: USER (verbatim): "Deferrals of clearly goldfish-inert effects are one thing, but ignoring how the rules are meant to function is pretty much guaranteed to bite us sooner or later." -> rule added to .claude/skills/analyze-deck.md (daaffba8b). Re-read of the accepted group C under it: items 10 and 15 fix the END-step trigger order (CR 603.3b lets the controller order them) and the viewer does not offer a human that order (15 says so explicitly). The search side is fine (per-ordinal ranks / weak dominance). Added to the rules agent's queue: let a human order the end-step triggers (10, 15) along with 12, 13 and 19.
 
 - 09:35 UTC 12-20: Panharmonicon agent handed off at ~338K (flicker-panh f9cbe490c items 4-6, 3559bdc6b items 21/22; item 4 = hard stop on unreviewed enter-trigger cards beside a doubler, at setup + runtime + coverage; item 5 implemented for Channeler/Brinelin, hard stop for other own-ETB copies; item 6 hard stop; 21/22 implemented incl. Brinelin). Flicker 40 games: same win turns, avg 6.15; gi 16 +21 units unexplained. Validation agent launched from flicker-panh/logs/flicker/panh-handoff.md (base before/after, scenarios, unit tests, review of the item-22 state-id design and the item-5 residual stop). Next handoff panh2-handoff.md.
+
+- ~12:20 UTC 12-20: perf 9 agent. Batch 2 DONE (`build/scratch/flicker/p9/b2`, p9c, 6 threads, 3 h): Slime fold A/B
+  0 slower / 0 faster, units -1.0% (d5 b40) / -2.2% (d3 b20); cache-pricing arms on / nw / nwm2 / nwm4 -- NONE quality
+  neutral (Flicker gi 33 + 58 slower in all, even at M 4; the mult arm is more PERMISSIVE than off where the priced
+  ratio is smaller, so it costs more than off on 6 of 11 rows); nw alone fixes the Blood Sun fallback cost (+6.7% ->
+  -1.7%). Gate census: Flicker real game 74,587 units/game = 1.11x Hinata; 85% of units are mulligan BOTTOM TRIALS (no
+  keep table; 27/60 games mulligan, ~12.8 trial games each). Units ratio d5 b20 7.31x, d3 b10 3.35x. WARNING: b2's
+  `[endstep-blink] searched-frame=216` (must be 0; prior runs 0), source unknown (only Flicker has blinkers) -- batch 3
+  runs with MTG_ENDSTEP_BLINK_STATS=2 to print seeds. Committed `7af0627ae` (nowin / mult arms), `e052a8722` (USER item 8
+  TIER ORDER default ON + refuse-only arm). RUNNING: batch 3 `build/scratch/flicker/p9/b3` (binary p9d; tier-order A/B
+  C vs notier at d5 b40 / d3 b20 / held-out d5 b20 seeds 2002; refuse-only M 2/4/8 on Flicker gates + 5 fleet decks;
+  Flicker gi 33 d8 b0), DONE marker `build/scratch/flicker/p9/b3/DONE`. Ledger "Perf pass 9" written (tier A/B pending).
