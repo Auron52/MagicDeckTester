@@ -570,6 +570,7 @@ bool GoldFishRunner::DeckFeedsCombat(const Decklist& deck)
         if (p.static_artifact_threshold > 0)                                 { return true; }   // Goblin Tomb Raider's +1/+0 + haste
         if (p.pt_equals_snow_permanents_you_control
             || p.pt_equals_snow_permanents_on_battlefield)                   { return true; }
+        if (!p.pt_equals_devotion_color.empty())                             { return true; }   // Primalcrux's chroma
         // AURA pumps live on their own params (aura_power_bonus / aura_scale_*), which this scan
         // missed: the Auras/Bogles deck -- a deck that wins purely by pumped combat -- read
         // feeds_combat=no (found in the 2026-08-18 cast-order review; inert in play only because

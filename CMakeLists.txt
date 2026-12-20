@@ -742,6 +742,7 @@ add_executable(mtg-test
     test/unit/test_delve_dig.cpp
     test/unit/test_shades_cards.cpp
     test/unit/test_greenstompy_cards.cpp
+    test/unit/test_greenstompy_primalcrux.cpp
 )
 target_link_libraries(mtg-test PRIVATE mtg-core doctest::doctest)
 # The test target has a large PCH and each concurrent GCC frontend consumed

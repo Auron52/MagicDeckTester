@@ -19527,6 +19527,50 @@ static int CannonsTriggerDamage(const GameState& state, const CannonsCtx& c,
     return dmg;
 }
 
+// ---- CHROMA PUMP: Primalcrux (pt_equals_devotion_color) in the this-turn attack projection ----------------
+// pending_atk is PendingAttackDamage on the PRE-plan board, so a ready Primalcrux is priced at the board's green
+// pips BEFORE the plan's own casts -- and every permanent the plan casts pre-combat is on the battlefield at
+// combat damage, adding its pips of the chroma colour to every such attacker (CR 604.3: the CDA is read live).
+// This is that exact addend, not an estimate: one colour mask per untapped, attack-ready chroma creature of
+// ours, and per selected hand cast that resolves as a permanent, ManaCostDevotionPips of its printed cost per
+// mask. Order-independent (every pip lands before combat). Conservative where it cannot see the permanent's
+// cost: kicked (the "(Kicked)" face carries the kicker in its cost), adventure, evoke and face-down casts add
+// nothing. An own artifact/enchantment destroyed by the same plan (Indrik Stomphowler) is not subtracted -- an
+// over-count only orders a plan earlier / keeps it past a drop, never drops one. live=false (no chroma creature
+// on the battlefield, or post-combat) makes it 0, so every deck without Primalcrux is byte-identical.
+struct ChromaPumpCtx { bool live = false; std::vector<unsigned> sels; };
+static ChromaPumpCtx BuildChromaPumpCtx(const GameState& state, bool is_pre_combat)
+{
+    ChromaPumpCtx c;
+    if (!is_pre_combat) { return c; }
+    const int active = state.active_player_index;
+    for (const Permanent& q : state.battlefield)
+    {
+        if (q.controller_index != active || q.def_absent || !q.card.IsCreature() || q.tapped) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(q.card);
+        if (d == nullptr || d->params.pt_equals_devotion_color.empty()) { continue; }
+        if (!CanAttackFull(q, state.battlefield, active)) { continue; }
+        const unsigned sel = DevotionColourMask(d->params.pt_equals_devotion_color);
+        if (sel != 0) { c.sels.push_back(sel); }
+    }
+    c.live = !c.sels.empty();
+    return c;
+}
+static int ChromaPumpDamage(const ChromaPumpCtx& c, const std::vector<Action>& cands, const std::vector<int>& sel)
+{
+    if (!c.live) { return 0; }
+    int dmg = 0;
+    for (int j : sel)
+    {
+        const Action& a = cands[static_cast<std::size_t>(j)];
+        if (a.kind != Action::Kind::CastFromHand || a.kicked || a.adventure || a.evoke || a.face_down != 0) { continue; }
+        const CardDefinition* d = a.def ? a.def : CardDatabase::Instance().LookupInterned(a.card_name);
+        if (d == nullptr || d->card.IsInstant() || d->card.IsSorcery() || d->card.IsLand()) { continue; }
+        for (const unsigned m : c.sels) { dmg += ManaCostDevotionPips(d->card.m_mana_cost, m); }
+    }
+    return dmg;
+}
+
 // ---- MTG_ATTACK_HERALD_TRIGGER: Herald of Ilharg's cast trigger in the this-turn projection --------------
 // "Whenever you cast a creature spell, put two +1/+1 counters on this creature. If that spell has mana value 5 or
 // greater, this creature deals damage equal to the number of counters on it to each opponent" (FireOnCastTriggers,
@@ -20143,16 +20187,9 @@ static int EvalCard(const CardDefinition& def, const GameState& state, int chose
         // plus 1 for herself entering. Her printed power is 0, so without this she scores 0.
         // Snow twins (Abominable Treefolk = you-control count, Rimefeather Owl = global count):
         // same +1-for-itself-entering shape -- both are snow permanents.
-        int dyn = def.params.power_equals_creature_count
-                  ? CreatureCount(state, state.active_player_index) + 1
-                  : def.params.pt_equals_snow_permanents_you_control
-                  ? SnowPermanentCount(state, state.active_player_index) + 1
-                  : def.params.pt_equals_snow_permanents_on_battlefield
-                  ? SnowPermanentCount(state, -1) + 1
-                  : def.params.pt_equals_forests_you_control
-                  ? TreefolkForestCdaCount(state, state.active_player_index, false)
-                  : def.params.pt_equals_forests_plus_treefolk_you_control
-                  ? TreefolkForestCdaCount(state, state.active_player_index, true) + 1 : 0;
+        // Primalcrux (chroma = devotion to green): the board's green pips plus its own six (the same
+        // ProjectedEntryCdaPower arm), or the playout and cast-ordering hint price it as a 0-power body.
+        int dyn = ProjectedEntryCdaPower(def, state, state.active_player_index);
         // "This creature enters with N +1/+1 counters on it" (Mossborn Hydra, a printed 0/0): price
         // the body it IS the instant it resolves (doubler-aware, exactly what PutPlusCounters will
         // put), or a 0/0 scores 0 here and the greedy leaf never deploys it. Its landfall doubling is
@@ -43878,6 +43915,7 @@ static bool BoardHasScalingAttacker(const GameState& state)
             || d->params.pt_equals_snow_permanents_on_battlefield // snow cast pre-combat pumps it
             || d->params.pt_equals_forests_you_control
             || d->params.pt_equals_forests_plus_treefolk_you_control
+            || !d->params.pt_equals_devotion_color.empty()   // Primalcrux: every green-pip permanent cast
             || d->params.scales_per_matching) { return true; }
     }
     return false;
@@ -44371,6 +44409,7 @@ static DecisionProvider::MainPhase ClassifyMainPhase(const GameState& state,
         || p.pt_equals_snow_permanents_on_battlefield
         || p.pt_equals_forests_you_control
         || p.pt_equals_forests_plus_treefolk_you_control
+        || !p.pt_equals_devotion_color.empty()   // Primalcrux (chroma = devotion to green)
         || p.static_artifact_threshold > 0   // Goblin Tomb Raider: hasty whenever an artifact is out
         || p.attack_with_n_threshold > 0     // Harbin: on the battlefield at declare-attackers, even sick
         // Morph INT-1 pump family: every payload is this turn's combat (Berserk, Legion Leadership,
@@ -55133,7 +55172,14 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                     // worlds (the executor only applies search-produced Equip actions).
                     if (d && d->params.protection_from_everything) { continue; }
                     const bool src = d && ((d->tmpl == CardTemplate::ManaDork) || d->params.mana_rock);
-                    const int  sc  = p.EffectivePower() + (src ? PermanentManaYield(state, p, *d) : 0)
+                    // The body is its printed power PLUS its characteristic-defining base (Primalcrux's
+                    // chroma, Adeline, Dungrove, the Treefolk, Mycotyrant): EffectivePower() leaves the
+                    // CDA out, so a printed-0 CDA creature scored as a 0-power body and lost the single
+                    // haste slot (EquipHostWidth 1) to an Arbor Elf -- "cast Primalcrux, equip Greaves,
+                    // swing" was never offered (Green Stompy, 2026-12-20). A ranking correction, not a
+                    // gate: a play change for every deck with a CDA creature and a haste Equipment.
+                    const int  sc  = p.EffectivePower() + (d ? DynamicBasePower(*d, state, p.controller_index) : 0)
+                                   + (src ? PermanentManaYield(state, p, *d) : 0)
                                    + (d ? attack_payoff(*d) : 0);
                     if (!d) { EquipTokenHosts().fetch_add(1, std::memory_order_relaxed); }
                     hosts.push_back({ p.card.m_number, p.entered_this_turn,
@@ -55188,10 +55234,13 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                     // shape as the equip cost's own same-turn-metalcraft note below.
                     if (s_afford_gate
                         && EffectiveCost(*d, state).ManaValue() > spare_mana()) { continue; }
-                    // In hand there is no Permanent yet, so the body is the printed power (a
-                    // domain_self_pump card reads 0 here and is ranked on its mana instead).
+                    // In hand there is no Permanent yet, so the body is the printed power plus the
+                    // CDA power it will enter with (ProjectedEntryCdaPower -- EvalCard's estimate: a
+                    // fresh Primalcrux is the board's green pips plus its own six, not 0). A
+                    // domain_self_pump card still reads 0 here and is ranked on its mana instead.
                     const bool src = (d->tmpl == CardTemplate::ManaDork) || d->params.mana_rock;
                     const int  sc  = d->card.m_power.value_or(0)
+                                   + ProjectedEntryCdaPower(*d, state, state.active_player_index)
                                    + (src ? std::max(1, d->params.produces_amount) : 0)
                                    + attack_payoff(*d);
                     hosts.push_back({ c.m_number, /*fresh=*/true,
@@ -72970,6 +73019,8 @@ TurnSolver::Plan TurnSolver::SolveUncachedBody(const GameState& state, bool is_p
     BuildAttackTapCtx(state, is_pre_combat, pending_atk, atk_mana_srcs, cands, atk_tap_ctx);
     // Mana Cannons on the battlefield / castable, for the cast-trigger damage term. Lockstep twin.
     const CannonsCtx cannons_ctx = BuildCannonsCtx(state, cands);
+    // Primalcrux's chroma pumped by the plan's own pre-combat permanent casts. Lockstep twin.
+    const ChromaPumpCtx chroma_ctx = BuildChromaPumpCtx(state, is_pre_combat);
     // Herald of Ilharg's cast trigger (MTG_ATTACK_HERALD_TRIGGER), the same term. Lockstep twin.
     const HeraldCtx herald_ctx = BuildHeraldCtx(state, is_pre_combat, cands);
     // The spell a connecting Maelstrom Archangel frees (MTG_ATTACK_FREECAST_DAMAGE). Lockstep twin.
@@ -74540,7 +74591,8 @@ TurnSolver::Plan TurnSolver::SolveUncachedBody(const GameState& state, bool is_p
                                                noncreature_combined.ManaValue(),
                                                (credited ? eff_nc : pool_noncreature));
         int projected_atk = pending_atk - atk_tap_lost + vial_haste_atk + haste_cast_atk
-                          + noncreature_count * (prowess_attackers + haste_cast_prowess);
+                          + noncreature_count * (prowess_attackers + haste_cast_prowess)
+                          + ChromaPumpDamage(chroma_ctx, cands, sel);   // 0 without a ready Primalcrux
         if (snow_pt_attackers > 0)
         {
             // The apply's own count of ice activations: the first is on the subset's books; the K-1 extras are paid out
@@ -99615,6 +99667,8 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCoreOnBoard(const GameState& 
     BuildAttackTapCtx(state, is_pre_combat, pending_atk, atk_mana_srcs, cands, atk_tap_ctx);
     // Mana Cannons on the battlefield / castable, for the cast-trigger damage term. Lockstep twin.
     const CannonsCtx cannons_ctx = BuildCannonsCtx(state, cands);
+    // Primalcrux's chroma pumped by the plan's own pre-combat permanent casts. Lockstep twin.
+    const ChromaPumpCtx chroma_ctx = BuildChromaPumpCtx(state, is_pre_combat);
     // Herald of Ilharg's cast trigger (MTG_ATTACK_HERALD_TRIGGER), the same term. Lockstep twin.
     const HeraldCtx herald_ctx = BuildHeraldCtx(state, is_pre_combat, cands);
     // The spell a connecting Maelstrom Archangel frees (MTG_ATTACK_FREECAST_DAMAGE). Lockstep twin.
@@ -100484,7 +100538,8 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCoreOnBoard(const GameState& 
     // the whole walk, so asked once here (O(1) for a stamped deck; false for every deck without toxic / proliferate).
     const bool poison_reach_call = PoisonWinReachableThisTurn(state);
     bool xw_nowin = false;
-    if (XwasteEarlyOn() && !cannons_ctx.live && !herald_ctx.live && freecast_ctx.casters <= 0 && !state.deck_has_counter_ping
+    if (XwasteEarlyOn() && !cannons_ctx.live && !herald_ctx.live && !chroma_ctx.live && freecast_ctx.casters <= 0
+        && !state.deck_has_counter_ping
         && !has_extra_lethal && atk_mana_srcs.empty() && atk_tap_ctx.cand_bit.empty()
         && atk_tap_ctx.cand_mask.empty() && atk_tap_ctx.cand_walk.empty())
     {
@@ -102738,7 +102793,8 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCoreOnBoard(const GameState& 
                                                noncreature_combined.ManaValue(),
                                                (credited ? eff_nc : pool_noncreature));
         int projected_atk = pending_atk - atk_tap_lost + vial_haste_atk + haste_cast_atk
-                          + noncreature_count * (prowess_attackers + haste_cast_prowess);
+                          + noncreature_count * (prowess_attackers + haste_cast_prowess)
+                          + ChromaPumpDamage(chroma_ctx, cands, sel);   // twin of Solve's (0 without Primalcrux)
         // Mana Cannons' cast triggers (MTG_ATTACK_CANNONS_TRIGGER) -- twin of Solve's.
         const int cannons_dmg = CannonsTriggerDamage(state, cannons_ctx, cands, sel);
         const int herald_dmg = HeraldTriggerReach(state, herald_ctx, cands, sel);   // 0 unless a Herald is live

@@ -2111,6 +2111,7 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     p.power_equals_creature_count  = params.value("power_equals_creature_count", false);
     p.toughness_equals_creature_count = params.value("toughness_equals_creature_count", false);
     p.toughness_equals_devotion_color = params.value("toughness_equals_devotion_color", std::string{});
+    p.pt_equals_devotion_color = params.value("pt_equals_devotion_color", std::string{});
     // The Mycotyrant's subtype-filtered CDA (see CardParams). Empty = off.
     for (const std::string& s : params.value("pt_equals_creatures_you_control_subtypes", json::array()))
         p.pt_equals_creatures_you_control_subtypes.push_back(s);

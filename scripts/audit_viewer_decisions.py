@@ -2099,6 +2099,7 @@ INERT_PARAMS = {
     "lifegain_counters_subtypes": "RECIPIENT subtype filter on the trigger above (Lyra, Archangel of Dawn: 'each Angel you control') -- it narrows WHO gets a counter, it does not add a choice; the trigger stays automatic, untargeted and non-optional, so it is inert for the viewer exactly as its parent is",
     "own_creature_dies_lifegain": "automatic death trigger (Daxos: 'another creature you control dies, you gain 1') -- no choice",
     "toughness_equals_devotion_color": "CDA (Daxos's toughness = devotion to white) -- static, no choice",
+    "pt_equals_devotion_color": "CDA (Primalcrux's chroma = devotion to green, both axes) -- static, no choice",
     "life_threshold_pump_life": "conditional static self-buff threshold (Serra Ascendant's 30 life) -- no choice",
     "life_threshold_pump_power": "conditional static self-buff magnitude (Serra Ascendant +5) -- no choice",
     "life_threshold_pump_tough": "conditional static self-buff magnitude (Serra Ascendant +5) -- no choice",

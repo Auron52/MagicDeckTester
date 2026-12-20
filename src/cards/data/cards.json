@@ -22060,6 +22060,26 @@
    "parameters": {
     "cant_be_countered": true
    }
+  },
+  {
+   "name": "Primalcrux",
+   "mana_cost": "{G}{G}{G}{G}{G}{G}",
+   "types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Elemental"
+   ],
+   "keywords": [
+    "Trample"
+   ],
+   "power": 0,
+   "toughness": 0,
+   "oracle_text": "Trample\nChroma — This creature's power and toughness are each equal to the number of green mana symbols in the mana costs of permanents you control. [Printed */* modelled as 0/0 plus pt_equals_devotion_color \"G\": a characteristic-defining ability (CR 604.3, layer 7a) read LIVE on both axes by DynamicBasePower/DynamicBaseToughness through DevotionTo, so it changes mid-turn as permanents enter or leave. For a chroma that counts PERMANENTS YOU CONTROL this is exactly devotion to green (CR 700.5): hybrid {G/W} pips count, monocolored-hybrid and Phyrexian green pips count, {X} and generic never do, lands have no mana cost, Auras we control (Wild Growth, Utopia Sprawl, Rancor) count, and a token counts only a mana cost it copied. Counts its own six {G}, so on the battlefield it is at least 6/6 and never dies to the toughness SBA. The search prices a cast Primalcrux at the board's green pips plus its own six (EvalCard, the Lightning Greaves host ranking), and the attack projection adds the green pips of the plan's own pre-combat permanent casts to every ready Primalcrux. Trample is kept as a keyword; the passive opponent never blocks, so it never changes combat damage. No clause deferred.]",
+   "template": "vanilla_creature",
+   "parameters": {
+    "pt_equals_devotion_color": "G"
+   }
   }
 ]
 }

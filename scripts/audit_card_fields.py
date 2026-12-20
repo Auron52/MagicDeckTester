@@ -60,6 +60,9 @@ MODELED_ELSEWHERE_KEYWORDS = {
     # to our creatures, and the passive opponent never controls a creature to fight. This
     # strip is about the TAG being categorically wrong, NOT a sign-off on that ability.
     "enrage", "imprint", "council's dilemma",
+    # Chroma (Primalcrux): an ability word (CR 207.2c); the CDA it labels is modelled by
+    # CardParams::pt_equals_devotion_color.
+    "chroma",
     # Keyword ACTIONS -- what an ability DOES, never an innate property of a permanent
     # (CR 701). `scry` and `surveil` are the same class and already sit in the bucket
     # below for historical reasons.

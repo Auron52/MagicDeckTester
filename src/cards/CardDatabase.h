@@ -1256,6 +1256,14 @@ struct CardParams
     // letter ("W"); empty = off. Toughness-only: deliberately NOT in DynamicBasePower and NOT in
     // the combat-feeder lists (a toughness CDA feeds no damage).
     std::string toughness_equals_devotion_color;
+    // Primalcrux (printed */*): "Chroma -- This creature's power and toughness are each equal to the
+    // number of green mana symbols in the mana costs of permanents you control." For a chroma that
+    // counts PERMANENTS YOU CONTROL this is exactly devotion to that colour (CR 700.5: hybrid pips
+    // count, {X} and generic never do, lands have no mana cost), so it is read LIVE on BOTH axes by
+    // DynamicBasePower/DynamicBaseToughness through DevotionTo, counting the creature's own pips once
+    // it is on the battlefield. Colour letter ("G"); empty = off. A future chroma card that counts
+    // another zone (graveyard, revealed cards) needs its own counter, not this param.
+    std::string pt_equals_devotion_color;
     // The Mycotyrant (printed */*): "power and toughness are each equal to the number of creatures
     // you control that are Fungi and/or Saprolings." The subtype-FILTERED twin of
     // power_equals_creature_count above, setting BOTH axes through

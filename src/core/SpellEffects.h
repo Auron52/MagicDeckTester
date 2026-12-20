@@ -15877,38 +15877,72 @@ inline int ProjectEtbDestroyK(const GameState& state, int controller, const Card
 // header), but every permanent here was built from `def.card`, so its m_mana_cost is real; the
 // LookupCached fallback keeps a token (no DB entry, no cost) contributing 0, which is right --
 // a token has no mana cost.
+// Devotion colour selection (CR 700.5) as a 5-bit mask: W=1, U=2, B=4, R=8, G=16. Any other
+// character is ignored, exactly as DevotionTo's old per-permanent std::string::find was.
+inline unsigned DevotionColourMask(const std::string& color)
+{
+    unsigned m = 0;
+    for (const char c : color)
+    {
+        switch (c)
+        {
+            case 'W': m |= 1u;  break;
+            case 'U': m |= 2u;  break;
+            case 'B': m |= 4u;  break;
+            case 'R': m |= 8u;  break;
+            case 'G': m |= 16u; break;
+            default: break;
+        }
+    }
+    return m;
+}
+
+// The devotion pips ONE mana cost contributes to the selected colours: DevotionTo's per-permanent
+// term, shared so a projection of a permanent that is not on the battlefield yet (EvalCard's entry
+// estimate for Primalcrux, the attack projection's chroma pump) counts exactly what DevotionTo
+// will count once it has entered. A two-colour devotion counts each mana symbol once if it
+// contains either colour: {R/G} contributes one to devotion to red and green, and one to each
+// single-colour devotion separately.
+inline int ManaCostDevotionPips(const ManaCost& mc, unsigned sel)
+{
+    int dev = 0;
+    if (sel & 1u)  { dev += mc.white; }
+    if (sel & 2u)  { dev += mc.blue; }
+    if (sel & 4u)  { dev += mc.black; }
+    if (sel & 8u)  { dev += mc.red; }
+    if (sel & 16u) { dev += mc.green; }
+    if (mc.hybrid_count == 0) { return dev; }
+    const auto selected = [sel](Color pip) {
+        return (pip == Color::White && (sel & 1u) != 0)
+            || (pip == Color::Blue  && (sel & 2u) != 0)
+            || (pip == Color::Black && (sel & 4u) != 0)
+            || (pip == Color::Red   && (sel & 8u) != 0)
+            || (pip == Color::Green && (sel & 16u) != 0);
+    };
+    for (int i = 0; i < mc.hybrid_count; ++i)
+    {
+        const Color first  = static_cast<Color>(mc.hybrid_pair[i] >> 4);
+        const Color second = static_cast<Color>(mc.hybrid_pair[i] & 0xF);
+        // The flattened cost already counted the first half. Add the
+        // second half only when the first is outside the selected set.
+        if (!selected(first) && selected(second)) { ++dev; }
+    }
+    return dev;
+}
+
 inline int DevotionTo(const GameState& state, int controller, const std::string& color)
 {
     if (color.empty()) { return 0; }
-    // A two-colour devotion counts each mana symbol once if it contains either
-    // colour. In particular, {R/G} contributes one to devotion to red and green,
-    // while it contributes one to each single-colour devotion separately.
-    const auto includes = [&](char c) { return color.find(c) != std::string::npos; };
+    // The colour selection is decided once per call, not once per permanent (Primalcrux reads this
+    // in every attack projection); the per-permanent count is ManaCostDevotionPips. Same result as
+    // the old per-permanent std::string::find form for every input.
+    const unsigned sel = DevotionColourMask(color);
+    if (sel == 0) { return 0; }
     int dev = 0;
     for (const Permanent& q : state.battlefield)
     {
         if (q.controller_index != controller) { continue; }
-        const ManaCost& mc = q.card.m_mana_cost;
-        if (includes('W')) { dev += mc.white; }
-        if (includes('U')) { dev += mc.blue; }
-        if (includes('B')) { dev += mc.black; }
-        if (includes('R')) { dev += mc.red; }
-        if (includes('G')) { dev += mc.green; }
-        for (int i = 0; i < mc.hybrid_count; ++i)
-        {
-            const Color first  = static_cast<Color>(mc.hybrid_pair[i] >> 4);
-            const Color second = static_cast<Color>(mc.hybrid_pair[i] & 0xF);
-            const auto selected = [&](Color pip) {
-                return (pip == Color::White && includes('W'))
-                    || (pip == Color::Blue  && includes('U'))
-                    || (pip == Color::Black && includes('B'))
-                    || (pip == Color::Red   && includes('R'))
-                    || (pip == Color::Green && includes('G'));
-            };
-            // The flattened cost already counted the first half. Add the
-            // second half only when the first is outside the selected set.
-            if (!selected(first) && selected(second)) { ++dev; }
-        }
+        dev += ManaCostDevotionPips(q.card.m_mana_cost, sel);
     }
     return dev;
 }
@@ -36102,6 +36136,8 @@ inline int DynamicBasePower(const CardDefinition& def, const GameState& state, i
     if (!def.params.pt_equals_creatures_you_control_subtypes.empty())   // The Mycotyrant
     { return CreatureSubtypeCount(state, controller_index,
                                   def.params.pt_equals_creatures_you_control_subtypes); }
+    if (!def.params.pt_equals_devotion_color.empty())   // Primalcrux: chroma = devotion to green
+    { return DevotionTo(state, controller_index, def.params.pt_equals_devotion_color); }
     return 0;
 }
 
@@ -36125,6 +36161,31 @@ inline int DynamicBaseToughness(const CardDefinition& def, const GameState& stat
     if (!def.params.pt_equals_creatures_you_control_subtypes.empty())   // The Mycotyrant
     { return CreatureSubtypeCount(state, controller_index,
                                   def.params.pt_equals_creatures_you_control_subtypes); }
+    if (!def.params.pt_equals_devotion_color.empty())   // Primalcrux: chroma = devotion to green
+    { return DevotionTo(state, controller_index, def.params.pt_equals_devotion_color); }
+    return 0;
+}
+
+// The CDA power a creature card will have the moment it ENTERS the battlefield, estimated from the
+// board BEFORE it enters (it is in hand). Shared by EvalCard's creature arm and the haste-equip
+// hand-host score, so a printed-0 CDA body (Adeline, the snow twins, Dungrove/Dourbark, Primalcrux)
+// is not priced as a 0-power body. The "+1 for itself entering" terms are the creature counting
+// itself (Adeline, Dourbark's Treefolk) or its own snow permanence (the snow twins); Primalcrux adds
+// its OWN pips of the chroma colour (ManaCostDevotionPips: exactly what DevotionTo counts once it has
+// entered). 0 for every other creature. Same arms, in the same order, as EvalCard's old inline chain.
+inline int ProjectedEntryCdaPower(const CardDefinition& def, const GameState& state, int controller_index)
+{
+    if (def.params.power_equals_creature_count) { return CreatureCount(state, controller_index) + 1; }
+    if (def.params.pt_equals_snow_permanents_you_control) { return SnowPermanentCount(state, controller_index) + 1; }
+    if (def.params.pt_equals_snow_permanents_on_battlefield) { return SnowPermanentCount(state, -1) + 1; }
+    if (def.params.pt_equals_forests_you_control) { return TreefolkForestCdaCount(state, controller_index, false); }
+    if (def.params.pt_equals_forests_plus_treefolk_you_control)
+    { return TreefolkForestCdaCount(state, controller_index, true) + 1; }
+    if (!def.params.pt_equals_devotion_color.empty())
+    {
+        return DevotionTo(state, controller_index, def.params.pt_equals_devotion_color)
+             + ManaCostDevotionPips(def.card.m_mana_cost, DevotionColourMask(def.params.pt_equals_devotion_color));
+    }
     return 0;
 }
 
