@@ -1163,6 +1163,7 @@ enum Slot : int
     DUEL_FETCHED_SHOCK,       // MTG_DUEL_FETCHED_SHOCK  WP-L item 1 (COMPLETENESS): on a duel side (duelhook::t_land_life, own death live) a shock land put by OUR fetch crack (crack-on-play, a held fetch's crack-first root, an in-plan crack pin) offers BOTH answers to its "pay 2 life or enter tapped" -- pay (the engine rule, unpinned) and tapped (Plan::rad_mode 0 for a crack-on-play; the land-search pin's shock-tapped region for an activation) -- exactly like a hand shock (LandShockPayPinned). FetchedShockTapChoiceLive (SpellEffects.h). DEFAULT ON; =0 -> the always-pay engine rule (the A/B control arm)
     DUEL_PAIN_PAY,            // MTG_DUEL_PAIN_PAY  WP-L item 2 (dominance fold): a duel side whose own list holds a pain source (tap_self_damage) arms the damage-event model (GameState::dmg_events_armed, PrepareDuelState), so the pain-aware minimum-damage payer (dmgev::PainAwarePay) chooses among payments that make the same mana. Own life always matters on a duel side. DEFAULT ON; =0 -> life-blind pain payment (the A/B control arm). Goldfish untouched
     DUEL_LIFE_TIE,            // MTG_DUEL_LIFE_TIE  WP-L item 3 (an ORDER, USER-owned): on a duel side facing a life-pressure opponent (OpponentProfile::pressures_life, WP21), the root ranking breaks a tie on win turn and the graded leaf by OWN LIFE spent this turn (more life kept first) before plan.value. Reorders ties only, never removes a plan (DuelBase::OwnLifeTieBreak). DEFAULT OFF (the USER's call)
+    TOXIC_DELUGE_X_FOLD,      // MTG_TOXIC_DELUGE_X_FOLD  Toxic Deluge X (pay_x_life_all_creatures_minus_x; AllCreaturesMinusXCandidates): the SOUND dominance fold -- one X per distinct death set, the smallest (less life paid, every survivor larger), unless a later same-turn shrink of a survivor is reachable (MinusXSurvivorShrinkMatters). An X above the one that kills every creature is never offered either way (it only pays more life). Default ON (a sound fold); =0 -> every X 0..the top threshold
     COUNT
 };
 
@@ -2270,6 +2271,7 @@ inline const char* Name(int slot)
         "MTG_DUEL_FETCHED_SHOCK",
         "MTG_DUEL_PAIN_PAY",
         "MTG_DUEL_LIFE_TIE",
+        "MTG_TOXIC_DELUGE_X_FOLD",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).

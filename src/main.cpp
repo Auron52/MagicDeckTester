@@ -764,6 +764,10 @@ static std::string SummarizePlan(const TurnSolver::Plan& plan, const GameState& 
                                    : std::string(" (X chosen at cast)");
                     }
                     else if (xd && xd->card.m_mana_cost.has_x) { tag += " (X=" + std::to_string(a.chosen_x) + ")"; }
+                    // Toxic Deluge: X is LIFE (no {X} in the cost), and the X fan is the whole difference between its
+                    // variants. Not on Cyclone's Remand-only cast (a Remand rider; X = 0, never resolves).
+                    else if (xd && xd->params.pay_x_life_all_creatures_minus_x && a.remand_by.empty())
+                    { tag += " (pay X=" + std::to_string(a.chosen_x) + " life)"; }
                     // "Target player draws X" (Stroke of Genius): WHO draws is half of what tells two
                     // variants apart -- "you draw 5" and "the opponent draws 40 (deck-out)" share a name.
                     if (xd && xd->params.draw_target_player)
