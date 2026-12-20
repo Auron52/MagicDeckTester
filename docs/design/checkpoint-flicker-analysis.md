@@ -219,4 +219,5 @@ Ledger (full detail): `docs/design/analysis-Flicker.md`. Worktree `.claude/workt
   finishes: (1) rules agent for 12, 13, 19 on top of flicker-panh; (2) search agent for 23a, 23b (TurnSolver
   AppendSubdecisionAxes; coordinate with perf 9 edits -- base it on flicker-analysis after perf 9's latest commit).
   Total threads stay at 8. All deferrals now ruled; none awaiting the USER.
+- 08:50 UTC 12-20: USER (verbatim): "Deferrals of clearly goldfish-inert effects are one thing, but ignoring how the rules are meant to function is pretty much guaranteed to bite us sooner or later." -> rule added to .claude/skills/analyze-deck.md (daaffba8b). Re-read of the accepted group C under it: items 10 and 15 fix the END-step trigger order (CR 603.3b lets the controller order them) and the viewer does not offer a human that order (15 says so explicitly). The search side is fine (per-ordinal ranks / weak dominance). Added to the rules agent's queue: let a human order the end-step triggers (10, 15) along with 12, 13 and 19.
 
