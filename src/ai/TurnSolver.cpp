@@ -44746,6 +44746,46 @@ static bool LegendKeepOldDominates(const GameState& state, int me, const CardDef
     return true;
 }
 
+// SEARCHED SINGLE TARGETS, IDENTITY-FOLDED (2026-12-20; logs/duel/threat-tiers/e1-merfolk-flips.md fix 1). A
+// single-target removal / bounce / tuck / steal emits one cast variant per IDENTITY CLASS of its legal targets
+// (TargetIdentityFoldKey, SpellEffects.h), the class members taken in `bf_idx` order (battlefield order unless a
+// provider reordered it). The variants are distinct plans (the plan signatures key the target: #BN / #TK / #MR / #EP),
+// so the search compares every class; the fold only drops a target whose removal leaves the same position as one
+// already offered (sound). `rank` = this hand card's rank among the same-family cards earlier in hand: the k-th copy
+// names the k-th member of each class (clamped), so "bounce BOTH Opalescences" stays a plan -- a representative-only
+// fold would aim both copies at one permanent and the second would have no target (the Path to Exile rule).
+// Returns the chosen card numbers, one per class, in first-member order.
+static std::vector<int> FoldedTargetNumbers(const GameState& state, const std::vector<int>& bf_idx, int rank)
+{
+    std::vector<std::string> keys;
+    std::vector<std::vector<int>> members;
+    for (int bi : bf_idx)
+    {
+        const Permanent& p = state.battlefield[static_cast<std::size_t>(bi)];
+        std::string k = TargetIdentityFoldKey(state, p);
+        const auto it = std::find(keys.begin(), keys.end(), k);
+        if (it == keys.end()) { keys.push_back(std::move(k)); members.push_back({ p.card.m_number }); }
+        else { members[static_cast<std::size_t>(it - keys.begin())].push_back(p.card.m_number); }
+    }
+    std::vector<int> out;
+    out.reserve(members.size());
+    for (const std::vector<int>& m : members)
+    { out.push_back(m[std::min<std::size_t>(static_cast<std::size_t>(std::max(0, rank)), m.size() - 1)]); }
+    return out;
+}
+// The k-th-copy rank for FoldedTargetNumbers: how many cards before hand index `i` satisfy `same_family`.
+template <class Pred>
+static int HandFamilyRank(const Player& ap, int i, Pred same_family)
+{
+    int rank = 0;
+    for (int k = 0; k < i && k < static_cast<int>(ap.hand.size()); ++k)
+    {
+        const CardDefinition* kd = CardDatabase::Instance().LookupCached(ap.hand[static_cast<std::size_t>(k)]);
+        if (kd != nullptr && same_family(*kd)) { ++rank; }
+    }
+    return rank;
+}
+
 static std::vector<Action> CollectActions(const GameState& state, bool is_pre_combat)
 {
     CollectMemoScope collect_memo_scope(state);   // per-call memo for the emission helpers (CollectMemo)
@@ -45809,23 +45849,24 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                 // permanents field-identical but for their number (LegendCopiesInterchangeable) are one class:
                 // tucking either leaves the same board up to that number. Only the duel class and the unprune
                 // lever reach here autonomously (the provider gate above), so goldfish play is untouched.
+                // 2026-12-20: the classes are TargetIdentityFoldKey's (FoldedTargetNumbers) -- the former
+                // LegendCopiesInterchangeable test ignored fade counters and linked exiles, so two Parallax Waves
+                // holding different creatures folded -- and the k-th Unexpectedly Absent in hand names the k-th
+                // class member. The plan signatures key the target (#TK); before, they did not, so the dedup kept
+                // the first target emitted (a greedy pick, the Sink defect).
                 std::vector<int> ttargets;
                 if (!HumanPlayActive())
                 {
-                    std::vector<int> reps;
+                    std::vector<int> tidx;
                     for (int bi = 0; bi < static_cast<int>(state.battlefield.size()); ++bi)
                     {
                         const Permanent& bp = state.battlefield[static_cast<std::size_t>(bi)];
                         if (bp.controller_index == state.active_player_index || bp.card.IsLand()) { continue; }
                         if (!SpellCanTargetPermanent(state, state.active_player_index, bp)) { continue; }
-                        bool dup = false;
-                        for (int r : reps)
-                        {
-                            if (state.battlefield[static_cast<std::size_t>(r)].card.m_name != bp.card.m_name) { continue; }
-                            if (LegendCopiesInterchangeable(state, std::vector<int>{ r, bi })) { dup = true; break; }
-                        }
-                        if (!dup) { reps.push_back(bi); ttargets.push_back(bp.card.m_number); }
+                        tidx.push_back(bi);
                     }
+                    ttargets = FoldedTargetNumbers(state, tidx, HandFamilyRank(ap, i, [](const CardDefinition& kd)
+                                                   { return kd.tmpl == CardTemplate::Removal && kd.params.tuck_to_library; }));
                     if (ttargets.empty()) { continue; }   // no legal opposing target (a self-tuck is human-only)
                 }
                 else { ttargets.push_back(0); }
@@ -48867,10 +48908,14 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
         // land on its own -- the value of doing so is the search's to find, inside the window.
         if (def.params.expropriate_vote)
         {
-            std::vector<int> money_targets;
-            for (const Permanent& p : state.battlefield)
-            { if (p.owner_index == 1 - state.active_player_index)
-              { money_targets.push_back(p.card.m_number); } }
+            // The money target: one per IDENTITY CLASS (FoldedTargetNumbers). The vote time and the target are both
+            // keyed by the plan signatures (#EP; before 2026-12-20 neither was, so the dedup kept the first variant).
+            std::vector<int> money_idx;
+            for (int bi = 0; bi < static_cast<int>(state.battlefield.size()); ++bi)
+            { if (state.battlefield[static_cast<std::size_t>(bi)].owner_index == 1 - state.active_player_index)
+              { money_idx.push_back(bi); } }
+            std::vector<int> money_targets = FoldedTargetNumbers(
+                state, money_idx, HandFamilyRank(ap, i, [](const CardDefinition& kd) { return kd.params.expropriate_vote; }));
             if (money_targets.empty()) { money_targets.push_back(0); }
             for (int own_vote_time : {0, 1})
             {
@@ -48894,13 +48939,25 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                 { actions.push_back(a); }
                 continue;
             }
-            for (const Permanent& target : state.battlefield)
+            // The TARGET is a searched axis (the plan signatures key it as #BN): one variant per identity class of
+            // the legal opposing nonland permanents (FoldedTargetNumbers; the k-th Sink in hand names the k-th
+            // class member). Before 2026-12-20 every target was emitted but the signatures had no key for it, so
+            // the dedup kept the FIRST emitted and the search never compared targets (a greedy pick: duel deal 077).
+            std::vector<int> bounce_idx;
+            for (int bi = 0; bi < static_cast<int>(state.battlefield.size()); ++bi)
             {
+                const Permanent& target = state.battlefield[static_cast<std::size_t>(bi)];
                 if (target.controller_index == state.active_player_index || target.card.IsLand())
                 { continue; }
                 if (!SpellCanTargetPermanent(state, state.active_player_index, target)) { continue; }
+                bounce_idx.push_back(bi);
+            }
+            const int bounce_rank = HandFamilyRank(ap, i, [](const CardDefinition& kd)
+                                                   { return kd.params.bounce_opponent_nonland_permanent; });
+            for (int tnum : FoldedTargetNumbers(state, bounce_idx, bounce_rank))
+            {
                 Action v = a;
-                v.enchant_target = target.card.m_number;
+                v.enchant_target = tnum;
                 actions.push_back(std::move(v));
             }
             if (def.params.bounce_target_spell
@@ -48930,11 +48987,23 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             }
             else
             {
-                for (const Permanent& p : state.battlefield)
+                // One variant per target IDENTITY CLASS (FoldedTargetNumbers; the signatures key it as #MR -- before
+                // 2026-12-20 they did not, so the dedup kept the first target emitted: a greedy pick).
+                std::vector<int> mr_idx;
+                for (int bi = 0; bi < static_cast<int>(state.battlefield.size()); ++bi)
                 {
-                    if (!MillRemovalTargetLegal(state, me, def, p)) { continue; }
+                    if (!MillRemovalTargetLegal(state, me, def, state.battlefield[static_cast<std::size_t>(bi)])) { continue; }
+                    mr_idx.push_back(bi);
+                }
+                const int mr_rank = HandFamilyRank(ap, i, [](const CardDefinition& kd)
+                {
+                    return kd.params.destroy_target_creature_max_mv > 0
+                        || kd.params.modal_counter_or_destroy_by_controller_graveyard;
+                });
+                for (int tnum : FoldedTargetNumbers(state, mr_idx, mr_rank))
+                {
                     Action v = a;
-                    v.enchant_target = p.card.m_number;
+                    v.enchant_target = tnum;
                     actions.push_back(std::move(v));
                 }
             }
@@ -89359,6 +89428,33 @@ static bool TapTutorPutTargetTagged(const Action& act)
 // is an equality partition, so a redundant token splits no class and moves nothing. A completeness fix, no flag.
 static bool CastKeysX(const CardDefinition* d) { return d != nullptr && d->card.m_mana_cost.has_x; }
 
+// THE SEARCHED SINGLE TARGET of a cast (both signature builders; 2026-12-20, logs/duel/threat-tiers/e1-merfolk-flips.md
+// fix 1). CollectActions emits one cast variant per target identity class (FoldedTargetNumbers) for each family
+// below, but the signatures keyed only the name, so every "Sink into Stupor -> X" of one cast set shared a signature
+// and the dedup kept the FIRST target emitted: the search never compared targets, and emission order (battlefield
+// order, or a provider's threat order) was a greedy pick inside the search window (duel deal 077: Merfolk only ever
+// considered one Sink target). The #PX / #TT / #OR lesson again. Keyed on the pinned target (0 = unpinned: the human
+// cast picks at resolution, so no bytes and no human key moves):
+//   #BN Sink into Stupor (bounce_opponent_nonland_permanent; a stack sentinel -1 - si included),
+//   #TK Unexpectedly Absent (tuck_to_library; its X already rides #XV),
+//   #MR Fatal Push / Drown in the Loch's destroy (destroy_target_creature_max_mv, modal_counter_or_destroy_...),
+//   #IS Tide Shaper's kicked islandize land (kicked_etb_target_land_island, kicked casts only),
+//   #EP Expropriate's money target AND vote time (expropriate_vote; both were unkeyed).
+// Sound: every emitted target is a distinct identity class, so the key adds lines and removes none. A redundant token
+// on a plan that cannot vary it splits no class. `put` appends a C string, `put_int` the std::to_string decimal.
+template <class PutS, class PutI>
+static void PlanTargetSigTag(const CardDefinition& d, const Action& act, PutS put, PutI put_int)
+{
+    if (d.params.expropriate_vote)
+    { put("#EP"); put_int(act.chosen_x); put("/"); put_int(act.enchant_target); return; }
+    if (act.enchant_target == 0) { return; }
+    if (d.params.bounce_opponent_nonland_permanent) { put("#BN"); put_int(act.enchant_target); }
+    if (d.tmpl == CardTemplate::Removal && d.params.tuck_to_library) { put("#TK"); put_int(act.enchant_target); }
+    if (d.params.destroy_target_creature_max_mv > 0 || d.params.modal_counter_or_destroy_by_controller_graveyard)
+    { put("#MR"); put_int(act.enchant_target); }
+    if (d.params.kicked_etb_target_land_island && act.kicked) { put("#IS"); put_int(act.enchant_target); }
+}
+
 static std::string PlanSignatureFast(const TurnSolver::Plan& p, bool legacy_bestow_sig, bool host_sig,
                                      bool cre_host_sig, bool rep_sig)
 {
@@ -89450,6 +89546,9 @@ static std::string PlanSignatureFast(const TurnSolver::Plan& p, bool legacy_best
                     w.Put('/'); w.Int(act.soulfire_own_targets); w.Put('/'); w.Int(act.chosen_x);
                 }
                 if (d && RemovalSearchesForController(*d)) { w.Put("#PX"); w.Int(act.enchant_target); }
+                // The searched single TARGET of a bounce / tuck / destroy / islandize / steal (see PlanTargetSigTag).
+                if (d) { PlanTargetSigTag(*d, act, [&w](const char* tag) { w.Put(std::string_view(tag)); },
+                                          [&w](int v) { w.Int(v); }); }
                 if (d && d->params.loyalty_start > 0 && act.loyalty_ability >= 0) { w.Put("#L"); w.Int(act.loyalty_ability); }
                 if (act.phyrexian_life > 0) { w.Put("#P"); w.Int(act.phyrexian_life); }
                 if (act.twobrid_colored > 0) { w.Put("#W"); w.Int(act.twobrid_colored); }
@@ -95233,6 +95332,14 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
                         // ONE target per subset, the first emitted, i.e. a greedy pick of which
                         // creature to exile. Gated on the param, so no other deck's signature moves.
                         if (cd && RemovalSearchesForController(*cd)) { k += "#PX"; k += std::to_string(act.enchant_target); }
+                        // The searched single TARGET (bounce / tuck / destroy / islandize / steal): lockstep with
+                        // PlanSignatureFast (PlanTargetSigTag). Autonomous only: the human menu keys its targets in
+                        // the sub-decision suffix below, and its casts carry no pin.
+                        if (!s_human_play_sig && cd)
+                        {
+                            PlanTargetSigTag(*cd, act, [&k](const char* t) { k += t; },
+                                             [&k](int v) { k += std::to_string(v); });
+                        }
                         // Planeswalker cast + same-turn loyalty activation (CritterLifegain's Ajani):
                         // the plain cast and each "cast + activate #k" variant are DISTINCT plans
                         // (core invariant; the name-only dedup would keep the first and hide the
