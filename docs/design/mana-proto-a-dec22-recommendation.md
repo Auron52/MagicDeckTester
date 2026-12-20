@@ -2,7 +2,7 @@
 
 Owner: the mana-redesign Claude session. Running state is in `mana-proto-a-checkpoint-2026-12-18.md`; the full history is
 in `mana-proto-a-integration-rethink-2026-12-16.md`. Evidence: `logs/mana-proto-a/bpcomp1057-depth-guard/narrow-slotbound-followup-complete/`
-(`$E`). Two runs are still pending and are marked **PENDING** below.
+(`$E`). Both S10 follow-up runs are done (Pending section below).
 
 ## What was measured
 
@@ -52,9 +52,18 @@ The gains are concentrated: Elves −119, AA −46 and EDF −21 are 186 of the 
   −66. **Pooled over 9 blocks (621,000 games per arm): 12 better, 57 tie, 0 worse, −267.** The same-batch cost repeats:
   **CPU +27.0%, units +10.3%**. There is one A-later game, AA 1552515 (T8 → no win); its d8 b0 replay is running. No
   A-only fd.
-* **S10P = S10 + `MTG_AUG_ALLOWANCE_PRICED_NS=28300`** on the fixed binary: A's walk work is billed to the budget again, so
-  the cost should fall toward the earlier ~10%. The open question is how much of the gain survives. On the old binary the
-  same lever (Q) kept Elves −118 and AA −32 but cost +22% against the clean arm. **PENDING** (chained after the extra blocks).
+* **S10P = S10 + `MTG_AUG_ALLOWANCE_PRICED_NS=28300`: DONE** (`$E/s10p_p100_pooled/`, 21:42 UTC December 20; same seven
+  blocks as S10). A's walk work is billed to the budget again. **9 better, 60 tie, 0 worse; −183 over 483,000 games
+  (S10: −201), so it keeps 91% of S10's gain.** It gives back AA +12, EDF +5, Elves +1 against S10. Same-batch cost on
+  1542000: **CPU +19.0%, units +9.7%** (S10 +28.5%). Per deck CPU: AA +39%, EDF +42%, Elves +59%, Bruna +47%, Niv +26%,
+  Snow +27%, Hinata +18%, BloodSun +11%. Same 3 later games as S10, no A-only fd; keeps 31 of the 34 fresh gains
+  (loses AA 1542196, BloodSun 1542373, EDF 1542264). Original arm byte-identical to the archive.
+* **A-off d8 b0 check:** AA 1544185 with A OFF finishes T7 only after 33.5 h, so the >1-day d8 b0 cost there is native,
+  not A's. EDF 1545011 still running.
+* **Where A's gain comes from (agent, running):** in four Elves gains replayed by hand, A casts Concordant Crossroads
+  earlier so freshly cast mana Elves tap the same turn; native does not find those lines even at d8 b0 (0.6 s searches),
+  so the gain is a native model gap, not compute. The agent is classifying every A gain by mechanism and testing whether
+  a small native fix reaches it.
 
 ## The test the USER set (December 20)
 
@@ -89,6 +98,12 @@ Where A stands against that test today:
 On quality, A now meets the bar at play settings for the first time: no deck worse, no A-only forecast divergence, and every
 later game recovers. It does not meet the cost bar or the "defect list and code shrink" bar. This week's defects were A's
 own, not defects on the original list retired by A, and A still runs alongside the native payer rather than replacing it.
+
+**S10P outcome (December 20, 21:42 UTC): the "otherwise" branch.** S10P keeps 0 worse decks and 91% of the gain, but
+at +19% CPU, not near +10%. Together with the replace-gap result (A does not beat native on development velocity, the
+USER's deciding bar), this points to: stop A's add-on integration, find what A finds (first finding: Concordant
+Crossroads lines in Elves that native cannot see at any budget) and give it to native directly, and decide the next
+structural step (one applier, then one payer with the line as optional input) with the USER.
 
 * **If S10P keeps 0 worse decks and most of the Elves / AA / EDF gain at a cost near +10% or below:** continue A in its
   priced form. Adoption of the cost is the USER's call (it is above the 6% mentioned), and the next step would be

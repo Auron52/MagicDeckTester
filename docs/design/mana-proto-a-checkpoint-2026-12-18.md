@@ -176,3 +176,9 @@ USER ruling 18 Dec: split the rollouts (`MTG_AUG_SPLIT_PLAYOUT=1`); the candidat
 - p100 vs p50: the USER's "rather cost CPU than quality" points to p100; the suite same-batch CPU is +11.9% (+9.7% without the seven
   wall/units outliers), so revisit after the wall/units fix.
 - Session close: `python3 scripts/check_references_safe.py`; CronDelete the session status timer.
+
+14. **S10P DONE (21:42 UTC Dec 20)**, archived `$E/s10p_p100_pooled/` (checker `check-pooled-v2.py`, LABEL=S10P, PREV=S10).
+    9 better / 60 tie / 0 worse, −183 over 7 blocks (S10 −201: keeps 91%); same-batch CPU +19.0%, units +9.7%; same 3
+    later games; no A-only fd; 31 of 34 fresh gains kept. Per the Dec 22 draft's own rule (cost not near +10%) this is
+    the rethink branch. **Box now free for a big run.** Running: AA 1552515 d8b0 replay (lane), EDF 1545011 A-off d8b0
+    (lane), A-benefit classification agent (`logs/mana-proto-a/a-benefit/`).
