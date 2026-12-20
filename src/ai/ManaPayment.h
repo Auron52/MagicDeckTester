@@ -1709,6 +1709,8 @@ bool NativePreparationLandPayerOwned(const GameState& state, int source_number);
 bool NativePreparationLandPayerOwned(const GameState& state, int source_number, HumanPreTapOffer& offer, bool& offer_set);
 // MTG_TRIAD_PREP_LAND_PAYER (DEFAULT ON): the wider payer-owned preparation land set above. Tests read it.
 bool TriadPrepLandPayerEnabled();
+// True while the stack holds a spell or ability whose source destroys our own permanents (Terastodon).
+bool NativePreparationOwnDestroyPending(const GameState& state);
 
 
 // Intrinsic host modes for a physical targeted land untapper. This is an owned

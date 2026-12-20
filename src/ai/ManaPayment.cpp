@@ -20282,13 +20282,19 @@ struct NativePreparationBank
 // (the literal untap pass): a banked flexible unit would have to defer the counter. It is exact for a land about
 // to be destroyed (its counters die with it) and for the payer-owned menu test, where the payer taps the land
 // and pays its counter exactly as it does for any payment.
+// `self_damage` (the payer-owned MENU test only, never a bank): admit a land whose every tap deals the same damage
+// to us (City of Brass). The payer taps it, and takes the damage, exactly when it spends the mana; an unspent
+// preparation tap only loses life. Its sole other use is tapping before the land is destroyed, so the caller passes
+// false while an own-permanent destroy is pending (NativePreparationOwnDestroyPending) and the tap stays searched.
 static bool DescribeNativePreparationBank(const GameState& state, int number,
                                            NativePreparationBank& bank, bool counter_costs = false,
+                                           bool self_damage = false,
                                            HumanPreTapOffer* offer_out = nullptr, bool* offer_set = nullptr)
 {
     if (offer_set != nullptr) { *offer_set = false; }
     const bool payer = TriadPrepLandPayerOn();
     counter_costs = counter_costs && payer;
+    self_damage = self_damage && payer;
     if (!state.triad_rules_observable || !PrepayWildTrueOn() || !PrepayWildLiteralOn()) { return false; }
     const Permanent* land = nullptr;
     for (const Permanent& p : state.battlefield)
@@ -20303,7 +20309,8 @@ static bool DescribeNativePreparationBank(const GameState& state, int number,
         || (IsForbiddenOrchard(def) && !(payer && GoldfishOrchardSpiritIsPureUpside()))) { return false; }
     const auto& q = def->params;
     if (q.tap_opponent_lifegain || q.tap_mana_damage_each_opponent || q.tap_is_life_payment
-        || EffectiveTapSelfDamage(state, *def) || ManaRetentionFor(state, state.active_player_index).Any())
+        || (EffectiveTapSelfDamage(state, *def) && !self_damage)
+        || ManaRetentionFor(state, state.active_player_index).Any())
     { return false; }
     // These readers require concrete colours before a payment, or make a tap
     // observable independently of its output. They are outside the native list.
@@ -20345,7 +20352,8 @@ static bool DescribeNativePreparationBank(const GameState& state, int number,
     for (const auto& mode : catalog.modes)
     {
         if (mode.route != HumanPreTapOffer::Route::Plain || mode.fed || mode.generic_feed != ManaCost{}
-            || mode.hybrid_feed_mask || mode.pay_life || mode.self_damage || mode.energy
+            || mode.hybrid_feed_mask || mode.pay_life || (mode.self_damage && !self_damage)
+            || mode.self_damage != first.self_damage || mode.energy
             || (mode.remove_charge && !counter_costs) || (mode.remove_depletion && !counter_costs)
             || mode.remove_storage || mode.exile_graveyard_land || mode.sacrifices_host
             || mode.outputs.size() != first.outputs.size() || mode.tap.color < 0 || mode.tap.color > 5
@@ -20421,12 +20429,28 @@ bool CanBankNativePreparationLand(const GameState& state, int source_number)
 
 bool TriadPrepLandPayerEnabled() { return TriadPrepLandPayerOn(); }
 
+// A spell or ability on the stack whose source destroys our own permanents (Terastodon: its ETB may resolve
+// without a separate priority window, so the spell counts as well as the trigger).
+bool NativePreparationOwnDestroyPending(const GameState& state)
+{
+    for (const StackEntry& e : state.stack)
+    {
+        const auto* d = CardDatabase::Instance().LookupCached(e.source);
+        if (d && d->params.etb_destroy_own_noncreature_max > 0) { return true; }
+    }
+    return false;
+}
+
 bool NativePreparationLandPayerOwned(const GameState& state, int source_number, HumanPreTapOffer& offer, bool& offer_set)
 {
     NativePreparationBank bank;
     // The literal untap model (human play, or a test pinning it) keeps an untap that resolves onto a banked
     // land, and a counter-cost tap cannot be banked for a surviving land: keep those lands' taps explicit there.
-    return DescribeNativePreparationBank(state, source_number, bank, !LiteralUntapModelActive(), &offer, &offer_set);
+    // A self-damage land is never banked (Terastodon's drain does not tap it), so before a pending own destroy its
+    // tap -- one more mana for one life -- stays a searched choice.
+    const bool literal = LiteralUntapModelActive();
+    return DescribeNativePreparationBank(state, source_number, bank, !literal,
+                                         !literal && !NativePreparationOwnDestroyPending(state), &offer, &offer_set);
 }
 
 bool NativePreparationLandPayerOwned(const GameState& state, int source_number)

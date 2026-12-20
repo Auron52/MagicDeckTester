@@ -129423,6 +129423,21 @@ static std::vector<TurnSolver::Plan> MainPreparationPlans(const GameState& state
             ++census.children; ++census.by_kind[census_kind];
             if (prepcensus::Level() >= 1 && it->kind == RKind::TutorResolve)
             { prepcensus::TutorChild(it->action.card_name.str(), it->action.tutor_target.str()); }
+            // Level >= 1: which source a searched Mana tap names (printed with the TUTOR rows as "MANA -> ...").
+            if (prepcensus::Level() >= 1 && it->kind == RKind::Mana)
+            {
+                std::string who = "#" + std::to_string(it->mana.num);
+                for (const Permanent& p : node.state.battlefield)
+                {
+                    if (p.card.m_number != it->mana.num) { continue; }
+                    int auras = 0;
+                    for (const Permanent& q : node.state.battlefield) { auras += q.aura_attached_to == p.card.m_number; }
+                    who = p.card.m_name.str() + (p.owner_index != p.controller_index ? " (theirs)" : "")
+                        + " auras=" + std::to_string(auras);
+                    break;
+                }
+                prepcensus::TutorChild("MANA", who);
+            }
             if (censusing && prepcensus::Level() >= 3 && (census.children & 0xFFFF) == 0)
             {
                 prepcensus::Print("PROGRESS", census);

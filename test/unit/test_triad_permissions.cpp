@@ -4060,6 +4060,36 @@ TEST_CASE("native mana preparation: Terastodon drains a doomed Forbidden Orchard
     CHECK(PayCostFromFloat(s,bill)); CHECK(s.floating_mana.Total() == 0);
 }
 
+TEST_CASE("native mana preparation: City of Brass is payer-owned unless an own destroy is pending")
+{
+    // Every tap of City of Brass deals 1 damage to us. The payer taps it (and takes the damage) when it spends the
+    // mana, so an autonomous preparation tap only loses life -- except before Terastodon destroys it, where one
+    // more mana for one life is a real choice the drain does not make: there the tap stays searched.
+    if (!TriadPrepLandPayerEnabled()) { MESSAGE("MTG_TRIAD_PREP_LAND_PAYER=0: skipped"); return; }
+    HumanPlaySuppress autonomous;
+    GameState s; s.triad_rules_observable = true; s.phase = Phase::PreCombatMain;
+    s.battlefield.push_back(UpkeepPermanent("City of Brass",1));
+    CHECK_FALSE(CanBankNativePreparationLand(s,1));   // never banked: the damage would be paid for unspent mana
+    CHECK(NativePreparationLandPayerOwned(s,1));
+    CHECK_FALSE(PreparationMenuTaps(s,1));
+    {
+        LiteralUntapModel literal;   // human play keeps every literal tap
+        CHECK(PreparationMenuTaps(s,1));
+    }
+    GameState pending = s;
+    StackEntry tera; tera.type = StackEntry::EntryType::Spell; tera.source = UpkeepPermanent("Terastodon",9).card;
+    pending.stack.push_back(tera);
+    CHECK(NativePreparationOwnDestroyPending(pending));
+    CHECK_FALSE(NativePreparationLandPayerOwned(pending,1));
+    CHECK(PreparationMenuTaps(pending,1));
+    // The payer reaches every colour from it and takes the ping.
+    const int life = s.players[0].life;
+    ManaCost blue; blue.blue = 1;
+    CHECK(TapForCostShared(s, blue, /*for_creature=*/false, nullptr, true));
+    CHECK(s.battlefield[0].tapped);
+    CHECK(s.players[0].life == life - 1);
+}
+
 TEST_CASE("native mana preparation: counter-cost lands are payer-owned and banked only when doomed")
 {
     // These pin MTG_TRIAD_PREP_LAND_PAYER's ON behaviour (the default); the =0 A/B arm keeps the old refusals.
