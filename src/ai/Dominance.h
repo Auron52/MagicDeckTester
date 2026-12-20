@@ -750,7 +750,9 @@ static_assert(sizeof(Player) == 224,
 // the beginning of the next end step" cards). FUTURE-DETERMINING, FOLDED in Build() value-gated (non-empty only) and in
 // TurnSolver's BuildSimKeyBase. Player::emblem_spell_cast_exile (Venser -8) shares the bitfield byte with
 // swamp_bbbb_emblem (sizeof(Player) unchanged at 224), folded when nonzero beside the other emblems.
-static_assert(sizeof(GameState) == 1952,
+// +8 bytes (2026-12-20, Flicker item 22; 1952 -> 1960): `object_tag` (ObjectIdentityTag) -- an OBJECT IDENTITY, not
+// state: fresh on every construct / copy / assign, compares equal always. NEVER folded (nothing about the game).
+static_assert(sizeof(GameState) == 1960,
 // Thunderkin's attack pin is future determining and folded in Build(); its deck gate is constant.
               "GameState changed size -- fold any new field into dominance::Build() (see the "
               "MAINTENANCE HAZARD note at the top of Dominance.h) before updating this number.");

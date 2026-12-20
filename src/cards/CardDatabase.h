@@ -4457,7 +4457,7 @@ struct CardParams
     //   etb_choose_token_power/_toughness/_subtypes/_keywords/_color -- the token mode's token (the shared CreateToken).
     //   etb_choose_bounce_other_nonland   -- the bounce mode: another target nonland permanent, either side.
     //   etb_choose_draw                   -- the draw mode's card count (a real CR 121 draw).
-    // The MODE and the bounce TARGET are one searched option per trigger INSTANCE (FireEtbChooseOneInstance): a
+    // The MODE and the bounce TARGET are one searched option per trigger INSTANCE (ChooseEtbChooseOneInstance): a
     // cast-trigger rank digit in a main phase, an end-step pin ordinal at the end step (blink / Venser returns).
     bool                     etb_choose_one = false;
     int                      etb_choose_token_power = 0;

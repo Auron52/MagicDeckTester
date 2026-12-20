@@ -5850,7 +5850,7 @@ static void WriteAttackModeDecisionJson(std::ostream& os, const GameState& s,
         return;
     }
     // Aether Channeler's modal ENTER trigger (Flicker int#4, etb_choose_one): "choose one -- Bird token / return another
-    // target nonland permanent to its owner's hand / draw a card", asked from FireEtbChooseOneInstance once per trigger
+    // target nonland permanent to its owner's hand / draw a card", asked from ChooseEtbChooseOneInstance once per trigger
     // INSTANCE (Panharmonicon). Mode ids 0 token, 1 bounce, 2 draw; the bounce mode is listed only while a legal target
     // exists; its target is the following board-target decision.
     if (src_def != nullptr && src_def->params.etb_choose_one)

@@ -5,6 +5,8 @@
 #include "MihailPayChoices.h"
 #include "DiscardPolicy.h"
 #include <array>
+#include <atomic>
+#include <cstdint>
 #include <map>
 #include <string>
 #include <vector>
@@ -380,6 +382,30 @@ constexpr int kAttackPutKeepNewBit = 0x4000;
 // deferral). Opaque here: core never reads it.
 struct M2DeferredTail;
 std::uint64_t M2TailKeyOf(const M2DeferredTail& t);   // its key (TurnSolver.cpp): the sim / dominance keys fold it
+
+// AN OBJECT IDENTITY, not state (Flicker item 22, 2026-12-20): every GameState object gets a fresh id when it is
+// constructed, copied or assigned, so an id names one object lineage with no copy or restore in between. It lets a
+// thread-local queue tell a record made on THIS state (a real trigger, resolved whatever has happened to its source)
+// from a record a discarded projection left behind (stale, dropped) -- PendingEtbBounce::origin. Never compared
+// (operator== is always true), never folded into a key, never read by a decision. Ids are unique per process: a
+// per-thread counter under a per-thread salt.
+struct ObjectIdentityTag
+{
+    std::uint64_t id;
+    static std::uint64_t Next()
+    {
+        static std::atomic<std::uint64_t> s_salt{0};
+        static thread_local std::uint64_t t_salt = (s_salt.fetch_add(1, std::memory_order_relaxed) + 1) << 40;
+        static thread_local std::uint64_t t_n = 0;
+        return t_salt | (++t_n & ((std::uint64_t{1} << 40) - 1));
+    }
+    ObjectIdentityTag() : id(Next()) {}
+    ObjectIdentityTag(const ObjectIdentityTag&) : id(Next()) {}
+    ObjectIdentityTag(ObjectIdentityTag&&) noexcept : id(Next()) {}
+    ObjectIdentityTag& operator=(const ObjectIdentityTag&) { id = Next(); return *this; }
+    ObjectIdentityTag& operator=(ObjectIdentityTag&&) noexcept { id = Next(); return *this; }
+    bool operator==(const ObjectIdentityTag&) const { return true; }
+};
 
 struct GameState
 {
@@ -2512,6 +2538,8 @@ struct GameState
         if (m1start_hand_turn != TurnSeq() || c.m_number < 0 || c.m_number >= 128) { return false; }
         return (m1start_hand_mask[c.m_number >> 6] >> (c.m_number & 63)) & 1ULL;
     }
+    // Item 22's object identity (see ObjectIdentityTag): not state, never folded (Dominance.h's size note).
+    ObjectIdentityTag object_tag;
     bool operator==(const GameState&) const = default;
 };
 

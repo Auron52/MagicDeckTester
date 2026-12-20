@@ -23,7 +23,7 @@
     "Wall of Omens": "own ETB draw (etb_self_draw), once per instance (same param as Wall of Blossoms).",
     "Acidic Slime": "own mandatory targeted ETB: instance 0 chooses every instance's target from the pre-resolution board (CR 603.3d) and resolves them in order (ResolveEtbDestroyMandatory); a creature entrant is never its own legal target. Fixtures flicker_panharmonicon_slime_*.",
     "Reflector Mage": "own mandatory targeted ETB on an opponent creature, all instances targeted at instance 0 (ResolveEtbBounceOppCreature); cannot target itself. Fixture flicker_panharmonicon_reflector_two_opp_creatures.",
-    "Aether Channeler": "own modal ETB: one PendingEtbBounce record per instance, each its own mode and target (FireEtbChooseOneInstance; per-instance pin digit); 'another' target, so an instance never removes its own source, and a record whose source leaves mid-drain still resolves (DrainPendingEtbBounces). Fixtures flicker_channeler_*panharmonicon*.",
+    "Aether Channeler": "own modal ETB: one PendingEtbBounce record per instance, each its own mode and target, all chosen before any resolves (ChooseEtbChooseOneInstance; per-instance pin digit), then resolved in order; a record resolves whatever happened to its source (DrainPendingEtbBounces, items 21/22). Fixtures flicker_channeler_*panharmonicon*.",
     "Azorius Chancery": "a LAND's own ETB: a land entering is not covered by an artifact/creature doubler (EnterDoublerMaskOf = 0)."
   }
 }

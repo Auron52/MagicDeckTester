@@ -1,7 +1,7 @@
 // Panharmonicon gaps, Flicker deferral items 4-6 (USER ruling 2026-12-20: "there is no way we can just keep running
 // without addressing the problem"). A situation the engine does not double correctly is a HARD STOP the moment it can
 // arise (EnterDoublerHardStop, SpellEffects.h), and a pending Aether Channeler record whose source leaves mid-drain
-// still resolves (item 5, implemented). The stop aborts in production; the test hook makes it throw instead.
+// still resolves (item 5); Channeler instances choose at stack time (item 21) and resolve without their source (item 22). The stop aborts in production; the test hook makes it throw instead.
 #include <doctest/doctest.h>
 
 #include "cards/CardDatabase.h"
@@ -230,4 +230,80 @@ TEST_CASE("Item 5: a record whose source was already gone when the drain started
     DrainPendingEtbBounces(s);
     g_play_attack_mode_chooser = nullptr;
     CHECK(calls == 0);
+}
+
+TEST_CASE("Item 22: a Channeler record made on THIS state resolves even with its source in hand; a stale one does not")
+{
+    EnsureCardsLoaded();
+    GameState s = Board();
+    for (int i = 0; i < 10; ++i)
+    {
+        Card c = Def("Forest").card;
+        c.m_number = 500 + i;
+        s.players[0].library.push_back(c);
+    }
+    Card ch_card = Def("Aether Channeler").card;
+    ch_card.m_number = 30;
+    s.players[0].hand.push_back(ch_card);   // bounced before the drain: neither battlefield nor graveyard
+    const CardDefinition* ch = &Def("Aether Channeler");
+    int calls = 0;
+    AttackModeChooser mode = [&calls](const GameState&, int, const std::string&, int) { ++calls; return 2; };
+    g_play_attack_mode_chooser = &mode;
+    g_pending_etb_bounces.clear();
+    g_pending_etb_bounces.push_back(PendingEtbBounce{ 0, 30, ch, 0, true, 1, s.object_tag.id });
+    const std::size_t hand0 = s.players[0].hand.size();
+    DrainPendingEtbBounces(s);
+    CHECK(calls == 1);
+    CHECK(s.players[0].hand.size() == hand0 + 1);
+    // The same record drained on a COPY (a projection's object) is stale: the source is not live there either.
+    GameState copy = s;
+    CHECK(copy.object_tag.id != s.object_tag.id);
+    g_pending_etb_bounces.push_back(PendingEtbBounce{ 0, 30, ch, 0, true, 1, s.object_tag.id });
+    DrainPendingEtbBounces(copy);
+    g_play_attack_mode_chooser = nullptr;
+    CHECK(calls == 1);
+}
+
+TEST_CASE("Item 21: every Channeler instance chooses from the pre-resolution board before any resolves")
+{
+    EnsureCardsLoaded();
+    GameState s = Board();
+    Put(s, "Panharmonicon", 1);
+    Put(s, "Aether Channeler", 10);
+    Put(s, "Wall of Omens", 40);
+    const CardDefinition* ch = &Def("Aether Channeler");
+    int target_asks = 0;
+    bool wall_on_bf_at_second_ask = false;
+    AttackModeChooser mode = [](const GameState&, int, const std::string&, int) { return 1; };   // both: bounce
+    LoyaltyTargetChooser target = [&](const GameState& st, int, const std::string&, const std::string&,
+                                      const std::vector<int>& legal, int)
+    {
+        ++target_asks;
+        int at = 0;
+        for (std::size_t i = 0; i < legal.size(); ++i)
+        {
+            if (st.battlefield[static_cast<std::size_t>(legal[i])].card.m_number == 40)
+            {
+                at = static_cast<int>(i);
+                if (target_asks == 2) { wall_on_bf_at_second_ask = true; }
+            }
+        }
+        return at;
+    };
+    g_play_attack_mode_chooser = &mode;
+    g_play_loyalty_chooser     = &target;
+    g_pending_etb_bounces.clear();
+    g_pending_etb_bounces.push_back(PendingEtbBounce{ 0, 10, ch, 0, true, 2, s.object_tag.id });
+    g_pending_etb_bounces.push_back(PendingEtbBounce{ 0, 10, ch, 1, true, 2, s.object_tag.id });
+    DrainPendingEtbBounces(s);
+    g_play_attack_mode_chooser = nullptr;
+    g_play_loyalty_chooser     = nullptr;
+    CHECK(target_asks == 2);
+    CHECK(wall_on_bf_at_second_ask);   // the second instance chose before the first resolved
+    bool wall_on_bf = false;
+    for (const Permanent& p : s.battlefield) { if (p.card.m_number == 40) { wall_on_bf = true; } }
+    CHECK(!wall_on_bf);                // bounced once; the second instance's target was gone (CR 608.2b)
+    int walls_in_hand = 0;
+    for (const Card& c : s.players[0].hand) { if (c.m_number == 40) { ++walls_in_hand; } }
+    CHECK(walls_in_hand == 1);
 }

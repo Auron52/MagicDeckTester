@@ -13563,9 +13563,10 @@ inline thread_local std::vector<PendingSelfBounce> g_pending_self_bounces;
 // m_number; `src` = its definition (the trigger resolves even if the legend rule removed it).
 // `instance` = the enter-trigger instance (g_etb_instance; Panharmonicon) -- the drain's de-duplication is per
 // (source, instance), so a doubled Brinelin trigger is not dropped as a duplicate record.
-// `choose_one` (Flicker int#4): an Aether Channeler modal enter trigger (FireEtbChooseOneInstance) instead of Brinelin's.
+// `choose_one` (Flicker int#4): an Aether Channeler modal enter trigger (ChooseEtbChooseOneInstance) instead of Brinelin's.
 struct PendingEtbBounce { int controller; int src_number; const CardDefinition* src; int instance = 0; bool choose_one = false;
-                          int instances = 1; };   // instances: the entry's EnterTriggerCount (Channeler draw-twin fold)
+                          int instances = 1;      // instances: the entry's EnterTriggerCount (Channeler draw-twin fold)
+                          std::uint64_t origin = 0; };   // GameState::object_tag.id it was recorded on (item 22)
 inline thread_local std::vector<PendingEtbBounce> g_pending_etb_bounces;
 
 // Marit Lage's Slumber clause 1: "Whenever Marit Lage's Slumber or another snow permanent you
@@ -16395,16 +16396,17 @@ inline void FireOwnEtbTriggersBody(GameState& state, int controller, int entered
     if (p.etb_bounce_nonland)
     {
         g_pending_etb_bounces.push_back(
-            PendingEtbBounce{ controller, state.battlefield[entered_index].card.m_number, def, g_etb_instance });
+            PendingEtbBounce{ controller, state.battlefield[entered_index].card.m_number, def, g_etb_instance, false, 1,
+                              state.object_tag.id });
     }
     // Aether Channeler's modal enter trigger (Flicker int#4): RECORDED the same way (its bounce mode erases a permanent),
     // one record per enter-trigger instance (Panharmonicon: each instance its own mode and target, CR 603.2d / 700.2),
-    // drained by DrainPendingEtbBounces -> FireEtbChooseOneInstance. Param-gated -> byte-identical for every other deck.
+    // drained by DrainPendingEtbBounces -> ChooseEtbChooseOneInstance. Param-gated -> byte-identical for every other deck.
     if (p.etb_choose_one)
     {
         g_pending_etb_bounces.push_back(
             PendingEtbBounce{ controller, state.battlefield[entered_index].card.m_number, def, g_etb_instance, true,
-                              g_etb_instances });
+                              g_etb_instances, state.object_tag.id });
     }
 
     // SAGA (CR 714.2a): record the enter so the first lore counter -- and therefore chapter I --
@@ -42728,7 +42730,7 @@ inline int EndStepBlinkRank(const GameState& s, std::int64_t pin, int ordinal, i
     const int r = static_cast<int>((pin >> EndStepPinShift(ordinal)) & EndStepPinMask(ordinal));
     return std::min(r, width - 1);
 }
-// One END-STEP ETB-choice instance's rank (Flicker int#4; FireEtbChooseOneInstance while t_endstep_choice_ctx is set).
+// One END-STEP ETB-choice instance's rank (Flicker int#4; ChooseEtbChooseOneInstance while t_endstep_choice_ctx is set).
 inline int EndStepEtbChoiceRank(const GameState& s, int width)
 {
     EndStepChoiceCtx& c = *t_endstep_choice_ctx;
@@ -69678,8 +69680,9 @@ inline void FireBounceTriggerInstance(GameState& state, int controller, const Ca
 //   * RESOLUTION: the token through CreateToken (doublers, the enter cascade); the draw through TriggeredDraw; the bounce
 //     re-finds its target by m_number (CR 608.2b: gone or now a land -> nothing happens), then the shared
 //     ReturnPermanentToOwnersHand + one orphaned-Aura sweep (every caller of an instance holds no battlefield index).
-//   * Instances choose and resolve one after another (the Brinelin shape), not all at stack time (CR 700.2a/603.3d):
-//     a later instance sees an earlier one's result. Disclosed, PROVISIONAL.
+//   * Every instance of one entry CHOOSES first (mode and target, from the same pre-resolution board, CR 603.3d / 700.2a),
+//     then they resolve in order (DrainPendingEtbBounces; Flicker item 21). A record resolves whatever has happened to
+//     its source (CR 113.7a; item 22).
 // =====================================================================================================================
 constexpr int kEtbChooseDraw  = -1;
 constexpr int kEtbChooseToken = -2;
@@ -69836,7 +69839,12 @@ inline void EtbChooseOneOptions(const GameState& s, int controller, int src_numb
         }
     }
 }
-inline void FireEtbChooseOneInstance(GameState& state, int controller, int src_number, const CardDefinition& src)
+// CHOOSE (CR 603.3d / 700.2a): the mode -- and for the bounce mode its target -- of ONE instance, made when the instance
+// is put on the stack. Returns the pick (kEtbChooseDraw, kEtbChooseToken or a target's m_number), or 0 when the trigger
+// has no option. DrainPendingEtbBounces chooses for EVERY instance of an entry before any of them resolves (Flicker
+// item 21, USER 2026-12-20), so all instances see the same pre-resolution board and a human is asked all instances'
+// choices up front; ResolveEtbChooseOnePick then resolves them in order.
+inline int ChooseEtbChooseOneInstance(GameState& state, int controller, int src_number, const CardDefinition& src)
 {
     const CardParams& p = src.params;
     const std::string name = src.card.m_name.str();
@@ -69849,7 +69857,7 @@ inline void FireEtbChooseOneInstance(GameState& state, int controller, int src_n
         t_endstep_choice_ctx->prev_pick = 0;
     }
     EtbChooseOneOptions(state, controller, src_number, src, /*fold=*/!human, opts);
-    if (opts.empty()) { return; }
+    if (opts.empty()) { return 0; }
     int rank = 0;
     if (t_endstep_choice_ctx != nullptr)
     { rank = EndStepEtbChoiceRank(state, static_cast<int>(opts.size())); }
@@ -69900,10 +69908,19 @@ inline void FireEtbChooseOneInstance(GameState& state, int controller, int src_n
             pick = state.battlefield[static_cast<std::size_t>(legal[static_cast<std::size_t>(c)])].card.m_number;
         }
     }
+    if (pick == kEtbChooseDraw && t_endstep_choice_ctx != nullptr && t_endstep_choice_ctx->twin_src == src_number)
+    { ++t_endstep_choice_ctx->twin_draws; }   // the draw-twin fold's all-draw tracking (EtbChooseOneOptions)
+    return pick;
+}
+// RESOLVE one instance's pick (see ChooseEtbChooseOneInstance). The bounce re-finds its target (CR 608.2b: gone, or
+// now a land -> nothing happens), so an instance whose target an earlier instance already moved does nothing.
+inline void ResolveEtbChooseOnePick(GameState& state, int controller, const CardDefinition& src, int pick)
+{
+    const CardParams& p = src.params;
+    const std::string name = src.card.m_name.str();
+    if (pick == 0) { return; }
     if (pick == kEtbChooseDraw)
     {
-        if (t_endstep_choice_ctx != nullptr && t_endstep_choice_ctx->twin_src == src_number)
-        { ++t_endstep_choice_ctx->twin_draws; }   // the draw-twin fold's all-draw tracking (EtbChooseOneOptions)
         if (g_play_event_sink && !g_tap_speculating)
         { EmitPlayEvent(state.turn_number, "etb_mode", name + " -- chose: draw " + std::to_string(p.etb_choose_draw)); }
         TriggeredDraw(state, controller, p.etb_choose_draw, /*sink_skips_speculation=*/true);
@@ -69935,16 +69952,20 @@ inline void FireEtbChooseOneInstance(GameState& state, int controller, int src_n
     if (bi < 0 || state.battlefield[static_cast<std::size_t>(bi)].card.IsLand()) { return; }   // CR 608.2b
     if (ReturnPermanentToOwnersHand(state, bi, name)) { SweepOrphanedAuras(state); }
 }
-// Brinelin's ENTER bounce (Sea Creatures I4), drained AFTER the legend rule at each world's post-resolution point
-// (executor: EffectHandler::Resolve's tail; rollout: apply_one right after its EnforceLegendRule; both turn-start
-// safety nets). A record resolves when its source is on the battlefield or -- removed by the legend rule -- in its
-// controller's graveyard (it triggered on entering, CR 603.6a); any other record is stale (a projection that never
-// drained) and is dropped. One instance per source per drain (a duplicate record is dropped).
-// PANHARMONICON (Flicker item 5): that liveness test is taken ONCE, when the drain starts. A source live then whose
-// earlier record (its own earlier instance, or another entrant's record -- an Aether Channeler bouncing a second
-// Channeler that entered with it) removes it mid-drain still resolves its remaining records: a trigger on the stack
-// resolves without its source (CR 113.7a), and each instance needs only the record (the definition, the controller,
-// and the source's number for "another"). Before, those instances were dropped as stale.
+// Brinelin's ENTER bounce (Sea Creatures I4) and Aether Channeler's modal enter trigger, drained AFTER the legend rule at
+// each world's post-resolution point (executor: EffectHandler::Resolve's tail; rollout: apply_one right after its
+// EnforceLegendRule; both turn-start safety nets). One instance per source per drain (a duplicate record is dropped).
+// WHICH RECORDS RESOLVE (Flicker items 5 and 22, USER 2026-12-20). A trigger on the stack resolves whatever has happened
+// to its source (CR 113.7a: last-known information), and each instance needs only its record (the definition, the
+// controller, the source's number for "another"). So a record resolves when it was made on THIS state object
+// (PendingEtbBounce::origin == GameState::object_tag.id, an id that changes on every copy or assignment): its source may
+// since have gone to hand, exile, the library or the graveyard. A record from any other object is one a projection left
+// behind without draining it -- stale -- and resolves only under the old liveness rule, taken ONCE when the drain starts
+// (source on the battlefield, or in its controller's graveyard after the legend rule), exactly as before.
+// CHANNELER: CHOICES AT STACK TIME (item 21; CR 603.3d / 700.2a). Every instance of one entry (its consecutive records:
+// same source, instances 0..n-1) chooses its mode and target first, all from the same pre-resolution board, in instance
+// order (each consumes its own pin digit / asks the human in turn); then the instances resolve in that order, a bounce
+// re-checking its target (CR 608.2b).
 inline bool PendingEtbBounceSourceLive(const GameState& state, const PendingEtbBounce& b)
 {
     for (const Permanent& q : state.battlefield) { if (q.card.m_number == b.src_number) { return true; } }
@@ -69960,25 +69981,42 @@ inline void DrainPendingEtbBounces(GameState& state)
     if (g_pending_etb_bounces.empty()) { return; }
     std::vector<PendingEtbBounce> pend;
     pend.swap(g_pending_etb_bounces);
-    std::vector<char> live_at_start(pend.size(), 0);
-    for (std::size_t i = 0; i < pend.size(); ++i)
-    { live_at_start[i] = pend[i].src != nullptr && PendingEtbBounceSourceLive(state, pend[i]) ? 1 : 0; }
-    std::vector<std::pair<int, int>> done;   // (src_number, instance)
+    std::vector<char> resolves(pend.size(), 0);
     for (std::size_t i = 0; i < pend.size(); ++i)
     {
         const PendingEtbBounce& b = pend[i];
-        if (b.src == nullptr
-            || std::find(done.begin(), done.end(), std::make_pair(b.src_number, b.instance)) != done.end()) { continue; }
-        if (!live_at_start[i]) { continue; }   // stale (see above); a source that left MID-drain still resolves
+        resolves[i] = b.src != nullptr
+                   && (b.origin == state.object_tag.id || PendingEtbBounceSourceLive(state, b)) ? 1 : 0;
+    }
+    std::vector<std::pair<int, int>> done;   // (src_number, instance)
+    auto take = [&](std::size_t i) -> bool
+    {
+        const PendingEtbBounce& b = pend[i];
+        if (!resolves[i]
+            || std::find(done.begin(), done.end(), std::make_pair(b.src_number, b.instance)) != done.end()) { return false; }
         done.emplace_back(b.src_number, b.instance);
-        if (b.choose_one)
+        return true;
+    };
+    for (std::size_t i = 0; i < pend.size(); ++i)
+    {
+        if (!take(i)) { continue; }
+        const PendingEtbBounce& b = pend[i];
+        if (!b.choose_one) { FireBounceTriggerInstance(state, b.controller, *b.src, "enters"); continue; }
+        std::vector<std::size_t> grp{ i };
+        while (i + 1 < pend.size() && pend[i + 1].choose_one && pend[i + 1].src_number == b.src_number
+               && pend[i + 1].instance == pend[grp.back()].instance + 1 && take(i + 1))
+        { grp.push_back(++i); }
+        std::vector<int> picks;
+        picks.reserve(grp.size());
+        for (std::size_t g : grp)   // CHOOSE every instance first
         {
+            const PendingEtbBounce& r = pend[g];
             if (t_endstep_choice_ctx != nullptr)
-            { t_endstep_choice_ctx->cur_instance = b.instance; t_endstep_choice_ctx->cur_instances = b.instances; }
-            FireEtbChooseOneInstance(state, b.controller, b.src_number, *b.src);
-            continue;
+            { t_endstep_choice_ctx->cur_instance = r.instance; t_endstep_choice_ctx->cur_instances = r.instances; }
+            picks.push_back(ChooseEtbChooseOneInstance(state, r.controller, r.src_number, *r.src));
         }
-        FireBounceTriggerInstance(state, b.controller, *b.src, "enters");
+        for (std::size_t k = 0; k < grp.size(); ++k)   // then RESOLVE in order
+        { ResolveEtbChooseOnePick(state, pend[grp[k]].controller, *pend[grp[k]].src, picks[k]); }
     }
 }
 

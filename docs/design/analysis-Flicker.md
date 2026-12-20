@@ -1689,12 +1689,23 @@ naming the card and the gap, then `abort()`). Nothing in the Flicker 60 reaches 
   kicked discard, kicked land-to-Island) and the imprints (Lens, Scepter, Anvil). No deck under `decks/` pairs any of
   them with Panharmonicon (Flicker is the only Panharmonicon deck), so each is a stop, not an implementation; implementing
   one means doubling it, testing it, and adding it to the review file.
-- **Item 5: (a) where Flicker can reach it, (b) elsewhere.** `DrainPendingEtbBounces` now takes each record's liveness
-  once, when the drain starts: a source live then that an earlier record removes mid-drain (an Aether Channeler bouncing
-  a second Channeler that entered with it, a Brinelin bouncing itself) still resolves its remaining records (CR 113.7a);
-  before, they were dropped as stale. A record whose source was already gone at the start is still dropped. In
-  `FireOwnEtbTriggers` an entrant that leaves between its own instances with instances left is a stop (the own-ETB body
-  reads its entrant's slot throughout and cannot run sourceless); no reviewed card can remove itself.
+- **Item 5: (a) where Flicker can reach it, (b) elsewhere.** A pending Aether Channeler / Brinelin record whose source
+  leaves before or during the drain (a Channeler bouncing a second Channeler that entered with it, a Brinelin bouncing
+  itself) still resolves (item 22 below). In `FireOwnEtbTriggers` an entrant that leaves between its own instances with
+  instances left is a stop (the own-ETB body reads its entrant's slot throughout and cannot run sourceless); no reviewed
+  card can remove itself.
+- **Item 21 (USER 3D: fix): implemented.** `DrainPendingEtbBounces` takes an entry's consecutive Channeler records
+  (same source, instances 0..n-1) as a group: every instance CHOOSES its mode and target first
+  (`ChooseEtbChooseOneInstance`, each consuming its own pin digit / asking the human in turn, all from the same
+  pre-resolution board, CR 603.3d / 700.2a), then they resolve in order (`ResolveEtbChooseOnePick`, a bounce re-checking
+  its target, CR 608.2b). The search's per-instance digits are unchanged (one rank per instance, consumed in instance
+  order); the TurnSolver digit layout's same-entry order fold stays complete (all instances now see one fixed list).
+- **Item 22 (USER 3D: fix): implemented, Brinelin included (same drain, same rule).** A record now carries the
+  `GameState::object_tag.id` it was made on (`ObjectIdentityTag`: a fresh id on every construct / copy / assign, compares
+  equal, never folded; `sizeof(GameState)` 1952 -> 1960). A record made on the state being drained resolves wherever
+  its source now is (hand, exile, library; CR 113.7a); a record from another object (a projection that never drained)
+  is stale and resolves only under the old liveness rule (battlefield, or graveyard after the legend rule, taken when the
+  drain starts).
 - **Item 6: route (b).** A non-empty cast-pinned tutor/name choice (`chosen_tutor`) on an entry with more than one
   instance stops in `FireOwnEtbTriggers`. Other per-cast pins (modal `etb_kx` axes, thread-local pins) are covered by the
   review: Aether Channeler, the one reviewed card with a per-instance choice, reads `g_etb_instance` per record.
