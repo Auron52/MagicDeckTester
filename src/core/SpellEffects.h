@@ -1609,9 +1609,16 @@ inline void (*g_enter_doubler_stop_hook)(const std::string&) = nullptr;
 // The net (see above): for an entering artifact/creature, every permanent whose controller controls a doubler that
 // covers the entrant must be reviewed. One battlefield walk, only when the exact presence stamp is set (a deck with a
 // doubler), so every other deck pays one bool. Tokens carry no definition (their abilities are their creator's).
+// Item 5's RE-ENTRY watch: the card numbers of entrants whose doubled own-ETB loop (FireOwnEtbTriggers, n > 1) is
+// running, each with a flag set when that number ENTERS again (EnterDoublerReviewNet below, the universal enter cascade).
+// Between instances the loop re-finds its entrant by number, so an entrant that left and came back inside an instance
+// would be re-found as the NEW object and its remaining instances run off it; the flag turns that into the same hard
+// stop as a plain leave. Empty (one test) unless a doubled own-ETB loop is running.
+inline thread_local std::vector<std::pair<int, bool>> g_doubled_etb_reentry_watch;
 inline void EnterDoublerReviewNet(const GameState& state, const Permanent& entrant)
 {
     if (!state.deck_has_enter_trigger_doubler) { return; }
+    for (auto& w : g_doubled_etb_reentry_watch) { if (w.first == entrant.card.m_number) { w.second = true; } }
     const int em = EnterDoublerMaskOf(entrant);
     if (em == 0) { return; }
     bool doubler[2] = { false, false };
@@ -13558,16 +13565,9 @@ inline int CountControlledDragons(const GameState& state, int controller)
 struct PendingSelfBounce { int controller; int perm_number; };
 inline thread_local std::vector<PendingSelfBounce> g_pending_self_bounces;
 // Pending ENTER bounces (Brinelin, the Moon Kraken: "When Brinelin enters ..., you may return target nonland permanent
-// to its owner's hand"; Sea Creatures I4) -- recorded by FireOwnEtbTriggersBody, drained by DrainPendingEtbBounces
-// (defined with ReturnPermanentToOwnersHand) AFTER the legend rule in both worlds. `src_number` = the entrant's
-// m_number; `src` = its definition (the trigger resolves even if the legend rule removed it).
-// `instance` = the enter-trigger instance (g_etb_instance; Panharmonicon) -- the drain's de-duplication is per
-// (source, instance), so a doubled Brinelin trigger is not dropped as a duplicate record.
-// `choose_one` (Flicker int#4): an Aether Channeler modal enter trigger (ChooseEtbChooseOneInstance) instead of Brinelin's.
-struct PendingEtbBounce { int controller; int src_number; const CardDefinition* src; int instance = 0; bool choose_one = false;
-                          int instances = 1;      // instances: the entry's EnterTriggerCount (Channeler draw-twin fold)
-                          std::uint64_t origin = 0; };   // GameState::object_tag.id it was recorded on (item 22)
-inline thread_local std::vector<PendingEtbBounce> g_pending_etb_bounces;
+// to its owner's hand"; Sea Creatures I4) and Aether Channeler's modal enter trigger (Flicker int#4): recorded by
+// FireOwnEtbTriggersBody into GameState::pending_etb_bounces (PendingEtbBounce, GameState.h), drained by
+// DrainPendingEtbBounces (defined with ReturnPermanentToOwnersHand) AFTER the legend rule in both worlds.
 
 // Marit Lage's Slumber clause 1: "Whenever Marit Lage's Slumber or another snow permanent you
 // control enters, scry 1." A watcher on the enter cascade, fired once PER COPY per entering snow
@@ -16395,18 +16395,17 @@ inline void FireOwnEtbTriggersBody(GameState& state, int controller, int entered
     // (DrainPendingEtbBounces). Param-gated -> byte-identical for every deck without it.
     if (p.etb_bounce_nonland)
     {
-        g_pending_etb_bounces.push_back(
-            PendingEtbBounce{ controller, state.battlefield[entered_index].card.m_number, def, g_etb_instance, false, 1,
-                              state.object_tag.id });
+        state.pending_etb_bounces.push_back(
+            PendingEtbBounce{ controller, state.battlefield[entered_index].card.m_number, def, g_etb_instance, false, 1 });
     }
     // Aether Channeler's modal enter trigger (Flicker int#4): RECORDED the same way (its bounce mode erases a permanent),
     // one record per enter-trigger instance (Panharmonicon: each instance its own mode and target, CR 603.2d / 700.2),
     // drained by DrainPendingEtbBounces -> ChooseEtbChooseOneInstance. Param-gated -> byte-identical for every other deck.
     if (p.etb_choose_one)
     {
-        g_pending_etb_bounces.push_back(
+        state.pending_etb_bounces.push_back(
             PendingEtbBounce{ controller, state.battlefield[entered_index].card.m_number, def, g_etb_instance, true,
-                              g_etb_instances, state.object_tag.id });
+                              g_etb_instances });
     }
 
     // SAGA (CR 714.2a): record the enter so the first lore counter -- and therefore chapter I --
@@ -18223,9 +18222,10 @@ inline void FireOwnEtbTriggers(GameState& state, int controller, int entered_ind
     // the body runs its replacement / as-enters / record blocks at instance 0 only. Between instances the
     // entrant is re-found by number (an instance can erase an earlier slot). If it has LEFT the battlefield
     // with instances still to resolve, the run STOPS (item 5; real triggers resolve without their source, and the
-    // body reads its entrant's slot throughout): EnterDoublerHardStop. Unreachable in the Flicker 60 (no own-ETB
-    // there can remove its own source). n == 1 for every deck without a doubler (presence stamp), so the loop is
-    // the old single call.
+    // body reads its entrant's slot throughout): EnterDoublerHardStop -- and the same stop when it left and came back
+    // (re-found by number it would be the NEW object; g_doubled_etb_reentry_watch). Unreachable in the Flicker 60 (no
+    // own-ETB there can remove its own source; a reviewed card is reviewed for exactly that). n == 1 for every deck
+    // without a doubler (presence stamp), so the loop is the old single call.
     int n_inst = 1;
     int ent_number = 0, ent_ctl = -1;
     std::string ent_card_name;
@@ -18246,10 +18246,28 @@ inline void FireOwnEtbTriggers(GameState& state, int controller, int entered_ind
     }
     ++g_own_etb_depth;
     const int saved_inst = g_etb_instance, saved_insts = g_etb_instances;
+    // Item 5's re-entry watch (see g_doubled_etb_reentry_watch): registered for a doubled loop only, popped on exit.
+    struct ReentryWatchScope
+    {
+        bool on;
+        explicit ReentryWatchScope(bool o, int number) : on(o)
+        { if (on) { g_doubled_etb_reentry_watch.emplace_back(number, false); } }
+        ~ReentryWatchScope() { if (on) { g_doubled_etb_reentry_watch.pop_back(); } }
+        ReentryWatchScope(const ReentryWatchScope&) = delete;
+        ReentryWatchScope& operator=(const ReentryWatchScope&) = delete;
+    } reentry_watch(n_inst > 1, ent_number);
+    const std::size_t reentry_slot = g_doubled_etb_reentry_watch.size() - (n_inst > 1 ? 1 : 0);
     for (int k = 0; k < n_inst; ++k)
     {
         if (k > 0)
         {
+            if (g_doubled_etb_reentry_watch[reentry_slot].second)
+            {
+                EnterDoublerHardStop(state, ent_card_name, "it left the battlefield and entered again during "
+                                     "enter-trigger instance " + std::to_string(k) + " of " + std::to_string(n_inst)
+                                     + "; the remaining instances belong to the OLD object and must resolve without "
+                                     "their source (CR 113.7a / 400.7), which the own-ETB body cannot do");
+            }
             entered_index = -1;
             for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
             {
@@ -69954,58 +69972,72 @@ inline void ResolveEtbChooseOnePick(GameState& state, int controller, const Card
 }
 // Brinelin's ENTER bounce (Sea Creatures I4) and Aether Channeler's modal enter trigger, drained AFTER the legend rule at
 // each world's post-resolution point (executor: EffectHandler::Resolve's tail; rollout: apply_one right after its
-// EnforceLegendRule; both turn-start safety nets). One instance per source per drain (a duplicate record is dropped).
-// WHICH RECORDS RESOLVE (Flicker items 5 and 22, USER 2026-12-20). A trigger on the stack resolves whatever has happened
-// to its source (CR 113.7a: last-known information), and each instance needs only its record (the definition, the
-// controller, the source's number for "another"). So a record resolves when it was made on THIS state object
-// (PendingEtbBounce::origin == GameState::object_tag.id, an id that changes on every copy or assignment): its source may
-// since have gone to hand, exile, the library or the graveyard. A record from any other object is one a projection left
-// behind without draining it -- stale -- and resolves only under the old liveness rule, taken ONCE when the drain starts
-// (source on the battlefield, or in its controller's graveyard after the legend rule), exactly as before.
+// EnforceLegendRule; both turn-start safety nets; the end-step returns).
+// EVERY RECORD RESOLVES (Flicker items 5 and 22, USER 2026-12-20). The records are this state's own pending triggers
+// (GameState::pending_etb_bounces, carried by every copy), and a trigger resolves whatever has happened to its source
+// since it triggered (CR 113.7a: last-known information) -- the source may have gone to hand, exile, the library or the
+// graveyard (the legend rule's loser included), or left mid-drain (an Aether Channeler bouncing a second Channeler that
+// entered with it). Each instance needs only its record (the definition, the controller, and the source's number for
+// "another"). There is no liveness test and no de-duplication any more: both existed only because the records used to
+// sit in ONE thread-local queue shared by every state on the thread, where a discarded projection's record could reach
+// another state's drain (a phantom trigger when its source happened to be live there) and a nested search's drain could
+// consume the outer state's records.
 // CHANNELER: CHOICES AT STACK TIME (item 21; CR 603.3d / 700.2a). Every instance of one entry (its consecutive records:
 // same source, instances 0..n-1) chooses its mode and target first, all from the same pre-resolution board, in instance
 // order (each consumes its own pin digit / asks the human in turn); then the instances resolve in that order, a bounce
 // re-checking its target (CR 608.2b).
-inline bool PendingEtbBounceSourceLive(const GameState& state, const PendingEtbBounce& b)
+// MTG_ETB_DRAIN_STATS=1 (DIAGNOSTIC, default off, counters only): at exit, the drained records, how many had their
+// source off the battlefield and out of its controller's graveyard when the drain started (the records the old liveness
+// test dropped), the Channeler entries with more than one instance, and any (source, instance) seen twice in one drain.
+struct EtbDrainStats
 {
-    for (const Permanent& q : state.battlefield) { if (q.card.m_number == b.src_number) { return true; } }
-    if (b.controller >= 0 && b.controller < static_cast<int>(state.players.size()))
+    std::atomic<long long> n[5] = {};   // drains, records, source gone at drain start, multi-instance groups, repeats
+    ~EtbDrainStats()
     {
-        for (const Card& c : state.players[static_cast<std::size_t>(b.controller)].graveyard)
-        { if (c.m_number == b.src_number) { return true; } }
+        if (n[0].load() == 0) { return; }
+        std::fprintf(stderr, "[etb-drain] drains=%lld records=%lld source_gone=%lld groups_gt1=%lld repeats=%lld\n",
+                     n[0].load(), n[1].load(), n[2].load(), n[3].load(), n[4].load());
     }
-    return false;
-}
+};
+inline EtbDrainStats g_etb_drain_stats;
 inline void DrainPendingEtbBounces(GameState& state)
 {
-    if (g_pending_etb_bounces.empty()) { return; }
+    if (state.pending_etb_bounces.empty()) { return; }
+    static const bool s_stats = EnvOn("MTG_ETB_DRAIN_STATS");
     std::vector<PendingEtbBounce> pend;
-    pend.swap(g_pending_etb_bounces);
-    std::vector<char> resolves(pend.size(), 0);
-    for (std::size_t i = 0; i < pend.size(); ++i)
+    pend.swap(state.pending_etb_bounces);   // a resolution that records again (a new entry) queues for the next drain
+    if (s_stats)
     {
-        const PendingEtbBounce& b = pend[i];
-        resolves[i] = b.src != nullptr
-                   && (b.origin == state.object_tag.id || PendingEtbBounceSourceLive(state, b)) ? 1 : 0;
+        ++g_etb_drain_stats.n[0];
+        for (std::size_t i = 0; i < pend.size(); ++i)
+        {
+            const PendingEtbBounce& b = pend[i];
+            ++g_etb_drain_stats.n[1];
+            bool live = false;
+            for (const Permanent& q : state.battlefield) { if (q.card.m_number == b.src_number) { live = true; break; } }
+            if (!live && b.controller >= 0 && b.controller < static_cast<int>(state.players.size()))
+            {
+                for (const Card& c : state.players[static_cast<std::size_t>(b.controller)].graveyard)
+                { if (c.m_number == b.src_number) { live = true; break; } }
+            }
+            if (!live) { ++g_etb_drain_stats.n[2]; }
+            for (std::size_t j = 0; j < i; ++j)
+            {
+                if (pend[j].src_number == b.src_number && pend[j].instance == b.instance)
+                { ++g_etb_drain_stats.n[4]; break; }
+            }
+        }
     }
-    std::vector<std::pair<int, int>> done;   // (src_number, instance)
-    auto take = [&](std::size_t i) -> bool
-    {
-        const PendingEtbBounce& b = pend[i];
-        if (!resolves[i]
-            || std::find(done.begin(), done.end(), std::make_pair(b.src_number, b.instance)) != done.end()) { return false; }
-        done.emplace_back(b.src_number, b.instance);
-        return true;
-    };
     for (std::size_t i = 0; i < pend.size(); ++i)
     {
-        if (!take(i)) { continue; }
         const PendingEtbBounce& b = pend[i];
+        if (b.src == nullptr) { continue; }
         if (!b.choose_one) { FireBounceTriggerInstance(state, b.controller, *b.src, "enters"); continue; }
         std::vector<std::size_t> grp{ i };
-        while (i + 1 < pend.size() && pend[i + 1].choose_one && pend[i + 1].src_number == b.src_number
-               && pend[i + 1].instance == pend[grp.back()].instance + 1 && take(i + 1))
+        while (i + 1 < pend.size() && pend[i + 1].src != nullptr && pend[i + 1].choose_one
+               && pend[i + 1].src_number == b.src_number && pend[i + 1].instance == pend[grp.back()].instance + 1)
         { grp.push_back(++i); }
+        if (s_stats && grp.size() > 1) { ++g_etb_drain_stats.n[3]; }
         std::vector<int> picks;
         picks.reserve(grp.size());
         for (std::size_t g : grp)   // CHOOSE every instance first

@@ -293,7 +293,7 @@ TEST_CASE("Sea I4: Brinelin's ETB resolves after the resolution (executor) and m
     // Order at the drain: decline, Sol Ring, Brinelin (newest).
     ScriptedCastTriggerTarget pin(UntapPumpRankPack({ 2 }, 2), s.TurnSeq(), s.cast_target_trigger_ordinal);
     ExecResolve(s, kBrin, 30);
-    CHECK(g_pending_etb_bounces.empty());
+    CHECK(s.pending_etb_bounces.empty());
     CHECK_FALSE(OnBf(s, 30));
     CHECK(InHand(s, 30));
     CHECK(OnBf(s, 11));
@@ -329,7 +329,7 @@ TEST_CASE("Sea I4: a second Brinelin -- the ETB drains AFTER the legend rule, in
     plan.actions = { BCast(kBrin) };
     plan.cast_trigger_target_choice = k;
     TurnSolver::ApplyPlan(ro, plan, /*is_pre_combat=*/true);
-    CHECK(g_pending_etb_bounces.empty());
+    CHECK(ro.pending_etb_bounces.empty());
     CHECK(CountName(ro, kBrin) == 0);
     CHECK((InHand(ro, 30) ? 1 : 0) + (InHand(ro, 31) ? 1 : 0) == 1);
     CHECK((InGy(ro, 30) ? 1 : 0) + (InGy(ro, 31) ? 1 : 0) == 1);

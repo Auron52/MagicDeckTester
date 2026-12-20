@@ -5,7 +5,6 @@
 #include "MihailPayChoices.h"
 #include "DiscardPolicy.h"
 #include <array>
-#include <atomic>
 #include <cstdint>
 #include <map>
 #include <string>
@@ -383,28 +382,23 @@ constexpr int kAttackPutKeepNewBit = 0x4000;
 struct M2DeferredTail;
 std::uint64_t M2TailKeyOf(const M2DeferredTail& t);   // its key (TurnSolver.cpp): the sim / dominance keys fold it
 
-// AN OBJECT IDENTITY, not state (Flicker item 22, 2026-12-20): every GameState object gets a fresh id when it is
-// constructed, copied or assigned, so an id names one object lineage with no copy or restore in between. It lets a
-// thread-local queue tell a record made on THIS state (a real trigger, resolved whatever has happened to its source)
-// from a record a discarded projection left behind (stale, dropped) -- PendingEtbBounce::origin. Never compared
-// (operator== is always true), never folded into a key, never read by a decision. Ids are unique per process: a
-// per-thread counter under a per-thread salt.
-struct ObjectIdentityTag
+// A PENDING ENTER TRIGGER recorded by the own-ETB cascade and resolved at the post-resolution drain
+// (DrainPendingEtbBounces, SpellEffects.h): Brinelin's enter bounce (Sea Creatures I4) and Aether Channeler's modal enter
+// trigger (`choose_one`, Flicker int#4). `src_number` = the entrant's m_number; `src` = its definition; `instance` = the
+// enter-trigger instance (Panharmonicon); `instances` = the entry's EnterTriggerCount (Channeler draw-twin fold).
+// STATE, not a thread-local side queue (Flicker item 22 review, 2026-12-20): a triggered ability waiting to go on the
+// stack is part of the game, so the records live in GameState::pending_etb_bounces and travel with every copy -- a
+// search branch copied mid-resolution owns (and resolves) its own copy of the triggers, a discarded projection takes its
+// records with it, and no state can drain, resolve or steal another state's records.
+struct PendingEtbBounce
 {
-    std::uint64_t id;
-    static std::uint64_t Next()
-    {
-        static std::atomic<std::uint64_t> s_salt{0};
-        static thread_local std::uint64_t t_salt = (s_salt.fetch_add(1, std::memory_order_relaxed) + 1) << 40;
-        static thread_local std::uint64_t t_n = 0;
-        return t_salt | (++t_n & ((std::uint64_t{1} << 40) - 1));
-    }
-    ObjectIdentityTag() : id(Next()) {}
-    ObjectIdentityTag(const ObjectIdentityTag&) : id(Next()) {}
-    ObjectIdentityTag(ObjectIdentityTag&&) noexcept : id(Next()) {}
-    ObjectIdentityTag& operator=(const ObjectIdentityTag&) { id = Next(); return *this; }
-    ObjectIdentityTag& operator=(ObjectIdentityTag&&) noexcept { id = Next(); return *this; }
-    bool operator==(const ObjectIdentityTag&) const { return true; }
+    int controller;
+    int src_number;
+    const CardDefinition* src;
+    int instance = 0;
+    bool choose_one = false;
+    int instances = 1;
+    bool operator==(const PendingEtbBounce&) const = default;
 };
 
 struct GameState
@@ -2538,8 +2532,11 @@ struct GameState
         if (m1start_hand_turn != TurnSeq() || c.m_number < 0 || c.m_number >= 128) { return false; }
         return (m1start_hand_mask[c.m_number >> 6] >> (c.m_number & 63)) & 1ULL;
     }
-    // Item 22's object identity (see ObjectIdentityTag): not state, never folded (Dominance.h's size note).
-    ObjectIdentityTag object_tag;
+    // Pending own enter triggers (PendingEtbBounce above; Brinelin, Aether Channeler): recorded by FireOwnEtbTriggersBody,
+    // resolved by DrainPendingEtbBounces at each world's post-resolution point, so EMPTY at every clean point. A
+    // non-empty queue is a mid-resolution state (a search inside a resolution can see one): the caches' foreign-context
+    // guards refuse it, Dominance's AtCleanBoundary rejects it, and BuildSimKeyBase folds it value-gated.
+    std::vector<PendingEtbBounce> pending_etb_bounces;
     bool operator==(const GameState&) const = default;
 };
 

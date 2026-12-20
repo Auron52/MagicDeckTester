@@ -26228,7 +26228,7 @@ bool CgResponseForeignContext(const GameState& s)
         || g_madness_payer != nullptr || g_paid_exile_cast != nullptr || g_etb_optional_payer != nullptr
         || g_in_blink_loop || g_gy_batch_scope_active || g_enter_from_graveyard
         || g_own_etb_depth != 0 || g_lifegain_watch_depth != 0 || g_draw_ping_depth != 0
-        || !g_pending_look_top.empty() || !g_pending_self_bounces.empty() || !g_pending_etb_bounces.empty()
+        || !g_pending_look_top.empty() || !g_pending_self_bounces.empty() || !s.pending_etb_bounces.empty()
         || !g_pending_etb_free_casts.empty() || !g_pending_saga_enters.empty()
         || !g_pending_zero_toughness.empty() || !g_draw_ping_stack.empty() || !g_opp_loss_gains.empty()
         || g_look_top_draining || g_opp_loss_draining || g_enters_with_preapplied != nullptr

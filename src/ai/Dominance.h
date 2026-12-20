@@ -750,9 +750,12 @@ static_assert(sizeof(Player) == 224,
 // the beginning of the next end step" cards). FUTURE-DETERMINING, FOLDED in Build() value-gated (non-empty only) and in
 // TurnSolver's BuildSimKeyBase. Player::emblem_spell_cast_exile (Venser -8) shares the bitfield byte with
 // swamp_bbbb_emblem (sizeof(Player) unchanged at 224), folded when nonzero beside the other emblems.
-// +8 bytes (2026-12-20, Flicker item 22; 1952 -> 1960): `object_tag` (ObjectIdentityTag) -- an OBJECT IDENTITY, not
-// state: fresh on every construct / copy / assign, compares equal always. NEVER folded (nothing about the game).
-static_assert(sizeof(GameState) == 1960,
+// +24 bytes (2026-12-20, Flicker item 22 review; 1952 -> 1976): `pending_etb_bounces` (PendingEtbBounce records --
+// Brinelin's and Aether Channeler's own enter triggers, moved off a thread-local side queue into the state). Pending
+// triggers are transient obligations like the stack, so AtCleanBoundary REJECTS a state that holds one (so Build() needs
+// no fold: the queue is drained at every post-resolution point and by both turn-start safety nets). TurnSolver's
+// BuildSimKeyBase folds it value-gated; the caches' foreign-context guards refuse a non-empty one.
+static_assert(sizeof(GameState) == 1976,
 // Thunderkin's attack pin is future determining and folded in Build(); its deck gate is constant.
               "GameState changed size -- fold any new field into dominance::Build() (see the "
               "MAINTENANCE HAZARD note at the top of Dominance.h) before updating this number.");
@@ -954,6 +957,7 @@ inline bool AtCleanBoundary(const GameState& s)
     // dominance boundary. Fully keyed by the sim/physical keys; memberwise board equality.
     if (!s.upkeep_sac_tutor_triggers.empty() || s.next_upkeep_sac_tutor != 0) { return false; }
     if (!s.stack.empty())                     { return false; }
+    if (!s.pending_etb_bounces.empty())       { return false; }   // pending own enter triggers: the stack's class
     if (s.floating_mana.Total() > 0)          { return false; }
     if (s.floating_creature_mana.Total() > 0) { return false; }   // creature-only float: same class
     if (s.floating_bigspell_mana.Total() > 0) { return false; }   // big-spell-only float (Troyan): same class

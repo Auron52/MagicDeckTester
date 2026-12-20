@@ -6748,7 +6748,7 @@ static long long VenserEmblemAxisWidth(const GameState& state, const TurnSolver:
     return static_cast<long long>(state.battlefield.size()) + added + 1;
 }
 
-// AETHER CHANNELER'S PER-INSTANCE MODE + TARGET AXIS (Flicker int#4; FireEtbChooseOneInstance). Each enter-trigger INSTANCE
+// AETHER CHANNELER'S PER-INSTANCE MODE + TARGET AXIS (Flicker int#4; ChooseEtbChooseOneInstance). Each enter-trigger INSTANCE
 // of an etb_choose_one creature the plan casts takes its own digit of Plan::cast_trigger_target_choice (the Raggadragga
 // I4c tuple; the drain advances GameState::cast_target_trigger_ordinal per instance), interleaved with the untap-pump /
 // bounce / Venser-emblem instances in firing order. `instances` = per such cast, 1 + the enter-trigger doublers
@@ -70482,7 +70482,7 @@ inline Dumper g_dumper;
 static thread_local bool t_main_setup_deriving = false;
 static void AppendMainSetupCandidates(const GameState& entry, bool pre,
                                       std::vector<TurnSolver::Plan>& plans, bool greedy = false);
-static bool MainSetupForeignContext()
+static bool MainSetupForeignContext(const GameState& state)
 {
     return HumanPlayActive() || g_honest_teacher || routetape::Playing() || routetape::Recording()
         || g_actual_draw_observer != nullptr || g_triggered_draw_deferral != nullptr
@@ -70490,7 +70490,7 @@ static bool MainSetupForeignContext()
         || g_in_blink_loop || g_gy_batch_scope_active || g_enter_from_graveyard
         || g_own_etb_depth != 0 || g_lifegain_watch_depth != 0 || g_draw_ping_depth != 0
         || !g_pending_look_top.empty() || !g_pending_self_bounces.empty()
-        || !g_pending_etb_bounces.empty() || !g_pending_etb_free_casts.empty()
+        || !state.pending_etb_bounces.empty() || !g_pending_etb_free_casts.empty()
         || !g_pending_saga_enters.empty() || !g_pending_zero_toughness.empty()
         || !g_draw_ping_stack.empty() || !g_opp_loss_gains.empty()
         || g_deferred_orchard_spirits != nullptr;
@@ -125305,7 +125305,7 @@ static TranspositionTable::Key BuildSimKeyBase(const GameState& state, int max_t
     TranspositionTable::Key k;
     if (t_main_setup_deriving) { Fold(k, 0x4D32534554555001ull); }
     else if (ResolveProvider(state).UsesAutomaticOrchardPreparations()
-        && MainSetupForeignContext())
+        && MainSetupForeignContext(state))
     { Fold(k, 0x4D32534554555002ull); }
     if (!state.upkeep_sac_tutor_triggers.empty())
     {
@@ -125314,6 +125314,19 @@ static TranspositionTable::Key BuildSimKeyBase(const GameState& state, int max_t
         Fold(k, state.upkeep_sac_tutor_triggers.size());
         for (const auto& t : state.upkeep_sac_tutor_triggers)
         { Fold(k, t.source_number); Fold(k, t.source_def->card.m_name_hash); Fold(k, t.controller); }
+    }
+    // Pending own enter triggers (GameState::pending_etb_bounces; Brinelin, Aether Channeler): empty at every clean
+    // point; a search inside a resolution (the legend-rule keep runs before the drain) can see them, so they are keyed,
+    // value-gated (an empty queue folds nothing: every key without one is unchanged).
+    if (!state.pending_etb_bounces.empty())
+    {
+        Fold(k, 0xE7B0B0C5ull); Fold(k, state.pending_etb_bounces.size());
+        for (const PendingEtbBounce& r : state.pending_etb_bounces)
+        {
+            Fold(k, static_cast<std::uint64_t>(r.controller)); Fold(k, static_cast<std::uint64_t>(r.src_number));
+            Fold(k, static_cast<std::uint64_t>(r.instance)); Fold(k, static_cast<std::uint64_t>(r.instances));
+            Fold(k, r.choose_one ? 1ull : 0ull);
+        }
     }
     const bool canon = CanonSimKeyOn();
     // Order-insensitive fold of a section: sub-hash each item into its own Key, sort the
@@ -127053,7 +127066,7 @@ static std::optional<std::vector<std::int64_t>> ObservedResolutionContext(const 
         || g_tutor_at_resolution || g_end_step_window || g_own_etb_depth != 0
         || g_lifegain_watch_depth != 0 || g_draw_ping_depth != 0
         || !g_pending_look_top.empty() || !g_pending_self_bounces.empty()
-        || !g_pending_etb_bounces.empty() || !g_pending_etb_free_casts.empty()
+        || !state.pending_etb_bounces.empty() || !g_pending_etb_free_casts.empty()
         || !g_pending_saga_enters.empty() || !g_pending_zero_toughness.empty()
         || !g_draw_ping_stack.empty() || !g_opp_loss_gains.empty()
         || g_champion_pin.entrant != 0 || g_counter_harvest_pin.pin != nullptr
@@ -127147,7 +127160,7 @@ std::optional<std::vector<std::int64_t>> TurnSolver::ObservedNativeBreakpointCon
         || g_tutor_at_resolution || g_end_step_window || g_own_etb_depth != 0
         || g_lifegain_watch_depth != 0 || g_draw_ping_depth != 0
         || !g_pending_look_top.empty() || !g_pending_self_bounces.empty()
-        || !g_pending_etb_bounces.empty() || !g_pending_etb_free_casts.empty()
+        || !state.pending_etb_bounces.empty() || !g_pending_etb_free_casts.empty()
         || !g_pending_saga_enters.empty() || !g_pending_zero_toughness.empty()
         || !g_draw_ping_stack.empty() || !g_opp_loss_gains.empty()
         || g_champion_pin.entrant != 0 || g_counter_harvest_pin.pin != nullptr
@@ -151023,7 +151036,7 @@ static bool MainSetupHiddenZonesUnchanged(const GameState& entry, const GameStat
 static void AppendMainSetupCandidates(const GameState& entry, bool pre,
                                      std::vector<TurnSolver::Plan>& plans, bool greedy)
 {
-    if (t_main_setup_deriving || MainSetupForeignContext()
+    if (t_main_setup_deriving || MainSetupForeignContext(entry)
         || !ResolveProvider(entry).MayOfferAutomaticOrchardSetup(entry, pre)) { return; }
     struct Deriving
     {

@@ -200,10 +200,9 @@ TEST_CASE("Item 5 (implemented): a Channeler record whose source leaves MID-DRAI
     };
     g_play_attack_mode_chooser = &mode;
     g_play_loyalty_chooser     = &target;
-    g_pending_etb_bounces.clear();
-    g_pending_etb_bounces.push_back(PendingEtbBounce{ 0, 10, ch, 0, true, 1 });
-    g_pending_etb_bounces.push_back(PendingEtbBounce{ 0, 20, ch, 0, true, 2 });
-    g_pending_etb_bounces.push_back(PendingEtbBounce{ 0, 20, ch, 1, true, 2 });
+    s.pending_etb_bounces.push_back(PendingEtbBounce{ 0, 10, ch, 0, true, 1 });
+    s.pending_etb_bounces.push_back(PendingEtbBounce{ 0, 20, ch, 0, true, 2 });
+    s.pending_etb_bounces.push_back(PendingEtbBounce{ 0, 20, ch, 1, true, 2 });
     const std::size_t hand0 = s.players[0].hand.size();
     DrainPendingEtbBounces(s);
     g_play_attack_mode_chooser = nullptr;
@@ -213,26 +212,10 @@ TEST_CASE("Item 5 (implemented): a Channeler record whose source leaves MID-DRAI
     CHECK(!twenty_on_bf);
     CHECK(calls == 3);                                  // all three instances chose a mode
     CHECK(s.players[0].hand.size() == hand0 + 3);       // the bounced Channeler + two draws
-    CHECK(g_pending_etb_bounces.empty());
+    CHECK(s.pending_etb_bounces.empty());
 }
 
-TEST_CASE("Item 5: a record whose source was already gone when the drain started is still dropped (stale)")
-{
-    EnsureCardsLoaded();
-    GameState s = Board();
-    Put(s, "Panharmonicon", 1);
-    const CardDefinition* ch = &Def("Aether Channeler");
-    int calls = 0;
-    AttackModeChooser mode = [&calls](const GameState&, int, const std::string&, int) { ++calls; return 2; };
-    g_play_attack_mode_chooser = &mode;
-    g_pending_etb_bounces.clear();
-    g_pending_etb_bounces.push_back(PendingEtbBounce{ 0, 77, ch, 0, true, 1 });
-    DrainPendingEtbBounces(s);
-    g_play_attack_mode_chooser = nullptr;
-    CHECK(calls == 0);
-}
-
-TEST_CASE("Item 22: a Channeler record made on THIS state resolves even with its source in hand; a stale one does not")
+TEST_CASE("Item 22: a Channeler record resolves even with its source already in hand when the drain starts")
 {
     EnsureCardsLoaded();
     GameState s = Board();
@@ -249,19 +232,96 @@ TEST_CASE("Item 22: a Channeler record made on THIS state resolves even with its
     int calls = 0;
     AttackModeChooser mode = [&calls](const GameState&, int, const std::string&, int) { ++calls; return 2; };
     g_play_attack_mode_chooser = &mode;
-    g_pending_etb_bounces.clear();
-    g_pending_etb_bounces.push_back(PendingEtbBounce{ 0, 30, ch, 0, true, 1, s.object_tag.id });
+    s.pending_etb_bounces.push_back(PendingEtbBounce{ 0, 30, ch, 0, true, 1 });
     const std::size_t hand0 = s.players[0].hand.size();
     DrainPendingEtbBounces(s);
-    CHECK(calls == 1);
-    CHECK(s.players[0].hand.size() == hand0 + 1);
-    // The same record drained on a COPY (a projection's object) is stale: the source is not live there either.
-    GameState copy = s;
-    CHECK(copy.object_tag.id != s.object_tag.id);
-    g_pending_etb_bounces.push_back(PendingEtbBounce{ 0, 30, ch, 0, true, 1, s.object_tag.id });
-    DrainPendingEtbBounces(copy);
     g_play_attack_mode_chooser = nullptr;
     CHECK(calls == 1);
+    CHECK(s.players[0].hand.size() == hand0 + 1);   // drew
+    CHECK(s.pending_etb_bounces.empty());
+}
+
+TEST_CASE("Item 22 review: pending enter triggers are STATE -- a copy owns its own, a drain never touches another state's")
+{
+    EnsureCardsLoaded();
+    GameState s = Board();
+    for (int i = 0; i < 10; ++i)
+    {
+        Card c = Def("Forest").card;
+        c.m_number = 500 + i;
+        s.players[0].library.push_back(c);
+    }
+    Put(s, "Aether Channeler", 30);
+    const CardDefinition* ch = &Def("Aether Channeler");
+    int calls = 0;
+    AttackModeChooser mode = [&calls](const GameState&, int, const std::string&, int) { ++calls; return 2; };
+    g_play_attack_mode_chooser = &mode;
+    s.pending_etb_bounces.push_back(PendingEtbBounce{ 0, 30, ch, 0, true, 1 });
+    GameState branch = s;                            // a search branch copied mid-resolution
+    CHECK(branch.pending_etb_bounces == s.pending_etb_bounces);
+    const std::size_t hand0 = s.players[0].hand.size();
+    DrainPendingEtbBounces(branch);                  // the branch resolves ITS copy ...
+    CHECK(calls == 1);
+    CHECK(branch.players[0].hand.size() == hand0 + 1);
+    CHECK(s.pending_etb_bounces.size() == 1);        // ... and the original still holds its own
+    CHECK(s.players[0].hand.size() == hand0);
+    GameState other = Board();                       // an unrelated state drains nothing of s's
+    Put(other, "Aether Channeler", 30);
+    DrainPendingEtbBounces(other);
+    CHECK(calls == 1);
+    DrainPendingEtbBounces(s);
+    g_play_attack_mode_chooser = nullptr;
+    CHECK(calls == 2);
+    CHECK(s.players[0].hand.size() == hand0 + 1);
+    CHECK(s.pending_etb_bounces.empty());
+}
+
+TEST_CASE("Item 22 review: a real Channeler entry records on the entering state and its drain empties it")
+{
+    EnsureCardsLoaded();
+    GameState s = Board();
+    for (int i = 0; i < 10; ++i)
+    {
+        Card c = Def("Forest").card;
+        c.m_number = 500 + i;
+        s.players[0].library.push_back(c);
+    }
+    Put(s, "Panharmonicon", 1);
+    const int e = Put(s, "Aether Channeler", 30);
+    FireOwnEtbTriggers(s, 0, e);
+    REQUIRE(s.pending_etb_bounces.size() == 2);      // one record per Panharmonicon instance
+    CHECK(s.pending_etb_bounces[0].instance == 0);
+    CHECK(s.pending_etb_bounces[1].instance == 1);
+    CHECK(s.pending_etb_bounces[1].instances == 2);
+    int calls = 0;
+    AttackModeChooser mode = [&calls](const GameState&, int, const std::string&, int) { ++calls; return 2; };
+    g_play_attack_mode_chooser = &mode;
+    const std::size_t hand0 = s.players[0].hand.size();
+    DrainPendingEtbBounces(s);
+    g_play_attack_mode_chooser = nullptr;
+    CHECK(calls == 2);
+    CHECK(s.players[0].hand.size() == hand0 + 2);
+    CHECK(s.pending_etb_bounces.empty());
+}
+
+TEST_CASE("Item 5: an entrant that leaves and ENTERS AGAIN between its doubled instances stops (the re-entry watch)")
+{
+    EnsureCardsLoaded();
+    StopHook hook;
+    GameState s = Board();
+    Put(s, "Panharmonicon", 1);
+    const int e = Put(s, "Thragtusk", 2);
+    // Simulate the re-entry the watch exists for: while the doubled loop is running for number 2, the universal enter
+    // cascade sees number 2 enter again. The loop is entered through FireOwnEtbTriggers; the cascade hook is
+    // EnterDoublerReviewNet. Driving it directly: register as the loop does, flag, and check the stop fires at k > 0.
+    g_doubled_etb_reentry_watch.emplace_back(2, false);
+    EnterDoublerReviewNet(s, s.battlefield[static_cast<std::size_t>(e)]);
+    CHECK(g_doubled_etb_reentry_watch.back().second);
+    g_doubled_etb_reentry_watch.pop_back();
+    // An undisturbed doubled entry does not trip it (its own entry is not a re-entry).
+    CHECK_NOTHROW(FireOwnEtbTriggers(s, 0, e));
+    CHECK(s.players[0].life == gamesetup::StartingLife() + 10);
+    CHECK(g_doubled_etb_reentry_watch.empty());
 }
 
 TEST_CASE("Item 21: every Channeler instance chooses from the pre-resolution board before any resolves")
@@ -292,9 +352,8 @@ TEST_CASE("Item 21: every Channeler instance chooses from the pre-resolution boa
     };
     g_play_attack_mode_chooser = &mode;
     g_play_loyalty_chooser     = &target;
-    g_pending_etb_bounces.clear();
-    g_pending_etb_bounces.push_back(PendingEtbBounce{ 0, 10, ch, 0, true, 2, s.object_tag.id });
-    g_pending_etb_bounces.push_back(PendingEtbBounce{ 0, 10, ch, 1, true, 2, s.object_tag.id });
+    s.pending_etb_bounces.push_back(PendingEtbBounce{ 0, 10, ch, 0, true, 2 });
+    s.pending_etb_bounces.push_back(PendingEtbBounce{ 0, 10, ch, 1, true, 2 });
     DrainPendingEtbBounces(s);
     g_play_attack_mode_chooser = nullptr;
     g_play_loyalty_chooser     = nullptr;

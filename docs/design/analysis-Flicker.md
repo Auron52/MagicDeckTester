@@ -1693,24 +1693,45 @@ naming the card and the gap, then `abort()`). Nothing in the Flicker 60 reaches 
   leaves before or during the drain (a Channeler bouncing a second Channeler that entered with it, a Brinelin bouncing
   itself) still resolves (item 22 below). In `FireOwnEtbTriggers` an entrant that leaves between its own instances with
   instances left is a stop (the own-ETB body reads its entrant's slot throughout and cannot run sourceless); no reviewed
-  card can remove itself.
+  card can remove itself. Review 2026-12-20: the loop re-finds its entrant by card number, so an entrant that left AND
+  came back inside an instance would have been re-found as the new object and run the old object's remaining instances
+  silently; a re-entry watch (`g_doubled_etb_reentry_watch`, flagged by the universal enter cascade) now stops that too.
+  Implementing the general case with last-known information is not moderate (every own-ETB body reads its entrant's
+  battlefield slot), and it is unreachable: the only ways in are a non-enter watcher removing the entrant mid-instance or
+  an unreviewed card (champion, Vexing Devil, Fleshbag), which the net stops first.
 - **Item 21 (USER 3D: fix): implemented.** `DrainPendingEtbBounces` takes an entry's consecutive Channeler records
   (same source, instances 0..n-1) as a group: every instance CHOOSES its mode and target first
   (`ChooseEtbChooseOneInstance`, each consuming its own pin digit / asking the human in turn, all from the same
   pre-resolution board, CR 603.3d / 700.2a), then they resolve in order (`ResolveEtbChooseOnePick`, a bounce re-checking
   its target, CR 608.2b). The search's per-instance digits are unchanged (one rank per instance, consumed in instance
   order); the TurnSolver digit layout's same-entry order fold stays complete (all instances now see one fixed list).
-- **Item 22 (USER 3D: fix): implemented, Brinelin included (same drain, same rule).** A record now carries the
-  `GameState::object_tag.id` it was made on (`ObjectIdentityTag`: a fresh id on every construct / copy / assign, compares
-  equal, never folded; `sizeof(GameState)` 1952 -> 1960). A record made on the state being drained resolves wherever
-  its source now is (hand, exile, library; CR 113.7a); a record from another object (a projection that never drained)
-  is stale and resolves only under the old liveness rule (battlefield, or graveyard after the legend rule, taken when the
-  drain starts).
+- **Item 22 (USER 3D: fix): implemented, Brinelin included (same drain, same rule).** Every pending record resolves
+  wherever its source now is (hand, exile, library, graveyard; CR 113.7a). Review 2026-12-20: the first version
+  (3559bdc6b) kept the records in ONE thread-local queue shared by every GameState on the thread and told "this state's"
+  records from a discarded projection's by a per-object id (`ObjectIdentityTag`, fresh on every copy). That left the
+  underlying defect in place: a projection that recorded an entry and was discarded before its drain left a record that
+  the next drain on ANY state resolved if a card with that number was live there (a phantom trigger), a nested search's
+  drain on a copy consumed the outer state's records, and a copy that legitimately carried a mid-resolution trigger fell
+  back to the liveness rule. The records are now STATE: `GameState::pending_etb_bounces` (`PendingEtbBounce`, GameState.h;
+  `sizeof(GameState)` 1952 -> 1976, the id is gone), recorded on the entering state and drained from it, so every copy
+  owns its own and no drain can see another state's. The liveness test and the per-(source, instance) de-duplication
+  (both guards against the shared queue) are deleted. A non-empty queue is mid-resolution: `AtCleanBoundary` rejects it,
+  `BuildSimKeyBase` folds it value-gated (an empty queue folds nothing), and the four cache foreign-context guards read
+  it off the state instead of the thread-local.
 - **Item 6: route (b).** A non-empty cast-pinned tutor/name choice (`chosen_tutor`) on an entry with more than one
   instance stops in `FireOwnEtbTriggers`. Other per-cast pins (modal `etb_kx` axes, thread-local pins) are covered by the
   review: Aether Channeler, the one reviewed card with a per-instance choice, reads `g_etb_instance` per record.
-- **Tests:** `test/unit/test_panharmonicon_hard_stop.cpp` (PANH_UNIT_RESULT). Scenarios PANH_SCEN_RESULT. Flicker 40 games
-  (seed 9001, d3 b20, no profile, 2 threads) PANH_FLICKER_RESULT.
+- **Tests:** `test/unit/test_panharmonicon_hard_stop.cpp` (PANH_UNIT_RESULT). Scenarios 840/840 PASS (in-state
+  binary). Flicker 40 games (seed 9001, d3 b20, no profile, 2 threads), base `a89f4903b` vs this branch: avg 6.1500 both;
+  total units 15,976,116 vs 15,976,137; all 40 game logs byte-identical. The +21 units are ONE game (gi 16): a London
+  bottoming trial's T6 search (`MTG_DECISION_PROGRESS`), same chosen line. Attribution by elimination: items 4-6 alone
+  (f9cbe490c) are byte-identical to base in units too; `MTG_ETB_DRAIN_STATS` over the 40 games counts 7,561,413 drained
+  records, 0 whose source had left before the drain (the item-22 path never fires in Flicker), 0 repeated
+  (source, instance) pairs, and 1,817,640 multi-instance Channeler entries -- so it is item 21 (both instances now choose
+  from the pre-resolution board, which changes one search node's option work). The id version (3559bdc6b) and the
+  in-state queue give identical units in every game, so the shared queue's leaks never touched Flicker play. Sea
+  Creatures (Brinelin), smoke rows d0 s1001 200 games / d3 s1001 50 b10 / d5 s1001 100 b20 with its profile: units and
+  every game log identical to base.
 
 USER 2026-12-20 (second answer), verbatim: "3C: 8. It should be searched and then pruned as we have been working on. Otherwise these look good. 3D. I feel like we might be better off just fixing up some of these. I don't want too many deferrals that are like: "this was done wrong, but don't need to worry about it until later:."
 - **Group C ACCEPTED except item 8:** items 3, 9, 10, 11, 15, 16 approved. **Item 8** (end-step blink default order,
