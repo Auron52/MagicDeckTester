@@ -54,6 +54,25 @@ The gains are concentrated: Elves −119, AA −46 and EDF −21 are 186 of the 
   the cost should fall toward the earlier ~10%. The open question is how much of the gain survives. On the old binary the
   same lever (Q) kept Elves −118 and AA −32 but cost +22% against the clean arm. **PENDING** (chained after the extra blocks).
 
+## The test the USER set (December 20)
+
+> "We'll have to make a call on the cost at some point, but we need to get something worthwhile if we are going to pay a
+> heavy cost. Whether that worthwhile thing is quality or implementation simplicity is not clear, but we will need some
+> notable wins or cut the cost."
+
+Where A stands against that test today:
+
+* **Quality:** not notable. −201 turns over 483,000 games (about −0.0004 turns per game overall). Nine decks gain, and
+  Elves, AA and EDF hold 186 of the 201 turns.
+* **Simplicity:** negative so far. A adds about 12,300 lines of source beside a native payer of about 31,000 lines
+  (`ManaPayment.cpp` 20,244, `ManaOracle.cpp` 8,743, plus headers). It also adds about 50 `MTG_*` reads. The coverage
+  census classes (ENUM-GAP, APPLY-DROP, ORACLE-GAP, CAPPED) are unchanged by A. A simplicity win needs A to *replace*
+  native paths. The December 11 replacement mode (`MTG_MANA_SOLVER_PLAY=1`) lost quality on Jumbo, Elves and AA (missing
+  mechanics) and cost +24% to +464% CPU, so Codex moved to the add-beside AUGMENT form. **Being measured:** a
+  replacement-gap probe on the current source (`logs/mana-proto-a/replace-gap/`). It measures how much A can answer alone,
+  what it still refuses, and which native code would become deletable.
+* **Cost:** +28.5% CPU. **PENDING:** S10P (priced form).
+
 ## Recommendation (to finalize once the pending runs land)
 
 On quality, A now meets the bar at play settings for the first time: no deck worse, no A-only forecast divergence, and every
