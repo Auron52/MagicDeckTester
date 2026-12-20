@@ -43434,6 +43434,9 @@ inline int ResolveAllCreaturesMinusX(GameState& state, int controller, const Car
             const Permanent& q = state.battlefield[i];
             if (!CounterPingSbaDead(q, state)) { ++i; continue; }
             if (UnearthExileDeferred(state, i, why.c_str(), unearth_left)) { continue; }
+            // DUEL (R2-17, as SbaKillDeadCreatures): a toughness-0 death is an SBA, not a destroy, so the owner's
+            // state replays it as Dies (no indestructible, no umbra armor). Lethal damage stays a destroy.
+            if (LethalToughness(q, state) <= 0) { state.NoteDuelLeave(q.card.m_number, GameState::DuelLeave::Sba); }
             died.push_back({ q.card, q.controller_index, q.is_token, MinusCountersOn(q), DyingCountersTotal(q),
                              q.owner_index });
             state.players[q.owner_index].graveyard.push_back(RevealedCard(q.card));   // OWNER's (CR 400.3)
@@ -43488,6 +43491,38 @@ inline bool ToxicDelugeXFoldOn()
     return heurarm::Flag(heurarm::TOXIC_DELUGE_X_FOLD, env);
 }
 
+// The DEATH SET of the sweep at `x` (card numbers, sorted) predicted on `scratch` (a copy of `s` the caller owns and
+// reuses: only its battlefield and the caster's life are rewritten here). See AllCreaturesMinusXCandidates for what
+// it models. Returns true when no creature survives. Shared by the candidate menu and a provider's X restriction
+// (SweepXCandidates), so the two can never disagree about what an X kills.
+inline bool AllCreaturesMinusXDeaths(const GameState& s, int controller, int x, GameState& scratch,
+                                     std::vector<int>& dead)
+{
+    scratch.battlefield = s.battlefield;
+    scratch.players[static_cast<std::size_t>(controller)].life = s.players[static_cast<std::size_t>(controller)].life - x;
+    for (Permanent& q : scratch.battlefield)
+    {
+        if (!(q.card.IsCreature() || q.is_animated)) { continue; }
+        q.temp_power_bonus -= x;
+        q.temp_tough_bonus -= x;
+    }
+    dead.clear();
+    for (bool changed = true; changed; )
+    {
+        changed = false;
+        for (std::size_t i = 0; i < scratch.battlefield.size(); )
+        {
+            if (!CounterPingSbaDead(scratch.battlefield[i], scratch)) { ++i; continue; }
+            dead.push_back(scratch.battlefield[i].card.m_number);
+            scratch.battlefield.erase(scratch.battlefield.begin() + static_cast<std::ptrdiff_t>(i));
+            changed = true;
+        }
+    }
+    std::sort(dead.begin(), dead.end());
+    for (const Permanent& q : scratch.battlefield) { if (q.card.IsCreature()) { return false; } }
+    return true;
+}
+
 // THE X MENU of a pay-X-life -X/-X sweep cast by `controller` from `s` (CollectActions; the search branches over
 // every X returned -- nothing here picks one). Legal X is 0..life-1 (see AllCreaturesMinusXLifePayable).
 // For each X the DEATH SET (the creatures the SBA pass kills, by card number) is predicted on one scratch copy:
@@ -43511,6 +43546,7 @@ inline bool ToxicDelugeXFoldOn()
 //     (a creature that GROWS as life falls -- none in any pool) each run still keeps its first X, so the fold only
 //     ever drops an X whose consecutive smaller neighbour has the identical death set.
 //   * fold = false: every X from 0 to X_top.
+
 inline std::vector<int> AllCreaturesMinusXCandidates(const GameState& s, int controller, bool fold)
 {
     std::vector<int> out{ 0 };
@@ -43528,29 +43564,7 @@ inline std::vector<int> AllCreaturesMinusXCandidates(const GameState& s, int con
     std::vector<int> dead;
     for (int x = 1; x <= xmax; ++x)
     {
-        scratch.battlefield = s.battlefield;
-        scratch.players[static_cast<std::size_t>(controller)].life = life - x;
-        for (Permanent& q : scratch.battlefield)
-        {
-            if (!(q.card.IsCreature() || q.is_animated)) { continue; }
-            q.temp_power_bonus -= x;
-            q.temp_tough_bonus -= x;
-        }
-        dead.clear();
-        for (bool changed = true; changed; )
-        {
-            changed = false;
-            for (std::size_t i = 0; i < scratch.battlefield.size(); )
-            {
-                if (!CounterPingSbaDead(scratch.battlefield[i], scratch)) { ++i; continue; }
-                dead.push_back(scratch.battlefield[i].card.m_number);
-                scratch.battlefield.erase(scratch.battlefield.begin() + static_cast<std::ptrdiff_t>(i));
-                changed = true;
-            }
-        }
-        std::sort(dead.begin(), dead.end());
-        bool all_dead = true;
-        for (const Permanent& q : scratch.battlefield) { if (q.card.IsCreature()) { all_dead = false; break; } }
+        const bool all_dead = AllCreaturesMinusXDeaths(s, controller, x, scratch, dead);
         if (!fold || dead != prev) { out.push_back(x); }
         prev.swap(dead);
         if (all_dead) { break; }   // X_top: every larger X only pays more life

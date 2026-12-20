@@ -45466,6 +45466,10 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             {
                 const bool fold = ToxicDelugeXFoldOn() && !MinusXSurvivorShrinkMatters(state, me);
                 xs = AllCreaturesMinusXCandidates(state, me, fold);
+                // The provider's X restriction (DecisionProvider::SweepXCandidates; CycloneDuel: USER ruling 2's
+                // {kill every opposing creature, plus a lower breakpoint that spares our own}). It restricts the
+                // set the search branches over, never picks one. Default: unchanged.
+                ResolveProvider(state).SweepXCandidates(state, me, def, xs);
             }
             const ManaCost base = EffectiveCost(def, state);
             for (int x : xs)

@@ -130,8 +130,8 @@ TEST_CASE("Duel provider: the opponent profile of each gauntlet deck, from its d
         { "decks/Critter Lifegain/Critter Lifegain.cod",           true,  true,  true,  false },
         // Rolling Earthquake + Pyrohemia; no exile; no creature below toughness 3; Manabarbs + Spellshock + Pyrohemia.
         { "decks/Prevent Damage/Prevent Damage.cod",               true,  false, false, true },
-        // Toxic Deluge not implemented yet (WP13); Ulamog's cast trigger exiles; big bodies; Cyclone is the engine.
-        { "decks/Unpredictable Cyclone/Unpredictable Cyclone.cod", false, true,  false, true },
+        // Toxic Deluge (WP13); Ulamog's cast trigger exiles; big bodies; Cyclone is the engine.
+        { "decks/Unpredictable Cyclone/Unpredictable Cyclone.cod", true,  true,  false, true },
         // Massacre Wurm's -2/-2; no exile; Wardens / Birds / Priests; Defense of the Heart is the combo piece.
         { "decks/Creature Giving/Creature Giving.cod",             true,  false, true,  true },
         // Counterspells, Fatal Push and Drown in the Loch (destroy, not exile); 4 of 8 creatures are Hedron Crabs (toughness 2); no artifacts.

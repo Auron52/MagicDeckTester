@@ -400,15 +400,28 @@ std::vector<int> MassThreat(const GameState& act, const StackEntry& e, const Car
 {
     std::vector<int> out;
     int dmg = 0;
+    int minus = 0;   // Toxic Deluge's -X/-X (X = the cast's chosen_x, the life it paid)
     bool ench = false;
     if (d.params.damage_all_creatures > 0) { dmg = d.params.damage_all_creatures; }
     else if (d.params.x_damage_each_creature_and_player) { dmg = e.chosen_x.value_or(0); }
     else if (d.params.damage_opp_creatures_mv_cast) { dmg = act.mv_cast_this_turn - d.card.m_mana_cost.ManaValue(); }
     else if (d.params.destroy_all_enchantments) { ench = true; }
-    if (dmg <= 0 && !ench) { return out; }
+    else if (d.params.pay_x_life_all_creatures_minus_x) { minus = e.chosen_x.value_or(0); }
+    if (dmg <= 0 && minus <= 0 && !ench) { return out; }
     for (const Permanent& p : act.battlefield)
     {
-        if (p.controller_index == act.active_player_index || PermanentIndestructible(act, p)) { continue; }
+        if (p.controller_index == act.active_player_index) { continue; }
+        if (minus > 0)
+        {
+            // -X/-X: toughness 0 or less dies through indestructible (CR 704.5f); damage already marked kills a
+            // smaller survivor unless it is indestructible (CR 704.5g). The resolver's own death predicate.
+            if (!CreatureNow(p)) { continue; }
+            const int t = LethalToughness(p, act) - minus;
+            if (t <= 0 || (p.damage > 0 && p.damage >= t && !PermanentIndestructible(act, p)))
+            { out.push_back(p.card.m_number); }
+            continue;
+        }
+        if (PermanentIndestructible(act, p)) { continue; }
         const bool hit = dmg > 0 ? CreatureNow(p) && p.damage + dmg >= LethalToughness(p, act)
                                  : PermanentIsEnchantmentNow(p, act);
         if (hit) { out.push_back(p.card.m_number); }
