@@ -1,0 +1,21 @@
+{
+ "same_seed_inflight": 0,
+ "jobs": [
+  {
+   "name": "k1542000__old__BloodSun_alpha_bloom_c49",
+   "deck": "decks/Blood Sun/Blood Sun.cod",
+   "profile": "decks/Blood Sun/Blood Sun.profile.json",
+   "games": 10,
+   "seed": 1542490,
+   "game_index": 1542490,
+   "flags": {
+    "MTG_MANA_SOLVER_PLAY": false,
+    "MTG_MANA_SOLVER_AUGMENT_EXT": false
+   },
+   "starting_life": 20,
+   "opponent_heads": 1,
+   "max_turns": 8,
+   "same_seed_inflight": 0
+  }
+ ]
+}

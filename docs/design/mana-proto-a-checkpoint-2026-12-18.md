@@ -115,7 +115,7 @@ USER ruling 18 Dec: split the rollouts (`MTG_AUG_SPLIT_PLAYOUT=1`); the candidat
 
 9. **Clean originals DONE (22:07 UTC, 1.9 h; `$E/clean_orig_1550_1551/`).** S and Q re-scored against them
    (`$E/psplit_p100_pooled_clean/`, `$E/priced_p100_pooled_clean/`). The contaminated originals had flattered A a lot:
-   - **S (inner5, split rollouts):** pooled **10 better / 53 tie / 6 worse**; total -193 turns over 69,000 games.
+   - **S (inner5, split rollouts):** pooled **10 better / 53 tie / 6 worse**; total -193 turns over 483,000 trial games (7 blocks x 69,000; 1,000 games per deck per block).
      Gains: Elves -119, AA -44, EDF -21, Gods -13, Bruna -4, Niv -4, Beasts -3, Fungus/StorageLands/TreasureHunt -1.
      **Worse: Hinata +9, Snow +5, BloodSun/FiveColour/Landfall/LandfallElementals +1.** Earlier 223, later 31; 33 of 34 gains kept;
      units +9.4-9.9% per block, same-batch CPU +13.4%.
@@ -125,7 +125,7 @@ USER ruling 18 Dec: split the rollouts (`MTG_AUG_SPLIT_PLAYOUT=1`); the candidat
      `CHECK_OUT=$L/s10-p100-pooled LABEL=S10 PREV=$E/psplit_p100_pooled/all-games.json.gz CLEAN_ORIG=$L/clean-orig-1550-1551`.
 
 10. **S10 DONE (07:23 UTC Dec 20), scored v2 vs clean originals (`$E/s10_p100_pooled/`). DECISIVE QUALITY RESULT:**
-   - Pooled per deck **9 better / 60 tie / 0 worse**; total **-201 turns** over 69,000 games (Elves -119, AA -46, EDF -21, Niv -5,
+   - Pooled per deck **9 better / 60 tie / 0 worse**; total **-201 turns** over 483,000 trial games (7 x 69,000; e.g. Elves -0.017 turns per game, steady in every block) (Elves -119, AA -46, EDF -21, Niv -5,
      Bruna -4, Beasts -3, Fungus/StorageLands/TreasureHunt -1). Earlier 203, **later 3** (AA 1541948, Bruna 1544959, EDF 1545011, all
      recovered above play settings, item 7). **No A-only fd.** 33 of 34 gains kept (lost BloodSun 1542373).
    - The same-batch A-off arm (1542000, inner10) equals the archived original digest-for-digest (drift 0): no leak.
@@ -140,6 +140,12 @@ USER ruling 18 Dec: split the rollouts (`MTG_AUG_SPLIT_PLAYOUT=1`); the candidat
    - **Big slot: two MORE paired blocks 1552000/1553000 for S10** (`$E/run-s10-extra.py`, 07:35 UTC, 27,600 jobs, engine pid in
      `$L/s10-extra-1552-1553/meta.json`, DONE `$L/s10-extra-1552-1553.DONE`): same-batch A-off arm on both, so a second clean CPU figure
      and 138,000 more games for the per-deck averages. Then the Dec 22 recommendation.
+
+11. **Perf (`$E/perf_s10/`, Profile build of `59f53dff`, 1 thread, identical digests A vs O):** AA c99 CPU 5.2 s -> 9.3 s (+80%),
+   units +19%; A's own payment queries (`AskImpl`/`AugmentAdmits`) ~7% inclusive, the rest is the base search enumerating/applying
+   the extra plans A admits (not unit-charged). BloodSun c49: +8.8% CPU, +0.9% units. **S10P** (`PRICED=1 run-s10-pooled.py`) is
+   chained after the extra blocks (`$L/big-chain-1220a.sh`, pid in `.pid`, DONE `$L/s10-priced-p100-pooled.DONE`). The Dec 22
+   recommendation DRAFT is `docs/design/mana-proto-a-dec22-recommendation.md`; finalize it from the extra blocks and S10P.
 
 ## Then
 - After S: archive, doc, push; d8/b0-recover S's later games not already replayed (≤6 workers; d8/b0 runs no rollouts and the

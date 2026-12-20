@@ -1,0 +1,68 @@
+# Mana prototype A: December 22 convergence recommendation (DRAFT, December 20)
+
+Owner: the mana-redesign Claude session. Running state is in `mana-proto-a-checkpoint-2026-12-18.md`; the full history is
+in `mana-proto-a-integration-rethink-2026-12-16.md`. Evidence: `logs/mana-proto-a/bpcomp1057-depth-guard/narrow-slotbound-followup-complete/`
+(`$E`). Two runs are still pending and are marked **PENDING** below.
+
+## What was measured
+
+S10 is prototype A as it stands after three fixes made this week, in search only (rollouts split, per the USER ruling of
+December 18), at play settings (d5 b20). Binary `mtg.inner10`, source `wip/mana-proto-a-payfix-20261219` `d0fa9cb20`
+(`HEAD:src 59f53dff`). It was scored per deck, pooled over seven held-out blocks of 69,000 games each (1,000 games per deck
+per block), against original play on the same binary (A off). The two blocks whose original arm A had contaminated were
+re-run clean first.
+
+## Result against the adoption bar
+
+| Bar | S10 | Status |
+|---|---|---|
+| Per-deck pooled net ≤ 0 at play settings | 9 decks better, 60 tied, **0 worse**; total −201 turns over 483,000 games | MET (2 more blocks PENDING) |
+| Every A-later game recovers at d8 b0 | 3 later games: AA 1541948 (T4 at d8 b0), Bruna 1544959 (T5 at d8 b0, and at every rung from d5 b40), EDF 1545011 (T8 at d5 b160; d8 b0 is intractable on both arms) | MET, EDF by the USER's gradual-budget ruling |
+| No A-only forecast divergence | none | MET |
+| Keep the 34 fresh A-earlier gains | 33 of 34 (lost BloodSun 1542373, T6 → T7) | ALMOST |
+| Same-source CPU / units | **CPU +28.5%, units +10.1%** (same batch, clean A-off arm) | NOT MET (USER: "6% is potentially okay") |
+| Defect list and code shrink | three defects found and fixed, all in A's own integration; A is added beside the native payer, so code grew | NOT MET |
+
+The gains are concentrated: Elves −119, AA −46 and EDF −21 are 186 of the 201 turns. They are steady in every block
+(Elves −13 to −23 per block), so they are real, but small per game (Elves about −0.017 turns per game).
+
+## How the week went
+
+* **Defects found and fixed, each one introduced by A's integration:**
+  1. A cross-job latch in `augview::Split()` leaked A into the original arm of the same batch (`d949dcdaa`). It had
+     contaminated two blocks' original arms and made A look better than it was (S's 22 better decks fell to 10 once the
+     original was clean).
+  2. The executor did not always follow the searched payment certificate: the {X} display flag broke bill matching
+     (AA 1544185), and a recorded plan was treated as ordinary-complete without reproducing its records (Niv 1541369)
+     (`b8e0c1e0c`). That cleared both A-only forecast divergences.
+  3. A's delta walk leaked its work into the base search's priced meter, so the per-decision priced ceiling rolled back
+     rollout passes (Hinata 1543458 and 1544019, BloodSun 1545533 lost outright) (`d0fa9cb20`).
+* **A-later games:** 38 in S, then 3 in S10, all of which recover.
+* **Cost went the wrong way.** A's earlier forms cost about +10.5% CPU at a fixed unit count. The allowance (A's work does
+  not spend the search budget), now accounted correctly, costs +28.5%. S's own +13.4% was understated: its original arm was
+  contaminated and itself ran +12.6% over the clean arm. Perf on an AA job (identical games, CPU +80%, units +19%) puts about
+  7% of A's CPU in A's own payment queries; most of the rest is the base search enumerating and applying the extra plans A
+  admits, which the unit meter does not count. So most of the cost is the capability itself, not overhead to trim. On a
+  BloodSun job the same comparison is only +8.8%.
+* Gods' −13 gain in S was an artefact of defect 3 (the leak rolled passes back); it disappeared once the meter was fixed.
+
+## Pending
+
+* **Two more paired blocks (1552000, 1553000)** for S10, both arms in one batch: a second clean same-batch CPU figure and
+  138,000 more games per arm for the per-deck averages. **PENDING** (started December 20, 07:35 UTC).
+* **S10P = S10 + `MTG_AUG_ALLOWANCE_PRICED_NS=28300`** on the fixed binary: A's walk work is billed to the budget again, so
+  the cost should fall toward the earlier ~10%. The open question is how much of the gain survives. On the old binary the
+  same lever (Q) kept Elves −118 and AA −32 but cost +22% against the clean arm. **PENDING** (chained after the extra blocks).
+
+## Recommendation (to finalize once the pending runs land)
+
+On quality, A now meets the bar at play settings for the first time: no deck worse, no A-only forecast divergence, and every
+later game recovers. It does not meet the cost bar or the "defect list and code shrink" bar. This week's defects were A's
+own, not defects on the original list retired by A, and A still runs alongside the native payer rather than replacing it.
+
+* **If S10P keeps 0 worse decks and most of the Elves / AA / EDF gain at a cost near +10% or below:** continue A in its
+  priced form. Adoption of the cost is the USER's call (it is above the 6% mentioned), and the next step would be
+  replacing native payer paths rather than adding beside them, so that code shrinks.
+* **Otherwise: rethink.** The evidence then says A buys about 200 turns in 483,000 games, almost all in three decks, for
+  roughly a quarter more CPU. The better route would be to find what A finds in Elves, AA and EDF and give that capability
+  to the native payer directly.

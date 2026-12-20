@@ -1,0 +1,3 @@
+=== BATCH (streaming per-job results as each job finishes) ===
+k1542000__trial__BloodSun_alpha_bloom_c49: played=10 avg=4.8000 digest=883132347dfa6c8f ms=134380 units=5878738 cpu=129455 free_avg=0.2000 extra_avg=3.3000
+=== BATCH done (1 jobs, 10 games) ===
