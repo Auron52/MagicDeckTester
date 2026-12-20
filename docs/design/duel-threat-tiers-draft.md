@@ -473,3 +473,15 @@ fix.
 * **Q-D (who approves opponent-side rules):** *"Let's approve deck by deck."*
   So every opponent-side rule (SPI3, ST3, ST4, AL3, MER4, ...) is approved per deck, like a cast order: tested, then
   brought to the USER with its numbers, one deck at a time.
+
+### Measured 2026-12-20: Stompy ST3, and a correction to ST4
+
+* **ST3** (`MTG_DUEL_STOMPY_ST3`, wip/duel-stompy-st3 `4e61f5d95`, default off): 100 paired EE-vs-Stompy K8 deals. EE
+  38/100 in both arms, 0 flips, play changed in 2 deals (same winner and round), CPU +3%. Fired 555,392 times, almost
+  all inside the search's lookahead; in the real games Stompy cast a tutor 127 times, 28 of them facing an EE blocker or
+  Wave, and the widened list picked the same card as the shortcut except once (e119_g20). Findings:
+  `logs/duel/stompy-st3/findings.md`. ST3 adjusts a USER-authored rule: the decision is the USER's.
+* **ST4 is void as drafted.** In autonomous play Stompy's Terastodon only ever targets its OWNER's permanents (no duel
+  code offers opposing targets), so "restrict Terastodon's ETB on EE's permanents" changes nothing, and section 1's
+  "Consumers: Stompy (Terastodon)" line is wrong. Letting Terastodon hit Opalescence would be a NEW capability (a
+  completeness question for the duel's opponent targeting), not a prune.
