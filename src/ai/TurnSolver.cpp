@@ -36,6 +36,7 @@
 #include "../core/Companion.h"
 #include "../core/RevelationPackages.h"   // Blood Sun step 6: the Diabolic Revelation package axis
 #include "../core/Trace.h"
+#include "RolloutGameCacheStore.h"   // rgc::E and its widen-on-store rule (unit-tested on its own)
 #include <algorithm>
 #if defined(__linux__)
 #include <execinfo.h>   // MTG_CROSSING_LAND_STATS=3 caller chain (print-only)
@@ -126603,11 +126604,9 @@ static std::uint64_t SfxProbeCtx(const GameState& state);   // defined after gam
 // mana cache off). A served answer is one such path. Measured as a play change.
 namespace rgc
 {
-    // cost: the work units the stored rollout spent from this key's state to its end (a start key: the whole rollout; a
-    // turn-boundary key: its suffix). Data only -- no reader of the answer looks at it. t_hit_cost: the cost of the
-    // last hit's entry on this thread (-1 = the last outermost lookup missed); the sparse ladder prices a root rollout
-    // answered from the cache with it (`_pzh`).
-    struct E { int result; int bound; long long tb; long long life; bool win; long long cost; };
+    // E (RolloutGameCacheStore.h): cost = the work units the stored rollout spent from this key's state to its end.
+    // t_hit_cost: the cost of the last hit's entry on this thread (-1 = the last outermost lookup missed); the sparse
+    // ladder prices a root rollout answered from the cache with it (`_pzh`).
     inline thread_local std::unordered_map<TranspositionTable::Key, E, TranspositionTable::KeyHash> t_map;
     inline thread_local long long t_hit_cost = -1;
     inline thread_local long long t_hit_sum = 0;   // running sum of answered hits' stored costs (this thread; data only, `_pabb`)
@@ -126619,15 +126618,15 @@ namespace rgc
     inline std::size_t Cap()
     { static const std::size_t v = static_cast<std::size_t>(std::max(0, EnvInt("MTG_ROLLOUT_GAME_CACHE_CAP", 262144))); return v; }
     inline TranspositionTable::Key Key(TranspositionTable::Key k, std::uint64_t ctx) { Fold(k, 0xE3C0FFEEull); Fold(k, ctx); return k; }
-    // `_prgw` (A/B, 2026-11-25): a store WIDENS a narrower no-win. Without it the first answer stored under a key stays for
-    // the game, so a no-win proved only by turn W (a bounded pass's rollout) shadows every later wider answer at that key: the
-    // wider query misses, re-runs, and its result is dropped by emplace. The leaf table and the game line cache already let
-    // a wider refutation supersede (TranspositionTable::StoreNoWin, gamelc). A win (cutoff-independent) or a no-win with a
-    // larger bound replaces the whole entry (its leaf grade and cost belong to that run); a stored win is never replaced.
+    // WIDEN ON STORE (rgc::Store, RolloutGameCacheStore.h): DEFAULT ON since 2026-12-20 (was the `_prgw` arm, 2026-11-25;
+    // `_prgw` is now inert). A store widens a narrower no-win, so a bounded pass's "no win by W" no longer shadows every
+    // later wider answer at its key for the rest of the game (Shades s7715000 gi91, docs/design/sparse-heuristic-ladder.md
+    // 2026-12-20). Legacy first-store-stands rule, A/B only: MTG_RGC_WIDEN=0, or the arm key `_xrgw` per job.
     inline bool WidenOn()
     {
-        static thread_local std::string k; static thread_local bool v = false;
-        if (k != valuearm::t_deck_key) { k = valuearm::t_deck_key; v = k.find("_prgw") != std::string::npos; }
+        if (!WidenDefault()) { return false; }
+        static thread_local std::string k; static thread_local bool v = true;
+        if (k != valuearm::t_deck_key) { k = valuearm::t_deck_key; v = k.find("_xrgw") == std::string::npos; }
         return v;
     }
     struct Reporter
@@ -127954,19 +127953,9 @@ static int SimulateToEnd(GameState&& state, int depth, int max_turns,
             for (std::size_t i = 0; i < sfxprobe::t_pending.size(); ++i)
             {
                 e.cost = i < sfxprobe::t_pending_u.size() ? std::max(0LL, gamework::t_used - sfxprobe::t_pending_u[i]) : -1;
-                if (rgc::WidenOn())
-                {
-                    const auto rk = rgc::Key(sfxprobe::t_pending[i], sfx_ctx);
-                    const auto ex = rgc::t_map.find(rk);
-                    if (ex != rgc::t_map.end())
-                    {
-                        if (!ex->second.win && (e.win || ex->second.bound < e.bound)) { ex->second = e; }
-                        continue;
-                    }
-                }
-                if (rgc::t_map.size() >= rgc::Cap()) { rgc::g_full.fetch_add(1, std::memory_order_relaxed); break; }
-                if (rgc::t_map.emplace(rgc::Key(sfxprobe::t_pending[i], sfx_ctx), e).second)
-                { rgc::g_stores.fetch_add(1, std::memory_order_relaxed); }
+                const rgc::StoreResult sr = rgc::Store(rgc::t_map, rgc::Key(sfxprobe::t_pending[i], sfx_ctx), e, rgc::Cap(), rgc::WidenOn());
+                if (sr == rgc::StoreResult::kFull) { rgc::g_full.fetch_add(1, std::memory_order_relaxed); break; }
+                if (sr == rgc::StoreResult::kInserted) { rgc::g_stores.fetch_add(1, std::memory_order_relaxed); }
             }
         }
         if (!sfx_on) { sfxprobe::t_pending.clear(); sfxprobe::t_pending_u.clear(); }
