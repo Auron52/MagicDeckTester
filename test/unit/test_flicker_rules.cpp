@@ -13,6 +13,7 @@
 #include <doctest/doctest.h>
 
 #include "ai/DecisionProviders.h"
+#include "ai/TurnSolver.h"
 #include "cards/CardDatabase.h"
 #include "core/GameLogger.h"
 #include "core/GameState.h"
@@ -203,6 +204,76 @@ TEST_CASE("Flicker 19: without Athreos, Venser's exile still clears the mark; th
     CHECK(s.athreos_coin_ids.empty());
     CHECK(s.exiled_until_end_step.size() == 1);
     CHECK(FindFr(s, 52) == nullptr);
+}
+
+TEST_CASE("Flicker residual: a coin mark never survives a trip through a library (CR 400.7)")
+{
+    EnsureCardsFr();
+    // (a) The library replacement itself (Progenitus: "shuffle it into its owner's library instead") ends the mark.
+    {
+        GameState s = BaseState();
+        PutFr(s, "Athreos, Shroud-Veiled", 60);
+        const Card prog = CardFr("Progenitus", 61);
+        s.athreos_coin_ids.push_back(61);
+        REQUIRE(MaybeReplaceGraveyardWithLibraryShuffle(s, 0, prog));
+        CHECK(s.athreos_coin_ids.empty());
+        CHECK(std::any_of(s.players[0].library.begin(), s.players[0].library.end(),
+                          [](const Card& c) { return c.m_number == 61; }));
+    }
+    // (b) The backstop: whatever route took a marked card off the battlefield without clearing its mark, the object
+    // that ENTERS later with that card number is new -- it carries no mark, so its death returns nothing.
+    {
+        GameState s = BaseState();
+        PutFr(s, "Athreos, Shroud-Veiled", 62);
+        const Card bird = CardFr("Birds of Paradise", 63);
+        s.athreos_coin_ids.push_back(63);                 // a stale mark: the card is not on the battlefield
+        const int idx = PutCardOntoBattlefield(s, 0, bird, "test put");
+        REQUIRE(idx >= 0);
+        CHECK(s.athreos_coin_ids.empty());
+        Permanent dead = s.battlefield[static_cast<std::size_t>(idx)];
+        s.battlefield.erase(s.battlefield.begin() + idx);
+        s.players[0].graveyard.push_back(dead.card);
+        ResolveAthreosDeath(s, dead.card, /*dead_was_token=*/false);
+        CHECK(InZone(s.players[0].graveyard, 63));         // no coin counter: it stays dead
+        CHECK(FindFr(s, 63) == nullptr);
+    }
+}
+
+// ---- 23a -------------------------------------------------------------------------------------------------------
+
+// The cast-trigger tuple axis (Aether Channeler's per-instance mode) used to clone only plans no other axis had
+// varied, "one axis at a time": a Karoo bounce variant (bounce_choice >= 1) kept the provider's front mode (draw),
+// so "return the OTHER land AND make the Bird" was never a candidate. The tuple block now runs after every axis
+// and crosses them all (bp_choice rank variants excepted: the deferred breakpoint wave crosses those).
+TEST_CASE("Flicker 23a: a Karoo bounce variant carries the Channeler's mode tuple (the cross product)")
+{
+    EnsureCardsFr();
+    GameState s = BaseState();
+    s.on_the_play                  = true;
+    s.players[0].life              = 20;
+    s.players[1].life              = 20;
+    s.deck_has_cast_target_trigger = true;
+    PutFr(s, "Island", 10);
+    PutFr(s, "Island", 11);
+    PutFr(s, "Plains", 12);
+    s.players[0].hand.push_back(CardFr("Aether Channeler", 20));
+    s.players[0].hand.push_back(CardFr("Azorius Chancery", 21));
+    s.players[0].hand.push_back(CardFr("Forest", 22));   // a land in hand: the tapped lands do not fold by replay
+    const std::vector<TurnSolver::Plan> plans = TurnSolver::EnumerateMainPlans(s, /*is_pre_combat=*/true);
+    int bounce_front_tuple = 0, bounce_variant = 0, bounce_variant_tuple = 0;
+    for (const TurnSolver::Plan& p : plans)
+    {
+        if (p.land_to_play != "Azorius Chancery") { continue; }
+        bool channeler = false;
+        for (const Action& a : p.actions) { channeler = channeler || a.card_name.str() == "Aether Channeler"; }
+        if (!channeler) { continue; }
+        if (p.bounce_choice < 1 && p.cast_trigger_target_choice >= 0) { ++bounce_front_tuple; }
+        if (p.bounce_choice >= 1 && p.cast_trigger_target_choice < 0) { ++bounce_variant; }
+        if (p.bounce_choice >= 1 && p.cast_trigger_target_choice >= 0) { ++bounce_variant_tuple; }
+    }
+    CHECK(bounce_front_tuple >= 1);     // the front bounce with the Bird (always findable)
+    REQUIRE(bounce_variant >= 1);       // the bounce axis is live on this board (else the test proves nothing)
+    CHECK(bounce_variant_tuple >= 1);   // the OTHER bounce with the Bird: unfindable before the cross product
 }
 
 // ---- 12b -------------------------------------------------------------------------------------------------------

@@ -6607,6 +6607,107 @@ static bool BpCondemnTreasureSitePositiveEnabled()
 // sac_pins: its victim is a per-CAST variant (Action::emerge + soulfire_own_targets, the SAC-ANY-CREATURE
 // post-pass), so every emerge plan is a BASE plan and is crossed with this axis like any other (MV 10 reaches
 // CastSpendMayReach; an emerge whose real spend is < N simply clamps). Keep it that way.
+// MAIN-PHASE NON-HAND ENTRIES (Flicker item 23b, 2026-12-20). The per-instance tuple's widths used to count only the
+// enter-trigger instances a plan's HAND casts fire. A card that enters some other way inside the same main phase fires
+// the same instances -- a put (Aether Vial, a hand put, a Pod / Chord / Green Sun's Zenith / Natural Order / Woodland
+// Bellower library put), a cast from the graveyard, a reanimation (Unearth), an eternalized token copy, Garth's
+// conjured copy, or a mid-main blink (Eldrazi Displacer / Emiel's activation, Felidar Guardian's enter trigger) -- and
+// with no digit of its own each such instance took the provider's front at every budget. This lists, for action `ai` of
+// `p`, an UPPER BOUND on the definitions matching `pred` that may enter through it, in firing order (a candidate that
+// does not enter leaves a digit that is never read or clamps: a duplicate the post-apply dedup drops). Each entry is one
+// ENTERING OBJECT; the entrant's own enter-trigger doubling is the caller's. `doublers` = the creature enter-trigger
+// doublers we control at this point of the plan, which double a blinking / tutoring creature's OWN enter trigger (so a
+// doubled Felidar blinks twice). A hand cast of a matching card is not listed (the callers count it).
+template <class Pred>
+static void NonHandEntriesOf(const GameState& state, const TurnSolver::Plan& p, std::size_t ai, int doublers,
+                             Pred&& pred, std::vector<const CardDefinition*>& out)
+{
+    const int me = state.active_player_index;
+    const Action& a = p.actions[ai];
+    auto def_of = [](const InternedName& n) -> const CardDefinition*
+    { return n.str().empty() ? nullptr : CardDatabase::Instance().LookupInterned(n); };
+    auto def_by_number = [&](int number) -> const CardDefinition*
+    {
+        for (const Permanent& q : state.battlefield)
+        { if (q.card.m_number == number) { return q.def_absent ? nullptr : CardDatabase::Instance().LookupCached(q.card); } }
+        for (const Card& c : state.players[static_cast<std::size_t>(me)].hand)
+        { if (c.m_number == number) { return CardDatabase::Instance().LookupCached(c); } }
+        return nullptr;
+    };
+    switch (a.kind)
+    {
+    case Action::Kind::ActivateVial:
+    case Action::Kind::BronzePut:
+    case Action::Kind::PutFromHandAbility:
+    case Action::Kind::CastFromGraveyard:
+    case Action::Kind::Eternalize:
+    {
+        const CardDefinition* d = a.def ? a.def : def_of(a.card_name);
+        if (d != nullptr && pred(*d)) { out.push_back(d); }
+        return;
+    }
+    case Action::Kind::ActivatePod:
+    case Action::Kind::GraveyardPlayAbility:
+    case Action::Kind::GarthActivate:
+    {
+        const CardDefinition* d = def_of(a.tutor_target);
+        if (d != nullptr && pred(*d)) { out.push_back(d); }
+        return;
+    }
+    case Action::Kind::ActivateBlink:
+    {
+        const CardDefinition* d = def_by_number(a.sac_victim_id);
+        if (d != nullptr && pred(*d))
+        { for (int k = 0; k < std::max(1, a.chosen_x); ++k) { out.push_back(d); } }
+        return;
+    }
+    case Action::Kind::CastFromHand: break;
+    default: return;
+    }
+    const CardDefinition* s = a.def ? a.def : def_of(a.card_name);
+    if (s == nullptr) { return; }
+    const CardParams& sp = s->params;
+    const int self_instances = s->card.IsCreature() ? 1 + doublers : 1;   // the spell's OWN enter trigger, doubled
+    if (sp.etb_blink_permanent)
+    {
+        // Felidar Guardian: "exile another target permanent you own, then return it" -- one of ours on the battlefield
+        // now or entered earlier in this plan.
+        const CardDefinition* hit = nullptr;
+        for (const Permanent& q : state.battlefield)
+        {
+            if (q.controller_index != me || q.def_absent) { continue; }
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(q.card);
+            if (d != nullptr && pred(*d)) { hit = d; break; }
+        }
+        for (std::size_t j = 0; hit == nullptr && j < ai; ++j)
+        {
+            const Action& b = p.actions[j];
+            const CardDefinition* d = b.def ? b.def : def_of(b.card_name);
+            if (d != nullptr && d->card.IsPermanentCard() && pred(*d)) { hit = d; }
+        }
+        if (hit != nullptr) { for (int k = 0; k < self_instances; ++k) { out.push_back(hit); } }
+    }
+    if (sp.reanimate_creature_max_mv > 0)
+    {
+        for (const Card& c : state.players[static_cast<std::size_t>(me)].graveyard)
+        {
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+            if (d != nullptr && d->card.IsCreature() && d->card.m_mana_cost.ManaValue() <= sp.reanimate_creature_max_mv
+                && pred(*d))
+            { out.push_back(d); break; }
+        }
+    }
+    if (sp.tutor_to_battlefield_single || sp.tutor_to_battlefield)
+    {
+        for (const Card& c : state.players[static_cast<std::size_t>(me)].library)
+        {
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+            if (d != nullptr && d->card.IsPermanentCard() && pred(*d))
+            { for (int k = 0; k < self_instances; ++k) { out.push_back(d); } break; }
+        }
+    }
+}
+
 static bool CastSpendMayReach(const CardDefinition& d, int n)
 {
     const ManaCost& m = d.card.m_mana_cost;
@@ -6631,8 +6732,19 @@ static long long RaggaUntapPumpAxisWidth(const GameState& state, const TurnSolve
           min_spent = min_spent == 0 ? d->params.cast_trigger_untap_pump_target_min_spent
                                      : std::min(min_spent, d->params.cast_trigger_untap_pump_target_min_spent); }
     }
-    for (const Action& a : p.actions)
+    std::vector<const CardDefinition*> nh;   // item 23b: a Raggadragga entering other than by a hand cast
+    for (std::size_t ai = 0; ai < p.actions.size(); ++ai)
     {
+        const Action& a = p.actions[ai];
+        nh.clear();
+        NonHandEntriesOf(state, p, ai, 0, [](const CardDefinition& e)
+                         { return e.params.cast_trigger_untap_pump_target_min_spent > 0; }, nh);
+        for (const CardDefinition* e : nh)
+        {
+            ++creatures;
+            min_spent = min_spent == 0 ? e->params.cast_trigger_untap_pump_target_min_spent
+                                       : std::min(min_spent, e->params.cast_trigger_untap_pump_target_min_spent);
+        }
         if (a.kind != Action::Kind::CastFromHand) { continue; }
         const CardDefinition* d = a.def ? a.def : CardDatabase::Instance().LookupInterned(a.card_name);
         if (d == nullptr) { continue; }
@@ -6679,8 +6791,10 @@ static long long RaggaUntapPumpAxisWidth(const GameState& state, const TurnSolve
 // battlefield's, plus any the plan cast EARLIER -- a source never triggers off its own cast), and a Brinelin cast adds
 // its ETB instance after them. Width = an UPPER BOUND on one instance's options: decline + our nonland permanents
 // now (the search folds the opponent's side away) + TWO per nonland permanent the plan casts (the permanent and one
-// enter token, e.g. Kiora's Kraken). NO CAP. 0 when the plan fires no searched instance. [OWED: casts that are not
-// CastFromHand (free casts, flashback) are not counted; a deck adding a bounce source beside them must extend this.]
+// enter token, e.g. Kiora's Kraken). NO CAP. 0 when the plan fires no searched instance. A searched source that
+// ENTERS other than by a hand cast (a put, reanimation, library put, blink: NonHandEntriesOf, item 23b) adds its ETB
+// instance and its gate. [OWED: casts that are not CastFromHand (free casts, flashback) do not fire the cast trigger
+// here; a deck adding a bounce source beside them must extend this.]
 static long long BounceTriggerAxisWidth(const GameState& state, const TurnSolver::Plan& p, int* instances = nullptr)
 {
     if (instances) { *instances = 0; }
@@ -6700,9 +6814,30 @@ static long long BounceTriggerAxisWidth(const GameState& state, const TurnSolver
     }
     int inst = 0;
     long long added = 0;
-    for (const Action& a : p.actions)
+    // A searched bounce source entering other than by a hand cast in this main phase (item 23b, NonHandEntriesOf): its
+    // ETB instance, and its cast trigger for the casts after it.
+    auto searched_src = [&](const CardDefinition& e)
     {
-        if (a.kind != Action::Kind::CastFromHand) { continue; }
+        return (e.params.cast_trigger_bounce_nonland || e.params.etb_bounce_nonland)
+            && !prov.BounceTriggerDeclineOnly(state, me, e);
+    };
+    std::vector<const CardDefinition*> nh;
+    auto non_hand = [&](std::size_t ai)
+    {
+        nh.clear();
+        NonHandEntriesOf(state, p, ai, 0, searched_src, nh);
+        for (const CardDefinition* e : nh)
+        {
+            if (e->params.etb_bounce_nonland) { ++inst; }
+            if (e->params.cast_trigger_bounce_nonland) { gates.push_back(e->params.cast_trigger_bounce_min_mv); }
+            added += 2;
+            any = true;
+        }
+    };
+    for (std::size_t ai = 0; ai < p.actions.size(); ++ai)
+    {
+        const Action& a = p.actions[ai];
+        if (a.kind != Action::Kind::CastFromHand) { non_hand(ai); continue; }
         const CardDefinition* d = a.def ? a.def : CardDatabase::Instance().LookupInterned(a.card_name);
         if (d == nullptr) { continue; }
         const int mv = d->card.m_mana_cost.ManaValue();
@@ -6715,6 +6850,7 @@ static long long BounceTriggerAxisWidth(const GameState& state, const TurnSolver
             if (d->params.cast_trigger_bounce_nonland) { gates.push_back(d->params.cast_trigger_bounce_min_mv); }
         }
         any = true;
+        non_hand(ai);   // a blink / tutor / reanimation the cast resolves
     }
     if (!any || inst == 0) { return 0; }
     if (instances) { *instances = inst; }
@@ -6756,8 +6892,8 @@ static long long VenserEmblemAxisWidth(const GameState& state, const TurnSolver:
 // BOUND on one instance's options: its non-bounce modes + (with the bounce mode) every nonland permanent of ours now
 // (each is at most one option after the identity / restricted-twin fold) + TWO per nonland permanent the plan casts (it
 // and one token, e.g. an earlier instance's Bird) + the opponent's nonland permanents while MTG_UNPRUNE=channeleropp
-// opens them. NO CAP. 0 when the plan casts none. [OWED: non-hand entries in a main phase (a put, a reanimation, a
-// mid-main blink) are not counted -- the Flicker list has none; its end-step entries ride the end-step pin.]
+// opens them. NO CAP. 0 when the plan casts none. Main-phase NON-HAND entries (a put, a reanimation, a library put, a
+// mid-main blink: NonHandEntriesOf, item 23b) count like a hand cast; end-step entries ride the end-step pin.
 // Aether Channeler's bounce LOCK carve-out (USER 2026-12-19; DecisionProvider::EtbChooseOneBounceAdmits): an UPPER BOUND
 // on the opponent creatures one instance may be offered while `p` resolves -- every opposing creature when the lock's
 // land half can hold by then (the lock trait armed, no land in an opposing hand, the opponent's lands no more than the
@@ -6811,22 +6947,34 @@ static long long EtbChooseOneAxisWidth(const GameState& state, const TurnSolver:
     int inst = 0;
     long long added = 0, modes = 0, added_cand = 0;
     bool bounce = false;
-    for (const Action& a : p.actions)
+    auto entrant = [&](const CardDefinition& d)
     {
-        if (a.kind != Action::Kind::CastFromHand) { continue; }
+        inst += 1 + doublers;
+        const CardParams& cp = d.params;
+        modes = std::max<long long>(modes, (cp.etb_choose_draw > 0 ? 1 : 0)
+                                         + ((cp.etb_choose_token_power > 0 || cp.etb_choose_token_toughness > 0) ? 1 : 0));
+        if (cp.etb_choose_bounce_other_nonland) { bounce = true; }
+    };
+    std::vector<const CardDefinition*> nh;   // the main-phase non-hand entrants (item 23b)
+    for (std::size_t ai = 0; ai < p.actions.size(); ++ai)
+    {
+        const Action& a = p.actions[ai];
+        nh.clear();
+        NonHandEntriesOf(state, p, ai, doublers, [](const CardDefinition& e) { return e.params.etb_choose_one; }, nh);
+        if (a.kind != Action::Kind::CastFromHand)
+        {
+            for (const CardDefinition* e : nh)
+            { entrant(*e); added += 2; if (prov.EtbChooseOneBounceCandidate(e)) { ++added_cand; } }
+            continue;
+        }
         const CardDefinition* d = a.def ? a.def : CardDatabase::Instance().LookupInterned(a.card_name);
         if (d == nullptr) { continue; }
         if (d->card.IsPermanentCard() && !d->card.IsLand())
         { added += 2; if (prov.EtbChooseOneBounceCandidate(d)) { ++added_cand; } }
-        if (d->params.etb_choose_one)
-        {
-            inst += 1 + doublers;
-            const CardParams& cp = d->params;
-            modes = std::max<long long>(modes, (cp.etb_choose_draw > 0 ? 1 : 0)
-                                             + ((cp.etb_choose_token_power > 0 || cp.etb_choose_token_toughness > 0) ? 1 : 0));
-            if (cp.etb_choose_bounce_other_nonland) { bounce = true; }
-        }
+        if (d->params.etb_choose_one) { entrant(*d); }
         if ((d->params.enter_trigger_doubler_mask & kEnterDoublerCreature) != 0) { ++doublers; }
+        for (const CardDefinition* e : nh)   // a blink / tutor / reanimation the cast resolves
+        { entrant(*e); added += 2; if (prov.EtbChooseOneBounceCandidate(e)) { ++added_cand; } }
     }
     if (inst == 0) { return 0; }
     if (instances) { *instances = inst; }
@@ -6992,11 +7140,29 @@ static void EtbChooseOneDigitLayout(const GameState& state, const TurnSolver::Pl
     long long cast_before = 0;        // nonland permanents the plan cast before this action
     long long cand_cast_before = 0;   // ...of them, the provider's bounce candidates (item 29)
     int g = 0;
+    // One entering etb_choose_one object: its instances (1 + doublers), one group (the same-entry order fold), each
+    // digit over the instance's tight width. `ai_mark` is the post-combat emitter's action (a hand cast), else -1.
+    auto entrant = [&](const CardDefinition& d, int ai_mark)
+    {
+        const CardParams& cp = d.params;
+        const bool token_mode = cp.etb_choose_token_power > 0 || cp.etb_choose_token_toughness > 0;
+        long long w = (cp.etb_choose_draw > 0 ? 1 : 0) + (token_mode ? 1 : 0);
+        if (cp.etb_choose_bounce_other_nonland && (w == 0 || DecisionUnpruned(UnprunedGate::ChannelerBounce)))
+        { w += own + 2 * cast_before + (token_mode ? 1 : 0) + (opp_open ? opp : 0); }
+        else if (cp.etb_choose_bounce_other_nonland) { w += own_cand + cand_cast_before + lock_w; }   // item 29 (see AxisWidth)
+        const int wi = static_cast<int>(std::max<long long>(1, std::min<long long>(w, 1 << 20)));
+        for (int i = 0; i < 1 + doublers; ++i)
+        { wd.push_back(wi); grp.push_back(g); if (act != nullptr) { act->push_back(ai_mark); } }
+        ++g;
+    };
+    std::vector<const CardDefinition*> nh;   // the main-phase non-hand entrants (item 23b), in firing order
     for (std::size_t ai = 0; ai < p.actions.size(); ++ai)
     {
         const Action& a = p.actions[ai];
-        if (a.kind != Action::Kind::CastFromHand && a.kind != Action::Kind::CastFromGraveyard) { continue; }
-        if (em_w > 0)
+        nh.clear();
+        NonHandEntriesOf(state, p, ai, doublers, [](const CardDefinition& e) { return e.params.etb_choose_one; }, nh);
+        const bool is_cast = a.kind == Action::Kind::CastFromHand || a.kind == Action::Kind::CastFromGraveyard;
+        if (is_cast && em_w > 0)
         {
             for (int e = 0; e < emblems; ++e)
             {
@@ -7004,24 +7170,17 @@ static void EtbChooseOneDigitLayout(const GameState& state, const TurnSolver::Pl
                 if (act != nullptr) { act->push_back(-1); }   // an emblem digit (fired at the cast, not the entry)
             }
         }
-        const CardDefinition* d = a.def ? a.def : CardDatabase::Instance().LookupInterned(a.card_name);
-        if (d == nullptr) { continue; }
-        if (a.kind == Action::Kind::CastFromHand && d->params.etb_choose_one)
-        {
-            const CardParams& cp = d->params;
-            const bool token_mode = cp.etb_choose_token_power > 0 || cp.etb_choose_token_toughness > 0;
-            long long w = (cp.etb_choose_draw > 0 ? 1 : 0) + (token_mode ? 1 : 0);
-            if (cp.etb_choose_bounce_other_nonland && (w == 0 || DecisionUnpruned(UnprunedGate::ChannelerBounce)))
-            { w += own + 2 * cast_before + (token_mode ? 1 : 0) + (opp_open ? opp : 0); }
-            else if (cp.etb_choose_bounce_other_nonland) { w += own_cand + cand_cast_before + lock_w; }   // item 29 (see AxisWidth)
-            const int wi = static_cast<int>(std::max<long long>(1, std::min<long long>(w, 1 << 20)));
-            for (int i = 0; i < 1 + doublers; ++i)
-            { wd.push_back(wi); grp.push_back(g); if (act != nullptr) { act->push_back(static_cast<int>(ai)); } }
-            ++g;
-        }
-        if (d->card.IsPermanentCard() && !d->card.IsLand())
+        const CardDefinition* d = !is_cast ? nullptr : a.def ? a.def : CardDatabase::Instance().LookupInterned(a.card_name);
+        if (a.kind == Action::Kind::CastFromHand && d != nullptr && d->params.etb_choose_one)
+        { entrant(*d, static_cast<int>(ai)); }
+        if (d != nullptr && d->card.IsPermanentCard() && !d->card.IsLand())
         { ++cast_before; if (prov.EtbChooseOneBounceCandidate(d)) { ++cand_cast_before; } }
-        if ((d->params.enter_trigger_doubler_mask & kEnterDoublerCreature) != 0) { ++doublers; }
+        for (const CardDefinition* e : nh)   // after the spell itself (a blink / tutor it resolves), or the put alone
+        {
+            entrant(*e, -1);
+            ++cast_before; if (prov.EtbChooseOneBounceCandidate(e)) { ++cand_cast_before; }
+        }
+        if (d != nullptr && (d->params.enter_trigger_doubler_mask & kEnterDoublerCreature) != 0) { ++doublers; }
     }
 }
 
@@ -84481,6 +84640,10 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
             {
                 EnforceLegendRule(state, state.active_player_index);
             }
+            // ...and the entrant's recorded enter choices (Aether Channeler, Brinelin), after the legend
+            // rule as a cast drains them (Flicker item 23b): a Vial put never drained, so the choice
+            // waited for the next turn's untap. Lockstep twin: AIEngine's deploy_via_vial.
+            DrainPendingEtbBounces(state);
             // RECORD A CONTINUATION'S VIAL PUT (MTG_BP_RECORD_VIAL, default ON; see EngineFlags.h).
             // Inside a breakpoint continuation (sink_stack non-empty) every applied action must land
             // in the committed breakpoint script the executor replays -- casts, SacForMana and
@@ -91090,6 +91253,12 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
     int _storied_waived = TurnSolver::StoriedWaivedEquipId(state, trailing_acts);
     for (const Action& a : trailing_acts)
     {
+        // A NON-CAST ENTRY'S RECORDED ENTER CHOICES resolve before the next activation (Flicker item 23b,
+        // 2026-12-20). A put, a Pod, a blink, an eternalize records its Channeler / Brinelin choice in
+        // pending_etb_bounces; only a CAST drained it, so a non-cast entrant's choice waited for the next
+        // turn's untap safety net -- outside the plan's cast-trigger pin and a turn late (a Vial-put
+        // Channeler's Bird stayed sick). Lockstep twin: AIEngine's trailing pass. Empty check otherwise.
+        DrainPendingEtbBounces(state);
         // The line-order note for every board activation, at the point it is DISPATCHED (in the
         // provider's order, or as one step of the human's sequence) -- one site for every route.
         // A LEAD flip off the human sequence that already ran (and was noted) before the casts
@@ -92244,6 +92413,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
                                  TurnSolver::GarthLotusCrackColor(state, trailing_acts, a), a.draw_target); }
         }
     }
+    DrainPendingEtbBounces(state);   // the last activation's entrant (see the loop head; executor twin)
     };
 
     // The searched seed runs after the cast section closes. Preserve the original pre-cast
@@ -110518,8 +110688,9 @@ inline std::size_t HashModCtt(const TurnSolver::Plan& p)
         x = (x ^ std::hash<std::string>{}(a.card_name.str())) * 1099511628211ull;
         x = (x ^ static_cast<std::size_t>(a.kind)) * 1099511628211ull;
     }
+    // NOT KindOf: it reads the ctt field itself (a tuple variant classifies as "other"), so a base plan and its own
+    // tuple sibling would land in different buckets. The equality test in TupleCrossCensus is the real comparison.
     x ^= std::hash<std::string>{}(p.land_to_play) + 0x9E3779B9u + (x << 6) + (x >> 2);
-    x = (x ^ static_cast<std::size_t>(KindOf(p))) * 1099511628211ull;
     return x;
 }
 } // namespace tuplecross
@@ -114170,264 +114341,6 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
         }
         all.insert(all.end(), std::make_move_iterator(crab_variants.begin()),
                               std::make_move_iterator(crab_variants.end()));
-    }
-
-    // SEARCHED CAST-TRIGGER TARGETS (Plan::cast_trigger_target_choice, 2026-10-27) -- Ulamog, the Ceaseless
-    // Hunger's "exile two target permanents" and Ulamog, the Infinite Gyre's "destroy target permanent".
-    // The targets are chosen as the cast trigger is put on the stack (ChooseCastTriggerTargets, the shared
-    // executor + rollout site), so they cannot be an Action; they ride the plan as a whole-turn RANK POLICY
-    // over the provider-ordered options (multisets of identity-folded classes). Rank 0 -- the provider's
-    // front -- is the base plan itself. The landfall_target_choice shape.
-    //
-    // WIDTH = the option count on THIS board with every permanent the plan can add before the trigger (its
-    // land drop, each other permanent it casts) counted as a NEW singleton class -- an upper bound (a new
-    // permanent that joins an existing class makes no more options than a fresh class does), so every
-    // option the trigger can see is reachable. NO CAP (a cap is a line unfindable at any budget). An
-    // overshoot rank clamps at resolution and lands on its base plan's state (PlanIsAxisVariant skips it).
-    //
-    // GATED: a targeted cast-trigger card in the list (deck_has_cast_target_trigger), a plan that CASTS
-    // one from hand, more than one option. Outer plans only (cont_axes_only): the policy is installed for
-    // the whole turn, so a continuation inherits it. Human play picks on the board.
-    // PHASE 3 (Unpredictable Cyclone): a plan whose CYCLE SEED can walk to such a card free-casts it, and its
-    // trigger reads the same policy -- so the plan gets the axis too (CycleSeedCastTriggerTargets: the exact
-    // hit when the walk is predictable, else every library card of a shared type). Same no-cap rule.
-    // BOARS I4c: in a breakpoint CONTINUATION (cont_axes_only) only the per-instance tuple runs (Raggadragga,
-    // Hullbreaker / Brinelin, Venser's emblem, Aether Channeler) -- its digits are per trigger INSTANCE, and the
-    // continuation's tuple is installed for the continuation's own apply at its own ordinal (ContPins::cast_trigger,
-    // ContPinScope; Flicker fix 25 -- before it no scope installed it, so every such variant was an inert duplicate of
-    // the base continuation and the continuation's casts took the outer pin's leftover digits, the front). The base
-    // continuation (-1) still inherits the outer pin's remaining digits, which the emitter skips as the inherited
-    // tuple; the continuation memo's key folds the live pin for that reason (BuildBreakpointKey). The Ulamog path is
-    // unchanged (outer plans only).
-    if (!HumanPlayActive()
-        && (state.deck_has_cast_target_trigger
-            || state.players[state.active_player_index].emblem_spell_cast_exile > 0))   // + Venser's emblem (int#3)
-    {
-        const int me = state.active_player_index;
-        std::vector<int> base_counts;
-        bool base_done = false;
-        auto board_counts = [&]() -> const std::vector<int>&
-        {
-            if (!base_done)
-            {
-                // The board's class sizes (order is irrelevant to the count; destroy/exile only reorders).
-                std::vector<std::vector<int>> classes;
-                CastTriggerTargetClasses(state, me, /*destroy=*/false, classes);
-                for (const auto& c : classes) { base_counts.push_back(static_cast<int>(c.size())); }
-                base_done = true;
-            }
-            return base_counts;
-        };
-        std::vector<TurnSolver::Plan> extra;
-        // THE LAZY FAN (MTG_BLOODSUN_LAZY_CTT; DecisionProvider::LazyCastTriggerTargetFan, Blood Sun perf part 3). Held as
-        // one kFanCastTrigger prototype per base plan in the lazy clone layout (MTG_PB_LAZY_CANDS) instead of W-1 Plans.
-        // WHY: on a post-Revelation Blood Sun board every plan casting Ulamog fans into ~54 target ranks (4,848 plans ->
-        // 262,248 measured, fm15 T6), and those clones sit AFTER every base plan; the nested round-win stop scores ~6
-        // candidates of such a list, so 99.99% of the materialised list was built (and walked by every later axis and
-        // fold) only to be destroyed. EXACT: the full list is the same list, position for position -- each entry is
-        // its prototype (the rank-1 clone as `Plan v = p` builds it, with every later write applied by the layout's
-        // own machinery) with the one varied field set from its ordinal -- so every candidate the scorer reaches is
-        // the plan the eager list holds there, in the same order. Every later axis skips a clone
-        // (PlanIsAxisVariantExceptOrder covers cast_trigger_target_choice) or materialises the layout first, as for the
-        // put-back / Ponder / look-top / Prophets fans; MTG_PB_LAZY_CANDS_VERIFY compares every index with the eager
-        // list. Eager clones from the same axis (Raggadragga's instance digits) keep the eager order: a lazy fan
-        // recorded beside one is expanded in place (below), so the layout only ever holds a fan-only axis.
-        const bool ctt_lazy = pb_lazy != nullptr && !cont_axes_only && ResolveProvider(state).LazyCastTriggerTargetFan();
-        struct CttFan { std::size_t at; std::size_t pi; int n; int inh; };   // `at`: extra.size() when recorded
-        std::vector<CttFan> ctt_fans;
-        std::vector<int> ec_wd, ec_grp, ec_act;   // EtbChooseOneDigitLayout scratch, reused across plans
-        static const bool etb_collision_census = EnvOn("MTG_ENDSTEP_BLINK_STATS");
-        bool etb_collision_frame = false;
-        for (std::size_t ctt_pi = 0, ctt_n = all.size(); ctt_pi < ctt_n; ++ctt_pi)
-        {
-            const TurnSolver::Plan& p = all[ctt_pi];
-            // Base plans only -- one axis at a time, so cost stays additive.
-            if (p.cast_trigger_target_choice >= 0 || p.landfall_target_choice >= 0 || p.scry_choice >= 0
-                || p.bp_choice >= 0 || p.etbdig_choice >= 0 || p.lackey_choice >= 0 || p.ponder_choice >= 0
-                || p.putback_choice >= 0 || p.looktake_choice >= 0 || p.tutor_choice >= 0 || p.discard_choice >= 0
-                || p.etbcounter_choice >= 0 || !p.sac_pins.empty())
-            {
-                // The census of the one-axis-at-a-time gap for Aether Channeler (g_etb_axis_collision): a variant on
-                // another axis that casts an etb_choose_one card with more than one option.
-                if (etb_collision_census && p.cast_trigger_target_choice < 0 && EtbChooseOneAxisWidth(state, p) > 1)
-                {
-                    const int k = p.landfall_target_choice >= 0 ? 0 : p.scry_choice >= 0 ? 1 : p.bp_choice >= 0 ? 2
-                                : p.etbdig_choice >= 0 ? 3 : p.lackey_choice >= 0 ? 4 : p.ponder_choice >= 0 ? 5
-                                : p.putback_choice >= 0 ? 6 : p.looktake_choice >= 0 ? 7 : p.tutor_choice >= 0 ? 8
-                                : p.discard_choice >= 0 ? 9 : p.etbcounter_choice >= 0 ? 10 : 11;
-                    g_etb_axis_collision[k].fetch_add(1, std::memory_order_relaxed);
-                    if (!etb_collision_frame)
-                    { etb_collision_frame = true; g_etb_axis_collision_frames.fetch_add(1, std::memory_order_relaxed); }
-                }
-                continue;
-            }
-            int ragga_inst = 0;
-            long long ragga_w = RaggaUntapPumpAxisWidth(state, p, &ragga_inst);   // Raggadragga (Boars I3b/I4c)
-            // Hullbreaker / Brinelin bounce instances (Sea Creatures I4) share the per-instance digits and the ordinal:
-            // instances interleave in firing order, so the tuple has (untap-pump + bounce) digits, each over the
-            // larger of the two widths (a digit past an instance's real option count clamps). 0 for every deck
-            // without a searched bounce source (and while the provider declines them all).
-            {
-                int bounce_inst = 0;
-                const long long bounce_w = BounceTriggerAxisWidth(state, p, &bounce_inst);
-                if (bounce_w > 0)
-                {
-                    ragga_w = std::max(ragga_w, bounce_w);
-                    ragga_inst += bounce_inst;
-                }
-            }
-            const int other_inst = ragga_inst;   // Raggadragga + bounce-trigger digits (uniform emitter only)
-            // Venser's emblem instances (Flicker int#3): the same per-instance digits, in firing order. 0 without one.
-            {
-                int em_inst = 0;
-                const long long em_w = VenserEmblemAxisWidth(state, p, &em_inst);
-                if (em_w > 0)
-                {
-                    ragga_w = std::max(ragga_w, em_w);
-                    ragga_inst += em_inst;
-                }
-            }
-            // Aether Channeler's modal enter-trigger instances (Flicker int#4): the same per-instance digits, in firing
-            // order (one per Panharmonicon instance). 0 for every plan that casts none.
-            bool ec_layout = false;
-            {
-                int ec_inst = 0;
-                const long long ec_w = EtbChooseOneAxisWidth(state, p, &ec_inst);
-                if (ec_w > 0)
-                {
-                    ragga_w = std::max(ragga_w, ec_w);
-                    ragga_inst += ec_inst;
-                    ec_layout = other_inst == 0;
-                }
-            }
-            // A Channeler plan takes the per-digit layout (tight widths + the same-entry order fold; Flicker int#4c),
-            // every other plan the uniform tuple (byte-identical).
-            auto emit_instance_tuple = [&]()
-            {
-                if (ec_layout)
-                {
-                    const std::size_t ec_n0 = extra.size();
-                    EtbChooseOneDigitLayout(state, p, ec_wd, ec_grp, &ec_act);
-                    AppendEtbChooseLayoutVariants(state, p, ec_wd, ec_grp, extra);
-                    AppendEtbChoosePostCombatVariants(state, p, ec_act, ec_n0, extra);
-                }
-                else { AppendRaggaInstanceVariants(state, p, ragga_w, ragga_inst, extra); }
-            };
-            if (cont_axes_only)
-            {
-                emit_instance_tuple();
-                continue;
-            }
-            int n_max = 0, added = p.land_to_play.empty() ? 0 : 1;
-            for (const Action& a : p.actions)
-            {
-                const CardDefinition* d = CardDatabase::Instance().LookupInterned(a.card_name);
-                if (d == nullptr) { continue; }
-                const int n = std::max(d->params.cast_trigger_exile_target_permanents,
-                                       d->params.cast_trigger_destroy_target_permanents);
-                if (n > 0) { n_max = std::max(n_max, n); }
-                if (d->card.IsPermanentCard()) { ++added; }   // may add a class before (or be) the trigger
-            }
-            if (const Action* seed = CycleSeedOf(p.actions))
-            { n_max = std::max(n_max, CycleSeedCastTriggerTargets(state, p, *seed)); }
-            // THE FIXED PICK (DecisionProvider::CastTriggerTargetFixedPick; Keep Mana, USER 2026-12-05): the Ulamogs'
-            // targets are ONE option -- the chooser takes rank 0 of the provider's fixed ranking whatever the pin -- so
-            // their width is 1 and no clone is made. Raggadragga's own digits (ragga_w) are unaffected.
-            if (n_max > 0 && CastTriggerTargetFixedPickLive(state, /*untap_pump=*/false)) { n_max = 0; }
-            if (n_max <= 0 && ragga_w <= 1) { continue; }
-            if (n_max <= 0)
-            {
-                // Raggadragga only: one searched digit per trigger instance (Boars I4c).
-                emit_instance_tuple();
-                continue;
-            }
-            // An Ulamog in the same plan: the shared whole-turn rank (unchanged). OWED (no deck runs both): a Ragga
-            // instance then decodes that flat rank as a per-instance tuple.
-            long long w = ragga_w;
-            if (n_max > 0)
-            {
-                std::vector<int> counts = board_counts();
-                // The Blood Sun provider's Ulamog chooser keeps only opposing
-                // permanents when it has two legal opposing targets. Every
-                // permanent this plan can add before that cast is ours, so
-                // counting it here creates target ranks that later clamp to
-                // an existing choice. Match the chooser's premise exactly.
-                static const bool narrow_opp_width = EnvOn("MTG_BLOODSUN_CTT_OPP_WIDTH", true)
-                    && !EnvOn("MTG_LEGACY_BLOODSUN_CTT_OPP_WIDTH"); // DEFAULT ON; legacy=1 restores
-                bool added_can_target = true;
-                if (narrow_opp_width && !g_play_loyalty_chooser
-                    && std::strcmp(ResolveProvider(state).Name(), "BloodSun") == 0
-                    && ResolveProvider(state).CastTriggerTargetsOpponentOnly(
-                        state, me, /*destroy=*/false, /*untap_pump=*/false))
-                {
-                    int legal_opp = 0;
-                    for (const Permanent& q : state.battlefield)
-                    {
-                        if (q.controller_index != me
-                            && (!(q.card.IsCreature() || q.is_animated) || !CreatureHasShroud(q, state)))
-                        { ++legal_opp; }
-                    }
-                    if (legal_opp >= 2) { added_can_target = false; }
-                }
-                if (added_can_target)
-                { for (int k = 0; k < added; ++k) { counts.push_back(1); } }
-                w = std::max(w, CastTriggerOptionCount(counts, n_max));
-            }
-            if (w <= 1) { continue; }
-            const int width = static_cast<int>(std::min<long long>(w, 32767));   // int16_t rank storage
-            const std::vector<int> ranks = StatePinVariantRanks(static_cast<int>(CastTriggerTargetPinFor(state)), width);
-            if (ctt_lazy)
-            {
-                if (!ranks.empty())
-                { ctt_fans.push_back(CttFan{ extra.size(), ctt_pi, static_cast<int>(ranks.size()),
-                                             static_cast<int>(CastTriggerTargetPinFor(state)) }); }
-                continue;
-            }
-            for (const int k : ranks)
-            {
-                TurnSolver::Plan v = p;
-                v.cast_trigger_target_choice = static_cast<std::int32_t>(k);
-                extra.push_back(std::move(v));
-            }
-        }
-        // The lazy fans' rank of entry k (1-based), as PbLazyLayout::Edit decodes it.
-        auto ctt_rank = [](int inh, int k) { return inh < 0 ? k : (k - 1 < inh ? k - 1 : k); };
-        if (!ctt_fans.empty() && extra.empty())
-        {
-            const std::size_t ctt_p0 = pb_lazy->P;
-            pb_lazy->OpenBlock(all.size());
-            for (const CttFan& f : ctt_fans)
-            {
-                TurnSolver::Plan v = all[f.pi];   // the prototype: the rank-1 entry, built as the eager loop builds it
-                v.cast_trigger_target_choice = static_cast<std::int32_t>(ctt_rank(f.inh, 1));
-                pb_lazy->AddFan(std::move(v), f.n, kFanCastTrigger, f.pi, 0, f.inh + 1);
-            }
-            pb_lazy->CloseBlock();
-            pblazycands::g_lazy.fetch_add(1, std::memory_order_relaxed);
-            pblazycands::g_avoided.fetch_add(static_cast<long long>(pb_lazy->P - ctt_p0), std::memory_order_relaxed);
-            pblazycands::g_ctt_fans.fetch_add(static_cast<long long>(ctt_fans.size()), std::memory_order_relaxed);
-        }
-        else if (!ctt_fans.empty())
-        {
-            // An eager clone beside a lazy fan: expand every fan where the eager loop would have put it.
-            std::vector<TurnSolver::Plan> merged;
-            std::size_t e = 0;
-            for (const CttFan& f : ctt_fans)
-            {
-                for (; e < f.at; ++e) { merged.push_back(std::move(extra[e])); }
-                for (int k = 1; k <= f.n; ++k)
-                {
-                    TurnSolver::Plan v = all[f.pi];
-                    v.cast_trigger_target_choice = static_cast<std::int32_t>(ctt_rank(f.inh, k));
-                    merged.push_back(std::move(v));
-                }
-            }
-            for (; e < extra.size(); ++e) { merged.push_back(std::move(extra[e])); }
-            extra.swap(merged);
-        }
-        TRACE("casttgt", "T%d cast-trigger-target axis -> %zu variants", state.turn_number, extra.size());
-        all.insert(all.end(), std::make_move_iterator(extra.begin()),
-                              std::make_move_iterator(extra.end()));
     }
 
     AxisTrace("pre-sweep", state, all);
@@ -118904,6 +118817,280 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
         }
     }
     AxisTrace("post-prophets-combat", state, all);
+    // SEARCHED CAST-TRIGGER TARGETS (Plan::cast_trigger_target_choice, 2026-10-27) -- Ulamog, the Ceaseless
+    // Hunger's "exile two target permanents" and Ulamog, the Infinite Gyre's "destroy target permanent".
+    // The targets are chosen as the cast trigger is put on the stack (ChooseCastTriggerTargets, the shared
+    // executor + rollout site), so they cannot be an Action; they ride the plan as a whole-turn RANK POLICY
+    // over the provider-ordered options (multisets of identity-folded classes). Rank 0 -- the provider's
+    // front -- is the base plan itself. The landfall_target_choice shape.
+    //
+    // WIDTH = the option count on THIS board with every permanent the plan can add before the trigger (its
+    // land drop, each other permanent it casts) counted as a NEW singleton class -- an upper bound (a new
+    // permanent that joins an existing class makes no more options than a fresh class does), so every
+    // option the trigger can see is reachable. NO CAP (a cap is a line unfindable at any budget). An
+    // overshoot rank clamps at resolution and lands on its base plan's state (PlanIsAxisVariant skips it).
+    //
+    // GATED: a targeted cast-trigger card in the list (deck_has_cast_target_trigger), a plan that CASTS
+    // one from hand, more than one option. Outer plans only (cont_axes_only): the policy is installed for
+    // the whole turn, so a continuation inherits it. Human play picks on the board.
+    // PHASE 3 (Unpredictable Cyclone): a plan whose CYCLE SEED can walk to such a card free-casts it, and its
+    // trigger reads the same policy -- so the plan gets the axis too (CycleSeedCastTriggerTargets: the exact
+    // hit when the walk is predictable, else every library card of a shared type). Same no-cap rule.
+    // BOARS I4c: in a breakpoint CONTINUATION (cont_axes_only) only the per-instance tuple runs (Raggadragga,
+    // Hullbreaker / Brinelin, Venser's emblem, Aether Channeler) -- its digits are per trigger INSTANCE, and the
+    // continuation's tuple is installed for the continuation's own apply at its own ordinal (ContPins::cast_trigger,
+    // ContPinScope; Flicker fix 25 -- before it no scope installed it, so every such variant was an inert duplicate of
+    // the base continuation and the continuation's casts took the outer pin's leftover digits, the front). The base
+    // continuation (-1) still inherits the outer pin's remaining digits, which the emitter skips as the inherited
+    // tuple; the continuation memo's key folds the live pin for that reason (BuildBreakpointKey). The Ulamog path is
+    // unchanged (outer plans only).
+    //
+    // THE CROSS PRODUCT (Flicker item 23a, 2026-12-20; USER: "The more we can fix up now, the less trouble this will
+    // cause us later."). This block used to sit among the other axes and fan BASE plans only ("one axis at a time"):
+    // a plan that was already a variant on another axis -- scry, tutor, ETB dig, discard, Ponder, put-back, Dig's take,
+    // ETB counter, landfall target before it; Land's Edge, the land-search / look-top pins and the combat pins after it
+    // (they skipped a tuple clone as PlanIsAxisVariant) -- and cast a tuple-axis card carried the FRONT tuple, so e.g.
+    // "fetch the non-front land AND take Aether Channeler's Bird" was unfindable at any budget. It now runs LAST among
+    // the eager axes (only the probe-and-fan expansions below, which expand every plan, follow) and fans EVERY plan
+    // that carries no tuple yet, whatever other axis it varies: the full cross product, each combination exactly once
+    // (no earlier axis sees a tuple clone, so none clones one). Breakpoint rank variants (bp_choice >= 0) are still
+    // skipped: the deferred wave walker opens every tuple clone at rank 0 (int#4 section of analysis-Flicker.md), so
+    // (tuple x rank) is already walked. Lazily held fans (put-back / Ponder / look-top / Prophets / pay-draw) whose base
+    // the tuple would vary are materialised first, so their clones are crossed too. The menus stay small through the
+    // emitters' own sound folds (Channeler: two modes per instance, the same-entry order fold; the identity folds of
+    // CastTriggerTargetFoldKey); a clone that lands on a sibling's state is dropped by the post-apply dedup
+    // (PlanIsAxisVariant). MTG_TUPLE_CROSS_STATS counts any plan still left front-only (must be 0 but for bp variants).
+    if (!HumanPlayActive()
+        && (state.deck_has_cast_target_trigger
+            || state.players[state.active_player_index].emblem_spell_cast_exile > 0))   // + Venser's emblem (int#3)
+    {
+        const int me = state.active_player_index;
+        // A lazily held fan whose base the tuple varies: materialise it, so its clones are crossed too (23a).
+        pb_lazy_materialize_if([&](std::size_t bi)
+        {
+            const TurnSolver::Plan& b = all[bi];
+            return b.cast_trigger_target_choice < 0 && b.bp_choice < 0 && PlanTupleAxisLive(state, b);
+        });
+        std::vector<int> base_counts;
+        bool base_done = false;
+        auto board_counts = [&]() -> const std::vector<int>&
+        {
+            if (!base_done)
+            {
+                // The board's class sizes (order is irrelevant to the count; destroy/exile only reorders).
+                std::vector<std::vector<int>> classes;
+                CastTriggerTargetClasses(state, me, /*destroy=*/false, classes);
+                for (const auto& c : classes) { base_counts.push_back(static_cast<int>(c.size())); }
+                base_done = true;
+            }
+            return base_counts;
+        };
+        std::vector<TurnSolver::Plan> extra;
+        // THE LAZY FAN (MTG_BLOODSUN_LAZY_CTT; DecisionProvider::LazyCastTriggerTargetFan, Blood Sun perf part 3). Held as
+        // one kFanCastTrigger prototype per base plan in the lazy clone layout (MTG_PB_LAZY_CANDS) instead of W-1 Plans.
+        // WHY: on a post-Revelation Blood Sun board every plan casting Ulamog fans into ~54 target ranks (4,848 plans ->
+        // 262,248 measured, fm15 T6), and those clones sit AFTER every base plan; the nested round-win stop scores ~6
+        // candidates of such a list, so 99.99% of the materialised list was built (and walked by every later axis and
+        // fold) only to be destroyed. EXACT: the full list is the same list, position for position -- each entry is
+        // its prototype (the rank-1 clone as `Plan v = p` builds it, with every later write applied by the layout's
+        // own machinery) with the one varied field set from its ordinal -- so every candidate the scorer reaches is
+        // the plan the eager list holds there, in the same order. Every later axis skips a clone
+        // (PlanIsAxisVariantExceptOrder covers cast_trigger_target_choice) or materialises the layout first, as for the
+        // put-back / Ponder / look-top / Prophets fans; MTG_PB_LAZY_CANDS_VERIFY compares every index with the eager
+        // list. Eager clones from the same axis (Raggadragga's instance digits) keep the eager order: a lazy fan
+        // recorded beside one is expanded in place (below), so the layout only ever holds a fan-only axis.
+        const bool ctt_lazy = pb_lazy != nullptr && !cont_axes_only && ResolveProvider(state).LazyCastTriggerTargetFan();
+        struct CttFan { std::size_t at; std::size_t pi; int n; int inh; };   // `at`: extra.size() when recorded
+        std::vector<CttFan> ctt_fans;
+        std::vector<int> ec_wd, ec_grp, ec_act;   // EtbChooseOneDigitLayout scratch, reused across plans
+        static const bool etb_collision_census = EnvOn("MTG_ENDSTEP_BLINK_STATS");
+        bool etb_collision_frame = false;
+        for (std::size_t ctt_pi = 0, ctt_n = all.size(); ctt_pi < ctt_n; ++ctt_pi)
+        {
+            const TurnSolver::Plan& p = all[ctt_pi];
+            // Every plan without a tuple yet, a variant on any other axis included (the cross product, 23a); a
+            // breakpoint rank variant is crossed by the deferred wave walker instead.
+            if (p.cast_trigger_target_choice >= 0 || p.bp_choice >= 0)
+            {
+                // The census of the breakpoint-rank ordering asymmetry for Aether Channeler (g_etb_axis_collision; the
+                // only kind left since 23a): a rank variant that casts an etb_choose_one card with more than one option.
+                if (etb_collision_census && p.cast_trigger_target_choice < 0 && EtbChooseOneAxisWidth(state, p) > 1)
+                {
+                    const int k = 2;   // "bp"
+                    g_etb_axis_collision[k].fetch_add(1, std::memory_order_relaxed);
+                    if (!etb_collision_frame)
+                    { etb_collision_frame = true; g_etb_axis_collision_frames.fetch_add(1, std::memory_order_relaxed); }
+                }
+                continue;
+            }
+            int ragga_inst = 0;
+            long long ragga_w = RaggaUntapPumpAxisWidth(state, p, &ragga_inst);   // Raggadragga (Boars I3b/I4c)
+            // Hullbreaker / Brinelin bounce instances (Sea Creatures I4) share the per-instance digits and the ordinal:
+            // instances interleave in firing order, so the tuple has (untap-pump + bounce) digits, each over the
+            // larger of the two widths (a digit past an instance's real option count clamps). 0 for every deck
+            // without a searched bounce source (and while the provider declines them all).
+            {
+                int bounce_inst = 0;
+                const long long bounce_w = BounceTriggerAxisWidth(state, p, &bounce_inst);
+                if (bounce_w > 0)
+                {
+                    ragga_w = std::max(ragga_w, bounce_w);
+                    ragga_inst += bounce_inst;
+                }
+            }
+            const int other_inst = ragga_inst;   // Raggadragga + bounce-trigger digits (uniform emitter only)
+            // Venser's emblem instances (Flicker int#3): the same per-instance digits, in firing order. 0 without one.
+            {
+                int em_inst = 0;
+                const long long em_w = VenserEmblemAxisWidth(state, p, &em_inst);
+                if (em_w > 0)
+                {
+                    ragga_w = std::max(ragga_w, em_w);
+                    ragga_inst += em_inst;
+                }
+            }
+            // Aether Channeler's modal enter-trigger instances (Flicker int#4): the same per-instance digits, in firing
+            // order (one per Panharmonicon instance). 0 for every plan that casts none.
+            bool ec_layout = false;
+            {
+                int ec_inst = 0;
+                const long long ec_w = EtbChooseOneAxisWidth(state, p, &ec_inst);
+                if (ec_w > 0)
+                {
+                    ragga_w = std::max(ragga_w, ec_w);
+                    ragga_inst += ec_inst;
+                    ec_layout = other_inst == 0;
+                }
+            }
+            // A Channeler plan takes the per-digit layout (tight widths + the same-entry order fold; Flicker int#4c),
+            // every other plan the uniform tuple (byte-identical).
+            auto emit_instance_tuple = [&]()
+            {
+                if (ec_layout)
+                {
+                    const std::size_t ec_n0 = extra.size();
+                    EtbChooseOneDigitLayout(state, p, ec_wd, ec_grp, &ec_act);
+                    AppendEtbChooseLayoutVariants(state, p, ec_wd, ec_grp, extra);
+                    AppendEtbChoosePostCombatVariants(state, p, ec_act, ec_n0, extra);
+                }
+                else { AppendRaggaInstanceVariants(state, p, ragga_w, ragga_inst, extra); }
+            };
+            if (cont_axes_only)
+            {
+                emit_instance_tuple();
+                continue;
+            }
+            int n_max = 0, added = p.land_to_play.empty() ? 0 : 1;
+            for (const Action& a : p.actions)
+            {
+                const CardDefinition* d = CardDatabase::Instance().LookupInterned(a.card_name);
+                if (d == nullptr) { continue; }
+                const int n = std::max(d->params.cast_trigger_exile_target_permanents,
+                                       d->params.cast_trigger_destroy_target_permanents);
+                if (n > 0) { n_max = std::max(n_max, n); }
+                if (d->card.IsPermanentCard()) { ++added; }   // may add a class before (or be) the trigger
+            }
+            if (const Action* seed = CycleSeedOf(p.actions))
+            { n_max = std::max(n_max, CycleSeedCastTriggerTargets(state, p, *seed)); }
+            // THE FIXED PICK (DecisionProvider::CastTriggerTargetFixedPick; Keep Mana, USER 2026-12-05): the Ulamogs'
+            // targets are ONE option -- the chooser takes rank 0 of the provider's fixed ranking whatever the pin -- so
+            // their width is 1 and no clone is made. Raggadragga's own digits (ragga_w) are unaffected.
+            if (n_max > 0 && CastTriggerTargetFixedPickLive(state, /*untap_pump=*/false)) { n_max = 0; }
+            if (n_max <= 0 && ragga_w <= 1) { continue; }
+            if (n_max <= 0)
+            {
+                // Raggadragga only: one searched digit per trigger instance (Boars I4c).
+                emit_instance_tuple();
+                continue;
+            }
+            // An Ulamog in the same plan: the shared whole-turn rank (unchanged). OWED (no deck runs both): a Ragga
+            // instance then decodes that flat rank as a per-instance tuple.
+            long long w = ragga_w;
+            if (n_max > 0)
+            {
+                std::vector<int> counts = board_counts();
+                // The Blood Sun provider's Ulamog chooser keeps only opposing
+                // permanents when it has two legal opposing targets. Every
+                // permanent this plan can add before that cast is ours, so
+                // counting it here creates target ranks that later clamp to
+                // an existing choice. Match the chooser's premise exactly.
+                static const bool narrow_opp_width = EnvOn("MTG_BLOODSUN_CTT_OPP_WIDTH", true)
+                    && !EnvOn("MTG_LEGACY_BLOODSUN_CTT_OPP_WIDTH"); // DEFAULT ON; legacy=1 restores
+                bool added_can_target = true;
+                if (narrow_opp_width && !g_play_loyalty_chooser
+                    && std::strcmp(ResolveProvider(state).Name(), "BloodSun") == 0
+                    && ResolveProvider(state).CastTriggerTargetsOpponentOnly(
+                        state, me, /*destroy=*/false, /*untap_pump=*/false))
+                {
+                    int legal_opp = 0;
+                    for (const Permanent& q : state.battlefield)
+                    {
+                        if (q.controller_index != me
+                            && (!(q.card.IsCreature() || q.is_animated) || !CreatureHasShroud(q, state)))
+                        { ++legal_opp; }
+                    }
+                    if (legal_opp >= 2) { added_can_target = false; }
+                }
+                if (added_can_target)
+                { for (int k = 0; k < added; ++k) { counts.push_back(1); } }
+                w = std::max(w, CastTriggerOptionCount(counts, n_max));
+            }
+            if (w <= 1) { continue; }
+            const int width = static_cast<int>(std::min<long long>(w, 32767));   // int16_t rank storage
+            const std::vector<int> ranks = StatePinVariantRanks(static_cast<int>(CastTriggerTargetPinFor(state)), width);
+            if (ctt_lazy)
+            {
+                if (!ranks.empty())
+                { ctt_fans.push_back(CttFan{ extra.size(), ctt_pi, static_cast<int>(ranks.size()),
+                                             static_cast<int>(CastTriggerTargetPinFor(state)) }); }
+                continue;
+            }
+            for (const int k : ranks)
+            {
+                TurnSolver::Plan v = p;
+                v.cast_trigger_target_choice = static_cast<std::int32_t>(k);
+                extra.push_back(std::move(v));
+            }
+        }
+        // The lazy fans' rank of entry k (1-based), as PbLazyLayout::Edit decodes it.
+        auto ctt_rank = [](int inh, int k) { return inh < 0 ? k : (k - 1 < inh ? k - 1 : k); };
+        if (!ctt_fans.empty() && extra.empty())
+        {
+            const std::size_t ctt_p0 = pb_lazy->P;
+            pb_lazy->OpenBlock(all.size());
+            for (const CttFan& f : ctt_fans)
+            {
+                TurnSolver::Plan v = all[f.pi];   // the prototype: the rank-1 entry, built as the eager loop builds it
+                v.cast_trigger_target_choice = static_cast<std::int32_t>(ctt_rank(f.inh, 1));
+                pb_lazy->AddFan(std::move(v), f.n, kFanCastTrigger, f.pi, 0, f.inh + 1);
+            }
+            pb_lazy->CloseBlock();
+            pblazycands::g_lazy.fetch_add(1, std::memory_order_relaxed);
+            pblazycands::g_avoided.fetch_add(static_cast<long long>(pb_lazy->P - ctt_p0), std::memory_order_relaxed);
+            pblazycands::g_ctt_fans.fetch_add(static_cast<long long>(ctt_fans.size()), std::memory_order_relaxed);
+        }
+        else if (!ctt_fans.empty())
+        {
+            // An eager clone beside a lazy fan: expand every fan where the eager loop would have put it.
+            std::vector<TurnSolver::Plan> merged;
+            std::size_t e = 0;
+            for (const CttFan& f : ctt_fans)
+            {
+                for (; e < f.at; ++e) { merged.push_back(std::move(extra[e])); }
+                for (int k = 1; k <= f.n; ++k)
+                {
+                    TurnSolver::Plan v = all[f.pi];
+                    v.cast_trigger_target_choice = static_cast<std::int32_t>(ctt_rank(f.inh, k));
+                    merged.push_back(std::move(v));
+                }
+            }
+            for (; e < extra.size(); ++e) { merged.push_back(std::move(extra[e])); }
+            extra.swap(merged);
+        }
+        TRACE("casttgt", "T%d cast-trigger-target axis -> %zu variants", state.turn_number, extra.size());
+        all.insert(all.end(), std::make_move_iterator(extra.begin()),
+                              std::make_move_iterator(extra.end()));
+    }
     TupleCrossCensus(state, all, pb_lazy);   // MTG_TUPLE_CROSS_STATS (Flicker item 23a), diagnostic only
     // ---- A CLONE DID NOT INHERIT WAVE 0's FAN-OUT (MTG_BP_AXIS_W0_CLEAR) ----------------------
     // `bp_wave0` is a record of a FACT ABOUT ONE PLAN: "wave 0 emitted ranks 0..W-1 for this plan,

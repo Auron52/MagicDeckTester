@@ -5895,6 +5895,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
             {
                 EnforceLegendRule(state, state.active_player_index);
             }
+            DrainPendingEtbBounces(state);   // the entrant's enter choices (Flicker 23b; twin of apply_vial)
             break;
         }
     };
@@ -8009,6 +8010,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
     int _storied_waived = TurnSolver::StoriedWaivedEquipId(state, trailing_acts);
     for (const Action& a : trailing_acts)
     {
+        DrainPendingEtbBounces(state);   // a non-cast entrant's enter choices (Flicker 23b; twin of ApplyPlanDirect's trailing loop)
         if (a.kind == Action::Kind::SacCreatureOutlet)
         {
             // Falkenrath Pit Fighter (Vampires A2) -- executor twin of the rollout's sequence:
@@ -9350,6 +9352,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
             }
         }
     }
+    DrainPendingEtbBounces(state);   // the last activation's entrant (twin of ApplyPlanDirect)
     };
 
     // Canonical execution order: Vial deployments first (lords live before spell casts),
