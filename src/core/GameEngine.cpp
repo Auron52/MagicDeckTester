@@ -1233,6 +1233,9 @@ void GameEngine::UpkeepTail(GameState& state)
     // Spore counters (the Thallid family), before the other upkeep triggers. Mirrors
     // TurnSolver::SimulateEndAndStartNextTurn (lockstep). Param-gated -> byte-identical elsewhere.
     PerformUpkeepSporeCounters(state);
+    // Forgotten Ancient's searched upkeep move, BEFORE the Hydra doubling (a sound order fold: moved counters get
+    // doubled; proof at PerformUpkeepDoubleSelfCounters). Lockstep twin in SimulateEndAndStartNextTurn.
+    PerformUpkeepMoveSelfCounters(state);
     PerformUpkeepDoubleSelfCounters(state);   // Primordial Hydra (lockstep: SimulateEndAndStartNextTurn)
     // Fading (Saproling Burst): remove a fade counter, or sacrifice if you cannot -- and the LTB
     // then destroys every token it made. Lockstep twin in TurnSolver::SimulateEndAndStartNextTurn.

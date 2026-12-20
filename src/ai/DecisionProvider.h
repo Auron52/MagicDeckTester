@@ -5480,6 +5480,33 @@ public:
         return 0;
     }
 
+    // FaMoveDefaultIndex -- Forgotten Ancient's upkeep move (SpellEffects.h FaMoveMenu): which option of the
+    // engine's sound-folded `menu` (each option a list of (battlefield index, counters); option 0 = keep) goes to
+    // rank 0. BRANCH ORDER inside the search window (ties keep rank 0) and the UNPINNED playout default beyond the
+    // horizon -- never a prune: every option stays searched. Base: all onto the Hydra (upkeep_double_self_counters)
+    // holding the most counters (its doubling compounds), else keep.
+    virtual int FaMoveDefaultIndex(const GameState& s, int fa_index,
+                                   const std::vector<std::vector<std::pair<int, int>>>& menu) const
+    {
+        (void)fa_index;
+        int best = 0, best_counters = -1;
+        for (int k = 0; k < static_cast<int>(menu.size()); ++k)
+        {
+            const auto& opt = menu[static_cast<std::size_t>(k)];
+            if (opt.size() != 1) { continue; }
+            const int idx = opt.front().first;
+            if (idx < 0 || idx >= static_cast<int>(s.battlefield.size())) { continue; }
+            const Permanent& q = s.battlefield[static_cast<std::size_t>(idx)];
+            const CardDefinition* d = q.def_absent ? nullptr : CardDatabase::Instance().LookupCached(q.card);
+            if (d == nullptr || !d->params.upkeep_double_self_counters) { continue; }
+            int counters = 0;
+            for (const Counter& c : q.counters)
+            { if (c.type == Counter::Type::PlusOnePlusOne) { counters += c.count; } }
+            if (counters > best_counters) { best_counters = counters; best = k; }
+        }
+        return best;
+    }
+
     // EtbOptionalExileTargetPick -- Skyclave Apparition's "exile up to one target nonland, nontoken
     // permanent you don't control with mana value N or less" (CardParams::
     // etb_exile_opp_nonland_nontoken_max_mv): an index into `legal` (battlefield indices, every one an

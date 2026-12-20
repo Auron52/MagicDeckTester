@@ -130,6 +130,9 @@ MANIFEST = {
     # creatures and/or planeswalkers" -- the `divide` decision with a creatures-only legal set and
     # allow_none (an all-zero reply = no targets), asked from the shared ETB resolver.
     "etb_damage_divided_creatures": ("divide",        positive),
+    # Forgotten Ancient (Green Stompy, 2026-12-20): the upkeep "move any number of +1/+1 counters from this creature
+    # onto other creatures" -- the `divide` decision (the Ancient first = kept), asked from the shared upkeep resolver.
+    "upkeep_move_self_plus_counters": ("divide",      truthy),
     "etb_scry":              ("scry",                 positive),
     "cast_scry":             ("scry",                 positive),
     "etb_surveil":           ("surveil",              positive),
@@ -1766,6 +1769,7 @@ INERT_PARAMS = {
     "tap_ping_target": "shapes tap_ping_damage's `target` decision (players only vs any target) -- no decision of its own",
     "cast_color_untap_self": "Cinder Pyromancer's 'may untap' on a red cast -- always taken (untapped dominates); the ping in response asks tap_ping_damage's `target`",
     "creature_cast_trigger_plus_counters": "automatic on-cast trigger (Herald of Ilharg: mandatory, untargeted, fixed count; Boars I2b)",
+    "any_spell_cast_self_plus_counters": "automatic on-cast trigger (Forgotten Ancient: any caster, any spell; the 'may' is a sound dominance, always taken)",
     "creature_cast_counter_damage_min_mv": "trigger threshold (Herald of Ilharg: damage to EACH opponent, no target; Boars I2b)",
     "etb_other_creatures_pump_power": "automatic ETB team pump (End-Raze Forerunners: mandatory, untargeted, every OTHER own creature; Boars I3a)",
     "etb_other_creatures_pump_tough": "automatic ETB team pump (End-Raze Forerunners, toughness half; Boars I3a)",
@@ -2931,6 +2935,7 @@ def modeled_tokens(card):
     if p.get("etb_surveil", 0) > 0:                                        t.add("surveil")
     if p.get("damage_divided"):                                           t.add("divide")
     if p.get("etb_damage_divided_creatures", 0) > 0:                      t.add("divide")   # Fury's ETB
+    if p.get("upkeep_move_self_plus_counters"):                           t.add("divide")   # Forgotten Ancient
     if p.get("redirect_shield_cost"):   # en-Kor shields: the divide IS the choice of each shield's target
         t.add("divide"); t.add("target")
     if p.get("redirect_pull_cost"):     # Shaman en-Kor's pull: "target creature" (any number, up to the mana)

@@ -9103,6 +9103,74 @@ void ClaudePlayHarness::InstallResolutionChoosers(AIEngine& ai)
                 if (AwaitMoreChoices()) { goto claude_retry_shield; }
                 std::exit(70);
             }
+            // Forgotten Ancient's upkeep move (upkeep_move_self_plus_counters; SpellEffects.h
+            // PerformUpkeepMoveSelfCounters): "you may move any number of +1/+1 counters from this creature onto
+            // other creatures". The `divide` decision over the resolver's UNFOLDED legal set, passed as `heuristic`
+            // (Forgotten Ancient FIRST = kept, then every other creature, ours then the opponent's), each entry's
+            // amount = the engine's pick. The reply is one integer per entry summing to the counters on it.
+            if (def.params.upkeep_move_self_plus_counters)
+            {
+                (void)max_targets;
+                std::vector<ChosenTarget> legal; std::vector<std::string> legal_labels; std::vector<int> defaults;
+                for (std::size_t k = 0; k < heuristic.size(); ++k)
+                {
+                    const ChosenTarget& h = heuristic[k];
+                    const Permanent& p = s.battlefield[static_cast<std::size_t>(h.index)];
+                    legal.push_back({ 1, h.index, 0 });
+                    defaults.push_back(h.amount);
+                    legal_labels.push_back(ProtocolPTLabel(p, s)
+                                           + (k == 0 ? " (keep on " + def.card.m_name.str() + ")"
+                                              : p.controller_index == controller ? " (yours)" : " (opponent's)"));
+                }
+                if (legal.empty()) { return heuristic; }
+                const int total = per_target_damage;
+                const int need  = static_cast<int>(legal.size());
+                const std::string note = "reply one integer per creature (in this order), each >= 0, summing to "
+                    + std::to_string(total) + ": how many of the " + std::to_string(total) + " +1/+1 counters on "
+                    + def.card.m_name.str() + " stay on it (the first entry) or move onto each other creature. "
+                    "Default = the engine's move.";
+                int di = static_cast<int>(cursor);
+            claude_retry_fa_move:  // --interactive: new picks arrived on stdin; re-test the consume branch
+                if (cursor + need <= static_cast<int>(choices.size()))
+                {
+                    std::vector<int> amts(need);
+                    int sum = 0;
+                    for (int i = 0; i < need; ++i) { int a = choices[cursor++]; if (a < 0) { a = 0; } amts[i] = a; sum += a; }
+                    ++decisions_made;
+                    std::vector<ChosenTarget> built;
+                    for (int i = 0; i < need; ++i)
+                    { if (amts[i] > 0) { ChosenTarget c = legal[i]; c.amount = amts[i]; built.push_back(c); } }
+                    if (!log_dir.empty())
+                    {
+                        std::ostringstream ss;
+                        const bool applied_reply = (sum == total);
+                        const std::vector<int>& applied = applied_reply ? amts : defaults;
+                        ss << "{ \"chosen\": [";
+                        for (int i = 0; i < need; ++i) { if (i) ss << ", "; ss << applied[i]; }
+                        ss << "]";
+                        if (!applied_reply)
+                        {
+                            ss << ", \"rejected\": [";
+                            for (int i = 0; i < need; ++i) { if (i) ss << ", "; ss << amts[i]; }
+                            ss << "]";
+                        }
+                        ss << ", \"decision\": ";
+                        WriteDivideDecisionJson(ss, s, def.card.m_name.str(), legal, legal_labels, total, defaults, di,
+                                                /*allow_none=*/false, note);
+                        ss << "}";
+                        trace.push_back(ss.str());
+                    }
+                    if (sum != total) { WarnDivideFallback(def.card.m_name.str(), sum, total); }
+                    return sum == total ? built : heuristic;
+                }
+                std::cout << "<<<CLAUDE_DECISION>>>\n";
+                WriteDivideDecisionJson(std::cout, s, def.card.m_name.str(), legal, legal_labels, total, defaults, di,
+                                        /*allow_none=*/false, note);
+                std::cout << "<<<END_DECISION>>>\n";
+                std::cout.flush();
+                if (AwaitMoreChoices()) { goto claude_retry_fa_move; }
+                std::exit(70);
+            }
             // Fury's ETB (etb_damage_divided_creatures): "N damage divided as you choose among any
             // number of target creatures and/or planeswalkers". The `divide` decision with the
             // resolver's OWN legal set (DividedCreatureDamageTargets -- creatures of both sides, no

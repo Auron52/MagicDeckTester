@@ -19596,22 +19596,44 @@ static bool AttackHeraldTriggerEnabled()
     return heurarm::Flag(heurarm::ATTACK_HERALD_TRIGGER, env_on);
 }
 struct HeraldOut { int counters = 0; int add = 0; int min_mv = 0; bool attacks = false; int number = 0; bool cast = false; };
-struct HeraldCtx { bool live = false; int shift = 0; std::vector<HeraldOut> on_bf; };
+// FORGOTTEN ANCIENT (Green Stompy, 2026-12-20) joins the same projection: "Whenever a player casts a spell, you may
+// put a +1/+1 counter on this creature" (any_spell_cast_self_plus_counters; always taken, S0). Every pre-combat
+// CastFromHand of the plan -- ANY spell type -- adds the counter (x the doubler shift) to each FA already on our
+// battlefield that the projection attacks with (CanAttackFull + AttackWith, the Herald test); fa_add is that sum per
+// cast. An FA cast by this plan is summoning-sick (haste via Greaves left out, conservative, like Herald's).
+struct HeraldCtx { bool live = false; int shift = 0; std::vector<HeraldOut> on_bf; int fa_add = 0; };
 static HeraldCtx BuildHeraldCtx(const GameState& state, bool is_pre_combat, const std::vector<Action>& cands)
 {
     HeraldCtx c;
     if (!AttackHeraldTriggerEnabled()) { return c; }
     const int active = state.active_player_index;
-    bool cast_herald = false, creature = false;
+    bool cast_herald = false, creature = false, any_cast = false;
     for (const Action& a : cands)
     {
         if (a.kind != Action::Kind::CastFromHand) { continue; }
+        any_cast = true;
         const CardDefinition* d = a.def ? a.def : CardDatabase::Instance().LookupInterned(a.card_name);
         if (d == nullptr) { continue; }
         if (d->params.creature_cast_trigger_plus_counters > 0) { cast_herald = true; }
         if (d->card.IsCreature()) { creature = true; }
     }
-    if (!creature) { return c; }
+    if (any_cast && is_pre_combat)
+    {
+        for (const Permanent& p : state.battlefield)
+        {
+            if (p.controller_index != active || p.def_absent || p.tapped) { continue; }
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+            if (d == nullptr || d->params.any_spell_cast_self_plus_counters <= 0) { continue; }
+            if (CanAttackFull(p, state.battlefield, active) && ResolveProvider(state).AttackWith(state, p))
+            { c.fa_add += d->params.any_spell_cast_self_plus_counters; }
+        }
+    }
+    if (!creature)
+    {
+        c.live = c.fa_add > 0;
+        if (c.live) { c.shift = DoublerShift(state, active, /*for_tokens=*/false); }
+        return c;
+    }
     for (const Permanent& p : state.battlefield)
     {
         if (p.controller_index != active || p.def_absent) { continue; }
@@ -19626,7 +19648,7 @@ static HeraldCtx BuildHeraldCtx(const GameState& state, bool is_pre_combat, cons
                   && ResolveProvider(state).AttackWith(state, p);
         c.on_bf.push_back(h);
     }
-    c.live = !c.on_bf.empty() || cast_herald;
+    c.live = !c.on_bf.empty() || cast_herald || c.fa_add > 0;
     if (c.live) { c.shift = DoublerShift(state, active, /*for_tokens=*/false); }
     return c;
 }
@@ -19635,14 +19657,17 @@ static int HeraldTriggerReach(const GameState& state, const HeraldCtx& c,
 {
     if (!c.live) { return 0; }
     bool any_creature = false;
+    int casts = 0;   // Forgotten Ancient: every CastFromHand of the plan, any spell type
     for (int j : sel)
     {
         const Action& a = cands[static_cast<std::size_t>(j)];
         if (a.kind != Action::Kind::CastFromHand) { continue; }
+        ++casts;
         const CardDefinition* d = a.def ? a.def : CardDatabase::Instance().LookupInterned(a.card_name);
-        if (d != nullptr && d->card.IsCreature()) { any_creature = true; break; }
+        if (d != nullptr && d->card.IsCreature()) { any_creature = true; }
     }
-    if (!any_creature) { return 0; }
+    const int fa_reach = casts * (c.fa_add << c.shift);
+    if (!any_creature) { return fa_reach; }
     std::vector<int> order;
     PlanCastOrder(state, cands, sel, order);
     std::vector<HeraldOut> heralds = c.on_bf;
@@ -19685,7 +19710,7 @@ static int HeraldTriggerReach(const GameState& state, const HeraldCtx& c,
             heralds.push_back(h);
         }
     }
-    return reach;
+    return reach + fa_reach;
 }
 
 // MTG_FREECAST_PRUNE (DEFAULT ON, =0 hatch; adopted 2026-08-20): the post-combat main emits free-cast
@@ -96552,6 +96577,7 @@ static bool SimulateUpkeepAfterArrivals(GameState& state)
     // Spore counters (the Thallid family), before the other upkeep triggers. Mirrors
     // GameEngine::UpkeepStep (lockstep). Param-gated -> byte-identical elsewhere.
     PerformUpkeepSporeCounters(state);
+    PerformUpkeepMoveSelfCounters(state);     // Forgotten Ancient, before the doubling (lockstep: GameEngine::UpkeepTail)
     PerformUpkeepDoubleSelfCounters(state);   // Primordial Hydra (lockstep: GameEngine::UpkeepTail)
     // Fading (Saproling Burst): remove one, or sacrifice if you cannot -- and the LTB then
     // destroys every token it made. Lockstep twin in GameEngine::UpkeepTail.
@@ -138393,6 +138419,10 @@ static bool HornUncoveredPending(const GameState& state)
         const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
         if (d != nullptr && (d->params.upkeep_look_top_chosen_type_to_hand
                           || d->params.upkeep_kinship_free_play)) { return true; }
+        // Forgotten Ancient's upkeep move (Green Stompy) rides this digit as its mixed-radix low part
+        // (t_upkeep_fa_radix_probe): an FA of ours makes the next upkeep's move a crossing decision. Its width is
+        // learned by the crossing (1 -- nothing recorded -- while FA holds no counter or the menu folds to keep).
+        if (d != nullptr && d->params.upkeep_move_self_plus_counters) { return true; }
     }
     return false;
 }
@@ -139403,7 +139433,9 @@ bool BoundaryFan::Cross(GameState& sx)
     // Herald's Horn: count the residual take/leave decisions this crossing's upkeep meets (the digit's width).
     int horn_residuals = 0;
     int* prior_horn_probe = t_upkeep_horn_probe;
-    if (horn_) { t_upkeep_horn_probe = &horn_residuals; }
+    std::int64_t fa_radix = 1;   // Forgotten Ancient's menu widths, multiplied (the digit's mixed-radix low part)
+    std::int64_t* prior_fa_probe = t_upkeep_fa_radix_probe;
+    if (horn_) { t_upkeep_horn_probe = &horn_residuals; t_upkeep_fa_radix_probe = &fa_radix; }
     // The upkeep legend keep (LK3): the provider's own pick for the first differing group the covered upkeep meets.
     UpkeepLegendKeepProbe ulk_probe;
     UpkeepLegendKeepProbe* prior_ulk_probe = t_upkeep_legend_keep_probe;
@@ -139508,11 +139540,13 @@ bool BoundaryFan::Cross(GameState& sx)
     if (klothys_) { klothys_width_ = std::max(1, klothys_width); }
     if (keranos_) { keranos_width_ = std::max(1, keranos_width); }
     t_upkeep_horn_probe = prior_horn_probe;
+    t_upkeep_fa_radix_probe = prior_fa_probe;
     // A kinship cast can change the top card seen by later upkeep triggers. A pin
     // that declines an earlier cast may therefore expose fewer decisions than a
     // prior pin. Keep the widest observed mask so the odometer still visits every
-    // later rank discovered on another branch.
-    if (horn_) { horn_width_ = std::max(horn_width_, std::int64_t{1} << std::min(horn_residuals, kHornPinOrdinals)); }
+    // later rank discovered on another branch. Forgotten Ancient's widths are the LOW mixed-radix part (it
+    // resolves before the Horn, off a menu every rank of this crossing sees identically).
+    if (horn_) { horn_width_ = std::max(horn_width_, fa_radix << std::min(horn_residuals, kHornPinOrdinals)); }
     t_crossing_land_probe = prior_cl_probe;
     if (cl_)
     {

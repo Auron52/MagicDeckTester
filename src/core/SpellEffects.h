@@ -5604,9 +5604,14 @@ inline int EntersWithXCounterCount(GameState& state, int controller, const CardD
 // untargeted, self-scoped (CR 503.1a), through DoublePlusCounters (CR 701.10e: a put, so a counter doubler
 // applies again; clamped at kPlusCounterCap). Fired by BOTH upkeep sites at the same relative point
 // (GameEngine::UpkeepTail and TurnSolver::SimulateEndAndStartNextTurn, right after the spore-counter
-// upkeep), so the two worlds stay in lockstep. The order among our other your-upkeep counter triggers is
-// outcome-irrelevant (each only adds counters to its own body; none reads another's count). Snapshot of
-// the battlefield size: nothing is created here. Param-gated -> a board without one does nothing.
+// upkeep), so the two worlds stay in lockstep. ORDER among our your-upkeep triggers (CR 603.3b: ours to order):
+// it is NOT outcome-irrelevant once Forgotten Ancient is out -- its upkeep MOVE puts counters on other creatures,
+// and a Hydra's doubling reads its count. So Forgotten Ancient's move (PerformUpkeepMoveSelfCounters) resolves
+// FIRST at both sites, a sound order fold: with h counters on a Hydra and k moved onto it, move-then-double leaves
+// 2(h + k) and double-then-move leaves 2h + k <= 2(h + k), every other body identical in both orders, and every
+// reader of a Hydra's counters in this engine is non-decreasing in them. The other upkeep counter triggers before
+// this one (spore counters) only add counters to their own body and never read a Hydra's. Snapshot of the
+// battlefield size: nothing is created here. Param-gated -> a board without one does nothing.
 inline void PerformUpkeepDoubleSelfCounters(GameState& state)
 {
     const int active = state.active_player_index;
@@ -9364,6 +9369,25 @@ inline void FireOnCastTriggers(GameState& state, const CardDefinition& cast_def,
                               def->card.m_name.str() + " (" + cast_def.card.m_name.str()
                               + "): " + std::to_string(def->params.creature_cast_trigger_plus_counters)
                               + " +1/+1 counters");
+            }
+        }
+        // FORGOTTEN ANCIENT (Green Stompy): "Whenever A PLAYER casts a spell, you may put a +1/+1 counter on this
+        // creature." No controller test and no spell-type test (any caster, any spell). Forgotten Ancient is on the
+        // stack during its own cast, so it never sees itself; a put (Garruk's -3, an emblem search) is not a cast.
+        // The trigger resolves BEFORE the spell (ruling 2022-12-08), which is this inline timing: an Overwhelming
+        // Stampede reads the new counter in its X at resolution, in both worlds (the executor fires this at the
+        // cast, AIEngine::CastSpellFromHand, and resolves the sorcery from the stack later; the rollout's apply_one
+        // fires it before its resolution chain). The "may" is always taken: a sound dominance (S0 at
+        // PerformUpkeepMoveSelfCounters).
+        if (def->params.any_spell_cast_self_plus_counters > 0)
+        {
+            Permanent& fa = state.battlefield[static_cast<std::size_t>(i)];
+            PutPlusCounters(state, fa, def->params.any_spell_cast_self_plus_counters);
+            if (g_play_event_sink != nullptr && !g_tap_speculating)
+            {
+                EmitPlayEvent(state.turn_number, "ability",
+                              def->card.m_name.str() + " (" + cast_def.card.m_name.str() + " cast): a +1/+1 counter (now "
+                              + std::to_string(PlusCountersOn(fa)) + ")");
             }
         }
 
@@ -62395,6 +62419,11 @@ inline void ResolvePutBackFromHand(GameState& state, int controller, int n,
 inline constexpr int kHornPinOrdinals = 40;  // up to four kinship casts, each with a 60-card tutor menu
 // BoundaryFan probe: the number of RESIDUAL decisions the crossing met (TurnSolver's horn digit width = 2^n).
 inline thread_local int* t_upkeep_horn_probe = nullptr;
+// The same digit's MIXED-RADIX low part (Forgotten Ancient's upkeep move, Green Stompy 2026-12-20): every Forgotten
+// Ancient decision the crossing meets multiplies this by its menu width, and the digit's width is
+// fa_radix << horn_residuals. The pin is then decoded low digit first: each Forgotten Ancient takes `pin % w` and
+// leaves `pin / w` for the next consumer (a later Ancient, then the Horn's residual bits). Exact: no duplicate rank.
+inline thread_local std::int64_t* t_upkeep_fa_radix_probe = nullptr;
 // Residual decisions resolved with NO pin (the playout default) -- for tests / census.
 inline std::atomic<long long> g_horn_unpinned{0};
 
@@ -66598,6 +66627,275 @@ inline std::vector<int> DemonTriggerClassReps(const GameState& s, int controller
     }
     return out;
 }
+// ===== FORGOTTEN ANCIENT's UPKEEP MOVE (Green Stompy, 2026-12-20) ============================================
+// "At the beginning of your upkeep, you may move any number of +1/+1 counters from this creature onto other
+// creatures." Untargeted, chosen as it resolves (ruling 2022-12-08), so shroud / hexproof recipients are legal. A
+// move REMOVES the counters from Forgotten Ancient (FA) and PUTS them on the recipient (CR 122.5: so a counter
+// doubler applies to the put), after which the recipient's +1/+1 and -1/-1 counters annihilate (the SBA,
+// AnnihilateCounters -- a persisted Kitchen Finks).
+// Unfolded the choice is a composition of FA's a counters over FA ("keep") and every other creature: C(a+m, m)
+// options. The SEARCH menu (FaMoveMenu) is folded by the arguments below, each re-derived for the integration
+// (integrator B, 2026-12-20). Premises, all read off the goldfish model and this deck:
+//   F1  the opponent is passive: it never blocks, removes, taps, damages or steals our creatures, so every attacker
+//       deals exactly its power;
+//   F2  every creature we control at the beginning of our upkeep has been controlled continuously since the turn
+//       began (CR 302.6), so FA and every recipient can attack this turn;
+//   F3  FA attacks whenever it is able, at ANY power: GenericProvider::ShouldAttackWith is `true`, GreenStompyProvider
+//       does not override it, MayDeclineAttack is false, and DecisionProvider::AttackWith's holds are for mana dorks
+//       (collapsed-main hold, aura swap), tap pingers and Guilty Conscience -- none applies to FA (checked
+//       2026-12-20). FA has no tap ability, and nothing of ours taps it (no convoke, no crew in the list);
+//   F4  the readers of where counters sit: combat damage (sum of attacker power: LINEAR), Overwhelming Stampede's X
+//       (greatest power among creatures we control: n * max, CONVEX), Primordial Hydra's doubling (LINEAR per
+//       Hydra), Mosswort Bridge's "total power 10 or greater" (a THRESHOLD on total power -- see S3's gate). Nothing
+//       else in this engine's model of the deck reads a creature's power or counters (Primalcrux's chroma, Rancor,
+//       Greaves, Garruk, Indrik's targets and Thrun / Silvos do not).
+// S0  CAST TRIGGER: the "may" is always taken. One more counter on FA raises FA's power, the total, the max and
+//     FA's later move budget, and no reader in F4 is decreasing in any of them (no least-power or power-cap reader
+//     on our side), so declining is weakly dominated.
+// S1  ORDER: FA's move resolves BEFORE Primordial Hydra's doubling (both upkeep sites). Proof at
+//     PerformUpkeepDoubleSelfCounters.
+// S2  OPPONENT CREATURES never enter the search menu: no reader of ours counts their power (Stampede and the Bridge
+//     read creatures YOU control) and by F1 they deal no damage, so counters moved there are weakly worse than kept.
+//     Still legal for the human (the divide prompt lists them).
+// S3  VERTEX FOLD: all to ONE recipient, or keep. Fix any continuation policy pi (casts, attacks, attachments, later
+//     moves), taking later moves as vertex moves too (backward induction: the last upkeep's move is a vertex by this
+//     argument, so every earlier one may assume it). Under pi the damage on every later turn is a sum of linear terms
+//     plus n * max (Stampede), and a Hydra's doubling is linear, so the damage dealt by any turn T is CONVEX in the
+//     distribution vector; its maximum over the simplex is at a vertex, so if a split kills by T*, the best vertex
+//     kills by T* under the same pi. pi's LEGALITY must not depend on the distribution: casting, attacking, the
+//     Aura / Equipment targets and Garruk never read counters -- the one exception is Mosswort Bridge's total-power
+//     threshold, so while a Bridge of ours holds a hidden card the fold is OFF and the menu is the UNFOLDED one
+//     (FaMoveThresholdLive, added with Mosswort Bridge). Two Hydras never need a split either (vertex).
+// S4  DEFERRAL FOLD: a NON-Hydra recipient c is offered only when a greatest-power reader can resolve THIS turn.
+//     All-to-c versus keep: by F2 + F3 both bodies attack this turn and the damage sum is linear, so the turn is
+//     identical; at the next upkeep the keep line can move everything onto c (reproducing the c line) or do better,
+//     while counters on c can never move again; on a turn c does not attack (an Arbor Elf tapped for mana) keep is
+//     strictly better; the total power is the same. So c beats keep ONLY through the max reader, on a turn it
+//     resolves. Gate: FaGreatestPowerReaderReachable. (A Hydra recipient is always offered: its doubling this upkeep
+//     cannot be reproduced later.)
+// S5  IDENTITY FOLD: recipients with the same name, counters, P/T, attachments (by name), token / animated, tapped
+//     and sick flags are interchangeable (FaRecipientClassKey): one class representative each.
+// S6  KEEP (move nothing) is always in the menu: the "may", and the do-nothing invariant.
+// The pin rides the Herald's Horn BoundaryFan digit (GameState::scripted_upkeep_horn, mixed radix: see
+// t_upkeep_fa_radix_probe), so the crossing, its recording, the plan pin, the state keys and the executor's crossing
+// node (TurnSolver::ChooseRealCrossingHorn) are the Horn's own. Unpinned (beyond the horizon, the d0 runner) the
+// provider's default (rank 0, DecisionProvider::FaMoveDefaultIndex) is the permitted playout policy.
+using FaMoveOption = std::vector<std::pair<int, int>>;   // (battlefield index, counters) per recipient; empty = keep
+inline std::atomic<long long> g_fa_move_unpinned{0};      // decisions resolved with no pin (tests / census)
+
+inline std::string FaRecipientClassKey(const GameState& s, const Permanent& q)
+{
+    std::string key = SacReadinessBaseKey(s, q);
+    key += q.tapped ? "|T" : "|u";
+    key += q.entered_this_turn ? "|S" : "|r";
+    std::vector<std::string> att;
+    for (const Permanent& a : s.battlefield)
+    {
+        if (q.card.m_number != 0 && (a.equipped_to == q.card.m_number || a.aura_attached_to == q.card.m_number))
+        { att.push_back(a.card.m_name.str()); }
+    }
+    std::sort(att.begin(), att.end());
+    for (const std::string& n : att) { key += "|@" + n; }
+    return key;
+}
+
+// S4's gate: can a greatest-power reader (Overwhelming Stampede) resolve this turn? Reachable = in our hand; the card
+// linked to one of our permanents in exile (a hideaway / imprint card, castable free); or in our library within the
+// cards this turn can still bring: the draw step's card (library[0] -- the move resolves in the upkeep, before the
+// draw), plus the four a hideaway land looks at when one is in hand or is that drawn card. Anything else that could
+// move a library card mid-turn widens it to the WHOLE library: an unaudited card in any of our zones
+// (CardDefinition::library_reach_audited), or a reader that is itself a creature card (Garruk, Caller of Beasts'
+// +1 / emblem reach creature cards). Wider is always sound (it only offers more).
+inline bool FaGreatestPowerReaderReachable(const GameState& s, int me)
+{
+    auto reader = [](const CardDefinition* d) { return d != nullptr && d->params.resolve_team_pump_greatest_power; };
+    const Player& pl = s.players[static_cast<std::size_t>(me)];
+    for (const Card& c : pl.hand) { if (reader(CardDatabase::Instance().LookupCached(c))) { return true; } }
+    bool whole = false;
+    auto audit = [&](const CardDefinition* d)
+    {
+        if (d == nullptr || !d->library_reach_audited) { whole = true; }
+        if (reader(d) && d->card.IsCreature()) { whole = true; }
+    };
+    for (const Permanent& q : s.battlefield)
+    {
+        if (q.controller_index != me) { continue; }
+        audit(q.def_absent ? nullptr : CardDatabase::Instance().LookupCached(q.card));
+        if (q.scepter_imprinted_card_number != 0)
+        {
+            for (const Card& c : s.exile)
+            {
+                if (c.m_number == q.scepter_imprinted_card_number
+                    && reader(CardDatabase::Instance().LookupCached(c))) { return true; }
+            }
+        }
+    }
+    for (const Card& c : pl.hand) { audit(CardDatabase::Instance().LookupCached(c)); }
+    for (const Card& c : pl.graveyard) { audit(CardDatabase::Instance().LookupCached(c)); }
+    for (const Card& c : pl.library) { audit(CardDatabase::Instance().LookupCached(c)); }
+    const int reach = whole ? static_cast<int>(pl.library.size()) : 1;
+    int k = 0;
+    for (const Card& c : pl.library)
+    {
+        if (k++ >= reach) { break; }
+        if (reader(CardDatabase::Instance().LookupCached(c))) { return true; }
+    }
+    return false;
+}
+
+// The SEARCH menu for the FA at `fa_idx` (S2-S6; see the block comment): keep, then all to each Hydra class, then --
+// with a greatest-power reader reachable -- all to each other own-creature class, in battlefield order; the
+// provider's default (FaMoveDefaultIndex) is moved to rank 0 so ties keep it. Width 1 (keep only) when FA holds no
+// counter. Every world builds it from the same resolution-time state, so a rank means the same option everywhere.
+inline std::vector<FaMoveOption> FaMoveMenu(const GameState& s, int fa_idx)
+{
+    std::vector<FaMoveOption> menu;
+    menu.emplace_back();   // S6: keep
+    const Permanent& fa = s.battlefield[static_cast<std::size_t>(fa_idx)];
+    const int a = PlusCountersOn(fa);
+    if (a <= 0) { return menu; }
+    const int me = fa.controller_index;
+    std::vector<std::string> keys;
+    std::vector<std::vector<int>> members;
+    std::vector<bool> hydra;
+    for (int i = 0; i < static_cast<int>(s.battlefield.size()); ++i)
+    {
+        if (i == fa_idx) { continue; }
+        const Permanent& q = s.battlefield[static_cast<std::size_t>(i)];
+        if (q.controller_index != me) { continue; }   // S2
+        if (!q.card.IsCreature() && !q.is_animated) { continue; }
+        std::string key = FaRecipientClassKey(s, q);
+        const auto it = std::find(keys.begin(), keys.end(), key);
+        if (it != keys.end()) { members[static_cast<std::size_t>(it - keys.begin())].push_back(i); continue; }
+        keys.push_back(std::move(key));
+        members.push_back({i});
+        const CardDefinition* d = q.def_absent ? nullptr : CardDatabase::Instance().LookupCached(q.card);
+        hydra.push_back(d != nullptr && d->params.upkeep_double_self_counters);
+    }
+    for (std::size_t c = 0; c < members.size(); ++c)
+    { if (hydra[c]) { menu.push_back({{members[c].front(), a}}); } }   // S3 + S5
+    if (FaGreatestPowerReaderReachable(s, me))                        // S4
+    {
+        for (std::size_t c = 0; c < members.size(); ++c)
+        { if (!hydra[c]) { menu.push_back({{members[c].front(), a}}); } }
+    }
+    const int def = ResolveProvider(s).FaMoveDefaultIndex(s, fa_idx, menu);
+    if (def > 0 && def < static_cast<int>(menu.size()))
+    {
+        FaMoveOption front = menu[static_cast<std::size_t>(def)];
+        menu.erase(menu.begin() + def);
+        menu.insert(menu.begin(), std::move(front));
+    }
+    return menu;
+}
+
+inline void ApplyFaMove(GameState& state, int fa_idx, const FaMoveOption& move)
+{
+    for (const auto& [idx, k] : move)
+    {
+        if (k <= 0 || idx == fa_idx || idx < 0 || idx >= static_cast<int>(state.battlefield.size())) { continue; }
+        Permanent& fa = state.battlefield[static_cast<std::size_t>(fa_idx)];
+        const int n = std::min(k, PlusCountersOn(fa));
+        if (n <= 0) { break; }
+        RemovePlusCounters(fa, n);
+        Permanent& r = state.battlefield[static_cast<std::size_t>(idx)];
+        PutPlusCounters(state, r, n);
+        AnnihilateCounters(r);
+        RefreshCounterThresholdKeywords(r);
+        if (g_play_event_sink != nullptr && !g_tap_speculating)
+        {
+            EmitPlayEvent(state.turn_number, "trigger",
+                          fa.card.m_name.str() + " -- upkeep: moved " + std::to_string(n) + " +1/+1 counter"
+                          + (n == 1 ? "" : "s") + " onto " + r.card.m_name.str());
+        }
+    }
+}
+
+// The upkeep trigger, one per FA the active player controls (battlefield order). Both upkeep sites call it at the
+// same point -- GameEngine::UpkeepTail and TurnSolver::SimulateEndAndStartNextTurn, right before
+// PerformUpkeepDoubleSelfCounters (S1) -- so the worlds stay in lockstep. Human play: the `divide` prompt through
+// g_play_target_chooser (FA FIRST = kept, then every other creature, ours then the opponent's; the reply sums to the
+// counters on FA). Autonomous: the searched rank decoded off scripted_upkeep_horn (mixed radix, low digit first),
+// else the provider's default. An FA with no counter decides nothing.
+inline void PerformUpkeepMoveSelfCounters(GameState& state)
+{
+    const int me = state.active_player_index;
+    std::vector<int> fas;   // card numbers, snapshotted: a move never changes the battlefield's membership
+    for (const Permanent& p : state.battlefield)
+    {
+        if (p.controller_index != me || p.def_absent) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d != nullptr && d->params.upkeep_move_self_plus_counters) { fas.push_back(p.card.m_number); }
+    }
+    for (int num : fas)
+    {
+        int fi = -1;
+        for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
+        { if (state.battlefield[static_cast<std::size_t>(i)].card.m_number == num) { fi = i; break; } }
+        if (fi < 0) { continue; }
+        const int a = PlusCountersOn(state.battlefield[static_cast<std::size_t>(fi)]);
+        if (a <= 0) { continue; }
+        if (g_play_target_chooser != nullptr && !g_tap_speculating)
+        {
+            // The UNFOLDED legal set: FA first (kept), then every other creature on the battlefield.
+            const std::vector<FaMoveOption> menu = FaMoveMenu(state, fi);
+            std::vector<ChosenTarget> offer;
+            offer.push_back({1, fi, 0});
+            for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
+            {
+                const Permanent& q = state.battlefield[static_cast<std::size_t>(i)];
+                if (i == fi || q.controller_index != me || (!q.card.IsCreature() && !q.is_animated)) { continue; }
+                offer.push_back({1, i, 0});
+            }
+            for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
+            {
+                const Permanent& q = state.battlefield[static_cast<std::size_t>(i)];
+                if (q.controller_index == me || (!q.card.IsCreature() && !q.is_animated)) { continue; }
+                offer.push_back({1, i, 0});
+            }
+            // Default = the engine's pick (rank 0 of the search menu).
+            int moved = 0;
+            for (const auto& [idx, k] : menu.front())
+            {
+                for (ChosenTarget& t : offer) { if (t.index == idx) { t.amount += k; moved += k; } }
+            }
+            offer.front().amount = a - moved;
+            const CardDefinition* fd = CardDatabase::Instance().LookupCached(state.battlefield[static_cast<std::size_t>(fi)].card);
+            const std::vector<ChosenTarget> got =
+                (*g_play_target_chooser)(state, *fd, me, static_cast<int>(offer.size()), a, offer);
+            FaMoveOption pick;
+            int sum = 0;
+            for (const ChosenTarget& t : got)
+            {
+                if (t.amount <= 0) { continue; }
+                sum += t.amount;
+                if (t.index != fi) { pick.push_back({t.index, t.amount}); }
+            }
+            if (sum != a)   // a reply that does not sum to the counters on FA: the engine's pick
+            {
+                pick.clear();
+                for (const ChosenTarget& t : offer) { if (t.index != fi && t.amount > 0) { pick.push_back({t.index, t.amount}); } }
+            }
+            ApplyFaMove(state, fi, pick);
+            continue;
+        }
+        const std::vector<FaMoveOption> menu = FaMoveMenu(state, fi);
+        const int w = static_cast<int>(menu.size());
+        int rank = 0;
+        if (w > 1)
+        {
+            if (t_upkeep_fa_radix_probe != nullptr) { *t_upkeep_fa_radix_probe *= w; }
+            if (state.scripted_upkeep_horn >= 0)
+            {
+                rank = static_cast<int>(state.scripted_upkeep_horn % w);
+                state.scripted_upkeep_horn /= w;   // the rest of the pin: a later FA, then the Horn's residual bits
+            }
+            else { g_fa_move_unpinned.fetch_add(1, std::memory_order_relaxed); }
+        }
+        ApplyFaMove(state, fi, menu[static_cast<std::size_t>(rank)]);
+    }
+}
+
 // ===== THE OVERLORD VICTIM FOLD (Shadowborn INT-5; the 2d review's finding 3, CORRECTED) =====================
 // The review proposed "a 1/1 Harpy token is weakly dominated as a keeper by EVERY other creature of ours". That
 // is false as stated: Abhorrent Overlord itself (keeping it means another forced sacrifice every upkeep),

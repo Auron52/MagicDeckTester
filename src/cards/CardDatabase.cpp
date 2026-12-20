@@ -629,6 +629,49 @@ void CardDatabase::LoadFromJson(const std::filesystem::path& path)
             }
             def.hand_gain_audited = ok;
         }
+        // FORGOTTEN ANCIENT's S4 gate premise (CardDefinition::library_reach_audited; the gate and its proof are at
+        // SpellEffects.h FaGreatestPowerReaderReachable). Audited 2026-12-20 card by card for the Green Stompy list:
+        // none of these keys moves a LIBRARY card into the hand, into exile-to-play or onto the battlefield mid-turn
+        // (the draw step is counted by the gate itself). Mana keys produce mana; Arbor Elf untaps a land; Kitchen
+        // Finks gains life and persists (graveyard -> battlefield, itself); Primordial Hydra / Forgotten Ancient /
+        // Overwhelming Stampede / Primalcrux move counters or power; Rancor returns from the GRAVEYARD; Indrik destroys
+        // an artifact or enchantment; Greaves equips; Exploration grants land drops; Thrun cannot be countered.
+        {
+            static const char* const kReachAuditedParams[] = {
+                "produces", "produces_amount", "produces_one_color", "creature_mana_only", "enters_tapped",
+                "mana_requires_land_subtype", "untap_target_land", "untap_target_land_subtype",
+                "etb_self_lifegain", "persist", "enters_with_x_plus_counters", "upkeep_double_self_counters",
+                "aura_power_bonus", "aura_tough_bonus", "is_aura", "to_graveyard_from_battlefield_return_to_hand",
+                "static_extra_land_drops", "is_equipment", "equip_cost_generic", "equip_grants_haste",
+                "equip_grants_shroud", "etb_choose_color", "is_land_aura", "land_aura_extra_mana", "land_aura_produces",
+                "land_aura_host_subtype", "etb_destroy_artifact_enchantment", "pt_equals_devotion_color",
+                "cant_be_countered", "resolve_team_pump_greatest_power", "resolve_team_pump_trample",
+                "any_spell_cast_self_plus_counters", "upkeep_move_self_plus_counters",
+            };
+            static const char* const kReachAuditedTemplates[] = { "custom", "vanilla_creature", "basic_land", "mana_dork" };
+            static const char* const kReachBenignKeywords[] = {
+                "Flying", "Trample", "Haste", "Vigilance", "Reach", "First strike", "Double strike", "Menace",
+                "Lifelink", "Deathtouch", "Defender", "Hexproof", "Shroud", "Indestructible", "Regenerate", "Persist",
+                "Enchant", "Equip",
+            };
+            auto in = [](const auto& arr, const std::string& k)
+            { for (const char* a : arr) { if (k == a) { return true; } } return false; };
+            bool ok = in(kReachAuditedTemplates, entry.value("template", std::string("custom")));
+            if (ok && entry.contains("parameters") && entry["parameters"].is_object())
+            {
+                for (auto it = entry["parameters"].begin(); it != entry["parameters"].end(); ++it)
+                { if (!in(kReachAuditedParams, it.key())) { ok = false; break; } }
+            }
+            if (ok && entry.contains("keywords") && entry["keywords"].is_array())
+            {
+                for (const json& kw : entry["keywords"])
+                {
+                    const std::string k = kw.is_string() ? kw.get<std::string>() : std::string{};
+                    if (!in(kReachBenignKeywords, k)) { ok = false; break; }
+                }
+            }
+            def.library_reach_audited = ok;
+        }
         // CardDefinition::param_mana_costs -- see the header. Recursive over nested objects / arrays, so a cost
         // inside a structured param is found too. A string qualifies only when it is ENTIRELY mana symbols, so a
         // name, a colour list ("W") or a subtype never does.
@@ -3013,6 +3056,9 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     p.cast_trigger_team_pump_trample = params.value("cast_trigger_team_pump_trample", false);
     p.resolve_team_pump_greatest_power = params.value("resolve_team_pump_greatest_power", false);   // Overwhelming Stampede
     p.resolve_team_pump_trample        = params.value("resolve_team_pump_trample", false);          // (inert, D2)
+    // Forgotten Ancient (Green Stompy): the any-caster cast-trigger counter and the searched upkeep move.
+    p.any_spell_cast_self_plus_counters = params.value("any_spell_cast_self_plus_counters", 0);
+    p.upkeep_move_self_plus_counters    = params.value("upkeep_move_self_plus_counters", false);
     // Ilharg, the Raze-Boar (Boars I5a): the attack-trigger put and its end-step return.
     p.attack_put_creature_from_hand = params.value("attack_put_creature_from_hand", false);
     p.attack_put_return_at_end_step = params.value("attack_put_return_at_end_step", false);

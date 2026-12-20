@@ -745,6 +745,7 @@ add_executable(mtg-test
     test/unit/test_greenstompy_primalcrux.cpp
     test/unit/test_greenstompy_stampede.cpp
     test/unit/test_greenstompy_indrik.cpp
+    test/unit/test_greenstompy_forgotten_ancient.cpp
 )
 target_link_libraries(mtg-test PRIVATE mtg-core doctest::doctest)
 # The test target has a large PCH and each concurrent GCC frontend consumed

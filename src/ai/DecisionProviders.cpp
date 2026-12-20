@@ -2985,6 +2985,10 @@ static bool DuplicateCastHasUpside(const GameState& s, int controller,
         // and the one Herald list with a legendary creature (Boars: Ilharg) is already offered through
         // dies_to_library_position, so every other deck is byte-identical.
         if (watcher->params.creature_cast_trigger_plus_counters > 0 && def.card.IsCreature()) { return true; }
+        // Forgotten Ancient (Green Stompy, 2026-12-20): "Whenever a player casts a spell, ... put a +1/+1 counter on
+        // this creature" -- ANY spell, so a second Thrun / Silvos (or a second Garruk) cast under a resident Ancient
+        // grows it before the legend rule removes a copy: never board-null.
+        if (watcher->params.any_spell_cast_self_plus_counters > 0) { return true; }
         if (watcher->params.cast_trigger_creates_tokens <= 0
             || watcher->params.cast_trigger_subtype.empty()) { continue; }
         if (CardHasSubtype(def.card, watcher->params.cast_trigger_subtype)) { return true; }

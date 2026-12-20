@@ -4490,6 +4490,17 @@ struct CardParams
     // combat firebreathing converter keys on.
     bool resolve_team_pump_greatest_power = false;
     bool resolve_team_pump_trample = false;
+    // Forgotten Ancient (Green Stompy, 2026-12-20).
+    //   * any_spell_cast_self_plus_counters: "Whenever A PLAYER casts a spell, you may put a +1/+1 counter on this
+    //     creature." Fired from the shared FireOnCastTriggers for ANY caster and ANY spell type (no controller
+    //     test, the Spellshock scope); the put goes through PutPlusCounters (doubler-aware). The "may" is always
+    //     taken -- a sound dominance, proved at PerformUpkeepMoveSelfCounters (S0).
+    //   * upkeep_move_self_plus_counters: "At the beginning of your upkeep, you may move any number of +1/+1
+    //     counters from this creature onto other creatures." Resolved by PerformUpkeepMoveSelfCounters at BOTH
+    //     upkeep sites, before Primordial Hydra's doubling; the distribution is SEARCHED over a sound-folded menu
+    //     (FaMoveMenu; proofs at that function) through the Herald's Horn BoundaryFan digit.
+    int  any_spell_cast_self_plus_counters = 0;
+    bool upkeep_move_self_plus_counters = false;
     // Ilharg, the Raze-Boar (Boars I5a). Two clauses, split on purpose (a Sneak Attack-style card would put
     // without the return):
     //   * attack_put_creature_from_hand: "Whenever [this] attacks, you may put a creature card from your hand
@@ -6473,6 +6484,12 @@ struct CardDefinition
     // into its controller's hand during a turn (net of the card's own play). A WHITELIST, like the Overlord
     // fold's: a param invented tomorrow is NOT audited, and an unaudited card where the fold looks disables it.
     bool hand_gain_audited = false;
+    // FORGOTTEN ANCIENT's S4 reachability gate (SpellEffects.h FaGreatestPowerReaderReachable): true when every
+    // `parameters` key, the template and every keyword are on an audited list of things that can NOT move a
+    // LIBRARY card into the hand or onto a castable zone mid-turn, other than through the routes that gate reads
+    // explicitly (the draw step; a hideaway land's look at four, a walker that reveals or searches CREATURE cards
+    // only). A WHITELIST: an unaudited card anywhere in our zones widens the gate to the whole library (sound).
+    bool library_reach_audited = false;
     bool upkeep_fold_keeper  = false;
     // EVERY MANA COST THIS CARD'S `parameters` CARRY, read MECHANICALLY off the raw JSON at load: each string
     // value made only of mana symbols ({1}{W}, {X}{R}{G}, {B/G}, {S}) under any key -- an activated ability's

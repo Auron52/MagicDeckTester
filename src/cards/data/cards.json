@@ -8582,7 +8582,7 @@
    ],
    "power": 3,
    "toughness": 2,
-   "oracle_text": "When this creature enters, you gain 2 life.\nPersist (When this creature dies, if it had no -1/-1 counters on it, return it to the battlefield under its owner's control with a -1/-1 counter on it.) [Hybrid pips are real either-colour pips. Lifegain via etb_self_lifegain (a CREATURE ETB -- deliberately NOT the land-only etb_lifegain). Persist via the persist param (OnCreatureDies return through MinusCounterReplacement); the Keyword::Persist tag is an inert tag, Suspend/Splice idiom. Known gap, disclosed: the +1/+1 / -1/-1 annihilation SBA (CR 704.5q) is not modelled -- nothing in this deck ever puts +1/+1 counters on a persist body.]",
+   "oracle_text": "When this creature enters, you gain 2 life.\nPersist (When this creature dies, if it had no -1/-1 counters on it, return it to the battlefield under its owner's control with a -1/-1 counter on it.) [Hybrid pips are real either-colour pips. Lifegain via etb_self_lifegain (a CREATURE ETB -- deliberately NOT the land-only etb_lifegain). Persist via the persist param (OnCreatureDies return through MinusCounterReplacement); the Keyword::Persist tag is an inert tag, Suspend/Splice idiom. The +1/+1 / -1/-1 annihilation SBA: modelled wherever +1/+1 counters are put on a body (AnnihilateCounters), Forgotten Ancient's upkeep move included -- a +1/+1 counter moved onto a persisted Finks annihilates its -1/-1 counter, so it can persist again. In goldfish Finks never dies (no blocker, no sweeper, no sacrifice outlet in the Green Stompy list), so it never carries a -1/-1 counter there.]",
    "template": "custom",
    "parameters": {
     "persist": true,
@@ -22112,6 +22112,25 @@
    "template": "custom",
    "parameters": {
     "etb_destroy_artifact_enchantment": true
+   }
+  },
+  {
+   "name": "Forgotten Ancient",
+   "mana_cost": "{3}{G}",
+   "types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Elemental"
+   ],
+   "keywords": [],
+   "power": 0,
+   "toughness": 3,
+   "oracle_text": "Whenever a player casts a spell, you may put a +1/+1 counter on this creature.\nAt the beginning of your upkeep, you may move any number of +1/+1 counters from this creature onto other creatures. [CAST TRIGGER (any_spell_cast_self_plus_counters 1): fired from the shared FireOnCastTriggers at every cast site (executor and rollout in lockstep) for ANY caster -- no controller test, the Spellshock 'a player' scope -- and any spell type; the counter goes on through PutPlusCounters (doubler-aware) and resolves before the spell (the ruling; the engine's inline cast-trigger timing), so an Overwhelming Stampede reads it in its X. Forgotten Ancient is on the stack during its own cast and never sees itself; a PUT onto the battlefield (Garruk's -3, his emblem's search) is not a cast. The 'may' is always taken: a sound dominance (one more counter only raises its power, the total and the max, and its move budget; nothing in the deck penalises power). The this-turn lethal projection credits the counters an ATTACKING Ancient gains from the plan's pre-combat casts (the Herald of Ilharg projection). UPKEEP MOVE (upkeep_move_self_plus_counters): untargeted, chosen as it resolves (ruling), resolved by PerformUpkeepMoveSelfCounters at BOTH upkeep sites, ordered BEFORE Primordial Hydra's doubling (a sound order fold: moved counters get doubled). The distribution is SEARCHED -- the Herald's Horn BoundaryFan digit (mixed radix), decided where the search crosses into the upkeep -- over a sound-folded menu whose proofs are in the code: keep; all onto one Primordial Hydra class; all onto one other creature class of ours only when a greatest-power reader (Overwhelming Stampede) can resolve this turn; the full unfolded split while a Mosswort Bridge of ours holds a hidden card (its total-power threshold breaks the vertex argument). Opponent creatures are never in the search menu (weakly dominated) but are legal for the human. A move removes the counters from the Ancient and PUTS them on the recipient (CR 122.5: PutPlusCounters), which then annihilates +1/+1 against -1/-1 (a persisted Kitchen Finks). Human play: a divide decision (the Ancient first = kept, then every other creature, ours then the opponent's; the reply sums to the counters on it). Nothing deferred: the goldfish opponent casts no spells, so only our casts occur, and the trigger is caster-agnostic anyway.]",
+   "template": "custom",
+   "parameters": {
+    "any_spell_cast_self_plus_counters": 1,
+    "upkeep_move_self_plus_counters": true
    }
   }
 ]
