@@ -10596,6 +10596,28 @@ static void FlickerTierOrder(const GameState& s, int controller, std::vector<int
     if (opts.size() <= 2
         || !heurarm::Flag(heurarm::FLICKER_TIER_ORDER, []{ static const bool e = EnvOn("MTG_FLICKER_TIER_ORDER", true); return e; }()))
     { return; }
+    // PERF 10 AMENDMENT CANDIDATES (A/B only, both DEFAULT OFF; the committed order above stays until the USER rules).
+    // Root cause of the measured regression (d5 b40 +0.150, d3 b20 +0.225, held-out d5 b20 +0.083 turns): the value-kind
+    // sub-order puts a draw wall ahead of (1) an Acidic Slime whose enter destroys an OPPONENT land -- the free-turn
+    // lock's progress (seed 9024 gi 23: the winning line blinks the Slime at T5 and locks; the tier arm's T2 search no
+    // longer sees it) -- and (2) Aether Channeler, whose Bird is clock (seed 9035 gi 34: the winning line makes Birds at
+    // T2 and blinks the Channeler at T3 / T4). The beyond-horizon playout takes opts[0], so it stopped making either.
+    // MV: within a tier, the engine's mana-value order (descending), which put Thragtusk, Slime and Channeler before
+    // the walls. LOCK: the sub-order with the lock-progress Slime first and the Channeler before the walls.
+    static const bool s_mv_env = EnvOn("MTG_FLICKER_TIER_MV"), s_lock_env = EnvOn("MTG_FLICKER_TIER_LOCK");
+    const bool by_mv = heurarm::Flag(heurarm::FLICKER_TIER_MV, s_mv_env);
+    const bool by_lock = !by_mv && heurarm::Flag(heurarm::FLICKER_TIER_LOCK, s_lock_env);
+    int opp_land = -1;   // lazily: does the opponent control a land (a Slime's lock-progress target)?
+    auto opp_has_land = [&]()
+    {
+        if (opp_land < 0)
+        {
+            opp_land = 0;
+            for (const Permanent& p : s.battlefield)
+            { if (p.controller_index != controller && p.card.IsLand()) { opp_land = 1; break; } }
+        }
+        return opp_land != 0;
+    };
     struct K { int band; int tier; int sub; std::size_t pos; int num; };
     std::vector<K> ks;
     ks.reserve(opts.size());
@@ -10610,9 +10632,16 @@ static void FlickerTierOrder(const GameState& s, int controller, std::vector<int
         const bool dirty = q->is_token || !q->counters.empty() || EndStepBlinkHasAttachments(s, *q);   // the engine's `clean`
         const CardDefinition* d = q->def_absent ? nullptr : CardDatabase::Instance().LookupCached(q->card);
         int sub = 3;
-        if (d != nullptr && q->card.IsCreature())
+        if (by_mv) { sub = -q->card.m_mana_cost.ManaValue(); }
+        else if (d != nullptr && q->card.IsCreature())
         {
-            if (d->blink_value_class == 0) { sub = d->params.etb_choose_one ? 1 : 0; }
+            if (by_lock)
+            {
+                sub = 4;
+                if (d->blink_value_class == 0) { sub = d->params.etb_choose_one ? 1 : 2; }
+                else if (d->blink_value_class == 2) { sub = opp_has_land() ? 0 : 3; }
+            }
+            else if (d->blink_value_class == 0) { sub = d->params.etb_choose_one ? 1 : 0; }
             else if (d->blink_value_class == 2) { sub = 2; }
         }
         ks.push_back(K{ dirty ? 2 : 0, dp.FlickerTargetTier(s, controller, *q), sub, bf, o });

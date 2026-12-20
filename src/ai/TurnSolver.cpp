@@ -133539,8 +133539,9 @@ static void Note(const GameState& s, int width, bool overflow)
     if (EnvInt("MTG_ENDSTEP_BLINK_STATS", 0) >= 2)
     {
         std::fprintf(stderr, "[endstep-blink] SEARCHED-FRAME unpinned decision: seed=%llu T%d width=%d nest=%d "
-                     "echo_td=%d bp=%d\n", static_cast<unsigned long long>(s.game_seed), s.turn_number, width,
-                     g_rollout_nest, t_echo_rollout_turn_depth, g_bp_enum_depth);
+                     "echo_td=%d bp=%d job=%s gi=%d trial=%d\n", static_cast<unsigned long long>(s.game_seed),
+                     s.turn_number, width, g_rollout_nest, t_echo_rollout_turn_depth, g_bp_enum_depth,
+                     escstats::t_job ? escstats::t_job : "-", escstats::t_gi, t_in_bottom_trial ? 1 : 0);
     }
 }
 struct Installer

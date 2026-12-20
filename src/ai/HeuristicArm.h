@@ -1285,6 +1285,8 @@ enum Slot : int
     FLICKER_BIRD_CLOCK_VENSER,// MTG_FLICKER_BIRD_CLOCK_VENSER  Flicker perf 8: the Bird clock restriction one step earlier -- Venser's +2 on an Aether Channeler is not offered when a clean draw wall is a legal +2 target, the bounce cannot be admitted at the end step and the Bird cannot move the visible clock (with slack for the rest of the turn); the wall dominates (DecisionProvider::VenserPlus2ChannelerDrop). DEFAULT ON (inside MTG_FLICKER_BIRD_CLOCK)
     FLICKER_SLIME_FOLD,       // MTG_FLICKER_SLIME_FOLD  Flicker perf 9: an END-STEP blink of a clean Acidic Slime (blink_value_class 2) whose enter trigger has NO opponent target (it must hit one of our mana-only lands / Karoos, or an own indestructible no-op) takes Birds' LOW tier (DecisionProvider::FlickerTargetTier: offered only when its exile pays and no tier-1 target is; the USER tier rule), is dropped when no exile watcher of ours pays for it (dominated by declining) and, at the last blink ordinal, when a clean never-worse creature target that gives the same exile counter is offered (dominated by it). DEFAULT ON (MTG_UNPRUNE=flickertier restores). SpellEffects.h FlickerSlimeNoTargetKind
     FLICKER_TIER_ORDER,       // MTG_FLICKER_TIER_ORDER  Flicker perf 9, USER 2026-12-20 item 8 ("It should be searched and then pruned as we have been working on"): the END-STEP blink option ORDER (the in-window branch order and the beyond-horizon playout's front) follows the provider's dominance tiers -- FlickerTargetTier ascending, within a tier own-benefit enter (a wall, Thragtusk) before a modal enter (Aether Channeler) before a land/artifact/enchantment destroy (Acidic Slime) before the rest -- instead of mana value descending. Clean permanents before DECLINE, tokens / counters / attachments after it, as before. ORDER ONLY (every option stays a searched rank). DEFAULT ON; =0 restores the mana-value order. DecisionProvider::EndStepBlinkOptions
+    FLICKER_TIER_MV,          // MTG_FLICKER_TIER_MV  Flicker perf 10, AMENDMENT CANDIDATE for the USER's tier order (item 8), A/B only, DEFAULT OFF: within one dominance tier the end-step blink options keep the engine's MANA-VALUE order (descending; battlefield order on ties) instead of perf 9's value-kind sub-order. The tiers themselves (FlickerTargetTier ascending) still decide first. Perf 10 root cause: the sub-order put the draw walls ahead of Acidic Slime's land destroy (lock progress -> free turns; seed 9024 gi23) and Aether Channeler's Bird (clock; seed 9035 gi34), so the beyond-horizon playout front made neither. DecisionProviders.cpp FlickerTierOrder
+    FLICKER_TIER_LOCK,        // MTG_FLICKER_TIER_LOCK  Flicker perf 10, AMENDMENT CANDIDATE (A/B only, DEFAULT OFF; ignored when MTG_FLICKER_TIER_MV is on): perf 9's within-tier sub-order with two moves -- an Acidic Slime whose enter can destroy an OPPONENT land (the free-turn lock's progress) first, then Aether Channeler (its Bird is clock), then the own-benefit draws (walls, Thragtusk), then the rest. DecisionProviders.cpp FlickerTierOrder
     COUNT
 };
 
@@ -2514,6 +2516,8 @@ inline const char* Name(int slot)
         "MTG_FLICKER_BIRD_CLOCK_VENSER",
         "MTG_FLICKER_SLIME_FOLD",
         "MTG_FLICKER_TIER_ORDER",
+        "MTG_FLICKER_TIER_MV",
+        "MTG_FLICKER_TIER_LOCK",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).
