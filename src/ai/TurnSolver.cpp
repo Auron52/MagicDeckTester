@@ -121900,6 +121900,30 @@ static bool HornUncoveredPending(const GameState& state)
     }
     return false;
 }
+// THE NEXT UPKEEP's TUTOR-TO-TOP WINDOW (GameEngine::UpkeepTutorOptions): a tutor-to-top instant in our hand or a
+// Sterling Grove-style activated tutor of ours on the battlefield, and the state's pin does not already cover that
+// upkeep. The BoundaryFan's tutor digit and the executor's crossing node (ChooseRealCrossingUpkeepTutor) share this
+// test. Same scope as the Horn digit (beyond the horizon the hold default is the permitted playout policy; at a
+// constant-leaf edge a deeper pass searches the crossing). The digit's width is learned by the crossing itself
+// (t_upkeep_tutor_width_probe): an upkeep whose menu is only "hold" has width 1 and records nothing.
+static bool UpkeepTutorUncoveredPending(const GameState& pre)
+{
+    if (pre.scripted_upkeep_tutor >= 0 || HumanPlayActive() || t_rollout_narrow || g_bp_enum_depth != 0
+        || EchoEdgeFoldHere(pre)) { return false; }
+    for (const Card& c : pre.ActivePlayer().hand)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        if (d && d->card.IsInstant() && d->params.tutor_to_top) { return true; }
+    }
+    // Sterling Grove's activation shares the window (GameEngine::UpkeepTutorOptions' battlefield half).
+    for (const Permanent& p : pre.battlefield)
+    {
+        if (p.controller_index != pre.active_player_index) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d && d->activated_tutor != nullptr) { return true; }
+    }
+    return false;
+}
 // THE NEXT UPKEEP's LEGEND-RULE KEEP (Boars LK3). A legend rule met in the upkeep -- Marit Lage's Slumber's legendary
 // token beside a living Marit Lage, an Emeria / Defense of the Heart / upkeep put of a legend we already control, an
 // upkeep arrival -- fires before any plan of its turn, so no Plan::legend_keep_turn can decide it; it rides the
@@ -122094,8 +122118,9 @@ public:
     // which records that pin alone, so no other axis may be iterated beside it).
     BoundaryFan(const GameState& pre, bool with_echo, bool stut_only = false,
                 bool reanim_only = false, bool land_only = false, bool face_up_only = false,
-                bool horn_only = false, bool ulk_only = false, bool cl_only = false)
+                bool horn_only = false, bool ulk_only = false, bool cl_only = false, bool tutor_only = false)
     {
+        if (tutor_only) { tutor_ = UpkeepTutorUncoveredPending(pre); return; }
         if (cl_only) { cl_ = CrossingLandUncoveredPending(pre); return; }
         if (ulk_only) { ulk_ = UpkeepLegendUncoveredPending(pre); return; }
         if (horn_only) { horn_ = HornUncoveredPending(pre); return; }
@@ -122140,26 +122165,7 @@ public:
         }
         // The menu is learned at upkeep, after untap and all upkeep triggers. A tutor
         // already pinned by main 1 is covered and must not be decided again in main 2.
-        if (pre.scripted_upkeep_tutor < 0 && !HumanPlayActive() && !t_rollout_narrow
-            && g_bp_enum_depth == 0 && !EchoEdgeFoldHere(pre))
-        {
-            for (const Card& c : pre.ActivePlayer().hand)
-            {
-                const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
-                if (d && d->card.IsInstant() && d->params.tutor_to_top)
-                { tutor_ = true; break; }
-            }
-            // Sterling Grove's activation shares the window (GameEngine::UpkeepTutorOptions' battlefield half).
-            if (!tutor_)
-            {
-                for (const Permanent& p : pre.battlefield)
-                {
-                    if (p.controller_index != pre.active_player_index) { continue; }
-                    const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
-                    if (d && d->activated_tutor != nullptr) { tutor_ = true; break; }
-                }
-            }
-        }
+        tutor_ = UpkeepTutorUncoveredPending(pre);
         // PROFANE TUTOR's fetch (MTG_PROFANE_RESOLVE_FAN): a suspended to-hand tutor arriving at the next upkeep,
         // its fetch not yet covered. Same scope as the tutor-to-top axis above (beyond the horizon -- a narrowed
         // playout, the d0 runner -- and at a constant-leaf edge the provider's front is the permitted policy).
@@ -123331,6 +123337,55 @@ int TurnSolver::ChooseRealCrossingHorn(GameState& state, int depth, int max_turn
         chosen = best_pin;
     }
     if (chosen != -2) { state.scripted_upkeep_horn = static_cast<std::int16_t>(chosen); }
+    return chosen;
+}
+// The next upkeep's TUTOR-TO-TOP crossing node (USER 2026-12-20: "we need to allow tutoring in the upkeep with
+// Sterling Grove if we didn't have extra mana last turn"): the ChooseRealCrossingHorn shape exactly. The committed
+// line records the upkeep tutor pick only when its search crossed into the next upkeep; under a small per-turn
+// budget (every duel) it often did not, and the real upkeep then held unsearched (rank 0) -- an in-window default
+// the search never weighed. Here the executor searches that crossing before it happens: iteratively deepened over
+// the tutor digit's crossings (rank 0 = hold first, so ties keep the hold), the winner left on the state and
+// returned (-2 = nothing to decide: no tutor-to-top instant or activated tutor, a pin already covering the upkeep,
+// or a crossing whose upkeep menu is only "hold"). No prune on "spare mana last turn": every menu entry is offered.
+int TurnSolver::ChooseRealCrossingUpkeepTutor(GameState& state, int depth, int max_turns,
+                                              SearchBudget* budget, bool second_main)
+{
+    if (depth <= 0) { return -2; }
+    BoundaryFan check(state, /*with_echo=*/false, false, false, false, false, false, false, false, /*tutor_only=*/true);
+    if (!check.TutorLive()) { return -2; }
+    RevealLogPause _rlp;
+    TranspositionTable tt;
+    int chosen = -2;
+    // Nothing to decide unless some crossing has a pin: answer that from the crossings alone, before any rollout
+    // (CrossingFanWide, an identity -- the pass-0 loop below would return the same thing after its rollouts).
+    if (CrossingWidthProbeOn(/*last_node=*/false))
+    {
+        BoundaryFan f(state, /*with_echo=*/false, false, false, false, false, false, false, false, /*tutor_only=*/true);
+        if (!(f.TutorLive()) || !CrossingFanWide(f, state, [](BoundaryFan& f) { return f.TutorPin() != -2; }))
+        { return -2; }
+    }
+    for (int sub = 0; sub <= depth - 1; ++sub)
+    {
+        if (sub > 0 && budget != nullptr && (budget->Exhausted() || budget->Overrun())) { break; }
+        CrossingPassCeiling _cpc(budget, sub);   // a pass that will be discarded stops where it becomes discardable
+        BoundaryFan fan(state, /*with_echo=*/false, false, false, false, false, false, false, false, /*tutor_only=*/true);
+        int best_wt = max_turns + 2, best_pin = -2;
+        bool wide = false;
+        while (fan.Next())
+        {
+            GameState ce = state;
+            fan.Stamp(ce);
+            int wt = max_turns + 1;
+            const int cut = best_wt <= max_turns ? best_wt - 1 : max_turns + 1;
+            if (fan.Cross(ce)) { wt = SimulateToEnd(std::move(ce), sub, max_turns, budget, cut, second_main, &tt); }
+            if (fan.TutorPin() != -2) { wide = true; }
+            if (wt < best_wt) { best_wt = wt; best_pin = fan.TutorPin(); }
+        }
+        if (!wide) { return -2; }
+        if (sub > 0 && budget != nullptr && (budget->Exhausted() || budget->Overrun())) { break; }
+        chosen = best_pin;
+    }
+    if (chosen != -2) { state.scripted_upkeep_tutor = static_cast<std::int16_t>(chosen); }
     return chosen;
 }
 std::vector<TurnSolver::Plan> TurnSolver::EnumerateM2HostPlansForTest(const GameState& state)
