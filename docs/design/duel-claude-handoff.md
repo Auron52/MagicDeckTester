@@ -446,3 +446,34 @@ Local docs commits up to here ride the next landing. Cron dc7cbe2c (2-hourly) st
   unbuilt; opponent drafts logs/duel/cast-order/task2-drafts.md: Stompy/Burn already fully ordered, Merfolk 15-position
   draft, Cyclone 19-position draft). Fresh agent continues: build, units, Presence tests, Grove-cast-this-turn at
   position 8, A/B. Land under the lock dies: confirmed by test_enchanted_evening_lock1 (no rules bug).
+
+## Pre-compact checkpoint #7 (2026-12-20 ~11:45 UTC, Sunday; USER: "continue autonomously over Sunday")
+
+**USER rulings today** are all in `docs/design/duel-review-set1-plan.md` ("USER rulings 2026-12-20 (Sunday)"): Q4 own
+Ring/Wave = no (Ring on own permanent only for the sweeper-response combo); Deluge as LTP target = yes when good and we
+can draw it early; Deluge put-back/discard rank = from the opponent's whole committed board (lynchpin weighted, 2-3 turns
+bought, Hinata > Tamanoa example; Heliod Combo calibration); Galadriel hold rule (future); MER3 stays OFF; deal-080 root
+cause = held lands R3-R4 (the T1 shock-dual fetch is legitimate per USER); DUEL-FETCH rule (defer the shock dual when
+colours are covered and not needed simultaneously; 3+ colour decks / Five Colour rarely take basics; goldfish keeps the
+existing doctrine, a separate duel variant saves life; audit every goldfish heuristic for 1v1 premises); Burn B1 (Blood
+then Blaze on one creature only if it is the only / one high-value target with toughness <= 5, else split), B2 yes, B3
+make findable. **Merfolk M1-M3, Cyclone C1-C4, Stompy S1-S2 wait for the USER (Monday)**; drafts with defaults in
+`logs/duel/cast-order/task2-drafts.md`. Local docs commits up to the one carrying this checkpoint ride the next landing.
+
+**Big-box queue (both locks):** land-drop A/B (mtg.ld PID 740973, 189 jobs, `build/scratch/duel/landdrop/ab/out/*.wins`;
+its agent's waiter ba29h9nfk) -> then (flock order, not FIFO) Burn chain 584496 (holds claude_box.lock already), WP-C1
+smoke 677828, threat-tier sided 742325 (`threat-tiers/sided/batch.DONE`, my waiter bypohji0s -> compute EA/MB/EAMB vs
+TTC control), **prebuild2 772842** (`build/scratch/duel/prebuild2/`, builds rs1-wpa, duel-castorder, duel-ee-lockmana,
+duel-kcensus, duel-fetch-defer at -j16, guarded against their lane jobs). Later: cast-order A/B, K census follow-up / K
+A/B, DUEL-FETCH A/B (`build/scratch/duel/fetch-defer/run_ab.sh`), Burn-order A/B. After land-drop reports: replay deal
+080 (M flags) with P1 on.
+
+**Lane (2 jobs x 2 slots):** running WP-B val 613868, WP-C2 build 616306; queued WP-A 619198, Burn tip 675019, WP-C1
+units 677568 (my waiter bdn877xc8 -> fresh WP-C1 agent from `logs/duel/review-set1/wp-c1-handoff.md`, which now carries
+today's Deluge rulings), Terastodon 722367, lockmana 752469, castorder 752884, kcensus 754664, fetch-defer 769223 (my
+waiter bn97thole -> launch a FRESH DUEL-FETCH agent from `logs/duel/fetch-defer/fetch-defer-handoff.md`, branch
+wip/duel-fetch-defer dc7af1bf8 + ca0ccbf94, uncompiled).
+
+**Agents:** cast-order (wip/duel-castorder, ~205K, near handoff), EE lock-mana (wip/duel-ee-lockmana, ~134K), K census
+(wip/duel-kcensus, ~176K), Burn order B1-B3 (wip/duel-burn-order, new), land-drop A/B, WP-A, WP-B, WP-C2, Terastodon
+(all on waiters). DUEL-FETCH agent handed off (above). Cron: 2-hourly 3bdbcd07 (session-only; replaced dc7cbe2c).
