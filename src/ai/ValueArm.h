@@ -140,6 +140,14 @@ struct Arm
     double      esc_fresh_frac    = -2.0;   // <= -1.5 unset => env => 0.5
     int         esc_fresh_floor   = -1;     // -1 unset => env (default ON) | 0 flat | 1 floor: the fresh allowance as a minimum
     double      trust_slack       = -1.0;   // <=0 unset                   (kTrustPathSlack override)
+    // LADDER GATE HIT PRICE, QUALITY-NEUTRAL ARMS (perf 9; only read while MTG_LADDER_GATE_HIT_PRICE is on). Per-job so
+    // the off / on / recovery arms share one pooled batch. gate_hit_mult: the priced start gate (and the priced FIT walk)
+    // admits a pass whose priced estimate fits M x alpha x remaining (<=0 unset => env MTG_LADDER_GATE_HIT_PRICE_MULT
+    // => 1). gate_hit_nowin: while the incumbent line has NO win, the ladder's start gate uses the unpriced estimate
+    // (the off arm's admission), so a priced refusal never strands the decision on the no-line lookahead fallback
+    // (-1 unset => env MTG_LADDER_GATE_HIT_PRICE_NOWIN => off | 0 off | 1 on).
+    double      gate_hit_mult     = -1.0;
+    int         gate_hit_nowin    = -1;
     // GREEDY-WALK CHARGE WEIGHT (MTG_SOLVE_CHARGE_W): visits per charged unit, >=1. NOT a value-leaf
     // setting -- it lives here because this struct is the per-job NUMERIC arm (heurarm::Arm is
     // boolean-only), and the question it answers is a SWEEP: W is the exchange rate between the

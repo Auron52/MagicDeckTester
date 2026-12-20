@@ -136917,6 +136917,19 @@ namespace gatehit
         static const bool env = EnvOn("MTG_LADDER_GATE_HIT_PRICE");
         return heurarm::Flag(heurarm::LADDER_GATE_HIT_PRICE, env) || XDec();
     }
+    // Quality-neutral recovery arms (perf 9, USER 2026-12-20: keep it quality neutral or leave it off). See ValueArm.h.
+    inline double Mult()
+    {
+        static const double env = []{ const char* e = std::getenv("MTG_LADDER_GATE_HIT_PRICE_MULT");
+                                      return (e && *e) ? std::atof(e) : 1.0; }();
+        const double m = (valuearm::t_arm.gate_hit_mult > 0.0) ? valuearm::t_arm.gate_hit_mult : env;
+        return m > 1.0 ? m : 1.0;
+    }
+    inline bool NoWinRaw()
+    {
+        static const bool env = EnvOn("MTG_LADDER_GATE_HIT_PRICE_NOWIN");
+        return valuearm::t_arm.gate_hit_nowin >= 0 ? valuearm::t_arm.gate_hit_nowin != 0 : env;
+    }
     inline thread_local long long t_sum = 0;   // priced hits on this thread so far (monotone; readers take deltas)
     // ...and their stored LEAF counts (perf 9, the FIT walk's records: see the probe record in FullSearchLine).
     inline thread_local long long t_leaf_sum = 0;
@@ -143601,6 +143614,23 @@ TurnSolver::SearchLine TurnSolver::FullSearchLine(const GameState& state, int de
             const double remaining = static_cast<double>(budget->Remaining()) + p18_credit;
             bool fits = g_reserve_value_pass ? (estimate + estimate <= gate_alpha * remaining)
                                              : (estimate <= gate_alpha * remaining);
+            // Quality-neutral recovery arms for the priced gate (default inert: Mult() == 1, NoWinRaw() off).
+            if (!fits && gh_gate)
+            {
+                const double m = gatehit::Mult();
+                if (m > 1.0)
+                {
+                    fits = g_reserve_value_pass ? (estimate + estimate <= m * gate_alpha * remaining)
+                                                : (estimate <= m * gate_alpha * remaining);
+                }
+                if (!fits && gatehit::NoWinRaw() && line.win_turn > max_turns)
+                {
+                    const double rr  = (have_prev2 && c_prev2 > 0)
+                                     ? static_cast<double>(c_prev) / static_cast<double>(c_prev2) : kDefaultGrowth;
+                    const double est = static_cast<double>(c_prev) * rr;
+                    fits = g_reserve_value_pass ? (est + est <= gate_alpha * remaining) : (est <= gate_alpha * remaining);
+                }
+            }
             // _pbc (A/B): a cache price can refuse pass 2 even though the ordinary ladder's raw
             // pass-1 gate admits it and that pass finds an earlier win (Storage Lands 7775087/93).
             // Keep the ladder's admission on a disagreement; the price still informs pass 3 below.
@@ -145221,7 +145251,8 @@ TurnSolver::SearchLine TurnSolver::FullSearchLineHybrid(const GameState& state, 
                 const double fit_alpha = (valuearm::t_arm.esc_fit_alpha > 0.0) ? valuearm::t_arm.esc_fit_alpha
                                        : (valuearm::t_deck_fit_alpha > 0.0) ? valuearm::t_deck_fit_alpha
                                                                             : s_fit_alpha_env;
-                const double gate = kStartGateAlpha * (fit_alpha > 0.0 ? fit_alpha : 1.0) * rem;
+                const double gate = kStartGateAlpha * (fit_alpha > 0.0 ? fit_alpha : 1.0) * rem
+                                  * (gatehit::On() ? gatehit::Mult() : 1.0);   // priced-record recovery arm (inert at 1)
                 dpass = 1;
                 for (int d = dtop; d >= 1; --d)
                 {
