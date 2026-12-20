@@ -348,6 +348,11 @@ PublicView Snapshot(const GameState& s)
             // No definition (unless whitelisted): no triggered, activated or static abilities here. A live twin's
             // definition holds only its conditional statics (WP9).
             q.def_absent = !cross && twin == nullptr;
+            // WP-B item 1 (CR 702.16b): "protection from spells that are one or more colors" (Emrakul) is a static the
+            // other side must see -- its own-turn Force of Vigor may not target it. The projection has no definition,
+            // so it travels as a tag (ProtectedFromSource reads it).
+            if (pd != nullptr && pd->params.protection_from_colored_spells)
+            { q.card.AddKeyword(Keyword::ProtectionFromColoredSpells); }
         }
         // SHROUD (CR 702.18a) as the owner's state computes it -- Lightning Greaves on a creature, Sterling Grove's grant
         // on every other enchantment of its controller (under Enchanted Evening: every permanent, lands included), a

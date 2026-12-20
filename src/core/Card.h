@@ -212,6 +212,11 @@ enum class Keyword
     // VERBATIM (see Jump's note).
     Multikicker,
     Squad,
+    // "Protection from spells that are one or more colors" (Emrakul, the Aeons Torn) as a DUEL PROJECTION carries it
+    // (WP-B item 1, duel review set 1). A real permanent reads CardParams::protection_from_colored_spells off its own
+    // definition; a projection has none (DuelChannel Snapshot), so the snapshot bakes this tag and ProtectedFromSource
+    // reads it. Never in cards.json (KeywordFromString does not map it); set only by the duel snapshot.
+    ProtectionFromColoredSpells,
     // Sentinel: MUST stay last. Keyword ordinals are bit indices into Card::m_keyword_mask (uint64_t).
     KeywordCount_
 };

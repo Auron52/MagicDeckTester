@@ -509,7 +509,7 @@ void ForceMenuOptions(const duelresp::MenuCtx& c, const DecisionProvider& prov, 
     const GameState& own = *c.owner;
     const CardDefinition* force = CardDatabase::Instance().Lookup("Force of Vigor");
     if (force == nullptr) { return; }
-    auto sets = DestroyUpToArtEnchOptions(act, /*controller=*/1, /*n_max=*/2);
+    auto sets = DestroyUpToArtEnchOptions(act, /*controller=*/1, /*n_max=*/2, force->card.m_color_mask);
     if (!c.human)
     {
         prov.DestroyUpToArtEnchTargetOptions(act, /*controller=*/1, sets);

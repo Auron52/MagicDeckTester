@@ -7724,9 +7724,12 @@ inline bool OppHasArtEnchTarget(const GameState& s, int controller)
 // PROTECTION FROM A SOURCE'S COLOURS (duel R2-4; CR 702.16b): can a spell (`is_spell`) or ability of colours
 // `src_colors` (a Card::Bit(Color) mask) NOT target `q`? Reads `q`'s own definition, so it sees a REAL permanent only (a
 // duel projection has none): the duel's two sites that target a side's own real permanents read it (SearchFov,
-// WaveTargetable). Protection from everything counts too (CR 702.16j).
+// WaveTargetable). Protection from everything counts too (CR 702.16j). A projection of a "protection from colored
+// spells" permanent (Emrakul) carries Keyword::ProtectionFromColoredSpells, baked by the duel snapshot, so the OTHER
+// side's own-turn search sees it too (WP-B item 1: Force of Vigor's own-turn cast under Enchanted Evening).
 inline bool ProtectedFromSource(const Permanent& q, std::uint32_t src_colors, bool is_spell)
 {
+    if (is_spell && src_colors != 0 && q.card.HasKeyword(Keyword::ProtectionFromColoredSpells)) { return true; }
     const CardDefinition* d = q.def_absent ? nullptr : CardDatabase::Instance().LookupCached(q.card);
     if (d == nullptr) { return false; }
     if (d->params.protection_from_everything) { return true; }
@@ -24055,11 +24058,19 @@ inline void ResolveCalmingVerse(GameState& state, int controller, const CardDefi
 // no target, a legal "up to" choice). An UNPINNED cast (a rollout leaf, the d0 runner) takes
 // DecisionProvider::DestroyUpToArtEnchPick. The off-turn pitch (clause 1) is NOT modelled (hard cast only): its lock
 // step 7 build is on backup/2026-11-26/ee-analysis-lock (docs/design/enchanted-evening-parked.md).
-inline bool DestroyUpToArtEnchTargetLegal(const GameState& state, int controller, const Permanent& q)
+// PROTECTION (CR 702.16b; WP-B item 1, duel review set 1): `src_colors` is the SPELL's colour mask (Force of Vigor:
+// green). A permanent with protection from those colours, or from coloured spells (Emrakul, the Aeons Torn, also as a
+// duel projection: Keyword::ProtectionFromColoredSpells), is not a legal target -- on every route at once (the own-turn
+// cast, the duel after-cast menu, the unpinned pick and the resolution re-check), since all of them read this predicate.
+// Before this only the duel cycle window (FovTargetClasses) checked it, so under Enchanted Evening the after-cast menu
+// and the own-turn cast could target and destroy Emrakul.
+inline bool DestroyUpToArtEnchTargetLegal(const GameState& state, int controller, const Permanent& q,
+                                          std::uint32_t src_colors)
 {
     if (!(q.card.HasType(CardType::Artifact) || q.card.IsEnchantment())) { return false; }
     if (PermanentHasShroud(q, state)) { return false; }
     if (OpposingHexproof(state, q, controller)) { return false; }
+    if (ProtectedFromSource(q, src_colors, /*is_spell=*/true)) { return false; }
     return true;
 }
 // CY2 / CL3 (docs/design/duel-threat-tiers-draft.md): THE SPARED-TARGET FOLD, a SOUND identity fold (default ON, no
@@ -24136,7 +24147,8 @@ inline int FoldSparedDestroyTargets(const GameState& state, std::vector<std::vec
     return static_cast<int>(before - options.size());
 }
 // Every option (battlefield indices; option 0 = the empty set), at most `n_max` targets each.
-inline std::vector<std::vector<int>> DestroyUpToArtEnchOptions(const GameState& state, int controller, int n_max)
+inline std::vector<std::vector<int>> DestroyUpToArtEnchOptions(const GameState& state, int controller, int n_max,
+                                                               std::uint32_t src_colors)
 {
     std::vector<std::vector<int>> classes;
     std::vector<std::uint64_t> keys;
@@ -24145,7 +24157,7 @@ inline std::vector<std::vector<int>> DestroyUpToArtEnchOptions(const GameState& 
     for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
     {
         const Permanent& q = state.battlefield[static_cast<std::size_t>(i)];
-        if (!DestroyUpToArtEnchTargetLegal(state, controller, q)) { continue; }
+        if (!DestroyUpToArtEnchTargetLegal(state, controller, q, src_colors)) { continue; }
         std::uint64_t k = 0;
         const bool foldable = CastTriggerTargetFoldKey(state, q, k, &linked) && k != 0;
         bool placed = false;
@@ -24253,7 +24265,8 @@ inline void ResolveDestroyUpToArtEnch(GameState& state, int controller, const Ca
     if (!DestroyUpToArtEnchPinTargets(pin, chosen))
     {
         // Unpinned: the provider's beyond-horizon pick over the live options.
-        const std::vector<std::vector<int>> opts = DestroyUpToArtEnchOptions(state, controller, n_max);
+        const std::vector<std::vector<int>> opts
+            = DestroyUpToArtEnchOptions(state, controller, n_max, def.card.m_color_mask);
         int k = ResolveProvider(state).DestroyUpToArtEnchPick(state, controller, opts);
         if (k < 0 || k >= static_cast<int>(opts.size())) { k = 0; }
         for (int bi : opts[static_cast<std::size_t>(k)])
@@ -24284,7 +24297,7 @@ inline void ResolveDestroyUpToArtEnch(GameState& state, int controller, const Ca
         if (std::find(live.begin(), live.end(), num) != live.end()) { continue; }
         for (const Permanent& q : state.battlefield)
         {
-            if (q.card.m_number == num && DestroyUpToArtEnchTargetLegal(state, controller, q))
+            if (q.card.m_number == num && DestroyUpToArtEnchTargetLegal(state, controller, q, def.card.m_color_mask))
             { live.push_back(num); break; }
         }
     }
