@@ -15478,6 +15478,41 @@
    }
   },
   {
+   "name": "Garruk, Caller of Beasts",
+   "mana_cost": "{4}{G}{G}",
+   "types": [
+    "Planeswalker"
+   ],
+   "supertypes": [
+    "Legendary"
+   ],
+   "subtypes": [
+    "Garruk"
+   ],
+   "keywords": [],
+   "oracle_text": "+1: Reveal the top five cards of your library. Put all creature cards revealed this way into your hand and the rest on the bottom of your library in any order.\n−3: You may put a green creature card from your hand onto the battlefield.\n−7: You get an emblem with \"Whenever you cast a creature spell, you may search your library for a creature card, put it onto the battlefield, then shuffle.\" [Enters with loyalty 4; one loyalty ability per turn, usable the turn he lands (breakpoint site 9, post-entry). Vs the passive opponent he is never attacked, so loyalty only moves by his own abilities: the -3 the turn he lands leaves him at 1; the -7 is reachable on his fourth turn after three +1s (4 -> 7) and bins him (7 - 7 = 0). +1 = reveal_top_creatures_to_hand (amount 5): reveal the top five (all, if fewer); every CREATURE card among them goes to hand through EnterHand(Reveal) -- a put into hand, NOT a draw -- which arms the hand-entry breakpoint (site 10), so a revealed creature can be cast the same main by a searched continuation; the rest go to the library bottom. 'Reveal' is inert vs the passive opponent. BOTTOM ORDER: autonomous play bottoms them in reveal order (the Kaboom! convention); human play picks the order (bottom_order). [PARTIAL, PROVISIONAL pending user sign-off: the bottom order is not searched. WHY inert: within the goldfish horizon the order is unobservable -- the earliest +1 is turn 3 with >= 50 library cards (>= 45 above the first bottomed batch), and at most 6 cards a turn (the draw + one +1) plus Mosswort Bridge's hideaway 4 once leave the top, so the first bottomed card cannot reach the top before turn 10, beyond max_turns 8; the -7 emblem's shuffle also erases it. Revisit for a job with max_turns >= 10.] -3 = put_green_creature_from_hand: WHICH card is SEARCHED -- one plan variant per distinct green creature card name in hand (Action::tutor_target; copies are interchangeable, an identity fold); green is read off the card colour, hybrid included (Kitchen Finks qualifies). A PUT, not a cast (PutCreatureCardOntoBattlefield): no cast trigger (the emblem and Forgotten Ancient do not fire); X = 0 for an X creature (a put Primordial Hydra is a 0/0 and dies to the SBA); the body enters through the universal enter cascade (FireEtbWatchers + FireOwnEtbTriggers: Kitchen Finks' lifegain, Indrik Stomphowler's MANDATORY destroy -- whose target is searched exactly as on its cast, one '<name>|DA<n>' variant per target class) and the legend rule (Thrun, Silvos). Summoning sick: the searched site-9 continuation (kActLoyaltyPutContinuation, not gated on a haste Equipment) reaches Lightning Greaves onto it, and Overwhelming Stampede / Rancor cast after the put, in the same main. 'You may': activating and putting nothing is dominated by not activating (3 loyalty for nothing), so it is offered to the human only, as is the -3 with no green creature in hand. -7 = emblem_creature_cast_tutor_put: Player::emblem_creature_cast_tutor (CR 114 -- not a permanent, held for the rest of the game). Whenever we cast a CREATURE spell (FireOnCastTriggers, both worlds) the emblem triggers and resolves BEFORE the creature spell, last among the cast triggers (a creature it puts was not on the battlefield at the cast, so it sees none of it): 'may search' -- the PICK is SEARCHED per cast on the in-plan land-search pin stream (the Karametra shape): every rank of the distinct library creature names, the decline (no search, no shuffle), and an Indrik put per DA<n> target class; the found card is PUT (not cast: no further trigger) through the same enter cascade, then the library is shuffled. A -7 followed by creature casts in the same main is reached by a searched continuation (kActCreatureCastEmblem). A held emblem counts as upside for a duplicate legendary creature cast. Human play: the tutor dialog with every library creature name, the fail-to-find entry and decline. A second emblem is not modelled (a bool): it needs at least ten Garruk turns, beyond the horizon. [PARTIAL, PROVISIONAL pending user sign-off: the fail-to-find (search, put nothing, shuffle) is offered to the human only, the Chord of Calling / Sterling Grove convention. WHY: it differs from the decline only by a shuffle the search evaluates under its own salt, and from a put only by forgoing a free creature.] No other clause deferred.]",
+   "template": "custom",
+   "parameters": {
+    "loyalty_start": 4,
+    "loyalty_abilities": [
+     {
+      "delta": 1,
+      "effect": "reveal_top_creatures_to_hand",
+      "amount": 5
+     },
+     {
+      "delta": -3,
+      "effect": "put_green_creature_from_hand"
+     },
+     {
+      "delta": -7,
+      "effect": "emblem_creature_cast_tutor_put",
+      "amount": 1
+     }
+    ]
+   }
+  },
+  {
    "name": "Liliana of the Dark Realms",
    "mana_cost": "{2}{B}{B}",
    "types": [

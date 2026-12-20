@@ -312,6 +312,10 @@ static_assert(std::is_trivially_copyable_v<Permanent>,
 // field) and THE SIZE DID NOT MOVE -- it and land_entered_this_turn are now 1-bit fields sharing the last byte of
 // the four-bool slot (a plain fifth bool measured 232). Logged for the emblem_team_pump blind spot above.
 // Classification: an EXACT-MATCH field, folded in Build() when true, verbatim emblem_team_pump's reasoning.
+// 232 -> 232 (2026-12-20, Garruk, Caller of Beasts): Player gained `emblem_creature_cast_tutor` (the -7 emblem, a third
+// 1-bit field in the same byte as land_entered_this_turn / swamp_bbbb_emblem; NOT yet measured by a build -- the tripwire
+// below is the check). Classification: EXACT-MATCH, folded in Build() when true (every later creature cast puts a free
+// creature: future-determining), the swamp_bbbb_emblem reasoning.
 static_assert(sizeof(Player) == 232,
               "Player changed size -- fold any new field into dominance::Build() (see the "
               "MAINTENANCE HAZARD note at the top of Dominance.h) before updating this number.");
@@ -1494,6 +1498,9 @@ inline DomSnap Build(const GameState& s, const DecisionProvider& prov,
         // Liliana of the Dark Realms' emblem (each own Swamp taps for {B}{B}{B}{B}): same classification as
         // emblem_team_pump -- a monotone, future-determining designation; folded only when held.
         if (p.swamp_bbbb_emblem) { fold(0x5BBB4ull); }
+        // Garruk, Caller of Beasts' emblem (each creature cast may put a creature from the library): same
+        // classification -- monotone, future-determining; folded only when held.
+        if (p.emblem_creature_cast_tutor) { fold(0x6A7E3ull); }
         fold(static_cast<std::uint64_t>(p.poison_counters));
         // Hollow One cycle/discard-count. NOT folded unconditionally like the counters above: every
         // dig deck (treasure_hunt / auras / dragons) drives this counter nonzero, so an

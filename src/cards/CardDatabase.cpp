@@ -646,7 +646,16 @@ void CardDatabase::LoadFromJson(const std::filesystem::path& path)
                 "equip_grants_shroud", "etb_choose_color", "is_land_aura", "land_aura_extra_mana", "land_aura_produces",
                 "land_aura_host_subtype", "etb_destroy_artifact_enchantment", "pt_equals_devotion_color",
                 "cant_be_countered", "resolve_team_pump_greatest_power", "resolve_team_pump_trample",
-                "any_spell_cast_self_plus_counters", "upkeep_move_self_plus_counters",
+                "any_spell_cast_self_plus_counters", "upkeep_move_self_plus_counters", "loyalty_start",
+            };
+            // `loyalty_abilities` is audited PER EFFECT, never as a key (Garruk, Primal Hunter's -3 draws cards: a library
+            // card into the hand, exactly what the gate guards). Garruk, Caller of Beasts' three, audited 2026-12-20:
+            // the +1 moves only CREATURE cards from the library to the hand (the rest go to the bottom), the -3 puts a
+            // card from the HAND, and the emblem puts only a CREATURE card from the library (then shuffles, after the
+            // draw step) -- none can bring a noncreature reader (Overwhelming Stampede) into reach, and a creature
+            // reader already widens the gate to the whole library (FaGreatestPowerReaderReachable).
+            static const char* const kReachAuditedLoyaltyEffects[] = {
+                "reveal_top_creatures_to_hand", "put_green_creature_from_hand", "emblem_creature_cast_tutor_put",
             };
             static const char* const kReachAuditedTemplates[] = { "custom", "vanilla_creature", "basic_land", "mana_dork" };
             static const char* const kReachBenignKeywords[] = {
@@ -660,7 +669,20 @@ void CardDatabase::LoadFromJson(const std::filesystem::path& path)
             if (ok && entry.contains("parameters") && entry["parameters"].is_object())
             {
                 for (auto it = entry["parameters"].begin(); it != entry["parameters"].end(); ++it)
-                { if (!in(kReachAuditedParams, it.key())) { ok = false; break; } }
+                {
+                    if (it.key() == "loyalty_abilities" && it.value().is_array())
+                    {
+                        for (const json& ab : it.value())
+                        {
+                            const std::string eff = (ab.is_object() && ab.contains("effect") && ab["effect"].is_string())
+                                                  ? ab["effect"].get<std::string>() : std::string{};
+                            if (!in(kReachAuditedLoyaltyEffects, eff)) { ok = false; break; }
+                        }
+                        if (!ok) { break; }
+                        continue;
+                    }
+                    if (!in(kReachAuditedParams, it.key())) { ok = false; break; }
+                }
             }
             if (ok && entry.contains("keywords") && entry["keywords"].is_array())
             {

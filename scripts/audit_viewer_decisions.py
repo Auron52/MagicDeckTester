@@ -2830,6 +2830,15 @@ def expected_for_card(card, deck_cards=None):
         exp.add("target")   # Nissa +1: the land target, asked at resolution over the full legal set
     if "search_swamp_to_hand" in loyalty_effects:
         exp.add("tutor_etb")   # Liliana of the Dark Realms +1: the Swamp pick (PerformLandSearch's prompt)
+    # Garruk, Caller of Beasts (Green Stompy, 2026-12-20): the +1's "rest on the bottom in any order" is the Kaboom!
+    # `bottom_order` loop (g_play_top_chooser, LookKind::BottomPick; asked only with two or more non-creatures); the -3's
+    # put card rides main_phase plan variants (one per green creature name + the human's "put nothing"); the -7 emblem's
+    # creature pick is the `tutor_etb` dialog at each creature cast (ResolveCreatureCastTutorEmblem: every library
+    # creature name, the fail-to-find entry, -1 = decline).
+    if "reveal_top_creatures_to_hand" in loyalty_effects:
+        exp.add("bottom_order")
+    if "emblem_creature_cast_tutor_put" in loyalty_effects:
+        exp.add("tutor_etb")
     # X spells: {X} in the mana cost -> chosen_x plan variant (rides main_phase)
     if "{X}" in (card.get("mana_cost") or ""):
         exp.add("main_phase")
@@ -2961,7 +2970,7 @@ def modeled_tokens(card):
             or p.get("tutor_to_battlefield_single") or p.get("tutor_land_to_battlefield") \
             or p.get("look_top_put_creature_count", 0) > 0 \
             or p.get("tooth_and_nail") or p.get("finale_of_devastation") \
-            or any(a.get("effect") in {"fetch_forests_tapped", "search_swamp_to_hand"}
+            or any(a.get("effect") in {"fetch_forests_tapped", "search_swamp_to_hand", "emblem_creature_cast_tutor_put"}
                    for a in p.get("loyalty_abilities", [])):
         t.add("search")   # Nissa -8: the COUNT of Forests rides main_phase plan variants (chosen_x)
     # Natural Order's "sacrifice a green creature" additional cost is a modeled plan-variant

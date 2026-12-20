@@ -6338,7 +6338,8 @@ try
         if (!w) { return {}; }
         return { w->card.m_number, w->card.m_name.str(), w->loyalty_activated_this_turn };
     };
-    auto log_loyalty_if_fired = [&](const WalkerBefore& b, int ability_index, int chosen_x = 0)
+    auto log_loyalty_if_fired = [&](const WalkerBefore& b, int ability_index, int chosen_x = 0,
+                                    const std::string& pick = std::string())
     {
         if (!m_logger || b.number == 0 || b.was_active) { return; }
         const Permanent* after = find_walker(b.number, "");
@@ -6353,6 +6354,7 @@ try
             const auto& lab = d->params.loyalty_abilities[ability_index];
             if (lab.effect == "swamps_pump_or_shrink_target" || lab.effect == "search_swamp_to_hand")
             { text += LoyaltyChoiceSuffix(lab, chosen_x); }
+            text += LoyaltyPutPickSuffix(lab, pick);   // Garruk, Caller of Beasts -3's put card (empty elsewhere)
         }
         text += after ? " (loyalty now " + std::to_string(after->loyalty) + ")"
                       : " (loyalty 0 -> graveyard)";
@@ -9556,7 +9558,7 @@ try
             const PaidExileCastScope chandra_host(&chandra_cast);
             ApplyLoyaltyAbility(state, state.active_player_index, a.sac_source_id, a.loyalty_ability,
                                 a.enchant_target, a.tutor_target, a.ponder_keep == 1, a.chosen_x - 1);
-            log_loyalty_if_fired(b, a.loyalty_ability, a.chosen_x);
+            log_loyalty_if_fired(b, a.loyalty_ability, a.chosen_x, a.tutor_target.str());
         }
         else if (a.kind == Action::Kind::GarthActivate)
         {

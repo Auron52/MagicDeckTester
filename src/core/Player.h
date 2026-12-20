@@ -159,6 +159,14 @@ struct Player
     // 1-bit fields sharing one byte the size stays 224 (Dominance.h's tripwire). Folded into the state
     // keys only when true -> byte-identical for every deck with no such emblem.
     bool swamp_bbbb_emblem         : 1 = false;
+    // EMBLEM "Whenever you cast a creature spell, you may search your library for a creature card, put it onto the
+    // battlefield, then shuffle." (CR 114; Garruk, Caller of Beasts -7, Green Stompy 2026-12-20). Gained once, never
+    // reset, never lost (the swamp_bbbb_emblem shape). Read by FireOnCastTriggers (ResolveCreatureCastTutorEmblem).
+    // A BOOL, not a count: a SECOND emblem needs Garruk to survive a -7 (loyalty >= 8 first, i.e. four +1s from 4) and
+    // then six more +1s -- at least ten Garruk turns, beyond any goldfish horizon (max_turns 8) -- so the second trigger
+    // is unreachable (disclosed in the card note). A third 1-bit field in the byte the two above share, so
+    // sizeof(Player) stays 232 (Dominance.h's tripwire). Folded into the state keys only when true.
+    bool emblem_creature_cast_tutor : 1 = false;
     // EMBLEMS granting "Creatures you control get +1/+1" (CR 114; Gideon, Ally of Zendikar -4).
     // Held as a COUNT of stacked emblems rather than a bool: two Gideons each ultimating give
     // +2/+2, and CR 114.3 makes an emblem a permanent-for-the-rest-of-the-game object with no

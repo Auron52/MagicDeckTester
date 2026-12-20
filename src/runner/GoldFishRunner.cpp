@@ -2195,6 +2195,10 @@ void GoldFishRunner::StampDeckTraits(GameState& state, const Decklist& deck)
                 if (d->params.land_search_count > 0)       { land_search = true; }
                 if (d->params.etb_destroy_nonbasic_land_optional) { land_search = true; }   // White Orchid Phantom's basic search
                 if (d->params.etb_exile_library_lands_set_base_pt) { land_search = true; }   // Trench Gorger's exile search (the in-plan pin fan)
+                // Garruk, Caller of Beasts' -7 emblem: its creature-cast search rides the in-plan land-search pin
+                // stream (ResolveCreatureCastTutorEmblem), so the in-plan pin fan must stay open for the deck.
+                for (const auto& lab : d->params.loyalty_abilities)
+                { if (lab.effect == "emblem_creature_cast_tutor_put") { land_search = true; } }
                 if (!d->params.draw_on_other_subtype_enter.empty()) { subtype_enter_draw = true; }
                 if (d->params.reconfigure_cost.has_value())   { reconfigure = true; }
                 if (d->params.equip_grants_double_strike)     { equip_ds_grant = true; }

@@ -9119,6 +9119,8 @@ inline int AscensionCopyTriggersAtCast(const GameState& state, const CardDefinit
     return n;
 }
 
+// Garruk, Caller of Beasts' -7 emblem trigger (defined beside Indrik Stomphowler's resolver, whose pin it reads).
+inline void ResolveCreatureCastTutorEmblem(GameState& state, int active);
 inline void FireOnCastTriggers(GameState& state, const CardDefinition& cast_def, int mana_spent,
                               int* ascension_copies = nullptr)
 {
@@ -9623,6 +9625,23 @@ inline void FireOnCastTriggers(GameState& state, const CardDefinition& cast_def,
     // Extort (Crypt Ghast): each instance's optional {W/B} drain, in battlefield order (identical triggers: the order
     // among them is inert). After the other cast triggers; no list holds extort beside an ordered cast trigger.
     for (const CardDefinition* ed : extorts) { ResolveExtortTrigger(state, active, *ed, cast_def); }
+    // GARRUK, CALLER OF BEASTS' EMBLEM (Player::emblem_creature_cast_tutor): "Whenever you cast a creature spell, you may
+    // search your library for a creature card, put it onto the battlefield, then shuffle." It triggers on the CAST and
+    // resolves above the spell, so the found creature enters BEFORE the cast one. LAST among the cast triggers, after
+    // the battlefield walk above has taken its snapshot: a creature this trigger puts was not on the battlefield when
+    // the spell was cast, so it must not see the cast (a put Forgotten Ancient gets no counter from it, a put Karametra
+    // no search). The order among the cast triggers is the controller's (CR 603.3b); against the other own cast
+    // triggers in this list (Forgotten Ancient's counter) the two commute, so the fixed order is an identity. A put
+    // is not a cast: the found creature triggers nothing here. Every cast site calls FireOnCastTriggers (both worlds).
+    if (cast_def.card.IsCreature() && state.players[active].emblem_creature_cast_tutor)
+    {
+        {
+            NoncombatTriggerScope emblem_resolution(state);
+            ResolveCreatureCastTutorEmblem(state, active);
+        }
+        FlushNoncombatTriggersAtPriorityBoundary(state);
+        if (SelfHasLostUnderModel(state)) { return; }
+    }
     // Every cast trigger above has resolved (they sit above the spell); the draw triggers of any card
     // one of them drew (Parun, Kor Spiritdancer, Sram) resolve now, still before the spell -- the Niv
     // loop. One bool test for every deck without it. Shared by every cast site in both worlds.
@@ -20049,6 +20068,14 @@ inline std::string LoyaltyAbilityText(const CardParams::LoyaltyAbilityParam& ab)
         ab.effect == "swamps_pump_or_shrink_target"
                                                ? "target creature gets +X/+X or -X/-X (X = Swamps you control)" :
         ab.effect == "emblem_swamps_tap_bbbb"  ? "emblem: Swamps you control tap for {B}{B}{B}{B}" :
+        ab.effect == "reveal_top_creatures_to_hand"
+                                               ? ("reveal the top " + std::to_string(ab.amount)
+                                                  + "; creature cards to your hand, the rest on the bottom") :
+        ab.effect == "put_green_creature_from_hand"
+                                               ? "put a green creature card from your hand onto the battlefield" :
+        ab.effect == "emblem_creature_cast_tutor_put"
+                                               ? "emblem: whenever you cast a creature spell, search for a creature card "
+                                                 "and put it onto the battlefield" :
         ab.effect == "exile_all_opponent_artifacts_creatures"
                                                ? ("at " + std::to_string(ab.amount)
                                                   + "+ life over starting: exile Ajani and your opponents' artifacts and creatures") :
@@ -20074,6 +20101,18 @@ inline std::string LoyaltySummaryChoiceSuffix(const CardParams::LoyaltyAbilityPa
     { return LoyaltyChoiceSuffix(ab, chosen_x); }
     return " (" + std::to_string(chosen_x - 1) + ")";
 }
+// Garruk, Caller of Beasts -3's searched PUT CARD (Action::tutor_target: "<name>" or "<name>|DA<n>", the second form
+// pinning a put Indrik Stomphowler's mandatory destroy on permanent #n). Part of the viewer's decision description,
+// the plan summary and the game log, so the dedup cannot fold two put cards onto one. Empty for every other ability.
+inline std::string LoyaltyPutPickSuffix(const CardParams::LoyaltyAbilityParam& ab, const std::string& pick)
+{
+    if (ab.effect != "put_green_creature_from_hand") { return std::string(); }
+    if (pick.empty()) { return " -- put nothing"; }
+    const std::size_t bar = pick.find('|');
+    if (bar == std::string::npos) { return " -- put " + pick; }
+    const std::string num = bar + 3 <= pick.size() ? pick.substr(bar + 3) : std::string();
+    return " -- put " + pick.substr(0, bar) + " (its enter trigger destroys #" + num + ")";
+}
 
 // "<walker>: <printed ability>", or the bare walker name when the index is out of range (a
 // stranded action). Used by both plan-summary writers.
@@ -20093,6 +20132,46 @@ inline void ResolveUntapLandAnimate(GameState& s, int controller, int target_num
 inline int  ResolveFetchForestsTapped(GameState& s, int controller, int count);
 inline int  GreatestPowerAmongOwnCreatures(const GameState& s, int controller);
 inline int  SweepZeroToughnessSba(GameState& state, const char* why);   // defined below (default arg there)
+inline void EnforceLegendRule(GameState& state, int controller_index);   // defined below
+// THE ENTER BODY of a creature CARD put onto the battlefield by an effect, NOT cast -- Garruk, Caller of Beasts' -3 (from
+// the hand) and his -7 emblem (from the library); the caller has already taken `raw` out of its zone. ApplyPutFromHand's
+// body (Stoneforge / Soulstoke) without the source riders: the DB card under the zone card's per-copy number, summoning
+// sick, the universal enter cascade (FireEtbWatchers, then FireOwnEtbTriggers), the legend rule (Thrun / Silvos), and
+// the zero-toughness sweep (an X creature put this way has X = 0, CR 107.3m: a put Primordial Hydra is a 0/0 and dies).
+// Not a cast, so no cast trigger fires (Forgotten Ancient, the emblem itself). `etb_pin` reaches FireOwnEtbTriggers only
+// for an entrant whose enter trigger reads this route's searched pin -- Indrik Stomphowler's "DA<n>" destroy target --
+// and every other entrant takes its unpinned default (an empty pin, exactly what ApplyPutFromHand passes).
+inline void PutCreatureCardOntoBattlefield(GameState& state, int controller, Card raw,
+                                           const std::string& source_label, const char* disposition,
+                                           const std::string& etb_pin)
+{
+    const CardDefinition* d = CardDatabase::Instance().LookupCached(raw);
+    Permanent perm;
+    perm.card              = d ? d->card : raw;
+    perm.card.m_number     = raw.m_number;
+    perm.controller_index  = controller;
+    perm.owner_index       = controller;
+    perm.entered_this_turn = true;
+    state.battlefield.push_back(perm);
+    const int slot = static_cast<int>(state.battlefield.size()) - 1;
+    if (RevealVisible())
+    {
+        EmitReveal(state.turn_number, source_label, { raw.m_number }, { raw.m_name.str() }, { raw.m_number }, {},
+                   { disposition });
+    }
+    if (g_play_event_sink && !g_tap_speculating)
+    {
+        EmitPlayEvent(state.turn_number, "ability",
+                      raw.m_name.str() + " -- put onto the battlefield (" + source_label + ")");
+    }
+    FireEtbWatchers(state, controller, slot);
+    const bool legendary = state.battlefield[static_cast<std::size_t>(slot)].card.HasSupertype(Supertype::Legendary);
+    const bool reads_pin = d != nullptr && d->params.etb_destroy_artifact_enchantment;
+    FireOwnEtbTriggers(state, controller, slot, reads_pin ? etb_pin : std::string());
+    // (an enter trigger may have removed a permanent -- `slot` is stale from here on)
+    if (legendary) { EnforceLegendRule(state, controller); }
+    SweepZeroToughnessSba(state, "a put creature");
+}
 // Liliana of the Dark Realms: "the number of Swamps you control" (the Swamp SUBTYPE, read now -- an islandized
 // Swamp is no Swamp) and the +1's search spec ("a Swamp card" to hand, then shuffle).
 inline int CountControlledSwamps(const GameState& s, int controller)
@@ -20579,6 +20658,109 @@ inline void ApplyLoyaltyAbility(GameState& state, int controller, int walker_id,
         {
             EmitPlayEvent(state.turn_number, "ability",
                           d->card.m_name.str() + " -6: emblem -- Swamps you control tap for {B}{B}{B}{B}");
+        }
+    }
+    else if (ab.effect == "reveal_top_creatures_to_hand")
+    {
+        // Garruk, Caller of Beasts +1: "Reveal the top five cards of your library. Put all creature cards revealed this
+        // way into your hand and the rest on the bottom of your library in any order." The top `amount` (all, if
+        // fewer). A put into hand, NOT a draw (no cards_drawn_this_turn, no draw trigger): each creature card enters
+        // through EnterHand(Reveal), which arms the hand-entry breakpoint (site 10) so a revealed creature can be cast
+        // the same main by a searched continuation. "Reveal" is inert vs the passive opponent.
+        // BOTTOM ORDER [PARTIAL, PROVISIONAL]: autonomous play bottoms the rest in REVEAL ORDER (the Kaboom! convention);
+        // human play picks the order (bottom_order, LookKind::BottomPick). Not searched: within the goldfish horizon
+        // the order is unobservable (the first bottomed card cannot reach the top before turn 10; card note).
+        Player& pl = state.players[controller];
+        const int n = std::min<int>(ab.amount, static_cast<int>(pl.library.size()));
+        std::vector<Card> revealed;
+        revealed.reserve(static_cast<std::size_t>(std::max(n, 0)));
+        for (int i = 0; i < n; ++i) { revealed.push_back(pl.library.DrawTop()); }
+        std::vector<bool> creature(revealed.size(), false);
+        for (std::size_t i = 0; i < revealed.size(); ++i)
+        {
+            const CardDefinition* cd = CardDatabase::Instance().LookupCached(revealed[i]);   // library placeholders
+            creature[i] = cd != nullptr ? cd->card.IsCreature() : revealed[i].IsCreature();
+        }
+        if (RevealVisible() && !revealed.empty())
+        {
+            std::vector<int> nums, kept, bottomed;
+            std::vector<std::string> names, disp;
+            for (std::size_t i = 0; i < revealed.size(); ++i)
+            {
+                nums.push_back(revealed[i].m_number);
+                names.push_back(revealed[i].m_name.str());
+                (creature[i] ? kept : bottomed).push_back(revealed[i].m_number);
+                disp.push_back(creature[i] ? "\xE2\x86\x92 hand" : "\xE2\x86\x92 library bottom");
+            }
+            EmitReveal(state.turn_number, d->card.m_name.str() + " +1", nums, names, kept, bottomed, disp);
+        }
+        std::vector<Card> rest;
+        for (std::size_t i = 0; i < revealed.size(); ++i)
+        {
+            if (creature[i]) { EnterHand(state, controller, std::move(revealed[i]), HandEntryReason::Reveal); }
+            else { rest.push_back(std::move(revealed[i])); }
+        }
+        while (!rest.empty())
+        {
+            std::size_t pick = 0;
+            if (g_play_top_chooser && rest.size() > 1)
+            {
+                const TopDisposition td = (*g_play_top_chooser)(state, d->card.m_name.str() + " +1 bottom order", rest,
+                                                                 LookKind::BottomPick);
+                if (!td.top_order.empty() && td.top_order.front() >= 0
+                    && static_cast<std::size_t>(td.top_order.front()) < rest.size())
+                { pick = static_cast<std::size_t>(td.top_order.front()); }
+            }
+            state.players[controller].library.push_back(std::move(rest[pick]));
+            rest.erase(rest.begin() + static_cast<std::ptrdiff_t>(pick));
+        }
+    }
+    else if (ab.effect == "put_green_creature_from_hand")
+    {
+        // Garruk, Caller of Beasts -3: "You may put a green creature card from your hand onto the battlefield." The card
+        // is SEARCHED -- `cast_option` = Action::tutor_target, one plan variant per distinct green creature name in hand
+        // (TurnSolver's loyalty enumerator), "<name>|DA<n>" pinning a put Indrik Stomphowler's mandatory destroy on
+        // permanent #n. Green is read off the DB card (a hybrid {G/W} pip makes Kitchen Finks green). An empty name
+        // (the human's "put nothing", a legal "you may") or a stale one (no such card left in hand) puts nothing: the
+        // loyalty is already paid. A PUT, not a cast (PutCreatureCardOntoBattlefield).
+        const std::size_t bar = cast_option.find('|');
+        const std::string put_name = cast_option.substr(0, bar);
+        const std::string etb_pin = bar == std::string::npos ? std::string() : cast_option.substr(bar + 1);
+        Player& pl = state.players[controller];
+        int hi = -1;
+        for (int h = 0; !put_name.empty() && h < static_cast<int>(pl.hand.size()); ++h)
+        {
+            const Card& hc = pl.hand[static_cast<std::size_t>(h)];
+            if (hc.m_is_staged || hc.m_name != put_name) { continue; }
+            const CardDefinition* hd = CardDatabase::Instance().LookupCached(hc);
+            if (hd == nullptr || !hd->card.IsCreature() || !hd->card.HasColor(Color::Green)) { continue; }
+            hi = h;
+            break;
+        }
+        if (hi < 0)
+        {
+            if (g_play_event_sink && !g_tap_speculating)
+            { EmitPlayEvent(state.turn_number, "ability", d->card.m_name.str() + " -3: puts nothing"); }
+        }
+        else
+        {
+            Card raw = pl.hand[static_cast<std::size_t>(hi)];
+            pl.hand.erase(pl.hand.begin() + hi);
+            PutCreatureCardOntoBattlefield(state, controller, std::move(raw), d->card.m_name.str() + " -3",
+                                           "\xE2\x86\x92 battlefield (from hand)", etb_pin);
+        }
+    }
+    else if (ab.effect == "emblem_creature_cast_tutor_put")
+    {
+        // Garruk, Caller of Beasts -7: "You get an emblem with 'Whenever you cast a creature spell, you may search your
+        // library for a creature card, put it onto the battlefield, then shuffle.'" Player::emblem_creature_cast_tutor,
+        // read by FireOnCastTriggers (ResolveCreatureCastTutorEmblem). The -7 from exactly 7 bins him (below).
+        state.players[controller].emblem_creature_cast_tutor = true;
+        if (g_play_event_sink && !g_tap_speculating)
+        {
+            EmitPlayEvent(state.turn_number, "ability",
+                          d->card.m_name.str() + " -7: emblem -- whenever you cast a creature spell, you may search "
+                          "for a creature card and put it onto the battlefield");
         }
     }
     else if (ab.effect == "kavu_token")
@@ -25493,6 +25675,146 @@ inline void ResolveEtbDestroyArtEnchMandatory(GameState& state, int controller, 
     std::vector<Permanent> unearth_left;
     DestroyRemoveTogether(state, std::vector<int>{ num }, src_name, gone, unearth_left);
     DestroyFireTogether(state, controller, gone, unearth_left);
+}
+// The searched DA<n> target NUMBERS of one Indrik entry as seen at EMISSION -- ONE rule for every route that searches
+// it: the cast (TurnSolver's INDRIK post-pass), Garruk, Caller of Beasts' -3 put and his emblem's put. One number per
+// identity class of legal target on the battlefield (DestroyUpToArtEnchOptions' options 1..N: folded, ordered by the
+// provider's CastTriggerTargetOrder), emitted only when the board plus the hand offer two or more choices (with one,
+// the unpinned base takes it); then the first copy of each artifact / enchantment card name in `me`'s HAND other than
+// card #exclude_number (the cast Indrik itself), so "cast Rancor, then Indrik destroys it" is findable -- the pin names
+// that card's number, which it keeps on the battlefield; a pin whose card never got there resolves as the base.
+inline std::vector<int> EtbDestroyArtEnchPinNumbers(const GameState& state, int me, int exclude_number)
+{
+    std::vector<int> board;
+    const std::vector<std::vector<int>> opts = DestroyUpToArtEnchOptions(state, me, 1);
+    for (std::size_t o = 1; o < opts.size(); ++o)
+    {
+        if (opts[o].empty()) { continue; }
+        const int num = state.battlefield[static_cast<std::size_t>(opts[o].front())].card.m_number;
+        if (num > 0 && std::find(board.begin(), board.end(), num) == board.end()) { board.push_back(num); }
+    }
+    std::vector<int> hand;
+    std::vector<InternedName> names;
+    for (const Card& hc : state.players[static_cast<std::size_t>(me)].hand)
+    {
+        if (hc.m_number <= 0 || hc.m_number == exclude_number) { continue; }
+        const CardDefinition* hd = CardDatabase::Instance().LookupCached(hc);   // hand cards: read the def
+        if (hd == nullptr || hd->card.IsLand()) { continue; }
+        if (!(hd->card.HasType(CardType::Artifact) || hd->card.IsEnchantment())) { continue; }
+        if (std::find(names.begin(), names.end(), hc.m_name) != names.end()) { continue; }
+        names.push_back(hc.m_name);
+        hand.push_back(hc.m_number);
+    }
+    std::vector<int> out;
+    if (board.size() + hand.size() >= 2) { out = board; }
+    out.insert(out.end(), hand.begin(), hand.end());
+    return out;
+}
+
+// ---- GARRUK, CALLER OF BEASTS' EMBLEM (Green Stompy, 2026-12-20) -----------------------------------------------------
+// "Whenever you cast a creature spell, you may search your library for a creature card, put it onto the battlefield,
+// then shuffle." Fired from FireOnCastTriggers (every cast site, both worlds), once per creature spell we cast.
+// THE PICK IS SEARCHED (NO-GREEDY) on the IN-PLAN land-search pin stream (Plan::land_search_pins, consumed through
+// ConsumeScriptedLandSearchPin: one ordinal per trigger, in cast order -- the Karametra shape; TurnSolver's in-plan pin
+// fan sizes one ordinal per creature cast while the emblem is held). A pin value means:
+//   -1 (unpinned, or past the list)  the provider's front, rank 0 -- the base plan, a rollout leaf, the d0 runner;
+//   0 .. kLandSearchPinMask - 1      rank r of the DISTINCT library creature names (RankedTutorCandidates) AT
+//                                    RESOLUTION, clamped to the last (a duplicate, never a whiff). The fan offers every
+//                                    rank at every ordinal, so every name is reachable whatever an earlier trigger's
+//                                    shuffle did to the order;
+//   kLandSearchPinMask               DECLINE: no search, no shuffle;
+//   GarrukEmblemIndrikPin(n)         put an Indrik Stomphowler with its MANDATORY destroy pinned on permanent #n
+//                                    ("DA<n>", the cast's own axis -- TODO 3): name-independent, so a shuffle cannot move
+//                                    it onto another card; with no Indrik left in the library it resolves as the front.
+// [PARTIAL, PROVISIONAL] the FAIL-TO-FIND (search, put nothing, shuffle) is offered to the HUMAN only (the Chord of
+// Calling / Sterling Grove convention): it differs from the decline only by a shuffle the search evaluates under its
+// own salt. HUMAN PLAY: the tutor dialog over every distinct library creature name, the fail-to-find entry, and -1 =
+// decline; a put Indrik's target is the board click at its enter trigger.
+inline constexpr const char* kGarrukEmblemFailToFind = "(search: find nothing, then shuffle)";
+// The emblem's source label (viewer decision source, play events): names the card, so the viewer audit attributes it.
+inline constexpr const char* kGarrukEmblemSource = "Garruk, Caller of Beasts emblem";
+inline int GarrukEmblemIndrikPin(int target_number) { return target_number << kLandSearchPinBits; }
+inline int GarrukEmblemIndrikPinTarget(int pin) { return pin > kLandSearchPinMask ? (pin >> kLandSearchPinBits) : 0; }
+// The emblem's search spec: any creature card, put onto the battlefield, "you may", then shuffle. The provider's
+// TutorCandidates over it lists the distinct library creature names (GenericProvider: library order).
+inline const CardParams& GarrukEmblemTutorSpec()
+{
+    static const CardParams spec = []
+    {
+        CardParams p;
+        p.tutor_types                 = { "Creature" };
+        p.tutor_to_battlefield_single = true;
+        p.tutor_optional              = true;
+        p.tutor_shuffle_after         = true;
+        return p;
+    }();
+    return spec;
+}
+// The distinct library creature names the emblem can find, in the provider's rank order.
+inline std::vector<std::string> GarrukEmblemCandidates(const GameState& state, int controller)
+{
+    std::vector<std::string> uniq;
+    for (std::string& c : RankedTutorCandidates(ResolveProvider(state), state, controller, GarrukEmblemTutorSpec()))
+    { if (std::find(uniq.begin(), uniq.end(), c) == uniq.end()) { uniq.push_back(std::move(c)); } }
+    return uniq;
+}
+inline void ResolveCreatureCastTutorEmblem(GameState& state, int active)
+{
+    const int pin = ConsumeScriptedLandSearchPin();
+    g_in_plan_ls_last = -1;   // not a land search: the put-bounce fold's ordinal witness records nothing for it
+    auto declined = [&]()
+    {
+        if (g_play_event_sink && !g_tap_speculating)
+        { EmitPlayEvent(state.turn_number, "trigger", std::string(kGarrukEmblemSource) + ": declines to search"); }
+    };
+    if (pin == kLandSearchPinMask) { declined(); return; }
+    const std::vector<std::string> uniq = GarrukEmblemCandidates(state, active);
+    std::string pick, etb_pin;
+    if (g_play_tutor_chooser != nullptr)   // human play: nulled in every search / rollout scope
+    {
+        std::vector<std::string> choices = uniq;
+        choices.push_back(kGarrukEmblemFailToFind);
+        const int heur = uniq.empty() ? static_cast<int>(choices.size()) - 1 : 0;
+        const int c = (*g_play_tutor_chooser)(state, active, kGarrukEmblemSource, choices, heur, std::vector<int>{});
+        if (c < 0 || c >= static_cast<int>(choices.size())) { declined(); return; }
+        if (c == static_cast<int>(choices.size()) - 1)
+        {
+            SearchPutTriggerScope trigger_scope(state);
+            WhiffShuffle(state, active, kGarrukEmblemSource);
+            return;
+        }
+        pick = choices[static_cast<std::size_t>(c)];
+    }
+    else
+    {
+        if (uniq.empty()) { declined(); return; }   // nothing to find; the fail-to-find is human-only (above)
+        if (const int da = GarrukEmblemIndrikPinTarget(pin); da > 0)
+        {
+            for (const std::string& nm : uniq)
+            {
+                const CardDefinition* nd = CardDatabase::Instance().Lookup(nm);
+                if (nd != nullptr && nd->params.etb_destroy_artifact_enchantment)
+                { pick = nm; etb_pin = EtbDestroyArtEnchPin(da); break; }
+            }
+        }
+        if (pick.empty())
+        {
+            const int r = (pin >= 0 && pin < kLandSearchPinMask) ? pin : 0;
+            pick = uniq[std::min<std::size_t>(static_cast<std::size_t>(r), uniq.size() - 1)];
+        }
+    }
+    Player& ap = state.players[static_cast<std::size_t>(active)];
+    int idx = -1;
+    for (int i = 0; i < static_cast<int>(ap.library.size()); ++i)
+    { if (ap.library[static_cast<std::size_t>(i)].m_name == pick) { idx = i; break; } }
+    // CR 603.3: a put permanent's draw triggers wait for the "then shuffle" (SearchPutTriggerScope).
+    SearchPutTriggerScope trigger_scope(state);
+    if (idx < 0) { WhiffShuffle(state, active, kGarrukEmblemSource); return; }   // unreachable: the list is the library's
+    Card lc = ap.library[static_cast<std::size_t>(idx)];
+    ap.library.erase(ap.library.begin() + idx);
+    PutCreatureCardOntoBattlefield(state, active, std::move(lc), kGarrukEmblemSource,
+                                   "\xE2\x86\x92 battlefield (from library)", etb_pin);
+    ShuffleAfterSearch(state, active);
 }
 
 // "When you cast this spell, creatures you control get +P/+T and gain trample until end of turn" (Decimator of

@@ -2973,6 +2973,10 @@ static bool DuplicateCastHasUpside(const GameState& s, int controller,
     // Kozilek, Butcher of Truth's "When you cast this spell, draw four cards": the same shape -- four cards for the
     // duplicate's cast, kept whatever the legend rule does afterwards.
     if (def.params.cast_trigger_draw > 0) { return true; }
+    // Garruk, Caller of Beasts' emblem (Green Stompy, 2026-12-20; TODO 2): a duplicate legendary CREATURE cast under it
+    // still triggers "search for a creature card, put it onto the battlefield" before the legend rule removes a copy --
+    // a free creature for the cast, never board-null. A player-held emblem, not a permanent, so it is read here.
+    if (s.players[static_cast<std::size_t>(controller)].emblem_creature_cast_tutor && def.card.IsCreature()) { return true; }
     for (const Permanent& p : s.battlefield)
     {
         if (p.controller_index != controller) { continue; }
@@ -57896,6 +57900,7 @@ static void RouteSig(const GameState& s, std::vector<long long>& v)
         v.push_back(p.emblem_spell_cast_damage); v.push_back(p.cards_cycled_or_discarded_this_turn); v.push_back(p.has_city_blessing); v.push_back(p.has_enduring_story);
         v.push_back(p.equip_activated_this_turn); v.push_back(p.emblem_team_pump); v.push_back(p.poison_counters);
         v.push_back(p.rad_counters); v.push_back(p.energy_counters); v.push_back(p.swamp_bbbb_emblem);
+        v.push_back(p.emblem_creature_cast_tutor);   // Garruk, Caller of Beasts' emblem
         // Player::land_entered_this_turn, as the ONE part of it no other element here carries (the
         // vanished-land residual -- lands_played_this_turn and each permanent's entered_this_turn are
         // already in the signature). The residual and not the raw bit, so the element is 0 in every

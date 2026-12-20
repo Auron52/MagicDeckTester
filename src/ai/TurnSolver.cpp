@@ -38942,7 +38942,14 @@ enum : uint64_t {
     // Imperious Perfect's token, then the scaled dork (Wellwisher Elves, 2026-12-06): an untapped, able-to-tap scaled
     // mana dork with the number of TOKEN creatures its count includes in bits 40+ -- see CollectActivationKeys.
     kActScaledDorkTokens = 230,
-    kActNativeLandPreparation = 231
+    kActNativeLandPreparation = 231,
+    // Garruk, Caller of Beasts (Green Stompy, 2026-12-20). The -3 PUT a creature (a new Equip host for a haste Equipment, a
+    // new body under Overwhelming Stampede's greatest-power X and Rancor): keyed on the walker having activated this turn,
+    // NOT gated on a haste Equipment (unlike kActLoyaltyTokenContinuation), so "-3, then Stampede" is reachable in the same
+    // main. And the -7 emblem: board-level (the -7 from exactly 7 bins him), present while the emblem is held and a
+    // creature card is in hand -- the emblem's first appearance opens site 9 so a creature cast after the -7 can trigger
+    // it in the same main (CreatureCastEmblemKey).
+    kActLoyaltyPutContinuation = 232, kActCreatureCastEmblem = 233
 };
 inline uint64_t ActKey(int m_number, uint64_t ability)
 { return (static_cast<uint64_t>(static_cast<uint32_t>(m_number)) << 8) | ability; }
@@ -38985,6 +38992,21 @@ static std::optional<uint64_t> SwampEmblemManaKey(const GameState& state, int co
     {
         if (q.controller_index == controller && !q.tapped && q.card.IsLand() && LandHasSubtypeNow(state, q, "Swamp"))
         { return ActKey(0, kActSwampEmblemMana); }
+    }
+    return std::nullopt;
+}
+
+// kActCreatureCastEmblem: present while `controller` holds Garruk, Caller of Beasts' emblem AND has a creature card
+// in hand (a creature cast that would trigger it). Absent for every player without the emblem.
+static std::optional<uint64_t> CreatureCastEmblemKey(const GameState& state, int controller)
+{
+    const Player& pl = state.players[static_cast<std::size_t>(controller)];
+    if (!pl.emblem_creature_cast_tutor) { return std::nullopt; }
+    for (const Card& c : pl.hand)
+    {
+        if (c.m_is_staged) { continue; }
+        const CardDefinition* cd = CardDatabase::Instance().LookupCached(c);
+        if (cd != nullptr && cd->card.IsCreature()) { return ActKey(0, kActCreatureCastEmblem); }
     }
     return std::nullopt;
 }
@@ -39178,6 +39200,11 @@ void CollectActivationKeys(const GameState& state, int ctrl, const Permanent& p,
             if ((ab.effect == "beast_token_33" || ab.effect == "wurm_tokens_per_land")
                 && OwnHasteEquipmentOnBattlefield(state, ctrl))
             { out.push_back(ActKey(num, kActLoyaltyTokenContinuation)); break; }
+            // Garruk, Caller of Beasts: after his activation (the -3's put is what it is for; a +1 / -7 that leaves him
+            // standing yields a spurious key -- an empty continuation, the safe direction). Opens only where the -3's
+            // bit-9 mark arms the site.
+            if (ab.effect == "put_green_creature_from_hand")
+            { out.push_back(ActKey(num, kActLoyaltyPutContinuation)); break; }
         }
     }
 
@@ -39692,6 +39719,7 @@ std::vector<uint64_t> TurnSolver::SnapshotActivatableAbilities(const GameState& 
     }
     if (const auto key = SelfGyCastKey(state, ctrl)) { out.push_back(*key); }
     if (const auto key = SwampEmblemManaKey(state, ctrl)) { out.push_back(*key); }
+    if (const auto key = CreatureCastEmblemKey(state, ctrl)) { out.push_back(*key); }
     // A companion moved from outside the game into hand is a new same-main
     // option. The selected copy keeps its number there; an ordinary main-deck
     // Kaheera or an unselected wish copy never carries this key.
@@ -39815,6 +39843,8 @@ bool TurnSolver::PostEntryActivationPending(const GameState& state,
     if (const auto key = SelfGyCastKey(state, ctrl))
     { if (!std::binary_search(pre_plan_keys.begin(), pre_plan_keys.end(), *key)) { return true; } }
     if (const auto key = SwampEmblemManaKey(state, ctrl))
+    { if (!std::binary_search(pre_plan_keys.begin(), pre_plan_keys.end(), *key)) { return true; } }
+    if (const auto key = CreatureCastEmblemKey(state, ctrl))
     { if (!std::binary_search(pre_plan_keys.begin(), pre_plan_keys.end(), *key)) { return true; } }
     for (const Card& c : state.players[ctrl].hand)
     {
@@ -57101,6 +57131,76 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                     // only (the rollout prices the mana and the walker's death).
                     ev = std::max(1, 3 * DMG * CountControlledSwamps(state, state.active_player_index));
                 }
+                else if (ab.effect == "reveal_top_creatures_to_hand")
+                {
+                    // Garruk, Caller of Beasts +1: the creature cards among the library's top `amount` go to hand (the
+                    // site-10 hand-entry continuation can cast them this main). Ordering score only.
+                    int creatures = 0;
+                    const int top = std::min<int>(ab.amount, static_cast<int>(ap.library.size()));
+                    for (int i = 0; i < top; ++i)
+                    {
+                        const CardDefinition* cd = CardDatabase::Instance().LookupCached(ap.library[static_cast<std::size_t>(i)]);
+                        if (cd != nullptr && cd->card.IsCreature()) { ++creatures; }
+                    }
+                    ev = std::max(1, creatures * DMG);
+                }
+                else if (ab.effect == "put_green_creature_from_hand")
+                {
+                    // Garruk, Caller of Beasts -3 (SpellEffects.h, PutCreatureCardOntoBattlefield): WHICH card is SEARCHED
+                    // -- one action per DISTINCT green creature card name in hand (Action::tutor_target = the name; copies
+                    // are interchangeable hand cards, an exact identity fold). Green off the DB card (a hybrid pip counts).
+                    // INDRIK STOMPHOWLER (TODO 3): its enter destroy is mandatory and searched on every other route, so a
+                    // put Indrik gets the cast's DA<n> variants too ("<name>|DA<n>", EtbDestroyArtEnchPinNumbers -- the
+                    // activation trails the plan's casts, so a hand artifact / enchantment the plan casts is on the
+                    // battlefield when it resolves); the bare name keeps the provider's live-board pick. A put
+                    // Primordial Hydra (X = 0, a 0/0 that dies) is kept: no engine value gate (a provider may prune).
+                    // "You MAY put": activating and putting nothing pays 3 loyalty for no effect, so not activating
+                    // dominates it -- offered to the HUMAN only (the empty-name action, also the human's only -3 with no
+                    // green creature in hand: the ability is legal). Ordering score: the body's power over the attacks it
+                    // will make (summoning sick; Lightning Greaves' site-9 continuation can haste it).
+                    std::vector<InternedName> seen;
+                    for (const Card& hc : ap.hand)
+                    {
+                        if (hc.m_is_staged || std::find(seen.begin(), seen.end(), hc.m_name) != seen.end()) { continue; }
+                        const CardDefinition* hd = CardDatabase::Instance().LookupCached(hc);
+                        if (hd == nullptr || !hd->card.IsCreature() || !hd->card.HasColor(Color::Green)) { continue; }
+                        seen.push_back(hc.m_name);
+                        Action a;
+                        a.kind = Action::Kind::ActivateLoyalty; a.card_name = p.card.m_name;
+                        a.hand_index = -1; a.cost = ManaCost{}; a.sac_source_id = p.card.m_number;
+                        a.loyalty_ability = li; a.tutor_target = hc.m_name.str();
+                        a.eval = std::max(1, std::max(0, hd->card.m_power.value_or(0)) * DMG
+                                             * std::max(0, ExpectedAttacks(state) - 1));
+                        a.is_noncreature = true;
+                        if (hd->params.etb_destroy_artifact_enchantment && !HumanPlayActive()
+                            && (g_search_candidate_enum || g_condemn_root_turn < 0))   // the INDRIK post-pass' space
+                        {
+                            for (int num : EtbDestroyArtEnchPinNumbers(state, state.active_player_index, hc.m_number))
+                            {
+                                Action v = a;
+                                v.tutor_target = hc.m_name.str() + "|" + EtbDestroyArtEnchPin(num);
+                                actions.push_back(std::move(v));
+                            }
+                        }
+                        actions.push_back(std::move(a));
+                    }
+                    if (HumanPlayActive())
+                    {
+                        Action a;
+                        a.kind = Action::Kind::ActivateLoyalty; a.card_name = p.card.m_name;
+                        a.hand_index = -1; a.cost = ManaCost{}; a.sac_source_id = p.card.m_number;
+                        a.loyalty_ability = li; a.eval = 1; a.is_noncreature = true;   // tutor_target "" = put nothing
+                        actions.push_back(std::move(a));
+                    }
+                    continue;
+                }
+                else if (ab.effect == "emblem_creature_cast_tutor_put")
+                {
+                    // Garruk, Caller of Beasts -7: every later creature cast may put a creature from the library (the
+                    // kActCreatureCastEmblem continuation reaches a same-main cast). Ordering score only (the rollout
+                    // prices the puts and the walker's death).
+                    ev = std::max(1, DMG * 8);
+                }
                 else if (ab.effect == "add_red_mana") { ev = ab.amount * DMG; }
                 else if (ab.effect == "emblem_spell_cast_damage") { ev = ab.amount * 3 * DMG; }
                 else if (ab.effect == "damage_target_creature")
@@ -64671,31 +64771,11 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             if (!da_built)
             {
                 const int me = state.active_player_index;
-                std::vector<int> board;
-                const std::vector<std::vector<int>> opts = DestroyUpToArtEnchOptions(state, me, 1);
-                for (std::size_t o = 1; o < opts.size(); ++o)
-                {
-                    if (opts[o].empty()) { continue; }
-                    const int num = state.battlefield[static_cast<std::size_t>(opts[o].front())].card.m_number;
-                    if (num > 0 && std::find(board.begin(), board.end(), num) == board.end()) { board.push_back(num); }
-                }
                 const int cast_num = (actions[i].hand_index >= 0
                                       && actions[i].hand_index < static_cast<int>(state.players[me].hand.size()))
                     ? state.players[me].hand[static_cast<std::size_t>(actions[i].hand_index)].m_number : 0;
-                std::vector<int> hand;
-                std::vector<InternedName> names;
-                for (const Card& hc : state.players[me].hand)
-                {
-                    if (hc.m_number <= 0 || hc.m_number == cast_num) { continue; }
-                    const CardDefinition* hd = CardDatabase::Instance().LookupCached(hc);   // hand cards: read the def
-                    if (hd == nullptr || hd->card.IsLand()) { continue; }
-                    if (!(hd->card.HasType(CardType::Artifact) || hd->card.IsEnchantment())) { continue; }
-                    if (std::find(names.begin(), names.end(), hc.m_name) != names.end()) { continue; }
-                    names.push_back(hc.m_name);
-                    hand.push_back(hc.m_number);
-                }
-                if (board.size() + hand.size() >= 2) { da_nums = board; }
-                da_nums.insert(da_nums.end(), hand.begin(), hand.end());
+                // ONE rule for every Indrik route (the cast here, Garruk's -3 put and his emblem's put).
+                da_nums = EtbDestroyArtEnchPinNumbers(state, me, cast_num);
                 da_built = true;
             }
             for (int num : da_nums)
@@ -98432,6 +98512,8 @@ static std::string PlanSignatureFast(const TurnSolver::Plan& p, bool legacy_best
                 w.Put('t'); w.Int(act.enchant_target);
                 if (act.chosen_x > 0) { w.Put('x'); w.Int(act.chosen_x); }   // Nissa -8's count (0 elsewhere)
                 if (act.ponder_keep >= 0) { w.Put('c'); w.Put(act.tutor_target); w.Put('k'); w.Int(act.ponder_keep); }
+                // Garruk, Caller of Beasts -3's put card (and a put Indrik's DA<n> pin): distinct decisions.
+                else if (!act.tutor_target.empty()) { w.Put('p'); w.Put(act.tutor_target); }
                 w.End(); break;
             case Action::Kind::GarthActivate:
                 w.Begin(kSigM); w.Put("GARTH#"); w.Int(act.sac_source_id); w.Put('#'); w.Put(act.tutor_target);
@@ -105827,7 +105909,9 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCoreOnBoard(const GameState& 
                                   + "a" + std::to_string(act.loyalty_ability)
                                   + "t" + std::to_string(act.enchant_target)
                                   + (act.chosen_x > 0 ? "x" + std::to_string(act.chosen_x) : std::string())
-                                  + (act.ponder_keep >= 0 ? "c" + act.tutor_target.str() + "k" + std::to_string(act.ponder_keep) : std::string())); break;
+                                  + (act.ponder_keep >= 0 ? "c" + act.tutor_target.str() + "k" + std::to_string(act.ponder_keep)
+                                     // Garruk, Caller of Beasts -3's put card: lockstep with PlanSignatureFast.
+                                     : !act.tutor_target.empty() ? "p" + act.tutor_target.str() : std::string())); break;
                 // Garth: which name is a distinct decision (once-per-game each -- core invariant).
                 case Action::Kind::GarthActivate:
                     msf.push_back("GARTH#" + std::to_string(act.sac_source_id)
@@ -108604,8 +108688,16 @@ static int PlanOpensBreakpoint(const GameState& state, const TurnSolver::Plan& p
                 // when it was all five colours) is the same class: a trailing activation that puts cards in hand.
                 // Liliana of the Dark Realms +1 is the same class: the fetched Swamp enters the hand (EnterHand(Tutor)),
                 // so the land drop it makes possible is reached by a searched continuation.
-                if ((eff == "draw_greatest_power" || eff == "regrow_multicolored" || eff == "search_swamp_to_hand")
+                // Garruk, Caller of Beasts +1 is the same class: the revealed creature cards enter the hand
+                // (EnterHand(Reveal)) and are castable this main through a searched continuation.
+                if ((eff == "draw_greatest_power" || eff == "regrow_multicolored" || eff == "search_swamp_to_hand"
+                     || eff == "reveal_top_creatures_to_hand")
                     && BpPutInHandEnabled() && BpHandEntryEnabled()) { mask |= 1 << 10; }
+                // Garruk, Caller of Beasts -3 (kActLoyaltyPutContinuation) and -7 (kActCreatureCastEmblem): the put
+                // body (a Greaves host, a bigger greatest power for Overwhelming Stampede, a Rancor host) and the
+                // emblem's same-main creature casts are reached by a SEARCHED site-9 continuation (TODO 4). Not gated
+                // on a haste Equipment: Stampede and Rancor after the put need no Greaves.
+                if (eff == "put_green_creature_from_hand" || eff == "emblem_creature_cast_tutor_put") { mask |= 1 << 9; }
             }
         }
         // Site 7: a Pod activation with a REAL fetch while a second Pod stands by -- the fetch
@@ -120100,6 +120192,46 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
             if (lazy) { pb_lazy->OpenBlock(all.size()); }
             bool gorger_known = false;          // Trench Gorger's pin values: one menu per node (the state is fixed)
             std::vector<int> gorger_vals;
+            // GARRUK, CALLER OF BEASTS' EMBLEM (ResolveCreatureCastTutorEmblem, SpellEffects.h): while it is held, every
+            // creature CAST in the plan triggers one search on this same in-plan stream (consumed at the end of
+            // FireOnCastTriggers -- the Karametra shape). Its values, one menu per node: every rank 0 .. names-1 of the
+            // distinct library creature names (no width: USER "no widths"; a provider may restrict TutorCandidates), the
+            // DECLINE (kLandSearchPinMask), and -- when an Indrik Stomphowler can be found -- one Indrik put per DA<n>
+            // target class (GarrukEmblemIndrikPin; EtbDestroyArtEnchPinNumbers, TODO 3). Gated on the emblem being held
+            // at the node: a -7 in this plan trails its casts (the casts precede it), and the casts after it are the
+            // kActCreatureCastEmblem continuation's, whose node holds the emblem.
+            const bool emblem_live = state.players[static_cast<std::size_t>(me)].emblem_creature_cast_tutor;
+            bool emblem_known = false;
+            std::vector<int> emblem_vals;
+            auto emblem_values = [&]() -> const std::vector<int>&
+            {
+                if (!emblem_known)
+                {
+                    const std::vector<std::string> names = GarrukEmblemCandidates(state, me);
+                    if (names.empty()) { emblem_vals.push_back(0); }
+                    else
+                    {
+                        const int w = std::min<int>(static_cast<int>(names.size()), kLandSearchPinMask);
+                        for (int i = 0; i < w; ++i) { emblem_vals.push_back(i); }
+                        emblem_vals.push_back(kLandSearchPinMask);   // "you may search": the searched decline
+                        bool indrik = false;
+                        for (const std::string& nm : names)
+                        {
+                            const CardDefinition* nd = CardDatabase::Instance().Lookup(nm);
+                            if (nd != nullptr && nd->params.etb_destroy_artifact_enchantment) { indrik = true; break; }
+                        }
+                        if (indrik)
+                        {
+                            for (int num : EtbDestroyArtEnchPinNumbers(state, me, 0))
+                            { emblem_vals.push_back(GarrukEmblemIndrikPin(num)); }
+                        }
+                        std::sort(emblem_vals.begin(), emblem_vals.end());
+                        emblem_vals.erase(std::unique(emblem_vals.begin(), emblem_vals.end()), emblem_vals.end());
+                    }
+                    emblem_known = true;
+                }
+                return emblem_vals;
+            };
             for (std::size_t pi = 0; pi < all.size(); ++pi)
             {
                 const TurnSolver::Plan& p = all[pi];
@@ -120135,6 +120267,8 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                         n_cast += karametra_sources;
                         union_into(v_cast, values_of(karametra, nullptr, hand_land));
                     }
+                    if (emblem_live && a.kind == Action::Kind::CastFromHand && d->card.IsCreature())
+                    { ++n_cast; union_into(v_cast, emblem_values()); }   // Garruk's emblem (above)
                     if (a.kind == Action::Kind::CastFromHand && d->params.karametra_cast_land_search)
                     { ++karametra_sources; }
                     if (a.kind == Action::Kind::CastFromHand && a.card_name == "Replenish")
@@ -130806,6 +130940,8 @@ static TranspositionTable::Key BuildSimKeyBase(const GameState& state, int max_t
         // Liliana of the Dark Realms' emblem: every own Swamp taps for {B}{B}{B}{B} from now on. Folded only
         // when held -> byte-identical for every deck with no such emblem.
         if (p.swamp_bbbb_emblem) { Fold(k, 0x5BBB4); }
+        // Garruk, Caller of Beasts' emblem: every later creature cast may put a creature. Folded only when held.
+        if (p.emblem_creature_cast_tutor) { Fold(k, 0x6A7E3); }
         // Hollow One cycle/discard-count: identical shape and reasoning again -- future-determining
         // only for a SAME-TURN cast that reads it, gated on the hand actually holding a
         // cost_less_per_cycle_or_discard card AND the count being nonzero, so every deck without
@@ -161535,6 +161671,8 @@ static std::string LineSummaryOfPlan(const TurnSolver::Plan& p, const GameState*
                           && a.loyalty_ability < static_cast<int>(ld->params.loyalty_abilities.size());
             cast_names.push_back(LoyaltyActionLabel(a.card_name.str(), a.loyalty_ability)
                                  + (lin ? LoyaltySummaryChoiceSuffix(ld->params.loyalty_abilities[a.loyalty_ability], a.chosen_x)
+                                          + LoyaltyPutPickSuffix(ld->params.loyalty_abilities[a.loyalty_ability],
+                                                                 a.tutor_target.str())
                                         : (a.chosen_x > 0 ? " (" + std::to_string(a.chosen_x - 1) + ")" : std::string())));
         }
         else if (a.kind == Action::Kind::AttachAllEquipment)
@@ -164300,9 +164438,11 @@ TurnSolver::LineCheck TurnSolver::CheckLineExact(const GameState& state_in, bool
                     // permanent", the only ability of the three walkers that read as source code.)
                     // An "any number" COUNT (Nissa -8, chosen_x = count + 1) is part of the decision, so it
                     // rides the description or the dedup would fold every count onto the first.
+                    // Garruk, Caller of Beasts -3's put card likewise (LoyaltyPutPickSuffix; empty elsewhere).
                     const std::string desc =
                         LoyaltyAbilityText(adef->params.loyalty_abilities[a.loyalty_ability])
-                        + LoyaltyChoiceSuffix(adef->params.loyalty_abilities[a.loyalty_ability], a.chosen_x);
+                        + LoyaltyChoiceSuffix(adef->params.loyalty_abilities[a.loyalty_ability], a.chosen_x)
+                        + LoyaltyPutPickSuffix(adef->params.loyalty_abilities[a.loyalty_ability], a.tutor_target.str());
                     addSub(a.card_name + " " + desc, a.card_name + " ability", desc,
                            a.card_name, "loyalty");
                 }
