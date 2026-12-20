@@ -3894,6 +3894,8 @@ TEST_CASE("native mana preparation: unsafe or coupled tap recipes remain explici
 
 TEST_CASE("native mana preparation: an any-colour land Aura's extra unit banks as one more any-colour unit")
 {
+    // These pin MTG_TRIAD_PREP_LAND_PAYER's ON behaviour (the default); the =0 A/B arm keeps the old refusals.
+    if (!TriadPrepLandPayerEnabled()) { MESSAGE("MTG_TRIAD_PREP_LAND_PAYER=0: skipped"); return; }
     // Fertile Ground: "Whenever enchanted land is tapped for mana, its controller adds an additional one mana of
     // any color." The colour is chosen independently of the host's face, so it is mana allocation (a `wild` unit
     // the payer spends), not a searched branch. Measured: a Triad Jetmir's Garden under two Fertile Grounds was
@@ -3929,8 +3931,38 @@ bool PreparationMenuTaps(const GameState& s, int number)
 }
 }
 
+TEST_CASE("native mana preparation: an Aura'd Forest is payer-owned and pays the colour only its Aura makes")
+{
+    // Forest + Utopia Sprawl (red): {T}: {G}, plus the Aura's {R}. The preparation menu offers no tap of it (its
+    // mana is the payer's), and the payer still reaches the Aura's red from the untapped land: {R}{G} pays, a
+    // second {R} does not, and the host ends tapped with no mana left over.
+    HumanPlaySuppress autonomous;
+    GameState s; s.triad_rules_observable = true; s.phase = Phase::PreCombatMain; s.deck_has_land_aura = true;
+    s.battlefield.push_back(UpkeepPermanent("Forest",1));
+    auto sprawl = UpkeepPermanent("Utopia Sprawl",2);
+    sprawl.aura_attached_to = 1; sprawl.chosen_color = static_cast<int>(Color::Red);
+    s.battlefield.push_back(sprawl);
+    CHECK(CanBankNativePreparationLand(s,1));
+    CHECK(NativePreparationLandPayerOwned(s,1));
+    CHECK_FALSE(PreparationMenuTaps(s,1));
+    GameState red_green = s;
+    ManaCost rg; rg.red = 1; rg.green = 1;
+    CHECK(TapForCostShared(red_green, rg, /*for_creature=*/false, nullptr, true));
+    CHECK(red_green.battlefield[0].tapped);
+    CHECK(red_green.floating_mana.Total() == 0);
+    GameState two_red = s;
+    ManaCost rr; rr.red = 2;
+    CHECK_FALSE(TapForCostShared(two_red, rr, false, nullptr, true));
+    GameState just_red = s;
+    ManaCost r; r.red = 1;
+    CHECK(TapForCostShared(just_red, r, false, nullptr, true));
+    CHECK(just_red.battlefield[0].tapped);
+}
+
 TEST_CASE("native mana preparation: an OPPOSING filter or Omnath does not make our lands searched taps")
 {
+    // These pin MTG_TRIAD_PREP_LAND_PAYER's ON behaviour (the default); the =0 A/B arm keeps the old refusals.
+    if (!TriadPrepLandPayerEnabled()) { MESSAGE("MTG_TRIAD_PREP_LAND_PAYER=0: skipped"); return; }
     // A Triad opponent's Ferrous Lake once kept every one of our lands on the searched Mana menu. A filter is
     // fed from its controller's pool and Omnath reads its controller's unspent green; neither reads ours.
     HumanPlaySuppress autonomous;
@@ -3958,6 +3990,8 @@ TEST_CASE("native mana preparation: an OPPOSING filter or Omnath does not make o
 
 TEST_CASE("native mana preparation: single-face multi-unit and colourless lands bank literally")
 {
+    // These pin MTG_TRIAD_PREP_LAND_PAYER's ON behaviour (the default); the =0 A/B arm keeps the old refusals.
+    if (!TriadPrepLandPayerEnabled()) { MESSAGE("MTG_TRIAD_PREP_LAND_PAYER=0: skipped"); return; }
     HumanPlaySuppress autonomous;
     GameState s; s.triad_rules_observable = true; s.phase = Phase::PreCombatMain;
     s.battlefield.push_back(UpkeepPermanent("Myriad Landscape",1));
@@ -3979,6 +4013,8 @@ int OpposingSpirits(const GameState& s)
 
 TEST_CASE("native mana preparation: Forbidden Orchard is a payer-owned any-colour land in the goldfish")
 {
+    // These pin MTG_TRIAD_PREP_LAND_PAYER's ON behaviour (the default); the =0 A/B arm keeps the old refusals.
+    if (!TriadPrepLandPayerEnabled()) { MESSAGE("MTG_TRIAD_PREP_LAND_PAYER=0: skipped"); return; }
     // USER 2026-12-18: "Yes, orchard should definitely not be searched in goldfishing where it is pure upside."
     // The goldfish opponent's Spirit costs us nothing, so the Orchard leaves the searched Mana menu (five colour
     // branches at every preparation point) and banks like any any-colour land. Its bank is the literal tap, so
@@ -4003,6 +4039,8 @@ TEST_CASE("native mana preparation: Forbidden Orchard is a payer-owned any-colou
 
 TEST_CASE("native mana preparation: Terastodon drains a doomed Forbidden Orchard with its one Spirit")
 {
+    // These pin MTG_TRIAD_PREP_LAND_PAYER's ON behaviour (the default); the =0 A/B arm keeps the old refusals.
+    if (!TriadPrepLandPayerEnabled()) { MESSAGE("MTG_TRIAD_PREP_LAND_PAYER=0: skipped"); return; }
     HumanPlaySuppress autonomous;
     struct TwoVictims : GenericProvider
     { int EtbDestroyK(const GameState&,int,const CardDefinition&) const override { return 2; } } provider;
@@ -4024,6 +4062,8 @@ TEST_CASE("native mana preparation: Terastodon drains a doomed Forbidden Orchard
 
 TEST_CASE("native mana preparation: counter-cost lands are payer-owned and banked only when doomed")
 {
+    // These pin MTG_TRIAD_PREP_LAND_PAYER's ON behaviour (the default); the =0 A/B arm keeps the old refusals.
+    if (!TriadPrepLandPayerEnabled()) { MESSAGE("MTG_TRIAD_PREP_LAND_PAYER=0: skipped"); return; }
     // Vivid Creek: {T}: {U}; {T}, remove a charge counter: any colour. The payer pays that counter at its own
     // tap, so the autonomous preparation offers no searched tap. A SURVIVING land cannot be banked (the flexible
     // unit would have to defer the counter); a doomed one can, since its counters die with it.

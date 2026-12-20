@@ -20261,6 +20261,15 @@ namespace {
 // mode, so every game here is a goldfish; a duel merge must make this return !duelhook::t_orchard_tap.
 inline bool GoldfishOrchardSpiritIsPureUpside() { return true; }
 
+// MTG_TRIAD_PREP_LAND_PAYER (DEFAULT ON; =0 restores the earlier refusals, for A/B only). USER 2026-12-16: "In
+// general, my rule is that we should not be branching on mana. Handling any complexity this brings is the mana
+// solver's job." ON admits, as payer-owned preparation land (off the searched Mana menu): counter-cost faces (Vivid
+// lands, Remote Farm) for the menu test and a doomed land, lands beside an OPPOSING filter / Omnath, a sole {C} or
+// multi-unit face, Forbidden Orchard in the goldfish, and an any-colour extra unit (Fertile Ground). Each is exact in
+// outcome space: in autonomous Triad play the only uses of a preparation tap are paying a preparation spell (the
+// payer pays it) and a doomed land's drain (banked here), so the menu taps only permuted the same mana.
+inline bool TriadPrepLandPayerOn() { static const bool on = EnvOn("MTG_TRIAD_PREP_LAND_PAYER", true); return on; }
+
 struct NativePreparationBank
 {
     TurnSolver::PreTap tap;
@@ -20278,6 +20287,8 @@ static bool DescribeNativePreparationBank(const GameState& state, int number,
                                            HumanPreTapOffer* offer_out = nullptr, bool* offer_set = nullptr)
 {
     if (offer_set != nullptr) { *offer_set = false; }
+    const bool payer = TriadPrepLandPayerOn();
+    counter_costs = counter_costs && payer;
     if (!state.triad_rules_observable || !PrepayWildTrueOn() || !PrepayWildLiteralOn()) { return false; }
     const Permanent* land = nullptr;
     for (const Permanent& p : state.battlefield)
@@ -20289,7 +20300,7 @@ static bool DescribeNativePreparationBank(const GameState& state, int number,
     { return false; }
     const auto* def = CardDatabase::Instance().LookupCached(land->card);
     if (!def || def->tmpl != CardTemplate::BasicLand
-        || (IsForbiddenOrchard(def) && !GoldfishOrchardSpiritIsPureUpside())) { return false; }
+        || (IsForbiddenOrchard(def) && !(payer && GoldfishOrchardSpiritIsPureUpside()))) { return false; }
     const auto& q = def->params;
     if (q.tap_opponent_lifegain || q.tap_mana_damage_each_opponent || q.tap_is_life_payment
         || EffectiveTapSelfDamage(state, *def) || ManaRetentionFor(state, state.active_player_index).Any())
@@ -20306,7 +20317,7 @@ static bool DescribeNativePreparationBank(const GameState& state, int number,
         const auto* d = CardDatabase::Instance().LookupCached(p.card);
         if (!d) { continue; }
         if (d->params.land_tap_damage_each_player) { return false; }
-        if (p.controller_index == state.active_player_index
+        if ((p.controller_index == state.active_player_index || !payer)
             && (d->params.pump_per_unspent_green_mana || d->params.is_filter || d->params.ramp_filter
                 || d->params.any_color_filter))
         { return false; }
@@ -20346,7 +20357,7 @@ static bool DescribeNativePreparationBank(const GameState& state, int number,
         ManaPool units_of_face; units_of_face.Add(static_cast<Color>(mode.tap.color), base.fixed.Total());
         if (!unrestricted(base) || base.producer_number != number || base.fixed.Total() < 1
             || base.fixed != units_of_face) { return false; }
-        if ((base.fixed.Total() > 1 || mode.tap.color == 5) && catalog.modes.size() != 1) { return false; }
+        if ((base.fixed.Total() > 1 || mode.tap.color == 5) && (catalog.modes.size() != 1 || !payer)) { return false; }
         faces |= 1u << mode.tap.color;
         for (std::size_t i = 1; i < mode.outputs.size(); ++i)
         {
@@ -20369,7 +20380,7 @@ static bool DescribeNativePreparationBank(const GameState& state, int number,
                 && out.fixed == none && !out.snow && !out.creature_only && out.required_subtype.empty()
                 && !out.subtype_abilities && !out.spell_min_mv && !out.spell_or_x && !out.chosen_type_only
                 && !out.chosen_type_abilities;
-            if (!any_colour_extra) { return false; }
+            if (!any_colour_extra || !payer) { return false; }
         }
     }
     unsigned offered = 0;
@@ -20407,6 +20418,8 @@ bool CanBankNativePreparationLand(const GameState& state, int source_number)
     NativePreparationBank bank;
     return DescribeNativePreparationBank(state, source_number, bank);
 }
+
+bool TriadPrepLandPayerEnabled() { return TriadPrepLandPayerOn(); }
 
 bool NativePreparationLandPayerOwned(const GameState& state, int source_number, HumanPreTapOffer& offer, bool& offer_set)
 {

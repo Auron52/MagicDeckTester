@@ -1707,6 +1707,8 @@ bool NativePreparationLandPayerOwned(const GameState& state, int source_number);
 // The same answer; `offer` receives HumanPreTapOfferFor(state, source) whenever the test computed it (`offer_set`), so a
 // caller that falls back to the offer for a land that the payer does not own need not build it again.
 bool NativePreparationLandPayerOwned(const GameState& state, int source_number, HumanPreTapOffer& offer, bool& offer_set);
+// MTG_TRIAD_PREP_LAND_PAYER (DEFAULT ON): the wider payer-owned preparation land set above. Tests read it.
+bool TriadPrepLandPayerEnabled();
 
 
 // Intrinsic host modes for a physical targeted land untapper. This is an owned
