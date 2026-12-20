@@ -13,6 +13,7 @@
 #include "duel/DuelChannel.h"
 #include "duel/DuelRunner.h"
 
+#include <algorithm>
 #include <string>
 #include <vector>
 
@@ -241,4 +242,64 @@ TEST_CASE("Duel WP4 (R2-8): a Wave sacrificed to annihilator spends its counters
     SacrificePermanentAt(s, 1, Find(s, wave));
     REQUIRE(Find(s, 5) >= 0);
     CHECK(s.battlefield[static_cast<std::size_t>(Find(s, 5))].controller_index == 0);
+}
+
+// WP-B item 5 (duel review set 1, cyclone audit A2 / P1): the defender's annihilator candidates.
+//  * An Aura of the defender's on one of its lands is its own class and travels as an attachment (the owner's state
+//    says which Aura is on which land; the attacker's projections do not).
+//  * THE AURA-HOST DOMINANCE (sound): a set that sacrifices the enchanted land but not its Aura loses both (CR 704.5m),
+//    so the same set with the Aura in the land's place is never worse -- the land-without-Aura sets are not candidates.
+//    Off when the owner's deck reads a graveyard projection a land card can change.
+//  * The candidate count scales with the defender's budget (complete at unlimited, kSacCap per 100 ms otherwise).
+TEST_CASE("WP-B 5: annihilator sacrifice classes, the Aura-host dominance fold and the budget-scaled cap")
+{
+    LoadCards();
+    CHECK(duel::SacCandidateCap(0) >= (1 << 20));
+    CHECK(duel::SacCandidateCap(30) == duel::kSacCap);
+    CHECK(duel::SacCandidateCap(100) == duel::kSacCap);
+    CHECK(duel::SacCandidateCap(1000) == 10 * duel::kSacCap);
+
+    GameState owner = Fresh();   // the defender's real state (player 0 = the defender)
+    owner.deck_gy_readers = 0;
+    Real(owner, "Forest", 10);
+    Real(owner, "Plains", 11);
+    Real(owner, "Wild Growth", 20).aura_attached_to = 10;
+    GameState s = Fresh();       // the attacker's state: the defender's permanents are projections (controller 1)
+    Body(s, "Attacker", 5, 3, 3);
+    const int pf = duel::kProjBase + 10, pp = duel::kProjBase + 11, pw = duel::kProjBase + 20;
+    Real(s, "Forest", pf, 1);
+    Real(s, "Plains", pp, 1);
+    Body(s, "Wild Growth (opp)", pw, 0, 0, 1).card.m_type_mask = 0;
+    s.battlefield.back().card.AddType(CardType::Enchantment);
+    const duel::SacClasses sc = duel::DefenderSacClasses(s, owner, nullptr);
+    REQUIRE(sc.attach.size() == 1);
+    CHECK(sc.attach[0].aura == pw);
+    CHECK(sc.attach[0].host == pf);
+    CHECK(sc.attach[0].fold);
+    CHECK(sc.classes.size() == 3);   // Plains | the enchanted Forest | the attached Wild Growth: all singletons
+    const std::vector<int> atk{ Find(s, 5) };
+    auto holds = [](const std::vector<int>& v, int x) { return std::find(v.begin(), v.end(), x) != v.end(); };
+    {   // one sacrifice: {Plains} and {Wild Growth}; {Forest} (losing the Forest AND the Wild Growth) is dominated
+        const duel::SacChoice ch = duel::SearchAnnihilator(s, atk, 1, 1, sc.classes, {}, 0, true, nullptr, &sc.attach);
+        CHECK(ch.cands == 2);
+        CHECK_FALSE(holds(ch.sacrifice, pf));
+    }
+    {   // two: {Plains, Wild Growth} and {Forest, Wild Growth}; {Plains, Forest} is dominated
+        const duel::SacChoice ch = duel::SearchAnnihilator(s, atk, 1, 2, sc.classes, {}, 0, true, nullptr, &sc.attach);
+        CHECK(ch.cands == 2);
+        CHECK((!holds(ch.sacrifice, pf) || holds(ch.sacrifice, pw)));
+    }
+    {   // without the attachments (the old call): all three single sacrifices are candidates
+        const duel::SacChoice ch = duel::SearchAnnihilator(s, atk, 1, 1, sc.classes, {}, 0, true, nullptr);
+        CHECK(ch.cands == 3);
+    }
+    {   // a graveyard reader that sees land cards: the dominance is not proven, so no fold (the attachment remains)
+        GameState o2 = owner;
+        o2.deck_gy_readers = GyR_TypeCounts;
+        const duel::SacClasses s2 = duel::DefenderSacClasses(s, o2, nullptr);
+        REQUIRE(s2.attach.size() == 1);
+        CHECK_FALSE(s2.attach[0].fold);
+        const duel::SacChoice ch = duel::SearchAnnihilator(s, atk, 1, 1, s2.classes, {}, 0, true, nullptr, &s2.attach);
+        CHECK(ch.cands == 3);
+    }
 }

@@ -9,6 +9,7 @@
 // never call in here.
 #include "../ai/Blocking.h"
 #include "../core/GameState.h"
+#include <algorithm>
 #include <cstdint>
 #include <functional>
 #include <memory>
@@ -416,7 +417,46 @@ std::vector<int> SearchFov(const GameState& s, const CardDefinition& cycled, std
 // Waves'), blocks included. The best wins; ties go to the earlier candidate (the cheaper sacrifice, then no W0). A
 // searched choice of the DEFENDER, never a pick: every candidate is resolved and scored.
 // `exalted_bonus` is 0 (the trigger resolves before the attacker's exalted is counted; no annihilator deck has exalted).
+// THE CANDIDATE COUNT (WP-B item 5, duel review set 1; CLAUDE.md "COMPLETENESS AT LARGE BUDGET"): a budget RE-PRICES the
+// enumeration, it never makes a sacrifice unfindable. Unlimited (budget 0): every candidate. A finite budget scores
+// kSacCap candidates per kSacCapRefMs of the defender's play budget (at least kSacCap), so a larger budget scores
+// proportionally more and every choice is reached once it is large enough. Before this the cap was kSacCap at every
+// finite budget. Candidates removed by the sound folds below (identity classes, the Aura-host dominance) do not count.
 constexpr int kSacCap = 24;
+constexpr int kSacCapRefMs = 100;
+inline int SacCandidateCap(int play_budget_ms)
+{
+    if (play_budget_ms <= 0) { return 1 << 20; }
+    const long long c = static_cast<long long>(kSacCap) * play_budget_ms / kSacCapRefMs;
+    return static_cast<int>(std::min<long long>(1 << 20, std::max<long long>(kSacCap, c)));
+}
+// An Aura of the defender's attached to another of its permanents, as card numbers in the ATTACKER's state `s` (both are
+// projections there, and a projection carries no attachment: the owner's state says which Aura is on which host).
+//  * The probe (SearchAnnihilator) puts `aura` into the graveyard when `host` is sacrificed (CR 704.5m), so a set that
+//    sacrifices an enchanted land is priced with the Auras it takes along. Before this the probe kept them, so
+//    sacrificing a Wild Growth land looked free.
+//  * `fold` (THE AURA-HOST DOMINANCE, a SOUND fold, default ON -- cyclone audit P1): a set that sacrifices `host` but not
+//    `aura` loses host AND aura; the same set with `aura` in place of `host` loses the aura only. Its board is a
+//    superset, every other permanent identical, so it is never worse, and the set is dropped. Proven only where
+//    keeping the host can cost nothing and losing it gains nothing: the host is a LAND (no land in the card pool has a
+//    leave or dies trigger; its own abilities are optional), the Aura is the defender's own (not a bestowed face), no
+//    exile is linked to either, neither has counters, and the owner's deck reads no graveyard projection a land card
+//    can change (GyR_AllNames / TypeCounts / LandsEdgeNames / DescendCount: a land in the graveyard could matter).
+struct SacAttach
+{
+    int aura = 0;
+    int host = 0;
+    bool fold = false;
+};
+// The defender's SACRIFICE ORDER and identity classes (SearchAnnihilator's `classes`), cheapest first, and its Aura
+// attachments. `s` = the attacker's state (the defender is player 1), `owner` = the defender's real state, `prov` = the
+// defender's provider (the value order, below; may be null).
+struct SacClasses
+{
+    std::vector<std::vector<int>> classes;
+    std::vector<SacAttach> attach;
+};
+SacClasses DefenderSacClasses(const GameState& s, const GameState& owner, const DecisionProvider* prov);
 struct SacChoice
 {
     std::vector<int> sacrifice;                       // the card numbers (in `s`) to sacrifice, in class order
@@ -426,7 +466,8 @@ struct SacChoice
 };
 SacChoice SearchAnnihilator(const GameState& s, const std::vector<int>& atk_idx, int declared_n, int n,
                             const std::vector<std::vector<int>>& classes, const std::vector<std::pair<int, int>>& waves,
-                            int wave_left, bool unlimited, const BlockPrune* prune);
+                            int wave_left, bool unlimited, const BlockPrune* prune,
+                            const std::vector<SacAttach>* attach = nullptr, int sac_cap = kSacCap);
 // ---- FORCE OF VIGOR WINDOWS ON THE ACTIVE SIDE'S TURN (duel-fov-audit.md section 7) -----------------------------
 // The responder (player 1 of the active side's state `s`) may cast Force of Vigor in three windows of the active
 // side's real turn: in response to a cycle Unpredictable Cyclone would replace (SearchFov), at the declare-attackers

@@ -2249,9 +2249,109 @@ RespSearchResult SearchResponse(const GameState& s, int n_y, const std::function
     return out;
 }
 
+// The defender's SACRIFICE ORDER and identity classes (SearchAnnihilator's `classes`), cheapest first. It is the order
+// of the candidates, not the choice: SearchAnnihilator resolves and scores every candidate (every one at an unlimited
+// budget; SacCandidateCap of them, in this order, at a finite one), and DefenderLeaf decides every trade that touches the
+// race (a creature, a Wave's counters, a linked exile coming back). The order settles only what the leaf cannot see,
+// which is the noncreature permanents: tokens, then lands (an unenchanted one first, a tapped one first), then the other
+// noncreatures (enchantments, artifacts: EE's lock pieces), then creatures (smallest first). Ties in battlefield order
+// (oldest first, the goldfish rule). A CLASS is a run of interchangeable permanents: same name, tapped state,
+// token-ness, counters and P/T, with no Aura on it, not attached to anything as an Aura, and no exile linked to it (an
+// identity fold). WP-B item 5: an attached Aura is its own class (two Wild Growths on different lands are not
+// interchangeable once a sacrificed host takes its Auras along), and the attachments travel in `attach`.
+// THE VALUE ORDER (WP-B item 5, cyclone audit P2; an ORDER, so a temporary lever, default OFF until its A/B):
+// MTG_DUEL_SAC_VALUE_ORDER=1 orders the other noncreatures by the owner's DefenderPermanentValue (least valuable first),
+// then by name, instead of by name alone (Opalescence sorted before Sterling Grove, Utopia Sprawl and Wild Growth).
+// It changes which candidates a finite budget reaches first and which one wins a tie; nothing at an unlimited budget.
+SacClasses DefenderSacClasses(const GameState& s, const GameState& owner, const DecisionProvider* prov)
+{
+    static const bool s_value_order = EnvOn("MTG_DUEL_SAC_VALUE_ORDER");
+    SacClasses out;
+    // The owner's Auras of its own, by host (owner numbers). Owner state: player 0 is the owner.
+    struct Att { int aura, host; bool fold_ok; };
+    std::vector<Att> atts;
+    const std::uint32_t land_gy_readers = GyR_AllNames | GyR_TypeCounts | GyR_LandsEdgeNames | GyR_DescendCount;
+    const bool gy_blind = (owner.deck_gy_readers & land_gy_readers) == 0;
+    auto linked_in = [](const GameState& st, int num)
+    {
+        for (const Card& c : st.exile)
+        { if (CardIsExileUntilLeaves(c) && ExileUntilLeavesSource(c) == num) { return true; } }
+        return false;
+    };
+    for (const Permanent& q : owner.battlefield)
+    {
+        if (q.aura_attached_to == 0 || q.controller_index != 0 || IsProjection(q.card.m_number)) { continue; }
+        const CardDefinition* ad = q.def_absent ? nullptr : CardDatabase::Instance().LookupCached(q.card);
+        if (ad == nullptr || !ad->params.is_aura) { continue; }
+        const Permanent* host = nullptr;
+        for (const Permanent& h : owner.battlefield) { if (h.card.m_number == q.aura_attached_to) { host = &h; break; } }
+        if (host == nullptr || host->controller_index != 0 || IsProjection(host->card.m_number)) { continue; }
+        const bool fold_ok = gy_blind && host->card.IsLand() && !ad->params.aura_is_bestow_face
+                          && q.counters.empty() && host->counters.empty() && q.fade_counters == 0
+                          && !linked_in(owner, q.card.m_number) && !linked_in(owner, host->card.m_number);
+        atts.push_back({ q.card.m_number, host->card.m_number, fold_ok });
+    }
+    struct E { int rank, auras, untapped, pt, value, idx, num; std::string name; bool single; };
+    std::vector<E> es;
+    for (int i = 0; i < static_cast<int>(s.battlefield.size()); ++i)
+    {
+        const Permanent& p = s.battlefield[static_cast<std::size_t>(i)];
+        if (p.controller_index != 1) { continue; }
+        const bool cr = p.card.IsCreature() || p.is_animated;
+        const int own = IsProjection(p.card.m_number) ? OwnerNumber(p.card.m_number) : 0;
+        int auras = 0;
+        if (own != 0)
+        { for (const Permanent& q : owner.battlefield) { if (q.aura_attached_to == own || q.equipped_to == own) { ++auras; } } }
+        bool attached = false;
+        for (const Att& a : atts) { if (own != 0 && a.aura == own) { attached = true; break; } }
+        const bool linked = linked_in(s, p.card.m_number);
+        E e;
+        e.rank = cr ? 3 : (p.is_token ? 0 : (p.card.IsLand() ? 1 : 2));
+        e.auras = auras;
+        e.untapped = p.tapped ? 0 : 1;
+        e.pt = cr ? p.card.m_power.value_or(0) + p.card.m_toughness.value_or(0) : 0;
+        e.value = (s_value_order && e.rank == 2 && prov != nullptr) ? prov->DefenderPermanentValue(s, 1, i) : 0;
+        e.idx = i;
+        e.num = p.card.m_number;
+        e.name = p.card.m_name.str();
+        e.single = auras > 0 || attached || linked || p.fade_counters > 0 || !p.counters.empty();
+        es.push_back(std::move(e));
+    }
+    std::stable_sort(es.begin(), es.end(), [](const E& a, const E& b)
+    {
+        if (a.rank != b.rank) { return a.rank < b.rank; }
+        if (a.auras != b.auras) { return a.auras < b.auras; }
+        if (a.untapped != b.untapped) { return a.untapped < b.untapped; }
+        if (a.pt != b.pt) { return a.pt < b.pt; }
+        if (a.value != b.value) { return a.value < b.value; }
+        if (a.name != b.name) { return a.name < b.name; }
+        return a.idx < b.idx;
+    });
+    for (std::size_t i = 0; i < es.size(); ++i)
+    {
+        const E& e = es[i];
+        const bool join = i > 0 && !e.single && !es[i - 1].single && es[i - 1].rank == e.rank
+                       && es[i - 1].untapped == e.untapped && es[i - 1].pt == e.pt && es[i - 1].name == e.name;
+        if (join) { out.classes.back().push_back(e.num); } else { out.classes.push_back({ e.num }); }
+    }
+    // The attachments, in `s`'s numbers, for the defender's permanents present there.
+    auto present = [&](int num)
+    {
+        for (const Permanent& p : s.battlefield) { if (p.card.m_number == num && p.controller_index == 1) { return true; } }
+        return false;
+    };
+    for (const Att& a : atts)
+    {
+        const int an = kProjBase + a.aura, hn = kProjBase + a.host;
+        if (present(an) && present(hn)) { out.attach.push_back({ an, hn, a.fold_ok }); }
+    }
+    return out;
+}
+
 SacChoice SearchAnnihilator(const GameState& s, const std::vector<int>& atk_idx, int declared_n, int n,
                             const std::vector<std::vector<int>>& classes, const std::vector<std::pair<int, int>>& waves,
-                            int wave_left, bool unlimited, const BlockPrune* prune)
+                            int wave_left, bool unlimited, const BlockPrune* prune,
+                            const std::vector<SacAttach>* attach, int sac_cap)
 {
     SacChoice out;
     int avail = 0;
@@ -2259,7 +2359,21 @@ SacChoice SearchAnnihilator(const GameState& s, const std::vector<int>& atk_idx,
     const int m = std::min(n, avail);
     // The sacrifice multisets: counts per class summing to m, most of the earlier (cheaper) classes first.
     std::vector<std::vector<int>> sets;
-    const int cap = unlimited ? 1 << 20 : kSacCap;
+    const int cap = unlimited ? 1 << 20 : std::max(1, sac_cap);
+    // THE AURA-HOST DOMINANCE (SacAttach::fold; DuelChannel.h): a set holding a host but not its foldable Aura is
+    // dominated by the same set with the Aura in its place (enumerated too: the Aura is a class of its own). Skipped
+    // before it counts toward the cap, so a finite budget spends its candidates on sets that can be best.
+    auto dominated = [&](const std::vector<int>& set)
+    {
+        if (attach == nullptr) { return false; }
+        for (const SacAttach& a : *attach)
+        {
+            if (!a.fold) { continue; }
+            const bool h = std::find(set.begin(), set.end(), a.host) != set.end();
+            if (h && std::find(set.begin(), set.end(), a.aura) == set.end()) { return true; }
+        }
+        return false;
+    };
     {
         const int k = static_cast<int>(classes.size());
         std::vector<int> suffix(static_cast<std::size_t>(k) + 1, 0);   // members in classes [i, k)
@@ -2269,7 +2383,7 @@ SacChoice SearchAnnihilator(const GameState& s, const std::vector<int>& atk_idx,
         std::function<void(int, int)> rec = [&](int i, int left)
         {
             if (static_cast<int>(sets.size()) >= cap) { return; }
-            if (left == 0) { sets.push_back(pick); return; }
+            if (left == 0) { if (!dominated(pick)) { sets.push_back(pick); } return; }
             if (i >= k || suffix[static_cast<std::size_t>(i)] < left) { return; }
             const std::vector<int>& c = classes[static_cast<std::size_t>(i)];
             const int hi = std::min(left, static_cast<int>(c.size()));
@@ -2357,6 +2471,20 @@ SacChoice SearchAnnihilator(const GameState& s, const std::vector<int>& atk_idx,
                 const bool cr = CreatureNow(probe.battlefield[static_cast<std::size_t>(bi)]);
                 SacrificePermanentAt(probe, 1, bi);
                 if (cr) { FireOppCreatureDies(probe, 1); }
+            }
+            // CR 704.5m (WP-B item 5): the Auras on a sacrificed host go to the graveyard with it. The projections here
+            // carry no attachment, so the owner's (`attach`) says which; the owner's real state does the same.
+            if (attach != nullptr)
+            {
+                for (const SacAttach& a : *attach)
+                {
+                    if (FindBf(probe, a.host) >= 0) { continue; }
+                    const int ai = FindBf(probe, a.aura);
+                    if (ai < 0) { continue; }
+                    const Permanent gone = probe.battlefield[static_cast<std::size_t>(ai)];
+                    probe.battlefield.erase(probe.battlefield.begin() + ai);
+                    if (!gone.is_token) { probe.players[1].graveyard.push_back(RevealedCard(gone.card)); }
+                }
             }
             // An attacker exiled by W0 and returned by the sacrifice is a NEW object (CR 400.7), out of combat.
             std::vector<int> nums2;

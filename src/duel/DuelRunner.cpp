@@ -165,6 +165,7 @@ struct PooledThread
 struct BlockCtx
 {
     bool unlimited = false;
+    int budget_ms = 0;          // the defender's play budget (0 = unlimited): sizes the annihilator candidates (SacCandidateCap)
     Blocks mode = Blocks::Searched;
     bool log = false;
     const char* job = "";
@@ -1608,60 +1609,6 @@ struct AnnihCtx
 };
 thread_local AnnihCtx* t_annih = nullptr;
 
-// The defender's SACRIFICE ORDER and identity classes (SearchAnnihilator's `classes`), cheapest first. It is the order
-// of the candidates, not the choice: SearchAnnihilator resolves and scores every candidate, and DefenderLeaf decides every
-// trade that touches the race (a creature, a Wave's counters, a linked exile coming back). The order settles only what
-// the leaf cannot see, which is the noncreature permanents: tokens, then lands (an unenchanted one first, a tapped one
-// first), then the other noncreatures (enchantments, artifacts: EE's lock pieces), then creatures (smallest first).
-// Ties in battlefield order (oldest first, the goldfish rule). A CLASS is a run of interchangeable permanents: same name,
-// tapped state, token-ness, counters and P/T, with no Aura on it and no exile linked to it (an identity fold).
-std::vector<std::vector<int>> DefenderSacClasses(const GameState& s, const GameState& owner)
-{
-    struct E { int rank, auras, untapped, pt, idx, num; std::string name; bool single; };
-    std::vector<E> es;
-    for (int i = 0; i < static_cast<int>(s.battlefield.size()); ++i)
-    {
-        const Permanent& p = s.battlefield[static_cast<std::size_t>(i)];
-        if (p.controller_index != 1) { continue; }
-        const bool cr = p.card.IsCreature() || p.is_animated;
-        const int own = IsProjection(p.card.m_number) ? OwnerNumber(p.card.m_number) : 0;
-        int auras = 0;
-        if (own != 0)
-        { for (const Permanent& q : owner.battlefield) { if (q.aura_attached_to == own || q.equipped_to == own) { ++auras; } } }
-        bool linked = false;
-        for (const Card& c : s.exile)
-        { if (CardIsExileUntilLeaves(c) && ExileUntilLeavesSource(c) == p.card.m_number) { linked = true; break; } }
-        E e;
-        e.rank = cr ? 3 : (p.is_token ? 0 : (p.card.IsLand() ? 1 : 2));
-        e.auras = auras;
-        e.untapped = p.tapped ? 0 : 1;
-        e.pt = cr ? p.card.m_power.value_or(0) + p.card.m_toughness.value_or(0) : 0;
-        e.idx = i;
-        e.num = p.card.m_number;
-        e.name = p.card.m_name.str();
-        e.single = auras > 0 || linked || p.fade_counters > 0 || !p.counters.empty();
-        es.push_back(std::move(e));
-    }
-    std::stable_sort(es.begin(), es.end(), [](const E& a, const E& b)
-    {
-        if (a.rank != b.rank) { return a.rank < b.rank; }
-        if (a.auras != b.auras) { return a.auras < b.auras; }
-        if (a.untapped != b.untapped) { return a.untapped < b.untapped; }
-        if (a.pt != b.pt) { return a.pt < b.pt; }
-        if (a.name != b.name) { return a.name < b.name; }
-        return a.idx < b.idx;
-    });
-    std::vector<std::vector<int>> out;
-    for (std::size_t i = 0; i < es.size(); ++i)
-    {
-        const E& e = es[i];
-        const bool join = i > 0 && !e.single && !es[i - 1].single && es[i - 1].rank == e.rank
-                       && es[i - 1].untapped == e.untapped && es[i - 1].pt == e.pt && es[i - 1].name == e.name;
-        if (join) { out.back().push_back(e.num); } else { out.push_back({ e.num }); }
-    }
-    return out;
-}
-
 // A1: the defender's kill-blocker case for Vexing Devil. Score the take-four outcome against a
 // legal single-Devil attack with its best block. This is a one-combat counterfactual, not a
 // creature-card rule: the defender leaf includes its race and deck-owned permanent values.
@@ -1704,8 +1651,10 @@ bool AnnihilatorHook(GameState& s, int defender, int n, std::vector<int>& atk_id
         { if (on_bf(kProjBase + wnum)) { waves.emplace_back(kProjBase + wnum, cnt); wave_left += cnt; } }
     }
     const long long c0 = ThisThreadCpuUs();
-    const SacChoice ch = SearchAnnihilator(s, atk_idx, declared_n, n, DefenderSacClasses(s, *a->owner), waves, wave_left,
-                                           a->block->unlimited, &a->block->prune);
+    const SacClasses sc = DefenderSacClasses(s, *a->owner, a->block->prune.defender_provider);
+    const SacChoice ch = SearchAnnihilator(s, atk_idx, declared_n, n, sc.classes, waves, wave_left,
+                                           a->block->unlimited, &a->block->prune, &sc.attach,
+                                           SacCandidateCap(a->block->budget_ms));
     a->block->cpu_us += ThisThreadCpuUs() - c0;   // booked as the defender's block CPU, like the window's search
     a->block->cands += ch.cands;
     ++a->n;
@@ -4567,6 +4516,7 @@ DuelResult RunDuel(const DuelConfig& cfg)
             // X's turn: its defender (Y) declares blocks through the hook, which runs on X's thread inside X's real
             // combat (the probe copies are X's states; the score is Y's race leaf on them).
             Y.block.unlimited = Y.cfg->PlayBudgetMs() == 0;
+            Y.block.budget_ms = Y.cfg->PlayBudgetMs();
             Y.block.mode = Y.cfg->blocks;
             Y.block.human = Y.cfg->human;
             Y.block.log = cfg.log;
