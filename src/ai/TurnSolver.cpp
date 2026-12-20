@@ -147720,6 +147720,13 @@ static std::int64_t InWindowEndStepBlinkFanPin(const GameState& state, int depth
     BoundaryFan fan(state, false, false, false, false, false, false, false, /*cl_only=*/true);
     fan.ArmEndStepBlink(state);
     if (!fan.EndStepBlinkLive()) { return -2; }
+    {
+        // One code at resolution (the digit is pending but no blink has a real choice): nothing to decide, and no
+        // rollout is spent finding that out -- answered from the crossings alone (CrossingFanWide, an identity).
+        BoundaryFan probe(state, false, false, false, false, false, false, false, /*cl_only=*/true);
+        probe.ArmEndStepBlink(state);
+        if (!CrossingFanWide(probe, state, [](BoundaryFan& f) { return f.EndStepBlinkPin() != -2; })) { return -2; }
+    }
     g_esb_inwin_fans.fetch_add(1, std::memory_order_relaxed);
     int best_wt = max_turns + 2;
     std::int64_t best = -2;
