@@ -50,8 +50,10 @@ public:
         return m_opp.pressures_life && heurarm::Flag(heurarm::DUEL_LIFE_TIE, env);
     }
     // WP21: the USER's fetch ruling (DuelProviders.h RuledFetchPrune), both sides, every deck.
-    void DuelFetchTargets(const GameState& s, int controller, std::vector<std::string>& cands, bool off_turn) const override
-    { duelprov::RuledFetchPrune(s, controller, cands, off_turn, m_opp.pressures_life); }
+    // DUEL-FETCH (MTG_DUEL_FETCH_DEFER, default off) rides inside it (DuelProviders.h DuelFetchDeferBasic).
+    void DuelFetchTargets(const GameState& s, int controller, std::vector<std::string>& cands, bool off_turn,
+                          const CardDefinition* fetch) const override
+    { duelprov::RuledFetchPrune(s, controller, cands, off_turn, m_opp.pressures_life, fetch); }
 
     // ---- WP18a: deck-independent soundness / completeness restorations (duel-audit-round2.md) ----------------------
     //
