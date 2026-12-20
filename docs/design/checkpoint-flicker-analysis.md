@@ -202,3 +202,14 @@ Ledger (full detail): `docs/design/analysis-Flicker.md`. Worktree `.claude/workt
   dedicated Panharmonicon agent launched in its own worktree (2 threads; perf 9 capped to 6 while it runs). Groups C-E
   (3, 8-13, 15, 16, 19, 21-23) still awaiting USER.
 
+- ~08:20 UTC 12-20: perf 9 agent. Committed `6fedd1eb5`: MTG_FLICKER_SLIME_FOLD (sound, ON: a no-target Acidic Slime
+  takes Birds' low tier, is dropped with no exile payoff, and at the last ordinal beside a never-worse counter target;
+  fixture flicker_p9_slime_notarget_birds_dominate; scenarios 840/840) and the FIT-walk fix behind
+  MTG_LADDER_GATE_HIT_PRICE (probe records priced at stored cost + stored leaves; Eldrazi gi 50 T2 now refuses F2 and
+  runs F1: 450,093 -> 28,671 units). NOTE a stale-object trap hit here: TurnSolver.cpp edited while it compiled -> ninja
+  kept the old object (mtime); `touch` + rebuild fixed it (binary p9b). Blood Sun gi 57 ROOT CAUSE found: the priced
+  gate refuses a pass (often one the game line cache would answer for ~10 units), the hybrid then has NO line, and
+  AIEngine's no-line FALLBACK (SolveWithLookahead on a fresh budget) costs 269-450K units. RUNNING: pooled batch
+  `build/scratch/flicker/p9/b1` (Slime A/B d3 b20 / d5 b40 + cache-pricing fleet off/on + inert d3 b0 + census), DONE
+  marker `build/scratch/flicker/p9/b1/DONE`. Next: tables (`build/scratch/flicker/p9/gate_census.py` for the gate
+  breakdown), d8 b0 on slower games, gate cuts.

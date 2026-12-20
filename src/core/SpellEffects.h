@@ -42262,7 +42262,9 @@ inline int FlickerLowValueKind(const GameState& s, const Permanent& q, const Car
 //       its graveyard, GameState::deck_gy_readers == GyR_None, an engine-audited deck constant);
 //   0 = anything else (an opponent target exists, or the victim is not provably a pure loss): no fold.
 // The Slime must be clean (no counters, nothing attached, not a token / animated): its blink then does nothing but
-// feed an exile watcher (Soulherder) one counter, plus kind 2's land loss. Hence, with no ENTER watcher on the board:
+// feed an exile watcher (Soulherder) one counter, plus kind 2's land loss -- Birds' value, so the provider gives it
+// Birds' LOW tier (DecisionProvider::FlickerTargetTier; the USER's tier rule decides when a low target is offered).
+// Hence, with no ENTER watcher on the board:
 //   (a) no exile watcher of ours other than it -> the blink is never better than DECLINING (always offered): dropped
 //       before the tiers are computed, so a low target the tier rule hid behind the Slime is admitted as it would be
 //       with no Slime at all (any ordinal: a declined ordinal reorders to the canonical multiset order);
