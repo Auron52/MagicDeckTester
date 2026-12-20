@@ -13637,6 +13637,11 @@ static bool ExaltedAwareShouldAttack(const GameState& s, const Permanent& p)
     // to avoid recursion; the pick is deterministic -- lowest battlefield index -- so all three combat
     // sites agree on which lone dork attacks.)
     const int active = s.active_player_index;
+    // No Exalted on our side: the answer is "hold" whatever the scan below finds (every exit of it is false, and
+    // the lone-swing return needs Exalted), so decide it before the scan. The scan reads only (AttackPowerOf,
+    // AttackHasNonPowerValue, CanAttackFull are const readers), so skipping it changes no state and no answer --
+    // a pure speedup (Flicker perf 13: a 0-power attacker paid a whole-board AttackPowerOf scan per declaration).
+    if (CountExalted(s.battlefield, active) <= 0) { return false; }   // pointless swing, no Exalted to earn
     const int n      = static_cast<int>(s.battlefield.size());
     int lone_idx = -1, p_idx = -1;
     const HasteSources hs = GatherHasteSources(s.battlefield, active);   // once, not per q
@@ -13649,7 +13654,6 @@ static bool ExaltedAwareShouldAttack(const GameState& s, const Permanent& p)
         if (AttackPowerOf(s, q) > 0 || AttackHasNonPowerValue(s, q)) { return false; }  // real attacker exists -> hold p
         if (lone_idx < 0) { lone_idx = i; }
     }
-    if (CountExalted(s.battlefield, active) <= 0) { return false; }   // pointless swing, no Exalted to earn
     return (p_idx == lone_idx);
 }
 

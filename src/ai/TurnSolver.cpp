@@ -38860,56 +38860,64 @@ void CollectActivationKeys(const GameState& state, int ctrl, const Permanent& p,
 
     // The PermAbilityMode sinks (the ModeSpec table in CollectActions). {T} modes need an untapped,
     // non-sick source -- CanTap is the predicate that makes a haste grant register as a new option.
-    struct ModeCost { PermAbilityMode mode; const std::optional<ManaCost>* cost; };
-    const ModeCost modes[] = {
-        { PermAbilityMode::TapDamage,      &pp.tap_damage_cost         },
-        { PermAbilityMode::TapInvestigate, &pp.tap_investigate_cost    },
-        { PermAbilityMode::TapDraw,        &pp.tap_draw_cost           },
-        { PermAbilityMode::SacDraw,        &pp.sac_draw_cost           },
-        { PermAbilityMode::Drain,          &pp.drain_cost              },
-        { PermAbilityMode::ExileTop,       &pp.exile_opponent_top_cost },
-        { PermAbilityMode::IceCounter,     &pp.ice_counter_cost        },
-        { PermAbilityMode::GrantLifelink,  &pp.lifelink_grant_cost     },
-        { PermAbilityMode::PayToken,       &pp.pay_token_cost          },
+    // A STATIC table of member pointers (Flicker perf 13): it used to be rebuilt on the stack for every permanent
+    // scanned (35 entries, ~10% of this function), and only the CardParams object varies. Slot i is still table
+    // INDEX i, and ModeCostOf below reads the same optional the per-call table pointed at.
+    struct ModeCost { PermAbilityMode mode; std::optional<ManaCost> CardParams::* cost; };
+    static constexpr ModeCost modes[] = {
+        { PermAbilityMode::TapDamage,      &CardParams::tap_damage_cost         },
+        { PermAbilityMode::TapInvestigate, &CardParams::tap_investigate_cost    },
+        { PermAbilityMode::TapDraw,        &CardParams::tap_draw_cost           },
+        { PermAbilityMode::SacDraw,        &CardParams::sac_draw_cost           },
+        { PermAbilityMode::Drain,          &CardParams::drain_cost              },
+        { PermAbilityMode::ExileTop,       &CardParams::exile_opponent_top_cost },
+        { PermAbilityMode::IceCounter,     &CardParams::ice_counter_cost        },
+        { PermAbilityMode::GrantLifelink,  &CardParams::lifelink_grant_cost     },
+        { PermAbilityMode::PayToken,       &CardParams::pay_token_cost          },
         // Appended LAST: ActKey slots are kActModeBase + table INDEX, so a mid-table insert would
         // re-key every mode after it.
-        { PermAbilityMode::PingAll,        &pp.ping_all_cost           },
-        { PermAbilityMode::LifeGatedPutCreatures, &pp.life_gated_put_creatures_cost },   // appended LAST
-        { PermAbilityMode::SacLifePerCreature, &pp.sac_lifegain_per_creature_cost },     // appended LAST
-        { PermAbilityMode::TapLifegain,        &pp.tap_lifegain_cost              },     // appended LAST
-        { PermAbilityMode::ActivatedDig,       &pp.activated_dig_cost             },     // appended LAST (Recruitment Officer)
+        { PermAbilityMode::PingAll,        &CardParams::ping_all_cost           },
+        { PermAbilityMode::LifeGatedPutCreatures, &CardParams::life_gated_put_creatures_cost },   // appended LAST
+        { PermAbilityMode::SacLifePerCreature, &CardParams::sac_lifegain_per_creature_cost },     // appended LAST
+        { PermAbilityMode::TapLifegain,        &CardParams::tap_lifegain_cost              },     // appended LAST
+        { PermAbilityMode::ActivatedDig,       &CardParams::activated_dig_cost             },     // appended LAST (Recruitment Officer)
         { PermAbilityMode::SacLandSearch,                                                         // appended LAST (Wilds / Myriad)
-          pp.land_search_activation_taps ? &pp.land_search_activation_cost : &kNoLandSearchCost },
+          &CardParams::land_search_activation_cost },   // kNoLandSearchCost unless it taps (ModeCostOf)
         // Vampires A2 -- appended LAST (slots are table INDEX): Voldaren Estate's Blood creation and the
         // Blood token's crack. A Blood MADE mid-plan is newly crackable, which is what opens site 9 for it.
-        { PermAbilityMode::TapBlood,           &pp.tap_blood_cost                 },
-        { PermAbilityMode::BloodDraw,          &pp.blood_draw_cost                },
+        { PermAbilityMode::TapBlood,           &CardParams::tap_blood_cost                 },
+        { PermAbilityMode::BloodDraw,          &CardParams::blood_draw_cost                },
         // Kessig Wolf Run (2026-10-22) -- appended LAST. A Wolf Run that ARRIVES untapped mid-plan (a
         // Genesis Wave put) is newly activatable, which is what opens site 9 for it. Priced at X = 0
         // (the printed cost's MV), total-only like every row here.
-        { PermAbilityMode::TapTargetPump,      &pp.tap_target_pump_cost           },
+        { PermAbilityMode::TapTargetPump,      &CardParams::tap_target_pump_cost           },
         // Walking Ballista's "{4}: put a +1/+1 counter" (2026-10-27) -- appended LAST.
-        { PermAbilityMode::PayCounterSelf,     &pp.self_counter_cost              },
-        { PermAbilityMode::FigureTwo,          &pp.figure_two_cost                },
-        { PermAbilityMode::FigureFour,         &pp.figure_four_cost               },
-        { PermAbilityMode::FigureEight,        &pp.figure_eight_cost              },
-        { PermAbilityMode::TargetPump,         &pp.target_pump_cost              },
-        { PermAbilityMode::ThresholdLoot,      &pp.threshold_loot_cost          },
-        { PermAbilityMode::CounterDestroyArtEnch, &pp.remove_counter_destroy_art_ench_cost },
-        { PermAbilityMode::SelfBounce,         &pp.self_bounce_cost            },
-        { PermAbilityMode::TapTutorPut, &pp.tap_tutor_put_cost },
-        { PermAbilityMode::TapTreasure, &pp.tap_treasure_cost },   // Heap Gate (Maze's End I4) -- appended LAST
-        { PermAbilityMode::SelfPing,    &pp.self_ping_cost     },   // Stuffy Doll -- appended LAST (slots = table INDEX)
-        { PermAbilityMode::TapFight,    &pp.tap_fight_cost     },   // Contested Cliffs (Beasts B) -- appended LAST
-        { PermAbilityMode::SacTutorTop, &pp.sac_tutor_top_cost },   // Sterling Grove (no {T}) -- appended LAST
-        { PermAbilityMode::TeamBasePT,  &pp.team_base_pt_cost  },   // Allosaurus Shepherd -- appended LAST
-        { PermAbilityMode::GrantAttackDespiteDefender, &pp.defender_attack_grant_cost },   // Assault Formation -- LAST
-        { PermAbilityMode::ExchangeLifeToughness, &pp.tap_exchange_life_toughness_cost },  // Tree of Redemption
-        { PermAbilityMode::ScepterCast, &pp.scepter_cast_cost },
+        { PermAbilityMode::PayCounterSelf,     &CardParams::self_counter_cost              },
+        { PermAbilityMode::FigureTwo,          &CardParams::figure_two_cost                },
+        { PermAbilityMode::FigureFour,         &CardParams::figure_four_cost               },
+        { PermAbilityMode::FigureEight,        &CardParams::figure_eight_cost              },
+        { PermAbilityMode::TargetPump,         &CardParams::target_pump_cost              },
+        { PermAbilityMode::ThresholdLoot,      &CardParams::threshold_loot_cost          },
+        { PermAbilityMode::CounterDestroyArtEnch, &CardParams::remove_counter_destroy_art_ench_cost },
+        { PermAbilityMode::SelfBounce,         &CardParams::self_bounce_cost            },
+        { PermAbilityMode::TapTutorPut, &CardParams::tap_tutor_put_cost },
+        { PermAbilityMode::TapTreasure, &CardParams::tap_treasure_cost },   // Heap Gate (Maze's End I4) -- appended LAST
+        { PermAbilityMode::SelfPing,    &CardParams::self_ping_cost     },   // Stuffy Doll -- appended LAST (slots = table INDEX)
+        { PermAbilityMode::TapFight,    &CardParams::tap_fight_cost     },   // Contested Cliffs (Beasts B) -- appended LAST
+        { PermAbilityMode::SacTutorTop, &CardParams::sac_tutor_top_cost },   // Sterling Grove (no {T}) -- appended LAST
+        { PermAbilityMode::TeamBasePT,  &CardParams::team_base_pt_cost  },   // Allosaurus Shepherd -- appended LAST
+        { PermAbilityMode::GrantAttackDespiteDefender, &CardParams::defender_attack_grant_cost },   // Assault Formation -- LAST
+        { PermAbilityMode::ExchangeLifeToughness, &CardParams::tap_exchange_life_toughness_cost },  // Tree of Redemption
+        { PermAbilityMode::ScepterCast, &CardParams::scepter_cast_cost },
+    };
+    auto ModeCostOf = [&pp](const ModeCost& m) -> const std::optional<ManaCost>*
+    {
+        if (m.mode == PermAbilityMode::SacLandSearch && !pp.land_search_activation_taps) { return &kNoLandSearchCost; }
+        return &(pp.*(m.cost));
     };
     for (std::size_t i = 0; i < sizeof modes / sizeof modes[0]; ++i)
     {
-        if (!modes[i].cost->has_value()) { continue; }
+        if (!ModeCostOf(modes[i])->has_value()) { continue; }
         if (modes[i].mode == PermAbilityMode::ScepterCast
             && !PermAbilitySourceLive(state, ctrl, num, modes[i].mode)) { continue; }
         if (modes[i].mode == PermAbilityMode::SelfBounce && !SelfBounceOffered(state, *d))
@@ -38951,7 +38959,7 @@ void CollectActivationKeys(const GameState& state, int ctrl, const Permanent& p,
         // Contested Cliffs: no key unless a legal own Beast AND opponent creature exist (both targets).
         if (modes[i].mode == PermAbilityMode::TapFight && !TapFightTargetsLive(state, ctrl, *d, TapFightPin{}))
         { continue; }
-        if (ActAffordable(state, ctrl, p.card, *modes[i].cost, total_cache))
+        if (ActAffordable(state, ctrl, p.card, *ModeCostOf(modes[i]), total_cache))
         { out.push_back(ActKey(num, kActModeBase + static_cast<uint64_t>(i))); }
     }
 
@@ -57903,66 +57911,70 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             // them is once-per-untap, so the count is bounded only by mana. That is why they carry a
             // K axis and the four older modes do not.
             {
-                struct ModeSpec { Action::AbilityMode mode; const std::optional<ManaCost>* cost; };
-                const ModeSpec modes[] = {
-                    { Action::AbilityMode::TapDamage,      &sd->params.tap_damage_cost      },
-                    { Action::AbilityMode::TapInvestigate, &sd->params.tap_investigate_cost },
-                    { Action::AbilityMode::TapDraw,        &sd->params.tap_draw_cost        },
-                    { Action::AbilityMode::SacDraw,        &sd->params.sac_draw_cost        },
-                    { Action::AbilityMode::Drain,          &sd->params.drain_cost           },
-                    { Action::AbilityMode::ExileTop,       &sd->params.exile_opponent_top_cost },
-                    { Action::AbilityMode::IceCounter,     &sd->params.ice_counter_cost     },
-                    { Action::AbilityMode::GrantLifelink,  &sd->params.lifelink_grant_cost  },
-                    { Action::AbilityMode::PayToken,       &sd->params.pay_token_cost       },
-                    { Action::AbilityMode::PingAll,        &sd->params.ping_all_cost        },
+                // A STATIC table of member pointers (Flicker perf 13; it was rebuilt per permanent scanned). Only the
+                // CardParams varies; `mcost` in the loop reads the same optional the per-call table pointed at.
+                struct ModeSpec { Action::AbilityMode mode; std::optional<ManaCost> CardParams::* cost; };
+                static constexpr ModeSpec modes[] = {
+                    { Action::AbilityMode::TapDamage,      &CardParams::tap_damage_cost      },
+                    { Action::AbilityMode::TapInvestigate, &CardParams::tap_investigate_cost },
+                    { Action::AbilityMode::TapDraw,        &CardParams::tap_draw_cost        },
+                    { Action::AbilityMode::SacDraw,        &CardParams::sac_draw_cost        },
+                    { Action::AbilityMode::Drain,          &CardParams::drain_cost           },
+                    { Action::AbilityMode::ExileTop,       &CardParams::exile_opponent_top_cost },
+                    { Action::AbilityMode::IceCounter,     &CardParams::ice_counter_cost     },
+                    { Action::AbilityMode::GrantLifelink,  &CardParams::lifelink_grant_cost  },
+                    { Action::AbilityMode::PayToken,       &CardParams::pay_token_cost       },
+                    { Action::AbilityMode::PingAll,        &CardParams::ping_all_cost        },
                     { Action::AbilityMode::LifeGatedPutCreatures,
-                                                           &sd->params.life_gated_put_creatures_cost },
+                                                           &CardParams::life_gated_put_creatures_cost },
                     // Appended LAST, same order as the other two tables (Blighted Steppe, then
                     // Wellwisher). Wellwisher's cost is an ALL-ZERO ManaCost, not nullopt -- the
                     // table is keyed on has_value(), so a {T}-only ability must present a cost
                     // object to be enumerated. PaymentManaCovers returns true at need <= 0
                     // (FadeSaproling walks the same {0} path today).
                     { Action::AbilityMode::SacLifePerCreature,
-                                                           &sd->params.sac_lifegain_per_creature_cost },
-                    { Action::AbilityMode::TapLifegain,    &sd->params.tap_lifegain_cost    },
+                                                           &CardParams::sac_lifegain_per_creature_cost },
+                    { Action::AbilityMode::TapLifegain,    &CardParams::tap_lifegain_cost    },
                     // Recruitment Officer's activated dig -- appended LAST, same order as the other
                     // two tables (CollectActivationKeys slots are kActModeBase + table INDEX).
-                    { Action::AbilityMode::ActivatedDig,   &sd->params.activated_dig_cost   },
+                    { Action::AbilityMode::ActivatedDig,   &CardParams::activated_dig_cost   },
                     // Evolving Wilds / Terramorphic Expanse / Myriad Landscape ("[{2}, ]{T}, Sacrifice
                     // this land: search ..."), appended LAST in all three tables. Armed only for a
                     // TAPPING land search; Khalni's counter cost has its own block below.
                     { Action::AbilityMode::SacLandSearch,
-                      sd->params.land_search_activation_taps ? &sd->params.land_search_activation_cost
-                                                             : &kNoLandSearchCost },
+                      &CardParams::land_search_activation_cost },   // kNoLandSearchCost unless it taps (mcost)
                     // Walking Ballista's "{4}: put a +1/+1 counter" -- appended LAST in all three
                     // tables; a repeatable {T}-less mana sink (the PayToken shape, K block).
-                    { Action::AbilityMode::PayCounterSelf, &sd->params.self_counter_cost    },
-                    { Action::AbilityMode::FigureTwo,      &sd->params.figure_two_cost      },
-                    { Action::AbilityMode::FigureFour,     &sd->params.figure_four_cost     },
-                    { Action::AbilityMode::FigureEight,    &sd->params.figure_eight_cost    },
-                    { Action::AbilityMode::ThresholdLoot,  &sd->params.threshold_loot_cost  },
-                    { Action::AbilityMode::SelfBounce,     &sd->params.self_bounce_cost     },
+                    { Action::AbilityMode::PayCounterSelf, &CardParams::self_counter_cost    },
+                    { Action::AbilityMode::FigureTwo,      &CardParams::figure_two_cost      },
+                    { Action::AbilityMode::FigureFour,     &CardParams::figure_four_cost     },
+                    { Action::AbilityMode::FigureEight,    &CardParams::figure_eight_cost    },
+                    { Action::AbilityMode::ThresholdLoot,  &CardParams::threshold_loot_cost  },
+                    { Action::AbilityMode::SelfBounce,     &CardParams::self_bounce_cost     },
                     // Heap Gate (Maze's End I4) -- appended LAST, same order as the other tables.
-                    { Action::AbilityMode::TapTreasure,    &sd->params.tap_treasure_cost    },
+                    { Action::AbilityMode::TapTreasure,    &CardParams::tap_treasure_cost    },
                     // Stuffy Doll's "{T}: deals 1 damage to itself" -- appended LAST. A {T}-only mode
                     // (an EMPTY self_ping_cost, the Wellwisher shape), once per untap: a single emission.
-                    { Action::AbilityMode::SelfPing,       &sd->params.self_ping_cost       },
+                    { Action::AbilityMode::SelfPing,       &CardParams::self_ping_cost       },
                     // Allosaurus Shepherd's "{4}{G}{G}: each Elf creature you control has base P/T 5/5 until
                     // end of turn" -- appended LAST. {T}-less but a SINGLE emission (excluded from the K
                     // block below): a repeat only reaches Elves that entered since, which a later main-phase
                     // decision (or the post-entry site) re-offers on its own.
-                    { Action::AbilityMode::TeamBasePT,     &sd->params.team_base_pt_cost    },
+                    { Action::AbilityMode::TeamBasePT,     &CardParams::team_base_pt_cost    },
                     // Assault Formation's "{G}: target creature with defender can attack this turn as though it
                     // didn't have defender" -- appended LAST. {T}-less, repeatable: a K block (the GrantLifelink
                     // shape), clamped below to the USEFUL targets. Tree of Redemption's "{T}: exchange your life
                     // total with its toughness" -- appended LAST, a {T} mode: a single emission.
-                    { Action::AbilityMode::GrantAttackDespiteDefender, &sd->params.defender_attack_grant_cost },
-                    { Action::AbilityMode::ExchangeLifeToughness, &sd->params.tap_exchange_life_toughness_cost },
-                    { Action::AbilityMode::ScepterCast, &sd->params.scepter_cast_cost },
+                    { Action::AbilityMode::GrantAttackDespiteDefender, &CardParams::defender_attack_grant_cost },
+                    { Action::AbilityMode::ExchangeLifeToughness, &CardParams::tap_exchange_life_toughness_cost },
+                    { Action::AbilityMode::ScepterCast, &CardParams::scepter_cast_cost },
                 };
                 for (const ModeSpec& m : modes)
                 {
-                    if (!m.cost->has_value()) { continue; }
+                    const std::optional<ManaCost>* const mcost =
+                        (m.mode == Action::AbilityMode::SacLandSearch && !sd->params.land_search_activation_taps)
+                            ? &kNoLandSearchCost : &(sd->params.*(m.cost));
+                    if (!mcost->has_value()) { continue; }
                     if (m.mode == Action::AbilityMode::ScepterCast
                         && !PermAbilitySourceLive(state, state.active_player_index,
                                                   src.card.m_number, m.mode)) { continue; }
@@ -58060,7 +58072,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                         }
                     }
                     ManaCost cost = EffectiveActivationCost(state, state.active_player_index,
-                                                            src.card, m.cost->value());
+                                                            src.card, mcost->value());
                     if (m.mode == Action::AbilityMode::ThresholdLoot)
                     {
                         ManaPool others = turn_pool();
