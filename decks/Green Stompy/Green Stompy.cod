@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<cockatrice_deck version="1">
+    <lastLoadedTimestamp></lastLoadedTimestamp>
+    <deckname></deckname>
+    <format></format>
+    <bannerCard providerId=""></bannerCard>
+    <comments></comments>
+    <tags/>
+    <zone name="main">
+        <card number="4" name="Arbor Elf" setShortName="LTC" collectorNumber="232" uuid="8c61d23e-2be3-4b99-a24c-2a55e29d99d3"/>
+        <card number="1" name="Forgotten Ancient" setShortName="BLC" collectorNumber="217" uuid="c90b37d1-e708-494a-bc93-b1bfbaf29de5"/>
+        <card number="4" name="Gigantosaurus" setShortName="FDC" collectorNumber="207" uuid="22c1d3c2-f038-4eab-8d6d-0e1001ee81cb"/>
+        <card number="2" name="Indrik Stomphowler" setShortName="PLST" collectorNumber="DIS-86" uuid="fe7deb63-6236-4ff2-92cc-7cab962a258f"/>
+        <card number="2" name="Kalonian Tusker" setShortName="M14" collectorNumber="182" uuid="135946fc-fe67-401f-821d-d7145c63f030"/>
+        <card number="4" name="Kitchen Finks" setShortName="MB2" collectorNumber="85" uuid="68ed60d5-6a61-4da4-b2c7-df2be2d72762"/>
+        <card number="2" name="Leatherback Baloth" setShortName="DCI" collectorNumber="37" uuid="e2c621ad-7109-4e07-b0cf-49fc243bc175"/>
+        <card number="4" name="Primalcrux" setShortName="EVE" collectorNumber="73" uuid="1f805f7b-bb7e-436b-abd3-20a35e7ef71e"/>
+        <card number="2" name="Primordial Hydra" setShortName="J22" collectorNumber="712" uuid="3a83f0aa-55bc-4528-b521-7b4223ed4a6e"/>
+        <card number="1" name="Silvos, Rogue Elemental" setShortName="PLST" collectorNumber="ONS-282" uuid="bda20ea6-41c3-424c-abb0-acc0ee52faf0"/>
+        <card number="2" name="Thrun, the Last Troll" setShortName="PLST" collectorNumber="MBS-92" uuid="617b247f-0e75-4815-b1fc-64bdb5239b46"/>
+        <card number="1" name="Garruk, Caller of Beasts" setShortName="J25" collectorNumber="659" uuid="e02506c8-ea5f-4144-bbec-fedc03a38da5"/>
+        <card number="2" name="Rancor" setShortName="MAR" collectorNumber="82" uuid="377792bf-2d72-40eb-9e47-1d4a86980fa4"/>
+        <card number="1" name="Exploration" setShortName="AA3" collectorNumber="17" uuid="defbb0eb-bf06-488a-97b6-f33ce2fdb1f7"/>
+        <card number="1" name="Overwhelming Stampede" setShortName="DSC" collectorNumber="192" uuid="cbb081ca-75ab-40e4-b071-50ed387c90e4"/>
+        <card number="2" name="Lightning Greaves" setShortName="CMM" collectorNumber="398" uuid="331013f6-976a-4dac-9939-1006e474e108"/>
+        <card number="2" name="Utopia Sprawl" setShortName="PF26" collectorNumber="9" uuid="6cca7aa4-10b8-4618-b0f8-8a13d2c9e3fc"/>
+        <card number="3" name="Wild Growth" setShortName="MKC" collectorNumber="195" uuid="47260e7c-29bf-46f1-a029-9da7bbb418b5"/>
+        <card number="19" name="Forest" setShortName="ACR" collectorNumber="109" uuid="b8a081ef-a2d4-4989-8b06-721f8b2c9798"/>
+        <card number="1" name="Mosswort Bridge" setShortName="BLC" collectorNumber="317" uuid="28b0c20f-6727-462a-bdfe-457e487f11d3"/>
+    </zone>
+</cockatrice_deck>
