@@ -19984,7 +19984,7 @@ static bool DigManaWantedInHand(const GameState& state, const ManaCost& act_cost
     const Player& ap = state.ActivePlayer();
     if (ap.hand.empty()) { return false; }
     ManaPool pool = AvailableManaPool(state);
-    pool.AddPool(state.floating_mana);
+    if (!FloatLeftoverManaEnabled()) { pool.AddPool(state.floating_mana); }   // the pool already credits the float
     int cheapest = -1;
     for (const Card& c : ap.hand)
     {
@@ -21168,8 +21168,11 @@ static bool SubsetRitualSpendsNothing(const std::vector<Action>& cands, const st
 static bool SubsetRitualUnfundable(const GameState& state, const std::vector<Action>& cands,
                                    const std::vector<int>& sel, const ManaPool& pool)
 {
-    long long supply = static_cast<long long>(pool.Total()) + state.floating_mana.Total()
-                     + state.floating_creature_mana.Total() + state.floating_bigspell_mana.Total();
+    // `pool` is AvailableManaPool, which already credits every floating pool under FloatLeftoverManaEnabled (the
+    // default): add them only when not (counted twice, the fold declined subsets it should drop).
+    long long supply = static_cast<long long>(pool.Total());
+    if (!FloatLeftoverManaEnabled())
+    { supply += state.floating_mana.Total() + state.floating_creature_mana.Total() + state.floating_bigspell_mana.Total(); }
     long long nets = 0;
     bool any_ritual = false;
     for (int j : sel)
@@ -27777,7 +27780,7 @@ static bool SubsetPhyrexianDominated(const GameState& state,
         }
     }
     ManaPool pool = AvailableManaPool(state);
-    pool.AddPool(state.floating_mana);
+    if (!FloatLeftoverManaEnabled()) { pool.AddPool(state.floating_mana); }   // the pool already credits the float
     return pool.CanPay(combined);
 }
 
@@ -28302,7 +28305,7 @@ static bool SubsetSameTurnFaceUpHardPayable(const GameState& state,
             AddManaCost(combined, c.cost);
         }
         ManaPool pool = AvailableManaPool(state);
-        pool.AddPool(state.floating_mana);
+        if (!FloatLeftoverManaEnabled()) { pool.AddPool(state.floating_mana); }   // the pool already credits the float
         if (!pool.CanPay(combined)) { continue; }   // the flat pool over-states colours: a cheap NO only
         // ...then the REAL payer on a scratch copy (the backtracker's exact sources): the flat pool books a Karoo's
         // fixed {R}{G} as two wild, so Gruul Turf + Birds read as three red for {1}{R}{R}{R} (measured: regression
@@ -38626,7 +38629,7 @@ bool TurnSolver::SnowLookFoundColorShort(const GameState& state, const CardDefin
 {
     if (fd.card.IsLand()) { return false; }
     ManaPool have = AvailableManaPool(state);
-    have.AddPool(state.floating_mana);
+    if (!FloatLeftoverManaEnabled()) { have.AddPool(state.floating_mana); }   // the pool already credits the float
     if (static_cast<int>(have.Total()) < fd.card.m_mana_cost.ManaValue()) { return false; }
     return !have.CanPay(EffectiveCost(fd, state));
 }
@@ -38638,7 +38641,7 @@ bool TurnSolver::SnowLookFoundPlayable(const GameState& state, const CardDefinit
     { return lap.lands_played_this_turn < 1 + lap.bonus_land_drops_this_turn; }
 
     ManaPool have = AvailableManaPool(state);
-    have.AddPool(state.floating_mana);
+    if (!FloatLeftoverManaEnabled()) { have.AddPool(state.floating_mana); }   // the pool already credits the float
     const bool census = s_rollout_stats;
     if (census) { g_snow_look_opens.fetch_add(1, std::memory_order_relaxed); }
     if (static_cast<int>(have.Total()) < fd.card.m_mana_cost.ManaValue()) { return false; }
@@ -38912,7 +38915,7 @@ static std::optional<uint64_t> SelfGyCastKey(const GameState& state, int control
         if (mana < 0)
         {
             ManaPool have = AvailableManaPool(state);
-            have.AddPool(state.floating_mana);
+            if (!FloatLeftoverManaEnabled()) { have.AddPool(state.floating_mana); }   // the pool already credits the float
             mana = static_cast<int>(have.Total());
         }
         if (GraveyardCastSpellCost(*o.def, state).ManaValue() > mana) { continue; }
@@ -38933,7 +38936,7 @@ bool ActAffordable(const GameState& state, int ctrl, const Card& src,
     if (total_cache < 0)
     {
         ManaPool have = AvailableManaPool(state);
-        have.AddPool(state.floating_mana);
+        if (!FloatLeftoverManaEnabled()) { have.AddPool(state.floating_mana); }   // the pool already credits the float
         total_cache = static_cast<int>(have.Total());
     }
     const ManaCost eff = EffectiveActivationCost(state, ctrl, src, c.value());
@@ -39173,7 +39176,7 @@ void CollectActivationKeys(const GameState& state, int ctrl, const Permanent& p,
             if (total_cache < 0)
             {
                 ManaPool have = AvailableManaPool(state);
-                have.AddPool(state.floating_mana);
+                if (!FloatLeftoverManaEnabled()) { have.AddPool(state.floating_mana); }   // the pool already credits the float
                 total_cache = static_cast<int>(have.Total());
             }
             if (TapBloodCostNow(state, ctrl, *d).ManaValue() <= total_cache)
@@ -39244,7 +39247,7 @@ void CollectActivationKeys(const GameState& state, int ctrl, const Permanent& p,
         if (total_cache < 0)
         {
             ManaPool have = AvailableManaPool(state);
-            have.AddPool(state.floating_mana);
+            if (!FloatLeftoverManaEnabled()) { have.AddPool(state.floating_mana); }   // the pool already credits the float
             total_cache = static_cast<int>(have.Total());
         }
         if (CounterPingAnyOffer(state, ctrl, p, total_cache)) { out.push_back(ActKey(num, kActCounterPing)); }
@@ -39301,7 +39304,7 @@ void CollectActivationKeys(const GameState& state, int ctrl, const Permanent& p,
                     if (total_cache < 0)
                     {
                         ManaPool have = AvailableManaPool(state);
-                        have.AddPool(state.floating_mana);
+                        if (!FloatLeftoverManaEnabled()) { have.AddPool(state.floating_mana); }   // the pool already credits the float
                         total_cache = static_cast<int>(have.Total());
                     }
                     if (c->ManaValue() <= total_cache) { any = true; break; }
@@ -39494,7 +39497,7 @@ void CollectActivationKeys(const GameState& state, int ctrl, const Permanent& p,
             if (total_cache < 0)
             {
                 ManaPool have = AvailableManaPool(state);
-                have.AddPool(state.floating_mana);
+                if (!FloatLeftoverManaEnabled()) { have.AddPool(state.floating_mana); }   // the pool already credits the float
                 total_cache = static_cast<int>(have.Total());
             }
             if (GraveyardCastSpellCost(*o.def, state).ManaValue() > total_cache) { continue; }
@@ -39751,7 +39754,7 @@ std::vector<std::uint64_t> TurnSolver::PrePlanAvailabilityKeys(const GameState& 
     std::vector<std::uint64_t> out;
     if (!BpNewOnlyActive(state)) { return out; }   // ship config: no scan, no pool
     ManaPool pool = AvailableManaPool(state);
-    pool.AddPool(state.floating_mana);
+    if (!FloatLeftoverManaEnabled()) { pool.AddPool(state.floating_mana); }   // the pool already credits the float
     for (const Permanent& p : state.battlefield)
     {
         if (p.controller_index != state.active_player_index || p.card.m_number == 0) { continue; }
@@ -45181,7 +45184,7 @@ static FadeBoardRead ReadFadeBoard(const GameState& state)
     // Mana the turn can already produce, for the "is that hand card actually castable" tests below.
     // One walk, and only on this path -- the whole read is behind the Saproling Burst gate.
     ManaPool mp = AvailableManaPool(state);
-    mp.AddPool(state.floating_mana);
+    if (!FloatLeftoverManaEnabled()) { mp.AddPool(state.floating_mana); }   // the pool already credits the float
     const int mana_now = static_cast<int>(mp.Total());
     r.drain_per_death_opt = r.drain_per_death;
     for (const Card& c : ap.hand)
@@ -49834,7 +49837,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             if (dominated)
             {
                 ManaPool now = turn_pool();
-                now.AddPool(state.floating_mana);
+                if (!FloatLeftoverManaEnabled()) { now.AddPool(state.floating_mana); }   // the pool already credits the float
                 const bool payable_cand = now.CanPay(spell_cost(def, state));
                 if (!payable_cand) { trace_spared("unpay", nullptr); }
                 if (s_bp_whynot && !payable_cand) { ++g_wn_unpayable; }
@@ -50647,7 +50650,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             {
                 const ManaCost qbase = spell_cost(def, state);
                 ManaPool qpool = turn_pool();
-                qpool.AddPool(state.floating_mana);
+                if (!FloatLeftoverManaEnabled()) { qpool.AddPool(state.floating_mana); }   // the pool already credits the float
                 int qpips = def.card.m_mana_cost.x_pips; if (qpips < 1) { qpips = 1; }
                 const int qx   = (mana_waived ? 0 : XSpellUnabsorbedReduction(def, state));   // CR 601.2f excess (0: no reducer)
                 const int qmax = mana_waived ? 0 : (qpool.Total() - qbase.ManaValue() + qx) / qpips;
@@ -50766,7 +50769,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             {
                 const ManaCost rbase = spell_cost(def, state);   // {3}{B}{B}; ManaValue ignores X
                 ManaPool rpool = turn_pool();
-                rpool.AddPool(state.floating_mana);
+                if (!FloatLeftoverManaEnabled()) { rpool.AddPool(state.floating_mana); }   // the pool already credits the float
                 int rpips = def.card.m_mana_cost.x_pips; if (rpips < 1) { rpips = 1; }
                 const int rx   = (mana_waived ? 0 : XSpellUnabsorbedReduction(def, state));   // CR 601.2f excess (0: no reducer)
                 const int rmax = mana_waived ? 0 : (rpool.Total() + DorkGrowthXPotential(state, source_hand_index) - rbase.ManaValue() + rx) / rpips;
@@ -51030,7 +51033,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             {
                 const ManaCost gbase = spell_cost(def, state);   // {G}{G}{G}; ManaValue ignores X
                 ManaPool gpool = turn_pool();
-                gpool.AddPool(state.floating_mana);                 // the Rolling Earthquake shape
+                if (!FloatLeftoverManaEnabled()) { gpool.AddPool(state.floating_mana); }   // the pool already credits the float
                 int gpips = def.card.m_mana_cost.x_pips; if (gpips < 1) { gpips = 1; }
                 const int gmax0 = (gpool.Total() - gbase.ManaValue()) / gpips;
                 // ...widened by what same-plan scaled-dork feeders can add (DorkGrowthXPotential;
@@ -52361,7 +52364,8 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             const ManaCost& rep = *RepeatKickerCost(def.params);
             const int rep_mv = rep.ManaValue();
             const ManaCost base = spell_cost(def, state);
-            int pool = turn_pool().Total() + state.floating_mana.Total() + DorkGrowthXPotential(state, source_hand_index);
+            int pool = turn_pool().Total() + DorkGrowthXPotential(state, source_hand_index);
+            if (!FloatLeftoverManaEnabled()) { pool += state.floating_mana.Total(); }   // turn_pool already credits the float
             if (ap.lands_played_this_turn < ap.LandDropsAvailable())
             {
                 for (const Card& h : ap.hand)
@@ -57885,7 +57889,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                     if (total_mana < 0)
                     {
                         ManaPool have = turn_pool();
-                        have.AddPool(state.floating_mana);
+                        if (!FloatLeftoverManaEnabled()) { have.AddPool(state.floating_mana); }   // the pool already credits the float
                         total_mana = static_cast<int>(have.Total());
                     }
                     const int per_mv = std::max(1, unit->ManaValue());
@@ -58126,7 +58130,8 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                                             sd->params.blink_cost.value());
                 const int per_mv = per.ManaValue();
                 const int affordable = per_mv > 0
-                                     ? (turn_pool().Total() + state.floating_mana.Total()) / per_mv
+                                     ? (turn_pool().Total()   // already credits the float (FloatLeftoverManaEnabled)
+                                        + (FloatLeftoverManaEnabled() ? 0 : state.floating_mana.Total())) / per_mv
                                      : 1;
                 if (affordable >= 1)
                 {
@@ -58491,7 +58496,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                     if (m.mode == Action::AbilityMode::ThresholdLoot)
                     {
                         ManaPool others = turn_pool();
-                        others.AddPool(state.floating_mana);
+                        if (!FloatLeftoverManaEnabled()) { others.AddPool(state.floating_mana); }   // the pool already credits the float
                         SubtractPoolClamped(others,
                             PermAbilityTapDebitOf(state, turn_pool(), src.card.m_number));
                         if (!others.CanPay(cost)) { continue; }
@@ -58507,7 +58512,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                         if (elig.empty()) { continue; }
                         ResolveProvider(state).EtbTapSubtypeOrder(state, me, elig);
                         ManaPool others = turn_pool();
-                        others.AddPool(state.floating_mana);
+                        if (!FloatLeftoverManaEnabled()) { others.AddPool(state.floating_mana); }   // the pool already credits the float
                         SubtractPoolClamped(others, PermAbilityTapDebitOf(state, turn_pool(), src.card.m_number));
                         SubtractPoolClamped(others, PermAbilityTapDebitOf(
                             state, turn_pool(), state.battlefield[static_cast<std::size_t>(elig[0])].card.m_number));
@@ -58542,7 +58547,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                         {
                             const int per_mv = std::max(1, cost.ManaValue());
                             ManaPool have = turn_pool();
-                            have.AddPool(state.floating_mana);
+                            if (!FloatLeftoverManaEnabled()) { have.AddPool(state.floating_mana); }   // the pool already credits the float
                             counts = ResolveProvider(state).ManaSinkActivationCounts(
                                 state, src, m.mode,
                                 static_cast<int>(have.Total()) / per_mv);
@@ -58563,7 +58568,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                              && !HumanPlayActive() && !DecisionUnpruned(UnprunedGate::BlinkTarget))
                     {
                         ManaPool have = turn_pool();
-                        have.AddPool(state.floating_mana);
+                        if (!FloatLeftoverManaEnabled()) { have.AddPool(state.floating_mana); }   // the pool already credits the float
                         const int total  = static_cast<int>(have.Total());
                         const int first  = cost.ManaValue();
                         const int repeat = std::max(1, first + EffectiveActivationCost(
@@ -58826,7 +58831,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                 const int me = state.active_player_index;
                 const bool human = HumanPlayActive();
                 ManaPool others = turn_pool();
-                others.AddPool(state.floating_mana);
+                if (!FloatLeftoverManaEnabled()) { others.AddPool(state.floating_mana); }   // the pool already credits the float
                 SubtractPoolClamped(others, PermAbilityTapDebitOf(state, turn_pool(), src.card.m_number));
                 const ManaCost& printed = *sd->params.tap_target_pump_cost;
                 auto cost_at = [&](int x)
@@ -58944,7 +58949,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                 const int me = state.active_player_index;
                 const bool human = HumanPlayActive();
                 ManaPool others = turn_pool();
-                others.AddPool(state.floating_mana);
+                if (!FloatLeftoverManaEnabled()) { others.AddPool(state.floating_mana); }   // the pool already credits the float
                 SubtractPoolClamped(others, PermAbilityTapDebitOf(state, turn_pool(), src.card.m_number));
                 const ManaCost fcost = EffectiveActivationCost(state, me, src.card, *sd->params.tap_fight_cost);
                 if (others.CanPay(fcost))
@@ -59009,7 +59014,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                 && CanTapNow(src, state.battlefield))
             {
                 ManaPool others = turn_pool();
-                others.AddPool(state.floating_mana);
+                if (!FloatLeftoverManaEnabled()) { others.AddPool(state.floating_mana); }   // the pool already credits the float
                 SubtractPoolClamped(others, PermAbilityTapDebitOf(state, turn_pool(), src.card.m_number));
                 const ManaCost cost = EffectiveActivationCost(
                     state, state.active_player_index, src.card, *sd->params.tap_tutor_put_cost);
@@ -59075,7 +59080,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             if (sd->activated_tutor != nullptr && sd->params.sac_tutor_top_cost.has_value())
             {
                 ManaPool others = turn_pool();
-                others.AddPool(state.floating_mana);
+                if (!FloatLeftoverManaEnabled()) { others.AddPool(state.floating_mana); }   // the pool already credits the float
                 const ManaCost cost = EffectiveActivationCost(
                     state, state.active_player_index, src.card, *sd->params.sac_tutor_top_cost);
                 if (others.CanPay(cost))
@@ -59130,7 +59135,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                 const ManaCost cost = EffectiveActivationCost(state, me, src.card,
                                                                *sd->params.target_pump_cost);
                 ManaPool have = turn_pool();
-                have.AddPool(state.floating_mana);
+                if (!FloatLeftoverManaEnabled()) { have.AddPool(state.floating_mana); }   // the pool already credits the float
                 if (cost.ManaValue() > 0 && have.CanPay(cost))
                 {
                     std::vector<int> counts{1};
@@ -59189,7 +59194,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                 const ManaCost cost = EffectiveActivationCost(state, me, src.card,
                                                                *sd->params.remove_counter_destroy_art_ench_cost);
                 ManaPool have = turn_pool();
-                have.AddPool(state.floating_mana);
+                if (!FloatLeftoverManaEnabled()) { have.AddPool(state.floating_mana); }   // the pool already credits the float
                 if (have.CanPay(cost))
                 {
                     for (int ti : CounterDestroyAdmittedTargets(state, me, src))
@@ -59292,7 +59297,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                 const ManaCost ucost = EffectiveActivationCost(state, state.active_player_index,
                                                                src.card, *sd->params.reconfigure_cost);
                 ManaPool have = turn_pool();
-                have.AddPool(state.floating_mana);
+                if (!FloatLeftoverManaEnabled()) { have.AddPool(state.floating_mana); }   // the pool already credits the float
                 if (have.CanPay(ucost))
                 {
                     Action a;
@@ -59628,7 +59633,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                             // for mana."* So a pre-Season pop is a FUNDING decision, and where the
                             // lands already pay there is nothing to decide.
                             ManaPool smp = turn_pool();
-                            smp.AddPool(state.floating_mana);
+                            if (!FloatLeftoverManaEnabled()) { smp.AddPool(state.floating_mana); }   // the pool already credits the float
                             const int savail = static_cast<int>(smp.Total());
                             int mana_only = static_cast<int>(state.floating_mana.Total());
                             for (const Permanent& q : state.battlefield)
@@ -59858,7 +59863,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             {
                 const int me = state.active_player_index;
                 ManaPool lpool = turn_pool();
-                lpool.AddPool(state.floating_mana);
+                if (!FloatLeftoverManaEnabled()) { lpool.AddPool(state.floating_mana); }   // the pool already credits the float
                 const bool loop_live = PingLoopLiveNow(state, me, src, static_cast<int>(lpool.Total()));
                 std::vector<CounterPingOffer> offers;
                 CollectCounterPingOffers(state, me, src, static_cast<int>(lpool.Total()), offers);
@@ -60307,7 +60312,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             {
                 const ManaCost per = sd->params.team_pump_cost.value();
                 ManaPool have = turn_pool();
-                have.AddPool(state.floating_mana);
+                if (!FloatLeftoverManaEnabled()) { have.AddPool(state.floating_mana); }   // the pool already credits the float
                 const int afford = static_cast<int>(have.Total()) / std::max(1, per.ManaValue());
                 if (afford >= 1)
                 {
@@ -60521,7 +60526,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                     // "The board pays it" counts only mana that is not one of the pump's attackers
                     // (MTG_PUMP_PAY_NO_ATTACKERS, TeamPumpPayersPool); =0 the whole board pool, as before.
                     ManaPool have = PumpPayNoAttackersOn() ? AvailableManaPoolNoAttackers(state) : turn_pool();
-                    have.AddPool(state.floating_mana);
+                    if (!FloatLeftoverManaEnabled()) { have.AddPool(state.floating_mana); }   // the pool already credits the float
                     if (!have.CanPay(full)
                         && FindFundingUntapLoop(state, state.active_player_index,
                                                 HumanPlayActive() ? 0 : UntapLoopHandLifegain(state, state.active_player_index),
@@ -61651,7 +61656,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                 const int mana_floor = (cc.ManaValue() - cc.phyrexian_count)
                                      + (ac.ManaValue() - ac.phyrexian_count);
                 ManaPool hp_pool = turn_pool();
-                hp_pool.AddPool(state.floating_mana);
+                if (!FloatLeftoverManaEnabled()) { hp_pool.AddPool(state.floating_mana); }   // the pool already credits the float
                 if (hp_pool.Total() < mana_floor) { continue; }
                 emit_pod_source(hc, sd);
             }
@@ -63108,7 +63113,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                 if (!phy_pool_ready)
                 {
                     phy_pool = turn_pool();
-                    phy_pool.AddPool(state.floating_mana);
+                    if (!FloatLeftoverManaEnabled()) { phy_pool.AddPool(state.floating_mana); }   // the pool already credits the float
                     phy_pool_ready = true;
                 }
                 if (phy_pool.CanPay(actions[i].cost)) { continue; }   // full is live -> no twin
@@ -63238,7 +63243,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             if (!tb_pool_ready)
             {
                 tb_pool = turn_pool();
-                tb_pool.AddPool(state.floating_mana);
+                if (!FloatLeftoverManaEnabled()) { tb_pool.AddPool(state.floating_mana); }   // the pool already credits the float
                 tb_pool_ready = true;
             }
             for (int k = pips; k >= 1; --k)
@@ -65693,7 +65698,11 @@ static void CapGroupsBySituationalRank(const GameState& state, const std::vector
         double wcap = pcap * viewerplancap::kWalkFactor;
         ManaPool pl;
         if (pool) { pl = *pool; }
-        else      { pl = AvailableManaPool(state); pl.AddPool(state.floating_mana); }
+        else
+        {
+            pl = AvailableManaPool(state);
+            if (!FloatLeftoverManaEnabled()) { pl.AddPool(state.floating_mana); }   // the pool already credits the float
+        }
         const int mb = ManaPruneBound(pl, cands, 0, &state);
         std::vector<int> all(groups.size());
         for (int g = 0; g < static_cast<int>(groups.size()); ++g) { all[g] = g; }
@@ -102251,9 +102260,11 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCoreOnBoard(const GameState& 
                         if (UntapLandSourceDef(state, p) != nullptr) { ++untap_land_srcs; }
                     }
                 }
+                // `pool` (and `eff`, built from it) already credits the floating pools under FloatLeftoverManaEnabled.
                 const int flat = static_cast<int>((credited ? eff : pool).Total())
-                               + static_cast<int>(state.floating_mana.Total() + state.floating_creature_mana.Total()
-                                                  + state.floating_bigspell_mana.Total())
+                               + (FloatLeftoverManaEnabled() ? 0
+                                  : static_cast<int>(state.floating_mana.Total() + state.floating_creature_mana.Total()
+                                                     + state.floating_bigspell_mana.Total()))
                                + aura_bonus * (1 + untap_land_srcs)
                                + EfTotalMemberFloat(cands, sel);
                 int dev_x = 0;
@@ -106382,7 +106393,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCoreOnBoard(const GameState& 
             if (!reserves.empty())
             {
                 ManaPool pool0 = AvailableManaPool(state);
-                pool0.AddPool(state.floating_mana);
+                if (!FloatLeftoverManaEnabled()) { pool0.AddPool(state.floating_mana); }   // the pool already credits the float
                 const int pool_total = pool0.Total();
                 for (std::size_t i = 0; i < deduped.size(); ++i)
                 {
@@ -118612,8 +118623,11 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                 }
                 hand_pot = std::max<long long>(0, hand_pot);
             }
-            const long long floating = state.floating_mana.Total() + state.floating_creature_mana.Total()
-                                     + state.floating_bigspell_mana.Total();
+            // AvailableManaPool (pool_now, land_pool) already credits the floating pools under FloatLeftoverManaEnabled
+            // (the default): add them only when not, or the bound counts the bank twice.
+            const long long floating = FloatLeftoverManaEnabled() ? 0
+                                     : state.floating_mana.Total() + state.floating_creature_mana.Total()
+                                       + state.floating_bigspell_mana.Total();
             long long pool_now = -1;   // AvailableManaPool(state).Total(), once per call (lazily)
             auto afford_of = [&](const TurnSolver::Plan& p) -> long long
             {

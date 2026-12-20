@@ -42383,7 +42383,7 @@ inline bool SinkKeepsLoopPayable(const GameState& state, const ManaCost& c_sink,
         return (*probe_pay)(probe, c_sink) && (*probe_pay)(probe, keep_payable);
     }
     ManaPool have = AvailableManaPool(state, nullptr);
-    have.AddPool(state.floating_mana);
+    if (!FloatLeftoverManaEnabled()) { have.AddPool(state.floating_mana); }   // the pool already credits the float
     return have.CanPay(AddManaCosts(c_sink, keep_payable));
 }
 
@@ -42554,7 +42554,7 @@ inline int SpendSurplusOnExile(GameState& state, int controller,
     bool one_payment_plausible;
     {
         ManaPool have = AvailableManaPool(state, nullptr);
-        have.AddPool(state.floating_mana);
+        if (!FloatLeftoverManaEnabled()) { have.AddPool(state.floating_mana); }   // the pool already credits the float
         one_payment_plausible = have.Total() >= left * best_cost.ManaValue();
     }
     if (one_payment_plausible && pay(all))
@@ -42754,7 +42754,7 @@ inline int SpendSurplusOnDamageSinks(GameState& state, int controller, const Man
             // A projection check, not a trial payment, so a decline leaves no tapped land behind
             // -- and it is the same pool the enumerator reasons over.
             ManaPool have = AvailableManaPool(state, nullptr);
-            have.AddPool(state.floating_mana);
+            if (!FloatLeftoverManaEnabled()) { have.AddPool(state.floating_mana); }   // the pool already credits the float
             if (!have.CanPay(AddManaCosts(c, keep_payable))) { continue; }
         }
         if (blinkloop::TraceOn())
@@ -42885,7 +42885,7 @@ inline int CrackCluesForCards(GameState& state, int controller, const ManaCost& 
         else
         {
             ManaPool have = AvailableManaPool(state, nullptr);
-            have.AddPool(state.floating_mana);
+            if (!FloatLeftoverManaEnabled()) { have.AddPool(state.floating_mana); }   // the pool already credits the float
             if (!have.CanPay(AddManaCosts(c, keep_payable))) { break; }
         }
         if (!pay(c)) { break; }
@@ -43281,7 +43281,7 @@ inline int SpendSurplusOnDrawSinks(GameState& state, int controller, const ManaC
             else
             {
                 ManaPool have = AvailableManaPool(state, nullptr);
-                have.AddPool(state.floating_mana);
+                if (!FloatLeftoverManaEnabled()) { have.AddPool(state.floating_mana); }   // the pool already credits the float
                 ok = have.CanPay(AddManaCosts(AddManaCosts(c, fused_crack), keep_payable));
             }
             if (!ok)
@@ -43720,7 +43720,7 @@ inline bool ComboFinishFromHand(GameState& state, int controller,
     // is the only quantity that buys anything.
     const auto affordable = [&](int cast_mv, int act_mv, bool is_drain, int drain_amount) {
         ManaPool have = AvailableManaPool(state, nullptr);
-        have.AddPool(state.floating_mana);
+        if (!FloatLeftoverManaEnabled()) { have.AddPool(state.floating_mana); }   // the pool already credits the float
         // INSIDE THE COMBO OFF LOOP, "BOUNTIFUL" IS THE WRONG BAR -- AND IT IS THE WRONG BAR IN THE
         // EXPENSIVE DIRECTION. USER, 2026-09-10: *"the wish should be cast once we have some banked
         // mana for Essence Depleter ... or Dimensional Infiltrator"* -- SOME banked mana, not all of
@@ -46492,7 +46492,7 @@ inline bool PingLoopNeeds(const GameState& state, int controller, const Permanen
 inline int PingLoopManaTotal(const GameState& state)
 {
     ManaPool have = AvailableManaPool(state, nullptr);
-    have.AddPool(state.floating_mana);
+    if (!FloatLeftoverManaEnabled()) { have.AddPool(state.floating_mana); }   // the pool already credits the float
     return static_cast<int>(have.Total());
 }
 
@@ -49835,7 +49835,7 @@ inline int SpendRepeatActivations(GameState& state, int controller, int source_i
         if (useful <= 0) { break; }
 
         ManaPool have = AvailableManaPool(state, nullptr);
-        have.AddPool(state.floating_mana);
+        if (!FloatLeftoverManaEnabled()) { have.AddPool(state.floating_mana); }   // the pool already credits the float
         int k = std::min(useful, static_cast<int>(have.Total()) / per);
         if (k <= 0) { break; }
 
@@ -56519,7 +56519,7 @@ inline bool FundTeamPumpByLoop(GameState& s, int ctrl, const ManaCost& cost, int
     } _force(&need);
     ApplyUntapLoop(s, ctrl, shape, src, tgt);
     ManaPool have = AvailableManaPool(s, nullptr);
-    have.AddPool(s.floating_mana);
+    if (!FloatLeftoverManaEnabled()) { have.AddPool(s.floating_mana); }   // the pool already credits the float
     return have.CanPay(cost);
 }
 

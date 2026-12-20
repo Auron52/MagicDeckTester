@@ -8,6 +8,8 @@
 
 #include "ai/DecisionProviders.h"
 #include "ai/HeuristicArm.h"
+#include "ai/ManaPayment.h"
+#include "ai/TurnSolver.h"
 #include "cards/CardDatabase.h"
 #include "core/GameSetup.h"
 #include "core/GameState.h"
@@ -191,4 +193,24 @@ TEST_CASE("Snow scry USER rule, ADOPTED accelerant clause: kept while a snow-cou
     GameState bare = Turn3(0);
     bare.battlefield.pop_back();                            // no Slumber, no Treefolk: the sink test decides
     CHECK_FALSE(Keep(bare, "Coldsteel Heart"));
+}
+
+// Breakpoint site 8's playability gate reads AvailableManaPool, which already credits the floating reserve: one
+// banked {U} and no untapped land is ONE mana, short of a found Marit Lage's Slumber ({1}{U}). Counting the bank
+// twice read two and opened a nested re-solve that could not cast it.
+TEST_CASE("Snow look: the found card's playability counts the floating reserve once")
+{
+    REQUIRE(FloatLeftoverManaEnabled());
+    GameState s;
+    s.active_player_index = 0;
+    s.turn_number = 3;
+    s.players[0].life = s.players[1].life = gamesetup::StartingLife();
+    PutSs(s, "Snow-Covered Island", 1);
+    s.battlefield.back().tapped = true;
+    s.floating_mana.blue = 1;
+    const CardDefinition& slumber = DefSs("Marit Lage's Slumber");
+    REQUIRE(AvailableManaPool(s).Total() == 1);
+    CHECK_FALSE(TurnSolver::SnowLookFoundPlayable(s, slumber));
+    s.floating_mana.blue = 2;
+    CHECK(TurnSolver::SnowLookFoundPlayable(s, slumber));
 }

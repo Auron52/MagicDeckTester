@@ -488,3 +488,23 @@ TEST_CASE("LHC discard: MTG_LHC_BUCKET_DISCARD=0 restores the inherited CritterL
     CHECK(ShedLhc(s, 0) == critter);
     heurarm::t_arm[heurarm::CRITTER_BUCKET_DISCARD] = -1;
 }
+
+// Two loop-affordability readers built on AvailableManaPool, which already credits the floating reserve (the
+// default FloatLeftoverManaEnabled): the float is counted ONCE. Two Plains + three banked = 5.
+TEST_CASE("Loop affordability reads count the floating reserve once (PingLoopManaTotal, SinkKeepsLoopPayable)")
+{
+    EnsureCardsLhc();
+    REQUIRE(FloatLeftoverManaEnabled());
+    GameState s;
+    s.active_player_index = 0;
+    s.turn_number = 4;
+    s.players[0].life = s.players[1].life = 20;
+    PutLhc(s, "Plains");
+    PutLhc(s, "Plains");
+    s.floating_mana.white = 3;
+    CHECK(PingLoopManaTotal(s) == 5);
+    ManaCost two;   two.generic = 2;
+    ManaCost three; three.generic = 3;
+    CHECK(SinkKeepsLoopPayable(s, three, two, nullptr));          // 5 pays 3 + 2
+    CHECK_FALSE(SinkKeepsLoopPayable(s, three, three, nullptr));  // 5 does not pay 3 + 3 (the double count read 8)
+}

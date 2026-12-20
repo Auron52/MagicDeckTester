@@ -1343,6 +1343,74 @@ TEST_CASE("Untap loop thresholds: Umbra X = 3 is not a loop, X = 4 is; the Staff
     CHECK(FindLoopPlanAa(s, none));
 }
 
+TEST_CASE("Untap loop: the boot op's P counts the floating reserve once")
+{
+    // Crab Umbra ({2}{U}) on a TAPPED Alchemist at X = 4: the first op must untap it, so it needs P >= 3
+    // (UntapLoopBootOp(3, 4, ..., tapped) == 3, (2, ...) == -1 above). One Forest + one banked {G} is P = 2:
+    // AvailableManaPool already credits the float, and adding it again read 3 and picked an op the real
+    // payment refuses.
+    REQUIRE(FloatLeftoverManaEnabled());
+    GameState s = FreshAa();
+    const int alch = PutAa(s, "Accomplished Alchemist");
+    PutAa(s, "Forest");
+    const int umbra = AttachAa(s, "Crab Umbra", alch);
+    for (Permanent& p : s.battlefield) { if (p.card.m_number == alch) { p.tapped = true; } }
+    s.players[0].life_gained_this_turn = 4;
+    s.floating_mana.green = 1;
+    const int si = UntapLoopFindNum(s, umbra, 0, true);
+    const int ti = UntapLoopFindNum(s, alch, 0, false);
+    REQUIRE(si >= 0);
+    REQUIRE(ti >= 0);
+    REQUIRE(AvailableManaPool(s, &s.battlefield[static_cast<std::size_t>(ti)]).Total() == 2);
+    CHECK(UntapLoopNextOp(s, 0, kUntapEnchanted, si, ti, nullptr) == -1);
+    // A second Forest makes the real P = 3: the untap-first op.
+    PutAa(s, "Forest");
+    CHECK(UntapLoopNextOp(s, 0, kUntapEnchanted, si, ti, nullptr) == 3);
+}
+
+TEST_CASE("Untap loop: a payoff is not 'already funded' by a floating pool counted twice")
+{
+    // Stroke at the opponent's 40-card library costs {42}{U} (43). The Alchemist (X = 6) + four lands + 20 banked
+    // blue is 30: short, so the loop still buys the kill and is offered. Counting the bank twice read 50 and
+    // called the payoff funded, so the loop was not offered.
+    REQUIRE(FloatLeftoverManaEnabled());
+    GameState s = FreshAa();
+    const int alch = PutAa(s, "Accomplished Alchemist");
+    PutAa(s, "Island");
+    for (int k = 0; k < 3; ++k) { PutAa(s, "Forest"); }
+    const int umbra = AttachAa(s, "Crab Umbra", alch);
+    s.players[0].life_gained_this_turn = 6;
+    HandAa(s, "Stroke of Genius");
+    DealOppAa(s, 40);
+    s.m_provider = &AaProv();
+    s.floating_mana.blue = 20;
+    const UntapLoopNeed need = ComputeUntapLoopNeed(s, 0);
+    REQUIRE(need.payoff == kLoopPayStroke);
+    const ManaPool have = AvailableManaPool(s, nullptr);
+    INFO("pool=", have.Total(), " need=", need.cost.ManaValue());
+    REQUIRE_FALSE(have.CanPay(need.cost));
+    ManaPool twice = have;
+    twice.AddPool(s.floating_mana);
+    REQUIRE(twice.CanPay(need.cost));          // the old double count would have called it funded
+    CHECK(UntapLoopWorthOffering(s, 0, kUntapEnchanted, umbra, alch));
+}
+
+TEST_CASE("Untap loop: the team pump's payer pool counts the float once; no loop -> an unfunded pump stays unfunded")
+{
+    REQUIRE(FloatLeftoverManaEnabled());
+    GameState s = FreshAa();
+    PutAa(s, "Forest");
+    PutAa(s, "Forest");
+    s.floating_mana.green = 3;
+    CHECK(TeamPumpPayersPool(s).Total() == 5);
+    ManaCost six; six.generic = 6;
+    // No untap loop on this board: 2 lands + 3 banked = 5 cannot pay {6} (the double count read 8 and said yes).
+    GameState t = s;
+    CHECK_FALSE(FundTeamPumpByLoop(t, 0, six, 1));
+    ManaCost five; five.generic = 5;
+    CHECK(FundTeamPumpByLoop(t, 0, five, 1));
+}
+
 TEST_CASE("Untap loop: Staff of Domination bootstraps X with its own lifegain, then loops; executor == rollout")
 {
     GameState s = FreshAa();
