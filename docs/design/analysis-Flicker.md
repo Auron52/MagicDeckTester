@@ -1512,7 +1512,17 @@ nothing against the goldfish opponent"):
 - **1.** Reflector Mage target pick = identity fold (largest opponent creature first).
 - **20.** Channeler opponent bounce targets dropped from the search (superseded in practice by the item 29 ruling).
 
-Still awaiting sign-off: 3-6, 8-13, 15, 16, 19, 21-23 (groups B-E).
+USER 2026-12-20, verbatim: "1. For the cache fix I agree that we should leave it off for now. My take is that, if it is a good idea in general, we should probably look at keeping it quality neutral by increasing the budget multiplier or whatever we need to do. Giving up a significant percentage of turns to make things faster is not worth it in isolation. 2. I suppose this is okay. The only weird part is the knowledge of the opponents hand, but I guess we are clairvoyant anyway... 3B. These are potentially deferrable, but I'm not totally sold on it unless we are very careful to make sure that we know immediately when these situations are encountered. (there is no way we can just keep running without addressing the problem) If not, I would rather implement them."
+- **Cache pricing (`MTG_LADDER_GATE_HIT_PRICE`): stays OFF.** If it is pursued, the target is a QUALITY-NEUTRAL version
+  (e.g. a larger budget multiplier for the priced gate, or whatever else keeps every held-out game's turn), not a
+  speed-for-turns trade.
+- **Q8 lock carve-out (`MTG_FLICKER_LOCK_CARVE`): kept ON.** USER notes the "opponent has no land in hand" condition reads
+  the opponent's hand; accepted because the goldfish search is clairvoyant anyway.
+- **Group B (items 4, 5, 6, Panharmonicon gaps): NOT accepted as plain deferrals.** Each must either be IMPLEMENTED or
+  be made impossible to run past: the situation is detected the moment it can arise and the run stops (no warning that
+  lets play continue). USER prefers implementing where that detection cannot be made airtight.
+
+Still awaiting sign-off: 3, 8-13, 15, 16, 19, 21-23 (groups C-E; 23a to be measured in Flicker first).
 
 USER 2026-12-19 on the Bird "visible clock" prune (item 24's follow-up), verbatim: "Yeah, I think we should only bother
 if there is a cost to cut. I will say that in real play I almost always use draw, hence why I mentioned the prune in the
