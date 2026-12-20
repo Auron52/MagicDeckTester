@@ -5333,6 +5333,45 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                     std::fprintf(stderr, "[nc-k]   cand %zu {%s} wt:%s\n", c, cand[c].c_str(), vs.c_str());
                                 }
                             }
+                            // K CENSUS (MTG_NCK_CENSUS=1, default off; PRINT ONLY, reads what is computed above and
+                            // changes nothing): ONE self-contained stderr line per scored decision, written with a single
+                            // fputs so lines from concurrent games/sides do not interleave. Every candidate's per-sample
+                            // win turns (nw = no win, x = absent), whether it entered the aggregate, its exact-tie key,
+                            // and each sample's own proposal -- enough to recompute nck::Pick on any sample subset
+                            // (leave-1/2-out census, logs/duel/kcensus/).
+                            static const bool s_nck_census = EnvOn("MTG_NCK_CENSUS");
+                            if (s_nck_census)
+                            {
+                                std::string ln = "[nck-census] seed=" + std::to_string(state.game_seed)
+                                               + " T" + std::to_string(state.turn_number)
+                                               + " pre=" + std::to_string(is_pre_combat_main ? 1 : 0)
+                                               + " K=" + std::to_string(K) + " maxt=" + std::to_string(m_max_turns)
+                                               + " pick=" + std::to_string(best >= 0 ? picked : -1)
+                                               + " landtie=" + std::to_string(landtie) + " own=";
+                                for (int k = 0; k < K; ++k)
+                                {
+                                    int oi = -1;
+                                    for (std::size_t c = 0; c < cand.size(); ++c)
+                                    { if (cand[c] == own[static_cast<std::size_t>(k)]) { oi = static_cast<int>(c); break; } }
+                                    ln += (k ? "," : "") + std::to_string(oi);
+                                }
+                                for (std::size_t c = 0; c < cand.size(); ++c)
+                                {
+                                    int in = -1;
+                                    for (std::size_t i = 0; i < agg_idx.size(); ++i) { if (agg_idx[i] == c) { in = static_cast<int>(i); break; } }
+                                    ln += " | c" + std::to_string(c) + " in=" + (in >= 0 ? "1" : "0") + " tie="
+                                        + (in >= 0 && static_cast<std::size_t>(in) < tie.size() ? std::to_string(tie[static_cast<std::size_t>(in)]) : std::string("-"))
+                                        + " wt=";
+                                    for (std::size_t k = 0; k < values[c].size(); ++k)
+                                    {
+                                        const int v = values[c][k];
+                                        ln += (k ? "," : "") + (v < 0 ? std::string("x") : v > m_max_turns ? std::string("nw") : std::to_string(v));
+                                    }
+                                    ln += " {" + cand[c] + "}";
+                                }
+                                ln += "\n";
+                                std::fputs(ln.c_str(), stderr);
+                            }
                         }
                         nck::InstallSample(0);
                         int agree0 = 0;
