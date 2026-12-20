@@ -230,3 +230,10 @@ viewer from the primary checkout once everything has landed there, and give the 
   * B3 (duel, under Opalescence: burn an animated O-Ring holding our hasty creature first, so the creature returns and
     attacks): *"Yes, we should consider this option."* -> make the line findable (searched option, not a forced order).
     -> wip/duel-burn-order.
+* Land-drop prune A/B DONE (wip/duel-landdrop 37f72e266; logs/duel/landdrop/findings.md): P1 (no-land-drop plans
+  removed at a premise root: land in hand, none played, opponent has no hand disruption, EE land census < 6; idle pass
+  kept; land choice searched) pooled 37/83 vs ctl 38/83, -1.2pp CI [-5.3, +2.9], flips 1 to EE / 2 to opp (none from a
+  pruned better line), duel CPU 0.82x. -> USER decision: adopt P1 default ON (agent recommends). P2 (also drops the idle
+  pass) is NOT adoptable: it violates the hard rule "do nothing more is always an option"; dropped. Deal 080's held lands
+  fall exactly under P1's premise (Merfolk has no hand disruption, EE < 6 lands), so P1 removes them by construction; no
+  separate replay (the M arm also needs MER3, now off).
