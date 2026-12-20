@@ -178,3 +178,4 @@ Ledger (full detail): `docs/design/analysis-Flicker.md`. Worktree `.claude/workt
   Targets per decision (d3 b20, 40 games): end step mean 2.37 -> 1.72 (<=2: 52% -> 80%); Venser +2 6.89 -> 2.80.
   NEXT: the 40-game A/B (`p7/mk7.py` + `brun.sh`, DONE `p7/ab/DONE`), d8 b0 on slower games. Handoff
   `logs/flicker/perf8-handoff.md` (on disk, logs/ is gitignored).
+- 02:40 UTC 12-20: perf 7 handed off (folds 91349cb58, fixtures 87f1339f0, land-fold fix 2a4dc1e76: def-less tokens/sideboard had read as landfall watchers). Histogram d3 b20: end-step 2.37 -> 1.72 targets (<=2: 52% -> 80%), Venser +2 6.89 -> 2.80 (0% -> 35%), units -6.7%, avg unchanged 6.15. Perf 8 agent launched from logs/flicker/perf8-handoff.md: Venser wall-twin + Spara's HQ folds, Channeler Bird breakpoint prune (USER "only bother if there is a cost to cut" -> residual {Slime, Channeler-Bird, wall} ~1.6M decisions is that cost), 40-game A/B, then cache-pricing slower games + gate 14.5x question.
