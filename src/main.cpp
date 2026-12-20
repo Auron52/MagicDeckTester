@@ -1392,6 +1392,20 @@ static std::string SummarizePlan(const TurnSolver::Plan& plan, const GameState& 
                     if (a.ability_mode == Action::AbilityMode::TargetPump && a.chosen_x > 1)
                     { tag += " x" + std::to_string(a.chosen_x); }
                 }
+                // Mosswort Bridge: name the hidden card, and the free Aura's host / Indrik's destroy pin when searched.
+                if (a.ability_mode == Action::AbilityMode::HideawayPlay)
+                {
+                    for (const Permanent& q : s.battlefield)
+                    {
+                        if (q.card.m_number != a.sac_source_id) { continue; }
+                        if (const std::optional<Card> hc = ScepterImprintedCard(s, q))
+                        { tag += " -- " + hc->m_name.str(); }
+                        break;
+                    }
+                    if (a.enchant_target != 0) { tag += " \xE2\x86\x92 " + EnchantTargetName(s, a.enchant_target); }
+                    if (a.land_rad_mode >= 0) { tag += " (choice " + std::to_string(a.land_rad_mode) + ")"; }
+                    if (!a.tutor_target.str().empty()) { tag += " [" + a.tutor_target.str() + "]"; }
+                }
                 break;
             // Birthing Pod: the VICTIM and the FETCH are the whole decision (the blink lesson
             // above) -- without both, every Pod variant renders identically.
@@ -5254,6 +5268,14 @@ static void WriteDigDecisionJson(std::ostream& os, const GameState& s, const std
     {
         d.Note("reply an examined index to target that card in a graveyard. The target is mandatory; "
                "-1 takes the AI's pick. Afterward, choose which same-name cards to exile from each zone.");
+    }
+    else if (source.find("(hideaway)") != std::string::npos)
+    {
+        // Mosswort Bridge's hideaway (SpellEffects.h PerformHideaway): the pick is EXILED face down under the land, not
+        // put into hand, and the choice is mandatory.
+        d.Note("reply an examined index to EXILE that card face down under the land (you may play it free later "
+               "with {G},{T} once creatures you control have total power 10 or more); the rest go to the bottom "
+               "in a random order. Mandatory: -1 takes the AI's pick.");
     }
     else if (source == "Archive Trap (opponent fetch)")
     {

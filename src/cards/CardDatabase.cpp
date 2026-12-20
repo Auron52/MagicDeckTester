@@ -647,6 +647,11 @@ void CardDatabase::LoadFromJson(const std::filesystem::path& path)
                 "land_aura_host_subtype", "etb_destroy_artifact_enchantment", "pt_equals_devotion_color",
                 "cant_be_countered", "resolve_team_pump_greatest_power", "resolve_team_pump_trample",
                 "any_spell_cast_self_plus_counters", "upkeep_move_self_plus_counters", "loyalty_start",
+                // Mosswort Bridge's hideaway DOES move library cards (it exiles one of the next four, then plays it
+                // free): audited because the gate counts it itself -- FaGreatestPowerReaderReachable widens its reach
+                // by hideaway_count for a hideaway land in hand or drawn this turn (the whole library when a walker
+                // could move the top first), and reads the hidden card of a Bridge on the battlefield.
+                "hideaway_count", "hideaway_play_cost", "hideaway_play_min_total_power",
             };
             // `loyalty_abilities` is audited PER EFFECT, never as a key (Garruk, Primal Hunter's -3 draws cards: a library
             // card into the hand, exactly what the gate guards). Garruk, Caller of Beasts' three, audited 2026-12-20:
@@ -3331,6 +3336,10 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     p.scepter_imprint_instant = params.value("scepter_imprint_instant", false);
     if (params.contains("scepter_cast_cost"))
     { p.scepter_cast_cost = ManaCostFromString(params["scepter_cast_cost"].get<std::string>()); }
+    p.hideaway_count = params.value("hideaway_count", 0);
+    if (params.contains("hideaway_play_cost"))
+    { p.hideaway_play_cost = ManaCostFromString(params["hideaway_play_cost"].get<std::string>()); }
+    p.hideaway_play_min_total_power = params.value("hideaway_play_min_total_power", 0);
     p.horn_draw_on_land_play = params.value("horn_draw_on_land_play", false);
     p.mine_extra_draw = params.value("mine_extra_draw", false);
     p.cycle_or_discard_trigger_scry         = params.value("cycle_or_discard_trigger_scry", 0);

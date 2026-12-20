@@ -5449,6 +5449,17 @@ struct CardParams
     bool lens_imprint_land = false;
     bool scepter_imprint_instant = false;
     std::optional<ManaCost> scepter_cast_cost;
+    // Hideaway N (Mosswort Bridge): "When this land enters, look at the top N cards of your library, exile one
+    // face down, then put the rest on the bottom in a random order." The exiled card is LINKED to this object
+    // (Permanent::scepter_imprinted_card_number, CR 607) and stays exiled if it leaves. WHICH card is searched
+    // through the land-entry pin (LandEntryPinCandidates / HideawayRanking). 0 = no hideaway.
+    int hideaway_count = 0;
+    // The {cost},{T} activation that plays the linked card without paying its mana cost
+    // (PermAbilityMode::HideawayPlay). Mosswort Bridge: {G}.
+    std::optional<ManaCost> hideaway_play_cost;
+    // Mosswort Bridge's condition, checked at resolution: creatures you control have total power >= this
+    // (summed CombatPowerOf). 0 = no power condition.
+    int hideaway_play_min_total_power = 0;
     bool horn_draw_on_land_play = false;
     bool mine_extra_draw = false;
     // Ulamog, the Ceaseless Hunger: "When you cast this spell, exile N target permanents." A MANDATORY

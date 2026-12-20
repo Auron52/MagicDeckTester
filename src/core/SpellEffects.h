@@ -34442,6 +34442,31 @@ inline void CastOffSuspend(GameState& state, int controller, const Card& card,
 // card isn't in hand / isn't suspendable.
 bool TapForCostDirect(GameState& state, const ManaCost& cost_in, bool for_creature);   // TurnSolver
 bool ResolveScepterCastCopy(GameState& state, int controller, const Card& imprinted);
+// HIDEAWAY (Mosswort Bridge, Green Stompy 2026-12-20) -- the bodies are below BottomInRandomOrder ("HIDEAWAY").
+// The searched pins of a HideawayPlay activation (TurnSolver's Action: enchant_target = a free Aura's host, land_rad_mode =
+// the hidden card's ENTRY pin -- a land's land-entry pin or a spell's ETB-choice value, tutor_target = a free Indrik
+// Stomphowler's DA<n> pin), set around ApplyPermAbility by both apply worlds (rollout ApplyPlanDirect, executor
+// AIEngine::TakeTurn) and CONSUMED by ResolveHideawayPlay. Default = unpinned: the resolution defaults (the playout).
+struct HideawayPlayPins { int enchant_target = 0; int entry_pin = -1; std::string tutor_target; };
+inline thread_local HideawayPlayPins g_hideaway_play_pins;
+struct HideawayPlayPinScope
+{
+    HideawayPlayPins old;
+    HideawayPlayPinScope(int enchant_target, int entry_pin, const std::string& tutor_target)
+        : old(g_hideaway_play_pins)
+    { g_hideaway_play_pins = HideawayPlayPins{ enchant_target, entry_pin, tutor_target }; }
+    ~HideawayPlayPinScope() { g_hideaway_play_pins = std::move(old); }
+    HideawayPlayPinScope(const HideawayPlayPinScope&) = delete;
+    HideawayPlayPinScope& operator=(const HideawayPlayPinScope&) = delete;
+};
+inline int  TotalPowerOfOwnCreatures(const GameState& s, int controller);
+inline bool HideawayHiddenPlayableNow(const GameState& state, int controller, const Card& hidden);
+inline bool HideawayPlayLive(const GameState& state, int controller, const Permanent& src);
+inline void PerformHideaway(GameState& state, int controller, int self_index, int pin);
+inline void ResolveHideawayPlay(GameState& state, int controller, int src_index);
+bool ResolveHideawayFreeCast(GameState& state, int controller, int number, int enchant_target, int etb_kx,
+                             const std::string& tutor_target);                  // EffectHandler.cpp
+bool PlayLandFromHideaway(GameState& state, int number, int entry_pin);         // ai/LandPlay.cpp
 inline void ApplySuspend(GameState& state, int controller, const std::string& name)
 {
     Player& pl = state.players[controller];
@@ -47891,6 +47916,11 @@ inline bool PermAbilitySourceLive(const GameState& state, int controller, int so
         // A blank imprint can legally be activated, but it cannot advance an autonomous plan.
         if (mode == PermAbilityMode::ScepterCast && !HumanPlayActive()
             && !ScepterImprintedCard(state, p).has_value()) { return false; }
+        // Mosswort Bridge: autonomous play activates only when the play can HAPPEN (a linked card in exile, total power
+        // at the threshold, the card castable / playable now) -- any other activation pays {G} and the tap for nothing
+        // and is dominated by not activating. A human may make the legal blank activation (the Scepter precedent).
+        if (mode == PermAbilityMode::HideawayPlay && !HumanPlayActive() && !HideawayPlayLive(state, controller, p))
+        { return false; }
         // Walking Ballista: the ping's cost is a +1/+1 counter (no counter, no activation), and the Heliod
         // loop's premise must still hold before its grant / top-up is paid (a stale plan is a no-op).
         if (mode == PermAbilityMode::CounterPing && PlusCountersOn(p) <= 0) { return false; }
@@ -48350,6 +48380,7 @@ inline const char* PermAbilityLabel(PermAbilityMode mode)
             return "target creature with defender can attack this turn as though it didn't have defender";
         case PermAbilityMode::ExchangeLifeToughness: return "exchange your life total with its toughness";
         case PermAbilityMode::ScepterCast: return "cast a copy of the imprinted instant";
+        case PermAbilityMode::HideawayPlay: return "play the hidden card free (creatures' total power 10+)";
         case PermAbilityMode::CounterPing:    return "remove a +1/+1 counter: 1 damage to any target";
         case PermAbilityMode::CounterDestroyArtEnch: return "remove a +1/+1 counter: destroy target artifact or enchantment";
         case PermAbilityMode::FadeExileCreature:     return "remove a fade counter: exile target creature";
@@ -48737,6 +48768,9 @@ inline void ApplyPermAbility(GameState& state, int controller, int source_id, Pe
             if (imprinted) { ResolveScepterCastCopy(state, controller, *imprinted); }
             break;
         }
+        case PermAbilityMode::HideawayPlay:
+            ResolveHideawayPlay(state, controller, idx);
+            break;
         case PermAbilityMode::TurnFaceUp:
         case PermAbilityMode::TurnFaceUpLate:
         {
@@ -64334,7 +64368,8 @@ inline bool LandHasEntryPinChoice(const CardDefinition& def)
     if (!def.card.IsLand()) { return false; }
     const CardParams& p = def.params;
     return (p.etb_choose_color && !EtbColorChoiceIsNonSource(p)) || p.etb_sacrifice_unless_pay.has_value()
-        || LandLotusSacrificeCount(p) > 0;
+        || LandLotusSacrificeCount(p) > 0
+        || p.hideaway_count > 0;   // Mosswort Bridge: WHICH looked-at card is exiled (PerformHideaway)
 }
 // THE SHOCK LAND'S SEARCHED PAY (Blood Sun step 7). "As this land enters, you may pay N life. If you don't, it enters
 // tapped." The engine rule (LandWouldEnterTapped) pays whenever the life stays above 0, which is never worse while life
@@ -64694,6 +64729,13 @@ inline void ResolveLandEnterEtbExtras(GameState& state, const CardDefinition& de
     {
         ResolveLotusFieldSacrifice(state, state.battlefield[static_cast<std::size_t>(self_index)].controller_index,
                                    def, self_index, entry_pin);
+    }
+    // HIDEAWAY (Mosswort Bridge): the enter trigger for an effect-PUT Bridge too (no card is both a Lotus and a hideaway
+    // land, so `self_index` still names it). The pick is this entry's land-entry pin.
+    if (def.params.hideaway_count > 0)
+    {
+        PerformHideaway(state, state.battlefield[static_cast<std::size_t>(self_index)].controller_index,
+                        self_index, entry_pin);
     }
     // GainLife bumps life_gained_this_turn and fires every "whenever you gain life" watcher --
     // ONE gain event, exactly as the land drop does it.
@@ -67055,12 +67097,52 @@ inline bool FaGreatestPowerReaderReachable(const GameState& s, int me)
     for (const Card& c : pl.hand) { audit(CardDatabase::Instance().LookupCached(c)); }
     for (const Card& c : pl.graveyard) { audit(CardDatabase::Instance().LookupCached(c)); }
     for (const Card& c : pl.library) { audit(CardDatabase::Instance().LookupCached(c)); }
-    const int reach = whole ? static_cast<int>(pl.library.size()) : 1;
+    // HIDEAWAY (Mosswort Bridge): a hideaway land in hand or as the draw step's card looks at the next N cards this turn
+    // and can exile -- and then play free -- one of them, so its N widens the reach. If anything that can move the
+    // library top before that land drop is reachable too (a loyalty walker's library ability -- Garruk, Caller of
+    // Beasts' +1 bottoms the revealed non-creatures, his emblem shuffles), the whole library.
+    int hide_reach = 0;
+    auto hideaway = [](const CardDefinition* d) { return d != nullptr && d->params.hideaway_count > 0 ? d->params.hideaway_count : 0; };
+    for (const Card& c : pl.hand) { hide_reach += hideaway(CardDatabase::Instance().LookupCached(c)); }
+    if (!pl.library.empty()) { hide_reach += hideaway(CardDatabase::Instance().LookupCached(pl.library.front())); }
+    if (hide_reach > 0 && !whole)
+    {
+        auto walker = [](const CardDefinition* d) { return d != nullptr && !d->params.loyalty_abilities.empty(); };
+        bool mover = pl.emblem_creature_cast_tutor;
+        for (const Card& c : pl.hand) { mover = mover || walker(CardDatabase::Instance().LookupCached(c)); }
+        if (!pl.library.empty()) { mover = mover || walker(CardDatabase::Instance().LookupCached(pl.library.front())); }
+        for (const Permanent& q : s.battlefield)
+        {
+            if (q.controller_index != me || q.def_absent) { continue; }
+            mover = mover || walker(CardDatabase::Instance().LookupCached(q.card));
+            if (const std::optional<Card> hc = ScepterImprintedCard(s, q))
+            { mover = mover || walker(CardDatabase::Instance().LookupCached(*hc)); }
+        }
+        if (mover) { whole = true; }
+    }
+    const int reach = whole ? static_cast<int>(pl.library.size()) : 1 + hide_reach;
     int k = 0;
     for (const Card& c : pl.library)
     {
         if (k++ >= reach) { break; }
         if (reader(CardDatabase::Instance().LookupCached(c))) { return true; }
+    }
+    return false;
+}
+
+// S3's exception: while a hideaway land of ours holds a hidden card under a total-power condition (Mosswort Bridge), the
+// legality of a later play reads the DISTRIBUTION (through Overwhelming Stampede's greatest-power X, the total the Bridge
+// reads after the pump depends on where the counters sit), so neither the vertex fold (S3) nor the deferral fold (S4)
+// holds. FaMoveMenu then emits the FULL composition with only the exact identity fold (S5) -- see there.
+// [Residual, surfaced to the USER: a Bridge still in hand or library -- a FUTURE threshold -- does not unfold the menu.]
+inline bool FaMoveThresholdLive(const GameState& s, int me)
+{
+    for (const Permanent& q : s.battlefield)
+    {
+        if (q.controller_index != me || q.def_absent || q.scepter_imprinted_card_number == 0) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(q.card);
+        if (d != nullptr && d->params.hideaway_play_min_total_power > 0 && ScepterImprintedCard(s, q).has_value())
+        { return true; }
     }
     return false;
 }
@@ -67094,12 +67176,67 @@ inline std::vector<FaMoveOption> FaMoveMenu(const GameState& s, int fa_idx)
         const CardDefinition* d = q.def_absent ? nullptr : CardDatabase::Instance().LookupCached(q.card);
         hydra.push_back(d != nullptr && d->params.upkeep_double_self_counters);
     }
-    for (std::size_t c = 0; c < members.size(); ++c)
-    { if (hydra[c]) { menu.push_back({{members[c].front(), a}}); } }   // S3 + S5
-    if (FaGreatestPowerReaderReachable(s, me))                        // S4
+    if (FaMoveThresholdLive(s, me))
+    {
+        // THE UNFOLDED MENU (S3 / S4 off; S0, S2, S6 kept -- each is independent of the threshold: S2's opponent
+        // creatures add to no reader of ours, the Bridge's total included). Every way to split the a counters over keep
+        // and the own-creature CLASSES (S5), and within a class every PARTITION of its share over at most |class|
+        // members (largest first, onto the members in battlefield order) -- interchangeable members make every
+        // assignment of the same parts the same state, so this is the exact identity fold and nothing more.
+        const std::size_t nc = members.size();
+        auto partitions = [](int k, int max_parts)
+        {
+            std::vector<std::vector<int>> out;
+            std::vector<int> cur;
+            auto rec = [&](auto&& self, int left, int cap) -> void
+            {
+                if (left == 0) { out.push_back(cur); return; }
+                if (static_cast<int>(cur.size()) >= max_parts) { return; }
+                for (int v = std::min(left, cap); v >= 1; --v)
+                { cur.push_back(v); self(self, left - v, v); cur.pop_back(); }
+            };
+            rec(rec, k, k);
+            return out;
+        };
+        std::vector<int> share(nc, 0);
+        auto emit = [&]()
+        {
+            std::vector<FaMoveOption> partial{ FaMoveOption{} };
+            for (std::size_t c = 0; c < nc; ++c)
+            {
+                if (share[c] == 0) { continue; }
+                const std::vector<std::vector<int>> ps = partitions(share[c], static_cast<int>(members[c].size()));
+                std::vector<FaMoveOption> next;
+                for (const FaMoveOption& base : partial)
+                {
+                    for (const std::vector<int>& pt : ps)
+                    {
+                        FaMoveOption o = base;
+                        for (std::size_t j = 0; j < pt.size(); ++j) { o.push_back({ members[c][j], pt[j] }); }
+                        next.push_back(std::move(o));
+                    }
+                }
+                partial.swap(next);
+            }
+            for (FaMoveOption& o : partial) { if (!o.empty()) { menu.push_back(std::move(o)); } }
+        };
+        auto rec = [&](auto&& self, std::size_t c, int left) -> void
+        {
+            if (c == nc) { emit(); return; }
+            for (int k = 0; k <= left; ++k) { share[c] = k; self(self, c + 1, left - k); }
+            share[c] = 0;
+        };
+        rec(rec, 0, a);
+    }
+    else
     {
         for (std::size_t c = 0; c < members.size(); ++c)
-        { if (!hydra[c]) { menu.push_back({{members[c].front(), a}}); } }
+        { if (hydra[c]) { menu.push_back({{members[c].front(), a}}); } }   // S3 + S5
+        if (FaGreatestPowerReaderReachable(s, me))                        // S4
+        {
+            for (std::size_t c = 0; c < members.size(); ++c)
+            { if (!hydra[c]) { menu.push_back({{members[c].front(), a}}); } }
+        }
     }
     const int def = ResolveProvider(s).FaMoveDefaultIndex(s, fa_idx, menu);
     if (def > 0 && def < static_cast<int>(menu.size()))
@@ -70180,6 +70317,176 @@ inline void BottomInRandomOrder(GameState& state, int controller, std::vector<Ca
     tmp.ShuffleByKey(SaltSeed(SearchShuffleSeed(state.game_seed, state.search_count), salt));
     for (auto it = tmp.begin(); it != tmp.end(); ++it) { p.library.push_back(std::move(*it)); }
     ++state.search_count;
+}
+
+// ===== HIDEAWAY (Mosswort Bridge, Green Stompy 2026-12-20) =========================================================
+// "Hideaway 4 (When this land enters, look at the top four cards of your library, exile one face down, then put the rest
+// on the bottom in a random order.)" and "{G}, {T}: You may play the exiled card without paying its mana cost if
+// creatures you control have total power 10 or greater." The exiled card is LINKED to the land object (CR 607; stored in
+// Permanent::scepter_imprinted_card_number, so every fold that reads the Scepter link reads this one) and stays in exile
+// if the land leaves. Face-down / "may look" visibility is information only (no opponent to hide it from; the engine
+// plans clairvoyantly) -- [PROVISIONAL deferral, the USER approves].
+
+// "Creatures you control have total power N or greater": the summed power combat reads (CombatPowerOf: printed,
+// counters, until-end-of-turn pumps, Auras such as Rancor, Equipment, lords, CDA P/T such as Primalcrux's chroma),
+// animated lands included. GreatestPowerAmongOwnCreatures' twin.
+inline int TotalPowerOfOwnCreatures(const GameState& s, int controller)
+{
+    int sum = 0;
+    for (const Permanent& q : s.battlefield)
+    {
+        if (q.controller_index != controller) { continue; }
+        if (!q.card.IsCreature() && !q.is_animated) { continue; }
+        sum += CombatPowerOf(q, s);
+    }
+    return sum;
+}
+
+// Can the hidden card be played NOW, as the ability resolves? A LAND only on our turn with a land play left (CR 305.2 /
+// 305.3 -- the play uses it); a spell when it has a legal target for each it needs (FreeCastHasLegalTargets, CR 601.2c)
+// and the Irencrag budget allows a cast. Timing restrictions are ignored (CR 608.2g: an effect casts it mid-resolution).
+inline bool HideawayHiddenPlayableNow(const GameState& state, int controller, const Card& hidden)
+{
+    const CardDefinition* d = CardDatabase::Instance().LookupCached(hidden);
+    if (d == nullptr) { return false; }
+    if (d->card.IsLand())
+    {
+        const Player& pl = state.players[static_cast<std::size_t>(controller)];
+        return state.active_player_index == controller && PlayableAsLand(d)
+            && pl.lands_played_this_turn < pl.LandDropsAvailable();
+    }
+    return FreeCastHasLegalTargets(state, controller, *d) && state.casts_remaining_this_turn != 0;
+}
+
+// The activation can do something: a linked card in exile, the power condition met, the card playable now. The ONE
+// predicate the enumeration (PermAbilitySourceLive), the site-9 keys and the resolution read.
+inline bool HideawayPlayLive(const GameState& state, int controller, const Permanent& src)
+{
+    if (src.def_absent) { return false; }
+    const CardDefinition* sd = CardDatabase::Instance().LookupCached(src.card);
+    if (sd == nullptr || !sd->params.hideaway_play_cost.has_value()) { return false; }
+    const std::optional<Card> hidden = ScepterImprintedCard(state, src);
+    if (!hidden) { return false; }
+    if (TotalPowerOfOwnCreatures(state, controller) < sd->params.hideaway_play_min_total_power) { return false; }
+    return HideawayHiddenPlayableNow(state, controller, *hidden);
+}
+
+// The ENTER TRIGGER. Looks at the top min(N, library) cards and exiles ONE; WHICH is searched: `pin` indexes the
+// provider's HideawayRanking (every looked-at card, one per name -- two Forests are one option -- ORDER only), clamped to
+// the last when an earlier action of the plan shifted the top (a duplicate, never a lost pick). -1 (beyond the horizon,
+// the d0 runner, an unpinned put) = the ranking's front. Human play: the viewer's `dig` frame over every looked-at card
+// (mandatory: -1 = the AI's pick). The rest go to the bottom in a RANDOM order through the shared keyed order
+// (BottomInRandomOrder -- the same in every world at the same point).
+inline void PerformHideaway(GameState& state, int controller, int self_index, int pin)
+{
+    if (self_index < 0 || self_index >= static_cast<int>(state.battlefield.size())) { return; }
+    const Permanent& self = state.battlefield[static_cast<std::size_t>(self_index)];
+    const int self_number = self.card.m_number;
+    const std::string src_name = self.card.m_name.str();
+    const CardDefinition* sd = self.def_absent ? nullptr : CardDatabase::Instance().LookupCached(self.card);
+    if (sd == nullptr || sd->params.hideaway_count <= 0) { return; }
+    Player& pl = state.players[static_cast<std::size_t>(controller)];
+    const int n = std::min(sd->params.hideaway_count, static_cast<int>(pl.library.size()));
+    if (n <= 0) { return; }
+    std::vector<Card> examined;
+    examined.reserve(static_cast<std::size_t>(n));
+    for (int i = 0; i < n; ++i)
+    {
+        examined.push_back(pl.library.front());
+        pl.library.erase(pl.library.begin());
+    }
+    const std::vector<int> ranked = ResolveProvider(state).HideawayRanking(state, controller, examined);
+    int take = ranked.empty() ? 0 : ranked.front();
+    if (pin >= 0 && !ranked.empty())
+    { take = ranked[std::min<std::size_t>(static_cast<std::size_t>(pin), ranked.size() - 1)]; }
+    if (g_play_dig_chooser != nullptr && !TapSpeculatingNow())
+    {
+        std::vector<int> legal(examined.size());
+        for (std::size_t i = 0; i < legal.size(); ++i) { legal[i] = static_cast<int>(i); }
+        const int picked = (*g_play_dig_chooser)(state, controller, src_name + " (hideaway)", examined, legal, take);
+        if (picked >= 0 && picked < static_cast<int>(examined.size())) { take = picked; }
+    }
+    if (take < 0 || take >= static_cast<int>(examined.size())) { take = 0; }
+    const Card hidden = examined[static_cast<std::size_t>(take)];
+    std::vector<Card> rest;
+    rest.reserve(examined.size());
+    for (int i = 0; i < static_cast<int>(examined.size()); ++i)
+    { if (i != take) { rest.push_back(std::move(examined[static_cast<std::size_t>(i)])); } }
+    state.exile.push_back(hidden);
+    for (Permanent& q : state.battlefield)
+    {
+        if (!q.is_token && q.card.m_number == self_number && q.controller_index == controller)
+        { q.scepter_imprinted_card_number = hidden.m_number; break; }
+    }
+    BottomInRandomOrder(state, controller, std::move(rest));
+    if (g_play_event_sink && !TapSpeculatingNow())
+    {
+        EmitPlayEvent(state.turn_number, "trigger",
+                      src_name + ": hideaway -- exiled " + hidden.m_name.str() + " face down");
+    }
+}
+
+// The {G},{T} ability RESOLVING (its cost was paid by the caller). CR 608.2b: the condition is checked now -- a stale
+// plan (the power fell, the land play went) resolves to nothing and the card stays exiled and linked. "You may play"
+// is always taken: nothing changes between activating and resolving here, so declining only wastes the {G} and the tap
+// (the Scepter ruling, USER 2026-12-13: not offered to the human either). A land is played through PlayLandFromHideaway
+// (it uses the land play); a spell is CAST through ResolveHideawayFreeCast (a real cast: FireOnCastTriggers -- Forgotten
+// Ancient, Garruk's emblem -- and its pins on its stack entry). The link is spent only when the play happened.
+inline void ResolveHideawayPlay(GameState& state, int controller, int src_index)
+{
+    const HideawayPlayPins pins = g_hideaway_play_pins;
+    g_hideaway_play_pins = HideawayPlayPins{};   // consumed: never read by a second activation
+    if (src_index < 0 || src_index >= static_cast<int>(state.battlefield.size())) { return; }
+    const Permanent& src = state.battlefield[static_cast<std::size_t>(src_index)];
+    const int src_number = src.card.m_number;
+    const std::string src_name = src.card.m_name.str();
+    const bool speak = g_play_event_sink != nullptr && !TapSpeculatingNow();
+    const std::optional<Card> hidden = ScepterImprintedCard(state, src);
+    if (!hidden) { if (speak) { EmitPlayEvent(state.turn_number, "ability", src_name + ": no hidden card"); } return; }
+    if (!HideawayPlayLive(state, controller, src))
+    {
+        if (speak) { EmitPlayEvent(state.turn_number, "ability", src_name + ": cannot play the hidden card now"); }
+        return;
+    }
+    const CardDefinition* hd = CardDatabase::Instance().LookupCached(*hidden);
+    const int number = hidden->m_number;
+    bool played = false;
+    if (hd->card.IsLand())
+    {
+        played = PlayLandFromHideaway(state, number, pins.entry_pin);
+    }
+    else
+    {
+        int host = pins.enchant_target;
+        // Human play: a free Aura's host, asked on the live board (the attach_host board click; the pins are never set
+        // under human play). The autonomous search carries the host on the Action (one activation per host).
+        if (hd->params.is_aura && host == 0 && g_play_attach_host_chooser != nullptr && !TapSpeculatingNow())
+        {
+            const std::vector<int> legal = LegalEnchantTargets(state, controller, hd->params, hd);
+            if (legal.size() > 1)
+            {
+                std::vector<int> idx;
+                for (int num : legal)
+                {
+                    for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
+                    { if (state.battlefield[static_cast<std::size_t>(i)].card.m_number == num) { idx.push_back(i); break; } }
+                }
+                const int picked = (*g_play_attach_host_chooser)(state, controller,
+                                                                hidden->m_name.str() + " (hideaway: enchant)", idx, 0);
+                if (picked >= 0 && picked < static_cast<int>(idx.size()))
+                { host = state.battlefield[static_cast<std::size_t>(idx[static_cast<std::size_t>(picked)])].card.m_number; }
+            }
+        }
+        played = ResolveHideawayFreeCast(state, controller, number, host, pins.entry_pin, pins.tutor_target);
+    }
+    if (!played) { return; }
+    for (Permanent& q : state.battlefield)
+    {
+        if (q.card.m_number == src_number && q.controller_index == controller
+            && q.scepter_imprinted_card_number == number)
+        { q.scepter_imprinted_card_number = 0; break; }
+    }
+    if (speak) { EmitPlayEvent(state.turn_number, "ability", src_name + ": played " + hidden->m_name.str() + " free"); }
 }
 
 // Calibrated Blast's clairvoyant estimate at the current top. The actual resolution

@@ -8955,6 +8955,12 @@ try
                     if (snow_look && TurnSolver::BreakpointHandSnapshotWanted(state))
                     { snow_hand_before = TurnSolver::HandCardNumbers(state); }
                     const ThresholdLootTargetScope _loot_target(a.draw_target);
+                    // Mosswort Bridge's free play: the hidden card's searched pins (host / entry pin / DA<n>) for
+                    // ResolveHideawayPlay. Inert (never read) for every other mode. Lockstep twin of the rollout's (TurnSolver ApplyPlanDirect).
+                    const HideawayPlayPinScope _hideaway_pins(
+                        a.ability_mode == Action::AbilityMode::HideawayPlay ? a.enchant_target : 0,
+                        a.ability_mode == Action::AbilityMode::HideawayPlay ? a.land_rad_mode : -1,
+                        a.ability_mode == Action::AbilityMode::HideawayPlay ? a.tutor_target.str() : std::string());
                     if (a.ability_mode == Action::AbilityMode::FreneticStack)
                     { ResolveFreneticStack(state, state.active_player_index, src_id, a.chosen_x); }
                     else if (a.ability_mode == Action::AbilityMode::TavernFlip)

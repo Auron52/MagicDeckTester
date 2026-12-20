@@ -96,6 +96,8 @@ MODELED_ELSEWHERE_KEYWORDS = {
     # Scryfall also tags Forestcycling as landcycling and typecycling. The
     # cycling_search_subtype path models the whole ability, including its tutor.
     "cycling", "forestcycling", "landcycling", "typecycling", "evolve", "scry", "surveil", "cascade", "retrace", "replicate",
+    # Mosswort Bridge: hideaway is modelled by CardParams::hideaway_count (PerformHideaway) + the HideawayPlay activation.
+    "hideaway",
     # Walk's buyback cost, Mastery's first-draw miracle cost, and Part's awaken
     # alternative cost/counters are cast and resolution mechanics, not innate
     # battlefield keyword tags. Their CardParams paths are reviewed in the

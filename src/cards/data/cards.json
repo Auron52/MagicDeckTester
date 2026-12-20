@@ -22167,6 +22167,26 @@
     "any_spell_cast_self_plus_counters": 1,
     "upkeep_move_self_plus_counters": true
    }
+  },
+  {
+   "name": "Mosswort Bridge",
+   "mana_cost": "",
+   "types": [
+    "Land"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "Hideaway 4 (When this land enters, look at the top four cards of your library, exile one face down, then put the rest on the bottom in a random order.)\nThis land enters tapped.\n{T}: Add {G}.\n{G}, {T}: You may play the exiled card without paying its mana cost if creatures you control have total power 10 or greater. [Every clause modelled. (1) HIDEAWAY 4 (hideaway_count 4) is the land's own ENTER TRIGGER (PerformHideaway), resolved after enters-tapped on the land drop (PlayLandCore) and on an effect put (ResolveLandEnterEtbExtras). It looks at the top min(4, library) cards and exiles ONE face down. WHICH one is SEARCHED: the land-entry pin indexes DecisionProvider::HideawayRanking (one option per card NAME -- two Forests are one; base order: nonland by mana value, highest first, then lands; ORDER only), clamped to the last when an earlier action of the plan shifted the top. Unpinned (beyond the horizon, the d0 runner) takes the ranking's front. The rest go to the bottom in a RANDOM order through the shared keyed BottomInRandomOrder (the same in every world). The exiled card is LINKED to this Bridge object (Permanent::scepter_imprinted_card_number, CR 607) and stays in exile if the Bridge leaves. Human play: the viewer's `dig` frame over the looked-at cards (mandatory). (2) ENTERS TAPPED: enters_tapped. (3) {T}: Add {G}: produces G. (4) {G},{T} (PermAbilityMode::HideawayPlay, hideaway_play_cost {G}): {T} is paid before the {G}, so the Bridge never pays for itself. The condition (hideaway_play_min_total_power 10) is checked AT RESOLUTION over the summed CombatPowerOf of the creatures we control (printed, counters, until-end-of-turn pumps such as Overwhelming Stampede, Auras such as Rancor, Equipment, lords, CDA P/T such as Primalcrux's chroma). A SPELL is CAST free during the resolution, ignoring its timing (X = 0, so a free Primordial Hydra enters with no counters and dies): a real cast (spell count, cast triggers -- Forgotten Ancient's counter, Garruk's emblem). Its choices are SEARCHED on the activation: a free Aura's host (the hand cast's host menu), a free spell's ETB choice (Utopia Sprawl's colour), a free Indrik Stomphowler's destroy target; human play asks them at resolution. A LAND is played during the resolution only on our turn with a land play left, and it uses that land play (CR 305.2-305.3); its own entry choice is searched too. Autonomous play offers the activation only when the play can happen (the condition holds, a linked card is in exile, and it is castable or playable as a land now); any other activation pays {G} and a tap for nothing and is dominated by not activating (a human may still make the blank activation). After the play the link is spent and the rest of the main phase is RE-SOLVED (a searched site-9 continuation), so a free Forest, Exploration, Garruk or creature is followed up the same turn. The 'you may play' is always taken (nothing changes between activating and resolving; the Isochron Scepter ruling, not offered to the human). TIMING COLLAPSE [PROVISIONAL, awaiting USER approval]: this instant-speed ability is offered only in OUR MAIN PHASE. This is inert against the passive opponent: no step outside a main phase can raise our creatures' power (combat adds no counters or pumps here, and nothing happens on the opponent's turn), our mana does not untap before our next untap step, a land can only be played on our turn, and a creature cast at the opponent's end step is no less summoning-sick on our next turn than one cast in our previous main phase. FACE-DOWN / MAY-LOOK visibility [PROVISIONAL, awaiting USER approval] is information only: there is no opponent to hide it from, and the engine plans clairvoyantly in any case.]",
+   "template": "basic_land",
+   "parameters": {
+    "produces": [
+     "G"
+    ],
+    "enters_tapped": true,
+    "hideaway_count": 4,
+    "hideaway_play_cost": "{G}",
+    "hideaway_play_min_total_power": 10
+   }
   }
 ]
 }

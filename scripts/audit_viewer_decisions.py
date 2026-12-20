@@ -452,6 +452,10 @@ MANIFEST = {
     "scepter_imprint_instant": ("free_cast", truthy),  # ETB imprint uses the free-cast chooser
     "anvil_imprint_nonland": ("free_cast", truthy),
     "scepter_cast_cost": ("main_phase", present),  # {2}, {T} activation appears in the plan menu
+    # Mosswort Bridge: the hideaway pick is the `dig` frame (PerformHideaway, mandatory); the {G},{T} free play is a
+    # main_phase plan activation (a free Aura's host then asks attach_host at resolution).
+    "hideaway_count": ("dig", positive),
+    "hideaway_play_cost": ("main_phase", present),
     # Kitesail Larcenist: the OWN-side Treasure target on a cast rides the CastFromHand chosen_x
     # plan-variant axis (+ "none", + the human-only choose-on-resolution variant); the OPPONENT
     # side (always) and the own side on an Aether Vial put surface the `treasurify` board-pick

@@ -48,6 +48,7 @@ inline constexpr std::string_view kGatedKeys[] = {
     "etb_replace_sacrifice_land_subtype", "etb_replace_sacrifice_untapped_lands", "etb_sacrifice_lands",
     "etb_optional_tapped_rad", "etb_energy", "etb_sacrifice_unless_pay", "etb_scry", "etb_surveil",
     "etb_bounce_land", "etb_lifegain", "etb_target_creature_pump_power",   // Teetering Peaks: ResolveLandEtbTargetPump
+    "hideaway_count",                       // Mosswort Bridge: the hideaway ENTER trigger (PerformHideaway)
     // G5/G6: the tap TRIGGERS
     "taps_spawn_opp_token", "tap_self_damage_is_trigger",
 };
@@ -75,6 +76,7 @@ inline constexpr std::string_view kSelfGuardKeys[] = {
     "tap_blood_cost", "tap_blood_cost_less_per_subtype",
     "team_pump_cost", "team_pump_power", "team_pump_subtypes", "team_pump_taps_source", "team_pump_tough",
     "untap_creature_cost", "untap_creature_subtype", "threshold_loot_cost", "self_bounce_cost",
+    "hideaway_play_cost", "hideaway_play_min_total_power",   // Mosswort Bridge's {G},{T} free play (HideawayPlay)
     "sac_lifegain_per_creature", "sac_lifegain_per_creature_cost",
     "tap_draw_cost", "tap_draw_cost_less_per_rad", "tap_draw_requires_top_supertype", "tap_investigate_cost",
     "storage_charge_mode",

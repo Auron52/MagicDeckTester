@@ -5213,6 +5213,18 @@ function digPanelHtml(d){
       `<img loading="lazy" src="${scryImg(c.name||'Leaf-Crowned Elder','small')}"/><em>Reveal</em></span></div>`+
       `<div class="pbtns"><button class="ghost" data-opt="-1">Leave on top</button></div>`;
   }
+  // Mosswort Bridge's hideaway ("(hideaway)" in the source): the pick is EXILED face down under the land, mandatory.
+  if ((d.source||'').includes('(hideaway)')) {
+    let h=`<h3>${esc((d.source||'').replace(' (hideaway)',''))} — hideaway: exile one face down</h3>`+
+      '<div class="sub">The chosen card is exiled face down under the land; you may play it without paying its mana cost later with {G},{T} once creatures you control have total power 10 or more. The rest go to the bottom of your library in a random order.</div><div class="tutgrid">';
+    (d.examined||[]).forEach(c=>{
+      const ai=c.index===d.heuristic_default;
+      h+=`<span class="cardmini tdig${ai?' def':''}" data-opt="${c.index}" data-name="${esc(c.name)}" title="${esc(c.name)}">`+
+        `<img loading="lazy" src="${scryImg(c.name,'small')}" onerror="this.style.opacity=.15"/><em>${esc(c.name)}</em>`+
+        (ai?'<span class="deftag">AI pick</span>':'')+'</span>';
+    });
+    return h+'</div>';
+  }
   if ((d.source||'')==='Archive Trap (opponent fetch)') {
     return '<h3>Opponent cracked a fetchland</h3><div class="sub">You may cast Archive Trap for {0} now, during the opponent’s turn.</div>'+
       '<div class="optgrid"><button class="optcard def" data-opt="0">Cast Archive Trap for {0}  ·  AI pick</button>'+

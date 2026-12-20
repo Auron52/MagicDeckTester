@@ -7812,6 +7812,7 @@ static std::vector<int> FadeExileAdmittedTargets(const GameState& state, int ctr
     return out;
 }
 static_assert(static_cast<int>(PermAbilityMode::FadeExileCreature) < 64, "PermAbilityMode availability bits are a uint64");
+static_assert(static_cast<int>(PermAbilityMode::HideawayPlay) < 64, "PermAbilityMode availability bits are a uint64");
 
 static bool SelfBounceOffered(const GameState& state, const CardDefinition& def)
 {
@@ -7927,13 +7928,14 @@ static std::uint64_t BpAvailablePermAbilityModes(const GameState& state, const P
         { PermAbilityMode::GrantAttackDespiteDefender, &sd.params.defender_attack_grant_cost },   // Assault Formation, LAST
         { PermAbilityMode::ExchangeLifeToughness, &sd.params.tap_exchange_life_toughness_cost },  // Tree of Redemption
         { PermAbilityMode::ScepterCast, &sd.params.scepter_cast_cost },
+        { PermAbilityMode::HideawayPlay, &sd.params.hideaway_play_cost },   // Mosswort Bridge -- appended LAST
     };
     const int ctrl = state.active_player_index;
     for (const ModeSpec& m : modes)
     {
         if (!m.cost->has_value()) { continue; }
         if (m.mode == PermAbilityMode::SelfBounce && !SelfBounceOffered(state, sd)) { continue; }
-        if (m.mode == PermAbilityMode::ScepterCast
+        if ((m.mode == PermAbilityMode::ScepterCast || m.mode == PermAbilityMode::HideawayPlay)
             && !PermAbilitySourceLive(state, ctrl, src.card.m_number, m.mode)) { continue; }
         if (PermAbilityTaps(m.mode) && (src.tapped || !CanTapNow(src, state.battlefield))) { continue; }
         // Walls: the grant with nothing useful to grant, and the Tree's identity exchange, are never offered.
@@ -25672,6 +25674,10 @@ static std::uint64_t ActionFoldSig(const Action& a)
                : static_cast<std::uint64_t>(reinterpret_cast<std::uintptr_t>(a.def)));
     for (const Action& sub : a.breakpoint_casts) { FoldMix(h, ActionFoldSig(sub)); }
     if (a.rec_orchard_collection_prefix) { FoldMix(h, 0x4f5243524543ull); }
+    // Mosswort Bridge's free play: the hidden land's entry pin (the Aura host / DA pin ride enchant_target /
+    // tutor_target above). Gated on the mode, so every other signature is unchanged.
+    if (a.ability_mode == Action::AbilityMode::HideawayPlay)
+    { FoldMix(h, 0x48494445ull); FoldMix(h, static_cast<std::uint64_t>(a.land_rad_mode + 2)); }
     return h;
 }
 
@@ -35677,6 +35683,9 @@ static uint64_t BpCandFingerprint(const TurnSolver::Plan& p, int blind = kBlindN
         // distinct plans as a repeat (0.1% of a list on AccomplishedAlchemist seed 90061). Diagnostic
         // and BpLen keys only -- nothing that steers play reads this hash.
         if (a.ability_mode != Action::AbilityMode::None) { fold(0x414D00ull + static_cast<uint64_t>(a.ability_mode)); }
+        // Mosswort Bridge's free play: the hidden land's entry pin (mode-gated: every other fingerprint unchanged).
+        if (a.ability_mode == Action::AbilityMode::HideawayPlay)
+        { fold(0x48494445ull + static_cast<uint64_t>(a.land_rad_mode + 2)); }   // "HIDE"
         // The LAND-PUT CREDIT class (Search for Tomorrow): a must-fold like devour_count -- the
         // credit restricts the searched basic, so two classes are two different plays. Gated on the
         // param + a stamped credit, so every other deck's fingerprint is unchanged.
@@ -38949,7 +38958,14 @@ enum : uint64_t {
     // main. And the -7 emblem: board-level (the -7 from exactly 7 bins him), present while the emblem is held and a
     // creature card is in hand -- the emblem's first appearance opens site 9 so a creature cast after the -7 can trigger
     // it in the same main (CreatureCastEmblemKey).
-    kActLoyaltyPutContinuation = 232, kActCreatureCastEmblem = 233
+    kActLoyaltyPutContinuation = 232, kActCreatureCastEmblem = 233,
+    // Mosswort Bridge (Green Stompy, 2026-12-20): a hideaway land whose link is SPENT (its hidden card was played). The
+    // activation's free play (a Forest that funds a cast, an Exploration that opens a land drop, a creature a {0}
+    // Lightning Greaves equip can haste, a Garruk that can +1) is reached by the SEARCHED site-9 continuation the
+    // activation's bit-9 mark arms -- in the trailing pass the activation runs after the plan's casts, so without the
+    // re-solve every follow-up would be unfindable. (A Bridge whose hideaway found nothing also carries it: an empty
+    // continuation at most, the safe direction.)
+    kActHideawayPlayed = 234
 };
 inline uint64_t ActKey(int m_number, uint64_t ability)
 { return (static_cast<uint64_t>(static_cast<uint32_t>(m_number)) << 8) | ability; }
@@ -39256,11 +39272,15 @@ void CollectActivationKeys(const GameState& state, int ctrl, const Permanent& p,
         { PermAbilityMode::GrantAttackDespiteDefender, &pp.defender_attack_grant_cost },   // Assault Formation -- LAST
         { PermAbilityMode::ExchangeLifeToughness, &pp.tap_exchange_life_toughness_cost },  // Tree of Redemption
         { PermAbilityMode::ScepterCast, &pp.scepter_cast_cost },
+        { PermAbilityMode::HideawayPlay, &pp.hideaway_play_cost },   // Mosswort Bridge -- appended LAST
     };
+    // Mosswort Bridge: the spent link (kActHideawayPlayed, above) -- the activation's free play opens site 9.
+    if (pp.hideaway_play_cost.has_value() && p.scepter_imprinted_card_number == 0)
+    { out.push_back(ActKey(num, kActHideawayPlayed)); }
     for (std::size_t i = 0; i < sizeof modes / sizeof modes[0]; ++i)
     {
         if (!modes[i].cost->has_value()) { continue; }
-        if (modes[i].mode == PermAbilityMode::ScepterCast
+        if ((modes[i].mode == PermAbilityMode::ScepterCast || modes[i].mode == PermAbilityMode::HideawayPlay)
             && !PermAbilitySourceLive(state, ctrl, num, modes[i].mode)) { continue; }
         if (modes[i].mode == PermAbilityMode::SelfBounce && !SelfBounceOffered(state, *d))
         { continue; }
@@ -46028,6 +46048,83 @@ static std::vector<int> PickLandAuraHosts(const GameState& state, const std::vec
     if (!cls[2].empty()) { return { cls[2].front() }; }
     if (!cls[3].empty()) { return { cls[3].front() }; }                 // Hickory: only if forced
     return hosts;
+}
+
+// MOSSWORT BRIDGE's {G},{T} activation (PermAbilityMode::HideawayPlay): `base` is the plain activation; this returns
+// it widened by the hidden card's SEARCHED choices, each riding the Action into ResolveHideawayPlay (HideawayPlayPins):
+//   * a free AURA's host (enchant_target): one activation per host the HAND cast of that Aura is offered (every legal
+//     creature for Rancor; for a land Aura the provider's LandAuraHostCandidates intersected with the legal set, then
+//     the sound identity fold FoldInterchangeableAuraHosts and the deck's opt-in host heuristic -- the hand cast's own
+//     chain, so the free play and the paid play see the same menu). [Disclosed: the Greaves-shrouded host injection
+//     of the hand cast is not mirrored -- a Rancor host that only a same-plan Greaves move frees is reached from the
+//     next main phase's root.]
+//   * a free spell's ETB CHOICE (land_rad_mode = the chosen_x value; Utopia Sprawl's colour): one per value the
+//     provider admits (EtbChoiceCandidates -- restriction, never a pick), as the hand cast's ETB CHOICE AXIS;
+//   * a free Indrik Stomphowler's destroy (tutor_target "DA<n>"): the unpinned base plus one per DA<n> class
+//     (EtbDestroyArtEnchPinNumbers, the rule every Indrik route shares);
+//   * a hidden LAND's own as-enters choice (land_rad_mode = the land-entry pin): one per LandEntryPinCandidates value.
+// The ETB-choice and DA fans are DECISION-SPACE only (a rollout leaf keeps the unpinned resolution default, as the
+// hand cast's post-passes); the host and land-entry fans are always on, as the hand cast's host fan and the land drop's
+// pin fan. Human play: ONE unpinned activation -- the viewer asks the host (attach_host) and the choices at resolution.
+static std::vector<Action> HideawayPlayVariants(const GameState& state, const Permanent& src, const Action& base)
+{
+    std::vector<Action> out;
+    const std::optional<Card> hidden = ScepterImprintedCard(state, src);
+    const CardDefinition* hd = hidden ? CardDatabase::Instance().LookupCached(*hidden) : nullptr;
+    if (hd == nullptr || HumanPlayActive()) { out.push_back(base); return out; }
+    const int me = state.active_player_index;
+    if (hd->card.IsLand())
+    {
+        std::vector<int> pins;
+        if (LandHasEntryPinChoice(*hd)) { pins = ResolveProvider(state).LandEntryPinCandidates(state, me, *hd); }
+        if (pins.empty()) { out.push_back(base); return out; }
+        for (int pin : pins) { Action v = base; v.land_rad_mode = pin; out.push_back(std::move(v)); }
+        return out;
+    }
+    std::vector<int> hosts{ 0 };
+    if (hd->params.is_aura)
+    {
+        hosts = LegalEnchantTargets(state, me, hd->params, hd);
+        if (hd->params.is_land_aura && !hd->params.land_aura_can_target_opponent
+            && !DecisionUnpruned(UnprunedGate::LandAuraHost))
+        {
+            std::vector<int> narrowed = ResolveProvider(state).LandAuraHostCandidates(state, me);
+            narrowed.erase(std::remove_if(narrowed.begin(), narrowed.end(), [&](int n)
+                           { return std::find(hosts.begin(), hosts.end(), n) == hosts.end(); }), narrowed.end());
+            if (!narrowed.empty()) { hosts = narrowed; }
+            else
+            {
+                hosts = FoldInterchangeableAuraHosts(state, hosts);
+                if (ResolveProvider(state).UsesLandAuraHostHeuristic()) { hosts = PickLandAuraHosts(state, hosts, *hd); }
+            }
+        }
+        if (hosts.empty()) { return out; }   // no legal host: not castable (HideawayPlayLive already refused it)
+    }
+    const bool decision_space = g_search_candidate_enum || g_condemn_root_turn < 0;
+    std::vector<int> etb{ -1 };
+    if (decision_space && CastCarriesEtbChoice(*hd) && !(hd->params.etb_choose_player && dmgrx::ChosenPlayerFoldHolds(state)))
+    {
+        const std::vector<int> vals = ResolveProvider(state).EtbChoiceCandidates(state, me, *hd);
+        if (!vals.empty()) { etb = vals; }
+    }
+    std::vector<std::string> da{ std::string() };
+    if (decision_space && hd->params.etb_destroy_artifact_enchantment)
+    { for (int num : EtbDestroyArtEnchPinNumbers(state, me, 0)) { da.push_back(EtbDestroyArtEnchPin(num)); } }
+    for (int h : hosts)
+    {
+        for (int e : etb)
+        {
+            for (const std::string& t : da)
+            {
+                Action v = base;
+                v.enchant_target = h;
+                v.land_rad_mode  = e;
+                if (!t.empty()) { v.tutor_target = InternedName(t); }
+                out.push_back(std::move(v));
+            }
+        }
+    }
+    return out;
 }
 
 // ---- DOMINATED HASTE/SHROUD EQUIP MOVES (MTG_EQUIP_INERT_FOLD, default ON; 2026-10-10) ------------
@@ -58587,11 +58684,15 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                     { Action::AbilityMode::GrantAttackDespiteDefender, &sd->params.defender_attack_grant_cost },
                     { Action::AbilityMode::ExchangeLifeToughness, &sd->params.tap_exchange_life_toughness_cost },
                     { Action::AbilityMode::ScepterCast, &sd->params.scepter_cast_cost },
+                    // Mosswort Bridge's {G},{T} free play -- appended LAST. Offered only when it can happen
+                    // (PermAbilitySourceLive -> HideawayPlayLive); its hidden card's choices ride the Action
+                    // (HideawayPlayVariants, at the emission below).
+                    { Action::AbilityMode::HideawayPlay, &sd->params.hideaway_play_cost },
                 };
                 for (const ModeSpec& m : modes)
                 {
                     if (!m.cost->has_value()) { continue; }
-                    if (m.mode == Action::AbilityMode::ScepterCast
+                    if ((m.mode == Action::AbilityMode::ScepterCast || m.mode == Action::AbilityMode::HideawayPlay)
                         && !PermAbilitySourceLive(state, state.active_player_index,
                                                   src.card.m_number, m.mode)) { continue; }
                     if (m.mode == Action::AbilityMode::SelfBounce && !SelfBounceOffered(state, *sd))
@@ -58970,6 +59071,11 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                             Action opponent = a;
                             opponent.draw_target = 1;
                             actions.push_back(std::move(opponent));
+                        }
+                        if (m.mode == Action::AbilityMode::HideawayPlay)
+                        {
+                            for (Action& v : HideawayPlayVariants(state, src, a)) { actions.push_back(std::move(v)); }
+                            continue;
                         }
                         actions.push_back(std::move(a));
                     }
@@ -68084,6 +68190,7 @@ namespace shapestats
             case PermAbilityMode::TapInvestigate: return "investigate";
             case PermAbilityMode::TapDraw:        return "tapDraw";
             case PermAbilityMode::ScepterCast:    return "scepterCast";
+            case PermAbilityMode::HideawayPlay:   return "hideawayPlay";
             case PermAbilityMode::SacDraw:        return "sacDraw";
             case PermAbilityMode::SelfBounce:     return "selfBounce";
             case PermAbilityMode::Drain:          return "drain";
@@ -93087,6 +93194,12 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
                     if (snow_look && TurnSolver::BreakpointHandSnapshotWanted(state))
                     { snow_hand_before = TurnSolver::HandCardNumbers(state); }
                     const ThresholdLootTargetScope _loot_target(a.draw_target);
+                    // Mosswort Bridge's free play: the hidden card's searched pins (host / entry pin / DA<n>) for
+                    // ResolveHideawayPlay. Inert (never read) for every other mode. Lockstep twin of the executor's (AIEngine).
+                    const HideawayPlayPinScope _hideaway_pins(
+                        a.ability_mode == Action::AbilityMode::HideawayPlay ? a.enchant_target : 0,
+                        a.ability_mode == Action::AbilityMode::HideawayPlay ? a.land_rad_mode : -1,
+                        a.ability_mode == Action::AbilityMode::HideawayPlay ? a.tutor_target.str() : std::string());
                     if (a.ability_mode == Action::AbilityMode::FreneticStack)
                     { ResolveFreneticStack(state, state.active_player_index, src_id, a.chosen_x); }
                     else if (a.ability_mode == Action::AbilityMode::TavernFlip)
@@ -98596,6 +98709,14 @@ static std::string PlanSignatureFast(const TurnSolver::Plan& p, bool legacy_best
                 // every target folded onto the first library name. Gated on the return-self param so every
                 // other TapTutorPut (Seahunter) keeps its signature (see the ledger's open question).
                 if (TapTutorPutTargetTagged(act)) { w.Put("#F"); w.Put(act.tutor_target); }
+                // Mosswort Bridge's free play: the free Aura's host, the hidden land's entry pin and the free
+                // Indrik's DA pin are distinct plans (its ETB choice rides chosen_x above). Lockstep with the
+                // legacy builder. Every other ability: no tag.
+                if (act.ability_mode == Action::AbilityMode::HideawayPlay)
+                {
+                    w.Put("#H"); w.Int(act.enchant_target); w.Put('/'); w.Int(act.land_rad_mode);
+                    w.Put('/'); w.Put(act.tutor_target);
+                }
                 w.End(); break;
         }
     }
@@ -106027,7 +106148,11 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCoreOnBoard(const GameState& 
                                      ? std::string() : "#N" + std::to_string(act.sac_victim_id)
                                                        + "#F" + act.tutor_target.str())
                                   // Maze's End's fetch target (writer twin; gated, see TapTutorPutTargetTagged).
-                                  + (TapTutorPutTargetTagged(act) ? "#F" + act.tutor_target.str() : std::string()));
+                                  + (TapTutorPutTargetTagged(act) ? "#F" + act.tutor_target.str() : std::string())
+                                  // Mosswort Bridge's free play pins (writer twin).
+                                  + (act.ability_mode != Action::AbilityMode::HideawayPlay ? std::string()
+                                     : "#H" + std::to_string(act.enchant_target) + "/"
+                                       + std::to_string(act.land_rad_mode) + "/" + act.tutor_target.str()));
                     break;
             }
         }
@@ -108700,6 +108825,12 @@ static int PlanOpensBreakpoint(const GameState& state, const TurnSolver::Plan& p
                 if (eff == "put_green_creature_from_hand" || eff == "emblem_creature_cast_tutor_put") { mask |= 1 << 9; }
             }
         }
+        // Mosswort Bridge's free play (kActHideawayPlayed): the played card -- a Forest that funds a cast, an
+        // Exploration that opens a land drop, a creature a {0} Greaves equip can haste, a Garruk that can +1 -- is
+        // followed up in the same main by a SEARCHED site-9 continuation. The activation trails the plan's casts, so
+        // without the mark those follow-ups would be unfindable (a completeness defect, not a quality lever).
+        if (a.kind == Action::Kind::ActivatePermAbility && a.ability_mode == Action::AbilityMode::HideawayPlay)
+        { mask |= 1 << 9; }
         // Site 7: a Pod activation with a REAL fetch while a second Pod stands by -- the fetch
         // is a new sac victim no pre-fetch enumeration could offer (see the header note at
         // TurnSolver::PodBreakpointClassOn).
@@ -120269,6 +120400,43 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                     }
                     if (emblem_live && a.kind == Action::Kind::CastFromHand && d->card.IsCreature())
                     { ++n_cast; union_into(v_cast, emblem_values()); }   // Garruk's emblem (above)
+                    // ...and Mosswort Bridge's free play of a hidden CREATURE is a creature cast too (PushFreeCast ->
+                    // FireOnCastTriggers): one more ordinal, consumed as the trailing activation resolves (an
+                    // activation ordinal). Sized in BOTH classes, so a pre-cast or mid-sequence slot is never short.
+                    // Also when THIS plan's own -7 makes the emblem: the -7 is a loyalty activation, which the trailing
+                    // pass runs before the Bridge (GreenStompyProvider's trailing rank), so the free cast sees it.
+                    bool plan_emblem = false;
+                    if (!emblem_live && a.kind == Action::Kind::ActivatePermAbility
+                        && a.ability_mode == Action::AbilityMode::HideawayPlay)
+                    {
+                        for (const Action& b : p.actions)
+                        {
+                            if (b.kind != Action::Kind::ActivateLoyalty || b.loyalty_ability < 0) { continue; }
+                            const CardDefinition* bd = b.def ? b.def : CardDatabase::Instance().Lookup(b.card_name.str());
+                            if (bd != nullptr && b.loyalty_ability < static_cast<int>(bd->params.loyalty_abilities.size())
+                                && bd->params.loyalty_abilities[static_cast<std::size_t>(b.loyalty_ability)].effect
+                                   == "emblem_creature_cast_tutor_put")
+                            { plan_emblem = true; break; }
+                        }
+                    }
+                    if ((emblem_live || plan_emblem) && a.kind == Action::Kind::ActivatePermAbility
+                        && a.ability_mode == Action::AbilityMode::HideawayPlay)
+                    {
+                        for (const Permanent& q : state.battlefield)
+                        {
+                            if (q.controller_index != me || q.card.m_number != a.sac_source_id) { continue; }
+                            const std::optional<Card> hc = ScepterImprintedCard(state, q);
+                            const CardDefinition* hcd = hc ? CardDatabase::Instance().LookupCached(*hc) : nullptr;
+                            if (hcd != nullptr && hcd->card.IsCreature())
+                            {
+                                ++n_act;
+                                union_into(v_act, emblem_values());
+                                union_into(v_cast, emblem_values());
+                            }
+                            break;
+                        }
+                        continue;
+                    }
                     if (a.kind == Action::Kind::CastFromHand && d->params.karametra_cast_land_search)
                     { ++karametra_sources; }
                     if (a.kind == Action::Kind::CastFromHand && a.card_name == "Replenish")
@@ -124315,6 +124483,8 @@ static std::vector<TurnSolver::Plan> EnumeratePlansWithLandUncachedBody(const Ga
         if (pp.etb_sacrifice_lands > 0)                  { s += "lf" + std::to_string(pp.etb_sacrifice_lands); }
         if ((pp.etb_replace_sacrifice_untapped_lands > 0 || pp.etb_sacrifice_lands > 0) && pp.produces_one_color)
         { s += "o1"; }
+        // Hideaway (Mosswort Bridge): an enter trigger that exiles a card it can later play free -- not a plain tapland.
+        if (pp.hideaway_count > 0) { s += "hw" + std::to_string(pp.hideaway_count); }
         // NOTE: strictly-OPTIONAL extra activated abilities (Mutavault's animate, Sliver Hive's
         // token) are deliberately NOT discriminated here -- see land_bonus below. Splitting on them
         // doubles the land branch for no new line and measured +61% instructions on slivers_vial.
@@ -165049,6 +165219,8 @@ TurnSolver::LineCheck TurnSolver::CheckLineExact(const GameState& state_in, bool
                 // End s6_gi5 T5). The put itself is resolved by real_pays (tutor_put).
                 { Action::AbilityMode::TapTutorPut,    &bd->params.tap_tutor_put_cost   },
                 { Action::AbilityMode::ScepterCast,    &bd->params.scepter_cast_cost },
+                // Mosswort Bridge's "{G}, {T}: play the hidden card" -- its {G} is priced like every row.
+                { Action::AbilityMode::HideawayPlay,   &bd->params.hideaway_play_cost },
             };
             for (const auto& m : modes)
             {

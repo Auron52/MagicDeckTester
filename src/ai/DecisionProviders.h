@@ -5186,6 +5186,18 @@ public:
     // Rancor sponge) is sequenced right AFTER that card's rank, so both apply worlds cast the named card first and the
     // pin finds it on the battlefield. Every other cast keeps its rank (identity).
     int  CastOrderActionRank(const GameState& s, const Action& a, int rank) const override;
+    // Garruk, Caller of Beasts' emblem search (the GarrukEmblemTutorSpec, identified by address): ORDER ONLY -- every
+    // library creature name stays (the emblem's pin fans every rank). Highest projected power first (printed power plus
+    // the CDA a creature would have on entering -- Primalcrux's chroma counts the board's green pips and its own six),
+    // so the unpinned default (beyond the horizon, the d0 runner, the human prompt's preselection) is the biggest body
+    // (Gigantosaurus / Primalcrux), not the library's first creature. Ties keep Generic's order. Every other search:
+    // Generic. PROVISIONAL, USER-owned ordering.
+    std::vector<std::string> TutorCandidates(const GameState& s, int controller, const CardParams& pp) const override;
+    // Mosswort Bridge's free play trails every other activation of the pass (rank 1; everything else 0 = the
+    // enumeration order, as before): a Garruk -3 put or any other trailing activation that raises the creatures' total
+    // power runs first, so the condition reads it. The free card's own follow-ups (an equip onto a free creature, a land
+    // drop after a free Exploration) are the site-9 continuation's. Order only. PROVISIONAL.
+    int ActivationOrderRankForAction(const GameState& s, const CardDefinition& d, const Action& a) const override;
 };
 
 class CycloneProvider : public DeckProvider

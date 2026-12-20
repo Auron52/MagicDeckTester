@@ -5484,12 +5484,13 @@ public:
     // engine's sound-folded `menu` (each option a list of (battlefield index, counters); option 0 = keep) goes to
     // rank 0. BRANCH ORDER inside the search window (ties keep rank 0) and the UNPINNED playout default beyond the
     // horizon -- never a prune: every option stays searched. Base: all onto the Hydra (upkeep_double_self_counters)
-    // holding the most counters (its doubling compounds), else keep.
+    // holding the most counters (its doubling compounds), else keep. (The unfolded menu -- a Mosswort Bridge
+    // threshold live -- also lists partial moves onto one Hydra: the largest move wins the tie, i.e. "all".)
     virtual int FaMoveDefaultIndex(const GameState& s, int fa_index,
                                    const std::vector<std::vector<std::pair<int, int>>>& menu) const
     {
         (void)fa_index;
-        int best = 0, best_counters = -1;
+        int best = 0, best_counters = -1, best_moved = -1;
         for (int k = 0; k < static_cast<int>(menu.size()); ++k)
         {
             const auto& opt = menu[static_cast<std::size_t>(k)];
@@ -5502,7 +5503,9 @@ public:
             int counters = 0;
             for (const Counter& c : q.counters)
             { if (c.type == Counter::Type::PlusOnePlusOne) { counters += c.count; } }
-            if (counters > best_counters) { best_counters = counters; best = k; }
+            const int moved = opt.front().second;
+            if (counters > best_counters || (counters == best_counters && moved > best_moved))
+            { best_counters = counters; best_moved = moved; best = k; }
         }
         return best;
     }
@@ -5815,6 +5818,18 @@ public:
             const int n = LotusSacrificePickCountFor(s, controller, def);
             for (int k = 0; n > 1 && k < n; ++k) { out.push_back(k); }
         }
+        else if (p.hideaway_count > 0)
+        {
+            // Mosswort Bridge's hideaway: WHICH looked-at card is exiled -- every rank of HideawayRanking (one per
+            // name) over the top min(N, library) of the NODE's library. One option = no choice = no fan. An earlier
+            // action of the plan that moves the top is absorbed by PerformHideaway's clamp.
+            const Library& lib = s.players[static_cast<std::size_t>(controller)].library;
+            std::vector<Card> ex;
+            for (auto it = lib.begin(); it != lib.end() && static_cast<int>(ex.size()) < p.hideaway_count; ++it)
+            { ex.push_back(*it); }
+            const int k = static_cast<int>(HideawayRanking(s, controller, ex).size());
+            for (int i = 0; k > 1 && i < k; ++i) { out.push_back(i); }
+        }
         return out;
     }
 
@@ -6121,6 +6136,32 @@ public:
     {
         return def != nullptr && def->params.taps_spawn_opp_token ? 2
              : is_pre_combat && source.card.IsCreature() ? -1 : 1;
+    }
+
+    // HideawayRanking -- Mosswort Bridge's hideaway pick (PerformHideaway, core/SpellEffects.h): indices into
+    // `examined` (the looked-at cards, top first), ONE per card NAME (two Forests are interchangeable: the identity
+    // fold), in the order the land-entry pin indexes them (rank 0 = the unpinned default: the beyond-horizon playout,
+    // the d0 runner, the human prompt's preselection). ORDER ONLY: every name must stay (the pick is searched over all
+    // of them -- LandEntryPinCandidates fans 0 .. size-1); a provider may reorder, never drop. Base: nonland cards
+    // first by printed mana value, highest first (the value of the free play), then lands; ties keep look order.
+    virtual std::vector<int> HideawayRanking(const GameState& s, int controller, const std::vector<Card>& examined) const
+    {
+        (void)s; (void)controller;
+        std::vector<int> out;
+        for (int i = 0; i < static_cast<int>(examined.size()); ++i)
+        {
+            bool dup = false;
+            for (int j : out) { if (examined[static_cast<std::size_t>(j)].m_name == examined[static_cast<std::size_t>(i)].m_name) { dup = true; break; } }
+            if (!dup) { out.push_back(i); }
+        }
+        std::stable_sort(out.begin(), out.end(), [&](int a, int b)
+        {
+            const Card& ca = examined[static_cast<std::size_t>(a)];
+            const Card& cb = examined[static_cast<std::size_t>(b)];
+            if (ca.IsLand() != cb.IsLand()) { return !ca.IsLand(); }
+            return ca.m_mana_cost.ManaValue() > cb.m_mana_cost.ManaValue();
+        });
+        return out;
     }
 
 };

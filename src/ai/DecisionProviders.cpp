@@ -40289,9 +40289,19 @@ const DecisionProvider& DetectDecisionProvider(const Decklist& deck)
             || p.destroy_opp_creatures_planeswalkers
             || (p.land_tap_bonus > 0 && p.land_tap_bonus_subtype == "Swamp"))
         { shades = true; }
+        // + Forgotten Ancient (any-spell cast counter, upkeep move), Garruk, Caller of Beasts (his -3 / -7 effects) and
+        // Mosswort Bridge (the hideaway power threshold) -- each carried by no other card in cards.json (checked
+        // 2026-12-20), so no other deck's routing moves.
         if (!p.pt_equals_devotion_color.empty() || p.resolve_team_pump_greatest_power
-            || p.etb_destroy_artifact_enchantment)
+            || p.etb_destroy_artifact_enchantment
+            || p.any_spell_cast_self_plus_counters > 0 || p.upkeep_move_self_plus_counters
+            || p.hideaway_play_min_total_power > 0)
         { green_stompy = true; }
+        for (const auto& ab : p.loyalty_abilities)
+        {
+            if (ab.effect == "put_green_creature_from_hand" || ab.effect == "emblem_creature_cast_tutor_put")
+            { green_stompy = true; }
+        }
 
         // SelesnyaLifegain -- NINE params across EIGHT different cards (Ageless Entity, Nykthos
         // Paragon x2, Accomplished Alchemist, Feed the Clan, Blighted Steppe, Wellwisher, Blossoming
@@ -66555,6 +66565,32 @@ int GreenStompyProvider::CastOrderActionRank(const GameState& s, const Action& a
         return std::max(rank, CastOrderRank(s, *hd) + 1);
     }
     return rank;
+}
+
+std::vector<std::string> GreenStompyProvider::TutorCandidates(const GameState& s, int controller,
+                                                              const CardParams& pp) const
+{
+    std::vector<std::string> out = DeckProvider::TutorCandidates(s, controller, pp);
+    if (&pp != &GarrukEmblemTutorSpec() || out.size() < 2) { return out; }
+    auto power = [&](const std::string& nm) -> int
+    {
+        const CardDefinition* d = CardDatabase::Instance().Lookup(nm);
+        if (d == nullptr) { return 0; }
+        return d->card.m_power.value_or(0) + ProjectedEntryCdaPower(*d, s, controller);
+    };
+    std::vector<std::pair<int, std::string>> keyed;
+    keyed.reserve(out.size());
+    for (std::string& nm : out) { const int pw = power(nm); keyed.emplace_back(pw, std::move(nm)); }
+    std::stable_sort(keyed.begin(), keyed.end(), [](const auto& a, const auto& b) { return a.first > b.first; });
+    for (std::size_t i = 0; i < keyed.size(); ++i) { out[i] = std::move(keyed[i].second); }
+    return out;
+}
+
+int GreenStompyProvider::ActivationOrderRankForAction(const GameState& s, const CardDefinition& d,
+                                                      const Action& a) const
+{
+    if (a.kind == Action::Kind::ActivatePermAbility && a.ability_mode == Action::AbilityMode::HideawayPlay) { return 1; }
+    return DeckProvider::ActivationOrderRankForAction(s, d, a);
 }
 
 void GreenStompyProvider::CastTriggerTargetOrder(const GameState& s, int controller, bool destroy,

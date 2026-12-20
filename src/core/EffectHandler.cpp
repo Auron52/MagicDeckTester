@@ -1840,6 +1840,47 @@ bool ResolveScepterCastCopy(GameState& state, int controller, const Card& imprin
     return true;
 }
 
+// MOSSWORT BRIDGE's free play of a hidden SPELL (ResolveHideawayPlay, SpellEffects.h, has checked the power condition,
+// the cast's legality and the Irencrag budget; it owns the land half and the link). The card itself leaves exile and is
+// CAST without paying its mana cost (CR 601: a real cast -- counted, FireOnCastTriggers + prowess inside PushFreeCast, so
+// Forgotten Ancient's counter and Garruk, Caller of Beasts' emblem trigger), its searched pins ride its own stack entry
+// (the free Aura's host, the ETB choice, Indrik Stomphowler's DA<n> pin -- unpinned = the resolution defaults, the
+// beyond-horizon playout), and everything it put on the stack resolves inline, as the Scepter copy does. Returns false
+// (the card back in exile at its place, the link kept) when the cast is refused after all.
+bool ResolveHideawayFreeCast(GameState& state, int controller, int number, int enchant_target, int etb_kx,
+                             const std::string& tutor_target)
+{
+    const auto it = std::find_if(state.exile.begin(), state.exile.end(),
+                                 [number](const Card& c) { return c.m_number == number; });
+    if (number <= 0 || it == state.exile.end()) { return false; }
+    const Card card = *it;
+    const std::ptrdiff_t pos = it - state.exile.begin();
+    state.exile.erase(it);
+    const std::size_t prior_stack = state.stack.size();
+    if (!EffectHandler::PushFreeCast(state, card, controller, /*push_triggers=*/true, /*sac_victim_id=*/0, tutor_target))
+    {
+        state.exile.insert(state.exile.begin() + pos, card);
+        return false;
+    }
+    for (std::size_t i = prior_stack; i < state.stack.size(); ++i)
+    {
+        StackEntry& se = state.stack[i];
+        if (se.type != StackEntry::EntryType::Spell || se.source.m_number != number) { continue; }
+        if (enchant_target > 0) { se.enchant_target = enchant_target; }
+        if (etb_kx >= 1) { se.chosen_x = etb_kx; }
+        break;
+    }
+    while (state.stack.size() > prior_stack)
+    {
+        StackEntry entry = std::move(state.stack.back());
+        state.stack.pop_back();
+        const CardDefinition* def = CardDatabase::Instance().LookupCached(entry.source);
+        if (def != nullptr) { EffectHandler::Resolve(state, entry, *def); }
+        if (SelfHasLostUnderModel(state)) { break; }
+    }
+    return true;
+}
+
 std::optional<StackEntry> EffectHandler::MakeAscensionCopy(GameState& state,
     const StackEntry& original, const CardDefinition& def)
 {

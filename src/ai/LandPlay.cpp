@@ -310,6 +310,20 @@ static bool PlayLandCore(GameState& state, const Card& card, const CardDefinitio
             { ResolveLotusFieldSacrifice(state, state.active_player_index, fdef, li, opts.rad_mode); break; }
         }
     }
+    // HIDEAWAY (Mosswort Bridge): "When this land enters, look at the top N cards of your library, exile one face down,
+    // then put the rest on the bottom in a random order" -- an enter TRIGGER, beside Lotus Field's. WHICH card is the
+    // land-entry pin (opts.rad_mode; -1 = the provider's front). Re-found by number, as the Lotus block. Under Blood Sun
+    // the projected def carries no hideaway_count (a Gated key), so the trigger never happens (ruling 3).
+    if (fdef.params.hideaway_count > 0)
+    {
+        for (int li = static_cast<int>(state.battlefield.size()) - 1; li >= 0; --li)
+        {
+            const Permanent& lp = state.battlefield[static_cast<std::size_t>(li)];
+            if (!lp.is_token && lp.card.m_number == perm.card.m_number
+                && lp.controller_index == state.active_player_index)
+            { PerformHideaway(state, state.active_player_index, li, opts.rad_mode); break; }
+        }
+    }
     // "When this land enters, you gain N life" (Kazandu Refuge). Plain controller lifegain --
     // no gain-reversal enabler interaction (OpponentGainsLife is for the OPPONENT's gain).
     if (fdef.params.etb_lifegain > 0)
@@ -401,6 +415,34 @@ bool PlayLandFromExile(GameState& state, int number, const CardDefinition& def,
     o.from_library_top = false;
     o.exile_source_number = number;
     const bool played = PlayLandCore(state, *card, def, o, []() {});
+    if (played) { ResolveLandPlayDamage(state, state.active_player_index); }
+    if (played) { LegendRuleSbaCheckpoint(state); }
+    return played;
+}
+
+// MOSSWORT BRIDGE's free play of a hidden LAND (ResolveHideawayPlay): "You may play the exiled card" -- the hideaway
+// link is the permission (no ExilePlayPermission is involved), so this is PlayLandFromExile without its grant test. A
+// land is played only on our turn with a land play left (CR 305.2 / 305.3), and it USES that play; the caller checked
+// both, and they are re-checked here. `entry_pin` = the hidden land's own land-entry pin (-1 = the provider's front).
+bool PlayLandFromHideaway(GameState& state, int number, int entry_pin)
+{
+    const Player& ap = state.ActivePlayer();
+    if (number <= 0 || ap.lands_played_this_turn >= ap.LandDropsAvailable()) { return false; }
+    const auto found = std::find_if(state.exile.begin(), state.exile.end(),
+        [=](const Card& card) { return card.m_number == number; });
+    if (found == state.exile.end()) { return false; }
+    const CardDefinition* def = CardDatabase::Instance().LookupCached(*found);
+    if (def == nullptr || !PlayableAsLand(def)) { return false; }
+    const Card card = *found;
+    LandPlayOptions o;
+    o.rad_mode = entry_pin;
+    o.exile_source_number = number;
+    const bool played = PlayLandCore(state, card, *def, o, [&state, number]()
+    {
+        const auto it = std::find_if(state.exile.begin(), state.exile.end(),
+            [=](const Card& c) { return c.m_number == number; });
+        if (it != state.exile.end()) { state.exile.erase(it); }
+    });
     if (played) { ResolveLandPlayDamage(state, state.active_player_index); }
     if (played) { LegendRuleSbaCheckpoint(state); }
     return played;

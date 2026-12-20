@@ -453,6 +453,12 @@ enum class PermAbilityMode
     FreneticStack,
     // Tavern Scoundrel: {1}, {T}, sacrifice another permanent to flip.
     TavernFlip,
+    // {G}, {T}: You may play the exiled card without paying its mana cost if creatures you control have total
+    // power 10 or greater  (Mosswort Bridge; CardParams::hideaway_play_cost / hideaway_play_min_total_power). HAS
+    // {T} (paid before the {G}, so the Bridge never funds itself): NOT in PermAbilityTaps' exclusion list. The
+    // linked card is Permanent::scepter_imprinted_card_number. ResolveHideawayPlay; emitted out of band (the
+    // Aura-host / Indrik / land-entry pin variants ride the Action). Appended LAST.
+    HideawayPlay,
 };
 // Is `m` one of the two morph turn-face-up modes?
 inline bool IsTurnFaceUpMode(PermAbilityMode m)
@@ -1015,6 +1021,8 @@ struct Permanent
     int       time_counters        = 0;
     // Isochron Scepter: the physical instant exiled from hand by this copy's imprint trigger.
     // Zero means no imprint. The card remains in GameState::exile even if Scepter leaves.
+    // HIDEAWAY (Mosswort Bridge) reuses it: the physical card this land exiled face down (CR 607 linked; 0 = none
+    // or already played), so every fold / dominance / sim-key site that reads it covers the hideaway link too.
     // This field raises sizeof(Permanent) from 336 to 344 bytes; the dominance key folds it.
     int       scepter_imprinted_card_number = 0;
     // Semblance Anvil: the linked physical nonland card exiled from hand on entry.
