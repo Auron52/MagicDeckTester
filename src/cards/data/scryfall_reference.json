@@ -3645,6 +3645,15 @@
     "toughness": null,
     "type_line": "Legendary Planeswalker — Gideon"
   },
+  "Gigantosaurus": {
+    "cmc": 5.0,
+    "keywords": [],
+    "mana_cost": "{G}{G}{G}{G}{G}",
+    "oracle_text": "",
+    "power": "10",
+    "toughness": "10",
+    "type_line": "Creature — Dinosaur"
+  },
   "Gitaxian Probe": {
     "cmc": 1.0,
     "keywords": [],
@@ -4553,6 +4562,15 @@
     "toughness": null,
     "type_line": "Sorcery"
   },
+  "Indrik Stomphowler": {
+    "cmc": 5.0,
+    "keywords": [],
+    "mana_cost": "{4}{G}",
+    "oracle_text": "When this creature enters, destroy target artifact or enchantment.",
+    "power": "4",
+    "toughness": "4",
+    "type_line": "Creature — Beast"
+  },
   "Indrik Umbra": {
     "cmc": 6.0,
     "keywords": [
@@ -4824,6 +4842,15 @@
     "power": "0",
     "toughness": "0",
     "type_line": "Creature — Hydra"
+  },
+  "Kalonian Tusker": {
+    "cmc": 2.0,
+    "keywords": [],
+    "mana_cost": "{G}{G}",
+    "oracle_text": "",
+    "power": "3",
+    "toughness": "3",
+    "type_line": "Creature — Beast"
   },
   "Kami of False Hope": {
     "cmc": 1.0,
@@ -5263,6 +5290,15 @@
     "power": "1",
     "toughness": "1",
     "type_line": "Creature — Elf Druid"
+  },
+  "Leatherback Baloth": {
+    "cmc": 3.0,
+    "keywords": [],
+    "mana_cost": "{G}{G}{G}",
+    "oracle_text": "",
+    "power": "4",
+    "toughness": "5",
+    "type_line": "Creature — Beast"
   },
   "Leeching Sliver": {
     "cmc": 2.0,
@@ -6614,6 +6650,15 @@
     "toughness": null,
     "type_line": "Sorcery"
   },
+  "Overwhelming Stampede": {
+    "cmc": 5.0,
+    "keywords": [],
+    "mana_cost": "{3}{G}{G}",
+    "oracle_text": "Until end of turn, creatures you control gain trample and get +X/+X, where X is the greatest power among creatures you control.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Sorcery"
+  },
   "Paradise Mantle": {
     "cmc": 0.0,
     "keywords": [
@@ -6836,6 +6881,15 @@
     "toughness": "1",
     "type_line": "Creature — Sliver"
   },
+  "Platinum Emperion": {
+    "cmc": 8.0,
+    "keywords": [],
+    "mana_cost": "{8}",
+    "oracle_text": "Your life total can't change. (You can't gain or lose life. You can't pay any amount of life except 0.)",
+    "power": "8",
+    "toughness": "8",
+    "type_line": "Artifact Creature — Golem"
+  },
   "Polluted Delta": {
     "cmc": 0.0,
     "keywords": [],
@@ -6911,6 +6965,18 @@
     "power": null,
     "toughness": null,
     "type_line": "Enchantment"
+  },
+  "Primalcrux": {
+    "cmc": 6.0,
+    "keywords": [
+      "Chroma",
+      "Trample"
+    ],
+    "mana_cost": "{G}{G}{G}{G}{G}{G}",
+    "oracle_text": "Trample\nChroma — This creature's power and toughness are each equal to the number of green mana symbols in the mana costs of permanents you control.",
+    "power": "*",
+    "toughness": "*",
+    "type_line": "Creature — Elemental"
   },
   "Primeval Titan": {
     "cmc": 6.0,
@@ -8152,6 +8218,18 @@
     "power": "1",
     "toughness": "1",
     "type_line": "Creature — Merfolk Wizard"
+  },
+  "Silvos, Rogue Elemental": {
+    "cmc": 6.0,
+    "keywords": [
+      "Regenerate",
+      "Trample"
+    ],
+    "mana_cost": "{3}{G}{G}{G}",
+    "oracle_text": "Trample\n{G}: Regenerate Silvos.",
+    "power": "8",
+    "toughness": "5",
+    "type_line": "Legendary Creature — Elemental"
   },
   "Simic Growth Chamber": {
     "cmc": 0.0,
@@ -9452,6 +9530,18 @@
     "toughness": null,
     "type_line": "Legendary Artifact"
   },
+  "Thrun, the Last Troll": {
+    "cmc": 4.0,
+    "keywords": [
+      "Hexproof",
+      "Regenerate"
+    ],
+    "mana_cost": "{2}{G}{G}",
+    "oracle_text": "This spell can't be countered.\nHexproof (This creature can't be the target of spells or abilities your opponents control.)\n{1}{G}: Regenerate Thrun.",
+    "power": "4",
+    "toughness": "4",
+    "type_line": "Legendary Creature — Troll Shaman"
+  },
   "Thundering Falls": {
     "cmc": 0.0,
     "keywords": [
@@ -10587,14 +10677,5 @@
     "power": null,
     "toughness": null,
     "type_line": "Land — Swamp Mountain Forest"
-  },
-  "Platinum Emperion": {
-    "cmc": 8.0,
-    "keywords": [],
-    "mana_cost": "{8}",
-    "oracle_text": "Your life total can't change. (You can't gain or lose life. You can't pay any amount of life except 0.)",
-    "power": "8",
-    "toughness": "8",
-    "type_line": "Artifact Creature — Golem"
   }
 }
