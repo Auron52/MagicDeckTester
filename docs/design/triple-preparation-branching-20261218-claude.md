@@ -761,6 +761,55 @@ peak RSS is flat, but held-out wall doubled on two tail games and the recovery c
 zero-endpoint menu in the census: Spell (991,738 children in the 64-game on arm, 19% of preparation children;
 Spell is never an endpoint's last choice); TutorResolve 1.16M children has 142k endpoints.
 
+### Wall regression: root cause (2026-12-20, second agent; scratch `div/`, `tm/`, `refst/`, `rec*/`)
+
+**Where the arms diverge.** Per-game logs (`--log-dir`) and `MTG_DECISION_PROGRESS=1` per-decision traces, single
+thread, d5 b20, held-out seeds:
+
+* gi103: the games are IDENTICAL through T6 (same board, same actions); they part at T7 (off casts Terastodon, on
+  casts Emrakul and takes the extra turn); both win T8. Yet on identical boards the on arm spends far more per
+  decision: T4 off 9.8 s / 450k units, on 166 s / 450k units; T6 off 78 s (units 200k, game-work 219k), on 2,043 s
+  (units 55k, game-work 7.18M). The cost is not a different game.
+* gi69: identical through T7 (on finds the T8 Emrakul win, off does not). T3 and T4: off ~2 s each at 294k-450k units,
+  on 99 s and 107 s at 66k units each (1.5 ms per unit) -- two decisions that chose the same play in both arms.
+* gi87: a near-tie at T2 (off fetches with Windswept Heath, on plays Breeding Pool); the fetch shuffles, so the games
+  differ from T3 on. Both unwon; the cost difference is a different game.
+* gi4: identical real play; 129 s -> 504 s is the mulligan BOTTOMING playouts (2.96M -> 0.35M units).
+
+**Why units FALL while wall RISES.** Off: the 53k Mana children (opponent City of Brass taps) made every preparation
+call end truncated (h103: trunc 5131 of 5131 calls) and the decisions ran the escalated budget to its 450k cap on
+cheap billed rollouts (gi69 T1: off 294k units in 1.9 s, on 18k units in 1.2 s). On: the preparation DFS completes,
+its endpoints run base enumerations (EnumeratePlans, AppendSubdecisionAxes) and the payer does real work, and none of
+that is billed to the decision budget, so the budget stops bounding the wall. Over the 51 held-out games whose units
+changed, units went DOWN in 43; wall went UP in 31.
+
+**Three unbilled costs, measured** (user seconds, box shared, same conditions per row):
+
+| held-out gi | off | on (c456bfbef) | on + legend fix | on, MTG_ENUM_CHARGE=1 | off, MTG_ENUM_CHARGE=1 |
+|---|---|---|---|---|---|
+| 69 | 60 s unwon | 238 s T8 | 164 s T8 | **7 s T8** | 43 s unwon |
+| 13 | 138 s T5 | 752 s T5 | 775 s T5 | (see handoff) | 107 s T5 |
+| 4 | 175 s T6 | 670 s T6 | 646 s T6 | | |
+| 87 | 36 s | 148 s | 126 s | | |
+| 119 | 369 s T8 | 549 s T8 | 479 s T8 | | |
+| 136 | 32 s T8 | 73 s T8 | 70 s T8 | | |
+| 165 | 110 s T5 | 146 s T5 | 138 s T5 | | |
+
+1. **Plan enumeration is unbilled** (`MTG_ENUM_CHARGE`, default OFF, an open USER lever for other decks too). gi69 on:
+   164 s -> 7 s with the charge, and it still wins T8. This is the bulk of the regression.
+2. **A whole-CardParams copy per action** in `LegendAnyEntryRouteParams` (legend-keep fan): ~30% of gi69 on's flat
+   profile. FIXED, exact (0846b5559): 238 -> 164 s on gi69, 148 -> 126 s gi87, 549 -> 479 s gi119; units identical.
+3. **The payment refine** (`PayRefineAfter` -> `manaoracle::RefinePayment`), unbilled: gi4 on 236 s of 646 s
+   (427,783 refines, 0 found; off 45k refines, 2 s). All are the SURPLUS trigger (>= 2 taps, float grew) on Jetmir's
+   Garden under Utopia Sprawl / Fertile Ground + shocklands + a Voyaging Satyr untap; MTG_PAY_REFINE_TRACE: 72% of
+   them enumerate NO payment of the bill from the payment's own sources (opts=0, mostly Triple Triad's {3}{R}{R}{R}),
+   i.e. the oracle table cannot reproduce the payer's payment, so the refine cannot succeed. OPEN (a sound skip needs
+   that gap explained first). A City-of-Brass life-trigger skip was built (54107d9ff) and reverted (7d472d6fa): exact,
+   but eligible 0 times in every measured game.
+
+Separate open lead: gi103 on T6 charged 7.18M units to the GAME meter but only 55k to the decision budget (off: 219k
+vs 200k), so some nested search there runs on its own budget, 130x the decision's. Not yet located.
+
 ## State / next (2026-12-18 ~11:30 UTC)
 
 * [x] Census build + 32-worker census runs; (B) tutor data above.
