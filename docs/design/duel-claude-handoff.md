@@ -415,3 +415,30 @@ Burn Volley hold, Stompy tutor pool, Terastodon Elephant prune).
 
 Cron dc7cbe2c (2-hourly, session-only). Next: as agents report, review, smoke under both locks, batch-land through the
 push queue; then regenerate the picked review games and restart the viewer from the primary checkout.
+
+## Checkpoint ~10:40 UTC 12-20 (pre-compact #6)
+
+USER rulings this stretch are in docs/design/duel-review-set1-plan.md ("USER rulings 2026-12-20"): Burn keep as-is
+(no floor; a 1v1 table later); review keeps fine; K 8/12/16 to MEASURE; aggregate rule unchanged; land-hold prune to try
+(= P1; NoLandPlanDominated dropped as duplicate); orders are FULL lists one item per position, we do the tie-breaking;
+EE order settled (15 positions, ranges for Idyllic Tutor and Presence); Grove upkeep tutor + lock mana float wanted.
+
+Agents running:
+* cast order (wip/duel-castorder, worktree duel-castorder): EE full order behind t_ee_cast_draft + abilities + ranges,
+  Presence tests, land-under-lock SBA check, A/B off/on vs the 4 opponents; drafts full orders for Stompy/Merfolk/
+  Cyclone/Burn. Findings logs/duel/cast-order/findings.md.
+* EE lock mana (wip/duel-ee-lockmana): float mana before a self-land-killing lock piece (Opalescence out -> EE + Verse);
+  Grove upkeep tutor offered in duels. Findings logs/duel/ee-lock-mana/findings.md.
+* land-drop A/B agent: 189 games running under both locks since ~09:52 (build/scratch/duel/landdrop/ab, batch.DONE).
+* WP-A (619198 lane), WP-B (613868 lane build), WP-C2 (616306 lane build), Terastodon (722367 lane pipeline).
+* WP-C1 HANDED OFF (logs/duel/review-set1/wp-c1-handoff.md): its units/games lane job 677568 + smoke 677828 queued;
+  my waiter bdn877xc8 fires when both end -> launch a FRESH agent from the handoff.
+Threat tiers DONE (logs/duel/threat-tiers/findings.md): E1 +4.0pp [+0.1,+7.9]; MER4 -8.0pp for EE (Merfolk stronger);
+MER3 recommend drop (USER Q); MER2 unmeasurable alone. One-sided follow-up QUEUED: build/scratch/duel/threat-tiers/
+sided/ (EA / MB / EAMB x100, reuse ab/ TTC control; PID 742325, waiter bypohji0s, batch.DONE).
+Burn tip re-runs: chain 584496 queued in the lane (675019). Merfolk tip re-runs done.
+Big-box queue: land-drop A/B (running) -> WP-C1 smoke / threat-tier sided (flock order) -> cast-order A/B -> K 8/12/16
+A/B (to build: census of 1-2-sample decisions first).
+Open USER Qs: MER3 drop?; Deluge as Long-Term Plans target; Cyclone put-back/discard ranks treating Deluge as dead;
+destroying our own O-Ring/Wave ever right?; then E1 / MER4 / P1 / opponent orders when their data lands.
+Local docs commits up to here ride the next landing. Cron dc7cbe2c (2-hourly) stays.
