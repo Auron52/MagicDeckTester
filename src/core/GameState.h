@@ -819,6 +819,13 @@ struct GameState
     // sets that flag inside our turn. False in every goldfish and control game. Not folded into dominance (consumed at
     // the untap step, before any search runs).
     bool                     duel_opp_searched            = false;
+    // DUEL GOBLIN GUIDE REVEALS (WP-B item 3, duel review set 1): "defending player reveals the top card of their
+    // library; if it's a land, that player puts it into their hand" resolved here against a library this state does not
+    // own (absent, or a determinised copy). Counted by ApplyGoblinGuideAttackTriggers only in a duel side
+    // (duel_hex_search); the duel Diff sends a RevealTopLand message per count, which the OWNER resolves on its real
+    // top card. 0 in every goldfish and control game; reset by the duel Project. Not folded into dominance (history the
+    // duel driver reads off the real state). Lives in the padding after duel_opp_searched (sizeof unchanged).
+    std::uint8_t             duel_guide_reveals           = 0;
     // DUEL LEAVE CAUSES (R2-17, WP3; docs/design/duel-audit-round2.md G10 part 1). HOW a duel projection (number >=
     // kDuelProjectionBase) left this state's battlefield, when the zone it landed in cannot say: a SACRIFICE and a
     // toughness-SBA death (CR 704.5f) both put the card into the graveyard exactly as a destroy does, and an exiled or

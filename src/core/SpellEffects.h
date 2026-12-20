@@ -30449,11 +30449,20 @@ inline std::vector<AttackGoblinGuideTrigger> CaptureAttackGoblinGuideTriggers(
     return out;
 }
 
+// DUEL (WP-B item 3, duel review set 1, burn audit F4): the defender's library is the OTHER side's -- absent here, or a
+// determinised copy (E8) -- so each trigger is RECORDED (GameState::duel_guide_reveals) and the duel Diff sends it as a
+// RevealTopLand message the OWNER resolves on its real library (DuelChannel Apply). Before this the trigger returned at
+// !opponent_library_dealt and never happened in a duel (nor did its priority point). A copy's local reveal still runs
+// (the search's own picture), but its land is the owner's to move: nothing else of it crosses.
+inline void NoteDuelGuideReveal(GameState& state)
+{
+    if (state.duel_hex_search && state.duel_guide_reveals < 255) { ++state.duel_guide_reveals; }
+}
 inline bool ApplyGoblinGuideAttackTriggers(GameState& state, int controller,
                                            const std::vector<int>& attacker_indices, int declared_n = -1,
                                            const std::vector<AttackGoblinGuideTrigger>* captured = nullptr)
 {
-    if (!state.opponent_library_dealt) { return false; }
+    if (!state.opponent_library_dealt && !state.duel_hex_search) { return false; }
     Player& defender = state.players[1 - controller];
     if (captured != nullptr)
     {
@@ -30473,6 +30482,7 @@ inline bool ApplyGoblinGuideAttackTriggers(GameState& state, int controller,
                 priority_changed |= duelhook::t_priority(state, site);
                 if (duelhook::TurnOver()) { return priority_changed; }
             }
+            NoteDuelGuideReveal(state);
             if (defender.library.empty()) { continue; }
             const Card revealed = defender.library.front();
             const CardDefinition* top = CardDatabase::Instance().LookupCached(revealed);
@@ -30497,8 +30507,9 @@ inline bool ApplyGoblinGuideAttackTriggers(GameState& state, int controller,
         const Permanent& attacker = state.battlefield[static_cast<std::size_t>(idx)];
         if (attacker.controller_index != controller) { continue; }
         const CardDefinition* source = CardDatabase::Instance().LookupCached(attacker.card);
-        if (!source || !source->params.attack_defending_player_reveal_land_to_hand
-            || defender.library.empty()) { continue; }
+        if (!source || !source->params.attack_defending_player_reveal_land_to_hand) { continue; }
+        NoteDuelGuideReveal(state);
+        if (defender.library.empty()) { continue; }
         const Card revealed = defender.library.front();
         const CardDefinition* top = CardDatabase::Instance().LookupCached(revealed);
         const bool land = top && top->card.IsLand();

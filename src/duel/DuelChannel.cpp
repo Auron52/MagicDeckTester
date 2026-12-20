@@ -107,6 +107,7 @@ const char* MsgKindName(MsgKind k)
     case MsgKind::Counters: return "counters";
     case MsgKind::SearchBasic: return "search-basic";
     case MsgKind::Island:  return "island";
+    case MsgKind::RevealTopLand: return "reveal-top-land";
     }
     return "?";
 }
@@ -450,6 +451,7 @@ Given Project(GameState& s, const PublicView& v)
     s.players[1].library = Library{};
     s.opponent_decked = false;
     s.duel_until_mv_runs = 0;
+    s.duel_guide_reveals = 0;   // WP-B item 3
     s.duel_leaves.clear();   // R2-17: this turn's leave causes start empty
     s.duel_life.clear();     // WP7: this turn's life events start empty
     s.duel_until_mv_threshold = 0;
@@ -663,6 +665,9 @@ std::vector<Msg> Diff(const GameState& s, const Given& g, Channel ch, std::vecto
         if (exiled > 0) { out.push_back(Msg{ MsgKind::ExileTop, 0, exiled, "" }); }
         for (int r = 0; r < s.duel_until_mv_runs; ++r)
         { out.push_back(Msg{ MsgKind::ExileUntilMv, 0, static_cast<int>(s.duel_until_mv_threshold), "" }); }
+        // WP-B item 3: Goblin Guide's reveals, resolved by the owner on its real top card.
+        if (s.duel_guide_reveals > 0)
+        { out.push_back(Msg{ MsgKind::RevealTopLand, 0, static_cast<int>(s.duel_guide_reveals), "Goblin Guide" }); }
         for (const std::string& n : names) { out.push_back(Msg{ MsgKind::ExileName, 0, 0, n }); }
     }
     // Where a projection that is no longer on our battlefield went.
@@ -838,6 +843,28 @@ bool Apply(GameState& s, const std::vector<Msg>& msgs, std::vector<std::string>*
         {
             Player& p = s.players[static_cast<std::size_t>(s.active_player_index)];
             for (; applied < m.amount && !p.library.empty(); ++applied) { s.exile.push_back(p.library.DrawTop()); }
+            break;
+        }
+        case MsgKind::RevealTopLand:
+        {
+            // WP-B item 3 (Goblin Guide's attack trigger): "defending player reveals the top card of their library. If
+            // it's a land card, that player puts it into their hand." Each reveal on the owner's REAL top card, in order:
+            // a land goes to the hand (a nonland stays on top, so a second reveal shows the same card).
+            // The log line names each revealed card (Apply's log; the replay's SYNC step shows it). No play event: the
+            // per-side log's actions are the side's own (the replay checker matches them one to one).
+            Player& p = s.players[static_cast<std::size_t>(s.active_player_index)];
+            name = m.name + " x" + std::to_string(m.amount) + ":";
+            for (int k = 0; k < m.amount && !p.library.empty(); ++k)
+            {
+                const Card top = p.library.front();
+                const CardDefinition* def = CardDatabase::Instance().LookupCached(top);
+                const bool land = def != nullptr ? def->card.IsLand() : top.IsLand();
+                name += std::string(k == 0 ? " " : ", ") + top.m_name.str() + (land ? " to hand" : " stays on top");
+                if (!land) { continue; }
+                p.library.erase(p.library.begin());
+                EnterHand(s, s.active_player_index, top, HandEntryReason::Reveal);
+                ++applied;
+            }
             break;
         }
         case MsgKind::ExileUntilMv:

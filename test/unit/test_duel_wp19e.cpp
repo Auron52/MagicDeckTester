@@ -221,3 +221,46 @@ TEST_CASE("WP19e duel channel: tucking the Wave's projection returns the card it
     CHECK(FindE(a, wave) < 0);
     CHECK(LibPos(a, 0, wave) == 0);
 }
+
+// WP-B item 3 (duel review set 1, burn audit F4): Goblin Guide's attack trigger reveals the DEFENDER's top card, a library
+// the attacker's duel state does not hold. Each trigger is recorded and crosses as one RevealTopLand count, which the
+// owner resolves on its REAL library: a land goes to its hand, a nonland stays on top (so the next reveal shows it again).
+// In a goldfish state (no duel, no dealt library) the trigger is still a no-op and nothing is recorded.
+TEST_CASE("WP-B 3: Goblin Guide's reveal crosses to the defender's real library as RevealTopLand")
+{
+    EnsureCardsLoadedW19e();
+    GameState a = FreshE(), b = FreshE();   // a = Burn (the attacker), b = the defender (the owner of the library)
+    b.players[0].library.push_back(CardE("Forest", 50));
+    b.players[0].library.push_back(CardE("Opalescence", 51));
+    b.players[0].library.push_back(CardE("Forest", 52));
+    const duel::Given g = duel::Project(a, duel::Snapshot(b));
+    REQUIRE_FALSE(a.opponent_library_dealt);
+    const int g1 = PutE(a, "Goblin Guide", 0, 7);
+    const int g2 = PutE(a, "Goblin Guide", 0, 8);
+    ApplyGoblinGuideAttackTriggers(a, 0, { g1, g2 });
+    CHECK(a.duel_guide_reveals == 2);
+    const std::vector<duel::Msg> m = duel::Diff(a, g, duel::Channel::Full);
+    int reveals = 0;
+    for (const duel::Msg& x : m)
+    { if (x.kind == duel::MsgKind::RevealTopLand) { reveals += x.amount; } }
+    CHECK(reveals == 2);
+    b.active_player_index = 0;
+    const std::size_t hand0 = b.players[0].hand.size();
+    duel::Apply(b, m);
+    // First reveal: the Forest (a land) goes to the hand. Second: Opalescence stays on top.
+    REQUIRE(b.players[0].hand.size() == hand0 + 1);
+    CHECK(b.players[0].hand.back().m_number == 50);
+    REQUIRE(b.players[0].library.size() == 2);
+    CHECK(LibPos(b, 0, 51) == 0);
+    // The next Project starts the count again.
+    duel::Project(a, duel::Snapshot(b));
+    CHECK(a.duel_guide_reveals == 0);
+
+    // Goldfish: no duel side, no dealt library -- nothing happens and nothing is recorded.
+    GameState gf;
+    gf.players[0].life = 20;
+    gf.players[1].life = 20;
+    const int gi = PutE(gf, "Goblin Guide", 0, 7);
+    CHECK_FALSE(ApplyGoblinGuideAttackTriggers(gf, 0, { gi }));
+    CHECK(gf.duel_guide_reveals == 0);
+}
