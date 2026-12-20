@@ -64617,6 +64617,71 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
         }
     }
 
+    // INDRIK STOMPHOWLER post-pass (Green Stompy, 2026-12-20): "When this creature enters, destroy target artifact or
+    // enchantment" is MANDATORY over both sides, and the goldfish opponent never controls one, so WHICH of OUR
+    // artifacts / enchantments it destroys (Rancor -- which returns to hand --, Lightning Greaves, Wild Growth,
+    // Utopia Sprawl, Exploration) is a real decision. NO-GREEDY, the Oblivion Ring shape: in the DECISION space each
+    // option is a cast variant pinned on tutor_target "DA<n>" (#DA in both plan signatures keeps the dedup lossless):
+    //   * one per IDENTITY CLASS of legal target at emission -- DestroyUpToArtEnchOptions(.., 1)'s options 1..N
+    //     (CastTriggerTargetFoldKey fold, ordered by the provider's CastTriggerTargetOrder; order only). Emitted only
+    //     when the board plus hand offer two or more choices: with one, the base takes it;
+    //   * one per artifact / enchantment card in OUR HAND (first copy of each name; never the cast card), so "cast
+    //     Rancor, then Indrik destroys it" is findable -- the pin names that card's number, which it keeps on the
+    //     battlefield; a pin whose card was not cast resolves as the base and the dedup drops it.
+    // The base keeps an EMPTY pin = the provider's pick off the LIVE board (EtbDestroyArtEnchTargetPick). Rollout
+    // leaves keep the base; human play board-clicks the full legal set at resolution. A REMAND variant never
+    // resolves: no variants. Gated on the param.
+    {
+        const bool da_space = (g_search_candidate_enum || g_condemn_root_turn < 0) && !HumanPlayActive();
+        const std::size_t da_n = actions.size();
+        bool da_built = false;
+        std::vector<int> da_nums;
+        for (std::size_t i = 0; da_space && i < da_n; ++i)
+        {
+            if (actions[i].kind != Action::Kind::CastFromHand || actions[i].def == nullptr
+                || !actions[i].def->params.etb_destroy_artifact_enchantment
+                || !actions[i].tutor_target.str().empty()) { continue; }
+            if (!actions[i].remand_by.empty() && actions[i].remand_chain_by.empty()
+                && !actions[i].def->params.cant_be_countered) { continue; }
+            if (!da_built)
+            {
+                const int me = state.active_player_index;
+                std::vector<int> board;
+                const std::vector<std::vector<int>> opts = DestroyUpToArtEnchOptions(state, me, 1);
+                for (std::size_t o = 1; o < opts.size(); ++o)
+                {
+                    if (opts[o].empty()) { continue; }
+                    const int num = state.battlefield[static_cast<std::size_t>(opts[o].front())].card.m_number;
+                    if (num > 0 && std::find(board.begin(), board.end(), num) == board.end()) { board.push_back(num); }
+                }
+                const int cast_num = (actions[i].hand_index >= 0
+                                      && actions[i].hand_index < static_cast<int>(state.players[me].hand.size()))
+                    ? state.players[me].hand[static_cast<std::size_t>(actions[i].hand_index)].m_number : 0;
+                std::vector<int> hand;
+                std::vector<InternedName> names;
+                for (const Card& hc : state.players[me].hand)
+                {
+                    if (hc.m_number <= 0 || hc.m_number == cast_num) { continue; }
+                    const CardDefinition* hd = CardDatabase::Instance().LookupCached(hc);   // hand cards: read the def
+                    if (hd == nullptr || hd->card.IsLand()) { continue; }
+                    if (!(hd->card.HasType(CardType::Artifact) || hd->card.IsEnchantment())) { continue; }
+                    if (std::find(names.begin(), names.end(), hc.m_name) != names.end()) { continue; }
+                    names.push_back(hc.m_name);
+                    hand.push_back(hc.m_number);
+                }
+                if (board.size() + hand.size() >= 2) { da_nums = board; }
+                da_nums.insert(da_nums.end(), hand.begin(), hand.end());
+                da_built = true;
+            }
+            for (int num : da_nums)
+            {
+                Action v = actions[i];               // copy BEFORE push_back (reallocation)
+                v.tutor_target = EtbDestroyArtEnchPin(num);
+                actions.push_back(std::move(v));
+            }
+        }
+    }
+
     // CALMING VERSE / FORCE OF VIGOR post-pass (Enchanted Evening lock cluster steps 3 / 5, 2026-11-26). NO-GREEDY:
     // each resolution choice of these casts is a SEARCHED axis, so in the DECISION space (and in human play, where
     // the viewer's main_phase menu lists the variants) every option is its own cast variant (same hand_index, so
@@ -77387,6 +77452,7 @@ PlanTraits TurnSolver::ComputePlanTraits(const GameState& state, const std::vect
         if (d->params.x_damage_each_creature_and_player || d->params.damage_each_creature_and_player > 0
             || d->params.etb_destroy_nonartifact_nonblack
             || d->params.etb_destroy_artifact_enchantment_land
+            || d->params.etb_destroy_artifact_enchantment   // Indrik: always one of OUR artifacts / enchantments
             || CastSacsCreature(d->params, a.emerge))
         { t.own_board_hazard = true; }
         // Scarce-colour rank-tier gate: a mint opens the deferred breakpoint, a flood engine
@@ -77491,7 +77557,8 @@ PlanTraits TurnSolver::ComputePlanTraits(const GameState& state, const std::vect
             if (!d) { t.pd_hazard_other = true; continue; }
             if (d->params.x_damage_each_creature_and_player || d->params.damage_each_creature_and_player > 0
                 || d->params.etb_destroy_nonartifact_nonblack
-                || d->params.etb_destroy_artifact_enchantment_land || CastSacsCreature(d->params, a.emerge))
+                || d->params.etb_destroy_artifact_enchantment_land || d->params.etb_destroy_artifact_enchantment
+                || CastSacsCreature(d->params, a.emerge))
             { t.pd_hazard_other = true; }
             // A permanent cast from hand joins the battlefield before the sweep (counted by its hand
             // copies; a graveyard cast has none, so it is left out -- an under-estimate of the growth).
@@ -98221,6 +98288,7 @@ static std::string PlanSignatureFast(const TurnSolver::Plan& p, bool legacy_best
                 if (d && d->params.etb_destroy_nonbasic_land_optional) { w.Put("#WO"); w.Put(act.tutor_target); }
                 if (d && d->params.etb_return_equipment_from_gy) { w.Put("#FE"); w.Put(act.tutor_target); }
                 if (d && d->params.etb_exile_nonland_until_leaves) { w.Put("#OR"); w.Put(act.tutor_target); }   // Oblivion Ring target
+                if (d && d->params.etb_destroy_artifact_enchantment) { w.Put("#DA"); w.Put(act.tutor_target); }   // Indrik Stomphowler target
                 // (|| sacfod_credit: a fodder-credited plan's land-Aura host never folds into another host --
                 // see TurnSolver::Plan::sacfod_credit; lockstep with plan_signature_legacy.)
                 if (d && d->params.is_land_aura && act.enchant_target > 0 && (host_sig || p.sacfod_credit)) { w.Put("#H"); w.Int(act.enchant_target); }
@@ -105576,6 +105644,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCoreOnBoard(const GameState& 
                         // Oblivion Ring: WHICH permanent the mandatory ETB exiles (one cast variant per legal
                         // target + the unpinned live-board pick) -- the #AX precedent. Gated on the param.
                         if (cd && cd->params.etb_exile_nonland_until_leaves) { k += "#OR"; k += act.tutor_target.str(); }
+                        if (cd && cd->params.etb_destroy_artifact_enchantment) { k += "#DA"; k += act.tutor_target.str(); }
                         // LAND-AURA HOST (MTG_EDF_AURA_HOST_SIG, default ON; 2026-09-15): WHICH land
                         // carries a Wild Growth / Trace of Abundance is a real decision, not a
                         // sub-decision the host heuristic can be trusted with -- a karoo in the same

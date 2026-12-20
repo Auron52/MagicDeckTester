@@ -947,6 +947,17 @@ static std::string SummarizePlan(const TurnSolver::Plan& plan, const GameState& 
                     { if (q.card.m_number == tn) { nm = q.card.m_name.str(); break; } }
                     tag += " (exile " + nm + " #" + std::to_string(tn) + ")";
                 }
+                else if (const CardDefinition* dad = a.def ? a.def : CardDatabase::Instance().Lookup(a.card_name);
+                         dad && dad->params.etb_destroy_artifact_enchantment
+                         && EtbDestroyArtEnchPinTarget(a.tutor_target.str()) > 0)
+                {
+                    // Indrik Stomphowler's searched ETB target (the DA<n> pin): name the target, not the pin.
+                    const int tn = EtbDestroyArtEnchPinTarget(a.tutor_target.str());
+                    std::string nm = "card in hand";
+                    for (const Permanent& q : s.battlefield)
+                    { if (q.card.m_number == tn) { nm = q.card.m_name.str(); break; } }
+                    tag += " (destroy " + nm + " #" + std::to_string(tn) + ")";
+                }
                 else if (const CardDefinition* cvd = a.def ? a.def : CardDatabase::Instance().Lookup(a.card_name);
                          cvd && cvd->params.destroy_opp_enchantments_then_own_if_untapped_land
                          && (a.tutor_target.str() == "VK" || a.tutor_target.str() == "VS"))

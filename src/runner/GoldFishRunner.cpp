@@ -78,6 +78,12 @@ bool GoldFishRunner::DeckUsesSecondMain(const Decklist& deck)
         const CardDefinition* def = CardDatabase::Instance().LookupCached(c);
         if (!def) { continue; }
         if (def->params.spectacle_cost.has_value()) { return true; }
+        // INDRIK STOMPHOWLER (Green Stompy, 2026-12-20): its MANDATORY "destroy target artifact or enchantment" hits
+        // one of OUR permanents against the goldfish. A lone Lightning Greaves hasting this turn's fresh fatty makes a
+        // pre-combat Indrik cost that attack (the Greaves is its only target), and holding Indrik costs a turn of the
+        // 4/4; only "attack, then cast Indrik in main 2" gets both -- unfindable without the post-combat main at any
+        // budget. Rancor is the milder form (main 2 banks this combat's +2 without the {G} recast).
+        if (def->params.etb_destroy_artifact_enchantment) { return true; }
         // NEEDLE DROP (2026-11-17): "any target that was dealt damage this turn" -- the spectacle bucket
         // again, keyed on DAMAGE: combat damage is what makes the opponent a legal target, so its
         // post-combat cast is a real line.

@@ -220,7 +220,7 @@ TEST_CASE("GreenStompyProvider: Stampede ranks after creatures and Rancor; the d
     const Decklist full = DeckLoader::LoadFromFile(deck);
     CHECK(std::string(SelectDecisionProvider(full).Name()) == "GreenStompy");
     // The signature survives cutting every copy of any ONE signature card.
-    for (const char* cut : { "Primalcrux", "Overwhelming Stampede" })
+    for (const char* cut : { "Primalcrux", "Overwhelming Stampede", "Indrik Stomphowler" })
     {
         Decklist d = full;
         std::vector<Card> keep;

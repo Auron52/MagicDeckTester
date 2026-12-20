@@ -2994,6 +2994,18 @@ struct CardParams
     // is its enter, so the evoke cast is offered whenever the deck watches creature entries or an
     // opponent target exists. false = inert.
     bool etb_destroy_artifact_enchantment_optional = false;
+    // Indrik Stomphowler (Green Stompy, 2026-12-20): "When this creature enters, destroy target artifact or
+    // enchantment." The MANDATORY twin of the optional flag above (CR 603.3d: a trigger with a legal target must
+    // take one), legal set = DestroyUpToArtEnchTargetLegal over BOTH sides (no lands, unlike Acidic Slime's
+    // etb_destroy_artifact_enchantment_land). Against the goldfish it always destroys one of OUR artifacts /
+    // enchantments when we control one. WHICH one is SEARCHED (NO-GREEDY): TurnSolver's INDRIK post-pass emits one
+    // cast variant per identity class of legal target (+ one per artifact/enchantment card in hand), pinned
+    // "DA<n>" on tutor_target (#DA in both plan signatures); the provider only ORDERS them (CastTriggerTargetOrder).
+    // The unpinned base / put paths / beyond-horizon leaves take DecisionProvider::EtbDestroyArtEnchTargetPick off the
+    // live board. Resolver: ResolveEtbDestroyArtEnchMandatory (the shared DestroyRemoveTogether / DestroyFireTogether
+    // cascade -- NOT Slime's ResolveEtbDestroyMandatory, which is an unbranched provider pick and skips the
+    // noncreature leave hooks). false = inert.
+    bool etb_destroy_artifact_enchantment = false;
     // White Orchid Phantom: "When this creature enters, destroy up to one target nonbasic land. Its
     // controller may search their library for a basic land card, put it onto the battlefield tapped,
     // then shuffle." Legal set = every NONBASIC land on BOTH sides (the passive opponent's 0-3
@@ -3290,6 +3302,12 @@ struct CardParams
     // creature carries the auras changes the clock (summoning sickness + a Kor Spiritdancer's per-aura
     // self-buff). false => not an aura (every other deck byte-identical).
     bool is_aura = false;
+    // Rancor (Green Stompy, 2026-12-20): "When this Aura is put into a graveyard from the battlefield, return it
+    // to its owner's hand." FireLeftToGraveyardReturn (SpellEffects.h) runs it at every reachable battlefield ->
+    // graveyard site of a noncreature permanent (the shared destroy cascade, the CR 704.5m orphan sweep, the
+    // Slime / cast-trigger / Reverent Silence destroys): the card leaves its owner's graveyard for the owner's hand
+    // (HandEntryReason::Recur). Not from the stack (a fizzled Rancor spell stays). false = inert.
+    bool to_graveyard_from_battlefield_return_to_hand = false;
     int  aura_power_bonus = 0;   // flat +P granted to the enchanted creature (Rancor +2, Daybreak +3)
     int  aura_tough_bonus = 0;   // flat +T (stored but currently INERT vs the passive goldfish opponent
                                  // -- nothing damages our creatures; kept for future life-total fidelity)

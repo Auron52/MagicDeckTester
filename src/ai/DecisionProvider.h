@@ -5462,6 +5462,24 @@ public:
         return -1;
     }
 
+    // EtbDestroyArtEnchTargetPick -- Indrik Stomphowler's MANDATORY "When this creature enters, destroy target
+    // artifact or enchantment" (CardParams::etb_destroy_artifact_enchantment): an index into `legal` (battlefield
+    // indices, both sides, never empty). The UNPINNED pick only -- the base cast, a put path, a rollout leaf beyond
+    // the horizon; inside the search window TurnSolver's INDRIK post-pass branches one pinned variant per target
+    // class. Default = rank 0 of CastTriggerTargetOrder(destroy) over the legal set, so ONE ordering hook drives both
+    // the search order and the leaf pick.
+    virtual int EtbDestroyArtEnchTargetPick(const GameState& s, int controller,
+                                            const std::vector<int>& legal) const
+    {
+        if (legal.empty()) { return -1; }
+        std::vector<int> order = legal;
+        CastTriggerTargetOrder(s, controller, /*destroy=*/true, order);
+        if (order.empty()) { return 0; }
+        for (int k = 0; k < static_cast<int>(legal.size()); ++k)
+        { if (legal[static_cast<std::size_t>(k)] == order.front()) { return k; } }
+        return 0;
+    }
+
     // EtbOptionalExileTargetPick -- Skyclave Apparition's "exile up to one target nonland, nontoken
     // permanent you don't control with mana value N or less" (CardParams::
     // etb_exile_opp_nonland_nontoken_max_mv): an index into `legal` (battlefield indices, every one an

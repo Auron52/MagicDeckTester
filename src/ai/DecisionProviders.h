@@ -5174,6 +5174,18 @@ public:
     // Every other card takes Generic's rank.
     int         CastOrderRank(const GameState& s, const CardDefinition& def) const override;
     const char* CastOrderTierName(int rank) const override;
+    // Indrik Stomphowler's own-side destroy (the target classes of its searched DA<n> axis, and the unpinned leaf pick
+    // through EtbDestroyArtEnchTargetPick): ORDER ONLY, never a drop. A destroy after the base rule: the opponent's
+    // permanents, an indestructible one of ours (a legal no-op), then Rancor (it returns to hand), an Exploration that
+    // can add no land this turn, a land Aura whose host is tapped, an unattached Equipment, an Exploration with a land
+    // to play, an attached Equipment, a land Aura on an untapped host, the rest. A pure function of board and hand
+    // (no phase read: executor and rollout rank identically). PROVISIONAL, USER-owned ordering.
+    void CastTriggerTargetOrder(const GameState& s, int controller, bool destroy,
+                                std::vector<int>& class_reps) const override;
+    // An Indrik cast whose searched pin names a card still in HAND ("DA<n>": cast that card, then destroy it -- the
+    // Rancor sponge) is sequenced right AFTER that card's rank, so both apply worlds cast the named card first and the
+    // pin finds it on the battlefield. Every other cast keeps its rank (identity).
+    int  CastOrderActionRank(const GameState& s, const Action& a, int rank) const override;
 };
 
 class CycloneProvider : public DeckProvider

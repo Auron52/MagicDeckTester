@@ -1558,6 +1558,9 @@ inline int  EquipGatePowerOf(const Permanent& host, const GameState& state);
 inline void ResolveEtbDestroyMandatory(GameState& state, int controller, int source_id,
                                        const CardDefinition& def);
 inline void ResolveEtbDestroyOptional(GameState& state, int controller, const CardDefinition& def);
+// Indrik Stomphowler (CardParams::etb_destroy_artifact_enchantment), defined beside ResolveDestroyUpToArtEnch below.
+inline void ResolveEtbDestroyArtEnchMandatory(GameState& state, int controller, const std::string& src_name,
+                                              const std::string& pin);
 inline void ResolveEtbTapMandatory(GameState& state, int controller, int source_id,
                                    const std::string& src_name);
 // Fury's divided-damage ETB (etb_damage_divided_creatures), defined beside the destroy resolver.
@@ -4483,6 +4486,36 @@ inline void FireGraveyardEntryTriggers(GameState& state, int owner, const Card& 
     }
     PerformGraveyardShuffle(state, owner);
 }
+// Rancor (CardParams::to_graveyard_from_battlefield_return_to_hand, Green Stompy 2026-12-20): "When this Aura is put
+// into a graveyard from the battlefield, return it to its owner's hand." Called by a battlefield -> graveyard site
+// AFTER it has filed the card in its owner's graveyard (a token never reaches here: it ceases to exist). Finds the
+// card by number in that graveyard (newest first) and moves it to its owner's hand (HandEntryReason::Recur, so the
+// hand-entry breakpoint lets the same main phase recast it). Gone already (a graveyard shuffle that resolved first)
+// = nothing to return. Executor and rollout share every caller, so both worlds return it at the same point.
+// Resolved at once rather than as a stack trigger: against the goldfish nothing can respond, and the only pending
+// object a destroy cascade can leave is our own (Triad mode resolves it in the same order -- disclosed).
+inline void FireLeftToGraveyardReturn(GameState& state, int owner, const Card& c)
+{
+    const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+    if (d == nullptr || !d->params.to_graveyard_from_battlefield_return_to_hand) { return; }
+    const int head = CardOwnerHead(c, owner);
+    if (head < 0 || head > 2) { return; }
+    std::vector<Card>& gy = CardOwnersGraveyard(state, c, owner);
+    for (int i = static_cast<int>(gy.size()) - 1; i >= 0; --i)
+    {
+        if (gy[static_cast<std::size_t>(i)].m_number != c.m_number) { continue; }
+        Card back = std::move(gy[static_cast<std::size_t>(i)]);
+        gy.erase(gy.begin() + i);
+        if (head == 2) { state.opponent2_hand.push_back(std::move(back)); }
+        else { EnterHand(state, head, std::move(back), HandEntryReason::Recur); }
+        if (g_play_event_sink && !g_tap_speculating)
+        {
+            EmitPlayEvent(state.turn_number, "trigger",
+                          c.m_name.str() + ": put into the graveyard from the battlefield -- returns to its owner's hand");
+        }
+        return;
+    }
+}
 inline void EnterCardOwnersGraveyard(GameState& state, int legacy_owner, Card card)
 {
     CardOwnersGraveyard(state, card, legacy_owner).push_back(card);
@@ -7088,6 +7121,7 @@ inline void DestroyAllEnchantments(GameState& state)
 {
     std::vector<PendingDeathDamage> death_damage;
     std::vector<Permanent> unearth_left;
+    std::vector<std::pair<Card, int>> returns;   // Rancor: returned to hand after the sweep
     for (std::vector<Permanent>::iterator it = state.battlefield.begin();
          it != state.battlefield.end(); )
     {
@@ -7101,12 +7135,14 @@ inline void DestroyAllEnchantments(GameState& state)
             { it = state.battlefield.begin() + at; continue; }
             CollectPendingDeathDamage(death_damage, *it);
             state.players[it->owner_index].graveyard.push_back(it->card);
+            if (!it->is_token) { returns.emplace_back(it->card, it->owner_index); }
             it = state.battlefield.erase(it);
         }
         else { ++it; }
     }
     FireUnearthedLeaves(state, unearth_left);
     ResolvePendingDeathDamage(state, death_damage);
+    for (const auto& r : returns) { FireLeftToGraveyardReturn(state, r.second, r.first); }   // Rancor
 }
 
 // WORLDFIRE: "Exile all permanents. Exile all cards from all hands and graveyards. Each player's life
@@ -17798,6 +17834,25 @@ inline void FireOwnEtbTriggersBody(GameState& state, int controller, int entered
     // were RECORDED by FireEtbWatchers and resolve at this cascade's outermost exit, BEFORE the evoke
     // sacrifice -- an evoked Breaker still entered (CR 702.74a: the sacrifice is its own trigger).
     if (p.etb_destroy_artifact_enchantment_optional) { ResolveEtbDestroyOptional(state, controller, *def); }
+    // Indrik Stomphowler: "destroy target artifact or enchantment" -- MANDATORY, every entry path, both worlds.
+    // `chosen_tutor` = the cast's SEARCHED target pin ("DA<n>", TurnSolver's INDRIK post-pass); empty (a put path,
+    // the unpinned base, a rollout leaf) = DecisionProvider::EtbDestroyArtEnchTargetPick off the live board. The
+    // destroy erases a permanent that may sit BEFORE this one, so the entrant's slot is re-found by number (the
+    // Oblivion Ring shape); an Indrik that is itself an enchantment (Enchanted Evening) may destroy itself.
+    if (p.etb_destroy_artifact_enchantment)
+    {
+        const int self_num = state.battlefield[entered_index].card.m_number;
+        const int self_ctl = state.battlefield[entered_index].controller_index;
+        ResolveEtbDestroyArtEnchMandatory(state, controller, def->card.m_name.str(), chosen_tutor);
+        entered_index = -1;
+        for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
+        {
+            if (state.battlefield[static_cast<std::size_t>(i)].card.m_number == self_num
+                && state.battlefield[static_cast<std::size_t>(i)].controller_index == self_ctl)
+            { entered_index = i; break; }
+        }
+        if (entered_index < 0) { return; }
+    }
     // White Orchid Phantom: "destroy up to one target nonbasic land" (BOTH sides). `chosen_tutor` is the
     // cast's / Vial put's searched OWN-land pin (a land NAME; TurnSolver's White Orchid post-pass);
     // empty = the provider's fold (an opponent's nonbasic, else none) or, in human play, the dig modal.
@@ -24507,7 +24562,11 @@ inline void ResolveEtbDestroyMandatory(GameState& state, int controller, int sou
         OnCreatureDies(state, dead_ctrl, dead, was_token, m1, nullptr, total_counters, dead_owner, death_damage);
         if (dead_ctrl != controller) { FireOppCreatureDies(state, dead_ctrl); }
     }
-    else { ResolvePendingDeathDamage(state, dead_ctrl, death_damage); }
+    else
+    {
+        if (!was_token) { FireLeftToGraveyardReturn(state, dead_owner, dead); }   // Rancor (Acidic Slime's target)
+        ResolvePendingDeathDamage(state, dead_ctrl, death_damage);
+    }
     (void)source_id;
 }
 
@@ -24922,6 +24981,7 @@ inline void ResolveCastTriggerTargets(GameState& state, int controller, const st
         else
         {
             if (destroy) { FireGraveyardEntryTriggers(state, dead_owner, dead); }
+            if (destroy && !was_token) { FireLeftToGraveyardReturn(state, dead_owner, dead); }   // Rancor
             if (destroy) { ResolvePendingDeathDamage(state, dead_ctrl, death_damage); }
             FireLeavesBattlefieldTriggers(state, dead_ctrl, dead);
             RefreshDevotionCreatures(state);
@@ -25009,6 +25069,7 @@ inline void DestroyFireTogether(GameState& state, int controller, const std::vec
         }
         if (g.controller == state.active_player_index) { state.permanent_left_under_control_this_turn = true; }
         if (!g.token) { FireGraveyardEntryTriggers(state, g.owner, g.card); }
+        if (!g.token) { FireLeftToGraveyardReturn(state, g.owner, g.card); }   // Rancor
         FireLeavesBattlefieldTriggers(state, g.controller, g.card);
         ResolvePendingDeathDamage(state, g.controller, g.death_damage);
         noncreature_left = true;
@@ -25328,6 +25389,88 @@ inline void ResolveDestroyUpToArtEnch(GameState& state, int controller, const Ca
     DestroyRemoveTogether(state, live, src, gone, unearth_left);
     DestroyFireTogether(state, controller, gone, unearth_left);
 }
+// ---- INDRIK STOMPHOWLER (Green Stompy, 2026-12-20) ------------------------------------------------------------------
+// "When this creature enters, destroy target artifact or enchantment." MANDATORY (CR 603.3d: with a legal target one
+// MUST be chosen), either side; legal = DestroyUpToArtEnchTargetLegal (Force of Vigor's predicate: shroud binds our
+// own targeting, an opponent's hexproof stops us). The goldfish opponent never controls an artifact or enchantment,
+// so with one of ours on the battlefield the trigger always destroys one of OURS; with none it is removed.
+// THE TARGET IS SEARCHED (NO-GREEDY): TurnSolver's INDRIK post-pass emits one cast variant per identity class of
+// legal target at emission (DestroyUpToArtEnchOptions' options 1..N -- folded and provider-ordered) plus one per
+// artifact/enchantment card in our hand, each pinned "DA<n>" on tutor_target (#DA in both plan signatures). The pin
+// re-checks its permanent on resolution (CR 608.2b); a pin whose permanent is gone or no longer legal falls back to
+// the unpinned pick (DecisionProvider::EtbDestroyArtEnchTargetPick off the LIVE board -- the base cast, a put path,
+// a rollout leaf), and that variant then only duplicates the base (the post-apply dedup drops it). ONE encoder /
+// parser for the enumerator, the resolver and the plan signatures.
+inline std::string EtbDestroyArtEnchPin(int number) { return "DA" + std::to_string(number); }
+inline int EtbDestroyArtEnchPinTarget(const std::string& pin)
+{
+    if (pin.size() < 3 || pin[0] != 'D' || pin[1] != 'A') { return 0; }
+    int n = 0;
+    for (std::size_t i = 2; i < pin.size(); ++i)
+    {
+        if (pin[i] < '0' || pin[i] > '9') { return 0; }
+        n = n * 10 + (pin[i] - '0');
+    }
+    return n;
+}
+inline std::vector<int> EtbDestroyArtEnchLegal(const GameState& state, int controller)
+{
+    std::vector<int> legal;
+    for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
+    {
+        if (DestroyUpToArtEnchTargetLegal(state, controller, state.battlefield[static_cast<std::size_t>(i)]))
+        { legal.push_back(i); }
+    }
+    return legal;
+}
+// The destroy runs the shared simultaneous-destroy cascade (DestroyRemoveTogether / DestroyFireTogether): an
+// indestructible target stays, a token ceases to exist, an Exploration takes its unused drop with it (the leave
+// hook), a destroyed Greaves takes haste / shroud with it, an orphaned Aura goes at the 704.5m sweep, a Rancor
+// returns to hand (FireLeftToGraveyardReturn). Erases a permanent: callers must re-find any slot they hold.
+inline void ResolveEtbDestroyArtEnchMandatory(GameState& state, int controller, const std::string& src_name,
+                                              const std::string& pin)
+{
+    const std::vector<int> legal = EtbDestroyArtEnchLegal(state, controller);
+    if (legal.empty())
+    {
+        if (g_play_event_sink && !g_tap_speculating)
+        { EmitPlayEvent(state.turn_number, "trigger", src_name + ": no legal target -- the trigger is removed"); }
+        return;
+    }
+    int k = -1;
+    if (const int pn = EtbDestroyArtEnchPinTarget(pin); pn > 0)
+    {
+        for (int j = 0; j < static_cast<int>(legal.size()); ++j)
+        {
+            if (state.battlefield[static_cast<std::size_t>(legal[static_cast<std::size_t>(j)])].card.m_number == pn)
+            { k = j; break; }
+        }
+    }
+    if (k < 0) { k = ResolveProvider(state).EtbDestroyArtEnchTargetPick(state, controller, legal); }
+    if (k < 0 || k >= static_cast<int>(legal.size())) { k = 0; }
+    // HUMAN PLAY: the full legal set, both sides (the board-click `target` decision Acidic Slime and Oblivion Ring
+    // use). A forced single target is not a choice (CR 601.2c) -- no prompt.
+    if (g_play_loyalty_chooser && legal.size() > 1)
+    {
+        const int c = (*g_play_loyalty_chooser)(state, controller, src_name,
+                                                "destroyed (target artifact or enchantment -- mandatory)", legal, k);
+        if (c >= 0 && c < static_cast<int>(legal.size())) { k = c; }
+    }
+    const Permanent& q = state.battlefield[static_cast<std::size_t>(legal[static_cast<std::size_t>(k)])];
+    const int num = q.card.m_number;
+    if (g_play_event_sink && !g_tap_speculating)
+    {
+        EmitPlayEvent(state.turn_number, "trigger",
+                      "\xF0\x9F\x92\x80 " + src_name + ": destroys "
+                      + (q.controller_index == controller ? std::string("your ") : std::string("the opponent's "))
+                      + q.card.m_name.str());
+    }
+    std::vector<DestroyedTogether> gone;
+    std::vector<Permanent> unearth_left;
+    DestroyRemoveTogether(state, std::vector<int>{ num }, src_name, gone, unearth_left);
+    DestroyFireTogether(state, controller, gone, unearth_left);
+}
+
 // "When you cast this spell, creatures you control get +P/+T and gain trample until end of turn" (Decimator of
 // the Provinces, cast_trigger_team_pump_*): resolving the trigger -- THE one resolver for both worlds (the
 // executor's TriggerKind::CastTeamPump, apply_one's inline cast-trigger block). Every creature the controller
@@ -37587,6 +37730,7 @@ inline int SweepOrphanedAuras(GameState& state)
     int moved = 0;
     std::vector<PendingDeathDamage> death_damage;
     std::vector<Permanent> unearth_left;
+    std::vector<std::pair<Card, int>> returns;   // (card, legacy owner) of each to_graveyard_..._return_to_hand Aura
     for (int i = static_cast<int>(state.battlefield.size()) - 1; i >= 0; --i)
     {
         const Permanent& a = state.battlefield[static_cast<std::size_t>(i)];
@@ -37611,11 +37755,17 @@ inline int SweepOrphanedAuras(GameState& state)
         if (UnearthExileDeferred(state, static_cast<std::size_t>(i), "orphaned Aura", unearth_left)) { ++moved; continue; }
         CollectPendingDeathDamage(death_damage, a);
         state.battlefield.erase(state.battlefield.begin() + i);
-        if (!token) { CardOwnersGraveyard(state, dead, owner).push_back(RevealedCard(dead)); }
+        if (!token)
+        {
+            CardOwnersGraveyard(state, dead, owner).push_back(RevealedCard(dead));
+            if (d->params.to_graveyard_from_battlefield_return_to_hand) { returns.emplace_back(dead, owner); }
+        }
         ++moved;
     }
     FireUnearthedLeaves(state, unearth_left);
     ResolvePendingDeathDamage(state, death_damage);
+    // Rancor: an orphaned Aura that returns to its owner's hand (after the sweep, so no index is held across it).
+    for (const auto& r : returns) { FireLeftToGraveyardReturn(state, r.second, r.first); }
     return moved;
 }
 

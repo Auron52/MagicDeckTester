@@ -2557,6 +2557,7 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     p.etb_destroy_artifact_enchantment_land  = params.value("etb_destroy_artifact_enchantment_land", false);
     p.etb_destroy_artifact_enchantment_optional =
         params.value("etb_destroy_artifact_enchantment_optional", false);
+    p.etb_destroy_artifact_enchantment       = params.value("etb_destroy_artifact_enchantment", false);
     p.etb_destroy_nonbasic_land_optional =
         params.value("etb_destroy_nonbasic_land_optional", false);
     p.etb_return_gy_to_hand                  = params.value("etb_return_gy_to_hand", false);
@@ -2649,6 +2650,8 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     // Auras (attach-to-creature enchantments)
     p.is_aura                   = params.value("is_aura", false);
     p.aura_power_bonus          = params.value("aura_power_bonus", 0);
+    p.to_graveyard_from_battlefield_return_to_hand =
+        params.value("to_graveyard_from_battlefield_return_to_hand", false);
     p.aura_tough_bonus          = params.value("aura_tough_bonus", 0);
     p.aura_grants_lifelink      = params.value("aura_grants_lifelink", false);
     p.aura_damage_life_gain     = params.value("aura_damage_life_gain", false);

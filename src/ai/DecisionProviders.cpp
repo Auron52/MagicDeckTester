@@ -40281,7 +40281,8 @@ const DecisionProvider& DetectDecisionProvider(const Decklist& deck)
             || p.destroy_opp_creatures_planeswalkers
             || (p.land_tap_bonus > 0 && p.land_tap_bonus_subtype == "Swamp"))
         { shades = true; }
-        if (!p.pt_equals_devotion_color.empty() || p.resolve_team_pump_greatest_power)
+        if (!p.pt_equals_devotion_color.empty() || p.resolve_team_pump_greatest_power
+            || p.etb_destroy_artifact_enchantment)
         { green_stompy = true; }
 
         // SelesnyaLifegain -- NINE params across EIGHT different cards (Ageless Entity, Nykthos
@@ -66529,6 +66530,65 @@ const char* GreenStompyProvider::CastOrderTierName(int rank) const
     if (rank == 24)
     { return "TEAM PUMP (Overwhelming Stampede): after every creature and Aura, so X reads them (USER-owned default)"; }
     return DeckProvider::CastOrderTierName(rank);
+}
+
+int GreenStompyProvider::CastOrderActionRank(const GameState& s, const Action& a, int rank) const
+{
+    if (a.kind != Action::Kind::CastFromHand || a.def == nullptr
+        || !a.def->params.etb_destroy_artifact_enchantment) { return rank; }
+    const int pn = EtbDestroyArtEnchPinTarget(a.tutor_target.str());
+    if (pn <= 0) { return rank; }
+    for (const Card& h : s.players[static_cast<std::size_t>(s.active_player_index)].hand)
+    {
+        if (h.m_number != pn) { continue; }
+        const CardDefinition* hd = CardDatabase::Instance().LookupCached(h);
+        if (hd == nullptr) { return rank; }
+        return std::max(rank, CastOrderRank(s, *hd) + 1);
+    }
+    return rank;
+}
+
+void GreenStompyProvider::CastTriggerTargetOrder(const GameState& s, int controller, bool destroy,
+                                                 std::vector<int>& class_reps) const
+{
+    DeckProvider::CastTriggerTargetOrder(s, controller, destroy, class_reps);   // the base order is the tiebreak
+    if (!destroy || class_reps.size() < 2) { return; }
+    const Player& me = s.players[static_cast<std::size_t>(controller)];
+    bool land_in_hand = false;
+    for (const Card& h : me.hand)   // a hand card may be a name-only placeholder: read its definition
+    {
+        const CardDefinition* hd = CardDatabase::Instance().LookupCached(h);
+        if (hd != nullptr && hd->card.IsLand()) { land_in_hand = true; break; }
+    }
+    // bonus_land_drops_this_turn already holds every Exploration's static drop (StaticExtraLandDrops at the untap).
+    const bool drop_live = land_in_hand && me.lands_played_this_turn < me.LandDropsAvailable();
+    auto host_tapped = [&](int host) -> bool
+    {
+        for (const Permanent& h : s.battlefield) { if (h.card.m_number == host) { return h.tapped; } }
+        return false;
+    };
+    auto rung = [&](const Permanent& q) -> int
+    {
+        if (q.controller_index != controller) { return 0; }
+        if (q.HasKeyword(Keyword::Indestructible)) { return 1; }
+        const CardDefinition* d = q.def_absent ? nullptr : CardDatabase::Instance().LookupCached(q.card);
+        if (d == nullptr) { return 9; }
+        const CardParams& p = d->params;
+        if (p.to_graveyard_from_battlefield_return_to_hand && !q.is_token) { return 2; }
+        if (p.static_extra_land_drops > 0 && !drop_live) { return 3; }
+        if (p.is_land_aura && host_tapped(q.aura_attached_to)) { return 4; }
+        if (p.is_equipment && q.equipped_to == 0) { return 5; }
+        if (p.static_extra_land_drops > 0) { return 6; }
+        if (p.is_equipment) { return 7; }
+        if (p.is_land_aura) { return 8; }
+        return 9;
+    };
+    struct Keyed { int rung; int idx; };
+    std::vector<Keyed> keyed;
+    keyed.reserve(class_reps.size());
+    for (int idx : class_reps) { keyed.push_back(Keyed{ rung(s.battlefield[static_cast<std::size_t>(idx)]), idx }); }
+    std::stable_sort(keyed.begin(), keyed.end(), [](const Keyed& a, const Keyed& b) { return a.rung < b.rung; });
+    for (std::size_t i = 0; i < keyed.size(); ++i) { class_reps[i] = keyed[i].idx; }
 }
 
 // ---- HydrasProvider: the cleanup-discard BUCKET policy (MTG_HYDRAS_BUCKET_DISCARD) -------------------------

@@ -3765,12 +3765,13 @@
    "keywords": [
     "Enchant"
    ],
-   "oracle_text": "Enchant creature\nEnchanted creature gets +2/+0 and has trample.\nWhen this Aura is put into a graveyard from the battlefield, return it to its owner's hand. [Trample inert; the graveyard-return is inert vs the passive opponent (no removal/combat destroys our auras, so Rancor never leaves the battlefield).]",
+   "oracle_text": "Enchant creature\nEnchanted creature gets +2/+0 and has trample.\nWhen this Aura is put into a graveyard from the battlefield, return it to its owner's hand. [Trample inert (the goldfish opponent never blocks). GRAVEYARD RETURN MODELLED (to_graveyard_from_battlefield_return_to_hand): whenever Rancor is put into its owner's graveyard FROM THE BATTLEFIELD -- destroyed (Indrik Stomphowler's mandatory ETB, any shared destroy cascade) or by the CR 704.5m orphan sweep when its host leaves (a legend-rule death, an exiled / bounced host) -- it returns to its owner's hand (HandEntryReason::Recur, so the mid-turn hand-entry breakpoint lets the same main phase recast it). Not from the stack: a Rancor spell that fizzles stays in the graveyard. PROVISIONAL: a sacrificed Aura (no outlet in any Rancor list sacrifices an enchantment) is not hooked; resolved at once rather than as a stack trigger (nothing can respond against the goldfish).]",
    "template": "custom",
    "parameters": {
     "aura_power_bonus": 2,
     "aura_tough_bonus": 0,
-    "is_aura": true
+    "is_aura": true,
+    "to_graveyard_from_battlefield_return_to_hand": true
    }
   },
   {
@@ -22093,6 +22094,24 @@
    "parameters": {
     "resolve_team_pump_greatest_power": true,
     "resolve_team_pump_trample": true
+   }
+  },
+  {
+   "name": "Indrik Stomphowler",
+   "mana_cost": "{4}{G}",
+   "types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Beast"
+   ],
+   "keywords": [],
+   "power": 4,
+   "toughness": 4,
+   "oracle_text": "When this creature enters, destroy target artifact or enchantment. [MODELLED -- etb_destroy_artifact_enchantment: the MANDATORY twin of Foundation Breaker's optional ETB (CR 603.3d: a trigger with a legal target must take one), legal set = every artifact or enchantment on BOTH sides (DestroyUpToArtEnchTargetLegal: shroud binds our own targeting, an opponent's hexproof stops us). The goldfish opponent never controls an artifact or enchantment, so with one of ours on the battlefield it ALWAYS destroys one of OURS (Rancor -- which returns to hand --, Lightning Greaves, Utopia Sprawl, Wild Growth, Exploration); with none the trigger is removed and does nothing. WHICH one is SEARCHED: one cast variant per identity class of legal target at emission (CastTriggerTargetFoldKey; an attached Aura / Equipment is always its own class), plus one per artifact/enchantment card in HAND (first copy of each name: 'cast Rancor as a sponge, then Indrik destroys it' is findable), each pinned DA<n> (#DA in both plan signatures); the provider may only ORDER them (CastTriggerTargetOrder). The unpinned base, put paths and rollout leaves beyond the horizon take DecisionProvider::EtbDestroyArtEnchTargetPick off the live board (rank 0 of that order). The destroy runs the shared DestroyRemoveTogether/DestroyFireTogether cascade: indestructible stays, Exploration takes its unused drop with it (leave hook), a destroyed land Aura takes its host's bonus mana with it, a destroyed Greaves takes haste/shroud, an orphaned Aura goes at the 704.5m sweep. Human play board-clicks the full legal set (`target`). Casting Indrik is optional like any cast, so 'do not cast it' always stays in the search. PROVISIONAL: a put path (Garruk's -3) carries no DA pin and takes the provider's pick.]",
+   "template": "custom",
+   "parameters": {
+    "etb_destroy_artifact_enchantment": true
    }
   }
 ]
