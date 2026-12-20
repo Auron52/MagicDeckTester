@@ -1645,7 +1645,100 @@ reorders first (`FlickerTierOrder`): FlickerTargetTier ascending; within a tier 
 (Acidic Slime) before the rest; battlefield order breaks ties. Decline keeps its place (after every clean permanent,
 before tokens / counters / attachments). Order only: no option is dropped, and no fold reads list positions (the
 multiset fold and the Slime / low-value folds key on membership and the canonical okey). Scenarios 840/840.
-TIER_AB_PLACEHOLDER
+**Measured (perf 10, batch `build/scratch/flicker/p10/b4`, binary p10a = `fbd72b5e2`, one pooled batch, 6 threads; C =
+this order, notier = the old mana-value order; train seeds 9001 x 40, held-out 2002 x 60).** THE TIER ORDER IS WORSE
+at every shape: d5 b40 6.2750 vs 6.1250 (+19.5% units; slower gi 7, 10, 14, 21, 23, 34, 37; faster gi 1), d3 b20
+6.3750 vs 6.1500 (+11.7%; 10 slower, 1 faster), held-out d5 b20 6.5667 vs 6.4833 (+9.2%; slower gi 1, 13, 35, 46,
+58), held-out d3 b20 6.5667 vs 6.4833 (+10.4%; the same five). Root cause and the amended orders: "Perf pass 10" below.
+
+### Perf pass 10 (2026-12-20): tier-order root cause + amended orders, the searched-frame source, refuse-only pricing arms, the gate's trial structure
+
+Commit `fbd72b5e2` (amendment candidates `MTG_FLICKER_TIER_MV` / `MTG_FLICKER_TIER_LOCK`, both per-job heurarm, DEFAULT
+OFF; the SEARCHED-FRAME census line now names job / gi / trial). Scenarios 840/840. Batch 4
+(`build/scratch/flicker/p10/b4`, binary p10a, one pooled batch, 6 threads, 1,379 games) carries every number below
+unless named otherwise; its C and notier arms reproduce batch 3's digests (the cherry-picked Panharmonicon / Channeler
+rules fixes are play-neutral here).
+
+**1. Tier order (USER item 8) -- ROOT CAUSE.** Single games, d5 b40, `MTG_FLICKER_EXEC_LOG=1` + `MTG_FD_TRACE=1`
+(`build/scratch/flicker/p9/to/`), both reproduce (C 6, notier 5):
+- seed 9024 gi 23: both arms play T1 the same; the T2 search diverges. Notier finds a win-5 line whose end steps
+  blink (Soulherder) Wall at T4, then **Acidic Slime at T5 -- destroying the opponent's land completes the free-turn
+  LOCK** -- then Thragtusk (LOCK again). The tier arm's T2 search returns win 6 and casts Reflector Mage instead.
+- seed 9035 gi 34: the T2 searches diverge on Aether Channeler's cast mode: notier makes the **Bird** (win-5 line:
+  the Bird attacks from T3 and Soulherder re-blinks the Channeler at T3 and T4 end steps), the tier arm draws (win 6).
+- Mechanism: the beyond-horizon playout takes each end-step ordinal's FRONT (a pin of -1 takes opts[0]). Perf 9's
+  within-tier sub-order (own-benefit class 0 -> modal -> land destroy) put the draw walls ahead of (1) a Slime whose
+  enter destroys an OPPONENT land (lock progress, which `MTG_FREE_TURNS` turns into free turns) and (2) a Channeler
+  (whose Bird is clock). The mana-value order happened to put Thragtusk (5), Slime (4), Channeler (3) before the
+  walls (2). So the playouts behind every in-window line stopped making lock progress and stopped making Birds, the
+  leaves under-valued exactly the lines that win a turn earlier, and the search chose slower lines. The TIERS are
+  not the problem (the prune already drops a low tier when a tier-1 target exists); the SUB-ORDER within tier 1 is.
+- Amended orders (the tiers still decide first, every option stays a searched rank):
+  `mv` = within a tier, mana value descending (the engine's old order); `lock` = Slime with an opponent land first,
+  then Channeler, then the own-benefit class 0 (walls, Thragtusk), then the rest.
+
+| shape (seeds) | notier (MV) | C (committed tier) | mv (tiers + MV) | lock |
+|---|---|---|---|---|
+| d5 b40 (9001 x 40) | 6.1250 / 27.59M | 6.2750 / +19.5%; slower 7,10,14,21,23,34,37, faster 1 | **6.1250 / +0.4%; 0 slower, 0 faster** | 6.1250 / -0.1%; 0 / 0 |
+| d3 b20 (9001 x 40) | 6.1500 / 15.98M | 6.3750 / +11.7%; 10 slower, faster 1 | 6.1750 / -0.8%; slower 4 (6->7) | 6.1750 / -0.2%; slower 4 |
+| d5 b20 held-out (2002 x 60) | 6.4833 / 29.44M | 6.5667 / +9.2%; slower 1,13,35,46,58 | **6.4833 / +0.6%; 0 / 0** | 6.5000 / +1.6%; slower 13 |
+| d3 b20 held-out (2002 x 60) | 6.4833 / 23.12M | 6.5667 / +10.4%; slower 1,13,35,46,58 | **6.4833 / +0.0%; 0 / 0** | 6.5000 / +1.5%; slower 13 |
+
+`mv` recovers the regression on every shape (one game, d3 b20 gi 4, a turn slower than MV order; vs the COMMITTED
+order it is 0 slower and 23 faster across the four shapes) at the MV order's cost. `lock` is close but loses gi 13 on
+both held-out shapes. **USER DECISION (surfaced, not taken):** the committed tier order stays ON until the USER
+answers; the recommendation is `mv` (keep the USER's dominance tiers, order within a tier by mana value), which is
+"searched then pruned" with the playout front the old order had.
+
+**2. searched-frame=216 (batch 2): FOUND.** With `MTG_ENDSTEP_BLINK_STATS=2` batch 4 printed 150 SEARCHED-FRAME lines,
+ALL from one job: `sf_ovf9007_on` = Flicker seed 9007 game_index 6, d5 b40, **`MTG_LADDER_GATE_HIT_PRICE` ON**,
+inside a mulligan BOTTOM TRIAL (trial=1), turn 8, width 2, rollout nest 3-4, rollout turn depth 1 (so not the
+permitted playout). Batch 2's `ovf9007_on` is the same game. Every other batch-2-only job (Slime-fold-off arms,
+priced d5 b20 / d3 b10 arms, b0 games) reads 0, and no unpriced run has ever read >0, so the hole is on a path the
+priced gate opens (pricing is OFF by default). The pricing is OFF, but a searched decision taking its front is a
+no-greedy defect wherever it lives, so it is being fixed: the census line now prints the caller chain at
+`MTG_ENDSTEP_BLINK_STATS=3` (uncommitted at the handoff, TurnSolver.cpp blinkcensus), and the single-game repro is
+`build/scratch/flicker/p10/sfrepro.sh` (logs/flicker/perf11-handoff.md has the next steps). The priced d5 b20 and d3 b10
+arms (on / nw / nwm2 / nwm4) and both Slime-fold-off arms read 0 in batch 4.
+
+**3. Cache pricing refuse-only arms (batch 3, binary p9d, tier order C; vs off; held-out seeds).** No arm is quality
+neutral on Flicker:
+
+| job | off avg / units | r2 | r4 | r8 |
+|---|---|---|---|---|
+| Flicker d5b20 | 6.5667 / 32.15M | -25.9%, slower 23 (7->8), 24 (6->7), 33 (7->8) | -24.7%, slower 23, 33 | **-21.8%, slower 23 (7->8)** |
+| Flicker d3b10 | 6.6167 / 15.21M | -15.5%, slower 21, 23, 24 | -15.2%, slower 21, 23, 24 | -14.2%, slower 23 (7->8) |
+| KeepMana | 5.7800 / 2.03M | -9.9%, 0 / 0 | -5.4%, 0 / 0 | -2.1% (same digest) |
+| PreventDamage | 5.2900 / 3.07M | +1.3%, slower 38 (7->8) | -3.4%, 0 / 0 | +1.2%, 0 / 0 |
+| BloodSun | 5.2400 / 34.38M | -1.7%, 0 / 0 | -1.7%, 0 / 0 | -1.6%, 0 / 0 |
+| EldraziDisplacerFlicker | 4.0800 / 1.08M | -0.9% (same digest) | -0.1% (same digest) | -0.1% (same digest) |
+| Boars | 4.8900 / 0.72M | -3.2% (same digest) | -3.2% (same digest) | -3.2% (same digest) |
+
+r8 keeps every fleet game's turn and saves 2-22% of units, but loses Flicker gate gi 23 (seed 2025) by a turn at both
+Flicker shapes. Raising M further approaches off. No adoption decision here (USER's).
+
+**4. The gate: where the trial units go and what a sound trial cut can still buy (batch 4 `MTG_BOTTOM_TRIAL_TRACE`,
+the d5 b20 gate shape, committed tier order).** 27 of 60 games mulligan; 346 trial games, 26.9M units (vs 5.3M for the
+60 real games):
+- **count >= 2 (the legal-subset table): 13 games, 253 trials (~19.5 per game), 66% of trial units, 1.36M units per
+  game** (a mull-to-5 rolls C(7,2) = 21 masks less name twins); count = 1: 14 games, 93 trials, 34%, 655K per game.
+- **Turns 1-4 hold ~85% of trial units** (batch 2 census by turn: 16 / 23 / 23 / 22 / 8 / 5 / 2%). Wins are almost all
+  at turn 6-7 (res: T5 2, T6 22, T7 18, T8 2), so the strict preference stop caps nearly every later trial at turn 5 or
+  6: each trial still plays its expensive early turns.
+- **(b) stopping at the incumbent is already on and is at its floor.** A level-synchronous evaluation (advance every
+  candidate a turn at a time, stop all at the pass minimum G) would play exactly the turns needed; measured against
+  the trace it saves **0.2%** (26.89M -> 26.82M): the first trial is already the best in 19 of 27 passes and the rest are
+  already stopped at G - 1. Not worth building (and interleaving trials would also move the per-game learned state /
+  cache history they share, so it is not even byte-identical by construction).
+- **(a) identity dedupe is on** (`MTG_BOTTOM_NAME_DEDUPE`); the Flicker 60 has no two different names that play the same
+  (Walls differ in cost / toughness, the fetches and duals in types), so no wider identity exists.
+- **(c) cross-trial sharing has no identity to share:** two trials differ in a hand card for the whole game (the
+  bottomed card sits in the library, and the deck's fetches shuffle it back into reach), so no state of one trial is a
+  state of another; the bottoming TT is already shared across trials.
+- **So the remaining lever is (d), per-decision cost, which multiplies through ~13 trials.** The gate is ms per game
+  (`scripts/suite_gate.py`), not units: batch 3 (contended) Flicker d5 b20 58.4 s/game (tier C) / 51.7 s (notier) vs
+  Hinata d5 b30 7.75 s -> 7.5x / 6.7x; d3 b10 17.8 s -> 2.3x. Units: d5 b20 535,840 / 490,749 per game vs 67,136 ->
+  7.98x / 7.31x; d3 b10 253,557 -> 3.78x. The `mv` amendment alone takes d5 b20 back from 7.98x to ~7.3x units.
 
 ## Approved deferrals
 
