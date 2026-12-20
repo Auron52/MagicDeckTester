@@ -594,7 +594,15 @@ TEST_CASE("WP-C1 MTG_DUEL_DELUGE_FETCH: the Tarn doctrine admits the black targe
     {
         GameState b = board({ "Toxic Deluge", "Ponder", "Seething Song" }, ee);
         TdPut(b, "Watery Grave", 62, 0);
-        CHECK(search(ee, b) == off);
+        // Compare with the lever OFF on THIS board, not with `off`: the Grave out pays Ponder's {U}, so the goldfish
+        // doctrine's Lounge-idle test already changes its answer (Steam Vents + Xander's Lounge). The lever must add
+        // nothing on top of that.
+        std::vector<std::string> b_off;
+        {
+            TdArm _o(heurarm::DUEL_DELUGE_FETCH, 0);
+            b_off = search(ee, b);
+        }
+        CHECK(search(ee, b) == b_off);
     }
     // Burn's profile with no creature out: Deluge DEAD -> unchanged.
     CHECK(search(CycVs(kBurn), board({ "Toxic Deluge", "Ponder", "Seething Song" }, CycVs(kBurn))) == off);
