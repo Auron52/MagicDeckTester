@@ -91,3 +91,9 @@ resolver skips the leave hook.
 
 - 2026-12-20 ~06:00 UTC: Stage 1 done; Stage 2 research fan-out launched.
 - 2026-12-20 ~07:00 UTC: all 8 research drafts in; serial integration starting (edits only, no build).
+- 2026-12-20 ~07:05 UTC: integrator A done (edits + unit tests, NOT BUILT -- the box was busy):
+  ee0ade84a vanillas/regenerators, 86ecb190a Primalcrux (+ CDA-aware Greaves host score),
+  03ca4f377 Overwhelming Stampede + GreenStompyProvider, bb96ac0ff Indrik + Rancor return.
+  The deck routes to GreenStompyProvider (it would otherwise have routed to HydrasProvider via
+  Primordial Hydra, not StompyProvider as the drafts assumed). Next: integrator B (Forgotten
+  Ancient, Garruk, Mosswort Bridge), then the first build + mtg-test.
