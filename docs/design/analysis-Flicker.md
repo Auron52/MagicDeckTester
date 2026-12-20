@@ -1287,6 +1287,20 @@ clearer signal. Arm C = the new tree's defaults (tier fix, Mage admission ON, Ve
 - `[venser-targets]` over the whole batch: 51.5M calls, 6.9 reps per call; by kind lands 54%, creatures 32%,
   other noncreatures 13%, Venser himself 2% (the self fold arm only). Width histogram peaks at 6-8.
 
+#### Item 4: where a 2.7x per-playthrough cut could come from (perf 6 census, arm C, d5 b40, 40 games)
+
+- Venser removed entirely buys about 1.7x CPU at d5 (perf 6 attribution above), so Venser alone cannot reach 2.7x; the
+  land fold (USER proposal) adds about a third on the heaviest game.
+- **The budget overrun is the other half.** Over all 1,069 decisions, units = 0.95x the summed budget, but the 121
+  decisions (11%) that run past 2x their budget hold 19.8M of 36.6M units (54%) at 4.5x their budget, and 63% of the
+  measured decision wall (3,432 s of 5,414 s, contended). The work in them is the lookahead's candidate passes
+  (`u_la_cand` 320% of their units, nested counters, vs 215% in the in-budget decisions), i.e. the non-abortable ladder
+  passes the start gate admits. Holding those decisions to about 2x their budget would remove roughly 40% of units.
+  This is what the ladder start-gate cache pricing (`MTG_LADDER_GATE_HIT_PRICE`) targets: -46% units at d5 in perf 5,
+  inert at unlimited budget. Its fleet A/B is the next measurement (`build/scratch/flicker/p6/fleet`).
+- The rest is per-unit cost: Flicker spends about 0.12-0.15 ms per unit in the hybrid root (more in the FD fallback),
+  most of it unmetered enumeration whose size scales with the Venser +2 width.
+
 ## Approved deferrals
 
 USER 2026-12-19, verbatim: "3A. Those look good" -- group A of the Stage 6 deferral walk-through ("card text that does
