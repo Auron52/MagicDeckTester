@@ -94108,6 +94108,11 @@ static std::atomic<long long> g_echo_unc_searched{0}, g_echo_unc_narrow{0}, g_ec
 // still the searcher whose candidate launched the rollout. So the census asks this instead.
 static thread_local int t_echo_rollout_turn_depth = 1;
 static int RolloutTurnDepth() { return t_echo_rollout_turn_depth; }
+// MTG_ENDSTEP_BLINK_STATS=3 (diagnostic, print-only): the innermost rollout turn's crossing context, written just
+// before SimulateToEndImplBody crosses its end step and printed by the blink census with a searched-frame hit.
+struct EsbRolloutDiag { int turn = -1, cutoff = -1, max_turns = -1, turn_depth = -1, ko = -1, pre_eb = -9, post_eb = -9,
+                        m2 = -1, pin = -9, exh = -1, ovr = -1, pre_src = -1; };
+static thread_local EsbRolloutDiag t_esb_diag;
 static void NoteEchoUncoveredSearch(const GameState& s, const Permanent& p, int ordinal, int pin)
 {
     if (ordinal < EchoPinCount(pin) || HumanPlayActive() || !greedywindow::InWindow(0)) { return; }
@@ -127830,6 +127835,9 @@ static void RolloutSuffixProbeClear() { sfxprobe::Clear(); rgc::t_map.clear(); }
 // cutoff (an incumbent found earlier in the pass's visit order) without running it again. Print/price only.
 namespace p18 { inline thread_local std::vector<std::pair<int, long long>>* t_prof = nullptr; }
 static bool CutoffTurnBlinkFanCross(GameState& state, bool& ok);   // Flicker fix 26b (defined beside the kill-only probe)
+static std::int64_t InWindowEndStepBlinkFanPin(const GameState& state, int depth, int max_turns, SearchBudget* budget,
+                                               int cutoff_turn, bool second_main, TranspositionTable* tt);   // perf 11
+static std::atomic<long long> g_esb_inwin_fans{0};   // ...its census count (MTG_ENDSTEP_BLINK_STATS)
 static int SimulateToEndImplBody(GameState& state, int depth, int max_turns,
                                  SearchBudget* budget, int cutoff_turn,
                                  bool second_main, TranspositionTable* tt,
@@ -128233,6 +128241,12 @@ static int SimulateToEndImplBody(GameState& state, int depth, int max_turns,
         }
         int life_before_pl = state.Opponent().life;
         nonconv_note("m1-before", &pre_plan, turn_depth);
+        t_esb_diag.m2 = 0; t_esb_diag.post_eb = -9;
+        // MTG_TEST_ROLLOUT_DROP_EB_PIN (TEST ONLY, default OFF; the fixture flicker_p11_inwindow_unpinned_endstep_fanned):
+        // drop an in-window rollout turn's end-step digit, as a nested solve that returned its unscored front does, so
+        // the fixture reaches the in-window unpinned crossing below without staging a budget exhaustion.
+        static const bool s_test_drop_eb = EnvOn("MTG_TEST_ROLLOUT_DROP_EB_PIN");
+        if (s_test_drop_eb && turn_depth > 0) { pre_plan.endstep_blink_choice = -1; }
         ApplyObservedPhase(state, pre_plan, true, observed);   // actual future phase only
         nonconv_note("m1-after", nullptr, turn_depth);
         // OWN DEATH (own_death_live decks only -- Prevent Damage, or MTG_OWN_DEATH_ALL): a line
@@ -128331,6 +128345,7 @@ static int SimulateToEndImplBody(GameState& state, int depth, int max_turns,
                                      && !post_plan.land_decided
                                      && post_plan.dig_choice <= 0;
             nonconv_note("m2-before", &post_plan, turn_depth);
+            t_esb_diag.m2 = 1; t_esb_diag.post_eb = static_cast<int>(post_plan.endstep_blink_choice);
             ApplyObservedPhase(state, post_plan, false, observed,
                                !(M2SkipEmptyApplyOn() && m2_apply_empty));
             nonconv_note("m2-after", nullptr, turn_depth);
@@ -128386,6 +128401,30 @@ static int SimulateToEndImplBody(GameState& state, int depth, int max_turns,
         // searched-frame hits, all here). It fans the blink digit the same way (CutoffTurnBlinkFanCross). Not on the
         // horizon turn (cutoff_turn == max_turns: that crossing's state is GRADED, not discarded) and not where another
         // turn of this round may follow.
+        t_esb_diag.turn = state.turn_number; t_esb_diag.cutoff = cutoff_turn; t_esb_diag.max_turns = max_turns;
+        t_esb_diag.turn_depth = turn_depth; t_esb_diag.ko = ko_turn ? 1 : 0;
+        t_esb_diag.pre_eb = static_cast<int>(pre_plan.endstep_blink_choice);
+        t_esb_diag.pin = static_cast<int>(state.scripted_endstep_blink);
+        t_esb_diag.exh = (budget != nullptr && budget->ExhaustedQuiet()) ? 1 : 0;
+        t_esb_diag.ovr = (budget != nullptr && budget->OverrunQuiet()) ? 1 : 0;
+        // THE IN-WINDOW END-STEP CROSSING WITH NO PIN (Flicker perf 11). An in-window rollout turn's end-step blinks are
+        // normally decided by its plan's end-step digit (Plan::endstep_blink_choice, recorded by the plan's own crossing
+        // fan). A plan that comes back WITHOUT that digit -- the nested pre-combat solve returned its unscored front
+        // (budget exhausted inside it: seed 9007 gi 6 d5 b40 under MTG_LADDER_GATE_HIT_PRICE, a mulligan bottom trial,
+        // rollout turn 8 = cutoff = horizon, 150 searched-frame hits) -- used to cross here at the provider's front with
+        // search depth remaining. Fan the digit instead, exactly as BoundaryChooseByRollout does at a candidate's crossing:
+        // one crossing per code, the rest of this rollout played from each at this turn's depth, the strictly earliest
+        // win taken (ties keep the provider's order). Not the cutoff turn (the fan below answers that one: its
+        // continuation is discarded) and never beyond the horizon (turn_depth <= 0 is the permitted playout). Live only
+        // while the blink digit is uncovered, so every plan that carries its digit -- and every deck without an end-step
+        // blinker -- crosses exactly as before.
+        if (turn_depth > 0 && !chain_only && state.deck_has_endstep_blink
+            && !(state.turn_number == cutoff_turn && cutoff_turn < max_turns))
+        {
+            const std::int64_t eb_pin = InWindowEndStepBlinkFanPin(state, depth, max_turns, budget, cutoff_turn,
+                                                                   second_main, tt);
+            if (eb_pin != -2) { state.scripted_endstep_blink = eb_pin; }
+        }
         bool eb_crossed = false;
         if (!(turn_depth > 0 && !chain_only && state.turn_number == cutoff_turn && cutoff_turn < max_turns
               && !state.deck_has_extra_turn && !(state.deck_has_free_turn && freeturn::FreeTurnMayFollow(state))
@@ -133555,6 +133594,10 @@ static void Note(const GameState& s, int width, bool overflow)
             ln += b;
         }
         std::fprintf(stderr, "%s\n", ln.c_str());
+        const EsbRolloutDiag& d = t_esb_diag;
+        std::fprintf(stderr, "[endstep-blink] CTX roll_turn=%d cutoff=%d max_turns=%d turn_depth=%d ko=%d pre_eb=%d m2=%d "
+                     "post_eb=%d pin_at_cross=%d exh=%d ovr=%d\n", d.turn, d.cutoff, d.max_turns, d.turn_depth, d.ko,
+                     d.pre_eb, d.m2, d.post_eb, d.pin, d.exh, d.ovr);
     }
 #endif
 }
@@ -133575,6 +133618,7 @@ struct Installer
             const long long n = g_etb_axis_collision[k].load();
             if (n != 0) { col += " " + std::string(kEtbAxisCollisionNames[k]) + "=" + std::to_string(n); }
         }
+        std::fprintf(stderr, "[endstep-blink] in-window unpinned crossings fanned (perf 11): %lld\n", g_esb_inwin_fans.load());
         std::fprintf(stderr, "[endstep-blink] etb-choose one-axis-at-a-time gap: frames=%lld plans:%s\n",
                      g_etb_axis_collision_frames.load(), col.empty() ? " none" : col.c_str());
     }
@@ -133582,6 +133626,8 @@ struct Installer
 static Installer s_installer;
 }
 void TurnSolver::ArmChampionCensusForTest() { g_champion_unpinned_hook = &championcensus::Note; }
+long long TurnSolver::EndStepBlinkSearchedFrameForTest() { return blinkcensus::g_searched.load(); }
+void TurnSolver::ArmEndStepBlinkCensusForTest() { g_endstep_blink_unpinned_hook = &blinkcensus::Note; }
 
 // THE BOUNDARY FAN, generalised (searched echo + searched Defense of the Heart). Every in-window crossing site
 // iterates it:
@@ -147664,6 +147710,33 @@ static bool CutoffTurnBlinkFanCross(GameState& state, bool& ok)
     state = std::move(*first);
     ok = first_ok;
     return true;
+}
+// THE IN-WINDOW END-STEP CROSSING WITH NO PIN (perf 11; SimulateToEndImplBody): -2 = nothing to decide (no live blink
+// digit). Otherwise the pin whose crossing, followed by the rest of the rollout at `depth`, wins strictly earliest (the
+// first code -- the provider's front -- keeps every tie, as in BoundaryChooseByRollout).
+static std::int64_t InWindowEndStepBlinkFanPin(const GameState& state, int depth, int max_turns, SearchBudget* budget,
+                                               int cutoff_turn, bool second_main, TranspositionTable* tt)
+{
+    BoundaryFan fan(state, false, false, false, false, false, false, false, /*cl_only=*/true);
+    fan.ArmEndStepBlink(state);
+    if (!fan.EndStepBlinkLive()) { return -2; }
+    g_esb_inwin_fans.fetch_add(1, std::memory_order_relaxed);
+    int best_wt = max_turns + 2;
+    std::int64_t best = -2;
+    while (fan.Next())
+    {
+        GameState ce = state;
+        fan.Stamp(ce);
+        int wt = max_turns + 1;
+        const int cut = best_wt <= max_turns ? std::min(cutoff_turn, best_wt - 1) : cutoff_turn;
+        if (fan.Cross(ce))
+        {
+            if (fan.RepeatCrossing(ce)) { continue; }
+            wt = SimulateToEnd(std::move(ce), depth, max_turns, budget, cut, second_main, tt);
+        }
+        if (wt < best_wt) { best_wt = wt; best = fan.EndStepBlinkPin(); }
+    }
+    return best;
 }
 static bool KillOnlyBoundaryEndsGame(const GameState& after_turn, bool cl_only)
 {

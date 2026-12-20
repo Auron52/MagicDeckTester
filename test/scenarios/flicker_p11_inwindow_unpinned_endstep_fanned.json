@@ -1,0 +1,63 @@
+{
+  "_comment": [
+    "Perf 11 (searched-frame 150 at seed 9007 gi 6 d5 b40, priced gate, a mulligan bottom trial): an in-window ROLLOUT",
+    "turn whose pre-combat plan came back WITHOUT its end-step digit (the nested solve returned its unscored front) crossed",
+    "its end step at the provider's front with depth remaining. MTG_TEST_ROLLOUT_DROP_EB_PIN drops that digit from every",
+    "in-window rollout turn's plan, so each such crossing must now be FANNED (InWindowEndStepBlinkFanPin): the end-step",
+    "Board as flicker_endstep_circle_searched_wall at turn 4 with the opponent at 200 life, so no win is in sight and",
+    "every decision runs the lookahead fallback, whose rollout turns cross Circle / Slime / Wall end steps in window."
+  ],
+  "deck": "decks/Flicker/Flicker.cod",
+  "on_the_play": true,
+  "active_life": 20,
+  "depth": 3,
+  "budget_ms": 100,
+  "turn": 4,
+  "opponent_life": 200,
+  "battlefield": [
+    {
+      "name": "Teleportation Circle",
+      "controller": 0
+    },
+    {
+      "name": "Acidic Slime",
+      "controller": 0,
+      "sick": false
+    },
+    {
+      "name": "Wall of Omens",
+      "controller": 0,
+      "sick": false
+    },
+    {
+      "name": "Mountain",
+      "controller": 0
+    },
+    {
+      "name": "Mountain",
+      "controller": 0
+    },
+    {
+      "name": "Forest",
+      "controller": 0
+    },
+    {
+      "name": "Forest",
+      "controller": 0
+    },
+    {
+      "name": "Forest",
+      "controller": 0
+    }
+  ],
+  "hand": [],
+  "library_filler": "Lightning Bolt",
+  "library_size": 30,
+  "max_turns": 7,
+  "env": {
+    "MTG_TEST_ROLLOUT_DROP_EB_PIN": "1",
+    "MTG_ENDSTEP_BLINK_STATS": "1"
+  },
+  "expect_endstep_blink_searched_frame": 0,
+  "expect_no_win": true
+}

@@ -3529,6 +3529,10 @@ public:
     // axis makes from `state` as (recorded pin or -2, flipped-permanent count after the crossing).
     static long long FaceUpSearchedFrameUnpinnedForTest();
     static long long ChampionSearchedFrameUnpinnedForTest();
+    // The end-step blink census (MTG_ENDSTEP_BLINK_STATS): its searched-frame bucket, and an arm for a fixture whose
+    // env is applied after static init (the scenario key "expect_endstep_blink_searched_frame").
+    static long long EndStepBlinkSearchedFrameForTest();
+    static void ArmEndStepBlinkCensusForTest();
     static void ArmChampionCensusForTest();
     static std::vector<std::pair<int, int>> FaceUpBoundaryForTest(const GameState& state);
     // ...and its RESOLUTION node: a suspended tutor's search the real upkeep meets uncovered (a ripple free copy no

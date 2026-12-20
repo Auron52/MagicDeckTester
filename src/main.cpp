@@ -11525,6 +11525,10 @@ static int RunScenario(const std::filesystem::path& scenario_path)
         { EnvPut(k.c_str(), v.get<std::string>().c_str(), /*overwrite=*/true); }
     }
 
+    // Optional: "expect_endstep_blink_searched_frame": N -- FAIL if the end-step blink census's searched-frame bucket
+    // (an in-window end-step blink decision resolved at the provider's front) exceeds N after the run. Armed here,
+    // since the fixture's env is applied after the census's static installer ran.
+    if (j.contains("expect_endstep_blink_searched_frame")) { TurnSolver::ArmEndStepBlinkCensusForTest(); }
     const std::string cards_json = j.value("cards_json", std::string("src/cards/data/cards.json"));
     if (std::filesystem::exists(cards_json)) { CardDatabase::Instance().LoadFromJson(cards_json); }
     else { std::cerr << "scenario: cards.json not found at " << cards_json << "\n"; return 2; }
@@ -12847,6 +12851,17 @@ static int RunScenario(const std::filesystem::path& scenario_path)
         std::cout << "scenario: PASS (" << aura << (want ? " attached to " : " not attached to ") << host << ")\n";
     }
 
+    if (j.contains("expect_endstep_blink_searched_frame"))
+    {
+        const long long lim = j.at("expect_endstep_blink_searched_frame").get<long long>();
+        const long long got = TurnSolver::EndStepBlinkSearchedFrameForTest();
+        if (got > lim)
+        {
+            std::cout << "scenario: FAIL end-step blink searched-frame decisions " << got << " > " << lim << "\n";
+            return 1;
+        }
+        std::cout << "scenario: end-step blink searched-frame decisions " << got << " (<= " << lim << ")\n";
+    }
     // Optional NEGATIVE assertion: fail (exit 1) if the engine DID win, when the fixture asserts it
     // must not (e.g. Invigorate must NOT auto-fire and gift life when it is not lethal, or when no
     // legal target exists). Guards a conditional fire against becoming too eager.
