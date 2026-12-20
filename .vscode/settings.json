@@ -29,5 +29,10 @@
     "**/build": true,
     "**/build.*": true
   },
-  "git.detectWorktrees": false
+  "git.detectWorktrees": false,
+  // Memory (USER 2026-12-20): the language servers cost ~1.5 GB on a 10 GB box that runs
+  // compiles and generations (C++ IntelliSense ~0.5 GB, Pylance ~1 GB). Agents do not use
+  // them; turn them off so a build or a generation is not paging them in and out.
+  "C_Cpp.intelliSenseEngine": "disabled",
+  "python.languageServer": "None"
 }
