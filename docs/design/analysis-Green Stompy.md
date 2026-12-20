@@ -94,8 +94,64 @@ resolver skips the leave hook.
   excess mana; otherwise Rancor; Greaves ranked by a computed cost (lost haste), not a fixed slot.
   Ordering only -- every target stays searched. TODO after Mosswort integration.
 
+### Stage 2 integration (2026-12-20, NOT BUILT -- the box was busy; grep + re-read only)
+
+Commits since e504646c4 (all local on `wip/greenstompy-analysis`, unpushed):
+- f9b806a71 ledger: Stage 2 research results, deferrals, questions
+- ee0ade84a Gigantosaurus, Kalonian Tusker, Leatherback Baloth, Silvos, Thrun (tier 1)
+- 86ecb190a Primalcrux (chroma = devotion to green) + CDA-aware Greaves host score (tier 2)
+- 03ca4f377 Overwhelming Stampede + GreenStompyProvider (tier 2)
+- bb96ac0ff Indrik Stomphowler (searched DA<n> ETB destroy) + Rancor graveyard return (tier 2)
+- 6d84843c2 ledger: integrator A checkpoint
+- 080e6aeed scryfall_reference snapshot for the integrated cards
+- 5ecd33630 Forgotten Ancient (any-spell cast counter + searched upkeep move) (tier 3)
+- 3c99094be Garruk, Caller of Beasts (+1 reveal, searched -3 put, -7 creature-cast emblem) (tier 3)
+- 6e9e37532 ledger: USER rulings on Primalcrux leaf power and Indrik target order
+- db57990e4 Mosswort Bridge (hideaway 4 + searched free play), FA threshold unfold, emblem sizing (tier 3)
+- 7e5ee8d94 scryfall_reference snapshot adds Mosswort Bridge
+- (this commit) viewer INERT classification of hideaway_play_min_total_power + ledger
+
+Audits (2026-12-20, logs in `logs/greenstompy/integ/`): audit_card_costs rc 0 (856/856 match);
+audit_card_fields --update rc 1 (272 HTTP 429 on unrelated cards; Mosswort Bridge fetched), offline diff rc 0
+(every hard field matches; oracle_text diverges only by bracket notes); audit_viewer_decisions --no-sweep rc 0
+after classifying `hideaway_play_min_total_power` as INERT (a condition, no choice -- USER OK owed);
+analyze_deck --coverage-only rc 0, 0 missing.
+
+Per-card tier: as the research table above (Bridge tier 3: PermAbilityMode::HideawayPlay; hideaway pick on
+the land-entry pin, HideawayRanking ORDER only; free Aura host / ETB choice / Indrik DA pins searched on the
+Action; a hidden spell is a real cast through FireOnCastTriggers; a hidden land uses the land play; site-9
+re-solve via kActHideawayPlayed).
+
+Cross-card items closed in db57990e4: Forgotten Ancient's move menu is the FULL composition (exact identity
+fold only) while a Bridge of ours holds a hidden card; FA's reader reach counts a hideaway land in hand / drawn
+(+4, the whole library when a walker or the emblem could move the top first); the Bridge's keys are
+reach-audited; a hidden creature's free cast under Garruk's emblem is sized on the emblem pin axis (searched);
+GreenStompyProvider routes on the FA / Garruk / Bridge params.
+
+Decks expected to move (play change, GT to accept through the normal flow): **Auras** and **Modern Auras**
+(Rancor's new return to hand, bb96ac0ff), and every deck whose Greaves host ranking sees a CDA creature
+(86ecb190a: Adeline, Dungrove, Treefolk decks). No other deck carries a Green Stompy-only param.
+
+Still open (engineering, not USER questions):
+- Unit targets unbuilt: test_greenstompy_{vanillas..mosswort}.cpp need the first `mtg-test` build.
+- Primalcrux's attack projection does not credit a Garruk -3 put (integrator B's TODO 5 remainder, optional).
+- Residuals (disclosed in code): a Bridge in hand / library (a FUTURE threshold) does not unfold FA's menu;
+  site 9 fires once per apply, so "power rises mid-plan -> activate -> follow up" needs the next root; the hand
+  cast's Greaves-shrouded host injection is not mirrored for a free Rancor; the emblem's DA-coded values
+  union with a land search in a deck holding both (inert here).
+- The two USER rulings above (Primalcrux leaf features, Indrik target order) are queued after this integration.
+
+PROVISIONAL deferrals 1-6 above stand (bracket notes in cards.json), plus two PROVISIONAL provider ORDERS
+(USER-owned, order only, every option still searched): the Bridge activation trails the other activations
+(ActivationOrderRankForAction 1), and Garruk's emblem candidates are ordered by projected power (printed +
+CDA, so Gigantosaurus, then Primalcrux at its own six pips, then the rest).
+
 ### Open USER questions
 - Cast order: Overwhelming Stampede after creatures and Rancor (default: yes, rank 24).
+- Sign-off on PROVISIONAL deferrals 1-6, and on the two provider orders (Bridge activation last; emblem
+  candidates by projected power).
+- Garruk's emblem is a bool (a second emblem is unreachable within max_turns 8) -- OK?
+- Viewer INERT classification of `hideaway_play_min_total_power` (activation threshold, no choice) -- OK?
 
 ## Checkpoint
 
@@ -107,3 +163,6 @@ resolver skips the leave hook.
   The deck routes to GreenStompyProvider (it would otherwise have routed to HydrasProvider via
   Primordial Hydra, not StompyProvider as the drafts assumed). Next: integrator B (Forgotten
   Ancient, Garruk, Mosswort Bridge), then the first build + mtg-test.
+- 2026-12-20 ~10:30 UTC: integrator B done (FA 5ecd33630, Garruk 3c99094be, Mosswort Bridge db57990e4, snapshot
+  7e5ee8d94, audits clean). NOTHING BUILT yet. Next: first `./build.sh` + `--target mtg-test` (all Green Stompy unit
+  files), then the two queued USER rulings (Primalcrux leaf features, Indrik order), then smoke/regression.

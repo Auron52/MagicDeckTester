@@ -1774,6 +1774,7 @@ INERT_PARAMS = {
     "cast_color_untap_self": "Cinder Pyromancer's 'may untap' on a red cast -- always taken (untapped dominates); the ping in response asks tap_ping_damage's `target`",
     "creature_cast_trigger_plus_counters": "automatic on-cast trigger (Herald of Ilharg: mandatory, untargeted, fixed count; Boars I2b)",
     "any_spell_cast_self_plus_counters": "automatic on-cast trigger (Forgotten Ancient: any caster, any spell; the 'may' is a sound dominance, always taken)",
+    "hideaway_play_min_total_power": "activation threshold (Mosswort Bridge: 'if creatures you control have total power 10 or greater' gates when the {G},{T} play is offered -- a condition, no choice; the play itself is hideaway_play_cost's main_phase row)",
     "creature_cast_counter_damage_min_mv": "trigger threshold (Herald of Ilharg: damage to EACH opponent, no target; Boars I2b)",
     "etb_other_creatures_pump_power": "automatic ETB team pump (End-Raze Forerunners: mandatory, untargeted, every OTHER own creature; Boars I3a)",
     "etb_other_creatures_pump_tough": "automatic ETB team pump (End-Raze Forerunners, toughness half; Boars I3a)",
