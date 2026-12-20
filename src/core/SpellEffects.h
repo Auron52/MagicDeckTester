@@ -41963,13 +41963,36 @@ inline std::string SacReadinessBaseKey(const GameState& state, const Permanent& 
 // OVERFLOW IS LOUD, NEVER A SILENT FRONT: an ordinal past kEndStepBlinkMaxOrdinals or a list wider than the rank
 // field is reported to the census hook (g_endstep_blink_unpinned_hook, `overflow` = true; must read 0) and to
 // stderr once per process.
+// PIN SLOTS (Flicker perf 6: the ETB-choice digits narrowed so the two kinds share the pin without overflow). Slot j <
+// kEndStepBlinkMaxOrdinals is blink ordinal j: kEndStepBlinkPinBits at bit 5j (low first). Slot kEndStepPinSlots-1-e is
+// end-step ETB-choice instance e: kEndStepEtbPinBits at bit 59-2e (high first; e = 0 takes bits 59-60, below the two
+// flag bits). Slots keep the old ORDER (blink ordinals, then ETB ones from the top), so the crossing fan's odometer
+// visits the same ranks in the same order; only the bit layout moved. An ETB digit whose bits would reach the blink
+// digits in use, or an ETB list wider than its field (Aether Channeler's is 3), is OVERFLOW (loud). Before, ETB digits
+// were 5 bits from bit 55 down, so 12 ordinals in all: Flicker seed 9007 T8 (three end-step blinkers, Panharmonicon-
+// doubled Channeler entries) reached the 13th.
 constexpr int kEndStepBlinkPinBits     = 5;
 constexpr int kEndStepBlinkPinMask     = (1 << kEndStepBlinkPinBits) - 1;
-constexpr int kEndStepBlinkMaxOrdinals = 12;   // 60 bits of the int64 pin
+constexpr int kEndStepBlinkMaxOrdinals = 12;   // blink digits: bits 0-59
+constexpr int kEndStepEtbPinBits       = 2;
+constexpr int kEndStepEtbPinMask       = (1 << kEndStepEtbPinBits) - 1;
+constexpr int kEndStepEtbMaxOrdinals   = 30;   // ETB digits: bits 59-60 down to 1-2 at most (never past the blinks in use)
+constexpr int kEndStepPinSlots         = kEndStepBlinkMaxOrdinals + kEndStepEtbMaxOrdinals;
+constexpr int EndStepPinShift(int slot)
+{ return slot < kEndStepBlinkMaxOrdinals ? kEndStepBlinkPinBits * slot : 59 - kEndStepEtbPinBits * (kEndStepPinSlots - 1 - slot); }
+constexpr int EndStepPinMask(int slot)
+{ return slot < kEndStepBlinkMaxOrdinals ? kEndStepBlinkPinMask : kEndStepEtbPinMask; }
+inline constexpr std::array<int, kEndStepPinSlots> EndStepPinOnes()
+{
+    std::array<int, kEndStepPinSlots> a{};
+    for (int i = 0; i < kEndStepPinSlots; ++i) { a[static_cast<std::size_t>(i)] = 1; }
+    return a;
+}
 struct EndStepBlinkProbe
 {
     int n = 0;
-    int size[kEndStepBlinkMaxOrdinals] = { 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1 };
+    int size[kEndStepPinSlots];
+    EndStepBlinkProbe() { for (int& x : size) { x = 1; } }
 };
 // The crossing fan's width probe (TurnSolver BoundaryFan's end-step blink digit) and the plan fan's ordinal count.
 inline thread_local EndStepBlinkProbe* t_endstep_blink_probe = nullptr;
@@ -42111,6 +42134,15 @@ inline int FlickerStaticTier(const Permanent& q, const CardDefinition* d)
     // watcher gains, so it is tier 2 (like Birds) rather than tier 3. Measured because the 40-game sets lose gi 4 / 22
     // to the line "fresh Soulherder blinks the other Soulherder, then Birds" (3 counters instead of 2).
     static const bool fresh_low = EnvOn("MTG_FLICKER_FRESH_WATCHER_LOW");
+    // ARM H (MTG_FLICKER_ARM_H, per-job heurarm, DEFAULT ON (perf 6 A/B: 2 games faster, 0 slower); USER 2026-12-19: "a Soulherder with no counters is less
+    // crucial. Still better to flicker other things if you can, though. (because the Soulherder doesn't get new counters
+    // if you flicker it)"): a watcher with no counters is its OWN tier, 3, between the low tier 2 and a counter-laden
+    // watcher / low creature with counters, 4.
+    if (heurarm::Flag(heurarm::FLICKER_ARM_H, true))
+    {
+        if (c == 3) { return q.counters.empty() ? 3 : 4; }
+        return t == 3 ? 4 : t;
+    }
     if (t == 3 && fresh_low && q.counters.empty()) { t = 2; }
     return t;
 }
@@ -42277,12 +42309,12 @@ inline int EndStepBlinkRank(const GameState& s, std::int64_t pin, int ordinal, i
 {
     if (EndStepBlinkProbe* pr = t_endstep_blink_probe)
     {
-        if (ordinal < kEndStepBlinkMaxOrdinals && !overflow_now)
-        { pr->size[ordinal] = fixed ? 1 : std::min(width, kEndStepBlinkPinMask + 1); }
-        pr->n = std::max(pr->n, std::min(ordinal + 1, kEndStepBlinkMaxOrdinals));
+        if (ordinal < kEndStepPinSlots && !overflow_now)
+        { pr->size[ordinal] = fixed ? 1 : std::min(width, EndStepPinMask(ordinal) + 1); }
+        pr->n = std::max(pr->n, std::min(ordinal + 1, kEndStepPinSlots));
     }
     if (width <= 1) { return 0; }
-    const bool overflow = overflow_now || ordinal >= kEndStepBlinkMaxOrdinals || width > kEndStepBlinkPinMask + 1;
+    const bool overflow = overflow_now || ordinal >= kEndStepPinSlots || width > EndStepPinMask(ordinal) + 1;
     if (overflow && pin >= 0)
     {
         if (g_endstep_blink_unpinned_hook != nullptr) { g_endstep_blink_unpinned_hook(s, width, true); }
@@ -42293,8 +42325,8 @@ inline int EndStepBlinkRank(const GameState& s, std::int64_t pin, int ordinal, i
         if (g_endstep_blink_unpinned_hook != nullptr) { g_endstep_blink_unpinned_hook(s, width, false); }
         return 0;
     }
-    if (ordinal >= kEndStepBlinkMaxOrdinals || overflow_now) { return 0; }
-    const int r = static_cast<int>((pin >> (kEndStepBlinkPinBits * ordinal)) & kEndStepBlinkPinMask);
+    if (ordinal >= kEndStepPinSlots || overflow_now) { return 0; }
+    const int r = static_cast<int>((pin >> EndStepPinShift(ordinal)) & EndStepPinMask(ordinal));
     return std::min(r, width - 1);
 }
 // One END-STEP ETB-choice instance's rank (Flicker int#4; FireEtbChooseOneInstance while t_endstep_choice_ctx is set).
@@ -42303,10 +42335,10 @@ inline int EndStepEtbChoiceRank(const GameState& s, int width)
     EndStepChoiceCtx& c = *t_endstep_choice_ctx;
     const int e = c.etb_next++;
     if (c.silent) { return 0; }
-    const int ordinal = kEndStepBlinkMaxOrdinals - 1 - e;
-    const bool overflow = ordinal < c.blink_ordinals;
+    const int ordinal = kEndStepPinSlots - 1 - e;
+    const bool overflow = e >= kEndStepEtbMaxOrdinals || EndStepPinShift(ordinal) < kEndStepBlinkPinBits * c.blink_ordinals;
     const std::int64_t pin = (c.pin >= 0 && (c.pin & kEndStepEtbUncovered) != 0) ? std::int64_t{-1} : c.pin;
-    return EndStepBlinkRank(s, pin, overflow ? kEndStepBlinkMaxOrdinals : ordinal, width, false, overflow);
+    return EndStepBlinkRank(s, pin, overflow ? kEndStepPinSlots : ordinal, width, false, overflow);
 }
 // The ETB-choice drain (Brinelin's queue, which Aether Channeler's records share), run after each end-step return /
 // blink so the choice resolves INSIDE the end step (defined with ReturnPermanentToOwnersHand).
@@ -42415,7 +42447,10 @@ inline void PerformEndStepBlinks(GameState& state, const EndStepBlinkSnapshot& s
     for (std::size_t j = 0; j < snap.src.size(); ++j)
     {
         const std::vector<int> opts = EndStepBlinkOptions(state, snap, j, blinked, &prior, &keys);
-        const int k = EndStepBlinkRank(state, pin, static_cast<int>(j), static_cast<int>(opts.size()), blink_fixed);
+        // A 13th blink ordinal is past the blink digits (it must not read an ETB slot): overflow, loud.
+        const bool past = j >= static_cast<std::size_t>(kEndStepBlinkMaxOrdinals);
+        const int k = EndStepBlinkRank(state, pin, past ? kEndStepPinSlots : static_cast<int>(j),
+                                       static_cast<int>(opts.size()), blink_fixed, past);
         int choice = opts[static_cast<std::size_t>(k)];
         prior.push_back(keys[static_cast<std::size_t>(k)]);
         auto label = [&snap, j]() { return snap.name[j] + " (end step)"; };   // built only where narrated

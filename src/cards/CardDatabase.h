@@ -6395,6 +6395,12 @@ struct CardDefinition
     // enter_trigger_doubler_types). FAILS TOWARD FALSE (no fold): an unknown key declines the fold. The board
     // half (no counters, nothing attached, not a token, not animated) is checked per permanent at the fold.
     bool blink_noop = false;
+    // "A MANA-ONLY LAND: exiling it until the end step and returning it re-fires nothing of its own" -- the reader byte
+    // of Venser's no-value target fold (MTG_VENSER_NOVALUE, TurnSolver.cpp VenserPlus2Reps). Derived at load
+    // (ManaOnlyLandFromJson, CardDatabase.cpp): a land (no other card type), no keywords, template basic_land or
+    // custom, every JSON parameter key on a reviewed list of mana / entry-tapped / fetch / cycling keys with no enter
+    // effect beyond tapped-or-untapped. FAILS TOWARD FALSE (no fold).
+    bool mana_only_land = false;
     // FLICKER TARGET DEDUP + TIERS (USER rulings 2026-12-19; Flicker perf 3). Both derived at load from the JSON
     // (BlinkFungibleFromJson, CardDatabase.cpp) and both FAIL SAFE (0 = no fold / a normal target):
     //   blink_fungible_sig -- the END-STEP blink identity: two clean permanents with the same nonzero sig re-fire the

@@ -16,6 +16,7 @@
 #include "HeuristicArm.h"   // per-job A/B levers read inline by the provider hooks below
 #include "../core/EnvFlags.h"   // EnvOn -- the env_default half of a per-job lever
 
+#include <atomic>
 #include <algorithm>
 #include <array>
 #include <bitset>
@@ -255,6 +256,8 @@ bool DecisionUnpruned(UnprunedGate g);
 // MTG_FLICKER_LOCK_CARVE (DEFAULT ON; =0 off): the free-turn LOCK carve-out of the flicker-target tier prune and of
 // Aether Channeler's bounce restriction (USER 2026-12-19; DecisionProvider::FlickerTargetTier).
 bool FlickerLockCarveOn();
+// Arm (b)'s counter (MTG_FLICKER_LOCK_CARVE_WIDE): tier lifts the widened carve-out made (the narrow one did not).
+extern std::atomic<long long> g_flicker_carve_wide_fires;
 
 // DecisionProvider::OpponentDrawCandidates' default body with its two process-static reads (MTG_UNPRUNE
 // and HumanPlayActive) passed in, so a unit test can pin every branch. See the virtual's comment.

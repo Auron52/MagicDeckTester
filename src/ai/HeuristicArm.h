@@ -1272,6 +1272,11 @@ enum Slot : int
     BUYBACK_KAROO_RULE,       // MTG_BUYBACK_KAROO_RULE  Buyback perf part 5 (USER proposal under measurement): Simic Growth Chamber's return is not searched; it returns the front of the bounce order (BounceLandCandidates: never a Karoo or the Sprawl host, a spent land first, one that re-enters untapped, the USER bounce rule's pick first). DEFAULT ON (USER 2026-12-14: "I would probably turn on 4"); =0 -> the return is searched
     LADDER_GATE_HIT_PRICE,    // MTG_LADDER_GATE_HIT_PRICE  the iterative-deepening ladder's start gate (FullSearchLineHybrid) reads each pass's cost as its units PLUS the stored computation cost of every game-line-cache / in-window-cache hit inside it, so a warm-up pass answered from those caches for a few units no longer predicts a cheap next pass (Flicker s2034 gi32 T4: passes 1-3 cost 2 units, pass 4 189,870 against 18,000). Gate estimate only, never the budget; inert at unlimited budget. DEFAULT OFF (a fleet-wide budgeted-play change, USER decision); see docs/design/ladder-gate-cache-pricing.md
     LADDER_GATE_HIT_PRICE_XDEC, // MTG_LADDER_GATE_HIT_PRICE_XDEC  MTG_LADDER_GATE_HIT_PRICE (implied) priced only for hits on entries an EARLIER top-level decision stored (the cross-decision reuse that fools the gate); a hit on an entry this decision's own earlier pass stored stays at its read cost, as the next pass will get the same reuse. DEFAULT OFF (measurement arm)
+    VENSER_SELF_FOLD,         // MTG_VENSER_SELF_FOLD  Flicker perf 6 (Venser cost): Venser, the Sojourner's +2 is not offered on VENSER HIMSELF while his loyalty has no consumer (autonomous goldfish: the -1 is never enumerated, the -8 not offered) -- a dominance fold: his exile re-fires nothing, removes his blue devotion until the end step and returns him at loyalty 3, so not activating (always in the menu) is at least as good. DEFAULT ON (sound); =0 offers him again
+    VENSER_NOVALUE,           // MTG_VENSER_NOVALUE  Flicker perf 6 (Venser cost; USER proposal): Venser, the Sojourner's +2 is not offered on a NO-VALUE target -- a mana-only land (CardDefinition::mana_only_land) or Venser himself -- while his loyalty has no consumer (the -8 not offered, the -1 never enumerated) and no card of ours is a landfall watcher: not activating is at least as good in every case the engine models EXCEPT a forced own-target removal later in the turn (Acidic Slime with no opponent target) whose target set the exile shrinks. DEFAULT OFF (lossy in that corner; USER decision)
+    FLICKER_MAGE_ADMIT,       // MTG_FLICKER_MAGE_ADMIT  Flicker tier work (USER 2026-12-19: "we shouldn't hold back on flickering Reflector Mage if there are no other good targets. It is small value, but better than something with no value."): a low-tier flicker target with an opponent-creature bounce ETB (Reflector Mage) is admitted like a paying one (no exile-payoff watcher needed) while an opponent creature it can target is on the battlefield. DEFAULT ON (USER-directed); =0 -> the perf 3 rule (a low target needs a watcher payoff)
+    FLICKER_ARM_H,            // MTG_FLICKER_ARM_H  Flicker tier work arm H (USER 2026-12-19: "a Soulherder with no counters is less crucial. Still better to flicker other things if you can, though."): an exile-payoff watcher with NO counters is its own tier (3), between the low tier (2: Birds, Reflector Mage, Thassa) and a counter-laden watcher / low creature with counters (4), and the watcher-first selector (MTG_FLICKER_WATCHER_FIRST) is on. DEFAULT ON (perf 6 A/B, 40 games seed 9001 at d3 b20 and d5 b40: gi 4 7->6, gi 22 6->5, no game slower); =0 -> the perf 3 tiers
+    FLICKER_LOCK_CARVE_WIDE,  // MTG_FLICKER_LOCK_CARVE_WIDE  Flicker tier work arm (b) (USER 2026-12-19: "Sure, we can test (b)."): the free-turn lock carve-out also lifts a removal-ETB flicker target to tier 1 when the opponent holds no land in hand and its removal is a step TOWARD the lock (a bounce with an opponent creature out; a land destroy with at most kLockCarveWideLands opponent lands), not only when it completes the lock now. DEFAULT OFF (USER decision)
     COUNT
 };
 
@@ -2488,6 +2493,11 @@ inline const char* Name(int slot)
         "MTG_BUYBACK_KAROO_RULE",
         "MTG_LADDER_GATE_HIT_PRICE",
         "MTG_LADDER_GATE_HIT_PRICE_XDEC",
+        "MTG_VENSER_SELF_FOLD",
+        "MTG_VENSER_NOVALUE",
+        "MTG_FLICKER_MAGE_ADMIT",
+        "MTG_FLICKER_ARM_H",
+        "MTG_FLICKER_LOCK_CARVE_WIDE",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).

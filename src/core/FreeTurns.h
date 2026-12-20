@@ -244,6 +244,39 @@ inline bool LockCompletedByRemoval(const GameState& state, int remove_creatures,
     }
     return true;
 }
+// ARM (b), the WIDENED lock carve-out (MTG_FLICKER_LOCK_CARVE_WIDE, default OFF; Flicker perf 6, USER 2026-12-19: "Sure,
+// we can test (b)."): a removal is a step TOWARD the lock -- the opponent holds no land in hand, and the removal has
+// something to remove (a bounce: an opponent creature is out; a land destroy: an opponent land is out and at most
+// kLockCarveWideLands are). Flicker gi 8: Teleportation Circle blinks Reflector Mage on T4 and T5 with no Soulherder,
+// clearing the opponent's spawned tokens, and Slime + Mage reach the lock on T6 -- the narrow carve-out (the lock
+// must complete at the next check) cannot see that set-up. A heuristic WIDENING of an admission (more targets offered).
+constexpr int kLockCarveWideLands = 2;
+inline bool LockRemovalTowardLock(const GameState& state, bool bounce, bool lde)
+{
+    if (!RuleArmed(state) || !state.opponent_plays_lands || state.opponent_decked) { return false; }
+    int lands = 0, creatures = 0;
+    for (const Permanent& p : state.battlefield)
+    {
+        if (p.controller_index == 0) { continue; }
+        if (p.card.IsLand()) { ++lands; }
+        if (p.card.IsCreature() || p.is_animated) { ++creatures; }
+    }
+    if (!((bounce && creatures > 0) || (lde && lands > 0 && lands <= kLockCarveWideLands))) { return false; }
+    for (const Card& c : state.players[1].hand)
+    {
+        if (opponentdeck::HandCardIsLandFront(c)) { return false; }
+        if (opponentdeck::IsSpellLandMdfc(CardDatabase::Instance().LookupCached(c))) { return false; }
+    }
+    if (opponentdeck::HasSecondHead(state))
+    {
+        for (const Card& c : state.opponent2_hand)
+        {
+            if (opponentdeck::HandCardIsLandFront(c)) { return false; }
+            if (opponentdeck::IsSpellLandMdfc(CardDatabase::Instance().LookupCached(c))) { return false; }
+        }
+    }
+    return true;
+}
 
 // ---- the round + 1 stand-down, narrowed to a REACHABLE lock (MTG_FREE_TURN_REACH) -------------------------------
 //

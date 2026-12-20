@@ -1204,6 +1204,89 @@ no-value targets: offered with no tier-1 target when an opposing creature is the
 often it fires, gi 8 at d8 b0). (3) Acidic Slime stays tier 1 (no change). (4) The narrow lock carve-out stays ON.
 H ships ON if no worse than C, else report.
 
+### Perf pass 6 (2026-12-19): why Venser costs so much
+
+**Attribution batch** (`build/scratch/flicker/p5/v1`, binary p5c = perf 5 tree with four TEMPORARY per-job levers, since
+removed; one pooled batch, 6 threads, cap 12, 40 games seed 9001, `MTG_FD_ORACLE=1`, census). Arms: `nocast` (Venser is
+never cast), `noplus2` (his +2 is never offered), `nosite9` (breakpoint site 9's Venser re-plan off), `precombat` (item
+17's post-combat deferral off). 0 `[fd-diverge]`; census searched-frame 0, overflow 0, etb-choose overflow 0. The base
+arm is digest-identical to perf 4 C.
+
+| arm | d3 b20 avg | d3 units | d3 cpu | d5 b40 avg | d5 units | d5 cpu |
+|---|---|---|---|---|---|---|
+| base | 6.2250 | 17,758,504 | 1,538 s | 6.2000 | 37,556,203 | 5,241 s |
+| nocast | 6.2000 | -18.6% | -33.9% | 6.1750 | -23.8% | -41.4% |
+| noplus2 | 6.2000 | -16.9% | -31.9% | 6.1750 | -22.2% | -48.7% |
+| nosite9 | 6.2250 (same digest) | -1.2% | +0.2% | 6.2000 (same digest) | -3.1% | (load noise) |
+| precombat | 6.2250 | +4.1% | +13.9% | 6.2000 | +1.5% | (load noise) |
+
+CPU is load-confounded (the box was shared; one game with identical units differed 17% in ms between arms), so read
+units for the small arms. The one game that moves is gi 18 (7 -> 6 in both nocast and noplus2), i.e. Venser costs a
+turn there as well as time.
+
+**By Venser's location** (d5 base; "trial" = a mulligan bottom trial playthrough, "real" = the game itself):
+
+| Venser is | real decisions / units | trial decisions / units | nocast units (all) |
+|---|---|---|---|
+| in library | 159 / 4.16M | 779 / 26.58M | 27.27M (-11%) |
+| in hand | 22 / 0.69M | 111 / 6.05M | 1.34M (-80%) |
+| on battlefield | 1 / 0.07M | 0 | 0 |
+
+d3 has the same shape (hand 3.23M -> 0.99M, library 14.48M -> 13.46M). So: (1) almost all of his cost is in the mulligan
+trials, simply because they are most of the playthroughs; (2) a decision with Venser IN HAND costs 3-5x what it would
+without him; (3) even with him in the library, the lookahead's future turns that draw him cost about 10%.
+
+**Where the time goes.** The +2, not the cast: removing only the +2 recovers nearly all of nocast's saving, and site 9
+and the precombat/post-combat timing are small. Units are budget-bound per decision, so they rise only ~1.3x; the
+unmetered enumeration behind them scales with the +2's target count: greedy-walk subset visits 205M vs 42M without the
++2 (4.9x), plans emitted 55.9M vs 15.5M (3.6x). A flat profile of the worst game (gi 6 = seed 9007, 1,445 s vs 230 s
+without the +2, about 55% of the whole CPU difference; Venser never reaches the real game there, he is in hand in mulligan
+trials) is diffuse (operator new 4%, BuildSimKeyBase 2.8%, AppendSubdecisionAxes 2.2%, CollectActionsImpl 2.2%,
+GameState copy 2.1%): the cost is the NUMBER of plans, not one hot function. One trial decision emitted 4.1-4.75M plans.
+
+**In plain terms.** Casting Venser is cheap. His +2 can target any permanent we own, and every target is a separate
+option, so each plan that could end with a +2 becomes N+1 plans (N = number of distinct targets, typically 6-10 on a
+Flicker board). The greedy walk and plan emission multiply the same way. Because the deck mulligans a lot and each
+mulligan plays every candidate bottom as a full game, a 1-of sits in hand in many of those trial games, and in every one
+the whole turn's search is widened by the +2. One card therefore costs 34% (d3) to 41% (d5) of the deck's CPU.
+
+**A completeness defect found on the way (fixed):** `VenserPlus2Reps`' tier prune ranked every noncreature (lands, Venser
+himself) as tier 1, so a tier-2/3 creature (Birds, Reflector Mage, a fresh Soulherder) was never offered while any land
+was on the battlefield. Fixture `flicker_venser_plus2_birds_taps_first` (tap Birds for red, Bolt, +2 the tapped Birds,
+Soulherder swings for lethal) failed on the old binary (it exiled Venser himself; T6 not T5). Now the creature tiers are
+applied among creatures only (`DecisionProvider::VenserPlus2Targets`); noncreatures are always offered. Both new Birds
+fixtures pass. This also VERIFIES the USER's Birds point: a main-phase +2 on Birds can tap it for mana first and keep the
+mana (the tap happens before the +2 resolves; `flicker_venser_plus2_birds_mana_after_draw` covers the draw-step case).
+
+#### Perf 6 cuts and tier arms (A/B `build/scratch/flicker/p6/ab1`, binary p6b, one pooled batch)
+
+8 threads, cap 12, 40 games seed 9001, d3 b20 and d5 b40, `MTG_FD_ORACLE=1`: 0 `[fd-diverge]`; census searched-frame 0,
+**overflow 0**, etb-choose overflow 0. Box shared (load ~38), so CPU is noisy; per-game ms on the heaviest game is the
+clearer signal. Arm C = the new tree's defaults (tier fix, Mage admission ON, Venser self fold ON, arm H OFF at the time).
+
+| arm | d3 avg | d3 units | d5 avg | d5 units | gi 6 d5 ms (heaviest) | games vs C |
+|---|---|---|---|---|---|---|
+| C | 6.2000 | 17,332,123 | 6.1750 | 36,599,446 | 1,471 s | |
+| noself (self fold OFF) | same digest | +2.3% | same digest | +2.5% | 1,580 s | none |
+| land (`MTG_VENSER_NOVALUE`) | same digest | -3.8% | same digest | -4.6% | **946 s (-36%)** | none |
+| nomage (Mage admission OFF) | 6.2250 | +0.2% | 6.2000 (= perf 4/5 base digest) | +0.2% | 1,414 s | gi 8 6 -> 7 |
+| H (`MTG_FLICKER_ARM_H`) | 6.1500 | +2.7% | 6.1250 | +0.2% | 1,426 s | gi 4 7 -> 6, gi 22 6 -> 5 |
+| b (`MTG_FLICKER_LOCK_CARVE_WIDE`) | same digest | 0.0% | same digest | +0.2% | 1,398 s | none (lifts fired 863,667 times) |
+| Hb | = H digest | +2.8% | = H digest | +0.4% | 1,310 s | = H |
+
+- **Tier fix** (noncreatures outside the creature tiers): play-neutral on these seeds (nomage reproduces the old digest
+  exactly), so its effect here is only the completeness repair the Birds fixture shows.
+- **Mage admission (ships ON, USER-directed):** gi 8 one turn faster (nomage loses it).
+- **Venser self fold (ships ON, sound):** same games, 2.5% fewer units, gi 6 7% faster.
+- **Arm H: 2 games faster, none slower, at both depths -> now DEFAULT ON** (the USER ruling's "still better to flicker
+  other things if you can"). No d8 b0 needed (no slower game).
+- **Arm (b), the wide lock carve-out:** fires often, changes no game at either depth. Default OFF; USER decision.
+- **Land no-value fold:** same games at both depths, units -4%, the heaviest game -36% CPU. Lossy only in the Acidic
+  Slime corner (no opponent artifact/enchantment/land, a Slime entering after the +2, whose own-victim pick is a
+  provisional heuristic). Default OFF; USER decision.
+- `[venser-targets]` over the whole batch: 51.5M calls, 6.9 reps per call; by kind lands 54%, creatures 32%,
+  other noncreatures 13%, Venser himself 2% (the self fold arm only). Width histogram peaks at 6-8.
+
 ## Approved deferrals
 
 USER 2026-12-19, verbatim: "3A. Those look good" -- group A of the Stage 6 deferral walk-through ("card text that does

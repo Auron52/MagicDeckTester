@@ -97,6 +97,37 @@ static ManaCost ManaCostFromString(const std::string& cost_str);   // defined be
 // land / enchantment / snow entrant (the creature-enter watchers, landfall, constellation-shaped and snow-permanent
 // watchers); a noncreature plain artifact whose only keys are reviewed statics therefore has nothing that an exile
 // and return can re-fire, and no exile watcher counts it (Soulherder counts creatures). FAILS TOWARD FALSE.
+// CardDefinition::mana_only_land (Venser's no-value target fold, Flicker perf 6). Reviewed keys: the land's mana
+// (produces, produces_amount), how it enters (enters_tapped; a shock's pay-2-life choice; a check land's subtype
+// test), a fetch's own sacrifice-search ability (only usable while it is on the battlefield, i.e. its exile only
+// removes that option until the end step), and cycling (a hand ability). None re-fires anything on a return.
+static bool ManaOnlyLandFromJson(const json& entry)
+{
+    static const std::unordered_set<std::string> kKeys = {
+        "produces", "produces_amount", "enters_tapped", "etb_pay_life_to_untap", "checkland_subtypes", "cycling_cost",
+        "fetch_land_types", "land_search_count", "land_search_activation_cost", "land_search_activation_taps",
+        "land_search_activation_sacrifice_self", "land_search_activation_life_cost", "fetch_hold_human_only" };
+    const std::string tmpl = entry.value("template", std::string("custom"));
+    if (tmpl != "custom" && tmpl != "basic_land") { return false; }
+    bool land = false;
+    for (const auto& t : entry.value("types", json::array()))
+    {
+        if (!t.is_string()) { return false; }
+        if (t.get<std::string>() == "Land") { land = true; }
+        else { return false; }
+    }
+    if (!land) { return false; }
+    for (const auto& t : entry.value("supertypes", json::array()))
+    { if (!t.is_string() || t.get<std::string>() == "Snow") { return false; } }
+    if (!entry.value("keywords", json::array()).empty()) { return false; }
+    if (entry.contains("parameters"))
+    {
+        if (!entry["parameters"].is_object()) { return false; }
+        for (auto it = entry["parameters"].begin(); it != entry["parameters"].end(); ++it)
+        { if (kKeys.find(it.key()) == kKeys.end()) { return false; } }
+    }
+    return true;
+}
 static bool BlinkNoopFromJson(const json& entry)
 {
     static const std::unordered_set<std::string> kStatics = { "enter_trigger_doubler_types" };
@@ -361,6 +392,7 @@ void CardDatabase::LoadFromJson(const std::filesystem::path& path)
         }
         def.bpput_land_reader = BpPutLandReaderFromJson(entry, def.bpput_mana_reader);
         def.blink_noop = BlinkNoopFromJson(entry);
+        def.mana_only_land = ManaOnlyLandFromJson(entry);
         BlinkFungibleFromJson(entry, def.blink_fungible_sig, def.blink_value_class);
         DupLegendBytesFromJson(entry, def.dup_legend_inert, def.watch_free);
         // Planar Nexus: the CDA lives on the card's subtype set, where every subtype reader looks.

@@ -679,6 +679,12 @@ public:
     // removal COMPLETES the lock at the next check, given the state now (freeturn::LockCompletedByRemoval; narrow by
     // the USER's "I don't think we should enable this often"). MTG_FLICKER_LOCK_CARVE=0 turns the carve-out off.
     virtual int FlickerTargetTier(const GameState& s, int controller, const Permanent& q) const;
+    // VenserPlus2Targets -- RESTRICT Venser, the Sojourner's +2 target representatives (`reps`, TurnSolver's
+    // VenserPlus2Reps) by the flicker-target tiers. Default (MTG_UNPRUNE=flickertier restores every target): among the
+    // CREATURE targets, tier 1 is offered and a lower tier only when no tier-1 creature is AND its exile is admitted (an
+    // exile-payoff watcher other than it; the USER's Reflector Mage ruling: an opponent creature to bounce); noncreature
+    // targets stand outside the tiers and are always offered (the +2's loyalty is its own payoff).
+    virtual void VenserPlus2Targets(const GameState& s, int controller, std::vector<const Permanent*>& reps) const;
 
     // TreasurifyTarget -- Kitesail Larcenist's ETB ("for each player, choose up to one other target
     // artifact or creature that player controls ... become Treasure artifacts"): the m_number of the

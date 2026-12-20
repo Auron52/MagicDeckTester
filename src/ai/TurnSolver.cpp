@@ -38188,6 +38188,118 @@ bool TurnSolver::BpAbilityDeltaOn()
     return heurarm::Flag(heurarm::BP_ABILITY_DELTA, env);
 }
 
+// MTG_VENSER_TARGET_STATS=1 (DIAGNOSTIC, no behaviour): a histogram of the +2 target representatives VenserPlus2Reps
+// returns (every call: CollectActions' enumeration, site 9's key and gate), by kind, printed at exit.
+static bool VenserTargetStatsOn() { static const bool on = EnvOn("MTG_VENSER_TARGET_STATS"); return on; }
+namespace venserstats
+{
+    std::atomic<long long> g_calls{0}, g_reps{0}, g_land{0}, g_self{0}, g_noncreature{0}, g_creature{0};
+    std::atomic<long long> g_hist[16];
+    struct Printer
+    {
+        ~Printer()
+        {
+            if (!VenserTargetStatsOn()) { return; }
+            std::fprintf(stderr, "[venser-targets] calls=%lld reps=%lld land=%lld self=%lld noncreature=%lld creature=%lld |",
+                         g_calls.load(), g_reps.load(), g_land.load(), g_self.load(), g_noncreature.load(), g_creature.load());
+            for (int i = 0; i < 16; ++i) { std::fprintf(stderr, " %d:%lld", i, g_hist[i].load()); }
+            std::fprintf(stderr, "\n");
+        }
+    };
+    static Printer s_printer;
+}
+static void VenserTargetStatsNote(const GameState& state, int me, const std::vector<const Permanent*>& out)
+{
+    venserstats::g_calls.fetch_add(1, std::memory_order_relaxed);
+    venserstats::g_reps.fetch_add(static_cast<long long>(out.size()), std::memory_order_relaxed);
+    venserstats::g_hist[std::min<std::size_t>(out.size(), 15)].fetch_add(1, std::memory_order_relaxed);
+    for (const Permanent* q : out)
+    {
+        if (q->card.IsCreature() || q->is_animated) { venserstats::g_creature.fetch_add(1, std::memory_order_relaxed); }
+        else if (q->card.IsLand()) { venserstats::g_land.fetch_add(1, std::memory_order_relaxed); }
+        else if (q->loyalty > 0 && q->controller_index == me) { venserstats::g_self.fetch_add(1, std::memory_order_relaxed); }
+        else { venserstats::g_noncreature.fetch_add(1, std::memory_order_relaxed); }
+    }
+}
+// VENSER'S NO-VALUE TARGET FOLDS (Flicker perf 6; per-job heurarm): MTG_VENSER_SELF_FOLD (Venser himself, DEFAULT ON,
+// sound) and MTG_VENSER_NOVALUE (mana-only lands, DEFAULT OFF, lossy in one corner, a USER proposal). The +2's own
+// payoff is loyalty, and in autonomous goldfish play nothing spends it: the -1 is never enumerated (a goldfish no-op)
+// and the -8 is not offered (DecisionProvider::OffersVenserEmblem, the USER's goldfish prune). So a +2 on a target
+// whose exile and end-step return re-fire nothing is weighed against NOT activating, which every plan menu keeps (the
+// +2 is optional and trails the plan's casts): a MANA-ONLY LAND (CardDefinition::mana_only_land: its exile only takes
+// its mana and its fetch option away until the end step, and its return re-fires nothing) or VENSER HIMSELF (no
+// enter or leave behaviour; his blue devotion is gone until the end step; he returns at loyalty 3). Guard: no card of
+// ours in any zone is a landfall watcher (a land's return would fire it). VENSER HIMSELF: no forced effect of this
+// engine targets a planeswalker of ours and none reads one entering or leaving (cards.json: the only planeswalker
+// keys are loyalty_*, destroy_opp_creatures_planeswalkers and the optional spell Bloodchief's Thirst), devotion loss
+// only switches a God off, and Soulherder counts creatures -- so his self-exile is dominated, SOUND. For a LAND, the
+// one modelled case where the exile can
+// HELP is a forced own-target removal later in the turn (an Acidic Slime entry with no opponent target must hit one
+// of our artifacts / enchantments / lands; an exiled land is not in that set) -- so the fold is LOSSY there, and it is
+// a USER proposal, default OFF.
+static bool VenserNoValueOn() { return heurarm::Flag(heurarm::VENSER_NOVALUE, false); }
+static bool VenserSelfFoldOn() { return heurarm::Flag(heurarm::VENSER_SELF_FOLD, true); }
+static bool OurCardsHaveLandfallWatcher(const GameState& state, int me)
+{
+    // Per game (the card multiset is fixed); keyed on the seed and the total own-card count.
+    static thread_local unsigned long long s_seed = ~0ull;
+    static thread_local std::size_t s_n = ~std::size_t{0};
+    static thread_local bool s_v = true;
+    const Player& p = state.players[static_cast<std::size_t>(me)];
+    std::size_t n = p.library.size() + p.hand.size() + p.graveyard.size() + p.sideboard.size() + state.exile.size();
+    for (const Permanent& q : state.battlefield) { if (q.owner_index == me) { ++n; } }
+    if (s_seed == state.game_seed && s_n == n) { return s_v; }
+    auto w = [](const Card& c)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        return d == nullptr || d->landfall_watcher || d->gy_landfall_watcher;
+    };
+    bool v = false;
+    for (const Card& c : p.library)   { if (w(c)) { v = true; break; } }
+    for (const Card& c : p.hand)      { if (!v && w(c)) { v = true; } }
+    for (const Card& c : p.graveyard) { if (!v && w(c)) { v = true; } }
+    for (const Card& c : p.sideboard) { if (!v && w(c)) { v = true; } }
+    for (const Card& c : state.exile) { if (!v && w(c)) { v = true; } }
+    for (const auto& r : state.exiled_until_end_step) { if (!v && w(r.card)) { v = true; } }
+    for (const Permanent& q : state.battlefield) { if (!v && !q.def_absent && w(q.card)) { v = true; } }
+    s_seed = state.game_seed; s_n = n; s_v = v;
+    return v;
+}
+static void VenserNoValueFold(const GameState& state, int me, std::vector<const Permanent*>& out)
+{
+    const bool self_on = VenserSelfFoldOn(), land_on = VenserNoValueOn();
+    if (out.empty() || (!self_on && !land_on) || HumanPlayActive()) { return; }
+    // The walker(s): the +2's source. Its loyalty must have no consumer.
+    const Permanent* walker = nullptr;
+    for (const Permanent& p : state.battlefield)
+    {
+        if (p.controller_index != me || p.loyalty <= 0 || p.def_absent) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d == nullptr) { continue; }
+        for (const auto& la : d->params.loyalty_abilities)
+        {
+            if (la.effect != "blink_own_permanent_until_end_step") { continue; }
+            if (ResolveProvider(state).OffersVenserEmblem(state, *d)) { return; }
+            walker = &p;
+        }
+    }
+    if (walker == nullptr) { return; }
+    const bool lands = land_on && !OurCardsHaveLandfallWatcher(state, me);
+    std::size_t k = 0;
+    for (const Permanent* q : out)
+    {
+        bool novalue = false;
+        if (q == walker) { novalue = self_on; }
+        else if (lands && q->card.IsLand() && !q->card.IsCreature() && !q->is_animated && !q->is_token && !q->def_absent
+                 && q->counters.empty() && !EndStepBlinkHasAttachments(state, *q))
+        {
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(q->card);
+            novalue = d != nullptr && d->mana_only_land;
+        }
+        if (!novalue) { out[k++] = q; }
+    }
+    out.resize(k);
+}
 // Venser, the Sojourner +2's TARGET REPRESENTATIVES on `state` (Flicker int#3): one entry per identity class of legal
 // target (VenserBlinkClassKey; an unfoldable permanent is its own class), and within a class only the MAXIMALLY
 // RESTRICTED members (VenserRestrictBits) -- see the restricted-twin fold at VenserBlinkClassKey. Battlefield order.
@@ -38224,20 +38336,15 @@ static void VenserPlus2Reps(const GameState& state, int me, bool human, std::vec
         c->reps.push_back({ r, &q });
     }
     for (const VCls& c : cls) { for (const auto& e : c.reps) { out.push_back(e.second); } }
-    // THE FLICKER-TARGET TIER PRUNE (USER 2026-12-19; DecisionProvider::FlickerTargetTier; MTG_UNPRUNE=flickertier):
-    // only the best tier present is offered. The +2's loyalty is its own payoff, so a lower tier is offered whenever no
-    // better target exists (never an empty list while a target is legal); not activating the +2 stays an option.
-    if (!human && out.size() > 1 && !DecisionUnpruned(UnprunedGate::FlickerTier))
-    {
-        const DecisionProvider& prov = ResolveProvider(state);
-        std::vector<int> tier(out.size());
-        int best = 4;
-        for (std::size_t i = 0; i < out.size(); ++i)
-        { tier[i] = prov.FlickerTargetTier(state, me, *out[i]); best = std::min(best, tier[i]); }
-        std::size_t k = 0;
-        for (std::size_t i = 0; i < out.size(); ++i) { if (tier[i] == best) { out[k++] = out[i]; } }
-        out.resize(k);
-    }
+    // THE FLICKER-TARGET TIER PRUNE (USER 2026-12-19; DecisionProvider::VenserPlus2Targets; MTG_UNPRUNE=flickertier):
+    // among the CREATURE targets, tier 1 is offered, and a lower tier only when no tier-1 creature is and its exile is
+    // admitted (an exile payoff such as Soulherder; Reflector Mage with an opponent creature out). Noncreature targets
+    // (lands, Venser himself, Panharmonicon) stand outside the tiers and are always offered: the +2's loyalty is its own
+    // payoff. (Perf 6 fix: the perf 3 version ranked noncreatures as tier 1, and Venser is always his own legal target,
+    // so a low-tier creature was NEVER offered -- "+2 Birds for a Soulherder counter" was unfindable at every budget.)
+    if (!human && out.size() > 1) { ResolveProvider(state).VenserPlus2Targets(state, me, out); }
+    if (!human) { VenserNoValueFold(state, me, out); }
+    if (!human && VenserTargetStatsOn()) { VenserTargetStatsNote(state, me, out); }
 }
 
 // Is a Venser +2 LIVE for `ctrl` right now -- an own walker carrying the blink_own_permanent_until_end_step loyalty
@@ -133286,6 +133393,8 @@ struct Installer
         }
         std::fprintf(stderr, "[endstep-blink] etb-choose one-axis-at-a-time gap: frames=%lld plans:%s\n",
                      g_etb_axis_collision_frames.load(), col.empty() ? " none" : col.c_str());
+        // Arm (b)'s frequency (MTG_FLICKER_LOCK_CARVE_WIDE): tier lifts the narrow carve-out would not have made.
+        std::fprintf(stderr, "[endstep-blink] lock-carve-wide lifts=%lld\n", g_flicker_carve_wide_fires.load());
     }
 };
 static Installer s_installer;
@@ -133556,12 +133665,12 @@ public:
         // menus those re-learn per crossing), an odometer over the blink ordinals, each width learned per crossing.
         if (eb_)
         {
-            for (int j = std::min(eb_nobs_, kEndStepBlinkMaxOrdinals) - 1; j >= 0; --j)
+            for (int j = std::min(eb_nobs_, kEndStepPinSlots) - 1; j >= 0; --j)
             {
                 if (eb_ranks_[j] + 1 < eb_sizes_[j])
                 {
                     ++eb_ranks_[j];
-                    for (int k = j + 1; k < kEndStepBlinkMaxOrdinals; ++k) { eb_ranks_[k] = 0; eb_sizes_[k] = 1; }
+                    for (int k = j + 1; k < kEndStepPinSlots; ++k) { eb_ranks_[k] = 0; eb_sizes_[k] = 1; }
                     eb_nobs_ = j + 1;
                     return true;
                 }
@@ -133739,7 +133848,7 @@ public:
     std::int64_t EndStepBlinkPin() const
     {
         if (!eb_) { return -2; }
-        for (int j = 0; j < std::min(eb_nobs_, kEndStepBlinkMaxOrdinals); ++j) { if (eb_sizes_[j] > 1) { return EbPack(); } }
+        for (int j = 0; j < std::min(eb_nobs_, kEndStepPinSlots); ++j) { if (eb_sizes_[j] > 1) { return EbPack(); } }
         return -2;
     }
     void Record(TurnSolver::Plan& p) const
@@ -133803,14 +133912,14 @@ private:
     std::int64_t EbPack() const
     {
         std::int64_t pin = eb_base_;
-        for (int j = 0; j < kEndStepBlinkMaxOrdinals; ++j)
-        { pin |= static_cast<std::int64_t>(eb_ranks_[j] & kEndStepBlinkPinMask) << (kEndStepBlinkPinBits * j); }
+        for (int j = 0; j < kEndStepPinSlots; ++j)
+        { pin |= static_cast<std::int64_t>(eb_ranks_[j] & EndStepPinMask(j)) << EndStepPinShift(j); }
         return pin;
     }
     void ResetEb()
     {
         eb_nobs_ = 0;
-        for (int k = 0; k < kEndStepBlinkMaxOrdinals; ++k) { eb_ranks_[k] = 0; eb_sizes_[k] = 1; }
+        for (int k = 0; k < kEndStepPinSlots; ++k) { eb_ranks_[k] = 0; eb_sizes_[k] = 1; }
     }
     void ResetCl()
     {
@@ -133925,8 +134034,8 @@ private:
     bool             eb_ = false;   // the end-step blink triggers (Teleportation Circle / Soulherder / Thassa)
     std::int64_t     eb_base_ = 0;  // a partial pin's fixed blink digits (+ kEndStepBlinkFixed); 0 otherwise
     int              eb_nobs_ = 0;
-    int              eb_ranks_[kEndStepBlinkMaxOrdinals] = {};
-    int              eb_sizes_[kEndStepBlinkMaxOrdinals] = { 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1 };
+    int              eb_ranks_[kEndStepPinSlots] = {};
+    std::array<int, kEndStepPinSlots> eb_sizes_ = EndStepPinOnes();
     int              ulk_width_ = 1;
     int              ulk_menu_[3] = { kLegendKeepUpkeepFollow, 1, 2 };   // rank -> pin; [0] = the provider's own pick
     int              fu_rank_ = 0;
@@ -134145,7 +134254,7 @@ bool BoundaryFan::Cross(GameState& sx)
         // ordinal reachable whatever the inner digits were when it advances (a rank past a smaller list clamps onto a
         // duplicate, RepeatCrossing). For a blink-only deck an ordinal's width depends only on LOWER ordinals, which do
         // not move between its crossings, so the max is the value the overwrite gave (byte-identical).
-        const int pn = std::min(eb_probe.n, kEndStepBlinkMaxOrdinals);
+        const int pn = std::min(eb_probe.n, kEndStepPinSlots);
         for (int j = 0; j < pn; ++j)
         {
             const int w = std::max(1, eb_probe.size[j]);

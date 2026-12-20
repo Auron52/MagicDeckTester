@@ -1,0 +1,30 @@
+{
+  "_comment": [
+    "Flicker perf 6 (the Birds-mana payment-ORDER question): Wall of Omens ({1}{W}) is castable from Plains + Mountain",
+    "OR Plains + Birds; its draw is Lightning Bolt (library all Bolt), which then needs the remaining red source. Either",
+    "payment leaves one red source (Mountain or Birds) for the Bolt, so the kill is: Wall, draw Bolt, Bolt face (3), +2",
+    "the TAPPED Birds (Soulherder +1/+1, precombat), Soulherder attacks for 2 = 5. Losing Birds' mana (exiling it",
+    "untapped before the Bolt) leaves 4 at most. Win T5."
+  ],
+  "deck": "test/scenarios/decks/VenserBirdsBolt.txt",
+  "on_the_play": true,
+  "active_life": 20,
+  "depth": 3,
+  "budget_ms": 100,
+  "turn": 5,
+  "resume_at": "main1",
+  "lands_played_this_turn": 1,
+  "opponent_life": 5,
+  "battlefield": [
+    { "name": "Venser, the Sojourner", "controller": 0, "loyalty": 3 },
+    { "name": "Soulherder", "controller": 0 },
+    { "name": "Birds of Paradise", "controller": 0 },
+    { "name": "Plains", "controller": 0 },
+    { "name": "Mountain", "controller": 0 }
+  ],
+  "hand": ["Wall of Omens"],
+  "library_filler": "Lightning Bolt",
+  "library_size": 30,
+  "max_turns": 6,
+  "expect_win_turn": 5
+}

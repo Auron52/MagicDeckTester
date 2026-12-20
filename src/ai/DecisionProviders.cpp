@@ -10462,6 +10462,7 @@ bool DecisionProvider::EtbChooseOneBounceCandidate(const CardDefinition* d) cons
 
 // ---- FLICKER TARGET TIERS (USER rulings 2026-12-19, Flicker perf 3; see DecisionProvider::EndStepBlinkOptions) ----
 bool FlickerLockCarveOn() { static const bool on = EnvOn("MTG_FLICKER_LOCK_CARVE", true); return on; }
+std::atomic<long long> g_flicker_carve_wide_fires{0};
 // Copies of a CREATURE's enter trigger on this board: 1 + our creature-ETB doublers (Panharmonicon).
 static int CreatureEtbInstances(const GameState& s, int controller)
 {
@@ -10488,6 +10489,13 @@ int DecisionProvider::FlickerTargetTier(const GameState& s, int controller, cons
     const CardDefinition* d = q.def_absent ? nullptr : CardDatabase::Instance().LookupCached(q.card);
     const int t = FlickerStaticTier(q, d);
     if (t > 1 && FlickerLockCarve(s, controller, d)) { return 1; }
+    if (t > 1 && d != nullptr && heurarm::Flag(heurarm::FLICKER_LOCK_CARVE_WIDE, false) && FlickerLockCarveOn()
+        && freeturn::LockRemovalTowardLock(s, d->params.etb_bounce_opp_creature,
+                                           d->params.etb_destroy_artifact_enchantment_land))
+    {
+        g_flicker_carve_wide_fires.fetch_add(1, std::memory_order_relaxed);
+        return 1;
+    }
     return t;
 }
 // Does exiling `q` pay by itself (the tier-2 / tier-3 admission): an exile-payoff watcher other than `q` on our side.
@@ -10501,6 +10509,43 @@ static bool FlickerExilePays(const GameState& s, int controller, const Permanent
         if (d != nullptr && d->params.creature_exiled_self_counters > 0) { return true; }
     }
     return false;
+}
+// The low-tier ADMISSION (a tier-2 / tier-3 target is offered, at the best admitted tier, when no tier-1 target is):
+// its exile pays (FlickerExilePays), or -- the USER's Reflector Mage ruling, 2026-12-19, verbatim: "we shouldn't hold
+// back on flickering Reflector Mage if there are no other good targets. It is small value, but better than something
+// with no value." -- it carries an opponent-creature bounce ETB and an opponent creature it can target is out
+// (MTG_FLICKER_MAGE_ADMIT, per-job heurarm, DEFAULT ON). Birds and Thassa still need a payoff.
+static bool FlickerLowAdmitted(const GameState& s, int controller, const Permanent& q)
+{
+    if (FlickerExilePays(s, controller, q)) { return true; }
+    if (q.def_absent || !heurarm::Flag(heurarm::FLICKER_MAGE_ADMIT, true)) { return false; }
+    const CardDefinition* d = CardDatabase::Instance().LookupCached(q.card);
+    if (d == nullptr || !d->params.etb_bounce_opp_creature) { return false; }
+    for (const Permanent& o : s.battlefield)
+    {
+        if (o.controller_index == controller || !(o.card.IsCreature() || o.is_animated)) { continue; }
+        if (SpellCanTargetPermanent(s, controller, o)) { return true; }
+    }
+    return false;
+}
+void DecisionProvider::VenserPlus2Targets(const GameState& s, int controller, std::vector<const Permanent*>& reps) const
+{
+    if (reps.size() <= 1 || DecisionUnpruned(UnprunedGate::FlickerTier) || HumanPlayActive()) { return; }
+    std::vector<int> tier(reps.size(), 0);   // 0 = a noncreature: outside the creature tiers, always offered
+    std::vector<bool> adm(reps.size(), false);
+    int best = 99;
+    for (std::size_t i = 0; i < reps.size(); ++i)
+    {
+        const Permanent& q = *reps[i];
+        if (!q.card.IsCreature()) { continue; }
+        tier[i] = FlickerTargetTier(s, controller, q);
+        adm[i] = tier[i] == 1 || FlickerLowAdmitted(s, controller, q);
+        if (adm[i]) { best = std::min(best, tier[i]); }
+    }
+    std::size_t k = 0;
+    for (std::size_t i = 0; i < reps.size(); ++i)
+    { if (tier[i] <= 1 || (adm[i] && tier[i] == best)) { reps[k++] = reps[i]; } }
+    reps.resize(k);
 }
 // MTG_FLICKER_WATCHER_FIRST=1 (A/B selector for a proposed AMENDMENT, default OFF -- the USER's tier rule stands):
 // with a LATER end-step blink trigger still to resolve, a paying exile-payoff watcher target (a Soulherder, while
@@ -10517,8 +10562,9 @@ void DecisionProvider::EndStepBlinkOptions(const GameState& s, int controller, i
     if (DecisionUnpruned(UnprunedGate::FlickerTier) || HumanPlayActive()) { return; }
     std::vector<int> tier(opts.size(), 0);
     std::vector<bool> pays(opts.size(), false), first(opts.size(), false);
-    const bool watcher_first = later_triggers > 0 && FlickerWatcherFirstOn();
-    int best = 4;
+    const bool watcher_first = later_triggers > 0
+                            && (FlickerWatcherFirstOn() || heurarm::Flag(heurarm::FLICKER_ARM_H, true));
+    int best = 99;
     for (std::size_t i = 0; i < opts.size(); ++i)
     {
         if (opts[i] == kEndStepBlinkDeclineOption) { continue; }
@@ -10526,7 +10572,7 @@ void DecisionProvider::EndStepBlinkOptions(const GameState& s, int controller, i
         for (const Permanent& p : s.battlefield) { if (p.card.m_number == opts[i]) { q = &p; break; } }
         if (q == nullptr) { tier[i] = 1; best = 1; continue; }
         tier[i] = FlickerTargetTier(s, controller, *q);
-        pays[i] = tier[i] > 1 && FlickerExilePays(s, controller, *q);
+        pays[i] = tier[i] > 1 && FlickerLowAdmitted(s, controller, *q);
         if (tier[i] == 1 || pays[i]) { best = std::min(best, tier[i]); }
         if (watcher_first && pays[i] && !q->def_absent)
         {
