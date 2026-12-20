@@ -1,0 +1,260 @@
+{
+ "same_seed_inflight": 0,
+ "jobs": [
+  {
+   "name": "O__AccomplishedAlchemist__1560000",
+   "deck": "decks/Accomplished Alchemist/Accomplished Alchemist.cod",
+   "profile": "decks/Accomplished Alchemist/Accomplished Alchemist.profile.json",
+   "games": 1,
+   "seed": 1560000,
+   "game_index": 1560000,
+   "flags": {
+    "MTG_MANA_SOLVER_PLAY": false,
+    "MTG_MANA_SOLVER_AUGMENT": false,
+    "MTG_MANA_SOLVER_AUGMENT_EXT": false
+   },
+   "starting_life": 20,
+   "opponent_heads": 1,
+   "max_turns": 8,
+   "same_seed_inflight": 0
+  },
+  {
+   "name": "O__AccomplishedAlchemist__1560010",
+   "deck": "decks/Accomplished Alchemist/Accomplished Alchemist.cod",
+   "profile": "decks/Accomplished Alchemist/Accomplished Alchemist.profile.json",
+   "games": 1,
+   "seed": 1560010,
+   "game_index": 1560010,
+   "flags": {
+    "MTG_MANA_SOLVER_PLAY": false,
+    "MTG_MANA_SOLVER_AUGMENT": false,
+    "MTG_MANA_SOLVER_AUGMENT_EXT": false
+   },
+   "starting_life": 20,
+   "opponent_heads": 1,
+   "max_turns": 8,
+   "same_seed_inflight": 0
+  },
+  {
+   "name": "O__JumboCactuar__1560008",
+   "deck": "decks/Jumbo Cactuar/Jumbo Cactuar.cod",
+   "profile": "decks/Jumbo Cactuar/Jumbo Cactuar.profile.json",
+   "games": 1,
+   "seed": 1560008,
+   "game_index": 1560008,
+   "flags": {
+    "MTG_MANA_SOLVER_PLAY": false,
+    "MTG_MANA_SOLVER_AUGMENT": false,
+    "MTG_MANA_SOLVER_AUGMENT_EXT": false
+   },
+   "starting_life": 20,
+   "opponent_heads": 1,
+   "max_turns": 8,
+   "same_seed_inflight": 0
+  },
+  {
+   "name": "O__JumboCactuar__1560003",
+   "deck": "decks/Jumbo Cactuar/Jumbo Cactuar.cod",
+   "profile": "decks/Jumbo Cactuar/Jumbo Cactuar.profile.json",
+   "games": 1,
+   "seed": 1560003,
+   "game_index": 1560003,
+   "flags": {
+    "MTG_MANA_SOLVER_PLAY": false,
+    "MTG_MANA_SOLVER_AUGMENT": false,
+    "MTG_MANA_SOLVER_AUGMENT_EXT": false
+   },
+   "starting_life": 20,
+   "opponent_heads": 1,
+   "max_turns": 8,
+   "same_seed_inflight": 0
+  },
+  {
+   "name": "O__BloodSun__1560001",
+   "deck": "decks/Blood Sun/Blood Sun.cod",
+   "profile": "decks/Blood Sun/Blood Sun.profile.json",
+   "games": 1,
+   "seed": 1560001,
+   "game_index": 1560001,
+   "flags": {
+    "MTG_MANA_SOLVER_PLAY": false,
+    "MTG_MANA_SOLVER_AUGMENT": false,
+    "MTG_MANA_SOLVER_AUGMENT_EXT": false
+   },
+   "starting_life": 20,
+   "opponent_heads": 1,
+   "max_turns": 8,
+   "same_seed_inflight": 0
+  },
+  {
+   "name": "O__BloodSun__1560004",
+   "deck": "decks/Blood Sun/Blood Sun.cod",
+   "profile": "decks/Blood Sun/Blood Sun.profile.json",
+   "games": 1,
+   "seed": 1560004,
+   "game_index": 1560004,
+   "flags": {
+    "MTG_MANA_SOLVER_PLAY": false,
+    "MTG_MANA_SOLVER_AUGMENT": false,
+    "MTG_MANA_SOLVER_AUGMENT_EXT": false
+   },
+   "starting_life": 20,
+   "opponent_heads": 1,
+   "max_turns": 8,
+   "same_seed_inflight": 0
+  },
+  {
+   "name": "O__SeaCreatures__1560002",
+   "deck": "decks/Sea Creatures/Sea Creatures.cod",
+   "profile": "decks/Sea Creatures/Sea Creatures.profile.json",
+   "games": 1,
+   "seed": 1560002,
+   "game_index": 1560002,
+   "flags": {
+    "MTG_MANA_SOLVER_PLAY": false,
+    "MTG_MANA_SOLVER_AUGMENT": false,
+    "MTG_MANA_SOLVER_AUGMENT_EXT": false
+   },
+   "starting_life": 20,
+   "opponent_heads": 1,
+   "max_turns": 8,
+   "same_seed_inflight": 0
+  },
+  {
+   "name": "O__SeaCreatures__1560013",
+   "deck": "decks/Sea Creatures/Sea Creatures.cod",
+   "profile": "decks/Sea Creatures/Sea Creatures.profile.json",
+   "games": 1,
+   "seed": 1560013,
+   "game_index": 1560013,
+   "flags": {
+    "MTG_MANA_SOLVER_PLAY": false,
+    "MTG_MANA_SOLVER_AUGMENT": false,
+    "MTG_MANA_SOLVER_AUGMENT_EXT": false
+   },
+   "starting_life": 20,
+   "opponent_heads": 1,
+   "max_turns": 8,
+   "same_seed_inflight": 0
+  },
+  {
+   "name": "O__Snow__1560001",
+   "deck": "decks/Snow/Snow.cod",
+   "profile": "decks/Snow/Snow.profile.json",
+   "games": 1,
+   "seed": 1560001,
+   "game_index": 1560001,
+   "flags": {
+    "MTG_MANA_SOLVER_PLAY": false,
+    "MTG_MANA_SOLVER_AUGMENT": false,
+    "MTG_MANA_SOLVER_AUGMENT_EXT": false
+   },
+   "starting_life": 20,
+   "opponent_heads": 1,
+   "max_turns": 8,
+   "same_seed_inflight": 0
+  },
+  {
+   "name": "O__EldraziDisplacerFlicker__1560003",
+   "deck": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod",
+   "profile": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json",
+   "games": 1,
+   "seed": 1560003,
+   "game_index": 1560003,
+   "flags": {
+    "MTG_MANA_SOLVER_PLAY": false,
+    "MTG_MANA_SOLVER_AUGMENT": false,
+    "MTG_MANA_SOLVER_AUGMENT_EXT": false
+   },
+   "starting_life": 20,
+   "opponent_heads": 1,
+   "max_turns": 8,
+   "same_seed_inflight": 0
+  },
+  {
+   "name": "O__NivMizzetCombo__1560018",
+   "deck": "decks/NivMizzetCombo/NivMizzetCombo.cod",
+   "profile": "decks/NivMizzetCombo/NivMizzetCombo.profile.json",
+   "games": 1,
+   "seed": 1560018,
+   "game_index": 1560018,
+   "flags": {
+    "MTG_MANA_SOLVER_PLAY": false,
+    "MTG_MANA_SOLVER_AUGMENT": false,
+    "MTG_MANA_SOLVER_AUGMENT_EXT": false
+   },
+   "starting_life": 20,
+   "opponent_heads": 1,
+   "max_turns": 8,
+   "same_seed_inflight": 0
+  },
+  {
+   "name": "O__Hinata__1560018",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 1,
+   "seed": 1560018,
+   "game_index": 1560018,
+   "flags": {
+    "MTG_MANA_SOLVER_PLAY": false,
+    "MTG_MANA_SOLVER_AUGMENT": false,
+    "MTG_MANA_SOLVER_AUGMENT_EXT": false
+   },
+   "starting_life": 20,
+   "opponent_heads": 1,
+   "max_turns": 8,
+   "same_seed_inflight": 0
+  },
+  {
+   "name": "O__Hinata__1560005",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 1,
+   "seed": 1560005,
+   "game_index": 1560005,
+   "flags": {
+    "MTG_MANA_SOLVER_PLAY": false,
+    "MTG_MANA_SOLVER_AUGMENT": false,
+    "MTG_MANA_SOLVER_AUGMENT_EXT": false
+   },
+   "starting_life": 20,
+   "opponent_heads": 1,
+   "max_turns": 8,
+   "same_seed_inflight": 0
+  },
+  {
+   "name": "O__Elves__1560002",
+   "deck": "decks/Elves/Elves.cod",
+   "profile": "decks/Elves/Elves.profile.json",
+   "games": 1,
+   "seed": 1560002,
+   "game_index": 1560002,
+   "flags": {
+    "MTG_MANA_SOLVER_PLAY": false,
+    "MTG_MANA_SOLVER_AUGMENT": false,
+    "MTG_MANA_SOLVER_AUGMENT_EXT": false
+   },
+   "starting_life": 20,
+   "opponent_heads": 1,
+   "max_turns": 8,
+   "same_seed_inflight": 0
+  },
+  {
+   "name": "O__Gods__1560016",
+   "deck": "decks/Gods/Gods.cod",
+   "profile": "decks/Gods/Gods.profile.json",
+   "games": 1,
+   "seed": 1560016,
+   "game_index": 1560016,
+   "flags": {
+    "MTG_MANA_SOLVER_PLAY": false,
+    "MTG_MANA_SOLVER_AUGMENT": false,
+    "MTG_MANA_SOLVER_AUGMENT_EXT": false
+   },
+   "starting_life": 20,
+   "opponent_heads": 1,
+   "max_turns": 8,
+   "same_seed_inflight": 0
+  }
+ ]
+}

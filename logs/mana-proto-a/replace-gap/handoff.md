@@ -169,3 +169,12 @@ Report items, as amended by the coordinator's later messages:
 ## Commits
 
 See `git log` for this file's commit (handoff + tables + tools). Earlier HEAD: b8be10080.
+
+## Status 2026-12-20 ~11:00 UTC: COMPLETE (second agent)
+
+* b1 and b2 analysed (`analysis-b1b2.txt`, `analysis-causes.txt`). A third small batch b3 was added (native play, 16
+  of the same games, `MTG_MANA_SHADOW=resource` 1/4; `b3-run.sh`, `b3-manifest.json`; output
+  `build/scratch/mana-proto-a/replace-gap/b3/`) to compare A with native's OWN gate verdict, because b2's audit compares
+  A with the engine apply only. Table: `analysis-b3.txt` (`tools/native_vs_a.py`).
+* Report: `report.md`. Bottom line: NO, A does not beat native on development speed and convergence.
+* Nothing is running.

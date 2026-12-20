@@ -1,0 +1,103 @@
+Native FINAL verdict = its site answer, its deferred check on an admit, then the engine apply of the line.
+| deck | site | records | both pay | both refuse | A refuses, native pays | A pays, native site/deferred check refuses | A pays, native admits, applier drops | A no verdict (native pays / refuses) |
+|---|---|---|---|---|---|---|---|---|
+| AccomplishedAlchemist | gate | 66213 | 28899 (43.6%) | 28564 (43.1%) | 1348 (2.0%) | 511 (0.8%) | 78 (0.1%) | 6741 (10.2%) / 72 (0.1%) |
+| AccomplishedAlchemist | consider | 6252 | 4026 (64.4%) | 899 (14.4%) | 74 (1.2%) | 61 (1.0%) | 0 (0.0%) | 1079 (17.3%) / 113 (1.8%) |
+| BloodSun | gate | 106630 | 87176 (81.8%) | 19453 (18.2%) | 0 (0.0%) | 0 (0.0%) | 0 (0.0%) | 1 (0.0%) / 0 (0.0%) |
+| BloodSun | consider | 226384 | 220112 (97.2%) | 3089 (1.4%) | 16 (0.0%) | 3167 (1.4%) | 0 (0.0%) | 0 (0.0%) / 0 (0.0%) |
+| EldraziDisplacerFlicker | gate | 113 | 21 (18.6%) | 71 (62.8%) | 17 (15.0%) | 1 (0.9%) | 0 (0.0%) | 1 (0.9%) / 2 (1.8%) |
+| Elves | gate | 22 | 18 (81.8%) | 3 (13.6%) | 1 (4.5%) | 0 (0.0%) | 0 (0.0%) | 0 (0.0%) / 0 (0.0%) |
+| Gods | gate | 1899 | 1815 (95.6%) | 52 (2.7%) | 0 (0.0%) | 0 (0.0%) | 32 (1.7%) | 0 (0.0%) / 0 (0.0%) |
+| Hinata | gate | 60704 | 12467 (20.5%) | 18144 (29.9%) | 268 (0.4%) | 0 (0.0%) | 7061 (11.6%) | 3778 (6.2%) / 18986 (31.3%) |
+| Hinata | consider | 40534 | 15594 (38.5%) | 1341 (3.3%) | 0 (0.0%) | 159 (0.4%) | 781 (1.9%) | 14935 (36.8%) / 7724 (19.1%) |
+| JumboCactuar | gate | 17445 | 793 (4.5%) | 16447 (94.3%) | 202 (1.2%) | 1 (0.0%) | 2 (0.0%) | 0 (0.0%) / 0 (0.0%) |
+| JumboCactuar | consider | 3587 | 692 (19.3%) | 2860 (79.7%) | 0 (0.0%) | 34 (0.9%) | 1 (0.0%) | 0 (0.0%) / 0 (0.0%) |
+| NivMizzetCombo | gate | 1009 | 651 (64.5%) | 312 (30.9%) | 4 (0.4%) | 38 (3.8%) | 4 (0.4%) | 0 (0.0%) / 0 (0.0%) |
+| NivMizzetCombo | consider | 90 | 63 (70.0%) | 18 (20.0%) | 2 (2.2%) | 6 (6.7%) | 1 (1.1%) | 0 (0.0%) / 0 (0.0%) |
+| SeaCreatures | gate | 62463 | 8813 (14.1%) | 53000 (84.9%) | 375 (0.6%) | 275 (0.4%) | 0 (0.0%) | 0 (0.0%) / 0 (0.0%) |
+| SeaCreatures | consider | 45473 | 10661 (23.4%) | 31550 (69.4%) | 0 (0.0%) | 3262 (7.2%) | 0 (0.0%) | 0 (0.0%) / 0 (0.0%) |
+| Snow | gate | 120933 | 47659 (39.4%) | 73274 (60.6%) | 0 (0.0%) | 0 (0.0%) | 0 (0.0%) | 0 (0.0%) / 0 (0.0%) |
+| Snow | consider | 15859 | 10478 (66.1%) | 2944 (18.6%) | 0 (0.0%) | 2437 (15.4%) | 0 (0.0%) | 0 (0.0%) / 0 (0.0%) |
+
+Top disagreements (deck, site, kind, line, apply_drop):
+1748 ('BloodSun', 'consider', 'native refuses, A pays', 'Time Warp', 0)
+1710 ('Hinata', 'gate', 'native refuses, A pays', 'Crackle with Power(x1)|Soulfire Eruption|Irencrag Feat', 1)
+1023 ('Hinata', 'gate', 'native refuses, A pays', 'Crackle with Power(x1)|Irencrag Feat|Soulfire Eruption', 1)
+636 ('Hinata', 'gate', 'native refuses, A pays', 'Soulfire Eruption|Irencrag Feat|Ornithopter of Paradise', 1)
+604 ('BloodSun', 'consider', 'native refuses, A pays', 'Blood Sun', 0)
+546 ('Hinata', 'gate', 'native refuses, A pays', 'Magma Opus|Soulfire Eruption|Irencrag Feat', 1)
+525 ('Hinata', 'gate', 'native refuses, A pays', 'Expressive Iteration|Soulfire Eruption|Irencrag Feat', 1)
+524 ('Hinata', 'gate', 'native refuses, A pays', 'Soulfire Eruption|Irencrag Feat|Crackle with Power(x1)', 1)
+423 ('Hinata', 'gate', 'native refuses, A pays', 'Crackle with Power(x1)|Irencrag Feat|Ornithopter of Paradise', 1)
+361 ('Hinata', 'gate', 'native refuses, A pays', 'Crackle with Power(x1)|Expressive Iteration|Irencrag Feat', 1)
+272 ('AccomplishedAlchemist', 'gate', 'native pays, A refuses', 'Staff of Domination|Crab Umbra', 0)
+219 ('Snow', 'consider', 'native refuses, A pays', 'Abominable Treefolk', 0)
+193 ('SeaCreatures', 'consider', 'native refuses, A pays', 'Overgrowth|Wild Growth', 0)
+180 ('Snow', 'consider', 'native refuses, A pays', 'Coldsteel Heart|Coldsteel Heart', 0)
+171 ('AccomplishedAlchemist', 'gate', 'native refuses, A pays', 'Utopia Sprawl|Staff of Domination|Crab Umbra', 0)
+168 ('Hinata', 'gate', 'native refuses, A pays', 'Crackle with Power(x1)|Crackle with Power(x1)|Irencrag Feat', 1)
+168 ('SeaCreatures', 'consider', 'native refuses, A pays', 'Overgrowth|Utopia Sprawl|Wild Growth', 0)
+164 ('Hinata', 'gate', 'native refuses, A pays', 'Crackle with Power(x1)|Magma Opus|Irencrag Feat', 1)
+164 ('Hinata', 'gate', 'native refuses, A pays', 'Magma Opus|Crackle with Power(x1)|Irencrag Feat', 1)
+164 ('Hinata', 'gate', 'native pays, A refuses', 'Irencrag Feat|Magma Opus', 0)
+157 ('Snow', 'consider', 'native refuses, A pays', 'Abominable Treefolk|Frost Augur', 0)
+154 ('Hinata', 'gate', 'native refuses, A pays', 'Expressive Iteration|Soulfire Eruption|Irencrag Feat|Ornithopter of Paradise', 1)
+154 ('SeaCreatures', 'consider', 'native refuses, A pays', 'Overgrowth|Utopia Sprawl|Wild Growth|Utopia Sprawl', 0)
+151 ('Hinata', 'gate', 'native refuses, A pays', 'Irencrag Feat|Ornithopter of Paradise|Soulfire Eruption', 1)
+151 ('BloodSun', 'consider', 'native refuses, A pays', 'Time Warp|Dimir Machinations', 0)
+149 ('AccomplishedAlchemist', 'gate', 'native pays, A refuses', 'Staff of Domination|Seedcradle Witch', 0)
+148 ('SeaCreatures', 'consider', 'native refuses, A pays', 'Overgrowth|Utopia Sprawl|Utopia Sprawl', 0)
+147 ('Hinata', 'consider', 'native refuses, A pays', 'Soulfire Eruption|Soulfire Eruption', 1)
+145 ('Hinata', 'gate', 'native refuses, A pays', 'Magma Opus|Soulfire Eruption|Irencrag Feat|Ornithopter of Paradise', 1)
+145 ('AccomplishedAlchemist', 'gate', 'native refuses, A pays', 'Utopia Sprawl|Staff of Domination', 0)
+144 ('SeaCreatures', 'consider', 'native refuses, A pays', 'Overgrowth|Utopia Sprawl', 0)
+142 ('SeaCreatures', 'consider', 'native refuses, A pays', 'Overgrowth|Wild Growth|Utopia Sprawl', 0)
+129 ('Snow', 'consider', 'native refuses, A pays', 'Coldsteel Heart|Frost Augur|Frost Augur', 0)
+127 ('BloodSun', 'consider', 'native refuses, A pays', 'Exploration|Time Warp', 0)
+123 ('AccomplishedAlchemist', 'gate', 'native pays, A refuses', 'Seedcradle Witch', 0)
+122 ('Snow', 'consider', 'native refuses, A pays', "Abominable Treefolk|Arcum's Astrolabe", 0)
+117 ('AccomplishedAlchemist', 'gate', 'native pays, A refuses', 'Ezuri, Renegade Leader|Staff of Domination|Crab Umbra', 0)
+114 ('AccomplishedAlchemist', 'gate', 'native pays, A refuses', 'Staff of Domination|Seedcradle Witch|Crab Umbra', 0)
+107 ('Hinata', 'consider', 'native refuses, A pays', 'Irencrag Feat|Soulfire Eruption|Soulfire Eruption', 1)
+100 ('Snow', 'consider', 'native refuses, A pays', 'Ice-Fang Coatl|Frost Augur|Frost Augur', 0)
+
+b2 A-refuses-applier-pays lines (top 4 per deck) vs native verdict on the same list in b3 (sampled records):
+  BloodSun gate [Dimir Machinations]: b2 refusals 11331 | b3 records: native pays 3012, native refuses 1642 (A unpayable 1642)
+  BloodSun gate [Fastbond, Dimir Machinations]: b2 refusals 926 | b3 records: native pays 206, native refuses 309 (A unpayable 309)
+  BloodSun gate [Exploration, Dimir Machinations]: b2 refusals 510 | b3 records: native pays 72, native refuses 13 (A unpayable 13)
+  BloodSun consider [Dimir Machinations]: b2 refusals 229 | b3 records: native pays 4683, native refuses 6 (A unpayable 22)
+  AccomplishedAlchemist gate [Seedcradle Witch]: b2 refusals 6898 | b3 records: native pays 1444, native refuses 636 (A unpayable 759)
+  AccomplishedAlchemist gate [Utopia Sprawl, Seedcradle Witch]: b2 refusals 6286 | b3 records: native pays 173, native refuses 984 (A unpayable 952)
+  AccomplishedAlchemist gate [Utopia Sprawl, Staff of Domination, Crab Umbra]: b2 refusals 5601 | b3 records: native pays 996, native refuses 1349 (A unpayable 1167)
+  AccomplishedAlchemist gate [Utopia Sprawl, Staff of Domination, Seedcradle Witch]: b2 refusals 4752 | b3 records: native pays 0, native refuses 1440 (A unpayable 1440)
+  JumboCactuar gate [Tooth and Nail, Lightning Greaves]: b2 refusals 2348 | b3 records: native pays 0, native refuses 305 (A unpayable 305)
+  JumboCactuar gate [Tooth and Nail, Voyaging Satyr, Lightning Greaves, Lightning Greaves]: b2 refusals 1665 | b3 records: native pays 0, native refuses 0 (A unpayable 0)
+  JumboCactuar gate [Nylea, God of the Hunt, Chariot of Victory]: b2 refusals 1384 | b3 records: native pays 17, native refuses 11 (A unpayable 24)
+  JumboCactuar gate [Tooth and Nail, Lightning Greaves, Lightning Greaves]: b2 refusals 1302 | b3 records: native pays 0, native refuses 0 (A unpayable 0)
+  SeaCreatures gate [Overgrowth, Overgrowth]: b2 refusals 1156 | b3 records: native pays 261, native refuses 548 (A unpayable 621)
+  SeaCreatures gate [Overgrowth, Utopia Sprawl, Wild Growth, Wild Growth]: b2 refusals 432 | b3 records: native pays 42, native refuses 359 (A unpayable 401)
+  SeaCreatures gate [Utopia Sprawl, Wild Growth, Wild Growth]: b2 refusals 344 | b3 records: native pays 198, native refuses 29 (A unpayable 92)
+  SeaCreatures gate [Overgrowth, Utopia Sprawl, Wild Growth, Utopia Sprawl]: b2 refusals 252 | b3 records: native pays 296, native refuses 470 (A unpayable 478)
+  Hinata gate [Irencrag Feat, Magma Opus]: b2 refusals 693 | b3 records: native pays 164, native refuses 193 (A unpayable 357)
+  Hinata gate [Irencrag Feat, Soulfire Eruption]: b2 refusals 295 | b3 records: native pays 652, native refuses 293 (A unpayable 361)
+  Hinata gate [Irencrag Feat, Crackle with Power]: b2 refusals 254 | b3 records: native pays 203, native refuses 4 (A unpayable 34)
+  Hinata gate [Irencrag Feat, Ponder, Soulfire Eruption]: b2 refusals 30 | b3 records: native pays 6, native refuses 32 (A unpayable 38)
+  Snow gate [Frost Augur, Frost Augur]: b2 refusals 691 | b3 records: native pays 3997, native refuses 3286 (A unpayable 3286)
+  Snow gate [Frost Augur, Frost Augur, Frost Augur]: b2 refusals 319 | b3 records: native pays 797, native refuses 849 (A unpayable 849)
+  Snow gate [Arcum's Astrolabe, Frost Augur, Frost Augur]: b2 refusals 314 | b3 records: native pays 649, native refuses 843 (A unpayable 843)
+  Snow consider [Abominable Treefolk, Frost Augur, Frost Augur]: b2 refusals 182 | b3 records: native pays 5, native refuses 45 (A unpayable 39)
+  NivMizzetCombo gate [Ponder, Tandem Lookout]: b2 refusals 279 | b3 records: native pays 3, native refuses 0 (A unpayable 3)
+  NivMizzetCombo gate [Tandem Lookout, Ponder]: b2 refusals 112 | b3 records: native pays 0, native refuses 0 (A unpayable 0)
+  NivMizzetCombo gate [Ponder, Ponder]: b2 refusals 57 | b3 records: native pays 3, native refuses 9 (A unpayable 10)
+  NivMizzetCombo gate [Ponder]: b2 refusals 44 | b3 records: native pays 211, native refuses 90 (A unpayable 89)
+  EldraziDisplacerFlicker gate [Overgrowth, Peregrine Drake]: b2 refusals 84 | b3 records: native pays 0, native refuses 0 (A unpayable 0)
+  EldraziDisplacerFlicker gate [Fertile Ground, Cloud of Faeries]: b2 refusals 82 | b3 records: native pays 2, native refuses 1 (A unpayable 3)
+  EldraziDisplacerFlicker gate [Cloud of Faeries, Fertile Ground]: b2 refusals 78 | b3 records: native pays 2, native refuses 3 (A unpayable 5)
+  EldraziDisplacerFlicker consider [Wild Growth, Eladamri's Call]: b2 refusals 72 | b3 records: native pays 0, native refuses 0 (A unpayable 0)
+  Elves gate [Allosaurus Shepherd, Wirewood Lodge]: b2 refusals 14 | b3 records: native pays 0, native refuses 0 (A unpayable 0)
+  Elves gate [Concordant Crossroads, Llanowar Elves]: b2 refusals 6 | b3 records: native pays 0, native refuses 0 (A unpayable 0)
+  Elves gate [Leaf-Crowned Visionary, Elvish Clancaller]: b2 refusals 4 | b3 records: native pays 0, native refuses 0 (A unpayable 0)
+  Elves gate [Concordant Crossroads, Priest of Titania]: b2 refusals 4 | b3 records: native pays 0, native refuses 0 (A unpayable 0)
+  Gods consider [Mystic Retrieval, Cephalid Coliseum]: b2 refusals 8 | b3 records: native pays 0, native refuses 0 (A unpayable 0)
+  Gods gate [Careful Study]: b2 refusals 6 | b3 records: native pays 283, native refuses 8 (A unpayable 6)
+  Gods consider [Replenish, Cephalid Coliseum]: b2 refusals 1 | b3 records: native pays 0, native refuses 0 (A unpayable 0)
