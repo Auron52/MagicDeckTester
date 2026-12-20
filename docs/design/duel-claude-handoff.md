@@ -477,3 +477,34 @@ wip/duel-fetch-defer dc7af1bf8 + ca0ccbf94, uncompiled).
 **Agents:** cast-order (wip/duel-castorder, ~205K, near handoff), EE lock-mana (wip/duel-ee-lockmana, ~134K), K census
 (wip/duel-kcensus, ~176K), Burn order B1-B3 (wip/duel-burn-order, new), land-drop A/B, WP-A, WP-B, WP-C2, Terastodon
 (all on waiters). DUEL-FETCH agent handed off (above). Cron: 2-hourly 3bdbcd07 (session-only; replaced dc7cbe2c).
+
+## Pre-compact checkpoint #8 (2026-12-20 ~15:40 UTC, Sunday)
+
+**New since #7 (details in docs/design/duel-review-set1-plan.md, Sunday section):**
+* Land-drop A/B DONE (wip/duel-landdrop 37f72e266, logs/duel/landdrop/findings.md): P1 -1.2pp [-5.3,+2.9], CPU 0.82x ->
+  **USER question: adopt P1 default ON for EE duels?** (default: stays off until answered). P2 dropped (breaks the hard
+  rule).
+* Burn tip re-runs done + audit closed (logs/duel/review-set1/burn-audit.md 3.8): mulligans identical, F5 fixed, F3 and
+  F2 reproduce (e172 paid 6 life to shocks/fetches and died at -2; e186 paid 5, died at 0) -> fed to DUEL-FETCH handoff.
+* WP-C1 continued twice: Deluge power read + ranks / LTP / Cyclone duel black-fetch levers (271784cb3, c20359890 on
+  wip/duel-rs1-wpc1, uncompiled; built in detached worktree rs1-wpc1b by lane job 807073 -> markers
+  build/scratch/duel/review-set1/wpc1/c1/*.DONE, ALL.DONE; my waiter bmiylwm5k). e017 root cause: Cyclone's goldfish
+  fetch rank took Steam Vents, never Watery Grave -> no black. A/B prepared (wpc1/ab/run_ab.sh, needs c1/ALL.DONE).
+  **USER question (with the A/B):** count Opalescence-animated enchantments when rating Deluge vs EE (default yes).
+  Next: FRESH agent from logs/duel/review-set1/wp-c1-handoff.md when c1/ALL.DONE lands. WP-C1 smoke 677828 now holds
+  both locks (old rs1-wpc1 binary).
+* Burn order B1-B3 agent handed off (wip/duel-burn-order 09f10a98f WIP + ed29dbc25; logs/duel/burn-order/
+  burn-order-handoff.md; B1 literal narrowing drops the two-equal-3/3s line -> USER with data). Lane build 773197;
+  my waiter bhw4yfs2b -> FRESH agent.
+* DUEL-FETCH handed off (wip/duel-fetch-defer dc7af1bf8 + ca0ccbf94; logs/duel/fetch-defer/fetch-defer-handoff.md + my
+  Burn addendum). Lane build 769223; my waiter bn97thole -> FRESH agent.
+* Terastodon (264K) handing off after lane job 841622 (root cause: DuelRunner.cpp:3084 counterfactual forecast skips
+  lands). Then FRESH agent from its handoff.
+* WP-B: 1 unit failure being diagnosed (lane job 788105). WP-A: build + 4811 units pass, repro games running (chain
+  619449), smoke 790697 queued on both locks; successor agent waiting. WP-C2 successor: Duel* unit run queued.
+* Pre-builds: prebuild3 (PID 813770, outside the locks in the land-drop tail, -j8, guarded) building fetch-defer,
+  burn-order, rs1-wpc1b, castorder, ee-lockmana; prebuild2 772842 still queued on the locks (no-op once trees built).
+* Big-box queue now: WP-C1 smoke 677828 (running) -> threat-tier sided 742332/742325 (waiter bypohji0s), prebuild2,
+  WP-A smoke 790697 -> later cast-order A/B, K A/B, DUEL-FETCH A/B, Burn-order A/B, WP-C1 Deluge A/B.
+* USER: Merfolk M1-M3, Cyclone C1-C4, Stompy S1-S2 wait for Monday (logs/duel/cast-order/task2-drafts.md).
+* Cron 3bdbcd07 (2-hourly, session-only). Local docs commits up to this checkpoint ride the next landing.
