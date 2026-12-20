@@ -146,6 +146,24 @@ bool IsLifePressureCard(const CardDefinition& d)
     return p.damage_each_opponent || p.boros_charm_modal || p.x_damage_each_creature_and_player;
 }
 
+// ANY INTERACTION with an opposing threat (OpponentProfile::has_interaction; ST3). Card-driven, read off the template and
+// params: a counterspell (the template, Drown in the Loch's counter mode, Sink into Stupor's spell bounce), targeted
+// removal (the removal template, a destroy cap, a permanent bounce, every exile / tuck class IsExileRemoval names, damage
+// that can hit a creature), a creature sweeper, or a flash creature (a blocker the attacker cannot see coming).
+bool IsInteraction(const CardDefinition& d)
+{
+    const CardParams& p = d.params;
+    if (d.card.IsLand()) { return false; }
+    if (d.tmpl == CardTemplate::CounterSpell || d.tmpl == CardTemplate::Removal) { return true; }
+    if (d.tmpl == CardTemplate::DirectDamage && p.targeting != Targeting::None && p.targeting != Targeting::Player)
+    { return true; }
+    if (p.modal_counter_or_destroy_by_controller_graveyard || p.bounce_target_spell
+        || p.bounce_opponent_nonland_permanent || p.destroy_target_creature_max_mv > 0)
+    { return true; }
+    if (IsCreatureSweeper(d) || IsExileRemoval(d)) { return true; }
+    return d.card.IsCreature() && d.card.HasKeyword(Keyword::Flash);
+}
+
 bool IsAura(const Card& c)
 {
     static const std::uint16_t aura = SubtypeRegistry::Instance().Id("Aura");
@@ -272,6 +290,7 @@ OpponentProfile DeriveOpponentProfile(const Decklist& opp, const DecisionProvide
         if (p.destroy_all_enchantments) { ++r.enchantment_sweepers; }
         if (IsExileRemoval(*d)) { ++r.exile_removal_cards; }
         if (IsLifePressureCard(*d)) { ++r.life_pressure_cards; }
+        if (IsInteraction(*d)) { ++r.interaction_cards; }
         if (k.IsLand()) { continue; }
         // A body: a printed creature, or a non-Aura enchantment an in-deck Opalescence animates (P/T = its MV). An
         // Opalescence counts too: another copy animates it.
@@ -292,6 +311,7 @@ OpponentProfile DeriveOpponentProfile(const Decklist& opp, const DecisionProvide
     r.small_creatures = r.creature_cards > 0 && 3 * r.small_creature_cards >= r.creature_cards;
     r.relies_on_art_ench = r.art_ench_cards >= 8 || r.lock_pieces > 0;
     r.pressures_life = r.life_pressure_cards >= OpponentProfile::kLifePressureCards;
+    r.has_interaction = r.interaction_cards > 0;
     return r;
 }
 

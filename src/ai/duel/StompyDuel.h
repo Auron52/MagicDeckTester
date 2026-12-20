@@ -18,7 +18,7 @@ public:
 
 protected:
     bool TutorOffersRefillBody() const override;
-    // ST3 (TEMPORARY A/B lever MTG_DUEL_STOMPY_ST3, default OFF; docs/design/duel-threat-tiers-draft.md section 7):
-    // the opponent holds an untapped creature or a Parallax Wave with a fade counter.
-    bool TutorKillContested(const GameState& s, int controller) const override;
+    // ST3 (USER-approved 2026-12-20; docs/design/duel-threat-tiers-draft.md section 7):
+    // the opponent can block, remove, counter or blank the swing (StompyDuel.cpp).
+    bool TutorKillContested(const GameState& s, int controller, int kill_in_turns) const override;
 };
