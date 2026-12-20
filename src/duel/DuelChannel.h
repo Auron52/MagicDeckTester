@@ -11,7 +11,9 @@
 #include "../core/GameState.h"
 #include <cstdint>
 #include <functional>
+#include <map>
 #include <memory>
+#include <mutex>
 #include <string>
 #include <vector>
 
@@ -670,13 +672,49 @@ struct ForecastAlt
     mutable bool ready = true;
     mutable std::function<std::vector<ForecastTurn>()> make;
 };
+// SET COUNTERFACTUALS (Terastodon duel agent #3, 2026-12-20; MTG_DUEL_ALT_SETS, DEFAULT ON, =0 restores the singleton
+// alternatives above). Two gaps of the singleton model, both found on Stompy's Terastodon against Enchanted Evening:
+//   1. LANDS had no alternative, so a line that destroyed one of the opponent's lands still met the forecast's full
+//      development: a land kill read as "give the opponent a 3/3 for nothing" and could never be chosen (USER: "this is
+//      especially worthwhile on Bouncelands or lands that have attached auras").
+//   2. With SEVERAL permanents removed only the least-burning singleton applied; the removals were not combined, and
+//      Terastodon removes up to three at once.
+// `nums` lists every NONCREATURE permanent of the opponent's starting board (lands included; projection numbers, board
+// order). When a lookahead line has removed any LAND of them, or two or more of them, it reads the forecast played
+// without exactly that SET (`Get`: lazy, keyed on the sorted set, computed once per forecast on first read, on a fresh
+// scratch thread from the same frozen inputs, seed and determinisation as the singletons). That set alternative then
+// competes, as one more candidate, with the creature singletons of the burn case under the least-burn rule. A line
+// that removes one nonland noncreature and no land reads its singleton exactly as before (the same function). The
+// work is a CPU price only: it is not charged to the search's unit budget (like the singletons), so no line becomes
+// unfindable at any budget. `make` is empty when the forecast was built without it (a unit fixture, the lever off).
+struct ForecastAltSets
+{
+    std::vector<int> nums;
+    std::vector<bool> land;   // per `nums`: a land
+    std::function<std::vector<ForecastTurn>(const std::vector<int>& gone)> make;
+    const std::vector<ForecastTurn>& Get(const std::vector<int>& gone) const
+    {
+        std::lock_guard<std::mutex> lk(mu);
+        auto it = done.find(gone);
+        if (it == done.end()) { it = done.emplace(gone, make(gone)).first; }
+        return it->second;   // std::map: references stay valid across later inserts
+    }
+    std::size_t Computed() const { std::lock_guard<std::mutex> lk(mu); return done.size(); }
+    mutable std::mutex mu;
+    mutable std::map<std::vector<int>, std::vector<ForecastTurn>> done;
+};
 struct Forecast
 {
     int base_turn = 0;              // our turn_number during the real turn this forecast was made for
     std::vector<int> start;         // the projection numbers on the board it was made from
     std::vector<ForecastTurn> turns;
     std::vector<ForecastAlt> alt;   // counterfactuals (above); empty unless "develop_alt" is on
+    std::shared_ptr<const ForecastAltSets> alt_sets;   // set counterfactuals (above); null unless both levers are on
 };
+// The opponent's (controller-0) state `st` without the permanents whose PROJECTION numbers are in `gone`: each leaves
+// the battlefield (a nontoken one to its owner's graveyard), and so does an Aura of its controller left attached to one
+// of them (the state-based action); an Equipment attached to one stays, unattached. MakeForecast's set alternatives.
+GameState ForecastAltState(const GameState& st, const std::vector<int>& gone);
 // Replace player `player`'s hand + library by one seeded shuffle of the same cards (hand size kept).
 // NON-CLAIRVOYANT DUELS (t_nc_canon, docs/design/duel-nc.md section 2.8): the pooled hidden cards are first put in a
 // CANONICAL order (card number), so the sample depends only on WHICH cards are hidden and the seed, never on their real

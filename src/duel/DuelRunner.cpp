@@ -530,7 +530,9 @@ struct ReplayRec
     // one header per outermost solve, then its committed pass's best-scored candidates.
     void DrainSearch(int x)
     {
-        static constexpr std::size_t kShow = 8;
+        // DIAGNOSTIC (MTG_DUEL_FD_ALL=1, log only): every root option of every [fd] pass, not the committed pass's 8 best.
+        static const bool s_fd_all = EnvOn("MTG_DUEL_FD_ALL");
+        const std::size_t kShow = s_fd_all ? static_cast<std::size_t>(-1) : 8;
         for (roottrace::Solve& r : search[x])
         {
             // Only a BUDGETED root is a decision: the unbudgeted outermost solves on a side thread are playouts and
@@ -572,7 +574,7 @@ struct ReplayRec
         // incumbent it was scored against reads "no better than T<n>" (it was cut there, not proved winless).
         for (roottrace::FdSolve& r : fdsearch[x])
         {
-            if (!r.budgeted) { continue; }
+            if (!r.budgeted && !s_fd_all) { continue; }   // (with the flag: an unbudgeted real decision too, e.g. b0)
             auto win = [&](int w) { return w > r.max_turns ? std::string("no win") : "win T" + std::to_string(w); };
             char buf[512];
             std::snprintf(buf, sizeof buf, "[fd] %s T%d full-line%s d%d: %zu pass%s, committed %s; chose %s (%s)",
@@ -614,6 +616,22 @@ struct ReplayRec
             {
                 why.push_back("    (pass " + std::to_string(cp + 1) + " answered from its line memo; the options below are pass "
                               + std::to_string(show + 1) + "'s, which returned the same line)");
+            }
+            for (std::size_t pi = 0; s_fd_all && pi < r.passes.size(); ++pi)
+            {
+                if (static_cast<int>(pi) == show) { continue; }
+                const roottrace::FdPass& q = r.passes[pi];
+                std::snprintf(buf, sizeof buf, "    [all] pass %zu (d%d) root options, in scoring order:", pi + 1, q.depth);
+                why.push_back(buf);
+                for (const roottrace::FdOpt& c : q.opts)
+                {
+                    std::string res = c.win <= r.max_turns ? win(c.win)
+                                    : c.incumbent <= r.max_turns ? "no better than T" + std::to_string(c.incumbent)
+                                    : std::string("no win");
+                    std::snprintf(buf, sizeof buf, "    %s v=%lld  %s", res.c_str(), c.value,
+                                  c.desc.empty() ? "(no cast)" : c.desc.c_str());
+                    why.push_back(buf);
+                }
             }
             const roottrace::FdPass& q = r.passes[static_cast<std::size_t>(show)];
             std::vector<const roottrace::FdOpt*> o;
@@ -3045,6 +3063,9 @@ static void PrepareForecastThread(const SideConfig& ycfg, int gi)
 
 // LAZY COUNTERFACTUALS (DuelChannel.h ForecastAlt; MTG_DUEL_ALT_LAZY, DEFAULT ON, =0 restores the eager loop).
 static bool AltLazyOn() { static const bool v = EnvOn("MTG_DUEL_ALT_LAZY", true); return v; }
+// SET COUNTERFACTUALS (DuelChannel.h ForecastAltSets; MTG_DUEL_ALT_SETS, DEFAULT ON, =0 restores the nonland singletons
+// with the least-burn pick among them -- the model before 2026-12-20).
+static bool AltSetsOn() { static const bool v = EnvOn("MTG_DUEL_ALT_SETS", true); return v; }
 
 // Y's next `turns` turns, played by a COPY of Y's engine at Y's settings on a COPY of Y's state whose hidden zones are
 // one seeded determinisation, on a scratch thread (Y's own thread-local caches are never touched; the scratch thread's
@@ -3077,7 +3098,39 @@ Forecast MakeForecast(const Side& Y, const PublicView& yv, const PublicView& xv,
             // LAZY: the inputs are frozen here (Y's engine and state as of this forecast); the game is played the
             // first time a lookahead line reads it, on a fresh scratch thread prepared exactly as this one was.
             std::shared_ptr<const AIEngine> yai;
-            if (AltLazyOn()) { yai = std::make_shared<const AIEngine>(*Y.ai); }
+            const bool lazy = AltLazyOn(), sets_on = AltSetsOn();
+            if (lazy || sets_on) { yai = std::make_shared<const AIEngine>(*Y.ai); }
+            if (sets_on)
+            {
+                // SET COUNTERFACTUALS (DuelChannel.h ForecastAltSets): every noncreature permanent of Y's, lands
+                // included, made on first read for the exact set a lookahead line removed (always lazy: the sets are
+                // not known up front), from the same frozen inputs as the singletons.
+                auto sets = std::make_shared<ForecastAltSets>();
+                for (const Permanent& p : st0.battlefield)
+                {
+                    if (p.controller_index != 0 || p.card.IsCreature() || p.is_animated) { continue; }
+                    sets->nums.push_back(kProjBase + p.card.m_number);
+                    sets->land.push_back(p.card.IsLand());
+                }
+                auto base_st = std::make_shared<const GameState>(st0);
+                const SideConfig* ycfg = Y.cfg;
+                sets->make = [ycfg, yai, base_st, turns, seed, abandon_units, gi, lazy_cpu_us, sample](const std::vector<int>& gone)
+                {
+                    std::vector<ForecastTurn> out;
+                    GameState alt = ForecastAltState(*base_st, gone);
+                    PooledThread t;
+                    t.Run([&]
+                    {
+                        const long long l0 = ThisThreadCpuUs();
+                        PrepareForecastThread(*ycfg, gi);
+                        out = PlayForecast(*ycfg, *yai, std::move(alt), turns, seed, abandon_units, sample);
+                        TurnSolver::ClearPerGameCaches();
+                        if (lazy_cpu_us != nullptr) { *lazy_cpu_us += ThisThreadCpuUs() - l0; }
+                    });
+                    return out;
+                };
+                fc.alt_sets = std::move(sets);
+            }
             for (std::size_t i = 0; i < st0.battlefield.size(); ++i)
             {
                 const Permanent& p = st0.battlefield[i];
@@ -3090,7 +3143,7 @@ Forecast MakeForecast(const Side& Y, const PublicView& yv, const PublicView& xv,
                 if (!token) { alt.players[0].graveyard.push_back(std::move(gone)); }
                 ForecastAlt fa;
                 fa.num = kProjBase + p.card.m_number;
-                if (yai)
+                if (lazy)
                 {
                     auto alt_st = std::make_shared<const GameState>(std::move(alt));
                     const SideConfig* ycfg = Y.cfg;
@@ -3127,6 +3180,46 @@ void ScratchForecast(std::optional<Forecast>& fc, const wire::json& exp, const S
                      const PublicView& pv, const PublicView& xv, int base_turn, int turns, std::uint64_t fseed,
                      const DuelConfig& cfg, long long& fcpu, long long* dev_cpu, const Side* real_y,
                      int fc_diag, std::vector<Forecast>* fck, int nk);
+
+// ONE-TURN SEARCH OVERRIDE (DIAGNOSTIC, the large-budget recovery check of a single duel decision; value-carrying,
+// unset = no effect): MTG_DUEL_ROUND_SEARCH="<A|B>:<round>:<depth>:<budget_ms>" plays that side's real turn of that
+// round at (depth, budget_ms) -- 0 = unlimited -- and every other turn at its own settings. The budgets are
+// deterministic units, so the game up to that turn is the recorded one, and the turn's decisions are the ones the
+// recorded game's settings would make at the larger budget. The duel has no single-position repro tool otherwise
+// (logs/duel/threat-tiers/findings.md).
+struct RoundSearch { std::string side; int round = 0, depth = 0, budget_ms = 0; };   // side: the side's name
+static const RoundSearch& RoundSearchCfg()
+{
+    static const RoundSearch v = []
+    {
+        RoundSearch r;
+        const char* e = std::getenv("MTG_DUEL_ROUND_SEARCH");
+        char c = 0;
+        if (e != nullptr && std::sscanf(e, "%c:%d:%d:%d", &c, &r.round, &r.depth, &r.budget_ms) == 4
+            && (c == 'A' || c == 'B'))
+        { r.side = std::string(1, c); }
+        return r;
+    }();
+    return v;
+}
+// On X's thread, around X's real turn: true when the override applies (and was installed).
+static bool RoundSearchBegin(Side& X, int round, const char* job, int gi)
+{
+    const RoundSearch& r = RoundSearchCfg();
+    if (r.side.empty() || r.side != X.cfg->name || r.round != round) { return false; }
+    X.ai->SetSearchSettings(r.depth, r.budget_ms);
+    t_lookahead.unlimited = r.budget_ms == 0;
+    std::fprintf(stderr, "[duel-round-search] job=%s gi=%d round=%d side=%s depth=%d budget_ms=%d begin\n", job, gi, round,
+                 X.cfg->name.c_str(), r.depth, r.budget_ms);
+    return true;
+}
+static void RoundSearchEnd(Side& X, int round, const char* job, int gi, long long cpu_us)
+{
+    X.ai->SetSearchSettings(X.cfg->depth, X.cfg->PlayBudgetMs());
+    t_lookahead.unlimited = X.cfg->PlayBudgetMs() == 0;
+    std::fprintf(stderr, "[duel-round-search] job=%s gi=%d round=%d side=%s end cpu_ms=%lld\n", job, gi, round,
+                 X.cfg->name.c_str(), cpu_us / 1000);
+}
 
 // THE FORCE OF VIGOR WINDOW SCORER, WHOLE POSITION (DuelChannel.h FovScore; duel-fov-audit.md section 7.2). Called on
 // X's thread inside X's real turn with X's state `probe` after the candidate (targets destroyed, the window's
@@ -4687,7 +4780,10 @@ DuelResult RunDuel(const DuelConfig& cfg)
                     duelcensus::t_ctx = &census_ctx;
                     duelcensus::t_census = &duelcensus::OnEvent;
                 }
+                const long long rs_c0 = ThisThreadCpuUs();
+                const bool rs = RoundSearchBegin(X, round, cfg.job, gi);
                 X.engine->RunDuelTurn(X.st);
+                if (rs) { RoundSearchEnd(X, round, cfg.job, gi, ThisThreadCpuUs() - rs_c0); }
                 if (s_census)
                 {
                     duelcensus::t_census = nullptr;

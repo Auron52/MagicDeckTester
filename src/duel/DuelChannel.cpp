@@ -2425,6 +2425,36 @@ int DevelopTo(GameState& s, const PublicView& v, const std::vector<int>& prev, c
 }
 }  // namespace
 
+GameState ForecastAltState(const GameState& st, const std::vector<int>& gone)
+{
+    GameState alt = st;
+    auto removed = [&](int num) { return std::find(gone.begin(), gone.end(), kProjBase + num) != gone.end(); };
+    std::vector<int> hosts;   // the owner numbers that leave
+    for (const Permanent& p : alt.battlefield) { if (p.controller_index == 0 && removed(p.card.m_number)) { hosts.push_back(p.card.m_number); } }
+    auto leaves = [&](const Permanent& p)
+    {
+        if (p.controller_index != 0) { return false; }
+        if (removed(p.card.m_number)) { return true; }
+        return p.aura_attached_to != 0
+            && std::find(hosts.begin(), hosts.end(), p.aura_attached_to) != hosts.end();
+    };
+    std::vector<Permanent> keep;
+    keep.reserve(alt.battlefield.size());
+    for (Permanent& p : alt.battlefield)
+    {
+        if (!leaves(p))
+        {
+            if (p.equipped_to != 0 && std::find(hosts.begin(), hosts.end(), p.equipped_to) != hosts.end())
+            { p.equipped_to = 0; }
+            keep.push_back(std::move(p));
+            continue;
+        }
+        if (!p.is_token) { alt.players[p.owner_index == 1 ? 1 : 0].graveyard.push_back(std::move(p.card)); }
+    }
+    alt.battlefield = std::move(keep);
+    return alt;
+}
+
 bool LookaheadOpponentCombat(GameState& s)
 {
     LookaheadCfg& cfg = t_lookahead;
@@ -2438,11 +2468,36 @@ bool LookaheadOpponentCombat(GameState& s)
         // COUNTERFACTUALS (DuelChannel.h ForecastAlt): a permanent of its starting board that this line removed
         // switches the forecast to the one played without it. Several removed: the one whose forecast burns us least
         // (ties: board order) -- the removals' effects are not combined (a known approximation).
+        // SET COUNTERFACTUALS (DuelChannel.h ForecastAltSets): a removed LAND, or two or more removed noncreature
+        // permanents, read the forecast played without exactly that set; it replaces their singletons and competes with
+        // the creature singletons (the burn case) under the same least-burn rule.
         const std::vector<ForecastTurn>* src = &cfg.forecast->turns;
         int src_burn = INT_MAX;
+        const ForecastAltSets* sets = cfg.forecast->alt_sets.get();
+        std::vector<int> gone;
+        bool gone_land = false;
+        if (sets != nullptr && sets->make)
+        {
+            for (std::size_t i = 0; i < sets->nums.size(); ++i)
+            {
+                if (FindBf(s, sets->nums[i]) >= 0) { continue; }
+                gone.push_back(sets->nums[i]);
+                gone_land = gone_land || sets->land[i];
+            }
+            if (!gone_land && gone.size() < 2) { gone.clear(); }   // one nonland: its singleton, as before
+        }
+        if (!gone.empty())
+        {
+            const std::vector<ForecastTurn>& g = sets->Get(gone);
+            int b = 0;
+            for (const ForecastTurn& t : g) { b += t.burn; }
+            src = &g;
+            src_burn = b;
+        }
         for (const ForecastAlt& fa : cfg.forecast->alt)
         {
             if (FindBf(s, fa.num) >= 0) { continue; }
+            if (!gone.empty() && std::find(gone.begin(), gone.end(), fa.num) != gone.end()) { continue; }   // in the set
             int b = 0;
             for (const ForecastTurn& t : fa.Turns()) { b += t.burn; }
             if (b < src_burn) { src = &fa.Turns(); src_burn = b; }

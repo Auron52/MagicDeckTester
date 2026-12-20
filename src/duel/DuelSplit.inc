@@ -2630,7 +2630,10 @@ HalfOut Half(Side& X, Peer& Y, int round, int oi, bool extra_turn, const DuelCon
         nck::t_k = nk;
         nck::t_sample = &InstallNcKSample;
         nck::t_sample_ctx = &nck_ctx;
+        const long long rs_c0 = ThisThreadCpuUs();
+        const bool rs = RoundSearchBegin(X, round, cfg.job, gi);   // the one-turn search override (DuelRunner.cpp)
         X.engine->RunDuelTurn(X.st);
+        if (rs) { RoundSearchEnd(X, round, cfg.job, gi, ThisThreadCpuUs() - rs_c0); }
         nck::t_k = 1;
         nck::t_sample = nullptr;
         nck::t_sample_ctx = nullptr;

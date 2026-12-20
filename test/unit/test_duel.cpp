@@ -23,6 +23,7 @@
 #include "duel/DuelRunner.h"
 #include "runner/GoldFishRunner.h"
 
+#include <algorithm>
 #include <map>
 #include <memory>
 #include <set>
@@ -1186,6 +1187,164 @@ TEST_CASE("Duel develop: a line that removed their engine reads the forecast mad
         CHECK(a.players[0].life == 10);
     }
     duel::t_lookahead = duel::LookaheadCfg{};
+}
+
+// SET COUNTERFACTUALS (DuelChannel.h ForecastAltSets): a removed land, or two or more removed noncreature permanents,
+// read the forecast played without exactly that set, computed once on first read; one removed nonland reads its
+// singleton exactly as before; a creature singleton (the burn case) still competes under the least-burn rule.
+TEST_CASE("Duel develop: a line that removed a land or several permanents reads the forecast made without that set")
+{
+    EnsureCardsLoaded();
+    // Their board now: a 2/2 (#8), an enchantment engine (#9) and a land (#7). The forecast burns us 12.
+    GameState now = Fresh();
+    Body(now, "Elf", 8, 2, 2);
+    auto noncreature = [&](const char* name, int num, CardType t)
+    {
+        Permanent p;
+        p.card.m_name = name;
+        p.card.RehashName();
+        p.card.AddType(t);
+        p.card.m_number = num;
+        p.def_absent = true;
+        p.controller_index = 0;
+        p.owner_index = 0;
+        now.battlefield.push_back(p);
+    };
+    noncreature("Engine", 9, CardType::Enchantment);
+    noncreature("Forest", 7, CardType::Land);
+    const duel::PublicView v = duel::Snapshot(now);
+    duel::Forecast fc;
+    fc.base_turn = 3;
+    for (const duel::PubPerm& pp : v.perms) { fc.start.push_back(pp.perm.card.m_number); }
+    auto turn = [&](int burn)
+    {
+        duel::ForecastTurn ft;
+        ft.end = v;
+        ft.burn = burn;
+        return ft;
+    };
+    fc.turns = { turn(12) };
+    fc.alt.push_back(duel::ForecastAlt{ duel::kProjBase + 8, { turn(11) } });   // the creature (burn case)
+    fc.alt.push_back(duel::ForecastAlt{ duel::kProjBase + 9, { turn(5) } });    // the engine
+    auto sets = std::make_shared<duel::ForecastAltSets>();
+    sets->nums = { duel::kProjBase + 9, duel::kProjBase + 7 };
+    sets->land = { false, true };
+    std::vector<std::vector<int>> asked;
+    // Without the land alone: 9 burn (the land fed the engine). Without engine + land: 1.
+    sets->make = [&](const std::vector<int>& gone)
+    {
+        asked.push_back(gone);
+        const bool engine = std::find(gone.begin(), gone.end(), duel::kProjBase + 9) != gone.end();
+        return std::vector<duel::ForecastTurn>{ turn(engine ? 1 : 9) };
+    };
+    fc.alt_sets = sets;
+    auto make = [&](std::initializer_list<int> removed)
+    {
+        GameState a = Fresh();
+        a.players[0].life = 13;
+        duel::Project(a, v);
+        for (int n : removed)
+        {
+            const int i = Find(a, duel::kProjBase + n);
+            REQUIRE(i >= 0);
+            a.battlefield.erase(a.battlefield.begin() + i);
+        }
+        a.turn_number = 3;
+        return a;
+    };
+    duel::t_lookahead = duel::LookaheadCfg{};
+    duel::t_lookahead.unlimited = true;
+    duel::t_lookahead.blocks = duel::Blocks::Searched;
+    duel::t_lookahead.forecast = &fc;
+    {
+        GameState a = make({});
+        CHECK_FALSE(duel::LookaheadOpponentCombat(a));   // 12 burn, then the 2/2's attack
+        CHECK(sets->Computed() == 0u);
+    }
+    asked.clear();
+    {
+        GameState a = make({ 9 });   // one nonland: its singleton, no set forecast
+        duel::LookaheadOpponentCombat(a);
+        CHECK(asked.empty());
+        CHECK(a.players[0].life == 13 - 5 - 2);
+    }
+    {
+        GameState a = make({ 7 });   // a land: the set {land}
+        duel::LookaheadOpponentCombat(a);
+        REQUIRE(asked.size() == 1u);
+        CHECK(asked[0] == std::vector<int>{ duel::kProjBase + 7 });
+        CHECK(a.players[0].life == 13 - 9 - 2);
+    }
+    {
+        GameState a = make({ 7, 9 });   // engine + land: the set, in board order
+        duel::LookaheadOpponentCombat(a);
+        REQUIRE(asked.size() == 2u);
+        CHECK(asked[1] == std::vector<int>{ duel::kProjBase + 9, duel::kProjBase + 7 });
+        CHECK(a.players[0].life == 13 - 1 - 2);
+    }
+    {
+        GameState a = make({ 7, 9 });   // the same set again: computed once
+        duel::LookaheadOpponentCombat(a);
+        CHECK(asked.size() == 2u);
+        CHECK(sets->Computed() == 2u);
+    }
+    {
+        GameState a = make({ 7, 8 });   // the land's set (9) vs the creature singleton (11): the set burns less
+        duel::LookaheadOpponentCombat(a);
+        CHECK(a.players[0].life == 13 - 9);
+    }
+    duel::t_lookahead = duel::LookaheadCfg{};
+    // Lever off / a forecast without `make`: the singleton model, lands never read.
+    fc.alt_sets.reset();
+    duel::t_lookahead.unlimited = true;
+    duel::t_lookahead.blocks = duel::Blocks::Searched;
+    duel::t_lookahead.forecast = &fc;
+    {
+        GameState a = make({ 7 });
+        CHECK_FALSE(duel::LookaheadOpponentCombat(a) && a.players[0].life > 0);   // the base forecast
+        CHECK(a.players[0].life == 13 - 12 - 2);
+    }
+    duel::t_lookahead = duel::LookaheadCfg{};
+}
+
+TEST_CASE("Duel develop: the set counterfactual's state drops the set, the Auras on it, and unattaches Equipment")
+{
+    EnsureCardsLoaded();
+    GameState s = Fresh();
+    auto put = [&](const char* name, int num, CardType t)
+    {
+        Permanent p;
+        p.card.m_name = name;
+        p.card.RehashName();
+        p.card.AddType(t);
+        p.card.m_number = num;
+        p.def_absent = true;
+        p.controller_index = 0;
+        p.owner_index = 0;
+        s.battlefield.push_back(p);
+        return static_cast<int>(s.battlefield.size()) - 1;
+    };
+    put("Forest", 1, CardType::Land);
+    put("Plains", 2, CardType::Land);
+    const int wg = put("Wild Growth", 3, CardType::Enchantment);
+    s.battlefield[static_cast<std::size_t>(wg)].aura_attached_to = 1;
+    Body(s, "Bear", 4, 2, 2);
+    const int eq = put("Greaves", 5, CardType::Artifact);
+    s.battlefield[static_cast<std::size_t>(eq)].equipped_to = 4;
+    const int tok = put("Clue", 6, CardType::Artifact);
+    s.battlefield[static_cast<std::size_t>(tok)].is_token = true;
+    const std::size_t gy0 = s.players[0].graveyard.size();
+    const GameState a = duel::ForecastAltState(s, { duel::kProjBase + 1, duel::kProjBase + 4, duel::kProjBase + 6 });
+    CHECK(Find(a, 1) < 0);    // the Forest
+    CHECK(Find(a, 3) < 0);    // its Wild Growth (the state-based action)
+    CHECK(Find(a, 4) < 0);    // the Bear
+    CHECK(Find(a, 6) < 0);    // the token
+    REQUIRE(Find(a, 2) >= 0);
+    REQUIRE(Find(a, 5) >= 0);
+    CHECK(a.battlefield[static_cast<std::size_t>(Find(a, 5))].equipped_to == 0);
+    CHECK(a.players[0].graveyard.size() == gy0 + 3);   // Forest, Wild Growth, Bear; the token is gone
+    // The input is untouched.
+    CHECK(Find(s, 1) >= 0);
 }
 
 // E1 (duel-deferral-audit.md): a token the active side creates under the OTHER player's control (Hunted Phantasm's five
