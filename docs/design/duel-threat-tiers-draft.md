@@ -485,3 +485,25 @@ fix.
   code offers opposing targets), so "restrict Terastodon's ETB on EE's permanents" changes nothing, and section 1's
   "Consumers: Stompy (Terastodon)" line is wrong. Letting Terastodon hit Opalescence would be a NEW capability (a
   completeness question for the duel's opponent targeting), not a prune.
+
+### USER ruling on ST3 (2026-12-20, verbatim) and the adopted shape
+
+* *"Yes, with 1v1 we do need different heuristics for things like the stompy "lethal" case. That isn't to say we
+  don't go for it in a good number of cases, though."*
+* *"Because we need to consider all removal, counterspells etc., not even just Parallax Wave."*
+* *"Another big one that would cause all kind of havoc for this rule would be an active Ensnaring Bridge. With that out
+  you likely cannot attack at all with Craterhoof or pumped creatures."* / *"Yes, it is not in there yet, but I will
+  add a future deck that does play it."*
+
+Adopted (wip/duel-stompy-st3, no lever; `StompyDuel::TutorKillContested`). The tutor's certain-lethal read keeps its
+single-pick collapse only when nothing can stop the swing. It falls back to the ordinary contender list (lethal pick
+first, so the search still takes the kill whenever it holds up) when the opponent has:
+* a blocker: an untapped creature or animated permanent for this turn's swing, any of them for a later swing;
+* a Parallax Wave holding a fade counter;
+* interaction in its list (`OpponentProfile::has_interaction`: counterspells, removal of any kind incl. damage that can
+  hit a creature, bounce, tuck, sweepers, flash creatures) that it can still use: always for a later swing (it gets a
+  turn and a draw first), and for this turn's swing only while it holds a card.
+
+**OWED with the Ensnaring Bridge deck:** no card in `cards.json` restricts attacks today. Whoever implements Ensnaring
+Bridge (or Moat, Propaganda, Ghostly Prison ...) must make it contest this read AND feed the tutor's swing formula
+(a Bridge makes the pumped swing un-attackable, so the "lethal" pick may not even be the best contender).
