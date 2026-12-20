@@ -4460,6 +4460,18 @@ struct CardParams
     int  cast_trigger_team_pump_power = 0;
     int  cast_trigger_team_pump_tough = 0;
     bool cast_trigger_team_pump_trample = false;
+    // Overwhelming Stampede (Green Stompy, 2026-12-20), a SORCERY: "Until end of turn, creatures you control gain
+    // trample and get +X/+X, where X is the greatest power among creatures you control."
+    //   * resolve_team_pump_greatest_power: on RESOLUTION, X = GreatestPowerAmongOwnCreatures (CombatPowerOf: the
+    //     CDA, counters, temp bonuses, lords, Auras, Equipment), read ONCE before any bonus lands (CR 608.2h) and
+    //     floored at 0; then +X/+X until end of turn on every creature (or animated permanent) we control at that
+    //     moment (CR 611.2c: a later entrant gets nothing). ONE resolver (ResolveTeamPumpGreatestPower) for the
+    //     executor's custom-sorcery path and apply_one's resolution chain. X is computed, never chosen.
+    //   * resolve_team_pump_trample: the trample grant, recorded and INERT (D2: nothing blocks; no combat reader).
+    // The resolve_ prefix keeps it clear of the ACTIVATED team pump (team_pump_cost / team_pump_power), which the
+    // combat firebreathing converter keys on.
+    bool resolve_team_pump_greatest_power = false;
+    bool resolve_team_pump_trample = false;
     // Ilharg, the Raze-Boar (Boars I5a). Two clauses, split on purpose (a Sneak Attack-style card would put
     // without the return):
     //   * attack_put_creature_from_hand: "Whenever [this] attacks, you may put a creature card from your hand

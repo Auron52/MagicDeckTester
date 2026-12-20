@@ -3008,6 +3008,8 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     p.cast_trigger_team_pump_power   = params.value("cast_trigger_team_pump_power", 0);
     p.cast_trigger_team_pump_tough   = params.value("cast_trigger_team_pump_tough", 0);
     p.cast_trigger_team_pump_trample = params.value("cast_trigger_team_pump_trample", false);
+    p.resolve_team_pump_greatest_power = params.value("resolve_team_pump_greatest_power", false);   // Overwhelming Stampede
+    p.resolve_team_pump_trample        = params.value("resolve_team_pump_trample", false);          // (inert, D2)
     // Ilharg, the Raze-Boar (Boars I5a): the attack-trigger put and its end-step return.
     p.attack_put_creature_from_hand = params.value("attack_put_creature_from_hand", false);
     p.attack_put_return_at_end_step = params.value("attack_put_return_at_end_step", false);

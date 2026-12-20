@@ -18766,6 +18766,9 @@ static int ProjectPlanWalk(GameState& t, const GameState& state, const std::vect
         // storm resolvers (ApplyCastLifegain's storm instances); `t` is this walk's private copy.
         if (!d->card.IsLand()) { ++t.spells_cast_this_turn; }
         if (life) { ApplyCastLifegain(t, active, *d, a.player_target); }   // instants / sorceries only (inside)
+        // Overwhelming Stampede's resolution, verbatim (the shared body, no event): X read once off the walk's
+        // board -- the bodies this plan already entered in cast order included -- then +X/+X to our creatures.
+        if (pump && d->params.resolve_team_pump_greatest_power) { TeamPumpGreatestPowerOnBoard(t, active); }
         if (d->card.IsLand() || d->card.IsInstant() || d->card.IsSorcery()) { continue; }
         // A lord body is kept (below kWalkNumberBase) and TAPPED, so its static pump reaches the plan's hasty casts
         // (and, with MTG_ATTACK_LORD_CAST, the board's attackers) while it is never counted as an attacker itself.
@@ -19224,6 +19227,9 @@ static void BuildAttackTapCtx(const GameState& state, bool is_pre_combat, int pe
             if (pump && (d->params.etb_team_pump_per_creature || d->params.etb_team_pump_power != 0
                          || d->params.etb_other_creatures_pump_power != 0)
                 && d->card.IsCreature()) { f |= kWalkPump; }   // + End-Raze Forerunners (Boars I3a)
+            // Overwhelming Stampede, a SORCERY: the walk applies its resolution in cast order (below), so a tapped
+            // attacker is charged its pumped power and the pump reads as a gain. Param-gated.
+            if (pump && d->params.resolve_team_pump_greatest_power) { f |= kWalkPump; }
             if (life && d->params.cast_lifegain > 0 && !d->params.solo_target_trick
                 && (d->card.IsInstant() || d->card.IsSorcery())) { f |= kWalkLife; }
             if (life && enter_lg && d->card.IsCreature()) { f |= kWalkLife; }
@@ -20597,6 +20603,22 @@ static int EvalCard(const CardDefinition& def, const GameState& state, int chose
     // payoff -- the Doom Blade / Unexpectedly Absent removal precedent. Ordering and the greedy leaf only; the
     // plan's real value is the rollout board. Param-gated.
     if (def.params.destroy_opp_creatures_planeswalkers) { return 0; }
+    // Overwhelming Stampede: this turn's extra combat damage -- X (the greatest power among our creatures, read the
+    // way the resolution reads it) on each creature that can attack now. A scoring term for the cast ordering and
+    // the greedy playout beyond the horizon only (nothing is removed; inert at an unlimited budget); without it the
+    // sorcery scored as a vanilla DMG fallback. Param-gated: no other card moves.
+    if (def.params.resolve_team_pump_greatest_power)
+    {
+        const int me = state.active_player_index;
+        const int x  = GreatestPowerAmongOwnCreatures(state, me);
+        int ready = 0;
+        for (const Permanent& q : state.battlefield)
+        {
+            if (q.controller_index != me || q.tapped || !(q.card.IsCreature() || q.is_animated)) { continue; }
+            if (CanAttackFull(q, state.battlefield, me)) { ++ready; }
+        }
+        return std::max(DMG, x * ready * DMG);
+    }
     return DMG;  // fallback for other spell types
 }
 
@@ -89903,6 +89925,11 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
                 { g_play_draw_sink->push_back({ state.turn_number, ap.hand[hi].m_name.str() }); }
             }
             if (opp_picks > 0) { opponentdeck::ForcedDraw(state, opp_picks * def.params.modal_draw_per_choice); }
+        }
+        else if (def.params.resolve_team_pump_greatest_power)
+        {
+            // Overwhelming Stampede -- the executor's resolver (EffectHandler's custom-sorcery path), lockstep.
+            ResolveTeamPumpGreatestPower(state, state.active_player_index, def.card.m_name.str());
         }
         else if (def.params.tooth_and_nail)
         {

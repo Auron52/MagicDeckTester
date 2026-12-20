@@ -22080,6 +22080,20 @@
    "parameters": {
     "pt_equals_devotion_color": "G"
    }
+  },
+  {
+   "name": "Overwhelming Stampede",
+   "mana_cost": "{3}{G}{G}",
+   "types": [
+    "Sorcery"
+   ],
+   "keywords": [],
+   "oracle_text": "Until end of turn, creatures you control gain trample and get +X/+X, where X is the greatest power among creatures you control. [resolve_team_pump_greatest_power: X = the greatest power among creatures we control (GreatestPowerAmongOwnCreatures -> CombatPowerOf: printed or CDA base, so Primalcrux's chroma counts, plus +1/+1 counters, until-EOT bonuses, lords, Auras such as Rancor, and Equipment), read ONCE as the spell resolves (CR 608.2h; the 2010-08-15 ruling) BEFORE any bonus lands, and floored at 0 (CR 107.1b). Then +X/+X until end of turn (temp bonuses, cleared at cleanup) on every creature or animated permanent we control at that moment, tapped and summoning-sick ones included. A creature entering later this turn gets nothing (CR 611.2c). Untargeted, so shroud (Lightning Greaves) does not matter. A creature cast this turn still needs haste (Lightning Greaves) to attack with the bonus. ONE resolver (ResolveTeamPumpGreatestPower) is shared by the executor (EffectHandler) and the rollout (apply_one); the attack projection walks the same body (ProjectPlanWalk). Cast order (GreenStompyProvider, USER-owned default pending): after every creature and Aura of the same main, so X reads them. [PARTIAL, PROVISIONAL (D2): the TRAMPLE grant (resolve_team_pump_trample) is recorded and inert: trample only matters when assigning combat damage through blockers (CR 702.19b), and the goldfish opponent never blocks. No combat code reads trample. Same collapse as Craterhoof Behemoth, End-Raze Forerunners and Decimator of the Provinces.]]",
+   "template": "custom",
+   "parameters": {
+    "resolve_team_pump_greatest_power": true,
+    "resolve_team_pump_trample": true
+   }
   }
 ]
 }

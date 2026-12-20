@@ -5148,6 +5148,34 @@ public:
         const GameState& s, const std::vector<std::string>* required_pieces) const override;
 };
 
+// GREEN STOMPY (mono-green stompy: Arbor Elf / Utopia Sprawl / Wild Growth ramp into Gigantosaurus, Primalcrux,
+// Primordial Hydra, Rancor, Lightning Greaves, Overwhelming Stampede; onboarding 2026-12-20). Its own provider per the
+// always-own-a-provider rule: by its shared cards alone the deck would ride HydrasProvider (Primordial Hydra's
+// upkeep_double_self_counters sets `hydras`, which routes above `stompy` -- Arbor Elf's mana_requires_land_subtype --
+// and `melira_pod` -- Kitchen Finks' persist), whose USER-owned Hydras cast order, max-X Hydra rule and discard buckets
+// belong to another deck. A DeckProvider derivation, so every hook it does not override inherits Generic byte-for-
+// byte. Signature: the deck's own new params (Primalcrux's pt_equals_devotion_color, Overwhelming Stampede's
+// resolve_team_pump_greatest_power, Indrik Stomphowler's etb_destroy_artifact_enchantment), OR-ed across three cards
+// so no single deckbuilding swap loses it; carried by no other deck, so it routes FIRST.
+class GreenStompyProvider : public DeckProvider
+{
+public:
+    CertStance Certificate() const override
+    { return { CertState::NotAssessed, "NOT ASSESSED. Damage is combat only (Gigantosaurus 10/10, Primalcrux at the "
+               "board's green pips, Primordial Hydra's doubling counters, Rancor +2, Overwhelming Stampede's +X/+X "
+               "where X is the greatest power), against a passive opponent that never blocks. A winless-this-turn "
+               "bound must cap the turn's mana including Utopia Sprawl / Wild Growth and Arbor Elf's untap, the "
+               "Stampede pump on every ready attacker, the chroma growth from this turn's green casts, and the "
+               "haste source (Lightning Greaves) for bodies cast this turn." }; }
+    const char* Name() const override { return "GreenStompy"; }
+    // Overwhelming Stampede casts AFTER every creature and Aura of the same main (rank 24: after creatures 10, Rancor
+    // 20, the scaling / enchant-requirement Auras 22-23; before the 25 / 30 tiers), so X reads the plan's own bodies
+    // and Rancor. USER-OWNED cast order: this is the proposed default (2026-12-20), pending the USER's answer.
+    // Every other card takes Generic's rank.
+    int         CastOrderRank(const GameState& s, const CardDefinition& def) const override;
+    const char* CastOrderTierName(int rank) const override;
+};
+
 class CycloneProvider : public DeckProvider
 {
 public:

@@ -2181,6 +2181,8 @@ INERT_PARAMS = {
     "cast_trigger_team_pump_power": "Decimator of the Provinces' MANDATORY untargeted cast trigger (creatures you control +2/+2 until end of turn), no choice; Boars I4",
     "cast_trigger_team_pump_tough": "Decimator of the Provinces' cast-trigger pump amount, no choice; Boars I4",
     "cast_trigger_team_pump_trample": "Decimator's trample grant: recorded, inert (no blocker path; D2 PROVISIONAL)",
+    "resolve_team_pump_greatest_power": "Overwhelming Stampede's untargeted resolution team pump; X is computed at resolution (greatest power), no choice",
+    "resolve_team_pump_trample": "Overwhelming Stampede's trample grant: recorded, inert (no blocker path; D2 PROVISIONAL)",
     "attack_put_return_at_end_step": "Ilharg, the Raze-Boar's MANDATORY delayed return of the put creature at the beginning of the end step, no choice; Boars I5a",
     "colored_cast_lifegain": "automatic on-cast lifegain (Ancient Cornucopia, once per turn), no choice",
     "multicolor_cast_damage_per_color": "automatic on-cast trigger (Mana Cannons); 'any target' -> face in goldfish (disclosed)",

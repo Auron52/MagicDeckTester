@@ -25351,6 +25351,43 @@ inline void ResolveCastTriggerTeamPump(GameState& state, int controller, int pow
                       + std::to_string(tough) + " and trample until end of turn");
     }
 }
+// Overwhelming Stampede (resolve_team_pump_greatest_power): "Until end of turn, creatures you control gain trample
+// and get +X/+X, where X is the greatest power among creatures you control." THE one resolver for both worlds
+// (executor: EffectHandler's custom-sorcery path; rollout: apply_one's resolution chain). X is read ONCE, before any
+// bonus lands (CR 608.2h and the 2010-08-15 ruling) -- never inside the loop, or the second creature would read the
+// first one's pump -- through the same power combat reads (CombatPowerOf via GreatestPowerAmongOwnCreatures: the
+// CDA, counters, temp bonuses, lords, Auras, Equipment), floored at 0 (CR 107.1b; the helper starts at 0). The
+// recipients are the creatures we control NOW; a later entrant gets nothing (CR 611.2c). Cleanup clears the temp
+// bonuses. Trample: recorded on the card only, inert (D2: nothing blocks). Returns X.
+inline int TeamPumpGreatestPowerOnBoard(GameState& state, int controller, int* hit_out = nullptr)
+{
+    const int x = GreatestPowerAmongOwnCreatures(state, controller);   // ONCE
+    int hit = 0;
+    if (x > 0)
+    {
+        for (Permanent& q : state.battlefield)
+        {
+            if (q.controller_index != controller || !(q.card.IsCreature() || q.is_animated)) { continue; }
+            q.temp_power_bonus += x;
+            q.temp_tough_bonus += x;
+            ++hit;
+        }
+    }
+    if (hit_out != nullptr) { *hit_out = hit; }
+    return x;
+}
+inline void ResolveTeamPumpGreatestPower(GameState& state, int controller, const std::string& src_name)
+{
+    int hit = 0;
+    const int x = TeamPumpGreatestPowerOnBoard(state, controller, &hit);
+    if (g_play_event_sink && !g_tap_speculating)
+    {
+        EmitPlayEvent(state.turn_number, "pump",
+                      src_name + ": X = " + std::to_string(x) + " -- " + std::to_string(hit)
+                      + " creature(s) get +" + std::to_string(x) + "/+" + std::to_string(x)
+                      + " and trample until end of turn");
+    }
+}
 // "When you cast this spell, take an extra turn after this one" (Emrakul): resolving the trigger.
 inline void ResolveCastTriggerExtraTurn(GameState& state, const std::string& src_name,
                                        int target_player = -1)

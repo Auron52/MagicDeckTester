@@ -816,6 +816,12 @@ bool EffectHandler::ResolveImpl(GameState& state, const StackEntry& entry, const
                     ResolveFinaleOfDevastation(state, entry.controller_index, def.params,
                                                entry.chosen_x.value_or(0), entry.tutor_target);
                 }
+                // Overwhelming Stampede: X read once at resolution, +X/+X to our creatures. Lockstep with
+                // TurnSolver::apply_one (the same resolver).
+                if (def.params.resolve_team_pump_greatest_power)
+                {
+                    ResolveTeamPumpGreatestPower(state, entry.controller_index, def.card.m_name.str());
+                }
                 if (def.params.tutor_to_battlefield_single)
                 {
                     // Natural Order: search ONE matching (type + colour) creature and put it onto

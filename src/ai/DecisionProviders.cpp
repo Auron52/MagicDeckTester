@@ -33911,6 +33911,7 @@ namespace
     const DonateProvider         g_donate;
     const BuybackProvider        g_buyback;
     const ShadesProvider         g_shades;
+    const GreenStompyProvider    g_green_stompy;
 }
 
 // Buyback's card names, interned ONCE per site (perf part 3, 2026-12-13): InternedName("literal") interns through the
@@ -39699,6 +39700,11 @@ const DecisionProvider& DetectDecisionProvider(const Decklist& deck)
     // (Gauntlet's and the doublers' land_tap_bonus) and `anti` (the tutors' tutor_to_hand), so it routes FIRST; the
     // signature is carried by no other deck, so the position is free.
     bool shades = false;
+    // Green Stompy (2026-12-20): Primalcrux's chroma (pt_equals_devotion_color), Overwhelming Stampede's
+    // resolution pump (resolve_team_pump_greatest_power), Indrik Stomphowler's mandatory searched destroy
+    // (etb_destroy_artifact_enchantment) -- three cards, all new params carried by no other deck. Must beat `hydras`
+    // (Primordial Hydra), `stompy` (Arbor Elf) and `melira_pod` (Kitchen Finks), so it routes FIRST.
+    bool green_stompy = false;
     bool modern_rw_burn = false;
     bool goblin = false, gift = false, fivec = false, mirrorwing = false, equipment = false;
     bool stompy = false;   // StompySurprise (elf ramp) -- routes to Generic BEFORE the anti check
@@ -40275,6 +40281,8 @@ const DecisionProvider& DetectDecisionProvider(const Decklist& deck)
             || p.destroy_opp_creatures_planeswalkers
             || (p.land_tap_bonus > 0 && p.land_tap_bonus_subtype == "Swamp"))
         { shades = true; }
+        if (!p.pt_equals_devotion_color.empty() || p.resolve_team_pump_greatest_power)
+        { green_stompy = true; }
 
         // SelesnyaLifegain -- NINE params across EIGHT different cards (Ageless Entity, Nykthos
         // Paragon x2, Accomplished Alchemist, Feed the Clan, Blighted Steppe, Wellwisher, Blossoming
@@ -40788,6 +40796,9 @@ const DecisionProvider& DetectDecisionProvider(const Decklist& deck)
     // (Misty Rainforest / Nature's Lore) and `goblin` (Eye of Ugin).
     // Shades: FIRST -- its signature is carried by no other deck (see the flag); it must beat `hydras` (Gauntlet of
     // Power's land_tap_bonus) and `anti` (the tutors).
+    // Green Stompy: FIRST -- its signature is carried by no other deck (see the flag); it must beat `hydras`
+    // (Primordial Hydra), `stompy` (Arbor Elf) and `melira_pod` (Kitchen Finks' persist).
+    if (green_stompy) { return g_green_stompy; }
     if (shades) { return g_shades; }
     if (triple_triad) { return g_triple_triad; } // before shared ramp/tutor signatures
     if (creatureless_burn) { return g_creatureless_burn; }
@@ -66503,6 +66514,21 @@ const char* HydrasProvider::CastOrderTierName(int rank) const
         default: break;
     }
     return rank >= kHydrasUnlisted ? "NOT IN THE HYDRAS ORDER: after every listed card, by name" : nullptr;
+}
+
+// ---- GreenStompyProvider (DecisionProviders.h) ------------------------------------------------------------------------
+int GreenStompyProvider::CastOrderRank(const GameState& s, const CardDefinition& def) const
+{
+    // Overwhelming Stampede after every creature and Aura of the same main (see the declaration). Param-gated.
+    if (def.params.resolve_team_pump_greatest_power) { return 24; }
+    return DeckProvider::CastOrderRank(s, def);
+}
+
+const char* GreenStompyProvider::CastOrderTierName(int rank) const
+{
+    if (rank == 24)
+    { return "TEAM PUMP (Overwhelming Stampede): after every creature and Aura, so X reads them (USER-owned default)"; }
+    return DeckProvider::CastOrderTierName(rank);
 }
 
 // ---- HydrasProvider: the cleanup-discard BUCKET policy (MTG_HYDRAS_BUCKET_DISCARD) -------------------------
