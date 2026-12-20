@@ -213,3 +213,6 @@ Ledger (full detail): `docs/design/analysis-Flicker.md`. Worktree `.claude/workt
   `build/scratch/flicker/p9/b1` (Slime A/B d3 b20 / d5 b40 + cache-pricing fleet off/on + inert d3 b0 + census), DONE
   marker `build/scratch/flicker/p9/b1/DONE`. Next: tables (`build/scratch/flicker/p9/gate_census.py` for the gate
   breakdown), d8 b0 on slower games, gate cuts.
+- 08:30 UTC 12-20: USER (verbatim): "3C: 8. It should be searched and then pruned as we have been working on. Otherwise these look good. 3D. I feel like we might be better off just fixing up some of these. I don't want too many deferrals that are like: "this was done wrong, but don't need to worry about it until later:." -> C accepted except 8 (perf 9: tier order replaces MV order, window + playout);
+  D to be FIXED: 21+22 -> Panharmonicon agent (worktree flicker-panh), 12/13/19 -> follow-up rules agent after it. E open.
+

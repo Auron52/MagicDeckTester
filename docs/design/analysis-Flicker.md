@@ -1522,7 +1522,17 @@ USER 2026-12-20, verbatim: "1. For the cache fix I agree that we should leave it
   be made impossible to run past: the situation is detected the moment it can arise and the run stops (no warning that
   lets play continue). USER prefers implementing where that detection cannot be made airtight.
 
-Still awaiting sign-off: 3, 8-13, 15, 16, 19, 21-23 (groups C-E; 23a to be measured in Flicker first).
+USER 2026-12-20 (second answer), verbatim: "3C: 8. It should be searched and then pruned as we have been working on. Otherwise these look good. 3D. I feel like we might be better off just fixing up some of these. I don't want too many deferrals that are like: "this was done wrong, but don't need to worry about it until later:."
+- **Group C ACCEPTED except item 8:** items 3, 9, 10, 11, 15, 16 approved. **Item 8** (end-step blink default order,
+  MV-descending): replace the fixed order with the searched-then-pruned dominance tiers built in perf passes 6-8, for
+  both the in-window branch order and the beyond-horizon playout front (perf 9 agent).
+- **Group D NOT deferred -- fix them:** 12 (blinked Aura/Equipment stays attached; Lens imprint of an animated land skips
+  the exile watcher; game-log JSON omits END-step actions), 13 (viewer asks end-step targets at resolution instead of
+  stack time), 19 (Venser exiling an Athreos-countered permanent skips ResolveAthreosExile), 21 (Channeler/Panharmonicon
+  instances choose one after another instead of at stack time), 22 (a Channeler trigger whose source left is dropped).
+  21 + 22 go to the Panharmonicon agent (same trigger mechanics as item 5); 12, 13, 19 to a follow-up rules agent.
+
+Still awaiting sign-off: 23 (group E; 23a to be measured in Flicker first, 23b recommended accept).
 
 USER 2026-12-19 on the Bird "visible clock" prune (item 24's follow-up), verbatim: "Yeah, I think we should only bother
 if there is a cost to cut. I will say that in real play I almost always use draw, hence why I mentioned the prune in the
