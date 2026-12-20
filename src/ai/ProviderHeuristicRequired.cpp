@@ -73,10 +73,11 @@ const std::vector<RequiredHeuristicSpec>& RequiredHeuristicRegistry()
           &CarriesTutorToBattlefield },
         { RequiredHeuristic::HedronMillTarget, "landfall_mill_target_player",
           "\"target player mills\" on each landfall trigger -- self or opponent, per trigger",
-          "no periodic target policy (HedronMillTargetPolicyPeriod 0): the engine's own target handling (every holder "
-          "has a policy)",
+          "SEARCHED: a periodic self/opponent axis (kHedronSearchedPeriod 8) -- but the ROOT provider's default "
+          "policy prunes it to the opponent on every trigger (HedronMillTargetPolicyPeriod 0), so no deck needs its "
+          "own (USER 2026-12-20)",
           "DecisionProvider::HedronMillTargetPolicyPeriod, then ImplementsRequiredHeuristic(HedronMillTarget)",
-          &CarriesHedronTarget },
+          &CarriesHedronTarget, /*root_default=*/true },
         { RequiredHeuristic::RevivePick, "ltb_return_creatures",
           "\"return up to N target creature cards from your graveyard to the battlefield\" -- WHICH cards",
           "the deck-agnostic resolution ranking (printed mana value descending; no searched axis yet -- OWED, every "
@@ -104,7 +105,7 @@ std::vector<std::string> RequiredHeuristicGaps(const Decklist& deck, const Decis
             if (d == nullptr) { continue; }
             for (const RequiredHeuristicSpec& r : RequiredHeuristicRegistry())
             {
-                if (!r.carried_by(d->params) || prov.ImplementsRequiredHeuristic(r.id)) { continue; }
+                if (!r.carried_by(d->params) || r.root_default || prov.ImplementsRequiredHeuristic(r.id)) { continue; }
                 const std::string name = d->card.m_name.str();
                 if (!seen.insert({ static_cast<int>(r.id), name }).second) { continue; }
                 out.push_back(name + " [" + r.param + "]: " + r.what + ". Running: " + r.fallback + ". Implement: "
@@ -132,7 +133,7 @@ std::string RequiredHeuristicMessage(const std::vector<std::string>& gaps, const
 
 bool RequiredHeuristicPolicyLive(const DecisionProvider& prov, RequiredHeuristic h)
 {
-    if (!prov.ImplementsRequiredHeuristic(h)) { return false; }
+    if (!prov.ImplementsRequiredHeuristic(h) && !RequiredHeuristicSpecOf(h).root_default) { return false; }
     static const bool lifted = DecisionUnpruned() || DecisionUnpruned(UnprunedGate::HeuristicRequired);
     return !lifted;
 }

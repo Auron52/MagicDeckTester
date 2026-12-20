@@ -47,6 +47,10 @@ struct RequiredHeuristicSpec
     const char*       fallback;  // what the ENGINE does for a deck with no policy (the searched default, or what is owed)
     const char*       hook;      // the provider hook(s) a deck implements
     bool (*carried_by)(const CardParams&);
+    // The ROOT provider carries a default policy for this decision, so a deck without its own is NOT a gap (no RED
+    // FLAG) and RequiredHeuristicPolicyLive is true for it unless lifted for measurement. The engine still SEARCHES
+    // the decision; the root policy prunes it. HedronMillTarget (USER 2026-12-20).
+    bool root_default = false;
 };
 
 // Every registered decision. Adding one is a USER decision (docs/design/provider-heuristic-required.md).

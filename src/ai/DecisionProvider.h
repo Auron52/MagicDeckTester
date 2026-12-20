@@ -270,9 +270,16 @@ public:
     // mentioned are both unacceptable for normal usage"). The root / generic answer is false. A provider answers true
     // only for a policy it really implements in the named hook.
     virtual bool ImplementsRequiredHeuristic(RequiredHeuristic h) const { (void)h; return false; }
-    // A deck-specific searched periodic target sequence for Hedron Crab. Zero
-    // means no narrowing policy has been supplied; the solver must not silently
-    // use a bounded sequence for such a deck.
+    // Hedron Crab's "target player mills three": the provider's PRUNE of the engine's searched self/opponent axis.
+    // The engine searches the target (HedronMillTargetPeriod below: a periodic axis of kHedronSearchedPeriod when no
+    // policy is in force); the provider only restricts it. Period P (1..8) = every self/opponent sequence over a
+    // cycle of P triggers (Mill: 4). 0 = THE ROOT DEFAULT POLICY: every trigger mills the opponent, no axis.
+    // USER 2026-12-20: "it being searched is correct in the engine. Only the provider should prune this", and "we
+    // should probably have a default provider implementation for this case as we don't want to have to define it in
+    // each deck." Opponent is dominant in a goldfish while nothing in the deck reads its own graveyard or library
+    // order: milling the goldfish opponent costs nothing, milling yourself loses cards. It STOPS being dominant for a
+    // self-mill / graveyard deck (Gods-style payoffs), with known junk on top of the library (after a scry or
+    // surveil), and in 1v1 against an opponent whose graveyard is a resource. Such a deck overrides this.
     virtual int HedronMillTargetPolicyPeriod() const { return 0; }
     // A deck provider may fold Hedron policies for a plan proven to cause no
     // landfall before the scoped policy expires. The solver proves that narrow
@@ -6068,6 +6075,18 @@ public:
     }
 
 };
+
+// The Hedron Crab target period IN FORCE (the solver's axis and the resolution site read this one function, so they
+// agree): the provider's policy (HedronMillTargetPolicyPeriod; the root default 0 = opponent always), or the engine's
+// SEARCHED default when the policy is lifted for measurement (MTG_UNPRUNED / MTG_UNPRUNE=heuristicrequired).
+// kHedronSearchedPeriod = 8 is the axis representation's limit: every target sequence over 8 triggers, periodic
+// beyond (the same representation as Mill's 4).
+inline constexpr int kHedronSearchedPeriod = 8;
+inline int HedronMillTargetPeriod(const DecisionProvider& prov)
+{
+    return RequiredHeuristicPolicyLive(prov, RequiredHeuristic::HedronMillTarget)
+         ? prov.HedronMillTargetPolicyPeriod() : kHedronSearchedPeriod;
+}
 
 // ---------------------------------------------------------------------------------------------------
 // Payoff / ETB-value ordering primitive (shared, deck-agnostic). Given a multiset of card NAMES that

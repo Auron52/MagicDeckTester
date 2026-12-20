@@ -117,6 +117,23 @@ TEST_CASE("provider-required: a gap is a RED FLAG naming everything, never a ref
     CHECK(RequiredHeuristicGaps(PhDeck(false, false, "Acclaimed Contender"), PhGeneric()).size() == 1);
 }
 
+TEST_CASE("provider-required: Hedron Crab's ROOT default policy -- no RED FLAG, opponent always; the engine searches")
+{
+    // USER 2026-12-20: "it being searched is correct in the engine. Only the provider should prune this", and "we
+    // should probably have a default provider implementation for this case as we don't want to have to define it in
+    // each deck."
+    for (const RequiredHeuristicSpec& r : RequiredHeuristicRegistry())
+    { CHECK(r.root_default == (r.id == RequiredHeuristic::HedronMillTarget)); }
+    CHECK(RequiredHeuristicGaps(PhDeck(false, false, "Hedron Crab"), PhGeneric()).empty());
+    // The root's policy (period 0: opponent on every trigger, no axis) and Mill's (period 4) are in force unless
+    // lifted for measurement (MTG_UNPRUNED / MTG_UNPRUNE=heuristicrequired), when both get the engine's searched
+    // default.
+    const bool live = RequiredHeuristicPolicyLive(PhGeneric(), RequiredHeuristic::HedronMillTarget);
+    CHECK(live == RequiredHeuristicPolicyLive(MillProvider(), RequiredHeuristic::HedronMillTarget));
+    CHECK(HedronMillTargetPeriod(PhGeneric()) == (live ? 0 : kHedronSearchedPeriod));
+    CHECK(HedronMillTargetPeriod(MillProvider()) == (live ? 4 : kHedronSearchedPeriod));
+}
+
 TEST_CASE("provider-required: a sideboard (wish) Gorger counts too")
 {
     CHECK(RequiredHeuristicGaps(PhDeck(false, true), PhGeneric()).size() == 1);
