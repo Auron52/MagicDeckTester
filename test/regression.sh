@@ -733,6 +733,22 @@ if [ ${#MODES[@]} -eq 1 ] && { [ "${MODES[0]}" = overnight ] || [ "$RESUME_BATCH
 fi
 ( echo $BASHPID > "$SIDE_DIR/batch.pid"; MTG_JOBSERVER="$JS_FIFO" exec "$BIN" --batch "$MANIFEST" --threads "$THREADS" --game-log-dir "$BDIR/wins" "${BATCH_RESUME[@]}" ) \
     2>"$BDIR/batch.err" | tee "$BDIR/batch.log" "$BATCH_BACKUP"
+BATCH_RC=${PIPESTATUS[0]}
+# A batch that DIED (MTG_RSS_CAP_GB's watchdog exits 137; any signal is >= 128) never hands back the
+# jobserver tokens it held, so a side stage still drawing from the FIFO would block forever and the
+# tier would hang, holding any lock its caller took (2026-12-19: Triple Triad cost probes tripped the
+# cap at 32, 16 and 8 workers and hung at `wait "$SCEN_PID"` each time). Nothing such a tier measured
+# can be accepted, so stop the side stages and fail the tier now. A scenario FAIL kills the batch on
+# purpose (above) and is reported by scen_abort, so leave that path alone.
+if [ -n "$JS_FIFO" ] && [ "$BATCH_RC" -ge 128 ] \
+   && ! { _src=$(cat "$SIDE_DIR/scen.rc" 2>/dev/null); [ -n "$_src" ] && [ "$_src" != 0 ]; }; then
+  _kill_tree() { local c; for c in $(pgrep -P "$1" 2>/dev/null); do _kill_tree "$c"; done; kill "$1" 2>/dev/null; }
+  for _sp in "${SCEN_PID:-}" "${VPC_PID:-}" "${SUB_PID:-}"; do [ -n "$_sp" ] && _kill_tree "$_sp"; done
+  wait 2>/dev/null
+  echo "ERROR: the game batch died (rc=$BATCH_RC$([ "$BATCH_RC" = 137 ] && echo ', the MTG_RSS_CAP_GB watchdog'));" \
+       "stopped the concurrent side stages instead of waiting on tokens it never returned. See $BDIR/batch.err." >&2
+  exit 3
+fi
 if ! cmp -s "$BDIR/batch.log" "$BATCH_BACKUP"; then
   cp "$BATCH_BACKUP" "$BDIR/batch.log"
   echo "Restored $BDIR/batch.log from the independent batch stream" >&2
