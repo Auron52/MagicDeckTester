@@ -13,6 +13,7 @@
 // as before; the later packages fill the classes. Each instance is constructed with its side's OpponentProfile at duel
 // setup and is immutable, process-lifetime and shared between threads (duelprov::SelectDuelProvider interns them).
 #include "../DecisionProviders.h"
+#include "../DuelDefenderModel.h"
 #include "../../core/DuelHooks.h"
 #include "DuelProviders.h"
 #include "DuelResponse.h"
@@ -164,6 +165,19 @@ public:
     // (MTG_GREEDY_LETHAL_STOP, TurnSolver Solve host), which does not read this hook. This supersedes the per-deck
     // copy in wip/duel-wp18b's StompyDuel.h (same override), which integration may drop.
     bool UseLethalShortCircuit() const override { return false; }
+
+    // DUEL REVIEW SET 1 WP-A (merfolk audit F2b / G6; MTG_DUEL_HEX_TAX_ORDER, DEFAULT OFF until its A/B): a plan that taps
+    // out into the other side's public Vodalian Hexcatcher -- a counterable noncreature spell with no {1} left for the
+    // tax -- is tried AFTER its peers. The own-turn search already PREDICTS the counter (GameState::duel_hex_search), but
+    // among lines tied on the win turn the first scanned wins, and the static move order put the tap-out first (e173 r4:
+    // Wild Growth + Opalescence, Opalescence countered, over Wild Growth alone). ORDER only: nothing is removed, a
+    // strictly better line still wins its pass. The deck's own back tier keeps priority.
+    bool PlanMoveOrderBack(const GameState& s, const std::vector<Action>& cands, const std::vector<int>& sel,
+                           bool projected_lethal) const override
+    {
+        if (Base::PlanMoveOrderBack(s, cands, sel, projected_lethal)) { return true; }
+        return !projected_lethal && dueldef::TapsOutIntoHexTax(s, cands, sel);
+    }
 
     // WP10c (R2-14): THE OPPONENTS' RESPONSE MENUS, card-driven (OpponentResponses.h: Aether Vial / Soulstoke puts,
     // instant burn, Pyrohemia and Grim Lavamancer). Deck-independent, so every duel deck holding one of those cards uses

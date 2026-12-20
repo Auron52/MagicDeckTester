@@ -155,6 +155,7 @@ add_library(mtg-core STATIC
     src/ai/LandPlay.cpp
     src/ai/Combat.cpp
     src/ai/Blocking.cpp
+    src/ai/DuelDefenderModel.cpp
     src/ai/KeepModel.cpp
     src/runner/GoldFishRunner.cpp
     src/runner/BatchRunner.cpp
@@ -452,6 +453,7 @@ add_executable(mtg-test
     test/unit/test_duel_wp7.cpp
     test/unit/test_duel_wp8.cpp
     test/unit/test_duel_wp9.cpp
+    test/unit/test_duel_wpa.cpp
     test/unit/test_duel_wp10a.cpp
     test/unit/test_duel_human.cpp
     test/unit/test_duel_wp10b.cpp

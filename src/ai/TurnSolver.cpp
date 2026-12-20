@@ -8,6 +8,7 @@
 #include "../core/MemBudget.h"
 #include "../core/RouteTape.h"
 #include "TurnSolver.h"
+#include "DuelDefenderModel.h"   // duel review set 1 WP-A: the defender's public Wave in the rollout combat
 #include "EscStats.h"               // per-thread escalation taken/discarded tallies (diagnostic)
 #include "ContPinScope.h"
 #include "ManaPayment.h"
@@ -86973,6 +86974,14 @@ static void SimulateOneCombatAfterTitan(GameState& state, int active, std::vecto
     // Bloodline Keeper's IN-COMBAT transform (Vampires B). Mirrors GameEngine::CombatPhase (lockstep,
     // ONE shared helper, same position: after every attack trigger, before any power read).
     ApplyCombatTransforms(state, active, atk_idx);
+
+    // DUEL (review set 1 WP-A; ai/DuelDefenderModel.h): the DEFENDING side's public Parallax Wave answers here, after
+    // the declaration and its triggers and before anything else reads power -- the defender's after-attackers window.
+    // SEARCH AND ROLLOUT ONLY, by design (GameState::duel_hex_search's precedent): the executor's real combat meets the
+    // real Wave in that window and re-plans. Every this-turn-kill verification (FSLineWinBody's kill exits,
+    // LethalCutKillIsReal) runs this combat, so a kill is reported only when it survives the defender's visible answer.
+    // Inert outside a duel side's state, and with no fade-exile projection on the other side.
+    if (state.duel_hex_search && !atk_idx.empty()) { (void)dueldef::ApplyDefenderAttackerExile(state, atk_idx, declared_n); }
 
     // Exalted (Ignoble Hierarch): +1/+1 per Exalted ability to a creature attacking ALONE.
     int exalted_bonus = ExaltedBonusForCombat(state, atk_idx, declared_n, exalted_at_declare);   // CR 506.5
