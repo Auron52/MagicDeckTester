@@ -942,6 +942,12 @@ The pooled batch wall fell 767 -> 563 s with the cut OFF, which is the two exact
 upkeep menu). With the cut on it was 586 s. The per-game ms sums are 4.40M (on2), 3.41M (cut off) and 3.67M (cut on);
 that difference is pooled-batch timing noise, since units only fall. Payer-off arm with the cut: 771 -> 571 s.
 
+**After the rebase onto 51bd617fd** (batch 3: the tail agent's exact cuts, with the upkeep-menu change re-applied over
+its drawn-response runner): both 64-game arms are unit-identical to the pre-rebase cut-on arms (64/64 each; batch
+wall 534 s on, 505 s off). gi35 (both arms) and gi103 (both arms) are unit-identical too. gi103 on now takes 1,315 user s (1,855 before the
+rebase); the batch-3 cuts account for that. mtg-test passes 5311/5311 with the
+cut on and with `MTG_FS_OVERRUN_CUT=0`.
+
 gi103's on-arm cost is not an overrun scan. Its T6 window (7.18M game-work units against 55k decision units, 922 s)
 is unchanged. Units move a little even on gi35's on arm and gi103's off arm. Overruns also fire inside nested passes (gi35 off T6:
 52,219 to 51,947 units), where the loop used to run on to the end of its list. The cost left at gi35 T8 is unpriced:
