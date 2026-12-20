@@ -696,6 +696,71 @@ resolution: target x entry x shock pay. Provider rules to build from the USER's 
 with a known library top a shuffle would destroy; target order = Forests first (2), then the colour of the
 first likely drop (Triple Triad: red, picking up white when a land offers both), blue rarely early.
 
+## Mana taps into the payer (2026-12-20, branch `wip/triple-mana-payer-20261220`, scratch `build/scratch/claude-triple-mana/`)
+
+USER: "In general, my rule is that we should not be branching on mana. Handling any complexity this brings is the
+mana solver's job."
+
+**Re-census first** (shared head 5984ba1fa, MTG_PREP_PLY on; 32 games, seed 2215001, d5 b20 T8, 32 threads,
+MTG_PREP_CENSUS=1): Mana = 4,618,347 of 8,757,070 preparation children (53%), zero endpoints. Aura'd Forests were
+NOT the cause: they were already bankable (`CanBankNativePreparationLand`). The earlier cut for this item
+(bf76fc68f/6308d5139 + 61fa81e0d, 2026-12-18, entry below) had never reached the shared branch; it is cherry-picked
+here (092fd5ef0, 1857cef11): counter-cost lands (Vivid, Remote Farm), lands beside an OPPOSING filter/Omnath, a sole
+{C} or multi-unit face, goldfish Forbidden Orchard, and Fertile Ground's any-colour extra become payer-owned.
+
+**What remained, per source** (new census rows `MANA -> <name>`, flag on, 32 games): City of Brass (an opponent's,
+played through Triad) 2,550,775 of 2,553,282 (99.9%); Ornithopter of Paradise 2.4k, Snow-Covered Island 62, Fiery
+Islet 16, Secluded Courtyard 4. City was refused because every tap pings us. c456bfbef: in the payer-owned MENU
+test (never a bank) a land whose every tap deals the same damage is the payer's (`TapForCostShared` taps it and
+takes the ping when it spends the mana), EXCEPT while a spell or ability whose source destroys our own permanents is
+on the stack (`NativePreparationOwnDestroyPending`, Terastodon): the drain does not bank it, so "one more mana for
+one life" stays a searched choice there. Exact in outcome space under the model the native bank already uses (the
+drain is its only destruction window; no UntapLand reaches the autonomous stack): an unspent preparation tap of
+City only loses life.
+
+All of it is behind `MTG_TRIAD_PREP_LAND_PAYER` (DEFAULT ON; =0 restores every earlier refusal; fd079281a). The =0
+arm reproduces the shared head game for game (32/32 identical). Human/literal play keeps every tap. mtg-test
+5310/5310 with the flag on and with =0 (new tests: Aura'd Forest under a red Utopia Sprawl leaves the menu and the
+payer pays {R}{G} from it but not {R}{R}; City of Brass off the menu, back on with Terastodon on the stack, payer
+takes the ping).
+
+**64 games, seed 2215001** (same binary c456bfbef, arm off = `MTG_TRIAD_PREP_LAND_PAYER=0`):
+
+| arm | avg win turn | unwon | wall | peak RSS | prep children | Mana children | units |
+|---|---|---|---|---|---|---|---|
+| off | 5.3125 | 3 | 771 s | 16.24 GB | 9,434,833 | 4,633,711 | 30.0M |
+| on | 5.2344 | 2 | 767 s | 16.68 GB | 5,165,467 | 3,993 | 24.6M |
+
+3 games differ, all better (gi3 7 -> 5, gi19 6 -> 5, gi63 unwon -> 7). Wall is gi21 in both arms (identical
+6.02M units, ~766 s): untouched by this cut. One game is slower in wall: gi19 50 s -> 113 s (units 282k -> 76k,
+T6 -> T5); recovery check below.
+
+**Held-out A/B** (seed 2216001, 192 games in 3 chunks of 64, each arm alone under heavy.lock, same binary and
+recipe; `build/scratch/claude-triple-mana/heldout/`, `heldagg.py`):
+
+| arm | avg win turn | unwon | sum of chunk walls | peak RSS c0 / c1 / c2 | units | prep children |
+|---|---|---|---|---|---|---|
+| off | 5.5990 | 8 | 2131 s (1030 / 552 / 549) | 15.45 / 12.89 / 8.89 GB | 143.9M | 19.59M |
+| on | 5.5573 | 5 | 4420 s (1572 / 2300 / 548) | 14.40 / 13.62 / 8.79 GB | 154.2M | 18.82M |
+
+8 games differ: 7 better (gi3 8->7, gi14 8->7, gi15 unwon->6, gi19 5->4, gi53 unwon->8, gi69 unwon->8, gi153 5->4),
+1 worse (gi164 5->6); net -8 turns. Quality bar met. WALL IS NOT: the sum doubles, all from tails. Slower games
+(game ms off -> on, units): gi103 228 -> 2297 s (3.1M -> 15.3M, T8 both), gi3 1029 -> 1571 s (T8 -> T7), gi13
+119 -> 407 s, gi4 148 -> 389 s (units 3.0M -> 0.36M), gi69 46 -> 188 s, gi87 28 -> 107 s, gi119, gi136, gi165.
+Single-game census of gi87 (one thread; unwon both arms): off 300 preparation children (Pass only), 26k ply units;
+on 32,885 children (TutorResolve 17k, Spell 4k), 6.49M ply units. The trajectory changes (different board, tutors
+live in later windows), so the extra cost is the new game's, not payer overhead per node. Not yet root-caused: why
+the on arm's line costs 5-10x in gi103 / gi87, and gi4's ms-per-unit jump (3.0M -> 0.36M units but 2.6x the ms).
+
+Recovery (single game, lane, one thread): 64-game gi19 at d8 b0: on wins T5 (108 s); off still running after
+1 h 50 min. Held-out gi4 / gi13 / gi87 at d8 b0 queued on the lane (`rec/trace`); gi3, gi103, gi164 (the worse game)
+not yet run.
+
+Status: NOT ready to land. Quality is better (net -8 held-out, -5 on the 64), Mana branching is gone (99.9%),
+peak RSS is flat, but held-out wall doubled on two tail games and the recovery checks are incomplete. Remaining
+zero-endpoint menu in the census: Spell (991,738 children in the 64-game on arm, 19% of preparation children;
+Spell is never an endpoint's last choice); TutorResolve 1.16M children has 142k endpoints.
+
 ## State / next (2026-12-18 ~11:30 UTC)
 
 * [x] Census build + 32-worker census runs; (B) tutor data above.
@@ -743,7 +808,7 @@ first likely drop (Triple Triad: red, picking up white when a land offers both),
 
   The tutor prunes buy 0.33 turns over notutor; the Elf payer + intern fix buy most of the rest. Slowest
   games (all): gi21 767 s (8.1M units), gi10 647 s, gi6 357 s. Peak RSS is the concern (17.1 GB, host 23 GB).
-* [x] Mana-choice cut (wip/triple-aura-payer-20261218). MEASURED (temporary per-source census, 64 g, seed 2215001,
+* [x] Mana-choice cut (wip/triple-aura-payer-20261218; never reached the shared branch; carried onto wip/triple-mana-payer-20261220 on 2026-12-20, see "Mana taps into the payer" above). MEASURED (temporary per-source census, 64 g, seed 2215001,
   d5 b20 T8): the 2.04M Mana children were NOT Aura'd Forests (locked Sprawl / Overgrowth hosts were already
   bankable): Vivid Creek (an opponent land played through Triad; charge-counter faces) 2,004,250 = 98%, all on one
   board shape (Emrakul on the stack, main 1); then lands refused because an OPPONENT's filter (Ferrous Lake) was on
