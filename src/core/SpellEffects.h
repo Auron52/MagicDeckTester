@@ -66405,6 +66405,31 @@ inline std::string RemovalSelfTargetFoldKey(const GameState& s, const Permanent&
     return k;
 }
 
+// THE TARGET IDENTITY FOLD of a single-target removal / bounce / tuck / steal (2026-12-20, the plan-signature target
+// keys #BN / #TK / #MR / #EP in TurnSolver). Two permanents with equal keys are interchangeable AS THE TARGET:
+// bouncing, tucking, destroying or stealing either leaves the same position up to which copy number survives. The
+// key is the controller plus RemovalSelfTargetFoldKey (owner -- a bounce or tuck goes to the OWNER --, every
+// per-permanent field incl. fade / time counters, damage, what it wears by content, what it is attached to, any
+// reference to it), plus FAIL-CLOSED uniqueness for a permanent holding a card in a LINKED exile (Oblivion Ring /
+// Parallax Wave / a duel projection of one, Skyclave Apparition, a champion): its leave returns or spends that card,
+// so two such holders never fold (the held card is part of the identity and this key does not name it).
+inline std::string TargetIdentityFoldKey(const GameState& s, const Permanent& p)
+{
+    std::string k = std::to_string(p.controller_index);
+    k += '#';
+    k += RemovalSelfTargetFoldKey(s, p);
+    const int num = p.card.m_number;
+    for (const Card& c : s.exile)
+    {
+        if ((CardIsExileUntilLeaves(c) && ExileUntilLeavesSource(c) == num)
+            || (CardIsSkyclaveExile(c) && SkyclaveExileSource(c) == num)
+            || (CardIsChampionExile(c) && ChampionExileSource(c) == num)
+            || (IsMerfolkChampionExile(c) && MerfolkChampionSource(c) == num))
+        { k += "|lx#"; k += std::to_string(num); break; }
+    }
+    return k;
+}
+
 // SIN'S HARVEST SUBSETS -- the searched list AppendSubdecisionAxes' harvest fan offers at Sin's entry, as
 // "@H<n>,<n>" pins ("@H" = remove nothing). EVERY subset of the candidates, with ONE sound identity fold:
 // candidates whose RemovalSelfTargetFoldKey (every per-permanent field, attachments, references) and

@@ -151,6 +151,21 @@ struct SideConfig
     HumanSide* human = nullptr;
 };
 
+// ONE SIDE'S PER-JOB LEVERS for a scope on THIS thread (SideConfig::flags -> heurarm::t_arm), restoring the previous
+// ones on exit. A null config changes nothing. Used where code DECIDING FOR a side runs on the OTHER side's thread:
+// the in-process window menu (BuildWindowMenu) is built on the active side's thread for the responder, while the
+// split builds it in the responder's own process; without the swap a per-side lever (an arm's "b_flags") read the
+// ACTIVE side's value there (logs/duel/threat-tiers/e1-merfolk-flips.md section 0, place 3; fix 3).
+struct ScopedSideFlags
+{
+    heurarm::Arm saved;
+    explicit ScopedSideFlags(const SideConfig* c) : saved(heurarm::t_arm)
+    { if (c != nullptr) { heurarm::t_arm = c->flags; } }
+    ~ScopedSideFlags() { heurarm::t_arm = saved; }
+    ScopedSideFlags(const ScopedSideFlags&) = delete;
+    ScopedSideFlags& operator=(const ScopedSideFlags&) = delete;
+};
+
 struct DuelConfig
 {
     SideConfig a, b;

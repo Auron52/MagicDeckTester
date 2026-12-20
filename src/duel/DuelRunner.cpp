@@ -2061,6 +2061,11 @@ void BuildWindowMenu(RespCtx& r, const GameState& s, const duelhook::PrioritySit
     // responder's copy's draws (a Brainstorm the menu sized up): the split, building the menu in the responder's
     // process on a scratch, never logged them, so the two digests differed with identical play.
     RevealLogPause pause;
+    // The menu is the RESPONDER's decision, so it reads the responder's per-job levers (fix 3, 2026-12-20). In-process
+    // this runs on the ACTIVE side's thread (whose heurarm::t_arm is the active side's); the split's `window` request
+    // runs it on the responder's own thread, where this swap is a no-op. So in-process and split agree, and a side-only
+    // lever (a "b_flags" arm) reaches only its own side's menus.
+    const ScopedSideFlags responder_levers(r.y_cfg);
     own = *r.owner;
     (void)ApplyResponses(own, r, [&r](const GameState& g, const std::vector<int>& c) { return FovPitch(r, g, c); });
     duelresp::MenuCtx mc;

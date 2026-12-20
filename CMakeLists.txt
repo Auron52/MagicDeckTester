@@ -444,6 +444,7 @@ add_executable(mtg-test
     test/unit/test_duel_wp16.cpp
     test/unit/test_duel_wp18b.cpp
     test/unit/test_duel_wp19e.cpp
+    test/unit/test_plansig_target_keys.cpp
     test/unit/test_duel_wp20.cpp
     test/unit/test_duel_fetch.cpp
     test/unit/test_duel_wp22.cpp
