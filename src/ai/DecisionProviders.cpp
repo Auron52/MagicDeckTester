@@ -66593,46 +66593,219 @@ int GreenStompyProvider::ActivationOrderRankForAction(const GameState& s, const 
     return DeckProvider::ActivationOrderRankForAction(s, d, a);
 }
 
+// ---- Green Stompy's Indrik destroy ORDER (USER ruling 2026-12-20) ------------------------------------------------------
+// USER, verbatim: "For indrik your idea seems reasonable exvept that I would always drop Exploration first since we
+// already have 5 mana and the curve tops out at 6 and ideally we would also calculate the cost of hitting the greaves. It
+// is quite likely that the land aura should go first if we are near winning or have significant excess mana."
+// The order (see the declaration) reads one small census of board and hand, built at most once per call and only when a
+// land Aura or an Equipment of ours is among the classes (the only rungs that price anything).
+namespace
+{
+// A non-creature's "impact" when a lost mana makes it uncastable next turn (Garruk, Overwhelming Stampede, Rancor...):
+// a constant, on the power scale the creature impacts use. PROVISIONAL, USER-owned like the order itself.
+constexpr int kGsNonCreatureImpact = 3;
+
+struct GsHandCast
+{
+    int  mv       = 0;
+    int  impact   = 0;      // a creature's live entry power (printed + ProjectedEntryCdaPower), else the constant
+    bool creature = false;
+    bool x_body   = false;  // enters_with_x_plus_counters (Primordial Hydra): its MV is a floor, its power the leftover
+};
+
+struct GsIndrikCensus
+{
+    int mana_next    = 0;   // mana available next turn: every source's yield (land Auras included) + land drops from hand
+    int opp_life     = 0;
+    int attack_dmg   = 0;   // our next attack on this board (CombatPowerOf: CDA, Rancor, lords), plus the entering Indrik
+    int haste_equips = 0;   // our haste-granting Equipment on the battlefield
+    std::vector<const CardDefinition*> chroma;   // our devotion-CDA creatures (a destroyed Aura's pips shrink them)
+    std::vector<GsHandCast>            hand;     // nonland hand cards, minus the Indrik being cast
+};
+
+GsIndrikCensus GsIndrikTakeCensus(const GameState& s, int controller)
+{
+    GsIndrikCensus c;
+    CardDatabase& db = CardDatabase::Instance();
+    const Player& me = s.players[static_cast<std::size_t>(controller)];
+    c.opp_life = s.players[static_cast<std::size_t>(1 - controller)].life;
+    bool indrik_entered = false;
+    int  static_drops   = 0;
+    for (const Permanent& q : s.battlefield)
+    {
+        if (q.controller_index != controller || q.def_absent) { continue; }
+        const CardDefinition* d = db.LookupCached(q.card);
+        if (d == nullptr) { continue; }
+        const CardParams& p = d->params;
+        if (p.etb_destroy_artifact_enchantment && q.entered_this_turn) { indrik_entered = true; }
+        if (p.is_equipment && p.equip_grants_haste) { ++c.haste_equips; }
+        static_drops += std::max(0, p.static_extra_land_drops);
+        // Every source untaps next turn; a land's yield carries its land Auras (PermanentManaYield).
+        const bool src = d->card.IsLand() || (p.mana_rock && !d->card.IsCreature())
+                      || (q.card.IsCreature() && d->tmpl == CardTemplate::ManaDork);
+        if (src) { c.mana_next += std::max(0, PermanentManaYield(s, q, *d)); }
+        if ((q.card.IsCreature() || q.is_animated) && !q.HasKeyword(Keyword::Defender))
+        {
+            c.attack_dmg += std::max(0, CombatPowerOf(q, s)) * (CreatureHasDoubleStrike(q, s) ? 2 : 1);
+            if (!p.pt_equals_devotion_color.empty()) { c.chroma.push_back(d); }
+        }
+    }
+    int  lands_in_hand = 0;
+    bool cast_seen     = indrik_entered;
+    for (const Card& h : me.hand)   // a hand card may be a name-only placeholder: read its definition
+    {
+        const CardDefinition* d = db.LookupCached(h);
+        if (d == nullptr) { continue; }
+        if (d->card.IsLand()) { ++lands_in_hand; continue; }
+        if (!cast_seen && d->card.IsCreature() && d->params.etb_destroy_artifact_enchantment)
+        {
+            // The emission state still holds the Indrik being cast: it attacks next turn and is no hand demand. The
+            // resolution state has it on the battlefield (entered this turn), counted above -- so both rank alike.
+            cast_seen = true;
+            c.attack_dmg += std::max(0, d->card.m_power.value_or(0) + ProjectedEntryCdaPower(*d, s, controller));
+            continue;
+        }
+        GsHandCast hc;
+        hc.mv       = d->card.m_mana_cost.ManaValue();
+        hc.creature = d->card.IsCreature();
+        hc.x_body   = hc.creature && d->params.enters_with_x_plus_counters;
+        hc.impact   = hc.creature ? std::max(0, d->card.m_power.value_or(0) + ProjectedEntryCdaPower(*d, s, controller))
+                                  : kGsNonCreatureImpact;
+        c.hand.push_back(hc);
+    }
+    // Land drops: what is left this turn plus next turn's (1 + Exploration's static drops).
+    const int drops = std::max(0, me.LandDropsAvailable() - me.lands_played_this_turn) + 1 + static_drops;
+    c.mana_next += std::min(lands_in_hand, drops);
+    return c;
+}
+
+// The highest mana value among hand cards castable with `mana` (an X body excluded: its MV is only a floor), and that
+// card's impact (ties: the larger impact). 0 / 0 when nothing is castable.
+int GsTopCastableMv(const GsIndrikCensus& c, int mana, int* impact)
+{
+    int mv = 0, imp = 0;
+    for (const GsHandCast& h : c.hand)
+    {
+        if (h.x_body || h.mv > mana) { continue; }
+        if (h.mv > mv || (h.mv == mv && h.impact > imp)) { mv = h.mv; imp = h.impact; }
+    }
+    if (impact != nullptr) { *impact = imp; }
+    return mv;
+}
+
+// Lightning Greaves' cost: the haste damage lost -- the most power of hand creatures castable next turn within the mana
+// we will have (a 0/1 knapsack over mana value; an X body takes the mana the others leave, X = the rest).
+int GsHasteLoss(const GsIndrikCensus& c)
+{
+    const int m_max = std::max(0, c.mana_next);
+    std::vector<int> best(static_cast<std::size_t>(m_max) + 1, 0);   // best[m]: max power at total MV <= m
+    for (const GsHandCast& h : c.hand)
+    {
+        if (!h.creature || h.x_body || h.mv > m_max) { continue; }
+        for (int m = m_max; m >= h.mv; --m)
+        {
+            best[static_cast<std::size_t>(m)] = std::max(best[static_cast<std::size_t>(m)],
+                                                         best[static_cast<std::size_t>(m - h.mv)] + h.impact);
+        }
+    }
+    int out = best[static_cast<std::size_t>(m_max)];
+    for (const GsHandCast& h : c.hand)
+    {
+        if (!h.x_body) { continue; }
+        for (int m = 0; m + h.mv + 1 <= m_max; ++m)
+        { out = std::max(out, best[static_cast<std::size_t>(m)] + (m_max - m - h.mv)); }
+    }
+    return out;
+}
+
+// A land Aura's cost: does losing its `yield` mana drop next turn's best castable spell? (highest castable MV at our
+// mana) - (highest castable MV at mana - yield), weighted by that top card's impact. 0 when the same card stays castable.
+int GsLandAuraLoss(const GsIndrikCensus& c, int yield)
+{
+    int imp = 0;
+    const int hi = GsTopCastableMv(c, c.mana_next, &imp);
+    const int lo = GsTopCastableMv(c, c.mana_next - yield, nullptr);
+    return hi > lo ? (hi - lo) * imp : 0;
+}
+}   // namespace
+
 void GreenStompyProvider::CastTriggerTargetOrder(const GameState& s, int controller, bool destroy,
                                                  std::vector<int>& class_reps) const
 {
     DeckProvider::CastTriggerTargetOrder(s, controller, destroy, class_reps);   // the base order is the tiebreak
     if (!destroy || class_reps.size() < 2) { return; }
-    const Player& me = s.players[static_cast<std::size_t>(controller)];
-    bool land_in_hand = false;
-    for (const Card& h : me.hand)   // a hand card may be a name-only placeholder: read its definition
-    {
-        const CardDefinition* hd = CardDatabase::Instance().LookupCached(h);
-        if (hd != nullptr && hd->card.IsLand()) { land_in_hand = true; break; }
-    }
-    // bonus_land_drops_this_turn already holds every Exploration's static drop (StaticExtraLandDrops at the untap).
-    const bool drop_live = land_in_hand && me.lands_played_this_turn < me.LandDropsAvailable();
+    CardDatabase& db = CardDatabase::Instance();
+    auto def_of = [&](const Permanent& q) -> const CardDefinition*
+    { return q.def_absent ? nullptr : db.LookupCached(q.card); };
     auto host_tapped = [&](int host) -> bool
     {
         for (const Permanent& h : s.battlefield) { if (h.card.m_number == host) { return h.tapped; } }
         return false;
     };
-    auto rung = [&](const Permanent& q) -> int
+    // The census is read only by the land Aura and Equipment rungs: build it once, and only when one is a class.
+    bool need_census = false;
+    for (int idx : class_reps)
     {
-        if (q.controller_index != controller) { return 0; }
-        if (q.HasKeyword(Keyword::Indestructible)) { return 1; }
-        const CardDefinition* d = q.def_absent ? nullptr : CardDatabase::Instance().LookupCached(q.card);
-        if (d == nullptr) { return 9; }
+        const Permanent& q = s.battlefield[static_cast<std::size_t>(idx)];
+        if (q.controller_index != controller) { continue; }
+        const CardDefinition* d = def_of(q);
+        if (d != nullptr && (d->params.is_land_aura || d->params.is_equipment)) { need_census = true; break; }
+    }
+    GsIndrikCensus cen;
+    if (need_census) { cen = GsIndrikTakeCensus(s, controller); }
+    int haste_loss = -1;   // lazily: GsHasteLoss
+    struct Keyed { int rung; int cost; int sub; int idx; };
+    auto key = [&](int idx) -> Keyed
+    {
+        const Permanent& q = s.battlefield[static_cast<std::size_t>(idx)];
+        if (q.controller_index != controller) { return { 0, 0, 0, idx }; }      // the opponent's: the base rule
+        if (q.HasKeyword(Keyword::Indestructible)) { return { 1, 0, 0, idx }; }  // a legal no-op
+        const CardDefinition* d = def_of(q);
+        if (d == nullptr) { return { 6, 0, 0, idx }; }
         const CardParams& p = d->params;
-        if (p.to_graveyard_from_battlefield_return_to_hand && !q.is_token) { return 2; }
-        if (p.static_extra_land_drops > 0 && !drop_live) { return 3; }
-        if (p.is_land_aura && host_tapped(q.aura_attached_to)) { return 4; }
-        if (p.is_equipment && q.equipped_to == 0) { return 5; }
-        if (p.static_extra_land_drops > 0) { return 6; }
-        if (p.is_equipment) { return 7; }
-        if (p.is_land_aura) { return 8; }
-        return 9;
+        // 1. Exploration, always (USER: "we already have 5 mana and the curve tops out at 6").
+        if (p.static_extra_land_drops > 0) { return { 2, 0, 0, idx }; }
+        if (p.is_land_aura)
+        {
+            const int yield  = std::max(0, p.land_aura_extra_mana);
+            const int tapped = host_tapped(q.aura_attached_to) ? 0 : 1;
+            // 2. Near winning: our next attack still kills without this Aura's pips on our chroma bodies.
+            int pips = 0;
+            for (const CardDefinition* cd : cen.chroma)
+            {
+                pips += ManaCostDevotionPips(d->card.m_mana_cost,
+                                             DevotionColourMask(cd->params.pt_equals_devotion_color));
+            }
+            const bool near_win = cen.attack_dmg - pips >= cen.opp_life;
+            // ...or significant excess mana: next turn's mana less this Aura's still casts the best castable card.
+            const bool excess = cen.mana_next - yield >= GsTopCastableMv(cen, cen.mana_next, nullptr);
+            if (near_win || excess) { return { 3, 0, tapped, idx }; }
+            // 4. Otherwise priced against the Greaves: the cheaper first, ties to a tapped host.
+            return { 5, GsLandAuraLoss(cen, yield), tapped == 0 ? 0 : 2, idx };
+        }
+        // 3. Rancor: it returns to hand and recasts for {G}.
+        if (p.to_graveyard_from_battlefield_return_to_hand && !q.is_token) { return { 4, 0, 0, idx }; }
+        if (p.is_equipment)
+        {
+            int cost = 0;
+            if (p.equip_grants_haste && cen.haste_equips < 2)   // with a second haste Equipment, nothing is lost
+            {
+                if (haste_loss < 0) { haste_loss = GsHasteLoss(cen); }
+                cost = haste_loss;
+            }
+            return { 5, cost, 1, idx };
+        }
+        return { 6, 0, 0, idx };
     };
-    struct Keyed { int rung; int idx; };
     std::vector<Keyed> keyed;
     keyed.reserve(class_reps.size());
-    for (int idx : class_reps) { keyed.push_back(Keyed{ rung(s.battlefield[static_cast<std::size_t>(idx)]), idx }); }
-    std::stable_sort(keyed.begin(), keyed.end(), [](const Keyed& a, const Keyed& b) { return a.rung < b.rung; });
+    for (int idx : class_reps) { keyed.push_back(key(idx)); }
+    std::stable_sort(keyed.begin(), keyed.end(), [](const Keyed& a, const Keyed& b)
+    {
+        if (a.rung != b.rung) { return a.rung < b.rung; }
+        if (a.cost != b.cost) { return a.cost < b.cost; }
+        return a.sub < b.sub;
+    });
     for (std::size_t i = 0; i < keyed.size(); ++i) { class_reps[i] = keyed[i].idx; }
 }
 

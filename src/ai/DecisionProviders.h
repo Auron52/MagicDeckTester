@@ -5175,11 +5175,22 @@ public:
     int         CastOrderRank(const GameState& s, const CardDefinition& def) const override;
     const char* CastOrderTierName(int rank) const override;
     // Indrik Stomphowler's own-side destroy (the target classes of its searched DA<n> axis, and the unpinned leaf pick
-    // through EtbDestroyArtEnchTargetPick): ORDER ONLY, never a drop. A destroy after the base rule: the opponent's
-    // permanents, an indestructible one of ours (a legal no-op), then Rancor (it returns to hand), an Exploration that
-    // can add no land this turn, a land Aura whose host is tapped, an unattached Equipment, an Exploration with a land
-    // to play, an attached Equipment, a land Aura on an untapped host, the rest. A pure function of board and hand
-    // (no phase read: executor and rollout rank identically). PROVISIONAL, USER-owned ordering.
+    // through EtbDestroyArtEnchTargetPick): ORDER ONLY, never a drop -- every class stays a searched variant. USER
+    // ruling 2026-12-20 (verbatim in DecisionProviders.cpp). After the base rule (the opponent's permanents, then an
+    // indestructible one of ours, a legal no-op):
+    //   1. Exploration, always.
+    //   2. A land Aura (tapped host first) when we are NEAR WINNING (next attack's CombatPowerOf sum, less the Aura's
+    //      pips on our chroma bodies, >= the opponent's life) or have SIGNIFICANT EXCESS MANA (next turn's mana less
+    //      the Aura's still casts the highest-MV castable hand card; 0 if none).
+    //   3. Rancor (returns to hand, recast for {G}).
+    //   4. Lightning Greaves and the remaining land Auras by computed cost, the cheaper first: Greaves = the haste
+    //      damage lost (most live power of hand creatures castable next turn within next turn's mana; 0 with a second
+    //      haste Equipment out); a land Aura = (top castable MV at next turn's mana - at that mana less its yield) x
+    //      that card's impact (its power, or a constant for a non-creature). Ties: a land Aura on a tapped host, then
+    //      the Equipment, then a land Aura on an untapped host.
+    //   5. The rest.
+    // A pure function of board and hand (no phase read: executor and rollout rank identically). The Indrik being cast
+    // counts the same at emission (in hand) and at resolution (entered this turn). USER-owned ordering.
     void CastTriggerTargetOrder(const GameState& s, int controller, bool destroy,
                                 std::vector<int>& class_reps) const override;
     // An Indrik cast whose searched pin names a card still in HAND ("DA<n>": cast that card, then destroy it -- the

@@ -11,7 +11,7 @@
 //  7. A pin whose permanent is gone falls back to the provider's pick.
 //  8. Rancor returns to hand: through Indrik, and through the CR 704.5m orphan sweep; another Aura does not.
 //  9. Exploration takes its unused drop with it; a destroyed Greaves takes haste and shroud; indestructible stays.
-// 10. GreenStompyProvider's target order (order only) and the human `target` board-click.
+// 10. GreenStompyProvider's target order (USER ruling 2026-12-20; order only) and the human `target` board-click.
 // 11. The idle pass survives with Indrik castable.
 #include <doctest/doctest.h>
 
@@ -340,33 +340,125 @@ TEST_CASE("Indrik Stomphowler: Exploration takes its unused drop, Greaves takes 
     }
 }
 
-TEST_CASE("GreenStompyProvider: Indrik's target order (Rancor first, order only) and the unpinned pick")
+namespace
 {
-    const GreenStompyProvider prov;
-    GameState s = IFourTargets();   // Forest #30 (Wild Growth's host) untapped; no land in hand
-    s.m_provider = &prov;
-    std::vector<int> legal = EtbDestroyArtEnchLegal(s, 0);
-    REQUIRE(legal.size() == 4u);
+// The provider's order over the full legal set, as card numbers; checks it never adds or drops a target.
+std::vector<int> IOrder(const GreenStompyProvider& prov, const GameState& s)
+{
+    const std::vector<int> legal = EtbDestroyArtEnchLegal(s, 0);
     std::vector<int> order = legal;
     prov.CastTriggerTargetOrder(s, 0, /*destroy=*/true, order);
-    std::vector<int> nums;
-    for (int bi : order) { nums.push_back(s.battlefield[static_cast<std::size_t>(bi)].card.m_number); }
-    // Rancor (returns), Exploration (no land in hand: no drop to lose), unattached Greaves, Wild Growth (untapped host).
-    CHECK(nums == std::vector<int>{ 20, 22, 23, 21 });
     std::vector<int> sorted_in = legal, sorted_out = order;
     std::sort(sorted_in.begin(), sorted_in.end());
     std::sort(sorted_out.begin(), sorted_out.end());
-    CHECK(sorted_in == sorted_out);                      // never adds or drops
-    const int k = prov.EtbDestroyArtEnchTargetPick(s, 0, legal);
-    REQUIRE(k >= 0);
-    CHECK(s.battlefield[static_cast<std::size_t>(legal[static_cast<std::size_t>(k)])].card.m_number == 20);
-    // A tapped host moves the land Aura ahead of the unattached Greaves.
-    for (Permanent& p : s.battlefield) { if (p.card.m_number == 30) { p.tapped = true; } }
-    order = legal;
-    prov.CastTriggerTargetOrder(s, 0, /*destroy=*/true, order);
-    nums.clear();
+    CHECK(sorted_in == sorted_out);                      // ORDER ONLY: every target stays a searched variant
+    std::vector<int> nums;
     for (int bi : order) { nums.push_back(s.battlefield[static_cast<std::size_t>(bi)].card.m_number); }
-    CHECK(nums == std::vector<int>{ 20, 22, 21, 23 });
+    return nums;
+}
+void ITapHost(GameState& s, int num)
+{
+    for (Permanent& p : s.battlefield) { if (p.card.m_number == num) { p.tapped = true; } }
+}
+}   // namespace
+
+// USER ruling 2026-12-20: "I would always drop Exploration first since we already have 5 mana and the curve tops out
+// at 6 and ideally we would also calculate the cost of hitting the greaves. It is quite likely that the land aura
+// should go first if we are near winning or have significant excess mana."
+TEST_CASE("GreenStompyProvider: Indrik's order -- Exploration first; excess mana puts the land Aura next")
+{
+    const GreenStompyProvider prov;
+    GameState s = IFourTargets();   // next turn's mana 5 (4 Forests + Wild Growth); nothing but Indrik in hand
+    s.m_provider = &prov;
+    // Empty hand: losing Wild Growth's mana costs nothing castable -> the land Aura right after Exploration; then
+    // Rancor; then the Greaves (no creature in hand wants haste: cost 0).
+    CHECK(IOrder(prov, s) == std::vector<int>{ 22, 21, 20, 23 });
+    const std::vector<int> legal = EtbDestroyArtEnchLegal(s, 0);
+    const int k = prov.EtbDestroyArtEnchTargetPick(s, 0, legal);   // the unpinned pick follows rank 0
+    REQUIRE(k >= 0);
+    CHECK(s.battlefield[static_cast<std::size_t>(legal[static_cast<std::size_t>(k)])].card.m_number == 22);
+    ITapHost(s, 30);
+    CHECK(IOrder(prov, s) == std::vector<int>{ 22, 21, 20, 23 });
+}
+
+TEST_CASE("GreenStompyProvider: Indrik's order -- no excess, not near winning: Rancor, then the cheaper of Greaves / Aura")
+{
+    const GreenStompyProvider prov;
+    GameState s = IFourTargets();
+    s.players[0].hand.push_back(ICard("Gigantosaurus", 70));   // MV 5, 10/10: castable next turn only with Wild Growth
+    s.m_provider = &prov;
+    // Wild Growth's cost: top castable MV 5 -> 0 without it, x 10 power = 50. Greaves' cost: the 10 haste damage.
+    CHECK(IOrder(prov, s) == std::vector<int>{ 22, 20, 23, 21 });
+    // A second haste Equipment: losing one Greaves loses no haste (cost 0); both still precede the Aura.
+    IPut(s, "Lightning Greaves", 24);
+    const std::vector<int> two = IOrder(prov, s);
+    REQUIRE(two.size() == 5u);
+    CHECK(two[0] == 22);
+    CHECK(two[1] == 20);
+    CHECK(((two[2] == 23 && two[3] == 24) || (two[2] == 24 && two[3] == 23)));
+    CHECK(two[4] == 21);
+}
+
+TEST_CASE("GreenStompyProvider: Indrik's order -- near winning puts the land Aura right after Exploration")
+{
+    const GreenStompyProvider prov;
+    GameState s = IFourTargets();
+    s.players[0].hand.push_back(ICard("Gigantosaurus", 70));
+    s.m_provider = &prov;
+    // Next attack: Tusker 3 + Rancor 2, plus the Indrik being cast (4) = 9.
+    s.players[1].life = 9;
+    CHECK(IOrder(prov, s) == std::vector<int>{ 22, 21, 20, 23 });
+    s.players[1].life = 10;
+    CHECK(IOrder(prov, s) == std::vector<int>{ 22, 20, 23, 21 });
+    // The resolution state ranks alike: Indrik on the battlefield (entered this turn) instead of in hand.
+    s.players[0].hand.erase(s.players[0].hand.begin());           // Indrik #60 was pushed first
+    IPut(s, kIndrik, 60, 0, 0, 0, /*sick=*/true);
+    s.players[1].life = 9;
+    CHECK(IOrder(prov, s) == std::vector<int>{ 22, 21, 20, 23 });
+    s.players[1].life = 10;
+    CHECK(IOrder(prov, s) == std::vector<int>{ 22, 20, 23, 21 });
+}
+
+TEST_CASE("GreenStompyProvider: Indrik's order -- near winning counts the Aura's pip on a Primalcrux")
+{
+    const GreenStompyProvider prov;
+    GameState s = IBase();
+    IPut(s, "Primalcrux", 11);                                     // chroma: 6 + Wild Growth 1 + Exploration 1 = 8
+    for (int k = 0; k < 4; ++k) { IPut(s, "Forest", 30 + k); }
+    IPut(s, "Wild Growth", 21, 0, /*attached_to=*/30);
+    IPut(s, "Exploration", 22);
+    IPut(s, "Lightning Greaves", 23);
+    s.players[0].hand.push_back(ICard(kIndrik, 60));
+    s.players[0].hand.push_back(ICard("Gigantosaurus", 70));     // no excess mana
+    s.m_provider = &prov;
+    // Next attack 8 + Indrik 4 = 12; without Wild Growth the Primalcrux is 7/7 -> 11.
+    s.players[1].life = 11;
+    CHECK(IOrder(prov, s) == std::vector<int>{ 22, 21, 23 });
+    s.players[1].life = 12;
+    CHECK(IOrder(prov, s) == std::vector<int>{ 22, 23, 21 });
+}
+
+TEST_CASE("GreenStompyProvider: Indrik's order -- a tie between Greaves and a land Aura goes to a tapped host")
+{
+    const GreenStompyProvider prov;
+    GameState s = IBase();
+    IPut(s, "Kalonian Tusker", 10);
+    IPut(s, "Rancor", 20, 0, /*attached_to=*/10);
+    for (int k = 0; k < 3; ++k) { IPut(s, "Forest", 30 + k); }
+    IPut(s, "Wild Growth", 21, 0, /*attached_to=*/30);              // next turn's mana: 4
+    IPut(s, "Exploration", 22);
+    IPut(s, "Lightning Greaves", 23);
+    IPut(s, kIndrik, 60, 0, 0, 0, /*sick=*/true);                    // the resolution state
+    s.players[0].hand.push_back(ICard("Thrun, the Last Troll", 70));  // MV 4, 4 power
+    s.players[0].hand.push_back(ICard("Kalonian Tusker", 71));        // MV 2, 3 power
+    s.players[0].hand.push_back(ICard("Kitchen Finks", 72));          // MV 3, 3 power
+    s.m_provider = &prov;
+    // Wild Growth: top castable MV 4 (Thrun) -> 3 (Finks), (4 - 3) x 4 = 4. Greaves: the best haste cast within 4 mana
+    // is Thrun alone, 4. Tied: the Greaves before an Aura on an untapped host...
+    CHECK(IOrder(prov, s) == std::vector<int>{ 22, 20, 23, 21 });
+    // ...and an Aura on a tapped host (its mana is already spent this turn) before the Greaves.
+    ITapHost(s, 30);
+    CHECK(IOrder(prov, s) == std::vector<int>{ 22, 20, 21, 23 });
 }
 
 TEST_CASE("Indrik Stomphowler: human play board-clicks the full legal set; a forced single target is not prompted")
