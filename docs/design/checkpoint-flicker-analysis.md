@@ -186,3 +186,11 @@ Ledger (full detail): `docs/design/analysis-Flicker.md`. Worktree `.claude/workt
   Next: table (`python3 ../p6/vtab.py`), d8 b0 on slower games, then cache-pricing slower games (Eldrazi gi 50 +401K
   units and Blood Sun gi 57 +2.59M units carry almost all of those decks' rises) and the gate ratio (load: Hinata same
   digest + units, ms/game 7.59 s -> 4.33 s; Flicker units -2.3%).
+- ~07:30 UTC 12-20: perf 8 done. Commits 20340143f (Venser wall twin, Spara's HQ, Bird clock), 65b9fa5ee (Bird fix:
+  count the blink's own Soulherder counter; Venser +2 Channeler drop; Flicker heurarm flags honour MTG_X=0 outside
+  --batch), ledger sections "Perf pass 7" / "Perf pass 8" + A/B tables. Final C2 vs perf 7 C: no game moved, units -1.7%
+  d3 / -7.1% d5 (vs all perf 7+8 folds OFF: -8.3% / -24.0%). Targets per decision d3 b20: end step 1.47 (<=2 90.0%),
+  Venser 1.93 (86.5%). Cache pricing: the 6 slower games all recover at d8 b0 (priced gate refuses the 2-5x overrun
+  pass that found the faster line -- a USER trade); Eldrazi +47% = one decision where the FIT walk is fooled by
+  cache-answered probe records (defect, fix to propose); Blood Sun open; gate 14.5x vs 8.14x is load (Hinata same
+  units, ms/game 7.59 -> 4.33 s). Handoff `logs/flicker/perf9-handoff.md`.

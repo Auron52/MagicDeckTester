@@ -1488,7 +1488,12 @@ d1/d2 probe records, whose cost and leaf counts are near zero, estimates depth 2
 units, overrun at the 25x proportional ceiling, rolled back. **The pricing fixed the ladder start gate but not the FIT
 walk's estimates, which are fooled by the same cache-answered passes.** Fix to propose: price the FIT walk's probe
 records the same way (stored computation cost), or admit a FIT depth only above a depth with a measured, non-cache
-probe. Blood Sun (+7%): gi 57 (seed 81058) carries +2.59M of +2.31M (others net negative); trace below.
+probe. **Blood Sun (+7%)**: gi 57 (seed 81058) carries +2.59M of the deck's +2.31M (the other games net negative).
+ON plays 243 decisions against OFF's 169 (the game diverges into more playthroughs; same win turn 6), and 5 of them run
+over 100K units (15-25x the 18,000 limit; OFF has none). Their units are in the lookahead's CANDIDATE passes
+(u_la_cand 1.62M vs 0.37M), not in the hybrid ladder the pricing changes (the hybrid passes sum to 1.09M ON vs 1.67M
+OFF). Not root-caused further (no per-pass trace exists for the lookahead candidate passes); likely the same family as
+Eldrazi (an estimate fed by cache-answered work), OPEN.
 
 **Gate ratio 14.5x vs 8.14x: load, not a regression.** Hinata's gate job has the SAME digest and units in both runs
 (c35ca399, 10,070,460), yet ms/game fell 7.59 s -> 4.33 s (cpu 1,118,827 -> 649,113 ms: the thread-CPU clock inflates
