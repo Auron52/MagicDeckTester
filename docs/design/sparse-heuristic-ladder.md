@@ -875,3 +875,78 @@ emulated 6.23200: 46 games earlier, 47 later, net two turns earlier over 4,000 p
 does not establish an advantage. At 25 ms, sparse used 0.89368x units and 0.79721x CPU but was
 33 net turns slower (32 earlier, 63 later). The 30 ms setting is the credible equal-cost candidate;
 neither setting has been installed. Reproduce from `logs/storage-lands/sparse_emul_cost_quality/`.
+
+## 2026-12-20: rollout game cache widens on store by default (`_prgw` -> default)
+
+**The defect.** `rgc::t_map.emplace` kept the FIRST answer stored under a key for the whole game. A bounded
+(aspiration) pass stores a narrow "no win by W"; a later wider query for the same key misses, re-runs, and its
+result was dropped, so the narrow entry shadowed that key for the rest of the game. Shades E.8 s7715000 gi91: the
+sparse arm's T3 depth-1 pass re-ran 11,361 units and committed Liliana (win 6) where the live ladder spent 2,653
+units on Gauntlet (win 5). The leaf table and the game line cache already let a wider refutation supersede.
+
+**The change** (99c9286de, branch `wip/shades-prgw`). The store rule moved to `src/ai/RolloutGameCacheStore.h`
+(`rgc::E`, `rgc::Store`): a win, or a no-win with a larger bound, replaces a stored no-win; a stored win is never
+replaced; the cap refuses only new keys. DEFAULT ON. The `_prgw` arm key is now inert. Legacy rule for A/B only:
+`MTG_RGC_WIDEN=0`, or the arm key `_xrgw` per job. Unit test `test/unit/test_rgc_widen.cpp` (4 cases, 22
+assertions) passes; with `MTG_RGC_WIDEN=0` its first case fails (bound 4, not 8), i.e. it pins the old defect.
+It is a cache-correctness fix, so it is not a lever; it moves play and was validated as a play change.
+
+**Equivalence check** (1 block x 100 games x 7 decks x 2 arms, both binaries): the base binary (82f9e86e4)
+with `_prgw` matches the new default, and the base binary without it matches the new binary with `_xrgw`.
+1,400/1,400 per-game digests and every job's units are identical. So the A/B below, which ran ONE pooled batch on
+the new binary with `new` (default) vs `leg_xrgw` arms, is the committed tree vs the change.
+
+**Held-out A/B** (`build/scratch/prgw/ab1/`, report `logs/prgw/ab1_report.txt` in the worktree): 7 decks x 4
+blocks x 500 paired games, seeds 31,405,000..31,435,000. Each deck used its shipped profile, keep table and
+sidecar; Shades used E.8's forced sparse sidecar `{"value_play":{"ladder":"sparse"}}`. Wall time 3.5 h on 12
+threads. Sized down from 8 blocks after the first block's rate projected 6.9 h. CPU is noisy: small replays ran
+beside the batch.
+
+| deck | earlier / later | net turns | units | CPU | digest-identical |
+|---|---|---|---|---|---|
+| Beasts | 0 / 0 | 0 | 0.9997 | 1.108 | 2000/2000 |
+| Maze's End | 0 / 0 | 0 | 0.9993 | 0.975 | 1992/2000 |
+| Merfolk Turns | 0 / 0 | 0 | 0.9983 | 0.937 | 1995/2000 |
+| Shades (sparse forced) | 1 / 0 | -1 | 0.9988 | 0.987 | 1996/2000 |
+| Storage Lands | 0 / 0 | 0 | 0.9953 | 1.015 | 1991/2000 |
+| Treefolk | 0 / 0 | 0 | 0.9986 | 1.116 | 1999/2000 |
+| Walls | 0 / 0 | 0 | 0.9997 | 1.164 | 2000/2000 |
+| **pooled** | **1 / 0** | **-1** | **0.9984** | 1.029 | 13973/14000 |
+
+No slower game, so no depth-8 replay was owed. Every deck's net is <= 0 and every deck is at or under 1.000x
+units. The earlier game is Shades s31435000 gi49 (T7 -> T6).
+
+**Smoke** (full tier, since the change is engine-wide; Release, `MTG_PGO=0`): 310 passed, 1 moved:
+`storagelands_smoke_d5_s1001`. Its aggregate is unchanged at 5.9250 (T7); the digest moved
+9aadd47dbdf8a037 -> 247b36b8635559b4 because gi31 plays differently. Attributed by a single-game replay of gi31
+(seed 1032): with `_xrgw` the new binary reproduces the GT per-game digest 6107ef72ad5f5026; the default gives
+853e93ea3ae1d756 at 36,503 units, versus 39,607 with `_xrgw`. GT is NOT accepted here; that happens at landing.
+
+### Measure-only: the aspiration start-gate price (`_pabc`) and `_pbadd` (REJECTED)
+
+Shades 7755117 (E.8 s7755000 gi117) reproduces on the new binary with or without widen (live T5, sparse T6). Here
+is the P16 trace at T2. The live arm's unbounded pass 1 cost 301, so its gate estimated 301 x 6 = 1.8k, ran
+pass 2 (7,255 units) and found the T5 line. The sparse arm's pass 1 was bounded by the previous decision's win
+and cost 67, with a `_pabc` price of 3,701. The gate estimated (67 + 3,701) x 6 = 22.6k and refused pass 2. The
+priced hits are narrow no-wins that the bounded passes of T1 left behind. An unbounded pass would re-run each of
+them once. The price itself is the right order of magnitude; the 6x growth factor applied on top of it is what
+overshoots. So I prototyped `_pbadd`, with estimate = c1 x ratio + price (commit 74e624ab5, kept on
+`backup/prgw-pbadd-rejected`). It was measured as a separate batch on the same seeds, comparing the sparse-
+aspiration decks (Storage excluded: `sparse_aspiration: false`) against the A/B's `new` arm. An identity check
+of 600 games was digest-identical.
+
+| deck | earlier / later | units vs new |
+|---|---|---|
+| Beasts | 0 / 0 | 1.0050 |
+| Maze's End | 0 / 1 | 1.0093 |
+| Merfolk Turns | 0 / 0 | 1.0186 |
+| Shades | 0 / 1 | 1.0048 |
+| Treefolk | 0 / 5 | 1.0200 |
+| Walls | 0 / 0 | 1.0104 |
+| **pooled** | **0 / 7** | **1.0113** |
+
+The arm admits more pass 2s, costs more, and is later on 7 games. The extra pass spends budget that the later
+turns needed. Rejected and removed from the landing branch. Combined with `_pbc` (2026-12-11, 1.003-1.006x, one
+new later game), this shows the price's over-estimate is not where the loss comes from. The gi117-type
+refusals are equal-estimate noise in both directions, as the Shades ledger already found (2 earlier / 2 later). I
+found no cheap sound improvement here.
