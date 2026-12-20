@@ -1413,6 +1413,26 @@ fold saves when ON. CPU is load-confounded (the box is shared); read units.
   FIX (`65b9fa5ee`): widen P for the current blink (later_blinks + 1). Fixture
   `flicker_p8_bird_clock_counts_soulherder_counter`: T7 on the old predicate, T6 now. Re-measured below.
 
+#### Perf 8 re-measure after the Bird fix (`build/scratch/flicker/p8/ab2`, binary p8c = `65b9fa5ee`, one pooled batch)
+
+Same settings; 0 `[fd-diverge]`; census searched-frame 0, overflow 0, etb-choose overflow 0. C2 = every fold ON
+(including `MTG_FLICKER_BIRD_CLOCK_VENSER`).
+
+| arm | d3 b20 avg | d3 units | d5 b40 avg | d5 units |
+|---|---|---|---|---|
+| C2 | 6.1500 | 16,327,876 | 6.1250 | 27,865,052 |
+| nobird (Bird clock OFF, so the Venser half too) | 6.1500 | +1.1% | 6.1250 | +2.4% |
+| nobv (Venser half OFF) | same digest | +0.0% | same digest | +0.0% |
+
+- C2 against perf 7's C (`ab` p7 arm): **no game slower or faster at either depth**; units -1.7% (d3), -7.1% (d5).
+  Against all perf 7 + 8 folds OFF (`ab` pre): units -8.3% (d3), -24.0% (d5), same avg at d5 (6.1250) and at d3 (6.1500).
+- The fixed Bird restriction now saves units (1.1% / 2.4%) and changes no game. d8 b0 (in the same batch): gi 14 6,
+  gi 34 5, gi 37 6 -- all three recover to the unrestricted result.
+- The Venser half fires rarely on these seeds (+0.0%); it is what removes Channeler from the {Slime, Channeler, wall}
+  +2 lists when the Bird cannot matter.
+- **Azorius Chancery:** no game in either A/B moved when the no-value fold (which now drops Chancery) was OFF, so no
+  game here was faster for flickering Chancery.
+
 ## Approved deferrals
 
 USER 2026-12-19, verbatim: "3A. Those look good" -- group A of the Stage 6 deferral walk-through ("card text that does
