@@ -1,13 +1,3 @@
 {
- "entries": [
-  {
-   "branch": "wip/triple-batch2-20261219",
-   "head_since": "2026-12-20T00:21:33Z",
-   "heartbeat": "2026-12-20T00:48:45Z",
-   "host": "550a08fdc1f3",
-   "id": "550a08fdc1f3:wip/triple-batch2-20261219",
-   "joined": "2026-12-20T00:21:33Z",
-   "note": ""
-  }
- ]
+ "entries": []
 }
