@@ -46,9 +46,9 @@ Single game, one thread, d5 b20 T8, `MTG_RSS_CAP_GB` 7-14 via `scripts/box_lane.
 | b59 s3062 gi59 | 188 s | 137 s | 147 s | 1.511e+12 | 1.051e+12 | 0.695 | 1512953 / 1512953 | 5 / 5 | 1342996 / 1342976 |
 | b13 s3016 gi13 | 182 s | 130 s | 134 s | 1.928e+12 | 1.202e+12 | 0.623 | 9423244 / 9423244 | 5 / 5 | 117940 / 115212 |
 | b30 s3033 gi30 | 181 s | 186 s | 217 s | 2.090e+12 | 1.710e+12 | 0.818 | 1150486 / 1150486 | 4 / 4 | 790600 / 775088 |
-| a35 s2037 gi35 | >=30 min (unfinished) | 11706 s | - | 1.234e+14 | - | - | 636171026 / - | 8 / - | 2847572 / - |
+| a35 s2037 gi35 | >=30 min (unfinished) | 11706 s | 13596 s | 1.234e+14 | 1.076e+14 | 0.872 | 636171026 / 636171026 | 8 / 8 | 2847572 / 2846116 |
 
-pooled instructions ratio 0.696 over games with both
+pooled instructions ratio 0.818 over games with both
 
 "before" = the gi191-fixed base (`wip/triple-gi191-batch2` + ab8f2c716); "after" = a863386a5. Units and win turn are
 identical on every game (the fixes are exact). user+sys is wall-clock CPU on a box with 2-6 other single-game
@@ -74,6 +74,12 @@ cf3-b59        81   1512366   194.0 |  99.2%  98.6% |   0.0%  43.5%  56.5%   0/3
 cf3-b13        53   9351004   231.2 |  80.6%  80.0% |  64.1%   0.0%  35.9%  17/0   | dead_cross=99% rollout_step=0% greedy_fallback=0%   44.7 s
 cf3-b30        32   1150074   255.2 |  51.9%  57.7% |   0.0%  31.6%  68.4%   0/2   | dead_cross=95% rollout_step=2% greedy_fallback=2%   122.7 s
 ```
+
+s2002 gi35 (a35, 636M units) has a DIFFERENT shape. A 120 s perf sample of the running game (f3) puts the time in
+the main-preparation ply: `MainPreparationPlans` 43%, `ApplyMainPreparation` 17%, `PrepPlyMerge` 14%,
+`EnumeratePlansWithLand` 48% inclusive, `CollectUpkeepResponses` 21%. Its units are charged (636M over ~1,137
+solves), so this is charged search overrunning the budget, not uncharged work, in the preparation-ply machinery the
+other Triple branches own. The exact fixes here cut it only 0.872x.
 
 (Instrumented decision wall under a contended box; the per-game split is what matters. s2002 gi35 (a35) census is still running: 3 h 15 min single-threaded at base, 636,171,026 units, wt 8.)
 
@@ -110,7 +116,8 @@ upkeep script from the root and re-collects the full menu to validate each scrip
 | `triple_d5_b20` with s2002 gi35 included (11,706 s at base, single-thread) | ~149 s/game | ~104 s/game | ~5.6x over |
 | `triple2hg_d5_b20` (6 of 30 games finished) | 217.7 s/game | ~150 s/game | ~8x over |
 
-suite_gate takes the largest shape, so the 2HG row binds. s2002 gi35 alone is a 3 h single-thread game
+suite_gate takes the largest shape, so the 2HG row binds. With a35 at 0.872x (not 0.70) the d5 row with a35 is
+~110 s/game. s2002 gi35 alone is a 3 h single-thread game
 (636M units, win T8, 2.8 GB): in a pooled tier it is a 3 h tail by itself.
 
 **What is left is almost all bottoming trial games.** Across the 15 tail games, the real game is 0.5-123 s of
