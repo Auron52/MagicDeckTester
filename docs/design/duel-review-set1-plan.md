@@ -180,3 +180,5 @@ viewer from the primary checkout once everything has landed there, and give the 
   read is the WHOLE committed board: a lynchpin plus a little support already makes the wipe worth it, so the power read
   does not need a separate lynchpin special case so much as a board value that counts the lynchpin heavily and adds the
   supporting creatures.
+* MER3: *"For MER3 I think its fine to leave off."* -> MER3 stays OFF (not adopted); the USER asked why the one flipped
+  game (deal 080) was lost -> root-caused in chat.
