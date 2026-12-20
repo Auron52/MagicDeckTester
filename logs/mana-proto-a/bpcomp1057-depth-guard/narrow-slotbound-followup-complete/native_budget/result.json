@@ -1,0 +1,380 @@
+{
+  "identity_nb20_vs_original_1542000_diffs": [
+    [
+      "Elves",
+      "1542528"
+    ],
+    [
+      "Bruna",
+      "1542012"
+    ],
+    [
+      "Bruna",
+      "1542157"
+    ],
+    [
+      "Bruna",
+      "1542676"
+    ],
+    [
+      "Bruna",
+      "1542769"
+    ],
+    [
+      "Beasts",
+      "1542118"
+    ],
+    [
+      "Beasts",
+      "1542189"
+    ],
+    [
+      "Beasts",
+      "1542275"
+    ],
+    [
+      "Beasts",
+      "1542309"
+    ],
+    [
+      "Beasts",
+      "1542360"
+    ],
+    [
+      "Beasts",
+      "1542373"
+    ],
+    [
+      "Beasts",
+      "1542398"
+    ],
+    [
+      "Beasts",
+      "1542487"
+    ],
+    [
+      "Beasts",
+      "1542053"
+    ],
+    [
+      "Beasts",
+      "1542501"
+    ],
+    [
+      "Beasts",
+      "1542505"
+    ],
+    [
+      "Beasts",
+      "1542541"
+    ],
+    [
+      "Beasts",
+      "1542601"
+    ],
+    [
+      "Beasts",
+      "1542641"
+    ],
+    [
+      "Beasts",
+      "1542651"
+    ],
+    [
+      "Beasts",
+      "1542652"
+    ],
+    [
+      "Beasts",
+      "1542655"
+    ],
+    [
+      "Beasts",
+      "1542659"
+    ],
+    [
+      "Beasts",
+      "1542751"
+    ],
+    [
+      "Beasts",
+      "1542763"
+    ],
+    [
+      "Beasts",
+      "1542798"
+    ],
+    [
+      "Beasts",
+      "1542827"
+    ],
+    [
+      "Beasts",
+      "1542857"
+    ],
+    [
+      "Beasts",
+      "1542943"
+    ],
+    [
+      "Beasts",
+      "1542961"
+    ],
+    [
+      "Beasts",
+      "1542974"
+    ]
+  ],
+  "per_deck": {
+    "AccomplishedAlchemist": {
+      "nb30": {
+        "net": -31,
+        "earlier": 33,
+        "later": 2,
+        "games": 7000
+      },
+      "nb40": {
+        "net": -49,
+        "earlier": 51,
+        "later": 4,
+        "games": 7000
+      },
+      "S10": {
+        "net": -46,
+        "earlier": 47,
+        "later": 1,
+        "games": 7000
+      },
+      "S10P": {
+        "net": -34,
+        "earlier": 35,
+        "later": 1,
+        "games": 7000
+      },
+      "cpu_pct_1542000": {
+        "nb30": 22.9,
+        "nb40": 40.4
+      }
+    },
+    "EldraziDisplacerFlicker": {
+      "nb30": {
+        "net": -19,
+        "earlier": 23,
+        "later": 4,
+        "games": 7000
+      },
+      "nb40": {
+        "net": -29,
+        "earlier": 34,
+        "later": 5,
+        "games": 7000
+      },
+      "S10": {
+        "net": -21,
+        "earlier": 22,
+        "later": 1,
+        "games": 7000
+      },
+      "S10P": {
+        "net": -16,
+        "earlier": 17,
+        "later": 1,
+        "games": 7000
+      },
+      "cpu_pct_1542000": {
+        "nb30": 13.4,
+        "nb40": 21.9
+      }
+    },
+    "Elves": {
+      "nb30": {
+        "net": 2,
+        "earlier": 0,
+        "later": 2,
+        "games": 7000
+      },
+      "nb40": {
+        "net": 0,
+        "earlier": 0,
+        "later": 0,
+        "games": 7000
+      },
+      "S10": {
+        "net": -119,
+        "earlier": 119,
+        "later": 0,
+        "games": 7000
+      },
+      "S10P": {
+        "net": -118,
+        "earlier": 118,
+        "later": 0,
+        "games": 7000
+      },
+      "cpu_pct_1542000": {
+        "nb30": -2.4,
+        "nb40": -1.8
+      }
+    },
+    "Bruna": {
+      "nb30": {
+        "net": -31,
+        "earlier": 33,
+        "later": 3,
+        "games": 7000
+      },
+      "nb40": {
+        "net": -47,
+        "earlier": 48,
+        "later": 2,
+        "games": 7000
+      },
+      "S10": {
+        "net": -4,
+        "earlier": 5,
+        "later": 1,
+        "games": 7000
+      },
+      "S10P": {
+        "net": -4,
+        "earlier": 5,
+        "later": 1,
+        "games": 7000
+      },
+      "cpu_pct_1542000": {
+        "nb30": 28.6,
+        "nb40": 63.8
+      }
+    },
+    "NivMizzetCombo": {
+      "nb30": {
+        "net": -155,
+        "earlier": 169,
+        "later": 15,
+        "games": 7000
+      },
+      "nb40": {
+        "net": -245,
+        "earlier": 262,
+        "later": 20,
+        "games": 7000
+      },
+      "S10": {
+        "net": -5,
+        "earlier": 4,
+        "later": 0,
+        "games": 7000
+      },
+      "S10P": {
+        "net": -5,
+        "earlier": 4,
+        "later": 0,
+        "games": 7000
+      },
+      "cpu_pct_1542000": {
+        "nb30": 45.7,
+        "nb40": 80.4
+      }
+    },
+    "Beasts": {
+      "nb30": {
+        "net": 0,
+        "earlier": 0,
+        "later": 0,
+        "games": 7000
+      },
+      "nb40": {
+        "net": -20,
+        "earlier": 20,
+        "later": 0,
+        "games": 7000
+      },
+      "S10": {
+        "net": -3,
+        "earlier": 3,
+        "later": 0,
+        "games": 7000
+      },
+      "S10P": {
+        "net": -3,
+        "earlier": 3,
+        "later": 0,
+        "games": 7000
+      },
+      "cpu_pct_1542000": {
+        "nb30": 35.3,
+        "nb40": 59.1
+      }
+    }
+  },
+  "totals": {
+    "nb30": -234,
+    "nb40": -390,
+    "S10": -198,
+    "S10P": -180
+  },
+  "cpu_pct_six_decks_1542000": {
+    "nb30": 28.3,
+    "nb40": 50.7
+  },
+  "meta": {
+    "status": "ENGINE_COMPLETE",
+    "started_utc": "2026-12-20T21:44:21.466380+00:00",
+    "source_commit": "12aa7c849f3cf84034fde9daa4141bb89d46860a",
+    "source_tree": "59f53dff3056fa5e5df73821336bce9a50441239",
+    "binary": "/workspaces/MagicDeckTester/build/scratch/mana-proto-a/inner/mtg.inner10",
+    "binary_sha256": "043d80b25e455cfd74782ac946d490a276f0f90d4dec69fc2d326113771c10d9",
+    "from_manifest_sha256": "a8c610fc5e6997fe04ff2a8af5ddc9944c8a421a642e0518b7a3bbc882ab1884",
+    "manifest_sha256": "fd37cfc735c265eb380c62554737da9f86739e897b3a1d7e44509b69f8d0ef0f",
+    "runner_sha256": "789e2284dd0f4b77d32471d63bc107d433be85359165b3497c590c97c7447ccf",
+    "decks": [
+      "AccomplishedAlchemist",
+      "EldraziDisplacerFlicker",
+      "Elves",
+      "Bruna",
+      "NivMizzetCombo",
+      "Beasts"
+    ],
+    "budgets": [
+      30,
+      40
+    ],
+    "jobs": 9000,
+    "games": 90000,
+    "workers": 32,
+    "flags": {
+      "MTG_BP_DEV_SEQ_ALL": "1",
+      "MTG_DVS_DEFER_DEPTH_GUARD": "1",
+      "MTG_AUGMENT_HASTE_SPLIT": "1",
+      "MTG_EDF_EMPTY_M2_MIRROR": "1",
+      "MTG_DRAGONSTORM_T1_BLOOM_FRONT": "1",
+      "MTG_LA_START_ALPHA_PCT": "126",
+      "MTG_FD_ORACLE": "1",
+      "MTG_DUMP_UNITS": "1",
+      "MTG_RSS_CAP_GB": "30",
+      "MTG_AUGMENT_WALK_CUT": "0",
+      "MTG_BP_WAVE_RESERVE_PCT": "10",
+      "MTG_BP_DEPTH": "1",
+      "MTG_BP_DEPTH_ONLY_TURN": "0",
+      "MTG_MANA_WAVE_TAIL": "0",
+      "MTG_MANA_WAVE_CADENCE": "0",
+      "MTG_MANA_COMPOUND_EARLY": "1",
+      "MTG_MANA_COMPOUND_SIDECAR": "1",
+      "MTG_MANA_COMPOUND_NOW_ONLY": "1",
+      "MTG_MANA_WAVE_BURST": "16",
+      "MTG_MANA_WAVE_EARLY_PCT": "1",
+      "MTG_BP_WAVE_RESERVE_MAX_TURN": "0",
+      "MTG_BP_WAVE_RESERVE_MAX_UNSCANNED": "1",
+      "MTG_BP_WAVE_RESERVE_MAX_SLOTS": "4",
+      "MTG_AUG_ALLOWANCE": "1",
+      "MTG_AUG_ALLOWANCE_PCT": "100",
+      "MTG_AUG_ALLOWANCE_LOG": "1",
+      "MTG_AUG_SPLIT_LISTS": "1",
+      "MTG_AUG_SPLIT_PLAYOUT": "1",
+      "MTG_AUG_ALLOWANCE_PRICED_NS": "28300"
+    },
+    "engine_pid": 2674939,
+    "engine_exit": 0,
+    "finished_utc": "2026-12-20T23:22:04.653331+00:00"
+  }
+}

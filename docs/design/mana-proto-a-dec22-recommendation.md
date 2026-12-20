@@ -58,6 +58,21 @@ The gains are concentrated: Elves −119, AA −46 and EDF −21 are 186 of the 
   1542000: **CPU +19.0%, units +9.7%** (S10 +28.5%). Per deck CPU: AA +39%, EDF +42%, Elves +59%, Bruna +47%, Niv +26%,
   Snow +27%, Hinata +18%, BloodSun +11%. Same 3 later games as S10, no A-only fd; keeps 31 of the 34 fresh gains
   (loses AA 1542196, BloodSun 1542373, EDF 1542264). Original arm byte-identical to the archive.
+* **Native at more budget (control): DONE** (`$E/native_budget/`, 23:24 UTC). Native d5 b30 / b40 on the six A-gain decks,
+  same seven blocks, net turns vs the original:
+  | Deck | nb30 | nb40 | S10 | S10P | CPU nb30 / nb40 |
+  |---|---:|---:|---:|---:|---:|
+  | AA | −31 | −49 | −46 | −34 | +23% / +40% |
+  | EDF | −19 | −29 | −21 | −16 | +13% / +22% |
+  | Elves | +2 | 0 | −119 | −118 | −2% / −2% |
+  | Bruna | −31 | −47 | −4 | −4 | +29% / +64% |
+  | Niv | −155 | −245 | −5 | −5 | +46% / +80% |
+  | Beasts | 0 | −20 | −3 | −3 | +35% / +59% |
+  Six-deck CPU +28% / +51%. Elves gains nothing from budget (the model gap the native haste prototype fixes). On AA and
+  EDF, plain budget buys as much as A per CPU, but on mostly different games (AA: 47 A-earlier, 51 nb40-earlier, 5 in
+  both), so A's AA gains are a model gap (L1), and budget and the L1 fix would add up. Bruna, Niv and Beasts gain far more
+  from budget than from A; Niv −245 at +80% CPU is a per-deck play-settings question for the USER, not a mana one.
+  Caveat: the explicit d5 b20 route differs from the default play policy on 31 of 6,000 games (net +5, Beasts/Bruna).
 * **A-off d8 b0 check:** AA 1544185 with A OFF finishes T7 only after 33.5 h, so the >1-day d8 b0 cost there is native,
   not A's. EDF 1545011 still running.
 * **Where A's gain comes from: DONE** (`logs/mana-proto-a/a-benefit/report.md`, `123312411`). All 66 A-earlier games
