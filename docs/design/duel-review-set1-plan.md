@@ -254,3 +254,12 @@ only; EAMB = both. The earlier "E" arm had E1 on BOTH sides. EE win-rate deltas,
   it. E1 on EE's own side is +1 pp (one flip). Root-causing the three Merfolk-side flips is owed.
 * MER4 makes Merfolk stronger (7 flips to Merfolk against 2).
 * USER questions (defaults until answered: both OFF): adopt E1 on EE's side; adopt MER4 on Merfolk's side.
+* Root cause of the three E1-on-Merfolk flips (logs/duel/threat-tiers/e1-merfolk-flips.md): the engine's plan dedup
+  (`plan_signature_legacy` / `PlanSignatureFast`) has no key for a bounce target, so every "Sink into Stupor -> X" collapses
+  to the first target emitted and E1's ORDER acts as a greedy pick. Deal 077 is a real Merfolk misplay (Sink on a lone
+  Opalescence; EE recast it). 020 runs through EE's forecast; 038 is lookahead noise. Fixes:
+  1. Engine completeness (no USER decision): key bounce / tuck targets in both signatures. Agent on wip/duel-plansig-bounce.
+  2. E1 amendment (goes to the USER with E1): tiers take the answer kind. Against a temporary answer like Sink: a Wave or
+     O-Ring holding Merfolk's cards first; lock pieces T1 only when paired; an unpaired Opalescence below Enchantress's
+     Presence.
+  3. Lever hygiene: EE's window menus on Merfolk's turn read Merfolk's levers in-process (split route is right). Same agent.
