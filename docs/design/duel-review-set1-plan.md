@@ -150,3 +150,9 @@ viewer from the primary checkout once everything has landed there, and give the 
   goldfish "dead card" rank. WP-C1 follow-up.
 * MER3: the USER asked what it is (*"I don't know what this is."*) -> explained in chat with the threat-tier data; still
   open.
+* Deluge's real-world weight (USER, same day): *"I can tell you that Lifegain Heliod Combo and Cyclone decks were
+  approximately even when I built them and a big reason where the Toxic Deluge plays buying multiple turns. Most games
+  that spell dropped were simple wins for Cyclone."* -> calibration target for the Deluge power read: against a creature
+  combo deck Deluge is a top card (multi-turn tempo swing, usually game-winning when it resolves), and Cyclone vs Lifegain
+  Heliod Combo should sit near even. Heliod Combo is not in any duel manifest yet; when it joins, check (a) the matchup
+  rate and (b) Cyclone's win rate in games where Deluge resolves.
