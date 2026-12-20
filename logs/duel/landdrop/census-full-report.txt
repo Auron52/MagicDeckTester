@@ -1,0 +1,18 @@
+coverage 60/60
+ctl: EE wins 8/20 (40.0%)
+p1: EE wins 8/20 (40.0%)
+p2: EE wins 8/20 (40.0%)
+p1 vs ctl: n=20 delta=+0.00pp 95%CI=[+0.00,+0.00]pp flips to EE/opp=0/0; identical EE games 13/20; duel CPU 0.781x, EE-side CPU 0.776x
+   per opponent (n, +EE, -EE): anti-lifegain 4/0/0, dragons 4/0/0, merfolk 4/0/0, prevent_damage 4/0/0, stompy_surprise 4/0/0
+p2 vs ctl: n=20 delta=+0.00pp 95%CI=[-14.22,+14.22]pp flips to EE/opp=1/1; identical EE games 12/20; duel CPU 0.810x, EE-side CPU 0.782x
+   flip ('dragons__00', 'A', 11, 'B', 9)
+   flip ('stompy_surprise__00', 'B', 4, 'A', 8)
+   per opponent (n, +EE, -EE): anti-lifegain 4/0/0, dragons 4/0/1, merfolk 4/0/0, prevent_damage 4/0/0, stompy_surprise 4/1/0
+
+CENSUS ([landdrop] rows at real EE main-phase roots; reason 0 n/a, 1 premise, 2 discard exc, 3 mana exc)
+ctl: roots=140 reasons={0: 52, 1: 75, 3: 13} prune-fired=0 deals-with-premise=20 | premise roots whose chosen line plays NO land: 7 (of which no searched line: 5); deals with such a skip: 2
+   premise roots by turn: {1: 20, 2: 19, 3: 16, 4: 10, 5: 4, 6: 1, 7: 2, 8: 2, 9: 1}
+p1: roots=139 reasons={0: 55, 1: 72, 3: 12} prune-fired=72 deals-with-premise=20 | premise roots whose chosen line plays NO land: 4 (of which no searched line: 4); deals with such a skip: 0
+   premise roots by turn: {1: 20, 2: 18, 3: 15, 4: 9, 5: 4, 6: 1, 7: 2, 8: 2, 9: 1}
+p2: roots=143 reasons={0: 58, 1: 70, 3: 15} prune-fired=70 deals-with-premise=20 | premise roots whose chosen line plays NO land: 4 (of which no searched line: 4); deals with such a skip: 0
+   premise roots by turn: {1: 20, 2: 18, 3: 14, 4: 9, 5: 3, 6: 1, 7: 2, 8: 2, 9: 1}

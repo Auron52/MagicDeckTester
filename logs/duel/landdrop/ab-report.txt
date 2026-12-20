@@ -1,0 +1,22 @@
+coverage 189/189
+ctl: EE wins 30/63 (47.6%)
+p1: EE wins 29/63 (46.0%)
+p2: EE wins 31/63 (49.2%)
+p1 vs ctl: n=63 delta=-1.59pp 95%CI=[-7.00,+3.83]pp flips to EE/opp=1/2; identical EE games 39/63; duel CPU 0.830x, EE-side CPU 0.810x
+   flip ('landfall__05', 'A', 8, 'B', 7)
+   flip ('merfolk_turns__04', 'A', 9, 'B', 7)
+   flip ('prevent_damage__05', 'B', 6, 'A', 7)
+   per opponent (n, +EE, -EE): 1_drop_burn 3/0/0, anti-lifegain 3/0/0, boars 3/0/0, burn 3/0/0, creature_giving 3/0/0, critter_lifegain 3/0/0, dragons 3/0/0, galadriel 3/0/0, giants 3/0/0, hydras 3/0/0, landfall 3/0/1, landfall_elementals 3/0/0, merfolk 3/0/0, merfolk_turns 3/0/1, mill 3/0/0, modern_rw_burn 3/0/0, prevent_damage 3/1/0, snow 3/0/0, spirits 3/0/0, stompy_surprise 3/0/0, unpredictable_cyclone 3/0/0
+p2 vs ctl: n=63 delta=+1.59pp 95%CI=[-3.83,+7.00]pp flips to EE/opp=2/1; identical EE games 34/63; duel CPU 0.825x, EE-side CPU 0.797x
+   flip ('landfall_elementals__04', 'B', 4, 'A', 8)
+   flip ('merfolk_turns__04', 'A', 9, 'B', 7)
+   flip ('prevent_damage__05', 'B', 6, 'A', 7)
+   per opponent (n, +EE, -EE): 1_drop_burn 3/0/0, anti-lifegain 3/0/0, boars 3/0/0, burn 3/0/0, creature_giving 3/0/0, critter_lifegain 3/0/0, dragons 3/0/0, galadriel 3/0/0, giants 3/0/0, hydras 3/0/0, landfall 3/0/0, landfall_elementals 3/1/0, merfolk 3/0/0, merfolk_turns 3/0/1, mill 3/0/0, modern_rw_burn 3/0/0, prevent_damage 3/1/0, snow 3/0/0, spirits 3/0/0, stompy_surprise 3/0/0, unpredictable_cyclone 3/0/0
+
+CENSUS ([landdrop] rows at real EE main-phase roots; reason 0 n/a, 1 premise, 2 discard exc, 3 mana exc)
+ctl: roots=427 reasons={0: 174, 1: 226, 3: 27} prune-fired=0 deals-with-premise=63 | premise roots whose chosen line plays NO land: 28 (of which no searched line: 22); deals with such a skip: 5
+   premise roots by turn: {1: 63, 2: 58, 3: 41, 4: 30, 5: 14, 6: 7, 7: 8, 8: 4, 9: 1}
+p1: roots=420 reasons={0: 172, 1: 225, 3: 23} prune-fired=225 deals-with-premise=63 | premise roots whose chosen line plays NO land: 25 (of which no searched line: 21); deals with such a skip: 4
+   premise roots by turn: {1: 63, 2: 57, 3: 41, 4: 32, 5: 17, 6: 7, 7: 3, 8: 3, 9: 1, 10: 1}
+p2: roots=437 reasons={0: 191, 1: 220, 3: 26} prune-fired=220 deals-with-premise=63 | premise roots whose chosen line plays NO land: 21 (of which no searched line: 21); deals with such a skip: 0
+   premise roots by turn: {1: 63, 2: 57, 3: 40, 4: 30, 5: 16, 6: 7, 7: 4, 8: 1, 9: 1, 11: 1}
