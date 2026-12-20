@@ -57,6 +57,12 @@ USER ruling 18 Dec: split the rollouts (`MTG_AUG_SPLIT_PLAYOUT=1`); the candidat
    digest `56204f74…` throughout), consistent with the executor payment defect (item 5). Re-ladder AA after the fix.
    **Lane now: `$L/d8b0-offcheck`** (2 slots, inner8, DONE `$L/d8b0-offcheck/DONE`): both deferred games at d8 b0 with A OFF. If the
    original finishes where A ran ~30 h, A has a d8 b0 tractability blowup to find; if not, it is inherent d8 b0 cost.
+   **AA 1544185 A-OFF at d8 b0: T7 after 33.5 h** (120,452 s wall, 104k CPU-s, 761 M units, digest `ce60903430d5279a`;
+   finished 19:43 UTC 20 Dec; archived `$E/d8b0_offcheck/`). The original needs more than a day on this game too, so the
+   A-on run stopped at ~31 h is not evidence of an A blowup (it was stopped before the A-off finishing time, so A-vs-off
+   cost here is unmeasured). The game is no longer an A-later game anyway (payfix: A realises T7 = original at play
+   settings). The >1-day d8 b0 cost is a NATIVE tractability issue for the USER's "still suspect" list. EDF 1545011 A-off
+   still running (pid 2344726).
 5. **A-only fds: FIXED (payfix agent, 12:50 UTC).** Branch `wip/mana-proto-a-payfix-20261219` (worktree
    `.claude/worktrees/mana-proto-a-payfix`), fix `b8e0c1e0c` (`HEAD:src 9880817b`), report `45148547d`
    (`logs/mana-proto-a/payfix-1544185.md` there). Binary `$L/inner/mtg.inner9` (sha `456b6bcd…`). Two root causes, one class (the

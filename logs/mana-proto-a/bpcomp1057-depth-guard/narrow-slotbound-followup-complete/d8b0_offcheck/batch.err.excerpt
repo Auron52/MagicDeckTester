@@ -1,0 +1,2 @@
+[aug-allow] job=AccomplishedAlchemist_1544185_OFF_d8b0 gi=1544185 units=760871811 allow=0 base=760871811 scopes=0 refused=0
+[goldfish] SLOW-GAME 120452430ms  job=AccomplishedAlchemist_1544185_OFF_d8b0 gi=1544185 wt=7 units=760871811  repro: --seed 1544185 --game-index 1544185 --games 1
