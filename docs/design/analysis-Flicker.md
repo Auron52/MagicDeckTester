@@ -1433,6 +1433,30 @@ Same settings; 0 `[fd-diverge]`; census searched-frame 0, overflow 0, etb-choose
 - **Azorius Chancery:** no game in either A/B moved when the no-value fold (which now drops Chancery) was OFF, so no
   game here was faster for flickering Chancery.
 
+#### Targets per decision after perf 8 (`build/scratch/flicker/p8/hafter2`, binary p8c, d3 b20, 40 games, own process)
+
+Decline excluded. 0 `[fd-diverge]`, searched-frame 0, overflow 0. avg 6.1500, units 16,327,876.
+
+| menu | perf 7 before (all folds OFF) | perf 7 after | perf 8 after |
+|---|---|---|---|
+| end-step blink ordinal: mean / at most 2 | 2.37 / 51.9% | 1.72 / 79.6% | **1.47 / 90.0%** |
+| Venser +2: mean / at most 2 | 6.89 / 0.0% | 2.80 / 35.2% | **1.93 / 86.5%** |
+
+End step 0:846K 1:7.08M 2:4.51M 3:1.28M 4:100K 5:953. Venser 0:16K 1:335K 2:1.23M 3:246K 4:64 (lands 0).
+
+**Residual lists with more than 2 targets, and why none is dominated:**
+- end step {Acidic Slime, Aether Channeler, wall} (338K): the Bird CAN move the visible clock here (the restriction
+  admitted it), so three different kinds of value: a land destroy (lock progress), a Bird that changes the kill turn,
+  a card.
+- end step {Acidic Slime, Soulherder(ctr), wall} (163K) and {Soulherder(ctr), Soulherder(ctr), wall} (112K): arm H's
+  watcher-first (USER-ruled, ON) offers a counter-laden Soulherder at an earlier ordinal so it sees the later exiles; two
+  Soulherders with different counter counts are not identical.
+- end step {Acidic Slime, Aether Channeler, Soulherder(ctr)} (131K): no wall, so Channeler's draw is not folded (draw
+  and Bird are both live).
+- Venser {Acidic Slime, Aether Channeler, wall} (217K): the Bird can move the clock judged with the rest-of-turn slack.
+- end step {Acidic Slime, Thragtusk, wall} (61K): land destroy vs 5 life + a 3/3 Beast vs a card.
+Acidic Slime is in most of them; the USER ruled it a normal target ("let's keep it normal for the time being").
+
 ## Approved deferrals
 
 USER 2026-12-19, verbatim: "3A. Those look good" -- group A of the Stage 6 deferral walk-through ("card text that does
