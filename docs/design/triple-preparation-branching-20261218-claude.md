@@ -639,6 +639,43 @@ assumes.
 With both in place, play and units are byte-identical, and about 2.2 GB of the 6.0 GB peak goes away. The remaining
 2.39 GB of action vectors and 0.91 GB of list growth would need a smaller Action/Plan.
 
+**gi179 CORRECTION (2026-12-20): the peak list holds TUTOR fans, not cast-trigger fans; the proposal above would
+not lower the peak.** A census of every lazy list with 20K+ prototypes (temporary instrumentation, patch kept at
+`build/scratch/claude-gi179/cttdiag-tutor.patch`; base binary de1707e11) on s2216180 gi179 (1 thread, d5 b20 T8):
+
+| list (turn 7, pre-combat, rollout `SolveWithLookahead` under `ScoreAfterCurrentCombat`) | L | fans | entries | fan kind | RSS when the fans exist |
+|---|---|---|---|---|---|
+| the peak list | 599,448 | 498,916 | 997,832 | all `kFanTutorRun` (0 cast-trigger) | 5,859 MB (process peak 5,999 MB) |
+| next largest | 410,408 | 281,758 | 563,516 | all `kFanTutorRun` | 4,157 MB |
+
+The cast-trigger fans are real (1,580,348 over the game) but they sit in turn-6 lists of at most 76,032 fans
+(RSS ~1.1 GB). So the ~2.2 GB of prototype copies at the peak (`Plan::Plan` 1.74 GB + `PbPlanPrototypes::push_back`
+0.43 GB in the heap profile) are the tutor axis's `TurnSolver::Plan proto = all[e.i]` (MTG_PB_LAZY_TUTOR_FAN), one per
+tutored plan. Borrowing `kFanCastTrigger` prototypes would leave gi179's peak exactly where it is.
+
+What the peak list's tutor prototypes are used for: inside the axes, the tutor-fan barrier / `pb_lazy_materialize_if`
+predicates read them (`protos[f]`), the bp_wave0 clear writes each once (`Mutable`), and the legend-twin `live_of`
+scan iterates them. After the axes NOTHING reads them: the next prototype event is the layout's destructor at the
+end of `SolveWithLookahead` (RSS 5,848 MB -> 1,507 MB). No `Take`, no copy, no materialisation, no Synth. So the
+whole 2.2 GB is built and dropped unread, and a borrowed `kFanTutorRun` prototype ({base index, first code} plus the
+bp_wave0 delta) WOULD lower this peak, to roughly 3.8 GB.
+
+Why it was not implemented (exactness cost): a borrowed prototype is correct only while `L[base]` is unchanged in
+every field the prototype shares. Between the tutor axis and the list's death `L` is (a) edited in place by later
+axes (legend stamp `legend_keep_turn = 1`, which also changes what `live_of` answers for the prototype if it is
+resolved from the stamped base; bp_wave0), (b) moved (return by value, move-assignment into `candidates`), (c) grown
+(`candidates.push_back(Plan{})` for the idle pass can reallocate), and on other paths (d) reordered or compacted
+(`PbLazyCompactTutorRuns`, prepared-action compaction, bp compaction, PrepPly merge, final preparation,
+`PbLazyOrderFs` bp_self stamps). The prototype store does not know `L`, so every one of ~60 prototype read sites
+and every such `L` mutation would need either `L` plumbed in or a materialise barrier, and a future in-place edit in
+any axis would silently break identity unless a verify run happened to cover it. The narrowest exact version:
+borrow only on lists `SolveWithLookahead` requests (materialise borrowed slots before `EnumeratePlansWithLand`
+returns to any other caller), bind the store to `all` / `candidates` explicitly, throw on an unbound access, and
+copy-on-write a borrowed slot BEFORE every in-place write to an `L` entry that is a borrowed base (the audit of those
+writes after the tutor axis is the real work). The other exact levers left are representation work: Action (480 B)
+and Plan (880 B) for the 2.39 GB of core action vectors and the 0.53 GB of shells, while keeping the priced
+`ApproxPlanBytes` unchanged (the plan pool admits by that price).
+
 **Identity.** 64 games, seed 2215001 (d5 b20 T8, 24 threads, `MTG_DUMP_WINS=1`), MTG_PREP_PLY on: per-game `[win]`
 lines IDENTICAL between base and fix (avg 5.3125; wall 12:50 base vs 13:18 fix; peak 16.0 vs 16.4 GB for the whole
 24-thread process). The fix's census on those 64 games: 196 dredge scans kept lazy, 935 lazy idle-pass appends
