@@ -1698,6 +1698,9 @@ LandManaModeCatalog LandManaModeRecipesFor(const GameState& state,
 // base pip and fixed Aura output. Its base colour remains the payer's decision;
 // human pre-taps keep their concrete face. Refusal leaves the state untouched.
 bool CanBankNativePreparationLand(const GameState& state, int source_number);
+// The same answer; `offer` receives HumanPreTapOfferFor(state, source) whenever the test computed it (`offer_set`), so a
+// caller that falls back to the offer for a land that does not bank need not build it again.
+bool CanBankNativePreparationLand(const GameState& state, int source_number, HumanPreTapOffer& offer, bool& offer_set);
 bool BankNativePreparationLand(GameState& state, int source_number);
 
 

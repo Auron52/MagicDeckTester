@@ -19505,20 +19505,15 @@ static HumanPreTapOffer ManaTapOfferFor(const GameState& state, const Permanent&
     return o;
 }
 
-HumanPreTapOffer HumanPreTapOfferFor(const GameState& state, const Permanent& p)
+// The catalog-derived spelling of a land's offer (the pre-2026-12-20 body of HumanPreTapOfferFor). It maps every
+// free face to the catalog mode spelled the same and every fed face likewise, and falls back to the unchanged offer
+// when a face has no such mode or the catalog is partial -- so in EVERY path its faces equal ManaTapOfferFor's, and
+// the catalog decides nothing. Kept only as the MTG_PRETAP_CATALOG_VERIFY=1 check below.
+static HumanPreTapOffer CatalogSpelledOffer(const GameState& state, const Permanent& p, HumanPreTapOffer offer)
 {
-    HumanPreTapOffer offer = ManaTapOfferFor(state, p, /*intrinsic=*/false);
     if (!p.card.IsLand() || (offer.free_faces.empty() && offer.fed_faces.empty())) { return offer; }
     const LandManaModeCatalog catalog = LandManaModeRecipesFor(state, p);
-    // The existing ordinary activation still owns the explicitly unrepresented
-    // mechanics. A partial catalog is never a reason to hide a manual face.
     if (!catalog.Complete()) { return offer; }
-    // The existing manual policy is the sole owner of readiness/restriction
-    // admission and published order. Derive the admitted spellings from the
-    // intrinsic recipes without adding another restriction test or reordering
-    // Nykthos's devotion-ranked faces. A catalog may contain additional restricted
-    // faces; their existence is not permission to publish them to an unrestricted
-    // floating pool.
     std::string free_faces;
     std::vector<std::string> fed_faces;
     const auto face_of = [](const LandManaModeRecipe& mode)
@@ -19545,6 +19540,30 @@ HumanPreTapOffer HumanPreTapOfferFor(const GameState& state, const Permanent& p)
     }
     offer.free_faces = std::move(free_faces);
     offer.fed_faces = std::move(fed_faces);
+    return offer;
+}
+static bool PreTapCatalogVerifyOn() { static const bool v = EnvOn("MTG_PRETAP_CATALOG_VERIFY"); return v; }
+
+// The manual policy (ManaTapOfferFor) is the sole owner of readiness/restriction admission and published order
+// (Nykthos's devotion-ranked faces); a land's mode catalog may hold additional restricted faces, and their existence
+// is not permission to publish them. This used to re-spell the offer's faces through LandManaModeRecipesFor
+// (CatalogSpelledOffer above), which by construction returns the same faces, so it built a land's whole mode catalog
+// on every call for nothing: 11-15% of Triple games (2026-12-20; every engine pre-tap's legality check in
+// ApplyPreTapImpl and every upkeep-response menu reach it). MTG_PRETAP_CATALOG_VERIFY=1 re-derives the old answer
+// and aborts on any difference.
+HumanPreTapOffer HumanPreTapOfferFor(const GameState& state, const Permanent& p)
+{
+    HumanPreTapOffer offer = ManaTapOfferFor(state, p, /*intrinsic=*/false);
+    if (PreTapCatalogVerifyOn())
+    {
+        const HumanPreTapOffer old = CatalogSpelledOffer(state, p, offer);
+        if (old.free_faces != offer.free_faces || old.fed_faces != offer.fed_faces)
+        {
+            std::fprintf(stderr, "[pretap-catalog-verify] MISMATCH %s#%d: '%s' vs '%s'\n", p.card.m_name.c_str(),
+                         p.card.m_number, old.free_faces.c_str(), offer.free_faces.c_str());
+            std::abort();
+        }
+    }
     return offer;
 }
 
@@ -20239,8 +20258,10 @@ struct NativePreparationBank
 };
 
 static bool DescribeNativePreparationBank(const GameState& state, int number,
-                                           NativePreparationBank& bank)
+                                           NativePreparationBank& bank,
+                                           HumanPreTapOffer* offer_out = nullptr, bool* offer_set = nullptr)
 {
+    if (offer_set != nullptr) { *offer_set = false; }
     if (!state.triad_rules_observable || !PrepayWildTrueOn() || !PrepayWildLiteralOn()) { return false; }
     const Permanent* land = nullptr;
     for (const Permanent& p : state.battlefield)
@@ -20266,11 +20287,17 @@ static bool DescribeNativePreparationBank(const GameState& state, int number,
             || d->params.is_filter || d->params.ramp_filter || d->params.any_color_filter))
         { return false; }
     }
-    const auto offer = HumanPreTapOfferFor(state, *land);
-    const auto catalog = LandManaModeRecipesFor(state, *land);
+    // The offer is computed once and handed back (CollectUpkeepResponses reuses it for a land that does not bank), and
+    // the catalog only once the offer can bank: an offer with no free face never banks (`offered` would be 0 below, so
+    // `faces != offered` or `!faces` refuses it), so the refusal is the same answer as before. Triple 2HG s2008 gi6,
+    // 2026-12-20: this function was 22% of the game, under every upkeep-response menu of every boundary-fan crossing.
+    const HumanPreTapOffer offer = HumanPreTapOfferFor(state, *land);
+    if (offer_out != nullptr) { *offer_out = offer; *offer_set = true; }
     if (offer.route != HumanPreTapOffer::Route::Plain || offer.sacrifice
-        || !offer.fed_faces.empty() || !catalog.Complete() || catalog.modes.empty())
+        || !offer.fed_faces.empty() || offer.free_faces.empty())
     { return false; }
+    const LandManaModeCatalog catalog = LandManaModeRecipesFor(state, *land);
+    if (!catalog.Complete() || catalog.modes.empty()) { return false; }
     const auto unrestricted = [](const LandManaOutput& o)
     {
         return !o.snow && !o.creature_only && o.required_subtype.empty() && !o.subtype_abilities
@@ -20334,6 +20361,12 @@ bool CanBankNativePreparationLand(const GameState& state, int source_number)
 {
     NativePreparationBank bank;
     return DescribeNativePreparationBank(state, source_number, bank);
+}
+
+bool CanBankNativePreparationLand(const GameState& state, int source_number, HumanPreTapOffer& offer, bool& offer_set)
+{
+    NativePreparationBank bank;
+    return DescribeNativePreparationBank(state, source_number, bank, &offer, &offer_set);
 }
 
 bool BankNativePreparationLand(GameState& state, int source_number)
