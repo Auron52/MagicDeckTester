@@ -3453,13 +3453,26 @@ static bool GyLandfallHeldLandExempt(const GameState& s)
 // same land in main 1 queues one BEFORE the regular combat, which then does not untap -- one attack fewer. So
 // the held land is a real main-2 line, and the main-2 drop is live, exactly while such a source is ours.
 static bool ExtraCombatMain2Exempt(const GameState& s) { return ExtraCombatSecondMainLive(s); }
+// THE LAND FACE a drop of `d` enters as (LandPlay.cpp's face pick, the one rule): a spell//land MDFC (a nonland front,
+// Turntimber Symbiosis, Sink into Stupor) has only its synthesized BACK as a land face, whatever face is named; a
+// land//land Pathway enters as the named face (LandFaceDefOf without a face). Null when `d` has no land face. WP-B item 2 (duel review set 1, stompy
+// audit F3): the pay-or-tapped rules below classify by THIS definition -- the front of Turntimber is a sorcery with no
+// etb_pay_life_to_untap, so classifying by the front left the back's "you may pay 3 life" outside the duel timing model.
+static const CardDefinition* LandFaceDef(const CardDefinition& d, const std::string& face)
+{
+    if ((face == "back" || !d.card.IsLand()) && !d.params.mdfc_back_name.empty())
+    { return CardDatabase::Instance().Lookup(d.params.mdfc_back_name); }
+    return d.card.IsLand() ? &d : nullptr;
+}
 // THE DUEL TIMING MODEL'S "AS LATE AS LEGAL" (USER 2026-12-05; DuelLandTimingFold): a hand shock whose line does not
-// need it in main 1 is played in the last main, so main 2 offers a shock held since main 1. Duel sides only.
+// need it in main 1 is played in the last main, so main 2 offers a shock held since main 1. Duel sides only. A
+// spell//land MDFC whose land face pays life (Turntimber Symbiosis) is the same land (WP-B item 2): the fold drops its
+// main-1 tapped entry for the no-land twin, so main 2 must offer it.
 static bool DuelShockHeldToMain2(const GameState& s, const Card& c)
 {
     if (!ResolveProvider(s).LandTimingRuleLive(s) || !s.uses_second_main) { return false; }
-    const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
-    return d != nullptr && d->card.IsLand() && d->params.etb_pay_life_to_untap > 0;
+    const CardDefinition* f = LandFaceDefOf(CardDatabase::Instance().LookupCached(c));
+    return f != nullptr && f->params.etb_pay_life_to_untap > 0;
 }
 static bool HeldLandBarredFromMain2(const GameState& s, const Card& c)
 {
@@ -109824,8 +109837,10 @@ static void DuelLandTimingFold(const GameState& state, bool is_pre_combat, std::
         const TurnSolver::Plan& p = plans[i];
         for (const Action& a : p.actions) { if (is_fetch_act(a)) { acts[i] = 1; break; } }
         if (p.land_to_play.empty()) { continue; }
-        const CardDefinition* d = CardDatabase::Instance().Lookup(p.land_to_play);
-        if (d == nullptr || !d->card.IsLand()) { continue; }
+        const CardDefinition* d0 = CardDatabase::Instance().Lookup(p.land_to_play);
+        // The FACE that enters (WP-B item 2): Turntimber Symbiosis's back pays 3 life or enters tapped, like a shock.
+        const CardDefinition* d = d0 != nullptr ? LandFaceDef(*d0, p.land_face) : nullptr;
+        if (d == nullptr) { continue; }
         if (!d->params.fetch_land_types.empty()) { cls[i] = p.fetch_target.empty() ? kHold : kCrack; }
         else if (d->params.etb_pay_life_to_untap > 0 && p.rad_mode == 1) { cls[i] = kShockPay; }
         else if (d->params.etb_pay_life_to_untap > 0 && p.rad_mode == 0) { cls[i] = kShockTapped; }
@@ -111867,7 +111882,19 @@ static std::vector<TurnSolver::Plan> EnumeratePlansWithLandUncachedBody(const Ga
             // play surfaces a "which face?" choose grid (CheckLine 'face' sub). Never a fetchland.
             // A SPELL//land front (Turntimber Symbiosis) has one land face -- the back only.
             if (ld->card.IsLand()) { add_for_land(ln, "", "front"); }
-            add_for_land(ln, "", "back");
+            // A back face with "As this land enters, you may pay N life. If you don't, it enters tapped" (Turntimber
+            // Symbiosis; WP-B item 2, stompy audit F3) is a shock land: where the pay is searched (LandShockPayPinned on
+            // the BACK definition -- the duel, or an opted-in provider with own death live) it is two land options, PAY
+            // (pin 1) and TAPPED (pin 0), as for a hand shock below, and DuelLandTimingFold classifies them by that face.
+            // Before this the back was one option and the engine rule always paid (set4 e072: Stompy at 11 paid 3 for a
+            // land that died at once under Enchanted Evening + Opalescence, and lost to an exact 9-point swing).
+            const CardDefinition* bd = CardDatabase::Instance().Lookup(ld->params.mdfc_back_name);
+            if (bd != nullptr && !HumanPlayActive() && LandShockPayPinned(state, *bd))
+            {
+                add_for_land(ln, "", "back", false, false, 1);
+                add_for_land(ln, "", "back", false, false, 0);
+            }
+            else { add_for_land(ln, "", "back"); }
             continue;
         }
         if (ld && FetchResolvesOnPlay(state, *ld))
