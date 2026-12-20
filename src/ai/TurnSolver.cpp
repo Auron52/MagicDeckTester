@@ -95296,7 +95296,9 @@ static void SimulateOneCombatAfterDeclaration(GameState& state, int active, std:
                 for (;;)
                 {
                     constexpr auto control = UpkeepResponseScript::Control::PaymentOwned;
-                    const auto menu = CollectUpkeepResponses(state, control);
+                    // Only the provider's pick is read (first_only when it takes menu[0]).
+                    const auto menu = CollectUpkeepResponses(state, control,
+                        ResolveProvider(state).DefaultUpkeepResponseTakesFirst());
                     const int rank = ResolveProvider(state).DefaultUpkeepResponse(state,menu);
                     if (rank < 0 || static_cast<std::size_t>(rank) >= menu.size())
                     { throw std::logic_error("invalid forecast declaration policy"); }

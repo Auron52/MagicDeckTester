@@ -44,8 +44,13 @@ inline std::vector<UpkeepResponseChoice> RankedUpkeepResponses(std::vector<Upkee
     return choices;
 }
 
+// first_only: only menu[0] is wanted (a rank-0 choice being validated, or the playout's provider default when it
+// takes the first response). Rank 0 is never a spell, activation or mana choice: before those sections the menu
+// already holds a tutor pin, a land search or the pass. So the menu is cut there, and menu[0] -- its kind, payload
+// and menu_rank -- is exactly the full menu's. The mana section alone (a tap token per source x face x Aura colour)
+// was ~half of Triple Triad gi103's T6 playouts (2026-12-20 profile), rebuilt twice per playout upkeep step.
 inline std::vector<UpkeepResponseChoice> CollectUpkeepResponses(const GameState& state,
-    UpkeepResponseScript::Control control = UpkeepResponseScript::Control::Explicit)
+    UpkeepResponseScript::Control control = UpkeepResponseScript::Control::Explicit, bool first_only = false)
 {
     if (!GameEngine::OwnedResponseWindow(state)) { return {}; }
     using Choice = UpkeepResponseChoice;
@@ -114,6 +119,7 @@ inline std::vector<UpkeepResponseChoice> CollectUpkeepResponses(const GameState&
             out.push_back(std::move(choice));
         }
     }
+    if (first_only && !out.empty()) { out.resize(1); return RankedUpkeepResponses(std::move(out)); }
     for (const Action& action : GameEngine::UpkeepSpellOptions(state))
     {
         Choice choice; choice.kind = Choice::Kind::Spell; choice.action = action;
@@ -236,7 +242,7 @@ inline UpkeepResponseResult ApplyUpkeepResponseStep(GameState& state, GameEngine
 // the viewer can return it to the human. There is no depth/width/sequence cap.
 inline UpkeepResponseResult ApplyUpkeepResponsePrefix(GameState& state, GameEngine& game,
     const UpkeepResponseScript& script, std::vector<UpkeepResponseChoice>* next = nullptr,
-    std::size_t* cursor = nullptr, bool segment_complete = false)
+    std::size_t* cursor = nullptr, bool segment_complete = false, bool next_first_only = false)
 {
     if (!GameEngine::OwnedResponseWindow(state))
     { return UpkeepResponseResult::Invalid; }
@@ -244,7 +250,8 @@ inline UpkeepResponseResult ApplyUpkeepResponsePrefix(GameState& state, GameEngi
     for (std::size_t i = cursor ? *cursor : 0; i < script.choices.size(); ++i)
     {
         const auto& choice = script.choices[i];
-        const auto menu = CollectUpkeepResponses(state, script.control);
+        // A rank-0 choice is validated against menu[0] alone (CollectUpkeepResponses' first_only: the same entry).
+        const auto menu = CollectUpkeepResponses(state, script.control, choice.menu_rank == 0);
         if (choice.menu_rank < 0 || static_cast<std::size_t>(choice.menu_rank) >= menu.size()
             || menu[static_cast<std::size_t>(choice.menu_rank)] != choice)
         { return UpkeepResponseResult::Invalid; }
@@ -257,7 +264,7 @@ inline UpkeepResponseResult ApplyUpkeepResponsePrefix(GameState& state, GameEngi
         const auto step = ApplyUpkeepResponseStep(state, game, choice, last || pass_closes, script.control);
         if (step != UpkeepResponseResult::NeedChoice) { return step; }
     }
-    if (next) { *next = CollectUpkeepResponses(state, script.control); }
+    if (next) { *next = CollectUpkeepResponses(state, script.control, next_first_only); }
     return UpkeepResponseResult::NeedChoice;
 }
 
@@ -341,9 +348,14 @@ inline bool RunUpkeepResponses(GameState& state, GameEngine& game, bool allow_pr
     const auto control = state.scripted_upkeep_responses
         ? state.scripted_upkeep_responses->control : empty.control;
     std::vector<UpkeepResponseChoice> offer;
+    // The provider default beyond the searched window reads only menu[0] (DefaultUpkeepResponseTakesFirst), so its
+    // offers are built first_only. A human chooser and the search's first-offer probe get the whole menu.
+    const bool first_only = !g_play_upkeep_response_chooser && allow_provider_default
+        && !(g_upkeep_response_probe.target == &state && g_upkeep_response_probe.first_offer)
+        && ResolveProvider(state).DefaultUpkeepResponseTakesFirst();
     const auto result = ApplyUpkeepResponsePrefix(state, game,
         state.scripted_upkeep_responses ? *state.scripted_upkeep_responses : empty,
-        &offer, &state.upkeep_response_cursor, preserve_crossing_suffix);
+        &offer, &state.upkeep_response_cursor, preserve_crossing_suffix, first_only);
     if (result == UpkeepResponseResult::Invalid)
     {
         if (g_upkeep_response_probe.target == &state && g_upkeep_response_probe.invalid)
@@ -370,7 +382,7 @@ inline bool RunUpkeepResponses(GameState& state, GameEngine& game, bool allow_pr
             const auto step = ApplyDrawnUpkeepResponse(state, game, offer[static_cast<std::size_t>(rank)], control);
             if (step == UpkeepResponseResult::Invalid) { return false; }
             if (step == UpkeepResponseResult::Complete) { break; }
-            offer = CollectUpkeepResponses(state, control);
+            offer = CollectUpkeepResponses(state, control, first_only);
         }
     }
     if (!preserve_crossing_suffix)

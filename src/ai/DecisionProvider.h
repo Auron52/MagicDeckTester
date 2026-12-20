@@ -248,6 +248,10 @@ public:
     // Playout/d0 default only. Searched priority nodes fan every admitted choice.
     virtual int DefaultUpkeepResponse(const GameState&, const std::vector<UpkeepResponseChoice>&) const
     { return 0; } // first admitted response; specialized providers may select another legal action
+    // True while DefaultUpkeepResponse answers 0 on every menu: the playout loops then build only menu[0]
+    // (CollectUpkeepResponses' first_only). A provider that overrides DefaultUpkeepResponse to read the menu MUST
+    // override this to return false.
+    virtual bool DefaultUpkeepResponseTakesFirst() const { return true; }
 
     virtual ~DecisionProvider() = default;
 

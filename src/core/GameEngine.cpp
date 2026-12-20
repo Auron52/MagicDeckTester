@@ -1722,7 +1722,10 @@ void GameEngine::CombatPhase(GameState& state, bool additional, bool after_secon
             {
                 const auto control = g_play_upkeep_response_chooser || HumanPlayActive()
                     ? UpkeepResponseScript::Control::Explicit : UpkeepResponseScript::Control::PaymentOwned;
-                const auto menu = CollectUpkeepResponses(state,control);
+                // The provider-default branch below reads only its pick (first_only when it takes menu[0]).
+                const bool first_only = !g_play_upkeep_response_chooser && !HumanPlayActive()
+                    && !m_ai.SearchDepthActive() && ResolveProvider(state).DefaultUpkeepResponseTakesFirst();
+                const auto menu = CollectUpkeepResponses(state,control,first_only);
                 if (menu.empty()) { throw std::logic_error("empty declaration priority menu"); }
                 UpkeepResponseChoice selected;
                 if (g_play_upkeep_response_chooser)
