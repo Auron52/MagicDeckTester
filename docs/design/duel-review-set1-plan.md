@@ -217,3 +217,14 @@ viewer from the primary checkout once everything has landed there, and give the 
   USER clarification: *"Or rather, we should have both, goldfish should maintain the existing one and five colour should
   occasionally grab basics to minimize life loss."* -> two variants side by side: goldfish keeps the existing (life-blind)
   doctrine unchanged; the duel variant of Five Colour occasionally takes a basic to save life when the colours allow.
+* Burn order questions (drafts in logs/duel/cast-order/task2-drafts.md section 4), USER answers:
+  * B1 (`MTG_BURN_BLOOD_FIRST`): *"That could be fine, but a lot of the time you want to hit different targets with blood
+    and blaze and kill them both. However, if there is one high-value or only target that has 5 or less toughness hitting
+    with both, blood first makes sense."* -> Blood-then-Blaze on ONE creature only when it is the only target or the one
+    high-value target and toughness <= 5 (2 + 3 landfall); otherwise split Blood and Blaze over two creatures and kill
+    both. -> wip/duel-burn-order.
+  * B2 (main 2, spectacle live, no land played or in hand: Light Up the Stage before Searing Blaze so an exiled land
+    turns on landfall): *"That makes sense to me."* -> build + measure. -> wip/duel-burn-order.
+  * B3 (duel, under Opalescence: burn an animated O-Ring holding our hasty creature first, so the creature returns and
+    attacks): *"Yes, we should consider this option."* -> make the line findable (searched option, not a forced order).
+    -> wip/duel-burn-order.
