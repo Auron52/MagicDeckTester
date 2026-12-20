@@ -1913,6 +1913,64 @@ USER 2026-12-20 (third answer, on group E), verbatim: "Same for group E. The mor
 No provisional deferral is awaiting sign-off any more. Being fixed: 4, 5, 6, 21, 22 (Panharmonicon agent), item 8 tier
 order (perf 9), then 12, 13, 19 and 23a, 23b (follow-up agents, serial, once threads free up).
 
+**Group D items 12, 13, 19 and items 10/15 for a human -- what was done (2026-12-20, branch `flicker-rules`).** USER,
+verbatim: "3D. I feel like we might be better off just fixing up some of these. I don't want too many deferrals that are
+like: "this was done wrong, but don't need to worry about it until later:."" / "Deferrals of clearly goldfish-inert effects
+are one thing, but ignoring how the rules are meant to function is pretty much guaranteed to bite us sooner or later." /
+"3B. ... unless we are very careful to make sure that we know immediately when these situations are encountered."
+Every item is IMPLEMENTED; one sub-case is a hard stop (12a, a blinked Aura card), named below with its reason.
+- **12a (blinked permanent = a new object).** `DetachFromLeaving` (SpellEffects.h) cuts every id-keyed link to a
+  permanent that left: Equipment unattached (stays on the battlefield, CR 704.5n), Auras unattached and swept to the
+  graveyard (CR 303.4d / 704.5m), the soulbond pair released (`SoulbondPartnerIndex` re-verified by number, so a returned
+  partner read as still paired). `ApplyBlinkFiltered` (every blink: Displacer / Emiel's loop, Felidar, the end-step
+  blinkers) calls it on the exile half, runs `ResolveAthreosExile` (the coin mark ends with the object) and sweeps
+  orphaned Auras when it unattached one (only then: a blink with nothing attached is unchanged). Venser's +2 exile and the
+  bounce (`ReturnPermanentToOwnersHand`: Aether Channeler, Reflector Mage, Sea) use the same helper (the soulbond link
+  was missing there too) and the bounce clears the coin mark (`ClearAthreosMark`). Counters, damage, tapped-ness and
+  every per-object flag were already reset (the return builds a fresh `Permanent`; checked: `ReturnExiledCardToBattlefield`).
+  **Hard stop (fallback, with its reason):** blinking an AURA CARD (Felidar Guardian's "another target permanent", Venser's
+  +2) would need the owner's host choice as it returns (CR 303.4f, or it stays in exile) -- a new SEARCHED axis on two
+  cards, and no list holds a permanent-blinker and an Aura. `BlinkedAuraHardStop` aborts with a named error the moment
+  one is exiled; `GoldFishRunner` `BlinkedAuraDeckGate` refuses such a deck before any game; `analyze_deck.py
+  --coverage-only` (`BlinkedAuraGaps`) reports it as a `partial` gap.
+- **12b (Extraplanar Lens imprint).** The imprint now goes through `ExilePermanentFromBattlefield` (new generic single
+  exile: detach, token ceases, exile, then `UnearthedLeftBattlefield`'s departure set -- revolt, LTB, refreshes,
+  `ResolveAthreosExile`, `NoteCreatureExiledFromBattlefield`) and sweeps orphaned Auras; the entrant is re-found after.
+- **12c (END step in the game log).** `GameEngine::EndStep` opens a LOG-ONLY "END" phase (`GameLogger::StartLogOnlyPhase`:
+  nothing folds into the play digest while it is open, so every fingerprint / GT digest is unchanged) whenever the log is
+  SAVED, mirrors the step's play events into it (`g_play_event_log_mirror`, ABILITY actions with card 0 and the event
+  text; a local event sink is installed for the step when the viewer's is absent) together with the step's DRAW lines
+  (every library -> hand card, `GameLogger::LogDrawLine`, read through the non-recording `Library::RawAt`),
+  and commits it with the board after the step only when the step did something. Consumers checked: `ref_promote.py`
+  (`PHASE_OF` skips unknown phases), the replay viewer (renders ABILITY text), the scenario harness (`ActionLines` shows a
+  sourceless ABILITY's text). Fixture `flicker_rules_endstep_logged`.
+- **13 + 10/15 (a human's end step).** `PerformEndStepTriggersHuman` (SpellEffects.h, entered from `PerformEndStepBlinks`
+  only when `g_play_flicker_chooser` is set -- nulled in every search scope): (1) every blink trigger's target is asked
+  first, from the beginning-of-step board, before any trigger or Venser return resolves (CR 603.3d); (2) when two or more
+  of them will do something, the order is asked as `dig` "End step triggers (end-step trigger order)" -- which resolves
+  next, repeatedly, -1 = the AI's order (the damage-trigger order's shape, tools/play/DECISIONS.md); (3) they resolve in
+  that order, a blink whose target is gone or already blinked doing nothing (CR 608.2b). Viewer panel (`index.html`),
+  claude-play note (`main.cpp`), DECISIONS.md rows updated. The autonomous path is the same code as before (returns
+  first, per-ordinal ranks); the Flicker before/after below shows it unchanged.
+- **19 (Athreos).** `ResolveAthreosExile` also finds the card in Venser's delayed-return store
+  (`exiled_until_end_step`), so a coin-marked permanent exiled by Venser's +2 returns at once under Athreos's controller
+  and the delayed return finds nothing. Audit of every battlefield -> exile route: the blink, Venser, the Lens imprint, a
+  champion's exile, Skyclave Apparition, the until-leaves exile, Archdruid's Charm and Geist's end-of-combat token exile
+  now run it (the others already did).
+- **Residuals (stated, none reachable by a list under `decks/`):** (i) the blinked-Aura-card hard stop above; (ii) a
+  coin-marked permanent that goes from the battlefield straight to a LIBRARY would keep its stale number in
+  `athreos_coin_ids` (death, exile, blink and bounce now all clear it). The engine has no battlefield -> library route
+  for a creature except a graveyard replacement (Progenitus' shuffle), and no Athreos list holds one; a robust
+  alternative is a clear-on-enter in the universal enter path, not done here;
+  (iii) the human order prompt covers the end-step triggers this resolver owns (Venser returns + the blinkers);
+  other beginning-of-end-step triggers (none in Flicker) keep their fixed order.
+- **Tests:** `test/unit/test_flicker_rules.cpp` (10 cases, all pass; the full `mtg-test` 4,952 / 4,952); scenarios 841 / 841 (with the new `flicker_rules_endstep_logged`); `audit_viewer_decisions.py`
+  Flicker 12-game sweep: 5h PASS; Flicker 40 games (seed 9001, d3 b20, profile absent, 2 threads) before = after: avg 6.3750 = 6.3750, units
+  17,852,221 = 17,852,221, 0 of 40 games with a different (win turn, units), 0 game logs differing outside the new END
+  entries (101 END entries, 79 END DRAW lines); 12 games each (same settings, `--ignore-play-profile`) of Gods (Athreos), Accomplished Alchemist, Extra Turns and
+  Eldrazi Displacer Flicker (Auras + creature blinkers; not stopped by the deck gate): avg 5.7500 / 5.0833 / 4.8333 /
+  4.1667 and units identical before and after, 0 games and 0 logs differ.
+
 USER 2026-12-19 on the Bird "visible clock" prune (item 24's follow-up), verbatim: "Yeah, I think we should only bother
 if there is a cost to cut. I will say that in real play I almost always use draw, hence why I mentioned the prune in the
 first place. The Bird is pretty weak, overall. (the best effect in real play is probably the control one in bouncing
