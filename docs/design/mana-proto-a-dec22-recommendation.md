@@ -48,8 +48,10 @@ The gains are concentrated: Elves −119, AA −46 and EDF −21 are 186 of the 
 
 ## Pending
 
-* **Two more paired blocks (1552000, 1553000)** for S10, both arms in one batch: a second clean same-batch CPU figure and
-  138,000 more games per arm for the per-deck averages. **PENDING** (started December 20, 07:35 UTC).
+* **Two more paired blocks (1552000, 1553000): DONE** (`$E/s10_extra_1552_1553/`). Extra: 9 better, 60 tie, 0 worse,
+  −66. **Pooled over 9 blocks (621,000 games per arm): 12 better, 57 tie, 0 worse, −267.** The same-batch cost repeats:
+  **CPU +27.0%, units +10.3%**. There is one A-later game, AA 1552515 (T8 → no win); its d8 b0 replay is running. No
+  A-only fd.
 * **S10P = S10 + `MTG_AUG_ALLOWANCE_PRICED_NS=28300`** on the fixed binary: A's walk work is billed to the budget again, so
   the cost should fall toward the earlier ~10%. The open question is how much of the gain survives. On the old binary the
   same lever (Q) kept Elves −118 and AA −32 but cost +22% against the clean arm. **PENDING** (chained after the extra blocks).

@@ -1,0 +1,658 @@
+{
+ "classification_extra": {
+  "better": 9,
+  "tie": 60
+ },
+ "classification_pooled9": {
+  "better": 12,
+  "tie": 57
+ },
+ "cost": {
+  "1552000": {
+   "cpu_pct": 28.28,
+   "old_cpu": 104732328,
+   "trial_cpu": 134354874,
+   "units_pct": 10.17
+  },
+  "1553000": {
+   "cpu_pct": 25.6,
+   "old_cpu": 101989704,
+   "trial_cpu": 128097271,
+   "units_pct": 10.47
+  },
+  "all": {
+   "cpu_pct": 26.96,
+   "old_cpu": 206722032,
+   "trial_cpu": 262452145,
+   "units_pct": 10.32
+  }
+ },
+ "earlier_count": 66,
+ "extra_net": {
+  "1DropBurn": 0,
+  "AccomplishedAlchemist": -14,
+  "Angels": 0,
+  "AntiLifegain": 0,
+  "Auras": 0,
+  "Beasts": 0,
+  "BlackDrain": 0,
+  "BloodSun": -1,
+  "Boars": 0,
+  "BreachingDragonstorm": 0,
+  "Bruna": -4,
+  "Burn": 0,
+  "Clerics": 0,
+  "ColossusHammer": 0,
+  "CreatureBurn": 0,
+  "CreatureGiving": 0,
+  "CritterLifegain": 0,
+  "Dragons": 0,
+  "Dragonstorm": 0,
+  "EldraziDisplacerFlicker": -6,
+  "Elves": -36,
+  "FiveColour": 0,
+  "Fluctuator": 0,
+  "Fungus": -1,
+  "Galadriel": 0,
+  "Giants": 0,
+  "Goblins": 0,
+  "Gods": 0,
+  "Hinata": 0,
+  "Hydras": 0,
+  "JumboCactuar": 0,
+  "Kithkin": 0,
+  "KittyEquipment": 0,
+  "Knights": 0,
+  "Landfall": 0,
+  "LandfallElementals": 0,
+  "LifegainHeliodCombo": 0,
+  "MartyrLifegain": 0,
+  "MazesEnd": -1,
+  "MeliraPod": 0,
+  "Merfolk": 0,
+  "MerfolkTurns": -2,
+  "MidrangeBurn": 0,
+  "Mill": 0,
+  "Minotaur": 0,
+  "MirrorwingDragon": 0,
+  "ModernRWBurn": 0,
+  "Morph": 0,
+  "NivMizzetCombo": 0,
+  "Pirates": 0,
+  "PreventDamage": 0,
+  "RedElementals": 0,
+  "SeaCreatures": 0,
+  "SelesnyaLifegain": 0,
+  "ShadowbornApostle": 0,
+  "Slivers": 0,
+  "Snow": 0,
+  "Soldiers": 0,
+  "Spirits": 0,
+  "StompySurprise": 0,
+  "StorageLands": 0,
+  "StuffyDoll": 0,
+  "TreasureHunt": -1,
+  "Treefolk": 0,
+  "UnpredictableCyclone": 0,
+  "Vampires": 0,
+  "WhiteKnights": 0,
+  "Worldfire": 0,
+  "Zombies": 0
+ },
+ "fd_counts": {
+  "old": 24,
+  "trial": 24
+ },
+ "fd_only_trial": [],
+ "later": [
+  [
+   "1552000",
+   "AccomplishedAlchemist",
+   1552515,
+   8,
+   -1
+  ]
+ ],
+ "meta": {
+  "base_manifest_sha256": "b6c836ad69eead1304be8f9b2d4abeb9caf09b240badc20fc1c21d3be692c698",
+  "binary": "/workspaces/MagicDeckTester/build/scratch/mana-proto-a/inner/mtg.inner10",
+  "binary_sha256": "043d80b25e455cfd74782ac946d490a276f0f90d4dec69fc2d326113771c10d9",
+  "blocks": [
+   1552000,
+   1553000
+  ],
+  "decks": [
+   "1DropBurn",
+   "AccomplishedAlchemist",
+   "Angels",
+   "AntiLifegain",
+   "Auras",
+   "Beasts",
+   "BlackDrain",
+   "BloodSun",
+   "Boars",
+   "BreachingDragonstorm",
+   "Bruna",
+   "Burn",
+   "Clerics",
+   "ColossusHammer",
+   "CreatureBurn",
+   "CreatureGiving",
+   "CritterLifegain",
+   "Dragons",
+   "Dragonstorm",
+   "EldraziDisplacerFlicker",
+   "Elves",
+   "FiveColour",
+   "Fluctuator",
+   "Fungus",
+   "Galadriel",
+   "Giants",
+   "Goblins",
+   "Gods",
+   "Hinata",
+   "Hydras",
+   "JumboCactuar",
+   "Kithkin",
+   "KittyEquipment",
+   "Knights",
+   "Landfall",
+   "LandfallElementals",
+   "LifegainHeliodCombo",
+   "MartyrLifegain",
+   "MazesEnd",
+   "MeliraPod",
+   "Merfolk",
+   "MerfolkTurns",
+   "MidrangeBurn",
+   "Mill",
+   "Minotaur",
+   "MirrorwingDragon",
+   "ModernRWBurn",
+   "Morph",
+   "NivMizzetCombo",
+   "Pirates",
+   "PreventDamage",
+   "RedElementals",
+   "SeaCreatures",
+   "SelesnyaLifegain",
+   "ShadowbornApostle",
+   "Slivers",
+   "Snow",
+   "Soldiers",
+   "Spirits",
+   "StompySurprise",
+   "StorageLands",
+   "StuffyDoll",
+   "TreasureHunt",
+   "Treefolk",
+   "UnpredictableCyclone",
+   "Vampires",
+   "WhiteKnights",
+   "Worldfire",
+   "Zombies"
+  ],
+  "engine_exit": 0,
+  "engine_pid": 2513237,
+  "finished_utc": "2026-12-20T12:06:17.152081+00:00",
+  "flags": {
+   "MTG_AUGMENT_HASTE_SPLIT": "1",
+   "MTG_AUGMENT_WALK_CUT": "0",
+   "MTG_AUG_ALLOWANCE": "1",
+   "MTG_AUG_ALLOWANCE_LOG": "1",
+   "MTG_AUG_ALLOWANCE_PCT": "100",
+   "MTG_AUG_SPLIT_LISTS": "1",
+   "MTG_AUG_SPLIT_PLAYOUT": "1",
+   "MTG_BP_DEPTH": "1",
+   "MTG_BP_DEPTH_ONLY_TURN": "0",
+   "MTG_BP_DEV_SEQ_ALL": "1",
+   "MTG_BP_WAVE_RESERVE_MAX_SLOTS": "4",
+   "MTG_BP_WAVE_RESERVE_MAX_TURN": "0",
+   "MTG_BP_WAVE_RESERVE_MAX_UNSCANNED": "1",
+   "MTG_BP_WAVE_RESERVE_PCT": "10",
+   "MTG_DRAGONSTORM_T1_BLOOM_FRONT": "1",
+   "MTG_DUMP_UNITS": "1",
+   "MTG_DVS_DEFER_DEPTH_GUARD": "1",
+   "MTG_EDF_EMPTY_M2_MIRROR": "1",
+   "MTG_FD_ORACLE": "1",
+   "MTG_LA_START_ALPHA_PCT": "126",
+   "MTG_MANA_COMPOUND_EARLY": "1",
+   "MTG_MANA_COMPOUND_NOW_ONLY": "1",
+   "MTG_MANA_COMPOUND_SIDECAR": "1",
+   "MTG_MANA_WAVE_BURST": "16",
+   "MTG_MANA_WAVE_CADENCE": "0",
+   "MTG_MANA_WAVE_EARLY_PCT": "1",
+   "MTG_MANA_WAVE_TAIL": "0",
+   "MTG_RSS_CAP_GB": "30"
+  },
+  "games": 276000,
+  "jobs": 27600,
+  "manifest_sha256": "bd1c128d840c6612f7a5ba65a75134c4ed4b420eb2c20b83ba7d9ba0978b9e38",
+  "runner_sha256": "623b9d5b07454eeb9f6ab143217d5e61001ffd041b359669c2a3b9c274cf112e",
+  "source_commit": "12aa7c849f3cf84034fde9daa4141bb89d46860a",
+  "source_tree": "59f53dff3056fa5e5df73821336bce9a50441239",
+  "started_utc": "2026-12-20T07:32:52.979618+00:00",
+  "status": "ENGINE_COMPLETE",
+  "workers": 32
+ },
+ "per_block": {
+  "1DropBurn": {
+   "1552000": 0,
+   "1553000": 0
+  },
+  "AccomplishedAlchemist": {
+   "1552000": -8,
+   "1553000": -6
+  },
+  "Angels": {
+   "1552000": 0,
+   "1553000": 0
+  },
+  "AntiLifegain": {
+   "1552000": 0,
+   "1553000": 0
+  },
+  "Auras": {
+   "1552000": 0,
+   "1553000": 0
+  },
+  "Beasts": {
+   "1552000": 0,
+   "1553000": 0
+  },
+  "BlackDrain": {
+   "1552000": 0,
+   "1553000": 0
+  },
+  "BloodSun": {
+   "1552000": -1,
+   "1553000": 0
+  },
+  "Boars": {
+   "1552000": 0,
+   "1553000": 0
+  },
+  "BreachingDragonstorm": {
+   "1552000": 0,
+   "1553000": 0
+  },
+  "Bruna": {
+   "1552000": -1,
+   "1553000": -3
+  },
+  "Burn": {
+   "1552000": 0,
+   "1553000": 0
+  },
+  "Clerics": {
+   "1552000": 0,
+   "1553000": 0
+  },
+  "ColossusHammer": {
+   "1552000": 0,
+   "1553000": 0
+  },
+  "CreatureBurn": {
+   "1552000": 0,
+   "1553000": 0
+  },
+  "CreatureGiving": {
+   "1552000": 0,
+   "1553000": 0
+  },
+  "CritterLifegain": {
+   "1552000": 0,
+   "1553000": 0
+  },
+  "Dragons": {
+   "1552000": 0,
+   "1553000": 0
+  },
+  "Dragonstorm": {
+   "1552000": 0,
+   "1553000": 0
+  },
+  "EldraziDisplacerFlicker": {
+   "1552000": -4,
+   "1553000": -2
+  },
+  "Elves": {
+   "1552000": -13,
+   "1553000": -23
+  },
+  "FiveColour": {
+   "1552000": 0,
+   "1553000": 0
+  },
+  "Fluctuator": {
+   "1552000": 0,
+   "1553000": 0
+  },
+  "Fungus": {
+   "1552000": 0,
+   "1553000": -1
+  },
+  "Galadriel": {
+   "1552000": 0,
+   "1553000": 0
+  },
+  "Giants": {
+   "1552000": 0,
+   "1553000": 0
+  },
+  "Goblins": {
+   "1552000": 0,
+   "1553000": 0
+  },
+  "Gods": {
+   "1552000": 0,
+   "1553000": 0
+  },
+  "Hinata": {
+   "1552000": 0,
+   "1553000": 0
+  },
+  "Hydras": {
+   "1552000": 0,
+   "1553000": 0
+  },
+  "JumboCactuar": {
+   "1552000": 0,
+   "1553000": 0
+  },
+  "Kithkin": {
+   "1552000": 0,
+   "1553000": 0
+  },
+  "KittyEquipment": {
+   "1552000": 0,
+   "1553000": 0
+  },
+  "Knights": {
+   "1552000": 0,
+   "1553000": 0
+  },
+  "Landfall": {
+   "1552000": 0,
+   "1553000": 0
+  },
+  "LandfallElementals": {
+   "1552000": 0,
+   "1553000": 0
+  },
+  "LifegainHeliodCombo": {
+   "1552000": 0,
+   "1553000": 0
+  },
+  "MartyrLifegain": {
+   "1552000": 0,
+   "1553000": 0
+  },
+  "MazesEnd": {
+   "1552000": -1,
+   "1553000": 0
+  },
+  "MeliraPod": {
+   "1552000": 0,
+   "1553000": 0
+  },
+  "Merfolk": {
+   "1552000": 0,
+   "1553000": 0
+  },
+  "MerfolkTurns": {
+   "1552000": -1,
+   "1553000": -1
+  },
+  "MidrangeBurn": {
+   "1552000": 0,
+   "1553000": 0
+  },
+  "Mill": {
+   "1552000": 0,
+   "1553000": 0
+  },
+  "Minotaur": {
+   "1552000": 0,
+   "1553000": 0
+  },
+  "MirrorwingDragon": {
+   "1552000": 0,
+   "1553000": 0
+  },
+  "ModernRWBurn": {
+   "1552000": 0,
+   "1553000": 0
+  },
+  "Morph": {
+   "1552000": 0,
+   "1553000": 0
+  },
+  "NivMizzetCombo": {
+   "1552000": 0,
+   "1553000": 0
+  },
+  "Pirates": {
+   "1552000": 0,
+   "1553000": 0
+  },
+  "PreventDamage": {
+   "1552000": 0,
+   "1553000": 0
+  },
+  "RedElementals": {
+   "1552000": 0,
+   "1553000": 0
+  },
+  "SeaCreatures": {
+   "1552000": 0,
+   "1553000": 0
+  },
+  "SelesnyaLifegain": {
+   "1552000": 0,
+   "1553000": 0
+  },
+  "ShadowbornApostle": {
+   "1552000": 0,
+   "1553000": 0
+  },
+  "Slivers": {
+   "1552000": 0,
+   "1553000": 0
+  },
+  "Snow": {
+   "1552000": 0,
+   "1553000": 0
+  },
+  "Soldiers": {
+   "1552000": 0,
+   "1553000": 0
+  },
+  "Spirits": {
+   "1552000": 0,
+   "1553000": 0
+  },
+  "StompySurprise": {
+   "1552000": 0,
+   "1553000": 0
+  },
+  "StorageLands": {
+   "1552000": 0,
+   "1553000": 0
+  },
+  "StuffyDoll": {
+   "1552000": 0,
+   "1553000": 0
+  },
+  "TreasureHunt": {
+   "1552000": 0,
+   "1553000": -1
+  },
+  "Treefolk": {
+   "1552000": 0,
+   "1553000": 0
+  },
+  "UnpredictableCyclone": {
+   "1552000": 0,
+   "1553000": 0
+  },
+  "Vampires": {
+   "1552000": 0,
+   "1553000": 0
+  },
+  "WhiteKnights": {
+   "1552000": 0,
+   "1553000": 0
+  },
+  "Worldfire": {
+   "1552000": 0,
+   "1553000": 0
+  },
+  "Zombies": {
+   "1552000": 0,
+   "1553000": 0
+  }
+ },
+ "per_deck_cpu_pct": {
+  "1DropBurn": 21.63,
+  "AccomplishedAlchemist": 157.87,
+  "Angels": 27.09,
+  "AntiLifegain": 32.41,
+  "Auras": 25.31,
+  "Beasts": 35.11,
+  "BlackDrain": 29.75,
+  "BloodSun": 16.2,
+  "Boars": 25.15,
+  "BreachingDragonstorm": 60.14,
+  "Bruna": 43.43,
+  "Burn": 28.01,
+  "Clerics": 24.63,
+  "ColossusHammer": 22.71,
+  "CreatureBurn": 21.93,
+  "CreatureGiving": 20.17,
+  "CritterLifegain": 24.74,
+  "Dragons": 23.71,
+  "Dragonstorm": 121.87,
+  "EldraziDisplacerFlicker": 93.23,
+  "Elves": 47.5,
+  "FiveColour": 21.51,
+  "Fluctuator": 27.14,
+  "Fungus": 26.65,
+  "Galadriel": 14.4,
+  "Giants": 25.49,
+  "Goblins": 34.46,
+  "Gods": 18.26,
+  "Hinata": 32.2,
+  "Hydras": 26.69,
+  "JumboCactuar": 71.88,
+  "Kithkin": 29.62,
+  "KittyEquipment": 32.18,
+  "Knights": 36.43,
+  "Landfall": 26.67,
+  "LandfallElementals": 22.14,
+  "LifegainHeliodCombo": 21.48,
+  "MartyrLifegain": 13.95,
+  "MazesEnd": 14.38,
+  "MeliraPod": 24.68,
+  "Merfolk": 49.59,
+  "MerfolkTurns": 17.64,
+  "MidrangeBurn": 39.33,
+  "Mill": 9.1,
+  "Minotaur": 35.79,
+  "MirrorwingDragon": 41.7,
+  "ModernRWBurn": 20.84,
+  "Morph": 32.7,
+  "NivMizzetCombo": 34.89,
+  "Pirates": 34.78,
+  "PreventDamage": 21.95,
+  "RedElementals": 31.46,
+  "SeaCreatures": 27.36,
+  "SelesnyaLifegain": 20.55,
+  "ShadowbornApostle": 12.14,
+  "Slivers": 44.74,
+  "Snow": 29.38,
+  "Soldiers": 25.44,
+  "Spirits": 31.14,
+  "StompySurprise": 23.8,
+  "StorageLands": 11.74,
+  "StuffyDoll": 27.07,
+  "TreasureHunt": 21.5,
+  "Treefolk": 9.3,
+  "UnpredictableCyclone": 34.75,
+  "Vampires": 35.58,
+  "WhiteKnights": 26.51,
+  "Worldfire": 26.56,
+  "Zombies": 15.46
+ },
+ "pooled9": {
+  "1DropBurn": 0,
+  "AccomplishedAlchemist": -60,
+  "Angels": 0,
+  "AntiLifegain": 0,
+  "Auras": 0,
+  "Beasts": -3,
+  "BlackDrain": 0,
+  "BloodSun": -1,
+  "Boars": 0,
+  "BreachingDragonstorm": 0,
+  "Bruna": -8,
+  "Burn": 0,
+  "Clerics": 0,
+  "ColossusHammer": 0,
+  "CreatureBurn": 0,
+  "CreatureGiving": 0,
+  "CritterLifegain": 0,
+  "Dragons": 0,
+  "Dragonstorm": 0,
+  "EldraziDisplacerFlicker": -27,
+  "Elves": -155,
+  "FiveColour": 0,
+  "Fluctuator": 0,
+  "Fungus": -2,
+  "Galadriel": 0,
+  "Giants": 0,
+  "Goblins": 0,
+  "Gods": 0,
+  "Hinata": 0,
+  "Hydras": 0,
+  "JumboCactuar": 0,
+  "Kithkin": 0,
+  "KittyEquipment": 0,
+  "Knights": 0,
+  "Landfall": 0,
+  "LandfallElementals": 0,
+  "LifegainHeliodCombo": 0,
+  "MartyrLifegain": 0,
+  "MazesEnd": -1,
+  "MeliraPod": 0,
+  "Merfolk": 0,
+  "MerfolkTurns": -2,
+  "MidrangeBurn": 0,
+  "Mill": 0,
+  "Minotaur": 0,
+  "MirrorwingDragon": 0,
+  "ModernRWBurn": 0,
+  "Morph": 0,
+  "NivMizzetCombo": -5,
+  "Pirates": 0,
+  "PreventDamage": 0,
+  "RedElementals": 0,
+  "SeaCreatures": 0,
+  "SelesnyaLifegain": 0,
+  "ShadowbornApostle": 0,
+  "Slivers": 0,
+  "Snow": 0,
+  "Soldiers": 0,
+  "Spirits": 0,
+  "StompySurprise": 0,
+  "StorageLands": -1,
+  "StuffyDoll": 0,
+  "TreasureHunt": -2,
+  "Treefolk": 0,
+  "UnpredictableCyclone": 0,
+  "Vampires": 0,
+  "WhiteKnights": 0,
+  "Worldfire": 0,
+  "Zombies": 0
+ }
+}

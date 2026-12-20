@@ -1,4 +1,4 @@
-# Mana prototype A: running-work checkpoint (December 20, 07:45 UTC)
+# Mana prototype A: running-work checkpoint (December 20, 12:15 UTC)
 
 Owner: the mana-redesign Claude session. Evidence worktree `.claude/worktrees/mana-proto-a` (branch `wip/mana-proto-a-20261210`).
 Scratch `/workspaces/MagicDeckTester/build/scratch/mana-proto-a` (`$L`). Evidence dir
@@ -146,6 +146,20 @@ USER ruling 18 Dec: split the rollouts (`MTG_AUG_SPLIT_PLAYOUT=1`); the candidat
    the extra plans A admits (not unit-charged). BloodSun c49: +8.8% CPU, +0.9% units. **S10P** (`PRICED=1 run-s10-pooled.py`) is
    chained after the extra blocks (`$L/big-chain-1220a.sh`, pid in `.pid`, DONE `$L/s10-priced-p100-pooled.DONE`). The Dec 22
    recommendation DRAFT is `docs/design/mana-proto-a-dec22-recommendation.md`; finalize it from the extra blocks and S10P.
+
+12. **S10 extra blocks DONE (12:07 UTC Dec 20; `$E/s10_extra_1552_1553/`, checker `$E/check-extra.py`):** same-batch A-off
+   arm on both blocks. Extra blocks: 9 better / 60 tie / 0 worse, −66. **Pooled over 9 blocks (621,000 games per arm): 12
+   better / 57 tie / 0 worse, −267** (Elves −155, AA −60, EDF −27, Bruna −8). **CPU +26.96%, units +10.32%** (1552000
+   +28.3%, 1553000 +25.6%), which confirms S10's +28.5%. One A-later game: AA 1552515 T8 → no win. Its d8 b0 replay (A on and
+   A off) is in the lane (`$L/aa-1552515-d8b0/`). No A-only fd. **S10P started 12:07 UTC** (`$L/s10-priced-p100-pooled`, DONE
+   `.DONE`).
+13. **Velocity and structure (USER Dec 20: discard A unless it beats the original on development speed).**
+   * Replace-gap probe: `logs/mana-proto-a/replace-gap/report.md`. A does NOT beat native.
+   * Class-c split: `class-c-split.md`.
+   * One-applier scope: `one-applier-scope.md`.
+   * Recommendation, pending the USER's decision: stop A's add-on integration, then one applier (steps 0–1 are
+     byte-identical, about 1 week to go/no-go), then one line-level payer. Details are in
+     `docs/design/mana-proto-a-dec22-recommendation.md`.
 
 ## Then
 - After S: archive, doc, push; d8/b0-recover S's later games not already replayed (≤6 workers; d8/b0 runs no rollouts and the
