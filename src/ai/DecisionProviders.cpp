@@ -10492,6 +10492,25 @@ int DecisionProvider::FlickerTargetTier(const GameState& s, int controller, cons
     const CardDefinition* d = q.def_absent ? nullptr : CardDatabase::Instance().LookupCached(q.card);
     const int t = FlickerStaticTier(q, d);
     if (t > 1 && FlickerLockCarve(s, controller, d)) { return 1; }
+    // THE SLIME NO-TARGET TIER (MTG_FLICKER_SLIME_FOLD, Flicker perf 9; SpellEffects.h FlickerSlimeNoTargetKind). An
+    // Acidic Slime whose enter trigger has no OPPONENT target (it would hit our own land, or an own indestructible no-op)
+    // has no own-benefit enter: its blink only feeds an exile watcher one counter, like Birds -- so it takes Birds' tier
+    // (2, offered only when its exile pays and no tier-1 target is offered; the USER's tier rule, 2026-12-19: "prune less
+    // desirable options like Reflector Mage or Birds as flicker targets except when there is no other target and we want
+    // to enable something like Soulherder"). With an opponent target it stays a NORMAL target (USER: "let's keep it normal
+    // for the time being"): that is the value (lock progress) the ruling protects. Without this, a no-target Slime at tier
+    // 1 hid a Birds / Reflector Mage that gives the same counter and loses no land.
+    if (t == 1 && d != nullptr && d->blink_value_class == 2 && FlickerSlimeFoldOn())
+    {
+        bool watcher = false;
+        for (const Permanent& w : s.battlefield)
+        {
+            if (w.def_absent) { continue; }
+            const CardDefinition* wd = CardDatabase::Instance().LookupCached(w.card);
+            if (wd != nullptr && wd->enter_watcher) { watcher = true; break; }
+        }
+        if (!watcher && FlickerSlimeNoTargetKind(s, q, d, EndStepBlinkHasAttachments(s, q)) > 0) { return 2; }
+    }
     return t;
 }
 // Does exiling `q` pay by itself (the tier-2 / tier-3 admission): an exile-payoff watcher other than `q` on our side.

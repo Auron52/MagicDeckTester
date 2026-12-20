@@ -42249,6 +42249,82 @@ inline int FlickerLowValueKind(const GameState& s, const Permanent& q, const Car
     }
     return opp_target ? 2 : 1;
 }
+// THE ACIDIC SLIME NO-TARGET FOLD (MTG_FLICKER_SLIME_FOLD; Flicker perf 9; SOUND, DEFAULT ON; MTG_UNPRUNE=flickertier
+// restores). The USER keeps Acidic Slime a NORMAL flicker target ("let's keep it normal for the time being"), because a
+// Slime entry that destroys an OPPONENT land is real value (lock progress, MTG_FREE_TURNS). This fold touches only the
+// case where that value cannot exist: the opponent controls NO artifact / enchantment / land at the blink. During our
+// end step the opponent's permanents can only shrink (it plays lands on its own turn; nothing of ours gives it one), so
+// the returning Slime's MANDATORY trigger (CR 603.3d) must take one of OUR artifacts / enchantments / lands. Kinds:
+//   1 = NO-OP: no legal target at all, or every pick (EtbDestroyTargetPicks, the resolver's own, Panharmonicon
+//       instances included) is an own INDESTRUCTIBLE permanent (Thassa: "destroy" does nothing, CR 702.12b);
+//   2 = PURE LOSS: some pick destroys one of our LANDS that is a mana-only land or a Karoo (no leave behaviour; the
+//       engine fires nothing when a noncreature leaves -- ResolveEtbDestroyMandatory -- and the deck reads nothing of
+//       its graveyard, GameState::deck_gy_readers == GyR_None, an engine-audited deck constant);
+//   0 = anything else (an opponent target exists, or the victim is not provably a pure loss): no fold.
+// The Slime must be clean (no counters, nothing attached, not a token / animated): its blink then does nothing but
+// feed an exile watcher (Soulherder) one counter, plus kind 2's land loss. Hence, with no ENTER watcher on the board:
+//   (a) no exile watcher of ours other than it -> the blink is never better than DECLINING (always offered): dropped
+//       before the tiers are computed, so a low target the tier rule hid behind the Slime is admitted as it would be
+//       with no Slime at all (any ordinal: a declined ordinal reorders to the canonical multiset order);
+//   (b) kind 2 with a payoff, at the LAST blink ordinal (no later choice can depend on which target this one took):
+//       dropped when a clean never-worse creature target (FlickerCounterDominator, or a kind-1 Slime) is offered at the
+//       same ordinal -- it gives the same exile counter and loses no land;
+//   (c) kind 1 with a payoff, at the last ordinal: it is the value-empty class ("~G", Birds / a Mage with nothing to
+//       bounce) under another name; a "~G" option offered beside it is the same outcome and is dropped.
+inline int FlickerSlimeNoTargetKind(const GameState& s, const Permanent& q, const CardDefinition* d, bool attached)
+{
+    if (d == nullptr || q.def_absent || !q.card.IsCreature() || q.is_token || q.is_animated || !q.counters.empty()
+        || attached || d->blink_value_class != 2 || d->params.endstep_blink_target != 0
+        || d->params.creature_requires_devotion || !d->params.etb_destroy_artifact_enchantment_land)
+    { return 0; }
+    const int me = q.controller_index;
+    std::vector<int> legal;
+    for (int i = 0; i < static_cast<int>(s.battlefield.size()); ++i)
+    {
+        const Permanent& o = s.battlefield[static_cast<std::size_t>(i)];
+        if (!EtbDestroyTargetLegal(o, d->params)) { continue; }
+        if (o.controller_index != me) { return 0; }   // a real (opponent) target: the USER's normal tier
+        legal.push_back(i);
+    }
+    if (legal.empty()) { return 1; }
+    if (s.deck_gy_readers != GyR_None) { return 0; }
+    const int n = std::max(1, EnterTriggerCount(s, me, q));
+    const std::vector<int> ks = n <= 1 ? std::vector<int>{ ResolveProvider(s).EtbDestroyTargetPick(s, me, legal) }
+                                       : ResolveProvider(s).EtbDestroyTargetPicks(s, me, legal, n);
+    int kind = 1;
+    for (int k : ks)
+    {
+        if (k < 0 || k >= static_cast<int>(legal.size())) { k = 0; }
+        const Permanent& v = s.battlefield[static_cast<std::size_t>(legal[static_cast<std::size_t>(k)])];
+        if (v.HasKeyword(Keyword::Indestructible)) { continue; }
+        if (v.def_absent || v.is_token || v.is_animated || v.card.IsCreature() || !v.card.IsLand() || !v.counters.empty()
+            || EndStepBlinkHasAttachments(s, v))
+        { return 0; }
+        const CardDefinition* vd = CardDatabase::Instance().LookupCached(v.card);
+        if (vd == nullptr || !(vd->mana_only_land || (vd->params.etb_bounce_land && !vd->landfall_watcher
+                                                      && !vd->gy_landfall_watcher && !vd->enter_watcher)))
+        { return 0; }
+        kind = 2;
+    }
+    return kind;
+}
+// A clean creature target whose end-step blink gives an exile watcher the same counter as any other creature's and is
+// never worse than not blinking it: every parameter key reviewed (blink_fungible_sig != 0) with an own-benefit or no
+// enter / leave behaviour (blink_value_class 0 / 1: a wall's draw, Channeler's modes, Thragtusk, Birds, Reflector
+// Mage), not itself an exile watcher (its counters would reset), not devotion-gated, not a blink source. The same class
+// the paying-token dominance trusts (DecisionProvider::EndStepBlinkOptions).
+inline bool FlickerCounterDominator(const Permanent& q, const CardDefinition* d, bool attached)
+{
+    return d != nullptr && !q.def_absent && q.card.IsCreature() && !q.is_token && !q.is_animated && q.counters.empty()
+        && !attached && d->blink_fungible_sig != 0 && d->blink_value_class <= 1
+        && d->params.creature_exiled_self_counters == 0 && !d->params.creature_requires_devotion
+        && d->params.endstep_blink_target == 0;
+}
+inline bool FlickerSlimeFoldOn()
+{
+    return !DecisionUnpruned(UnprunedGate::FlickerTier) && !HumanPlayActive()
+        && heurarm::Flag(heurarm::FLICKER_SLIME_FOLD, []{ static const bool e = EnvOn("MTG_FLICKER_SLIME_FOLD", true); return e; }());
+}
 // ONE trigger's option list (class representatives' m_numbers + kEndStepBlinkDeclineOption), in rank order.
 // `prior` (the multiset fold): the canonical key of each EARLIER ordinal's choice ("" = unconstrained: a non-commuting
 // choice; kEndStepBlinkDeclineKey = declined). `keys_out`: each returned option's canonical key (what the caller records
@@ -42304,7 +42380,9 @@ inline std::vector<int> EndStepBlinkOptions(const GameState& s, const EndStepBli
     }
     const bool need_okey = read_later || pk_ptr != nullptr;
     const bool twin_order = need_okey && ChannelerDrawFoldOn();
-    struct Rep { int num; int tier; int mv; std::string key; bool commutes; signed char low = 0; };   // low: 1 empty, 2 Mage w/ target
+    // low: 1 empty, 2 Mage w/ target; slime: FlickerSlimeNoTargetKind (1 no-op, 2 pure loss) of a Slime whose blink pays;
+    // dom: a FlickerCounterDominator (or a kind-1 Slime) -- read only by the Slime fold.
+    struct Rep { int num; int tier; int mv; std::string key; bool commutes; signed char low = 0; signed char slime = 0; bool dom = false; };
     // THE LOW-VALUE FOLDS (MTG_FLICKER_LOWVALUE_FOLD, perf 7, DEFAULT ON, sound): see FlickerLowValueKind.
     const bool lowvalue_on = !DecisionUnpruned(UnprunedGate::BlinkFungible) && heurarm::Flag(heurarm::FLICKER_LOWVALUE_FOLD, []{ static const bool e = EnvOn("MTG_FLICKER_LOWVALUE_FOLD", true); return e; }());
     int opp_target = -1;   // lazily: can a Reflector Mage's enter bounce reach an opponent creature?
@@ -42312,6 +42390,21 @@ inline std::vector<int> EndStepBlinkOptions(const GameState& s, const EndStepBli
     std::vector<std::string> seen;
     int watcher = -1;   // lazily: is an enter watcher on the battlefield?
     const bool fungible_on = !DecisionUnpruned(UnprunedGate::BlinkFungible);
+    const bool slime_on = FlickerSlimeFoldOn();   // THE ACIDIC SLIME NO-TARGET FOLD (FlickerSlimeNoTargetKind)
+    auto enter_watcher_now = [&s, &watcher]()
+    {
+        if (watcher < 0)
+        {
+            watcher = 0;
+            for (const Permanent& w : s.battlefield)
+            {
+                if (w.def_absent) { continue; }
+                const CardDefinition* wd = CardDatabase::Instance().LookupCached(w.card);
+                if (wd != nullptr && wd->enter_watcher) { watcher = 1; break; }
+            }
+        }
+        return watcher != 0;
+    };
     for (int i : legal)
     {
         const Permanent& q = s.battlefield[static_cast<std::size_t>(i)];
@@ -42321,6 +42414,29 @@ inline std::vector<int> EndStepBlinkOptions(const GameState& s, const EndStepBli
             && !q.card.IsCreature())
         {
             if (d != nullptr && d->blink_noop) { continue; }   // the NO-OP fold: same as declining
+        }
+        signed char slime = 0;
+        bool dom = false;
+        if (slime_on && d != nullptr && !enter_watcher_now())
+        {
+            if (d->blink_value_class == 2)
+            {
+                const int sk = FlickerSlimeNoTargetKind(s, q, d, attached);
+                if (sk > 0)
+                {
+                    bool pays = false;   // an exile watcher of ours other than this Slime (FlickerExilePays' test)
+                    for (const Permanent& w : s.battlefield)
+                    {
+                        if (w.controller_index != q.controller_index || w.def_absent || w.card.m_number == q.card.m_number) { continue; }
+                        const CardDefinition* wd = CardDatabase::Instance().LookupCached(w.card);
+                        if (wd != nullptr && wd->params.creature_exiled_self_counters > 0) { pays = true; break; }
+                    }
+                    if (!pays) { continue; }   // (a) dominated by declining
+                    slime = static_cast<signed char>(sk);
+                    dom = sk == 1;
+                }
+            }
+            else { dom = FlickerCounterDominator(q, d, attached); }
         }
         const bool clean = !q.is_token && q.counters.empty() && !attached;
         std::string key;
@@ -42381,7 +42497,7 @@ inline std::vector<int> EndStepBlinkOptions(const GameState& s, const EndStepBli
         }
         seen.push_back(std::move(key));
         reps.push_back(Rep{ q.card.m_number, clean ? 0 : 2, q.card.m_mana_cost.ManaValue(), std::move(okey),
-                            EndStepBlinkCommutes(q, d), low });
+                            EndStepBlinkCommutes(q, d), low, slime, dom });
     }
     std::stable_sort(reps.begin(), reps.end(), [](const Rep& a, const Rep& b)
     { return a.tier != b.tier ? a.tier < b.tier : (a.tier == 0 && a.mv > b.mv); });
@@ -42427,6 +42543,30 @@ inline std::vector<int> EndStepBlinkOptions(const GameState& s, const EndStepBli
         }
         if (!kept.empty()) { opts.swap(kept); }
     }
+    // THE SLIME FOLD's last-ordinal halves (b) and (c) (see FlickerSlimeNoTargetKind): no later blink can depend on
+    // which of these this ordinal takes, so an option dominated by (or identical to) another offered here is dropped.
+    if (slime_on && j + 1 == snap.src.size() && opts.size() > 2)
+    {
+        bool any_dom = false, any_noop = false;
+        for (int o : opts)
+        {
+            const Rep* r = o == kDecline ? nullptr : rep_of(o);
+            if (r == nullptr) { continue; }
+            any_dom = any_dom || r->dom;
+            any_noop = any_noop || r->slime == 1;
+        }
+        if (any_dom || any_noop)
+        {
+            std::vector<int> kept;
+            for (int o : opts)
+            {
+                const Rep* r = o == kDecline ? nullptr : rep_of(o);
+                if (r != nullptr && ((any_dom && r->slime == 2) || (any_noop && r->low == 1))) { continue; }
+                kept.push_back(o);
+            }
+            opts.swap(kept);
+        }
+    }
     if (keys_out != nullptr)
     {
         keys_out->clear();
@@ -42451,6 +42591,13 @@ inline std::vector<int> EndStepBlinkOptions(const GameState& s, const EndStepBli
                 std::string nm = p.card.m_name.str();
                 if (p.is_token) { nm += "(token)"; }
                 if (!p.counters.empty()) { nm += "(ctr)"; }
+                if (const Rep* r = rep_of(o); r != nullptr && r->slime > 0) { nm += r->slime == 1 ? "(noop)" : "(own)"; }
+                else if (!p.def_absent && p.card.IsCreature())
+                {
+                    const CardDefinition* pd = CardDatabase::Instance().LookupCached(p.card);
+                    if (pd != nullptr && pd->blink_value_class == 2 && FlickerSlimeNoTargetKind(s, p, pd, EndStepBlinkHasAttachments(s, p)) > 0)
+                    { nm += "(notgt)"; }
+                }
                 names.push_back(std::move(nm));
                 break;
             }

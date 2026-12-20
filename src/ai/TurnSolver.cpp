@@ -38228,7 +38228,13 @@ static void VenserTargetStatsNote(const GameState& state, int me, const std::vec
     {
         std::vector<std::string> names;
         for (const Permanent* q : out)
-        { names.push_back(q->card.m_name.str() + (q->is_token ? "(token)" : "") + (q->counters.empty() ? "" : "(ctr)")); }
+        {
+            std::string nm = q->card.m_name.str() + (q->is_token ? "(token)" : "") + (q->counters.empty() ? "" : "(ctr)");
+            const CardDefinition* qd = q->def_absent ? nullptr : CardDatabase::Instance().LookupCached(q->card);
+            if (qd != nullptr && qd->blink_value_class == 2 && FlickerSlimeNoTargetKind(state, *q, qd, EndStepBlinkHasAttachments(state, *q)) > 0)
+            { nm += "(notgt)"; }
+            names.push_back(std::move(nm));
+        }
         FlickerWideNote("vs: ", std::move(names));
     }
     for (const Permanent* q : out)
@@ -136912,6 +136918,8 @@ namespace gatehit
         return heurarm::Flag(heurarm::LADDER_GATE_HIT_PRICE, env) || XDec();
     }
     inline thread_local long long t_sum = 0;   // priced hits on this thread so far (monotone; readers take deltas)
+    // ...and their stored LEAF counts (perf 9, the FIT walk's records: see the probe record in FullSearchLine).
+    inline thread_local long long t_leaf_sum = 0;
     inline thread_local std::uint64_t t_dec = 0, t_dec_next = 0;   // the top-level decision now running (FullSearchLineHybrid)
     inline thread_local int t_nest = 0;
     struct DecScope   // RAII at FullSearchLineHybrid: the outermost call opens a new decision id
@@ -136919,15 +136927,15 @@ namespace gatehit
         DecScope() { if (t_nest++ == 0) { t_dec = ++t_dec_next; } }
         ~DecScope() { --t_nest; }
     };
-    struct Cost { long long cost; std::uint64_t dec; };
+    struct Cost { long long cost; std::uint64_t dec; long long leaves; };
     using CostMap = std::unordered_map<TranspositionTable::Key, Cost, TranspositionTable::KeyHash>;
     inline thread_local CostMap t_glc;   // gamelc entry -> stored cost
     inline thread_local CostMap t_iw;    // inwin entry  -> stored cost
-    inline void Put(CostMap& m, const TranspositionTable::Key& k, long long c) { m[k] = Cost{ c, t_dec }; }
+    inline void Put(CostMap& m, const TranspositionTable::Key& k, long long c, long long lv) { m[k] = Cost{ c, t_dec, lv }; }
     inline void Hit(const CostMap& m, const TranspositionTable::Key& k)
     {
         const auto it = m.find(k);
-        if (it != m.end() && (it->second.dec != t_dec || !XDec())) { t_sum += it->second.cost; }
+        if (it != m.end() && (it->second.dec != t_dec || !XDec())) { t_sum += it->second.cost; t_leaf_sum += it->second.leaves; }
     }
 }
 
@@ -137369,6 +137377,9 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
     const bool gh_on = gatehit::On();
     const long long gh_u0 = gh_on ? gamework::t_used : 0, gh_h0 = gh_on ? gatehit::t_sum : 0;
     const auto gh_cost = [&]() -> long long { return (gamework::t_used - gh_u0) + (gatehit::t_sum - gh_h0); };
+    // ...and its subtree LEAF count = leaf evaluations made + the stored leaf counts of the priced hits inside it.
+    const long long gh_l0 = gh_on ? g_fs_leaf_evals : 0, gh_lh0 = gh_on ? gatehit::t_leaf_sum : 0;
+    const auto gh_leaves = [&]() -> long long { return (g_fs_leaf_evals - gh_l0) + (gatehit::t_leaf_sum - gh_lh0); };
     const unsigned long long dvs_latent_at_entry = g_devseq_latent_n;   // MTG_BP_DEV_SEQ: see DvsDirty below
     const unsigned long long dvs_hard_at_entry = g_devseq_hard_n;       // ...and its non-canon-drop part (DevSeqDeferredP2)
     // MTG_DEV_SEQ_TAIL_SKIP: this node's earliest-latent-turn scope and its completeness watermarks (see DvsDirty).
@@ -140964,7 +140975,7 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
                     gamelc::g_stores.fetch_add(1, std::memory_order_relaxed);
                     if (gamelc::Verify())
                     { gamelc::t_ctx[gk] = { state.turn_number, depth, cutoff, g_fsline_nest, static_cast<long long>(gamework::Used()) }; }
-                    if (gh_on) { gatehit::Put(gatehit::t_glc, gk, gh_cost()); }
+                    if (gh_on) { gatehit::Put(gatehit::t_glc, gk, gh_cost(), gh_leaves()); }
                     if (win) { gamelc::t_map.emplace(gk, FSLineEntry{ .line = best, .nowin_bound = std::numeric_limits<int>::max(),
                                                                       .order_sig = CanonSimKeyOn() ? FsOrderSig(state) : 0ull }); }
                     else     // a past-cutoff line is order-exact and unproven: keep only the refutation
@@ -140975,7 +140986,7 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
             else if (!win && it->second.nowin_bound != std::numeric_limits<int>::max()
                      && it->second.nowin_bound < std::min(cutoff, max_turns + 1))
             { it->second.nowin_bound = std::min(cutoff, max_turns + 1);   // a wider refutation supersedes
-              if (gh_on) { gatehit::Put(gatehit::t_glc, gk, gh_cost()); } }            // ...priced at what proving it cost
+              if (gh_on) { gatehit::Put(gatehit::t_glc, gk, gh_cost(), gh_leaves()); } }            // ...priced at what proving it cost
             // P18f: the same refutation, leaf-free, for every leaf kind (see gamelc::LeafFreeOn).
             if (!win && !dvs_sup && g_devseq_suppress == 0 && !gamelc_hit && gamelc::LeafFreeOn()
                 && gamelc::LfTaint() == lf_taint_at_entry)
@@ -140994,10 +141005,10 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
                         tier1::Set(tier1::kGameLc, static_cast<long long>(gamelc::t_bytes));
                         gamelc::g_lf_stores.fetch_add(1, std::memory_order_relaxed);
                         gamelc::t_map.emplace(fk, FSLineEntry{ best.win_turn <= max_turns ? TurnSolver::SearchLine{ max_turns + 1, {} } : best, b });
-                        if (gh_on) { gatehit::Put(gatehit::t_glc, fk, gh_cost()); }
+                        if (gh_on) { gatehit::Put(gatehit::t_glc, fk, gh_cost(), gh_leaves()); }
                     }
                 }
-                else if (fi->second.nowin_bound < b) { fi->second.nowin_bound = b; if (gh_on) { gatehit::Put(gatehit::t_glc, fk, gh_cost()); } }
+                else if (fi->second.nowin_bound < b) { fi->second.nowin_bound = b; if (gh_on) { gatehit::Put(gatehit::t_glc, fk, gh_cost(), gh_leaves()); } }
             }
         }
     }
@@ -141055,7 +141066,7 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
                 if (inwin::t_map.find(k) == inwin::t_map.end() && admit(ApproxFslBytes(best) + 64))
                 {
                     inwin::t_map.emplace(k, inwin::Entry{ best, best.win_turn, std::numeric_limits<int>::max(), osig });
-                    if (gh_on) { gatehit::Put(gatehit::t_iw, k, gh_cost()); }
+                    if (gh_on) { gatehit::Put(gatehit::t_iw, k, gh_cost(), gh_leaves()); }
                     inwin::g_win_stores.fetch_add(1, std::memory_order_relaxed);
                 }
             }
@@ -141074,7 +141085,7 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
                     if (admit(sizeof(inwin::Entry) + 64))
                     {
                         inwin::t_map.emplace(k, inwin::Entry{ TurnSolver::SearchLine{ max_turns + 1, {} }, max_turns + 1, b, 0ull });
-                        if (gh_on) { gatehit::Put(gatehit::t_iw, k, gh_cost()); }
+                        if (gh_on) { gatehit::Put(gatehit::t_iw, k, gh_cost(), gh_leaves()); }
                         if (inwin::Verify())
                         { inwin::t_ctx[k] = { state.turn_number, depth, cutoff, g_fsline_nest, static_cast<int>(gamelc::LeafCode(state)),
                                               g_devseq_suppress, g_devseq_two_pass, g_fs_hexits - dvs_hex0 }; }
@@ -141088,7 +141099,7 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
                                    state.turn_number, depth, cutoff, b, it->second.nowin_bound, g_fsline_nest, g_rollout_nest,
                                    g_devseq_suppress, g_devseq_two_pass, g_devseq_latent_n - dvs_latent_at_entry); }
                     it->second.nowin_bound = b; inwin::g_widen.fetch_add(1, std::memory_order_relaxed);
-                    if (gh_on) { gatehit::Put(gatehit::t_iw, k, gh_cost()); }
+                    if (gh_on) { gatehit::Put(gatehit::t_iw, k, gh_cost(), gh_leaves()); }
                     if (inwin::Verify())
                     { inwin::t_ctx[k] = { state.turn_number, depth, cutoff, g_fsline_nest, static_cast<int>(gamelc::LeafCode(state)),
                                           g_devseq_suppress, g_devseq_two_pass, g_fs_hexits - dvs_hex0 }; }
@@ -143686,6 +143697,7 @@ TurnSolver::SearchLine TurnSolver::FullSearchLine(const GameState& state, int de
         const int p18_cut = (p18_K > 0 && p18_wb > 0) ? std::min(root_cut, p18_wb) : root_cut;
         long long used_before = budget ? budget->Used() : 0;
         const long long gh_before = gatehit::t_sum;   // MTG_LADDER_GATE_HIT_PRICE (moves only when on)
+        const long long gh_lbefore = gatehit::t_leaf_sum;   // ...its stored leaf counts (the FIT walk's priced records)
         long long pr_before = workctr::t_priced;   // priced start gate (see above)
         long long leaves_before = g_fs_leaf_evals;   // K-predictor: per-pass leaf-count delta (probe recording)
         long long p16_leaf0 = p16::t_leaf_units;   // MTG_P16_TRACE (print-only)
@@ -143887,13 +143899,21 @@ TurnSolver::SearchLine TurnSolver::FullSearchLine(const GameState& state, int de
             // this ladder from the first pass's line memo, so its d1..D-1 passes cost ~0 and its pass D only
             // the compound-wave increment -- overwriting would hand FIT a probe record of zeros (measured:
             // 7 of 21 traced Hydras FIT decisions, each forced to dpass 1).
-            const long long lv = g_fs_leaf_evals - leaves_before;
+            // THE FIT WALK'S PRICED RECORDS (MTG_LADDER_GATE_HIT_PRICE, perf 9; inert when the lever is off: t_sum and
+            // t_leaf_sum never move). The FIT walk (FullSearchLineHybrid, the `dpass` loop) prices a rollout pass at depth
+            // d as g_probe_cost[d] + R x g_probe_leaves[d]. A probe pass the game line cache / in-window cache answered
+            // records a few units and no leaves, so the walk read the depth as nearly free and ran it (Eldrazi Displacer
+            // gi 50 T2: probe d2 56 units, F2 450,093 units against an 18,000 limit). With the lever on, a probe record
+            // carries its cache hits at their STORED cost and stored leaf count, as the ladder's start gate already does.
+            // An estimate only: nothing is charged; at an unlimited budget the walk admits every recorded depth either way.
+            const long long lv = g_fs_leaf_evals - leaves_before + (gatehit::t_leaf_sum - gh_lbefore);
+            const long long pcost = cost + (gatehit::t_sum - gh_before);
             if (FitGateLadderOn())
             {
                 g_probe_leaves[pass_depth] = std::max(g_probe_leaves[pass_depth], lv);
-                g_probe_cost[pass_depth]   = std::max(g_probe_cost[pass_depth], cost);
+                g_probe_cost[pass_depth]   = std::max(g_probe_cost[pass_depth], pcost);
             }
-            else { g_probe_leaves[pass_depth] = lv; g_probe_cost[pass_depth] = cost; }
+            else { g_probe_leaves[pass_depth] = lv; g_probe_cost[pass_depth] = pcost; }
         }
         if (g_hlad_recording && pass_depth >= 0 && pass_depth < 16)
         {

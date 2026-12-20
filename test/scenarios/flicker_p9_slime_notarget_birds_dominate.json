@@ -1,0 +1,30 @@
+{
+  "deck": "decks/Flicker/Flicker.cod",
+  "on_the_play": true,
+  "active_life": 20,
+  "depth": 3,
+  "budget_ms": 100,
+  "turn": 5,
+  "library_size": 30,
+  "max_turns": 8,
+  "_comment": [
+    "Perf 9 Acidic Slime no-target fold (MTG_FLICKER_SLIME_FOLD). The opponent controls no artifact, enchantment or land,",
+    "so a blinked Slime's mandatory trigger must destroy one of OUR lands. T5: Soulherder 1 + Slime 2 attack, 7 -> 4. End",
+    "step: Soulherder's blink needs one exiled creature for its +1 counter (T6: 2 + 2 = 4 = lethal). Birds of Paradise",
+    "gives that counter and loses nothing; the Slime gives the same counter and costs a Forest. The old tiers ranked the",
+    "no-target Slime NORMAL (tier 1) and Birds LOW (tier 2), so Birds was never offered and the line lost a Forest."
+  ],
+  "opponent_life": 7,
+  "battlefield": [
+    { "name": "Soulherder", "controller": 0, "sick": false },
+    { "name": "Acidic Slime", "controller": 0, "sick": false },
+    { "name": "Birds of Paradise", "controller": 0, "sick": false },
+    { "name": "Forest", "controller": 0 },
+    { "name": "Forest", "controller": 0 },
+    { "name": "Forest", "controller": 0 }
+  ],
+  "hand": [],
+  "library_filler": "Reflector Mage",
+  "expect_win_turn": 6,
+  "expect_battlefield_counts": { "Forest": 3 }
+}
