@@ -95300,9 +95300,8 @@ static void SimulateOneCombatAfterDeclaration(GameState& state, int active, std:
                     if (rank < 0 || static_cast<std::size_t>(rank) >= menu.size())
                     { throw std::logic_error("invalid forecast declaration policy"); }
                     const MainPreparationContextScope neutral;
-                    UpkeepResponseScript one{{menu[static_cast<std::size_t>(rank)]}};
-                    one.control = control;
-                    const auto result = ApplyUpkeepResponsePrefix(state,game,one);
+                    // Drawn from this board's menu just above: no re-collection (ApplyDrawnUpkeepResponse).
+                    const auto result = ApplyDrawnUpkeepResponse(state, game, menu[static_cast<std::size_t>(rank)], control);
                     if (result == UpkeepResponseResult::Invalid)
                     { throw std::logic_error("stale forecast declaration policy"); }
                     if (result == UpkeepResponseResult::Complete) { break; }

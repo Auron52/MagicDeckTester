@@ -363,11 +363,14 @@ inline bool RunUpkeepResponses(GameState& state, GameEngine& game, bool allow_pr
                 ? (*g_play_upkeep_response_chooser)(state, offer)
                 : ResolveProvider(state).DefaultUpkeepResponse(state, offer);
             if (rank < 0 || static_cast<std::size_t>(rank) >= offer.size()) { return false; }
-            UpkeepResponseScript one{{offer[static_cast<std::size_t>(rank)]}};
-            one.control = control;
-            const auto step = ApplyUpkeepResponsePrefix(state,game,one,&offer);
+            // `offer` is this board's menu under `control` (collected just above, or after the previous step), so
+            // the choice is DRAWN from it: ApplyDrawnUpkeepResponse is the one-choice prefix minus its re-collection
+            // (see its comment). The prefix runner used to collect the menu twice per step here, once to re-validate
+            // and once for the next offer; Triple 2HG s2008 gi6 spent ~25% of the game in these collections.
+            const auto step = ApplyDrawnUpkeepResponse(state, game, offer[static_cast<std::size_t>(rank)], control);
             if (step == UpkeepResponseResult::Invalid) { return false; }
             if (step == UpkeepResponseResult::Complete) { break; }
+            offer = CollectUpkeepResponses(state, control);
         }
     }
     if (!preserve_crossing_suffix)
