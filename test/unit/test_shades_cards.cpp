@@ -1894,6 +1894,24 @@ TEST_CASE("Shades wasted-ritual fold: no plan casts a Dark Ritual its own line d
     CHECK(waste2 == 0);   // fails with MTG_SHADES_RITUAL_WASTE_FOLD=0 ("Dark Ritual + Dark Ritual")
     CHECK(tutor > 0);     // the rituals that pay the Tutor stay
 
+    SUBCASE("a ritual that pays an ACTIVATION is not folded (held-out gi 5232 T1)")
+    {
+        // T1, the Swamp played: "Dark Ritual + Bauble" -- the ritual's {B}{B}{B} pays the Bauble and its {2} crack
+        // (the crack is a plan field applied after the casts). Its ritual-free sibling "Bauble" is enumerated with the
+        // same field, but its crack cannot be paid, so the ritual plan must survive. Failed before the Bauble guard
+        // (0 such plans; the T1 land search was lost, T5 -> T6).
+        GameState g = ShBase(1);   // the T1 Swamp already played
+        g.m_provider = &prov;
+        g.turn_number = 1;
+        for (const char* nm : { "Wayfarer's Bauble", "Dark Ritual", "Crypt Ghast", "Myriad Landscape",
+                                "Diabolic Tutor", "Thoughtseize" })
+        { g.players[0].hand.push_back(ShCard(nm, 500 + static_cast<int>(g.players[0].hand.size()))); }
+        ShLibrary(g, {"Swamp", "Swamp", "Dark Ritual", "Exsanguinate"});
+        int ritual_bauble = 0;
+        for (const TurnSolver::Plan& p : TurnSolver::EnumerateMainPlans(g, true))
+        { ritual_bauble += ShCasts(p, "Dark Ritual") && ShCasts(p, "Wayfarer's Bauble"); }
+        CHECK(ritual_bauble > 0);
+    }
     SUBCASE("a Crypt Ghast in play: a ritual's cast triggers extort -- no fold")
     {
         GameState g = s;

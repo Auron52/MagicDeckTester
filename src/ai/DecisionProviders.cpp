@@ -30091,7 +30091,8 @@ static bool ShadesRitualWasteLive(const GameState& s)
         const CardDefinition* d = CardDatabase::Instance().LookupCached(q.card);
         if (d == nullptr) { return false; }
         if (d->params.extort > 0 || !d->params.loyalty_abilities.empty()
-            || (d->params.firebreathing_cost.has_value() && d->card.IsCreature()))
+            || (d->params.firebreathing_cost.has_value() && d->card.IsCreature())
+            || d->params.land_search_activation_cost.has_value())   // a Bauble / Myriad crack can spend it
         { return false; }
     }
     return true;
@@ -30150,10 +30151,19 @@ static void ShadesRitualWasteAdmit(const std::vector<DecisionProvider::PlanView>
         for (const Action& a : acts)
         {
             if (a.is_draw || a.kind == Action::Kind::ActivateLoyalty) { return false; }
+            // Casts and the land drop only (2026-12-20): an activation action could spend the floating mana.
+            if (a.kind != Action::Kind::CastFromHand && a.kind != Action::Kind::PlayLand) { return false; }
             // Every action's card (a flashback Increasing Ambition is not a hand cast; a land's is inert here).
             const CardDefinition* d = a.def ? a.def : CardDatabase::Instance().Lookup(a.card_name);
             if (d == nullptr) { if (a.kind == Action::Kind::PlayLand) { continue; } return false; }
             if (d->params.ritual_floating_mana > 0 && a.kind == Action::Kind::CastFromHand) { ritual = true; continue; }
+            // A MANA SINK carried as a plan FIELD, not an action (2026-12-20): Wayfarer's Bauble's {2},{T} crack is
+            // applied after the casts from whatever mana is left, so the ritual-free sibling (same fields, same
+            // crack pin) is in the list even when its crack cannot be paid -- list membership does not certify the
+            // sibling's whole line. Held-out gi 5232 / 5121 / 5233 (seed 23310000+i, d5 b20): "Dark Ritual + Bauble"
+            // (the ritual pays the Bauble and its crack) folded onto "Bauble", whose crack then had no mana, and the
+            // T1 land search was lost (T5 -> T6, T6 -> T7). Myriad Landscape's crack is the same shape.
+            if (d->params.land_search_activation_cost.has_value()) { return false; }
             if (d->params.extort > 0 || d->params.x_drain_each_opponent || IsLibraryTutor(d->params)
                 || d->params.tutor_to_hand || d->params.tutor_count_from_graveyard > 0 || d->params.draw > 0
                 || d->params.cast_draw > 0 || !d->params.loyalty_abilities.empty())
