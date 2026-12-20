@@ -367,7 +367,7 @@ TEST_CASE("Garruk -7: the emblem is set, Garruk at 7 is binned, and the simulati
     CHECK(GLoyalty(low, ult).empty());
 
     ApplyLoyaltyAbility(s, 0, kGarrukNum, ult);
-    CHECK(s.players[0].emblem_creature_cast_tutor);
+    CHECK(bool(s.players[0].emblem_creature_cast_tutor));
     CHECK(GNum(s, kGarrukNum) == nullptr);
 
     GameState a = GBase();
@@ -588,12 +588,9 @@ TEST_CASE("Garruk: with every ability available the search still offers doing no
     s.players[0].hand.push_back(GCard("Kalonian Tusker", 10));
     s.players[0].library.push_back(GCard("Llanowar Elves", 303));
     for (int k = 0; k < 5; ++k) { s.players[0].library.push_back(GCard("Forest", 920 + k)); }
-    bool idle = false;
-    for (const TurnSolver::Plan& p : TurnSolver::EnumerateMainPlans(s, true))
-    {
-        bool any = false;
-        for (const Action& a : p.actions) { if (a.kind != Action::Kind::PlayLand) { any = true; break; } }
-        if (!any) { idle = true; break; }
-    }
-    CHECK(idle);
+    // The pass is appended by the hosts, never by the enumerator (IdlePassWithAxes: element 0 is the pass).
+    const std::vector<TurnSolver::Plan> idle = TurnSolver::IdlePassWithAxes(s);
+    REQUIRE_FALSE(idle.empty());
+    CHECK(idle[0].actions.empty());
+    CHECK_FALSE(TurnSolver::EnumerateMainPlans(s, true).empty());   // Garruk's abilities are on the menu beside it
 }

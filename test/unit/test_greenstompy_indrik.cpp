@@ -253,7 +253,7 @@ TEST_CASE("Indrik Stomphowler: a hand pin makes 'cast Greaves, then Indrik destr
     GameState s = IBase();
     IPut(s, "Kalonian Tusker", 10);
     IPut(s, "Rancor", 20, 0, 10);
-    for (int k = 0; k < 6; ++k) { IPut(s, "Forest", 30 + k); }
+    for (int k = 0; k < 7; ++k) { IPut(s, "Forest", 30 + k); }   // Greaves {2} + Indrik {4}{G}
     s.players[0].hand.push_back(ICard(kIndrik, 60));
     s.players[0].hand.push_back(ICard("Lightning Greaves", 61));
     s.m_provider = &prov;
@@ -505,13 +505,9 @@ TEST_CASE("Indrik Stomphowler: with Indrik castable the search still offers doin
     const GreenStompyProvider prov;
     GameState s = IFourTargets();
     s.m_provider = &prov;
-    const std::vector<TurnSolver::Plan> plans = TurnSolver::EnumerateMainPlans(s, true);
-    bool idle = false;
-    for (const TurnSolver::Plan& p : plans)
-    {
-        bool any = false;
-        for (const Action& a : p.actions) { if (a.kind != Action::Kind::PlayLand) { any = true; break; } }
-        if (!any) { idle = true; break; }
-    }
-    CHECK(idle);
+    CHECK_FALSE(TurnSolver::EnumerateMainPlans(s, true).empty());
+    // The pass is appended by the hosts, never by the enumerator (IdlePassWithAxes: element 0 is the pass).
+    const std::vector<TurnSolver::Plan> idle = TurnSolver::IdlePassWithAxes(s);
+    REQUIRE_FALSE(idle.empty());
+    CHECK(idle[0].actions.empty());
 }

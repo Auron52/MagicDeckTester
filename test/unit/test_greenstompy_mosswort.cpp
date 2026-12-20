@@ -425,18 +425,18 @@ TEST_CASE("Mosswort Bridge x Garruk's emblem: the free creature cast is sized on
 TEST_CASE("Mosswort Bridge: with the activation available the search still offers doing nothing")
 {
     GameState s = MBridgeBoard("Kalonian Tusker");
-    bool idle = false, hide = false;
+    bool hide = false;
     for (const TurnSolver::Plan& p : TurnSolver::EnumerateMainPlans(s, true))
     {
-        bool any = false;
         for (const Action& a : p.actions)
         {
-            if (a.kind != Action::Kind::PlayLand) { any = true; }
             if (a.kind == Action::Kind::ActivatePermAbility && a.ability_mode == Action::AbilityMode::HideawayPlay)
             { hide = true; }
         }
-        if (!any) { idle = true; }
     }
-    CHECK(idle);
+    // The pass is appended by the hosts, never by the enumerator (IdlePassWithAxes: element 0 is the pass).
+    const std::vector<TurnSolver::Plan> idle = TurnSolver::IdlePassWithAxes(s);
+    REQUIRE_FALSE(idle.empty());
+    CHECK(idle[0].actions.empty());
     CHECK(hide);
 }
