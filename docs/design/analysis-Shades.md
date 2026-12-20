@@ -14,6 +14,25 @@ Exsanguinate; Nirkana's {B}: +1/+1 is a second mana sink; extort drains per spel
 
 ## Checkpoint (update after every milestone)
 
+- 2026-12-20 03:40 UTC (coordinator): E.8 RESIDUAL LOSER ROOT-CAUSED (agent; replays on the frozen PGO binary, src
+  9e8274ee = cc705f267; traces logs/shades/e8/traces/, raw + variant arms build/scratch/shades/e8/). All 5 moved games
+  reproduce; all 3 slower recover at d8 b0 (gi216 T4, gi91 T5, gi117 T5 = live). Two mechanisms, both from the sparse
+  ladder's default aspiration:
+  - A (2 later / 2 earlier, net 0, noise): `_pabc` prices pass 1's cache hits, the start gate estimates pass 2 at
+    (c1+price) x 6 and refuses it; live sees a cheap pass 1 and runs pass 2. In all 4 games pass 2's estimate EQUALS pass
+    1's (arms commit different equal-estimate lines). s7715000 gi216 T4->T5 (T2 Diabolic Tutor: Exsanguinate vs
+    Nirkana), s7755000 gi117 T5->T6, s7705000 gi311 T8->T7, s7765000 gi8 T8->T7. `_pbc` recovers 216/117 but loses
+    311/8: not a fix. No change.
+  - B (1 later, a REAL defect): s7715000 gi91 T5->T6. Sparse's bounded T2 passes store "no win by T5" in the
+    game-persistent rollout cache; `rgc::t_map.emplace` (TurnSolver.cpp ~127968) keeps the FIRST answer under a key, so
+    the narrow no-win shadows the wider T3 query (11,361 units, Liliana win 6 vs live 2,653 units, Gauntlet win 5).
+    MTG_P17_ISOLATE=1 makes both arms identical (T6). The widen-on-store fix exists behind `_prgw` (rgc::WidenOn ~126622;
+    docs/design/sparse-heuristic-ladder.md 2026-11-25), never made default. With `_prgw`: gi91 back to T5, the other 4
+    unchanged -> net 0 on the moved games.
+  - Recommendation: make `_prgw` the default under bounded passes (engine-wide play change, held-out A/B; it is part of
+    the sparse-ladder package awaiting the USER's Gods decision in sparse-heuristic-ladder.md); confirm on Shades with
+    one pooled batch live / sparse / sparse+_prgw on the E.8 + fresh seeds when the box is free. Shades sparse adoption
+    = USER's call (E.8 bar net <= 0 not met as measured; the one losing mechanism is the _prgw defect).
 - 2026-12-20 03:20 UTC (coordinator): VALUE LEAF DONE 03:15 UTC (valueleaf.sh exit 0, FROZEN cc705f267). Windows CI
   for cc705f267 GREEN (run 50540237245, 1h11m). NOTHING ADOPTED: decks/Shades unchanged (no sidecar; the bare heuristic
   ladder stays live). Phase E, 8 seeds x 1000 paired games vs live (5.32325):
