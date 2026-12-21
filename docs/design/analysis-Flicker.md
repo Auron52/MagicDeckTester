@@ -2427,3 +2427,13 @@ the bounce)" -> build it only if the perf profile shows a Channeler cost to cut.
 ## Stage 4/5 verdicts
 
 (pending)
+
+### Suite entry: NO 3x exception (USER ruling, 2026-12-21)
+
+USER 2026-12-21, verbatim: "To be clear, I don't want to make an exception for the suite entry without a lot more effort. Exceptions should be very rare as my goal is to have almost all decks notably faster than Hinata after the keep table is active."
+
+- The recommended one-off 3x exception is **rejected**. Flicker (5.98x Hinata in units at d5 b20, 2.97x at d3 b10) does
+  not enter the suite until its cost is brought down. Getting it there is the first goal, ahead of both generators.
+- Mulligan/keep policy stays untouched (USER 2026-12-05: "Search cuts cut the cost of mulligan trials so I reject that
+  premise."). The route is search/perf work on the bottom trials (79.5% of units) and on per-node cost.
+- The target is not just "under 3x": after the keep table, Flicker should be notably faster than Hinata.
