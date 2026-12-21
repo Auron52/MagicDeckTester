@@ -44,7 +44,7 @@ premise." (never touch mulligan/keep policy to pass the gate). ms ratios are use
   `ab/DONE`; 2,880 games, ~160 done at 23:26 UTC -> expect ~10-12 h. Arms: AL (old base), G (generic + pip rank),
   U (USER ranking), UF (U + `MTG_FLICKER_HOLD_FETCH_FOLD`), incl. the USER-requested larger play-settings test (U vs UF,
   d5 b20, seeds 11011/12012/13013/14014 x 100). Analysis: `ana.py` in the same dir. Remaining steps: `handoff-flicker-fetch.md`.
-- **Perf 16** (flicker-analysis): see `docs/design/handoff-flicker-perf16.md` (written by the stopping agent).
+- **Perf 16** (flicker-analysis `456894a95`, WIP): two cuts BUILT but UNVALIDATED, both default ON (post-combat no-kill audit `MTG_POSTCOMBAT_NOKILL_AUDIT`, KO winless certificate `MTG_KO_WINLESS_CERT`). Validation steps in `docs/design/handoff-flicker-perf16.md`. Its Release build (ninja -j1) was still running at handoff: marker `build/scratch/flicker/perf16/BUILD3_DONE`, rc `build3.rc`.
 
 ## Remaining, in order
 
@@ -62,9 +62,24 @@ premise." (never touch mulligan/keep policy to pass the gate). ms ratios are use
 
 ## Open USER questions (repeat until answered)
 
-1. **Item 8 end-step blink order:** adopt `mv` (USER tiers first, mana value descending within a tier;
-   `MTG_FLICKER_TIER_MV`)? Recommended yes: vs the committed tier order 0 slower / 23 faster; vs the old MV order
-   identical except one d3 game that recovers at d8 b0. Committed tier order stays until answered. Ledger "Perf pass 10".
+1. **Item 8 end-step blink order -- ANSWERED (USER 2026-12-21), verbatim:** "My take here is that we should evaluate
+   the situation and make a call on the order. If the lock is near completion then we should include a target that
+   advances it and if it is far off we should drop that route. Thragtusk should probably always be one of the options
+   if it is out, but for the walls it depends a bit on how much we need cards. If we have land drops and cards to drop
+   it may be relatively low value to flicker. Similarily the bird token is worth considering when we have no Thragtusk
+   and it increases our clock. Otherwise it is dropped."
+   So neither fixed order (`mv` nor the committed tiers): a SITUATIONAL provider prune of the end-step blink targets,
+   still searched over what is admitted (usually 1, sometimes 2 options):
+   - Lock (Acidic Slime on an opponent land): offered when the lock is near completion, dropped when it is far off.
+   - Thragtusk: always offered when on the battlefield.
+   - Walls (draw): offered only when cards are needed; with land drops and castable cards in hand they are low value
+     and may be dropped.
+   - Aether Channeler Bird: offered only when there is no Thragtusk out and the Bird adds to the clock; else dropped.
+   Codex to define "near completion" / "need cards" / "adds to the clock" concretely, show the definitions to the USER,
+   build it in `FlickerProvider` (in-window order AND the beyond-horizon playout front), and measure vs `mv` and the
+   committed order on the Perf pass 10 shapes (+ d8 b0 recovery of every slower game).
+   Still open (user-owned): until the situational prune lands, should `mv` (measured 0 slower / 23 faster vs the
+   committed order) be the interim default? Default until answered: committed tier order stays.
 2. **Fetch ranking interpretation:** colour slots (first G/W/U, then second G/W/U) ranked BEFORE the shock preference (a
    basic only when it fills an earlier slot no remaining shock can fill), as built -- or always a shock while one is
    left? Recommended: as built.

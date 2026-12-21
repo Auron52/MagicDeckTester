@@ -2746,3 +2746,18 @@ USER 2026-12-21, verbatim (fetch ranking): "We should be pruning fetch targets n
 `cdf51c9f8` every autonomous fetch path offers ONE target (FetchTopPickOnly / provider width), the ranking choosing it;
 open follow-up: whether a dominance prune keeping 2 where neither target dominates is wanted
 (docs/design/handoff-flicker-2026-12-21.md, open question 3).
+
+### Item 8 end-step blink order: USER ruling (2026-12-21)
+
+USER, verbatim: "My take here is that we should evaluate the situation and make a call on the order. If the lock is
+near completion then we should include a target that advances it and if it is far off we should drop that route.
+Thragtusk should probably always be one of the options if it is out, but for the walls it depends a bit on how much we
+need cards. If we have land drops and cards to drop it may be relatively low value to flicker. Similarily the bird
+token is worth considering when we have no Thragtusk and it increases our clock. Otherwise it is dropped."
+
+Reading: neither `mv` nor the committed tier order is adopted as such; the end-step blink targets get a situational
+prune in `FlickerProvider` (lock target when the lock is near completion; Thragtusk always when out; walls only when
+cards are needed; the Channeler Bird only with no Thragtusk out and when it adds to the clock), applied to the in-window
+branch order and the playout front alike, searched over what it admits. To do (Codex): concrete definitions shown to the
+USER, build, measure against `mv` / committed on the Perf pass 10 shapes, d8 b0 recovery. Open: `mv` as the interim
+default until then (committed order stays until answered). Handoff: `docs/design/handoff-flicker-2026-12-21.md`.
