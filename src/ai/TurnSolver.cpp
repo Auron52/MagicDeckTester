@@ -2337,6 +2337,13 @@ inline void Tags(const TurnSolver::Plan& p, std::vector<std::string>& out)
     if (p.putback_choice >= 1) { out.push_back("putback_rank>=1"); }
     if (p.bounce_choice >= 1) { out.push_back("karoo_bounce_variant"); }
     if (p.actions.empty() && p.land_to_play.empty()) { out.push_back("idle"); }
+    {   // Flicker perf 14: the breakpoint-continuation arm this candidate is
+        const int c = p.bp_choice;
+        const char* k = c < 0 ? "bp:base" : c < TurnSolver::kBpEmptyChoice ? "bp:rank" : c == TurnSolver::kBpEmptyChoice ? "bp:empty"
+                      : TurnSolver::IsBpDemotedChoice(c) ? "bp:demoted" : c >= TurnSolver::kBpChainChoice ? "bp:chain" : "bp:other";
+        out.push_back(k);
+        if (c >= 0) { out.push_back(std::string(k) + (p.bp_wave0 ? "/w0" : "/w1")); }
+    }
     int casts = 0;
     for (const Action& a : p.actions)
     {
@@ -2372,6 +2379,33 @@ struct Dumper
         std::lock_guard<std::mutex> lk(g_mu);
         for (const auto& kv : g_all)
         { std::fprintf(stderr, "[bbaxis] rnest=%d tag=%s n=%lld units=%lld\n", kv.first.first, kv.first.second.c_str(), kv.second.first, kv.second.second); }
+    }
+};
+inline Dumper g_dumper;
+}
+// MTG_LA_AXIS_CENSUS=1 (diagnostic, print-only, never read by play; Flicker perf 14): per candidate LIST scored by
+// SolveWithLookahead, how much of the list is the LAND axis: distinct land choices (none included) vs distinct cast
+// parts (the plan with its land stripped). Keyed by rollout nest and by whether a land is in hand with a drop open.
+namespace laaxis
+{
+inline bool On() { static const bool on = EnvOn("MTG_LA_AXIS_CENSUS"); return on; }
+struct Rec { long long lists = 0, cands = 0, lands = 0, casts = 0, noland = 0, prod = 0; };
+inline std::mutex g_mu;
+inline std::map<std::string, Rec> g_all;
+struct Local { std::map<std::string, Rec> m; ~Local() { std::lock_guard<std::mutex> lk(g_mu); for (auto& kv : m) { Rec& r = g_all[kv.first]; r.lists += kv.second.lists; r.cands += kv.second.cands; r.lands += kv.second.lands; r.casts += kv.second.casts; r.noland += kv.second.noland; r.prod += kv.second.prod; } } };
+inline thread_local Local t_local;
+struct Dumper
+{
+    ~Dumper()
+    {
+        if (!On()) { return; }
+        std::lock_guard<std::mutex> lk(g_mu);
+        for (const auto& kv : g_all)
+        {
+            const Rec& r = kv.second;
+            std::fprintf(stderr, "[laaxis] %s lists=%lld cands=%lld lands=%lld casts=%lld noland=%lld landxcast=%lld\n",
+                         kv.first.c_str(), r.lists, r.cands, r.lands, r.casts, r.noland, r.prod);
+        }
     }
 };
 inline Dumper g_dumper;
@@ -122737,6 +122771,55 @@ static std::vector<TurnSolver::Plan> EnumeratePlansWithLandUncachedBody(const Ga
     // Shadowborn INT-9 P1 (DecisionProvider::NoLandPlanDominated): a deck where holding a free land drop can
     // never pay skips the no-land family while such a land is in hand. Default false: byte-identical elsewhere.
     if (!ResolveProvider(state).NoLandPlanDominated(state)) { add_for_land("", ""); }
+    // HELD-DROP CAST FOLD (DecisionProvider::HoldLandFoldArmed / HoldLandCastsFoldable; Flicker perf pass 14): drop a
+    // deferred-drop plan "play no land; cast X" (X non-empty -- the idle pass is never touched) when the provider
+    // certifies X and this state, and the land-first family above already holds "play L; cast X" for EVERY distinct
+    // land L in hand. The engine only matches twins; the soundness proof is the provider's. Default false elsewhere.
+    if (all.size() > defer_begin + 1)
+    {
+        const DecisionProvider& hold_prov = ResolveProvider(state);
+        std::vector<std::string> hold_lands;
+        if (hold_prov.HoldLandFoldArmed(state, hold_lands) && !hold_lands.empty())
+        {
+            // The twin key: the plan signature (order-free) PLUS the cast order, so a twin is the same casts in the
+            // same order (an ETB doubler cast before or after a creature is a different line).
+            auto hold_key = [](const TurnSolver::Plan& q)
+            {
+                std::string k = PlanSignatureFast(q, false, true, true, true);
+                for (const Action& a : q.actions) { k += '\x1e'; k += a.card_name.str(); }
+                return k;
+            };
+            std::vector<std::unordered_set<std::string>> twin_sigs(hold_lands.size());
+            for (std::size_t i = 0; i < defer_begin; ++i)
+            {
+                const TurnSolver::Plan& q = all[i];
+                if (q.actions.empty() || q.land_from_top || !q.land_face.empty() || q.land_slot != 0) { continue; }
+                for (std::size_t k = 0; k < hold_lands.size(); ++k)
+                {
+                    if (q.land_to_play == hold_lands[k]) { twin_sigs[k].insert(hold_key(q)); break; }
+                }
+            }
+            bool every_land_has_plans = true;
+            for (const auto& ts : twin_sigs) { if (ts.empty()) { every_land_has_plans = false; break; } }
+            if (every_land_has_plans)
+            {
+                std::size_t w = defer_begin;
+                for (std::size_t i = defer_begin; i < all.size(); ++i)
+                {
+                    TurnSolver::Plan& p = all[i];
+                    bool drop = false;
+                    if (!p.actions.empty() && p.bp_choice < 0 && hold_prov.HoldLandCastsFoldable(state, p.actions))
+                    {
+                        const std::string sig = hold_key(p);
+                        drop = true;
+                        for (const auto& ts : twin_sigs) { if (ts.count(sig) == 0) { drop = false; break; } }
+                    }
+                    if (!drop) { if (w != i) { all[w] = std::move(p); } ++w; }
+                }
+                all.resize(w);
+            }
+        }
+    }
     const std::size_t defer_end = all.size();
 
     // ---- SEARCHED LAND-DROP POSITION: "cast the landfall payoff, THEN play the land" -------------
@@ -149422,6 +149505,50 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
             : cands.size();
         lahist::Note(state.turn_number, is_pre_combat, depth, g_fsline_nest, g_rollout_nest, g_bp_enum_depth,
                      static_cast<long long>(n_cands), s_rollout_stats);
+        if (laaxis::On() && n_cands > 0)   // MTG_LA_AXIS_CENSUS (print-only)
+        {
+            std::set<std::string> lset, cset, pset;
+            long long nol = 0;
+            for (std::size_t ci = 0; ci < n_cands; ++ci)
+            {
+                const Plan& p = cands.At(ci, pb_syn);
+                const std::string l = p.land_to_play.empty() ? std::string("-") : (p.land_to_play + ">" + p.fetch_target);
+                std::string c;
+                for (const Action& a : p.actions)
+                { if (a.kind != Action::Kind::PlayLand) { c += a.card_name.str(); c += '|'; } }
+                c += "#" + std::to_string(p.bp_choice) + "/" + std::to_string(p.putback_choice) + "/" + std::to_string(p.bounce_choice);
+                lset.insert(l); cset.insert(c); pset.insert(l + "@" + c);
+                if (p.land_to_play.empty()) { ++nol; }
+            }
+            const auto& ap = state.players[static_cast<std::size_t>(state.active_player_index)];
+            bool hl = false;
+            for (const Card& h : ap.hand) { if (h.IsLand()) { hl = true; break; } }
+            const bool open = hl && ap.lands_played_this_turn < ap.LandDropsAvailable();
+            const std::string key = "rn=" + std::to_string(std::min(g_rollout_nest, 3)) + " pre=" + (is_pre_combat ? "1" : "0")
+                                  + " landopen=" + (open ? "1" : "0");
+            static std::atomic<int> s_dumped{0};
+            if (EnvInt("MTG_LA_AXIS_CENSUS", 0) >= 2 && g_rollout_nest == 1 && s_dumped.load() < EnvInt("MTG_LA_AXIS_DUMP_N", 12)
+                && (lset.size() >= 2 || cset.size() >= 12) && s_dumped.fetch_add(1) < EnvInt("MTG_LA_AXIS_DUMP_N", 12))
+            {
+                std::string h;
+                for (const Card& c : ap.hand) { h += c.m_name; h += ","; }
+                std::string bf;
+                for (const Permanent& p : state.battlefield)
+                { if (p.controller_index == state.active_player_index) { bf += p.card.m_name; bf += p.tapped ? "(T)," : ","; } }
+                std::fprintf(stderr, "[laaxis-dump] T%d pre=%d depth=%d fsnest=%d played=%d/%d n=%zu lands=%zu casts=%zu distinct=%zu\n  hand=%s\n  bf=%s\n",
+                             state.turn_number, is_pre_combat ? 1 : 0, depth, g_fsline_nest, ap.lands_played_this_turn,
+                             ap.LandDropsAvailable(), n_cands, lset.size(), cset.size(), pset.size(), h.c_str(), bf.c_str());
+                for (std::size_t ci = 0; ci < n_cands; ++ci)
+                {
+                    const Plan& p = cands.At(ci, pb_syn);
+                    std::fprintf(stderr, "    [%zu] %s | bp=%d/%d pb=%d bo=%d ld=%d\n", ci, FsPlanText(p).c_str(), p.bp_choice, p.bp_at,
+                                 p.putback_choice, p.bounce_choice, p.land_decided ? 1 : 0);
+                }
+            }
+            laaxis::Rec& r = laaxis::t_local.m[key];
+            ++r.lists; r.cands += static_cast<long long>(n_cands); r.lands += static_cast<long long>(lset.size());
+            r.casts += static_cast<long long>(cset.size()); r.noland += nol; r.prod += static_cast<long long>(pset.size());
+        }
         if (idproj::t_cand_live)   // MTG_IDPROJ_TRACE (print-only; see idproj)
         {
             std::array<long long, 5>& h = idproj::t_hist[std::make_tuple(state.turn_number - idproj::t_root_turn, is_pre_combat ? 1 : 0,

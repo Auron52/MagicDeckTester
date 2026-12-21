@@ -1293,6 +1293,8 @@ enum Slot : int
     FLICKER_AL_ATTACK,        // MTG_FLICKER_AL_ATTACK  Flicker Stage 4a per-hook arm, A/B only: DEFAULT ON = AntiLifegainProvider's ShouldAttackWith (the exalted-aware hold: a 0-power dork -- Birds of Paradise -- swings only as the sole attacker); =0 per job = attack with everything. DecisionProviders.h FlickerProvider
     FLICKER_AL_SPLIT,         // MTG_FLICKER_AL_SPLIT  Flicker Stage 4a per-hook arm, A/B only: DEFAULT ON = AntiLifegainProvider's main-phase package (ClassifiesMainPhases = the enforced m1/m2 split, CondemnsPassedMainPhase, CondemnsConsideredAtBreakpoint, PhaseFilterRootTurnOnly, MainPhaseOverride = a mana dork stays main 1) and its NcLandDropTempoBonus (1.0 every turn); =0 per job = DeckProvider's (no split, no condemnation, the gated generic land bonus). DecisionProviders.h FlickerProvider
     FLICKER_FETCH_UNTAPPED,   // MTG_FLICKER_FETCH_UNTAPPED  Flicker Stage 4a CANDIDATE Flicker-owned fetch rule (2026-12-21), A/B only, DEFAULT OFF; read only with MTG_FLICKER_AL_FETCH=0 (the DeckProvider fetch order): after that order, a pick that ENTERS TAPPED (Spara's Headquarters) no longer counts as adding a pip to this turn's castable-spell matching (MTG_FETCH_RANK_PIPS key 1) -- it drops below every untapped pick that does, keeping the base order otherwise (stable). Seed 9001 gi 1 T3: the generic order fetched the tapped tri-land over an untapped Temple Garden and cast nothing. ORDER ONLY. DecisionProviders.cpp FlickerProvider::LandSearchFetchPickOrder
+    FLICKER_HOLD_LAND_FOLD,   // MTG_FLICKER_HOLD_LAND_FOLD  Flicker perf pass 14 (2026-12-21): the HELD-DROP CAST FOLD (DecisionProvider::HoldLandFoldArmed / HoldLandCastsFoldable). SOUND dominance fold; default ON; =0 is the before arm. "play no land; cast X" is dropped when X cannot put a card into hand, nothing left this turn can, every hand land is a plain untapped land, and "play L; cast X" is in the land-first family for every hand land L. DecisionProviders.cpp FlickerProvider::HoldLandFoldArmed
+    FLICKER_HOLD_FETCH_FOLD,  // MTG_FLICKER_HOLD_FETCH_FOLD  Flicker perf pass 14 CANDIDATE (2026-12-21), DEFAULT OFF, A/B only: extends the held-drop cast fold (MTG_FLICKER_HOLD_LAND_FOLD) to hands holding a FETCH land. NOT proven sound: the held line's later fetch picks its target by the provider's colour-coverage rank over the hand WITHOUT X, the twin's by the hand WITH X, so the two picks can differ. USER decision. DecisionProviders.cpp FlickerHoldLandFoldArmed
     COUNT
 };
 
@@ -2530,6 +2532,8 @@ inline const char* Name(int slot)
         "MTG_FLICKER_AL_ATTACK",
         "MTG_FLICKER_AL_SPLIT",
         "MTG_FLICKER_FETCH_UNTAPPED",
+        "MTG_FLICKER_HOLD_LAND_FOLD",
+        "MTG_FLICKER_HOLD_FETCH_FOLD",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).

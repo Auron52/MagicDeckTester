@@ -754,6 +754,79 @@ void CardDatabase::LoadFromJson(const std::filesystem::path& path)
             }
             def.hand_gain_audited = ok;
         }
+        // HELD-DROP CAST FOLD premises (CardDefinition::hold_cast_audited / hold_board_inert / hold_plain_land; the
+        // fold and its proof are at DecisionProviders.cpp FlickerProvider::HoldLandFoldArmed). Audited 2026-12-21
+        // card by card for the Flicker list:
+        //   * produces (Birds of Paradise): a mana ability, never a card;
+        //   * etb_bounce_opp_creature (Reflector Mage): an OPPONENT's creature to its owner's hand -- not ours;
+        //   * etb_destroy_artifact_enchantment_land (Acidic Slime): destroys, never moves a card to a hand;
+        //   * enter_trigger_doubler_types (Panharmonicon): doubles ETB triggers of entering ARTIFACTS / CREATURES --
+        //     a land entering is neither, and it only doubles what an audited (card-free) ETB does;
+        //   * endstep_blink_target / endstep_blink_other (Teleportation Circle, Soulherder, Thassa): AT THE BEGINNING
+        //     OF THE END STEP -- a draw it causes comes after the last main phase, when no land can be played;
+        //   * creature_requires_devotion / devotion_color (Thassa): devotion counts mana symbols, lands have none;
+        //   * creature_exiled_self_counters (Soulherder): +1/+1 counters;
+        //   * Thragtusk's ETB life and LTB token: life and a token, never a card;
+        //   * on the BOARD only: etb_self_draw (the Walls) and Aether Channeler's etb_choose_* modes fire when the card
+        //     ENTERS -- already on the battlefield, nothing an audited card does makes it enter again before the end
+        //     step; and the land keys (mana, entry, fetch, Karoo, Spara's Headquarters' cycling -- which works only
+        //     from the HAND).
+        // Keywords: Flying, Deathtouch, Defender, Indestructible (and Cycling on the board, see above).
+        {
+            static const char* const kHoldCastParams[] = {
+                "produces", "etb_bounce_opp_creature", "etb_destroy_artifact_enchantment_land",
+                "enter_trigger_doubler_types", "endstep_blink_target", "endstep_blink_other",
+                "creature_requires_devotion", "devotion_color", "creature_exiled_self_counters",
+                "etb_self_lifegain", "ltb_self_creates_tokens", "ltb_token_power", "ltb_token_toughness",
+                "ltb_token_subtypes", "created_token_color",
+            };
+            static const char* const kHoldBoardExtraParams[] = {
+                "etb_self_draw", "etb_choose_one", "etb_choose_token_power", "etb_choose_token_toughness",
+                "etb_choose_token_subtypes", "etb_choose_token_keywords", "etb_choose_token_color",
+                "etb_choose_bounce_other_nonland", "etb_choose_draw",
+                "produces_amount", "enters_tapped", "etb_pay_life_to_untap", "checkland_subtypes", "etb_bounce_land",
+                "fetch_land_types", "land_search_count", "land_search_activation_cost", "land_search_activation_taps",
+                "land_search_activation_sacrifice_self", "land_search_activation_life_cost", "fetch_hold_human_only",
+                "cycling_cost",
+            };
+            static const char* const kHoldPlainLandParams[] = {
+                "produces", "produces_amount", "etb_pay_life_to_untap", "checkland_subtypes",
+            };
+            static const char* const kHoldCastTemplates[]  = { "custom", "vanilla_creature", "mana_dork" };
+            static const char* const kHoldBoardTemplates[] = { "custom", "vanilla_creature", "mana_dork", "basic_land" };
+            static const char* const kHoldCastKeywords[]   = { "Flying", "Deathtouch", "Defender", "Indestructible" };
+            static const char* const kHoldBoardKeywords[]  = { "Flying", "Deathtouch", "Defender", "Indestructible",
+                                                               "Cycling" };
+            auto in = [](const auto& arr, const std::string& k)
+            { for (const char* a : arr) { if (k == a) { return true; } } return false; };
+            const std::string tmpl = entry.value("template", std::string("custom"));
+            bool cast_ok  = in(kHoldCastTemplates, tmpl) && !def.card.IsLand();
+            bool board_ok = in(kHoldBoardTemplates, tmpl);
+            bool plain_ok = tmpl == "basic_land" && def.card.IsLand();
+            if (entry.contains("parameters") && entry["parameters"].is_object())
+            {
+                for (auto it = entry["parameters"].begin(); it != entry["parameters"].end(); ++it)
+                {
+                    const std::string& k = it.key();
+                    if (!in(kHoldCastParams, k)) { cast_ok = false; }
+                    if (!in(kHoldCastParams, k) && !in(kHoldBoardExtraParams, k)) { board_ok = false; }
+                    if (!in(kHoldPlainLandParams, k)) { plain_ok = false; }
+                }
+            }
+            if (entry.contains("keywords") && entry["keywords"].is_array())
+            {
+                for (const json& kw : entry["keywords"])
+                {
+                    const std::string k = kw.is_string() ? kw.get<std::string>() : std::string{};
+                    if (!in(kHoldCastKeywords, k)) { cast_ok = false; }
+                    if (!in(kHoldBoardKeywords, k)) { board_ok = false; }
+                    plain_ok = false;
+                }
+            }
+            def.hold_cast_audited = cast_ok;
+            def.hold_board_inert  = board_ok;
+            def.hold_plain_land   = plain_ok;
+        }
         // CardDefinition::param_mana_costs -- see the header. Recursive over nested objects / arrays, so a cost
         // inside a structured param is found too. A string qualifies only when it is ENTIRELY mana symbols, so a
         // name, a colour list ("W") or a subtype never does.

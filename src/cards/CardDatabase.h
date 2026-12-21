@@ -6501,6 +6501,20 @@ struct CardDefinition
     // into its controller's hand during a turn (net of the card's own play). A WHITELIST, like the Overlord
     // fold's: a param invented tomorrow is NOT audited, and an unaudited card where the fold looks disables it.
     bool hand_gain_audited = false;
+    // HELD-DROP CAST FOLD premises (Flicker perf pass 14; the fold and its proof are at DecisionProviders.cpp
+    // FlickerProvider::HoldLandFoldArmed). Three WHITELISTS of raw `parameters` keys / templates / keywords, audited
+    // 2026-12-21 card by card against cards.json for the Flicker list (main and sideboard); a param invented tomorrow
+    // is NOT audited, and an unaudited card where the fold looks disables it.
+    //   hold_cast_audited -- a nonland spell whose normal cast puts no card into any hand before the end step and
+    //                        reads nothing a land played earlier or later this turn changes;
+    //   hold_board_inert  -- a permanent that, already on the battlefield, can put no card into a hand during a main
+    //                        phase or combat (its own ETB draw cannot re-fire without a blink, and no audited card
+    //                        blinks before the end step);
+    //   hold_plain_land   -- a land that only makes mana (basic_land template, no keyword): played earlier it is
+    //                        the same land sooner (a check land is judged by the caller against the board now).
+    bool hold_cast_audited = false;
+    bool hold_board_inert  = false;
+    bool hold_plain_land   = false;
     bool upkeep_fold_keeper  = false;
     // EVERY MANA COST THIS CARD'S `parameters` CARRY, read MECHANICALLY off the raw JSON at load: each string
     // value made only of mana symbols ({1}{W}, {X}{R}{G}, {B/G}, {S}) under any key -- an activated ability's

@@ -19559,6 +19559,136 @@ std::optional<DecisionProvider::MainPhase> FlickerProvider::MainPhaseOverride(co
 double FlickerProvider::NcLandDropTempoBonus(const GameState& s, int c) const
 { return FlickerAlSplit() ? AntiLifegainProvider::NcLandDropTempoBonus(s, c) : DeckProvider::NcLandDropTempoBonus(s, c); }
 
+// THE HELD-DROP CAST FOLD (DecisionProvider::HoldLandFoldArmed / HoldLandCastsFoldable; Flicker perf pass 14,
+// 2026-12-21). The perf-14 census of the depth-1 lists inside rollouts: ~9% of every candidate was "play no land; cast
+// X" with a plain land in hand, beside "play that land; cast X". A human never considers holding the land there: the
+// drop held open is worth something only if a LAND can reach the hand before the turn's last main phase ends.
+// THE FOLD drops "play no land; cast X" (X non-empty -- the idle pass, "do nothing more", is never touched, USER hard
+// rule 2026-11-22) on a state where ALL of these hold:
+//   (1) the turn's FIRST drop is open (lands_played_this_turn == 0);
+//   (2) every land in hand is a PLAIN land (CardDefinition::hold_plain_land: mana only, no keyword) that enters
+//       UNTAPPED if played now (a check land whose subtype we already control; a shock land's entry is its own plan
+//       axis) -- so no fetch, no Karoo, no Spara's Headquarters (whose cycling can draw), no tapped land;
+//   (3) every nonland permanent we control is hold_board_inert (nothing on it can put a card into a hand during a main
+//       phase or combat; Venser's loyalty abilities are not audited, so Venser on the board disarms the fold);
+//   (4) every card in X is a plain cast from hand (no alternative or additional cost, no X, no tutor, no target
+//       choice that the twin could make differently) of a hold_cast_audited card -- X puts no card into a hand;
+//   (5) after paying X, the mana left in the deferred line -- OVER-estimated: every untapped permanent of ours that
+//       makes mana counts its produces_amount, colour ignored, summoning sickness ignored -- is less than the cheapest
+//       cost (mana value, or any mana cost its parameters carry: evoke, cycling) of every hand card that is NOT
+//       hold_cast_audited. So nothing left in the turn can put a card into the hand before the drop is used;
+//   (6) for EVERY distinct land L in hand, the land-first family already holds "play L; cast X" (same plan signature).
+// SOUNDNESS (the coupling, StorageLands style). Take any continuation of "hold; cast X". By (3)-(5) no card enters our
+// hand before the end step, so the drop is either spent later this turn on a land M that is in hand NOW, or not at all
+// (an end-step draw cannot be played: CR 305.1 / 505.5b, a land is played only in a main phase). If it plays M later:
+// "play M; cast X" (present by (6)) mimics it -- M is a plain land that enters untapped now by (2), so the board differs
+// only by M on the battlefield a phase sooner, one more untapped mana source; X needs no mana from M (it was paid
+// without it), nothing reads lands-on-battlefield vs lands-in-hand (no landfall, no hand-size reader but the cleanup
+// discard, which only a land in HAND can cost), and from the moment the held line plays M the two states coincide.
+// If it never plays a land: any "play L; cast X" dominates it (L on the battlefield instead of in hand). Every
+// continuation is therefore matched by a plan that is kept, at every budget: the fold removes only lines another
+// enumerated plan reaches. Not a heuristic: no line is unfindable at unlimited budget. Viewer and MTG_UNPRUNED keep the
+// full menu. MTG_FLICKER_HOLD_LAND_FOLD=0 (per-job heurarm) is the before arm.
+static bool FlickerHoldLandFoldOn()
+{
+    static const bool on = EnvOn("MTG_FLICKER_HOLD_LAND_FOLD", true);   // DEFAULT ON; =0 disables
+    return heurarm::Flag(heurarm::FLICKER_HOLD_LAND_FOLD, on) && !DecisionUnpruned() && !HumanPlayActive();
+}
+static bool FlickerHoldLandFoldArmed(const GameState& s, std::vector<std::string>& hand_lands)
+{
+    hand_lands.clear();
+    if (!FlickerHoldLandFoldOn()) { return false; }
+    const int me = s.active_player_index;
+    const Player& ap = s.players[static_cast<std::size_t>(me)];
+    if (ap.lands_played_this_turn != 0) { return false; }
+    if (s.floating_mana.Total() != 0 || s.floating_creature_mana.Total() != 0 || s.floating_bigspell_mana.Total() != 0)
+    { return false; }   // a floating pool is not counted by (5): decline rather than under-count
+    for (const Card& c : ap.hand)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        if (d == nullptr) { return false; }
+        if (!d->card.IsLand()) { continue; }
+        if (c.m_impulse_no_land || c.m_is_staged) { return false; }
+        // MTG_FLICKER_HOLD_FETCH_FOLD (CANDIDATE, DEFAULT OFF, USER decision): a FETCH in hand is admitted too. Its
+        // twin is "play the fetch; cast X" at the target the land-first family ranked; the held line's later fetch
+        // ranks its targets over the hand without X (AntiLifegainProvider::FetchCandidates reads the hand), so the
+        // two picks can differ -- the one step of the proof below that does not hold for a fetch. Measured, not proven.
+        static const bool s_fetch = EnvOn("MTG_FLICKER_HOLD_FETCH_FOLD");   // DEFAULT OFF
+        const bool fetch_ok = heurarm::Flag(heurarm::FLICKER_HOLD_FETCH_FOLD, s_fetch)
+            && !d->params.fetch_land_types.empty() && d->hold_board_inert && !d->params.cycling_cost.has_value()
+            && !d->params.etb_bounce_land && !d->params.enters_tapped;
+        if (!fetch_ok && (!d->hold_plain_land || d->params.enters_tapped)) { return false; }
+        if (!d->params.checkland_subtypes.empty())
+        {
+            bool untapped = false;
+            for (const std::string& want : d->params.checkland_subtypes)
+            {
+                for (const Permanent& p : s.battlefield)
+                {
+                    if (p.controller_index == me && p.card.IsLand() && LandHasSubtypeNow(s, p, want))
+                    { untapped = true; break; }
+                }
+                if (untapped) { break; }
+            }
+            if (!untapped) { return false; }
+        }
+        const std::string& n = c.m_name.str();
+        if (std::find(hand_lands.begin(), hand_lands.end(), n) == hand_lands.end()) { hand_lands.push_back(n); }
+    }
+    if (hand_lands.empty()) { return false; }
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != me) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d == nullptr || !d->hold_board_inert) { return false; }   // a token has no definition: decline
+    }
+    return true;
+}
+static bool FlickerHoldLandCastsFoldable(const GameState& s, const std::vector<Action>& casts)
+{
+    if (casts.empty()) { return false; }   // the idle pass is never folded
+    int spent = 0;
+    for (const Action& a : casts)
+    {
+        if (a.kind != Action::Kind::CastFromHand) { return false; }
+        const CardDefinition* d = a.def ? a.def : CardDatabase::Instance().Lookup(a.card_name);
+        if (d == nullptr || !d->hold_cast_audited || d->card.m_mana_cost.has_x) { return false; }
+        if (a.evoke || a.emerge || a.adventure || a.bestow || a.kicked || a.kick_count != 0 || a.face_down != 0
+            || a.free_cast || a.cast_from_top || a.sacrifice_land || a.chosen_x > 0 || !a.tutor_target.empty()
+            || a.enchant_target != 0 || a.attach_equip_id != 0 || a.phyrexian_life != 0 || a.convoke_green != 0
+            || a.convoke_other != 0 || !a.remand_by.empty() || !a.pitch_name.empty() || !a.breakpoint_casts.empty())
+        { return false; }
+        spent += d->card.m_mana_cost.ManaValue();
+    }
+    const int me = s.active_player_index;
+    int avail = 0;
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != me || p.tapped) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d != nullptr && !d->params.produces.empty()) { avail += std::max(1, d->params.produces_amount); }
+    }
+    const int left = avail - spent;
+    for (const Card& c : s.players[static_cast<std::size_t>(me)].hand)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        if (d == nullptr) { return false; }
+        if (d->card.IsLand() || d->hold_cast_audited) { continue; }
+        int cheapest = d->card.m_mana_cost.ManaValue();
+        for (const auto& kc : d->param_mana_costs) { cheapest = std::min(cheapest, kc.second.ManaValue()); }
+        if (cheapest <= left) { return false; }   // (5): it could still be cast this turn and might draw
+    }
+    return true;
+}
+bool FlickerProvider::HoldLandFoldArmed(const GameState& s, std::vector<std::string>& hand_lands) const
+{ return FlickerHoldLandFoldArmed(s, hand_lands); }
+bool FlickerProvider::HoldLandCastsFoldable(const GameState& s, const std::vector<Action>& casts) const
+{ return FlickerHoldLandCastsFoldable(s, casts); }
+bool FlickerDeckBaseProvider::HoldLandFoldArmed(const GameState& s, std::vector<std::string>& hand_lands) const
+{ return FlickerHoldLandFoldArmed(s, hand_lands); }
+bool FlickerDeckBaseProvider::HoldLandCastsFoldable(const GameState& s, const std::vector<Action>& casts) const
+{ return FlickerHoldLandCastsFoldable(s, casts); }
+
 // ---- HinataProvider ---------------------------------------------------------
 
 // The deck's three PAYOFFS -- the terminals Irencrag Feat's one allowed cast exists to fund (USER 2026-09-01:

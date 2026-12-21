@@ -482,6 +482,17 @@ public:
     // this deck while a land playable at no cost is in hand (no landfall, no bounce land, nothing counts lands in
     // hand -- a held land only adds a cleanup discard). Default false = every deck byte-identical.
     virtual bool NoLandPlanDominated(const GameState& /*s*/) const { return false; }
+    // HELD-DROP CAST FOLD (first user Flicker, perf pass 14) -- the per-plan form of NoLandPlanDominated. The engine
+    // (EnumeratePlansWithLandUncachedBody) asks HoldLandFoldArmed once per enumeration; TRUE certifies that, on this
+    // state, every hand land is one whose play now is at least as good as its play later this turn, and fills
+    // `hand_lands` with the DISTINCT names of the lands in hand. Then a deferred-drop plan "play no land; cast X"
+    // (X non-empty: the idle pass is never touched) is dropped when HoldLandCastsFoldable(s, X) holds AND, for
+    // EVERY name in `hand_lands`, the land-first family already holds "play that land; cast X" (same plan
+    // signature). Default false = byte-identical for every other deck. The soundness argument is the provider's.
+    virtual bool HoldLandFoldArmed(const GameState& /*s*/, std::vector<std::string>& /*hand_lands*/) const
+    { return false; }
+    virtual bool HoldLandCastsFoldable(const GameState& /*s*/, const std::vector<Action>& /*casts*/) const
+    { return false; }
 
     // UpkeepSacrificeVictim -- the victim of a MANDATORY upkeep "sacrifice a creature" trigger (Abhorrent
     // Overlord, CardParams::upkeep_sacrifice_creature; PerformUpkeepSacrificeCreature, both worlds). `source`

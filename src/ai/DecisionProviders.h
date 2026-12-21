@@ -5883,6 +5883,9 @@ public:
     bool PhaseFilterRootTurnOnly() const override;
     std::optional<MainPhase> MainPhaseOverride(const GameState&, const CardDefinition&) const override;
     double NcLandDropTempoBonus(const GameState&, int) const override;
+    // The HELD-DROP CAST FOLD (perf pass 14; the proof is at DecisionProviders.cpp FlickerHoldLandFoldArmed).
+    bool HoldLandFoldArmed(const GameState& s, std::vector<std::string>& hand_lands) const override;
+    bool HoldLandCastsFoldable(const GameState& s, const std::vector<Action>& casts) const override;
 };
 
 // FlickerDeckBaseProvider -- the Stage 4a MEASUREMENT arm (MTG_FLICKER_AL_BASE=0, per job): the same deck on an EMPTY
@@ -5895,6 +5898,9 @@ public:
     { return { CertState::NotAssessed,
                "NOT ASSESSED (measurement arm of FlickerProvider; same open bound -- see FlickerProvider)." }; }
     const char* Name() const override { return "FlickerDeckBase"; }
+    // The HELD-DROP CAST FOLD rides both base arms (it is a sound fold, not a provider-base hook).
+    bool HoldLandFoldArmed(const GameState& s, std::vector<std::string>& hand_lands) const override;
+    bool HoldLandCastsFoldable(const GameState& s, const std::vector<Action>& casts) const override;
 };
 
 // KEEP MANA (mono-G / Simic-splash mana-retention ramp; onboarding 2026-12-03, docs/design/analysis-Keep Mana.md).
