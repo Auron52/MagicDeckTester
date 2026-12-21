@@ -1307,6 +1307,101 @@ TEST_CASE("Duel develop: a line that removed a land or several permanents reads 
     duel::t_lookahead = duel::LookaheadCfg{};
 }
 
+// NON-COMBAT REMOVAL (DuelChannel.h ForecastGone; MTG_DUEL_FC_REMOVAL): what the opponent's forecast turn did to OUR
+// permanents outside combat is applied in the lookahead -- listed numbers by how they left, and a SWEEP to every one of
+// ours of the swept class, including one the forecast never saw (made by our line after the forecast was taken).
+TEST_CASE("Duel develop: the forecast's non-combat removal of our permanents reaches the lookahead")
+{
+    EnsureCardsLoaded();
+    auto ours = [](GameState& s, const char* name, int num, CardType t)
+    {
+        Permanent p;
+        p.card.m_name = name;
+        p.card.RehashName();
+        p.card.AddType(t);
+        p.card.m_number = num;
+        p.def_absent = true;
+        p.controller_index = 0;
+        p.owner_index = 0;
+        s.battlefield.push_back(p);
+    };
+    auto board = [&]()
+    {
+        GameState a = Fresh();
+        Body(a, "Bear", 20, 2, 2);
+        ours(a, "Forest", 21, CardType::Land);
+        ours(a, "Totem", 22, CardType::Enchantment);
+        Body(a, "New Bear", 23, 3, 3);   // made by our line after the forecast was taken
+        a.turn_number = 3;
+        return a;
+    };
+    const duel::PublicView empty = duel::Snapshot(Fresh());
+    duel::Forecast fc;
+    fc.base_turn = 3;
+    auto run = [&](const duel::ForecastTurn& ft)
+    {
+        fc.turns = { ft };
+        duel::t_lookahead = duel::LookaheadCfg{};
+        duel::t_lookahead.unlimited = true;
+        duel::t_lookahead.blocks = duel::Blocks::Searched;
+        duel::t_lookahead.forecast = &fc;
+        GameState a = board();
+        CHECK(duel::LookaheadOpponentCombat(a));
+        duel::t_lookahead = duel::LookaheadCfg{};
+        return a;
+    };
+    const auto kDestroy = static_cast<std::uint8_t>(ctrlinject::OwnerOp::Destroy);
+    const auto kExile = static_cast<std::uint8_t>(ctrlinject::OwnerOp::Exile);
+    {
+        duel::ForecastTurn ft;   // nothing recorded (the lever off): the model before, nothing of ours leaves
+        ft.end = empty;
+        const GameState a = run(ft);
+        CHECK(Find(a, 20) >= 0);
+        CHECK(Find(a, 21) >= 0);
+        CHECK(Find(a, 22) >= 0);
+        CHECK(Find(a, 23) >= 0);
+    }
+    {
+        duel::ForecastTurn ft;   // a land destroyed before its combat, our enchantment exiled after it
+        ft.end = empty;
+        ft.gone_pre.nums = { 21 };
+        ft.gone_pre.ops = { kDestroy };
+        ft.gone_post.nums = { 22 };
+        ft.gone_post.ops = { kExile };
+        const GameState a = run(ft);
+        CHECK(Find(a, 21) < 0);
+        CHECK(Find(a, 22) < 0);
+        CHECK(Find(a, 20) >= 0);
+        CHECK(Find(a, 23) >= 0);   // a spot removal never generalises
+        bool exiled = false;
+        for (const Card& c : a.exile) { exiled = exiled || c.m_number == 22; }
+        CHECK(exiled);
+    }
+    {
+        duel::ForecastTurn ft;   // a creature SWEEP: the one it saw, and the one our line made since
+        ft.end = empty;
+        ft.gone_pre.nums = { 20 };
+        ft.gone_pre.ops = { kDestroy };
+        ft.gone_pre.sweep = duel::kFcSweepCreature;
+        ft.gone_pre.sweep_op = kDestroy;
+        const GameState a = run(ft);
+        CHECK(Find(a, 20) < 0);
+        CHECK(Find(a, 23) < 0);
+        CHECK(Find(a, 21) >= 0);   // the land and the enchantment are no creatures
+        CHECK(Find(a, 22) >= 0);
+    }
+    {
+        duel::ForecastTurn ft;   // an every-permanent sweep (Calming Verse under Enchanted Evening)
+        ft.end = empty;
+        ft.gone_pre.nums = { 20, 21, 22 };
+        ft.gone_pre.ops = { kDestroy, kDestroy, kDestroy };
+        ft.gone_pre.sweep = duel::kFcSweepAll;
+        ft.gone_pre.sweep_op = kDestroy;
+        const GameState a = run(ft);
+        for (int n : { 20, 21, 22, 23 }) { CHECK(Find(a, n) < 0); }
+    }
+}
+
 TEST_CASE("Duel develop: the set counterfactual's state drops the set, the Auras on it, and unattaches Equipment")
 {
     EnsureCardsLoaded();

@@ -2455,6 +2455,49 @@ GameState ForecastAltState(const GameState& st, const std::vector<int>& gone)
     return alt;
 }
 
+std::uint8_t FcClassBits(const Permanent& p)
+{
+    std::uint8_t b = 0;
+    if (CreatureNow(p)) { b |= 1u << kFcSweepCreature; }
+    if (p.card.HasType(CardType::Artifact)) { b |= 1u << kFcSweepArtifact; }
+    if (p.card.IsEnchantment()) { b |= 1u << kFcSweepEnchantment; }
+    if (p.card.IsLand()) { b |= 1u << kFcSweepLand; }
+    return b;
+}
+
+// NON-COMBAT REMOVAL (DuelChannel.h ForecastGone): the recorded numbers by how they left, plus -- for a sweep -- every
+// permanent of ours of the swept class as this state types it now; each op once, in a fixed order. A number already
+// gone (this line removed it first) is skipped by ApplyOwnerOp.
+void ApplyForecastGone(GameState& s, const ForecastGone& g)
+{
+    if (g.nums.empty()) { return; }
+    constexpr int kOps = static_cast<int>(ctrlinject::OwnerOp::Dies) + 1;
+    std::vector<int> by_op[kOps];
+    for (std::size_t i = 0; i < g.nums.size(); ++i)
+    {
+        const int op = std::min<int>(g.ops[i], kOps - 1);
+        by_op[op].push_back(g.nums[i]);
+    }
+    if (g.sweep >= 0)
+    {
+        const int op = std::min<int>(g.sweep_op, kOps - 1);
+        for (const Permanent& p : s.battlefield)
+        {
+            if (p.controller_index != s.active_player_index) { continue; }
+            if (g.sweep != kFcSweepAll && (FcClassBits(p) & (1u << g.sweep)) == 0) { continue; }
+            const int n = p.card.m_number;
+            bool listed = false;
+            for (const std::vector<int>& v : by_op) { listed = listed || std::find(v.begin(), v.end(), n) != v.end(); }
+            if (!listed) { by_op[op].push_back(n); }
+        }
+    }
+    for (int op = 0; op < kOps; ++op)
+    {
+        if (by_op[op].empty() || op == static_cast<int>(ctrlinject::OwnerOp::Tap)) { continue; }
+        ctrlinject::ApplyOwnerOp(s, static_cast<ctrlinject::OwnerOp>(op), by_op[op]);
+    }
+}
+
 bool LookaheadOpponentCombat(GameState& s)
 {
     LookaheadCfg& cfg = t_lookahead;
@@ -2527,6 +2570,8 @@ bool LookaheadOpponentCombat(GameState& s)
             s.players[0].life -= ft->burn;
             if (s.players[0].HasLost()) { return false; }
         }
+        // What it did to our permanents outside combat, before its combat (DuelChannel.h ForecastGone).
+        ApplyForecastGone(s, ft->gone_pre);
         if (ft->had_combat)
         {
             const std::vector<int>& atk_n = ft->attackers;
@@ -2695,6 +2740,8 @@ bool LookaheadOpponentCombat(GameState& s)
     }
     if (ft != nullptr)
     {
+        // What it did to our permanents outside combat after its combat began (DuelChannel.h ForecastGone).
+        ApplyForecastGone(s, ft->gone_post);
         // Its board at the end of its turn: pumps worn off, counters kept, and what it cast after combat (or did not
         // attack with) added as it stood.
         cfg.dev_added += DevelopTo(s, ft->end, *prev, [](int) { return true; });

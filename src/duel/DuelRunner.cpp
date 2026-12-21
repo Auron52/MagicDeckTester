@@ -2905,10 +2905,85 @@ std::shared_ptr<const MullEntry> ComputeMulligan(const SideConfig& c, int gi, in
 // forecast's real combats: the defender (our side, as projections in the forecast state) blocks by the rule -- the
 // opponent model the forecasting side's own lookahead uses -- and the board, the attackers and the combat damage are
 // recorded (the damage on a probe, so the turn's non-combat damage is the rest of its life loss).
+// NON-COMBAT REMOVAL (DuelChannel.h ForecastGone; MTG_DUEL_FC_REMOVAL, DEFAULT ON, =0 = the model before: nothing is
+// recorded, so the forecast and the lookahead are unchanged). Our side in the forecast state = the controller-1
+// projections.
+static bool FcRemovalOn() { static const bool v = EnvOn("MTG_DUEL_FC_REMOVAL", true); return v; }
+struct FcXPerm { int num = 0; std::uint8_t cls = 0; };   // our card number, FcClassBits in the forecast state
+static std::vector<FcXPerm> FcXPerms(const GameState& st)
+{
+    std::vector<FcXPerm> v;
+    for (const Permanent& p : st.battlefield)
+    {
+        if (p.controller_index != 1) { continue; }
+        v.push_back({ OwnerNumber(p.card.m_number), FcClassBits(p) });
+    }
+    return v;
+}
+// How our card `num` left, read from where it is now in the forecast state (its owner there is player 1).
+static std::uint8_t FcGoneOp(const GameState& st, int num)
+{
+    const int proj = kProjBase + num;
+    const Player& x = st.players[1];
+    auto in = [proj](const std::vector<Card>& z)
+    { return std::any_of(z.begin(), z.end(), [proj](const Card& c) { return c.m_number == proj; }); };
+    if (in(x.graveyard)) { return static_cast<std::uint8_t>(ctrlinject::OwnerOp::Destroy); }
+    if (in(x.hand)) { return static_cast<std::uint8_t>(ctrlinject::OwnerOp::Bounce); }
+    if (in(st.exile)) { return static_cast<std::uint8_t>(ctrlinject::OwnerOp::Exile); }
+    for (std::size_t i = 0; i < x.library.size(); ++i)
+    { if (x.library.RawAt(i).m_number == proj) { return static_cast<std::uint8_t>(ctrlinject::OwnerOp::Exile); } }
+    return static_cast<std::uint8_t>(ctrlinject::OwnerOp::Destroy);   // a token ceased to exist (or a linked exile)
+}
+// `before` minus `now`, minus `exclude` (combat deaths), each with its op read from `zones`; the sweep test
+// (DuelChannel.h ForecastGone).
+static ForecastGone FcGone(const GameState& zones, const std::vector<int>& now, const std::vector<FcXPerm>& before,
+                           const std::vector<int>& exclude)
+{
+    ForecastGone g;
+    std::vector<FcXPerm> pool;   // `before` without the combat deaths: the members a sweep is compared against
+    for (const FcXPerm& b : before)
+    {
+        if (std::find(exclude.begin(), exclude.end(), b.num) != exclude.end()) { continue; }
+        pool.push_back(b);
+        if (std::find(now.begin(), now.end(), b.num) != now.end()) { continue; }
+        g.nums.push_back(b.num);
+        g.ops.push_back(FcGoneOp(zones, b.num));
+    }
+    if (g.nums.size() >= 2)
+    {
+        for (int c = kFcSweepCreature; c <= kFcSweepAll && g.sweep < 0; ++c)
+        {
+            std::vector<int> members;
+            for (const FcXPerm& b : pool) { if (c == kFcSweepAll || (b.cls & (1u << c)) != 0) { members.push_back(b.num); } }
+            if (members.size() != g.nums.size()) { continue; }
+            if (std::is_permutation(members.begin(), members.end(), g.nums.begin())) { g.sweep = c; }
+        }
+        if (g.sweep >= 0)
+        {
+            int count[8] = {};
+            for (std::uint8_t op : g.ops) { ++count[op & 7]; }
+            int best = 0;
+            for (int op = 1; op < 8; ++op) { if (count[op] > count[best]) { best = op; } }
+            g.sweep_op = static_cast<std::uint8_t>(best);
+        }
+    }
+    return g;
+}
+static std::vector<int> FcNums(const std::vector<FcXPerm>& v)
+{
+    std::vector<int> n;
+    for (const FcXPerm& x : v) { n.push_back(x.num); }
+    return n;
+}
 struct Capture
 {
     ForecastTurn* ft = nullptr;
     int combat_dmg = 0;
+    // NON-COMBAT REMOVAL (above): our side at its first combat damage, and our creatures that died in its combats.
+    bool rec = false;
+    bool seen_combat = false;
+    std::vector<FcXPerm> at_combat;
+    std::vector<int> combat_dead;
 };
 ctrlblock::Plan CaptureHook(const GameState& s, const std::vector<int>& atk_idx, int exalted_bonus, int declared_n,
                             void* ctx)
@@ -2927,6 +3002,17 @@ ctrlblock::Plan CaptureHook(const GameState& s, const std::vector<int>& atk_idx,
         ResolveCombatDamage(probe, atk_idx, exalted_bonus, /*collect_descs=*/false, declared_n);
         ctrlblock::ForcePlanForTest(nullptr);
         c.combat_dmg += s.players[1].life - probe.players[1].life;
+        if (c.rec)
+        {
+            const std::vector<FcXPerm> pre = FcXPerms(s);
+            if (!c.seen_combat) { c.at_combat = pre; c.seen_combat = true; }
+            const std::vector<FcXPerm> post = FcXPerms(probe);
+            for (const FcXPerm& x : pre)
+            {
+                const bool lives = std::any_of(post.begin(), post.end(), [&](const FcXPerm& y) { return y.num == x.num; });
+                if (!lives) { c.combat_dead.push_back(x.num); }
+            }
+        }
     }
     return plan;
 }
@@ -2994,8 +3080,10 @@ static void ClearPrivatePins(GameState& s)
 // played by a COPY of Y's engine `yai` at Y's settings. Runs on the CALLER's thread, which must be a scratch thread
 // prepared as MakeForecast prepares one (InstallThreadSettings + the goldfish setup's side effects); its per-game
 // caches are cleared first, as at any game start. The copy's opponent (X) is passive: X's board as it stands.
+// `units_out` (optional): the work units the forecast's game spent (gamework, deterministic).
 static std::vector<ForecastTurn> PlayForecast(const SideConfig& ycfg, const AIEngine& yai, GameState st, int turns,
-                                              std::uint64_t seed, long long abandon_units, int sample = 0)
+                                              std::uint64_t seed, long long abandon_units, int sample = 0,
+                                              long long* units_out = nullptr)
 {
     std::vector<ForecastTurn> out;
     AIEngine ai(yai);
@@ -3018,21 +3106,40 @@ static std::vector<ForecastTurn> PlayForecast(const SideConfig& ycfg, const AIEn
     gamework::Begin(abandon_units);
     Capture cap;
     ctrlblock::SetDuelBlockHook(&st, &CaptureHook, &cap);
+    cap.rec = FcRemovalOn();
     for (int k = 0; k < turns; ++k)
     {
         ForecastTurn ft;
         cap.ft = &ft;
         cap.combat_dmg = 0;
+        cap.seen_combat = false;
+        cap.at_combat.clear();
+        cap.combat_dead.clear();
         const int life0 = st.players[1].life;
+        std::vector<FcXPerm> x0;
+        if (cap.rec) { x0 = FcXPerms(st); }
         eng.RunDuelTurn(st);
         cap.ft = nullptr;
         ft.end = Snapshot(st);
         ft.burn = std::max(0, life0 - st.players[1].life - cap.combat_dmg);
+        if (cap.rec)
+        {
+            // NON-COMBAT REMOVAL (DuelChannel.h ForecastGone): before its combat (start -> first combat damage), after it
+            // (first combat damage -> end, its combat deaths excluded); no combat = one half.
+            const std::vector<int> end_nums = FcNums(FcXPerms(st));
+            if (cap.seen_combat)
+            {
+                ft.gone_pre = FcGone(st, FcNums(cap.at_combat), x0, {});
+                ft.gone_post = FcGone(st, end_nums, cap.at_combat, cap.combat_dead);
+            }
+            else { ft.gone_pre = FcGone(st, end_nums, x0, {}); }
+        }
         out.push_back(std::move(ft));
         st.proven_no_win = false;
         if (SideLost(st) || OpponentHasLost(st) || gamework::Abandoned()) { break; }
     }
     ctrlblock::SetDuelBlockHook(nullptr, nullptr, nullptr);
+    if (units_out != nullptr) { *units_out = gamework::Used(); }
     gamework::End();
     eng.SetLogger(nullptr);
     return out;
@@ -3114,19 +3221,27 @@ Forecast MakeForecast(const Side& Y, const PublicView& yv, const PublicView& xv,
                 }
                 auto base_st = std::make_shared<const GameState>(st0);
                 const SideConfig* ycfg = Y.cfg;
+                // PRICED (Terastodon duel agent #4, 2026-12-21): the set forecast's own work units are charged to the
+                // reading decision's budget when it is played (on first read; this lambda's own body runs on the reading
+                // side's thread, the game itself on the scratch thread). Measured on e133 before the price: 142 sets
+                // per Terastodon decision x K8, 3.5x the side's CPU, none of it seen by the budget. A price, never a
+                // gate: an unlimited decision (DecisionBudget() == nullptr) pays nothing, so nothing is unfindable at
+                // unlimited budget, and a larger budget reaches proportionally more sets.
                 sets->make = [ycfg, yai, base_st, turns, seed, abandon_units, gi, lazy_cpu_us, sample](const std::vector<int>& gone)
                 {
                     std::vector<ForecastTurn> out;
+                    long long units = 0;
                     GameState alt = ForecastAltState(*base_st, gone);
                     PooledThread t;
                     t.Run([&]
                     {
                         const long long l0 = ThisThreadCpuUs();
                         PrepareForecastThread(*ycfg, gi);
-                        out = PlayForecast(*ycfg, *yai, std::move(alt), turns, seed, abandon_units, sample);
+                        out = PlayForecast(*ycfg, *yai, std::move(alt), turns, seed, abandon_units, sample, &units);
                         TurnSolver::ClearPerGameCaches();
                         if (lazy_cpu_us != nullptr) { *lazy_cpu_us += ThisThreadCpuUs() - l0; }
                     });
+                    TurnSolver::ChargeDuelForecastUnits(TurnSolver::DecisionBudget(), units);
                     return out;
                 };
                 fc.alt_sets = std::move(sets);

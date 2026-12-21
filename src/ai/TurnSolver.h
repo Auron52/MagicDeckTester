@@ -3186,6 +3186,9 @@ public:
     // Charge `n` units of such sub-search work to `budget` (no-op on nullptr), attributed to the
     // census's `equip_route` bucket.
     static void              ChargeDecisionUnits(SearchBudget* budget, int n);
+    // Charge `n` units of a duel side's lazily played forecast (a set counterfactual, DuelChannel.h ForecastAltSets) to
+    // `budget` on its first read (no-op on nullptr = an unlimited decision), attributed to the census's `duel_forecast`.
+    static void              ChargeDuelForecastUnits(SearchBudget* budget, long long n);
     // MTG_CACHE_HIT_CHARGE: a provider sub-search that charges the decision budget and memoises per DECISION
     // (the equip-route DFS's SeenForThisDecision, the AA route walk) ran inside the cacheable computation in
     // flight -- its cost depends on that memo's warmth, so the computation is not stored (mode 1).

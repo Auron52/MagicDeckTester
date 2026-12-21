@@ -633,6 +633,32 @@ RespSearchResult SearchResponse(const GameState& s, int n_y, const std::function
 // information only), against our board as it stands: what its public board looks like at each of its combats (pumps
 // included) and at each turn's end, and the non-combat damage it dealt us. Inside our race lookahead, its notional
 // turn k then adds what it developed (new permanents, changed characteristics) and that damage to the projection.
+// NON-COMBAT REMOVAL OF OUR PERMANENTS (Terastodon duel agent #4, 2026-12-21; MTG_DUEL_FC_REMOVAL, DEFAULT ON -- a
+// model fix -- =0 leaves every ForecastGone empty = the model before). The forecast used to carry only the opponent's
+// boards, its attackers and its burn, and the lookahead destroyed only our creatures that died in its combat; whatever
+// else its turn did to OUR permanents was dropped. Found on e133 (EE vs Stompy): EE's Calming Verse under Enchanted
+// Evening destroys every Stompy permanent, so the real game ran to round 12, while Stompy's lookahead believed every
+// Terastodon line won the next turn and took the first-scored one (logs/duel/terastodon/findings.md section 5).
+// Recorded per forecast turn, in two halves around its combat: our permanents (OUR card numbers) that left its
+// battlefield other than by dying in its combat, each with how it left (ctrlinject::OwnerOp as a byte: graveyard ->
+// Destroy, owner's hand -> Bounce, anything else -> Exile; a vanished token -> Destroy). SWEEP: when two or more left
+// and they were EXACTLY every one of ours of one class (creature / artifact / enchantment / land / every permanent,
+// first match in that order, as the forecast state typed them), the removal was a sweep of that class, and the
+// lookahead applies it to every permanent of ours of that class at that point -- including ones our line made after
+// the forecast was taken (a Terastodon, its Elephants), which the forecast never saw. A known approximation: two spot
+// removals that happen to take every member of a class read as a sweep; one removal never does.
+enum : int { kFcSweepCreature = 0, kFcSweepArtifact, kFcSweepEnchantment, kFcSweepLand, kFcSweepAll };
+struct ForecastGone
+{
+    std::vector<int> nums;              // OUR card numbers (OwnerNumber of the projection in the forecast state)
+    std::vector<std::uint8_t> ops;      // per num: a ctrlinject::OwnerOp
+    int sweep = -1;                     // kFcSweep* or -1
+    std::uint8_t sweep_op = 0;          // the ctrlinject::OwnerOp the sweep applies (the most common of `ops`)
+};
+// The class bits of a permanent (bit kFcSweep*; kFcSweepAll not included), as its state types it now.
+std::uint8_t FcClassBits(const Permanent& p);
+// The lookahead's application of one half (above) to our state `s` (we are its active player).
+void ApplyForecastGone(GameState& s, const ForecastGone& g);
 struct ForecastTurn
 {
     bool had_combat = false;
@@ -640,6 +666,8 @@ struct ForecastTurn
     std::vector<int> attackers;     // the projection numbers that attacked
     PublicView end;                 // its board at the end of its turn
     int burn = 0;                   // life we lost during its turn, combat damage excluded
+    ForecastGone gone_pre;          // ours removed before its combat (all of them when it had none); see above
+    ForecastGone gone_post;         // ours removed after its combat began, combat deaths excluded
 };
 // COUNTERFACTUAL FORECASTS (tenth duel agent, 2026-12-05; the forecast-harm root cause, results section 10). The
 // forecast is made before our turn, so without these its burn and its development are FIXED whatever our turn
