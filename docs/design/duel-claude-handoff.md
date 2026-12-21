@@ -640,3 +640,13 @@ misplay (C1ALL__006 r5, Street Wraith kept so known Deluge never drawn) -> fix 8
 MTG_DUEL_DELUGE_CYCLE (off). Lane validation PID 1241094 -> wpc1/rc/l1/*.DONE (waiter b48e1ejb7; pass criteria in the
 handoff: digests 03838ec30c78483a / 5c6c8bfd963c6362; C1ALLC__006 changes at r5). If they pass, queue
 `wpc1/ab2/run_ab2.sh` (locks) then `compare_ab2.sh`. CI run 50848510661 (wpc1c) being watched in the background.
+
+**#10 update 16:55 UTC:** Five Colour fetch A/B FINAL (97 pairs; a 2nd control-change abort on stompy__21 / Worldspine Wurm,
+same gap): Five Colour wins on 32 / off 30, +2.06pp [-1.98,+6.10], flips 3/1; basics 0 -> 14 of 112 fetches; fetch life
+259 -> 238; CPU 1.045x (Burn 1.25x). -> USER Q (DUEL-FETCH default; recommend ON).
+Box idled (load 3) while the lane queued 8 jobs: parent-owned lane jobs moved onto the box under both locks
+(`build/scratch/duel/drain_on_box.sh`, PID 1243000, drain.log/drain.DONE): Deluge validation lane_c.sh (MTG_BUILD_JOBS=10;
+markers wpc1/rc/l1/*.DONE, ALL.DONE; waiter br1kt1hrk), Terastodon e133 d8 b0 full+prune (r3/e133_b0_*.DONE; waiter
+running). Cast-order tail restarted separately (run_tail6.sh, 6 threads, manifest same_seed_inflight 0; PID 1243294;
+ab/tail.DONE; waiter bmlazcirz) -- it runs outside the drain's lock scope. Agent-owned lane jobs left queued (WP-C2
+base_run, plansig lane2, WP-L lane2, Burn chain4).
