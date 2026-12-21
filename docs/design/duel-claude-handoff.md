@@ -683,3 +683,10 @@ smoke GT at landing). Follow-up defect: FAST_VERIFY plan-sig mismatches (~44%, p
 **#10 update 18:55 UTC:** cast-order A/B COMPLETE 320/320: generic 63 vs draft 61 EE wins / 160 pairs, -1.25pp [-5.84,+3.34],
 flips 6/8, CPU 1.052x (stompy -1, merfolk +2, cyclone -1, burn -2). Fresh cast-order agent launched: classify the 8 losing
 flips (order-caused vs churn), amended full order + A/B script if a rule is implicated, findings.md, push wip/duel-castorder.
+
+**#10 update 19:40 UTC:** cast-order root cause DONE (agent 3, 233K): no order sub-rule caused 2+ losses; 7/8 churn, 1 via
+the Grove-sac option (offset by a win); findings.md pushed (1f000629a). USER Q: draft vs generic (-1.25pp, neutral; agent
+recommends draft on intent). T1-pass check in flight: switch 06668e87f MTG_EE_DRAFT_PLAYOUT_GENERIC; chain pg/chain2.sh PID
+1282825 waits on box build 1282609, then job -> castorder/pg/pg.DONE (waiter armed) -> FRESH agent from castorder-handoff
+"HANDOFF 2026-12-21 (agent 3 … T1-PASS CHECK IN FLIGHT)". Note: generic arm also passes T1 with castable ramp 16x (draft 21x).
+Lane: cleared 6 orphan flock waiters from killed wrappers; WP-C2 lane build at -j2 is the lane bottleneck.
