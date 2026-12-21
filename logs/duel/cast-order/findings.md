@@ -449,3 +449,87 @@ position change.** The order is already total and fits the matchup.
 - B3. Duel only, rare: under Opalescence a burn spell that kills an animated O-Ring holding our hasty creature returns
   that creature. Cast it first, so the creature attacks and Swiftspear sees the rest. **Default: no change; it is
   left to the search.**
+
+## T1-pass check (2026-12-21, agent 4)
+
+Question: does the draft's T1 pass (a land, no cast, with a castable Exploration / Utopia Sprawl / Wild Growth) come
+from the draft ranks reaching the T1 decision through the beyond-horizon playout?
+
+### The run
+- `MTG_EE_DRAFT_PLAYOUT_GENERIC=1` (`06668e87f`) on the 21 draft-arm T1-pass deals (`PG_draft__*`, 4 threads, rc=0).
+  **The lever is live:** `[ee-draft-pg] draft reads: in the search window 44,433,455, diverted to generic inside playouts
+  249,568,867`.
+- Control: `CTL_draft__burn__05` (lever off, new binary) reproduces digest `0dd46536a787ba9d`, the recorded game.
+- Turn 1 compared with `ab/out/trace/CO_*` (scripts in `logs/duel/cast-order/analysis/`: `t1agg2.py` rebuilds the K = 8
+  aggregate of EE's first main from the trace's `[fd]` lines; the record counts match exactly, e.g. 72/72).
+
+### Result: 4 of the 5 draft-only passes disappear; the 16 shared passes all stay
+| deal | CO_draft T1 | PG_draft T1 (playout generic) | CO_generic T1 |
+|---|---|---|---|
+| burn 05 | Plains | Forest, Exploration, Plains | same as PG |
+| merfolk 05 | Plains | Forest, Exploration, Plains | same as PG |
+| burn 14 | Foothills (uncracked) | crack, Exploration, Foothills | same as PG |
+| cyclone 33 | Plains | Forest, Utopia Sprawl | same as PG |
+| cyclone 17 | Foothills (uncracked) | **Foothills (uncracked): stays** | Temple Garden, Wild Growth |
+
+PG_draft passes on T1 in 17 of the 21: exactly the generic arm's 16 plus cyclone 17. So for the draft-only excess the
+answer is **(a)**: the draft ranks reach the T1 decision through the playout (4 of 5; the 5th, cyclone 17, does not move
+with the playout and is a window-side or sampling difference). The 16 passes both arms share are **not** order-related.
+
+### The mechanism: K = 8 near-ties, decided by one sample-turn
+EE decides its main on K = 8 joint samples (`AIEngine.cpp` K-sample block, `nck::Pick` in `src/ai/NcK.h`): each sample
+proposes its best root plan; every proposal and the idle pass are scored on every sample; the pick is most samples won,
+then the lowest SUMMED win turn, and an exact tie goes to the candidate order (sample 0's own answer first;
+`LandTieKey` only orders "plays the land drop" vs "does not", and both candidates here play a land).
+
+At T1 the ramp plan and the land-only plan are (near-)tied on that aggregate:
+- burn 05 (draft): Exploration `[9,8,nw,8,9,nw,15,8]` = 89 vs Plains `[9,8,nw,8,8,nw,15,8]` = 88. The whole difference is
+  ONE sample (k = 4), where the draft-ordered playout makes the Plains line win on T8 instead of T9. With the playout on
+  the generic order, k = 4 proposes Exploration too, the 8 samples agree, and Exploration is cast.
+- merfolk 05 (draft, the same EE hand): 87 vs 86, again one sample (k = 7) by one turn.
+- cyclone 33 (draft): sample 0's own search prefers Plains (T7) over Sprawl (T8); the aggregate is an EXACT tie,
+  Plains `[7,7,10,6,7,7,7,7]` = 58 = Sprawl `[8,7,10,6,7,6,7,7]` = 58 (also Sunpetal Grove 58, Sprawl-white 58), so
+  sample 0's answer wins the tie. With the generic playout sample 0 proposes Sprawl and all 8 agree.
+
+The shared passes have the same shape whichever order runs (generic arm, exact parses only):
+- EXACT ties, resolved to sample 0's land-only answer: cyclone 30 (Temple Garden tapped 61 = shock + Sprawl 61),
+  merfolk 33 (Plains 58 = Sprawl 58), stompy 30 (119 = 119), stompy 33 (Plains 56 = Sprawl 56).
+- one summed turn: burn 33 (Sunpetal Grove 55 vs Sprawl 56), cyclone 05, merfolk 30. One more sample won: merfolk 35.
+- unanimous pass: merfolk 14. The fetch + Aura deals (burn 03/14, cyclone 03/14/17/36, merfolk 03, stompy 03/35) cannot
+  be parsed exactly from the trace (fetch-target copies fold into one key), so they are not classified here.
+
+So the structural cause is general: **turn-to-win over K = 8 samples does not separate a T1 mana enchantment from a
+land-only T1** (often identical win turns on 7-8 of 8 samples). The decision is then a coin flip settled by one
+sample-turn of rollout noise or by sample 0's tie position. The draft order is one source of that noise; it is not an
+order sub-rule that "wants" to pass.
+
+**Why the draft's noise leans to passing (likely, not proven):** the handoff's guess was the range ladder not running
+in the playout. It does run there: `ApplyPlanDirect` (TurnSolver.cpp ~83998 opaque, ~84067 clean) calls
+`ApplyCastOrderRangeLadder` whenever `OrderOpaqueCastsByRank()` is on, and that is draft-live inside playouts. And the
+burn 05 / merfolk 05 hand holds neither Idyllic Tutor nor Presence. What the draft does change in the playout is that a
+drawn Presence ranks at 30, ahead of the mana enchantments (40-60), so a mana enchantment still in hand is cast AFTER
+Presence and draws a card. Holding the T1 Exploration / Sprawl therefore gains a possible Presence draw in the
+playout, which the generic playout (mana pieces at 5 / 5 / 20, first) never offers. **Test queued:** the `vt/rl` arm of the lane job below (`MTG_EE_DRAFT_PG_RANGED_LAST=1` on the 5 draft-only deals): if the 4 passes disappear with only Tutor / Presence moved behind the mana pieces in playouts, this is the mechanism.
+
+### Proposed fixes (none adopted; the order question is unchanged)
+1. **Exact ties keep the K = 1 tie order** -- lever `MTG_NCK_VALUE_TIE` (default OFF, `ea2a8852b`). One sample's search
+   breaks an equal win turn by `Plan::value` (FSLineWin scores root options in that order; an equal win turn never
+   replaces the incumbent), so the ramp line (v = 100) beats the land-only line (v = 0) there. The K aggregate lost that
+   order, exactly as it had lost the land-drop order before `LandTieKey`. The lever restores it for EXACT ties only:
+   samples won and summed win turn still decide first, and every candidate stays scored (ORDER, not a prune).
+   **Measurement queued** (lane job below, `vt/on`): round 1 of all 21 deals, both arms, lever ON. Expected: cyclone 30, merfolk 33, stompy 30, stompy 33 (both arms) and cyclone 33 (draft) cast the ramp piece; adoption would still need a held-out duel A/B (a parent-run big job) and is the USER's call.
+2. The one-sample-turn margins (burn 05 / merfolk 05 under the draft; burn 33, cyclone 05, merfolk 30 in both arms) are
+   rollout noise at K = 8. No sound tie rule reaches them. The general remedy is a finer signal than the win turn
+   (a graded resource key behind the win turn, or the value leaf), or a larger K. Both are budget / design questions for
+   the USER, not order changes.
+3. **Not proposed:** changing the USER's order to fix T1. The passes are not an order rule, and the generic order
+   passes in the same spots.
+
+### Does it change the USER's question?
+No. Draft vs generic stays: -1.25pp (95% CI [-5.84, +3.34]), 6/8 flips, CPU 1.052x. None of the 5 draft-only T1 passes
+flipped a game (draft 2 wins, generic 2, per the earlier scan), and the shared 16 are the same in both arms. The T1
+item is an engine issue (the K aggregate's tie order and the metric's resolution) that both orders inherit.
+
+New diagnostics on `wip/duel-castorder` (all default OFF): `MTG_DUEL_STOP_AFTER_ROUND=N` (ends a duel after round N;
+the search horizon is unchanged, so the opening decisions are the full game's), `MTG_EE_DRAFT_PG_RANGED_LAST`
+(Tutor / Presence as a point at their last rung inside playouts), `MTG_NCK_VALUE_TIE` (fix 1).
