@@ -709,3 +709,55 @@ lookahead); the 16 shared passes are NC-K pick TIES (8 samples: land+ramp vs lan
 exact ties go to sample 0's answer). Proposed: MTG_NCK_VALUE_TIE (tie -> Plan::value; default OFF, USER after A/B).
 Commits ea2a8852b, 187a0e964, 945c6cc3f on wip/duel-castorder. Lane job PID 1312055 (run_vt.sh) -> castorder/vt/vt.DONE
 (waiter armed) -> FRESH agent from castorder-handoff last section. USER Q draft vs generic unchanged.
+
+## Pre-compact checkpoint #11 (2026-12-21 ~22:05 UTC, Monday; USER asked to compact)
+
+Status cron b2f6c654 (session-only, 2-hourly :17; prompt says read checkpoint #10 "or the latest later checkpoint" = this).
+USER (12-21): "Please make sure we are running the 2h timer. We may run out of usage for a brief period and I would like it to
+start up again after at most a couple of hours after the reset." -> on every fire check every marker below DIRECTLY.
+
+**Lessons today:** (1) duel A/B manifests MUST use same_seed_inflight 0 (shared EE seeds starved the box twice). (2) RSS cap
+20 GB for duel batches (12 GB killed a 20-worker run). (3) The 4-core lane is slow (worktree builds at -j2 take 2-4 h under
+load): when the box has idle cores, run parent-owned lane jobs directly on the box (kill the queued box_lane wrapper first,
+then also kill its orphan `flock 10` child). (4) Cross-side control change (Oko / Nicol Bolas steal) is NOT modelled in duels:
+DuelChannel logs "unsupported: control change", the boards diverge, Blocking.cpp:371 aborts the WHOLE batch (follow-up defect).
+
+**Big box (both locks):**
+* ab3 combined A/B (wip/duel-rs1-wpc1c 7eed13cb7, bin wpc1/rc/bin/mtg.c1d, 18 threads): PID 1287336, 69/400 at 22:00;
+  marker review-set1/wpc1/ab3/batch.DONE; report `python3 .../wpc1/ab3/compare.py` (waiter bywsrk0w1). Arms: Cyclone 40 deals
+  C1R0OFF/C1SOFF/C1SALL/C1SALLC (NC redraw fix off/on, 3 Deluge levers, + MTG_DUEL_DELUGE_CYCLE); Stompy/Merfolk/Burn 40 deals
+  RD0/RD1 (MTG_NC_REDRAW_SEEN off/on). Then USER Qs: Deluge CYCLE + 3 lever defaults; report the redraw fix effect (it is a
+  completeness fix, default ON by rule).
+* Then WP-L: `life/queue_after_ab3.sh` PID 1297724 runs life/run_smoke.sh (smoke.DONE) then life/run_ab.sh (300 jobs, 3 arms
+  off/on/tie; ab/ ...; `python3 life/compare.py life/ab`); life/QUEUE.DONE at the end. NO waiter armed for it yet -> arm one.
+* Ready to land (after review): WP-B (wip/duel-rs1-wpb fa84a8055; smoke 255/0); plansig (wip/duel-plansig-bounce b4ffcf0cd;
+  Extra Turns held-out A/B -13 turns/950, accept extraturns smoke GT at landing); EE lock-mana (507fd80de+dbebaccc3); ST3
+  8121ac188; WP-C1 levers (wip/duel-rs1-wpc1b, default off; smoke 255/0); DUEL-FETCH (wip/duel-fetch-defer; default = USER Q).
+
+**Lane / agents (all agents STOPPED unless noted; fresh agent per handoff when the marker lands):**
+* Terastodon r5: lane PID 1304353 -> terastodon/r5/JOB.DONE (waiter brfaef9to) -> FRESH agent #6 from "Agent #5 — HANDOFF #5"
+  in logs/duel/terastodon/terastodon-handoff.md. r4: forecast-removal fix ca8773acc works on e133 (Stompy wins r6 vs r12),
+  budget charge of set forecasts removes NO CPU (open), 7/12 sanity deals changed incl. Burn (suspected false sweep read).
+  The A/B must cover EE vs all 4 opponents; re-point r4/smoke.sh at the r5 binary.
+* Cast-order: lane PID 1312055 (run_vt.sh in .claude/worktrees/duel-castorder/logs/duel/cast-order/vt/) -> 
+  build/scratch/duel/castorder/vt/vt.DONE (waiter bs0ft391i) -> FRESH agent from castorder-handoff.md last section
+  (MTG_NCK_VALUE_TIE tie-break replay of 21 T1 deals; then an A/B). A/B DONE: generic 63 vs draft 61 /160, -1.25pp
+  [-5.84,+3.34], flips 6/8, CPU 1.052x; no order rule implicated (7/8 churn); findings logs/duel/cast-order/findings.md.
+* Burn-order agent (~225K, alive): lane chain5 PID 1311411 (Blaze signature fix, units, power checks); A/B
+  burn-order/run_ab.sh (160 jobs, manifest same_seed_inflight 0 already) after. Hand off if > 250K.
+* WP-A agent (~229K, alive): lane profile job PID 1300720 (review-set1/wpa/prof/). Hand off if > 250K.
+* WP-C2 agent (~165K, alive): its base_run lane job finished; it should resume itself.
+* Deluge (WP-C1 follow-up): agents done; rootcause doc logs/duel/review-set1/wpc1-deluge-rootcause.md (EE-vs-Cyclone is
+  EE-favoured by land lock + Parallax Wave; 0/7 = selection). CI green for 8d3bbfc85 and 7eed13cb7.
+
+**Open USER questions (with data):** (1) EE draft cast order vs generic (above; recommend draft). (2) DUEL-FETCH default for
+Five Colour: 97 pairs +2.06pp [-1.98,+6.10], flips 3/1, basics 0->14/112, fetch life 259->238, CPU 1.045x (EE A/B inert by
+construction) -> recommend ON; and defer vs every opponent. (3) Own life in the duel evaluation (follow-up design after set 1).
+(4) E1 on EE (+ answer-kind amendment); MER4 on Merfolk; P1 land-drop prune; K A/B go?; B1 two-equal-3/3s; Merfolk M1-M3,
+Cyclone C1-C4, Stompy S1-S2; Terastodon Q1/Q3 (after its A/B); Deluge levers (after ab3); WP-L item 3 (after its A/B).
+
+**Follow-up defects:** control change across duel sides (abort); FAST_VERIFY plan-sig mismatch ~44% (pre-existing);
+kicked Tide Shaper never offered our own Forest (check soundness); NC-K exact ties go to sample 0 (MTG_NCK_VALUE_TIE).
+
+**Then:** land the batch via the push queue (MDT_SHARED_BRANCH=feature/control-mode), CI watch, regenerate review picks,
+viewer restart from the primary checkout only. Session close: check_references_safe.py, push backup, CronDelete b2f6c654.
