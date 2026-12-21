@@ -2459,3 +2459,19 @@ USER 2026-12-21, verbatim: "To be clear, I don't want to make an exception for t
 USER 2026-12-21, verbatim (same topic): "And getting just close to Hinata in normal play is not great because Hinata is extremely slow. That is why it is used as a benchmark with 3x when bottoming costs tend to be over that. I don't want a whole lot of decks as slow as Hinata is."
 - Flicker's real games (excluding bottom trials) run about **1.2x Hinata**. That is a target too, not an acceptable floor.
   The cost push covers per-game play cost as well as the bottom trials.
+
+### Stage 4a provider, part 2: d8 b0 recovery of arm G (2026-12-21)
+
+Arm G = `MTG_FLICKER_AL_BASE=0 MTG_FETCH_RANK_PIPS=1` (DeckProvider base + colour-need fetch ranking), binary
+`prov2/mtg.hooks`, scratch `build/scratch/flicker/prov2/d8g` (two box_lane jobs, 2 threads each, MTG_RSS_CAP_GB=8).
+
+| game | AL base d5 / d8 b0 | G d5 / **G d8 b0** | recovers? |
+|---|---|---|---|
+| seed 9001 gi 6 | 6 / 6 | 7 / **6** | yes (92 min, 41.6M units) |
+| seed 3003 gi 24 | 6 / 6 | 7 / **6** | yes |
+| seed 3003 gi 55 | 7 / 7 | 8 / **7** | yes (AL is also T7 at d8 b0) |
+| seed 9001 gi 25 | 6 / 6 | 6 / **6** | yes (plain DeckProvider base stayed T7 at d8 b0) |
+
+0 `[fd-diverge]`. Every G slower game recovers, so arm G (-22 turns / 220 games, 25 faster / 3 slower, units 1.000x)
+meets the adoption bar. **USER decision pending:** ship FlickerProvider on the DeckProvider base with the pip-ranked
+fetch (then delete the Stage 4a levers per logs/flicker/provider2-handoff.md step 3).
