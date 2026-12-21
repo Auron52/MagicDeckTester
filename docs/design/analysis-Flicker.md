@@ -2630,3 +2630,13 @@ Arm G = `MTG_FLICKER_AL_BASE=0 MTG_FETCH_RANK_PIPS=1` (DeckProvider base + colou
 0 `[fd-diverge]`. Every G slower game recovers, so arm G (-22 turns / 220 games, 25 faster / 3 slower, units 1.000x)
 meets the adoption bar. **USER decision pending:** ship FlickerProvider on the DeckProvider base with the pip-ranked
 fetch (then delete the Stage 4a levers per logs/flicker/provider2-handoff.md step 3).
+
+### Provider base + Flicker fetch ranking (USER ruling, 2026-12-21)
+
+USER 2026-12-21, verbatim: "1. I assume that yes we do want the generic base and with its own fetch ranking. The ranking shouldn't be too difficult as you can just prioritize fetching shocks (or Spara's Headquarters if no mana is needed this turn) and getting the first Green White Blue in that priority order and then the second green white blue. Naturally what you fetch should depend on need for this turn and lands you have in hand."
+
+- FlickerProvider moves to the DeckProvider (generic) base; the AntiLifegain base and the Stage 4a per-hook levers go.
+- The fetch ranking is Flicker's OWN (not the engine-wide pip ranking of arm G): shocks first (Temple Garden, Breeding
+  Pool), or Spara's Headquarters when no mana is needed from the fetched land this turn; colour order G, W, U for the
+  first source of each colour, then the second G, W, U; driven by this turn's need and the lands in hand.
+- Measured against arm G (pip rank) and the current AL base; if it measures worse, root-cause and propose an amendment.
