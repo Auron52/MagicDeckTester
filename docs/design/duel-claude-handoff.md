@@ -669,3 +669,9 @@ sets0/sets1/fix/fixprune).
 **#10 update 17:40 UTC:** Deluge-fix validation: units 4814/4814, identity OK (C1ALL__006 b 03838ec30c78483a, C1OFF__021 b
 5c6c8bfd963c6362), BUT C1ALLC__006 (lever ON) byte-identical to OFF -> lever inert in the real game. ab2 NOT queued. Fresh
 agent launched to root-cause (handoff wpc1-deluge-handoff.md). Drain (Deluge part) done; locks then go to plansig etab.
+
+**#10 update 17:50 UTC:** Deluge-cycle agent handed off at 255K ("Handoff #2" in wpc1-deluge-handoff.md). Cause: no NC
+re-decision after the 2nd Ponder drew Street Wraith (re-decision counts only draws unknown to the library mask; Ponder marks
+looked-at cards known). Fix 7eed13cb7 (wip/duel-rs1-wpc1c): MTG_NC_REDRAW_SEEN default ON -- changes NC play for EVERY duel
+deck -> needs its own A/B (ab2 to be rewritten as 3 arms on rc/bin/mtg.c1d). lane_d moved to the box after the r4 build:
+`wpc1/rc/lane_d_after_r4build.sh` PID 1261484 -> rc/l2/ALL.DONE (waiter armed). Then a fresh agent from Handoff #2.
