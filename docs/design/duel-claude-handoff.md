@@ -560,3 +560,46 @@ Merfolk M1-M3, Cyclone C1-C4, Stompy S1-S2 (Monday).
 **Then:** review + land the batch through the push queue (MDT_SHARED_BRANCH=feature/control-mode): ST3 8121ac188, WPs,
 Terastodon, cast order, lock mana, plansig (after Extra Turns verdicts), docs commits; CI watch; regenerate review picks;
 viewer restart from the primary checkout only.
+
+## Checkpoint #10 (2026-12-21 ~10:05 UTC, Monday; written so the 2-hourly timer can resume after a usage outage)
+
+**Read this first on every timer fire.** Background waiters' notifications can be LOST during a usage outage, so on each
+fire check every marker below directly (ls / cat) and take the step it names; do not wait for a notification.
+
+**Box-scheduling lesson (new):** duel A/B manifests had `same_seed_inflight: 1` while every EE seed is shared by 4 opponents x
+2 arms: the tail starves (cast-order A/B fell to 2/24 workers). Set 0 in every duel A/B manifest (done for fetch-defer, wpc1,
+burn-order manifests and the wpc1/life generators; `.ssi1` backups kept). Put this in every brief.
+
+**Big box (both locks), in order of arrival (queue not FIFO):**
+* DUEL-FETCH A/B, launcher PID 1105602, locks held 09:42 UTC, 24/24 busy. Marker build/scratch/duel/fetch-defer/ab/batch.DONE;
+  report: `python3 build/scratch/duel/fetch-defer/compare.py` (waiter bwu0wkqht). Then report with USER Qs (lever default;
+  defer vs every opponent).
+* WP-C1 A/B (40 deals, OFF vs ALL), PID 1164166, marker build/scratch/duel/review-set1/wpc1/ab/batch.DONE; report
+  `python3 .../wpc1/ab/compare.py` (waiter bb8ljdkpn). WP-C1 smoke DONE 255/0. Then USER Qs: 3 Deluge lever defaults +
+  Opalescence bodies count (default yes). Handoff logs/duel/review-set1/wp-c1-handoff.md (agent finished ~136K).
+* Later: Burn-order A/B (build/scratch/duel/burn-order/run_ab.sh, 160 jobs, after its agent's chain3), Terastodon r3 smoke+A/B
+  (r3/smoke.sh, r3/ab.sh), WP-L smoke/A/B, plansig re-smoke after verdicts, K A/B if USER agrees.
+* Cast-order A/B: big-box run was stopped by its agent at 314/320 (starved tail); last 6 games in the lane: PID 1101873,
+  marker build/scratch/duel/castorder/ab/tail.DONE (waiter bkxfjn3wu runs compare.py). Then launch a FRESH agent from
+  logs/duel/cast-order/castorder-handoff.md (section "HANDOFF 2026-12-21 (agent 2 ...)"): findings.md, flip root-causes,
+  push wip/duel-castorder. 314/320: generic 61 vs draft 59 EE wins of 156 pairs, -1.28pp [-5.99,+3.43]; Grove fix dd32c88a6.
+
+**Lane / agents:**
+* WP-B DONE: wip/duel-rs1-wpb a104a515b..fa84a8055; units 4810/4810, smoke 255/0; item 4 confirmed not reproducing at tip.
+  Ready to land. Follow-up: kicked Tide Shaper enumeration never offers our own Forest (predates WP-B; check it is a sound fold).
+  Lever MTG_DUEL_SAC_VALUE_ORDER off, needs an A/B.
+* plansig: lane job DONE (077/020/038 all EE wins both arms; 077 searches 3 Sink targets). FRESH agent launched ~10:00 UTC
+  (verdicts on Extra Turns smoke 251/4; MTG_PLAN_SIG_FAST_VERIFY MISMATCH 28061/63199 vs pre-change base first).
+* Terastodon: build failed on a test line only (fixed ec617efe2); relaunched master PID 1101377 -> r3/MASTER.DONE (waiter
+  bmtv719yv). Then FRESH agent from logs/duel/terastodon/terastodon-handoff.md "Agent #3 — HANDOFF #3" (agent #3 at 259K).
+* Burn-order agent (~163K): lane chain3 PID 1093257 (build/scratch/duel/burn-order/chain3.lane.log); agent resumes itself.
+* WP-C2 agent (~145K): waiting its duel batch (lane 1041757); WP-C2 smoke under locks finished ~09:00 (agent reads it).
+* WP-A agent (~176K): lane games PID 1051544 (wpa/run_games.sh). WP-L agent (~122K): lane PID 1045452.
+
+**Open USER questions (unchanged):** E1 on EE (+amendment); MER4 on Merfolk; P1 land-drop prune; Deluge levers + Opalescence
+count; DUEL-FETCH default + defer-vs-all; K A/B go?; Terastodon Q1/Q3; B1 two-equal-3/3s (with Burn A/B data); Merfolk M1-M3,
+Cyclone C1-C4, Stompy S1-S2 (Monday). Cast-order draft (once the tail lands).
+
+**Then:** land the batch via the push queue (MDT_SHARED_BRANCH=feature/control-mode): ST3 8121ac188, WP-B, WP-C1, WP-A, WP-C2,
+Terastodon, cast order (USER), lock mana, plansig after verdicts, docs; CI watch; regenerate review picks; viewer restart
+from the primary checkout only.
