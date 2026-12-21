@@ -12,6 +12,7 @@
 #include "../ai/TurnSolver.h"   // EquipmentEtbDrawFires (the log's draw reporter, below)
 #include "../ai/GameWorkMeter.h"
 #include "../ai/EscStats.h"     // t_job / t_gi: the batch job a bottom trial belongs to (MTG_BOTTOM_TRIAL_TRACE)
+#include "../ai/OneApplyCensus.h"   // MTG_ONE_APPLY_CENSUS: the phase-end comparison (diagnostic, default off)
 #include "../cards/CardDatabase.h"
 #include <algorithm>
 #include <iostream>   // MTG_FB_TRACE diagnostic
@@ -1497,6 +1498,8 @@ void GameEngine::BeginMainPhase(GameState& state, bool is_pre_combat)
 void GameEngine::MainPhase(GameState& state, bool is_pre_combat)
 {
     BeginMainPhase(state, is_pre_combat);
+    // MTG_ONE_APPLY_CENSUS (diagnostic, default off): the census compares at this phase's exit, every return path.
+    const onecensus::PhaseEndScope _one_apply_census{state, is_pre_combat};
 
     if (m_logger)
     {

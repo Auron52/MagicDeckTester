@@ -23,6 +23,7 @@
 #include "SearchBudget.h"
 #include "TurnCensus.h"   // per-decision census: the `site` tag for the executor's RE-SOLVE roots
 #include "Profiler.h"
+#include "OneApplyCensus.h"   // MTG_ONE_APPLY_CENSUS: the one-applier census (diagnostic, default off)
 #include "../cards/CardDatabase.h"
 #include "../core/GameEngine.h"
 #include "../core/EffectHandler.h"   // PushCastTriggers (real-stack cascade/demonstrate)
@@ -46,6 +47,7 @@
 #include <stdexcept>
 #include <chrono>   // MTG_DECISION_PROGRESS wall timing (diagnostic only)
 #include <optional>
+#include <iterator>   // MTG_ONE_APPLY_CENSUS (std::back_inserter)
 
 // ---- LIVE PER-DECISION PROGRESS (MTG_DECISION_PROGRESS; DIAGNOSTIC, DEFAULT OFF) -------------
 //
@@ -942,6 +944,293 @@ struct Dumper
 };
 inline Dumper g_dumper;
 }
+
+// ---- ONE-APPLIER CENSUS (MTG_ONE_APPLY_CENSUS; see OneApplyCensus.h) ----------------------------------------------
+// Armed in TakeTurn once a real main phase's plan is chosen (before the executor moves anything); compared at the
+// phase's exit (GameEngine::MainPhase, PhaseEndScope). One record per real main phase that chose a plan: a second
+// TakeTurn entry of the same phase (the d0 draw pass, a committed same-phase continuation, a restart) does NOT
+// re-arm -- the search's applier resolves those continuations inside its one apply -- it is counted (`entries`).
+namespace onecensus
+{
+namespace
+{
+using Fields = std::vector<std::pair<std::string, std::string>>;
+
+std::string Join(std::vector<std::string> v)
+{
+    std::sort(v.begin(), v.end());
+    std::string o;
+    for (const std::string& x : v) { if (!o.empty()) { o += "|"; } o += x; }
+    return o;
+}
+std::string CardKey(const Card& c) { return std::to_string(c.m_number) + ":" + c.m_name.str(); }
+std::string PermKey(const Permanent& p)
+{
+    return "c" + std::to_string(p.controller_index) + ":" + (p.is_token ? std::string("T") : std::to_string(p.card.m_number))
+         + ":" + p.card.m_name.str();
+}
+std::string PermDetail(const Permanent& p)
+{
+    std::string d;
+    for (const Counter& c : p.counters) { d += "k" + std::to_string(static_cast<int>(c.type)) + "=" + std::to_string(c.count) + " "; }
+    auto add = [&](const char* n, int v) { if (v != 0) { d += std::string(n) + "=" + std::to_string(v) + " "; } };
+    add("chg", p.charge_counters); add("verse", p.verse_counters); add("lore", p.lore_counters);
+    add("stor", p.storage_counters); add("loy", p.loyalty); add("ice", p.ice_counters); add("age", p.age_counters);
+    add("spore", p.spore_counters); add("fade", p.fade_counters); add("quest", p.quest_counters);
+    add("hone", p.hone_counters); add("dmg", p.damage); add("tp", p.temp_power_bonus); add("tt", p.temp_tough_bonus);
+    return d;
+}
+std::string Pool(const ManaPool& m)
+{
+    char b[128];
+    std::snprintf(b, sizeof b, "w%d u%d b%d r%d g%d c%d *%d", m.white, m.blue, m.black, m.red, m.green, m.colorless, m.wild);
+    return b;
+}
+// Field order = report priority: the FIRST differing field is the one the record leads with.
+Fields Fingerprint(const GameState& s)
+{
+    Fields f;
+    const Player& ap = s.ActivePlayer();
+    f.emplace_back("lost", std::to_string(OpponentHasLost(s) ? 1 : 0) + "/" + std::to_string(SelfHasLost(s) ? 1 : 0));
+    {
+        std::string life, pc;
+        for (const Player& p : s.players)
+        {
+            life += std::to_string(p.life) + "/";
+            pc += std::to_string(p.poison_counters) + ":" + std::to_string(p.energy_counters) + ":"
+                + std::to_string(p.rad_counters) + "/";
+        }
+        f.emplace_back("life", life);
+        f.emplace_back("player_counters", pc);
+    }
+    {   // hand UNION staged (TakeTurn's tail returns unplayed staged cards to staged_cards; the copy has no tail)
+        std::vector<std::string> h;
+        for (const Card& c : ap.hand) { h.push_back(CardKey(c)); }
+        for (const StagedCard& c : ap.staged_cards) { h.push_back(CardKey(c.card)); }
+        f.emplace_back("hand", Join(h));
+    }
+    {
+        std::vector<std::string> bf, tapped, det, att;
+        const int n = static_cast<int>(s.battlefield.size());
+        for (const Permanent& p : s.battlefield)
+        {
+            const std::string k = PermKey(p);
+            bf.push_back(k);
+            if (p.tapped) { tapped.push_back(k); }
+            const std::string d = PermDetail(p);
+            if (!d.empty()) { det.push_back(k + "{" + d + "}"); }
+            if (p.equipped_to >= 0 && p.equipped_to < n) { att.push_back(k + ">" + PermKey(s.battlefield[p.equipped_to])); }
+            if (p.aura_attached_to >= 0 && p.aura_attached_to < n)
+            { att.push_back(k + ">>" + PermKey(s.battlefield[p.aura_attached_to])); }
+        }
+        f.emplace_back("battlefield", Join(bf));
+        {
+            std::vector<std::string> g;
+            for (std::size_t i = 0; i < s.players.size(); ++i)
+            { for (const Card& c : s.players[i].graveyard) { g.push_back("p" + std::to_string(i) + ":" + CardKey(c)); } }
+            f.emplace_back("graveyard", Join(g));
+        }
+        {
+            std::vector<std::string> e;
+            for (const Card& c : s.exile) { e.push_back(CardKey(c)); }
+            f.emplace_back("exile", Join(e));
+        }
+        f.emplace_back("tapped", Join(tapped));
+        f.emplace_back("counters", Join(det));
+        f.emplace_back("attach", Join(att));
+    }
+    f.emplace_back("float", Pool(s.floating_mana) + " | cre " + Pool(s.floating_creature_mana)
+                            + " | big " + Pool(s.floating_bigspell_mana));
+    {
+        std::string lib = "n=" + std::to_string(ap.library.size()) + " top=";
+        for (std::size_t i = 0; i < ap.library.size() && i < 8; ++i) { lib += std::to_string(ap.library[i].m_number) + ","; }
+        f.emplace_back("library", lib);
+    }
+    f.emplace_back("land_drops", std::to_string(ap.lands_played_this_turn) + "/" + std::to_string(ap.bonus_land_drops_this_turn));
+    f.emplace_back("spells_cast", std::to_string(s.spells_cast_this_turn));
+    f.emplace_back("cards_drawn", std::to_string(ap.cards_drawn_this_turn));
+    f.emplace_back("stack", std::to_string(s.stack.size()));
+    f.emplace_back("m2_tail", s.m2_tail ? "1" : "0");
+    f.emplace_back("suspended", std::to_string(ap.suspended_cards.size()));
+    f.emplace_back("phased_out", std::to_string(s.phased_out_permanents.size()));
+    f.emplace_back("opp_hand", std::to_string(s.Opponent().hand.size()));
+    return f;
+}
+
+// The '|'-separated items of `a` not matched by an item of `b` (multiset difference, sorted).
+std::string MultisetMinus(const std::string& a, const std::string& b)
+{
+    auto split = [](const std::string& x)
+    {
+        std::vector<std::string> v;
+        std::size_t i = 0;
+        while (i <= x.size())
+        {
+            const std::size_t k = x.find('|', i);
+            const std::size_t e = k == std::string::npos ? x.size() : k;
+            if (e > i) { v.push_back(x.substr(i, e - i)); }
+            if (k == std::string::npos) { break; }
+            i = k + 1;
+        }
+        std::sort(v.begin(), v.end());
+        return v;
+    };
+    const std::vector<std::string> va = split(a), vb = split(b);
+    std::vector<std::string> out;
+    std::set_difference(va.begin(), va.end(), vb.begin(), vb.end(), std::back_inserter(out));
+    std::string o;
+    for (const std::string& x : out) { if (!o.empty()) { o += "|"; } o += x; }
+    return o;
+}
+
+std::string Esc(const std::string& in, std::size_t cap = 600)
+{
+    std::string o;
+    for (char c : in.substr(0, cap))
+    {
+        if (c == '"' || c == '\\') { o += '\\'; o += c; }
+        else if (static_cast<unsigned char>(c) < 0x20) { o += ' '; }
+        else { o += c; }
+    }
+    if (in.size() > cap) { o += "..."; }
+    return o;
+}
+
+struct Pending
+{
+    const GameState* real = nullptr;
+    int  seq = 0, turn = 0;
+    bool pre = false;
+    GameState copy;
+    bool threw = false;
+    std::string threw_what;
+    std::string src, plan_text;
+    bool verified = false, pinned = false;
+    int  depth = 0, bp_mask = 0, entries = 1;
+    long long solve_calls0 = 0, solve_ns0 = 0, bp_res0 = 0, bp_mm0 = 0;
+    std::chrono::steady_clock::time_point t_exec0{};
+    double apply_ms = 0.0;
+};
+thread_local std::optional<Pending> t_pending;
+
+std::mutex g_out_mu;
+std::FILE* Out()
+{
+    static std::FILE* f = []() -> std::FILE*
+    {
+        // Value-carrying path (not a switch): where the records go; unset -> stderr.
+        const char* p = std::getenv("MTG_ONE_APPLY_CENSUS_OUT");
+        if (p == nullptr || *p == '\0') { return stderr; }
+        std::FILE* o = std::fopen(p, "a");
+        if (o == nullptr) { return stderr; }
+        std::setvbuf(o, nullptr, _IOFBF, 1 << 20);   // one write(2) per record: concurrent processes append whole lines
+        return o;
+    }();
+    return f;
+}
+
+void Emit(const Pending& p, const GameState* real_end, const char* status)
+{
+    const double exec_ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - p.t_exec0).count();
+    const double exec_solve_ms = static_cast<double>(t_solve_ns - p.solve_ns0) / 1e6;
+    std::string j = "{\"job\":\"" + Esc(escstats::t_job ? escstats::t_job : "-") + "\",\"gi\":" + std::to_string(escstats::t_gi)
+        + ",\"seed\":" + std::to_string(p.copy.game_seed) + ",\"turn\":" + std::to_string(p.turn)
+        + ",\"seq\":" + std::to_string(p.seq) + ",\"phase\":\"" + (p.pre ? "m1" : "m2") + "\",\"status\":\"" + status
+        + "\",\"src\":\"" + p.src + "\",\"verified\":" + (p.verified ? "1" : "0") + ",\"depth\":" + std::to_string(p.depth)
+        + ",\"bp_mask\":" + std::to_string(p.bp_mask) + ",\"pinned\":" + (p.pinned ? "1" : "0")
+        + ",\"entries\":" + std::to_string(p.entries)
+        + ",\"exec_solves\":" + std::to_string(t_solve_calls - p.solve_calls0)
+        + ",\"exec_bp_resolves\":" + std::to_string(t_bp_resolves - p.bp_res0)
+        + ",\"exec_bp_mismatch\":" + std::to_string(t_bp_mismatch - p.bp_mm0);
+    char tb[160];
+    std::snprintf(tb, sizeof tb, ",\"apply_ms\":%.3f,\"exec_ms\":%.3f,\"exec_solve_ms\":%.3f,\"exec_net_ms\":%.3f",
+                  p.apply_ms, exec_ms, exec_solve_ms, exec_ms - exec_solve_ms);
+    j += tb;
+    j += ",\"apply_threw\":" + std::string(p.threw ? "1" : "0");
+    if (p.threw) { j += ",\"threw_what\":\"" + Esc(p.threw_what) + "\""; }
+    bool with_plan = real_end == nullptr || p.threw;   // the plan text rides only the records worth reading
+    if (real_end != nullptr)
+    {
+        const Fields a = Fingerprint(*real_end), b = Fingerprint(p.copy);
+        std::string diffs;
+        int nd = 0;
+        for (std::size_t i = 0; i < a.size() && i < b.size(); ++i)
+        {
+            if (a[i].second == b[i].second) { continue; }
+            ++nd;
+            if (!diffs.empty()) { diffs += ","; }
+            diffs += "{\"f\":\"" + a[i].first + "\",\"exec\":\"" + Esc(a[i].second) + "\",\"apply\":\"" + Esc(b[i].second)
+                   + "\",\"exec_only\":\"" + Esc(MultisetMinus(a[i].second, b[i].second))
+                   + "\",\"apply_only\":\"" + Esc(MultisetMinus(b[i].second, a[i].second)) + "\"}";
+        }
+        const bool both_won = OpponentHasLost(*real_end) && OpponentHasLost(p.copy);
+        j += ",\"equal\":" + std::string(nd == 0 ? "1" : "0") + ",\"both_won\":" + (both_won ? "1" : "0")
+           + ",\"full_eq\":" + (boardid::BoardsEqual(*real_end, p.copy) ? "1" : "0")
+           + ",\"ndiff\":" + std::to_string(nd) + ",\"diffs\":[" + diffs + "]";
+        with_plan = with_plan || nd != 0;
+    }
+    if (with_plan) { j += ",\"plan\":\"" + Esc(p.plan_text, 900) + "\""; }
+    j += "}\n";
+    std::lock_guard<std::mutex> lk(g_out_mu);
+    std::fputs(j.c_str(), Out());
+    std::fflush(Out());
+}
+
+// Arm the census for this real phase: copy the state as the plan was chosen and apply the plan to the copy
+// through the search's applier, isolated from everything the real game reads afterwards.
+void Arm(const GameState& state, const TurnSolver::Plan& plan, bool pre, const char* src, bool verified, int depth)
+{
+    if (t_pending)
+    {
+        if (t_pending->real == &state && t_pending->pre == pre && t_pending->seq == state.TurnSeq())
+        { ++t_pending->entries; return; }
+        Emit(*t_pending, nullptr, "orphan");   // the phase-end hook never saw it (should not happen)
+        t_pending.reset();
+    }
+    Pending& p = t_pending.emplace();
+    p.real = &state; p.seq = state.TurnSeq(); p.turn = state.turn_number; p.pre = pre;
+    p.src = src; p.verified = verified; p.depth = depth;
+    p.pinned = plan.bp_choice >= 0 || !plan.breakpoint_actions.empty();
+    p.plan_text = FdPlanText(plan);
+    {
+        // QUIET and ISOLATED (the mana oracle's precedent, manaoracle::AuditDecision): no logger / sink / chooser,
+        // not the real game; every per-game cache, the decision epoch and the work counters are swapped back on
+        // exit. The thread-local sequence/epoch values an apply bumps and later code reads are restored by hand.
+        RevealLogPause quiet;
+        TurnSolver::ObserverIsolationScope isolate;
+        const uint32_t hes = g_hand_entry_seq;
+        const unsigned long long bpe = g_bp_event_epoch, str = g_summit_tap_resolutions, stbe = g_summit_tap_last_bp_epoch;
+        const int sta = g_summit_tap_last_avail, stn = g_summit_tap_last_n;
+        const bool stp = g_summit_tap_last_pinned;
+        p.bp_mask = TurnSolver::PlanOpensBreakpointForTest(state, plan);
+        p.copy = state;
+        const auto t0 = std::chrono::steady_clock::now();
+        try { TurnSolver::ApplyPlan(p.copy, plan, pre); }
+        catch (const std::exception& e) { p.threw = true; p.threw_what = e.what(); }
+        catch (...) { p.threw = true; p.threw_what = "(non-std exception)"; }
+        p.apply_ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
+        g_hand_entry_seq = hes; g_bp_event_epoch = bpe; g_summit_tap_resolutions = str; g_summit_tap_last_bp_epoch = stbe;
+        g_summit_tap_last_avail = sta; g_summit_tap_last_n = stn; g_summit_tap_last_pinned = stp;
+    }
+    p.solve_calls0 = t_solve_calls; p.solve_ns0 = t_solve_ns;
+    p.bp_res0 = t_bp_resolves; p.bp_mm0 = t_bp_mismatch;
+    p.t_exec0 = std::chrono::steady_clock::now();
+}
+}   // namespace
+
+void PhaseEnd(const GameState& state, bool is_pre_combat, bool exceptional)
+{
+    if (!t_pending || t_pending->real != &state || t_pending->pre != is_pre_combat || t_pending->seq != state.TurnSeq())
+    { return; }
+    Emit(*t_pending, exceptional ? nullptr : &state, exceptional ? "exception" : "done");
+    t_pending.reset();
+}
+
+PhaseEndScope::~PhaseEndScope()
+{
+    if (On()) { PhaseEnd(state, pre, std::uncaught_exceptions() != 0); }
+}
+}   // namespace onecensus
 
 static std::atomic<long long> g_label_positions_truncated{0};
 static std::atomic<long long> g_label_positions_total{0};
@@ -2235,8 +2524,8 @@ int AIEngine::BlindChooseDrawSpell(const GameState& state, const StackEntry& ent
         int win = m_max_turns + 1, sub = 0;
         if (blindsearch::EvalLaOn() || !is_pre_combat)
         {
-            (void)TurnSolver::SolveWithLookahead(c, is_pre_combat, m_lookahead_depth, m_max_turns, &b, true,
-                                                 m_search_post_combat, nullptr, &win, &sub);
+            (void)onecensus::Timed([&] { return TurnSolver::SolveWithLookahead(c, is_pre_combat, m_lookahead_depth, m_max_turns, &b, true,
+                                                 m_search_post_combat, nullptr, &win, &sub); });
             cur_tb = TurnSolver::LastCommittedTieBreak();
             return win;
         }
@@ -3381,9 +3670,9 @@ bool AIEngine::TrySecondMainStrandedKill(GameState& state)
             SearchBudget resolve_budget = DecisionBudget();
             turncensus::SiteTag _tcs(turncensus::kSiteM2);   // census: mode-2 post-draw re-solve
             std::optional<GameState> _bsv;   // the blind search's view (blindsearch; off => `state`)
-            TurnSolver::Plan p2 = TurnSolver::SolveWithLookahead(
+            TurnSolver::Plan p2 = onecensus::Timed([&] { return TurnSolver::SolveWithLookahead(
                 blindsearch::View(state, _bsv, 0x4D32ull), /*is_pre_combat=*/false, m_lookahead_depth, m_max_turns,
-                &resolve_budget, true, m_search_post_combat, m_shared_tt);
+                &resolve_budget, true, m_search_post_combat, m_shared_tt); });
             if (!p2.actions.empty() || !p2.land_to_play.empty())
             {
                 const int drawn0 = state.ActivePlayer().cards_drawn_this_turn;
@@ -5211,9 +5500,18 @@ try
     const bool exec_tail = !native_replan_tail && !is_pre_combat_main && state.m2_tail
                         && TurnSolver::TakePostCombatTail(state, m2_exec_tail, &exec_tail_seen0);
     if (!is_pre_combat_main) { state.m2_tail.reset(); }
+    // MTG_ONE_APPLY_CENSUS (diagnostic, default off; OneApplyCensus.h): the REAL game's chosen plan, applied on a copy
+    // through the search's applier, right after it is chosen and before the executor moves anything.
+    auto census_arm = [&](const char* src, bool verified)
+    {
+        if (!onecensus::On() || m_in_rollout || !g_real_resolution || m_shared_tt != nullptr || m_external_chooser
+            || HumanPlayActive()) { return; }
+        onecensus::Arm(state, plan, is_pre_combat_main, src, verified, m_lookahead_depth);
+    };
     if (exec_tail)
     {
         plan = std::move(m2_exec_tail);
+        census_arm("tail", false);
         if (plan.cast_trigger_target_choice >= 0)
         { cast_trigger_target_exec.emplace(plan.cast_trigger_target_choice, state.TurnSeq(), state.cast_target_trigger_ordinal); }
     }
@@ -5377,9 +5675,9 @@ try
             {
                 // Both mains use the reshuffle-averaged non-clairvoyant search -- NO greedy play on
                 // a searched turn (the executed second main is searched, not Solve'd).
-                plan = TurnSolver::ReshuffleAvgChoosePlan(state, s_nc_k, s_nc_depth,
+                plan = onecensus::Timed([&] { return TurnSolver::ReshuffleAvgChoosePlan(state, s_nc_k, s_nc_depth,
                                                           m_max_turns, m_search_post_combat,
-                                                          is_pre_combat_main);
+                                                          is_pre_combat_main); });
             }
             else if (s_full_depth)
             {
@@ -5647,13 +5945,13 @@ try
                         && !m_external_chooser && !HumanPlayActive() && !blindsearch::On()
                         && !NcSearchOn() && !g_honest_teacher && ResolveProvider(state).CoinRouteEnabled();
                     TurnSolver::ObservedContinuation observed;
-                    plan = TurnSolver::SolveWithLookahead(blindsearch::View(state, _bsv, is_pre_combat_main ? 0x4C41ull : 0x4C42ull),
+                    plan = onecensus::Timed([&] { return TurnSolver::SolveWithLookahead(blindsearch::View(state, _bsv, is_pre_combat_main ? 0x4C41ull : 0x4C42ull),
                                                           is_pre_combat_main,
                                                           m_lookahead_depth, m_max_turns,
                                                           &fallback_budget, true,
                                                           m_search_post_combat, m_shared_tt,
                                                           &committed_win, &committed_sub_depth,
-                                                          observe_suffix ? &observed : nullptr);
+                                                          observe_suffix ? &observed : nullptr); });
                     // Even an empty/scalar-only result replaces this selection's payload.
                     ClearObservedContinuation();
                     m_pending_observed = std::move(observed);
@@ -5698,12 +5996,12 @@ try
             else
             {
                 std::optional<GameState> _bsv;   // the blind search's view (blindsearch; off => `state`)
-                plan = TurnSolver::SolveWithLookahead(blindsearch::View(state, _bsv, is_pre_combat_main ? 0x4C47ull : 0x4C48ull),
+                plan = onecensus::Timed([&] { return TurnSolver::SolveWithLookahead(blindsearch::View(state, _bsv, is_pre_combat_main ? 0x4C47ull : 0x4C48ull),
                                                       is_pre_combat_main,
                                                       m_lookahead_depth, m_max_turns,
                                                       &budget, true, m_search_post_combat,
                                                       m_shared_tt,
-                                                      &committed_win, &committed_sub_depth);
+                                                      &committed_win, &committed_sub_depth); });
             }
             {   // MTG_EXEC_TAP_TRACE: the REAL state right after the solve (diagnosis only)
                 static const bool s_tr = EnvOn("MTG_EXEC_TAP_TRACE");
@@ -5863,6 +6161,8 @@ try
             }
 
             restart_main_preparation(plan);
+            census_arm(observed_native ? "observed" : fd_plan_committed ? "commit" : s_nc_search ? "nc" : "fresh",
+                       fd_plan_verified);
 
             // ORDER-CONDEMNATION stamp (executor half of the lockstep pair -- see
             // GameState::m1_hand): the plan is chosen, nothing has executed -- the same
@@ -6019,8 +6319,8 @@ try
             // (rollouts beyond the horizon / beyond what budget allows); a greedy DECISION here
             // would be a defect. Counted so the question is settled by measurement.
             execgreedy::Record(m_lookahead_depth, m_in_rollout);
-            plan = TurnSolver::Solve(state, is_pre_combat_main,
-                                     TurnSolver::GreedyPermit(TurnSolver::GreedySite::D0Runner, m_lookahead_depth));
+            plan = onecensus::Timed([&] { return TurnSolver::Solve(state, is_pre_combat_main,
+                                     TurnSolver::GreedyPermit(TurnSolver::GreedySite::D0Runner, m_lookahead_depth)); });
             restart_main_preparation(plan);
             // GREEDY AURA-SWAP TIMING (MTG_SOLVE_COMBAT_SWAP, USER 2026-10-06): a pre-combat swap that
             // would tap a would-be attacker is dropped (DeferAuraSwapToCombat) and the d0 runner pins
@@ -6032,6 +6332,7 @@ try
                 TurnSolver::DeferAuraSwapToCombat(state, is_pre_combat_main, plan);
                 TurnSolver::PinRolloutAuraSwap(state, is_pre_combat_main, plan);
             }
+            census_arm("d0", false);
             split_post_combat_tail();
         }
     }
@@ -7714,7 +8015,7 @@ try
             // MISMATCH = THIS occurrence carried the plan's searched continuation and it could not be
             // replayed; an occurrence the plan did not target (BASE) has no continuation to replay.
             const bool rdb_targeted = rdb_occ == TurnSolver::BpOccurrence::Target;
-            execgreedy::RecordBpCause(rdb_targeted);
+            execgreedy::RecordBpCause(rdb_targeted); onecensus::NoteExecBpResolve(rdb_targeted);
             if (execgreedy::Enabled() && rdb_targeted)
             {
                 std::fprintf(stderr, "[bp-mismatch] main %s seed=%llu T%d %s depth=%d bp_depth=%d idx=%d bp_at=%d "
@@ -7742,11 +8043,11 @@ try
                 // these and the `root`/host column cannot tell them apart. See TurnCensus.h.
                 turncensus::SiteTag _tcs(turncensus::kSiteBpResolve);
                 std::optional<GameState> _bsv;   // the blind search's view (blindsearch; off => `state`)
-                extra = TurnSolver::SolveWithLookahead(blindsearch::View(state, _bsv, 0x4250ull + static_cast<std::uint64_t>(bp_depth)),
+                extra = onecensus::Timed([&] { return TurnSolver::SolveWithLookahead(blindsearch::View(state, _bsv, 0x4250ull + static_cast<std::uint64_t>(bp_depth)),
                                                        is_pre_combat_main,
                                                        m_lookahead_depth, m_max_turns,
                                                        &bp_budget, true,
-                                                       m_search_post_combat, m_shared_tt);
+                                                       m_search_post_combat, m_shared_tt); });
                 execgreedy::RecordReSolvePins(extra, plan);
             }
             else
@@ -7770,8 +8071,8 @@ try
                         TryPlaySpecificLand(state, land, std::string{}, std::string{});
                     }
                 }
-                extra = TurnSolver::Solve(state, is_pre_combat_main,
-                                     TurnSolver::GreedyPermit(TurnSolver::GreedySite::D0Runner, m_lookahead_depth));
+                extra = onecensus::Timed([&] { return TurnSolver::Solve(state, is_pre_combat_main,
+                                     TurnSolver::GreedyPermit(TurnSolver::GreedySite::D0Runner, m_lookahead_depth)); });
             }
             adopt_resolve_post_apply(extra);
             // The re-solve's own LAND DROP (MTG_BP_RESOLVE_LAND) -- same rule, same karoo guard as
@@ -8524,7 +8825,7 @@ try
                         // Same searched re-solve as the main breakpoint site above (the pod
                         // trailing-pass twin); see the comment there. No greedy hatch.
                         const bool pod_targeted = pod_occ == TurnSolver::BpOccurrence::Target;
-                        execgreedy::RecordBpCause(pod_targeted);
+                        execgreedy::RecordBpCause(pod_targeted); onecensus::NoteExecBpResolve(pod_targeted);
                         if (execgreedy::Enabled() && pod_targeted)
                         {
                             std::fprintf(stderr, "[bp-mismatch] pod %s seed=%llu T%d %s depth=%d idx=%d bp_at=%d "
@@ -8543,18 +8844,18 @@ try
                             SearchBudget bp_budget = DecisionBudget();
                             turncensus::SiteTag _tcs(turncensus::kSitePodBp);   // census: pod twin
                             std::optional<GameState> _bsv;   // the blind search's view (blindsearch; off => `state`)
-                            extra = TurnSolver::SolveWithLookahead(blindsearch::View(state, _bsv, 0x504Full),
+                            extra = onecensus::Timed([&] { return TurnSolver::SolveWithLookahead(blindsearch::View(state, _bsv, 0x504Full),
                                                                    is_pre_combat_main,
                                                                    m_lookahead_depth, m_max_turns,
                                                                    &bp_budget, true,
-                                                                   m_search_post_combat, m_shared_tt);
+                                                                   m_search_post_combat, m_shared_tt); });
                             execgreedy::RecordReSolvePins(extra, plan);
                         }
                         else
                         {
                             execgreedy::Record(-1, m_in_rollout);
-                            extra = TurnSolver::Solve(state, is_pre_combat_main,
-                                     TurnSolver::GreedyPermit(TurnSolver::GreedySite::D0Runner, m_lookahead_depth));
+                            extra = onecensus::Timed([&] { return TurnSolver::Solve(state, is_pre_combat_main,
+                                     TurnSolver::GreedyPermit(TurnSolver::GreedySite::D0Runner, m_lookahead_depth)); });
                         }
                         adopt_resolve_post_apply(extra);
                         // The re-solve's LAND DROP -- twin of the main site (MTG_BP_RESOLVE_LAND).
