@@ -7,9 +7,8 @@ section 4. Step 0: `logs/one-applier/census-report.md`.
 ## Done (commits)
 - `1ff5c6d62` WIP: hook + tap + census log compare + first mirrors + golden test + `log_classify.py`.
 - The commit that adds this file: the mirrors added after r1 (activation arms, dig, Vial, scry label, loyalty,
-  equip, untap/animate/token, the shared ActivatePumpLogText). The rebuild of this source was running at handoff
-  (`build/scratch/one-applier/build-s1b.log`, ends with `EXIT <code>`). Its result was not yet checked, so compile
-  errors are possible.
+  equip, untap/animate/token, the shared ActivatePumpLogText). The rebuild of this source FAILED with one
+  compile error (see "What remains" 1).
 
 ## Design (all in code)
 - **Hook**: `thread_local GameLogger* g_apply_logger` (GameLogger.h/.cpp), RAII `ApplyLogScope`. It is null by
@@ -69,7 +68,12 @@ section 4. Step 0: `logs/one-applier/census-report.md`.
 - No null-logger smoke has been run on the final binary. No r2 census run yet. The unit test has not been built or run.
 
 ## What remains, in order
-1. Check `build-s1b.log` (`EXIT 0`?) and fix any compile errors (wait about 200 s after any edit; 9p lag).
+1. **The rebuild of d300fa2ef FAILED with ONE error** (`build-s1b.log`): `TurnSolver.cpp:93190: 'TapTargetPumpPaidLabel'
+   was not declared`. That helper is `static` in `src/ai/AIEngine.cpp:145` (`TapTargetPumpPaidLabel(const GameState&,
+   const CardDefinition&, bool for_digest = false)`). Fix: move it to a header both files include (for example an
+   `inline` in TurnSolver.h next to `ActivatePumpLogText`, or a `TurnSolver::` static used by both), delete the AIEngine
+   copy, wait about 200 s (9p lag), then `./build.sh`. No other error was reported, but ninja stopped at the first
+   failing TU, so others may follow.
 2. Smoke census + capture ON, r2 (`MTG_PGO=0 MTG_ONE_APPLY_CENSUS=1 MTG_ONE_APPLY_CENSUS_OUT=<scratch>/s2-on.jsonl
    bash test/regression.sh --smoke`, run_in_background). It must be ALL PASS. Then
    `python3 logs/one-applier/log_classify.py <jsonl> --fine`. Iterate on the top remaining classes (list above).
@@ -91,8 +95,7 @@ section 4. Step 0: `logs/one-applier/census-report.md`.
   delete anything.
 
 ## Running jobs
-- None of mine besides the rebuild (`./build.sh`, marker `EXIT` in `build/scratch/one-applier/build-s1b.log`). It
-  finishes on its own.
+- None. The rebuild finished (EXIT 1, see above). No smoke or batch is running from this session.
 
 ## Risks
 - `ActivatePumpLogText` moved the executor's pump text into a shared function. It is digest-folded, so smoke (step 3)
