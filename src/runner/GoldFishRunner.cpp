@@ -826,6 +826,37 @@ bool GoldFishRunner::DeckLockNeedsLandStrip(const Decklist& deck)
     return !touches(deck.mainboard) && !(DeckWishesFromSideboard(deck) && touches(deck.sideboard));
 }
 
+// THE AFTER-TURN LAND-COUNT CERTIFICATE'S PRECONDITION (freeturn::FreeTurnMayFollowAfterTurn; Flicker perf 15). The
+// certificate is read after our main phases and combat, and bounds what our END STEP can still strip. It is exact only
+// when an enter trigger is the deck's ONLY land-stripping route there, so every lock-trait card (the predicate of
+// DeckMayLockOpponent, kept in step with it below) must be one of:
+//   etb_destroy_artifact_enchantment_land (Acidic Slime): destroys one target per instance as it enters -- in the end
+//     step only through an entering object (an end-step blink, Venser's delayed return), which the bound counts;
+//   Venser's -8 emblem (emblem_spell_cast_exile_target): triggers only on a CAST; the certificate refuses any state
+//     whose emblem is out (Player::emblem_spell_cast_exile), and goldfish play never takes the -8 (USER item 28).
+// Every other lock card (annihilator, a land-destroying sacrifice outlet, a saga chapter, a cast trigger, Worldfire,
+// Sire) keeps the deck out. Same zones as DeckMayLockOpponent: the main deck, plus the sideboard a wish can fetch.
+bool GoldFishRunner::DeckLockIsEtbLandStripOnly(const Decklist& deck)
+{
+    static const bool sire_env = EnvOn("MTG_FREE_TURN_SIRE", true);
+    const bool sire_in = heurarm::Flag(heurarm::FREE_TURN_SIRE, sire_env);
+    auto other_lock = [sire_in](const std::vector<Card>& zone) {
+        for (const Card& c : zone)
+        {
+            const CardDefinition* def = CardDatabase::Instance().LookupCached(c);
+            if (def == nullptr) { continue; }
+            const CardParams& p = def->params;
+            if (p.exile_all_permanents_hands_graveyards || p.annihilator > 0
+                || (sire_in && p.endstep_each_player_discards_hand)
+                || p.sac_outlet_destroy_nonbasic_land
+                || p.saga_ch3_gain_control_opp_permanent || p.cast_trigger_destroy_target_permanents > 0)
+            { return true; }
+        }
+        return false;
+    };
+    return !other_lock(deck.mainboard) && !(DeckWishesFromSideboard(deck) && other_lock(deck.sideboard));
+}
+
 bool GoldFishRunner::DeckUsesDiverseOpponentPool(const Decklist& deck)
 {
     for (const std::vector<Card>* zone : { &deck.mainboard, &deck.sideboard })
@@ -1639,6 +1670,7 @@ void GoldFishRunner::StampDeckTraits(GameState& state, const Decklist& deck)
     // exactly as for an extra-turn deck. FALSE for every deck while the flag is off (byte-identical).
     state.deck_has_free_turn = FreeTurnsOn() && DeckMayLockOpponent(deck);
     state.deck_free_turn_hand_intact = state.deck_has_free_turn && DeckLockNeedsLandStrip(deck);
+    state.deck_free_turn_etb_strip_only = state.deck_free_turn_hand_intact && DeckLockIsEtbLandStripOnly(deck);
     state.deck_has_prophets = [&deck]{
         for (const Card& c : deck.mainboard)
         {

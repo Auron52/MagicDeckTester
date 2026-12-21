@@ -764,6 +764,11 @@ struct GameState
     // library (GoldFishRunner::DeckLockNeedsLandStrip) -- the precondition of the reachable-lock certificate
     // (freeturn::FreeTurnMayFollow, MTG_FREE_TURN_REACH). Never folded.
     bool                     deck_free_turn_hand_intact   = false;
+    // DECK CONSTANT (StampDeckTraits): deck_free_turn_hand_intact AND every lock-trait card of the deck is an enter-
+    // triggered single-target land destroyer (etb_destroy_artifact_enchantment_land: Acidic Slime) or Venser's -8
+    // emblem (GoldFishRunner::DeckLockIsEtbLandStripOnly) -- the precondition of the AFTER-TURN land-count
+    // certificate (freeturn::FreeTurnMayFollowAfterTurn, MTG_FREE_TURN_ENDSTEP_CERT; Flicker perf 15). Never folded.
+    bool                     deck_free_turn_etb_strip_only = false;
     std::uint8_t             free_turns_taken             = 0;
     // MTG_FREE_TURN_SIRE_FAIR (core/FreeTurns.h NoteSireBeforeDiscard): the opponent's hand held, just before Sire's
     // discard at its end step, a nonland permanent it could have cast -- the lock check of that turn does not hold. Set and

@@ -1295,6 +1295,7 @@ enum Slot : int
     FLICKER_FETCH_UNTAPPED,   // MTG_FLICKER_FETCH_UNTAPPED  Flicker Stage 4a CANDIDATE Flicker-owned fetch rule (2026-12-21), A/B only, DEFAULT OFF; read only with MTG_FLICKER_AL_FETCH=0 (the DeckProvider fetch order): after that order, a pick that ENTERS TAPPED (Spara's Headquarters) no longer counts as adding a pip to this turn's castable-spell matching (MTG_FETCH_RANK_PIPS key 1) -- it drops below every untapped pick that does, keeping the base order otherwise (stable). Seed 9001 gi 1 T3: the generic order fetched the tapped tri-land over an untapped Temple Garden and cast nothing. ORDER ONLY. DecisionProviders.cpp FlickerProvider::LandSearchFetchPickOrder
     FLICKER_HOLD_LAND_FOLD,   // MTG_FLICKER_HOLD_LAND_FOLD  Flicker perf pass 14 (2026-12-21): the HELD-DROP CAST FOLD (DecisionProvider::HoldLandFoldArmed / HoldLandCastsFoldable). SOUND dominance fold; default ON; =0 is the before arm. "play no land; cast X" is dropped when X cannot put a card into hand, nothing left this turn can, every hand land is a plain untapped land, and "play L; cast X" is in the land-first family for every hand land L. DecisionProviders.cpp FlickerProvider::HoldLandFoldArmed
     FLICKER_HOLD_FETCH_FOLD,  // MTG_FLICKER_HOLD_FETCH_FOLD  Flicker perf pass 14 CANDIDATE (2026-12-21), DEFAULT OFF, A/B only: extends the held-drop cast fold (MTG_FLICKER_HOLD_LAND_FOLD) to hands holding a FETCH land. NOT proven sound: the held line's later fetch picks its target by the provider's colour-coverage rank over the hand WITHOUT X, the twin's by the hand WITH X, so the two picks can differ. USER decision. DecisionProviders.cpp FlickerHoldLandFoldArmed
+    FREE_TURN_ENDSTEP_CERT,   // MTG_FREE_TURN_ENDSTEP_CERT  Flicker perf pass 15 (2026-12-21), SOUND, DEFAULT ON: the after-turn land-count certificate (freeturn::FreeTurnMayFollowAfterTurn). For a deck whose only land strip is an enter trigger (deck_free_turn_etb_strip_only), a candidate whose turn leaves some opponent head holding more non-fetch lands than our end step's entering objects can destroy, and a nonland in hand, cannot be followed by a free turn -- so the rollout's kill-only turn (MTG_LEAF_KILL_ONLY) skips it and the cutoff-turn blink crossing takes it. =0 -> the turn-start hand certificate alone (the pre-perf-15 gate). Audit: MTG_FREE_TURN_REACH_AUDIT (after_turn UNSOUND must read 0)
     COUNT
 };
 
@@ -2534,6 +2535,7 @@ inline const char* Name(int slot)
         "MTG_FLICKER_FETCH_UNTAPPED",
         "MTG_FLICKER_HOLD_LAND_FOLD",
         "MTG_FLICKER_HOLD_FETCH_FOLD",
+        "MTG_FREE_TURN_ENDSTEP_CERT",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).

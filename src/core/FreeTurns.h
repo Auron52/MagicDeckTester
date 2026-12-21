@@ -303,6 +303,83 @@ inline bool FreeTurnMayFollow(const GameState& state)
     if (opponentdeck::HasSecondHead(state) && HeadHoldsSureLandAndNonland(state.opponent2_hand)) { return false; }
     return true;
 }
+// THE AFTER-TURN LAND-COUNT CERTIFICATE (MTG_FREE_TURN_ENDSTEP_CERT, DEFAULT ON; Flicker perf 15, 2026-12-21). Read on
+// the state that has finished our main phases and combat -- a kill-only candidate's skip site, the rollout's cutoff-turn
+// crossing -- where only our END STEP is left before the opponent's turn. For a deck whose every lock card strips lands
+// through an ENTER trigger (deck_free_turn_etb_strip_only: Acidic Slime; Venser's emblem refused below) and cannot touch
+// the opponent's hand (deck_free_turn_hand_intact), the opponent can lose a land before its lock check only when an
+// object of ours ENTERS in that end step: an end-step blink returns one object per trigger (SnapshotEndStepBlinks: one
+// trigger per blinker we control), Venser's delayed returns put back one card each (exiled_until_end_step). Each entry
+// of a land destroyer destroys at most EnterTriggerCount targets (1 + the creature-ETB doublers -- those we control
+// plus any among the returning cards, which can enter first). So the end step destroys at most
+//     D = (1 + doublers) x (blinkers + returns)   when a land destroyer is on our side or returning, else 0.
+// A head that ends our turn holding MORE than D lands that cannot leave it on its own turn (any land but a fetch; a
+// Karoo or Lake of the Dead replaces what it takes), and holding a nonland in hand (our end step cannot touch the hand,
+// its draw only appends, its cleanup never sheds the last nonland while lands are held -- the hand certificate's
+// argument), ends its coming turn controlling a land and holding a nonland: not locked (HeadLocked), and the lock needs
+// EVERY head. No free turn can follow. Removes no line at any budget: it only lets the kill-only identity and the
+// cutoff-turn crossing run where a free turn provably cannot share the round. MTG_FREE_TURN_REACH_AUDIT checks the
+// claim in play (after_turn UNSOUND must read 0).
+inline bool FreeTurnEndStepCertOn()
+{
+    static const bool on = EnvOn("MTG_FREE_TURN_ENDSTEP_CERT", true);
+    return heurarm::Flag(heurarm::FREE_TURN_ENDSTEP_CERT, on);
+}
+// True when the certificate can be read for this deck (a turn-start gate may then defer to the after-turn read).
+inline bool AfterTurnCertArmed(const GameState& state)
+{
+    return state.deck_free_turn_etb_strip_only && FreeTurnReachOn() && FreeTurnEndStepCertOn();
+}
+// D above: an upper bound on the lands our coming end step can destroy.
+inline int EndStepLandStripBound(const GameState& state)
+{
+    const int me = state.active_player_index;
+    int blinkers = 0, doublers = 0;
+    bool destroyer = false;
+    for (const Permanent& p : state.battlefield)
+    {
+        if (p.controller_index != me || p.def_absent) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d == nullptr) { continue; }
+        if (d->params.endstep_blink_target != 0) { ++blinkers; }
+        if (d->params.enter_trigger_doubler_mask != 0) { ++doublers; }
+        if (d->params.etb_destroy_artifact_enchantment_land) { destroyer = true; }
+    }
+    const int returns = static_cast<int>(state.exiled_until_end_step.size());
+    for (const GameState::EndStepReturn& r : state.exiled_until_end_step)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(r.card);
+        if (d == nullptr) { return 1 << 20; }   // an unknown card: no claim
+        if (d->params.enter_trigger_doubler_mask != 0) { ++doublers; }
+        if (d->params.etb_destroy_artifact_enchantment_land) { destroyer = true; }
+    }
+    return destroyer ? (1 + doublers) * (blinkers + returns) : 0;
+}
+// May a free turn follow, read AFTER our main phases and combat? TRUE (stand down) unless the hand certificate or the
+// land-count certificate holds.
+inline bool FreeTurnMayFollowAfterTurn(const GameState& state)
+{
+    if (!FreeTurnMayFollow(state)) { return false; }
+    if (!AfterTurnCertArmed(state)) { return true; }
+    if (state.players[0].emblem_spell_cast_exile != 0) { return true; }   // a cast can exile at any time
+    const int bound = EndStepLandStripBound(state);
+    auto head_holds = [&](int head) {
+        const std::vector<Card>& hand = head == 2 ? state.opponent2_hand : state.players[1].hand;
+        if (opponentdeck::CountHandSides(hand).nonlands == 0) { return false; }
+        int lands = 0;
+        for (const Permanent& p : state.battlefield)
+        {
+            if (!opponentdeck::HeadControls(p, head) || !p.card.IsLand()) { continue; }
+            if (OpponentFetchLand(CardDatabase::Instance().LookupCached(p.card))) { continue; }
+            if (++lands > bound) { return true; }
+        }
+        return false;
+    };
+    if (head_holds(1)) { return false; }
+    if (opponentdeck::HasSecondHead(state) && head_holds(2)) { return false; }
+    return true;
+}
+
 // The turn-edge prunes' gate: a following turn may share this turn's ROUND -- an extra turn, or a free turn that is
 // reachable from here. Identical to deck_has_extra_turn for every deck without the lock trait.
 inline bool NextTurnMayShareRound(const GameState& state)
@@ -318,12 +395,18 @@ inline bool NextTurnMayShareRound(const GameState& state)
 struct ReachAudit
 {
     std::atomic<long long> checks{0}, certified{0}, unsound{0}, hand_checks{0}, hand_touched{0};
+    std::atomic<long long> at_checks{0}, at_certified{0}, at_unsound{0};   // the after-turn certificate
     ~ReachAudit()
     {
         if (checks.load() == 0 && hand_checks.load() == 0) { return; }
         std::fprintf(stderr, "[free-turn-reach] checks=%lld certified=%lld UNSOUND=%lld (must be 0) "
                      "hand_checks=%lld hand_touched=%lld (must be 0)\n", checks.load(), certified.load(),
                      unsound.load(), hand_checks.load(), hand_touched.load());
+        if (at_checks.load() > 0)
+        {
+            std::fprintf(stderr, "[free-turn-reach] after_turn checks=%lld certified=%lld UNSOUND=%lld (must be 0)\n",
+                         at_checks.load(), at_certified.load(), at_unsound.load());
+        }
     }
 };
 inline ReachAudit g_reach_audit;
@@ -343,6 +426,25 @@ inline void ReachAuditAfter(const GameState& state, int before)
     {
         g_reach_audit.unsound.fetch_add(1, std::memory_order_relaxed);
         std::fprintf(stderr, "[free-turn-reach] UNSOUND: seed=%llu round=%d locked after a certified turn\n",
+                     static_cast<unsigned long long>(state.game_seed), state.turn_number);
+    }
+}
+// The after-turn certificate's claim, read on the state that has finished our main phases and combat (the top of the
+// end-of-turn crossing); judged against the lock check after the opponent's turn (ReachAuditAfter's twin).
+inline int AfterTurnAuditBefore(const GameState& state)
+{
+    if (!ReachAuditOn() || !AfterTurnCertArmed(state) || !RuleArmed(state)) { return -1; }
+    g_reach_audit.at_checks.fetch_add(1, std::memory_order_relaxed);
+    const bool cert = !FreeTurnMayFollowAfterTurn(state);
+    if (cert) { g_reach_audit.at_certified.fetch_add(1, std::memory_order_relaxed); }
+    return cert ? 1 : 0;
+}
+inline void AfterTurnAuditAfter(const GameState& state, int before)
+{
+    if (before == 1 && state.pending_free_turn)
+    {
+        g_reach_audit.at_unsound.fetch_add(1, std::memory_order_relaxed);
+        std::fprintf(stderr, "[free-turn-reach] after_turn UNSOUND: seed=%llu round=%d locked after a certified turn\n",
                      static_cast<unsigned long long>(state.game_seed), state.turn_number);
     }
 }

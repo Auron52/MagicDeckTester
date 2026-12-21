@@ -2219,6 +2219,8 @@ namespace slack0diag
 {
 inline std::atomic<long long> g_units[5], g_n[5];
 inline thread_local bool t_active = false;
+// Reason 2 ("no searched m2") split by the FIRST KillOnlyNoM2Parity / arming conjunct that fails (print-only).
+inline std::atomic<long long> g_nom2_units[10], g_nom2_n[10];
 }
 // HIT-EQUALS-MISS PRICING (MTG_CACHE_HIT_CHARGE; see cachecharge below): while a cacheable computation
 // runs, every unit charged is also attributed to it (and to every computation enclosing it).
@@ -3245,6 +3247,15 @@ namespace
                 for (int r = 0; r < 5; ++r)
                 { std::cerr << "[rollout-stats] slack0_turns " << kR[r] << ": n=" << slack0diag::g_n[r].load()
                             << " units=" << slack0diag::g_units[r].load() << " share=" << (site_tot ? static_cast<double>(slack0diag::g_units[r].load()) / site_tot : 0.0) << "\n"; }
+                static const char* kN[10] = { "uses_second_main", "attack_untap", "attack_dig_hand", "extra_combat",
+                                              "restricted_m2_provider", "nom2_lever_off", "free_turn", "honest_teacher",
+                                              "m2_fixpoint", "other" };
+                for (int r = 0; r < 10; ++r)
+                {
+                    if (slack0diag::g_nom2_n[r].load() == 0) { continue; }
+                    std::cerr << "[rollout-stats]   slack0 no-searched-m2 first failing conjunct " << kN[r] << ": n="
+                              << slack0diag::g_nom2_n[r].load() << " units=" << slack0diag::g_nom2_units[r].load() << "\n";
+                }
             }
             std::cerr << "[rollout-stats] units_after_budget_spent=" << g_units_after_spent.load()
                       << " share=" << (site_tot ? static_cast<double>(g_units_after_spent.load()) / site_tot : 0.0) << "\n";
@@ -94400,6 +94411,9 @@ static thread_local int* t_upkeep_tutor_width_probe = nullptr;
 static bool SimulateUpkeepAfterArrivals(GameState& state);   // its second half (below)
 static bool SimulateEndAndStartNextTurn(GameState& state)
 {
+    // MTG_FREE_TURN_REACH_AUDIT (no behaviour): the after-turn certificate's claim on the state our main phases and
+    // combat left, judged at the lock check below.
+    const int after_turn_audit = freeturn::AfterTurnAuditBefore(state);
     // The end-of-turn loyalty fold (Shades' Liliana +1) -- lockstep twin of the top of GameEngine::EndStep: the last act
     // of the last main phase, before the mana boundary. No-op for every deck whose provider has no such fold.
     PerformEndOfTurnLoyaltyFold(state);
@@ -94684,6 +94698,7 @@ static bool SimulateEndAndStartNextTurn(GameState& state)
         if (!opponent_turn()) { return false; }
         freeturn::NoteOpponentTurnEnd(state);
         freeturn::ReachAuditAfter(state, reach_audit);
+        freeturn::AfterTurnAuditAfter(state, after_turn_audit);
     }
     PerformLastChanceTreasure(state);   // Heap Gate's last-chance Treasure (Maze's End P5; executor twin, same position)
     state.scripted_eot_face_up = -1;   // twin of RunTurnFrom's expiry
@@ -127029,8 +127044,18 @@ inline bool KillOnlyNoM2Parity(const GameState& s, bool second_main)
         && !s.deck_has_extra_combat && !ResolveProvider(s).MayOpenRestrictedSecondMain() && LeafKillOnlyNoM2On();
 }
 // At a kill-only skip site, after the candidate's whole turn: true = it cannot change the rollout's answer.
+// A FREE turn (MTG_FREE_TURNS) may also share the round: for a deck armed through the after-turn land-count certificate
+// (freeturn::AfterTurnCertArmed; the turn-start hand certificate did not hold), a candidate is skippable only when the
+// certificate holds on the state its turn left (freeturn::FreeTurnMayFollowAfterTurn), else it is scored in full --
+// exactly the extra-turn rule above, with the lock check's reachability in place of a pending extra turn. Every deck the
+// certificate does not serve reads exactly as before.
 inline bool KillOnlySkippable(const GameState& after_turn)
-{ return !(after_turn.deck_has_extra_turn && after_turn.pending_extra_turns > 0); }
+{
+    if (after_turn.deck_has_extra_turn && after_turn.pending_extra_turns > 0) { return false; }
+    if (after_turn.deck_has_free_turn && freeturn::AfterTurnCertArmed(after_turn)
+        && freeturn::FreeTurnMayFollowAfterTurn(after_turn)) { return false; }
+    return true;
+}
 // The turn at which the innermost rollout can still score only a this-turn kill (-1 = none). Every
 // SimulateToEndImpl iteration sets it (to -1 when not armed), so a nested rollout never inherits it.
 inline thread_local int t_ko_turn = -1;
@@ -128509,7 +128534,11 @@ static int SimulateToEndImplBody(GameState& state, int depth, int max_turns,
                           // a FREE turn of this round may follow (MTG_FREE_TURNS) -- unless the reachable-lock
                           // certificate says none can follow this turn (freeturn::FreeTurnMayFollow, MTG_FREE_TURN_REACH;
                           // the seventh stand-down site, the one the fourth pass's six-site conversion missed)
-                          && !(state.deck_has_free_turn && freeturn::FreeTurnMayFollow(state))
+                          // ...or, for a deck the after-turn land-count certificate serves, defer the question to each
+                          // candidate's skip site (KillOnlySkippable: a candidate after whose turn a free turn may follow
+                          // is scored in full, the extra-turn refinement's rule; MTG_FREE_TURN_ENDSTEP_CERT, perf 15)
+                          && !(state.deck_has_free_turn && freeturn::FreeTurnMayFollow(state)
+                               && !freeturn::AfterTurnCertArmed(state))
                           && state.turn_number == cutoff_turn && cutoff_turn < max_turns
                           && (second_main || KillOnlyNoM2Parity(state, second_main)) && !g_honest_teacher
                           && M2FixModeFor(state) == 0 && !HumanPlayActive();
@@ -128526,12 +128555,23 @@ static int SimulateToEndImplBody(GameState& state, int depth, int max_turns,
         struct Slack0Scope
         {
             int r = -1; long long u0 = 0;
+            int r2 = -1;
             ~Slack0Scope() { if (r >= 0) { slack0diag::g_units[r].fetch_add(gamework::t_used - u0, std::memory_order_relaxed);
-                                           slack0diag::g_n[r].fetch_add(1, std::memory_order_relaxed); slack0diag::t_active = false; } }
+                                           slack0diag::g_n[r].fetch_add(1, std::memory_order_relaxed); slack0diag::t_active = false;
+                                           if (r2 >= 0) { slack0diag::g_nom2_units[r2].fetch_add(gamework::t_used - u0, std::memory_order_relaxed);
+                                                          slack0diag::g_nom2_n[r2].fetch_add(1, std::memory_order_relaxed); } } }
         } _s0;
         if (s_rollout_stats && depth > 0 && state.turn_number == cutoff_turn && cutoff_turn < max_turns && !slack0diag::t_active)
         {
             _s0.r = ko_turn ? 0 : state.deck_has_extra_turn ? 1 : !second_main ? 2 : M2FixModeFor(state) != 0 ? 3 : 4;
+            if (_s0.r == 2)
+            {
+                _s0.r2 = state.uses_second_main ? 0 : state.deck_has_attack_untap ? 1 : state.deck_has_attack_dig_hand ? 2
+                       : state.deck_has_extra_combat ? 3 : ResolveProvider(state).MayOpenRestrictedSecondMain() ? 4
+                       : !LeafKillOnlyNoM2On() ? 5 : (state.deck_has_free_turn && freeturn::FreeTurnMayFollow(state)
+                                                        && !freeturn::AfterTurnCertArmed(state)) ? 6
+                       : g_honest_teacher ? 7 : M2FixModeFor(state) != 0 ? 8 : 9;
+            }
             _s0.u0 = gamework::t_used;
             slack0diag::t_active = true;
         }
@@ -128872,7 +128912,7 @@ static int SimulateToEndImplBody(GameState& state, int depth, int max_turns,
         }
         bool eb_crossed = false;
         if (!(turn_depth > 0 && !chain_only && state.turn_number == cutoff_turn && cutoff_turn < max_turns
-              && !state.deck_has_extra_turn && !(state.deck_has_free_turn && freeturn::FreeTurnMayFollow(state))
+              && !state.deck_has_extra_turn && !(state.deck_has_free_turn && freeturn::FreeTurnMayFollowAfterTurn(state))
               && state.pending_extra_turns <= 0 && CutoffTurnBlinkFanCross(state, eb_crossed)))
         { eb_crossed = SimulateEndAndStartNextTurn(state); }
         if (!eb_crossed)

@@ -175,6 +175,10 @@ public:
     // The reachable-lock certificate's precondition (freeturn::FreeTurnMayFollow, MTG_FREE_TURN_REACH): no card of the
     // deck can touch the opponent's hand or library, so its only route to a free turn is stripping every land.
     static bool DeckLockNeedsLandStrip(const Decklist& deck);
+    // The after-turn land-count certificate's precondition (freeturn::FreeTurnMayFollowAfterTurn): every lock-trait
+    // card of the deck (DeckMayLockOpponent's list) strips lands ONLY through an enter trigger (Acidic Slime) or is
+    // Venser's -8 emblem, so during our end step a land can leave the opponent only through an entering permanent.
+    static bool DeckLockIsEtbLandStripOnly(const Decklist& deck);
     static bool DeckUsesDiverseOpponentPool(const Decklist& deck);
     // Card-dependency-map closure (docs/design/card-dependency-map.md): which dependency
     // classes the main-phase classifier pulls to Main1 for this deck. Stamped onto
