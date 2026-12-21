@@ -138,33 +138,6 @@ struct BottomCostReport
 };
 static BottomCostReport g_bottom_cost_report;
 
-// Kessig Wolf Run: the executor's game-log label for a RESOLVED pump -- the X actually paid and the
-// creature it went to, read off the live pin (TapTargetPumpPay rewrote its X to the paid value).
-// `for_digest`: the text the play digest has always folded (GameLogger::LogAbility's digest_ability), which the
-// display-only Magistrate relabel below leaves untouched.
-static std::string TapTargetPumpPaidLabel(const GameState& s, const CardDefinition& d, bool for_digest = false)
-{
-    const TapTargetPumpPin pin = g_tap_target_pump_pin;
-    // Immaculate Magistrate: COUNTERS, no {X}, no until-EOT pump -- the resolved count (the resolver's own
-    // CountOtherControlledWithSubtype, read just after it ran), never "X=0 ... +0/+0 until end of turn".
-    if (!for_digest && !d.params.tap_target_counters_per_subtype.empty())
-    {
-        std::string who = "target creature";
-        for (const Permanent& q : s.battlefield) { if (q.card.m_number == pin.target) { who = q.card.m_name.str(); break; } }
-        const int n = CountOtherControlledWithSubtype(s, s.active_player_index, d.params.tap_target_counters_per_subtype,
-                                                      INT_MIN);
-        return std::to_string(n) + " +1/+1 counter" + (n == 1 ? "" : "s") + " on " + who + " (one per "
-             + d.params.tap_target_counters_per_subtype + " you control)";
-    }
-    const int x = pin.x == kTapTargetPumpXAll ? 0 : std::max(0, pin.x);
-    std::string who = "target creature";
-    for (const Permanent& q : s.battlefield) { if (q.card.m_number == pin.target) { who = q.card.m_name.str(); break; } }
-    const int mult = TapTargetPumpSubtypeBothMultiplier(s, s.active_player_index, d);   // Basilisk Gate; 1 otherwise
-    return "X=" + std::to_string(x) + ": " + who + " gets +" + std::to_string(TapTargetPumpPowerAt(d, x) * mult) + "/+"
-         + std::to_string(TapTargetPumpToughAt(d, x) * mult)
-         + (d.params.tap_target_pump_grants_trample ? " and gains trample" : "") + " until end of turn";
-}
-
 // Non-convergence detector gate, read once. When set (MTG_FLAG_NONCONV in the
 // environment), TakeTurn checks each committed decision and prints a [nonconv]
 // record whenever a later turn's verified win turn exceeds one proved earlier.
@@ -9322,11 +9295,11 @@ try
                         // so every real tap-draw keeps its exact label (digest-stable elsewhere).
                         // Kessig Wolf Run: the X it paid and the creature it pumped (the pin, still live).
                         const std::string shown = snow_look ? std::string("look at top; put a snow card into hand")
-                                                : tpump     ? TapTargetPumpPaidLabel(state, *a.def)
+                                                : tpump     ? TurnSolver::TapTargetPumpPaidLabel(state, *a.def)
                                                             : PermAbilityLabelFor(a.ability_mode, a.def);
                         // The digest folds the pre-relabel text (display-only relabels move no fingerprint).
                         const std::string folded = snow_look ? shown
-                                                 : tpump     ? TapTargetPumpPaidLabel(state, *a.def, /*for_digest=*/true)
+                                                 : tpump     ? TurnSolver::TapTargetPumpPaidLabel(state, *a.def, /*for_digest=*/true)
                                                              : PermAbilityLabelForDigest(a.ability_mode, a.def);
                         m_logger->LogAbility(src_id, a.card_name.str(), shown, true,
                                              folded == shown ? nullptr : &folded);
