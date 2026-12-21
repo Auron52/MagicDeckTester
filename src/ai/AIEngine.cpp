@@ -5848,8 +5848,6 @@ try
     // SolveWithLookahead with the executor's settings (DecisionBudget(), kSiteBpResolve, the blind view's 0x4250 salt at
     // nesting 0). `real`: the real state's apply also adopts the re-solve's engine-held pins (the executor's
     // adopt_resolve_post_apply); the census copy must not touch them.
-    // The d0 held-drop replay made by the real apply's live hook (below); the d0 branch then asks for the second pass.
-    bool d0_lr_replayed = false;
     auto live_resolve_impl = [&](GameState& s, bool pre, int site, int seen_before, TurnSolver::Plan& out, bool real)
         -> bool
     {
@@ -5869,25 +5867,10 @@ try
         if (m_lookahead_depth <= 0)
         {
             note("0");
-            // THE d0 RUNNER'S HELD-DROP REPLAY (mazesend d0, report 6). A drop the land block held for a land the plan
-            // returns to hand (Maze's End P5d GreedyLandDropsHeld, Sylvan Scrying LandDropAfterHandLandTutor) is played
-            // by the executor at its END OF MAIN, after the plan's casts, with the plan-form hold, and THEN its second
-            // pass re-solves (the replay sets cast_draw_engine). The applier reaches that point at its first deferred
-            // continuation, so the replay runs here, before the re-solve, once per phase: mazesend d0 gi 1 T7 played
-            // the second Maze's End activation before Sea Gate (a different fetched name, T7 -> T8). The d0 branch then
-            // asks for the second pass, as the executor does after its replay.
-            // REAL apply only: the census copy never plays a land through the engine's land routines (they log), so
-            // its d0 hook is unchanged (lever-OFF play cannot move).
-            if (real && m_tutor_deferred_drop && !d0_lr_replayed && pre && !OpponentHasLost(s) && !SelfHasLost(s)
-                && s.ActivePlayer().lands_played_this_turn < s.ActivePlayer().LandDropsAvailable())
-            {
-                d0_lr_replayed = true;
-                m_tutor_deferred_drop = false;
-                const int hold = HumanPlayActive() ? 0
-                    : ResolveProvider(s).GreedyLandDropsHeld(s, s.active_player_index, &plan.actions);
-                if (hold > 0) { TryPlayLandKeeping(s, hold); }
-                else          { TryPlayLand(s); }
-            }
+            // NOT PORTED (report 6): the executor's end-of-main held-drop replay before this re-solve. Playing the held land
+            // here (TryPlayLandKeeping / TryPlayLand on the live state, mid-apply) fixed mazesend d0 gi 1 T7's order but left
+            // new payment findings in unmoved games (mazesend d0 seed 1766 T6 END-FLOAT +6 {W}, seed 1015 T5 a DOMINATED
+            // Guild Summit), so the held drop stays with the second pass the d0 branch asks for.
             out = TurnSolver::Solve(s, pre, TurnSolver::GreedyPermit(TurnSolver::GreedySite::D0Runner, m_lookahead_depth));
             return true;
         }
@@ -6958,9 +6941,6 @@ try
                 }
                 const Player& hp = state.ActivePlayer();
                 if (OpponentHasLost(state) || SelfHasLost(state)) { return false; }
-                // The live hook made the executor's end-of-main replay: the executor always asks for the second pass
-                // after it (cast_draw_engine), drop or no drop.
-                if (d0_lr_replayed) { return true; }
                 // An inline d0 breakpoint (apply-d0-bp): the executor's arming cast set cast_draw_engine (note_draw_engine /
                 // put_in_hand_armed), so it asks for the second pass.
                 if (d0_inline_fired > 0) { return true; }

@@ -1,30 +1,27 @@
-# One applier, step 3 handoff (after step 3h / report 5, 2026-12-21)
+# One applier, step 3 handoff (after step 3i / report 6, 2026-12-21)
 
-Branch `wip/one-applier-20261221`, worktree `.claude/worktrees/one-applier`. Read `logs/one-applier/step3-report-5.md`
-first (3h), then `step3-report-4.md`, `step3-design-notes.md`.
+Branch `wip/one-applier-20261221`, worktree `.claude/worktrees/one-applier`. Read `logs/one-applier/step3-report-6.md`
+first (3i), then `step3-report-5.md`, `step3-design-notes.md`.
 
 ## Done (hashes)
 - `c868c01b4` item 2 (`apply-rec`); `a91fc9335` miss rule + live re-solve hook; `7aa079b59` item 3 narrowed;
-  `0a30455ef` 3g `apply-cont` (report 4).
-- **3h (the commit carrying this file)**: post-win EMPTY in the live apply (TurnSolver.cpp); the miss rule exempts a
-  winning copy apply; d0 `cont` / `combo` phases go to the applier, with the d0 greedy `Solve` in the live hook; an
-  open held drop after a d0 apply asks for the second pass. Smoke r5b: **OFF ALL PASS 311/311, no play change; ON
-  searched 486 moved, 0 slower, 4 faster, 0 unexplained; 0 applier payment findings in unmoved SEARCHED games**;
-  d0 643 slower / 636 faster, net +114 (3g: 390 / 57 / +251).
-- Verdicts: item 1 (breaching gi 118) = shared model defects plus sweep timing, not an applier defect. Item 2 =
-  scenario `aa_staff_in_hand_umbra_loop_seed12345681_t3`, a post-win float, now fixed. Item 3 = the executor's
-  flood-keep greedy `TryPlayLand` has no `karoo_deferred` guard. Item 4 = no mirror needed (hoisted equips are an
-  executor duplicate line).
+  `0a30455ef` 3g `apply-cont` (report 4); `1ddeacb95` 3h (report 5).
+- `3812b9b45` + the commit carrying this file (3i): phase-relative END-FLOAT audit (the 54 unmoved d0 findings were a
+  per-TakeTurn audit window, not an applier defect); d0 held drop = deliberate defer (`land_decided`); new-land /
+  held-drop second pass in the d0 branch; d0 `bp` inline mode built and PARKED (`MTG_ONE_APPLIER_D0_BP`, default OFF);
+  the live hook's held-drop replay removed (it added unmoved payment findings). Smoke r6b: **OFF ALL PASS 311/311, no
+  play change; ON searched 486 moved, 0 slower, 4 faster, 0 unexplained; 0 applier payment findings in unmoved games,
+  searched AND d0**; d0 540 slower / 626 faster, net +20, w->l 175, l->w 295 (r5b 643 / 636 / +114); mazesend d0 +16
+  (r5b +86). Fixture `breaching_protege_after_dragonstorm` T6.
 
-## Remaining, in order (details in report 5, "What remains")
-1. jumbo d0: 48 END-FLOAT records in unmoved games (`apply-d0-cont`, site-10 d0 hook). Seeds 1002 T4, 1142 T3,
-   1549 T4.
-2. mazesend d0: +86 net, 119 slower (gi 1, 7, 22, 31, 32; census "BUG" gi 176 / 246). Replicate the executor's
-   end-of-main held-drop replay (`TryPlayLandKeeping(GreedyLandDropsHeld)` / `TryPlayLand`) in the d0 branch of
-   `one_apply("d0")` before requesting the second pass.
-3. d0 `bp` phases (held back): truncate-and-re-solve at the first top-level cast-armed occurrence at d0. The fixture
-   `breaching_protege_after_dragonstorm` must stay at T6.
+## Remaining, in order (details in report 6, "What remains")
+1. d0 `bp` (84,911 phases): with `MTG_ONE_APPLIER_D0_BP=1` d0 net +98 / w->l 417 vs +15 / 175. Trace per deck
+   (mazesend, kittyv3 site-6 `note_draw_engine` second pass, melira, keepmana, snow, mirrorwing, alchemist, cyclone),
+   probably together with the d0 second-pass replacement.
+2. mazesend d0 residual +16: held drop before the second-pass re-solve (gi 1 T7), without moving payment.
+3. Report 5 item 1 shared model defects (play changes with GT; outside this work).
 4. NOT unless asked: the d0 second-pass replacement; the Cyclone / Fluctuator / Treefolk cycling ports.
+5. Step 4 prerequisites: see report 6.
 
 ## USER rulings (verbatim, as given in the brief)
 - Dec 21: "Making the applier and payer the same seems to make sense from where I'm standing as long as we can be careful to
@@ -36,11 +33,11 @@ first (3h), then `step3-report-4.md`, `step3-design-notes.md`.
 - Play settings (searched depth) matter most; d0 barely counts. Judge by averages at play settings.
 
 ## Running jobs
-None. `build/Release` holds the 3h binary (source = this commit).
+None. `build/Release` holds the 3i binary (source = this commit).
 
 ## Validation recipe (unchanged)
 Before a smoke run, run all scenarios lever ON first (`build/scratch/one-applier/scen_pa.sh <tag>`, ~15 s; grep the
-`.out` files for FAIL), because the ON smoke aborts on a failing scenario. Then `build/scratch/one-applier/chain-s3d.sh
-<tag> "" 200`. Analysis: `speed_moves.py wins-<T>-on test/gt_logs [--all]`; `d0_summary.py wins-<T>-on test/gt_logs`;
+`.out` files for FAIL), because the ON smoke aborts on a failing scenario. Then `build/scratch/one-applier/chain-r6.sh
+<tag> 200` (it runs the scenario gate itself). Analysis: `speed_moves.py wins-<T>-on test/gt_logs [--all]`; `d0_summary.py wins-<T>-on test/gt_logs`;
 `step2_moves.py wins-<T>-on test/gt_logs <T>-off-census.jsonl`; `pa_compare.py <T>-off-pa.jsonl <T>-on-pa.jsonl
 --examples 0 --moved wins-<T>-on test/gt_logs`. Do not reuse a tag.
