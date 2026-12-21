@@ -703,3 +703,9 @@ forecasts removes NO CPU (1768 s -> 1787 s; units 0.65M -> 20.8M) -- root cause 
 (Terastodon never cast there) -> suspected false "sweep" read from 2 Bolts; diag commit 78eaada6b. r5 lane job PID 1304353
 -> terastodon/r5/JOB.DONE (waiter armed) -> FRESH agent #6. The removal fix changes ALL duel matchups: its A/B must cover
 EE vs all 4 opponents (not just Stompy) before landing; r4/smoke.sh must be re-pointed at the r5 binary.
+
+**#10 update 21:45 UTC:** cast-order T1 check: draft-only passes (5) are lookahead-driven (4/5 vanish with the generic
+lookahead); the 16 shared passes are NC-K pick TIES (8 samples: land+ramp vs land tie exactly or differ by one sample-turn;
+exact ties go to sample 0's answer). Proposed: MTG_NCK_VALUE_TIE (tie -> Plan::value; default OFF, USER after A/B).
+Commits ea2a8852b, 187a0e964, 945c6cc3f on wip/duel-castorder. Lane job PID 1312055 (run_vt.sh) -> castorder/vt/vt.DONE
+(waiter armed) -> FRESH agent from castorder-handoff last section. USER Q draft vs generic unchanged.
