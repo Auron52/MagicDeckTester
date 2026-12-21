@@ -19477,6 +19477,88 @@ double AntiLifegainProvider::NcLandDropTempoBonus(const GameState& s, int contro
     return 1.0;
 }
 
+// ---- FlickerProvider: Stage 4a per-hook measurement arms (DecisionProviders.h) ----------------------------------
+// Each lever DEFAULT ON = the AntiLifegainProvider body the deck has played under since it was routed (byte-identical);
+// =0 per job = DeckProvider's body (what FlickerDeckBaseProvider runs for that hook group). A/B only; the USER decides
+// the base, and these are deleted with the losing class.
+static bool FlickerAlFetch()
+{ static const bool on = EnvOn("MTG_FLICKER_AL_FETCH", true); return heurarm::Flag(heurarm::FLICKER_AL_FETCH, on); }      // DEFAULT ON
+static bool FlickerAlDiscard()
+{ static const bool on = EnvOn("MTG_FLICKER_AL_DISCARD", true); return heurarm::Flag(heurarm::FLICKER_AL_DISCARD, on); }  // DEFAULT ON
+static bool FlickerAlAttack()
+{ static const bool on = EnvOn("MTG_FLICKER_AL_ATTACK", true); return heurarm::Flag(heurarm::FLICKER_AL_ATTACK, on); }    // DEFAULT ON
+static bool FlickerAlSplit()
+{ static const bool on = EnvOn("MTG_FLICKER_AL_SPLIT", true); return heurarm::Flag(heurarm::FLICKER_AL_SPLIT, on); }      // DEFAULT ON
+
+std::vector<std::string> FlickerProvider::FetchCandidates(const GameState& s, int c, const CardParams& pp) const
+{ return FlickerAlFetch() ? AntiLifegainProvider::FetchCandidates(s, c, pp) : DeckProvider::FetchCandidates(s, c, pp); }
+std::vector<std::string> FlickerProvider::FetchSearchCandidates(const GameState& s, int c, const CardParams& pp,
+                                                                const std::vector<std::string>& ranked) const
+{
+    return FlickerAlFetch() ? AntiLifegainProvider::FetchSearchCandidates(s, c, pp, ranked)
+                            : DeckProvider::FetchSearchCandidates(s, c, pp, ranked);
+}
+void FlickerProvider::LandSearchFetchPickOrder(const GameState& s, int c, int count, int to_hand, bool basic_only,
+                                               bool share, std::uint16_t st, std::uint16_t st_alt,
+                                               std::vector<std::vector<std::string>>& picks) const
+{
+    if (FlickerAlFetch())
+    { AntiLifegainProvider::LandSearchFetchPickOrder(s, c, count, to_hand, basic_only, share, st, st_alt, picks); return; }
+    DeckProvider::LandSearchFetchPickOrder(s, c, count, to_hand, basic_only, share, st, st_alt, picks);
+    // MTG_FLICKER_FETCH_UNTAPPED (candidate rule, DEFAULT OFF): a land that enters tapped adds no pip THIS turn, so it
+    // cannot carry the pip rank's key (1) -- an untapped pick that adds one goes first; otherwise the base order stands.
+    static const bool s_untapped = EnvOn("MTG_FLICKER_FETCH_UNTAPPED");   // DEFAULT OFF
+    if (!heurarm::Flag(heurarm::FLICKER_FETCH_UNTAPPED, s_untapped) || picks.size() < 2) { return; }
+    const FetchPipState pst = ReadFetchPipState(s, c);
+    auto live_gain = [&](const std::vector<std::string>& pick)
+    {
+        for (const std::string& nm : pick)
+        { const CardDefinition* d = CardDatabase::Instance().Lookup(nm); if (d != nullptr && d->params.enters_tapped) { return 0; } }
+        return FetchPipKey(pst, pick).gain;
+    };
+    std::stable_sort(picks.begin(), picks.end(), [&](const std::vector<std::string>& x, const std::vector<std::string>& y)
+                     { return live_gain(x) > live_gain(y); });
+}
+int FlickerProvider::LandSearchFetchPickWidth(const GameState& s, int c, int count, int to_hand, bool basic_only,
+                                              bool share, std::uint16_t st, std::uint16_t st_alt,
+                                              const std::vector<std::vector<std::string>>& picks) const
+{
+    return FlickerAlFetch()
+        ? AntiLifegainProvider::LandSearchFetchPickWidth(s, c, count, to_hand, basic_only, share, st, st_alt, picks)
+        : DeckProvider::LandSearchFetchPickWidth(s, c, count, to_hand, basic_only, share, st, st_alt, picks);
+}
+// The pick-list memo key: AntiLifegain declines the memo; DeckProvider's key covers its own order's inputs (and marks
+// the pip-rank arm in bit 22), so an =0 job never reads an entry an AL-ordered job could have stored.
+bool FlickerProvider::LandSearchPickOrderKey(const GameState& s, int c, std::uint64_t& key) const
+{
+    if (FlickerAlFetch()) { return AntiLifegainProvider::LandSearchPickOrderKey(s, c, key); }
+    // MTG_FLICKER_FETCH_UNTAPPED reorders by the same pip state the base key holds (with the pip rank on); without the
+    // pip rank its gain bits are not in the key, so decline the memo rather than read an entry the other arm stored.
+    static const bool s_untapped = EnvOn("MTG_FLICKER_FETCH_UNTAPPED");   // DEFAULT OFF
+    if (heurarm::Flag(heurarm::FLICKER_FETCH_UNTAPPED, s_untapped)) { return false; }
+    return DeckProvider::LandSearchPickOrderKey(s, c, key);
+}
+bool FlickerProvider::FetchLineRankEnabled(const GameState& s) const
+{ return FlickerAlFetch() ? AntiLifegainProvider::FetchLineRankEnabled(s) : DeckProvider::FetchLineRankEnabled(s); }
+bool FlickerProvider::ConsiderFetchHold(const GameState& s, const CardDefinition& f) const
+{ return FlickerAlFetch() ? AntiLifegainProvider::ConsiderFetchHold(s, f) : DeckProvider::ConsiderFetchHold(s, f); }
+std::vector<int> FlickerProvider::CleanupDiscardCandidates(const GameState& s, const std::vector<std::string>* req) const
+{ return FlickerAlDiscard() ? AntiLifegainProvider::CleanupDiscardCandidates(s, req) : DeckProvider::CleanupDiscardCandidates(s, req); }
+bool FlickerProvider::ShouldAttackWith(const GameState& s, const Permanent& p) const
+{ return FlickerAlAttack() ? AntiLifegainProvider::ShouldAttackWith(s, p) : DeckProvider::ShouldAttackWith(s, p); }
+bool FlickerProvider::ClassifiesMainPhases() const
+{ return FlickerAlSplit() ? AntiLifegainProvider::ClassifiesMainPhases() : DeckProvider::ClassifiesMainPhases(); }
+bool FlickerProvider::CondemnsPassedMainPhase() const
+{ return FlickerAlSplit() ? AntiLifegainProvider::CondemnsPassedMainPhase() : DeckProvider::CondemnsPassedMainPhase(); }
+bool FlickerProvider::CondemnsConsideredAtBreakpoint() const
+{ return FlickerAlSplit() ? AntiLifegainProvider::CondemnsConsideredAtBreakpoint() : DeckProvider::CondemnsConsideredAtBreakpoint(); }
+bool FlickerProvider::PhaseFilterRootTurnOnly() const
+{ return FlickerAlSplit() ? AntiLifegainProvider::PhaseFilterRootTurnOnly() : DeckProvider::PhaseFilterRootTurnOnly(); }
+std::optional<DecisionProvider::MainPhase> FlickerProvider::MainPhaseOverride(const GameState& s, const CardDefinition& d) const
+{ return FlickerAlSplit() ? AntiLifegainProvider::MainPhaseOverride(s, d) : DeckProvider::MainPhaseOverride(s, d); }
+double FlickerProvider::NcLandDropTempoBonus(const GameState& s, int c) const
+{ return FlickerAlSplit() ? AntiLifegainProvider::NcLandDropTempoBonus(s, c) : DeckProvider::NcLandDropTempoBonus(s, c); }
+
 // ---- HinataProvider ---------------------------------------------------------
 
 // The deck's three PAYOFFS -- the terminals Irencrag Feat's one allowed cast exists to fund (USER 2026-09-01:

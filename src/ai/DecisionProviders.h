@@ -5857,6 +5857,32 @@ public:
                "exile, Soulherder's counters per creature exiled, Aether Channeler's Bird under Panharmonicon, and "
                "the mana a turn can make (Birds, the bounce lands) before claiming no line wins." }; }
     const char* Name() const override { return "Flicker"; }
+
+    // STAGE 4a PER-HOOK MEASUREMENT ARMS (2026-12-21, A/B only): each AntiLifegainProvider hook group the deck
+    // inherits, behind its own per-job heurarm lever, DEFAULT ON = the AntiLifegain body (byte-identical); =0 = the
+    // DeckProvider body. MTG_FLICKER_AL_FETCH (the fetch ranking / width / pick order / hold), MTG_FLICKER_AL_DISCARD
+    // (cleanup discard), MTG_FLICKER_AL_ATTACK (the 0-power hold), MTG_FLICKER_AL_SPLIT (the m1/m2 split, its
+    // condemnation and dork-main-1 override, the NC land bonus). Data for the USER's base decision; deleted with it.
+    std::vector<std::string> FetchCandidates(const GameState&, int, const CardParams&) const override;
+    std::vector<std::string> FetchSearchCandidates(const GameState&, int, const CardParams&,
+                                                   const std::vector<std::string>& ranked) const override;
+    void LandSearchFetchPickOrder(const GameState& s, int controller, int count, int to_hand, bool basic_only,
+                                  bool share_land_type, std::uint16_t subtype, std::uint16_t subtype_alt,
+                                  std::vector<std::vector<std::string>>& picks) const override;
+    int  LandSearchFetchPickWidth(const GameState& s, int controller, int count, int to_hand, bool basic_only,
+                                  bool share_land_type, std::uint16_t subtype, std::uint16_t subtype_alt,
+                                  const std::vector<std::vector<std::string>>& picks) const override;
+    bool LandSearchPickOrderKey(const GameState& s, int controller, std::uint64_t& key) const override;
+    bool FetchLineRankEnabled(const GameState& s) const override;
+    bool ConsiderFetchHold(const GameState& s, const CardDefinition& fetch) const override;
+    std::vector<int> CleanupDiscardCandidates(const GameState&, const std::vector<std::string>*) const override;
+    bool ShouldAttackWith(const GameState&, const Permanent&) const override;
+    bool ClassifiesMainPhases() const override;
+    bool CondemnsPassedMainPhase() const override;
+    bool CondemnsConsideredAtBreakpoint() const override;
+    bool PhaseFilterRootTurnOnly() const override;
+    std::optional<MainPhase> MainPhaseOverride(const GameState&, const CardDefinition&) const override;
+    double NcLandDropTempoBonus(const GameState&, int) const override;
 };
 
 // FlickerDeckBaseProvider -- the Stage 4a MEASUREMENT arm (MTG_FLICKER_AL_BASE=0, per job): the same deck on an EMPTY

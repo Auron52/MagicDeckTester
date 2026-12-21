@@ -1288,6 +1288,11 @@ enum Slot : int
     FLICKER_TIER_MV,          // MTG_FLICKER_TIER_MV  Flicker perf 10, AMENDMENT CANDIDATE for the USER's tier order (item 8), A/B only, DEFAULT OFF: within one dominance tier the end-step blink options keep the engine's MANA-VALUE order (descending; battlefield order on ties) instead of perf 9's value-kind sub-order. The tiers themselves (FlickerTargetTier ascending) still decide first. Perf 10 root cause: the sub-order put the draw walls ahead of Acidic Slime's land destroy (lock progress -> free turns; seed 9024 gi23) and Aether Channeler's Bird (clock; seed 9035 gi34), so the beyond-horizon playout front made neither. DecisionProviders.cpp FlickerTierOrder
     FLICKER_TIER_LOCK,        // MTG_FLICKER_TIER_LOCK  Flicker perf 10, AMENDMENT CANDIDATE (A/B only, DEFAULT OFF; ignored when MTG_FLICKER_TIER_MV is on): perf 9's within-tier sub-order with two moves -- an Acidic Slime whose enter can destroy an OPPONENT land (the free-turn lock's progress) first, then Aether Channeler (its Bird is clock), then the own-benefit draws (walls, Thragtusk), then the rest. DecisionProviders.cpp FlickerTierOrder
     FLICKER_AL_BASE,          // MTG_FLICKER_AL_BASE  Flicker Stage 4a (2026-12-21), the PROVIDER-BASE measurement arm: DEFAULT ON = FlickerProvider (an empty derivation of AntiLifegainProvider, the provider the deck rode by accident -- its fetch / cleanup-discard / attack-hold / main-phase-split / NC land hooks); =0 routes the deck to FlickerDeckBaseProvider (an empty derivation of DeckProvider == Generic behaviour). Which base ships is the USER's decision; delete the losing class with it. DecisionProviders.cpp DetectDecisionProvider
+    FLICKER_AL_FETCH,         // MTG_FLICKER_AL_FETCH  Flicker Stage 4a per-hook arm (2026-12-21), A/B only: DEFAULT ON = FlickerProvider keeps AntiLifegainProvider's FETCH hooks (its colour-coverage FetchCandidates ranking at width 1, FetchSearchCandidates top-1, the battlefield pick order/width, the declined pick memo, FetchLineRankEnabled=false, ConsiderFetchHold=false); =0 per job uses DeckProvider's (Generic's hand-lack order -- library order on ties, or the pip rank under MTG_FETCH_RANK_PIPS -- every target to FetchSearchCandidates, OnPlayFetchWidth 1). Only with MTG_FLICKER_AL_BASE on. DecisionProviders.h FlickerProvider
+    FLICKER_AL_DISCARD,       // MTG_FLICKER_AL_DISCARD  Flicker Stage 4a per-hook arm, A/B only: DEFAULT ON = AntiLifegainProvider's CleanupDiscardCandidates (its bucket policy; on Flicker: shed hand lands / dorks / fetches beyond three board mana sources first); =0 per job = the generic ranking. DecisionProviders.h FlickerProvider
+    FLICKER_AL_ATTACK,        // MTG_FLICKER_AL_ATTACK  Flicker Stage 4a per-hook arm, A/B only: DEFAULT ON = AntiLifegainProvider's ShouldAttackWith (the exalted-aware hold: a 0-power dork -- Birds of Paradise -- swings only as the sole attacker); =0 per job = attack with everything. DecisionProviders.h FlickerProvider
+    FLICKER_AL_SPLIT,         // MTG_FLICKER_AL_SPLIT  Flicker Stage 4a per-hook arm, A/B only: DEFAULT ON = AntiLifegainProvider's main-phase package (ClassifiesMainPhases = the enforced m1/m2 split, CondemnsPassedMainPhase, CondemnsConsideredAtBreakpoint, PhaseFilterRootTurnOnly, MainPhaseOverride = a mana dork stays main 1) and its NcLandDropTempoBonus (1.0 every turn); =0 per job = DeckProvider's (no split, no condemnation, the gated generic land bonus). DecisionProviders.h FlickerProvider
+    FLICKER_FETCH_UNTAPPED,   // MTG_FLICKER_FETCH_UNTAPPED  Flicker Stage 4a CANDIDATE Flicker-owned fetch rule (2026-12-21), A/B only, DEFAULT OFF; read only with MTG_FLICKER_AL_FETCH=0 (the DeckProvider fetch order): after that order, a pick that ENTERS TAPPED (Spara's Headquarters) no longer counts as adding a pip to this turn's castable-spell matching (MTG_FETCH_RANK_PIPS key 1) -- it drops below every untapped pick that does, keeping the base order otherwise (stable). Seed 9001 gi 1 T3: the generic order fetched the tapped tri-land over an untapped Temple Garden and cast nothing. ORDER ONLY. DecisionProviders.cpp FlickerProvider::LandSearchFetchPickOrder
     COUNT
 };
 
@@ -2520,6 +2525,11 @@ inline const char* Name(int slot)
         "MTG_FLICKER_TIER_MV",
         "MTG_FLICKER_TIER_LOCK",
         "MTG_FLICKER_AL_BASE",
+        "MTG_FLICKER_AL_FETCH",
+        "MTG_FLICKER_AL_DISCARD",
+        "MTG_FLICKER_AL_ATTACK",
+        "MTG_FLICKER_AL_SPLIT",
+        "MTG_FLICKER_FETCH_UNTAPPED",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).
