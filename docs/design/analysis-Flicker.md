@@ -2285,6 +2285,101 @@ CAN take a drawn land. Two further folds were checked and NOT built:
    trials included. None of the remaining width found in this census is a sound fold; what is left is real choice.
 
 
+### Perf pass 15 (2026-12-21): the free-turn conjunct disarmed the rollout kill-only turn; after-turn land-count certificate
+
+**Root cause.** The rollout kill-only turn (`MTG_LEAF_KILL_ONLY`: on a turn with no slack left, only lines that can
+still kill are worth simulating) was disarmed on EVERY Flicker slack-0 turn by its free-turn conjunct: Acidic Slime
+gives the deck the lock trait, and the turn-start hand certificate ("no free turn can follow") held on ~1% of states.
+Census game seed 2010 gi 8 d5 b20 (`MTG_ROLLOUT_STATS=1`): slack-0 turns = 286,360 of 853,339 units (33.6%); the
+first failing conjunct was `free_turn` on all 10,952 of them.
+
+**Built (commit `5f9746b83`): the AFTER-TURN LAND-COUNT CERTIFICATE, `MTG_FREE_TURN_ENDSTEP_CERT`, SOUND, DEFAULT ON**
+(per-job heurarm slot; `=0` is the before arm). After our main phase and combat, the end step can destroy at most
+(1 + ETB doublers) x (end-step blinkers + Venser returns) lands, and 0 when no land destroyer is on our side or
+returning. An opponent head holding more non-fetch lands than that, with a nonland in our hand, cannot be locked, so
+no free turn can follow: the kill-only turn skips the candidate and the cutoff-turn blink crossing takes it. Class
+gate: `deck_free_turn_hand_intact` AND every lock card is `etb_destroy_artifact_enchantment_land` or Venser's emblem
+(an emblem already out refuses). Decks in the class: Flicker and **Prevent Damage** (its play moves; see below).
+Files: `src/core/FreeTurns.h` (`AfterTurnCertArmed`, `EndStepLandStripBound`, `FreeTurnMayFollowAfterTurn`, the
+after-turn audit), `src/core/GameState.h` (`deck_free_turn_etb_strip_only`, sizeof unchanged),
+`src/runner/GoldFishRunner.{h,cpp}` (`DeckLockIsEtbLandStripOnly`), `src/ai/HeuristicArm.h`, `src/ai/TurnSolver.cpp`
+(kill-only arming conjunct, `KillOnlySkippable`, the slack-0 diagnostic names the failing conjunct).
+
+**Soundness checks.** Scenarios 843/843. `MTG_LEAF_KILL_ONLY_VERIFY=1` at d3 b0 (Flicker seed 9001 x6, PD x2): 11,554
+forks, 0 mismatches. `MTG_FREE_TURN_REACH_AUDIT` after-turn UNSOUND 0 everywhere: the A/B batch 101,147,035 certified
+of 108,330,242 checks (93.4%; the turn-start hand certificate holds on 36.5M of 231.8M, `hand_touched` 0). Census
+game: same digest `70921957d7749f34` (win T7), units 853,339 -> 706,724 (-17.2%).
+
+**Census (`perf15/cen4`, cert ON, Flicker d5 b20 s2002 x30 + d3 b10 s3003 x30, `MTG_FD_ORACLE=1
+MTG_ENDSTEP_BLINK_STATS=2`).** searched-frame 0, overflow 0, etb-choose main-phase overflow 0, in-window unpinned
+crossings fanned 0, **0 `[fd-diverge]`**, after-turn UNSOUND 0 (12,581,148 of 13,233,910 certified).
+
+**A/B (`perf15/ab1`, one pooled batch, binary at `5f9746b83`, Release `MTG_PGO=0`, 8 threads, box shared).** The OFF
+arm reproduces perf 14's shipped rows exactly (held-out d5 b20 s7007 `a3e4c7659e2feb68` / 26,803,473, s8008
+`f3da4da124d751e3` / 30,718,189; d3 b10 s7007 `907d44c90c8695b3` / 13,918,879, s8008 `25aacdc0b0b8b6c4` /
+15,107,009); Hinata's four gate rows identical to perf 13/14 in digest and units.
+
+| row (60 games each) | units off | units on | ratio | turns (on - off) |
+|---|---|---|---|---|
+| Flicker gate d5 b20 s2002 | 30,651,836 | 23,450,662 | 0.765 | 0 |
+| Flicker gate d5 b20 s3003 | 18,739,800 | 14,155,418 | 0.755 | -1 (gi 2: 7 -> 6) |
+| Flicker gate d3 b10 s2002 | 14,429,949 | 11,001,372 | 0.762 | -1 (gi 33: 8 -> 7) |
+| Flicker gate d3 b10 s3003 | 9,982,257 | 7,621,033 | 0.763 | 0 (byte-identical digest) |
+| **Flicker held-out d5 b20 s7007** | 26,803,473 | 21,095,132 | 0.787 | -1 (gi 16: 7 -> 6) |
+| **Flicker held-out d5 b20 s8008** | 30,718,189 | 22,415,829 | 0.730 | -2 (gi 10: 7 -> 6; gi 29: 6 -> 5) |
+| **Flicker held-out d3 b10 s7007** | 13,918,879 | 10,788,365 | 0.775 | +1 (gi 30: 6 -> 7) |
+| **Flicker held-out d3 b10 s8008** | 15,107,009 | 11,489,661 | 0.761 | 0 (byte-identical digest) |
+| PD held-out d5 b20 s7007 | 2,267,648 | 2,258,381 | 0.996 | 0 (byte-identical digest) |
+| PD held-out d5 b20 s8008 | 2,152,657 | 2,128,595 | 0.989 | 0 (digest moves) |
+| PD held-out d3 b10 s7007 | 1,302,772 | 1,249,601 | 0.959 | 0 (byte-identical digest) |
+| PD held-out d3 b10 s8008 | 1,166,390 | 1,110,463 | 0.952 | 0 (digest moves) |
+
+Per deck: **Flicker -4 turns over 480 games (5 faster, 1 slower), units 0.765**; held-out alone -2 (d5 b20 -3,
+d3 b10 +1), units 0.756 (d5 b20) / 0.768 (d3 b10). **Prevent Damage 0 turns over 240 games (0 / 0), units 0.979;
+its digest moves on the two s8008 rows, so its smoke/regression GT moves under this commit (the parent's to accept).**
+
+**The one slower game recovers at `--depth 8 --budget-ms 0` with the cert ON: s7007 gi 30 -> T6 in 71 s**
+(`perf15/d8/r1`, searched-frame 0). It is a MULLIGAN BOTTOM shift, not a play decision the fold removed (`perf15/g30`,
+single games at d3 b10 with `MTG_BOTTOM_TRIAL_TRACE`): the hand mulligans to 5 from Slime, Wall of Blossoms, 2x
+Reflector Mage, Azorius Chancery, Thragtusk, Soulherder. OFF, the first (uncapped) trial, bottom id 34 (Slime +
+Thragtusk), plays T7 and id 6 (Slime + Reflector) wins T6, so id 6 is kept and the game wins T6. ON, the cert changes
+the searched play inside trial 34, which now wins T6; every later trial is capped at the incumbent (stop 5) and id 34
+is kept. The kept hand then plays T7 at d3 b10 and T6 at d8 b0. Same seed and game as the hold-fetch candidate's
+held-out slower game in perf 14 (also a recovery at d8 b0): this game's two bottoms are tied at T6 in the trials, so
+any change to trial play can flip which is kept.
+
+**The gate, units (seeds 2002 + 3003 pooled per shape, Hinata d5 b30 with its profile + `ignore_play_profile`,
+71,142 units/game, all rows in the same batch).**
+
+| shape | before (perf 14 shipped) | after (cert ON) |
+|---|---|---|
+| Flicker d5 b20 | 411,597 = **5.79x** Hinata | 313,384 = **4.41x** |
+| Flicker d3 b10 | 203,435 = 2.86x | 155,187 = 2.18x |
+
+ms in the same batch: 6.01x -> 4.73x (d5 b20), 2.79x -> 2.38x (d3 b10); not used for decisions because the box was
+shared. 3x at d5 b20 still needs ~32% fewer units.
+
+**Angles checked this pass and found null (for the record).** Units structure (census game, 107 decisions): one
+searched decision per turn; the last ladder pass holds 83% of a decision's units, and decisions end below the 18,000
+budget because the start gate refuses the next pass, so cutting a pass's work is mostly re-spent on the next pass.
+(1) Generated vs evaluated: 450,684 per-pass list entries, 201,479 scored (45%); the rest are breakpoint variants
+already declined before apply; enumeration itself is 3.0% of units, so lazy generation is an ms-only, generic
+change. (2) Shared-prefix replay: NOT byte-identical: `ApplyPlanDirectBody` prices payment over the whole line
+(`PlanPaymentPinScope`, `LineUnpaidCostScope`, `LineSeqScope`, `LineReducerCredit`), so a prefix's state depends on
+the rest of the plan; `BpPrefixSnap` already covers the valid cases. (3) Per-plan profile: the dwarf call-graph report
+did not finish in 80 min; perf 13's flat profile stands. Site split before the cert: rollout_step 28.6%,
+greedy_fallback 25.0%, la_cand 23.6%, la_bp_wave 7.4%, fs_pre 7.0%, dead_cross 4.0%, enum_charge 3.0%. (4) Bottom
+trials (census game, 21 trials, 95.6% of the game's units): the first trial is uncapped, 20 capped at stop 6 and none
+won; units by trial turn T1 37.0%, T2 20.4%, T3 11.3%, T4 18.5%, T5 7.9%, T6 4.8%. A sound earlier stop needs a proof
+that no line wins by `stop`; such proofs exist only at an unlimited budget, and a damage upper bound from T1-T3 is far
+from tight (wins land T5-T7). Trial settings are USER-ruled off limits, so no policy change was considered. (5) Land
+duplicates (perf 14 dump, 10,061 plans): 92.2% distinct by (land, casts, breakpoint axes); the other 7.8% are
+breakpoint-variant repeats that are already cheap; the deck's lands all differ in type, entry or life cost.
+
+**Next levers, not started.** (a) The other free-turn-gated turn-edge prunes (`NextTurnMayShareRound` sites in
+TurnSolver) still use the turn-start hand certificate (~1% certified on Flicker); most are FS-line / leafless-probe
+folds Flicker does not run (its ladder is H passes), so likely small. (b) Per-node work (perf 13's flat profile).
+
 ## Approved deferrals
 
 USER 2026-12-19, verbatim: "3A. Those look good" -- group A of the Stage 6 deferral walk-through ("card text that does
