@@ -46,6 +46,12 @@ public:
     int DuelDelugeLevel(const GameState& s, int me) const override { return ReadDelugePower(s, me, Opp()).level; }
     std::vector<std::string> FetchSearchCandidates(const GameState& s, int controller, const CardParams& fetch_pp,
                                                    const std::vector<std::string>& ranked) const override;
+    // THE DUEL CYCLER RULE (MTG_DUEL_DELUGE_CYCLE, DEFAULT OFF): the goldfish rule's plan-level admission, plus the free
+    // creature cycler (Street Wraith) re-admitted on the no-Cyclone-out side when the top of our library is a Toxic Deluge
+    // we KNOW is there (Library::KnownAt(0): a Ponder / Brainstorm keep, never the engine's order), an opposing creature
+    // exists and ReadDelugePower rates it live. Widens a restriction by one option; the search decides.
+    bool CycleSeedAdmissionSets(const GameState& s, std::vector<std::string>& if_replacer_out,
+                                std::vector<std::string>& if_not) const override;
 
     const char* DuelName() const override;
     bool IsLockOrComboPiece(const CardDefinition& def) const override;

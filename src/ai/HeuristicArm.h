@@ -1164,6 +1164,7 @@ enum Slot : int
     DUEL_DELUGE_RANKS,        // MTG_DUEL_DELUGE_RANKS  review set 1 WP-C1, Unpredictable Cyclone in a DUEL only (CycloneDuel): Toxic Deluge's keep need (the scored put-back / Ponder keep), its cleanup-discard bucket and the put-back tie-break come from the duel Deluge POWER READ (CycloneDuel::ReadDelugePower: the opponent's committed board and its printed creature count) instead of the goldfish DEAD rank. USER 2026-12-20: "we cannot leave those heuristics as-is for 1v1. Instead we should be looking at the board and deck profile of our opponent and deciding the power level of Deluge in that context." A USER-owned rank (discard buckets): DEFAULT OFF until the A/B and the USER's per-deck approval; =1 -> the duel ranks. Goldfish Cyclone never reads it
     DUEL_DELUGE_LTP,          // MTG_DUEL_DELUGE_LTP  review set 1 WP-C1, Cyclone in a DUEL only: Long-Term Plans may fetch Toxic Deluge (third from the top) when the Deluge power read rates it good in this matchup AND a hand card draws or reorders down to that position (Brainstorm / Brainsurge / Ponder). USER 2026-12-20 (LTP Q5): "Yes in matchups where it is good and we have a way to get it into hand earlier. (like Brainstorm etc.)" DEFAULT OFF until the A/B; =1 -> admitted
     DUEL_DELUGE_FETCH,        // MTG_DUEL_DELUGE_FETCH  review set 1 WP-C1, Cyclone in a DUEL only: the Scalding Tarn doctrine (one pick + Xander's Lounge) also admits the best BLACK-producing target when a Toxic Deluge in hand has no black source and the power read rates it good (e017: the Tarn took Steam Vents on T2 and Deluge sat uncastable through T6-T7 against an Opalescence board). The search branches; WP21's ruled prune then applies as for every duel fetch. DEFAULT OFF until the A/B; =1 -> admitted
+    DUEL_DELUGE_CYCLE,        // MTG_DUEL_DELUGE_CYCLE  review set 1 WP-C1 follow-up, Cyclone in a DUEL only: the goldfish CYCLER RULE ("I like to keep Street Wraith for Cyclone when that is an option") drops the free creature cycler (Street Wraith) from a plan's cycle seed while a Cyclone is in hand; in a duel that removed the only line to a Toxic Deluge KNOWN on top of the library (C1ALL__006 R5: a Ponder kept Wraith over Deluge, EE had 11 power on board, no Wave, Cyclone at 14 life with {2}{B} open). The duel class re-admits the free cycler when the known top card is a Deluge, an opposing creature exists and the power read rates the Deluge live. A restriction widened by one option; the search branches. USER 2026-12-20: "we cannot leave those heuristics as-is for 1v1." DEFAULT OFF until the A/B; =1 -> admitted
     COUNT
 };
 
@@ -2272,6 +2273,7 @@ inline const char* Name(int slot)
         "MTG_DUEL_DELUGE_RANKS",
         "MTG_DUEL_DELUGE_LTP",
         "MTG_DUEL_DELUGE_FETCH",
+        "MTG_DUEL_DELUGE_CYCLE",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).
