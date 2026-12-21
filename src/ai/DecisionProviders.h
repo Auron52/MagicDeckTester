@@ -5807,6 +5807,58 @@ public:
     std::vector<int> EtbChoiceCandidates(const GameState& s, int controller, const CardDefinition& def) const override;
 };
 
+// =============================================================================================
+// FlickerProvider -- the Flicker deck (Bant ETB / blink value: Soulherder, Panharmonicon, Teleportation Circle,
+// Thassa, Venser, Reflector Mage, Acidic Slime, Aether Channeler, Thragtusk, walls; ledger
+// docs/design/analysis-Flicker.md, "Stage 4a provider"). Created at Stage 4a (2026-12-21): until then the list rode
+// AntiLifegainProvider BY ACCIDENT -- Windswept Heath's and Misty Rainforest's fetch_land_types set the `anti`
+// signature alone (the Morph / Boars / Walls / Keep Mana precedent).
+//
+// DERIVES FROM AntiLifegainProvider, on the analyze-deck rule "derive from what the deck ACTUALLY ROUTES TO today;
+// change that only with a measurement". An EMPTY derivation: every hook is the one the deck was measured under
+// (perf passes 1-13), byte-for-byte. What it inherits that differs from DeckProvider (== Generic) on THIS list:
+//   * the fetch: AL's one-pick colour-coverage ranking (FetchCandidates, tuned to AL's 4-colour shell) searched at
+//     width 1 (FetchSearchCandidates top-1, the LandSearchFetchPick* trio), and FetchLineRankEnabled false. Generic
+//     searches every fetchable land, ordered by the hand's missing pips.
+//   * the cleanup discard: AL's buckets (CleanupDiscardCandidates; its AL-card buckets are empty here, so it first
+//     sheds every hand land / dork / fetch beyond what brings the board to 3 mana sources -- plain lands first --
+//     then the generic ranking). Generic sheds by its max-MV ranking.
+//   * the attack: the exalted-aware hold (ShouldAttackWith) -- a 0-power creature (Birds of Paradise) never swings
+//     (no Exalted on this list). Generic attacks with everything.
+//   * the main phases: AL's enforced m1/m2 split + order condemnation (ClassifiesMainPhases, CondemnsPassedMainPhase;
+//     MainPhaseOverride keeps a mana dork in main 1). Generic has neither.
+//   * the d0/NC land-drop bonus, ungated (NcLandDropTempoBonus 1.0 vs Generic's 0.5 below two lands).
+// The Anti-Lifegain-card hooks (tutor, alt payloads, Aria's value, the Remedy group, OpponentLifegainUseful, the
+// Swords / Cutter / Silence cast-order review) read cards this list does not hold: inert.
+// Which base to SHIP (this one, or DeckProvider) is the USER's decision -- a heuristic narrowing's default; the
+// measurement is in the ledger.
+//
+// The Flicker heuristics of perf passes 1-13 (end-step blink tiers and folds, Venser +2 tiers / timing / emblem,
+// Aether Channeler's draw / Bird / bounce rules, the Acidic Slime fold, the tier order, the lock carve-out) are NOT
+// here: they are DecisionProvider ROOT hooks keyed on card params, so every provider holding those cards runs them,
+// and none of them reads the provider's class.
+//
+// SIGNATURE (DetectDecisionProvider's `flicker`): params carried by no other deck, OR'd across FOUR cards so one
+// deckbuilding swap cannot lose the routing -- Soulherder's creature_exiled_self_counters, Aether Channeler's
+// etb_choose_one, Venser, the Sojourner's blink_own_permanent_until_end_step loyalty ability, and Teleportation
+// Circle's artifact-or-creature end-step blink on a NON-artifact card. EXCLUDED, with reasons: Thassa's end-step
+// blink (Gods carries Thassa), Panharmonicon's enter_trigger_doubler_types and any artifact end-step blinker
+// (Conjurer's Closet) -- colourless staples; Reflector Mage (a W/U tempo creature Spirits or any Azorius list may
+// add); Acidic Slime (Prevent Damage); Thragtusk's LTB token (Beasts); the walls' etb_self_draw (Walls); the fetch /
+// shock / bounce lands and Spara's Headquarters.
+// =============================================================================================
+class FlickerProvider : public AntiLifegainProvider
+{
+public:
+    CertStance Certificate() const override
+    { return { CertState::NotAssessed,
+               "NOT ASSESSED. A sound winless-turn bound must price every attacker that can still swing (a blinked "
+               "creature returns summoning sick; Venser's -1 makes the team unblockable), Thragtusk's 3/3 on every "
+               "exile, Soulherder's counters per creature exiled, Aether Channeler's Bird under Panharmonicon, and "
+               "the mana a turn can make (Birds, the bounce lands) before claiming no line wins." }; }
+    const char* Name() const override { return "Flicker"; }
+};
+
 // KEEP MANA (mono-G / Simic-splash mana-retention ramp; onboarding 2026-12-03, docs/design/analysis-Keep Mana.md).
 // An EMPTY derivation of DeckProvider: every judgement hook is Generic's, byte-for-byte. Before its own routing the
 // list rode AntiLifegainProvider by accident (Misty Rainforest's fetch_land_types / Nature's Lore's land search set

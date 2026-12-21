@@ -415,6 +415,10 @@ TEST_CASE("Pirates routing: every deck in decks/ resolves exactly as before, Pir
         // tutor_count_from_graveyard / destroy_opp_creatures_planeswalkers / a Swamp land_tap_bonus (without it the
         // list would ride HydrasProvider); its folder became "profiled" when the Stage 4 profile landed (2975dfff9).
         {"Shades", "Shades"},
+        // Flicker (Stage 4a, 2026-12-21): FlickerProvider (an empty derivation of AntiLifegainProvider, the provider it
+        // rode by accident via Windswept Heath / Misty Rainforest's fetch_land_types), routed above `anti` on
+        // Soulherder / Aether Channeler / Venser / Teleportation Circle params.
+        {"Flicker", "Flicker"},
     };
 
     namespace fs = std::filesystem;

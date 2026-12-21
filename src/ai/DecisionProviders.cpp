@@ -31773,6 +31773,7 @@ namespace
     const DonateProvider         g_donate;
     const BuybackProvider        g_buyback;
     const ShadesProvider         g_shades;
+    const FlickerProvider        g_flicker;
 }
 
 // Buyback's card names, interned ONCE per site (perf part 3, 2026-12-13): InternedName("literal") interns through the
@@ -37886,6 +37887,14 @@ const DecisionProvider& DetectDecisionProvider(const Decklist& deck)
     // the walls' etb_self_draw (Ice-Fang Coatl / Silvergill Adept carry it), Jaddi's landfall_lifegain (Courser),
     // Spara's Headquarters (a triome), the fetch / shock / fast lands.
     bool walls = false;
+    // FLICKER (Stage 4a, 2026-12-21). MUST return ABOVE `anti` (Windswept Heath / Misty Rainforest's fetch_land_types set
+    // it alone; the deck rode AntiLifegainProvider by accident until then). Signature = OR of params carried by no other
+    // card, from FOUR different cards: Soulherder's creature_exiled_self_counters, Aether Channeler's etb_choose_one,
+    // Venser, the Sojourner's blink_own_permanent_until_end_step loyalty ability, Teleportation Circle's
+    // artifact-or-creature end-step blink on a NON-artifact card. EXCLUDED, with reasons: see FlickerProvider
+    // (DecisionProviders.h) -- Thassa (Gods), Panharmonicon / Conjurer's Closet (colourless staples), Reflector Mage,
+    // Acidic Slime (Prevent Damage), Thragtusk (Beasts), the walls (Walls).
+    bool flicker = false;
     // KEEP MANA (onboarding 2026-12-03). MUST return ABOVE `anti` (Misty Rainforest's fetch_land_types, Nature's Lore's
     // land search) and `goblin` (Eye of Ugin's reduces_spell_subtype -- a LAND carrier is excluded from that term now,
     // but the deck must not depend on it). Signature = OR of params carried by no other card, from FOUR different
@@ -37965,6 +37974,11 @@ const DecisionProvider& DetectDecisionProvider(const Decklist& deck)
         { enchanted_evening = true; }
         if (p.defender_attack_grant_cost.has_value() || p.defenders_can_attack || p.mana_per_creature_keyword >= 0)
         { walls = true; }
+        if (p.creature_exiled_self_counters > 0 || p.etb_choose_one
+            || (p.endstep_blink_target == 2 && !def->card.HasType(CardType::Artifact)))
+        { flicker = true; }
+        for (const CardParams::LoyaltyAbilityParam& ab : p.loyalty_abilities)
+        { if (ab.effect == "blink_own_permanent_until_end_step") { flicker = true; } }
         if (p.retains_unspent_green_mana || p.end_step_untap_lands || p.each_upkeep_untap_all
             || p.reduces_spell_subtype_colorless_only)
         { keep_mana = true; }
@@ -38652,6 +38666,8 @@ const DecisionProvider& DetectDecisionProvider(const Decklist& deck)
     if (keep_mana)     { return g_keep_mana; }
     if (coin_flip)     { return g_coin_flip; }
     if (walls)         { return g_walls; }
+    // Flicker: FIRST -- its signature is carried by no other deck (see the flag); it must beat `anti` (the fetchlands).
+    if (flicker)       { return g_flicker; }
     // Clerics: FIRST -- its signature is carried by no other deck, so the position is free, and it must beat
     // `soldiers` (Glowrider) and `critter` (Voice of the Blessed / Heliod), which the full list sets.
     if (clerics) { return g_clerics; }
