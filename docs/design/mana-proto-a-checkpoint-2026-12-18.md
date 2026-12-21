@@ -300,3 +300,11 @@ USER ruling 18 Dec: split the rollouts (`MTG_AUG_SPLIT_PLAYOUT=1`); the candidat
     d0 breakpoint phases held back (Breaching fixture T7 vs T6). d0 lever ON 643 slower / 636 faster; 54 new END-FLOAT
     findings in unmoved d0 games (jumbo 48) not yet root-caused; mazesend d0 +86 turns. Estimate ~10-15 days.
     Successor: jumbo floats, mazesend d0, d0 breakpoint phases.
+27. **Step 3 report 6** (`3812b9b45`, `15b3ab5af`, `logs/one-applier/step3-report-6.md`). Applier-introduced payment
+    findings in unmoved games: 0, searched AND d0 (the 54 d0 END-FLOATs were the oracle measuring per TakeTurn call
+    while the executor plays some d0 phases in two calls; now measured per phase). Searched lever ON: 486 moved, 0
+    slower, 4 faster, 0 unexplained. Breaching fixture T6 both ways. mazesend d0 +86 -> +16. d0 breakpoint inline mode
+    built but parked OFF (`MTG_ONE_APPLIER_D0_BP`): +98 net / 417 wins lost vs +15 / 175 on the executor (executor's
+    second pass after a mid-turn draw not mirrored). d0 vs GT: net +20 turns. Estimate ~10-15 days. Next agent:
+    searched leftovers (rec-miss 5, pinned 3, cont 1, bp+entry2 23), the cycling ports, then the d0 second-pass
+    replacement with d0 breakpoints.
