@@ -69,6 +69,8 @@ public:
     // Focused lockstep hook: run the real phase primitives through the next
     // first-main trigger, stopping before the AI chooses a spell to cast.
     bool AdvanceToFirstMainForTest(GameState& state);
+    // The beginning of the end step alone (EndStepBody): the fixed resolver, or the human one when a person plays.
+    void EndStepForTest(GameState& state) { EndStepBody(state); }
 
     friend struct MtgTestSeam;   // tests reach ResolveStack / EndStep (test/unit/mtg_test_seam.h)
 private:

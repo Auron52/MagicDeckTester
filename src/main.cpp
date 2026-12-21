@@ -5304,16 +5304,17 @@ static void WriteDigDecisionJson(std::ostream& os, const GameState& s, const std
     }
     else if (source.find("(end-step trigger order)") != std::string::npos)
     {
-        // Flicker items 10/15 (SpellEffects.h PerformEndStepTriggersHuman): our beginning-of-end-step triggers -- Venser,
-        // the Sojourner's delayed returns and the end-step blinks (Teleportation Circle, Soulherder, Thassa) whose
-        // targets were already chosen -- go on the stack together (CR 603.3b). examined = one entry per still-unplaced
-        // trigger (the returning card, or the blink's source; `label` says which); asked repeatedly UP FRONT, before any
-        // of them resolves. Mandatory.
-        d.Note("order the end-step triggers: reply the examined index of the trigger that resolves NEXT (a Venser "
-               "return, or a blink of the target you already chose -- a blink whose target is gone or was already "
-               "blinked by then does nothing). You are asked again until one is left. Nothing has resolved yet. "
-               "-1 = the AI's order for the rest (returns first, then the blinks in battlefield order). Default = the "
-               "AI's order.");
+        // Every beginning-of-end-step trigger the player controls (core/EndStepHuman.h PerformEndStepHuman; Flicker
+        // items 10/15, generalised 2026-12-20): blinks, Venser's returns, self-sacrifices, unearth, delayed sacrifices /
+        // returns, Berserk, tokens, Pyrohemia, Manabond, Abiding Grace, Reaper, Sire, Reclamation go on the stack together
+        // (CR 603.3b), every target and mode already chosen. examined = one entry per still-unplaced trigger (its source
+        // or the card it moves; `label` says what it does); asked repeatedly UP FRONT, before any resolves. Mandatory.
+        d.Note("order the end-step triggers: reply the examined index of the trigger that resolves NEXT (each label says "
+               "what it does; every target was chosen already). A trigger whose target is gone, or left the battlefield "
+               "and came back as a new object, does nothing; an 'if' condition (Pyrohemia's 'no creatures', Ocelot "
+               "Pride's 'gained life') is checked again as it resolves. You are asked again until the rest are "
+               "interchangeable. Nothing has resolved yet. -1 = the AI's order for the rest (the engine's fixed end-step "
+               "order). Default = the AI's order.");
     }
     else if (source.find("(reflection order)") != std::string::npos)
     {

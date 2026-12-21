@@ -2,6 +2,7 @@
 #include "OpponentDeck.h"
 #include "EffectHandler.h"
 #include "SpellEffects.h"
+#include "EndStepHuman.h"     // PerformEndStepHuman: a person orders the end-step triggers (CR 603.3b)
 #include "FreeTurns.h"         // MTG_FREE_TURNS: the end-of-opponent-turn lock check (lockstep twin in TurnSolver)
 #include "../ai/AIEngine.h"
 #include "../ai/Combat.h"
@@ -1668,6 +1669,17 @@ void GameEngine::EndStepBody(GameState& state)
     // TurnSolver::SimulateEndAndStartNextTurn). A lethal one is a win THIS turn: PlayOutFrom reads
     // CheckWinCondition right after RunTurn, before the counter advances. No-op without a ping dork.
     PingDorkEndSweep(state, state.active_player_index);
+    // A HUMAN (viewer / claude-play) puts every beginning-of-end-step trigger they control on the stack with its
+    // targets and modes, ORDERS them (CR 603.3b) and resolves them with the intervening-if and target re-checks
+    // (EndStepHuman.h). The fixed sequence below is the AI's order of that prompt; the search never takes this branch
+    // (g_play_flicker_chooser is null in every search scope), so autonomous play is unchanged.
+    if (EndStepHumanOrders())
+    {
+        PerformEndStepHuman(state, grace_snapshot, blink_snapshot, morbid_triggers, m_logger);
+        LegendRuleSbaCheckpoint(state);
+        ResolveStack(state);
+        return;
+    }
     // Our coin trigger can resolve before our delayed sacrifice/exile triggers.
     // That order preserves a marked Bronze-Blooded put through Athreos's return.
     PerformAthreosCoinEndStep(state, state.active_player_index);
@@ -1677,13 +1689,7 @@ void GameEngine::EndStepBody(GameState& state)
     // deck that never sets the flag.
     for (int i = static_cast<int>(state.battlefield.size()) - 1; i >= 0; --i)
     {
-        if (state.battlefield[i].exile_at_end)
-        {
-            const Permanent leaving = state.battlefield[i];
-            state.exile.push_back(RevealedCard(leaving.card));
-            state.battlefield.erase(state.battlefield.begin() + i);
-            ResolveAthreosExile(state, leaving); NoteCreatureExiledFromBattlefield(state, leaving);
-        }
+        if (state.battlefield[i].exile_at_end) { ExileEndStepTokenAt(state, i); }
     }
     // Unearth's "exile it at the beginning of the next end step" (Permanent::unearthed). Lockstep twin
     // at the same position in TurnSolver::SimulateEndAndStartNextTurn; no-op without the bit.

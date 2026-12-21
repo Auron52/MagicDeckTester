@@ -1523,6 +1523,11 @@ inline void ReturnChampionedCard(GameState& state, const Card& left);
 // recorded here. Empty for every deck without a champion.
 inline thread_local bool             g_end_step_window = false;
 inline thread_local std::vector<int> g_end_step_late_entrants;
+// THE HUMAN END STEP's "left the battlefield" record (EndStepHuman.h, PerformEndStepHuman): while a person's
+// beginning-of-end-step triggers resolve, every object that leaves the battlefield is noted here (m_number), so a
+// trigger whose target or tracked object left -- even if a card with that number came back as a NEW object (a blink,
+// CR 400.7) -- does nothing (CR 608.2b / 603.7c). Null outside that one human-only scope (one pointer test here).
+inline thread_local std::vector<int>* t_endstep_left_objects = nullptr;
 inline void ResolveEtbDestroyNonbasicLandOptional(GameState& state, int controller, const std::string& pin,
                                                   const std::string& src_name);
 // The lethal-damage SBA's toughness (CR 704.5g) -- see the definition for why it is shared.
@@ -8351,6 +8356,23 @@ inline void FireXenagosCombat(GameState& state, int controller, bool live = true
     }
 }
 
+// Athreos, Shroud-Veiler's end-step trigger resolving on `target`: a coin counter, and the mark its dies / exile
+// return reads. Shared by PerformAthreosCoinEndStep and the human end step (EndStepHuman.h).
+inline void PutAthreosCoinOn(GameState& state, Permanent& target)
+{
+    target.counters.Add(Counter{Counter::Type::Coin, 1});
+    const int id = target.card.m_number;
+    if (std::find(state.athreos_coin_ids.begin(), state.athreos_coin_ids.end(), id)
+        == state.athreos_coin_ids.end()) { state.athreos_coin_ids.push_back(id); }
+}
+// A legal target for Athreos's "another target creature" (the source excluded): shroud, and an opponent's hexproof.
+inline bool AthreosCoinTargetLegal(const GameState& state, const Permanent& target, int controller, int source_num)
+{
+    return !(target.card.m_number == source_num
+             || !(target.card.IsCreature() || target.is_animated)
+             || CreatureHasShroud(target, state)
+             || (target.controller_index != controller && target.card.HasKeyword(Keyword::Hexproof)));
+}
 inline void PerformAthreosCoinEndStep(GameState& state, int controller)
 {
     const int pin = state.scripted_athreos_coin;
@@ -8364,11 +8386,7 @@ inline void PerformAthreosCoinEndStep(GameState& state, int controller)
         for (int j = 0; j < static_cast<int>(state.battlefield.size()); ++j)
         {
             const Permanent& target = state.battlefield[static_cast<std::size_t>(j)];
-            if (target.card.m_number == source.card.m_number
-                || !(target.card.IsCreature() || target.is_animated)
-                || CreatureHasShroud(target, state)
-                || (target.controller_index != controller && target.card.HasKeyword(Keyword::Hexproof)))
-            { continue; }
+            if (!AthreosCoinTargetLegal(state, target, controller, source.card.m_number)) { continue; }
             legal.push_back(j);
         }
         if (legal.empty()) { continue; }
@@ -8381,11 +8399,7 @@ inline void PerformAthreosCoinEndStep(GameState& state, int controller)
                 std::min(rank, static_cast<int>(legal.size()) - 1));
             if (chosen >= 0 && chosen < static_cast<int>(legal.size())) { pick = legal[chosen]; }
         }
-        Permanent& target = state.battlefield[static_cast<std::size_t>(pick)];
-        target.counters.Add(Counter{Counter::Type::Coin, 1});
-        const int id = target.card.m_number;
-        if (std::find(state.athreos_coin_ids.begin(), state.athreos_coin_ids.end(), id)
-            == state.athreos_coin_ids.end()) { state.athreos_coin_ids.push_back(id); }
+        PutAthreosCoinOn(state, state.battlefield[static_cast<std::size_t>(pick)]);
     }
 }
 
@@ -13287,6 +13301,52 @@ inline int EndStepTokenCount(const CardParams& pp, const GameState& state, int c
     return pp.endstep_lifegain_tokens;
 }
 
+// ONE end-step token trigger (Ocelot Pride's family): the intervening-if against `gained_this_turn`, then the
+// tokens. Shared by PerformEndStepLifegainTokens (the snapshot) and the human end step (the re-check, CR 603.4).
+inline void ResolveEndStepTokenTrigger(GameState& state, const CardDefinition* d, int gained_this_turn)
+{
+    const int active = state.active_player_index;
+    const CardParams& pp = d->params;
+    // Per-card threshold: default 1 reproduces the historical behaviour exactly.
+    // endstep_tokens_unconditional drops the intervening-if outright (Brightcap Badger, whose
+    // trigger reads no condition at all). It cannot be expressed as threshold 0 -- the max()
+    // below clamps that to 1 -- so it is a separate flag, false for every pre-existing card.
+    if (!pp.endstep_tokens_unconditional
+        && gained_this_turn < std::max(1, pp.endstep_lifegain_threshold)) { return; }
+    // SNAPSHOT the count before anything is created, for the same CR 603.4 reason the
+    // intervening-if is snapshotted: the tokens this trigger makes are not cards, so they
+    // cannot raise a descend count -- but reading it once keeps that a property of the code
+    // rather than of the token's type, and it is one call instead of N.
+    const int n_tokens = EndStepTokenCount(pp, state, active);
+    for (int i = 0; i < n_tokens; ++i)
+    {
+        // Enters through the universal cascade: in a lifegain deck each Cat is a creature
+        // ENTERING, i.e. a Soul Warden / Soul's Attendant / Auriok Champion / Daxos trigger
+        // apiece -- which is more life gained, which is a counter on every Pridemate and Voice
+        // and a team pump from every Archangel of Thune.
+        CreateToken(state, active, pp.endstep_token_power, pp.endstep_token_toughness,
+                    pp.endstep_token_subtypes, pp.endstep_token_color,
+                    pp.endstep_token_keywords);
+    }
+    if (!pp.endstep_token_ascend_copy || !state.players[active].has_city_blessing) { return; }
+    // "Then if you have the city's blessing, for each token you control that entered this turn,
+    // create a token that's a copy of it." Read ON RESOLUTION, so the set INCLUDES the token
+    // just created above and any other token that entered this turn (an Ajani, Strength of the
+    // Pride -2 Pridemate, an earlier Ocelot Pride trigger's output). SNAPSHOT the source cards
+    // before creating anything: the copies are created simultaneously as one resolution, so
+    // they must not feed back into the set being iterated -- and push_back would invalidate the
+    // iteration regardless.
+    std::vector<Card> sources;
+    for (const Permanent& q : state.battlefield)
+    {
+        if (q.controller_index == active && q.is_token && q.entered_this_turn)
+        { sources.push_back(q.card); }
+    }
+    // A copy of a NAMED token (the Ajani Pridemate token) re-resolves the real definition, so
+    // its own "whenever you gain life" trigger stays live on the copy.
+    for (const Card& c : sources) { CreateTokenCopyOfCard(state, active, c); }
+}
+
 // Param-gated early-out -> byte-identical for every deck without such a card.
 inline void PerformEndStepLifegainTokens(GameState& state)
 {
@@ -13334,48 +13394,7 @@ inline void PerformEndStepLifegainTokens(GameState& state)
     // here; the SNAPSHOT property this paragraph is about is unaffected, and is in fact stronger for
     // being taken earlier: still one read, still before anything is created.)
 
-    for (const CardDefinition* d : triggers)
-    {
-        const CardParams& pp = d->params;
-        // Per-card threshold: default 1 reproduces the historical behaviour exactly.
-        // endstep_tokens_unconditional drops the intervening-if outright (Brightcap Badger, whose
-        // trigger reads no condition at all). It cannot be expressed as threshold 0 -- the max()
-        // below clamps that to 1 -- so it is a separate flag, false for every pre-existing card.
-        if (!pp.endstep_tokens_unconditional
-            && gained_this_turn < std::max(1, pp.endstep_lifegain_threshold)) { continue; }
-        // SNAPSHOT the count before anything is created, for the same CR 603.4 reason the
-        // intervening-if is snapshotted: the tokens this trigger makes are not cards, so they
-        // cannot raise a descend count -- but reading it once keeps that a property of the code
-        // rather than of the token's type, and it is one call instead of N.
-        const int n_tokens = EndStepTokenCount(pp, state, active);
-        for (int i = 0; i < n_tokens; ++i)
-        {
-            // Enters through the universal cascade: in a lifegain deck each Cat is a creature
-            // ENTERING, i.e. a Soul Warden / Soul's Attendant / Auriok Champion / Daxos trigger
-            // apiece -- which is more life gained, which is a counter on every Pridemate and Voice
-            // and a team pump from every Archangel of Thune.
-            CreateToken(state, active, pp.endstep_token_power, pp.endstep_token_toughness,
-                        pp.endstep_token_subtypes, pp.endstep_token_color,
-                        pp.endstep_token_keywords);
-        }
-        if (!pp.endstep_token_ascend_copy || !state.players[active].has_city_blessing) { continue; }
-        // "Then if you have the city's blessing, for each token you control that entered this turn,
-        // create a token that's a copy of it." Read ON RESOLUTION, so the set INCLUDES the token
-        // just created above and any other token that entered this turn (an Ajani, Strength of the
-        // Pride -2 Pridemate, an earlier Ocelot Pride trigger's output). SNAPSHOT the source cards
-        // before creating anything: the copies are created simultaneously as one resolution, so
-        // they must not feed back into the set being iterated -- and push_back would invalidate the
-        // iteration regardless.
-        std::vector<Card> sources;
-        for (const Permanent& q : state.battlefield)
-        {
-            if (q.controller_index == active && q.is_token && q.entered_this_turn)
-            { sources.push_back(q.card); }
-        }
-        // A copy of a NAMED token (the Ajani Pridemate token) re-resolves the real definition, so
-        // its own "whenever you gain life" trigger stays live on the copy.
-        for (const Card& c : sources) { CreateTokenCopyOfCard(state, active, c); }
-    }
+    for (const CardDefinition* d : triggers) { ResolveEndStepTokenTrigger(state, d, gained_this_turn); }
 }
 
 // Pyrohemia: "At the beginning of the end step, if no creatures are on the battlefield, sacrifice
@@ -13387,6 +13406,7 @@ inline void PerformEndStepLifegainTokens(GameState& state)
 // GameEngine::EndStep (executor) and TurnSolver::SimulateEndAndStartNextTurn (rollout), beside
 // PerformEndStepLifegainTokens. Cost for every other deck: one IsCreature bitmask walk that returns
 // at the first creature, and a param scan only on a creature-less board.
+inline void SacrificeNoCreatureSourceAt(GameState& state, int i);   // below
 inline void PerformEndStepNoCreatureSacrifice(GameState& state)
 {
     for (const Permanent& q : state.battlefield) { if (q.card.IsCreature()) { return; } }
@@ -13396,6 +13416,14 @@ inline void PerformEndStepNoCreatureSacrifice(GameState& state)
         if (q.def_absent) { continue; }
         const CardDefinition* d = CardDatabase::Instance().LookupCached(q.card);
         if (d == nullptr || !d->params.endstep_sac_if_no_creatures) { continue; }
+        SacrificeNoCreatureSourceAt(state, i);
+    }
+}
+// ONE Pyrohemia-style "sacrifice this" resolving (shared by the sweep above and the human end step, EndStepHuman.h).
+inline void SacrificeNoCreatureSourceAt(GameState& state, int i)
+{
+    {
+        const Permanent& q = state.battlefield[static_cast<std::size_t>(i)];
         const Card dead  = q.card;
         const int  owner = q.owner_index;
         const int  num   = dead.m_number;
@@ -18650,6 +18678,7 @@ inline void ReturnMerfolkChampion(GameState& state, int source_number)
 
 inline void FireLeavesBattlefieldTriggers(GameState& state, int controller, const Card& left)
 {
+    if (t_endstep_left_objects != nullptr) { t_endstep_left_objects->push_back(left.m_number); }   // human end step only
     const CardDefinition* d = CardDatabase::Instance().LookupCached(left);
     OnStaticLandDropSourceLeft(state, controller, d);   // Exploration / Fastbond: its drops end with it (step 4)
     if (d && d->params.champion_merfolk) { ReturnMerfolkChampion(state, left.m_number); }
@@ -23660,29 +23689,31 @@ inline void FireUnearthedLeaves(GameState& state, const std::vector<Permanent>& 
 // order for two simultaneous triggers; either order ends in exile because of the replacement. Unearth is
 // sorcery-speed, so "the next end step" is always this turn's. Re-found by m_number after each exile (an
 // LTB trigger may append or remove permanents). No-op (one bit test per permanent) for every other deck.
+// ONE unearth delayed trigger (`num` = the unearthed permanent): shared by the sweep below and the human end step.
+inline void ResolveEndStepUnearthExile(GameState& state, int num)
+{
+    for (int i = static_cast<int>(state.battlefield.size()) - 1; i >= 0; --i)
+    {
+        const Permanent& q = state.battlefield[static_cast<std::size_t>(i)];
+        if (q.card.m_number != num || !q.unearthed) { continue; }
+        if (g_play_event_sink && !g_tap_speculating)
+        {
+            EmitPlayEvent(state.turn_number, "trigger",
+                          "\xE2\x8F\xB3 " + q.card.m_name.str()
+                          + " -- exiled at the beginning of the end step (unearth)");
+        }
+        const Permanent leaving = RemoveUnearthedToExile(state, i);
+        UnearthedLeftBattlefield(state, leaving);
+        return;
+    }
+}
 inline void PerformEndStepUnearthExiles(GameState& state)
 {
     g_end_step_window = true;            // CR 603.2 -- see g_end_step_late_entrants
     g_end_step_late_entrants.clear();
     std::vector<int> due;
     for (const Permanent& p : state.battlefield) { if (p.unearthed) { due.push_back(p.card.m_number); } }
-    for (int num : due)
-    {
-        for (int i = static_cast<int>(state.battlefield.size()) - 1; i >= 0; --i)
-        {
-            const Permanent& q = state.battlefield[static_cast<std::size_t>(i)];
-            if (q.card.m_number != num || !q.unearthed) { continue; }
-            if (g_play_event_sink && !g_tap_speculating)
-            {
-                EmitPlayEvent(state.turn_number, "trigger",
-                              "\xE2\x8F\xB3 " + q.card.m_name.str()
-                              + " -- exiled at the beginning of the end step (unearth)");
-            }
-            const Permanent leaving = RemoveUnearthedToExile(state, i);
-            UnearthedLeftBattlefield(state, leaving);
-            break;
-        }
-    }
+    for (int num : due) { ResolveEndStepUnearthExile(state, num); }
 }
 
 // Sacrifice the permanent at battlefield index `idx`: to the graveyard, off the battlefield, then
@@ -24034,29 +24065,31 @@ inline bool PerformEvokePitchCost(GameState& state, int controller, const std::s
 // cascade may append or erase permanents. A body that already left the battlefield (it died in
 // combat, was bounced) is simply not found: the delayed trigger does nothing (CR 603.7c -- it tracks
 // that object only). No-op (one flag test per permanent) for every deck without the param.
+// ONE delayed sacrifice (shared by the sweep below and the human end step, EndStepHuman.h).
+inline void ResolveEndStepDelayedSacrifice(GameState& state, int num, int controller)
+{
+    for (int i = static_cast<int>(state.battlefield.size()) - 1; i >= 0; --i)
+    {
+        Permanent& q = state.battlefield[static_cast<std::size_t>(i)];
+        if (q.card.m_number != num || q.controller_index != controller || !q.sac_at_end_step)
+        { continue; }
+        if (g_play_event_sink && !g_tap_speculating)
+        {
+            EmitPlayEvent(state.turn_number, "trigger",
+                          "\xE2\x8F\xB3 " + q.card.m_name.str()
+                          + " -- sacrificed at the beginning of the end step (put onto the "
+                            "battlefield this turn)");
+        }
+        SacrificePermanentAt(state, controller, i);
+        return;
+    }
+}
 inline void PerformEndStepDelayedSacrifices(GameState& state)
 {
     std::vector<std::pair<int, int>> due;   // (m_number, controller)
     for (const Permanent& p : state.battlefield)
     { if (p.sac_at_end_step) { due.emplace_back(p.card.m_number, p.controller_index); } }
-    for (const std::pair<int, int>& d : due)
-    {
-        for (int i = static_cast<int>(state.battlefield.size()) - 1; i >= 0; --i)
-        {
-            Permanent& q = state.battlefield[static_cast<std::size_t>(i)];
-            if (q.card.m_number != d.first || q.controller_index != d.second || !q.sac_at_end_step)
-            { continue; }
-            if (g_play_event_sink && !g_tap_speculating)
-            {
-                EmitPlayEvent(state.turn_number, "trigger",
-                              "\xE2\x8F\xB3 " + q.card.m_name.str()
-                              + " -- sacrificed at the beginning of the end step (put onto the "
-                                "battlefield this turn)");
-            }
-            SacrificePermanentAt(state, d.second, i);
-            break;
-        }
-    }
+    for (const std::pair<int, int>& d : due) { ResolveEndStepDelayedSacrifice(state, d.first, d.second); }
 }
 
 // Ilharg, the Raze-Boar's delayed trigger (Permanent::return_at_end_step, Boars I5a): "Return that creature to
@@ -24067,12 +24100,10 @@ inline void PerformEndStepDelayedSacrifices(GameState& state)
 // delayed trigger does nothing (CR 603.7c -- it tracks that object only). Attachments fall off (CR 301.5c);
 // counters and until-end-of-turn effects die with the object (CR 400.7). No-op (one bit test per permanent) for
 // every deck without the param.
-inline void PerformEndStepDelayedReturns(GameState& state)
+// ONE delayed return to hand (shared by the sweep below and the human end step, EndStepHuman.h).
+inline void ResolveEndStepDelayedReturn(GameState& state, int d_num, int d_ctrl)
 {
-    std::vector<std::pair<int, int>> due;   // (m_number, controller)
-    for (const Permanent& p : state.battlefield)
-    { if (p.return_at_end_step) { due.emplace_back(p.card.m_number, p.controller_index); } }
-    for (const std::pair<int, int>& d : due)
+    const std::pair<int, int> d{ d_num, d_ctrl };
     {
         for (int i = static_cast<int>(state.battlefield.size()) - 1; i >= 0; --i)
         {
@@ -24109,6 +24140,13 @@ inline void PerformEndStepDelayedReturns(GameState& state)
         }
     }
 }
+inline void PerformEndStepDelayedReturns(GameState& state)
+{
+    std::vector<std::pair<int, int>> due;   // (m_number, controller)
+    for (const Permanent& p : state.battlefield)
+    { if (p.return_at_end_step) { due.emplace_back(p.card.m_number, p.controller_index); } }
+    for (const std::pair<int, int>& d : due) { ResolveEndStepDelayedReturn(state, d.first, d.second); }
+}
 
 // Berserk's delayed trigger (CardParams::trick_destroy_at_end_if_attacked -> Permanent::
 // destroy_at_end_if_attacked): "At the beginning of the next end step, destroy that creature if it
@@ -24120,6 +24158,7 @@ inline void PerformEndStepDelayedReturns(GameState& state)
 // nothing; the bit is cleared so it cannot outlive the turn). A body that already left the battlefield
 // is simply not found (CR 603.7c -- that object only). No-op (one flag test per permanent) for every
 // deck without the param.
+inline void ResolveEndStepAttackedDestroy(GameState& state, int d_num, int d_ctrl);   // below
 inline void DestroyAttackedAtEndStep(GameState& state)
 {
     std::vector<std::pair<int, int>> due;   // (m_number, controller)
@@ -24130,7 +24169,12 @@ inline void DestroyAttackedAtEndStep(GameState& state)
         if (p.AttacksThisTurn() > 0 && !p.HasKeyword(Keyword::Indestructible))
         { due.emplace_back(p.card.m_number, p.controller_index); }
     }
-    for (const std::pair<int, int>& d : due)
+    for (const std::pair<int, int>& d : due) { ResolveEndStepAttackedDestroy(state, d.first, d.second); }
+}
+// ONE Berserk destroy, the condition already met (shared by the sweep above and the human end step, EndStepHuman.h).
+inline void ResolveEndStepAttackedDestroy(GameState& state, int d_num, int d_ctrl)
+{
+    const std::pair<int, int> d{ d_num, d_ctrl };
     {
         for (int i = static_cast<int>(state.battlefield.size()) - 1; i >= 0; --i)
         {
@@ -24170,6 +24214,7 @@ inline void DestroyAttackedAtEndStep(GameState& state)
 // FACE-DOWN Firecat (the vanilla face, CR 708.2) is not sacrificed: the ability does not exist when the
 // end step begins (CR 603.2) -- which is what makes a flip at the opponent's end step (after it began)
 // survive into our turn. Gated on the deck constant GameState::deck_has_endstep_self_sac.
+inline void ResolveEndStepSelfSacrifice(GameState& state, int num, int controller);   // below
 inline void PerformEndStepSelfSacrifices(GameState& state)
 {
     // A card that RETURNED during this end step's earlier sweeps (a champion's exile coming back) is a
@@ -24186,21 +24231,23 @@ inline void PerformEndStepSelfSacrifices(GameState& state)
         if (d != nullptr && d->params.endstep_sacrifice_self)
         { due.emplace_back(p.card.m_number, p.controller_index); }
     }
-    for (const std::pair<int, int>& d : due)
+    for (const std::pair<int, int>& d : due) { ResolveEndStepSelfSacrifice(state, d.first, d.second); }
+}
+// ONE "sacrifice this creature" end-step trigger (shared by the sweep above and the human end step).
+inline void ResolveEndStepSelfSacrifice(GameState& state, int num, int controller)
+{
+    for (int i = static_cast<int>(state.battlefield.size()) - 1; i >= 0; --i)
     {
-        for (int i = static_cast<int>(state.battlefield.size()) - 1; i >= 0; --i)
+        const Permanent& q = state.battlefield[static_cast<std::size_t>(i)];
+        if (q.card.m_number != num || q.controller_index != controller) { continue; }
+        if (g_play_event_sink && !g_tap_speculating)
         {
-            const Permanent& q = state.battlefield[static_cast<std::size_t>(i)];
-            if (q.card.m_number != d.first || q.controller_index != d.second) { continue; }
-            if (g_play_event_sink && !g_tap_speculating)
-            {
-                EmitPlayEvent(state.turn_number, "trigger",
-                              "\xE2\x8F\xB3 " + q.card.m_name.str()
-                              + " -- sacrificed at the beginning of the end step (its own trigger)");
-            }
-            SacrificePermanentAt(state, d.second, i);
-            break;
+            EmitPlayEvent(state.turn_number, "trigger",
+                          "\xE2\x8F\xB3 " + q.card.m_name.str()
+                          + " -- sacrificed at the beginning of the end step (its own trigger)");
         }
+        SacrificePermanentAt(state, controller, i);
+        return;
     }
 }
 
@@ -42953,165 +43000,12 @@ inline bool EndStepBlinkDrawTwin(const GameState& s, const std::vector<int>& opt
     }
     return false;
 }
-// ---- THE END STEP FOR A HUMAN (Flicker items 13 and 10/15, USER 2026-12-20) ------------------------------------------
-// The autonomous resolver below fixes the order (Venser's returns first, then the blinks in battlefield order) and
-// reads each blink's target from the searched per-ordinal pin; every ORDERED outcome is reachable through those ranks,
-// so the search is complete without an order axis. A person plays the step as the rules run it:
-//   1. TARGETS AS THE TRIGGERS GO ON THE STACK (CR 603.3d): every blink trigger's target (or "none": "up to one" /
-//      "you may") is asked first, one prompt per trigger in battlefield order, each over the trigger's full legal set
-//      from the board at the beginning of the step -- before ANY of them resolves, and before any Venser return, so
-//      no choice can see an earlier blink's result (a Wall's draw). Default = the AI's pick (the pin's rank,
-//      sequentially, the human's earlier picks counted as taken).
-//   2. THE ORDER (CR 603.3b): when two or more of these triggers will do something (Venser's delayed returns and the
-//      blinks with a target), the `dig` prompt "End step triggers (end-step trigger order)" asks which resolves NEXT,
-//      repeatedly, until one is left (the damage-trigger order's shape); -1 = the AI's order for the rest (returns
-//      first, then the blinks in battlefield order).
-//   3. RESOLUTION in that order. A blink whose target is gone, or is a NEW object (blinked by an earlier trigger this
-//      step, CR 400.7), or no longer matches, does nothing (CR 608.2b).
-// The Venser draw-twin marks and the end-step draw-twin fold are search folds and are not applied here (the human
-// is asked the returning Channeler's modes in full). Reached only with g_play_flicker_chooser set, which RevealLogPause
-// nulls in every search scope, so the autonomous search and every rollout are unchanged.
+// THE END STEP FOR A HUMAN is EndStepHuman.h (PerformEndStepHuman): every beginning-of-end-step trigger the person
+// controls, this resolver's blinks and Venser's returns among them, collected as one trigger item each, targets asked
+// as they go on the stack (CR 603.3d), then the ORDER (CR 603.3b, the `dig` prompt tagged below), then resolution with
+// intervening-if and target re-checks. GameEngine::EndStepBody calls it INSTEAD of the fixed sequence (this function
+// included) whenever g_play_flicker_chooser is set; the search never does (the chooser is null in every search scope).
 inline constexpr const char* kEndStepOrderPromptTag = " (end-step trigger order)";
-inline void PerformEndStepTriggersHuman(GameState& state, const EndStepBlinkSnapshot& snap, std::int64_t pin,
-                                        EndStepChoiceCtx& ctx, bool blink_fixed)
-{
-    const int me = state.active_player_index;
-    constexpr int kNone = DecisionProvider::kEndStepBlinkDeclineOption;
-    // 1. Targets.
-    std::vector<int> target(snap.src.size(), kNone);
-    {
-        std::vector<int> taken;
-        std::vector<std::string> prior, keys;
-        for (std::size_t j = 0; j < snap.src.size(); ++j)
-        {
-            const std::vector<int> opts = EndStepBlinkOptions(state, snap, j, taken, &prior, &keys);
-            const bool past = j >= static_cast<std::size_t>(kEndStepBlinkMaxOrdinals);
-            const int k = EndStepBlinkRank(state, pin, past ? kEndStepPinSlots : static_cast<int>(j),
-                                           static_cast<int>(opts.size()), blink_fixed, past);
-            const int ai = opts[static_cast<std::size_t>(k)];
-            prior.push_back(std::string());   // a human pick: no order constraint on the later ordinals' defaults
-            const std::vector<int> legal = EndStepBlinkLegalNow(state, snap, j, std::vector<int>{});
-            int pick = kNone;
-            if (!legal.empty())
-            {
-                int heur = -1;
-                for (std::size_t li = 0; li < legal.size(); ++li)
-                { if (state.battlefield[static_cast<std::size_t>(legal[li])].card.m_number == ai) { heur = static_cast<int>(li); break; } }
-                const int c = (*g_play_flicker_chooser)(state, me, snap.name[j] + " (end step)", legal, heur);
-                if (c >= 0 && c < static_cast<int>(legal.size()))
-                { pick = state.battlefield[static_cast<std::size_t>(legal[static_cast<std::size_t>(c)])].card.m_number; }
-            }
-            target[j] = pick;
-            if (pick != kNone) { taken.push_back(pick); }
-        }
-    }
-    auto name_of = [&state](int num) -> std::string
-    {
-        for (const Permanent& q : state.battlefield) { if (q.card.m_number == num) { return q.card.m_name.str(); } }
-        return "#" + std::to_string(num);
-    };
-    std::vector<std::string> target_name(snap.src.size());
-    for (std::size_t j = 0; j < snap.src.size(); ++j)
-    { if (target[j] != kNone) { target_name[j] = name_of(target[j]); } }
-    // 2. The order. Items: Venser's returns (exile order), then the blinks with a target (battlefield order).
-    std::vector<GameState::EndStepReturn> due;
-    due.swap(state.exiled_until_end_step);
-    struct Item { bool ret; std::size_t i; };
-    std::vector<Item> items;
-    for (std::size_t i = 0; i < due.size(); ++i) { items.push_back(Item{ true, i }); }
-    for (std::size_t j = 0; j < snap.src.size(); ++j) { if (target[j] != kNone) { items.push_back(Item{ false, j }); } }
-    auto label_of = [&](const Item& it) -> std::string
-    {
-        return it.ret ? "Venser, the Sojourner: returns " + due[it.i].card.m_name.str()
-                      : snap.name[it.i] + ": exile and return " + target_name[it.i];
-    };
-    std::vector<Item> order;
-    {
-        std::vector<Item> left = items;
-        bool ask = g_play_dig_chooser != nullptr && left.size() > 1;
-        while (!left.empty())
-        {
-            std::size_t pick = 0;
-            if (ask && left.size() > 1)
-            {
-                std::vector<Card> examined;
-                std::vector<int> idx;
-                std::vector<std::string> labels;
-                for (std::size_t k = 0; k < left.size(); ++k)
-                {
-                    const Item& it = left[k];
-                    if (it.ret) { examined.push_back(due[it.i].card); }
-                    else
-                    {
-                        const CardDefinition* sd = CardDatabase::Instance().Lookup(snap.name[it.i]);
-                        Card c = sd != nullptr ? sd->card : Card{};
-                        c.m_number = snap.src[it.i];
-                        examined.push_back(c);
-                    }
-                    idx.push_back(static_cast<int>(k));
-                    labels.push_back(label_of(it));
-                }
-                const std::vector<std::string>* saved = dmgrx::t_viewer_dig_labels;
-                dmgrx::t_viewer_dig_labels = &labels;
-                const int got = (*g_play_dig_chooser)(state, me, std::string("End step triggers") + kEndStepOrderPromptTag,
-                                                      examined, idx, 0);
-                dmgrx::t_viewer_dig_labels = saved;
-                if (got >= 0 && got < static_cast<int>(left.size())) { pick = static_cast<std::size_t>(got); }
-                else { ask = false; }   // -1: the AI's order for the rest
-            }
-            order.push_back(left[pick]);
-            left.erase(left.begin() + static_cast<std::ptrdiff_t>(pick));
-        }
-    }
-    bool reordered = false;
-    for (std::size_t k = 0; k < order.size(); ++k)
-    { if (order[k].ret != items[k].ret || order[k].i != items[k].i) { reordered = true; break; } }
-    if (reordered && g_play_event_sink != nullptr)
-    {
-        std::string text = "\xE2\x9A\xA1 end-step trigger order:";
-        for (std::size_t k = 0; k < order.size(); ++k) { text += (k ? "; " : " ") + label_of(order[k]); }
-        EmitPlayEvent(state.turn_number, "trigger", text);
-    }
-    // 3. Resolution.
-    ctx.venser_twin_n = 0;
-    ctx.draw_twin     = 0;
-    std::vector<int> blinked;
-    for (const Item& it : order)
-    {
-        if (it.ret)
-        {
-            ResolveVenserEndStepReturn(state, due[it.i]);
-            DrainPendingEtbBounces(state);   // a returned permanent's recorded enter choices (Channeler)
-            continue;
-        }
-        const std::size_t j = it.i;
-        const int t = target[j];
-        const Permanent* q = nullptr;
-        for (const Permanent& p : state.battlefield) { if (p.card.m_number == t) { q = &p; break; } }
-        const bool is_new = std::find(blinked.begin(), blinked.end(), t) != blinked.end();
-        if (q == nullptr || is_new || !EndStepBlinkTargetLegal(state, *q, me, snap.src[j], snap.filter[j], snap.other[j]))
-        {
-            if (g_play_event_sink != nullptr)
-            {
-                EmitPlayEvent(state.turn_number, "trigger", snap.name[j] + " (end step): " + target_name[j]
-                              + (is_new ? " is a new object since an earlier blink" : " is no longer a legal target")
-                              + " -- the trigger does nothing");
-            }
-            continue;
-        }
-        if (g_play_event_sink != nullptr)
-        {
-            EmitPlayEvent(state.turn_number, "trigger", snap.name[j] + " (end step): exile and return " + target_name[j]);
-        }
-        ctx.cur_ordinal = static_cast<int>(j);
-        ApplyEndStepBlinkChoice(state, snap, j, t, blinked);
-    }
-    for (std::size_t j = 0; j < snap.src.size(); ++j)
-    {
-        if (target[j] == kNone && g_play_event_sink != nullptr && !snap.legal[j].empty())
-        { EmitPlayEvent(state.turn_number, "trigger", snap.name[j] + " (end step): no blink"); }
-    }
-}
 inline void PerformEndStepBlinks(GameState& state, const EndStepBlinkSnapshot& snap)
 {
     const std::int64_t pin = state.scripted_endstep_blink;
@@ -43125,12 +43019,6 @@ inline void PerformEndStepBlinks(GameState& state, const EndStepBlinkSnapshot& s
     t_endstep_choice_ctx = &ctx;
     struct CtxRestore { EndStepChoiceCtx* p; ~CtxRestore() { t_endstep_choice_ctx = p; } } ctx_restore{ prior_ctx };
     const bool blink_fixed = pin >= 0 && (pin & kEndStepBlinkFixed) != 0;
-    // A HUMAN (viewer / claude-play) chooses every target up front and orders the triggers (Flicker items 13, 10/15).
-    if (g_play_flicker_chooser != nullptr && !g_tap_speculating)
-    {
-        PerformEndStepTriggersHuman(state, snap, pin, ctx, blink_fixed);
-        return;
-    }
     // Venser's delayed returns resolve FIRST among the beginning-of-end-step triggers handled here. CR 603.3b lets the
     // controller order them; the order is FIXED (disclosed, PROVISIONAL): returns-first weakly dominates in this list
     // (a returned Panharmonicon doubles a later blink's ETB; a returned blinker's own trigger does not exist this step
@@ -65778,11 +65666,14 @@ inline bool ApplyHandPutSelf(GameState& state, int controller, int hand_index, c
 // fastland does not count its batch-mates); then the rest of the hand is discarded (part of the resolution); then
 // the enter triggers -- Gateway Plaza's pay-or-sacrifice, the land's own extras, landfall / Guild Summit's draw
 // (kept: drawn after the discard). No Amulet float (an end step).
-inline void PerformEndStepManabond(GameState& state)
+// `copies` >= 0 resolves exactly that many triggers (the human end step resolves ONE per call, EndStepHuman.h: the
+// trigger resolves even if its source left, CR 113.7a); -1 = one per Manabond we control (both worlds' end step).
+inline void PerformEndStepManabond(GameState& state, int copies = -1)
 {
     if (!state.deck_has_crossing_land_put) { return; }
     const int me = state.active_player_index;
-    const int n = CountControlledWithParam(state, me, [](const CardParams& p)
+    const int n = copies >= 0 ? copies
+                : CountControlledWithParam(state, me, [](const CardParams& p)
                                            { return p.endstep_may_dump_hand_lands_discard_hand; });
     int dumped = 0;
     for (int t = 0; t < n; ++t)
@@ -67271,6 +67162,7 @@ inline int SnapshotEndStepMorbidTriggers(const GameState& state)
 // approved 2026-11-03: "each end step" reduced to OUR end step -- the passive opponent takes no turn in
 // which anything can die.] Shared by GameEngine::EndStep and the rollout (lockstep). Consumes the pin's
 // low byte whatever happens.
+inline void MorbidDestroyAt(GameState& state, int me, const std::string& src, int bi);   // below
 inline void PerformEndStepMorbidDestroy(GameState& state, int n_triggers)
 {
     const int pin = state.scripted_demon_trigger;
@@ -67321,8 +67213,16 @@ inline void PerformEndStepMorbidDestroy(GameState& state, int n_triggers)
                 bi = legal[static_cast<std::size_t>((c >= 0 && c < static_cast<int>(legal.size())) ? c : heur)];
             }
         }
+        MorbidDestroyAt(state, me, src, bi);
+    }
+}
+// Reaper's destroy of the (legal) target at battlefield index `bi`: shared by the sweep above and the human end step
+// (EndStepHuman.h). Indestructible: targeted, not destroyed.
+inline void MorbidDestroyAt(GameState& state, int me, const std::string& src, int bi)
+{
+    {
         Permanent& q = state.battlefield[static_cast<std::size_t>(bi)];
-        if (q.HasKeyword(Keyword::Indestructible)) { continue; }   // targeted, not destroyed
+        if (q.HasKeyword(Keyword::Indestructible)) { return; }   // targeted, not destroyed
         const Card dead      = q.card;
         const int  dead_ctrl = q.controller_index;
         const int  dead_owner = q.owner_index;
@@ -67336,7 +67236,7 @@ inline void PerformEndStepMorbidDestroy(GameState& state, int n_triggers)
                           + (dead_ctrl == me ? std::string("your ") : std::string("the opponent's "))
                           + dead.m_name.str());
         }
-        if (UnearthExileInstead(state, static_cast<std::size_t>(bi), "destroyed")) { continue; }
+        if (UnearthExileInstead(state, static_cast<std::size_t>(bi), "destroyed")) { return; }
         state.players[q.owner_index].graveyard.push_back(RevealedCard(dead));
         state.battlefield.erase(state.battlefield.begin() + bi);
         for (Permanent& o : state.battlefield)
@@ -67389,15 +67289,20 @@ inline void PerformWheelDiscardHands(GameState& state, int controller)
 // lockstep) and at the opponent's NOTIONAL end step (RunTurnFrom / the rollout's opponent turn, after its
 // notional draw) -- the latter finds our hand empty in this pool (nothing puts a card into it between our
 // end step and our next draw), so it is faithful and inert.
-inline void PerformEndStepDiscardHands(GameState& state, int sire_controller)
+// `copies` >= 0: resolve exactly that many triggers (the human end step: one per call, EndStepHuman.h).
+inline void PerformEndStepDiscardHands(GameState& state, int sire_controller, int copies = -1)
 {
     if (!state.deck_has_demon_triggers) { return; }
     int n = 0;
-    for (const Permanent& p : state.battlefield)
+    if (copies >= 0) { n = copies; }
+    else
     {
-        if (p.controller_index != sire_controller || p.def_absent) { continue; }
-        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
-        if (d != nullptr && d->params.endstep_each_player_discards_hand) { ++n; }
+        for (const Permanent& p : state.battlefield)
+        {
+            if (p.controller_index != sire_controller || p.def_absent) { continue; }
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+            if (d != nullptr && d->params.endstep_each_player_discards_hand) { ++n; }
+        }
     }
     for (int j = 0; j < n; ++j)
     {

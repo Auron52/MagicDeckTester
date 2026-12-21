@@ -5438,11 +5438,13 @@ function digPanelHtml(d){
   // The ORDER of one damage event's simultaneous triggers ("(reflection order)" in the source; Stuffy Doll step 9f):
   // asked only where the order can change the outcome. One tile per still-unplaced trigger (its source: a reflector,
   // or a Guilty Conscience) -- pick which resolves NEXT; asked again until one is left. Nothing has resolved yet.
-  // The ORDER of our beginning-of-end-step triggers ("(end-step trigger order)"; Flicker items 10/15): Venser's delayed
-  // returns and the end-step blinks whose targets were chosen just before. One tile per still-unplaced trigger.
+  // The ORDER of our beginning-of-end-step triggers ("(end-step trigger order)"; Flicker items 10/15, every kind since
+  // 2026-12-20: core/EndStepHuman.h): blinks, Venser's returns, self-sacrifices, unearth, delayed sacrifices / returns,
+  // Berserk, tokens, Pyrohemia, Manabond, Abiding Grace, Reaper, Sire, Reclamation -- every target already chosen.
+  // One tile per still-unplaced trigger (its label says what it does).
   if (/\(end-step trigger order\)/.test(d.source||'')) {
     let h=`<h3>Order the end-step triggers</h3>`;
-    h+=`<div class="sub">These triggered together at the beginning of the end step (you already chose each blink's target). Choose which resolves <b>next</b>. A blink whose target is gone, or was blinked by an earlier trigger, does nothing. You are asked again until one is left. Nothing has resolved yet.</div>`;
+    h+=`<div class="sub">These triggered together at the beginning of the end step (you already chose every target). Choose which resolves <b>next</b>. A trigger whose target is gone, or left the battlefield and came back (a new object), does nothing; an "if" condition (Pyrohemia's "no creatures") is checked again as it resolves. You are asked again until the rest are interchangeable. Nothing has resolved yet.</div>`;
     h+=`<div class="tutgrid">`;
     (d.examined||[]).forEach(c=>{
       const def=c.index===d.heuristic_default;

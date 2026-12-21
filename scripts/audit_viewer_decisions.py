@@ -445,11 +445,10 @@ MANIFEST = {
     # Teleportation Circle / Soulherder / Thassa, Deep-Dwelling (Flicker 2026-12-18): the end-step blink target or
     # decline, asked by the SHARED resolver PerformEndStepBlinks (both end-step sites) through g_play_flicker_chooser
     # with every legal target, -1 = decline; the JSON carries optional:true so the GUI asks even with one target.
-    # Since 2026-12-20 (Flicker items 13, 10/15) every target is asked UP FRONT, then -- when two or more of these
-    # triggers and Venser's delayed returns will do something -- their ORDER as `dig` "(end-step trigger order)"
-    # (PerformEndStepTriggersHuman). That second prompt is state-gated (two live triggers at one end step): it is
-    # attributed to the card in expected_for_card and soft-gated in STATE_GATED_TYPES; coverage is the unit test
-    # test/unit/test_flicker_rules.cpp.
+    # Since 2026-12-20 (Flicker items 13, 10/15) every target is asked UP FRONT, then -- when two or more different
+    # beginning-of-end-step triggers will do something -- their ORDER as `dig` "(end-step trigger order)"
+    # (core/EndStepHuman.h, every kind: ENDSTEP_TRIGGER_PARAMS). That second prompt is state-gated: it is attributed in
+    # expected_for_card and soft-gated in STATE_GATED_TYPES; coverage is test/unit/test_endstep_human.cpp.
     "endstep_blink_target":  ("flicker",              truthy),
     "pyromancer_ascension": ("free_cast", truthy),  # quest counter and optional spell copy use the free-cast chooser
     "scepter_imprint_instant": ("free_cast", truthy),  # ETB imprint uses the free-cast chooser
@@ -2647,6 +2646,25 @@ RES_RE = re.compile(r"<<<CLAUDE_RESULT>>>")
 # ESCALATE note in the diff) and the life-gated activation exemption above, for a decision whose gate the
 # targeted seed-search cannot reach either: a forward driver can only cast cards, it cannot stock a
 # graveyard. Keep this list SHORT and every entry backed by a test that exercises the human chooser.
+# The params of a card that raises a beginning-of-end-step trigger its controller orders (core/EndStepHuman.h): the
+# blinkers, the self-sacrificers, unearth, the delayed sacrifice / return / destroy puts, Athreos's coin, the token
+# makers, Pyrohemia, Manabond, Abiding Grace, Reaper, Sire, Wilderness Reclamation. (Venser's +2 delayed return is
+# ordered too, but is not attributed: a loyalty-ability key would soft-gate every planeswalker's `dig`; the Venser list
+# holds the blinkers, which carry the attribution.)
+ENDSTEP_TRIGGER_PARAMS = (
+    "endstep_blink_target", "endstep_sacrifice_self", "unearth_cost", "tap_put_sac_at_end_step",
+    "attack_trigger_reanimate_sac_end_step", "attack_put_return_at_end_step", "trick_destroy_at_end_if_attacked",
+    "athreos_shroud", "endstep_lifegain_tokens", "endstep_tokens_equal_descend", "endstep_sac_if_no_creatures",
+    "endstep_may_dump_hand_lands_discard_hand", "endstep_modal_reanimate_mv", "endstep_morbid_destroy_target_creature",
+    "endstep_each_player_discards_hand", "end_step_untap_lands",
+)
+_ENDSTEP_ORDER_GATE = (
+    "The END-STEP TRIGGER ORDER prompt `dig` 'End step triggers (end-step trigger order)' (core/EndStepHuman.h, "
+    "PerformEndStepHuman) is asked only when two or more DIFFERENT beginning-of-end-step triggers the player controls "
+    "(kind, source and target; identical ones are interchangeable) will do something at one end step -- e.g. a "
+    "Hellspark Elemental unearthed (its unearth exile and its own sacrifice), Reaper beside Sire, two blinkers, a "
+    "blinker and Venser's return. Pinned per kind by test/unit/test_endstep_human.cpp ('each kind with every default = "
+    "the autonomous end step', 'Sire of Insanity and an end-step blink of Wall of Omens -- the order decides the hand').")
 STATE_GATED_TYPES = {
     ("retrace", "retrace_discard"):
         "Throes of Chaos asks WHICH land to discard only when cast from the graveyard with at least "
@@ -2688,12 +2706,9 @@ STATE_GATED_TYPES = {
     ("loyalty_abilities", "free_cast"): "Chandra's first +1 needs a payable nonland on top; deterministic paid/decline/unpayable fixtures cover the branches",
     ("loyalty_abilities", "target"): "Chandra -3 needs a creature and the emblem needs seven loyalty; dedicated unit fixtures exercise both target paths",
 
-    ("endstep_blink_target", "dig"):
-        "The end-step blinkers' (Teleportation Circle / Soulherder / Thassa) trigger ORDER prompt `dig` 'End step "
-        "triggers (end-step trigger order)' (PerformEndStepTriggersHuman) is asked only when two or more end-step "
-        "triggers (two blinkers, or a blinker and Venser's delayed return) will each do something at one end step. "
-        "Pinned by test/unit/test_flicker_rules.cpp 'Flicker 13/10/15: a human picks every end-step target before any "
-        "trigger resolves, then orders them'.",
+    # (Manabond's own yes / no is a `dig` asked whenever it triggers: not soft-gated.)
+    **{(k, "dig"): _ENDSTEP_ORDER_GATE for k in ENDSTEP_TRIGGER_PARAMS
+       if k != "endstep_may_dump_hand_lands_discard_hand"},
     ("aura_host_damage_back", "dig"):
         "Guilty Conscience's `dig` prompts are both state-gated. The trigger-order prompt '(reflection order)' (step 9f) "
         "needs one damage event to raise two or more triggers whose order can change the outcome (e.g. Chain Reaction "
@@ -2816,10 +2831,11 @@ def expected_for_card(card, deck_cards=None):
     # surfaces the `face_up` board prompt (one flip per answer, -1 = done).
     if p.get("morph_cost") or p.get("megamorph_cost"):
         exp.add("face_up")
-    # The end-step blinkers (Flicker items 13, 10/15): beside the `flicker` target pick, the ORDER of two or more live
-    # end-step triggers is the `dig` prompt "End step triggers (end-step trigger order)". Its source names no card, so
-    # it is attributed here (state-gated: STATE_GATED_TYPES). Without this the sweep showed a `dig` no card expected.
-    if p.get("endstep_blink_target"):
+    # Every beginning-of-end-step trigger a person controls (core/EndStepHuman.h, PerformEndStepHuman; the Flicker
+    # items 13, 10/15 prompt generalised 2026-12-20): when two or more DIFFERENT ones will do something at one end step,
+    # their ORDER is the `dig` prompt "End step triggers (end-step trigger order)". Its source names no card, so it is
+    # attributed here to each card that can raise such a trigger (state-gated: STATE_GATED_TYPES).
+    if any(p.get(k) for k in ENDSTEP_TRIGGER_PARAMS):
         exp.add("dig")
     # Trench Gorger: the "may search" yes/no asked before the dragon exile pick.
     if p.get("etb_exile_library_lands_set_base_pt"):

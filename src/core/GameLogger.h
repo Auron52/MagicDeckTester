@@ -514,7 +514,7 @@ extern thread_local DigChooser* g_play_dig_chooser;
 namespace dmgrx
 {
 // Per-entry labels for a trigger-ORDER prompt (the damage-trigger order, OrderSimultaneousTriggers; the end-step order,
-// PerformEndStepTriggersHuman), read by main.cpp's dig emitter while set. Two Guilty Conscience triggers share a card
+// core/EndStepHuman.h PerformEndStepHuman), read by main.cpp's dig emitter while set. Two Guilty Conscience triggers share a card
 // name; only the host and the amount tell them apart (claude-play sweep 2026-11-20, seed 930011: one GC on Boros
 // Reckoner for 3, one on Spiteful Sliver for 2, both listed as 'Guilty Conscience').
 inline thread_local const std::vector<std::string>* t_viewer_dig_labels = nullptr;

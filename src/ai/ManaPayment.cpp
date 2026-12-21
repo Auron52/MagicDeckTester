@@ -20267,14 +20267,17 @@ void PerformEndStepUntapAndBank(GameState& state, GameLogger* log)
     const int reclamations = CountOwnWithParam(state, me, &CardParams::end_step_untap_lands);
     // Our own beginning-of-end-step triggers are ordered by us (CR 603.3b); while each Reclamation trigger waits on
     // the stack we hold priority and tap for mana, so N Reclamations are N bank-then-untap passes.
-    for (int k = 0; k < reclamations; ++k)
-    {
-        BankFoldTapAll(state, false, false, log, "before Wilderness Reclamation's untap");
-        for (Permanent& p : state.battlefield)
-        { if (p.controller_index == me && p.card.IsLand()) { p.tapped = false; } }
-        if (log != nullptr)
-        { log->LogAbility(0, "Wilderness Reclamation", "untap all lands you control", /*fold_digest=*/false); }
-    }
+    for (int k = 0; k < reclamations; ++k) { ResolveEndStepUntapAndBankOnce(state, log); }
+}
+
+void ResolveEndStepUntapAndBankOnce(GameState& state, GameLogger* log)
+{
+    const int me = state.active_player_index;
+    BankFoldTapAll(state, false, false, log, "before Wilderness Reclamation's untap");
+    for (Permanent& p : state.battlefield)
+    { if (p.controller_index == me && p.card.IsLand()) { p.tapped = false; } }
+    if (log != nullptr)
+    { log->LogAbility(0, "Wilderness Reclamation", "untap all lands you control", /*fold_digest=*/false); }
 }
 
 void PerformUpkeepUntapAll(GameState& state, bool opponent_upkeep, GameLogger* log)
