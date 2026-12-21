@@ -1,2 +1,7 @@
+[rss-cap] mtg: rss=10.50G is past 3/4 of the cap 14.00G (fsl=0M/0M(of 6434M) plan=712M/1302M(of 3200M) t2=1023.6MB/1024.0MB)
+[rss-cap]   in flight: AccomplishedAlchemist_1544185_OFF_d8b0 gi=1544185 93866s
+[rss-cap]   in flight: EldraziDisplacerFlicker_1545011_OFF_d8b0 gi=1545011 93866s
 [aug-allow] job=AccomplishedAlchemist_1544185_OFF_d8b0 gi=1544185 units=760871811 allow=0 base=760871811 scopes=0 refused=0
 [goldfish] SLOW-GAME 120452430ms  job=AccomplishedAlchemist_1544185_OFF_d8b0 gi=1544185 wt=7 units=760871811  repro: --seed 1544185 --game-index 1544185 --games 1
+[rss-cap] mtg: rss=14.00G EXCEEDS the cap 14.00G (MTG_RSS_CAP_GB) -- aborting this process so the box survives; results already streamed are on disk. pools: fsl=0M/0M(of 6434M) plan=317M/1302M(of 3200M) t2=1023.1MB/1024.0MB
+[rss-cap]   in flight: EldraziDisplacerFlicker_1545011_OFF_d8b0 gi=1545011 140632s

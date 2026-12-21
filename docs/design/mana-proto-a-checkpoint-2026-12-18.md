@@ -61,8 +61,10 @@ USER ruling 18 Dec: split the rollouts (`MTG_AUG_SPLIT_PLAYOUT=1`); the candidat
    finished 19:43 UTC 20 Dec; archived `$E/d8b0_offcheck/`). The original needs more than a day on this game too, so the
    A-on run stopped at ~31 h is not evidence of an A blowup (it was stopped before the A-off finishing time, so A-vs-off
    cost here is unmeasured). The game is no longer an A-later game anyway (payfix: A realises T7 = original at play
-   settings). The >1-day d8 b0 cost is a NATIVE tractability issue for the USER's "still suspect" list. EDF 1545011 A-off
-   still running (pid 2344726).
+   settings). The >1-day d8 b0 cost is a NATIVE tractability issue for the USER's "still suspect" list. **EDF 1545011 A-off at d8 b0: no result after 39 h** -- the process hit its
+   14 GB RSS cap (lane cap 16 GB) at 140,632 s and aborted by design (01:13 UTC 21 Dec). The A-on run was stopped
+   unfinished at ~29 h. So d8 b0 is intractable on BOTH arms for this game; it recovers at d5 b160 (USER gradual-budget
+   ruling). Not relaunched. Both offcheck games show >1-day native d8 b0 costs: a native tractability issue, not A's.
 5. **A-only fds: FIXED (payfix agent, 12:50 UTC).** Branch `wip/mana-proto-a-payfix-20261219` (worktree
    `.claude/worktrees/mana-proto-a-payfix`), fix `b8e0c1e0c` (`HEAD:src 9880817b`), report `45148547d`
    (`logs/mana-proto-a/payfix-1544185.md` there). Binary `$L/inner/mtg.inner9` (sha `456b6bcd…`). Two root causes, one class (the

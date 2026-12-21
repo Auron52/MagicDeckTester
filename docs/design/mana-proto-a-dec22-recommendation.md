@@ -80,7 +80,8 @@ The gains are concentrated: Elves −119, AA −46 and EDF −21 are 186 of the 
   byte-identical to the original.** CPU: Elves +10%, Fungus +11%, all decks −0.1% (against S10P's old arm, a different
   batch on the same saturated box, so approximate). A 144-line native fix beats A on A's largest gain at about zero cost.
 * **A-off d8 b0 check:** AA 1544185 with A OFF finishes T7 only after 33.5 h, so the >1-day d8 b0 cost there is native,
-  not A's. EDF 1545011 still running.
+  not A's. EDF 1545011 with A OFF ran 39 h and then hit its 14 GB memory cap without finishing; d8 b0 is intractable on both
+  arms there (it recovers at d5 b160).
 * **Where A's gain comes from: DONE** (`logs/mana-proto-a/a-benefit/report.md`, `123312411`). All 66 A-earlier games
   of blocks 1552000/1553000 replayed (65 reproduce) and classified at the first divergence:
   | Family | Games | Mechanism native misses | Native reaches A's turn at d8 b0? |
