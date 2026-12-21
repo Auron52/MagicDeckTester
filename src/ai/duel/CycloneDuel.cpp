@@ -219,3 +219,48 @@ std::vector<std::string> CycloneDuel::FetchSearchCandidates(const GameState& s, 
     }
     return out;
 }
+
+// ---- WP-C1 follow-up: THE DUEL CYCLER RULE (MTG_DUEL_DELUGE_CYCLE) ----------------------------------------------------
+// The goldfish CYCLER RULE (CycloneCyclerRuleApply, USER 2026-10-28: "I like to keep Street Wraith for Cyclone when that is
+// an option") drops the FREE creature cycler from a plan's cycle seed while a Cyclone is in hand or known on top and none
+// is out. Against a real board that prune can remove the only route to a sweeper: C1ALL__006 (review set 1 WP-C1 A/B,
+// logs/duel/review-set1/wpc1-deluge-rootcause.md) R5 -- a Ponder kept Street Wraith over Toxic Deluge, Enchanted Evening
+// had 11 power (two Opalescences, Exploration, Sterling Grove; no Parallax Wave), Cyclone sat at 14 life with {2}{B} open
+// and two Cyclones in hand. Cycling the Wraith draws the Deluge and X = 4 wipes the board; the rule left only "pass" and
+// a Cyclone cycle that strands the Deluge without mana, and EE dealt 11 that turn. USER 2026-12-20 on the Deluge
+// heuristics: "we cannot leave those heuristics as-is for 1v1. Instead we should be looking at the board and deck profile
+// of our opponent and deciding the power level of Deluge in that context."
+// Re-admitted only on the no-Cyclone-out side (`if_not`): the rule's Cyclone-out choice between Curator and Wraith is
+// about mana and stays as it is. KNOWN top only (Library::KnownAt(0)), so a blind search never reads a hidden order.
+namespace
+{
+bool DelugeCycleOn()
+{
+    static const bool on = EnvOn("MTG_DUEL_DELUGE_CYCLE");   // DEFAULT OFF; =1 -> the free cycler re-admitted
+    return heurarm::Flag(heurarm::DUEL_DELUGE_CYCLE, on);
+}
+}   // namespace
+
+bool CycloneDuel::CycleSeedAdmissionSets(const GameState& s, std::vector<std::string>& if_replacer_out,
+                                         std::vector<std::string>& if_not) const
+{
+    const bool on = DuelBase<CycloneProvider>::CycleSeedAdmissionSets(s, if_replacer_out, if_not);
+    if (!on || !DelugeCycleOn()) { return on; }
+    const int me = s.active_player_index;
+    const Player& pl = s.players[static_cast<std::size_t>(me)];
+    if (pl.library.size() == 0 || !pl.library.KnownAt(0)) { return on; }
+    const CardDefinition* top = CardDatabase::Instance().LookupCached(pl.library.RawAt(0));
+    if (top == nullptr || !top->params.pay_x_life_all_creatures_minus_x) { return on; }
+    if (!OpposingCreature(s, me) || ReadDelugePower(s, me, Opp()).level < 1) { return on; }
+    for (const Card& c : pl.hand)
+    {
+        if (c.m_is_staged) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        if (d == nullptr || !d->card.IsCreature() || !d->params.cycling_cost.has_value()
+            || d->params.cycling_cost->ManaValue() != 0 || !CyclingLifePayable(s, me, *d))
+        { continue; }
+        const std::string nm = c.m_name.str();
+        if (std::find(if_not.begin(), if_not.end(), nm) == if_not.end()) { if_not.push_back(nm); }
+    }
+    return on;
+}

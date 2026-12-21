@@ -609,3 +609,37 @@ TEST_CASE("WP-C1 MTG_DUEL_DELUGE_FETCH: the Tarn doctrine admits the black targe
     // The goldfish provider: unchanged.
     CHECK(search(CycGold(), board({ "Toxic Deluge", "Ponder", "Seething Song" }, CycGold())) == off);
 }
+
+TEST_CASE("WP-C1 MTG_DUEL_DELUGE_CYCLE: the free cycler is re-admitted when a known-top Deluge faces a live board (C1ALL__006 R5)")
+{
+    heurarm::Clear();
+    // C1ALL__006 R5's shape: two Cyclones + Street Wraith + Remand in hand, none out; a Ponder kept Toxic Deluge on top
+    // (KNOWN); Enchanted Evening has animated bodies on the battlefield.
+    auto board = [&](bool known, bool bodies, const DecisionProvider& prov)
+    {
+        GameState s = DuelBoard({ "Unpredictable Cyclone", "Unpredictable Cyclone", "Street Wraith", "Remand" }, 3, {});
+        s.players[0].library = Library{};
+        s.players[0].library.push_back(TdCard("Toxic Deluge", 880));
+        for (int k = 0; k < 6; ++k) { s.players[0].library.push_back(TdCard("Island", 881 + k)); }
+        if (known) { s.players[0].library.NoteKnownAt(0); }
+        if (bodies) { TdBody(s, 4, 500); TdBody(s, 4, 501); }
+        s.m_provider = &prov;
+        return s;
+    };
+    auto admits_wraith = [](const DecisionProvider& prov, const GameState& s)
+    {
+        std::vector<std::string> out, no;
+        REQUIRE(prov.CycleSeedAdmissionSets(s, out, no));
+        return std::find(no.begin(), no.end(), "Street Wraith") != no.end();
+    };
+    const CycloneDuel& ee = CycVs(kEE);
+    // Lever OFF: the goldfish rule ("keep Street Wraith for Cyclone") drops the Wraith while a Cyclone is in hand.
+    CHECK_FALSE(admits_wraith(ee, board(true, true, ee)));
+    TdArm _a(heurarm::DUEL_DELUGE_CYCLE, 1);
+    CHECK(admits_wraith(ee, board(true, true, ee)));
+    // Not KNOWN on top (a blind search never reads the order), or no opposing creature: unchanged.
+    CHECK_FALSE(admits_wraith(ee, board(false, true, ee)));
+    CHECK_FALSE(admits_wraith(ee, board(true, false, ee)));
+    // The goldfish provider: unchanged.
+    CHECK_FALSE(admits_wraith(CycGold(), board(true, true, CycGold())));
+}
