@@ -675,3 +675,7 @@ re-decision after the 2nd Ponder drew Street Wraith (re-decision counts only dra
 looked-at cards known). Fix 7eed13cb7 (wip/duel-rs1-wpc1c): MTG_NC_REDRAW_SEEN default ON -- changes NC play for EVERY duel
 deck -> needs its own A/B (ab2 to be rewritten as 3 arms on rc/bin/mtg.c1d). lane_d moved to the box after the r4 build:
 `wpc1/rc/lane_d_after_r4build.sh` PID 1261484 -> rc/l2/ALL.DONE (waiter armed). Then a fresh agent from Handoff #2.
+
+**#10 update 18:00 UTC:** plansig Extra Turns held-out A/B PASSED: net -13 turns / 950 games, CPU 1.005x (details in
+logs/duel/plansig/plansig-handoff.md). wip/duel-plansig-bounce b4ffcf0cd READY to land with the batch (accept extraturns
+smoke GT at landing). Follow-up defect: FAST_VERIFY plan-sig mismatches (~44%, pre-existing).
