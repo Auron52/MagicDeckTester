@@ -92459,6 +92459,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
                 {
                     ApplyGarthActivate(state, state.active_player_index, a.sac_source_id, a.tutor_target, a.chosen_x,
                                        TurnSolver::GarthLotusCrackColor(state, acts, a), a.draw_target);
+                    ApplyLogGarth(a);
                     // ACQUISITION RE-SOLVE (USER 2026-08-19: "we want to encode a way to take
                     // advantage of the cards in hand ... Regrowth is a very similar story"):
                     // Braingeyser's draws and Regrowth's returned card compete for this turn's
