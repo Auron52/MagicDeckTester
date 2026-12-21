@@ -3241,7 +3241,17 @@ Forecast MakeForecast(const Side& Y, const PublicView& yv, const PublicView& xv,
                         TurnSolver::ClearPerGameCaches();
                         if (lazy_cpu_us != nullptr) { *lazy_cpu_us += ThisThreadCpuUs() - l0; }
                     });
-                    TurnSolver::ChargeDuelForecastUnits(TurnSolver::DecisionBudget(), units);
+                    SearchBudget* const db = TurnSolver::DecisionBudget();
+                    // MTG_DUEL_SET_TRACE (diagnostic, stderr only, default off): where each set forecast's charge lands.
+                    static const bool s_set_trace = EnvOn("MTG_DUEL_SET_TRACE");
+                    if (s_set_trace)
+                    {
+                        std::fprintf(stderr, "[duel-set] gi=%d sample=%d gone=%zu units=%lld root=%d root_turn=%d rollout=%d"
+                                     " dec_used=%lld dec_limit=%lld\n", gi, sample, gone.size(), units,
+                                     TurnSolver::DecisionRootOpen() ? 1 : 0, TurnSolver::DecisionRootTurn(),
+                                     TurnSolver::InRolloutPlayout() ? 1 : 0, db ? db->Used() : -1LL, db ? db->Limit() : -1LL);
+                    }
+                    TurnSolver::ChargeDuelForecastUnits(db, units);
                     return out;
                 };
                 fc.alt_sets = std::move(sets);
@@ -4744,7 +4754,18 @@ DuelResult RunDuel(const DuelConfig& cfg)
                     for (const ForecastTurn& ft : fc->turns)
                     {
                         fl += " [burn=" + std::to_string(ft.burn) + " atk=" + std::to_string(ft.attackers.size())
-                            + " perms=" + std::to_string(ft.end.perms.size()) + "]";
+                            + " perms=" + std::to_string(ft.end.perms.size());
+                        // NON-COMBAT REMOVAL (ForecastGone): how many of X's permanents left before / after its combat,
+                        // and the swept class (c/a/e/l/*) when the removal read as a sweep. Printed only when any did.
+                        auto gl = [](const ForecastGone& g)
+                        {
+                            std::string t = std::to_string(g.nums.size());
+                            if (g.sweep >= 0) { t += std::string("s") + "cael*"[std::min(g.sweep, 4)]; }
+                            return t;
+                        };
+                        if (!ft.gone_pre.nums.empty() || !ft.gone_post.nums.empty())
+                        { fl += " gone=" + gl(ft.gone_pre) + "/" + gl(ft.gone_post); }
+                        fl += "]";
                     }
                     for (const ForecastAlt& fa : fc->alt)
                     {
