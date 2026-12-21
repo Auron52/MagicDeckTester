@@ -1940,6 +1940,121 @@ non-const accessor (and any mutable reference held across a state copy) becomes 
 measures with `build/PGO` when it is fresh, and PGO is trained on the regression suite, which Flicker is not in yet, so
 a PGO-measured gate would train Hinata's paths and not Flicker's.
 
+### Stage 4a provider (2026-12-21)
+
+**The misroute.** Until `dd5447b8b` Flicker resolved to `AntiLifegainProvider`: Windswept Heath's and Misty Rainforest's
+`fetch_land_types` set the `anti` signature alone (the Morph / Boars / Walls / Keep Mana accident). Every number in
+perf passes 1-13 was measured under it.
+
+**Where the Flicker heuristics live (perf passes 1-13).** All of them are `DecisionProvider` ROOT hooks keyed on card
+params, defined in `src/ai/DecisionProviders.cpp` (~10456-10800): `FlickerTargetTier` (tiers, arm H, Mage admit, Slime
+fold's low tier, the lock carve-out `FlickerLockCarve`), `EndStepBlinkOptions` (tier prune, token / low-value /
+Channeler-draw / Slime folds, `FlickerTierOrder` = the tier order and its `mv` / `lock` amendment arms),
+`VenserPlus2Targets` / `VenserPlus2ChannelerDrop` / `VenserPlus2PostCombat` / `VenserPlus2NeedsExileProbe` /
+`OffersVenserEmblem`, `EtbChooseOneOrder` / `EtbChooseOneBounceAdmits` / `EtbChooseTokenAdmits` (Channeler draw /
+Bird clock / bounce), `EtbBounceOppCreatureOrder` (Reflector Mage). The engine sites that consult them
+(`SpellEffects.h` PerformEndStepBlinks / the ETB choose-one resolver, TurnSolver's Venser timing) hold only IDENTITY
+folds (one representative per class of identical permanents, the Panharmonicon no-op folded into decline). No hook
+reads the provider's class or name, and `AntiLifegainProvider` overrides none of them, so every provider holding those
+cards runs them unchanged: **nothing had to move.** (Moving the USER-approved heuristic restrictions -- tiers, Bird
+clock, Mage admit, arm H, tier order -- from the root into `FlickerProvider` would be play-neutral for Flicker; left in
+the root because only Flicker holds the cards.)
+
+**What AntiLifegainProvider did to Flicker** (every hook AL overrides, against `DeckProvider` == Generic):
+
+| hook | AntiLifegain (what Flicker ran) | DeckProvider / Generic |
+|---|---|---|
+| `FetchCandidates` + `FetchSearchCandidates` + `LandSearchFetchPick*` | AL's colour-COVERAGE ranking (tuned to AL's 4-colour shell), searched at width 1 (one fetch target) | every fetchable land searched, ordered by the hand's missing pips |
+| `FetchLineRankEnabled` | false | `MTG_FETCH_RANK_PIPS` (the pip line rank) |
+| `CleanupDiscardCandidates` | AL buckets; on this list only S2 is live: shed every hand land / dork / fetch beyond what brings the board to 3 mana sources (plain lands first), then the generic ranking | the generic max-MV ranking |
+| `ShouldAttackWith` | exalted-aware hold: a 0-power creature never swings (Birds of Paradise; no Exalted here) | attack with everything |
+| `ClassifiesMainPhases` / `CondemnsPassedMainPhase` / `MainPhaseOverride` | the enforced m1/m2 split + order condemnation (a dork stays main 1) | no split, no condemnation |
+| `NcLandDropTempoBonus` | 1.0 every turn (d0 / NC) | 0.5 below two lands, else 0 |
+| `TutorCandidates`, `CanAutoFireAltPayload`, `ShouldEmitRiskyAltPayload`, `ArchetypeCardValue`, `InterchangeableRequiredGroup`, `OpponentLifegainUseful`, `CastOrderRank` | read Tainted Remedy / Aria / Swords / Cutter / Silence params | -- inert on this list |
+
+**Step 1 (`dd5447b8b`, play-neutral): `FlickerProvider : AntiLifegainProvider`**, an empty derivation; `Certificate()`
+NotAssessed in its own body; routed FIRST (beside Walls) by `flicker` = Soulherder's `creature_exiled_self_counters` OR
+Aether Channeler's `etb_choose_one` OR Venser's `blink_own_permanent_until_end_step` OR Teleportation Circle's
+artifact-or-creature end-step blink on a non-artifact card (excluded: Thassa -- Gods; Panharmonicon / Conjurer's Closet
+-- colourless; Reflector Mage -- a W/U staple; Acidic Slime -- Prevent Damage; Thragtusk -- Beasts; the walls -- Walls;
+verified by a scan of every decklist under `decks/`). Routing unit test pins Flicker -> Flicker. `c4172b78e` adds the
+per-job measurement arm `MTG_FLICKER_AL_BASE` (DEFAULT ON; `=0` routes to `FlickerDeckBaseProvider : DeckProvider`).
+
+**Step-1 identity** (binary `c4172b78e` = step 1 + the lever at its default; `build/scratch/flicker/prov/ab`, one pooled
+batch, 6 threads, `MTG_PGO=0`, with `MTG_FD_ORACLE=1 MTG_ENDSTEP_BLINK_STATS=2`): arm A reproduces perf 13's `g_r2`
+(`d0c90999d`, routed AntiLifegain) on EVERY row in digest AND units -- Flicker d5 b40 seed 9001 x40 `119f71893cc3d39d` /
+32,943,330; d5 b20 s2002 `256413b0` / 32,212,687; s3003 `38fb2196` / 18,877,725; d3 b10 s2002 `a9589c7c` / 15,211,881;
+s3003 `cef924e4` / 10,104,638; Hinata d5 b30 s2002 `c35ca399` / 10,070,460, s3003 `8785f41f` / 11,272,053, d3 b10 s2002
+`6a9bf64f` / 3,723,502. `[play]` reads `provider=Flicker` (was `AntiLifegain`). Census over both arms: searched-frame 0,
+overflow 0, etb-choose overflow 0, in-window unpinned crossings 0; **0 `[fd-diverge]`**. Scenarios **843/843** on this
+binary. `provider_audit.py --check` on the base and the new binary: identical output for all 80 profiled decks (every
+deck's provider unchanged; the run's FAIL is the pre-existing Landfall / Selesnya Lifegain provider-required RED FLAG, and
+Flicker itself is "NOT AUDITED" -- no `.profile.json` yet). Arm isolation inside the pool: two B games re-played alone
+(seed 3003 gi 20 d3 b10: T7; seed 9001 gi 25 d5 b40: T7) and their A twins (T6, T6) match the pooled per-game turns.
+
+**Step 2: `FlickerProvider : DeckProvider` (arm B, `MTG_FLICKER_AL_BASE=0`) vs step 1 (arm A)**, same batch, per-game
+turns from `MTG_DUMP_WINS` (turn sums B - A; units ratio B / A):
+
+| shape | games | avg A | avg B | turns B-A | B faster / slower | units B/A |
+|---|---|---|---|---|---|---|
+| d5 b40 seed 9001 (train) | 40 | 6.2750 | 6.3000 | +1 | 2 / 3 | 1.039 |
+| d3 b20 seed 9001 (train) | 40 | 6.3750 | 6.3750 | 0 | 3 / 3 | 0.981 |
+| d5 b20 seed 2002 (held-out, also the gate row) | 60 | 6.5667 | 6.5167 | -3 | 4 / 1 | 0.983 |
+| d3 b20 seed 2002 (held-out) | 60 | 6.5667 | 6.5167 | -3 | 4 / 1 | 0.982 |
+| gate d5 b20 seed 3003 | 60 | 6.3833 | 6.4000 | +1 | 2 / 3 | 1.025 |
+| gate d3 b10 seed 2002 | 60 | 6.6167 | 6.5833 | -2 | 3 / 1 | 0.994 |
+| gate d3 b10 seed 3003 | 60 | 6.4167 | 6.4667 | +3 | 1 / 4 | 1.058 |
+| **all** | **380** | | | **-3** | **19 / 16** | **1.006** |
+
+Net -3 turns over 380 games (-0.008 / game) with 16 slower games: by seed set, B is better on seed 2002 (-8) and worse on
+9001 (+1) and 3003 (+4). That is inside the per-seed noise of this sample, not a demonstrated improvement.
+
+**The slower games at d8 b0** (`build/scratch/flicker/prov/d8`, one pooled batch, both arms; 10 distinct games):
+
+| game | A batch / d8 b0 | B batch / d8 b0 | recovers? |
+|---|---|---|---|
+| seed 9001 gi 1 | 6 / 6 | 7 / **7** | **NO** |
+| seed 9001 gi 6 | 6 / 6 | 7 / 6 | yes (101 min batch; the slowest d8 b0 game) |
+| seed 9001 gi 25 | 6 / 6 | 7 / **7** | **NO** |
+| seed 9001 gi 28 | 6 / 6 | 7 / 6 | yes |
+| seed 2002 gi 11 | 6 / 6 | 7 / 6 | yes |
+| seed 2002 gi 47 | 6 / 6 | 7 / 6 | yes |
+| seed 3003 gi 20 | 6 / 6 | 7 / 6 | yes |
+| seed 3003 gi 24 | 6 / 6 | 7 / 6 | yes |
+| seed 3003 gi 45 | 6 / 6 | 7 / 6 | yes |
+| seed 3003 gi 55 | 7 / 7 | 8 / 7 | yes (A is also T7 at d8 b0) |
+
+8 of 10 recover; the d8 b0 batch also reads searched-frame 0, overflow 0, 0 `[fd-diverge]`.
+
+**Root causes of the two that do not recover (and of gi 6, which does)** (game logs `build/scratch/flicker/prov/logs/*_d8b0`):
+* **seed 9001 gi 1 -- the FETCH.** Same opening, same draws. T3, Misty Rainforest: A (AL's colour-coverage top-1 pick)
+  casts Wall of Blossoms first (draws Birds), cracks Misty for an UNTAPPED Temple Garden and casts Birds; B (every target
+  searched) fetches Spara's Headquarters TAPPED and casts nothing (Wall of Blossoms stays in hand with two lands open).
+  The fetch shuffles the library, so the search scores the two fetch lines against a post-shuffle library it cannot see;
+  the passive line scored no worse there and lost a turn of development in the real game.
+* **seed 9001 gi 25 -- the MULLIGAN BOTTOM.** Mull to 5 from Island, Birds, Plains, Soulherder, Panharmonicon, Wall of
+  Omens, Wall of Blossoms: A bottoms Panharmonicon + Wall of Blossoms, B bottoms Panharmonicon + SOULHERDER. The bottom is
+  picked by bottom trials (each candidate played out as a full game under the provider), so every AL hook inside the
+  trial games moves it; B then has no blink engine until T5 and wins T7.
+* **seed 9001 gi 6 (recovers at d8 b0) -- the MULLIGAN BOTTOM again** (logs at d5 b40, `logs/*_g6_d5b40`). Mull to 5 from Misty Rainforest,
+  Wall of Blossoms, Birds, Teleportation Circle, Windswept Heath, Plains, Venser: A bottoms Plains + Venser (keeps BOTH
+  fetches), B bottoms Misty Rainforest + Venser (keeps Plains). Different fetch counts shuffle the library at different
+  points, B misses its T5 land drop and wins T7. Again a bottom-trial decision that every AL hook inside the trial games
+  (the fetch rule first of all) can move.
+
+**The gate, both bases** (same batch; seeds 2002 + 3003 pooled; Hinata with its profile + `ignore_play_profile`, Flicker
+profile absent): Hinata d5 b30 71,142 units/game. Flicker d5 b20: A 425,753 (**5.98x**), B 424,987 (**5.97x**); d3 b10:
+A 210,971 (2.97x), B 215,190 (3.02x). The base does not move the gate. ms/game (A d5 b20 43,568 = 7.17x, B 47,650 =
+7.84x; d3 b10 4.15x / 3.52x) is UNUSABLE this run: the box ran at load ~36 on 24 cores (the other container), and ms
+ratios on this box already swung 4.0-5.3x for identical games; units are the stable statement.
+
+**Recommendation (a USER decision: which base ships is a heuristic narrowing's default).** Keep `FlickerProvider :
+AntiLifegainProvider` -- the shipped step-1 base -- for now: dropping AL's hooks is net -3 turns / 380 games (noise), +0.6%
+units, no gate change, and two slower games do not recover at d8 b0 (a fetch pick and a mulligan bottom). The honest end
+state is a Flicker-OWNED version of the two hooks that bind (a fetch rule: untapped dual over a tapped tri-land when the
+colours are already covered; the cleanup-discard / attack hooks to be checked one at a time), measured as its own A/B,
+rather than either inherited AL body. Until the USER answers, the step-1 derivation stays.
+
 ## Approved deferrals
 
 USER 2026-12-19, verbatim: "3A. Those look good" -- group A of the Stage 6 deferral walk-through ("card text that does
