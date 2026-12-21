@@ -1,0 +1,55 @@
+decisions with a census line (side A): 245; Pick reproduced 245/245
+side-A NC-K summary lines: 245  (unanimous, no scoring: 39; scored: 206; changed vs sample 0: 167)
+scored decisions with a census line: 245  single entered candidate: 14  all entered candidates the same play (land/order/target variants only): 16  >=2 entered: 215 (decided by the samples: 181; exact tie, tie order decides: 34)
+  of the tie-order decisions, every candidate no-win on every sample: 0
+
+== ALL: 181 sample-decided decisions
+  leave-1-out flips (some single sample removed -> different pick): 59/181 (33%)
+  leave-2-out flips (some pair removed, no single):               32/181 (18%)
+  flip at <= 2 removed:                                            91/181 (50%)
+  carried by <= 2 samples (winner lead rests on 1-2 samples):     128/181 (71%)
+  DERAILMENT shape (runner-up >= as fast wherever both win, loses only on the 1-2 samples that decide): 16/181 (9%)
+    on those deciding samples, share of other candidates that also fail: mean 0.82
+  lead in the WINS tier: 76/181 (42%)  dW=1: 53/181 (29%)  dW=2: 11/181 (6%)
+  bootstrap n= 8: mean P(same play) 0.853; decisions with P < 0.8: 62/181; P < 0.6: 16/181
+  bootstrap n=12: mean P(same play) 0.896; decisions with P < 0.8: 38/181; P < 0.6: 10/181
+  bootstrap n=16: mean P(same play) 0.919; decisions with P < 0.8: 28/181; P < 0.6: 9/181
+  mean share of single-sample removals that flip: 0.050
+  candidates entered: mean 8.38, max 27
+
+== pd: 181 sample-decided decisions
+  leave-1-out flips (some single sample removed -> different pick): 59/181 (33%)
+  leave-2-out flips (some pair removed, no single):               32/181 (18%)
+  flip at <= 2 removed:                                            91/181 (50%)
+  carried by <= 2 samples (winner lead rests on 1-2 samples):     128/181 (71%)
+  DERAILMENT shape (runner-up >= as fast wherever both win, loses only on the 1-2 samples that decide): 16/181 (9%)
+    on those deciding samples, share of other candidates that also fail: mean 0.82
+  lead in the WINS tier: 76/181 (42%)  dW=1: 53/181 (29%)  dW=2: 11/181 (6%)
+  bootstrap n= 8: mean P(same play) 0.853; decisions with P < 0.8: 62/181; P < 0.6: 16/181
+  bootstrap n=12: mean P(same play) 0.896; decisions with P < 0.8: 38/181; P < 0.6: 10/181
+  bootstrap n=16: mean P(same play) 0.919; decisions with P < 0.8: 28/181; P < 0.6: 9/181
+  mean share of single-sample removals that flip: 0.050
+  candidates entered: mean 8.38, max 27
+
+== by turn (sample-decided): T: n, flip<=2, carried
+  T1  n= 34  flip<=2    11/34 (32%)  carried    16/34 (47%)  L1     5/34 (15%)
+  T2  n= 35  flip<=2    16/35 (46%)  carried    26/35 (74%)  L1    10/35 (29%)
+  T3  n= 39  flip<=2    21/39 (54%)  carried    32/39 (82%)  L1    14/39 (36%)
+  T4  n= 30  flip<=2    18/30 (60%)  carried    23/30 (77%)  L1    14/30 (47%)
+  T5  n= 22  flip<=2    14/22 (64%)  carried    15/22 (68%)  L1    11/22 (50%)
+  T6  n= 10  flip<=2     7/10 (70%)  carried     8/10 (80%)  L1     3/10 (30%)
+  T7  n=  6  flip<=2      1/6 (17%)  carried      3/6 (50%)  L1      1/6 (17%)
+  T8  n=  3  flip<=2      2/3 (67%)  carried     3/3 (100%)  L1       0/3 (0%)
+  T10 n=  1  flip<=2       0/1 (0%)  carried     1/1 (100%)  L1       0/1 (0%)
+  T13 n=  1  flip<=2     1/1 (100%)  carried     1/1 (100%)  L1     1/1 (100%)
+
+== win/no-win disagreement per (pair, sample): same play 1762/23920 = 0.074; materially different plays 7723/51704 = 0.149
+   same play AND same land card (order / fetch notation / Aura target only): 1003/11688 = 0.086
+
+== examples (sample-decided, flip at 1 removal), per-sample win turns (nw = no win)
+
+  K8__pd__e019_g09n T4 main1  K=8  entered=8 distinct plays=7 derail=True  dW=1 dTurn/sample=+0.50  L1 flips 1/8  L2 7/28
+    WIN wins=6 mean=10.38 tie=0 [nw 9 8 nw 8 10 8 8]  land=Windswept Heath + 0:Sterling Grove
+        wins=5 mean=10.88 tie=0 [nw 9 7 nw 7 8 8 nw]  land=Windswept Heath + 30:Windswept Heath(x1) + 0:Enchanted Evening
+        wins=4 mean=12.12 tie=0 [nw 9 8 nw 8 nw 8 nw]  <pass>
+        wins=3 mean=13.00 tie=0 [nw 8 8 nw nw nw 8 nw]  land=Windswept Heath + 30:Windswept Heath(x1) + 0:Oblivion Ring + 0:Sterling Grove
