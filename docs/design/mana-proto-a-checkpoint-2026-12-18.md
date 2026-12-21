@@ -205,3 +205,16 @@ USER ruling 18 Dec: split the rollouts (`MTG_AUG_SPLIT_PLAYOUT=1`); the candidat
     **Open USER questions:** (1) land the native fixes now (Elves prototype, then AA L1 lifegain, Baldur's Gate) or keep
     the pause; (2) where the flexibility price sits in the payer objective (only once the payer is chosen); (3) agree the
     held-mana interface with the 1v1 branch now; (4) Niv budget 40 (-245 for +80% CPU).
+17. **One-applier census (step 0) DONE** (`wip/one-applier-20261221`: census `aeaf2a44b`, report `06018fc56`,
+    `logs/one-applier/census-report.md`, classifier `census_classify.py`; raw 311 MB at
+    `build/scratch/one-applier/smoke-on.jsonl`). Census ON and OFF: full smoke ALL PASS 311/311, 0 play-changed, 796/796
+    scenarios (no play change). 687,522 main phases: searched 99.29% equal (99.54% ignoring identical-copy swaps; every
+    searched deck >= 94.6%); d0 96.93% (cyclone 74.4%, mazesend 75.1% -- 57-60% of their d0 phases are the executor's
+    second pass; single-entry phases 90.6% / 99.7%). Rules classes (apply_one wrong): 0 confirmed. Executor-wrong classes
+    (depletion lands left on the battlefield; payable planned casts dropped) are fixed by construction. Kill rule: rules
+    half passes; the "<80% on any deck" half fails at d0 only -- under the standing USER rulings (judge play settings;
+    d0 barely counts) not a stop. Estimate revised 14-20 days: +2-4 for executor-only actions to port (Cyclone surplus
+    cycling, landcycling, Fluctuator draw loop, suspend, the d0 second pass); `PlanOpensBreakpoint` misses dig /
+    return-to-hand / cycling sources (step 2 lever will move d0 GT unless flagged); step 3 needs a recorded-continuation
+    input to the applier (+~1 day if the combo route needs it too); `Combo Off(x999)` bare applies re-run the combo
+    route unbudgeted (up to 92.6 s on the copy). Next: step 1 (in-apply logger, byte-identical).

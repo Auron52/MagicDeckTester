@@ -181,6 +181,12 @@ be byte-identical.
   with the search's applier and compare with what the executor did, per phase) and is the go/no-go. Kill rule: more than
   ~15 rules classes, or under ~80% of phases equal on any deck. Branch `wip/one-applier-20261221` (from
   `origin/phase-1-2-deck-analyzer` `c38d98e1f`).
+* **Census result (step 0, December 21, `wip/one-applier-20261221` `06018fc56`):** no play change with it on or off
+  (smoke 311/311, 0 play-changed). Searched phases 99.29% equal between the two appliers (>= 94.6% on every deck); 0
+  confirmed rules-mismatch classes; the rules-level differences found are the EXECUTOR being wrong (depletion lands,
+  dropped payable casts), which one applier fixes. d0 96.93% (two decks under 80%, both from the executor's second
+  pass). Revised estimate 14-20 days (+2-4 to port executor-only actions: Cyclone surplus cycling, landcycling,
+  Fluctuator draws, suspend).
 * **Which payer** is decided after the applier, between native's per-cast payer upgraded to take the line and A's core.
   The partial-line study (`logs/mana-proto-a/a-partial-line-study/report.md`, `08b01ea6b`) finds A's core can express
   level 2 (scenarios above level-1 solves, plus a flow priced by expected future demand) and level 3 (a later-time demand
