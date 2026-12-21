@@ -381,11 +381,15 @@ struct Slot
     // put-Karoo bounce sub-choice extends (LandSearchPinDecode, the "extended pick list"). A function
     // of the same key as `picks` (the battlefield count is spec.count - spec.to_hand), filled with it.
     std::vector<int> karoo_picks;
+    // The picks whose BATTLEFIELD part holds a shock land (etb_pay_life_to_untap) on an UNTAPPED put, in list order --
+    // the picks the fetched-shock TAPPED region extends (WP-L item 1, LandSearchPinDecode). Same key as `picks`.
+    std::vector<int> shock_picks;
     void Fill(std::vector<std::vector<std::string>>&& p, const LandSearchSpec& spec)
     {
         picks = std::move(p);
         pick_defs.resize(picks.size());
         karoo_picks.clear();
+        shock_picks.clear();
         for (std::size_t i = 0; i < picks.size(); ++i)
         {
             pick_defs[i].resize(picks[i].size());
@@ -398,6 +402,13 @@ struct Slot
                 const CardDefinition* d = pick_defs[i][static_cast<std::size_t>(j)];
                 if (d != nullptr && d->params.etb_bounce_land)
                 { karoo_picks.push_back(static_cast<int>(i)); break; }
+            }
+            if (spec.tapped) { continue; }   // a forced-tapped put has no pay to choose
+            for (int j = 0; j < bf; ++j)
+            {
+                const CardDefinition* d = pick_defs[i][static_cast<std::size_t>(j)];
+                if (d != nullptr && d->card.IsLand() && d->params.etb_pay_life_to_untap > 0)
+                { shock_picks.push_back(static_cast<int>(i)); break; }
             }
         }
     }
@@ -615,11 +626,41 @@ inline void LandSearchCreditFilter(const GameState& s, const LandSearchSpec& spe
 // is a pick variant (the in-plan pins, Titan's packed attack stream), so every plan identity, key and
 // combat-pin share already carries it. Sized at the fan by PutKarooBounceBound (TurnSolver.cpp).
 constexpr int kLandSearchBounceStride = static_cast<int>(DecisionProvider::kBounceSearchWidth) - 1;
-struct LandSearchPinPick { int pick = 0; int bounce = -1; };
-inline int LandSearchExtendedWidth(const landsearchmemo::Slot& ms)
+// THE FETCHED-SHOCK TAPPED REGION (WP-L item 1, 2026-12-21; SpellEffects.h FetchedShockTapChoiceLive). After the Karoo
+// bounce entries come one entry per shock-bearing pick (Slot::shock_picks, list order): entry W + K*S + r is "pick
+// shock_picks[r], and its shock enters TAPPED (no life paid)"; the pick's own entry (< W) is the engine rule (pay). It
+// is the pin form of a hand shock's pay / tapped land options, so a held fetch's crack-first roots and the in-plan pin
+// fan search both answers on the boards they make. The region EXISTS only on a duel side under the land-timing model
+// with the lever on (a thread-local test, so a goldfish's pin space -- and its duplicate-not-whiff clamp -- is exactly
+// what it was; no goldfish deck that opts into SearchesShockLandPay runs a fetch). A fan offers an entry only while the
+// choice is live on its board (LandSearchShockEntryLive); a decoded entry whose choice died takes the engine rule.
+struct LandSearchPinPick { int pick = 0; int bounce = -1; bool shock_tapped = false; };
+inline bool LandSearchShockRegionOn() { return duelhook::t_land_life && DuelFetchedShockSearchOn(); }
+inline int LandSearchShockRegionBase(const landsearchmemo::Slot& ms)
 {
     return static_cast<int>(ms.picks.size())
          + static_cast<int>(ms.karoo_picks.size()) * kLandSearchBounceStride;
+}
+inline int LandSearchExtendedWidth(const landsearchmemo::Slot& ms)
+{
+    return LandSearchShockRegionBase(ms)
+         + (LandSearchShockRegionOn() ? static_cast<int>(ms.shock_picks.size()) : 0);
+}
+// Is shock-region entry `r` of `ms` a live fan value on `s`: the pick's shock would really choose as it enters, after
+// the activation's own `life_cost` (Wooded Foothills' 1) is paid?
+inline bool LandSearchShockEntryLive(const GameState& s, const landsearchmemo::Slot& ms, const LandSearchSpec& spec,
+                                     int r, int life_cost)
+{
+    if (!LandSearchShockRegionOn() || r < 0 || r >= static_cast<int>(ms.shock_picks.size())) { return false; }
+    const std::vector<const CardDefinition*>& pd = ms.pick_defs[static_cast<std::size_t>(ms.shock_picks[static_cast<std::size_t>(r)])];
+    const int bf = std::min(static_cast<int>(pd.size()), std::max(0, spec.count - spec.to_hand));
+    for (int j = 0; j < bf; ++j)
+    {
+        const CardDefinition* d = pd[static_cast<std::size_t>(j)];
+        if (d != nullptr && d->card.IsLand() && d->params.etb_pay_life_to_untap > 0)
+        { return FetchedShockTapChoiceLive(s, *d, -1, life_cost); }
+    }
+    return false;
 }
 // The pin value of "the r-th Karoo pick, bounce candidate b (>= 1)" in a list of `w` picks.
 inline int LandSearchBouncePinValue(int w, int karoo_rank, int b)
@@ -633,6 +674,13 @@ inline LandSearchPinPick LandSearchPinDecode(const landsearchmemo::Slot& ms, int
     const int w = static_cast<int>(ms.picks.size());
     const int p = std::min(pin, LandSearchExtendedWidth(ms) - 1);   // duplicate-not-whiff clamp
     if (p < w) { out.pick = p; return out; }
+    const int sb = LandSearchShockRegionBase(ms);
+    if (p >= sb)   // the fetched-shock TAPPED region (exists only while LandSearchShockRegionOn)
+    {
+        out.pick = ms.shock_picks[static_cast<std::size_t>(p - sb)];
+        out.shock_tapped = true;
+        return out;
+    }
     const int e = p - w;
     out.pick   = ms.karoo_picks[static_cast<std::size_t>(e / kLandSearchBounceStride)];
     out.bounce = e % kLandSearchBounceStride + 1;
@@ -761,6 +809,8 @@ inline void PerformLandSearch(GameState& state, int controller, const LandSearch
     t_credit_idx.clear();
     // The put Karoo's searched bounce (land-search gap 3, the extended pick list); -1 = the front.
     int bounce_pin = -1;
+    // The fetched shock's searched TAPPED answer (WP-L item 1, the shock-tapped region); false = the engine rule.
+    bool shock_tapped = false;
     // The put-bounce fold's probe (SpellEffects.h PutBounceProbe): armed, and naming an attack-stream
     // ordinal, only around a search candidate's combat. What the observation needs from the list.
     PutBounceProbe* probe = nullptr;
@@ -899,8 +949,9 @@ inline void PerformLandSearch(GameState& state, int controller, const LandSearch
             else
             {
                 const LandSearchPinPick pp = LandSearchPinDecode(ms, pin);
-                k          = static_cast<std::size_t>(pp.pick);
-                bounce_pin = pp.bounce;
+                k            = static_cast<std::size_t>(pp.pick);
+                bounce_pin   = pp.bounce;
+                shock_tapped = pp.shock_tapped;
             }
             if (probe != nullptr)
             {
@@ -951,7 +1002,8 @@ inline void PerformLandSearch(GameState& state, int controller, const LandSearch
         const CardDefinition* d = CardDatabase::Instance().LookupCached(lc);
         if (d == nullptr) { continue; }   // unreachable: legality read the definition
         EnterLand(state, *d, lc.m_number, /*resolve_full_etb=*/false, /*fire_landfall=*/true,
-                  spec.tapped ? LandEntryTap::ForcedTapped : LandEntryTap::Natural, -1, &looks);
+                  FetchedLandEntry(state, *d, shock_tapped,
+                                   spec.tapped ? LandEntryTap::ForcedTapped : LandEntryTap::Natural), -1, &looks);
         // Forbidden Orchard's on-play spawn, mirrored as Crop Rotation does -- only for an UNTAPPED
         // entry (it models "tapped for mana this turn"); a forced-tapped Orchard taps next turn and
         // the turn-start spawn covers it. Unreachable for every basic-only search.

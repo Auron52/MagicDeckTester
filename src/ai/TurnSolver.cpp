@@ -12748,6 +12748,8 @@ static std::string FsPlanText(const TurnSolver::Plan& p)
         { land += p.rad_mode ? "[pay]" : "[sacrifice]"; }
         else if (ld != nullptr && LandLotusSacrificeCount(ld->params) > 0)   // a Lotus land's sacrifice pick
         { land += "[sac" + std::to_string(p.rad_mode) + "]"; }
+        else if (ld != nullptr && !ld->params.fetch_land_types.empty())   // WP-L 1: the fetched shock's answer
+        { land += p.rad_mode ? "[shock-pay]" : "[shock-tapped]"; }
         else { land += p.rad_mode ? "[rad]" : "[no-rad]"; }
     }
     if (p.bounce_choice >= 1) { land += "[bounce" + std::to_string(p.bounce_choice) + "]"; }
@@ -97160,9 +97162,18 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCrackFirst(const GameState& s
         crack.sac_source_id = num;
         const CardDefinition* d = CardDatabase::Instance().LookupCached(src->card);
         if (d == nullptr) { continue; }
-        const int w = LandSearchExtendedWidth(LandSearchMemoSlot(state, me, LandSearchSpecOf(d->params)));
+        const LandSearchSpec cf_spec = LandSearchSpecOf(d->params);
+        const int w = LandSearchExtendedWidth(LandSearchMemoSlot(state, me, cf_spec));
+        const int shock_base = LandSearchShockRegionBase(LandSearchMemoSlot(state, me, cf_spec));
         for (int r = 0; r < w; ++r)
         {
+            // WP-L item 1: a fetched shock's TAPPED root (the pin's shock-tapped region) only while that answer is a
+            // real choice once the crack's own life is paid.
+            if (r >= shock_base
+                && (r >= kLandSearchPinMask
+                    || !LandSearchShockEntryLive(state, LandSearchMemoSlot(state, me, cf_spec), cf_spec, r - shock_base,
+                                                 d->params.land_search_activation_life_cost)))
+            { continue; }
             GameState cp;
             if (!CrackFirstApply(state, crack, num, r == 0 ? -1 : r, cp)) { continue; }
             std::vector<TurnSolver::Plan> inner = EnumeratePlansCrackFirst(cp, is_pre_combat, num);
@@ -107187,6 +107198,20 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                                                        spec.tapped, hand_land, /*spend_witness=*/false);
                     for (int b = 1; b < ub; ++b) { v.push_back(LandSearchBouncePinValue(w, r, b)); }
                 }
+                // WP-L item 1: each shock-bearing pick's TAPPED answer (the shock-tapped region; duel sides only).
+                if (LandSearchShockRegionOn())
+                {
+                    const landsearchmemo::Slot& ms2 = LandSearchMemoSlot(state, me, spec);   // `ms` may be stale
+                    const int sb = LandSearchShockRegionBase(ms2);
+                    const int ns = static_cast<int>(ms2.shock_picks.size());
+                    for (int r = 0; r < ns; ++r)
+                    {
+                        if (sb + r >= kLandSearchPinMask) { break; }
+                        if (LandSearchShockEntryLive(state, LandSearchMemoSlot(state, me, spec), spec, r,
+                                                     d->params.land_search_activation_life_cost))
+                        { v.push_back(sb + r); }
+                    }
+                }
             }
             vals_cache.push_back({ PinValsKey{ d, hand_land, credit }, std::move(v) });
             return vals_cache.back().second;
@@ -109678,6 +109703,13 @@ static void DuelLandTimingFold(const GameState& state, bool is_pre_combat, std::
     enum Cls : std::uint8_t { kOther, kShockPay, kShockTapped, kCrack, kHold };
     std::vector<Cls> cls(plans.size(), kOther);
     std::vector<char> acts(plans.size(), 0);
+    // THE FETCHED SHOCK'S TWINS (WP-L item 1, the same "needed now" rule as a hand shock): `fshock` = 1 for a crack that
+    // PAYS a fetched shock whose tapped answer was searched (a crack-on-play into a shock with no pin, or a held fetch's
+    // crack-first root whose pick is a shock pick), 2 for its TAPPED twin (pin 0; the shock-tapped pin region), 0 else.
+    // `fkey` = the plan's identity with that answer erased (the crack's pick normalised to the pick index), so a PAY
+    // and its TAPPED twin share it.
+    std::vector<std::uint8_t> fshock(plans.size(), 0);
+    std::vector<std::string> fkey(plans.size());
     for (std::size_t i = 0; i < plans.size(); ++i)
     {
         const TurnSolver::Plan& p = plans[i];
@@ -109689,6 +109721,40 @@ static void DuelLandTimingFold(const GameState& state, bool is_pre_combat, std::
         else if (d->params.etb_pay_life_to_untap > 0 && p.rad_mode == 1) { cls[i] = kShockPay; }
         else if (d->params.etb_pay_life_to_untap > 0 && p.rad_mode == 0) { cls[i] = kShockTapped; }
     }
+    for (std::size_t i = 0; i < plans.size(); ++i)
+    {
+        const TurnSolver::Plan& p = plans[i];
+        if (cls[i] == kCrack)
+        {
+            const CardDefinition* td = CardDatabase::Instance().Lookup(p.fetch_target);
+            if (td == nullptr || !FetchedShockTapChoiceLive(state, *td, -1, /*life_cost=*/1)) { continue; }
+            fshock[i] = p.rad_mode == 0 ? 2 : 1;
+            fkey[i] = key_of(p, true) + "|F" + p.fetch_target;
+            continue;
+        }
+        // A crack-first root: the held fetch's crack is the FIRST action, in the pre-cast subset (bit 0), its pick the
+        // plan's first land-search ordinal (CrackFirstCompose).
+        if (!acts[i] || p.actions.empty() || !is_fetch_act(p.actions.front())
+            || (TurnSolver::LandSearchActFirstMask(p.land_search_act_slot) & 1) == 0) { continue; }
+        const Action& crack = p.actions.front();
+        const LandSearchSpec spec = LandSearchSpecOf(crack.def->params);
+        const int pin0 = p.land_search_pins.empty() ? -1 : p.land_search_pins.front();
+        const landsearchmemo::Slot& ms = LandSearchMemoSlot(state, state.active_player_index, spec);
+        const LandSearchPinPick pk = LandSearchPinDecode(ms, pin0);
+        if (pk.bounce >= 0) { continue; }
+        int r = -1;
+        for (std::size_t k = 0; k < ms.shock_picks.size(); ++k)
+        { if (ms.shock_picks[k] == pk.pick) { r = static_cast<int>(k); break; } }
+        if (r < 0 || !LandSearchShockEntryLive(state, LandSearchMemoSlot(state, state.active_player_index, spec), spec, r,
+                                               crack.def->params.land_search_activation_life_cost)) { continue; }
+        fshock[i] = pk.shock_tapped ? 2 : 1;
+        std::string k = key_of(p, true) + "|R" + crack.card_name.str() + "#" + std::to_string(crack.sac_source_id) + "@"
+                      + std::to_string(static_cast<int>(p.land_search_act_slot)) + "/" + std::to_string(pk.pick);
+        for (std::size_t j = 1; j < p.land_search_pins.size(); ++j) { k += "," + std::to_string(p.land_search_pins[j]); }
+        fkey[i] = std::move(k);
+    }
+    std::unordered_set<std::string> fshock_tapped;
+    for (std::size_t i = 0; i < plans.size(); ++i) { if (fshock[i] == 2) { fshock_tapped.insert(fkey[i]); } }
     std::unordered_set<std::string> tapped, held, plain_land, plain_noland;
     plain_noland.insert(key_of(TurnSolver::Plan{}, false));   // the pass: "do nothing" is always a twin
     for (std::size_t i = 0; i < plans.size(); ++i)
@@ -109745,6 +109811,8 @@ static void DuelLandTimingFold(const GameState& state, bool is_pre_combat, std::
         if (cls[i] == kShockPay) { d = tapped.count(key_of(p, true)) != 0; }
         else if (cls[i] == kCrack) { d = held.count(key_of(p, true)) != 0; }
         else if (cls[i] == kShockTapped && defer_shock && !acts[i]) { d = plain_noland.count(key_of(p, false)) != 0; }
+        // WP-L item 1: a fetched shock PAID when its TAPPED twin makes the same actions ("needed now" -> paid).
+        if (!d && fshock[i] == 1) { d = fshock_tapped.count(fkey[i]) != 0; }
         if (!d && acts[i] && cls[i] != kCrack)
         { d = (p.land_to_play.empty() ? plain_noland.count(key_of(p, false)) : plain_land.count(key_of(p, true))) != 0; }
         if (d) { drop[i] = 1; ++n_drop; }
@@ -111593,6 +111661,15 @@ static std::vector<TurnSolver::Plan> EnumeratePlansWithLandUncachedBody(const Ga
         }
     };
 
+    // WP-L item 1 (SpellEffects.h FetchedShockTapChoiceLive): does a crack-on-play into `target` offer the fetched
+    // shock's TAPPED answer too? Asked as the land enters, i.e. after the crack's own 1 life (PerformFetch).
+    auto fetched_shock_tapped_live = [&](const std::string& target) -> bool
+    {
+        if (target.empty() || target == kFetchHoldTarget) { return false; }
+        const CardDefinition* td = CardDatabase::Instance().Lookup(target);
+        return td != nullptr && FetchedShockTapChoiceLive(state, *td, -1, /*life_cost=*/1);
+    };
+
     // Rank the land for each actual cast line. A target may enable a line that no
     // other target can pay for; that line stays in the search. When two targets
     // produce the same plan, only their land choice is a heuristic decision.
@@ -111601,7 +111678,11 @@ static std::vector<TurnSolver::Plan> EnumeratePlansWithLandUncachedBody(const Ga
     {
         const std::size_t first = all.size();
         for (const std::string& target : targets)
-        { add_for_land(land_name, target, "", from_top); }
+        {
+            add_for_land(land_name, target, "", from_top);
+            // WP-L item 1: a fetched shock's TAPPED answer (pin 0) beside the paid one (FetchedShockTapChoiceLive).
+            if (fetched_shock_tapped_live(target)) { add_for_land(land_name, target, "", from_top, false, 0); }
+        }
 
         std::vector<TurnSolver::Plan> options;
         options.reserve(all.size() - first);
@@ -111713,8 +111794,13 @@ static std::vector<TurnSolver::Plan> EnumeratePlansWithLandUncachedBody(const Ga
                 static const int s_fetch_fan_cap = EnvInt("MTG_FETCH_FAN_CAP", 0);
                 if (s_fetch_fan_cap > 0 && static_cast<int>(cands.size()) > s_fetch_fan_cap)
                 { cands.resize(static_cast<std::size_t>(s_fetch_fan_cap)); }
-                // A fetched shock's pay is not a land option (a duel decides it by the line: MarkShockRefundPending).
-                for (const std::string& c : cands) { add_for_land(ln, c); }
+                // A fetched shock's pay is a land option wherever a hand shock's is (WP-L item 1): pin 0 = enter tapped,
+                // beside the unpinned (paid) target; DuelLandTimingFold keeps the pay only where its mana is needed.
+                for (const std::string& c : cands)
+                {
+                    add_for_land(ln, c);
+                    if (fetched_shock_tapped_live(c)) { add_for_land(ln, c, "", false, false, 0); }
+                }
                 continue;
             }
         }
@@ -111739,7 +111825,12 @@ static std::vector<TurnSolver::Plan> EnumeratePlansWithLandUncachedBody(const Ga
             static const int s_fetch_fan_cap_hold = EnvInt("MTG_FETCH_FAN_CAP", 0);
             if (s_fetch_fan_cap_hold > 0 && static_cast<int>(cands.size()) > s_fetch_fan_cap_hold)
             { cands.resize(static_cast<std::size_t>(s_fetch_fan_cap_hold)); }
-            for (const std::string& c : cands) { add_for_land(ln, c); }
+            for (const std::string& c : cands)
+            {
+                add_for_land(ln, c);
+                // WP-L item 1: the crack-on-play's fetched shock may enter TAPPED (pin 0) as well as paid (unpinned).
+                if (fetched_shock_tapped_live(c)) { add_for_land(ln, c, "", false, false, 0); }
+            }
         }
         // A land with a searched as-enters choice (Maze's End I2: a colour, Gateway Plaza's pay/sacrifice): one
         // option per provider-admitted value (LandEntryPinCandidates -- RESTRICT/ORDER only). Human play keeps
@@ -111832,7 +111923,11 @@ static std::vector<TurnSolver::Plan> EnumeratePlansWithLandUncachedBody(const Ga
                         static const int s_fetch_fan_cap_top = EnvInt("MTG_FETCH_FAN_CAP", 0);
                         if (s_fetch_fan_cap_top > 0 && static_cast<int>(cands.size()) > s_fetch_fan_cap_top)
                         { cands.resize(static_cast<std::size_t>(s_fetch_fan_cap_top)); }
-                        for (const std::string& c : cands) { add_for_land(tn, c, "", true); }
+                        for (const std::string& c : cands)
+                        {
+                            add_for_land(tn, c, "", true);
+                            if (fetched_shock_tapped_live(c)) { add_for_land(tn, c, "", true, false, 0); }   // WP-L 1
+                        }
                     }
                 }
                 else { add_for_land(tn, "", "", true); }
@@ -135630,6 +135725,7 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
         long long pass_best_tb     = leafeval::kInvalid;   // graded leaf quantity of pass_best
         long long pass_best_life   = leafeval::kInvalid;   // ...and its life term (exposure telemetry)
         int       pass_best_inf    = -1;                   // ...and its winning rollout's inf stamp
+        int       pass_best_own    = INT_MIN;              // ...and our life after its own turn (WP-L item 3)
         bool      pass_has_best    = false;
         if (rt_on) { rt_pass.clear(); }   // the root candidate recorder: this pass's scores
         bool      pass_aborted     = false;
@@ -135709,6 +135805,9 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
         // 2026-10-15: no unbudgeted-only changes); a budget only re-spends the units it frees.
         const bool tie_prune_here = LaTiePruneOn() && !enforce_budget
                                  && !trace_this && !DomActive();
+        // WP-L item 3: the own-life tie-break is live on this node (the provider decides: a duel side, a life-pressure
+        // opponent, the lever on). One virtual call per pass.
+        const bool own_life_tie = ResolveProvider(state).OwnLifeTieBreak(state);
         // THE NESTED ROUND-WIN STOP (DecisionProvider::NestedRoundWinStop; opt-in, Blood Sun): inside a rollout only
         // (g_rollout_nest > 0 -- never a decision root, budgeted or not), where the solve's reader is its win turn.
         // WHY IT IS EXACT FOR EVERY DECK (for the planned shared commit): the pass's best already wins at
@@ -137325,6 +137424,9 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
             // THE BOUNDARY FAN (BoundaryChooseByRollout): an echo obligation this candidate's apply created, or a
             // Defense of the Heart trigger at the next upkeep, is decided here, and the chosen pins ride the plan
             // if it is adopted.
+            // OUR LIFE once this candidate's own turn is applied (WP-L item 3, the own-life tie-break below): what the
+            // plan itself spent (fetches, shocks, pain), before the opponent's notional turn.
+            const int own_after = copy.players[static_cast<std::size_t>(state.active_player_index)].life;
             const BoundaryChoice sla_bc = BoundaryChooseByRollout(copy, sub_depth, max_turns, budget,
                                                                   pass_has_best ? pass_best_win : max_turns + 1,
                                                                   second_main, tt);
@@ -137358,6 +137460,7 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
             }
             else if (tie_prune_here && pass_has_best && pass_best_win <= max_turns
                 && !(plan.value > pass_best.value)
+                && !(own_life_tie && own_after > pass_best_own)   // WP-L 3: it can win a tie on our life
                 && (pass_best_inf >= 0 || !state.inf_life_possible || !leafeval::InfWinTie()))
             {
                 if (pass_best_win <= copy.turn_number)
@@ -137451,12 +137554,14 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
             else if (leafeval::InfWinTie() && win_turn <= max_turns
                      && (leaf_inf >= 0) != (pass_best_inf >= 0))
             { better = leaf_inf >= 0; }
-            else
-            {
-                better = (tb_live && leaf_tb != pass_best_tb)
-                           ? leaf_tb < pass_best_tb
-                           : plan.value > pass_best.value;
-            }
+            else if (tb_live && leaf_tb != pass_best_tb) { better = leaf_tb < pass_best_tb; }
+            // THE OWN-LIFE TIE-BREAK (WP-L item 3; DecisionProvider::OwnLifeTieBreak, a duel side facing a life-pressure
+            // opponent with MTG_DUEL_LIFE_TIE on -- DEFAULT OFF, the USER's call). On an equal win turn and an equal (or
+            // unmeasured) graded leaf, the line that spent less of OUR life this turn ranks first, ahead of the busier
+            // plan.value. An ORDER among ties only: every candidate is still scored, none is removed.
+            else if (own_life_tie && pass_best_own != INT_MIN && own_after != pass_best_own)
+            { better = own_after > pass_best_own; }
+            else { better = plan.value > pass_best.value; }
             if (better)
             {
                 pass_best_win = win_turn;
@@ -137465,6 +137570,7 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
                 pass_best_tb   = leaf_tb;
                 pass_best_life = leaf_life;
                 pass_best_inf  = leaf_inf;
+                pass_best_own  = own_after;
                 pass_has_best  = true;
             }
             esc_pool.push_back(EscEntry{static_cast<int>(ci), win_turn,

@@ -271,6 +271,10 @@ struct Job
         int              a_ee_tutor = 0, b_ee_tutor = 0;   // "off" | "after" | "ahead" (WP14a)
         bool             a_ee_cast = false, b_ee_cast = false;   // "generic" | "draft" (WP14a)
         int              a_turn_budget_ms = -1, b_turn_budget_ms = -1;   // "a_turn_budget_ms" / "b_" (diagnostic; -1 = off)
+        // "b_flags": {"MTG_X": bool, ...} -- per-job lever overrides for SIDE B (the job's "flags" block is side A's).
+        // Unset = B's env defaults, as before (WP-L 2026-12-21: an A/B of a both-sides lever needs B's arm too).
+        heurarm::Arm     b_flags = heurarm::Unset();
+        std::string      b_flags_key;   // canonical "slot=v," list, folded into B's shared-mulligan key
         // "provider" / "a_" / "b_": "duel" (default) | "goldfish" (duel-provider.md B.3; WP11). The side's provider
         // (nullptr = the goldfish one SetupGame stamps), resolved at parse with the opponent profile.
         const DecisionProvider* a_prov = nullptr;
@@ -1328,6 +1332,26 @@ Job ParseJob(const json& jspec, ProfileCache& cache)
         two("ee_cast", "draft", "generic", "generic", ds.a_ee_cast, ds.b_ee_cast);
         ds.a_turn_budget_ms = dj.value("a_turn_budget_ms", -1);
         ds.b_turn_budget_ms = dj.value("b_turn_budget_ms", -1);
+        if (dj.contains("b_flags"))
+        {
+            if (!dj["b_flags"].is_object())
+            { throw std::runtime_error("manifest job \"" + j.name + "\": duel \"b_flags\" must be an object of ENV_NAME -> bool"); }
+            for (auto it = dj["b_flags"].begin(); it != dj["b_flags"].end(); ++it)
+            {
+                const int slot = heurarm::SlotOf(it.key().c_str());
+                if (slot >= heurarm::COUNT)
+                {
+                    throw std::runtime_error("manifest job \"" + j.name + "\": duel \"b_flags\": \"" + it.key()
+                                             + "\" is not a per-job overridable lever (see ai/HeuristicArm.h)");
+                }
+                ds.b_flags[static_cast<std::size_t>(slot)] = static_cast<std::int8_t>(it.value().get<bool>() ? 1 : 0);
+            }
+            for (int k = 0; k < heurarm::COUNT; ++k)
+            {
+                if (ds.b_flags[static_cast<std::size_t>(k)] >= 0)
+                { ds.b_flags_key += std::to_string(k) + "=" + std::to_string(ds.b_flags[static_cast<std::size_t>(k)]) + ","; }
+            }
+        }
         ds.develop_turns = dj.value("develop_turns", 3);
         if (ds.develop_turns < 1 || ds.develop_turns > 10)
         { throw std::runtime_error("manifest job \"" + j.name + "\": duel develop_turns must be 1..10"); }
@@ -3100,10 +3124,11 @@ std::vector<BatchJobResult> BatchRunner::RunManifest(
                     dc.b.fov_race_ties = ds.b_fov_race;
                     dc.b.turn_budget_ms = ds.b_turn_budget_ms;
                     dc.b.starting_life = job.starting_life;
+                    dc.b.flags = ds.b_flags;   // "b_flags" (unset = B's env defaults, as before)
                     dc.b.provider = ds.b_prov;
                     if (ds.share_mulligan)
                     {
-                        // Side B plays with the default arms (no flags block), so its mulligan is a function of these.
+                        // Side B plays with its "b_flags" arms (default: none), so its mulligan is a function of these.
                         dc.b.share_key = "B|" + ds.deck_path + "|" + ds.profile_path + "|exh=" + ds.exh_profile
                                        + "|d=" + std::to_string(ds.depth)
                                        + "|b=" + std::to_string(ds.budget_ms) + "|sm=" + std::to_string(ds.second_main)
@@ -3111,7 +3136,8 @@ std::vector<BatchJobResult> BatchRunner::RunManifest(
                                        + "|gi=" + std::to_string(dc.b.game_index >= 0 ? dc.b.game_index : global_gi)
                                        + "|mt=" + std::to_string(job.max_turns) + "|ab=" + std::to_string(job.abandon_units)
                                        + "|prov=" + (ds.b_prov != nullptr ? ds.b_prov->DuelMulliganKey() : std::string("goldfish"))
-                                       + (ds.b_nc ? "|nc=1" : "");
+                                       + (ds.b_nc ? "|nc=1" : "")
+                                       + (ds.b_flags_key.empty() ? std::string() : "|bf=" + ds.b_flags_key);
                     }
                     dc.game_index = global_gi;
                     dc.max_turns = job.max_turns;

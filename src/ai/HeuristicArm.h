@@ -1160,6 +1160,9 @@ enum Slot : int
     CCO_RESERVE_JOINT,        // MTG_CCO_RESERVE_JOINT  the CCO line reserve's "the other creature-only lands cover the shortfall" test is JOINT (Hall's condition over the held colours): one tap makes one unit, so two Unclaimed Territories do not each cover both of Karrthus's {B} and {G} (Dragonstorm s30096797 T5: Desperate Ritual's generic took a Territory's {C}). DEFAULT ON; =0 -> the per-colour test, byte-identical
     LINE_NC_LEFT,             // MTG_LINE_NC_LEFT  the line-keep rung (LineReducerKeepHold) judges the rest of the line as creature casts only once the line has no NONCREATURE cast left to pay (both apply worlds count them down at the cast site), not only when this payment's mana value covers the line's whole noncreature bill: a colored_creature_only land then makes a colour for the rest (Dragonstorm s30129376 T4 {Ruby Medallion, Seething Song, Karrthus}: at Song's payment Karrthus read as a noncreature bill, unpayable either way, so Song's {1} drained the floating {B} instead of Sandstone Needle paying it). DEFAULT ON; =0 -> the mana-value test alone, byte-identical
     ELVES_BUCKET_DISCARD,     // MTG_ELVES_BUCKET_DISCARD  Elves: the USER's cleanup-discard buckets (2026-11-27: "a discard policy that just buckets mana and threats. (mana elves can go in the mana bucket)"; amended: "feel free to add more mana as long as we have 1-2 scaling threats"): DEAD (2nd legend / 2nd world enchantment of ours) first; MANA = lands + mana creatures; SCALING = the mana sinks (Wave, Warcaller, Brigade, Ezuri, Shepherd), the best 2 kept and every other threat shed before mana; with no sink, up to 3 threats kept ahead of the mana past the land floor + 2. ElvesProvider::CleanupDiscardCandidates. Default ON (USER rule); =0 -> the inherited SelesnyaLifegain buckets
+    DUEL_FETCHED_SHOCK,       // MTG_DUEL_FETCHED_SHOCK  WP-L item 1 (COMPLETENESS): on a duel side (duelhook::t_land_life, own death live) a shock land put by OUR fetch crack (crack-on-play, a held fetch's crack-first root, an in-plan crack pin) offers BOTH answers to its "pay 2 life or enter tapped" -- pay (the engine rule, unpinned) and tapped (Plan::rad_mode 0 for a crack-on-play; the land-search pin's shock-tapped region for an activation) -- exactly like a hand shock (LandShockPayPinned). FetchedShockTapChoiceLive (SpellEffects.h). DEFAULT ON; =0 -> the always-pay engine rule (the A/B control arm)
+    DUEL_PAIN_PAY,            // MTG_DUEL_PAIN_PAY  WP-L item 2 (dominance fold): a duel side whose own list holds a pain source (tap_self_damage) arms the damage-event model (GameState::dmg_events_armed, PrepareDuelState), so the pain-aware minimum-damage payer (dmgev::PainAwarePay) chooses among payments that make the same mana. Own life always matters on a duel side. DEFAULT ON; =0 -> life-blind pain payment (the A/B control arm). Goldfish untouched
+    DUEL_LIFE_TIE,            // MTG_DUEL_LIFE_TIE  WP-L item 3 (an ORDER, USER-owned): on a duel side facing a life-pressure opponent (OpponentProfile::pressures_life, WP21), the root ranking breaks a tie on win turn and the graded leaf by OWN LIFE spent this turn (more life kept first) before plan.value. Reorders ties only, never removes a plan (DuelBase::OwnLifeTieBreak). DEFAULT OFF (the USER's call)
     COUNT
 };
 
@@ -2264,6 +2267,9 @@ inline const char* Name(int slot)
         "MTG_CCO_RESERVE_JOINT",
         "MTG_LINE_NC_LEFT",
         "MTG_ELVES_BUCKET_DISCARD",
+        "MTG_DUEL_FETCHED_SHOCK",
+        "MTG_DUEL_PAIN_PAY",
+        "MTG_DUEL_LIFE_TIE",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).

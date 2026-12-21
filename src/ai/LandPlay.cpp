@@ -71,7 +71,10 @@ static bool PlayLandCore(GameState& state, const Card& card, const CardDefinitio
         // the fetch because that is the order the two entries happen in. Gated per game inside, so
         // every deck without a landfall card is byte-identical.
         OnLandEntered(state, state.active_player_index, fetchland.m_number);
-        PerformFetch(state, state.active_player_index, def.params, opts.fetch_target);
+        // WP-L item 1: a crack-on-play's searched TAPPED answer for a fetched shock rides the land-entry pin
+        // (opts.rad_mode 0; a fetchland has no other pin choice). -1 / 1 = the engine rule (pay).
+        PerformFetch(state, state.active_player_index, def.params, opts.fetch_target, LandEntryTap::Natural,
+                     /*shock_tapped=*/opts.rad_mode == 0);
         DrawForPlayedLand(state, state.active_player_index, opts.logger);
         return true;
     }
