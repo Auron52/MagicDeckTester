@@ -650,3 +650,12 @@ markers wpc1/rc/l1/*.DONE, ALL.DONE; waiter br1kt1hrk), Terastodon e133 d8 b0 fu
 running). Cast-order tail restarted separately (run_tail6.sh, 6 threads, manifest same_seed_inflight 0; PID 1243294;
 ab/tail.DONE; waiter bmlazcirz) -- it runs outside the drain's lock scope. Agent-owned lane jobs left queued (WP-C2
 base_run, plansig lane2, WP-L lane2, Burn chain4).
+
+**#10 update 17:20 UTC:** plansig verdicts DONE (agent 142K, finished): Extra Turns moved by #EP (Expropriate money/time vote
+collapsed by dedup = completeness fix, no USER default); both slower games (d5 gi24, 2HG d5 gi24) = churn, recover at d8 b0
+on both binaries; FAST_VERIFY mismatches pre-existing (base 29193/65114, branch 28061/63199) -> separate follow-up defect;
+check_plan_sig_lockstep.py fails identically on base. Held-out Extra Turns A/B queued on the locks (deck aggregate bar):
+`plansig/etab/run.sh` PID 1251873 (seeds 9009/11011, d3/d5/2HG, 950 games/arm, base vs new concurrently 12 threads each);
+markers etab/{base,new}.DONE, etab/DONE. If net <= 0: accept smoke GT for extraturns at landing.
+Terastodon agent #4 launched (r3 all done; e133 d8 b0: Stompy wins both arms -- full r12, prune r7; id.DONE rc=1 is a
+verifier-script bug).
