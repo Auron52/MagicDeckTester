@@ -603,3 +603,7 @@ Cyclone C1-C4, Stompy S1-S2 (Monday). Cast-order draft (once the tail lands).
 **Then:** land the batch via the push queue (MDT_SHARED_BRANCH=feature/control-mode): ST3 8121ac188, WP-B, WP-C1, WP-A, WP-C2,
 Terastodon, cast order (USER), lock mana, plansig after verdicts, docs; CI watch; regenerate review picks; viewer restart
 from the primary checkout only.
+
+**#10 update 12:50 UTC:** fetch-defer A/B in a long tail (4/24 busy). WP-C1 A/B relaunched BESIDE it (no locks, 20 threads,
+RSS cap 12 GB): `wpc1/ab/run_ab_beside.sh`, PID 1199635, marker wpc1/ab/batch.DONE (waiter b1lzqg3nn). Any NEXT big job must
+wait for BOTH fetch-defer/ab/batch.DONE and wpc1/ab/batch.DONE (WP-C1 holds no lock).
