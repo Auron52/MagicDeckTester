@@ -1987,7 +1987,7 @@ batch, 6 threads, `MTG_PGO=0`, with `MTG_FD_ORACLE=1 MTG_ENDSTEP_BLINK_STATS=2`)
 s3003 `cef924e4` / 10,104,638; Hinata d5 b30 s2002 `c35ca399` / 10,070,460, s3003 `8785f41f` / 11,272,053, d3 b10 s2002
 `6a9bf64f` / 3,723,502. `[play]` reads `provider=Flicker` (was `AntiLifegain`). Census over both arms: searched-frame 0,
 overflow 0, etb-choose overflow 0, in-window unpinned crossings 0; **0 `[fd-diverge]`**. Scenarios **843/843** on this
-binary. `provider_audit.py --check` on the base and the new binary: identical output for all 80 profiled decks (every
+binary; `mtg-test` **4954/4954** (built at `c4172b78e`; the routing pin `Flicker -> Flicker` included). `provider_audit.py --check` on the base and the new binary: identical output for all 80 profiled decks (every
 deck's provider unchanged; the run's FAIL is the pre-existing Landfall / Selesnya Lifegain provider-required RED FLAG, and
 Flicker itself is "NOT AUDITED" -- no `.profile.json` yet). Arm isolation inside the pool: two B games re-played alone
 (seed 3003 gi 20 d3 b10: T7; seed 9001 gi 25 d5 b40: T7) and their A twins (T6, T6) match the pooled per-game turns.
