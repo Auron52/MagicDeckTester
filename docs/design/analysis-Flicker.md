@@ -2411,12 +2411,30 @@ is fixed for every beginning-of-end-step trigger a person controls.
   result; the fixed resolver picks at resolution. No list holds such a pair.
 - **Autonomous play unchanged (proof).** Before = HEAD `d0c90999d` built Release (`mtg.trig-before`), after = this change; seed 9001, d3 b20, 2 threads, saved game logs (so the log-only END phase runs too): Flicker 12 games (profile absent) avg 6.4167, units 4,688,934 = 4,688,934; Creature Burn 80 games avg 4.7500, units 768,610 = 768,610; Red Elementals 80 (`--ignore-play-profile`: its value_play depth refuses `--depth`) avg 4.3500, units 410,832 = 410,832; Morph 80 avg 3.8875, units 375,379 = 375,379; Shadowborn Apostle 80 avg 4.6750, units 1,938,891 = 1,938,891. **0 games with a different (win turn, units), 0 of 332 game logs differ.** The logs exercise the kinds: self-sacrifices 78 / 99 / 8 (Creature Burn / Red Elementals / Morph), unearth exiles 10 / 8, delayed sacrifices 36 (Red Elementals), Reaper 1 and Sire 3 (Shadowborn), end-step blinks 47 (Flicker). Scripts: `logs/flicker/trig-ident-run.sh`, `trig-ident-cmp.py`.
 - **Tests.** `test/unit/test_endstep_human.cpp` (new, 4 cases, 597 assertions): one subcase per kind (Athreos, token exile, unearth, delayed sacrifice, delayed return, Berserk, self-sacrifice, Ocelot Pride, Pyrohemia, Venser, blink, Manabond, Abiding Grace, Reaper, Sire, Reclamation) -- with every default the human end step leaves exactly the autonomous end state and raises no order prompt; two Ball Lightnings raise none (interchangeable); Hellspark unearthed asks once and ends in exile either way; Sire + a blinked Wall of Omens (order decides the hand: 0 cards blink-first, 1 card Sire-first); Pyrohemia + Venser's return (the intervening-if re-checked: Venser first keeps Pyrohemia) and Ocelot without life gained (no trigger); Reaper's target blinked first is a new object (the destroy does nothing) vs Reaper first (the Wall dies, the blink has no target). `test_flicker_rules.cpp`'s two human end-step cases now drive `PerformEndStepHuman` and pass unchanged. Full `mtg-test` 4,958 / 4,958; scenarios 843 / 843. `audit_viewer_decisions.py` (`ENDSTEP_TRIGGER_PARAMS`: `dig` attributed to every end-step trigger card, soft-gated except Manabond's own yes / no), 12-game sweeps: Flicker (empty profile), Creature Burn, Red Elementals, Morph, Shadowborn Apostle all "5h PASS" (`dig` observed in every sweep). Reference replay (`viewer_protocol_check.py --strict`, the 168 references of Creature Burn, Red Elementals, Morph, Shadowborn, Gods, Keep Mana, Maze's End, Lifegain Heliod Combo, Critter Lifegain, Boars, Prevent Damage, Eldrazi Displacer Flicker): before 90 ok / 78 repaired, after 87 ok / 81 repaired, 0 drift either way; the three that moved (Red Elementals s5_gi4, s7_gi6, s9_gi8) meet the order prompt they predate (an unearthed Hellspark's two triggers) and replay to their recorded win turns with its default.
-- **Disclosed (not changed): the fixed autonomous order has one rules gap a person no longer has.** The fixed sweep
-  checks Pyrohemia's "if no creatures" at its own position, after the earlier sweeps, not as the step begins: a creature
-  sacrificed by an earlier end-step trigger (a Firecat) would let the fixed resolver sacrifice a Pyrohemia whose trigger
-  never existed. The one list with Pyrohemia (Prevent Damage) holds no other beginning-of-end-step trigger, so it changes no
-  game; left in the autonomous path because the brief for this change
-  is that autonomous play stays byte-identical.
+- **FIXED 2026-12-21 (branch `flicker-pyro`): the autonomous intervening-ifs are read as the step BEGINS (CR 603.4).**
+  The fixed sweep used to check Pyrohemia's "if no creatures" and Ocelot Pride's family's "if you gained life this
+  turn" (incl. Resplendent Angel's 5) at their own positions, after the earlier sweeps, and scanned the board for their
+  sources there: a creature an earlier trigger removed (Firecat / Ball Lightning self-sacrifice, Soulstoke sacrifice,
+  token exile) made a Pyrohemia with no trigger sacrifice itself; life an earlier trigger gained (an Athreos-returned
+  creature entering beside Soul Warden) armed an Ocelot trigger that never existed; a Pride sacrificed earlier lost a
+  trigger it had. Now `SnapshotEndStepIfTriggers` (SpellEffects.h) records which of these triggers exist (source
+  m_number + definition) at the top of the step, beside the Grace / blink / morbid snapshots and BEFORE the Zhur-Taa /
+  tap-pinger sweep (a mana / tap ability used with priority, after the triggers have triggered); the executor
+  (`EndStepBody`), the rollout twin (`SimulateEndAndStartNextTurn`) and the human end step (`PerformEndStepHuman`
+  collects these two kinds from it) all use it, and each resolution re-checks the condition (Pyrohemia: no creature
+  now; Ocelot: the monotone counter). Audit of every `EndStepBody` kind: the only intervening-ifs are Pyrohemia,
+  Ocelot's family and Reaper (already snapshotted, `SnapshotEndStepMorbidTriggers`); Berserk's "if it attacked" and
+  Ocelot's city's-blessing clause are resolution-time conditions (correct as they were); the rest have no "if".
+  Tests: `test_endstep_human.cpp` +5 cases (executor, rollout and human-defaults each): Pyrohemia kept when Ball
+  Lightning's own sacrifice / a delayed sacrifice + token exile resolve first; snapshot + re-check in both directions
+  (creature enters before resolution -> kept; creature at the snapshot leaves -> no trigger); Ocelot with no gain at the
+  snapshot makes no Cat, a Pride entering after the snapshot has no trigger, a Pride sacrificed first still makes its
+  Cat, life gained by an Athreos return beside Soul Warden arms nothing. Play: no list holds Pyrohemia or an Ocelot-family
+  card together with an earlier end-step kind, so identity is expected and measured: Prevent Damage 40 games (seed 9001,
+  d3 b20, suite profile + `--ignore-play-profile`) avg 5.5500, units 1,373,272 = 1,373,272; Flicker 12 games avg
+  6.4167, units 4,688,934 = 4,688,934; 0 games and 0 of 52 game logs differ, against both the pre-change binary and
+  `d0c90999d` (scripts `logs/flicker/pyro-ident-run.sh`, `pyro-ident-cmp.py`). Full `mtg-test` 4,962 / 4,962;
+  scenarios 843 / 843.
 
 USER 2026-12-19 on the Bird "visible clock" prune (item 24's follow-up), verbatim: "Yeah, I think we should only bother
 if there is a cost to cut. I will say that in real play I almost always use draw, hence why I mentioned the prune in the

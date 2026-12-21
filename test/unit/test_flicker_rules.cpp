@@ -372,7 +372,7 @@ TEST_CASE("Flicker 13/10/15: a human picks every end-step target before any trig
     std::vector<PlayEvent> events;
     auto* pf = g_play_flicker_chooser; auto* pd = g_play_dig_chooser; auto* pe = g_play_event_sink;
     g_play_flicker_chooser = &flick; g_play_dig_chooser = &order; g_play_event_sink = &events;
-    PerformEndStepHuman(s, std::vector<int>{}, snap, 0, nullptr);   // the human end step (GameEngine routes it)
+    PerformEndStepHuman(s, std::vector<int>{}, snap, 0, SnapshotEndStepIfTriggers(s), nullptr);   // the human end step (GameEngine routes it)
     g_play_flicker_chooser = pf; g_play_dig_chooser = pd; g_play_event_sink = pe;
 
     REQUIRE(hand_at_ask.size() == 2);
@@ -415,7 +415,7 @@ TEST_CASE("Flicker 13: two triggers on one target -- the second fizzles (the obj
     };
     auto* pf = g_play_flicker_chooser; auto* pd = g_play_dig_chooser;
     g_play_flicker_chooser = &flick; g_play_dig_chooser = nullptr;
-    PerformEndStepHuman(s, std::vector<int>{}, snap, 0, nullptr);   // the human end step (GameEngine routes it)
+    PerformEndStepHuman(s, std::vector<int>{}, snap, 0, SnapshotEndStepIfTriggers(s), nullptr);   // the human end step (GameEngine routes it)
     g_play_flicker_chooser = pf; g_play_dig_chooser = pd;
     CHECK(s.players[0].hand.size() == 1);              // one draw, not two
 }

@@ -13347,10 +13347,67 @@ inline void ResolveEndStepTokenTrigger(GameState& state, const CardDefinition* d
     for (const Card& c : sources) { CreateTokenCopyOfCard(state, active, c); }
 }
 
-// Param-gated early-out -> byte-identical for every deck without such a card.
-inline void PerformEndStepLifegainTokens(GameState& state)
+// THE INTERVENING-IF TRIGGERS AS THE END STEP BEGINS (CR 603.4; Flicker follow-up, USER 2026-12-21: "Deferrals of
+// clearly goldfish-inert effects are one thing, but ignoring how the rules are meant to function is pretty much
+// guaranteed to bite us sooner or later."). "At the beginning of the end step, if <condition>, ..." triggers only if
+// the condition holds WHEN THE STEP BEGINS, and only for a source on the battlefield then (CR 603.2); the condition is
+// checked again as the trigger resolves. The fixed end-step resolver (GameEngine::EndStepBody, its rollout twin
+// TurnSolver::SimulateEndAndStartNextTurn) resolves the kinds in a fixed sequence, and each used to test its condition
+// at its OWN position: a creature an earlier trigger removed (a Firecat's self-sacrifice, a Soulstoke sacrifice, a token
+// exile) made a Pyrohemia whose trigger never existed sacrifice itself, and life an earlier trigger gained (an
+// Athreos-returned Soul Warden's enter trigger) or a token maker an earlier trigger put onto the battlefield could arm
+// an Ocelot Pride trigger that never existed. So both are SNAPSHOTTED here, at the top of the step, before the
+// Zhur-Taa / tap-pinger sweep (a mana / tap ability activated with priority, after the triggers have triggered), in
+// both worlds and in the human end step (EndStepHuman.h collects from this snapshot), and re-checked on resolution.
+// Reaper's morbid has its own snapshot (SnapshotEndStepMorbidTriggers). Cost: the same reads the two sweeps made at
+// their own positions -- the token family's board scan only when life was gained (or the deck has an unconditional
+// maker), the creature walk returning at the first creature, a param scan only on a creature-less board.
+struct EndStepIfSnapshot
 {
+    int gained = 0;   // Player::life_gained_this_turn of the active player as the step began
+    // Ocelot Pride's family: (m_number, definition) of every own token-maker whose trigger EXISTS (its threshold met
+    // as the step began, or unconditional), in battlefield order.
+    std::vector<std::pair<int, const CardDefinition*>> tokens;
+    // Pyrohemia-style "if no creatures are on the battlefield, sacrifice this": the m_number of every source whose
+    // trigger exists (no creature on the battlefield as the step began), with its definition, in the sweep's order
+    // (high index first).
+    std::vector<std::pair<int, const CardDefinition*>> no_creature;
+};
+inline EndStepIfSnapshot SnapshotEndStepIfTriggers(const GameState& state)
+{
+    EndStepIfSnapshot snap;
     const int active = state.active_player_index;
+    snap.gained = state.players[active].life_gained_this_turn;
+    // The hoisted early-out (see PerformEndStepLifegainTokens): no life gained and no unconditional maker -> no trigger.
+    if (snap.gained > 0 || state.deck_has_unconditional_endstep_tokens)
+    {
+        for (const Permanent& p : state.battlefield)
+        {
+            if (p.controller_index != active) { continue; }
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+            if (d == nullptr || !HasEndStepTokenTrigger(d->params)) { continue; }
+            const CardParams& pp = d->params;
+            if (!pp.endstep_tokens_unconditional && snap.gained < std::max(1, pp.endstep_lifegain_threshold)) { continue; }
+            snap.tokens.emplace_back(p.card.m_number, d);
+        }
+    }
+    for (const Permanent& q : state.battlefield) { if (q.card.IsCreature()) { return snap; } }
+    for (int i = static_cast<int>(state.battlefield.size()) - 1; i >= 0; --i)
+    {
+        const Permanent& q = state.battlefield[static_cast<std::size_t>(i)];
+        if (q.def_absent) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(q.card);
+        if (d == nullptr || !d->params.endstep_sac_if_no_creatures) { continue; }
+        snap.no_creature.emplace_back(q.card.m_number, d);
+    }
+    return snap;
+}
+
+// Param-gated early-out -> byte-identical for every deck without such a card.
+// `snap`: the triggers that exist (SnapshotEndStepIfTriggers, taken as the step began). The one-argument form below
+// snapshots now (a caller with no earlier end-step effect: the unit tests).
+inline void PerformEndStepLifegainTokens(GameState& state, const EndStepIfSnapshot& snap)
+{
     // THE INTERVENING-IF, READ FIRST (2026-09-19, cost). Every one of these triggers is worded "if
     // you gained life this turn", so a turn that gained none fires nothing no matter what is on the
     // battlefield -- and this function runs once per SIMULATED TURN-STEP, i.e. once per search work
@@ -13368,19 +13425,10 @@ inline void PerformEndStepLifegainTokens(GameState& state)
     // saprolings at the end of turn." The skip is still correct and still worth having for the
     // CONDITIONAL family, so it is gated on the per-GAME stamp rather than removed; that stamp is
     // false for every deck without such a card, which keeps their fast path byte-identical.
-    const int gained_this_turn = state.players[active].life_gained_this_turn;
-    if (gained_this_turn <= 0 && !state.deck_has_unconditional_endstep_tokens) { return; }
-    // Snapshot the TRIGGERING definitions first: the tokens created below push_back onto the
-    // battlefield (invalidating references) and, for a copy of an Ajani's Pridemate token, resolve
-    // to a real definition -- neither may add a trigger to this turn's set.
-    std::vector<const CardDefinition*> triggers;
-    for (const Permanent& p : state.battlefield)
-    {
-        if (p.controller_index != active) { continue; }
-        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
-        if (d && HasEndStepTokenTrigger(d->params)) { triggers.push_back(d); }
-    }
-    if (triggers.empty()) { return; }
+    // (The early-out and the trigger scan now live in SnapshotEndStepIfTriggers, taken as the step BEGINS: the
+    // tokens created below push_back onto the battlefield and, for a copy of an Ajani's Pridemate token, resolve to a
+    // real definition -- neither may add a trigger to this turn's set, and neither may a token maker or life an
+    // EARLIER end-step trigger produced.)
     // The intervening-if (CR 603.4), SNAPSHOT before anything is created. At Ocelot Pride's
     // threshold 1 this reads ">0" and never the amount -- a turn that gained 1 life and a turn that
     // gained 40 produce exactly the same trigger -- but Resplendent Angel demands 5 or more, and
@@ -13394,30 +13442,47 @@ inline void PerformEndStepLifegainTokens(GameState& state)
     // here; the SNAPSHOT property this paragraph is about is unaffected, and is in fact stronger for
     // being taken earlier: still one read, still before anything is created.)
 
-    for (const CardDefinition* d : triggers) { ResolveEndStepTokenTrigger(state, d, gained_this_turn); }
+    // On resolution the condition is checked again (CR 603.4): the counter is monotone within a turn, so a trigger
+    // that existed still passes, so passing the snapshot's value is the same test. Which triggers exist is the
+    // snapshot's set, so life gained later in the step (this resolution's Angel) arms no further copy.
+    for (const auto& t : snap.tokens) { ResolveEndStepTokenTrigger(state, t.second, snap.gained); }
+}
+inline void PerformEndStepLifegainTokens(GameState& state)
+{
+    PerformEndStepLifegainTokens(state, SnapshotEndStepIfTriggers(state));
 }
 
 // Pyrohemia: "At the beginning of the end step, if no creatures are on the battlefield, sacrifice
 // this enchantment." ANY creature on EITHER side satisfies it -- the opponent's passive spawns count
 // (GoldFishRunner::PopulateOpponentSpawns), so on most spawn patterns Pyrohemia stays even with our
-// own board empty. Intervening-if (CR 603.4): one check at the end step, equivalent here (nothing
-// can create a creature between the trigger and its resolution). "The end step" is EVERY end step;
+// own board empty. Intervening-if (CR 603.4): see below. "The end step" is EVERY end step;
 // the passive opponent takes no turns, so ours is the only one there is. Lockstep: called from
 // GameEngine::EndStep (executor) and TurnSolver::SimulateEndAndStartNextTurn (rollout), beside
 // PerformEndStepLifegainTokens. Cost for every other deck: one IsCreature bitmask walk that returns
 // at the first creature, and a param scan only on a creature-less board.
+//
+// THE TRIGGER EXISTS ONLY IF THE BOARD HAD NO CREATURE AS THE STEP BEGAN (`snap`, SnapshotEndStepIfTriggers), and the
+// condition is checked again on resolution (CR 603.4): a creature an earlier end-step trigger removed (a Firecat's
+// self-sacrifice) does not create the trigger, and one an earlier trigger made (an Ocelot Cat) stops it. The source is
+// found by m_number: nothing earlier in the fixed sequence can make an enchantment leave and return as a new object.
 inline void SacrificeNoCreatureSourceAt(GameState& state, int i);   // below
+inline void PerformEndStepNoCreatureSacrifice(GameState& state, const EndStepIfSnapshot& snap)
+{
+    if (snap.no_creature.empty()) { return; }
+    for (const Permanent& q : state.battlefield) { if (q.card.IsCreature()) { return; } }   // the re-check
+    for (const auto& t : snap.no_creature)
+    {
+        for (int i = static_cast<int>(state.battlefield.size()) - 1; i >= 0; --i)
+        {
+            if (state.battlefield[static_cast<std::size_t>(i)].card.m_number != t.first) { continue; }
+            SacrificeNoCreatureSourceAt(state, i);
+            break;
+        }
+    }
+}
 inline void PerformEndStepNoCreatureSacrifice(GameState& state)
 {
-    for (const Permanent& q : state.battlefield) { if (q.card.IsCreature()) { return; } }
-    for (int i = static_cast<int>(state.battlefield.size()) - 1; i >= 0; --i)
-    {
-        const Permanent& q = state.battlefield[i];
-        if (q.def_absent) { continue; }
-        const CardDefinition* d = CardDatabase::Instance().LookupCached(q.card);
-        if (d == nullptr || !d->params.endstep_sac_if_no_creatures) { continue; }
-        SacrificeNoCreatureSourceAt(state, i);
-    }
+    PerformEndStepNoCreatureSacrifice(state, SnapshotEndStepIfTriggers(state));
 }
 // ONE Pyrohemia-style "sacrifice this" resolving (shared by the sweep above and the human end step, EndStepHuman.h).
 inline void SacrificeNoCreatureSourceAt(GameState& state, int i)

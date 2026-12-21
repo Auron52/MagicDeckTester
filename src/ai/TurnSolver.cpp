@@ -94386,6 +94386,8 @@ static bool SimulateEndAndStartNextTurn(GameState& state)
     const EndStepBlinkSnapshot blink_snapshot = SnapshotEndStepBlinks(state);
     // Reaper's morbid snapshot -- lockstep twin of GameEngine::EndStep's.
     const int morbid_triggers = SnapshotEndStepMorbidTriggers(state);
+    // Ocelot Pride's family + Pyrohemia: their intervening-ifs as the step begins (CR 603.4) -- lockstep twin.
+    const EndStepIfSnapshot if_snapshot = SnapshotEndStepIfTriggers(state);
     // Zhur-Taa Druid's free end-step ping -- lockstep twin of GameEngine::EndStep's. A lethal sweep stops
     // HERE, before the counter advances, so every caller's OpponentHasLost check reports THIS turn (the
     // opponent_decked precedent below). No-op without a ping dork.
@@ -94426,9 +94428,9 @@ static bool SimulateEndAndStartNextTurn(GameState& state)
     // sweep), same shared helper. Without this the rollout would project a board the executor
     // actually grows every turn, i.e. a systematic fd-diverge. Param-gated -> byte-identical for
     // every deck without such a card.
-    PerformEndStepLifegainTokens(state);
+    PerformEndStepLifegainTokens(state, if_snapshot);
     // Pyrohemia's no-creatures end-step sacrifice (lockstep twin of GameEngine::EndStep).
-    PerformEndStepNoCreatureSacrifice(state);
+    PerformEndStepNoCreatureSacrifice(state, if_snapshot);
     PerformEndStepBlinks(state, blink_snapshot);   // the end-step blinks (lockstep twin of GameEngine::EndStep)
     // Abiding Grace's end-step "choose one" (lockstep twin of GameEngine::EndStep, same position: last).
     // Manabond's optional end-step dump (Maze's End I3; the searched crossing-land pin). Lockstep twin in the

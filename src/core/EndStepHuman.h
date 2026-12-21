@@ -119,10 +119,12 @@ inline int DistinctClasses(const std::vector<EndStepTriggerItem>& v)
 }
 }   // namespace endstep_human
 
-// `grace_snapshot`, `blinks`, `morbid_triggers`: the step-start snapshots GameEngine::EndStepBody takes for the fixed
-// resolver (CR 603.3d / 603.4); `log` = the executor's logger (Reclamation's bank lines).
+// `grace_snapshot`, `blinks`, `morbid_triggers`, `ifs`: the step-start snapshots GameEngine::EndStepBody takes for the
+// fixed resolver (CR 603.3d / 603.4), before the end-step ping sweep (a tap pinger aimed at the last creature must not
+// create a Pyrohemia trigger); `log` = the executor's logger (Reclamation's bank lines).
 inline void PerformEndStepHuman(GameState& state, const std::vector<int>& grace_snapshot,
-                                const EndStepBlinkSnapshot& blinks, int morbid_triggers, GameLogger* log)
+                                const EndStepBlinkSnapshot& blinks, int morbid_triggers, const EndStepIfSnapshot& ifs,
+                                GameLogger* log)
 {
     using namespace endstep_human;
     using K = EndStepTriggerKind;
@@ -248,43 +250,30 @@ inline void PerformEndStepHuman(GameState& state, const std::vector<int>& grace_
             add(it);
         }
     }
-    // Ocelot Pride's family: the intervening-if as the step begins (CR 603.4).
+    // Ocelot Pride's family and Pyrohemia: the intervening-if as the step BEGAN (CR 603.4, `ifs`, taken before the
+    // end-step ping sweep). A source the ping removed still has its trigger (it resolves on its own, CR 113.7a).
+    auto snap_tile = [&state](int num, const CardDefinition* d, std::string& name, Card& tile)
     {
-        const int gained = state.players[static_cast<std::size_t>(me)].life_gained_this_turn;
-        if (gained > 0 || state.deck_has_unconditional_endstep_tokens)
-        {
-            for (const Permanent& p : state.battlefield)
-            {
-                if (p.controller_index != me) { continue; }
-                const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
-                if (!d || !HasEndStepTokenTrigger(d->params)) { continue; }
-                const CardParams& pp = d->params;
-                if (!pp.endstep_tokens_unconditional && gained < std::max(1, pp.endstep_lifegain_threshold)) { continue; }
-                EndStepTriggerItem it;
-                it.kind = K::LifegainTokens; it.src = p.card.m_number; it.src_name = p.card.m_name.str(); it.def = d;
-                it.label = it.src_name + ": creates its token(s)"; it.tile = p.card;
-                add(it);
-            }
-        }
+        const int i = IndexOf(state, num);
+        if (i >= 0) { tile = state.battlefield[static_cast<std::size_t>(i)].card; name = tile.m_name.str(); return; }
+        name = d != nullptr ? d->card.m_name.str() : "#" + std::to_string(num);
+        tile = TileCard(name, num);
+    };
+    for (const auto& t : ifs.tokens)
+    {
+        EndStepTriggerItem it;
+        it.kind = K::LifegainTokens; it.src = t.first; it.def = t.second;
+        snap_tile(t.first, t.second, it.src_name, it.tile);
+        it.label = it.src_name + ": creates its token(s)";
+        add(it);
     }
-    // Pyrohemia: "if no creatures are on the battlefield" as the step begins (CR 603.4).
+    for (const auto& t : ifs.no_creature)
     {
-        bool creature = false;
-        for (const Permanent& q : state.battlefield) { if (q.card.IsCreature()) { creature = true; break; } }
-        if (!creature)
-        {
-            for (int i = static_cast<int>(state.battlefield.size()) - 1; i >= 0; --i)
-            {
-                const Permanent& q = state.battlefield[static_cast<std::size_t>(i)];
-                if (q.def_absent) { continue; }
-                const CardDefinition* d = CardDatabase::Instance().LookupCached(q.card);
-                if (d == nullptr || !d->params.endstep_sac_if_no_creatures) { continue; }
-                EndStepTriggerItem it;
-                it.kind = K::NoCreatureSacrifice; it.src = q.card.m_number; it.src_name = q.card.m_name.str();
-                it.label = it.src_name + ": sacrificed (no creatures on the battlefield)"; it.tile = q.card;
-                add(it);
-            }
-        }
+        EndStepTriggerItem it;
+        it.kind = K::NoCreatureSacrifice; it.src = t.first;
+        snap_tile(t.first, t.second, it.src_name, it.tile);
+        it.label = it.src_name + ": sacrificed (no creatures on the battlefield)";
+        add(it);
     }
     // Venser, the Sojourner's delayed returns (the returning card is not on the battlefield: no blink can target it).
     std::vector<GameState::EndStepReturn> due;

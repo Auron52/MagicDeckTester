@@ -1665,6 +1665,10 @@ void GameEngine::EndStepBody(GameState& state)
     // begins, with its trigger (CR 603.4) -- snapshotted here, before any beginning-of-step effect below.
     // Lockstep twin at the top of TurnSolver::SimulateEndAndStartNextTurn; 0 for every deck without it.
     const int morbid_triggers = SnapshotEndStepMorbidTriggers(state);
+    // The other intervening-if triggers (Ocelot Pride's family, Pyrohemia) exist only if their condition holds NOW, as
+    // the step begins (CR 603.4); each is checked again as it resolves. Lockstep twin at the top of
+    // TurnSolver::SimulateEndAndStartNextTurn; the human end step collects from it too.
+    const EndStepIfSnapshot if_snapshot = SnapshotEndStepIfTriggers(state);
     // Zhur-Taa Druid's free end-step ping (a sound dominance fold; lockstep twin at the same position in
     // TurnSolver::SimulateEndAndStartNextTurn). A lethal one is a win THIS turn: PlayOutFrom reads
     // CheckWinCondition right after RunTurn, before the counter advances. No-op without a ping dork.
@@ -1675,7 +1679,7 @@ void GameEngine::EndStepBody(GameState& state)
     // (g_play_flicker_chooser is null in every search scope), so autonomous play is unchanged.
     if (EndStepHumanOrders())
     {
-        PerformEndStepHuman(state, grace_snapshot, blink_snapshot, morbid_triggers, m_logger);
+        PerformEndStepHuman(state, grace_snapshot, blink_snapshot, morbid_triggers, if_snapshot, m_logger);
         LegendRuleSbaCheckpoint(state);
         ResolveStack(state);
         return;
@@ -1711,12 +1715,13 @@ void GameEngine::EndStepBody(GameState& state)
     // (Ocelot Pride). Lockstep twin at the top of TurnSolver::SimulateEndAndStartNextTurn; after
     // the exile sweep above, which is the other beginning-of-end-step effect. Param-gated ->
     // no-op for every deck without such a card.
-    PerformEndStepLifegainTokens(state);
+    PerformEndStepLifegainTokens(state, if_snapshot);
     // Pyrohemia's "if no creatures are on the battlefield, sacrifice this" (lockstep twin in
-    // TurnSolver::SimulateEndAndStartNextTurn). After the token trigger: a token it makes is a
-    // creature on the battlefield by the time this checks (both are beginning-of-end-step triggers
-    // we control; making the token first is the order that keeps the enchantment).
-    PerformEndStepNoCreatureSacrifice(state);
+    // TurnSolver::SimulateEndAndStartNextTurn): the trigger exists only if no creature was on the battlefield as the
+    // step BEGAN (`if_snapshot`), and is checked again here, on resolution. After the token trigger: a token it makes
+    // is a creature on the battlefield by the time this resolves (both are beginning-of-end-step triggers we control;
+    // making the token first is the order that keeps the enchantment).
+    PerformEndStepNoCreatureSacrifice(state, if_snapshot);
     // The end-step blinks (searched Plan::endstep_blink_choice, consumed here; ONE shared resolver). After the
     // intervening-if checks above, before Manabond / Grace. Lockstep twin in TurnSolver::SimulateEndAndStartNextTurn,
     // same position. Deck-gated no-op elsewhere.
@@ -1728,8 +1733,8 @@ void GameEngine::EndStepBody(GameState& state)
     }
     // Abiding Grace's "choose one" (gain 1 / return an MV-1 creature card), the searched
     // Plan::grace_choice pin. Last: the intervening-ifs above (Ocelot's "if you gained life this
-    // turn", Pyrohemia's "if no creatures") were checked as the step began (CR 603.4), so neither may
-    // see this trigger's gain or body. Lockstep twin in TurnSolver::SimulateEndAndStartNextTurn.
+    // turn", Pyrohemia's "if no creatures") were snapshotted as the step began (CR 603.4, `if_snapshot`), so
+    // neither may see this trigger's gain or body. Lockstep twin in TurnSolver::SimulateEndAndStartNextTurn.
     // Manabond's optional end-step dump (Maze's End I3; the searched crossing-land pin). Lockstep twin in the
     // other world, same position. Deck-gated -> a no-op for every other deck.
     PerformEndStepManabond(state);

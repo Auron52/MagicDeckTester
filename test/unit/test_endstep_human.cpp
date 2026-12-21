@@ -12,6 +12,7 @@
 
 #include "ai/AIEngine.h"
 #include "ai/DecisionProviders.h"
+#include "ai/TurnSolver.h"
 #include "cards/CardDatabase.h"
 #include "core/EndStepHuman.h"
 #include "core/GameEngine.h"
@@ -480,4 +481,172 @@ TEST_CASE("Human end step: Reaper's target blinked first is a new object -- the 
         CHECK(InZoneEh(h.players[0].graveyard, 62));
         CHECK(h.players[0].hand.empty());
     }
+}
+
+// ---- The intervening-if as the step BEGINS, in the autonomous end step and its rollout twin (CR 603.4) ------------
+// "At the beginning of the end step, if <condition>, ..." triggers only if the condition holds as the step begins; it
+// is checked again on resolution. The fixed resolver used to test each condition at its own position in the sequence,
+// so an earlier trigger's creature leaving / life gained / token maker entering changed whether it triggered
+// (SnapshotEndStepIfTriggers, SpellEffects.h). Each case runs the executor (GameEngine::EndStepBody), the rollout
+// (TurnSolver::SimulateEndAndStartNextTurn) and the human end step with every default.
+
+namespace
+{
+// Runs `check` on the executor's, the human's (defaults) and the rollout's end state.
+void EachWorld(const GameState& start, const std::function<void(const GameState&, const char*)>& check)
+{
+    GameState a = start;
+    RunEndStep(a, nullptr);
+    check(a, "executor");
+    GameState h = start;
+    HumanSeat seat;
+    RunEndStep(h, &seat);
+    check(h, "human (defaults)");
+    GameState r = start;
+    TurnSolver::SimulateEndAndStartNextTurnForTest(r);
+    check(r, "rollout");
+}
+bool OnBf(const GameState& s, int number)
+{
+    return std::any_of(s.battlefield.begin(), s.battlefield.end(),
+                       [number](const Permanent& p) { return p.card.m_number == number; });
+}
+int CatsEh(const GameState& s)
+{
+    int n = 0;
+    for (const Permanent& p : s.battlefield) { if (p.is_token && p.card.IsCreature()) { ++n; } }
+    return n;
+}
+}   // namespace
+
+TEST_CASE("End step: Pyrohemia's 'if no creatures' is read as the step begins -- a creature leaving earlier keeps it")
+{
+    EnsureCardsEh();
+    SUBCASE("Ball Lightning's own end-step sacrifice resolves first: a creature was there as the step began")
+    {
+        GameState s = BaseEh();
+        s.deck_has_endstep_self_sac = true;
+        PutEh(s, "Pyrohemia", 60);
+        PutEh(s, "Ball Lightning", 61);
+        EachWorld(s, [](const GameState& e, const char* w)
+        {
+            INFO(std::string(w));
+            CHECK(InZoneEh(e.players[0].graveyard, 61));    // the Lightning is gone...
+            CHECK(OnBf(e, 60));   // ...but Pyrohemia never triggered
+        });
+    }
+    SUBCASE("a delayed sacrifice (Soulstoke's put) and a token copy's exile, the same")
+    {
+        GameState s = BaseEh();
+        PutEh(s, "Pyrohemia", 62);
+        PutEh(s, "Ball Lightning", 63).sac_at_end_step = true;
+        Permanent& t = PutEh(s, "Llanowar Elves", 64);
+        t.is_token = true; t.exile_at_end = true;
+        EachWorld(s, [](const GameState& e, const char* w)
+        {
+            INFO(std::string(w));
+            CHECK(!OnBf(e, 63));
+            CHECK(!OnBf(e, 64));
+            CHECK(OnBf(e, 62));
+        });
+    }
+    SUBCASE("no creature as the step began and none on resolution: sacrificed (unchanged)")
+    {
+        GameState s = BaseEh();
+        PutEh(s, "Pyrohemia", 65);
+        EachWorld(s, [](const GameState& e, const char* w)
+        {
+            INFO(std::string(w));
+            CHECK(InZoneEh(e.players[0].graveyard, 65));
+        });
+    }
+}
+
+TEST_CASE("End step: the intervening-if snapshot and its re-check on resolution, both directions (CR 603.4)")
+{
+    EnsureCardsEh();
+    SUBCASE("Pyrohemia: no creature at the snapshot, one entered before resolution -> the re-check keeps it")
+    {
+        GameState s = BaseEh();
+        PutEh(s, "Pyrohemia", 70);
+        const EndStepIfSnapshot snap = SnapshotEndStepIfTriggers(s);
+        REQUIRE(snap.no_creature.size() == 1);
+        PutEh(s, "Llanowar Elves", 71);   // an earlier trigger's creature
+        PerformEndStepNoCreatureSacrifice(s, snap);
+        CHECK(FindEh(s, 70) != nullptr);
+    }
+    SUBCASE("Pyrohemia: a creature at the snapshot, gone before resolution -> no trigger, kept")
+    {
+        GameState s = BaseEh();
+        PutEh(s, "Pyrohemia", 72);
+        PutEh(s, "Llanowar Elves", 73);
+        const EndStepIfSnapshot snap = SnapshotEndStepIfTriggers(s);
+        CHECK(snap.no_creature.empty());
+        s.battlefield.pop_back();          // an earlier trigger removed it
+        PerformEndStepNoCreatureSacrifice(s, snap);
+        CHECK(FindEh(s, 72) != nullptr);
+        PerformEndStepNoCreatureSacrifice(s);   // a fresh snapshot (a later end step) would trigger
+        CHECK(FindEh(s, 72) == nullptr);
+    }
+    SUBCASE("Ocelot Pride: no life gained at the snapshot, gained before resolution -> no trigger, no Cat")
+    {
+        GameState s = BaseEh();
+        PutEh(s, "Ocelot Pride", 74);
+        const EndStepIfSnapshot snap = SnapshotEndStepIfTriggers(s);
+        CHECK(snap.tokens.empty());
+        s.players[0].life_gained_this_turn = 1;
+        PerformEndStepLifegainTokens(s, snap);
+        CHECK(CatsEh(s) == 0);
+    }
+    SUBCASE("Ocelot Pride: a token maker that entered after the snapshot has no trigger this step")
+    {
+        GameState s = BaseEh();
+        s.players[0].life_gained_this_turn = 1;
+        PutEh(s, "Ocelot Pride", 75);
+        const EndStepIfSnapshot snap = SnapshotEndStepIfTriggers(s);
+        REQUIRE(snap.tokens.size() == 1);
+        PutEh(s, "Ocelot Pride", 76);      // e.g. returned by an earlier trigger: a new object
+        PerformEndStepLifegainTokens(s, snap);
+        CHECK(CatsEh(s) == 1);
+    }
+}
+
+TEST_CASE("End step: Ocelot Pride's trigger exists as the step begins and resolves even if the Pride left first")
+{
+    EnsureCardsEh();
+    // Life gained this turn; the Pride itself is sacrificed by an earlier delayed trigger (put onto the battlefield
+    // this turn by a Soulstoke-style effect). Its trigger was put on the stack as the step began and resolves on its
+    // own (CR 113.7a): the Cat is made. The old fixed sweep scanned the board at its own position and made none.
+    GameState s = BaseEh();
+    s.players[0].life_gained_this_turn = 1;
+    PutEh(s, "Ocelot Pride", 80).sac_at_end_step = true;
+    EachWorld(s, [](const GameState& e, const char* w)
+    {
+        INFO(std::string(w));
+        CHECK(InZoneEh(e.players[0].graveyard, 80));
+        CHECK(CatsEh(e) == 1);
+    });
+}
+
+TEST_CASE("End step: life an earlier trigger gains does not arm Ocelot Pride (Athreos returns a coin creature)")
+{
+    EnsureCardsEh();
+    // No life gained as the step begins. The delayed sacrifice kills a coin-marked Elves; Athreos returns it; Soul
+    // Warden gains 1 as it enters. Ocelot Pride's "if you gained life this turn" was false as the step began, so it
+    // never triggered (the old fixed sweep read the counter at its own position and made a Cat).
+    GameState s = BaseEh();
+    PutEh(s, "Athreos, Shroud-Veiled", 85);
+    PutEh(s, "Soul Warden", 86);
+    PutEh(s, "Ocelot Pride", 87);
+    Permanent& elves = PutEh(s, "Llanowar Elves", 88);
+    elves.sac_at_end_step = true;
+    PutAthreosCoinOn(s, elves);
+    EachWorld(s, [](const GameState& e, const char* w)
+    {
+        INFO(std::string(w));
+        // The return did gain life (the fixture is live); the rollout has crossed into the next turn, which resets it.
+        if (std::string(w) != "rollout") { CHECK(e.players[0].life_gained_this_turn >= 1); }
+        CHECK(OnBf(e, 88));                                // the Elves came back
+        CHECK(CatsEh(e) == 0);
+    });
 }
