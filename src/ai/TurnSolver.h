@@ -3337,10 +3337,6 @@ public:
     // flips run at their queued steps). Read by both plan summaries (LineSummaryOfPlan, main.cpp SummarizePlan).
     static std::vector<std::size_t> FaceUpDisplayOrder(const GameState* state, const Plan& plan);
     static void              ApplyPlan(GameState& state, const Plan& plan, bool is_pre_combat);
-    // ONE-APPLIER STEP 3 (MTG_ONE_APPLIER's real apply; deleted with the lever in step 4): ApplyPlan on the REAL game's
-    // state that ends at the first continuation point reached after the opponent has lost (the game is over there;
-    // the executor consumes nothing after a won Combo Off route either). Nested applies run normally.
-    static void              ApplyPlanLive(GameState& state, const Plan& plan, bool is_pre_combat);
     // ONE-APPLIER STEP 2 (MTG_ONE_APPLIER transition lever, AIEngine::TakeTurn; deleted with the lever in step 4).
     // Applies `plan` to `scratch` (a throwaway copy) and STOPS at the first point where the applier would continue
     // past the plan on information it did not have when the plan was chosen: a breakpoint occurrence of any site or

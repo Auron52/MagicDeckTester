@@ -13,9 +13,16 @@ resolved by `BpUnbranchedCanon`. The executor does nothing there: at depth > 0 i
 second pass ("its continuation arrives through the committed script"), and this plan has no recorded continuation.
 The game was already won, so only the log moved.
 
-Fix (step 3c, `7e1b35aeb`): `TurnSolver::ApplyPlanLive` (the lever's real apply) ends at the first continuation point
-(`bp_searched_plan`) reached after `OpponentHasLost`. It applies only at the real apply's own depth. Nested applies,
-including the route's links, run as before.
+Tried and DROPPED (step 3c, `7e1b35aeb`, reverted in the follow-up commit): a won-stop in the lever's real apply
+(`ApplyPlanLive`). It ended the apply at a continuation point reached after `OpponentHasLost`. It removed the 54
+alchemist moves, but 11 EDF searched games moved in their place, with no census difference. Restricting the stop to
+the deferred hand-entry site (site 10) still moved EDF d5 gi 8: both decks reach a site-10 occurrence after the win
+(alchemist T5, EDF T4). On EDF the executor logs a run of `UNTAP_SOURCES` events after "Combo Off" that the applier's
+canon continuation reproduces. On alchemist the executor logs nothing there. No simple "stop at a win" rule matches
+the executor on both decks. The class therefore stays as it is: kind 1, log only, both won. The applier plays the
+canon the search scored at an untargeted hand entry, and the executor skips it at depth > 0. If this needs to go,
+the next step is to find which executor code emits EDF's post-win untaps (it is not the route; the route's own
+events are inside the "Combo Off" line).
 
 The "92 s/phase unbudgeted re-derivation" was the CENSUS copy's cost. `CopyApplyIsolation` swaps out the route memos
 (`RouteMemosObserverSwap`), so the copy's `aaroute::Trial` misses and walks again. The lever path applies on the real
