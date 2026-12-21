@@ -31774,6 +31774,7 @@ namespace
     const BuybackProvider        g_buyback;
     const ShadesProvider         g_shades;
     const FlickerProvider        g_flicker;
+    const FlickerDeckBaseProvider g_flicker_deckbase;   // MTG_FLICKER_AL_BASE=0 (Stage 4a A/B arm)
 }
 
 // Buyback's card names, interned ONCE per site (perf part 3, 2026-12-13): InternedName("literal") interns through the
@@ -38667,7 +38668,15 @@ const DecisionProvider& DetectDecisionProvider(const Decklist& deck)
     if (coin_flip)     { return g_coin_flip; }
     if (walls)         { return g_walls; }
     // Flicker: FIRST -- its signature is carried by no other deck (see the flag); it must beat `anti` (the fetchlands).
-    if (flicker)       { return g_flicker; }
+    if (flicker)
+    {
+        // MTG_FLICKER_AL_BASE (heurarm FLICKER_AL_BASE, DEFAULT ON = FlickerProvider : AntiLifegainProvider, the base the
+        // deck was measured under): =0 -> FlickerDeckBaseProvider (DeckProvider), the Stage 4a A/B arm. Read under the
+        // job's arm: the batch worker installs it before SetupGame, and the parse-time precomputes swap it in.
+        static const bool s_al_base = EnvOn("MTG_FLICKER_AL_BASE", true);
+        if (heurarm::Flag(heurarm::FLICKER_AL_BASE, s_al_base)) { return g_flicker; }
+        return g_flicker_deckbase;
+    }
     // Clerics: FIRST -- its signature is carried by no other deck, so the position is free, and it must beat
     // `soldiers` (Glowrider) and `critter` (Voice of the Blessed / Heliod), which the full list sets.
     if (clerics) { return g_clerics; }

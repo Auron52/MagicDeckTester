@@ -5859,6 +5859,18 @@ public:
     const char* Name() const override { return "Flicker"; }
 };
 
+// FlickerDeckBaseProvider -- the Stage 4a MEASUREMENT arm (MTG_FLICKER_AL_BASE=0, per job): the same deck on an EMPTY
+// derivation of DeckProvider (== Generic behaviour), i.e. FlickerProvider without AntiLifegainProvider's hooks. Exists
+// only until the USER picks the shipped base; then the losing class is deleted.
+class FlickerDeckBaseProvider : public DeckProvider
+{
+public:
+    CertStance Certificate() const override
+    { return { CertState::NotAssessed,
+               "NOT ASSESSED (measurement arm of FlickerProvider; same open bound -- see FlickerProvider)." }; }
+    const char* Name() const override { return "FlickerDeckBase"; }
+};
+
 // KEEP MANA (mono-G / Simic-splash mana-retention ramp; onboarding 2026-12-03, docs/design/analysis-Keep Mana.md).
 // An EMPTY derivation of DeckProvider: every judgement hook is Generic's, byte-for-byte. Before its own routing the
 // list rode AntiLifegainProvider by accident (Misty Rainforest's fetch_land_types / Nature's Lore's land search set

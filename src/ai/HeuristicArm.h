@@ -1287,6 +1287,7 @@ enum Slot : int
     FLICKER_TIER_ORDER,       // MTG_FLICKER_TIER_ORDER  Flicker perf 9, USER 2026-12-20 item 8 ("It should be searched and then pruned as we have been working on"): the END-STEP blink option ORDER (the in-window branch order and the beyond-horizon playout's front) follows the provider's dominance tiers -- FlickerTargetTier ascending, within a tier own-benefit enter (a wall, Thragtusk) before a modal enter (Aether Channeler) before a land/artifact/enchantment destroy (Acidic Slime) before the rest -- instead of mana value descending. Clean permanents before DECLINE, tokens / counters / attachments after it, as before. ORDER ONLY (every option stays a searched rank). DEFAULT ON; =0 restores the mana-value order. DecisionProvider::EndStepBlinkOptions
     FLICKER_TIER_MV,          // MTG_FLICKER_TIER_MV  Flicker perf 10, AMENDMENT CANDIDATE for the USER's tier order (item 8), A/B only, DEFAULT OFF: within one dominance tier the end-step blink options keep the engine's MANA-VALUE order (descending; battlefield order on ties) instead of perf 9's value-kind sub-order. The tiers themselves (FlickerTargetTier ascending) still decide first. Perf 10 root cause: the sub-order put the draw walls ahead of Acidic Slime's land destroy (lock progress -> free turns; seed 9024 gi23) and Aether Channeler's Bird (clock; seed 9035 gi34), so the beyond-horizon playout front made neither. DecisionProviders.cpp FlickerTierOrder
     FLICKER_TIER_LOCK,        // MTG_FLICKER_TIER_LOCK  Flicker perf 10, AMENDMENT CANDIDATE (A/B only, DEFAULT OFF; ignored when MTG_FLICKER_TIER_MV is on): perf 9's within-tier sub-order with two moves -- an Acidic Slime whose enter can destroy an OPPONENT land (the free-turn lock's progress) first, then Aether Channeler (its Bird is clock), then the own-benefit draws (walls, Thragtusk), then the rest. DecisionProviders.cpp FlickerTierOrder
+    FLICKER_AL_BASE,          // MTG_FLICKER_AL_BASE  Flicker Stage 4a (2026-12-21), the PROVIDER-BASE measurement arm: DEFAULT ON = FlickerProvider (an empty derivation of AntiLifegainProvider, the provider the deck rode by accident -- its fetch / cleanup-discard / attack-hold / main-phase-split / NC land hooks); =0 routes the deck to FlickerDeckBaseProvider (an empty derivation of DeckProvider == Generic behaviour). Which base ships is the USER's decision; delete the losing class with it. DecisionProviders.cpp DetectDecisionProvider
     COUNT
 };
 
@@ -2518,6 +2519,7 @@ inline const char* Name(int slot)
         "MTG_FLICKER_TIER_ORDER",
         "MTG_FLICKER_TIER_MV",
         "MTG_FLICKER_TIER_LOCK",
+        "MTG_FLICKER_AL_BASE",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).
