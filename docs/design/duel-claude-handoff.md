@@ -679,3 +679,7 @@ deck -> needs its own A/B (ab2 to be rewritten as 3 arms on rc/bin/mtg.c1d). lan
 **#10 update 18:00 UTC:** plansig Extra Turns held-out A/B PASSED: net -13 turns / 950 games, CPU 1.005x (details in
 logs/duel/plansig/plansig-handoff.md). wip/duel-plansig-bounce b4ffcf0cd READY to land with the batch (accept extraturns
 smoke GT at landing). Follow-up defect: FAST_VERIFY plan-sig mismatches (~44%, pre-existing).
+
+**#10 update 18:55 UTC:** cast-order A/B COMPLETE 320/320: generic 63 vs draft 61 EE wins / 160 pairs, -1.25pp [-5.84,+3.34],
+flips 6/8, CPU 1.052x (stompy -1, merfolk +2, cyclone -1, burn -2). Fresh cast-order agent launched: classify the 8 losing
+flips (order-caused vs churn), amended full order + A/B script if a rule is implicated, findings.md, push wip/duel-castorder.
