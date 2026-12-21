@@ -628,3 +628,8 @@ ab5c/batch.DONE; old marker batch.DONE.crash). WP-C1 resume holds the locks sinc
 Partial (83 pairs): Five Colour wins on 27 / off 25, +2.41pp [-0.91,+5.73], flips 2/0; basics 0 -> 11; fetch life paid
 233 -> 213; CPU 1.043x (Burn 1.265x). compare.py's "shock" column is EE's land list (Five Colour's shocks count as
 "other"); the life-paid column is right.
+
+**#10 update 16:25 UTC:** WP-C1 A/B DONE (80/80): Cyclone 9/40 both arms, +0.00pp [-9.9,+9.9], flips 2/2, CPU 1.02x; Deluge
+resolved ALL 7 (Cyclone won 0) vs OFF 2 (won 1) -- contradicts USER calibration -> root-cause agent launched (deliverable
+logs/duel/review-set1/wpc1-deluge-rootcause.md, handoff wpc1-deluge-handoff.md; may branch wip/duel-rs1-wpc1c). Deluge lever
+defaults NOT yet a USER question (root-cause first). Five Colour rest (31 jobs) now holds the locks (PID 1223560).
