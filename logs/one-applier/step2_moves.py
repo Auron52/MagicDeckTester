@@ -4,8 +4,9 @@
 usage: step2_moves.py <run wins dir> <gt wins dir> <lever-OFF census jsonl> [--examples N]
 
 A game MOVES when its (win_turn, play digest) line differs from ground truth. The step-2 bar: every moved game has a
-lever-applied phase ("one":"apply" in the lever-OFF census) that the census saw differ -- the fingerprint
-(equal=0 and not both_won) or the digest-folded log stream (dlog_eq=0). A moved game whose lever-applied phases were
+lever-applied phase (first verdict "apply" in the lever-OFF census) that the census saw differ -- the fingerprint
+(equal=0 and not both_won), the full GameState (full_eq=0; full_ne names the members) or the digest-folded log stream
+(dlog_eq=0). A moved game whose lever-applied phases were
 all census-equal is a BUG (the lever moved play the census says it should not).
 
 For each moved game the FIRST lever-applied census-different phase is classified with census_classify.classify
@@ -40,7 +41,8 @@ def main():
         nex = int(sys.argv[sys.argv.index('--examples') + 1])
     run, gt = read_wins(args[0]), read_wins(args[1])
     moved = {k for k in run if k in gt and run[k] != gt[k]}
-    missing = [k for k in gt if k not in run]
+    cfgs = {k[0] for k in run}
+    missing = [k for k in gt if k[0] in cfgs and k not in run]
     recs = defaultdict(list)
     verdicts = Counter()
     for line in open(args[2]):
@@ -65,11 +67,18 @@ def main():
         rs = sorted(recs.get(k, []), key=lambda r: (r['turn'], r['seq'], r['phase']))
         first = None
         for r in rs:
-            if 'apply' not in r.get('one', '') or r.get('status') != 'done':
+            if r.get('one', '').split('+')[0] != 'apply' or r.get('status') != 'done':
                 continue
-            st_eq = r.get('equal') == 1 or r.get('both_won') == 1
-            if not st_eq:
+            if r.get('both_won') == 1:
+                if r.get('dlog_eq', 1) == 0:
+                    first = (r, ('log only (both won, digest stream differs)', 'L'))
+                    break
+                continue
+            if r.get('equal') != 1:
                 first = (r, census_classify.classify(r))
+                break
+            if r.get('full_eq', 1) != 1:
+                first = (r, ('hidden state (fingerprint equal, GameState differs): ' + r.get('full_ne', '?'), 'H'))
                 break
             if r.get('dlog_eq', 1) == 0:
                 first = (r, ('log only (state equal, digest stream differs)', 'L'))
@@ -98,7 +107,7 @@ def main():
                 print('             log apply: %s' % r.get('log_apply', '')[:300])
     print('\n== BUGS: moved games with NO census-different lever-applied phase: %d ==' % len(bugs))
     for k, rs in bugs[:50]:
-        na = sum(1 for r in rs if 'apply' in r.get('one', ''))
+        na = sum(1 for r in rs if r.get('one', '').split('+')[0] == 'apply')
         print('  %s gi=%d  census records=%d lever-applied=%d  run=%s gt=%s' % (k[0], k[1], len(rs), na, run[k], gt[k]))
 
 

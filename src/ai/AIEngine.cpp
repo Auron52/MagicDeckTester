@@ -928,6 +928,7 @@ namespace onecensus
 {
 namespace
 {
+#include "OneApplyStateDiff.inc"   // StateFieldDiff: which GameState members differ (full_eq=0 records only)
 using Fields = std::vector<std::pair<std::string, std::string>>;
 
 std::string Join(std::vector<std::string> v)
@@ -1153,6 +1154,8 @@ void Emit(const Pending& p, const GameState* real_end, const char* status)
         const bool both_won = OpponentHasLost(*real_end) && OpponentHasLost(p.copy);
         j += ",\"equal\":" + std::string(nd == 0 ? "1" : "0") + ",\"both_won\":" + (both_won ? "1" : "0")
            + ",\"full_eq\":" + (boardid::BoardsEqual(*real_end, p.copy) ? "1" : "0")
+           + (nd == 0 && !boardid::BoardsEqual(*real_end, p.copy)
+                  ? ",\"full_ne\":\"" + Esc(StateFieldDiff(*real_end, p.copy)) + "\"" : std::string())
            + ",\"ndiff\":" + std::to_string(nd) + ",\"diffs\":[" + diffs + "]";
         with_plan = with_plan || nd != 0;
     }
@@ -5584,6 +5587,17 @@ try
     {
         if (m_in_rollout || !g_real_resolution || m_shared_tt != nullptr || m_external_chooser || HumanPlayActive())
         { return "scope"; }
+        // FIRST ENTRY of the phase only. A later entry (the d0 runner's second pass, the M2 fixpoint's re-entry) follows
+        // an executor-applied entry; the census compares the first entry's plan, so it cannot vouch for a later one,
+        // and the second pass is step 3's to replace (a lever-applied first entry never asks for one).
+        {
+            struct PhaseKey { const GameState* s = nullptr; unsigned long long seed = 0; int seq = -1; bool pre = false; };
+            static thread_local PhaseKey t_last;
+            const PhaseKey cur{&state, static_cast<unsigned long long>(state.game_seed), state.TurnSeq(), is_pre_combat_main};
+            const bool later = t_last.s == cur.s && t_last.seed == cur.seed && t_last.seq == cur.seq && t_last.pre == cur.pre;
+            t_last = cur;
+            if (later) { return "entry2"; }
+        }
         if (observed_native) { return "observed"; }
         if (plan.bp_choice >= 0 || !plan.breakpoint_actions.empty()) { return "pinned"; }
         for (const Action& a : plan.actions) { if (a.kind == Action::Kind::ComboRoute) { return "combo"; } }
