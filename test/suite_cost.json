@@ -301,6 +301,15 @@
    "total_core_ms": 1830101,
    "worst_case": "gods2hg_regression_d5_b20"
   },
+  "greenstompy": {
+   "cost_metric": "searched_depth_budget_pooled_seeds_v2",
+   "cost_per_game_ms": 13164.635,
+   "jobs": 6,
+   "key": "greenstompy",
+   "tier": "regression",
+   "total_core_ms": 2837178,
+   "worst_case": "greenstompy_regression_d5_b20"
+  },
   "hinata": {
    "cost_metric": "searched_depth_budget_pooled_seeds_v2",
    "cost_per_game_ms": 4842.7433,

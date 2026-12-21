@@ -119,6 +119,7 @@ declare -A DECK_FILE=(
   [walls]=decks/Walls/Walls.cod
   [blackdrain]="decks/Black Drain/Black Drain.cod"
   [shades]=decks/Shades/Shades.cod
+  [greenstompy]="decks/Green Stompy/Green Stompy.cod"
 )
 declare -A DECK_PROF=(
   [fungusv3]=decks/Fungus/Fungus.profile.json
@@ -200,6 +201,7 @@ declare -A DECK_PROF=(
   [walls]=decks/Walls/Walls.profile.json
   [blackdrain]="decks/Black Drain/Black Drain.profile.json"
   [shades]=decks/Shades/Shades.profile.json
+  [greenstompy]="decks/Green Stompy/Green Stompy.profile.json"
 )
 
 # PLAY-SETTING SHAPE (USER 2026-10-27: "I would cut d3 b10 games to run more at play settings. d3 b10 is a nice
@@ -992,6 +994,13 @@ SMOKE_CASES=(
   "shades        3  1001   50 10"
   "shades        5  1001  100 20"
   "shades2hg     5  1001   25 20"
+  # greenstompy (Green Stompy): ADDED 2026-12-20 by the analysis (docs/design/analysis-Green Stompy.md), all three tiers
+  # at once, at the Shades pre-keep-table ENTRY shape with the d5 block cut to 60 (~9 core-s per d5 b20 game, ~1.8x
+  # Hinata). GreenStompyProvider, no value_play block -> play rows are d5 b20. No keep table and no value leaf yet, so GT
+  # WILL move when they land. No 2HG rows: nothing in the deck scales with the number of opponents.
+  "greenstompy   0  1001 1000  0"
+  "greenstompy   3  1001   50 10"
+  "greenstompy   5  1001   60 20"
 )
 
 # regression: ~8-9 min pre-commit sweep -- two seeds at d3/d5, d0 single seed.
@@ -1715,6 +1724,11 @@ REGRESSION_CASES=(
   "shades        5  2002  150 20"
   "shades        5  3003  150 20"
   "shades2hg     5  2002   75 20"
+  # greenstompy: ENTRY set, two d5/b20 play blocks + one d3/b10 sanity row (see the SMOKE block).
+  "greenstompy   0  2002 1000  0"
+  "greenstompy   3  2002   50 10"
+  "greenstompy   5  2002  100 20"
+  "greenstompy   5  3003  100 20"
   # Walls unlimited backstop (2026-12-01): 16 5-game blocks screened at d3 and d5 (budget 0, abandon_units 2e6,
   # MTG_SLOW_GAME_MS=5000, 30001..30151 step 10, all 32 threads busy). The deck's budget-0 tail is heavy: 24 of 160
   # games hit the cap and blocks ran up to ~290 s. 30071 was the cheapest clean block (d3 17.5 s / 398K units, d5
@@ -1734,6 +1748,12 @@ REGRESSION_CASES=(
   # d3 30081 (19.6 s / 85K units, slowest 9.4 s) and d5 30041 (29.0 s / 166K units, slowest 11.4 s). Keep them fixed.
   "shades           3 30081   5 0"
   "shades           5 30041   5 0"
+  # Green Stompy unlimited backstop (2026-12-20): 20-game blocks screened at d3 and d5 (budget 0, abandon_units 2e6,
+  # MTG_SLOW_GAME_MS=5000, bases 30001 and 30101, 12 threads, contended). The budget-0 tail is heavy: s30101 games 0-2
+  # run 66-127 s and d5 gi12 295 s / 1.66M units (under the cap). Regression takes 30001 games 0-4 (slowest 8.0 s, d3);
+  # d3 and d5 play identically at budget 0 (same digest, as on every deck). Disjoint from the overnight block (30016).
+  "greenstompy      3 30001   5 0"
+  "greenstompy      5 30001   5 0"
 )
 
 # overnight: wide multi-seed sweep -- 4 seeds, large game counts for tight statistics.
@@ -3075,6 +3095,17 @@ OVERNIGHT_CASES=(
   "shades2hg     5  5005  100 20"
   "shades2hg     5  6006  100 20"
   "shades2hg     5  7007  100 20"
+  # greenstompy: overnight ENTRY set (2026-12-20; expands to the FULL set at the keep-table adoption): d0 4x2000, one
+  # d3 b10 sanity row, d5 4x300.
+  "greenstompy   0  4004 2000  0"
+  "greenstompy   0  6006 2000  0"
+  "greenstompy   0  8008 2000  0"
+  "greenstompy   0 10010 2000  0"
+  "greenstompy   3  4004  125 10"
+  "greenstompy   5  4004  300 20"
+  "greenstompy   5  5005  300 20"
+  "greenstompy   5  6006  300 20"
+  "greenstompy   5  7007  300 20"
   # Walls unlimited backstop (2026-12-01): block 30151 from the same screen (d3 17.3 s / 335K units, d5 15.5 s /
   # 314K units for 5 games, slowest game 9.3 s). Disjoint from the regression block (30071).
   "walls            3 30151   5 0"
@@ -3088,4 +3119,8 @@ OVERNIGHT_CASES=(
   # d5 block that finished every game). Disjoint from the regression blocks (30081 / 30041).
   "shades           3 30091   5 0"
   "shades           5 30091   5 0"
+  # Green Stompy unlimited backstop (2026-12-20): block 30016, screened as its own 5-game block (d3 4.9 s / 25K units,
+  # d5 5.5 s / 39K units for 5 games, no game over 5 s). Disjoint from the regression block (30001..30005).
+  "greenstompy      3 30016   5 0"
+  "greenstompy      5 30016   5 0"
 )
