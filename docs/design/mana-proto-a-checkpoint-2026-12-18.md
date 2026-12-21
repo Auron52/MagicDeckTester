@@ -282,3 +282,12 @@ USER ruling 18 Dec: split the rollouts (`MTG_AUG_SPLIT_PLAYOUT=1`); the candidat
     Lever covers ~103k of 106k searched first entries. Estimate ~12-17 days left. Next: port the `cont` phases (3,155;
     2-3 days); repro mirrorwing d5 gi15 T7 (executor may lose a land drop after a fresh tutor/exile-draw plan) and buyback
     d5 gi6 T2 (Karoo + cantrip re-solve); step-1 log leftovers; d0 breakpoint phases.
+25. **Step 3 `cont` phases on the applier** (`0a30455ef`, report `logs/one-applier/step3-report-4.md`, handoff
+    `step3-handoff.md`). The executor's inaction at dig/self-return/cycling points was judged executor-wrong (end-of-main
+    re-solve off on committed lines and an empty recorded fallback when the real draw differs; drops the rest of the plan,
+    e.g. extraturns d5 gi72 never casts Horn of Greed; a returned Sprout Swarm is not a new card). Lever OFF 311/311;
+    lever ON searched 450 moved, 0 slower, 4 faster, 1 unexplained (breaching d5 gi118 T3, win turn unchanged).
+    Payments: 0 applier findings in unmoved configs. Repros: mirrorwing d5 gi15 T7 = executor skips its land drop
+    (legal, play defect; applier right); buyback d5 gi6 T2 = executor plays Breeding Pool instead of the scored Chamber
+    (cause untraced). Estimate ~10-15 days left. Successor: breaching gi118, name the float scenario, buyback trace,
+    log leftovers, then d0 breakpoint phases.
