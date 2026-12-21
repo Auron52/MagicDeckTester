@@ -508,3 +508,55 @@ wip/duel-fetch-defer dc7af1bf8 + ca0ccbf94, uncompiled).
   WP-A smoke 790697 -> later cast-order A/B, K A/B, DUEL-FETCH A/B, Burn-order A/B, WP-C1 Deluge A/B.
 * USER: Merfolk M1-M3, Cyclone C1-C4, Stompy S1-S2 wait for Monday (logs/duel/cast-order/task2-drafts.md).
 * Cron 3bdbcd07 (2-hourly, session-only). Local docs commits up to this checkpoint ride the next landing.
+
+## Pre-compact checkpoint #9 (2026-12-21 ~04:40 UTC, Monday early; USER asked to compact)
+
+Status cron: 36d79069 (session-only, 2-hourly :17; replaced 3bdbcd07). Delete at session close.
+
+**Done since #8**
+* WP-C1 old-binary smoke 677828: 255/0, 0 changed. WP-A smoke: 255/0. EE lock-mana: DONE (wip/duel-ee-lockmana 507fd80de +
+  dbebaccc3 [subject says WIP; code final]); units 4810/4810, smoke 255/0 identical, duel check 46 deals: EE +2 (2/0 flips),
+  CPU 0.98x; findings logs/duel/ee-lock-mana/findings.md. Lands with the batch (CMakeLists conflict with cast-order test reg).
+* Threat-tier one-sided arms: plan doc 4ab28873a + df52af967. E1 EE-only +1pp [-1,+3] (1/0); MER4 Merfolk-only -5pp for EE
+  (2/7); both -8pp. E1's earlier +4 came from Merfolk also using it (020 038 077). Root cause (logs/duel/threat-tiers/
+  e1-merfolk-flips.md): plan dedup had no bounce-target key -> Sink target = first emitted (greedy). USER Qs: E1 on EE (+ the
+  answer-kind amendment), MER4 on Merfolk; default OFF.
+* Bounce/target plan-sig fix: wip/duel-plansig-bounce b4ffcf0cd (families #BN Sink, #TK Unexpectedly Absent, #MR Fatal
+  Push/Drown, #IS Tide Shaper kicked, #EP Expropriate; responder levers in BuildWindowMenu). Smoke: 251/4 FAIL, all Extra Turns
+  (searched slower=2, play-changed=26) NOT accepted. Pre-existing: test/check_plan_sig_lockstep.py fails on base too.
+  Handoff logs/duel/plansig/plansig-handoff.md (+ parent smoke note). Lane job 951842 (build+units+077/020/038 re-runs; marker
+  build/scratch/duel/plansig/job.DONE); waiter bmaux9ry2 -> launch FRESH agent from that handoff.
+* K census DONE (wip/duel-kcensus a6e747708; logs/duel/kcensus/findings.md): 88 sample-decided root choices / 279; leave-1
+  flip 28%, <=2 43%; derailment 3/40 games; bootstrap P(same) 0.87/0.90/0.92 at K 8/12/16. USER Q: run K A/B (600 games,
+  ~214 core-h ~9 h; mkman.py ab.json 50 8,12,16)? Default: queue after the WP A/Bs.
+* DUEL-FETCH DONE (wip/duel-fetch-defer ca0ccbf94, bin/mtg.fd): units 4811/4811; 080/e172/e186 lever off == on == earlier
+  digests; Five Colour 2/12 basics, 28 -> 26 life. A/B QUEUED on locks: PID 1039515 (inner 1039521), ab/batch.DONE; waiter
+  bbh9wdmtx runs compare.py. USER Qs: lever default; defer vs every opponent (agent's choice).
+* WP-C1: test fix 86d41f3c9 on wip/duel-rs1-wpc1b (test bug, not code). e017 lever-off digest matches. Lane job 3 PID 975539
+  (markers wpc1/c1/l3/*.DONE, ALL.DONE); waiter bxf0ktfni auto-queues c1/smoke_c1.sh under locks after l3/build.DONE rc=0.
+  A/B ready: wpc1/ab/run_ab.sh + compare.py. USER Qs: 3 lever defaults; Opalescence bodies count (default yes).
+* Burn-order: compile fix 21fd67c62; chain2 lane PID 877646 (running; chain2/STAGE, chain2/DONE); A/B 160 jobs (added B3 arm
+  R; `make_manifest.py CNL` restores 120). Agent ~150K, waiting.
+* WP-B: handed off (logs/duel/review-set1/wp-b-handoff.md; wip/duel-rs1-wpb a104a515b..fa84a8055); chain PID 912636
+  (b3/DONE, unit.log, smoke.log); waiter by2xpn8bf -> launch FRESH agent.
+* Terastodon: handoff #3 (logs/duel/terastodon/terastodon-handoff.md); bca2a52e6 land/set counterfactual forecasts
+  (MTG_DUEL_ALT_SETS default ON; MTG_DUEL_ROUND_SEARCH diag). Lane master PID 980319 -> r3/MASTER.DONE; waiter bk5eo1wxw ->
+  launch FRESH agent. Ready: r3/smoke.sh, r3/ab.sh. USER Qs Q1 prune, Q3 Call of the Wild.
+* NEW WP-L (own life in duels; agent running ~122K): wip/duel-life worktree .claude/worktrees/duel-life: (1) fetched shock
+  on own turn: tapped option searched on duel sides [completeness], (2) pain-aware payer armed on duel sides, (3) life
+  tie-break ORDER behind a lever (default OFF, USER). Lane job PID 1045452. Handoff path logs/duel/life/life-handoff.md.
+
+**Big box now:** cast-order A/B (1002251/1025830; 148/320 at 04:30, ~3 h left; build/scratch/duel/castorder/ab/out).
+Queued on the locks: DUEL-FETCH A/B 1039521, WP-C2 job 1041759 (rs1-wpc2), WP-B smoke 1047089 (rs1-wpb). Later: Burn-order
+A/B, WP-C1 smoke + A/B, plansig re-smoke after verdicts, Terastodon smoke/A/B, WP-L smoke/A/B, K A/B (if USER agrees).
+
+**Agents running/waiting:** cast-order (~234K: hand off after its A/B read), WP-A (~176K, corrected repro batch), WP-C2
+(~142K), Burn-order (~150K), WP-L (~122K), WP-C1 #4 (~132K, waiting lane job 3).
+
+**Open USER questions (repeat in reports):** E1 on EE (+amendment); MER4 on Merfolk; P1 land-drop prune; Deluge levers +
+Opalescence count; DUEL-FETCH default + defer-vs-all; K A/B go?; Terastodon Q1/Q3; B1 two-equal-3/3s (with Burn A/B data);
+Merfolk M1-M3, Cyclone C1-C4, Stompy S1-S2 (Monday).
+
+**Then:** review + land the batch through the push queue (MDT_SHARED_BRANCH=feature/control-mode): ST3 8121ac188, WPs,
+Terastodon, cast order, lock mana, plansig (after Extra Turns verdicts), docs commits; CI watch; regenerate review picks;
+viewer restart from the primary checkout only.
