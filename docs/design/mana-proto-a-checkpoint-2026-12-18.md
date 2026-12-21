@@ -259,3 +259,10 @@ USER ruling 18 Dec: split the rollouts (`MTG_AUG_SPLIT_PLAYOUT=1`); the candidat
     lines. Remaining: Combo Off route replay, recorded continuations as applier input (4,714 searched phases),
     stop-at-breakpoint + re-solve loop (266 + 3,140 phases), log mirrors, d0 breakpoint phases; then d0 second pass and
     cycling ports. Estimate 14-20 days, lower half likely. Successor agent launched for the remaining step-3 items.
+22. **Step 3 part 2** (`7e1b35aeb`..`7e2d7ee74`, report `logs/one-applier/step3-report-2.md`, design
+    `step3-design-notes.md`, handoff `step3-handoff.md`). Combo Off: no route replay needed (the 92 s/phase was the census
+    copy clearing the route memo; the 75 moves are log-only after a won route, kind 1). Whispers buyback log line fixed;
+    `escstats::t_gi` set. Lever OFF smoke ALL PASS 311/311; lever ON searched 145 moved, 0 slower, 1 faster; post-apply
+    oracle 0 applier-introduced findings. Items 2 (recorded continuations as applier input, 230/4,711 searched phases
+    differ; ~1.5-2 days) and 3 (re-solve hook, ~1-1.5 days) designed, not built. Estimate 14-20 days, now upper half
+    likely. Successor launched from the handoff.
