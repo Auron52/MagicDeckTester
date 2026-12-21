@@ -650,6 +650,11 @@ ManaPool AvailableManaPoolNoAttackers(const GameState& state);
 bool AuraHostHoldKeepsLine(const GameState& s, const Card& aura, int host_num, const ManaCost& bill, bool for_creature);
 bool TapForCostShared(GameState& state, const ManaCost& cost_in, bool for_creature,
                       ManaPool* available, bool honor_legacy_cco);
+// MTG_POST_APPLY_ORACLE (PostApplyOracle.h): manaoracle::RefinePayment on a recorded real payment, under the refine's
+// own scratch context. Diagnostic; copies only.
+namespace manaoracle { struct PayOption; }
+bool PostApplyRefineCheck(const GameState& pre, const GameState& post, const ManaCost& cost, bool for_creature,
+                          bool creature_ability, manaoracle::PayOption& out);
 
 // Every field of a ManaCost folded into one word (PayContextDigest's and the refine memo's bill).
 std::uint64_t ManaCostDigest(const ManaCost& c);

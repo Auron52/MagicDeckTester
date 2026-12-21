@@ -24,6 +24,7 @@
 #include "TurnCensus.h"   // per-decision census: the `site` tag for the executor's RE-SOLVE roots
 #include "Profiler.h"
 #include "OneApplyCensus.h"   // MTG_ONE_APPLY_CENSUS: the one-applier census (diagnostic, default off)
+#include "PostApplyOracle.h"  // MTG_POST_APPLY_ORACLE: the post-apply payment audit (diagnostic, default off)
 #include "../cards/CardDatabase.h"
 #include "../core/GameEngine.h"
 #include "../core/EffectHandler.h"   // PushCastTriggers (real-stack cascade/demonstrate)
@@ -46,6 +47,7 @@
 #include <fstream>
 #include <map>
 #include <stdexcept>
+#include <atomic>   // MTG_POST_APPLY_ORACLE counters
 #include <chrono>   // MTG_DECISION_PROGRESS wall timing (diagnostic only)
 #include <optional>
 #include <iterator>   // MTG_ONE_APPLY_CENSUS (std::back_inserter)
@@ -1096,6 +1098,8 @@ struct Pending
     // MTG_ONE_APPLIER's gate verdict for this phase (NoteOneApplier): "" = not evaluated, "apply" = the lever
     // applies the plan through ApplyPlan, else the reason it stays on the executor path.
     std::string one;
+    // MTG_POST_APPLY_ORACLE's per-entry result (postapply::AuditScope): "<payments>:<findings>", '+'-joined per entry.
+    std::string pa;
 };
 thread_local std::optional<Pending> t_pending;
 
@@ -1135,6 +1139,7 @@ void Emit(const Pending& p, const GameState* real_end, const char* status)
     j += tb;
     j += ",\"apply_threw\":" + std::string(p.threw ? "1" : "0");
     if (!p.one.empty()) { j += ",\"one\":\"" + p.one + "\""; }
+    if (!p.pa.empty()) { j += ",\"pa\":\"" + p.pa + "\""; }
     if (p.threw) { j += ",\"threw_what\":\"" + Esc(p.threw_what) + "\""; }
     bool with_plan = real_end == nullptr || p.threw;   // the plan text rides only the records worth reading
     if (real_end != nullptr)
@@ -1234,6 +1239,8 @@ void Arm(const GameState& state, const TurnSolver::Plan& plan, bool pre, const c
     p.pinned = plan.bp_choice >= 0 || !plan.breakpoint_actions.empty();
     p.bpch = plan.bp_choice; p.rec = static_cast<int>(plan.breakpoint_actions.size());
     p.plan_text = FdPlanText(plan);
+    // Read before the isolation's RevealLogPause clears g_real_resolution: the real board's MTG_REAL_PAY_SCRIPT install.
+    const bool real_pay_on = g_real_resolution && RealPayScriptOn() && !plan.actions.empty();
     {
         CopyApplyIsolation isolated;   // see the struct
         p.bp_mask = TurnSolver::PlanOpensBreakpointForTest(state, plan);
@@ -1252,6 +1259,14 @@ void Arm(const GameState& state, const TurnSolver::Plan& plan, bool pre, const c
         const auto t0 = std::chrono::steady_clock::now();
         try
         {
+            // MTG_REAL_PAY_SCRIPT (default off): the real board pays a dominated plan with the oracle's script on
+            // both paths (AIEngine::TakeTurn's install_real_pay), so the forecast does too.
+            std::optional<manaoracle::RealPayScope> real_pay;
+            if (real_pay_on)
+            {
+                std::vector<manaoracle::PayOption> script;
+                if (manaoracle::PlanPaymentScript(state, plan, pre, script)) { real_pay.emplace(p.copy, std::move(script)); }
+            }
             ApplyLogScope bind(real_log != nullptr ? &cap : nullptr);
             TurnSolver::ApplyPlan(p.copy, plan, pre);
         }
@@ -1279,6 +1294,14 @@ void NoteOneApplier(const GameState& state, bool is_pre_combat, const char* verd
     t_pending->one += verdict;
 }
 
+void NotePayAudit(const GameState& state, bool is_pre_combat, const std::string& text)
+{
+    if (!t_pending || t_pending->real != &state || t_pending->pre != is_pre_combat || t_pending->seq != state.TurnSeq())
+    { return; }
+    if (!t_pending->pa.empty()) { t_pending->pa += "+"; }
+    t_pending->pa += text;
+}
+
 void PhaseEnd(const GameState& state, bool is_pre_combat, bool exceptional)
 {
     if (!t_pending || t_pending->real != &state || t_pending->pre != is_pre_combat || t_pending->seq != state.TurnSeq())
@@ -1293,6 +1316,195 @@ PhaseEndScope::~PhaseEndScope()
     if (On()) { PhaseEnd(state, pre, std::uncaught_exceptions() != 0); }
 }
 }   // namespace onecensus
+
+// ---- MTG_POST_APPLY_ORACLE (PostApplyOracle.h): audit the real board's payments after the phase's apply ----------
+namespace postapply
+{
+namespace
+{
+std::atomic<long long> g_turns{0}, g_pays{0}, g_unpay{0}, g_foreign{0}, g_dom{0}, g_endfloat{0}, g_unmod{0};
+struct Report
+{
+    ~Report()
+    {
+        if (!On()) { return; }
+        std::fprintf(stderr, "=== POST-APPLY ORACLE: turns=%lld payments=%lld unpayable=%lld foreign_tap=%lld "
+                             "dominated=%lld end_float=%lld unmodeled=%lld ===\n",
+                     g_turns.load(), g_pays.load(), g_unpay.load(), g_foreign.load(), g_dom.load(), g_endfloat.load(),
+                     g_unmod.load());
+    }
+} g_report;
+std::mutex g_mu;
+std::FILE* Out()
+{
+    static std::FILE* f = []() -> std::FILE*
+    {
+        // Value-carrying path (not a switch): where the findings go; unset -> stderr.
+        const char* p = std::getenv("MTG_POST_APPLY_ORACLE_OUT");
+        if (p == nullptr || *p == '\0') { return stderr; }
+        std::FILE* o = std::fopen(p, "a");
+        if (o == nullptr) { return stderr; }
+        std::setvbuf(o, nullptr, _IOFBF, 1 << 16);
+        return o;
+    }();
+    return f;
+}
+int FloatAll(const GameState& s)
+{
+    return s.floating_mana.Total() + s.floating_creature_mana.Total() + s.floating_bigspell_mana.Total();
+}
+// The permanents `post` shows newly tapped (by card number; tokens by index), as "name#num(cN)".
+std::string NewlyTapped(const GameState& pre, const GameState& post, bool* foreign)
+{
+    std::string o;
+    for (std::size_t i = 0; i < post.battlefield.size(); ++i)
+    {
+        const Permanent& q = post.battlefield[i];
+        if (!q.tapped) { continue; }
+        bool was_untapped = false, found = false;
+        for (std::size_t k = 0; k < pre.battlefield.size(); ++k)
+        {
+            const Permanent& r = pre.battlefield[k];
+            const bool same = q.is_token ? (r.is_token && k == i && r.card.m_name == q.card.m_name)
+                                         : (!r.is_token && r.card.m_number == q.card.m_number);
+            if (same) { found = true; was_untapped = !r.tapped; break; }
+        }
+        if (!found || !was_untapped) { continue; }
+        if (foreign != nullptr && q.controller_index != post.active_player_index) { *foreign = true; }
+        if (!o.empty()) { o += ","; }
+        o += q.card.m_name.str() + "#" + std::to_string(q.card.m_number);
+    }
+    return o;
+}
+std::string OptText(const manaoracle::PayOption& o)
+{
+    std::string t;
+    for (const TurnSolver::PreTap& p : o.taps) { if (!t.empty()) { t += ","; } t += p.name + "#" + std::to_string(p.num); }
+    return t;
+}
+// The paying context the recorded payment was made in, re-installed for the oracle's tables.
+struct PayCtxScope
+{
+    const Card* spell_saved; const Card* src_saved; bool pca_saved; int sac_saved;
+    explicit PayCtxScope(const PayRec& r)
+        : spell_saved(PayingSpellCard()), src_saved(PayingAbilitySource()), pca_saved(PayingCreatureAbility()),
+          sac_saved(g_pay_sac_victim)
+    {
+        PayingSpellCard() = r.has_spell ? &r.spell : nullptr;
+        PayingAbilitySource() = r.has_src ? &r.src : nullptr;
+        PayingCreatureAbility() = r.creature_ability;
+        g_pay_sac_victim = r.sac_victim;
+    }
+    ~PayCtxScope()
+    {
+        PayingSpellCard() = spell_saved; PayingAbilitySource() = src_saved; PayingCreatureAbility() = pca_saved;
+        g_pay_sac_victim = sac_saved;
+    }
+};
+}   // namespace
+
+// TakeTurn's scope: arms the recorder for the REAL board and audits what it recorded when TakeTurn returns.
+struct AuditScope
+{
+    GameState& st;
+    const bool pre;
+    const bool active;
+    const GameState* saved_t = nullptr;
+    std::vector<PayRec>* saved_r = nullptr;
+    std::vector<PayRec> recs;
+    int float0 = 0;
+    const char* path = "exec";
+    AuditScope(GameState& s, bool is_pre, bool armed) : st(s), pre(is_pre), active(armed)
+    {
+        if (!active) { return; }
+        saved_t = t_target; saved_r = t_recs;
+        t_target = &st; t_recs = &recs;
+        float0 = FloatAll(st);
+    }
+    AuditScope(const AuditScope&) = delete;
+    AuditScope& operator=(const AuditScope&) = delete;
+    ~AuditScope()
+    {
+        if (!active) { return; }
+        t_target = saved_t; t_recs = saved_r;
+        if (std::uncaught_exceptions() != 0) { return; }   // a restart / an aborted phase: nothing settled to audit
+        Audit();
+    }
+    void Audit()
+    {
+        g_turns.fetch_add(1, std::memory_order_relaxed);
+        std::vector<std::string> findings;
+        int n = 0;
+        {
+            onecensus::CopyApplyIsolation isolated;   // every table the oracle fills is the observer's, dropped on exit
+            for (const PayRec& r : recs)
+            {
+                if (!r.ok) { continue; }
+                ++n;
+                const std::string bill = r.cost.ToString();
+                const std::string who = r.has_spell ? r.spell.m_name.str() : r.has_src ? r.src.m_name.str() : "-";
+                bool foreign = false;
+                const std::string newly = NewlyTapped(r.pre, r.post, &foreign);
+                if (foreign)
+                {
+                    g_foreign.fetch_add(1, std::memory_order_relaxed);
+                    findings.push_back("FOREIGN-TAP " + who + " " + bill + " taps[" + newly + "]");
+                }
+                PayCtxScope ctx(r);
+                std::vector<std::string> unmod;
+                std::vector<manaoracle::PayOption> opts;
+                try
+                {
+                    opts = manaoracle::MinimalPayments(r.pre, r.cost, r.for_creature, &unmod, r.creature_ability,
+                                                       false, r.has_spell ? &r.spell : nullptr,
+                                                       r.has_src ? &r.src : nullptr, r.sac_victim, 1, 0, true);
+                }
+                catch (...) { unmod.push_back("(threw)"); }
+                if (opts.empty())
+                {
+                    if (unmod.empty())
+                    {
+                        g_unpay.fetch_add(1, std::memory_order_relaxed);
+                        findings.push_back("UNPAYABLE " + who + " " + bill + " taps[" + newly + "]");
+                    }
+                    else { g_unmod.fetch_add(1, std::memory_order_relaxed); }
+                    continue;
+                }
+                manaoracle::PayOption better;
+                bool dom = false;
+                try { dom = PostApplyRefineCheck(r.pre, r.post, r.cost, r.for_creature, r.creature_ability, better); }
+                catch (...) { dom = false; }
+                if (dom)
+                {
+                    g_dom.fetch_add(1, std::memory_order_relaxed);
+                    findings.push_back("DOMINATED " + who + " " + bill + " taps[" + newly + "] better[" + OptText(better)
+                                       + "]");
+                }
+            }
+        }
+        g_pays.fetch_add(n, std::memory_order_relaxed);
+        const int float1 = FloatAll(st);
+        if (n > 0 && float1 > float0)
+        {
+            g_endfloat.fetch_add(1, std::memory_order_relaxed);
+            findings.push_back("END-FLOAT +" + std::to_string(float1 - float0) + " " + onecensus::Pool(st.floating_mana));
+        }
+        const std::string summary = std::to_string(n) + ":" + std::to_string(findings.size()) + path;
+        if (onecensus::On()) { onecensus::NotePayAudit(st, pre, summary); }
+        if (findings.empty()) { return; }
+        std::string j = "{\"job\":\"" + onecensus::Esc(escstats::t_job ? escstats::t_job : "-") + "\",\"gi\":"
+                      + std::to_string(escstats::t_gi) + ",\"seed\":" + std::to_string(st.game_seed)
+                      + ",\"turn\":" + std::to_string(st.turn_number) + ",\"phase\":\"" + (pre ? "m1" : "m2")
+                      + "\",\"path\":\"" + path + "\",\"pays\":" + std::to_string(n) + ",\"findings\":[";
+        for (std::size_t i = 0; i < findings.size(); ++i)
+        { j += (i ? "," : "") + std::string("\"") + onecensus::Esc(findings[i], 400) + "\""; }
+        j += "]}\n";
+        std::lock_guard<std::mutex> lk(g_mu);
+        std::fputs(j.c_str(), Out());
+        std::fflush(Out());
+    }
+};
+}   // namespace postapply
 
 static std::atomic<long long> g_label_positions_truncated{0};
 static std::atomic<long long> g_label_positions_total{0};
@@ -4407,6 +4619,12 @@ try
     // before anything moves -- on copies, under a RevealLogPause, so play itself is untouched.
     if (manaoracle::On() && g_real_resolution && !m_in_rollout && !HumanPlayActive())
     { manaoracle::AuditDecision(state, is_pre_combat_main); }
+    // MTG_POST_APPLY_ORACLE (PostApplyOracle.h, diagnostic, default off): record every outermost payment this TakeTurn
+    // makes on the REAL board, and audit them with the mana oracle's own tables when it returns -- AFTER the apply,
+    // whichever applier made it (the executor below, or TurnSolver::ApplyPlan under MTG_ONE_APPLIER).
+    postapply::AuditScope _post_apply_audit(state, is_pre_combat_main,
+                                            postapply::On() && g_real_resolution && !m_in_rollout && !HumanPlayActive()
+                                            && m_shared_tt == nullptr && !m_external_chooser);
     // Which main this pass plays (m_exec_post_combat; the main-2 stager stamp reads it). Scoped, so a
     // nested TakeTurn (a rollout's own executor) cannot leave the outer pass reading its phase.
     struct ExecPhaseScope
@@ -5582,6 +5800,33 @@ try
     // Fluctuator) -- its apply on an isolated copy reaches a breakpoint, a dig or a cycle-chain step
     // (TurnSolver::ApplyReachesContinuation). Every verdict is written to the census record ("one") whenever the
     // census is on, so a lever-OFF census names the phases the lever would take.
+    // MTG_REAL_PAY_SCRIPT's install (ManaOracle.h PlanPaymentScript; real play only): when the search's own apply of
+    // this plan drops an action the board can pay for, or pays it on a dominated set of taps, the real board pays with
+    // the mana oracle's realisation of the same plan. A SAFE hook: each scripted payment is used only while it fits (its
+    // bill is the one asked for, its taps and float-only payment succeed); the first that does not puts the board back
+    // and the engine pays that one and every later one itself. Shared by the executor's apply and MTG_ONE_APPLIER's.
+    auto install_real_pay = [&](std::optional<manaoracle::RealPayScope>& scope)
+    {
+        if (!g_real_resolution || !RealPayScriptOn() || plan.actions.empty()) { return; }
+        std::vector<manaoracle::PayOption> script;
+        std::vector<int> atk_pin;
+        bool atk_pin_ok = false;
+        const bool want_pin = is_pre_combat_main && !m_in_rollout && RealPayAttackPinOn();
+        if (!manaoracle::PlanPaymentScript(state, plan, is_pre_combat_main, script, nullptr,
+                                           want_pin ? &atk_pin : nullptr, want_pin ? &atk_pin_ok : nullptr))
+        { return; }
+        scope.emplace(state, std::move(script));
+        // DIG TRACE (MTG_REAL_PAY_ATK_TRACE, default off): the scored combat a scripted main pinned.
+        static const bool s_rpat = EnvOn("MTG_REAL_PAY_ATK_TRACE");
+        if (s_rpat)
+        {
+            std::string ls;
+            for (int n : atk_pin) { ls += std::to_string(n) + " "; }
+            std::fprintf(stderr, "[rp-atk] T%d pre=%d want=%d ok=%d pin=[%s]\n", state.turn_number,
+                         is_pre_combat_main ? 1 : 0, want_pin ? 1 : 0, atk_pin_ok ? 1 : 0, ls.c_str());
+        }
+        if (atk_pin_ok) { m_script_atk_pin = std::move(atk_pin); }
+    };
     static const bool s_one_applier = EnvOn("MTG_ONE_APPLIER");
     auto one_applier_verdict = [&]() -> const char*
     {
@@ -5619,9 +5864,15 @@ try
         const char* const v = one_applier_verdict();
         onecensus::NoteOneApplier(state, is_pre_combat_main, v);
         if (!s_one_applier || std::strcmp(v, "apply") != 0) { return false; }
+        _post_apply_audit.path = "apply";
         {
+            // The executor's MTG_REAL_PAY_SCRIPT install (default off), so a scripted payment is the same on both
+            // paths; an abandoned script hands combat back to the heuristic, as at the executor's end of main.
+            std::optional<manaoracle::RealPayScope> real_pay;
+            install_real_pay(real_pay);
             ApplyLogScope bind(m_logger);   // the applier's own log lines; g_reveal_logger stays bound as today
             TurnSolver::ApplyPlan(state, plan, is_pre_combat_main);
+            if (!m_script_atk_pin.empty() && (!real_pay || real_pay->h.abandoned)) { m_script_atk_pin.clear(); }
         }
         m_le_fire_pin = 0;
         ReturnStagedFromHand(state);   // the end-of-TakeTurn restore (ApplyPlanDirect leaves staged cards in hand)
@@ -6616,28 +6867,7 @@ try
     // is the one asked for, its taps and float-only payment succeed); the first that does not puts the board back
     // and the engine pays that one and every later one itself.
     std::optional<manaoracle::RealPayScope> _real_pay;
-    if (g_real_resolution && RealPayScriptOn() && !plan.actions.empty())
-    {
-        std::vector<manaoracle::PayOption> script;
-        std::vector<int> atk_pin;
-        bool atk_pin_ok = false;
-        const bool want_pin = is_pre_combat_main && !m_in_rollout && RealPayAttackPinOn();
-        if (manaoracle::PlanPaymentScript(state, plan, is_pre_combat_main, script, nullptr,
-                                          want_pin ? &atk_pin : nullptr, want_pin ? &atk_pin_ok : nullptr))
-        {
-            _real_pay.emplace(state, std::move(script));
-            // DIG TRACE (MTG_REAL_PAY_ATK_TRACE, default off): the scored combat a scripted main pinned.
-            static const bool s_rpat = EnvOn("MTG_REAL_PAY_ATK_TRACE");
-            if (s_rpat)
-            {
-                std::string ls;
-                for (int n : atk_pin) { ls += std::to_string(n) + " "; }
-                std::fprintf(stderr, "[rp-atk] T%d pre=%d want=%d ok=%d pin=[%s]\n", state.turn_number,
-                             is_pre_combat_main ? 1 : 0, want_pin ? 1 : 0, atk_pin_ok ? 1 : 0, ls.c_str());
-            }
-            if (atk_pin_ok) { m_script_atk_pin = std::move(atk_pin); }
-        }
-    }
+    install_real_pay(_real_pay);
 
     // The plan's post-apply STATE pins (the Lackey put, the declare-attackers pins, the Saga target, the
     // land-search picks) -- ApplyPlanDirect's own body (TurnSolver::WritePostApplyStatePins), so the real

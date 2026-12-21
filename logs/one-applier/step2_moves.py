@@ -67,7 +67,7 @@ def main():
         rs = sorted(recs.get(k, []), key=lambda r: (r['turn'], r['seq'], r['phase']))
         first = None
         for r in rs:
-            if r.get('one', '').split('+')[0] != 'apply' or r.get('status') != 'done':
+            if not r.get('one', '').split('+')[0].startswith('apply') or r.get('status') != 'done':
                 continue
             if r.get('both_won') == 1:
                 if r.get('dlog_eq', 1) == 0:
@@ -107,7 +107,7 @@ def main():
                 print('             log apply: %s' % r.get('log_apply', '')[:300])
     print('\n== BUGS: moved games with NO census-different lever-applied phase: %d ==' % len(bugs))
     for k, rs in bugs[:50]:
-        na = sum(1 for r in rs if r.get('one', '').split('+')[0] == 'apply')
+        na = sum(1 for r in rs if r.get('one', '').split('+')[0].startswith('apply'))
         print('  %s gi=%d  census records=%d lever-applied=%d  run=%s gt=%s' % (k[0], k[1], len(rs), na, run[k], gt[k]))
 
 

@@ -87390,6 +87390,25 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
         // PAY for such a cast and resolve it with no target -- the second Swords after the first exiled the only
         // creature, a Searing Blaze after an earlier burn killed its creature -- spending mana the executor kept.
         // Autonomous only: human play keeps its chooser-driven targets at resolution (unchanged).
+        //
+        // CR 601.2c ORDER FOR AN OWN-CREATURE PUMP (Invigorate; one-applier step 3): the target is chosen as the spell
+        // is cast, BEFORE its costs are paid, as AIEngine::CastSpellFromHand chooses it. The pick reads attack
+        // eligibility (FindBestOwnAttacker), so picking it at resolution, after the payment, loses a target the
+        // payment tapped: antilife d5 gi185 paid Invigorate's {2}{G} with Birds of Paradise, its only attacker, and
+        // the pump then had no target. The pre-payment pick is remembered by identity and found again at resolution.
+        int  pump_pre_idx = -1, pump_pre_num = 0;
+        bool pump_pre = false;
+        std::string pump_pre_name;
+        if (def.tmpl == CardTemplate::PumpSpell && def.params.target_own_creature && g_play_target_chooser == nullptr)
+        {
+            pump_pre = true;
+            pump_pre_idx = FindBestOwnAttacker(state, state.active_player_index);
+            if (pump_pre_idx >= 0)
+            {
+                const Permanent& tp = state.battlefield[static_cast<std::size_t>(pump_pre_idx)];
+                pump_pre_num = tp.card.m_number; pump_pre_name = tp.card.m_name.str();
+            }
+        }
         if (!fixed_burn_targeted && !xburn_pinned && g_play_target_chooser == nullptr
             && def.params.tap_graveyard_exile_damage <= 0)
         {
@@ -90629,9 +90648,29 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
         {
             // "+N/+M until end of turn" (Invigorate) on the controller's best attacker, so the
             // rollout's combat reflects the pump. Mirrors EffectHandler::ResolvePumpSpell.
-            int ti = def.params.target_own_creature
-                     ? FindBestOwnAttacker(state, state.active_player_index)
-                     : -1;
+            int ti = -1;
+            if (pump_pre)
+            {
+                // The cast-time target (above), found again by identity: still on the battlefield, still a creature
+                // its controller controls (tapped is fine: "target creature" does not ask for an untapped one).
+                auto ok_at = [&](int i)
+                {
+                    if (i < 0 || i >= static_cast<int>(state.battlefield.size())) { return false; }
+                    const Permanent& p = state.battlefield[static_cast<std::size_t>(i)];
+                    return p.card.m_number == pump_pre_num && p.card.m_name.str() == pump_pre_name
+                        && p.controller_index == state.active_player_index && p.card.IsCreature();
+                };
+                if (pump_pre_idx >= 0)
+                {
+                    if (ok_at(pump_pre_idx)) { ti = pump_pre_idx; }
+                    else
+                    {
+                        for (int i = 0; i < static_cast<int>(state.battlefield.size()) && ti < 0; ++i)
+                        { if (ok_at(i)) { ti = i; } }
+                    }
+                }
+            }
+            else if (def.params.target_own_creature) { ti = FindBestOwnAttacker(state, state.active_player_index); }
             // Human-play: let the player pick which of their creatures to pump (default = the best
             // attacker). Only surface it when there's a genuine choice (>= 2 own creatures). The
             // chooser is nulled by RevealLogPause for the search/rollout, so this stays byte-identical

@@ -11,6 +11,7 @@
 #include "PayLedger.h"            // MTG_PAY_ROLLBACK_AUDIT: the rollback's count-only instrument
 #include "PayRollback.h"          // MTG_PAY_ROLLBACK: the rollback itself (ledger on the state)
 #include "ManaOracle.h"           // MTG_MANA_ORACLE: the scripted-payment hook (null unless the oracle runs)
+#include "PostApplyOracle.h"      // MTG_POST_APPLY_ORACLE: the real board's payment recorder (null unless armed)
 #include "EngineFlags.h"          // shared executor/rollout reader for the triple-suspend trial
 #include "../cards/CardDatabase.h"
 #include "../core/SpellEffects.h"
@@ -17685,16 +17686,51 @@ OrchardPaymentTriggerScope::~OrchardPaymentTriggerScope()
     }
 }
 
+// MTG_POST_APPLY_ORACLE's dominance question (PostApplyOracle.h): the oracle's RefinePayment on a recorded real
+// payment, asked the way PayRefineAfter asks it (scratch copies only, no [tapdbg] line). The oracle answers from its own
+// payment tables; nothing here is the payer's choice.
+bool PostApplyRefineCheck(const GameState& pre, const GameState& post, const ManaCost& cost, bool for_creature,
+                          bool creature_ability, manaoracle::PayOption& out)
+{
+    t_pay_refining = true;
+    ++t_refine_probe;
+    const bool found = manaoracle::RefinePayment(pre, post, cost, for_creature, creature_ability, out);
+    --t_refine_probe;
+    t_pay_refining = false;
+    return found;
+}
+
 bool TapForCostShared(GameState& state, const ManaCost& cost_in, bool for_creature,
                       ManaPool* available, bool honor_legacy_cco)
 {
     // A mana payment may try and roll back several source assignments. Resolve Orchard's
     // trigger only for the committed taps, after the payer releases battlefield references.
     // The outer scope also covers payment refinements that call this payer recursively.
+    // MTG_POST_APPLY_ORACLE (PostApplyOracle.h, diagnostic, default off): record the real board's OUTERMOST payment
+    // for the post-apply audit. Null target on every thread unless TakeTurn armed it for the real board.
+    const bool pa_rec = postapply::t_target == &state && postapply::t_recs != nullptr && postapply::t_depth == 0
+                     && !manaoracle::t_float_only && !t_pay_refining;
+    std::optional<GameState> pa_pre;
+    if (pa_rec) { pa_pre.emplace(state); }
+    ++postapply::t_depth;
+    struct PaDepth { ~PaDepth() { --postapply::t_depth; } } pa_depth;
     OrchardPaymentTriggerScope orchard_trigger(state);
     const bool paid = TapForCostSharedBody(state, cost_in, for_creature,
                                            available, honor_legacy_cco);
     if (!paid) { orchard_trigger.Dismiss(); }
+    if (pa_rec)
+    {
+        postapply::PayRec& r = postapply::t_recs->emplace_back();
+        r.pre = std::move(*pa_pre);
+        r.post = state;
+        r.cost = cost_in;
+        r.ok = paid;
+        r.for_creature = for_creature;
+        r.creature_ability = PayingCreatureAbility();
+        if (const Card* c = PayingSpellCard()) { r.has_spell = true; r.spell = *c; }
+        if (const Card* c = PayingAbilitySource()) { r.has_src = true; r.src = *c; }
+        r.sac_victim = g_pay_sac_victim;
+    }
     return paid;
 }
 

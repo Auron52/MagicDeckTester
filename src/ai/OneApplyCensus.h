@@ -10,6 +10,7 @@
 // Play must be byte-identical with the census on or off (checked by a smoke run against ground truth).
 #include "../core/EnvFlags.h"
 #include <chrono>
+#include <string>
 
 struct GameState;
 
@@ -73,6 +74,10 @@ void PhaseEnd(const GameState& state, bool is_pre_combat, bool exceptional);
 // the plan stays on the executor path). Evaluated whenever the census is on, lever on or off, so a lever-off census
 // names the phases the lever would take. No-op without a pending record.
 void NoteOneApplier(const GameState& state, bool is_pre_combat, const char* verdict);
+
+// MTG_POST_APPLY_ORACLE (PostApplyOracle.h): the post-apply payment audit's per-entry result on this phase's pending
+// record ("pa"). No-op without a pending record.
+void NotePayAudit(const GameState& state, bool is_pre_combat, const std::string& text);
 
 // GameEngine::MainPhase's exit: every return path, after the trailing ResolveStack, the re-entry passes, the
 // M2 fixpoint loop, Land's Edge and the damage backstop.
