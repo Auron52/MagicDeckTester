@@ -102,6 +102,15 @@ The gains are concentrated: Elves −119, AA −46 and EDF −21 are 186 of the 
   A's gain is reachable natively with contained, per-mechanic fixes; the rest is line choice or compute, where a mana
   rewrite is not the lever.
 
+**`MTG_BP_DEPTH=2` screen, native (A off) at default play settings (December 21, `bp_depth2/`, `check-bp-depth2.py`).**
+Proposed as a settings alternative to a native fix for AA's lifegain-grows-Alchemist family. All 69 decks on 1542000 plus
+AA on all seven blocks, 75,000 games, against the archived depth-1 originals. Result: worse. AA +14 over 7,000 games
+(8 earlier, 22 later, units +9.3%), against S10 −46 / S10P −34 on the same games. Population on 1542000: +66 net,
+45 of 69 decks move, worst BloodSun +7, UnpredictableCyclone +8, Landfall / Hinata / PreventDamage +6; best Gods −5;
+CPU +1.3% (approx; units up on most decks). A second breakpoint ply spends the d5 b20 budget on deeper continuation
+search and loses more lines than it finds. Recommendation: do not adopt; AA's lifegain gap needs the native model fix
+(L1, about 60-100 lines). The later games were not d8b0-replayed, since this is a rejected settings probe, not a candidate.
+
 ## The test the USER set (December 20)
 
 > "We'll have to make a call on the cost at some point, but we need to get something worthwhile if we are going to pay a

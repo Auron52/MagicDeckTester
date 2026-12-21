@@ -1,0 +1,2101 @@
+{
+ "per_deck": {
+  "AccomplishedAlchemist": {
+   "net": 14,
+   "earlier": 8,
+   "later": 22,
+   "digest_diff": 137,
+   "games": 7000,
+   "u_new": 146516618,
+   "u_old": 134026213,
+   "s10": -46,
+   "s10p": -34,
+   "later_games": [
+    [
+     "1541000",
+     1541296,
+     5,
+     6
+    ],
+    [
+     "1541000",
+     1541555,
+     5,
+     6
+    ],
+    [
+     "1541000",
+     1541945,
+     6,
+     7
+    ],
+    [
+     "1542000",
+     1542227,
+     4,
+     5
+    ],
+    [
+     "1542000",
+     1542778,
+     5,
+     6
+    ],
+    [
+     "1543000",
+     1543014,
+     4,
+     5
+    ],
+    [
+     "1543000",
+     1543556,
+     5,
+     6
+    ],
+    [
+     "1543000",
+     1543640,
+     5,
+     6
+    ],
+    [
+     "1543000",
+     1543088,
+     4,
+     5
+    ],
+    [
+     "1544000",
+     1544318,
+     4,
+     5
+    ],
+    [
+     "1544000",
+     1544529,
+     6,
+     7
+    ],
+    [
+     "1544000",
+     1544756,
+     5,
+     6
+    ],
+    [
+     "1544000",
+     1544826,
+     6,
+     7
+    ],
+    [
+     "1545000",
+     1545200,
+     5,
+     6
+    ],
+    [
+     "1545000",
+     1545735,
+     4,
+     5
+    ],
+    [
+     "1550000",
+     1550120,
+     5,
+     6
+    ],
+    [
+     "1550000",
+     1550282,
+     7,
+     8
+    ],
+    [
+     "1550000",
+     1550712,
+     5,
+     6
+    ],
+    [
+     "1551000",
+     1551743,
+     4,
+     5
+    ],
+    [
+     "1551000",
+     1551764,
+     5,
+     6
+    ],
+    [
+     "1551000",
+     1551800,
+     5,
+     6
+    ],
+    [
+     "1551000",
+     1551983,
+     4,
+     5
+    ]
+   ],
+   "earlier_games": [
+    [
+     "1541000",
+     1541434,
+     7,
+     6
+    ],
+    [
+     "1542000",
+     1542196,
+     5,
+     4
+    ],
+    [
+     "1542000",
+     1542347,
+     6,
+     5
+    ],
+    [
+     "1544000",
+     1544122,
+     7,
+     6
+    ],
+    [
+     "1544000",
+     1544307,
+     8,
+     7
+    ],
+    [
+     "1544000",
+     1544883,
+     7,
+     6
+    ],
+    [
+     "1545000",
+     1545586,
+     5,
+     4
+    ],
+    [
+     "1545000",
+     1545689,
+     6,
+     5
+    ]
+   ],
+   "blocks": [
+    "1541000",
+    "1542000",
+    "1543000",
+    "1544000",
+    "1545000",
+    "1550000",
+    "1551000"
+   ]
+  },
+  "1DropBurn": {
+   "net": 0,
+   "earlier": 0,
+   "later": 0,
+   "digest_diff": 8,
+   "games": 1000,
+   "u_new": 3931182,
+   "u_old": 3523977,
+   "s10": 0,
+   "s10p": 0,
+   "later_games": [],
+   "earlier_games": [],
+   "blocks": [
+    "1542000"
+   ]
+  },
+  "Angels": {
+   "net": 0,
+   "earlier": 0,
+   "later": 0,
+   "digest_diff": 0,
+   "games": 1000,
+   "u_new": 1997798,
+   "u_old": 1143916,
+   "s10": 0,
+   "s10p": 0,
+   "later_games": [],
+   "earlier_games": [],
+   "blocks": [
+    "1542000"
+   ]
+  },
+  "AntiLifegain": {
+   "net": 0,
+   "earlier": 0,
+   "later": 0,
+   "digest_diff": 1,
+   "games": 1000,
+   "u_new": 3340744,
+   "u_old": 3267569,
+   "s10": 0,
+   "s10p": 0,
+   "later_games": [],
+   "earlier_games": [],
+   "blocks": [
+    "1542000"
+   ]
+  },
+  "Auras": {
+   "net": 0,
+   "earlier": 0,
+   "later": 0,
+   "digest_diff": 0,
+   "games": 1000,
+   "u_new": 3465254,
+   "u_old": 2866293,
+   "s10": 0,
+   "s10p": 0,
+   "later_games": [],
+   "earlier_games": [],
+   "blocks": [
+    "1542000"
+   ]
+  },
+  "Beasts": {
+   "net": -1,
+   "earlier": 1,
+   "later": 0,
+   "digest_diff": 6,
+   "games": 1000,
+   "u_new": 26024737,
+   "u_old": 23555169,
+   "s10": -1,
+   "s10p": -1,
+   "later_games": [],
+   "earlier_games": [
+    [
+     "1542000",
+     1542361,
+     8,
+     7
+    ]
+   ],
+   "blocks": [
+    "1542000"
+   ]
+  },
+  "BlackDrain": {
+   "net": 0,
+   "earlier": 0,
+   "later": 0,
+   "digest_diff": 0,
+   "games": 1000,
+   "u_new": 4001002,
+   "u_old": 3598345,
+   "s10": 0,
+   "s10p": 0,
+   "later_games": [],
+   "earlier_games": [],
+   "blocks": [
+    "1542000"
+   ]
+  },
+  "BloodSun": {
+   "net": 7,
+   "earlier": 10,
+   "later": 16,
+   "digest_diff": 108,
+   "games": 1000,
+   "u_new": 544690558,
+   "u_old": 513545268,
+   "s10": 0,
+   "s10p": 0,
+   "later_games": [
+    [
+     "1542000",
+     1542003,
+     5,
+     6
+    ],
+    [
+     "1542000",
+     1542015,
+     3,
+     4
+    ],
+    [
+     "1542000",
+     1542189,
+     3,
+     4
+    ],
+    [
+     "1542000",
+     1542336,
+     4,
+     5
+    ],
+    [
+     "1542000",
+     1542429,
+     4,
+     5
+    ],
+    [
+     "1542000",
+     1542542,
+     8,
+     -1
+    ],
+    [
+     "1542000",
+     1542563,
+     5,
+     7
+    ],
+    [
+     "1542000",
+     1542583,
+     4,
+     5
+    ],
+    [
+     "1542000",
+     1542589,
+     4,
+     5
+    ],
+    [
+     "1542000",
+     1542673,
+     6,
+     7
+    ],
+    [
+     "1542000",
+     1542680,
+     4,
+     5
+    ],
+    [
+     "1542000",
+     1542688,
+     5,
+     6
+    ],
+    [
+     "1542000",
+     1542710,
+     8,
+     -1
+    ],
+    [
+     "1542000",
+     1542762,
+     5,
+     6
+    ],
+    [
+     "1542000",
+     1542770,
+     7,
+     8
+    ],
+    [
+     "1542000",
+     1542934,
+     7,
+     8
+    ]
+   ],
+   "earlier_games": [
+    [
+     "1542000",
+     1542176,
+     5,
+     4
+    ],
+    [
+     "1542000",
+     1542183,
+     6,
+     5
+    ],
+    [
+     "1542000",
+     1542265,
+     7,
+     6
+    ],
+    [
+     "1542000",
+     1542485,
+     5,
+     4
+    ],
+    [
+     "1542000",
+     1542744,
+     5,
+     4
+    ],
+    [
+     "1542000",
+     1542808,
+     8,
+     7
+    ],
+    [
+     "1542000",
+     1542091,
+     4,
+     3
+    ],
+    [
+     "1542000",
+     1542901,
+     4,
+     3
+    ],
+    [
+     "1542000",
+     1542911,
+     8,
+     7
+    ],
+    [
+     "1542000",
+     1542945,
+     6,
+     5
+    ]
+   ],
+   "blocks": [
+    "1542000"
+   ]
+  },
+  "Boars": {
+   "net": 0,
+   "earlier": 0,
+   "later": 0,
+   "digest_diff": 0,
+   "games": 1000,
+   "u_new": 15440571,
+   "u_old": 9685010,
+   "s10": 0,
+   "s10p": 0,
+   "later_games": [],
+   "earlier_games": [],
+   "blocks": [
+    "1542000"
+   ]
+  },
+  "BreachingDragonstorm": {
+   "net": 0,
+   "earlier": 0,
+   "later": 0,
+   "digest_diff": 0,
+   "games": 1000,
+   "u_new": 54393,
+   "u_old": 54393,
+   "s10": 0,
+   "s10p": 0,
+   "later_games": [],
+   "earlier_games": [],
+   "blocks": [
+    "1542000"
+   ]
+  },
+  "Bruna": {
+   "net": 0,
+   "earlier": 0,
+   "later": 0,
+   "digest_diff": 10,
+   "games": 1000,
+   "u_new": 18631663,
+   "u_old": 16980272,
+   "s10": -2,
+   "s10p": -2,
+   "later_games": [],
+   "earlier_games": [],
+   "blocks": [
+    "1542000"
+   ]
+  },
+  "Burn": {
+   "net": 0,
+   "earlier": 0,
+   "later": 0,
+   "digest_diff": 1,
+   "games": 1000,
+   "u_new": 2824324,
+   "u_old": 2555606,
+   "s10": 0,
+   "s10p": 0,
+   "later_games": [],
+   "earlier_games": [],
+   "blocks": [
+    "1542000"
+   ]
+  },
+  "Clerics": {
+   "net": 0,
+   "earlier": 0,
+   "later": 0,
+   "digest_diff": 2,
+   "games": 1000,
+   "u_new": 6027988,
+   "u_old": 4483065,
+   "s10": 0,
+   "s10p": 0,
+   "later_games": [],
+   "earlier_games": [],
+   "blocks": [
+    "1542000"
+   ]
+  },
+  "ColossusHammer": {
+   "net": 1,
+   "earlier": 0,
+   "later": 1,
+   "digest_diff": 2,
+   "games": 1000,
+   "u_new": 2140678,
+   "u_old": 2001998,
+   "s10": 0,
+   "s10p": 0,
+   "later_games": [
+    [
+     "1542000",
+     1542074,
+     5,
+     6
+    ]
+   ],
+   "earlier_games": [],
+   "blocks": [
+    "1542000"
+   ]
+  },
+  "CreatureBurn": {
+   "net": 0,
+   "earlier": 0,
+   "later": 0,
+   "digest_diff": 0,
+   "games": 1000,
+   "u_new": 10606091,
+   "u_old": 10560289,
+   "s10": 0,
+   "s10p": 0,
+   "later_games": [],
+   "earlier_games": [],
+   "blocks": [
+    "1542000"
+   ]
+  },
+  "CreatureGiving": {
+   "net": 1,
+   "earlier": 1,
+   "later": 2,
+   "digest_diff": 12,
+   "games": 1000,
+   "u_new": 15806947,
+   "u_old": 14787728,
+   "s10": 0,
+   "s10p": 0,
+   "later_games": [
+    [
+     "1542000",
+     1542721,
+     4,
+     5
+    ],
+    [
+     "1542000",
+     1542858,
+     6,
+     7
+    ]
+   ],
+   "earlier_games": [
+    [
+     "1542000",
+     1542148,
+     6,
+     5
+    ]
+   ],
+   "blocks": [
+    "1542000"
+   ]
+  },
+  "CritterLifegain": {
+   "net": 0,
+   "earlier": 0,
+   "later": 0,
+   "digest_diff": 0,
+   "games": 1000,
+   "u_new": 1654582,
+   "u_old": 1144833,
+   "s10": 0,
+   "s10p": 0,
+   "later_games": [],
+   "earlier_games": [],
+   "blocks": [
+    "1542000"
+   ]
+  },
+  "Dragons": {
+   "net": 0,
+   "earlier": 0,
+   "later": 0,
+   "digest_diff": 0,
+   "games": 1000,
+   "u_new": 2484210,
+   "u_old": 2270112,
+   "s10": 0,
+   "s10p": 0,
+   "later_games": [],
+   "earlier_games": [],
+   "blocks": [
+    "1542000"
+   ]
+  },
+  "Dragonstorm": {
+   "net": 0,
+   "earlier": 0,
+   "later": 0,
+   "digest_diff": 0,
+   "games": 1000,
+   "u_new": 2626156,
+   "u_old": 2585959,
+   "s10": 0,
+   "s10p": 0,
+   "later_games": [],
+   "earlier_games": [],
+   "blocks": [
+    "1542000"
+   ]
+  },
+  "EldraziDisplacerFlicker": {
+   "net": 2,
+   "earlier": 0,
+   "later": 2,
+   "digest_diff": 14,
+   "games": 1000,
+   "u_new": 12340525,
+   "u_old": 11764543,
+   "s10": -6,
+   "s10p": -5,
+   "later_games": [
+    [
+     "1542000",
+     1542217,
+     4,
+     5
+    ],
+    [
+     "1542000",
+     1542496,
+     4,
+     5
+    ]
+   ],
+   "earlier_games": [],
+   "blocks": [
+    "1542000"
+   ]
+  },
+  "Elves": {
+   "net": 0,
+   "earlier": 0,
+   "later": 0,
+   "digest_diff": 6,
+   "games": 1000,
+   "u_new": 2136966,
+   "u_old": 1772673,
+   "s10": -18,
+   "s10p": -18,
+   "later_games": [],
+   "earlier_games": [],
+   "blocks": [
+    "1542000"
+   ]
+  },
+  "FiveColour": {
+   "net": 0,
+   "earlier": 0,
+   "later": 0,
+   "digest_diff": 22,
+   "games": 1000,
+   "u_new": 31705827,
+   "u_old": 26066638,
+   "s10": 0,
+   "s10p": 0,
+   "later_games": [],
+   "earlier_games": [],
+   "blocks": [
+    "1542000"
+   ]
+  },
+  "Fluctuator": {
+   "net": 0,
+   "earlier": 1,
+   "later": 1,
+   "digest_diff": 17,
+   "games": 1000,
+   "u_new": 17139630,
+   "u_old": 16839840,
+   "s10": 0,
+   "s10p": 0,
+   "later_games": [
+    [
+     "1542000",
+     1542602,
+     7,
+     8
+    ]
+   ],
+   "earlier_games": [
+    [
+     "1542000",
+     1542358,
+     7,
+     6
+    ]
+   ],
+   "blocks": [
+    "1542000"
+   ]
+  },
+  "Fungus": {
+   "net": 0,
+   "earlier": 0,
+   "later": 0,
+   "digest_diff": 2,
+   "games": 1000,
+   "u_new": 8279048,
+   "u_old": 5502448,
+   "s10": 0,
+   "s10p": 0,
+   "later_games": [],
+   "earlier_games": [],
+   "blocks": [
+    "1542000"
+   ]
+  },
+  "Galadriel": {
+   "net": 0,
+   "earlier": 0,
+   "later": 0,
+   "digest_diff": 2,
+   "games": 1000,
+   "u_new": 6204645,
+   "u_old": 5794919,
+   "s10": 0,
+   "s10p": 0,
+   "later_games": [],
+   "earlier_games": [],
+   "blocks": [
+    "1542000"
+   ]
+  },
+  "Giants": {
+   "net": 0,
+   "earlier": 0,
+   "later": 0,
+   "digest_diff": 0,
+   "games": 1000,
+   "u_new": 3989181,
+   "u_old": 3989181,
+   "s10": 0,
+   "s10p": 0,
+   "later_games": [],
+   "earlier_games": [],
+   "blocks": [
+    "1542000"
+   ]
+  },
+  "Goblins": {
+   "net": 0,
+   "earlier": 0,
+   "later": 0,
+   "digest_diff": 6,
+   "games": 1000,
+   "u_new": 16701762,
+   "u_old": 15899127,
+   "s10": 0,
+   "s10p": 0,
+   "later_games": [],
+   "earlier_games": [],
+   "blocks": [
+    "1542000"
+   ]
+  },
+  "Gods": {
+   "net": -5,
+   "earlier": 7,
+   "later": 4,
+   "digest_diff": 27,
+   "games": 1000,
+   "u_new": 55851200,
+   "u_old": 53527386,
+   "s10": 0,
+   "s10p": 0,
+   "later_games": [
+    [
+     "1542000",
+     1542220,
+     5,
+     6
+    ],
+    [
+     "1542000",
+     1542385,
+     5,
+     6
+    ],
+    [
+     "1542000",
+     1542493,
+     5,
+     6
+    ],
+    [
+     "1542000",
+     1542714,
+     5,
+     6
+    ]
+   ],
+   "earlier_games": [
+    [
+     "1542000",
+     1542000,
+     8,
+     6
+    ],
+    [
+     "1542000",
+     1542136,
+     7,
+     6
+    ],
+    [
+     "1542000",
+     1542158,
+     6,
+     5
+    ],
+    [
+     "1542000",
+     1542522,
+     6,
+     5
+    ],
+    [
+     "1542000",
+     1542733,
+     8,
+     7
+    ],
+    [
+     "1542000",
+     1542857,
+     8,
+     6
+    ],
+    [
+     "1542000",
+     1542096,
+     8,
+     7
+    ]
+   ],
+   "blocks": [
+    "1542000"
+   ]
+  },
+  "Hinata": {
+   "net": 6,
+   "earlier": 0,
+   "later": 6,
+   "digest_diff": 23,
+   "games": 1000,
+   "u_new": 71946427,
+   "u_old": 72987593,
+   "s10": 0,
+   "s10p": 0,
+   "later_games": [
+    [
+     "1542000",
+     1542103,
+     6,
+     7
+    ],
+    [
+     "1542000",
+     1542164,
+     5,
+     6
+    ],
+    [
+     "1542000",
+     1542181,
+     4,
+     5
+    ],
+    [
+     "1542000",
+     1542251,
+     5,
+     6
+    ],
+    [
+     "1542000",
+     1542924,
+     5,
+     6
+    ],
+    [
+     "1542000",
+     1542936,
+     6,
+     7
+    ]
+   ],
+   "earlier_games": [],
+   "blocks": [
+    "1542000"
+   ]
+  },
+  "Hydras": {
+   "net": -1,
+   "earlier": 1,
+   "later": 0,
+   "digest_diff": 21,
+   "games": 1000,
+   "u_new": 23375278,
+   "u_old": 20121938,
+   "s10": 0,
+   "s10p": 0,
+   "later_games": [],
+   "earlier_games": [
+    [
+     "1542000",
+     1542781,
+     6,
+     5
+    ]
+   ],
+   "blocks": [
+    "1542000"
+   ]
+  },
+  "JumboCactuar": {
+   "net": 0,
+   "earlier": 0,
+   "later": 0,
+   "digest_diff": 3,
+   "games": 1000,
+   "u_new": 8785928,
+   "u_old": 7613218,
+   "s10": 0,
+   "s10p": 0,
+   "later_games": [],
+   "earlier_games": [],
+   "blocks": [
+    "1542000"
+   ]
+  },
+  "Kithkin": {
+   "net": 0,
+   "earlier": 0,
+   "later": 0,
+   "digest_diff": 0,
+   "games": 1000,
+   "u_new": 2257481,
+   "u_old": 2257481,
+   "s10": 0,
+   "s10p": 0,
+   "later_games": [],
+   "earlier_games": [],
+   "blocks": [
+    "1542000"
+   ]
+  },
+  "KittyEquipment": {
+   "net": 1,
+   "earlier": 0,
+   "later": 1,
+   "digest_diff": 7,
+   "games": 1000,
+   "u_new": 9464643,
+   "u_old": 6876325,
+   "s10": 0,
+   "s10p": 0,
+   "later_games": [
+    [
+     "1542000",
+     1542097,
+     4,
+     5
+    ]
+   ],
+   "earlier_games": [],
+   "blocks": [
+    "1542000"
+   ]
+  },
+  "Knights": {
+   "net": 0,
+   "earlier": 0,
+   "later": 0,
+   "digest_diff": 0,
+   "games": 1000,
+   "u_new": 1055874,
+   "u_old": 999319,
+   "s10": 0,
+   "s10p": 0,
+   "later_games": [],
+   "earlier_games": [],
+   "blocks": [
+    "1542000"
+   ]
+  },
+  "LandfallElementals": {
+   "net": 2,
+   "earlier": 0,
+   "later": 2,
+   "digest_diff": 9,
+   "games": 1000,
+   "u_new": 23211237,
+   "u_old": 21807375,
+   "s10": 0,
+   "s10p": 0,
+   "later_games": [
+    [
+     "1542000",
+     1542246,
+     4,
+     5
+    ],
+    [
+     "1542000",
+     1542432,
+     4,
+     5
+    ]
+   ],
+   "earlier_games": [],
+   "blocks": [
+    "1542000"
+   ]
+  },
+  "Landfall": {
+   "net": 6,
+   "earlier": 0,
+   "later": 6,
+   "digest_diff": 59,
+   "games": 1000,
+   "u_new": 48056420,
+   "u_old": 40874475,
+   "s10": 0,
+   "s10p": 0,
+   "later_games": [
+    [
+     "1542000",
+     1542195,
+     5,
+     6
+    ],
+    [
+     "1542000",
+     1542337,
+     5,
+     6
+    ],
+    [
+     "1542000",
+     1542354,
+     5,
+     6
+    ],
+    [
+     "1542000",
+     1542408,
+     5,
+     6
+    ],
+    [
+     "1542000",
+     1542772,
+     6,
+     7
+    ],
+    [
+     "1542000",
+     1542951,
+     5,
+     6
+    ]
+   ],
+   "earlier_games": [],
+   "blocks": [
+    "1542000"
+   ]
+  },
+  "LifegainHeliodCombo": {
+   "net": 0,
+   "earlier": 0,
+   "later": 0,
+   "digest_diff": 1,
+   "games": 1000,
+   "u_new": 5012572,
+   "u_old": 2338634,
+   "s10": 0,
+   "s10p": 0,
+   "later_games": [],
+   "earlier_games": [],
+   "blocks": [
+    "1542000"
+   ]
+  },
+  "MartyrLifegain": {
+   "net": 0,
+   "earlier": 0,
+   "later": 0,
+   "digest_diff": 9,
+   "games": 1000,
+   "u_new": 24910790,
+   "u_old": 21575551,
+   "s10": 0,
+   "s10p": 0,
+   "later_games": [],
+   "earlier_games": [],
+   "blocks": [
+    "1542000"
+   ]
+  },
+  "MazesEnd": {
+   "net": 5,
+   "earlier": 0,
+   "later": 5,
+   "digest_diff": 47,
+   "games": 1000,
+   "u_new": 35359398,
+   "u_old": 34214711,
+   "s10": 0,
+   "s10p": 0,
+   "later_games": [
+    [
+     "1542000",
+     1542266,
+     4,
+     5
+    ],
+    [
+     "1542000",
+     1542334,
+     5,
+     6
+    ],
+    [
+     "1542000",
+     1542658,
+     4,
+     5
+    ],
+    [
+     "1542000",
+     1542807,
+     5,
+     6
+    ],
+    [
+     "1542000",
+     1542857,
+     5,
+     6
+    ]
+   ],
+   "earlier_games": [],
+   "blocks": [
+    "1542000"
+   ]
+  },
+  "MeliraPod": {
+   "net": 1,
+   "earlier": 0,
+   "later": 1,
+   "digest_diff": 36,
+   "games": 1000,
+   "u_new": 119615722,
+   "u_old": 110159478,
+   "s10": 0,
+   "s10p": 0,
+   "later_games": [
+    [
+     "1542000",
+     1542136,
+     5,
+     6
+    ]
+   ],
+   "earlier_games": [],
+   "blocks": [
+    "1542000"
+   ]
+  },
+  "MerfolkTurns": {
+   "net": 0,
+   "earlier": 0,
+   "later": 0,
+   "digest_diff": 0,
+   "games": 1000,
+   "u_new": 28326803,
+   "u_old": 28326357,
+   "s10": 0,
+   "s10p": 0,
+   "later_games": [],
+   "earlier_games": [],
+   "blocks": [
+    "1542000"
+   ]
+  },
+  "Merfolk": {
+   "net": 0,
+   "earlier": 0,
+   "later": 0,
+   "digest_diff": 0,
+   "games": 1000,
+   "u_new": 3826155,
+   "u_old": 3370932,
+   "s10": 0,
+   "s10p": 0,
+   "later_games": [],
+   "earlier_games": [],
+   "blocks": [
+    "1542000"
+   ]
+  },
+  "MidrangeBurn": {
+   "net": 0,
+   "earlier": 0,
+   "later": 0,
+   "digest_diff": 3,
+   "games": 1000,
+   "u_new": 13220622,
+   "u_old": 12018820,
+   "s10": 0,
+   "s10p": 0,
+   "later_games": [],
+   "earlier_games": [],
+   "blocks": [
+    "1542000"
+   ]
+  },
+  "Mill": {
+   "net": 0,
+   "earlier": 0,
+   "later": 0,
+   "digest_diff": 1,
+   "games": 1000,
+   "u_new": 34091597,
+   "u_old": 33258158,
+   "s10": 0,
+   "s10p": 0,
+   "later_games": [],
+   "earlier_games": [],
+   "blocks": [
+    "1542000"
+   ]
+  },
+  "Minotaur": {
+   "net": 0,
+   "earlier": 0,
+   "later": 0,
+   "digest_diff": 0,
+   "games": 1000,
+   "u_new": 4873815,
+   "u_old": 3841306,
+   "s10": 0,
+   "s10p": 0,
+   "later_games": [],
+   "earlier_games": [],
+   "blocks": [
+    "1542000"
+   ]
+  },
+  "MirrorwingDragon": {
+   "net": 1,
+   "earlier": 0,
+   "later": 1,
+   "digest_diff": 13,
+   "games": 1000,
+   "u_new": 6492754,
+   "u_old": 5980437,
+   "s10": 0,
+   "s10p": 0,
+   "later_games": [
+    [
+     "1542000",
+     1542643,
+     5,
+     6
+    ]
+   ],
+   "earlier_games": [],
+   "blocks": [
+    "1542000"
+   ]
+  },
+  "ModernRWBurn": {
+   "net": 0,
+   "earlier": 0,
+   "later": 0,
+   "digest_diff": 0,
+   "games": 1000,
+   "u_new": 8112082,
+   "u_old": 8092085,
+   "s10": 0,
+   "s10p": 0,
+   "later_games": [],
+   "earlier_games": [],
+   "blocks": [
+    "1542000"
+   ]
+  },
+  "Morph": {
+   "net": 0,
+   "earlier": 0,
+   "later": 0,
+   "digest_diff": 1,
+   "games": 1000,
+   "u_new": 5437210,
+   "u_old": 4381250,
+   "s10": 0,
+   "s10p": 0,
+   "later_games": [],
+   "earlier_games": [],
+   "blocks": [
+    "1542000"
+   ]
+  },
+  "NivMizzetCombo": {
+   "net": 4,
+   "earlier": 0,
+   "later": 4,
+   "digest_diff": 20,
+   "games": 1000,
+   "u_new": 36122357,
+   "u_old": 35597426,
+   "s10": -1,
+   "s10p": -1,
+   "later_games": [
+    [
+     "1542000",
+     1542324,
+     4,
+     5
+    ],
+    [
+     "1542000",
+     1542385,
+     4,
+     5
+    ],
+    [
+     "1542000",
+     1542430,
+     4,
+     5
+    ],
+    [
+     "1542000",
+     1542489,
+     3,
+     4
+    ]
+   ],
+   "earlier_games": [],
+   "blocks": [
+    "1542000"
+   ]
+  },
+  "Pirates": {
+   "net": 0,
+   "earlier": 0,
+   "later": 0,
+   "digest_diff": 1,
+   "games": 1000,
+   "u_new": 4842572,
+   "u_old": 4292549,
+   "s10": 0,
+   "s10p": 0,
+   "later_games": [],
+   "earlier_games": [],
+   "blocks": [
+    "1542000"
+   ]
+  },
+  "PreventDamage": {
+   "net": 6,
+   "earlier": 0,
+   "later": 6,
+   "digest_diff": 47,
+   "games": 1000,
+   "u_new": 44971083,
+   "u_old": 41278244,
+   "s10": 0,
+   "s10p": 0,
+   "later_games": [
+    [
+     "1542000",
+     1542380,
+     5,
+     6
+    ],
+    [
+     "1542000",
+     1542613,
+     5,
+     6
+    ],
+    [
+     "1542000",
+     1542734,
+     5,
+     6
+    ],
+    [
+     "1542000",
+     1542828,
+     5,
+     6
+    ],
+    [
+     "1542000",
+     1542918,
+     5,
+     6
+    ],
+    [
+     "1542000",
+     1542981,
+     7,
+     8
+    ]
+   ],
+   "earlier_games": [],
+   "blocks": [
+    "1542000"
+   ]
+  },
+  "RedElementals": {
+   "net": 0,
+   "earlier": 0,
+   "later": 0,
+   "digest_diff": 0,
+   "games": 1000,
+   "u_new": 3489447,
+   "u_old": 3436470,
+   "s10": 0,
+   "s10p": 0,
+   "later_games": [],
+   "earlier_games": [],
+   "blocks": [
+    "1542000"
+   ]
+  },
+  "SeaCreatures": {
+   "net": 0,
+   "earlier": 0,
+   "later": 0,
+   "digest_diff": 0,
+   "games": 1000,
+   "u_new": 11839223,
+   "u_old": 11839223,
+   "s10": 0,
+   "s10p": 0,
+   "later_games": [],
+   "earlier_games": [],
+   "blocks": [
+    "1542000"
+   ]
+  },
+  "SelesnyaLifegain": {
+   "net": 0,
+   "earlier": 0,
+   "later": 0,
+   "digest_diff": 0,
+   "games": 1000,
+   "u_new": 3950908,
+   "u_old": 3744704,
+   "s10": 0,
+   "s10p": 0,
+   "later_games": [],
+   "earlier_games": [],
+   "blocks": [
+    "1542000"
+   ]
+  },
+  "ShadowbornApostle": {
+   "net": 2,
+   "earlier": 0,
+   "later": 2,
+   "digest_diff": 11,
+   "games": 1000,
+   "u_new": 27608044,
+   "u_old": 27540181,
+   "s10": 0,
+   "s10p": 0,
+   "later_games": [
+    [
+     "1542000",
+     1542020,
+     8,
+     -1
+    ],
+    [
+     "1542000",
+     1542952,
+     5,
+     6
+    ]
+   ],
+   "earlier_games": [],
+   "blocks": [
+    "1542000"
+   ]
+  },
+  "Slivers": {
+   "net": 0,
+   "earlier": 0,
+   "later": 0,
+   "digest_diff": 0,
+   "games": 1000,
+   "u_new": 1456713,
+   "u_old": 1456713,
+   "s10": 0,
+   "s10p": 0,
+   "later_games": [],
+   "earlier_games": [],
+   "blocks": [
+    "1542000"
+   ]
+  },
+  "Snow": {
+   "net": -1,
+   "earlier": 4,
+   "later": 3,
+   "digest_diff": 18,
+   "games": 1000,
+   "u_new": 71230098,
+   "u_old": 65730627,
+   "s10": 0,
+   "s10p": 0,
+   "later_games": [
+    [
+     "1542000",
+     1542225,
+     6,
+     7
+    ],
+    [
+     "1542000",
+     1542053,
+     6,
+     7
+    ],
+    [
+     "1542000",
+     1542996,
+     6,
+     7
+    ]
+   ],
+   "earlier_games": [
+    [
+     "1542000",
+     1542005,
+     8,
+     7
+    ],
+    [
+     "1542000",
+     1542191,
+     7,
+     6
+    ],
+    [
+     "1542000",
+     1542194,
+     6,
+     5
+    ],
+    [
+     "1542000",
+     1542248,
+     7,
+     6
+    ]
+   ],
+   "blocks": [
+    "1542000"
+   ]
+  },
+  "Soldiers": {
+   "net": 0,
+   "earlier": 0,
+   "later": 0,
+   "digest_diff": 0,
+   "games": 1000,
+   "u_new": 2309869,
+   "u_old": 2066837,
+   "s10": 0,
+   "s10p": 0,
+   "later_games": [],
+   "earlier_games": [],
+   "blocks": [
+    "1542000"
+   ]
+  },
+  "Spirits": {
+   "net": 0,
+   "earlier": 0,
+   "later": 0,
+   "digest_diff": 0,
+   "games": 1000,
+   "u_new": 7456264,
+   "u_old": 7253782,
+   "s10": 0,
+   "s10p": 0,
+   "later_games": [],
+   "earlier_games": [],
+   "blocks": [
+    "1542000"
+   ]
+  },
+  "StompySurprise": {
+   "net": 0,
+   "earlier": 0,
+   "later": 0,
+   "digest_diff": 2,
+   "games": 1000,
+   "u_new": 5556140,
+   "u_old": 4975720,
+   "s10": 0,
+   "s10p": 0,
+   "later_games": [],
+   "earlier_games": [],
+   "blocks": [
+    "1542000"
+   ]
+  },
+  "StorageLands": {
+   "net": 2,
+   "earlier": 0,
+   "later": 2,
+   "digest_diff": 2,
+   "games": 1000,
+   "u_new": 21454440,
+   "u_old": 21190915,
+   "s10": 0,
+   "s10p": 0,
+   "later_games": [
+    [
+     "1542000",
+     1542617,
+     6,
+     7
+    ],
+    [
+     "1542000",
+     1542835,
+     6,
+     7
+    ]
+   ],
+   "earlier_games": [],
+   "blocks": [
+    "1542000"
+   ]
+  },
+  "StuffyDoll": {
+   "net": 0,
+   "earlier": 0,
+   "later": 0,
+   "digest_diff": 1,
+   "games": 1000,
+   "u_new": 10149198,
+   "u_old": 10067369,
+   "s10": 0,
+   "s10p": 0,
+   "later_games": [],
+   "earlier_games": [],
+   "blocks": [
+    "1542000"
+   ]
+  },
+  "TreasureHunt": {
+   "net": 0,
+   "earlier": 1,
+   "later": 1,
+   "digest_diff": 6,
+   "games": 1000,
+   "u_new": 10132990,
+   "u_old": 9278277,
+   "s10": 0,
+   "s10p": 0,
+   "later_games": [
+    [
+     "1542000",
+     1542594,
+     4,
+     5
+    ]
+   ],
+   "earlier_games": [
+    [
+     "1542000",
+     1542119,
+     7,
+     6
+    ]
+   ],
+   "blocks": [
+    "1542000"
+   ]
+  },
+  "Treefolk": {
+   "net": 1,
+   "earlier": 0,
+   "later": 1,
+   "digest_diff": 4,
+   "games": 1000,
+   "u_new": 12438213,
+   "u_old": 12016185,
+   "s10": 0,
+   "s10p": 0,
+   "later_games": [
+    [
+     "1542000",
+     1542662,
+     5,
+     6
+    ]
+   ],
+   "earlier_games": [],
+   "blocks": [
+    "1542000"
+   ]
+  },
+  "UnpredictableCyclone": {
+   "net": 8,
+   "earlier": 8,
+   "later": 16,
+   "digest_diff": 76,
+   "games": 1000,
+   "u_new": 72583574,
+   "u_old": 69553999,
+   "s10": 0,
+   "s10p": 0,
+   "later_games": [
+    [
+     "1542000",
+     1542176,
+     5,
+     6
+    ],
+    [
+     "1542000",
+     1542195,
+     6,
+     7
+    ],
+    [
+     "1542000",
+     1542219,
+     4,
+     5
+    ],
+    [
+     "1542000",
+     1542326,
+     4,
+     5
+    ],
+    [
+     "1542000",
+     1542374,
+     4,
+     5
+    ],
+    [
+     "1542000",
+     1542059,
+     3,
+     4
+    ],
+    [
+     "1542000",
+     1542561,
+     4,
+     5
+    ],
+    [
+     "1542000",
+     1542066,
+     5,
+     6
+    ],
+    [
+     "1542000",
+     1542715,
+     5,
+     6
+    ],
+    [
+     "1542000",
+     1542744,
+     4,
+     5
+    ],
+    [
+     "1542000",
+     1542796,
+     3,
+     4
+    ],
+    [
+     "1542000",
+     1542817,
+     6,
+     7
+    ],
+    [
+     "1542000",
+     1542889,
+     4,
+     5
+    ],
+    [
+     "1542000",
+     1542902,
+     5,
+     6
+    ],
+    [
+     "1542000",
+     1542940,
+     4,
+     5
+    ],
+    [
+     "1542000",
+     1542953,
+     3,
+     4
+    ]
+   ],
+   "earlier_games": [
+    [
+     "1542000",
+     1542106,
+     5,
+     4
+    ],
+    [
+     "1542000",
+     1542214,
+     6,
+     5
+    ],
+    [
+     "1542000",
+     1542238,
+     6,
+     5
+    ],
+    [
+     "1542000",
+     1542661,
+     5,
+     4
+    ],
+    [
+     "1542000",
+     1542664,
+     7,
+     6
+    ],
+    [
+     "1542000",
+     1542682,
+     7,
+     6
+    ],
+    [
+     "1542000",
+     1542735,
+     6,
+     5
+    ],
+    [
+     "1542000",
+     1542098,
+     6,
+     5
+    ]
+   ],
+   "blocks": [
+    "1542000"
+   ]
+  },
+  "Vampires": {
+   "net": 0,
+   "earlier": 0,
+   "later": 0,
+   "digest_diff": 0,
+   "games": 1000,
+   "u_new": 11488711,
+   "u_old": 6937089,
+   "s10": 0,
+   "s10p": 0,
+   "later_games": [],
+   "earlier_games": [],
+   "blocks": [
+    "1542000"
+   ]
+  },
+  "WhiteKnights": {
+   "net": 0,
+   "earlier": 0,
+   "later": 0,
+   "digest_diff": 0,
+   "games": 1000,
+   "u_new": 348662,
+   "u_old": 348662,
+   "s10": 0,
+   "s10p": 0,
+   "later_games": [],
+   "earlier_games": [],
+   "blocks": [
+    "1542000"
+   ]
+  },
+  "Worldfire": {
+   "net": 4,
+   "earlier": 0,
+   "later": 4,
+   "digest_diff": 21,
+   "games": 1000,
+   "u_new": 28277055,
+   "u_old": 27797863,
+   "s10": 0,
+   "s10p": 0,
+   "later_games": [
+    [
+     "1542000",
+     1542286,
+     4,
+     5
+    ],
+    [
+     "1542000",
+     1542727,
+     4,
+     5
+    ],
+    [
+     "1542000",
+     1542950,
+     5,
+     6
+    ],
+    [
+     "1542000",
+     1542990,
+     7,
+     8
+    ]
+   ],
+   "earlier_games": [],
+   "blocks": [
+    "1542000"
+   ]
+  },
+  "Zombies": {
+   "net": 0,
+   "earlier": 0,
+   "later": 0,
+   "digest_diff": 1,
+   "games": 1000,
+   "u_new": 1584114,
+   "u_old": 1391322,
+   "s10": 0,
+   "s10p": 0,
+   "later_games": [],
+   "earlier_games": [],
+   "blocks": [
+    "1542000"
+   ]
+  }
+ },
+ "meta": {
+  "status": "ENGINE_COMPLETE",
+  "started_utc": "2026-12-21T06:02:05.518215+00:00",
+  "source_commit": "12aa7c849f3cf84034fde9daa4141bb89d46860a",
+  "source_tree": "59f53dff3056fa5e5df73821336bce9a50441239",
+  "binary": "/workspaces/MagicDeckTester/build/scratch/mana-proto-a/inner/mtg.inner10",
+  "binary_sha256": "043d80b25e455cfd74782ac946d490a276f0f90d4dec69fc2d326113771c10d9",
+  "from_manifest_sha256": "a8c610fc5e6997fe04ff2a8af5ddc9944c8a421a642e0518b7a3bbc882ab1884",
+  "manifest_sha256": "6ebe40ebf98495f25b0c45b9e4b799d95622a620ff7a08ca0f7e94ea62d150ca",
+  "runner_sha256": "7bc6006c0aee4020cf3829e1734c47a37645ce9961833b3d3eeab9d31eb25b4c",
+  "jobs": 7500,
+  "games": 75000,
+  "workers": 32,
+  "flags": {
+   "MTG_BP_DEV_SEQ_ALL": "1",
+   "MTG_DVS_DEFER_DEPTH_GUARD": "1",
+   "MTG_AUGMENT_HASTE_SPLIT": "1",
+   "MTG_EDF_EMPTY_M2_MIRROR": "1",
+   "MTG_DRAGONSTORM_T1_BLOOM_FRONT": "1",
+   "MTG_LA_START_ALPHA_PCT": "126",
+   "MTG_FD_ORACLE": "1",
+   "MTG_DUMP_UNITS": "1",
+   "MTG_RSS_CAP_GB": "30",
+   "MTG_AUGMENT_WALK_CUT": "0",
+   "MTG_BP_WAVE_RESERVE_PCT": "10",
+   "MTG_BP_DEPTH": "2",
+   "MTG_BP_DEPTH_ONLY_TURN": "0",
+   "MTG_MANA_WAVE_TAIL": "0",
+   "MTG_MANA_WAVE_CADENCE": "0",
+   "MTG_MANA_COMPOUND_EARLY": "1",
+   "MTG_MANA_COMPOUND_SIDECAR": "1",
+   "MTG_MANA_COMPOUND_NOW_ONLY": "1",
+   "MTG_MANA_WAVE_BURST": "16",
+   "MTG_MANA_WAVE_EARLY_PCT": "1",
+   "MTG_BP_WAVE_RESERVE_MAX_TURN": "0",
+   "MTG_BP_WAVE_RESERVE_MAX_UNSCANNED": "1",
+   "MTG_BP_WAVE_RESERVE_MAX_SLOTS": "4",
+   "MTG_AUG_ALLOWANCE": "1",
+   "MTG_AUG_ALLOWANCE_PCT": "100",
+   "MTG_AUG_ALLOWANCE_LOG": "1",
+   "MTG_AUG_SPLIT_LISTS": "1",
+   "MTG_AUG_SPLIT_PLAYOUT": "1",
+   "MTG_AUG_ALLOWANCE_PRICED_NS": "28300"
+  },
+  "engine_pid": 2743561,
+  "engine_exit": 0,
+  "finished_utc": "2026-12-21T07:08:39.198772+00:00"
+ }
+}
