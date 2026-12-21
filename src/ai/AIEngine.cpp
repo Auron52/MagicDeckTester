@@ -5824,6 +5824,12 @@ try
     {
         const std::string tag = std::to_string(site);
         auto note = [&](const char* k) { if (onecensus::On()) { onecensus::t_lr_trace += (onecensus::t_lr_trace.empty() ? "" : "|") + tag + ":" + k; } };
+        // A COMMITTED line never re-solves in the executor: a cast-armed occurrence replays its recorded segment
+        // (replay_segment -- nothing when the plan recorded nothing there), and the section / acquisition fallbacks are
+        // gated on !fd_plan_committed. So the applier plays its own canon / EMPTY there, as the search scored it (the
+        // step 3c/3d behaviour). Step 3e smoke: hooking committed lines re-solved in ~1,900 phases where the executor
+        // re-solved in 6, and moved 41 searched games (kind 4) with 3 slower (buyback gi 1, donate2hg gi 12).
+        if (fd_plan_committed) { note("c"); return false; }
         const TurnSolver::BpOccurrence occ = TurnSolver::ClassifyBpOccurrence(plan, seen_before);
         if (TurnSolver::ExecMirrorsUnreplayedBp(occ, fd_plan_committed, fd_plan_verified)) { note("m"); return false; }
         if (m_lookahead_depth <= 0) { note("0"); return false; }   // the d0 runner's greedy re-solve: not ported (item 4)
@@ -5919,10 +5925,14 @@ try
         // recording world the records were made in, so the apply re-makes them (the census's "recm" checks it).
         // Still on the executor: a fresh / d0 / tail plan that opens a breakpoint (the executor re-solves at an
         // unchosen occurrence with its own settings), and the probe's dig / self-return / cycling continuations.
-        // ITEM 3: a FRESH searched plan (src "fresh", depth > 0) and a plan whose apply reaches a dig / self-return /
-        // cycling step go to the applier too ("apply-fresh-*", "apply-cont"): the live re-solve hook (live_resolve_real)
-        // decides each occurrence the plan does not resolve as the executor does. Still on the executor: the post-combat
-        // tail (its numbering continues the head's), depth 0, a fresh plan with recorded continuations.
+        // ITEM 3: a FRESH searched plan (src "fresh", depth > 0) goes to the applier too ("apply-fresh-*"): the live
+        // re-solve hook (live_resolve_real) decides each occurrence the plan does not resolve as the executor does.
+        // Still on the executor: the post-combat tail (its numbering continues the head's), depth 0, a fresh plan with
+        // recorded continuations, and every plan whose apply reaches a dig / self-return / cycling step ("cont"). That
+        // last class was gated in at first ("apply-cont") and did NOT converge in the step 3e smoke: the executor
+        // reaches no breakpoint there (its own reactive self-return / dig handling; exec_bp_resolves 0 in 3,116 of 3,139
+        // phases) while the applier resolves a site-10 occurrence -- 379 fingerprint-different phases (breaching
+        // which-copy, extraturns casting Walk the Aeons / Horn of Greed after the plan, buyback recasting Sprout Swarm).
         const bool committed_searched = m_lookahead_depth > 0 && src != nullptr && std::strcmp(src, "commit") == 0;
         const bool fresh_searched = m_lookahead_depth > 0 && src != nullptr && std::strcmp(src, "fresh") == 0;
         if (!plan.breakpoint_actions.empty())
@@ -5960,7 +5970,7 @@ try
         {
             GameState scratch = state;
             if (TurnSolver::ApplyReachesContinuation(scratch, plan, is_pre_combat_main))
-            { return committed_searched || fresh_searched ? "apply-cont" : "cont"; }
+            { return "cont"; }   // still the executor's (item 3 narrowed: see above)
         }
         catch (...) { return "threw"; }   // the probe's own failure: the executor applies it, as before
         return "apply";
