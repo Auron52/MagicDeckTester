@@ -39936,23 +39936,53 @@ std::vector<int> DraftRungs(const std::string& name)
 }
 }   // namespace eecastorder
 
+// DIAGNOSTIC LEVER MTG_EE_DRAFT_PLAYOUT_GENERIC (default OFF; measurement only, never a play setting): with the
+// draft switch on, the draft reads as OFF inside a beyond-horizon playout (TurnSolver::InRolloutPlayout, i.e.
+// g_rollout_nest > 0), so the playout plays the GENERIC order while the search window keeps the draft. It answers
+// one question: do the draft ranks reach the root decision through the playout? Every draft read in this provider
+// goes through DraftLive(). The diverted reads are counted and printed at exit ("[ee-draft-pg]").
+namespace eecastorder
+{
+namespace
+{
+std::atomic<long long> g_pg_diverted{ 0 };
+std::atomic<long long> g_pg_window{ 0 };
+void PgReport()
+{
+    std::fprintf(stderr, "[ee-draft-pg] draft reads: in the search window %lld, diverted to generic inside playouts %lld\n",
+                 g_pg_window.load(), g_pg_diverted.load());
+}
+}   // namespace
+bool DraftLive()
+{
+    if (!duelhook::t_ee_cast_draft) { return false; }
+    static const bool s_pg = EnvOn("MTG_EE_DRAFT_PLAYOUT_GENERIC");
+    if (!s_pg) { return true; }
+    static const int s_reg = (std::atexit(&PgReport), 0);
+    (void)s_reg;
+    if (TurnSolver::InRolloutPlayout()) { g_pg_diverted.fetch_add(1, std::memory_order_relaxed); return false; }
+    g_pg_window.fetch_add(1, std::memory_order_relaxed);
+    return true;
+}
+}   // namespace eecastorder
+
 int EnchantedEveningProvider::CastOrderRank(const GameState& s, const CardDefinition& def) const
 {
     const int g = DeckProvider::CastOrderRank(s, def);
-    if (!duelhook::t_ee_cast_draft) { return g; }
+    if (!eecastorder::DraftLive()) { return g; }
     const int pos = eecastorder::DraftPosition(def.card.m_name.str());
     return pos > 0 ? pos * eecastorder::kStep : eecastorder::kUnlisted + std::max(g, 0);
 }
 
 std::vector<int> EnchantedEveningProvider::CastOrderFallbackRanks(const GameState& s, const CardDefinition& def) const
 {
-    if (!duelhook::t_ee_cast_draft) { return DeckProvider::CastOrderFallbackRanks(s, def); }
+    if (!eecastorder::DraftLive()) { return DeckProvider::CastOrderFallbackRanks(s, def); }
     return eecastorder::DraftRungs(def.card.m_name.str());
 }
 
 int EnchantedEveningProvider::CastOrderRankLatest(const GameState& s, const CardDefinition& def) const
 {
-    if (duelhook::t_ee_cast_draft)
+    if (eecastorder::DraftLive())
     {
         const std::vector<int> r = eecastorder::DraftRungs(def.card.m_name.str());
         if (!r.empty()) { return r.back(); }
@@ -39962,7 +39992,7 @@ int EnchantedEveningProvider::CastOrderRankLatest(const GameState& s, const Card
 
 int EnchantedEveningProvider::CastOrderActionRank(const GameState& s, const Action& a, int rank) const
 {
-    if (!duelhook::t_ee_cast_draft || a.kind != Action::Kind::ActivatePermAbility)
+    if (!eecastorder::DraftLive() || a.kind != Action::Kind::ActivatePermAbility)
     { return DeckProvider::CastOrderActionRank(s, a, rank); }
     if (a.ability_mode == Action::AbilityMode::SacTutorTop)       { return eecastorder::kGroveTutor; }
     if (a.ability_mode == Action::AbilityMode::FadeExileCreature) { return eecastorder::kWaveExile; }
@@ -39970,17 +40000,17 @@ int EnchantedEveningProvider::CastOrderActionRank(const GameState& s, const Acti
 }
 
 bool EnchantedEveningProvider::CastOrderTotalByName() const
-{ return duelhook::t_ee_cast_draft || DeckProvider::CastOrderTotalByName(); }
+{ return eecastorder::DraftLive() || DeckProvider::CastOrderTotalByName(); }
 
 bool EnchantedEveningProvider::OrderOpaqueCastsByRank() const
-{ return duelhook::t_ee_cast_draft || DeckProvider::OrderOpaqueCastsByRank(); }
+{ return eecastorder::DraftLive() || DeckProvider::OrderOpaqueCastsByRank(); }
 
 bool EnchantedEveningProvider::SacTutorTopLeadInCastOrder() const
-{ return duelhook::t_ee_cast_draft || DeckProvider::SacTutorTopLeadInCastOrder(); }
+{ return eecastorder::DraftLive() || DeckProvider::SacTutorTopLeadInCastOrder(); }
 
 const char* EnchantedEveningProvider::CastOrderTierName(int rank) const
 {
-    if (!duelhook::t_ee_cast_draft) { return DeckProvider::CastOrderTierName(rank); }
+    if (!eecastorder::DraftLive()) { return DeckProvider::CastOrderTierName(rank); }
     switch (rank)
     {
         case 20:  return "EE DRAFT 2: Idyllic Tutor (range: behind the mana it needs)";
