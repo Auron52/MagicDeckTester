@@ -33805,6 +33805,15 @@ static thread_local int g_apd_depth = 0;
 // of the ONE apply that stops at its first continuation point (0 = none). Nested applies run normally.
 static thread_local int g_apply_stop_depth = 0;
 struct ApplyContinuationStop {};
+// ONE-APPLIER LOG (null in search): AIEngine::TakeTurn's Garth One-Eye activation line, after the conjured copy's cast.
+static inline void ApplyLogGarth(const Action& a)
+{
+    if (g_apply_logger == nullptr) { return; }
+    g_apply_logger->LogAbility(a.sac_source_id, a.card_name.str(),
+                               "conjure + cast " + a.tutor_target.str()
+                               + (a.chosen_x > 0 ? " (X=" + std::to_string(a.chosen_x) + ")" : "")
+                               + (a.draw_target != 0 ? " targeting the opponent" : ""));
+}
 static inline void ApplyStopAtContinuation()
 { if (g_apply_stop_depth != 0 && g_apd_depth == g_apply_stop_depth) { throw ApplyContinuationStop{}; } }
 static thread_local std::vector<int>* g_dredge_probe_offer = nullptr;
@@ -87373,6 +87382,45 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
         if (IsTargetedDestroy(def.params)
             && MillRemovalTargetIndex(state, state.active_player_index, def, enchant_target) < 0)
         { return; }
+        // ...nor a creature-targeted spell of the remaining Targeting::Creature arm (burn, Searing Blood, Swords to
+        // Plowshares, an own-creature pump) or of Targeting::Multi (Searing Blaze) with no legal target (CR 601.2c).
+        // Refused before any mutation, with the executor's own finders in its order: AIEngine::CastSpellFromHand's
+        // Creature / Multi arms return before paying on the same predicate (an Invigorate-type alternative cast with
+        // a life payload still resolves without a target there, and here). One-applier step 2b: the applier used to
+        // PAY for such a cast and resolve it with no target -- the second Swords after the first exiled the only
+        // creature, a Searing Blaze after an earlier burn killed its creature -- spending mana the executor kept.
+        // Autonomous only: human play keeps its chooser-driven targets at resolution (unchanged).
+        if (!fixed_burn_targeted && !xburn_pinned && g_play_target_chooser == nullptr
+            && def.params.tap_graveyard_exile_damage <= 0)
+        {
+            const int me = state.active_player_index;
+            auto first_opp_creature = [&]() -> int   // AIEngine::FindOpponentCreature
+            {
+                for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
+                {
+                    const Permanent& p = state.battlefield[static_cast<std::size_t>(i)];
+                    if (p.controller_index != me && p.card.IsCreature()) { return i; }
+                }
+                return -1;
+            };
+            if (def.params.targeting == Targeting::Creature && !IsTargetedDestroy(def.params)
+                && !RemovalSearchesForController(def))
+            {
+                int idx = def.params.target_own_creature ? FindBestOwnAttacker(state, me)
+                        : def.params.controller_lifegain_equals_power ? FindLifegainRemovalTarget(state, me)
+                        : def.params.death_trigger_damage > 0 ? FindBurnKillTarget(state, me, def.params.damage)
+                        : def.params.damage_equals_snow_permanents
+                            ? FindBurnKillTarget(state, me, CreatureBurnDamage(def, state))
+                            : first_opp_creature();
+                if (idx < 0 && !def.params.target_own_creature && !def.params.controller_lifegain_equals_power)
+                { idx = FindSurvivingOwnCreature(state, me, CreatureBurnDamage(def, state)); }
+                if (idx < 0 && !(alt_cost && alt_lifegain > 0)) { return; }
+            }
+            else if (def.params.targeting == Targeting::Multi
+                     && first_opp_creature() < 0
+                     && FindSurvivingOwnCreature(state, me, CreatureBurnDamage(def, state)) < 0)
+            { return; }
+        }
         // Magnetic Theft with no legal (Equipment, creature) pair cannot be cast either (CR 601.2c) -- the
         // creature a Path that resolved first exiled was its only one. Not cast, nothing paid: the card
         // stays in hand with its {R}. The SHARED AttachSpellCastLegal; AIEngine::CastSpellFromHand
@@ -92250,7 +92298,8 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
                         line_order_trace("garth", a);
                         if (TapForCostDirect(state, a.cost, /*for_creature=*/a.tutor_target == "Shivan Dragon"))
                         { ApplyGarthActivate(state, me, a.sac_source_id, a.tutor_target, a.chosen_x,
-                                              TurnSolver::GarthLotusCrackColor(state, acts, a), a.draw_target); }
+                                              TurnSolver::GarthLotusCrackColor(state, acts, a), a.draw_target);
+                          ApplyLogGarth(a); }
                     }
                     else if (TurnSolver::IsTrailingActivation(a.kind))
                     {
@@ -94182,7 +94231,8 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
             if (!GarthOrderedEnabled()
                 && TapForCostDirect(state, a.cost, /*for_creature=*/a.tutor_target == "Shivan Dragon"))
             { ApplyGarthActivate(state, state.active_player_index, a.sac_source_id, a.tutor_target, a.chosen_x,
-                                 TurnSolver::GarthLotusCrackColor(state, trailing_acts, a), a.draw_target); }
+                                 TurnSolver::GarthLotusCrackColor(state, trailing_acts, a), a.draw_target);
+              ApplyLogGarth(a); }
         }
     }
     };
