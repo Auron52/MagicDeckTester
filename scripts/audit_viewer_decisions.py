@@ -2685,6 +2685,13 @@ STATE_GATED_TYPES = {
         "test/unit/test_sea_gorger.cpp 'human play -- dig yes/no then the dragon multi-pick over every library land'.",
     ("loyalty_abilities", "free_cast"): "Chandra's first +1 needs a payable nonland on top; deterministic paid/decline/unpayable fixtures cover the branches",
     ("loyalty_abilities", "target"): "Chandra -3 needs a creature and the emblem needs seven loyalty; dedicated unit fixtures exercise both target paths",
+    ("loyalty_effect:emblem_creature_cast_tutor_put", "tutor_etb"):
+        "Garruk, Caller of Beasts' emblem asks at each creature cast only after the -7, which needs three +1s on "
+        "three turns after he lands (4 -> 7) and a creature cast after that; a short forward sweep rarely reaches it "
+        "(Green Stompy's viewer sweep cast Garruk without reaching the emblem, 2026-12-21). Keyed on the loyalty "
+        "EFFECT, not on `loyalty_abilities`, so Liliana's every-turn +1 Swamp pick stays audited. Pinned by "
+        "test/unit/test_greenstompy_garruk.cpp \"Garruk's emblem: human play asks over every name plus the "
+        "fail-to-find; -1 declines\".",
 
     ("aura_host_damage_back", "dig"):
         "Guilty Conscience's `dig` prompts are both state-gated. The trigger-order prompt '(reflection order)' (step 9f) "
@@ -2923,6 +2930,16 @@ ORACLE_PATTERNS = [
     ("bounce",    re.compile(r"\breturn .{0,40}\bland\b.{0,25}to (its|their) owner'?s? hand", re.I)),
     ("discard",   re.compile(r"\bdiscard (a|one|two|three|\d+) .{0,20}?card(?!.{0,12}at random)", re.I)),
 ]
+
+def _state_gate_key(params, key):
+    """A STATE_GATED_TYPES key matches a card when its param is truthy; `loyalty_effect:<effect>` matches a
+    planeswalker holding a loyalty ability with exactly that effect (so one walker's rare ability can be exempted
+    without exempting every walker's `loyalty_abilities`)."""
+    if key.startswith("loyalty_effect:"):
+        eff = key.split(":", 1)[1]
+        return any(a.get("effect") == eff for a in params.get("loyalty_abilities", []) or [])
+    return bool(params.get(key))
+
 INERT_NOTE = re.compile(r"\[[^\]]*(inert|deferred|not modelled|not modeled|resolved by|"
                         r"goldfish|simplified)[^\]]*\]", re.I)
 
@@ -3832,7 +3849,7 @@ def main():
         cast = name.lower() in joined
         params = next(((c.get("parameters") or {}) for c in cards if c.get("name") == name), {})
         for m in missing:
-            why = next((r for (k, t), r in STATE_GATED_TYPES.items() if t == m and params.get(k)), None)
+            why = next((r for (k, t), r in STATE_GATED_TYPES.items() if t == m and _state_gate_key(params, k)), None)
             if cast and why:
                 gated.append((name, m, why))
                 continue
@@ -3906,7 +3923,7 @@ def main():
                 # 2026-10-19) skipped the exemption and read as a HARD MISS.
                 params = next(((c.get("parameters") or {}) for c in cards if c.get("name") == name), {})
                 for m in sorted(detail.get("missing") or miss):
-                    why = next((r for (k, t), r in STATE_GATED_TYPES.items() if t == m and params.get(k)), None)
+                    why = next((r for (k, t), r in STATE_GATED_TYPES.items() if t == m and _state_gate_key(params, k)), None)
                     if why:
                         late_gated.append((name, m, why))
                     else:
