@@ -1301,7 +1301,7 @@ TEST_CASE("Duel develop: a line that removed a land or several permanents reads 
     duel::t_lookahead.forecast = &fc;
     {
         GameState a = make({ 7 });
-        CHECK_FALSE(duel::LookaheadOpponentCombat(a) && a.players[0].life > 0);   // the base forecast
+        CHECK_FALSE(duel::LookaheadOpponentCombat(a));   // the base forecast: 12 burn, then the 2/2
         CHECK(a.players[0].life == 13 - 12 - 2);
     }
     duel::t_lookahead = duel::LookaheadCfg{};
