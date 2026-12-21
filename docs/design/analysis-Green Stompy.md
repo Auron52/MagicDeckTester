@@ -245,3 +245,39 @@ CDA, so Gigantosaurus, then Primalcrux at its own six pips, then the rest).
   * Overwhelming Stampede, seed 779010 gi 10 (T7 = search): X = 10 read off Gigantosaurus, +10/+10 and trample,
     20 damage. 0 flags. Rancor's return was not reached (its unit tests cover it); Rancor was correctly absent from the
     T7 menu (only creature under Greaves' shroud).
+
+## Stage 5f — slow games and the Utopia Sprawl colour fold (2026-12-21)
+
+Diagnosis (agent; full text `logs/greenstompy/stage5/slow-diagnosis.md`, not committed):
+- **The tail is the mulligan bottoming search** (no keep table yet: each mulligan plays every bottom candidate as a
+  full d5 b20 trial game, 7 / 21 / 35 trials for 1 / 2 / 3 mulligans). 14 of 16 regression slow games mulliganed;
+  trials are 98.9-99.9% of units in the worst games. **Cure: the mulligan profile (keep table), the next pipeline
+  stage.** No engine lever proposed; the lossy `bottom_eval_*` setting is listed, not recommended.
+- **The one big no-mulligan game (5063/58) was Utopia Sprawl's five-colour ETB fan** -- GreenStompyProvider had no
+  EtbChoiceCandidates. T2 menu 431 plans over 52 distinct action lists; the pass hit the 25x ceiling and aborted (91%
+  of the game's units wasted).
+- Budget and meter: no defect (units over budget within the designed ceilings; 215-320 us/unit, in line with
+  Creatureless Burn on this box).
+
+**Fold (e970e8234, SOUND, default ON, no flag):** `GreenStompyProvider::EtbChoiceCandidates` returns green only.
+Proof: every coloured pip the list pays is {G} or a green hybrid (Kitchen Finks {G/W}); Mosswort Bridge's play cost is
+{G}. Re-checked at runtime over every zone of the controller's cards (`GreenStompyListSpendsNonGreen`: flat pips net of
+green hybrids, phyrexian and twobrid colours, the hideaway play cost); broken proof -> full fan;
+`MTG_UNPRUNE=etbcolor` opens it. Unit test in `test_greenstompy_indrik.cpp`. Full mtg-test 5388/5388.
+
+| measure | before | after |
+|---|---|---|
+| 5063/58 game units | 494,859 | 153,522 (T2 142,860, no aborted pass; win T5 unchanged) |
+| smoke searched (d3/d5) | | 0 slower / 0 faster, 14 same-turn line changes |
+| regression searched | | 0 slower / 0 faster, 24 same-turn line changes |
+| smoke d0 | 5.4500 | 5.3570 (78 faster, 3 slower) |
+| regression d0 | 5.4370 | 5.3600 (66 faster, 2 slower) |
+| backstop b0 rows | d3 6352 ms, d5 5969 ms | d3 1983 ms, d5 1614 ms |
+
+The same-turn line changes are the fold working (gi3 / gi5: the T1 Sprawl is green, so T2 casts Rancor beside Kalonian
+Tusker). No searched game slower, so no d8 b0 recovery is owed. GT accepted smoke + regression (fa5bbc2cc); the
+overnight keys move at the next periodic overnight.
+
+Same landing batch: the full pre-lease smoke on the rebased branch (312/314; the 2 were Modern Auras, moved by
+Rancor's return -- d0 41 faster / 0 slower; 2HG d5 gi3 a same-turn line where Path to Exile on its own Rancor-enchanted
+Scout returns Rancor, recast T6) accepted 4d5b0e040. Modern Auras' regression and overnight keys move on their next run.
