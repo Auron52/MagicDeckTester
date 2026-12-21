@@ -2666,7 +2666,7 @@ std::vector<BatchJobResult> BatchRunner::RunManifest(
                     gamework::PublishTo(&slot_units[slot], &cc.late);
                 }
                 const long long e0[9] = { escstats::t_take_n, escstats::t_take_u, escstats::t_disc_n, escstats::t_disc_u, escstats::t_disc_ver_n, escstats::t_disc_ver_earlier, escstats::t_disc_ver_equal, escstats::t_disc_rescued_n, escstats::t_disc_rescued_main_n };
-                escstats::t_job = job.name.c_str(); escstats::t_gi = wi.game;
+                escstats::t_job = job.name.c_str(); escstats::t_gi = global_gi;   // the logged (global) index; labels only
                 const long long pbp0 = TurnSolver::PutBackPriceCharged();
                 int wt = engine->RunGame(state, job.max_turns);
                 escstats::t_job = nullptr; escstats::t_gi = -1;

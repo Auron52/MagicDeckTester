@@ -5882,7 +5882,7 @@ try
             std::optional<manaoracle::RealPayScope> real_pay;
             install_real_pay(real_pay);
             ApplyLogScope bind(m_logger);   // the applier's own log lines; g_reveal_logger stays bound as today
-            TurnSolver::ApplyPlan(state, plan, is_pre_combat_main);
+            TurnSolver::ApplyPlanLive(state, plan, is_pre_combat_main);   // ends at a won game's next continuation
             if (!m_script_atk_pin.empty() && (!real_pay || real_pay->h.abandoned)) { m_script_atk_pin.clear(); }
         }
         m_le_fire_pin = 0;

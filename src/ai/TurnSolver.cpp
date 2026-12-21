@@ -33816,6 +33816,14 @@ static inline void ApplyLogGarth(const Action& a)
 }
 static inline void ApplyStopAtContinuation()
 { if (g_apply_stop_depth != 0 && g_apd_depth == g_apply_stop_depth) { throw ApplyContinuationStop{}; } }
+// ONE-APPLIER STEP 3 (TurnSolver::ApplyPlanLive; deleted with MTG_ONE_APPLIER in step 4): the g_apd_depth of the REAL
+// game's apply (0 = none). At a continuation point (bp_searched_plan) of that apply, a game the opponent has already
+// lost is over: the apply ends there, as the executor's does (it consumes no continuation after a won Combo Off route;
+// the alchemist / EDF "log only, both won" class of step 3b). Nested applies (a route's links, searches) run normally.
+static thread_local int g_apply_won_stop_depth = 0;
+struct ApplyWonStop {};
+static inline void ApplyStopIfWon(const GameState& state)
+{ if (g_apply_won_stop_depth != 0 && g_apd_depth == g_apply_won_stop_depth && OpponentHasLost(state)) { throw ApplyWonStop{}; } }
 static thread_local std::vector<int>* g_dredge_probe_offer = nullptr;
 static thread_local int g_dredge_probe_depth = -1;
 static thread_local std::vector<int>* g_dredge_singleton_record = nullptr;
@@ -84524,10 +84532,17 @@ struct ApplyResolveDrawLog
     // Emit now and disarm: the executor's ResolveStack logs these lines as the spell's resolution ENDS, before any
     // breakpoint continuation this world applies inline (Treasure Hunt's, a cantrip's) -- whose own draws and land
     // plays would otherwise be diffed into this spell's lines.
+    // A card that returns to hand from this spell's OWN resolution after the flush (a paid buyback: Whispers of the
+    // Muse returns as it finishes resolving, after the draw's breakpoint flushed): the executor's hand diff runs after
+    // the whole resolution, so it lists the returned card too, after the drawn ones.
+    bool flushed = false;
+    void LateReturn(int num, const std::string& name)
+    { if (flushed && g_apply_logger != nullptr) { g_apply_logger->LogDraw(num, name); } }
     void Flush()
     {
         if (!armed || g_apply_logger == nullptr) { armed = false; return; }
         armed = false;
+        flushed = true;
         for (const Card& c : state.ActivePlayer().hand)
         {
             // A STAGED card (Light Up the Stage's exile, held in this world's hand with m_is_staged) is not in the
@@ -86229,6 +86244,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
     auto bp_searched_plan = [&](int site, TurnSolver::Plan& out) -> bool
     {
         ApplyStopAtContinuation();   // one-applier step 2 probe (no-op unless armed for this apply)
+        ApplyStopIfWon(state);       // one-applier step 3: the real game's apply ends at a win (ApplyPlanLive)
         std::size_t passive_event_index = 0;
         // A breakpoint is a decision point on the hand AS IT STANDS, so the Niv loop's pending draw
         // triggers resolve first -- the continuation must be enumerated on the cards the pings drew,
@@ -91138,7 +91154,10 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
                 if (physical_cast_card.m_origin_head != Card::OriginHead::Legacy)
                 { self.PreservePhysicalIdentityFrom(physical_cast_card); }
                 self.m_number = cast_number;
+                const std::string self_name = self.m_name.str();
                 EnterCardOwnersHand(state, state.active_player_index, self, HandEntryReason::Recur);
+                // ONE-APPLIER LOG: the executor's resolution hand diff lists the returned card (see LateReturn).
+                if (my_draw_log != nullptr) { my_draw_log->LateReturn(cast_number, self_name); }
             }
             else if (def.params.exiles_self_on_resolve && !awaken_failed)
             {
@@ -166664,6 +166683,18 @@ TurnSolver::LineCheck TurnSolver::CheckLineExact(const GameState& state_in, bool
 void TurnSolver::ApplyPlan(GameState& state, const Plan& plan, bool is_pre_combat)
 {
     ApplyPlanDirect(state, plan, is_pre_combat);
+}
+
+void TurnSolver::ApplyPlanLive(GameState& state, const Plan& plan, bool is_pre_combat)
+{
+    struct Arm
+    {
+        int saved;
+        Arm() : saved(g_apply_won_stop_depth) { g_apply_won_stop_depth = g_apd_depth + 1; }   // ApplyPlanDirectBody's depth
+        ~Arm() { g_apply_won_stop_depth = saved; }
+    } _arm;
+    try { ApplyPlanDirect(state, plan, is_pre_combat); }
+    catch (const ApplyWonStop&) {}
 }
 
 bool TurnSolver::ApplyReachesContinuation(GameState& scratch, const Plan& plan, bool is_pre_combat)
