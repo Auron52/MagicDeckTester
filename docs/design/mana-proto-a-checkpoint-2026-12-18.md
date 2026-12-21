@@ -217,4 +217,5 @@ USER ruling 18 Dec: split the rollouts (`MTG_AUG_SPLIT_PLAYOUT=1`); the candidat
     cycling, landcycling, Fluctuator draw loop, suspend, the d0 second pass); `PlanOpensBreakpoint` misses dig /
     return-to-hand / cycling sources (step 2 lever will move d0 GT unless flagged); step 3 needs a recorded-continuation
     input to the applier (+~1 day if the combo route needs it too); `Combo Off(x999)` bare applies re-run the combo
-    route unbudgeted (up to 92.6 s on the copy). Next: step 1 (in-apply logger, byte-identical).
+    route unbudgeted (up to 92.6 s on the copy). Step 1 (in-apply logger, byte-identical) STARTED by an agent on the same
+    branch; handoff file if it stops early: `logs/one-applier/step1-handoff.md`.
