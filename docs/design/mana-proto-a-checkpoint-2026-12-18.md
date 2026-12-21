@@ -247,3 +247,15 @@ USER ruling 18 Dec: split the rollouts (`MTG_AUG_SPLIT_PLAYOUT=1`); the candidat
     CR 601.2c; Garth log). Open: Invigorate picks target after paying (taps its only target); one over-tap in the Two-Headed
     Hellkite T5 scenario. The mana oracle checks the plan pre-apply so cannot see applier/executor payment differences:
     step 3 adds a post-apply oracle check (keeps the oracle independent). Estimate 14-20 days unchanged.
+21. **Step 3 part 1 DONE** (`faade3b94` 3a, `7bda8b4a3` 3b, report `0f4e527d4` `logs/one-applier/step3-report.md`).
+    3a payment safety: `MTG_POST_APPLY_ORACLE` (default off) re-checks every outermost payment after `TakeTurn` with the
+    oracle's own tables (never calls the payer). Applier-introduced findings in unmoved games: 0 of every kind. Executor
+    baseline (lever off): 744,731 payments, 3,762 "unpayable" (oracle gap: lands untapped and re-tapped inside one
+    payment, Arbor Elf / Voyaging Satyr) and 964 needless taps (rituals; shared payer, both paths) -- outside this work,
+    USER's call. Invigorate now targets before paying (CR 601.2c); the Hellkite over-tap was the real-pay script not
+    installed on the lever path (fixed). 3b: committed searched breakpoint lines resolve by index inside the apply
+    (11,368 phases). Lever OFF smoke ALL PASS 311/311, 0 changed. Lever ON: searched 146 moved, 0 slower, 1 faster
+    (shades d3 gi42 realises the forecast T5); 1,701 moves all census-explained; FD oracle 0 divergences on applier
+    lines. Remaining: Combo Off route replay, recorded continuations as applier input (4,714 searched phases),
+    stop-at-breakpoint + re-solve loop (266 + 3,140 phases), log mirrors, d0 breakpoint phases; then d0 second pass and
+    cycling ports. Estimate 14-20 days, lower half likely. Successor agent launched for the remaining step-3 items.
