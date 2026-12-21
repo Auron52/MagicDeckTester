@@ -1114,6 +1114,10 @@ struct Pending
     long long solve_calls0 = 0, solve_ns0 = 0, bp_res0 = 0, bp_mm0 = 0;
     std::chrono::steady_clock::time_point t_exec0{};
     double apply_ms = 0.0;
+    // Step 1's log comparison: the executor's event stream from the arm to the phase end (the real logger's tap)
+    // and the stream the copy's apply emitted through g_apply_logger (+ g_reveal_logger, as on the real state).
+    GameLogger* real_log = nullptr;
+    std::vector<std::string> exec_ev, apply_ev;
 };
 thread_local std::optional<Pending> t_pending;
 
@@ -1174,6 +1178,29 @@ void Emit(const Pending& p, const GameState* real_end, const char* status)
            + ",\"ndiff\":" + std::to_string(nd) + ",\"diffs\":[" + diffs + "]";
         with_plan = with_plan || nd != 0;
     }
+    if (p.real_log != nullptr && real_end != nullptr)
+    {
+        auto digest_only = [](const std::vector<std::string>& v)
+        {
+            std::vector<std::string> o;
+            for (const std::string& e : v) { if (e.empty() || e[0] != '~') { o.push_back(e); } }
+            return o;
+        };
+        const bool leq = p.exec_ev == p.apply_ev;
+        const bool deq = leq || digest_only(p.exec_ev) == digest_only(p.apply_ev);
+        j += ",\"log_eq\":" + std::string(leq ? "1" : "0") + ",\"dlog_eq\":" + (deq ? "1" : "0")
+           + ",\"log_ne\":" + std::to_string(p.exec_ev.size()) + ",\"log_na\":" + std::to_string(p.apply_ev.size());
+        if (!leq)
+        {
+            auto join = [](const std::vector<std::string>& v)
+            {
+                std::string o;
+                for (const std::string& e : v) { if (!o.empty()) { o += " ;; "; } o += e; }
+                return o;
+            };
+            j += ",\"log_exec\":\"" + Esc(join(p.exec_ev), 2400) + "\",\"log_apply\":\"" + Esc(join(p.apply_ev), 2400) + "\"";
+        }
+    }
     if (with_plan) { j += ",\"plan\":\"" + Esc(p.plan_text, 900) + "\""; }
     j += "}\n";
     std::lock_guard<std::mutex> lk(g_out_mu);
@@ -1183,12 +1210,14 @@ void Emit(const Pending& p, const GameState* real_end, const char* status)
 
 // Arm the census for this real phase: copy the state as the plan was chosen and apply the plan to the copy
 // through the search's applier, isolated from everything the real game reads afterwards.
-void Arm(const GameState& state, const TurnSolver::Plan& plan, bool pre, const char* src, bool verified, int depth)
+void Arm(const GameState& state, const TurnSolver::Plan& plan, bool pre, const char* src, bool verified, int depth,
+         GameLogger* real_log)
 {
     if (t_pending)
     {
         if (t_pending->real == &state && t_pending->pre == pre && t_pending->seq == state.TurnSeq())
         { ++t_pending->entries; return; }
+        if (t_pending->real_log != nullptr) { t_pending->real_log->SetTap(nullptr); }
         Emit(*t_pending, nullptr, "orphan");   // the phase-end hook never saw it (should not happen)
         t_pending.reset();
     }
@@ -1210,17 +1239,36 @@ void Arm(const GameState& state, const TurnSolver::Plan& plan, bool pre, const c
         const bool stp = g_summit_tap_last_pinned;
         p.bp_mask = TurnSolver::PlanOpensBreakpointForTest(state, plan);
         p.copy = state;
+        // The capture logger: digest-only (it records nothing structurally), its tap collects the copy's events.
+        // Bound as BOTH loggers, as the real state will have them in step 2: g_apply_logger for the applier's own
+        // lines, g_reveal_logger for the shared leaves (reveals, put-back notes, draw-trigger draws).
+        GameLogger cap(true);
+        if (real_log != nullptr)
+        {
+            cap.StartPhase(state.turn_number, pre ? "MAIN_1" : "MAIN_2");
+            cap.SetTap(&p.apply_ev);
+        }
+        GameLogger* const reveal_saved = g_reveal_logger;
+        if (real_log != nullptr) { g_reveal_logger = &cap; }
         const auto t0 = std::chrono::steady_clock::now();
-        try { TurnSolver::ApplyPlan(p.copy, plan, pre); }
+        try
+        {
+            ApplyLogScope bind(real_log != nullptr ? &cap : nullptr);
+            TurnSolver::ApplyPlan(p.copy, plan, pre);
+        }
         catch (const std::exception& e) { p.threw = true; p.threw_what = e.what(); }
         catch (...) { p.threw = true; p.threw_what = "(non-std exception)"; }
         p.apply_ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
+        g_reveal_logger = reveal_saved;
+        cap.SetTap(nullptr);
         g_hand_entry_seq = hes; g_bp_event_epoch = bpe; g_summit_tap_resolutions = str; g_summit_tap_last_bp_epoch = stbe;
         g_summit_tap_last_avail = sta; g_summit_tap_last_n = stn; g_summit_tap_last_pinned = stp;
     }
     p.solve_calls0 = t_solve_calls; p.solve_ns0 = t_solve_ns;
     p.bp_res0 = t_bp_resolves; p.bp_mm0 = t_bp_mismatch;
     p.t_exec0 = std::chrono::steady_clock::now();
+    p.real_log = real_log;
+    if (real_log != nullptr) { real_log->SetTap(&p.exec_ev); }
 }
 }   // namespace
 
@@ -1228,6 +1276,7 @@ void PhaseEnd(const GameState& state, bool is_pre_combat, bool exceptional)
 {
     if (!t_pending || t_pending->real != &state || t_pending->pre != is_pre_combat || t_pending->seq != state.TurnSeq())
     { return; }
+    if (t_pending->real_log != nullptr) { t_pending->real_log->SetTap(nullptr); }
     Emit(*t_pending, exceptional ? nullptr : &state, exceptional ? "exception" : "done");
     t_pending.reset();
 }
@@ -5512,7 +5561,7 @@ try
     {
         if (!onecensus::On() || m_in_rollout || !g_real_resolution || m_shared_tt != nullptr || m_external_chooser
             || HumanPlayActive()) { return; }
-        onecensus::Arm(state, plan, is_pre_combat_main, src, verified, m_lookahead_depth);
+        onecensus::Arm(state, plan, is_pre_combat_main, src, verified, m_lookahead_depth, m_logger);
     };
     if (exec_tail)
     {
@@ -9454,46 +9503,8 @@ try
                 // (team_pump_power 0, no haste) -- flagged by the Stage-5d sweep as "the label omits
                 // the actual effect", and a mislabelled event is what misdirects the NEXT diagnosis.
                 if (m_logger && n > 0)
-                {
-                    const CardDefinition* ad = CardDatabase::Instance().Lookup(a.card_name);
-                    std::string what;
-                    if (a.gy_exile_mode == 1)      { what = "pump (discard)"; }
-                    else if (a.gy_exile_mode == 3) { what = "self pump + lifelink"; }
-                    else if (a.gy_exile_mode == 6) { what = "gains haste until end of turn"; }
-                    else if (a.gy_exile_mode == 7)
-                    {
-                        what = "self pump +" + std::to_string((ad ? ad->params.firebreathing_power : 0) * std::max(1, n))
-                             + "/+" + std::to_string((ad ? ad->params.firebreathing_tough : 0) * std::max(1, n))
-                             + " (removed " + std::to_string((ad ? ad->params.firebreathing_remove_oil_counters : 0) * std::max(1, n))
-                             + " oil)";
-                    }
-                    else if (a.gy_exile_mode == 8) { what = "gains vigilance and menace until end of turn (removed 1 oil)"; }
-                    else if (a.gy_exile_mode == 4)
-                    {
-                        // Stromkirk Condemned's discard-cost team pump (Vampires A2).
-                        what = "team +" + std::to_string(ad ? ad->params.discard_team_pump_power : 0) + "/+"
-                             + std::to_string(ad ? ad->params.discard_team_pump_toughness : 0)
-                             + " (discarded " + (a.discard_name.empty() ? std::string("chosen card")
-                                                                        : a.discard_name.str()) + ")";
-                    }
-                    else if (a.gy_exile_mode == kHumanTeamPumpMode)
-                    {
-                        // The human's main-phase team pump: one activation, power AND toughness (Formation's +0/+1).
-                        what = "team +" + std::to_string(ad ? ad->params.team_pump_power : 0) + "/+"
-                             + std::to_string(ad ? ad->params.team_pump_tough : 0);
-                    }
-                    else
-                    {
-                        if (ad && ad->params.team_pump_power != 0)
-                        { what = "team +" + std::to_string(ad->params.team_pump_power) + "/+0"; }
-                        auto add = [&what](const char* kw)
-                        { if (!what.empty()) { what += " and "; } what += kw; };
-                        if (ad && ad->params.team_pump_grants_haste)         { add("haste"); }
-                        if (ad && ad->params.team_pump_grants_double_strike) { add("double strike"); }
-                        if (ad && ad->params.team_pump_grants_lifelink)      { add("lifelink"); }
-                        if (what.empty()) { what = "team pump"; }
-                    }
-                    m_logger->LogAbility(a.sac_source_id, bf_name(a.sac_source_id), what);
+                {   // the ABILITY text is shared with the search's applier (one-applier step 1)
+                    m_logger->LogAbility(a.sac_source_id, bf_name(a.sac_source_id), TurnSolver::ActivatePumpLogText(a, n));
                 }
             }
         }

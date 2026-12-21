@@ -4338,6 +4338,9 @@ public:
     // (liveness, then the plain payer -- a special action, no creature-ability scope -- then the shared
     // TurnFaceDownPermanentUp). No-op for a plan without one.
     static void ApplyFaceUpLeadActs(GameState& state, const std::vector<Action>& acts, GameLogger* log = nullptr);
+    // ONE-APPLIER LOG (step 1): the ABILITY text of an ActivatePump action that applied `n` times -- ONE text for
+    // the executor's trailing activations and the search's applier (logged only when g_apply_logger is bound).
+    static std::string ActivatePumpLogText(const Action& a, int n);
     // STERLING GROVE's LEAD activation (PermAbilityMode::SacTutorTop with chosen_x == 1 -- IsSacTutorTopLead):
     // "{1}, sacrifice: tutor an enchantment to the top" BEFORE every cast, so a later enchantment cast's
     // Enchantress's Presence draw takes the tutored card the same turn (the COMPLETENESS rule: that line is

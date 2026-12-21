@@ -185,6 +185,16 @@ public:
     // sensitivity the coarse won/avg fingerprint lacks. Valid after EndGame.
     uint64_t Digest() const { return m_digest; }
 
+    // THE EVENT TAP (one-applier step 1, DIAGNOSTIC; null by default). When set, every action this logger
+    // records while a phase is open (PLAY_LAND, CAST_SPELL, DRAW, DISCARD, ATTACK, REVEAL, ABILITY,
+    // UNTAP_SOURCES, the put-back note/flush) is also appended to `*tap` as one canonical line, in call order,
+    // whether or not the logger is digest-only. A line that is NOT folded into the play digest is prefixed "~".
+    // Phase markers and board snapshots are not tapped. Read-only: the digest and the log are unchanged.
+    // Used by the one-applier census (MTG_ONE_APPLY_CENSUS) to compare the executor's stream with the
+    // stream the search's applier emits through g_apply_logger, and by the unit golden test.
+    void SetTap(std::vector<std::string>* tap) { m_tap = tap; m_tap_pb = false; }
+    std::vector<std::string>* Tap() const { return m_tap; }
+
     // MTG_DUMP_CARDS -- a COMPACT per-game card summary, as an alternative to writing a full trace.
     //
     // Why it exists: the tournament's second reported number is "% change over the games where the
@@ -286,6 +296,8 @@ private:
     uint64_t                                m_digest      = FNV_OFFSET;
     std::vector<int>                        m_seen_nums;   // MTG_DUMP_CARDS only; see CardSummaryOn
     std::vector<int>                        m_cast_nums;   // MTG_DUMP_CARDS only
+    std::vector<std::string>*               m_tap = nullptr;   // SetTap (diagnostic event tap)
+    bool                                    m_tap_pb = false;  // a put-back was noted since the last flush
 };
 
 // Thread-local logger that captures scry/dig reveals during REAL resolution. It is set
@@ -293,6 +305,26 @@ private:
 // copied states (see RevealLogPause), so only the actual game's reveals are recorded.
 // Logging never mutates GameState, so this cannot affect the simulation in any way.
 extern thread_local GameLogger* g_reveal_logger;
+
+// THE IN-APPLY LOGGER (one-applier step 1). The search's applier (TurnSolver::ApplyPlan -> ApplyPlanDirect /
+// apply_one) emits, at each action it applies, the game-log events the executor (AIEngine::TakeTurn and the
+// stack / GameEngine::ResolveStack path behind it) emits for the same action, to THIS logger when it is set.
+// NULL BY DEFAULT and nulled by RevealLogPause in every search / rollout scope, so no search apply and no
+// existing real-state ApplyPlan call (Hinata's mode-2 re-solve, the human viewer's committed segments) logs
+// anything new: play and every digest are unchanged until a caller binds it (ApplyLogScope). It is
+// deliberately NOT g_reveal_logger: that one is live for the whole real game, so routing the applier's
+// casts through it would start logging the existing real-state applies and move their digests (Hinata).
+// The leaves both appliers share (scry / dig reveals, put-back notes, draw-trigger draws) keep logging
+// through g_reveal_logger exactly as before.
+extern thread_local GameLogger* g_apply_logger;
+struct ApplyLogScope
+{
+    GameLogger* prev;
+    explicit ApplyLogScope(GameLogger* l) : prev(g_apply_logger) { g_apply_logger = l; }
+    ~ApplyLogScope() { g_apply_logger = prev; }
+    ApplyLogScope(const ApplyLogScope&) = delete;
+    ApplyLogScope& operator=(const ApplyLogScope&) = delete;
+};
 
 // Is this the REAL game, or a hypothetical the search is scoring? Defaults to TRUE and is cleared by
 // RevealLogPause, which already wraps every search/rollout/enumeration scope -- so top-level play is
@@ -1303,6 +1335,7 @@ struct RevealLogPause
     MadnessChooser*     saved_madchooser = nullptr;   // Vampires A1 madness (fires from ResolvePendingMadness)
     std::vector<PlayReveal>* saved_revealsink;
     bool saved_real;
+    GameLogger* saved_apply_logger = nullptr;
     bool noop;   // fast path: nothing installed -> nothing to save/null/restore (see ctor)
     RevealLogPause()
     {
@@ -1320,9 +1353,10 @@ struct RevealLogPause
         const int  mode     = PauseHookMode();
         const bool no_hooks = (mode == 0) ? !g_play_hooks_installed : AllPlayHooksNull();
         if (mode == 2 && !g_play_hooks_installed && !no_hooks) { PauseHookAuditFail(); }
-        noop = !g_real_resolution && g_reveal_logger == nullptr && no_hooks;
+        noop = !g_real_resolution && g_reveal_logger == nullptr && g_apply_logger == nullptr && no_hooks;
         if (noop) { return; }
         saved = g_reveal_logger; saved_real = g_real_resolution; saved_chooser = g_play_top_chooser;
+        saved_apply_logger = g_apply_logger; g_apply_logger = nullptr;
         saved_priority_chooser = g_play_upkeep_response_chooser;
         saved_defender_chooser = g_play_attack_defender_chooser;
         saved_tchooser = g_play_target_chooser; saved_bchooser = g_play_bounce_chooser;
@@ -1399,6 +1433,7 @@ struct RevealLogPause
     }
     ~RevealLogPause() { if (noop) { return; }
                         g_real_resolution = saved_real; g_reveal_logger = saved; g_play_top_chooser = saved_chooser;
+                        g_apply_logger = saved_apply_logger;
                         g_play_target_chooser = saved_tchooser; g_play_bounce_chooser = saved_bchooser;
                         g_play_dig_chooser = saved_dchooser; g_play_discard_chooser = saved_dischooser;
                         g_dredge_chooser = saved_dredgechooser;

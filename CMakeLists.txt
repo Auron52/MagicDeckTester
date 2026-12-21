@@ -667,6 +667,7 @@ add_executable(mtg-test
     test/unit/test_manual_tap_sources.cpp
     test/unit/test_niv_payment_holes.cpp
     test/unit/test_brainstorm.cpp
+    test/unit/test_one_applier_log.cpp
     test/unit/test_gods_careful_study.cpp
     test/unit/test_gods_replenish.cpp
     test/unit/test_gods_coliseum.cpp
