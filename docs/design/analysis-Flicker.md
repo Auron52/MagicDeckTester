@@ -2437,3 +2437,7 @@ USER 2026-12-21, verbatim: "To be clear, I don't want to make an exception for t
 - Mulligan/keep policy stays untouched (USER 2026-12-05: "Search cuts cut the cost of mulligan trials so I reject that
   premise."). The route is search/perf work on the bottom trials (79.5% of units) and on per-node cost.
 - The target is not just "under 3x": after the keep table, Flicker should be notably faster than Hinata.
+
+USER 2026-12-21, verbatim (same topic): "And getting just close to Hinata in normal play is not great because Hinata is extremely slow. That is why it is used as a benchmark with 3x when bottoming costs tend to be over that. I don't want a whole lot of decks as slow as Hinata is."
+- Flicker's real games (excluding bottom trials) run about **1.2x Hinata**. That is a target too, not an acceptable floor.
+  The cost push covers per-game play cost as well as the bottom trials.
