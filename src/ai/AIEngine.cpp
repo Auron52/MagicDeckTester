@@ -1100,6 +1100,10 @@ struct Pending
     std::string one;
     // MTG_POST_APPLY_ORACLE's per-entry result (postapply::AuditScope): "<payments>:<findings>", '+'-joined per entry.
     std::string pa;
+    // Item 2 (record-carrying plans only): does the copy's apply, in the recording world (ApplyPlanLive), make the
+    // records the committed line carries? "eq" = identical records, "keq" = the same kinds / cards / nesting (record
+    // metadata differs), else "ne:<committed> | <replayed>".
+    std::string recm;
 };
 thread_local std::optional<Pending> t_pending;
 
@@ -1140,6 +1144,7 @@ void Emit(const Pending& p, const GameState* real_end, const char* status)
     j += ",\"apply_threw\":" + std::string(p.threw ? "1" : "0");
     if (!p.one.empty()) { j += ",\"one\":\"" + p.one + "\""; }
     if (!p.pa.empty()) { j += ",\"pa\":\"" + p.pa + "\""; }
+    if (!p.recm.empty()) { j += ",\"recm\":\"" + Esc(p.recm, 900) + "\""; }
     if (p.threw) { j += ",\"threw_what\":\"" + Esc(p.threw_what) + "\""; }
     bool with_plan = real_end == nullptr || p.threw;   // the plan text rides only the records worth reading
     if (real_end != nullptr)
@@ -1220,6 +1225,18 @@ struct CopyApplyIsolation
 
 namespace
 {
+// The shape of a record tree: kind, card and nesting of every record (Action::breakpoint_casts), in order.
+std::string RecTreeKey(const std::vector<Action>& v)
+{
+    std::string o;
+    for (const Action& a : v)
+    {
+        if (!o.empty()) { o += ","; }
+        o += std::to_string(static_cast<int>(a.kind)) + ":" + a.card_name.str() + "@" + std::to_string(a.rec_bp_ord);
+        if (!a.breakpoint_casts.empty()) { o += "(" + RecTreeKey(a.breakpoint_casts) + ")"; }
+    }
+    return o;
+}
 // Arm the census for this real phase: copy the state as the plan was chosen and apply the plan to the copy
 // through the search's applier, isolated from everything the real game reads afterwards.
 void Arm(const GameState& state, const TurnSolver::Plan& plan, bool pre, const char* src, bool verified, int depth,
@@ -1268,7 +1285,17 @@ void Arm(const GameState& state, const TurnSolver::Plan& plan, bool pre, const c
                 if (manaoracle::PlanPaymentScript(state, plan, pre, script)) { real_pay.emplace(p.copy, std::move(script)); }
             }
             ApplyLogScope bind(real_log != nullptr ? &cap : nullptr);
-            TurnSolver::ApplyPlan(p.copy, plan, pre);
+            std::vector<Action> replayed;
+            TurnSolver::ApplyPlanLive(p.copy, plan, pre, &replayed);
+            if (!plan.breakpoint_actions.empty())
+            {
+                if (replayed == plan.breakpoint_actions) { p.recm = "eq"; }
+                else
+                {
+                    const std::string a = RecTreeKey(plan.breakpoint_actions), b = RecTreeKey(replayed);
+                    p.recm = a == b ? "keq" : "ne:" + a + " | " + b;
+                }
+            }
         }
         catch (const std::exception& e) { p.threw = true; p.threw_what = e.what(); }
         catch (...) { p.threw = true; p.threw_what = "(non-std exception)"; }
@@ -5849,11 +5876,13 @@ try
         // scored through this same applier: its breakpoint occurrences resolve inside ApplyPlanDirect by the plan's own
         // choices (bp_choice / BpChoiceAt -> PickBreakpointPlan, the reader the executor's resolve_draw_breakpoint uses),
         // and a Combo Off route re-derives the route the search proved. Such a plan goes to the applier ("apply-pinned",
-        // "apply-bp", "apply-combo"). Still on the executor: a RECORDED continuation (breakpoint_actions, replayed
-        // verbatim by replay_recorded), a fresh / d0 / tail plan that opens a breakpoint (the executor re-solves at an
+        // "apply-bp", "apply-combo"). A committed line with RECORDED continuations (breakpoint_actions, which the
+        // executor replays verbatim by replay_recorded) goes too ("apply-rec"): ApplyPlanLive applies it in the
+        // recording world the records were made in, so the apply re-makes them (the census's "recm" checks it).
+        // Still on the executor: a fresh / d0 / tail plan that opens a breakpoint (the executor re-solves at an
         // unchosen occurrence with its own settings), and the probe's dig / self-return / cycling continuations.
         const bool committed_searched = m_lookahead_depth > 0 && src != nullptr && std::strcmp(src, "commit") == 0;
-        if (!plan.breakpoint_actions.empty()) { return "pinned"; }
+        if (!plan.breakpoint_actions.empty()) { return committed_searched ? "apply-rec" : "pinned"; }
         if (plan.bp_choice >= 0) { return committed_searched ? "apply-pinned" : "pinned"; }
         for (const Action& a : plan.actions)
         { if (a.kind == Action::Kind::ComboRoute) { return committed_searched ? "apply-combo" : "combo"; } }
@@ -5882,7 +5911,7 @@ try
             std::optional<manaoracle::RealPayScope> real_pay;
             install_real_pay(real_pay);
             ApplyLogScope bind(m_logger);   // the applier's own log lines; g_reveal_logger stays bound as today
-            TurnSolver::ApplyPlan(state, plan, is_pre_combat_main);
+            TurnSolver::ApplyPlanLive(state, plan, is_pre_combat_main);
             if (!m_script_atk_pin.empty() && (!real_pay || real_pay->h.abandoned)) { m_script_atk_pin.clear(); }
         }
         m_le_fire_pin = 0;

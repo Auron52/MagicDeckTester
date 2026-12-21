@@ -166676,6 +166676,14 @@ void TurnSolver::ApplyPlan(GameState& state, const Plan& plan, bool is_pre_comba
     ApplyPlanDirect(state, plan, is_pre_combat);
 }
 
+void TurnSolver::ApplyPlanLive(GameState& state, const Plan& plan, bool is_pre_combat, std::vector<Action>* replayed)
+{
+    if (plan.breakpoint_actions.empty()) { ApplyPlanDirect(state, plan, is_pre_combat); return; }
+    std::vector<Action> scratch;
+    ApplyPlanDirect(state, plan, is_pre_combat, &scratch);
+    if (replayed != nullptr) { *replayed = std::move(scratch); }
+}
+
 bool TurnSolver::ApplyReachesContinuation(GameState& scratch, const Plan& plan, bool is_pre_combat)
 {
     struct Arm

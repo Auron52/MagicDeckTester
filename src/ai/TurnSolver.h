@@ -3337,6 +3337,13 @@ public:
     // flips run at their queued steps). Read by both plan summaries (LineSummaryOfPlan, main.cpp SummarizePlan).
     static std::vector<std::size_t> FaceUpDisplayOrder(const GameState* state, const Plan& plan);
     static void              ApplyPlan(GameState& state, const Plan& plan, bool is_pre_combat);
+    // ONE-APPLIER STEP 3, item 2 (MTG_ONE_APPLIER's real apply and the census copy; deleted with the lever in step 4):
+    // ApplyPlan, except that a plan carrying RECORDED continuations (breakpoint_actions, the committed line) is applied
+    // in the RECORDING world the records were made in -- a scratch out_breakpoint, so the sink stack is live and every
+    // apply decision that reads it (a plain cantrip's nested re-solve inline, its records' nesting) is the one the
+    // committing apply made. `replayed` (optional) receives the scratch records, for the census's fidelity check.
+    static void              ApplyPlanLive(GameState& state, const Plan& plan, bool is_pre_combat,
+                                           std::vector<Action>* replayed = nullptr);
     // ONE-APPLIER STEP 2 (MTG_ONE_APPLIER transition lever, AIEngine::TakeTurn; deleted with the lever in step 4).
     // Applies `plan` to `scratch` (a throwaway copy) and STOPS at the first point where the applier would continue
     // past the plan on information it did not have when the plan was chosen: a breakpoint occurrence of any site or
