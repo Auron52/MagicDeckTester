@@ -1011,7 +1011,12 @@ Fields Fingerprint(const GameState& s)
     }
     {
         std::vector<std::string> bf, tapped, det, att;
-        const int n = static_cast<int>(s.battlefield.size());
+        // equipped_to / aura_attached_to hold the HOST's card.m_number (0 = unattached), not a battlefield index.
+        auto host = [&](int num) -> std::string
+        {
+            for (const Permanent& h : s.battlefield) { if (h.card.m_number == num) { return PermKey(h); } }
+            return "#" + std::to_string(num);
+        };
         for (const Permanent& p : s.battlefield)
         {
             const std::string k = PermKey(p);
@@ -1019,9 +1024,8 @@ Fields Fingerprint(const GameState& s)
             if (p.tapped) { tapped.push_back(k); }
             const std::string d = PermDetail(p);
             if (!d.empty()) { det.push_back(k + "{" + d + "}"); }
-            if (p.equipped_to >= 0 && p.equipped_to < n) { att.push_back(k + ">" + PermKey(s.battlefield[p.equipped_to])); }
-            if (p.aura_attached_to >= 0 && p.aura_attached_to < n)
-            { att.push_back(k + ">>" + PermKey(s.battlefield[p.aura_attached_to])); }
+            if (p.equipped_to != 0) { att.push_back(k + ">" + host(p.equipped_to)); }
+            if (p.aura_attached_to != 0) { att.push_back(k + ">>" + host(p.aura_attached_to)); }
         }
         f.emplace_back("battlefield", Join(bf));
         {
@@ -1106,7 +1110,7 @@ struct Pending
     std::string threw_what;
     std::string src, plan_text;
     bool verified = false, pinned = false;
-    int  depth = 0, bp_mask = 0, entries = 1;
+    int  depth = 0, bp_mask = 0, entries = 1, bpch = -1, rec = 0;
     long long solve_calls0 = 0, solve_ns0 = 0, bp_res0 = 0, bp_mm0 = 0;
     std::chrono::steady_clock::time_point t_exec0{};
     double apply_ms = 0.0;
@@ -1138,6 +1142,7 @@ void Emit(const Pending& p, const GameState* real_end, const char* status)
         + ",\"seq\":" + std::to_string(p.seq) + ",\"phase\":\"" + (p.pre ? "m1" : "m2") + "\",\"status\":\"" + status
         + "\",\"src\":\"" + p.src + "\",\"verified\":" + (p.verified ? "1" : "0") + ",\"depth\":" + std::to_string(p.depth)
         + ",\"bp_mask\":" + std::to_string(p.bp_mask) + ",\"pinned\":" + (p.pinned ? "1" : "0")
+        + ",\"bpch\":" + std::to_string(p.bpch) + ",\"rec\":" + std::to_string(p.rec)
         + ",\"entries\":" + std::to_string(p.entries)
         + ",\"exec_solves\":" + std::to_string(t_solve_calls - p.solve_calls0)
         + ",\"exec_bp_resolves\":" + std::to_string(t_bp_resolves - p.bp_res0)
@@ -1191,6 +1196,7 @@ void Arm(const GameState& state, const TurnSolver::Plan& plan, bool pre, const c
     p.real = &state; p.seq = state.TurnSeq(); p.turn = state.turn_number; p.pre = pre;
     p.src = src; p.verified = verified; p.depth = depth;
     p.pinned = plan.bp_choice >= 0 || !plan.breakpoint_actions.empty();
+    p.bpch = plan.bp_choice; p.rec = static_cast<int>(plan.breakpoint_actions.size());
     p.plan_text = FdPlanText(plan);
     {
         // QUIET and ISOLATED (the mana oracle's precedent, manaoracle::AuditDecision): no logger / sink / chooser,
