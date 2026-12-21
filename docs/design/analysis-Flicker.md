@@ -1861,6 +1861,85 @@ replace). Units per ms differ by deck (Flicker 12.6 units/ms, Hinata 8.5), which
 ratio. (Earlier passes' ratios used a profile-less Hinata at seed 2002 only: 79,111 units, 12,158 ms per game there.)
 No new cut was hunted this pass; nothing in the data looked unreasonable beyond the known trial share.
 
+### Perf pass 13 (2026-12-20): per-node profile (flat), two pure speedups, the gate in the same batch
+
+**Where the time goes (per node).** `./build.sh profile` binary. perf (`-e cpu-clock`, dwarf call graph, written to
+/tmp) on a representative gate game WITH bottom trials (seed 2010 gi 8, d5 b20, 21 trials, 102 s single-threaded),
+and callgrind (exact Ir, load-immune) on a short gate game with 6 trials (seed 2052 gi 50, d5 b20, 65,296 units; 81% of
+its Ir inside `AIEngine::BottomCards`). By subsystem (perf, inclusive, % of the game's wall):
+
+| subsystem | incl. | notes |
+|---|---|---|
+| `SolveWithLookahead` (candidate scoring) | 53.8% | the units: rollouts + FS lines under it |
+| `SimulateToEnd` rollouts | 32.5% | |
+| `ApplyPlanDirect` (apply a plan: casts, payments, ETBs) | ~31% | callgrind: ~100K Ir per apply incl. nested work |
+| `FSLineWin` (full-search line) | 16.6% | |
+| `SimulateEndAndStartNextTurn` | 15.6% | of which `PerformEndStepBlinks` 7.2% (`EndStepBlinkOptions` 4.2%) |
+| plan enumeration (`EnumeratePlansWithLand`) | 11.6% | `CollectActions` 9.3% incl / 4.1% self (the top self symbol) |
+| mana payment (`TapForCostShared`) | 7.8% | |
+| combat (`SimulateCombat`) | 6.6% | attack declaration 2.8% Ir (callgrind) |
+| key building (`BuildSimKeyBase` + breakpoint/dedup keys) | ~4.5% | `BuildSimKeyBase` 2.6% self wall / 6.5% self Ir: ~10K Ir per key, 93K keys; the library digest (two ~45-card walks) ~1.4K Ir of it, the rest ~70 field tests per permanent |
+| Venser +2 post-combat probe (`DeferVenserPlus2ToPostCombat`) | 2.45% | two GameState copies + two simulated combats per +2 |
+| allocation (`operator new`/`delete`, jemalloc) | ~4-5% self | spread over hundreds of call sites, none above 0.1% |
+| `GameState` copy | ~2% self (+ its allocations) | 1,976 bytes + the vectors; no single dominant copier |
+
+No symbol above 4.1% self; the top 20 self symbols sum to ~30%. Allocation, string work (`strlen` 0.5%, the
+CardDefinition name hash 0.45%, `std::string` ops ~1%), hashing (`_Hashtable` 1.9% over all tables) and state copies
+are each a few percent and spread over many callers. Flicker-specific paths (end-step blinks, the Venser probe, the
+fetch shuffles: `ShuffleAfterSearch` 2.1% Ir, already a decorate-sort) total ~12% of a game.
+
+**What a per-node cut can buy the gate, at most.** Flicker already does MORE units per ms than Hinata (12.6 vs 8.5 in
+perf 12's batch), so its ms excess is entirely units (5.97x Hinata's units per game, 79.5% of them bottom trials). A
+speedup that applies to every deck moves both numerators and leaves the ratio where it was; only Flicker-specific
+per-node work moves it, and all of that together is ~12% of a Flicker game: removing ALL of it would take 4.03x to
+~3.55x. So no per-node change can bring Flicker d5 b20 to 3x; the gate is a units question (the bottom trials a keep
+table would replace).
+
+**Shipped (commit `ecfaba1b1`), both pure:**
+1. `ExaltedAwareShouldAttack` (the AntiLifegain / Mirrorwing / Morph exalted hold; Flicker resolves to
+   `AntiLifegainProvider`): for a 0-power attacker it scanned the whole board (an `AttackPowerOf` -- `ComputeLordBonus`
+   board walk -- per creature) and THEN returned false when no Exalted was on our side. Every exit of the scan is false
+   and the scan only reads, so the no-Exalted exit now comes first. callgrind: `AttackWith` 311M -> 205M Ir.
+2. The two `PermAbilityMode` cost tables (`CollectActivationKeys`, CollectActions' ModeSpec) were 35- and 27-entry
+   arrays rebuilt on the stack for every permanent scanned; they are now `static constexpr` member-pointer tables
+   (slot = table index unchanged; the SacLandSearch row still reads `kNoLandSearchCost` unless the search taps).
+   callgrind: `CollectActivationKeys` 274M -> 257M Ir.
+
+Identity: scenarios 842/842; the gate batch below reproduces EVERY row of perf 12's batch in digest AND units:
+Flicker d5 b40 seed 9001 x40 119f71893cc3d39d / 32,979,557; d5 b20 s2002 256413b0 / 32,150,400, s3003 38fb2196 /
+18,836,435; d3 b10 s2002 a9589c7c / 15,213,420, s3003 cef924e4 / 10,151,395; Hinata d5 b30 s2002 c35ca399 /
+10,070,460, s3003 8785f41f / 11,272,053, d3 b10 s2002 6a9bf64f / 3,723,502.
+Speed: callgrind (load-immune) `GameEngine::RunGame` 10,263,902,054 -> 10,133,321,952 Ir = **-1.27%** on the
+Flicker probe. Wall A/B (base `b472bdc28` vs `ecfaba1b1`, alternated three times on one small manifest, 6 threads, `MTG_PGO=0`): identical digests and units in every arm, and **unresolvable**: the untouched Hinata job alone ranged 241,678-487,685 ms across the six runs (2x, the other container's load); Flicker min 258,180 (base) vs 272,841 (new). The callgrind count is the measurement; ~1% is below what wall can show on this box.
+
+**The gate in one batch at HEAD `d0c90999d`** (perf 13 + the cherry-picked 23a/23b, Release, 6 threads, `MTG_PGO=0`,
+box shared with the other container at load ~30 on 24 cores; seeds 2002 + 3003 pooled per shape as
+`suite_gate.py --cost` does; Hinata with its profile + `ignore_play_profile`, Flicker profile absent). Scenarios
+843/843 on this binary. 23a moves units slightly and no game (every digest as in perf 12; Flicker d5 b40 seed 9001
+119f71893cc3d39d / 32,943,330, d5 b20 s2002 32,212,687, s3003 18,877,725, d3 b10 s2002 15,211,881, s3003 10,104,638;
+Hinata rows unchanged).
+
+| shape | ms/game | units/game | vs Hinata d5 b30 |
+|---|---|---|---|
+| Hinata d5 b30 | 9,300 | 71,142 | 1 |
+| Flicker d5 b20 | 49,153 | 425,753 | **5.29x ms**, 5.98x units |
+| Flicker d3 b10 | 19,005 | 210,971 | 2.04x ms, 2.97x units |
+
+The same games, three batches: perf 12 (4 threads, quieter box) 4.03x ms; this pass's identity batch at `ecfaba1b1`
+4.41x; this one 5.29x -- while the units ratio stayed 5.97-5.98x and Hinata's ms per game was 8,396 / 9,300 / 9,300.
+Contention from the other container slows Flicker's long trial-heavy games more than Hinata's short ones, so the ms
+gate on this shared box is not a stable number; the units ratio (~6x) is the stable statement of the gap, and a
+clean `suite_gate.py --cost` reading needs a quiet box.
+
+**Leads not taken (each small, each would need its own identity round):** the build carries Ubuntu's default hardening
+(`-fstack-protector-strong`, `-fstack-clash-protection`, `-fcf-protection`, `_FORTIFY_SOURCE=3`; CollectActions' 19 KB
+frame pays a stack-clash probe per call) -- a repo-wide build-flag question that would speed every deck equally (no
+ratio change); the library digest in `BuildSimKeyBase` could fold from a contiguous hash buffer instead of a second
+136-byte-stride walk (~0.3% Ir); a copy-on-write `Library` would cut most of the `GameState` copy cost but every
+non-const accessor (and any mutable reference held across a state copy) becomes a hazard. Separately: the suite's gate
+measures with `build/PGO` when it is fresh, and PGO is trained on the regression suite, which Flicker is not in yet, so
+a PGO-measured gate would train Hinata's paths and not Flicker's.
+
 ## Approved deferrals
 
 USER 2026-12-19, verbatim: "3A. Those look good" -- group A of the Stage 6 deferral walk-through ("card text that does
