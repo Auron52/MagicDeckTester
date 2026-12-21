@@ -324,9 +324,9 @@ shades_smoke_d0_s1001=6.3970/33f2aa6dc23b5c74
 shades_smoke_d3_s1001=5.6000/02d81a45793a1482
 shades_smoke_d5_s1001=5.3700/8b014c8b5f6cb61d
 shades2hg_smoke_d5_s1001=5.6000/700b895b12c4a442
-greenstompy_smoke_d0_s1001=5.4500/bb871180e8a58629
-greenstompy_smoke_d3_s1001=5.1200/7b98ba617d076492
-greenstompy_smoke_d5_s1001=5.1333/8d8c9c80a0d29488
+greenstompy_smoke_d0_s1001=5.3570/96b8f44e066fb01a
+greenstompy_smoke_d3_s1001=5.1200/93a29cc0e0ea2ee8
+greenstompy_smoke_d5_s1001=5.1333/27beb7b271a75999
 
 # --- regression ---
 creaturelessburn_regression_d3_s30002=4.3333/e7039a932bc7e12a
@@ -830,18 +830,18 @@ shades_regression_d3_s2002=5.4000/2972c279ab256de0
 shades_regression_d5_s2002=5.2267/bebf3d9b38278c58
 shades_regression_d5_s3003=5.3333/fb5f5fba26059030
 shades2hg_regression_d5_s2002=5.4133/fde314dd8faf47ac
-greenstompy_regression_d0_s2002=5.4370/a2226a1616b6349c
-greenstompy_regression_d3_s2002=5.0800/81c14208ef6c4333
-greenstompy_regression_d5_s2002=5.0600/154f6318d174d9b0
-greenstompy_regression_d5_s3003=5.2300/1a7a7b2383d83898
+greenstompy_regression_d0_s2002=5.3600/c40fde95d456cedb
+greenstompy_regression_d3_s2002=5.0800/9a518bb8dc22a151
+greenstompy_regression_d5_s2002=5.0600/9cf62348490a4aa4
+greenstompy_regression_d5_s3003=5.2300/ab6d3e2008f2593d
 walls_regression_d3_s30071=4.4000/911e9c83189067b4
 walls_regression_d5_s30071=4.4000/911e9c83189067b4
 blackdrain_regression_d3_s30091=5.2000/7594105c9957ebe3
 blackdrain_regression_d5_s30091=5.2000/7594105c9957ebe3
 shades_regression_d3_s30081=5.4000/95131f7da3912af7
 shades_regression_d5_s30041=5.2000/5127c3ad27a1f263
-greenstompy_regression_d3_s30001=5.2000/6af1d21eea02fb29
-greenstompy_regression_d5_s30001=5.2000/6af1d21eea02fb29
+greenstompy_regression_d3_s30001=5.2000/911931f6f5e431b8
+greenstompy_regression_d5_s30001=5.2000/911931f6f5e431b8
 
 # --- overnight ---
 creaturelessburn_overnight_d3_s30061=5.0000/3e747b06d4b6eafa
