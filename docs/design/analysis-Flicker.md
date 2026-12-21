@@ -2771,3 +2771,14 @@ castability first, shocks second and next colour in the list third."
 So the ranking is castability this turn first (N1/N2/N3; Spara's Headquarters when nothing is needed), then a shock,
 then the next colour in the G, W, U list. This replaces the as-built `cdf51c9f8` order (colour slots before shocks);
 the fetch A/B running at the handoff measured the as-built order, so the re-ordered ranking needs its own measurement.
+
+### Fetch prune width: USER ruling (2026-12-21)
+
+USER, verbatim: "I wouldn't bother with 2. We should keep 1 and prefer a shock rather than the triome if we are
+concerned about needing the mana. If we are drawing and don't need the mana to pay now we could even wait until after
+the draw to play the land so that we know what we need. (Noting here that we need to be careful to avoid this adding
+costs)"
+
+Width stays 1. A shock is preferred over Spara's Headquarters whenever mana may be needed this turn. Proposed: when a
+draw comes this turn and the land's mana is not needed to pay for it, delay the land drop / fetch until after the draw,
+with no added branching. It must be cost-neutral (gate units) before adoption.

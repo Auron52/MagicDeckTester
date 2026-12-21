@@ -91,13 +91,19 @@ premise." (never touch mulligan/keep policy to pass the gate). ms ratios are use
    `test/unit/test_flicker_fetch_rank.cpp`, and measure it in place of the as-built ranking (the running fetch A/B
    measured the as-built one).
 
-3. **Fetch targets: prune, not just order.** USER 2026-12-21, verbatim: "We should be pruning fetch targets not just
-   ordering the,." State on flicker-fetch `cdf51c9f8`: every autonomous fetch path already offers ONE target
-   (`FlickerProvider::FetchSearchCandidates` = `FetchTopPickOnly`; `LandSearchFetchPickWidth` via
-   `FetchPicksWidthByProvider`; land drop `OnPlayFetchWidth` = 1), the ranking choosing which. Open: should the prune
-   instead be an explicit dominance prune that keeps 2 targets where neither dominates (e.g. Spara's Headquarters vs an
-   untapped shock when "need this turn" is borderline), in line with "usually 1 option and sometimes 2"? Default until
-   answered: width 1 as built. Record the answer in the ledger.
+3. **Fetch targets: prune, not just order -- ANSWERED (USER 2026-12-21).** Earlier, verbatim: "We should be pruning
+   fetch targets not just ordering the,." Answer on width 1 vs 2, verbatim: "I wouldn't bother with 2. We should keep 1
+   and prefer a shock rather than the triome if we are concerned about needing the mana. If we are drawing and don't
+   need the mana to pay now we could even wait until after the draw to play the land so that we know what we need.
+   (Noting here that we need to be careful to avoid this adding costs)"
+   So: fetch width stays 1 (as built). When mana may be needed this turn, prefer an untapped shock over Spara's
+   Headquarters (the tapped triome). New idea for Codex: when a draw is coming this turn (Channeler / wall ETB draw,
+   cycling) and the land's mana is not needed to pay for it, the land drop / fetch can wait until after the draw, so
+   the pick is made knowing the new card. Must not add search cost (no extra branching on land-drop timing): measure
+   units with the gate before adopting, and bring the design to the USER if it cannot be made cost-neutral.
+
+4. **Still open (USER-owned): interim item 8 order.** Until the situational end-step blink prune (item 1) lands,
+   switch the default to `mv` (0 slower / 23 faster vs the committed order)? Default until answered: committed order.
 
 ## Constraints carried
 
