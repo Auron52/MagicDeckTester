@@ -1250,7 +1250,7 @@ namespace
 // Arm the census for this real phase: copy the state as the plan was chosen and apply the plan to the copy
 // through the search's applier, isolated from everything the real game reads afterwards.
 void Arm(const GameState& state, const TurnSolver::Plan& plan, bool pre, const char* src, bool verified, int depth,
-         GameLogger* real_log, const TurnSolver::LiveResolveFn* live_resolve)
+         GameLogger* real_log, const TurnSolver::LiveResolveFn* live_resolve, int tail_seen0)
 {
     if (t_pending)
     {
@@ -1298,7 +1298,7 @@ void Arm(const GameState& state, const TurnSolver::Plan& plan, bool pre, const c
             std::vector<Action> replayed;
             t_lr_trace.clear();
             TurnSolver::LiveResolveScope lrs(live_resolve);   // the lever's re-solve hook (copy mode: no engine pins)
-            TurnSolver::ApplyPlanLive(p.copy, plan, pre, &replayed);
+            TurnSolver::ApplyPlanLive(p.copy, plan, pre, &replayed, false, tail_seen0);
             p.lr = t_lr_trace;
             if (!plan.breakpoint_actions.empty())
             {
@@ -1307,6 +1307,18 @@ void Arm(const GameState& state, const TurnSolver::Plan& plan, bool pre, const c
                 {
                     const std::string a = RecTreeKey(plan.breakpoint_actions), b = RecTreeKey(replayed);
                     p.recm = a == b ? "keq" : "ne:" + a + " | " + b;
+                    // REPORT 7: the lever's `apply-rec-play` (a miss on a game not yet won) applies with RECORD PLAYBACK,
+                    // so the census copy does too; "pb:" + the playback apply's records.
+                    if (a != b && !OpponentHasLost(p.copy))
+                    {
+                        p.copy = state;
+                        if (real_log != nullptr) { p.apply_ev.clear(); }
+                        t_lr_trace.clear();
+                        std::vector<Action> pb;
+                        TurnSolver::ApplyPlanLive(p.copy, plan, pre, &pb, true, tail_seen0);
+                        p.lr = t_lr_trace;
+                        p.recm = "pb:" + std::string(RecTreeKey(pb) == a ? "keq:" : "ne:") + p.recm;
+                    }
                 }
             }
         }
@@ -5898,7 +5910,8 @@ try
     {
         if (!onecensus::On() || m_in_rollout || !g_real_resolution || m_shared_tt != nullptr || m_external_chooser
             || HumanPlayActive()) { return; }
-        onecensus::Arm(state, plan, is_pre_combat_main, src, verified, m_lookahead_depth, m_logger, &live_resolve_copy);
+        onecensus::Arm(state, plan, is_pre_combat_main, src, verified, m_lookahead_depth, m_logger, &live_resolve_copy,
+                       src != nullptr && std::strcmp(src, "tail") == 0 ? exec_tail_seen0 : 0);
     };
     // MTG_ONE_APPLIER (TRANSITION LEVER, DEFAULT OFF; =1 enables). One-applier step 2: the real game's chosen plan is
     // applied by the SEARCH's applier (TurnSolver::ApplyPlan, the same call the census makes on a copy) instead of
@@ -5953,7 +5966,13 @@ try
             const PhaseKey cur{&state, static_cast<unsigned long long>(state.game_seed), state.TurnSeq(), is_pre_combat_main};
             const bool later = t_last.s == cur.s && t_last.seed == cur.seed && t_last.seq == cur.seq && t_last.pre == cur.pre;
             t_last = cur;
-            if (later) { return "entry2"; }
+            // MTG_ONE_APPLIER_D0_ENTRY2 (TRANSITION SUB-LEVER, DEFAULT OFF, report 7): the d0 runner's SECOND PASS goes to the
+            // applier too: the pass is the d0 runner's own re-entry (land block, greedy Solve), so the applier applies its plan
+            // as it applies the first entry's. d0 is judged by its averages, not by the census's first-entry comparison.
+            // Parked: see logs/one-applier/step3-report-7.md. Deleted with MTG_ONE_APPLIER in step 4.
+            static const bool s_d0_entry2 = EnvOn("MTG_ONE_APPLIER_D0_ENTRY2");
+            const bool d0_entry = s_d0_entry2 && m_lookahead_depth <= 0 && src != nullptr && std::strcmp(src, "d0") == 0;
+            if (later && !d0_entry) { return "entry2"; }
         }
         if (observed_native) { return "observed"; }
         // STEP 3, VERIFIED LINES RESOLVE BY INDEX INSIDE THE APPLY (the Hinata mode-2 precedent: ApplyPlan on the real
@@ -5995,6 +6014,10 @@ try
         // Protege's DECLINE variant (emitted ahead of the heuristic one); the executor re-solves after Breaching
         // Dragonstorm and copies it (T6), the applier casts the uncopied Protege (T7). logs/one-applier/step3-report-5.md.
         const bool d0_runner = m_lookahead_depth <= 0 && src != nullptr && std::strcmp(src, "d0") == 0;
+        // REPORT 7: a SEARCHED post-combat tail (src "tail", depth > 0) goes to the applier like a fresh plan: its
+        // unresolved occurrences re-solve through the live hook as the executor's do (fd_plan_committed is false for a
+        // tail), and its numbering continues the head's (ApplyPlanLive's tail_seen0 = exec_tail_seen0).
+        const bool tail_searched = m_lookahead_depth > 0 && src != nullptr && std::strcmp(src, "tail") == 0;
         if (!plan.breakpoint_actions.empty())
         {
             if (!committed_searched) { return "pinned"; }
@@ -6014,37 +6037,52 @@ try
                 // A copy apply that WINS the game needs no record it did not re-make: the live apply plays nothing after
                 // a win (ApplyPlanDirect's game-over EMPTY), while the search recorded the canon it played on past the
                 // win, so those trailing records can never match -- and the realised game is the same win either way.
+                // REPORT 7: a miss applies with RECORD PLAYBACK (ApplyPlanLive's `playback`: each main-level occurrence
+                // takes its recorded segment, as the executor's replay_segment does) instead of staying on the executor.
                 if (!OpponentHasLost(scratch)
                     && onecensus::RecTreeKey(replayed) != onecensus::RecTreeKey(plan.breakpoint_actions))
-                { return "rec-miss"; }
+                { return "apply-rec-play"; }
             }
             catch (...) { return "threw"; }
             return "apply-rec";
         }
         if (plan.bp_choice >= 0)
-        { return committed_searched ? "apply-pinned" : fresh_searched ? "apply-fresh-pinned" : "pinned"; }
+        {
+            return committed_searched ? "apply-pinned" : fresh_searched ? "apply-fresh-pinned"
+                 : tail_searched ? "apply-tail-pinned" : "pinned";
+        }
         for (const Action& a : plan.actions)
         {
             if (a.kind == Action::Kind::ComboRoute)
-            { return committed_searched ? "apply-combo" : fresh_searched ? "apply-fresh-combo" : d0_runner ? "apply-d0-combo" : "combo"; }
+            {
+                return committed_searched ? "apply-combo" : fresh_searched ? "apply-fresh-combo"
+                     : tail_searched ? "apply-tail-combo" : d0_runner ? "apply-d0-combo" : "combo";
+            }
         }
         onecensus::CopyApplyIsolation isolated;
         if (TurnSolver::PlanOpensBreakpointForTest(state, plan) != 0)
         {
-            return committed_searched ? "apply-bp" : fresh_searched ? "apply-fresh-bp"
+            return committed_searched ? "apply-bp" : fresh_searched ? "apply-fresh-bp" : tail_searched ? "apply-tail-bp"
                  : d0_runner && D0BpOnApplier() ? "apply-d0-bp" : "bp";   // d0: see d0_runner
         }
         try
         {
             GameState scratch = state;
             if (TurnSolver::ApplyReachesContinuation(scratch, plan, is_pre_combat_main))
-            { return committed_searched || fresh_searched ? "apply-cont" : d0_runner ? "apply-d0-cont" : "cont"; }   // step 3g: see above
+            {
+                return committed_searched || fresh_searched ? "apply-cont" : tail_searched ? "apply-tail-cont"
+                     : d0_runner ? "apply-d0-cont" : "cont";   // step 3g: see above
+            }
         }
         catch (...) { return "threw"; }   // the probe's own failure: the executor applies it, as before
         return "apply";
     };
     // The cast-armed occurrences a d0 "apply-d0-bp" apply resolved inline (TurnSolver::LiveD0InlineScope).
     int d0_inline_fired = 0;
+    // The d0 land block SKIPPED an open drop on purpose (HoldFuelWhileComboing / Main1LandDropFolded; report 7): the
+    // d0 land decision is the land block's, so the applier's entry must not greedy-play one (Fluctuator d0: the chain's
+    // cycling lands are pings, not drops).
+    bool d0_land_skipped = false;
     // True when the lever applied the plan: the caller returns at once (no second pass; Land's Edge already fired at
     // the applier's end of main, so MainPhase's fire is pinned to 0).
     auto one_apply = [&](const char* src) -> bool
@@ -6069,10 +6107,17 @@ try
             // drop the executor holds for the draw (th d0 gi 0 T3: Temple of Epiphany before Treasure Hunt, where the
             // executor plays the revealed Reliquary Tower after it). The held drop is then played as the executor plays it
             // (the live hook's replay / the second pass).
-            if (src != nullptr && std::strcmp(src, "d0") == 0 && (m_tutor_deferred_drop || m_draw_deferred_drop)
-                && !plan.land_decided)
+            if (src != nullptr && std::strcmp(src, "d0") == 0
+                && (m_tutor_deferred_drop || m_draw_deferred_drop || d0_land_skipped) && !plan.land_decided)
             { plan.land_decided = true; plan.land_to_play.clear(); }
-            TurnSolver::ApplyPlanLive(state, plan, is_pre_combat_main);
+            // THE d0 RUNNER IS THE PLAYOUT POLICY (report 7): its plan is the permitted depth-0 greedy, so the applier runs
+            // the provider's playout dig for it as it does for the horizon leaf (legacy_dig_ok): CyclesAreSearched decks
+            // (Cyclone, Treefolk) say SelectDigSource / ShouldConsiderDig are "the horizon leaf, the d0 runner" policy,
+            // and the executor's reactive dig (UseSurplusLandAbilities) runs it at d0.
+            // d0 screen (report 7): cyclone d0 +41 -> +0 (w->l 101 -> 11), treefolk +5 -> +2.
+            if (src != nullptr && std::strcmp(src, "d0") == 0) { plan.horizon_leaf = true; }
+            TurnSolver::ApplyPlanLive(state, plan, is_pre_combat_main, nullptr, std::strcmp(v, "apply-rec-play") == 0,
+                                      src != nullptr && std::strcmp(src, "tail") == 0 ? exec_tail_seen0 : 0);
             if (d0_inline) { d0_inline_fired = TurnSolver::LiveD0InlineFired(); }
             if (!m_script_atk_pin.empty() && (!real_pay || real_pay->h.abandoned)) { m_script_atk_pin.clear(); }
         }
@@ -6162,6 +6207,7 @@ try
                     if (hold > 0) { TryPlayLandKeeping(state, hold); m_tutor_deferred_drop = true; }
                     else          { TryPlayLand(state); }
                 }
+                else if (!defer_land) { d0_land_skipped = true; }
             }
             else
             {

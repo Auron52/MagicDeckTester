@@ -33827,6 +33827,52 @@ static thread_local int g_live_resolve_depth = 0;
 // rest of the section (bp_truncate), so the deferred re-solve runs next with the leftovers in hand. Counted per arm.
 static thread_local bool g_live_d0_inline = false;
 static thread_local int  g_live_d0_inline_fired = 0;
+// ONE-APPLIER STEP 3, report 7 (TurnSolver::ApplyPlanLive's `playback`; deleted with MTG_ONE_APPLIER in step 4): the
+// committed line's RECORDED continuations, played back by main-level ordinal in the live apply. The executor replays
+// a committed plan's records verbatim (AIEngine replay_segment / its end-of-main catch-all); a live apply that does not
+// re-make them by itself (the lever's `rec-miss` verdict: hydras d3 gi 3, snow d5 gi 82, ...) takes each main-level
+// occurrence's continuation from the records instead of re-deriving it. Main-level only: a nested occurrence inside a
+// played-back continuation resolves as the applier always does.
+static thread_local const std::vector<Action>* g_live_playback = nullptr;
+static thread_local int g_live_playback_depth = 0;
+static thread_local int g_live_playback_max_ord = -1;   // the highest main-level ordinal played back
+static thread_local int g_live_playback_used = 0;
+static thread_local std::uint64_t g_live_playback_done = 0;   // the ordinals played back
+// A recorded segment (the records stamped `ord`) as a continuation Plan: its land record becomes the plan's land, every
+// other record an action in recorded order, and the first record's during-cast pins (Action::cont_pins) the plan's own.
+static void LivePlaybackPlan(const std::vector<Action>& recs, int ord, TurnSolver::Plan& out)
+{
+    out = TurnSolver::Plan{};
+    out.land_decided   = true;
+    out.searched_order = true;
+    bool first = true;
+    for (const Action& r : recs)
+    {
+        if (r.rec_bp_ord != ord) { continue; }
+        if (first && r.cont_pins)
+        {
+            const ContPins& c = *r.cont_pins;
+            out.etbdig_choice = c.etbdig; out.saga_ch1_choice = c.saga_ch1; out.ponder_choice = c.ponder;
+            out.etbcounter_choice = c.etbcounter; out.tutor_choice = c.tutor; out.scry_choice = c.scry;
+            out.bounce_choice = c.bounce; out.sac_pins = c.sac; out.land_search_pins = c.land_search;
+            out.champion_pins = c.champion; out.look_top_pins = c.look_top; out.dredge_pins = c.dredge;
+            out.incinerator_targets = c.incinerator_targets; out.reflect_targets = c.reflect_targets;
+            out.putback_choice = c.putback; out.looktake_choice = c.looktake; out.mihail_pay_choice = c.mihail;
+        }
+        first = false;
+        if (r.kind == Action::Kind::PlayLand && out.land_to_play.empty())
+        {
+            out.land_to_play      = r.card_name.str();
+            out.fetch_target      = r.land_fetch_target.str();
+            out.land_face         = r.land_face.str();
+            out.rad_mode          = r.land_rad_mode;
+            out.land_from_top     = r.land_from_top;
+            out.land_exile_number = r.land_exile_number;
+            continue;
+        }
+        out.actions.push_back(r);
+    }
+}
 static thread_local std::vector<int>* g_dredge_probe_offer = nullptr;
 static thread_local int g_dredge_probe_depth = -1;
 static thread_local std::vector<int>* g_dredge_singleton_record = nullptr;
@@ -86450,6 +86496,34 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
         {
             if (RouteBpTapeNext(site, out, tape_by_plan)) { resolved = true; }
             else { routetape::t_miss = true; }
+        }
+        if (g_live_playback != nullptr && g_apd_depth == g_live_playback_depth && EnvOn("MTG_LIVE_PB_TRACE"))
+        {
+            std::fprintf(stderr, "[live-pb-occ] T%d site=%d sinks=%zu top=%d open=%d ord=%d seen=%d elig=%d ch=%d resolved=%d\n",
+                         state.turn_number, site, sink_stack.size(),
+                         (!sink_stack.empty() && sink_stack.back() == out_breakpoint) ? 1 : 0, main_seg_open ? 1 : 0,
+                         main_bp_ord, seen_before, eligible ? 1 : 0, bp_ch, resolved ? 1 : 0);
+        }
+        // ONE-APPLIER (report 7): the live apply's RECORD PLAYBACK (g_live_playback): a main-level occurrence of the
+        // committed line takes its recorded segment, as the executor's replay_segment does, ahead of the plan's own choice.
+        // The occurrence's ordinal: an occurrence that pushed the top-level sink owns main_bp_ord; one that pushes no sink
+        // (site 9's post-entry activation) records into the NEXT ordinal (main_bp_ord + 1), as the recording apply stamped
+        // it. Only a recorded, not yet played segment is taken: anything else resolves as before.
+        if (!resolved && g_live_playback != nullptr && g_apd_depth == g_live_playback_depth && out_breakpoint != nullptr
+            && (sink_stack.empty() || (sink_stack.size() == 1 && sink_stack.back() == out_breakpoint && main_seg_open)))
+        {
+            const int ord = sink_stack.empty() ? main_bp_ord + 1 : main_bp_ord;
+            bool any = false;
+            for (const Action& r : *g_live_playback) { if (r.rec_bp_ord == ord) { any = true; break; } }
+            if (any && ord >= 0 && ord < 64 && (g_live_playback_done & (std::uint64_t{1} << ord)) == 0)
+            {
+                LivePlaybackPlan(*g_live_playback, ord, out);
+                resolved     = true;
+                tape_by_plan = 1;
+                g_live_playback_done |= std::uint64_t{1} << ord;
+                g_live_playback_max_ord = std::max(g_live_playback_max_ord, ord);
+                ++g_live_playback_used;
+            }
         }
         if (tape_by_plan < 0 && eligible && bp_ch == kBpEmptyChoice)
         {
@@ -166772,11 +166846,34 @@ TurnSolver::LiveD0InlineScope::LiveD0InlineScope() : saved(g_live_d0_inline) { g
 TurnSolver::LiveD0InlineScope::~LiveD0InlineScope() { g_live_d0_inline = saved; }
 int TurnSolver::LiveD0InlineFired() { return g_live_d0_inline_fired; }
 
-void TurnSolver::ApplyPlanLive(GameState& state, const Plan& plan, bool is_pre_combat, std::vector<Action>* replayed)
+void TurnSolver::ApplyPlanLive(GameState& state, const Plan& plan, bool is_pre_combat, std::vector<Action>* replayed,
+                               bool playback, int tail_seen0)
 {
+    // A post-combat tail continues its head's breakpoint numbering (FinishCombatMain2Head's twin; the executor's
+    // bp_seen_exec starts at the same M2DeferredTail::bp_seen0).
+    t_m2_tail_seen0_in = tail_seen0;
     if (plan.breakpoint_actions.empty()) { ApplyPlanDirect(state, plan, is_pre_combat); return; }
     std::vector<Action> scratch;
+    struct PlaybackArm
+    {
+        const std::vector<Action>* saved; int saved_depth;
+        PlaybackArm(const std::vector<Action>* recs)
+            : saved(g_live_playback), saved_depth(g_live_playback_depth)
+        {
+            g_live_playback = recs; g_live_playback_depth = recs != nullptr ? g_apd_depth + 1 : 0;
+            g_live_playback_max_ord = -1; g_live_playback_used = 0; g_live_playback_done = 0;
+        }
+        ~PlaybackArm() { g_live_playback = saved; g_live_playback_depth = saved_depth; }
+    } arm(playback ? &plan.breakpoint_actions : nullptr);
     ApplyPlanDirect(state, plan, is_pre_combat, &scratch);
+    if (playback && EnvOn("MTG_LIVE_PB_TRACE"))
+    {
+        int max_rec = -1;
+        for (const Action& r : plan.breakpoint_actions) { max_rec = std::max(max_rec, r.rec_bp_ord); }
+        std::fprintf(stderr, "[live-pb] T%d %s used=%d max_played=%d max_rec=%d recs=%zu remade=%zu\n", state.turn_number,
+                     is_pre_combat ? "m1" : "m2", g_live_playback_used, g_live_playback_max_ord, max_rec,
+                     plan.breakpoint_actions.size(), scratch.size());
+    }
     if (replayed != nullptr) { *replayed = std::move(scratch); }
 }
 

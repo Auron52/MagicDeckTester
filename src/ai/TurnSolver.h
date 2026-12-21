@@ -3342,8 +3342,12 @@ public:
     // in the RECORDING world the records were made in -- a scratch out_breakpoint, so the sink stack is live and every
     // apply decision that reads it (a plain cantrip's nested re-solve inline, its records' nesting) is the one the
     // committing apply made. `replayed` (optional) receives the scratch records, for the census's fidelity check.
+    // `playback` (report 7, the lever's `apply-rec-play`): each MAIN-LEVEL occurrence takes the records stamped with its
+    // ordinal (Action::rec_bp_ord) as its continuation, as the executor's replay_segment does, instead of re-deriving it.
+    // `tail_seen0`: a post-combat tail's apply continues its head's breakpoint numbering (M2DeferredTail::bp_seen0).
     static void              ApplyPlanLive(GameState& state, const Plan& plan, bool is_pre_combat,
-                                           std::vector<Action>* replayed = nullptr);
+                                           std::vector<Action>* replayed = nullptr, bool playback = false,
+                                           int tail_seen0 = 0);
     // ONE-APPLIER STEP 3, item 3 (deleted with the lever in step 4): the executor's BREAKPOINT RE-SOLVE as a hook of the
     // live apply. AIEngine::TakeTurn installs it (LiveResolveScope) around ApplyPlanLive on the real state and around the
     // census copy. bp_searched_plan calls it at an occurrence of THAT apply (never a nested search's apply) which the plan
