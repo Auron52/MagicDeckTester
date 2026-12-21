@@ -696,3 +696,10 @@ unchanged; S1ALLC__006 (redraw + cycle lever) flips to Cyclone win r14). Combine
 `wpc1/ab3/run.sh` PID 1287336 (400 jobs on mtg.c1d, 18 threads; Cyclone 40 deals x R0OFF/SOFF/SALL/SALLC; Stompy/Merfolk/
 Burn 40 deals x RD0/RD1); marker ab3/batch.DONE; report `python3 wpc1/ab3/compare.py` (waiter armed). USER Qs after:
 MTG_DUEL_DELUGE_CYCLE default + the 3 Deluge levers; redraw is a completeness fix (default ON by rule; report effect).
+
+**#10 update 21:20 UTC:** Terastodon r4 read (agent #5 handed off 258K, "Agent #5 — HANDOFF #5"): units/identity/goldfish
+pass; e133 fix ON: Terastodon takes Wave + 2x Evening, Stompy wins r6 (recorded r12, prune r7); budget charge for set
+forecasts removes NO CPU (1768 s -> 1787 s; units 0.65M -> 20.8M) -- root cause open; sanity: 7/12 changed incl. Burn deals
+(Terastodon never cast there) -> suspected false "sweep" read from 2 Bolts; diag commit 78eaada6b. r5 lane job PID 1304353
+-> terastodon/r5/JOB.DONE (waiter armed) -> FRESH agent #6. The removal fix changes ALL duel matchups: its A/B must cover
+EE vs all 4 opponents (not just Stompy) before landing; r4/smoke.sh must be re-pointed at the r5 binary.
