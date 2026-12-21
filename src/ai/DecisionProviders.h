@@ -5814,25 +5814,15 @@ public:
 // AntiLifegainProvider BY ACCIDENT -- Windswept Heath's and Misty Rainforest's fetch_land_types set the `anti`
 // signature alone (the Morph / Boars / Walls / Keep Mana precedent).
 //
-// DERIVES FROM AntiLifegainProvider, on the analyze-deck rule "derive from what the deck ACTUALLY ROUTES TO today;
-// change that only with a measurement". An EMPTY derivation: every hook is the one the deck was measured under
-// (perf passes 1-13), byte-for-byte. What it inherits that differs from DeckProvider (== Generic) on THIS list:
-//   * the fetch: AL's one-pick colour-coverage ranking (FetchCandidates, tuned to AL's 4-colour shell) searched at
-//     width 1 (FetchSearchCandidates top-1, the LandSearchFetchPick* trio), and FetchLineRankEnabled false. Generic
-//     searches every fetchable land, ordered by the hand's missing pips.
-//   * the cleanup discard: AL's buckets (CleanupDiscardCandidates; its AL-card buckets are empty here, so it first
-//     sheds every hand land / dork / fetch beyond what brings the board to 3 mana sources -- plain lands first --
-//     then the generic ranking). Generic sheds by its max-MV ranking.
-//   * the attack: the exalted-aware hold (ShouldAttackWith) -- a 0-power creature (Birds of Paradise) never swings
-//     (no Exalted on this list). Generic attacks with everything.
-//   * the main phases: AL's enforced m1/m2 split + order condemnation (ClassifiesMainPhases, CondemnsPassedMainPhase;
-//     MainPhaseOverride keeps a mana dork in main 1). Generic has neither.
-//   * the d0/NC land-drop bonus, ungated (NcLandDropTempoBonus 1.0 vs Generic's 0.5 below two lands).
-// The Anti-Lifegain-card hooks (tutor, alt payloads, Aria's value, the Remedy group, OpponentLifegainUseful, the
-// Swords / Cutter / Silence cast-order review) read cards this list does not hold: inert.
-// Which base to SHIP (this one, or DeckProvider) is the USER's decision -- a heuristic narrowing's default; the
-// measurement is in the ledger.
-//
+// DERIVES FROM DeckProvider (the generic base; USER ruling 2026-12-21: "we do want the generic base and with its own
+// fetch ranking"). The AntiLifegainProvider base the list was measured under through perf 15 is gone: its fetch
+// ranking was tuned to AL's 4-colour shell, its cleanup discard measured noise here (+2 turns / 220 games), and its
+// attack hold and m1/m2 split package were byte-identical no-ops on this list (Stage 4a part 2, per-hook A/B).
+// The one hook group Flicker OWNS is the FETCH (scoped the way BoarsProvider scopes its fetch ranking): the USER's
+// ranking below, one target (FetchSearchCandidates top-1, the on-play width 1, the battlefield pick width 1), with the
+// per-line pip rank (FetchLineRankEnabled) off. Definition and the "need this turn" rule: DecisionProviders.cpp
+// FlickerFetchOrder. ORDER + RESTRICT of the fetch target menu only; the unpruned audit and human play see every
+// legal target (NarrowOnPlayFetch / WidenHumanFetchTargets).
 // The Flicker heuristics of perf passes 1-13 (end-step blink tiers and folds, Venser +2 tiers / timing / emblem,
 // Aether Channeler's draw / Bird / bounce rules, the Acidic Slime fold, the tier order, the lock carve-out) are NOT
 // here: they are DecisionProvider ROOT hooks keyed on card params, so every provider holding those cards runs them,
@@ -5847,7 +5837,7 @@ public:
 // add); Acidic Slime (Prevent Damage); Thragtusk's LTB token (Beasts); the walls' etb_self_draw (Walls); the fetch /
 // shock / bounce lands and Spara's Headquarters.
 // =============================================================================================
-class FlickerProvider : public AntiLifegainProvider
+class FlickerProvider : public DeckProvider
 {
 public:
     CertStance Certificate() const override
@@ -5858,11 +5848,8 @@ public:
                "the mana a turn can make (Birds, the bounce lands) before claiming no line wins." }; }
     const char* Name() const override { return "Flicker"; }
 
-    // STAGE 4a PER-HOOK MEASUREMENT ARMS (2026-12-21, A/B only): each AntiLifegainProvider hook group the deck
-    // inherits, behind its own per-job heurarm lever, DEFAULT ON = the AntiLifegain body (byte-identical); =0 = the
-    // DeckProvider body. MTG_FLICKER_AL_FETCH (the fetch ranking / width / pick order / hold), MTG_FLICKER_AL_DISCARD
-    // (cleanup discard), MTG_FLICKER_AL_ATTACK (the 0-power hold), MTG_FLICKER_AL_SPLIT (the m1/m2 split, its
-    // condemnation and dork-main-1 override, the NC land bonus). Data for the USER's base decision; deleted with it.
+    // THE FLICKER FETCH RANKING (USER 2026-12-21; MTG_FLICKER_FETCH_RANK, per-job heurarm, DEFAULT ON; =0 = the
+    // DeckProvider fetch hooks, i.e. the generic order -- the A/B's arm G with MTG_FETCH_RANK_PIPS=1).
     std::vector<std::string> FetchCandidates(const GameState&, int, const CardParams&) const override;
     std::vector<std::string> FetchSearchCandidates(const GameState&, int, const CardParams&,
                                                    const std::vector<std::string>& ranked) const override;
@@ -5874,31 +5861,24 @@ public:
                                   const std::vector<std::vector<std::string>>& picks) const override;
     bool LandSearchPickOrderKey(const GameState& s, int controller, std::uint64_t& key) const override;
     bool FetchLineRankEnabled(const GameState& s) const override;
-    bool ConsiderFetchHold(const GameState& s, const CardDefinition& fetch) const override;
-    std::vector<int> CleanupDiscardCandidates(const GameState&, const std::vector<std::string>*) const override;
-    bool ShouldAttackWith(const GameState&, const Permanent&) const override;
-    bool ClassifiesMainPhases() const override;
-    bool CondemnsPassedMainPhase() const override;
-    bool CondemnsConsideredAtBreakpoint() const override;
-    bool PhaseFilterRootTurnOnly() const override;
-    std::optional<MainPhase> MainPhaseOverride(const GameState&, const CardDefinition&) const override;
-    double NcLandDropTempoBonus(const GameState&, int) const override;
     // The HELD-DROP CAST FOLD (perf pass 14; the proof is at DecisionProviders.cpp FlickerHoldLandFoldArmed).
     bool HoldLandFoldArmed(const GameState& s, std::vector<std::string>& hand_lands) const override;
     bool HoldLandCastsFoldable(const GameState& s, const std::vector<Action>& casts) const override;
 };
 
-// FlickerDeckBaseProvider -- the Stage 4a MEASUREMENT arm (MTG_FLICKER_AL_BASE=0, per job): the same deck on an EMPTY
-// derivation of DeckProvider (== Generic behaviour), i.e. FlickerProvider without AntiLifegainProvider's hooks. Exists
-// only until the USER picks the shipped base; then the losing class is deleted.
-class FlickerDeckBaseProvider : public DeckProvider
+// Test hook: FlickerProvider's "need this turn" predicate (DecisionProviders.cpp ReadFlickerFetchCtx).
+bool FlickerFetchNeedForTest(const GameState& s, int controller);
+
+// FlickerAlBaseProvider -- TEMPORARY A/B arm (MTG_FLICKER_AL_BASE=1, per job, DEFAULT OFF): the list on the
+// AntiLifegainProvider base it was measured under through perf 15 (an empty derivation + the held-drop fold), so the
+// USER-ranking A/B can run every arm in one pooled batch. Deleted once the A/B is in.
+class FlickerAlBaseProvider : public AntiLifegainProvider
 {
 public:
     CertStance Certificate() const override
     { return { CertState::NotAssessed,
-               "NOT ASSESSED (measurement arm of FlickerProvider; same open bound -- see FlickerProvider)." }; }
-    const char* Name() const override { return "FlickerDeckBase"; }
-    // The HELD-DROP CAST FOLD rides both base arms (it is a sound fold, not a provider-base hook).
+               "NOT ASSESSED (temporary A/B arm of FlickerProvider; same open bound -- see FlickerProvider)." }; }
+    const char* Name() const override { return "FlickerAlBase"; }
     bool HoldLandFoldArmed(const GameState& s, std::vector<std::string>& hand_lands) const override;
     bool HoldLandCastsFoldable(const GameState& s, const std::vector<Action>& casts) const override;
 };

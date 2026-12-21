@@ -19477,87 +19477,245 @@ double AntiLifegainProvider::NcLandDropTempoBonus(const GameState& s, int contro
     return 1.0;
 }
 
-// ---- FlickerProvider: Stage 4a per-hook measurement arms (DecisionProviders.h) ----------------------------------
-// Each lever DEFAULT ON = the AntiLifegainProvider body the deck has played under since it was routed (byte-identical);
-// =0 per job = DeckProvider's body (what FlickerDeckBaseProvider runs for that hook group). A/B only; the USER decides
-// the base, and these are deleted with the losing class.
-static bool FlickerAlFetch()
-{ static const bool on = EnvOn("MTG_FLICKER_AL_FETCH", true); return heurarm::Flag(heurarm::FLICKER_AL_FETCH, on); }      // DEFAULT ON
-static bool FlickerAlDiscard()
-{ static const bool on = EnvOn("MTG_FLICKER_AL_DISCARD", true); return heurarm::Flag(heurarm::FLICKER_AL_DISCARD, on); }  // DEFAULT ON
-static bool FlickerAlAttack()
-{ static const bool on = EnvOn("MTG_FLICKER_AL_ATTACK", true); return heurarm::Flag(heurarm::FLICKER_AL_ATTACK, on); }    // DEFAULT ON
-static bool FlickerAlSplit()
-{ static const bool on = EnvOn("MTG_FLICKER_AL_SPLIT", true); return heurarm::Flag(heurarm::FLICKER_AL_SPLIT, on); }      // DEFAULT ON
+// ---- FlickerProvider: THE FLICKER FETCH RANKING (USER ruling 2026-12-21; ledger "Flicker fetch ranking (USER)") ----
+// USER, verbatim: "I assume that yes we do want the generic base and with its own fetch ranking. The ranking shouldn't
+// be too difficult as you can just prioritize fetching shocks (or Spara's Headquarters if no mana is needed this turn)
+// and getting the first Green White Blue in that priority order and then the second green white blue. Naturally what
+// you fetch should depend on need for this turn and lands you have in hand."
+//
+// THE TARGETS on this list (cards.json): Windswept Heath (Forest/Plains) and Misty Rainforest (Forest/Island) reach
+// Temple Garden (G/W shock), Breeding Pool (G/U shock), Spara's Headquarters (G/W/U, enters tapped), Forest, and
+// Plains (Heath) / Island (Misty). Sunpetal Grove, Hinterland Harbor and Azorius Chancery carry no basic land type.
+//
+// NEED THIS TURN (ReadFlickerFetchCtx). Let M = the mana our permanents can make NOW (untapped lands and mana rocks,
+// an untapped mana creature that can tap now, a Karoo counting its produces_amount, floating mana) -- the fetched
+// land excluded: it is what is being decided. The fetched land's untapped mana is NEEDED this turn iff any of:
+//   (N1) one more mana raises how much of the hand can be cast this turn: the largest total mana value of a set of
+//        nonland hand cards that fits in M+1 exceeds the largest that fits in M (colour-blind subset sum);
+//   (N2) a nonland hand card that fits in M by mana value cannot be paid by the COLOURS of the current untapped
+//        sources but can with one more G/W/U source (pip matching, one source per mana);
+//   (N3) the hand holds a card that can put a card into the hand before the turn's last main phase ends (NOT
+//        hold_cast_audited: the walls, Aether Channeler) and fits in M+1 -- the card it draws may want the mana.
+// A cost the hand cannot reach even with M+1 is not "need". (N3) is seed 9001 gi 1's T3: Wall of Blossoms, cast first,
+// draws Birds of Paradise, and the untapped land's mana casts it (the generic order fetched the tapped triome there).
+//
+// THE ORDER (each key higher first; a total order -- ties end on the NAME, never library order):
+//   (1) NOT needed: a land that enters tapped and makes all three of G/W/U (Spara's Headquarters) first -- it pays
+//       nothing this turn either way and covers every colour from the next. NEEDED: an untapped land first.
+//   (2) NEEDED: it adds a matched pip to the castable hand's colour demand (the generic pip state, ReadFetchPipState).
+//   (3) COLOUR SLOTS in the USER's order: the first Green, White, Blue source, then the second Green, White, Blue. A
+//       colour's sources = our lands on the battlefield + the non-fetch lands in hand (the drops still to come). A
+//       fetch in hand counts as nothing (its colour is not chosen yet); Birds of Paradise is not a land and is not
+//       counted. A candidate fills slot (C, k) when it makes C and exactly k-1 sources of C exist; candidates compare
+//       lexicographically over the slots G1 W1 U1 G2 W2 U2.
+//   (4) a shock (etb_pay_life_to_untap) over any other land.
+//   (5) the name.
+// ONE target is searched (FetchSearchCandidates top-1; OnPlayFetchWidth 1 at the land drop; the battlefield pick width
+// 1, through the shared provider-ranked pick list), and the playout and every greedy consumer take the same top. The
+// per-line pip rank (FetchLineRankEnabled) is off. A provider ORDER + RESTRICT of the fetch target menu, nothing in the
+// engine: MTG_UNPRUNED=fetch and human play see every legal target. MTG_FLICKER_FETCH_RANK=0 (per-job heurarm) = the
+// DeckProvider fetch hooks (with MTG_FETCH_RANK_PIPS=1, the A/B's arm G).
+static bool FlickerFetchRankOn()
+{
+    static const bool on = EnvOn("MTG_FLICKER_FETCH_RANK", true);   // DEFAULT ON; =0 -> DeckProvider's fetch hooks
+    return heurarm::Flag(heurarm::FLICKER_FETCH_RANK, on);
+}
+
+namespace
+{
+constexpr unsigned kFlickerW = 1u << static_cast<int>(Color::White);
+constexpr unsigned kFlickerU = 1u << static_cast<int>(Color::Blue);
+constexpr unsigned kFlickerG = 1u << static_cast<int>(Color::Green);
+constexpr unsigned kFlickerGWU = kFlickerG | kFlickerW | kFlickerU;
+
+unsigned FlickerColourMask(const std::vector<Color>& prod)
+{
+    unsigned m = 0;
+    for (Color c : prod) { const int ci = static_cast<int>(c); if (ci >= 0 && ci < 5) { m |= 1u << ci; } }
+    return m;
+}
+
+// Can `src` (one colour mask per mana) pay the coloured `pips`? Kuhn matching, pip -> source.
+bool FlickerPipsPayable(const std::vector<unsigned>& src, const std::vector<int>& pips)
+{
+    if (pips.size() > src.size()) { return false; }
+    std::vector<int> owner(src.size(), -1);   // source -> pip
+    std::vector<char> seen;
+    std::function<bool(int)> augment = [&](int p) -> bool
+    {
+        for (std::size_t u = 0; u < src.size(); ++u)
+        {
+            if (seen[u] || !((src[u] >> pips[static_cast<std::size_t>(p)]) & 1u)) { continue; }
+            seen[u] = 1;
+            if (owner[u] < 0 || augment(owner[u])) { owner[u] = p; return true; }
+        }
+        return false;
+    };
+    for (std::size_t p = 0; p < pips.size(); ++p)
+    { seen.assign(src.size(), 0); if (!augment(static_cast<int>(p))) { return false; } }
+    return true;
+}
+
+struct FlickerFetchCtx
+{
+    bool          need = false;
+    int           have[5] = { 0, 0, 0, 0, 0 };   // colour sources per WUBRG index: lands on the battlefield + in hand
+    FetchPipState pips;
+};
+
+FlickerFetchCtx ReadFlickerFetchCtx(const GameState& s, int me)
+{
+    FlickerFetchCtx cx;
+    std::vector<unsigned> src;   // one entry per mana the board can make now
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != me || p.def_absent) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d == nullptr) { continue; }
+        const unsigned m = FlickerColourMask(EffectiveProducesFor(s, me, *d, &p));
+        if (m == 0) { continue; }   // a fetchland on the battlefield makes no mana
+        if (p.card.IsLand()) { for (int i = 0; i < 5; ++i) { cx.have[i] += (m >> i) & 1u; } }
+        if (p.tapped) { continue; }
+        if (!p.card.IsLand() && p.card.IsCreature() && !CanTapNow(p, s.battlefield)) { continue; }
+        const int amt = std::max(1, d->params.produces_amount);
+        for (int k = 0; k < amt; ++k) { src.push_back(m); }
+    }
+    const int floating = s.floating_mana.Total();
+    for (int k = 0; k < floating; ++k) { src.push_back(0x1Fu); }
+    const int M = static_cast<int>(src.size());
+    std::uint64_t reach = 1;   // subset sums of nonland mana values (bit v = a set of total v), capped at 63
+    std::vector<unsigned> src_plus = src;
+    src_plus.push_back(kFlickerGWU);
+    const Player& pl = s.players[static_cast<std::size_t>(me)];
+    for (const Card& c : pl.hand)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        if (d == nullptr) { continue; }
+        if (d->card.IsLand())
+        {
+            if (d->params.fetch_land_types.empty())
+            {
+                const unsigned m = FlickerColourMask(d->params.produces);
+                for (int i = 0; i < 5; ++i) { cx.have[i] += (m >> i) & 1u; }
+            }
+            continue;
+        }
+        const ManaCost& mc = d->card.m_mana_cost;
+        const int mv = mc.ManaValue();
+        if (mv < 64) { reach |= reach << mv; }
+        if (mv <= M + 1 && !d->hold_cast_audited) { cx.need = true; }                     // (N3)
+        if (!cx.need && mv <= M)
+        {
+            std::vector<int> pips;
+            const int n[5] = { mc.white, mc.blue, mc.black, mc.red, mc.green };
+            for (int i = 0; i < 5; ++i) { for (int k = 0; k < std::min(n[i], 7); ++k) { pips.push_back(i); } }
+            if (!FlickerPipsPayable(src, pips) && FlickerPipsPayable(src_plus, pips)) { cx.need = true; }   // (N2)
+        }
+    }
+    if (!cx.need && M + 1 < 64)
+    {
+        // (N1): the largest reachable subset sum <= M+1 vs <= M; differs iff the sum M+1 itself is reachable.
+        cx.need = ((reach >> (M + 1)) & 1u) != 0;
+    }
+    if (cx.need) { cx.pips = ReadFetchPipState(s, me); }
+    return cx;
+}
+
+struct FlickerFetchKey
+{
+    int tier = 0, gain = 0, slots = 0, shock = 0;
+};
+FlickerFetchKey FlickerFetchKeyOf(const FlickerFetchCtx& cx, const std::string& name)
+{
+    FlickerFetchKey k;
+    const CardDefinition* d = CardDatabase::Instance().Lookup(name);
+    if (d == nullptr) { return k; }
+    const unsigned m = FlickerColourMask(d->params.produces);
+    const bool tapped = d->params.enters_tapped;
+    if (cx.need) { k.tier = tapped ? 0 : 1; }                                               // (1)
+    else         { k.tier = (tapped && (m & kFlickerGWU) == kFlickerGWU) ? 1 : 0; }
+    if (cx.need) { k.gain = FetchPipKey(cx.pips, std::vector<std::string>{ name }).gain; }  // (2)
+    static const int kOrder[3] = { static_cast<int>(Color::Green), static_cast<int>(Color::White),
+                                   static_cast<int>(Color::Blue) };
+    int bit = 5;
+    for (int nth = 0; nth < 2; ++nth)                                                       // (3)
+    {
+        for (int ci : kOrder)
+        {
+            if (((m >> ci) & 1u) && cx.have[ci] == nth) { k.slots |= 1 << bit; }
+            --bit;
+        }
+    }
+    k.shock = d->params.etb_pay_life_to_untap > 0 ? 1 : 0;                                   // (4)
+    return k;
+}
+
+void FlickerFetchOrder(const GameState& s, int me, std::vector<std::string>& names)
+{
+    if (names.size() < 2) { return; }
+    const FlickerFetchCtx cx = ReadFlickerFetchCtx(s, me);
+    std::vector<FlickerFetchKey> key(names.size());
+    for (std::size_t i = 0; i < names.size(); ++i) { key[i] = FlickerFetchKeyOf(cx, names[i]); }
+    std::vector<std::size_t> order(names.size());
+    for (std::size_t i = 0; i < order.size(); ++i) { order[i] = i; }
+    std::sort(order.begin(), order.end(), [&](std::size_t x, std::size_t y)
+    {
+        const FlickerFetchKey& a = key[x];
+        const FlickerFetchKey& b = key[y];
+        if (a.tier != b.tier)   { return a.tier > b.tier; }
+        if (a.gain != b.gain)   { return a.gain > b.gain; }
+        if (a.slots != b.slots) { return a.slots > b.slots; }
+        if (a.shock != b.shock) { return a.shock > b.shock; }
+        return names[x] < names[y];                                                         // (5)
+    });
+    std::vector<std::string> out;
+    out.reserve(names.size());
+    for (std::size_t i : order) { out.push_back(std::move(names[i])); }
+    names = std::move(out);
+}
+}   // namespace
+
+// Test hook (test/unit/test_flicker_fetch_rank.cpp): the need predicate the ranking read.
+bool FlickerFetchNeedForTest(const GameState& s, int controller) { return ReadFlickerFetchCtx(s, controller).need; }
 
 std::vector<std::string> FlickerProvider::FetchCandidates(const GameState& s, int c, const CardParams& pp) const
-{ return FlickerAlFetch() ? AntiLifegainProvider::FetchCandidates(s, c, pp) : DeckProvider::FetchCandidates(s, c, pp); }
+{
+    if (!FlickerFetchRankOn()) { return DeckProvider::FetchCandidates(s, c, pp); }
+    std::vector<std::string> all = AllLegalFetchTargets(s, c, pp);
+    FlickerFetchOrder(s, c, all);
+    return all;
+}
 std::vector<std::string> FlickerProvider::FetchSearchCandidates(const GameState& s, int c, const CardParams& pp,
                                                                 const std::vector<std::string>& ranked) const
 {
-    return FlickerAlFetch() ? AntiLifegainProvider::FetchSearchCandidates(s, c, pp, ranked)
-                            : DeckProvider::FetchSearchCandidates(s, c, pp, ranked);
+    if (!FlickerFetchRankOn()) { return DeckProvider::FetchSearchCandidates(s, c, pp, ranked); }
+    return FetchTopPickOnly(ranked);   // ONE target (the engine's unpruned audit / human play bypass this)
 }
 void FlickerProvider::LandSearchFetchPickOrder(const GameState& s, int c, int count, int to_hand, bool basic_only,
                                                bool share, std::uint16_t st, std::uint16_t st_alt,
                                                std::vector<std::vector<std::string>>& picks) const
 {
-    if (FlickerAlFetch())
-    { AntiLifegainProvider::LandSearchFetchPickOrder(s, c, count, to_hand, basic_only, share, st, st_alt, picks); return; }
-    DeckProvider::LandSearchFetchPickOrder(s, c, count, to_hand, basic_only, share, st, st_alt, picks);
-    // MTG_FLICKER_FETCH_UNTAPPED (candidate rule, DEFAULT OFF): a land that enters tapped adds no pip THIS turn, so it
-    // cannot carry the pip rank's key (1) -- an untapped pick that adds one goes first; otherwise the base order stands.
-    static const bool s_untapped = EnvOn("MTG_FLICKER_FETCH_UNTAPPED");   // DEFAULT OFF
-    if (!heurarm::Flag(heurarm::FLICKER_FETCH_UNTAPPED, s_untapped) || picks.size() < 2) { return; }
-    const FetchPipState pst = ReadFetchPipState(s, c);
-    auto live_gain = [&](const std::vector<std::string>& pick)
-    {
-        for (const std::string& nm : pick)
-        { const CardDefinition* d = CardDatabase::Instance().Lookup(nm); if (d != nullptr && d->params.enters_tapped) { return 0; } }
-        return FetchPipKey(pst, pick).gain;
-    };
-    std::stable_sort(picks.begin(), picks.end(), [&](const std::vector<std::string>& x, const std::vector<std::string>& y)
-                     { return live_gain(x) > live_gain(y); });
+    if (!FlickerFetchRankOn())
+    { DeckProvider::LandSearchFetchPickOrder(s, c, count, to_hand, basic_only, share, st, st_alt, picks); return; }
+    OrderFetchPicksByProvider(*this, s, c, count, st, st_alt, picks);
 }
 int FlickerProvider::LandSearchFetchPickWidth(const GameState& s, int c, int count, int to_hand, bool basic_only,
                                               bool share, std::uint16_t st, std::uint16_t st_alt,
                                               const std::vector<std::vector<std::string>>& picks) const
 {
-    return FlickerAlFetch()
-        ? AntiLifegainProvider::LandSearchFetchPickWidth(s, c, count, to_hand, basic_only, share, st, st_alt, picks)
-        : DeckProvider::LandSearchFetchPickWidth(s, c, count, to_hand, basic_only, share, st, st_alt, picks);
+    if (!FlickerFetchRankOn())
+    { return DeckProvider::LandSearchFetchPickWidth(s, c, count, to_hand, basic_only, share, st, st_alt, picks); }
+    return FetchPicksWidthByProvider(*this, s, c, count, st, st_alt, picks);
 }
-// The pick-list memo key: AntiLifegain declines the memo; DeckProvider's key covers its own order's inputs (and marks
-// the pip-rank arm in bit 22), so an =0 job never reads an entry an AL-ordered job could have stored.
+// The pick-list memo: the ranking reads the hand and the board's untapped mana, which the base key does not hold, so
+// it declines the memo (as AntiLifegain's provider-ranked list did); =0 keeps DeckProvider's key.
 bool FlickerProvider::LandSearchPickOrderKey(const GameState& s, int c, std::uint64_t& key) const
 {
-    if (FlickerAlFetch()) { return AntiLifegainProvider::LandSearchPickOrderKey(s, c, key); }
-    // MTG_FLICKER_FETCH_UNTAPPED reorders by the same pip state the base key holds (with the pip rank on); without the
-    // pip rank its gain bits are not in the key, so decline the memo rather than read an entry the other arm stored.
-    static const bool s_untapped = EnvOn("MTG_FLICKER_FETCH_UNTAPPED");   // DEFAULT OFF
-    if (heurarm::Flag(heurarm::FLICKER_FETCH_UNTAPPED, s_untapped)) { return false; }
+    if (FlickerFetchRankOn()) { return false; }
     return DeckProvider::LandSearchPickOrderKey(s, c, key);
 }
 bool FlickerProvider::FetchLineRankEnabled(const GameState& s) const
-{ return FlickerAlFetch() ? AntiLifegainProvider::FetchLineRankEnabled(s) : DeckProvider::FetchLineRankEnabled(s); }
-bool FlickerProvider::ConsiderFetchHold(const GameState& s, const CardDefinition& f) const
-{ return FlickerAlFetch() ? AntiLifegainProvider::ConsiderFetchHold(s, f) : DeckProvider::ConsiderFetchHold(s, f); }
-std::vector<int> FlickerProvider::CleanupDiscardCandidates(const GameState& s, const std::vector<std::string>* req) const
-{ return FlickerAlDiscard() ? AntiLifegainProvider::CleanupDiscardCandidates(s, req) : DeckProvider::CleanupDiscardCandidates(s, req); }
-bool FlickerProvider::ShouldAttackWith(const GameState& s, const Permanent& p) const
-{ return FlickerAlAttack() ? AntiLifegainProvider::ShouldAttackWith(s, p) : DeckProvider::ShouldAttackWith(s, p); }
-bool FlickerProvider::ClassifiesMainPhases() const
-{ return FlickerAlSplit() ? AntiLifegainProvider::ClassifiesMainPhases() : DeckProvider::ClassifiesMainPhases(); }
-bool FlickerProvider::CondemnsPassedMainPhase() const
-{ return FlickerAlSplit() ? AntiLifegainProvider::CondemnsPassedMainPhase() : DeckProvider::CondemnsPassedMainPhase(); }
-bool FlickerProvider::CondemnsConsideredAtBreakpoint() const
-{ return FlickerAlSplit() ? AntiLifegainProvider::CondemnsConsideredAtBreakpoint() : DeckProvider::CondemnsConsideredAtBreakpoint(); }
-bool FlickerProvider::PhaseFilterRootTurnOnly() const
-{ return FlickerAlSplit() ? AntiLifegainProvider::PhaseFilterRootTurnOnly() : DeckProvider::PhaseFilterRootTurnOnly(); }
-std::optional<DecisionProvider::MainPhase> FlickerProvider::MainPhaseOverride(const GameState& s, const CardDefinition& d) const
-{ return FlickerAlSplit() ? AntiLifegainProvider::MainPhaseOverride(s, d) : DeckProvider::MainPhaseOverride(s, d); }
-double FlickerProvider::NcLandDropTempoBonus(const GameState& s, int c) const
-{ return FlickerAlSplit() ? AntiLifegainProvider::NcLandDropTempoBonus(s, c) : DeckProvider::NcLandDropTempoBonus(s, c); }
+{ return FlickerFetchRankOn() ? false : DeckProvider::FetchLineRankEnabled(s); }
 
 // THE HELD-DROP CAST FOLD (DecisionProvider::HoldLandFoldArmed / HoldLandCastsFoldable; Flicker perf pass 14,
 // 2026-12-21). The perf-14 census of the depth-1 lists inside rollouts: ~9% of every candidate was "play no land; cast
@@ -19611,8 +19769,9 @@ static bool FlickerHoldLandFoldArmed(const GameState& s, std::vector<std::string
         if (c.m_impulse_no_land || c.m_is_staged) { return false; }
         // MTG_FLICKER_HOLD_FETCH_FOLD (CANDIDATE, DEFAULT OFF, USER decision): a FETCH in hand is admitted too. Its
         // twin is "play the fetch; cast X" at the target the land-first family ranked; the held line's later fetch
-        // ranks its targets over the hand without X (AntiLifegainProvider::FetchCandidates reads the hand), so the
-        // two picks can differ -- the one step of the proof below that does not hold for a fetch. Measured, not proven.
+        // ranks its targets over the hand without X and the board after X (FlickerFetchOrder reads both: "need this
+        // turn" and the colour slots), so the two picks can differ -- the one step of the proof below that does not
+        // hold for a fetch. Measured, not proven.
         static const bool s_fetch = EnvOn("MTG_FLICKER_HOLD_FETCH_FOLD");   // DEFAULT OFF
         const bool fetch_ok = heurarm::Flag(heurarm::FLICKER_HOLD_FETCH_FOLD, s_fetch)
             && !d->params.fetch_land_types.empty() && d->hold_board_inert && !d->params.cycling_cost.has_value()
@@ -19684,9 +19843,9 @@ bool FlickerProvider::HoldLandFoldArmed(const GameState& s, std::vector<std::str
 { return FlickerHoldLandFoldArmed(s, hand_lands); }
 bool FlickerProvider::HoldLandCastsFoldable(const GameState& s, const std::vector<Action>& casts) const
 { return FlickerHoldLandCastsFoldable(s, casts); }
-bool FlickerDeckBaseProvider::HoldLandFoldArmed(const GameState& s, std::vector<std::string>& hand_lands) const
+bool FlickerAlBaseProvider::HoldLandFoldArmed(const GameState& s, std::vector<std::string>& hand_lands) const
 { return FlickerHoldLandFoldArmed(s, hand_lands); }
-bool FlickerDeckBaseProvider::HoldLandCastsFoldable(const GameState& s, const std::vector<Action>& casts) const
+bool FlickerAlBaseProvider::HoldLandCastsFoldable(const GameState& s, const std::vector<Action>& casts) const
 { return FlickerHoldLandCastsFoldable(s, casts); }
 
 // ---- HinataProvider ---------------------------------------------------------
@@ -31986,7 +32145,7 @@ namespace
     const BuybackProvider        g_buyback;
     const ShadesProvider         g_shades;
     const FlickerProvider        g_flicker;
-    const FlickerDeckBaseProvider g_flicker_deckbase;   // MTG_FLICKER_AL_BASE=0 (Stage 4a A/B arm)
+    const FlickerAlBaseProvider  g_flicker_albase;     // MTG_FLICKER_AL_BASE=1 (temporary A/B arm)
 }
 
 // Buyback's card names, interned ONCE per site (perf part 3, 2026-12-13): InternedName("literal") interns through the
@@ -38882,12 +39041,12 @@ const DecisionProvider& DetectDecisionProvider(const Decklist& deck)
     // Flicker: FIRST -- its signature is carried by no other deck (see the flag); it must beat `anti` (the fetchlands).
     if (flicker)
     {
-        // MTG_FLICKER_AL_BASE (heurarm FLICKER_AL_BASE, DEFAULT ON = FlickerProvider : AntiLifegainProvider, the base the
-        // deck was measured under): =0 -> FlickerDeckBaseProvider (DeckProvider), the Stage 4a A/B arm. Read under the
-        // job's arm: the batch worker installs it before SetupGame, and the parse-time precomputes swap it in.
-        static const bool s_al_base = EnvOn("MTG_FLICKER_AL_BASE", true);
-        if (heurarm::Flag(heurarm::FLICKER_AL_BASE, s_al_base)) { return g_flicker; }
-        return g_flicker_deckbase;
+        // MTG_FLICKER_AL_BASE (heurarm FLICKER_AL_BASE, DEFAULT OFF = FlickerProvider : DeckProvider, the USER's base):
+        // =1 -> FlickerAlBaseProvider (AntiLifegainProvider), the temporary A/B arm. Read under the job's arm: the batch
+        // worker installs it before SetupGame, and the parse-time precomputes swap it in.
+        static const bool s_al_base = EnvOn("MTG_FLICKER_AL_BASE", false);
+        if (heurarm::Flag(heurarm::FLICKER_AL_BASE, s_al_base)) { return g_flicker_albase; }
+        return g_flicker;
     }
     // Clerics: FIRST -- its signature is carried by no other deck, so the position is free, and it must beat
     // `soldiers` (Glowrider) and `critter` (Voice of the Blessed / Heliod), which the full list sets.

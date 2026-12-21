@@ -442,6 +442,7 @@ add_executable(mtg-test
     test/unit/test_boars_ilharg.cpp
     test/unit/test_boars_i5b.cpp
     test/unit/test_boars_fetch_rank.cpp
+    test/unit/test_flicker_fetch_rank.cpp
     test/unit/test_sea_creatures_mana.cpp
     test/unit/test_sea_combat.cpp
     test/unit/test_sea_sagas.cpp
