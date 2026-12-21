@@ -71,7 +71,9 @@ Cross-card items the integrator must handle:
 
 Pre-existing defects found (not Green Stompy's): Acidic Slime / Shriekmaw choose an own-side
 target without searching it (`ResolveEtbDestroyMandatory`, a no-greedy violation); Slime's
-resolver skips the leave hook.
+resolver skips the leave hook. `--claude-play --validate-line` reports an Aura with NO legal enchant target as
+`legal_not_enumerated` (it checks payability in cast order only): seed 779010 T7, `cast=Rancor` with the only creature
+wearing Lightning Greaves (shroud) -- the engine's menu is right to omit it (sweep targeted game, 2026-12-21).
 
 ### PROVISIONAL deferrals (USER sign-off pending)
 1. Silvos {G} / Thrun {1}{G} regenerate not modelled (no destruction event exists; Krosan
@@ -209,3 +211,37 @@ CDA, so Gigantosaurus, then Primalcrux at its own six pips, then the rest).
   audit's FAIL is pre-existing: Landfall / Selesnya_Lifegain Genesis Wave, Nykthos Paragon). 4-bis: screening the
   budget-0 backstop blocks (d3/d5 x 30001/30101, 20 games, build/scratch/greenstompy/backstop/), then rows in all three
   tiers + `suite_gate.py --cost` (sanity cost ~1.8x Hinata, under the 3x line).
+
+## Claude-play sweep
+- commit: `b6393d51d`
+- seeds: 777000 games: 16
+- flags: 0 unresolved
+- Driver: Claude (Sonnet players, one per game, seed 777000+gi / game index gi, gi 0-15; brief
+  logs/greenstompy/sweep/BRIEF.md; per-game records logs/greenstompy/sweep/results.jsonl). Every engine call went
+  through scripts/box_lane.sh.
+- Win turns: Claude = search on 13 games, Claude 1 earlier (gi2: kept a 1-land, 2 Elf, 2 Sprawl hand the static keep
+  mulliganed -- the keep table's question), 2 later (gi7, gi10: a kept/land-light hand). Sum 89 vs search 88.
+- 3 flags raised, all DISMISSED: Mosswort Bridge's free-play activation listed at power 0 / 4 and after its hidden
+  card was gone (gi7, gi8 x2). Each is a LEGAL blank activation (`{G},{T}` has no activation restriction; the power
+  test and the hidden card matter only at resolution). Human play offers legal blank activations by design (the
+  Scepter precedent; the card's bracket note says so); the search gates on HideawayPlayLive (hidden card present AND
+  total power >= 10 now), so it never branches on them.
+- Oddities checked and dismissed: Arbor Elf's literal untap targets (opponent Forest-typed lands, duplicate Elf plans,
+  a 571-plan menu) are HUMAN-ONLY (CollectActions `HumanPlayActive() && untap_target_land`), the search uses the mana
+  abstraction; gi10's Greaves move was the player's own post-main plan 0 (replayed); gi4's `attached_to` is a card
+  number, not an index.
+- Verified by the players against cards.json: Primalcrux = green devotion (several boards), Forgotten Ancient cast
+  counters and the upkeep divide frame, Mosswort Bridge hideaway + the free play at power 10, Indrik's mandatory ETB
+  (took our own Exploration), Rancor +2, Greaves equip/haste, Hydra doubling, Exploration's extra drop, Utopia
+  Sprawl's colour choice, Wild Growth, Kitchen Finks. NOT reached in the 16: Garruk (any ability), Overwhelming
+  Stampede, Rancor's return -- targeted games follow.
+- TARGETED games (same brief, the player picked the first seed whose opening 7 held the card):
+  * Garruk, seed 778009 gi 9 (search T5; the player held creatures to reach the emblem, won T12): cast at loyalty 4,
+    one ability a turn, +1 x3 (creatures to hand, rest to the bottom; bottom_order asked only with >= 2 non-creatures),
+    -3 in a branch (Gigantosaurus put, sick; menu = green creatures + put nothing), -7 (Garruk binned; the emblem's
+    tutor_etb at each creature cast over every library creature + fail-to-find, resolving before the spell, then a
+    shuffle; an emblem-put Indrik ran its mandatory destroy; a duplicate Thrun met the legend rule). 0 flags.
+    Cosmetic (human-only): bottom_order lists identical Forests separately.
+  * Overwhelming Stampede, seed 779010 gi 10 (T7 = search): X = 10 read off Gigantosaurus, +10/+10 and trample,
+    20 damage. 0 flags. Rancor's return was not reached (its unit tests cover it); Rancor was correctly absent from the
+    T7 menu (only creature under Greaves' shroud).
