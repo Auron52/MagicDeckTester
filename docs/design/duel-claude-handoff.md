@@ -607,3 +607,9 @@ from the primary checkout only.
 **#10 update 12:50 UTC:** fetch-defer A/B in a long tail (4/24 busy). WP-C1 A/B relaunched BESIDE it (no locks, 20 threads,
 RSS cap 12 GB): `wpc1/ab/run_ab_beside.sh`, PID 1199635, marker wpc1/ab/batch.DONE (waiter b1lzqg3nn). Any NEXT big job must
 wait for BOTH fetch-defer/ab/batch.DONE and wpc1/ab/batch.DONE (WP-C1 holds no lock).
+
+**#10 update 13:20 UTC:** DUEL-FETCH EE A/B DONE: 100/100 deals byte-identical (EE 32/32, CPU 0.997x) -- inert BY
+CONSTRUCTION on EE (its fetch fan is already searched under pressure / most-colours otherwise; the lever only reaches Five
+Colour's width-1 FetchCandidates). Five Colour A/B queued: `fetch-defer/run_ab5c.sh` PID 1204221 (waits for
+wpc1/ab/batch.DONE, then both locks; marker fetch-defer/ab5c/batch.DONE; waiter runs `compare.py .../ab5c`; arm/opp names
+are the same, "EE" in its output means side A = Five Colour). USER Q (DUEL-FETCH default) waits for this.
