@@ -2261,7 +2261,7 @@ BOTTOM TRIALS (each a full searched game; perf 12: 79.5%), real games ~1.2x Hina
 cost is main-phase plan width in the depth-1 lists inside rollouts (base plans 88.6% of rnest-1 units): a land choice
 x a cast subset. What is left of that width after this pass, from the same dump: "a land + casts that draw nothing"
 (35.5%) -- real choices (which land; which subset, and holding creatures for a Panharmonicon not yet out is a real
-line); land-only (9.1%) and the idle pass (7.1%), both kept by rule; the drawing-cast families (~21%) whose held drop
+line); land-only (9.1%, one per land: a real option) and the idle pass (7.1%, kept by rule); the drawing-cast families (~21%) whose held drop
 CAN take a drawn land. Two further folds were checked and NOT built:
 * **"Land first + a drawing cast" dominated by its no-land twin** (8.0% + 1.4% of plans): NOT SOUND. The twin pays the
   drawing cast without the land, so the payer taps a land that the land-first line would have kept untapped (Wall of
