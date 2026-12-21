@@ -5209,6 +5209,12 @@ public:
     // power runs first, so the condition reads it. The free card's own follow-ups (an equip onto a free creature, a land
     // drop after a free Exploration) are the site-9 continuation's. Order only. PROVISIONAL.
     int ActivationOrderRankForAction(const GameState& s, const CardDefinition& d, const Action& a) const override;
+    // Utopia Sprawl's colour (the ETB choice axis): GREEN ONLY, a SOUND fold (default ON, no flag). Every coloured pip
+    // in the 60 is {G} or a {G/W} hybrid (Kitchen Finks), and Mosswort Bridge's play cost is {G}, so a green mana pays
+    // everything any other colour's mana can pay: green weakly dominates, nothing is unfindable at any budget. The
+    // proof is re-checked at runtime over the controller's cards in every zone (GreenStompyListSpendsNonGreen); a
+    // broken proof (a screening arm) returns the full fan. MTG_UNPRUNE=etbcolor opens it too. Human play never asks.
+    std::vector<int> EtbChoiceCandidates(const GameState& s, int controller, const CardDefinition& def) const override;
 };
 
 class CycloneProvider : public DeckProvider

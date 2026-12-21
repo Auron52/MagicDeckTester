@@ -66537,6 +66537,71 @@ const char* HydrasProvider::CastOrderTierName(int rank) const
 }
 
 // ---- GreenStompyProvider (DecisionProviders.h) ------------------------------------------------------------------------
+// The green-only Sprawl fold's PROOF (GreenStompyProvider::EtbChoiceCandidates). A Sprawl mana of colour C beats a
+// green one only if some cost the list can pay has a C pip that green cannot pay. So the proof breaks on: a flat
+// non-green pip that is not a hybrid whose other half is green (ManaCost bakes a hybrid's FIRST colour into the flat
+// ints -- Kitchen Finks' {G/W} reads green=2, white=0, and a {W/G} would read white=1 with a (W,G) pair); a phyrexian
+// pip of a non-green colour; a twobrid ({2/C}) of a non-green colour (C pays it with one mana where green needs two).
+// Scanned: each nonland card's mana cost, and every card's hideaway play cost (Mosswort Bridge's {G}). Not scanned:
+// other activation costs (Thrun's regeneration is not modelled; Lightning Greaves' equip is free; Garruk's are
+// loyalty) -- extend this if the list gains a coloured activation. Hand, library (RawAt: a composition scan, not a
+// library read), graveyard, exile, battlefield -- the Hydras / Sea Creatures shape.
+static bool GreenStompyCostNeedsNonGreen(const ManaCost& m)
+{
+    const int g = static_cast<int>(Color::Green);
+    const int flat[5] = { m.white, m.blue, m.black, m.red, m.green };
+    for (int ci = 0; ci < 5; ++ci)
+    {
+        if (ci == g) { continue; }
+        int green_hybrids = 0;
+        for (int h = 0; h < m.hybrid_count && h < 6; ++h)
+        {
+            const int first = m.hybrid_pair[h] >> 4, second = m.hybrid_pair[h] & 0xF;
+            if (first == ci && second == g) { ++green_hybrids; }
+        }
+        if (flat[ci] > green_hybrids) { return true; }
+    }
+    for (int i = 0; i < m.phyrexian_count && i < 2; ++i) { if (m.phyrexian_color[i] != g) { return true; } }
+    for (int i = 0; i < m.twobrid_count && i < 3; ++i) { if (m.twobrid_color[i] != g) { return true; } }
+    return false;
+}
+
+static bool GreenStompyListSpendsNonGreen(const GameState& s, int controller)
+{
+    auto breaks = [](const CardDefinition* d)
+    {
+        if (d == nullptr) { return false; }
+        if (d->params.hideaway_play_cost.has_value() && GreenStompyCostNeedsNonGreen(*d->params.hideaway_play_cost))
+        { return true; }
+        return !d->card.IsLand() && GreenStompyCostNeedsNonGreen(d->card.m_mana_cost);
+    };
+    const Player& me = s.players[static_cast<std::size_t>(controller)];
+    for (const std::vector<Card>* zone : { &me.hand, &me.graveyard, &s.exile })
+    {
+        for (const Card& c : *zone) { if (breaks(CardDatabase::Instance().LookupCached(c))) { return true; } }
+    }
+    for (std::size_t i = 0; i < me.library.size(); ++i)
+    { if (breaks(CardDatabase::Instance().LookupCached(me.library.RawAt(i)))) { return true; } }
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != controller || p.def_absent) { continue; }
+        if (breaks(CardDatabase::Instance().LookupCached(p.card))) { return true; }
+    }
+    return false;
+}
+
+std::vector<int> GreenStompyProvider::EtbChoiceCandidates(const GameState& s, int controller,
+                                                          const CardDefinition& def) const
+{
+    std::vector<int> out = DecisionProvider::EtbChoiceCandidates(s, controller, def);
+    if (!(def.params.is_land_aura && def.params.etb_choose_color)) { return out; }
+    if (DecisionUnpruned(UnprunedGate::EtbColor)) { return out; }   // the standing audit: every colour
+    const int green = static_cast<int>(Color::Green) + 1;
+    if (std::find(out.begin(), out.end(), green) == out.end()) { return out; }
+    if (GreenStompyListSpendsNonGreen(s, controller)) { return out; }   // the proof broke (a screening arm)
+    return { green };
+}
+
 int GreenStompyProvider::CastOrderRank(const GameState& s, const CardDefinition& def) const
 {
     // Overwhelming Stampede after every creature and Aura of the same main (see the declaration). Param-gated.

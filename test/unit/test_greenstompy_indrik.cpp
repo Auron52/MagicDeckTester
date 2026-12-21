@@ -511,3 +511,39 @@ TEST_CASE("Indrik Stomphowler: with Indrik castable the search still offers doin
     REQUIRE_FALSE(idle.empty());
     CHECK(idle[0].actions.empty());
 }
+
+// GreenStompyProvider::EtbChoiceCandidates: Utopia Sprawl's colour is folded to GREEN (a sound dominance fold: every
+// coloured pip the list can pay is {G} or a green hybrid, and Mosswort Bridge's play cost is {G}). The proof is
+// re-checked over every zone: a card with a pip green cannot pay (Swords to Plowshares' {W}) restores the full fan.
+TEST_CASE("GreenStompyProvider: Utopia Sprawl folds to green while every pip in the list is green-payable")
+{
+    const GreenStompyProvider prov;
+    const CardDefinition& sprawl = IDef("Utopia Sprawl");
+    const int green = static_cast<int>(Color::Green) + 1;
+    GameState s = IBase();
+    s.players[0].library.push_back(ICard("Kitchen Finks", 301));        // {1}{G/W}{G/W}: hybrid, green pays it
+    s.players[0].hand.push_back(ICard("Mosswort Bridge", 302));         // hideaway play cost {G}
+    s.players[0].hand.push_back(ICard("Slippery Bogle", 303));          // {G/U}: green pays it
+    const std::vector<int> all = prov.DeckProvider::EtbChoiceCandidates(s, 0, sprawl);
+    REQUIRE(all.size() == 5);
+    CHECK(prov.EtbChoiceCandidates(s, 0, sprawl) == std::vector<int>{ green });
+
+    // Wild Growth chooses no colour: untouched.
+    CHECK(prov.EtbChoiceCandidates(s, 0, IDef("Wild Growth"))
+          == prov.DeckProvider::EtbChoiceCandidates(s, 0, IDef("Wild Growth")));
+
+    // A {W} card anywhere (library / graveyard / battlefield) breaks the proof: the full fan comes back.
+    GameState lib = s;
+    lib.players[0].library.push_back(ICard("Swords to Plowshares", 304));
+    CHECK(prov.EtbChoiceCandidates(lib, 0, sprawl) == all);
+    GameState yard = s;
+    yard.players[0].graveyard.push_back(ICard("Swords to Plowshares", 305));
+    CHECK(prov.EtbChoiceCandidates(yard, 0, sprawl) == all);
+    GameState bf = s;
+    IPut(bf, "Venerable Knight", 306);
+    CHECK(prov.EtbChoiceCandidates(bf, 0, sprawl) == all);
+    // The OPPONENT's white card does not: only our own costs are paid with our Sprawl.
+    GameState opp = s;
+    IPut(opp, "Venerable Knight", 307, /*controller=*/1);
+    CHECK(prov.EtbChoiceCandidates(opp, 0, sprawl) == std::vector<int>{ green });
+}
