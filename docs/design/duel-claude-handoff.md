@@ -690,3 +690,9 @@ recommends draft on intent). T1-pass check in flight: switch 06668e87f MTG_EE_DR
 1282825 waits on box build 1282609, then job -> castorder/pg/pg.DONE (waiter armed) -> FRESH agent from castorder-handoff
 "HANDOFF 2026-12-21 (agent 3 … T1-PASS CHECK IN FLIGHT)". Note: generic arm also passes T1 with castable ramp 16x (draft 21x).
 Lane: cleared 6 orphan flock waiters from killed wrappers; WP-C2 lane build at -j2 is the lane bottleneck.
+
+**#10 update 19:40 UTC:** NC redraw fix VALIDATED (rc/l2: units 4815/4815; redraw-off identity matches; S1ALL__006 =
+unchanged; S1ALLC__006 (redraw + cycle lever) flips to Cyclone win r14). Combined A/B queued+running on the locks:
+`wpc1/ab3/run.sh` PID 1287336 (400 jobs on mtg.c1d, 18 threads; Cyclone 40 deals x R0OFF/SOFF/SALL/SALLC; Stompy/Merfolk/
+Burn 40 deals x RD0/RD1); marker ab3/batch.DONE; report `python3 wpc1/ab3/compare.py` (waiter armed). USER Qs after:
+MTG_DUEL_DELUGE_CYCLE default + the 3 Deluge levers; redraw is a completeness fix (default ON by rule; report effect).
