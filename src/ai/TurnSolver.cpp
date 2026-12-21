@@ -70803,6 +70803,7 @@ bool TurnSolver::HumanLandShockPay(const GameState& state, const Plan& plan, boo
 // (SimulateLandPlay). A drop already used this turn plays nothing. Quiet: no reveal log, no chooser.
 static GameState WithPlanLandDrop(const GameState& state, const TurnSolver::Plan& plan, std::string* karoo_out)
 {
+    const ApplyLogScope _apply_log_quiet(nullptr);   // ONE-APPLIER LOG: a scratch probe, not the applied line
     GameState base = state;
     const Player& ap = base.ActivePlayer();
     if (ap.lands_played_this_turn >= ap.LandDropsAvailable()) { return base; }
@@ -76380,6 +76381,7 @@ bool TurnSolver::DropOpenLandEnablesCast(const GameState& state, const std::stri
         tried.push_back(nm);
         if (!LandUsableOnEntry(state, *ld)) { continue; }   // adds nothing this turn (an Amulet untaps it)
         GameState scratch = state;
+        const ApplyLogScope _apply_log_quiet(nullptr);   // ONE-APPLIER LOG: a scratch probe, not the applied line
         if (!PlayLandByName(scratch, nm)) { continue; }
         for (const Card& h : scratch.ActivePlayer().hand)
         {
@@ -76401,6 +76403,7 @@ bool TurnSolver::CostPayableWithLand(const GameState& state, const std::string& 
     const Player& ap = state.ActivePlayer();
     if (ap.lands_played_this_turn >= ap.LandDropsAvailable()) { return false; }
     GameState scratch = state;
+    const ApplyLogScope _apply_log_quiet(nullptr);   // ONE-APPLIER LOG: a scratch probe, not the applied line
     if (!PlayLandByName(scratch, land)) { return false; }
     return TapForCostDirect(scratch, cost, for_creature);
 }
@@ -84507,6 +84510,9 @@ struct ApplyResolveDrawLog
         if (!armed || g_apply_logger == nullptr) { return; }
         for (const Card& c : state.ActivePlayer().hand)
         {
+            // A STAGED card (Light Up the Stage's exile, held in this world's hand with m_is_staged) is not in the
+            // executor's hand at all, so its hand-diff never logs it.
+            if (c.m_is_staged) { continue; }
             if (std::find(before.begin(), before.end(), c.m_number) == before.end())
             { g_apply_logger->LogDraw(c.m_number, c.m_name); }
         }
@@ -84641,6 +84647,11 @@ static std::vector<GameLogger::TargetDesc> ApplyLogCastTargets(const GameState& 
     }
     return out;
 }
+
+// ONE-APPLIER LOG: the mana text of the NEXT committed cast when it is a walk's free cast (Unpredictable Cyclone:
+// AIEngine::PerformDigFull logs "free (<replacer>)" with no X and no targets). Set by cyclone_replaced_draw around
+// its apply_one, only while g_apply_logger is bound; consumed by the cast's log line.
+static thread_local std::string g_apply_log_free_label;
 
 // AIEngine::CastSpellFromHand's CAST_SPELL line (and the graveyard cast's, AIEngine::TakeTurn's flashback/retrace
 // site). `paid` is the applier's effective cost at the point the executor snapshots x_effective; the executor clears
@@ -87972,6 +87983,23 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
                 break;
             }
         }
+        // ONE-APPLIER LOG (g_apply_logger, null in search): the executor's CastSpellFromHand CAST_SPELL line, here at
+        // the same point (paid, BEFORE the additional sacrifice / emerge / pitch costs, the cast triggers and the resolution).
+        // A walk / reveal FREE cast (cascade_hit_free: cascade, ripple, shuffle-reveal, exile-until-nonland) logs no
+        // CAST_SPELL line: the executor puts it on the stack through EffectHandler::PushFreeCast, which logs only the
+        // REVEAL both worlds emit. The one exception is Unpredictable Cyclone's walk (PerformDigFull logs it, as
+        // "free (<replacer>)"): cyclone_replaced_draw sets g_apply_log_free_label for it.
+        if (g_apply_logger != nullptr && !g_apply_log_free_label.empty())
+        {
+            g_apply_logger->LogCastSpell(cast_number, physical_cast_card.m_name.str(), g_apply_log_free_label);
+            g_apply_log_free_label.clear();
+        }
+        else if (g_apply_logger != nullptr && !cascade_hit_free)
+        {
+            ApplyLogCast(state, def, cast_number, physical_cast_card.m_name.str(), log_paid_cost, chosen_x, alt_lifegain,
+                         from_graveyard, riders, enchant_target, tutor_target,
+                         def.params.damage_equals_top_mv ? &soulfire_targets : nullptr, mana_waived);
+        }
         // "As an additional cost to cast this spell, sacrifice a creature" -- the GENERIC route
         // (sac_additional_creature: Diabolic Intent, Culling the Weak). Paid here, at CAST, with the
         // mana (CR 601.2h), for EVERY resolution shape -- a to-hand tutor and a ritual alike. This is
@@ -88015,14 +88043,6 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
         // copies stay in hand, not cast), a cascade free-cast IS its own spell, and each nested
         // draw-breakpoint cast is its own apply_one so it self-counts. Read only by Dragonstorm's
         // resolution (below) + no BuildSimKey fold -> byte-identical for every non-storm deck.
-        // ONE-APPLIER LOG (g_apply_logger, null in search): the executor's CastSpellFromHand CAST_SPELL line, here at
-        // the same point (paid, committed to the stack, before the cast triggers and the resolution).
-        if (g_apply_logger != nullptr)
-        {
-            ApplyLogCast(state, def, cast_number, physical_cast_card.m_name.str(), log_paid_cost, chosen_x, alt_lifegain,
-                         from_graveyard, riders, enchant_target, tutor_target,
-                         def.params.damage_equals_top_mv ? &soulfire_targets : nullptr, mana_waived);
-        }
         _sba.committed = true;   // committed to the stack: the executor resolves it, then runs its SBA
         // A RIPPLE cast (rip_precast) was counted at its cast by the ripple handler -- PushFreeCast's
         // bookkeeping, the executor twin -- so none of this block runs again for it.
@@ -88786,9 +88806,30 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
             // the can't-be-countered shape, and its cantrip breakpoint opens at the end of this cast (or
             // X's own, when X is itself a plain cantrip). Shared body with the executor.
             Card a_card;
+            Card b_log_card;   // ONE-APPLIER LOG only
             const std::size_t before_draw =
                 CastAndResolveRemandChain(state, state.active_player_index, *remand_chain_def, *remand_def,
-                                          !is_pre_combat, &a_card, nullptr);
+                                          !is_pre_combat, &a_card, g_apply_logger != nullptr ? &b_log_card : nullptr);
+            // ONE-APPLIER LOG: the executor's two Remand cast lines (CastSpellFromHand's paid rider, or PerformDigFull's
+            // free walk cast's take-and-Remand-on-Remand), then the draw(s).
+            if (g_apply_logger != nullptr)
+            {
+                std::string b_cost = EffectiveSpellCost(*remand_def, state, 1).ToString();
+                if (!riders.free_remand)
+                {
+                    ManaCost rc;
+                    AddRemandRiderCost(rc, state, remand_def->card.m_name.str(), CounterTargetManaValue(def, chosen_x),
+                                       tutor_target == "buyback:counter");
+                    b_cost = rc.ToString();
+                }
+                g_apply_logger->LogCastSpell(a_card.m_number, a_card.m_name.str(),
+                                             EffectiveSpellCost(*remand_chain_def, state, 1).ToString() + " (target: "
+                                             + def.card.m_name.str() + ")");
+                g_apply_logger->LogCastSpell(b_log_card.m_number, b_log_card.m_name.str(),
+                                             b_cost + " (target: " + a_card.m_name.str() + ", countered to hand)");
+                for (std::size_t hi = before_draw; hi < ap.hand.size(); ++hi)
+                { g_apply_logger->LogDraw(ap.hand[hi].m_number, ap.hand[hi].m_name); }
+            }
             if (g_play_draw_sink)
             {
                 for (std::size_t hi = before_draw; hi < ap.hand.size(); ++hi)
@@ -88804,10 +88845,34 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
         }
         else if (remand_def != nullptr)
         {
+            Card r_log_card;   // ONE-APPLIER LOG only
             const std::size_t before_draw =
                 CastAndResolveRemand(state, state.active_player_index, *remand_def, !is_pre_combat,
-                                     remand_countered, remand_x_card, nullptr,
+                                     remand_countered, remand_x_card, g_apply_logger != nullptr ? &r_log_card : nullptr,
                                      CounterTargetManaValue(def, chosen_x), tutor_target == "buyback:counter");
+            // ONE-APPLIER LOG: the executor's Remand cast line (its target in the cost text) and its draw(s).
+            if (g_apply_logger != nullptr)
+            {
+                std::string txt;
+                if (riders.free_remand)   // PerformDigFull's take-and-Remand
+                {
+                    txt = EffectiveSpellCost(*remand_def, state, 1).ToString() + " (target: " + def.card.m_name.str()
+                        + (remand_countered ? ", countered to hand)" : ", can't be countered)");
+                }
+                else                      // CastSpellFromHand's paid rider
+                {
+                    ManaCost rc;
+                    AddRemandRiderCost(rc, state, remand_def->card.m_name.str(), CounterTargetManaValue(def, chosen_x),
+                                       tutor_target == "buyback:counter");
+                    txt = rc.ToString() + " (target: " + def.card.m_name.str()
+                        + (remand_countered ? (remand_def->params.counters_target_spell_to_graveyard
+                                                   ? ", countered to graveyard)" : ", countered to hand)")
+                                            : ", can't be countered)");
+                }
+                g_apply_logger->LogCastSpell(r_log_card.m_number, r_log_card.m_name.str(), txt);
+                for (std::size_t hi = before_draw; hi < ap.hand.size(); ++hi)
+                { g_apply_logger->LogDraw(ap.hand[hi].m_number, ap.hand[hi].m_name); }
+            }
             if (g_play_draw_sink)   // human-play draw reporting (nulled by RevealLogPause in search)
             {
                 for (std::size_t hi = before_draw; hi < ap.hand.size(); ++hi)
@@ -88926,12 +88991,14 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
                 std::vector<std::pair<int, InternedName>> actual_draws;
                 const DrawBatchResult draws = DrawIntoHandDetailed(
                     state, state.active_player_index, def.params.cast_draw,
-                    HandEntryReason::Draw, g_play_draw_sink ? &actual_draws : nullptr);
+                    HandEntryReason::Draw, (g_play_draw_sink || g_apply_logger) ? &actual_draws : nullptr);
                 ap.cards_drawn_this_turn += draws.drawn;
                 if (draws.satisfied < def.params.cast_draw) { state.player_lost_on_draw = true; }
                 if (g_play_draw_sink)
                 { for (const auto& draw : actual_draws)
                   { g_play_draw_sink->push_back({ state.turn_number, draw.second.str() }); } }
+                if (g_apply_logger != nullptr)   // ONE-APPLIER LOG: EffectHandler's cast_draw DRAW lines
+                { for (const auto& draw : actual_draws) { g_apply_logger->LogDraw(draw.first, draw.second); } }
                 ResolvePutBackFromHand(state, state.active_player_index, 1,
                                        def.card.m_name.str(), true, &dmg);
             }
@@ -89249,7 +89316,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
                 std::vector<std::pair<int, InternedName>> actual_draws;
                 const DrawBatchResult draws = DrawIntoHandDetailed(
                     state, state.active_player_index, def.params.cast_draw,
-                    HandEntryReason::Draw, g_play_draw_sink ? &actual_draws : nullptr);
+                    HandEntryReason::Draw, (g_play_draw_sink || g_apply_logger) ? &actual_draws : nullptr);
                 ap.cards_drawn_this_turn += draws.drawn;
                 if (draws.satisfied < def.params.cast_draw) { state.player_lost_on_draw = true; }
                 // Human-play accurate draw reporting (nulled by RevealLogPause during search).
@@ -89258,6 +89325,8 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
                     for (const auto& draw : actual_draws)
                     { g_play_draw_sink->push_back({ state.turn_number, draw.second.str() }); }
                 }
+                if (g_apply_logger != nullptr)   // ONE-APPLIER LOG: EffectHandler's cast_draw DRAW lines
+                { for (const auto& draw : actual_draws) { g_apply_logger->LogDraw(draw.first, draw.second); } }
             }
             if (def.params.fiery_gambit)
             { ResolveFieryGambitRiders(state, state.active_player_index, fiery_wins); }
@@ -89765,6 +89834,10 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
         else if (def.tmpl == CardTemplate::DrawUntilNonland)
         {
             // Draw cards from the top until a nonland is found (inclusive) into hand.
+            // ONE-APPLIER LOG (step 1): the executor's resolver (EffectHandler's DrawUntilNonland) emits ONE
+            // reveal of every card, all kept; mirrored only while g_apply_logger is bound.
+            std::vector<int>         th_nums;
+            std::vector<std::string> th_names;
             while (!ap.library.empty())
             {
                 Card c = ap.library.DrawTop();
@@ -89772,10 +89845,13 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
                 bool is_land = cdef ? cdef->card.IsLand() : c.IsLand();
                 // Human-play accurate draw reporting (nulled by RevealLogPause during search).
                 if (g_play_draw_sink) { g_play_draw_sink->push_back({ state.turn_number, c.m_name.str() }); }
+                if (g_apply_logger != nullptr) { th_nums.push_back(c.m_number); th_names.push_back(c.m_name.str()); }
                 EnterHand(state, state.active_player_index, std::move(c),
                           HandEntryReason::Reveal);
                 if (!is_land) { break; }
             }
+            if (g_apply_logger != nullptr && !th_nums.empty())
+            { EmitReveal(state.turn_number, def.card.m_name.str(), th_nums, th_names, th_nums, std::vector<int>{}); }
             // Draw breakpoint: play a DEFERRED land now that the draw is seen, then re-solve
             // so new castables are played with remaining mana. The flood-keep land play (part
             // B) plays a drawn Reliquary Tower as the open land drop so a flooded draw is KEPT
@@ -91283,8 +91359,10 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
         cascade_free         = true;   // free cast (one-shot, consumed by the recursion)
         suppress_cast_record = true;   // R2: the DigDraw record replays this cast
         if (nest != nullptr) { bp_sink_push(nest); }
+        if (g_apply_logger != nullptr) { g_apply_log_free_label = "free (" + rep->card.m_name.str() + ")"; }
         apply_one(hname, false, false, 0, false, 0, std::string{}, 0, 0, -1, -1, 0,
                   std::string{}, 0, false, -1, 0, 0, 0, false, false, false);
+        g_apply_log_free_label.clear();   // a cast that never committed leaves no label behind
         if (nest != nullptr) { bp_sink_pop(); }
         return true;
     };
@@ -91334,6 +91412,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
         ++cycle_chain_depth;
         apd_dug = true;
         PayCyclingLife(state, me, *sd);
+        if (g_apply_logger != nullptr) { g_apply_logger->LogDiscard(it->m_number, it->m_name); }   // PerformDigFull's
         {   // THE SHARED DISCARD HOOK -- lockstep with the executor's D1 site.
             std::vector<MadnessPending> mq;
             const CycleDiscardScope _cds;
@@ -91377,6 +91456,9 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
             const DrawAttemptResult draw = AttemptDrawIntoHand(state, me, HandEntryReason::Draw);
             if (!draw.satisfied) { state.player_lost_on_draw = true; }
             ap.cards_drawn_this_turn += draw.drawn_count;
+            if (g_apply_logger != nullptr && draw.satisfied)   // PerformDigFull's DRAW line(s)
+            { ForEachActualDraw(draw, [&](int number, const InternedName& name, bool)
+                { g_apply_logger->LogDraw(number, name); }); }
             if (state.deck_has_draw_ping) { ResolveDrawTriggers(state); }
             ResolvePendingMiracle(state, g_apply_logger);
         }
@@ -93047,7 +93129,13 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
                 AlchemistComboRouteNoteApplyContext(other);
                 AlchemistComboRouteNoteApplyOrigin(a.sac_source_id);
             }
-            const int combo_r = ComboRouteApplyFor(state, state.active_player_index);
+            int combo_r = 0;
+            {
+                // ONE-APPLIER LOG: the route is ONE "Combo Off" line, as the executor logs it; the casts and
+                // activations the route applies inside are not the executor's log events.
+                const ApplyLogScope _route_quiet(nullptr);
+                combo_r = ComboRouteApplyFor(state, state.active_player_index);
+            }
             AlchemistComboRouteNoteApplyContext(0);
             if (g_apply_logger != nullptr)
             {
@@ -95134,6 +95222,8 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
                     state.battlefield[idx].tapped = false;
                     break;
                 }
+                // ONE-APPLIER LOG (null in search): AIEngine::PerformDigFull logs the sacrificed source as a DISCARD.
+                if (g_apply_logger != nullptr) { g_apply_logger->LogDiscard(src_num, src); }
                 // RE-FOUND after the payment: a payment that cracks a Treasure (or eats a body) ERASES a permanent,
                 // so an index taken before it can point past the source -- Pirates s30049175 T4 sacrificed Daring
                 // Buccaneer and left the tapped Fiery Islet in play (Treasure #34 sat ahead of the Islet).
@@ -95158,6 +95248,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
                     [&src](const Card& c) { return c.m_name == src; });
                 if (it == ap.hand.end()) { break; }
                 PayCyclingLife(state, state.active_player_index, *sd);
+                if (g_apply_logger != nullptr) { g_apply_logger->LogDiscard(it->m_number, it->m_name); }   // PerformDigFull's
                 {   // THE SHARED DISCARD HOOK (Vampires A1) -- lockstep with the executor's D1 site.
                     std::vector<MadnessPending> mq;
                     const CycleDiscardScope _cds;   // the cycle fires Curator's trigger itself (below)
@@ -95208,6 +95299,9 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
                                                                 HandEntryReason::Draw);
             if (!draw.satisfied) { state.player_lost_on_draw = true; break; }
             ap.cards_drawn_this_turn += draw.drawn_count;
+            if (g_apply_logger != nullptr)   // PerformDigFull's DRAW line(s)
+            { ForEachActualDraw(draw, [&](int number, const InternedName& name, bool)
+                { g_apply_logger->LogDraw(number, name); }); }
             drew_land = false;
             ForEachActualDraw(draw, [&](int number, const InternedName& name, bool is_land)
             {
@@ -95466,6 +95560,8 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
                     life_losses.push_back(lost);
                     if (lost > 0) { state.opponent_lost_life_this_turn = true; }
                     state.MarkPlayerDealtDamage(opp_idx, rate);
+                    // ONE-APPLIER LOG (step 1): the executor's DoActivateLandsEdge logs one ATTACK per pitched land.
+                    if (g_apply_logger != nullptr) { g_apply_logger->LogAttack(rate, state.players[opp_idx].life); }
                     ++fired;
                 }
                 else { keep.push_back(std::move(c)); }
@@ -114191,6 +114287,7 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                     if (axis_postland && land_before_casts)
                     {
                         GameState ls = state;
+                        const ApplyLogScope _apply_log_quiet(nullptr);   // ONE-APPLIER LOG: a scratch probe, not the applied line
                         PlayLandByName(ls, p.land_to_play, p.fetch_target, true, p.land_face, -1,
                                        p.land_from_top, p.land_exile_number);
                         cands = RankedTutorCandidates(ResolveProvider(ls), ls, ls.active_player_index,
@@ -119102,6 +119199,7 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                     if (it == land_pool.end())
                     {
                         GameState ls = state;
+                        const ApplyLogScope _apply_log_quiet(nullptr);   // ONE-APPLIER LOG: a scratch probe, not the applied line
                         PlayLandByName(ls, p.land_to_play, p.fetch_target, true, p.land_face, -1, p.land_from_top);
                         it = land_pool.emplace(std::move(key), AvailableManaPool(ls).Total()).first;
                     }
@@ -124818,6 +124916,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansWithLandUncachedBody(const Ga
     {
         PROF_INC(gamestate_copies);
         GameState copy = state;
+        const ApplyLogScope _apply_log_quiet(nullptr);   // ONE-APPLIER LOG: a scratch probe, not the applied line
         if (float_old_city) { SetLegendKeepNow(copy, kLegendKeepNewFloatCity); }
         if (!land_name.empty()
             && !PlayLandByName(copy, land_name, fetch_target, true, land_face, entry_pin, from_top, exile_number)) { return; }

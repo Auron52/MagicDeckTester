@@ -94,6 +94,8 @@ def main():
     clsdeck = collections.defaultdict(collections.Counter)
     ex = {}
     typecount = collections.Counter()
+    finecount = collections.Counter()
+    finedeck = collections.defaultdict(collections.Counter)
     for ln in open(path, errors='replace'):
         if not ln.startswith('{'):
             continue
@@ -116,6 +118,8 @@ def main():
         k, notes = classify(split(r.get('log_exec', '')), split(r.get('log_apply', '')), fine)
         for lab in k:
             typecount[(c, lab.split(' [')[0])] += 1
+            finecount[(c, lab)] += 1
+            finedeck[(c, lab)][d] += 1
         cls[(c,) + k] += 1
         clsdeck[(c,) + k][d] += 1
         lst = ex.setdefault((c,) + k, [])
@@ -135,8 +139,16 @@ def main():
     print('\n== label counts (phase-level; a phase can carry several labels)')
     for (c, lab), v in sorted(typecount.items(), key=lambda kv: (kv[0][0], -kv[1])):
         print(f"{v:7d}  [{c}] {lab}")
-    print('\n== classes among fingerprint-equal phases with a log difference')
-    for k, v in sorted(cls.items(), key=lambda kv: (kv[0][0], -kv[1]))[:400]:
+    print('\n== top labels per source (phase-level; the unit a fix removes)')
+    for c in ('srch', 'd0'):
+        for (cc, lab), v in sorted(((k, v) for k, v in finecount.items() if k[0] == c), key=lambda kv: -kv[1])[:60]:
+            print(f"{v:7d}  [{c}] {lab[:110]}   decks: " + ', '.join(f'{d}={n}' for d, n in finedeck[(c, lab)].most_common(4)))
+    print('\n== classes among fingerprint-equal phases with a log difference (top 150 per source)')
+    shown = collections.Counter()
+    for k, v in sorted(cls.items(), key=lambda kv: (kv[0][0] != 'srch', -kv[1])):
+        shown[k[0]] += 1
+        if shown[k[0]] > 150:
+            continue
         print(f"{v:7d}  [{k[0]}] {' + '.join(k[1:])}   decks: " + ', '.join(f'{d}={n}' for d, n in clsdeck[k].most_common(5)))
         for r, notes in ex[k]:
             print(f"          e.g. {r['job']} gi={r['gi']} T{r['turn']} {r['phase']} src={r['src']}")
