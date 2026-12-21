@@ -162,7 +162,8 @@ TEST_CASE("Duel WP-C2: Unpredictable Cyclone -- an end-step cycle walks to Emrak
     own.players[0].library.push_back(Real("Island", 30));
     own.players[0].library.push_back(Real("Emrakul, the Aeons Torn", 31));
     own.players[0].library.push_back(Real("Island", 32));
-    const Option* o = Labelled(MenuAt(X, own, Window::EndStep), "cycle Street Wraith");
+    const std::vector<Option> menu = MenuAt(X, own, Window::EndStep);
+    const Option* o = Labelled(menu, "cycle Street Wraith");
     REQUIRE(o != nullptr);
     GameState g = own;
     o->pay(g);   // no chooser: the provider's default
@@ -220,7 +221,8 @@ TEST_CASE("Duel WP-C2: Brainstorm at the end step -- draw three, put two back; t
     for (int i = 0; i < 5; ++i) { own.players[0].library.push_back(Real(i % 2 == 0 ? "Island" : "Street Wraith", 30 + i)); }
     CHECK((opresp::Windows(own) & WindowBit(Window::EndStep)) != 0u);
     CHECK(Labelled(MenuAt(X, own, Window::AfterAttackers), "Brainstorm") == nullptr);
-    const Option* o = Labelled(MenuAt(X, own, Window::EndStep), "Brainstorm");
+    const std::vector<Option> menu = MenuAt(X, own, Window::EndStep);
+    const Option* o = Labelled(menu, "Brainstorm");
     REQUIRE(o != nullptr);
     CHECK(o->spell_def != nullptr);   // a spell: the active side's counters may answer it
     GameState x2 = X;
@@ -252,7 +254,8 @@ TEST_CASE("Duel WP-C2: Long-Term Plans at the end step -- the chooser's card goe
     own.players[0].library.push_back(Real("Emrakul, the Aeons Torn", 31));
     own.players[0].library.push_back(Real("Street Wraith", 32));
     own.players[0].library.push_back(Real("Mountain", 33));
-    const Option* o = Labelled(MenuAt(X, own, Window::EndStep), "Long-Term Plans");
+    const std::vector<Option> menu = MenuAt(X, own, Window::EndStep);
+    const Option* o = Labelled(menu, "Long-Term Plans");
     REQUIRE(o != nullptr);
     std::string named;
     duelresp::OwnerChooser fn = [&named](const GameState&, const duelresp::OwnerChoice& c)
@@ -309,7 +312,8 @@ TEST_CASE("Duel WP-C2: Vodalian Hexcatcher as a plain flash creature -- end step
     Ours(own, X, "Island", 21);
     own.players[0].hand.push_back(Real("Vodalian Hexcatcher", 12));
     CHECK((opresp::Windows(own) & WindowBit(Window::EndStep)) != 0u);
-    const Option* o = Labelled(MenuAt(X, own, Window::EndStep), "Vodalian Hexcatcher (flash)");
+    const std::vector<Option> menu = MenuAt(X, own, Window::EndStep);
+    const Option* o = Labelled(menu, "Vodalian Hexcatcher (flash)");
     REQUIRE(o != nullptr);
     GameState x2 = X;
     o->pay_active(x2);
@@ -355,7 +359,8 @@ TEST_CASE("Duel WP-C2: Waterlogged Grove's draw at the end step -- {1} from anot
     own.players[0].library.push_back(Real("Island", 30));
     CHECK(Labelled(MenuAt(X, own, Window::EndStep), "Waterlogged Grove") == nullptr);   // it cannot pay its own {1}
     Ours(own, X, "Island", 21);
-    const Option* o = Labelled(MenuAt(X, own, Window::EndStep), "Waterlogged Grove");
+    const std::vector<Option> menu = MenuAt(X, own, Window::EndStep);
+    const Option* o = Labelled(menu, "Waterlogged Grove");
     REQUIRE(o != nullptr);
     GameState g = own;
     o->pay(g);
