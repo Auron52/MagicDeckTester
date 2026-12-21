@@ -5928,11 +5928,19 @@ try
         // ITEM 3: a FRESH searched plan (src "fresh", depth > 0) goes to the applier too ("apply-fresh-*"): the live
         // re-solve hook (live_resolve_real) decides each occurrence the plan does not resolve as the executor does.
         // Still on the executor: the post-combat tail (its numbering continues the head's), depth 0, a fresh plan with
-        // recorded continuations, and every plan whose apply reaches a dig / self-return / cycling step ("cont"). That
-        // last class was gated in at first ("apply-cont") and did NOT converge in the step 3e smoke: the executor
-        // reaches no breakpoint there (its own reactive self-return / dig handling; exec_bp_resolves 0 in 3,116 of 3,139
-        // phases) while the applier resolves a site-10 occurrence -- 379 fingerprint-different phases (breaching
-        // which-copy, extraturns casting Walk the Aeons / Horn of Greed after the plan, buyback recasting Sprout Swarm).
+        // recorded continuations. A searched plan whose apply reaches a dig / self-return / cycling step goes to the
+        // applier too ("apply-cont", step 3g; logs/one-applier/step3-report-4.md). In step 3e it moved games without
+        // a slower one, but it was held back because the census did not converge: the executor reaches no breakpoint
+        // in those phases (exec_bp_resolves 0 in 3,116 of 3,139) while the applier resolves a site-10 occurrence. The
+        // reason is on the EXECUTOR side. On a committed line its end-of-main hand-entry route (section_fallback) is
+        // gated on !fd_plan_committed, and a cast-armed occurrence replays the recorded segment, which is empty for a
+        // hand entry the search's world never had (a Horn of Greed / Howling Mine draw, a cascade or Breaching
+        // Dragonstorm self-bounce on a different library). Its own COMMITTED-LINE MIRROR (resolve_draw_breakpoint:
+        // BpUnbranchedCanon at every untargeted occurrence) is never reached there, so it plays nothing where the
+        // applier plays that mirror's canon. On a fresh plan a buyback self-return (Sprout Swarm) is no "gained" card
+        // for SectionHandGainedACard (the same card number was in hand when the section opened), so the executor does
+        // not re-solve where the search's applier, and the live hook, do. Neither is a rules difference, so the
+        // applier (the scored policy) takes these phases.
         const bool committed_searched = m_lookahead_depth > 0 && src != nullptr && std::strcmp(src, "commit") == 0;
         const bool fresh_searched = m_lookahead_depth > 0 && src != nullptr && std::strcmp(src, "fresh") == 0;
         if (!plan.breakpoint_actions.empty())
@@ -5970,7 +5978,7 @@ try
         {
             GameState scratch = state;
             if (TurnSolver::ApplyReachesContinuation(scratch, plan, is_pre_combat_main))
-            { return "cont"; }   // still the executor's (item 3 narrowed: see above)
+            { return committed_searched || fresh_searched ? "apply-cont" : "cont"; }   // step 3g: see above
         }
         catch (...) { return "threw"; }   // the probe's own failure: the executor applies it, as before
         return "apply";

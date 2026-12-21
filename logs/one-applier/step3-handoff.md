@@ -1,26 +1,25 @@
-# One applier, step 3 handoff (after step 3f, 2026-12-21)
+# One applier, step 3 handoff (after step 3g, 2026-12-21)
 
-Branch `wip/one-applier-20261221`, worktree `.claude/worktrees/one-applier`. Full write-up of this part:
-`logs/one-applier/step3-report-3.md` (read it first); earlier: `step3-report-2.md`, `step3-design-notes.md`.
+Branch `wip/one-applier-20261221`, worktree `.claude/worktrees/one-applier`. Read `logs/one-applier/step3-report-4.md`
+first (3g), then `step3-report-3.md`, `step3-design-notes.md`.
 
 ## Done (hashes)
-- `c868c01b4` item 2 (recorded continuations -> `apply-rec`, recording-world apply). Validated.
-- `a91fc9335` item 2 miss rule (`rec-miss`) + item 3 live re-solve hook. s3e smoke: OFF byte-identical; ON 5 slower
-  / 1 unexplained, caused by the hook re-solving on COMMITTED lines and by `apply-cont`.
-- `7aa079b59` **item 3 narrowed**: hook returns the applier canon when `fd_plan_committed` (trace `c`); `apply-cont`
-  back to the executor (`cont`). `pa_compare.py --moved`, `speed_moves.py`.
-- s3f smoke (`7aa079b59`): **OFF ALL PASS 311/311, 0 changed; ON searched 230 play-changed, 0 slower, 3 faster
-  (niv gi 81, shades gi 42, th2hg gi 47), 0 unexplained; no applier-introduced payment finding in an unmoved config**
-  (one pre-3c scenario END-FLOAT record, unattributable). Evidence: `step3f-moves-lever-on.txt`,
-  `step3f-pa-compare.txt`, `step3f-recm.txt` (+ `step3e-*`, `step3d-pa-compare.txt`).
+- `c868c01b4` item 2 (`apply-rec`); `a91fc9335` miss rule + live re-solve hook; `7aa079b59` item 3 narrowed (committed
+  lines keep the applier canon). All validated (report 3).
+- **3g (the commit carrying this file): `apply-cont` re-gated onto the applier** (committed + fresh searched plans whose
+  apply reaches a dig / self-return / cycling step). Smoke s4a: **OFF ALL PASS 311/311, no play change; ON searched 450
+  moved, 0 slower, 4 faster (buyback gi 16, niv gi 81, shades gi 42, th2hg gi 47)**; 1 unexplained move (breaching d5
+  gi 118, win turn unchanged); 0 payment findings in unmoved configs (only the old scenario END-FLOAT record).
+  Why the executor stopped there, and the two fresh-plan repro verdicts (mirrorwing gi 15: executor loses the T7 land
+  drop, applier right; buyback gi 6: applier keeps the scored Karoo), are in report 4.
 
 ## Remaining, in order
-1. `cont` phases (3,155 searched): port the executor's reactive self-return / dig / cycling policy so the applier
-   reaches no site-10 occurrence the executor does not (breaching which-copy, extraturns Walk the Aeons / Horn of Greed,
-   buyback Sprout Swarm recast), then re-gate `apply-cont`. See report 3.
-2. Fresh item-3 classes (no slower game): `(defer)` land the executor leaves in hand after a fresh tutor / exile-draw
-   (repro mirrorwing d5 gi 15 T7, hinata d5 gi 45 T6); Karoo + cantrip re-solve land (repro buyback d5 gi 6 T2).
-3. Step-1 log leftovers (Niv draw loop, hoisted equips, typecycling) as their phases reach the lever (none in s3f).
+1. Root-cause breaching d5 gi 118 T3 (repro: `build/scratch/one-applier/replog.sh <tag> breaching_smoke_d5_s1001 118
+   [MTG_ONE_APPLIER=1]`; game logs printed by `acts.py <json> <lo> <hi>`).
+2. Name the END-FLOAT scenario: run `build/scratch/one-applier/scen_pa.sh <tag>` (lever ON, one PA file per scenario,
+   ~15 s at 32 cores) and grep `"pays":180`. Trace where the executor loses the Karoo reservation in buyback d5 gi 6 T2
+   (needs a temporary trace; the re-solve-land branch has the karoo guard).
+3. Step-1 log leftovers (Niv draw loop, hoisted equips, typecycling) as their phases reach the lever.
 4. d0 breakpoint phases (hook returns false at depth 0).
 5. NOT unless asked: d0 second-pass replacement; Cyclone / Fluctuator / Treefolk cycling ports.
 
@@ -34,15 +33,12 @@ Branch `wip/one-applier-20261221`, worktree `.claude/worktrees/one-applier`. Ful
 - Play settings (searched depth) matter most; d0 barely counts. Judge by averages at play settings.
 
 ## Running jobs
-None. `build/Release` (worktree build volume) holds the `7aa079b59` binary. CI: the `7aa079b59` push run was still
-pending at handoff (`gh run list --branch wip/one-applier-20261221 --limit 3`).
+None. `build/Release` holds the 3g binary (source = this commit). CI on the branch: earlier runs were pending /
+in progress at handoff; check `gh run list --branch wip/one-applier-20261221 --limit 3` once, `gh run view <id>
+--log-failed` if red.
 
 ## Validation recipe (unchanged)
-Lever OFF: `MTG_PGO=0 MTG_RSS_CAP_GB=30 bash test/regression.sh --smoke` (with `MTG_ONE_APPLY_CENSUS=1
-MTG_ONE_APPLY_CENSUS_OUT=<f> MTG_POST_APPLY_ORACLE=1 MTG_POST_APPLY_ORACLE_OUT=<f>` it is also the census run). Lever ON:
-add `MTG_ONE_APPLIER=1 MTG_POST_APPLY_ORACLE=1 MTG_POST_APPLY_ORACLE_OUT=<f> MTG_FD_ORACLE=1`. The new census emits
-step-3 verdicts natively, so `step2_moves.py` needs no `--step3b`.
-
-Analysis after a chain run `<T>`: `speed_moves.py wins-<T>-on test/gt_logs`; `step2_moves.py wins-<T>-on test/gt_logs
-<T>-off-census.jsonl`; `recm_summary.py <T>-off-census.jsonl`; `pa_compare.py <T>-off-pa.jsonl <T>-on-pa.jsonl
---examples 0 --moved wins-<T>-on test/gt_logs`.
+`build/scratch/one-applier/chain-s3d.sh <tag> "" 200` (build after the 9p wait, OFF census smoke, ON smoke). Analysis:
+`speed_moves.py wins-<T>-on test/gt_logs`; `step2_moves.py wins-<T>-on test/gt_logs <T>-off-census.jsonl`;
+`recm_summary.py <T>-off-census.jsonl`; `pa_compare.py <T>-off-pa.jsonl <T>-on-pa.jsonl --examples 0 --moved
+wins-<T>-on test/gt_logs`. Do not reuse a tag (build-<tag>.log is overwritten).
