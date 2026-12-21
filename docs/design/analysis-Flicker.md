@@ -2640,3 +2640,9 @@ USER 2026-12-21, verbatim: "1. I assume that yes we do want the generic base and
   Pool), or Spara's Headquarters when no mana is needed from the fetched land this turn; colour order G, W, U for the
   first source of each colour, then the second G, W, U; driven by this turn's need and the lands in hand.
 - Measured against arm G (pip rank) and the current AL base; if it measures worse, root-cause and propose an amendment.
+
+### Hold-fetch fold (`MTG_FLICKER_HOLD_FETCH_FOLD`): USER ruling, 2026-12-21
+
+USER 2026-12-21, verbatim: "3. That seems to make sense to adopt then. It's unfortunate it had one slower game, though, but its only at depth 3 which is less crucial and there are likely some clairvoyance lines causing issues. Possibly we should do a larger test at play settings first."
+- Adopt in principle, after a LARGER held-out test at play settings (d5 b20): the fold arm vs no-fold on top of the
+  USER's fetch ranking, fresh seeds, then default ON if net <= 0 and every slower game recovers at d8 b0.
