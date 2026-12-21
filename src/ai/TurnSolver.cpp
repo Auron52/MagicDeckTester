@@ -84505,9 +84505,14 @@ struct ApplyResolveDrawLog
         if (!armed) { return; }
         for (const Card& c : state.ActivePlayer().hand) { before.push_back(c.m_number); }
     }
-    ~ApplyResolveDrawLog()
+    ~ApplyResolveDrawLog() { Flush(); }
+    // Emit now and disarm: the executor's ResolveStack logs these lines as the spell's resolution ENDS, before any
+    // breakpoint continuation this world applies inline (Treasure Hunt's, a cantrip's) -- whose own draws and land
+    // plays would otherwise be diffed into this spell's lines.
+    void Flush()
     {
-        if (!armed || g_apply_logger == nullptr) { return; }
+        if (!armed || g_apply_logger == nullptr) { armed = false; return; }
+        armed = false;
         for (const Card& c : state.ActivePlayer().hand)
         {
             // A STAGED card (Light Up the Stage's exile, held in this world's hand with m_is_staged) is not in the
@@ -84663,7 +84668,10 @@ static void ApplyLogCast(const GameState& state, const CardDefinition& def, int 
 {
     if (g_apply_logger == nullptr) { return; }
     if (chosen_x > 0 && def.card.m_mana_cost.has_x && !mana_waived) { paid.has_x = false; paid.x_pips = 0; }
-    if (from_graveyard)
+    // A graveyard cast WITHOUT a permission source is the executor's cast_from_graveyard (flashback / retrace line); one
+    // under a permission (gy_cast_source_id: Gravecrawler's self-cast, Lurrus-style sources) goes through
+    // CastSpellFromHand and logs the ordinary line below.
+    if (from_graveyard && riders.gy_cast_source_id < 0)
     {
         g_apply_logger->LogCastSpell(number, name, paid.ToString() + (def.params.flashback_cost ? " (flashback)" : " (retrace)"));
         return;
@@ -88733,8 +88741,10 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
         // callers: the DrawSpell branch below (byte-identical -- it is that branch's code, moved) and a
         // REMAND's resolution (cast_remand), which IS a plain cantrip draw. `site` is the draw spell
         // that drew (the deferred re-solve's MTG_CANTRIP_ORDER site).
+        ApplyResolveDrawLog* my_draw_log = nullptr;   // ONE-APPLIER LOG: this cast's resolution draw lines (below)
         auto cantrip_breakpoint = [&](const CardDefinition& site, bool plain_cantrip)
         {
+            if (my_draw_log != nullptr) { my_draw_log->Flush(); }   // the resolution has ended (see Flush)
             // THE PARTITION (MTG_BP_PARTITION_CANTRIP): this cast ended our section, so the
             // continuation resolves HERE -- with the drawn card in hand and the turn's remaining
             // mana unspent -- and everything still unapplied in this plan belongs to it.
@@ -88897,7 +88907,8 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
         // With every target illegal, the original does not resolve or flip.
         // ONE-APPLIER LOG (g_apply_logger, null in search): the hand-diff DRAW lines and the put-back flush that
         // GameEngine::ResolveStack logs around this spell's EffectHandler::Resolve (same predicate, same order).
-        const ApplyResolveDrawLog _apply_draw_log(state, def);
+        ApplyResolveDrawLog _apply_draw_log(state, def);
+        my_draw_log = &_apply_draw_log;
         bool fiery_target_legal = !def.params.fiery_gambit;
         if (def.params.fiery_gambit)
         {
@@ -89624,6 +89635,13 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
                     remaining = AvailableManaPool(state);
                     ++made;
                 }
+                // ONE-APPLIER LOG: the executor's replicate line (CastSpellFromHand logs it at the cast; the copies
+                // are made here, at the resolution, so a cast trigger logged in between would reorder it).
+                if (g_apply_logger != nullptr && made > 0)
+                {
+                    g_apply_logger->LogAbility(def.card.m_number, def.card.m_name.str(),
+                                               "replicate \xc3\x97" + std::to_string(made));
+                }
                 // Path attribution (diagnostic only) -- the twin of the AIEngine trace. Printed only
                 // at REAL resolution so the millions of rollout applies stay silent; MTG_REPLICATE_TRACE
                 // off => one bool test.
@@ -89852,6 +89870,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
             }
             if (g_apply_logger != nullptr && !th_nums.empty())
             { EmitReveal(state.turn_number, def.card.m_name.str(), th_nums, th_names, th_nums, std::vector<int>{}); }
+            _apply_draw_log.Flush();   // ONE-APPLIER LOG: the resolution's DRAW lines precede the breakpoint below
             // Draw breakpoint: play a DEFERRED land now that the draw is seen, then re-solve
             // so new castables are played with remaining mana. The flood-keep land play (part
             // B) plays a drawn Reliquary Tower as the open land drop so a flooded draw is KEPT
@@ -92988,6 +93007,12 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
                                        ResolvePodSourceId(state, state.active_player_index,
                                                           a.sac_source_id, a.card_name),
                                        a.sac_victim_id, a.tutor_target.str());
+                if (g_apply_logger != nullptr && pod_did)   // ONE-APPLIER LOG: the executor's ActivatePod line
+                {
+                    g_apply_logger->LogAbility(a.sac_source_id, a.card_name.str(),
+                                               "pod -> " + a.tutor_target.str()
+                                                   + (a.phyrexian_life > 0 ? " (paid 2 life)" : ""));
+                }
                 // BREAKPOINT SITE 7 -- the Birthing Pod same-phase CHAIN (header note at
                 // TurnSolver::PodBreakpointClassOn). The fetch that just entered is a new sac
                 // victim no pre-fetch ActivatePod variant could carry, so with a second Pod
@@ -93937,7 +93962,12 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
             }
             if (put_paid)
             {
-                ApplyPutFromHand(state, state.active_player_index, a.sac_source_id, a.card_name.str(), a.enchant_target);
+                if (ApplyPutFromHand(state, state.active_player_index, a.sac_source_id, a.card_name.str(), a.enchant_target)
+                    && g_apply_logger != nullptr)   // ONE-APPLIER LOG: the executor's PutFromHandAbility line
+                {
+                    g_apply_logger->LogAbility(a.sac_source_id, ApplyLogBfName(state, a.sac_source_id),
+                                               "put " + a.card_name.str() + " onto the battlefield");
+                }
                 if (put_draws)
                 {
                     static const bool s_sfput_trial = EnvOn("MTG_SF_PUT_TRIAL");
@@ -93974,7 +94004,12 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
             if (a.chosen_x <= 1)
             {
                 if (hi >= 0 && TapForCostDirect(state, a.cost, /*for_creature=*/false))
-                { ApplyAuraSwap(state, state.active_player_index, a.sac_source_id, hi, /*respond_window=*/true); }
+                {
+                    const std::string in_name = a.card_name.str();   // ONE-APPLIER LOG: the executor's swap line
+                    if (ApplyAuraSwap(state, state.active_player_index, a.sac_source_id, hi, /*respond_window=*/true)
+                        && g_apply_logger != nullptr)
+                    { g_apply_logger->LogAbility(a.sac_source_id, "Aura swap", "swap in " + in_name); }
+                }
             }
             else
             {
@@ -94010,7 +94045,9 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
                     }
                     const int pick = AuraSwapPick(state, me, a.sac_source_id, /*host_attacking=*/false);
                     if (pick < 0 || !TapForCostDirect(state, *wd->params.aura_swap_cost, /*for_creature=*/false)) { break; }
-                    ApplyAuraSwap(state, me, a.sac_source_id, pick, /*respond_window=*/true);
+                    const std::string in_name = state.players[me].hand[static_cast<std::size_t>(pick)].m_name.str();
+                    if (ApplyAuraSwap(state, me, a.sac_source_id, pick, /*respond_window=*/true) && g_apply_logger != nullptr)
+                    { g_apply_logger->LogAbility(a.sac_source_id, "Aura swap", "swap in " + in_name); }
                 }
             }
         }
@@ -94020,6 +94057,20 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
             // chosen_x is the repeat COUNT (mode 3 only; 0 elsewhere -> exactly one application, so
             // modes 1 and 2 are byte-identical). Each pass re-checks the counter, so a Jitte that
             // runs out mid-burst simply stops.
+            if (g_apply_logger != nullptr)   // ONE-APPLIER LOG: the executor's Jitte line, logged BEFORE the apply
+            {
+                const int reps = std::max(1, a.chosen_x);
+                int host = 0;
+                for (const Permanent& jp : state.battlefield)
+                { if (jp.card.m_number == a.sac_source_id) { host = jp.equipped_to; break; } }
+                g_apply_logger->LogAbility(a.sac_source_id, ApplyLogBfName(state, a.sac_source_id),
+                                           a.gy_exile_mode == 1
+                                               ? "-1/-1 -> " + ApplyLogBfName(state, a.sac_victim_id)
+                                           : a.gy_exile_mode == 3
+                                               ? "+2/+2 -> " + ApplyLogBfName(state, host)
+                                                 + (reps > 1 ? " x" + std::to_string(reps) : "")
+                                               : "gain 2 life");
+            }
             for (int k = 0; k < std::max(1, a.chosen_x); ++k)
             {
                 ApplyJitteMode(state, state.active_player_index, a.sac_source_id,
