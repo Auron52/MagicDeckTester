@@ -3379,6 +3379,17 @@ public:
         const bool saved;
     };
     static int LiveD0InlineFired();
+    // ONE-APPLIER (report 7, deleted with MTG_ONE_APPLIER in step 4): around the live apply of a d0 runner plan, the d0
+    // executor's dig shape (no per-draw re-solve; LiveD0Dug() = digs made, so the caller asks for the second pass).
+    struct LiveD0DigScope
+    {
+        LiveD0DigScope();
+        ~LiveD0DigScope();
+        LiveD0DigScope(const LiveD0DigScope&) = delete;
+        LiveD0DigScope& operator=(const LiveD0DigScope&) = delete;
+        const bool saved;
+    };
+    static int LiveD0Dug();
     // ONE-APPLIER STEP 2 (MTG_ONE_APPLIER transition lever, AIEngine::TakeTurn; deleted with the lever in step 4).
     // Applies `plan` to `scratch` (a throwaway copy) and STOPS at the first point where the applier would continue
     // past the plan on information it did not have when the plan was chosen: a breakpoint occurrence of any site or

@@ -33826,6 +33826,13 @@ static thread_local int g_live_resolve_depth = 0;
 // list's casts are done. Set: a cast-armed deferral in the live apply's own (top-level) ApplyPlanDirect truncates the
 // rest of the section (bp_truncate), so the deferred re-solve runs next with the leftovers in hand. Counted per arm.
 static thread_local bool g_live_d0_inline = false;
+// ONE-APPLIER (report 7, TurnSolver::LiveD0DigScope; deleted with MTG_ONE_APPLIER in step 4): the d0 runner's DIG shape in the
+// live apply. The d0 executor's reactive dig (UseSurplusLandAbilities) digs WITHOUT re-solving between draws (only its
+// reanimation rebuy deploys, under DigResolveEvenOnLand) and leaves the drawn cards to the second pass, which it asks for.
+// Set: the playout dig loop of the live apply's own ApplyPlanDirect skips its per-draw re-solve except where
+// DigResolveEvenOnLand holds; g_live_d0_dug counts the digs so the caller can ask for the same second pass.
+static thread_local bool g_live_d0_dig = false;
+static thread_local int  g_live_d0_dug = 0;
 static thread_local int  g_live_d0_inline_fired = 0;
 // ONE-APPLIER STEP 3, report 7 (TurnSolver::ApplyPlanLive's `playback`; deleted with MTG_ONE_APPLIER in step 4): the
 // committed line's RECORDED continuations, played back by main-level ordinal in the live apply. The executor replays
@@ -95762,6 +95769,12 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
             // Unearth/Stinger deploy re-solves run) and false when the library cannot finish (so
             // the second-threat deploys run). Site-gated by MTG_DIG_HOLD_FUEL for the isolating
             // A/B; the provider method carries its own rule lever.
+            if (g_live_d0_dig && g_live_resolve != nullptr && g_apd_depth == g_live_resolve_depth) { ++g_live_d0_dug; }
+            if (resolve_now && g_live_d0_dig && g_live_resolve != nullptr && g_apd_depth == g_live_resolve_depth
+                && !ResolveProvider(state).DigResolveEvenOnLand(state))
+            {
+                continue;   // the d0 executor's dig shape: the drawn card waits for the second pass
+            }
             if (resolve_now && DigHoldFuelEnabled()
                 && ResolveProvider(state).HoldFuelWhileComboing(state, state.active_player_index))
             {
@@ -166845,6 +166858,9 @@ TurnSolver::LiveResolveScope::~LiveResolveScope() { g_live_resolve = saved_fn; g
 TurnSolver::LiveD0InlineScope::LiveD0InlineScope() : saved(g_live_d0_inline) { g_live_d0_inline = true; g_live_d0_inline_fired = 0; }
 TurnSolver::LiveD0InlineScope::~LiveD0InlineScope() { g_live_d0_inline = saved; }
 int TurnSolver::LiveD0InlineFired() { return g_live_d0_inline_fired; }
+TurnSolver::LiveD0DigScope::LiveD0DigScope() : saved(g_live_d0_dig) { g_live_d0_dig = true; g_live_d0_dug = 0; }
+TurnSolver::LiveD0DigScope::~LiveD0DigScope() { g_live_d0_dig = saved; }
+int TurnSolver::LiveD0Dug() { return g_live_d0_dug; }
 
 void TurnSolver::ApplyPlanLive(GameState& state, const Plan& plan, bool is_pre_combat, std::vector<Action>* replayed,
                                bool playback, int tail_seen0)

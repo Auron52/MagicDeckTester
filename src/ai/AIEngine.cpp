@@ -6079,6 +6079,7 @@ try
     };
     // The cast-armed occurrences a d0 "apply-d0-bp" apply resolved inline (TurnSolver::LiveD0InlineScope).
     int d0_inline_fired = 0;
+    int d0_dug = 0;   // digs the live d0 apply made under LiveD0DigScope
     // The d0 land block SKIPPED an open drop on purpose (HoldFuelWhileComboing / Main1LandDropFolded; report 7): the
     // d0 land decision is the land block's, so the applier's entry must not greedy-play one (Fluctuator d0: the chain's
     // cycling lands are pings, not drops).
@@ -6102,6 +6103,11 @@ try
             // A d0 plan that opens a breakpoint applies with the d0 executor's INLINE breakpoint (report 6).
             std::optional<TurnSolver::LiveD0InlineScope> d0_inline;
             if (std::strcmp(v, "apply-d0-bp") == 0) { d0_inline.emplace(); }
+            // The d0 runner's DIG SHAPE (report 7, TurnSolver::LiveD0DigScope): dig without a per-draw re-solve and ask for
+            // the second pass, as the d0 executor's reactive dig does. d0 screen: fluctuator d0 +154 -> +61 (slower 154 -> 72),
+            // all d0 net -123 -> -233, w->l unchanged (44).
+            std::optional<TurnSolver::LiveD0DigScope> d0_dig;
+            if (src != nullptr && std::strcmp(src, "d0") == 0) { d0_dig.emplace(); }
             // A d0 drop the land block HELD (LandDropAfterDrawEngine / LandDropAfterHandLandTutor / GreedyLandDropsHeld) is
             // a deliberate defer: without land_decided the applier's entry falls back to the greedy land play and spends the
             // drop the executor holds for the draw (th d0 gi 0 T3: Temple of Epiphany before Treasure Hunt, where the
@@ -6119,6 +6125,7 @@ try
             TurnSolver::ApplyPlanLive(state, plan, is_pre_combat_main, nullptr, std::strcmp(v, "apply-rec-play") == 0,
                                       src != nullptr && std::strcmp(src, "tail") == 0 ? exec_tail_seen0 : 0);
             if (d0_inline) { d0_inline_fired = TurnSolver::LiveD0InlineFired(); }
+            if (d0_dig) { d0_dug = TurnSolver::LiveD0Dug(); }
             if (!m_script_atk_pin.empty() && (!real_pay || real_pay->h.abandoned)) { m_script_atk_pin.clear(); }
         }
         m_le_fire_pin = 0;
@@ -6989,7 +6996,7 @@ try
                 if (OpponentHasLost(state) || SelfHasLost(state)) { return false; }
                 // An inline d0 breakpoint (apply-d0-bp): the executor's arming cast set cast_draw_engine (note_draw_engine /
                 // put_in_hand_armed), so it asks for the second pass.
-                if (d0_inline_fired > 0) { return true; }
+                if (d0_inline_fired > 0 || d0_dug > 0) { return true; }
                 return ((held && is_pre_combat_main) || new_land) && hp.lands_played_this_turn < hp.LandDropsAvailable();
             }
             split_post_combat_tail();
