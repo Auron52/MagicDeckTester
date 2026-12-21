@@ -93185,7 +93185,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
                 static const StateManaPayer probe =
                     [](GameState& s, const ManaCost& c)
                     { return TapForCostDirect(s, c, /*for_creature=*/false); };
-                ApplyBlinkLoop(state, state.active_player_index,
+                const int blink_done = ApplyBlinkLoop(state, state.active_player_index,
                                ResolveBlinkPieceId(state, state.active_player_index,
                                                    a.sac_source_id, a.card_name, /*outlet=*/true),
                                ResolveBlinkPieceId(state, state.active_player_index,
@@ -93194,6 +93194,8 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
                                [&state](const ManaCost& c)
                                { return TapForCostDirect(state, c, /*for_creature=*/false); },
                                &probe);
+                if (g_apply_logger != nullptr && blink_done > 0)   // ONE-APPLIER LOG: the executor's blink line
+                { g_apply_logger->LogAbility(a.sac_source_id, a.card_name.str(), "blink x" + std::to_string(blink_done)); }
             }
         }
         else if (a.kind == Action::Kind::ActivatePermAbility)

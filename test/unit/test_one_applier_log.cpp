@@ -90,7 +90,7 @@ Run RunExecutor(const GameState& s, const TurnSolver::Plan& plan)
     g_reveal_logger = &log;
     MtgTestSeam::CommitPhasePlan(eng, plan, true);
     r.end = s;
-    auto resolver = [&](GameState& st) { GameEngine g(eng); g.SetLogger(&log); g.ResolveStack(st); };
+    auto resolver = [&](GameState& st) { GameEngine g(eng); g.SetLogger(&log); MtgTestSeam::GeResolveStack(g, st); };
     eng.TakeTurn(r.end, true, resolver);
     resolver(r.end);
     g_reveal_logger = saved;
