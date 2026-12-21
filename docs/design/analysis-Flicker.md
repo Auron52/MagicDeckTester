@@ -2741,3 +2741,8 @@ USER 2026-12-21, verbatim: "1. I assume that yes we do want the generic base and
 USER 2026-12-21, verbatim: "3. That seems to make sense to adopt then. It's unfortunate it had one slower game, though, but its only at depth 3 which is less crucial and there are likely some clairvoyance lines causing issues. Possibly we should do a larger test at play settings first."
 - Adopt in principle, after a LARGER held-out test at play settings (d5 b20): the fold arm vs no-fold on top of the
   USER's fetch ranking, fresh seeds, then default ON if net <= 0 and every slower game recovers at d8 b0.
+
+USER 2026-12-21, verbatim (fetch ranking): "We should be pruning fetch targets not just ordering the,." On flicker-fetch
+`cdf51c9f8` every autonomous fetch path offers ONE target (FetchTopPickOnly / provider width), the ranking choosing it;
+open follow-up: whether a dominance prune keeping 2 where neither target dominates is wanted
+(docs/design/handoff-flicker-2026-12-21.md, open question 3).
