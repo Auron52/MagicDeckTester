@@ -1,0 +1,39 @@
+twin blocks total: 1529
+    606  breakpoint/continuation
+    324  mana payment
+    110  other
+     97  combat
+     93  casting (modes/targets/cost)
+     83  activated abilities
+     74  triggers
+     73  draw/dig/reveal
+     55  land play
+      9  tokens/counters
+      5  cleanup/end of phase/SBA
+multi-label (a block counts in every area it mentions):
+    989  casting (modes/targets/cost)
+    606  breakpoint/continuation
+    578  mana payment
+    542  activated abilities
+    519  draw/dig/reveal
+    383  triggers
+    295  combat
+    233  tokens/counters
+    170  cleanup/end of phase/SBA
+    168  land play
+by file:
+    484  src/ai/TurnSolver.cpp
+    378  src/ai/AIEngine.cpp
+    191  src/core/SpellEffects.h
+     86  src/core/EffectHandler.cpp
+     59  src/ai/EngineFlags.h
+     58  src/ai/TurnSolver.h
+     47  src/core/GameEngine.cpp
+     36  src/cards/CardDatabase.h
+     29  src/ai/DecisionProviders.cpp
+     21  src/core/GameState.h
+     18  src/ai/DecisionProvider.h
+     13  src/ai/HeuristicArm.h
+     13  src/ai/ManaPayment.cpp
+     10  src/ai/DecisionProviders.h
+      9  src/ai/ManaPayment.h
