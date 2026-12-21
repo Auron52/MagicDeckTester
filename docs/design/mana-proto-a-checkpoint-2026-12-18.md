@@ -184,3 +184,7 @@ USER ruling 18 Dec: split the rollouts (`MTG_AUG_SPLIT_PLAYOUT=1`); the candidat
     later games; no A-only fd; 31 of 34 fresh gains kept. Per the Dec 22 draft's own rule (cost not near +10%) this is
     the rethink branch. **Box now free for a big run.** Running: AA 1552515 d8b0 replay (lane), EDF 1545011 A-off d8b0
     (lane), A-benefit classification agent (`logs/mana-proto-a/a-benefit/`).
+15. **AA 1552515 (the extra blocks' only A-later game) recovers at d5 b40** (A T6 vs original T8; same result at every
+    rung tried from d5 b40 through d7 b160). Ladder `$L/aa-1552515-ladder`, archived `$E/aa1552515_ladder/`; I stopped the
+    remaining high rungs (d5 b320+, d6 b320) at 04:18 UTC 21 Dec once answered. The d8 b0 replay (both arms, lane) is
+    still running. Native haste prototype held-out screen and the native-budget control: see the Dec 22 draft.

@@ -50,7 +50,10 @@ The gains are concentrated: Elves −119, AA −46 and EDF −21 are 186 of the 
 
 * **Two more paired blocks (1552000, 1553000): DONE** (`$E/s10_extra_1552_1553/`). Extra: 9 better, 60 tie, 0 worse,
   −66. **Pooled over 9 blocks (621,000 games per arm): 12 better, 57 tie, 0 worse, −267.** The same-batch cost repeats:
-  **CPU +27.0%, units +10.3%**. There is one A-later game, AA 1552515 (T8 → no win); its d8 b0 replay is running. No
+  **CPU +27.0%, units +10.3%**. There is one A-later game, AA 1552515 (T8 → no win). **It recovers at d5 b40: A wins T6, two turns better than the
+  original's T8** (same digest `c6420864…` at d5 b40/b80/b160, d6 b40/b80/b160, d7 b40/b80/b160; ladder
+  `$E/aa1552515_ladder/`, 21 December; higher rungs stopped once answered). The explicit d5 b20 rung reproduces the no-win
+  (digest `097b615e…` vs the batch's `6bf9c2b8…`, the explicit-settings route offset). Its d8 b0 replay is still running. No
   A-only fd.
 * **S10P = S10 + `MTG_AUG_ALLOWANCE_PRICED_NS=28300`: DONE** (`$E/s10p_p100_pooled/`, 21:42 UTC December 20; same seven
   blocks as S10). A's walk work is billed to the budget again. **9 better, 60 tie, 0 worse; −183 over 483,000 games

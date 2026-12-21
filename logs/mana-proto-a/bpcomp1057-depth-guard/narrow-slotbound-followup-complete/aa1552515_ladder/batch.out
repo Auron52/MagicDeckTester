@@ -1,0 +1,11 @@
+=== BATCH (streaming per-job results as each job finishes) ===
+AA_1552515_aon_d5b40: played=1 avg=6.0000 digest=c6420864c0a65188 ms=490652 units=558049 cpu=467269
+AA_1552515_aon_d6b40: played=1 avg=6.0000 digest=c6420864c0a65188 ms=551125 units=558049 cpu=524876
+AA_1552515_aon_d7b40: played=1 avg=6.0000 digest=c6420864c0a65188 ms=587190 units=558049 cpu=559214
+AA_1552515_aon_d5b20: played=1 avg=9.0000 digest=097b615e75ed01d7 ms=2178287 units=602371 cpu=2072263
+AA_1552515_aon_d7b80: played=1 avg=6.0000 digest=c6420864c0a65188 ms=3604950 units=908051 cpu=3425641
+AA_1552515_aon_d5b80: played=1 avg=6.0000 digest=c6420864c0a65188 ms=3654834 units=908051 cpu=3472939
+AA_1552515_aon_d6b80: played=1 avg=6.0000 digest=c6420864c0a65188 ms=3865262 units=908051 cpu=3672418
+AA_1552515_aon_d6b160: played=1 avg=6.0000 digest=c6420864c0a65188 ms=5408865 units=1517014 cpu=5133491
+AA_1552515_aon_d5b160: played=1 avg=6.0000 digest=c6420864c0a65188 ms=5416791 units=1517014 cpu=5140416
+AA_1552515_aon_d7b160: played=1 avg=6.0000 digest=c6420864c0a65188 ms=5578046 units=1517014 cpu=5293408
