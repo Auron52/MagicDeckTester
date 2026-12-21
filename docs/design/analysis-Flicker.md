@@ -2130,6 +2130,161 @@ the shipped AL base**, and it recovers both unrecovered games of the first A/B (
 b40). Owed before it can be adopted: d8 b0 recovery of G's 3 slower games (s9001 gi 6, s3003 gi 24, gi 55), and the
 gate units on that base (expected unchanged: units 1.000x on the gate rows d5 b20).
 
+### Perf pass 14 (2026-12-21): branching census of the depth-1 lists, the held-drop cast fold
+
+**Where the units go (census, HEAD `6a22026aa`, Flicker d5 b20 seed 2002 x30, print-only instruments; digest
+`aeafb3daa5bf508d` identical with and without them).** By search site: lookahead candidates (`la_cand`) 37.5%, rollout
+steps 23.5%, greedy fallback 20.9%, FS pre 6.4%, breakpoint waves 5.0%, dead-cross 4.1%. The bulk sits in the
+depth-1 lists INSIDE rollouts (rnest 1: 5.89M candidates, 8.18M of 10.16M units), ~30-56 candidates per list
+(23-41 distinct), ~2-3 land choices per list. The flicker-target choices are no longer the cost (perf 8: end-step
+ordinal mean 1.47, Venser +2 mean 1.93 -- already the USER's "1, sometimes 2"); the cost is MAIN-PHASE PLAN WIDTH:
+land choice x cast subset, times the ladder depth.
+
+| rnest-1 candidates by breakpoint arm (`bbaxis` bp tags) | share of candidates | share of units | units each |
+|---|---|---|---|
+| base plan (no breakpoint) | 42.5% | 88.6% | ~2.9 |
+| rank variant (rank 0 / 1) | 38.3% | 10.7% | ~0.39 |
+| chain slot | 9.6% | 0.6% | ~0.08 |
+| empty arm ("done with this phase") | 9.6% | 0.2% | ~0.02 |
+
+The breakpoint variants are cheap (the uniform-arm collapse already declines the duplicate rank members); the BASE
+plans are the cost. A full dump of one game's rnest-1 lists (seed 2007 gi 5, 712 lists, 10,061 plans) by family:
+
+| plan family | share of plans |
+|---|---|
+| a land + casts that draw nothing | 35.5% |
+| **no land + casts that draw nothing, a fetch in hand** | **12.6%** (fetch candidate below) |
+| no land + a drawing cast (breakpoint variants) | 11.9% |
+| land only ("play L, cast nothing") | 9.1% |
+| land + a drawing cast | 9.4% |
+| no land, nothing cast (the idle pass -- always kept) | 7.1% |
+| **no land + casts that draw nothing, only plain lands in hand** | **5.8%** (the fold below) |
+| other | ~9% |
+
+What a human never considers here: holding the land drop while casting something that cannot draw. The drop held
+open is worth something only if a LAND can reach the hand before the turn's last main phase ends.
+
+**Built (commit `17836d82a`): the HELD-DROP CAST FOLD, `MTG_FLICKER_HOLD_LAND_FOLD`, SOUND, DEFAULT ON** (per-job
+heurarm lever; `=0` is the before arm). New provider hooks `DecisionProvider::HoldLandFoldArmed` /
+`HoldLandCastsFoldable` (default false: every other deck byte-identical -- Hinata's four gate rows reproduce in digest
+and units), overridden by `FlickerProvider` and `FlickerDeckBaseProvider`; the engine (EnumeratePlansWithLand, right
+after the no-land family is added) only matches twins. It drops "play no land; cast X" (X non-empty -- the idle pass
+is never touched) when ALL hold:
+1. the turn's first drop is open;
+2. every land in hand is a plain mana land (`CardDefinition::hold_plain_land`: basic_land template, no keyword, params
+   in {produces, produces_amount, etb_pay_life_to_untap, checkland_subtypes}) that enters UNTAPPED if played now (a
+   check land only when we already control its subtype) -- no fetch, no Karoo, no Spara's Headquarters;
+3. every permanent we control is `hold_board_inert` (Venser on the board disarms it: his loyalty abilities are not
+   audited);
+4. every card in X is a plain cast (no alternative cost, no X, no target/tutor variant) of a `hold_cast_audited` card
+   -- X puts no card into any hand before the end step (whitelist audited card by card: Birds, Reflector Mage, Acidic
+   Slime, Panharmonicon, Teleportation Circle, Soulherder, Thassa, Thragtusk; the end-step blinks act after the last
+   main phase, when no land can be played);
+5. after paying X, the mana left in the held line (over-estimated: every untapped mana permanent, colour and summoning
+   sickness ignored) is below the cheapest cost (mana value, or any cost its parameters carry) of every hand card
+   that is NOT audited -- so nothing left this turn can draw before the drop is spent;
+6. for EVERY distinct land L in hand, the land-first family already holds "play L; cast X" (plan signature + cast
+   order).
+
+Soundness (the coupling, in the code comment at `FlickerHoldLandFoldArmed`): by 3-5 no card enters the hand before
+the end step, so the held line either plays some hand land M later or none. "Play M; cast X" (present by 6) mimics
+the first -- M is the same land a phase sooner, X was paid without it, nothing reads lands in hand but the cleanup
+discard, and the states coincide once the held line plays M; any "play L; cast X" dominates the second. The one
+heuristic link is the standing mana-payment exemption (the payer, not the search, picks which land pays X). Nothing
+becomes unfindable at any budget.
+
+**Validation (one pooled batch, `build/scratch/flicker/perf14/ab1`, Release `MTG_PGO=0`, 6 threads, box shared with
+the other container).** Scenarios 843/843 (both binaries). The `=0` arm reproduces perf 13's rows exactly (d5 b40
+s9001 `119f71893cc3d39d` / 32,943,330; d5 b20 s2002 32,212,687, s3003 18,877,725; d3 b10 s2002 15,211,881, s3003
+10,104,638); Hinata d5 b30 / d3 b10 identical to perf 13.
+
+| row | units off | units on | ratio | turns (on - off) |
+|---|---|---|---|---|
+| d5 b40 s9001 x40 | 32,943,330 | 31,738,920 | 0.963 | +1 (gi 30: 6 -> 7) |
+| d5 b20 s2002 x60 | 32,212,687 | 30,651,836 | 0.952 | 0 |
+| d5 b20 s3003 x60 | 18,877,725 | 18,739,800 | 0.993 | +1 (gi 48: 6 -> 7) |
+| d3 b10 s2002 x60 | 15,211,881 | 14,429,949 | 0.949 | 0 |
+| d3 b10 s3003 x60 | 10,104,638 | 9,982,257 | 0.988 | 0 |
+| **all Flicker rows (320 games)** | | | **0.965** | **+2 (0 faster, 2 slower)** |
+
+Both slower games recover at `--depth 8 --budget-ms 0` with the fold ON (s9001 gi 30 -> T6 in 7 min; s3003 gi 48 ->
+T6 in 2 min). gi 48's divergence is the MULLIGAN BOTTOM, not a play decision: the fold changes the bottom trials'
+played-out scores, and the bottom pick moves from Wall of Omens (off) to Reflector Mage (on); the two kept hands then
+play T6 / T7. gi 30 is the same shape (bottom Birds of Paradise off, Wall of Omens on). Neither slower game is a
+play decision the fold removed: both are the bottom trials (79.5% of Flicker's gate units) re-sampling a close bottom
+pick once the searched play inside them changes.
+
+**Held-out (seeds 7007 + 8008, d5 b20, 60 games each, `perf14/ab3`, one pooled batch with the fetch arm below,
+8 threads).** ON vs OFF: **0 turns, every game's win turn identical** (120 / 120), units 27,400,622 -> 26,803,473
+(0.978) and 31,568,693 -> 30,718,189 (0.973). Net <= 0 holds on the held-out sample; the gate seeds' +2 is the two
+bottom-pick shifts above, both recovered at d8 b0. The same seeds at d3 b10 (`perf14/ab4`, 6 threads): ON vs OFF again **0 turns, all 120
+games identical**, units 13,879,097 -> 13,918,879 (1.003) and 15,752,373 -> 15,107,009 (0.959), 0.980 pooled.
+
+**Why the units fall only 2.5-5% when ~6% of the rnest-1 plans go.** 80% of the ladder's units sit in decisions
+committed below max depth (budget-bound): freed budget is spent on the next pass (the collapse principle: "wasted
+work is wasted work regardless"), and units fall only where the start gate now refuses a pass it used to buy. One
+game's census (seed 2007 gi 5, d5 b20): the fold removes 578 of 7,641 no-land candidates and the same game plays
+identically.
+
+**The fetch candidate: `MTG_FLICKER_HOLD_FETCH_FOLD`, DEFAULT OFF, a USER decision.** Admits hands holding a FETCH
+(Misty Rainforest / Windswept Heath), twice the plain-land fold's share of plans (12.6% vs 5.8%). Its twin is "play
+the fetch; cast X" at the target the land-first family ranked. The one step of the proof that does not hold: the held
+line's later fetch would rank its targets (AntiLifegainProvider::FetchCandidates, colour coverage) over the hand
+WITHOUT X, the twin's over the hand WITH X, so the two picks can differ. That makes it a heuristic link (the fetch pick
+is already a width-1 provider choice in both lines; the fold changes WHEN it is made, not WHETHER), so it is not
+claimed sound. Note also that Flicker plays no searched second main (`uses_second_main` false: "a drop this chain did
+not spend is LOST for the turn"), so the held line here is "cast X, play no land this turn" unless a chain-end
+re-solve inside main 1 spends it.
+
+| arm (all Flicker rows, one pooled batch per sample) | gate seeds: units vs OFF | gate: turns (faster / slower) | held-out d5 b20: units vs OFF | held-out turns |
+|---|---|---|---|---|
+| ON (plain lands; SOUND, default) | 0.965 | +2 (0 / 2) | 0.975 (d3 b10: 0.980) | 0 (0 / 0); d3 b10 0 (0 / 0) |
+| ON + fetch candidate | 0.927 | 0 (2 / 2) | 0.944 (d3 b10: 0.915) | 0 (0 / 0); d3 b10 +1 (0 / 1: s7007 gi 30, 6 -> 7) |
+
+Fetch arm per row (vs OFF): d5 b40 s9001 0.924 (gi 25 6 -> 7, gi 30 back to 6); d5 b20 s2002 0.905, s3003 0.982
+(gi 48 as ON); d3 b10 s2002 0.899 (-1 turn), s3003 0.948. Both of the fetch arm's slower games recover at
+`--depth 8 --budget-ms 0` with the fetch arm ON (s9001 gi 25 -> T6, 15 min; s3003 gi 48 -> T6, 2 min).
+
+**The gate, units (seeds 2002 + 3003 pooled per shape as `suite_gate.py --cost` does; Hinata d5 b30 with its profile +
+`ignore_play_profile`, 71,142 units/game, identical to perf 13; all rows in the same batches, `MTG_PGO=0`).** The ms
+ratio is not reported: the box was shared with the other container at load 20-47 throughout, and perf 13 showed the
+same games reading 4.03x-5.29x ms across three batches while the units ratio held.
+
+| shape | OFF (= HEAD) units/game | ON (shipped default) | ON + fetch candidate |
+|---|---|---|---|
+| Flicker d5 b20 | 425,753 = **5.98x** Hinata | 411,597 = **5.79x** | 397,321 = **5.58x** |
+| Flicker d3 b10 | 210,971 = 2.97x | 203,435 = 2.86x | 193,769 = 2.72x |
+
+**Remaining cost, and what it means for the gate.** The fold removes 3.3% of the d5 b20 gate units (the fetch arm
+6.7%); the gap to 3x is ~50%. Where the rest goes is unchanged in shape: ~80% of Flicker's gate units are mulligan
+BOTTOM TRIALS (each a full searched game; perf 12: 79.5%), real games ~1.2x Hinata. Inside every searched game the
+cost is main-phase plan width in the depth-1 lists inside rollouts (base plans 88.6% of rnest-1 units): a land choice
+x a cast subset. What is left of that width after this pass, from the same dump: "a land + casts that draw nothing"
+(35.5%) -- real choices (which land; which subset, and holding creatures for a Panharmonicon not yet out is a real
+line); land-only (9.1%) and the idle pass (7.1%), both kept by rule; the drawing-cast families (~21%) whose held drop
+CAN take a drawn land. Two further folds were checked and NOT built:
+* **"Land first + a drawing cast" dominated by its no-land twin** (8.0% + 1.4% of plans): NOT SOUND. The twin pays the
+  drawing cast without the land, so the payer taps a land that the land-first line would have kept untapped (Wall of
+  Blossoms {1}{G} paid with Breeding Pool when the Forest is still in hand, vs the Forest paying it and the Pool left
+  for a blue spell after the draw). The land-first line keeps strictly more colour options after the breakpoint.
+* **"Cast more" (a plan whose casts are a strict subset of another plan's with the same land)**: 2,058 of 7,739 base
+  plans, but 1,721 of those have Panharmonicon in hand, where holding an ETB creature until it is out is a real line.
+  Without Panharmonicon in hand the slice is 337 plans (3.3% of all plans): a heuristic narrowing, not a fold, and too
+  small to propose.
+
+**Proposals needing a USER decision.**
+1. **Adopt the fetch candidate (`MTG_FLICKER_HOLD_FETCH_FOLD` default ON)?** Data above: a further 3.9% of the d5 b20
+   gate units (5.79x -> 5.58x Hinata) and 6.6% at d3 b10, outcome-neutral on 440 games (gate seeds 0 turns, held-out
+   d5 b20 0, held-out d3 b10 +1), every slower game recovering at d8 b0 (s9001 gi 25, s3003 gi 48, s7007 gi 30 -> T6 each). It is not a proven fold: its only
+   unproven link is that the fetch's target is picked by the provider's colour-coverage rank at a different moment
+   (before X instead of after it). Recommendation: adopt -- a human never holds a fetch while casting a spell that
+   cannot draw, and the measurement shows no line lost.
+2. **The gate is still a units question this pass cannot close** (5.79x at d5 b20 with the sound fold, 5.58x with the
+   candidate; 3x needs ~50% less). ~80% is bottom trials. Under the USER rulings (no mulligan or keep-policy change; no
+   play budget or depth cut; no 3x exception) the remaining levers are search cuts that shrink every searched game,
+   trials included. None of the remaining width found in this census is a sound fold; what is left is real choice.
+
+
 ## Approved deferrals
 
 USER 2026-12-19, verbatim: "3A. Those look good" -- group A of the Stage 6 deferral walk-through ("card text that does
