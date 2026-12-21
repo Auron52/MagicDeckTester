@@ -2269,7 +2269,7 @@ for the human." (folds keep the menus small; they never excuse an unfindable lin
   number survives. Unit test "a coin mark never survives a trip through a library" (fails on the old code: the re-entered
   creature returned from the graveyard under the stale mark).
 - **Residual: the human end-step trigger order covers only Venser's returns and the blinkers -- ASSESSED LARGE, not
-  changed; raised for the USER.** `GameEngine::EndStepBody` resolves about fifteen beginning-of-end-step trigger kinds in
+  changed; raised for the USER.** (DONE 2026-12-21: every kind, see "Human end-step trigger order, all kinds" below.) `GameEngine::EndStepBody` resolves about fifteen beginning-of-end-step trigger kinds in
   a fixed order, each its own function kept in lockstep with `TurnSolver::SimulateEndAndStartNextTurn`: Zhur-Taa ping,
   Athreos coins, `exile_at_end` tokens, Unearth exiles, delayed sacrifices (Soulstoke), delayed returns (Ilharg), Berserk
   destroy, Firecat self-sacrifice, Ocelot Pride token, Pyrohemia, the blinks + Venser returns (the only ones with a human
@@ -2290,6 +2290,58 @@ for the human." (folds keep the menus small; they never excuse an unfindable lin
 - **Tests:** `mtg-test` 4,954 / 4,954 (also on the final binary, after the `UlamogCttWidth` refactor, which plays
   identically to the measured one: same units in all 8 games of each of the six other decks); scenarios 842 / 842 (with
   `flicker_channeler_vial_put_bird`).
+
+## Human end-step trigger order, all kinds
+
+(2026-12-21, branch `flicker-trigorder`.) USER rulings in force: "Deferrals of clearly goldfish-inert effects are one thing,
+but ignoring how the rules are meant to function is pretty much guaranteed to bite us sooner or later." / "Same for group
+E. The more we can fix up now, the less trouble this will cause us later." / "3D. I feel like we might be better off just
+fixing up some of these. I don't want too many deferrals that are like: "this was done wrong, but don't need to worry
+about it until later:."" So the residual above (the human order prompt covered only Venser's returns and the blinkers)
+is fixed for every beginning-of-end-step trigger a person controls.
+- **The model (`src/core/EndStepHuman.h`, `PerformEndStepHuman`).** `GameEngine::EndStepBody` calls it INSTEAD of the
+  fixed sequence when `EndStepHumanOrders()` (`g_play_flicker_chooser` set, not a tap speculation; null in every search
+  scope). (1) COLLECT one trigger item per pending trigger from the board as the step BEGINS (CR 603.2 / 603.3): kind,
+  source, the object a delayed trigger tracks; an intervening-if trigger exists only if its condition holds then (CR
+  603.4: Ocelot Pride's family, Pyrohemia, Reaper's morbid). (2) Every stack-time choice, in the AI's order, before any
+  trigger resolves (CR 603.3d, 601.2b-c), with its unchanged prompt: Athreos's coin target, each blink's target or none,
+  Abiding Grace's mode and target, Reaper's target. (3) THE ORDER (CR 603.3b): the existing `dig` "End step triggers
+  (end-step trigger order)" (which resolves next, repeatedly, -1 = the AI's order), asked only while two or more
+  DIFFERENT live triggers remain (kind, source and target; identical triggers are interchangeable, so two Ball Lightnings
+  never ask). (4) Resolution in that order: each kind runs the SAME per-trigger body as the fixed sweep (extracted, shared
+  helpers: `ResolveEndStepUnearthExile`, `ResolveEndStepDelayedSacrifice`, `ResolveEndStepDelayedReturn`,
+  `ResolveEndStepAttackedDestroy`, `ResolveEndStepSelfSacrifice`, `ResolveEndStepTokenTrigger`,
+  `SacrificeNoCreatureSourceAt`, `PutAthreosCoinOn`, `MorbidDestroyAt`, `ExileEndStepTokenAt`,
+  `ResolveEndStepUntapAndBankOnce`; Manabond and Sire take a per-call copy count), with the intervening-if checked again
+  (Pyrohemia does nothing once a creature is on the battlefield; Ocelot, Reaper) and every target re-checked (CR
+  608.2b): an object that LEFT the battlefield during the step is gone even if a blink brought it back as a new object
+  (CR 400.7) -- recorded through `t_endstep_left_objects` (a human-only pointer read in `FireLeavesBattlefieldTriggers`)
+  plus a board diff after each trigger (a token exile or a Pyrohemia sacrifice fires no leave trigger); a Grace return
+  whose card left the graveyard does nothing.
+- **Kinds covered (16, every one `EndStepBody` resolves):** Athreos's coin, a Twinflame copy's exile, unearth's exile,
+  the delayed sacrifice (Soulstoke / Thunderkin), Ilharg's delayed return, Berserk's destroy, the self-sacrifices (Ball
+  Lightning, Spark / Hellspark Elemental, Blistering Firecat), the end-step token makers (Ocelot Pride, Resplendent
+  Angel, Brightcap Badger, The Mycotyrant), Pyrohemia, Venser's returns, the blinks (Teleportation Circle, Soulherder,
+  Thassa), Manabond, Abiding Grace, Reaper from the Abyss, Sire of Insanity, Wilderness Reclamation. Not triggers, so not
+  ordered: the end-of-turn loyalty fold, Zhur-Taa's mana-ability ping (both before the triggers, as before), the Maze's
+  End off-main win (checked after each Manabond and after the last trigger) and the legend-rule SBA.
+- **One prompt, not two.** The Venser + blinker prompt (`PerformEndStepTriggersHuman`, SpellEffects.h) is deleted; its
+  logic is the blink and Venser kinds of the general model (same prompts, same labels). The Reaper, Athreos and Grace
+  prompts moved from resolution to stack time (same type and source text, so a saved reference's answers still align by
+  identity; an order prompt a reference predates is answered with its default = the AI's order).
+- **The AI's order = the autonomous order.** The items are collected in `EndStepBody`'s fixed order, so a person who
+  takes every default plays the step the engine would (unit-tested per kind). Defaults differ from the fixed resolver in
+  one deliberate way: a target is now chosen as the trigger goes on the stack, so in a mixed board (Reaper beside a blinker
+  aimed at the same creature) Reaper's default target may be blinked first and the destroy does nothing -- the rules
+  result; the fixed resolver picks at resolution. No list holds such a pair.
+- **Autonomous play unchanged (proof).** Before = HEAD `d0c90999d` built Release (`mtg.trig-before`), after = this change; seed 9001, d3 b20, 2 threads, saved game logs (so the log-only END phase runs too): Flicker 12 games (profile absent) avg 6.4167, units 4,688,934 = 4,688,934; Creature Burn 80 games avg 4.7500, units 768,610 = 768,610; Red Elementals 80 (`--ignore-play-profile`: its value_play depth refuses `--depth`) avg 4.3500, units 410,832 = 410,832; Morph 80 avg 3.8875, units 375,379 = 375,379; Shadowborn Apostle 80 avg 4.6750, units 1,938,891 = 1,938,891. **0 games with a different (win turn, units), 0 of 332 game logs differ.** The logs exercise the kinds: self-sacrifices 78 / 99 / 8 (Creature Burn / Red Elementals / Morph), unearth exiles 10 / 8, delayed sacrifices 36 (Red Elementals), Reaper 1 and Sire 3 (Shadowborn), end-step blinks 47 (Flicker). Scripts: `logs/flicker/trig-ident-run.sh`, `trig-ident-cmp.py`.
+- **Tests.** `test/unit/test_endstep_human.cpp` (new, 4 cases, 597 assertions): one subcase per kind (Athreos, token exile, unearth, delayed sacrifice, delayed return, Berserk, self-sacrifice, Ocelot Pride, Pyrohemia, Venser, blink, Manabond, Abiding Grace, Reaper, Sire, Reclamation) -- with every default the human end step leaves exactly the autonomous end state and raises no order prompt; two Ball Lightnings raise none (interchangeable); Hellspark unearthed asks once and ends in exile either way; Sire + a blinked Wall of Omens (order decides the hand: 0 cards blink-first, 1 card Sire-first); Pyrohemia + Venser's return (the intervening-if re-checked: Venser first keeps Pyrohemia) and Ocelot without life gained (no trigger); Reaper's target blinked first is a new object (the destroy does nothing) vs Reaper first (the Wall dies, the blink has no target). `test_flicker_rules.cpp`'s two human end-step cases now drive `PerformEndStepHuman` and pass unchanged. Full `mtg-test` 4,958 / 4,958; scenarios 843 / 843. `audit_viewer_decisions.py` (`ENDSTEP_TRIGGER_PARAMS`: `dig` attributed to every end-step trigger card, soft-gated except Manabond's own yes / no), 12-game sweeps: Flicker (empty profile), Creature Burn, Red Elementals, Morph, Shadowborn Apostle all "5h PASS" (`dig` observed in every sweep). Reference replay (`viewer_protocol_check.py --strict`, the 168 references of Creature Burn, Red Elementals, Morph, Shadowborn, Gods, Keep Mana, Maze's End, Lifegain Heliod Combo, Critter Lifegain, Boars, Prevent Damage, Eldrazi Displacer Flicker): before 90 ok / 78 repaired, after 87 ok / 81 repaired, 0 drift either way; the three that moved (Red Elementals s5_gi4, s7_gi6, s9_gi8) meet the order prompt they predate (an unearthed Hellspark's two triggers) and replay to their recorded win turns with its default.
+- **Disclosed (not changed): the fixed autonomous order has one rules gap a person no longer has.** The fixed sweep
+  checks Pyrohemia's "if no creatures" at its own position, after the earlier sweeps, not as the step begins: a creature
+  sacrificed by an earlier end-step trigger (a Firecat) would let the fixed resolver sacrifice a Pyrohemia whose trigger
+  never existed. The one list with Pyrohemia (Prevent Damage) holds no other beginning-of-end-step trigger, so it changes no
+  game; left in the autonomous path because the brief for this change
+  is that autonomous play stays byte-identical.
 
 USER 2026-12-19 on the Bird "visible clock" prune (item 24's follow-up), verbatim: "Yeah, I think we should only bother
 if there is a cost to cut. I will say that in real play I almost always use draw, hence why I mentioned the prune in the
