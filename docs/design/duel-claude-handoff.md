@@ -659,3 +659,9 @@ check_plan_sig_lockstep.py fails identically on base. Held-out Extra Turns A/B q
 markers etab/{base,new}.DONE, etab/DONE. If net <= 0: accept smoke GT for extraturns at landing.
 Terastodon agent #4 launched (r3 all done; e133 d8 b0: Stompy wins both arms -- full r12, prune r7; id.DONE rc=1 is a
 verifier-script bug).
+
+**#10 update 17:30 UTC:** Terastodon agent #4 handed off at 275K ("Agent #4 — HANDOFF #4"): fix ca8773acc on
+wip/duel-terastodon (MTG_DUEL_FC_REMOVAL default on = opponent non-combat removal in the forecast/lookahead; set forecasts
+charged to the budget), UNBUILT. Its r4 job moved from the lane to the box: `terastodon/r4/job_box.sh` (T=10), PID 1255843,
+ends r4/JOB.DONE (waiter armed). Then FRESH agent #5 from HANDOFF #4 to read r4, then queue r4/smoke.sh + r4/ab.sh (arms
+sets0/sets1/fix/fixprune).
