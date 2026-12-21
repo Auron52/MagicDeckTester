@@ -633,3 +633,10 @@ Partial (83 pairs): Five Colour wins on 27 / off 25, +2.41pp [-0.91,+5.73], flip
 resolved ALL 7 (Cyclone won 0) vs OFF 2 (won 1) -- contradicts USER calibration -> root-cause agent launched (deliverable
 logs/duel/review-set1/wpc1-deluge-rootcause.md, handoff wpc1-deluge-handoff.md; may branch wip/duel-rs1-wpc1c). Deluge lever
 defaults NOT yet a USER question (root-cause first). Five Colour rest (31 jobs) now holds the locks (PID 1223560).
+
+**#10 update 16:50 UTC:** Deluge root-cause agent handed off at 315K (logs/duel/review-set1/wpc1-deluge-handoff.md;
+findings wpc1-deluge-rootcause.md). EE-vs-Cyclone is EE-favoured by the land lock + Parallax Wave, not by Deluge; one
+misplay (C1ALL__006 r5, Street Wraith kept so known Deluge never drawn) -> fix 8d3bbfc85 on wip/duel-rs1-wpc1c, lever
+MTG_DUEL_DELUGE_CYCLE (off). Lane validation PID 1241094 -> wpc1/rc/l1/*.DONE (waiter b48e1ejb7; pass criteria in the
+handoff: digests 03838ec30c78483a / 5c6c8bfd963c6362; C1ALLC__006 changes at r5). If they pass, queue
+`wpc1/ab2/run_ab2.sh` (locks) then `compare_ab2.sh`. CI run 50848510661 (wpc1c) being watched in the background.
