@@ -219,3 +219,12 @@ USER ruling 18 Dec: split the rollouts (`MTG_AUG_SPLIT_PLAYOUT=1`); the candidat
     input to the applier (+~1 day if the combo route needs it too); `Combo Off(x999)` bare applies re-run the combo
     route unbudgeted (up to 92.6 s on the copy). Step 1 (in-apply logger, byte-identical) STARTED by an agent on the same
     branch; handoff file if it stops early: `logs/one-applier/step1-handoff.md`.
+18. **Step 1 (in-apply logger) in progress** on `wip/one-applier-20261221`. First agent handed off at `f31dac17d`
+    (`logs/one-applier/step1-handoff.md`): `g_apply_logger` (null by default, nulled in every search scope) + applier log
+    sites (`1ff5c6d62`, `d300fa2ef`), census log comparison (`log_eq`/`dlog_eq`, `log_classify.py`), unit golden test
+    `test/unit/test_one_applier_log.cpp` (not yet built). Measured on the first build: smoke with census + capture ON ALL
+    PASS 311/311, 0 play-changed; log streams equal on 88.5% of state-equal searched phases, 91.7% d0 (gaps: missing
+    ability / cycling / sacrifice-draw lines, mostly covered by `d300fa2ef`). `d300fa2ef` failed to compile
+    (`TapTargetPumpPaidLabel` static in AIEngine.cpp). A successor agent is continuing (fix build, null-logger and
+    capture-on smoke vs GT, re-run the log comparison, unit test); its report goes to `logs/one-applier/step1-report.md`,
+    or `step1-handoff-2.md` if it stops at 250K. Estimate unchanged (14-20 days). AA 1552515 d8b0 replay still in the lane.
