@@ -285,14 +285,18 @@ Scout returns Rancor, recast T6) accepted 4d5b0e040. Modern Auras' regression an
 ## Checkpoint 2026-12-21 ~09:00 UTC
 
 - LANDED 5dcc5d690 on phase-1-2-deck-analyzer 07:45 UTC (onboarding + Sprawl fold + GT + Shades ladder ledger). Lease
-  smoke 314/314 byte-identical after the rebase onto upstream batch 5. Windows CI run 50753954345 in progress
-  (watch -> logs/greenstompy/ci-50753954345.log).
+  smoke 314/314 byte-identical after the rebase onto upstream batch 5. Windows CI run 50753954345 GREEN
+  (logs/greenstompy/ci-50753954345.log).
 - verify_deck (no-network) on the landed tree: GATE PASS (logs/greenstompy/stage5/verify2.log).
 - 5b: from accepted GT, s2002 d0 5.360 / d3 5.080 / d5 5.060 -- monotone, T5 clock plausible.
 - 5e: MTG_SEARCH_ORDER oracle vs plain, 300 games d5 b20 seed 610000 (lane, 2 threads each): plain 5.2100, oracle
-  5.2133; 1 game differs (gi268 plain T4, oracle T5) -- oracle never faster; cast order loses nothing. MTG_UNPRUNED arm
-  RUNNING -> build/scratch/greenstompy/oracle/unpruned.{out,err,rc}; diff against plain.err per gi.
-- 5c2: leaf_tiebreak_check RUNNING (8 threads, heavy lock) -> logs/greenstompy/stage5/tiebreak.log,
-  logs/leaf_tiebreak/greenstompy.out.
-- NEXT: read 5c2 verdict + UNPRUNED diff, ledger them, Stage 6 report with the 6a disclosure. The mulligan profile
+  5.2133; 1 game differs (gi268 plain T4, oracle T5) -- oracle never faster; cast order loses nothing. MTG_UNPRUNED=1 arm
+  (same seeds/settings): 5.2200; 3 games differ (gi106, gi113, gi268: plain T4, unpruned T5) -- never faster, the
+  slower ones are the wider fan diluting the same budget. The provider's prunes lose nothing at the shipped setting.
+- 5c2: leaf_tiebreak_check, 12 blocks x 1000 at play settings (24,000 games, 8 threads, 07:46-13:05 UTC):
+  NO SIGN AT THIS SAMPLE -- 2 of 12,000 paired games changed (0.017%), both BETTER by 1 turn (one per half,
+  net -2). Not a pass per the skill; EXTENSION RUNNING: --seed-base 2200000 --blocks 109 (fresh seeds, so
+  12 + 109 = the suggested 121), tag greenstompy-ext -> logs/greenstompy/stage5/tiebreak-ext.log,
+  logs/leaf_tiebreak/greenstompy-ext.out. Combine both .out files for the final verdict.
+- NEXT: combined 5c2 verdict over 121 blocks; Stage 6 report with the 6a disclosure. The mulligan profile
   (keep table) is the next pipeline stage and the cure for the slow tail (bottoming trials).
