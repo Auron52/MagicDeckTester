@@ -857,6 +857,26 @@ bool GoldFishRunner::DeckLockIsEtbLandStripOnly(const Decklist& deck)
     return !other_lock(deck.mainboard) && !(DeckWishesFromSideboard(deck) && other_lock(deck.sideboard));
 }
 
+// THE POST-COMBAT NO-KILL AUDIT (GameState::deck_postcombat_cannot_kill; Flicker perf 16). The deck-level twin of the
+// provider vouch DecisionProvider::PostCombatCannotKillOptIn: true when every card of the deck is
+// CardDefinition::postcombat_nokill_audited (a whitelist of params / loyalty effects / templates / keywords, audited
+// card by card, that cannot make an opponent lose whenever they are cast, activated or triggered). An unknown card
+// (no definition) keeps the deck out. Same zones as DeckMayLockOpponent: the main deck, plus the sideboard a wish can
+// fetch. An empty deck is not audited.
+bool GoldFishRunner::DeckPostCombatCannotKill(const Decklist& deck)
+{
+    auto all_audited = [](const std::vector<Card>& zone) {
+        for (const Card& c : zone)
+        {
+            const CardDefinition* def = CardDatabase::Instance().LookupCached(c);
+            if (def == nullptr || !def->postcombat_nokill_audited) { return false; }
+        }
+        return true;
+    };
+    return !deck.mainboard.empty() && all_audited(deck.mainboard)
+        && !(DeckWishesFromSideboard(deck) && !all_audited(deck.sideboard));
+}
+
 bool GoldFishRunner::DeckUsesDiverseOpponentPool(const Decklist& deck)
 {
     for (const std::vector<Card>* zone : { &deck.mainboard, &deck.sideboard })
@@ -1671,6 +1691,29 @@ void GoldFishRunner::StampDeckTraits(GameState& state, const Decklist& deck)
     state.deck_has_free_turn = FreeTurnsOn() && DeckMayLockOpponent(deck);
     state.deck_free_turn_hand_intact = state.deck_has_free_turn && DeckLockNeedsLandStrip(deck);
     state.deck_free_turn_etb_strip_only = state.deck_free_turn_hand_intact && DeckLockIsEtbLandStripOnly(deck);
+    state.deck_postcombat_cannot_kill = DeckPostCombatCannotKill(deck);
+    {
+        auto note = [&state](const std::vector<Card>& zone) {
+            for (const Card& c : zone)
+            {
+                const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+                if (d == nullptr || d->card.IsLand()) { continue; }
+                const int mv = std::min(254, d->card.m_mana_cost.ManaValue());
+                bool walker = false;
+                for (const CardParams::LoyaltyAbilityParam& a : d->params.loyalty_abilities)
+                { if (a.effect == "blink_own_permanent_until_end_step") { walker = true; } }
+                const bool cls[4] = { d->params.etb_destroy_artifact_enchantment_land,
+                                      d->params.enter_trigger_doubler_mask != 0,
+                                      d->params.endstep_blink_target != 0, walker };
+                for (int i = 0; i < 4; ++i)
+                {
+                    if (cls[i] && mv < state.deck_strip_mv[i]) { state.deck_strip_mv[i] = static_cast<std::uint8_t>(mv); }
+                }
+            }
+        };
+        note(deck.mainboard);
+        if (DeckWishesFromSideboard(deck)) { note(deck.sideboard); }
+    }
     state.deck_has_prophets = [&deck]{
         for (const Card& c : deck.mainboard)
         {

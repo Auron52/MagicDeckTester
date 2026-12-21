@@ -769,6 +769,11 @@ struct GameState
     // emblem (GoldFishRunner::DeckLockIsEtbLandStripOnly) -- the precondition of the AFTER-TURN land-count
     // certificate (freeturn::FreeTurnMayFollowAfterTurn, MTG_FREE_TURN_ENDSTEP_CERT; Flicker perf 15). Never folded.
     bool                     deck_free_turn_etb_strip_only = false;
+    // DECK CONSTANT (StampDeckTraits; Flicker perf 16): every card the deck can play is postcombat_nokill_audited
+    // (GoldFishRunner::DeckPostCombatCannotKill) -- nothing it casts, activates or triggers after combat can make an
+    // opponent lose. The deck-level twin of DecisionProvider::PostCombatCannotKillOptIn (TurnSolver's
+    // PostCombatCannotKill reads either). Never folded.
+    bool                     deck_postcombat_cannot_kill  = false;
     std::uint8_t             free_turns_taken             = 0;
     // MTG_FREE_TURN_SIRE_FAIR (core/FreeTurns.h NoteSireBeforeDiscard): the opponent's hand held, just before Sire's
     // discard at its end step, a nonland permanent it could have cast -- the lock check of that turn does not hold. Set and
@@ -2316,6 +2321,12 @@ struct GameState
     // folded value-gated in dominance::Build(), BuildDedupKey's combat pins and the plan-cache scalar key.
     // int32 since Beasts G: bits 16-30 carry the PROLIFERATE half (Bloated Contaminator, ProlifRankAt in SpellEffects.h).
     std::int32_t             scripted_combat_dig          = -1;
+    // DECK CONSTANTS (StampDeckTraits; Flicker perf 16): the smallest mana value, over the deck's nonland cards (main
+    // deck, plus a wishable sideboard), of [0] an ETB land destroyer (etb_destroy_artifact_enchantment_land), [1] an ETB
+    // doubler, [2] an end-step blinker, [3] a blink loyalty walker; 255 = none in the deck. freeturn::TurnLandStripBound's
+    // price of a copy the turn could DRAW, so the bound never reads the library. Never folded. In the padding before m_provider
+    // (sizeof unchanged).
+    std::uint8_t             deck_strip_mv[4]             = { 255, 255, 255, 255 };
     // Non-owning pointer to the deck's decision heuristics (set in GoldFishRunner::SetupGame,
     // propagated through every deep copy). Never folded into BuildSimKey. nullptr -> callers
     // use DefaultProvider() (see DecisionProviders.h), so a raw GameState stays valid.

@@ -755,6 +755,8 @@ static_assert(sizeof(Player) == 224,
 // triggers are transient obligations like the stack, so AtCleanBoundary REJECTS a state that holds one (so Build() needs
 // no fold: the queue is drained at every post-resolution point and by both turn-start safety nets). TurnSolver's
 // BuildSimKeyBase folds it value-gated; the caches' foreign-context guards refuse a non-empty one.
+// +0 bytes (2026-12-21, Flicker perf 16): `deck_postcombat_cannot_kill` (bool, padding before extra_turn_order) and
+// `deck_strip_mv[4]` (padding before m_provider): DECK CONSTANTS (StampDeckTraits), never folded.
 static_assert(sizeof(GameState) == 1976,
 // Thunderkin's attack pin is future determining and folded in Build(); its deck gate is constant.
               "GameState changed size -- fold any new field into dominance::Build() (see the "

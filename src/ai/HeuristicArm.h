@@ -1296,6 +1296,8 @@ enum Slot : int
     FLICKER_HOLD_LAND_FOLD,   // MTG_FLICKER_HOLD_LAND_FOLD  Flicker perf pass 14 (2026-12-21): the HELD-DROP CAST FOLD (DecisionProvider::HoldLandFoldArmed / HoldLandCastsFoldable). SOUND dominance fold; default ON; =0 is the before arm. "play no land; cast X" is dropped when X cannot put a card into hand, nothing left this turn can, every hand land is a plain untapped land, and "play L; cast X" is in the land-first family for every hand land L. DecisionProviders.cpp FlickerProvider::HoldLandFoldArmed
     FLICKER_HOLD_FETCH_FOLD,  // MTG_FLICKER_HOLD_FETCH_FOLD  Flicker perf pass 14 CANDIDATE (2026-12-21), DEFAULT OFF, A/B only: extends the held-drop cast fold (MTG_FLICKER_HOLD_LAND_FOLD) to hands holding a FETCH land. NOT proven sound: the held line's later fetch picks its target by the provider's colour-coverage rank over the hand WITHOUT X, the twin's by the hand WITH X, so the two picks can differ. USER decision. DecisionProviders.cpp FlickerHoldLandFoldArmed
     FREE_TURN_ENDSTEP_CERT,   // MTG_FREE_TURN_ENDSTEP_CERT  Flicker perf pass 15 (2026-12-21), SOUND, DEFAULT ON: the after-turn land-count certificate (freeturn::FreeTurnMayFollowAfterTurn). For a deck whose only land strip is an enter trigger (deck_free_turn_etb_strip_only), a candidate whose turn leaves some opponent head holding more non-fetch lands than our end step's entering objects can destroy, and a nonland in hand, cannot be followed by a free turn -- so the rollout's kill-only turn (MTG_LEAF_KILL_ONLY) skips it and the cutoff-turn blink crossing takes it. =0 -> the turn-start hand certificate alone (the pre-perf-15 gate). Audit: MTG_FREE_TURN_REACH_AUDIT (after_turn UNSOUND must read 0)
+    POSTCOMBAT_NOKILL_AUDIT,  // MTG_POSTCOMBAT_NOKILL_AUDIT  Flicker perf pass 16 (2026-12-21), SOUND, DEFAULT ON: the post-combat no-kill deck audit (GameState::deck_postcombat_cannot_kill, a card whitelist) counts as DecisionProvider::PostCombatCannotKillOptIn at TurnSolver's PostCombatCannotKill readers (MTG_FSL_EDGE_NO_REACH, MTG_KO_M2_NO_REACH), and the FSL edge's free-turn stand-down reads the after-turn land-count certificate on a node with no second main. =0 -> the provider vouch and the turn-start certificate alone (the pre-perf-16 gates)
+    KO_WINLESS_CERT,          // MTG_KO_WINLESS_CERT  Flicker perf pass 16 (2026-12-21), SOUND, DEFAULT ON: the kill-only turn's winless certificate (TurnSolver KoWinlessCert). On an armed kill-only rollout turn of a deck that passes the post-combat no-kill audit, when the turn's combat-damage upper bound is below the opponent's life and the whole-turn land-strip bound denies a free turn, the rollout returns max_turns + 1 without the solve. =0 -> the solve runs (the pre-perf-16 kill-only turn)
     COUNT
 };
 
@@ -2536,6 +2538,8 @@ inline const char* Name(int slot)
         "MTG_FLICKER_HOLD_LAND_FOLD",
         "MTG_FLICKER_HOLD_FETCH_FOLD",
         "MTG_FREE_TURN_ENDSTEP_CERT",
+        "MTG_POSTCOMBAT_NOKILL_AUDIT",
+        "MTG_KO_WINLESS_CERT",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).

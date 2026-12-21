@@ -9297,6 +9297,22 @@ inline long long Quantity(const GameState& state)
 
 // MTG_LEAF_KILL_ONLY / MTG_KO_M2_NO_REACH (defined beside LeafKillOnlyOn, below).
 inline bool KillOnlyHere(const GameState& s);
+// POST-COMBAT NO-KILL (Flicker perf 16): the deck cannot make an opponent lose after combat. Either the provider vouches
+// it (DecisionProvider::PostCombatCannotKillOptIn: Vampires, Beasts, Buyback) or, with MTG_POSTCOMBAT_NOKILL_AUDIT
+// (DEFAULT ON; =0 the vouch alone), every card of the deck passes the whitelist audit (GameState::
+// deck_postcombat_cannot_kill, GoldFishRunner::DeckPostCombatCannotKill: no card it casts, activates or triggers after
+// combat deals damage, drains, takes life, poisons, mills the opponent, wins or adds a combat). The readers below
+// (MTG_KO_M2_NO_REACH, MTG_FSL_EDGE_NO_REACH) are exact under that claim; the audit is the claim checked card by card
+// instead of vouched by hand.
+static bool PostCombatNoKillAuditOn()
+{
+    static const bool v = EnvOn("MTG_POSTCOMBAT_NOKILL_AUDIT", true);
+    return heurarm::Flag(heurarm::POSTCOMBAT_NOKILL_AUDIT, v);
+}
+static bool PostCombatCannotKill(const GameState& s)
+{
+    return ResolveProvider(s).PostCombatCannotKillOptIn() || (s.deck_postcombat_cannot_kill && PostCombatNoKillAuditOn());
+}
 static bool KoM2NoReachOn();
 static std::atomic<long long> g_ko_m2_noreach{0};
 // MTG_HORIZON_M2_NO_REACH -- DEFAULT ON; =0 searches the horizon turn's second main (Buyback perf part 1, 2026-12-13).
@@ -9356,7 +9372,7 @@ static TurnSolver::Plan SolveSecondMainInSearch(const GameState& state, int dept
     if (SecondMainUnproductive(state)) { return TurnSolver::Plan{}; }
     // MTG_KO_M2_NO_REACH (see KoM2NoReachOn): in a kill-only turn this main exists only to find a kill,
     // and the deck vouches it has none after combat.
-    if (KillOnlyHere(state) && KoM2NoReachOn() && ResolveProvider(state).PostCombatCannotKillOptIn())
+    if (KillOnlyHere(state) && KoM2NoReachOn() && PostCombatCannotKill(state))
     {
         if (s_rollout_stats) { g_ko_m2_noreach.fetch_add(1, std::memory_order_relaxed); }
         return TurnSolver::Plan{};
@@ -127056,6 +127072,107 @@ inline bool KillOnlySkippable(const GameState& after_turn)
         && freeturn::FreeTurnMayFollowAfterTurn(after_turn)) { return false; }
     return true;
 }
+// THE KILL-ONLY TURN'S WINLESS CERTIFICATE (MTG_KO_WINLESS_CERT, heurarm KO_WINLESS_CERT, DEFAULT ON; Flicker perf 16).
+// On an armed kill-only turn (above) the rollout's answer is "this turn's round ends in a win, at the cutoff" or
+// max_turns + 1; the solve enumerates and applies every candidate only to find out which. When NO line can kill this
+// turn and NO free turn can follow it, the answer is max_turns + 1 whatever the solve does, so the rollout returns it at
+// the arming point without the solve -- the answer the kill-only run reaches at the next loop head (turn > cutoff),
+// with the same kInvalid publish. A SOUND identity: MTG_LEAF_KILL_ONLY_VERIFY's fork (the child runs the full solve,
+// unarmed) checks it at any budget. Under a finite budget it only re-spends the units the solve would have charged.
+// THE CLAIM, for a deck that passes the post-combat no-kill audit (GameState::deck_postcombat_cannot_kill): every card
+// is on a whitelist whose only way to reduce an opponent's life is COMBAT DAMAGE by creatures -- no burn, drain, life
+// loss, poison, mill, alternate win, extra combat, haste (keywords and token keywords audited), pump or anthem; the one
+// power change is creature_exiled_self_counters (Soulherder: +N per creature exiled), and the only exile before combat
+// damage is a blink loyalty ability (Venser's +2; his -8 emblem, which exiles on a cast, refuses). So the damage this
+// turn is at most
+//     B = sum over our permanents that can attack this turn (no Defender; controlled since the turn began -- nothing
+//         entering this turn has haste) of max(0, power now) + N x (the blink walkers in hand, on the battlefield or
+//         drawable, each activating once) for each Soulherder-like attacker
+// counting a creature-typed card that is not a creature now (Thassa below devotion) at its power. Blocks only lower it.
+// B < the opponent's life: no kill this turn. A free turn sharing the round: freeturn::FreeTurnMayFollowThisTurn (the
+// after-turn certificate with a whole-turn strip bound) must deny it. Declined: an extra-turn deck, 2HG, human play, an
+// opponent library that can run out (its deck-out in its own turn is credited to our turn), an emblem out.
+static bool KoWinlessOn()
+{
+    static const bool v = EnvOn("MTG_KO_WINLESS_CERT", true);
+    return heurarm::Flag(heurarm::KO_WINLESS_CERT, v);
+}
+static std::atomic<long long> g_kow_checks{0}, g_kow_cert{0}, g_kow_dmg_fail{0}, g_kow_ft_fail{0};
+static bool KoWinlessCert(const GameState& s)
+{
+    if (!KoWinlessOn() || !s.deck_postcombat_cannot_kill || s.deck_has_extra_turn || HumanPlayActive()) { return false; }
+    if (opponentdeck::HasSecondHead(s) || s.opponent_library_dealt || s.opponent_decked) { return false; }
+    const int me = s.active_player_index;
+    if (s.players[me].emblem_spell_cast_exile != 0) { return false; }
+    if (s_rollout_stats) { g_kow_checks.fetch_add(1, std::memory_order_relaxed); }
+    // N x walkers: the exile events before combat damage (each blink walker activates once per turn).
+    int walkers = 0;
+    auto is_walker = [](const CardDefinition* d) {
+        for (const CardParams::LoyaltyAbilityParam& a : d->params.loyalty_abilities)
+        { if (a.effect == "blink_own_permanent_until_end_step") { return true; } }
+        return false;
+    };
+    // The mana the turn can spend, at most: every untapped mana source, the land drop, and a land from each untapped fetch.
+    int mana = LooseManaCeiling(s, me) + 1;
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != me || p.tapped || !p.card.IsLand()) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d != nullptr && (!d->params.fetch_land_types.empty() || d->params.land_search_activation_sacrifice_self)) { ++mana; }
+    }
+    bool draws = false;
+    int hand_walkers = 0, walker_mv = 1 << 20;
+    for (const Card& c : s.players[me].hand)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        if (d == nullptr) { return false; }
+        if (is_walker(d)) { ++hand_walkers; walker_mv = std::min(walker_mv, d->card.m_mana_cost.ManaValue()); }
+        if (d->params.etb_self_draw > 0 || d->params.etb_choose_draw > 0 || d->params.cycling_cost.has_value()) { draws = true; }
+    }
+    if (draws && s.deck_strip_mv[3] != 255)   // a drawn walker: any number of copies, at the deck's cheapest (never reads the library)
+    { hand_walkers = 1 << 20; walker_mv = std::min(walker_mv, static_cast<int>(s.deck_strip_mv[3])); }
+    if (hand_walkers > 0) { walkers += std::min(hand_walkers, std::max(0, mana) / std::max(1, walker_mv)); }
+    long long dmg = 0;
+    int herders = 0;
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != me) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d != nullptr && is_walker(d)) { ++walkers; }
+    }
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != me) { continue; }
+        if (p.entered_this_turn || p.gained_control_this_turn) { continue; }   // summoning sick: no haste in the pool
+        if (!p.card.m_power.has_value() && !p.is_animated) { continue; }
+        if (p.card.HasKeyword(Keyword::Defender)) { continue; }
+        const CardDefinition* d = p.def_absent ? nullptr : CardDatabase::Instance().LookupCached(p.card);
+        long long pw = std::max(0, p.EffectivePower());
+        if (d != nullptr && d->params.creature_exiled_self_counters > 0)
+        { pw += static_cast<long long>(d->params.creature_exiled_self_counters) * walkers; ++herders; }
+        dmg += pw;
+    }
+    (void)herders;
+    if (dmg >= s.Opponent().life)
+    { if (s_rollout_stats) { g_kow_dmg_fail.fetch_add(1, std::memory_order_relaxed); } return false; }
+    if (s.deck_has_free_turn)
+    {
+        if (freeturn::FreeTurnMayFollowThisTurn(s, mana))
+        { if (s_rollout_stats) { g_kow_ft_fail.fetch_add(1, std::memory_order_relaxed); } return false; }
+    }
+    if (s_rollout_stats) { g_kow_cert.fetch_add(1, std::memory_order_relaxed); }
+    return true;
+}
+struct KoWinlessDumper
+{
+    ~KoWinlessDumper()
+    {
+        if (g_kow_checks.load() == 0) { return; }
+        std::fprintf(stderr, "[ko-winless] checks=%lld certified=%lld damage_fail=%lld free_turn_fail=%lld\n",
+                     g_kow_checks.load(), g_kow_cert.load(), g_kow_dmg_fail.load(), g_kow_ft_fail.load());
+    }
+};
+static KoWinlessDumper g_kow_dumper;
 // The turn at which the innermost rollout can still score only a this-turn kill (-1 = none). Every
 // SimulateToEndImpl iteration sets it (to -1 when not armed), so a nested rollout never inherits it.
 inline thread_local int t_ko_turn = -1;
@@ -127102,14 +127219,26 @@ static bool FslEdgeNoReachOn()
 }
 static std::atomic<long long> g_fsl_edge_noreach{0};
 inline thread_local long long t_fsl_edge_noreach_n = 0;   // test hook
-static bool FslEdgeNoReachHere(const GameState& state, int cutoff, int max_turns)
+static bool FslEdgeNoReachHere(const GameState& state, int cutoff, int max_turns, bool second_main)
 {
     if (!(cutoff <= max_turns && state.turn_number >= cutoff)) { return false; }
     // EXTRA-TURN DECKS (ledger Q13 default): a main-2 Emrakul grants an extra turn of THIS round, where
     // a kill ties the cutoff -- "turn + 1 is past the cutoff" no longer holds. Off for those decks only.
-    if (freeturn::NextTurnMayShareRound(state)) { return false; }   // ...and a FREE turn of this round (MTG_FREE_TURNS)
+    if (state.deck_has_extra_turn) { return false; }
+    // ...and a FREE turn of this round (MTG_FREE_TURNS). The node's state has finished main 1 and combat; with NO second
+    // main to come (single-main, no per-turn m2), only the end step is left before the opponent's turn -- exactly where
+    // the after-turn land-count certificate is read (freeturn::FreeTurnMayFollowAfterTurn, MTG_FREE_TURN_ENDSTEP_CERT;
+    // perf 15 armed the rollout kill-only turn with it). With a second main to come, a main-2 cast can still strip a
+    // land before the end step, so the turn-start certificate stands (freeturn::FreeTurnMayFollow). Flicker perf 16:
+    // the turn-start certificate holds on ~1% of Flicker states, so this site never fired there.
+    if (state.deck_has_free_turn)
+    {
+        const bool after_turn = PostCombatNoKillAuditOn() && freeturn::AfterTurnCertArmed(state)
+            && !(second_main || UntapSecondMainLive(state) || DigSecondMainLive(state) || ProviderSecondMainLive(state));
+        if (after_turn ? freeturn::FreeTurnMayFollowAfterTurn(state) : freeturn::FreeTurnMayFollow(state)) { return false; }
+    }
     if (!FslEdgeNoReachOn() || HumanPlayActive() || M2FixModeFor(state) != 0) { return false; }
-    if (!ResolveProvider(state).PostCombatCannotKillOptIn()) { return false; }
+    if (!PostCombatCannotKill(state)) { return false; }
     ++t_fsl_edge_noreach_n;
     if (s_rollout_stats) { g_fsl_edge_noreach.fetch_add(1, std::memory_order_relaxed); }
     return true;
@@ -128550,6 +128679,9 @@ static int SimulateToEndImplBody(GameState& state, int depth, int max_turns,
             ++t_ko_armed_n;
             if (s_rollout_stats || LeafKillOnlyVerifyOn()) { g_ko_turns.fetch_add(1, std::memory_order_relaxed); }
         }
+        // THE KILL-ONLY TURN'S WINLESS CERTIFICATE (see KoWinlessCert): no line kills this turn and no free turn follows
+        // it, so the kill-only run's answer is already known -- return it without the solve.
+        if (ko_turn && KoWinlessCert(state)) { leafeval::Publish(leafeval::kInvalid); return max_turns + 1; }
         // MTG_ROLLOUT_STATS (diagnostic): units spent on a rollout's SLACK-0 turn (turn == its cutoff, before the
         // horizon), the kill-only identity's domain, split by what keeps the identity off; outermost such turn only.
         struct Slack0Scope
@@ -136049,7 +136181,7 @@ static TurnSolver::SearchLine FSLineTail(const GameState& state, int depth, int 
     GreedyChargeGuard _gcg(state, budget);   // MTG_SOLVE_CHARGE: greedy walks under this host bill here
     // MTG_FSL_EDGE_NO_REACH (see FslEdgeNoReachOn): on the cutoff turn, under a win an ancestor already
     // holds, only a post-combat kill could matter -- and the deck vouches it has none.
-    if (FslEdgeNoReachHere(state, cutoff, max_turns)) { return { max_turns + 1, {} }; }
+    if (FslEdgeNoReachHere(state, cutoff, max_turns, second_main)) { return { max_turns + 1, {} }; }
     if (second_main || UntapSecondMainLive(state)   // per-turn: Jorn
         || DigSecondMainLive(state)                 // per-turn: the Omnitool's attack dig
         || ProviderSecondMainLive(state))           // per-turn: a provider's restricted m2 (Angels' Giada)

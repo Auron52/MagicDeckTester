@@ -827,6 +827,82 @@ void CardDatabase::LoadFromJson(const std::filesystem::path& path)
             def.hold_board_inert  = board_ok;
             def.hold_plain_land   = plain_ok;
         }
+        // POST-COMBAT NO-KILL premise (CardDefinition::postcombat_nokill_audited; the deck audit is
+        // GoldFishRunner::DeckPostCombatCannotKill). Audited 2026-12-21 card by card against cards.json for the Flicker
+        // list. Nothing below can make an opponent lose, whenever it is cast, activated or triggered (an end-step blink
+        // re-fires every ENTER trigger, so ETBs count as post-combat):
+        //   mana / land keys (produces, entry, check / pay-life / bounce lands, fetch activation, Spara's cycling): mana,
+        //     a land, a card for us;
+        //   etb_self_draw (the Walls), etb_choose_* (Aether Channeler: a 1/1 Bird token, bounce a nonland, draw): a card
+        //     for us, a token, a bounce;
+        //   etb_bounce_opp_creature (Reflector Mage): to its owner's hand; etb_destroy_artifact_enchantment_land (Acidic
+        //     Slime): a destroy (a land destroy is the FREE-TURN axis, gated separately, never a loss);
+        //   enter_trigger_doubler_types (Panharmonicon): doubles audited ETBs only;
+        //   endstep_blink_* (Teleportation Circle, Soulherder, Thassa): a blink re-entry; creature_exiled_self_counters
+        //     (Soulherder): +1/+1 counters, after combat no damage; creature_requires_devotion / devotion_color (Thassa);
+        //   etb_self_lifegain / ltb_self_creates_tokens / ltb_token_* / created_token_color (Thragtusk): our life, a token;
+        //   loyalty_start + loyalty_abilities whose effects are blink_own_permanent_until_end_step (Venser +2: a blink),
+        //     creatures_unblockable_this_turn (Venser -1: no combat after the post-combat main), and
+        //     emblem_spell_cast_exile_target (Venser -8: exiles a permanent on a cast -- the free-turn axis again).
+        // Keywords: Flying, Deathtouch, Defender, Indestructible, Cycling (Cycling only draws). Templates: custom,
+        // vanilla_creature, mana_dork, basic_land.
+        {
+            static const char* const kNoKillParams[] = {
+                "produces", "produces_amount", "enters_tapped", "etb_pay_life_to_untap", "checkland_subtypes",
+                "etb_bounce_land", "fetch_land_types", "land_search_count", "land_search_activation_cost",
+                "land_search_activation_taps", "land_search_activation_sacrifice_self",
+                "land_search_activation_life_cost", "fetch_hold_human_only", "cycling_cost",
+                "etb_self_draw", "etb_choose_one", "etb_choose_token_power", "etb_choose_token_toughness",
+                "etb_choose_token_subtypes", "etb_choose_token_keywords", "etb_choose_token_color",
+                "etb_choose_bounce_other_nonland", "etb_choose_draw",
+                "etb_bounce_opp_creature", "etb_destroy_artifact_enchantment_land", "enter_trigger_doubler_types",
+                "endstep_blink_target", "endstep_blink_other", "creature_requires_devotion", "devotion_color",
+                "creature_exiled_self_counters", "etb_self_lifegain", "ltb_self_creates_tokens", "ltb_token_power",
+                "ltb_token_toughness", "ltb_token_subtypes", "created_token_color", "loyalty_start",
+            };
+            static const char* const kNoKillLoyalty[] = {
+                "blink_own_permanent_until_end_step", "creatures_unblockable_this_turn", "emblem_spell_cast_exile_target",
+            };
+            static const char* const kNoKillTemplates[] = { "custom", "vanilla_creature", "mana_dork", "basic_land" };
+            static const char* const kNoKillKeywords[]  = { "Flying", "Deathtouch", "Defender", "Indestructible",
+                                                            "Cycling" };
+            auto in = [](const auto& arr, const std::string& k)
+            { for (const char* a : arr) { if (k == a) { return true; } } return false; };
+            bool ok = in(kNoKillTemplates, entry.value("template", std::string("custom")));
+            if (ok && entry.contains("parameters") && entry["parameters"].is_object())
+            {
+                for (auto it = entry["parameters"].begin(); ok && it != entry["parameters"].end(); ++it)
+                {
+                    const std::string& k = it.key();
+                    if (k == "loyalty_abilities")
+                    {
+                        if (!it.value().is_array()) { ok = false; break; }
+                        for (const json& ab : it.value())
+                        {
+                            if (!ab.is_object() || !ab.contains("effect") || !ab["effect"].is_string()
+                                || !in(kNoKillLoyalty, ab["effect"].get<std::string>())) { ok = false; break; }
+                        }
+                        continue;
+                    }
+                    if (!in(kNoKillParams, k)) { ok = false; }
+                    // A token's keywords are audited like the card's own (a hasty token could swing the turn it is made).
+                    if (k == "etb_choose_token_keywords")
+                    {
+                        if (!it.value().is_array()) { ok = false; break; }
+                        for (const json& kw : it.value())
+                        { if (!kw.is_string() || !in(kNoKillKeywords, kw.get<std::string>())) { ok = false; break; } }
+                    }
+                }
+            }
+            if (ok && entry.contains("keywords") && entry["keywords"].is_array())
+            {
+                for (const json& kw : entry["keywords"])
+                {
+                    if (!kw.is_string() || !in(kNoKillKeywords, kw.get<std::string>())) { ok = false; break; }
+                }
+            }
+            def.postcombat_nokill_audited = ok;
+        }
         // CardDefinition::param_mana_costs -- see the header. Recursive over nested objects / arrays, so a cost
         // inside a structured param is found too. A string qualifies only when it is ENTIRELY mana symbols, so a
         // name, a colour list ("W") or a subtype never does.

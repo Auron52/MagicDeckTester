@@ -179,6 +179,9 @@ public:
     // card of the deck (DeckMayLockOpponent's list) strips lands ONLY through an enter trigger (Acidic Slime) or is
     // Venser's -8 emblem, so during our end step a land can leave the opponent only through an entering permanent.
     static bool DeckLockIsEtbLandStripOnly(const Decklist& deck);
+    // Flicker perf 16: every card the deck can play (main deck, plus the sideboard a wish can fetch) is
+    // CardDefinition::postcombat_nokill_audited -- stamped as GameState::deck_postcombat_cannot_kill.
+    static bool DeckPostCombatCannotKill(const Decklist& deck);
     static bool DeckUsesDiverseOpponentPool(const Decklist& deck);
     // Card-dependency-map closure (docs/design/card-dependency-map.md): which dependency
     // classes the main-phase classifier pulls to Main1 for this deck. Stamped onto

@@ -6515,6 +6515,13 @@ struct CardDefinition
     bool hold_cast_audited = false;
     bool hold_board_inert  = false;
     bool hold_plain_land   = false;
+    // POST-COMBAT NO-KILL premise (Flicker perf pass 16; the deck audit is GoldFishRunner::DeckPostCombatCannotKill, the
+    // readers TurnSolver's PostCombatCannotKill): every raw `parameters` key (and every loyalty ability's `effect`), the
+    // template and every keyword are on an audited list of things that can NOT make an opponent lose after combat --
+    // no damage, drain, life loss, "life total becomes", poison, opponent mill, alternate win or extra combat, whether
+    // cast, activated or triggered (an end-step blink re-fires ENTER triggers, so every ETB counts). A WHITELIST: a
+    // param invented tomorrow is NOT audited, and one unaudited card keeps its deck out.
+    bool postcombat_nokill_audited = false;
     bool upkeep_fold_keeper  = false;
     // EVERY MANA COST THIS CARD'S `parameters` CARRY, read MECHANICALLY off the raw JSON at load: each string
     // value made only of mana symbols ({1}{W}, {X}{R}{G}, {B/G}, {S}) under any key -- an activated ability's
