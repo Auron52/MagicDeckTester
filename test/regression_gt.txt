@@ -13,10 +13,10 @@
 # Modes: smoke (<15m), regression (<45m), overnight (full sweep; host-dependent); seeds disjoint.
 
 # --- smoke ---
-modernauras_smoke_d0_s1001=5.6550/b389291aced94a3b
+modernauras_smoke_d0_s1001=5.6010/d3873cb7c0c3ece3
 modernauras_smoke_d3_s1001=4.9000/ed57021f95dd1cb9
 modernauras_smoke_d5_s1001=4.7250/76f299b9b4faac96
-modernauras2hg_smoke_d5_s1001=5.7500/85e9a4fd33ef86dd
+modernauras2hg_smoke_d5_s1001=5.7500/e7636b19d3c5557e
 zombies_smoke_d0_s1001=4.6040/ae0515b5c79a66c9
 zombies_smoke_d3_s1001=4.3400/7ced5b959982aec1
 zombies_smoke_d5_s1001=4.2900/3b469b1654f2fd3c

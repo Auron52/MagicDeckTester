@@ -92,7 +92,7 @@ antilife_smoke_d0_s1001	1
 antilife_smoke_d3_s1001	3234
 antilife_smoke_d5_s1001	3893
 auras2hg_smoke_d3_s1001	5582
-auras2hg_smoke_d5_s1001	5090
+auras2hg_smoke_d5_s1001	5091
 auras_overnight_d0_s10010	1
 auras_overnight_d0_s4004	1
 auras_overnight_d0_s6006	1
@@ -116,7 +116,7 @@ auras_regression_d5_s30001	1251
 auras_regression_d5_s3003	2413
 auras_smoke_d0_s1001	1
 auras_smoke_d3_s1001	2364
-auras_smoke_d5_s1001	2310
+auras_smoke_d5_s1001	2313
 beasts2hg_overnight_d5_s4004	29282
 beasts2hg_overnight_d5_s5005	33326
 beasts2hg_overnight_d5_s6006	37466
@@ -1345,8 +1345,8 @@ modernauras_regression_d3_s2002	58079
 modernauras_regression_d5_s2002	68764
 modernauras_regression_d5_s3003	86987
 modernauras_smoke_d0_s1001	1
-modernauras_smoke_d3_s1001	35140
-modernauras_smoke_d5_s1001	107424
+modernauras_smoke_d3_s1001	34598
+modernauras_smoke_d5_s1001	107566
 modernrwburn2hg_overnight_d5_s4004	31912
 modernrwburn2hg_overnight_d5_s5005	26963
 modernrwburn2hg_overnight_d5_s6006	31422
