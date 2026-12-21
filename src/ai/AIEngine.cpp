@@ -5832,7 +5832,15 @@ try
         if (fd_plan_committed) { note("c"); return false; }
         const TurnSolver::BpOccurrence occ = TurnSolver::ClassifyBpOccurrence(plan, seen_before);
         if (TurnSolver::ExecMirrorsUnreplayedBp(occ, fd_plan_committed, fd_plan_verified)) { note("m"); return false; }
-        if (m_lookahead_depth <= 0) { note("0"); return false; }   // the d0 runner's greedy re-solve: not ported (item 4)
+        // DEPTH 0 (step 3, report 5): the d0 runner's own re-solve, as resolve_draw_breakpoint makes it at depth 0 --
+        // the greedy Solve (GreedySite::D0Runner: d0 has no search window, so this is the permitted greedy). Not
+        // ported: the burn-only HeldDropOpensDrawContinuation land before the re-solve (Solve plays its own drop).
+        if (m_lookahead_depth <= 0)
+        {
+            note("0");
+            out = TurnSolver::Solve(s, pre, TurnSolver::GreedyPermit(TurnSolver::GreedySite::D0Runner, m_lookahead_depth));
+            return true;
+        }
         note("r");
         SearchBudget bp_budget = DecisionBudget();
         turncensus::SiteTag _tcs(turncensus::kSiteBpResolve);
@@ -5927,7 +5935,7 @@ try
         // unchosen occurrence with its own settings), and the probe's dig / self-return / cycling continuations.
         // ITEM 3: a FRESH searched plan (src "fresh", depth > 0) goes to the applier too ("apply-fresh-*"): the live
         // re-solve hook (live_resolve_real) decides each occurrence the plan does not resolve as the executor does.
-        // Still on the executor: the post-combat tail (its numbering continues the head's), depth 0, a fresh plan with
+        // Still on the executor: the post-combat tail (its numbering continues the head's), a fresh plan with
         // recorded continuations. A searched plan whose apply reaches a dig / self-return / cycling step goes to the
         // applier too ("apply-cont", step 3g; logs/one-applier/step3-report-4.md). In step 3e it moved games without
         // a slower one, but it was held back because the census did not converge: the executor reaches no breakpoint
@@ -5943,6 +5951,17 @@ try
         // applier (the scored policy) takes these phases.
         const bool committed_searched = m_lookahead_depth > 0 && src != nullptr && std::strcmp(src, "commit") == 0;
         const bool fresh_searched = m_lookahead_depth > 0 && src != nullptr && std::strcmp(src, "fresh") == 0;
+        // DEPTH 0 (step 3, report 5): the d0 runner's plan goes to the applier when its apply reaches a dig / self-return /
+        // cycling continuation ("apply-d0-cont") or is a Combo Off route ("apply-d0-combo"); the live hook re-solves each
+        // unresolved occurrence with the d0 runner's greedy Solve. Needed by step 4 (the executor twin's deletion); d0 is
+        // judged by its averages, not per game. NOT YET a plan that opens a breakpoint (PlanOpensBreakpoint, "bp"): at a
+        // cast-armed occurrence the executor TRUNCATES the plan and re-solves with the remaining casts in hand, where the
+        // applier applies the plan's remaining casts first and resolves the continuation after. They differ where the
+        // greedy plan's later cast carries a choice the re-solve would make differently: the fixture
+        // breaching_protege_after_dragonstorm (USER-approved cast order, d0) -- the greedy plan holds Sakashima's
+        // Protege's DECLINE variant (emitted ahead of the heuristic one); the executor re-solves after Breaching
+        // Dragonstorm and copies it (T6), the applier casts the uncopied Protege (T7). logs/one-applier/step3-report-5.md.
+        const bool d0_runner = m_lookahead_depth <= 0 && src != nullptr && std::strcmp(src, "d0") == 0;
         if (!plan.breakpoint_actions.empty())
         {
             if (!committed_searched) { return "pinned"; }
@@ -5959,7 +5978,12 @@ try
                 const std::string lr_saved = onecensus::t_lr_trace;
                 TurnSolver::ApplyPlanLive(scratch, plan, is_pre_combat_main, &replayed);
                 onecensus::t_lr_trace = lr_saved;
-                if (onecensus::RecTreeKey(replayed) != onecensus::RecTreeKey(plan.breakpoint_actions)) { return "rec-miss"; }
+                // A copy apply that WINS the game needs no record it did not re-make: the live apply plays nothing after
+                // a win (ApplyPlanDirect's game-over EMPTY), while the search recorded the canon it played on past the
+                // win, so those trailing records can never match -- and the realised game is the same win either way.
+                if (!OpponentHasLost(scratch)
+                    && onecensus::RecTreeKey(replayed) != onecensus::RecTreeKey(plan.breakpoint_actions))
+                { return "rec-miss"; }
             }
             catch (...) { return "threw"; }
             return "apply-rec";
@@ -5969,16 +5993,16 @@ try
         for (const Action& a : plan.actions)
         {
             if (a.kind == Action::Kind::ComboRoute)
-            { return committed_searched ? "apply-combo" : fresh_searched ? "apply-fresh-combo" : "combo"; }
+            { return committed_searched ? "apply-combo" : fresh_searched ? "apply-fresh-combo" : d0_runner ? "apply-d0-combo" : "combo"; }
         }
         onecensus::CopyApplyIsolation isolated;
         if (TurnSolver::PlanOpensBreakpointForTest(state, plan) != 0)
-        { return committed_searched ? "apply-bp" : fresh_searched ? "apply-fresh-bp" : "bp"; }
+        { return committed_searched ? "apply-bp" : fresh_searched ? "apply-fresh-bp" : "bp"; }   // d0: see d0_runner
         try
         {
             GameState scratch = state;
             if (TurnSolver::ApplyReachesContinuation(scratch, plan, is_pre_combat_main))
-            { return committed_searched || fresh_searched ? "apply-cont" : "cont"; }   // step 3g: see above
+            { return committed_searched || fresh_searched ? "apply-cont" : d0_runner ? "apply-d0-cont" : "cont"; }   // step 3g: see above
         }
         catch (...) { return "threw"; }   // the probe's own failure: the executor applies it, as before
         return "apply";
@@ -6834,7 +6858,23 @@ try
                 TurnSolver::PinRolloutAuraSwap(state, is_pre_combat_main, plan);
             }
             census_arm("d0", false);
-            if (one_apply("d0")) { return false; }
+            if (one_apply("d0"))
+            {
+                // THE d0 RUNNER'S HELD DROP (LandDropAfterHandLandTutor / LandDropAfterDrawEngine, set by the land
+                // block above): the executor plays it after its casts, or leaves it to its breakpoint continuation,
+                // and asks for the second TakeTurn pass to re-solve with the land's mana. The applier's apply never
+                // sees the hold, so with the drop still open the second pass is requested here and plays it (its
+                // land block, then its end-of-main replay). Not a second-pass replacement: the same pass the
+                // executor asks for. One bool for every deck whose provider holds nothing.
+                // Both flags are consumed here (the executor clears them at its end of main): the second pass's land
+                // block sets them again if its provider still holds.
+                const bool held = m_tutor_deferred_drop || m_draw_deferred_drop;
+                m_tutor_deferred_drop = false;
+                m_draw_deferred_drop  = false;
+                const Player& hp = state.ActivePlayer();
+                return held && is_pre_combat_main && hp.lands_played_this_turn < hp.LandDropsAvailable()
+                       && !OpponentHasLost(state) && !SelfHasLost(state);
+            }
             split_post_combat_tail();
         }
     }

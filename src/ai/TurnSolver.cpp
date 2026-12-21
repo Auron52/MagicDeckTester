@@ -86734,6 +86734,20 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
         // link -- 54 ms per apply, 135 s of a 150 s game (s70001 gi113, MTG_AA_ROUTE_STATS) -- while playing
         // casts the walk did not choose. Trial and replay both run inside the walk, so they agree.
         // ...AND INSIDE THE COIN FLIP ROUTE: each of its links is re-collected on the board the last one left.
+        // ONE-APPLIER (step 3, report 5): IN THE LIVE APPLY, A GAME ALREADY OVER PLAYS NOTHING MORE. The executor stops
+        // acting once the opponent has lost (its continuation routes and second pass all test OpponentHasLost); the
+        // applier reached a site-10 hand entry after a won Combo Off route (AccomplishedAlchemist: the loop's draws)
+        // and played the canon's casts after the win, which moved ~90 searched digests and left a floated {G} the
+        // post-apply oracle reported (scenario aa_staff_in_hand_umbra_loop_seed12345681_t3). Live apply only (the
+        // real game and the census copy): the search's own applies are untouched, so the scored line does not move,
+        // and nothing after a win can change a score anyway.
+        if (!resolved && g_live_resolve != nullptr && g_apd_depth == g_live_resolve_depth
+            && (OpponentHasLost(state) || SelfHasLost(state)))
+        {
+            out              = TurnSolver::Plan{};
+            out.land_decided = true;
+            resolved         = true;
+        }
         // ONE-APPLIER STEP 3, item 3: the live apply's breakpoint re-solve (TurnSolver::LiveResolveFn), where the
         // executor re-solves. Never inside a route walk (the walk is its own continuation search, as above).
         if (!resolved && g_live_resolve != nullptr && g_apd_depth == g_live_resolve_depth
