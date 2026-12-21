@@ -2055,6 +2055,81 @@ state is a Flicker-OWNED version of the two hooks that bind (a fetch rule: untap
 colours are already covered; the cleanup-discard / attack hooks to be checked one at a time), measured as its own A/B,
 rather than either inherited AL body. Until the USER answers, the step-1 derivation stays.
 
+### Stage 4a provider, part 2 (2026-12-21): the two unrecovered games, per-hook A/B
+
+**Combined tree** (HEAD `df99f879f` = step 1 + the lever + the human end-step trigger-order commits `99c46ad55`,
+`df99f879f`; Release, `build/scratch/flicker/prov2/mtg.comb`): scenarios **843/843**; Flicker d5 b40 seed 9001 x40
+`119f71893cc3d39d` / **32,943,330** units -- identical to step 1.
+
+**Seed 9001 gi 1 -- ROOT CAUSE: the land-drop fetch target is NOT SEARCHED in either arm, and the generic order is
+LIBRARY ORDER.** Misty Rainforest is `fetch_hold_human_only`, so autonomous play takes the legacy immediate route
+(`LegacyImmediateOutsideMill` -> `OnPlayFetchCandidates` = the provider's `FetchCandidates`), and `NarrowOnPlayFetch`
+then applies `FetchSearchCandidates` and **`OnPlayFetchWidth` = 1** (the 2026-11-14 base default, "the top of the shared
+fetch order", an agent default pending the USER's ruling). So the T3 land drop offers ONE target in both arms: AL's
+colour-coverage pick (Temple Garden) in A; in B, Generic's `FetchCandidates` = `AllLegalFetchTargets` (library order)
+stably sorted by the plain needed-and-lacked score -- the board already makes G/W/U, every target ties, so the pick is
+whichever legal land sits highest in the LIBRARY (Spara's Headquarters, tapped). The USER's 2026-11-14 rule ("a
+heuristic's order must be a deliberate ranking, never library order") is what `MTG_FETCH_RANK_PIPS` implements, but it
+is default OFF for Generic (ON only for Boars; its fleet A/B failed on Creature Giving +4, `analysis-Boars.md`). The
+search itself is sound here: `MTG_FD_TRACE` shows the T1 full-depth line (verified, win 7) already contains
+`land=Misty Rainforest fetch=Spara's Headquarters` at T3 and is executed phase by phase; with the tapped tri-land fixed
+by the prune, casting Wall of Blossoms on T3 does not change the win turn, so the passive line ties. Single games at d8 b0
+(`prov2/g1B`): B **7**; B + `MTG_UNPRUNE=fetch` (every target searched) **6** (the T1 line now wins T6); B +
+`MTG_FETCH_RANK_PIPS=1` (deliberate pip ranking, still width 1) **6**; A **6**. Not an engine defect (no line is
+unfindable once the target is offered, and nothing is scored wrong); it is the generic fetch prune (width 1) over an
+arbitrary order -- a provider-heuristic question, so it is answered by the provider's fetch rule (below), not by an
+engine change.
+
+**Seed 9001 gi 25 -- ROOT CAUSE: the same fetch hook, inside a bottom trial.** The bottom is picked by bottom trials
+(each candidate bottom played as a full game). Under AL the trial for candidate id 67 (bottom Panharmonicon + Wall of
+Blossoms) wins T6 and is chosen; with the fetch hook off (arm F below) that trial no longer wins by T6, the incumbent
+(id 81: Panharmonicon + Soulherder, T7) stands, and the real game is T7. Arms D (discard off), K (attack off) and S
+(split off) keep the id 67 T6 trial; the pip-ranked generic fetch (P, G, T) wins gi 25 at T6. At d8 b0 the earlier
+B run also found no T6 trial (`prov/d8`), consistent with a pruned (width-1, library-order) fetch rather than a budget
+cut; a d8 b0 replay under the pip rank / `MTG_UNPRUNE=fetch` was NOT run (stopped at the USER's usage limit).
+
+**Per-hook A/B** (`build/scratch/flicker/prov2/hooks`, binary `05150a1a0` = `prov2/mtg.hooks`, one pooled batch, 6
+threads, 266 min, `MTG_FD_ORACLE=1 MTG_ENDSTEP_BLINK_STATS=2`; arm A re-run on d5 b40 s9001 and d5 b20 s2002, both
+byte-identical to step 1 (`119f71893cc3d39d` / 32,943,330; `256413b0`), so A's d3 b20 s2002 and d5 b20 s3003 rows are
+the previous batch's). Every arm starts from the AL base and turns ONE thing off: F = fetch hooks
+(`MTG_FLICKER_AL_FETCH=0`: Generic's order, library order on ties); D = cleanup discard; K = the 0-power attack hold;
+S = the m1/m2 split + condemnation + dork-main-1 + NC land bonus. Rule arms: P = F + `MTG_FETCH_RANK_PIPS=1` (the
+deliberate pip ranking, width still 1, AL discard kept); T = P + `MTG_FLICKER_FETCH_UNTAPPED=1` (a tapped land carries
+no this-turn pip); G = the full DeckProvider base (`MTG_FLICKER_AL_BASE=0`) + `MTG_FETCH_RANK_PIPS=1`. Turn sums vs A
+(220 games per arm: d5 b40 s9001 x40, d5 b20 s2002 x60 held-out, d3 b20 s2002 x60 held-out, d5 b20 s3003 x60):
+
+| arm | d5b40 s9001 | d5b20 s2002 | d3b20 s2002 | d5b20 s3003 | **total** | faster / slower | units vs A |
+|---|---|---|---|---|---|---|---|
+| F fetch off | +1 | -3 | -3 | 0 | **-5** | 12 / 7 | 0.981 |
+| D discard off | 0 | +1 | +1 | 0 | **+2** | 0 / 2 | 1.026 |
+| K attack hold off | 0 | 0 | 0 | 0 | **0** | 0 / 0 (byte-identical digests) | 1.000 |
+| S split package off | 0 | 0 | 0 | 0 | **0** | 0 / 0 (byte-identical digests) | 1.000 |
+| P generic fetch + pip rank | -4 | -7 | -7 | -2 | **-20** | 25 / 5 | 0.975 |
+| T = P + untapped rule | -4 | -7 | -7 | -2 | **-20** | 25 / 5 (same games as P) | 0.975 |
+| G DeckProvider base + pip rank | -4 | -8 | -8 | -2 | **-22** | 25 / 3 | 1.000 |
+
+Census over the batch: searched-frame 0, overflow 0, etb-choose overflow 0, in-window unpinned crossings 0, **0
+`[fd-diverge]`**. Slower games: P/T s9001 gi 6 (6->7), s2002 gi 47 (6->7, also D's only slower game: the AL discard),
+s3003 gi 24 (6->7), gi 55 (7->8); G s9001 gi 6, s3003 gi 24, gi 55. **None of these was replayed at d8 b0** (stopped).
+
+**Reading.** (1) K and S are INERT on Flicker (byte-identical on every row): Birds never swings into a decision that
+matters, and Flicker is a single-main deck (`DeckUsesSecondMain` false), so `MainPhaseFilterActive` never engages the
+split / condemnation, and the NC land bonus is d0-only. (2) The fetch is the hook that binds, both ways: AL's
+colour-coverage top-1 beats Generic's library-order top-1 on some games (gi 1, gi 25) and loses on others (F is -5 net,
+12 / 7); a DELIBERATE ranking (the existing pip rank, still one target) beats both: -20 / -22 turns over 220 games,
+25 faster, every shape better or equal. (3) The untapped rule changes no game beyond the pip rank (T == P per game);
+with the pip rank's own keys the tapped tri-land already loses where it mattered. Not proposed. (4) The AL cleanup
+discard is noise-level (D +2; G, which drops it, is 2 turns better than P, which keeps it).
+
+**Proposed Flicker-owned rule set (a USER decision; nothing adopted, the shipped default is still the AL base).**
+`FlickerProvider : DeckProvider` (drop AntiLifegain entirely: its fetch ranking is tuned to AL's 4-colour shell, its
+discard is noise here, and its attack / split hooks are inert) WITH the deliberate pip ranking for its fetches
+(`FetchLineRankEnabled` = on, i.e. the existing `MTG_FETCH_RANK_PIPS` order scoped to Flicker, like Boars), land-drop
+width 1 unchanged. Measured as arm G: **-22 turns / 220 games (-0.10 / game), 25 faster / 3 slower, units 1.000x vs
+the shipped AL base**, and it recovers both unrecovered games of the first A/B (gi 1 at d8 b0 directly; gi 25 at d5
+b40). Owed before it can be adopted: d8 b0 recovery of G's 3 slower games (s9001 gi 6, s3003 gi 24, gi 55), and the
+gate units on that base (expected unchanged: units 1.000x on the gate rows d5 b20).
+
 ## Approved deferrals
 
 USER 2026-12-19, verbatim: "3A. Those look good" -- group A of the Stage 6 deferral walk-through ("card text that does
