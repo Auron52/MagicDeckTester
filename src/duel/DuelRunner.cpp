@@ -4535,7 +4535,11 @@ DuelResult RunDuel(const DuelConfig& cfg)
     auto sweep_out = [&](Side& S) { bool out = false; S.thread.Run([&] { out = SweepEngineOut(S.st); }); return out; };
     int round = 0;
     bool over = false;
-    for (round = 1; round <= cfg.max_turns && !over; ++round)
+    // DIAGNOSTIC MTG_DUEL_STOP_AFTER_ROUND=N (default 0 = off; measurement only, never a play setting): end the duel after
+    // round N, unfinished. The search horizon (cfg.max_turns) is untouched, so every decision made up to round N is the
+    // same decision the full game makes -- a cheap way to replay the opening turns of many deals (the EE T1-pass check).
+    static const int s_stop_after_round = EnvInt("MTG_DUEL_STOP_AFTER_ROUND", 0);
+    for (round = 1; round <= cfg.max_turns && !over && (s_stop_after_round <= 0 || round <= s_stop_after_round); ++round)
     {
         // EXTRA TURNS (E11, duel-deferral-audit.md; CR 500.7): a side whose state holds an extra turn of its own after
         // its turn (Emrakul, the Aeons Torn's cast trigger) takes it at once, before the other side's turn: its half-turn

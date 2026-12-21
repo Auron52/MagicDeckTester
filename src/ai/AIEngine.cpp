@@ -5337,6 +5337,30 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                     tie.push_back(nck::LandTieKey(tprov.LandPlanTieKey(tv, tp.actions, plays, hold),
                                                                   plays, hold, s_develop_rule));
                                 }
+                                // LEVER MTG_NCK_VALUE_TIE (default OFF; EE duel T1-pass check, logs/duel/cast-order/
+                                // findings.md): within an equal land key, an EXACT aggregate tie keeps the order ONE
+                                // sample's search gives equal-win-turn plans -- Plan::value, higher first (FSLineWin scores
+                                // its root options in that order and an equal win turn never replaces the incumbent).
+                                // Without it the tie goes to the candidate order, i.e. sample 0's own answer, which is
+                                // how a land-only T1 beat land + Utopia Sprawl on the SAME samples-won and summed win
+                                // turns (cyclone 30 / 33, stompy 33, merfolk 33). ORDER only: it never outranks a
+                                // difference in samples won or mean win turn, and every candidate stays scored.
+                                static const bool s_nck_value_tie = EnvOn("MTG_NCK_VALUE_TIE");
+                                if (s_nck_value_tie)
+                                {
+                                    std::vector<std::size_t> ord(tie.size());
+                                    for (std::size_t i = 0; i < ord.size(); ++i) { ord[i] = i; }
+                                    auto val = [&](std::size_t i) { return cline[agg_idx[i]].phases.front().plan.value; };
+                                    std::stable_sort(ord.begin(), ord.end(), [&](std::size_t x, std::size_t y)
+                                    { return tie[x] != tie[y] ? tie[x] < tie[y] : val(x) > val(y); });
+                                    std::vector<int> rk(tie.size());
+                                    for (std::size_t r = 0; r < ord.size(); ++r)
+                                    {
+                                        const bool same = r > 0 && tie[ord[r]] == tie[ord[r - 1]] && val(ord[r]) == val(ord[r - 1]);
+                                        rk[ord[r]] = same ? rk[ord[r - 1]] : static_cast<int>(r);
+                                    }
+                                    tie = std::move(rk);
+                                }
                             }
                             const int best = nck::Pick(agg_vals, m_max_turns, {}, tie);
                             landtie = (!tie.empty() && best != nck::Pick(agg_vals, m_max_turns)) ? 1 : 0;
