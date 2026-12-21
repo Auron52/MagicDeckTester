@@ -39966,10 +39966,24 @@ bool DraftLive()
 }
 }   // namespace eecastorder
 
+// DIAGNOSTIC LEVER MTG_EE_DRAFT_PG_RANGED_LAST (default OFF; measurement only): inside a beyond-horizon playout the two
+// RANGED items (Idyllic Tutor 2, Enchantress's Presence 3) rank as a POINT at their LAST rung (64 / 66: behind Sprawl,
+// Growth and Exploration); everything else keeps the draft. It isolates whether the T1 passes come from the playout
+// casting Presence / Tutor ahead of the mana enchantments (so a held mana enchantment later draws off Presence).
+namespace eecastorder
+{
+bool PgRangedLast(const std::string& name)
+{
+    static const bool on = EnvOn("MTG_EE_DRAFT_PG_RANGED_LAST");
+    return on && TurnSolver::InRolloutPlayout() && !DraftRungs(name).empty();
+}
+}   // namespace eecastorder
+
 int EnchantedEveningProvider::CastOrderRank(const GameState& s, const CardDefinition& def) const
 {
     const int g = DeckProvider::CastOrderRank(s, def);
     if (!eecastorder::DraftLive()) { return g; }
+    if (eecastorder::PgRangedLast(def.card.m_name.str())) { return eecastorder::DraftRungs(def.card.m_name.str()).back(); }
     const int pos = eecastorder::DraftPosition(def.card.m_name.str());
     return pos > 0 ? pos * eecastorder::kStep : eecastorder::kUnlisted + std::max(g, 0);
 }
@@ -39977,6 +39991,7 @@ int EnchantedEveningProvider::CastOrderRank(const GameState& s, const CardDefini
 std::vector<int> EnchantedEveningProvider::CastOrderFallbackRanks(const GameState& s, const CardDefinition& def) const
 {
     if (!eecastorder::DraftLive()) { return DeckProvider::CastOrderFallbackRanks(s, def); }
+    if (eecastorder::PgRangedLast(def.card.m_name.str())) { return {}; }
     return eecastorder::DraftRungs(def.card.m_name.str());
 }
 
