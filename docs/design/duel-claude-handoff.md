@@ -773,3 +773,7 @@ viewer restart from the primary checkout only. Session close: check_references_s
 - Fresh agent "WP-A A/B" launched: pooled DEF/M0/HX/LH batch, queued behind WP-L via
   build/scratch/duel/review-set1/wpa/ab/queue_after_life.sh (marker wpa/ab/batch.DONE); results -> wp-a-findings.md s8.
   USER Qs after it: HEX_TAX_ORDER default, LOOP_HOLD default; M0 arm then deleted (USER ruled for the model).
+- WP-A A/B status (cron must check): pre-flight lane check PID 1327473 -> build/scratch/duel/review-set1/wpa/ab/chk/{rc,DONE}
+  (burn e029 DEF digest b9013f1733edd3af, M0 d8e9bbe28aba9792); big run queue PID 1327527 (ab/queue.pid) waits on
+  life/QUEUE.DONE, then ab/locks.HELD, ab/batch.err heartbeat, ab/batch.DONE. 535 jobs, ~270 core-h (~11 h wall).
+  Report: python3 build/scratch/duel/review-set1/wpa/ab/compare.py. wpa branch tip a4be8dd82 (dup-key note).
