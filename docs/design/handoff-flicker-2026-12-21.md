@@ -80,9 +80,16 @@ premise." (never touch mulligan/keep policy to pass the gate). ms ratios are use
    committed order on the Perf pass 10 shapes (+ d8 b0 recovery of every slower game).
    Still open (user-owned): until the situational prune lands, should `mv` (measured 0 slower / 23 faster vs the
    committed order) be the interim default? Default until answered: committed tier order stays.
-2. **Fetch ranking interpretation:** colour slots (first G/W/U, then second G/W/U) ranked BEFORE the shock preference (a
-   basic only when it fills an earlier slot no remaining shock can fill), as built -- or always a shock while one is
-   left? Recommended: as built.
+2. **Fetch ranking interpretation -- ANSWERED (USER 2026-12-21), verbatim:** "If we have no shock that works for a
+   colour then it means we have them in hand. We don't particularly need more than 2 of each colour so I don't think
+   there is much of a concern there. My take here would be to priortize castability first, shocks second and next
+   colour in the list third."
+   So the order CHANGES from as built (`cdf51c9f8` ranks the G/W/U colour slots BEFORE the shock preference). New key:
+   (1) castability: what this turn needs (N1/N2/N3: M+1 total, a colour unlock, a drawing card castable; Spara's
+   Headquarters when nothing is needed this turn); (2) a shock; (3) the next colour in the G, W, U list (first copy of
+   each, then the second). Codex: re-order `FlickerFetchOrder` (src/ai/DecisionProviders.cpp on flicker-fetch), update
+   `test/unit/test_flicker_fetch_rank.cpp`, and measure it in place of the as-built ranking (the running fetch A/B
+   measured the as-built one).
 
 3. **Fetch targets: prune, not just order.** USER 2026-12-21, verbatim: "We should be pruning fetch targets not just
    ordering the,." State on flicker-fetch `cdf51c9f8`: every autonomous fetch path already offers ONE target

@@ -2761,3 +2761,13 @@ cards are needed; the Channeler Bird only with no Thragtusk out and when it adds
 branch order and the playout front alike, searched over what it admits. To do (Codex): concrete definitions shown to the
 USER, build, measure against `mv` / committed on the Perf pass 10 shapes, d8 b0 recovery. Open: `mv` as the interim
 default until then (committed order stays until answered). Handoff: `docs/design/handoff-flicker-2026-12-21.md`.
+
+### Fetch ranking order: USER ruling (2026-12-21)
+
+USER, verbatim: "If we have no shock that works for a colour then it means we have them in hand. We don't particularly
+need more than 2 of each colour so I don't think there is much of a concern there. My take here would be to priortize
+castability first, shocks second and next colour in the list third."
+
+So the ranking is castability this turn first (N1/N2/N3; Spara's Headquarters when nothing is needed), then a shock,
+then the next colour in the G, W, U list. This replaces the as-built `cdf51c9f8` order (colour slots before shocks);
+the fetch A/B running at the handoff measured the as-built order, so the re-ordered ranking needs its own measurement.
