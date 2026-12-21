@@ -33801,6 +33801,12 @@ static thread_local int g_apply_caller_line = 0;
 // "the apply the candidate loop is about to make", i.e. depth g_apd_depth + 1, so a nested apply (a
 // breakpoint continuation's trial, a payability probe) can never answer for it. See BounceProbe.
 static thread_local int g_apd_depth = 0;
+// ONE-APPLIER STEP 2 (TurnSolver::ApplyReachesContinuation; deleted with MTG_ONE_APPLIER in step 4): the g_apd_depth
+// of the ONE apply that stops at its first continuation point (0 = none). Nested applies run normally.
+static thread_local int g_apply_stop_depth = 0;
+struct ApplyContinuationStop {};
+static inline void ApplyStopAtContinuation()
+{ if (g_apply_stop_depth != 0 && g_apd_depth == g_apply_stop_depth) { throw ApplyContinuationStop{}; } }
 static thread_local std::vector<int>* g_dredge_probe_offer = nullptr;
 static thread_local int g_dredge_probe_depth = -1;
 static thread_local std::vector<int>* g_dredge_singleton_record = nullptr;
@@ -86197,6 +86203,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
     bool dbg_bp_eligible = false, dbg_bp_class_on = false;
     auto bp_searched_plan = [&](int site, TurnSolver::Plan& out) -> bool
     {
+        ApplyStopAtContinuation();   // one-applier step 2 probe (no-op unless armed for this apply)
         std::size_t passive_event_index = 0;
         // A breakpoint is a decision point on the hand AS IT STANDS, so the Niv loop's pending draw
         // triggers resolve first -- the continuation must be enumerated on the cards the pings drew,
@@ -91428,6 +91435,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
         std::vector<Card>::iterator it = find_copy();   // the payment may have moved the hand
         if (it == ap.hand.end()) { return; }
         const CycleSeedResolvedScope _cycle_resolved(*sd);   // lockstep with PerformDigFull
+        ApplyStopAtContinuation();   // one-applier step 2 probe (no-op unless armed for this apply)
         ++cycle_chain_depth;
         apd_dug = true;
         PayCyclingLife(state, me, *sd);
@@ -95247,6 +95255,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
             if (!sd) { break; }
             // The dig fold's "this apply dug": set BEFORE any mutation, so a payment that fails after
             // tapping still reads as dug -- conservative (the twin is then applied, not declined).
+            ApplyStopAtContinuation();   // one-applier step 2 probe (no-op unless armed for this apply)
             apd_dug = true;
 
             if (is_sac)
@@ -166547,6 +166556,19 @@ TurnSolver::LineCheck TurnSolver::CheckLineExact(const GameState& state_in, bool
 void TurnSolver::ApplyPlan(GameState& state, const Plan& plan, bool is_pre_combat)
 {
     ApplyPlanDirect(state, plan, is_pre_combat);
+}
+
+bool TurnSolver::ApplyReachesContinuation(GameState& scratch, const Plan& plan, bool is_pre_combat)
+{
+    struct Arm
+    {
+        int saved;
+        Arm() : saved(g_apply_stop_depth) { g_apply_stop_depth = g_apd_depth + 1; }   // ApplyPlanDirectBody's depth
+        ~Arm() { g_apply_stop_depth = saved; }
+    } _arm;
+    try { ApplyPlanDirect(scratch, plan, is_pre_combat); }
+    catch (const ApplyContinuationStop&) { return true; }
+    return false;
 }
 
 TurnSolver::PassiveBreakpointRecords TurnSolver::ApplyPlanWithPassiveRecords(

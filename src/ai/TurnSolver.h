@@ -3337,6 +3337,16 @@ public:
     // flips run at their queued steps). Read by both plan summaries (LineSummaryOfPlan, main.cpp SummarizePlan).
     static std::vector<std::size_t> FaceUpDisplayOrder(const GameState* state, const Plan& plan);
     static void              ApplyPlan(GameState& state, const Plan& plan, bool is_pre_combat);
+    // ONE-APPLIER STEP 2 (MTG_ONE_APPLIER transition lever, AIEngine::TakeTurn; deleted with the lever in step 4).
+    // Applies `plan` to `scratch` (a throwaway copy) and STOPS at the first point where the applier would continue
+    // past the plan on information it did not have when the plan was chosen: a breakpoint occurrence of any site or
+    // class (bp_searched_plan), the legacy dig loop's first dig (Horizon Canopy, Fluctuator cycling) and a searched
+    // cycle seed's chain step. Returns true when it stopped there. PlanOpensBreakpoint is a PRE-apply predicate and
+    // misses those continuations (step 0's census: ~4.5K d0 + 92 searched bp_mask-0 phases continued after a draw or
+    // a self-return such as Sprout Swarm's buyback); this answers the question by running the apply itself. Only the
+    // outermost apply stops; nested applies (searches, probes) inside it run normally. The caller isolates the
+    // thread-local state the partial apply touches (the census's isolation, onecensus in AIEngine.cpp).
+    static bool              ApplyReachesContinuation(GameState& scratch, const Plan& plan, bool is_pre_combat);
     // Mechanical transport only; callers must certify the no-reveal setup before
     // recollection. A tail with a new phase-entry action is not a flat cast tail.
     static std::optional<Plan> ComposeMainSetupPlan(const GameState& entry, const Plan& head,

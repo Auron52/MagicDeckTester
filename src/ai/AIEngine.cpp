@@ -35,6 +35,7 @@
 #include "../core/MemBudget.h"  // MTG_BOTTOM_TRIAL_TRACE RSS diagnostics
 #include <algorithm>
 #include <cstdlib>
+#include <cstring>   // MTG_ONE_APPLIER (std::strcmp)
 #include <functional>
 #include <iostream>
 #include <limits>
@@ -1091,6 +1092,9 @@ struct Pending
     // and the stream the copy's apply emitted through g_apply_logger (+ g_reveal_logger, as on the real state).
     GameLogger* real_log = nullptr;
     std::vector<std::string> exec_ev, apply_ev;
+    // MTG_ONE_APPLIER's gate verdict for this phase (NoteOneApplier): "" = not evaluated, "apply" = the lever
+    // applies the plan through ApplyPlan, else the reason it stays on the executor path.
+    std::string one;
 };
 thread_local std::optional<Pending> t_pending;
 
@@ -1129,6 +1133,7 @@ void Emit(const Pending& p, const GameState* real_end, const char* status)
                   p.apply_ms, exec_ms, exec_solve_ms, exec_ms - exec_solve_ms);
     j += tb;
     j += ",\"apply_threw\":" + std::string(p.threw ? "1" : "0");
+    if (!p.one.empty()) { j += ",\"one\":\"" + p.one + "\""; }
     if (p.threw) { j += ",\"threw_what\":\"" + Esc(p.threw_what) + "\""; }
     bool with_plan = real_end == nullptr || p.threw;   // the plan text rides only the records worth reading
     if (real_end != nullptr)
@@ -1181,6 +1186,32 @@ void Emit(const Pending& p, const GameState* real_end, const char* status)
     std::fflush(Out());
 }
 
+}   // namespace
+
+// QUIET and ISOLATED (the mana oracle's precedent, manaoracle::AuditDecision): no logger / sink / chooser, not the
+// real game; every per-game cache, the decision epoch and the work counters are swapped back on exit. The
+// thread-local sequence/epoch values an apply bumps and later code reads are restored by hand. Shared by the
+// census's copy apply and MTG_ONE_APPLIER's continuation probe.
+struct CopyApplyIsolation
+{
+    RevealLogPause quiet;
+    TurnSolver::ObserverIsolationScope isolate;
+    const uint32_t hes = g_hand_entry_seq;
+    const unsigned long long bpe = g_bp_event_epoch, str = g_summit_tap_resolutions, stbe = g_summit_tap_last_bp_epoch;
+    const int sta = g_summit_tap_last_avail, stn = g_summit_tap_last_n;
+    const bool stp = g_summit_tap_last_pinned;
+    CopyApplyIsolation() = default;
+    CopyApplyIsolation(const CopyApplyIsolation&) = delete;
+    CopyApplyIsolation& operator=(const CopyApplyIsolation&) = delete;
+    ~CopyApplyIsolation()
+    {
+        g_hand_entry_seq = hes; g_bp_event_epoch = bpe; g_summit_tap_resolutions = str; g_summit_tap_last_bp_epoch = stbe;
+        g_summit_tap_last_avail = sta; g_summit_tap_last_n = stn; g_summit_tap_last_pinned = stp;
+    }
+};
+
+namespace
+{
 // Arm the census for this real phase: copy the state as the plan was chosen and apply the plan to the copy
 // through the search's applier, isolated from everything the real game reads afterwards.
 void Arm(const GameState& state, const TurnSolver::Plan& plan, bool pre, const char* src, bool verified, int depth,
@@ -1201,15 +1232,7 @@ void Arm(const GameState& state, const TurnSolver::Plan& plan, bool pre, const c
     p.bpch = plan.bp_choice; p.rec = static_cast<int>(plan.breakpoint_actions.size());
     p.plan_text = FdPlanText(plan);
     {
-        // QUIET and ISOLATED (the mana oracle's precedent, manaoracle::AuditDecision): no logger / sink / chooser,
-        // not the real game; every per-game cache, the decision epoch and the work counters are swapped back on
-        // exit. The thread-local sequence/epoch values an apply bumps and later code reads are restored by hand.
-        RevealLogPause quiet;
-        TurnSolver::ObserverIsolationScope isolate;
-        const uint32_t hes = g_hand_entry_seq;
-        const unsigned long long bpe = g_bp_event_epoch, str = g_summit_tap_resolutions, stbe = g_summit_tap_last_bp_epoch;
-        const int sta = g_summit_tap_last_avail, stn = g_summit_tap_last_n;
-        const bool stp = g_summit_tap_last_pinned;
+        CopyApplyIsolation isolated;   // see the struct
         p.bp_mask = TurnSolver::PlanOpensBreakpointForTest(state, plan);
         p.copy = state;
         // The capture logger: digest-only (it records nothing structurally), its tap collects the copy's events.
@@ -1234,8 +1257,6 @@ void Arm(const GameState& state, const TurnSolver::Plan& plan, bool pre, const c
         p.apply_ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
         g_reveal_logger = reveal_saved;
         cap.SetTap(nullptr);
-        g_hand_entry_seq = hes; g_bp_event_epoch = bpe; g_summit_tap_resolutions = str; g_summit_tap_last_bp_epoch = stbe;
-        g_summit_tap_last_avail = sta; g_summit_tap_last_n = stn; g_summit_tap_last_pinned = stp;
     }
     p.solve_calls0 = t_solve_calls; p.solve_ns0 = t_solve_ns;
     p.bp_res0 = t_bp_resolves; p.bp_mm0 = t_bp_mismatch;
@@ -1244,6 +1265,16 @@ void Arm(const GameState& state, const TurnSolver::Plan& plan, bool pre, const c
     if (real_log != nullptr) { real_log->SetTap(&p.exec_ev); }
 }
 }   // namespace
+
+void NoteOneApplier(const GameState& state, bool is_pre_combat, const char* verdict)
+{
+    if (!t_pending || t_pending->real != &state || t_pending->pre != is_pre_combat || t_pending->seq != state.TurnSeq())
+    { return; }
+    // One verdict per entry, '+'-joined: a phase the executor re-enters (the d0 second pass) can be applied by the
+    // lever on a later entry ("cont+apply").
+    if (!t_pending->one.empty()) { t_pending->one += "+"; }
+    t_pending->one += verdict;
+}
 
 void PhaseEnd(const GameState& state, bool is_pre_combat, bool exceptional)
 {
@@ -5536,10 +5567,57 @@ try
             || HumanPlayActive()) { return; }
         onecensus::Arm(state, plan, is_pre_combat_main, src, verified, m_lookahead_depth, m_logger);
     };
+    // MTG_ONE_APPLIER (TRANSITION LEVER, DEFAULT OFF; =1 enables). One-applier step 2: the real game's chosen plan is
+    // applied by the SEARCH's applier (TurnSolver::ApplyPlan, the same call the census makes on a copy) instead of
+    // this function's twin code, for every plan that reaches no continuation point. It is a transition lever, NOT a
+    // tuning option: step 4 deletes it together with the twin applier below, once breakpoint plans (step 3) also go
+    // through ApplyPlan. Scope = exactly the phases the census measures (real game, autonomous, no shared TT): rollouts
+    // and bottoming trials keep the executor until step 4. A plan stays on the executor path when it carries a
+    // breakpoint choice or a recorded continuation, a Combo Off route (the bare apply re-runs the route search where
+    // the executor replays it; step 3), opens a breakpoint by PlanOpensBreakpoint, or -- the probe, because that
+    // pre-apply predicate misses dig / self-return / cycling continuations (Horizon Canopy, Sprout Swarm's buyback,
+    // Fluctuator) -- its apply on an isolated copy reaches a breakpoint, a dig or a cycle-chain step
+    // (TurnSolver::ApplyReachesContinuation). Every verdict is written to the census record ("one") whenever the
+    // census is on, so a lever-OFF census names the phases the lever would take.
+    static const bool s_one_applier = EnvOn("MTG_ONE_APPLIER");
+    auto one_applier_verdict = [&]() -> const char*
+    {
+        if (m_in_rollout || !g_real_resolution || m_shared_tt != nullptr || m_external_chooser || HumanPlayActive())
+        { return "scope"; }
+        if (observed_native) { return "observed"; }
+        if (plan.bp_choice >= 0 || !plan.breakpoint_actions.empty()) { return "pinned"; }
+        for (const Action& a : plan.actions) { if (a.kind == Action::Kind::ComboRoute) { return "combo"; } }
+        onecensus::CopyApplyIsolation isolated;
+        if (TurnSolver::PlanOpensBreakpointForTest(state, plan) != 0) { return "bp"; }
+        try
+        {
+            GameState scratch = state;
+            if (TurnSolver::ApplyReachesContinuation(scratch, plan, is_pre_combat_main)) { return "cont"; }
+        }
+        catch (...) { return "threw"; }   // the probe's own failure: the executor applies it, as before
+        return "apply";
+    };
+    // True when the lever applied the plan: the caller returns at once (no second pass; Land's Edge already fired at
+    // the applier's end of main, so MainPhase's fire is pinned to 0).
+    auto one_apply = [&]() -> bool
+    {
+        if (!s_one_applier && !onecensus::On()) { return false; }
+        const char* const v = one_applier_verdict();
+        onecensus::NoteOneApplier(state, is_pre_combat_main, v);
+        if (!s_one_applier || std::strcmp(v, "apply") != 0) { return false; }
+        {
+            ApplyLogScope bind(m_logger);   // the applier's own log lines; g_reveal_logger stays bound as today
+            TurnSolver::ApplyPlan(state, plan, is_pre_combat_main);
+        }
+        m_le_fire_pin = 0;
+        ReturnStagedFromHand(state);   // the end-of-TakeTurn restore (ApplyPlanDirect leaves staged cards in hand)
+        return true;
+    };
     if (exec_tail)
     {
         plan = std::move(m2_exec_tail);
         census_arm("tail", false);
+        if (one_apply()) { return false; }
         if (plan.cast_trigger_target_choice >= 0)
         { cast_trigger_target_exec.emplace(plan.cast_trigger_target_choice, state.TurnSeq(), state.cast_target_trigger_ordinal); }
     }
@@ -6191,6 +6269,7 @@ try
             restart_main_preparation(plan);
             census_arm(observed_native ? "observed" : fd_plan_committed ? "commit" : s_nc_search ? "nc" : "fresh",
                        fd_plan_verified);
+            if (one_apply()) { return false; }
 
             // ORDER-CONDEMNATION stamp (executor half of the lockstep pair -- see
             // GameState::m1_hand): the plan is chosen, nothing has executed -- the same
@@ -6361,6 +6440,7 @@ try
                 TurnSolver::PinRolloutAuraSwap(state, is_pre_combat_main, plan);
             }
             census_arm("d0", false);
+            if (one_apply()) { return false; }
             split_post_combat_tail();
         }
     }

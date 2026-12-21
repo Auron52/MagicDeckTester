@@ -69,6 +69,11 @@ inline void NoteExecBpResolve(bool mismatch)
 // address, turn sequence and phase). Defined in AIEngine.cpp.
 void PhaseEnd(const GameState& state, bool is_pre_combat, bool exceptional);
 
+// MTG_ONE_APPLIER (step 2): record the lever's gate verdict on this phase's pending record ("apply" or the reason
+// the plan stays on the executor path). Evaluated whenever the census is on, lever on or off, so a lever-off census
+// names the phases the lever would take. No-op without a pending record.
+void NoteOneApplier(const GameState& state, bool is_pre_combat, const char* verdict);
+
 // GameEngine::MainPhase's exit: every return path, after the trailing ResolveStack, the re-entry passes, the
 // M2 fixpoint loop, Land's Edge and the damage backstop.
 struct PhaseEndScope
