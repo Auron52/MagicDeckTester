@@ -42,6 +42,13 @@ public:
     // DuelRunner sets after the mulligan (so the mulligan keeps the goldfish answers, as now).
     bool DuelVexingDefender(const GameState&) const override { return duelhook::t_vexing_defender; }
     int DuelFetchMode(const GameState&) const override { return duelhook::t_land_life ? duelhook::t_fetch_mode : -1; }
+    // WP-L item 3 (DecisionProvider::OwnLifeTieBreak): rank equal lines by our life spent this turn while the opponent
+    // pressures our life total early (WP21's profile bit). A lever, DEFAULT OFF: the order is the USER's call.
+    bool OwnLifeTieBreak(const GameState&) const override
+    {
+        static const bool env = EnvOn("MTG_DUEL_LIFE_TIE", false);
+        return m_opp.pressures_life && heurarm::Flag(heurarm::DUEL_LIFE_TIE, env);
+    }
     // WP21: the USER's fetch ruling (DuelProviders.h RuledFetchPrune), both sides, every deck.
     void DuelFetchTargets(const GameState& s, int controller, std::vector<std::string>& cands, bool off_turn) const override
     { duelprov::RuledFetchPrune(s, controller, cands, off_turn, m_opp.pressures_life); }

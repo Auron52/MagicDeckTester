@@ -60692,6 +60692,47 @@ inline bool LandShockPayPinned(const GameState& state, const CardDefinition& def
     if (GateEntersUntappedByGond(state, def, ctrl)) { return false; }
     return state.players[static_cast<std::size_t>(ctrl)].life > def.params.etb_pay_life_to_untap;
 }
+// THE FETCHED SHOCK'S SEARCHED PAY (WP-L item 1, 2026-12-21; a COMPLETENESS fix, no USER decision). A shock land our own
+// fetch crack puts onto the battlefield has the same "As this land enters, you may pay 2 life. If you don't, it enters
+// tapped." choice as a hand shock (CR 614.12 applies to a put as to a drop), but the put took the engine rule -- pay
+// whenever life stays above 0 (LandWouldEnterTapped) -- an unsearched default inside the search window. Where life can
+// lose the game the pay is NOT dominant (Burn e172 / e186 vs Enchanted Evening: 6 and 5 life spent on fetch + shock,
+// dead at -2 and at exactly 0), so wherever a HAND shock's answer is searched (LandShockPayPinned's exact gate: own
+// death live, and a duel side under the land-timing model or an opted-in provider) the fetched shock offers both
+// answers too: PAY (unpinned, the engine rule, enumerated first) and TAPPED (a crack-on-play's Plan::rad_mode 0; an
+// activation's land-search pin in the shock-tapped region, LandSearchPinDecode). DuelLandTimingFold (TurnSolver.cpp)
+// then keeps PAY only for a line whose actions the tapped entry cannot make, as it does for a hand shock.
+// THE GOLDFISH FOLD STAYS, and it is SOUND there: off a duel side and with no opted-in provider own_death_live is false
+// (it is set only for armed decks, MTG_OWN_DEATH_ALL measurement runs and PrepareDuelState), so a life total cannot lose
+// the game, and an untapped shock is the tapped one plus this turn's mana -- paying weakly dominates. (An armed goldfish
+// deck with own death live and no opt-in, e.g. Prevent Damage, keeps the always-pay rule for its hand shocks too; no
+// such deck runs a fetch.) Not a choice while the payment would put us to 0 (forced tapped), under Blood Sun (no "as
+// enters" ability) or a Gond Gate, nor in human play (the viewer asks at the entry). `ctrl` < 0 = the active player.
+inline bool DuelFetchedShockSearchOn()
+{
+    static const bool v = EnvOn("MTG_DUEL_FETCHED_SHOCK", true);
+    return heurarm::Flag(heurarm::DUEL_FETCHED_SHOCK, v);
+}
+// `life_cost`: life the crack itself still has to pay before the land enters (the enumeration asks before the fetch's 1).
+inline bool FetchedShockTapChoiceLive(const GameState& state, const CardDefinition& def, int ctrl = -1, int life_cost = 0)
+{
+    if (def.params.etb_pay_life_to_untap <= 0 || !def.card.IsLand()) { return false; }
+    if (!state.own_death_live || HumanPlayActive()) { return false; }
+    if (!(duelhook::t_land_life || ResolveProvider(state).SearchesShockLandPay())) { return false; }
+    if (!DuelFetchedShockSearchOn() || LandNonManaAbilitiesSuppressed(state)) { return false; }
+    const int c = ctrl < 0 ? state.active_player_index : ctrl;
+    if (GateEntersUntappedByGond(state, def, c)) { return false; }
+    return state.players[static_cast<std::size_t>(c)].life - life_cost > def.params.etb_pay_life_to_untap;
+}
+// The entry of a land our fetch puts: PreDecidedTapped when the search chose TAPPED for a fetched shock whose choice is
+// live, else `fallback` (the put's own rule: Natural, or ForcedTapped for a tapped search).
+inline LandEntryTap FetchedLandEntry(const GameState& state, const CardDefinition& def, bool shock_tapped,
+                                     LandEntryTap fallback)
+{
+    if (shock_tapped && fallback == LandEntryTap::Natural && FetchedShockTapChoiceLive(state, def))
+    { return LandEntryTap::PreDecidedTapped; }
+    return fallback;
+}
 inline int TakeLandEntryPin(const CardDefinition& def)
 {
     if (!LandHasEntryPinChoice(def)) { return -1; }
@@ -62230,9 +62271,11 @@ inline void FireScryWatchers(GameState& state)
 // nothing should indeed allow for a shuffle"). Before that date a whiff returned before the shuffle.
 // Shared by the real engine (AIEngine) and the rollout (TurnSolver/ApplyPlanDirect) so both fetch
 // alike.
+// `shock_tapped` (WP-L item 1): the searched TAPPED answer for a fetched shock (Plan::rad_mode 0 on a crack-on-play),
+// honoured only while that answer is a real choice when the land enters (FetchedLandEntry); false = the engine rule.
 inline void PerformFetch(GameState& state, int controller_index,
                          const CardParams& fetch_pp, const std::string& target_name = "",
-                         LandEntryTap fetched_entry = LandEntryTap::Natural)
+                         LandEntryTap fetched_entry = LandEntryTap::Natural, bool shock_tapped = false)
 {
     // WP-S0 census (logging only): a fetchland's search is an activated ability (it uses the stack, CR 602.2).
     duelcensus::Note(state, duelcensus::Ev::Activated, duelcensus::EvArgs{ nullptr, controller_index, 1, nullptr });
@@ -62278,7 +62321,7 @@ inline void PerformFetch(GameState& state, int controller_index,
     ap.library.erase(ap.library.begin() + idx);
     const CardDefinition* def = CardDatabase::Instance().LookupCached(lc);
     DeferredLandLooks looks;   // a fetched look-land surveils AFTER the shuffle (F1, see DeferredLandLooks)
-    if (def) { EnterLand(state, *def, lc.m_number, false, true, fetched_entry, -1, &looks); }
+    if (def) { EnterLand(state, *def, lc.m_number, false, true, FetchedLandEntry(state, *def, shock_tapped, fetched_entry), -1, &looks); }
     else
     {
         // Unknown card: still put it onto the battlefield as a plain untapped land.

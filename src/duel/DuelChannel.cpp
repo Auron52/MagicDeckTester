@@ -2647,6 +2647,27 @@ bool LookaheadOpponentCombat(GameState& s)
     return !s.players[0].HasLost();
 }
 
+// WP-L item 2: does this duel side's own list (every zone that holds our cards after the mulligan) hold a land or
+// permanent whose mana tap damages us (CardParams::tap_self_damage: pain lands, City of Brass, Ancient Tomb)? Behind
+// MTG_DUEL_PAIN_PAY (HeuristicArm DUEL_PAIN_PAY, default ON). A side with no pain source is left unarmed: the payer
+// would have nothing to minimise, and arming also turns off payment shortcuts that read an unarmed board.
+bool OwnListArmsPainPay(const GameState& s)
+{
+    static const bool env = EnvOn("MTG_DUEL_PAIN_PAY", true);
+    if (!heurarm::Flag(heurarm::DUEL_PAIN_PAY, env)) { return false; }
+    auto pain = [](const Card& c)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        return d != nullptr && d->params.tap_self_damage > 0;
+    };
+    const Player& me = s.players[0];
+    for (const Card& c : me.hand) { if (pain(c)) { return true; } }
+    for (std::size_t i = 0; i < me.library.size(); ++i) { if (pain(me.library[i])) { return true; } }
+    for (const Card& c : me.graveyard) { if (pain(c)) { return true; } }
+    for (const Permanent& p : s.battlefield) { if (p.controller_index == 0 && pain(p.card)) { return true; } }
+    return false;
+}
+
 void PrepareDuelState(GameState& s)
 {
     Player& opp = s.players[1];
@@ -2663,6 +2684,10 @@ void PrepareDuelState(GameState& s)
                                        [](const Permanent& p) { return p.controller_index != 0; }),
                         s.battlefield.end());
     s.own_death_live = true;
+    // WP-L item 2 (2026-12-21): on a duel side our life always matters, so a side whose own list holds a pain source
+    // arms the damage-event model (OwnListArmsPainPay), and the pain-aware minimum-damage payer (dmgev::PainAwarePay)
+    // chooses among the payments that make the same mana (a dominance fold under the mana-payment exemption).
+    if (OwnListArmsPainPay(s)) { s.dmg_events_armed = true; }
     s.ctrl_block = static_cast<std::uint8_t>(1 + static_cast<int>(ctrlblock::Policy::Rule));
     // The own-turn search's Hexcatcher counter model: GameState::duel_hex_search's comment.
     s.duel_hex_search = true;

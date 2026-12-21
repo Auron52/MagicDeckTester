@@ -2069,6 +2069,13 @@ public:
     // the two lines tied on opponent life and `plan.value` preferred the cast).
     virtual bool NoWinLeafPricesOwnLife() const { return false; }
 
+    // OwnLifeTieBreak -- DEFAULT false (every goldfish deck byte-identical). WP-L item 3 (2026-12-21): the search's
+    // root ranking (SolveWithLookahead's candidate loop) breaks a tie on win turn and on the graded no-win leaf by OUR
+    // LIFE after the candidate's own turn (more kept ranks first), ahead of plan.value. An ORDER among ties, never a
+    // removal. DuelBase answers it: a duel side facing a life-pressure opponent (OpponentProfile::pressures_life) with
+    // MTG_DUEL_LIFE_TIE on (DEFAULT OFF -- the USER's call).
+    virtual bool OwnLifeTieBreak(const GameState&) const { return false; }
+
     // GuardsSelfLethalPayment -- DEFAULT OFF (byte-identical). On an armed damage-event board, drop a
     // cast plan whose FIRST land tap certainly kills us (dmgev::FirstLandTapKills: Manabarbs at low
     // life). Such a plan cannot win -- we lose at the first tap, before any drain can land -- so it
