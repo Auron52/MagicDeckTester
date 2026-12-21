@@ -613,3 +613,8 @@ CONSTRUCTION on EE (its fetch fan is already searched under pressure / most-colo
 Colour's width-1 FetchCandidates). Five Colour A/B queued: `fetch-defer/run_ab5c.sh` PID 1204221 (waits for
 wpc1/ab/batch.DONE, then both locks; marker fetch-defer/ab5c/batch.DONE; waiter runs `compare.py .../ab5c`; arm/opp names
 are the same, "EE" in its output means side A = Five Colour). USER Q (DUEL-FETCH default) waits for this.
+
+**#10 update 13:50 UTC:** the beside-tail WP-C1 run tripped my 12 GB RSS cap (rc=137 at 40/80; 20 duel workers need more;
+lesson: keep cap 20 for duel batches). batch.DONE moved to batch.DONE.capkill. Five Colour fetch A/B now holds the locks
+(started 13:46). WP-C1 resume chained after it: `wpc1/ab/resume_after_5c.sh` PID 1210549 -> run_ab.sh (locks, cap 20,
+--resume); marker wpc1/ab/batch.DONE. Partial 19 pairs: Cyclone 6/19 ALL vs 7/21 OFF; Deluge resolved 5 vs 1 games.
