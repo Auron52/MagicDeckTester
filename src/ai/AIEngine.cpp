@@ -5828,7 +5828,7 @@ try
         if (atk_pin_ok) { m_script_atk_pin = std::move(atk_pin); }
     };
     static const bool s_one_applier = EnvOn("MTG_ONE_APPLIER");
-    auto one_applier_verdict = [&]() -> const char*
+    auto one_applier_verdict = [&](const char* src) -> const char*
     {
         if (m_in_rollout || !g_real_resolution || m_shared_tt != nullptr || m_external_chooser || HumanPlayActive())
         { return "scope"; }
@@ -5844,10 +5844,21 @@ try
             if (later) { return "entry2"; }
         }
         if (observed_native) { return "observed"; }
-        if (plan.bp_choice >= 0 || !plan.breakpoint_actions.empty()) { return "pinned"; }
-        for (const Action& a : plan.actions) { if (a.kind == Action::Kind::ComboRoute) { return "combo"; } }
+        // STEP 3, VERIFIED LINES RESOLVE BY INDEX INSIDE THE APPLY (the Hinata mode-2 precedent: ApplyPlan on the real
+        // state with breakpoints armed). A COMMITTED searched line (src "commit", depth > 0) is the line the search
+        // scored through this same applier: its breakpoint occurrences resolve inside ApplyPlanDirect by the plan's own
+        // choices (bp_choice / BpChoiceAt -> PickBreakpointPlan, the reader the executor's resolve_draw_breakpoint uses),
+        // and a Combo Off route re-derives the route the search proved. Such a plan goes to the applier ("apply-pinned",
+        // "apply-bp", "apply-combo"). Still on the executor: a RECORDED continuation (breakpoint_actions, replayed
+        // verbatim by replay_recorded), a fresh / d0 / tail plan that opens a breakpoint (the executor re-solves at an
+        // unchosen occurrence with its own settings), and the probe's dig / self-return / cycling continuations.
+        const bool committed_searched = m_lookahead_depth > 0 && src != nullptr && std::strcmp(src, "commit") == 0;
+        if (!plan.breakpoint_actions.empty()) { return "pinned"; }
+        if (plan.bp_choice >= 0) { return committed_searched ? "apply-pinned" : "pinned"; }
+        for (const Action& a : plan.actions)
+        { if (a.kind == Action::Kind::ComboRoute) { return committed_searched ? "apply-combo" : "combo"; } }
         onecensus::CopyApplyIsolation isolated;
-        if (TurnSolver::PlanOpensBreakpointForTest(state, plan) != 0) { return "bp"; }
+        if (TurnSolver::PlanOpensBreakpointForTest(state, plan) != 0) { return committed_searched ? "apply-bp" : "bp"; }
         try
         {
             GameState scratch = state;
@@ -5858,12 +5869,12 @@ try
     };
     // True when the lever applied the plan: the caller returns at once (no second pass; Land's Edge already fired at
     // the applier's end of main, so MainPhase's fire is pinned to 0).
-    auto one_apply = [&]() -> bool
+    auto one_apply = [&](const char* src) -> bool
     {
         if (!s_one_applier && !onecensus::On()) { return false; }
-        const char* const v = one_applier_verdict();
+        const char* const v = one_applier_verdict(src);
         onecensus::NoteOneApplier(state, is_pre_combat_main, v);
-        if (!s_one_applier || std::strcmp(v, "apply") != 0) { return false; }
+        if (!s_one_applier || std::strncmp(v, "apply", 5) != 0) { return false; }
         _post_apply_audit.path = "apply";
         {
             // The executor's MTG_REAL_PAY_SCRIPT install (default off), so a scripted payment is the same on both
@@ -5882,7 +5893,7 @@ try
     {
         plan = std::move(m2_exec_tail);
         census_arm("tail", false);
-        if (one_apply()) { return false; }
+        if (one_apply("tail")) { return false; }
         if (plan.cast_trigger_target_choice >= 0)
         { cast_trigger_target_exec.emplace(plan.cast_trigger_target_choice, state.TurnSeq(), state.cast_target_trigger_ordinal); }
     }
@@ -6532,9 +6543,10 @@ try
             }
 
             restart_main_preparation(plan);
-            census_arm(observed_native ? "observed" : fd_plan_committed ? "commit" : s_nc_search ? "nc" : "fresh",
-                       fd_plan_verified);
-            if (one_apply()) { return false; }
+            const char* const arm_src = observed_native ? "observed" : fd_plan_committed ? "commit"
+                                      : s_nc_search ? "nc" : "fresh";
+            census_arm(arm_src, fd_plan_verified);
+            if (one_apply(arm_src)) { return false; }
 
             // ORDER-CONDEMNATION stamp (executor half of the lockstep pair -- see
             // GameState::m1_hand): the plan is chosen, nothing has executed -- the same
@@ -6705,7 +6717,7 @@ try
                 TurnSolver::PinRolloutAuraSwap(state, is_pre_combat_main, plan);
             }
             census_arm("d0", false);
-            if (one_apply()) { return false; }
+            if (one_apply("d0")) { return false; }
             split_post_combat_tail();
         }
     }

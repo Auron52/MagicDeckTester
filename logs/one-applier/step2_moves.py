@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """One-applier STEP 2: which games did MTG_ONE_APPLIER=1 move, and does every move have a census difference?
 
-usage: step2_moves.py <run wins dir> <gt wins dir> <lever-OFF census jsonl> [--examples N]
+usage: step2_moves.py <run wins dir> <gt wins dir> <lever-OFF census jsonl> [--examples N] [--step3b]
 
 A game MOVES when its (win_turn, play digest) line differs from ground truth. The step-2 bar: every moved game has a
 lever-applied phase (first verdict "apply" in the lever-OFF census) that the census saw differ -- the fingerprint
@@ -50,6 +50,15 @@ def main():
             r = json.loads(line)
         except ValueError:
             continue
+        if '--step3b' in sys.argv and r.get('one') and r.get('depth', 0) > 0 and r.get('src') == 'commit':
+            # Relabel a pre-step-3b census with step 3b's verdicts (AIEngine one_applier_verdict): a committed searched
+            # plan with a breakpoint choice and no recorded continuation, a Combo Off route, or a breakpoint opener.
+            v0, _, rest = r['one'].partition('+')
+            nv = {'bp': 'apply-bp', 'combo': 'apply-combo'}.get(v0)
+            if v0 == 'pinned' and r.get('rec', 0) == 0 and r.get('bpch', -1) >= 0:
+                nv = 'apply-pinned'
+            if nv:
+                r['one'] = nv + ('+' + rest if rest else '')
         verdicts[(('d0' if r.get('src') == 'd0' else 'srch'), r.get('one', '-'))] += 1
         if r.get('job', '-') == '-':
             continue

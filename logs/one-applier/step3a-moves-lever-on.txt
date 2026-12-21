@@ -1,0 +1,180 @@
+== lever verdicts (lever-OFF census, all phases incl. scenarios) ==
+  d0    apply       468125
+  d0    apply+entry2     9999
+  d0    bp           36897
+  d0    bp+entry2    48014
+  d0    combo         1754
+  d0    combo+entry2      973
+  d0    cont         10338
+  d0    cont+entry2     5597
+  srch  apply        86392
+  srch  bp            7690
+  srch  bp+entry2       23
+  srch  combo          443
+  srch  cont          3140
+  srch  cont+entry2       15
+  srch  pinned        8119
+  srch  pinned+entry2        3
+
+== games: 95530 in run, 1571 moved, 0 missing from run ==
+
+== moved games per config ==
+   432  extraturns_smoke_d0_s1001
+   252  cyclone_smoke_d0_s1001
+   183  fluctuator_smoke_d0_s1001
+   162  creature_giving_smoke_d0_s1001
+   131  gods_smoke_d0_s1001
+    62  mazesend_smoke_d0_s1001
+    56  treefolk_smoke_d0_s1001
+    53  th_smoke_d0_s1001
+    30  breaching_smoke_d0_s1001
+    27  buyback_smoke_d0_s1001
+    27  stuffy_smoke_d0_s1001
+    20  melira_smoke_d0_s1001
+    17  donate_smoke_d0_s1001
+    16  boars_smoke_d0_s1001
+    12  dragons_smoke_d0_s1001
+    11  keepmana_smoke_d0_s1001
+    10  minotaur_smoke_d0_s1001
+    10  morph_smoke_d0_s1001
+     9  breaching_smoke_d5_s1001
+     9  burn_smoke_d0_s1001
+     8  elementals_smoke_d0_s1001
+     8  landfall_smoke_d0_s1001
+     4  bruna_smoke_d0_s1001
+     4  martyr_smoke_d0_s1001
+     3  breaching2hg_smoke_d5_s1001
+     3  breaching_smoke_d3_s1001
+     3  hinata_smoke_d0_s1001
+     3  mirrorwing_smoke_d0_s1001
+     1  antilife_smoke_d0_s1001
+     1  antilife_smoke_d5_s1001
+     1  beasts_smoke_d0_s1001
+     1  clerics_smoke_d0_s1001
+     1  giants_smoke_d0_s1001
+     1  stompy_smoke_d0_s1001
+
+== moved games by FIRST lever-applied census difference ==
+  834  d0 kind 1  executor re-entered the phase (2nd TakeTurn pass)
+        e.g. beasts_smoke_d0_s1001 gi=62 T5 m1 src=d0 plan: land=(heuristic) + Krosan Warchief
+             hand: exec+[] apply+[29:Krosan Warchief]
+             battlefield: exec+[c0:29:Krosan Warchief] apply+[]
+             tapped: exec+[c0:40:Stomping Ground] apply+[]
+        e.g. bruna_smoke_d0_s1001 gi=190 T6 m1 src=d0 plan: land=(heuristic) + Wild Growth
+             hand: exec+[] apply+[200000:Bruna, Light of Alabaster]
+             battlefield: exec+[c0:200000:Bruna, Light of Alabaster] apply+[c0:50:Remote Farm]
+             graveyard: exec+[p0:50:Remote Farm] apply+[]
+  235  d0 kind 1  executor cast beyond the plan (executor-only extra action) [nobp]
+        e.g. cyclone_smoke_d0_s1001 gi=4 T7 m1 src=d0 plan: land=(heuristic)
+             hand: exec+[] apply+[56:Unpredictable Cyclone]
+             battlefield: exec+[c0:57:Unpredictable Cyclone] apply+[]
+             graveyard: exec+[p0:56:Unpredictable Cyclone] apply+[]
+        e.g. cyclone_smoke_d0_s1001 gi=10 T8 m1 src=d0 plan: land=(heuristic) + Myriad Landscape(x1)
+             hand: exec+[] apply+[13:Curator of Mysteries]
+             battlefield: exec+[c0:53:Ulamog, the Ceaseless Hunger] apply+[c1:100046:Conservatory|c1:100057:Aether Hub]
+             graveyard: exec+[p0:13:Curator of Mysteries] apply+[]
+  192  d0 kind 3  executor left a planned cast in hand (applier cast it)
+        e.g. fluctuator_smoke_d0_s1001 gi=3 T4 m1 src=d0 plan: land=(heuristic) + Fluctuator
+             life: exec+[20/3/] apply+[20/20/]
+             hand: exec+[28:Fluctuator] apply+[]
+             battlefield: exec+[] apply+[c0:52:Sheltered Thicket]
+        e.g. fluctuator_smoke_d0_s1001 gi=22 T5 m1 src=d0 plan: land=(heuristic) + Fluctuator + Fluctuator
+             life: exec+[20/10/] apply+[20/14/]
+             hand: exec+[27:Fluctuator] apply+[]
+             battlefield: exec+[] apply+[c0:12:Capital City]
+  115  d0 kind 1  executor drew more with no cast difference (cycling / dig activations) [nobp]
+        e.g. cyclone_smoke_d0_s1001 gi=6 T6 m1 src=d0 plan: land=(heuristic)
+             hand: exec+[31:Ponder] apply+[60:Xander's Lounge]
+             graveyard: exec+[p0:60:Xander's Lounge] apply+[]
+             tapped: exec+[c0:21:Island|c0:25:Mountain|c0:27:Mountain] apply+[]
+        e.g. cyclone_smoke_d0_s1001 gi=60 T4 m1 src=d0 plan: land=(heuristic) + Curator of Mysteries
+             life: exec+[6/20/] apply+[10/20/]
+             hand: exec+[18:Emrakul, the Aeons Torn] apply+[48:Street Wraith]
+             graveyard: exec+[p0:48:Street Wraith|p0:50:Street Wraith] apply+[]
+   55  d0 kind ?  other: hand+graveyard+tapped
+        e.g. cyclone_smoke_d0_s1001 gi=29 T6 m1 src=d0 plan: land=(heuristic) + Long-Term Plans
+             hand: exec+[] apply+[58:Unpredictable Cyclone]
+             graveyard: exec+[p0:58:Unpredictable Cyclone] apply+[]
+             tapped: exec+[c0:1:Blood Crypt|c0:59:Watery Grave] apply+[]
+        e.g. cyclone_smoke_d0_s1001 gi=107 T6 m1 src=d0 plan: land=(heuristic)
+             hand: exec+[] apply+[58:Unpredictable Cyclone]
+             graveyard: exec+[p0:58:Unpredictable Cyclone] apply+[]
+             tapped: exec+[c0:21:Island|c0:25:Mountain] apply+[]
+   36  d0 kind H  hidden state (fingerprint equal, GameState differs): battlefield
+        e.g. burn_smoke_d0_s1001 gi=513 T3 m1 src=d0 plan: 
+             log exec : C 2 Eidolon of the Great Revel {R}{R} x=-1 ;; L 35 Mountain
+             log apply: L 35 Mountain ;; C 2 Eidolon of the Great Revel {R}{R} x=-1
+        e.g. burn_smoke_d0_s1001 gi=516 T3 m1 src=d0 plan: 
+             log exec : C 1 Eidolon of the Great Revel {R}{R} x=-1 ;; L 23 Mountain
+             log apply: L 23 Mountain ;; C 1 Eidolon of the Great Revel {R}{R} x=-1
+   30  d0 kind H  hidden state (fingerprint equal, GameState differs): p0.graveyard
+        e.g. breaching_smoke_d0_s1001 gi=26 T4 m1 src=d0 plan: 
+             log exec : C 12 Breaching Dragonstorm {4}{R} x=-1 ;; R Breaching Dragonstorm (exile until nonland): 45 7 / Peat Bog Boarding Party | kept 7 | bot | stays in exile | found ;; R Boarding Party (cascade): 56 34 49 25 37 32 23 17 / Saprazzan Skerry Mountain Remote Farm Ferrous Lake Mountain Mossfire Valley Ferrous
+             log apply: C 12 Breaching Dragonstorm {4}{R} x=-1 ;; R Breaching Dragonstorm (exile until nonland): 45 7 / Peat Bog Boarding Party | kept 7 | bot | stays in exile | found ;; R Boarding Party (cascade): 56 34 49 25 37 32 23 17 / Saprazzan Skerry Mountain Remote Farm Ferrous Lake Mountain Mossfire Valley Ferrous
+        e.g. breaching_smoke_d0_s1001 gi=33 T4 m1 src=d0 plan: 
+             log exec : C 12 Breaching Dragonstorm {4}{R} x=-1 ;; R Breaching Dragonstorm (exile until nonland): 53 40 4 / Saprazzan Skerry Mountain Annoyed Altisaur | kept 4 | bot | stays in exile | stays in exile | found ;; R Annoyed Altisaur (cascade): 35 22 20 26 2 28 55 3 36 32 39 13 51 / Mountain Ferrous Lake Dwarven
+             log apply: C 12 Breaching Dragonstorm {4}{R} x=-1 ;; R Breaching Dragonstorm (exile until nonland): 53 40 4 / Saprazzan Skerry Mountain Annoyed Altisaur | kept 4 | bot | stays in exile | stays in exile | found ;; R Annoyed Altisaur (cascade): 35 22 20 26 2 28 55 3 36 32 39 13 51 / Mountain Ferrous Lake Dwarven
+   21  d0 kind 1  equipment/aura on a different host (or attached on one side only)
+        e.g. boars_smoke_d0_s1001 gi=306 T3 m1 src=d0 plan: land=(heuristic) + Raggadragga, Goreguts Boss + Lightning Greaves
+             attach: exec+[c0:37:Lightning Greaves>c0:1:Birds of Paradise] apply+[c0:37:Lightning Greaves>c0:39:Raggadragga, Goreguts Boss]
+        e.g. boars_smoke_d0_s1001 gi=322 T4 m1 src=d0 plan: land=(heuristic) + End-Raze Forerunners + Lightning Greaves
+             attach: exec+[c0:37:Lightning Greaves>c0:46:Somberwald Sage] apply+[c0:37:Lightning Greaves>c0:9:End-Raze Forerunners]
+   15  srch kind H  hidden state (fingerprint equal, GameState differs): p0.graveyard
+        e.g. breaching2hg_smoke_d5_s1001 gi=26 T3 m1 src=commit plan: 
+             log exec : L 33 Mossfire Valley ;; C 12 Breaching Dragonstorm {4}{R} x=-1 ;; R Breaching Dragonstorm (exile until nonland): 31 45 7 / Mossfire Valley Peat Bog Boarding Party | kept 7 | bot | stays in exile | stays in exile | found ;; R Boarding Party (cascade): 56 34 49 25 37 32 23 17 / Saprazzan Skerry Mounta
+             log apply: L 33 Mossfire Valley ;; C 12 Breaching Dragonstorm {4}{R} x=-1 ;; R Breaching Dragonstorm (exile until nonland): 31 45 7 / Mossfire Valley Peat Bog Boarding Party | kept 7 | bot | stays in exile | stays in exile | found ;; R Boarding Party (cascade): 56 34 49 25 37 32 23 17 / Saprazzan Skerry Mounta
+        e.g. breaching2hg_smoke_d5_s1001 gi=33 T3 m1 src=commit plan: 
+             log exec : L 41 Mountain ;; C 12 Breaching Dragonstorm {4}{R} x=-1 ;; R Breaching Dragonstorm (exile until nonland): 37 53 40 4 / Mountain Saprazzan Skerry Mountain Annoyed Altisaur | kept 4 | bot | stays in exile | stays in exile | stays in exile | found ;; R Annoyed Altisaur (cascade): 35 22 20 26 2 28 55 3 
+             log apply: L 41 Mountain ;; C 12 Breaching Dragonstorm {4}{R} x=-1 ;; R Breaching Dragonstorm (exile until nonland): 37 53 40 4 / Mountain Saprazzan Skerry Mountain Annoyed Altisaur | kept 4 | bot | stays in exile | stays in exile | stays in exile | found ;; R Annoyed Altisaur (cascade): 35 22 20 26 2 28 55 3 
+   12  d0 kind 3  depletion land at 0 counters: applier sacrificed, executor kept
+        e.g. cyclone_smoke_d0_s1001 gi=218 T1 m1 src=d0 plan: land=(heuristic)
+             battlefield: exec+[c1:100023:Gemstone Mine] apply+[]
+             graveyard: exec+[] apply+[p1:100023:Gemstone Mine]
+        e.g. cyclone_smoke_d0_s1001 gi=918 T1 m1 src=d0 plan: land=(heuristic)
+             battlefield: exec+[c1:100023:Gemstone Mine] apply+[]
+             graveyard: exec+[] apply+[p1:100023:Gemstone Mine]
+    9  d0 kind H  hidden state (fingerprint equal, GameState differs): p1.hand
+        e.g. morph_smoke_d0_s1001 gi=31 T2 m1 src=d0 plan: 
+        e.g. morph_smoke_d0_s1001 gi=48 T2 m1 src=d0 plan: 
+    6  d0 kind ?  other: hand+graveyard+float
+        e.g. treefolk_smoke_d0_s1001 gi=126 T5 m1 src=d0 plan: land=(heuristic) + Scurry Oak + Bosk Banneret
+             hand: exec+[23:Forest] apply+[38:Generous Ent]
+             graveyard: exec+[p0:38:Generous Ent] apply+[]
+             float: exec+[w0 u0 b0 r0 g0 c0 *0 ] apply+[w0 u0 b0 r0 g1 c0 *0 ]
+        e.g. treefolk_smoke_d0_s1001 gi=266 T4 m1 src=d0 plan: land=(heuristic) + Dungrove Elder + Bosk Banneret
+             hand: exec+[22:Forest] apply+[37:Generous Ent]
+             graveyard: exec+[p0:37:Generous Ent] apply+[]
+             float: exec+[w0 u0 b0 r0 g0 c0 *0 ] apply+[w0 u0 b0 r0 g1 c0 *0 ]
+    3  d0 kind H  hidden state (fingerprint equal, GameState differs): p0.hand p0.staged_cards
+        e.g. burn_smoke_d0_s1001 gi=59 T3 m2 src=d0 plan: 
+        e.g. burn_smoke_d0_s1001 gi=799 T4 m2 src=d0 plan: 
+    2  d0 kind H  hidden state (fingerprint equal, GameState differs): m2_tail
+        e.g. keepmana_smoke_d0_s1001 gi=325 T6 m1 src=d0 plan: 
+        e.g. keepmana_smoke_d0_s1001 gi=626 T6 m1 src=d0 plan: 
+    1  d0 kind H  hidden state (fingerprint equal, GameState differs): m1_hand_turn
+        e.g. antilife_smoke_d0_s1001 gi=185 T2 m1 src=d0 plan: 
+    1  srch kind L  log only (state equal, digest stream differs)
+        e.g. antilife_smoke_d5_s1001 gi=185 T4 m1 src=commit plan: 
+             log exec : C 29 Invigorate {2}{G} x=-1 t:permanent/you/8/Birds of Paradise
+             log apply: C 29 Invigorate {2}{G} x=-1
+    1  d0 kind L  log only (both won, digest stream differs)
+        e.g. creature_giving_smoke_d0_s1001 gi=332 T4 m1 src=d0 plan: 
+             log exec : C 30 Hunted Phantasm {1}{U}{U} x=-1 ;; L 8 City of Brass
+             log apply: L 8 City of Brass ;; C 30 Hunted Phantasm {1}{U}{U} x=-1
+    1  d0 kind ?  other: life+hand+graveyard
+        e.g. cyclone_smoke_d0_s1001 gi=254 T7 m1 src=d0 plan: land=(heuristic)
+             life: exec+[7/10/] apply+[9/10/]
+             hand: exec+[] apply+[50:Street Wraith]
+             graveyard: exec+[p0:50:Street Wraith] apply+[]
+    1  d0 kind ?  other: hand+battlefield+tapped
+        e.g. fluctuator_smoke_d0_s1001 gi=594 T5 m1 src=d0 plan: land=(heuristic)
+             hand: exec+[56:Smoldering Crater] apply+[]
+             battlefield: exec+[] apply+[c0:56:Smoldering Crater]
+             tapped: exec+[] apply+[c0:56:Smoldering Crater]
+    1  d0 kind ?  other: life+hand+battlefield
+        e.g. stompy_smoke_d0_s1001 gi=2 T5 m1 src=d0 plan: land=(heuristic)
+             life: exec+[17/19/] apply+[14/19/]
+             hand: exec+[50:Turntimber Symbiosis] apply+[]
+             battlefield: exec+[] apply+[c0:50:Turntimber, Serpentine Wood]
+
+== BUGS: moved games with NO census-different lever-applied phase: 0 ==

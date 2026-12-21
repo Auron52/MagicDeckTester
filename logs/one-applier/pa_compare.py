@@ -33,7 +33,8 @@ def kind(f):
 
 def strip(f):
     # the finding without the END-FLOAT pool detail and the oracle's suggested taps (they vary with the board)
-    return f.split(' better[')[0]
+    # the bill's {X} marker: the applier's bill keeps has_x after X was folded into generic, the executor's does not
+    return f.split(' better[')[0].replace('{X}', '')
 
 
 def main():

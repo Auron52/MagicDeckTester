@@ -84544,6 +84544,11 @@ struct ApplyResolveDrawLog
 
 // The stack entry's declared targets, as AIEngine::CastSpellFromHand declares them (its Targeting switch, the
 // autonomous branch: no human chooser), rendered the way its CAST_SPELL line renders them.
+// The own-creature pump target apply_one chose BEFORE payment (CR 601.2c; see pump_pre there): 1 = set, with the
+// permanent's card number and name, so the cast line names the cast-time target as the executor's does.
+static thread_local int         g_apply_log_pump_set = 0;
+static thread_local int         g_apply_log_pump_num = 0;
+static thread_local std::string g_apply_log_pump_name;
 static std::vector<GameLogger::TargetDesc> ApplyLogCastTargets(const GameState& state, const CardDefinition& def,
                                                                const CastRiders& riders, int enchant_target,
                                                                const std::string& tutor_target,
@@ -84598,7 +84603,18 @@ static std::vector<GameLogger::TargetDesc> ApplyLogCastTargets(const GameState& 
                 }
                 return -1;
             };
-            int idx = def.params.target_own_creature ? FindBestOwnAttacker(state, me)
+            auto pump_pick = [&]() -> int
+            {
+                if (g_apply_log_pump_set == 0) { return FindBestOwnAttacker(state, me); }
+                for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
+                {
+                    const Permanent& p = state.battlefield[static_cast<std::size_t>(i)];
+                    if (g_apply_log_pump_num != 0 && p.card.m_number == g_apply_log_pump_num
+                        && p.card.m_name.str() == g_apply_log_pump_name && p.controller_index == me) { return i; }
+                }
+                return -1;
+            };
+            int idx = def.params.target_own_creature ? pump_pick()
                     : def.params.controller_lifegain_equals_power ? FindLifegainRemovalTarget(state, me)
                     : def.params.death_trigger_damage > 0 ? FindBurnKillTarget(state, me, def.params.damage)
                     : def.params.damage_equals_snow_permanents ? FindBurnKillTarget(state, me, CreatureBurnDamage(def, state))
@@ -88078,9 +88094,11 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
         }
         else if (g_apply_logger != nullptr && !cascade_hit_free)
         {
+            if (pump_pre) { g_apply_log_pump_set = 1; g_apply_log_pump_num = pump_pre_num; g_apply_log_pump_name = pump_pre_name; }
             ApplyLogCast(state, def, cast_number, physical_cast_card.m_name.str(), log_paid_cost, chosen_x, alt_lifegain,
                          from_graveyard, riders, enchant_target, tutor_target,
                          def.params.damage_equals_top_mv ? &soulfire_targets : nullptr, mana_waived);
+            g_apply_log_pump_set = 0;
         }
         // "As an additional cost to cast this spell, sacrifice a creature" -- the GENERIC route
         // (sac_additional_creature: Diabolic Intent, Culling the Weak). Paid here, at CAST, with the
