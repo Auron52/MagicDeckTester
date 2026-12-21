@@ -73,6 +73,12 @@ The gains are concentrated: Elves −119, AA −46 and EDF −21 are 186 of the 
   both), so A's AA gains are a model gap (L1), and budget and the L1 fix would add up. Bruna, Niv and Beasts gain far more
   from budget than from A; Niv −245 at +80% CPU is a per-deck play-settings question for the USER, not a mana one.
   Caveat: the explicit d5 b20 route differs from the default play policy on 31 of 6,000 games (net +5, Beasts/Bruna).
+* **Native same-plan haste prototype, held-out screen: DONE** (`$E/hasteseq/`, 00:35 UTC December 21; binary built from
+  `wip/native-haste-seq-20261220` `04ceda0c8`, A off). Every deck on 1542000 plus Elves and Fungus on all seven S10 blocks
+  (the prototype was developed on 1552000/1553000, so these are held out). **Elves −145 over 7,000 games (145 earlier,
+  0 later) vs A's −119 (S10) / −118 (S10P); Fungus 0 (44 digests moved, no win-turn change); the other 67 decks
+  byte-identical to the original.** CPU: Elves +10%, Fungus +11%, all decks −0.1% (against S10P's old arm, a different
+  batch on the same saturated box, so approximate). A 144-line native fix beats A on A's largest gain at about zero cost.
 * **A-off d8 b0 check:** AA 1544185 with A OFF finishes T7 only after 33.5 h, so the >1-day d8 b0 cost there is native,
   not A's. EDF 1545011 still running.
 * **Where A's gain comes from: DONE** (`logs/mana-proto-a/a-benefit/report.md`, `123312411`). All 66 A-earlier games
@@ -132,7 +138,8 @@ USER's deciding bar), this points to: stop A's add-on integration, find what A f
 Crossroads lines in Elves that native cannot see at any budget) and give it to native directly, and decide the next
 structural step (one applier, then one payer with the line as optional input) with the USER. The a-benefit result
 (77% of A's gain = four native model gaps, the largest fixed by a 144-line native prototype) confirms that A's quality
-benefit does not require A.
+benefit does not require A. The held-out screen confirms it: the native prototype gives Elves −145 against A's −119, no
+deck worse, about zero CPU.
 
 * **If S10P keeps 0 worse decks and most of the Elves / AA / EDF gain at a cost near +10% or below:** continue A in its
   priced form. Adoption of the cost is the USER's call (it is above the 6% mentioned), and the next step would be

@@ -1,0 +1,1034 @@
+{
+  "per_deck": {
+    "Elves": {
+      "net": -145,
+      "earlier": 145,
+      "later": 0,
+      "digest_diff": 1113,
+      "games": 7000,
+      "s10": -119,
+      "s10p": -118,
+      "later_games": [],
+      "blocks": [
+        "1541000",
+        "1542000",
+        "1543000",
+        "1544000",
+        "1545000",
+        "1550000",
+        "1551000"
+      ],
+      "cpu_pct_1542000_vs_s10p_old": 10.2
+    },
+    "Fungus": {
+      "net": 0,
+      "earlier": 0,
+      "later": 0,
+      "digest_diff": 44,
+      "games": 7000,
+      "s10": -1,
+      "s10p": -1,
+      "later_games": [],
+      "blocks": [
+        "1541000",
+        "1542000",
+        "1543000",
+        "1544000",
+        "1545000",
+        "1550000",
+        "1551000"
+      ],
+      "cpu_pct_1542000_vs_s10p_old": 11.3
+    },
+    "1DropBurn": {
+      "net": 0,
+      "earlier": 0,
+      "later": 0,
+      "digest_diff": 0,
+      "games": 1000,
+      "s10": 0,
+      "s10p": 0,
+      "later_games": [],
+      "blocks": [
+        "1542000"
+      ],
+      "cpu_pct_1542000_vs_s10p_old": 3.6
+    },
+    "AccomplishedAlchemist": {
+      "net": 0,
+      "earlier": 0,
+      "later": 0,
+      "digest_diff": 0,
+      "games": 1000,
+      "s10": -6,
+      "s10p": -5,
+      "later_games": [],
+      "blocks": [
+        "1542000"
+      ],
+      "cpu_pct_1542000_vs_s10p_old": -2.7
+    },
+    "Angels": {
+      "net": 0,
+      "earlier": 0,
+      "later": 0,
+      "digest_diff": 0,
+      "games": 1000,
+      "s10": 0,
+      "s10p": 0,
+      "later_games": [],
+      "blocks": [
+        "1542000"
+      ],
+      "cpu_pct_1542000_vs_s10p_old": -2.7
+    },
+    "AntiLifegain": {
+      "net": 0,
+      "earlier": 0,
+      "later": 0,
+      "digest_diff": 0,
+      "games": 1000,
+      "s10": 0,
+      "s10p": 0,
+      "later_games": [],
+      "blocks": [
+        "1542000"
+      ],
+      "cpu_pct_1542000_vs_s10p_old": -12.5
+    },
+    "Auras": {
+      "net": 0,
+      "earlier": 0,
+      "later": 0,
+      "digest_diff": 0,
+      "games": 1000,
+      "s10": 0,
+      "s10p": 0,
+      "later_games": [],
+      "blocks": [
+        "1542000"
+      ],
+      "cpu_pct_1542000_vs_s10p_old": -7.9
+    },
+    "Beasts": {
+      "net": 0,
+      "earlier": 0,
+      "later": 0,
+      "digest_diff": 0,
+      "games": 1000,
+      "s10": -1,
+      "s10p": -1,
+      "later_games": [],
+      "blocks": [
+        "1542000"
+      ],
+      "cpu_pct_1542000_vs_s10p_old": -0.8
+    },
+    "BlackDrain": {
+      "net": 0,
+      "earlier": 0,
+      "later": 0,
+      "digest_diff": 0,
+      "games": 1000,
+      "s10": 0,
+      "s10p": 0,
+      "later_games": [],
+      "blocks": [
+        "1542000"
+      ],
+      "cpu_pct_1542000_vs_s10p_old": 0.2
+    },
+    "BloodSun": {
+      "net": 0,
+      "earlier": 0,
+      "later": 0,
+      "digest_diff": 0,
+      "games": 1000,
+      "s10": 0,
+      "s10p": 0,
+      "later_games": [],
+      "blocks": [
+        "1542000"
+      ],
+      "cpu_pct_1542000_vs_s10p_old": 1.8
+    },
+    "Boars": {
+      "net": 0,
+      "earlier": 0,
+      "later": 0,
+      "digest_diff": 0,
+      "games": 1000,
+      "s10": 0,
+      "s10p": 0,
+      "later_games": [],
+      "blocks": [
+        "1542000"
+      ],
+      "cpu_pct_1542000_vs_s10p_old": 1.5
+    },
+    "BreachingDragonstorm": {
+      "net": 0,
+      "earlier": 0,
+      "later": 0,
+      "digest_diff": 0,
+      "games": 1000,
+      "s10": 0,
+      "s10p": 0,
+      "later_games": [],
+      "blocks": [
+        "1542000"
+      ],
+      "cpu_pct_1542000_vs_s10p_old": -0.3
+    },
+    "Bruna": {
+      "net": 0,
+      "earlier": 0,
+      "later": 0,
+      "digest_diff": 0,
+      "games": 1000,
+      "s10": -2,
+      "s10p": -2,
+      "later_games": [],
+      "blocks": [
+        "1542000"
+      ],
+      "cpu_pct_1542000_vs_s10p_old": -0.9
+    },
+    "Burn": {
+      "net": 0,
+      "earlier": 0,
+      "later": 0,
+      "digest_diff": 0,
+      "games": 1000,
+      "s10": 0,
+      "s10p": 0,
+      "later_games": [],
+      "blocks": [
+        "1542000"
+      ],
+      "cpu_pct_1542000_vs_s10p_old": 4.5
+    },
+    "Clerics": {
+      "net": 0,
+      "earlier": 0,
+      "later": 0,
+      "digest_diff": 0,
+      "games": 1000,
+      "s10": 0,
+      "s10p": 0,
+      "later_games": [],
+      "blocks": [
+        "1542000"
+      ],
+      "cpu_pct_1542000_vs_s10p_old": 1.5
+    },
+    "ColossusHammer": {
+      "net": 0,
+      "earlier": 0,
+      "later": 0,
+      "digest_diff": 0,
+      "games": 1000,
+      "s10": 0,
+      "s10p": 0,
+      "later_games": [],
+      "blocks": [
+        "1542000"
+      ],
+      "cpu_pct_1542000_vs_s10p_old": 5.9
+    },
+    "CreatureBurn": {
+      "net": 0,
+      "earlier": 0,
+      "later": 0,
+      "digest_diff": 0,
+      "games": 1000,
+      "s10": 0,
+      "s10p": 0,
+      "later_games": [],
+      "blocks": [
+        "1542000"
+      ],
+      "cpu_pct_1542000_vs_s10p_old": 6.2
+    },
+    "CreatureGiving": {
+      "net": 0,
+      "earlier": 0,
+      "later": 0,
+      "digest_diff": 0,
+      "games": 1000,
+      "s10": 0,
+      "s10p": 0,
+      "later_games": [],
+      "blocks": [
+        "1542000"
+      ],
+      "cpu_pct_1542000_vs_s10p_old": -11.1
+    },
+    "CritterLifegain": {
+      "net": 0,
+      "earlier": 0,
+      "later": 0,
+      "digest_diff": 0,
+      "games": 1000,
+      "s10": 0,
+      "s10p": 0,
+      "later_games": [],
+      "blocks": [
+        "1542000"
+      ],
+      "cpu_pct_1542000_vs_s10p_old": -2.8
+    },
+    "Dragons": {
+      "net": 0,
+      "earlier": 0,
+      "later": 0,
+      "digest_diff": 0,
+      "games": 1000,
+      "s10": 0,
+      "s10p": 0,
+      "later_games": [],
+      "blocks": [
+        "1542000"
+      ],
+      "cpu_pct_1542000_vs_s10p_old": -1.9
+    },
+    "Dragonstorm": {
+      "net": 0,
+      "earlier": 0,
+      "later": 0,
+      "digest_diff": 0,
+      "games": 1000,
+      "s10": 0,
+      "s10p": 0,
+      "later_games": [],
+      "blocks": [
+        "1542000"
+      ],
+      "cpu_pct_1542000_vs_s10p_old": 0.1
+    },
+    "EldraziDisplacerFlicker": {
+      "net": 0,
+      "earlier": 0,
+      "later": 0,
+      "digest_diff": 0,
+      "games": 1000,
+      "s10": -6,
+      "s10p": -5,
+      "later_games": [],
+      "blocks": [
+        "1542000"
+      ],
+      "cpu_pct_1542000_vs_s10p_old": 0.2
+    },
+    "FiveColour": {
+      "net": 0,
+      "earlier": 0,
+      "later": 0,
+      "digest_diff": 0,
+      "games": 1000,
+      "s10": 0,
+      "s10p": 0,
+      "later_games": [],
+      "blocks": [
+        "1542000"
+      ],
+      "cpu_pct_1542000_vs_s10p_old": -1.8
+    },
+    "Fluctuator": {
+      "net": 0,
+      "earlier": 0,
+      "later": 0,
+      "digest_diff": 0,
+      "games": 1000,
+      "s10": 0,
+      "s10p": 0,
+      "later_games": [],
+      "blocks": [
+        "1542000"
+      ],
+      "cpu_pct_1542000_vs_s10p_old": -0.7
+    },
+    "Galadriel": {
+      "net": 0,
+      "earlier": 0,
+      "later": 0,
+      "digest_diff": 0,
+      "games": 1000,
+      "s10": 0,
+      "s10p": 0,
+      "later_games": [],
+      "blocks": [
+        "1542000"
+      ],
+      "cpu_pct_1542000_vs_s10p_old": 2.4
+    },
+    "Giants": {
+      "net": 0,
+      "earlier": 0,
+      "later": 0,
+      "digest_diff": 0,
+      "games": 1000,
+      "s10": 0,
+      "s10p": 0,
+      "later_games": [],
+      "blocks": [
+        "1542000"
+      ],
+      "cpu_pct_1542000_vs_s10p_old": 2.7
+    },
+    "Goblins": {
+      "net": 0,
+      "earlier": 0,
+      "later": 0,
+      "digest_diff": 0,
+      "games": 1000,
+      "s10": 0,
+      "s10p": 0,
+      "later_games": [],
+      "blocks": [
+        "1542000"
+      ],
+      "cpu_pct_1542000_vs_s10p_old": -13.0
+    },
+    "Gods": {
+      "net": 0,
+      "earlier": 0,
+      "later": 0,
+      "digest_diff": 0,
+      "games": 1000,
+      "s10": 0,
+      "s10p": 0,
+      "later_games": [],
+      "blocks": [
+        "1542000"
+      ],
+      "cpu_pct_1542000_vs_s10p_old": -2.9
+    },
+    "Hinata": {
+      "net": 0,
+      "earlier": 0,
+      "later": 0,
+      "digest_diff": 0,
+      "games": 1000,
+      "s10": 0,
+      "s10p": 0,
+      "later_games": [],
+      "blocks": [
+        "1542000"
+      ],
+      "cpu_pct_1542000_vs_s10p_old": -4.2
+    },
+    "Hydras": {
+      "net": 0,
+      "earlier": 0,
+      "later": 0,
+      "digest_diff": 0,
+      "games": 1000,
+      "s10": 0,
+      "s10p": 0,
+      "later_games": [],
+      "blocks": [
+        "1542000"
+      ],
+      "cpu_pct_1542000_vs_s10p_old": -0.4
+    },
+    "JumboCactuar": {
+      "net": 0,
+      "earlier": 0,
+      "later": 0,
+      "digest_diff": 0,
+      "games": 1000,
+      "s10": 0,
+      "s10p": 0,
+      "later_games": [],
+      "blocks": [
+        "1542000"
+      ],
+      "cpu_pct_1542000_vs_s10p_old": 3.2
+    },
+    "Kithkin": {
+      "net": 0,
+      "earlier": 0,
+      "later": 0,
+      "digest_diff": 0,
+      "games": 1000,
+      "s10": 0,
+      "s10p": 0,
+      "later_games": [],
+      "blocks": [
+        "1542000"
+      ],
+      "cpu_pct_1542000_vs_s10p_old": 3.7
+    },
+    "KittyEquipment": {
+      "net": 0,
+      "earlier": 0,
+      "later": 0,
+      "digest_diff": 0,
+      "games": 1000,
+      "s10": 0,
+      "s10p": 0,
+      "later_games": [],
+      "blocks": [
+        "1542000"
+      ],
+      "cpu_pct_1542000_vs_s10p_old": 1.0
+    },
+    "Knights": {
+      "net": 0,
+      "earlier": 0,
+      "later": 0,
+      "digest_diff": 0,
+      "games": 1000,
+      "s10": 0,
+      "s10p": 0,
+      "later_games": [],
+      "blocks": [
+        "1542000"
+      ],
+      "cpu_pct_1542000_vs_s10p_old": 1.5
+    },
+    "LandfallElementals": {
+      "net": 0,
+      "earlier": 0,
+      "later": 0,
+      "digest_diff": 0,
+      "games": 1000,
+      "s10": 0,
+      "s10p": 0,
+      "later_games": [],
+      "blocks": [
+        "1542000"
+      ],
+      "cpu_pct_1542000_vs_s10p_old": 2.4
+    },
+    "Landfall": {
+      "net": 0,
+      "earlier": 0,
+      "later": 0,
+      "digest_diff": 0,
+      "games": 1000,
+      "s10": 0,
+      "s10p": 0,
+      "later_games": [],
+      "blocks": [
+        "1542000"
+      ],
+      "cpu_pct_1542000_vs_s10p_old": -3.4
+    },
+    "LifegainHeliodCombo": {
+      "net": 0,
+      "earlier": 0,
+      "later": 0,
+      "digest_diff": 0,
+      "games": 1000,
+      "s10": 0,
+      "s10p": 0,
+      "later_games": [],
+      "blocks": [
+        "1542000"
+      ],
+      "cpu_pct_1542000_vs_s10p_old": 5.3
+    },
+    "MartyrLifegain": {
+      "net": 0,
+      "earlier": 0,
+      "later": 0,
+      "digest_diff": 0,
+      "games": 1000,
+      "s10": 0,
+      "s10p": 0,
+      "later_games": [],
+      "blocks": [
+        "1542000"
+      ],
+      "cpu_pct_1542000_vs_s10p_old": 1.0
+    },
+    "MazesEnd": {
+      "net": 0,
+      "earlier": 0,
+      "later": 0,
+      "digest_diff": 0,
+      "games": 1000,
+      "s10": 0,
+      "s10p": 0,
+      "later_games": [],
+      "blocks": [
+        "1542000"
+      ],
+      "cpu_pct_1542000_vs_s10p_old": -10.1
+    },
+    "MeliraPod": {
+      "net": 0,
+      "earlier": 0,
+      "later": 0,
+      "digest_diff": 0,
+      "games": 1000,
+      "s10": 0,
+      "s10p": 0,
+      "later_games": [],
+      "blocks": [
+        "1542000"
+      ],
+      "cpu_pct_1542000_vs_s10p_old": 0.6
+    },
+    "MerfolkTurns": {
+      "net": 0,
+      "earlier": 0,
+      "later": 0,
+      "digest_diff": 0,
+      "games": 1000,
+      "s10": 0,
+      "s10p": 0,
+      "later_games": [],
+      "blocks": [
+        "1542000"
+      ],
+      "cpu_pct_1542000_vs_s10p_old": -2.7
+    },
+    "Merfolk": {
+      "net": 0,
+      "earlier": 0,
+      "later": 0,
+      "digest_diff": 0,
+      "games": 1000,
+      "s10": 0,
+      "s10p": 0,
+      "later_games": [],
+      "blocks": [
+        "1542000"
+      ],
+      "cpu_pct_1542000_vs_s10p_old": 0.9
+    },
+    "MidrangeBurn": {
+      "net": 0,
+      "earlier": 0,
+      "later": 0,
+      "digest_diff": 0,
+      "games": 1000,
+      "s10": 0,
+      "s10p": 0,
+      "later_games": [],
+      "blocks": [
+        "1542000"
+      ],
+      "cpu_pct_1542000_vs_s10p_old": 0.2
+    },
+    "Mill": {
+      "net": 0,
+      "earlier": 0,
+      "later": 0,
+      "digest_diff": 0,
+      "games": 1000,
+      "s10": 0,
+      "s10p": 0,
+      "later_games": [],
+      "blocks": [
+        "1542000"
+      ],
+      "cpu_pct_1542000_vs_s10p_old": 0.3
+    },
+    "Minotaur": {
+      "net": 0,
+      "earlier": 0,
+      "later": 0,
+      "digest_diff": 0,
+      "games": 1000,
+      "s10": 0,
+      "s10p": 0,
+      "later_games": [],
+      "blocks": [
+        "1542000"
+      ],
+      "cpu_pct_1542000_vs_s10p_old": 3.2
+    },
+    "MirrorwingDragon": {
+      "net": 0,
+      "earlier": 0,
+      "later": 0,
+      "digest_diff": 0,
+      "games": 1000,
+      "s10": 0,
+      "s10p": 0,
+      "later_games": [],
+      "blocks": [
+        "1542000"
+      ],
+      "cpu_pct_1542000_vs_s10p_old": -0.7
+    },
+    "ModernRWBurn": {
+      "net": 0,
+      "earlier": 0,
+      "later": 0,
+      "digest_diff": 0,
+      "games": 1000,
+      "s10": 0,
+      "s10p": 0,
+      "later_games": [],
+      "blocks": [
+        "1542000"
+      ],
+      "cpu_pct_1542000_vs_s10p_old": 1.7
+    },
+    "Morph": {
+      "net": 0,
+      "earlier": 0,
+      "later": 0,
+      "digest_diff": 0,
+      "games": 1000,
+      "s10": 0,
+      "s10p": 0,
+      "later_games": [],
+      "blocks": [
+        "1542000"
+      ],
+      "cpu_pct_1542000_vs_s10p_old": -1.5
+    },
+    "NivMizzetCombo": {
+      "net": 0,
+      "earlier": 0,
+      "later": 0,
+      "digest_diff": 0,
+      "games": 1000,
+      "s10": -1,
+      "s10p": -1,
+      "later_games": [],
+      "blocks": [
+        "1542000"
+      ],
+      "cpu_pct_1542000_vs_s10p_old": -0.1
+    },
+    "Pirates": {
+      "net": 0,
+      "earlier": 0,
+      "later": 0,
+      "digest_diff": 0,
+      "games": 1000,
+      "s10": 0,
+      "s10p": 0,
+      "later_games": [],
+      "blocks": [
+        "1542000"
+      ],
+      "cpu_pct_1542000_vs_s10p_old": -8.8
+    },
+    "PreventDamage": {
+      "net": 0,
+      "earlier": 0,
+      "later": 0,
+      "digest_diff": 0,
+      "games": 1000,
+      "s10": 0,
+      "s10p": 0,
+      "later_games": [],
+      "blocks": [
+        "1542000"
+      ],
+      "cpu_pct_1542000_vs_s10p_old": 0.0
+    },
+    "RedElementals": {
+      "net": 0,
+      "earlier": 0,
+      "later": 0,
+      "digest_diff": 0,
+      "games": 1000,
+      "s10": 0,
+      "s10p": 0,
+      "later_games": [],
+      "blocks": [
+        "1542000"
+      ],
+      "cpu_pct_1542000_vs_s10p_old": 1.5
+    },
+    "SeaCreatures": {
+      "net": 0,
+      "earlier": 0,
+      "later": 0,
+      "digest_diff": 0,
+      "games": 1000,
+      "s10": 0,
+      "s10p": 0,
+      "later_games": [],
+      "blocks": [
+        "1542000"
+      ],
+      "cpu_pct_1542000_vs_s10p_old": -1.7
+    },
+    "SelesnyaLifegain": {
+      "net": 0,
+      "earlier": 0,
+      "later": 0,
+      "digest_diff": 0,
+      "games": 1000,
+      "s10": 0,
+      "s10p": 0,
+      "later_games": [],
+      "blocks": [
+        "1542000"
+      ],
+      "cpu_pct_1542000_vs_s10p_old": 2.0
+    },
+    "ShadowbornApostle": {
+      "net": 0,
+      "earlier": 0,
+      "later": 0,
+      "digest_diff": 0,
+      "games": 1000,
+      "s10": 0,
+      "s10p": 0,
+      "later_games": [],
+      "blocks": [
+        "1542000"
+      ],
+      "cpu_pct_1542000_vs_s10p_old": 0.3
+    },
+    "Slivers": {
+      "net": 0,
+      "earlier": 0,
+      "later": 0,
+      "digest_diff": 0,
+      "games": 1000,
+      "s10": 0,
+      "s10p": 0,
+      "later_games": [],
+      "blocks": [
+        "1542000"
+      ],
+      "cpu_pct_1542000_vs_s10p_old": 0.7
+    },
+    "Snow": {
+      "net": 0,
+      "earlier": 0,
+      "later": 0,
+      "digest_diff": 0,
+      "games": 1000,
+      "s10": 0,
+      "s10p": 0,
+      "later_games": [],
+      "blocks": [
+        "1542000"
+      ],
+      "cpu_pct_1542000_vs_s10p_old": 9.7
+    },
+    "Soldiers": {
+      "net": 0,
+      "earlier": 0,
+      "later": 0,
+      "digest_diff": 0,
+      "games": 1000,
+      "s10": 0,
+      "s10p": 0,
+      "later_games": [],
+      "blocks": [
+        "1542000"
+      ],
+      "cpu_pct_1542000_vs_s10p_old": -1.7
+    },
+    "Spirits": {
+      "net": 0,
+      "earlier": 0,
+      "later": 0,
+      "digest_diff": 0,
+      "games": 1000,
+      "s10": 0,
+      "s10p": 0,
+      "later_games": [],
+      "blocks": [
+        "1542000"
+      ],
+      "cpu_pct_1542000_vs_s10p_old": -2.1
+    },
+    "StompySurprise": {
+      "net": 0,
+      "earlier": 0,
+      "later": 0,
+      "digest_diff": 0,
+      "games": 1000,
+      "s10": 0,
+      "s10p": 0,
+      "later_games": [],
+      "blocks": [
+        "1542000"
+      ],
+      "cpu_pct_1542000_vs_s10p_old": 1.5
+    },
+    "StorageLands": {
+      "net": 0,
+      "earlier": 0,
+      "later": 0,
+      "digest_diff": 0,
+      "games": 1000,
+      "s10": 0,
+      "s10p": 0,
+      "later_games": [],
+      "blocks": [
+        "1542000"
+      ],
+      "cpu_pct_1542000_vs_s10p_old": -10.5
+    },
+    "StuffyDoll": {
+      "net": 0,
+      "earlier": 0,
+      "later": 0,
+      "digest_diff": 0,
+      "games": 1000,
+      "s10": 0,
+      "s10p": 0,
+      "later_games": [],
+      "blocks": [
+        "1542000"
+      ],
+      "cpu_pct_1542000_vs_s10p_old": 2.5
+    },
+    "TreasureHunt": {
+      "net": 0,
+      "earlier": 0,
+      "later": 0,
+      "digest_diff": 0,
+      "games": 1000,
+      "s10": 0,
+      "s10p": 0,
+      "later_games": [],
+      "blocks": [
+        "1542000"
+      ],
+      "cpu_pct_1542000_vs_s10p_old": 4.2
+    },
+    "Treefolk": {
+      "net": 0,
+      "earlier": 0,
+      "later": 0,
+      "digest_diff": 0,
+      "games": 1000,
+      "s10": 0,
+      "s10p": 0,
+      "later_games": [],
+      "blocks": [
+        "1542000"
+      ],
+      "cpu_pct_1542000_vs_s10p_old": -2.3
+    },
+    "UnpredictableCyclone": {
+      "net": 0,
+      "earlier": 0,
+      "later": 0,
+      "digest_diff": 0,
+      "games": 1000,
+      "s10": 0,
+      "s10p": 0,
+      "later_games": [],
+      "blocks": [
+        "1542000"
+      ],
+      "cpu_pct_1542000_vs_s10p_old": 0.6
+    },
+    "Vampires": {
+      "net": 0,
+      "earlier": 0,
+      "later": 0,
+      "digest_diff": 0,
+      "games": 1000,
+      "s10": 0,
+      "s10p": 0,
+      "later_games": [],
+      "blocks": [
+        "1542000"
+      ],
+      "cpu_pct_1542000_vs_s10p_old": -7.2
+    },
+    "WhiteKnights": {
+      "net": 0,
+      "earlier": 0,
+      "later": 0,
+      "digest_diff": 0,
+      "games": 1000,
+      "s10": 0,
+      "s10p": 0,
+      "later_games": [],
+      "blocks": [
+        "1542000"
+      ],
+      "cpu_pct_1542000_vs_s10p_old": -0.4
+    },
+    "Worldfire": {
+      "net": 0,
+      "earlier": 0,
+      "later": 0,
+      "digest_diff": 0,
+      "games": 1000,
+      "s10": 0,
+      "s10p": 0,
+      "later_games": [],
+      "blocks": [
+        "1542000"
+      ],
+      "cpu_pct_1542000_vs_s10p_old": 0.9
+    },
+    "Zombies": {
+      "net": 0,
+      "earlier": 0,
+      "later": 0,
+      "digest_diff": 0,
+      "games": 1000,
+      "s10": 0,
+      "s10p": 0,
+      "later_games": [],
+      "blocks": [
+        "1542000"
+      ],
+      "cpu_pct_1542000_vs_s10p_old": 1.5
+    }
+  },
+  "cpu_pct_all_1542000": -0.1,
+  "meta": {
+    "status": "ENGINE_COMPLETE",
+    "started_utc": "2026-12-20T23:30:48.752648+00:00",
+    "source_commit": "04ceda0c81b237a805716bb35ad36439d3de5b97",
+    "source_tree": "30c37e693c8f4f726d7b959d563cfabbbb08caaf",
+    "binary": "/workspaces/MagicDeckTester/build/scratch/mana-proto-a/inner/mtg.hasteseq",
+    "binary_sha256": "e240da8c28a5cd658f778057ead3676fad6459082073bdfcbff6cdf7bc979de0",
+    "manifest_sha256": "cf21362842f2c4509b6b180acd08ebc550b8ca16e7057286e99b816d0d9ac559",
+    "runner_sha256": "87c887d938ca4c27a17c2760335ce68e241aae948933bfaa359294e1ea33f3bb",
+    "wide_decks": [
+      "Elves",
+      "Fungus"
+    ],
+    "jobs": 8100,
+    "games": 81000,
+    "workers": 32,
+    "flags": {
+      "MTG_BP_DEV_SEQ_ALL": "1",
+      "MTG_DVS_DEFER_DEPTH_GUARD": "1",
+      "MTG_AUGMENT_HASTE_SPLIT": "1",
+      "MTG_EDF_EMPTY_M2_MIRROR": "1",
+      "MTG_DRAGONSTORM_T1_BLOOM_FRONT": "1",
+      "MTG_LA_START_ALPHA_PCT": "126",
+      "MTG_FD_ORACLE": "1",
+      "MTG_DUMP_UNITS": "1",
+      "MTG_RSS_CAP_GB": "30",
+      "MTG_AUGMENT_WALK_CUT": "0",
+      "MTG_BP_WAVE_RESERVE_PCT": "10",
+      "MTG_BP_DEPTH": "1",
+      "MTG_BP_DEPTH_ONLY_TURN": "0",
+      "MTG_MANA_WAVE_TAIL": "0",
+      "MTG_MANA_WAVE_CADENCE": "0",
+      "MTG_MANA_COMPOUND_EARLY": "1",
+      "MTG_MANA_COMPOUND_SIDECAR": "1",
+      "MTG_MANA_COMPOUND_NOW_ONLY": "1",
+      "MTG_MANA_WAVE_BURST": "16",
+      "MTG_MANA_WAVE_EARLY_PCT": "1",
+      "MTG_BP_WAVE_RESERVE_MAX_TURN": "0",
+      "MTG_BP_WAVE_RESERVE_MAX_UNSCANNED": "1",
+      "MTG_BP_WAVE_RESERVE_MAX_SLOTS": "4",
+      "MTG_AUG_ALLOWANCE": "1",
+      "MTG_AUG_ALLOWANCE_PCT": "100",
+      "MTG_AUG_ALLOWANCE_LOG": "1",
+      "MTG_AUG_SPLIT_LISTS": "1",
+      "MTG_AUG_SPLIT_PLAYOUT": "1",
+      "MTG_AUG_ALLOWANCE_PRICED_NS": "28300"
+    },
+    "engine_pid": 2691163,
+    "engine_exit": 0,
+    "finished_utc": "2026-12-21T00:32:51.362304+00:00"
+  }
+}
