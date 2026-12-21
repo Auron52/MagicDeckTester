@@ -266,3 +266,10 @@ USER ruling 18 Dec: split the rollouts (`MTG_AUG_SPLIT_PLAYOUT=1`); the candidat
     oracle 0 applier-introduced findings. Items 2 (recorded continuations as applier input, 230/4,711 searched phases
     differ; ~1.5-2 days) and 3 (re-solve hook, ~1-1.5 days) designed, not built. Estimate 14-20 days, now upper half
     likely. Successor launched from the handoff.
+23. **Step 3 items 2-3** (`c868c01b4` item 2, `a91fc9335` item 2 fix + item 3 re-solve hook, HEAD `8284f77f3`, handoff
+    `logs/one-applier/step3-handoff.md`). Item 2 needed no record playback: the applier re-applies the plan the way the
+    search did when it wrote the records (4,706/4,714 reproduce); census state-differing phases 232 -> 45. Lever OFF smoke
+    ALL PASS 311/311. Lever ON: 216 searched moved, 2 slower (hydras/hydras2hg gi3, records not reproduced), 2 faster,
+    0 unexplained; payment comparison not yet run. `a91fc9335` routes non-reproducing plans back to the executor and adds
+    the re-solve hook; built, NOT validated. Successor agent launched to validate (both smokes, pa_compare), fix, and
+    write `step3-report-3.md`.
