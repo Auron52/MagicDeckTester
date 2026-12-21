@@ -152,6 +152,33 @@ deck worse, about zero CPU.
   roughly a quarter more CPU. The better route would be to find what A finds in Elves, AA and EDF and give that capability
   to the native payer directly.
 
+**USER direction (December 21): one applier and one payer, with the oracle kept separate.** The USER, verbatim:
+*"Making the applier and payer the same seems to make sense from where I'm standing as long as we can be careful to avoid
+introducing payment issues of any type while we do so. In that vein, the Oracle should remain separate so it can hopefully
+catch any such issues. Minimizing these issues is one of the potential few advantages to having multiple implementations,
+but it does seem much less important than avoiding churn and we at least have the Oracle as a backup."* Earlier the same
+day: *"Some parts will be incremental obviously, but the idea is to minimize the work involved and especially ensure don't
+have to churn a whole lot to complete the incremental work."*
+
+So: the search and the executor use ONE applier (the executor calls the search's `ApplyPlanDirect`, deleting its twin) and
+ONE payer; the mana completeness oracle (`docs/design/mana-completeness-oracle.md`) stays an INDEPENDENT implementation
+whose only job is to catch payment defects (it must not be folded into the payer or the gate). Payment-issue guard on
+every step: oracle verdicts and the FD oracle count before/after, alongside digest identity where the step is meant to
+be byte-identical.
+
+* **One applier, work breakdown** (`logs/mana-proto-a/twin-applier-breakdown/report.md`, `88b774554`): the shared path
+  already exists (human play, Maelstrom, the second-main kill, Hinata mode 2 call `ApplyPlan` on the real state).
+  13-18 working days; step 0 is a 2-day census (`MTG_ONE_APPLY_CENSUS`, default off: apply the chosen plan on a copy
+  with the search's applier and compare with what the executor did, per phase) and is the go/no-go. Kill rule: more than
+  ~15 rules classes, or under ~80% of phases equal on any deck. Branch `wip/one-applier-20261221` (from
+  `origin/phase-1-2-deck-analyzer` `c38d98e1f`).
+* **Which payer** is decided after the applier, between native's per-cast payer upgraded to take the line and A's core.
+  The partial-line study (`logs/mana-proto-a/a-partial-line-study/report.md`, `08b01ea6b`) finds A's core can express
+  level 2 (scenarios above level-1 solves, plus a flow priced by expected future demand) and level 3 (a later-time demand
+  slot that exists but is unused), but that A today has NO flexibility objective, so it pays a single cast with no line
+  worse than native. A ~3-day experiment (native vs A level 1 vs priced flow vs scenario-best vs a clairvoyant bound, at
+  real breakpoints) would settle it; it also measures native's headroom against the clairvoyant bound either way.
+
 ## If A is discarded: what made A hard, and what a next design must avoid (WORKING NOTES, December 20)
 
 The USER, December 20: "Discarding A is a valid option, but we would then need to decide what approach we can take that
