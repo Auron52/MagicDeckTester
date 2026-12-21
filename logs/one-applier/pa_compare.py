@@ -23,7 +23,8 @@ def load(path):
             r = json.loads(line)
         except ValueError:
             continue
-        recs[(r['job'], r['gi'], r['turn'], r['phase'])].append(r)
+        # keyed on the game SEED (escstats::t_gi is not set on every lever path; the seed always is)
+        recs[(r['job'], r['seed'], r['turn'], r['phase'])].append(r)
     return recs
 
 
@@ -64,7 +65,7 @@ def main():
         for f, n in (on_f - off_f).items():
             new[kind(f)] += n
             if len(ex[kind(f)]) < nex:
-                ex[kind(f)].append(f'{key[0]} gi={key[1]} T{key[2]} {key[3]}: {f}')
+                ex[kind(f)].append(f'{key[0]} seed={key[1]} T{key[2]} {key[3]}: {f}')
     for key, rs in off.items():
         off_f = Counter(strip(f) for r in rs for f in r['findings'])
         on_f = Counter(strip(f) for r in on.get(key, []) for f in r['findings'])
