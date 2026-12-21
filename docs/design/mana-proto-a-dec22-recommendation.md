@@ -197,6 +197,10 @@ be byte-identical.
 * **Step 3 part 1 (December 21, `7bda8b4a3`):** a post-apply mana-oracle check (independent of the payer) finds 0
   applier-introduced payment problems; two applier payment bugs fixed (Invigorate target-after-pay, a missing real-pay
   script install). Committed breakpoint lines now run on the applier: searched moves 146, none slower.
+* **Step 3 status (December 21, `7aa079b59`):** with the lever on, the shared applier now runs ~103k of 106k searched
+  first entries (no-breakpoint, committed breakpoint lines, recorded continuations, fresh plans); smoke searched moves
+  230, none slower, 3 faster, all explained; 0 applier-introduced payment findings. Left: self-return/dig/cycling
+  phases, d0 work, executor-only ports, deleting the twin. ~12-17 days left.
 * **Which payer** is decided after the applier, between native's per-cast payer upgraded to take the line and A's core.
   The partial-line study (`logs/mana-proto-a/a-partial-line-study/report.md`, `08b01ea6b`) finds A's core can express
   level 2 (scenarios above level-1 solves, plus a flow priced by expected future demand) and level 3 (a later-time demand

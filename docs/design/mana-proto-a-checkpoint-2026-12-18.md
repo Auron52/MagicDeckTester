@@ -273,3 +273,12 @@ USER ruling 18 Dec: split the rollouts (`MTG_AUG_SPLIT_PLAYOUT=1`); the candidat
     0 unexplained; payment comparison not yet run. `a91fc9335` routes non-reproducing plans back to the executor and adds
     the re-solve hook; built, NOT validated. Successor agent launched to validate (both smokes, pa_compare), fix, and
     write `step3-report-3.md`.
+24. **Step 3 items 2-3 validated** (`7aa079b59` narrowing, report `46e2f50f5` `logs/one-applier/step3-report-3.md`).
+    `a91fc9335` as handed over failed the bar (5 slower searched, 1 unexplained): the hook re-solved on committed lines
+    where the executor replays, and `apply-cont` phases did not converge. Narrowed: applier canon on committed lines;
+    `apply-cont` phases back on the executor. Lever OFF smoke 311/311, 0 changed. Lever ON searched: 230 moved, 0
+    slower, 3 faster (niv d5 gi81, shades d3 gi42, th2hg d5 gi47 unwon -> T8), 0 unexplained; d0 unchanged (1,107).
+    Payments: 0 applier-introduced findings in unmoved configs; one scenario record floats G vs C (since 3c, unnamed).
+    Lever covers ~103k of 106k searched first entries. Estimate ~12-17 days left. Next: port the `cont` phases (3,155;
+    2-3 days); repro mirrorwing d5 gi15 T7 (executor may lose a land drop after a fresh tutor/exile-draw plan) and buyback
+    d5 gi6 T2 (Karoo + cantrip re-solve); step-1 log leftovers; d0 breakpoint phases.
