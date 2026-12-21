@@ -1307,6 +1307,18 @@ void GameEngine::MainPhase(GameState& state, bool is_pre_combat)
     int nc_unknown_draws = 0;
     std::optional<Library::UnknownDrawScope> nc_draw_watch;
     if (nc_redraw) { nc_draw_watch.emplace(state.ActivePlayer().library, nc_unknown_draws); }
+    // What the policy knows as it decides (MTG_NC_REDRAW_SEEN): taken before EVERY decision of this phase, so a card that
+    // becomes known during the pass (a Ponder's look) and is then drawn still re-opens the phase.
+    const bool nc_seen = nc_redraw && NcRedrawSeenOn();
+    auto nc_mark_decision = [&]()
+    {
+        if (nc_seen)
+        {
+            nc_draw_watch->SeenAtDecision(state.ActivePlayer().library,
+                                          NcLibraryTopRevealed(state, state.active_player_index));
+        }
+    };
+    nc_mark_decision();
     bool may_draw_spells = m_ai.TakeTurn(state, is_pre_combat, resolver);
     ResolveStack(state);  // resolve any trailing entries; usually empty after sequential casts
     if (nc_redraw) { may_draw_spells = nc_unknown_draws > 0; }
@@ -1320,6 +1332,7 @@ void GameEngine::MainPhase(GameState& state, bool is_pre_combat)
     {
         if (nc_redraw && OpponentHasLost(state)) { break; }
         nc_unknown_draws = 0;
+        nc_mark_decision();
         may_draw_spells = m_ai.TakeTurn(state, is_pre_combat, resolver);
         ResolveStack(state);
         if (nc_redraw) { may_draw_spells = nc_unknown_draws > 0; }

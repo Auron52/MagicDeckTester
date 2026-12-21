@@ -156,6 +156,42 @@ TEST_CASE("known library: the NC draw probe counts only unknown draws from the r
     CHECK(unknown == 1);   // the real execution scope has ended
 }
 
+TEST_CASE("known library: the NC draw probe counts a card that became known AFTER the decision (MTG_NC_REDRAW_SEEN)")
+{
+    // A Ponder places the cards it looks at and draws the top one in the same resolution: mask-known, yet the decision
+    // that cast it never saw that card (review set 1 WP-C1, C1ALL__006 R5).
+    Library lib = LibKl(5);
+    int unknown = 0;
+    {
+        Library::UnknownDrawScope watch(lib, unknown);
+        lib.insert(lib.begin(), CardKl("Island", 101));   // known BEFORE the decision (last turn's put-back)
+        watch.SeenAtDecision(lib, /*top_visible=*/false);
+        lib.NoteActualDraw();
+        (void)lib.DrawTop();
+        CHECK(unknown == 0);                               // the decision saw it
+        lib.insert(lib.begin(), CardKl("Island", 102));   // placed DURING the pass (a Ponder's look)
+        lib.NoteActualDraw();
+        (void)lib.DrawTop();
+        CHECK(unknown == 1);                               // new information: re-decide
+        watch.SeenAtDecision(lib, /*top_visible=*/true);   // the next decision: a continuous reveal shows the top
+        lib.NoteActualDraw(/*top_visible=*/true);
+        (void)lib.DrawTop();
+        CHECK(unknown == 1);                               // seen at that decision
+        lib.NoteActualDraw(/*top_visible=*/true);
+        (void)lib.DrawTop();
+        CHECK(unknown == 2);                               // revealed only after it: new
+    }
+    // The scope restored the probe: no snapshot, no target.
+    int other = 0;
+    {
+        Library::UnknownDrawScope watch(lib, other);
+        lib.insert(lib.begin(), CardKl("Island", 103));
+        lib.NoteActualDraw();
+        (void)lib.DrawTop();
+        CHECK(other == 0);                                 // no snapshot taken: the mask-only rule
+    }
+}
+
 TEST_CASE("known library: Brainstorm's put-back, Ponder's keep / shuffle and a scry go through the real resolvers")
 {
     // Brainstorm: the two cards put back are known, top first.

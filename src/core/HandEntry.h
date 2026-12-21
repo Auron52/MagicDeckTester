@@ -413,6 +413,20 @@ inline void ForEachActualDraw(const DrawAttemptResult& result, Fn&& fn)
     { fn(result.card_number, result.card_name, result.card_is_land); }
 }
 
+// The NC draw probe's continuous-reveal test (Library::NoteActualDraw / UnknownDrawScope::SeenAtDecision): does a
+// permanent of `player_index` show him his library's top (Courser of Kruphix's reveal, a play-lands-from-top source)?
+inline bool NcLibraryTopRevealed(const GameState& state, int player_index)
+{
+    for (const Permanent& perm : state.battlefield)
+    {
+        if (perm.controller_index != player_index || perm.def_absent) { continue; }
+        const CardDefinition* pd = CardDatabase::Instance().LookupCached(perm.card);
+        if (pd != nullptr && (pd->params.library_top_revealed || pd->params.play_lands_from_library_top))
+        { return true; }
+    }
+    return false;
+}
+
 inline DrawAttemptResult AttemptOneDrawIntoHand(GameState& state, int player_index,
                                                 HandEntryReason why, int prior_batch_draws)
 {
@@ -495,16 +509,7 @@ inline DrawAttemptResult AttemptOneDrawIntoHand(GameState& state, int player_ind
     {
         // A continuous top-card reveal is known to the player even though the REAL library
         // mask tracks only placed cards; ShuffleUnseenFuture marks it on its search copy.
-        bool top_visible = false;
-        for (const Permanent& perm : state.battlefield)
-        {
-            if (perm.controller_index != player_index || perm.def_absent) { continue; }
-            const CardDefinition* pd = CardDatabase::Instance().LookupCached(perm.card);
-            if (pd != nullptr && (pd->params.library_top_revealed
-                                  || pd->params.play_lands_from_library_top))
-            { top_visible = true; break; }
-        }
-        p.library.NoteActualDraw(top_visible);
+        p.library.NoteActualDraw(NcLibraryTopRevealed(state, player_index));
     }
     Card drawn = p.library.DrawTop();
     const int number = drawn.m_number;
