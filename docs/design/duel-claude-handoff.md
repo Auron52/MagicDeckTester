@@ -665,3 +665,7 @@ wip/duel-terastodon (MTG_DUEL_FC_REMOVAL default on = opponent non-combat remova
 charged to the budget), UNBUILT. Its r4 job moved from the lane to the box: `terastodon/r4/job_box.sh` (T=10), PID 1255843,
 ends r4/JOB.DONE (waiter armed). Then FRESH agent #5 from HANDOFF #4 to read r4, then queue r4/smoke.sh + r4/ab.sh (arms
 sets0/sets1/fix/fixprune).
+
+**#10 update 17:40 UTC:** Deluge-fix validation: units 4814/4814, identity OK (C1ALL__006 b 03838ec30c78483a, C1OFF__021 b
+5c6c8bfd963c6362), BUT C1ALLC__006 (lever ON) byte-identical to OFF -> lever inert in the real game. ab2 NOT queued. Fresh
+agent launched to root-cause (handoff wpc1-deluge-handoff.md). Drain (Deluge part) done; locks then go to plansig etab.
