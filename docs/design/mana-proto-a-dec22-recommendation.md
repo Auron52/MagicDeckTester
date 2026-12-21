@@ -187,6 +187,9 @@ be byte-identical.
   dropped payable casts), which one applier fixes. d0 96.93% (two decks under 80%, both from the executor's second
   pass). Revised estimate 14-20 days (+2-4 to port executor-only actions: Cyclone surplus cycling, landcycling,
   Fluctuator draws, suspend).
+* **Step 1 result (in-apply logger, December 21, `a88256a38`):** both appliers now write the game log; their streams
+  match on 99.88% of searched phases where the end states match (d0 99.77%), with no play change (smoke 311/311 with the
+  logger off and on). Estimate unchanged at 14-20 days, lower half more likely.
 * **Which payer** is decided after the applier, between native's per-cast payer upgraded to take the line and A's core.
   The partial-line study (`logs/mana-proto-a/a-partial-line-study/report.md`, `08b01ea6b`) finds A's core can express
   level 2 (scenarios above level-1 solves, plus a flow priced by expected future demand) and level 3 (a later-time demand

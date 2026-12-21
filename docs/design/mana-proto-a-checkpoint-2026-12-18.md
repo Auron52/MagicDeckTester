@@ -228,3 +228,11 @@ USER ruling 18 Dec: split the rollouts (`MTG_AUG_SPLIT_PLAYOUT=1`); the candidat
     (`TapTargetPumpPaidLabel` static in AIEngine.cpp). A successor agent is continuing (fix build, null-logger and
     capture-on smoke vs GT, re-run the log comparison, unit test); its report goes to `logs/one-applier/step1-report.md`,
     or `step1-handoff-2.md` if it stops at 250K. Estimate unchanged (14-20 days). AA 1552515 d8b0 replay still in the lane.
+19. **Step 1 DONE** (`wip/one-applier-20261221` `a88256a38`, report `532603ef5` `logs/one-applier/step1-report.md`):
+    build fixed (`214031254`); three rounds of log mirrors. Smoke vs GT with the logger null AND with census + capture on:
+    ALL PASS 311/311, 0 play-changed, scenarios 796/796. Log streams equal on 99.88% of state-equal searched phases (127
+    left), d0 99.77% (single-entry 99.96%; multi-entry = executor's second d0 pass 97.87%, removed by steps 2-3). Golden
+    unit test 5/5 (306 assertions). Leftovers listed in the report (Niv reshuffle draws, hoisted equips, some cycling
+    discards, Dragonstorm cascade order; ~0.5 day). Estimate 14-20 days, lower half more likely. Next: step 2
+    (`MTG_ONE_APPLIER` lever, executor calls `ApplyPlan` for no-breakpoint plans; tighten `PlanOpensBreakpoint` for
+    dig/self-return/cycling sites).
