@@ -291,3 +291,12 @@ USER ruling 18 Dec: split the rollouts (`MTG_AUG_SPLIT_PLAYOUT=1`); the candidat
     (legal, play defect; applier right); buyback d5 gi6 T2 = executor plays Breeding Pool instead of the scored Chamber
     (cause untraced). Estimate ~10-15 days left. Successor: breaching gi118, name the float scenario, buyback trace,
     log leftovers, then d0 breakpoint phases.
+26. **Step 3 report 5** (`1ddeacb95`, `logs/one-applier/step3-report-5.md`, handoff rewritten). Searched: lever ON 486
+    moved, 0 slower, 4 faster, 0 unexplained; 0 applier payment findings in unmoved searched games. Breaching gi118 =
+    shared model defects (opponent's Gemstone Mine counted as entered this turn; 0-counter land removal timing), left for
+    a separate play change. Umbra-loop float = play after the game was won, fixed (live apply stops once the game ends).
+    Buyback gi6 = an executor greedy land fallback (hand > 7) that ignores the Karoo-reserved drop, in a searched turn
+    (no-greedy rule violation; removed by the one applier). d0: dig/self-return/cycling/Combo Off phases on the applier;
+    d0 breakpoint phases held back (Breaching fixture T7 vs T6). d0 lever ON 643 slower / 636 faster; 54 new END-FLOAT
+    findings in unmoved d0 games (jumbo 48) not yet root-caused; mazesend d0 +86 turns. Estimate ~10-15 days.
+    Successor: jumbo floats, mazesend d0, d0 breakpoint phases.
