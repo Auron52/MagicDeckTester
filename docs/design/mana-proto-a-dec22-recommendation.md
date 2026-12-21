@@ -201,6 +201,10 @@ be byte-identical.
   first entries (no-breakpoint, committed breakpoint lines, recorded continuations, fresh plans); smoke searched moves
   230, none slower, 3 faster, all explained; 0 applier-introduced payment findings. Left: self-return/dig/cycling
   phases, d0 work, executor-only ports, deleting the twin. ~12-17 days left.
+* **Step 3 status (December 21 late, `5f98f9bd5`):** every searched phase runs on the shared applier with the lever on
+  (smoke: 0 slower, 4 faster, all moves explained, 0 applier payment findings in unmoved games, d0 included). d0 is net
+  233 turns better than ground truth. Remaining: the d0 second pass and d0 breakpoint phases (parked after three
+  attempts, causes being traced), the rollout/bottoming/human-play scopes, then deleting the executor twin. ~8-12 days.
 * **Which payer** is decided after the applier, between native's per-cast payer upgraded to take the line and A's core.
   The partial-line study (`logs/mana-proto-a/a-partial-line-study/report.md`, `08b01ea6b`) finds A's core can express
   level 2 (scenarios above level-1 solves, plus a flow priced by expected future demand) and level 3 (a later-time demand

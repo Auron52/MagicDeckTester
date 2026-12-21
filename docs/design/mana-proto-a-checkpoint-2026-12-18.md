@@ -308,3 +308,12 @@ USER ruling 18 Dec: split the rollouts (`MTG_AUG_SPLIT_PLAYOUT=1`); the candidat
     second pass after a mid-turn draw not mirrored). d0 vs GT: net +20 turns. Estimate ~10-15 days. Next agent:
     searched leftovers (rec-miss 5, pinned 3, cont 1, bp+entry2 23), the cycling ports, then the d0 second-pass
     replacement with d0 breakpoints.
+28. **Step 3 report 7** (`ef1c12242`, `5f98f9bd5`, `logs/one-applier/step3-report-7.md`). Every searched phase now goes
+    through the applier (lever-OFF census: 0 searched phases left on the executor): rec-miss replays recorded
+    continuations, keepmana post-combat tails keep breakpoint numbering. Lever OFF 311/311; lever ON searched 486 moved,
+    0 slower, 4 faster, 0 unexplained; 0 applier payment findings in unmoved games. d0 cycling fixed (playout dig policy,
+    deliberate land skip respected, dig-then-second-pass shape): d0 vs GT net -233 turns, 44 wins lost / 238 gained
+    (report 6: +20 / 175 lost). Parked OFF: d0 second pass on the applier (`MTG_ONE_APPLIER_D0_ENTRY2`; cyclone dig
+    cycles away Cyclone itself) and d0 breakpoint phases (`MTG_ONE_APPLIER_D0_BP`, third attempt +232 wins lost; one
+    cause traced: Exploration's extra land not played in the same main). Estimate ~8-12 days. Step 4 needs: d0 second
+    pass + d0 breakpoints on the applier, human-play/rollout/bottoming scopes, one GT acceptance of log/hidden-state moves.
