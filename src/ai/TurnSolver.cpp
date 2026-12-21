@@ -33816,6 +33816,10 @@ static inline void ApplyLogGarth(const Action& a)
 }
 static inline void ApplyStopAtContinuation()
 { if (g_apply_stop_depth != 0 && g_apd_depth == g_apply_stop_depth) { throw ApplyContinuationStop{}; } }
+// ONE-APPLIER STEP 3, item 3 (TurnSolver::LiveResolveScope; deleted with MTG_ONE_APPLIER in step 4): the executor's
+// breakpoint re-solve for the live apply at g_apd_depth == g_live_resolve_depth (0 = none installed).
+static thread_local const TurnSolver::LiveResolveFn* g_live_resolve = nullptr;
+static thread_local int g_live_resolve_depth = 0;
 static thread_local std::vector<int>* g_dredge_probe_offer = nullptr;
 static thread_local int g_dredge_probe_depth = -1;
 static thread_local std::vector<int>* g_dredge_singleton_record = nullptr;
@@ -85113,6 +85117,14 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
     { state.scripted_early_ondemand_crack = true; }
     if (plan.tapmode_choice == 5 || WorldfireTripleSuspendBlueBankPlan(state, plan))
     { ApplyWorldfireBloomRedBank(state); }
+    // ONE-APPLIER STEP 3, item 3 (TurnSolver::LiveResolveScope; deleted with the lever in step 4): a LIVE breakpoint
+    // re-solve's whole-apply values replace the plan's for the rest of this apply, the executor's rs_pay / rs_last: its
+    // candidates were scored under their own payment pins, sweep, Land's Edge count and dig choice. Declared after the
+    // plan's scopes, so they unwind first.
+    std::optional<PlanPaymentPinScope> live_rs_pay;
+    std::optional<ScriptedSweep>       live_rs_sweep;
+    std::optional<LeFirePin>           live_rs_lefp;
+    std::optional<int>                 live_rs_dig;
     // What this line still owes for casts it has not paid yet, so a mid-line greedy sink (replicate)
     // cannot spend a later cast's mana and get it dropped. Built from the plan's own action costs --
     // the SAME numbers the subset math afforded the plan with -- and decremented in apply_one as each
@@ -86722,6 +86734,23 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
         // link -- 54 ms per apply, 135 s of a 150 s game (s70001 gi113, MTG_AA_ROUTE_STATS) -- while playing
         // casts the walk did not choose. Trial and replay both run inside the walk, so they agree.
         // ...AND INSIDE THE COIN FLIP ROUTE: each of its links is re-collected on the board the last one left.
+        // ONE-APPLIER STEP 3, item 3: the live apply's breakpoint re-solve (TurnSolver::LiveResolveFn), where the
+        // executor re-solves. Never inside a route walk (the walk is its own continuation search, as above).
+        if (!resolved && g_live_resolve != nullptr && g_apd_depth == g_live_resolve_depth
+            && !EquipRouteDfsActive() && !AlchemistComboRouteInProgress() && !CoinRouteInProgress()
+            && (*g_live_resolve)(state, is_pre_combat, site, seen_before, out))
+        {
+            resolved = true;
+            // The executor's adopt_resolve_post_apply: the re-solve's post-apply state pins, payment pins, and its
+            // end-of-main values (rs_last) for the rest of the phase.
+            TurnSolver::WritePostApplyStatePins(state, out);
+            if (out.discard_choice >= 0)     { state.scripted_discard_choice = out.discard_choice; }
+            if (out.vial_charge_choice >= 0) { state.scripted_vial_charge = out.vial_charge_choice; }
+            live_rs_pay.reset();   live_rs_pay.emplace(out);
+            live_rs_sweep.reset(); live_rs_sweep.emplace(out.sweep_choice);
+            live_rs_lefp.reset();  live_rs_lefp.emplace(out.le_fire_choice);
+            live_rs_dig = out.dig_choice;
+        }
         if (!resolved && !EquipRouteDfsActive() && !AlchemistComboRouteInProgress() && !CoinRouteInProgress()
             && TurnSolver::BpUnbranchedCanon(state, is_pre_combat, plan, seen_before, class_on, out))
         { resolved = true; canon_used = true; }
@@ -95338,7 +95367,8 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
     // SelectDigSource picks one of several. The legacy loop stays its PLAYOUT policy (the horizon leaf's
     // greedy plan -- the permitted greedy). Every other provider: unchanged.
     const bool legacy_dig_ok = plan.horizon_leaf || !ResolveProvider(state).CyclesAreSearched();
-    if (!s_human_play && plan.dig_choice != 0 && legacy_dig_ok
+    const int dig_choice_eff = live_rs_dig ? *live_rs_dig : plan.dig_choice;   // a live re-solve's (item 3)
+    if (!s_human_play && dig_choice_eff != 0 && legacy_dig_ok
         && ResolveProvider(state).HasAnyDigSource(state))
     {
         bool dig_census_counted = !DigCensusOn();   // MTG_DIG_CENSUS: count this apply once, if it digs
@@ -95362,7 +95392,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
         for (;;)   // the chain; then, at most once per apply, its chain-end land re-solve
         {
         while (dig_guard++ < dig_cap
-               && (plan.dig_choice == 1 || ResolveProvider(state).ShouldConsiderDig(state))
+               && (dig_choice_eff == 1 || ResolveProvider(state).ShouldConsiderDig(state))
                && !ap.library.empty())
         {
             ManaPool pool = AvailableManaPool(state);
@@ -166675,6 +166705,14 @@ void TurnSolver::ApplyPlan(GameState& state, const Plan& plan, bool is_pre_comba
 {
     ApplyPlanDirect(state, plan, is_pre_combat);
 }
+
+TurnSolver::LiveResolveScope::LiveResolveScope(const LiveResolveFn* fn)
+    : saved_fn(g_live_resolve), saved_depth(g_live_resolve_depth)
+{
+    g_live_resolve = fn;
+    g_live_resolve_depth = fn != nullptr ? g_apd_depth + 1 : 0;   // the next ApplyPlanDirectBody's depth
+}
+TurnSolver::LiveResolveScope::~LiveResolveScope() { g_live_resolve = saved_fn; g_live_resolve_depth = saved_depth; }
 
 void TurnSolver::ApplyPlanLive(GameState& state, const Plan& plan, bool is_pre_combat, std::vector<Action>* replayed)
 {

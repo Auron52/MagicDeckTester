@@ -26,6 +26,10 @@ inline thread_local long long t_solve_calls = 0;
 inline thread_local long long t_solve_ns    = 0;
 // Executor breakpoint re-solves (resolve_draw_breakpoint / the pod chain): all, and the MISMATCH ones (the
 // occurrence carried the plan's searched continuation and it could not be replayed).
+// ONE-APPLIER STEP 3, item 3: the live apply's breakpoint re-solve hook, one entry per call ("<site>:r" re-solved,
+// "<site>:m" the executor's committed-line mirror, "<site>:0" depth 0), appended by AIEngine's hook and read by the
+// census into its copy's record ("lr").
+inline thread_local std::string t_lr_trace;
 inline thread_local long long t_bp_resolves = 0;
 inline thread_local long long t_bp_mismatch = 0;
 

@@ -1104,6 +1104,8 @@ struct Pending
     // records the committed line carries? "eq" = identical records, "keq" = the same kinds / cards / nesting (record
     // metadata differs), else "ne:<committed> | <replayed>".
     std::string recm;
+    // Item 3: the copy's live re-solve hook calls (onecensus::t_lr_trace), '|'-joined.
+    std::string lr;
 };
 thread_local std::optional<Pending> t_pending;
 
@@ -1145,6 +1147,7 @@ void Emit(const Pending& p, const GameState* real_end, const char* status)
     if (!p.one.empty()) { j += ",\"one\":\"" + p.one + "\""; }
     if (!p.pa.empty()) { j += ",\"pa\":\"" + p.pa + "\""; }
     if (!p.recm.empty()) { j += ",\"recm\":\"" + Esc(p.recm, 900) + "\""; }
+    if (!p.lr.empty()) { j += ",\"lr\":\"" + Esc(p.lr, 400) + "\""; }
     if (p.threw) { j += ",\"threw_what\":\"" + Esc(p.threw_what) + "\""; }
     bool with_plan = real_end == nullptr || p.threw;   // the plan text rides only the records worth reading
     if (real_end != nullptr)
@@ -1223,8 +1226,6 @@ struct CopyApplyIsolation
     }
 };
 
-namespace
-{
 // The shape of a record tree: kind, card and nesting of every record (Action::breakpoint_casts), in order.
 std::string RecTreeKey(const std::vector<Action>& v)
 {
@@ -1237,10 +1238,12 @@ std::string RecTreeKey(const std::vector<Action>& v)
     }
     return o;
 }
+namespace
+{
 // Arm the census for this real phase: copy the state as the plan was chosen and apply the plan to the copy
 // through the search's applier, isolated from everything the real game reads afterwards.
 void Arm(const GameState& state, const TurnSolver::Plan& plan, bool pre, const char* src, bool verified, int depth,
-         GameLogger* real_log)
+         GameLogger* real_log, const TurnSolver::LiveResolveFn* live_resolve)
 {
     if (t_pending)
     {
@@ -1286,7 +1289,10 @@ void Arm(const GameState& state, const TurnSolver::Plan& plan, bool pre, const c
             }
             ApplyLogScope bind(real_log != nullptr ? &cap : nullptr);
             std::vector<Action> replayed;
+            t_lr_trace.clear();
+            TurnSolver::LiveResolveScope lrs(live_resolve);   // the lever's re-solve hook (copy mode: no engine pins)
             TurnSolver::ApplyPlanLive(p.copy, plan, pre, &replayed);
+            p.lr = t_lr_trace;
             if (!plan.breakpoint_actions.empty())
             {
                 if (replayed == plan.breakpoint_actions) { p.recm = "eq"; }
@@ -5807,13 +5813,45 @@ try
     const bool exec_tail = !native_replan_tail && !is_pre_combat_main && state.m2_tail
                         && TurnSolver::TakePostCombatTail(state, m2_exec_tail, &exec_tail_seen0);
     if (!is_pre_combat_main) { state.m2_tail.reset(); }
+    // ONE-APPLIER STEP 3, item 3 (deleted with MTG_ONE_APPLIER in step 4): resolve_draw_breakpoint's RE-SOLVE as the live
+    // apply's hook (TurnSolver::LiveResolveFn): at an occurrence `plan` did not resolve, the same decision the executor
+    // makes -- the committed-line mirror (ExecMirrorsUnreplayedBp: the applier's own canon / EMPTY), else at depth > 0
+    // SolveWithLookahead with the executor's settings (DecisionBudget(), kSiteBpResolve, the blind view's 0x4250 salt at
+    // nesting 0). `real`: the real state's apply also adopts the re-solve's engine-held pins (the executor's
+    // adopt_resolve_post_apply); the census copy must not touch them.
+    auto live_resolve_impl = [&](GameState& s, bool pre, int site, int seen_before, TurnSolver::Plan& out, bool real)
+        -> bool
+    {
+        const std::string tag = std::to_string(site);
+        auto note = [&](const char* k) { if (onecensus::On()) { onecensus::t_lr_trace += (onecensus::t_lr_trace.empty() ? "" : "|") + tag + ":" + k; } };
+        const TurnSolver::BpOccurrence occ = TurnSolver::ClassifyBpOccurrence(plan, seen_before);
+        if (TurnSolver::ExecMirrorsUnreplayedBp(occ, fd_plan_committed, fd_plan_verified)) { note("m"); return false; }
+        if (m_lookahead_depth <= 0) { note("0"); return false; }   // the d0 runner's greedy re-solve: not ported (item 4)
+        note("r");
+        SearchBudget bp_budget = DecisionBudget();
+        turncensus::SiteTag _tcs(turncensus::kSiteBpResolve);
+        std::optional<GameState> _bsv;   // the blind search's view (blindsearch; off => `s`)
+        out = TurnSolver::SolveWithLookahead(blindsearch::View(s, _bsv, 0x4250ull), pre, m_lookahead_depth, m_max_turns,
+                                             &bp_budget, true, m_search_post_combat, m_shared_tt);
+        if (real)
+        {
+            if (out.discard_choice >= 0)     { m_discard_choice_pin = out.discard_choice; }
+            if (out.vial_charge_choice >= 0) { m_vial_choice_pin = out.vial_charge_choice; }
+            if (out.atk_dork_release >= 0)   { m_atk_release_pin = out.atk_dork_release; }
+        }
+        return true;
+    };
+    const TurnSolver::LiveResolveFn live_resolve_real =
+        [&](GameState& s, bool pre, int site, int seen, TurnSolver::Plan& out) { return live_resolve_impl(s, pre, site, seen, out, true); };
+    const TurnSolver::LiveResolveFn live_resolve_copy =
+        [&](GameState& s, bool pre, int site, int seen, TurnSolver::Plan& out) { return live_resolve_impl(s, pre, site, seen, out, false); };
     // MTG_ONE_APPLY_CENSUS (diagnostic, default off; OneApplyCensus.h): the REAL game's chosen plan, applied on a copy
     // through the search's applier, right after it is chosen and before the executor moves anything.
     auto census_arm = [&](const char* src, bool verified)
     {
         if (!onecensus::On() || m_in_rollout || !g_real_resolution || m_shared_tt != nullptr || m_external_chooser
             || HumanPlayActive()) { return; }
-        onecensus::Arm(state, plan, is_pre_combat_main, src, verified, m_lookahead_depth, m_logger);
+        onecensus::Arm(state, plan, is_pre_combat_main, src, verified, m_lookahead_depth, m_logger, &live_resolve_copy);
     };
     // MTG_ONE_APPLIER (TRANSITION LEVER, DEFAULT OFF; =1 enables). One-applier step 2: the real game's chosen plan is
     // applied by the SEARCH's applier (TurnSolver::ApplyPlan, the same call the census makes on a copy) instead of
@@ -5881,17 +5919,48 @@ try
         // recording world the records were made in, so the apply re-makes them (the census's "recm" checks it).
         // Still on the executor: a fresh / d0 / tail plan that opens a breakpoint (the executor re-solves at an
         // unchosen occurrence with its own settings), and the probe's dig / self-return / cycling continuations.
+        // ITEM 3: a FRESH searched plan (src "fresh", depth > 0) and a plan whose apply reaches a dig / self-return /
+        // cycling step go to the applier too ("apply-fresh-*", "apply-cont"): the live re-solve hook (live_resolve_real)
+        // decides each occurrence the plan does not resolve as the executor does. Still on the executor: the post-combat
+        // tail (its numbering continues the head's), depth 0, a fresh plan with recorded continuations.
         const bool committed_searched = m_lookahead_depth > 0 && src != nullptr && std::strcmp(src, "commit") == 0;
-        if (!plan.breakpoint_actions.empty()) { return committed_searched ? "apply-rec" : "pinned"; }
-        if (plan.bp_choice >= 0) { return committed_searched ? "apply-pinned" : "pinned"; }
+        const bool fresh_searched = m_lookahead_depth > 0 && src != nullptr && std::strcmp(src, "fresh") == 0;
+        if (!plan.breakpoint_actions.empty())
+        {
+            if (!committed_searched) { return "pinned"; }
+            // THE MISS RULE (item 2): the recording-world apply re-makes the committed records in all but a handful of
+            // smoke phases (census "recm"); where it does not (a record the apply never reaches -- hydras gi 3's
+            // targeted occurrence 1 recorded Kalonian Hydra, the apply records nothing), the executor replays them.
+            // Checked on an isolated copy, with the same live re-solve hook as the real apply.
+            onecensus::CopyApplyIsolation isolated;
+            try
+            {
+                GameState scratch = state;
+                std::vector<Action> replayed;
+                TurnSolver::LiveResolveScope lrs(&live_resolve_copy);
+                const std::string lr_saved = onecensus::t_lr_trace;
+                TurnSolver::ApplyPlanLive(scratch, plan, is_pre_combat_main, &replayed);
+                onecensus::t_lr_trace = lr_saved;
+                if (onecensus::RecTreeKey(replayed) != onecensus::RecTreeKey(plan.breakpoint_actions)) { return "rec-miss"; }
+            }
+            catch (...) { return "threw"; }
+            return "apply-rec";
+        }
+        if (plan.bp_choice >= 0)
+        { return committed_searched ? "apply-pinned" : fresh_searched ? "apply-fresh-pinned" : "pinned"; }
         for (const Action& a : plan.actions)
-        { if (a.kind == Action::Kind::ComboRoute) { return committed_searched ? "apply-combo" : "combo"; } }
+        {
+            if (a.kind == Action::Kind::ComboRoute)
+            { return committed_searched ? "apply-combo" : fresh_searched ? "apply-fresh-combo" : "combo"; }
+        }
         onecensus::CopyApplyIsolation isolated;
-        if (TurnSolver::PlanOpensBreakpointForTest(state, plan) != 0) { return committed_searched ? "apply-bp" : "bp"; }
+        if (TurnSolver::PlanOpensBreakpointForTest(state, plan) != 0)
+        { return committed_searched ? "apply-bp" : fresh_searched ? "apply-fresh-bp" : "bp"; }
         try
         {
             GameState scratch = state;
-            if (TurnSolver::ApplyReachesContinuation(scratch, plan, is_pre_combat_main)) { return "cont"; }
+            if (TurnSolver::ApplyReachesContinuation(scratch, plan, is_pre_combat_main))
+            { return committed_searched || fresh_searched ? "apply-cont" : "cont"; }
         }
         catch (...) { return "threw"; }   // the probe's own failure: the executor applies it, as before
         return "apply";
@@ -5911,6 +5980,7 @@ try
             std::optional<manaoracle::RealPayScope> real_pay;
             install_real_pay(real_pay);
             ApplyLogScope bind(m_logger);   // the applier's own log lines; g_reveal_logger stays bound as today
+            TurnSolver::LiveResolveScope lrs(&live_resolve_real);   // the executor's breakpoint re-solve (item 3)
             TurnSolver::ApplyPlanLive(state, plan, is_pre_combat_main);
             if (!m_script_atk_pin.empty() && (!real_pay || real_pay->h.abandoned)) { m_script_atk_pin.clear(); }
         }

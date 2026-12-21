@@ -3344,6 +3344,24 @@ public:
     // committing apply made. `replayed` (optional) receives the scratch records, for the census's fidelity check.
     static void              ApplyPlanLive(GameState& state, const Plan& plan, bool is_pre_combat,
                                            std::vector<Action>* replayed = nullptr);
+    // ONE-APPLIER STEP 3, item 3 (deleted with the lever in step 4): the executor's BREAKPOINT RE-SOLVE as a hook of the
+    // live apply. AIEngine::TakeTurn installs it (LiveResolveScope) around ApplyPlanLive on the real state and around the
+    // census copy. bp_searched_plan calls it at an occurrence of THAT apply (never a nested search's apply) which the plan
+    // did not resolve -- untargeted, or a target whose rank overran its list -- where the executor's
+    // resolve_draw_breakpoint would re-solve. True = `out` is the re-solve's continuation (the apply then adopts its
+    // payment pins, sweep, Land's Edge count, dig choice and state pins for the rest of the apply, as the executor's
+    // adopt_resolve_post_apply / rs_last do); false = the applier's own canon / EMPTY (the executor's committed-line
+    // mirror, TurnSolver::ExecMirrorsUnreplayedBp, plays the same default).
+    using LiveResolveFn = std::function<bool(GameState& state, bool is_pre_combat, int site, int seen_before, Plan& out)>;
+    struct LiveResolveScope
+    {
+        explicit LiveResolveScope(const LiveResolveFn* fn);
+        ~LiveResolveScope();
+        LiveResolveScope(const LiveResolveScope&) = delete;
+        LiveResolveScope& operator=(const LiveResolveScope&) = delete;
+        const LiveResolveFn* saved_fn;
+        int saved_depth;
+    };
     // ONE-APPLIER STEP 2 (MTG_ONE_APPLIER transition lever, AIEngine::TakeTurn; deleted with the lever in step 4).
     // Applies `plan` to `scratch` (a throwaway copy) and STOPS at the first point where the applier would continue
     // past the plan on information it did not have when the plan was chosen: a breakpoint occurrence of any site or

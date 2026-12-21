@@ -1,0 +1,91 @@
+== record phases (depth > 0): verdict, recm, census ==
+  3048  apply-rec  keq  equal
+   858  apply-rec  eq   equal
+   677  apply-rec  keq  hidden
+    54  apply-rec  eq   hidden
+    27  apply-rec  keq  DIFF
+    20  apply-rec  keq  log
+    13  apply-rec  eq   DIFF
+    10  apply-rec  eq   log
+     5  apply-rec  ne   DIFF
+     2  apply-rec  ne   hidden
+
+== examples ==
+('apply-rec', 'keq', 'hidden')
+   - gi=-1 T4 m1 plan: 
+   - gi=-1 T5 m2 plan: 
+   - gi=-1 T4 m1 plan: 
+('apply-rec', 'ne', 'hidden')
+   - gi=-1 T3 m1 plan: land=Yavimaya Coast + Combo Off(x999) | bp[k0:Wild Growth k0:Wild Growth k0:Fertile Ground k0:Fertile Ground k0:Overgrowth k0:Overgrowth k0:Emiel the Blessed k0:Emiel the Blessed k30:Conservatory k30:
+      recm: ne:0:Wild Growth@0,0:Wild Growth@0,0:Fertile Ground@0,0:Fertile Ground@0,0:Overgrowth@0,0:Overgrowth@0,0:Emiel the Blessed@0,0:Emiel the Blessed@0,30:Conservatory@0,30:Mariposa Military Base@0,29:Eldrazi Displacer@0,30:Essence Depleter@0 | 
+      hand: exec+[] apply+[11:Wild Growth|13:Wild Growth|15:Fertile Ground|16:Emiel the Blessed|17:Overgrowth|18:Emiel the Blessed|24:Fer]
+      battlefield: exec+[c0:11:Wild Growth|c0:13:Wild Growth|c0:15:Fertile Ground|c0:16:Emiel the Blessed|c0:17:Overgrowth|c0:24:Fertil] apply+[]
+      graveyard: exec+[p0:18:Emiel the Blessed] apply+[]
+   burn_smoke_d5_s1001 gi=417 T4 m2 plan: land=(defer) + Light Up the Stage | bp[k0:Searing Blaze ]
+      recm: ne:0:Searing Blaze@0 | 4:Mountain@0,0:Searing Blaze@0,0:Light Up the Stage@0
+      life: exec+[10/0/] apply+[8/-2/]
+      hand: exec+[30:Mountain|9:Light Up the Stage] apply+[13:Lightning Bolt|49:Searing Blood]
+      battlefield: exec+[] apply+[c0:30:Mountain]
+('apply-rec', 'keq', 'log')
+   - gi=-1 T4 m1 plan: 
+      log exec : C 5 Preordain {U} x=-1 ;; R Preordain: 6 7 / Island Island | kept 6 7 | bot ;; D 7 Island ;; D 8 Lightning Bolt ;; D 9 Island ;; D 10 Island ;; D 6 Island ;; D 7 Island ;; D 8 Lightning Bolt ;; D 9 Island ;; D 10 Island ;; C 8 Lightning Bolt {R} x=-1 t:player/opponent/0/
+      log apply: C 5 Preordain {U} x=-1 ;; R Preordain: 6 7 / Island Island | kept 6 7 | bot ;; D 6 Island ;; D 7 Island ;; D 8 Lightning Bolt ;; D 9 Island ;; D 10 Island ;; C 8 Lightning Bolt {R} x=-1 t:player/opponent/0/
+   buyback_smoke_d5_s1001 gi=32 T5 m1 plan: 
+      log exec : C 54 Whispers of the Muse {U} x=-1 ;; D 19 Forest ;; D 54 Whispers of the Muse ;; L 19 Forest ;; C 54 Whispers of the Muse {U} x=-1 ;; D 29 Memory Crystal ;; D 54 Whispers of the Muse ;; C 29 Memory Crystal {3} x=-1
+      log apply: C 54 Whispers of the Muse {U} x=-1 ;; D 19 Forest ;; D 54 Whispers of the Muse ;; L 19 Forest ;; C 54 Whispers of the Muse {U} x=-1 ;; D 29 Memory Crystal ;; C 29 Memory Crystal {3} x=-1 ;; D 54 Whispers of the Muse
+   hinata_smoke_d5_s1001 gi=5 T3 m1 plan: 
+      log exec : C 9 Expressive Iteration {U}{R} x=-1 ;; R Expressive Iteration: 59 31 10 / Soulfire Eruption Mountain Forbidden Orchard | kept 31 10 | bot 59 ;; D 31 Mountain ;; D 10 Forbidden Orchard ;; L 10 Forbidden Orchard
+      log apply: C 9 Expressive Iteration {U}{R} x=-1 ;; R Expressive Iteration: 59 31 10 / Soulfire Eruption Mountain Forbidden Orchard | kept 31 10 | bot 59 ;; D 31 Mountain ;; L 10 Forbidden Orchard
+('apply-rec', 'eq', 'hidden')
+   - gi=-1 T5 m1 plan: 
+   melira_smoke_d5_s1001 gi=80 T4 m1 plan: 
+   bruna2hg_smoke_d5_s1001 gi=32 T3 m1 plan: 
+('apply-rec', 'keq', 'DIFF')
+   hinata_smoke_d5_s1001 gi=18 T5 m2 plan: land=(defer) + Forbidden Orchard + Forbidden Orchard + Soulfire Eruption | bp[k0:Reality Spasm ] bp_choice=9@0
+      lost: exec+[1/0] apply+[0/0]
+      life: exec+[18/-3/] apply+[18/7/]
+      hand: exec+[] apply+[54:Remand|56:Sol Ring|6:Crackle with Power]
+   cyclone_smoke_d5_s1001 gi=26 T4 m1 plan: land=(defer) + Brainstorm lkeep1 | bp[k4:Scalding Tarn k0:Ponder ] bp_choice=0@1
+      graveyard: exec+[] apply+[p0:33:Ponder]
+      library: exec+[n=50 top=14,4,9,39,18,1,52,38,] apply+[n=49 top=14,4,9,39,18,1,52,38,]
+   cyclone_smoke_d5_s1001 gi=13 T5 m1 plan: land=(defer) + Curator of Mysteries lkeep1 | bp[k5:Curator of Mysteries ] bp_choice=0@0
+      graveyard: exec+[] apply+[p0:5:Brainstorm|p0:9:Brainsurge]
+      library: exec+[n=49 top=20,15,42,7,51,40,36,25,] apply+[n=47 top=20,15,42,7,51,40,36,25,]
+('apply-rec', 'eq', 'DIFF')
+   snow_smoke_d5_s1001 gi=35 T4 m1 plan: land=Snow-Covered Forest + Ice-Fang Coatl | bp[k30:Frost Augur ] bp_choice=0@0
+      hand: exec+[] apply+[14:Coldsteel Heart]
+      battlefield: exec+[c0:14:Coldsteel Heart] apply+[]
+      tapped: exec+[c0:14:Coldsteel Heart|c0:46:Snow-Covered Forest|c0:58:Snow-Covered Mountain] apply+[]
+   snow_smoke_d5_s1001 gi=82 T5 m2 plan: land=(defer) + Ice-Fang Coatl | bp[k30:Scrying Sheets k30:Scrying Sheets ] bp_choice=0@0
+      hand: exec+[] apply+[15:Coldsteel Heart|46:Snow-Covered Forest]
+      battlefield: exec+[c0:15:Coldsteel Heart] apply+[]
+      tapped: exec+[c0:15:Coldsteel Heart] apply+[c0:9:Boreal Druid]
+   pirates2hg_smoke_d5_s1001 gi=23 T4 m1 plan: land=Unclaimed Territory + Malcolm, the Eyes | bp[k5:Fiery Islet ]
+      battlefield: exec+[c0:T:Treasure Token] apply+[]
+      tapped: exec+[c0:59:Unclaimed Territory] apply+[]
+('apply-rec', 'ne', 'DIFF')
+   snow_smoke_d5_s1001 gi=82 T4 m2 plan: land=(defer) + Arcum's Astrolabe + Scrying Sheets(x1) | bp[k0:Marit Lage's Slumber ] bp_choice=0@1
+      recm: ne:0:Marit Lage's Slumber@0 | 
+      hand: exec+[] apply+[27:Marit Lage's Slumber]
+      battlefield: exec+[c0:27:Marit Lage's Slumber] apply+[]
+      tapped: exec+[c0:13:Coldsteel Heart|c0:21:Highland Weald] apply+[]
+   hydras2hg_smoke_d5_s1001 gi=3 T6 m1 plan: land=Forest + Lightning Greaves + Garruk, Primal Hunter | bp[k0:Kalonian Hydra k17:Lightning Greaves ] bp_choice=8@1
+      recm: ne:0:Kalonian Hydra@0,17:Lightning Greaves@0 | 
+      hand: exec+[] apply+[32:Kalonian Hydra]
+      battlefield: exec+[c0:32:Kalonian Hydra] apply+[]
+      tapped: exec+[c0:10:Forest|c0:11:Forest|c0:15:Forest|c0:3:Forest|c0:4:Forest] apply+[]
+   mazesend_smoke_d5_s1001 gi=32 T3 m1 plan: land=Maze's End + Archdruid's Charm | bp[k4:Rakdos Guildgate k0:Guild Summit ] bp_choice=1@1
+      recm: ne:4:Rakdos Guildgate@0,0:Guild Summit@0 | 
+      hand: exec+[] apply+[33:Guild Summit|49:Rakdos Guildgate]
+      battlefield: exec+[c0:33:Guild Summit|c0:49:Rakdos Guildgate] apply+[]
+      tapped: exec+[c0:15:Citadel Gate|c0:43:Maze's End|c0:49:Rakdos Guildgate] apply+[]
+('apply-rec', 'eq', 'log')
+   niv_smoke_d5_s1001 gi=79 T4 m1 plan: 
+      log exec : L 18 Island ;; C 30 Niv-Mizzet, the Firemind {2}{U}{U}{R}{R} x=-1 ;; C 7 Curiosity {U} x=-1 ;; C 34 Ponder {U} x=-1 ;; R Ponder (shuffle): 42 19 31 / Remand Island Niv-Mizzet, the Firemind | kept | bot 42 19 31 ;; D 21 Island ;; D 50 Saprazzan Skerry ;; D 25 Izzet Signet ;; D 53 Spirebluff Canal ;; 
+      log apply: L 18 Island ;; C 30 Niv-Mizzet, the Firemind {2}{U}{U}{R}{R} x=-1 ;; C 7 Curiosity {U} x=-1 ;; C 34 Ponder {U} x=-1 ;; R Ponder (shuffle): 42 19 31 / Remand Island Niv-Mizzet, the Firemind | kept | bot 42 19 31 ;; D 51 Sol Ring ;; D 21 Island ;; D 50 Saprazzan Skerry ;; D 25 Izzet Signet ;; D 53 Spi
+   niv_smoke_d5_s1001 gi=95 T5 m1 plan: 
+      log exec : L 53 Spirebluff Canal ;; C 30 Niv-Mizzet, the Firemind {2}{U}{U}{R}{R} x=-1 ;; C 2 Brainstorm {U} x=-1 ;; ~PB Brainstorm: 58 15 ;; D 58 Tandem Lookout ;; D 15 Generator Servant ;; D 59 Tandem Lookout ;; D 31 Niv-Mizzet, the Firemind ;; D 3 Cascade Bluffs ;; D 40 Preordain ;; D 19 Island ;; D 7 Curio
+      log apply: L 53 Spirebluff Canal ;; C 30 Niv-Mizzet, the Firemind {2}{U}{U}{R}{R} x=-1 ;; C 2 Brainstorm {U} x=-1 ;; ~PB Brainstorm: 58 15 ;; D 39 Preordain ;; D 14 Generator Servant ;; ~FPB before: 54 58 ;; D 58 Tandem Lookout ;; D 15 Generator Servant ;; D 59 Tandem Lookout ;; D 31 Niv-Mizzet, the Firemind ;
+   niv_smoke_d3_s1001 gi=21 T4 m1 plan: 
+      log exec : L 6 Cascade Bluffs ;; C 33 Niv-Mizzet, the Firemind {2}{U}{U}{R}{R} x=-1 ;; C 10 Curiosity {U} x=-1 ;; C 38 Preordain {U} x=-1 ;; R Preordain: 42 35 / Remand Ponder | kept 42 35 | bot ;; D 42 Remand ;; D 22 Island ;; D 23 Island ;; D 30 Niv-Mizzet, the Firemind ;; D 39 Preordain ;; D 3 Cascade Bluff
+      log apply: L 6 Cascade Bluffs ;; C 33 Niv-Mizzet, the Firemind {2}{U}{U}{R}{R} x=-1 ;; C 10 Curiosity {U} x=-1 ;; C 38 Preordain {U} x=-1 ;; R Preordain: 42 35 / Remand Ponder | kept 42 35 | bot ;; D 35 Ponder ;; D 42 Remand ;; D 22 Island ;; D 23 Island ;; D 30 Niv-Mizzet, the Firemind ;; D 39 Preordain ;; D 
