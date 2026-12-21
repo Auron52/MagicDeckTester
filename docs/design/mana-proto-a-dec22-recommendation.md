@@ -190,6 +190,10 @@ be byte-identical.
 * **Step 1 result (in-apply logger, December 21, `a88256a38`):** both appliers now write the game log; their streams
   match on 99.88% of searched phases where the end states match (d0 99.77%), with no play change (smoke 311/311 with the
   logger off and on). Estimate unchanged at 14-20 days, lower half more likely.
+* **Step 2 result (one-applier lever, December 21, `d92802859`):** with the lever on the executor already runs the
+  search's applier on 82% of searched and 75% of d0 phases; every moved game traces to a known census difference; the
+  searched moves are win-turn neutral. What remains is mostly porting executor-only behaviour (the d0 second pass,
+  Cyclone/Fluctuator/Treefolk cycling) and breakpoint plans (step 3). Estimate still 14-20 days.
 * **Which payer** is decided after the applier, between native's per-cast payer upgraded to take the line and A's core.
   The partial-line study (`logs/mana-proto-a/a-partial-line-study/report.md`, `08b01ea6b`) finds A's core can express
   level 2 (scenarios above level-1 solves, plus a flow priced by expected future demand) and level 3 (a later-time demand

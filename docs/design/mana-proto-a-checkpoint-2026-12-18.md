@@ -236,3 +236,14 @@ USER ruling 18 Dec: split the rollouts (`MTG_AUG_SPLIT_PLAYOUT=1`); the candidat
     discards, Dragonstorm cascade order; ~0.5 day). Estimate 14-20 days, lower half more likely. Next: step 2
     (`MTG_ONE_APPLIER` lever, executor calls `ApplyPlan` for no-breakpoint plans; tighten `PlanOpensBreakpoint` for
     dig/self-return/cycling sites).
+20. **Step 2 DONE** (`wip/one-applier-20261221` `b7b24caef`..`d92802859`, report `7800890e0`
+    `logs/one-applier/step2-report.md`): `MTG_ONE_APPLIER` (default off, transition lever deleted in step 4) runs
+    `ApplyPlan` on the real state for a phase's first entry when the new `ApplyReachesContinuation` probe finds no
+    breakpoint/dig/cycling step. Lever OFF: smoke ALL PASS 311/311, 0 changed. Lever ON: ~1,598 games move, 0 without a
+    census difference; searched 16 moves, all win-turn neutral. Applier already takes 82% of searched / 75% of d0 phases.
+    Moves: executor-only d0 second pass 834 games (net 143 turns better WITH it), Cyclone surplus cycling 235 (+1,234
+    turns without it), Fluctuator cycling 106+76, Treefolk landcycling 56; executor-wrong classes fixed by construction
+    (gods dropped casts 116, depletion lands 12). Two `apply_one` bugs fixed (no-legal-target spells paid before refusal,
+    CR 601.2c; Garth log). Open: Invigorate picks target after paying (taps its only target); one over-tap in the Two-Headed
+    Hellkite T5 scenario. The mana oracle checks the plan pre-apply so cannot see applier/executor payment differences:
+    step 3 adds a post-apply oracle check (keeps the oracle independent). Estimate 14-20 days unchanged.
