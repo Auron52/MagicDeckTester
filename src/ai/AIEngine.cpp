@@ -549,8 +549,18 @@ static const bool s_full_depth = !EnvOn("MTG_LEGACY_SEARCH");
 // d0 executor's inline breakpoint (TurnSolver::LiveD0InlineScope). PARKED OFF: it keeps the Breaching fixture at T6 but
 // does not converge on d0 averages yet (78 d0 smoke configs vs GT: net +98 turns, 417 won->lost, against +15 / 175 with
 // it off) -- the executor's second pass follows more classes (note_draw_engine: the site-6 Puresteel draw, kittyv3 d0
-// gi 4) than the d0 branch mirrors. logs/one-applier/step3-report-6.md. Deleted with MTG_ONE_APPLIER in step 4.
+// gi 4) than the d0 branch mirrors. logs/one-applier/step3-report-6.md. Report 8: the extra drop the apply opens
+// (LandDropNewlyOpen) now asks for the second pass, mazesend d0 +99 -> +8; the arm is net -263 turns vs GT but loses 239 games
+// the executor won (cyclone 81, snow 21, worldfire 19, ...) against 34 with it off, so it stays OFF (report 8 lists the
+// per-deck causes). Deleted with MTG_ONE_APPLIER in step 4.
 static bool D0BpOnApplier() { static const bool v = EnvOn("MTG_ONE_APPLIER_D0_BP"); return v; }
+
+// MTG_ONE_APPLIER's FIRST-ENTRY key (the phase the last TakeTurn entry played; one_applier_verdict's "entry2"). File
+// scope so a trial game (RolloutWinTurnFrom) can start from a clean key and hand the outer game's key back: a trial's
+// state is a copy at a reused stack address, so a trial that ended in the phase the next trial starts in would read the
+// next trial's first entry as a second one (report 8). Deleted with MTG_ONE_APPLIER in step 4.
+struct OneApplierPhaseKey { const GameState* s = nullptr; unsigned long long seed = 0; int seq = -1; bool pre = false; };
+static thread_local OneApplierPhaseKey t_one_applier_last;
 
 // MTG_EXEC_FAILED_CAST_NO_RESOLVE (DEFAULT OFF -- the re-solve after a no-op cast is DELIBERATE, see
 // HISTORY below; =1 is a measurement arm only). The
@@ -1466,7 +1476,9 @@ struct AuditScope
     std::vector<PayRec> recs;
     int float0 = 0;
     const char* path = "exec";
-    AuditScope(GameState& s, bool is_pre, bool armed) : st(s), pre(is_pre), active(armed)
+    bool rollout = false;   // a trial game's phase (MTG_POST_APPLY_ORACLE_ROLLOUT)
+    AuditScope(GameState& s, bool is_pre, bool armed, bool in_trial = false)
+        : st(s), pre(is_pre), active(armed), rollout(in_trial)
     {
         if (!active) { return; }
         saved_t = t_target; saved_r = t_recs;
@@ -1569,7 +1581,8 @@ struct AuditScope
                       + std::to_string(escstats::t_gi) + ",\"seed\":" + std::to_string(st.game_seed)
                       + ",\"turn\":" + std::to_string(st.turn_number) + ",\"seq\":" + std::to_string(st.TurnSeq())
                       + ",\"phase\":\"" + (pre ? "m1" : "m2") + "\",\"entry\":" + std::to_string(t_ph.entry)
-                      + ",\"path\":\"" + path + "\",\"pays\":" + std::to_string(n) + ",\"findings\":[";
+                      + ",\"path\":\"" + path + "\"" + (rollout ? ",\"rollout\":1" : "") + ",\"pays\":"
+                      + std::to_string(n) + ",\"findings\":[";
         for (std::size_t i = 0; i < findings.size(); ++i)
         { j += (i ? "," : "") + std::string("\"") + onecensus::Esc(findings[i], 400) + "\""; }
         j += "]}\n";
@@ -3038,6 +3051,9 @@ int AIEngine::RolloutWinTurnFrom(GameState trial, int max_turns,
     m_atk_release_pin = -1;
     std::vector<int> saved_script_atk_pin = std::move(m_script_atk_pin);
     m_script_atk_pin.clear();
+    // MTG_ONE_APPLIER's first-entry key: the trial starts clean and hands the outer game's key back (report 8).
+    const OneApplierPhaseKey saved_one_applier_last = t_one_applier_last;
+    t_one_applier_last = OneApplierPhaseKey{};
     GameEngine engine(*this);
     engine.SetStopAfterTurn(m_bottom_turn_cap);   // MTG_BOTTOM_TURN_CUT (0 = off); consumed here
     m_bottom_turn_cap = 0;
@@ -3060,6 +3076,7 @@ int AIEngine::RolloutWinTurnFrom(GameState trial, int max_turns,
     m_vial_choice_pin    = saved_vial_pin;
     m_atk_release_pin    = saved_atk_pin;
     m_script_atk_pin     = std::move(saved_script_atk_pin);
+    t_one_applier_last   = saved_one_applier_last;
     m_in_rollout = false;
     m_logger     = saved;
     return win_turn > 0 ? win_turn : max_turns + 1;
@@ -4696,9 +4713,15 @@ try
     // MTG_POST_APPLY_ORACLE (PostApplyOracle.h, diagnostic, default off): record every outermost payment this TakeTurn
     // makes on the REAL board, and audit them with the mana oracle's own tables when it returns -- AFTER the apply,
     // whichever applier made it (the executor below, or TurnSolver::ApplyPlan under MTG_ONE_APPLIER).
+    // MTG_POST_APPLY_ORACLE_ROLLOUT (report 8): also a TRIAL game's phase (the one-applier moved trial games onto the
+    // applier), tagged "rollout".
+    const bool pa_trial = m_in_rollout || !g_real_resolution || m_shared_tt != nullptr;
     postapply::AuditScope _post_apply_audit(state, is_pre_combat_main,
-                                            postapply::On() && g_real_resolution && !m_in_rollout && !HumanPlayActive()
-                                            && m_shared_tt == nullptr && !m_external_chooser);
+                                            postapply::On() && !HumanPlayActive()
+                                            && ((g_real_resolution && !m_in_rollout && m_shared_tt == nullptr
+                                                 && !m_external_chooser)
+                                                || (pa_trial && postapply::RolloutOn())),
+                                            pa_trial);
     // Which main this pass plays (m_exec_post_combat; the main-2 stager stamp reads it). Scoped, so a
     // nested TakeTurn (a rollout's own executor) cannot leave the outer pass reading its phase.
     struct ExecPhaseScope
@@ -5955,22 +5978,37 @@ try
     static const bool s_one_applier = EnvOn("MTG_ONE_APPLIER");
     auto one_applier_verdict = [&](const char* src) -> const char*
     {
-        if (m_in_rollout || !g_real_resolution || m_shared_tt != nullptr || m_external_chooser || HumanPlayActive())
-        { return "scope"; }
+        // REPORT 8: TRIAL GAMES (RolloutWinTurnFrom: the London bottoming trials, the searched cleanup discard's trials,
+        // the keep generator, the viewer's resolution samples -- m_in_rollout / !g_real_resolution / the bottoming pass's
+        // shared TT) are on the applier too: a trial plays the shipped engine, so its main phases are applied the way the
+        // real game's are. Still on the executor ("scope"): human play and an external (claude-play) chooser in the real
+        // game (a trial ignores the external chooser, TakeTurn's use_external, and suppresses human play).
+        // The external chooser's phases never reach here (TakeTurn's segment loop applies them with TurnSolver::ApplyPlan,
+        // the applier, and a hand-back nulls the chooser and suppresses human play), so what "scope" still covers is an
+        // AUTONOMOUS phase under MTG_HUMAN_PLAY with no chooser: scenario fixtures that set the env and script nothing.
+        // MTG_ONE_APPLIER_HUMAN (TRANSITION SUB-LEVER, DEFAULT ON under the lever, =0 keeps them on the executor; report 8)
+        // sends those to the applier too, which applies with its human-play semantics (ApplyPlanDirect's s_human_play).
+        // Scenario gate (796 fixtures, lever ON): all pass either way; 3 human-env fixtures change outcome (still passing).
+        // Deleted with MTG_ONE_APPLIER in step 4.
+        static const bool s_oa_human = EnvOn("MTG_ONE_APPLIER_HUMAN", true);
+        if ((m_external_chooser && !m_in_rollout) || (HumanPlayActive() && !s_oa_human)) { return "scope"; }
         // FIRST ENTRY of the phase only. A later entry (the d0 runner's second pass, the M2 fixpoint's re-entry) follows
         // an executor-applied entry; the census compares the first entry's plan, so it cannot vouch for a later one,
         // and the second pass is step 3's to replace (a lever-applied first entry never asks for one).
         {
-            struct PhaseKey { const GameState* s = nullptr; unsigned long long seed = 0; int seq = -1; bool pre = false; };
-            static thread_local PhaseKey t_last;
-            const PhaseKey cur{&state, static_cast<unsigned long long>(state.game_seed), state.TurnSeq(), is_pre_combat_main};
+            OneApplierPhaseKey& t_last = t_one_applier_last;
+            const OneApplierPhaseKey cur{&state, static_cast<unsigned long long>(state.game_seed), state.TurnSeq(),
+                                         is_pre_combat_main};
             const bool later = t_last.s == cur.s && t_last.seed == cur.seed && t_last.seq == cur.seq && t_last.pre == cur.pre;
             t_last = cur;
-            // MTG_ONE_APPLIER_D0_ENTRY2 (TRANSITION SUB-LEVER, DEFAULT OFF, report 7): the d0 runner's SECOND PASS goes to the
-            // applier too: the pass is the d0 runner's own re-entry (land block, greedy Solve), so the applier applies its plan
-            // as it applies the first entry's. d0 is judged by its averages, not by the census's first-entry comparison.
-            // Parked: see logs/one-applier/step3-report-7.md. Deleted with MTG_ONE_APPLIER in step 4.
-            static const bool s_d0_entry2 = EnvOn("MTG_ONE_APPLIER_D0_ENTRY2");
+            // MTG_ONE_APPLIER_D0_ENTRY2 (TRANSITION SUB-LEVER, DEFAULT ON under the lever since report 8, =0 keeps the second
+            // pass on the executor): the d0 runner's SECOND PASS goes to the applier too: the pass is the d0 runner's own
+            // re-entry (land block, greedy Solve), so the applier applies its plan as it applies the first entry's. d0 is
+            // judged by its averages, not by the census's first-entry comparison. Parked in report 7 (cyclone: the live d0
+            // apply chained cycle seeds through the site-4 re-solve); with the seed fixed (cycle_chain_step under
+            // LiveD0DigScope) the d0 screen is net -248 / w->l 35 / l->w 238 vs GT (lever without it: -246 / 34 / 236).
+            // logs/one-applier/step3-report-8.md. Deleted with MTG_ONE_APPLIER in step 4.
+            static const bool s_d0_entry2 = EnvOn("MTG_ONE_APPLIER_D0_ENTRY2", true);
             const bool d0_entry = s_d0_entry2 && m_lookahead_depth <= 0 && src != nullptr && std::strcmp(src, "d0") == 0;
             if (later && !d0_entry) { return "entry2"; }
         }
@@ -6089,6 +6127,9 @@ try
     auto one_apply = [&](const char* src) -> bool
     {
         if (!s_one_applier && !onecensus::On()) { return false; }
+        // A trial game with the lever OFF: the census's verdict was "scope" (report 7), with no probe; keep it so.
+        if (!s_one_applier && (m_in_rollout || !g_real_resolution || m_shared_tt != nullptr))
+        { onecensus::NoteOneApplier(state, is_pre_combat_main, "scope"); return false; }
         const char* const v = one_applier_verdict(src);
         onecensus::NoteOneApplier(state, is_pre_combat_main, v);
         if (!s_one_applier || std::strncmp(v, "apply", 5) != 0) { return false; }
@@ -6997,6 +7038,12 @@ try
                 // An inline d0 breakpoint (apply-d0-bp): the executor's arming cast set cast_draw_engine (note_draw_engine /
                 // put_in_hand_armed), so it asks for the second pass.
                 if (d0_inline_fired > 0 || d0_dug > 0) { return true; }
+                // THE EXTRA DROP THE APPLY OPENED (report 8; Maze's End: Exploration cast in the plan). The executor's end of
+                // main reads the section's extra-drop half (LandDropNewlyOpen against the snapshot taken as this pass opened)
+                // and asks for the second pass, whose land block plays the open drop at d0 (its "second main" branch runs at
+                // lands_played > 0). The applier's apply never asked: mazesend d0 gi 843 T2 left Maze's End in hand under
+                // MTG_ONE_APPLIER_D0_BP (T6 -> T9).
+                if (TurnSolver::LandDropNewlyOpen(exec_drops_at_section, state, false)) { return true; }
                 return ((held && is_pre_combat_main) || new_land) && hp.lands_played_this_turn < hp.LandDropsAvailable();
             }
             split_post_combat_tail();

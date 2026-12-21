@@ -30,6 +30,10 @@
 namespace postapply
 {
 inline bool On() { static const bool v = EnvOn("MTG_POST_APPLY_ORACLE"); return v; }
+// MTG_POST_APPLY_ORACLE_ROLLOUT (diagnostic, default off; needs MTG_POST_APPLY_ORACLE=1; report 8): ALSO audit the main
+// phases of TRIAL games (RolloutWinTurnFrom: bottoming / cleanup-discard trials), whose records carry "rollout":1. A trial
+// has no game index of its own: its record carries the real game's job / gi and the trial state's seed / turn.
+inline bool RolloutOn() { static const bool v = EnvOn("MTG_POST_APPLY_ORACLE_ROLLOUT"); return v; }
 
 // One outermost payment the real board made: the board before and after it, the bill, and its paying context.
 struct PayRec

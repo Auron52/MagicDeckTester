@@ -91770,6 +91770,17 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
             ResolvePendingMiracle(state, g_apply_logger);
         }
         if (DigCensusOn()) { g_dig_applied_seed.fetch_add(1, std::memory_order_relaxed); }
+        // ONE-APPLIER (report 8, the d0 runner's dig shape, LiveD0DigScope; deleted with MTG_ONE_APPLIER in step 4): the
+        // d0 executor cycles a plan's seed with PerformDigFull and does NOT re-solve after it (a CyclesAreSearched provider
+        // returns right there, UseSurplusLandAbilities); the drawn card waits for the second pass it asks for. Without this
+        // the live d0 apply's site-4 re-solve (the d0 runner's greedy Solve) chained cycle after cycle: cyclone d0 gi 21 T5
+        // under MTG_ONE_APPLIER_D0_ENTRY2 cycled Street Wraith and then Unpredictable Cyclone itself (T7 -> T9).
+        if (g_live_d0_dig && g_live_resolve != nullptr && g_apd_depth == g_live_resolve_depth)
+        {
+            ++g_live_d0_dug;
+            --cycle_chain_depth;
+            return;
+        }
         // The re-solve (site 4): this plan's searched continuation at this occurrence, else its canon / EMPTY.
         std::vector<Action>* const sink = rec_idx != std::numeric_limits<std::size_t>::max() ? step_sink() : nullptr;
         if (out_breakpoint != nullptr && sink != nullptr) { bp_sink_push(sink); }
