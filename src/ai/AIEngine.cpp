@@ -544,6 +544,13 @@ HumanCommitPreview PrepareHumanCommit(const GameState& state, const TurnSolver::
 // reproducible for future A/Bs. (The old MTG_FULL_DEPTH opt-in is gone; setting it is
 // harmless as full depth is the default now.)
 static const bool s_full_depth = !EnvOn("MTG_LEGACY_SEARCH");
+// MTG_ONE_APPLIER_D0_BP (TRANSITION SUB-LEVER of MTG_ONE_APPLIER, DEFAULT OFF; =1 sends d0 breakpoint plans to the
+// applier). One-applier step 3, report 6: a d0 runner plan that opens a breakpoint ("bp") goes to the applier with the
+// d0 executor's inline breakpoint (TurnSolver::LiveD0InlineScope). PARKED OFF: it keeps the Breaching fixture at T6 but
+// does not converge on d0 averages yet (78 d0 smoke configs vs GT: net +98 turns, 417 won->lost, against +15 / 175 with
+// it off) -- the executor's second pass follows more classes (note_draw_engine: the site-6 Puresteel draw, kittyv3 d0
+// gi 4) than the d0 branch mirrors. logs/one-applier/step3-report-6.md. Deleted with MTG_ONE_APPLIER in step 4.
+static bool D0BpOnApplier() { static const bool v = EnvOn("MTG_ONE_APPLIER_D0_BP"); return v; }
 
 // MTG_EXEC_FAILED_CAST_NO_RESOLVE (DEFAULT OFF -- the re-solve after a no-op cast is DELIBERATE, see
 // HISTORY below; =1 is a measurement arm only). The
@@ -1516,19 +1523,41 @@ struct AuditScope
             }
         }
         g_pays.fetch_add(n, std::memory_order_relaxed);
+        // END-FLOAT IS PER PHASE, not per TakeTurn entry (step 3, report 6). Mana empties at the STEP's end, and one main
+        // can take several TakeTurn entries (the d0 runner's second pass, the M2 fixpoint's re-entry): an entry that
+        // ends with mana floating which a later entry of the same main spends floated nothing. So the float is measured
+        // from the phase's FIRST entry, over the phase's cumulative payments, and a later entry that brings an earlier
+        // entry's END-FLOAT down writes a record too ("entry" > 1), so the LAST record of a phase carries the phase's
+        // final float. Before this, the d0 executor's first entry reported the float its second pass then spent (jumbo
+        // d0 seed 1002 T4: entry 1 +2 {G}, Tooth and Nail's fetched Arbor Elf cast by entry 2 for {G}), while the
+        // applier, casting the Elf inside its one apply, reported the phase's true +1 -- read as 54 "new" findings.
+        struct PhaseAcc { const GameState* s = nullptr; unsigned long long seed = 0; int seq = -1; bool pre = false;
+                          int entry = 0; int float0 = 0; int pays = 0; bool floated = false; };
+        static thread_local PhaseAcc t_ph;
+        const PhaseAcc cur{&st, static_cast<unsigned long long>(st.game_seed), st.TurnSeq(), pre};
+        if (t_ph.s != cur.s || t_ph.seed != cur.seed || t_ph.seq != cur.seq || t_ph.pre != cur.pre)
+        { t_ph = cur; t_ph.float0 = float0; }
+        ++t_ph.entry;
+        t_ph.pays += n;
         const int float1 = FloatAll(st);
-        if (n > 0 && float1 > float0)
+        bool floated = false;
+        if (t_ph.pays > 0 && float1 > t_ph.float0)
         {
             g_endfloat.fetch_add(1, std::memory_order_relaxed);
-            findings.push_back("END-FLOAT +" + std::to_string(float1 - float0) + " " + onecensus::Pool(st.floating_mana));
+            findings.push_back("END-FLOAT +" + std::to_string(float1 - t_ph.float0) + " "
+                               + onecensus::Pool(st.floating_mana));
+            floated = true;
         }
+        const bool supersedes = t_ph.entry > 1 && t_ph.floated;   // this entry's record replaces an earlier END-FLOAT
+        t_ph.floated = floated;
         const std::string summary = std::to_string(n) + ":" + std::to_string(findings.size()) + path;
         if (onecensus::On()) { onecensus::NotePayAudit(st, pre, summary); }
-        if (findings.empty()) { return; }
+        if (findings.empty() && !supersedes) { return; }
         std::string j = "{\"job\":\"" + onecensus::Esc(escstats::t_job ? escstats::t_job : "-") + "\",\"gi\":"
                       + std::to_string(escstats::t_gi) + ",\"seed\":" + std::to_string(st.game_seed)
-                      + ",\"turn\":" + std::to_string(st.turn_number) + ",\"phase\":\"" + (pre ? "m1" : "m2")
-                      + "\",\"path\":\"" + path + "\",\"pays\":" + std::to_string(n) + ",\"findings\":[";
+                      + ",\"turn\":" + std::to_string(st.turn_number) + ",\"seq\":" + std::to_string(st.TurnSeq())
+                      + ",\"phase\":\"" + (pre ? "m1" : "m2") + "\",\"entry\":" + std::to_string(t_ph.entry)
+                      + ",\"path\":\"" + path + "\",\"pays\":" + std::to_string(n) + ",\"findings\":[";
         for (std::size_t i = 0; i < findings.size(); ++i)
         { j += (i ? "," : "") + std::string("\"") + onecensus::Esc(findings[i], 400) + "\""; }
         j += "]}\n";
@@ -5819,6 +5848,8 @@ try
     // SolveWithLookahead with the executor's settings (DecisionBudget(), kSiteBpResolve, the blind view's 0x4250 salt at
     // nesting 0). `real`: the real state's apply also adopts the re-solve's engine-held pins (the executor's
     // adopt_resolve_post_apply); the census copy must not touch them.
+    // The d0 held-drop replay made by the real apply's live hook (below); the d0 branch then asks for the second pass.
+    bool d0_lr_replayed = false;
     auto live_resolve_impl = [&](GameState& s, bool pre, int site, int seen_before, TurnSolver::Plan& out, bool real)
         -> bool
     {
@@ -5838,6 +5869,25 @@ try
         if (m_lookahead_depth <= 0)
         {
             note("0");
+            // THE d0 RUNNER'S HELD-DROP REPLAY (mazesend d0, report 6). A drop the land block held for a land the plan
+            // returns to hand (Maze's End P5d GreedyLandDropsHeld, Sylvan Scrying LandDropAfterHandLandTutor) is played
+            // by the executor at its END OF MAIN, after the plan's casts, with the plan-form hold, and THEN its second
+            // pass re-solves (the replay sets cast_draw_engine). The applier reaches that point at its first deferred
+            // continuation, so the replay runs here, before the re-solve, once per phase: mazesend d0 gi 1 T7 played
+            // the second Maze's End activation before Sea Gate (a different fetched name, T7 -> T8). The d0 branch then
+            // asks for the second pass, as the executor does after its replay.
+            // REAL apply only: the census copy never plays a land through the engine's land routines (they log), so
+            // its d0 hook is unchanged (lever-OFF play cannot move).
+            if (real && m_tutor_deferred_drop && !d0_lr_replayed && pre && !OpponentHasLost(s) && !SelfHasLost(s)
+                && s.ActivePlayer().lands_played_this_turn < s.ActivePlayer().LandDropsAvailable())
+            {
+                d0_lr_replayed = true;
+                m_tutor_deferred_drop = false;
+                const int hold = HumanPlayActive() ? 0
+                    : ResolveProvider(s).GreedyLandDropsHeld(s, s.active_player_index, &plan.actions);
+                if (hold > 0) { TryPlayLandKeeping(s, hold); }
+                else          { TryPlayLand(s); }
+            }
             out = TurnSolver::Solve(s, pre, TurnSolver::GreedyPermit(TurnSolver::GreedySite::D0Runner, m_lookahead_depth));
             return true;
         }
@@ -5997,7 +6047,10 @@ try
         }
         onecensus::CopyApplyIsolation isolated;
         if (TurnSolver::PlanOpensBreakpointForTest(state, plan) != 0)
-        { return committed_searched ? "apply-bp" : fresh_searched ? "apply-fresh-bp" : "bp"; }   // d0: see d0_runner
+        {
+            return committed_searched ? "apply-bp" : fresh_searched ? "apply-fresh-bp"
+                 : d0_runner && D0BpOnApplier() ? "apply-d0-bp" : "bp";   // d0: see d0_runner
+        }
         try
         {
             GameState scratch = state;
@@ -6007,6 +6060,8 @@ try
         catch (...) { return "threw"; }   // the probe's own failure: the executor applies it, as before
         return "apply";
     };
+    // The cast-armed occurrences a d0 "apply-d0-bp" apply resolved inline (TurnSolver::LiveD0InlineScope).
+    int d0_inline_fired = 0;
     // True when the lever applied the plan: the caller returns at once (no second pass; Land's Edge already fired at
     // the applier's end of main, so MainPhase's fire is pinned to 0).
     auto one_apply = [&](const char* src) -> bool
@@ -6023,7 +6078,19 @@ try
             install_real_pay(real_pay);
             ApplyLogScope bind(m_logger);   // the applier's own log lines; g_reveal_logger stays bound as today
             TurnSolver::LiveResolveScope lrs(&live_resolve_real);   // the executor's breakpoint re-solve (item 3)
+            // A d0 plan that opens a breakpoint applies with the d0 executor's INLINE breakpoint (report 6).
+            std::optional<TurnSolver::LiveD0InlineScope> d0_inline;
+            if (std::strcmp(v, "apply-d0-bp") == 0) { d0_inline.emplace(); }
+            // A d0 drop the land block HELD (LandDropAfterDrawEngine / LandDropAfterHandLandTutor / GreedyLandDropsHeld) is
+            // a deliberate defer: without land_decided the applier's entry falls back to the greedy land play and spends the
+            // drop the executor holds for the draw (th d0 gi 0 T3: Temple of Epiphany before Treasure Hunt, where the
+            // executor plays the revealed Reliquary Tower after it). The held drop is then played as the executor plays it
+            // (the live hook's replay / the second pass).
+            if (src != nullptr && std::strcmp(src, "d0") == 0 && (m_tutor_deferred_drop || m_draw_deferred_drop)
+                && !plan.land_decided)
+            { plan.land_decided = true; plan.land_to_play.clear(); }
             TurnSolver::ApplyPlanLive(state, plan, is_pre_combat_main);
+            if (d0_inline) { d0_inline_fired = TurnSolver::LiveD0InlineFired(); }
             if (!m_script_atk_pin.empty() && (!real_pay || real_pay->h.abandoned)) { m_script_atk_pin.clear(); }
         }
         m_le_fire_pin = 0;
@@ -6858,6 +6925,10 @@ try
                 TurnSolver::PinRolloutAuraSwap(state, is_pre_combat_main, plan);
             }
             census_arm("d0", false);
+            // The lands in hand before the apply (MAZESEND d0, report 6; see below). d0 only, so the vector stays
+            // empty for every searched phase.
+            std::vector<int> d0_hand_lands;
+            for (const Card& c : state.ActivePlayer().hand) { if (c.IsLand()) { d0_hand_lands.push_back(c.m_number); } }
             if (one_apply("d0"))
             {
                 // THE d0 RUNNER'S HELD DROP (LandDropAfterHandLandTutor / LandDropAfterDrawEngine, set by the land
@@ -6871,9 +6942,29 @@ try
                 const bool held = m_tutor_deferred_drop || m_draw_deferred_drop;
                 m_tutor_deferred_drop = false;
                 m_draw_deferred_drop  = false;
+                // A LAND THAT ENTERED HAND DURING THE APPLY, with a drop still open (mazesend d0, report 6). The executor
+                // arms the second pass at every hand-entry continuation (put_in_hand_armed / note_draw_engine set
+                // cast_draw_engine), and that pass's land block plays the land: Maze's End's activation returns it to
+                // hand and the second pass replays it into the drop the land block left open (mazesend d0 gi 1 T5). The
+                // applier resolves the continuation inside its apply with the d0 runner's greedy Solve, which plays no
+                // land (the d0 land is the land block's), so the replay was lost: 119 slower mazesend d0 games in r5b.
+                // So a land new to hand asks for the same second pass. A land already in hand before the apply does not:
+                // the land block saw it and chose (or a provider held it, which `held` covers).
+                bool new_land = false;
+                for (const Card& c : state.ActivePlayer().hand)
+                {
+                    if (c.IsLand() && std::find(d0_hand_lands.begin(), d0_hand_lands.end(), c.m_number) == d0_hand_lands.end())
+                    { new_land = true; break; }
+                }
                 const Player& hp = state.ActivePlayer();
-                return held && is_pre_combat_main && hp.lands_played_this_turn < hp.LandDropsAvailable()
-                       && !OpponentHasLost(state) && !SelfHasLost(state);
+                if (OpponentHasLost(state) || SelfHasLost(state)) { return false; }
+                // The live hook made the executor's end-of-main replay: the executor always asks for the second pass
+                // after it (cast_draw_engine), drop or no drop.
+                if (d0_lr_replayed) { return true; }
+                // An inline d0 breakpoint (apply-d0-bp): the executor's arming cast set cast_draw_engine (note_draw_engine /
+                // put_in_hand_armed), so it asks for the second pass.
+                if (d0_inline_fired > 0) { return true; }
+                return ((held && is_pre_combat_main) || new_land) && hp.lands_played_this_turn < hp.LandDropsAvailable();
             }
             split_post_combat_tail();
         }

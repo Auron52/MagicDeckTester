@@ -28,9 +28,29 @@ def load(path):
             r = json.loads(line)
         except ValueError:
             continue
-        # keyed on the game SEED (escstats::t_gi is not set on every lever path; the seed always is)
-        recs[(r['job'], r['seed'], r['turn'], r['phase'])].append(r)
+        # keyed on the game SEED (escstats::t_gi is not set on every lever path; the seed always is); on TurnSeq when the
+        # record carries it (report 6 on: an extra turn repeats turn_number), the turn number before
+        recs[(r['job'], r['seed'], r.get('seq', r['turn']), r['phase'])].append(r)
     return recs
+
+
+def phase_findings(rs, path=None):
+    """The findings of one phase's records (path: only that applier's records). END-FLOAT is per PHASE (report 6): a
+    record with an "entry" field carries the float since the phase's first entry, so only the LAST entry's END-FLOAT
+    counts, whichever applier made that entry (a later entry that spent the float writes a record without one), and it
+    belongs to `path` when any entry of the phase is that path's. Records without "entry" (older runs) keep the
+    per-record union."""
+    out = []
+    last = max((r.get('entry', 0) for r in rs), default=0)
+    has_path = path is None or any(r['path'] == path for r in rs)
+    for r in rs:
+        for f in r['findings']:
+            if f.startswith('END-FLOAT') and 'entry' in r:
+                if r['entry'] == last and has_path:
+                    out.append(f)
+            elif path is None or r['path'] == path:
+                out.append(f)
+    return out
 
 
 def kind(f):
@@ -76,8 +96,11 @@ def main():
         c = Counter()
         cp = Counter()
         for rs in recs.values():
+            last = max((r.get('entry', 0) for r in rs), default=0)
             for r in rs:
                 for f in r['findings']:
+                    if f.startswith('END-FLOAT') and 'entry' in r and r['entry'] != last:
+                        continue
                     c[kind(f)] += 1
                     cp[(r['path'], kind(f))] += 1
         print(f'{name}: ' + ', '.join(f'{k}={v}' for k, v in sorted(c.items()))
@@ -88,10 +111,10 @@ def main():
     ex_um = defaultdict(list)
     gone = Counter()
     for key, rs in on.items():
-        on_f = Counter(strip(f) for r in rs if r['path'] == 'apply' for f in r['findings'])
+        on_f = Counter(strip(f) for f in phase_findings(rs, 'apply'))
         if not on_f:
             continue
-        off_f = Counter(strip(f) for r in off.get(key, []) for f in r['findings'])
+        off_f = Counter(strip(f) for f in phase_findings(off.get(key, [])))
         is_moved = moved is None or (key[0], key[1]) in moved
         for f, n in (on_f - off_f).items():
             tgt, tex = (new, ex) if is_moved else (new_um, ex_um)
@@ -99,8 +122,8 @@ def main():
             if len(tex[kind(f)]) < nex:
                 tex[kind(f)].append(f'{key[0]} seed={key[1]} T{key[2]} {key[3]}: {f}' + (f'  x{n}' if n > 1 else ''))
     for key, rs in off.items():
-        off_f = Counter(strip(f) for r in rs for f in r['findings'])
-        on_f = Counter(strip(f) for r in on.get(key, []) for f in r['findings'])
+        off_f = Counter(strip(f) for f in phase_findings(rs))
+        on_f = Counter(strip(f) for f in phase_findings(on.get(key, [])))
         if any(r['path'] == 'apply' for r in on.get(key, [])) or key not in on:
             for f, n in (off_f - on_f).items():
                 gone[kind(f)] += n

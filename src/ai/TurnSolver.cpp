@@ -33820,6 +33820,13 @@ static inline void ApplyStopAtContinuation()
 // breakpoint re-solve for the live apply at g_apd_depth == g_live_resolve_depth (0 = none installed).
 static thread_local const TurnSolver::LiveResolveFn* g_live_resolve = nullptr;
 static thread_local int g_live_resolve_depth = 0;
+// ONE-APPLIER STEP 3, report 6 (TurnSolver::LiveD0InlineScope; deleted with MTG_ONE_APPLIER in step 4): the d0 runner's
+// breakpoint semantics for the live apply -- the d0 executor resolves a cast-armed occurrence right after the cast
+// (resolve_draw_breakpoint inline), with the plan's later casts still in hand, where this applier defers it until the
+// list's casts are done. Set: a cast-armed deferral in the live apply's own (top-level) ApplyPlanDirect truncates the
+// rest of the section (bp_truncate), so the deferred re-solve runs next with the leftovers in hand. Counted per arm.
+static thread_local bool g_live_d0_inline = false;
+static thread_local int  g_live_d0_inline_fired = 0;
 static thread_local std::vector<int>* g_dredge_probe_offer = nullptr;
 static thread_local int g_dredge_probe_depth = -1;
 static thread_local std::vector<int>* g_dredge_singleton_record = nullptr;
@@ -85468,6 +85475,17 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
     // by the hand emptying -- each continuation cast consumes a card -- the same argument the
     // executor's kMaxDrawBreakpointDepth makes explicit on its side.
     bool bp_truncate = false;
+    // THE d0 RUNNER'S INLINE BREAKPOINT in the live apply (g_live_d0_inline, see there): called right after a CAST-armed
+    // deferral the d0 executor resolves inline, right after the cast: the put-in-hand site 10 (put_in_hand_armed) and the
+    // acquisition sites (tutor to hand / top, Soulfire's dig, the creature-tutor replan: is_draw_engine, and acq_deferred
+    // is false at depth 0). NOT the plain cantrip (site 3), the trick (site 5) or the deferred equip draw (site 6): the d0
+    // executor does not resolve those at the cast (they are no is_draw_engine class), so they keep the applier's deferral.
+    auto live_d0_inline_arm = [&]()
+    {
+        if (!g_live_d0_inline || g_live_resolve == nullptr || g_apd_depth != g_live_resolve_depth || HumanPlayActive()) { return; }
+        bp_truncate = true;
+        ++g_live_d0_inline_fired;
+    };
     // DIAGNOSTIC (MTG_EQUIP_ROUTE_TRACE, inside a route playout only): which SECTION of this apply
     // is casting -- the plan's own cast loop, a breakpoint continuation, the deferred re-solve, the
     // trailing pass, the alt-payload auto-fire. The route's DFS keys its branches on the plan's
@@ -87129,6 +87147,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
         ~MiracleResolutionScope() noexcept(false)
         { if (ResolutionExitMayDrain()) { ResolvePendingMiracle(state, g_apply_logger); } }
     };
+    int apply_one_nest = 0;   // apply_one's own recursion depth (1 = a plan-level cast); the live d0 inline arm reads it
     apply_one = [&](const std::string& name, bool is_sacrifice, bool from_graveyard, int discard_lands,
                     bool alt_cost, int alt_lifegain, std::string tutor_target, int chosen_x,
                     int own_targets, int ponder_keep, int crackle_targets, int splice_count,
@@ -87144,6 +87163,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
         // EffectHandler::Resolve. One bool test for every deck without the loop.
         // DEPLETION SBA LOCKSTEP (see DepletionSbaOn): constructed FIRST so it runs LAST at exit, after
         // the draw-trigger flush below -- the executor's SBA follows EffectHandler::Resolve's flush.
+        struct NestScope { int& n; explicit NestScope(int& x) : n(x) { ++n; } ~NestScope() { --n; } } _one_nest(apply_one_nest);
         DepletionSbaAtResolution _sba(state);
         MiracleResolutionScope _miracle_cast{state};
         DrawTriggerFlushScope _dtf_cast(state);
@@ -89132,7 +89152,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
                 // (AcqResolveEnabled / MTG_ACQ_RESOLVE, same family as the tutor fetch above).
                 if (AcqResolveEnabled() && !s_human_play && acq_arm_ok())
                 { note_passive_deferred(); deferred_cantrip_resolve = true; deferred_cantrip_site = &def;
-                  deferred_hand_before = deferred_snapshot(hand_at_cast); note_acq_nest_rearm(); }
+                  deferred_hand_before = deferred_snapshot(hand_at_cast); note_acq_nest_rearm(); live_d0_inline_arm(); }
             }
             if (def.params.damage_reveal_nonland_mv)
             { dmg = RevealNonlandMvAndBottomRandom(state, state.active_player_index); }
@@ -89640,7 +89660,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
             if (AcqResolveEnabled() && def.params.tutor_to_hand && !s_human_play
                 && acq_arm_ok())
             { note_passive_deferred(); deferred_cantrip_resolve = true; deferred_cantrip_site = &def;
-              deferred_hand_before = deferred_snapshot(hand_at_cast); note_acq_nest_rearm(); }
+              deferred_hand_before = deferred_snapshot(hand_at_cast); note_acq_nest_rearm(); live_d0_inline_arm(); }
 
             // Breaching Dragonstorm enter trigger (recorded just above when this creature IS a
             // copy of it): resolve now, lockstep with the executor's post-resolution drain.
@@ -90456,7 +90476,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
             if (AcqResolveEnabled() && def.params.tutor_to_hand && !s_human_play
                 && acq_arm_ok())
             { note_passive_deferred(); deferred_cantrip_resolve = true; deferred_cantrip_site = &def;
-              deferred_hand_before = deferred_snapshot(hand_at_cast); note_acq_nest_rearm(); }
+              deferred_hand_before = deferred_snapshot(hand_at_cast); note_acq_nest_rearm(); live_d0_inline_arm(); }
             // Tutor-to-TOP reset (TopResolveEnabled / MTG_TOP_RESOLVE, EngineFlags.h -- the
             // USER's combo, 2026-08-21): the tutor is a LIBRARY WRITE that re-arms every
             // top-of-library consumer, so arm the same deferred re-solve -- the continuation
@@ -90475,7 +90495,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
             // the committed script and the scored line diverge on multi-tutor chains.
             if (TopResolveActive(state) && def.params.tutor_to_top && !s_human_play)
             { note_passive_deferred(); deferred_cantrip_resolve = true; deferred_top_rearm = true;
-              deferred_cantrip_site = &def; deferred_hand_before.clear(); }
+              deferred_cantrip_site = &def; deferred_hand_before.clear(); live_d0_inline_arm(); }
         }
         else if (def.params.return_up_to_gy_lands > 0)
         {
@@ -90550,6 +90570,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
                 deferred_cantrip_site = &def;
                 deferred_hand_before = deferred_snapshot(hand_at_cast);
                 note_acq_nest_rearm();
+                live_d0_inline_arm();
             }
         }
         else if (def.params.tutor_to_battlefield)
@@ -91327,8 +91348,28 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
                                   || TurnSolver::EquipmentReturnedFromGraveyard(gyeq_at_cast, state);
             deferred_hand_before     = deferred_snapshot(other_half ? hand_at_cast : kNoHand);
             deferred_put_armed       = true;   // site 10, its own bit (see deferred_site_index)
+            live_d0_inline_arm();
             if (bpputcensus::On() && !other_half)
             { bpputcensus::NoteArming(bfput_at_cast, state, name); deferred_put_only_src = name; }
+        }
+        // THE d0 EXECUTOR'S OTHER INLINE CLASSES (live d0 inline mode only; g_live_d0_inline): a PLAN-LEVEL cast of a
+        // cascade / Breaching Dragonstorm enter-walk / shuffle-reveal card is a draw engine to the d0 executor
+        // (is_draw_engine), which re-solves right after it with the plan's later casts still in hand. This applier
+        // resolves those walks as nested free casts and opens no breakpoint, so the live d0 apply arms one here (site 10,
+        // the generic re-solve) and truncates. breaching_protege_after_dragonstorm: Dragonstorm free-casts Boarding Party,
+        // the re-solve casts Sakashima's Protege as a copy of it (T6); the plan's own Protege was its decline variant.
+        // A nested free cast (apply_one_nest > 1: the cascade hit, the walk's free cast) is not a plan cast and arms none.
+        else if (g_live_d0_inline && apply_one_nest == 1 && !deferred_cantrip_resolve && semantic_sink_empty()
+                 && !s_human_play
+                 && (def.params.cascade_max_mv > 0 || def.params.etb_exile_until_nonland
+                     || def.params.shuffle_reveal_freecast)
+                 && g_live_resolve != nullptr && g_apd_depth == g_live_resolve_depth)
+        {
+            note_passive_deferred(); deferred_cantrip_resolve = true;
+            deferred_cantrip_site    = &def;
+            deferred_hand_before     = deferred_snapshot(hand_at_cast);
+            deferred_put_armed       = true;
+            live_d0_inline_arm();
         }
     };
     // RIPPLE -- the rollout's (and the viewer's) twin of EffectHandler::ResolveRippleTrigger (Shadowborn INT-3).
@@ -166727,6 +166768,9 @@ TurnSolver::LiveResolveScope::LiveResolveScope(const LiveResolveFn* fn)
     g_live_resolve_depth = fn != nullptr ? g_apd_depth + 1 : 0;   // the next ApplyPlanDirectBody's depth
 }
 TurnSolver::LiveResolveScope::~LiveResolveScope() { g_live_resolve = saved_fn; g_live_resolve_depth = saved_depth; }
+TurnSolver::LiveD0InlineScope::LiveD0InlineScope() : saved(g_live_d0_inline) { g_live_d0_inline = true; g_live_d0_inline_fired = 0; }
+TurnSolver::LiveD0InlineScope::~LiveD0InlineScope() { g_live_d0_inline = saved; }
+int TurnSolver::LiveD0InlineFired() { return g_live_d0_inline_fired; }
 
 void TurnSolver::ApplyPlanLive(GameState& state, const Plan& plan, bool is_pre_combat, std::vector<Action>* replayed)
 {

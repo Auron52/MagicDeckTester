@@ -3362,6 +3362,19 @@ public:
         const LiveResolveFn* saved_fn;
         int saved_depth;
     };
+    // ONE-APPLIER STEP 3, report 6 (deleted with MTG_ONE_APPLIER in step 4): around the live apply of a d0 runner plan
+    // that opens a breakpoint, give it the d0 executor's INLINE breakpoint: a cast-armed occurrence in the top-level
+    // apply truncates the rest of its section, so the live hook's re-solve runs next with the later casts in hand.
+    // LiveD0InlineFired() = how many such occurrences the last scope's apply truncated at.
+    struct LiveD0InlineScope
+    {
+        LiveD0InlineScope();
+        ~LiveD0InlineScope();
+        LiveD0InlineScope(const LiveD0InlineScope&) = delete;
+        LiveD0InlineScope& operator=(const LiveD0InlineScope&) = delete;
+        const bool saved;
+    };
+    static int LiveD0InlineFired();
     // ONE-APPLIER STEP 2 (MTG_ONE_APPLIER transition lever, AIEngine::TakeTurn; deleted with the lever in step 4).
     // Applies `plan` to `scratch` (a throwaway copy) and STOPS at the first point where the applier would continue
     // past the plan on information it did not have when the plan was chosen: a breakpoint occurrence of any site or
