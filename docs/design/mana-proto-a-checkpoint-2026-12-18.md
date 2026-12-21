@@ -188,3 +188,20 @@ USER ruling 18 Dec: split the rollouts (`MTG_AUG_SPLIT_PLAYOUT=1`); the candidat
     rung tried from d5 b40 through d7 b160). Ladder `$L/aa-1552515-ladder`, archived `$E/aa1552515_ladder/`; I stopped the
     remaining high rungs (d5 b320+, d6 b320) at 04:18 UTC 21 Dec once answered. The d8 b0 replay (both arms, lane) is
     still running. Native haste prototype held-out screen and the native-budget control: see the Dec 22 draft.
+16. **December 21 (USER direction: one applier + one payer, the mana oracle stays a separate checker; verbatim in the
+    Dec 22 draft).** Done and pushed: twin-applier breakdown (`logs/mana-proto-a/twin-applier-breakdown/report.md`,
+    `88b774554`: 13-18 days, 2-day census go/no-go); A partial-line/1v1 study
+    (`logs/mana-proto-a/a-partial-line-study/report.md`, `08b01ea6b`: A has no flexibility objective today; scenarios +
+    priced flow; ~3-day experiment, deferred until the payer is chosen); `MTG_BP_DEPTH=2` screen (`$E/bp_depth2/`,
+    `cca708c6c`: worse, AA +14, population +66; recommend not adopting).
+    **Running:** the one-applier census, step 0, on worktree `.claude/worktrees/one-applier`, branch
+    `wip/one-applier-20261221` (from `origin/phase-1-2-deck-analyzer` `c38d98e1f`). Code `MTG_ONE_APPLY_CENSUS` (default off),
+    WIP `a30f24a47`, then `aeaf2a44b`; handoff `logs/one-applier/census-handoff.md`; second agent near its 250K handoff,
+    running the flag-off smoke; report goes to `logs/one-applier/census-report.md` (or the agent's final message if the
+    harness refuses the write; then save it from the parent). Interim: no confirmed rules-mismatch class; two unpriced
+    items: executor-only actions (Cyclone surplus cycling, Fluctuator draws, landcycling, suspend) and mid-phase
+    continuations `PlanOpensBreakpoint` does not flag (dig, self-return/buyback, cycling). AA 1552515 d8b0 replay still in
+    the lane (`$L/aa-1552515-d8b0/`, DONE `d8b0.DONE`).
+    **Open USER questions:** (1) land the native fixes now (Elves prototype, then AA L1 lifegain, Baldur's Gate) or keep
+    the pause; (2) where the flexibility price sits in the payer objective (only once the payer is chosen); (3) agree the
+    held-mana interface with the 1v1 branch now; (4) Niv budget 40 (-245 for +80% CPU).
