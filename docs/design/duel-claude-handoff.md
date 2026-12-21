@@ -618,3 +618,13 @@ are the same, "EE" in its output means side A = Five Colour). USER Q (DUEL-FETCH
 lesson: keep cap 20 for duel batches). batch.DONE moved to batch.DONE.capkill. Five Colour fetch A/B now holds the locks
 (started 13:46). WP-C1 resume chained after it: `wpc1/ab/resume_after_5c.sh` PID 1210549 -> run_ab.sh (locks, cap 20,
 --resume); marker wpc1/ab/batch.DONE. Partial 19 pairs: Cyclone 6/19 ALL vs 7/21 OFF; Deluge resolved 5 vs 1 games.
+
+**#10 update 15:00 UTC:** Five Colour fetch A/B ABORTED (rc=134) at 168/200: deal FD*__merfolk__13 (both arms) Five Colour
+stole Lord of Atlantis / Tide Shaper (Oko or Nicol Bolas); DuelChannel logs "unsupported: control change of X (opp)", the
+sides' boards diverge and Blocking.cpp:371 aborts ("ctrlblock: forced block plan is illegal"). NEW DEFECT (not review-set-1
+decks): cross-side control change is not modelled in duels; one abort kills the whole batch. Remaining 31 jobs (minus the
+merfolk__13 pair) queued on the locks: `fetch-defer/run_ab5c_rest.sh` PID 1223560 (manifest_rest.json; marker
+ab5c/batch.DONE; old marker batch.DONE.crash). WP-C1 resume holds the locks since 14:56.
+Partial (83 pairs): Five Colour wins on 27 / off 25, +2.41pp [-0.91,+5.73], flips 2/0; basics 0 -> 11; fetch life paid
+233 -> 213; CPU 1.043x (Burn 1.265x). compare.py's "shock" column is EE's land list (Five Colour's shocks count as
+"other"); the life-paid column is right.
