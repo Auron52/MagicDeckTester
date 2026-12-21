@@ -761,3 +761,15 @@ kicked Tide Shaper never offered our own Forest (check soundness); NC-K exact ti
 
 **Then:** land the batch via the push queue (MDT_SHARED_BRANCH=feature/control-mode), CI watch, regenerate review picks,
 viewer restart from the primary checkout only. Session close: check_references_safe.py, push backup, CronDelete b2f6c654.
+
+### Checkpoint #11 update (2026-12-21 23:00 UTC): WP-A done; its A/B agent launched
+- WP-A DONE on wip/duel-rs1-wpa: 2cea0a8e2 (Wave model + MTG_DUEL_HEX_TAX_ORDER + MTG_DUEL_WAVE_LOOP_HOLD), ac2f001ea
+  (side-B flags via `"duel": {"flags"}`). Units 4811/4811, smoke 255/0. False T4 kills gone in merfolk e049/e057,
+  burn e029, stompy e002; no winner flips. Cost: 5-16x CPU in Merfolk/Stompy cells = honest no-win searches (model code
+  <0.5% of profile) -> duel perf follow-up. Not built: Aether Vial instant puts, Force of Vigor pitch (still owed).
+- LANDING NOTE: ac2f001ea duplicates the existing `duel.b_flags` (7eed13cb7, wip/duel-life, wip/duel-burn-order).
+  Unify to `b_flags` at landing; keep ac2f001ea's DuelSplit.inc wire part if b_flags lacks it. ab3 (b_flags, binary
+  7eed13cb7) IS valid -- that binary reads b_flags.
+- Fresh agent "WP-A A/B" launched: pooled DEF/M0/HX/LH batch, queued behind WP-L via
+  build/scratch/duel/review-set1/wpa/ab/queue_after_life.sh (marker wpa/ab/batch.DONE); results -> wp-a-findings.md s8.
+  USER Qs after it: HEX_TAX_ORDER default, LOOP_HOLD default; M0 arm then deleted (USER ruled for the model).
