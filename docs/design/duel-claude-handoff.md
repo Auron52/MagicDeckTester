@@ -1101,3 +1101,13 @@ The pending branches share code files beyond their `wip/duel-int` merge bases. I
 Midrange Burn in six files (`TurnSolver.cpp`, `SpellEffects.h`, `DuelChannel.cpp/.h`, `HeuristicArm.h`, CMake), cast-order
 in ten, and burn-order in eight. The user-owned flag flips overlap each of these in `HeuristicArm.h` and provider
 files. The integration needs to preserve each branch's distinct edits after its queued validation finishes.
+
+Dry `git merge-tree --write-tree` against `wip/duel-int-flips` exposes the concrete resolutions:
+
+- Midrange Burn: `HeuristicArm.h` conflicts. Keep the user-approved `DUEL_CYCLE_NEEDS_REPLACER` default ON from flips,
+  and add Midrange Burn's `MIDBURN_DUEL_GENERIC_DISCARD` and `DUEL_PW_LEAF` slots with their current OFF defaults.
+- Terastodon: `HeuristicArm.h` must retain all flips slots/defaults and add `DUEL_ALT_SETS` (ON),
+  `DUEL_FC_REMOVAL` (ON), `DUEL_TERA_PRUNE` (OFF), including aligned enum/name entries. Keep flips' hand-disruption
+  fields and census in `OpponentProfile.h` / `DuelProviders.cpp`. In `BatchRunner.cpp`, add Terastodon's
+  `dc.b.flags = ds.b_flags` beside the flips branch's side-B setup. These are merge previews only; the original
+  worktrees remain fixed to their queued validation binaries.
