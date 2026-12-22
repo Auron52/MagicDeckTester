@@ -82,3 +82,14 @@ Cyclone's life moves from 7 to 3 before the next action, while Burn stays at 18.
 four damage for the two Cyclone nonbasics and zero for Burn's lands. It confirms the
 own-turn count in this trace, but does not exercise the newly added off-turn response
 option or a Price hit to both players.
+
+The first ten `CEN__Cyclone__Merfolk` deals (Cyclone seat A) are complete. In deal 08,
+Merfolk's after-cast Hexcatcher menu chose to sacrifice Silvergill Adept to counter
+Cyclone's Seething Song; the Adept left the board and Cyclone made no further cast
+that turn. In deal 06, Cyclone cast Toxic Deluge for X=3 against Cosi's Trickster,
+Master of the Pearl Trident, and Merfolk Mistbinder; all three were gone at the end
+of the turn, while Cyclone's life fell from 10 before the cast to 4 after it. The
+trace demonstrates the sweep and paid life together, without isolating each part of
+that six-life change. Deal 09's Cyclone free cast of Ulamog destroyed Merfolk's
+Unclaimed Territory across the next sync. None of these ten traces has a Vial put;
+the Vial decision surface still needs a targeted audit.
