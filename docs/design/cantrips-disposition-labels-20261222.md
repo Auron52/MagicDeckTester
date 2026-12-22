@@ -79,3 +79,9 @@
 - Exact command unchanged: `bash scripts/box_lane.sh --slots 2 --cap-gb 4 -- env MTG_BUILD_JOBS=2 bash ./build.sh release -- --target mtg mtg-cantrips-test`. WrapperPID1343123, session97485; completion waiter97 verified; timer81 due~07:00UTC and two-hour41 active. Log `perf-audit/repaired-labels-build.log`.
 - Repaired-only CLI SHA25641674e92d5441a327e7fd835712c615d27adca002d61563ee71cce69f2d52504, source treec008b1b0a25fc622d722c2a2b202e2c7bb400096, safely preserved in `perf-audit/repaired-only/` with both binaries and source receipt.
 - Next: run label oracle cases and full focused suite; preserve combined binaries, execute prepared single paired development replay, compare all deterministic output/work/cache counters. No generalized speedup or performance admission claim.
+
+## Integration and final reference check
+
+- Exact source/test-only patches exported in PRIMARY `perf-audit/`: `counter-repair.source-tests.patch`, `life-fixture.tests.patch`, `label-refactor.source-tests.patch`; manifest `integration-patches.json` records corresponding commits and SHA256. Source commits also update this handoff; exports avoid its private ancestry when parent integrates reviewed sources.
+- Parent independently applied ordered patches in a temporary index only: projected source04c98c8eaa66ae59b84557e5c693c63862bf7ccb and test blob00d31212897904bfb79de32b6bf247422bea96bb exactly match this branch; receipt `root-integration-preview.json`. PRIMARY source/index untouched.
+- Required final reference-safety read-only scan started~06:47UTC from PRIMARY, PID1344383/session7377; completion waiter108 active; log `perf-audit/final-reference-safety.log`. It overlaps the small-lane compile and is not an engine run.
