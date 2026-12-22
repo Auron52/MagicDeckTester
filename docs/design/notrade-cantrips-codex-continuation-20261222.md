@@ -66,6 +66,22 @@ root can prepare actual small pooled-engine flag/restoration probe with this CLI
 Actual13:44audit: study42337 still3activeCPU finalgames; baseline88332 reached
 200/1000 with32workers. RAM12GiBavailable,swap0,nproc32. No PRIMARY runtime edits.
 
+## Actual pooled discard flag probe13:47UTC — PASS
+
+Root stage build/runs/cantrips-discard-pool-probe-20261222-codex completed normal0,
+wrapper117679/session25618, immediateobserver465 completed; separate2h466 was
+VERIFIED then explicitly retired after completion. Exact source784260/CLIfc68
+copied, all manifest/runtime pins verified in STAGED.json and receipt.json.
+Sixjobs/sixgames ONEworker run baseline/order/repeatedbaseline atd0 andd3b10.
+Artificial60card no-mana Gutter/FI fixture reaches4actual cleanup sheds pergame.
+CSV changes actual shed names and digest atBOTH depths; repeated baseline fully
+restores original digest/work/shed names after enabled arms on same worker.
+24actual/2358rollout sheds. This is actual engine flag/protocol restoration proof,
+complementing synthetic driver35 proof; no full analyzer, quality or timing claim.
+Release appropriate for quick functional check; smalllane1/cap2/no profile.
+CopiedPRIMARYcards c69f versus prototypea342 differ only in Ponder/Brainstorm
+oracle_text, neither present in fixture; all pins frozen and source unchanged.
+
 ## Repaired forward viewer sweep launch13:32UTC
 
 ROOT launched a second bounded1core viewer audit against frozen first-repair
