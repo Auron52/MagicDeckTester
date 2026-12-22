@@ -67,3 +67,11 @@ Blaze casts, two Fireblasts, one Price of Progress, one Rift Bolt, and one Chand
 They contain no off-turn Burn response event, so they do not validate the new Bolt/Price
 response menu, its Prowess effect, or the still-missing off-turn Blaze line. The reverse
 seat and targeted response fixtures are required before closing those entries.
+
+For the off-turn Searing Blaze gap, the response option needs two targets: a player or
+planeswalker, and a creature controlled by that target's controller. The landfall amount
+must be read at resolution from the active duel state with Burn as player 1; Burn's
+deferred own state can still describe its previous own turn. Test the ordinary one-damage
+case, a land entering under Burn's control during the active turn for three damage,
+and one target leaving before resolution (the other legal target still takes damage).
+The paired damage must also feed Incinerator's damage history once per actual player hit.
