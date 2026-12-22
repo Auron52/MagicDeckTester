@@ -154,6 +154,12 @@ until the USER answers; nothing waits on these. Data sources are named per item.
   Parallax Wave in response to Opalescence so the lock cannot land). The land side (Soporific Springs) competes with
   the land drop as a searched choice. M1 is therefore reduced to Spreading Seas before the creatures; the USER will
   answer the rest of M1-M3 after the compaction.
+* **Q9 M1 (Merfolk: Spreading Seas before the creatures).** USER 2026-12-22, verbatim: *"Yeah, that makes sense for
+  Spreading Seas if you are going to cast it this turn. Note that usually getting your creatures down on an earlier
+  turn is better, though."* -> M1 YES within a turn: when Spreading Seas is cast this turn it goes before the creatures
+  (it draws, so the plan firms up first; the cantrips-first rule). ACROSS turns the creatures come first: when the mana
+  does not cover both, the plan that deploys the creature now and casts Seas on a later turn is the one the provider
+  offers first (the search still branches over both; no option is removed).
 * **Removal timing, general principle (every deck's removal and bounce, both sides).** USER 2026-12-22, verbatim:
   *"Essentially the best timing for a removal spell is as late as possible, but before the target does something
   negative to us (or positive for the opponent) or becomes untargetable. So that could be damaging us, it could be
