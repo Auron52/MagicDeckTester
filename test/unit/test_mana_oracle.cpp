@@ -1675,6 +1675,43 @@ TEST_CASE("pay refine: no-trade must retain an energy-free face even when every 
     CHECK(Taps(option) == std::vector<std::string>{ "Aether Hub:C" });
 }
 
+TEST_CASE("pay refine: a legacy untapper payment can exceed the manual-face table's ceiling")
+{
+    EnsureOracleCards();
+    GameState pre = Board({ "Forest", "Arbor Elf", "Wild Growth" });
+    pre.deck_has_land_aura = true;
+    pre.deck_has_mana_untapper = true;
+    pre.battlefield[2].aura_attached_to = 1;
+    // BuildSources asks the human offer: the literal untap is not a mana face.
+    // ApplyEnginePreTap retains the legacy payer projection for existing decks.
+    const HumanPreTapOffer offer = HumanPreTapOfferFor(pre, pre.battlefield[1]);
+    CHECK(offer.free_faces.empty());
+    CHECK(offer.fed_faces.empty());
+    GameState post = pre;
+    TurnSolver::PreTap tap;
+    tap.name = "Forest"; tap.num = 1; tap.color = static_cast<int>(Color::Green);
+    REQUIRE(ApplyEnginePreTap(post, tap).empty());
+    CHECK(post.floating_mana.Total() == 2);
+    tap.name = "Arbor Elf"; tap.num = 2;
+    REQUIRE(ApplyEnginePreTap(post, tap).empty());
+    REQUIRE(post.floating_mana.Total() == 4);
+    const ManaCost bill = Cost(2);
+    REQUIRE(PayCostFromFloat(post, bill));
+    REQUIRE(post.floating_mana.Total() == 2);
+    const auto options = manaoracle::MinimalPayments(pre, bill, false, nullptr);
+    REQUIRE(!options.empty());
+    for (const auto& option : options)
+    {
+        CHECK(Taps(option) == std::vector<std::string>{ "Forest:G" });
+        GameState trial = pre;
+        REQUIRE(manaoracle::PerformPayTaps(trial, option));
+        CHECK(trial.floating_mana.Total() == 2);
+    }
+    manaoracle::ClearRefineMemoPerGame();
+    manaoracle::PayOption option;
+    CHECK_FALSE(manaoracle::RefinePayment(pre, post, bill, false, false, option));
+}
+
 // THE REFINE'S RELEASE BOUND (ManaOracle.cpp RefinePaymentImpl; Maze's End F5R). A whole-line {7}{G} over seven Gates --
 // Baldur's Gate's {2},{T}: X of one colour, Talon Gates' {1},{T}: any colour -- that the payer pays with every Gate
 // tapped. The eager enumeration spends most of its 4,096 probes on Talon / Baldur's fed extensions of sets whose release

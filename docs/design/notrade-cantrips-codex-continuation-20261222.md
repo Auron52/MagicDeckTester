@@ -27,3 +27,74 @@ available through this host. Owner keeps this turn active to completion.
 Machine: `nproc` 32; 23 GiB RAM, 21 GiB initially available. No active engine or
 compiler found in process inventory. PGO/Release binaries are stale (Dec 16,
 PGO source aaba0cc; current source 45e0942). Donate paused worktree is protected.
+
+## Bound validation checkpoint
+
+Implementation checkpoint `e840a4a1e`, frozen source `310f48bb749193b860eba2465b433daa92ef74a0`.
+Added per-job HeuristicArm slots for the existing experimental bound and DIAG
+(both still default OFF), included the modes explicitly in the refine memo key,
+and reset diagnostic eligibility before all early returns. Added diagnostic
+witnesses and two direct equality counterexample tests (life and energy).
+Those tests are not compiled/executed yet; do not claim a runtime disproof yet.
+
+Initial Release development build was intentionally stopped before measurements
+to add pooled A/B instrumentation. Its waiter cell 22 completed with rc 2; that
+build is NOT evidence. Current PGO build session 24146 / completion waiter cell 44
+is live, running under `flock build/heavy.lock`:
+
+```
+env MTG_RSS_CAP_GB=17 MTG_BUILD_JOBS=4 PGO_THREADS=32 ./build.sh pgo
+```
+
+Output: `build/scratch/notrade-cantrips-20261222/pgo-build.log`.
+Four compile jobs are a RAM cap (measured current compiler sum ~10 GiB; no swap),
+training/simulations retain all 32 workers. Separate two-hour timer cell 23 and
+30-minute timer cell 9 verified live. No engine runs beside this build.
+
+Prepared `docs/design/notrade-bound-validation-20261222.py prepare`: 672 pooled
+jobs / 12,032 games; 1,792 DIAG census games plus 5,120 held-out paired physical
+games (each off/on), standard and 2HG. The source scan matches GoldFishRunner's
+main AND sideboard parameter scan. Eligible suite decks: Hinata, Jumbo Cactuar,
+Selesnya Lifegain, EDF, Accomplished Alchemist, Elves, Wellwisher Elves, Green Stompy.
+Pins: `build/scratch/notrade-cantrips-20261222/inputs.json`; manifest in same dir.
+Arms are interleaved in alternating chunks, with equal seed AND game_index,
+same_seed_inflight=0, shipping play settings (depth omitted), max_turns=8.
+
+Next: finish PGO; run one pooled census/A-B with `MTG_DUMP_WINS=1`,
+`MTG_PAY_REFINE_STATS=1`, `MTG_RSS_CAP_GB=17`, threads32, under heavy.lock.
+Capture `batch.stdout` / `batch.stderr` beside manifest, then `...py report` and
+`scripts/ab_wall.py` for balanced wall. Build current Release + mtg-regression-test
+serially, run equality tests with OFF / DIAG / ON to verify the proof hole. Run
+required regression checks for instrumentation and inspect movers. Resolve the
+handoff's safe-default question from evidence, then begin Cantrips. Cantrips
+analysis has NOT started.
+
+Completed repository checks: `test/check_gt_logs.py` 1831 consistent, 0 stale,
+0 missing; reference-safety scanner checked 250 trees and all changed/untracked
+references are protected remotely. No references touched.
+
+### Proof review (before runtime results)
+
+The original condition is not sufficient even if every measured `net` is exact.
+At equality, avoiding a cost (life, energy, counters) can be strictly better
+without any face gaining that resource. Added direct tests for Brushland / Aether
+Hub enchanted by Wild Growth paying `{1}{G}`. Both sources have two-unit faces;
+choosing their painless/free `{C}` face saves life/energy with the same taps.
+
+| Face family | What code establishes | Remaining proof obligation |
+| --- | --- | --- |
+| Fixed plain taps and fixed land-Aura bonuses | One scratch activation measures actual pool deltas | Resource-cost avoidance at equality; all sources must have strictly positive marginal yield to infer no released source |
+| Board-scaled creature, power, devotion and domain yield | Yield is read from scratch state | Show preceding candidate taps cannot increase the read; a measurement alone is not a context-independent ceiling |
+| Fed conversions | Measured with a generous feed prefill; net subtracts feed | Prove prefill and ordered feed choices preserve the ceiling and every other resource coordinate |
+| Creature/big-spell restricted taps | Measured through the real restricted route | Restricted-pool cover and haste tags must remain consistent with the scalar total |
+| Sacrifice, untap and triggered board mutation | `regular` checks only size/identity and tap pattern | General monotonicity is unproven; no unconditional bound from one measured face |
+| Legacy land untappers | Human offer excludes the literal untap from mana faces, while ApplyEnginePreTap retains the legacy payer projection | The table can OMIT a source the engine used, explaining one concrete ceiling-below-made family; this is a conservative omission for this table, not itself evidence that one admitted face undercredits |
+
+Added a third test to pin that last family: Forest + Wild Growth makes two
+units, projected Arbor Elf adds two more, but the manual-face payment table can
+use only the Forest. Actual execution of all three tests remains owed.
+
+PGO process chain: shell1201423, flock1201424, driver1201425. Initial memory
+check: ~10 GiB compiler RSS total, 11 GiB available, no swap. Build output at
+31/37 in instrumented stage; source remains frozen. `...validation...py report`
+also verifies every pinned runtime input and every expected per-game result.

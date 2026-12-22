@@ -1,0 +1,142 @@
+#!/usr/bin/env python3
+"""Reproducible pooled census/A-B for the no-trade payment bound; prepare or report."""
+import argparse
+from collections import defaultdict
+import hashlib
+import json
+from pathlib import Path
+import re
+import subprocess
+import sys
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "scripts"))
+import suite_gate as suite
+from analyze_deck import LoadDeckCounts
+
+OUT = ROOT / "build/scratch/notrade-cantrips-20261222"
+FLAG = "MTG_PAY_REFINE_NOTRADE_BOUND"
+DIAG = FLAG + "_DIAG"
+PARAMS = ("etb_untap_lands", "untap_x_mana_sources", "mana_requires_land_subtype",
+          "untap_creature_cost", "untap_target_creature_cost",
+          "soulbond_grants_untap_self_cost", "untap_pump_cost")
+
+
+def prepare():
+    cards = {c["name"]: c for c in json.loads((ROOT / "src/cards/data/cards.json").read_text())["cards"]}
+    files, profiles = suite._read_map("DECK_FILE"), suite._read_map("DECK_PROF")
+    decks = []
+    for key, path in files.items():
+        names = set(LoadDeckCounts(ROOT / path)) | set(LoadDeckCounts(ROOT / path, "side"))
+        hits = sorted(n for n in names if any(cards.get(n, {}).get("parameters", {}).get(p) for p in PARAMS))
+        if hits:
+            decks.append(dict(key=key, deck=path, profile=profiles[key], untappers=hits))
+    jobs = []
+    for deck in decks:
+        common = dict(deck=deck["deck"], profile=deck["profile"], max_turns=8)
+        for row, depth, budget, seed, count in (
+            ("d0", 0, 0, 96300001, 64), ("d3", 3, 10, 96301001, 64),
+            ("play", None, None, 96302001, 64), ("2hg", None, None, 96303001, 32)):
+            job = dict(common, name=f"diag__{deck['key']}_{row}", seed=seed, games=count,
+                       flags={FLAG: False, DIAG: True})
+            if depth is not None:
+                job.update(depth=depth, budget_ms=budget, ignore_play_profile=True)
+            if row == "2hg":
+                job.update(starting_life=30, opponent_heads=2)
+            jobs.append(job)
+        for row, base, count in (("std", 96400001, 512), ("2hg", 96410001, 128)):
+            for offset in range(0, count, 16):
+                # Same physical seeds/indices; rotate first arm by chunk. Allow
+                # paired arms to run together so the second cannot inherit a quiet tail.
+                order = ("off", "on") if (offset // 16) % 2 == 0 else ("on", "off")
+                for arm in order:
+                    job = dict(common, name=f"{arm}__{deck['key']}_{row}_{offset}",
+                               seed=base + offset, game_index=offset, games=16,
+                               same_seed_inflight=0, flags={FLAG: arm == "on", DIAG: False})
+                    if row == "2hg":
+                        job.update(starting_life=30, opponent_heads=2)
+                    jobs.append(job)
+    # Verify independence within each deck/format/arm and exact pairing.
+    identities = defaultdict(set)
+    for job in jobs:
+        arm, rest = job["name"].split("__", 1)
+        if arm == "diag":
+            continue
+        key, fmt, _ = rest.rsplit("_", 2)
+        for i in range(job["games"]):
+            identity = (job["seed"] + i, job["game_index"] + i)
+            assert identity not in identities[key, fmt, arm]
+            identities[key, fmt, arm].add(identity)
+    for key, fmt, arm in identities:
+        assert identities[key, fmt, "off"] == identities[key, fmt, "on"]
+    OUT.mkdir(parents=True, exist_ok=True)
+    (OUT / "manifest.json").write_text(json.dumps({"jobs": jobs}, indent=1) + "\n")
+    inputs = [ROOT / "src/cards/data/cards.json", ROOT / "test/regression_cases.sh"]
+    for deck in decks:
+        inputs += sorted((ROOT / deck["deck"]).parent.glob("*"))
+    pins = {str(p.relative_to(ROOT)): hashlib.sha256(p.read_bytes()).hexdigest()
+            for p in inputs if p.is_file()}
+    receipt = dict(commit=subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip(),
+                   source=subprocess.check_output(["git", "rev-parse", "HEAD:src"], cwd=ROOT, text=True).strip(),
+                   decks=decks, jobs=len(jobs), games=sum(j["games"] for j in jobs), inputs=pins)
+    (OUT / "inputs.json").write_text(json.dumps(receipt, indent=2) + "\n")
+    print(json.dumps({k: v for k, v in receipt.items() if k != "inputs"}, indent=2))
+
+
+def report():
+    manifest = json.loads((OUT / "manifest.json").read_text())["jobs"]
+    receipt = json.loads((OUT / "inputs.json").read_text())
+    for path, digest in receipt["inputs"].items():
+        assert hashlib.sha256((ROOT / path).read_bytes()).hexdigest() == digest, path
+    text = (OUT / "batch.stdout").read_text()
+    err = (OUT / "batch.stderr").read_text()
+    outcomes = {}
+    for job, gi, turn in re.findall(r"\[win\] job=(\S+) gi=(\d+) wt=(-?\d+)", err):
+        identity = (job, int(gi))
+        assert identity not in outcomes, identity
+        outcomes[identity] = int(turn)
+    assert len(outcomes) == sum(j["games"] for j in manifest)
+    assert "=== BATCH done " in text
+    stats = {m[0]: dict(played=int(m[1]), avg=float(m[2]), digest=m[3], ms=int(m[4]), units=int(m[5]))
+             for m in re.findall(r"^(\S+): played=(\d+) avg=(\S+) digest=(\S+) ms=(\d+) units=(\d+)", text, re.M)}
+    assert len(stats) == len(manifest)
+    groups = defaultdict(lambda: dict(off=[], on=[], slower=[], faster=[], stats=defaultdict(int)))
+    for job in manifest:
+        arm, rest = job["name"].split("__", 1)
+        assert stats[job["name"]]["played"] == job["games"]
+        if arm == "diag":
+            continue
+        key, fmt, _ = rest.rsplit("_", 2)
+        group = groups[key, fmt]
+        for k in ("ms", "units"):
+            group["stats"][f"{arm}_{k}"] += stats[job["name"]][k]
+        if arm != "off":
+            continue
+        for i in range(job["games"]):
+            gi = job["game_index"] + i
+            old = outcomes[job["name"], gi]
+            new = outcomes["on__" + rest, gi]
+            old_score, new_score = old if old > 0 else 9, new if new > 0 else 9
+            group["off"].append(old_score)
+            group["on"].append(new_score)
+            if old_score != new_score:
+                group["slower" if new_score > old_score else "faster"].append(
+                    dict(seed=job["seed"] + i, game_index=gi, off=old, on=new))
+    result = {}
+    for (key, fmt), group in groups.items():
+        result[f"{key}_{fmt}"] = dict(games=len(group["off"]),
+            off_avg=sum(group["off"]) / len(group["off"]), on_avg=sum(group["on"]) / len(group["on"]),
+            delta=sum(n-o for o, n in zip(group["off"], group["on"])) / len(group["off"]),
+            slower=group["slower"], faster=group["faster"], totals=dict(group["stats"]))
+    diagnostics = re.findall(r"no-trade bound\): eligible=(\d+) found_among_eligible=(\d+)", err)
+    assert len(diagnostics) == 1, diagnostics
+    result["diagnostic"] = dict(eligible=int(diagnostics[0][0]), found=int(diagnostics[0][1]))
+    (OUT / "report.json").write_text(json.dumps(result, indent=2) + "\n")
+    print(json.dumps(result, indent=2))
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("action", choices=("prepare", "report"))
+    args = parser.parse_args()
+    (prepare if args.action == "prepare" else report)()
