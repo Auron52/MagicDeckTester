@@ -78,3 +78,33 @@ zero better results and zero zero-net vetoes. The actual Selesnya witness is
 repaired to the original OFF sequence in both arms. The independent guarded census/A-B measured5,120 physical pairs with identical outcomes, win turns and play digests; balanced wall/CPU ratio about0.995, roughly0.5% saved. The new three-arm life-policy study is prepared separately to isolate the life guard; no result for that study is claimed yet. A restricted
 proven-family eligibility rule remains available for any further demonstrated
 context-dependent failure.
+
+
+## Charge-counter hypothesis narrowed by source reading — 17:24 UTC
+
+This is a **static observation on PRIMARY sourcea7bb2d71, not an executed
+counterexample or proof of the guarded bound**. The actual database implements
+Tendo Ice Bridge/Vivid Creek charge counters and Gemstone Mine mining counters.
+Their spend is not the same representation as Aether Hub's player energy.
+
+For the isolated suggested Tendo analogue of the Hub witness, changing a paid
+colored face to free colorless with the same tapped source, identical floating
+pools, and unchanged life/energy does not by itself yield an improvement that
+full refinement accepts. `RefinePaymentImpl::consider` ranks release, life,
+energy, then enumeration order; with no source released it also requires a
+strict resource gain. `CoversBoards` detects different charge/storage counters
+and falls back to `Resources`; that table gives permanent class keys (including
+counters) only to untapped sources/haste resources. With the same source tapped
+in both supplied outcomes and nothing else changed, those resource tables and
+floats are equal, so both strict tests are false and the candidate is rejected.
+Relevant code: ManaOracle.cpp ClassKey~755, Resources~1023,
+CoversBoards~1140, consider~3769–3804.
+
+Thus merely replacing Hub's energy counter with Tendo's charge counter is not
+yet a bound-specific counterexample. It can instead expose a limitation of the
+full refinement's resource objective; preserving that counter may be useful
+after untapping, but the isolated equal-pool candidate is not selected by the
+reference either. Different floating colors, released sources, callbacks,
+sacrificing the last Mine counter, or other board changes need separate exact
+fixtures and are not resolved by this reading. No claim that the whole charge/
+storage family is safe or irrelevant in1v1 follows. No source/default changed.
