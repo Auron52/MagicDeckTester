@@ -1422,3 +1422,11 @@ Q9(c) unit is no longer `may_fail`. Windows run **51089077235** is active, and t
 build entered its two-slot lane after the horizon build. This remains a hypothesis until the
 focused test and fast/legacy signature checks pass; the diagnostic run above should confirm
 whether paired plans existed before the fix.
+
+Read-only `git merge-tree --write-tree` previews against `wip/duel-int-flips` at these heads show
+no direct conflict for `wip/duel-vial` **a3121d6f3**, `wip/duel-castorder` **6e7e93658**, or
+`wip/duel-viewer-five` **8a69df80b**. `wip/duel-midburn-integrated` **fb8f63efa** conflicts in
+`HeuristicArm.h`: retain the user-approved flips and add the Midrange Burn slots with their OFF
+defaults. `wip/duel-dpe` **5222b0e7d** conflicts in `BatchRunner.cpp`: retain the flips branch's
+side-B flags plumbing while adding DPE's job/spec and execution path. These are merge previews,
+not integrated or validated builds.
