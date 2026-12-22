@@ -1712,3 +1712,39 @@ TEST_CASE("Cantrips buckets menus: every owned Ponder receipt matches its counte
         CHECK(shuffles == 1);
     }
 }
+
+TEST_CASE("Cantrips repair: one physical discard ignores staged slots and retains large loot hands")
+{
+    CBArm arm;
+    const CantripsProvider p;
+    for (bool staged : {false,true})
+    for (bool large : {false,true})
+    {
+        CAPTURE(staged); CAPTURE(large);
+        auto s = CS(); s.players[0].lands_played_this_turn = 1;
+        CBHand(s,{"Guttersnipe","Guttersnipe","Guttersnipe","Island","Island","Island","Island","Ponder"});
+        if (large) { s.players[0].hand.push_back(CC("Island",700)); s.players[0].hand.push_back(CC("Island",701)); }
+        const int physical = static_cast<int>(s.players[0].hand.size());
+        if (staged)
+        {
+            for (int number : {800,801})
+            { auto c = CC("Opt",number); c.m_is_staged = true; s.players[0].hand.push_back(c); }
+        }
+        const auto order = p.CleanupDiscardShedOrder(s,nullptr);
+        REQUIRE(order.size() == s.players[0].hand.size());
+        CHECK(std::set<int>(order.begin(),order.end()).size() == order.size());
+        for (int i : order) { CHECK(i >= 0); CHECK(i < static_cast<int>(s.players[0].hand.size())); }
+        REQUIRE(order.front() < physical);
+        CHECK(s.players[0].hand[order.front()].m_name == "Guttersnipe");
+        CHECK(ChooseNonCleanupDiscardIndex(s,0,"Ring loot") == order.front());
+        if (staged) { CHECK(order[order.size()-1] >= physical); CHECK(order[order.size()-2] >= physical); }
+        const auto candidates = p.CleanupDiscardCandidates(s,nullptr);
+        CHECK(candidates.size() == (HumanPlayActive() || DecisionUnpruned() ? order.size() : 1));
+        CHECK(candidates.front() == order.front());
+        CHECK_FALSE(p.CleanupDiscardShedStable());
+        // The next shed must use the newly reduced physical hand's capacity.
+        s.players[0].hand.erase(s.players[0].hand.begin()+order.front());
+        const auto next = p.CleanupDiscardShedOrder(s,nullptr);
+        REQUIRE(!next.empty()); CHECK(s.players[0].hand[next.front()].m_name == "Island");
+    }
+}

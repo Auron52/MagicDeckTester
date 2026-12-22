@@ -89751,11 +89751,11 @@ std::vector<int> CantripsProvider::CleanupDiscardShedOrder(
 {
     if (!cantripsbuckets::On()) { return DeckProvider::CleanupDiscardCandidates(s,required); }
     const auto& hand = s.players[s.active_player_index].hand;
-    const int n = static_cast<int>(hand.size());
-    int represented = 0;
-    for (const Card& c : hand) { represented += !PutBackEligible(c); }
-    // Exile representations cannot occupy the retained *hand* candidates.
-    const int retained = std::max(0,std::min(7,n-1)-represented);
+    int physical = 0;
+    for (const Card& c : hand) { physical += PutBackEligible(c); }
+    // This ranking chooses ONE physical discard. Cleanup reconsults after each
+    // shed; loot/cost callers may retain more than seven actual hand cards.
+    const int retained = std::max(0,physical-1);
     return CleanupDiscardRankingWithOrder(s,required,cantripsbuckets::Shed(s,retained));
 }
 std::vector<int> CantripsProvider::CleanupDiscardCandidates(
