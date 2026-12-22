@@ -336,6 +336,35 @@ USER ruling 18 Dec: split the rollouts (`MTG_AUG_SPLIT_PLAYOUT=1`); the candidat
       comparison (native vs A core) measures payment quality without the Elves/AA model-gap confound; they do NOT shorten
       the one-applier work itself, and the haste prototype touches TurnSolver.cpp so it needs one rebase onto
       `wip/one-applier-20261221`. Not for immediate implementation: goes into the Codex handoff.
-    - Q2-Q4 (flexibility ranking, 1v1 held-mana interface, Niv budget 40) and the executor payment-issue default: answers
-      pending. Step-4 agent (d0 bp drawn-land fix, then executor-twin deletion) still running; Codex handoff doc
+    - Q2 (where flexibility ranks in the payer), USER verbatim: "We need to satisfy the demands of the current line
+      first and then keep things as flexible as we can for after, prioritizing needs of our hand and in the deck. So,
+      for example, if it seems like we will likely be playing a card from hand after the draw then we should keep mana
+      up for it. On the other hand if there is nothing relevant to play and are depending on the draw we should try to
+      keep mana that is the most useful on average to play what we draw. What we are essentially looking for is our
+      best approximation of what humans do. Sometimes they plan out the whole line ahead of time and figure out how to
+      pay it. (note that this works well with tutors especially where you know what you are getting) Other times they
+      keep mana up based on what is in their hand, but change the plan if something better is drawn and lastly they
+      sometimes hold mana up based on what is in the deck hoping to draw either something relatively common (like
+      keeping up Blue for a cantrip) or something high-impact. (like keeping up the mana for a Hinata you might draw
+      off a cantrip) In some ways the \"hold mana up\" idea is something that we end up searching when we don't
+      truncate the line. It actually makes sense to include that option in some fashion and I think we already do that
+      to some degree by planning out turns that go beyond the cantrip? In the viewer we just have to choose an option,
+      but in 1v1 you would want to choose based on the best expected value of a particular option. That said, it is
+      important that we don't search the mana allocation, but just deciding what we want to do with it. So for
+      example, in 1v1 you might choose to hold up mana for a memory lapse. To some degree it is part of the plan, but
+      may or may not be cast."
+      My reading, given to the USER: the payer ranks lexicographically: legality, then the current line's demands
+      (hard), then soft demands weighted by expected use: planned holds first (a searched intent such as "hold for
+      Memory Lapse" or "cast X after the draw"), then hand cards likely to be cast after the breakpoint, then the deck
+      (draw likelihood x impact: blue for a cantrip, Hinata's mana). This is option (b) behind a strict line-first
+      tier. The SEARCH chooses intents (which card to hold for, or nothing); it never branches on sources or colours
+      (also the standing no-branch-per-colour ruling). Today: yes, partly. Base plans run past the cantrip's breakpoint
+      and each distinct tail acts as a hand-based reservation hypothesis that the tap layer reads
+      (`docs/design/breakpoint-truncation-via-reservation-axis.md`, deferred). Deck-based holds do not exist: the
+      default search is clairvoyant and sees the real draw; only `MTG_NC_SEARCH` (ReshuffleAvgChoosePlan, averaging
+      over reshuffles) chooses by expected value the way 1v1 needs. Consequence for that deferred doc: its axis must
+      be keyed by intent (a card or cost shape to hold for), not by "which sources", to fit this answer. The same
+      intent list is the natural held-mana interface for the 1v1 branch (Q3): reservation = {card or cost shape,
+      class: line | planned hold | hand | deck, weight}.
+    - Q3-Q4 (1v1 held-mana interface, Niv budget 40) and the executor payment-issue default: answers pending. Step-4 agent (d0 bp drawn-land fix, then executor-twin deletion) still running; Codex handoff doc
       `docs/design/handoff-one-applier-to-codex-2026-12-22.md` to be written after it reports.
