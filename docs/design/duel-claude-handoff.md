@@ -1567,3 +1567,24 @@ worktree was added: all 79 registered checkouts are protected. The Deluge2
 branch's Windows CI is green, but its own handoff still lists the searched
 Altisaur put choice and combat/burn enrage paths as unfinished, so it has not
 been merged into the stage-3 WIP tree.
+
+## CODEX first-seat Evening–Midrange Burn census audit (2026-12-22 ~16:32 UTC)
+
+`docs/design/duel-small-set-cross-audit.md` now records all ten frozen-census
+`CEN__EE__MBurn` deals: Burn wins nine in rounds 3–5, EE wins deal 09 in round 7.
+Deal 01 has Price of Progress hit both sides for two; deal 09 has Parallax Wave
+exile EE's own animated Oblivion Ring in response to Searing Blaze, leaving
+Blaze's creature target illegal while its player target takes three. Deal 08
+has Burn's searched landfall Blaze self-target its own Swiftspear and itself,
+killing the Swiftspear despite the self-target picker comment's survival
+promise; the remaining Swiftspears still win that turn. This is a focused
+rollout/target-selection audit item, not a demonstrated wrong winner. Recheck
+it on the integrated candidate. The reverse seat has not finished.
+
+At 16:32 UTC, the census had 159/280 duel traces and no `unsupported:`, abort,
+or assertion in `batch.err`; `batch.DONE` was absent. Windows run 51089077235
+for the Vial repair had completed Release build and entered full units. The
+stage-3 integration, Blaze dual-target, and suspend-burn runs remained in
+Release build. The local two-slot Vial and threat builds and the one-slot
+Terastodon Midrange Burn probe were still active or queued. The primary viewer
+has not been restarted and no shared branch push has happened.
