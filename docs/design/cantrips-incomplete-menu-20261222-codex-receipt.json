@@ -1,0 +1,73 @@
+{
+  "created_utc": "2026-12-22T14:30:49.475575+00:00",
+  "owner": "/root/triad_incomplete_menu_repair",
+  "backup": "/root (ACK received)",
+  "goal_thread": "01a29e23-63f6-7f63-9353-89a499a91898",
+  "base": "cd8bb1961c106535ad327ce71ab639b823dd6271",
+  "test_commit": "c77e0796354de658294bc8b892bb20e710f3ac06",
+  "src_tree": "39151008149b3564bbc0c9bde3db7bec66196bbe",
+  "test_tree": "b30f0eb94efbc74e7f4868563dddb6225f4ebd40",
+  "change": "Test-only explicit ordering-provider precondition; original61 assertions retained, no engine/card/deck/default/script/GT changes.",
+  "mechanism": "MTG_HUMAN_PLAY alone does not open OrderingSearchEnabled. CLI --claude-play sets MTG_UNPRUNED as well, but the fixture omitted that ordering precondition. Its canonical Culling-first plan returned before probes. A local test provider supplies both candidate orders without changing cached process flags.",
+  "negative": {
+    "result": "Existing original fixture fails CHECK(bolt_first) twice (both karoo variants).",
+    "baseline_receipt": "docs/design/cantrips-validation-boundary-20261222-codex-receipt.json",
+    "log": {
+      "path": "/workspaces/MagicDeckTester/build/wt/cantrips-priority-replay-20261222-codex/scratch/cantrips-validation-boundary/triad-incomplete-baseline.log",
+      "sha256": "6d9df8b0579bb83385e7079d371e026690180cdfd21860c01593ce7c6e50af19"
+    },
+    "preserved_current_binary": {
+      "path": "/workspaces/MagicDeckTester/build/wt/cantrips-priority-replay-20261222-codex/scratch/cantrips-incomplete-menu/original-mtg-regression-test",
+      "sha256": "c8e23ff4638f79352a2f5853817278aa9676ae82b92d3d5c80a2e11edb1156c8"
+    }
+  },
+  "diagnostic_positive": {
+    "command": "bash scripts/box_lane.sh --slots 1 --cap-gb 3 -- env MTG_HUMAN_PLAY=1 MTG_SEARCH_ORDER=1 build/Release/mtg-regression-test --test-case=\"native human priority: incomplete menu proofs*\"",
+    "result": "Unchanged original current binary, 1case61assertionsPASS.",
+    "log": {
+      "path": "/workspaces/MagicDeckTester/build/wt/cantrips-priority-replay-20261222-codex/scratch/cantrips-incomplete-menu/original-search-order.log",
+      "sha256": "5cfe1f100943a1e298e8d3bb3229e30ff627bd2d37a5e2ab3c4f1079fa5ece8c"
+    }
+  },
+  "build": {
+    "command": "MTG_BUILD_JOBS=2 bash scripts/box_lane.sh --slots 2 --cap-gb 3 -- ./build.sh release -- --target mtg-regression-test",
+    "wrapper_pid": 135493,
+    "session": 84099,
+    "completion_waiter_cell": "23 completed rc0",
+    "two_hour_timer_cell": "24",
+    "log": {
+      "path": "/workspaces/MagicDeckTester/build/wt/cantrips-priority-replay-20261222-codex/scratch/cantrips-incomplete-menu/build.log",
+      "sha256": "b9b6785f636f0aa2dcd28323dc72ff18c95134b255fe43edb274375aeccaaa6c"
+    },
+    "returncode": 0
+  },
+  "verification": {
+    "command": "bash scripts/box_lane.sh --slots 1 --cap-gb 3 -- env MTG_HUMAN_PLAY=1 build/Release/mtg-regression-test --test-case=\"native human priority:*\"",
+    "cases": 4,
+    "assertions": 262,
+    "returncode": 0,
+    "log": {
+      "path": "/workspaces/MagicDeckTester/build/wt/cantrips-priority-replay-20261222-codex/scratch/cantrips-incomplete-menu/human-priority.log",
+      "sha256": "2be78dbb5c8945ba50f37cc5c5db3bb699dd3e3d605d749f2fdc07a798bd6dc2"
+    }
+  },
+  "new_unit_binary": {
+    "path": "/workspaces/MagicDeckTester/build/wt/cantrips-priority-replay-20261222-codex/Release/mtg-regression-test",
+    "sha256": "f77932bb14e988fa4b510c48812c48bbecc695a35bc6564d5309271def21d14f"
+  },
+  "immutable_cli": {
+    "path": "/workspaces/MagicDeckTester/build/wt/cantrips-priority-replay-20261222-codex/scratch/cantrips-validation-boundary/proposal-repair/mtg",
+    "sha256": "52d5d1fa2759c080660f98a162870a2d3d9e0766ed7f5e9107d960d598f59daf"
+  },
+  "export": {
+    "path": "/workspaces/MagicDeckTester/build/wt/cantrips-priority-replay-20261222-codex/scratch/cantrips-incomplete-menu/incomplete-menu-followup.diff",
+    "sha256": "3eb5b27a38ce5ea3cddfc540d4ba92bf834e227a6d1cb1a0621cd771360e8bea",
+    "relative_to": "cd8bb1961c106535ad327ce71ab639b823dd6271",
+    "paths": [
+      "test/unit/test_triad_permissions.cpp"
+    ]
+  },
+  "references": "Root authorized reuse of root223-tree normal0 scan at2026-12-22 13:39:45UTC; receipt build/scratch/cantrips-viewer-miss-triage/reference-safety-receipt.json. No reference modifications/events in this bounded task. Root owns fresh global scanner at overall session closure.",
+  "not_run": "No full unit target/regression tier/PGO/viewer server; this fix changes only fixture setup, not runtime play.",
+  "ci": "Root owns new CI watcher after private push; send exact pushed head/run before child closes."
+}
