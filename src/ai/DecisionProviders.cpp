@@ -41884,10 +41884,83 @@ constexpr int kCycCyclone = 1000, kCycLandNeeded = 300, kCycSongNeeded = 300, kC
 // DUEL only (MTG_DUEL_DELUGE_RANKS; review set 1 WP-C1): a LIVE Toxic Deluge keeps above every dig / other card; a TOP one
 // just below the go-off pieces (kCycPiece: below it, so putting it back never voids the go-off estimate).
 constexpr int kCycDelugeLive = 70, kCycDelugeTop = 235;
-// A goldfish_inert card's keep need at Deluge level `lvl` (CycDelugeRankLevel): only the Deluge itself is lifted.
-int CycInertNeed(const CardDefinition& d, int lvl)
+// THE DELUGE PUT-BACK GUARD (MTG_DUEL_DELUGE_PUTBACK_GUARD; an AMENDMENT of MTG_DUEL_DELUGE_RANKS, read only through the
+// RANKS level, so it is inert whenever RANKS is off and in every goldfish game). USER 2026-12-22 (Q13): "Yes, they should
+// be on, though the cycle one is kind of lacking. (we should just not put it back if we need to waste our cycler to get
+// it)". MTG_DUEL_DELUGE_CYCLE re-admits the free cycler to DIG a Deluge already put back on top; the USER's better rule
+// is not to put it there in the first place when that dig would be the only way to get it in time. So it lives in the
+// put-back ranking (the RANKS path), and the CYCLE re-admission stays as the fallback for a Deluge that is on top anyway
+// (a Ponder look, an earlier put-back). The guard is LIVE when all hold (CycDelugeGuardLive):
+//   * the RANKS level rates the Deluge live (>= 1: the opponent's board / deck profile, CycloneDuel::ReadDelugePower);
+//   * an opposing creature is on the battlefield now (the cast is offered: CycloneDuel::OffersCastNow);
+//   * it is OUR turn: a sorcery put back now can only come back before our next draw step by a cycle (on the
+//     opponent's turn, e.g. an end-step Brainstorm, the next draw step returns the top card for free -- no guard);
+//   * we hold a creature cycler (Street Wraith / Curator / Architects): the cycler we would WASTE to dig it back (no
+//     cycler in hand -> no dig to waste, the scorer's own redraw discount stands);
+//   * the Deluge is castable THIS turn: {2}{B} from the untapped mana now plus the open land drop, a black source among
+//     them (a fetch counts as black: the Tarn reaches Watery Grave / Blood Crypt -- the agent's approximation), and
+//     life >= 2 (X >= 1 payable, X <= life - 1).
+// When live, a Deluge in hand keeps at kCycDelugeGuard -- one above a free cycler, so Brainstorm puts the cycler back
+// before the Deluge and Ponder draws the Deluge before a Wraith (C1ALL__006 R5: Ponder kept Wraith over Deluge with
+// EE at 11 power), and below a needed land / Song / the Cyclone -- and the put-back scorer charges a Deluge put back
+// its FULL need even at a position drawn before the go-off (the redraw discount assumes the next draws return it in
+// time, which is exactly what a cast needed THIS turn does not have). It is an ORDER of the put-back / Ponder fans
+// (CycloneProvider::ScoreTopDisposition); every put-back stays offered and the search branches. DEFAULT ON (the
+// USER's stated rule, amending a lever the USER ruled ON); =0 -> RANKS without the guard.
+constexpr int kCycDelugeGuard = kCycFreeCycler + 1;
+bool CycDuelDelugeGuardOn()
+{
+    static const bool on = EnvOn("MTG_DUEL_DELUGE_PUTBACK_GUARD", true);   // DEFAULT ON (amends RANKS); =0 disables
+    return heurarm::Flag(heurarm::DUEL_DELUGE_PUTBACK_GUARD, on);
+}
+bool CycDelugeGuardLive(const GameState& s, int me, int lvl)
+{
+    if (lvl <= 0 || !CycDuelDelugeGuardOn() || s.active_player_index != me) { return false; }
+    const Player& pl = s.players[static_cast<std::size_t>(me)];
+    if (pl.life < 2) { return false; }
+    bool opp_creature = false;
+    int mana = 0;
+    bool black = false;
+    for (const Permanent& q : s.battlefield)
+    {
+        if (q.controller_index != me)
+        {
+            if (q.card.IsCreature() || q.is_animated) { opp_creature = true; }
+            continue;
+        }
+        if (q.tapped || q.def_absent || !q.card.IsLand()) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(q.card);
+        if (d == nullptr) { continue; }
+        if (!d->params.fetch_land_types.empty()) { ++mana; black = true; continue; }
+        if (d->params.produces.empty()) { continue; }
+        ++mana;
+        if (DefMakes(*d, Color::Black)) { black = true; }
+    }
+    if (!opp_creature) { return false; }
+    bool cycler = false, drop_land = false, drop_black = false;
+    const bool drop_open = pl.lands_played_this_turn < pl.LandDropsAvailable();
+    for (const Card& c : pl.hand)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        if (d == nullptr) { continue; }
+        if (CycIsCreatureCycler(*d)) { cycler = true; }
+        if (drop_open && d->card.IsLand() && !d->params.enters_tapped)
+        {
+            const bool fetch = !d->params.fetch_land_types.empty();
+            if (fetch || !d->params.produces.empty()) { drop_land = true; }
+            if (fetch || DefMakes(*d, Color::Black)) { drop_black = true; }
+        }
+    }
+    if (!cycler) { return false; }
+    if (drop_land) { ++mana; }
+    return mana >= 3 && (black || drop_black);
+}
+// A goldfish_inert card's keep need at Deluge level `lvl` (CycDelugeRankLevel): only the Deluge itself is lifted;
+// `guard` (CycDelugeGuardLive) lifts a live Deluge to kCycDelugeGuard.
+int CycInertNeed(const CardDefinition& d, int lvl, bool guard)
 {
     if (!d.params.pay_x_life_all_creatures_minus_x || lvl <= 0) { return kCycDead; }
+    if (guard) { return kCycDelugeGuard; }
     return lvl >= 2 ? kCycDelugeTop : kCycDelugeLive;
 }
 }   // namespace
@@ -41900,12 +41973,12 @@ constexpr int kCycEldraziStash = 22, kCycMyriadEarly = 310;
 // aux[] layout of the Cyclone readiness (provider-private).
 enum CycAux { kAuxCycBf = 0, kAuxCycHand, kAuxFree, kAuxManaCyc, kAuxLandsHand, kAuxLandsNeeded, kAuxSongNeeded,
               kAuxSongHand, kAuxEldHand, kAuxBranch, kAuxAvail0, kAuxAvail1, kAuxDropOpen, kAuxAvail3,
-              kAuxPbSpell, kAuxLandDemote, kAuxDelugeLevel };
+              kAuxPbSpell, kAuxLandDemote, kAuxDelugeLevel, kAuxDelugeGuard };
 
 // A library card's keep need if it joined the hand (Ponder's look). Same tiers, judged against the hand as it is.
 int CycNeedOfNew(const CantripReadiness& r, const CardDefinition& d)
 {
-    if (d.params.goldfish_inert) { return CycInertNeed(d, r.aux[kAuxDelugeLevel]); }
+    if (d.params.goldfish_inert) { return CycInertNeed(d, r.aux[kAuxDelugeLevel], r.aux[kAuxDelugeGuard] != 0); }
     if (d.params.cycle_draw_exile_shared_type_freecast)
     { return (r.aux[kAuxCycBf] == 0 && r.aux[kAuxCycHand] == 0) ? kCycCyclone : kCycDead; }
     if (CycIsEldrazi(d)) { return r.aux[kAuxPbSpell] != 0 ? kCycEldraziStash : kCycEldrazi; }
@@ -42053,6 +42126,7 @@ void CycloneGoOff(const GameState& s, int me, CantripReadiness& r)
     r.keep_need.assign(static_cast<std::size_t>(hn), kCycOther);
     int cyc_seen = 0, lands_given = 0, cyclers_given = 0;
     const int deluge_lvl = CycDelugeRankLevel(s, me);   // 0 unless MTG_DUEL_DELUGE_RANKS in a duel
+    const bool deluge_guard = CycDelugeGuardLive(s, me, deluge_lvl);   // MTG_DUEL_DELUGE_PUTBACK_GUARD (amends RANKS)
     // MTG_CYCLONE_KEEP_AMEND (a): THE LAST NEEDED LAND IS DEMOTED to the surplus tier when the draws before the go-off
     // are expected to bring a land: E = D * L / N >= 1, D = k draw steps + the kept cantrips' looks (Brainstorm 3,
     // Brainsurge 4, Ponder 3) + one per creature cycler in hand, L / N = the library's land density (its composition,
@@ -42172,7 +42246,7 @@ void CycloneGoOff(const GameState& s, int me, CantripReadiness& r)
         if (d == nullptr) { continue; }
         const CardParams& pp = d->params;
         if (d->card.IsLand() || CycIsCreatureCycler(*d)) { /* assigned above */ }
-        else if (pp.goldfish_inert) { need = CycInertNeed(*d, deluge_lvl); }
+        else if (pp.goldfish_inert) { need = CycInertNeed(*d, deluge_lvl, deluge_guard); }
         else if (pp.cycle_draw_exile_shared_type_freecast) { need = (!cyc_bf && cyc_seen++ == 0) ? kCycCyclone : kCycDead; }
         else if (CycIsEldrazi(*d)) { need = (amend && pb_spell) ? kCycEldraziStash : kCycEldrazi; }
         else if (CycIsSong(*d)) { need = song_needed ? kCycSongNeeded : kCycSong; }
@@ -42196,6 +42270,18 @@ void CycloneGoOff(const GameState& s, int me, CantripReadiness& r)
             r.keep_need[static_cast<std::size_t>(i)] = need;
             if (need == kCycDead) { ++dead; }
         }
+        // MTG_DUEL_DELUGE_PUTBACK_GUARD reads this turn's castability, which the bucket model does not: a guarded
+        // Deluge keeps its guard need under the bucket needs too.
+        if (deluge_guard)
+        {
+            for (int i = 0; i < hn; ++i)
+            {
+                const CardDefinition* d = defs[static_cast<std::size_t>(i)];
+                if (d == nullptr || !d->params.pay_x_life_all_creatures_minus_x) { continue; }
+                if (r.keep_need[static_cast<std::size_t>(i)] == kCycDead) { --dead; }
+                r.keep_need[static_cast<std::size_t>(i)] = kCycDelugeGuard;
+            }
+        }
     }
     r.dead_in_hand = dead;
     r.aux[kAuxCycBf]       = cyc_bf ? 1 : 0;
@@ -42214,6 +42300,7 @@ void CycloneGoOff(const GameState& s, int me, CantripReadiness& r)
     r.aux[kAuxPbSpell]     = (amend && pb_spell) ? 1 : 0;
     r.aux[kAuxLandDemote]  = (amend && demote) ? 1 : 0;
     r.aux[kAuxDelugeLevel] = deluge_lvl;
+    r.aux[kAuxDelugeGuard] = deluge_guard ? 1 : 0;
     if (amend && myr_ramp) { r.aux[kAuxLandsHand] = lands_hand - 1; }   // the ramp Myriad is outside the land need
     // THE SHUFFLE LINE (design §3.2 item 3): admitted only when ALL hold -- go-off 2+ draws away, 1-2 dead cards
     // in hand, a piece missing, and a shuffle available after the cantrip this turn.
@@ -42420,7 +42507,13 @@ bool CycloneProvider::CantripOrderKey(const GameState& s, int controller, std::v
     }
     // MTG_DUEL_DELUGE_RANKS: the Deluge's keep need reads the OPPONENT's board (CycloneDuel's power read), which no
     // word above covers -- its level is the input.
-    if (CycDuelDelugeRanksOn()) { key.push_back(0xDE1A0000ull | static_cast<std::uint64_t>(CycDelugeLevelRaw(s, controller))); }
+    if (CycDuelDelugeRanksOn())
+    {
+        // MTG_DUEL_DELUGE_PUTBACK_GUARD reads the turn, the opposing creatures and the castability: its bit is keyed too.
+        const int lvl = CycDelugeLevelRaw(s, controller);
+        key.push_back(0xDE1A0000ull | static_cast<std::uint64_t>(lvl)
+                      | (CycDelugeGuardLive(s, controller, lvl) ? 0x100ull : 0ull));
+    }
     key.push_back(static_cast<std::uint64_t>(controller));
     key.push_back(static_cast<std::uint64_t>(static_cast<std::int64_t>(pl.life)));
     key.push_back(static_cast<std::uint64_t>(pl.lands_played_this_turn));
@@ -42525,12 +42618,16 @@ bool CycloneProvider::ScoreTopDisposition(const GameState& s, int controller, co
         const int p = j + 1;   // 1-based library position after the put-back
         const int need = need_at(j);
         const CardDefinition* d = CardDatabase::Instance().LookupCached(*v.top[j]);
-        if (p <= k) { score += (usable_rule && d != nullptr && !CycUsableBeforeRedraw(r, *d, p)) ? 0 : need / 4; }
-        else        { score += need; }
+        // MTG_DUEL_DELUGE_PUTBACK_GUARD: a guarded Deluge is wanted THIS turn, so a redraw before the go-off does not
+        // return it in time (only a wasted cycle would): its full need. Not a go-off piece either way.
+        const bool deluge = d != nullptr && d->params.pay_x_life_all_creatures_minus_x;
+        const bool guarded = deluge && r.aux[kAuxDelugeGuard] != 0;
+        if (p <= k && !guarded) { score += (usable_rule && d != nullptr && !CycUsableBeforeRedraw(r, *d, p)) ? 0 : need / 4; }
+        else                    { score += need; }
         if (d != nullptr)
         {
             if (CycIsCreatureCycler(*d)) { ++removed_cyclers; }
-            else if (need >= kCycPiece && p > k) { lost_piece = true; }
+            else if (need >= kCycPiece && p > k && !deluge) { lost_piece = true; }
             if (CycIsEldrazi(*d)) { any_eld = true; }
         }
         if (need == kCycDead) { any_dead = true; }
