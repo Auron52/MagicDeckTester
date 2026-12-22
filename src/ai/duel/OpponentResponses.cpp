@@ -84,13 +84,23 @@ bool IsInstantPairedBurn(const CardDefinition* d)
 }
 
 // A creature whose enter trigger acts on the OTHER side (its targets live in X's state, which our own state's enter
-// cascade cannot reach) or that copies on entering. Not put by this menu yet (OpponentResponses.h, NOT OFFERED YET).
+// cascade cannot reach), or that copies on entering. Vialed Image has a separate, restricted copied-face menu below.
 bool PutUnsupported(const CardDefinition& d)
 {
     const CardParams& p = d.params;
     return p.etb_exile_opp_nonland_nontoken_max_mv > 0 || p.etb_destroy_nonbasic_land_optional
         || p.etb_destroy_artifact_enchantment_optional || p.etb_damage_divided_creatures > 0
         || p.enter_as_copy_of_creature || p.enter_as_copy_of_entrant;
+}
+
+// Only these printed shapes currently have a faithful two-state Image put. The current card database has three
+// exceptions with enter triggers in these templates; their effects need a separate option axis or active-state
+// resolution. All other copy faces remain explicitly unoffered rather than entering with a missing effect.
+bool VialImageFaceSupported(const CardDefinition& d)
+{
+    if (d.card.m_name == "Corsair Captain" || d.card.m_name == "Rick, Steadfast Leader"
+        || d.card.m_name == "Undercellar Myconid") { return false; }
+    return d.tmpl == CardTemplate::LordEffect || d.tmpl == CardTemplate::ManaDork;
 }
 
 // Does this creature pump another creature of ours (a lord)? Then a put after blockers can change the combat.
@@ -194,7 +204,8 @@ bool TakeFromHand(GameState& g, int number, std::vector<Card>& to)
 
 // A creature card of our hand put onto our battlefield (AIEngine's deploy_via_vial body, the put path: the enter
 // cascade fires, CR 603.6a; it is not cast, so no cast trigger).
-void PutFromHand(GameState& g, int number, bool haste, const std::string& tutor = std::string())
+void PutFromHand(GameState& g, int number, bool haste, const std::string& tutor = std::string(),
+                 const Card* copied = nullptr)
 {
     Player& me = g.players[0];
     auto it = std::find_if(me.hand.begin(), me.hand.end(), [&](const Card& c) { return c.m_number == number; });
@@ -204,24 +215,34 @@ void PutFromHand(GameState& g, int number, bool haste, const std::string& tutor 
     Permanent perm;
     perm.card = d->card;
     perm.card.m_number = number;
+    if (copied != nullptr && d->params.enter_as_copy_of_creature)
+    {
+        perm.card = *copied;
+        perm.card.m_number = number;
+        perm.card.m_subtypes.push_back("Illusion");
+        perm.copy_printed_name = d->card.m_name;
+    }
     perm.controller_index = 0;
     perm.owner_index = 0;
     perm.entered_this_turn = true;
     if (haste) { perm.temp_haste = true; }
-    if (d->params.enters_tapped) { perm.tapped = true; }
+    const CardDefinition* entered = Def(perm.card);
+    if (entered != nullptr && entered->params.enters_tapped) { perm.tapped = true; }
     g.battlefield.push_back(perm);
     me.hand.erase(it);
     const int slot = static_cast<int>(g.battlefield.size()) - 1;
     FireEtbWatchers(g, 0, slot);
     FireOwnEtbTriggers(g, 0, slot, tutor);
-    if (d->params.etb_dig_count > 0)
+    if (entered != nullptr && entered->params.etb_dig_count > 0)
     {
         const Permanent* self_p = (slot < static_cast<int>(g.battlefield.size())
                                    && g.battlefield[static_cast<std::size_t>(slot)].card.m_name == d->card.m_name)
                                       ? &g.battlefield[static_cast<std::size_t>(slot)] : nullptr;
-        PerformEtbDig(g, 0, d->params, self_p);
+        PerformEtbDig(g, 0, entered->params, self_p);
     }
     if (perm.card.HasSupertype(Supertype::Legendary)) { EnforceLegendRule(g, 0); }
+    if (d->params.enter_as_copy_of_creature && copied == nullptr)
+    { (void)SbaKillDeadCreatures(g, "a declined Image copy"); }
 }
 
 // The ETB tutor axis of a put creature (Flamekin Harbinger: "search your library for an Elemental card ... put it on
@@ -449,12 +470,64 @@ void PutOptions(const duelresp::MenuCtx& c, const std::vector<int>& unusable, st
             {
                 const CardDefinition* hd = Def(h);
                 if (hd == nullptr || !hd->card.IsCreature() || hd->card.m_mana_cost.ManaValue() != k) { continue; }
-                if (PutUnsupported(*hd)) { continue; }
-                if (c.window == Window::AfterBlockers && !IsLord(*hd)) { continue; }
+                const bool image = hd->card.m_name == "Phantasmal Image" && hd->params.enter_as_copy_of_creature;
+                if (PutUnsupported(*hd) && !image) { continue; }
+                if (c.window == Window::AfterBlockers && !IsLord(*hd) && !image) { continue; }
                 if (c.window == Window::AfterCast && !vial_threat && !IsOppShuffleWatcher(*hd)) { continue; }
                 if (std::find(names.begin(), names.end(), h.m_name.str()) != names.end()) { continue; }   // same card
                 names.push_back(h.m_name.str());
                 const int vial = v.card.m_number, hn = h.m_number;
+                if (image)
+                {
+                    // The copy choice is made as Image enters, after the Vial ability resolves. X's creatures
+                    // that entered this turn may be absent from our owner-side snapshot, so take their PUBLIC
+                    // copiable card from the live active state. Our own creatures come from our live owner state.
+                    // Each distinct source and the printed 0/0 decline are separate searched answers.
+                    std::vector<std::pair<Card, std::string>> faces;
+                    for (const Permanent& src : own.battlefield)
+                    {
+                        if (src.controller_index != 0 || !src.card.IsCreature()
+                            || Def(src.card) == nullptr || !VialImageFaceSupported(*Def(src.card))) { continue; }
+                        faces.emplace_back(src.card, "copy " + src.card.m_name.str() + " #"
+                                                  + std::to_string(src.card.m_number) + " ours");
+                    }
+                    for (const Permanent& src : X.battlefield)
+                    {
+                        if (src.controller_index != 0 || !src.card.IsCreature()
+                            || Def(src.card) == nullptr || !VialImageFaceSupported(*Def(src.card))) { continue; }
+                        faces.emplace_back(src.card, "copy " + src.card.m_name.str() + " #"
+                                                  + std::to_string(src.card.m_number) + " opponent");
+                    }
+                    faces.emplace_back(Card{}, "decline copy");
+                    for (const auto& [face, label] : faces)
+                    {
+                        const bool copy = label != "decline copy";
+                        const CardDefinition* copied_def = copy ? Def(face) : hd;
+                        if (c.window == Window::AfterBlockers && (!copy || copied_def == nullptr
+                            || !IsLord(*copied_def))) { continue; }
+                        const std::vector<std::string> tutors = copied_def != nullptr
+                            ? PutTutorTargets(own, *copied_def) : std::vector<std::string>{std::string()};
+                        for (const std::string& tut : tutors)
+                        {
+                            Option o;
+                            o.label = "Aether Vial -> " + h.m_name.str() + " (" + label + ")"
+                                + (tut.empty() ? std::string() : " (tutor " + tut + ")");
+                            o.pay = [vial, hn, face, copy, tut](GameState& g)
+                            {
+                                const int vi = BfIndex(g, vial);
+                                if (vi < 0 || g.battlefield[static_cast<std::size_t>(vi)].tapped) { return; }
+                                g.battlefield[static_cast<std::size_t>(vi)].tapped = true;
+                                PutFromHand(g, hn, /*haste=*/false, tut, copy ? &face : nullptr);
+                            };
+                            GameState after = own;
+                            o.pay(after);
+                            o.pay_active = TapProjections(TapsOf(own, after));
+                            o.resolve = PutResolve(own, after, hn, /*sac_new=*/false);
+                            out.push_back(std::move(o));
+                        }
+                    }
+                    continue;
+                }
                 for (const std::string& tut : PutTutorTargets(own, *hd))
                 {
                     Option o;

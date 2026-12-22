@@ -22,6 +22,7 @@
 
 #include <algorithm>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace
@@ -412,4 +413,78 @@ TEST_CASE("Duel Q9 (c): ...or the two swapped -- the lord cast, then Image Viale
     s.players[0].hand.push_back(RealQ9("Phantasmal Image", 11));
     s.players[0].hand.push_back(RealQ9("Lord of Atlantis", 10));
     CHECK(SomePlanMakesTwoLords(s, Action::Kind::CastFromHand, Action::Kind::ActivateVial));
+}
+
+TEST_CASE("Duel Q9: off-turn Vialed Image searches both sides' copy sources")
+{
+    LoadQ9();
+    GameState own = FreshQ9(), X = FreshQ9();
+    OursQ9(own, X, "Aether Vial", 20, false, /*charge=*/2);
+    OursQ9(own, X, "Lord of Atlantis", 21);
+    // This creature entered during X's turn, after the owner-side snapshot. Its
+    // public card is live in X even though it has no owner-side projection yet.
+    MineQ9(X, "Llanowar Elves", 40);
+    MineQ9(X, "Apex Altisaur", 41);  // its fight needs active-state targets; not yet representable here
+    own.players[0].hand.push_back(RealQ9("Phantasmal Image", 12));
+
+    const std::vector<Option> menu = MenuQ9(X, own, Window::EndStep);
+    CHECK(CountLabelledQ9(menu, "Aether Vial -> Phantasmal Image") == 3);
+    const Option* lord = LabelledQ9(menu, "Aether Vial -> Phantasmal Image (copy Lord of Atlantis");
+    const Option* elf = LabelledQ9(menu, "Aether Vial -> Phantasmal Image (copy Llanowar Elves");
+    const Option* decline = LabelledQ9(menu, "Aether Vial -> Phantasmal Image (decline copy)");
+    REQUIRE(lord != nullptr);
+    REQUIRE(elf != nullptr);
+    REQUIRE(decline != nullptr);  // "may" copy: passing this choice is legal
+    CHECK(LabelledQ9(menu, "Aether Vial -> Phantasmal Image (copy Apex Altisaur") == nullptr);
+
+    for (const auto& [option, expected] : std::vector<std::pair<const Option*, std::string>>{
+             {lord, "Lord of Atlantis"}, {elf, "Llanowar Elves"}})
+    {
+        GameState owner_after = own, active_after = X;
+        option->pay(owner_after);
+        option->pay_active(active_after);
+        option->resolve(active_after);
+        const int oi = FindQ9(owner_after, 12), xi = FindQ9(active_after, kProjBase + 12);
+        REQUIRE(oi >= 0);
+        REQUIRE(xi >= 0);
+        const Permanent& op = owner_after.battlefield[static_cast<std::size_t>(oi)];
+        const Permanent& xp = active_after.battlefield[static_cast<std::size_t>(xi)];
+        CHECK(op.card.m_name.str() == expected);
+        CHECK(xp.card.m_name.str() == expected);
+        CHECK(op.copy_printed_name.str() == "Phantasmal Image");
+        CHECK(xp.copy_printed_name.str() == "Phantasmal Image");
+        CHECK(CardHasSubtype(op.card, "Illusion"));
+        CHECK(CardHasSubtype(xp.card, "Illusion"));
+        CHECK(owner_after.battlefield[static_cast<std::size_t>(FindQ9(owner_after, 20))].tapped);
+        CHECK(active_after.battlefield[static_cast<std::size_t>(FindQ9(active_after, kProjBase + 20))].tapped);
+    }
+    GameState owner_declined = own, active_declined = X;
+    decline->pay(owner_declined);
+    decline->pay_active(active_declined);
+    decline->resolve(active_declined);
+    CHECK(FindQ9(owner_declined, 12) < 0);  // printed Image is 0/0 and dies to SBA
+    CHECK(FindQ9(active_declined, kProjBase + 12) < 0);
+}
+
+TEST_CASE("Duel Q9: off-turn Vialed Image copies a lord after blockers")
+{
+    LoadQ9();
+    GameState own = FreshQ9(), X = FreshQ9();
+    OursQ9(own, X, "Aether Vial", 20, false, /*charge=*/2);
+    OursQ9(own, X, "Lord of Atlantis", 21);
+    own.players[0].hand.push_back(RealQ9("Phantasmal Image", 12));
+    MineQ9(X, "Llanowar Elves", 40);
+    duelhook::PrioritySite site;
+    site.window = Window::AfterBlockers;
+    std::vector<std::vector<int>> blocks{{ FindQ9(X, kProjBase + 21) }};
+    site.blocks = &blocks;
+    duelresp::MenuCtx ctx;
+    ctx.window = Window::AfterBlockers;
+    ctx.active = &X;
+    ctx.owner = &own;
+    ctx.site = &site;
+    std::vector<Option> menu;
+    opresp::Menu(ctx, menu);
+    CHECK(CountLabelledQ9(menu, "Aether Vial -> Phantasmal Image") == 1);
+    CHECK(LabelledQ9(menu, "Aether Vial -> Phantasmal Image (copy Lord of Atlantis") != nullptr);
 }
