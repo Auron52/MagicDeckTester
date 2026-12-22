@@ -1421,6 +1421,22 @@ std::vector<UpkeepResponseChoice> CBResolutions(const GameState& s)
     { if (c.kind == UpkeepResponseChoice::Kind::SpellResolve) { out.push_back(c); } }
     return out;
 }
+// Copy only real executor-generated passive spawns into a constructed resource
+// checkpoint. This is not an opening-hand or native-land-play history fixture.
+void CBGeneratedPassiveSpawns(GameState& checkpoint, int pattern)
+{
+    auto generated=CS(); generated.active_player_index=checkpoint.active_player_index;
+    GoldFishRunner::PopulateOpponentSpawns(generated,pattern);
+    AIEngine ai; GameEngine game(ai);
+    for (int round=1;round<=checkpoint.RawRound();++round)
+    {
+        generated.turn_number=round;
+        MtgTestSeam::GeUntapStep(game,generated);
+    }
+    checkpoint.opponent_spawns=generated.opponent_spawns;
+    checkpoint.next_opp_spawn_number=generated.next_opp_spawn_number;
+    checkpoint.battlefield.insert(checkpoint.battlefield.end(),generated.battlefield.begin(),generated.battlefield.end());
+}
 void CBStack(GameState& s, const char* name, int target = 0)
 {
     s.stack_rules_observable = true;
@@ -3064,20 +3080,28 @@ TEST_CASE("Cantrips buckets: paid Sleight retains next-turn Manamorphose only af
         }
         REQUIRE(!out.empty()); return out;
     };
+    struct RestoreSetup { gamesetup::Setup old=gamesetup::t_setup; ~RestoreSetup() { gamesetup::t_setup=old; } } restore;
+    for (int heads : {1,2})
+    for (int pattern : {0,5})
+    for (const char* third : {"Steam Vents","Cascade Bluffs","Izzet Boilerworks"})
     for (int controller : {0,1})
     for (bool prune : {false,true})
     for (bool last_blue : {false,true})
     {
+        CAPTURE(heads); CAPTURE(pattern); CAPTURE(third);
         CAPTURE(controller); CAPTURE(prune); CAPTURE(last_blue);
+        gamesetup::t_setup.opponent_heads=heads; gamesetup::t_setup.starting_life=heads==2 ? 30 : 20;
         CBArm arm(true,prune,false,false);
         auto initial=CS(); initial.turn_number=5; initial.active_player_index=controller;
         initial.phase=Phase::PostCombatMain; initial.stack_rules_observable=true;
         initial.players[controller].lands_played_this_turn=1;
-        initial.players[1-controller].life=last_blue ? 4 : 10;
+        initial.players[controller].life=gamesetup::StartingLife();
+        initial.players[1-controller].life=last_blue ? 4*heads : 10;
         CP(initial,"Fiery Inscription",1,controller);
         CP(initial,"Island",2,controller); initial.battlefield.back().tapped=!last_blue;
         CP(initial,"Island",3,controller);
-        CP(initial,"Steam Vents",4,controller); initial.battlefield.back().tapped=true;
+        CP(initial,third,4,controller); initial.battlefield.back().tapped=true;
+        CBGeneratedPassiveSpawns(initial,pattern);
         initial.players[controller].hand={CC("Sleight of Hand",50)};
         auto& lib=initial.players[controller].library;
         CL(lib,{CC("Manamorphose",601),CC("Opt",602),CC("Opt",603),CC("Opt",604),CC("Opt",605),
@@ -3133,7 +3157,27 @@ TEST_CASE("Cantrips buckets: paid Sleight retains next-turn Manamorphose only af
                 REQUIRE(game.AdvanceToFirstMainForTest(line.state));
                 CHECK(line.state.turn_number==6);
                 CHECK(LineBillPayableFor(line.state,EffectiveSpellCost(CD("Manamorphose"),line.state),false));
+                REQUIRE(line.state.players[controller].hand.size()==2);
+                const auto mm_card=std::find_if(line.state.players[controller].hand.begin(),
+                    line.state.players[controller].hand.end(),[](const Card& c) { return c.m_name=="Manamorphose"; });
+                REQUIRE(mm_card!=line.state.players[controller].hand.end());
+                Action cast_mm; cast_mm.kind=Action::Kind::CastFromHand;
+                cast_mm.card_name="Manamorphose"; cast_mm.def=&CD("Manamorphose");
+                cast_mm.cost=cast_mm.def->card.m_mana_cost;
+                cast_mm.hand_index=static_cast<int>(mm_card-line.state.players[controller].hand.begin());
+                cast_mm.cast_card_number=mm_card->m_number;
+                const auto library_before_mm=line.state.players[controller].library.size();
+                REQUIRE(ai.CastMainSpell(line.state,cast_mm,false));
+                const int float_before_mm=line.state.floating_mana.Total();
+                CHECK(std::none_of(line.state.players[controller].hand.begin(),line.state.players[controller].hand.end(),
+                    [](const Card& c) { return c.m_name=="Manamorphose"; }));
+                // Execute the paid sixth-turn spell and its real rebate/draw.
+                MtgTestSeam::GeResolveStack(game,line.state);
+                CHECK(line.state.floating_mana.Total()==float_before_mm+2);
+                CHECK(line.state.players[controller].library.size()+1==library_before_mm);
                 CHECK(line.state.players[controller].hand.size()==2);
+                CHECK(std::any_of(line.state.players[controller].graveyard.begin(),line.state.players[controller].graveyard.end(),
+                    [](const Card& c) { return c.m_name=="Manamorphose"; }));
             }
         }
         if (prune) { CHECK(kept_mm==static_cast<int>(!last_blue)); CHECK(kept_opt==static_cast<int>(last_blue)); }
@@ -3268,16 +3312,20 @@ TEST_CASE("Cantrips response safety: firm Sleight selection can require the held
 
 TEST_CASE("Cantrips buckets: future Manamorphose respects native hybrid funding and current fuel")
 {
+    struct RestoreSetup { gamesetup::Setup old=gamesetup::t_setup; ~RestoreSetup() { gamesetup::t_setup=old; } } restore;
+    for (int heads : {1,2})
+    for (int pattern=0;pattern<10;++pattern)
     for (int controller : {0,1})
-    for (int variant=0;variant<10;++variant)
+    for (int variant=0;variant<12;++variant)
     {
-        CAPTURE(controller); CAPTURE(variant);
+        CAPTURE(heads); CAPTURE(pattern); CAPTURE(controller); CAPTURE(variant);
+        gamesetup::t_setup.opponent_heads=heads; gamesetup::t_setup.starting_life=heads==2 ? 30 : 20;
         CBArm arm(true,true,false,false);
         auto s=CS(); s.active_player_index=controller;
         s.players[controller].lands_played_this_turn=1;
         CP(s,"Fiery Inscription",1,controller);
         CP(s,"Island",2,controller); CP(s,"Island",3,controller);
-        const char* third=variant==1 ? "Island" : variant==2 ? "Cascade Bluffs" :
+        const char* third=(variant==1 || variant>=10) ? "Island" : variant==2 ? "Cascade Bluffs" :
             variant==3 ? "Izzet Boilerworks" : "Steam Vents";
         CP(s,third,4,controller);
         for (auto& p : s.battlefield) { p.tapped=true; }
@@ -3286,10 +3334,13 @@ TEST_CASE("Cantrips buckets: future Manamorphose respects native hybrid funding 
         if (variant==6) { s.floating_mana.Add(Color::Blue,1); }
         if (variant==7) { s.battlefield.back().def_absent=true; }
         if (variant==8) { s.battlefield.back().is_animated=true; }
-        if (variant==9) { CP(s,"Plains",20,1-controller); s.battlefield.back().tapped=true; }
+        if (variant>=9)
+        { CP(s,variant==9 ? "Plains" : "Mountain",20,1-controller); s.battlefield.back().tapped=variant!=10; }
         const std::vector<Card> looked={CC("Manamorphose",601),CC("Opt",602)};
+        const auto no_spawns_rank=CantripsProvider{}.LookTakeRanking(s,looked);
+        CBGeneratedPassiveSpawns(s,pattern);
         const auto rank=CantripsProvider{}.LookTakeRanking(s,looked);
-        REQUIRE(rank.size()==2);
+        REQUIRE(rank.size()==2); CHECK(rank==no_spawns_rank);
         const bool funded=variant==0 || variant==2 || variant==3 || variant==9;
         CHECK(looked[rank.front()].m_name==(funded ? "Manamorphose" : "Opt"));
         if (funded)
@@ -3299,6 +3350,67 @@ TEST_CASE("Cantrips buckets: future Manamorphose respects native hybrid funding 
             REQUIRE(free_rank.size()==2);
             CHECK(free[free_rank.front()].m_name=="Gitaxian Probe");
         }
-        if (variant==9) { CHECK(s.battlefield.back().tapped); }
+        if (variant>=9)
+        {
+            const auto land=std::find_if(s.battlefield.begin(),s.battlefield.end(),
+                [](const Permanent& p) { return p.card.m_number==20; });
+            REQUIRE(land!=s.battlefield.end()); CHECK(land->tapped==(variant!=10));
+        }
+    }
+}
+
+TEST_CASE("Cantrips buckets: passive spawn allowance rejects changed objects and survives definition cache warming")
+{
+    if (HumanPlayActive() || DecisionUnpruned()) { return; }
+    struct RestoreSetup { gamesetup::Setup old=gamesetup::t_setup; ~RestoreSetup() { gamesetup::t_setup=old; } } restore;
+    for (int heads : {1,2})
+    for (int controller : {0,1})
+    for (bool cache_absent : {false,true})
+    for (int mutation=0;mutation<18;++mutation)
+    {
+        CAPTURE(heads); CAPTURE(controller); CAPTURE(cache_absent); CAPTURE(mutation);
+        gamesetup::t_setup.opponent_heads=heads; gamesetup::t_setup.starting_life=heads==2 ? 30 : 20;
+        CBArm arm(true,true,false,false);
+        auto s=CS(); s.active_player_index=controller; s.players[controller].lands_played_this_turn=1;
+        CP(s,"Fiery Inscription",1,controller); CP(s,"Island",2,controller);
+        CP(s,"Island",3,controller); CP(s,"Steam Vents",4,controller);
+        for (auto& p : s.battlefield) { p.tapped=true; }
+        CBGeneratedPassiveSpawns(s,5);
+        REQUIRE(s.battlefield.size()==5);
+        auto& body=s.battlefield.back();
+        CHECK(body.card.m_number==GameState::kFirstOppSpawnNumber);
+        REQUIRE(CardDatabase::Instance().LookupCached(body.card)==nullptr);
+        body.def_absent=cache_absent;
+        if (!cache_absent) { body.card.m_def=nullptr; } // genuine cold-cache constructor state
+        if (mutation==1) { body.is_animated=true; }
+        if (mutation==2) { body.controller_index=controller; }
+        if (mutation==3) { body.owner_index=controller; }
+        if (mutation==4) { body.card.m_power=3; }
+        if (mutation==5) { body.temp_power_bonus=1; }
+        if (mutation==6) { body.card.AddType(CardType::Land); }
+        if (mutation==7) { body.card.AddKeyword(Keyword::Flying); }
+        if (mutation==8) { body.card.Rename("Unknown Foreign Creature"); }
+        if (mutation==9) { body.card.m_number=GameState::kFirstOppSpawnNumber+1; }
+        if (mutation==10) { s.opponent_spawns=nullptr; }
+        if (mutation==11) { ++s.next_opp_spawn_number; }
+        if (mutation==12) { body.tapped=true; }
+        if (mutation==13) { body.skip_next_untap=true; }
+        if (mutation==14) { body.aura_attached_to=2; }
+        if (mutation==15) { body.card=CC("Thalia, Guardian of Thraben",GameState::kFirstOppSpawnNumber); }
+        if (mutation==16) { body.card.m_number=499999; } // unknown foreign body, no scheduled id
+        if (mutation==17) { body.card=CC("Guttersnipe",499999); } // real foreign permanent
+        const std::vector<Card> looked={CC("Manamorphose",601),CC("Opt",602)};
+        const auto rank=CantripsProvider{}.LookTakeRanking(s,looked);
+        REQUIRE(rank.size()==2);
+        CHECK(looked[rank.front()].m_name==(mutation==0 ? "Manamorphose" : "Opt"));
+        // Actual put-back menu at a constructed post-draw checkpoint: three
+        // physical cards, two returned, so it must retain the same ONE fuel.
+        s.players[controller].hand={looked[0],looked[1],CC("Island",603)};
+        const auto menu=PutBackCandidates(s,controller,2);
+        REQUIRE(menu.size()==1);
+        auto replay=s;
+        ScriptedPutBack pin(0); ResolvePutBackFromHand(replay,controller,2,"Brainstorm");
+        REQUIRE(replay.players[controller].hand.size()==1);
+        CHECK(replay.players[controller].hand.front().m_name==(mutation==0 ? "Manamorphose" : "Opt"));
     }
 }
