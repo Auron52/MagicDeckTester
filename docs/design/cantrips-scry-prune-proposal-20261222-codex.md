@@ -73,3 +73,28 @@ unpruned surfaces, CSV/restoration, human4Triad and CLI8groups. Review findings
 are dependent work, not signoff. Then use explicit scry0/1 paired manifest for
 small development diagnosis; PGO and full held-out quality/cost remain required
 before adoption. Final original policy defaults remain USER-owned.
+
+
+Independent review b079682cc found two issues before any adoption. ROOT stopped
+its initial development build at14:41:40UTC (about5.5min;143), preserving
+convergence-scry/build.initial-stopped.json and build.log. This is not a build
+result; study42337 and fixed1000-score88332 continued. No compiler remains from
+that initial attempt. Observer571 settled143 and separate2h572 retired.
+
+Scope repair73eda9a58 adds RAII ownership in both RingScry count and
+ScryTopForPlayer actual resolution. The new real-caller regression compares all
+physical library results for each ordinal under both controllers and nested
+outer owner flags. Separate policy correction60ebe8c55 preserves the allocator's
+second-payoff fallback in the NEW firm-scry arm only. It adds a postcombat
+second-Gutter + held life-paid Probe regression with four mana already out:
+full keep can win this turn; bottom cannot. The reviewer withdrew an invalid
+FI-cast trigger sketch; FI is an enchantment and does not trigger Guttersnipe.
+The corrected construction still needs execution, so no empirical claim yet.
+Neither correction relaxes the three-mana floor or settles the pending USER
+lethal exception. New source2a006367dbccf774989f446e46f6a41efa801c7f,
+test35e2664ce27f2e489ce1a84c24a44c232b2cde25.
+
+Next action: fresh v2 build (same four targets/lane2/cap3/jobs2), then execute
+new5cases, full original flags0baseline, known-failure DEFAULT, CSV, human and
+unpruned, Triad4 and CLI8; preserve exact tree/bin receipts. Reviewer completed
+and released its report-only ownership; ROOT sole source/test/run owner.
