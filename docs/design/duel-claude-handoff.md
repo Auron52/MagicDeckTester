@@ -1660,3 +1660,28 @@ search currently does NOT branch over them. `FlushIncineratorDamageTriggers`
 takes the first provider candidate without a pin, and `OpponentResponses.cpp`
 supplies none. Add a searched target branch for the response menu, including
 other off-turn damage sources that can fire Incinerator, before stage 3.
+
+## CODEX Incinerator response-choice checkpoint (2026-12-22 ~17:05 UTC)
+
+Created `wip/duel-incinerator-choice` from the projection repair and pushed
+**806d4dee5**. `OpponentResponses::Menu` now replays each response on a copy
+when a projected Incinerator is live, discovers each successive legal trigger
+target, and offers the complete target paths as separate options to the
+existing response search. It handles Bolt, Blaze, Price, Lavamancer, Pyrohemia,
+and put effects through their normal `resolve` closures, with no fixed choice
+cap. A unit fixture tests two Bolt-face target outcomes and both orders of two
+dependent Incinerator triggers. `git diff --check` passed. Exact-head Windows
+run **51117213302** entered Release build at this checkpoint; the result is
+still owed. This branch must not integrate until the projection repair and its
+own CI pass, followed by an integrated smoke. The code has not landed on the
+shared branch or primary viewer.
+
+The frozen five-deck census reached **193/280** results: `batch.DONE` still
+missing, 87 jobs pending, no unexpected verifier failure. The reverse
+Merfolk–Stompy CEN seat is complete at 6–4 Merfolk. Deal 06 shows three
+own-turn Vial puts; deal 08 puts Cosi's Trickster and Lord of Atlantis with
+Vial, then Stompy casts Natural Order while Cosi is on the board. This frozen
+binary predates the Q9 Cosi watcher, so deal 08 is a useful post-integration
+replay seed. The first six reverse-seat findings remain in the cross-audit.
+The primary viewer is still unchanged and not restarted. Root audit note
+**845fe5165** is pushed to backup only.
