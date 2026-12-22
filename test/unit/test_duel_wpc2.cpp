@@ -17,6 +17,7 @@
 #include "duel/DuelChannel.h"
 
 #include <algorithm>
+#include <cstdlib>
 #include <string>
 #include <vector>
 
@@ -127,6 +128,16 @@ struct Pick
         fn = [this](const GameState&, const duelresp::OwnerChoice& c) { asked.push_back(c.what); ns.push_back(c.n); return pick; };
     }
 };
+// MTG_DUEL_CYCLE_NEEDS_REPLACER for one test (portable: MSVC has no setenv).
+void SetCycleNeedsReplacer(const char* value)
+{
+#ifdef _WIN32
+    _putenv_s("MTG_DUEL_CYCLE_NEEDS_REPLACER", value ? value : "");
+#else
+    if (value) { setenv("MTG_DUEL_CYCLE_NEEDS_REPLACER", value, 1); }
+    else { unsetenv("MTG_DUEL_CYCLE_NEEDS_REPLACER"); }
+#endif
+}
 }  // namespace
 
 TEST_CASE("Duel WP-C2: cycling at the end step -- Street Wraith pays 2 life, is discarded and draws; not at 2 life")
@@ -149,6 +160,28 @@ TEST_CASE("Duel WP-C2: cycling at the end step -- Street Wraith pays 2 life, is 
     CHECK(Labelled(MenuAt(X, own, Window::AfterBlockers), "cycle") == nullptr);
     own.players[0].life = 2;
     CHECK(Labelled(MenuAt(X, own, Window::EndStep), "cycle") == nullptr);
+}
+
+TEST_CASE("Duel WP-C2: MTG_DUEL_CYCLE_NEEDS_REPLACER -- in a replacer deck, end-step cycling only with a replacer in play")
+{
+    Load();
+    GameState own = Fresh(), X = Fresh();
+    own.deck_has_cycle_draw_replacement = true;
+    own.players[0].hand.push_back(Real("Street Wraith", 12));
+    own.players[0].library.push_back(Real("Island", 30));
+    // Off (the default): offered with no Cyclone in play.
+    SetCycleNeedsReplacer(nullptr);
+    CHECK(Labelled(MenuAt(X, own, Window::EndStep), "cycle Street Wraith") != nullptr);
+    SetCycleNeedsReplacer("1");
+    CHECK(Labelled(MenuAt(X, own, Window::EndStep), "cycle Street Wraith") == nullptr);
+    Ours(own, X, "Unpredictable Cyclone", 20);
+    CHECK(Labelled(MenuAt(X, own, Window::EndStep), "cycle Street Wraith") != nullptr);
+    // A deck without a replacer is untouched.
+    GameState plain = Fresh(), X2 = Fresh();
+    plain.players[0].hand.push_back(Real("Street Wraith", 12));
+    plain.players[0].library.push_back(Real("Island", 30));
+    CHECK(Labelled(MenuAt(X2, plain, Window::EndStep), "cycle Street Wraith") != nullptr);
+    SetCycleNeedsReplacer(nullptr);
 }
 
 TEST_CASE("Duel WP-C2: Unpredictable Cyclone -- an end-step cycle walks to Emrakul, casts it (default) and queues our "

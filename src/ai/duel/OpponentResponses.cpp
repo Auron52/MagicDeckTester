@@ -13,6 +13,7 @@
 // driver adds a put's new projection to X's baseline (RespCtx::added_perms) so it is tracked like any other.
 #include "../../cards/CardDatabase.h"
 #include "../../core/EffectHandler.h"
+#include "../../core/EnvFlags.h"
 #include "../../core/SpellEffects.h"
 #include "../../duel/DuelChannel.h"
 #include "../DecisionProviders.h"
@@ -1420,7 +1421,25 @@ void OwnActionOptions(const duelresp::MenuCtx& c, const std::vector<int>& unusab
     const GameState& own = *c.owner;
     const bool end = c.window == Window::EndStep;
     const bool attacked = c.site != nullptr && c.site->atk_idx != nullptr && !c.site->atk_idx->empty();
-    const bool cycle_window = end || (c.window == Window::AfterCast && ReplacerThreatened(c, gone));
+    // MTG_DUEL_CYCLE_NEEDS_REPLACER (default OFF: a LOSSY provider prune, USER-owned, awaiting its A/B). In a deck with a
+    // cycling-draw replacer (Unpredictable Cyclone), end-step cycling is offered only while a replacer of ours is on the
+    // battlefield (the audit's play: the walk and the free cast on the other side's turn). Without one, the end-step
+    // cycle is a plain draw that spends a cycler the replacer would later turn into a walk. The window scorer took that
+    // plain draw in review-set-1 Cyclone e147 and e017, and both games went from a Cyclone win to an EE win
+    // (logs/duel/review-set1/wp-c2-findings.md). Inert in a deck without a replacer.
+    const bool s_cycle_needs_replacer = EnvOn("MTG_DUEL_CYCLE_NEEDS_REPLACER");   // per menu (a unit test toggles it)
+    bool replacer_live = false;
+    if (s_cycle_needs_replacer && end && own.deck_has_cycle_draw_replacement)
+    {
+        for (const Permanent& p : own.battlefield)
+        {
+            if (p.controller_index != 0 || std::find(gone.begin(), gone.end(), p.card.m_number) != gone.end()) { continue; }
+            const CardDefinition* d = Def(p.card);
+            if (d != nullptr && d->params.cycle_draw_exile_shared_type_freecast) { replacer_live = true; break; }
+        }
+    }
+    const bool end_cycle = end && (!s_cycle_needs_replacer || !own.deck_has_cycle_draw_replacement || replacer_live);
+    const bool cycle_window = end_cycle || (c.window == Window::AfterCast && ReplacerThreatened(c, gone));
     std::vector<std::string> names;
     auto first_of = [&names](const std::string& n)
     {
