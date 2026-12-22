@@ -59,12 +59,13 @@ as simply "mana made" is insufficient.
 
 No source audit here proves the guarded condition exact over all admitted
 combinations. The life/energy-only guard has a demonstrated residual failure: Forest #1,
-Arcum's Astrolabe #2, Forest #3 pay `{1}` by tapping #1 then #2. Astrolabe's
+Arcum's Astrolabe #2, Forest #3, Wild Growth attached to #1 pay `{1}` by tapping #1 then #2. Astrolabe's
 net contribution is zero. OFF releases #2; ON skips, leaving it tapped. Only OFF
 can then feed Astrolabe with Forest #3 to pay `{U}` that same phase. The three-arm
-OFF/ON/DIAG test passes 43 assertions and DIAG reports one better eligible payment.
+OFF/ON/DIAG test passes 58 assertions and DIAG reports one better eligible payment.
 This directly violates the strictly-positive-contribution premise above, with
-identical life and energy. Planned repair: retain refinement if any source class
+identical life and energy. One green remains floating in both payments, satisfying
+the automatic refinement caller's two-taps-plus-surplus trigger. Planned repair: retain refinement if any source class
 has `max_net <= 0`. The protected PGO build finishes before editing its source.
 
 The quick 128-game DIAG found zero better payments among 67,633 retained eligible

@@ -66,21 +66,23 @@ manifest, report and outputs: `build/scratch/notrade-resource-guard-20261222/qui
 
 ## Constructed same-phase converter consequence (03:57 UTC)
 
-Board: Forest #1, Arcum's Astrolabe #2, Forest #3, no life or energy spent.
+Board: Forest #1 enchanted by Wild Growth, Arcum's Astrolabe #2, Forest #3,
+no life or energy spent.
 A legal `{1}` payment taps #1 for green, feeds Astrolabe's `{1}` activation,
-then spends its blue output. Astrolabe adds zero net mana. OFF refines this to
+then spends its blue output, leaving one green floating. Astrolabe adds zero net
+mana. The two newly tapped sources and new surplus satisfy the current automatic
+refinement trigger; this is within that caller's domain. OFF refines this to
 Forest #1 alone, leaving Astrolabe untapped. The life/energy-guarded ON condition
 skips at ceiling equality and leaves Astrolabe tapped. A second actual
 `TapForCostDirect(..., {U}, false)` payment that same phase succeeds only OFF:
-Forest #3 feeds the released Astrolabe. This is a constructed legal payment
+The retained green or Forest #3 feeds the released Astrolabe. This is a constructed legal payment
 sequence, not a measured searched-game win-turn regression.
 
-Three modes OFF/ON/DIAG pass **1 case / 43 assertions** against intermediate
+Three modes OFF/ON/DIAG pass **1 case / 58 assertions** against intermediate
 source `014c3e52826911ec57e9702236d524034e858e15`; DIAG reports eligible=2,
-found=1, resource-veto=0. Evidence: `zero-net-diag-test.log` under
+found=1, resource-veto=0. Evidence: `zero-net-surplus-test.log` under
 `build/scratch/notrade-resource-guard-20261222`. Preserved executable
-`mtg-regression-test.life-energy-guard`, SHA256
-`bb61c59576c65a6112f7233a28b19504d77cdb1be01a62b5bc69d1f2ec0b2d4f`;
+`mtg-regression-test.zero-net-surplus` (hash recorded alongside the binary);
 test case `pay refine: zero-net conversion must stay untapped for the next colored payment`.
 
 The equality proof needs every source to contribute strictly positive net mana.

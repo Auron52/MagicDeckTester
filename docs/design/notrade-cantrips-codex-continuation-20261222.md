@@ -1,6 +1,6 @@
 # No-trade handoff and Cantrips continuation
 
-Updated 2026-12-22 03:57 UTC. Active owner: Codex `/root`.
+Updated 2026-12-22 04:02 UTC. Active owner: Codex `/root`.
 Objective: pull; complete `notrade-bound-handoff-20261222-claude.md`; then
 analyze Cantrips through full convergence. The original no-trade measurement is complete; repair assessment and Cantrips
 implementation remain active. Continue the work, not just a summary.
@@ -38,7 +38,7 @@ K17 worktree. Early reference scan found250 trees all remotely protected; final
 
 ## Pull and git state
 
-Primary branch: `wip/notrade-cantrips-20261222`; last pushed commit b19de0eea.
+Primary branch: `wip/notrade-cantrips-20261222`; last pushed commit 69031f673.
 Initial `git pull --rebase` fetched shared `origin/phase-1-2-deck-analyzer`
 da5dd90a0, then hit an old doc conflict. Quit rebase, restore only that conflicted
 doc from fetched HEAD, and start this WIP. Original branch
@@ -82,9 +82,10 @@ Cantrips cherry-pick until this protected PGO build finishes.
 
 NEW executed residual failure: zero-net converter Astrolabe stays tapped ON
 but is released OFF, enabling a second `{U}` payment that phase. No life/energy
-spent. OFF/ON/DIAG proof PASS 1 case / 43 assertions, DIAG eligible=2/found=1.
-Logs OUT2/zero-net-diag-test.log; intermediate unit executable preserved at
-OUT2/mtg-regression-test.life-energy-guard, SHA256 in results. New proof is
+spent. OFF/ON/DIAG proof PASS 1 case / 58 assertions, DIAG eligible=2/found=1.
+Stronger fixture includes Wild Growth on Forest #1: one green surplus remains,
+meeting PayRefineAfter's automatic two-taps-plus-surplus trigger. Logs
+OUT2/zero-net-surplus-test.log; preserved OUT2/mtg-regression-test.zero-net-surplus. New proof is
 root-owned test/unit/test_mana_oracle.cpp. Protected PGO is in training at 03:57.
 
 NEXT on build completion: add prerequisite all source classes max_net>0; retain

@@ -1736,8 +1736,10 @@ TEST_CASE("pay refine: zero-net conversion must stay untapped for the next color
         INFO("life/energy-guarded no-trade mode (OFF/ON/DIAG) = ", bound);
         heurarm::t_arm[heurarm::PAY_REFINE_NOTRADE_BOUND] = static_cast<std::int8_t>(bound == 1);
         heurarm::t_arm[heurarm::PAY_REFINE_NOTRADE_BOUND_DIAG] = static_cast<std::int8_t>(bound == 2);
-        GameState pre = Board({ "Forest", "Arcum's Astrolabe", "Forest" });
+        GameState pre = Board({ "Forest", "Arcum's Astrolabe", "Forest", "Wild Growth" });
         pre.deck_has_mana_untapper = true;
+        pre.deck_has_land_aura = true;
+        pre.battlefield[3].aura_attached_to = 1;
         const ManaCost first_bill = Cost(1);
         GameState paid = pre;
         TurnSolver::PreTap tap;
@@ -1746,7 +1748,13 @@ TEST_CASE("pay refine: zero-net conversion must stay untapped for the next color
         tap.name = "Arcum's Astrolabe"; tap.num = 2; tap.color = static_cast<int>(Color::Blue);
         REQUIRE(ApplyEnginePreTap(paid, tap).empty());
         REQUIRE(PayCostFromFloat(paid, first_bill));
-        REQUIRE(paid.floating_mana.Total() == 0);
+        REQUIRE(paid.floating_mana.Total() == 1);
+        REQUIRE(paid.floating_mana.green == 1);
+        // Two newly tapped sources and new surplus meet PayRefineAfter's
+        // automatic trigger; this is not outside its current calling domain.
+        REQUIRE(paid.battlefield[0].tapped);
+        REQUIRE(paid.battlefield[1].tapped);
+        REQUIRE(paid.floating_mana.Total() > pre.floating_mana.Total());
         REQUIRE(paid.players[0].life == pre.players[0].life);
         REQUIRE(paid.players[0].energy_counters == pre.players[0].energy_counters);
         manaoracle::ClearRefineMemoPerGame();
@@ -1761,7 +1769,7 @@ TEST_CASE("pay refine: zero-net conversion must stay untapped for the next color
             REQUIRE(PayCostFromFloat(paid, first_bill));
         }
         CHECK(paid.battlefield[1].tapped == (bound == 1));
-        // No turn boundary: the other Forest feeds an untapped Astrolabe to pay
+        // No turn boundary: green float or the other Forest feeds Astrolabe to pay
         // {U}. The conversion adds zero net mana, but preserving it matters.
         CHECK(TapForCostDirect(paid, Cost(0, 0, 1), false) == (bound != 1));
     }

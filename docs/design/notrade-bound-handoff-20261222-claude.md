@@ -7,7 +7,8 @@ Executed Aether Hub + Wild Growth test: lost energy prevents a later `{U}`.
 The life/energy-cost guard repairs that example. A second executed case survives
 that guard: Forest + Astrolabe pays `{1}`; ON keeps the zero-net converter tapped,
 while OFF releases it and pays a subsequent `{U}` from another Forest that phase.
-Three-arm proof: 43 assertions pass; DIAG finds the skipped improvement.
+With Wild Growth on the Forest, both payments leave one green floating and meet
+the automatic refinement trigger. Three-arm proof: 58 assertions pass; DIAG finds the skipped improvement.
 Planned repair: retain refinement for any source class with `max_net <= 0` too.
 Finish the protected intermediate PGO build before editing source, then validate
 and measure the combined repair. The 128-game census missed this constructed
