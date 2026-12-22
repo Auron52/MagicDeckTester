@@ -212,3 +212,5 @@ Exact scenario ranking is an expensive offline bound on those same complete phas
 ## Decision gate
 
 The user chooses native upgraded or A's core **after** the one-applier adoption review and the measured comparison. A candidate must pay legally, preserve hard current-line demands, improve meaningful breakpoint leftovers at acceptable cost, and reduce implementation churn. The oracle remains an independent checker whichever payer wins. No shared default, GT acceptance, or shared-branch landing follows automatically from this study.
+
+An initial default-off `PRICED_LINE` arm adds the recorded line's remaining flat cost as a hard reserve to the preliminary priced bill query. Its first three-game screen preserves live digests and passes the full unit gate, but the aggregate reserve falsely refuses two paid lines whose later actions make mana. This identifies the next implementation requirement: represent the current and remaining actions in their actual order, rather than one late lumped bill. Details and receipts: `logs/one-payer-study/l2-hard-line-screen-report.md`.

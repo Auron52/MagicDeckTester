@@ -36,6 +36,11 @@ std::optional<manaoracle::PayOption> ObserveA0Bill(const postapply::PayRec& paym
 std::optional<manaoracle::PayOption> ObservePricedBill(const postapply::PayRec& payment,
     std::uint64_t phase_id, int breakpoint, int site, int seen_before,
     const char* source, const char* job, int game_index);
+// Same visible-information prices, with the rest of the recorded current line
+// imposed as a hard same-window reserve. Still copy-only and default off.
+std::optional<manaoracle::PayOption> ObservePricedLine(const postapply::PayRec& payment,
+    std::uint64_t phase_id, int breakpoint, int site, int seen_before,
+    const char* source, const char* job, int game_index);
 struct ContinuationScore
 {
     int enumerated = 0, checked = 0, legal = 0, lethal = 0, best_eval = -1, thrown = 0;

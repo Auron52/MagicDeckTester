@@ -1,0 +1,31 @@
+{
+  "jobs": [
+    {
+      "name": "elves_l2root_s1569001",
+      "deck": "decks/Elves/Elves.cod",
+      "profile": "decks/Elves/Elves.profile.json",
+      "games": 1,
+      "seed": 1569004,
+      "game_index": 3,
+      "budget_ms": 20
+    },
+    {
+      "name": "niv_l2root_s1569001",
+      "deck": "decks/NivMizzetCombo/NivMizzetCombo.cod",
+      "profile": "decks/NivMizzetCombo/NivMizzetCombo.profile.json",
+      "games": 1,
+      "seed": 1569033,
+      "game_index": 32,
+      "budget_ms": 20
+    },
+    {
+      "name": "hinata_l2root_s1569001",
+      "deck": "decks/Hinata/Hinata.cod",
+      "profile": "decks/Hinata/Hinata.profile.json",
+      "games": 1,
+      "seed": 1569027,
+      "game_index": 26,
+      "budget_ms": 30
+    }
+  ]
+}

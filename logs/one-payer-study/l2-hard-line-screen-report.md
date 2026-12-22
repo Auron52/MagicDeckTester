@@ -1,0 +1,11 @@
+# Aggregate current-line reserve screen (2026-12-22)
+
+This default-off `PRICED_LINE` study arm starts with the preliminary `PRICED_BILL` source prices. When the recorded flat line total safely contains the current bill, it subtracts the bill and gives the remainder to A as a hard same-window reserve. It observes copied payments only; live play still uses the native payer. `PRICED_BILL` remains in the study for comparison.
+
+The focused unit fixture paid `{1}` from Mountain and left Forest for the line's later `{G}`. The full Release unit suite passed **5,345 cases / 3,887,653 assertions**. A three-game screen used Elves gi3, Niv gi32, and Hinata gi26 from the fixed corpus, frontier limit 16 and continuation cap 64. Its study-on and study-off win files match byte for byte for all three games; the digests are `d17c01ffc5beb164`, `d03ebd8457f85d78`, and `975acc4ce97c4110` respectively.
+
+Eight first-breakpoint bills were observed. Three carried a nonzero flat remainder. Elves gi3 phase 7 has current `{G}{G}` and remaining `{4}{G}{G}{G}`; Hinata gi26 phase 13 has current `{1}{R}{R}{R}` and remaining `{6}{R}{R}{R}`. The aggregate reserve returns `Unpayable` in both cases although native paid the complete line. Their remaining actions create or release mana in sequence, which a late lumped reserve cannot represent. Hinata gi26 phase 15 has a remaining `{2}{U}` and returns payable with the already floating mana. All other sampled first bills have no safely subtractable remainder and the new arm matches `PRICED_BILL`. The sampled strict scenario scores add no distinct payer result.
+
+**Decision from this screen:** a flat reserve is a valid local fixture but is not a sufficient current-line contract. The next experiment should carry the ordered remaining actions into a resource-time query, including the current action's mana effect, and then engine-check the first payment and copied continuation. An `Unpayable` from this aggregate probe is a model limitation, not evidence that the live line is illegal. No payer or one-applier adoption follows from this screen.
+
+The exact input, compressed study receipt, and batch log are `l2-hard-line-screen.json`, `l2-hard-line-screen.tsv.gz`, and `l2-hard-line-screen.log`. Run `python3 scripts/one_payer_frontier_score.py logs/one-payer-study/l2-hard-line-screen.tsv.gz` to reproduce its scenario rows.

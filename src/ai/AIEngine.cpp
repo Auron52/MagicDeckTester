@@ -5669,6 +5669,15 @@ try
                             "PRICED_BILL", event.payment, event.breakpoint, event.site, event.seen,
                             std::move(*priced_option)});
                     }
+                    auto line_option = manasolve::study::ObservePricedLine(r, payer_study_phase_id,
+                        static_cast<int>(event.breakpoint), event.site, event.seen,
+                        src, escstats::t_job, escstats::t_gi);
+                    if (line_option)
+                    {
+                        payer_study_alternatives.push_back(PayerStudyAlternative{
+                            "PRICED_LINE", event.payment, event.breakpoint, event.site, event.seen,
+                            std::move(*line_option)});
+                    }
                     std::vector<std::string> unmodeled;
                     int distinct = 0;
                     int replayed = 0;

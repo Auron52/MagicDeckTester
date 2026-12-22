@@ -157,6 +157,28 @@ TEST_CASE("one-payer study: visible green demand preserves a dual land over Moun
     CHECK(Open(after, "Mountain") == 0);
 }
 
+TEST_CASE("one-payer study: priced current bill preserves the recorded line's green pip")
+{
+    EnsureCards();
+    const GameState s = Board({"Forest", "Mountain"}, {});
+    postapply::PayRec payment;
+    payment.pre = s;
+    payment.post = s; // an unchanged marker makes a legal payment return as an option
+    payment.cost.generic = 1;
+    payment.line_owed.generic = 1;
+    payment.line_owed.green = 1;
+    const auto line = manasolve::study::ObservePricedLine(payment, 0, 0, 0, 0,
+                                                         "test", "hard-line", 0);
+    REQUIRE(line.has_value());
+    GameState after = s;
+    REQUIRE(manaoracle::ReplayPaymentOption(after, *line, payment.cost, false));
+    CHECK(Open(after, "Forest") == 1);
+    CHECK(Open(after, "Mountain") == 0);
+    ManaCost green;
+    green.green = 1;
+    CHECK(TapForCostDirect(after, green, false));
+}
+
 TEST_CASE("one-payer study: a same-window Counterspell hold keeps both Islands open")
 {
     EnsureCards();

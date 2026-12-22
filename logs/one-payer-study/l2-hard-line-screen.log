@@ -1,0 +1,24 @@
+box_lane: 21:28 running on 2 slot(s), MTG_RSS_CAP_GB=12: ./build/Release/mtg --batch /workspaces/MagicDeckTester/build/scratch/one-payer-study/hard-line-screen.json --threads 2 --game-log-dir /workspaces/MagicDeckTester/build/scratch/one-payer-study/hard-line-screen-wins
+[heuristic-defaults] /workspaces/MagicDeckTester/.claude/worktrees/one-payer-study/src/ai/data/heuristic_defaults.env: MTG_STUFFY_ESCAPE_SCRY_LAST=1 MTG_CG_ORCHARD_HOLD_EVAL=1 MTG_HINATA_SOULFIRE_ORCHARD_PREP=1
+[flags] WARNING: MTG_LANE_SLOTS is set but is not a flag this binary reads -- a typo or a deleted flag? It will have NO effect (`mtg --list-flags` prints the known set).
+=== BATCH (streaming per-job results as each job finishes) ===
+[play] elves_l2root_s1569001 depth=6 budget=20ms source=value_play(depth)+cli(budget) provider=Elves
+[play] niv_l2root_s1569001 depth=5 budget=20ms source=default(depth)+cli(budget) provider=NivMizzetCombo
+[play] hinata_l2root_s1569001 depth=5 budget=30ms source=value_play(depth)+cli(budget) provider=Hinata
+[batch] workers=2 (hw_concurrency=32, affinity=32, requested=2)
+[batch] mem: total=48171MB budget=24085MB workers=32 -> tt_cap=2745173/table fsl_pool=6434MB fsl_cap=2000000 plan_cache=3200MB rss_cap=12.00G (MTG_MEM_BUDGET_MB / MTG_RSS_CAP_GB; each pool's own env var overrides)
+elves_l2root_s1569001: played=1 avg=4.0000 digest=d17c01ffc5beb164 ms=8 units=169 cpu=8
+niv_l2root_s1569001: played=1 avg=4.0000 digest=d03ebd8457f85d78 ms=264 units=5782 cpu=265
+hinata_l2root_s1569001: played=1 avg=8.0000 digest=975acc4ce97c4110 ms=4172 units=52139 cpu=4174
+[batch] heartbeat: 0/2 workers busy (0%)  rss=0.1G fsl=0M/0M(of 6434M) plan=0M/20M(of 3200M)  -> logs/batch/heartbeat.txt
+=== BATCH done (3 jobs, 3 games) ===
+[inwin-cache] win_hits=0 nowin_hits=22 win_stores=2 nowin_stores=69 widened=5 full_refusals=0
+[game-line-cache] win_hits=6 nowin_hits=107 stores=80 full_refusals=0 leafless_reads=2
+[id-hint-game] lookups=24 cur_hits=15 prev_hits=0
+[rollout-game-cache] lookups=652 hits=231 win_hits=14 stores=1289 full_refusals=0
+[enum-memo] hits=58 misses=2403 clears=0
+[solve-memo] hits=5796 misses=19799 clears=0
+[m2-search-memo] hits=2260 misses=5770 clears=0
+[leaf-eval] published=14371 ties=7859 flips=805 life-equal-ties=4491
+[pb-lazy-cands] lazy_lists=913 clones_not_materialised=8447 materialised_on_demand=0 | verify lists=0 entries=0 MISMATCH=0
+[pb-lazy-cands] bp-cache lazy_lists=608 entries_not_materialised=5760 m2-memo lazy_lists=0 | bp verify lists=0 entries=0 MISMATCH=0
