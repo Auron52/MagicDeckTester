@@ -1,0 +1,24 @@
+{
+  "historical_receipt_sha256": "8596d04a409d1a6fde3a4ddffe9f1f74442b631abe630c84e8150a1d88710569",
+  "classification": "REAL_RANKING_FAILURES_PLUS_TWO_UNRELATED_FIXTURE_API_ERRORS",
+  "finding": "Actual rank/parity failures reproduce native scheduled-spawn forecast refusal. The paid sixth-turn MM test fatals first at pattern0/pruneOFF because AdvanceToFirstMain gives PreCombatMain but author called CastMainSpell(...false). This is a test-only phase-argument error, not an engine MM/payment failure; historical negative log stays unchanged. Rerun correctedtest against unchangedruntime before source repair. A second author fixture incorrectly expected raw PutBackCandidates to be provider-pruned to one; the shared raw API correctly returns all six ordered two-of-three choices. Correct test asserts raw six and executes rank0 default; owned resolver narrowing remains separate. Historical first negative includes 256 funding-matrix assertions plus the first cold-spawn ranking failure, and two unrelated REQUIRE failures.",
+  "partial_parameter_coverage": true,
+  "all_checks_passed": false,
+  "counts_by_case": [
+    {
+      "case": "paid_sleight",
+      "check_failures": 0,
+      "fatal_fixture_errors": 1
+    },
+    {
+      "case": "funding_parity",
+      "check_failures": 256,
+      "fatal_fixture_errors": 0
+    },
+    {
+      "case": "spawn_metadata",
+      "check_failures": 1,
+      "fatal_fixture_errors": 1
+    }
+  ]
+}

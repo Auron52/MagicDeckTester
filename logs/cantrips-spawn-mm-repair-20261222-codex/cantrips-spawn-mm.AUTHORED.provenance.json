@@ -1,0 +1,64 @@
+{
+  "status": "UNAPPLIED_UNCOMPILED_UNRUN",
+  "owner": "/root/cantrips_spawn_mm_author",
+  "backup": "/root (acknowledged active 23:25 UTC)",
+  "frozen_base": {
+    "head": "a15a2a47195ebfee3fa34145f829f37effd6c02f",
+    "src_tree": "a162c1aa0a2f2d8edf6648788d455ce7c68fee43",
+    "test_tree": "18ce84988f058b69ccd223b61e361485b97d1d11"
+  },
+  "base_files": {
+    "src/ai/DecisionProviders.cpp": "276a2468017f6e3853cc3f8c67413e03c0857197e8b80bbaf0ae91aba4b0da7e",
+    "test/unit/test_cantrips.cpp": "c34b0b47c0f56dd6962904289a9d8bccf9cfee44332cb9fb45fb22c07488b5e1"
+  },
+  "patch_sha256": "1924d5f627824aabd6caea6d26cb9448e60a11995465fa1af04f5011667e2a04",
+  "static_finding": "Executor and rollout spawn constructors leave Permanent::def_absent false; LookupCached warms Card::m_def only. Existing future_mm_payable rejects these foreign nonlands. This is a static counterexample candidate, not a demonstrated runtime failure.",
+  "test_cases": [
+    {
+      "name": "Cantrips buckets: paid Sleight retains next-turn Manamorphose only after current mana is exhausted",
+      "authored_parameter_rows": 96,
+      "coverage": "2 controllers x 2 heads x 2 spawn patterns (0,5) x 3 existing native third lands (Steam Vents, Cascade Bluffs, Izzet Boilerworks) x 2 prune modes x 2 remaining-blue states. Paid Sleight selection menus, replay digest, immediate Opt lethal, real sixth-turn boundary and paid/resolved MM."
+    },
+    {
+      "name": "Cantrips buckets: future Manamorphose respects native hybrid funding and current fuel",
+      "authored_parameter_rows": 480,
+      "coverage": "2 controllers x 2 heads x all 10 actual schedules x 12 funding/current-resource variants. Spawn/no-spawn ranking parity, native red/hybrid funding, current floating/untapped mana, absent/animated/skip-untap sources, opponent basic unchanged. Includes tapped and untapped opposing Mountains that cannot supply the missing native hybrid colour."
+    },
+    {
+      "name": "Cantrips buckets: passive spawn allowance rejects changed objects and survives definition cache warming",
+      "authored_parameter_rows": 144,
+      "coverage": "2 controllers x 2 heads x 2 cache states (genuine cold constructor / verified warm missing-definition) x 18 spawn mutations (including unchanged). Look ranking plus actual PutBackCandidates and ResolvePutBackFromHand with one physical retained slot. Includes real and unknown foreign creatures outside the scheduled-ID band."
+    }
+  ],
+  "parameter_rows_total": 720,
+  "limitations": [
+    "No build, simulation, unit execution, regression or runtime failure evidence; explicitly UNCOMPILED/UNRUN.",
+    "Resource fixtures are explicitly constructed checkpoints with actual executor-generated spawn copies. They do not claim native opening/land-play history.",
+    "Paid fixture uses actual Sleight resolution menu/replay and sixth-turn payment, but only patterns 0/5; all ten schedules are covered by the direct funding matrix.",
+    "Forecast refuses unmatched/skipped schedule histories rather than reconstructing prior suppressed spawns.",
+    "No priority-context/response-prune change, generic engine helper, own-mana allocation change, lethal override, or user floor change.",
+    "New scratch artifacts only; git-tracked ledger/source integration remains ROOT responsibility under explicit artifact-only delegation."
+  ],
+  "checks": [
+    {
+      "check": "git apply --check against frozen private source/test trees",
+      "result": "PASS (exit 0, repeated after final patch adjustment)"
+    },
+    {
+      "check": "Private working file Git blob hashes equal HEAD blobs",
+      "result": "PASS",
+      "blobs": {
+        "src/ai/DecisionProviders.cpp": "36b54d3456c49d014ac4b0a54202b8e3b120c9d9",
+        "test/unit/test_cantrips.cpp": "13b1dfc3270f5810b9e258ca808439a2569d937c"
+      }
+    },
+    {
+      "check": "git apply --numstat",
+      "result": "38 additions / 1 deletion in DecisionProviders.cpp; 123 additions / 11 deletions in test_cantrips.cpp"
+    },
+    {
+      "check": "Static API review of ScriptedPutBack, PutBackCandidates, AddKeyword, UntapStep seam, mana pool Total, game setup, and source/test tree freeze",
+      "result": "PASS; no compilation is implied"
+    }
+  ]
+}
