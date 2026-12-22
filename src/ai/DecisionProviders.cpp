@@ -89637,10 +89637,12 @@ Plan Retain(const GameState& s, const std::vector<Card>& cards, int capacity,
     }
     // Exact current-board affordability (scratch payment backtracker), not the
     // optimistic flexible-colour pool and not a claim that a rebate is upfront.
+    int free_probes = std::max(0,(player.life-1)/2);
+    for (const Card& c : fixed)
+    { if (PutBackEligible(c) && c.m_name == "Gitaxian Probe") { free_probes = std::max(0,free_probes-1); } }
     std::vector<std::pair<std::size_t,bool>> paid;
     auto affordable = [&](const Card& c)
     {
-        if (c.m_name == "Gitaxian Probe" && player.life > 2) { return true; }
         for (const auto& x : paid) { if (x.first == c.m_name_hash) { return x.second; } }
         const auto* d = Def(c);
         const bool yes = d && LineBillPayableFor(s,EffectiveSpellCost(*d,s),false);
@@ -89658,7 +89660,10 @@ Plan Retain(const GameState& s, const std::vector<Card>& cards, int capacity,
             return (bolts >= 2 ? 75 : 45) + (now ? 0 : -25);
         }
         if (c.m_name == "Gitaxian Probe")
-        { return player.life > 2 ? 110 : (affordable(c) ? 65 : 25); }
+        {
+            if (free_probes > 0) { --free_probes; return 110; }
+            return affordable(c) ? 65 : 25;
+        }
         if (c.m_name == "Manamorphose") { return affordable(c) ? 105 : 30; }
         if (c.m_name == "Brainstorm") { return 90; }
         if (c.m_name == "Ponder") { return 85; }

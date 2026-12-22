@@ -1338,6 +1338,15 @@ TEST_CASE("Cantrips buckets: free cantrips require upfront payment and Probe lif
     auto s = CBOnline(); for (auto& q : s.battlefield) { q.tapped = true; }
     CBHand(s,{"Manamorphose","Brainstorm","Ponder","Preordain"}); CBPut(s);
     CHECK(CBCount(s,"Manamorphose") == 0);
+    for (int life : {3,5})
+    {
+        auto probes = CBOnline(); probes.players[0].life = life;
+        for (auto& q : probes.battlefield) { q.tapped = true; }
+        CBHand(probes,{"Gitaxian Probe","Gitaxian Probe","Brainstorm","Ponder"});
+        CBPut(probes);
+        CHECK(CBCount(probes,"Gitaxian Probe") == (life == 3 ? 1 : 2));
+        CHECK(CBCount(probes,"Brainstorm") == (life == 3 ? 1 : 0));
+    }
     CHECK(heurarm::SlotOf("MTG_CANTRIPS_BUCKETS") == heurarm::CANTRIPS_BUCKETS);
     CHECK(heurarm::SlotOf("MTG_CANTRIPS_CANTRIP_PRUNE") == heurarm::CANTRIPS_CANTRIP_PRUNE);
 }
