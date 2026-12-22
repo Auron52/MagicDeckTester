@@ -17,7 +17,7 @@
 // decision, and an empty prefix never silently supplies a default pass.
 struct UpkeepResponseChoice
 {
-    enum class Kind { Pass, Spell, Activation, Mana, MiracleAccept, MiracleDecline, LandSearch, TutorResolve, AttackTrigger, RingResolve, SpellResolve };
+    enum class Kind { Pass, Spell, Activation, Mana, MiracleAccept, MiracleDecline, LandSearch, TutorResolve, AttackTrigger, RingResolve, SpellResolve, Count };
     Kind kind = Kind::Pass;
     int menu_rank = -1; // exact ordinal in the deterministic current menu
     Action action;
@@ -157,7 +157,13 @@ inline std::vector<UpkeepResponseChoice> CollectUpkeepResponses(const GameState&
             if (pp.put_back_from_hand > 0)
             {
                 const auto preview=PreviewOwnedDraw(state,top->controller_index,SpellDrawCount(state,pp));
-                width = PutBackCandidateCount(preview,preview.players[top->controller_index].hand,pp.put_back_from_hand);
+                // The owned host consumes the SAME provider prune as the legacy
+                // axis. A receipt still gets its own whole-plan searched trial;
+                // only a provider-declared singleton has one resolution pin.
+                width = top->controller_index == state.active_player_index
+                    && !HumanPlayActive() && !DecisionUnpruned()
+                    && ResolveProvider(preview).PutBackSingleCandidate(preview) ? 1
+                    : PutBackCandidateCount(preview,preview.players[top->controller_index].hand,pp.put_back_from_hand);
             }
             else if (pp.dig_take > 0)
             { width = LookTakeCandidateCount(state,top->controller_index,pp); }
@@ -312,6 +318,7 @@ inline UpkeepResponseResult ApplyUpkeepResponseStep(GameState& state, GameEngine
     bool ok = false;
     switch (choice.kind)
     {
+        case Kind::Count: return UpkeepResponseResult::Invalid; // cardinality sentinel is never a response
         case Kind::AttackTrigger:
             if (choice.waiting_trigger_index < 0
                 || static_cast<std::size_t>(choice.waiting_trigger_index) >= state.waiting_declared_attack_triggers.size()

@@ -441,7 +441,10 @@ HumanCommitPreview PrepareHumanCommit(const GameState& state, const TurnSolver::
                 else
                 {
                     pv.priority_pending = true;
-                    if (pending.requested_suffix)
+                    // Only an authored whole sequence promises its complete suffix.
+                    // An unpinned proposal commits its first payable cast, then the
+                    // real priority boundary discards the forecast and re-prompts.
+                    if (pending.requested_suffix && pv.sequence)
                     {
                         const std::string reason = "priority is required before the remaining queued steps; commit the prefix first";
                         if (fails) { fails->push_back(reason); }
@@ -2191,24 +2194,38 @@ int AIEngine::BlindChooseDrawSpell(const GameState& state, const StackEntry& ent
     // Keep the provider's single-choice restriction when the blind chooser sees the real reveal.
     // Otherwise resolution can execute an option the searched plan deliberately removed.
     const DecisionProvider& provider = ResolveProvider(state);
-    if (pb ? provider.PutBackSingleCandidate(state) : provider.ReorderSingleCandidate(state)) { return -1; }
+    if (pb && provider.PutBackSingleCandidate(state)) { return -1; }
     // ONE blind sample for every candidate (common random numbers: the keyed refill keeps the unknown cards'
     // relative order, so candidates differ by what they place, not by sample noise).
     const std::uint64_t key = blindsearch::Key(state, pb ? 0xB7ull : 0xB9ull, true);
     int count = -1;
     if (!pb)
     {
-        // Ponder: the candidate list over the real look (what the player sees when he chooses).
-        const Player& ap = state.ActivePlayer();
-        const int look = std::min(def.params.cast_reorder, static_cast<int>(ap.library.size()));
+        // Match ResolveDrawSpell's controller, relative target and explicit target
+        // before asking the provider for the menu the real resolution will index.
+        int who = entry.controller_index;
+        if (def.params.cast_reorder_target_player)
+        {
+            who = entry.player_target != 0 ? 1 - who : who;
+            for (const Target& target : entry.targets)
+            { if (target.type == Target::Type::Player) { who = target.player_index; break; } }
+        }
+        struct ReorderScope
+        {
+            bool owner = g_look_target_opponent;
+            int draw = g_reorder_draw_after;
+            ReorderScope(bool opponent, int draw_after)
+            { g_look_target_opponent = opponent; g_reorder_draw_after = draw_after; }
+            ~ReorderScope() { g_look_target_opponent = owner; g_reorder_draw_after = draw; }
+        } scope(who != state.active_player_index,def.params.draw);
+        if (provider.ReorderSingleCandidate(state)) { return -1; }
+        const Library& library = state.players[who].library;
+        const int look = std::min(def.params.cast_reorder, static_cast<int>(library.size()));
         if (look <= 0) { return -1; }
         std::vector<Card> looked;
-        for (int i = 0; i < look; ++i) { looked.push_back(ap.library.RawAt(static_cast<std::size_t>(i))); }
-        const int saved_da = g_reorder_draw_after;
-        g_reorder_draw_after = def.params.draw;
+        for (int i = 0; i < look; ++i) { looked.push_back(library.RawAt(static_cast<std::size_t>(i))); }
         count = static_cast<int>(TopDispositionCandidates(state, looked, LookKind::Reorder,
                                                           entry.ponder_keep.value_or(-1)).size());
-        g_reorder_draw_after = saved_da;
         if (count <= 1) { return -1; }
     }
     // The value of candidate r: resolve the spell on a copy with r pinned (the real draw / look -- the player
@@ -4936,7 +4953,9 @@ try
                         ? "The queued line needs priority before its remaining steps; nothing of this segment was applied. Commit the prefix first."
                         : "\xE2\x9A\xA0 your order cannot pay for its spells, so NOTHING of this "
                           "segment was applied -- queue it in an order that pays");
-                    chosen = TurnSolver::Plan{};
+                    // A default Plan is an unsearched plan: ApplyPlan would
+                    // greedily play a land. Rejection must execute no actions.
+                    continue;
                 }
             }
             // HUMAN-PLAY AURA-SWAP DEFERRAL -- REPLAY ONLY (HumanCombatSwapOn: set only by
@@ -11165,6 +11184,23 @@ catch (const HumanMainPriorityBoundary& pending)
 {
     m_committed_line.clear();
     if (SelfHasLost(state) || OpponentHasLost(state)) { return false; }
+    if (pending.cast && !CastMainSpell(state,*pending.cast,is_pre_combat_main))
+    {
+        // The human menu contains optimistic proposals, not certified casts.
+        // The real payer may reject one (a lone Cascade Bluffs cannot pay {R}).
+        // Nothing was announced, so report the dropped step and return control
+        // in this main phase without opening a response window for a phantom spell.
+        const std::string name = pending.cast->card_name.str();
+        const std::string reason = "the selected spell could not be announced from the current state";
+        if (g_play_dropped_cast_sink) { PlayReportDrop(name,reason); }
+        EmitPlayEvent(state.turn_number,"step_dropped",name + ": " + reason + " -- that step was NOT applied");
+        if (pending.requested_suffix)
+        {
+            EmitPlayEvent(state.turn_number,"cast_order",
+                "The remaining queued steps were not applied; queue them again from the current state.");
+        }
+        return TakeTurn(state,is_pre_combat_main,resolve_stack);
+    }
     if (pending.requested_suffix)
     {
         // A real subdecision can expose a priority boundary absent from the
@@ -11173,8 +11209,6 @@ catch (const HumanMainPriorityBoundary& pending)
         EmitPlayEvent(state.turn_number,"cast_order",
             "The remaining queued steps are paused for priority; queue them again from the resulting state.");
     }
-    if (pending.cast && !CastMainSpell(state,*pending.cast,is_pre_combat_main))
-    { throw std::logic_error("unavailable human main cast at priority boundary"); }
     if (SelfHasLost(state) || OpponentHasLost(state)) { return false; }
     GameEngine game(*this); game.SetLogger(m_logger);
     game.CheckPriorityStateBasedActions(state);

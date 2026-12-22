@@ -465,12 +465,23 @@ public:
     virtual CertStance Certificate() const = 0;
 };
 
-// Cantrip chains with instant/sorcery cast payoffs. Neutral until deck-specific
-// policies have measured evidence; shared Burn or tribal restrictions do not apply.
+// Cantrip chains with instant/sorcery cast payoffs. The bucket prototype is
+// UNADOPTED: provider policy only, with independent pooled A/B restoration.
 class CantripsProvider : public DeckProvider
 {
 public:
     const char* Name() const override { return "Cantrips"; }
+    std::vector<int> CleanupDiscardCandidates(const GameState&, const std::vector<std::string>*) const override;
+    std::vector<int> CleanupDiscardShedOrder(const GameState&, const std::vector<std::string>*) const override;
+    bool CleanupDiscardShedStable() const override;
+    std::vector<int> PutBackRanking(const GameState&, int) const override;
+    bool PutBackRankingPerCard(const GameState&) const override;
+    bool PutBackSingleCandidate(const GameState&) const override;
+    std::vector<int> LookTakeRanking(const GameState&, const std::vector<Card>&) const override;
+    int LookTakeSearchCap(const GameState&) const override;
+    bool ReorderKeepShuffleOnly(const GameState&) const override;
+    bool ScryKeptOrder(const GameState&, const std::vector<Card>&, std::vector<int>&) const override;
+    TopDisposition TopDispositionPick(const GameState&, const std::vector<Card>&, LookKind, int) const override;
     CertStance Certificate() const override
     { return {CertState::NotAssessed,
         "Cast damage, token production, mana bursts and Ring combat require a reachable-state bound."}; }
