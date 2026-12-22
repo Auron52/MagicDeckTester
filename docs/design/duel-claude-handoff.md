@@ -1806,3 +1806,13 @@ The frozen census reached **279/280** verified jobs; only
 18/20 Burn wins; the cross-audit records Cyclone's lone reverse-seat win and
 its Ulamog/Emrakul extra-turn path. The frozen census still does not prove
 readiness of the newer integrated tip.
+
+## CODEX fixed-seed review shortlist (2026-12-22 ~18:45 UTC)
+
+`docs/design/duel-stage4-review-shortlist.md` now records one replay candidate
+from each of the twenty ordered seats. Every job ID, game index and A/B seed
+was checked against the frozen 280-job manifest, and all twenty frozen traces
+exist. Root commit **fda940242** is pushed to the backup branch. The shortlist
+is for **final-tip integrated replays**; it is not yet a set of stage-4 viewer
+references. Newer Vial, burn, Deluge and suspend behavior may change those
+games. The primary viewer has not been restarted.
