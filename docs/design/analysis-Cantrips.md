@@ -2,6 +2,19 @@
 
 ## Latest USER direction — overnight continuation and bucket-guided prunes
 
+Latest USER clarification, verbatim:
+
+> But we always make sure that we have 3 mana and a threat. It is only when we already have these out and have already spent our land drop that we start freeing up all of the space for more cantrips and bolts. Importantly here, we want to use this rule for Brainstorm and such, so it needs to function well even when we have a smaller hand. That is where it becomes crucial that we keep very few lands and other threats.
+
+The concrete rule must protect a threat and three mana across battlefield and
+hand, scaling to the actual retained hand (including Brainstorm's smaller hand
+after putting cards back). Once the threat and three mana are on the battlefield
+and the land drop is spent, those quotas consume no hand slots. Keep very few
+lands/extra threats beyond the missing quota; chain cards/Bolt fill the space.
+This latest statement resolves the floor: it is three total mana, not three
+lands in hand, and the empty mana bucket's fully-online/drop-spent condition
+must be tested explicitly. Earlier near-lethal exception still requires evidence.
+
 USER clarification, verbatim (supersedes any different inferred bucket shape):
 
 > So it is 3 buckets: Up to 1 threat, 0-3 mana, (depending on whether we have played a land drop) and 3-7 cantrips/bolt filling in the rest of the space if possible. If there aren't enough available then we keep the second threat and then more mana.

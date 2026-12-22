@@ -1,6 +1,6 @@
 # No-trade handoff and Cantrips continuation
 
-Updated 2026-12-22 12:27 UTC. Active owner: Codex `/root`.
+Updated 2026-12-22 12:30 UTC. Active owner: Codex `/root`.
 Objective: pull; complete `notrade-bound-handoff-20261222-claude.md`; then
 analyze Cantrips through full convergence. The original no-trade measurement is complete; repair assessment and Cantrips
 implementation remain active. Continue the work, not just a summary.
@@ -21,6 +21,11 @@ Latest USER three-bucket clarification is saved verbatim at top of analysis
 ledger: up to1threat,0–3mana, then3–7cantrips/Bolt as space/options allow;
 fallback second threat, then more mana. This supersedes any differing inferred
 shape; retain first message's preferences and near-lethal exception.
+
+Latest further clarification (verbatim at top of analysis ledger): always ensure
+three total mana and a threat across board/hand; only when both are out and the
+land drop is spent do all hand slots open for cantrips/Bolt. The rule must work
+for Brainstorm and smaller retained hands, keeping very few lands/extra threats.
 
 ## Current status — cleanup verified, validation active (11:48UTC)
 
@@ -122,8 +127,17 @@ PGO blocked behind that tail. Study/runtime/PRIMARY pins remain frozen. Disclose
 this overlap when interpreting wall timing; paired outcome/digest/work accounting
 is unaffected by CPU scheduling, and CPU time is reported separately.
 
-**ACTIVE PGO wrapper64638/session62744**, completion observer**275** VERIFIED;
-separate2h timer**276** VERIFIED due14:26:34UTC. Source**e3a012a5055ea78c55f941f6811072fc51018025**,
+First tail-overlap attempt64638/session62744 completed1 before any training:
+linker could not find BuildKeepModel because the interrupted container build
+left KeepModelTrainer.cpp.o at ZERO bytes. Ninja log recovery alone did not
+invalidate that output. ROOT scanned31cached objects for ELF header/section-table
+integrity, found only this one invalid, and preserved it instead of deleting it
+under OUTC/interrupted-object-repair/; receipt.json records exact path/hash/size.
+No source change, training profile, or false successful build claim. Observer275
+complete, timer276 retired. Official build.sh retry now regenerates the object.
+
+**ACTIVE PGO wrapper68507/session1902**, completion observer**285** VERIFIED;
+separate2h timer**286** VERIFIED due14:29:50UTC. Source**e3a012a5055ea78c55f941f6811072fc51018025**,
 clean in persistent priority-replay private tree. Direct exact command after
 `ulimit -s 65536` (no heavylock, because older tail holds it):
 `env PGO_THREADS="$(nproc)" PGO_COMPILE_JOBS=2 MTG_BUILD_JOBS=2
@@ -135,7 +149,7 @@ MTG_RSS_CAP_GB=6 ./build.sh pgo decks/Hinata 'decks/Jumbo Cactuar'
 LTOjobs2. No third big run until both are done. Preserved instrumentation objects,
 no previous valid training. Compiler training only omits Cantrips; actual
 measurement/admission recipes remain full. Log/pid/durable rc:
-OUTC/tail-overlap-source-pgo.{log,pid,rc}. `ninja: premature end of file; recovering`
+OUTC/tail-overlap-source-pgo-repair.{log,pid,rc}. Failed first attempt retained in OUTC/tail-overlap-source-pgo.*. `ninja: premature end of file; recovering`
 reflects interrupted prior build; require normal official completion, do not
 infer success. Install to PRIMARY only after exact source integration. A USER
 default change or further engine fix requires PGO for changed source.
