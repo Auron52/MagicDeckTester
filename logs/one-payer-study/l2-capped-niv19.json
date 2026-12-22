@@ -1,0 +1,13 @@
+{
+  "jobs": [
+    {
+      "name": "niv_l2root_s1569001",
+      "deck": "decks/NivMizzetCombo/NivMizzetCombo.cod",
+      "profile": "decks/NivMizzetCombo/NivMizzetCombo.profile.json",
+      "games": 1,
+      "seed": 1569020,
+      "game_index": 19,
+      "budget_ms": 20
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+[heuristic-defaults] /workspaces/MagicDeckTester/.claude/worktrees/one-payer-study/src/ai/data/heuristic_defaults.env: MTG_STUFFY_ESCAPE_SCRY_LAST=1 MTG_CG_ORCHARD_HOLD_EVAL=1 MTG_HINATA_SOULFIRE_ORCHARD_PREP=1
+=== BATCH (streaming per-job results as each job finishes) ===
+[play] niv_l2root_s1569001 depth=5 budget=20ms source=default(depth)+cli(budget) provider=NivMizzetCombo
+[play] hinata_l2root_s1569001 depth=5 budget=30ms source=value_play(depth)+cli(budget) provider=Hinata
+[play] hinata_l2root_s1569001 depth=5 budget=30ms source=value_play(depth)+cli(budget) provider=Hinata
+[batch] workers=3 (hw_concurrency=32, affinity=32, requested=3)
+[batch] mem: total=48171MB budget=24085MB workers=32 -> tt_cap=2745173/table fsl_pool=6434MB fsl_cap=2000000 plan_cache=3200MB rss_cap=39.99G (MTG_MEM_BUDGET_MB / MTG_RSS_CAP_GB; each pool's own env var overrides)
+hinata_l2root_s1569001: played=1 avg=4.0000 digest=51a92bec37d53031 ms=1211 units=14420 cpu=1203
+niv_l2root_s1569001: played=1 avg=4.0000 digest=2fe387fc61d789fd ms=1723 units=18446 cpu=1712
+hinata_l2root_s1569001: played=1 avg=5.0000 digest=3eb6f82937d1464e ms=6270 units=47669 cpu=6226
+[batch] heartbeat: 0/3 workers busy (0%)  rss=0.1G fsl=0M/0M(of 6434M) plan=0M/29M(of 3200M)  -> logs/batch/heartbeat.txt
+=== BATCH done (3 jobs, 3 games) ===
+[inwin-cache] win_hits=0 nowin_hits=0 win_stores=0 nowin_stores=76 widened=0 full_refusals=0
+[game-line-cache] win_hits=8 nowin_hits=94 stores=77 full_refusals=0 leafless_reads=0
+[id-hint-game] lookups=8 cur_hits=8 prev_hits=0
+[rollout-game-cache] lookups=415 hits=153 win_hits=20 stores=493 full_refusals=0
+[enum-memo] hits=14 misses=2302 clears=0
+[solve-memo] hits=3277 misses=12738 clears=0
+[m2-search-memo] hits=1236 misses=3665 clears=0
+[leaf-eval] published=987 ties=667 flips=53 life-equal-ties=430
+[pb-lazy-cands] lazy_lists=2546 clones_not_materialised=38530 materialised_on_demand=0 | verify lists=0 entries=0 MISMATCH=0
+[pb-lazy-cands] bp-cache lazy_lists=2047 entries_not_materialised=23892 m2-memo lazy_lists=0 | bp verify lists=0 entries=0 MISMATCH=0
+[pb-lazy-cands] tutor fans at source=483 clones_not_materialised=1336 materialised_mid_axes=0

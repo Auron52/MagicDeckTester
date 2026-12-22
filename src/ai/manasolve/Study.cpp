@@ -533,6 +533,9 @@ ContinuationScore ScoreContinuation(GameState board, bool pre_combat, int cap)
         // Study-only work limit, default 64. A larger value tests whether an apparent
         // continuation loss was only hidden beyond the first 64 enumerated plans.
         static const int study_cap = std::clamp(EnvInt("MTG_MANA_L2_STUDY_CONT_CAP", 64), 1, 100000);
+        // A binary immediate-win audit can stop once a legal win is found. A zero
+        // still checks the complete requested prefix of plans.
+        static const bool stop_at_win = EnvOn("MTG_MANA_L2_STUDY_STOP_AT_WIN");
         cap = cap == 64 ? study_cap : cap;
         const auto plans = TurnSolver::EnumerateBreakpointPlans(board, pre_combat);
         score.enumerated = static_cast<int>(plans.size());
@@ -546,7 +549,8 @@ ContinuationScore ScoreContinuation(GameState board, bool pre_combat, int cap)
                 const CertCheck check = CheckScript(board, plan, pre_combat, {}, true, &end);
                 if (!check.ok()) { continue; }
                 ++score.legal;
-                score.lethal += OpponentHasLost(end);
+                const bool lethal = OpponentHasLost(end);
+                score.lethal += lethal;
                 std::vector<std::string> casts;
                 for (const Action& action : plan.actions)
                 {
@@ -555,6 +559,11 @@ ContinuationScore ScoreContinuation(GameState board, bool pre_combat, int cap)
                     { casts.push_back(action.card_name.str()); }
                 }
                 score.best_eval = std::max(score.best_eval, TurnSolver::PlanBaselineEval(board, casts));
+                if (lethal && stop_at_win)
+                {
+                    score.checked = i + 1;
+                    break;
+                }
             }
             catch (...) { ++score.thrown; }
         }
