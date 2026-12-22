@@ -1357,3 +1357,19 @@ one-slot lane as `build/scratch/duel/viewer-five/e2e.sh` (PID 1641042), using th
 `int/bin/mtg.int`; inspect `e2e.DONE` and output before treating it as validated. Windows run
 **51079726772** is pending. The viewer worktree's sparse checkout was expanded to `decks` and
 `src/cards/data` for this check; no tracked deck or card data changed.
+
+## CODEX integrated smoke attribution and census start (2026-12-22 ~14:28 UTC)
+
+The `wip/duel-int` smoke finished 251/255 matching committed ground truth. Its only four changed
+configs are Extra Turns d0/d3/d5 and Extra Turns 2HG d5, with means and digests exactly matching
+the plansig branch's independent smoke. Its two searched slower games are the same gi24 cases
+previously classified as churn; both old and new win turn 4 at d8 b0. The held-out plansig A/B
+was -13 turns over 950 games with CPU 1.005x. This attributes the smoke red result to the
+reviewed plansig change; no ground truth was accepted here. Pushed `wip/duel-int` **6a5327d54**
+with the detailed verdict in `logs/duel/small-set/int-handoff.md`.
+
+The census dry parse passed (`int/census/dry.DONE=rc=0`). Its waiter took both big-box locks at
+14:26:43 UTC and is now running the 280-job five-deck manifest on the frozen integrated binary.
+The flips build and pooled regression gate remain queued; do not land or accept ground truth
+until their differences have been attributed. `python3 scripts/check_references_safe.py` passed
+across 75 checkouts after the viewer sparse-checkout expansion.
