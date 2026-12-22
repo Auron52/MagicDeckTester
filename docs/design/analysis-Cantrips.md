@@ -71,7 +71,7 @@ frozen engine for that independent measurement (PASS static owned-stack scope
 receipt OUT3/owned-stack-scope.json). Full Cantrips validation must
 use the repair, not the current builds.
 
-## Active pre-profile human protocol audit (07:10UTC)
+## Active pre-profile human protocol audit (failure07:14UTC)
 
 Root added explicit `-` profile sentinel support to audit_viewer_decisions.py,
 so required human protocol checks can use the actual engine default policy
@@ -82,8 +82,17 @@ waiter843/twohour844 verified, small lane1/cap3. It uses the preserved repaired
 source04c98 CLI SHA0602907fcfc2ca94eb3385e079524e2aa19f80a4625e780a552e3da9d8e2f1fe.
 Exact command and ownership are in the continuation. OUTC/viewer-defaults.log
 and viewer-defaults-receipt.json preserve results and script/deck/DB/binary pins.
-Initial static expectations10types and oracle cross-check are clean; actual
-observed types, misses and targeted retries remain PENDING. No viewer server.
+Initial static expectations10types and oracle cross-check are clean. Actual
+sweep FAILED1 with engine `unavailable human main cast at priority boundary`
+(AIEngine.cpp11177), before completing40games. Waiter843 reaped/timer844 closed;
+no actual viewer PASS. Root added exact JSONargv failure diagnostics and is
+capturing same-recipe failure: PID1358258/session12134/waiter858/timer859;
+OUTC/viewer-defaults-capture.log. Stage2 convergence agent
+/root/cantrips_priority_replay_repair owns bounded engine/test repair in a NEW
+private worktree from5bdbffc3a/source04c98; root is its same-type backup, agent
+verified goal/timer4/access. Its handoff is cantrips-priority-replay-handoff-20261222.md.
+Original safe private full-unit build source remains frozen; new repair will
+need the relevant fresh verification. No viewer server.
 
 ## Historical initial coverage and research
 

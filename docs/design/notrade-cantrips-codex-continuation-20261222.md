@@ -1,6 +1,6 @@
 # No-trade handoff and Cantrips continuation
 
-Updated 2026-12-22 07:12 UTC. Active owner: Codex `/root`.
+Updated 2026-12-22 07:17 UTC. Active owner: Codex `/root`.
 Objective: pull; complete `notrade-bound-handoff-20261222-claude.md`; then
 analyze Cantrips through full convergence. The original no-trade measurement is complete; repair assessment and Cantrips
 implementation remain active. Continue the work, not just a summary.
@@ -124,9 +124,26 @@ source04c98c8eaa66ae59b84557e5c693c63862bf7ccb. Log/pid/receipt:
 OUTC/viewer-defaults.{log,pid}, viewer-defaults-receipt.json (hashes include
 script/deck/cardsDB/binary). Completion waiter843 and separate two-hour timer844
 VERIFIED live, due09:11:16UTC; root25min611/standby23 also monitor.
-Static self-guard/oracle cross-check clean; actual surface result PENDING.
-Read every HARD_MISS/DRIVER_FAILURE and manufacture any remaining UNVERIFIED
-choices; do not treat static checks as actual human menu coverage.
+Static self-guard/oracle cross-check clean. Actual sweep FAILED1 at07:14,
+engine `unavailable human main cast at priority boundary` (AIEngine.cpp11177).
+It did not finish40games; no actual-surface PASS. Waiter843 reaped, timer844
+explicitly closed after completion. Original log/receipt retained.
+Root auditor now prints exact JSON argv on engine/parse failure (mocked failure
+receipt PASS). Same40recipe replay capture started07:14:
+PID1358258/session12134/waiter858/twohour859 due09:15:17 VERIFIED;
+OUTC/viewer-defaults-capture.{log,pid}. Do not overwrite first log.
+
+Skill-prescribed Stage2 convergence repair owner
+/root/cantrips_priority_replay_repair has new private worktree
+.claude/worktrees/cantrips-priority-replay-20261222-codex from5bdbffc3a,
+source04c98; no PRIMARY or root full-build worktree edits. Agent ACK tool access,
+concrete goal ACTIVE and verified25min/twohour timer4; root is same-type backup.
+Private handoff docs/design/cantrips-priority-replay-handoff-20261222.md.
+Root owns exact replay capture/tool; child owns bounded engine/test repair and
+must preserve full human legal choices/actual priority timing. No duplicate sweep.
+Root611 monitors both scopes. Await capture, send exact seed/CSV, review repair,
+execute targeted reproduction and relevant regressions; do not describe this
+failed runtime gate as viewer coverage.
 
 ## Machine and preservation
 

@@ -3205,12 +3205,14 @@ def step(deck, prof, seed, gi, choices, max_turns, jitte=None, force_attackers=N
     result = subprocess.run(cmd, capture_output=True, text=True,
                             env=dict(os.environ, MTG_PLAY_PLANS_CAP="0"))
     if result.returncode not in (0, 70):
-        raise RuntimeError(f"viewer engine exited {result.returncode}: {result.stderr[-2000:]}")
+        raise RuntimeError(f"viewer engine exited {result.returncode}: {result.stderr[-2000:]}"
+                           f"\nReplay command (JSON argv): {json.dumps(cmd)}")
     if RES_RE.search(result.stdout):
         return None
     m = DEC_RE.search(result.stdout)
     if m is None:
-        raise RuntimeError(f"viewer engine emitted no decision or result: {result.stderr[-2000:]}")
+        raise RuntimeError(f"viewer engine emitted no decision or result: {result.stderr[-2000:]}"
+                           f"\nReplay command (JSON argv): {json.dumps(cmd)}")
     return json.loads(m.group(1))
 
 
