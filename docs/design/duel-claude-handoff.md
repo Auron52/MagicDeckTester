@@ -1240,3 +1240,12 @@ twenty pairs, invalid-pair reset and reference lookup. Both passed without a bin
 `git diff --check` passed. **Real binary replay, save/audit round trip for a non-EE human, and Windows CI are still
 owed** before cherry-picking this branch onto the integrated tip or restarting the primary viewer. Windows CI run
 51061797807 was queued at 12:50. The current primary viewer session was left untouched.
+
+## CODEX Midrange Burn Windows baseline verdict (2026-12-22 ~12:59 UTC)
+
+The original `wip/duel-midburn` Windows run **51047298120** completed successfully at head 92edde49c: Release
+build, full unit tests, viewer line-build check and viewer reference-safety check all passed. The branch's newer
+900d2f602 is a handoff-only commit. This confirms the original rebased source compiles on Windows, but its local
+`midburn/chain1/DONE` (build, full units, traced sixteen-game duel check) is still pending behind the active lane.
+Keep the Codex-only planeswalker, Price response and Prowess changes separate until that local baseline reports;
+Windows run 51050343058 for the isolated Codex branch was still building at this checkpoint.
