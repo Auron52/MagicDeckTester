@@ -1427,7 +1427,8 @@ void OwnActionOptions(const duelresp::MenuCtx& c, const std::vector<int>& unusab
     // cycle is a plain draw that spends a cycler the replacer would later turn into a walk. The window scorer took that
     // plain draw in review-set-1 Cyclone e147 and e017, and both games went from a Cyclone win to an EE win
     // (logs/duel/review-set1/wp-c2-findings.md). Inert in a deck without a replacer.
-    const bool s_cycle_needs_replacer = EnvOn("MTG_DUEL_CYCLE_NEEDS_REPLACER");   // per menu (a unit test toggles it)
+    // Per menu (a unit test toggles the env); per job through heurarm (a manifest "flags" / "duel.b_flags" arm).
+    const bool s_cycle_needs_replacer = heurarm::Flag(heurarm::DUEL_CYCLE_NEEDS_REPLACER, EnvOn("MTG_DUEL_CYCLE_NEEDS_REPLACER"));
     bool replacer_live = false;
     if (s_cycle_needs_replacer && end && own.deck_has_cycle_draw_replacement)
     {
