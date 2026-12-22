@@ -101,6 +101,40 @@ until the USER answers; nothing waits on these. Data sources are named per item.
   sees what it drew (USER 2026-11-17, `cyclone-cast-order.md` item B). Positions 1-4 of the list therefore only order
   the playout beyond the search horizon. C3 asks: keep that (default), or make the list also govern draw turns (fewer
   orders searched, but a restriction that needs its own A/B)?
+* **Q10 C3 and the Curator / Street Wraith prune.** USER 2026-12-22, verbatim: *"Q10 C3 Leaving it as-is sounds fine to
+  me. The Curator/Street Wraith prune would be largely with the idea that they are more valuable in hand than cast,
+  especially in 1v1 where it is very difficult for them to be the difference between victory and defeat. That said,
+  maybe there are cases where we don't want to do this, like needing an immediate blocker. They aren't much good as
+  attackers if we wanted to rely on them that way."* -> (1) C3 CLOSED: draw turns keep the searched order; the list
+  orders only the playout there. (2) The hard-cast prune is built as a lever (default OFF, measured, then back to the
+  USER with numbers): prune the Curator / Street Wraith hard cast EXCEPT when a blocker is needed now (the opponent's
+  forecast attack next turn would take a meaningful chunk of our life, or is lethal); never as an attacker plan.
+* **Q11 (Stompy).** USER 2026-12-22, verbatim: *"Q11 S1 We are playing 2HG games? But yes, Craterhoof should be last so
+  we can fix that. S2 Yes, we need to implement this. Typically we try to kill enough that our creature doesn't die (and
+  potentially even try to mitigate the possibility of finishing it with burn where that can happen."* -> (S1) the
+  example game was Stompy's goldfish Two-Headed Giant regression row (stompy2hg gi160), not a duel; the order fix is
+  general. `MTG_STOMPY_NO_TARGET_RANK` flips default ON (Craterhoof's Natural Order last), accepted as a play change
+  through smoke/regression GT. (S2) Apex Altisaur's ETB and enrage fights are implemented as SEARCHED choices ("up to
+  one target", so no target is always an option): each fight is chosen so the Altisaur survives, keeping enough
+  toughness left to survive the opponent's likely burn where the opponent can deal it. In goldfish the no-op stays the
+  dominant choice (the USER's 2026-11-11 ruling), so goldfish play should not move.
+* **Q12 (Cyclone end-step cycling).** USER 2026-12-22, verbatim: *"Q12. I think that makes sense, but the limited
+  lookahead seems to be an issue regardless.  I might fix that anyway."* -> `MTG_DUEL_CYCLE_NEEDS_REPLACER` flips
+  default ON. The end-step scorer's short lookahead is also owed a real fix (more depth / samples at the end-step
+  window, in line with the 5-6 turn depth goal), after which the lever is re-measured and may be retired.
+* **Q13 (Cyclone's Toxic Deluge levers).** USER 2026-12-22, verbatim: *"Q13. Yes, they should be on, though the cycle
+  one is kind of lacking. (we should just not put it back if we need to waste our cycler to get it) As such it is more
+  arguable. For Fetch I don't think that rule is quite enough. Having a known Deluge in the top few cards should be
+  enough. Arguably we could be even more aggressive when life is unimportant and just get black when we aren't starved
+  for other colours and can afford to do so."* -> (1) `MTG_DUEL_DELUGE_RANKS`, `_LTP`, `_FETCH`, `_CYCLE` flip default
+  ON. (2) Owed refinement for CYCLE: the better rule sits in the put-back choice: do not put a Deluge back (Brainstorm
+  and the like) when getting it again would cost our cycler; the Street Wraith cycle stays only as the fallback. (3)
+  Owed refinement for FETCH: a Deluge KNOWN in the top few cards (put back, or seen by Ponder) also counts, not only a
+  Deluge in hand; and, folded into the NEED-vs-DANGER design (`duel-colour-need-life-danger.md`), when life is
+  unimportant against this opponent and we are not short of other colours, take a black source anyway.
+* **Q14 (`MTG_NCK_VALUE_TIE`).** USER 2026-12-22, verbatim: *"Q14. Okay, if the results look good then sure."* -> it
+  flips default ON once its queued A/B shows no loss (no deck's aggregate worse beyond noise and no non-clairvoyant
+  loss left un-root-caused); the numbers are reported either way.
 
 ## E. Evaluating changes in 1v1 (proposal, answering Q1's concern)
 
@@ -233,7 +267,7 @@ Trident; 9 Merfolk Mistbinder; 10 Tide Shaper; 11 Cosi's Trickster; 12 Kumena's 
   the alternative is the four lords by name. Then the islandwalk lords before the +1/+1-only lord (evasion against
   Opalescence blockers). Default yes.
 
-## Q10. Unpredictable Cyclone cast order (duel) -- ANSWERED except C3 (see Answered)
+## Q10. Unpredictable Cyclone cast order (duel) -- ANSWERED (see Answered)
 
 Draft: 1 Long-Term Plans; 2 Ponder; 3 Brainstorm; 4 Brainsurge; 5 Remand (self-target, riding a spell); 6 land drop;
 7 Seething Song; 8 Toxic Deluge; 9 Unpredictable Cyclone; 10 Curator of Mysteries (hard cast); 11 Street Wraith (hard
@@ -247,7 +281,7 @@ cast); 12 Ulamog, the Ceaseless Hunger; 13 Ulamog, the Infinite Gyre; 14 Emrakul
 * **C4:** Toxic Deluge after the Song (the float pays {2}) and before Cyclone and every creature (under EE's Opalescence
   our Cyclone is a 5/5 creature; a creature cast after the Deluge is unaffected). Default yes.
 
-## Q11. Stompy
+## Q11. Stompy -- ANSWERED (see Answered)
 
 * **S1:** two Natural Orders with different targets are ordered by target NAME (Craterhoof before Ghalta), which is
   backwards (a 2HG game lost 29 vs 30 trample damage). `MTG_STOMPY_NO_TARGET_RANK` (default OFF, unmeasured) orders them
@@ -257,7 +291,7 @@ cast); 12 Ulamog, the Ceaseless Hunger; 13 Ulamog, the Infinite Gyre; 14 Emrakul
   fight + enrage chain is live removal. Should it be implemented for duels? It is a card-model gap (completeness), so
   my default is YES, implement (no order change). Tell me if you see it otherwise.
 
-## Q12. Cyclone: end-step cycling only while a Cyclone is on the battlefield
+## Q12. Cyclone: end-step cycling only while a Cyclone is on the battlefield -- ANSWERED (ON; see Answered)
 
 * **What it is (`MTG_DUEL_CYCLE_NEEDS_REPLACER`, default OFF; a PRUNE on the opponent's-turn window).** WP-C2 made
   instant-speed cycling possible at EE's end step. With no Cyclone on the battlefield, cycling is only a draw, and the
@@ -270,7 +304,7 @@ cast); 12 Ulamog, the Ceaseless Hunger; 13 Ulamog, the Infinite Gyre; 14 Emrakul
 * **Longer-term fix:** a better end-step evaluation (more samples per option, or a held-cycler value in Cyclone decks).
 * **Question:** default ON for Cyclone? **Recommend ON** once the census arm confirms.
 
-## Q13. Cyclone's Toxic Deluge levers (ab3 finished 2026-12-22)
+## Q13. Cyclone's Toxic Deluge levers (ab3 finished 2026-12-22) -- ANSWERED (all four ON; see Answered)
 
 * **What they are** (all default OFF, Cyclone's side): `MTG_DUEL_DELUGE_RANKS` (Deluge's put-back/discard rank comes
   from the opponent's board power instead of "dead card"; your ruling asked for this), `_LTP` (Long-Term Plans may fetch
