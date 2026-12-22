@@ -183,7 +183,7 @@ dies with the Claude session. Codex: re-arm on the markers below (that script pr
 110 min -> re-arm; key on markers/PIDs with `kill -0`, never `pgrep -f`).
 
 ### Done
-* **781315bc4** on `wip/duel-int-flips` (pushed; = wip/duel-int 44e12994f + one commit): the USER-ruled default flips
+* the TIP of `wip/duel-int-flips` (pushed; = wip/duel-int + ONE commit "duel: USER-ruled default flips ON ..."; was 781315bc4 before a rebase onto this handoff commit): the USER-ruled default flips
   (addendum above) -- EnvOn(..., true) for MTG_EE_LANDDROP_P1 (EnchantedEveningDuel.cpp), MTG_STOMPY_NO_TARGET_RANK
   (DecisionProviders.cpp), MTG_DUEL_CYCLE_NEEDS_REPLACER (OpponentResponses.cpp), MTG_DUEL_DELUGE_RANKS / _LTP
   (DecisionProviders.cpp), _FETCH / _CYCLE (CycloneDuel.cpp); HeuristicArm.h + CycloneDuel.h comments; unit tests that
@@ -216,7 +216,7 @@ isolation ($S/census/culprit.py, max 12).
 1. **$S/flips/build.FAIL** -> read $S/flips/build.log, fix in $F, COMMIT (`git -C $F commit -- <paths>`), `touch
    $S/flips/retry`. (Waiter tip: build.FAIL lingers ~20 s after retry; sleep 30 before re-arming.)
 2. **$S/flips/ALL.DONE rc!=0** (unit failure) -> read $S/flips/units.log; likely another unit test that reads "off"
-   from a flipped default (arm 0 explicitly, as in 781315bc4). Fix + commit in $F, then requeue the build:
+   from a flipped default (arm 0 explicitly, as in the flips commit). Fix + commit in $F, then requeue the build:
    `rm $S/flips/ALL.DONE $S/flips/build.DONE $S/flips/units.DONE; nohup env -C $R bash scripts/box_lane.sh --slots 2
    --cap-gb 8 -- bash $S/flips/build_units.sh > $S/flips/lane.out 2>&1 &` (queue_both re-keys on srctree by itself).
 3. **$S/smoke.DONE** (int smoke) -> attribute EVERY changed config in $S/smoke.out (no accept). Expected movers =
