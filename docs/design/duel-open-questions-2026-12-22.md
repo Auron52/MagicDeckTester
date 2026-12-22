@@ -122,6 +122,11 @@ until the USER answers; nothing waits on these. Data sources are named per item.
   lookahead seems to be an issue regardless.  I might fix that anyway."* -> `MTG_DUEL_CYCLE_NEEDS_REPLACER` flips
   default ON. The end-step scorer's short lookahead is also owed a real fix (more depth / samples at the end-step
   window, in line with the 5-6 turn depth goal), after which the lever is re-measured and may be retired.
+  **Evidence correction (Codex 2026-12-22):** the cited WP-C2 e147/e017 manifest set `a_nc_k=b_nc_k=8` and did not
+  override `fov_window_k`; its recorded binary e24edf1de set each side's window K from that side's `nc_k`. Thus those
+  two bad picks were already scored with K=8 and the default two responder turns. The earlier finding's "one sample
+  per option" premise is stale for this run. Measure more depth (and its CPU cost) or a held-cycler value against this
+  K=8 baseline before changing the end-step evaluator; increasing K alone does not explain the observed failures.
 * **Q13 (Cyclone's Toxic Deluge levers).** USER 2026-12-22, verbatim: *"Q13. Yes, they should be on, though the cycle
   one is kind of lacking. (we should just not put it back if we need to waste our cycler to get it) As such it is more
   arguable. For Fetch I don't think that rule is quite enough. Having a known Deluge in the top few cards should be
@@ -538,15 +543,16 @@ cast); 12 Ulamog, the Ceaseless Hunger; 13 Ulamog, the Infinite Gyre; 14 Emrakul
 
 ## Q12. Cyclone: end-step cycling only while a Cyclone is on the battlefield -- ANSWERED (ON; see Answered)
 
-* **What it is (`MTG_DUEL_CYCLE_NEEDS_REPLACER`, default OFF; a PRUNE on the opponent's-turn window).** WP-C2 made
+* **What it is (`MTG_DUEL_CYCLE_NEEDS_REPLACER`, default ON per the answer above; a PRUNE on the opponent's-turn window).** WP-C2 made
   instant-speed cycling possible at EE's end step. With no Cyclone on the battlefield, cycling is only a draw, and the
-  end-step scorer (1-2 turn lookahead, one sampled library per option) cannot see that a cycler (or a spare Cyclone) is
+  end-step scorer (two responder turns, K=8 sampled hidden zones in the cited WP-C2 run) failed to value that a cycler (or a spare Cyclone) is
   worth far more held for a Cyclone turn. The lever allows end-step cycling only while a Cyclone is out. Decks without a
   Cyclone-style card are untouched.
 * **Data:** 2 of 5 Cyclone test games flipped Cyclone win -> EE win under WP-C2 (e147 cycled a Street Wraith; e017
   cycled its only Cyclone); with the lever on both replay their pre-WP-C2 games exactly (Cyclone wins). The census
   carries an 80-game CNR arm (every Cyclone pairing, both seats) for a wider read.
-* **Longer-term fix:** a better end-step evaluation (more samples per option, or a held-cycler value in Cyclone decks).
+* **Longer-term fix:** test a deeper end-step evaluation or a held-cycler value in Cyclone decks against the K=8,
+  two-turn baseline; the original two failures are not evidence that K=1 caused the picks.
 * **Question:** default ON for Cyclone? **Recommend ON** once the census arm confirms.
 
 ## Q13. Cyclone's Toxic Deluge levers (ab3 finished 2026-12-22) -- ANSWERED (all four ON; see Answered)
