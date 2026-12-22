@@ -1,6 +1,6 @@
 # No-trade and Cantrips — active Codex handoff
 
-Updated **2026-12-22 23:15 UTC**. Sole owner **Codex `/root`**.
+Updated **2026-12-22 23:26 UTC**. Sole owner **Codex `/root`**.
 Goal **01a29b50-a2ee-7de3-a124-459cf5650049 ACTIVE**: pull, finish the no-trade
 handoff, then complete Cantrips through analyze-deck convergence. Continue the
 remaining authorized work; a report or running process is not completion.
@@ -18,13 +18,15 @@ rulings and deck evidence are in [analysis-Cantrips.md](analysis-Cantrips.md).
   Actual fire23:04:13.716729 AUDITED; next23:29:13.717232. Overall2h
   PID194307/session1945/cell1136 actual22:57:23.920832 AUDITED;
   next00:57:23.921693. Inspect progress and advance stages on every fire.
-- `OUTC/owner-lease.json` renewed23:15; renew while active. A heartbeat younger
+- `OUTC/owner-lease.json` renewed23:22; renew while active. A heartbeat younger
   than35minutes bars takeover; uncertain ownership means read-only inspection.
 - Keep the turn active. Active-cell timers and standby are verified only while
   the conversation survives. Local attachment of saved automation is UNVERIFIED;
   no guarantee across ended conversations, Docker shutdown or host death.
-- Latest bounded reviewers completed and retired their timers, except the
-  pure-trigger reviewer finishing a read-only reference scan. No reviewer owns
+- Accepted pure-trigger reviewer completed/retired timer2; closing scan
+  normal0 across224checkouts at23:21. Two bounded unapplied-patch authors
+  now active: cantrips_pure_prefix_author and cantrips_spawn_mm_author; ROOT
+  is their acknowledged backup, no runtime/source ownership delegated. No reviewer owns
   runtime. Standby last cumulative goal usage233,725 is not actual context;
   actual context meter unavailable, no250K-context trigger evidence.
 
@@ -58,15 +60,14 @@ free at22:48 is not C:free.
 ## Trees and frozen inputs
 
 - PRIMARY `/workspaces/MagicDeckTester`, `wip/notrade-cantrips-20261222`, last
-  pushed **0e3b3928f**. Runtime a7bb2d71d8e3bc656f051d3d6f5a8d51eeb078d1
+  pushed **2e063d9c0**. Runtime a7bb2d71d8e3bc656f051d3d6f5a8d51eeb078d1
   unchanged. NoTrade freeze prerequisite released after full qualification.
   Untracked build.lock/run4.pid belong to existing runs; preserve.
 - PRIVATE `.claude/worktrees/cantrips-convergence-20261222-codex`, branch
-  `wip/cantrips-convergence-20261222-codex`: HEAD **a15a2a471** (un-pushed test-only
+  `wip/cantrips-convergence-20261222-codex`: HEAD **e9022f95e** (normal pushed docs/evidence after test-only
   on-the-play correction), source **a162c1aa0a2f2d8edf6648788d455ce7c68fee43**,
-  test **18ce84988f058b69ccd223b61e361485b97d1d11**. FROZEN through current
-  qualification. Four repairs separately committed6041e718a/d2e9f48de/6c957c56d/
-  cde85000d plus paidRing e57b46e50. Last normal pushed **a0d6f1676**, logs included.
+  test **18ce84988f058b69ccd223b61e361485b97d1d11**. Correctedv2 qualification complete8/8green; source/test unchanged. Four repairs separately committed6041e718a/d2e9f48de/6c957c56d/
+  cde85000d plus paidRing e57b46e50. Last normal pushed **e9022f95e**, seventeenonplayqualification files included.
   WIP defaults buckets+cantripON/scry+reorderOFF; not adopted. No new priority/
   phase experiments integrated here. Do not copy experimental CMake into PRIVATE.
 - Prototype `OUTR/lethal-response-fixture-tree`: HEAD **89de4dd9a**,
@@ -98,14 +99,13 @@ free at22:48 is not C:free.
    All4prunes1 training, compile1/train32/RSS6,44pins. Latest tail~5–7cores, <1GiB.
    On normal0 qualify and stage through `OUTC/prepare-candidate-quality-stage.py`;
    it now requires corrected PRIVATEv2 green. Do not mix source identities.
-3. **PRIVATE on-play corrected fresh build+8checks**: PID262262/session80981,
-   completion1805; separate2h262356/session20871/cell1806 due00:57:58.514028.
-   `bash scripts/box_lane.sh --slots 2 --cap-gb 6 -- bash
-   OUTR/private-repaired-ring-v2-build-qualify.wrapper.sh` (output wrapper.log).
-   Official all5targets build0; Ring1/240 and83default/all4ON PASS. Full5483
-   baseline4,000,223 PASS; default/all4ON and human/unpruned21 pending. Receipt
-   `verification-private-repaired-ring-v2.json`. After green publish/push WIP
-   and watch fresh exact Windows head; do not overwrite historical v1 evidence.
+3. **PRIVATE on-play corrected fresh build+8checks COMPLETE normal0**:
+   completion1805 settled; separate2h1806 retires automatically. All8green:
+   Ring1/240, focused83default/allfourON, full5483 baseline/default/allfourON
+   (4,000,223/4,000,223/4,000,222 assertions), human21/4,625 andunpruned21/6,169.
+   Receipt `verification-private-repaired-ring-v2.json`; published17files in
+   PRIVATE/logs/cantrips-private-repairs-onplay-20261222-codex, normalpush
+   e9022f95e. Test18ce provenance correction only, sourcea162 unchanged.
 4. **TriggerFirst+census official3target build+11checks**: PID262565/session25436,
    completion1811; separate2h262674/session73342/cell1812 due00:59:01.655590.
    `bash scripts/box_lane.sh --slots 2 --cap-gb 6 -- bash
@@ -120,8 +120,16 @@ free at22:48 is not C:free.
    wip/cantrips-convergence-20261222-codex`. Later logs-onlya0d6 source/test same.
    Current PRIVATE onplay test change is not covered by that Windows head.
 
-Four small slots reserved by PRIVATE2+prototype2; no additional lane launch until
-capacity releases. No additional big launch while cost is busy. Every waiter/status
+Small lane: prototype2 + baselineevidence1 =3slots, leave1forprioritydev after11green.
+Baseline evidence wrapper273799/helper273800/session86826/completion1873 isLIVE,
+started23:23:25 usingimmutableoldPGO/allfourOFF. Separate2h273821/session98262/
+cell1874 VERIFIED due01:23:32.369746. Output `baseline-discard-evidence.wrapper.log`;
+normalexitreceipt required before cachedfollowup.
+Fresh exactonplay testhead a15a2a471 Windows watcher completion1885,
+separate2h1886, prefix `onplay-test-windows-ci.*`; verifywaiters/STARTED for
+runid/PID. Logs-onlye902 has exactsame source/test but workflow paths exclude
+logs. Earlier e902 discovery attempt1879 foundnoexpectedrun; preserve negative
+and retire its1880timer after actualexitreceipt, not a buildfailure. No CIpassyet. No additional big launch while cost is busy. Every waiter/status
 cell verified live. Completed copydev/v3 timers naturally retired.
 
 ## Completed no-trade evidence
@@ -152,10 +160,10 @@ recommend guardedON, no change until USER response.
   summed package payment, future actually payable MM after conservative existing
   native untap, passive opponent basiclands permitted but never fund own forecast.
   Prior actual MM quality loss fullT6/firmmiss6 now bothT6/entiretrace identical.
-- PRIVATE v1 fresh5483 baseline/default/all4ON PASS with4,000,223/4,000,223/
+- PRIVATE v1 andcorrectedv2 fresh5483 baseline/default/all4ON PASS with4,000,223/4,000,223/
   4,000,222assertions, focused83/human21/unpruned21 green. Onplay provenance
   finding is test-only: the seven-card T1 histories skipped draw while flagfalse.
-  All3builders now explicitlytrue; current v2 rerun pending, old receipts retained.
+  All3builders now explicitlytrue; correctedv2rerun8/8green and published/pushed e9022f95e, old receipts retained.
 - Phase experiment functionalPASS but one-game+7.405%units, sameWT/DG/actions,
   staysOFF. Top-object lethal response onegamezero work gain, staysOFF.
 - Copy heuristic old source40e6/testd7c79:8checksPASS and immutable four alternating
@@ -170,7 +178,7 @@ recommend guardedON, no change until USER response.
   pendingMM/reservations/special/ambient contexts refuse. Review found no runtime
   defect. Existing `MTG_PREP_CENSUS` now aggregates4arms of actual calls/raw/context/
   ready/removed, <=4stderr lines, no pernode logs/workcharge. Independent counter
-  review clean. No speed/quality claim; current fixtures/build still pending.
+  review clean. No speed/quality claim; current prototypefixtures still pendingbuild/qualification.
 - Pure-trigger static review (agent cantrips_pure_trigger_review, verified15min
   cell2, ROOTbackup, artifact `OUTR/cantrips-pure-trigger-response-review.md`):
   held-only BS/Opt/MM/Talrand need not veto pure-trigger timing because the same
@@ -205,3 +213,31 @@ final); no exhaustive mulligan/value generation authorized. Final15–20 fresh
 same-type Codex-play agents after source/profile settled, then40viewer+8CLI
 surfaces ONLYprimary. Fullsuite/suiteadmission/costgate/refsafe/verify_deck green,
 normalWIP pushes+WindowsCI needed. Root goal staysACTIVE until convergence.
+
+
+Latest concrete finding (23:22): actual immutable seed7006/gi5 trace has the
+normal scheduled opponent2/2spawn id500000. Current priority context accepts
+only opposing basics, so this real goldfish board refuses the entire policy;
+8/10 patterns contain such spawns. Do not infer all-game zeroopportunity
+until actual census. Pure-prefix author will narrowly qualify actual unmodified
+scheduled spawns for TriggerFirst only; copy remains unchanged. Separate
+spawn-MM author investigates same refusal in a162 futureMM forecasting; no
+runtime counterexample or repair is yet executed. Both artifacts unapplied.
+
+ROOT started evidence-only baseline400d3b10singleworker runner:
+`OUTR/run-baseline-discard-evidence.py` +wrapper; started23:23 afterPRIVATE released2slots.
+It uses immutable old PGO/allfourOFF and original labeller only, separates
+normal0/400physical identities and pins; no automatic big escalation.
+`OUTR/run-baseline-discard-followup.py` prepared/syntaxPASS/UNRUN reuses that
+exact qualified evidence via checked same-file trace cache and executes
+unchanged DiscardAnalysis conditional4000d0+800d3perarm OR40gamecensus only
+when separately admitted as BIG work. Existing staged wrapper must not rerun
+evidence. No support scripts mutated. ROOT audit23:16:cost25.29cores+oldPGO
+4.11cores,12.54GiBavailable; fully occupied plus existing small lane.
+
+New exacttesthead Windows51197134788 (a15a2a471 sourcea162/test18ce),
+watcher274900/session49928/completion1885, separate2h274957/session87476/
+cell1886 VERIFIED due01:26:50.881070. Logs-onlyhead e902 discovery normal1
+(no matchingrun expected; workflow paths) preserved in onplay-ring-windows-ci
+normal-process-exit.json; rc1 written after actualcompletion1879,1880timerretiring.
+No buildfailure claimed. Existingold93 watcher stillruns; no newCIresultyet.

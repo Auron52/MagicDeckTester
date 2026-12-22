@@ -1133,3 +1133,59 @@ Actual shuffle-fragment witness passed, confirming physicalidentity can affect
 future named draws. Copy remains an explicit provider heuristic, DEFAULT_OFF;
 no runtime quality/speed claim. Next bounded four alternating-arm development
 games require all8functional checks green.
+
+
+## Priority experiments and paid-history provenance — 23:18 UTC
+
+The first-copy prototype completed its corrected fresh v3 functional checks:
+new8cases/3,055assertions, regression987 OFF/copyON, full98 baseline/default/
+allsevenON, human8 and unpruned8. The v1 Opt-payload-count and v2 trusted-step
+fixture negatives are preserved; actual validated-prefix rejection and paid
+three-Opt replay now pass. Four immutable alternating OFF/ON outcomes of
+seed7006/gi5/d5b20 are exactly equal: WT5, digest9fcae128b500cfb5,
+324,355workunits and semantic traces. This is zero saving in one game, not an
+aggregate quality/adoption verdict. The copy policy remains DEFAULT_OFF.
+
+Independent review found all three new native opening builders needed explicit
+on_the_play=true to match their skipped T1 draw. Corrected PRIVATE test18ce/
+sourcea162 official build and fresh paidRing1/240, focused83 default/allfourON,
+full5483 baseline and default checks pass; full-allfour/human/unpruned remain
+running. Earlier v1 green evidence and historical underfunded Ring negative
+remain intact. No USER goldfish three-TOTAL-mana-floor exception is used.
+
+A separate DEFAULT_OFF TriggerFirst prototype (source393712bf/test018a) is
+freshly rebuilding. It restricts only ordinary faceBolts over pure own Gutter/
+FI damage triggers and stops before the underlying Spell. Existing preparation
+census now counts actual eligible/removed actions in bounded aggregate output.
+Eight bounded development outcomes (base/copy/trigger/both twice) are prepared
+but require all11 fresh functional checks green first. No new speed claim.
+
+The accepted bounded pure-prefix review found no concrete native rules
+counterexample to delaying ordinary instant responses across pure damage only,
+with the full response window restored at Spell-top. ROOT has commissioned an
+unapplied provider-only candidate/test patch; its implementation, paid tests,
+replay, quality and savings remain UNRUN. Live Talrand/MM reservations/special
+objects/mandatory receipts retain conservative exclusions. Existing paid
+Brainstorm/Opt and Sleight/Bolt Spell-top counterexamples remain controls.
+
+The USER permits either main phase for equivalent lines; first-main was the
+prototype choice. Its already measured one-game +7.405%work remains a losing
+development result and the phase prune staysOFF. Baseline cost400 is still
+running, a162 PGO is still in its measured long tail. Separated exact400game
+single-worker discard evidence and cached full-analysis continuation scripts
+are prepared/syntaxPASS, unrun. No full quality, final profile, suite admission,
+viewer, Codex-play or <=3x same-batch Hinata PLAY cost gate is complete.
+
+
+Correctedv2 finished23:22: all8functional checks normal0, full5483 assertion
+counts4,000,223/4,000,223/4,000,222, human21/4,625, unpruned21/6,169.
+Published17files and pushed e9022f95e on privateWIP; exacttesthead a15 Windows
+run51197134788 pending (logs-onlye902 does not trigger build; identicalsrc/test).
+Originalold93 Windows runstillpending. ROOTstarted400game single-worker
+baseline discardlabeller23:23 in freed lane; laterlargerfollowup notstarted.
+Actual seed7006/gi5 trace contains scheduledopponent2/2 id500000; strict
+prioritycontext currently rejects this normal8/10goldfish-spawn family.
+Staticcheck also confirms futureMMforecast's opposing-basic-only rule declines
+such freshlygeneratedspawns (`def_absent=false`). Two separate unappliedpatches
+under authoring; neither staticfinding has a fresh runtimecounterexample/result
+yet. No arbitrary foreigncreature allowance or interacting1v1 change proposed.
