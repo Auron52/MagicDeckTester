@@ -59,6 +59,31 @@ until the USER answers; nothing waits on these. Data sources are named per item.
   damages the victim's colour coverage (a single source of a colour; an extra colour a key spell needs), computed with
   the colour-NEED rule (`duel-colour-need-life-danger.md` section 2), which becomes a defined, side-agnostic rule
   computed from what the opponent can see.
+* **Q6 (P1, EE land-drop prune).** USER 2026-12-22, verbatim: *"Q6. There is no post-wipe mana with Enchanted Evening
+  + Opalescence. An untapped land after Calming Verse seems realtively low priority since we can just use our mana
+  before?"* -> both "reasons to hold a land" listed against P1 are dismissed: the EE + Opalescence post-wipe-mana reason
+  does not exist (under that pair a land is a 0/0 enchantment creature, so a land held back and played later dies just the
+  same), and Calming Verse's
+  untapped-land clause is low priority (spend the mana before casting it). Read as agreement with the recommendation:
+  **P1 default ON** for EE (the 83-deal A/B: no loss caused by a pruned line, 18% cheaper). "Do nothing more" stays; which
+  land to play stays searched. (If the USER meant otherwise, it is one default flip.)
+* **Q7 (K A/B).** USER 2026-12-22, verbatim: *"Q7. Sure, let's run is when we have the CPU available for it. It would be
+  good to have some reasonable data on this."* -> the K 8/12/16 paired A/B is queued on the big box after the current
+  chain (on the integrated binary, Midrange Burn in place of Burn).
+* **Q8 (B1).** USER 2026-12-22, verbatim: *"Q8. Okay, let's close it for now."* -> closed; the Searing Blood cap lever
+  stays OFF and unused.
+* **Q9 (Merfolk order; Aether Vial timing).** USER 2026-12-22, verbatim: *"Q9. Technically Aether Vial put might be the
+  kind of thing you want to do at instant speed to minimize potential for interaction. This would be either Vialing in
+  the creature in combat if it is useful there, vialing it in and the end of their turn if it isn't needed this turn or
+  before other casts if other creatures are dependent. So for example, if you are vialing in a lord and then playing
+  Phantasmal Image you might need to vial the lord first or switch the two. Similarily Vodalian Hexcatcher could be
+  vialed in response to an opponent noncreature spell so you can catch them off guard. Cards like Cosi's Trickster
+  could be vialed in response to a library shuffle effect."* -> the Vial put is NOT a fixed main-phase step at
+  position 2. It becomes an instant-speed action with searched windows: (a) in combat when the creature helps there
+  (e.g. a lord after blocks); (b) at the end of the opponent's turn when it is not needed this turn; (c) in our main
+  phase BEFORE a cast that depends on it (a lord before Phantasmal Image copies it, or swap the two); (d) Vodalian
+  Hexcatcher in response to an opponent's noncreature spell; (e) Cosi's Trickster in response to a library shuffle.
+  The rest of the Q9 draft (M1-M3, the cast order of the hard-cast cards) is still open.
 
 ## E. Evaluating changes in 1v1 (proposal, answering Q1's concern)
 
@@ -144,7 +169,7 @@ below.** Tell me if you prefer another route.
 * **Question:** adopt for Merfolk? Default OFF. **Recommend ON** (a stronger, more honest opponent is the goal for review
   play, and the rule is sound Magic).
 
-## Q6. P1: EE land-drop prune
+## Q6. P1: EE land-drop prune -- ANSWERED (default ON; see Answered)
 
 * **What it is (`MTG_EE_LANDDROP_P1`, default OFF; a lossy PRUNE).** At a search root where EE has a land in hand, has not
   played one this turn, the opponent has no hand disruption and EE has fewer than 6 lands, plans that skip the land drop
@@ -158,7 +183,7 @@ below.** Tell me if you prefer another route.
   (land count < 6, no disruption) leaves most of these out.
 * **Question:** default ON? **Recommend ON** (cheaper, no measured loss, matches your intuition).
 
-## Q7. K (number of clairvoyant samples per decision): run the A/B?
+## Q7. K (number of clairvoyant samples per decision): run the A/B? -- ANSWERED (run when CPU allows)
 
 * **Background.** Each duel decision is scored over K = 8 sampled hidden states (opponent hand, library orders); the
   plan that wins the most samples is played. Census of 279 root decisions: 88 were decided by sample results; dropping
@@ -171,12 +196,12 @@ below.** Tell me if you prefer another route.
 * **Question:** run it? Default: queue it after the current A/Bs. With DPE built first, the same question can be
   answered much more cheaply (only the decisions where K changes the choice).
 
-## Q8. B1 (Burn's Searing Blood + Searing Blaze) -> propose closing
+## Q8. B1 (Burn's Searing Blood + Searing Blaze) -- CLOSED
 
 B1 concerns Searing Blood, which only the agent-built Burn list plays. Midrange Burn does not run it. **Proposal: close
 Q8**; the cap-only lever stays OFF and unused. (Detail kept in logs/duel/burn-order/burn-order-handoff.md.)
 
-## Q9. Merfolk cast order (drafted full list, one item per position)
+## Q9. Merfolk cast order (drafted full list, one item per position) -- Vial timing ANSWERED; M1-M3 open
 
 Today 7 creatures share one rank and Vial / Seas / Sink share another, so hand order decides. The draft:
 1 land drop; 2 Aether Vial put (one per turn, any creature except Phantasmal Image); 3 Silvergill Adept; 4 Spreading
