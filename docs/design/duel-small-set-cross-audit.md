@@ -323,6 +323,25 @@ executor and rollout transitions aligned. A copy is not a cast, so it must
 not add prowess, storm, Eidolon or Steam-Kin triggers. The existing human
 chooser path remains a distinct case.
 
+## Phantasmal Image copy-face coverage audit (2026-12-22)
+
+The `wip/duel-vial-image-active` follow-up currently offers reviewed simple
+faces, opposing Cyclone legends, and Apex Altisaur through a separate fight
+chain. Comparing its `VialImageFaceSupported` predicate with the five current
+main-deck lists leaves these concrete copy cases unoffered:
+
+* Stompy's Craterhoof Behemoth (team pump), Hornet Queen (four tokens),
+  Elderscale Wurm (life floor), Vaultborn Tyrant (draw/life and death copy),
+  Terastodon (cross-side targets), Ghalta, Stampede Tyrant (hand puts), and
+  Worldspine Wurm (death tokens and shuffle).
+* Midrange Burn's Chandra's Incinerator (cross-side damage trigger).
+* Enchanted Evening's enchantments animated by Opalescence; their printed
+  noncreature face, copied type and live 7b effect need a separate audit.
+
+This is a menu coverage inventory, not evidence that any offered Image choice
+has passed its exact-head gate. A complete stage-2/3 Image verdict still
+requires those legal copy choices and their two-state enter/death behavior.
+
 ## Completed frozen census gate (2026-12-22)
 
 The manifest's 200 CEN and 80 CNR jobs are complete. `batch.DONE` reads
