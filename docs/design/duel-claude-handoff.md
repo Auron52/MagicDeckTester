@@ -1752,3 +1752,24 @@ allow a damaging response to resolve in the current small set. The late-target
 test protects prompt ownership if that menu expands later; full target search
 after such a future answer remains an engine limitation, not a current-set
 stage-2 blocker. Re-audit this invariant when adding answer types.
+
+## CODEX threat fixture repair and census update (2026-12-22 ~18:05 UTC)
+
+`wip/duel-threat` **65dc771e1** completed a local Release build, but its
+exact-head Windows run **50975915939** failed two unit assertions. Both were
+fixture expectations: a publicly revealed Toxic Deluge replaces one unknown
+hand card and lowers the probability-weighted colour coverage in that test;
+the four-Merfolk Wave board has exactly W=25 and ties Enchanted Evening's 25.
+The isolated `wip/duel-threat-test-fix` branch **9df3adef9** corrects the
+coverage assertion and gives the Wave example a fifth Merfolk so it genuinely
+outranks Enchanted Evening. Exact-head Windows run **51124263820** is in
+progress; a local incremental build is queued in the small-job lane. Keep the
+threat branch separate from the integrated candidate until the corrected
+tests pass. No shared push or primary-viewer restart has happened.
+
+The frozen five-deck census reached **269/280** verified results, with the
+24-thread process still live and `batch.DONE` absent. Reverse Midrange Burn–EE
+and Midrange Burn–Merfolk seats are complete; the cross-audit records their
+response/Vial paths. Four CEN and seven CNR jobs remain in progress or
+unreported as of this checkpoint. The census binary still predates the newer
+Vial and burn fixes, so integrated replays remain owed.

@@ -257,3 +257,21 @@ cast without a searched burn pin. The searched line may sacrifice one creature
 when the other two still win, and the trace shows no rollout/executor mismatch
 for this game. A focused integrated replay remains useful for the new off-turn
 Blaze work, but this self-target line is not a stage-2 blocker.
+
+All ten reverse `CEN__MBurn__EE` deals are complete: Midrange Burn wins 10/10,
+rounds 3–6. Across both seats Burn wins 19/20. The reverse seat includes an
+actual end-step Lightning Bolt to EE's face in deal 03. In deal 09, EE's
+Parallax Wave exiles an attacking Monastery Swiftspear at the after-attackers
+window, then EE casts Oblivion Ring; Burn still wins on round 6. This is
+evidence for the frozen binary's response timing, not for the later off-turn
+Blaze and Incinerator changes.
+
+All ten reverse `CEN__MBurn__Merfolk` deals are complete: Merfolk wins 8/10;
+across both seats it wins 15/20. Deal 00 has Merfolk Vial in Cosi's Trickster
+after Burn declares an attack and Master of the Pearl Trident at Burn's end
+step, then assemble enough lords to win on round 6. Deal 07 has Merfolk Vial
+in Kumena's Speaker after attackers and double-block Monastery Swiftspear
+with the Speaker and Lord of Atlantis; Merfolk wins on round 4. Burn's two
+wins are deals 03 and 08; deal 08 closes with Bolt plus Fireblast. The
+after-attackers Vial blocker path is covered in the frozen binary. The later
+Q9 Vial changes still require integrated replays.
