@@ -46,6 +46,10 @@ public:
     int DuelDelugeLevel(const GameState& s, int me) const override { return ReadDelugePower(s, me, Opp()).level; }
     std::vector<std::string> FetchSearchCandidates(const GameState& s, int controller, const CardParams& fetch_pp,
                                                    const std::vector<std::string>& ranked) const override;
+    // MTG_DUEL_DELUGE_FETCH_KNOWN (USER Q13 2026-12-22): a Toxic Deluge KNOWN to us within the reach of the next draw step
+    // plus the draws / looks we hold (DelugeReachDepth) counts like one in hand for the Tarn's black target.
+    static int  DelugeReachDepth(const GameState& s, int controller);
+    static bool KnownDelugeInReach(const GameState& s, int controller);
     // THE DUEL CYCLER RULE (MTG_DUEL_DELUGE_CYCLE, DEFAULT ON): the goldfish rule's plan-level admission, plus the free
     // creature cycler (Street Wraith) re-admitted on the no-Cyclone-out side when the top of our library is a Toxic Deluge
     // we KNOW is there (Library::KnownAt(0): a Ponder / Brainstorm keep, never the engine's order), an opposing creature

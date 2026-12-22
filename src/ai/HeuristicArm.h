@@ -1183,6 +1183,8 @@ enum Slot : int
     MIDBURN_DUEL_GENERIC_DISCARD, // MTG_MIDBURN_DUEL_GENERIC_DISCARD  Midrange Burn in a DUEL only (MidrangeBurnDuel): the cleanup discard uses the generic searched ranking (DeckProvider::CleanupDiscardCandidates) instead of the goldfish bucket (MTG_MIDRANGE_BUCKET_DISCARD), whose premise -- burn is face damage only, our creatures are never blocked, our life never matters -- does not hold against a creature deck. The bucket is the USER's policy, so DEFAULT OFF (USER-owned)
     DUEL_PW_LEAF,             // MTG_DUEL_PW_LEAF  R2-33 / Midrange Burn duel (a VALUATION, USER-owned): the defender's leaf (DuelChannel DefenderLeaf, the block and Wave searches) counts each planeswalker on the battlefield in its controller's board as mana value + loyalty, so a block can defend a walker the attackers chose to attack (the searched attack-a-planeswalker axis). DEFAULT OFF: off, a walker is worth nothing to the block search (it defends only life and creatures)
     DUEL_CYCLE_NEEDS_REPLACER,  // MTG_DUEL_CYCLE_NEEDS_REPLACER  duel WP-C2 (a LOSSY provider prune, USER-owned): in a deck with a cycling-draw replacer (Unpredictable Cyclone), end-step cycling is offered only while a replacer of ours is on the battlefield (OpponentResponses.cpp OwnActionOptions). Inert in a deck without a replacer, so arming it on both duel sides is safe. DEFAULT ON (USER 2026-12-22, Q12: "I think that makes sense"); =0 -> off
+    DUEL_DELUGE_PUTBACK_GUARD,  // MTG_DUEL_DELUGE_PUTBACK_GUARD  duel Q13 (USER 2026-12-22: "we should just not put it back if we need to waste our cycler to get it"), Cyclone in a DUEL only, an AMENDMENT of MTG_DUEL_DELUGE_RANKS (read through its level, inert when RANKS is off): on our turn, with an opposing creature, a creature cycler in hand and {2}{B} castable now, a live Toxic Deluge keeps one above a free cycler and a put-back of it is charged its full need (CycDelugeGuardLive, DecisionProviders.cpp). An ORDER of the put-back / Ponder fans. DEFAULT ON (amends a lever the USER ruled ON); =0 -> RANKS without it
+    DUEL_DELUGE_FETCH_KNOWN,    // MTG_DUEL_DELUGE_FETCH_KNOWN  duel Q13 (USER 2026-12-22: "Having a known Deluge in the top few cards should be enough."), an AMENDMENT of MTG_DUEL_DELUGE_FETCH (inert when FETCH is off): a Toxic Deluge KNOWN to us (Library::KnownAt) within the reach of the next draw step plus the draws / looks we hold counts like one in hand for the Tarn's black target (CycloneDuel::DelugeFetchWanted). DEFAULT ON; =0 -> a Deluge in hand only
     COUNT
 };
 
@@ -2310,6 +2312,8 @@ inline const char* Name(int slot)
         "MTG_MIDBURN_DUEL_GENERIC_DISCARD",
         "MTG_DUEL_PW_LEAF",
         "MTG_DUEL_CYCLE_NEEDS_REPLACER",
+        "MTG_DUEL_DELUGE_PUTBACK_GUARD",
+        "MTG_DUEL_DELUGE_FETCH_KNOWN",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).

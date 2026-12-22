@@ -178,7 +178,48 @@ bool DefMakesBlack(const CardDefinition& d)
 {
     return std::find(d.params.produces.begin(), d.params.produces.end(), Color::Black) != d.params.produces.end();
 }
+// MTG_DUEL_DELUGE_FETCH_KNOWN (DEFAULT ON; an AMENDMENT of MTG_DUEL_DELUGE_FETCH, inert while that is off). USER
+// 2026-12-22 (Q13): "For Fetch I don't think that rule is quite enough. Having a known Deluge in the top few cards should
+// be enough."
+bool DelugeFetchKnownOn()
+{
+    static const bool on = EnvOn("MTG_DUEL_DELUGE_FETCH_KNOWN", true);   // DEFAULT ON (amends FETCH); =0 -> hand only
+    return heurarm::Flag(heurarm::DUEL_DELUGE_FETCH_KNOWN, on);
+}
 }   // namespace
+
+// "A known Deluge in the top few cards" (Q13). KNOWN = Library::KnownAt: a card WE put there or looked at (a Brainstorm
+// put-back, a Ponder keep, a Long-Term Plans tutor), never the engine's hidden order, so the blind search reads nothing
+// it should not. "The top few" = the cards we can reach BEFORE the Deluge would want to be cast anyway, i.e. the next
+// draw step plus the draws we hold: each Brainstorm / Brainsurge its draw, each Ponder its look (it draws any one of
+// the cards it sees), each creature cycler one. A deeper known Deluge is not "coming", so the fetch keeps its goldfish
+// doctrine. (The agent's definition of "few"; the USER's words name no number.)
+int CycloneDuel::DelugeReachDepth(const GameState& s, int controller)
+{
+    int reach = 1;   // the next draw step
+    for (const Card& c : s.players[static_cast<std::size_t>(controller)].hand)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        if (d == nullptr || d->card.IsLand()) { continue; }
+        const CardParams& pp = d->params;
+        if (pp.draw > 0 && pp.put_back_from_hand > 0)  { reach += pp.draw; }
+        else if (pp.draw > 0 && pp.cast_reorder > 0)   { reach += std::max(pp.draw, pp.cast_reorder); }
+        else if (d->card.IsCreature() && pp.cycling_cost.has_value()) { reach += 1; }
+    }
+    return reach;
+}
+bool CycloneDuel::KnownDelugeInReach(const GameState& s, int controller)
+{
+    const Library& lib = s.players[static_cast<std::size_t>(controller)].library;
+    const std::size_t reach = std::min<std::size_t>(lib.size(), static_cast<std::size_t>(DelugeReachDepth(s, controller)));
+    for (std::size_t i = 0; i < reach; ++i)
+    {
+        if (!lib.KnownAt(i)) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(lib.RawAt(i));
+        if (d != nullptr && d->params.pay_x_life_all_creatures_minus_x) { return true; }
+    }
+    return false;
+}
 
 // THE DUEL TARN DOCTRINE (MTG_DUEL_DELUGE_FETCH). The goldfish doctrine (CycloneProvider::FetchSearchCandidates: the
 // rule's pick, plus Xander's Lounge when the mana is idle) never looks at black, because the goldfish never casts Toxic
@@ -202,6 +243,13 @@ std::vector<std::string> CycloneDuel::FetchSearchCandidates(const GameState& s, 
         if (d->params.pay_x_life_all_creatures_minus_x) { deluge = true; }
         if (d->card.IsLand() && d->params.fetch_land_types.empty() && DefMakesBlack(*d)) { return out; }
     }
+    if (!deluge && DelugeFetchKnownOn()) { deluge = KnownDelugeInReach(s, controller); }
+    // HOOK (USER 2026-12-22, Q13, second half -- owned by the life-danger work, wip/duel-lifedanger, NOT built here):
+    // "Arguably we could be even more aggressive when life is unimportant and just get black when we aren't starved for
+    // other colours and can afford to do so." That clause widens THIS admission: with no Deluge in hand or known in
+    // reach, admit the black target when the life-danger read rates our life unimportant and the doctrine's own pick
+    // is not the only source of a colour we are short of. It belongs here, after the Deluge test and before the
+    // black-source test below (a black source already in hand or play still makes the black target redundant).
     if (!deluge) { return out; }
     for (const Permanent& q : s.battlefield)
     {

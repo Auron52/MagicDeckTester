@@ -657,3 +657,112 @@ TEST_CASE("WP-C1 MTG_DUEL_DELUGE_CYCLE: the free cycler is re-admitted when a kn
     // The goldfish provider: unchanged.
     CHECK_FALSE(admits_wraith(CycGold(), board(true, true, CycGold())));
 }
+
+TEST_CASE("Q13 MTG_DUEL_DELUGE_PUTBACK_GUARD: a Deluge castable now is not put back when only a wasted cycle would return it")
+{
+    heurarm::Clear();
+    // Our main 1: three untapped Watery Graves ({2}{B} open), Merfolk with three Lords out (TOP). Hand: Cyclone, Street
+    // Wraith (the cycler the rule keeps for the Cyclone), Toxic Deluge, Remand.
+    auto board = [&](int active, bool cycler, bool tapped)
+    {
+        std::vector<std::string> hand = { "Unpredictable Cyclone", "Toxic Deluge", "Remand" };
+        if (cycler) { hand.insert(hand.begin() + 1, "Street Wraith"); }
+        GameState s = DuelBoard(hand, 3, { "Lord of Atlantis", "Lord of Atlantis", "Lord of Atlantis" });
+        s.active_player_index = active;
+        if (tapped) { for (Permanent& q : s.battlefield) { if (q.controller_index == 0) { q.tapped = true; } } }
+        s.m_provider = &CycVs(kMer);
+        return s;
+    };
+    auto need = [&](const GameState& g, const char* name)
+    {
+        CantripReadiness r;
+        REQUIRE(ResolveProvider(g).CantripReadinessOf(g, 0, r));
+        return r.keep_need[static_cast<std::size_t>(HandIndex(g, name))];
+    };
+    // The put-back of two hand cards (top first), scored by the Cyclone put-back scorer (lower = put back sooner).
+    auto putback = [&](const GameState& g, const char* a, const char* b)
+    {
+        CantripReadiness r;
+        REQUIRE(ResolveProvider(g).CantripReadinessOf(g, 0, r));
+        TopDispositionView v;
+        v.putback = true;
+        v.n_removed = 2;
+        v.removed[0] = HandIndex(g, a);
+        v.removed[1] = HandIndex(g, b);
+        v.top[0] = &g.players[0].hand[static_cast<std::size_t>(v.removed[0])];
+        v.top[1] = &g.players[0].hand[static_cast<std::size_t>(v.removed[1])];
+        v.n_top = 2;
+        int score = 0;
+        REQUIRE(ResolveProvider(g).ScoreTopDisposition(g, 0, r, v, score));
+        return score;
+    };
+    const GameState s = board(0, true, false);
+    // RANKS off: the goldfish dead rank (the guard amends RANKS and is inert without it).
+    CHECK(need(s, "Toxic Deluge") < need(s, "Remand"));
+    TdArm _r(heurarm::DUEL_DELUGE_RANKS, 1);
+    // RANKS on, guard live (the default): the Deluge keeps above the free cycler, and putting it back costs more than
+    // putting the Wraith back.
+    CHECK(need(s, "Toxic Deluge") > need(s, "Street Wraith"));
+    CHECK(putback(s, "Toxic Deluge", "Remand") > putback(s, "Street Wraith", "Remand"));
+    int guarded_score = putback(s, "Toxic Deluge", "Remand");
+    {
+        TdArm _g(heurarm::DUEL_DELUGE_PUTBACK_GUARD, 0);
+        // Guard off: RANKS' TOP need (below the free cycler), and the cheaper put-back of the Deluge.
+        CHECK(need(s, "Toxic Deluge") < need(s, "Street Wraith"));
+        CHECK(putback(s, "Toxic Deluge", "Remand") < guarded_score);
+    }
+    const int top_need = [&] { TdArm _g(heurarm::DUEL_DELUGE_PUTBACK_GUARD, 0); return need(s, "Toxic Deluge"); }();
+    // Not live: the opponent's turn (the next draw step returns it), no cycler to waste, or no mana to cast it now.
+    CHECK(need(board(1, true, false), "Toxic Deluge") == top_need);
+    CHECK(need(board(0, false, false), "Toxic Deluge") == top_need);
+    CHECK(need(board(0, true, true), "Toxic Deluge") == top_need);
+    // The goldfish provider never reads it.
+    GameState g = s;
+    g.m_provider = &CycGold();
+    CHECK(need(g, "Toxic Deluge") < need(g, "Remand"));
+}
+
+TEST_CASE("Q13 MTG_DUEL_DELUGE_FETCH_KNOWN: a Deluge KNOWN within reach counts like one in hand for the Tarn's black target")
+{
+    heurarm::Clear();
+    const CardParams& tp = TdDef("Scalding Tarn").params;
+    // The FETCH test's e017 board, but the Deluge is in the LIBRARY at `pos` (known or not); hand: Ponder + Seething Song.
+    auto board = [&](int pos, bool known, const DecisionProvider& prov)
+    {
+        GameState s = DuelBoard({ "Ponder", "Seething Song" }, 0, {});
+        s.battlefield.clear();
+        s.players[0].lands_played_this_turn = 0;
+        TdPut(s, "Mountain", 60, 0);
+        TdPut(s, "Temple Garden", 61, 1);
+        s.players[0].library = Library{};
+        int n = 810;
+        std::vector<std::string> lib = { "Steam Vents", "Watery Grave", "Blood Crypt", "Island", "Mountain", "Xander's Lounge",
+                                         "Island", "Island" };
+        lib.insert(lib.begin() + pos, "Toxic Deluge");
+        for (const std::string& l : lib) { s.players[0].library.push_back(TdCard(l, n++)); }
+        if (known) { s.players[0].library.NoteKnownAt(static_cast<std::size_t>(pos)); }
+        s.m_provider = &prov;
+        return s;
+    };
+    auto grave = [&](const DecisionProvider& prov, const GameState& s)
+    {
+        const std::vector<std::string> v = prov.FetchSearchCandidates(s, 0, tp, prov.FetchCandidates(s, 0, tp));
+        return std::find(v.begin(), v.end(), "Watery Grave") != v.end();
+    };
+    const CycloneDuel& ee = CycVs(kEE);
+    // Reach: the next draw step (1) + Ponder's look (3) = the top 4.
+    CHECK(CycloneDuel::DelugeReachDepth(board(1, true, ee), 0) == 4);
+    // FETCH off: nothing.
+    CHECK_FALSE(grave(ee, board(1, true, ee)));
+    TdArm _f(heurarm::DUEL_DELUGE_FETCH, 1);
+    CHECK(grave(ee, board(1, true, ee)));
+    CHECK(grave(ee, board(3, true, ee)));          // the last card Ponder can see
+    CHECK_FALSE(grave(ee, board(4, true, ee)));    // beyond reach
+    CHECK_FALSE(grave(ee, board(1, false, ee)));   // not KNOWN: a blind search never reads the order
+    {
+        TdArm _k(heurarm::DUEL_DELUGE_FETCH_KNOWN, 0);
+        CHECK_FALSE(grave(ee, board(1, true, ee)));   // the hatch: a Deluge in hand only
+    }
+    // The goldfish provider: unchanged.
+    CHECK_FALSE(grave(CycGold(), board(1, true, CycGold())));
+}
