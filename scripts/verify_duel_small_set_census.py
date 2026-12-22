@@ -106,7 +106,8 @@ def main() -> int:
         if completed[pair] == count and abs(2 * on_play[pair] - count) > 1:
             errors.append(f"play/draw imbalance for {pair}: {on_play[pair]}/{count} A on play")
 
-    paths = [str(args.run_dir / name) for name in ("logs", "trace") if (args.run_dir / name).exists()]
+    paths = [str(args.run_dir / name) for name in ("batch.err", "logs", "trace")
+             if (args.run_dir / name).exists()]
     if paths:
         search = subprocess.run(["rg", "-l", "unsupported:", *paths], capture_output=True, text=True)
         if search.returncode not in (0, 1):
