@@ -29,6 +29,31 @@ land drop is spent do all hand slots open for cantrips/Bolt. The rule must work
 for Brainstorm and smaller retained hands, keeping very few lands/extra threats.
 
 
+## Prepared measurement staging and response fixture — 2026-12-22 16:20 UTC
+
+ROOT scratch OUTC/prepare-followup-measurements.py and embedded official-function
+runner syntax PASS. NOT executed/staged/launched: requires a qualified current
+source/test receipt, matching clean current PGO stamp and verified completed
+baseline-profile import. It stages immutable bins/cards/defaults/deck/profile
+and uses actual analyze_deck.py CostAggregateDiagnostic(200/arm, PLAY) and
+DiscardAnalysis(400d3b10 single-thread, conditional4000d0+800d3/arm ONE4jobpool).
+Baseline apparatus explicitly turns ALL4Cantrips bucket/prune flags OFF so
+labels/inverse ranking are not structurally single-candidate. Prepared
+NONCLEANUP_SHED_WORST manifest is12jobs/1800outcomes:150pairs/cell,d0/d3/d5
+std+2HG (30life/2heads). Do not treat this as a final candidate profile/admission.
+Each actual stage still needs freshnproc, big-lock ownership, capturedPID and
+completion/separate2h waiter; launcher must strip inherited MTG env. No run yet.
+
+OUTR/response-safety-test.cpp is a separate95-line SCRATCH proposed fixture,
+NOT compiled/installed: actual paid Brainstorm, then all owned Opt/putback
+resolutions, bothcontrollers and full/pruned policy; physicalBolt604 reachable
+only with responseOpt, actual R-paid lethal and searched-prefix replay. It
+will join the3reorder followups AFTER frozen build/matrix+census, bringing next
+full-case count to76 if accepted. It does not implement a response restriction,
+claim a new observed bug, or override USER's strict mana floor. Future compiled
+results must check and repair any fixture mistake before making runtime claims.
+Current sourcef733/test8c frozen, Release build past23/62; ROOT sole owner.
+
 ## Response-prune review delivered — 2026-12-22 16:17 UTC
 
 Bounded Codex reviewer completed its235-line report in
