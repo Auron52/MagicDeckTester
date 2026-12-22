@@ -804,3 +804,40 @@ viewer restart from the primary checkout only. Session close: check_references_s
 - Int update: WP-C2 + 7477e5f3f (CYCLE_NEEDS_REPLACER as a per-job lever slot, OFF) on wip/duel-int. New PIDs: build+units lane
   1375362 (int/ALL.DONE), smoke queue 1375416 (queue_smoke3.sh, int/smoke.DONE); census 1365983 unchanged, now 280 jobs
   (200 + 80 CNR). Handoff int-handoff.md @ 33d43e73f.
+
+## Pre-compact checkpoint #12 (2026-12-22 ~03:30 UTC; USER asked to compact)
+
+**READ FIRST: docs/design/duel-small-set-stages.md** (USER 12-22 goal: 4 readiness stages; the small set EE / Stompy /
+Merfolk / Cyclone / Burn must all play EACH OTHER, both seats, before any deck joins; work to stage 3 then set up stage 4;
+heuristics H1-H12 proposed up front). A Codex handoff may follow in a few hours; this file + that doc + agent handoffs are
+the full state.
+
+**Big-box chain (strict, each waits on the previous):** ab3 PID 1287336 (228/400 at 02:47, ~33/h; batch.DONE ->
+`python3 build/scratch/duel/review-set1/wpc1/ab3/compare.py`; waiter bywsrk0w1) -> WP-L queue 1297724 (life/QUEUE.DONE;
+waiter btbbptrza) -> int smoke queue_smoke3.sh 1375416 (int/smoke.DONE; NO accept; int agent attributes changes) ->
+census 1365983 (280 jobs: 20 ordered pairs x 10 + 80 CNR; int/census/batch.DONE -> logs/duel/small-set/census.md) ->
+WP-A A/B queue 1366836 (wpa/ab/batch.DONE; preflight PASSED) -> Terastodon r6 queue_after_wpa3.sh 1367098 (waits WPA +
+r6/AB.GO).
+
+**Lane:** int build+units 1375362 (int/ALL.DONE | build.FAIL), Terastodon r6 job 1354304, cast-order vt 1312055
+(castorder/vt/vt.DONE; waiter bs0ft391i -> FRESH agent from castorder-handoff.md last section), Burn chain6 1340777,
+WP-C2 flag replay 1315229 (WP-C2 agent finished; this replay is its leftover -- check before reuse).
+
+**Agents (background, waiting on own jobs):** integration (~206K; handoff logs/duel/small-set/int-handoff.md on
+wip/duel-int), WP-A A/B (~141K), Terastodon #6 (~236K -> will hand off as "Agent #6" in terastodon-handoff.md), Burn-order
+(~244K -> hands off after chain6). WP-C2 agent FINISHED (findings logs/duel/review-set1/wp-c2-findings.md).
+
+**Open USER questions, given in full detail in chat 12-22 (repeat them):** Q1 EE draft cast order (63 vs 61 /160 pairs,
+-1.25pp [-5.84,+3.34]; recommend draft). Q2 DUEL-FETCH default for Five Colour (+2.06pp [-1.98,+6.10], basics 0->14/112,
+life 259->238, CPU 1.045x; recommend ON) + defer vs every opponent. Q3 own life in duel evaluation (design). Q4 E1 on EE
+(+1.0pp [-1.0,+3.0]) + answer-kind amendment. Q5 MER4 (EE -5.0pp [-10.8,+0.8], flips 2/7). Q6 P1 land-drop prune (-1.2pp
+[-5.3,+2.9], CPU 0.82x; recommend ON). Q7 K 8/12/16 A/B go (600 games ~214 core-h). Q8 B1 literal vs toughness-cap-only
+(two 3/3s line). Q9 Merfolk M1-M3 (defaults yes). Q10 Cyclone C1-C4 (C1 yes, C2 keep after Cyclone, C3 keep, C4 yes).
+Q11 Stompy S1 (NO target rank, adopt after measuring) / S2 (Apex fight model: flag). Q12 MTG_DUEL_CYCLE_NEEDS_REPLACER
+default for Cyclone (restores e147/e017; census CNR arm gives data). Pending data: Deluge levers (ab3), WP-L item 3,
+WP-A HEX_TAX_ORDER / LOOP_HOLD, Terastodon Q1/Q3.
+
+**Next steps:** act on each marker as named; after census -> audits of the 6 new pairings -> 1v1 gap work packages;
+land wip/duel-int via push queue after smoke verdicts (accept GT with per-difference attribution); then heuristics
+H1-H12 measurement, agent-play sweep, stage-4 setup (viewer restart from primary checkout, curated links).
+Cron b2f6c654 (2-hourly :17, session-only) active. Session close: check_references_safe.py, push backup, CronDelete.
