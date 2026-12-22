@@ -1,6 +1,6 @@
 # No-trade handoff and Cantrips continuation
 
-Updated 2026-12-22 07:20 UTC. Active owner: Codex `/root`.
+Updated 2026-12-22 07:23 UTC. Active owner: Codex `/root`.
 Objective: pull; complete `notrade-bound-handoff-20261222-claude.md`; then
 analyze Cantrips through full convergence. The original no-trade measurement is complete; repair assessment and Cantrips
 implementation remain active. Continue the work, not just a summary.
@@ -11,8 +11,8 @@ Concrete root goal: `01a29b50-a2ee-7de3-a124-459cf5650049` (ACTIVE).
 - Root owns primary no-trade validation, these task docs, and later Cantrips stages.
 - Root ownership/progress checked at07:02UTC after timer611 fired07:00:52.
   Verified recurring25-minute UTC status timer exec611, next07:25:52UTC;
-  separate two-hour UTC timer exec610,
-  next07:20:21UTC. Both actually fired process checks at05:20UTC. Timer507 missed its05:05 notification and was replaced by565 (timer only). Timers
+  separate two-hour UTC timer exec610 fired07:20:21UTC; current
+  PGO/private build checked07:20:32, next09:20:21UTC. Both actually fired process checks at05:20UTC. Timer507 missed its05:05 notification and was replaced by565 (timer only). Timers
   use JS Date.now/setTimeout without external clock-tool dependencies; UTC
   verified against shell date. Active-turn only, no host-failure guarantee.
 - Same-type standby `/root/continuity_backup` has verified tools and ACK; its
@@ -72,7 +72,7 @@ same-type standby monitors root. Child's completed narrow goal is not reopened.
 Started07:02: wrapperPID1355026/session82506; exact command in that worktree:
 `ulimit -s 65536; bash scripts/box_lane.sh --slots 2 --cap-gb 4 -- env
 MTG_BUILD_JOBS=2 ./build.sh release -- --target mtg-test mtg-regression-test`.
-Log/pid: OUTC/repaired-full-units-build.{log,pid}. Completion waiter828 and
+Log/pid: OUTC/repaired-full-units-build.{log,pid}. Completion waiter880 and
 separate two-hour timer829 VERIFIED live, due09:03:23UTC; root25min timer611
 still due07:25:52 and rootbackup23~07:31. Available19GiB at launch,2compilejobs
 beside old PGO22-game tail. No PRIMARY source/runtime changes.
@@ -157,6 +157,29 @@ Root611 monitors both scopes. Review delivered repair, run fresh focused and
 full shared-core checks, then rerun full40game audit/targeted tails. No actual
 human viewer-surface PASS yet.
 
+Root provider-routing mechanical audit queued07:21 with the same preserved
+safe CLI/source04c98 (not a performance result): PID1360849/session54454,
+completion waiter879/twohour876 due09:21:28 VERIFIED. Exact command:
+`bash scripts/box_lane.sh --slots 1 --cap-gb 3 -- env
+MTG_BIN=/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/perf-audit/repaired-labels/mtg
+MTG_PGO=0 PYTHONUNBUFFERED=1 python3 scripts/provider_audit.py decks/Cantrips --check`.
+Log/pid OUTC/provider-safe-repaired.{log,pid}. It waits for a small-lane slot
+while rootfullbuild2 and childprioritybuild2 run; do not treat queue as hang.
+Preserve output plus binary/script/manifest/database/source pins. A source change
+to routing inputs requires the appropriate recheck before measurements.
+
+Child priority repair now implemented privately, buildPID1359442 smalllane2/jobs2/cap4,
+completionwaiter17/timer4 ACK. Failed actual cast reports step_dropped/dropped_casts
+and same-main re-entry; priority suffix narration only on successful cast.
+Focused test pins failed-state invariance and payable Mountain+Guttersnipe
+priority; exactCSV protocol case test/cantrips_protocol_check.py --case priority.
+Tests/build results still PENDING; no source integrated or runtime PASS yet.
+
+At07:23 root replaced completion observers646/828 with shared waiter880
+(30-second session polls) and providerobserver875 with879; all replacement
+observers VERIFIED live. Underlying PIDs/sessions remain alive and unchanged;
+no build/game was stopped. Two-hour/status timers remain as above.
+
 ## Machine and preservation
 
 This host has 32 available CPUs, 23 GiB RAM and 24 GiB swap. One heavy process
@@ -172,7 +195,7 @@ K17 worktree. Early reference scan found250 trees all remotely protected; final
 ## Pull and git state
 
 Primary branch: `wip/notrade-cantrips-20261222`; combined source a7bb2d71;
-last pushed checkpointce085c0c3. Delivered private performance docs are imported;
+last pushed checkpoint7df2ff16c. Delivered private performance docs are imported;
 no child-owned edits remain. Root owns the current viewer-auditor tool change.
 Initial `git pull --rebase` fetched shared `origin/phase-1-2-deck-analyzer`
 da5dd90a0, then hit an old doc conflict. Quit rebase, restore only that conflicted
@@ -205,7 +228,7 @@ at06:59. Its binaries were not executed as repaired Cantrips evidence. Root
 repaired private full-unit build1355026 supersedes that verification scope.
 Do not mutate PRIMARY source until its PGO and frozen no-trade study finish.
 
-Current heavy ACTIVE PID1312120/session68113/verified completion waiter646:
+Current heavy ACTIVE PID1312120/session68113/verified completion waiter880:
 combined named-deck PGO ./build.sh pgo with the8affected decks plus
 Cantrips (9 total), PGO_THREADS=32/PGO_COMPILE_JOBS=2/MTG_RSS_CAP_GB=17 under
 build/heavy.lock. PRIVATE2job build may coexist; available18GiB at05:34.

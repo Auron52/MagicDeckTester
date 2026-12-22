@@ -51,7 +51,7 @@ a temporary index, leaving PRIMARY unchanged. Private final reference scanPASS
 254checkouts; delivery5bdbffc3a pushed, narrow goal/timers closed. Imported final
 handoff: cantrips-disposition-labels-20261222.md. No child-owned process remains.
 Root started full mtg-test+mtg-regression-test build on that exact clean private
-source at07:02UTC (PID1355026/session82506/waiter828/twohour829), small lane2/cap4/jobs2.
+source at07:02UTC (PID1355026/session82506/waiter880/twohour829), small lane2/cap4/jobs2.
 The tested patch preview matches this source/test. Root will execute full units
 after build; no PRIMARY source/runtime mutation is needed for this parallel work.
 
@@ -100,6 +100,13 @@ report dropped cast/reoffer same-phase state, while payable owned casts retain
 priority. Agent pins state invariance and positive control. Original safe private
 full-unit build source remains frozen; the repair needs fresh relevant checks
 and full40game runtime rerun. No viewer server.
+
+Provider routing mechanical check queued07:21 on pinned repaired baseline04c98
+CLI: PID1360849/session54454/waiter879/timer876, smalllane1/cap3. Log:
+OUTC/provider-safe-repaired.log; command uses explicit MTG_BIN and Cantrips --check.
+This reports actual provider selection, not speed/admission. Rootfullbuild2 and
+childprioritybuild2 currently occupy the lane. Priority repair build1359442 and
+new state-invariance/payable-trigger/exactCSV tests remain PENDING.
 
 ## Historical initial coverage and research
 
