@@ -5139,7 +5139,7 @@ public:
         {
             if (q.controller_index == controller)
             {
-                if (q.card.HasSupertype(Supertype::Legendary)) { legends.push_back(q.card.m_name.str()); }
+                if (PermanentIsLegendary(q)) { legends.push_back(q.card.m_name.str()); }
             }
             else if (q.card.IsCreature() && !q.card.HasType(CardType::Artifact)
                      && !q.card.HasColor(Color::Black)) { opp_victim = true; }

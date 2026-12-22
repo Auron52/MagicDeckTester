@@ -521,7 +521,7 @@ HumanCommitPreview PrepareHumanCommit(const GameState& state, const TurnSolver::
         if (pinned_drops > 0 && trial(chosen, nullptr, nullptr, nullptr) == 0)
         { fallback = true; }
     }
-    else if (state.triad_rules_observable && HumanPlayActive())
+    else if (state.HasOwnedStackRules() && HumanPlayActive())
     {
         // Empty/legacy orders and manual-tap-only orders still need a quiet
         // prefix check before an actual native priority transfer can end a line.
@@ -3580,7 +3580,7 @@ void AIEngine::DecideCrossingFetch(GameState& state)
 bool AIEngine::DecideUpkeepResponses(GameState& state)
 {
     // Native whole-game trials retain their configured search window.
-    if ((m_in_rollout && !state.triad_rules_observable) || m_lookahead_depth <= 0
+    if ((m_in_rollout && !state.HasOwnedStackRules()) || m_lookahead_depth <= 0
         || HumanPlayActive() || m_external_chooser) { return false; }
     UnbudgetedPlayScope unbudgeted(m_budget_ms <= 0);
     TurnSolver::SearchLeafDepthScope leaf(m_profile.search_leaf_depth, m_profile.search_leaf_first_turn_depth);
@@ -4141,7 +4141,7 @@ try
             if (state.deck_has_turn_gods) { FlushKeranosTriggers(state); }
             throw MainPreparationRestart{{},true};
         };
-        if (state.triad_rules_observable)
+        if (state.HasOwnedStackRules())
         {
             GameEngine checkpoint(*this); checkpoint.SetLogger(m_logger);
             checkpoint.CheckPriorityStateBasedActions(state);
@@ -4473,7 +4473,7 @@ try
     bool play_this_phase =
         observed_native.has_value() || is_pre_combat_main || m_search_post_combat || UntapSecondMainLive(state)
         || DigSecondMainLive(state) || ProviderSecondMainLive(state) || use_external || tail_m2_reentry
-        || (!is_pre_combat_main && state.triad_rules_observable && state.m2_tail);
+        || (!is_pre_combat_main && state.HasOwnedStackRules() && state.m2_tail);
 
     // External-controller intercept (Claude-play / human-play prototype, opt-in via
     // SetExternalChooser; inert otherwise so the normal autonomous AI path is
@@ -4914,7 +4914,7 @@ try
             // no-op => canonical). Copy the chosen plan so the enumerated menu stays untouched.
             TurnSolver::Plan chosen = plans[idx];
             if (this_main_ordinal >= 0 && (g_play_cast_order_chooser
-                || (state.triad_rules_observable && HumanPlayActive())))
+                || (state.HasOwnedStackRules() && HumanPlayActive())))
             {
                 std::vector<std::string> ord = g_play_cast_order_chooser
                     ? (*g_play_cast_order_chooser)(this_main_ordinal) : std::vector<std::string>{};
@@ -5207,7 +5207,7 @@ try
     // Native defender choices are rebound at the actual declaration node. Keep
     // the existing tail admission stamp above, then re-solve this M2 rather than
     // replaying pins forecast before that unpinned choice. Legacy tails are unchanged.
-    const bool native_replan_tail = !is_pre_combat_main && state.triad_rules_observable && state.m2_tail;
+    const bool native_replan_tail = !is_pre_combat_main && state.HasOwnedStackRules() && state.m2_tail;
     const bool exec_tail = !native_replan_tail && !is_pre_combat_main && state.m2_tail
                         && TurnSolver::TakePostCombatTail(state, m2_exec_tail, &exec_tail_seen0);
     if (!is_pre_combat_main) { state.m2_tail.reset(); }
@@ -6726,7 +6726,7 @@ try
         if (m_exec_post_combat) { NoteMain2StagerCast(state, *def); }
         state.stack.push_back(std::move(entry));
         int ascension_copies = 0;
-        FireOnCastTriggers(state, *def, effective.ManaValue(), &ascension_copies);   // the retrace cost paid above
+        FireOnCastTriggers(state, *def, effective.ManaValue(), &ascension_copies, true);   // the retrace cost paid above
         FireProwess(state, *def);
         // A retrace cast is a cast: its cascade fires exactly as a hand cast's does (this is
         // Throes of Chaos's ONLY effect -- since cascade moved to cast-trigger entries, this
@@ -11919,7 +11919,7 @@ bool AIEngine::CastPrioritySpell(GameState& state, const Action& action)
         ~ExecPhaseScope() { phase = saved; }
     } phase(m_exec_post_combat,state.phase == Phase::PostCombatMain);
     const bool cast = CastOwnedSpell(state,action);
-    if (cast && state.triad_rules_observable)
+    if (cast && state.HasOwnedStackRules())
     {
         GameEngine checkpoint(*this); checkpoint.SetLogger(m_logger);
         checkpoint.CheckPriorityStateBasedActions(state);
@@ -11939,7 +11939,7 @@ bool AIEngine::CastMainSpell(GameState& state, const Action& action, bool is_pre
         ~ExecPhaseScope() { phase = saved; }
     } phase(m_exec_post_combat,!is_pre_combat);
     const bool cast = CastOwnedSpell(state,action);
-    if (cast && state.triad_rules_observable)
+    if (cast && state.HasOwnedStackRules())
     {
         GameEngine checkpoint(*this); checkpoint.SetLogger(m_logger);
         checkpoint.CheckPriorityStateBasedActions(state);
@@ -12378,6 +12378,13 @@ void AIEngine::CastSpellFromHand(GameState& state, Card& hand_card_in, ManaPool&
                 t.player_index = riders.player_target != 0 ? opp_index : state.active_player_index;
                 entry.player_target = riders.player_target;
             }
+            else if (def->params.cast_reorder_target_player)
+            {
+                t.player_index = HumanLookTargetPlayer(state, *def, state.active_player_index,
+                    riders.player_target != 0 ? opp_index : state.active_player_index);
+                entry.player_target = t.player_index == opp_index ? 1 : 0;
+                entry.player_target_announced = true;
+            }
             else if (def->params.look_top_target_player_exile_reorder > 0)
             {
                 // Dimir Machinations (Blood Sun step 5): the searched target player (Action::player_target), or the
@@ -12634,7 +12641,7 @@ void AIEngine::CastSpellFromHand(GameState& state, Card& hand_card_in, ManaPool&
     // Native foreign-card rules can queue a graveyard trigger during a paid
     // hand spell's costs too. Announce that parent before paying, just as a
     // native free/top cast does, so its cost triggers remain above the spell.
-    if (riders.cast_from_top || mana_waived || (state.triad_rules_observable && gy_cast_src < 0))
+    if (riders.cast_from_top || mana_waived || (state.HasOwnedStackRules() && gy_cast_src < 0))
     {
         const auto source_zone = riders.cast_from_top ? CastAnnouncement::Zone::LibraryTop
             : from_exile ? CastAnnouncement::Zone::Exile : CastAnnouncement::Zone::Hand;
@@ -13270,6 +13277,10 @@ void AIEngine::CastSpellFromHand(GameState& state, Card& hand_card_in, ManaPool&
                 : std::min(state.casts_remaining_this_turn, def->params.max_casts_after);
     }
 
+    // The owned priority continuation has a fresh payment context. Carry this
+    // selected line's already-paid remainder to the ritual's actual resolution.
+    if (def->params.ritual_float_any_combination > 0)
+    { entry.ritual_line_rest = g_line_unpaid_cost; }
     entry.haste_from_mana = haste_from_mana;   // Generator Servant: EnterBattlefield grants temp_haste
     const int cast_number = entry.source.m_number;   // the ripple entries' "own spell" number (PushCastTriggers)
     if (announcement)
@@ -13284,7 +13295,7 @@ void AIEngine::CastSpellFromHand(GameState& state, Card& hand_card_in, ManaPool&
     if (SelfHasLostUnderModel(state)) { return; }
     // On-cast triggers fire when the spell is cast (CR 603.3), before it resolves.
     int ascension_copies = 0;
-    FireOnCastTriggers(state, *def, cast_mana_spent, &ascension_copies);
+    FireOnCastTriggers(state, *def, cast_mana_spent, &ascension_copies, true);
     FireProwess(state, *def);
     // Real-stack cast triggers (cascade instances, demonstrate): pushed ABOVE the spell entry
     // so they -- and the free casts they make -- resolve BEFORE the spell itself (CR 601.2i /

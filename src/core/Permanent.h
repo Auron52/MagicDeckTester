@@ -538,6 +538,9 @@ struct Permanent
     // DB lookup is already memoized down to a sentinel compare, but it is an out-of-line call; a
     // bool on the permanent we are already iterating is not.
     bool      def_absent             = false;
+    bool      ring_blocker_sacrifice_pending = false;
+    bool      ring_bearer          = false;
+    int8_t    ring_bearer_controller = -1;
     bool      is_token             = false; // created by a token-making effect (CreateToken). Lathliss's
                                             // "nontoken Dragon" gate reads this so a created 5/5 Dragon
                                             // token re-pings Scourge but never re-triggers Lathliss
@@ -1122,3 +1125,9 @@ inline int Permanent::EffectiveToughness() const
     }
     return t;
 }
+
+// The Ring designation affects live characteristics, never copiable Card values.
+inline bool IsRingBearer(const Permanent& p)
+{ return p.ring_bearer && p.ring_bearer_controller == p.controller_index; }
+inline bool PermanentIsLegendary(const Permanent& p)
+{ return p.card.HasSupertype(Supertype::Legendary) || IsRingBearer(p); }

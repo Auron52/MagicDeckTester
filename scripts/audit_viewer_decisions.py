@@ -135,6 +135,10 @@ MANIFEST = {
     "upkeep_move_self_plus_counters": ("divide",      truthy),
     "etb_scry":              ("scry",                 positive),
     "cast_scry":             ("scry",                 positive),
+    "ring_tempt_other_bearer_scry": ("scry",           positive),
+    "etb_ring_tempts":       ("sacrifice",             positive),
+    "cast_reorder_target_player": ("target",          truthy),
+    "ritual_float_any_combination": ("choose_color",  truthy),
     "etb_surveil":           ("surveil",              positive),
     # Galadriel of Lothlorien (2026-10-17): "you may reveal the top card ... if a land, put it onto the
     # battlefield tapped" -- asked as `dig` "(galadriel reveal)" when the top is a land (FireScryWatchers).
@@ -1311,6 +1315,12 @@ def _cost_mv(card, cost_from):
 # one dangerous error; under-listing just yields a longer, safe review list.
 # ---------------------------------------------------------------------------
 INERT_PARAMS = {
+    # Cantrips automatic effects/metadata; provisional Stage-6 classification.
+    "cast_token_keywords": "fixed keywords of the mandatory cast-created token, no choice",
+    "cast_token_name": "fixed token display name, no choice",
+    "cast_trigger_instant_sorcery_tokens": "mandatory own instant/sorcery cast token creation; no target or may",
+    "cast_trigger_instant_sorcery_damage_each_opponent": "mandatory damage to EACH opponent, no target or mode",
+    "draw_next_turn_upkeep": "mandatory delayed caster draw; targeting and top-card disposition have their own mapped choices",
     # Triple Triad cluster -- mandatory statics, display and target filters only.
     # Provisional classification; collect the Stage-6 user sign-off without blocking.
     "controller_life_cant_change": "Platinum Emperion's mandatory static life lock; life changes/payments obey the rule, with no accept/decline choice",
@@ -2830,6 +2840,12 @@ def expected_for_card(card, deck_cards=None):
     # resolution in apply_one (HumanLookTargetPlayer) beside the exile_reorder disposition.
     if p.get("look_top_target_player_exile_reorder", 0) > 0:
         exp.add("target")
+    if p.get("etb_ring_tempts", 0) > 0:
+        exp.update({"discard", "upkeep_priority"})  # loot plus Ring ETB response window
+
+    if p.get("cast_trigger_instant_sorcery_damage_each_opponent", 0) > 0 or p.get("cast_token_keywords"):
+        exp.add("upkeep_priority")
+
     # Midrange Burn: the activation itself, any-target damage, and two non-targeting fuel costs.
     if p.get("tap_graveyard_exile_damage", 0) > 0:
         exp.update({"main_phase", "target", "gy_return_one"})

@@ -192,3 +192,103 @@ No existing Ring machinery; implement these shared mechanics:
   src/ai/Combat.cpp~503. Control transfers shared helpers~63835.
 All research returned no deferrals. Root must verify code/reality rather than
 blindly trust drafts. No researcher changed engine, cards or viewer files.
+
+## Stage 2/3 implementation checkpoint (Codex, 2026-12-22)
+
+Private implementation branch `wip/cantrips-implementation-20261222` at
+`/workspaces/MagicDeckTester/.claude/worktrees/cantrips-impl-20261222-codex`.
+Owner `/root/cantrips_integrator`; parent owns primary no-trade and Stage 4 onward.
+Current status: focused Stage 2/3 implementation verification PASS. Build 10
+linked the production CLI; build 11 rebuilt the final focused test fixture.
+All 32 cases and 1,124 assertions pass. Exact processes and commands are in
+`cantrips-implementation-handoff-20261222.md`.
+
+All seven missing definitions and fresh Scryfall reference entries are drafted.
+The integrator independently fetched live records into
+`build/scryfall-cantrips-live.json`; Galadriel's live dependency record is
+`build/scryfall-galadriel-live.json`. Costs/fields come from those records.
+
+- Opt uses the existing cast-scry candidates and scoped draw-spell scry pin in
+  both resolvers. The existing upkeep priority host now admits instant responses
+  before the natural draw and pending Portent draw receipts, including lethal
+  burn/cast payoffs before an empty-library loss.
+- Sleight uses exact existing look-take behavior: mandatory one of two, with no
+  draw event. The existing human `dig` prompt treats decline as the default pick.
+- Portent announces its player target once before responses, reorders/shuffles
+  that player's current library, and queues the caster's one-shot draw receipt
+  for the next turn's upkeep. Counts are consumed into APNAP owned stack entries;
+  opponent upkeep and extra turns use the same shared boundary path.
+- Manamorphose adds two concrete colors before drawing. Humans get two existing
+  color prompts. Autonomous allocation prices at most 25 concrete pairs inside
+  the existing payer. The selected line's already-paid remaining bill is carried
+  across its owned response window and scoped only around allocation. An actual
+  cast/neutral-response-context/resolution test preserves RR for two selected
+  Bolts, and allocation is concrete before draw. No game-search mana axis exists.
+- Talrand uses generic token name/keyword metadata, own-controller cast guards,
+  and event-time trigger receipts. Tokens are blue 2/2 flying Drake Tokens.
+- Fiery Inscription and Guttersnipe use shared own instant/sorcery cast damage,
+  per-source receipts above the spell, source classification/LKI, and terminal
+  checks before an underlying cantrip draw. A 2HG source deals one total damage
+  event for Tamanoa's gain while preserving two per-head damage/loss receipts.
+- The Ring has player progress, noncopiable physical bearer designation, live
+  legendary reads, control/zone resets, all four abilities, keyed state and
+  live/saved viewer metadata. Declared attacks capture loot before responses;
+  each event searches its actual post-draw hand independently, including extra
+  combats. Existing draw replacements/caps and mandatory discard are shared.
+  Level 1 restriction and level 3 blocked/delayed-sacrifice rules have explicit
+  object-based hooks and focused tests: the passive goldfish never declares
+  blockers. Both shared combat-damage shapes include level 4 life loss (2HG six,
+  double strike twice), with no fabricated damage event from that life loss.
+- Galadriel's previously deferred Ring watcher is implemented. Event-time source
+  snapshots survive legend-rule death; its scry is a separate owned ability.
+  Explicit controller routing keeps opponent library/land entry separate.
+
+A separate `stack_rules_observable` bit enables the existing native main and
+owned declaration-priority host without globally enabling Triad-specific folds.
+Ring bearer/scry and cantrip dispositions are selected from the live resolution
+state. Each Brainstorm/Ponder/Preordain/Opt/Sleight receipt exposes its full
+current candidate list, including subsequent copies in one priority script.
+Actual `SolveWithLookahead` continuation probes are used; an old passive-plan
+probe was insufficient evidence for a repeated-cantrip greedy bug, and no such
+claim is made. Legacy unrelated inline cast-draw trigger families were not
+certified for arbitrary mutual trigger ordering by these tests.
+
+Pre-change provider route was derived from the actual ten preexisting card
+signatures: Generic fallback, no profile. Dedicated `CantripsProvider` derives
+neutral Generic behavior and routes on independent cast-damage payoffs or
+metadata-rich token payoff parameters. It introduces no foreign heuristic or
+unmeasured narrowing. Certificate is honestly `NotAssessed`, because no bounded
+proof covers the combined token, mana and Ring mechanics.
+
+Mechanical checks: deck coverage missing `[]`; live cost audit 12/12 compared
+costed cards match (17 deck names); field audit 1,082 definitions, zero mismatches,
+zero unfetched, zero stale allowlists. The repository has 23 existing allowlists
+and 895 nonblocking oracle-text advisories, none for the seven new cards.
+Static viewer gate expects ten types and has no unmodeled oracle choice phrase.
+Live play plus both saved replay viewers pass JavaScript syntax checks. Actual
+Actual CLI protocol PASS all five groups: Opt scry, Sleight mandatory take,
+Portent target/reorder, Manamorphose concrete color pair before draw, Ring bearer
+and effect-discard loot. Ring loot invalidates stale admitted second-main tail
+pins; whole-combat native/rollout proof wins from the freshly looted M2 hand.
+
+The strengthened repeated-cantrip fixture requires five cantrips plus Bolt at
+15 opposing life. Actual selected plans record fresh physical SpellResolve
+receipts: Opt3, Ponder4, Preordain4, Brainstorm4, Sleight3. The three sorceries
+also have four fresh standalone continuations. This verifies repeated resolution
+choices; it does not establish a preexisting greedy bug. The final repeated-only
+probe passes295 assertions. Full focused rules pass32 cases/1,124 assertions,
+including 2HG total/per-head batching and six Ring life loss without damage.
+
+Reference safety PASS across253 checkouts, all modified/untracked reference
+games on origin/autosave. No viewer server was started. Original deck unchanged.
+
+Ring level-4 combat life loss and end-combat blocker sacrifices currently use
+the goldfish combat event hooks directly. Those hooks have normal/double-strike,
+2HG, and explicit blocker tests; arbitrary cross-pool trigger/response ordering
+and a complete interactive opposing blocker-declaration host are not certified.
+The general pre-draw instant-window expansion is isolated for parent attribution;
+combined full regression must cover non-owned rollout windows as well.
+
+No profile, mulligan table, value leaf, PGO adoption or expensive regression has
+been generated here. Parent owns those later stages after reviewing coherent
+implementation commits. Original 60-card list and no-trade defaults are preserved.

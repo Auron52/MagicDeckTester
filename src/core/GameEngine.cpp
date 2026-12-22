@@ -52,6 +52,7 @@ static void CollectBoardState(const GameState& state,
         snap.card_num  = p.card.m_number;
         snap.card_name = p.card.m_name;
         snap.tapped    = p.tapped;
+        snap.ring_bearer = IsRingBearer(p);
         snap.is_land   = p.card.IsLand();   // REAL type, so the viewer never name-guesses zones
         // Attachment (Equipment host / enchanted creature) for viewer rendering.
         snap.attached_to = (p.equipped_to != 0) ? p.equipped_to : p.aura_attached_to;
@@ -357,8 +358,8 @@ void GameEngine::RunTurnFrom(GameState& state, ResumeAt from)
     m_ai.DecideCrossingFetch(state);
     if (at <= static_cast<int>(ResumeAt::End))   { EndStep(state); }
     CleanupStep(state);
-    if (state.triad_rules_observable && gamework::Abandoned()) { return; }
-    if (state.triad_rules_observable && (SelfHasLost(state) || OpponentHasLost(state))) { return; }
+    if (state.HasOwnedStackRules() && gamework::Abandoned()) { return; }
+    if (state.HasOwnedStackRules() && (SelfHasLost(state) || OpponentHasLost(state))) { return; }
     state.boundary_dredge_active = true;
     state.scripted_boundary_dredge_cursor = 0;
     // EXTRA TURN NEXT (pending_extra_turns > 0): the opponent takes NO turn before it, so neither
@@ -372,6 +373,13 @@ void GameEngine::RunTurnFrom(GameState& state, ResumeAt from)
         state.ephara_creature_entered_last_turn = state.ephara_creature_entered_this_turn;
         state.ephara_creature_entered_this_turn = false;
         state.compressed_opponent_upkeep = true;
+        if (QueueNextTurnUpkeepDraws(state))
+        {
+            state.phase = Phase::Beginning; state.step = Step::Upkeep;
+            while (!RunUpkeepResponses(state, *this, !m_ai.SearchesTurnsForCensus(), true))
+            { if (!m_ai.DecideUpkeepResponses(state)) { throw std::logic_error("uncovered delayed-draw response"); } }
+        }
+        if (SelfHasLost(state) || OpponentHasLost(state)) { state.compressed_opponent_upkeep = false; return; }
         PerformMogisOpponentUpkeep(state);
         if (OpponentHasLost(state)) { state.compressed_opponent_upkeep = false; return; }
         // Illusions of Grandeur under the opponent's control (Donate cluster): its cumulative upkeep at the opponent's
@@ -655,6 +663,12 @@ void GameEngine::UntapStep(GameState& state)
 void GameEngine::UpkeepStep(GameState& state)
 {
     state.step = Step::Upkeep;
+    if (QueueNextTurnUpkeepDraws(state))
+    {
+        while (!RunUpkeepResponses(state, *this, !m_ai.SearchesTurnsForCensus(), true))
+        { if (!m_ai.DecideUpkeepResponses(state)) { throw std::logic_error("uncovered delayed-draw response"); } }
+    }
+    if (SelfHasLost(state) || OpponentHasLost(state)) { return; }
     BeginUpkeepSacTutor(state);   // CR 603.4: before any beginning-of-upkeep resolution
     QueueTriadUpkeepTriggers(state); // beginning snapshot, before later entrants
     // KEEP MANA: Awakening at OUR upkeep -- per copy, the bank fold (the trigger is on the stack and we hold
@@ -1431,7 +1445,7 @@ void GameEngine::DrawStep(GameState& state)
         m_logger->StartPhase(state.turn_number, "DRAW", state.in_extra_turn ? state.extra_turns_taken : 0);
         ForEachActualDraw(draw, [&](int number, const InternedName& name, bool)
             { m_logger->LogDraw(number, name); });
-        m_logger->CommitPhase(ap.life, state.Opponent().life, bf, hand, obf, gy, staged, PhaseLibraryTop(state));
+        m_logger->CommitPhase(ap.life, state.Opponent().life, bf, hand, obf, gy, staged, PhaseLibraryTop(state), state.ActivePlayer().ring_level, state.Opponent().ring_level);
     }
     ResolvePendingMiracle(state, m_logger);
     DrawHowlingMineCards(state, state.active_player_index, m_logger);
@@ -1608,7 +1622,7 @@ void GameEngine::MainPhase(GameState& state, bool is_pre_combat)
         std::vector<GameLogger::PermSnapshot> bf, obf;
         std::vector<int> hand, gy, staged;
         CollectBoardState(state, bf, hand, obf, gy, staged);
-        m_logger->CommitPhase(state.ActivePlayer().life, state.Opponent().life, bf, hand, obf, gy, staged, PhaseLibraryTop(state));
+        m_logger->CommitPhase(state.ActivePlayer().life, state.Opponent().life, bf, hand, obf, gy, staged, PhaseLibraryTop(state), state.ActivePlayer().ring_level, state.Opponent().ring_level);
     }
 }
 
@@ -1674,7 +1688,7 @@ void GameEngine::CombatPhase(GameState& state, bool additional, bool after_secon
 
     if (m_logger) { m_logger->StartPhase(state.turn_number, "COMBAT", state.in_extra_turn ? state.extra_turns_taken : 0); }
 
-    if (!state.triad_rules_observable) { state.step = Step::CombatDamage; }
+    if (!state.HasOwnedStackRules()) { state.step = Step::CombatDamage; }
     Player& opp = state.Opponent();
 
     // Convert the declared attackers to stable indices BEFORE any token creation (which
@@ -1690,7 +1704,7 @@ void GameEngine::CombatPhase(GameState& state, bool additional, bool after_secon
         : after_second_main ? CombatContinuationPosition::AfterSecondMainExtra
                             : CombatContinuationPosition::BeforeRegularExtra;
     std::optional<DeclaredAttackTriggers> captured;
-    if (state.triad_rules_observable)
+    if (state.HasOwnedStackRules())
     {
         const auto declarations = m_ai.DecideAttackDefenders(state,atk_idx,position);
         captured = CaptureDeclaredAttackTriggers(state,state.active_player_index,atk_idx,declarations);
@@ -1702,7 +1716,7 @@ void GameEngine::CombatPhase(GameState& state, bool additional, bool after_secon
         ? DeclaredAttackTriggerEntries(state,state.active_player_index,*captured)
         : std::optional<std::vector<StackEntry>>{};
     if (captured && !declaration_entries) { throw std::logic_error("invalid captured attack triggers"); }
-    if (state.triad_rules_observable)
+    if (state.HasOwnedStackRules())
     {
         const bool marked = declaration_entries && !declaration_entries->empty()
             ? OpenDeclaredAttackPriority(state,state.active_player_index,atk_idx,*captured)
@@ -1710,7 +1724,7 @@ void GameEngine::CombatPhase(GameState& state, bool additional, bool after_secon
         if (!marked) { throw std::logic_error("invalid current-combat membership"); }
     }
     NoteAttacksDeclared(state, state.active_player_index, atk_idx);
-    if (state.triad_rules_observable && (SelfHasLost(state) || OpponentHasLost(state)))
+    if (state.HasOwnedStackRules() && (SelfHasLost(state) || OpponentHasLost(state)))
     {
         state.declared_attack_priority_numbers.clear(); state.waiting_declared_attack_triggers.clear();
         ClearDeclaredAttackMembership(state); return;
@@ -1988,7 +2002,7 @@ void GameEngine::CombatPhase(GameState& state, bool additional, bool after_secon
     // Damage, attack triggers, Utvara tokens and the Goblin Lackey cheat are shared with the
     // rollout (ResolveCombatDamage, Combat.cpp) so the two can never disagree on what an attack
     // does. Only the real game collects the per-attacker descriptions for the play viewer.
-    if (state.triad_rules_observable) { state.step = Step::CombatDamage; }
+    if (state.HasOwnedStackRules()) { state.step = Step::CombatDamage; }
     const CombatDamageResult combat =
         ResolveCombatDamage(state, atk_idx, exalted_bonus, /*collect_descs=*/g_play_event_sink != nullptr, declared_n);
     // Walking Ballista's post-combat-damage lethal finish (shared; rollout twin: SimulateOneCombat). Runs
@@ -2029,10 +2043,11 @@ void GameEngine::CombatPhase(GameState& state, bool additional, bool after_secon
     CheckStateBasedActions(state);
     ResolveStack(state);
 
-    if (state.triad_rules_observable) { ClearDeclaredAttackMembership(state); }
+    if (state.HasOwnedStackRules()) { ClearDeclaredAttackMembership(state); }
     state.step = Step::EndCombat;
     // "Exile that token at end of combat" (Geist of Saint Traft; CR 511.2). Lockstep twin in
     // TurnSolver's SimulateOneCombatAfterTitan. Empty for every deck without such a source.
+    ResolveRingEndCombatSacrifices(state);
     if (!eoc_exile_nums.empty()) { ExileEndOfCombatTokens(state, eoc_exile_nums); }
     ResolveStack(state);
 
@@ -2041,7 +2056,7 @@ void GameEngine::CombatPhase(GameState& state, bool additional, bool after_secon
         std::vector<GameLogger::PermSnapshot> bf, obf;
         std::vector<int> hand, gy, staged;
         CollectBoardState(state, bf, hand, obf, gy, staged);
-        m_logger->CommitPhase(state.ActivePlayer().life, opp.life, bf, hand, obf, gy, staged, PhaseLibraryTop(state));
+        m_logger->CommitPhase(state.ActivePlayer().life, opp.life, bf, hand, obf, gy, staged, PhaseLibraryTop(state), state.ActivePlayer().ring_level, state.Opponent().ring_level);
     }
 }
 
@@ -2195,7 +2210,7 @@ void GameEngine::CleanupStep(GameState& state)
             std::vector<GameLogger::PermSnapshot> bf, obf;
             std::vector<int> hand, gy, staged;
             CollectBoardState(state, bf, hand, obf, gy, staged);
-            m_logger->CommitPhase(ap.life, state.Opponent().life, bf, hand, obf, gy, staged, PhaseLibraryTop(state));
+            m_logger->CommitPhase(ap.life, state.Opponent().life, bf, hand, obf, gy, staged, PhaseLibraryTop(state), state.ActivePlayer().ring_level, state.Opponent().ring_level);
         }
 
         // Remove all damage marks, "until end of turn" boosts, and animation effects (CR 514.2).
@@ -2276,6 +2291,7 @@ void GameEngine::ResolveStack(GameState& state, std::size_t floor, bool single_o
 {
     while (state.stack.size() > floor)
     {
+        if (SelfHasLostUnderModel(state) || OpponentHasLost(state)) { return; }
         if (priority_window && UpkeepMiracleChoicePending(state)) { return; }
         // Leave a newly queued main-phase shuffle for the owned priority host.
         // A Pass inside that host explicitly authorizes one object's resolution.
@@ -2285,6 +2301,14 @@ void GameEngine::ResolveStack(GameState& state, std::size_t floor, bool single_o
         StackEntry entry = state.stack.back();
         state.stack.pop_back();
         auto def = CardDatabase::Instance().LookupCached(entry.source);
+        // The Ring grants the ability to the bearer, including tokens whose
+        // printed name has no database entry. Resolution uses the event receipt.
+        if (!def && entry.type == StackEntry::EntryType::Triggered
+            && entry.trigger_kind == StackEntry::TriggerKind::RingAttackLoot)
+        {
+            static const CardDefinition ring_loot = [] { CardDefinition d; d.params.draw=1; return d; }();
+            def = &ring_loot;
+        }
         if (!def) { if (single_object) { return; } continue; }
 
         // For draw spells, capture hand snapshot before resolution so we can log new cards.

@@ -84,7 +84,7 @@ public:
         return (state.phase == Phase::Beginning && state.step == Step::Upkeep)
             || state.phase == Phase::PreCombatMain || state.phase == Phase::PostCombatMain
             || (state.triad_rules_observable && state.phase == Phase::Ending && state.step == Step::Cleanup)
-            || (state.triad_rules_observable && state.phase == Phase::Combat && state.step == Step::DeclareAttackers
+            || (state.HasOwnedStackRules() && state.phase == Phase::Combat && state.step == Step::DeclareAttackers
                 && !state.declared_attack_priority_numbers.empty());
     }
     static std::vector<Action> UpkeepSpellOptions(const GameState& state);

@@ -49,17 +49,22 @@ inline void FoldOwnedStackEntry(const StackEntry& entry, Emit emit)
     emit(static_cast<std::uint64_t>(card.m_origin_head));
     emit(card.m_type_mask); emit(card.m_supertype_mask); emit(card.m_color_mask);
     emit(card.m_keyword_mask); optional(card.m_power); optional(card.m_toughness);
-    const ManaCost& cost = card.m_mana_cost;
+    auto mana_cost = [&](const ManaCost& cost)
+    {
     emit(cost.generic); emit(cost.white); emit(cost.blue); emit(cost.black);
     emit(cost.red); emit(cost.green); emit(cost.colorless); emit(cost.has_x); emit(cost.x_pips);
     emit(cost.hybrid_count); for (const auto x : cost.hybrid_pair) { emit(x); }
     emit(cost.phyrexian_count); for (const auto x : cost.phyrexian_color) { emit(x); }
     emit(cost.twobrid_count); for (const auto x : cost.twobrid_color) { emit(x); }
     emit(cost.snow_pips);
+    };
+    mana_cost(card.m_mana_cost);
+    emit(entry.ritual_line_rest.has_value());
+    if (entry.ritual_line_rest) { mana_cost(*entry.ritual_line_rest); }
     emit(card.m_subtypes.size()); for (const auto& subtype : card.m_subtypes) { text(subtype); }
     emit(card.m_is_staged); emit(card.m_impulse_no_land); emit(card.m_staged_expiry);
     emit(card.m_ts_mask); emit(card.m_ts_saved_power); emit(card.m_ts_saved_tough);
-    emit(entry.casting_announcement);
+    emit(entry.casting_announcement); emit(entry.player_target_announced);
     emit(static_cast<std::uint64_t>(entry.activation_kind));
     emit(entry.activation_target_number); emit(entry.activation_search_pin);
     emit(entry.activation_entry_pin); emit(entry.activation_shock_choice);
