@@ -682,7 +682,8 @@ void PairedBurnOptions(const duelresp::MenuCtx& c, const std::vector<int>& unusa
                         if (wi >= 0 && g.battlefield[static_cast<std::size_t>(wi)].controller_index == 0
                             && g.battlefield[static_cast<std::size_t>(wi)].card.HasType(CardType::Planeswalker)
                             && BurnPermanentTargetLegal(g, 1, g.battlefield[static_cast<std::size_t>(wi)]))
-                        { (void)DealPermanentAbilityDamage(g, 1, *dd, damage, player_target, false); }
+                        { (void)DealPermanentAbilityDamage(g, 1, *dd, damage, player_target, false,
+                                                          player_target == t); }
                     }
                     const int i = BfIndex(g, t);
                     if (i >= 0 && g.battlefield[static_cast<std::size_t>(i)].controller_index == 0

@@ -592,6 +592,32 @@ TEST_CASE("Duel Midrange Burn: off-turn Searing Blaze uses live landfall and res
     CHECK(walker.battlefield[static_cast<std::size_t>(Find(walker, 2))].loyalty == 4);
     CHECK(walker.battlefield[static_cast<std::size_t>(Find(walker, 1))].damage == 1);
 
+    // Enchanted Evening + Opalescence makes the walker a creature too. Blaze
+    // may choose it once for each target word; both hits mark creature damage
+    // and remove loyalty before a state-based death is applied.
+    GameState double_walker = X, double_paid = own;
+    chandra.card.AddType(CardType::Creature);
+    chandra.card.m_power = 4;
+    chandra.card.m_toughness = 4;
+    double_walker.battlefield.push_back(chandra);
+    const std::vector<Option> double_menu = MenuAt(double_walker, own, Window::EndStep);
+    const Option* twice = Labelled(double_menu,
+        "Searing Blaze -> Chandra, Torch of Defiance + Chandra, Torch of Defiance");
+    INFO(Labels(double_menu));
+    REQUIRE(twice != nullptr);
+    Take(*twice, double_walker, double_paid);
+    REQUIRE(Find(double_walker, 2) >= 0);
+    CHECK(double_walker.battlefield[static_cast<std::size_t>(Find(double_walker, 2))].loyalty == 3);
+    CHECK(double_walker.battlefield[static_cast<std::size_t>(Find(double_walker, 2))].damage == 2);
+    CHECK(double_walker.players[0].life == 20);
+
+    GameState double_landfall = X, double_landfall_paid = own;
+    double_landfall.battlefield.push_back(chandra);
+    double_landfall.players[1].land_entered_this_turn = true;
+    Take(*twice, double_landfall, double_landfall_paid);
+    CHECK(Find(double_landfall, 2) < 0);
+    CHECK(double_landfall.players[0].graveyard.size() == 1u);
+
     GameState missing_walker = X, walker_partial_paid = own;
     Take(*to_walker, missing_walker, walker_partial_paid);
     CHECK(missing_walker.players[0].life == 20);
