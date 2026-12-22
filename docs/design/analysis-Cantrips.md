@@ -54,6 +54,35 @@ notrade-cantrips-codex-continuation-20261222.md; historical sections do not
 supersede its newest checkpoint.
 
 
+## Combined guard repair verified — 2026-12-22 17:11 UTC
+
+ROOT fourtargetbuild166679/session81221 finished normal0; full qualifiedmatrix
+normal0 with16/16 expected checks. Receipt OUTR/verification-followup.json status
+COMPLETE_WITH_ONE_OPEN_QUALITY_REGRESSION, bounded_correctness_checks_passed=true,
+all_checks_passed=false. SOURCE5bc27e0e274e851e462b6bb41055abadc60d021b,
+TEST93adb83c3652737c3d6d39f3375f314c550fd9ed. Completion849 settled;2h850 retired.
+Newfollowups3/470, response1/428, reorder5/1973, scry5/672, repairs3/792,
+flagsall4OFF full76/101157 PASS. PRIVATEdefault76/75pass/1fail with101049assertions/
+4fail ONLYoriginalunchangedRing. CSV1/23, HUMAN20/4625, UNPRUNED20/6169,
+humanpriority3/241, debug1/73, Triad4/262, ManaOracle72/68820, providerroute and
+actualCLI8groups allPASS. No mandatory overallgreen/profile/adoption claim.
+
+Exact pre-guard2 UNPRUNED+blindenv negative rerun after repair now3/492 PASS;
+OUTR/followup-matched-unpruned.{log,rc,receipt.json}, immutable unit4d54f7d0.
+Thus both old Niv single/pair settings now admit7 dispositions in that executed
+legacy seam; no claim about unrelated Niv Brainstorm caps.
+Immutable enginea5b2bbed46d25da5b2ea8441d5a8eec7386bd2eaec053bcae8366b68278d681a,
+analyzerba61a456f028185598ad47882b5740da5c3ecff1b803f43fdfc23cf5d3aab4f1,
+unit4d54f7d0b8a1285421e149b705952b8837d51de5c58029cc7bc41336ca690b23,
+regf16f6f8a25ef3dd4ac996982a44535651159b4ef1012088543ef8741546acea2.
+
+ROOT lease618 actually fired17:10:25 (fileverified), next17:35:25. Backup43 due
+17:12:16. Baseline stillfinishing CPU-active longgames; no finalprofileJSON/rc,
+no-trade last3 stillCPU-active. Next push PRIVATEWIP and ownexactheadWindowsCI;
+then current-sourcePGO once fullbaseline drains or measured allowedtailoverlap.
+PGOhelper alreadypins5bc. Prepared futurehelpers+hashes recorded in
+OUTR/prepared-followup-inputs-v2.json (NOT measurement execution). GoalACTIVE.
+
 ## Unpruned repair and Windows evidence — 2026-12-22 17:04 UTC
 
 Pre-guard2 actualnegative is COMPLETE_EXPECTED_LEGACY_REORDER_NEGATIVE:
