@@ -527,3 +527,26 @@ remaining threats; net permanent quotas against the board) from actual labels,
 report a concrete proposal for nonblocking user review, and validate it. Flat
 STATUS_QUO_OK is not a substitute for this mandatory bucket-policy attempt.
 Use the authoritative heuristic-optimization and analyze-deck Stage5i workflows.
+
+## Repaired pre-prune preparation census — 2026-12-22 13:18UTC
+
+Exact frozen sourcee3a PGO enginead0f4e6e replay of seed7006/gi5 atd5/b20
+finished normally0: T5, digestebf292571e5a60d1,319083workunits, matching the
+previous repaired source's T5/work reference. All staged input/manifest pins
+reverified. Raw data and receipt:
+`build/runs/cantrips-preprune-census-20261222-codex/`.
+
+The repaired eleven-kind census reports218428preparation children: Pass111017,
+Spell18412, RingResolve4242, SpellResolve84757. SpellResolve is38.8%ofchildren
+and ends56416/63748completed endpoints(88.5%). This identifies resolution
+branching as a plausible prune target; it does not measure the proposed policy's
+savings. Cleanup sheds real0/rollout69, all with<4lands; no real discard trace
+line in this one game. This single seed cannot establish deck-wide discard
+frequency or close the required best-vs-worst bound.
+
+Gate queries include ponder,groupcap,searchorder,karoobounce,landpick and
+fixedburntarget; a queried gate need not have removed any legal option. Full
+queried/dead lists are in batch.out. Old pre-repair census artifacts remain
+INVALID because their arrays omitted RingResolve/SpellResolve. This census is
+the first usable one here, and is not a wall-time/aggregate quality comparison.
+Completion observer380 finished0; separate2hstatus381 retires on completion.

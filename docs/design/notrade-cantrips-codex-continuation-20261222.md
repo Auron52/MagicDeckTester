@@ -52,7 +52,7 @@ compiled TurnSolver and is11/32; source/test still frozen before color amendment
 
 ## Material update13:14UTC
 
-Root queued a bounded one-game repaired pre-prune diagnostic, wrapper94616,
+Root completed a bounded one-game repaired pre-prune diagnostic, wrapper94616,
 session97323, stage `build/runs/cantrips-preprune-census-20261222-codex`.
 Completion waiter380 and separate2hstatus381 VERIFIED. Smalllane1/cap2;
 seed7006/gi5/d5/b20/maxT8, exact preserved e3a PGO engine ad0f4e6e, frozen copied
@@ -61,6 +61,10 @@ PREP_CENSUS1 + SHED_STATS1 + TRACEdiscard + gate-probe identify actual preparati
 branching/discard sites; this is NOT policy-quality or wall-time evidence. Known
 repaired reference is T5/319083workunits. Require run.rc0,wrapper.rc0,BATCHdone,
 actual wins/units and valid eleven-kind census, unlike invalid old UB census.
+Verified normal0: T5/319083units/digestebf292571e5a60d1. Receipt.json pins all.
+SpellResolve84757/218428children(38.8%) and56416/63748endpoints(88.5%);
+cleanupreal0/rollout69(alllowland),no realdiscardtrace in this one seed.
+Observer380 complete; timer381 retires. Full interpretation inanalysisledger.
 The queue respects existing prototype2+viewer1+triage1; no new big process.
 
 Triage first build finished0; original-binary actual-prefix regression failed as
