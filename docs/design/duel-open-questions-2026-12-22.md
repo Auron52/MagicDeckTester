@@ -154,6 +154,26 @@ until the USER answers; nothing waits on these. Data sources are named per item.
   Parallax Wave in response to Opalescence so the lock cannot land). The land side (Soporific Springs) competes with
   the land drop as a searched choice. M1 is therefore reduced to Spreading Seas before the creatures; the USER will
   answer the rest of M1-M3 after the compaction.
+* **Removal timing, general principle (every deck's removal and bounce, both sides).** USER 2026-12-22, verbatim:
+  *"Essentially the best timing for a removal spell is as late as possible, but before the target does something
+  negative to us (or positive for the opponent) or becomes untargetable. So that could be damaging us, it could be
+  reducing spells, it could be getting creatures through our blocks, it could be enabling a combo. We often would want
+  to bounce in response to sterling grove as well because that drastically limits our options. Similarily the reasons
+  you need to bounce Parallax Wave in response to Opalescence are that they can combo and remove your board and that
+  Parallax Wave becomes essentially untargetable."* -> the rule for every instant-speed removal or bounce (Sink into
+  Stupor, Midrange Burn's instant burn used as removal, any later deck's answers), on either side: **hold is the
+  default, and the cast windows are the LAST point before the target acts or becomes untargetable.** The windows a
+  provider offers (searched among themselves and against "hold"; never a forced pick) are keyed on those two events:
+  (1) **before it acts:** before it deals damage (declare attackers / its damage trigger), before its cost reduction
+  can be used (our turn or the opponent's draw step), before its evasion/lord effect gets creatures through our blocks
+  (declare attackers), before a combo it enables can be assembled (in response to the enabling spell, e.g. Opalescence
+  while Parallax Wave is out); (2) **before it becomes untargetable:** in response to a spell or ability that would
+  give it shroud/hexproof or protect it, e.g. in response to Sterling Grove (its static gives every OTHER enchantment
+  its controller has shroud, and with Enchanted Evening out that is every other permanent), and in response to
+  Opalescence (once it resolves, the USER's two reasons apply: the Wave can combo away the remover's board, and the
+  Wave becomes essentially untargetable). Earlier
+  casts stay legal options (the search may still find one better); the provider's job is to make sure each of these
+  last-moment windows EXISTS as a searched option. Sink's windows (a)-(e) above are this rule applied to Merfolk.
 
 ## E. Evaluating changes in 1v1 (proposal, answering Q1's concern)
 
