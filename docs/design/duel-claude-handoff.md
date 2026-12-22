@@ -904,3 +904,16 @@ Cron b2f6c654 (2-hourly :17, session-only) active. Session close: check_referenc
   (1397734, chain's), threat build (1407534). Parent waiter bmpvr3f72 on threat/build.DONE -> fresh threat agent from
   logs/duel/threat/threat-handoff.md (65dc771e1 on wip/duel-threat, uncompiled).
 * Live agents: horizon #2 (~150K, stopped at handoff), life-danger (~202K), WP-A A/B (~205K), cast-order #5 (~224K).
+
+### Checkpoint #12 update (2026-12-22 ~07:10 UTC): USER answered Q6-Q9 (verbatim in duel-open-questions, c82af6031)
+
+* Q6 -> `MTG_EE_LANDDROP_P1` default ON (lever in wip/duel-int, EnchantedEveningDuel.cpp + HeuristicArm.h). OWED to the
+  fresh int agent (int build is running: do not edit that tree until it lands): flip the default, units, duel-only so no
+  goldfish GT moves; rides the next landing.
+* Q7 -> run the K 8/12/16 paired A/B when the box frees: OWED to the fresh int agent: build its manifest on the int
+  binary (`docs/design/duel-kcensus/mkman.py` lives on the kcensus branch; Midrange Burn replaces Burn), queue it on the
+  big box after horizon Part 2 (`horizon/hz/hz.DONE`), marker-chained, both locks, same_seed_inflight 0.
+* Q8 -> B1 closed.
+* Q9 -> Vial puts at instant speed (combat / opp end step / before a dependent cast / Hexcatcher vs noncreature spell /
+  Trickster vs shuffle): new agent on wip/duel-vial (from origin/wip/duel-int), design doc docs/design/duel-vial-instant-speed.md,
+  handoff logs/duel/vial/vial-handoff.md. M1-M3 of the Merfolk order still open.
