@@ -275,3 +275,14 @@ with the Speaker and Lord of Atlantis; Merfolk wins on round 4. Burn's two
 wins are deals 03 and 08; deal 08 closes with Bolt plus Fireblast. The
 after-attackers Vial blocker path is covered in the frozen binary. The later
 Q9 Vial changes still require integrated replays.
+
+Both `CEN__Cyclone__MBurn` and `CEN__MBurn__Cyclone` have finished ten deals:
+Midrange Burn wins 18/20, nine from each seat. The reverse seat's only Cyclone
+win is deal 04. After a slow start, Cyclone casts Ulamog on round 6, Emrakul
+on round 7, then attacks on the extra turn; Burn sacrifices Swiftspear to
+annihilator and loses. Deal 04 also shows Burn sacrificing Fiery Islet for a
+draw at Cyclone's end step. In the other nine reverse games Burn wins by
+round 3–5; several Price of Progress casts and two Fireblasts occur on Burn's
+own turns. This seat does not exercise Cyclone's Chain Lightning copy or the
+new off-turn Burn response fixes, so targeted integrated scenarios remain
+necessary.
