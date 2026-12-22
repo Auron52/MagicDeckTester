@@ -1,6 +1,6 @@
 # No-trade and Cantrips — active Codex handoff
 
-Updated 2026-12-22 18:14 UTC. Sole active owner **Codex `/root`**.
+Updated 2026-12-22 18:25 UTC. Sole active owner **Codex `/root`**.
 Goal **01a29b50-a2ee-7de3-a124-459cf5650049 ACTIVE**: pull, finish the
 no-trade bound handoff, then complete Cantrips through analyze-deck convergence.
 Continue authorized work; a status report or running process is not completion.
@@ -119,8 +119,8 @@ All commands below run from PRIMARY unless stated; paths are relative to it.
 4. **Fresh full C++unit target**, wrapper171589/session29899.
    `bash OUTR/full-unit.wrapper.sh`: private `bash scripts/box_lane.sh --slots 1
    --cap-gb 3 -- env MTG_BUILD_JOBS=1 ./build.sh release -- --target mtg-test`. Oneunitcompiler beside twoPGO
-   compilers on23GiB RAM; last~6GiBavailable/no swap. Build progressing151/426
-   at18:07. Then lane1/cap3 verify-full-unit.py pins fresh fullbinary and runs
+   compilers on23GiB RAM; last~6GiBavailable/no swap. Build progressing191/426
+   at18:21. Then lane1/cap3 verify-full-unit.py pins fresh fullbinary and runs
    all4flagsOFF allPASS versus PRIVATEdefault ONLYoriginalRing1case/4asserts.
    Fullcasecounts mustmatch >5440; any unexpected failure stops. No result yet. Verifier preserves RSS3 cap; keep whole testtree93 frozen until it finishes.
    OUTR/build-full-unit.log/rc,full-unit.wrapper.pid/log/rc,
@@ -167,62 +167,59 @@ Alchemist automatic witness: caller can_snap requires !dmg_events_armed and
 reference PerformTaps does not flush between taps. No fixture/run/engine change
 or general family proof. See notrade-bound-face-audit-20261222-codex.md.
 
-New small-hand pair75 hypothesis17:43: with Gutter+3lands/dropused and sole
-Brainstorm drawingBolt/Bolt/Opt, retainedcapacityONE can grant a phantom pair
-bonus and miss Opt→drawreturnedBolt lethal. Static/unexecuted; prepared
-OUTR/bolt-pair-small-hand.test.inc; bucket_correctness reviewer active read-only,
-ROOTbackup. No frozen input changed. Firstonecardhypothesis is nowconfirmed
-480assertions/4expectedfailures at17:52 (bothcontrollers; fullpaidOpt→Boltkill
-+exactpostcombat replay). See cantrips-bolt-pair-small-hand-review doc. Repair before finalprune adoption;
-any behaviorfix needs newPGO/profile/verification. See analysis ledger.
+## Small-hand Bolt repairs — current isolated component lane
 
-Isolated one-card fixture staged17:45 in sparse local clone
-**OUTR/small-hand-fixture-tree**, branchfixture/cantrips-small-hand-20261222,
-head8beb62c33, source5bc unchanged; only test+isolatedCMake target differs.
-Canonical build.sh copied unchanged; targetmtg-small-hand-fixture-test links
-immutable qualified Release archiveSHA2d39eacc0593e9143cfaa69978b8d29421ab7d0fabde534c395dc04728df88b3
-(copiedprivate17:08library), compiles only testTUs/dependency and metadata targets.
-No private frozen input/build directory changes. PRIMARY ROOT soleowner/backup.
-Wrappercommandbash OUTR/small-hand-fixture.wrapper.sh, shared smalllane1/cap3,
-MTG_BUILD_JOBS1, ./build.sh release -- --targetmtg-small-hand-fixture-test;
-then only newcase default expectedFAIL/knownnegative, no adoption. Exactpins in
-OUTR/small-hand-fixture.STAGED.json; wrapperPID/rc/log similarlyprefixed.
-First17:46 buildnormal0; firsttest125assertions stoppedonfixture pre=true
-replay ofPostCombatMain. Preserved *.first-postcombat-flag-error, notpolicyresult.
-Correctedpre=false +intermediateassertions in8beb62c33. Retrywrapper179210/
-session92914 at17:50; completion988 and2htimer989 VERIFIEDlive due19:50:59.
-Old975 settled/976retired. Retrybuildprogressing; stale rc1 is firstattempt until
-normalfreshwrapperexit. Corrected17:52 buildnormal0/testnormal1 expected4assertfails; wrapper0.
-ReceiptCONFIRMED_CAPACITY_REGRESSION; binary8d48969e...;988settled989retired. Localclone usesext4/sparse
-src/test/cmake/scripts; avoids copying4GiB decks. Never run viewer there.
+PRIVATE5bc/test93 and PRIMARYruntime remain FROZEN. Sparse local clone
+OUTR/small-hand-fixture-tree is ROOT-owned, no viewer, no large simulations.
+Immutable qualified5bc Release archive SHA
+2d39eacc0593e9143cfaa69978b8d29421ab7d0fabde534c395dc04728df88b3.
+Old target links only archive; fixed target adds new DecisionProviders.cpp object
+before archive. Canonical unchanged ./build.sh. This is bounded component
+execution, never a fresh full-engine/PGO/profile/aggregate/adoption certificate.
 
-Nextbounded pair-package build prepared in sameclone, head7eb035b29:
-capacity-onlyproviderfixa5245295c (srcDecisionProviders.cpp ONLY) plusnewcase
-wheretwoBoltsfit butonlyoneRremains. Oldtarget links attested5bc archive;
-fixedtargetcompilesnewproviderTU explicitly before archive (otherTUsunchanged).
-No freshfullengine/PGOclaim. OUTR/small-hand-pair-package.STAGED.json pinsall.
-ROOT soleowner, shared smalllane1/cap3/jobs1, wrapperbash
-OUTR/small-hand-pair-package.wrapper.sh; thenverify-pair-package.py requires
-oldcase8expectednegativeasserts vs capacityfix4 (onlyRRresidual), plus original
-onecardcase fixedPASS. Actuallylaunched17:57 wrapper180628/session65838; completion999 andseparate
-2htimer1000 were verified; now retired after normalbuild0 but UNEXPECTED_RESULT: 14failures vs8expected, including6 fixture assumptions that unpaid Bolt must be omitted from menu. Those first receipts/logs/binary are preserved as *.first-unpayable-menu-assumption.
+Actual one-card paidBrainstorm Bolt/Bolt/Opt witness CONFIRMED17:52: old1/480
+assertions/4qualityfails; fullmenu Opt→returnedBolt wins+exactpostcombat replay.
+Capacityfixa5245295c counts companions fitting remaining fuel slots after quotas.
+Corrected secondcomparison18:12: old1/1250/8expectedfails versus capacityfix
+1/1300/4fails ONLYtwo-slot/oneR, originalonecardfixed1/538PASS.
+Actual unpaid secondBolt applicationInvalid. See executedreviewdoc/receipts.
 
-Corrected test-only0820a6dea comparison completedwrapper0 at18:12:
-oldpackage1/1250 assertions/8expectedfails; capacityfix1/1300/4expectedfails
-ONLYtwo-slot/oneR; originalonecardfixed1/538PASS. Receipt
-verification-pair-package.json.1022settled/1023retired. Actual unpaidsecondBolt
-applicationInvalid; current-red hypothesisCONFIRMED, independent of Ringfloor.
+Provider61468e548 adds completed-package combined effective bill including fixed
+companions. Source **3efae329e762d8464a710fb4303e21a85798efb8**. Newpositive
+paidBrainstorm→Bolt→Bolt lethal and exactreplay bothcontrollers. Completed18:22
+OUTR/verification-pair-payment.json **BOUNDED_PAIR_REPAIRS_PASS_WITH_ORIGINAL_RING_OPEN**:
+oldpackage8fails/newonecard538PASS/newpackage1348PASS/positive118PASS;
+fullfocused79/103166PASS with4flagsOFF, default79/78pass/1originalRing/4assertfails;
+human20/4625 andunpruned20/6169PASS. Wrapper184347/session29565 normal0,
+immutablefixedbinary48750e4b41af68e3c43f063ccf5c95304a05890dc9dd37fcf445199c70814868.
+1038settled/1039retired. OriginalRingbodyunchanged, all_checks_passedfalse.
 
-Joint-current-payment providerfix61468e548 now staged source3efae329/test73d4f332/
-head9790b39b6. Adds package billincludingfixedcompanions; positivepaid
-Brainstorm→twoBolts lethal fixture plus corrected directpairfixture explicitly2R.
-Sourceonlyprovider; originalRingunchanged. CURRENTpayment is a heuristic, no
-futureturn/Manamorphose funding optimality claim. Newcomponentwrapper184347/
-session29565 launched18:14, sharedsmalllane1/cap3/jobs1, officialbothisolatedtargets.
-Completion1038/2h1039 VERIFIEDlive due20:14:26.794. OUTR/small-hand-pair-payment.*,
-verification-pair-payment.json. Requiresoldnegative8/newwitnesses+payablepositivePASS,
-fullfocusedOFFPASS/defaultONLYRing4fails/human+unprunedPASS. No verdict yet;
-private5bc/test93 stillFROZEN throughPGO/fullunits.
+Current-payment reviewer completed read-only; timer/goal retired. Report tracked
+as cantrips-bolt-current-payment-review-20261222-codex.md. No blocking staticdefect;
+futureuntaps/heldlands/MMfunding/interveningcantripspend remain heuristiclimitations,
+NOT observedlosses or dominanceproof. Currentbillperformance unmeasured.
+
+**RUNNING follow-up fixedcompanions**: actualpaidSleight with1or3fixedBolts,
+insufficient/sufficient wholebill, full/prunedmenus/bothcontrollers/exactwinningreplay.
+Test **362ce4a0b31a0876cb6bc50a1066771ef5f29377**, currentcloneheadc09a2dd6a,
+SOURCE3ef unchanged. Shared optimized testobjects avoid compiling identicalTUs twice.
+First3678f5bc5 buildfailed beforetests on missingtransitive nlohmanninclude;
+preserved *.first-object-transitive-includes-error. Apparatus-onlyc09a fixes
+same dependencyinclude propagation; no source/testchange after3678.
+Retrywrapper **186659/session3860**, commandbash
+OUTR/small-hand-fixed-companions.wrapper.sh; sharedsmalllane1/cap3/jobs1,
+./build.sh release -- --target mtg-small-hand-fixture-test mtg-small-hand-fixed-test.
+Completion **1067**, separate2h **1068 VERIFIEDlive due20:24:27.543**;
+old1063settled/1064retired. OUTR/small-hand-fixed-companions.* and
+verification-fixed-companions.json. Require oldnewcase12expectedfails,
+fixedcase/fullbaselinePASS/defaultONLYRing/human+unprunedPASS. No verdict yet.
+
+Firsttwo fixture-harness errors (postcombatpreflag and unpaidmenuomission) also
+preserved in reports; never count as policyfailures. Privateinputs untouched.
+20sec mixed9deck instrumentedPGO profile18:17 had28698samples/0lost; flatallocation,
+copying,statekeys,actioncollection. Incompletecallchains forbid inclusiveRetain
+attribution. OUTR/pgo-training-sample.receipt.json; no Cantrips-specific timing,
+quality or pruning/adoption proof.
 
 ## Exact next actions
 

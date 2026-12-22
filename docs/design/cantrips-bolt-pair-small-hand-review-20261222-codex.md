@@ -80,6 +80,25 @@ fixedbothwitnesses+positivePASS, fullfocusedbaselinePASS/defaultONLYoriginalRing
 and human/unpruned surfacesPASS. No private frozen input changed; no full-engine,
 PGO, profile, aggregate or adoption verdict from this component experiment.
 
+## Joint-payment candidate qualified18:22 UTC
+
+OUTR/verification-pair-payment.json completedwrapper0, all9expectedchecks:
+oldpackage1250/8expectedfails, oldpositive118PASS, fixedonecard538PASS,
+fixedpackage1348PASS, fixedpositive118PASS. Fullfocused79/103166PASS all4flagsOFF;
+default79cases/78PASS/1originalRing/4assertfails. Human20/4625 andunpruned20/6169PASS.
+Fixedimmutablebinary48750e4b41af68e3c43f063ccf5c95304a05890dc9dd37fcf445199c70814868.
+Completion1038 settled/2h1039 retired; no full-engine or aggregate/adoptionclaim.
+
+[Independent static review](cantrips-bolt-current-payment-review-20261222-codex.md)
+found no blocking defect but requested fixed-companion coverage. Newactualpaid
+Sleight fixture tests fixed1or3Bolts with wholebill insufficient/sufficient,
+full/prunedmenus/bothcontrollers/exactwinningreplay. Source3ef unchanged;
+test362ce4a0/currentheadc09a2dd6a. First shared-object apparatus build failed
+before tests on omitted dependency includes, preserved *.first-object-transitive-includes-error;
+c09a restores the same transitive dependency interface. Retrywrapper186659/
+session3860, completion1067/2h1068 due20:24:27.543; pending actualexecution.
+No private frozen inputs changed. Original Ringfloor question stillopen.
+
 # Stage5e read-only Bolt-pair capacity review
 
 Reviewed 2026-12-22 against convergence `src` **5bc27e0e274e851e462b6bb41055abadc60d021b**, `test` **93adb83c3652737c3d6d39f3375f314c550fd9ed**. No engine execution, build, frozen-input edit, or observed test failure is claimed. ROOT owns implementation and all running validation.

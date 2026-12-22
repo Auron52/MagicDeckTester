@@ -918,3 +918,18 @@ build184347/session29565, completion1038/2h1039 due20:14. Pending qualification,
 not integrated/adopted; frozen private5bc/test93 and PRIMARYruntime unchanged.
 Current-board payment is a heuristic assumption, not future-turn optimality or
 a dominance proof. Preserve old negatives and do full finalsource validation.
+
+### Joint-payment component checks18:25 UTC
+
+Source3ef candidate completed all9expected boundedchecks at18:22:
+newonecard538/newpackage1348/payablepositive118 assertionsPASS; fullfocused
+79cases/103166assertionsPASS flagsOFF; default ONLYoriginalRing4failedassertions.
+Human20/4625 andunpruned20/6169PASS. verification-pair-payment.json; immutable
+fixedbinary48750e4b... . No full-engine/PGO/profile/aggregate/adoptionclaim.
+[Static current-payment review](cantrips-bolt-current-payment-review-20261222-codex.md)
+records no blocking defect and futurefunding/intervening-spend/performance limits.
+Fixed-companion actualpaidSleight follow-up is running wrapper186659/session3860,
+completion1067/2h1068 due20:24; sourceunchanged/private5bc93FROZEN.
+Mixed instrumentedtraining20sec sample28698/0lost showed allocation/copy/action/key
+work, but incomplete callchains and mixeddeckpool forbid inclusive Retain or
+Cantrips-specific cost claims. No extra prune chosen from that diagnostic.
