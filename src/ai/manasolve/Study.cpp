@@ -116,4 +116,29 @@ void ObserveRoot(const GameState& state, const TurnSolver::Plan& selected, bool 
               recorded ? 1 : 0, -1, "exception", -1, "-", "-", "-", -1, "unknown");
     }
 }
+
+void ObserveBreakpoint(const GameState& state, bool pre_combat, int site, int seen_before,
+                       bool class_on, bool eligible, int selected_bp_choice, int recorded_actions,
+                       const char* source, const char* job, int game_index)
+{
+    const int controller = state.active_player_index;
+    int lands = 0, open_lands = 0, creatures = 0, open_creatures = 0;
+    for (const Permanent& p : state.battlefield)
+    {
+        if (p.controller_index != controller) { continue; }
+        if (p.card.IsLand()) { ++lands; open_lands += !p.tapped; }
+        if (p.card.IsCreature()) { ++creatures; open_creatures += !p.tapped; }
+    }
+    const int float_units = state.floating_mana.Total() + state.floating_creature_mana.Total()
+        + state.floating_bigspell_mana.Total();
+    std::lock_guard<std::mutex> lock(g_output_mutex);
+    std::fprintf(Output(),
+        "[l2-breakpoint] job=%s gi=%d seed=%llu turn=%d src=%s pre=%d site=%d seen=%d class_on=%d eligible=%d choice=%d recorded=%d hand=%zu library=%zu lands=%d open_lands=%d creatures=%d open_creatures=%d float=%d\n",
+        job != nullptr ? job : "-", game_index, static_cast<unsigned long long>(state.game_seed),
+        state.turn_number, source != nullptr ? source : "-", pre_combat ? 1 : 0, site, seen_before,
+        class_on ? 1 : 0, eligible ? 1 : 0, selected_bp_choice, recorded_actions,
+        state.ActivePlayer().hand.size(), state.ActivePlayer().library.size(),
+        lands, open_lands, creatures, open_creatures, float_units);
+    std::fflush(Output());
+}
 }

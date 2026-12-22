@@ -3371,6 +3371,20 @@ public:
         const LiveResolveFn* saved_fn;
         int saved_depth;
     };
+    // Study-only observer of the real applier's post-draw, pre-continuation
+    // breakpoint state. Installed around one top-level ApplyPlanLive. It does
+    // not select a continuation or payment.
+    using LiveBreakpointObserveFn = std::function<void(const GameState& state, bool is_pre_combat,
+                                                        int site, int seen_before, bool class_on, bool eligible)>;
+    struct LiveBreakpointObserveScope
+    {
+        explicit LiveBreakpointObserveScope(const LiveBreakpointObserveFn* fn);
+        ~LiveBreakpointObserveScope();
+        LiveBreakpointObserveScope(const LiveBreakpointObserveScope&) = delete;
+        LiveBreakpointObserveScope& operator=(const LiveBreakpointObserveScope&) = delete;
+        const LiveBreakpointObserveFn* saved_fn;
+        int saved_depth;
+    };
     // A saved native breakpoint decision is selected at the same site as the
     // search applier's ordinary choice. The close callback checks the board at
     // the deferred node's actual end, before the rest of the main continues.

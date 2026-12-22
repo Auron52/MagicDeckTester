@@ -5529,8 +5529,9 @@ try
     // end of main, so MainPhase's fire is pinned to 0).
     auto apply_plan = [&](const char* src)
     {
-        if (EnvOn("MTG_MANA_L2_STUDY") && g_real_resolution && !m_in_rollout && m_shared_tt == nullptr
-            && !HumanPlayActive() && !m_external_chooser)
+        const bool payer_study_real = EnvOn("MTG_MANA_L2_STUDY") && g_real_resolution && !m_in_rollout
+            && m_shared_tt == nullptr && !HumanPlayActive() && !m_external_chooser;
+        if (payer_study_real)
         {
             oneapply::CopyApplyIsolation isolated;
             manasolve::study::ObserveRoot(state, plan, is_pre_combat_main, src, escstats::t_job, escstats::t_gi);
@@ -5548,6 +5549,19 @@ try
             install_real_pay(real_pay);
             ApplyLogScope bind(m_logger);   // the applier's own log lines; g_reveal_logger stays bound as today
             TurnSolver::LiveResolveScope lrs(&live_resolve_real);   // the executor's breakpoint re-solve (item 3)
+            TurnSolver::LiveBreakpointObserveFn payer_study_observer;
+            std::optional<TurnSolver::LiveBreakpointObserveScope> payer_study_scope;
+            if (payer_study_real)
+            {
+                payer_study_observer = [&](const GameState& at_bp, bool pre, int site, int seen,
+                                           bool class_on, bool eligible)
+                {
+                    manasolve::study::ObserveBreakpoint(at_bp, pre, site, seen, class_on, eligible,
+                        plan.bp_choice, static_cast<int>(plan.breakpoint_actions.size()),
+                        src, escstats::t_job, escstats::t_gi);
+                };
+                payer_study_scope.emplace(&payer_study_observer);
+            }
             std::optional<TurnSolver::LiveObservedNodeScope> observed_scope;
             if (observed_native) { observed_scope.emplace(&observed_node_choice, &observed_node_close); }
             // A d0 plan that opens a breakpoint applies with the d0 executor's INLINE breakpoint (report 6).

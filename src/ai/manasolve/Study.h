@@ -9,4 +9,7 @@ namespace manasolve::study
 {
 void ObserveRoot(const GameState& state, const TurnSolver::Plan& selected, bool pre_combat,
                  const char* source, const char* job, int game_index);
+void ObserveBreakpoint(const GameState& state, bool pre_combat, int site, int seen_before,
+                       bool class_on, bool eligible, int selected_bp_choice, int recorded_actions,
+                       const char* source, const char* job, int game_index);
 }

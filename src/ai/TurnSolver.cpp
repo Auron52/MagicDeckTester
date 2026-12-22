@@ -33814,6 +33814,8 @@ static inline void ApplyLogGarth(const Action& a)
 // breakpoint re-solve for the live apply at g_apd_depth == g_live_resolve_depth (0 = none installed).
 static thread_local const TurnSolver::LiveResolveFn* g_live_resolve = nullptr;
 static thread_local int g_live_resolve_depth = 0;
+static thread_local const TurnSolver::LiveBreakpointObserveFn* g_live_bp_observe = nullptr;
+static thread_local int g_live_bp_observe_depth = 0;
 static thread_local const TurnSolver::LiveObservedChoiceFn* g_live_observed_choice = nullptr;
 static thread_local const TurnSolver::LiveObservedCloseFn* g_live_observed_close = nullptr;
 static thread_local int g_live_observed_depth = 0;
@@ -86380,6 +86382,8 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
         const bool eligible    = plan.bp_choice >= 0 && class_on
                               && (plan.bp_all ? bp_all_here : bp_ch >= 0);
         dbg_bp_seen_before = seen_before; dbg_bp_eligible = eligible; dbg_bp_class_on = class_on;
+        if (g_live_bp_observe != nullptr && g_apd_depth == g_live_bp_observe_depth)
+        { (*g_live_bp_observe)(state, is_pre_combat, site, seen_before, class_on, eligible); }
         if (passive_events != nullptr)
         {
             // Each caller owns an explicit continuation extent. Missing instrumentation
@@ -166942,6 +166946,17 @@ TurnSolver::LiveResolveScope::LiveResolveScope(const LiveResolveFn* fn)
     g_live_resolve_depth = fn != nullptr ? g_apd_depth + 1 : 0;   // the next ApplyPlanDirectBody's depth
 }
 TurnSolver::LiveResolveScope::~LiveResolveScope() { g_live_resolve = saved_fn; g_live_resolve_depth = saved_depth; }
+TurnSolver::LiveBreakpointObserveScope::LiveBreakpointObserveScope(const LiveBreakpointObserveFn* fn)
+    : saved_fn(g_live_bp_observe), saved_depth(g_live_bp_observe_depth)
+{
+    g_live_bp_observe = fn;
+    g_live_bp_observe_depth = fn != nullptr ? g_apd_depth + 1 : 0;
+}
+TurnSolver::LiveBreakpointObserveScope::~LiveBreakpointObserveScope()
+{
+    g_live_bp_observe = saved_fn;
+    g_live_bp_observe_depth = saved_depth;
+}
 TurnSolver::LiveObservedNodeScope::LiveObservedNodeScope(const LiveObservedChoiceFn* choice,
                                                         const LiveObservedCloseFn* close)
     : saved_choice(g_live_observed_choice), saved_close(g_live_observed_close), saved_depth(g_live_observed_depth)
