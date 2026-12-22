@@ -794,3 +794,6 @@ viewer restart from the primary checkout only. Session close: check_references_s
   Handoff: logs/duel/small-set/int-handoff.md on wip/duel-int.
 - WP-A A/B asked to re-chain behind census/batch.DONE (census is the critical path now).
 - Big-box order now: ab3 -> WP-L smoke+A/B -> int smoke -> census -> WP-A A/B -> Terastodon smoke+A/B (agent #6 chains it).
+- Strict big-box chain (each waits on the previous marker/PID): ab3 (1287336) -> WP-L (1297724, life/QUEUE.DONE) -> int smoke
+  (1365159, int/smoke.DONE) -> census (1365983, int/census/batch.DONE) -> WP-A A/B (queue PID 1366836, wpa/ab/batch.DONE)
+  -> Terastodon r6 smoke+A/B (queue_after_wpa3.sh PID 1367098, waits WPA + r6/AB.GO; old 1354517 killed by parent).
