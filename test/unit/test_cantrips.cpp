@@ -55,6 +55,16 @@ void ResolveC(GameState& s, const char* name, int number = 50, int scry = -1, in
     e.player_target = target;
     CHECK(EffectHandler::Resolve(s,e,CD(name)));
 }
+struct CBArm
+{
+    heurarm::Arm old = heurarm::t_arm;
+    explicit CBArm(bool buckets = true, bool prune = true)
+    {
+        heurarm::t_arm[heurarm::CANTRIPS_BUCKETS] = buckets;
+        heurarm::t_arm[heurarm::CANTRIPS_CANTRIP_PRUNE] = prune;
+    }
+    ~CBArm() { heurarm::t_arm = old; }
+};
 template<class T> struct Hook
 {
     T*& slot; T* old;
@@ -496,6 +506,7 @@ TEST_CASE("Ring priority: Galadriel scry is independently respondable after its 
 
 TEST_CASE("Cantrip priority: resolution menus use the current hand and library at full width")
 {
+    CBArm baseline(false,false); // Explicit full-menu legality arm, independent of the prototype default.
     for (const char* name : {"Opt","Preordain","Ponder","Brainstorm","Sleight of Hand"})
     {
         CAPTURE(name);auto s=CS();s.stack_rules_observable=true;
@@ -1188,4 +1199,301 @@ TEST_CASE("Cantrips: constructed life-only refinement preserves a lethal Probe a
             CHECK_FALSE(OpponentHasLost(played));
         }
     }
+}
+
+namespace {
+void CBHand(GameState& s, std::initializer_list<const char*> names)
+{
+    int id = 500;
+    for (const char* name : names) { s.players[0].hand.push_back(CC(name,id++)); }
+}
+int CBCount(const GameState& s, const char* name)
+{
+    return static_cast<int>(std::count_if(s.players[0].hand.begin(),s.players[0].hand.end(),
+        [&](const Card& c) { return c.m_name == name; }));
+}
+int CBLands(const GameState& s)
+{
+    return static_cast<int>(std::count_if(s.players[0].hand.begin(),s.players[0].hand.end(),
+        [](const Card& c) { return c.IsLand(); }));
+}
+void CBPut(GameState& s)
+{ ScriptedPutBack pin(0); ResolvePutBackFromHand(s,0,2,"Brainstorm"); }
+GameState CBOnline(bool drop_spent = true)
+{
+    auto s = CS(); CP(s,"Guttersnipe",1);
+    CP(s,"Island",2); CP(s,"Island",3); CP(s,"Mountain",4);
+    s.players[0].lands_played_this_turn = drop_spent;
+    return s;
+}
+std::vector<UpkeepResponseChoice> CBResolutions(const GameState& s)
+{
+    std::vector<UpkeepResponseChoice> out;
+    for (const auto& c : CollectUpkeepResponses(s,UpkeepResponseScript::Control::PaymentOwned))
+    { if (c.kind == UpkeepResponseChoice::Kind::SpellResolve) { out.push_back(c); } }
+    return out;
+}
+void CBStack(GameState& s, const char* name, int target = 0)
+{
+    s.stack_rules_observable = true;
+    StackEntry e; e.type = StackEntry::EntryType::Spell;
+    e.source = CC(name,900); e.controller_index = 0; e.player_target = target;
+    s.stack.push_back(e);
+}
+}
+
+TEST_CASE("Cantrips buckets: Brainstorm allocates the three-mana floor once at every board/drop state")
+{
+    CBArm arm;
+    for (int board = 0; board <= 4; ++board)
+    for (bool spent : {false,true})
+    for (bool threat_out : {false,true})
+    {
+        CAPTURE(board); CAPTURE(spent); CAPTURE(threat_out);
+        auto s = CS(); s.players[0].lands_played_this_turn = spent;
+        for (int i = 0; i < board; ++i) { CP(s,"Island",100+i); }
+        if (threat_out) { CP(s,"Guttersnipe",200); }
+        CBHand(s,{"Island","Island","Island","Island","Guttersnipe","Ponder","Preordain"});
+        CBPut(s); // actual seven-card post-draw pool -> five retained cards
+        CHECK(s.players[0].hand.size() == 5);
+        const int floor = std::max(3-board,spent ? 0 : 1);
+        // Two chain choices cannot fill all five slots in some online states;
+        // the second-payoff fallback then precedes optional surplus lands.
+        CHECK(CBLands(s) >= floor);
+        CHECK(CBLands(s) <= std::max(floor,threat_out ? 2 : 2));
+        CHECK(CBCount(s,"Guttersnipe") == (threat_out && floor >= 3 ? 0 : 1));
+        CHECK(CBCount(s,"Ponder") == 1);
+        if (floor <= 2 || threat_out) { CHECK(CBCount(s,"Preordain") == 1); }
+        else { CHECK(CBCount(s,"Preordain") == 0); }
+    }
+}
+
+TEST_CASE("Cantrips buckets: small retained hands shed surplus permanent copies and preserve the missing primary")
+{
+    CBArm arm;
+    for (bool spent : {false,true})
+    {
+        auto s = CBOnline(spent);
+        CBHand(s,{"Island","Guttersnipe","Ponder","Preordain","Opt"});
+        CBPut(s); // only THREE retained slots, not a seven-card allocation
+        CHECK(s.players[0].hand.size() == 3);
+        CHECK(CBCount(s,"Guttersnipe") == 0);
+        CHECK(CBLands(s) == (spent ? 0 : 1));
+        CHECK(CBCount(s,"Ponder") == 1);
+        CHECK(CBCount(s,"Preordain") == 1);
+    }
+    auto absent = CS(); CP(absent,"Island",1); CP(absent,"Island",2); CP(absent,"Mountain",3);
+    absent.players[0].lands_played_this_turn = 1;
+    CBHand(absent,{"Guttersnipe","Guttersnipe","Fiery Inscription","Ponder","Preordain"});
+    CBPut(absent);
+    CHECK(CBCount(absent,"Guttersnipe") == 1);
+    CHECK(CBCount(absent,"Fiery Inscription") == 0);
+    CHECK(CBCount(absent,"Ponder") == 1); CHECK(CBCount(absent,"Preordain") == 1);
+    auto backup = absent; backup.players[0].hand.clear();
+    CBHand(backup,{"Talrand, Sky Summoner","Fiery Inscription","Island","Ponder","Opt"});
+    CBPut(backup); CHECK(CBCount(backup,"Fiery Inscription") == 1); CHECK(CBCount(backup,"Talrand, Sky Summoner") == 0);
+    backup.players[0].hand.clear(); CBHand(backup,{"Talrand, Sky Summoner","Island","Island","Ponder","Opt"});
+    CBPut(backup); CHECK(CBCount(backup,"Talrand, Sky Summoner") == 1);
+    auto talrand = CBOnline(); talrand.battlefield[0].card = CC("Talrand, Sky Summoner",1);
+    CBHand(talrand,{"Guttersnipe","Fiery Inscription","Ponder","Preordain","Opt"});
+    CBPut(talrand); CHECK(CBCount(talrand,"Guttersnipe") == 0); CHECK(CBCount(talrand,"Fiery Inscription") == 0);
+}
+
+TEST_CASE("Cantrips buckets: colour coverage, checkland tempo and Boilerworks support determine the retained drop")
+{
+    CBArm arm;
+    auto s = CS(); CP(s,"Guttersnipe",1); CP(s,"Island",2); CP(s,"Island",3);
+    CBHand(s,{"Island","Steam Vents","Izzet Boilerworks","Ponder","Preordain"});
+    CBPut(s); CHECK(CBCount(s,"Steam Vents") == 1); CHECK(CBLands(s) == 1);
+    auto check = CS(); CP(check,"Guttersnipe",1); CP(check,"Cascade Bluffs",2); CP(check,"Cascade Bluffs",3);
+    CBHand(check,{"Sulfur Falls","Steam Vents","Izzet Boilerworks","Ponder","Preordain"});
+    CBPut(check); CHECK(CBCount(check,"Steam Vents") == 1); CHECK(CBLands(check) == 1);
+    auto zero = CS(); zero.players[0].lands_played_this_turn = 1;
+    CBHand(zero,{"Izzet Boilerworks","Island","Island","Guttersnipe","Ponder","Opt"});
+    CBPut(zero); CHECK(CBCount(zero,"Island") >= 1); CHECK(CBCount(zero,"Guttersnipe") == 1);
+    CHECK(CBCount(zero,"Izzet Boilerworks") == 1); CHECK(CBLands(zero) == 2);
+}
+
+TEST_CASE("Cantrips buckets: free cantrips require upfront payment and Probe life above two")
+{
+    CBArm arm;
+    const CantripsProvider p;
+    for (bool red : {false,true})
+    {
+        auto s = CBOnline();
+        if (!red) { s.battlefield[3].card = CC("Island",4); }
+        CBHand(s,{"Manamorphose","Brainstorm","Ponder","Preordain"});
+        CBPut(s);
+        CHECK(CBCount(s,"Manamorphose") == (red ? 1 : 0));
+        CHECK(CBCount(s,"Brainstorm") == 1);
+    }
+    for (int life : {2,3})
+    {
+        auto s = CBOnline(); s.players[0].life = life;
+        for (auto& q : s.battlefield) { q.tapped = true; }
+        CBHand(s,{"Gitaxian Probe","Brainstorm","Ponder","Preordain"});
+        CBPut(s);
+        CHECK(CBCount(s,"Gitaxian Probe") == (life > 2 ? 1 : 0));
+    }
+    auto s = CBOnline(); for (auto& q : s.battlefield) { q.tapped = true; }
+    CBHand(s,{"Manamorphose","Brainstorm","Ponder","Preordain"}); CBPut(s);
+    CHECK(CBCount(s,"Manamorphose") == 0);
+    CHECK(heurarm::SlotOf("MTG_CANTRIPS_BUCKETS") == heurarm::CANTRIPS_BUCKETS);
+    CHECK(heurarm::SlotOf("MTG_CANTRIPS_CANTRIP_PRUNE") == heurarm::CANTRIPS_CANTRIP_PRUNE);
+}
+
+TEST_CASE("Cantrips buckets: lethal singleton Bolt survives and the live owned host wins this turn")
+{
+    CBArm arm;
+    auto s = CBOnline(); s.stack_rules_observable = true; s.players[1].life = 5;
+    CBHand(s,{"Lightning Bolt","Ponder","Island","Guttersnipe"});
+    CBPut(s); REQUIRE(CBCount(s,"Lightning Bolt") == 1); CHECK(CBLands(s) == 0);
+    AIEngine ai; GameEngine game(ai);
+    const auto options = CollectUpkeepResponses(s,UpkeepResponseScript::Control::PaymentOwned);
+    const auto bolt = std::find_if(options.begin(),options.end(),[](const auto& c)
+    { return c.kind == UpkeepResponseChoice::Kind::Spell && c.action.card_name == "Lightning Bolt"; });
+    REQUIRE(bolt != options.end());
+    REQUIRE(ApplyUpkeepResponseStep(s,game,*bolt,true,UpkeepResponseScript::Control::PaymentOwned) != UpkeepResponseResult::Invalid);
+    while (!s.stack.empty() && !OpponentHasLost(s)) { MtgTestSeam::GeResolveStack(game,s); }
+    CHECK(OpponentHasLost(s));
+    // Pair value is a preference inside the chain bucket; it does not remove
+    // a singleton. With only two retained slots both Bolts outrank weak Opt.
+    auto pair = CBOnline(); CBHand(pair,{"Lightning Bolt","Lightning Bolt","Opt","Opt"}); CBPut(pair);
+    CHECK(CBCount(pair,"Lightning Bolt") == 2);
+    CHECK(CBCount(pair,"Opt") == 0);
+}
+
+TEST_CASE("Cantrips buckets: scarce chain options keep the second payoff before extra mana")
+{
+    CBArm arm;
+    auto s = CBOnline();
+    CBHand(s,{"Guttersnipe","Fiery Inscription","Island","Island","Ponder"});
+    CBPut(s); CHECK(CBCount(s,"Ponder") == 1); CHECK(CBCount(s,"Guttersnipe") == 1);
+    CHECK(CBCount(s,"Fiery Inscription") == 0); CHECK(CBLands(s) == 1);
+    auto online = CBOnline();
+    CBHand(online,{"Island","Guttersnipe","Ponder","Preordain","Opt","Brainstorm","Gitaxian Probe"});
+    CBPut(online); CHECK(CBLands(online) == 0); CHECK(CBCount(online,"Guttersnipe") == 0);
+}
+
+TEST_CASE("Cantrips buckets: duplicate-needed copies and put-back redraw order agree in both consumers")
+{
+    CBArm arm;
+    auto s = CBOnline();
+    CBHand(s,{"Ponder","Preordain","Opt","Island"});
+    const auto before = s.players[0].hand;
+    const auto list = PutBackCandidates(s,0,2);
+    const auto fast = PutBackPickAt(s,0,2,0);
+    REQUIRE(!list.empty()); REQUIRE(fast.take == 2);
+    CHECK(list.front() == std::vector<int>{fast.idx[0],fast.idx[1]});
+    CBPut(s);
+    CHECK(s.players[0].library[0].m_name == "Opt");
+    CHECK(s.players[0].library[1].m_name == "Island");
+    CHECK(CBCount(s,"Ponder") == 1); CHECK(CBCount(s,"Preordain") == 1);
+    auto duplicate = CS(); CP(duplicate,"Guttersnipe",1); CP(duplicate,"Island",2); CP(duplicate,"Mountain",3);
+    CBHand(duplicate,{"Island","Island","Ponder","Preordain","Opt"});
+    CBPut(duplicate); CHECK(CBLands(duplicate) == 1);
+    CHECK(CBCount(duplicate,"Ponder") == 1); CHECK(CBCount(duplicate,"Preordain") == 1);
+}
+
+TEST_CASE("Cantrips buckets: cleanup enforces protection and Ring keeps its complete owned fan")
+{
+    CBArm arm;
+    auto s = CBOnline(); CBHand(s,{"Island","Guttersnipe","Ponder","Preordain","Opt","Brainstorm","Gitaxian Probe","Manamorphose"});
+    const CantripsProvider p;
+    const auto full = p.CleanupDiscardShedOrder(s,nullptr);
+    CHECK(full.size() == s.players[0].hand.size());
+    const auto candidates = p.CleanupDiscardCandidates(s,nullptr);
+    CHECK(candidates.size() == (HumanPlayActive() || DecisionUnpruned() ? 8 : 1));
+    CHECK(candidates.front() == 0);
+    s.players[0].hand[0].m_is_staged = true;
+    std::vector<std::string> required{"Guttersnipe"};
+    const auto protected_order = p.CleanupDiscardShedOrder(s,&required);
+    CHECK(protected_order.front() != 0); CHECK(protected_order.front() != 1);
+    CHECK(protected_order.back() == 0);
+    s.stack_rules_observable = true;
+    CL(s.players[0].library,{CC("Island",600)});
+    StackEntry ring; ring.type = StackEntry::EntryType::Triggered;
+    ring.trigger_kind = StackEntry::TriggerKind::RingAttackLoot; ring.controller_index = 0;
+    s.stack.push_back(ring);
+    std::set<int> actual;
+    for (const auto& c : CollectUpkeepResponses(s,UpkeepResponseScript::Control::PaymentOwned))
+    { if (c.kind == UpkeepResponseChoice::Kind::RingResolve) { actual.insert(c.card_number); } }
+    CHECK(actual.size() == 8); CHECK(actual.count(600) == 1); CHECK(actual.count(500) == 0);
+    // Independently turn ranking off without changing the prune arm.
+    { CBArm baseline(false,false); CHECK(p.CleanupDiscardCandidates(s,nullptr).size() == s.players[0].hand.size()); }
+}
+
+TEST_CASE("Cantrips buckets menus: owned count and actual pick agree; full human and unpruned menus stay reachable")
+{
+    CBArm arm;
+    const bool bypass = HumanPlayActive() || DecisionUnpruned();
+    for (const char* name : {"Brainstorm","Sleight of Hand","Ponder"})
+    {
+        CAPTURE(name);
+        auto s = CBOnline(); CBHand(s,{"Island","Guttersnipe","Preordain"});
+        CL(s.players[0].library,{CC("Ponder",601),CC("Opt",602),CC("Lightning Bolt",603),CC("Island",604)});
+        CBStack(s,name);
+        const auto resolutions = CBResolutions(s);
+        if (bypass) { CHECK(resolutions.size() > 1); }
+        else { CHECK(resolutions.size() == (std::string(name) == "Ponder" ? 2 : 1)); }
+        REQUIRE(!resolutions.empty());
+        AIEngine ai; GameEngine game(ai);
+        const auto chosen = resolutions.front();
+        REQUIRE(ApplyUpkeepResponseStep(s,game,chosen,true,UpkeepResponseScript::Control::PaymentOwned) != UpkeepResponseResult::Invalid);
+        CHECK(s.stack.empty());
+        if (std::string(name) == "Sleight of Hand") { CHECK(CBCount(s,"Ponder") == 1); }
+    }
+    // No firm per-card verdict: duplicate revealed lands retain all distinct
+    // keep/bottom SETS; only ordering inside each set may collapse.
+    auto s = CBOnline(); const std::vector<Card> look{CC("Island",11),CC("Ponder",12),CC("Opt",13)};
+    std::set<std::set<int>> sets;
+    for (const auto& d : TopDispositionCandidates(s,look,LookKind::Scry,-1))
+    { sets.insert(std::set<int>(d.top_order.begin(),d.top_order.end())); }
+    CHECK(sets.size() == 8);
+    CHECK(CantripsProvider{}.ScryVerdict(s,look[0]) == -1);
+    { CBArm baseline(true,false);
+      CHECK(CBResolutions([&]{auto q = CBOnline(); CBHand(q,{"Island","Ponder"});
+          CL(q.players[0].library,{CC("Opt",20),CC("Preordain",21),CC("Lightning Bolt",22)}); CBStack(q,"Brainstorm");return q;}()).size() > 1); }
+}
+
+TEST_CASE("Cantrips buckets menus: opponent Portent remains full width and own quotas cannot reorder its library")
+{
+    CBArm arm;
+    auto s = CBOnline(); s.opponent_library_dealt = true;
+    CL(s.players[1].library,{CC("Island",701),CC("Guttersnipe",702),CC("Ponder",703),CC("Opt",704)});
+    CBStack(s,"Portent",1);
+    const auto choices = CBResolutions(s);
+    CHECK(choices.size() == 7);
+    const bool saved = g_look_target_opponent; g_look_target_opponent = true;
+    const std::vector<Card> look{s.players[1].library[0],s.players[1].library[1],s.players[1].library[2]};
+    const auto actual = CantripsProvider{}.TopDispositionPick(s,look,LookKind::Reorder,1);
+    const GenericProvider neutral;
+    const auto expected = neutral.TopDispositionPick(s,look,LookKind::Reorder,1);
+    CHECK(actual.top_order == expected.top_order);
+    CHECK_FALSE(CantripsProvider{}.ReorderKeepShuffleOnly(s));
+    g_look_target_opponent = saved;
+}
+
+TEST_CASE("Discard order pooled lever: baseline and legacy CSV arms restore independently in one thread")
+{
+    // Dedicated process invocation pins this pre-existing value-carrying CSV.
+    // The ordinary focused suite still exercises the unset legacy path.
+    const char* csv = std::getenv("MTG_DISCARD_ORDER");
+    if (!csv || std::string(csv) != "Island;Lightning Bolt") { return; }
+    const auto saved = heurarm::t_arm;
+    struct Restore { heurarm::Arm saved; ~Restore() { heurarm::t_arm = saved; } } restore{saved};
+    auto s = CS(); static const GenericProvider generic; s.m_provider = &generic;
+    CBHand(s,{"Guttersnipe","Lightning Bolt","Island"});
+    for (int active : {0,1,0,1,0})
+    {
+        heurarm::t_arm[heurarm::DISCARD_ORDER_ACTIVE] = active;
+        const auto order = CleanupDiscardRankingWithOrder(s,nullptr,{});
+        REQUIRE(order.size() == 3); CHECK(order.front() == (active ? 2 : 0));
+        CHECK((DiscardOrderTestLever() != nullptr) == (active != 0));
+    }
+    heurarm::t_arm[heurarm::DISCARD_ORDER_ACTIVE] = 1;
+    s.players[0].hand[2].m_is_staged = true;
+    std::vector<std::string> required{"Lightning Bolt"};
+    CHECK(CleanupDiscardRankingWithOrder(s,&required,{}).front() == 0);
+    CHECK(heurarm::SlotOf("MTG_DISCARD_ORDER_ACTIVE") == heurarm::DISCARD_ORDER_ACTIVE);
 }

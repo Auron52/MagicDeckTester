@@ -1284,6 +1284,9 @@ enum Slot : int
     PAY_REFINE_NOTRADE_BOUND, // MTG_PAY_REFINE_NOTRADE_BOUND  experimental whole-tap bound; DEFAULT OFF, pending soundness/USER decision
     PAY_REFINE_NOTRADE_BOUND_DIAG, // MTG_PAY_REFINE_NOTRADE_BOUND_DIAG  observe eligibility without skipping enumeration
     PAY_REFINE_NOTRADE_LIFE_GUARD, // MTG_PAY_REFINE_NOTRADE_LIFE_GUARD  DEFAULT ON; experimental =0 isolates life preservation, energy/converter guards remain
+    CANTRIPS_BUCKETS,         // MTG_CANTRIPS_BUCKETS: UNADOPTED shared retention/ranking + cleanup rule
+    CANTRIPS_CANTRIP_PRUNE,   // MTG_CANTRIPS_CANTRIP_PRUNE: independent provider menu narrowing
+    DISCARD_ORDER_ACTIVE,    // MTG_DISCARD_ORDER_ACTIVE: existing testing CSV enabled per job, DEFAULT ON
     COUNT
 };
 
@@ -2512,6 +2515,9 @@ inline const char* Name(int slot)
         "MTG_PAY_REFINE_NOTRADE_BOUND",
         "MTG_PAY_REFINE_NOTRADE_BOUND_DIAG",
         "MTG_PAY_REFINE_NOTRADE_LIFE_GUARD",
+        "MTG_CANTRIPS_BUCKETS",
+        "MTG_CANTRIPS_CANTRIP_PRUNE",
+        "MTG_DISCARD_ORDER_ACTIVE",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).

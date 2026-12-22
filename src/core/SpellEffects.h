@@ -674,6 +674,10 @@ inline bool CleanupDiscardIsLand(const Card& c)
 // nullptr when unset/empty (the shipped path). Shipped orders are provider overrides.
 inline const std::vector<std::string>* DiscardOrderTestLever()
 {
+    // DEFAULT ON: legacy CSV semantics unchanged; a pooled baseline job can
+    // disable the same process-wide CSV without a second worker pool.
+    static const bool active = EnvOn("MTG_DISCARD_ORDER_ACTIVE", true);
+    if (!heurarm::Flag(heurarm::DISCARD_ORDER_ACTIVE,active)) { return nullptr; }
     static const std::vector<std::string> s_order = []
     {
         std::vector<std::string> out;
