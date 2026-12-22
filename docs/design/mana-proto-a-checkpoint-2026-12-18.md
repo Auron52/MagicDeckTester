@@ -317,3 +317,13 @@ USER ruling 18 Dec: split the rollouts (`MTG_AUG_SPLIT_PLAYOUT=1`); the candidat
     cycles away Cyclone itself) and d0 breakpoint phases (`MTG_ONE_APPLIER_D0_BP`, third attempt +232 wins lost; one
     cause traced: Exploration's extra land not played in the same main). Estimate ~8-12 days. Step 4 needs: d0 second
     pass + d0 breakpoints on the applier, human-play/rollout/bottoming scopes, one GT acceptance of log/hidden-state moves.
+29. **Step 3 report 8** (`a86e87e29`, `c9978a5ed`, `logs/one-applier/step3-report-8.md`). Scopes: horizon playouts never
+    call TakeTurn; trial games (London bottoming, cleanup-discard trials, keep generator, viewer samples) moved onto the
+    applier with no searched digest change; autonomous `MTG_HUMAN_PLAY` phases moved (`MTG_ONE_APPLIER_HUMAN`). Lever OFF
+    311/311; lever ON searched identical to report 7 (0 slower, 4 faster). 0 applier payment findings in unmoved games
+    and in trial games. d0 fixes: Cyclone second-pass stops after the cycle seed; Exploration's extra drop asks for the
+    second pass. `MTG_ONE_APPLIER_D0_ENTRY2` turned ON under the lever (d0 net -248, 35 lost / 238 gained).
+    `MTG_ONE_APPLIER_D0_BP` stays OFF: net -263 but 239 wins lost / 471 gained; one traced shape (the d0 greedy re-solve
+    at a draw never plays the drawn land: cyclone gi2, kittyv3 gi4, worldfire gi10, snow gi13). Estimate 5-8 days.
+    Next agent: fix that shape (one attempt), then D0_BP on if d0 averages beat the executor (standing "d0 barely counts,
+    judge by averages"), then step 4 deletion validated byte-identical to the lever-ON binary.
