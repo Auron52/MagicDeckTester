@@ -782,7 +782,7 @@ TEST_CASE("Manamorphose: owned stack preserves the selected remaining bill acros
 TEST_CASE("Ring combat: the fresh loot hand replans an admitted second-main tail in both hosts")
 {
     TurnSolver::ClearPerGameCaches();TurnSolver::SetSearchedPlay(true);
-    auto base=CS();base.turn_number=1;base.stack_rules_observable=true;base.uses_second_main=true;
+    auto base=CS();base.turn_number=1;base.stack_rules_observable=true;base.uses_second_main=true;base.on_the_play=true;
     base.players[0].hand={CC("Steam Vents",3),CC("Island",2),CC("Sulfur Falls",4),
         CC("Fiery Inscription",10),CC("Fiery Inscription",11),CC("Guttersnipe",1),CC("Lightning Bolt",13)};
     CL(base.players[0].library,{CC("Island",12),CC("Island",15),CC("Island",31),CC("Island",32),
