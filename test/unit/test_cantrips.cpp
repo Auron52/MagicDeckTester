@@ -3408,7 +3408,12 @@ TEST_CASE("Cantrips buckets: passive spawn allowance rejects changed objects and
         // physical cards, two returned, so it must retain the same ONE fuel.
         s.players[controller].hand={looked[0],looked[1],CC("Island",603)};
         const auto menu=PutBackCandidates(s,controller,2);
-        REQUIRE(menu.size()==1);
+        // This raw shared enumerator stays full; provider narrowing belongs to
+        // the owned resolution host. Rank zero is the provider default.
+        REQUIRE(menu.size()==6);
+        const auto default_pick=PutBackPickAt(s,controller,2,0);
+        REQUIRE(default_pick.count==6);
+        CHECK(menu.front()==std::vector<int>{default_pick.idx[0],default_pick.idx[1]});
         auto replay=s;
         ScriptedPutBack pin(0); ResolvePutBackFromHand(replay,controller,2,"Brainstorm");
         REQUIRE(replay.players[controller].hand.size()==1);
