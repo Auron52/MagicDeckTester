@@ -544,7 +544,8 @@ void ObservePrefixStop(const GameState& entry, int copied_events, int real_site,
     std::fflush(Output());
 }
 
-void ObserveDrawScenario(const GameState& entry, const char* selected, bool same_top,
+void ObserveDrawScenario(const GameState& entry, std::uint64_t phase_id,
+    const char* selected, int count, int library_size, bool same_top,
     int copied_events, bool site_equal, bool pre_equal, bool hand_diff, bool library_diff,
     bool replay_ok, long long micros, const char* job, int game_index)
 {
@@ -552,32 +553,36 @@ void ObserveDrawScenario(const GameState& entry, const char* selected, bool same
     for (char& c : card) { if (c == ' ') { c = '_'; } }
     std::lock_guard<std::mutex> lock(g_output_mutex);
     std::fprintf(Output(),
-        "[l2-draw-scenario] job=%s gi=%d seed=%llu turn=%d selected=%s same_top=%d copied=%d site=%d pre=%d hand_diff=%d library_diff=%d ok=%d us=%lld\n",
+        "[l2-draw-scenario] job=%s gi=%d seed=%llu turn=%d phase=%llu selected=%s count=%d library=%d same_top=%d copied=%d site=%d pre=%d hand_diff=%d library_diff=%d ok=%d us=%lld\n",
         job != nullptr ? job : "-", game_index,
         static_cast<unsigned long long>(entry.game_seed), entry.turn_number,
-        card.c_str(), same_top ? 1 : 0, copied_events, site_equal ? 1 : 0,
+        static_cast<unsigned long long>(phase_id), card.c_str(), count, library_size,
+        same_top ? 1 : 0, copied_events, site_equal ? 1 : 0,
         pre_equal ? 1 : 0, hand_diff ? 1 : 0, library_diff ? 1 : 0,
         replay_ok ? 1 : 0, micros);
     std::fflush(Output());
 }
 
-void ObserveScenarioContinuation(const GameState& entry, const char* selected, int count,
+void ObserveScenarioContinuation(const GameState& entry, std::uint64_t phase_id,
+    const char* selected, int count,
     int library_size, const ContinuationScore& score, const char* job, int game_index)
 {
     std::string card = selected != nullptr ? selected : "-";
     for (char& c : card) { if (c == ' ') { c = '_'; } }
     std::lock_guard<std::mutex> lock(g_output_mutex);
     std::fprintf(Output(),
-        "[l2-scenario-continuation] job=%s gi=%d seed=%llu turn=%d selected=%s count=%d library=%d enumerated=%d checked=%d legal=%d lethal=%d eval=%d thrown=%d error=%d us=%lld\n",
+        "[l2-scenario-continuation] job=%s gi=%d seed=%llu turn=%d phase=%llu selected=%s count=%d library=%d enumerated=%d checked=%d legal=%d lethal=%d eval=%d thrown=%d error=%d us=%lld\n",
         job != nullptr ? job : "-", game_index,
         static_cast<unsigned long long>(entry.game_seed), entry.turn_number,
-        card.c_str(), count, library_size, score.enumerated, score.checked,
+        static_cast<unsigned long long>(phase_id), card.c_str(), count, library_size,
+        score.enumerated, score.checked,
         score.legal, score.lethal, score.best_eval, score.thrown,
         score.error ? 1 : 0, score.micros);
     std::fflush(Output());
 }
 
-void ObserveScenarioPair(const GameState& entry, const char* selected, const char* arm,
+void ObserveScenarioPair(const GameState& entry, std::uint64_t phase_id,
+    const char* selected, const char* arm,
     bool replay_ok, bool served, bool payment_equal, bool origin_visible, bool target, bool same_draw,
     bool strict, bool same_board, const ContinuationScore& native,
     const ContinuationScore& alternative, const char* job, int game_index)
@@ -586,10 +591,11 @@ void ObserveScenarioPair(const GameState& entry, const char* selected, const cha
     for (char& c : card) { if (c == ' ') { c = '_'; } }
     std::lock_guard<std::mutex> lock(g_output_mutex);
     std::fprintf(Output(),
-        "[l2-scenario-pair] job=%s gi=%d seed=%llu turn=%d selected=%s arm=%s ok=%d served=%d payment_equal=%d origin_visible=%d target=%d same_draw=%d strict=%d same_board=%d native_checked=%d native_legal=%d native_lethal=%d alt_enumerated=%d alt_checked=%d alt_legal=%d alt_lethal=%d alt_thrown=%d alt_error=%d alt_us=%lld\n",
+        "[l2-scenario-pair] job=%s gi=%d seed=%llu turn=%d phase=%llu selected=%s arm=%s ok=%d served=%d payment_equal=%d origin_visible=%d target=%d same_draw=%d strict=%d same_board=%d native_checked=%d native_legal=%d native_lethal=%d alt_enumerated=%d alt_checked=%d alt_legal=%d alt_lethal=%d alt_thrown=%d alt_error=%d alt_us=%lld\n",
         job != nullptr ? job : "-", game_index,
         static_cast<unsigned long long>(entry.game_seed), entry.turn_number,
-        card.c_str(), arm != nullptr ? arm : "-", replay_ok ? 1 : 0, served ? 1 : 0,
+        static_cast<unsigned long long>(phase_id), card.c_str(), arm != nullptr ? arm : "-",
+        replay_ok ? 1 : 0, served ? 1 : 0,
         payment_equal ? 1 : 0, origin_visible ? 1 : 0, target ? 1 : 0, same_draw ? 1 : 0,
         strict ? 1 : 0, same_board ? 1 : 0,
         native.checked, native.legal, native.lethal,

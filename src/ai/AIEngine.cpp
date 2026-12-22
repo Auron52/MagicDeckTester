@@ -5815,6 +5815,15 @@ try
                             const auto& library = payer_study_entry->ActivePlayer().library;
                             if (!library.empty())
                             {
+                                // Per-game ordinal keeps study rows joinable and stable when
+                                // batch jobs run in a different thread order.
+                                static thread_local std::map<std::pair<std::string, int>,
+                                    std::uint64_t> s_scenario_phase_ordinals;
+                                const auto phase_key = std::make_pair(
+                                    std::string(escstats::t_job != nullptr ? escstats::t_job : "-"),
+                                    escstats::t_gi);
+                                const std::uint64_t phase_id = ++s_scenario_phase_ordinals[phase_key];
+                                const bool full_draws = EnvOn("MTG_MANA_L2_STUDY_FULL_DRAWS");
                                 const auto less_card = [](const Card& a, const Card& b)
                                 {
                                     if (a.m_name.str() != b.m_name.str())
@@ -5828,6 +5837,22 @@ try
                                 std::vector<std::size_t> selected{low};
                                 if (library[high].m_name != library[low].m_name)
                                 { selected.push_back(high); }
+                                // DEFAULT OFF: the broad study mode visits each distinct visible deck
+                                // name once, with its count carried in the scenario receipt.
+                                if (full_draws)
+                                {
+                                    selected.clear();
+                                    std::map<std::string, std::size_t> representatives;
+                                    for (std::size_t i = 0; i < library.size(); ++i)
+                                    {
+                                        const std::string name = library[i].m_name.str();
+                                        const auto it = representatives.find(name);
+                                        if (it == representatives.end()
+                                            || library[i].m_number < library[it->second].m_number)
+                                        { representatives[name] = i; }
+                                    }
+                                    for (const auto& entry : representatives) { selected.push_back(entry.second); }
+                                }
                                 for (const std::size_t at : selected)
                                 {
                                     std::vector<PayerStudyBpState> scenario_bps;
@@ -5862,16 +5887,22 @@ try
                                         != real_bp.board.ActivePlayer().hand;
                                     const bool library_diff = reached && scenario_bps[0].board.ActivePlayer().library
                                         != real_bp.board.ActivePlayer().library;
+                                    const bool same_top = library[at].m_name == library[0].m_name;
+                                    const int copies = static_cast<int>(std::count_if(
+                                        library.begin(), library.end(), [&](const Card& card)
+                                        { return card.m_name == library[at].m_name; }));
                                     const auto scenario_us = std::chrono::duration_cast<std::chrono::microseconds>(
                                         std::chrono::steady_clock::now() - scenario_start).count();
-                                    manasolve::study::ObserveDrawScenario(*payer_study_entry,
-                                        library[at].m_name.str().c_str(),
-                                        library[at].m_name == library[0].m_name,
+                                    manasolve::study::ObserveDrawScenario(*payer_study_entry, phase_id,
+                                        library[at].m_name.str().c_str(), copies,
+                                        static_cast<int>(library.size()), same_top,
                                         static_cast<int>(scenario_bps.size()), site_equal, pre_equal,
                                         hand_diff, library_diff, scenario_ok, scenario_us,
                                         escstats::t_job, escstats::t_gi);
-                                    if (scenario_ok && site_equal && pre_equal && hand_diff
-                                        && library[at].m_name != library[0].m_name)
+                                    const bool real_drew = reached
+                                        && real_bp.board.ActivePlayer().library.size() < library.size();
+                                    if (scenario_ok && site_equal && pre_equal
+                                        && ((hand_diff && !same_top) || (full_draws && same_top && real_drew)))
                                     {
                                         manasolve::study::ContinuationScore score;
                                         {
@@ -5881,10 +5912,7 @@ try
                                             score = manasolve::study::ScoreContinuation(
                                                 scenario_bps[0].board, scenario_bps[0].pre);
                                         }
-                                        const int copies = static_cast<int>(std::count_if(
-                                            library.begin(), library.end(), [&](const Card& card)
-                                            { return card.m_name == library[at].m_name; }));
-                                        manasolve::study::ObserveScenarioContinuation(*payer_study_entry,
+                                        manasolve::study::ObserveScenarioContinuation(*payer_study_entry, phase_id,
                                             library[at].m_name.str().c_str(), copies,
                                             static_cast<int>(library.size()), score,
                                             escstats::t_job, escstats::t_gi);
@@ -5965,7 +5993,7 @@ try
                                                 alt_score = manasolve::study::ScoreContinuation(
                                                     alt_bps[0].board, alt_bps[0].pre);
                                             }
-                                            manasolve::study::ObserveScenarioPair(*payer_study_entry,
+                                            manasolve::study::ObserveScenarioPair(*payer_study_entry, phase_id,
                                                 library[at].m_name.str().c_str(), alt.arm,
                                                 alt_ok, served, payment_equal, origin_visible, target, same_draw,
                                                 strict, same_board, score, alt_score,

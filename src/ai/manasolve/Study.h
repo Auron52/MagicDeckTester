@@ -3,6 +3,7 @@
 #include "../TurnSolver.h"
 #include "../ManaOracle.h"
 #include "../PostApplyOracle.h"
+#include <cstdint>
 #include <optional>
 
 // Default-off coverage probe for the isolated one-payer study. This never supplies
@@ -44,12 +45,15 @@ void ObservePrefixReplay(const GameState& entry, int real_events, int copied_eve
 void ObservePrefixStop(const GameState& entry, int copied_events, int real_site, int real_seen,
     int copy_site, int copy_seen, bool real_pre, bool copy_pre, bool first_shape, bool first_board,
     bool replay_ok, long long micros, const char* job, int game_index);
-void ObserveDrawScenario(const GameState& entry, const char* selected, bool same_top,
+void ObserveDrawScenario(const GameState& entry, std::uint64_t phase_id,
+    const char* selected, int count, int library_size, bool same_top,
     int copied_events, bool site_equal, bool pre_equal, bool hand_diff, bool library_diff,
     bool replay_ok, long long micros, const char* job, int game_index);
-void ObserveScenarioContinuation(const GameState& entry, const char* selected, int count,
+void ObserveScenarioContinuation(const GameState& entry, std::uint64_t phase_id,
+    const char* selected, int count,
     int library_size, const ContinuationScore& score, const char* job, int game_index);
-void ObserveScenarioPair(const GameState& entry, const char* selected, const char* arm,
+void ObserveScenarioPair(const GameState& entry, std::uint64_t phase_id,
+    const char* selected, const char* arm,
     bool replay_ok, bool served, bool payment_equal, bool origin_visible, bool target, bool same_draw,
     bool strict, bool same_board, const ContinuationScore& native,
     const ContinuationScore& alternative, const char* job, int game_index);
