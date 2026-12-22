@@ -157,6 +157,17 @@ conflate its status. After both pass, no further full rerun is needed absent new
 changes/failures. Fresh Cantrips CLI/provider audit and mandatory baseline still
 require source integration and final-source PGO after frozen study/report.
 
+11:38UTC: BOTH final full suites PASS0, each5440cases/3,987,096assertions, default
+and MTG_PAY_REFINE_NOTRADE_BOUND=1. Explicit durable rc files and receipt/log
+hashes are saved in OUTC/final-live-unit-receipt.json. Unit observers146/149
+reported0; observer146 continues to watch study. No repeated full suites needed
+without a new change/failure. Focused default40/94,892 + human1/80 remain PASS.
+Study42337 actual engine has32workers/~30cores busy, RSS~6.7GiB,9,168games/533jobs
+completed of18,944/1,024 at11:38UTC. Viewer39050/75941 advancing seed96930011/gi10.
+C:free48GiB; Dockerused327GB, no swap pressure. No queued second big run.
+NEXT waits remain strict three-arm study completion/report and40game audit,
+then source integration/final-source PGO/provider/baseline/suite/Stage5.
+
 One untested follow-up idea for the no-trade ceiling: a life-gaining mana tap
 could raise Accomplished Alchemist's yield during replay, invalidating a sum
 of independently measured positive maxima. First check whether an implemented

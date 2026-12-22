@@ -22,7 +22,7 @@ unchanged; its independent PRIMARY life-guard study is ongoing. PRIMARY combined
 Root repaired-source private full-unit build and pre-profile dynamic viewer audit
 are active; cost/admission measurements have not started. Read the scope limits at the end of Stage2/3.
 
-## Current override — post-cleanup validation11:34UTC
+## Current override — post-cleanup validation11:38UTC
 
 Cleanup complete; USER explicitly resumed validation and deferred Docker
 compaction unless space becomes tight. Older active-process claims below are
@@ -35,7 +35,8 @@ full suite exposed old mana-oracle test with opponent already at life0; correct
 terminal handling stops before its expected replicate drop. Test-only repair
 70e3bde6e uses a live opponent and actual alternate-menu lethal Probe/FI; isolated
 1/13 PASS. Fresh full default suite now PASS0:5440cases/3,987,096assertions.
-Full global-boundON remains active. Exact sourcec5ed/testtreec6bdf8020ea237a4a646cdb507c2669c64a9d1f2;
+Full global-boundON also PASS0 with identical5440cases/3,987,096assertions.
+No repeated full run needed absent another source/test change. Exact sourcec5ed/testtreec6bdf8020ea237a4a646cdb507c2669c64a9d1f2;
 OUTC/final-live-unit-receipt.json pins binaries/logs/status. Five-patch temporary
 index preview PASS; PRIMARY unchanged. Fresh40game fixed-CLI viewer audit
 seeds96930001/maxT12/defaultkeep active beyond old gi6; no runtime PASS yet.
