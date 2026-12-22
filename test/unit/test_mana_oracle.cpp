@@ -1654,6 +1654,51 @@ TEST_CASE("pay refine: no-trade must retain a painless face even when every tap 
     CHECK(improved.floating_mana.Total() == 0);
 }
 
+TEST_CASE("pay refine: life-guard measurement is isolated in the pooled payment memo")
+{
+    EnsureOracleCards();
+    struct RestoreArm
+    {
+        heurarm::Arm saved = heurarm::t_arm;
+        ~RestoreArm() { heurarm::t_arm = saved; manaoracle::ClearRefineMemoPerGame(); }
+    } restore;
+    heurarm::t_arm[heurarm::PAY_REFINE_MEMO] = 1;
+    GameState pre = Board({ "Brushland", "Wild Growth" });
+    pre.deck_has_mana_untapper = true;
+    pre.deck_has_land_aura = true;
+    pre.players[0].life = 20;
+    pre.battlefield[1].aura_attached_to = 1;
+    const ManaCost bill = Cost(1, 0, 0, 0, 0, 1);
+    GameState post = pre;
+    TurnSolver::PreTap tap;
+    tap.name = "Brushland"; tap.num = 1; tap.color = static_cast<int>(Color::Green);
+    REQUIRE(ApplyEnginePreTap(post, tap).empty());
+    REQUIRE(PayCostFromFloat(post, bill));
+    REQUIRE(post.players[0].life == 19);
+    struct Mode { int bound, life_guard, diagnostic; bool refines; };
+    const std::array<Mode,6> modes{{ {1,1,0,true}, {1,0,0,false}, {1,1,0,true},
+                                   {0,0,0,true}, {0,0,1,true}, {1,1,0,true} }};
+    manaoracle::ClearRefineMemoPerGame();
+    for (const Mode& mode : modes)
+    {
+        CAPTURE(mode.bound); CAPTURE(mode.life_guard); CAPTURE(mode.diagnostic);
+        heurarm::t_arm[heurarm::PAY_REFINE_NOTRADE_BOUND] = static_cast<std::int8_t>(mode.bound);
+        heurarm::t_arm[heurarm::PAY_REFINE_NOTRADE_LIFE_GUARD] = static_cast<std::int8_t>(mode.life_guard);
+        heurarm::t_arm[heurarm::PAY_REFINE_NOTRADE_BOUND_DIAG] = static_cast<std::int8_t>(mode.diagnostic);
+        manaoracle::PayOption option;
+        const bool found = manaoracle::RefinePayment(pre, post, bill, false, false, option);
+        REQUIRE(found == mode.refines); // No memo clear between policy changes.
+        if (found)
+        {
+            CHECK(Taps(option) == std::vector<std::string>{ "Brushland:C" });
+            GameState improved = pre;
+            REQUIRE(manaoracle::PerformPayTaps(improved, option));
+            REQUIRE(PayCostFromFloat(improved, bill));
+            CHECK(improved.players[0].life == 20);
+        }
+    }
+}
+
 TEST_CASE("pay refine: no-trade must retain an energy-free face even when every tap is needed")
 {
     EnsureOracleCards();
@@ -1684,8 +1729,10 @@ TEST_CASE("pay refine: resource guard preserves energy for the next blue payment
         ~RestoreArm() { heurarm::t_arm = saved; manaoracle::ClearRefineMemoPerGame(); }
     } restore;
     heurarm::t_arm[heurarm::PAY_REFINE_NOTRADE_BOUND_DIAG] = 0;
+    for (int life_guard : { 0, 1 })
     for (int bound : { 0, 1 })
     {
+        heurarm::t_arm[heurarm::PAY_REFINE_NOTRADE_LIFE_GUARD] = static_cast<std::int8_t>(life_guard);
         INFO("resource-guarded no-trade bound = ", bound);
         heurarm::t_arm[heurarm::PAY_REFINE_NOTRADE_BOUND] = static_cast<std::int8_t>(bound);
         GameState pre = Board({ "Aether Hub", "Wild Growth" });
@@ -1731,8 +1778,10 @@ TEST_CASE("pay refine: zero-net conversion must stay untapped for the next color
         heurarm::Arm saved = heurarm::t_arm;
         ~RestoreArm() { heurarm::t_arm = saved; manaoracle::ClearRefineMemoPerGame(); }
     } restore;
+    for (int life_guard : { 0, 1 })
     for (int bound : { 0, 1, 2 })
     {
+        heurarm::t_arm[heurarm::PAY_REFINE_NOTRADE_LIFE_GUARD] = static_cast<std::int8_t>(life_guard);
         INFO("resource/positive-source-guarded no-trade mode (OFF/ON/DIAG) = ", bound);
         heurarm::t_arm[heurarm::PAY_REFINE_NOTRADE_BOUND] = static_cast<std::int8_t>(bound == 1);
         heurarm::t_arm[heurarm::PAY_REFINE_NOTRADE_BOUND_DIAG] = static_cast<std::int8_t>(bound == 2);

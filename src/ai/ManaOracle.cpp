@@ -3564,8 +3564,11 @@ static thread_local bool t_refine_capped    = false;   // the last RefinePayment
 // with Astrolabe needlessly tapped. Retain refinement unless every class contributes strictly positive net mana.
 // The experimental bound remains DEFAULT OFF pending validation and the USER's decision.
 static thread_local bool t_ntb_eligible = false;
+static thread_local bool t_ntb_life_only = false;
+static thread_local bool t_ntb_life_guard = true;
 static std::atomic<long long> g_ntb_eligible{0}, g_ntb_found{0};
 static std::atomic<long long> g_ntb_resource_veto{0}, g_ntb_zero_net_veto{0};
+static std::atomic<long long> g_ntb_diag_eligible[2]{}, g_ntb_diag_life_only[2]{}, g_ntb_diag_other[2]{};
 static bool NotradeBoundOn()
 {
     static const bool on = EnvOn("MTG_PAY_REFINE_NOTRADE_BOUND"); // DEFAULT OFF; experimental
@@ -3575,6 +3578,11 @@ static bool NotradeBoundDiagOn()
 {
     static const bool on = EnvOn("MTG_PAY_REFINE_NOTRADE_BOUND_DIAG"); // DEFAULT OFF; observation only
     return heurarm::Flag(heurarm::PAY_REFINE_NOTRADE_BOUND_DIAG, on);
+}
+static bool NotradeLifeGuardOn()
+{
+    static const bool on = EnvOn("MTG_PAY_REFINE_NOTRADE_LIFE_GUARD", true); // DEFAULT ON; =0 measurement only
+    return heurarm::Flag(heurarm::PAY_REFINE_NOTRADE_LIFE_GUARD, on);
 }
 struct NotradeBoundReport
 {
@@ -3588,6 +3596,12 @@ struct NotradeBoundReport
                      g_ntb_resource_veto.load());
         std::fprintf(stderr, "=== PAY REFINE (no-trade zero-net guard): vetoed=%lld ===\n",
                      g_ntb_zero_net_veto.load());
+        for (int life_guard : { 0, 1 })
+        {
+            std::fprintf(stderr, "=== PAY REFINE (no-trade diagnostic): life_guard=%d eligible=%lld life_only=%lld other=%lld ===\n",
+                         life_guard, g_ntb_diag_eligible[life_guard].load(),
+                         g_ntb_diag_life_only[life_guard].load(), g_ntb_diag_other[life_guard].load());
+        }
     }
 } g_ntb_report;
 static std::atomic<long long> g_rbound_cmp{0}, g_rbound_bad{0}, g_rbound_bad_capped{0}, g_rbound_capped{0};
@@ -3607,6 +3621,7 @@ static bool RefinePaymentImpl(const GameState& pre, const GameState& post, const
 {
     t_refine_capped = false;
     t_ntb_eligible = false; // Also clear on every early return: never attribute the previous refine's result.
+    t_ntb_life_only = false;
     const int a = pre.active_player_index;
     const std::size_t n = pre.battlefield.size();
     if (post.battlefield.size() != n) { return false; }
@@ -3658,6 +3673,7 @@ static bool RefinePaymentImpl(const GameState& pre, const GameState& post, const
         const bool s_ntb_diag = NotradeBoundDiagOn();
         if ((s_ntb || s_ntb_diag) && no_trade)
         {
+            t_ntb_life_guard = NotradeLifeGuardOn();
             auto ftot = [](const GameState& g) { return g.floating_mana.Total() + g.floating_creature_mana.Total()
                                                      + g.floating_bigspell_mana.Total() + g.floating_haste_c; };
             const int made = ftot(post) - ftot(pre) + cost.ManaValue();
@@ -3671,7 +3687,7 @@ static bool RefinePaymentImpl(const GameState& pre, const GameState& post, const
             {
                 // A face need not GAIN a resource to improve on a payment that SPENT it.
                 // The free face may also preserve energy needed for a later colored payment.
-                const bool spent = post.players[a].life < pre.players[a].life
+                const bool spent = (t_ntb_life_guard && post.players[a].life < pre.players[a].life)
                                 || post.players[a].energy_counters < pre.players[a].energy_counters;
                 if (spent) { g_ntb_resource_veto.fetch_add(1, std::memory_order_relaxed); }
                 else if (nonpositive) { g_ntb_zero_net_veto.fetch_add(1, std::memory_order_relaxed); }
@@ -3679,6 +3695,7 @@ static bool RefinePaymentImpl(const GameState& pre, const GameState& post, const
                 {
                     t_ntb_eligible = true;
                     g_ntb_eligible.fetch_add(1, std::memory_order_relaxed);
+                    if (s_ntb_diag) { g_ntb_diag_eligible[t_ntb_life_guard ? 1 : 0].fetch_add(1, std::memory_order_relaxed); }
                     if (!s_ntb_diag) { return false; }
                 }
             }
@@ -3792,6 +3809,15 @@ static bool RefinePaymentImpl(const GameState& pre, const GameState& post, const
         // seed 2110 gi108, T3 -> T4 at d8 b0). There the candidate must keep the engine's float outright.
         if (no_trade ? !CoversBoards(c, post, true, nullptr) : !ReachesByTapping(c, post)) { ++t_trc_rej[6]; return; }
         found = true; best_rel = rel; best_life = life; best_energy = energy; best_at = at; out = o;
+        if (t_ntb_eligible)
+        {
+            // Diagnose the chosen improvement without another payment or priced work.
+            // Full outcome-board equality, after restoring only life, is stricter than
+            // the payment resource comparator (and includes counters, pools and zones).
+            c.players[a].life = post.players[a].life;
+            t_ntb_life_only = life > post.players[a].life && boardid::BoardsEqual(c, post);
+            c.players[a].life = life;
+        }
     };
     // THE RELEASE BOUND (with the lazy surplus, every face regular). The choice ranks by release first, and a set of n
     // taps releases at most |taps| - n, so the enumeration ranks each result as it is recorded and stops growing a set
@@ -4027,14 +4053,17 @@ static bool RefineImplChecked(const GameState& pre, const GameState& post, const
     const bool found = RefinePaymentImpl(pre, post, cost, for_creature, creature_ability, useful, no_trade, out);
     if (found && t_ntb_eligible)
     {
+        const int mode = t_ntb_life_guard ? 1 : 0;
+        (t_ntb_life_only ? g_ntb_diag_life_only[mode] : g_ntb_diag_other[mode]).fetch_add(1, std::memory_order_relaxed);
         const long long index = g_ntb_found.fetch_add(1, std::memory_order_relaxed);
         if (index < 20)
         {
             std::lock_guard<std::mutex> lk(g_print_mu);
-            std::fprintf(stderr, "[pay-refine-notrade] COUNTEREXAMPLE turn=%d bill=%s life=%d->%d energy=%d->%d taps=%s\n",
+            std::fprintf(stderr, "[pay-refine-notrade] COUNTEREXAMPLE turn=%d bill=%s life=%d->%d energy=%d->%d taps=%s life_only=%d life_guard=%d\n",
                          pre.turn_number, cost.ToString().c_str(), pre.players[pre.active_player_index].life,
                          post.players[pre.active_player_index].life, pre.players[pre.active_player_index].energy_counters,
-                         post.players[pre.active_player_index].energy_counters, TapsText(out).c_str());
+                         post.players[pre.active_player_index].energy_counters, TapsText(out).c_str(),
+                         t_ntb_life_only ? 1 : 0, mode);
         }
     }
     static const bool s_verify = EnvOn("MTG_PAY_REFINE_BOUND_VERIFY");
@@ -4070,6 +4099,7 @@ bool RefinePayment(const GameState& pre, const GameState& post, const ManaCost& 
     { return RefineImplChecked(pre, post, cost, for_creature, creature_ability, useful, no_trade, out); }
     RefineKey k;
     k.ntb_mode = (NotradeBoundOn() ? 1 : 0) | (NotradeBoundDiagOn() ? 2 : 0);
+    if (k.ntb_mode != 0 && !NotradeLifeGuardOn()) { k.ntb_mode |= 4; }
     // Blood Sun's mana sources are lands whose payment behavior is determined by the ordered
     // battlefield, float, life/energy, bill and payer context already folded below. Its library,
     // hand order and unrelated turn history need not split a payment memo entry. The provider gate
