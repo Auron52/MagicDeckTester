@@ -1,0 +1,252 @@
+{
+  "created_utc": "2026-12-22T14:19:33.259313+00:00",
+  "owner": "/root/cantrips_validation_repair",
+  "backup": "/root (repository/tool ACK received)",
+  "goal_thread": "01a29dff-1f86-72f0-8e7b-38b216266880",
+  "worktree": "/workspaces/MagicDeckTester/.claude/worktrees/cantrips-priority-replay-20261222-codex",
+  "branch": "codex/cantrips-priority-replay-20261222",
+  "base": {
+    "commit": "2855fec9d2811ace41efde49b77f12bce3758401",
+    "src_tree": "c8e2f7e0c8f619c405a4c42d3e8b5e8bcd0f26c9",
+    "test_tree": "e0cf2b7172a3f21aae8f7817e3542221b322dc54"
+  },
+  "behavior_commit": "a09c4aabb0bf78bdaadcf6c79933c963775b668a",
+  "src_tree": "39151008149b3564bbc0c9bde3db7bec66196bbe",
+  "test_tree": "68b3d20d5d13887f40032c10144822b6ad83ff73",
+  "first_human_repair_preserved": "3f3fa8d88ed7d54573ee69e09d564a90dfc8eb46",
+  "root_driver_preserved": "35a60aee2 (independent driver receipt)",
+  "live_fixture_preserved": "70e3bde6e via base2855; test/unit/test_mana_oracle.cpp unmodified",
+  "owned_behavior_files": {
+    "src/ai/ManaOracle.cpp": {
+      "sha256": "2b83794fb0e4b07b6ec9cad928b54f0761ac2c170c8145b99e7a1d8ddec761f8",
+      "git_blob": "7f60f0d4d3bdceded19f35108901a2572ca44b8d"
+    },
+    "src/ai/TurnSolver.cpp": {
+      "sha256": "dc7b001e3c044afa1454fab27b136c2b33107e6cf4d6fef72ce3d16f25bd1b69",
+      "git_blob": "c3a96fe8a5d0c2d796e0522763abfbb0c6753963"
+    },
+    "test/cantrips_protocol_check.py": {
+      "sha256": "4e3fd40c9178d86feb8006cda28dea7c7fd103d06cf9a7b9d79446c22fd49848",
+      "git_blob": "19584178811fd6ce5b28adee1e151963918f80c8"
+    },
+    "test/unit/test_cantrips.cpp": {
+      "sha256": "f03167df671bb4c7aed5f7d80ad57bde5771f491d1982afebf09bb8d1158d6ca",
+      "git_blob": "c8d95ba4c94f7cba48907df79636d95e1b78c55a"
+    }
+  },
+  "unchanged_inputs": {
+    "src/cards/data/cards.json": {
+      "sha256": "a342eb63f2484c6632b332214908acaf3f035d808bbd3a00d9ba42642a959fca",
+      "git_blob": "f2ed43c6f11295072738cd156781a8caed26fd2b"
+    },
+    "src/ai/data/heuristic_defaults.env": {
+      "sha256": "b1672df6dff7547c2a3b19d33fbe00ae7d49e1649e1737303daf7cedd01a9c8b",
+      "git_blob": "809ee99dd71a594e342cd6fec3474569c52ba8ca"
+    },
+    "decks/Cantrips/Cantrips.cod": {
+      "sha256": "fc33778a78dc02854ce56cff3ef360753f49734594dc1912a80c8416b8cebb5e",
+      "git_blob": "a0f84b98c96d833763201423ffdddbb9bc9cf648"
+    }
+  },
+  "export": {
+    "path": "/workspaces/MagicDeckTester/.claude/worktrees/cantrips-priority-replay-20261222-codex/build/scratch/cantrips-validation-boundary/validation-followup.diff",
+    "sha256": "cfb3aa46792e33ef5e5981e14fe967d24e0aa8c41b3edbf8a0a489e2028bdf94",
+    "relative_to": "2855fec9d2811ace41efde49b77f12bce3758401",
+    "contains": "only four owned source/test files"
+  },
+  "binaries": {
+    "immutable_cli": {
+      "path": "/workspaces/MagicDeckTester/build/wt/cantrips-priority-replay-20261222-codex/scratch/cantrips-validation-boundary/proposal-repair/mtg",
+      "sha256": "52d5d1fa2759c080660f98a162870a2d3d9e0766ed7f5e9107d960d598f59daf"
+    },
+    "cantrips_units": {
+      "path": "/workspaces/MagicDeckTester/build/wt/cantrips-priority-replay-20261222-codex/Release/mtg-cantrips-test",
+      "sha256": "57d3bb0b427ccf12279a089adde17f14c0b2eb2d6e3e2a750bd79416729c2e32"
+    },
+    "regression_units": {
+      "path": "/workspaces/MagicDeckTester/build/wt/cantrips-priority-replay-20261222-codex/Release/mtg-regression-test",
+      "sha256": "c8e23ff4638f79352a2f5853817278aa9676ae82b92d3d5c80a2e11edb1156c8"
+    }
+  },
+  "build": {
+    "command": "bash scripts/box_lane.sh --slots 2 --cap-gb 5 -- env MTG_BUILD_JOBS=2 ./build.sh release -- --target mtg mtg-cantrips-test mtg-regression-test",
+    "wrapper_pid": 118903,
+    "session": 40986,
+    "returncode": 0,
+    "objects": 40
+  },
+  "verification": {
+    "execution_script": "/workspaces/MagicDeckTester/.claude/worktrees/cantrips-priority-replay-20261222-codex/build/scratch/cantrips-validation-boundary/verify-one-slot.sh",
+    "lane": "one slot, cap3; all commands serial",
+    "protocol": {
+      "groups": 8,
+      "result": "PASS",
+      "includes": "single authored prefix and explicit two-spell sequence; stateless and twice repeated interactive validations; full original frame equality then actual Island/Bolt commit"
+    },
+    "human_cantrips": {
+      "cases": 3,
+      "assertions": 239,
+      "result": "PASS"
+    },
+    "human_debug_validation": {
+      "cases": 1,
+      "assertions": 71,
+      "result": "PASS",
+      "env": "MTG_HUMAN_PLAY=1 MTG_TAPDBG=1"
+    },
+    "autonomous_cantrips": {
+      "cases": 42,
+      "assertions": 94892,
+      "result": "PASS"
+    },
+    "required_triad_preview_actual": {
+      "cases": 3,
+      "assertions": 178,
+      "result": "PASS",
+      "returncode": 0
+    },
+    "autonomous_mana_oracle": {
+      "cases": 72,
+      "assertions": 68820,
+      "result": "PASS",
+      "returncode": 0
+    },
+    "broad_extra_triad": {
+      "cases": 4,
+      "passed": 3,
+      "assertions_passed": 237,
+      "assertions": 239,
+      "returncode": 1,
+      "result": "FAIL, existing baseline defect",
+      "finding": "native human priority: incomplete menu proofs; line3070 CHECK(bolt_first) false twice",
+      "scope": "root broader objective owns independent diagnosis; assertion unchanged"
+    },
+    "exact_baseline_extra": {
+      "command": "MTG_HUMAN_PLAY=1 <preserved mtg-regression-test> --test-case='native human priority: incomplete menu proofs*'",
+      "cwd": "/workspaces/MagicDeckTester/.claude/worktrees/cantrips-disposition-labels-20261222-codex",
+      "binary_sha256": "00661f9a7339a7806a5b2640afe5272e17ea3dff844d38334b338b050d750407",
+      "src_tree": "e3a012a5055ea78c55f941f6811072fc51018025",
+      "test_tree": "c6bdf8020ea237a4a646cdb507c2669c64a9d1f2",
+      "returncode": 1,
+      "cases": 1,
+      "assertions_passed": 59,
+      "assertions": 61,
+      "finding": "same two bolt_first=false errors at3070"
+    },
+    "negative_preserved_cli": {
+      "sha256": "95807327b6f7058dc06fe19998c99154b0679027dc8d5d15db81aba3eb31ce14",
+      "returncode": 1,
+      "result": "new CLI validation regression fails: live targetframe6 replaces validationblock"
+    },
+    "not_run": "No full regression tier, PGO, viewer server, or new40game forward viewer audit for this bounded change."
+  },
+  "historical_unstarted_queue": {
+    "wrapper_pid": 124928,
+    "session": 31098,
+    "returncode": 143,
+    "description": "never admitted, no test/engine child; root approved rescheduling serial work from2slots to1slot; not a test result"
+  },
+  "completed_final_wrapper": {
+    "pid": 130747,
+    "session": 13797,
+    "returncode": 1,
+    "reason": "extra broader pre-existing Triad assertion; required scoped checks and oracle subsequent run all pass"
+  },
+  "logs": {
+    "build.log": {
+      "path": "/workspaces/MagicDeckTester/.claude/worktrees/cantrips-priority-replay-20261222-codex/build/scratch/cantrips-validation-boundary/build.log",
+      "sha256": "1a2357e0ef00ef336a557bd1a726aabe4dc357129e66c319a11df03b246bb0d8"
+    },
+    "build.rc": {
+      "path": "/workspaces/MagicDeckTester/.claude/worktrees/cantrips-priority-replay-20261222-codex/build/scratch/cantrips-validation-boundary/build.rc",
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "verify.sh": {
+      "path": "/workspaces/MagicDeckTester/.claude/worktrees/cantrips-priority-replay-20261222-codex/build/scratch/cantrips-validation-boundary/verify.sh",
+      "sha256": "2417b84d30e4252282ec5cd8fef90e8035365ba08098cc331fe49da553f1ad39"
+    },
+    "verify.log": {
+      "path": "/workspaces/MagicDeckTester/.claude/worktrees/cantrips-priority-replay-20261222-codex/build/scratch/cantrips-validation-boundary/verify.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "verify.rc": {
+      "path": "/workspaces/MagicDeckTester/.claude/worktrees/cantrips-priority-replay-20261222-codex/build/scratch/cantrips-validation-boundary/verify.rc",
+      "sha256": "9d9b18720961e9b4689fd763b85e7b6f36160ccd3a8a1c9ddc5103bb0f66c396"
+    },
+    "verify-one-slot.sh": {
+      "path": "/workspaces/MagicDeckTester/.claude/worktrees/cantrips-priority-replay-20261222-codex/build/scratch/cantrips-validation-boundary/verify-one-slot.sh",
+      "sha256": "d63da0e9c338351fb986f2ea7aee587b616e38ee98b139870d38f17b8b1d638b"
+    },
+    "verify-one-slot.log": {
+      "path": "/workspaces/MagicDeckTester/.claude/worktrees/cantrips-priority-replay-20261222-codex/build/scratch/cantrips-validation-boundary/verify-one-slot.log",
+      "sha256": "df247de64b63c6fff9ccff0a76e27518baae0d687282705e9cabe3612a5d6d02"
+    },
+    "verify-one-slot.rc": {
+      "path": "/workspaces/MagicDeckTester/.claude/worktrees/cantrips-priority-replay-20261222-codex/build/scratch/cantrips-validation-boundary/verify-one-slot.rc",
+      "sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865"
+    },
+    "protocol.log": {
+      "path": "/workspaces/MagicDeckTester/.claude/worktrees/cantrips-priority-replay-20261222-codex/build/scratch/cantrips-validation-boundary/protocol.log",
+      "sha256": "5e91cef23e3fa5a5c501be2e090c13547a60b5feb9e71154ec4d1aa9b05c5a14"
+    },
+    "human-unit.log": {
+      "path": "/workspaces/MagicDeckTester/.claude/worktrees/cantrips-priority-replay-20261222-codex/build/scratch/cantrips-validation-boundary/human-unit.log",
+      "sha256": "4c50756cb77690374bd25395b9c7d81116598a1c29320d069e6235f0f9bf9eb1"
+    },
+    "human-debug-unit.log": {
+      "path": "/workspaces/MagicDeckTester/.claude/worktrees/cantrips-priority-replay-20261222-codex/build/scratch/cantrips-validation-boundary/human-debug-unit.log",
+      "sha256": "e7644b1e86684dae7a96815b69c2bf56333deb54055791366a11577d7b6bfae5"
+    },
+    "cantrips-unit.log": {
+      "path": "/workspaces/MagicDeckTester/.claude/worktrees/cantrips-priority-replay-20261222-codex/build/scratch/cantrips-validation-boundary/cantrips-unit.log",
+      "sha256": "8ac3145f487fe3146c50156c04a088111980620693a2715d6ca17770ad04e645"
+    },
+    "triad-human-unit.log": {
+      "path": "/workspaces/MagicDeckTester/.claude/worktrees/cantrips-priority-replay-20261222-codex/build/scratch/cantrips-validation-boundary/triad-human-unit.log",
+      "sha256": "455c8cc053863eb9d06ad3f1630acb783a805933e78290c1d2c68361d1823f67"
+    },
+    "triad-preview-unit.log": {
+      "path": "/workspaces/MagicDeckTester/.claude/worktrees/cantrips-priority-replay-20261222-codex/build/scratch/cantrips-validation-boundary/triad-preview-unit.log",
+      "sha256": "7dc03a66283bb0cebcfdee4468f2794c8d8637800b0b62017a69f12583ccb14a"
+    },
+    "triad-preview-unit.rc": {
+      "path": "/workspaces/MagicDeckTester/.claude/worktrees/cantrips-priority-replay-20261222-codex/build/scratch/cantrips-validation-boundary/triad-preview-unit.rc",
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "oracle-unit.log": {
+      "path": "/workspaces/MagicDeckTester/.claude/worktrees/cantrips-priority-replay-20261222-codex/build/scratch/cantrips-validation-boundary/oracle-unit.log",
+      "sha256": "781a3d6a1ba2e0dde96ce510f584a7fa71f733857702559325e25d2252486b9b"
+    },
+    "oracle-unit.rc": {
+      "path": "/workspaces/MagicDeckTester/.claude/worktrees/cantrips-priority-replay-20261222-codex/build/scratch/cantrips-validation-boundary/oracle-unit.rc",
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "triad-incomplete-baseline.log": {
+      "path": "/workspaces/MagicDeckTester/.claude/worktrees/cantrips-priority-replay-20261222-codex/build/scratch/cantrips-validation-boundary/triad-incomplete-baseline.log",
+      "sha256": "6d9df8b0579bb83385e7079d371e026690180cdfd21860c01593ce7c6e50af19"
+    },
+    "triad-incomplete-baseline.rc": {
+      "path": "/workspaces/MagicDeckTester/.claude/worktrees/cantrips-priority-replay-20261222-codex/build/scratch/cantrips-validation-boundary/triad-incomplete-baseline.rc",
+      "sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865"
+    },
+    "validation-before.log": {
+      "path": "/workspaces/MagicDeckTester/.claude/worktrees/cantrips-priority-replay-20261222-codex/build/scratch/cantrips-validation-boundary/validation-before.log",
+      "sha256": "0e6f4c353e5fd355a94a55f5880f77630f0893a4fd5ac50ddd2cb30c1b9e1921"
+    },
+    "validation-before.rc": {
+      "path": "/workspaces/MagicDeckTester/.claude/worktrees/cantrips-priority-replay-20261222-codex/build/scratch/cantrips-validation-boundary/validation-before.rc",
+      "sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865"
+    },
+    "validation-before-authored.log": {
+      "path": "/workspaces/MagicDeckTester/.claude/worktrees/cantrips-priority-replay-20261222-codex/build/scratch/cantrips-validation-boundary/validation-before-authored.log",
+      "sha256": "b97d243557fa3e1060d6e3e377fb54d0c7ab1726954ac13f45c0c5cf483b11a0"
+    },
+    "validation-before-authored.rc": {
+      "path": "/workspaces/MagicDeckTester/.claude/worktrees/cantrips-priority-replay-20261222-codex/build/scratch/cantrips-validation-boundary/validation-before-authored.rc",
+      "sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865"
+    }
+  },
+  "references": "Root authorized reuse of all223-worktree reference-safety scan rc0 at13:39UTC; no reference modifications or new reference events in this task.",
+  "ci": "Parent /root explicitly owns new Windows CI watcher after private branch push.",
+  "remaining_project_work": "Root integration and broader Cantrips convergence; independent existing incomplete-menu assertion. This receipt does not mark the deck or broad Triad selection PASS."
+}
