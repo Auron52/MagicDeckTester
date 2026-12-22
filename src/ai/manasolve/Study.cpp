@@ -163,4 +163,30 @@ void ObserveBreakpoint(const GameState& state, bool pre_combat, int site, int se
         segment_pays, successful_pays, first_bill.c_str(), last_bill.c_str(), first_pre_open, last_post_open);
     std::fflush(Output());
 }
+
+void ObserveOptions(const postapply::PayRec& first_payment, int site, int seen_before,
+                    int distinct_results, bool unmodeled, const char* source,
+                    const char* job, int game_index)
+{
+    const GameState& board = first_payment.pre;
+    int open_lands = 0, open_creatures = 0;
+    for (const Permanent& p : board.battlefield)
+    {
+        if (p.controller_index != board.active_player_index || p.tapped) { continue; }
+        open_lands += p.card.IsLand();
+        open_creatures += p.card.IsCreature();
+    }
+    std::string who = first_payment.has_spell ? first_payment.spell.m_name.str()
+        : first_payment.has_src ? first_payment.src.m_name.str() : "-";
+    for (char& c : who) { if (c == ' ' || c == '\t') { c = '_'; } }
+    const std::string bill = first_payment.cost.ToString();
+    std::lock_guard<std::mutex> lock(g_output_mutex);
+    std::fprintf(Output(),
+        "[l2-options] job=%s gi=%d seed=%llu turn=%d src=%s site=%d seen=%d who=%s bill=%s results=%d unmodeled=%d open_lands=%d open_creatures=%d\n",
+        job != nullptr ? job : "-", game_index, static_cast<unsigned long long>(board.game_seed),
+        board.turn_number, source != nullptr ? source : "-", site, seen_before, who.c_str(),
+        bill.empty() ? "-" : bill.c_str(), distinct_results, unmodeled ? 1 : 0,
+        open_lands, open_creatures);
+    std::fflush(Output());
+}
 }

@@ -14,4 +14,7 @@ void ObserveBreakpoint(const GameState& state, bool pre_combat, int site, int se
                        bool class_on, bool eligible, int selected_bp_choice, int recorded_actions,
                        const std::vector<postapply::PayRec>& payments, std::size_t segment_start,
                        const char* source, const char* job, int game_index);
+void ObserveOptions(const postapply::PayRec& first_payment, int site, int seen_before,
+                    int distinct_results, bool unmodeled, const char* source,
+                    const char* job, int game_index);
 }

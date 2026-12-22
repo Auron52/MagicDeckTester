@@ -5568,6 +5568,8 @@ try
             { payer_study_recorder.emplace(state, payer_study_payments); }
             auto& payer_study_recs = _post_apply_audit.active ? _post_apply_audit.recs : payer_study_payments;
             std::size_t payer_study_segment = payer_study_recs.size();
+            struct PayerStudyFirstBill { std::size_t payment; int site; int seen; };
+            std::vector<PayerStudyFirstBill> payer_study_first_bills;
             TurnSolver::LiveBreakpointObserveFn payer_study_observer;
             std::optional<TurnSolver::LiveBreakpointObserveScope> payer_study_scope;
             if (payer_study_real)
@@ -5575,6 +5577,11 @@ try
                 payer_study_observer = [&](const GameState& at_bp, bool pre, int site, int seen,
                                            bool class_on, bool eligible)
                 {
+                    for (std::size_t i = payer_study_segment; i < payer_study_recs.size(); ++i)
+                    {
+                        if (payer_study_recs[i].ok)
+                        { payer_study_first_bills.push_back({i, site, seen}); break; }
+                    }
                     manasolve::study::ObserveBreakpoint(at_bp, pre, site, seen, class_on, eligible,
                         plan.bp_choice, static_cast<int>(plan.breakpoint_actions.size()),
                         payer_study_recs, payer_study_segment,
@@ -5610,6 +5617,27 @@ try
             TurnSolver::ApplyPlanLive(state, plan, is_pre_combat_main, nullptr, playback,
                                       src != nullptr && std::strcmp(src, "tail") == 0 ? exec_tail_seen0 : 0,
                                       fd_plan_committed, nullptr, next_committed_actions());
+            if (payer_study_real)
+            {
+                oneapply::CopyApplyIsolation isolated;
+                for (const PayerStudyFirstBill& event : payer_study_first_bills)
+                {
+                    const postapply::PayRec& r = payer_study_recs[event.payment];
+                    postapply::PayCtxScope ctx(r);
+                    std::vector<std::string> unmodeled;
+                    int distinct = 0;
+                    try
+                    {
+                        distinct = static_cast<int>(manaoracle::MinimalPayments(
+                            r.pre, r.cost, r.for_creature, &unmodeled, r.creature_ability,
+                            false, r.has_spell ? &r.spell : nullptr, r.has_src ? &r.src : nullptr,
+                            r.sac_victim, 2, 0, true).size());
+                    }
+                    catch (...) { unmodeled.push_back("oracle threw"); }
+                    manasolve::study::ObserveOptions(r, event.site, event.seen, distinct,
+                        !unmodeled.empty(), src, escstats::t_job, escstats::t_gi);
+                }
+            }
             if (d0_inline) { d0_inline_fired = TurnSolver::LiveD0InlineFired(); }
             if (d0_dig) { d0_dug = TurnSolver::LiveD0Dug(); }
             if (!m_script_atk_pin.empty() && (!real_pay || real_pay->h.abandoned)) { m_script_atk_pin.clear(); }
