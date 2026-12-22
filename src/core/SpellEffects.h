@@ -61321,6 +61321,21 @@ inline std::vector<TopDisposition> TopDispositionCandidates(const GameState& sta
                                                             LookKind kind, int keep_decision)
 {
     std::vector<TopDisposition> out;
+    // Owned resolutions size and consume THIS same menu. The legacy action
+    // axis already interprets this provider hook through ponder_keep, so leave
+    // its ordinal space alone. Every owned receipt keeps its whole-plan trial.
+    const DecisionProvider& provider = ResolveProvider(state);
+    if (kind == LookKind::Reorder && state.stack_rules_observable
+        && !HumanPlayActive() && !DecisionUnpruned()
+        && provider.ReorderKeepShuffleOnly(state))
+    {
+        const TopDisposition keep = provider.TopDispositionPick(state,looked,kind,1);
+        TopDisposition shuffle; shuffle.shuffle = true;
+        const bool shuffle_first = keep_decision == 0 || (keep_decision < 0
+            && provider.TopDispositionPick(state,looked,kind,-1).shuffle);
+        return shuffle_first ? std::vector<TopDisposition>{shuffle,keep}
+                             : std::vector<TopDisposition>{keep,shuffle};
+    }
     // THE SCORED ORDER (see ScoredReorderCandidates): the same set, provider-sorted.
     if (kind == LookKind::Reorder && ScoredReorderCandidates(state, looked, keep_decision, out)) { return out; }
     out.push_back(HeuristicTopDisposition(state, looked, kind, keep_decision));

@@ -1451,6 +1451,15 @@ TEST_CASE("Cantrips buckets menus: owned count and actual pick agree; full human
     { sets.insert(std::set<int>(d.top_order.begin(),d.top_order.end())); }
     CHECK(sets.size() == 8);
     CHECK(CantripsProvider{}.ScryVerdict(s,look[0]) == -1);
+    const std::vector<Card> duplicate_look{CC("Island",31),CC("Island",32),CC("Ponder",33)};
+    std::set<std::pair<int,bool>> duplicate_sets;
+    for (const auto& d : TopDispositionCandidates(s,duplicate_look,LookKind::Scry,-1))
+    {
+        int lands = 0; bool ponder = false;
+        for (int i : d.top_order) { lands += i < 2; ponder |= i == 2; }
+        duplicate_sets.insert({lands,ponder});
+    }
+    CHECK(duplicate_sets.size() == 6); // 0/1/2 identical lands, independently keep/bottom Ponder
     { CBArm baseline(true,false);
       CHECK(CBResolutions([&]{auto q = CBOnline(); CBHand(q,{"Island","Ponder"});
           CL(q.players[0].library,{CC("Opt",20),CC("Preordain",21),CC("Lightning Bolt",22)}); CBStack(q,"Brainstorm");return q;}()).size() > 1); }

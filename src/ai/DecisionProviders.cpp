@@ -89531,8 +89531,8 @@ Plan Retain(const GameState& s, const std::vector<Card>& cards, int capacity,
 {
     const int me = s.active_player_index;
     const auto& player = s.players[me];
-    bool threat = false, blue = false, red = false, feeder = false;
-    int mana = 0, board_mana = 0, held_lands = 0, damage = 0, bolts = 0, threats = 0;
+    bool threat = false, blue = false, red = false, feeder = false, land_support = false;
+    int mana = 0, board_mana = 0, held_lands = 0, damage = 0, bolts = 0, threats = 0, unsupported_karoos = 0;
     auto colours = [&](const Card& c)
     {
         const auto* d = Def(c);
@@ -89550,6 +89550,7 @@ Plan Retain(const GameState& s, const std::vector<Card>& cards, int capacity,
         threat |= Threat(p.card) != 0; threats += Threat(p.card) != 0;
         board_mana += Mana(p.card);
         const auto* d = Def(p.card);
+        land_support |= d && d->card.IsLand() && !d->params.etb_bounce_land;
         if (d) { damage += d->params.cast_trigger_instant_sorcery_damage_each_opponent; }
         // Non-filter sources establish feeders before the filter pass below.
         colours(p.card);
@@ -89558,10 +89559,14 @@ Plan Retain(const GameState& s, const std::vector<Card>& cards, int capacity,
     { if (p.controller_index == me) { colours(p.card); } }
     mana = board_mana;
     for (const Card& c : fixed)
+    { const auto* d = Def(c); land_support |= PutBackEligible(c) && d && d->card.IsLand() && !d->params.etb_bounce_land; }
+    for (const Card& c : fixed)
     {
         if (!PutBackEligible(c)) { continue; }
         threat |= Threat(c) != 0; threats += Threat(c) != 0;
-        mana += Mana(c); held_lands += Mana(c) > 0;
+        if (Mana(c) > 0 && Def(c)->params.etb_bounce_land && !land_support) { ++unsupported_karoos; }
+        else { mana += Mana(c); }
+        held_lands += Mana(c) > 0;
         bolts += Bolt(c); colours(c);
     }
     for (const Card& c : fixed) { if (PutBackEligible(c)) { colours(c); } }
@@ -89600,7 +89605,7 @@ Plan Retain(const GameState& s, const std::vector<Card>& cards, int capacity,
         const bool bounce = d->params.etb_bounce_land;
         const bool ready = !LandWouldEnterTapped(s,*d) && !bounce;
         // This turn's first source must function alone; a Karoo self-bounces.
-        const bool unsupported = bounce && board_mana == 0 && held_lands == 0;
+        const bool unsupported = bounce && !land_support;
         return coverage * 20 + (ready ? 8 : 0) + (Mana(c) > 1 ? 2 : 0)
             - (unsupported ? 100 : 0) - (bounce ? 4 : 0);
     };
@@ -89610,8 +89615,13 @@ Plan Retain(const GameState& s, const std::vector<Card>& cards, int capacity,
     {
         const int i = best([](const Card& c) { return Mana(c) > 0; },land_score);
         if (i < 0) { break; }
-        const bool unsupported = Def(cards[i])->params.etb_bounce_land && board_mana == 0 && held_lands == 0;
-        add(i); mana += unsupported ? 0 : Mana(cards[i]); ++held_lands; colours(cards[i]);
+        const bool bounce = Def(cards[i])->params.etb_bounce_land;
+        add(i);
+        if (bounce && !land_support) { ++unsupported_karoos; }
+        else { mana += Mana(cards[i]); }
+        if (!bounce)
+        { land_support = true; mana += 2 * unsupported_karoos; unsupported_karoos = 0; }
+        ++held_lands; colours(cards[i]);
     }
     // Exact current-board affordability (scratch payment backtracker), not the
     // optimistic flexible-colour pool and not a claim that a rebate is upfront.

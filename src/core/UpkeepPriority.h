@@ -160,7 +160,8 @@ inline std::vector<UpkeepResponseChoice> CollectUpkeepResponses(const GameState&
                 // The owned host consumes the SAME provider prune as the legacy
                 // axis. A receipt still gets its own whole-plan searched trial;
                 // only a provider-declared singleton has one resolution pin.
-                width = !HumanPlayActive() && !DecisionUnpruned()
+                width = top->controller_index == state.active_player_index
+                    && !HumanPlayActive() && !DecisionUnpruned()
                     && ResolveProvider(preview).PutBackSingleCandidate(preview) ? 1
                     : PutBackCandidateCount(preview,preview.players[top->controller_index].hand,pp.put_back_from_hand);
             }
