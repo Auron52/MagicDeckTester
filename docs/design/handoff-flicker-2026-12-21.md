@@ -78,8 +78,7 @@ premise." (never touch mulligan/keep policy to pass the gate). ms ratios are use
    Codex to define "near completion" / "need cards" / "adds to the clock" concretely, show the definitions to the USER,
    build it in `FlickerProvider` (in-window order AND the beyond-horizon playout front), and measure vs `mv` and the
    committed order on the Perf pass 10 shapes (+ d8 b0 recovery of every slower game).
-   Still open (user-owned): until the situational prune lands, should `mv` (measured 0 slower / 23 faster vs the
-   committed order) be the interim default? Default until answered: committed tier order stays.
+   Interim order: none (USER, item 4 below); build the situational prune.
 2. **Fetch ranking interpretation -- ANSWERED (USER 2026-12-21), verbatim:** "If we have no shock that works for a
    colour then it means we have them in hand. We don't particularly need more than 2 of each colour so I don't think
    there is much of a concern there. My take here would be to priortize castability first, shocks second and next
@@ -102,8 +101,10 @@ premise." (never touch mulligan/keep policy to pass the gate). ms ratios are use
    the pick is made knowing the new card. Must not add search cost (no extra branching on land-drop timing): measure
    units with the gate before adopting, and bring the design to the USER if it cannot be made cost-neutral.
 
-4. **Still open (USER-owned): interim item 8 order.** Until the situational end-step blink prune (item 1) lands,
-   switch the default to `mv` (0 slower / 23 faster vs the committed order)? Default until answered: committed order.
+4. **Interim item 8 order -- ANSWERED (USER 2026-12-22), verbatim:** "My answer is that we shouldn't waste time on a
+   stopgap solution. We should just spend our time building the situational order."
+   So no interim `mv`: the committed order stays until the situational end-step blink prune (item 1) replaces it, and
+   building that prune is the priority. No open USER questions remain at the handoff.
 
 ## Constraints carried
 

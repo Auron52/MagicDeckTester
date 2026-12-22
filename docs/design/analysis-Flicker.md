@@ -2782,3 +2782,7 @@ costs)"
 Width stays 1. A shock is preferred over Spara's Headquarters whenever mana may be needed this turn. Proposed: when a
 draw comes this turn and the land's mana is not needed to pay for it, delay the land drop / fetch until after the draw,
 with no added branching. It must be cost-neutral (gate units) before adoption.
+
+USER 2026-12-22 on an interim `mv` default, verbatim: "My answer is that we shouldn't waste time on a stopgap solution.
+We should just spend our time building the situational order." No interim switch; building the situational prune is
+the priority.
