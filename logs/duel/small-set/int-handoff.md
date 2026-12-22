@@ -159,3 +159,105 @@ ST3 adopted for Stompy (USER 2026-12-20).
 * "Another step we will need for many decks in the process is a heuristic creating one to make performance more
   acceptable and address quality concerns. Ideally you would suggest some up front before I even begin to review and
   test 1v1 deck play (based on performance or quality issues) and then we can add more later after I begin testing."
+
+## ADDENDUM (parent, 2026-12-22 ~08:10 UTC): default flips the USER ruled -- do these in the same pass as P1
+
+All verbatim in `docs/design/duel-open-questions-2026-12-22.md` "Answered" (feature/control-mode bcf93aa9f).
+Flip each default ON (HeuristicArm.h comment + the EnvOn default + any duel-class default), as ONE play change,
+attributed in the smoke comparison and accepted through the normal GT flow:
+1. `MTG_EE_LANDDROP_P1` (Q6, already listed above).
+2. `MTG_STOMPY_NO_TARGET_RANK` (Q11 S1: "Craterhoof should be last so we can fix that"). This one moves GOLDFISH
+   Stompy too (stompy2hg gi160 is the motivating row); expect Stompy smoke/regression rows to move, attribute them.
+3. `MTG_DUEL_CYCLE_NEEDS_REPLACER` (Q12: "I think that makes sense").
+4. `MTG_DUEL_DELUGE_RANKS`, `_LTP`, `_FETCH`, `_CYCLE` (Q13: "Yes, they should be on"). Refinements of CYCLE/FETCH
+   go to a separate agent (wip/duel-deluge2); you only flip the defaults.
+Q14 `MTG_NCK_VALUE_TIE` is NOT yours: it flips only after its A/B (cast-order agent).
+
+
+## HANDOFF #2 (int agent #2, 2026-12-22 ~09:10 UTC) -- READ THIS FIRST (USER moved the work to Codex)
+
+Paths: R=/workspaces/MagicDeckTester, S=$R/build/scratch/duel/int, F=$R/.claude/worktrees/duel-int-flips.
+All jobs below are detached (nohup) and survive this session. The ONLY harness-tracked waiter was Claude task
+`bsevm8k68` (`bash $S/flips/wait_any.sh $S/smoke.DONE $S/flips/build.FAIL $S/flips/ALL.DONE $S/flips/both.DONE`); it
+dies with the Claude session. Codex: re-arm on the markers below (that script prints FIRED <file>, or TIMEOUT after
+110 min -> re-arm; key on markers/PIDs with `kill -0`, never `pgrep -f`).
+
+### Done
+* **781315bc4** on `wip/duel-int-flips` (pushed; = wip/duel-int 44e12994f + one commit): the USER-ruled default flips
+  (addendum above) -- EnvOn(..., true) for MTG_EE_LANDDROP_P1 (EnchantedEveningDuel.cpp), MTG_STOMPY_NO_TARGET_RANK
+  (DecisionProviders.cpp), MTG_DUEL_CYCLE_NEEDS_REPLACER (OpponentResponses.cpp), MTG_DUEL_DELUGE_RANKS / _LTP
+  (DecisionProviders.cpp), _FETCH / _CYCLE (CycloneDuel.cpp); HeuristicArm.h + CycloneDuel.h comments; unit tests that
+  read "off" from the default now arm 0 explicitly (test_duel_deluge.cpp: RANKS / LTP / FETCH / CYCLE tests;
+  test_duel_wpc2.cpp: SetCycleNeedsReplacer("0")). P2 stays OFF, MTG_NCK_VALUE_TIE untouched. NOT YET BUILT.
+  Done in a SEPARATE worktree on purpose: the queued int smoke (queue_smoke3.sh) requires the duel-int tree's HEAD:src ==
+  bin/mtg.int.srctree and runs on the duel-int tree's build/Release binary, so the duel-int src must not move until it ran.
+* K A/B manifest: $S/kab/manifest.json (600 jobs) from $S/kab/mkman_k.py = docs/design/duel-kcensus/mkman.py's design
+  (EE side A, a_nc_k 8/12/16, side B K8, arms interleaved per deal, EE seed 8200001+e / gi e, e = 300+50*o+i, opp seed
+  8100001+i / gi i) on the census job shape (CEN__EE__<opp>__00: Stompy, Merfolk, Cyclone, Midrange Burn (no side-B
+  budget_ms -> its profile's d5 b20)), same_seed_inflight 0, no flags. Dry parse on mtg.int: rc=0, 600 jobs.
+
+### Running jobs I started (leave them running)
+| what | PID (file) | output | DONE marker |
+|---|---|---|---|
+| flips lane build + full units (box_lane --slots 2 --cap-gb 8; QUEUED in a congested lane at 09:00) | 1491590 ($S/flips/lane.pid) | $S/flips/build.<n>.log, build.log, units.log, bin/mtg.flips(+.commit/.srctree/.dirty) | $S/flips/build.DONE, units.DONE, **ALL.DONE** (rc=..); on a compile error **build.FAIL** and the job WAITS holding its slot |
+| flips tier run (smoke+regression pooled, NO accept) | 1491715 ($S/flips/queue_both.pid) | $S/flips/both.out, lock.log; tier files in $F/test/logs/{smoke,regression}, $F/test/results | $S/flips/both.HELD, **both.DONE** (rc=..) |
+| K 8/12/16 A/B queue | 1492220 ($S/kab/queue.pid) | $S/kab/batch.out/err, logs/, trace/, isolated.txt, lock.log | $S/kab/dry.DONE, locks.HELD, **batch.DONE** (rc=.. isolated=N) |
+Still running from the previous agent: int smoke queue 1375416 ($S/smoke.DONE, $S/smoke.out), census queue 1379473
+($S/census/batch.DONE). Big-box order now: WP-L A/B (life/ab, 119/300 at 08:50, ~3+ h left) -> int smoke -> (flips
+--both, if its build is done and it wins the flock race; otherwise after the census) -> census (280 jobs) -> WP-A A/B
+(~11 h, queue_after_census2) -> Terastodon -> horizon Part 2 (horizon/hz/hz.DONE) -> K A/B.
+queue_both.sh: waits $S/smoke.DONE, then `grep ^rc=0 $S/flips/ALL.DONE` AND bin/mtg.flips.srctree == `git -C $F rev-parse
+HEAD:src` (so a src commit in $F without a rebuild holds it), then both locks, `env -C $F MTG_PGO=0 bash
+test/regression.sh --both`. queue_kab.sh: waits hz.DONE + flips ALL.DONE rc=0, copies mtg.flips to kab/bin/mtg.kab,
+dry parse, both locks, `--threads $(nproc)` MTG_RSS_CAP_GB=20 --resume on the flips tree's cards.json, census abort
+isolation ($S/census/culprit.py, max 12).
+
+### What to do when each marker appears (in order)
+1. **$S/flips/build.FAIL** -> read $S/flips/build.log, fix in $F, COMMIT (`git -C $F commit -- <paths>`), `touch
+   $S/flips/retry`. (Waiter tip: build.FAIL lingers ~20 s after retry; sleep 30 before re-arming.)
+2. **$S/flips/ALL.DONE rc!=0** (unit failure) -> read $S/flips/units.log; likely another unit test that reads "off"
+   from a flipped default (arm 0 explicitly, as in 781315bc4). Fix + commit in $F, then requeue the build:
+   `rm $S/flips/ALL.DONE $S/flips/build.DONE $S/flips/units.DONE; nohup env -C $R bash scripts/box_lane.sh --slots 2
+   --cap-gb 8 -- bash $S/flips/build_units.sh > $S/flips/lane.out 2>&1 &` (queue_both re-keys on srctree by itself).
+3. **$S/smoke.DONE** (int smoke) -> attribute EVERY changed config in $S/smoke.out (no accept). Expected movers =
+   plansig's 4 Extra Turns rows; its own smoke ($R/build/scratch/duel/plansig/smoke.log) had
+   `extraturns_smoke_d0_s1001 got=5.5590/1664a02cbd6c3974`, `extraturns_smoke_d3_s1001 got=4.7200/6c4ec1fece3e86fb`,
+   `extraturns_smoke_d5_s1001 got=4.7000/2348911e7a824bc7`, `extraturns2hg_smoke_d5_s1001 got=4.5600/394e8d096cd8d25d`
+   (plansig held-out Extra Turns A/B passed: -13 turns/950, CPU 1.005x, accepted for landing). Identical got values =
+   clean attribution. Any other mover: root-cause to a commit (single game on $S/bin/mtg.int vs the branch binary;
+   `python3 test/explain_game.py smoke <config> <gi>`). WP-B/WP-C1/WP-A/WP-C2 smokes were each 255/0 alone.
+4. **$S/flips/both.DONE** -> smoke tier: diff its per-config results vs the int smoke; the extra movers must be
+   flip-caused. Expected: Stompy goldfish rows (MTG_STOMPY_NO_TARGET_RANK; stompy2hg gi160 is the motivating game, a
+   T4/one-short fix); the duel-only flips (EE P1, CYCLE_NEEDS_REPLACER, DELUGE x4) should not move goldfish rows
+   (DELUGE ranks read level 0 for the goldfish provider; P1 lives in EnchantedEveningDuel). Regression tier: movers =
+   integration + flips together (no int-only regression run exists); attribute each (Extra Turns -> plansig, Stompy ->
+   NO_TARGET_RANK, anything else root-caused; to isolate a flip use `MTG_STOMPY_NO_TARGET_RANK=0` etc. on one game).
+   Adoption bar (CLAUDE.md): every slower searched game recovers at `--depth 8 --budget-ms 0`, net <= 0 per deck.
+   Then accept in the flips tree: `env -C $F bash test/regression.sh --both --accept`, `python3 test/check_gt_logs.py`
+   (run in $F), commit GT (`git -C $F commit -- test/regression_gt.txt test/gt_logs ...`; commit message: overnight GT
+   left for the periodic overnight run). Then fast-forward wip/duel-int to it (`git -C
+   $R/.claude/worktrees/duel-int merge --ff-only wip/duel-int-flips` -- a fast-forward, not a merge commit; do it only
+   after the int smoke has run, census reads only cards.json from that tree so it is safe) and push wip/duel-int.
+5. **Landing** (the PARENT / coordinator session does it, never a subagent): wip/duel-int onto feature/control-mode via
+   `MDT_SHARED_BRANCH=feature/control-mode python3 scripts/push_queue.py join|wait|land` (CLAUDE.md push-queue
+   section; rebase, never merge; references check first).
+6. **$S/census/batch.DONE** -> census.md as the earlier section of this file says (report.py, CNR paired table, first
+   differing round per flip, isolated jobs, 1v1 gaps per new pairing). Note: the census ran on mtg.int (flips OFF), so
+   its CNR arm is the data behind Q12 (now ON by USER ruling) -- report it as such.
+7. **$S/kab/batch.DONE** -> paired analysis per opponent: EE win % at K8/K12/K16 on the same deals (paired flips,
+   Wilson / sign test), mean win round, CPU mean/max per arm; isolated jobs drop the whole deal from all arms. Report to
+   the USER (Q7) with numbers; the K default is the USER's.
+
+### USER rulings held (verbatim)
+* Q6 (P1): *"Q6. There is no post-wipe mana with Enchanted Evening + Opalescence. An untapped land after Calming Verse
+  seems realtively low priority since we can just use our mana before?"* -> read as P1 default ON.
+* Q7: *"Q7. Sure, let's run is when we have the CPU available for it. It would be good to have some reasonable data on
+  this."*
+* Q11 S1: *"Craterhoof should be last so we can fix that"*; Q12: *"I think that makes sense"*; Q13: *"Yes, they should
+  be on"* (all in docs/design/duel-open-questions-2026-12-22.md "Answered", feature/control-mode bcf93aa9f). Q14
+  MTG_NCK_VALUE_TIE: flips only after its own A/B (not ours).
+* Midrange Burn replaces Burn: *"Burn is actually not a real deck we are using, just a one constructed by an agent."*
+* Plus the rulings listed in the earlier sections of this file (coordinator rulings, stage rulings).
+
+### Open questions for the USER (none blocking)
+* None new. The census CNR data and the K A/B numbers are reports, not questions, until they land.
