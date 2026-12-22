@@ -1,6 +1,6 @@
 # No-trade handoff and Cantrips continuation
 
-Updated 2026-12-22 13:29 UTC. Active owner: Codex `/root`.
+Updated 2026-12-22 13:47 UTC. Active owner: Codex `/root`.
 Objective: pull; complete `notrade-bound-handoff-20261222-claude.md`; then
 analyze Cantrips through full convergence. The original no-trade measurement is complete; repair assessment and Cantrips
 implementation remain active. Continue the work, not just a summary.
@@ -26,6 +26,45 @@ Latest further clarification (verbatim at top of analysis ledger): always ensure
 three total mana and a threat across board/hand; only when both are out and the
 land drop is spent do all hand slots open for cantrips/Bolt. The rule must work
 for Brainstorm and smaller retained hands, keeping very few lands/extra threats.
+
+## Material update13:47UTC — fresh validation owner; prototype CLI ready
+
+Old triage diagnostic goal is COMPLETE at tracked handoff feca41c79; this does
+not close validation implementation or deck convergence. Scanner100029 finished
+normal0 across223worktrees with every modified/untracked reference protected on
+origin/autosave. Durable reference-safety.{log,rc} and receipt are under
+build/scratch/cantrips-viewer-miss-triage. No duplicate scanner needed absent a
+new reference event. Old agent owns no process/source and must not be resumed.
+Fresh SAME-TYPE `/root/cantrips_validation_repair` owns the bounded OPEN repair
+in privateprioritytree at2855fec9d; ROOT acknowledged repository/tool backup.
+Its scope is CPP/test/handoff only; pinned live-audit scripts/data remain frozen.
+
+ROOT restored accepted70e3 live fixture in privateprioritytree as2855fec9d,
+sourcec8e2/teste0cf; rootdriver35 and firsthumanrepair3f3 remain ancestors. Pushed
+codex/cantrips-priority-replay-20261222. Windowsrun51071600725 is queued behind
+older samebranch run51055642106. WatcherPID112573/session4723, exact command
+`gh run watch 51071600725 --interval 60 --exit-status`; durable
+OUTC/windows-proposal-repair-ci.{log,pid,rc}. Completion456 and separate recurring
+2h457 VERIFIED13:43UTC, next status15:43UTC. ExistingWindows51055834110 remains
+active under observer265/status266; no manual run cancellation.
+
+Prototype final-source CLI is ready at
+build/scratch/cantrips-bucket-prototype/mtg.final, SHA256
+fc68f4aed0c3fe2513875e9330628587b59591ba1c442acf161fac4cc790e934,
+source784260d20b4030d09daf824c44c993dee1121455. Build5 default56cases/55pass/1fail
+with96573assertions/4fail; exact unchanged Ring combat missed-kill case ONLY.
+New15bucketcases/1789assertions PASS; flags0baseline56/96681 PASS; CSV23 and
+human/unpruned177each PASS. USER lethal-exception answer remains pending;
+no override added. Last test-only exhaustive Ponder receipt strengthening is in
+progress; final test/export/receipt hashes will change, C++src/CLI unchanged.
+Current receipt verification-before-ponder-receipts.json remains explicit
+COMPLETE_WITH_ONE_OPEN_QUALITY_REGRESSION/all_checks_passed=false.
+Independent mechanical-discard-order.patch is ready SHA256
+17e9f2ac3756b31643e5bbef1ba3215a387b31b62320751e14023273d189fa54;
+root can prepare actual small pooled-engine flag/restoration probe with this CLI.
+
+Actual13:44audit: study42337 still3activeCPU finalgames; baseline88332 reached
+200/1000 with32workers. RAM12GiBavailable,swap0,nproc32. No PRIMARY runtime edits.
 
 ## Repaired forward viewer sweep launch13:32UTC
 
