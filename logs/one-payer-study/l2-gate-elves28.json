@@ -1,0 +1,13 @@
+{
+  "jobs": [
+    {
+      "name": "elves_l2root_s1569001",
+      "deck": "decks/Elves/Elves.cod",
+      "profile": "decks/Elves/Elves.profile.json",
+      "games": 1,
+      "seed": 1569029,
+      "game_index": 28,
+      "budget_ms": 20
+    }
+  ]
+}

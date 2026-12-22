@@ -17802,6 +17802,16 @@ bool manaoracle::ScriptedPay(GameState& state, const ManaCost& cost_in, bool for
         const std::size_t n0 = state.battlefield.size();
         const GameState whole = state;
         bool ok = PerformPayTaps(state, opt);
+        if (s_rpt)
+        {
+            std::fprintf(stderr,
+                "[rp-pay]   taps=%d float=%d,%d,%d,%d,%d,%d stash=%d,%d,%d,%d,%d,%d avail=%d cco=%d\n",
+                ok ? 1 : 0, state.floating_mana.white, state.floating_mana.blue,
+                state.floating_mana.black, state.floating_mana.red, state.floating_mana.green,
+                state.floating_mana.colorless, opt.stash.white, opt.stash.blue,
+                opt.stash.black, opt.stash.red, opt.stash.green, opt.stash.colorless,
+                available != nullptr ? 1 : 0, honor_legacy_cco ? 1 : 0);
+        }
         if (ok)
         {
             ManaPool& f = state.floating_mana;
@@ -17818,6 +17828,7 @@ bool manaoracle::ScriptedPay(GameState& state, const ManaCost& cost_in, bool for
                 t_hook       = nullptr;
                 t_float_only = true;
                 ok = TapForCostSharedDiag(state, cost_in, for_creature, available, honor_legacy_cco);
+                if (s_rpt) { std::fprintf(stderr, "[rp-pay]   float_only=%d\n", ok ? 1 : 0); }
                 t_float_only = false;
                 t_hook       = saved;
                 f.white += st.white; f.blue += st.blue; f.black += st.black; f.red += st.red; f.green += st.green;
