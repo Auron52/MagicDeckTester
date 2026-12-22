@@ -58,6 +58,11 @@ public:
     virtual double ColourNeedImportance(const CardDefinition& d) const { (void)d; return 1.0; }
     // Order only, never restrict (a deck whose fetch targets the search already branches over).
     virtual bool ColourNeedOrderOnly() const { return false; }
+    // Extra cards the deck SEES over the NEED horizon beyond its draws (cantrips, dig): a library card's weight is
+    // P(seen within H + this). Raises the weight of cards not yet seen (USER Q2: "cards that aren't in hand yet"), e.g.
+    // Cyclone's Toxic Deluge: with life unimportant against this opponent and no other colour short, the black source
+    // then leads with no Deluge known (USER 2026-12-22). Default 0.
+    virtual int ColourNeedExtraDraws() const { return 0; }
 };
 
 bool ColourNeedOn();   // MTG_DUEL_COLOUR_NEED (heurarm DUEL_COLOUR_NEED), default off

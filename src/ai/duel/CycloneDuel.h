@@ -59,6 +59,12 @@ public:
     // to ensure we get 2 Red for Cyclone"). The 4 is an AGENT default, the USER's to set; every other card is 1.
     double ColourNeedImportance(const CardDefinition& d) const override
     { return d.card.m_name.str() == "Unpredictable Cyclone" ? 4.0 : 1.0; }
+    // The deck digs (Ponder, Brainstorm, Brainsurge): it sees about 3 more cards than it draws over the NEED horizon, so a
+    // Toxic Deluge not yet seen weighs enough for a black source to lead when life does not matter and no other colour
+    // is short (USER 2026-12-22, on the Deluge fetch: "Arguably we could be even more aggressive when life is
+    // unimportant and just get black when we aren't starved for other colours and can afford to do so."). 3 is an AGENT
+    // default, the USER's to set.
+    int ColourNeedExtraDraws() const override { return 3; }
     bool IsLockOrComboPiece(const CardDefinition& def) const override;
     bool CastsModelledInertCard(const CardDefinition& def) const override;
     bool OffersCastNow(const GameState& s, int controller, const CardDefinition& def) const override;

@@ -86,6 +86,7 @@ struct CycloneHooks : duelprov::NeedHooks
 {
     double ColourNeedImportance(const CardDefinition& d) const override
     { return d.card.m_name.str() == "Unpredictable Cyclone" ? 4.0 : 1.0; }
+    int ColourNeedExtraDraws() const override { return 3; }
 };
 duelprov::LifeDanger Curve(std::vector<int> life, std::vector<double> pp)
 {
@@ -364,4 +365,35 @@ TEST_CASE("colour need view: S's own view reads its hand and library")
     CHECK(r.total > 1.0 - 1e-9);   // the Seething Song in hand at weight 1, plus the library's Remands
     CHECK(r.coverage == doctest::Approx(r.total));
     CHECK(LossOf(r, s, "Mountain") >= 1.0 - 1e-9);   // the hand's Seething Song needs the only red source
+}
+
+TEST_CASE("colour need: life unimportant and no colour short -- Cyclone fetches black for an unseen Deluge (USER 12-22)")
+{
+    // Board Island + Mountain + Steam Vents: U and RR are covered. No Toxic Deluge in hand; two in the library. Against
+    // a quiet opponent at 20 life the black dual leads (and the basic, which adds nothing, is not kept).
+    GameState s = Base(20);
+    Lib(s, "Unpredictable Cyclone", 4);
+    Lib(s, "Toxic Deluge", 2);
+    Lib(s, "Island", 3);
+    Lib(s, "Mountain", 2);
+    Lib(s, "Watery Grave");
+    Lib(s, "Steam Vents");
+    Lib(s, "Ponder", 3);
+    Lib(s, "Brainstorm", 4);
+    Lib(s, "Remand", 4);
+    Lib(s, "Emrakul, the Aeons Torn", 4);
+    Lib(s, "Street Wraith", 4);
+    Board(s, "Island");
+    Board(s, "Mountain");
+    Board(s, "Steam Vents");
+    Hand(s, "Scalding Tarn");
+    Hand(s, "Ponder");
+    const CycloneHooks hooks;
+    const std::vector<std::string> tarn{ "Island", "Mountain" };
+    const duelprov::LifeDanger quiet = Curve({ 2, 6, 7 }, { 0.04, 0.01, 0.0 });
+    V kept{ "Island", "Mountain", "Steam Vents", "Watery Grave" };
+    duelprov::ColourNeedFetch(s, 0, kept, false, quiet, &hooks, &tarn, false);
+    REQUIRE(!kept.empty());
+    CHECK(kept.front() == "Watery Grave");
+    CHECK(std::find(kept.begin(), kept.end(), "Island") == kept.end());
 }

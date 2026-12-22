@@ -399,7 +399,7 @@ NeedResult ColourNeedRank(const GameState& state, int controller, const std::vec
             auto it = std::find_if(counts.begin(), counts.end(), [&](const auto& x) { return x.first == d; });
             if (it == counts.end()) { counts.emplace_back(d, 1); } else { ++it->second; }
         }
-        const int D = std::min(N, kNeedHorizonTurns);
+        const int D = std::min(N, kNeedHorizonTurns + (hooks != nullptr ? std::max(0, hooks->ColourNeedExtraDraws()) : 0));
         for (const auto& [d, n] : counts)
         {
             double miss = 1.0;
@@ -646,7 +646,8 @@ NeedViewResult ColourNeedView(const GameState& state, int s, int viewer,
     }
     int U = 0;
     for (const auto& x : pool) { U += x.second; }
-    const int D = std::min(U, kNeedHorizonTurns + std::max(0, draws_known));
+    const int D = std::min(U, kNeedHorizonTurns + std::max(0, draws_known)
+                                  + (s_hooks != nullptr ? std::max(0, s_hooks->ColourNeedExtraDraws()) : 0));
     Ctx c;
     for (const auto& [d, n] : pool)
     {

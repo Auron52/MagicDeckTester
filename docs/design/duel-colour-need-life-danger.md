@@ -78,6 +78,21 @@ Shaper, land destruction) ranks its targets by how much each land's loss reduces
 colour, or an extra colour a key spell needs. Owned by the NEED agent (`wip/duel-lifedanger`); the targeting that reads
 it by the threat-order agent.
 
+## 2d. USER (2026-12-22): Cyclone's Deluge fetch, and black when life does not matter
+
+USER, verbatim, on Cyclone's Deluge fetch lever (`MTG_DUEL_DELUGE_FETCH`): *"For Fetch I don't think that rule is quite
+enough. Having a known Deluge in the top few cards should be enough. Arguably we could be even more aggressive when life
+is unimportant and just get black when we aren't starved for other colours and can afford to do so."*
+
+* The first part (a KNOWN Deluge in the top few cards admits the black target) is the Deluge lever's, on
+  `wip/duel-deluge2`.
+* The second part is NEED's, and follows the Q2 point about cards not yet in hand: the library's Toxic Deluges are demand
+  weighted by P(seen within the horizon), and the deck's dig raises that weight (`NeedHooks::ColourNeedExtraDraws`,
+  Cyclone 3). When DANGER says life is unimportant against this opponent (so even an untapped shock costs ~0) and no
+  other colour is short (the plan already covers the rest), covering the Deluge's {B} is the plan's largest gain, and the
+  black dual leads with no Deluge known. When another colour IS short, the plan covers the larger weighted demand first
+  (Cyclone's {R}{R} at importance 4), so black does not displace it. Unit test: "life unimportant and no colour short".
+
 ## 3. DANGER: a per-opponent life-danger table, measured
 
 The USER: *"a number that we set for how dangerous taking damage is vs a particular deck that we generate from playing
@@ -245,6 +260,7 @@ NeedViewResult duelprov::ColourNeedView(const GameState& state, int s, int viewe
 | value tie epsilon | 0.002 | `kNeedEps` |
 | plan draw samples | 4 | `kNeedDrawSamples` |
 | Cyclone importance of Unpredictable Cyclone | 4.0 (others 1.0) | `CycloneDuel.h` |
+| Cyclone extra cards seen over the horizon (dig) | 3 | `CycloneDuel.h` (`ColourNeedExtraDraws`) |
 | default curves | see 7.2 | `LifeDanger.cpp` |
 | life-leaf threshold | 0.01 win probability | `kLifeLeafThreshold` |
 | goldfish-only fit, win probability per turn of speed-up | 0.1 | `KAPPA` in the generator |
