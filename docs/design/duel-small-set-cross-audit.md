@@ -332,3 +332,13 @@ the highest pair mean at 1,887 CPU-seconds/game; EE–Merfolk is 1,582.
 The final Merfolk–EE deal took 4,367 wall-seconds. These tails warrant a
 focused final-tip replay and a performance diagnosis; the frozen binary's
 timing cannot certify the later integrated candidate.
+
+The CPU burden is concentrated: EE–Cyclone used 10.5 core-hours (26.3% of
+the 200-game CEN total), EE–Merfolk 8.8 (22.1%), and EE–Stompy 6.2 (15.6%).
+These three pairings are only 60/200 games but consume about 64% of CPU.
+Their largest jobs are 4,172, 4,667 and 4,628 CPU-seconds respectively.
+Profile these cells on the final integrated tip before adopting a performance
+heuristic. The existing H5 proposal (Cyclone duel cost) is the first target;
+H4's Wave-loop attack-frame ordering is a plausible second target to measure
+in the EE creature matchups. These are measurements and proposals, not an
+authorized default change.
