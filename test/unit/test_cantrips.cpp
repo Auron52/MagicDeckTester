@@ -2389,6 +2389,7 @@ TEST_CASE("Cantrips reorder followup: retained second Guttersnipe enables the ac
 {
     if (HumanPlayActive() || DecisionUnpruned()) { return; }
     CBArm arm(true,true,false,true); auto s = CBOnline();
+    s.phase = Phase::PostCombatMain;
     CP(s,"Island",5); s.battlefield.back().tapped = true; // Ponder was already paid.
     s.players[0].life = 3; s.players[1].life = 4; // After the original Guttersnipe's Ponder trigger.
     CBHand(s,{"Gitaxian Probe"});
@@ -2423,6 +2424,9 @@ TEST_CASE("Cantrips reorder followup: legacy unpruned overrides an enabled Niv s
         auto s = CS(); s.m_provider = &provider; s.stack_rules_observable = false;
         s.players[0].lands_played_this_turn = 1;
         for (int i = 0; i < 3; ++i) { CP(s,"Island",i+1); }
+        // Leave only Ponder's U available. ApplyPlan may otherwise continue
+        // casting a newly drawn cantrip, which is a different observation.
+        s.battlefield[0].tapped = s.battlefield[1].tapped = true;
         CBHand(s,{"Ponder"});
         CL(s.players[0].library,{CC("Island",601),CC("Ponder",602),CC("Lightning Bolt",603),CC("Opt",604)});
         std::set<std::vector<int>> results;
@@ -2430,6 +2434,7 @@ TEST_CASE("Cantrips reorder followup: legacy unpruned overrides an enabled Niv s
         {
             if (p.actions.size() != 1 || p.actions[0].kind != Action::Kind::CastFromHand || p.actions[0].card_name != "Ponder") { continue; }
             auto q = s; TurnSolver::ApplyPlan(q,p,true);
+            CHECK(q.spells_cast_this_turn == 1);
             REQUIRE(q.players[0].hand.size() == 1); REQUIRE(q.players[0].library.size() == 3);
             std::vector<int> ids{q.players[0].hand[0].m_number};
             for (const Card& c : q.players[0].library) { ids.push_back(c.m_number); }
