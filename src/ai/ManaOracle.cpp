@@ -3570,6 +3570,12 @@ bool ReachesByTapping(const GameState& c, const GameState& e)
 }
 } // namespace
 
+bool ReplayPaymentOption(GameState& copy, const PayOption& option, const ManaCost& cost,
+                         bool for_creature)
+{
+    return PayOptionOn(copy, option, cost, for_creature);
+}
+
 namespace
 {
 std::atomic<long long> g_refine_wild_out{0};   // refines the wild cap answered (MTG_PAY_REFINE_STATS)

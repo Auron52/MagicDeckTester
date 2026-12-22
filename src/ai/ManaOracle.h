@@ -370,6 +370,11 @@ namespace manaoracle
                                            const Card* ability_src = nullptr, int sac_victim = 0,
                                            std::size_t max_opts = static_cast<std::size_t>(-1),
                                            int line_surplus_taps = 0, bool sac_fodder = false);
+    // Replay one listed option on a caller-owned copy under the same payment
+    // context. The study uses the resulting board to compare payment leftovers;
+    // this never chooses a live payment.
+    bool ReplayPaymentOption(GameState& copy, const PayOption& option, const ManaCost& cost,
+                             bool for_creature);
 
     // PAY REFINE (MTG_PAY_REFINE; TapForCostShared, ManaPayment.cpp). `pre` / `post`: the board before and after
     // ONE outermost payment of `cost` the engine just made. Returns true and `out` = the payment to make instead

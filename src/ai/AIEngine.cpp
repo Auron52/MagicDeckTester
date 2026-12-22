@@ -5626,16 +5626,27 @@ try
                     postapply::PayCtxScope ctx(r);
                     std::vector<std::string> unmodeled;
                     int distinct = 0;
+                    int replayed = 0;
+                    int native_match = 0;
                     try
                     {
-                        distinct = static_cast<int>(manaoracle::MinimalPayments(
+                        const auto options = manaoracle::MinimalPayments(
                             r.pre, r.cost, r.for_creature, &unmodeled, r.creature_ability,
                             false, r.has_spell ? &r.spell : nullptr, r.has_src ? &r.src : nullptr,
-                            r.sac_victim, 2, 0, true).size());
+                            r.sac_victim, 2, 0, true);
+                        distinct = static_cast<int>(options.size());
+                        for (const manaoracle::PayOption& option : options)
+                        {
+                            GameState candidate = r.pre;
+                            if (!manaoracle::ReplayPaymentOption(candidate, option, r.cost, r.for_creature))
+                            { continue; }
+                            ++replayed;
+                            native_match += boardid::BoardsEqual(candidate, r.post);
+                        }
                     }
                     catch (...) { unmodeled.push_back("oracle threw"); }
                     manasolve::study::ObserveOptions(r, event.site, event.seen, distinct,
-                        !unmodeled.empty(), src, escstats::t_job, escstats::t_gi);
+                        replayed, native_match, !unmodeled.empty(), src, escstats::t_job, escstats::t_gi);
                 }
             }
             if (d0_inline) { d0_inline_fired = TurnSolver::LiveD0InlineFired(); }
