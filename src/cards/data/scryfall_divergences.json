@@ -12,6 +12,9 @@
  "Haytham Kenway": {
   "keywords": "'Protection from Assassins' is a real keyword but inert in goldfishing (no Assassins in play); the protection-to-other-Knights is an anthem grant, not an innate keyword Scryfall would list on this card's other Knights."
  },
+ "Akroma, Angel of Fury": {
+  "keywords": "Protection from white and blue is a printed keyword, but the passive opponent never targets, blocks, or damages Akroma. The engine has no generic Protection keyword tag; morph and firebreathing are modeled through card parameters. See Akroma's oracle bracket note."
+ },
  "Tourach, Dread Cantor": {
   "keywords": "'Protection from white' is a real keyword but inert in goldfishing on all four DEBT axes (the passive opponent never casts, attacks or blocks; Black Drain runs no white targeting, Auras or Equipment). Kicker is modelled structurally (kicker_cost) and stripped in-code. See the card's oracle bracket-note; mirrors the Goblin Piledriver / Auriok Champion protection precedent."
  },

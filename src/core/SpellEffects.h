@@ -33773,6 +33773,55 @@ inline int ApplyFirebreathing(GameState& state, int controller,
         }
         ++activations;
     }
+    // Moltensteel Dragon's {R/P} pump may also be paid with two life. Even a
+    // nonlethal pump lowers the opponent's life permanently, so preserve that
+    // damage: use the available life on the attacker with the largest damage
+    // gain per activation. Stop at lethal when it is reachable this combat.
+    // The passive opponent cannot exploit our lower life total, and this policy
+    // is shared by the real combat and the rollout through this function.
+    if (activations < max_activations && state.players[1 - controller].life > 0)
+    {
+        int projected_damage = 0;
+        for (int idx : attacker_indices)
+        {
+            if (idx < 0 || idx >= static_cast<int>(state.battlefield.size())) { continue; }
+            const Permanent& attacker = state.battlefield[static_cast<std::size_t>(idx)];
+            if (attacker.controller_index != controller) { continue; }
+            projected_damage += std::max(0, CombatDamageOf(attacker, state))
+                              * (CreatureHasDoubleStrike(attacker, state) ? 2 : 1);
+        }
+        const int missing = state.players[1 - controller].life - projected_damage;
+        if (missing > 0)
+        {
+            int best_idx = -1;
+            int best_gain = 0;
+            for (int idx : attacker_indices)
+            {
+                if (idx < 0 || idx >= static_cast<int>(state.battlefield.size())) { continue; }
+                const Permanent& attacker = state.battlefield[static_cast<std::size_t>(idx)];
+                const CardDefinition* def = CardDatabase::Instance().LookupCached(attacker.card);
+                if (!def || def->params.firebreathing_power <= 0
+                    || !def->params.firebreathing_cost.has_value()
+                    || def->params.firebreathing_cost->phyrexian_count != 1) { continue; }
+                const int gain = def->params.firebreathing_power
+                               * (CreatureHasDoubleStrike(attacker, state) ? 2 : 1);
+                if (gain > best_gain) { best_gain = gain; best_idx = idx; }
+            }
+            if (best_idx >= 0)
+            {
+                Permanent& attacker = state.battlefield[static_cast<std::size_t>(best_idx)];
+                const CardDefinition* def = CardDatabase::Instance().LookupCached(attacker.card);
+                const int available = std::min(max_activations - activations,
+                                               (state.players[controller].life - 1) / 2);
+                const int lethal = (missing + best_gain - 1) / best_gain;
+                const int pumps = std::max(0, std::min(available, lethal));
+                state.players[controller].life -= 2 * pumps;
+                attacker.temp_power_bonus += pumps * def->params.firebreathing_power;
+                attacker.temp_tough_bonus += pumps * def->params.firebreathing_tough;
+                activations += pumps;
+            }
+        }
+    }
     return activations;
 }
 
@@ -37000,6 +37049,22 @@ inline ManaRetention ManaRetentionFor(const GameState& state, int controller)
 // and the big-spell scope pointer survive the conversion. Omnath (keep_green) keeps every GREEN unit as it
 // is -- in the clear path (the rest empties) and in the convert path (the rest becomes colorless). Every deck
 // with neither permanent takes the clear path verbatim.
+// Braid of Fire's cumulative upkeep: the cost is to ADD red mana, so paying it
+// requires no other resource. The trigger is resolved before the upkeep priority
+// window; the mana is therefore available to an instant such as Comet Storm, but
+// CrossManaBoundary empties it before the draw/main step.
+inline void PerformUpkeepCumulativeRedMana(GameState& state)
+{
+    for (Permanent& p : state.battlefield)
+    {
+        if (p.controller_index != state.active_player_index || p.def_absent) { continue; }
+        const CardDefinition* def = CardDatabase::Instance().LookupCached(p.card);
+        if (!def || def->params.cumulative_upkeep_add_red <= 0) { continue; }
+        ++p.age_counters;
+        state.floating_mana.red += p.age_counters * def->params.cumulative_upkeep_add_red;
+    }
+}
+
 inline void CrossManaBoundary(GameState& state, int controller)
 {
     const ManaRetention r = ManaRetentionFor(state, controller);

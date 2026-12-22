@@ -822,7 +822,14 @@ bool GameEngine::CastUpkeepTutorResponse(GameState& state, int hand_number, cons
 std::vector<Action> GameEngine::UpkeepSpellOptions(const GameState& state)
 {
     if (!OwnedResponseWindow(state)) { return {}; }
-    return TurnSolver::CollectPrioritySpellActions(state);
+    std::vector<Action> options = TurnSolver::CollectPrioritySpellActions(state);
+    // Main-phase X enumeration may credit this turn's unplayed land. An upkeep
+    // priority menu cannot use that land drop; show only Comet Storm casts that
+    // the current floating mana and available sources can actually pay.
+    const ManaPool now = AvailableManaPool(state);
+    std::erase_if(options, [&](const Action& a)
+    { return a.card_name == "Comet Storm" && !now.CanPay(a.cost); });
+    return options;
 }
 
 bool GameEngine::AnnounceUpkeepSpell(GameState& state, const Action& action)
@@ -875,6 +882,18 @@ std::vector<Action> GameEngine::UpkeepActivationOptions(const GameState& state)
             a.is_noncreature = true;
             return a;
         };
+        // Braid of Fire can pay a morph cost in upkeep before its red mana
+        // expires. Turning face up is a special action, but it belongs in the
+        // same searched priority sequence as an upkeep Comet Storm cast.
+        if (const std::optional<ManaCost> face_cost = FaceUpCost(source))
+        {
+            if (AvailableManaPool(state).CanPay(*face_cost))
+            {
+                Action a = action(Action::AbilityMode::TurnFaceUp);
+                a.cost = *face_cost;
+                out.push_back(std::move(a));
+            }
+        }
         // A payer-owned untapper (autonomous Triad play) is mana, not a priority action: the payer re-taps one of
         // its hosts (UntapperPaymentOwned). The literal targeted activation stays for human play.
         if (definition->params.untap_target_land && !UntapperPaymentOwned(state, *definition) && !source.tapped
@@ -912,7 +931,8 @@ bool GameEngine::ActivateUpkeepResponse(GameState& state, const Action& action)
     { return false; }
     const bool untap = action.ability_mode == Action::AbilityMode::UntapLand;
     const bool search = TurnSolver::IsLandSearchActivation(action);
-    if (!untap && !search) { return false; }
+    const bool face_up = action.ability_mode == Action::AbilityMode::TurnFaceUp;
+    if (!untap && !search && !face_up) { return false; }
     const int controller = state.active_player_index;
     const auto source = std::find_if(state.battlefield.begin(), state.battlefield.end(), [&](const Permanent& p)
     { return p.controller_index == controller && p.card.m_number == action.sac_source_id; });
@@ -920,6 +940,16 @@ bool GameEngine::ActivateUpkeepResponse(GameState& state, const Action& action)
         || source->card.m_name != action.card_name) { return false; }
     const CardDefinition* definition = CardDatabase::Instance().LookupCached(source->card);
     if (!definition) { return false; }
+    if (face_up)
+    {
+        const std::optional<ManaCost> cost = FaceUpCost(*source);
+        if (!cost || !TapForCostShared(state, *cost, false, nullptr, false)) { return false; }
+        const auto live = std::find_if(state.battlefield.begin(), state.battlefield.end(), [&](const Permanent& p)
+        { return p.controller_index == controller && p.card.m_number == action.sac_source_id; });
+        if (live == state.battlefield.end() || FaceDownRealDef(*live) == nullptr) { return false; }
+        TurnFaceDownPermanentUp(state, controller, static_cast<int>(live - state.battlefield.begin()));
+        return true;
+    }
     const CardParams& params = definition->params;
     if (search && (params.land_search_count <= 0
         || (!params.land_search_activation_cost.has_value() && params.land_search_activation_remove_quest <= 0)
@@ -1286,6 +1316,7 @@ void GameEngine::UpkeepTail(GameState& state)
     // by LAST turn's tutor into play before the draw step pulls it into hand. After echo so the
     // obligation claims mana first; lockstep twin in TurnSolver::SimulateEndAndStartNextTurn.
     m_ai.ResolveUpkeepRevealTop(state);
+    PerformUpkeepCumulativeRedMana(state);   // Braid of Fire; before upkeep priority, after echo's float clear
     if (state.deck_has_dredge) { PerformProviderUpkeepTapDraw(state); }
 
     const bool triad_priority = HasTriadPriorityWindow(state);

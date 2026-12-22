@@ -238,6 +238,15 @@
    "total_core_ms": 976894,
    "worst_case": "extraturns2hg_regression_d5_b20"
   },
+  "firebreathing": {
+   "cost_metric": "searched_depth_budget_pooled_seeds_v2",
+   "cost_per_game_ms": 98460.22,
+   "jobs": 5,
+   "key": "firebreathing",
+   "tier": "regression",
+   "total_core_ms": 16888043,
+   "worst_case": "firebreathing2hg_regression_d5_b20"
+  },
   "fivecolour": {
    "cost_metric": "searched_depth_budget_pooled_seeds_v2",
    "cost_per_game_ms": 9825.0533,
@@ -312,11 +321,11 @@
   },
   "hinata": {
    "cost_metric": "searched_depth_budget_pooled_seeds_v2",
-   "cost_per_game_ms": 4842.7433,
+   "cost_per_game_ms": 53271.1,
    "jobs": 7,
    "key": "hinata",
    "tier": "regression",
-   "total_core_ms": 2251012,
+   "total_core_ms": 22437732,
    "worst_case": "hinata_regression_d5_b30"
   },
   "hydras": {

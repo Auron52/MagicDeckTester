@@ -140,6 +140,9 @@ inline std::vector<UpkeepResponseChoice> CollectUpkeepResponses(const GameState&
         bool offer_set = false;
         if (control == UpkeepResponseScript::Control::PaymentOwned
             && NativePreparationLandPayerOwned(state, source.card.m_number, offer, offer_set)) { continue; }
+        if (control == UpkeepResponseScript::Control::PaymentOwned
+            && !HumanPlayActive() && !DecisionUnpruned()
+            && !ResolveProvider(state).UpkeepManaSourceSearched(state, source)) { continue; }
         if (!offer_set) { offer = HumanPreTapOfferFor(state, source); }
         if (offer.route == HumanPreTapOffer::Route::None) { continue; }
         std::vector<std::string> faces = offer.fed_faces;
@@ -333,6 +336,15 @@ inline bool HasTriadUpkeepSource(const GameState& state)
 inline bool HasTriadPriorityWindow(const GameState& state)
 {
     if (state.scripted_upkeep_responses) { return true; }
+    // Braid of Fire makes mana that can only be spent before this upkeep ends.
+    // The existing owned priority menu searches instant casts and exposes them
+    // to the viewer; open it even when no Triad trigger is on the stack.
+    for (const Permanent& p : state.battlefield)
+    {
+        if (p.controller_index != state.active_player_index || p.def_absent) { continue; }
+        const CardDefinition* def = CardDatabase::Instance().LookupCached(p.card);
+        if (def && def->params.cumulative_upkeep_add_red > 0) { return true; }
+    }
     return std::any_of(state.stack.begin(),state.stack.end(),[](const auto& entry)
     { return entry.type == StackEntry::EntryType::Triggered
           && entry.trigger_kind == StackEntry::TriggerKind::UpkeepTriad; });

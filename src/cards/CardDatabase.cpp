@@ -1131,6 +1131,8 @@ void CardDatabase::LoadFromJson(const std::filesystem::path& path)
                     kicked.params.multikicker_cost.reset();   // CR 601.2b: the face is already kicked
                     kicked.params.squad_cost.reset();
                     kicked.params.kick_times       = k;
+                    if (def.params.multikick_extra_damage_targets)
+                    { kicked.params.x_damage_max_targets = k + 1; }
                     kicked.params.kicked_base_name = def.card.m_name.str();
                     kicked.behaviour_identity      = 0;      // never folds with the printed entry
                     m_def_hash[kname] = CardDefHash(entry) ^ std::hash<std::string>{}(kname);
@@ -2538,6 +2540,7 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     p.put_back_from_hand        = params.value("put_back_from_hand", 0);
     p.x_damage_multiplier       = params.value("x_damage_multiplier", 1);
     p.x_damage_max_targets      = params.value("x_damage_max_targets", 0);
+    p.multikick_extra_damage_targets = params.value("multikick_extra_damage_targets", false);
     p.damage_divided            = params.value("damage_divided", false);
     p.goldfish_inert            = params.value("goldfish_inert", false);
     p.pay_x_life_all_creatures_minus_x = params.value("pay_x_life_all_creatures_minus_x", false);   // Toxic Deluge
@@ -3588,6 +3591,7 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     p.donate_own_permanent         = params.value("donate_own_permanent", false);
     if (params.contains("cumulative_upkeep_cost"))
         p.cumulative_upkeep_cost = ManaCostFromString(params["cumulative_upkeep_cost"].get<std::string>());
+    p.cumulative_upkeep_add_red = params.value("cumulative_upkeep_add_red", 0);
     p.ltb_controller_loses_life            = params.value("ltb_controller_loses_life", 0);
     p.upkeep_exchange_control_nonland      = params.value("upkeep_exchange_control_nonland", false);
     p.spell_each_player_sacrifice_creature = params.value("spell_each_player_sacrifice_creature", false);

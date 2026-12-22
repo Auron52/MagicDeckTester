@@ -200,6 +200,20 @@
     "toughness": "1",
     "type_line": "Creature — Elemental Dog"
   },
+  "Akroma, Angel of Fury": {
+    "cmc": 8.0,
+    "keywords": [
+      "Flying",
+      "Morph",
+      "Protection",
+      "Trample"
+    ],
+    "mana_cost": "{5}{R}{R}{R}",
+    "oracle_text": "This spell can't be countered.\nFlying, trample, protection from white and from blue\n{R}: Akroma gets +1/+0 until end of turn.\nMorph {3}{R}{R}{R} (You may cast this card face down as a 2/2 creature for {3}. Turn her face up any time for her morph cost.)",
+    "power": "6",
+    "toughness": "6",
+    "type_line": "Legendary Creature — Angel"
+  },
   "All That Glitters": {
     "cmc": 2.0,
     "keywords": [
@@ -1101,6 +1115,17 @@
     "toughness": null,
     "type_line": "Land"
   },
+  "Braid of Fire": {
+    "cmc": 2.0,
+    "keywords": [
+      "Cumulative upkeep"
+    ],
+    "mana_cost": "{1}{R}",
+    "oracle_text": "Cumulative upkeep—Add {R}. (At the beginning of your upkeep, put an age counter on this permanent, then sacrifice it unless you pay its upkeep cost for each age counter on it.)",
+    "power": null,
+    "toughness": null,
+    "type_line": "Enchantment"
+  },
   "Braingeyser": {
     "cmc": 2.0,
     "keywords": [],
@@ -1633,6 +1658,17 @@
     "power": null,
     "toughness": null,
     "type_line": "Artifact — Equipment"
+  },
+  "Comet Storm": {
+    "cmc": 2.0,
+    "keywords": [
+      "Multikicker"
+    ],
+    "mana_cost": "{X}{R}{R}",
+    "oracle_text": "Multikicker {1} (You may pay an additional {1} any number of times as you cast this spell.)\nChoose any target, then choose another target for each time this spell was kicked. Comet Storm deals X damage to each of them.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Instant"
   },
   "Concordant Crossroads": {
     "cmc": 1.0,
@@ -6112,6 +6148,17 @@
     "toughness": "5",
     "type_line": "Legendary Enchantment Creature — God"
   },
+  "Moltensteel Dragon": {
+    "cmc": 6.0,
+    "keywords": [
+      "Flying"
+    ],
+    "mana_cost": "{4}{R/P}{R/P}",
+    "oracle_text": "({R/P} can be paid with either {R} or 2 life.)\nFlying\n{R/P}: This creature gets +1/+0 until end of turn.",
+    "power": "4",
+    "toughness": "4",
+    "type_line": "Artifact Creature — Phyrexian Dragon"
+  },
   "Monastery Swiftspear": {
     "cmc": 1.0,
     "keywords": [
@@ -8394,6 +8441,17 @@
     "power": null,
     "toughness": null,
     "type_line": "Land"
+  },
+  "Skyship Stalker": {
+    "cmc": 4.0,
+    "keywords": [
+      "Flying"
+    ],
+    "mana_cost": "{2}{R}{R}",
+    "oracle_text": "Flying\n{R}: This creature gets +1/+0 until end of turn.\n{R}: This creature gains first strike until end of turn.\n{R}: This creature gains haste until end of turn.",
+    "power": "3",
+    "toughness": "3",
+    "type_line": "Creature — Cat Dragon"
   },
   "Skyshroud Claim": {
     "cmc": 4.0,

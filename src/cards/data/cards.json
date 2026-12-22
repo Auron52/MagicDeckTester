@@ -7479,7 +7479,7 @@
    ],
    "power": 6,
    "toughness": 6,
-   "oracle_text": "This spell can't be countered.\nFlying, haste\n{R}: Inferno of the Star Mounts gets +1/+0 until end of turn. When its power becomes 20 this way, it deals 20 damage to any target. [\"Can't be countered\" inert (the passive opponent casts nothing). Flying inert (no blockers). Haste is real and load-bearing -- it attacks the turn it lands. Firebreathing '{R}: +1/+0' via firebreathing_cost/power, spent with LEFTOVER combat mana. The power-becomes-20 rider via firebreathing_threshold_power/_damage: after an activation lands, power == 20 deals 20 to the opponent's face ('any target' collapses to the face, the Scourge precedent) as LIFE LOSS, so the rollout counts it toward lethal. Legend rule is LIVE (3 copies).]",
+   "oracle_text": "This spell can't be countered.\nFlying, haste\n{R}: Inferno of the Star Mounts gets +1/+0 until end of turn. When its power becomes 20 this way, it deals 20 damage to any target. [\"Can't be countered\" inert (the passive opponent casts nothing). Flying inert (no blockers). Haste is real and load-bearing -- it attacks the turn it lands. Firebreathing '{R}: +1/+0' via firebreathing_cost/power, spent with LEFTOVER combat mana. The power-becomes-20 rider via firebreathing_threshold_power/_damage: after an activation lands, power == 20 deals 20 to the opponent's face ('any target' collapses to the face, the Scourge precedent) as LIFE LOSS, so the rollout counts it toward lethal. Legend rule is live; additional copies are subject to it.]",
    "template": "vanilla_creature",
    "parameters": {
     "firebreathing_cost": "{R}",
@@ -11264,7 +11264,7 @@
    ],
    "subtypes": [],
    "keywords": [],
-   "oracle_text": "Pyroclasm deals 2 damage to each creature. [damage_all_creatures 2 -- a SYMMETRIC untargeted sweep: real marked damage to every creature on BOTH sides, indestructible respected, deaths resolved in a second pass (the rollout has no SBA pass) mirroring PerformMvCastDamageOppCreatures. Own-side deaths additionally detach equipment (CR 301.5c, Lightning Greaves) and fire OnCreatureDies. Damage wears off in CleanupStep (CR 514.2), so it does NOT accumulate across turns -- but it DOES within one turn, and this deck runs 2 copies: 4 damage kills our own Stinkdrinker Daredevil (1/3, a Goblin Rogue that Sunrise Sovereign's 'other Giant' pump never reaches) and unpumped Giant Harbinger / Tectonic Giant (3/4). A SINGLE copy kills nothing of ours (min toughness 3). The lethality test uses EffectiveToughness(), matching the executor's SBA exactly -- that excludes the lord bonus for a creature with positive printed toughness, a PRE-EXISTING engine-wide under-count vs CR 613 which is reproduced here deliberately so executor and rollout cannot diverge. OUTCOME-INERT FOR THE CLOCK, disclosed not simplified: it kills opponent spawn creatures in 6 of the 10 spawn patterns (GoldFishRunner::PopulateOpponentSpawns), but spawns never attack or block and no card in this deck watches opponent creature deaths -- so the board is faithful while the win turn is unchanged. Same standing as Call Forth the Tempest's damage clause.]",
+   "oracle_text": "Pyroclasm deals 2 damage to each creature. [Symmetric, untargeted damage is marked on every creature on both sides. The executor and rollout resolve deaths and detachments after marking damage. Marked damage clears at cleanup, but two copies cast in one turn can combine to kill a creature. A single copy can kill a face-down morph with toughness 2. Opponent spawn creatures never attack or block, so their deaths affect the win clock only if a card explicitly watches them.]",
    "template": "custom",
    "parameters": {
     "damage_all_creatures": 2
@@ -17735,7 +17735,7 @@
       ],
       "subtypes": [],
       "keywords": [],
-      "oracle_text": "Target creature gains double strike until end of turn.\nFerocious — That creature also gains trample until end of turn if you control a creature with power 4 or greater. [solo_target_trick (searched target; viewer board click). grants_temp_double_strike -> Permanent::temp_double_strike, read only by CreatureHasDoubleStrike, so the CR 510.4 two-step split in Combat.cpp (executor and rollout) and the search's attack projection all see it; every pump and the exalted bonus are dealt in both steps. Cleared at cleanup. PARTIAL/PROVISIONAL: the FEROCIOUS trample grant is NOT modelled -- inert, the passive opponent never blocks (no blocker path; Keyword::Trample has no reader), so the condition is not evaluated either. Instant speed collapsed to the main phase: inert for this card (double strike multiplies whatever power exists at damage).]",
+      "oracle_text": "Target creature gains double strike until end of turn.\nFerocious — That creature also gains trample until end of turn if you control a creature with power 4 or greater. [solo_target_trick (searched target; viewer board click). grants_temp_double_strike -> Permanent::temp_double_strike, read only by CreatureHasDoubleStrike, so the CR 510.4 two-step split in Combat.cpp (executor and rollout) and the search's attack projection all see it; every pump and the exalted bonus are dealt in both steps. Cleared at cleanup. PARTIAL/PROVISIONAL: the FEROCIOUS trample grant is NOT modelled -- inert, the passive opponent never blocks (no blocker path; Keyword::Trample has no reader), so the condition is not evaluated either. The search casts this before combat; upkeep priority can also cast it when a creature is already on the battlefield, using Braid of Fire mana. The passive opponent cannot interact with the timing.]",
       "template": "custom",
       "parameters": {
          "solo_target_trick": true,
@@ -22187,6 +22187,63 @@
     "hideaway_play_cost": "{G}",
     "hideaway_play_min_total_power": 10
    }
+  },
+  {
+   "name": "Akroma, Angel of Fury",
+   "mana_cost": "{5}{R}{R}{R}",
+   "types": ["Creature"],
+   "supertypes": ["Legendary"],
+   "subtypes": ["Angel"],
+   "keywords": ["Flying", "Trample"],
+   "power": 6,
+   "toughness": 6,
+   "oracle_text": "This spell can't be countered.\nFlying, trample, protection from white and from blue\n{R}: Akroma gets +1/+0 until end of turn.\nMorph {3}{R}{R}{R} (You may cast this card face down as a 2/2 creature for {3}. Turn her face up any time for her morph cost.) [Morph and firebreathing modelled. Can't be countered, flying, trample, and protection are inert against the passive opponent, which never casts, blocks, or targets. Morph turns face up in the engine's searched main-phase and opponent-end-step windows; Braid's upkeep priority window also offers a searched face-up special action, so its red mana can pay the morph cost before the draw.]",
+   "template": "vanilla_creature",
+   "parameters": {"morph_cost": "{3}{R}{R}{R}", "firebreathing_cost": "{R}", "firebreathing_power": 1}
+  },
+  {
+   "name": "Skyship Stalker",
+   "mana_cost": "{2}{R}{R}",
+   "types": ["Creature"],
+   "subtypes": ["Cat", "Dragon"],
+   "keywords": ["Flying"],
+   "power": 3,
+   "toughness": 3,
+   "oracle_text": "Flying\n{R}: This creature gets +1/+0 until end of turn.\n{R}: This creature gains first strike until end of turn.\n{R}: This creature gains haste until end of turn. [Firebreathing and self-haste are modelled. Flying and first strike are inert against the passive opponent, which never blocks or deals combat damage. The first-strike activation is omitted provisionally and therefore unavailable in the human viewer.]",
+   "template": "vanilla_creature",
+   "parameters": {"firebreathing_cost": "{R}", "firebreathing_power": 1, "self_haste_cost": "{R}"}
+  },
+  {
+   "name": "Moltensteel Dragon",
+   "mana_cost": "{4}{R/P}{R/P}",
+   "types": ["Artifact", "Creature"],
+   "subtypes": ["Phyrexian", "Dragon"],
+   "keywords": ["Flying"],
+   "power": 4,
+   "toughness": 4,
+   "oracle_text": "({R/P} can be paid with either {R} or 2 life.)\nFlying\n{R/P}: This creature gets +1/+0 until end of turn. [Printed Phyrexian mana is handled by the shared cast-cost payment system. Flying is inert against the passive opponent. Firebreathing may use {R} from combat mana or two life per activation; life payments add persistent combat damage even when this attack is nonlethal; the autonomous policy spends available life on maximum damage against the passive opponent, stopping at exact lethal. The viewer's firebreathing count controls both kinds of activation.]",
+   "template": "vanilla_creature",
+   "parameters": {"firebreathing_cost": "{R/P}", "firebreathing_power": 1}
+  },
+  {
+   "name": "Comet Storm",
+   "mana_cost": "{X}{R}{R}",
+   "types": ["Instant"],
+   "subtypes": [],
+   "keywords": ["Multikicker"],
+   "oracle_text": "Multikicker {1} (You may pay an additional {1} any number of times as you cast this spell.)\nChoose any target, then choose another target for each time this spell was kicked. Comet Storm deals X damage to each of them. [The {X} face damage and searched multikicker count are modelled. Each kicked face requires K additional distinct targets and deals X to each selected target through the shared X-damage target path. The opponent face is the default first target; the human viewer uses the target chooser for all targets.]",
+   "template": "direct_damage",
+   "parameters": {"damage": 0, "targeting": "any", "multikicker_cost": "{1}", "multikick_extra_damage_targets": true, "x_damage_max_targets": 1, "x_damage_multiplier": 1}
+  },
+  {
+   "name": "Braid of Fire",
+   "mana_cost": "{1}{R}",
+   "types": ["Enchantment"],
+   "subtypes": [],
+   "keywords": ["Cumulative upkeep"],
+   "oracle_text": "Cumulative upkeep—Add {R}. (At the beginning of your upkeep, put an age counter on this permanent, then sacrifice it unless you pay its upkeep cost for each age counter on it.) [Each upkeep adds one age counter, then pays by adding one red mana per age counter to the upkeep pool. The existing searched upkeep priority window lets an instant such as Comet Storm spend it before the pool empties. The never-pay/sacrifice choice is dominated in this deck: it has no enchantment-death payoff and no cost to retaining Braid. Its trigger resolves after echo obligations in the shared upkeep path; this deck has no echo cards.]",
+   "template": "custom",
+   "parameters": {"cumulative_upkeep_add_red": 1}
   }
 ]
 }

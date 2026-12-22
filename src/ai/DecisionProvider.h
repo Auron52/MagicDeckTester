@@ -253,6 +253,10 @@ public:
     // override this to return false.
     virtual bool DefaultUpkeepResponseTakesFirst() const { return true; }
 
+    // Search may choose one representative of interchangeable mana sources
+    // in an owned upkeep window. Human play and the unpruned audit retain all.
+    virtual bool UpkeepManaSourceSearched(const GameState&, const Permanent&) const { return true; }
+
     virtual ~DecisionProvider() = default;
 
     // A provider may omit an early on-demand land-payment policy only when its

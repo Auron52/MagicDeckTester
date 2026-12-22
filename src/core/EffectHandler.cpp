@@ -1151,6 +1151,48 @@ void EffectHandler::ResolveDirectDamage(GameState& state, const StackEntry& entr
         damage = entry.crackle_targets.value();
     }
 
+    // The main-phase rollout already exposes the X-count target chooser. An
+    // upkeep instant resolves through this executor instead, so Comet Storm
+    // needs the same mandatory K+1 target decision here for human play.
+    bool comet_human_targets = false;
+    std::vector<int> comet_targets;
+    if (def.params.multikick_extra_damage_targets && g_play_target_chooser && damage > 0)
+    {
+        const int required = std::max(1, def.params.kick_times + 1);
+        const std::vector<int> legal = CrackleTargetOrder(state, entry.controller_index, damage, def);
+        std::vector<ChosenTarget> heuristic;
+        for (int i = 0; i < required && i < static_cast<int>(legal.size()); ++i)
+        {
+            const int t = legal[static_cast<std::size_t>(i)];
+            heuristic.push_back(t == CRACKLE_OPP_FACE  ? ChosenTarget{0, 1 - entry.controller_index, 0}
+                              : t == CRACKLE_OPP_FACE2 ? ChosenTarget{0, 2, 0}
+                              : t == CRACKLE_SELF_FACE ? ChosenTarget{0, entry.controller_index, 0}
+                                                      : ChosenTarget{1, t, 0});
+        }
+        const std::vector<ChosenTarget> picked = (*g_play_target_chooser)(
+            state, def, entry.controller_index, required, damage, heuristic);
+        const auto decode = [&](const ChosenTarget& c)
+        {
+            if (c.kind == 1) { return c.index; }
+            if (c.index == entry.controller_index) { return CRACKLE_SELF_FACE; }
+            if (c.index == 2) { return CRACKLE_OPP_FACE2; }
+            return CRACKLE_OPP_FACE;
+        };
+        const std::vector<ChosenTarget>& chosen = picked.empty() ? heuristic : picked;
+        for (const ChosenTarget& c : chosen) { comet_targets.push_back(decode(c)); }
+        std::vector<int> unique = comet_targets;
+        std::sort(unique.begin(), unique.end());
+        unique.erase(std::unique(unique.begin(), unique.end()), unique.end());
+        if (comet_targets.size() != static_cast<std::size_t>(required)
+            || unique.size() != comet_targets.size()
+            || std::any_of(comet_targets.begin(), comet_targets.end(), [&](int t)
+               { return std::find(legal.begin(), legal.end(), t) == legal.end(); }))
+        {
+            comet_targets.assign(legal.begin(), legal.begin() + std::min(required, static_cast<int>(legal.size())));
+        }
+        comet_human_targets = true;
+    }
+
     int chain_hit_controller = -1;
     if (def.params.damage_per_nonbasic_land > 0)
     { ResolveNonbasicLandDamage(state, entry.controller_index, def.params.damage_per_nonbasic_land); }
@@ -1180,6 +1222,11 @@ void EffectHandler::ResolveDirectDamage(GameState& state, const StackEntry& entr
             MoveToGraveyard(state, entry);
             return;
         }
+    }
+    else if (comet_human_targets)
+    {
+        if (CrackleApplyTargets(state, entry.controller_index, damage, comet_targets))
+        { chain_hit_controller = 1 - entry.controller_index; }
     }
     else if (def.params.target_dealt_damage_this_turn && !entry.targets.empty()
              && entry.targets.front().type == Target::Type::Player
@@ -1256,7 +1303,7 @@ void EffectHandler::ResolveDirectDamage(GameState& state, const StackEntry& entr
     // killed creature leaves the target pool for later spells. The opponent FACE damage was applied
     // by the target loop above (Targeting::Any sets only the opp-face target); this adds the extras.
     // Lockstep with ApplyPlanDirect (the rollout resolves the identical set from crackle_targets).
-    if (IsXCountTargetSpell(def))   // Crackle, or a fixed "up to N targets" X burn (Fall of the Titans)
+    if (IsXCountTargetSpell(def) && !comet_human_targets)   // autonomous extra targets; human Comet was resolved above
     {
         CrackleHitExtraTargets(state, entry.controller_index, damage, entry.crackle_targets.value_or(-1), def);
     }

@@ -8,12 +8,14 @@
 #include <doctest/doctest.h>
 
 #include "ai/DecisionProviders.h"
+#include "ai/TurnSolver.h"
 #include "cards/CardDatabase.h"
 #include "core/GameState.h"
 #include "core/HeuristicDefaults.h"
 #include "core/SpellEffects.h"
 
 #include <string>
+#include <algorithm>
 
 namespace
 {
@@ -77,4 +79,50 @@ TEST_CASE("Cumulative upkeep: the default provider pays, a declining provider sa
     CHECK(CountControlledBy(dec, 1) == 0);
     REQUIRE(dec.players[0].graveyard.size() == 1);
     CHECK(dec.players[0].graveyard.front().m_name.str() == "Varchild's War-Riders");
+}
+
+TEST_CASE("Upkeep priority does not offer a trick aimed at a creature still in hand")
+{
+    EnsureCardsLoadedCU();
+    GameState s;
+    s.active_player_index = 0;
+    s.turn_number = 4;
+    s.phase = Phase::Beginning;
+    s.step = Step::Upkeep;
+    s.m_provider = &DefaultProvider();
+
+    auto put = [&](const std::string& name, int number)
+    {
+        const CardDefinition* d = CardDatabase::Instance().Lookup(name);
+        REQUIRE(d != nullptr);
+        Permanent p;
+        p.card = d->card;
+        p.card.m_number = number;
+        p.controller_index = 0;
+        p.owner_index = 0;
+        s.battlefield.push_back(p);
+    };
+    put("Snow-Covered Mountain", 101);
+    put("Snow-Covered Mountain", 102);
+    const CardDefinition* rage = CardDatabase::Instance().Lookup("Temur Battle Rage");
+    const CardDefinition* titan = CardDatabase::Instance().Lookup("Inferno Titan");
+    REQUIRE(rage != nullptr);
+    REQUIRE(titan != nullptr);
+    Card r = rage->card;
+    r.m_number = 103;
+    Card t = titan->card;
+    t.m_number = 104;
+    s.players[0].hand.push_back(r);
+    s.players[0].hand.push_back(t);
+
+    const auto before = TurnSolver::CollectPrioritySpellActions(s);
+    CHECK(std::none_of(before.begin(), before.end(), [](const Action& a)
+    { return a.card_name == "Temur Battle Rage"; }));
+
+    put("Inferno Titan", 105);
+    const auto after = TurnSolver::CollectPrioritySpellActions(s);
+    CHECK(std::any_of(after.begin(), after.end(), [](const Action& a)
+    { return a.card_name == "Temur Battle Rage" && a.enchant_target == 105; }));
+    CHECK(std::none_of(after.begin(), after.end(), [](const Action& a)
+    { return a.card_name == "Temur Battle Rage" && !a.trick_hand_target.empty(); }));
 }

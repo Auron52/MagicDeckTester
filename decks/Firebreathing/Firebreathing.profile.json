@@ -1,0 +1,61 @@
+{
+  "card_scores": {
+    "Akroma, Angel of Fury": [
+      0.11866052565969909
+    ],
+    "Braid of Fire": [
+      -0.30572082379862664
+    ],
+    "Comet Storm": [
+      -0.25365316405199856
+    ],
+    "Extraplanar Lens": [
+      -0.4843623302767277
+    ],
+    "Inferno Titan": [
+      0.14440845210804376,
+      -0.4387961217344465
+    ],
+    "Inferno of the Star Mounts": [
+      0.13839131717218223,
+      -0.358359621451104
+    ],
+    "Lightning Bolt": [
+      0.14244521337946914,
+      -0.25393764063002244
+    ],
+    "Moltensteel Dragon": [
+      0.9679054054054053
+    ],
+    "Myriad Landscape": [
+      0.03338571516608191,
+      -0.5092592592592595
+    ],
+    "Pyroclasm": [
+      -0.36959064327485347,
+      -0.37171717171717145
+    ],
+    "Skyship Stalker": [
+      0.3000189465706713
+    ],
+    "Temur Battle Rage": [
+      0.06354609518153431
+    ],
+    "Wayfarer's Bauble": [
+      0.1697409201697111,
+      -0.4544734061289182
+    ]
+  },
+  "hand_score_threshold": -1e+18,
+  "mulligan": {
+    "bottom_order": "count_first",
+    "curve_check": "two_drop",
+    "max_lands": 5,
+    "min_color_sources": {},
+    "min_lands": 1,
+    "min_playable": 0,
+    "required_pieces": [],
+    "stop_at": 4
+  },
+  "version": 1
+}

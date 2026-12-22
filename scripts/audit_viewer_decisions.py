@@ -71,6 +71,10 @@ MANIFEST = {
     # Triple Triad grants physical native-exile plays; its upkeep priority window
     # offers repeated responses before the mandatory top-card exile resolves.
     "upkeep_triad_exile_free_play": ("upkeep_priority", truthy),
+    # Braid of Fire's upkeep mana expires before the draw. The player chooses
+    # whether to spend it on an instant through the same owned priority menu.
+    "cumulative_upkeep_add_red": ("upkeep_priority", positive),
+    "multikick_extra_damage_targets": ("target", truthy),
     # Coin Flip: physical-card flip tapes; modal stack sizes/stops and victims are
     # main-phase variants, attack/Thumb picks use the shared dig chooser.
     "coin_flip_double": ("dig", truthy),

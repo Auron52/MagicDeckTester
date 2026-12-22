@@ -129,7 +129,10 @@ def run_game(binary, r, gi, baseline=False):
         # A saved baseline binary can predate additions to cards.json. Feeding it the
         # current file makes its parser fail before the old game can be explained
         # (e.g. the pre-Merfolk binary rejects today's Islandwalk keyword). The
-        # snapshot's commit identifies the card data it was built against.
+        # snapshot's commit and dirty diff identify the card data it was built
+        # against. New decks commonly add definitions before their first commit;
+        # feeding only git-show HEAD cards makes the old replay silently play a
+        # different game (or fail to load a card) while claiming a line diff.
         if baseline:
             meta = binary + ".meta"
             if os.path.isfile(meta):
@@ -140,9 +143,23 @@ def run_game(binary, r, gi, baseline=False):
                         ["git", "show", f"{match.group(1)}:src/cards/data/cards.json"],
                         cwd=ROOT, capture_output=True)
                     if cards.returncode == 0:
-                        old_cards = os.path.join(tmp, "cards.json")
+                        old_cards = os.path.join(tmp, "src", "cards", "data", "cards.json")
+                        os.makedirs(os.path.dirname(old_cards), exist_ok=True)
                         with open(old_cards, "wb") as f:
                             f.write(cards.stdout)
+                        diff_path = binary + ".diff"
+                        if os.path.isfile(diff_path):
+                            with open(diff_path) as f:
+                                diff = f.read()
+                            marker = "diff --git a/src/cards/data/cards.json b/src/cards/data/cards.json"
+                            start = diff.find(marker)
+                            if start >= 0:
+                                end = diff.find("\ndiff --git ", start + len(marker))
+                                section = diff[start:] if end < 0 else diff[start:end + 1]
+                                applied = subprocess.run(["patch", "-p1", "-d", tmp], input=section,
+                                                         text=True, capture_output=True)
+                                if applied.returncode != 0:
+                                    raise RuntimeError(f"could not restore snapshot cards.json: {applied.stderr.strip()}")
                         cmd.extend(["--cards-json", old_cards])
         env = baseline_environment(binary, os.environ) if baseline else os.environ.copy()
         # This replay is explanatory, after the batch has already recorded the

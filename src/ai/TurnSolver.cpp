@@ -51609,6 +51609,50 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                     for (int c : lesser_credits) { emit_x(sbase, spips, true, ritual_credit - c, seen); }
                 }
             }
+            // The X-spell path exits here, before the ordinary multikicker fan
+            // below. Comet Storm needs BOTH axes: a paid X and a kick count
+            // with exactly one additional distinct target per kick.
+            if (!mana_waived && def.params.multikick_extra_damage_targets
+                && HasRepeatKicker(def.params) && !source_card.m_is_staged)
+            {
+                const ManaCost& rep = *RepeatKickerCost(def.params);
+                const int rep_mv = rep.ManaValue();
+                const int pips = std::max(1, CastXPips(def, state));
+                const int available = xpool.Total();
+                const int kmax = rep_mv > 0
+                    ? std::min(MultikickCountCap(), std::max(0, (available - base.ManaValue() - pips) / rep_mv))
+                    : 0;
+                for (int k = 1; k <= kmax; ++k)
+                {
+                    const CardDefinition* kdef = CardDatabase::Instance().Lookup(
+                        MultikickFaceName(def.card.m_name.str(), k));
+                    if (!kdef) { continue; }
+                    const ManaCost kbase = spell_cost(*kdef, state);
+                    const int max_x = std::max(0, (available - kbase.ManaValue()) / pips);
+                    for (int x = 1; x <= max_x; ++x)
+                    {
+                        if (CrackleExtraTargetCount(state, state.active_player_index,
+                                                    x * std::max(1, def.params.x_damage_multiplier), *kdef) < k)
+                        { continue; }
+                        Action a;
+                        a.kind = Action::Kind::CastFromHand;
+                        a.card_name = source_card.m_name;
+                        a.hand_index = source_hand_index;
+                        a.cost = kbase;
+                        a.cost.generic += x * pips;
+                        a.chosen_x = x;
+                        a.crackle_targets = k;
+                        a.kicked = true;
+                        a.kick_count = static_cast<std::int8_t>(k);
+                        a.card_mv = def.card.m_mana_cost.ManaValue();
+                        a.is_noncreature = true;
+                        const int heads = 1 + ((gamesetup::OpponentHeads() >= 2) ? 1 : 0);
+                        a.direct_damage = heads * x * std::max(1, def.params.x_damage_multiplier);
+                        a.eval = a.direct_damage * 100;
+                        actions.push_back(std::move(a));
+                    }
+                }
+            }
             continue;
         }
 
@@ -96893,6 +96937,7 @@ static bool SimulateUpkeepAfterArrivals(GameState& state)
         }
     }
 
+    PerformUpkeepCumulativeRedMana(state);   // Braid of Fire; executor twin before upkeep priority
     if (state.deck_has_dredge) { PerformProviderUpkeepTapDraw(state); }
 
     const bool triad_priority = HasTriadPriorityWindow(state);
@@ -167923,7 +167968,13 @@ std::vector<Action> TurnSolver::CollectPrioritySpellActions(const GameState& sta
 {
     auto options = CollectActions(state, true, /*include_orchard_banks=*/true, /*include_top_sources=*/true, /*priority_only=*/true);
     std::erase_if(options, [](const Action& action)
-    { return action.kind != Action::Kind::CastFromHand || !ActionHasInstantTiming(action); });
+    {
+        // A hand-creature trick target is legal only after another action puts
+        // that creature on the battlefield. Main-phase plan subsets enforce
+        // the prerequisite; a priority response is one action at a time.
+        return action.kind != Action::Kind::CastFromHand || !ActionHasInstantTiming(action)
+            || !action.trick_hand_target.empty();
+    });
     for (Action& action : options)
     {
         if (action.cast_card_number > 0 || action.cast_from_top

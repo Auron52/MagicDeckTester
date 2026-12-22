@@ -1695,7 +1695,8 @@ void GoldFishRunner::StampDeckTraits(GameState& state, const Decklist& deck)
                 if (!d) { continue; }
                 gy  = gy  || d->params.put_into_graveyard_shuffles_graveyard;
                 ann = ann || d->params.annihilator > 0;
-                triad = triad || d->params.upkeep_triad_exile_free_play;
+                triad = triad || d->params.upkeep_triad_exile_free_play
+                               || d->params.cumulative_upkeep_add_red > 0;
             }
         }
         state.triad_rules_observable = triad;

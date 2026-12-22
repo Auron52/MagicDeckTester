@@ -44,6 +44,29 @@
 #include "../core/RouteTape.h"     // active route replay/recording blocks native response previews
 #include "BoardIdentity.h"          // BoardHash: the Elves engine pay check's / the coin route's per-board memo
 
+bool FirebreathingProvider::UpkeepManaSourceSearched(const GameState& s, const Permanent& source) const
+{
+    static const bool canon = EnvOn("MTG_FB_UPKEEP_SNOW_CANON", true); // DEFAULT ON; =0 restores every tap source
+    if (!canon || source.card.m_name != "Snow-Covered Mountain" || source.is_animated
+        || source.def_absent || source.tapped) { return true; }
+    const auto offer = HumanPreTapOfferFor(s, source);
+    if (offer.route != HumanPreTapOffer::Route::Plain || offer.free_faces != "R"
+        || !offer.fed_faces.empty() || !HumanPreTapAuraFaces(s, source, offer).empty()) { return true; }
+    for (const Permanent& earlier : s.battlefield)
+    {
+        if (earlier.card.m_number <= 0 || earlier.card.m_number >= source.card.m_number
+            || earlier.card.m_name != source.card.m_name || earlier.controller_index != source.controller_index
+            || earlier.owner_index != source.owner_index || earlier.tapped || earlier.is_animated
+            || earlier.def_absent || NativePreparationLandPayerOwned(s, earlier.card.m_number)) { continue; }
+        const auto other = HumanPreTapOfferFor(s, earlier);
+        if (other.route == offer.route && other.free_faces == offer.free_faces
+            && other.fed_faces == offer.fed_faces && other.feed == offer.feed
+            && other.sacrifice == offer.sacrifice && other.sac_amount == offer.sac_amount
+            && HumanPreTapAuraFaces(s, earlier, other).empty()) { return false; }
+    }
+    return true;
+}
+
 namespace {
 // Coloured-pip shortfall of `c` against `pool` (wild units fill any colour). The USER's "ease of casting is
 // more about colours than anything else" comparison between Triple Triad and One with the Multiverse.
@@ -4870,6 +4893,9 @@ bool DuplicateLegendCastDominated(const GameState& s, int controller, const Card
 bool DecisionProvider::OfferDuplicateLegendCast(const GameState& s, int controller,
                                                 const CardDefinition& def) const
 {
+    // The play viewer must offer a legal second legend so its controller can
+    // choose which copy survives. The autonomous prune below is a policy.
+    if (HumanPlayActive()) { return true; }
     // ADOPTED (user's idea, user-approved). MTG_PRUNE_DUP_LEGEND=0 restores the old behaviour.
     // MEASURED (test/dup_legend_prune_ab.sh, fresh seeds 41041..46046):
     //     hinata_d0  36000 games/arm  7.1199 -> 7.0782  -0.0417  t=-158  6/6 seeds
@@ -33881,6 +33907,7 @@ namespace
     const JumboCactuarProvider   g_jumbo_cactuar;
     const MinotaurProvider       g_minotaur;
     const DragonsProvider        g_dragons;
+    const FirebreathingProvider  g_firebreathing;
     const GiantsProvider         g_giants;
     const SnowProvider           g_snow;
     const FungusProvider         g_fungus;
@@ -39719,6 +39746,7 @@ const DecisionProvider& DetectDecisionProvider(const Decklist& deck)
     bool jumbo_cactuar = false; // gated mechanics on Jumbo Cactuar and Surrak
     bool minotaur = false; // Minotaur tribal -- routes to Generic BEFORE the goblin check
     bool dragons = false;  // Mono-red Dragons ramp -- routes to Generic BEFORE the goblin check
+    bool firebreathing_braid = false, firebreathing_comet = false, firebreathing_phyrexian = false;
     bool giants = false;   // Mono-red Giant tribal -- MUST route ABOVE both goblin AND anti
                            // (Stinkdrinker Daredevil's reduces_spell_subtype sets goblin;
                            //  Giant Harbinger's tutor_to_top sets anti). Seventh occurrence
@@ -40564,6 +40592,12 @@ const DecisionProvider& DetectDecisionProvider(const Decklist& deck)
         {
             dragons = true;
         }
+        // Braid is the primary signature. Comet Storm together with a
+        // Phyrexian firebreather keeps this routing if a screen cuts Braid.
+        firebreathing_braid = firebreathing_braid || p.cumulative_upkeep_add_red > 0;
+        firebreathing_comet = firebreathing_comet || p.multikick_extra_damage_targets;
+        firebreathing_phyrexian = firebreathing_phyrexian
+            || (p.firebreathing_cost.has_value() && p.firebreathing_cost->phyrexian_count > 0);
 
         // These are Zombie-specific, independently present across several cards.
         // Route above the archetype-neutral Goblin/Dragon signatures and keep
@@ -40831,6 +40865,11 @@ const DecisionProvider& DetectDecisionProvider(const Decklist& deck)
     // Clerics: FIRST -- its signature is carried by no other deck, so the position is free, and it must beat
     // `soldiers` (Glowrider) and `critter` (Voice of the Blessed / Heliod), which the full list sets.
     if (clerics) { return g_clerics; }
+    // Comet Storm's fixed target ceiling also sets StorageLands' broad X-burn
+    // signature. Firebreathing's Braid/Phyrexian pair is more specific, so it
+    // must route before that unrelated provider as well as before Dragons.
+    if (firebreathing_braid || (firebreathing_comet && firebreathing_phyrexian))
+    { return g_firebreathing; }
     if (storage_lands) { return g_storage_lands; }   // its own params only (see StorageLandsProvider)
     if (enchanted_evening) { return g_enchanted_evening; }
     if (worldfire)   { return g_worldfire; }

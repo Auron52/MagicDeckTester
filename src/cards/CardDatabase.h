@@ -2521,6 +2521,9 @@ struct CardParams
     // model (Action::crackle_targets, CrackleExtraTargetOrder) with the extra-target count capped at N - 1 rather
     // than X - 1. 0 = not such a spell (byte-identical). See IsXCountTargetSpell.
     int x_damage_max_targets = 0;
+    // Comet Storm: each multikicker payment requires one more distinct damage
+    // target. The synthesized kicked face sets x_damage_max_targets = K + 1.
+    bool multikick_extra_damage_targets = false;
 
     // "deals N damage divided as you choose among any number of targets" (Fiery Justice, Magma
     // Opus): the total `damage` is SPLIT across the chosen targets, not dealt in full to each.
@@ -6223,6 +6226,10 @@ struct CardParams
     // Illusions of Grandeur: "Cumulative upkeep {2}" -- the per-age-counter MANA cost of an echo-family
     // pay-or-sacrifice obligation that REPEATS every upkeep of its controller (HasUpkeepSacUnlessPay).
     std::optional<ManaCost>  cumulative_upkeep_cost;
+    // Braid of Fire: cumulative upkeep has an action-free mana-adding cost. Each
+    // upkeep puts one age counter on the enchantment, then adds this much red per
+    // age counter to the upkeep pool. The pool expires at the draw boundary.
+    int                      cumulative_upkeep_add_red = 0;
     // Illusions of Grandeur: "When this enchantment leaves the battlefield, you lose 20 life." Life LOSS for
     // the permanent's LAST controller (CR 603.10a), on every leave route (FireLeavesBattlefieldTriggers).
     int                      ltb_controller_loses_life = 0;

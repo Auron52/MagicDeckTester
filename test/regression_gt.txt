@@ -1,4 +1,4 @@
-# Regression ground truth -- commit da7e0d8c1  date 2026-12-20
+# Regression ground truth -- commit d8558cc53  date 2026-12-22
 # Promoted from accepted runs by 'regression.sh --accept' -- do not hand-edit.
 # accepted-with-regressions (overnight, 2026-12-05): Beasts exhaustive keep adoption (fast K=23): ~6000 changed games attributed to mulligan count / bottom choice / bottom order; 19 same-hand games (smoke 1, regression 1, overnight 17) all reproduce their old play with lookahead bottoming (MTG_EXHAUSTIVE_BOTTOM=0), i.e. bottoming-method residue; searched slower/faster smoke 6/4, regression 17/13, overnight 288/276; paired keep A/B -0.077t 4/4 seeds and confounded bottoming A/B -0.025t 7/7
 # accepted-with-regressions (overnight, 2026-12-05): Beasts play setting d5/b30 (USER 2026-12-05; sparse ladder; play rows re-tuned 20->30 in all tiers): searched slower 0 / faster 19 (smoke 1, regression 3, overnight 15), 60 play changes; held-out b30 vs b20 std -0.0055 t/g (44/0) at 1.34x units, 2HG -0.0085 (17/0) at 1.47x. Overnight d3 s5005/s7007: 3 same-turn digest changes reproduce with the old sidecar on this binary = upstream engine (storage-lands/Worldfire commits), not b30
@@ -9,6 +9,7 @@
 # accepted-with-regressions (overnight, 2026-12-15): CMC Burn canonical leafless d6/b20/single/relaxed-alpha play policy: all 25 current-source cases/14325 physical games reviewed; 21 searched slower games all recover at4x/16x, net +15 turns (d0 0/10000, d3 +10/1725, solo play +4/2100, 2HG +1/500). All214 changed games exact proper old/no-sidecar and new paired traces, same openings/mulligans. Smoke units .690x (solo play .561x, 2HG .582x, d3 1.150x); documented cost/quality trade retained. Learned model DISABLED; no trust depth. All25cases now measured on source25e8bfb96a4b328d3ea800ba13ae843796f99181, superseding the previous CMC deeper-tier source limit. See docs/design/cmc-burn-valueleaf-adoption-20261215-codex.md.
 # accepted-with-regressions (smoke, 2026-12-20): batch 5 (overrun cut K=25 + float counted once): searched 0 slower; d0 3 slower/9 faster, net better
 # accepted-with-regressions (regression, 2026-12-20): batch 5 (overrun cut K=25 + float counted once): searched 1 slower (niv d5 s2002 gi80 7->8, identical draws, recovers T7 at b100 = churn) / 3 faster; d0 7 slower/15 faster (edf gi58 d0 7->8 checked)
+# accepted-with-regressions (smoke, 2026-12-22): Firebreathing final-source priority legality fix: d3 gi42 and d5 gi61 one-turn budget churn recovered at 4x/16x; searched net faster.
 # Key: <deck>_<mode>_d<depth>_s<seed> = <avg>[/<play_digest>]   (avg = mean turn-to-win, unwon = max_turns+1)
 # Modes: smoke (<15m), regression (<45m), overnight (full sweep; host-dependent); seeds disjoint.
 
@@ -188,6 +189,9 @@ kittyv3_smoke_d5_s1001=3.8080/f3775143b034aab7
 dragons_smoke_d0_s1001=5.8630/c2b82ac0d1fd282f
 dragons_smoke_d3_s1001=5.6400/bdd80c62d1973d2d
 dragons_smoke_d5_s1001=5.6123/edcce14ba52d1c1f
+firebreathing_smoke_d0_s1001=7.3030/4476d3460ea9a6a5
+firebreathing_smoke_d3_s1001=6.4667/49519e6e7a0b53ec
+firebreathing_smoke_d5_s1001=6.4800/6716f35bd1a75f21
 breaching_smoke_d0_s1001=4.8460/bed1769d27e250a0
 breaching_smoke_d3_s1001=3.0800/b97862b3c0d152c4
 breaching_smoke_d5_s1001=3.0971/e8bb48b60d28c408
@@ -227,6 +231,7 @@ mirrorwing2hg_smoke_d5_s1001=4.6000/f1b79d9c69a6e599
 stompy2hg_smoke_d5_s1001=4.2200/e8d8cd84a3d6ffe1
 kittyv32hg_smoke_d5_s1001=4.3200/51c4bcb55068f9c2
 dragons2hg_smoke_d5_s1001=6.1800/7c437fe230d7407f
+firebreathing2hg_smoke_d5_s1001=6.8400/19114b5e38356830
 breaching2hg_smoke_d5_s1001=3.0800/906bf36e0d298f8c
 critter2hg_smoke_d5_s1001=4.6200/45f4ff86597348b9
 lhc2hg_smoke_d5_s1001=4.9600/b568f633f597d402
@@ -661,6 +666,10 @@ dragons_regression_d0_s2002=5.8430/04704555708abe4f
 dragons_regression_d3_s2002=5.4900/0b662cd3a56d357c
 dragons_regression_d5_s2002=5.5380/0aa3de57e09f9009
 dragons_regression_d5_s3003=5.5080/da9db9f6852fce1f
+firebreathing_regression_d0_s2002=7.3380/b50ff92f80b59787
+firebreathing_regression_d3_s2002=6.4900/22ece724a994478a
+firebreathing_regression_d5_s2002=6.4000/a0aa75fc61927b86
+firebreathing_regression_d5_s3003=6.3533/436ca681a8b5fa0e
 breaching_regression_d0_s2002=4.8260/adffb5e208892762
 breaching_regression_d3_s2002=3.1200/07e86f6d3f74b5c1
 breaching_regression_d5_s2002=3.1020/85276627969f9b7c
@@ -695,6 +704,7 @@ whiteknights2hg_regression_d5_s2002=4.5400/b497197b7d3176cb
 fivecolour2hg_regression_d5_s2002=5.2533/ca5e17931ea4a5ff
 fluctuator2hg_regression_d5_s2002=3.5100/b1a2b10306370517
 angels2hg_regression_d5_s2002=5.1400/56adbb4ab4e2bf70
+firebreathing2hg_regression_d5_s2002=7.2000/1cde9f576b21de3b
 pd2hg_regression_d5_s2002=5.6667/dc4a0871672beb1f
 fluctuator_regression_d0_s2002=5.0420/4b45191621b429ba
 fluctuator_regression_d3_s2002=3.6600/3a78352d83ce984e

@@ -1,0 +1,991 @@
+# Firebreathing deck analysis ledger
+
+- Objective: analyze `decks/Firebreathing/Firebreathing.cod` through coverage, card implementation, baseline profile, and verification convergence.
+- Owner: root Codex agent; same-type read-only standby `/root/firebreathing_backup2` has repository, goal, timer, and collaboration access and last acknowledged at 18:49 UTC. Its session-only timer and agent have no verified survival across another extension-host crash, so autonomous recovery after that failure remains unguaranteed. Owner continues in the active turn.
+- Stage: Stage 4 seeded scorer and profile complete. Final-source smoke and regression GT are accepted; post-accept log consistency is 1,840/1,840. The binding same-run pooled 3× cost gate passed at **1.85× Hinata** after Firebreathing-specific Snow Mountain upkeep source canonicalization; the 50-game pruning off/on A/B cut cost 49.9% with zero slower games. All 68 changed regression games were reconciled against their per-game GT; the nine searched slowdowns recover at 4×/16× budget. Final-source 40-seed viewer audit passed, including targeted Akroma and legend choice. Fifteen Codex-play games have no unresolved legality flag. The filtered overnight tier finished the unit build and is running its 16-job/11,000-game batch. Full Stage 5 verifier and final push remain open.
+- Deck: 60 cards; main list includes Inferno Titan, Braid of Fire, Extraplanar Lens, Wayfarer's Bauble, Akroma, Lightning Bolt, Skyship Stalker, Comet Storm, Inferno of the Star Mounts, Pyroclasm, Myriad Landscape, Temur Battle Rage, Snow-Covered Mountain, Moltensteel Dragon.
+- Completed evidence: deck file found; repository and analyze-deck instructions read; `nproc` = 12; initial worktree has pre-existing `.vscode/settings.json` modification and untracked `decks/Firebreathing/` (user deck). Stage 1 coverage exited 1 with five missing cards: Braid of Fire, Akroma Angel of Fury, Skyship Stalker, Comet Storm, Moltensteel Dragon. No fetch hold or sideboard. Live Scryfall Oracle, cost, type, and keywords fetched for all five (2026-12-22 UTC). Two research agents were attempted and both reported no repository or external tools; owner does the research. Akroma and Skyship Stalker entries added to `cards.json`; JSON syntax check passed. Akroma uses existing morph/firebreathing; Skyship uses existing self-haste/firebreathing and discloses inert first-strike activation.
+- Completed implementation since previous update: all five card entries added. `cumulative_upkeep_add_red` wired into CardParams/JSON load and a shared upkeep function, called by real executor and rollout before the existing searched upkeep response window. Deck stamp opts Braid decks into that response model; the window opens while Braid is on the board. Moltensteel Dragon's life-paid pump added to the shared combat converter: affordable nonlethal damage persists, so the policy spends life for maximal damage up to exact lethal. Coverage-only exits 0 with no missing cards, though it reports `full` even for explicit PARTIAL notes.
+- Open mechanics: Comet Storm multikicker, target choice, Braid upkeep cast, Akroma face-up activation, and duplicate-Inferno legendary choice were exercised in the real viewer protocol. The human Comet target is collected at resolution, a timing limitation disclosed in Stage 6. Skyship’s first-strike activation is inert in goldfish and omitted from the viewer with a bracket note. Final-source verifier and remaining suite tiers are pending.
+- Long processes: filtered overnight tier session10648, shell747909/harness747910/batch762464, completion waiter cell1857. Owner 30-minute timer cell5 and separate two-hour overnight timer cell6 remain active. Paused optional shed census 608923-608933, seeded scorer 617823, and shed A/B 618778 remain suspended. Neither timer nor standby has verified survival across a fresh extension-host crash.
+- Next action: complete and audit the filtered overnight tier, classify any searched slowdowns, then accept overnight GT. Run the remaining tie-break check and full Stage 5 verifier; inspect the final disclosure and task-only diff; commit, join the push queue, validate under hold, and land. Preserve `.vscode/settings.json` as another actor’s change.
+- Other-agent files: `.vscode/settings.json` belongs to another actor; do not edit. The untracked deck file belongs to the user; preserve it.
+
+## 2026-12-22 10:18 UTC interruption recovery
+
+- User reported VS Code running while its extension had stopped. The prior build (PID 569795), seeded analyzer (PID 488696, in 40-game discard census), and filtered overnight run (PID 562472) are all absent. Logs end mid-run with no completion marker. The VS Code server log `/home/vscode/.vscode-server/data/logs/20261220T153433/remoteagent.log` records `FATAL ERROR: Reached heap limit Allocation failed - JavaScript heap out of memory` from the extension host at 08:13:13 UTC, with V8 using about 2,047–2,058 MB; that host exited with SIGABRT at 08:13:15. This confirms a Node/V8 heap OOM in the extension host, though the log does not identify a specific extension as the allocator. Container uptime predates the work and `/sys/fs/cgroup/memory.events` reports `oom 0` and `oom_kill 0` because this was not a kernel/cgroup OOM kill. A separate `dmesg -T` Node SIGABRT at 08:00:39 UTC does not establish the 08:13 failure's cause. The simulation logs continued until about 08:13 UTC, then stopped without results.
+- The completed 1,000-game scorer produced the profile; the completed 400-game discard evidence and accepted smoke/regression evidence remain on disk. The 40-game census and overnight batch have no completed result and must be rerun. The old build binary is dated 03:55 UTC, before the priority-menu repair.
+- Goal remains active. The standby was recontacted but lacks repository, timer, and collaboration access. Owner timer cell 5 and two-hour timer cell 6 were verified running; neither survives a finalized conversation. A resumed staged build runs under shell PID 594397 / session 26019 with renewed completion waiter cell 53. Next action: finish build, test exact priority reproduction and unit object, then resume the interrupted analysis gates under the new binary.
+- `.vscode/settings.json` remains another actor's edit; keep it out of the task changes.
+
+## 2026-12-22 10:28 UTC resumed verification
+
+- Rebuilt optimized Release from final priority-filter source with `MTG_BUILD_STAGED=1 MTG_BUILD_JOBS=4 ./build.sh`; exit 0 at 10:26 UTC. Current `build/Release/mtg` and `mtg-analyze` timestamps are 10:26 UTC. JSON parse and offline `audit_card_fields.py` exit 0, as do working/index diff whitespace checks.
+- Exact Codex-play seed 60005 reaches T4 upkeep with Temur Battle Rage available against a face-down Akroma on the battlefield, while an Inferno of the Star Mounts remains in hand and is **not** offered as a Rage target. Seed 60004 after Myriad upkeep and with Inferno Titan still in hand has no illegal Rage option. These replay the two observed illegal-menu states on the fixed binary.
+- `MTG_BUILD_JOBS=4 ./build.sh release -- --target mtg-test` started as PID 596219 / session 1555, waiter cell 62, to compile and execute the focused priority unit test. Its 425-object target is still building. Do not treat the new unit test as passed until the executable runs.
+- Codex-play seed 60007 (final binary) kept the opening hand, cast Bauble T1, cracked it T2, Lens plus Bolt T3, hasty Inferno of the Star Mounts plus Temur Battle Rage T4, and Bolt to face T5 for a legal win. Choice stream `1,1,-1,-1,3,0,-1,-1,0,0,0,-1,-1,3,0,-1,-1,5,0`. Autonomous d5/b20 won T6: it cast Bolt T1, Bauble T2, Lens T3, Braid plus Bauble crack T4, Star T5, Rage T6. This is a one-turn AI-misplay candidate; d5/b200 recheck is running (session 68449). Do not mark an engine bug or heuristic miss until budget recovery is checked.
+- Seed 60007 d5/b200 also won T6; a higher b2000 one-game recheck is running, session 27920. This provider has no custom narrowing, so the candidate currently points to search valuation or budget rather than a provider filter. No legality problem observed in the manual T5 line.
+- Seed 60008 final binary: kept three-land Braid/Star hand, played Braid T2, Skyship Stalker T5 with haste, Moltensteel Dragon T6 paying two life, then pumped it seven times T7 (five red mana plus four life) to make the opponent's 14 life exactly zero while retaining 14 player life. Legal win T7; autonomous d5/b200 also T7. Choice stream `1,0,-1,-1,1,-1,-1,0,6,-1,-1,0,9,-1,-1,0,0,0,-1,-1,0,7,-1,-1,0,-1`, side channel `--firebreathe 7:7`.
+- Seed 60009 final binary: Bauble T1–2, face-down Akroma T3, hasty Stalker T4, hasty Inferno of the Star Mounts T5, attack T6 for legal win; choice stream `1,0,-1,-1,1,0,-1,-1,1,-1,-1,1,0,-1,-1,0,-1,-1,-1`, side channel `--firebreathe 6:0`. Autonomous b200 comparison running.
+- Seed 60010 final binary: mulliganed twice from threat-light hands, bottomed Myriad and one Mountain, played Bolt T1, Stalker T5, attacked with full four red pumps T6–7, and Comet Storm X=3 face T8 for legal win. Choice stream `0,0,1,0,0,0,0,-1,-1,0,-1,-1,2,-1,-1,-1,-1,0,-1,-1,-1,-1,-1,-1,0,0`, side channel `--firebreathe 6:4,7:4`. Autonomous b200 comparison running. No state or legality flag in seeds 60007–60010.
+
+## 2026-12-22 01:13 UTC update
+
+- Comet Storm's synthesized K faces now set `x_damage_max_targets=K+1`; its multikicker action chooses X, pays X plus K, requires K distinct extra targets, and carries `crackle_targets=K` for both resolvers. The viewer auditor maps Braid's upkeep priority and Comet's extra targets; static `--no-sweep` exits 0. `tools/play/DECISIONS.md` records both choices.
+- Current staged build: `MTG_BUILD_STAGED=1 MTG_BUILD_JOBS=4 ./build.sh`, shell PID 464000, session 98994. PID completion waiter is yielded cell ID 116. Earlier PID 463373 / session 42877 was interrupted while Stage 2 changed.
+- Next action: complete build; runtime check Braid's upkeep cast and Moltensteel's life-paid lethal; cost/field audits; provider; baseline; verification gates. Comet's target menu should be checked for self-lethal extra-target availability. The previous status lines above are superseded by this update.
+
+## 2026-12-22 01:18 UTC update
+
+- Found a load-bearing Braid interaction: its upkeep mana can pay Akroma's morph cost before the draw; a main-phase-only face-up window would understate this deck. Added face-up special actions to the existing upkeep response menu, paying `FaceUpCost` and turning the permanent face up in the same real/rollout path. Viewer shows the activation through `upkeep_priority`. Updated Akroma's card note and `tools/play/DECISIONS.md`.
+- The staged build PID 464000 / session 98994 remains active. Scryfall cost audit `python3 scripts/audit_card_costs.py` PID 464243 / session 32606 is active; PID waiter cell ID 123. Offline card-field audit finds the five new cards absent from the committed Scryfall snapshot, as expected; refresh with `python3 scripts/audit_card_fields.py --update` after the cost audit ends to avoid concurrent Scryfall requests.
+- Next action: finish build and cost audit, refresh field snapshot, route own provider, then focused game probes and baseline/verification. The 01:13 status remains historical; this is the latest handoff.
+
+## 2026-12-22 01:20 UTC update
+
+- Added `FirebreathingProvider : DeckProvider` with an explicit NotAssessed certificate. Its signature is Braid's cumulative red upkeep or the pair Comet Storm's per-kick targets and a Phyrexian firebreather. This routes above Dragons; the previous accidental Dragons route carried another deck's authored cast order, cleanup discard policy, and disabled breakpoint-chain slot. Provider audit and play comparison are pending.
+- Build PID 464000 / session 98994 remains active; cost audit PID 464243 / session 32606 remains active. The new provider header was added while TurnSolver's compilation was in progress, but adds only a separate class declaration and changes no existing layout or method. Rebuild/relink and confirm all dependent objects are current after compile.
+
+## 2026-12-22 01:23 UTC update
+
+- Mandatory live cost audit completed: `python3 scripts/audit_card_costs.py` exit 0; 861 costed cards actually compared against Scryfall, all matched.
+- `python3 scripts/audit_card_fields.py --update` started, PID 465755, session 67431, 1,086 Scryfall cards. Completion waiter yielded cell ID 191. It will update `src/cards/data/scryfall_reference.json`; run offline `audit_card_fields.py` and inspect hard diffs afterward.
+- Build PID 464000 / session 98994 is still compiling DecisionProviders.cpp. Next: finish build, run provider audit, focused games, analyzer and verification.
+
+## 2026-12-22 01:24 UTC update
+
+- Full card-field refresh was interrupted after a slow Scryfall response, before writing a snapshot. Used the auditor's `--cards` option with a five-card subset (`build/scratch/firebreathing/new_cards.json`) and `--update`: exit 0, snapshot now has 1,080 entries including all five new cards. Offline `python3 scripts/audit_card_fields.py` exit 0: all hard fields match; Oracle prose differs only because bracket notes are appended, an advisory diff.
+- Live cost audit remains a clean 861/861 match. Build PID 464000 / session 98994 remains active. Next: provider audit and focused gameplay once it links.
+
+## 2026-12-22 01:36 UTC update
+
+- Staged build PID 464000 / session 98994 has compiled 25/29 targets without errors; the large `TurnSolver.cpp` compile remains active. RAM is stable with four build jobs.
+- `python3 scripts/provider_audit.py --check` exits 0, but reports Firebreathing as NOT AUDITED because the baseline profile does not yet exist; rerun after Stage 4. The deck-specific provider is present in source, but routing has not been runtime-verified.
+- Source review confirms the upkeep response menu collects instant spell actions through `CollectPrioritySpellActions` and face-up special actions through `UpkeepActivationOptions`; both still need runtime checks. Comet's kicked face synthesizes a K+1 target ceiling and the executor's target chooser takes that ceiling; legality and cost need runtime checks. Moltensteel's current life-pump fold spends life only for immediate lethal, a possible win-clock heuristic limitation requiring review in verification.
+
+## 2026-12-22 01:39 UTC update
+
+- Staged Release build completed exit 0. First runtime load found unsupported keyword enum labels (`Protection`, `Morph`, `Multikicker`, `Cumulative upkeep`) in the new JSON; removed only those labels while leaving Oracle prose and implementation params. A one-game d0 run now loads 60 cards and completes (seed 123, average win turn 8). Coverage-only exits 0 with no missing cards.
+- Baseline analyzer `python3 scripts/analyze_deck.py decks/Firebreathing/Firebreathing.cod --no-rebuild` started under shell PID 467973 / `mtg-analyze` PID 467978, session 86699. It chose the current Release binary because the PGO build is stale. Completion waiter yielded cell ID 269; 30-minute owner timer cell ID 7 and separate 2-hour timer cell ID 46 remain in the active turn.
+- Next action: inspect analyzer result/profile; rerun provider audit; run targeted mechanics and viewer checks, suite gate, and Stage 5 verification. No result is valid until those gates converge.
+
+## 2026-12-22 01:45 UTC update
+
+- Interrupted the baseline analyzer at ~120/1000 card-score games (exit 130, PID 467973) after a real viewer protocol probe exposed Comet Storm's K>0 casts missing. Root cause: the generic X branch in `CollectActions` unconditionally `continue`s before the generic multikicker fan. Added a combined X/kicker fan inside that branch, with each K requiring K distinct legal extra targets and carrying K+1 target ceiling at resolution. Removed its unreachable special case in the generic multikicker block.
+- The same probe found Braid's first upkeep R1 and later R3 correctly appear in the `upkeep_priority` frame, and Comet is offered with X choices. It also exposed unaffordable X values in that priority menu because main-phase candidate generation credits an unplayed land; `GameEngine::UpkeepSpellOptions` now filters Comet actions against mana available in upkeep. Kicked and filtered menus need a rebuilt runtime repro.
+- New staged build `MTG_BUILD_STAGED=1 MTG_BUILD_JOBS=4 ./build.sh` PID 469240, session 34531, completion waiter cell ID 321. Profile generation must restart after the build. The 01:39 analyzer status is historical and superseded.
+
+## 2026-12-22 01:55 UTC update
+
+- Rebuild PID 469240 completed exit 0. Real `--claude-play` seed 20005 protocol: Braid age 3 creates `R:3` in upkeep, and Comet Storm choices now include K=0/1/2 with X sized by the available Lens-enhanced mana. K1 X2 announces successfully and waits on stack. X7 is legal in this fixture: three Snow-Covered Mountains each produce 2R through Extraplanar Lens plus Braid's R3, for 9 total, exactly {7}{R}{R}; the upkeep mana filter was correct.
+- The protocol also revealed a HARD viewer miss: passing priority resolved K1 Comet without a target decision, auto-damaging the opponent and an extra target. Added a Comet-specific human target chooser to the executor's direct-damage resolution, requiring K+1 distinct legal targets and using the shared target application helper. This choice is at resolution (the viewer protocol's existing target site), so cast-time target locking remains an implementation limitation to review.
+- New staged Release build PID 471060, session 86058, completion waiter cell ID 374. Next: rerun the exact protocol and verify `target` appears and changes damage allocation; then restart baseline analyzer. Field audit now exits 0 after allowlisting Akroma's unrepresented protection keyword (`scryfall_divergences.json`).
+
+## 2026-12-22 01:57 UTC update
+
+- Rebuild PID 471060 completed exit 0. Exact `--claude-play` seed 20005 scripted choices `[1,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,9,0]` now yield a `target` frame for `Comet Storm (Kicked x1)`, `min_targets=max_targets=2`, legal opponent/own Inferno/self choices. Replaying target option 0 leaves me 20 / opponent 12; option 1 leaves 18/12; option 2 leaves 18/14. The card resolves and reaches graveyard in all cases, proving target allocation changes both sides correctly.
+- Restarted baseline `python3 scripts/analyze_deck.py decks/Firebreathing/Firebreathing.cod --no-rebuild`, PID 471417, session 97022, completion waiter cell ID 382. It is computing 1000 card-score games at depth 5. Next: profile result, provider routing, suite cost gate, then Stage 5 verification. The previous interrupted analyzer is not a result.
+
+## 2026-12-22 02:00 UTC update
+
+- Targeted Akroma protocol seed 40005: kept an opening hand with Braid + Akroma, cast Braid on T2, cast Akroma face down on T3. The upkeep priority menu offered an Akroma face-up activation on T5 with Braid age 3 / R3; selecting it produced face-up `Akroma, Angel of Fury` and exhausted the float as the morph cost was paid. This confirms the Braid→morph path and viewer option in the real executor.
+- Baseline analyzer PID 471417 remains in its card-score pass (50/1000 reported). No profile exists yet.
+- A 150-game d0 log probe (seeds 30000–30149, average win turn 7.4933, six unwon by turn 12) exercised Moltensteel's life-paid combat: seed 30146 cast it for `{4}` plus 4 life on T4, then paid 12 life on T5's combat to make the 15-damage attack lethal. This checks the shared life-payment path in a realized game; its exact-lethal-only policy remains an encoded heuristic for Stage 6 disclosure.
+- The main-phase viewer path also reaches kicked Comet: seed 20005 T5 offered plan index 15 `Comet Storm (X=5) (kicked x1)`; selecting it emitted a `target` frame with exactly two required targets. This complements the upkeep executor repro above.
+
+## 2026-12-22 02:16 UTC update
+
+- Baseline analyzer PID 471417 / session 97022 remains active at 350/1000 card-score games; some unbudgeted depth-5 games exceed several minutes individually, but progress is steady and memory is stable. No profile is written yet. Completion waiter cell ID 382 is active. Owner status timer cell ID 7 and separate two-hour timer cell ID 46 were rechecked and remain running in this conversation.
+- Next action on analyzer completion: inspect JSON and profile; run provider audit and dynamic viewer sweep; provision all-three-tier suite rows, measure the shared Hinata cost gate, then run/accept each tier if eligible. Stage 5 mismatch, multi-depth, tie-break, and external-play checks remain outstanding. Worktree `.vscode/settings.json` belongs to another actor; preserve it.
+
+## 2026-12-22 02:25 UTC update
+
+- Baseline analyzer PID 471417 / session 97022 reached 500/1000 card-score games. No errors or memory pressure; several unbudgeted depth-5 tail games are long. The owner status timer cell ID 7 was rechecked as running; the completion waiter cell ID 382 remains active.
+- `tools/play/DECISIONS.md` Firebreathing entries were moved into the registry table after a formatting review. No engine source changed after the current analyzer began.
+
+## 2026-12-22 02:33 UTC update
+
+- Baseline analyzer PID 471417 / session 97022 reached 650/1000 card-score games, ~36 minutes elapsed, still on all 12 available simulation cores. Long tail games are completing and memory remains stable. Completion waiter cell ID 382 and status timers cell IDs 7/46 remain active; the standby Codex agent still lacks tools, so no autonomous takeover guarantee exists after this turn.
+- No source or deck-data edits occurred during this baseline run. Remaining sequence is unchanged: profile result, provider and viewer checks, suite cost and three tier adoption if eligible, then Stage 5 convergence.
+- Cached `python3 scripts/suite_gate.py --report` lists pinned Hinata reference at 4,842.743 ms/game and a 3x budget of 14,528.230 ms/game. This is context only; Firebreathing's actual verdict requires the prescribed same-batch `--cost` run after adding provisional suite cases.
+
+## 2026-12-22 02:46 UTC update
+
+- Baseline analyzer PID 471417 / session 97022 reached 850/1000 card-score games. It is still healthy; no profile output yet. Current Release build is used because the existing PGO stamp predates these source changes. No engine source or deck data has changed during this run.
+- Static viewer manifest maps decisions to Lightning Bolt (target), Inferno of the Star Mounts (legend keep), Myriad Landscape (tutor ETB), Extraplanar Lens (flicker/imprint), Wayfarer's Bauble (tutor ETB), Akroma (face up and legend keep), Comet Storm (target), and Braid (upkeep priority). Dynamic sweep and targeted tail remain for Stage 5h after profile generation.
+
+## 2026-12-22 02:58 UTC update
+
+- First baseline analyzer reached 1000/1000 card-score games and wrote `decks/Firebreathing/Firebreathing.profile.json` (13 scored cards, static keep with min 1/max 5 lands, no hand-score gate). It then entered a 400-game single-thread discard analysis. **This profile is invalid**: the mandatory provider audit found Firebreathing routed to `StorageLandsProvider`, because `x_damage_max_targets` on Comet Storm sets its broad signature and that return preceded the Firebreathing return. The audit output reported shared provider `StorageLands <- Firebreathing, Storage Lands`. The apparent card scores (e.g. Moltensteel +1.30, Pyroclasm -0.50) must not be interpreted or reported as valid.
+- Interrupted the analyzer at discard analysis (exit 130) and moved Firebreathing's more specific return before StorageLands. New staged Release build `MTG_BUILD_STAGED=1 MTG_BUILD_JOBS=4 ./build.sh`, shell PID 480087, session 76244, completion waiter cell ID 555. Next: finish build, run `python3 scripts/provider_audit.py --check` with direct exit-code capture, then rerun the full baseline analyzer and remaining gates. The previous profile file will be overwritten and must not be used meanwhile.
+
+## 2026-12-22 03:04 UTC update
+
+- Corrected provider-route build PID 480087 completed exit 0. `python3 scripts/provider_audit.py --check` now reports `Firebreathing → Firebreathing`, `cert=NotAssessed`; its global exit remains 1 solely for existing provider-policy red flags in Landfall (Genesis Wave) and Selesnya Lifegain (Nykthos Paragon, Genesis Wave). It reports no Firebreathing routing or policy fault. Keep those unrelated findings visible, but do not alter other decks as part of this analysis.
+- Replacement baseline `python3 scripts/analyze_deck.py decks/Firebreathing/Firebreathing.cod --no-rebuild` started, shell PID 481080, session 2022, completion waiter cell ID 573. It is again scoring 1000 games at depth 5, now under the correct Firebreathing provider. Previous profile remains INVALID until this run overwrites it; do not use it for cost or viewer checks.
+
+## 2026-12-22 03:06 UTC update
+
+- Added **provisional** Firebreathing mappings and rows to `test/regression_cases.sh` in all three tiers, plus 2HG variants because kicked Comet Storm can damage both opposing heads. Overnight uses the no-keep-table entry shape (four d0 ×2000, four d3 ×400 b10, four d5 ×300 b20). Smoke/regression counts are modest entry samples pending the measured suite cost gate. `bash -n test/regression_cases.sh` and `python3 scripts/suite_gate.py --require decks/Firebreathing` exit 0; `git diff --check` exit 0. **No tier GT exists yet and no suite result is accepted.** If the same-batch 3x Hinata cost gate fails, remove all Firebreathing rows until optimized into range (all tiers or none).
+- Replacement analyzer PID 481080 / session 2022 remains active. Next: on completion, replace invalid profile, measure `suite_gate.py --cost` on the new profile, then run/accept all tiers only if eligible.
+
+## 2026-12-22 03:24 UTC update
+
+- Correct-provider replacement analyzer PID 481080 / `mtg-analyze` PID 481085 reached 300/1000 card-score games, with full 12-core CPU use and stable memory. It remains the only large run. The first profile on disk is still INVALID until overwritten by this run.
+- Completion waiter cell ID 573, owner status timer cell ID 7, and two-hour status timer cell ID 46 were all verified running in the active conversation. Standby takeover remains unavailable because the standby agent reported no repository or timer tools.
+- Next action remains analyzer completion, new-profile validation, viewer sweep, same-batch suite cost gate, then full Stage 5 convergence.
+
+## 2026-12-22 03:34 UTC update
+
+- Correct-provider analyzer PID 481080 reached 450/1000 card-score games. It remains active with progress despite several multi-minute depth-5 seeds. No source or deck-data changes occurred during the run. The old profile remains invalid and is excluded from all measurements.
+- Handoff ledger was added to Git's index (`A  docs/design/analysis-Firebreathing.md`) so it is a git-tracked artifact. Subsequent updates remain in the worktree until next index refresh.
+
+## 2026-12-22 03:37 UTC update
+
+- Correct-provider analyzer PID 481080 reached 500/1000 card-score games. Completion waiter cell ID 573 and both owner/two-hour status timer cells 7/46 were rechecked and remain running in the active conversation. The invalid prior profile has not yet been overwritten.
+
+## 2026-12-22 03:39 UTC update
+
+- Found the Moltensteel Dragon exact-lethal-only life-pump policy was unsound: a nonlethal pumped attack permanently lowers opponent life and can produce an earlier win. Interrupted analyzer PID 481080 at ~500 games (exit 130; no new profile). Changed shared `ApplyFirebreathing` to spend affordable life on the attacking Phyrexian firebreather with the highest damage gain, stopping at exact lethal when reachable; this retains human count control and executor/rollout lockstep. Corrected its `cards.json` note. `git diff --check` and JSON parse exit 0.
+- This policy is an encoded heuristic, not a full search over life-payment counts. Rebuild and a nonlethal runtime repro are required before another profile run. All existing profile data is still invalid.
+- Staged rebuild `MTG_BUILD_STAGED=1 MTG_BUILD_JOBS=4 ./build.sh` started as shell PID 486027 / session 85298; its completion waiter is yielded cell ID 665 and was verified running. It began recompiling the heavy Release objects from the shared combat header. Next: inspect build exit, run focused Moltensteel nonlethal sample, then restart correct-provider analyzer.
+
+## 2026-12-22 03:57 UTC update
+
+- Staged Release build PID 486027 completed exit 0. On deterministic seed 30069, d0 `--ignore-play-profile` now pays 14 life for seven nonlethal Moltensteel activations in turn-6 combat: player life 16→2, attack damage 4→11, opponent life 16→9. The same prior game without this policy attacked for 4 and left opponent at 16. A 150-game d0 smoke run with `--ignore-play-profile` completed exit 0; that sample is not a win-rate result because it deliberately ignores the invalid profile.
+- Full correct-provider analyzer restarted with explicit reproducible seed 20261222: shell PID 488696 / session 59950, `mtg-analyze` PID 488704, completion waiter cell ID 708. Previous profile remains INVALID until overwritten. Next: inspect profile and run required gates.
+- Static `audit_viewer_decisions.py --no-sweep` exits 0. It expects `face_up`, `flicker`, `legend_keep`, `target`, `tutor_etb`, and `upkeep_priority`; advisory Oracle matches are the existing Inferno Titan divided-damage face collapse, Inferno of the Star Mounts threshold face target, and Temur Battle Rage's main-phase target variant. Full runtime sweep remains pending.
+- Found `Pyroclasm`'s existing bracket note names Giant-deck creatures and incorrectly claims one copy kills none of *that* deck's creatures; it is stale prose for Firebreathing (a face-down Akroma is 2/2). Correct the note after the current analyzer, without changing the symmetric-damage implementation.
+- `Pyroclasm` also claims this deck has two copies, but Firebreathing has four; `Inferno of the Star Mounts`' note says three copies, while this list has four. These are prose-only inherited notes to make deck-neutral after the analyzer. Do not change mechanics or interrupt the current scoring run for them.
+- `python3 scripts/verify_deck.py decks/Firebreathing/Firebreathing.cod --no-network --no-sweep --json` exited 1 as expected for unfinished gates. PASS: coverage (14 full), card fields, static viewer, viewer wiring (six types), suite key, provider policy. FAIL: regression tiers have rows but no accepted GT in smoke/regression/overnight. SKIP: live cost network audit (previously run separately 861/861), viewer/mismatch/play invariants runtime sweep, and Codex-play sweep. The provider-policy probe ran one depth-1 game with `ignore_play_profile=true`, so it did not rely on the invalid profile. Do not treat this static pass as final verification.
+- Confirmed in `AnalyzerEngine::OptimizeMulligan` that the C++ scorer constructs a fresh `MulliganProfile profile` for its 1000 card-score games and does not load the stale sibling profile. The invalid on-disk profile cannot contaminate the current scoring run; it must still be replaced before runner, viewer, or suite evaluation.
+
+## 2026-12-22 04:10 UTC update
+
+- Seeded correct-provider/corrected-Moltensteel analyzer PID 488696 reached 200/1000 card-score games, ~13 minutes after launch, with steady 12-core progress. No gameplay source or card-data edits have occurred during the run. The old profile file remains invalid until this run overwrites it.
+- On completion: inspect the profile write and analyze-deck result; correct only stale inherited bracket-note prose (Pyroclasm and Inferno of the Star Mounts); rerun offline field/static checks; then dynamic viewer, suite cost, and Stage 5 verification.
+
+## 2026-12-22 04:18 UTC update
+
+- Seeded analyzer PID 488696 reached 300/1000 card-score games. Completion waiter cell ID 708 and status timer cells 7/46 were verified still running. No errors, memory pressure, or source changes during this scoring pass. All profile-based measurement is still pending because the existing profile is invalid.
+
+## 2026-12-22 04:23 UTC update
+
+- Seeded analyzer PID 488696 reached 400/1000 card-score games. Static and code review found no new gameplay change requiring another restart. It remains the only large run; old profile is still invalid pending overwrite.
+
+## 2026-12-22 04:29 UTC update
+
+- Seeded analyzer PID 488696 reached 500/1000 card-score games. It remains healthy and is still the only large simulation. No profile replacement yet. The next steps and invalid-profile guard are unchanged.
+
+## 2026-12-22 04:35 UTC update
+
+- Seeded analyzer PID 488696 reached 600/1000 card-score games, approximately 38 minutes after launch. It remains on all 12 simulation cores with stable memory and no new error. The invalid prior profile is still present until the C++ scorer writes the replacement.
+
+## 2026-12-22 04:41 UTC update
+
+- Seeded analyzer PID 488696 reached 700/1000 card-score games. No source edits or additional large runs since launch. The profile remains invalid until the pending C++ write; then inspect result and proceed to viewer/suite gates.
+
+## 2026-12-22 04:46 UTC update
+
+- Seeded analyzer PID 488696 reached 800/1000 card-score games. Completion waiter cell ID 708 and owner/two-hour status timers 7/46 remain active; no error. Remaining post-scoring work is cost/discard diagnostics and Stage 5 gates.
+
+## 2026-12-22 04:52 UTC update
+
+- Seeded analyzer PID 488696 reached 900/1000 card-score games. No errors or input changes. The prior profile is still invalid; use the current run's write and final exit as the provenance check before suite/viewer evaluation.
+
+## 2026-12-22 05:02 UTC update
+
+- Seeded scorer completed 1000/1000 games and wrote `decks/Firebreathing/Firebreathing.profile.json` at 04:59:20 UTC (1,226 bytes), then entered the single-thread discard evidence run. This is the first profile produced by the corrected `FirebreathingProvider` and corrected Moltensteel policy; prior invalid scores were overwritten. It has 13 scored nonland cards, `hand_score_threshold=-1e18` (no gate), a static 1–5-land window, `stop_at=4`, `curve_check=two_drop`, and no required pieces. Scores are observational opening-hand associations, not causal card effects; first-copy Moltensteel +0.968, Skyship +0.300, Braid -0.306, Pyroclasm -0.370, Lens -0.484 in this sample. Do not treat them as cut/add verdicts.
+- Analyzer cost diagnostic reported `NO_COST_INTERACTIONS`, so no same-turn cost-handling A/B was needed. Discard evidence runs 400 d3 games single-thread under PID 497169; the parent analyzer PID 488696 remains active and its completion waiter cell ID 708 is running.
+- Corrected inherited `cards.json` prose after scoring: Pyroclasm note now describes symmetric damage and morph vulnerability without Giant-deck claims; Inferno of the Star Mounts note no longer states the wrong copy count. No parameters, printed costs, or gameplay mechanics changed. JSON parse, `git diff --check`, and offline field audit exit 0.
+- Pooled suite cost gate started while discard evidence uses one core: `python3 scripts/suite_gate.py --cost decks/Firebreathing`, PID 497524 / session 84759, waiter cell ID 853. It invokes a single filtered regression run for Firebreathing/Firebreathing2HG and Hinata/Hinata2HG at the same binary/box conditions. Its verdict is pending.
+
+## 2026-12-22 05:04 UTC update
+
+- First pooled cost command PID 497524 was interrupted (exit 130) before any tier measurement because `regression.sh` invoked a 12-job unit-target build on this 10 GB host. Confirmed its child build exited, then restarted the same pooled gate with `MTG_BUILD_JOBS=4`, shell PID 497857 / session 73343 and completion waiter cell ID 861. Verified child `ninja -j 4`; no prior cost verdict or new GT was produced. Analyzer discard evidence PID 497169 continues separately on one core.
+
+## 2026-12-22 05:13 UTC update
+
+- Four-job unit-target build for the pooled cost gate completed; `test/logs/regression/mtg.run --batch test/logs/regression/manifest.json --threads 0` PID 499291 is now running the 12-case pooled batch (Firebreathing/Hinata, normal/2HG, same run). Manifest has Firebreathing regression d0 1000, d3 100 b10, two d5 150 b20, 2HG d5 50 b20, plus Hinata reference rows. No case result or cost verdict yet; no GT accepted. Discard evidence remains single-thread PID 497169.
+- Bounded 40-seed dynamic viewer sweep started in one-slot small-job lane, `bash scripts/box_lane.sh --slots 1 -- python3 scripts/audit_viewer_decisions.py decks/Firebreathing/Firebreathing.cod decks/Firebreathing/Firebreathing.profile.json 50000 40 12`, PID 502470 / session 82020, completion waiter cell ID 901. This uses the new profile and a seed range disjoint from suite cases. Verdict pending.
+
+## 2026-12-22 05:20 UTC update
+
+- Pooled cost batch PID 499291 remains active with 15 threads, roughly 1.1 GB RSS and stable memory; no case has finished yet, so no 3× verdict. Dynamic viewer sweep has progressed through seed 50008/50039 in its one-slot lane. Discard evidence PID 497169 remains active single-thread. All three runs have completion waiters (cells 861, 901, 708 respectively); no GT or heuristic change has been adopted.
+
+## 2026-12-22 05:25 UTC update
+
+- Pooled cost batch PID 499291 remains active at ~15 minutes elapsed, with no completed case in `test/logs/regression/batch.log`; its first Hinata diagnostic rows are unbudgeted and may be long. CPU use is increasing, RSS ~1.7 GB, memory stable. Viewer sweep has reached seed 50015/50039. Discard evidence remains active single-thread. Owner 30-minute and two-hour timers cells 7/46 were rechecked running. Do not infer a cost verdict until same-batch completion.
+
+## 2026-12-22 05:35 UTC update
+
+- Pooled cost batch PID 499291 remains active after ~25 minutes, ~2.0 GB RSS and high CPU, but no case-level result yet. Its Hinata budget-0 diagnostic rows are included by the regression tier though excluded from the cost metric; do not cancel this user-requested run. Viewer sweep has reached seed 50031/50039. Analyzer discard evidence PID 497169 remains active single-thread. No GT accepted or cost verdict reported.
+
+## 2026-12-22 05:44 UTC update
+
+- Dynamic viewer 40-seed sweep completed its broad seed range 50000–50039 and entered the auditor's targeted escalation pass; subprocesses have replayed seeds 50000 and 50001. No final viewer verdict yet. Pooled cost batch PID 499291 remains active ~34 minutes without a completed case in the batch log; RSS ~2 GB and CPU high, consistent with the unbudgeted Hinata diagnostic rows. Analyzer discard evidence remains active. Do not infer a verdict or accept GT yet.
+
+## 2026-12-22 05:56 UTC update
+
+- Pooled cost batch reported its first completed case, `hinata2hg_regression_d5_s2002` (75 games, avg 5.3333); it remains active on the other 11 cases, so no cost ratio yet. Dynamic viewer targeted escalation has reached seed 50016/50039. Discard evidence remains active on one core. No new code or GT changes.
+
+## 2026-12-22 06:03 UTC update
+
+- Pooled batch PID 499291 has completed four Hinata rows: 2HG d5 s2002, d0 s2002, budgeted d3 s2002, budgeted d5 s2002. Firebreathing rows and remaining Hinata rows are still running, so the same-batch 3× verdict remains pending. CPU ~8.5 cores, RSS ~1.8 GB, memory stable.
+- Viewer auditor targeted escalation has reached seed 50028/50039 after its broad 40-seed pass. Analyzer discard evidence has run ~64 minutes on one core and remains active. No GT accepted, no cost or viewer verdict yet.
+
+## 2026-12-22 06:17 UTC update
+
+- Pooled cost batch PID 499291 completed all six Hinata reference rows, including budgeted d3/d5 and both budget-0 diagnostic rows; all Firebreathing rows remain active, so no same-run ratio yet. `mtg.run` is still high CPU with stable memory. The viewer auditor completed one targeted 40-seed escalation and began a second (now seed 50009/50039), so multiple rare decisions require confirmation. Discard evidence remains single-threaded and active. No GT accepted or code changes.
+
+## 2026-12-22 06:24 UTC update
+
+- Cost batch PID 499291 remains active ~74 minutes, all Hinata rows done and Firebreathing rows pending; no candidate timings or 3× verdict. Viewer auditor's second targeted 40-seed pass reached seed 50019. Analyzer discard evidence remains active ~85 minutes single-thread. Owner/two-hour timer cells 7/46 verified running; completion waiters 861/901/708 remain active. No code or GT changes.
+
+## 2026-12-22 06:30 UTC update
+
+- First Firebreathing searched case finished in the pooled cost batch: `firebreathing_regression_d5_s2002`, 150 games, avg turn-to-win 6.6533, `cpu=9,296,362` core-ms (~61,976 core-ms/game). Hinata's d5 s2002 reference has `cpu=6,577,127` over 150 (~43,848 core-ms/game), an approximate 1.41× partial ratio. This is NOT the official gate verdict; remaining candidate searched rows and the pooled metric still matter. Viewer targeted pass reached seed 50027; discard evidence remains active. No GT accepted.
+
+## 2026-12-22 06:32 UTC update
+
+- Began a 25-game depth-3 non-convergence probe on suite seed 2002 with the valid profile, `MTG_FLAG_NONCONV=1`, budget 10 ms, one thread, and `--ignore-play-profile`; shell PID 535835, engine PID 535836, output `logs/firebreathing_nonconv_probe.out`, session 19749, completion waiter cell 1088. This is an early Stage 5 signal, not the full mismatch gate. Cost/analyzer/viewer runs remain active. No GT accepted.
+
+## 2026-12-22 06:34 UTC update
+
+- Pooled cost batch completed Firebreathing d5 seed 3003: 150 games, average win turn 6.5667, `cpu=8,023,798` core-ms (~53,492/game). Along with d5 seed 2002 (~61,976/game), this remains below 3× Hinata's completed d5 reference (~43,848/game), but the official cost gate awaits all searched cells, especially 2HG. Viewer targeted pass reached seed 50034; analyzer discard and nonconv probe remain active. No GT accepted.
+
+## 2026-12-22 06:40 UTC update
+
+- Dynamic viewer sweep completed (session 82020, exit 0): 40 broad games plus two targeted 40-game searches; no hard misses. `face_up` for Akroma was covered in targeted replay. Akroma and Inferno of the Star Mounts still have soft `legend_keep` UNVERIFIED because the deck never reached a board with two differing copies together. The shared legend chooser has explicit unit tests (`test_boars_i5b.cpp`); a deck-specific focused replay remains desirable before 5h is called fully clean. Oracle-text advisories (Inferno Titan divided damage, Inferno Star target, Temur Battle Rage target) are already triaged/disclosed in implementation notes. Cost batch, analyzer discard, and nonconv probe still active. No GT accepted.
+
+## 2026-12-22 06:53 UTC update
+
+- First Stage 5a non-convergence probe finished clean: 25 depth-3 seed-2002 games, budget 10, one thread, valid profile, no `[nonconv]`, average 6.8, exit 0. Full mismatch gate still required.
+- Began focused legend viewer replay for Inferno of the Star Mounts on a temporary 4-copy/56-Snow-Mountain deck (`logs/firebreathing_legend_repros/star.cod`), same profile, 15 seed-search games, shell PID 539661, session 38360, waiter cell 1144, output `logs/firebreathing_legend_repros/star_verify.out`. Temporary files are ignored logs, not changes to the user's deck. Cost batch and discard analysis remain active; no GT accepted.
+
+## 2026-12-22 06:55 UTC update
+
+- Pooled cost batch finished Firebreathing d0 seed 2002 (1000 games, avg 7.3380) and d3 seed 2002 (100 games, avg 6.6200, `cpu=2,587,983` core-ms, ~25,880/game). Remaining candidate 2HG d5 row still controls cost verdict. Hinata's d5 seed3003 finished (150 games, `cpu=13,083,278`, ~87,222/game), the largest reference searched shape observed so far.
+- Compared paired first 100 games in the d3 and d5 seed2002 `.wins` files; three d5 games were slower: gi 15 (8→unwon), 65 (6→7), 92 (8→unwon). The exact net score is corrected in the 07:21 update below; aggregate different-size averages cannot establish monotonicity.
+
+## 2026-12-22 06:56 UTC update
+
+- Pooled 12-job/2908-game cost batch finished, `suite_gate.py --cost decks/Firebreathing` exit 0: candidate worst searched shape Firebreathing 2HG d5 b20 = 223,423.200 ms/game; pooled Hinata reference = 75,617.850 ms/game; ratio 2.95×, PASS against 3×. Firebreathing 2HG case: 50 games, avg 7.5200. Suite membership is authorized by this gate.
+- Ran `python3 test/audit_changed_games.py regression`; 0 changed existing configs, 7 unchanged, 402 stale `.wins` ignored; no searched slowdown/play change. Accepted only Firebreathing/Firebreathing2HG regression keys with `MTG_BUILD_JOBS=4 bash test/regression.sh --regression --accept --deck=firebreathing,firebreathing2hg` (exit 0). Diff of `test/regression_gt.txt`: exactly five new Firebreathing keys and standard header update, no unrelated key or provenance-note changes. `check_gt_logs.py` consistency check in progress. Next: smoke filtered run/inspection/accept, then overnight entry set, then mismatch and play-verification convergence.
+
+## 2026-12-22 06:57 UTC update
+
+- `python3 test/check_gt_logs.py` exit 0: 1836 consistent, 0 stale/missing. Began filtered smoke tier `MTG_BUILD_JOBS=4 bash test/regression.sh --smoke --deck=firebreathing,firebreathing2hg`, shell PID 541475 (driver 541476), session 11971, output `logs/firebreathing_smoke_run.out`, completion waiter cell 1170. Focused star legend replay PID 539661 and analyzer discard PID 497169 still active. No smoke GT accepted yet.
+
+## 2026-12-22 06:59 UTC update
+
+- Focused 15-game Star Mounts legend replay returned `NOT_FORCED`: the card was cast, but no second differing copy was on the battlefield. Keep its `legend_keep` dynamic decision as soft unverified; static viewer wiring and shared legend unit tests cover the generic path. This fixture did not prove the deck-specific prompt.
+- Began a 25-game depth-5 commit-fidelity probe on seed 2002, budget 20, one thread, valid profile, `MTG_FD_ORACLE=1`, shell PID 544241, session 52965, output `logs/firebreathing_fd_probe.out`, waiter cell 1178. Smoke tier and analyzer discard remain active. No smoke GT accepted yet.
+
+## 2026-12-22 07:13 UTC update
+
+- Regression GT win rates from accepted `.wins`: d0 seed2002 772/1000 (77.2%); d3 seed2002 91/100 (91.0%); d5 seed2002 132/150 (88.0%), seed3003 132/150 (88.0%); 2HG d5 seed2002 37/50 (74.0%). The loss-penalized average turns are in the accepted GT. These sample sizes differ; compare paired games for depth claims.
+- Paired first 100 seed2002 games: d3 wins 91, d5 wins 90. Depth5 gained one win (gi83) and lost two (gi15, gi92). The net turn score is corrected in the 07:21 update below. Started a single-game depth5 budget200 replay of the lost-win gi15 (`--seed 2017 --game-index 15 --games 1`, valid profile, `--ignore-play-profile`, `--log-dir logs/firebreathing_budget_probe`), shell PID 548792, session 93532, waiter cell 1207, output `logs/firebreathing_budget_probe_s2017.out`. This tests budget starvation and records play for inspection. Smoke tier, fidelity probe, analyzer discard remain active; no smoke GT accepted yet.
+
+## 2026-12-22 07:20 UTC update
+
+- High-budget depth5 gi15 replay finished exit 0: budget 200 ms won on turn 7, versus accepted b20 depth5 unwon and b10 depth3 turn 8. This is direct evidence that the b20 d5 loss can be budget starvation. JSON game log at `logs/firebreathing_budget_probe/20261222_071203_2017_game_0.json` (51 KB). Started same-game b20 logging replay, shell PID 551065, session 55122, output `logs/firebreathing_budget_probe_s2017_low.out`, waiter cell 1223, to compare exact play. Need inspect gi65/gi92 before concluding all d5 slowdowns are budget-limited.
+
+## 2026-12-22 07:21 UTC correction and replay
+
+- Corrected the paired-depth score: this engine scores unwon at 9 (max turns 8 + 1), not 11. On first 100 seed2002 games, d5−d3 = **−2 turns** (d5 better by 0.02/game), five faster and three slower. d0→d3 = −55 turns on first 100, a 0.55-turn gain. The 91-vs-90 win count remains true.
+- b20 gi15 replay finished exit 0, reproducing unwon (score 9). Comparing actual game logs: b20 cast Lightning Bolt T1, both Baubles T2, face-down Akroma T4, then cast Braid **and Pyroclasm T5, killing its own face-down Akroma**; it cast Lenses T6/T7 and attacked only with Inferno of the Star Mounts T8 (opponent 11). b200 cast Bauble T1, Braid T3, Pyroclasm T4, Akroma T5, then used the Braid-powered face-up line: Akroma attacked T6 (opponent 10) and T7 for lethal. This is a concrete setup sequencing/budget effect, not a rollout/executor mismatch. The remaining slower games gi65/gi92 still need investigation.
+
+## 2026-12-22 07:23 UTC update
+
+- Started high-budget depth5 replay of the other lost-win outlier gi92, seed2094, b200, with JSON log: shell PID 560816, session 47848, waiter cell 1241, output `logs/firebreathing_budget_probe_s2094.out`. Smoke tier continues with long d5 tail games; fidelity probe and discard diagnostic remain active. No smoke GT accepted yet.
+
+## 2026-12-22 07:25 UTC update
+
+- High-budget depth5 seed2094/gi92 replay finished exit 0: b200 wins turn 8, where accepted b20 was unwon and d3 b10 won turn 8. This is a second seed whose lost d5 win is recovered by budget. JSON log `logs/firebreathing_budget_probe_2094/20261222_072255_2094_game_0.json`. Started same-game b20 replay with log, shell PID 561073, session 89846, waiter cell 1247, output `logs/firebreathing_budget_probe_s2094_low.out`, to inspect the line difference. Smoke d5 100-game row finished avg 6.5000; d3/2HG tail still running; no smoke GT accepted yet.
+
+## 2026-12-22 07:26 UTC update
+
+- b20 seed2094 replay reproduced unwon. Both budgets made the same setup through Skyship Stalker T5. On T6, b20 cast **two** Pyroclasms, leaving no Skyship attack; on T8 Comet Storm dealt only 3 to the opponent. b200 cast **one** Pyroclasm T6, kept Skyship alive, attacked for 5 on T6, 8 on T7, and lethal on T8. Thus two of three d5 slower shared games are directly recovered at b200 and involve low-budget self-damaging sweep sequencing. Remaining gi65 (6→7) still needs classification. This is a budget-limited search quality issue; no rollout/executor divergence observed in these logs.
+
+## 2026-12-22 07:27 UTC update
+
+- Began high-budget b200 depth5 replay for the final paired-depth slowdown gi65 (seed2067, b20 turn7 vs d3 turn6), shell PID 561249, session 82869, waiter cell 1254, output `logs/firebreathing_budget_probe_s2067.out`, JSON log under `logs/firebreathing_budget_probe_2067/`. Smoke d0/d5/d3 case summaries are complete; only 2HG tail remains before audit/accept. Analyzer discard and 25-game fidelity probe remain active.
+
+## 2026-12-22 07:29 UTC update
+
+- High-budget depth5 gi65 seed2067 replay finished exit 0 and won T6 (b20 was T7, d3 T6). Therefore all three slower shared depth5 games (gi15,65,92) recover at b200; the paired-depth net at suite budgets is still −2 turns for d5 across 100 games. Started b20 seed2067 logging replay, shell PID 561700, session 14921, waiter cell 1267, output `logs/firebreathing_budget_probe_s2067_low.out`, to inspect its specific sequencing. Smoke tier remains on one 2HG tail worker; analyzer discard and fidelity probe active.
+
+## 2026-12-22 07:30 UTC update
+
+- 25-game depth5 commit-fidelity probe finished exit 0, seed2002, b20, valid profile, one thread: 25 games, avg scored turn6.8000, **zero `[fd-diverge]`**. This is a clean focused 5a sample; full verifier still pending. The paired-depth budget outlier b20 seed2067 reproduced T7; b200 T6. b20 cast Extraplanar Lens T4, delayed Myriad Landscape activation to T5, and cast Inferno Titan T6; b200 used Landscape T4, cast Inferno Titan T5, then Bolt+Titan attack for lethal T6. All three searched-depth slower shared games have been read and recover with b200. Their causes are resource/setup sequencing at tight budget, not rollout/executor divergence. Smoke only 2HG tail remains; analyzer discard still active.
+
+## 2026-12-22 07:31 UTC update
+
+- `logs/batch/heartbeat.txt` (written by the analyzer's active batch) shows discard evidence game index 349/400 in flight. Its `batch.err` only prints slow games, so no lines after index226 did **not** mean the analyzer had stalled; it has continued through many fast games. The process remains healthy and near completion. Earlier commentary about a possible index227 stall is superseded by this heartbeat evidence.
+
+## 2026-12-22 07:33 UTC update
+
+- Filtered smoke tier finished exit 0: 4 new keys, 1200 games, 796 scenarios passed, 0 failed/error; per-game audit 0 changed existing configs. Case averages: d0 7.3030 (1000), d3 6.5067 (75), d5 6.5000 (100), 2HG d5 6.8400 (25). Paired first 75 smoke d3/d5 games: d5 net −4 turns (better), five faster and three slower (gi18 6→7, gi42 7→8, gi43 6→7); these require Stage 5b inspection. Accepted only Firebreathing/2HG smoke keys with matching `--deck=` (exit 0); GT diff shows exactly four new smoke keys plus prior five regression keys and standard header, no unrelated/provenance changes. Smoke GT log consistency 318, stale/missing 0.
+- Began filtered overnight ENTRY tier (`MTG_BUILD_JOBS=4 bash test/regression.sh --overnight --deck=firebreathing,firebreathing2hg`), shell PID 562472 (driver 562473), session 56443, output `logs/firebreathing_overnight_run.out`, waiter cell 1290. It is the only full-core batch. Analyzer discard PID 497169 remains active single-thread. Next: inspect/accept overnight, then full verifier/tie-break/Codex-play and final disclosure.
+
+## 2026-12-22 07:38 UTC update
+
+- Overnight entry tier has started all 16 filtered jobs, 12 workers, and is producing slow-game diagnostics without errors; no case has finished yet. Seeded analyzer discard evidence remains active. The analyzer's heartbeat at 07:31 showed game 349/400; its `batch.err` is sparse because it records only slow games.
+- Started a manual same-type Codex-play check at fresh seed 60000 because attempted Codex subagents still report no filesystem or tools. The first hand was mulliganed, the second was kept with one Inferno Titan bottomed, and the turn-one main-phase menu and Lightning Bolt target menu were surfaced. Choices so far: `0,1,0,0`; next target choice is opponent (`0`). This is an in-progress probe, not a completed sweep.
+- Next actions while overnight runs: finish this play probe, inspect the three paired smoke slowdowns, and prepare the Stage 6 assumptions from the actual code. Do not accept the overnight ground truth before its filtered run and per-game audit finish.
+
+## 2026-12-22 07:42 UTC update
+
+- Manual Codex-play seed 60000 completed, win turn 6: mulliganed a one-land opener, kept two-land hand and bottomed a redundant Titan; cast Braid T2; used Braid upkeep mana for Bolt T3; cast Moltensteel T5 and selected ten combat pump activations for exact lethal at T6. Choice stream `0,1,0,0,0,-1,-1,2,-1,-1,1,0,0,0,-1,-1,0,0,-1,-1,0,0,-1,-1,0,0,-1`, side channel `--firebreathe 6:10`. Autonomous depth5 b20 same seed also won T6. No correctness flag.
+- Manual Codex-play seed 60001 completed, win turn 4: mulliganed a one-land opener, kept Bauble/three-land hand, bottomed Inferno of the Star Mounts; Bauble ramp T1–2; Moltensteel T3 for 4 life; Temur Battle Rage T4 and selected seven pump activations for exact 22 damage. Choice stream `0,1,5,0,-1,-1,0,0,-1,-1,0,-1,-1,1,0,-1`, side channel `--firebreathe 4:7`. AI comparison is running (session 82373). The protocol surfaced Bauble search, Rage target, and firebreathing.
+- A temporary ignored helper `logs/firebreathing_play_step.py` only auto-answers forced/no-action prompts, single-target Bauble search, and player-only opponent targets; substantive choices are selected manually from each decision frame. It prints the accumulated choice stream for reproducibility.
+
+## 2026-12-22 07:44 UTC update
+
+- Seed 60001 autonomous depth5 b20 won turn 4, matching Codex-play. Seed 60002 Codex-play won turn 7: kept a three-land opener, held Pyroclasm with no creatures in play, played Myriad Landscape T5, cast hasty Inferno of the Star Mounts T6, then Temur Battle Rage T7 for lethal without pump. Choice stream `1,0,-1,-1,1,-1,-1,2,-1,-1,2,-1,-1,2,-1,-1,0,-1,-1,15,0,-1`, side channel `--firebreathe 7:0`. Autonomous seed 60002 comparison is running (session 99555). No unresolved correctness flags across three completed external games.
+
+## 2026-12-22 07:48 UTC update
+
+- Autonomous seed 60002 won turn 7, matching Codex-play. Seed 60003 Codex-play won turn 8: Bauble T1–2, Braid T3/T4, Akroma face down T6, used Braid upkeep mana to turn her face up T7, attacked for 14 after eight mana pumps, then used Comet Storm X3 on the opponent in upkeep T8. Choice stream `0,1,5,0,-1,-1,2,0,-1,-1,0,0,-1,-1,0,7,-1,-1,0,12,-1,-1,0,22,-1,-1,34,0,27,-1,-1,3,0,0`, side channel `--firebreathe 7:8`. Autonomous seed 60003 comparison is running (session 61877). No unresolved correctness flags across four completed external games. Overnight batch is still producing early games, no case summary yet.
+
+## 2026-12-22 07:53 UTC update
+
+- Seed 60004 found a real illegal upkeep menu: after Myriad Landscape resolved, Braid's response window offered `Temur Battle Rage → Inferno Titan` even though Titan was in hand and no creature was on the battlefield. Selecting it moved Rage from hand to graveyard and paid mana with no target prompt or legal effect. Root cause: `TurnSolver::CollectPrioritySpellActions` reused main-phase `CollectActions` hand-creature trick variants, whose legality is enforced only by multi-action plan subsets. An upkeep response is a single action and cannot use that prerequisite. This is a correctness flag, not a Codex-play win result; manual seed 60004 is paused at that prompt.
+- Fixed `CollectPrioritySpellActions` to filter actions with nonempty `trick_hand_target` from priority menus, retaining battlefield-targeted tricks. Added a focused unit test in `test/unit/test_cumulative_upkeep.cpp` that checks absent Rage before Titan enters and present Rage after Titan enters. Staged build shell PID 569795 / session 14585, completion waiter cell 1506; it uses new source while the previously launched overnight run has a copied old binary. Do not treat the old overnight tier as final-source measurement without qualification. Next: build/test, replay seed 60004 prompt, and continue external sweep; preserve old overnight process unless the user cancels it.
+
+## 2026-12-22 07:58 UTC update
+
+- Seed 60003 autonomous depth5 b20 won turn 6, faster than the Codex-play turn 8; no AI misplay candidate. Seed 60004 manual line avoided the illegal upkeep menu, used Braid mana to cast Temur Battle Rage on an actual battlefield Titan, then a second Titan plus double-strike attack won T6. Choice stream `1,0,-1,-1,2,0,-1,-1,2,-1,-1,2,0,0,0,0,2,-1,-1,0,0,-1,-1,1,0,0,0,5,-1`, side channel `--firebreathe 6:0`; final binary replay is pending.
+- Seeded analyzer finished its 400-game discard evidence pass (`avg=6.7075`, digest `6889b4d4dcb99032`) and moved automatically into a 40-game unbudgeted depth3 shed census, child PID 568476, under analyzer owner PID 488696 / waiter 708. The census and overnight tier currently share cores because the analyzer's post-scoring stages are automatic. Its output is diagnostic; profile already written. `cards.json` Temur Battle Rage note corrected to describe legal upkeep timing instead of falsely claiming main-phase-only timing.
+
+## 2026-12-22 08:00 UTC update
+
+- Tightened the focused unit test to preserve a second Titan in hand while one is on the battlefield: the legal battlefield Rage variant must remain, and the same-name hand target variant must be absent. `python3 -m json.tool src/cards/data/cards.json` and `git diff --check` both exit 0. Staged build is compiling `TurnSolver.cpp` under CPU contention; no compile error. Owner 30-minute timer cell 7 and separate two-hour timer cell 46 were verified still active in this turn. The analyzer census and overnight batch remain active.
+- The build's first completion waiter cell 1506 yielded after five minutes with shell session 14585 still active; rearmed completion waiter cell 1580. The helper's final seed 60004 game on the old binary won turn 6 only after avoiding the invalid hand-target offer. Field audit after the Temur note correction exited 0.
+
+## 2026-12-22 08:09 UTC update
+
+- External seed 60005 on the old binary independently reproduced the bad upkeep Rage menu with Akroma and Inferno of the Star Mounts still in hand, confirming it is generic to hand-creature targets. The manual line avoided those offers, kept a three-land Lens/Braid/Akroma opener, cast Braid T2 and Akroma face down T3, imprinted a tapped Mountain on Lens T4, turned Akroma face up with Braid upkeep mana T5, cast Rage on the actual battlefield Akroma and won T6. Choice stream `1,0,-1,-1,0,-1,-1,0,0,-1,-1,0,3,0,-1,-1,3,1,0,0,0,-1,-1,0,-1`, side channel `--firebreathe 6:0`. This is provisional pre-fix evidence; replay on the linked new binary before counting it toward a clean sweep. Build PID 569795 still compiling TurnSolver.cpp (child 570053, ~3 GB RSS, no error). Old analyzer census and overnight batch remain active.
+
+## 2026-12-22 08:12 UTC update
+
+- External seed 60006 on the old binary won T5 after mulliganing a one-land opener and bottoming Pyroclasm: Bauble T1–2, Lens T3 with tapped-Mountain imprint plus Bolt, Inferno Titan T4, then Bolt and Skyship Stalker T5, pay the haste activation, attack for lethal with Titan's trigger. Choice stream `0,1,3,0,-1,-1,2,0,-1,-1,2,0,0,-1,-1,0,-1,-1,0,0,0,-1`; no firebreathing override. No Braid/priority menu in this seed. Final-source replay and AI comparison pending. Solver compilation still active (~19 minutes, ~3.4 GB compiler RSS, no error); build waiter cell 1580 yielded after five minutes and was rearmed as cell 1664.
+
+## Stage 6a disclosure draft (source-derived)
+
+- Global model: deterministic known-library search against one passive opponent; that opponent does not cast spells or block. The regression cases use first-main play at depth 0, depth 3 / 10 ms, and depth 5 / 20 ms, with an eight-turn horizon. Deck-specific `FirebreathingProvider` inherits `DeckProvider`/`GenericProvider` and overrides no decision hook; its only overrides are provider `Name` and a `NotAssessed` certificate. It is routed above `StorageLandsProvider` to avoid that provider's unrelated X-damage behavior.
+- Search and engine assumptions with measured or reviewable effect: Moltensteel Dragon's shared combat converter spends affordable life for maximum nonlethal damage, stopping at exact lethal. Braid's upkeep never-pay branch is dominated for this list. Inferno Titan and Inferno of the Star Mounts direct arbitrary damage at the opponent's face; that is optimal under the passive opponent. Skyship's first-strike activation is omitted provisionally; Bauble/Myriad instant timing is provisionally collapsed; Temur Battle Rage's ferocious trample is provisionally omitted. Comet Storm's human targets are selected at resolution, not announcement; this is a timing limitation, despite exact distinct-target count and damage.
+- Viewer: `upkeep_priority` now exposes Braid mana casts and Akroma's face-up special action; Comet Storm's kicked distinct target selection is surfaced through `target`. The general viewer auditor passed its earlier static deck audit and 40-seed sweep, with Akroma/Star legend selection not forced in the sampled games. Inferno Titan's divided trigger damage and Inferno Star's arbitrary target are automatically directed to face. Their alternatives cannot improve goldfish scoring under this opponent. The illegal upkeep Rage menu from seed 60004 is fixed and retested on the final binary; a new dynamic viewer sweep is running to refresh that evidence.
+- The exact bracket annotations below are copied from `src/cards/data/cards.json` after the 2026-12-22 implementation and note correction. They are the card-by-card implementation and provisional-deferral record; plain Oracle text is available in the same JSON.
+
+### Inferno Titan
+
+[Firebreathing '{R}: +1/+0' via firebreathing_cost/firebreathing_power -- the plain Shivan Dragon / Scourge of Valkas shape, spent with LEFTOVER combat mana by the shared ApplyFirebreathing converter (no discard/lifelink rider, so it correctly stays in the converter rather than the searched ActivatePump). The ENTERS-or-ATTACKS trigger is ONE printed trigger with two conditions, modelled as two params: etb_damage_any 3 (fired from the universal FireOwnEtbTriggers cascade, so any enter route triggers) and attack_trigger_damage_any 3 (fired at DECLARE-ATTACKERS in both worlds by ApplyAttackTriggerDamage, before the Adeline token block per CR 508.4, and projected by PendingAttackDamage so the search does not under-rate attacking). 'Divided as you choose among one, two, or three targets' collapses to 3 at the opponent's face: PROVABLY OPTIMAL, not an approximation -- the passive opponent never blocks or attacks, so its spawn creatures are worth 0 and only face damage moves the metric (the etb_damage_any / sac_outlet_damage precedent). Dealt as real life loss and flagged opponent_lost_life_this_turn so the rollout's win projection counts it toward lethal. x1, NOT multiplied by OpponentHeads() -- this is a divided-among-targets effect, not 'each opponent'. NOT legendary: four copies coexist and each entering/attacking copy triggers independently. With Lightning Greaves' haste both halves fire on the turn it lands (3 + 3 face before 6 combat damage). [PARTIAL: the human's divided-damage ALLOCATION is auto-resolved to the face rather than surfaced as a `divide` decision. WHY inert: the only alternative targets are opponent spawn creatures (worth 0, they never block or attack) and our own creatures; the face is strictly optimal. Same accepted-collapse class as etb_damage_any and dragon_ping_on_enter.]]
+
+### Braid of Fire
+
+[Each upkeep adds one age counter, then pays by adding one red mana per age counter to the upkeep pool. The existing searched upkeep priority window lets an instant such as Comet Storm spend it before the pool empties. The never-pay/sacrifice choice is dominated in this deck: it has no enchantment-death payoff and no cost to retaining Braid. Its trigger resolves after echo obligations in the shared upkeep path; this deck has no echo cards.]
+
+### Extraplanar Lens
+
+[lens_imprint_land: optional ETB target is a searched cast variant over distinct own land states, plus decline. The chosen physical land is exiled and its name stored per Lens copy. Each matching land tap gains one additional mana of a type it produced; projected mana, greedy payment, and backtracking payment include the bonus. The bonus is sourced by Lens and is not snow mana.]
+
+### Wayfarer's Bauble
+
+[A plain artifact with NO mana ability (template custom, no produces). '{2}, {T}, Sacrifice' is the searched SacLandSearch activation (PermAbilityMode::SacLandSearch: land_search_activation_cost {2} + land_search_activation_taps + land_search_activation_sacrifice_self), the Evolving Wilds / Myriad Landscape machinery on a non-land: the {T} first (an artifact has no summoning sickness, so it can crack the turn it is cast -- the site-9 post-entry breakpoint fans a cast Bauble), then the {2}, then the sacrifice (graveyard, the sacrifice watchers; not a death). PerformLandSearch puts ONE basic land card (land_search_basic_only, any basic type) onto the battlefield TAPPED (land_search_tapped) through EnterLand (a landfall), then shuffles once. WHEN to crack is the search's (an optional trailing action; a crack with nothing left to find is a dominated self-sacrifice, not offered autonomously). WHICH basic = the in-plan land-search pin; the human picks at resolution (tutor_etb). PROVISIONAL collapse shared with Evolving Wilds: the instant-speed timing is collapsed to our main phase's trailing pass (inert vs the passive opponent: a land fetched tapped gives no mana this turn either way).]
+
+### Akroma, Angel of Fury
+
+[Morph and firebreathing modelled. Can't be countered, flying, trample, and protection are inert against the passive opponent, which never casts, blocks, or targets. Morph turns face up in the engine's searched main-phase and opponent-end-step windows; Braid's upkeep priority window also offers a searched face-up special action, so its red mana can pay the morph cost before the draw.]
+
+### Skyship Stalker
+
+[Firebreathing and self-haste are modelled. Flying and first strike are inert against the passive opponent, which never blocks or deals combat damage. The first-strike activation is omitted provisionally and therefore unavailable in the human viewer.]
+
+### Comet Storm
+
+[The {X} face damage and searched multikicker count are modelled. Each kicked face requires K additional distinct targets and deals X to each selected target through the shared X-damage target path. The opponent face is the default first target; the human viewer uses the target chooser for all targets.]
+
+### Inferno of the Star Mounts
+
+["Can't be countered" inert (the passive opponent casts nothing). Flying inert (no blockers). Haste is real and load-bearing -- it attacks the turn it lands. Firebreathing '{R}: +1/+0' via firebreathing_cost/power, spent with LEFTOVER combat mana. The power-becomes-20 rider via firebreathing_threshold_power/_damage: after an activation lands, power == 20 deals 20 to the opponent's face ('any target' collapses to the face, the Scourge precedent) as LIFE LOSS, so the rollout counts it toward lethal. Legend rule is live; additional copies are subject to it.]
+
+### Pyroclasm
+
+[Symmetric, untargeted damage is marked on every creature on both sides. The executor and rollout resolve deaths and detachments after marking damage. Marked damage clears at cleanup, but two copies cast in one turn can combine to kill a creature. A single copy can kill a face-down morph with toughness 2. Opponent spawn creatures never attack or block, so their deaths affect the win clock only if a card explicitly watches them.]
+
+### Myriad Landscape
+
+[Enters tapped (enters_tapped); taps for {C} (produces [C]). '{2}, {T}, Sacrifice this land' is the searched SacLandSearch activation (land_search_activation_cost {2}): the {T} is paid BEFORE the mana half, so it can never pay its own {2}, and the activation-line hold keeps an earlier cast in the same plan from tapping it for mana. Puts up to two basic land cards SHARING A LAND TYPE (e.g. two Forests, or two Mountains) onto the battlefield tapped: PerformLandSearch places both, then resolves their own enter triggers, then shuffles ONCE; each is a landfall event through EnterLand. WHICH land type = the in-plan land-search pin over all 0, 1, and 2-card picks; the human picks each land at resolution (`tutor_etb`; the second prompt offers only basics sharing a type with the first; -1 stops at one). 'Up to two' keeps zero, one, and two-card searched picks: drawing repeatedly on extra turns makes library thinning a real cost. Instant-speed timing collapsed to our main phase's trailing pass (PROVISIONAL, inert vs the passive opponent: see Evolving Wilds).]
+
+### Temur Battle Rage
+
+[solo_target_trick (searched target; viewer board click). grants_temp_double_strike -> Permanent::temp_double_strike, read only by CreatureHasDoubleStrike, so the CR 510.4 two-step split in Combat.cpp (executor and rollout) and the search's attack projection all see it; every pump and the exalted bonus are dealt in both steps. Cleared at cleanup. PARTIAL/PROVISIONAL: the FEROCIOUS trample grant is NOT modelled -- inert, the passive opponent never blocks (no blocker path; Keyword::Trample has no reader), so the condition is not evaluated either. The search casts this before combat; upkeep priority can also cast it when a creature is already on the battlefield, using Braid of Fire mana. The passive opponent cannot interact with the timing.]
+
+### Moltensteel Dragon
+
+[Printed Phyrexian mana is handled by the shared cast-cost payment system. Flying is inert against the passive opponent. Firebreathing may use {R} from combat mana or two life per activation; life payments add persistent combat damage even when this attack is nonlethal; the autonomous policy spends available life on maximum damage against the passive opponent, stopping at exact lethal. The viewer's firebreathing count controls both kinds of activation.]
+
+## 2026-12-22 10:45 UTC play sweep progress
+
+- The repaired binary has completed 15 manually driven Codex-play games: seeds 60000-60003 and 60006 replayed their earlier semantic choice streams with identical wins, while seeds 60007-60016 were played fresh. Seeds 60004-60005 were targeted upkeep-menu replays, not complete games. No unresolved legality or wrong-state flag remains. Formal sweep marker awaits all search comparisons.
+- Fresh win turns: 60007 T5, 60008 T7, 60009 T6, 60010 T8, 60011 T6, 60012 T6, 60013 T6, 60014 T7, 60015 T6, 60016 T6. Prescribed search d5/b200: 60007 T6, 60008 T7, 60009 T6, 60010 T6, 60011 T6, 60012 T6, 60013 T5; 60014-60016 comparisons still running. The seed 60007 faster guided line is a weak search-quality signal, not a correctness flag. Its optional d5/b2000 single-game probe exceeded 13 minutes under build contention and was terminated by the owner; d5/b200 is the prescribed benchmark.
+- Seed 60011 choice stream: 1,0,-1,-1,0,0,-1,-1,8,0,-1,-1,0,-1,-1,20,11,0,-1,-1,-1; firebreathe 6:0. Seed 60012: 1,0,0,-1,-1,1,-1,-1,2,0,0,-1,-1,0,0,-1,-1,0,-1,-1,-1; firebreathe 6:0. Seed 60013: 1,1,-1,-1,3,0,-1,-1,0,-1,-1,0,-1,-1,0,0,-1,-1,-1; firebreathe 6:0.
+- Seed 60014 choice stream: 0,1,6,0,-1,-1,0,-1,-1,2,0,-1,-1,8,0,0,-1,-1,2,0,0,0,-1,-1,8,-1,-1,15,3,-1; firebreathe 7:0. Seed 60015: 0,0,1,3,2,0,-1,-1,0,0,-1,-1,0,-1,-1,0,0,-1,-1,0,0,0,0,-1,-1,0,-1; firebreathe 5:0,6:0. Seed 60016: 1,1,-1,-1,2,0,-1,-1,0,0,-1,-1,0,-1,-1,0,-1,-1,0,0,-1; firebreathe 6:2.
+- Full unit target is at object 114/425, shell PID 596219, session 1555, completion waiter cell 62. It is agent-started, long, and alive; next action after it finishes is to run the focused priority doctest, then the interrupted census and overnight entry tier.
+
+## 2026-12-22 10:49 UTC owner timer check
+
+- Goal is active. Owner status timer cell 5 fired and remains running; two-hour timer cell 6 remains armed. Standby still has no repository/timer tools, so continuation after an IDE shutdown is not guaranteed.
+- Full unit target PID 596219 is alive at object 129/425; focused cumulative-upkeep test object compiled at object 46, executable pending. Seed 60014/60015 d5/b200 comparisons are alive (PIDs 599138/599493), with completion waiters cell 231. Final-source dynamic viewer sweep PID 600960 / session 66385 is alive, waiter cell 242. Memory.events has zero OOM and OOM kills. Diff whitespace check passes.
+- Reproducing paired smoke depth outlier game index 18: d3/b10 single-game replay from seed 1019 completed at T6. d5/b20 replay is still running. Next action: finish its paired log inspection, collect the outstanding benchmarks/viewer/unit results, then restart interrupted analyzer census and overnight entry tier.
+
+## 2026-12-22 10:55 UTC static verifier check
+
+- Final-source coverage-only exits 0, offline card-fields audit exits 0, and viewer static --no-sweep exits 0. A dry static verify_deck run with --no-network --no-sweep exits 1 only because overnight GT is absent: regression_tiers PARTIAL suite addition; other active gates are PASS or intentionally SKIP under those flags. The full verifier remains pending after overnight acceptance. This check is a diagnosis, not a claim that all gates passed.
+- The final-source single-game smoke replays for old outliers do not consistently match saved smoke GT (game 42 gives different turns). Their cause may include source changes and single-game/batch provenance; the fresh final-source smoke/regression tier must be run before assessing slower cases. Do not treat the old outlier list as final evidence.
+
+## 2026-12-22 11:00 UTC legend-viewer convergence
+
+- On final-source seed 60016 T6, one Inferno of the Star Mounts was on our battlefield, two were in hand, six Mountains were available, and a six-mana Inferno Titan cast was offered. The main-phase viewer menu omitted a legal second Star cast, hence its legend-rule keep decision could not surface. Replaying the exact prefix with MTG_PRUNE_DUP_LEGEND=0 offered two Star casts. Root cause: DecisionProvider::OfferDuplicateLegendCast applied its autonomous duplicate-legend policy to HumanPlayActive(). The MTG rules skill confirms CR 704.5j: controller chooses one of same-name legendary permanents; the second cast is legal.
+- Fixed the provider to return true immediately for HumanPlayActive(), preserving autonomous policy and all previous simulation results. The owner interrupted its own 425-object unit build at object 183/425 to avoid a stale link; completed objects remain cached. Focused cumulative-upkeep test object had compiled. A staged Release rebuild of DecisionProviders.cpp is running, session 43684, waiter cell 312. After it links: replay seed 60016 T6, choose duplicate Star, verify the legend_keep prompt and chosen copy; rerun the dynamic viewer audit and finish the unit target.
+- The b200 benchmark games 60014/60015 and old-binary viewer sweep were already in flight. Their autonomous comparison is unaffected by the HumanPlayActive-only change, but the viewer sweep must be rerun on the final build.
+
+- Stopped the agent-started viewer sweep PID 600960 at 11:00 UTC because the human-path source changed before it finished; its old/mixed-binary result would be invalid. It exited 143 and will be restarted after the new build. No user-requested analyzer or overnight run was stopped here; both had already ended during the IDE interruption.
+
+## 2026-12-22 11:05 UTC benchmark completion
+
+- All ten fresh Codex-play seeds 60007-60016 now have prescribed autonomous d5/b200 comparisons. Paired turns (Codex / search): 60007 5/6, 60008 7/7, 60009 6/6, 60010 8/6, 60011 6/6, 60012 6/6, 60013 6/5, 60014 7/6, 60015 6/6, 60016 6/6. The sole faster guided line is seed 60007; it is legal, one turn faster, and a weak search-quality signal. No engine legality/invariant flag remains after the upkeep and legend fixes.
+- Started five d5/b200 one-game benchmarks for the five final-binary replays (60000-60003 and 60006), sessions 49285, 6784, 67029, 61384, 27030; completion waiter cell 331. These autonomous runs use the pre-legend-fix binary, but that fix only changes HumanPlayActive() and leaves their results valid. Their previous d5/b20 results were 60000 T6, 60001 T4, 60002 T7, 60003 T6, 60006 comparison still pending.
+
+## 2026-12-22 11:10 UTC legend-viewer replay
+
+- Staged Release rebuild completed successfully in `logs/firebreathing_legend_viewer_build.out`. Exact seed 60016 prefix `1,1,-1,-1,2,0,-1,-1,0,0,-1,-1,0,-1,-1,0,-1,-1` now offers two `Inferno of the Star Mounts` casts at T6, alongside Bolt, pass, and Inferno Titan. Selecting plan 0 emits `legend_keep` with two selectable Star copies. Choosing keep index 1 leaves one Star on the battlefield at T7. This resolves the previously unforced deck-specific Star legend prompt. The dynamic viewer sweep and final-source batch gates remain open.
+- VS Code server-log review confirms the 08:13 UTC interruption was extension-host V8 JavaScript heap exhaustion at about 2 GB, ending in SIGABRT. The prior `memory.events` zero counts exclude only kernel/cgroup OOM, not this heap OOM. The log does not attribute allocation to a specific extension.
+- Final-source 40-seed dynamic viewer audit started under shell PID 608532 / session 18536 with verified completion waiter cell 378, output `logs/firebreathing_viewer_final.out`. Restarted the interrupted 40-game d3 shed census using `scripts.analyze_deck._ShedCensus` and the already completed 400-game evidence trace, shell PID 608923 / session 82224 with verified completion waiter cell 377, output `logs/firebreathing_shed_census_final.out`; its batch stderr is `logs/discard_analysis/Firebreathing/shed_census/batch.err`. The prior evidence was 400 games, average 6.7075, digest `6889b4d4dcb99032`, zero real discard labels. Census verdict pending. Final-source suite batches should follow after census to avoid competing 12-worker jobs.
+- Restarted the cached full `mtg-test` target on final source at two build jobs: shell PID 610173 / session 90422, verified completion waiter cell 411, output `logs/firebreathing_unit_build_final.out`. Its focused upkeep test is compiled but not yet executed. Static verifier with `--no-network --no-sweep` again found only the missing overnight GT as a blocking failure; static coverage, field snapshot, viewer wiring, suite registration, and provider policy passed. It also requested a formal `## Codex-play sweep` ledger section, added below. The separate local `audit_card_fields.py` invocation exited 0, and `git diff --check` passed.
+
+## Codex-play sweep
+
+- commit: `d8558cc53` plus this ledger's uncommitted Firebreathing implementation; the 15 complete games used the repaired priority binary and predated only the subsequent HumanPlayActive duplicate-legend menu change. That change was validated by the exact seed 60016 replay above.
+- seeds: 60000-60003 and 60006-60016, disjoint from suite seeds.
+- games: 15 complete manually driven Codex-play games, with deterministic choice streams and individual accounts recorded above. Initial seed 60004-60005 upkeep-menu probes and the seed 60016 duplicate-legend prompt replay are targeted probes, not included in the count.
+- flags: 0 unresolved. Earlier illegal Temur Battle Rage targeting of a card still in hand and the suppressed second-Star cast were both root-caused, fixed, and replayed. Prescribed autonomous depth5/b200 comparisons finished for all 15 games: Codex won earlier in two (60006 and 60007, both T5 versus search T6), search won earlier in four (60003, 60010, 60013, 60014), and nine tied. The two faster guided wins are weak search-quality candidates with no legality or state defect. Human-path legend repair does not alter autonomous policy, so these pre-legend-fix autonomous comparisons remain valid.
+
+## 2026-12-22 11:29 UTC search-comparison closure
+
+- The last depth5/b200 one-game benchmark, seed 60003, completed with search T6 versus Codex T8. All five resumed comparisons are now recorded: seed 60000 6/6, 60001 4/4, 60002 7/7, 60003 8/6, 60006 5/6 (Codex/search). Their `logs/firebreathing_ai6000{0,1,2,3,6}_b200.out` files contain the per-game win turns. Completion waiter cell 331 finished. The 15-game external play gate has zero unresolved correctness flags; the two earlier guided wins are disclosed as search-quality candidates, which the skill treats as weak signals.
+- Final-source seed 60016 was also played past the newly offered duplicate-Star cast: keep copy 1 at the `legend_keep` prompt, then T7 cast Bolt at the opponent and decline further casts. Choosing zero combat firebreathing produced a legal T7 win (opponent -4, player 20). Choice prefix through game end: `1,1,-1,-1,2,0,-1,-1,0,0,-1,-1,0,-1,-1,0,-1,-1,0,1,-1,-1,3,0,-1`, side channel `--firebreathe 7:0`. This exercises the previously missing prompt and its subsequent state transition to completion on the final binary.
+
+## 2026-12-22 11:36 UTC final-source viewer audit
+
+- `python3 scripts/audit_viewer_decisions.py decks/Firebreathing/Firebreathing.cod decks/Firebreathing/Firebreathing.profile.json 60000 40` finished exit 0 in session 18536; output `logs/firebreathing_viewer_final.out`. It observed `firebreathe`, `flicker`, `legend_keep`, `target`, `tutor_etb`, and `upkeep_priority` in the broad sweep. The sole broad miss, Akroma `face_up`, was verified in its targeted seed search (seed 60000, game index 3). Report verdict: `All expected viewer decisions surfaced. 5h PASS.` No HARD MISS, SELF-GUARD FAILURE, DRIVER FAILURE, or UNVERIFIED row. Oracle advisories for Inferno Star's face target, Inferno Titan's divided damage, and Temur Rage's target were already triaged as goldfish-inert or modeled via another path in the implementation notes. The prepared four-Akroma diagnostic fixture is unnecessary and was not run.
+- A separate ten-game budgeted d3 shed-instrument probe is running under shell PID 617116 / session 55318 with verified completion waiter cell 511; `MTG_SHED_STATS=1`, seed 930000, budget 10 ms, one thread, outputs `logs/firebreathing_shed_budgeted10.{out,err}`. It checks whether rollout sheds occur at the shipped searched-budget scale while the required 40-game unbudgeted census continues; it is not a substitute for the unbudgeted census result.
+- Started final-source seeded 1,000-game card-score analysis as a separate lower-priority process on affinity cores 6-11: `nohup setsid -w taskset -c 6-11 nice -n 10 ./build/Release/mtg-analyze decks/Firebreathing/Firebreathing.cod --cards-json src/cards/data/cards.json --seed 20261222 > logs/firebreathing_scorer_final.json 2> logs/firebreathing_scorer_final.err < /dev/null`. PID 617823 is reparented to PID 1 in its own session, verified alive; completion waiter cell 530 is running. This direct scorer does not write the profile until its JSON has been inspected and merged by the owner. It is intentionally concurrent with the exact unbudgeted census because the latter has long in-flight games; the scorer's lower niceness limits its impact on that sample. The source and input profile remain frozen.
+- The ten-game budgeted shed probe finished exit 0: `real=0`, `rollout=90`, `low-land=89`, all 90 entry hands had size 8; average turn 6.8. This confirms that the real-play trace's zero labels do not imply rollout discard is inert. Started a paired 150-games-per-arm depth3/budget10 default-versus-`MTG_SHED_WORST=1` batch at seed 940000, manifest `logs/discard_analysis/Firebreathing/shed_ab/manifest.json`, outputs `batch.out`, `batch.err`, and wins under that directory. Detached PID 618778 is reparented to PID 1 in its own session, niceness 5, requested two workers, verified completion waiter cell 549. Interpret only after both arms complete; per-game differences and metric delta determine whether the ranking is load-bearing. The exact unbudgeted census remains active independently.
+- Source remains frozen. Started a detached low-priority final-source filtered smoke tier, `MTG_BUILD_JOBS=2 MTG_PGO=0 bash test/regression.sh --smoke --deck=firebreathing,firebreathing2hg`, PID 619286 reparented to PID 1 in its own session, niceness 10, verified waiter cell 561, output `logs/firebreathing_smoke_final.out`. It snapshots the current Release binary and writes `test/logs/smoke`; inspect its per-game audit and every searched-depth slower game before any `--accept`. This tier is deterministic, but its wall timing will be inflated by the concurrent census/scorer/unit/AB work and must not be used for the 3× cost verdict. The final-source pooled cost gate remains owed under an isolated batch.
+
+## Stage 6a assumptions and heuristic disclosure draft
+
+| Assumption or policy | Source | Classification and effect |
+| --- | --- | --- |
+| One passive opponent, known shuffled library, no opposing spells or blocks | Goldfish runner / shared engine | Global simulation boundary. Flying, protection, first strike, and trample cannot improve combat against this opponent. |
+| First main phase only | `GoldFishRunner::DeckUsesSecondMain` | No card in this list meets the second-main trigger whitelist. Combat does not unlock a distinct post-combat spell in this model. |
+| Firebreathing provider canonicalizes equivalent Snow-Covered Mountain upkeep taps | `FirebreathingProvider::UpkeepManaSourceSearched` and `CollectUpkeepPriorityActions` | During autonomous upkeep search, interchangeable untapped Snow-Covered Mountains are represented by the lowest numbered source. `MTG_FB_UPKEEP_SNOW_CANON=0` restores the full menu for A/B checks; unpruned search and human viewer retain every legal source. This is deck-specific search pruning, so its full-search comparison remains owed. |
+| Duplicate legendary casts that are provably inert may be suppressed in autonomous play | `DecisionProvider::OfferDuplicateLegendCast` | Existing global pruning policy, independently measured in other decks. The human viewer bypasses it and offers both legal copies, including the resulting legend choice. A same-name cast with a meaningful entrant effect remains eligible. |
+| Moltensteel Dragon spends two life per extra pump when mana is insufficient | `ApplyFirebreathing` in `SpellEffects.h` | Shared greedy combat policy spends life while staying above zero, preserving nonlethal damage and stopping at exact lethal when possible. Its choices affect the goldfish win clock and are exposed as a firebreathing count in the viewer. |
+| Braid of Fire upkeep mana is spent before the draw | `PerformUpkeepCumulativeRedMana` / upkeep priority | Faithful cumulative age counter and red mana, with instant casts selectable at upkeep. The controller's optional refusal to add mana/sacrifice Braid is omitted as dominated for this list. |
+| Inferno Titan's divided trigger and Inferno Star's any-target trigger point at the opponent face | `cards.json` bracket notes and damage handlers | Provisional goldfish collapse: opponent spawn creatures never attack/block, so directing damage to them cannot shorten the win clock. The human cannot redirect these triggers in the viewer. |
+| Skyship Stalker's first-strike activation and Temur Battle Rage's ferocious trample are omitted | `cards.json` bracket notes | Provisional goldfish-inert simplifications because combat has no blockers. The first-strike activation is also unavailable in the human viewer. |
+| Wayfarer's Bauble and Myriad Landscape activate in the modeled own-main response path | `cards.json` bracket notes / trailing actions | Provisional timing collapse. Their fetched lands enter tapped and the passive opponent supplies no interaction, so moving the crack within the turn does not change available mana this turn. |
+
+The verbatim card-by-card bracket notes are in the card sections above and are also printed by `verify_deck.py` as the coverage-deferral disclosure. This table is a draft until the final-source suite, tie-break, and full-search checks finish; no provisional simplification is represented as user-approved.
+
+## 2026-12-22 11:49 UTC owner status check
+
+- Active goal unchanged. Owner 30-minute timer cell 5 and separate two-hour timer cell 6 remain running; the standby still lacks verified repository/timer access. The unbudgeted shed census PID 608933 is alive at 12 busy workers, about 38 minutes elapsed, with three completed slow-game diagnostics and a half-hour heartbeat for in-flight game 0. Its shell PID 608923/waiter 377 remain. The ten-game practical-budget probe PID 617117 (shell 617116/waiter 511) is alive near its last games. The cached unit target PID 610173/waiter 411 reached object 42/244. Detached final scorer PID 617823/waiter 530 is alive in its own session, nice 10 on cores 6-11, in the 1,000-game card-score phase. Final-source viewer 5h PASS and 15-game Codex-play sweep with zero unresolved correctness flags are complete. Container `memory.events` remains `oom 0`, `oom_kill 0`. Next action: collect the shed probe, then census/scorer/unit results and start final-source pooled suite cost and tiers when CPU/build lane clears.
+
+## 2026-12-22 11:19 UTC owner status check
+
+- Goal remains active; owner 30-minute timer cell 5 and separate two-hour timer cell 6 still report running. The standby cannot provide a verified takeover, so the current turn remains active. Viewer audit PID 608532, shed census PID 608923 (engine PID 608933, about 9.4 cores), and two-job unit build PID 610173 are alive. Seed 60003 d5/b200 benchmark PID 607576 is also alive. The unit target has progressed from 183 cached objects to object 5/244 of the remaining work. Cgroup `memory.events` still has `oom 0`, `oom_kill 0`; resident use is below the 10.9 GB limit. Next stage on completion remains scorer regeneration and final-source suite tiers, followed by full verifier/tie-break/heuristic checks.
+
+## 2026-12-22 12:02 UTC overnight continuation directive
+
+- User explicitly requested autonomous overnight continuation. First deliverable: finish analysis, clear the 3x Hinata cost bar, accept Firebreathing in regression tests, and push viewer-ready changes. Pushing is now authorized; do not pause for approval once gates pass. Continue useful Firebreathing work after that deliverable.
+- Active goal remains the Firebreathing analysis objective. Source is frozen pending final-source batch gates. Running jobs: unbudgeted shed census shell 608923 / engine 608933 / waiter cell 377; full unit build shell 610173 / waiter 411; seeded scorer 617823 / waiter 530; paired shed A/B 618778 / waiter 549; final-source smoke 619286 / waiter 561. Owner 30-minute status timer cell 5 and separate recurring two-hour timer cell 6 were verified running. New standby `/root/firebreathing_backup2` has been spawned to test takeover capability; do not assume verified until acknowledgement. Prior standby has no filesystem/timer tools and cannot take over.
+- Next actions: collect unit/scorer/census/AB/smoke; run isolated final-source pooled cost measurement; inspect and accept all three regression tiers; complete tie-break/full-search/heuristic checks and full verifier; commit only task files (exclude `.vscode/settings.json`) and push. If current IDE extension ends, detached jobs may finish but continuation is not guaranteed without a verified standby/waker.
+
+## 2026-12-22 12:06 UTC priority scheduling
+
+- Standby `/root/firebreathing_backup2` acknowledged: it read the handoff and CLAUDE.md, has filesystem/goal/clock/collaboration access, and verified a 29-minute status timer (cell 3). It will stay read-only while the owner is active. Survival across an extension-host crash remains unverified; no autonomous continuation guarantee is claimed.
+- The unbudgeted census engine PID 608933 consumed about nine cores for 51 minutes while the final-source smoke tier used about one. To deliver the user's first priority, pause the census engine and its parent Python/shell (SIGSTOP, not termination), then let smoke use the machine. Resume census after the first deliverable's suite/cost work. Record the stopped state and verify it; its completion waiter remains armed but will not fire while paused.
+
+## 2026-12-22 12:10 UTC first-deliverable CPU priority
+
+- Final-source smoke is progressing through 2HG d5 games; the first job has a long tail, but completed game diagnostics are arriving. To prioritize the user's requested suite/cost deliverable, temporarily SIGSTOP the agent-started lower-priority card scorer PID 617823 and paired shed A/B PID 618778. This preserves their in-memory work and output; resume with SIGCONT after the cost/suite gate. Completion waiters cells 530 and 549 remain armed but cannot fire while paused. The unbudgeted census is already paused, as documented above. Unit build PID 610173 stays active for the focused test gate.
+
+## 2026-12-22 12:19 UTC owner and overnight status check
+
+- Goal active. Owner 30-minute status timer cell 5 and separate two-hour status timer cell 6 still report running; new Codex standby with repo/timer access acknowledged and remains read-only. Neither session-only timer nor the standby has verified survival across another extension-host crash.
+- Final-source smoke shell 619286 / batch 619516 is alive at about 27 minutes; diagnostics have reached standard d5 game index 88, with one long-tail 2HG game index 19 still unreported. Full unit build shell 610173 is alive at object 84/244. The unbudgeted census, scorer, and shed A/B are intentionally SIGSTOP-paused, not failed. `memory.events` remains `oom 0`, `oom_kill 0`.
+- Next: let smoke finish and inspect per-game audit; run fresh pooled 3x Hinata cost gate in a quiet lane; then filtered regression and overnight tiers. Resume paused analysis jobs after first deliverable gates. The repository shared-branch push requires `scripts/push_queue.py` join/hold/land and scoped smoke under its lease, per CLAUDE.md; do not direct-push.
+
+- `python3 scripts/check_references_safe.py` completed exit 0 at 12:20 UTC: scanned 29 checkouts/worktrees, every untracked or modified reference is on origin or the autosave branch. Two missing `/tmp` worktree directories were reported as prunable skips; no reference hazard.
+
+- Final-source smoke has emitted its depth-0 row: 1,000 games, average 7.3030, digest `4476d3460ea9a6a5`, exactly matching accepted smoke GT. Other three rows remain in flight; do not accept or claim tier PASS yet.
+
+## 2026-12-22 12:31 UTC pooled cost run scheduling
+
+- Smoke has completed the d0 row exactly at accepted GT and is finishing searched-row long tails; the batch no longer fills all workers. To advance the first deliverable, pause the agent-started full unit-build process group PGID 610173 using SIGSTOP (preserves all compiled objects and active compiler state), then start `MTG_BUILD_JOBS=2 MTG_PGO=0 python3 scripts/suite_gate.py --cost decks/Firebreathing` in its own output log. This runs one pooled regression tier for Firebreathing, 2HG, and Hinata and gives the fresh 3x cost measurement. It may overlap a smoke long tail, so any borderline ratio must be repeated in a quiet lane before claiming the gate. Resume PGID 610173 after the regression target build/cost run completes. Do not run two ninja builds against the same build tree concurrently.
+
+- Pooled cost gate started at about 12:31 UTC: shell PID 644329, Python PID 644330, filtered regression shell PID 644331, PTY session 25138, completion waiter cell 689, output `logs/firebreathing_cost_final.out`. Command exactly: `MTG_BUILD_JOBS=2 MTG_PGO=0 python3 scripts/suite_gate.py --cost decks/Firebreathing`. Unit build PGID 610173 verified SIGSTOP-paused at object 128/244; resume with `kill -CONT -- -610173` after cost run exits. Smoke PID 619516 continues on its own binary snapshot.
+
+- Final-source smoke d3 row emitted while pooled cost gate started: 75 games, average 6.4667, digest `49519e6e7a0b53ec`, vs prior accepted 6.5067/digest `07b890f17b032676` (0.0400 turns faster aggregate). Per-game audit and searched slower-game explanations remain required before acceptance.
+
+- Fresh smoke d3 per-game diff against accepted GT: game indices 22 (6→5), 26 (8→6), and 62 (5→4) faster; index 42 (7→8) slower; indices 0,57,61 same turn with changed digest. Started `python3 test/explain_game.py smoke firebreathing_smoke_d3_s1001 42` to classify the one searched slowdown; shell PID 644631 / Python 644632, session 85198, waiter cell 698, output `logs/firebreathing_smoke_d3_gi42_explain.out`. Do not accept until its line is understood. Pooled cost gate and smoke remain active.
+
+- Fresh smoke d5 row emitted: 100 games, average 6.4800, digest `6716f35bd1a75f21`, versus accepted 6.5000/`0afae4d90c6a3d7c` (0.0200 turns faster aggregate). Per-game: index42 8→5 faster, index61 6→7 slower, indices0/26/33/57/95 same-turn digest changes. Started `python3 test/explain_game.py smoke firebreathing_smoke_d5_s1001 61` for the searched slowdown; shell PID 647314/Python 647315, session 28301, waiter cell 705, output `logs/firebreathing_smoke_d5_gi61_explain.out`.
+- Smoke d3 index42 slowdown explanation completed exit0: old T7→new T8, draws diverge starting T4 after Wayfarer's Bauble (old drew Myriad Landscape, new Pyroclasm), so the downstream turn comparison is a different shuffled game. The whole-tier `classify_turn_later.sh` and audit remain owed before acceptance.
+
+- The smoke d5 gi61 `explain_game.py` replay exited 0 but its selected old snapshot replay reports `loss`, whereas the accepted per-game GT is T6. Therefore that snapshot is not a valid old-side witness for this Firebreathing GT (perhaps overwritten by later shared smoke runs). Do not use its FASTER label or old/new line classification. Current-side replay is T7 with identical kept hand/draws to that selected snapshot; the true accepted comparison remains T6→T7. Use the tier's `classify_turn_later.sh` budget escalation and source-specific evidence to classify this one searched slowdown before acceptance.
+
+- The selected smoke baseline snapshot's inability to reproduce d5 gi61 means its d3 gi42 draw-divergence trace is also only provisional, despite matching the accepted old T7 turn. The authoritative old-side evidence is the committed per-game GT; classify both searched slowdowns with the suite's budget escalation after the full tier audit, and avoid citing the snapshot line as a proven historical execution.
+
+## 2026-12-22 12:35 UTC pooled runs status
+
+- Smoke emitted d0/d3/d5 rows; only `firebreathing2hg_smoke_d5_s1001` game index19 remains running (engine heartbeat 1/12 busy, about 0.49 h for that game). Do not terminate this user-requested suite run. The pooled cost regression batch is active under PID 644777 with strict viewer reference checker PID 644772; both use the jobserver. Cgroup memory about 7.08 GB of 10.9 GB, OOM counters still zero. Unit build PGID 610173 and scorer/census/shed-A/B remain intentionally paused.
+- Exact smoke searched changes known so far: d3 3 faster, 1 slower; d5 1 faster by 3 turns, 1 slower by 1 turn. The saved generic smoke baseline binary does not reproduce the accepted d5 gi61 GT, so defer old/new causal attribution to budget escalation and source-specific trace evidence. Need inspect 2HG row when its last game finishes, then run the complete audit/classifier before `--accept`.
+
+## 2026-12-22 12:49 UTC owner status check
+
+- Owner active, goal active; status timer cell 5 and separate two-hour timer cell 6 are still running. Standby `/root/firebreathing_backup2` has acknowledged repo/tool access and remains read-only while owner is active. Neither session timer nor standby has verified survival across an extension-host crash; the owner continues the active turn. No cgroup OOM (`oom 0`, `oom_kill 0`).
+- Final-source smoke shell 619286 / engine 619516 remains on the final 2HG game, index 19, a prior-GT loss. Its three standard rows are complete; d0 exactly matches accepted GT and d3/d5 improve in aggregate with two searched one-turn slowdowns still to classify. The slow 2HG game has accumulated about 0.66 h wall but its worker CPU is progressing; do not interrupt the user-requested run.
+- Fresh pooled cost/regression gate shell 644329 / Python 644330 / engine 644777 remains active and has advanced from the Firebreathing 2HG row into normal d5. It has not emitted complete job rows yet. `logs/firebreathing_cost_final.out` will supply the same-batch 3x Hinata verdict. Unit-build PGID 610173, scorer 617823, shed census 608923-608933, and shed A/B 618778 are intentionally SIGSTOP-paused, as above.
+- Next: finish both suite batches; read full per-game audits and run `bash test/classify_turn_later.sh smoke` before accepting smoke. After the cost/regression result, inspect and accept the filtered regression tier, resume PGID 610173 for the focused unit test, then run the filtered overnight entry tier. Keep `.vscode/settings.json` out of this task's commit.
+
+## 2026-12-22 12:52 UTC final-source smoke batch completed
+
+- Final-source smoke finished all four rows. Firebreathing d0 7.3030/digest `4476d3460ea9a6a5` and Firebreathing2HG d5 6.8400/digest `19114b5e38356830` exactly match accepted GT. Firebreathing d3 6.4667 and d5 6.4800 improve aggregate by 0.0400 and 0.0200 turns, respectively, while their digests move. Scenarios: 796 pass, zero fail/error. Smoke shell 619286 was still in its automatic per-game audit at this update; completion waiter cell 561 remains armed.
+- Explicit `MTG_EXPLAIN_CAP=0 python3 test/audit_changed_games.py smoke` confirms two searched slower games: d3 gi42 T7→T8 and d5 gi61 T6→T7; four faster; eight same-turn digest-only changes; no d0 moves. Firebreathing2HG unchanged. Started `nice -n 10 bash test/classify_turn_later.sh smoke` under shell 652023 / script 652024, session 76722, completion waiter cell 768, log `logs/firebreathing_smoke_classify_final.out`. It replays only the two slower games at 4x/16x budget. Do not accept until classification and same-turn changes are reviewed. Pooled cost/regression batch remains active.
+
+## 2026-12-22 12:55 UTC smoke slowdown classification
+
+- `bash test/classify_turn_later.sh smoke` completed exit 0 (waiter cell 768). Both searched one-turn slowdowns are budget churn: d3 gi42 old T7/new T8 recovers to T5 at both 4x and 16x; d5 gi61 old T6/new T7 recovers to T6 at both budgets. The net smoke averages improve, and Firebreathing2HG exactly matches. Eight same-score digest changes still need review before accepting. The regression script's automatic audit is replaying them; its selected historical binary has already proven stale for d5 gi61, so old-side causal claims from it must be checked against committed GT.
+
+## 2026-12-22 13:01 UTC final-source smoke accepted
+
+- Smoke harness completed after 796/796 scenarios and its automatic audit (two rows FAIL solely against old accepted fingerprints). The audit replayed changed games but its selected historical snapshot was stale for some: e.g. d5 gi61 old replay reported a loss while committed GT is T6; same-score cases likewise showed false old T5/T7. Do not use those trace labels as historical outcomes. The committed per-game GT plus fresh run prove the actual scores: searched slower=2, faster=4, same-score play-changed=8, d0 unchanged, 2HG unchanged. Both slower cases recovered at 4x/16x and the net searched average improved. The only last-source autonomous behavioral change was filtering an illegal upkeep trick target still in hand; the human-only duplicate-legend offer does not affect the search.
+- Accepted only filtered Firebreathing/Firebreathing2HG smoke keys with `MTG_BUILD_JOBS=2 MTG_PGO=0 bash test/regression.sh --smoke --accept-with-regressions='Firebreathing final-source priority legality fix: d3 gi42 and d5 gi61 one-turn budget churn recovered at 4x/16x; searched net faster.' --deck=firebreathing,firebreathing2hg`, exit0. Diff from pre-accept GT shows exactly one new scoped provenance line and two Firebreathing searched fingerprint updates, no unrelated keys or notes. Accepted four per-game logs; harness consistency check reported 318 consistent, zero stale/missing. Separate `test/check_gt_logs.py` process still running at this update. Pooled cost/regression remains live.
+
+## 2026-12-22 13:19 UTC owner status check
+
+- Owner goal and 30-minute status timer cell 5 remain active, separate two-hour status timer cell 6 remains armed. Standby `/root/firebreathing_backup2` reported its 13:00 UTC check with repository/timer access and stayed read-only. No verified extension-host-crash survival. `test/check_gt_logs.py` completed exit0: 1,840 GT logs consistent, zero stale/missing. Cgroup memory events remain `oom 0`, `oom_kill 0`.
+- Fresh pooled same-batch 3× Hinata gate shell 644329 / engine 644777 remains active. Completed Firebreathing2HG regression d5 s2002: 50 games, avg7.4800 vs accepted7.5200, no slower games and two faster. Completed Firebreathing d5 s2002: 150 games, avg6.5533 vs6.6533, two slower/eight faster. Completed Firebreathing d5 s3003: 150 games, avg6.4933 vs6.5667, three slower/nine faster. D3 row continues and Hinata rows have started. The gate's final ratio and strict reference result are pending. Do not accept regression until the full per-game audit and searched slowdown classifier run; avoid extra CPU competing with this near-limit measurement.
+- Next actions unchanged: complete pooled gate, classify regression slowdowns, accept only filtered Firebreathing keys if gate passes, resume unit-build PGID610173, then run filtered overnight entry tier. Paused scorer/census/shed A/B remain preserved for later analysis. `.vscode/settings.json` belongs to another actor.
+
+- Pooled regression side checks completed exit0 while game batch remains active: scenario sanity (`side/scen.rc=0`), strict viewer reference replay (`side/vpc.rc=0`, 23,702 interactive steps with zero stateless fallbacks), and suboptimal-reference require-beat (`side/subopt.rc=0`, both games strictly beaten). Firebreathing d3 s2002 also completed: 100 games, avg6.6200 unchanged versus accepted, one slower/one faster and four same-score digest changes. Hinata comparison rows are now running. Candidate cost cannot be called PASS until the batch completes and `suite_gate.py` computes the same-run ratio.
+
+## 2026-12-22 13:58 UTC pooled batch and audit
+
+- The final-source pooled 12-job/2,908-game batch completed at 13:57 UTC. Firebreathing searched averages were d3 6.6200 (100), d5 seed2002 6.5533 (150), d5 seed3003 6.4933 (150), and 2HG 7.4800 (50); d0 7.3380 (1000). Hinata depth5 seed3003 cost was 9,512,585 ms / 150 = 63,417.233 ms/game. Firebreathing worst searched cell was 8,414,744 / 50 = 168,294.880 ms/game; the fresh same-batch ratio appears 2.65×, below 3×. Wait for `suite_gate.py --cost` final verdict because it is still running the regression harness automatic explanation audit. No OOM events.
+- `MTG_EXPLAIN_CAP=0 python3 test/audit_changed_games.py regression` exit 0: 6 searched slower, 20 faster, 19 same-score play-digest changes, 0 d0 score changes. All 6 slower games belong to Firebreathing: d3 s2002 gi4; d5 s2002 gi4,gi52; d5 s3003 gi38,gi77,gi148. `THREADS=4 bash test/classify_turn_later.sh regression` started as shell 677742 / waiter cell 906, log `logs/firebreathing_regression_classify_final.out`; classification precedes acceptance. Automatic explanation audit is separately active as PID 677349.
+- Owner 30-minute and two-hour timer cells 5/6 verified at 13:49 UTC; standby `/root/firebreathing_backup2` checked owner active at 13:58 UTC and remained read-only with its timer armed.
+
+## 2026-12-22 14:00 UTC unit build resumed
+
+- The 2,908-game cost batch is closed, so resumed the SIGSTOP-paused final-source `MTG_BUILD_JOBS=2 ./build.sh release -- --target mtg-test` process group 610173 with `kill -CONT -- -610173`. Completion waiter cell 411 remains running. The focused upkeep-target unit test follows build completion. This uses two build jobs while the automatic regression explanation audit and 12-game higher-budget classifier use the other cores.
+
+## 2026-12-22 14:10 UTC binding cost failure and optimization
+
+- `scripts/suite_gate.py --cost decks/Firebreathing` completed the same-batch measurement and reported **FAIL 3.26×**: Firebreathing worst searched cell 168294.880 ms/game (`firebreathing2hg_regression_d5_b20`), Hinata pooled searched reference 51690.773 ms/game, 3× limit 155072.319. The earlier 2.95× pass was a different batch; the binding final-source result fails. No regression GT was accepted. The preliminary `--no-run` 2.23× figure used an older cached Hinata denominator and is superseded.
+- Found the Comet Storm multikicker path in `TurnSolver::CollectActions` emits every affordable kick count and every X value. Added `DecisionProvider::OfferExtraTargetKickCount` (default full), with Firebreathing override controlled by default-on `MTG_FIREBREATHING_COMET_KICK_CAP`; it keeps at most one kick in 2HG, zero in 1HG, while human play, MTG_UNPRUNED, and `=0` keep the full legal menu. The passive opponent has no useful creature targets and this deck has no own damage/death payoff; the first kick reaches the 2HG second head. This is an unvalidated candidate, not a shipped result.
+- Stopped the stale-source unit build process group 610173 after 160/244 objects; new source changes would have invalidated it. Started staged Release build `MTG_BUILD_STAGED=1 MTG_BUILD_JOBS=2 ./build.sh release > logs/firebreathing_comet_kick_build.out 2>&1` session 75416 / completion waiter cell 944. The old-source six-slowdown classifier session 29152 / waiter cell 906 remains running and is still useful as pre-change diagnostic; the old-source cost gate's automatic explanation audit has finished. Next: build, A/B default vs `MTG_FIREBREATHING_COMET_KICK_CAP=0` on pooled samples including 2HG, quality and node/cost comparison, then full same-run cost gate. If quality degrades or cost saving is insufficient, revise the candidate.
+
+## 2026-12-22 14:19 UTC ownership check
+
+- Owner remains active; 30-minute timer cell 5 and two-hour timer cell 6 verified running. Standby last confirmed read-only at 13:58 UTC with its timer armed. The Comet kick-cap Release build session 75416 / waiter cell 944 is compiling `TurnSolver.cpp` at one core; no OOM event. The old-source regression classifier completed exit 0: all six slower searched games recover at 4× or 16× budget.
+
+## 2026-12-22 14:32 UTC Comet candidate pooled gate
+
+- `MTG_BUILD_STAGED=1 MTG_BUILD_JOBS=2 ./build.sh release` completed exit 0 with the Comet kick-count candidate; build log `logs/firebreathing_comet_kick_build.out`. The stale-source unit build was stopped and will be rebuilt after optimization converges.
+- Started `MTG_BUILD_JOBS=2 MTG_PGO=0 python3 scripts/suite_gate.py --cost decks/Firebreathing > logs/firebreathing_cost_comet_cap.out 2>&1`, shell PID 683992 / Python PID 683993, session 63824, completion waiter cell 985. It runs the same pooled 2,908-game Firebreathing/Hinata batch and provides both strict 3× cost and quality comparison against accepted GT. Do not call it a pass or accept regression until it completes and slower-game classification is reviewed.
+- A ten-game 2HG paired sample manifest exists at `logs/firebreathing_comet_ab/manifest.json` for a follow-up default-vs-off-switch A/B if the pooled gate outcome needs diagnosis. The only source changes since prior full batch are the new provider kick-count hook and Firebreathing override. `.vscode/settings.json` remains another actor's file and must not be staged.
+
+## 2026-12-22 14:49 UTC ownership check
+
+- Owner remains active with goal active. Owner 30-minute status timer cell 5 and separate two-hour timer cell 6 both verified running at 14:49 UTC. Standby `/root/firebreathing_backup2` acknowledged the current handoff and remains read-only with its own timer; no verified survival across an extension-host crash.
+- The candidate pooled cost gate shell 683992/Python 683993 and completion waiter cell 985 remain active. Its regression test target finished rebuilding and the 12-job game batch began at 14:40 UTC as engine PID 685681. The first, slow 2HG cost row is still running. No OOM event; `git diff --check` exits 0. Next: inspect full pooled cost and per-game quality before any GT acceptance, then run filtered overnight, viewer and focused verification, and push through the queue.
+
+## 2026-12-22 15:00 UTC pooled batch waiter refresh
+
+- Initial five-minute completion waiter cell 985 yielded the still-running shell session 63824. Rearmed the completion waiter as cell 1039. The game engine PID 685681 is still processing the pooled 12-job batch; 2HG slow-tail games and Firebreathing single-head depth-5 games are progressing. No completed per-job result yet, so cost and quality remain unjudged. The owner and standby remain active.
+
+## 2026-12-22 15:05 UTC pooled batch waiter refresh
+
+- Five-minute waiter cell 1039 yielded the still-running shell session 63824; rearmed completion waiter cell 1047. The engine PID 685681 remains active and the single-head d5 row has passed game index 67; one 2HG slow-tail game still blocks that row's result. No GT accepted and no cost verdict yet.
+
+## 2026-12-22 15:09 UTC ineffective candidate replaced
+
+- The candidate batch's complete 2HG d5 row was 50 games, average win turn 7.4800, `8,525,435 / 50 = 170,508.700` core-ms/game, units 21,214,384. That is slightly slower than the previous 168,294.880 and far from a proven 3× pass. Against committed per-game GT it changed two loss-to-T8 results (gi15 and gi23) and four play digests, matching the prior final-source behavior; the kick-count cap did not earn a cost win. Preserved its row and wins in `logs/firebreathing_comet_cap_measure/`. Stopped the still-running pooled batch by TERM to process group 683992; completion waiter cell 1047 returned exit 143. No GT was accepted from this partial batch.
+- Removed the deck-specific extra-kick provider hook. Added an exact Comet X upper bound in `TurnSolver` for searched multikicker casts: X above the amount needed to kill the opponent face (both faces in 2HG after the first kick) is omitted, because additional X cannot improve the win and only spends mana. Human play and `MTG_UNPRUNED` keep the full legal X range. This is a new unvalidated candidate. Started staged Release build `MTG_BUILD_STAGED=1 MTG_BUILD_JOBS=2 ./build.sh release > logs/firebreathing_comet_lethal_cap_build.out 2>&1`, shell PID 696430, session 71690, completion waiter cell 1069. Next: verify build, paired quality/cost A/B, then rerun the strict same-batch cost gate if it earns a real cost reduction.
+
+## 2026-12-22 15:14 UTC build waiter refresh
+
+- Five-minute build completion waiter cell 1069 yielded the still-running session 71690; rearmed cell 1083. `TurnSolver.cpp` compile PID 696565 has consumed about five CPU minutes at ~4.4 GB RSS and is active. No cgroup OOM events. The new candidate has not been measured yet.
+
+## 2026-12-22 15:19 UTC ownership check
+
+- Owner goal remains active. Owner 30-minute status timer cell 5, separate two-hour timer cell 6, and current build completion waiter cell 1083 were verified running. Standby `/root/firebreathing_backup2` continues read-only 30-minute monitoring; no extension-host crash survival guarantee. The staged lethal-X build shell 696430/session 71690 compiled `TurnSolver.cpp` and is compiling `DecisionProviders.cpp` (PID 697805), no OOM event. Next: finish build, run measured candidate, and continue strict suite/overnight/viewer gates before push.
+
+## 2026-12-22 15:25 UTC build waiter refresh
+
+- Build completion waiter cell 1091 yielded still-running session 71690 after five minutes; rearmed waiter cell 1101. Both heavy AI translation units compiled; dependent Release build is 6/22 objects. Standby checked owner active at its scheduled ~15:26 UTC fire and remains read-only. No OOM events; cost candidate remains unmeasured.
+
+## 2026-12-22 15:30 UTC lethal-X candidate pooled gate
+
+- Staged Release build of lethal-X candidate completed exit 0 at 15:29 UTC; `logs/firebreathing_comet_lethal_cap_build.out` shows both heavy AI source files and all 22 dependent Release steps linked. Started binding same-batch cost and regression measurement `MTG_BUILD_JOBS=2 MTG_PGO=0 python3 scripts/suite_gate.py --cost decks/Firebreathing > logs/firebreathing_cost_lethal_cap.out 2>&1`, shell PID 700011 / Python PID 700012, session 91959, completion waiter cell 1110. It builds the regression test target, then measures 12 jobs / 2,908 games with Firebreathing and Hinata in one run. Do not accept GT or claim 3× until this gate and per-game audit/classifier finish. If the 2HG row again lacks a real cost win, inspect and revise rather than rerun unchanged.
+
+## 2026-12-22 15:35 UTC pooled gate waiter refresh
+
+- Five-minute completion waiter cell 1110 yielded still-running session 91959; rearmed cell 1117. Regression test target build is down to 12 steps before the game batch; no game results yet. Owner and standby active, no OOM event.
+
+## 2026-12-22 15:38 UTC lethal-X pooled games started
+
+- Regression test target linked and its unit checks completed; pooled 12-job game engine PID 701600 started at about 15:37:47 UTC under suite gate shell 700011/session 91959 and completion waiter cell 1117. Side reference benchmark is active separately. The 2HG row remains the decisive cost cell. No cost verdict or GT acceptance yet.
+
+## 2026-12-22 15:42 UTC pooled gate waiter refresh
+
+- Five-minute completion waiter cell 1117 yielded still-running shell session 91959; rearmed cell 1129. Engine PID 701600 is processing the first 2HG d5 row (slow-game log has completed indices through at least 15); no per-job result or OOM event yet. No other heavy simulation has been resumed.
+
+## 2026-12-22 15:47 UTC pooled gate waiter refresh
+
+- Five-minute completion waiter cell 1129 yielded still-running session 91959; rearmed cell 1137. The 2HG row is through at least game index 25 but has not closed. Several early per-game search-unit counts match the previous candidate exactly, so this new lethal-X cap has not affected those seeds; the expensive tail still needs measurement before deciding whether it earns any cost saving. No GT accepted.
+
+## 2026-12-22 15:49 UTC ownership check
+
+- Owner goal active; 30-minute status timer cell 5, two-hour overnight timer cell 6, and gate completion waiter cell 1137 all verified running. Standby `/root/firebreathing_backup2` remains read-only with its timer. Pooled engine PID 701600 active at 11m38s elapsed, 2HG row still open. No cgroup OOM events. The root task is not complete; next action remains full 2HG cost verdict and optimization iteration if needed.
+
+## 2026-12-22 15:53 UTC pooled gate waiter refresh
+
+- Completion waiter cell 1137 yielded still-running shell session 91959; rearmed cell 1157. Pooled engine PID 701600 remains active, 2HG first row still open with slow-game indices through at least 44. No cost verdict or GT acceptance yet; next action is capture the 2HG row and compare same-run Hinata denominator.
+
+## 2026-12-22 15:58 UTC pooled gate waiter refresh
+
+- Completion waiter cell 1157 yielded still-running shell session 91959; rearmed cell 1187. Pooled engine PID 701600 continues its 2HG searched row. Game index 1 has run about 20 minutes; indices 35 and 38 are also long tails. Other Firebreathing rows progress concurrently. No cost verdict or GT acceptance yet.
+
+## 2026-12-22 16:04 UTC lethal-X candidate rejected; diagnostic replay
+
+- The lethal-X pooled 2HG row closed: 50 games, avg 7.4800, digest `3a8c9b1e1f10e260`, 8,823,254 ms / 50 = 176,465.080 ms/game, 21,218,420 units. This is slower than the preceding cap experiment (170,508.700 ms/game) and the original final-source row (168,294.880 ms/game), and well above the 3× Hinata gate (~155,072 ms/game in the earlier pooled run). Saved the row and per-game wins in `logs/firebreathing_comet_lethal_measure/`, then terminated the partial gate process group 700011; waiter cell 1187 returned 143. No GT accepted. Removed the `offered_max_x` lethal cap from source.
+- Diagnostic single-game 2HG replay under `MTG_ROLLOUT_STATS=1` now runs from the candidate binary (`test/logs/regression/mtg.run`) at seed 2006, game index 4, b20: shell PID 710237, engine PID 710238, completion cell 1220, outputs `logs/firebreathing_2hg_gi4_stats.out/.err`. This is inspection only and will not become GT. Next action: inspect search-cost breakdown, propose a grounded quality-preserving pruner, build, run paired A/B and same-run cost gate.
+
+## 2026-12-22 16:05 UTC diagnostic correction
+
+- First diagnostic replay exited 0 quickly but used unrecognized `MTG_STARTING_LIFE=30` (warning in stderr), so it was a 20-life game despite two opponent heads; ignore its cost stats. Correct env is `MTG_START_LIFE=30` per `GameSetup.h`. Reran the same game with correct env, shell session 9175, completion waiter cell 1227; output paths overwritten with corrected replay. The copied 2HG pooled row remains valid because its manifest explicitly set `starting_life=30` and `opponent_heads=2`.
+
+## 2026-12-22 16:10 UTC upkeep mana-source candidate
+
+- Corrected seed 2006/gi4 2HG diagnostic replay matches pooled units 257,028 and wins on T7. `MTG_ROLLOUT_STATS` shows 251,286 units (97.8%) at `dead_cross`; it is the owned upkeep response fan, where the menu exposes one mana tap for every available land. Game log: Braid cast T3 and remains on board, so merely suppressing the empty-source fan on T1–2 would not address the dominant work.
+- Added a measured candidate behind `MTG_FB_UPKEEP_SNOW_CANON` (default on, =0 restores) and global `MTG_UNPRUNED`: Firebreathing's provider admits only the lowest-numbered currently untapped Snow-Covered Mountain among equal plain-red, unattached, unanimated, same-controller/owner sources. It keeps every tap COUNT (tap the next eligible land after the first), but removes permutations of identical mountains. Human viewer keeps every physical source. No other deck provider changes. This is unvalidated until build, paired per-game A/B and same-run cost gate.
+
+## 2026-12-22 16:12 UTC upkeep Snow candidate build
+
+- Canonical optimized Release build started: `MTG_BUILD_JOBS=2 MTG_PGO=0 ./build.sh release > logs/firebreathing_upkeep_snow_build.out 2>&1`, shell PID 711648, build script PID 711649, session 11579, completion waiter cell 1281. Next action: inspect build result, run focused 2HG A/B using the off switch, then the binding same-run pooled gate only if quality and cost evidence is favorable.
+
+## 2026-12-22 16:19 UTC build waiter refresh
+
+- Canonical Release build session 11579 still running; `DecisionProviders.cpp` compiled (one existing unrelated enum warning), `TurnSolver.cpp` still compiling. Completion waiter cell 1281 yielded and was rearmed as cell 1306. No validation result yet.
+
+## 2026-12-22 16:20 UTC ownership check
+
+- Owner goal remains active. 30-minute status timer cell 5, two-hour overnight timer cell 6, and build completion waiter cell 1306 verified running. Same-type standby `/root/firebreathing_backup2` remains active and read-only; earlier standby is unusable because it lacks tools. Release build shell PID 711648 / Ninja PID 711755 active at 9m23s, with `DecisionProviders.cpp` and `GameEngine.cpp` compiled; no OOM events. No push or GT acceptance yet. Next action remains A/B of upkeep Snow candidate after build.
+
+## 2026-12-22 16:27 UTC diagnostic record correction
+
+- Corrected the 16:10 wording: the seed 2006/game-index 4 2HG replay is **unwon**, scored as turn 9 at the 8-turn cap; `logs/firebreathing_2hg_gi4_stats.out` and the JSON game log both show no winner. Its 257,028 rollout units still match the pooled diagnostic. The upcoming Snow candidate A/B must use turn 9 as the reference, not turn 7. Release build shell PID 711648/Ninja PID 711755 remains active; completion waiter cell 1320. No GT acceptance or push yet.
+
+## 2026-12-22 16:32 UTC optimized build and paired diagnostic
+
+- Canonical Release build with the Snow source candidate completed exit0 (`logs/firebreathing_upkeep_snow_build.out`, 24/24, `mtg` and `mtg-analyze`). Paired single-game 2HG seed 2006/game-index 4 now runs off then on from that same binary, 30 life/two heads/b20; outputs `logs/firebreathing_snow_ab/{off,on}.{out,err}`, completion cell 1337. Compare outcome and rollout units before a larger A/B. No GT accepted or push.
+
+## 2026-12-22 16:34 UTC focused Snow A/B
+
+- Paired seed 2006/game-index 4 from the same optimized binary completed exit0 both arms: with `MTG_FB_UPKEEP_SNOW_CANON=0`, unwon/turn9 and 257,028 rollout units; default-on, win/turn8 and 142,044 units (44.7% fewer). Default-on dead-cross work fell from 251,286 to 129,194. This is promising but one game is insufficient for quality or cost gate. A 10-game paired 2HG sample (seed2006, 30 life/two heads/b20) is running sequentially off then on, shell PID714953, engine PID714955 initially, session62701, waiter cell1345, outputs `logs/firebreathing_snow_ab10/`. Need compare per-game results, then same-run pooled cost if favorable. No GT accepted or push.
+
+## 2026-12-22 16:38 UTC paired sample passes; binding gate underway
+
+- Ten-game paired 2HG A/B from the same Release binary, seed2006, 30 life/two heads/b20, completed exit0: off scores `[9,6,9,9,6,7,7,7,6,9]` avg7.5; on `[8,6,9,8,6,7,7,7,6,8]` avg7.2. Games0,3,9 improved from unwon to T8; all other games identical, no slower game. Evidence `logs/firebreathing_snow_ab10/`.
+- Started binding pooled same-run 3× Hinata cost gate on optimized source: `MTG_BUILD_JOBS=2 MTG_PGO=0 python3 scripts/suite_gate.py --cost decks/Firebreathing > logs/firebreathing_snow_cost_gate.out 2> logs/firebreathing_snow_cost_gate.err`; shell PID716308, suite PID716309, session39581, completion waiter cell1368. Next: inspect pooled ratio, per-game regression differences, accept only Firebreathing GT if gate passes, run filtered overnight tier and remaining checks. No GT acceptance or push yet.
+
+## 2026-12-22 16:43 UTC pooled gate waiter refresh
+
+- Pooled gate shell PID716308/session39581 remains active; it is still compiling the required 34-object `mtg-regression-test` target (24/34 in `build/scratch/unit-gate/mtg-regression-test/build.log`). Completion waiter cell1368 yielded after five minutes and was rearmed as cell1393. No ratio yet, no GT acceptance or push.
+
+## 2026-12-22 16:48 UTC pooled gate preflight
+
+- The same-run cost gate shell PID716308/session39581 remains active; `mtg-regression-test` built all 34 objects and linked, and the strict viewer protocol preflight is running under PID717969. Completion waiter cell1393 yielded after five minutes; rearmed cell1405. Owner status timer cell5 and separate overnight timer cell6 still exist. No ratio yet, no GT acceptance or push.
+
+## 2026-12-22 16:54 UTC gate waiter refresh
+
+- Same-run pooled cost gate shell PID716308/session39581 still active. Strict viewer protocol checker PID717969 has progressed from Kitty Equipment to Coin Flip; no failure reported. Completion waiter cell1405 yielded after five minutes and was rearmed cell1417. Same-type standby `/root/firebreathing_backup2` checked owner active at16:53 and remains read-only. No ratio, GT acceptance, or push yet.
+
+## 2026-12-22 16:59 UTC gate waiter refresh
+
+- Cost gate session39581 remains active in strict viewer protocol preflight; checker PID717969 has advanced through additional Kitty Equipment, Hinata, Coin Flip, and Extra Turns scripted cases, with no error. Completion waiter cell1417 yielded at five minutes and was rearmed cell1430. No pooled ratio, GT acceptance, or push yet.
+
+## 2026-12-22 17:04 UTC gate waiter refresh
+
+- Same-run pooled cost gate session39581 remains active in strict viewer protocol preflight. Long Kitty Equipment replay PID722497 is CPU active and memory has fluctuated rather than monotonically growing; no OOM or harness failure observed. Completion waiter cell1430 yielded at five minutes and was rearmed cell1441. No pooled ratio, GT acceptance, or push yet.
+
+## 2026-12-22 17:09 UTC gate waiter refresh
+
+- Pooled cost gate session39581 remains active. Strict viewer protocol checker PID717969 is progressing through other deck cases after both long Kitty replays completed; currently Auras. Completion waiter cell1441 yielded at five minutes and was rearmed cell1453. No ratio, GT acceptance, or push yet.
+
+## 2026-12-22 17:14 UTC gate waiter refresh
+
+- Same-run pooled cost gate session39581 remains active. Strict viewer protocol checker PID717969 continues across later decks, last observed Boars/Goblins; no errors. Completion waiter cell1453 yielded at five minutes and was rearmed cell1464. Owner status timer cell5 and two-hour overnight timer cell6 remain armed. No ratio, GT acceptance, or push yet.
+
+## 2026-12-22 17:18 UTC pooled batch early rows
+
+- Strict viewer protocol preflight passed rc0; scenario checks continue. Binding pooled batch PID717974 is active. Completed Firebreathing2HG searched row: 50 games avg7.2000, 4,923,011 core ms /50 = 98,460.220 ms/game, 13,673,312 units (previous final-source 168,294.880 ms/game, avg7.4800). Firebreathing d5 s3003: 150 games avg6.3533; d5 s2002: 150 games avg6.4000. Hinata same-run denominator still pending, so this is not yet a gate pass. Next: full gate verdict and per-game audit before any acceptance.
+
+## 2026-12-22 17:20 UTC ownership/status check
+
+- Owner remains active on the same concrete Codex goal. Pooled cost gate shell PID716308/session39581 and batch PID717974 are live; completion waiter cell1481, 30-minute owner timer cell5, two-hour overnight timer cell6, and same-type read-only standby `/root/firebreathing_backup2` remain armed. Strict viewer protocol, scenarios, and suboptimal-reference side checks all passed rc0. Firebreathing2HG searched row completed at 98,460.220 ms/game; Hinata denominator pending. No GT acceptance or push yet.
+
+## 2026-12-22 17:24 UTC pooled gate progress
+
+- Firebreathing searched d3 s2002 completed 100 games avg6.4900 (previous 6.6200), 1,980,947 core ms; 2HG and both d5 rows also completed with improved averages. Hinata same-run rows and Firebreathing d0 still running. All side checks rc0. Gate session39581 remains live; completion waiter cell1481 yielded and rearmed cell1494. No formal ratio, GT acceptance, or push yet.
+
+## 2026-12-22 17:29 UTC gate waiter refresh
+
+- Same-run pooled gate session39581/batch PID717974 remains active. Firebreathing searched rows completed; Hinata d5 s3003 has progressed to game ~147/150 and Hinata2HG is running. All preflight side checks rc0. Completion waiter cell1494 yielded at five minutes and rearmed cell1509. No formal ratio, GT acceptance, or push yet.
+
+## 2026-12-22 17:34 UTC gate waiter refresh
+
+- Pooled cost gate session39581/batch PID717974 still active; Hinata and baseline jobs have not emitted completed rows. Last `batch.err` shows Hinata depth5 late game indices and 2HG progress. Completion waiter cell1509 yielded after five minutes and was rearmed cell1523. All side checks rc0; no formal ratio, GT acceptance, or push yet.
+
+## 2026-12-22 17:39 UTC gate waiter refresh
+
+- Pooled gate session39581/batch PID717974 remains active; all 12 workers reported busy at the last heartbeat. Hinata depth5 seed2002 has reached game57; 2HG reference also active. Firebreathing searched rows and all side checks complete. Completion waiter cell1523 yielded and was rearmed cell1535. No formal ratio, GT acceptance, or push yet.
+
+## 2026-12-22 17:43 UTC same-run Hinata 2HG result
+
+- Hinata2HG regression d5 s2002 completed: 75 games avg5.3333, 3,443,550 core ms /75 = 45,914.000 ms/game. Firebreathing2HG 98,460.220 ms/game is 2.144× this same-run row. Formal yardstick is Hinata's max searched row, and other Hinata rows remain active, so wait for script verdict. Pooled session39581/batch PID717974 and waiter cell1535 remain live; no GT acceptance or push yet.
+
+## 2026-12-22 17:44 UTC gate waiter refresh
+
+- Same-run pooled gate session39581/batch PID717974 live. Hinata2HG row complete at 45,914.000 ms/game; Hinata depth5 s2002 has progressed through game135 and other reference jobs remain. Completion waiter cell1535 yielded and rearmed cell1546. No formal ratio, GT acceptance, or push yet.
+
+## 2026-12-22 17:49 UTC all Firebreathing regression rows complete
+
+- Firebreathing d0 s2002 completed 1,000 games avg7.3380, digest b50ff92f80b59787, 31,075 core ms, matching prior final-source d0. All five Firebreathing regression rows now complete. Hinata reference jobs remain; same-run pooled gate session39581/batch PID717974 and waiter cell1546 live. All side checks rc0. No formal ratio, GT acceptance, or push yet.
+
+## 2026-12-22 17:49 UTC ownership and waiter refresh
+
+- Owner remains active; 30-minute owner status timer cell5 and two-hour timer cell6 are armed, with same-type read-only standby `/root/firebreathing_backup2`. Pooled gate session39581/batch PID717974 remains live. Completion waiter cell1546 yielded at five minutes and was rearmed cell1558. All Firebreathing rows complete and side checks rc0; waiting on Hinata reference. No GT acceptance or push yet.
+
+- The measured Hinata2HG row alone provides a same-run yardstick of 45,914.000 ms/game (3× = 137,742.000); Firebreathing's max searched row is 98,460.220, so the numerical 3× inequality is already met regardless of whether the remaining Hinata searched rows are faster or slower. Still wait for the full `suite_gate.py` PASS verdict and complete harness checks before accepting or pushing.
+
+## 2026-12-22 17:52 UTC regression audit before acceptance
+
+- Same-run pooled gate remains active on the last Hinata rows; Firebreathing's max searched cost is 98,460.220 core ms/game versus completed Hinata2HG 45,914.000, so the numerical 3× inequality is met. The formal script verdict remains pending.
+- `MTG_EXPLAIN_CAP=0 python3 test/audit_changed_games.py regression` ran against the preliminary, unaccepted Firebreathing regression per-game GT. Current rows move 13/0 faster/slower in 2HG (net -44 loss-penalized turns), 11/2 at d3 (net -25), 27/4 at d5 s2002 (net -82), and 23/3 at d5 s3003 (net -68); d0 unchanged. Nine searched slowdowns and 59 same-score play-digest changes remain to classify before acceptance. Source-specific off/on 10-game 2HG A/B had three faster and zero slower with canonicalization on, but does not replace full-tier audit.
+- Stage 6a disclosure now includes Firebreathing-specific Snow Mountain upkeep search canonicalization and its off-switch, superseding the earlier draft claim of no provider search pruning. No GT acceptance or push yet.
+
+## 2026-12-22 17:58 UTC pooled batch completed and classification started
+
+- The 2,908-game same-run batch completed all 12 jobs. Last Hinata d5 s3003 row was 150 games, 9,946,397 core ms /150 = 66,309.313 ms/game. Firebreathing max searched row is 98,460.220, yielding provisional ratio 1.485×; `suite_gate.py` still waits for `regression.sh` audit and has not printed its final PASS. Shell session39581 completion waiter rearmed cell1600.
+- Started `THREADS=6 bash test/classify_turn_later.sh regression` on nine searched slower Firebreathing games, 18 pooled 4×/16× repro jobs, shell PID747285, engine PID747337, session52293, output `logs/firebreathing_regression_classify.out/.err`. Need completion waiter, inspect every result, and classify any PERSISTS with old/new line comparison before acceptance. The concurrent regression harness audit is PID747142, writing to cost-gate logs.
+
+## 2026-12-22 18:01 UTC static verifier precheck
+
+- `python3 scripts/verify_deck.py decks/Firebreathing/Firebreathing.cod --no-network --no-sweep` exited 1 only because the overnight tier still lacks accepted GT. Coverage 14/14, card fields 1080 matching snapshot/24 allowlisted divergences, static viewer surface/wiring (six decision types), recorded Codex-play sweep, suite membership, and provider policy passed. The Scryfall network check and runtime sweeps were deliberately skipped in this precheck; prior full cost audit 861/861 and viewer 40-seed audit passed on the earlier source. Full final-source verifier remains owed after overnight GT.
+
+## 2026-12-22 18:03 UTC filtered overnight tier started
+
+- Started `MTG_BUILD_JOBS=2 MTG_PGO=0 THREADS=5 bash test/regression.sh --overnight --deck=firebreathing,firebreathing2hg` on final source, shell PID747909, harness PID747910, unit-target build PID747924, session10648, completion waiter cell1628. Output `logs/firebreathing_overnight_final.out/.err`, tier artifacts `test/logs/overnight/`. This is independent of the completed same-run cost batch and regression classifier; only five overnight workers are requested to limit overlap. Do not accept until its own per-game audit is reviewed.
+
+## 2026-12-22 18:07 UTC regression slowdown classification progress
+
+- The pooled 4×/16× classifier has completed 17/18 replay jobs. Each of the nine searched slower games already has at least one higher-budget replay that reaches or beats its preliminary GT win turn: d3 gi79/82; d5 s2002 gi11/89/116/146; d5 s3003 gi27/38/129. The maximal ordinary-budget move d5 s3003 gi27 T7→unwon recovers to T7 at 4×. Thus all nine classify as budget churn, pending the last gi146 16× batch completion and formal classifier output. No accept yet; 59 same-score play changes and the harness audit still need review.
+
+## 2026-12-22 18:08 UTC regression classifier complete
+
+- `THREADS=6 bash test/classify_turn_later.sh regression` exited 0. All nine searched slower Firebreathing games classify as budget churn: d3 gi79/82; d5 s2002 gi11/89/116/146; d5 s3003 gi27/38/129. The T7→unwon gi27 recovers to T7 at 4×. Full output `logs/firebreathing_regression_classify.out`; no PERSISTS. Formal cost gate still waits on its 20-capped old/new game explanation audit. Overnight filtered tier remains active. Next: review same-score play changes and full audit, then accept only Firebreathing regression keys if cost gate PASS.
+
+## 2026-12-22 18:09 UTC binding 3× cost gate PASS
+
+- `MTG_BUILD_JOBS=2 MTG_PGO=0 python3 scripts/suite_gate.py --cost decks/Firebreathing` exited 0. Formal same-run pooled-seed yardstick: Firebreathing 98,460.220 core ms/game (worst 2HG d5 b20) versus pinned Hinata 53,271.100 = **1.85×**, below 3×. Output `logs/firebreathing_snow_cost_gate.out`; 2,908-game regression batch and strict viewer protocol, scenario, suboptimal-reference, and unit prechecks all completed. Regression harness itself reported 8 PASS/4 FAIL because Firebreathing GT is the earlier preliminary result; no ground truth was promoted.
+- Automatic audit lists nine searched slower and 59 searched same-score play changes against that preliminary GT. The nine slower games were independently classified as budget churn at 4×/16×. The old `logs/snapshots/regression-baseline` is not a reliable replay witness for this new deck: e.g. d3 s2002 gi4 is T6 in committed per-game GT but its old-binary replay reports unwon. Therefore old/new per-turn explanations in the automatic audit cannot be taken as exact GT line comparisons. Review the current lines and the actual per-game GT digest/score deltas; do not misclassify from the stale snapshot. No acceptance or push yet.
+
+## 2026-12-22 18:12 UTC baseline replay repaired and 68-game review started
+
+- `test/explain_game.py` previously supplied `git show <snapshot SHA>:cards.json` to a dirty baseline binary, omitting the snapshot's uncommitted Firebreathing card definitions. This caused false old-side lines (d3 gi4: saved GT T6/digest `27ca741840a028fe`, broken replay unwon). Updated the helper to apply the saved `<baseline>.diff` cards.json hunk before replay. Direct old-binary probe now reproduces gi4 T6 and the exact stored digest; corrected `explain_game.py` reports old T6→new T6 with a real line difference. This validates the replay source for auditing the preliminary GT.
+- Started four-worker corrected explanation pass over all 68 searched slower or same-score play-changed games (9+59), session46777, waiter cell1676, outputs under `logs/firebreathing_regression_explains/`, status `logs/firebreathing_regression_explains_status.out`. The filtered overnight tier remains active. No GT acceptance yet.
+
+## 2026-12-22 18:17 UTC long-run ownership update
+
+- Binding 3× cost gate is PASS at 1.85×; regression classifier is complete, all nine searched slowdowns budget churn. Corrected old/new regression explanation batch has completed at least 12/68 with zero baseline score mismatches so far; session46777 completion waiter refreshed cell1698. Filtered overnight tier session10648 is still compiling `mtg-regression-test` on two jobs, with live compiler processes and completion waiter refreshed cell1699. No GT acceptance or push. Owner remains active; 30-minute status timer cell5, separate two-hour overnight timer cell6, and same-type read-only standby remain assigned. The standby has no verified survival across a fresh extension-host crash.
+
+## 2026-12-22 18:20 UTC corrected regression review in progress
+
+- Corrected old/new replay has produced 18/68 explanations, including all nine searched slowdowns; output files are under `logs/firebreathing_regression_explains/`. No replay errors so far. Example d3 s2002 gi79 reproduces stored T7 old versus T8 new with identical keep/draws; its 4×/16× budget recovery was already established by the classifier. Same-score 2HG gi0 instead changes the T4 line and then shuffles to different T5 draws, so the later line is not a same-physical-draw comparison.
+- Explanation session46777 (shell749704, Python749705) and overnight session10648 (shell747909, harness747910) remain active. Completion waiters cell1698 and cell1699 are armed. Overnight is still building `mtg-regression-test` at 2 jobs, currently TurnSolver and SpellEffects compiles. Owner 30-minute cell5 and two-hour cell6 timers plus read-only `/root/firebreathing_backup2` remain in place. Neither GT tier has been accepted; no commit or push yet.
+
+## 2026-12-22 18:22 UTC 50-game pruning oracle arm started
+
+- Started a 50-game 2HG d5/b20 seed2002 exact off-arm for the Snow tap-source heuristic from the final Release binary: `MTG_FB_UPKEEP_SNOW_CANON=0 MTG_DUMP_WINS=1 build/Release/mtg --batch logs/firebreathing_snow_ab50_off_manifest.json --threads 4 > logs/firebreathing_snow_ab50_off.out 2> logs/firebreathing_snow_ab50_off.err`. Shell751755/engine751759, completion waiter cell1725. Pair against the already completed same-binary default-on regression `.wins` row; assess every slower game and cost. This is in addition to the earlier 10-game off/on probe; no result yet.
+
+## 2026-12-22 18:30 UTC comparison checkpoint
+
+- Corrected replay audit has 38/68 original-case output files plus a longer retry for 2HG gi11; 37 completed reports are valid, and every reported old score checked so far equals the stored per-game GT. The original gi11 run timed out at 300s on the old binary; its 1200s retry is active. No other replay errors.
+- The same-binary 50-game 2HG Snow canonicalization off-arm has finished 9 games. In the first seven parsed, default-on is two win turns better (off unwon vs on T8 at gi4 and gi7), five equal; none worse. Continue to all 50 before concluding.
+- Overnight `mtg-regression-test` compile continues at two C++ workers (AIEngine/ManaPayment after TurnSolver). Regression and overnight GT not accepted. Owner status/overnight timers cell5/cell6 and standby remain active; waiters cell1734 (replay), cell1735 (overnight), cell1725 (oracle), cell1732 (retry).
+
+- Completion waiter correction at 18:30 UTC: initial one-second launch cells1725/1732 resolved to persistent sessions9503 (50-game off-arm) and99439 (2HG retry). Five-minute completion waiters are now cell1760 and cell1761. Replay waiter cell1734 and overnight waiter cell1735 remain armed.
+
+## 2026-12-22 18:37 UTC waiter and audit checkpoint
+
+- Corrected explanation pass has 48 valid old/new reports with **zero old-score mismatches** versus stored regression GT. Of those, 23 diverge draws after different shuffle lines, 17 keep identical draw streams with changed play, and 8 change the kept hand/bottom line. Two original 300s replays timed out on the baseline (2HG gi11 and solo d5 gi23); 2HG gi11 is running a 1200s retry, and solo gi23 needs one after the main batch.
+- Exact off-arm has completed 13 of 50 2HG games; default-on is faster in gi4, gi7, and gi13, equal in the rest, with no slower cases so far. Overnight binary build reached 12/49 C++ objects. No GT acceptance or push.
+- Re-armed persistent completion waiters: corrected replay cell1779/session46777; overnight cell1780/session10648; 50-game off-arm cell1781/session9503; long 2HG retry cell1782/session99439. Owner 30-minute timer cell5 and two-hour timer cell6 remain active, with read-only standby.
+
+## 2026-12-22 18:44 UTC long replay recovery
+
+- 2HG regression same-score gi11 completed its 1200s retry exit0: old T7 and new T7, with a different kept hand/bottom choice and consequently different physical draws. Its corrected old side matches stored GT. The original 300s timeout was trace cost, not a game failure. Retry output is `logs/firebreathing_regression_explains/firebreathing2hg_regression_d5_s2002_gi11_retry.out`.
+- Launched the second timeout retry, solo d5 s2002 gi23, with 1200s per side: session50808, completion waiter cell1807, output `logs/firebreathing_regression_explains/firebreathing_regression_d5_s2002_gi23_retry.out`. Main 68-case replay continues; 2HG retry waiter is complete. The overnight build and 50-game off-arm continue.
+
+## 2026-12-22 18:46 UTC final-source viewer decision sweep restarted
+
+- Started exact 40-seed Stage 5h viewer surface audit on the final-source binary/profile: `python3 scripts/audit_viewer_decisions.py decks/Firebreathing/Firebreathing.cod decks/Firebreathing/Firebreathing.profile.json 60000 40`, shell756139/Python756140, session6341, completion waiter cell1818, output `logs/firebreathing_viewer_final_source.out`. Earlier-source 40-seed audit was PASS, but the Snow pruning candidate postdates it; the human viewer bypass should preserve decisions and this rerun will confirm.
+
+## 2026-12-22 18:52 UTC main regression explanation batch complete
+
+- All 68 original-case explanation invocations finished; batch session46777 exited0. Five individual 300s trace timeouts were isolated (2HG gi11; solo d5 s2002 gi23/gi123; solo d5 s3003 gi39/gi4). The 2HG gi11 retry passed and reproduced same T7. Solo gi23 1200s retry remains active session50808/cell1807.
+- Started the other three 1200s retries in a three-worker batch, shell758143/Python758144, session89988, completion waiter cell1838, output `logs/firebreathing_regression_retry_status.out` and per-game `_retry.out/.err`. After all retries, reconcile every old/new score against GT and summarize same-score changes before accepting regression.
+- Filtered overnight unit build reached 32/49; 50-game pruning off-arm reached 33/50; final-source viewer audit is active. Owner/standby and timers remain active; no GT acceptance or push.
+
+- Post-batch reconciliation at 18:53 UTC found **six**, not five, 300s timeout cases: solo d5 s3003 gi95 was last to finish and was absent from the earlier incremental count. The 62 valid originals plus completed 2HG gi11 retry match old and new expected scores **63/63** with no mismatch. Started gi95 1200s retry session65703, waiter cell1846. The six unresolved originals are trace timeouts only; no baseline-score mismatch or game failure has been observed.
+
+## 2026-12-22 18:56 UTC second trace retry passed
+
+- Solo regression d5 s2002 gi23 1200s retry completed exit0, reproducing old T8/new T8 with identical keep and draws and a changed early Bolt/Bauble order; both lines legally win on T8. 64 of 68 changed-game cases now have corrected old/new reports matching stored scores. Four timeout retries remain: d5 s2002 gi123 and d5 s3003 gi39/gi4 in session89988, plus d5 s3003 gi95 in session65703. No baseline score mismatch.
+
+## 2026-12-22 18:57 UTC long-run waiter refresh
+
+- Completed corrected reports remain 64/68 with zero expected-score mismatches; four 1200s timeout retries are running. The off-arm is 41/50 with no default-on slower game; final-source viewer audit is at least seed60020/40. Overnight unit build has reached 36/49 and remains healthy.
+- Re-armed completion waiters: overnight session10648/cell1857, pruning off-arm session9503/cell1858, final-source viewer session6341/cell1859. Retry batch session89988/cell1838 and solo gi95 session65703/cell1846 are still armed. Owner status timer cell5 and two-hour timer cell6 remain active; standby read-only.
+
+## 2026-12-22 19:04 UTC 50-game Snow pruning A/B complete
+
+- Exact same-final-binary 2HG d5/b20 seed2002 50-game off-arm (`MTG_FB_UPKEEP_SNOW_CANON=0`) exited0, `logs/firebreathing_snow_ab50_off.out/.err`: average7.4800, 9,821,294 core ms total = 196,425.88 core ms/game. Paired default-on row from the final-source cost gate is average7.2000, 4,923,011 core ms total = 98,460.22 core ms/game. Default-on therefore cuts measured core cost **49.9%** in this cell while remaining under the formal 3× Hinata gate (1.85×).
+- Per-game loss-penalized comparison: 50 paired, default-on faster in 11 (gi1/4/7/13/20/22/26/27/36/38/46), slower in **zero**, equal in 39; net 14 turns faster. The previously run disjoint ten-game seed2006 off/on probe was 3 faster/0 slower. This satisfies the Stage 5e/5f with/without quality/cost check for the provider's interchangeable Snow-Covered Mountain upkeep tap-source canonicalization; global `MTG_UNPRUNED` and human viewer still bypass the pruning. No source change needed.
+
+## 2026-12-22 19:06 UTC corrected per-game regression review (68/68)
+
+- Source: `logs/firebreathing_regression_audit.out` plus corrected `logs/firebreathing_regression_explains/` old/new traces. Every replayed old and new win score exactly matches the stored preliminary GT/current `.wins` score (68/68); zero replay errors after six longer retries. The six timed-out default traces were expensive single-game traces, not failed games. Nine slower searched games all recover their old turn at a 4× or 16× budget in `logs/firebreathing_regression_classify.out`, so all classify as search-budget churn. The remaining 59 have unchanged loss-penalized win turns; their play digests differ because of another keep/line/shuffle. No illegal action, impossible state, or unresolved viewer decision was flagged in these traces.
+- The **physical-stream** column identifies whether the kept hand/draw stream stayed the same, the kept hand changed, or a fetch/shuffle led to different draws. First Δ is the first turn on which the summarized play line differs; `?` means the summary cannot display the digest difference. This table records each changed game before GT acceptance.
+
+### `firebreathing2hg_regression_d5_s2002`
+
+| gi | Score old→new | Physical stream | First Δ turn |
+|---:|:---:|---|---:|
+| 0 | loss→loss | shuffle changed draws | 4 |
+| 11 | T7→T7 | keep changed | 1 |
+| 28 | loss→loss | same keep/draws | 3 |
+| 42 | T8→T8 | shuffle changed draws | 3 |
+| 43 | T7→T7 | keep changed | 3 |
+| 44 | T7→T7 | shuffle changed draws | 7 |
+| 47 | T7→T7 | same keep/draws | 7 |
+
+### `firebreathing_regression_d3_s2002`
+
+| gi | Score old→new | Physical stream | First Δ turn |
+|---:|:---:|---|---:|
+| 4 | T6→T6 | same keep/draws | 5 |
+| 6 | loss→loss | same keep/draws | 5 |
+| 8 | T6→T6 | keep changed | 5 |
+| 15 | T8→T8 | shuffle changed draws | 3 |
+| 19 | T6→T6 | shuffle changed draws | 6 |
+| 23 | T8→T8 | same keep/draws | 1 |
+| 27 | T6→T6 | shuffle changed draws | 4 |
+| 31 | T5→T5 | shuffle changed draws | 3 |
+| 44 | T7→T7 | shuffle changed draws | 7 |
+| 46 | T7→T7 | shuffle changed draws | 4 |
+| 52 | T6→T6 | keep changed | 4 |
+| 64 | loss→loss | shuffle changed draws | 6 |
+| 69 | T6→T6 | shuffle changed draws | 5 |
+| 79 | T7→T8 | same keep/draws | 6 |
+| 82 | T6→T7 | same keep/draws | 5 |
+
+### `firebreathing_regression_d5_s2002`
+
+| gi | Score old→new | Physical stream | First Δ turn |
+|---:|:---:|---|---:|
+| 4 | T6→T6 | same keep/draws | 5 |
+| 6 | loss→loss | same keep/draws | 5 |
+| 7 | T8→T8 | same keep/draws | 6 |
+| 8 | T6→T6 | keep changed | 5 |
+| 11 | T6→T7 | keep changed | 1 |
+| 19 | T6→T6 | keep changed | 2 |
+| 22 | T7→T7 | shuffle changed draws | 4 |
+| 23 | T8→T8 | same keep/draws | 1 |
+| 27 | T6→T6 | shuffle changed draws | 3 |
+| 28 | loss→loss | same keep/draws | 3 |
+| 44 | T7→T7 | shuffle changed draws | 7 |
+| 52 | T6→T6 | keep changed | 4 |
+| 69 | T6→T6 | shuffle changed draws | 5 |
+| 80 | T6→T6 | same keep/draws | 2 |
+| 83 | T8→T8 | same keep/draws | 1 |
+| 89 | T5→T6 | shuffle changed draws | 3 |
+| 90 | T6→T6 | same keep/draws | 3 |
+| 96 | T7→T7 | same keep/draws | 2 |
+| 106 | T6→T6 | shuffle changed draws | 2 |
+| 113 | loss→loss | shuffle changed draws | 7 |
+| 116 | T7→T8 | shuffle changed draws | 6 |
+| 123 | T6→T6 | same keep/draws | 1 |
+| 137 | T6→T6 | shuffle changed draws | 2 |
+| 146 | T7→T8 | same keep/draws | 6 |
+
+### `firebreathing_regression_d5_s3003`
+
+| gi | Score old→new | Physical stream | First Δ turn |
+|---:|:---:|---|---:|
+| 0 | T6→T6 | same keep/draws | 2 |
+| 4 | loss→loss | same keep/draws | 1 |
+| 7 | loss→loss | same keep/draws | 8 |
+| 14 | T4→T4 | keep changed | ? |
+| 26 | T6→T6 | shuffle changed draws | 2 |
+| 27 | T7→loss | shuffle changed draws | 3 |
+| 38 | T5→T6 | shuffle changed draws | 2 |
+| 39 | T7→T7 | keep changed | 1 |
+| 65 | T7→T7 | same keep/draws | 6 |
+| 77 | T6→T6 | same keep/draws | 2 |
+| 84 | T6→T6 | shuffle changed draws | 3 |
+| 85 | T6→T6 | shuffle changed draws | 5 |
+| 93 | T6→T6 | same keep/draws | 1 |
+| 95 | T6→T6 | shuffle changed draws | ? |
+| 104 | T6→T6 | keep changed | 4 |
+| 114 | T7→T7 | same keep/draws | 6 |
+| 129 | T7→T8 | shuffle changed draws | 3 |
+| 134 | T6→T6 | shuffle changed draws | 2 |
+| 137 | T8→T8 | shuffle changed draws | 3 |
+| 144 | T7→T7 | shuffle changed draws | 3 |
+| 146 | T4→T4 | keep changed | 4 |
+| 148 | T6→T6 | shuffle changed draws | 2 |
+
+- Summary: 25 same keep/draws, 12 changed keeps, 31 shuffle-diverged draws. First-difference summary unavailable in 2 cases: firebreathing_regression_d5_s3003_gi14, firebreathing_regression_d5_s3003_gi95.
+- The two `?` rows are explained hidden-state digest changes with the same summarized visible plays: d5 s3003 gi14 bottomed/kept a different six-card hand but still won T4 through Moltensteel Dragon; gi95 drew a different T4 card after shuffle but followed the same T1–T6 visible line and won T6. Neither is an unreviewed line.
+
+## 2026-12-22 19:07 UTC regression GT accepted and overnight batch begun
+
+- Main corrected replay plus six longer retries yielded reports for **all 68** searched slow/same-score-play-changed regression games. Each replayed old and new score matches the stored per-game GT/current run (68/68), with zero errors after retries. Trace categories: 25 same keep/draw stream, 12 changed kept hands, 31 shuffle-diverged draw streams. The two rows with no visible summarized line difference were explicitly inspected as hidden-state keep/draw digest changes. All nine searched slowdowns recover at 4× or 16× budget and are classified as budget churn; aggregate searched rows improve. Per-game table is above.
+- `bash test/regression.sh --accept --deck=firebreathing,firebreathing2hg` exited0 and promoted exactly five Firebreathing regression rows/per-game logs. `git diff test/regression_gt.txt` shows four previously accepted Firebreathing smoke keys, five new Firebreathing regression keys, their smoke note, and the standard header, with no unrelated keys changed. `test/job_cost.tsv` diff adds only Firebreathing smoke/regression costs. `python3 test/check_gt_logs.py` is active for post-accept consistency.
+- Filtered overnight tier finished its 49-object Release unit build and entered its 16-job/11,000-game batch at 19:05:50 UTC (session10648, waiter cell1857). The 50-game pruning A/B and final-source viewer audit both passed as recorded. Overnight GT still awaits batch/audit/accept. No commit or push yet.
+
+## 2026-12-22 19:12 UTC post-accept check and tie-break gate
+
+- `python3 test/check_gt_logs.py` exited0 after regression acceptance: 1,840 consistent, zero stale, zero missing. `git diff --check` exited0.
+- Mandatory Stage 5c2 leaf tie-break comparison started with `python3 scripts/leaf_tiebreak_check.py decks/Firebreathing/Firebreathing.cod --quick --threads 2 --tag firebreathing_final_quick`, session89621, completion waiter cell1911, stdout/stderr in `logs/firebreathing_leaf_quick.out/.err`. This is only a plumbing/sample sign check; the skill requires escalation if it reports no sign.
+- Overnight batch shell747909/harness747910/engine762464 remains active. Owner 30-minute timer cell5 and separate two-hour timer cell6 both verified running; read-only standby remains running. No overnight GT or push yet.

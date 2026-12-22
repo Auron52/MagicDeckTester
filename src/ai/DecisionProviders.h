@@ -3481,6 +3481,18 @@ public:
     bool CleanupDiscardShedStable() const override;
 };
 
+// Firebreathing ramp: Braid upkeep mana, X burn and Phyrexian-life pumps have
+// different sequencing from the Dragons tribal list. It canonicalizes
+// interchangeable Snow Mountain taps during autonomous upkeep search.
+class FirebreathingProvider : public DeckProvider
+{
+public:
+    const char* Name() const override { return "Firebreathing"; }
+    bool UpkeepManaSourceSearched(const GameState& s, const Permanent& source) const override;
+    CertStance Certificate() const override
+    { return { CertState::NotAssessed, "Braid upkeep casts and life-paid pumps require reachable-state proof before pruning." }; }
+};
+
 // Mono-red Dragons ramp. Exists to hold ONE measured hook: the cleanup-discard bucket policy.
 // Everything else inherits Generic -- the deck was routed to GenericProvider when its
 // GoblinsProvider misroute was fixed precisely because it had no measured heuristic of its own,
