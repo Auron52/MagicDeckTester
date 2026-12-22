@@ -20,6 +20,13 @@ not be accurate enough to make up for a serious lack of depth."*
 * recommendation.md restructured: 1 symmetric depth, 2 its cost, 3 prunes + design options (P6 cross-turn forecast
   carry, P7 per-turn taper: options only), 4 forecast gaps G1 (opponent instants on our turn) / G2 (burn
   under-forecast 144/444), 5 leaf, 6 per-matchup detail.
+* **Second agent stopped at ~05:05Z BEFORE the long wait** (lane build ~9 jobs deep; then dry, leaf cost probe,
+  fcost probe ~3 h in the lane, the int census, Part 2 ~11-15 h). Nothing below "Remaining" has been verified yet:
+  the next agent starts at item 1 (dry.DONE; expect 832 `[play]` lines, depths EE 5 / Merfolk 5 / Burn 5 / Stompy 6 /
+  Cyclone 6 -- `mkman.py`'s DEPTH table assumes these), then the fcost readout (forecast CPU 3 vs 5/6 + the HBI==HF3
+  digest identity, which closes item 3), then items 4-6. Detached jobs: `chain.sh` PID 1402489, `fcost.sh` PID
+  1411044 (`fcost.pid`). Waiter for both: `until [ -e $H/fcost.DONE ] || [ -e $H/fcost.SKIPPED ] || [ -e
+  $H/CHAIN.STOPPED ]; do sleep 120; done` (fcost.DONE implies dry.DONE and cost.DONE).
 
 
 Branch `wip/duel-horizon` (worktree `.claude/worktrees/duel-horizon`), based on `wip/duel-int` 6420afa82. Never commit
