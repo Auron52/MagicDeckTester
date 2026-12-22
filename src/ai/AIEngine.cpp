@@ -11165,6 +11165,23 @@ catch (const HumanMainPriorityBoundary& pending)
 {
     m_committed_line.clear();
     if (SelfHasLost(state) || OpponentHasLost(state)) { return false; }
+    if (pending.cast && !CastMainSpell(state,*pending.cast,is_pre_combat_main))
+    {
+        // The human menu contains optimistic proposals, not certified casts.
+        // The real payer may reject one (a lone Cascade Bluffs cannot pay {R}).
+        // Nothing was announced, so report the dropped step and return control
+        // in this main phase without opening a response window for a phantom spell.
+        const std::string name = pending.cast->card_name.str();
+        const std::string reason = "the selected spell could not be announced from the current state";
+        if (g_play_dropped_cast_sink) { PlayReportDrop(name,reason); }
+        EmitPlayEvent(state.turn_number,"step_dropped",name + ": " + reason + " -- that step was NOT applied");
+        if (pending.requested_suffix)
+        {
+            EmitPlayEvent(state.turn_number,"cast_order",
+                "The remaining queued steps were not applied; queue them again from the current state.");
+        }
+        return TakeTurn(state,is_pre_combat_main,resolve_stack);
+    }
     if (pending.requested_suffix)
     {
         // A real subdecision can expose a priority boundary absent from the
@@ -11173,8 +11190,6 @@ catch (const HumanMainPriorityBoundary& pending)
         EmitPlayEvent(state.turn_number,"cast_order",
             "The remaining queued steps are paused for priority; queue them again from the resulting state.");
     }
-    if (pending.cast && !CastMainSpell(state,*pending.cast,is_pre_combat_main))
-    { throw std::logic_error("unavailable human main cast at priority boundary"); }
     if (SelfHasLost(state) || OpponentHasLost(state)) { return false; }
     GameEngine game(*this); game.SetLogger(m_logger);
     game.CheckPriorityStateBasedActions(state);

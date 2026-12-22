@@ -2,6 +2,7 @@
 """Exercise Cantrips choices through the real CLI protocol, without a viewer server."""
 import argparse
 import json
+import os
 from pathlib import Path
 import re
 import subprocess
@@ -15,6 +16,46 @@ args = parser.parse_args()
 root = args.root.resolve()
 binary = (args.bin or root / 'build/Release/mtg').resolve()
 frame = re.compile(r'<<<CLAUDE_DECISION>>>\s*(.*?)\s*<<<END_DECISION>>>', re.S)
+
+
+def priority_replay():
+    # Stage-5h seed96930004: Cascade Bluffs alone cannot pay Bolt's {R}.
+    # The optimistic proposal and its target choice must remain replayable.
+    def decision(answers):
+        result = subprocess.run([str(binary), str(root/'decks/Cantrips/Cantrips.cod'),
+                                 '--claude-play', '--seed', '96930004', '--game-index', '3',
+                                 '--max-turns', '12', '--reveal', '6', '--jitte-prompt',
+                                 '--firebreathe-prompt', '--choices', answers], cwd=root,
+                                env=dict(os.environ, MTG_PLAY_PLANS_CAP='0'),
+                                capture_output=True, text=True)
+        found = frame.search(result.stdout)
+        assert result.returncode == 70 and found, result.stdout + result.stderr
+        return json.loads(found.group(1))
+
+    offered = decision('0,1,1,0')
+    assert offered['type'] == 'main_phase' and offered['plan_contract'] == 'enumerated_proposals', offered
+    proposal = next(p for p in offered['plans'] if p['index'] == 0)
+    assert proposal['casts'] == ['Lightning Bolt', 'Manamorphose'], proposal
+    target = decision('0,1,1,0,0')
+    assert target['type'] == 'target' and target['source'] == 'Lightning Bolt', target
+    resumed = decision('0,1,1,0,0,0')
+    assert resumed['type'] == 'main_phase' and resumed['turn'] == 1, resumed
+    assert resumed['decision_index'] == target['decision_index'] + 1, resumed
+    # Main menus include --reveal's forecast; target frames omit that UI field.
+    resumed_me = {k: v for k, v in resumed['me'].items() if k != 'upcoming_draws'}
+    assert resumed_me == target['me'] and resumed['opponent'] == target['opponent'], resumed
+    assert resumed['dropped_casts'] == ['Lightning Bolt'], resumed
+    assert resumed['dropped_reasons'] and resumed['dropped_reasons'][0], resumed
+    assert any(e['kind'] == 'step_dropped' and 'Lightning Bolt' in e['text']
+               for e in resumed.get('events', [])), resumed
+    assert not any('paused for priority' in e['text'] for e in resumed.get('events', [])), resumed
+    assert any('Lightning Bolt' in p.get('casts', []) for p in resumed['plans']), resumed
+    assert resumed['pass']['index'] == -1, resumed
+    print('priority replay PASS: unpaid Bolt reports its drop and returns the intact T1 menu')
+
+
+if args.case in (None, 'priority'):
+    priority_replay()
 
 
 def drive(deck, seed, wanted, required):
