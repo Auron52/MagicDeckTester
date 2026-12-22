@@ -965,3 +965,81 @@ fresh agent from the duel-deluge2 worktree handoff; plus all #13 waiters (castor
 midburn, terastodon, burn chain6, horizon fcost, WP-L QUEUE.DONE).
 
 **Box at 08:47:** WP-L A/B 120/300, 24/24 busy, ETA ~12:00 UTC; lane: terastodon r6 + burn chain6 running, ~11 queued.
+
+## CODEX HANDOFF -- checkpoint #15 (2026-12-22 ~10:20 UTC; the USER moves this work to a Codex session)
+
+**Read in this order:** this section; `docs/design/duel-small-set-stages.md` (the goal: 4 readiness stages; the small set
+EE / Stompy Surprise / Merfolk / Unpredictable Cyclone / Midrange Burn must all play EACH OTHER); 
+`docs/design/duel-open-questions-2026-12-22.md` ("Answered" = every USER ruling VERBATIM; nothing is open for the USER
+right now); then each workstream's handoff file named in the table below. The Claude session is FULLY STOPPED when the
+USER starts Codex: no Claude timer, waiter or subagent is left (they were session-bound). Every running job below is
+DETACHED (its ancestry is init, PID 1), so it keeps running; act on its marker when it appears.
+
+**Standing rules (CLAUDE.md has them all; the ones that bite here):** one big job at a time holding BOTH
+`build/scratch/claude_box.lock` and `build/scratch/control-mode/BOX.lock`; small jobs only via `scripts/box_lane.sh
+--slots N` (N <= 2; 4 slots total); chain big jobs on DONE MARKERS, never PIDs; never edit a running shell script (write
+.new + mv); `./build.sh` only, never `timeout`; commit with `git commit -- <paths>`, never `-a`; rebase, never merge;
+only the parent session lands on `feature/control-mode`, via `MDT_SHARED_BRANCH=feature/control-mode python3
+scripts/push_queue.py join/wait/land`; `wip/*` and `backup/*` may be pushed (checkpoint backup branch:
+`backup/duel-overnight-20261217-0335`, at 768ac7983 + later doc commits); NEVER push `phase-1-2-deck-analyzer`; do not
+touch the USER-owned dirty `test/ref_bench.json` or untracked `o1.txt r1.txt r2.txt r2.txt.err r8_*.txt`; the viewer runs
+ONLY from the primary checkout; NO-GREEDY in the search window; a USER-owned decision is surfaced with numbers, never
+settled by an agent; never block on a question; 2-hourly status timer (session-only) while runs go; CI: watch with
+`gh run watch <id> --interval 60` in the background, a red run takes priority. Status script:
+`bash build/scratch/duel/status_check.sh` (PIDs, markers, locks, heartbeats, lane).
+
+**Big box (strict chain, each step waits on the previous step's MARKER; all under both locks):**
+
+| # | Step | PID (queue) | Done marker (under build/scratch/duel/) | Next action when it appears |
+|---|---|---|---|---|
+| 1 | WP-L life A/B (300 jobs) | 1297724 | `life/QUEUE.DONE` (+ `life/ab/batch.DONE`) | `python3 build/scratch/duel/life/compare.py build/scratch/duel/life/ab`; report the A/B to the USER and raise the `MTG_DUEL_LIFE_TIE` default as a question with numbers. ETA ~12:00 UTC |
+| 2 | int smoke (integrated binary) | 1375416 | `int/smoke.DONE` | NO accept. The int workstream attributes every changed game (per-difference verdict), then lands `wip/duel-int` (int handoff) |
+| 3 | census (280 jobs, all small-set pairs + CNR arm) | queue_census2.sh 1379473 | `int/census/batch.DONE` | write `logs/duel/small-set/census.md`; audits of the new pairings |
+| 4 | WP-A A/B | 1379829 | `review-set1/wpa/ab/batch.DONE` | WP-A handoff (HEX_TAX_ORDER / LOOP_HOLD readout; Hexcatcher counter-threat counts) |
+| 5 | Terastodon r6 A/B | queue_after_wpa4.sh 1379831 | needs `wpa/ab/batch.DONE` + `terastodon/r6/AB.GO` | Terastodon handoff |
+| 6 | horizon Part 2 (416 jobs) | horizon chain | `horizon/hz/hz.DONE` | horizon handoff (symmetric depth first) |
+| 7 | cast-order VT A/B | 1387055 | waits `terastodon/r6/AB.DONE|NOGO` + `castorder/vtab/VT.GO` | castorder handoff (Q14 VALUE_TIE readout) |
+| 2b | flips smoke + regression, pooled, NO accept | 1514003 | `int/flips/both.DONE` (out: `int/flips/both.out`) | waits int smoke + green flips build; attribute (Stompy goldfish moves by NO_TARGET_RANK), then `--both --accept` in the flips tree, `test/check_gt_logs.py`, fast-forward `wip/duel-int` to the flips branch, then the parent lands it |
+| 8 | K 8/12/16 A/B (600 jobs) | 1514004 | `int/kab/batch.DONE` | waits `horizon/hz/hz.DONE` + flips binary; analyse and bring the numbers to the USER (Q7) |
+
+**Lane (2 x 2-slot jobs at a time, ~2.5 h per build under load). Each line: PID -> marker -> what to start.**
+
+| Lane job | PID | Marker | Then start a fresh agent from |
+|---|---|---|---|
+| Terastodon r6 job + mburn check | 1354304, 1378943 | `terastodon/r6/JOB.DONE`, `terastodon/r6/mburn/DONE` | `logs/duel/terastodon/terastodon-handoff.md` (agent #7: check the 7 pass criteria, push, write r6/AB.GO or AB.NOGO, then put paths Q3) |
+| Burn-order chain6 | 1377970 | `burn-order/chain6/DONE` (+ `burn-order/ident/DONE`) | `logs/duel/burn-order/burn-order-handoff.md` (re-scoped to Midrange Burn; run_ab.sh into the big-box chain) |
+| WP-A mburn check | 1514008 | see WP-A handoff | `logs/duel/review-set1/wp-a-handoff.md` |
+| cast-order q1 build + units | 1386662 | `castorder/q1/units.DONE` | `.claude/worktrees/duel-castorder/logs/duel/cast-order/castorder-handoff.md` (agent #6: vtab/validate.sh -> VT.GO; Q9 Merfolk order (CLOSED, full list in the doc), Q10 Cyclone, Curator/Wraith lever, Q14, Q15 hold-Remand line) |
+| Midrange Burn syntax -> chain1 | 1389988 (+ gate1.sh 1391776) | `midburn/chain1/DONE` or FAIL in `midburn/gate1.status` | `.claude/worktrees/duel-midburn/logs/duel/midburn/midburn-handoff.md` (+ removal-timing addenda) |
+| DPE build0 | 1391861 | build log `dpe/build0.log` (PID exit) | `logs/duel/dpe/dpe-handoff.md` |
+| life-danger build1 | 1514006 | `life-danger/build1.DONE` (rc=N) | `.claude/worktrees/duel-lifedanger/logs/duel/life-danger/lifedanger-handoff.md` (units, probe, LD.GO) |
+| horizon build (chain) | 1397734 / fcost.sh 1411044 | `horizon/fcost.DONE` or `fcost.SKIPPED` or `CHAIN.STOPPED` | `.claude/worktrees/duel-horizon/logs/duel/horizon/horizon-handoff.md` (agent #3) |
+| threat build | 1407534 | `threat/build.DONE` | `logs/duel/threat/threat-handoff.md` |
+| Vial build | 1463280 | `vial/BUILD.DONE` | `logs/duel/vial/vial-handoff.md` (MANY USER addenda at its end: Sink into Stupor windows, removal timing, as-late-as-possible prune, Hexcatcher flash/threat, Merfolk order) |
+| deluge2 syntax + build1 | 1469469, 1473113 | `deluge2/build1.DONE` | `.claude/worktrees/duel-deluge2/logs/duel/deluge2/deluge2-handoff.md` (units, smoke = goldfish byte-identical, duels, searched Altisaur put, enrage from combat/burn). Its Windows CI re-run 51013993116 is GREEN |
+| ccache test builds | b1 1478084, chain2 1514005 | `build/scratch/ccache/ALL.DONE` (b1/b2/units/ident.DONE) | `logs/duel/ccache/ccache-handoff.md`; adopting it for lane builds is the USER's call |
+| int flips build + full units | 1514002 | `int/flips/ALL.DONE` or `int/flips/build.FAIL` (fix, commit, touch `flips/retry`) | `.claude/worktrees/duel-int/logs/duel/small-set/int-handoff.md` "HANDOFF #2" (worktree `.claude/worktrees/duel-int-flips`, `wip/duel-int-flips` f6687f13c) |
+
+**Then (after the above):** land `wip/duel-int` (with the doc and deck commits on local `feature/control-mode`
+riding along: today's open-questions doc commits and `decks/Counterspells` 768ac7983, the USER's future 1v1 deck, 12
+cards unimplemented) through the push queue once smoke is attributed; DPE validation; life-danger curves + NEED/DANGER
+A/B; horizon Part 2 readout; integrate castorder, terastodon, burn-order, midburn, threat, lifedanger, dpe, horizon,
+vial, deluge2, ccache branches; stage 4 setup (viewer restart from the primary checkout only). Owed: the end-step
+lookahead fix (Q12); the "as late as possible" provider prune (lever, verified for BOTH failure modes, see the doc);
+Hexcatcher Flash at instant speed + the flash-in-response counter line; Cyclone's hold-Remand line with the end-step
+fallback (2 mana -> Brainstorm; 3 -> LTP / Brainstorm / Brainsurge).
+
+**Agent handoffs written for this hand-over:** int -> `.claude/worktrees/duel-int/logs/duel/small-set/int-handoff.md` "HANDOFF #2" (wip/duel-int 7798276cf, src unchanged so the queued smoke stays valid; wip/duel-int-flips f6687f13c = the USER's flag flips: EE_LANDDROP_P1, STOMPY_NO_TARGET_RANK, CYCLE_NEEDS_REPLACER, 4 DELUGE levers ON; VALUE_TIE untouched); ccache -> `logs/duel/ccache/ccache-handoff.md` (wip/build-ccache 6b29ee94f + e0fd099a6; gated CMake change, smoke owed when landed; USER decisions: default for lane builds once measured, sticky mode); life-danger ->
+`.claude/worktrees/duel-lifedanger/logs/duel/life-danger/lifedanger-handoff.md` (wip/duel-lifedanger 9b1b051e1, rebased
+on wip/duel-int 44e12994f; unbuilt; `queue_ld.sh` 1514007 waits on castorder/vtab/VTAB.DONE|VT.NOGO AND an LD.GO the
+workstream writes after units + probe; ROUTING: the Q13 "known Deluge in the top cards" refinement is ALREADY BUILT on
+wip/duel-deluge2 as `MTG_DUEL_DELUGE_FETCH_KNOWN`, so life-danger owns only "black when life is unimportant", e0436c2c9); WP-A -> `logs/duel/review-set1/wp-a-handoff.md` (section "HANDOFF 2026-12-22 ~09:20 UTC"; wip/duel-rs1-wpa a480c871e; markers ab/chk2/DONE, ab/locks.HELD, ab/batch.DONE; Cyclone-vs-Hexcatcher counts come from the census).
+
+**PID NOTE (10:40 UTC):** stopping the four Claude agents (TaskStop) also killed 7 QUEUED jobs their commands had
+started, even though each had been reparented to init (the harness tracks spawned PIDs). None had started work; all 7
+were relaunched by the parent with the same commands (`build/scratch/duel/relaunch_1022.sh`, PIDs in
+`build/scratch/duel/relaunch_1022.pids`): flips build 1514002, flips smoke+regression queue 1514003, K A/B queue
+1514004, ccache chain2 1514005, life-danger build1 1514006, life-danger queue_ld 1514007, WP-A Midrange Burn check
+1514008. The PIDs in the agents' own handoff files for these 7 are STALE; the table above has the new ones. All jobs
+started from this Claude session (everything above) may die if the Claude session process is CLOSED, so the USER leaves
+the Claude session idle (not closed) until these runs finish; Codex should start new work under its own process.
