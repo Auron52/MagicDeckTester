@@ -2008,3 +2008,11 @@ test now asserts a 2-power copy even when the source projection has 7 baked
 power. Pushed **0fdf7d97a**; `git diff --check` passed. Exact-head Windows
 run **51150346433** is pending. The prior active-branch run was cancelled by
 this push. This repair has not yet passed a build or unit gate.
+
+The same audit found the active side's after-blockers Image menu also read an
+opposing lord's `"(opp)"` projection as though it were a card definition. It
+now reconstructs the public printed face before checking the lord and copying
+it. A focused unit uses a 7-power baked projection and checks the Image's
+printed power is 2. Pushed **5b02a1861**; `git diff --check` passed. Its
+exact-head Windows run **51150871710** is pending and supersedes the earlier
+pending run. No Image-active branch has passed a build or unit gate yet.
