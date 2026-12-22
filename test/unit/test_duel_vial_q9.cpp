@@ -528,14 +528,24 @@ TEST_CASE("Duel Q9: Image can copy a creature put by an earlier response this tu
     OursQ9(own, X, "Aether Vial", 20, false, /*charge=*/2);
     // The first put has resolved in X, while its owner operation is still deferred.
     OursQ9(prior_owner, X, "Lord of Atlantis", 21);
+    // The projection's observed stats are not copiable values.
+    const int prior = FindQ9(X, kProjBase + 21);
+    REQUIRE(prior >= 0);
+    X.battlefield[static_cast<std::size_t>(prior)].card.m_power = 7;
     own.players[0].hand.push_back(RealQ9("Phantasmal Image", 12));
     const std::vector<Option> menu = MenuQ9(X, own, Window::EndStep);
     const Option* copy = LabelledQ9(menu, "Aether Vial -> Phantasmal Image (copy Lord of Atlantis #21 ours)");
     REQUIRE(copy != nullptr);
-    GameState after = X;
+    GameState owner_after = own, after = X;
+    copy->pay(owner_after);
     copy->pay_active(after);
     copy->resolve(after);
-    CHECK(FindQ9(after, kProjBase + 12) >= 0);
+    const int oi = FindQ9(owner_after, 12), xi = FindQ9(after, kProjBase + 12);
+    REQUIRE(oi >= 0);
+    REQUIRE(xi >= 0);
+    CHECK(owner_after.battlefield[static_cast<std::size_t>(oi)].card.m_name.str() == "Lord of Atlantis");
+    CHECK(owner_after.battlefield[static_cast<std::size_t>(oi)].card.m_power == 2);
+    CHECK(after.battlefield[static_cast<std::size_t>(xi)].card.m_name.str() == "Lord of Atlantis (opp)");
 }
 
 TEST_CASE("Duel Q9: Vialed Image may copy an opposing legend without its cast trigger")
