@@ -46,6 +46,11 @@ std::optional<manaoracle::PayOption> ObservePricedLine(const postapply::PayRec& 
 std::optional<manaoracle::PayOption> ObservePricedSequence(const postapply::PayRec& payment,
     std::uint64_t phase_id, int breakpoint, int site, int seen_before,
     const char* source, const char* job, int game_index);
+// The same ordered query, stopped after its first action that opens a replan
+// breakpoint. Casts after that point are future intents, not hard current-line bills.
+std::optional<manaoracle::PayOption> ObservePricedSegment(const postapply::PayRec& payment,
+    std::uint64_t phase_id, int breakpoint, int site, int seen_before,
+    const char* source, const char* job, int game_index);
 struct ContinuationScore
 {
     int enumerated = 0, checked = 0, legal = 0, lethal = 0, best_eval = -1, thrown = 0;

@@ -5688,6 +5688,15 @@ try
                             "PRICED_SEQUENCE", event.payment, event.breakpoint, event.site, event.seen,
                             std::move(*sequence_option)});
                     }
+                    auto segment_option = manasolve::study::ObservePricedSegment(r, payer_study_phase_id,
+                        static_cast<int>(event.breakpoint), event.site, event.seen,
+                        src, escstats::t_job, escstats::t_gi);
+                    if (segment_option)
+                    {
+                        payer_study_alternatives.push_back(PayerStudyAlternative{
+                            "PRICED_SEGMENT", event.payment, event.breakpoint, event.site, event.seen,
+                            std::move(*segment_option)});
+                    }
                     std::vector<std::string> unmodeled;
                     int distinct = 0;
                     int replayed = 0;

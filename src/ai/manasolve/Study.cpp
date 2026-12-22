@@ -328,7 +328,8 @@ std::optional<manaoracle::PayOption> ObserveA0Bill(const postapply::PayRec& paym
 
 static std::optional<manaoracle::PayOption> ObservePricedBillImpl(const postapply::PayRec& payment,
     std::uint64_t phase_id, int breakpoint, int site, int seen_before,
-    const char* source, const char* job, int game_index, bool hard_line, bool sequence_line)
+    const char* source, const char* job, int game_index,
+    bool hard_line, bool sequence_line, bool segment_line = false)
 {
     struct Scenario
     {
@@ -339,6 +340,30 @@ static std::optional<manaoracle::PayOption> ObservePricedBillImpl(const postappl
     const auto start = std::chrono::steady_clock::now();
     const GameState& board = payment.pre;
     const auto& player = board.ActivePlayer();
+    std::size_t modeled_actions = payment.line_actions.size();
+    if (segment_line && payment.line_opens_unseen && modeled_actions > 1)
+    {
+        // A draw/search changes the options available to the continuation.
+        // The actual applier re-plans there. Use its existing breakpoint
+        // predicate on successive cast prefixes, rather than inferring the
+        // boundary from card names. This remains a cast-only study probe.
+        TurnSolver::Plan prefix;
+        prefix.searched_order = true;
+        for (std::size_t i = 0; i < payment.line_actions.size(); ++i)
+        {
+            const Action& action = payment.line_actions[i];
+            prefix.actions.push_back(action);
+            const CardDefinition* def = action.def != nullptr ? action.def
+                : CardDatabase::Instance().LookupInterned(action.card_name);
+            // A creature tutor can put a new mana source onto the battlefield.
+            // Jumbo's GSZ -> Greaves-unlocked Arbor Elf is the concrete case:
+            // PostCreatureTutorBreakpoint re-plans it, while the static plan
+            // predicate only marks tutor puts that gain cards.
+            const bool creature_tutor = def != nullptr && def->params.tutor_to_battlefield_single;
+            if (creature_tutor || TurnSolver::PlanOpensBreakpointForTest(board, prefix) != 0)
+            { modeled_actions = i + 1; break; }
+        }
+    }
     ManaCost line_rest;
     bool line_held = false;
     // The recorder's line total includes this bill. A nonflat or unmatched
@@ -405,7 +430,8 @@ static std::optional<manaoracle::PayOption> ObservePricedBillImpl(const postappl
                 model_board = &released;
             }
             TurnSolver::Plan plan;
-            plan.actions = payment.line_actions;
+            plan.actions.assign(payment.line_actions.begin(),
+                                payment.line_actions.begin() + modeled_actions);
             plan.actions.front().cost = cost; // the payer's actual bill after any cost change
             plan.searched_order = true;
             q = LineQueryFromPlan(*model_board, plan, at.phase == Phase::PreCombatMain);
@@ -434,7 +460,8 @@ static std::optional<manaoracle::PayOption> ObservePricedBillImpl(const postappl
             q.steps.push_back(std::move(step));
         }
         q.order = OrderPolicy::Fixed;
-        q.site = sequence_line ? "l2-priced-sequence" : hard_line ? "l2-priced-line" : "l2-priced-bill";
+        q.site = segment_line ? "l2-priced-segment" : sequence_line ? "l2-priced-sequence"
+                 : hard_line ? "l2-priced-line" : "l2-priced-bill";
         if (excluded > 0) { q.keep_untapped.push_back(excluded); }
         q.source_prices = prices;
         if (hold_line && line_held)
@@ -588,15 +615,16 @@ static std::optional<manaoracle::PayOption> ObservePricedBillImpl(const postappl
     const std::string line_owed = payment.line_owed.ToString();
     std::lock_guard<std::mutex> lock(g_output_mutex);
     std::fprintf(Output(),
-        "[%s] job=%s gi=%d seed=%llu turn=%d phase=%llu bp=%d src=%s site=%d seen=%d bill=%s line_owed=%s line_rest=%s line_held=%d line_actions=%zu reserved_host=%d line_unseen=%d scenarios=%zu cards=%d skipped=%d skipped_weight=%d weight=%d payable_weight=%d unknown_weight=%d marginal_unknown=%d priced_sources=%zu prices=%s verdict=%s fail_step=%d reason=%s replay=%d native_raw=%d taps=%s native_potential=%d priced_potential=%d native_potential_unknown=%d priced_potential_unknown=%d us=%lld\n",
-        sequence_line ? "l2-priced-sequence" : hard_line ? "l2-priced-line" : "l2-priced-bill",
+        "[%s] job=%s gi=%d seed=%llu turn=%d phase=%llu bp=%d src=%s site=%d seen=%d bill=%s line_owed=%s line_rest=%s line_held=%d line_actions=%zu modeled_actions=%zu reserved_host=%d line_unseen=%d scenarios=%zu cards=%d skipped=%d skipped_weight=%d weight=%d payable_weight=%d unknown_weight=%d marginal_unknown=%d priced_sources=%zu prices=%s verdict=%s fail_step=%d reason=%s replay=%d native_raw=%d taps=%s native_potential=%d priced_potential=%d native_potential_unknown=%d priced_potential_unknown=%d us=%lld\n",
+        segment_line ? "l2-priced-segment" : sequence_line ? "l2-priced-sequence"
+        : hard_line ? "l2-priced-line" : "l2-priced-bill",
         job != nullptr ? job : "-", game_index,
         static_cast<unsigned long long>(board.game_seed), board.turn_number,
         static_cast<unsigned long long>(phase_id), breakpoint,
         source != nullptr ? source : "-", site, seen_before, payment.cost.ToString().c_str(),
         line_owed.empty() ? "-" : line_owed.c_str(),
         line_held ? line_rest.ToString().c_str() : "-", line_held ? 1 : 0,
-        payment.line_actions.size(), payment.reserved_host,
+        payment.line_actions.size(), modeled_actions, payment.reserved_host,
         payment.line_opens_unseen ? 1 : 0,
         scenarios.size(), considered, skipped, skipped_weight, total_weight, payable_weight, unknown_weight,
         marginal_unknown, prices_by_num.size(), price_receipt.c_str(), verdict,
@@ -625,6 +653,12 @@ std::optional<manaoracle::PayOption> ObservePricedSequence(const postapply::PayR
     const char* source, const char* job, int game_index)
 { return ObservePricedBillImpl(payment, phase_id, breakpoint, site, seen_before,
                                source, job, game_index, false, true); }
+
+std::optional<manaoracle::PayOption> ObservePricedSegment(const postapply::PayRec& payment,
+    std::uint64_t phase_id, int breakpoint, int site, int seen_before,
+    const char* source, const char* job, int game_index)
+{ return ObservePricedBillImpl(payment, phase_id, breakpoint, site, seen_before,
+                               source, job, game_index, false, true, true); }
 
 ContinuationScore ScoreContinuation(GameState board, bool pre_combat, int cap)
 {
