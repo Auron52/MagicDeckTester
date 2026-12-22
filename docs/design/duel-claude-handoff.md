@@ -2222,3 +2222,16 @@ queued and Windows run **51173164982** cancelled. New Windows run
 on this repaired head have not passed yet. The Image source/faces branches
 also still have Windows jobs in progress. Do not treat the failed
 `ff69fb7da` run as a Terastodon-specific failure.
+
+## CODEX combined face gate (2026-12-22 ~21:31 UTC)
+
+Cherry-picked the final Image-face source commit `c66a91a5f` (Craterhoof
+Behemoth pump and Hornet Queen tokens) onto the repaired Terastodon WIP,
+producing **`wip/duel-tera-put` `59c7ad7f8`**, clean and pushed. This branch
+now carries the stage-3 Image, Terastodon, put-path, target-prune and
+projected-Apex repair work together. The `b0d80c5e8` local gate was stopped
+while queued and Windows run **51174066033** cancelled. Exact-head Windows
+run **51174848820** is in progress; local Release/focused/full-unit gate
+is queued at `build/scratch/duel/tera_put_59c7/gate.sh` (PID **1843538**).
+No build or test result on `59c7ad7f8` yet. The Image-face source run
+**51163144325** is also still building.
