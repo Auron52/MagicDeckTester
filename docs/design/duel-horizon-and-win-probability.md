@@ -32,6 +32,16 @@ What it means for this work:
   is agreed; the horizon re-run census sizes how much per matchup.
   And, verbatim: *"These evaluators will not be accurate enough to make up for a serious lack of depth."* -> a learned
   evaluator is never offered as a substitute for depth; depth comes first, evaluators only cover what lies beyond it.
+* **Forecast length is the gap, not our own depth (USER, 2026-12-22, verbatim):** *"5-6 turns ahead for ourselves is
+  pretty reasonable, but forecasting the opponent 3 turns is almost certainly an issue."* And, verbatim: *"5-6 turns
+  everywhere might be good enough along with a good evaluator at the leaves."*
+  -> The first target is **symmetric depth**: the opponent's modelled turns (`develop_turns`, today 3) should cover the
+  same 5-6 turns as our own search (d5/d6), so turns 4-6 of our lookahead stop facing an opponent that only attacks with
+  its current board (no new creatures, no burn, no development). Beyond that, a good leaf evaluator. Depth 8 (the D8
+  arm) becomes a check of whether more own depth adds anything once the forecast matches, not the lead option.
+  Measured needs: a forecast-length arm at the SHIPPED depth and budget (`develop_turns` = own depth), its CPU cost
+  (opponents already spend 78-98% of their CPU forecasting), and the known forecast gaps that length alone does not fix
+  (the opponent's instants on our own turn are never forecast; the forecast under-stated burn in 144/444 decisions).
 * The recommendation must therefore say, per matchup: the depth (and opponent-model depth) needed, the prunes that make
   it affordable and their cost, and only then which leaf covers the rest.
 
