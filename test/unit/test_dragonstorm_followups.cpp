@@ -1060,6 +1060,20 @@ TEST_CASE("Line float: ordinary lands stay untapped when they can replace the co
     CHECK_FALSE(two.battlefield[1].tapped);
     CHECK(two.floating_mana.red == 0);
 
+    // A live banked source makes the ordinary-land capacity check incomplete:
+    // this payment must leave the existing line-float hold in charge of which
+    // source to preserve for the red spell after the generic bill.
+    GameState banked = BoardFu({ "Mountain", "Mountain", "Sandstone Needle" }, {}, 4);
+    PutDepletionCounters(banked, banked.battlefield.back(), 2);
+    banked.floating_mana.red = 2;
+    {
+        ArmFu arm(heurarm::LINE_FLOAT_TAP_FIRST, true);
+        LineCostFu hold(red_line);
+        REQUIRE(TapForCostDirect(banked, generic, /*for_creature=*/false));
+    }
+    CHECK_FALSE(PermFu(banked, "Sandstone Needle").tapped);
+    CHECK(banked.floating_mana.red == 2);
+
     GameState bloom = BoardFu({ "Forest", "Vernal Bloom" }, {}, 5);
     bloom.deck_has_land_tap_bonus = true;
     bloom.floating_mana.green = 5;

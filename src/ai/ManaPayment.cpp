@@ -18444,15 +18444,18 @@ static bool LineFloatTapFirstPlan(const GameState& state, const ManaCost& cost_i
         if (short_colour >= 0)
         {
             int land_units = 0;
+            bool has_special_land = false;
             for (const Permanent& land : state.battlefield)
             {
                 if (land.controller_index != state.active_player_index || land.tapped || !land.card.IsLand()) { continue; }
                 const CardDefinition* d = CardDatabase::Instance().LookupCached(land.card);
-                if (d == nullptr || IsManaConversionSource(d->params)
+                if (d == nullptr) { has_special_land = true; continue; }
+                if (IsManaConversionSource(d->params)
                     || d->params.storage_land || d->params.enters_tapped_with_depletion > 0
                     || d->params.tap_self_damage > 0 || d->params.tap_self_damage_any_mode > 0
                     || d->params.energy_per_colored_tap > 0 || d->params.creature_mana_only
-                    || d->params.colored_creature_only) { continue; }
+                    || d->params.colored_creature_only)
+                { has_special_land = true; continue; }
                 const auto& produces = ProducesForPayment(state, state.active_player_index, *d, for_creature, &land);
                 if (std::find(produces.begin(), produces.end(), static_cast<Color>(short_colour)) == produces.end())
                 { continue; }
@@ -18463,7 +18466,11 @@ static bool LineFloatTapFirstPlan(const GameState& state, const ManaCost& cost_i
                 const int by_colour[5] = { bonus.white, bonus.blue, bonus.black, bonus.red, bonus.green };
                 land_units += 1 + by_colour[short_colour];
             }
-            if (land_units >= short_units) { return false; }
+            // A banked or restricted land changes which source the later
+            // payment should preserve. The simple capacity check does not
+            // model that choice (Dragonstorm's Sandstone Needle and
+            // Worldfire's Mercadian Bazaar), so leave the original hold plan.
+            if (!has_special_land && land_units >= short_units) { return false; }
         }
     }
     auto colour_idx = [](Color c) -> int
