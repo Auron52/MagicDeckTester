@@ -47019,7 +47019,19 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             // Human play keeps every variant: there the signature DOES include the target (the human
             // is the decision-maker and must see all of them), so nothing is discarded downstream.
             if (!HumanPlayActive() && TutorAxisEnabled() && cands.size() > 1
-                && def.params.look_top_put_creature_count <= 0) { cands.resize(1); }
+                && def.params.look_top_put_creature_count <= 0)
+            {
+                // The post-dedup tutor axis varies the ordinary Natural Order pick. A duel
+                // Terastodon put also needs its ETB target-set axis before that pass, so keep
+                // one extra Terastodon action when it is not the provider's front. Its pin is
+                // keyed separately; the base action still supplies every other tutor name.
+                const bool tera_put = def.params.tutor_to_battlefield_single
+                    && ResolveProvider(state).SearchesOpposingEtbTargets()
+                    && std::find(cands.begin(), cands.end(), "Terastodon") != cands.end();
+                const std::string front = cands.front();
+                cands.resize(1);
+                if (tera_put && front != "Terastodon") { cands.push_back("Terastodon"); }
+            }
             for (const std::string& tgt : cands)
             {
                 for (int victim : sac_victims)
@@ -59493,16 +59505,22 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                 actions[i].chosen_x = td_menu.front().second;
             }
             else
-            { actions[i].tutor_target = TeraPutChoicePin(put_name, td_menu.front().first, td_menu.front().second); }
+            {
+                // Preserve the ordinary put for the later tutor-name axis and for its
+                // existing resolution-time K rule. Pinned variants are additional choices.
+                for (const auto& e : td_menu)
+                {
+                    Action v = actions[i];
+                    v.tutor_target = TeraPutChoicePin(put_name, e.first, e.second);
+                    actions.push_back(std::move(v));
+                }
+                continue;
+            }
             for (std::size_t k = 1; k < td_menu.size(); ++k)
             {
                 Action v = actions[i];               // copy BEFORE push_back (reallocation)
-                if (td_cast)
-                {
-                    v.tutor_target = td_menu[k].first;
-                    v.chosen_x = td_menu[k].second;
-                }
-                else { v.tutor_target = TeraPutChoicePin(put_name, td_menu[k].first, td_menu[k].second); }
+                v.tutor_target = td_menu[k].first;
+                v.chosen_x = td_menu[k].second;
                 actions.push_back(std::move(v));
             }
         }
@@ -102954,6 +102972,9 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                 const bool put_tutor = act.kind == Action::Kind::ActivateVial
                                     || act.kind == Action::Kind::PutFromHandAbility;
                 if (act.kind != Action::Kind::CastFromHand && !put_tutor) { continue; }
+                std::string tera_name, tera_pin;
+                int tera_k = 0;
+                if (SplitTeraPutChoice(act.tutor_target.str(), tera_name, tera_pin, tera_k)) { continue; }
                 const CardDefinition* d = CardDatabase::Instance().LookupInterned(act.card_name);
                 if (d == nullptr || !(IsLibraryTutor(d->params)
                                       || d->params.tutor_land_to_battlefield
@@ -103114,6 +103135,9 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
             {
                 const Action& act = p.actions[ai];
                 if (act.kind != Action::Kind::CastFromHand || act.tutor_target.empty()) { continue; }
+                std::string tera_name, tera_pin;
+                int tera_k = 0;
+                if (SplitTeraPutChoice(act.tutor_target.str(), tera_name, tera_pin, tera_k)) { continue; }
                 const CardDefinition* d = CardDatabase::Instance().LookupInterned(act.card_name);
                 if (d == nullptr || !(IsLibraryTutor(d->params)
                                       || d->params.tutor_land_to_battlefield
