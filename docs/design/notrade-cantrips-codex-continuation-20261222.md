@@ -87,6 +87,17 @@ ROOT owns all Windows waiters:51071600725(session4723,456/457),
 No new reviewer is active; ROOT backup stays available. Bounded agents over
 250K must hand off; completed agents are not resumed for unrelated work.
 
+Verification stage queued15:08UTC: wrapper145039/session12075 waits only on captured
+build141475 + normal build-v2.rc0, then runs OUTC/convergence-scry/verify.py via
+small lane1/cap3. Completion623 and separate recurring2h624 VERIFIED, next17:08UTC.
+This is a dependent stage owned by ROOT, not an unattended continuation claim.
+Source/test remain frozen through build and verification. Exact normal rc/log
+files are OUTC/convergence-scry/verify-v2.{pid,log,rc}; individual logs and pinned
+binaries plus verification-v2.json will be emitted by the runner. Known Ring
+four-assertion failure remains explicitly all_checks_passed=false. After that,
+stage_dev_census.py prepares fresh immutable3-arm seed7006 dev census only after
+qualified verification; it has NOT been launched. No profile/suite adoption.
+
 Host continuation update15:05UTC: created and privately reread a saved two-hour
 existing-chat schedule, Continue Cantrips analysis, automation
 Automation_8df7479d389c8191afab66c5f0192c74. Next scheduled17:04:12UTC; inherited
