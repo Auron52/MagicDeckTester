@@ -1492,7 +1492,7 @@ TEST_CASE("Discard order pooled lever: baseline and legacy CSV arms restore inde
     const auto saved = heurarm::t_arm;
     struct Restore { heurarm::Arm saved; ~Restore() { heurarm::t_arm = saved; } } restore{saved};
     auto s = CS(); static const GenericProvider generic; s.m_provider = &generic;
-    CBHand(s,{"Guttersnipe","Lightning Bolt","Island"});
+    s.players[0].hand = {CC("Guttersnipe",500),CC("Lightning Bolt",501),CC("Island",502)};
     for (int active : {0,1,0,1,0})
     {
         heurarm::t_arm[heurarm::DISCARD_ORDER_ACTIVE] = active;

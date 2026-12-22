@@ -89707,8 +89707,13 @@ std::vector<int> CantripsProvider::CleanupDiscardShedOrder(
     const GameState& s, const std::vector<std::string>* required) const
 {
     if (!cantripsbuckets::On()) { return DeckProvider::CleanupDiscardCandidates(s,required); }
-    const int n = static_cast<int>(s.players[s.active_player_index].hand.size());
-    return CleanupDiscardRankingWithOrder(s,required,cantripsbuckets::Shed(s,std::min(7,std::max(0,n-1))));
+    const auto& hand = s.players[s.active_player_index].hand;
+    const int n = static_cast<int>(hand.size());
+    int represented = 0;
+    for (const Card& c : hand) { represented += !PutBackEligible(c); }
+    // Exile representations cannot occupy the retained *hand* candidates.
+    const int retained = std::max(0,std::min(7,n-1)-represented);
+    return CleanupDiscardRankingWithOrder(s,required,cantripsbuckets::Shed(s,retained));
 }
 std::vector<int> CantripsProvider::CleanupDiscardCandidates(
     const GameState& s, const std::vector<std::string>* required) const
