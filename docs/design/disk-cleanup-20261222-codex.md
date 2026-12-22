@@ -19,7 +19,25 @@ Do not duplicate or restart them until the current cleanup is complete.
 
 Read-only inventory running: full directory sizes; reference safety scanner;
 `python3 scripts/worktree_audit.py --no-size --json`, output
-`build/scratch/disk-cleanup-20261222-worktrees.json`. No deletions yet.
+`build/scratch/disk-cleanup-20261222-worktrees.json`.
+
+Completed safe reclamation: 6,801 unopened generated `.keeptable`/`.keepref`
+cache files (27,587,747,840 allocated bytes), then 11,896 inactive compiler
+objects/static libraries older than two days (55,378,804,736 allocated bytes).
+All Cantrips/no-trade/control-mode paths and every executable were excluded
+from the latter. Exact candidates/stat guards and removal receipts are in
+`build/scratch/disk-cleanup-20261222-{cache,intermediate}*`. Container usage fell
+from 481 GB to 404 GB; C: still has 14 GB free. `sudo -n fstrim -v build`
+failed with FITRIM Operation not permitted; host reclamation is not yet proven.
+
+Running lossless archive of 449,571 heap-profiler snapshots from old
+`build/scratch/claude-{etb-twin,lazy-fans}` directories (83.2 GiB allocated),
+session 52777. Script/list/stat manifests/log/archives/receipts live under
+`build/scratch/disk-cleanup-20261222-heap-archives/`. Each gzip tar archive must
+pass GNU tar content/metadata comparison against every original, then unchanged
+stat checks, before only the archived `.heap` originals are removed. Two-slot
+small-job lane; no source, binaries or profiling summaries are removed. Next:
+verify process/log and wait for successful receipts; preserve archives.
 
 Cleanup policy: preserve source, tracked artifacts, references, generation
 journals/queues/checkpoints, unpushed work, all current Cantrips/no-trade
