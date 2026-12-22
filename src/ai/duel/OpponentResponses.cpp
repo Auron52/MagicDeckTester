@@ -20,7 +20,9 @@
 #include "../ManaPayment.h"
 
 #include <algorithm>
+#include <cstddef>
 #include <functional>
+#include <iterator>
 #include <string>
 #include <utility>
 
@@ -1834,6 +1836,86 @@ unsigned CounterWindows(const GameState& own)
     }
     return m;
 }
+
+// A response that damages X can create Incinerator triggers after the spell resolves.
+// Their legal targets depend on earlier hits (Blaze may kill one creature first, and
+// an earlier Incinerator may kill another), so replay each target prefix on a copy.
+// Each complete path becomes a normal response option for the window search.
+void ExpandIncineratorTargets(const duelresp::MenuCtx& c, std::size_t begin, std::vector<Option>& out)
+{
+    if (c.human || !c.active->deck_tracks_noncombat_damage) { return; }
+    const bool has_incinerator = std::any_of(c.active->battlefield.begin(), c.active->battlefield.end(),
+        [](const Permanent& p)
+        {
+            if (p.controller_index != 1) { return false; }
+            const CardDefinition* d = Def(p.card);
+            return d != nullptr && d->params.incinerator_damage_trigger;
+        });
+    if (!has_incinerator) { return; }
+
+    std::vector<Option> expanded;
+    expanded.reserve(out.size() - begin);
+    for (std::size_t i = begin; i < out.size(); ++i)
+    {
+        Option& original = out[i];
+        if (!original.resolve && !original.resolve_with_departures)
+        { expanded.push_back(std::move(original)); continue; }
+
+        struct Path { std::vector<int> pins; std::string label; };
+        std::vector<Path> paths;
+        std::function<void(const std::vector<int>&, const std::string&)> visit;
+        visit = [&](const std::vector<int>& pins, const std::string& label)
+        {
+            GameState trial = *c.active;
+            std::vector<int> next;
+            IncineratorTargetProbe probe = [&](const std::vector<int>& legal)
+            {
+                if (next.empty() && g_incinerator_pin_cursor == pins.size() + 1) { next = legal; }
+            };
+            {
+                IncineratorPinScope pinned(pins);
+                IncineratorTargetProbeScope probing(probe, pins, 0);
+                if (original.pay_active) { original.pay_active(trial); }
+                if (original.resolve_with_departures)
+                {
+                    std::vector<int> departed;
+                    original.resolve_with_departures(trial, departed);
+                }
+                else { original.resolve(trial); }
+            }
+            if (next.empty()) { paths.push_back({ pins, label }); return; }
+            for (int id : next)
+            {
+                std::vector<int> more = pins;
+                more.push_back(id);
+                visit(more, label + "; Incinerator -> " + NameOf(*c.active, id)
+                    + " #" + std::to_string(id));
+            }
+        };
+        visit({}, "");
+        if (paths.size() <= 1) { expanded.push_back(std::move(original)); continue; }
+        for (const Path& path : paths)
+        {
+            Option choice = original;
+            choice.label += path.label;
+            if (choice.resolve)
+            {
+                const auto resolve = choice.resolve;
+                choice.resolve = [resolve, pins = path.pins](GameState& g)
+                { IncineratorPinScope pinned(pins); resolve(g); };
+            }
+            if (choice.resolve_with_departures)
+            {
+                const auto resolve = choice.resolve_with_departures;
+                choice.resolve_with_departures = [resolve, pins = path.pins](GameState& g, std::vector<int>& departed)
+                { IncineratorPinScope pinned(pins); resolve(g, departed); };
+            }
+            expanded.push_back(std::move(choice));
+        }
+    }
+    out.erase(out.begin() + static_cast<std::ptrdiff_t>(begin), out.end());
+    out.insert(out.end(), std::make_move_iterator(expanded.begin()), std::make_move_iterator(expanded.end()));
+}
 }  // namespace
 
 unsigned Windows(const GameState& own)
@@ -1900,6 +1982,7 @@ void Menu(const duelresp::MenuCtx& c, std::vector<Option>& out)
             FireProwessFor(active, 1, *d);
         };
     }
+    ExpandIncineratorTargets(c, begin, out);
 }
 
 void CounterMenu(const duelresp::MenuCtx& c, std::vector<Option>& out)

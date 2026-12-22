@@ -17,6 +17,7 @@
 
 #include <algorithm>
 #include <string>
+#include <tuple>
 #include <vector>
 
 namespace
@@ -676,6 +677,48 @@ TEST_CASE("Duel Midrange Burn: responder prowess triggers on the active projecti
     // persist into its next turn. The active projection above owns the combat-relevant bonus.
     CHECK(own2.battlefield[static_cast<std::size_t>(Find(own2, 5))].temp_power_bonus == 0);
     CHECK(own2.battlefield[static_cast<std::size_t>(Find(own2, 5))].temp_tough_bonus == 0);
+}
+
+TEST_CASE("Duel Midrange Burn: off-turn Incinerator damage targets are searched response options")
+{
+    Load();
+    GameState own = Fresh(), X = Fresh();
+    Ours(own, X, "Mountain", 20);
+    Ours(own, X, "Chandra's Incinerator", 25);
+    duel::ArmCrossSide(X, { Real("Chandra's Incinerator", 25) });
+    own.players[0].hand.push_back(Real("Lightning Bolt", 30));
+    Theirs(X, "Bear", 1, 2, 3);
+    Theirs(X, "Other", 2, 3, 3);
+
+    const std::vector<Option> menu = MenuAt(X, own, Window::EndStep);
+    const Option* bear = Labelled(menu, "Lightning Bolt -> face; Incinerator -> Bear #1");
+    const Option* other = Labelled(menu, "Lightning Bolt -> face; Incinerator -> Other #2");
+    INFO(Labels(menu));
+    REQUIRE(bear != nullptr);
+    REQUIRE(other != nullptr);
+    CHECK(Labelled(menu, "Lightning Bolt -> face") == nullptr);
+    for (const auto& [choice, killed, survived] :
+         { std::tuple<const Option*, int, int>{ bear, 1, 2 }, { other, 2, 1 } })
+    {
+        GameState trial = X, paid = own;
+        Take(*choice, trial, paid);
+        CHECK(trial.players[0].life == 17);
+        CHECK(Find(trial, killed) < 0);
+        CHECK(Find(trial, survived) >= 0);
+    }
+
+    // Two simultaneous triggers have dependent legal menus: after the first
+    // kills a creature, the second must target the survivor. Both orders exist.
+    GameState twice_own = own, twice_X = X;
+    Ours(twice_own, twice_X, "Chandra's Incinerator", 26);
+    duel::ArmCrossSide(twice_X,
+        { Real("Chandra's Incinerator", 25), Real("Chandra's Incinerator", 26) });
+    const std::vector<Option> twice = MenuAt(twice_X, twice_own, Window::EndStep);
+    INFO(Labels(twice));
+    CHECK(Labelled(twice,
+        "Lightning Bolt -> face; Incinerator -> Bear #1; Incinerator -> Other #2") != nullptr);
+    CHECK(Labelled(twice,
+        "Lightning Bolt -> face; Incinerator -> Other #2; Incinerator -> Bear #1") != nullptr);
 }
 
 TEST_CASE("Duel WP10c: a firebreathing blocker pumps just enough to kill the attacker it blocks, after blockers only")
