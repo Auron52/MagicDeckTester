@@ -1,4 +1,4 @@
-# Regression ground truth -- commit d8558cc53  date 2026-12-22
+# Regression ground truth -- commit ab1fdb423  date 2026-12-22
 # Promoted from accepted runs by 'regression.sh --accept' -- do not hand-edit.
 # accepted-with-regressions (overnight, 2026-12-05): Beasts exhaustive keep adoption (fast K=23): ~6000 changed games attributed to mulligan count / bottom choice / bottom order; 19 same-hand games (smoke 1, regression 1, overnight 17) all reproduce their old play with lookahead bottoming (MTG_EXHAUSTIVE_BOTTOM=0), i.e. bottoming-method residue; searched slower/faster smoke 6/4, regression 17/13, overnight 288/276; paired keep A/B -0.077t 4/4 seeds and confounded bottoming A/B -0.025t 7/7
 # accepted-with-regressions (overnight, 2026-12-05): Beasts play setting d5/b30 (USER 2026-12-05; sparse ladder; play rows re-tuned 20->30 in all tiers): searched slower 0 / faster 19 (smoke 1, regression 3, overnight 15), 60 play changes; held-out b30 vs b20 std -0.0055 t/g (44/0) at 1.34x units, 2HG -0.0085 (17/0) at 1.47x. Overnight d3 s5005/s7007: 3 same-turn digest changes reproduce with the old sidecar on this binary = upstream engine (storage-lands/Worldfire commits), not b30
@@ -1392,6 +1392,18 @@ dragons_overnight_d5_s4004=5.5200/ab9d48201d26a39a
 dragons_overnight_d5_s5005=5.5656/b0d2fb46c5fa8045
 dragons_overnight_d5_s6006=5.5256/9daab1c5f8ce9834
 dragons_overnight_d5_s7007=5.5481/4e2286e23de50e70
+firebreathing_overnight_d0_s4004=7.3155/a95168206517409c
+firebreathing_overnight_d0_s6006=7.2610/c97601ae6f071166
+firebreathing_overnight_d0_s8008=7.2535/0782b270d79d1420
+firebreathing_overnight_d0_s10010=7.3050/0b0485f5c0d073c4
+firebreathing_overnight_d3_s4004=6.3600/e271f1401303b28e
+firebreathing_overnight_d3_s5005=6.4200/dfd8c2e106641d92
+firebreathing_overnight_d3_s6006=6.4500/5307ca06483d4653
+firebreathing_overnight_d3_s7007=6.4475/d6b8bff4a0231658
+firebreathing_overnight_d5_s4004=6.2667/7bb612a660469684
+firebreathing_overnight_d5_s5005=6.3667/033da703b4d2cf1c
+firebreathing_overnight_d5_s6006=6.4333/bacfc0706660460f
+firebreathing_overnight_d5_s7007=6.3167/11c970059300761f
 breaching_overnight_d0_s4004=4.8690/e58639323b74b6dc
 breaching_overnight_d0_s6006=4.8055/fd6e7a5c1d7240ef
 breaching_overnight_d0_s8008=4.8375/c5f6b0511d2f5b26
@@ -1557,6 +1569,10 @@ angels2hg_overnight_d5_s4004=5.0400/c154f8d08859e00e
 angels2hg_overnight_d5_s5005=5.1667/9dc5538969dabf3e
 angels2hg_overnight_d5_s6006=5.2733/b162d80e4c16f4b4
 angels2hg_overnight_d5_s7007=5.0400/337a4205378e50f9
+firebreathing2hg_overnight_d5_s4004=6.7600/e2fe079d3d907993
+firebreathing2hg_overnight_d5_s5005=7.0400/8d1ad1258add4992
+firebreathing2hg_overnight_d5_s6006=7.2200/bdfc5622b34ee761
+firebreathing2hg_overnight_d5_s7007=7.1400/42ebbf058ab9d528
 pirates2hg_overnight_d5_s4004=5.0933/d6574f50731d03b7
 pirates2hg_overnight_d5_s5005=4.9800/07cb1a67d5421e36
 pirates2hg_overnight_d5_s6006=5.0933/4a8ea555943af329
