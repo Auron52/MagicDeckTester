@@ -394,3 +394,11 @@ USER ruling 18 Dec: split the rollouts (`MTG_AUG_SPLIT_PLAYOUT=1`); the candidat
       replaced, left alone (re-check them on the new payer). Goes into the Codex handoff as an independent task.
     - Step-4 agent (d0 bp drawn-land fix, then executor-twin deletion) still running; Codex handoff doc
       `docs/design/handoff-one-applier-to-codex-2026-12-22.md` to be written after it reports.
+31. **Dec 22 ~01:00 UTC: handed off to Codex.** The step-4 agent handed off at 322K (`c7be777e5` 4a: D0_BP ON under the
+    lever, d0 vs GT -405 turns / +255 wins vs -248 / +203 off; `177dd78d2` 4b: no plan = do nothing, unverified;
+    deletion on `wip/one-applier-s4-del-20261222` `660000692`, -6,484 lines, d0 byte-identical to the 4a reference;
+    `logs/one-applier/step4-handoff.md`). The Codex hand-off is `docs/design/handoff-one-applier-to-codex-2026-12-22.md`
+    on `wip/one-applier-20261221` (step 4 remainder, the running chain-s4b PID 4039391, step 5, the payer ranking, the
+    oracle untapper fix, every USER answer verbatim). USER: "No don't start the oracle work. That is part of the handoff
+    for Codex." (an oracle agent I had started was stopped at once; it had made no commits). Q4 averages (7,000 games,
+    unwon = 9): b20 4.4937, b30 4.4716, b40 4.4587; avg win turn 4.4853 / 4.4631 / 4.4516. Open: Q3, Q4.
