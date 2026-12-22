@@ -6,6 +6,8 @@
 
 > The cost of our threats was the purpose of the mana floor. And, to be fair, we aren't likely accumulating 20 damage very quickly with 2 mana either.
 
+> I suppose in 1v1 we should make an exception when our lands are being destroyed and we are almost lethal, but that isn't a case we have in goldfishing.
+
 The strict three-total-mana rule stays. ROOT withdrew the proposed lethal
 exception: the original Ring fixture directly stages Guttersnipe with Island
 and Mountain (two mana), without a paid threat or legal native prefix. It also
@@ -13,7 +15,9 @@ stages Ring level2 without the FI history. This does NOT establish a goldfish
 policy loss. Native MM costs2/returns2; native land plays cannot reduce total
 capacity (Karoo adds2 and returns a source worth at most2). Once a threat was
 legally paid for, native cards cannot produce that two-mana board without a
-foreign resource-loss effect. A 1v1 land-loss state is a separate future scope.
+foreign resource-loss effect. USER explicitly endorses a future near-lethal exception after land destruction
+in1v1; that is a separate scope. Do not apply it in goldfishing or edit the
+other agent's control-mode branch here.
 Preserve all original four-failure receipts; correct/extend the reachable
 fixture after current frozen builds finish, and requalify. Do not add a lethal
 floor override or quietly mark the failing binaries green. Actual future-MM

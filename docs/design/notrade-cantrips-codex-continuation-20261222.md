@@ -712,3 +712,13 @@ fired20:12verifiedROOTrunning/replacement62VERIFIEDdue20:37:15. Newhelper
 OUTR/qualify-old-pgo.py STAGED/syntaxPASSNOTRUN: requireoldPGOnormal0/9jobs432/
 all44unchangedpins/manifest/TRAINargsNUL/stamp/jemalloc, thenstageoldimmutable
 apparatusbeforetest93change. No originalcountsreduced/cancelled.
+
+20:16 USERfuture1v1rulingverbatim: "I suppose in 1v1 we should make an exception
+when our lands are being destroyed and we are almost lethal, but that isn't a
+case we have in goldfishing." Recordfuturelandloss/nearlethalexception; no
+goldfishoverride/control-modeedits. Currentallfreezesretained. Knownauthored
+lethaltesttypo spottedwhilefreshcorebuildrunning: negativevariant7 uses
+Phase::Upkeep, actualmodelPhase::Beginning/Step::Upkeep. Letcurrentbuildreach
+normalcompilerresult; preservefirstfailure thenfixTESTONLYenum andincrementally
+rebuild. DoNOTmutatefrozeninputs orcancelvaluablefreshcorecompile tofixthis.
+No execution/qualityclaimonunbuiltprototype.
