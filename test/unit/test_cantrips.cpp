@@ -1443,7 +1443,7 @@ TEST_CASE("Cantrips buckets menus: owned count and actual pick agree; full human
         CL(s.players[0].library,{CC("Ponder",601),CC("Opt",602),CC("Lightning Bolt",603),CC("Island",604)});
         CBStack(s,name);
         const auto resolutions = CBResolutions(s);
-        if (bypass) { CHECK(resolutions.size() > 1); }
+        if (bypass) { CHECK(resolutions.size() == (std::string(name) == "Brainstorm" ? 30 : std::string(name) == "Ponder" ? 7 : 2)); }
         else { CHECK(resolutions.size() == (std::string(name) == "Ponder" ? 2 : 1)); }
         REQUIRE(!resolutions.empty());
         AIEngine ai; GameEngine game(ai);
@@ -1452,11 +1452,18 @@ TEST_CASE("Cantrips buckets menus: owned count and actual pick agree; full human
         CHECK(s.stack.empty());
         if (std::string(name) == "Sleight of Hand") { CHECK(CBCount(s,"Ponder") == 1); }
     }
+    auto cleanup = CBOnline();
+    CBHand(cleanup,{"Island","Guttersnipe","Ponder","Preordain","Opt","Brainstorm","Gitaxian Probe","Manamorphose"});
+    const auto cleanup_menu = CantripsProvider{}.CleanupDiscardCandidates(cleanup,nullptr);
+    CHECK(cleanup_menu.size() == (bypass ? 8 : 1));
+    CHECK(std::set<int>(cleanup_menu.begin(),cleanup_menu.end()).size() == cleanup_menu.size());
     // No firm per-card verdict: duplicate revealed lands retain all distinct
     // keep/bottom SETS; only ordering inside each set may collapse.
     auto s = CBOnline(); const std::vector<Card> look{CC("Island",11),CC("Ponder",12),CC("Opt",13)};
     std::set<std::set<int>> sets;
-    for (const auto& d : TopDispositionCandidates(s,look,LookKind::Scry,-1))
+    const auto scry_menu = TopDispositionCandidates(s,look,LookKind::Scry,-1);
+    CHECK(scry_menu.size() == (bypass ? 16 : 8));
+    for (const auto& d : scry_menu)
     { sets.insert(std::set<int>(d.top_order.begin(),d.top_order.end())); }
     CHECK(sets.size() == 8);
     CHECK(CantripsProvider{}.ScryVerdict(s,look[0]) == -1);
@@ -1577,5 +1584,91 @@ TEST_CASE("Cantrips buckets: ranking and consumer narrowing restore independentl
         const bool ordered = p.ScryKeptOrder(s,look,kept);
         CHECK(ordered == (prune && !bypass));
         if (!rank && ordered) { CHECK(kept == std::vector<int>{0,1,2}); } // all wanted below two board lands
+    }
+}
+
+TEST_CASE("Cantrips buckets: a held primary retains an offered red fixer beyond three blue mana")
+{
+    CBArm arm;
+    auto blue_board = []
+    {
+        auto s = CS();
+        for (int i = 0; i < 3; ++i) { CP(s,"Island",10+i); }
+        s.players[0].lands_played_this_turn = 1;
+        return s;
+    };
+    // Only two retained Brainstorm slots: the missing primary and its fixer.
+    auto small = blue_board();
+    CBHand(small,{"Guttersnipe","Steam Vents","Brainstorm","Ponder"});
+    CBPut(small);
+    CHECK(small.players[0].hand.size() == 2);
+    CHECK(CBCount(small,"Guttersnipe") == 1); CHECK(CBCount(small,"Steam Vents") == 1);
+    auto duplicate = blue_board();
+    CBHand(duplicate,{"Guttersnipe","Steam Vents","Steam Vents","Brainstorm","Ponder"});
+    CBPut(duplicate);
+    CHECK(CBCount(duplicate,"Guttersnipe") == 1); CHECK(CBCount(duplicate,"Steam Vents") == 1);
+    CHECK(CBCount(duplicate,"Brainstorm") == 1); CHECK(duplicate.players[0].hand.size() == 3);
+    auto cleanup = blue_board();
+    CBHand(cleanup,{"Guttersnipe","Steam Vents","Ponder","Preordain","Opt","Brainstorm","Sleight of Hand","Island"});
+    const auto shed = CantripsProvider{}.CleanupDiscardCandidates(cleanup,nullptr);
+    REQUIRE(shed.size() == 1); CHECK(cleanup.players[0].hand[shed[0]].m_name == "Island");
+    auto feeder = CS(); CP(feeder,"Cascade Bluffs",10); feeder.players[0].lands_played_this_turn = 1;
+    CBHand(feeder,{"Guttersnipe","Island","Island","Steam Vents","Ponder","Opt"});
+    CBPut(feeder);
+    CHECK(CBCount(feeder,"Island") == 2); CHECK(CBCount(feeder,"Steam Vents") == 0);
+    CHECK(CBCount(feeder,"Guttersnipe") == 1); CHECK(CBCount(feeder,"Ponder") == 1);
+    auto fixed_feeder = CS(); CP(fixed_feeder,"Cascade Bluffs",10); fixed_feeder.players[0].lands_played_this_turn = 1;
+    CBHand(fixed_feeder,{"Guttersnipe","Island","Island"});
+    CL(fixed_feeder.players[0].library,{CC("Steam Vents",601),CC("Ponder",602),CC("Opt",603)});
+    CBStack(fixed_feeder,"Sleight of Hand");
+    const auto fixed_choices = CBResolutions(fixed_feeder); REQUIRE(fixed_choices.size() == 1);
+    AIEngine fixed_ai; GameEngine fixed_game(fixed_ai);
+    REQUIRE(ApplyUpkeepResponseStep(fixed_feeder,fixed_game,fixed_choices.front(),true,UpkeepResponseScript::Control::PaymentOwned) != UpkeepResponseResult::Invalid);
+    CHECK(CBCount(fixed_feeder,"Ponder") == 1); CHECK(CBCount(fixed_feeder,"Steam Vents") == 0);
+    for (const char* primary : {"Guttersnipe","Fiery Inscription"})
+    for (bool deployed : {false,true})
+    for (const char* offered : {"Steam Vents","Izzet Boilerworks","Cascade Bluffs","Island"})
+    {
+        CAPTURE(primary); CAPTURE(deployed); CAPTURE(offered);
+        auto s = blue_board();
+        if (deployed) { CP(s,primary,20); } else { CBHand(s,{primary}); }
+        CL(s.players[0].library,{CC(offered,601),CC("Ponder",602),CC("Opt",603)});
+        CBStack(s,"Sleight of Hand");
+        const auto choices = CBResolutions(s); REQUIRE(choices.size() == 1);
+        AIEngine ai; GameEngine game(ai);
+        REQUIRE(ApplyUpkeepResponseStep(s,game,choices.front(),true,UpkeepResponseScript::Control::PaymentOwned) != UpkeepResponseResult::Invalid);
+        const bool fix = !deployed && std::string(offered) != "Island";
+        CHECK(CBCount(s,offered) == (fix ? 1 : 0)); CHECK(CBCount(s,"Ponder") == (fix ? 0 : 1));
+    }
+}
+
+TEST_CASE("Cantrips buckets OPEN: strict three-mana floor excludes an immediate lethal at two board mana")
+{
+    // Structural reproducer of the unchanged failing Ring-combat regression.
+    // No lethal exception is authorized yet: this deliberately certifies the
+    // unadopted arm's loss and the baseline's reachable kill, not policy quality.
+    for (bool narrowed : {false,true})
+    {
+        CAPTURE(narrowed); CBArm arm(narrowed,narrowed);
+        auto s = CS(); CP(s,"Guttersnipe",1); CP(s,"Island",2); CP(s,"Mountain",3);
+        s.battlefield[1].tapped = true; // Sleight's U was already paid.
+        s.players[0].lands_played_this_turn = 1; s.players[1].life = 5;
+        CL(s.players[0].library,{CC("Lightning Bolt",601),CC("Island",602),CC("Opt",603)});
+        CBStack(s,"Sleight of Hand");
+        const auto choices = CBResolutions(s); REQUIRE(choices.size() == (narrowed ? 1 : 2));
+        bool lethal = false;
+        for (const auto& choice : choices)
+        {
+            auto q = s; AIEngine ai; GameEngine game(ai);
+            REQUIRE(ApplyUpkeepResponseStep(q,game,choice,true,UpkeepResponseScript::Control::PaymentOwned) != UpkeepResponseResult::Invalid);
+            if (narrowed) { CHECK(CBCount(q,"Island") == 1); CHECK(CBCount(q,"Lightning Bolt") == 0); }
+            const auto actions = CollectUpkeepResponses(q,UpkeepResponseScript::Control::PaymentOwned);
+            const auto bolt = std::find_if(actions.begin(),actions.end(),[](const auto& c)
+            { return c.kind == UpkeepResponseChoice::Kind::Spell && c.action.card_name == "Lightning Bolt"; });
+            if (bolt == actions.end()) { continue; }
+            REQUIRE(ApplyUpkeepResponseStep(q,game,*bolt,true,UpkeepResponseScript::Control::PaymentOwned) != UpkeepResponseResult::Invalid);
+            MtgTestSeam::GeResolveStack(game,q); lethal |= OpponentHasLost(q);
+        }
+        CHECK(lethal == !narrowed);
     }
 }

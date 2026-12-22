@@ -2,7 +2,7 @@
 
 Objective: implement a reviewable, UNADOPTED shared state-aware retention/ranking helper for Cantrips cleanup and applicable cantrip provider prunes. Parent `/root` owns full analysis/adoption and PRIMARY is frozen for another study. Owner `/root/cantrips_bucket_prototype`; parent explicitly acknowledges same-type backup/tool access.
 
-Stage (13:13 UTC): CLEAN focused build4 ACTIVE PID89133/session12042, completion waiter72. Source/test FROZEN at src `b223c8e832333b3e663a2e9f2be3e22729432f66`, test `eef382c56ce3067bdfe2cf94a13b1c2c9b95fab0`. Exact command/log/rc and dependent verification runner below. Pending parent-reviewed held-primary R-fixer amendment MUST be applied AFTER current clean build/feedback, then incremental rebuild/reverification before final export. No simulation or adoption. Branch `wip/cantrips-buckets-prototype-20261222`; checkout `/workspaces/MagicDeckTester/.claude/worktrees/cantrips-buckets-prototype`; original base9db55d, srce3a, testc6bd.
+Stage (13:29 UTC): CLEAN build4 completed0; new bucket cases13/1305 PASS. Full default has ONE OPEN quality regression: unchanged Ring-combat test misses current-turn kill in both native/rollout hosts under strict3mana floor at board2mana+dropspent (4assertions fail). Full flags0 baseline54/96197 PASS; CSV23 and human/unpruned menus150 each PASS. Source/test now amended ONLY for held-primary color fixing + explicit full-menu widths + separately named structural reproducer; original failed test untouched, no lethal override. Next freeze/commit and incremental build5, full focused default expected same named failure only, baseline/CSV/UI checks, CLI, independent exports/push. Branch `wip/cantrips-buckets-prototype-20261222`; checkout `/workspaces/MagicDeckTester/.claude/worktrees/cantrips-buckets-prototype`; base9db55d, srce3a, testc6bd.
 
 Concrete goal ACTIVE in owner thread through verification/export/push. Ownership timer118 (25min; due~13:48; timer73 fired and was checked), separate recurring2h timer76, build waiter72, dependent verification/CLI waiter77. Parent root explicitly accepts backup monitoring/tool access. These active-turn notifications do not survive host/conversation closure; current turn stays active. No autonomous overnight guarantee claimed.
 
@@ -28,7 +28,12 @@ total eventual mana net of board and fixed hand, with one hand land required whi
 the current land drop is open. Each selected ordinary land contributes one;
 Boilerworks contributes two eventual units when another land supports its bounce,
 but cannot be the only retained first land. U/R coverage then current-drop tempo
-orders land candidates; a lone unfed Bluffs supplies no coloured coverage. (3)
+orders land candidates; a lone unfed Bluffs supplies no coloured coverage.
+A held/selected Gutter/FI without a deployed payoff reserves one actual offered
+red route even if raw board mana is3, avoiding an unusable primary. A retained
+Island can activate an existing Bluffs; board/fixed/selected routes are refreshed
+before requesting another fixer. No actual fixer offered means no extra unrelated
+land quota. Deployed payoff+>=3mana+dropspent still reserves zero lands. (3)
 remaining slots get cantrips/Bolt. With too few chain options, a second payoff
 (counting board/fixed copies) comes before surplus mana. More than two payoffs are
 only ranking overflow. Quotas which cannot fit the tiny retained capacity are
@@ -187,3 +192,25 @@ new Island activating an existing red filter as an actual fixer. Tests cover
 selected/fixed feeder routes and avoid hoarding a redundant R source. Exact menu
 width assertions cover human/unpruned Brainstorm30/Sleight2/Ponder7/cleanup8/scry16.
 Build4 clean core library linked; only focused test compilation/link remain.
+
+13:29 material feedback and amendment: build4 rc0, exact old srcb223/testeef,
+unit sha256 a1fbc1888148f872ad39446e054ff87b518da8eabd6cb956fd7911afb0af519f.
+Preserved binary root build/scratch/cantrips-bucket-prototype/mtg-cantrips-test.build4.
+verification-build4-feedback.json records all commands/logs/rcs and exact replay.
+Full default54cases:53pass/1fail,96089assertions:96085pass/4fail. Standalone same
+Ring-combat test reproduces default1/23assertions4fail vs flags0 baseline0/23pass.
+Root explicitly requires ORIGINAL FAILING TEST UNTOUCHED; USER lethal-boundary
+question pending, no threshold/override authorized. This is a real missed-kill
+policy regression OPEN before adoption, not a legacy test assumption. Root accepts
+continuing independent color amendment, CLI, exports with the open failure.
+
+R-fixer amendment applied after clean build and first feedback: CPP/tests only,
+no headers changed. Fixed/selected feeders refresh existing Bluffs red routes;
+projected Island feeder can be a real fixer; no redundant source after color is
+fulfilled. New actual Brainstorm/cleanup/Sleight cases and explicit normal versus
+full human/unpruned menu cardinalities. Added separately named OPEN structural
+Sleight reproducer: baseline can retain/cast lethal Bolt, strict floor selects
+Island and cannot. The original Ring-combat assertion remains as a default FAIL.
+Next: incremental focused build5 via official build.sh in lane2,totalenv4GiB,jobs2;
+final runner should verify exactly the SAME named default failure and no new ones,
+then full baseline, CSV, human/unpruned, CLI. Export receipts must disclose OPEN.

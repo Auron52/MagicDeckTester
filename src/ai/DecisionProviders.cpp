@@ -89524,6 +89524,8 @@ struct Plan
 // max(0,3-board_mana-fixed_mana), with a current-drop floor of one when the
 // battlefield already has >=3 and the drop is open. Never reserve a fourth
 // source just for next turn once the floor is online and the drop is spent.
+// A held primary still needs a red source: reserve an offered usable fixer even
+// at three blue mana, without banking unrelated lands when no fixer is offered.
 // Land preferences cover U/R before redundancy, then current-drop tempo; a
 // Boilerworks is two eventual mana but needs another land and costs bounce tempo.
 Plan Retain(const GameState& s, const std::vector<Card>& cards, int capacity,
@@ -89531,7 +89533,7 @@ Plan Retain(const GameState& s, const std::vector<Card>& cards, int capacity,
 {
     const int me = s.active_player_index;
     const auto& player = s.players[me];
-    bool threat = false, blue = false, red = false, feeder = false, land_support = false;
+    bool threat = false, blue = false, red = false, feeder = false, land_support = false, red_filter = false;
     int mana = 0, board_mana = 0, held_lands = 0, damage = 0, bolts = 0, threats = 0, unsupported_karoos = 0;
     bool board_threat = false;
     int fixed_threat = 0;
@@ -89541,6 +89543,8 @@ Plan Retain(const GameState& s, const std::vector<Card>& cards, int capacity,
         if (!d || !d->card.IsLand()) { return; }
         // A lone Cascade Bluffs cannot produce a coloured pip. Once a U/R
         // feeder is kept, its printed colours become usable for this quota.
+        if (d->params.is_filter)
+        { for (Color col : d->params.produces) { red_filter |= col == Color::Red; } }
         if (d->params.is_filter && !feeder) { return; }
         for (Color col : d->params.produces)
         { blue |= col == Color::Blue; red |= col == Color::Red; }
@@ -89586,6 +89590,15 @@ Plan Retain(const GameState& s, const std::vector<Card>& cards, int capacity,
     const bool drop_open = player.lands_played_this_turn < player.LandDropsAvailable();
     capacity = std::clamp(capacity,0,static_cast<int>(cards.size()));
     Plan out;
+    auto refresh_colours = [&]()
+    {
+        // A newly retained feeder can activate an already-held/board filter.
+        for (const Permanent& p : s.battlefield)
+        { if (p.controller_index == me) { colours(p.card); } }
+        for (const Card& c : fixed) { if (PutBackEligible(c)) { colours(c); } }
+        for (int i : out.keep) { colours(cards[i]); }
+    };
+    refresh_colours();
     std::vector<char> used(cards.size(),0);
     auto add = [&](int i)
     { used[i] = 1; out.keep.push_back(i); };
@@ -89602,10 +89615,12 @@ Plan Retain(const GameState& s, const std::vector<Card>& cards, int capacity,
     };
     auto room = [&]() { return static_cast<int>(out.keep.size()) < capacity; };
     auto threat_score = [](const Card& c) { return Threat(c); };
+    bool held_primary = !board_threat && fixed_threat > 1;
     if (!threat && room())
     {
         const int i = best([](const Card& c) { return Threat(c) != 0; },threat_score);
-        if (i >= 0) { add(i); threat = true; ++threats; }
+        if (i >= 0)
+        { add(i); threat = true; ++threats; held_primary = !board_threat && Threat(cards[i]) > 1; }
     }
     auto land_score = [&](const Card& c)
     {
@@ -89613,6 +89628,7 @@ Plan Retain(const GameState& s, const std::vector<Card>& cards, int capacity,
         bool u = false, r = false;
         if (!d->params.is_filter || feeder)
         { for (Color col : d->params.produces) { u |= col == Color::Blue; r |= col == Color::Red; } }
+        r |= red_filter && !d->params.is_filter && u;
         const int coverage = (!blue && u ? 1 : 0) + (!red && r ? 1 : 0);
         const bool bounce = d->params.etb_bounce_land;
         const bool ready = !LandWouldEnterTapped(s,*d) && !bounce;
@@ -89621,11 +89637,21 @@ Plan Retain(const GameState& s, const std::vector<Card>& cards, int capacity,
         return coverage * 20 + (ready ? 8 : 0) + (Mana(c) > 1 ? 2 : 0)
             - (unsupported ? 100 : 0) - (bounce ? 4 : 0);
     };
-    auto need_land = [&]()
-    { return mana < 3 || (drop_open && held_lands == 0); };
-    while (room() && need_land())
+    while (room())
     {
-        const int i = best([](const Card& c) { return Mana(c) > 0; },land_score);
+        const bool numeric_need = mana < 3 || (drop_open && held_lands == 0);
+        const bool fixing_need = held_primary && !red;
+        if (!numeric_need && !fixing_need) { break; }
+        const int i = best([&](const Card& c)
+        {
+            if (Mana(c) <= 0) { return false; }
+            if (numeric_need) { return true; }
+            const auto* d = Def(c);
+            if ((d->params.is_filter && !feeder) || (d->params.etb_bounce_land && !land_support)) { return false; }
+            bool u = false, r = false;
+            for (Color col : d->params.produces) { u |= col == Color::Blue; r |= col == Color::Red; }
+            return r || (!d->params.is_filter && u && red_filter);
+        },land_score);
         if (i < 0) { break; }
         const bool bounce = Def(cards[i])->params.etb_bounce_land;
         add(i);
@@ -89633,7 +89659,7 @@ Plan Retain(const GameState& s, const std::vector<Card>& cards, int capacity,
         else { mana += Mana(cards[i]); }
         if (!bounce)
         { land_support = true; mana += 2 * unsupported_karoos; unsupported_karoos = 0; }
-        ++held_lands; colours(cards[i]);
+        ++held_lands; colours(cards[i]); refresh_colours();
     }
     // Exact current-board affordability (scratch payment backtracker), not the
     // optimistic flexible-colour pool and not a claim that a rebate is upfront.
@@ -89691,7 +89717,7 @@ Plan Retain(const GameState& s, const std::vector<Card>& cards, int capacity,
     {
         const int i = best([](const Card& c) { return Mana(c) > 0; },land_score);
         if (i < 0) { break; }
-        add(i); colours(cards[i]); ++held_lands;
+        add(i); colours(cards[i]); refresh_colours(); ++held_lands;
     }
     // Remaining indices complete the ranking, without reallocating a quota to
     // every duplicate. Overflow chains beat extra payoffs, which beat extra mana.
