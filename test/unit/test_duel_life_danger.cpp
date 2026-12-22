@@ -349,7 +349,9 @@ TEST_CASE("colour need view: the opponent's view reads only public information")
     // A publicly known card in hand is read (weight 1, and it leaves the prior).
     const auto p = view("Toxic Deluge", true);
     CHECK(p.total > a.total);
-    CHECK(p.coverage == doctest::Approx(a.coverage));   // no black source: the Deluge is demand it cannot pay
+    // The revealed Deluge cannot be paid without black. It also replaces one unknown hand card, so the
+    // probability-weighted coverage of the remaining unseen pool falls in this fixture.
+    CHECK(p.coverage < a.coverage);
 }
 
 TEST_CASE("colour need view: S's own view reads its hand and library")

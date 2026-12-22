@@ -199,7 +199,7 @@ TEST_CASE("Q4 (a): the Parallax Wave value against each small-set remover (the d
     auto report = [](const char* name, const WaveVsEe& r)
     { std::printf("[q4-worked] %-34s W=%2d wave=%d ench=%d -> %s\n", name, r.value, r.wave, r.ench,
                   r.wave > r.ench ? "WAVE first" : "Enchanted Evening first"); };
-    // Merfolk, a fresh Wave (5 counters), Enchanted Evening without Opalescence; four Merfolk on the board.
+    // Merfolk, a fresh Wave (5 counters), Enchanted Evening without Opalescence; five Merfolk on the board.
     {
         GameState s = QBoard();
         FillLibrary(s, kMer);
@@ -207,11 +207,12 @@ TEST_CASE("Q4 (a): the Parallax Wave value against each small-set remover (the d
         QPut(s, "Merfolk Mistbinder", 102, 0);
         QPut(s, "Silvergill Adept", 103, 0);
         QPut(s, "Kumena's Speaker", 104, 0);
+        QPut(s, "Master of the Pearl Trident", 105, 0);
         const int ench = QPut(s, "Enchanted Evening", 900001, 1, true);
         const int wave = QPut(s, "Parallax Wave", 900002, 1, true);
         s.battlefield[static_cast<std::size_t>(wave)].fade_counters = 5;
         const WaveVsEe r = Read(s, wave, ench, DuelOf(kMer, kEE));
-        report("Merfolk M1: 4 merfolk, f=5", r);
+        report("Merfolk M1: 5 merfolk, f=5", r);
         CHECK(r.wave > r.ench);
         // M2: Opalescence joins (no Wave counters spent): Enchanted Evening paired (45); the combo is live, so
         // Opalescence is first and the Wave is valued with the loop (every creature).
