@@ -228,12 +228,26 @@ cast); 12 Ulamog, the Ceaseless Hunger; 13 Ulamog, the Infinite Gyre; 14 Emrakul
 * **Longer-term fix:** a better end-step evaluation (more samples per option, or a held-cycler value in Cyclone decks).
 * **Question:** default ON for Cyclone? **Recommend ON** once the census arm confirms.
 
+## Q13. Cyclone's Toxic Deluge levers (ab3 finished 2026-12-22)
+
+* **What they are** (all default OFF, Cyclone's side): `MTG_DUEL_DELUGE_RANKS` (Deluge's put-back/discard rank comes
+  from the opponent's board power instead of "dead card"; your ruling asked for this), `_LTP` (Long-Term Plans may fetch
+  Deluge when it is good and a Brainstorm-style card can reach it), `_FETCH` (Scalding Tarn admits a black source when a
+  Deluge in hand has none), `_CYCLE` (Street Wraith may cycle to reach a Deluge known on top).
+* **Data** (EE vs Cyclone, 40 paired deals, EE = side A; counts are EE wins, so fewer = better for Cyclone):
+  * all OFF: EE 31/40 (Cyclone 9).
+  * RANKS+LTP+FETCH ON: EE 32/40 (Cyclone 8), -2.5pp for Cyclone, 95% CI [-13.6, +8.6]; flips 3 to EE / 2 to Cyclone;
+    30 of 40 games play differently; CPU +2.9%.
+  * + CYCLE: EE 31/40 (Cyclone 9), the same as all OFF; vs the three alone 1 flip to Cyclone, 38/40 identical.
+  * Every difference is inside noise; 40 deals cannot resolve an effect under ~10pp.
+* **Question:** default for the four? **Recommend all four ON**: they implement your Deluge ruling, they are
+  outcome-neutral at this sample (all four together = all OFF, 31 vs 31), cost ~3-6% CPU, and the census / DPE will give
+  a wider read later. Alternative: keep OFF until a larger sample.
+* **Also from ab3 (no question, a correctness fix):** the NC redraw fix changed no winner in 200 paired games (0 flips;
+  188 of 200 identical) at CPU ~+0.5%. It is already in the integration branch.
+
 ## Pending data (questions once their runs finish)
 
-* **Deluge levers (ab3, running):** `MTG_DUEL_DELUGE_RANKS` (Deluge's put-back/discard rank from the opponent's board
-  power instead of "dead card"; your ruling asked for this), `_LTP` (Long-Term Plans may fetch Deluge when it is good and
-  a Brainstorm-style card can reach it), `_FETCH` (Scalding Tarn admits a black source when a Deluge in hand has none),
-  `_CYCLE` (Street Wraith may cycle to reach a Deluge known on top).
 * **WP-L item 3 `MTG_DUEL_LIFE_TIE`:** exact ties on win turn and leaf grade broken by own life kept, vs life-pressure
   opponents.
 * **WP-A:** `MTG_DUEL_HEX_TAX_ORDER` (ordering around Vodalian Hexcatcher's tax), `MTG_DUEL_WAVE_LOOP_HOLD` (attackers
