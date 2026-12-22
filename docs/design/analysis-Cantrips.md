@@ -968,3 +968,14 @@ originalRing strictfloor missedlethal, same knownnegative. Viewerlinebuild and
 refsafe skippedafterfailure: unassessed. Actualfailedlog+exacthead qualification
 saved OUTR/combined-windows-ci.{failed-1856.log,qualified-negative.json}. No
 otherWindowsregression found; no unilateralstrictflooroverride/rebaseline.
+
+## Executed future-Manamorphose prune loss19:09UTC
+
+[Full report](cantrips-manamorphose-future-retention-20261222-codex.md): same
+qualified5bcRelease, bucketsON, onlyCantripPrune differs, d8budget0/max6.
+ConstructedT5FI+3lands, lastU paysSleight; MM/4Opt/3FI/Talrand buffer. Full
+retainsunpayablenowMM andwinsT6 withMM+3Opts; firmhasno winby6. NormalRC0,
+actualtraces/no nonconv/fdlabels. Strict3mana+threat alreadydeployed, unrelated
+toRingfloor exception. Initialunbufferednearbyexample bothT6 via extraIsland
+rescue, correctlyrefuted. Directlocalfixture/narrowfutureaffordabilityrepair
+underreview, no sourcechange yet.3ef replay/finalaggregatequality owed.

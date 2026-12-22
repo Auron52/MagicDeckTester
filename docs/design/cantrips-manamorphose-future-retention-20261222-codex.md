@@ -1,0 +1,132 @@
+# Cantrips: future Manamorphose retention — executed quality loss
+
+2026-12-22, ROOT Codex. User prioritizes free cantrips while preserving one
+threat and three total mana. This constructed example already has three native
+mana sources and Fiery Inscription deployed; it does not need a lethal-floor
+exception. No new policy has been implemented or adopted.
+
+## Actual paired result
+
+Two separate processes of the SAME qualified Release binary, source
+5bc27e0e274e851e462b6bb41055abadc60d021b, engineSHA
+a5b2bbed46d25da5b2ea8441d5a8eec7386bd2eaec053bcae8366b68278d681a.
+BucketsON, scry/reorderprunesOFF; only CANTRIPS_CANTRIP_PRUNE differs. Both d8,
+budget0 (unbounded), maxturn6, identical staged cards/defaults/deck/no profile
+sidecar. Board fixed insideT5main2; actualhost runs throughT6. BothnormalRC0;
+no nonconv/fd-diverge labels. Stage OUTR/mm-future-retention-no-land-rescue.
+
+| Selection | Actual outcome | Actual line |
+|---|---|---|
+| Full | winsT6, opponent0 | T5paidSleight retainsMM, trigger10→8; T6naturalOpt, paidMM+3paidOpts kill |
+| Firm | no win byT6, opponent10 | Actual search passesT5, drawsMM T6, passes bothmains |
+
+The fullwinningline uses the actual shared payer; it does not introduce
+searched mana-allocation branches. Current provider ranks MM105 if payable
+now,30 otherwise, versusOpt60. After T5Sleight all mana is spent, so the firm
+selection excludes the future-useful MM despite its usual free-cantrip role.
+The paired result establishes a quality loss under this prune. Direct paid
+per-resolution fixture and a narrowly scoped next-untap repair are still
+pending; do not treat source-derived local attribution as a completed fixture.
+
+Three-FI/one-Talrand buffer after fourOpts prevents the earlier near-example's
+actual extra-land rescue. All these effect/land names are native; Opt4/FI4/
+Talrand1 across zones respect the list's nonland counts. This is a partial
+constructed legal board, NOT a certified deal of the production60card list
+(the basic filler differs). Earlier casts can establish opponent10 legally:
+FI deployedbeforeT4, T4MM/Brainstorm/Ponder deal6, T5Probe/Preordain deal4;
+Probe spends2life. OneIsland already paidPreordain; SteamVents may be tapped
+for unused mana before combat, clearing that pool beforemain2.
+
+## Reproduction shape
+
+Use the Cantrips deck for provider selection, the source's cards.json/defaults
+and no sidecar in an isolated staging directory. Add log_out perarm. The exact
+shared board and independent-process flags are:
+
+```json
+{
+  "turn": 5,
+  "resume_at": "main2",
+  "active_life": 18,
+  "opponent_life": 10,
+  "lands_played_this_turn": 0,
+  "battlefield": [
+    {
+      "name": "Fiery Inscription"
+    },
+    {
+      "name": "Island",
+      "tapped": true
+    },
+    {
+      "name": "Island",
+      "tapped": false
+    },
+    {
+      "name": "Steam Vents",
+      "tapped": true
+    }
+  ],
+  "hand": [
+    "Sleight of Hand"
+  ],
+  "graveyard": [
+    "Manamorphose",
+    "Brainstorm",
+    "Ponder",
+    "Gitaxian Probe",
+    "Preordain"
+  ],
+  "library_top": [
+    "Manamorphose",
+    "Opt",
+    "Opt",
+    "Opt",
+    "Opt",
+    "Fiery Inscription",
+    "Fiery Inscription",
+    "Fiery Inscription",
+    "Talrand, Sky Summoner"
+  ],
+  "library_filler": "Island",
+  "library_size": 20,
+  "depth": 8,
+  "budget_ms": 0,
+  "max_turns": 6,
+  "seed": 1,
+  "env": {
+    "MTG_CANTRIPS_BUCKETS": "1",
+    "MTG_CANTRIPS_CANTRIP_PRUNE": "0 or 1 (separate process)",
+    "MTG_CANTRIPS_SCRY_PRUNE": "0",
+    "MTG_CANTRIPS_REORDER_PRUNE": "0"
+  }
+}
+```
+
+Wrapper195669/session62146, completion1148 normal0, separate2htimer1149
+explicitlyterminated aftercompletion. First fullarm engine195686 was CPUactive;
+there was no timeout/cancellation. Receipt pins configs, runtime inputs, logs
+and traces. Neitherarm is a whole-deck aggregate or PGO timing measurement.
+
+## Initially refuted hypothesis
+
+OUTR/mm-future-retention initially omitted the four-card payoff buffer. Both
+arms wonT6: passT5/naturallydrawMM, castMM+3Opts, bottomfourthOpt to drawIsland,
+playIsland, castheldSleight for lethal. That run is preserved as
+INITIAL_SLOWDOWN_HYPOTHESIS_REFUTED_BY_ACTUAL_LAND_RESCUE; it is not a regression.
+
+## Next repair and limits
+
+ROOT requested a bounded independent read-only review of promoting MM to105
+only when no current mana remains and actual own native lands can pay it after
+untap. Preserve the current last-U Opt chain when it can still win this turn;
+do not infer future payability from raw3mana, ignore color/filters, add a mana
+search axis, or claim global dominance. Exact current/future payment plus
+negative/positive paid-host fixtures and actual same-source replay are needed.
+
+Qualified source3ef's two Bolt fixes do not change this MM ranking path, but
+this paired engine run was source5bc; source3ef replay is still owed. Current
+clone3ef/test8f remains frozen through its freshfullcore build/verifier. Private
+5bc/test93 remains frozen for currentPGO/fullunits. OriginalRing4strict-floor
+assertionfailures stayopen; all_checks_passed=false. No suite accept/rebaseline,
+default adoption, final profile or convergence claim follows.
