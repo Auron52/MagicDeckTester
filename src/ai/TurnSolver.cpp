@@ -78704,6 +78704,19 @@ bool TurnSolver::BatchPrepayMainCasts(GameState& state, const std::vector<Action
     static const bool s_oracle_batch_float = EnvOn("MTG_ORACLE_BATCH_FLOAT", true); // DEFAULT ON; =0 disables
     static const bool s_oracle_wf_storage_batch = EnvOn("MTG_ORACLE_WF_STORAGE_BATCH_FLOAT", true);
     if (!s_enabled) { return false; }
+    // The study's candidate starts at an outer recorded bill. Preserve the
+    // native pre-cast float that reached that bill before trying its option.
+    if (manaoracle::t_hook != nullptr && manaoracle::t_hook->safe_outer
+        && manaoracle::t_hook->target == &state)
+    {
+        struct RestoreHook
+        {
+            manaoracle::Hook* saved;
+            ~RestoreHook() { manaoracle::t_hook = saved; }
+        } restore{manaoracle::t_hook};
+        manaoracle::t_hook = nullptr;
+        return BatchPrepayMainCasts(state, acts, mint_prefix, hand_demand, allow_partial);
+    }
     // The prepay taps real sources for the phase's mana BEFORE its casts (legal: mana abilities, the float lasts the
     // phase), through the backtracker, which has no trigger hook: resolve every Orchard it taps (ManaPayment.h).
     OrchardPaymentTriggerScope orchard_trigger(state);
@@ -88014,7 +88027,8 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
             // RitualTapAheadIntoFloat; lockstep twins in CastSpellFromHand + SubsetPayableSequential).
             // MANA ORACLE (ManaOracle.h): on the oracle's own copy the tap-ahead is the oracle's choice --
             // every set of sources to tap ahead is a scripted step -- not this heuristic's. Null elsewhere.
-            const bool oracle_owns = manaoracle::t_hook != nullptr && &state == manaoracle::t_hook->target;
+            const bool oracle_owns = manaoracle::t_hook != nullptr && &state == manaoracle::t_hook->target
+                                  && !manaoracle::t_hook->safe_outer;
             // A failed untap-ritual payment rolls its tap-ahead back (TapAheadUndo; executor twin: CastSpellFromHand).
             TapAheadUndo _tau;
             bool ritual_taps_valid = true;

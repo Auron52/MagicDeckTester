@@ -14712,7 +14712,8 @@ static bool TapForCostSharedCore(GameState& state, const ManaCost& cost_in, bool
     // the taps it chose, then float-only. Null on every thread unless the oracle is mid-apply, and
     // keyed on the state object, so every other payment (search, play, a probe on a scratch copy)
     // takes the path below untouched.
-    if (manaoracle::t_hook != nullptr && t_pay_nest == 1 && &state == manaoracle::t_hook->target)
+    if (manaoracle::t_hook != nullptr && !manaoracle::t_hook->safe_outer
+        && t_pay_nest == 1 && &state == manaoracle::t_hook->target)
     { return manaoracle::ScriptedPay(state, cost_in, for_creature, available, honor_legacy_cco); }
     // STORAGE ACTIVATION AMOUNT (StorageTrimToBill, above): the storage lands this outermost payment may activate, as
     // it found them. PlanExact decks only (Storage Lands); every other deck pays a provider call and moves on.
@@ -17717,8 +17718,11 @@ bool TapForCostShared(GameState& state, const ManaCost& cost_in, bool for_creatu
     ++postapply::t_depth;
     struct PaDepth { ~PaDepth() { --postapply::t_depth; } } pa_depth;
     OrchardPaymentTriggerScope orchard_trigger(state);
-    const bool paid = TapForCostSharedBody(state, cost_in, for_creature,
-                                           available, honor_legacy_cco);
+    const bool outer_script = manaoracle::t_hook != nullptr && manaoracle::t_hook->safe_outer
+                           && manaoracle::t_hook->target == &state && postapply::t_depth == 1;
+    const bool paid = outer_script
+        ? manaoracle::ScriptedPay(state, cost_in, for_creature, available, honor_legacy_cco)
+        : TapForCostSharedBody(state, cost_in, for_creature, available, honor_legacy_cco);
     if (!paid) { orchard_trigger.Dismiss(); }
     if (pa_rec)
     {
@@ -17769,9 +17773,9 @@ bool manaoracle::ScriptedPay(GameState& state, const ManaCost& cost_in, bool for
         {
             Hook* const saved = t_hook;
             t_hook = nullptr;
-            --t_pay_nest;
+            if (!h.safe_outer) { --t_pay_nest; }
             const bool ok = TapForCostShared(state, cost_in, for_creature, available, honor_legacy_cco);
-            ++t_pay_nest;
+            if (!h.safe_outer) { ++t_pay_nest; }
             t_hook = saved;
             return ok;
         };

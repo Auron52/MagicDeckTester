@@ -1,0 +1,8 @@
+deck	scored	alternatives	complete	overflow	strict_gate	capped_zero	scenario_missing	model_unknown	other_unknown	draw_aware_gap	common	native_win_sum	a0_win_sum	priced_win_sum	a0_better	a0_tie	a0_worse	priced_better	priced_tie	priced_worse
+alchemist	40	21	7	4	10	0	0	0	0	0	1	0.000000000	0.000000000	0.000000000	0	1	0	0	1	0
+elves	14	11	2	2	1	1	4	1	0	0	1	0.000000000	0.000000000	0.000000000	0	1	0	0	1	0
+gods	98	62	55	6	1	0	0	0	0	0	8	0.000000000	0.000000000	0.000000000	0	8	0	0	8	0
+hinata	99	56	28	15	8	5	0	0	0	1	12	0.818439716	0.818439716	0.733333333	0	12	0	0	11	1
+jumbo	49	38	33	1	4	0	0	0	0	0	3	0.000000000	0.000000000	0.000000000	0	3	0	0	3	0
+niv	91	35	20	9	6	0	0	0	0	0	17	2.020408163	3.000000000	3.000000000	1	16	0	1	16	0
+TOTAL	391	223	145	37	30	6	4	1	0	1	42	2.838847879	3.818439716	3.733333333	1	41	0	1	40	1

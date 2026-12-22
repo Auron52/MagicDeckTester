@@ -177,6 +177,9 @@ namespace manaoracle
         // back and this and every later payment is the engine's own (`abandoned`). Past the script's end, the
         // engine's too. Never a frontier, never a failed payment the engine would not have failed.
         bool                   safe      = false;
+        // A copied study payment can be intercepted at TapForCostShared's outer boundary,
+        // where the independent oracle saw its pre-payment board.
+        bool                   safe_outer = false;
         bool                   abandoned = false;
         // The apply's own drop sinks (Realize's cast_drops / act_drops; null elsewhere) and, at the frontier, whether
         // either already held a drop: an action dropped BEFORE the frontier is dropped again by every extension of
@@ -415,7 +418,7 @@ namespace manaoracle
     {
         Hook  h;
         Hook* saved = nullptr;
-        RealPayScope(GameState& s, std::vector<PayOption> script);
+        RealPayScope(GameState& s, std::vector<PayOption> script, bool outer = false);
         ~RealPayScope();
         RealPayScope(const RealPayScope&)            = delete;
         RealPayScope& operator=(const RealPayScope&) = delete;

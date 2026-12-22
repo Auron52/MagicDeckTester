@@ -8482,11 +8482,12 @@ bool PlanPaymentScript(const GameState& state, const TurnSolver::Plan& plan, boo
     return found;
 }
 
-RealPayScope::RealPayScope(GameState& s, std::vector<PayOption> script)
+RealPayScope::RealPayScope(GameState& s, std::vector<PayOption> script, bool outer)
 {
     h.target = &s;
     h.script = std::move(script);
     h.safe   = true;
+    h.safe_outer = outer;
     saved    = t_hook;
     t_hook   = &h;
     static const bool s_rpt = EnvOn("MTG_REAL_PAY_TRACE");   // DIG TRACE (default off)

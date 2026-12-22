@@ -5980,7 +5980,7 @@ try
                                                         copy.active_player_index)].library;
                                                     std::swap(copied_library[0], copied_library[at]);
                                                     PayerStudyPayRecorder copy_recorder(copy, alt_payments);
-                                                    manaoracle::RealPayScope pay_script(copy, std::move(script));
+                                                    manaoracle::RealPayScope pay_script(copy, std::move(script), true);
                                                     TurnSolver::LiveResolveScope copied_resolve(&live_resolve_copy);
                                                     TurnSolver::LiveBreakpointObserveScope copied_scope(&alt_observer);
                                                     TurnSolver::ApplyPlanLive(copy, stop, is_pre_combat_main,
@@ -6070,7 +6070,7 @@ try
                                 {
                                     GameState copy = *payer_study_entry;
                                     PayerStudyPayRecorder copy_recorder(copy, alt_payments);
-                                    manaoracle::RealPayScope pay_script(copy, std::move(script));
+                                    manaoracle::RealPayScope pay_script(copy, std::move(script), true);
                                     TurnSolver::LiveResolveScope copied_resolve(&live_resolve_copy);
                                     TurnSolver::LiveBreakpointObserveScope copied_scope(&alt_observer);
                                     TurnSolver::ApplyPlanLive(copy, plan, is_pre_combat_main, nullptr, playback,
