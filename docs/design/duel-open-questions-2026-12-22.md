@@ -444,6 +444,15 @@ cast); 12 Ulamog, the Ceaseless Hunger; 13 Ulamog, the Infinite Gyre; 14 Emrakul
 * **Also from ab3 (no question, a correctness fix):** the NC redraw fix changed no winner in 200 paired games (0 flips;
   188 of 200 identical) at CPU ~+0.5%. It is already in the integration branch.
 
+## Q15. Is Unpredictable Cyclone "instant-heavy" (hold its instant draws)?
+
+15 of its 39 nonland cards are instants: 4 Brainstorm, 4 Remand, 4 Brainsurge, 1 Long-Term Plans, 2 Seething Song.
+Under the USER's instant-heavy rule its Brainstorm / Brainsurge would wait for the opponent's end step (or for when an
+answer is needed), instead of going first as a cantrip. Proposed default: YES, with the premise-list exception that a
+draw is cast early when it can change THIS turn's play (the land drop is still unmade, or it could find the Cyclone /
+Seething Song that goes off this turn with the mana on hand). Midrange Burn has as many instants but no instant draw,
+so the rule does not touch it.
+
 ## Pending data (questions once their runs finish)
 
 * **WP-L item 3 `MTG_DUEL_LIFE_TIE`:** exact ties on win turn and leaf grade broken by own life kept, vs life-pressure
