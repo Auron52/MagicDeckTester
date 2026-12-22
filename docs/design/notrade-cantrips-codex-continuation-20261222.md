@@ -6,7 +6,8 @@ then analyze Cantrips through the prescribed convergence workflow.
 
 Stage: no-trade bound DISPROVEN; PGO and pooled census/A-B COMPLETE and strict
 report PASS. Combined smoke/regression RUNNING session51711/waiter179.
-Exact Hinata/Selesnya witness replays RUNNING session86160/waiter182.
+Exact Hinata/Selesnya witness replays COMPLETE rc0 session86160/waiter182.
+Hinata OFF+DIAG follow-up RUNNING session14411/waiter218 (217 replaced).
 Fetched shared head `da5dd90a0`; requested handoff read. The original
 `primary/viewer-landed-20261214` branch remains at `14d7b5bfc`, preserving its
 66 local commits. Pull's first replay hit add/add documentation conflict; used
@@ -250,3 +251,17 @@ Coverage identifies seven missing cards; per-card research next. Ledger:
 `docs/design/analysis-Cantrips.md`. Engine/runtime data remain frozen for the
 no-trade regression and Hinata replay. Root owns serial integration; research
 agents return drafts only.
+
+## 02:43 UTC witness replays complete
+
+All4 exact witness games complete rc0, original pooled units/digests reproduced.
+Hinata first action divergence T6M2: OFFHinata vs ONCrackleX1; T7 OFFCrackleX2
++Hinata attack, ONPreordain/findReflectingPool, M2Hinata; T8bothwin. See tracked
+results and published witness-diff.json/traces. Refine verification kPay affects
+priced search budget; OFF+DIAG single Hinata replay now distinguishes actual
+better-payment skips from that work-accounting effect. Session14411 waiter218,
+command box_lane slots1/cap3 with stagedPGO --batch hinata-diag.manifest.json
+--threads1; envDUMP_WINS/ESC_SKIP_LOG/PAY_REFINE_STATS/FD_TRACE=1,
+NONCONV_TRACE_SEED=96400232; stdout/stderr hinata-diag.* in scratch. Existing
+source/runtime inputs remain frozen. Regression session51711 still active.
+Cantrips research only; no implementation yet. Current WIP pushed a2660a992.

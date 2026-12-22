@@ -64,8 +64,16 @@ game digests therefore cannot establish full state identity.
 
 Hinata seed **96400232**, game_index **231**, is the only changed held-out
 digest: `c221e9e576751ca0` OFF / `dfe57143a2b59170` ON, turn 8 both,
-494002 / 474418 work units. Exact trace replay is still running; its result
-must be inspected before closing this validation.
+494002 / 474418 work units. Exact trace replay completes with identical work
+and per-game digests to the original pool. First actual action difference is
+turn-6 MAIN_2: OFF casts Hinata, ON casts Crackle X=1; on turn 7 OFF casts
+Crackle X=2 and attacks with Hinata, while ON casts Preordain, finds Reflecting
+Pool and then casts Hinata in MAIN_2. Both finish turn 8 (OFF Crackle X=2,
+ON X=3). Source code establishes that refine verification counts kPay work
+against the priced budget, so avoiding refines can change searched lines even
+without a different payment. A separate OFF+DIAG replay is running to determine
+whether this exact game also skips a better payment. Do not attribute its line
+change solely to work pricing until that diagnostic completes.
 
 ## Checks and reproduction
 

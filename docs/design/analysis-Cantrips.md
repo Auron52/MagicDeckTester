@@ -33,3 +33,162 @@ Sulfur Falls (checkland). No blanket acceptance of old provisional deferrals.
 - Iterate all findings to convergence; verify_deck gate; final Stage 6 disclosure.
 
 No Cantrips simulator result, provider, profile or validation is complete yet.
+
+Initial static viewer audit (all 10 currently defined cards only) rc0: expected
+`bounce,dig,land_entry,reorder,scry,target`; no unmodelled Oracle choice phrase.
+This does not cover the seven missing cards and is NOT runtime surfacing evidence.
+Portent/Opt per-card read-only research active; root integrates serially.
+
+## Research findings requiring shared integration
+
+Opt: live {U} Instant, scry1 THEN draw1. Existing `draw_spell` + `cast_scry`
+models the effect and human chooser but research found its autonomous scry fan
+missing: action fan admits only DirectDamage; land scry and Ponder axes do not
+cover it. Minimal repair: extend that action fan to DrawSpell, scope the action’s
+scry pin around each executor/rollout ScryTop; pins/signatures already carry it.
+Preordain shares this gap. Also upkeep Opt is NOT dominated by main-phase Opt:
+bottoming a dead top card before natural draw can produce two useful cards.
+Implement an actual searched upkeep timing route, preserving human decisions.
+
+Portent: live {U} Sorcery; target player's top3 reorder/shuffle and caster draws
+at the NEXT TURN’s upkeep (normally opponent’s). Requires explicit library-owner
+handling and one-shot delayed draw at either upkeep, not own-upkeep approximation.
+Borrow Dimir Machinations target routing and opponent-zone activation; shared
+ReorderTopOrShuffle currently hard-codes ActivePlayer, must generalize safely.
+Research drafts pending final exact integration sites; no implementation yet.
+
+Final Portent draft (read-only research complete, no deferrals): `draw_spell`,
+`draw:0, cast_reorder:3, cast_reorder_target_player:true,
+draw_next_turn_upkeep:1, targeting:"player"` (new flags proposed). Live source
+https://scryfall.com/card/dsc/74/portent and Scryfall rulings. Generalize
+ReorderTopOrShuffle/ApplyTopDisposition to target library; reuse Dimir
+Machinations player_target pipeline, HumanLookTargetPlayer, existing reorder
+chooser. GoldFishRunner DeckTouchesOpponentZones must include the new flag.
+Pending draw receipts need controller/count/source/timing, hash/cache coverage,
+and one shared resolver at both own and compressed opponent upkeep; an extra
+own turn can occur first. Clear receipts exactly once and use normal draw
+replacement/cap/trigger/loss machinery. Tests: no immediate draw, both targets,
+proper shuffle ordinal, next opponent vs own extra-turn upkeep, two receipts,
+0/1/2-card libraries, hashing, viewer target then seven-way reorder, repeated
+Portent/Ponder decisions. No files changed by research agent.
+
+Final Opt integration sites: TurnSolver cast-scry action fan ~65300, DrawSpell
+resolver ~89664; EffectHandler ResolveDrawSpell ~1446; existing riders/StackEntry
+scry_pin transport and #SC signature already present. ScriptedTopChoice scope
+must enclose only this spell's own scry. Upkeep generic cast support ALREADY
+exists: GameEngine UpkeepSpellOptions ~822 -> CollectPrioritySpellActions;
+AnnounceUpkeepSpell ~828 -> CastPrioritySpell. Open/forecast the existing window
+using param-derived instant-scry/draw relevance: UpkeepPriority
+HasTriadPriorityWindow ~333, GameEngine UpkeepTail ~1291, BoundaryFan ~139079.
+Human scry uses existing chooser and source Opt. Exact Oracle is Scry1 then
+Draw1, {U} Instant; https://scryfall.com/card/tdc/158/opt. No deferrals.
+
+Remaining per-card research: Manamorphose and Sleight of Hand active; Fiery
+Inscription, Talrand and Guttersnipe next. Root owns all integration files.
+
+## Additional final drafts and active research (02:46 UTC)
+
+Manamorphose Tier3: live {1}{R/G} Instant, add two mana ANY combination of
+COLORS, then draw. `draw_spell`, draw1, ritual_floating_mana2 plus new
+ritual_float_any_combination. WotC2020-08-07 ruling requires choosing colors
+BEFORE draw. No post-draw wild float; no game-search mana variants (USER rule).
+Use mana allocator independent-unit color assignment and existing Orchard
+reservation/labeling precedent (AssignOrchardFloatColors TS~78792,
+BtFlexCollectScope/TapForCostBacktrack). Add-before-draw in BOTH DrawSpell
+resolvers (EH~1403, TS~89618); existing Custom/Sorcery ritual dispatch bypasses
+DrawSpell. Actual output concrete W/U/B/R/G, never C. Existing hybrid parser
+handles cost. Human reuse g_play_etb_color_chooser twice before draw, exact
+source Manamorphose, all5colors each; update choose_color protocol/UI wording
+currently permanent/as-enters. Add param mapping/audit registry. Tests: split
+and samecolor, mana-before-draw callback, self-cost cannot bootstrap, postdraw
+Opt uses prechosen U, emptied at boundary, repeated bursts, executor/rollout.
+Source https://scryfall.com/card/2xm/208/manamorphose . No deferrals.
+
+Sleight of Hand Tier1 mechanics plus UI correction: live {U} Sorcery,
+`draw_spell`, draw0,dig_look2,dig_take1. ResolveLookTakeN uses Dig reason (not
+draw/reveal), puts unchosen card bottom without shuffle, one-card library takes
+it, zero library no-op. Existing dig source '(take N of K)' must be recognized
+in WriteDigDecisionJson and digPanelHtml: mandatory, -1 uses AI default; current
+' take nothing' copy is false. Repeated-cast fan varies first looktake only,
+but default BpNodeEnabled hosts site3 and freshly searches continuations: do
+NOT claim a defect without positive two/three-cast and mixed/nested tests.
+Three copies in this deck. Source https://scryfall.com/card/woe/67/sleight-of-hand .
+No deferrals. Research agent's redundant read-only reference scan session71539
+was still running when it returned; root already owns final safety scan.
+
+Fiery Inscription research ACTIVE (read-only): Ring tempt has NO existing
+engine machinery (Galadriel merely bracket-defers it). Requires faithful
+emblem/bearer/levels/attack loot/block-sac/combat loss, not damage-only entry.
+Talrand research ACTIVE (read-only): existing Young Pyromancer instant/sorcery
+cast token trigger fits, but token keywords currently forward HasteKeywords
+only; add generic cast_token_keywords so Drake gets flying. Guttersnipe next.
+Root/continuity_backup cover both researchers; all writes remain root-owned.
+
+## Final Talrand / Fiery / Guttersnipe research
+
+Talrand Tier2: {2}{U}{U}, Legendary Creature Merfolk Wizard, 2/2, no own
+keywords. `vanilla_creature`; cast_trigger_instant_sorcery_tokens1,
+cast_token_power/toughness2,subtypes[Drake],created_token_color U,
+new cast_token_keywords[Flying],new cast_token_name "Drake Token". Add/read
+fields, merge existing HasteKeywords with token keywords, extend local
+FireOnCastTriggers TokenSpec + CreateTokens printed_name (already supported).
+Require watcher controller==caster in instant/sorcery token branch. Token
+arrives before spell and remains when countered, no ordinary copy trigger.
+Own creature cast no trigger; Drake is sick, flying, blue, exact printed name.
+Existing legend_keep handles duplicates. Source
+https://scryfall.com/card/otc/116/talrand-sky-summoner . No deferrals.
+
+Guttersnipe Tier2: {2}{R}, Creature Goblin Shaman,2/2,no keywords, custom
+new cast_trigger_instant_sorcery_damage_each_opponent2. Source
+https://scryfall.com/card/hoc/196/guttersnipe . Fiery same param but enchantment.
+Mandatory non-targeted trigger for OWN instant/sorcery casts, each physical
+source separately, above spell, survives countering/removal; copies only if
+actually cast. Snapshot sources before damage can mutate battlefield. Update
+MayPrecedeCantrip ~42511 (explicit TODO for Guttersnipe): payoff-before-cantrip
+must remain searched (also Talrand token param). Terminal win after lethal
+trigger must stop BEFORE underlying spell draw, including empty own library.
+Current ApplyPlan only self-loss after FireOnCastTriggers; real ResolveStack
+also needs terminal boundary audit. No viewer target chooser for this ability.
+Shared 2HG damage batch must preserve per-opponent2 damage/loss receipts while
+ONE Fiery+Tamanoa gain uses total4, not two gains2; Guttersnipe is creature
+source (no Tamanoa). Per-head DealPermanentAbilityDamage loop is NOT a faithful
+simultaneous batch; aggregate4 alone loses per-player receipt detail. Use shared
+damage-event machinery, test Incinerator/ExquisiteBlood/Tamanoa interactions.
+
+Fiery Inscription Tier3: {2}{R}, Enchantment, custom, etb_ring_tempts1 plus
+the new cast damage param2. Oracle: When this enchantment enters, the Ring
+tempts you. Whenever you cast an instant or sorcery spell, this enchantment
+deals2 damage to each opponent. Source https://scryfall.com/card/ltr/126/fiery-inscription .
+Current official CR701.54: https://media.wizards.com/2026/downloads/MagicCompRules%2020261106.txt .
+No existing Ring machinery; implement these shared mechanics:
+- Player progress capped4 persists without creature/source; noncopiable bearer
+  on battlefield object. Choose ANY own creature (not targeting, shroud okay)
+  each temptation, independent for repeated ETBs. No creatures still advances.
+  Designation ends on zone/control change, not on ceasing to be a creature.
+- Bearer is legendary (printed OR designation), not a mutated/copied definition.
+  Live legend rule and identity/fungibility readers must include designation.
+  Ability1 blocker-power restriction; ability3 blocked event queues sacrifice of
+  each actual blocker at end combat (object identity, survives bearer removal).
+  Passive engine has no blocker path: implement explicit rules/event hooks and
+  meaningful unit tests rather than silently omit clauses.
+- Level2 DECLARED bearer attack draws then mandatory discards (not entering
+  attacking). Reuse normal draw/replacement/cap and mandatory discard machinery,
+  searched per-event choice and human discard. Enable searched second main via
+  DeckUsesSecondMain since loot creates combat resources.
+- Level4 positive combat damage to player: each opponent LOSES3 (not damage),
+  per damage event; double strike twice; 2HG6 per connection. Both combat shapes,
+  loss watchers/spectacle, no damage prevention/lifelink marking for the loss.
+- Safe pending ETB temptation queue/drain after SBAs (selection may legend-kill;
+  do not invalidate an outer battlefield index). FireOwnEtbTriggersBody~16680;
+  both EffectHandler entry and rollout noncreature entry~90622.
+- Own/opponent snapshots, BuildSimKeyBase, dominance::Build and all permanent
+  equivalence/fungibility keys cover progress/bearer/pending receipts.
+- Existing Galadriel explicitly bracket-defers its Ring-triggered scry clause:
+  adding Ring exposes dependency; implement watcher keyed to chosen-other-creature.
+- Viewer reuse non-target permanent picker with accurate bearer wording; show
+  Ring progress/designation, map etb_ring_tempts to picker+discard decisions.
+- Combat hook ApplyAttackDrawTriggers~31913, GameEngine~1865,
+  TurnSolver~95785; endcombat GE~2033/TS~95884; combat damage both shapes
+  src/ai/Combat.cpp~503. Control transfers shared helpers~63835.
+All research returned no deferrals. Root must verify code/reality rather than
+blindly trust drafts. No researcher changed engine, cards or viewer files.
