@@ -330,8 +330,7 @@ faces, opposing Cyclone legends, and Apex Altisaur through a separate fight
 chain. Comparing its `VialImageFaceSupported` predicate with the five current
 main-deck lists leaves these concrete copy cases unoffered:
 
-* Stompy's Craterhoof Behemoth (team pump), Hornet Queen (four tokens),
-  Elderscale Wurm (life floor), Vaultborn Tyrant (draw/life and death copy),
+* Stompy's Elderscale Wurm (life floor), Vaultborn Tyrant (draw/life and death copy),
   Terastodon (cross-side targets), Ghalta, Stampede Tyrant (hand puts), and
   Worldspine Wurm (death tokens and shuffle).
 * Midrange Burn's Chandra's Incinerator (cross-side damage trigger).
@@ -341,6 +340,11 @@ main-deck lists leaves these concrete copy cases unoffered:
 This is a menu coverage inventory, not evidence that any offered Image choice
 has passed its exact-head gate. A complete stage-2/3 Image verdict still
 requires those legal copy choices and their two-state enter/death behavior.
+
+`wip/duel-vial-image-faces` **c66a91a5f** adds Craterhoof and Hornet Queen to
+the offered faces, with focused owner-state and active-projection tests for the
+team pump and four tokens. Its exact-head CI and local gates are pending; the
+remaining inventory above still needs implementation and validation.
 
 ## Completed frozen census gate (2026-12-22)
 

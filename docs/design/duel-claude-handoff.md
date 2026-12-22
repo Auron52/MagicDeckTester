@@ -2108,3 +2108,26 @@ session 92504; `build.DONE` and `tests.DONE`). This branch is an unvalidated
 WIP. Terastodon put-path choices remain a separate stage-2 gap.
 The session-close reference safety scan passed after this worktree was
 registered: **86** checkouts scanned, no unprotected references.
+
+## CODEX Image copy-face follow-up (2026-12-22 ~20:40 UTC)
+
+The linear threat candidate `wip/duel-int-stage3-threat` **8800e61ee** passed
+its exact-head Windows Release build, full units, viewer line build and
+reference-safety check (run **51147942645**). Image source
+**3418e53bf**, combined Image **0e1de2919**, and combined Terastodon
+**ff69fb7da** were still building on Windows at this checkpoint. Their
+exact-head local gates were live but still queued for the small-job lane.
+
+Created `wip/duel-vial-image-faces` from the Image source tip, committed and
+pushed **c66a91a5f**. It offers Craterhoof Behemoth and Hornet Queen as
+off-turn Vialed Phantasmal Image copy faces; focused tests check the owner
+enter effect and active-side projections for the team pump and four tokens.
+`git diff --check` passed. Exact-head Windows run **51163144325** is in
+progress. The local Release build, focused `Duel Q9*` cases and full units
+are queued under `build/scratch/duel/vial/image_faces/gate.sh` (driver PID
+**1820198**, session **61736**; `build.DONE`/`tests.DONE` markers). This is
+unvalidated WIP and has not been picked onto the integration candidate.
+Elderscale's life floor, Vaultborn's life/draw and death, Terastodon's
+cross-side targets, Ghalta's hand puts, Worldspine's death and shuffle,
+Incinerator's cross-side trigger, and Opalescence animated enchantment faces
+remain open in the Image menu.
