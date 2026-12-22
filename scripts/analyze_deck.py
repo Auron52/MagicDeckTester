@@ -797,10 +797,14 @@ def RebuildProject() -> bool:
         print("  Build directory not found — run cmake configure first.", file=sys.stderr)
         return False
     print("  Rebuilding...", file=sys.stderr)
-    result = subprocess.run(
-        ["cmake", "--build", str(BUILD_DIR), "--config", "Release"],
-        capture_output=True, text=True
-    )
+    cmd = ["cmake", "--build", str(BUILD_DIR), "--config", "Release"]
+    # A worktree built with MTG_CCACHE=1 (docs/design/shared-ccache.md) is configured from view paths that
+    # exist only inside build.sh's mount namespace; a raw cmake --build fails there, so go through build.sh.
+    cache = BUILD_DIR / "CMakeCache.txt"
+    if cache.is_file() and any(l.startswith("CMAKE_HOME_DIRECTORY:INTERNAL=") and l.endswith("/build/ccache-view/src")
+                               for l in cache.read_text(errors="replace").splitlines()):
+        cmd = ["bash", str(REPO_ROOT / "build.sh"), "release"]
+    result = subprocess.run(cmd, capture_output=True, text=True)
     if result.returncode != 0:
         print("  Build failed:\n" + result.stderr, file=sys.stderr)
         return False

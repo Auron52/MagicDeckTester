@@ -114,7 +114,19 @@ file(MAKE_DIRECTORY "${MTG_GENERATED_DIR}")
 # Walking up from the executable alone reached the PRIMARY checkout from a worktree whose build/ is a link
 # onto the shared build volume. Configure-time and rewritten only when the path changes (no rebuilds).
 # Resolution order and reasoning: src/core/HeuristicDefaults.h.
+# The literal path is in ONE generated TU (build_source_dir.cpp, linked through mtg-core); the header is
+# path-free so the many TUs that include it do not depend on where the checkout lives (shared compile cache,
+# docs/design/shared-ccache.md). MTG_BAKED_SOURCE_DIR overrides the baked path: ./build.sh with MTG_CCACHE=1
+# configures from a FIXED view path of the worktree and passes the worktree's real path here, because the view
+# path exists only inside the build's mount namespace. Empty (the default) = CMAKE_SOURCE_DIR, as always.
+set(MTG_BAKED_SOURCE_DIR "" CACHE PATH "Source tree baked into binaries (empty = CMAKE_SOURCE_DIR)")
+if(MTG_BAKED_SOURCE_DIR)
+    set(MTG_BAKED_SOURCE_DIR_EFFECTIVE "${MTG_BAKED_SOURCE_DIR}")
+else()
+    set(MTG_BAKED_SOURCE_DIR_EFFECTIVE "${CMAKE_SOURCE_DIR}")
+endif()
 configure_file("${CMAKE_SOURCE_DIR}/cmake/build_source_dir.h.in" "${MTG_GENERATED_DIR}/build_source_dir.h" @ONLY)
+configure_file("${CMAKE_SOURCE_DIR}/cmake/build_source_dir.cpp.in" "${MTG_GENERATED_DIR}/build_source_dir.cpp" @ONLY)
 add_custom_target(mtg_engine_fp
     BYPRODUCTS "${MTG_ENGINE_FP_HEADER}"
     COMMAND ${CMAKE_COMMAND}
@@ -242,6 +254,7 @@ add_library(mtg-core STATIC
     src/core/FlagRegistry.cpp
     src/core/MemBudget.cpp
     src/core/Tier2Overflow.cpp
+    "${MTG_GENERATED_DIR}/build_source_dir.cpp"
 )
 target_include_directories(mtg-core PUBLIC src "${MTG_GENERATED_DIR}")
 target_link_libraries(mtg-core PUBLIC pugixml::pugixml nlohmann_json::nlohmann_json)

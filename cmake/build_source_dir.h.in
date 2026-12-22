@@ -1,6 +1,13 @@
 // GENERATED at configure time from cmake/build_source_dir.h.in -- do not edit.
-// The SOURCE tree this build was configured from (CMAKE_SOURCE_DIR), so a binary can find its OWN
-// tree's committed data files however far its build dir is from that tree. See
-// src/core/HeuristicDefaults.h (ResolveRepoRelativeFrom) for the resolution order and why.
+// The SOURCE tree this build was configured from, so a binary can find its OWN tree's committed data files
+// however far its build dir is from that tree. See src/core/HeuristicDefaults.h (ResolveRepoRelativeFrom) for the
+// resolution order and why.
+//
+// The path itself lives in ONE generated TU (build_source_dir.cpp, part of mtg-core), not in this header. This
+// header is included by src/main.cpp, the analyzer and every unit test (through mtg-test's precompiled header), so
+// a path literal here made all of them depend on the checkout's location. Keeping this header path-free lets the
+// opt-in shared compile cache (./build.sh with MTG_CCACHE=1, docs/design/shared-ccache.md) reuse those objects
+// across worktrees; only build_source_dir.cpp differs per tree.
 #pragma once
-#define MTG_BUILD_SOURCE_DIR u8R"mtg_build_src(@CMAKE_SOURCE_DIR@)mtg_build_src"
+const char8_t* MtgBuildSourceDirU8();
+#define MTG_BUILD_SOURCE_DIR MtgBuildSourceDirU8()
