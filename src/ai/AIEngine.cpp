@@ -5763,7 +5763,6 @@ try
                     {
                         for (const PayerStudyAlternative& alt : payer_study_alternatives)
                         {
-                            oneapply::CopyApplyIsolation alt_isolated;
                             const std::size_t rel_pay = alt.payment - payer_study_phase_pay_start;
                             std::vector<manaoracle::PayOption> script(rel_pay + 1);
                             for (std::size_t i = 0; i < rel_pay; ++i) { script[i].engine = true; }
@@ -5777,19 +5776,22 @@ try
                             bool alt_ok = true, served = false;
                             std::optional<GameState> alt_end;
                             const auto alt_start = std::chrono::steady_clock::now();
-                            try
                             {
-                                GameState copy = *payer_study_entry;
-                                PayerStudyPayRecorder copy_recorder(copy, alt_payments);
-                                manaoracle::RealPayScope pay_script(copy, std::move(script));
-                                TurnSolver::LiveResolveScope copied_resolve(&live_resolve_copy);
-                                TurnSolver::LiveBreakpointObserveScope copied_scope(&alt_observer);
-                                TurnSolver::ApplyPlanLive(copy, plan, is_pre_combat_main, nullptr, playback,
-                                                          0, fd_plan_committed, nullptr, next_committed_actions());
-                                served = !pay_script.h.abandoned && pay_script.h.next > rel_pay;
-                                alt_end.emplace(std::move(copy));
+                                oneapply::CopyApplyIsolation alt_isolated;
+                                try
+                                {
+                                    GameState copy = *payer_study_entry;
+                                    PayerStudyPayRecorder copy_recorder(copy, alt_payments);
+                                    manaoracle::RealPayScope pay_script(copy, std::move(script));
+                                    TurnSolver::LiveResolveScope copied_resolve(&live_resolve_copy);
+                                    TurnSolver::LiveBreakpointObserveScope copied_scope(&alt_observer);
+                                    TurnSolver::ApplyPlanLive(copy, plan, is_pre_combat_main, nullptr, playback,
+                                                              0, fd_plan_committed, nullptr, next_committed_actions());
+                                    served = !pay_script.h.abandoned && pay_script.h.next > rel_pay;
+                                    alt_end.emplace(std::move(copy));
+                                }
+                                catch (...) { alt_ok = false; }
                             }
-                            catch (...) { alt_ok = false; }
                             const auto alt_us = std::chrono::duration_cast<std::chrono::microseconds>(
                                 std::chrono::steady_clock::now() - alt_start).count();
                             bool pre_equal = rel_pay < alt_payments.size()
@@ -5837,6 +5839,28 @@ try
                                 same_draw, same_board, end_same, native_win, alt_win,
                                 native_tail, alt_tail, tail_same, alt_us,
                                 src, escstats::t_job, escstats::t_gi);
+                            if (strict && tail_same == 0 && !same_board)
+                            {
+                                const auto& native_bp = payer_study_real_bps[alt.breakpoint];
+                                const auto& alternative_bp = alt_bps[alt.breakpoint];
+                                manasolve::study::ContinuationScore native_score, alternative_score;
+                                {
+                                    oneapply::CopyApplyIsolation score_isolated;
+                                    TurnSolver::LiveBreakpointObserveScope mute_observer(nullptr);
+                                    TurnSolver::LiveResolveScope copied_resolve(&live_resolve_copy);
+                                    native_score = manasolve::study::ScoreContinuation(native_bp.board, native_bp.pre);
+                                }
+                                {
+                                    oneapply::CopyApplyIsolation score_isolated;
+                                    TurnSolver::LiveBreakpointObserveScope mute_observer(nullptr);
+                                    TurnSolver::LiveResolveScope copied_resolve(&live_resolve_copy);
+                                    alternative_score = manasolve::study::ScoreContinuation(
+                                        alternative_bp.board, alternative_bp.pre);
+                                }
+                                manasolve::study::ObserveContinuationPair(*payer_study_entry,
+                                    alt.arm, alt.site, alt.seen, native_score, alternative_score,
+                                    escstats::t_job, escstats::t_gi);
+                            }
                         }
                     }
                 }

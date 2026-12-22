@@ -24,6 +24,16 @@ void ObserveOptions(const postapply::PayRec& first_payment, int site, int seen_b
 // The independent engine replay checks any model certificate on a copy.
 std::optional<manaoracle::PayOption> ObserveA0Bill(const postapply::PayRec& payment,
     int site, int seen_before, const char* source, const char* job, int game_index);
+struct ContinuationScore
+{
+    int enumerated = 0, checked = 0, legal = 0, lethal = 0, best_eval = -1, thrown = 0;
+    bool error = false;
+    long long micros = 0;
+};
+ContinuationScore ScoreContinuation(GameState board, bool pre_combat, int cap = 64);
+void ObserveContinuationPair(const GameState& entry, const char* arm, int site, int seen,
+    const ContinuationScore& native, const ContinuationScore& alternative,
+    const char* job, int game_index);
 void ObservePrefixReplay(const GameState& entry, int real_events, int copied_events,
                          int shape_match, int exact_match, bool replay_ok, bool end_equal, long long micros,
                          const char* source, const char* job, int game_index);

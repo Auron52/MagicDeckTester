@@ -260,6 +260,61 @@ std::optional<manaoracle::PayOption> ObserveA0Bill(const postapply::PayRec& paym
     return alternative;
 }
 
+ContinuationScore ScoreContinuation(GameState board, bool pre_combat, int cap)
+{
+    ContinuationScore score;
+    const auto start = std::chrono::steady_clock::now();
+    try
+    {
+        const auto plans = TurnSolver::EnumerateBreakpointPlans(board, pre_combat);
+        score.enumerated = static_cast<int>(plans.size());
+        score.checked = std::min(score.enumerated, std::max(0, cap));
+        for (int i = 0; i < score.checked; ++i)
+        {
+            const TurnSolver::Plan& plan = plans[static_cast<std::size_t>(i)];
+            try
+            {
+                GameState end;
+                const CertCheck check = CheckScript(board, plan, pre_combat, {}, true, &end);
+                if (!check.ok()) { continue; }
+                ++score.legal;
+                score.lethal += OpponentHasLost(end);
+                std::vector<std::string> casts;
+                for (const Action& action : plan.actions)
+                {
+                    if (action.kind == Action::Kind::CastFromHand
+                        || action.kind == Action::Kind::CastFromGraveyard)
+                    { casts.push_back(action.card_name.str()); }
+                }
+                score.best_eval = std::max(score.best_eval, TurnSolver::PlanBaselineEval(board, casts));
+            }
+            catch (...) { ++score.thrown; }
+        }
+    }
+    catch (...) { score.error = true; }
+    score.micros = std::chrono::duration_cast<std::chrono::microseconds>(
+        std::chrono::steady_clock::now() - start).count();
+    return score;
+}
+
+void ObserveContinuationPair(const GameState& entry, const char* arm, int site, int seen,
+    const ContinuationScore& native, const ContinuationScore& alternative,
+    const char* job, int game_index)
+{
+    std::lock_guard<std::mutex> lock(g_output_mutex);
+    std::fprintf(Output(),
+        "[l2-continuation] job=%s gi=%d seed=%llu turn=%d arm=%s site=%d seen=%d native_enum=%d native_checked=%d native_legal=%d native_lethal=%d native_eval=%d native_thrown=%d native_error=%d native_us=%lld alt_enum=%d alt_checked=%d alt_legal=%d alt_lethal=%d alt_eval=%d alt_thrown=%d alt_error=%d alt_us=%lld\n",
+        job != nullptr ? job : "-", game_index,
+        static_cast<unsigned long long>(entry.game_seed), entry.turn_number,
+        arm != nullptr ? arm : "-", site, seen,
+        native.enumerated, native.checked, native.legal, native.lethal, native.best_eval, native.thrown,
+        native.error ? 1 : 0, native.micros,
+        alternative.enumerated, alternative.checked, alternative.legal,
+        alternative.lethal, alternative.best_eval, alternative.thrown, alternative.error ? 1 : 0,
+        alternative.micros);
+    std::fflush(Output());
+}
+
 void ObservePrefixReplay(const GameState& entry, int real_events, int copied_events,
                          int shape_match, int exact_match, bool replay_ok, bool end_equal, long long micros,
                          const char* source, const char* job, int game_index)
