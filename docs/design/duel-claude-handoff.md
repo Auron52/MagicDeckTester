@@ -2066,16 +2066,17 @@ integration candidate, not a validated or shared landing. The threat and
 Image source CIs, local gate, final-tip smoke and twenty-seat replays still
 control whether it can advance.
 
-The next source integration target is `wip/duel-suspend-burn` **d3e73c2a4**,
-whose exact-head Windows run **51102929078** passed. A full-branch
-`git merge-tree --write-tree 57e5e0365 d3e73c2a4` preview conflicts across
-many files because that branch also carries older, independently rewritten
-integration history. Do not merge that full branch; select its unique
-suspend-target and off-turn prowess commits (`a15e58538`, `d62bd4857`,
-`b38ae257e`, `0f86e4a5d`, `9e8f933d4`, `a0b11b84b`, `d3e73c2a4`) into a
-fresh linear follow-up after the Image candidate's current gates are read.
-The earlier zero-loyalty and active Counterspell/Price commits on that branch
-also need an explicit patch-ID and behavior audit before stage 2 is closed.
+Correction to the initial suspend-branch merge preview: `cc8028ea2`, the
+linear snapshot underneath this candidate, ALREADY contains the searched
+suspended-burn target fields, cast-time legal target enumeration, upkeep
+crossing, plan/cache keys and `test_duel_suspend_burn.cpp`; `git log -S` traces
+that code to the snapshot commit. Its `DuelChannel.cpp` also already retains
+Prowess on responder projections. The exact-head suspend source CI
+**51102929078** passed, but a full-branch merge preview conflicts because it
+compares duplicate, independently linearized history. Do not cherry-pick the
+same suspend or Prowess commits again. Their behavior still needs final-tip
+validation; ancestry or a clean source CI does not prove the new Image tip.
+The zero-loyalty and Counterspell/Price paths likewise need final-tip tests.
 The session-close `python3 scripts/check_references_safe.py` scan passed after
 the new integration worktree was registered: all **85** checkouts were
 scanned and no unprotected reference was found.
