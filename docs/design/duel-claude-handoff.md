@@ -1411,3 +1411,14 @@ success-only log suppression hid its `INFO` counters. Pushed diagnostic **b52f1b
 enumerated paired-plan count and maximum realised Lords. Run **51087026387** is active. The
 original `wip/duel-vial` branch still has the Q9(c) gap marked `may_fail`; repair there after
 the diagnostic result and remove that marker.
+
+Static inspection found a likely cause before the diagnostic completed: `CollectActions` emits
+Image's explicit decline (`enchant_target=-1`) before its ordinary apply-time-copy variant
+(`0`), but the autonomous fast and legacy plan signatures did not key copy choice. Dedup could
+therefore keep the decline and erase the copy; the swapped cast-lord/Vial-Image order uses the
+Vial's separate copy path and passes. Pushed **a3121d6f3** on `wip/duel-vial`: both signature
+builders now key nonzero copy choices (`#CP`), preserving the zero heuristic signature, and the
+Q9(c) unit is no longer `may_fail`. Windows run **51089077235** is active, and the local Vial
+build entered its two-slot lane after the horizon build. This remains a hypothesis until the
+focused test and fast/legacy signature checks pass; the diagnostic run above should confirm
+whether paired plans existed before the fix.
