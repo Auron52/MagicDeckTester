@@ -159,3 +159,19 @@ Latest statement wins; these are in newest-to-oldest order from TOP PRIMARY anal
 > So it is 3 buckets: Up to 1 threat, 0-3 mana, (depending on whether we have played a land drop) and 3-7 cantrips/bolt filling in the rest of the space if possible. If there aren't enough available then we keep the second threat and then more mana.
 
 > Please continue autonomously overnight, continuing with Cantrips if the other work finishes. For Cantrips I suspect we'll need significant prunes. We should also have a discard heuristic we use as part of those prunes for the cantrip spells just like in other decks. I recommend that we ensure we have a bucket for at least one Guttersnipe (best in goldfish) or Fiery Inscription between battlefield and hand with Talrand as backup for this spot. Then we keep enough land for this turn and next turn if we already have enough cantrips in hand to use up our remaining mana or up to 3 mana total whichever is greater. (note that while going off and are close to winning it is probably worth skipping out on keeping mana for next turn in an attempt to squeeze out enough cantrips, so this is the case we need to be careful of) I recommend prioritizing "free" cantrips like Manamorphose and Gitaxian Probe. Lightning Bolt can also be solid, particularly if we have an even number because that saves us casting 3 spells, but I figure in a good chunk of cases we would want mostly cantrips (and particularly good ones like Brainstorm, Ponder and Preordain) filling the rest of the space since we need to keep the chain going once we land our threat. If we have extra space or limited keep options we can keep a second card that triggers on cast to reduce the number of spells we need to win.
+
+13:08 parent review found a pending color-floor amendment: board3 Islands +spent
+land drop +held Gutter/FI must retain an offered usable R fixer even though raw
+numeric mana is3. Fully established battlefield payoff+3mana+spent still reserves
+zero land slots; no-fixer offers must keep chain rather than unrelated extra mana.
+Source/test remain FROZEN for clean build4. Prepared unapplied bounded CPP/test
+script at root build/scratch/cantrips-bucket-prototype/amend_red.py; it asserts
+build4 rc0 and initial verification completion before applying. Add actual
+small-Brainstorm, cleanup and owned Sleight checks, plus explicit Scry full-menu
+cardinality under human/unpruned. Initial build4/verification receipts will be
+superseded after this amendment; final export MUST use final tested hashes.
+Heavy provider compiled successfully; solver still active PID89312, RSS~4.5GiB,
+~7GiB available. Compile environment cap is advisory for engine, not compiler
+hard RSS. Other owners: root PRIMARY analysis/PGO/driver/viewer; priority-replay
+worktree compiling independently. Do not touch them. Existing timers73/76 and
+waiters72/77 active, root backup monitors. No source adoption or simulations.
