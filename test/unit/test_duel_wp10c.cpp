@@ -504,12 +504,28 @@ TEST_CASE("Duel Midrange Burn: Price of Progress is an end-step response and dam
     nonbasic.controller_index = 0;
     nonbasic.owner_index = 0;
     X.battlefield.push_back(nonbasic);
+    for (int n : {2, 3})
+    {
+        Permanent island;
+        island.card = Real("Island", n);
+        island.controller_index = 0;
+        island.owner_index = 0;
+        X.battlefield.push_back(island);
+    }
+    X.players[0].hand.push_back(Real("Counterspell", 31));
     CHECK((opresp::Windows(own) & WindowBit(Window::EndStep)) != 0u);
     CHECK(Labelled(MenuAt(X, own, Window::AfterAttackers), "Price of Progress -> each player") == nullptr);
     const std::vector<Option> menu = MenuAt(X, own, Window::EndStep);
     const Option* price = Labelled(menu, "Price of Progress -> each player");
     INFO(Labels(menu));
     REQUIRE(price != nullptr);
+    duelresp::CounterCtx answer;
+    answer.active = &X;
+    answer.answering = price;
+    answer.responder = &own;
+    std::vector<Option> counters;
+    opresp::Answers(answer, counters);
+    CHECK(Labelled(counters, "Counterspell -> Price of Progress") != nullptr);
     const GameState holding = own;
     Take(*price, X, own);
     CHECK(X.players[0].life == 18);   // Botanical Sanctum
