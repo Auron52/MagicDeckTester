@@ -1,6 +1,6 @@
 # No-trade handoff and Cantrips continuation
 
-Updated 2026-12-22 13:04 UTC. Active owner: Codex `/root`.
+Updated 2026-12-22 13:14 UTC. Active owner: Codex `/root`.
 Objective: pull; complete `notrade-bound-handoff-20261222-claude.md`; then
 analyze Cantrips through full convergence. The original no-trade measurement is complete; repair assessment and Cantrips
 implementation remain active. Continue the work, not just a summary.
@@ -26,6 +26,29 @@ Latest further clarification (verbatim at top of analysis ledger): always ensure
 three total mana and a threat across board/hand; only when both are out and the
 land drop is spent do all hand slots open for cantrips/Bolt. The rule must work
 for Brainstorm and smaller retained hands, keeping very few lands/extra threats.
+
+## Material update13:14UTC
+
+Root queued a bounded one-game repaired pre-prune diagnostic, wrapper94616,
+session97323, stage `build/runs/cantrips-preprune-census-20261222-codex`.
+Completion waiter380 and separate2hstatus381 VERIFIED. Smalllane1/cap2;
+seed7006/gi5/d5/b20/maxT8, exact preserved e3a PGO engine ad0f4e6e, frozen copied
+cards/defaults/deck, no adjacent profile. `STAGED.json` pins inputs/manifest/env.
+PREP_CENSUS1 + SHED_STATS1 + TRACEdiscard + gate-probe identify actual preparation
+branching/discard sites; this is NOT policy-quality or wall-time evidence. Known
+repaired reference is T5/319083workunits. Require run.rc0,wrapper.rc0,BATCHdone,
+actual wins/units and valid eleven-kind census, unlike invalid old UB census.
+The queue respects existing prototype2+viewer1+triage1; no new big process.
+
+Triage first build finished0; original-binary actual-prefix regression failed as
+expected (selected Island/Bolt/Sleight produces unchosen Boilerworks/no Bolt).
+Focused new unit's helper needed to accept sole mandatory RingResolve after FI
+with no creature; corrected test-only rebuild94462 and seven-group CLI94512
+are active under agent waiter63/two-hour status. Separate CheckLine validation
+exception remains OPEN and will be repaired after first settled receipt.
+Prototype cleanbuild4 source/test remain frozen; agreed color amendment follows
+clean feedback. Baseline88332 has >100 games dispatched/completed individually,
+last official progress50/1000; no final profile inferred. Study42337 still3games.
 
 ## Material update13:04UTC
 
