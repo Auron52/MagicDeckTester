@@ -93,3 +93,19 @@ trace demonstrates the sweep and paid life together, without isolating each part
 that six-life change. Deal 09's Cyclone free cast of Ulamog destroyed Merfolk's
 Unclaimed Territory across the next sync. None of these ten traces has a Vial put;
 the Vial decision surface still needs a targeted audit.
+
+In the first nine finished `CEN__Stompy__EE` deals, deal 05 shows two distinct
+cross-side responses. Parallax Wave exiled an attacking Craterhoof Behemoth at the
+after-attackers window. After Enchanted Evening entered, EE pitched Force of Vigor
+at Stompy's Elvish Mystic cast and chose Priest of Titania plus Terastodon; both
+were absent from the following board. The trace establishes the two-target
+enchantment removal route under Evening, while its option count (96) still needs
+a decision-surface review. The tenth deal and reverse seat are pending.
+
+In the seven finished `CEN__Cyclone__EE` deals, deal 09 shows Remand returning
+Opalescence on its first cast; EE later recast it. The same deal shows Parallax
+Wave plus Opalescence exiling Cyclone's Unpredictable Cyclone after a free Street
+Wraith cast, then Street Wraith at begin combat. Deal 00 shows Cyclone cast Toxic
+Deluge for X=4 and EE answer with Wave exiling Enchantress's Presence and
+Oblivion Ring before the sweep; the Wave died during resolution. These are
+observed paths in one seat, with no full pairing verdict yet.
