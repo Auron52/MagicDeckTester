@@ -1,0 +1,1836 @@
+[doctest] doctest version is "2.4.11"
+[doctest] run with "--help" for options
+===============================================================================
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3057:
+TEST CASE:  Cantrips buckets: paid Sleight retains next-turn Manamorphose only after current mana is exhausted
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3170: FATAL ERROR: REQUIRE( ai.CastMainSpell(line.state,cast_mm,false) ) is NOT correct!
+  values: REQUIRE( false )
+  logged: heads := 1
+          pattern := 0
+          third := 0x58b92a9913d0
+          controller := 0
+          prune := false
+          last_blue := false
+
+===============================================================================
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3313:
+TEST CASE:  Cantrips buckets: future Manamorphose respects native hybrid funding and current fuel
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3343: ERROR: CHECK( rank==no_spawns_rank ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: heads := 1
+          pattern := 2
+          controller := 0
+          variant := 0
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3345: ERROR: CHECK( looked[rank.front()].m_name==(funded ? "Manamorphose" : "Opt") ) is NOT correct!
+  values: CHECK( Opt == 0x58b92a991162 )
+  logged: heads := 1
+          pattern := 2
+          controller := 0
+          variant := 0
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3343: ERROR: CHECK( rank==no_spawns_rank ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: heads := 1
+          pattern := 2
+          controller := 0
+          variant := 2
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3345: ERROR: CHECK( looked[rank.front()].m_name==(funded ? "Manamorphose" : "Opt") ) is NOT correct!
+  values: CHECK( Opt == 0x58b92a991162 )
+  logged: heads := 1
+          pattern := 2
+          controller := 0
+          variant := 2
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3343: ERROR: CHECK( rank==no_spawns_rank ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: heads := 1
+          pattern := 2
+          controller := 0
+          variant := 3
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3345: ERROR: CHECK( looked[rank.front()].m_name==(funded ? "Manamorphose" : "Opt") ) is NOT correct!
+  values: CHECK( Opt == 0x58b92a991162 )
+  logged: heads := 1
+          pattern := 2
+          controller := 0
+          variant := 3
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3343: ERROR: CHECK( rank==no_spawns_rank ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: heads := 1
+          pattern := 2
+          controller := 0
+          variant := 9
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3345: ERROR: CHECK( looked[rank.front()].m_name==(funded ? "Manamorphose" : "Opt") ) is NOT correct!
+  values: CHECK( Opt == 0x58b92a991162 )
+  logged: heads := 1
+          pattern := 2
+          controller := 0
+          variant := 9
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3343: ERROR: CHECK( rank==no_spawns_rank ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: heads := 1
+          pattern := 2
+          controller := 1
+          variant := 0
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3345: ERROR: CHECK( looked[rank.front()].m_name==(funded ? "Manamorphose" : "Opt") ) is NOT correct!
+  values: CHECK( Opt == 0x58b92a991162 )
+  logged: heads := 1
+          pattern := 2
+          controller := 1
+          variant := 0
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3343: ERROR: CHECK( rank==no_spawns_rank ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: heads := 1
+          pattern := 2
+          controller := 1
+          variant := 2
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3345: ERROR: CHECK( looked[rank.front()].m_name==(funded ? "Manamorphose" : "Opt") ) is NOT correct!
+  values: CHECK( Opt == 0x58b92a991162 )
+  logged: heads := 1
+          pattern := 2
+          controller := 1
+          variant := 2
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3343: ERROR: CHECK( rank==no_spawns_rank ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: heads := 1
+          pattern := 2
+          controller := 1
+          variant := 3
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3345: ERROR: CHECK( looked[rank.front()].m_name==(funded ? "Manamorphose" : "Opt") ) is NOT correct!
+  values: CHECK( Opt == 0x58b92a991162 )
+  logged: heads := 1
+          pattern := 2
+          controller := 1
+          variant := 3
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3343: ERROR: CHECK( rank==no_spawns_rank ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: heads := 1
+          pattern := 2
+          controller := 1
+          variant := 9
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3345: ERROR: CHECK( looked[rank.front()].m_name==(funded ? "Manamorphose" : "Opt") ) is NOT correct!
+  values: CHECK( Opt == 0x58b92a991162 )
+  logged: heads := 1
+          pattern := 2
+          controller := 1
+          variant := 9
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3343: ERROR: CHECK( rank==no_spawns_rank ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: heads := 1
+          pattern := 3
+          controller := 0
+          variant := 0
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3345: ERROR: CHECK( looked[rank.front()].m_name==(funded ? "Manamorphose" : "Opt") ) is NOT correct!
+  values: CHECK( Opt == 0x58b92a991162 )
+  logged: heads := 1
+          pattern := 3
+          controller := 0
+          variant := 0
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3343: ERROR: CHECK( rank==no_spawns_rank ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: heads := 1
+          pattern := 3
+          controller := 0
+          variant := 2
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3345: ERROR: CHECK( looked[rank.front()].m_name==(funded ? "Manamorphose" : "Opt") ) is NOT correct!
+  values: CHECK( Opt == 0x58b92a991162 )
+  logged: heads := 1
+          pattern := 3
+          controller := 0
+          variant := 2
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3343: ERROR: CHECK( rank==no_spawns_rank ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: heads := 1
+          pattern := 3
+          controller := 0
+          variant := 3
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3345: ERROR: CHECK( looked[rank.front()].m_name==(funded ? "Manamorphose" : "Opt") ) is NOT correct!
+  values: CHECK( Opt == 0x58b92a991162 )
+  logged: heads := 1
+          pattern := 3
+          controller := 0
+          variant := 3
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3343: ERROR: CHECK( rank==no_spawns_rank ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: heads := 1
+          pattern := 3
+          controller := 0
+          variant := 9
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3345: ERROR: CHECK( looked[rank.front()].m_name==(funded ? "Manamorphose" : "Opt") ) is NOT correct!
+  values: CHECK( Opt == 0x58b92a991162 )
+  logged: heads := 1
+          pattern := 3
+          controller := 0
+          variant := 9
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3343: ERROR: CHECK( rank==no_spawns_rank ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: heads := 1
+          pattern := 3
+          controller := 1
+          variant := 0
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3345: ERROR: CHECK( looked[rank.front()].m_name==(funded ? "Manamorphose" : "Opt") ) is NOT correct!
+  values: CHECK( Opt == 0x58b92a991162 )
+  logged: heads := 1
+          pattern := 3
+          controller := 1
+          variant := 0
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3343: ERROR: CHECK( rank==no_spawns_rank ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: heads := 1
+          pattern := 3
+          controller := 1
+          variant := 2
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3345: ERROR: CHECK( looked[rank.front()].m_name==(funded ? "Manamorphose" : "Opt") ) is NOT correct!
+  values: CHECK( Opt == 0x58b92a991162 )
+  logged: heads := 1
+          pattern := 3
+          controller := 1
+          variant := 2
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3343: ERROR: CHECK( rank==no_spawns_rank ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: heads := 1
+          pattern := 3
+          controller := 1
+          variant := 3
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3345: ERROR: CHECK( looked[rank.front()].m_name==(funded ? "Manamorphose" : "Opt") ) is NOT correct!
+  values: CHECK( Opt == 0x58b92a991162 )
+  logged: heads := 1
+          pattern := 3
+          controller := 1
+          variant := 3
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3343: ERROR: CHECK( rank==no_spawns_rank ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: heads := 1
+          pattern := 3
+          controller := 1
+          variant := 9
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3345: ERROR: CHECK( looked[rank.front()].m_name==(funded ? "Manamorphose" : "Opt") ) is NOT correct!
+  values: CHECK( Opt == 0x58b92a991162 )
+  logged: heads := 1
+          pattern := 3
+          controller := 1
+          variant := 9
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3343: ERROR: CHECK( rank==no_spawns_rank ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: heads := 1
+          pattern := 4
+          controller := 0
+          variant := 0
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3345: ERROR: CHECK( looked[rank.front()].m_name==(funded ? "Manamorphose" : "Opt") ) is NOT correct!
+  values: CHECK( Opt == 0x58b92a991162 )
+  logged: heads := 1
+          pattern := 4
+          controller := 0
+          variant := 0
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3343: ERROR: CHECK( rank==no_spawns_rank ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: heads := 1
+          pattern := 4
+          controller := 0
+          variant := 2
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3345: ERROR: CHECK( looked[rank.front()].m_name==(funded ? "Manamorphose" : "Opt") ) is NOT correct!
+  values: CHECK( Opt == 0x58b92a991162 )
+  logged: heads := 1
+          pattern := 4
+          controller := 0
+          variant := 2
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3343: ERROR: CHECK( rank==no_spawns_rank ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: heads := 1
+          pattern := 4
+          controller := 0
+          variant := 3
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3345: ERROR: CHECK( looked[rank.front()].m_name==(funded ? "Manamorphose" : "Opt") ) is NOT correct!
+  values: CHECK( Opt == 0x58b92a991162 )
+  logged: heads := 1
+          pattern := 4
+          controller := 0
+          variant := 3
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3343: ERROR: CHECK( rank==no_spawns_rank ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: heads := 1
+          pattern := 4
+          controller := 0
+          variant := 9
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3345: ERROR: CHECK( looked[rank.front()].m_name==(funded ? "Manamorphose" : "Opt") ) is NOT correct!
+  values: CHECK( Opt == 0x58b92a991162 )
+  logged: heads := 1
+          pattern := 4
+          controller := 0
+          variant := 9
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3343: ERROR: CHECK( rank==no_spawns_rank ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: heads := 1
+          pattern := 4
+          controller := 1
+          variant := 0
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3345: ERROR: CHECK( looked[rank.front()].m_name==(funded ? "Manamorphose" : "Opt") ) is NOT correct!
+  values: CHECK( Opt == 0x58b92a991162 )
+  logged: heads := 1
+          pattern := 4
+          controller := 1
+          variant := 0
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3343: ERROR: CHECK( rank==no_spawns_rank ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: heads := 1
+          pattern := 4
+          controller := 1
+          variant := 2
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3345: ERROR: CHECK( looked[rank.front()].m_name==(funded ? "Manamorphose" : "Opt") ) is NOT correct!
+  values: CHECK( Opt == 0x58b92a991162 )
+  logged: heads := 1
+          pattern := 4
+          controller := 1
+          variant := 2
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3343: ERROR: CHECK( rank==no_spawns_rank ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: heads := 1
+          pattern := 4
+          controller := 1
+          variant := 3
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3345: ERROR: CHECK( looked[rank.front()].m_name==(funded ? "Manamorphose" : "Opt") ) is NOT correct!
+  values: CHECK( Opt == 0x58b92a991162 )
+  logged: heads := 1
+          pattern := 4
+          controller := 1
+          variant := 3
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3343: ERROR: CHECK( rank==no_spawns_rank ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: heads := 1
+          pattern := 4
+          controller := 1
+          variant := 9
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3345: ERROR: CHECK( looked[rank.front()].m_name==(funded ? "Manamorphose" : "Opt") ) is NOT correct!
+  values: CHECK( Opt == 0x58b92a991162 )
+  logged: heads := 1
+          pattern := 4
+          controller := 1
+          variant := 9
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3343: ERROR: CHECK( rank==no_spawns_rank ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: heads := 1
+          pattern := 5
+          controller := 0
+          variant := 0
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3345: ERROR: CHECK( looked[rank.front()].m_name==(funded ? "Manamorphose" : "Opt") ) is NOT correct!
+  values: CHECK( Opt == 0x58b92a991162 )
+  logged: heads := 1
+          pattern := 5
+          controller := 0
+          variant := 0
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3343: ERROR: CHECK( rank==no_spawns_rank ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: heads := 1
+          pattern := 5
+          controller := 0
+          variant := 2
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3345: ERROR: CHECK( looked[rank.front()].m_name==(funded ? "Manamorphose" : "Opt") ) is NOT correct!
+  values: CHECK( Opt == 0x58b92a991162 )
+  logged: heads := 1
+          pattern := 5
+          controller := 0
+          variant := 2
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3343: ERROR: CHECK( rank==no_spawns_rank ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: heads := 1
+          pattern := 5
+          controller := 0
+          variant := 3
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3345: ERROR: CHECK( looked[rank.front()].m_name==(funded ? "Manamorphose" : "Opt") ) is NOT correct!
+  values: CHECK( Opt == 0x58b92a991162 )
+  logged: heads := 1
+          pattern := 5
+          controller := 0
+          variant := 3
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3343: ERROR: CHECK( rank==no_spawns_rank ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: heads := 1
+          pattern := 5
+          controller := 0
+          variant := 9
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3345: ERROR: CHECK( looked[rank.front()].m_name==(funded ? "Manamorphose" : "Opt") ) is NOT correct!
+  values: CHECK( Opt == 0x58b92a991162 )
+  logged: heads := 1
+          pattern := 5
+          controller := 0
+          variant := 9
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3343: ERROR: CHECK( rank==no_spawns_rank ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: heads := 1
+          pattern := 5
+          controller := 1
+          variant := 0
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3345: ERROR: CHECK( looked[rank.front()].m_name==(funded ? "Manamorphose" : "Opt") ) is NOT correct!
+  values: CHECK( Opt == 0x58b92a991162 )
+  logged: heads := 1
+          pattern := 5
+          controller := 1
+          variant := 0
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3343: ERROR: CHECK( rank==no_spawns_rank ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: heads := 1
+          pattern := 5
+          controller := 1
+          variant := 2
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3345: ERROR: CHECK( looked[rank.front()].m_name==(funded ? "Manamorphose" : "Opt") ) is NOT correct!
+  values: CHECK( Opt == 0x58b92a991162 )
+  logged: heads := 1
+          pattern := 5
+          controller := 1
+          variant := 2
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3343: ERROR: CHECK( rank==no_spawns_rank ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: heads := 1
+          pattern := 5
+          controller := 1
+          variant := 3
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3345: ERROR: CHECK( looked[rank.front()].m_name==(funded ? "Manamorphose" : "Opt") ) is NOT correct!
+  values: CHECK( Opt == 0x58b92a991162 )
+  logged: heads := 1
+          pattern := 5
+          controller := 1
+          variant := 3
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3343: ERROR: CHECK( rank==no_spawns_rank ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: heads := 1
+          pattern := 5
+          controller := 1
+          variant := 9
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3345: ERROR: CHECK( looked[rank.front()].m_name==(funded ? "Manamorphose" : "Opt") ) is NOT correct!
+  values: CHECK( Opt == 0x58b92a991162 )
+  logged: heads := 1
+          pattern := 5
+          controller := 1
+          variant := 9
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3343: ERROR: CHECK( rank==no_spawns_rank ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: heads := 1
+          pattern := 6
+          controller := 0
+          variant := 0
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3345: ERROR: CHECK( looked[rank.front()].m_name==(funded ? "Manamorphose" : "Opt") ) is NOT correct!
+  values: CHECK( Opt == 0x58b92a991162 )
+  logged: heads := 1
+          pattern := 6
+          controller := 0
+          variant := 0
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3343: ERROR: CHECK( rank==no_spawns_rank ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: heads := 1
+          pattern := 6
+          controller := 0
+          variant := 2
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3345: ERROR: CHECK( looked[rank.front()].m_name==(funded ? "Manamorphose" : "Opt") ) is NOT correct!
+  values: CHECK( Opt == 0x58b92a991162 )
+  logged: heads := 1
+          pattern := 6
+          controller := 0
+          variant := 2
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3343: ERROR: CHECK( rank==no_spawns_rank ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: heads := 1
+          pattern := 6
+          controller := 0
+          variant := 3
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3345: ERROR: CHECK( looked[rank.front()].m_name==(funded ? "Manamorphose" : "Opt") ) is NOT correct!
+  values: CHECK( Opt == 0x58b92a991162 )
+  logged: heads := 1
+          pattern := 6
+          controller := 0
+          variant := 3
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3343: ERROR: CHECK( rank==no_spawns_rank ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: heads := 1
+          pattern := 6
+          controller := 0
+          variant := 9
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3345: ERROR: CHECK( looked[rank.front()].m_name==(funded ? "Manamorphose" : "Opt") ) is NOT correct!
+  values: CHECK( Opt == 0x58b92a991162 )
+  logged: heads := 1
+          pattern := 6
+          controller := 0
+          variant := 9
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3343: ERROR: CHECK( rank==no_spawns_rank ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: heads := 1
+          pattern := 6
+          controller := 1
+          variant := 0
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3345: ERROR: CHECK( looked[rank.front()].m_name==(funded ? "Manamorphose" : "Opt") ) is NOT correct!
+  values: CHECK( Opt == 0x58b92a991162 )
+  logged: heads := 1
+          pattern := 6
+          controller := 1
+          variant := 0
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3343: ERROR: CHECK( rank==no_spawns_rank ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: heads := 1
+          pattern := 6
+          controller := 1
+          variant := 2
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3345: ERROR: CHECK( looked[rank.front()].m_name==(funded ? "Manamorphose" : "Opt") ) is NOT correct!
+  values: CHECK( Opt == 0x58b92a991162 )
+  logged: heads := 1
+          pattern := 6
+          controller := 1
+          variant := 2
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3343: ERROR: CHECK( rank==no_spawns_rank ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: heads := 1
+          pattern := 6
+          controller := 1
+          variant := 3
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3345: ERROR: CHECK( looked[rank.front()].m_name==(funded ? "Manamorphose" : "Opt") ) is NOT correct!
+  values: CHECK( Opt == 0x58b92a991162 )
+  logged: heads := 1
+          pattern := 6
+          controller := 1
+          variant := 3
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3343: ERROR: CHECK( rank==no_spawns_rank ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: heads := 1
+          pattern := 6
+          controller := 1
+          variant := 9
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3345: ERROR: CHECK( looked[rank.front()].m_name==(funded ? "Manamorphose" : "Opt") ) is NOT correct!
+  values: CHECK( Opt == 0x58b92a991162 )
+  logged: heads := 1
+          pattern := 6
+          controller := 1
+          variant := 9
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3343: ERROR: CHECK( rank==no_spawns_rank ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: heads := 1
+          pattern := 7
+          controller := 0
+          variant := 0
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3345: ERROR: CHECK( looked[rank.front()].m_name==(funded ? "Manamorphose" : "Opt") ) is NOT correct!
+  values: CHECK( Opt == 0x58b92a991162 )
+  logged: heads := 1
+          pattern := 7
+          controller := 0
+          variant := 0
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3343: ERROR: CHECK( rank==no_spawns_rank ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: heads := 1
+          pattern := 7
+          controller := 0
+          variant := 2
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3345: ERROR: CHECK( looked[rank.front()].m_name==(funded ? "Manamorphose" : "Opt") ) is NOT correct!
+  values: CHECK( Opt == 0x58b92a991162 )
+  logged: heads := 1
+          pattern := 7
+          controller := 0
+          variant := 2
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3343: ERROR: CHECK( rank==no_spawns_rank ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: heads := 1
+          pattern := 7
+          controller := 0
+          variant := 3
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3345: ERROR: CHECK( looked[rank.front()].m_name==(funded ? "Manamorphose" : "Opt") ) is NOT correct!
+  values: CHECK( Opt == 0x58b92a991162 )
+  logged: heads := 1
+          pattern := 7
+          controller := 0
+          variant := 3
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3343: ERROR: CHECK( rank==no_spawns_rank ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: heads := 1
+          pattern := 7
+          controller := 0
+          variant := 9
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3345: ERROR: CHECK( looked[rank.front()].m_name==(funded ? "Manamorphose" : "Opt") ) is NOT correct!
+  values: CHECK( Opt == 0x58b92a991162 )
+  logged: heads := 1
+          pattern := 7
+          controller := 0
+          variant := 9
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3343: ERROR: CHECK( rank==no_spawns_rank ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: heads := 1
+          pattern := 7
+          controller := 1
+          variant := 0
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3345: ERROR: CHECK( looked[rank.front()].m_name==(funded ? "Manamorphose" : "Opt") ) is NOT correct!
+  values: CHECK( Opt == 0x58b92a991162 )
+  logged: heads := 1
+          pattern := 7
+          controller := 1
+          variant := 0
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3343: ERROR: CHECK( rank==no_spawns_rank ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: heads := 1
+          pattern := 7
+          controller := 1
+          variant := 2
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3345: ERROR: CHECK( looked[rank.front()].m_name==(funded ? "Manamorphose" : "Opt") ) is NOT correct!
+  values: CHECK( Opt == 0x58b92a991162 )
+  logged: heads := 1
+          pattern := 7
+          controller := 1
+          variant := 2
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3343: ERROR: CHECK( rank==no_spawns_rank ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: heads := 1
+          pattern := 7
+          controller := 1
+          variant := 3
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3345: ERROR: CHECK( looked[rank.front()].m_name==(funded ? "Manamorphose" : "Opt") ) is NOT correct!
+  values: CHECK( Opt == 0x58b92a991162 )
+  logged: heads := 1
+          pattern := 7
+          controller := 1
+          variant := 3
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3343: ERROR: CHECK( rank==no_spawns_rank ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: heads := 1
+          pattern := 7
+          controller := 1
+          variant := 9
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3345: ERROR: CHECK( looked[rank.front()].m_name==(funded ? "Manamorphose" : "Opt") ) is NOT correct!
+  values: CHECK( Opt == 0x58b92a991162 )
+  logged: heads := 1
+          pattern := 7
+          controller := 1
+          variant := 9
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3343: ERROR: CHECK( rank==no_spawns_rank ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: heads := 1
+          pattern := 8
+          controller := 0
+          variant := 0
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3345: ERROR: CHECK( looked[rank.front()].m_name==(funded ? "Manamorphose" : "Opt") ) is NOT correct!
+  values: CHECK( Opt == 0x58b92a991162 )
+  logged: heads := 1
+          pattern := 8
+          controller := 0
+          variant := 0
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3343: ERROR: CHECK( rank==no_spawns_rank ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: heads := 1
+          pattern := 8
+          controller := 0
+          variant := 2
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3345: ERROR: CHECK( looked[rank.front()].m_name==(funded ? "Manamorphose" : "Opt") ) is NOT correct!
+  values: CHECK( Opt == 0x58b92a991162 )
+  logged: heads := 1
+          pattern := 8
+          controller := 0
+          variant := 2
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3343: ERROR: CHECK( rank==no_spawns_rank ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: heads := 1
+          pattern := 8
+          controller := 0
+          variant := 3
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3345: ERROR: CHECK( looked[rank.front()].m_name==(funded ? "Manamorphose" : "Opt") ) is NOT correct!
+  values: CHECK( Opt == 0x58b92a991162 )
+  logged: heads := 1
+          pattern := 8
+          controller := 0
+          variant := 3
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3343: ERROR: CHECK( rank==no_spawns_rank ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: heads := 1
+          pattern := 8
+          controller := 0
+          variant := 9
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3345: ERROR: CHECK( looked[rank.front()].m_name==(funded ? "Manamorphose" : "Opt") ) is NOT correct!
+  values: CHECK( Opt == 0x58b92a991162 )
+  logged: heads := 1
+          pattern := 8
+          controller := 0
+          variant := 9
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3343: ERROR: CHECK( rank==no_spawns_rank ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: heads := 1
+          pattern := 8
+          controller := 1
+          variant := 0
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3345: ERROR: CHECK( looked[rank.front()].m_name==(funded ? "Manamorphose" : "Opt") ) is NOT correct!
+  values: CHECK( Opt == 0x58b92a991162 )
+  logged: heads := 1
+          pattern := 8
+          controller := 1
+          variant := 0
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3343: ERROR: CHECK( rank==no_spawns_rank ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: heads := 1
+          pattern := 8
+          controller := 1
+          variant := 2
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3345: ERROR: CHECK( looked[rank.front()].m_name==(funded ? "Manamorphose" : "Opt") ) is NOT correct!
+  values: CHECK( Opt == 0x58b92a991162 )
+  logged: heads := 1
+          pattern := 8
+          controller := 1
+          variant := 2
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3343: ERROR: CHECK( rank==no_spawns_rank ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: heads := 1
+          pattern := 8
+          controller := 1
+          variant := 3
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3345: ERROR: CHECK( looked[rank.front()].m_name==(funded ? "Manamorphose" : "Opt") ) is NOT correct!
+  values: CHECK( Opt == 0x58b92a991162 )
+  logged: heads := 1
+          pattern := 8
+          controller := 1
+          variant := 3
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3343: ERROR: CHECK( rank==no_spawns_rank ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: heads := 1
+          pattern := 8
+          controller := 1
+          variant := 9
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3345: ERROR: CHECK( looked[rank.front()].m_name==(funded ? "Manamorphose" : "Opt") ) is NOT correct!
+  values: CHECK( Opt == 0x58b92a991162 )
+  logged: heads := 1
+          pattern := 8
+          controller := 1
+          variant := 9
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3343: ERROR: CHECK( rank==no_spawns_rank ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: heads := 1
+          pattern := 9
+          controller := 0
+          variant := 0
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3345: ERROR: CHECK( looked[rank.front()].m_name==(funded ? "Manamorphose" : "Opt") ) is NOT correct!
+  values: CHECK( Opt == 0x58b92a991162 )
+  logged: heads := 1
+          pattern := 9
+          controller := 0
+          variant := 0
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3343: ERROR: CHECK( rank==no_spawns_rank ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: heads := 1
+          pattern := 9
+          controller := 0
+          variant := 2
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3345: ERROR: CHECK( looked[rank.front()].m_name==(funded ? "Manamorphose" : "Opt") ) is NOT correct!
+  values: CHECK( Opt == 0x58b92a991162 )
+  logged: heads := 1
+          pattern := 9
+          controller := 0
+          variant := 2
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3343: ERROR: CHECK( rank==no_spawns_rank ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: heads := 1
+          pattern := 9
+          controller := 0
+          variant := 3
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3345: ERROR: CHECK( looked[rank.front()].m_name==(funded ? "Manamorphose" : "Opt") ) is NOT correct!
+  values: CHECK( Opt == 0x58b92a991162 )
+  logged: heads := 1
+          pattern := 9
+          controller := 0
+          variant := 3
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3343: ERROR: CHECK( rank==no_spawns_rank ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: heads := 1
+          pattern := 9
+          controller := 0
+          variant := 9
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3345: ERROR: CHECK( looked[rank.front()].m_name==(funded ? "Manamorphose" : "Opt") ) is NOT correct!
+  values: CHECK( Opt == 0x58b92a991162 )
+  logged: heads := 1
+          pattern := 9
+          controller := 0
+          variant := 9
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3343: ERROR: CHECK( rank==no_spawns_rank ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: heads := 1
+          pattern := 9
+          controller := 1
+          variant := 0
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3345: ERROR: CHECK( looked[rank.front()].m_name==(funded ? "Manamorphose" : "Opt") ) is NOT correct!
+  values: CHECK( Opt == 0x58b92a991162 )
+  logged: heads := 1
+          pattern := 9
+          controller := 1
+          variant := 0
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3343: ERROR: CHECK( rank==no_spawns_rank ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: heads := 1
+          pattern := 9
+          controller := 1
+          variant := 2
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3345: ERROR: CHECK( looked[rank.front()].m_name==(funded ? "Manamorphose" : "Opt") ) is NOT correct!
+  values: CHECK( Opt == 0x58b92a991162 )
+  logged: heads := 1
+          pattern := 9
+          controller := 1
+          variant := 2
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3343: ERROR: CHECK( rank==no_spawns_rank ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: heads := 1
+          pattern := 9
+          controller := 1
+          variant := 3
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3345: ERROR: CHECK( looked[rank.front()].m_name==(funded ? "Manamorphose" : "Opt") ) is NOT correct!
+  values: CHECK( Opt == 0x58b92a991162 )
+  logged: heads := 1
+          pattern := 9
+          controller := 1
+          variant := 3
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3343: ERROR: CHECK( rank==no_spawns_rank ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: heads := 1
+          pattern := 9
+          controller := 1
+          variant := 9
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3345: ERROR: CHECK( looked[rank.front()].m_name==(funded ? "Manamorphose" : "Opt") ) is NOT correct!
+  values: CHECK( Opt == 0x58b92a991162 )
+  logged: heads := 1
+          pattern := 9
+          controller := 1
+          variant := 9
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3343: ERROR: CHECK( rank==no_spawns_rank ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: heads := 2
+          pattern := 2
+          controller := 0
+          variant := 0
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3345: ERROR: CHECK( looked[rank.front()].m_name==(funded ? "Manamorphose" : "Opt") ) is NOT correct!
+  values: CHECK( Opt == 0x58b92a991162 )
+  logged: heads := 2
+          pattern := 2
+          controller := 0
+          variant := 0
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3343: ERROR: CHECK( rank==no_spawns_rank ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: heads := 2
+          pattern := 2
+          controller := 0
+          variant := 2
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3345: ERROR: CHECK( looked[rank.front()].m_name==(funded ? "Manamorphose" : "Opt") ) is NOT correct!
+  values: CHECK( Opt == 0x58b92a991162 )
+  logged: heads := 2
+          pattern := 2
+          controller := 0
+          variant := 2
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3343: ERROR: CHECK( rank==no_spawns_rank ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: heads := 2
+          pattern := 2
+          controller := 0
+          variant := 3
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3345: ERROR: CHECK( looked[rank.front()].m_name==(funded ? "Manamorphose" : "Opt") ) is NOT correct!
+  values: CHECK( Opt == 0x58b92a991162 )
+  logged: heads := 2
+          pattern := 2
+          controller := 0
+          variant := 3
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3343: ERROR: CHECK( rank==no_spawns_rank ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: heads := 2
+          pattern := 2
+          controller := 0
+          variant := 9
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3345: ERROR: CHECK( looked[rank.front()].m_name==(funded ? "Manamorphose" : "Opt") ) is NOT correct!
+  values: CHECK( Opt == 0x58b92a991162 )
+  logged: heads := 2
+          pattern := 2
+          controller := 0
+          variant := 9
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3343: ERROR: CHECK( rank==no_spawns_rank ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: heads := 2
+          pattern := 2
+          controller := 1
+          variant := 0
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3345: ERROR: CHECK( looked[rank.front()].m_name==(funded ? "Manamorphose" : "Opt") ) is NOT correct!
+  values: CHECK( Opt == 0x58b92a991162 )
+  logged: heads := 2
+          pattern := 2
+          controller := 1
+          variant := 0
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3343: ERROR: CHECK( rank==no_spawns_rank ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: heads := 2
+          pattern := 2
+          controller := 1
+          variant := 2
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3345: ERROR: CHECK( looked[rank.front()].m_name==(funded ? "Manamorphose" : "Opt") ) is NOT correct!
+  values: CHECK( Opt == 0x58b92a991162 )
+  logged: heads := 2
+          pattern := 2
+          controller := 1
+          variant := 2
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3343: ERROR: CHECK( rank==no_spawns_rank ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: heads := 2
+          pattern := 2
+          controller := 1
+          variant := 3
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3345: ERROR: CHECK( looked[rank.front()].m_name==(funded ? "Manamorphose" : "Opt") ) is NOT correct!
+  values: CHECK( Opt == 0x58b92a991162 )
+  logged: heads := 2
+          pattern := 2
+          controller := 1
+          variant := 3
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3343: ERROR: CHECK( rank==no_spawns_rank ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: heads := 2
+          pattern := 2
+          controller := 1
+          variant := 9
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3345: ERROR: CHECK( looked[rank.front()].m_name==(funded ? "Manamorphose" : "Opt") ) is NOT correct!
+  values: CHECK( Opt == 0x58b92a991162 )
+  logged: heads := 2
+          pattern := 2
+          controller := 1
+          variant := 9
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3343: ERROR: CHECK( rank==no_spawns_rank ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: heads := 2
+          pattern := 3
+          controller := 0
+          variant := 0
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3345: ERROR: CHECK( looked[rank.front()].m_name==(funded ? "Manamorphose" : "Opt") ) is NOT correct!
+  values: CHECK( Opt == 0x58b92a991162 )
+  logged: heads := 2
+          pattern := 3
+          controller := 0
+          variant := 0
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3343: ERROR: CHECK( rank==no_spawns_rank ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: heads := 2
+          pattern := 3
+          controller := 0
+          variant := 2
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3345: ERROR: CHECK( looked[rank.front()].m_name==(funded ? "Manamorphose" : "Opt") ) is NOT correct!
+  values: CHECK( Opt == 0x58b92a991162 )
+  logged: heads := 2
+          pattern := 3
+          controller := 0
+          variant := 2
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3343: ERROR: CHECK( rank==no_spawns_rank ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: heads := 2
+          pattern := 3
+          controller := 0
+          variant := 3
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3345: ERROR: CHECK( looked[rank.front()].m_name==(funded ? "Manamorphose" : "Opt") ) is NOT correct!
+  values: CHECK( Opt == 0x58b92a991162 )
+  logged: heads := 2
+          pattern := 3
+          controller := 0
+          variant := 3
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3343: ERROR: CHECK( rank==no_spawns_rank ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: heads := 2
+          pattern := 3
+          controller := 0
+          variant := 9
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3345: ERROR: CHECK( looked[rank.front()].m_name==(funded ? "Manamorphose" : "Opt") ) is NOT correct!
+  values: CHECK( Opt == 0x58b92a991162 )
+  logged: heads := 2
+          pattern := 3
+          controller := 0
+          variant := 9
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3343: ERROR: CHECK( rank==no_spawns_rank ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: heads := 2
+          pattern := 3
+          controller := 1
+          variant := 0
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3345: ERROR: CHECK( looked[rank.front()].m_name==(funded ? "Manamorphose" : "Opt") ) is NOT correct!
+  values: CHECK( Opt == 0x58b92a991162 )
+  logged: heads := 2
+          pattern := 3
+          controller := 1
+          variant := 0
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3343: ERROR: CHECK( rank==no_spawns_rank ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: heads := 2
+          pattern := 3
+          controller := 1
+          variant := 2
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3345: ERROR: CHECK( looked[rank.front()].m_name==(funded ? "Manamorphose" : "Opt") ) is NOT correct!
+  values: CHECK( Opt == 0x58b92a991162 )
+  logged: heads := 2
+          pattern := 3
+          controller := 1
+          variant := 2
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3343: ERROR: CHECK( rank==no_spawns_rank ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: heads := 2
+          pattern := 3
+          controller := 1
+          variant := 3
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3345: ERROR: CHECK( looked[rank.front()].m_name==(funded ? "Manamorphose" : "Opt") ) is NOT correct!
+  values: CHECK( Opt == 0x58b92a991162 )
+  logged: heads := 2
+          pattern := 3
+          controller := 1
+          variant := 3
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3343: ERROR: CHECK( rank==no_spawns_rank ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: heads := 2
+          pattern := 3
+          controller := 1
+          variant := 9
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3345: ERROR: CHECK( looked[rank.front()].m_name==(funded ? "Manamorphose" : "Opt") ) is NOT correct!
+  values: CHECK( Opt == 0x58b92a991162 )
+  logged: heads := 2
+          pattern := 3
+          controller := 1
+          variant := 9
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3343: ERROR: CHECK( rank==no_spawns_rank ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: heads := 2
+          pattern := 4
+          controller := 0
+          variant := 0
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3345: ERROR: CHECK( looked[rank.front()].m_name==(funded ? "Manamorphose" : "Opt") ) is NOT correct!
+  values: CHECK( Opt == 0x58b92a991162 )
+  logged: heads := 2
+          pattern := 4
+          controller := 0
+          variant := 0
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3343: ERROR: CHECK( rank==no_spawns_rank ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: heads := 2
+          pattern := 4
+          controller := 0
+          variant := 2
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3345: ERROR: CHECK( looked[rank.front()].m_name==(funded ? "Manamorphose" : "Opt") ) is NOT correct!
+  values: CHECK( Opt == 0x58b92a991162 )
+  logged: heads := 2
+          pattern := 4
+          controller := 0
+          variant := 2
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3343: ERROR: CHECK( rank==no_spawns_rank ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: heads := 2
+          pattern := 4
+          controller := 0
+          variant := 3
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3345: ERROR: CHECK( looked[rank.front()].m_name==(funded ? "Manamorphose" : "Opt") ) is NOT correct!
+  values: CHECK( Opt == 0x58b92a991162 )
+  logged: heads := 2
+          pattern := 4
+          controller := 0
+          variant := 3
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3343: ERROR: CHECK( rank==no_spawns_rank ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: heads := 2
+          pattern := 4
+          controller := 0
+          variant := 9
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3345: ERROR: CHECK( looked[rank.front()].m_name==(funded ? "Manamorphose" : "Opt") ) is NOT correct!
+  values: CHECK( Opt == 0x58b92a991162 )
+  logged: heads := 2
+          pattern := 4
+          controller := 0
+          variant := 9
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3343: ERROR: CHECK( rank==no_spawns_rank ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: heads := 2
+          pattern := 4
+          controller := 1
+          variant := 0
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3345: ERROR: CHECK( looked[rank.front()].m_name==(funded ? "Manamorphose" : "Opt") ) is NOT correct!
+  values: CHECK( Opt == 0x58b92a991162 )
+  logged: heads := 2
+          pattern := 4
+          controller := 1
+          variant := 0
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3343: ERROR: CHECK( rank==no_spawns_rank ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: heads := 2
+          pattern := 4
+          controller := 1
+          variant := 2
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3345: ERROR: CHECK( looked[rank.front()].m_name==(funded ? "Manamorphose" : "Opt") ) is NOT correct!
+  values: CHECK( Opt == 0x58b92a991162 )
+  logged: heads := 2
+          pattern := 4
+          controller := 1
+          variant := 2
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3343: ERROR: CHECK( rank==no_spawns_rank ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: heads := 2
+          pattern := 4
+          controller := 1
+          variant := 3
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3345: ERROR: CHECK( looked[rank.front()].m_name==(funded ? "Manamorphose" : "Opt") ) is NOT correct!
+  values: CHECK( Opt == 0x58b92a991162 )
+  logged: heads := 2
+          pattern := 4
+          controller := 1
+          variant := 3
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3343: ERROR: CHECK( rank==no_spawns_rank ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: heads := 2
+          pattern := 4
+          controller := 1
+          variant := 9
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3345: ERROR: CHECK( looked[rank.front()].m_name==(funded ? "Manamorphose" : "Opt") ) is NOT correct!
+  values: CHECK( Opt == 0x58b92a991162 )
+  logged: heads := 2
+          pattern := 4
+          controller := 1
+          variant := 9
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3343: ERROR: CHECK( rank==no_spawns_rank ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: heads := 2
+          pattern := 5
+          controller := 0
+          variant := 0
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3345: ERROR: CHECK( looked[rank.front()].m_name==(funded ? "Manamorphose" : "Opt") ) is NOT correct!
+  values: CHECK( Opt == 0x58b92a991162 )
+  logged: heads := 2
+          pattern := 5
+          controller := 0
+          variant := 0
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3343: ERROR: CHECK( rank==no_spawns_rank ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: heads := 2
+          pattern := 5
+          controller := 0
+          variant := 2
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3345: ERROR: CHECK( looked[rank.front()].m_name==(funded ? "Manamorphose" : "Opt") ) is NOT correct!
+  values: CHECK( Opt == 0x58b92a991162 )
+  logged: heads := 2
+          pattern := 5
+          controller := 0
+          variant := 2
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3343: ERROR: CHECK( rank==no_spawns_rank ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: heads := 2
+          pattern := 5
+          controller := 0
+          variant := 3
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3345: ERROR: CHECK( looked[rank.front()].m_name==(funded ? "Manamorphose" : "Opt") ) is NOT correct!
+  values: CHECK( Opt == 0x58b92a991162 )
+  logged: heads := 2
+          pattern := 5
+          controller := 0
+          variant := 3
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3343: ERROR: CHECK( rank==no_spawns_rank ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: heads := 2
+          pattern := 5
+          controller := 0
+          variant := 9
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3345: ERROR: CHECK( looked[rank.front()].m_name==(funded ? "Manamorphose" : "Opt") ) is NOT correct!
+  values: CHECK( Opt == 0x58b92a991162 )
+  logged: heads := 2
+          pattern := 5
+          controller := 0
+          variant := 9
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3343: ERROR: CHECK( rank==no_spawns_rank ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: heads := 2
+          pattern := 5
+          controller := 1
+          variant := 0
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3345: ERROR: CHECK( looked[rank.front()].m_name==(funded ? "Manamorphose" : "Opt") ) is NOT correct!
+  values: CHECK( Opt == 0x58b92a991162 )
+  logged: heads := 2
+          pattern := 5
+          controller := 1
+          variant := 0
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3343: ERROR: CHECK( rank==no_spawns_rank ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: heads := 2
+          pattern := 5
+          controller := 1
+          variant := 2
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3345: ERROR: CHECK( looked[rank.front()].m_name==(funded ? "Manamorphose" : "Opt") ) is NOT correct!
+  values: CHECK( Opt == 0x58b92a991162 )
+  logged: heads := 2
+          pattern := 5
+          controller := 1
+          variant := 2
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3343: ERROR: CHECK( rank==no_spawns_rank ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: heads := 2
+          pattern := 5
+          controller := 1
+          variant := 3
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3345: ERROR: CHECK( looked[rank.front()].m_name==(funded ? "Manamorphose" : "Opt") ) is NOT correct!
+  values: CHECK( Opt == 0x58b92a991162 )
+  logged: heads := 2
+          pattern := 5
+          controller := 1
+          variant := 3
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3343: ERROR: CHECK( rank==no_spawns_rank ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: heads := 2
+          pattern := 5
+          controller := 1
+          variant := 9
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3345: ERROR: CHECK( looked[rank.front()].m_name==(funded ? "Manamorphose" : "Opt") ) is NOT correct!
+  values: CHECK( Opt == 0x58b92a991162 )
+  logged: heads := 2
+          pattern := 5
+          controller := 1
+          variant := 9
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3343: ERROR: CHECK( rank==no_spawns_rank ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: heads := 2
+          pattern := 6
+          controller := 0
+          variant := 0
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3345: ERROR: CHECK( looked[rank.front()].m_name==(funded ? "Manamorphose" : "Opt") ) is NOT correct!
+  values: CHECK( Opt == 0x58b92a991162 )
+  logged: heads := 2
+          pattern := 6
+          controller := 0
+          variant := 0
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3343: ERROR: CHECK( rank==no_spawns_rank ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: heads := 2
+          pattern := 6
+          controller := 0
+          variant := 2
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3345: ERROR: CHECK( looked[rank.front()].m_name==(funded ? "Manamorphose" : "Opt") ) is NOT correct!
+  values: CHECK( Opt == 0x58b92a991162 )
+  logged: heads := 2
+          pattern := 6
+          controller := 0
+          variant := 2
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3343: ERROR: CHECK( rank==no_spawns_rank ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: heads := 2
+          pattern := 6
+          controller := 0
+          variant := 3
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3345: ERROR: CHECK( looked[rank.front()].m_name==(funded ? "Manamorphose" : "Opt") ) is NOT correct!
+  values: CHECK( Opt == 0x58b92a991162 )
+  logged: heads := 2
+          pattern := 6
+          controller := 0
+          variant := 3
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3343: ERROR: CHECK( rank==no_spawns_rank ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: heads := 2
+          pattern := 6
+          controller := 0
+          variant := 9
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3345: ERROR: CHECK( looked[rank.front()].m_name==(funded ? "Manamorphose" : "Opt") ) is NOT correct!
+  values: CHECK( Opt == 0x58b92a991162 )
+  logged: heads := 2
+          pattern := 6
+          controller := 0
+          variant := 9
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3343: ERROR: CHECK( rank==no_spawns_rank ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: heads := 2
+          pattern := 6
+          controller := 1
+          variant := 0
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3345: ERROR: CHECK( looked[rank.front()].m_name==(funded ? "Manamorphose" : "Opt") ) is NOT correct!
+  values: CHECK( Opt == 0x58b92a991162 )
+  logged: heads := 2
+          pattern := 6
+          controller := 1
+          variant := 0
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3343: ERROR: CHECK( rank==no_spawns_rank ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: heads := 2
+          pattern := 6
+          controller := 1
+          variant := 2
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3345: ERROR: CHECK( looked[rank.front()].m_name==(funded ? "Manamorphose" : "Opt") ) is NOT correct!
+  values: CHECK( Opt == 0x58b92a991162 )
+  logged: heads := 2
+          pattern := 6
+          controller := 1
+          variant := 2
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3343: ERROR: CHECK( rank==no_spawns_rank ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: heads := 2
+          pattern := 6
+          controller := 1
+          variant := 3
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3345: ERROR: CHECK( looked[rank.front()].m_name==(funded ? "Manamorphose" : "Opt") ) is NOT correct!
+  values: CHECK( Opt == 0x58b92a991162 )
+  logged: heads := 2
+          pattern := 6
+          controller := 1
+          variant := 3
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3343: ERROR: CHECK( rank==no_spawns_rank ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: heads := 2
+          pattern := 6
+          controller := 1
+          variant := 9
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3345: ERROR: CHECK( looked[rank.front()].m_name==(funded ? "Manamorphose" : "Opt") ) is NOT correct!
+  values: CHECK( Opt == 0x58b92a991162 )
+  logged: heads := 2
+          pattern := 6
+          controller := 1
+          variant := 9
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3343: ERROR: CHECK( rank==no_spawns_rank ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: heads := 2
+          pattern := 7
+          controller := 0
+          variant := 0
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3345: ERROR: CHECK( looked[rank.front()].m_name==(funded ? "Manamorphose" : "Opt") ) is NOT correct!
+  values: CHECK( Opt == 0x58b92a991162 )
+  logged: heads := 2
+          pattern := 7
+          controller := 0
+          variant := 0
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3343: ERROR: CHECK( rank==no_spawns_rank ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: heads := 2
+          pattern := 7
+          controller := 0
+          variant := 2
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3345: ERROR: CHECK( looked[rank.front()].m_name==(funded ? "Manamorphose" : "Opt") ) is NOT correct!
+  values: CHECK( Opt == 0x58b92a991162 )
+  logged: heads := 2
+          pattern := 7
+          controller := 0
+          variant := 2
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3343: ERROR: CHECK( rank==no_spawns_rank ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: heads := 2
+          pattern := 7
+          controller := 0
+          variant := 3
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3345: ERROR: CHECK( looked[rank.front()].m_name==(funded ? "Manamorphose" : "Opt") ) is NOT correct!
+  values: CHECK( Opt == 0x58b92a991162 )
+  logged: heads := 2
+          pattern := 7
+          controller := 0
+          variant := 3
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3343: ERROR: CHECK( rank==no_spawns_rank ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: heads := 2
+          pattern := 7
+          controller := 0
+          variant := 9
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3345: ERROR: CHECK( looked[rank.front()].m_name==(funded ? "Manamorphose" : "Opt") ) is NOT correct!
+  values: CHECK( Opt == 0x58b92a991162 )
+  logged: heads := 2
+          pattern := 7
+          controller := 0
+          variant := 9
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3343: ERROR: CHECK( rank==no_spawns_rank ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: heads := 2
+          pattern := 7
+          controller := 1
+          variant := 0
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3345: ERROR: CHECK( looked[rank.front()].m_name==(funded ? "Manamorphose" : "Opt") ) is NOT correct!
+  values: CHECK( Opt == 0x58b92a991162 )
+  logged: heads := 2
+          pattern := 7
+          controller := 1
+          variant := 0
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3343: ERROR: CHECK( rank==no_spawns_rank ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: heads := 2
+          pattern := 7
+          controller := 1
+          variant := 2
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3345: ERROR: CHECK( looked[rank.front()].m_name==(funded ? "Manamorphose" : "Opt") ) is NOT correct!
+  values: CHECK( Opt == 0x58b92a991162 )
+  logged: heads := 2
+          pattern := 7
+          controller := 1
+          variant := 2
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3343: ERROR: CHECK( rank==no_spawns_rank ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: heads := 2
+          pattern := 7
+          controller := 1
+          variant := 3
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3345: ERROR: CHECK( looked[rank.front()].m_name==(funded ? "Manamorphose" : "Opt") ) is NOT correct!
+  values: CHECK( Opt == 0x58b92a991162 )
+  logged: heads := 2
+          pattern := 7
+          controller := 1
+          variant := 3
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3343: ERROR: CHECK( rank==no_spawns_rank ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: heads := 2
+          pattern := 7
+          controller := 1
+          variant := 9
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3345: ERROR: CHECK( looked[rank.front()].m_name==(funded ? "Manamorphose" : "Opt") ) is NOT correct!
+  values: CHECK( Opt == 0x58b92a991162 )
+  logged: heads := 2
+          pattern := 7
+          controller := 1
+          variant := 9
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3343: ERROR: CHECK( rank==no_spawns_rank ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: heads := 2
+          pattern := 8
+          controller := 0
+          variant := 0
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3345: ERROR: CHECK( looked[rank.front()].m_name==(funded ? "Manamorphose" : "Opt") ) is NOT correct!
+  values: CHECK( Opt == 0x58b92a991162 )
+  logged: heads := 2
+          pattern := 8
+          controller := 0
+          variant := 0
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3343: ERROR: CHECK( rank==no_spawns_rank ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: heads := 2
+          pattern := 8
+          controller := 0
+          variant := 2
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3345: ERROR: CHECK( looked[rank.front()].m_name==(funded ? "Manamorphose" : "Opt") ) is NOT correct!
+  values: CHECK( Opt == 0x58b92a991162 )
+  logged: heads := 2
+          pattern := 8
+          controller := 0
+          variant := 2
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3343: ERROR: CHECK( rank==no_spawns_rank ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: heads := 2
+          pattern := 8
+          controller := 0
+          variant := 3
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3345: ERROR: CHECK( looked[rank.front()].m_name==(funded ? "Manamorphose" : "Opt") ) is NOT correct!
+  values: CHECK( Opt == 0x58b92a991162 )
+  logged: heads := 2
+          pattern := 8
+          controller := 0
+          variant := 3
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3343: ERROR: CHECK( rank==no_spawns_rank ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: heads := 2
+          pattern := 8
+          controller := 0
+          variant := 9
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3345: ERROR: CHECK( looked[rank.front()].m_name==(funded ? "Manamorphose" : "Opt") ) is NOT correct!
+  values: CHECK( Opt == 0x58b92a991162 )
+  logged: heads := 2
+          pattern := 8
+          controller := 0
+          variant := 9
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3343: ERROR: CHECK( rank==no_spawns_rank ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: heads := 2
+          pattern := 8
+          controller := 1
+          variant := 0
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3345: ERROR: CHECK( looked[rank.front()].m_name==(funded ? "Manamorphose" : "Opt") ) is NOT correct!
+  values: CHECK( Opt == 0x58b92a991162 )
+  logged: heads := 2
+          pattern := 8
+          controller := 1
+          variant := 0
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3343: ERROR: CHECK( rank==no_spawns_rank ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: heads := 2
+          pattern := 8
+          controller := 1
+          variant := 2
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3345: ERROR: CHECK( looked[rank.front()].m_name==(funded ? "Manamorphose" : "Opt") ) is NOT correct!
+  values: CHECK( Opt == 0x58b92a991162 )
+  logged: heads := 2
+          pattern := 8
+          controller := 1
+          variant := 2
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3343: ERROR: CHECK( rank==no_spawns_rank ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: heads := 2
+          pattern := 8
+          controller := 1
+          variant := 3
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3345: ERROR: CHECK( looked[rank.front()].m_name==(funded ? "Manamorphose" : "Opt") ) is NOT correct!
+  values: CHECK( Opt == 0x58b92a991162 )
+  logged: heads := 2
+          pattern := 8
+          controller := 1
+          variant := 3
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3343: ERROR: CHECK( rank==no_spawns_rank ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: heads := 2
+          pattern := 8
+          controller := 1
+          variant := 9
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3345: ERROR: CHECK( looked[rank.front()].m_name==(funded ? "Manamorphose" : "Opt") ) is NOT correct!
+  values: CHECK( Opt == 0x58b92a991162 )
+  logged: heads := 2
+          pattern := 8
+          controller := 1
+          variant := 9
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3343: ERROR: CHECK( rank==no_spawns_rank ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: heads := 2
+          pattern := 9
+          controller := 0
+          variant := 0
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3345: ERROR: CHECK( looked[rank.front()].m_name==(funded ? "Manamorphose" : "Opt") ) is NOT correct!
+  values: CHECK( Opt == 0x58b92a991162 )
+  logged: heads := 2
+          pattern := 9
+          controller := 0
+          variant := 0
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3343: ERROR: CHECK( rank==no_spawns_rank ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: heads := 2
+          pattern := 9
+          controller := 0
+          variant := 2
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3345: ERROR: CHECK( looked[rank.front()].m_name==(funded ? "Manamorphose" : "Opt") ) is NOT correct!
+  values: CHECK( Opt == 0x58b92a991162 )
+  logged: heads := 2
+          pattern := 9
+          controller := 0
+          variant := 2
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3343: ERROR: CHECK( rank==no_spawns_rank ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: heads := 2
+          pattern := 9
+          controller := 0
+          variant := 3
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3345: ERROR: CHECK( looked[rank.front()].m_name==(funded ? "Manamorphose" : "Opt") ) is NOT correct!
+  values: CHECK( Opt == 0x58b92a991162 )
+  logged: heads := 2
+          pattern := 9
+          controller := 0
+          variant := 3
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3343: ERROR: CHECK( rank==no_spawns_rank ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: heads := 2
+          pattern := 9
+          controller := 0
+          variant := 9
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3345: ERROR: CHECK( looked[rank.front()].m_name==(funded ? "Manamorphose" : "Opt") ) is NOT correct!
+  values: CHECK( Opt == 0x58b92a991162 )
+  logged: heads := 2
+          pattern := 9
+          controller := 0
+          variant := 9
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3343: ERROR: CHECK( rank==no_spawns_rank ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: heads := 2
+          pattern := 9
+          controller := 1
+          variant := 0
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3345: ERROR: CHECK( looked[rank.front()].m_name==(funded ? "Manamorphose" : "Opt") ) is NOT correct!
+  values: CHECK( Opt == 0x58b92a991162 )
+  logged: heads := 2
+          pattern := 9
+          controller := 1
+          variant := 0
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3343: ERROR: CHECK( rank==no_spawns_rank ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: heads := 2
+          pattern := 9
+          controller := 1
+          variant := 2
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3345: ERROR: CHECK( looked[rank.front()].m_name==(funded ? "Manamorphose" : "Opt") ) is NOT correct!
+  values: CHECK( Opt == 0x58b92a991162 )
+  logged: heads := 2
+          pattern := 9
+          controller := 1
+          variant := 2
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3343: ERROR: CHECK( rank==no_spawns_rank ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: heads := 2
+          pattern := 9
+          controller := 1
+          variant := 3
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3345: ERROR: CHECK( looked[rank.front()].m_name==(funded ? "Manamorphose" : "Opt") ) is NOT correct!
+  values: CHECK( Opt == 0x58b92a991162 )
+  logged: heads := 2
+          pattern := 9
+          controller := 1
+          variant := 3
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3343: ERROR: CHECK( rank==no_spawns_rank ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: heads := 2
+          pattern := 9
+          controller := 1
+          variant := 9
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3345: ERROR: CHECK( looked[rank.front()].m_name==(funded ? "Manamorphose" : "Opt") ) is NOT correct!
+  values: CHECK( Opt == 0x58b92a991162 )
+  logged: heads := 2
+          pattern := 9
+          controller := 1
+          variant := 9
+
+===============================================================================
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3362:
+TEST CASE:  Cantrips buckets: passive spawn allowance rejects changed objects and survives definition cache warming
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3405: ERROR: CHECK( looked[rank.front()].m_name==(mutation==0 ? "Manamorphose" : "Opt") ) is NOT correct!
+  values: CHECK( Opt == 0x58b92a991162 )
+  logged: heads := 1
+          controller := 0
+          cache_absent := false
+          mutation := 0
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3410: FATAL ERROR: REQUIRE( menu.size()==1 ) is NOT correct!
+  values: REQUIRE( 6 == 1 )
+  logged: heads := 1
+          controller := 0
+          cache_absent := false
+          mutation := 0
+
+===============================================================================
+[doctest] test cases:    3 |    0 passed |   3 failed | 81 skipped
+[doctest] assertions: 8758 | 8499 passed | 259 failed |
+[doctest] Status: FAILURE!
+[game-line-cache] win_hits=0 nowin_hits=0 stores=0 full_refusals=0 leafless_reads=0
+[enum-memo] hits=0 misses=0 clears=0
+[solve-memo] hits=0 misses=0 clears=0

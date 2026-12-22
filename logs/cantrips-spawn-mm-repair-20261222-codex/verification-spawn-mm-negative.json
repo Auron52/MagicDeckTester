@@ -1,0 +1,24 @@
+{
+  "status": "EXPECTED_NATIVE_SPAWN_FORECAST_NEGATIVE",
+  "normal_test_rc": 1,
+  "completed_utc": "2026-12-22T23:35:14.348860+00:00",
+  "source_tree": "a162c1aa0a2f2d8edf6648788d455ce7c68fee43",
+  "test_tree": "82c88b220b0d26395daf015e8201d4a7eb64c07e",
+  "binary_sha256": "7222b01967d8bc6e75bd9a9b0c365f9908dca938825f974284a02bd2fca4d707",
+  "test_log_sha256": "0e46c340b52af2b7202dbeddd5270423674103bbb8ce5cf0dbabf757debdd0a8",
+  "counts": {
+    "test cases": {
+      "total": 3,
+      "passed": 0,
+      "failed": 3
+    },
+    "assertions": {
+      "total": 8758,
+      "passed": 8499,
+      "failed": 259
+    }
+  },
+  "bounded_negative_observed": true,
+  "all_checks_passed": false,
+  "scope": "Actual fresh unit execution of three authored resource/spawn tests against unchanged runtimea162. Constructed resource checkpoints with real executor-generated spawns; not native opening histories. Negative is retained before source repair; no quality/adoption claim."
+}
