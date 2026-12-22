@@ -233,6 +233,16 @@ Burn remains at 14: Merfolk had three nonbasic lands and Burn only basics.
 The frozen binary predates the off-turn Blaze and Incinerator repairs; those
 still need integrated replays and reverse-seat coverage.
 
+Both `CEN__EE__Stompy` and `CEN__Stompy__EE` are now complete at ten deals
+per seat: Stompy wins 16/20 overall (eight from each seat). In EE's seat A,
+deal 00 shows a pitched Force of Vigor destroying Stompy's Call of the Wild
+at declare attackers; it is absent from the next board. Deal 09, one of EE's
+two wins in this seat, shows Parallax Wave exiling an attacking Elvish
+Archdruid after attackers, then Wave–Opalescence loop responses removing
+Fyndhorn Elves and Priest of Titania in later windows. The observed paths
+cover removal timing and the loop in the reverse seat; the frozen census
+binary still predates several pending integration fixes.
+
 Deal 08 exposes a narrower self-target question. Burn's searched turn-4 line
 is `Searing Blaze>@burn/-1/25/0 + Chain Lightning>@burn/0/-2/-1` with no EE
 creature on the board. After Burn plays a Mountain, landfall Blaze targets its
