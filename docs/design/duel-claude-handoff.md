@@ -1685,3 +1685,24 @@ binary predates the Q9 Cosi watcher, so deal 08 is a useful post-integration
 replay seed. The first six reverse-seat findings remain in the cross-audit.
 The primary viewer is still unchanged and not restarted. Root audit note
 **845fe5165** is pushed to backup only.
+
+## CODEX merged stage-3 candidate and reverse-seat audit (2026-12-22 ~17:20 UTC)
+
+Created `wip/duel-int-stage3-inc` from `dca5ad72d` and merged the complete
+Incinerator choice branch `806d4dee5` without conflicts. The pushed merge is
+**7a08ca769**; its tree `779d3473bbf08aac83cf8a087836d76506e4898d`
+equals the earlier `git merge-tree --write-tree` preview. `git diff --check`
+passed and the worktree is clean. Exact-head Windows run **51118836370** is
+in progress; no integrated local build, smoke or shared push has happened.
+The source branch's run **51117213302** is also still building. Keep the
+earlier exact-head runs `51114481514` and `51113152885` until they finish;
+the merge candidate is separate and did not supersede them.
+
+The frozen census reached **206/280** verified results with the 24-thread
+process still live; `batch.DONE` remains absent. Nine reverse
+`CEN__Merfolk__Cyclone` deals are done. Deal 04 shows Cyclone Remand returning
+Merfolk's Lord of Atlantis at after-cast, then Cyclone's Deluge X=3 on its
+next turn. Deals 02 and 06 show Cyclone cycling Street Wraith at Merfolk's
+end step and accepting a free Emrakul cast; deal 02's following attack makes
+Merfolk sacrifice Vial and two creatures. The detailed cross-audit is in
+`duel-small-set-cross-audit.md` (root backup commit **5b204abd9**).
