@@ -13,3 +13,11 @@ Approved sequence: CheckLine plan_pays catches only HumanMainPriorityBoundary an
 Repro already preserved under `build/scratch/cantrips-viewer-miss-triage/validation-before-argv.json` and `before-full-prefix.log`: full60Cantrips seed96930001 gi0 prefix1,0,1,0,-1,0. Prior diagnostic handoff in PRIMARY `docs/design/cantrips-viewer-miss-triage-20261222-codex.md` (feca41c79) is authoritative historical evidence. All223trees reference safety scanner passed at13:39UTC; root authorized reuse unless newreference events.
 
 Next: inspect exact sites, implement narrow repair and CLI tests, build/tests in small lane, durable receipt, commit/export to root.
+
+## Implementation and build launched
+
+Private edits now contain the advisory CheckLine boundary catch, EngineApply RAII, and fresh AuditLine partial on the expected boundary. Focused human unit checks repeated partial audits preserve external cast/activation sinks, tape, sweep sink/target, hooks and root state. CLI test exercises stateless both lines, repeated interactive both lines on the same parked child, original-frame equality, then actual original Island/Bolt commitment.
+
+Build `bash scripts/box_lane.sh --slots 2 --cap-gb 5 -- env MTG_BUILD_JOBS=2 ./build.sh release -- --target mtg mtg-cantrips-test mtg-regression-test`, wrapper PID118903, lanePID118941, session40986. Scratch `build/scratch/cantrips-validation-boundary/build.log` and `build.rc`. Completion observer and separate2h status timer cell21 verified running, status cell5 remains active. Free memory13GiB before launch, nproc32; 2slots explicitly authorized beside root32worker study and other small audits.
+
+Preserved baseline CLI958 regression `python3 test/cantrips_protocol_check.py --case validation --bin /workspaces/MagicDeckTester/build/scratch/cantrips-viewer-miss-triage/proposal-repair/mtg` fails rc1 as expected before any validation block (`validation-before.log/.rc`). Historical failing argv/logs in PRIMARY scratch remain untouched.
