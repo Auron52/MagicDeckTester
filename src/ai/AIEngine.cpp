@@ -6015,13 +6015,18 @@ try
                                             const bool target = !alt_bps.empty()
                                                 && alt_bps[0].site == scenario_bps[0].site
                                                 && alt_bps[0].pre == scenario_bps[0].pre;
-                                            const bool same_draw = target
+                                            const bool hand_equal = target
                                                 && alt_bps[0].board.ActivePlayer().hand
-                                                    == scenario_bps[0].board.ActivePlayer().hand
+                                                    == scenario_bps[0].board.ActivePlayer().hand;
+                                            const bool library_equal = target
                                                 && alt_bps[0].board.ActivePlayer().library
                                                     == scenario_bps[0].board.ActivePlayer().library;
+                                            const bool same_draw = hand_equal && library_equal;
+                                            // A different hand can be the alternative payment's own
+                                            // continuation effect. The identical remaining library
+                                            // keeps this card-name scenario's hidden draw aligned.
                                             const bool strict = alt_ok && served && payment_equal && origin_visible
-                                                && target && same_draw;
+                                                && target && library_equal;
                                             const bool same_board = strict && boardid::BoardsEqual(
                                                 scenario_bps[0].board, alt_bps[0].board);
                                             manasolve::study::ContinuationScore alt_score;
@@ -6035,7 +6040,8 @@ try
                                             }
                                             manasolve::study::ObserveScenarioPair(*payer_study_entry, phase_id,
                                                 library[at].m_name.str().c_str(), alt.arm.c_str(),
-                                                alt_ok, served, payment_equal, origin_visible, target, same_draw,
+                                                alt_ok, served, payment_equal, origin_visible, target,
+                                                hand_equal, library_equal, same_draw,
                                                 strict, same_board, score, alt_score,
                                                 escstats::t_job, escstats::t_gi);
                                         }

@@ -1,0 +1,41 @@
+[heuristic-defaults] /workspaces/MagicDeckTester/.claude/worktrees/one-payer-study/src/ai/data/heuristic_defaults.env: MTG_STUFFY_ESCAPE_SCRY_LAST=1 MTG_CG_ORCHARD_HOLD_EVAL=1 MTG_HINATA_SOULFIRE_ORCHARD_PREP=1
+=== BATCH (streaming per-job results as each job finishes) ===
+[play] alchemist_l2root_s1569001 depth=5 budget=20ms source=value_play(depth)+cli(budget) provider=AccomplishedAlchemist
+[play] alchemist_l2root_s1569001 depth=5 budget=20ms source=value_play(depth)+cli(budget) provider=AccomplishedAlchemist
+[play] hinata_l2root_s1569001 depth=5 budget=30ms source=value_play(depth)+cli(budget) provider=Hinata
+[play] hinata_l2root_s1569001 depth=5 budget=30ms source=value_play(depth)+cli(budget) provider=Hinata
+[play] jumbo_l2root_s1569001 depth=6 budget=20ms source=value_play(depth)+cli(budget) provider=JumboCactuar
+[play] niv_l2root_s1569001 depth=5 budget=20ms source=default(depth)+cli(budget) provider=NivMizzetCombo
+[play] niv_l2root_s1569001 depth=5 budget=20ms source=default(depth)+cli(budget) provider=NivMizzetCombo
+[play] niv_l2root_s1569001 depth=5 budget=20ms source=default(depth)+cli(budget) provider=NivMizzetCombo
+[play] niv_l2root_s1569001 depth=5 budget=20ms source=default(depth)+cli(budget) provider=NivMizzetCombo
+[play] niv_l2root_s1569001 depth=5 budget=20ms source=default(depth)+cli(budget) provider=NivMizzetCombo
+[play] niv_l2root_s1569001 depth=5 budget=20ms source=default(depth)+cli(budget) provider=NivMizzetCombo
+[batch] workers=11 (hw_concurrency=32, affinity=32, requested=11)
+[batch] mem: total=48171MB budget=24085MB workers=32 -> tt_cap=2745173/table fsl_pool=6434MB fsl_cap=2000000 plan_cache=3200MB rss_cap=39.99G (MTG_MEM_BUDGET_MB / MTG_RSS_CAP_GB; each pool's own env var overrides)
+jumbo_l2root_s1569001: played=1 avg=3.0000 digest=ce43b1c6050f953f ms=17 units=257 cpu=17
+alchemist_l2root_s1569001: played=1 avg=5.0000 digest=646ce97e5014b2d6 ms=491 units=14003 cpu=491
+[aa-route] !! t4 APPLY replay did not kill on a board the trial proved (3 links, 1 of them breakpoint variants) -- played the proven board
+[aa-route] !! t4 APPLY replay did not kill on a board the trial proved (3 links, 1 of them breakpoint variants) -- played the proven board
+alchemist_l2root_s1569001: played=1 avg=4.0000 digest=a9ef181cb284b4fd ms=596 units=7710 cpu=596
+niv_l2root_s1569001: played=1 avg=5.0000 digest=96ba326aeae42f9b ms=788 units=17227 cpu=781
+niv_l2root_s1569001: played=1 avg=5.0000 digest=1960cca95c02fdb0 ms=1848 units=38170 cpu=1846
+niv_l2root_s1569001: played=1 avg=5.0000 digest=b467a779ddc0940d ms=1952 units=62794 cpu=1949
+niv_l2root_s1569001: played=1 avg=4.0000 digest=6fe28ffcfcf8e51a ms=2018 units=50091 cpu=2015
+hinata_l2root_s1569001: played=1 avg=5.0000 digest=c1b9bca3c689e20c ms=2186 units=55603 cpu=2183
+niv_l2root_s1569001: played=1 avg=5.0000 digest=d776abe8481b021b ms=2291 units=46059 cpu=2289
+niv_l2root_s1569001: played=1 avg=5.0000 digest=12dd7376324c79d0 ms=5292 units=15393 cpu=5277
+hinata_l2root_s1569001: played=1 avg=5.0000 digest=28cf0f0452dfc4d7 ms=7561 units=157056 cpu=7531
+[batch] heartbeat: 0/11 workers busy (0%)  rss=0.1G fsl=0M/0M(of 6434M) plan=0M/120M(of 3200M)  -> logs/batch/heartbeat.txt
+=== BATCH done (11 jobs, 11 games) ===
+[inwin-cache] win_hits=0 nowin_hits=34 win_stores=3 nowin_stores=787 widened=82 full_refusals=0
+[game-line-cache] win_hits=12 nowin_hits=499 stores=1028 full_refusals=0 leafless_reads=1
+[id-hint-game] lookups=177 cur_hits=27 prev_hits=6
+[rollout-game-cache] lookups=1304 hits=266 win_hits=56 stores=2004 full_refusals=0
+[enum-memo] hits=248 misses=7304 clears=0
+[solve-memo] hits=47863 misses=98765 clears=2
+[m2-search-memo] hits=10168 misses=27848 clears=0
+[leaf-eval] published=3922 ties=2134 flips=169 life-equal-ties=1410
+[pb-lazy-cands] lazy_lists=3971 clones_not_materialised=74221 materialised_on_demand=687 | verify lists=0 entries=0 MISMATCH=0
+[pb-lazy-cands] bp-cache lazy_lists=1602 entries_not_materialised=39951 m2-memo lazy_lists=0 | bp verify lists=0 entries=0 MISMATCH=0
+[pb-lazy-cands] tutor fans at source=7531 clones_not_materialised=27556 materialised_mid_axes=122

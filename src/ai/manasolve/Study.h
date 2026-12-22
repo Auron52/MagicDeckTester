@@ -61,7 +61,8 @@ void ObserveScenarioContinuation(const GameState& entry, std::uint64_t phase_id,
     int library_size, const ContinuationScore& score, const char* job, int game_index);
 void ObserveScenarioPair(const GameState& entry, std::uint64_t phase_id,
     const char* selected, const char* arm,
-    bool replay_ok, bool served, bool payment_equal, bool origin_visible, bool target, bool same_draw,
+    bool replay_ok, bool served, bool payment_equal, bool origin_visible, bool target,
+    bool hand_equal, bool library_equal, bool same_draw,
     bool strict, bool same_board, const ContinuationScore& native,
     const ContinuationScore& alternative, const char* job, int game_index);
 void ObserveAlternative(const GameState& entry, const char* arm, int site, int seen, int payment_index,
