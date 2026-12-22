@@ -233,3 +233,17 @@ verification finish; decide whether the narrow candidate merits measurement.
 The preexisting original Ring four strict-floor missed-kill assertions remain
 open (`all_checks_passed=false`). USER's lethal-floor exception is unanswered;
 this review changes neither that policy nor no-trade defaults/control-mode.
+
+## ROOT execution addendum — 2026-12-22 16:46 UTC
+
+The first large-library Brainstorm/Opt construction is now execution-backed:
+private test-onlycommit04d53d75e, unchanged sourcef733/testd45, immutable
+OUTR/mtg-cantrips-test.pre-guard. Actual test
+`Cantrips response safety: Opt above paid Brainstorm reaches a Bolt that resolving first cannot`
+passed1case/428assertions, normal0 in pre-guard-response-isolated.log. It covers
+bothcontrollers, full/pruned disposition policies, actual payment, all
+resolution choices, physicalBolt604, actual R-paid kill, and searched-prefix
+replay. Every Brainstorm-first/then-Opt outcome keeps604 in the library. No
+response restriction was implemented or used. The other examples above remain
+static/unexecuted. Two independent reorder followup fixtures had setup mistakes
+and were repaired test-only; their first failed run supplies no engine-bug claim.

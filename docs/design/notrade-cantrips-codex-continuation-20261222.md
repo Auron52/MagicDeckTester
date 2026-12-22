@@ -29,6 +29,39 @@ land drop is spent do all hand slots open for cantrips/Bolt. The rule must work
 for Brainstorm and smaller retained hands, keeping very few lands/extra threats.
 
 
+## Fixture repair and executed response counterexample — 2026-12-22 16:46 UTC
+
+Pre-guard wrapper163875/session16486 completed build0/verification1 UNEXPECTED:
+ordinary3followups had2fixture setup errors (not the intended Niv negative):
+Gutter CastMainSpell(false) was supplied PreCombatMain; Niv test let ApplyPlan
+continue a drawn cantrip with spare U, so library2 instead of3. Immutable
+pre-guard logs/bin/verification retained. Completion820 settled and2h821 retired.
+ROOT corrected only tests in d58944564 (Source STILLf733, newtesttree
+93adb83c3652737c3d6d39f3375f314c550fd9ed): actualPostCombatMain, and two of
+three Islands tapped before Ponder to isolate one paid spell/no continuation.
+Niv outcome now explicitly asserts spells_cast_this_turn==1. No engine fix yet.
+
+The unchanged response-safety case WAS separately executed against immutable
+mtg-cantrips-test.pre-guard, sourcef733/testd45: normal0,1case/428assertions PASS
+in OUTR/pre-guard-response-isolated.log/rc. Bothcontrollers, full+pruned policies,
+actual paid Brainstorm, Opt-first physicalBolt604 lethal and exact searched-prefix
+replay; every Brainstorm-first/then-Opt choice missesBolt. Thus the large-library
+noncommutation construction is now execution-backed. No response prune exists.
+
+ROOT pre-guard2 wrapper165037/session38762 builds fresh same test target, then
+verify-pre-guard2.py repeats ordinary3,response1,UNPRUNED3(expectedNiv2only),
+UNPRUNEDresponse1,HUMAN4. Sourcef733/test93 FROZEN. OUTR/build-pre-guard2.log,
+pre-guard2.wrapper.{pid,log,rc},verification-pre-guard2.json; immutable binary
+will be mtg-cantrips-test.pre-guard2. Completion837 +separate2h838 VERIFIED
+(next18:46:20UTC, pre-guard2-status-active). Inspect results before2sourceguards.
+
+Prepared measurement helper additionally supports conditional18job/2700outcome
+ONE pool covering cleanup+noncleanup inverse bounds with6sharedcontrols. Choose
+it INSTEAD of12job/noncleanup-only pool if official evidence has no cleanup
+labels but rollout sheds; never run redundant two full bounds. Not staged/run.
+ROOT lease618 fired16:45:25, next17:10:25; backup41 next16:47:04; overall591 next
+16:50. Baseline scoring official900/1000, no-trade last3 CPU-active; no new bigrun.
+
 ## Test-only followups installed; negative stage active — 2026-12-22 16:41 UTC
 
 Private test-onlycommit04d53d75ef44577b15c8609a0797eeb374fe6ef7 installs
