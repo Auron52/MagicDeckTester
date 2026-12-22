@@ -17,12 +17,27 @@ completed10:56UTC: C:free14→48GiB, Docker internal net155.918GiB reclaimed;
 34stale source worktrees removed, all source branches/history retained; one
 permission-blocked checkout restored clean and retained. Generation journals,
 current source/evidence and control-mode preserved. Final all221 reference
-safety scan is pending. Current ownership, verified timers, standby and receipts
+safety scan passed rc0, confirmed11:06UTC. Current ownership, verified timers, standby and receipts
 are in `disk-cleanup-20261222-codex.md`.
 
 After cleanup, inspect partial builds and existing PGO stamps before choosing
 resume commands. Do not mistake previous session handles/PID files for live
-processes or missing success output for successful completion. Four ordered
+processes or missing success output for successful completion. Read-only restart
+preflight11:02UTC: actual nproc32; PRIMARY sourcea7bb2d71d8e3bc656f051d3d6f5a8d51eeb078d1,
+but build/PGO/SRC_TREE still9d600040cc823f16cd0f322371720ac708cbf470 (stale).
+Private labels source04c98c8eaa66ae59b84557e5c693c63862bf7ccb;
+private priority sourcec5ed25910d223138f3fe8d10b24df4d8f9b31d66. Preserve old
+build/pgo-work/train.{log,err,manifest.json} and training stamps before a new
+PGO launch overwrites them. scripts/build_pgo.sh offers --resume-use only with
+completed BATCH marker, matching TRAIN_SRC_TREE and exact TRAIN_ARGS. The old
+Cantrips training is invalid evidence and need not be repeated: for the frozen
+eight-deck no-trade study, train only its eight audited decks (same named list
+as original command excluding Cantrips), full nproc workers, compiler/LTO jobs2,
+heavy.lock, RSS17GiB, fresh distinct log. Partial-training normally optimizes
+unvisited code; never shrink analyzer/admission measurement recipes. No such
+restart has been launched. After PGO succeeds, run prepared three-arm study
+with existing input pins, report, then integrate source repairs and continue
+full Cantrips workflow. Four ordered
 source/test exports project exactly to final tested source
 `c5ed25910d223138f3fe8d10b24df4d8f9b31d66` and test tree
 `7e855677742fc9818279c92e85e48d608f2c57aa` (receipt

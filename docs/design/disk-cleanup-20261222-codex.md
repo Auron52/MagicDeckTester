@@ -53,9 +53,9 @@ used `scripts/safe_worktree_remove.sh --batch-file
 build/scratch/disk-cleanup-20261222-remove-worktrees.txt`, PID20203/session10952,
 log `disk-cleanup-20261222-worktree-removal.log`. Wrapper exited1 solely for the
 permission failure below;34 removals were individually confirmed and independently
-verified absent. Observer47 completed. Final all221 reference scan is running;
-log `disk-cleanup-20261222-final-reference-safety.log`. Do not claim its pass
-until normal completion/output is inspected.
+verified absent. Observer47 completed. Final all221 reference scan completed normally rc0, confirmed11:06UTC;
+log `disk-cleanup-20261222-final-reference-safety.log` reports every reference
+on origin or autosave, with no warnings. Immediate observer80 completed.
 
 ## Retained permission-blocked checkout
 
@@ -102,3 +102,9 @@ Replacement25-minute timer67 verified, next~11:16UTC. Same-type standby
 its replacement timer10 is verified, next11:16:27UTC. Separate two-hour timer24
 is active, due~12:32UTC. Neither timers nor backup have a closed-turn/host-failure
 survival guarantee. Do not promise autonomous continuation after Docker shutdown.
+
+Cleanup is complete and verified. Optional user timing preference is pending:
+resume validation (recommended with48GiB host headroom), or keep new runs
+stopped while the user quits/compacts Docker on Windows. No new source workload
+has started. Original goal remains active; do not imply cleanup completes the
+no-trade/Cantrips objective.
