@@ -167,12 +167,14 @@ New small-hand pair75 hypothesis17:43: with Gutter+3lands/dropused and sole
 Brainstorm drawingBolt/Bolt/Opt, retainedcapacityONE can grant a phantom pair
 bonus and miss Opt→drawreturnedBolt lethal. Static/unexecuted; prepared
 OUTR/bolt-pair-small-hand.test.inc; bucket_correctness reviewer active read-only,
-ROOTbackup. No frozen input changed. Qualify/repair before finalprune adoption;
+ROOTbackup. No frozen input changed. Firstonecardhypothesis is nowconfirmed
+480assertions/4expectedfailures at17:52 (bothcontrollers; fullpaidOpt→Boltkill
++exactpostcombat replay). See cantrips-bolt-pair-small-hand-review doc. Repair before finalprune adoption;
 any behaviorfix needs newPGO/profile/verification. See analysis ledger.
 
 Isolated one-card fixture staged17:45 in sparse local clone
 **OUTR/small-hand-fixture-tree**, branchfixture/cantrips-small-hand-20261222,
-head46196803f, source5bc unchanged; only test+isolatedCMake target differs.
+head8beb62c33, source5bc unchanged; only test+isolatedCMake target differs.
 Canonical build.sh copied unchanged; targetmtg-small-hand-fixture-test links
 immutable qualified Release archiveSHA2d39eacc0593e9143cfaa69978b8d29421ab7d0fabde534c395dc04728df88b3
 (copiedprivate17:08library), compiles only testTUs/dependency and metadata targets.
@@ -181,9 +183,24 @@ Wrappercommandbash OUTR/small-hand-fixture.wrapper.sh, shared smalllane1/cap3,
 MTG_BUILD_JOBS1, ./build.sh release -- --targetmtg-small-hand-fixture-test;
 then only newcase default expectedFAIL/knownnegative, no adoption. Exactpins in
 OUTR/small-hand-fixture.STAGED.json; wrapperPID/rc/log similarlyprefixed.
-Actuallylaunched17:46 wrapper177880/session77562; completion975 and separate
-2htimer976 VERIFIEDlive, next19:47:01UTC. Buildconfigureprogressing, no verdict. Localclone usesext4/sparse
+First17:46 buildnormal0; firsttest125assertions stoppedonfixture pre=true
+replay ofPostCombatMain. Preserved *.first-postcombat-flag-error, notpolicyresult.
+Correctedpre=false +intermediateassertions in8beb62c33. Retrywrapper179210/
+session92914 at17:50; completion988 and2htimer989 VERIFIEDlive due19:50:59.
+Old975 settled/976retired. Retrybuildprogressing; stale rc1 is firstattempt until
+normalfreshwrapperexit. Corrected17:52 buildnormal0/testnormal1 expected4assertfails; wrapper0.
+ReceiptCONFIRMED_CAPACITY_REGRESSION; binary8d48969e...;988settled989retired. Localclone usesext4/sparse
 src/test/cmake/scripts; avoids copying4GiB decks. Never run viewer there.
+
+Nextbounded pair-package build prepared in sameclone, head7eb035b29:
+capacity-onlyproviderfixa5245295c (srcDecisionProviders.cpp ONLY) plusnewcase
+wheretwoBoltsfit butonlyoneRremains. Oldtarget links attested5bc archive;
+fixedtargetcompilesnewproviderTU explicitly before archive (otherTUsunchanged).
+No freshfullengine/PGOclaim. OUTR/small-hand-pair-package.STAGED.json pinsall.
+ROOT soleowner, shared smalllane1/cap3/jobs1, wrapperbash
+OUTR/small-hand-pair-package.wrapper.sh; thenverify-pair-package.py requires
+oldcase8expectednegativeasserts vs capacityfix4 (onlyRRresidual), plus original
+onecardcase fixedPASS. NOT EXECUTED yet; PID/waiterscapturedonlaunch.
 
 ## Exact next actions
 
