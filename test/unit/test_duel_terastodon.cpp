@@ -402,6 +402,29 @@ TEST_CASE("Terastodon duel: a crowded board still offers a bounded search menu")
     CHECK(three_opposing);
 }
 
+TEST_CASE("Terastodon duel: weak opposing lands leave a very small search menu")
+{
+    GameState s = Board();
+    s.m_provider = &StompyVsEE();
+    s.battlefield.erase(std::remove_if(s.battlefield.begin(), s.battlefield.end(),
+                                      [](const Permanent& q) { return q.controller_index == 1; }),
+                        s.battlefield.end());
+    for (int n = 0; n < 6; ++n) { TPut(s, "Plains", 120000 + n, 1); }
+    RefreshTypeStatics(s);
+    const auto weak = TeraVariants(TurnSolver::EnumerateMainPlans(s, true));
+    REQUIRE(weak.size() == 1);
+    CHECK(weak.count({ "TD", 3 }) == 1);
+
+    s.battlefield.erase(std::remove_if(s.battlefield.begin(), s.battlefield.end(),
+                                      [](const Permanent& q) { return q.controller_index == 1; }),
+                        s.battlefield.end());
+    for (int n = 0; n < 2; ++n) { TPut(s, "Plains", 121000 + n, 1); }
+    RefreshTypeStatics(s);
+    const auto marginal = TeraVariants(TurnSolver::EnumerateMainPlans(s, true));
+    CHECK(marginal.size() <= 2);
+    CHECK(marginal.count({ "TD", 3 }) == 1);
+}
+
 TEST_CASE("Terastodon duel resolution: Elephants go to each destroyed permanent's controller")
 {
     GameState s = Board();

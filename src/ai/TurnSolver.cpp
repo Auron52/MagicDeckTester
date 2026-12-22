@@ -59494,7 +59494,30 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                 // A large board can still have many admissible 0..3-target sets. Keep a small,
                 // ranked search menu, with one representative for each feasible total and
                 // opposing count. Keep each own-only K too: an Elephant can change lethal.
-                const std::size_t menu_limit = pruned ? ResolveProvider(state).EtbDestroyMenuLimit() : 0;
+                // The hard ceiling is only for crowded boards. On a sparse board the
+                // menu should reflect how many worthwhile choices actually exist:
+                // own-only counts, two alternatives per clearly valuable opposing
+                // target (at most three), and one uncertain opposing alternative.
+                // This keeps a board of weak lands at one choice while leaving room
+                // for mixed and opposing-only sets against several engine pieces.
+                std::size_t menu_limit = 0;
+                if (pruned)
+                {
+                    const std::size_t own_choices = static_cast<std::size_t>(std::count_if(
+                        ranked.begin(), ranked.end(), [](const RankedTeraChoice& e)
+                        { return e.opposing_count == 0; }));
+                    std::size_t high_targets = 0;
+                    bool has_margin = false;
+                    for (std::size_t c = 0; c < verdict.size(); ++c)
+                    {
+                        if (verdict[c] > 0) { high_targets += classes[c].size(); }
+                        else if (verdict[c] == 0) { has_margin = true; }
+                    }
+                    const std::size_t useful_width = own_choices
+                        + 2 * std::min<std::size_t>(3, high_targets) + (has_margin ? 1 : 0);
+                    menu_limit = std::min(ResolveProvider(state).EtbDestroyMenuLimit(),
+                                          std::max<std::size_t>(1, useful_width));
+                }
                 if (menu_limit > 0 && ranked.size() > menu_limit)
                 {
                     std::vector<std::size_t> order(ranked.size());
