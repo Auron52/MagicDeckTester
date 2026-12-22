@@ -272,6 +272,9 @@ struct Job
         int              a_ee_tutor = 0, b_ee_tutor = 0;   // "off" | "after" | "ahead" (WP14a)
         bool             a_ee_cast = false, b_ee_cast = false;   // "generic" | "draft" (WP14a)
         int              a_turn_budget_ms = -1, b_turn_budget_ms = -1;   // "a_turn_budget_ms" / "b_" (diagnostic; -1 = off)
+        int              a_turn_depth = -1, b_turn_depth = -1;           // "a_turn_depth" / "b_" (diagnostic; -1 = off)
+        bool             a_fc_real = false, b_fc_real = false;         // "a_fc_real" / "b_" (diagnostic)
+        int              a_develop_turns = -1, b_develop_turns = -1;     // "a_develop_turns" / "b_" (-1 = develop_turns)
         // "b_flags": {"MTG_X": bool, ...} -- per-job lever overrides for SIDE B (the job's "flags" block is side A's).
         // Unset = B's env defaults, as before (WP-L 2026-12-21: an A/B of a both-sides lever needs B's arm too).
         heurarm::Arm     b_flags = heurarm::Unset();
@@ -1333,6 +1336,17 @@ Job ParseJob(const json& jspec, ProfileCache& cache)
         two("ee_cast", "draft", "generic", "generic", ds.a_ee_cast, ds.b_ee_cast);
         ds.a_turn_budget_ms = dj.value("a_turn_budget_ms", -1);
         ds.b_turn_budget_ms = dj.value("b_turn_budget_ms", -1);
+        ds.a_turn_depth = dj.value("a_turn_depth", -1);
+        ds.a_fc_real = dj.value("a_fc_real", false);
+        ds.b_fc_real = dj.value("b_fc_real", false);
+        ds.b_turn_depth = dj.value("b_turn_depth", -1);
+        ds.a_develop_turns = dj.value("a_develop_turns", -1);
+        ds.b_develop_turns = dj.value("b_develop_turns", -1);
+        for (int v : { ds.a_develop_turns, ds.b_develop_turns })
+        {
+            if (v != -1 && (v < 1 || v > 10))
+            { throw std::runtime_error("manifest job \"" + j.name + "\": duel a_/b_develop_turns must be 1..10"); }
+        }
         if (dj.contains("b_flags"))
         {
             if (!dj["b_flags"].is_object())
@@ -3088,16 +3102,18 @@ std::vector<BatchJobResult> BatchRunner::RunManifest(
                     dc.a.nc = ds.a_nc;
                     dc.a.nc_known = ds.a_nc_known;
                     dc.a.develop = ds.a_develop;
-                    dc.a.develop_turns = ds.develop_turns;
+                    dc.a.develop_turns = ds.a_develop_turns >= 1 ? ds.a_develop_turns : ds.develop_turns;
                     dc.a.fov_turns = ds.fov_window_turns;
                     dc.a.fov_close_opp = ds.fov_close_opp;
                     dc.a.fov_k = ds.a_fov_k;
                     dc.a.nc_k = ds.a_nc_k;
                     dc.a.start_perms = ds.a_start_perms;
                     dc.a.develop_alt = ds.a_develop_alt;
+                    dc.a.fc_real = ds.a_fc_real;
                     dc.a.pitch_res = ds.a_pitch_res;
                     dc.a.fov_race_ties = ds.a_fov_race;
                     dc.a.turn_budget_ms = ds.a_turn_budget_ms;
+                    dc.a.turn_depth = ds.a_turn_depth;
                     dc.a.arm = job.arm;
                     dc.a.flags = job.flags;
                     dc.a.job_name = job.name.c_str();
@@ -3135,16 +3151,18 @@ std::vector<BatchJobResult> BatchRunner::RunManifest(
                     dc.b.nc = ds.b_nc;
                     dc.b.nc_known = ds.b_nc_known;
                     dc.b.develop = ds.b_develop;
-                    dc.b.develop_turns = ds.develop_turns;
+                    dc.b.develop_turns = ds.b_develop_turns >= 1 ? ds.b_develop_turns : ds.develop_turns;
                     dc.b.fov_turns = ds.fov_window_turns;
                     dc.b.fov_close_opp = ds.fov_close_opp;
                     dc.b.fov_k = ds.b_fov_k;
                     dc.b.nc_k = ds.b_nc_k;
                     dc.b.start_perms = ds.b_start_perms;
                     dc.b.develop_alt = ds.b_develop_alt;
+                    dc.b.fc_real = ds.b_fc_real;
                     dc.b.pitch_res = ds.b_pitch_res;
                     dc.b.fov_race_ties = ds.b_fov_race;
                     dc.b.turn_budget_ms = ds.b_turn_budget_ms;
+                    dc.b.turn_depth = ds.b_turn_depth;
                     dc.b.starting_life = job.starting_life;
                     dc.b.flags = ds.b_flags;   // "b_flags" (unset = B's env defaults, as before)
                     dc.b.provider = ds.b_prov;

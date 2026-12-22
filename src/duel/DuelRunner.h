@@ -43,6 +43,12 @@ struct SideConfig
     // block is outside the shared-mulligan key) and the pair isolates what this side's own in-duel budget changes.
     int turn_budget_ms = -1;
     int PlayBudgetMs() const { return turn_budget_ms >= 0 ? turn_budget_ms : budget_ms; }
+    // TURN DEPTH (diagnostic, manifest duel "a_turn_depth" / "b_turn_depth"; -1 = depth): this side's own search
+    // depth from the end of its mulligan on, as turn_budget_ms for the budget. The mulligan and the OTHER side's model
+    // of this side keep `depth`, so a pair that differs only here keeps the same hand and the same opponent model
+    // (the horizon census, logs/duel/horizon/census.md: does a deeper own search survive the same deal).
+    int turn_depth = -1;
+    int TurnDepth() const { return turn_depth >= 0 ? turn_depth : depth; }
     bool second_main = false;
     std::uint64_t seed = 0;                            // this side's shuffle seed (seed + i for game i)
     Blocks blocks = Blocks::Searched;                  // how this side declares blocks when it DEFENDS
@@ -100,6 +106,10 @@ struct SideConfig
     // A FIX to the forecast model (it was blind to our removal of engines), so it goes with `develop`: DEFAULT ON;
     // manifest "develop_alt": "off" restores the exp5 forecast.
     bool develop_alt = true;
+    // CLAIRVOYANT FORECAST (diagnostic, manifest duel "a_fc_real" / "b_fc_real", default off): this side's development
+    // forecasts of the other side play it on its REAL hand and library (no determinisation; the K samples are one
+    // forecast). The horizon census's class-(d) arm only: it reads hidden information, never a play setting.
+    bool fc_real = false;
     // FORCE OF VIGOR PITCH, RESOURCES KEY (SearchPitch): among candidates tied on alive / won / DefenderLeaf, prefer the
     // continuation with more nonland mana value on Y's battlefield plus cards in Y's hand. An order over the searched
     // candidates, never a removal. DEFAULT OFF until measured; manifest "pitch_res": "on".

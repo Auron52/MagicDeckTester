@@ -5352,7 +5352,10 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                 {
                                     std::string vs;
                                     for (int v : values[c]) { vs += " " + (v > m_max_turns ? std::string("nw") : std::to_string(v)); }
-                                    std::fprintf(stderr, "[nc-k]   cand %zu {%s} wt:%s\n", c, cand[c].c_str(), vs.c_str());
+                                    std::fprintf(stderr, "[nc-k]   cand %zu {%s} wt:%s T%d pick=%d job=%s seed=%llu\n", c, cand[c].c_str(), vs.c_str(),
+                                                 state.turn_number, picked,
+                                                 heurarm::t_job_name != nullptr ? heurarm::t_job_name : "-",
+                                                 static_cast<unsigned long long>(state.game_seed));
                                 }
                             }
                         }

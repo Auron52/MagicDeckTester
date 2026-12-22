@@ -981,10 +981,12 @@ void ScratchForecast(std::optional<Forecast>& fc, const json& exp, const SideCon
             { tmp.ai->SetSearchSettings(model.depth, model.turn_budget_ms); }
         }
     });
+    const int s0 = (X.cfg->fc_real && (diag & 1)) ? -1 : 0;   // the clairvoyant census arm: no determinisation
     fc.emplace(MakeForecast(tmp, pv, xv, base_turn, turns, fseed, cfg.abandon_units, cfg.game_index,
-                            X.cfg->develop_alt, fcpu, dev_cpu));
+                            X.cfg->develop_alt, fcpu, dev_cpu, s0));
+    for (int k = 1; s0 < 0 && fck != nullptr && k < nk; ++k) { fck->push_back(*fc); }
     // K JOINT SAMPLES (NcK.h; RunDuel's fck): forecasts 1..nk-1 on the same scratch import, determinisation k.
-    for (int k = 1; fck != nullptr && k < nk; ++k)
+    for (int k = 1; s0 == 0 && fck != nullptr && k < nk; ++k)
     {
         long long kcpu = 0;
         fck->push_back(MakeForecast(tmp, pv, xv, base_turn, turns, fseed, cfg.abandon_units, cfg.game_index,

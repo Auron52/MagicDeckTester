@@ -2980,7 +2980,8 @@ static std::vector<ForecastTurn> PlayForecast(const SideConfig& ycfg, const AIEn
     // Y's budget_ms, so a turn-budget pair isolates Y's own decisions.
     if (ycfg.turn_budget_ms >= 0 || ycfg.model_depth >= 0 || ycfg.model_budget_ms >= 0)
     { ai.SetSearchSettings(ycfg.ModelDepth(), ycfg.ModelBudgetMs()); }
-    DeterminiseSample(st, 0, seed, sample);   // sample 0 = Determinise(seed); k > 0 = joint sample k (NcK.h)
+    if (sample >= 0) { DeterminiseSample(st, 0, seed, sample); }   // sample 0 = Determinise(seed); k > 0 = joint sample k (NcK.h)
+    // sample < 0: the CLAIRVOYANT forecast (SideConfig::fc_real, diagnostic): the real hidden zones as given.
     // NC (SideConfig::nc of the forecast side; an A/B arm sets both sides alike): re-key the salts, so a fetch or tutor in the
     // forecast does not land on Y's real post-shuffle order.
     if (ycfg.nc) { nclib::RekeySalts(st, nclib::Mix(seed, 0x46435354ull)); ClearPrivatePins(st); }
@@ -4316,7 +4317,7 @@ DuelResult RunDuel(const DuelConfig& cfg)
             for (const Card& h : x.st.players[0].hand) { x.hand += (x.hand.empty() ? "" : ",") + std::to_string(h.m_number); }
             x.engine->SetDuelRealSide(true);   // WP9 (G5): the notional opponent's end step is the driver's from here on
             // TURN BUDGET (SideConfig::turn_budget_ms): the in-duel search budget, set after the mulligan.
-            if (c.turn_budget_ms >= 0) { x.ai->SetSearchSettings(c.depth, c.turn_budget_ms); }
+            if (c.turn_budget_ms >= 0 || c.turn_depth >= 0) { x.ai->SetSearchSettings(c.TurnDepth(), c.PlayBudgetMs()); }
             PrepareDuelState(x.st);
             if (!c.start_perms.empty()) { AddStartPermanents(x.st, c.start_perms); }   // the Telepathy test fixture
             ArmCrossSide(x.st, ((&x == &A) ? *B.cfg : *A.cfg).deck->mainboard);   // E3: the other side's punishers
@@ -4634,7 +4635,8 @@ DuelResult RunDuel(const DuelConfig& cfg)
                 Y.thread.Run([&] { exp = ExportJsonOf(Y, ViewRevealsHand(xv)); });
                 const int nk = (X.cfg->nc && X.cfg->human == nullptr) ? std::max(1, X.cfg->nc_k) : 1;
                 ScratchForecast(fc, exp, *Y.cfg, X, pv, xv, X.st.turn_number + 1, X.cfg->develop_turns, fseed,
-                                cfg, fcpu, &X.dev_cpu_us, nullptr, 0, &fck, nk);
+                                cfg, fcpu, &X.dev_cpu_us, X.cfg->fc_real ? &Y : nullptr, X.cfg->fc_real ? 1 : 0,
+                                &fck, nk);
                 X.dev_n += nk;
                 X.dev_cpu_us += fcpu;
                 if (cfg.log)
