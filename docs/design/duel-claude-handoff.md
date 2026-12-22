@@ -1302,3 +1302,22 @@ commit was still building when the key fixes were pushed. First resolve compile/
 executor/rollout replay; then run focused/full units and traced Midrange Burn duels before integration.
 The original Midrange Burn chain1 gate remains queued; the WP-L life A/B batch still has its final
 OFF/ON/TIE `cyclone__14` jobs active. Do not treat either partial batch as a verdict.
+
+## CODEX WP-L full life A/B verdict (2026-12-22 ~14:01 UTC)
+
+`build/scratch/duel/life/ab/batch.DONE` is `rc=0`, and `compare.py` reports **300/300** jobs: 25 paired
+deals each against Burn, Cyclone, Merfolk and Stompy, with EE in seat A. `OFF` disables both
+fetched-shock choice and pain-aware payment on both sides; `ON` enables both; `TIE` adds the
+user-owned own-life tie order on A. EE wins: OFF **51/100**, ON **48/100** (paired **-3 pp**, 95% CI
+**[-7.36,+1.36] pp**, +1/-4 winner flips, CPU **0.999x**), TIE **51/100** (vs OFF **0 pp**, 95% CI
+**[-5.57,+5.57] pp**, +4/-4 flips, CPU **0.970x**). The earlier 3-deal targeted check was too small
+for a verdict. No arm is adopted from this result; the tie default stays OFF. The ON arm bundles
+two changes, so isolate fetched-shock choice from pain payment before attributing the negative
+flips or deciding how to integrate the rules-completeness axis. First-divergence trace review:
+Cyclone #03's ON side B omits a turn-one Ponder; Merfolk #07's ON EE does not crack its turn-one
+Wooded Foothills or cast Wild Growth; Stompy #24's ON EE chooses Forest instead of Temple Garden.
+Those are changed search decisions, not proof of which sublever caused them.
+
+The life batch released both big locks. `duel-int` smoke took them at 13:59 UTC (PID 1375416,
+`int/smoke.HELD`); its queued 280-job five-deck census follows the smoke gate. Do not reorder or
+restart that chain merely because its marker has not appeared yet.
