@@ -63,6 +63,11 @@ struct Option
     // the caster's own state. Null for an ability, a special action or a put (nothing a counterspell can target).
     const CardDefinition* spell_def = nullptr;
     int spell_number = 0;
+    // ORDERING ONLY (E1 with the USER's Q4 amendments, DuelBase::OrderBounceOptions): the opposing permanent this option
+    // answers, as its card number in the ACTIVE side's state, and whether the answer is temporary (a bounce). 0 = none.
+    // Never read by the driver: the menu stays searched in full.
+    int order_target = 0;
+    bool order_temporary = false;
     // WP10e, an EtbTrigger option only: its part that acts on the ENTERING creature, run on the active state right after
     // the spell and its inline enters trigger resolved (PrioritySite::after_resolve). May be empty.
     std::function<void(GameState& active)> after_resolve;

@@ -38,6 +38,7 @@ int EnchantedEveningDuel::DefenderPermanentValue(const GameState& s, int owner, 
 }
 
 // ==== E1: THIS DECK'S THREAT TIERS (docs/design/duel-threat-tiers-draft.md section 1) ===================================
+// THE PRE-Q4 TIERS (MTG_DUEL_THREAT_E1A=0, the A/B control arm), kept verbatim below as PreQ4Tier:
 // Read from the REMOVER's state: our permanent there is usually a projection ("<name> (opp)"; fade counters and land-Aura
 // hosts travel, the hidden hand does not). Public information only. Tiers (kThreatTierStep each):
 //   T0  Sterling Grove, the ONLY one we control (USER Q-B 2026-12-19: "Sterling Grove should be something to target
@@ -50,12 +51,14 @@ int EnchantedEveningDuel::DefenderPermanentValue(const GameState& s, int owner, 
 //   T3  Wild Growth, Utopia Sprawl; Exploration; our nonbasic lands (Temple Garden, Sunpetal Grove, an uncracked fetch).
 //   below T3 (inside tier 0, above untagged): an Oblivion Ring holding nothing of the remover's.
 //   untagged: basic lands, anything else (the generic RemovalValue decides).
-int EnchantedEveningDuel::ThreatTier(const GameState& s, int perm_index) const
+namespace
+{
+int PreQ4Tier(const GameState& s, int perm_index)
 {
     const Permanent& p = s.battlefield[static_cast<std::size_t>(perm_index)];
     const int owner = p.controller_index, remover = 1 - owner;
     const std::string n = duelprov::BaseName(p);
-    constexpr int T = kThreatTierStep;
+    constexpr int T = DecisionProvider::kThreatTierStep;
     auto owner_has = [&](const char* name)
     {
         int c = 0;
@@ -91,6 +94,142 @@ int EnchantedEveningDuel::ThreatTier(const GameState& s, int perm_index) const
     if (n == "Exploration") { return 1 * T + 5; }
     if (p.card.IsLand() && !p.card.HasSupertype(Supertype::Basic)) { return 1 * T; }
     return 0;
+}
+
+// ---- THE USER's Q4 AMENDMENTS (2026-12-22; MTG_DUEL_THREAT_E1A, DEFAULT ON) ------------------------------------------
+// Q4, verbatim: "That seems somewhat reasonable though there would be a number of games where I would target Parallax
+// Wave over Enchanted Evening. It partially depends on how big a threat Parallax Wave is to our deck and what it has
+// already exiled. Note that Opalescence is always the top target if the Combo is active and the effect can hit it. The
+// reason being that it is the only enchantment that the combo cannot protect. This applies to the Sink into Stupor case
+// as well."
+//
+// (b) THE COMBO RULE. The combo is LIVE when we control Opalescence and a Parallax Wave with a fade counter. Rules
+//     premise (cards.json oracle text; CR 607.2a / 608.2b / 400.7): Opalescence animates each OTHER non-Aura enchantment,
+//     so under it every such enchantment of ours is a creature the Wave can exile in response to an answer (the answer
+//     loses its target) and the Wave can then exile itself to return them as new objects. Opalescence itself is not a
+//     creature (one copy never animates itself), so the Wave cannot target it: it is the only enchantment the combo
+//     cannot protect. While the combo is live Opalescence is therefore the ALWAYS-FIRST target (5T, above even the lone
+//     Sterling Grove), for every answer, temporary or not; "the effect can hit it" is the consumer's legality (a
+//     creature-only answer never sees it; a Grove's shroud already makes it illegal). Edge stated, not special-cased:
+//     with TWO Opalescences each animates the other and the Wave could protect one; the USER's "always" is kept.
+// (a) THE WAVE VALUE (replaces the old 4 per counter + 10 per held card), in tier-T1 points, capped at 99:
+//       W = H + X + D
+//       H = sum over the REMOVER's cards exiled with this Wave of (10 + v(card))   -- they come back when it leaves
+//       X = sum of v(c) over the k most valuable of the remover's creatures the Wave can target now, k = the fade
+//           counters (every such creature while the combo is live: the loop refreshes the counters)
+//       D = 2 x r x cr, r = the counters left after those targets (5 while the combo is live), cr = the creature share
+//           of the remover's nonland cards still to come (its library and hand, in its own state)
+//       v(c) = 3 + min(max(mana value, power), 10), + 3 when the remover's own tier declaration puts c at T1 or above
+//     Enchanted Evening is 25 (45 with Opalescence on the battlefield), Opalescence 30 (50 paired), so the Wave
+//     outranks Enchanted Evening exactly when W exceeds those: a remover with several creatures facing a fresh Wave, or
+//     one whose cards the Wave already holds (docs/design/duel-threat-tiers-draft.md "Q4 amendments": worked cases).
+// (c) THE TEMPORARY-ANSWER AMENDMENT (proposed with E1, kept where (b) does not override it): against a bounce, a Wave
+//     or an Oblivion Ring HOLDING the remover's cards comes first (4T + 50: they come back for good, the permanent only
+//     for a recast); a lock piece is T1 only with its pair on the battlefield (Enchanted Evening unpaired: T2 + 25); an
+//     unpaired Opalescence ranks below Enchantress's Presence (T2 + 10 against Presence's T2 + 20).
+// Unchanged from the pre-Q4 tiers: the lone Grove T0, Presence, the second Grove, the mana Auras, Exploration, lands.
+int OwnerCount(const GameState& s, int owner, const char* name)
+{
+    int c = 0;
+    for (const Permanent& q : s.battlefield)
+    { if (q.controller_index == owner && duelprov::BaseName(q) == name) { ++c; } }
+    return c;
+}
+bool WaveOpalComboLive(const GameState& s, int owner)
+{
+    if (OwnerCount(s, owner, "Opalescence") == 0) { return false; }
+    for (const Permanent& q : s.battlefield)
+    {
+        if (q.controller_index == owner && duelprov::BaseName(q) == "Parallax Wave" && q.fade_counters > 0) { return true; }
+    }
+    return false;
+}
+int CardThreatValue(int mv, int power) { return 3 + std::min(std::max(mv, power), 10); }
+// The remover's cards held by our permanent `p` (Wave / O-Ring linked exile, CR 607.2a / 610.3c): count and value.
+std::pair<int, int> HeldOfRemover(const GameState& s, const Permanent& p, int remover)
+{
+    int n = 0, val = 0;
+    for (const Card& e : s.exile)
+    {
+        if (!CardIsExileUntilLeaves(e) || ExileUntilLeavesSource(e) != p.card.m_number
+            || ExileUntilLeavesOwner(e) != remover) { continue; }
+        ++n;
+        std::string nm = e.m_name.str();
+        if (nm.size() > 6 && nm.compare(nm.size() - 6, 6, " (opp)") == 0) { nm.resize(nm.size() - 6); }
+        const CardDefinition* d = CardDatabase::Instance().Lookup(nm);
+        const int mv = std::max(0, e.m_mana_cost.ManaValue());
+        const int pw = d != nullptr && d->card.m_power.has_value() ? std::max(0, *d->card.m_power) : 0;
+        val += 10 + CardThreatValue(mv, pw);
+    }
+    return { n, val };
+}
+}  // namespace
+
+int EnchantedEveningDuel::WaveThreatValue(const GameState& s, int perm_index, const ThreatCtx& ctx)
+{
+    constexpr int T = DecisionProvider::kThreatTierStep;
+    const Permanent& p = s.battlefield[static_cast<std::size_t>(perm_index)];
+    const int owner = p.controller_index, remover = 1 - owner;
+    const bool combo = WaveOpalComboLive(s, owner);
+    const int f = std::max(0, p.fade_counters);
+    std::vector<int> vals;
+    for (int i = 0; i < static_cast<int>(s.battlefield.size()); ++i)
+    {
+        const Permanent& q = s.battlefield[static_cast<std::size_t>(i)];
+        if (q.controller_index != remover || !FadeExileTargetLegal(s, q, owner)) { continue; }
+        int v = CardThreatValue(std::max(0, q.card.m_mana_cost.ManaValue()), std::max(0, q.EffectivePower()));
+        if (ctx.remover != nullptr && ctx.remover->ThreatTier(s, i, ThreatCtx{}) >= 3 * T) { v += 3; }
+        vals.push_back(v);
+    }
+    std::sort(vals.rbegin(), vals.rend());
+    const int k = combo ? static_cast<int>(vals.size()) : std::min(f, static_cast<int>(vals.size()));
+    int X = 0;
+    for (int i = 0; i < k; ++i) { X += vals[static_cast<std::size_t>(i)]; }
+    const int r = combo ? 5 : std::max(0, f - k);
+    int creatures = 0, nonland = 0;
+    auto tally = [&](const Card& c)
+    {
+        if (c.IsLand()) { return; }
+        ++nonland;
+        if (c.IsCreature()) { ++creatures; }
+    };
+    for (const Card& c : s.players[static_cast<std::size_t>(remover)].library) { tally(c); }
+    for (const Card& c : s.players[static_cast<std::size_t>(remover)].hand) { tally(c); }
+    const double cr = nonland > 0 ? static_cast<double>(creatures) / nonland : 0.0;
+    const int D = static_cast<int>(2.0 * r * cr + 0.5);
+    const int H = HeldOfRemover(s, p, remover).second;
+    return std::min(T - 1, H + X + D);
+}
+
+int EnchantedEveningDuel::ThreatTier(const GameState& s, int perm_index, const ThreatCtx& ctx) const
+{
+    if (!duelprov::ThreatE1aOn()) { return PreQ4Tier(s, perm_index); }
+    const Permanent& p = s.battlefield[static_cast<std::size_t>(perm_index)];
+    const int owner = p.controller_index, remover = 1 - owner;
+    const std::string n = duelprov::BaseName(p);
+    constexpr int T = kThreatTierStep;
+    const bool temp = ctx.temporary;
+    if (n == "Opalescence")
+    {
+        if (WaveOpalComboLive(s, owner)) { return 5 * T; }   // (b): the always-first target
+        const bool paired = OwnerCount(s, owner, "Enchanted Evening") > 0 || OwnerCount(s, owner, "Parallax Wave") > 0;
+        if (temp && !paired) { return 2 * T + 10; }          // (c): below Enchantress's Presence
+        return 3 * T + 30 + (paired ? 20 : 0);
+    }
+    if (n == "Enchanted Evening")
+    {
+        const bool paired = OwnerCount(s, owner, "Opalescence") > 0;
+        if (temp && !paired) { return 2 * T + 25; }          // (c): unpaired, below T1
+        return 3 * T + 25 + (paired ? 20 : 0);
+    }
+    if (n == "Parallax Wave" || n == "Oblivion Ring")
+    {
+        const auto [held_n, held_val] = HeldOfRemover(s, p, remover);
+        if (temp && held_n > 0) { return 4 * T + 50 + std::min(49, held_val / 2); }   // (c): first against a bounce
+        if (n == "Parallax Wave") { return 3 * T + WaveThreatValue(s, perm_index, ctx); }   // (a)
+        return held_n > 0 ? 3 * T + std::min(T - 1, held_val) : 50;
+    }
+    return PreQ4Tier(s, perm_index);   // the rest is unchanged
 }
 
 void EnchantedEveningDuel::DestroyUpToArtEnchTargetOptions(const GameState& s, int controller,

@@ -36,12 +36,35 @@ inline std::string BaseName(const Permanent& p)
     if (n.size() > 6 && n.compare(n.size() - 6, 6, " (opp)") == 0) { n.resize(n.size() - 6); }
     return n;
 }
-// The duel threat-tier levers (docs/design/duel-threat-tiers-draft.md; ai/HeuristicArm.h, per job). All default OFF:
-// the E1 ORDER and the Merfolk rules are measured before the USER rules on them (Q3; "approve deck by deck").
+// The duel threat-tier levers (docs/design/duel-threat-tiers-draft.md; ai/HeuristicArm.h, per job). The Merfolk rules
+// MER2 / MER3 are measured before the USER rules on them (Q3; "approve deck by deck") and default OFF. E1 and MER4 were
+// ADOPTED by the USER on 2026-12-22 (duel-open-questions-2026-12-22.md "Answered" Q4 / Q5) and default ON:
+//   Q4: "That seems somewhat reasonable though there would be a number of games where I would target Parallax Wave over
+//   Enchanted Evening. It partially depends on how big a threat Parallax Wave is to our deck and what it has already
+//   exiled. Note that Opalescence is always the top target if the Combo is active and the effect can hit it. The reason
+//   being that it is the only enchantment that the combo cannot protect. This applies to the Sink into Stupor case as
+//   well."
+//   Q5: "That sounds good to me. Beyond that, you should aim to mess up their colours. Taking away a single source for
+//   example or removing an extra colour they need for a key spell. Colour needs is another thing that should be a
+//   defined rule visible to the opponent."
+// E1 is an ORDER (nothing removed), so its adoption needs no line-removal evidence.
 inline bool ThreatOrderOn()
 {
-    static const bool s_env = EnvOn("MTG_DUEL_THREAT_ORDER");
+    static const bool s_env = EnvOn("MTG_DUEL_THREAT_ORDER", true);   // DEFAULT ON (USER Q4); =0 disables
     return heurarm::Flag(heurarm::DUEL_THREAT_ORDER, s_env);
+}
+// The Q4 amendments (HeuristicArm DUEL_THREAT_E1A). DEFAULT ON with E1; =0 is the pre-amendment E1 (the A/B control).
+inline bool ThreatE1aOn()
+{
+    static const bool s_env = EnvOn("MTG_DUEL_THREAT_E1A", true);
+    return heurarm::Flag(heurarm::DUEL_THREAT_E1A, s_env);
+}
+// The Q5 extension: land-hate ordered by the victim's public colour NEED (HeuristicArm DUEL_LANDHATE_NEED). DEFAULT OFF
+// until measured (then part of MER4's adoption, the USER's call).
+inline bool LandHateNeedOn()
+{
+    static const bool s_env = EnvOn("MTG_DUEL_LANDHATE_NEED");
+    return heurarm::Flag(heurarm::DUEL_LANDHATE_NEED, s_env);
 }
 inline bool Mer2On()
 {
@@ -55,7 +78,7 @@ inline bool Mer3On()
 }
 inline bool Mer4On()
 {
-    static const bool s_env = EnvOn("MTG_DUEL_MER4");
+    static const bool s_env = EnvOn("MTG_DUEL_MER4", true);   // DEFAULT ON (USER Q5 2026-12-22); =0 disables
     return heurarm::Flag(heurarm::DUEL_MER4, s_env);
 }
 // Fire census (MTG_DUEL_THREAT_CENSUS=1): a hook call whose ORDER or option SET the threat rules changed (search nodes
@@ -250,27 +273,69 @@ public:
         OrderByThreat(s, controller, out, "wave", /*generic_when_off=*/false);
         return out;
     }
-    void ThreatOrderTargets(const GameState& s, int controller, std::vector<int>& idx) const override
-    { OrderByThreat(s, controller, idx, "targets", /*generic_when_off=*/false); }
+    // Sink into Stupor's searched targets (TurnSolver's bounce post-pass): `temporary` = a bounce (ThreatCtx).
+    void ThreatOrderTargets(const GameState& s, int controller, std::vector<int>& idx, bool temporary) const override
+    { OrderByThreat(s, controller, idx, temporary ? "bounce" : "targets", /*generic_when_off=*/false, temporary); }
 
-    // The opponent's declared tier of `q` (battlefield index), 0 when the lever is off or it declares none.
-    int OppThreatTier(const GameState& s, int perm_index) const
+    // The opponent's declared tier of `q` (battlefield index), 0 when the lever is off or it declares none. The read
+    // context names the answer kind and US (the remover): the owner's declaration may weigh what its permanent threatens
+    // of ours (the Parallax Wave value, USER Q4).
+    int OppThreatTier(const GameState& s, int perm_index, bool temporary = false) const
     {
         if (!duelprov::ThreatOrderOn() || m_opp.threat_owner == nullptr) { return 0; }
-        return m_opp.threat_owner->ThreatTier(s, perm_index);
+        ThreatCtx ctx;
+        ctx.temporary = temporary;
+        ctx.remover = this;
+        return m_opp.threat_owner->ThreatTier(s, perm_index, ctx);
     }
     // The removal key: the declared tier above the generic RemovalValue (which stays the tie-break). With no
     // declaration (or the lever off) the key IS RemovalValue: today's order.
-    long long ThreatKey(const GameState& s, int perm_index) const
+    // LAND-HATE NEED (USER Q5; MTG_DUEL_LANDHATE_NEED, default OFF): an OPPOSING LAND's key is T3 with, inside it, how
+    // much its loss cuts the owner's colour NEED as we see it (LandNeedLosses), above RemovalValue. So among lands the
+    // removal takes the one whose loss most damages the owner's colours; lands against nonlands keep the declared
+    // tiers. `losses`: the owner's per-land losses when the caller computed them once (else computed here).
+    long long ThreatKey(const GameState& s, int perm_index, bool temporary = false,
+                        const std::vector<duelprov::LandLoss>* losses = nullptr) const
     {
         const Permanent& q = s.battlefield[static_cast<std::size_t>(perm_index)];
-        return (static_cast<long long>(OppThreatTier(s, perm_index)) << 42) + RemovalValue(q);
+        if (duelprov::LandHateNeedOn() && q.card.IsLand() && !q.card.IsCreature())
+        {
+            std::vector<duelprov::LandLoss> own;
+            if (losses == nullptr)
+            {
+                own = LandNeedLosses(s, q.controller_index, duelprov::LandHate::Remove);
+                losses = &own;
+            }
+            return (static_cast<long long>(DecisionProvider::kThreatTierStep) << 42)
+                 + (LandNeedKey(*losses, q.card.m_number) << 16) + RemovalValue(q);
+        }
+        return (static_cast<long long>(OppThreatTier(s, perm_index, temporary)) << 42) + RemovalValue(q);
+    }
+    // The colour NEED of the OWNER (`victim`) of the lands as WE see it: the NEED agent's side-agnostic
+    // duelprov::ColourNeedView (ColourNeed.h, design 2c), viewer = us, so public information only (the victim's board,
+    // graveyard, publicly known hand cards, hand size, and its printed decklist -- our profile of it -- as the prior);
+    // the victim's own duel class weighs its demand (NeedHooks, "a defined rule visible to the opponent"). One entry per
+    // land the victim controls: the weighted demand that land's loss / islandizing strands.
+    std::vector<duelprov::LandLoss> LandNeedLosses(const GameState& s, int victim, duelprov::LandHate kind) const
+    {
+        const auto* hooks = dynamic_cast<const duelprov::NeedHooks*>(m_opp.threat_owner);
+        return duelprov::ColourNeedView(s, victim, 1 - victim, &m_opp.decklist, hooks, kind).lands;
+    }
+    // A land's loss as a non-negative integer key (x1000, offset so a loss that HELPS the victim -- an islandize adding
+    // the {U} a hybrid pip wants -- orders below one that costs nothing). An unlisted land keys as a zero loss.
+    static long long LandNeedKey(const std::vector<duelprov::LandLoss>& losses, int number)
+    {
+        double d = 0.0;
+        for (const duelprov::LandLoss& l : losses) { if (l.number == number) { d = l.loss; break; } }
+        const long long k = static_cast<long long>(d * 1000.0 + (d >= 0 ? 0.5 : -0.5)) + (1LL << 20);
+        return std::clamp<long long>(k, 0, (1LL << 25) - 1);
     }
     // Stable sort of battlefield indices: opposing permanents first, by ThreatKey (own ones keep their order after).
     // Lever off (or no declaration): `generic_when_off` -> today's RemovalValue order (the OpponentTargetOrder site),
-    // else no reorder at all (the sites that never ordered before keep their engine order exactly).
+    // else no reorder at all (the sites that never ordered before keep their engine order exactly). The keys are
+    // computed once per index (a key may evaluate the land NEED), never inside the comparator.
     void OrderByThreat(const GameState& s, int controller, std::vector<int>& idx, const char* site,
-                       bool generic_when_off) const
+                       bool generic_when_off, bool temporary = false) const
     {
         if (!duelprov::ThreatOrderOn() || m_opp.threat_owner == nullptr)
         {
@@ -279,17 +344,71 @@ public:
         }
         std::vector<int> generic = idx;   // the order the lever-off hook returns (the census's reference)
         if (generic_when_off) { OrderByRemovalValue(s, controller, generic); }
-        std::stable_sort(idx.begin(), idx.end(), [&](int a, int b)
+        std::vector<std::pair<int, long long>> keyed;   // (index, key); own permanents carry no key
+        keyed.reserve(idx.size());
+        std::vector<duelprov::LandLoss> losses;         // the victim's land losses, computed once (NEED lever)
+        bool have_losses = false;
+        for (int i : idx)
         {
-            const Permanent& pa = s.battlefield[static_cast<std::size_t>(a)];
-            const Permanent& pb = s.battlefield[static_cast<std::size_t>(b)];
-            const bool oa = pa.controller_index != controller, ob = pb.controller_index != controller;
+            const Permanent& q = s.battlefield[static_cast<std::size_t>(i)];
+            const bool opp = q.controller_index != controller;
+            if (opp && !have_losses && duelprov::LandHateNeedOn() && q.card.IsLand())
+            {
+                losses = LandNeedLosses(s, q.controller_index, duelprov::LandHate::Remove);
+                have_losses = true;
+            }
+            keyed.emplace_back(i, opp ? ThreatKey(s, i, temporary, have_losses ? &losses : nullptr) : 0);
+        }
+        std::stable_sort(keyed.begin(), keyed.end(), [&](const auto& a, const auto& b)
+        {
+            const bool oa = s.battlefield[static_cast<std::size_t>(a.first)].controller_index != controller;
+            const bool ob = s.battlefield[static_cast<std::size_t>(b.first)].controller_index != controller;
             if (oa != ob) { return oa; }
             if (!oa) { return false; }
-            return ThreatKey(s, a) > ThreatKey(s, b);
+            return a.second > b.second;
         });
+        for (std::size_t k = 0; k < keyed.size(); ++k) { idx[k] = keyed[k].first; }
         if (idx != generic) { duelprov::ThreatCensus("E1", site); }
     }
+    // E1 consumer added with the Q4 amendments (Q4 (b): "every removal / bounce / exile effect"): Ulamog's cast triggers
+    // (exile two / destroy one, Unpredictable Cyclone). The base order puts the opponent's permanents first, smallest
+    // power first, which put an Utopia Sprawl before Opalescence; the opposing class representatives now come in the
+    // owner's declared order. ORDER only (the engine's options are the multisets of classes in this order, searched as
+    // Plan::cast_trigger_target_choice); own permanents keep the base's order after them. Off (E1 or E1A): the base.
+    void CastTriggerTargetOrder(const GameState& s, int controller, bool destroy,
+                                std::vector<int>& class_reps) const override
+    {
+        Base::CastTriggerTargetOrder(s, controller, destroy, class_reps);
+        if (class_reps.size() < 2 || !duelprov::ThreatE1aOn()) { return; }
+        OrderByThreat(s, controller, class_reps, "ulamog", /*generic_when_off=*/false);
+    }
+    // LAND-HATE NEED for an islandize effect we control (Spreading Seas' host, kicked Tide Shaper): the opposing lands in
+    // the order of how much islandizing each cuts the owner's public colour NEED, ties by `tiebreak` (larger first; MER4
+    // for Merfolk), then the incoming order. ORDER only; every host stays a searched variant. Lever off: no reorder.
+    template <class Tiebreak>
+    void LandHateNeedOrder(const GameState& s, int controller, std::vector<int>& land_numbers, Tiebreak tiebreak) const
+    {
+        if (!duelprov::LandHateNeedOn() || land_numbers.size() < 2) { return; }
+        std::vector<std::pair<int, std::pair<long long, int>>> keyed;
+        keyed.reserve(land_numbers.size());
+        const std::vector<duelprov::LandLoss> losses = LandNeedLosses(s, 1 - controller, duelprov::LandHate::Islandize);
+        for (int num : land_numbers)
+        {
+            int li = -1;
+            for (int i = 0; i < static_cast<int>(s.battlefield.size()); ++i)
+            { if (num != 0 && s.battlefield[static_cast<std::size_t>(i)].card.m_number == num) { li = i; break; } }
+            long long need = -1;   // own lands, the "no land" entry and anything unread: after every opposing land
+            if (li >= 0 && s.battlefield[static_cast<std::size_t>(li)].controller_index != controller)
+            { need = LandNeedKey(losses, num); }
+            keyed.emplace_back(num, std::make_pair(need, need >= 0 ? tiebreak(num) : 0));
+        }
+        const std::vector<int> before = land_numbers;
+        std::stable_sort(keyed.begin(), keyed.end(), [](const auto& a, const auto& b) { return a.second > b.second; });
+        for (std::size_t k = 0; k < keyed.size(); ++k) { land_numbers[k] = keyed[k].first; }
+        if (land_numbers != before) { duelprov::ThreatCensus("NEED", "islandize"); }
+    }
+    void IslandizeHostOrder(const GameState& s, int controller, std::vector<int>& land_numbers) const override
+    { LandHateNeedOrder(s, controller, land_numbers, [](int) { return 0; }); }
     // The index INTO `legal` of the opposing permanent first in the threat order (MER3 `restrict`: only the owner's
     // answer-first class while one is on the battlefield), or -1 when none is opposing.
     int BestOpposingThreat(const GameState& s, int controller, const std::vector<int>& legal, bool restrict) const
@@ -434,7 +553,45 @@ public:
     // it on the other side's turn; Enchanted Evening's class overrides both with its own menu (WP10b).
     unsigned DuelResponseWindows(const GameState& own) const override { return opresp::Windows(own); }
     void DuelResponseMenu(const duelresp::MenuCtx& c, std::vector<duelresp::Option>& out) const override
-    { opresp::Menu(c, out); }
+    {
+        opresp::Menu(c, out);
+        OrderBounceOptions(c, out);
+    }
+    // E1 consumer added with the Q4 amendments: our Sink into Stupor in the other side's turn (the end-step / after-
+    // attackers window, OpponentResponses.cpp OwnActionOptions (c)) lists its targets in the owner's declared order for
+    // a TEMPORARY answer ("This applies to the Sink into Stupor case as well."). The options that name a target
+    // (Option::order_target, a card number in the active side's state, where we are player 1) are reordered among the
+    // slots they occupy; every other option keeps its place. ORDER only: pass and every option stay searched.
+    void OrderBounceOptions(const duelresp::MenuCtx& c, std::vector<duelresp::Option>& out) const
+    {
+        if (c.active == nullptr || out.size() < 2 || !duelprov::ThreatE1aOn() || !duelprov::ThreatOrderOn()
+            || m_opp.threat_owner == nullptr) { return; }
+        const GameState& X = *c.active;
+        std::vector<std::size_t> slots;
+        std::vector<std::pair<long long, std::size_t>> keyed;
+        for (std::size_t i = 0; i < out.size(); ++i)
+        {
+            if (out[i].order_target == 0 || !out[i].order_temporary) { continue; }
+            int bi = -1;
+            for (int k = 0; k < static_cast<int>(X.battlefield.size()); ++k)
+            { if (X.battlefield[static_cast<std::size_t>(k)].card.m_number == out[i].order_target) { bi = k; break; } }
+            if (bi < 0 || X.battlefield[static_cast<std::size_t>(bi)].controller_index == 1) { continue; }
+            slots.push_back(i);
+            keyed.emplace_back(ThreatKey(X, bi, /*temporary=*/true), i);
+        }
+        if (slots.size() < 2) { return; }
+        std::stable_sort(keyed.begin(), keyed.end(), [](const auto& a, const auto& b) { return a.first > b.first; });
+        std::vector<duelresp::Option> moved;
+        moved.reserve(slots.size());
+        for (const auto& kv : keyed) { moved.push_back(out[kv.second]); }
+        bool changed = false;
+        for (std::size_t k = 0; k < slots.size(); ++k)
+        {
+            changed = changed || keyed[k].second != slots[k];
+            out[slots[k]] = std::move(moved[k]);
+        }
+        if (changed) { duelprov::ThreatCensus("E1", "sink-menu"); }
+    }
     // WP10d: as the ACTIVE side, the counters to the other side's spell (Remand / Counterspell / Hexcatcher ... vs a
     // Force of Vigor cast on our turn). Card-driven; empty for a deck holding none.
     void DuelCounterMenu(const duelresp::CounterCtx& c, std::vector<duelresp::Option>& out) const override

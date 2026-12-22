@@ -1538,6 +1538,8 @@ void OwnActionOptions(const duelresp::MenuCtx& c, const std::vector<int>& unusab
                     o.label = h.m_name.str() + " -> " + p.card.m_name.str();
                     o.spell_def = d;
                     o.spell_number = hn;
+                    o.order_target = t;          // the responder's threat ORDER (DuelBase::OrderBounceOptions)
+                    o.order_temporary = true;    // a bounce: the permanent comes back
                     o.pay = [hn, cost, unusable, dd](GameState& g)
                     {
                         std::vector<Card> gy;

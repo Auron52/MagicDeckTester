@@ -90,7 +90,7 @@ bool PlayerControlsIsland(const GameState& s, int player)
 //   T2  Aether Vial; the Island-maker otherwise (+20: a Force of Vigor target that switches islandwalk off); the bodies
 //       (Silvergill Adept, Kumena's Speaker, Tide Shaper, Cosi's Trickster, any other Merfolk creature), + mana value.
 //   T3  lands.
-int MerfolkDuel::ThreatTier(const GameState& s, int perm_index) const
+int MerfolkDuel::ThreatTier(const GameState& s, int perm_index, const ThreatCtx& /*ctx*/) const
 {
     const Permanent& p = s.battlefield[static_cast<std::size_t>(perm_index)];
     const int owner = p.controller_index, remover = 1 - owner;
@@ -148,30 +148,41 @@ bool MerfolkDuel::ThreatAnswerFirst(const GameState& s, int perm_index) const
 // falls off (DuelChannel MsgKind::Island, SweepOrphanedAuras; CR 303.4d / 704.5m). ORDER only: an OPPOSING land
 // enchanted by Utopia Sprawl first, then an opposing nonbasic land that makes {W} (Enchanted Evening's Temple Garden /
 // Sunpetal Grove), then the rest in the engine's order. Every target stays offered.
+int MerfolkDuel::Mer4Rank(const GameState& s, int controller, int num) const
+{
+    int li = -1;
+    for (int i = 0; i < static_cast<int>(s.battlefield.size()); ++i)
+    { if (s.battlefield[static_cast<std::size_t>(i)].card.m_number == num) { li = i; break; } }
+    if (li < 0) { return 0; }
+    const Permanent& land = s.battlefield[static_cast<std::size_t>(li)];
+    if (land.controller_index == controller || !land.card.IsLand()) { return 0; }
+    for (const Permanent& a : s.battlefield)
+    {
+        if (a.aura_attached_to == num && duelprov::BaseName(a) == "Utopia Sprawl") { return 2; }
+    }
+    if (!land.card.HasSupertype(Supertype::Basic))
+    {
+        const CardDefinition* d = CardDatabase::Instance().Lookup(duelprov::BaseName(land));
+        if (d != nullptr && std::find(d->params.produces.begin(), d->params.produces.end(), Color::White)
+                                != d->params.produces.end()) { return 1; }
+    }
+    return 0;
+}
+
 void MerfolkDuel::IslandizeHostOrder(const GameState& s, int controller, std::vector<int>& land_numbers) const
 {
-    if (!duelprov::Mer4On() || land_numbers.size() < 2) { return; }
-    auto rank = [&](int num)
+    if (land_numbers.size() < 2) { return; }
+    const bool mer4 = duelprov::Mer4On();
+    if (duelprov::LandHateNeedOn())
     {
-        int li = -1;
-        for (int i = 0; i < static_cast<int>(s.battlefield.size()); ++i)
-        { if (s.battlefield[static_cast<std::size_t>(i)].card.m_number == num) { li = i; break; } }
-        if (li < 0) { return 0; }
-        const Permanent& land = s.battlefield[static_cast<std::size_t>(li)];
-        if (land.controller_index == controller || !land.card.IsLand()) { return 0; }
-        for (const Permanent& a : s.battlefield)
-        {
-            if (a.aura_attached_to == num && duelprov::BaseName(a) == "Utopia Sprawl") { return 2; }
-        }
-        if (!land.card.HasSupertype(Supertype::Basic))
-        {
-            const CardDefinition* d = CardDatabase::Instance().LookupCached(land.card);
-            if (d != nullptr && std::find(d->params.produces.begin(), d->params.produces.end(), Color::White)
-                                    != d->params.produces.end()) { return 1; }
-        }
-        return 0;
-    };
+        // USER Q5: the land whose loss most damages the victim's colours first; MER4's rule breaks ties (the fallback).
+        LandHateNeedOrder(s, controller, land_numbers,
+                          [&](int num) { return mer4 ? Mer4Rank(s, controller, num) : 0; });
+        return;
+    }
+    if (!mer4) { return; }
     const std::vector<int> before = land_numbers;
-    std::stable_sort(land_numbers.begin(), land_numbers.end(), [&](int a, int b) { return rank(a) > rank(b); });
+    std::stable_sort(land_numbers.begin(), land_numbers.end(),
+                     [&](int a, int b) { return Mer4Rank(s, controller, a) > Mer4Rank(s, controller, b); });
     if (land_numbers != before) { duelprov::ThreatCensus("MER4", "islandize"); }
 }

@@ -49066,7 +49066,8 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             // class member). Before 2026-12-20 every target was emitted but the signatures had no key for it, so
             // the dedup kept the FIRST emitted and the search never compared targets (a greedy pick: duel deal 077).
             // The opposing targets are first put in the provider's threat ORDER (E1, duel-threat-tiers-draft.md: the owner's
-            // declared tiers; base / lever off: battlefield order, unchanged); the fold keeps first-member order.
+            // declared tiers read as a TEMPORARY answer -- the bounced permanent comes back; base / lever off:
+            // battlefield order, unchanged); the fold keeps first-member order.
             std::vector<int> bounce_idx;
             for (int bi = 0; bi < static_cast<int>(state.battlefield.size()); ++bi)
             {
@@ -49077,7 +49078,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                 bounce_idx.push_back(bi);
             }
             if (bounce_idx.size() > 1)
-            { ResolveProvider(state).ThreatOrderTargets(state, state.active_player_index, bounce_idx); }
+            { ResolveProvider(state).ThreatOrderTargets(state, state.active_player_index, bounce_idx, /*temporary=*/true); }
             const int bounce_rank = HandFamilyRank(ap, i, [](const CardDefinition& kd)
                                                    { return kd.params.bounce_opponent_nonland_permanent; });
             for (int tnum : FoldedTargetNumbers(state, bounce_idx, bounce_rank))
