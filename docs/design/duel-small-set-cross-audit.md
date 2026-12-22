@@ -153,9 +153,12 @@ is `Searing Blaze>@burn/-1/25/0 + Chain Lightning>@burn/0/-2/-1` with no EE
 creature on the board. After Burn plays a Mountain, landfall Blaze targets its
 own Monastery Swiftspear #25 and itself: Burn's life falls 17→14 and #25 dies
 from three damage, while EE stays at six. Chain Lightning then takes EE to
-three, and the other two Swiftspears attack for six to win that turn. The
-`FindSurvivingOwnCreature` comment promises a self-target that survives the
-burn, but this realized line does not. It still wins, so this is a target
-selection/rollout consistency audit item rather than evidence that this game's
-winner is wrong. Reproduce it on the integrated candidate and check whether
-the search's landfall and prowess state agree with committed resolution.
+three, and the other two Swiftspears attack for six to win that turn. Source
+review resolves the apparent survival-policy conflict: with fixed-burn target
+search enabled, `FixedBurnCandidates` enumerates every legal player/creature
+pair, including an own-creature pair; `PrepareFixedBurnPin` validates the
+chosen target at cast time. `FindSurvivingOwnCreature` is the fallback for a
+cast without a searched burn pin. The searched line may sacrifice one creature
+when the other two still win, and the trace shows no rollout/executor mismatch
+for this game. A focused integrated replay remains useful for the new off-turn
+Blaze work, but this self-target line is not a stage-2 blocker.

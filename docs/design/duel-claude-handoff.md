@@ -1581,6 +1581,14 @@ promise; the remaining Swiftspears still win that turn. This is a focused
 rollout/target-selection audit item, not a demonstrated wrong winner. Recheck
 it on the integrated candidate. The reverse seat has not finished.
 
+Source review after that checkpoint resolves the apparent picker conflict:
+`FixedBurnCandidates` deliberately searches every legal Searing Blaze
+player/creature pair, including an own-creature pair, and the cast-time pin
+checker preserves that choice. `FindSurvivingOwnCreature` applies only to the
+fallback without a searched fixed-burn pin. Sacrificing #25 is a legal searched
+line that still wins in round 4; this particular trace does not establish an
+executor/rollout mismatch or a stage-2 gap.
+
 At 16:32 UTC, the census had 159/280 duel traces and no `unsupported:`, abort,
 or assertion in `batch.err`; `batch.DONE` was absent. Windows run 51089077235
 for the Vial repair had completed Release build and entered full units. The
