@@ -29,6 +29,24 @@ land drop is spent do all hand slots open for cantrips/Bolt. The rule must work
 for Brainstorm and smaller retained hands, keeping very few lands/extra threats.
 
 
+## Parallel bounded response review and profile helper — 2026-12-22 16:09 UTC
+
+ROOT retains sole source/test/build/run ownership. Fresh bounded reviewer
+cantrips_response_prune_review owns ONLY PRIMARY
+docs/design/cantrips-response-prune-review-20261222-codex.md (no source/test,
+build/sim/commit/viewer); ROOT is its same-type backup. Goal/timer/access ACK
+required. It assesses a provider-only, potentially lossy defer-response rule for
+own cantrip stacks, with deck-out/Brainstorm/reorder/Ring/upkeep counterexamples;
+no implementation or dominance/adoption claim. Existing source remains frozen.
+
+OUTC/finish-baseline-score.py is prepared, NOT executed: waits for normal
+baseline analyzer and wrapper0, verifies runtime pins and1000 progress, preserves
+original analysis JSON/C++ profile, then uses official UpdateDeckProfile to merge
+card_scores/threshold into a unique scratch baseline-profile directory. Output
+receipt must remain BASELINE_PROFILE_STAGE_ONLY (cost/discard/final profile,
+suite and Stage5 still owed). Do not restart the fixed1000 scorer to import it.
+No new big run/PGO was launched; current build/queued verification waiters stay.
+
 ## Prepared next stages and static followup — 2026-12-22 16:05 UTC
 
 Current build154459/verification154810 remain frozen at sourcef733de28/test8c3935aa;
