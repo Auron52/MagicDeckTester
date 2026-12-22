@@ -242,10 +242,12 @@ until the USER answers; nothing waits on these. Data sources are named per item.
   than the turn's other spells; (iii) **counterspell decks are the exception to (ii)**: a deck that holds up counter
   mana keeps its INSTANT draw effects until it sees whether it must counter, and draws at the opponent's end step if
   not, even with no counterspell in hand (the opponent does not know whether it has one). Which decks count as
-  counterspell decks is a per-deck property (in the small set, Unpredictable Cyclone with Remand is the candidate; to be
-  confirmed with the USER when its provider is built). Note: the opponent model does not yet price a bluff (it may see
-  or sample our hand), so the bluff part shows no measurable value today; it is played as a rule, and the gap is
-  recorded rather than used as a reason to drop it.
+  counterspell decks is a per-deck property. Third follow-up, USER 2026-12-22, verbatim: *"Our opponent model does
+  experience the effect of a bluff, though, since some of the futures will have disruptive cards in hand. I guess we
+  are lacking a serious counterspell deck, though."* -> (a) correction: the bluff IS priced -- the opponent's sampled
+  futures redraw our hidden hand, so some of them hold a counter and the opponent plays around it; (b) no deck in the
+  small set is a counterspell deck (Unpredictable Cyclone's single Remand does not make it one), so the hold-draws
+  rule is recorded for a later counterspell deck and Cyclone keeps cantrips first.
 
 ## E. Evaluating changes in 1v1 (proposal, answering Q1's concern)
 
