@@ -46870,6 +46870,19 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             if (TutorAxisResolveMode() && !HumanPlayActive() && TutorAxisEnabled()
                 && def.params.look_top_put_creature_count <= 0)   // Turntimber: named variants (below)
             {
+                // Resolve-mode tutors normally bind no creature name until their
+                // indexed choice resolves. Terastodon's ETB has a second, separate
+                // target-set decision that must be searched before that point.
+                // Keep the ordinary unnamed action for every tutor candidate and
+                // add one named Terastodon companion when it is a legal candidate.
+                bool tera_put = false;
+                if (def.params.tutor_to_battlefield_single
+                    && ResolveProvider(state).SearchesOpposingEtbTargets())
+                {
+                    const auto cands = RankedTutorCandidates(
+                        ResolveProvider(state), state, state.active_player_index, def.params);
+                    tera_put = std::find(cands.begin(), cands.end(), "Terastodon") != cands.end();
+                }
                 for (int victim : sac_victims)
                 {
                     Action a;
@@ -46882,6 +46895,11 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                     a.card_mv        = def.card.m_mana_cost.ManaValue();
                     a.sacrifice_land = def.params.sacrifice_land;   // Crop Rotation's additional cost
                     a.soulfire_own_targets = victim;                // Natural Order sac victim (0 = none)
+                    if (tera_put)
+                    {
+                        actions.push_back(a);
+                        a.tutor_target = "Terastodon";
+                    }
                     actions.push_back(std::move(a));
                 }
                 continue;
