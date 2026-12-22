@@ -886,3 +886,21 @@ Cron b2f6c654 (2-hourly :17, session-only) active. Session close: check_referenc
   midburn/midburn-handoff.md`; waiter on midburn/chain1/DONE|gate1 FAIL), horizon (`wip/duel-horizon` ab6682fad,
   `logs/duel/horizon/horizon-handoff.md`; waiter on horizon/cost.DONE|CHAIN.STOPPED; CI 50973055121 watched).
 * Live agents: cast-order #5 (~224K), life-danger (wip/duel-lifedanger, NEED API 290a15f20), threat (wip/duel-threat).
+
+### Checkpoint #12 update (2026-12-22 06:50 UTC, 2-hourly check)
+
+* USER (verbatim, recorded in duel-horizon-and-win-probability.md section 0): *"5-6 turns ahead for ourselves is pretty
+  reasonable, but forecasting the opponent 3 turns is almost certainly an issue."* / *"5-6 turns everywhere might be good
+  enough along with a good evaluator at the leaves."* -> horizon agent #2 added Part 2 arms Fd (loser's develop_turns =
+  own depth) and Fdb (both sides); 416 jobs; plus forecast-cost probe fcost (horizon/fcost.DONE|fcost.SKIPPED).
+  Handoff: wip/duel-horizon logs/duel/horizon/horizon-handoff.md (cdf766d25, f1d1fde7a). Parent waiter bcta692ur on
+  fcost.DONE|SKIPPED|CHAIN.STOPPED -> launch horizon agent #3.
+* CI: horizon run 50973055121 red (b_flags dup from the int base) -> ff61f5447 cherry-pick -> run 50975621309 GREEN.
+* ab3 DONE 06:06: Deluge levers -> USER Q13 (open-questions doc, 9391fd2f4); NC redraw fix 0 flips / 200.
+* Box: WP-L smoke rc=0 06:38; WP-L A/B (300 jobs, 24 threads, mtg.wpl) running since 06:38 under both locks.
+  Then int smoke (needs int ALL.DONE; int build attempt 3 at 334/516) -> census -> WP-A A/B -> Terastodon -> horizon Part 2.
+* Lane (4 slots, 2 x 2-slot builds at a time, ~2.5 h each under load): running Terastodon r6 build (376/519) and int
+  build 3; queued burn chain6, wpa check2, castorder q1, midburn syntax, DPE build0, life-danger build1, horizon build
+  (1397734, chain's), threat build (1407534). Parent waiter bmpvr3f72 on threat/build.DONE -> fresh threat agent from
+  logs/duel/threat/threat-handoff.md (65dc771e1 on wip/duel-threat, uncompiled).
+* Live agents: horizon #2 (~150K, stopped at handoff), life-danger (~202K), WP-A A/B (~205K), cast-order #5 (~224K).
