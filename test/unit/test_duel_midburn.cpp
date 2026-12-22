@@ -13,7 +13,6 @@
 #include "ai/TurnSolver.h"
 #include "ai/DecisionProviders.h"
 #include "cards/CardDatabase.h"
-#include "core/DamageReflection.h"
 #include "core/GameState.h"
 #include "core/HeuristicDefaults.h"
 #include "core/SpellEffects.h"
