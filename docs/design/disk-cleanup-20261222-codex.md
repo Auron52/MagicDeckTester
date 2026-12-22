@@ -55,7 +55,7 @@ Next: inspect largest files and stale audit; remove only concretely verified
 rebuildable intermediates; verify bytes reclaimed and C: free space. Then update
 the no-trade/Cantrips continuation with the restart and exact resume actions.
 
-At 10:47 UTC both lossless heap archives completed rc0; GNU tar compared every
+By 10:45 UTC both lossless heap archives completed rc0; GNU tar compared every
 original's contents and metadata before original removal. Total exact net
 reclaimed so far: **167,416,033,280 bytes = 155.918 GiB**, including cache,
 compiler intermediates, and heap compression. Container usage now325 GB versus
@@ -71,7 +71,8 @@ Archive receipts (retain these archives):
 
 Primary host inventory completed: `logs/`44 GB, `test/logs/`26 MB, `.git/`3.9 GB.
 These have not been deleted. Worktree removal wrapper PID20203/session10952
-is active, waiting for its selected-reference check. Observer47 polls30s;
+is active. Its selected-reference check passed35/35; first removal (`ab-order`)
+was confirmed10:47UTC. Observer47 polls30s;
 existing two-hour timer24 and ROOT/standby25-minute timers cover it.
 
 Recurring growth findings: old profiling scripts enabled jemalloc
