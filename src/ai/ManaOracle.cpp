@@ -3556,11 +3556,14 @@ static thread_local bool t_refine_capped    = false;   // the last RefinePayment
 // Not proven: `net` is measured on the masked board, and a candidate's real yield could exceed it (45% of those
 // refines had ceiling < E, i.e. the engine made more than the table credits). _DIAG=1 runs every refine anyway and
 // counts the eligible ones that found a payment (any nonzero count refutes the lever on that deck).
-// Equality has a second, independent proof hole: Brushland + Wild Growth paying {1}{G} can switch {G} to
-// painless {C}, save one life and keep exactly the same taps/output. No face GAINS life, yet the payment improves.
-// See test_mana_oracle.cpp's no-trade painless-face test; do not default this condition ON as an exact bound.
+// Equality originally missed saved activation costs: Brushland / Aether Hub + Wild Growth paying {1}{G} can
+// switch {G} to free {C}, preserving life / energy with identical taps/output. No face GAINS either resource.
+// Retain full refinement whenever the engine's payment reduced life or energy. This repairs those counterexamples
+// (including a subsequent blue payment possible only with the saved energy), not the independent ceiling proof.
+// The experimental bound remains DEFAULT OFF pending validation and the USER's decision.
 static thread_local bool t_ntb_eligible = false;
 static std::atomic<long long> g_ntb_eligible{0}, g_ntb_found{0};
+static std::atomic<long long> g_ntb_resource_veto{0};
 static bool NotradeBoundOn()
 {
     static const bool on = EnvOn("MTG_PAY_REFINE_NOTRADE_BOUND"); // DEFAULT OFF; experimental
@@ -3579,6 +3582,8 @@ struct NotradeBoundReport
         if (!s_on) { return; }
         std::fprintf(stderr, "=== PAY REFINE (no-trade bound): eligible=%lld found_among_eligible=%lld ===\n",
                      g_ntb_eligible.load(), g_ntb_found.load());
+        std::fprintf(stderr, "=== PAY REFINE (no-trade resource guard): vetoed=%lld ===\n",
+                     g_ntb_resource_veto.load());
     }
 } g_ntb_report;
 static std::atomic<long long> g_rbound_cmp{0}, g_rbound_bad{0}, g_rbound_bad_capped{0}, g_rbound_capped{0};
@@ -3656,9 +3661,17 @@ static bool RefinePaymentImpl(const GameState& pre, const GameState& post, const
             for (const SrcClass& sc : srcs) { for (const Face& fx : sc.faces) { gains = gains || fx.gains; } }
             if (!gains && suffix_max[0] <= made)
             {
-                t_ntb_eligible = true;
-                g_ntb_eligible.fetch_add(1, std::memory_order_relaxed);
-                if (!s_ntb_diag) { return false; }
+                // A face need not GAIN a resource to improve on a payment that SPENT it.
+                // The free face may also preserve energy needed for a later colored payment.
+                const bool spent = post.players[a].life < pre.players[a].life
+                                || post.players[a].energy_counters < pre.players[a].energy_counters;
+                if (spent) { g_ntb_resource_veto.fetch_add(1, std::memory_order_relaxed); }
+                else
+                {
+                    t_ntb_eligible = true;
+                    g_ntb_eligible.fetch_add(1, std::memory_order_relaxed);
+                    if (!s_ntb_diag) { return false; }
+                }
             }
         }
     }

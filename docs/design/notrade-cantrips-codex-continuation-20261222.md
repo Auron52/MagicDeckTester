@@ -61,10 +61,15 @@ construct a consequence, and pursue a sensible repair before discarding savings.
 The new two-arm energy consequence test PASS1case/24assertions: after identical
 `{1}{G}` payments and the next untap, only OFF can pay `{U}` through the actual
 shared payer. Original-condition executable preserved under OUT as
-`mtg-regression-test.original-bound`, hash/evidence in results. Root next adds
+`mtg-regression-test.original-bound`, hash/evidence in results. Root added
 resource-cost guard (retain full refinement if original payment spent life or
-energy), validates it, and measures guarded census/A-B without overwriting old run.
-No running root engine/build process at03:34; energy build95617 completedrc0.
+energy). Release mtg+regression target built via./build.sh, session25529 completed
+rc0. Guarded-ON focused4cases/65assertions and full985cases/3,404,780assertions
+PASS; unit session29045 completedrc0. Next quick Release development census, then
+PGO pooled guarded A/B at next stable source (possibly with Cantrips integration
+to avoid duplicate full PGO builds), preserving old evidence. No running root
+engine/build at03:36. Cantrips build3 completed successfully; sole integrator
+runs focused tests then implements concrete internal mana color allocation.
 
 Full proof, results and reproduction: `docs/design/notrade-bound-results-20261222-codex.md`.
 Bound is DISPROVEN at equality: Brushland + Wild Growth can save life, and Aether

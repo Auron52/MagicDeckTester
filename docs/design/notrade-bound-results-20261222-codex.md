@@ -44,9 +44,12 @@ Build/test logs: `energy-consequence-build.log`, `energy-consequence-test.log` i
 the same scratch directory. Build was through `./build.sh release -- --target
 mtg-regression-test`, two small-lane slots; test one slot.
 
-Next: add a conservative resource-cost guard to the experimental condition:
-if the original payment reduced life or energy, run the full refinement. This
-blocks both known equal-output counterexamples and is also appropriate to1v1.
+Implemented a conservative resource-cost guard in the experimental condition:
+if the original payment reduced life or energy, run the full refinement. Both
+resource tests now pass ON, and the two-arm continuation test retains the energy
+and pays the next `{U}` in both arms. Focused guarded-ON checks:4cases/65assertions
+PASS; all current regression units:985cases/3,404,780assertions PASS. The guard
+also preserves these resources for1v1; opponent-policy validation remains unrun.
 It does not prove the independent source-ceiling assumptions. Measure the guarded
 variant separately, preserve the original pooled evidence, and keep the default
 choice pending the USER's assessment of the completed evidence.

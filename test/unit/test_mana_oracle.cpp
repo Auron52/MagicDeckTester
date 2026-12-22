@@ -1675,7 +1675,7 @@ TEST_CASE("pay refine: no-trade must retain an energy-free face even when every 
     CHECK(Taps(option) == std::vector<std::string>{ "Aether Hub:C" });
 }
 
-TEST_CASE("pay refine: skipped energy preservation prevents the next blue payment")
+TEST_CASE("pay refine: resource guard preserves energy for the next blue payment")
 {
     EnsureOracleCards();
     struct RestoreArm
@@ -1686,7 +1686,7 @@ TEST_CASE("pay refine: skipped energy preservation prevents the next blue paymen
     heurarm::t_arm[heurarm::PAY_REFINE_NOTRADE_BOUND_DIAG] = 0;
     for (int bound : { 0, 1 })
     {
-        INFO("original no-trade bound = ", bound);
+        INFO("resource-guarded no-trade bound = ", bound);
         heurarm::t_arm[heurarm::PAY_REFINE_NOTRADE_BOUND] = static_cast<std::int8_t>(bound);
         GameState pre = Board({ "Aether Hub", "Wild Growth" });
         pre.deck_has_mana_untapper = true;
@@ -1704,7 +1704,7 @@ TEST_CASE("pay refine: skipped energy preservation prevents the next blue paymen
         manaoracle::ClearRefineMemoPerGame();
         manaoracle::PayOption option;
         const bool refined = manaoracle::RefinePayment(pre, paid, first_bill, false, false, option);
-        REQUIRE(refined == (bound == 0));
+        REQUIRE(refined);
         if (refined)
         {
             CHECK(Taps(option) == std::vector<std::string>{ "Aether Hub:C" });
@@ -1712,14 +1712,14 @@ TEST_CASE("pay refine: skipped energy preservation prevents the next blue paymen
             REQUIRE(manaoracle::PerformPayTaps(paid, option));
             REQUIRE(PayCostFromFloat(paid, first_bill));
         }
-        CHECK(paid.players[0].energy_counters == 1 - bound);
+        CHECK(paid.players[0].energy_counters == 1);
         CHECK(paid.floating_mana.Total() == 0);
         // The next turn untaps the Hub. No new source or energy arrives.
         // Use the actual shared payer: only the preserved energy can supply {U};
         // the free face and Wild Growth supply {C}{G}, which cannot pay it.
         ++paid.turn_number;
         paid.battlefield[0].tapped = false;
-        CHECK(TapForCostDirect(paid, Cost(0, 0, 1), false) == (bound == 0));
+        CHECK(TapForCostDirect(paid, Cost(0, 0, 1), false));
     }
 }
 
