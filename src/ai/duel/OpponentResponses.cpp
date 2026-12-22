@@ -487,17 +487,35 @@ void PutOptions(const duelresp::MenuCtx& c, const std::vector<int>& unusable, st
                 {
                     // The copy choice is made as Image enters, after the Vial ability resolves. X's creatures
                     // that entered this turn may be absent from our owner-side snapshot, so take their PUBLIC
-                    // copiable card from the live active state. Our own creatures come from our live owner state.
+                    // copiable card from the live active state. Verify old owner creatures against their live
+                    // projections, and use X for our own prior puts whose owner operations are still deferred.
                     // Each distinct source and the printed 0/0 decline are separate searched answers.
                     std::vector<std::pair<Card, std::string>> faces;
                     for (const Permanent& src : own.battlefield)
                     {
                         if (src.controller_index != 0 || !src.card.IsCreature()) { continue; }
+                        const int live = BfIndex(X, kProjBase + src.card.m_number);
+                        if (live < 0 || X.battlefield[static_cast<std::size_t>(live)].controller_index != 1)
+                        { continue; }  // the owner snapshot may still hold a creature X removed this turn
                         const CardDefinition* face_def = Def(src.card);
                         if (face_def == nullptr || (!VialImageFaceSupported(*face_def)
                             && !face_def->params.etb_fight_up_to_one_opp_creature)) { continue; }
                         faces.emplace_back(src.card, "copy " + src.card.m_name.str() + " #"
                                                   + std::to_string(src.card.m_number) + " ours");
+                    }
+                    for (const Permanent& src : X.battlefield)
+                    {
+                        if (src.controller_index != 1 || src.card.m_number < kProjBase
+                            || !src.card.IsCreature()) { continue; }
+                        const int number = src.card.m_number - kProjBase;
+                        if (BfIndex(own, number) >= 0) { continue; }
+                        const CardDefinition* face_def = Def(src.card);
+                        if (face_def == nullptr || (!VialImageFaceSupported(*face_def)
+                            && !face_def->params.etb_fight_up_to_one_opp_creature)) { continue; }
+                        // A prior response this turn may have put this creature in X already, while its owner
+                        // operation is deferred. Its public projection is the only live copy source at this window.
+                        faces.emplace_back(src.card, "copy " + src.card.m_name.str() + " #"
+                                                  + std::to_string(number) + " ours");
                     }
                     for (const Permanent& src : X.battlefield)
                     {

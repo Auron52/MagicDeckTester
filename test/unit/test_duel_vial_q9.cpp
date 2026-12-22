@@ -471,6 +471,14 @@ TEST_CASE("Duel Q9: off-turn Vialed Image searches both sides' copy sources")
     decline->resolve(active_declined);
     CHECK(FindQ9(owner_declined, 12) < 0);  // printed Image is 0/0 and dies to SBA
     CHECK(FindQ9(active_declined, kProjBase + 12) < 0);
+
+    GameState Xgone = X;
+    const int removed = FindQ9(Xgone, kProjBase + 21);
+    REQUIRE(removed >= 0);
+    Xgone.battlefield.erase(Xgone.battlefield.begin() + removed);
+    const std::vector<Option> gone_menu = MenuQ9(Xgone, own, Window::EndStep);
+    CHECK(LabelledQ9(gone_menu, "Aether Vial -> Phantasmal Image (copy Lord of Atlantis") == nullptr);
+    CHECK(LabelledQ9(gone_menu, "Aether Vial -> Phantasmal Image (copy Llanowar Elves") != nullptr);
 }
 
 TEST_CASE("Duel Q9: off-turn Vialed Image searches Apex Altisaur fight chains on the active board")
@@ -511,6 +519,23 @@ TEST_CASE("Duel Q9: off-turn Vialed Image searches Apex Altisaur fight chains on
     CHECK(active_fought.battlefield[static_cast<std::size_t>(copied)].card.m_name.str() == "Apex Altisaur");
     CHECK(active_fought.battlefield[static_cast<std::size_t>(copied)].damage == 1);
     CHECK(FindQ9(active_fought, 41) >= 0);
+}
+
+TEST_CASE("Duel Q9: Image can copy a creature put by an earlier response this turn")
+{
+    LoadQ9();
+    GameState own = FreshQ9(), X = FreshQ9(), prior_owner = FreshQ9();
+    OursQ9(own, X, "Aether Vial", 20, false, /*charge=*/2);
+    // The first put has resolved in X, while its owner operation is still deferred.
+    OursQ9(prior_owner, X, "Lord of Atlantis", 21);
+    own.players[0].hand.push_back(RealQ9("Phantasmal Image", 12));
+    const std::vector<Option> menu = MenuQ9(X, own, Window::EndStep);
+    const Option* copy = LabelledQ9(menu, "Aether Vial -> Phantasmal Image (copy Lord of Atlantis #21 ours)");
+    REQUIRE(copy != nullptr);
+    GameState after = X;
+    copy->pay_active(after);
+    copy->resolve(after);
+    CHECK(FindQ9(after, kProjBase + 12) >= 0);
 }
 
 TEST_CASE("Duel Q9: off-turn Vialed Image copies a lord after blockers")
