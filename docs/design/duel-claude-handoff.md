@@ -1518,3 +1518,17 @@ the same known projection gap fixed on the Midrange Burn integrated preview,
 not a new suspend-rule failure. Cherry-picked the exact Prowess fix into the
 suspend branch as **d3e73c2a4** and pushed it; require the new Windows run's
 unit result before treating the branch as validated.
+
+`wip/duel-viewer-five` Windows run **51079726772** completed successfully
+at ~16:02 UTC: Release build, full unit target, viewer line-build check,
+and reference-backup safety check all passed. The log's deliberately broken
+remote in the reference-backup negative fixture is expected; the fixture
+ended `reference backup check: PASS`. The real non-EE viewer E2E remains queued
+in the local one-slot lane, and the primary viewer must still wait for the
+integrated tip before restart.
+
+`wip/duel-midburn-integrated` Prowess projection repair **fb8f63efa** also
+passed Windows run **51086626439** at ~16:03 UTC: Release build, unit target
+(100% pass), viewer checks, and reference-backup check. The correction is now
+validated on that branch; its further Blaze work and combined integration
+still have separate gates.
