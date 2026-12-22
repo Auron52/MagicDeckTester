@@ -369,3 +369,21 @@ commit, and do not copy experimentalCMake/archives. Freshfullcorebuilding now;
 PRIVATE and clone inputs stillfrozen.
 Backup52actuallyFIRED18:53:12/rootrunning; replacement54VERIFIED due19:18:30,
 usage174548 cumulative/noexactcontext250K trigger evidence.
+
+ROOT25min watcher actuallyFIRED18:54:13.636 (LAST.json), PID188084alive;
+NEXT.json verifieddue19:19:13.637. ROOT inspected actualprocesses/outputs and
+renewedlease18:55. No-trade18:55 heartbeat3workers/slowest7.01h/RSS4.4G;
+18941/18944 stillpending, nohang/no cancel. Privateunit345/426 at18:55.
+CurrentcombinedWindows actual18:55 status saved OUTR/combined-windows-ci.status-1855.json;
+inspect receipt oncompletion. Buildvolume623GiBfree, NOT a newC:free reading.
+
+Windowscombined51119555556 exact753bacc... FINISHED18:55 FAILURE: actual
+BuildReleasePASS; fullunits5474cases/5473pass,3993109assertions/4fails ONLY
+originalRingtest800/802 in bothhosts. No other failures/MSVC compileerror.
+Viewerlinebuild/refsafe SKIPPED afterunits, neverclaimPASS. ROOT pivoted/read
+actualfailedlog: OUTR/combined-windows-ci.failed-1856.log and qualified-negative.json
+pin exacthead/counts/logSHA. Root retainsstrictfloor/nooverride/no rebaseline.
+Watcherreceipt/completion903 andseparatetimer904 mustretireafteractualwatcher
+normalfinished handling(ghwatchrc1 expectedCInegative); do notdeleteoutputs.
+Overall2h852due18:55 manuallyauditedownership/progress/CInegative now; timer
+actualnotificationstillpending. Allotherlongprocessescontinue.

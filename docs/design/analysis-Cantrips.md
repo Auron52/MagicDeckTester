@@ -959,3 +959,12 @@ fullvsfirm and exactcompletedscriptreplay, 1case/1106assertionsPASS. Fullfocused
 rejects broad four-cantrip Bolt deferral; no response prune enabled. Opt-only
 remains a guarded, unimplemented candidate requiring real cost/quality evidence.
 Private source/test stillfrozen; boundedcomponent evidence only/allchecksfalse.
+
+## Combined Windows result18:55UTC
+
+Exact pushedhead753bacc3713df53a93fb2a1eca0e4cdbef256b69/run51119555556:
+MSVCReleasebuildPASS; full5474cases/5473pass,3993109assertions/4fails ONLY
+originalRing strictfloor missedlethal, same knownnegative. Viewerlinebuild and
+refsafe skippedafterfailure: unassessed. Actualfailedlog+exacthead qualification
+saved OUTR/combined-windows-ci.{failed-1856.log,qualified-negative.json}. No
+otherWindowsregression found; no unilateralstrictflooroverride/rebaseline.
