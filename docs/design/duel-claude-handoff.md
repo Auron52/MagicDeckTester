@@ -2026,3 +2026,24 @@ two-slot builds currently occupy the lane.
 `python3 scripts/check_references_safe.py` passed at ~19:44 UTC: all 84
 registered checkouts were scanned and every untracked or modified reference
 was already protected on origin or the autosave branch.
+
+## CODEX Image CI fixture repair (2026-12-22 ~19:47 UTC)
+
+The off-turn Image branch `wip/duel-vial-image-resp` **bc8a03d7b** built on
+Windows but run **51138910881** failed four of 4,918 unit cases. Two were the
+same Deluge OFF-arm test fixtures already fixed by `8800e61ee`. The other two
+were `test_duel_vial_q9.cpp:453`: the test expected the active state to hold
+the copied card's unsuffixed name, while `duel::Snapshot` correctly sends
+non-cross-side creatures there as `"<name> (opp)"`. Owner-state copy names,
+copy-printed-name tags and Illusion subtypes passed. No new production defect
+was shown by this run.
+
+Cherry-picked the Deluge fixture repair onto `wip/duel-vial-image-active`
+as **3df73e7d7**, and corrected that Image assertion as **89bc0e1be**.
+Both commits are pushed; `git diff --check` passed. The active branch's
+exact-head Windows run is **51153147839** (pending). Its old queued local
+gate was stopped before admission because it was pinned to the previous SHA;
+the exact-head gate script now pins `89bc0e1be` and is live as driver PID
+**1792274** (session 68047), with `build.DONE` and `tests.DONE` markers under
+`build/scratch/duel/vial/image_active/`. The response branch itself remains
+red and is superseded by this active follow-up branch for integration.
