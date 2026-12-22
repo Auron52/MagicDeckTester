@@ -89675,6 +89675,42 @@ Plan Retain(const GameState& s, const std::vector<Card>& cards, int capacity,
         paid.push_back({c.m_name_hash,yes});
         return yes;
     };
+    // Future retention is deliberately narrower than current affordability:
+    // only exhausted native boards may bank MM's rebate for next turn. With
+    // even one usable mana left, an Opt cast can be the immediate lethal.
+    int future_mm = -1;
+    auto future_mm_payable = [&](const Card& c)
+    {
+        if (future_mm >= 0) { return future_mm != 0; }
+        future_mm = 0;
+        ManaCost one; one.generic = 1;
+        if (LineBillPayableFor(s,one,false)) { return false; }
+        // Refuse foreign taxes, untap locks, mana permanents and animations;
+        // this forecast promises only the native lands already deployed.
+        for (const Permanent& p : s.battlefield)
+        {
+            if (p.def_absent || p.pay_sac_eaten) { continue; }
+            if (p.controller_index != me || p.is_animated) { return false; }
+            const auto& n = p.card.m_name;
+            const bool native_land = n == "Island" || n == "Mountain" || n == "Steam Vents"
+                || n == "Sulfur Falls" || n == "Cascade Bluffs" || n == "Izzet Boilerworks";
+            if (!native_land && !Threat(p.card)) { return false; }
+        }
+        GameState future = s;
+        future.floating_mana.Clear();
+        for (Permanent& p : future.battlefield)
+        {
+            if (p.controller_index != me || p.def_absent || p.pay_sac_eaten || !p.card.IsLand()) { continue; }
+            if (p.etb_tap_pending) { p.tapped = true; p.etb_tap_pending = false; }
+            if (!p.skip_next_untap) { p.tapped = false; }
+            p.skip_next_untap = false;
+            p.entered_this_turn = false; p.gained_control_this_turn = false;
+            p.fresh_hold_exempt = false; p.storage_hold_this_turn = false;
+        }
+        const auto* d = Def(c);
+        future_mm = d && LineBillPayableFor(future,EffectiveSpellCost(*d,future),false);
+        return future_mm != 0;
+    };
     auto chain_score = [&](const Card& c)
     {
         if (Bolt(c))
@@ -89690,7 +89726,7 @@ Plan Retain(const GameState& s, const std::vector<Card>& cards, int capacity,
             if (free_probes > 0) { --free_probes; return 110; }
             return affordable(c) ? 65 : 25;
         }
-        if (c.m_name == "Manamorphose") { return affordable(c) ? 105 : 30; }
+        if (c.m_name == "Manamorphose") { return affordable(c) || future_mm_payable(c) ? 105 : 30; }
         if (c.m_name == "Brainstorm") { return 90; }
         if (c.m_name == "Ponder") { return 85; }
         if (c.m_name == "Preordain") { return 80; }
