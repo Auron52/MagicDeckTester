@@ -1385,3 +1385,8 @@ On the live partial 280-job manifest, the verifier reports only the pending batc
 a deliberate `parity=forced` to `parity=ok` mutation of a completed row is rejected. These fixes
 are on local `feature/control-mode` and pushed to the backup branch, not yet landed on the shared
 branch. Re-run the gate on the finished census; it is not a stage-3 verdict by itself.
+
+Commit **0dde507f3** also checks the manifest's paired design: each reversed seat keeps the same
+two seeds and game index, and each Cyclone CNR arm uses its corresponding CEN deal. The live
+manifest passes; deliberately changing one seat's seed and one CNR seed produces the expected
+gate errors. The census itself is still running.
