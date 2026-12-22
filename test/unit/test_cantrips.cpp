@@ -2033,3 +2033,50 @@ TEST_CASE("Cantrips scry experiment: pooled flags restore complete sets and resp
     CHECK(heurarm::SlotOf("MTG_CANTRIPS_SCRY_PRUNE") == heurarm::CANTRIPS_SCRY_PRUNE);
     { CBArm no_pruning(true,false,true); CHECK_FALSE(CantripsProvider{}.ScrySingleCandidate(s)); }
 }
+
+
+TEST_CASE("Cantrips scry experiment: real Ring caller scopes each controller and restores nested owner")
+{
+    CBArm arm(true,true,true);
+    const bool bypass = HumanPlayActive() || DecisionUnpruned();
+    const bool initial = g_look_target_opponent;
+    struct RestoreOwner { bool old; ~RestoreOwner() { g_look_target_opponent = old; } } restore{initial};
+    auto numbers = [](const Library& lib)
+    { std::vector<int> out; for (const Card& c : lib) { out.push_back(c.m_number); } return out; };
+    for (int controller : {0,1})
+    for (bool outer : {false,true})
+    {
+        CAPTURE(controller); CAPTURE(outer);
+        auto s = CBOnline(); s.stack_rules_observable = true;
+        CL(s.players[0].library,{CC("Island",601),CC("Ponder",602),CC("Opt",603),CC("Lightning Bolt",604)});
+        CL(s.players[1].library,{CC("Mountain",701),CC("Brainstorm",702),CC("Preordain",703),CC("Lightning Bolt",704)});
+        StackEntry entry; entry.type = StackEntry::EntryType::Triggered;
+        entry.trigger_kind = StackEntry::TriggerKind::RingScry;
+        entry.source = CC("Galadriel of Lothlórien",900); // source LKI, no live watcher
+        entry.controller_index = controller; entry.chosen_x = 3; s.stack.push_back(entry);
+        const auto& lib = s.players[controller].library;
+        const std::vector<Card> looked(lib.begin(),lib.begin()+3);
+        g_look_target_opponent = controller != s.active_player_index;
+        const auto expected_choices = TopDispositionCandidates(s,looked,LookKind::Scry,-1);
+        CHECK(expected_choices.size() == (controller == 1 || bypass ? 16 : 1));
+        g_look_target_opponent = outer;
+        std::vector<UpkeepResponseChoice> choices;
+        for (const auto& c : CollectUpkeepResponses(s,UpkeepResponseScript::Control::PaymentOwned))
+        { if (c.kind == UpkeepResponseChoice::Kind::RingResolve) { choices.push_back(c); } }
+        CHECK(g_look_target_opponent == outer); REQUIRE(choices.size() == expected_choices.size());
+        for (std::size_t i = 0; i < choices.size(); ++i)
+        {
+            CAPTURE(i); CHECK(choices[i].search_pin == static_cast<int>(i));
+            auto expected = s; expected.stack.clear();
+            auto prefix = looked;
+            for (int n = 0; n < 3; ++n) { expected.players[controller].library.erase(expected.players[controller].library.begin()); }
+            ApplyTopDisposition(expected,prefix,expected_choices[i],LookKind::Scry,controller);
+            auto actual = s; AIEngine ai; GameEngine game(ai);
+            REQUIRE(ApplyUpkeepResponseStep(actual,game,choices[i],true,
+                UpkeepResponseScript::Control::PaymentOwned) != UpkeepResponseResult::Invalid);
+            CHECK(actual.stack.empty()); CHECK(g_look_target_opponent == outer);
+            CHECK(numbers(actual.players[controller].library) == numbers(expected.players[controller].library));
+            CHECK(numbers(actual.players[1-controller].library) == numbers(s.players[1-controller].library));
+        }
+    }
+}
