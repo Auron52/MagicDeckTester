@@ -5347,9 +5347,10 @@ try
     {
         // A COMMITTED line never re-solves in the executor: a cast-armed occurrence replays its recorded segment
         // (replay_segment -- nothing when the plan recorded nothing there), and the section / acquisition fallbacks are
-        // gated on !fd_plan_committed. ApplyPlanLive closes only the main-level occurrences AFTER the last recorded
-        // segment; earlier and nested occurrences keep their scored continuation. Step 3e smoke: hooking committed
-        // lines re-solved in ~1,900 phases where the executor re-solved in 6, and moved 41 searched games (kind 4)
+        // gated on !fd_plan_committed. ApplyPlanLive closes only a main-level canon that would cast the next committed
+        // phase's first spell inside the current record segment; other continuations keep their scored choice.
+        // Step 3e smoke: hooking committed lines re-solved in ~1,900 phases where the executor re-solved in 6,
+        // and moved 41 searched games (kind 4)
         // with 3 slower (buyback gi 1, donate2hg gi 12).
         if (fd_plan_committed) { return false; }
         const TurnSolver::BpOccurrence occ = TurnSolver::ClassifyBpOccurrence(plan, seen_before);
@@ -5485,6 +5486,8 @@ try
     // mirror / EMPTY, else SolveWithLookahead at depth > 0, the d0 runner's Solve at depth 0.
     // The payment check stays INDEPENDENT: the mana oracle (MTG_MANA_ORACLE) and the post-apply audit
     // (MTG_POST_APPLY_ORACLE) watch this apply from outside it (USER 2026-12-21).
+    auto next_committed_actions = [&]() -> const std::vector<Action>*
+    { return fd_plan_committed && !m_committed_line.empty() ? &m_committed_line.front().plan.actions : nullptr; };
     auto apply_playback = [&](const char* src) -> bool
     {
         if (plan.breakpoint_actions.empty() || m_lookahead_depth <= 0 || std::strcmp(src, "commit") != 0) { return false; }
@@ -5496,10 +5499,11 @@ try
             bool closed_recorded_tail = false;
             TurnSolver::LiveResolveScope lrs(&live_resolve_copy);
             TurnSolver::ApplyPlanLive(scratch, plan, is_pre_combat_main, &replayed, false, 0,
-                                      fd_plan_committed, &closed_recorded_tail);
-            return !OpponentHasLost(scratch)
-                && (closed_recorded_tail
-                    || oneapply::RecTreeKey(replayed) != oneapply::RecTreeKey(plan.breakpoint_actions));
+                                      fd_plan_committed, &closed_recorded_tail, next_committed_actions());
+            const bool tree_diff = oneapply::RecTreeKey(replayed) != oneapply::RecTreeKey(plan.breakpoint_actions);
+            if (closed_recorded_tail && EnvOn("MTG_LIVE_PB_TRACE"))
+            { std::fprintf(stderr, "[live-rec-probe] T%d tree_diff=%d\n", state.turn_number, tree_diff ? 1 : 0); }
+            return !OpponentHasLost(scratch) && tree_diff;
         }
         catch (...) { return false; }
     };
@@ -5524,9 +5528,9 @@ try
     // end of main, so MainPhase's fire is pinned to 0).
     auto apply_plan = [&](const char* src)
     {
-        // The copy probe replays records if their tree differs OR if its live apply
-        // reached an unrecorded main-level breakpoint after the script. A matching
-        // record tree alone missed Maze's End seed 1567855's extra T3 Charm.
+        // The copy probe replays records if their tree differs. A closed
+        // unrecorded tail alone does not imply replay: playback can suppress
+        // still-pending root actions such as Maze's End's activated ability.
         const bool playback = apply_playback(src);
         const bool d0_inline_mode = apply_d0_inline(src);
         _post_apply_audit.path = "apply";
@@ -5563,7 +5567,7 @@ try
             if (src != nullptr && std::strcmp(src, "d0") == 0) { plan.horizon_leaf = true; }
             TurnSolver::ApplyPlanLive(state, plan, is_pre_combat_main, nullptr, playback,
                                       src != nullptr && std::strcmp(src, "tail") == 0 ? exec_tail_seen0 : 0,
-                                      fd_plan_committed);
+                                      fd_plan_committed, nullptr, next_committed_actions());
             if (d0_inline) { d0_inline_fired = TurnSolver::LiveD0InlineFired(); }
             if (d0_dig) { d0_dug = TurnSolver::LiveD0Dug(); }
             if (!m_script_atk_pin.empty() && (!real_pay || real_pay->h.abandoned)) { m_script_atk_pin.clear(); }

@@ -3345,13 +3345,14 @@ public:
     // `playback` (report 7): each MAIN-LEVEL occurrence takes the records stamped with its
     // ordinal (Action::rec_bp_ord) as its continuation, as the executor's replay_segment does, instead of re-deriving it.
     // `tail_seen0`: a post-combat tail's apply continues its head's breakpoint numbering (M2DeferredTail::bp_seen0).
-    // `close_recorded_tail`: a committed line ends after its last recorded main-level breakpoint segment;
-    // unrecorded later segments are empty, as in the former executor's replay_segment.
-    // `out_closed_recorded_tail` reports that such a segment was reached, for the live replay probe.
+    // `close_recorded_tail`: a committed line's unrecorded canon cannot cast the next
+    // committed phase's first spell early. `next_committed_actions` supplies that phase.
+    // `out_closed_recorded_tail` reports that this boundary was reached by the probe.
     static void              ApplyPlanLive(GameState& state, const Plan& plan, bool is_pre_combat,
                                            std::vector<Action>* replayed = nullptr, bool playback = false,
                                            int tail_seen0 = 0, bool close_recorded_tail = false,
-                                           bool* out_closed_recorded_tail = nullptr);
+                                           bool* out_closed_recorded_tail = nullptr,
+                                           const std::vector<Action>* next_committed_actions = nullptr);
     // ONE-APPLIER STEP 3, item 3: the (former executor's) BREAKPOINT RE-SOLVE as a hook of the live apply.
     // AIEngine::TakeTurn installs it (LiveResolveScope) around ApplyPlanLive on the real state and around the
     // record-playback check's copy. bp_searched_plan calls it at an occurrence of THAT apply (never a nested search's apply) which the plan
