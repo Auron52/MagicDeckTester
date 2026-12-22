@@ -58,3 +58,9 @@
 
 - Parent supplied fixture reviewed and appended separately after repair19b41c4bc. It uses actual Wall cast/ETB draw and Probe cast/trigger resolution, with seven refinement guard/diagnostic modes and no memo clear between mode changes. It demonstrates a downstream consequence of a constructed legal payment; it does not establish current normal-payer reachability.
 - First repaired-only build now includes this tests-only addition, avoiding a separate core rebuild. Label patch remains saved at `build/scratch/cantrips-analysis-20261222/perf-audit/label-refactor.patch` on PRIMARY.
+
+## First safe build running
+
+- Repaired-only source HEAD490639d2659c88447e70901c24303afc819c7632 (repair19b41c4bc plus separate tests-only490639d26). Source/test clean at launch.
+- Started06:25UTC: `bash scripts/box_lane.sh --slots 2 --cap-gb 4 -- env MTG_BUILD_JOBS=2 bash ./build.sh release -- --target mtg mtg-cantrips-test`; wrapperPID1334598, exec session99883; completion waiter cell68. Log `build/scratch/cantrips-analysis-20261222/perf-audit/repaired-only-build.log` on PRIMARY. Progress timer27 and two-hour timer41 verified active06:26UTC.
+- Do not edit source during build. Next: resolve build errors if any, run counter/life cases then focused suite, preserve safe CLI/test fingerprints, apply saved label patch separately, rebuild and compare.
