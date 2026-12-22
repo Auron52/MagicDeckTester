@@ -1991,3 +1991,20 @@ and production defaults intact. Pushed linear candidate **8800e61ee**;
 progress. The candidate's queued local build has not begun; it should read
 the new test-only tip when admitted. Do not treat the old red run as green or
 land the candidate before the new full gate passes.
+
+## CODEX prior-put Image copy-source repair (2026-12-22 ~19:34 UTC)
+
+Source audit found a real failure in the new same-turn Vial/Image menu: a creature
+put by an earlier response exists in X as a `"<name> (opp)"` projection while
+the owner operation is deferred. `Def(projection.card)` cannot recover a normal
+card definition, so the menu omitted the promised copy choice; copying the
+projection card directly would also copy its baked continuous P/T instead of
+the printed copiable values. The `wip/duel-vial-image-active` branch now
+reconstructs the printed face from that public projection name (and preserves
+Image's copied Illusion subtype), only for that deferred-own-source path.
+It also compares a projected legend's underlying name when excluding copy
+choices whose legend-rule removal is not yet modelled. The focused earlier-put
+test now asserts a 2-power copy even when the source projection has 7 baked
+power. Pushed **0fdf7d97a**; `git diff --check` passed. Exact-head Windows
+run **51150346433** is pending. The prior active-branch run was cancelled by
+this push. This repair has not yet passed a build or unit gate.
