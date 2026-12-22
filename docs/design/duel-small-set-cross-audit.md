@@ -50,6 +50,17 @@ decision-surface verdict. None of these ten traces contains a Vial put, a Terast
 or a Trickster counter from a Stompy shuffle; the reverse seat and those interactions still
 need review or targeted scenarios after the census.
 
+The reverse `CEN__Merfolk__Stompy` seat is now returning traces. Deal 00 shows
+Merfolk's after-cast Hexcatcher menu choose Silvergill Adept as the sacrifice
+to counter World War Hulk: the Adept leaves Merfolk's board, Hulk never enters
+Stompy's board, and the menu reports four alternatives. Deal 02 shows Stompy
+hard-cast Terastodon and destroy three of its own Forests for three Elephants
+while Merfolk has Secluded Courtyard and Island as legal opposing noncreature
+targets. This is a concrete own-permanent choice even when opposing targets
+exist, relevant to the proposed Terastodon prune. Only six of ten reverse
+traces had finished at this read; no Vial put or Trickster shuffle trigger has
+been observed in those six.
+
 Both seat orders of the first ten `Stompy`–`Cyclone` deals have finished. In
 `CEN__Cyclone__Stompy__08`, Cyclone chose its after-cast Remand option for Natural Order:
 Natural Order returned to Stompy's hand, the sacrificed Elvish Archdruid stayed gone, no
