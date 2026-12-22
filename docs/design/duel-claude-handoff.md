@@ -1249,3 +1249,17 @@ build, full unit tests, viewer line-build check and viewer reference-safety chec
 `midburn/chain1/DONE` (build, full units, traced sixteen-game duel check) is still pending behind the active lane.
 Keep the Codex-only planeswalker, Price response and Prowess changes separate until that local baseline reports;
 Windows run 51050343058 for the isolated Codex branch was still building at this checkpoint.
+
+## CODEX Midrange Burn integration preview (2026-12-22 ~13:01 UTC)
+
+Pushed `wip/duel-midburn-integrated` at **d62bd4857**, based on the original Windows-green
+`wip/duel-midburn` handoff tip 900d2f602. It cherry-picks the Codex-only fixes as 3d5f4bc6b (first-strike walker
+cleanup), 90e560156 (zero-loyalty SBA), 83e19220d (type-statics SBA), 4ebf5a399 (executor/rollout unit),
+46d91673d (Price cross-side unit), 0c7d8b5db (Counterspell response unit), a15e58538 (response Prowess), and
+d62bd4857 (Prowess only on the live projection). Commit 0181e5ef1 was empty on the rebased original and skipped;
+64cbf2f76 was not picked because its base compile fixes are already there. The only merge conflict was the test's
+`DamageReflection.h`/`DuelResponseHooks.h` include block, resolved by keeping both direct includes. The resulting
+six-file diff passes `git diff --check`, and Windows CI run **51063979256** started. This is an integration preview,
+not a validated local duel: original `midburn/chain1/DONE` remains pending. After that baseline reports, use this
+branch's commits to update the original worktree, then build, run focused/full units and traced duels on the combined
+source before accepting Midrange Burn for the census.
