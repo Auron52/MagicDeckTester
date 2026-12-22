@@ -1,0 +1,31 @@
+{
+  "jobs": [
+    {
+      "name": "hinata_l2root_s1569001",
+      "deck": "decks/Hinata/Hinata.cod",
+      "profile": "decks/Hinata/Hinata.profile.json",
+      "games": 1,
+      "seed": 1569007,
+      "game_index": 6,
+      "budget_ms": 30
+    },
+    {
+      "name": "hinata_l2root_s1569001",
+      "deck": "decks/Hinata/Hinata.cod",
+      "profile": "decks/Hinata/Hinata.profile.json",
+      "games": 1,
+      "seed": 1569018,
+      "game_index": 17,
+      "budget_ms": 30
+    },
+    {
+      "name": "hinata_l2root_s1569001",
+      "deck": "decks/Hinata/Hinata.cod",
+      "profile": "decks/Hinata/Hinata.profile.json",
+      "games": 1,
+      "seed": 1569038,
+      "game_index": 37,
+      "budget_ms": 30
+    }
+  ]
+}
