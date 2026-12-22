@@ -1023,6 +1023,72 @@ TEST_CASE("Line float: a spare source pays the generic before floating colour th
     }
 }
 
+TEST_CASE("Line float: ordinary lands stay untapped when they can replace the colour held in reserve")
+{
+    // Hydras seed 1403 T4: four Forests under Vernal Bloom prepaid eight green.
+    // Three Visits used two. The line hold still names another Hydra after this
+    // one, but the remaining green plus the newly fetched Forest covers its
+    // green pips without moving the Forest's mana into the pool early.
+    GameState s = BoardFu({ "Forest", "Vernal Bloom" }, {}, 4);
+    s.floating_mana.green = 6;
+    ManaCost hydra;
+    hydra.generic = 3;
+    hydra.green = 2;
+    ManaCost line = hydra;
+    line.generic += hydra.generic;
+    line.green += hydra.green;
+    {
+        ArmFu arm(heurarm::LINE_FLOAT_TAP_FIRST, true);
+        LineCostFu hold(line);
+        REQUIRE(TapForCostDirect(s, hydra, /*for_creature=*/true));
+    }
+    CHECK_FALSE(s.battlefield[0].tapped);
+    CHECK(s.floating_mana.green == 1);
+
+    GameState two = BoardFu({ "Mountain", "Mountain" }, {}, 4);
+    two.floating_mana.red = 2;
+    ManaCost generic;
+    generic.generic = 2;
+    ManaCost red_line = generic;
+    red_line.red = 2;
+    {
+        ArmFu arm(heurarm::LINE_FLOAT_TAP_FIRST, true);
+        LineCostFu hold(red_line);
+        REQUIRE(TapForCostDirect(two, generic, /*for_creature=*/false));
+    }
+    CHECK_FALSE(two.battlefield[0].tapped);
+    CHECK_FALSE(two.battlefield[1].tapped);
+    CHECK(two.floating_mana.red == 0);
+
+    GameState bloom = BoardFu({ "Forest", "Vernal Bloom" }, {}, 5);
+    bloom.deck_has_land_tap_bonus = true;
+    bloom.floating_mana.green = 5;
+    {
+        ArmFu arm(heurarm::LINE_FLOAT_TAP_FIRST, true);
+        LineCostFu hold(line);
+        REQUIRE(TapForCostDirect(bloom, hydra, /*for_creature=*/true));
+    }
+    CHECK_FALSE(bloom.battlefield[0].tapped);
+    CHECK(bloom.floating_mana.green == 0);
+
+    GameState dual = BoardFu({ "Breeding Pool", "Forest" }, {}, 5);
+    dual.floating_mana.green = 3;
+    ManaCost search;
+    search.generic = 2;
+    search.green = 1;
+    ManaCost green_line = search;
+    green_line.generic += search.generic;
+    green_line.green += 2;
+    {
+        ArmFu arm(heurarm::LINE_FLOAT_TAP_FIRST, true);
+        LineCostFu hold(green_line);
+        REQUIRE(TapForCostDirect(dual, search, /*for_creature=*/false));
+    }
+    CHECK_FALSE(dual.battlefield[0].tapped);
+    CHECK_FALSE(dual.battlefield[1].tapped);
+    CHECK(dual.floating_mana.green == 0);
+}
+
 TEST_CASE("Line float: a source that makes an owed colour is spare once the float covers the line (MTG_LINE_FLOAT_COVERED)")
 {
     // NivMizzetCombo seed 1180522 gi521 T2 (with MTG_PAY_REFINE): Ponder paid off Saprazzan Skerry floats {U},

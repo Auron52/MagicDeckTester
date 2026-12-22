@@ -18426,6 +18426,46 @@ static bool LineFloatTapFirstPlan(const GameState& state, const ManaCost& cost_i
     for (int c = 0; c < 5; ++c)
     { owed_spend += std::max(0, (rp[c] - ra[c]) - std::max(0, rp[c] - later[c])); }
     if (owed_spend <= 0) { return false; }
+    // Spending the float is already enough when ordinary untapped lands can
+    // make the one colour the remainder of the line needs. Tapping those lands
+    // now only moves their mana into the pool, leaving the same later capacity
+    // with fewer untapped permanents (Hydras T4 after Three Visits).
+    if (r_all.wild == 0)
+    {
+        const int remaining[5] = { r_all.white, r_all.blue, r_all.black, r_all.red, r_all.green };
+        int short_colour = -1, short_units = 0;
+        for (int ci = 0; ci < 5; ++ci)
+        {
+            const int need = std::max(0, later[ci] - remaining[ci]);
+            if (need == 0) { continue; }
+            if (short_colour >= 0) { short_colour = -2; break; }
+            short_colour = ci; short_units = need;
+        }
+        if (short_colour >= 0)
+        {
+            int land_units = 0;
+            for (const Permanent& land : state.battlefield)
+            {
+                if (land.controller_index != state.active_player_index || land.tapped || !land.card.IsLand()) { continue; }
+                const CardDefinition* d = CardDatabase::Instance().LookupCached(land.card);
+                if (d == nullptr || IsManaConversionSource(d->params)
+                    || d->params.storage_land || d->params.enters_tapped_with_depletion > 0
+                    || d->params.tap_self_damage > 0 || d->params.tap_self_damage_any_mode > 0
+                    || d->params.energy_per_colored_tap > 0 || d->params.creature_mana_only
+                    || d->params.colored_creature_only) { continue; }
+                const auto& produces = ProducesForPayment(state, state.active_player_index, *d, for_creature, &land);
+                if (std::find(produces.begin(), produces.end(), static_cast<Color>(short_colour)) == produces.end())
+                { continue; }
+                // A land Aura can add a different colour, so count only the
+                // printed unit. The global land-tap bonuses have exact colours.
+                ManaPool bonus;
+                LandTapBonusAddToPool(bonus, state, land);
+                const int by_colour[5] = { bonus.white, bonus.blue, bonus.black, bonus.red, bonus.green };
+                land_units += 1 + by_colour[short_colour];
+            }
+            if (land_units >= short_units) { return false; }
+        }
+    }
     auto colour_idx = [](Color c) -> int
     {
         switch (c)
