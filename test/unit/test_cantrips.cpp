@@ -60,10 +60,11 @@ void ResolveC(GameState& s, const char* name, int number = 50, int scry = -1, in
 struct CBArm
 {
     heurarm::Arm old = heurarm::t_arm;
-    explicit CBArm(bool buckets = true, bool prune = true)
+    explicit CBArm(bool buckets = true, bool prune = true, bool scry = false)
     {
         heurarm::t_arm[heurarm::CANTRIPS_BUCKETS] = buckets;
         heurarm::t_arm[heurarm::CANTRIPS_CANTRIP_PRUNE] = prune;
+        heurarm::t_arm[heurarm::CANTRIPS_SCRY_PRUNE] = scry;
     }
     ~CBArm() { heurarm::t_arm = old; }
 };
@@ -1940,4 +1941,95 @@ TEST_CASE("Cantrips repair: blind Portent counts and trials the actual target li
         CHECK_FALSE(g_look_target_opponent); CHECK(g_reorder_draw_after == 42);
         g_look_target_opponent = old_owner; g_reorder_draw_after = old_draw;
     }
+}
+
+
+TEST_CASE("Cantrips scry experiment: whole-look quotas keep one primary and only missing mana")
+{
+    CBArm arm(true,true,true);
+    const bool bypass = HumanPlayActive() || DecisionUnpruned();
+    const std::vector<Card> threat_look{CC("Guttersnipe",101),CC("Fiery Inscription",102),CC("Ponder",103)};
+    for (const char* fixed : {"", "Guttersnipe", "Talrand, Sky Summoner"})
+    {
+        auto s = CS(); CP(s,"Island",1); CP(s,"Island",2); CP(s,"Mountain",3);
+        s.players[0].lands_played_this_turn = 1;
+        if (*fixed) { CBHand(s,{fixed}); }
+        const auto menu = TopDispositionCandidates(s,threat_look,LookKind::Scry,-1);
+        CHECK(menu.size() == (bypass ? 16 : 1));
+        REQUIRE(!menu.empty());
+        CHECK(menu.front().top_order == (std::string(fixed) == "Guttersnipe"
+            ? std::vector<int>{2} : std::vector<int>{0,2}));
+    }
+    for (bool spent : {false,true})
+    {
+        auto s = CBOnline(spent);
+        const std::vector<Card> look{CC("Island",101),CC("Ponder",102)};
+        const auto menu = TopDispositionCandidates(s,look,LookKind::Scry,-1);
+        CHECK(menu.size() == (bypass ? 5 : 1));
+        REQUIRE(!menu.empty());
+        CHECK(menu.front().top_order == (spent ? std::vector<int>{1} : std::vector<int>{0,1}));
+    }
+    auto missing = CBOnline(); missing.battlefield.pop_back(); // two mana, deployed payoff
+    const std::vector<Card> duplicates{CC("Island",101),CC("Island",102),CC("Ponder",103)};
+    const auto menu = TopDispositionCandidates(missing,duplicates,LookKind::Scry,-1);
+    CHECK(menu.size() == 1 || bypass); REQUIRE(!menu.empty());
+    CHECK(menu.front().top_order == std::vector<int>{0,2});
+    CBHand(missing,{"Island"}); // fixed hand now supplies the third mana
+    const auto supplied = TopDispositionCandidates(missing,duplicates,LookKind::Scry,-1);
+    REQUIRE(!supplied.empty()); CHECK(supplied.front().top_order == std::vector<int>{2});
+}
+
+TEST_CASE("Cantrips scry experiment: owned Opt and Preordain count the menu that actually resolves")
+{
+    CBArm arm(true,true,true);
+    const bool bypass = HumanPlayActive() || DecisionUnpruned();
+    for (const char* name : {"Opt", "Preordain"})
+    for (bool mana_missing : {false,true})
+    {
+        CAPTURE(name); CAPTURE(mana_missing);
+        auto s = CBOnline(); if (mana_missing) { s.battlefield.pop_back(); }
+        // No spare hand slots are assumed. One land is needed at two board
+        // mana; at three, bottom it and draw the live chain card instead.
+        CL(s.players[0].library,{CC("Island",601),CC("Ponder",602),CC("Opt",603),CC("Island",604)});
+        CBStack(s,name);
+        const auto options = CBResolutions(s);
+        REQUIRE(!options.empty()); CHECK(options.size() == 1 || bypass);
+        AIEngine ai; GameEngine game(ai);
+        REQUIRE(ApplyUpkeepResponseStep(s,game,options.front(),true,
+            UpkeepResponseScript::Control::PaymentOwned) != UpkeepResponseResult::Invalid);
+        CHECK(s.stack.empty()); REQUIRE(s.players[0].hand.size() == 1);
+        CHECK(s.players[0].hand.front().m_name == (mana_missing ? "Island" : "Ponder"));
+        CHECK(s.players[0].hand.front().m_number == (mana_missing ? 601 : 602));
+        REQUIRE(!s.players[0].library.empty());
+        CHECK(s.players[0].library.front().m_number == (mana_missing ? 602 : 603));
+    }
+}
+
+TEST_CASE("Cantrips scry experiment: pooled flags restore complete sets and respect provider and target scope")
+{
+    const bool bypass = HumanPlayActive() || DecisionUnpruned();
+    auto s = CBOnline();
+    const std::vector<Card> looked{CC("Island",101),CC("Ponder",102),CC("Opt",103)};
+    const auto before = heurarm::t_arm;
+    for (bool on : {false,true,false,true,false})
+    {
+        CBArm arm(true,true,on);
+        CHECK(CantripsProvider{}.ScrySingleCandidate(s) == (on && !bypass));
+        for (LookKind kind : {LookKind::Scry,LookKind::Surveil})
+        {
+            const auto actual = TopDispositionCandidates(s,looked,kind,-1);
+            CHECK(actual.size() == (bypass ? 16 : on ? 1 : 8));
+            REQUIRE(!actual.empty()); CHECK(actual.front().top_order == std::vector<int>{1,2});
+        }
+        auto generic = s; static const GenericProvider neutral; generic.m_provider = &neutral;
+        CHECK(TopDispositionCandidates(generic,looked,LookKind::Scry,-1).size() == 16);
+        const bool old = g_look_target_opponent;
+        struct RestoreTarget { bool old; ~RestoreTarget() { g_look_target_opponent = old; } } restore{old};
+        g_look_target_opponent = true;
+        CHECK_FALSE(CantripsProvider{}.ScrySingleCandidate(s));
+        CHECK(TopDispositionCandidates(s,looked,LookKind::Scry,-1).size() == 16);
+    }
+    CHECK(heurarm::t_arm == before);
+    CHECK(heurarm::SlotOf("MTG_CANTRIPS_SCRY_PRUNE") == heurarm::CANTRIPS_SCRY_PRUNE);
+    { CBArm no_pruning(true,false,true); CHECK_FALSE(CantripsProvider{}.ScrySingleCandidate(s)); }
 }

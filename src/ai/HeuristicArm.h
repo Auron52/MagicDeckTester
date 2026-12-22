@@ -1287,6 +1287,7 @@ enum Slot : int
     DISCARD_ORDER_ACTIVE,    // MTG_DISCARD_ORDER_ACTIVE: existing testing CSV enabled per job, DEFAULT ON
     CANTRIPS_BUCKETS,         // MTG_CANTRIPS_BUCKETS: UNADOPTED shared retention/ranking + cleanup rule
     CANTRIPS_CANTRIP_PRUNE,   // MTG_CANTRIPS_CANTRIP_PRUNE: independent provider menu narrowing
+    CANTRIPS_SCRY_PRUNE,      // MTG_CANTRIPS_SCRY_PRUNE: UNADOPTED whole-look bucket prune, DEFAULT OFF
     COUNT
 };
 
@@ -2518,6 +2519,7 @@ inline const char* Name(int slot)
         "MTG_DISCARD_ORDER_ACTIVE",
         "MTG_CANTRIPS_BUCKETS",
         "MTG_CANTRIPS_CANTRIP_PRUNE",
+        "MTG_CANTRIPS_SCRY_PRUNE",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).

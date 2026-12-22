@@ -35,3 +35,22 @@ the no-trade strict report. Implement the hook privately, build through
 ./build.sh in the small lane after one current build releases its slots; pin
 source/test/binary and retain negative, baseline and known-failure receipts.
 This proposal is not a final profile, suite admission or Stage5 PASS.
+
+
+Private combined implementation checkpoint14:35UTC: checkout
+.claude/worktrees/cantrips-convergence-20261222-codex, branch
+wip/cantrips-convergence-20261222-codex. Base725fc9550 combines original11exports
+and cleanup/Portent48c9; sourcefd0afc9157e9a52f23fec0a65ca5fd8358c6bae8,
+test7b09d9e88d5f238076344a1bc87a70c830c384bb. Triad fixture c77e079 test-only
+followup also applied. ROOT sole owner; SAME-TYPE standby ACK received14:33.
+New provider ScrySingleCandidate and per-job MTG_CANTRIPS_SCRY_PRUNE defaultOFF
+implemented privately. It is additionally gated by existing cantrip-prune and
+human/unpruned/opponent bypasses. Three meaningful cases check whole-look
+quotas, actual owned Opt/Preordain count versus physical draw, and pool restoration/
+neutral-provider/target scope. Tests not yet built or run. Known original
+strict-floor Ring failure remains unchanged and unapproved.
+
+Next: build mtg, mtg-analyze, mtg-cantrips-test and mtg-regression-test with
+./build.sh release, MTG_BUILD_JOBS2, box_lane slots2/cap3; source stays frozen
+while building. Capture exact commands/PID and verified completion+2h timer
+before long work. No PRIMARY runtime changes; pre-prune scoring remains active.
