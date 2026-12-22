@@ -27,6 +27,9 @@ What it means for this work:
   reasonably."* So a duel value leaf (two-sided, per matchup or per opponent) and a smarter learned evaluator stay on
   the plan for what lies beyond a reasonable depth; the census's first logistic probe (AUC 0.75 overall, weak in rounds
   1-4) is the starting point, not the verdict.
+  And, same message thread, verbatim: *"(but I agree that we still need more depth than what we are using currently)"*
+  -> more depth than today's (EE d5, Merfolk d5, Stompy d6, Cyclone d6, Midrange Burn d5; 3-turn opponent forecasts)
+  is agreed; the horizon re-run census sizes how much per matchup.
 * The recommendation must therefore say, per matchup: the depth (and opponent-model depth) needed, the prunes that make
   it affordable and their cost, and only then which leaf covers the rest.
 
