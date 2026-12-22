@@ -7,6 +7,17 @@ Builds: `bash scripts/box_lane.sh --slots 2 --cap-gb 8 -- <cmd>` (max 2 slots); 
 control-mode/BOX.lock. Never `timeout`, never run the viewer, never touch references/, leave the primary checkout's
 test/ref_bench.json and o1.txt / r*.txt alone. Do not rebase while a build of this tree runs or is queued.
 
+## OWNER: Codex session (handed over 2026-12-22 by the Claude subagent; the Claude waiter was stopped)
+* Branch tip with all code: 92edde49c on wip/duel-midburn (later commits on top are handoff-text only).
+* Running: lane job PID 1558199 (scripts/box_lane.sh -> chain1.sh); do NOT kill it. Completion marker:
+  /workspaces/MagicDeckTester/build/scratch/duel/midburn/chain1/DONE ("OK build=0 units=<rc> duel=<rc>" or "FAIL build rc=N").
+  Current step: chain1/STAGE. Wait with a PID/marker loop, e.g.
+  `while kill -0 1558199 2>/dev/null && [ ! -f .../chain1/DONE ]; do sleep 30; done` (never pgrep -f).
+* Next steps (no subagent tools needed): follow "Remaining, in order" below from step 2: build/unit failures ->
+  fix + requeue chain1 in the lane (`bash scripts/box_lane.sh --slots 2 --cap-gb 8 -- bash build/scratch/duel/midburn/chain1.sh`);
+  then read the 16 traces, goldfish identity check, lever A/B (parent sizes it), update findings.md, push
+  wip/duel-midburn only, report.
+
 ## USER rulings in force (verbatim, from docs/design/duel-small-set-stages.md and duel-review-set1-plan.md)
 * "Let's actually replace Burn with Midrange Burn in our set." / "Because Burn is actually not a real deck we are
   using, just a one constructed by an agent."
