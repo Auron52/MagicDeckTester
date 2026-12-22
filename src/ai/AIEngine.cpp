@@ -5839,7 +5839,7 @@ try
                                 same_draw, same_board, end_same, native_win, alt_win,
                                 native_tail, alt_tail, tail_same, alt_us,
                                 src, escstats::t_job, escstats::t_gi);
-                            if (strict && tail_same == 0 && !same_board)
+                            if (strict && !same_board)
                             {
                                 const auto& native_bp = payer_study_real_bps[alt.breakpoint];
                                 const auto& alternative_bp = alt_bps[alt.breakpoint];
