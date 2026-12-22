@@ -538,6 +538,67 @@ TEST_CASE("Duel Midrange Burn: Price of Progress is an end-step response and dam
     CHECK(Labelled(MenuAt(no_nonbasic, holding, Window::EndStep), "Price of Progress -> each player") == nullptr);
 }
 
+TEST_CASE("Duel Midrange Burn: off-turn Searing Blaze uses live landfall and resolves each legal target")
+{
+    Load();
+    GameState own = Fresh(), X = Fresh();
+    Ours(own, X, "Mountain", 20);
+    Ours(own, X, "Mountain", 21);
+    own.players[0].hand.push_back(Real("Searing Blaze", 30));
+    own.players[0].land_entered_this_turn = true;   // stale deferred own-turn history must not grant landfall
+    Theirs(X, "Bear", 1, 2, 2);
+    X.deck_tracks_noncombat_damage = true;
+    CHECK((opresp::Windows(own) & WindowBit(Window::EndStep)) != 0u);
+    const std::vector<Option> menu = MenuAt(X, own, Window::EndStep);
+    const Option* blaze = Labelled(menu, "Searing Blaze -> face + Bear");
+    INFO(Labels(menu));
+    REQUIRE(blaze != nullptr);
+    CHECK(blaze->spell_def != nullptr);
+
+    GameState ordinary = X, paid = own;
+    Take(*blaze, ordinary, paid);
+    CHECK(ordinary.players[0].life == 19);
+    REQUIRE(Find(ordinary, 1) >= 0);
+    CHECK(ordinary.battlefield[static_cast<std::size_t>(Find(ordinary, 1))].damage == 1);
+    CHECK(ordinary.noncombat_damage_received_this_turn[0] == 1);
+    CHECK(paid.players[0].hand.empty());
+
+    GameState landfall = X, landfall_paid = own;
+    landfall.players[1].land_entered_this_turn = true;   // Burn is player 1 in the live active state
+    Take(*blaze, landfall, landfall_paid);
+    CHECK(landfall.players[0].life == 17);
+    CHECK(Find(landfall, 1) < 0);
+    CHECK(landfall.noncombat_damage_received_this_turn[0] == 3);
+
+    GameState missing_creature = X, partial_paid = own;
+    missing_creature.battlefield.erase(missing_creature.battlefield.begin() + Find(missing_creature, 1));
+    Take(*blaze, missing_creature, partial_paid);
+    CHECK(missing_creature.players[0].life == 19);   // the player target remains legal
+
+    GameState walker = X, walker_paid = own;
+    Permanent chandra;
+    chandra.card = Real("Chandra, Dressed to Kill", 2);
+    chandra.controller_index = 0;
+    chandra.owner_index = 0;
+    chandra.loyalty = 5;
+    walker.battlefield.push_back(chandra);
+    const std::vector<Option> walker_menu = MenuAt(walker, own, Window::EndStep);
+    const Option* to_walker = Labelled(walker_menu, "Searing Blaze -> Chandra, Dressed to Kill + Bear");
+    INFO(Labels(walker_menu));
+    REQUIRE(to_walker != nullptr);
+    Take(*to_walker, walker, walker_paid);
+    CHECK(walker.players[0].life == 20);
+    REQUIRE(Find(walker, 2) >= 0);
+    CHECK(walker.battlefield[static_cast<std::size_t>(Find(walker, 2))].loyalty == 4);
+    CHECK(walker.battlefield[static_cast<std::size_t>(Find(walker, 1))].damage == 1);
+
+    GameState missing_walker = X, walker_partial_paid = own;
+    Take(*to_walker, missing_walker, walker_partial_paid);
+    CHECK(missing_walker.players[0].life == 20);
+    REQUIRE(Find(missing_walker, 1) >= 0);
+    CHECK(missing_walker.battlefield[static_cast<std::size_t>(Find(missing_walker, 1))].damage == 1);
+}
+
 TEST_CASE("Duel Midrange Burn: responder prowess triggers on the active projection when an instant is countered")
 {
     Load();
