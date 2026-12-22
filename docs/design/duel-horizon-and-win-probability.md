@@ -1,0 +1,50 @@
+# Duel objective and horizon: score lines by win probability, see far enough ahead (2026-12-22)
+
+USER rulings (verbatim) are in `duel-open-questions-2026-12-22.md`, "Answered", Q3. Short form: in 1v1 a line's value
+is its win %, a mix of thwarting the opponent's plan and developing our own; if the search cannot see that going low on
+life is dangerous, it is not looking far enough ahead, and a heuristic term only mitigates that.
+
+## 1. What the duel search does today (duel-int, 2026-12-22)
+
+* **Per sample, a line scores its win turn** inside the horizon (no win = max_turns + 1). The NC-K aggregate over K = 8
+  hidden-info samples orders candidates by samples won, then mean win turn, then sample 0's order (`duel-nc.md`, "The
+  aggregate"). A line that neither wins nor dies inside the horizon is a plain no-win: 20 life and 3 life score the same.
+* **The opponent in our lookahead is a FORECAST, not a player** (`DuelChannel.cpp` `LookaheadOpponentCombat`): a few
+  of its turns are played once beforehand by a copy of its engine (EE example: 3 turns at depth 5 / 20 ms), with
+  counterfactual alternatives when our line removes one of its starting permanents. Each notional opponent turn applies
+  that forecast's burn and attacks; beyond the forecast only its board attacks. It does not react to our line beyond
+  the counterfactual switch, and cards it would draw after the forecast are invisible.
+* **Beyond our horizon the leaf is goldfish-shaped**: the opponent's value sidecar / rollouts estimate OUR turns to win
+  and price no opponent (`duel-provider.md` audit row "Value sidecars as the horizon leaf").
+
+So the danger of low life is visible only when the forecast's own burn or attacks kill us within the horizon.
+
+## 2. Root-fix options (to be measured, not yet chosen)
+
+1. **Win-probability leaf by two-sided playouts.** At the horizon, play the game OUT to the end with both sides on
+   cheap policies (each side's permitted beyond-horizon playout policy, through the duel channel), several times per
+   sample; the leaf is the fraction won. This sees low life, late burn and the opponent's development, at a large CPU
+   cost per leaf. The no-greedy rule allows a playout policy beyond the horizon only.
+2. **Learned duel value function** (per matchup or per opponent): win % from features of both sides (life, boards,
+   hands, library composition, mana, clock), trained on duel games (the census and every A/B produce them). O(1) at the
+   leaf. The life-danger curve (`duel-colour-need-life-danger.md` section 3) is its one-feature special case.
+3. **Deeper / reactive opponent model**: a longer forecast, or forecasts re-made per candidate class (aggressive vs
+   defensive line), so the opponent's later burn and attacks are inside the horizon.
+4. **Objective change on its own**: per-sample value = estimated win probability (from 1 or 2) instead of win turn;
+   the aggregate becomes the mean win probability over samples, with win turn only as a tie-break.
+
+These combine: 4 is the objective, 1/2 provide the number, 3 extends what is searched exactly.
+
+## 3. First step: measure the horizon gap before choosing
+
+* **Horizon-miss census** (no engine change): over the existing duel games (census, A/Bs, the cast-order and WP-A
+  pairs), for every loss find the decision where it became lost (DPE's divergence machinery, or a d8 b0 replay that
+  finds a surviving line), and ask whether the cause was visible inside the searching side's horizon and forecast.
+  Classify: (a) inside horizon, search chose badly; (b) beyond our horizon; (c) beyond the forecast (opponent
+  development or burn we never modelled); (d) hidden info / sampling. Per matchup.
+* **Cost probe for option 1**: CPU of a two-sided playout leaf at the shipped depth/budget, and how many playouts the
+  win-probability estimate needs.
+* **Data probe for option 2**: how many duel positions with outcomes we already have, and a first fit (logistic) of
+  win % against simple features, validated on held-out games.
+
+Then a recommendation to the USER with numbers; any change to the objective is a play change measured with DPE.

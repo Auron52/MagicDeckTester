@@ -30,6 +30,15 @@ until the USER answers; nothing waits on these. Data sources are named per item.
   itself is dangerous and not do so. Also, we should typically take advantage of cases where we don't need the mana this
   turn to get Triomes and tapped shocks."* -> section 2b amended.
 
+* **Q3 (own life / the duel objective).** USER 2026-12-22, verbatim: *"Q3. Realistically in 1v1 lines should not be
+  scored based on turns to win, but win % which would be a mix of how we thwart the opponent's plan and how we develop
+  our own. I'm a bit concerned that we might not be searching far enough ahead if we can't determine that going low on
+  life is dangerous."* and *"We might be able to come up with some heuristics or tricks that mitigate our valuations and
+  this is probably a good thing to have, but it doesn't truly fix the root problem if we aren't seeing far enough
+  ahead."* -> the life-danger term (design doc section 4) is a MITIGATION, not the fix. The root problem (objective =
+  turns-to-win inside a short horizon; opponent modelled as a fixed forecast of a few turns) is
+  `docs/design/duel-horizon-and-win-probability.md`.
+
 ## E. Evaluating changes in 1v1 (proposal, answering Q1's concern)
 
 Why whole-game A/Bs are weak here: a duel game is long (EE-Cyclone ~1,500 CPU-s/game), and most paired games that flip
