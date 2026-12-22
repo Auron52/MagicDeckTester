@@ -947,3 +947,15 @@ CastMainSpell prefix preserves real payment and original failure receipts.
 Integrationpatches staged only; preserve private5bc93 until currentPGO/fullunits
 finish and immutable measurement apparatus is staged. Final full-engine/PGO/
 profile/aggregate checks remain required. No adoption or originalRing exemption.
+
+## Executed narrow-response counterexample18:46UTC
+
+[Detailed review](cantrips-narrow-bolt-response-review-20261222-codex.md) records
+actual paidSleight/Bolt response coupling under qualified source3ef. FirmSleight
+first keeps a payable secondBolt and stopsat1; Bolt responsefirst changes the
+retained card toOpt, continues through drawnBoltC andwins. Bothcontrollers/
+fullvsfirm and exactcompletedscriptreplay, 1case/1106assertionsPASS. Fullfocused
+81/106664PASS flagsOFF; defaultONLYknownRing4fails; human/unprunedPASS. This
+rejects broad four-cantrip Bolt deferral; no response prune enabled. Opt-only
+remains a guarded, unimplemented candidate requiring real cost/quality evidence.
+Private source/test stillfrozen; boundedcomponent evidence only/allchecksfalse.

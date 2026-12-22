@@ -1,6 +1,6 @@
 # No-trade and Cantrips — active Codex handoff
 
-Updated 2026-12-22 18:45 UTC. Sole active owner **Codex `/root`**.
+Updated 2026-12-22 18:47 UTC. Sole active owner **Codex `/root`**.
 Goal **01a29b50-a2ee-7de3-a124-459cf5650049 ACTIVE**: pull, finish the
 no-trade bound handoff, then complete Cantrips through analyze-deck convergence.
 Continue authorized work; a status report or running process is not completion.
@@ -311,3 +311,16 @@ the neededBolt. Counterexample per-arm existence assertions alreadymatched.
 Preserved *.first-overstrict-opt-branches-error; correctedfixture allowsOpt
 losingbranch at4life, source3ef unchanged. Rebuild/reverify pending; noPASS yet.
 Firstwaiter1097settled/timer1098explicitlyterminated.
+
+Correctedresponsefixture COMPLETE18:46: wrapper191304/session2996RC0;
+OUTR/verification-sleight-response.json 5/5expectedchecks, boundedcountertrue/
+allchecksfalse. Source3ef unchanged, clonehead6d21bb48a, TEST8f004880cc88b02b607fe72afcad47557e1ffa9a. Newfixture1/1106PASS; flagsOFFfull81/106664PASS,
+default81/80pass/ONLYRing4assertfail; human21/4625/unpruned21/6169PASS.
+Immutablefixedbinaryf6f99bc8e374983e54031e86ff00141350f4194c10f90c15acff9358bbd806c9.
+Counterexample CONFIRMED: firmdelayloses at1, firmresponsewins; fullselection
+canwin eitherorder. Allwinninglines replayactualpaidSleightprefix+ownedscript.
+Noresponsepruneimplemented. Report docs/design/cantrips-narrow-bolt-response-review-20261222-codex.md.
+1104settled/1105explicitlyterminated; first1097settled/1098terminated.
+Preparedintegrationv2 adds newtestonly; nevercopyexperimentalCMake/archive.
+Current fullunit301/426 andPGO16/32Cantripstrainingbusy at18:46; originals
+continue normally. PRIVATEsource5bc/test93 stillfrozen.
