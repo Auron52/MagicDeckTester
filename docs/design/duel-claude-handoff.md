@@ -1172,3 +1172,14 @@ range above. Windows run 51050343058 was pending at ~11:52 UTC; check its verdic
   `terastodon/r6/mburn/DONE` and `midburn/chain1/DONE` were absent. Both big locks remained with life A/B.
   No A/B default or stage verdict was adopted from partial data. Resume from DONE markers, then inspect both CI
   runs before integrating Midrange Burn.
+
+## CODEX Midrange Burn response test addendum (2026-12-22 ~12:08 UTC)
+
+The isolated branch already sets `spell_def` and `spell_number` on its off-turn Price of Progress option. A direct
+check of the branch corrected a mistaken comparison with the primary checkout, which has not integrated Midrange
+Burn yet. Pushed fef52324c adds a unit assertion that the active side with two Islands and Counterspell is offered
+`Counterspell -> Price of Progress` against that response. This is a meaningful response-menu check, not a source
+fix. After the original Midrange Burn chain finishes, pick `da0d50c28^..e5bad7f4f`, skip any empty source-colour
+commit, then pick fef52324c separately; do not pick 64cbf2f76, which only mirrors the original branch's base
+compile fixes. Windows run 51053304619 for fef52324c was pending behind 51050343058 at ~12:08 UTC. Life A/B had
+248/300 records; no related DONE marker had appeared.
