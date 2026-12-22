@@ -1061,3 +1061,8 @@ the Claude session idle (not closed) until these runs finish; Codex should start
   Midrange Burn check were still running; do not write `r6/AB.GO` until all seven handoff criteria pass.
 - A two-hour Codex continuation was scheduled in this conversation for 12:43 UTC, with this checkout inherited.
   On resumption, key on DONE markers and re-run `status_check.sh`; shell completion alone does not wake a session.
+- Midrange Burn static review found a planeswalker state-based-action timing gap: a walker reduced to zero loyalty by
+  first-strike damage remained until after regular damage, across the intervening priority window. Codex fixed it and
+  added a priority-window unit case on pushed `wip/duel-midburn-codex` da0d50c28. It is UNBUILT. After the queued
+  `wip/duel-midburn` syntax/build chain finishes, pick da0d50c28 onto that branch and rebuild/test there; do not
+  move the source under its queued build. The new branch is a separate persistent worktree.
