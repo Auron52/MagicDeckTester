@@ -257,6 +257,17 @@ until the USER answers; nothing waits on these. Data sources are named per item.
   Lightning Bolt, 4 Searing Blaze, 2 Price of Progress, 2 Fireblast, 2 Magma Jet; no instant draw, Magma Jet scries);
   Merfolk 2/41; Stompy 4/47 (Worldly Tutor); EE 4/39 (Force of Vigor). So Cyclone is the one candidate with instant
   draws -- QUESTION for the USER (below).
+  Fifth and sixth follow-ups, USER 2026-12-22, verbatim: *"The end of turn draw case I was thinking of is where it taps
+  you out, but you may as well cast it earlier (in response to a threat for example) if you don't have answers and
+  have some extra mana."* and *"Counterspell decks particularly can benefit from drawing in response to a spell as long
+  as it is one you want to counter. If you don't care then the draw can wait."* -> the held instant draw has these
+  windows (searched, with hold beside them): (1) the opponent's END STEP, the default when the draw would TAP US OUT
+  (nothing is lost by waiting, and mana held all turn kept every answer live); (2) EARLIER, e.g. in response to a
+  threat, when we hold no answer in hand and have mana to spare after the draw (dig for one); (3) for a counterspell
+  deck, IN RESPONSE TO A SPELL WE WANT TO COUNTER (draw into the counter, or into a better one, while the spell is on
+  the stack); a spell we do not care about does not open a window, and the draw keeps waiting. The premise check for
+  pruning the earlier timings uses exactly these: an earlier draw is pruned only when it would tap us out, or when we
+  already hold an answer, or when the spell on the stack is not one we want to counter.
 
 ## E. Evaluating changes in 1v1 (proposal, answering Q1's concern)
 
@@ -448,10 +459,11 @@ cast); 12 Ulamog, the Ceaseless Hunger; 13 Ulamog, the Infinite Gyre; 14 Emrakul
 
 15 of its 39 nonland cards are instants: 4 Brainstorm, 4 Remand, 4 Brainsurge, 1 Long-Term Plans, 2 Seething Song.
 Under the USER's instant-heavy rule its Brainstorm / Brainsurge would wait for the opponent's end step (or for when an
-answer is needed), instead of going first as a cantrip. Proposed default: YES, with the premise-list exception that a
-draw is cast early when it can change THIS turn's play (the land drop is still unmade, or it could find the Cyclone /
-Seething Song that goes off this turn with the mana on hand). Midrange Burn has as many instants but no instant draw,
-so the rule does not touch it.
+answer is needed), instead of going first as a cantrip. Proposed default: YES, with the windows above (end step when
+it taps us out; in response to a threat with no answer and spare mana; in response to a spell Remand should hit),
+plus one exception for Cyclone's own turn: a draw goes early when it can change THIS turn's play (the land drop is
+still unmade, or it could find the Cyclone / Seething Song that goes off this turn with the mana on hand). Midrange
+Burn has as many instants but no instant draw, so the rule does not touch it.
 
 ## Pending data (questions once their runs finish)
 
