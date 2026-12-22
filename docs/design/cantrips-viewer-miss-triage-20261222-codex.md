@@ -13,3 +13,15 @@ Owned paths: this document and `build/scratch/cantrips-viewer-miss-triage/`. Roo
 Next action: inspect `build/scratch/cantrips-analysis-20261222/viewer-miss-seed96930001.json`, trace emitted plan index versus executed plan construction, and run at most a bounded one-slot replay if needed. Any replay uses `bash scripts/box_lane.sh --slots 1 --cap-gb 2 -- ...`. Long processes, if any, require a completion waiter and separate two-hour timer.
 
 Commands completed: `cat CLAUDE.md && cat AGENTS.md`; read authoritative `.claude/skills/{analyze-deck,mtg-rules,mtg-ai,coding-conventions}.md`. No engine evidence yet.
+
+## Confirmed diagnosis and authorized repair
+
+Root approved private-tree source/test repair on 2026-12-22 after the bounded diagnosis. Two mechanisms are connected: (1) `PrepareHumanCommit` marks ordinary unpinned proposals unpayable when their first spell opens native priority and has a forecast suffix; (2) rejection assigns a default `Plan{}`, whose `land_decided=false` enters the unsearched greedy-land fallback in `ApplyPlanDirect`. This accounts for both no spell progress and an unchosen Izzet Boilerworks. Repeated six-choice menus and the fully consumed frame-6 trace are byte-equal, so the evidence rules out plan-index drift for this repro.
+
+Source-only patch in private tree: suffix atomic rejection is limited to authored whole sequences (`pv.sequence`); rejected sequences immediately continue the human menu loop instead of applying a default plan. Actual announcement still uses `CastMainSpell`, and real priority still drops the stale forecast suffix visibly.
+
+Evidence: `build/scratch/cantrips-viewer-miss-triage/replay_probe.py` ran through one smalllane slot (PID 88559, completed exit 0); its frame6a/frame6b JSON and consumed6 JSON show identical menus, and frame7 shows actual Boilerworks bounce. Full trace is scratch output (149,916,381 bytes), not a reference.
+
+Current stage: focused build started in private tree with `bash scripts/box_lane.sh --slots 2 --cap-gb 3 -- env MTG_BUILD_JOBS=2 ./build.sh release -- --target mtg-cantrips-test mtg` (session 47980); available memory before launch was 14 GiB. Private source edits owned here are `src/ai/AIEngine.cpp` and `test/unit/test_cantrips.cpp`; root owns all Python driver edits and primary runtime. Next action: run focused human-priority and normal Cantrips tests, add full-deck CLI regression, verify existing protocol cases, commit the independent behavior repair in the private tree and send exact receipt to root.
+
+Active-turn timer cell 4 exists and checks every 25 minutes. No timer or backup guarantees continuation after a closed host; owner keeps turn active.
