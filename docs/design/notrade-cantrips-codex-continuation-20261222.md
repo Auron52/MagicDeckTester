@@ -1,6 +1,6 @@
 # No-trade and Cantrips — active Codex handoff
 
-Updated 2026-12-22 18:47 UTC. Sole active owner **Codex `/root`**.
+Updated 2026-12-22 18:53 UTC. Sole active owner **Codex `/root`**.
 Goal **01a29b50-a2ee-7de3-a124-459cf5650049 ACTIVE**: pull, finish the
 no-trade bound handoff, then complete Cantrips through analyze-deck convergence.
 Continue authorized work; a status report or running process is not completion.
@@ -353,3 +353,9 @@ fullcorebinaryoutputs. This replaces component-only source assurance for the
 pairedfixes, not fullunits/PGO/profile/aggregate validation. No viewer/simulation
 fromscratchclone. Keep clone src/test/CMake/buildinputs frozen until wrapper
 normalfinishes. Actual launchPID/session/waiters must be recorded next.
+
+Freshfullcore ACTUALLYSTARTED18:52 wrapper193033/session73295, build70steps
+smalllane2 whileprivatefullunitlane1+PGO16simthreads. Completion1121 VERIFIED
+live; separate2htimer1122 VERIFIED due20:52:47. Clone inputsfrozen, OUTR/fresh-fixed-engine.{build,wrapper}.{log,pid,rc}; no resultyet. Allotherlong
+waiters/timers retained. ROOTlease renewed18:53; backup52/root1084 statusdue
+18:53/18:54 imminent, overall2h852due18:55.
