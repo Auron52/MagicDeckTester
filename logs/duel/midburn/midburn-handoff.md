@@ -25,27 +25,26 @@ test/ref_bench.json and o1.txt / r*.txt alone. Do not rebase while a build of th
 * Burn duel mulligans: "I would just leave it as-is pending a new mulligan table that we will eventually generate more
   applicable to 1v1." Orders: "For an order I want a full list with one item per position always."
 
-## Done (commits on wip/duel-midburn, pushed)
-* e8d06082b cherry-pick of 5c05854bf (Searing Blaze opposing-creature pin keyed in both plan signatures).
-* a229c69b1 planeswalker support (projected loyalty, MsgKind::Loyalty, searched attack-a-planeswalker fan + combat
+## Done (commits on wip/duel-midburn, pushed; REBASED 2026-12-22 onto origin/wip/duel-int 7798276cf)
+* 12fc52b35 cherry-pick of 5c05854bf (Searing Blaze opposing-creature pin keyed in both plan signatures).
+* c112ce19c planeswalker support (projected loyalty, MsgKind::Loyalty, searched attack-a-planeswalker fan + combat
   routing + 704.5i at combat end, MTG_DUEL_PW_LEAF lever), Fireblast current land type, off-turn Magma Jet scry,
-  MTG_MIDBURN_DUEL_GENERIC_DISCARD lever, test/unit/test_duel_midburn.cpp. UNCOMPILED at commit.
-* Later commit: off-turn Price of Progress (NonbasicBurnOptions) + Lavamancer at AfterCast when threatened
-  (OpponentResponses.cpp), findings.md, this file.
-* 0840fc67c audit.md + handoff.
+  MTG_MIDBURN_DUEL_GENERIC_DISCARD lever, test/unit/test_duel_midburn.cpp.
+* c09ca8c50 off-turn Price of Progress (NonbasicBurnOptions) + Lavamancer at AfterCast when threatened, findings.md.
+* 9861f3a59 audit.md + handoff. e72cdb542 test include fix.
+* Syntax check (gcc -fsyntax-only on every touched TU): all of mine passed; the only TurnSolver error was the BASE
+  branch's (DestroyUpToArtEnchOptions arity, fixed on duel-int, hence the rebase); the test needed
+  DamageReflection.h via SpellEffects.h.
 
 ## Running (all in build/scratch/duel/midburn/)
-* Syntax check (lane, 2 slots): PID in `syntax.pid` (1389988), `syntax.sh`; result `syntax.log` (one "<file> rc=N" per
-  TU, "done" last); per-TU errors `syn_<file>.log`. NOTE: it compiles the tree as it is when the lane admits it.
-* Gate: PID in `gate1.pid` (1391776), `gate1.sh`: waits for the syntax PID; all rc=0 -> queues `chain1.sh` in the lane
-  (2 slots); else writes "SYNTAX FAIL" to `gate1.status`.
-* chain1 (`chain1.sh`): ./build.sh -> bin/mtg.mb1 (+ .commit) -> FULL units (`chain1/units.log`, ends "rc=") -> the
-  16-game duel check (`check1/manifest.json`, `check1/logs`, `check1/trace`, `check1/batch.out|err`). Markers:
-  `chain1/STAGE`, `chain1/stages.log`, `chain1/DONE` ("OK build=0 units=<rc> duel=<rc>" or "FAIL build rc=").
+* chain1 (`chain1.sh`), lane job PID in `chain1.pid` (1558199; queued in the lane at 2026-12-22 ~11:45Z):
+  ./build.sh -> bin/mtg.mb1 (+ .commit) -> FULL units (`chain1/units.log`, ends "rc=") -> the 16-game duel check
+  (`check1/manifest.json`, `check1/logs`, `check1/trace`, `check1/batch.out|err`). Markers: `chain1/STAGE`,
+  `chain1/stages.log`, `chain1/DONE` ("OK build=0 units=<rc> duel=<rc>" or "FAIL build rc=").
   Arm a waiter on `chain1/DONE` (a file test loop), never pgrep -f.
 
 ## Remaining, in order
-1. If `gate1.status` says SYNTAX FAIL: fix the TUs (`syn_*.log`), commit, rerun `syntax.sh` + `gate1.sh` (lane).
+1. (syntax step done.)
 2. When chain1/DONE lands: FAIL build -> read `chain1/build.log`, fix, requeue chain1 (lane). Units: every case must
    pass (test_duel_midburn.cpp is new; the fan test and the leaf test rest on assumptions: GenericProvider's AttackWith
    attacks with a lone Swiftspear vs an empty board; the idle plan exists with no actions; DefenderLeaf's board term
