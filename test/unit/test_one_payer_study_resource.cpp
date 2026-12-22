@@ -148,7 +148,7 @@ TEST_CASE("one-payer study: visible green demand preserves a dual land over Moun
     payment.pre = s;
     payment.post = s; // the returned option is compared with this untouched marker
     payment.cost.generic = 1;
-    const auto priced = manasolve::study::ObservePricedBill(payment, 0, 0, "test", "priced", 0);
+    const auto priced = manasolve::study::ObservePricedBill(payment, 0, 0, 0, 0, "test", "priced", 0);
     REQUIRE(priced.has_value());
     GameState after = s;
     REQUIRE(manaoracle::ReplayPaymentOption(after, *priced, payment.cost, false));

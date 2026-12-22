@@ -195,7 +195,8 @@ void ObserveOptions(const postapply::PayRec& first_payment, int site, int seen_b
 }
 
 std::optional<manaoracle::PayOption> ObserveA0Bill(const postapply::PayRec& payment,
-    int site, int seen_before, const char* source, const char* job, int game_index)
+    std::uint64_t phase_id, int breakpoint, int site, int seen_before,
+    const char* source, const char* job, int game_index)
 {
     const auto start = std::chrono::steady_clock::now();
     const char* verdict = "exception";
@@ -252,9 +253,10 @@ std::optional<manaoracle::PayOption> ObserveA0Bill(const postapply::PayRec& paym
         std::chrono::steady_clock::now() - start).count();
     std::lock_guard<std::mutex> lock(g_output_mutex);
     std::fprintf(Output(),
-        "[l2-a0-bill] job=%s gi=%d seed=%llu turn=%d src=%s site=%d seen=%d bill=%s verdict=%s entries=%d replay=%d native_raw=%d taps=%s us=%lld\n",
+        "[l2-a0-bill] job=%s gi=%d seed=%llu turn=%d phase=%llu bp=%d src=%s site=%d seen=%d bill=%s verdict=%s entries=%d replay=%d native_raw=%d taps=%s us=%lld\n",
         job != nullptr ? job : "-", game_index,
         static_cast<unsigned long long>(payment.pre.game_seed), payment.pre.turn_number,
+        static_cast<unsigned long long>(phase_id), breakpoint,
         source != nullptr ? source : "-", site, seen_before,
         payment.cost.ToString().c_str(), verdict, entries, replayed, native_raw,
         taps.c_str(), static_cast<long long>(micros));
@@ -263,7 +265,8 @@ std::optional<manaoracle::PayOption> ObserveA0Bill(const postapply::PayRec& paym
 }
 
 std::optional<manaoracle::PayOption> ObservePricedBill(const postapply::PayRec& payment,
-    int site, int seen_before, const char* source, const char* job, int game_index)
+    std::uint64_t phase_id, int breakpoint, int site, int seen_before,
+    const char* source, const char* job, int game_index)
 {
     struct Scenario
     {
@@ -444,9 +447,10 @@ std::optional<manaoracle::PayOption> ObservePricedBill(const postapply::PayRec& 
     const std::string line_owed = payment.line_owed.ToString();
     std::lock_guard<std::mutex> lock(g_output_mutex);
     std::fprintf(Output(),
-        "[l2-priced-bill] job=%s gi=%d seed=%llu turn=%d src=%s site=%d seen=%d bill=%s line_owed=%s line_unseen=%d scenarios=%zu cards=%d skipped=%d skipped_weight=%d weight=%d payable_weight=%d unknown_weight=%d marginal_unknown=%d priced_sources=%zu prices=%s verdict=%s replay=%d native_raw=%d taps=%s native_potential=%d priced_potential=%d native_potential_unknown=%d priced_potential_unknown=%d us=%lld\n",
+        "[l2-priced-bill] job=%s gi=%d seed=%llu turn=%d phase=%llu bp=%d src=%s site=%d seen=%d bill=%s line_owed=%s line_unseen=%d scenarios=%zu cards=%d skipped=%d skipped_weight=%d weight=%d payable_weight=%d unknown_weight=%d marginal_unknown=%d priced_sources=%zu prices=%s verdict=%s replay=%d native_raw=%d taps=%s native_potential=%d priced_potential=%d native_potential_unknown=%d priced_potential_unknown=%d us=%lld\n",
         job != nullptr ? job : "-", game_index,
         static_cast<unsigned long long>(board.game_seed), board.turn_number,
+        static_cast<unsigned long long>(phase_id), breakpoint,
         source != nullptr ? source : "-", site, seen_before, payment.cost.ToString().c_str(),
         line_owed.empty() ? "-" : line_owed.c_str(),
         payment.line_opens_unseen ? 1 : 0,

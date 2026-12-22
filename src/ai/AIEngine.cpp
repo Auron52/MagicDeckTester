@@ -5531,8 +5531,15 @@ try
     {
         const bool payer_study_real = EnvOn("MTG_MANA_L2_STUDY") && g_real_resolution && !m_in_rollout
             && m_shared_tt == nullptr && !HumanPlayActive() && !m_external_chooser;
+        std::uint64_t payer_study_phase_id = 0;
         if (payer_study_real)
         {
+            // Per-game ordinal keeps receipts joinable across batch thread schedules.
+            static thread_local std::map<std::pair<std::string, int>,
+                std::uint64_t> s_study_phase_ordinals;
+            const auto key = std::make_pair(
+                std::string(escstats::t_job != nullptr ? escstats::t_job : "-"), escstats::t_gi);
+            payer_study_phase_id = ++s_study_phase_ordinals[key];
             oneapply::CopyApplyIsolation isolated;
             manasolve::study::ObserveRoot(state, plan, is_pre_combat_main, src, escstats::t_job, escstats::t_gi);
         }
@@ -5639,7 +5646,8 @@ try
                     oneapply::CopyApplyIsolation event_isolated;
                     const postapply::PayRec& r = payer_study_recs[event.payment];
                     postapply::PayCtxScope ctx(r);
-                    auto a0_option = manasolve::study::ObserveA0Bill(r, event.site, event.seen,
+                    auto a0_option = manasolve::study::ObserveA0Bill(r, payer_study_phase_id,
+                        static_cast<int>(event.breakpoint), event.site, event.seen,
                         src, escstats::t_job, escstats::t_gi);
                     if (a0_option)
                     {
@@ -5647,7 +5655,8 @@ try
                             "A0", event.payment, event.breakpoint, event.site, event.seen,
                             std::move(*a0_option)});
                     }
-                    auto priced_option = manasolve::study::ObservePricedBill(r, event.site, event.seen,
+                    auto priced_option = manasolve::study::ObservePricedBill(r, payer_study_phase_id,
+                        static_cast<int>(event.breakpoint), event.site, event.seen,
                         src, escstats::t_job, escstats::t_gi);
                     if (priced_option)
                     {
@@ -5815,14 +5824,7 @@ try
                             const auto& library = payer_study_entry->ActivePlayer().library;
                             if (!library.empty())
                             {
-                                // Per-game ordinal keeps study rows joinable and stable when
-                                // batch jobs run in a different thread order.
-                                static thread_local std::map<std::pair<std::string, int>,
-                                    std::uint64_t> s_scenario_phase_ordinals;
-                                const auto phase_key = std::make_pair(
-                                    std::string(escstats::t_job != nullptr ? escstats::t_job : "-"),
-                                    escstats::t_gi);
-                                const std::uint64_t phase_id = ++s_scenario_phase_ordinals[phase_key];
+                                const std::uint64_t phase_id = payer_study_phase_id;
                                 const bool full_draws = EnvOn("MTG_MANA_L2_STUDY_FULL_DRAWS");
                                 const auto less_card = [](const Card& a, const Card& b)
                                 {
@@ -5899,10 +5901,10 @@ try
                                         static_cast<int>(scenario_bps.size()), site_equal, pre_equal,
                                         hand_diff, library_diff, scenario_ok, scenario_us,
                                         escstats::t_job, escstats::t_gi);
-                                    const bool real_drew = reached
-                                        && real_bp.board.ActivePlayer().library.size() < library.size();
+                                    // A top swap can leave this hand unchanged yet alter a later draw.
+                                    // The broad mode keeps that visible-library scenario for scoring.
                                     if (scenario_ok && site_equal && pre_equal
-                                        && ((hand_diff && !same_top) || (full_draws && same_top && real_drew)))
+                                        && (full_draws || (hand_diff && !same_top)))
                                     {
                                         manasolve::study::ContinuationScore score;
                                         {
