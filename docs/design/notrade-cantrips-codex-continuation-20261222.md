@@ -537,3 +537,31 @@ newsource/automaticRingexception. Source662unchanged. Focusedrebuildsession25171
 completion1217/separate2h1218due21:28:57. verify-mm-native-guards-v2.py/STAGED
 pinlatesttesttree; runafteractualbuildnormal0. Whole83baselineexpectedPASS,
 defaultONLYoriginalRing4; human/unpruned surfacesalsoowed. Private5bcPGOfrozen.
+
+19:31 MMrepair QUALIFIEDbounded: fixedscenariofull=firmT6 withIDENTICALentire
+traceJSON, actualT5Sleight/MMkept/T6MM+3Optpaidkill.1207settled1208retired.
+Nativev2verifiernormal0:83/107756baselinePASS; defaultONLYRing4;
+human21/4625/unpruned21/6169PASS. Source662/testa8d at5de3b4f6f.
+Detailedreportappendix+trackedarchivalMMprovider/testpatch excludeCMake.
+Broaderperformance/quality/PGO/profile/integrationnotcertified.
+
+Actual19:30no-tradeaudit:all3CPUactive~91%each/7.68hgameelapsed,
+18941/18944still; nohangconclusion/cancellation. Oldseparate2h939explicitly
+retiredafteraudit. Replacementfiletimer OUT3/status-2h-watch.py
+PID202024/session67833/cell1225 VERIFIEDNEXT21:31:01;completion146unchanged.
+ROOTownerlease renewed19:33;root25min188084next19:44/root2h194307next20:57;
+PGO2h199530next21:21/PGOcompletion908unchanged.
+
+NextMMboundarycheck: realengine addsopponentPlainsatT6; currentnativeboardguard
+rejectseveninertopponentbasics, potentiallydisablingfutureMMretentioninregular
+passive-landgames. No actualfailureclaimyet. Cloneb466215af addsvariant9
+opponenttappedPlains toguardfixture, expectedMM/Probe stillpreferred andopponent
+landunmodified. Source662UNCHANGED fornegativequalification. Officialfocused
+buildsession58421/completion1229/separate2h1230due21:32:29. Runnewguardfixture,
+thenminimalprovider-onlyallowanceforinertopponentbasiclands ifnegativeconfirms.
+Tokenswithdef_absent meanNOCardDatabaseDEFINITION, notmissingpermanent; existing
+forecastskips that metadata, whichalreadycoversordinaryTalrandDraketokens.
+Read-onlypendingOptallocatorreviewfinaldelivered/goal+timer41retired; report
+OUTR/cantrips-pending-opt-payment-review.md hasnoexecutedcounterexample and
+recommendsfirstguardforceduniqueRsource/nofloat/filter/karoo. Noresponseprune
+implemented. ROOTstillsolecode/test/runowner; reviewbackupassignmentended.

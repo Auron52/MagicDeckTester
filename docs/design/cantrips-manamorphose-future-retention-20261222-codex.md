@@ -141,3 +141,40 @@ Full logSHA `ccb4723e052b7e61dd2b1051dc1d74884e591e363fc22975a40a6d0846f30361`,
 firm `a490edb5e89f401218df8348c27f317d34deaaf93a8f8356e18bdc9ae728365a`.
 Source3ef's Bolt repairs do not eliminate the MM quality loss. No repair has
 been applied or adopted by this confirmation.
+
+Repair confirmed19:30UTC, isolated provider commit051997ec7/source662:
+existing current-payable MM105 is unchanged. Otherwise cache a current generic1
+query; only when that fails, clear expiring floating mana in a scratch copy,
+project existing native-land untap (including skip-untap/pending-tap), and query
+MM's actual hybrid bill. No held/drawn land or upfront MM rebate is invented.
+Foreign boards are refused conservatively. This is a retention heuristic with
+a declared native scope, not a general future-turn simulation.
+
+Actual same-scenario `OUTR/mm-future-retention-fixed`: both arms normal0/win6,
+and the FULL trace JSONs are identical. Both pay T5 Sleight, retain physicalMM6,
+naturally draw Opt T6, then pay MM and three Opt casts to opponent0. No nonconv/
+fd-diverge markers. Full logSHA2b3b85b5e831c6a594b8eab8208329377a5bf307c1371bc6916222b0ffde3303;
+firm dc15463ebbb3281377c6200dba9f946cf370abf140694c8c58977462b77b027e.
+Receipt pins binary/cards/defaults/deck/scenarios/traces. The prior native
+source3ef firm arm's unwonby6 is repaired in this constructed case.
+
+Paid direct fixture: oldsource3ef1case/788assert/4expectedfailures only fully
+spent pruned MM retention, both controllers; repairedsource6621case/800PASS.
+It uses real Sleight payment, owned live resolution/replay, actual next-turn
+end/untap/upkeep/draw/main boundary, and the negative last-U Opt cast-trigger
+kill. Native hybrid/filter/Boilerworks/skip-untap/currentU/floating/metadata/
+animation guards288assertPASS. Source662/testa8d final focused83/107756 baseline
+PASS; default83/82pass only originalRing4assertions; human21/4625 and unpruned
+21/6169PASS. Receipt `OUTR/verification-mm-native-guards-v2.json`.
+An older fully-spent-MM put-back expectation was updated to assert current
+bill failure AND future MM+Brainstorm retention; the first obsolete-expectation
+failure is preserved. No ground-truth acceptance or Ring floor override.
+
+Archival patch `cantrips-future-manamorphose-qualified-20261222.patch` records
+source/test changes after qualified Bolt source3ef/test8f through source662/
+testa8d only. It excludes experimental CMake. Private integration remains
+blocked on the old-source PGO finishing and staging immutable cost/discard
+apparatus; source662 is not final PGO/profile/aggregate/adoption certification.
+The forecast's conservative treatment of passive opponent basic lands is being
+checked separately before integration; the current actual repaired scenario
+starts with no opponent land and adds a passive Plains at the next boundary.
