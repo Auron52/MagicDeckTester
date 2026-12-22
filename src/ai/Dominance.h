@@ -1227,6 +1227,13 @@ inline DomSnap Build(const GameState& s, const DecisionProvider& prov,
     // upkeep -- the same class, value-gated with its own domain tag.
     if (s.scripted_suspend_tutor >= 0)
     { fold(0x5354555400000ull + static_cast<std::uint64_t>(s.scripted_suspend_tutor)); }
+    if (s.scripted_suspend_burn_cursor < s.scripted_suspend_burn_targets.size())
+    {
+        fold(0x5355425500000ull);
+        fold(s.scripted_suspend_burn_targets.size() - s.scripted_suspend_burn_cursor);
+        for (std::size_t j = s.scripted_suspend_burn_cursor; j < s.scripted_suspend_burn_targets.size(); ++j)
+        { fold(static_cast<std::uint64_t>(s.scripted_suspend_burn_targets[j] + 1)); }
+    }
     if (s.scripted_draw_dredge >= 0)
     { fold(0xD0ED6E000000ull + static_cast<std::uint64_t>(s.scripted_draw_dredge)); }
     for (int v : s.scripted_boundary_dredge)

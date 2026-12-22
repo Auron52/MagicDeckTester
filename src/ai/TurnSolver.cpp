@@ -1771,6 +1771,7 @@ inline void Record(const GameState& s, const TurnSolver::Plan& first, const Turn
     pl("upkhorn", first.upkeep_horn_choice != dup.upkeep_horn_choice);
     pl("miracle", first.miracle_choice != dup.miracle_choice);
     pl("stut", first.suspend_tutor_choice != dup.suspend_tutor_choice);
+    pl("suspend_burn", first.suspend_burn_targets != dup.suspend_burn_targets);
     pl("nextdrawdredge", first.next_draw_dredge_choice != dup.next_draw_dredge_choice);
     pl("boundarydredge", first.next_draw_dredge_pins != dup.next_draw_dredge_pins);
     pl("demontrig", first.demon_trigger_choice != dup.demon_trigger_choice);
@@ -7721,6 +7722,7 @@ static bool M2SkipEmptyApplyOn()
 static bool EchoUncoveredPending(const GameState& state);   // fwd (the searched echo axis, with the axes)
 static bool DothUncoveredPending(const GameState& state);   // fwd (the searched DotH put list, with BoundaryFan)
 static bool SuspendTutorUncoveredPending(const GameState& state);   // fwd (Profane's fetch, with BoundaryFan)
+static bool SuspendBurnUncoveredPending(const GameState& state);    // fwd (Rift Bolt's cast-time target)
 static bool FaceUpUncoveredPending(const GameState& state);   // fwd (morph's opponent-end-step flip, with BoundaryFan)
 static bool HornUncoveredPending(const GameState& state);     // fwd (Herald's Horn's upkeep take/leave, with BoundaryFan)
 static bool SecondMainUnproductive(const GameState& state)
@@ -7737,6 +7739,7 @@ static bool SecondMainUnproductive(const GameState& state)
     if (DothUncoveredPending(state)) { return false; }
     // ...and Profane Tutor's fetch at the next upkeep (MTG_PROFANE_RESOLVE_FAN): decided at the second main's crossing.
     if (SuspendTutorUncoveredPending(state)) { return false; }
+    if (SuspendBurnUncoveredPending(state)) { return false; }
     // ...and morph's opponent-end-step flip (a face-down permanent of ours): decided at the second main's crossing.
     if (FaceUpUncoveredPending(state)) { return false; }
     // Moraug: any landfall main 2 can make (a held land, a ramp spell main 1 could have cast, a fetch to crack)
@@ -32724,6 +32727,11 @@ static uint64_t BpCandFingerprint(const TurnSolver::Plan& p, int blind = kBlindN
     { fold(0x4D495241ull); fold(static_cast<uint64_t>(p.miracle_choice)); }
     if (p.suspend_tutor_choice >= 0)
     { fold(0x5354555455ull); fold(static_cast<uint64_t>(p.suspend_tutor_choice)); }   // "STUTU"
+    if (!p.suspend_burn_targets.empty())
+    {
+        fold(0x53554255ull); fold(p.suspend_burn_targets.size());
+        for (int rank : p.suspend_burn_targets) { fold(static_cast<uint64_t>(rank + 1)); }
+    }
     if (p.next_draw_dredge_choice >= 0)
     { fold(0xD0ED6E11ull); fold(static_cast<uint64_t>(p.next_draw_dredge_choice)); }
     for (int v : p.next_draw_dredge_pins)
@@ -33190,6 +33198,7 @@ static bool IsApplyEmptyPlan(const TurnSolver::Plan& p)
         && p.athreos_coin_choice == -1
         && p.upkeep_gy_reanimate_choice == -1 && p.upkeep_tutor_choice == -1 && p.upkeep_horn_choice == -1 && p.miracle_choice == -1 && p.demon_trigger_choice == -1
         && p.suspend_tutor_choice == -1
+        && p.suspend_burn_targets.empty()
         && p.next_draw_dredge_choice == -1 && p.next_draw_dredge_pins.empty()
         && p.next_klothys_choice == -1 && p.next_keranos_choice == -1
         && p.eot_face_up_choice == -1 && p.crossing_land_choice == -1
@@ -33289,6 +33298,7 @@ static bool PlanIsAxisVariantExceptOrder(const TurnSolver::Plan& p)
         || p.athreos_coin_choice >= 0
         || p.upkeep_gy_reanimate_choice >= 0 || p.demon_trigger_choice >= 0
         || p.upkeep_tutor_choice >= 0 || p.upkeep_horn_choice >= 0 || p.miracle_choice >= 0 || p.suspend_tutor_choice >= 0
+        || !p.suspend_burn_targets.empty()
         || p.next_draw_dredge_choice >= 0
         || !p.next_draw_dredge_pins.empty()
         || p.next_klothys_choice >= 0
@@ -34303,6 +34313,12 @@ inline std::uint64_t PlanH(const TurnSolver::Plan& p, int ax)
     { h = Mix(h, 0x4D4952ull + static_cast<std::uint64_t>(p.miracle_choice)); }
     if (p.suspend_tutor_choice >= 0)
     { h = Mix(h, 0x535455ull + static_cast<std::uint64_t>(p.suspend_tutor_choice)); }
+    if (!p.suspend_burn_targets.empty())
+    {
+        h = Mix(h, 0x53554255ull + p.suspend_burn_targets.size());
+        for (int rank : p.suspend_burn_targets)
+        { h = Mix(h, static_cast<std::uint64_t>(rank + 1)); }
+    }
     if (p.next_draw_dredge_choice >= 0)
     { h = Mix(h, 0xD0ED6Eull + static_cast<std::uint64_t>(p.next_draw_dredge_choice)); }
     for (int v : p.next_draw_dredge_pins)
@@ -64893,6 +64909,7 @@ namespace solvememo
             || a.upkeep_horn_choice != b.upkeep_horn_choice
             || a.miracle_choice != b.miracle_choice
             || a.suspend_tutor_choice != b.suspend_tutor_choice
+            || a.suspend_burn_targets != b.suspend_burn_targets
             || a.demon_trigger_choice != b.demon_trigger_choice
             || a.echo_choice != b.echo_choice
             || a.doth_put_choice != b.doth_put_choice
@@ -110559,6 +110576,7 @@ static void PlanDomCensus(const std::vector<TurnSolver::Plan>& all)
             add(pl.upkeep_horn_choice);   // Herald's Horn (Boars I1): in padding, so the size pin cannot catch it
             add(pl.miracle_choice);
             add(pl.suspend_tutor_choice);   // Profane's crossing-recorded fetch: in padding, so the size pin cannot catch it
+            for (int rank : pl.suspend_burn_targets) { add(rank); }
             add(pl.next_draw_dredge_choice);
             for (int v : pl.next_draw_dredge_pins) { add(v); }
             add(pl.next_klothys_choice);
@@ -122273,6 +122291,24 @@ static bool SuspendTutorUncoveredPending(const GameState& state)
     }
     return due > SuspendTutorPinCover(state.scripted_suspend_tutor) && !EchoEdgeFoldHere(state);
 }
+// A suspended fixed-burn spell needs its target when it is CAST at the next upkeep, after all
+// earlier arrivals and upkeep effects. The previous turn cannot name a stable legal target yet;
+// its crossing fans the cast-time menus. Beyond the searched horizon the provider's front is
+// the permitted playout choice, exactly as for the suspended tutor's fetch.
+static bool SuspendBurnUncoveredPending(const GameState& state)
+{
+    if (g_bp_enum_depth != 0 || t_rollout_narrow || HumanPlayActive() || EchoEdgeFoldHere(state))
+    { return false; }
+    const Player& ap = state.players[static_cast<std::size_t>(state.active_player_index)];
+    int due = 0;
+    for (const SuspendedCard& sc : ap.suspended_cards)
+    {
+        if (sc.arrive_turn < 0 || sc.arrive_turn > state.TurnSeq() + 1) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(sc.card);
+        if (d != nullptr && FixedTargetedBurn(*d)) { ++due; }
+    }
+    return due > static_cast<int>(state.scripted_suspend_burn_targets.size());
+}
 static bool UpkeepLandUncoveredPending(const GameState& state)
 {
     if (state.scripted_upkeep_land_search >= 0 || g_bp_enum_depth != 0 || t_rollout_narrow
@@ -122632,8 +122668,15 @@ public:
     // which records that pin alone, so no other axis may be iterated beside it).
     BoundaryFan(const GameState& pre, bool with_echo, bool stut_only = false,
                 bool reanim_only = false, bool land_only = false, bool face_up_only = false,
-                bool horn_only = false, bool ulk_only = false, bool cl_only = false, bool tutor_only = false)
+                bool horn_only = false, bool ulk_only = false, bool cl_only = false,
+                bool tutor_only = false, bool burn_only = false)
     {
+        if (burn_only)
+        {
+            burn_ = SuspendBurnUncoveredPending(pre);
+            if (burn_) { InitBurnCover(pre); }
+            return;
+        }
         if (tutor_only) { tutor_ = UpkeepTutorUncoveredPending(pre); return; }
         if (cl_only) { cl_ = CrossingLandUncoveredPending(pre); return; }
         if (ulk_only) { ulk_ = UpkeepLegendUncoveredPending(pre); return; }
@@ -122684,6 +122727,7 @@ public:
         // its fetch not yet covered. Same scope as the tutor-to-top axis above (beyond the horizon -- a narrowed
         // playout, the d0 runner -- and at a constant-leaf edge the provider's front is the permitted policy).
         if (SuspendTutorUncoveredPending(pre)) { stut_ = true; InitStutCover(pre); }
+        if (SuspendBurnUncoveredPending(pre)) { burn_ = true; InitBurnCover(pre); }
         land_ = UpkeepLandUncoveredPending(pre);
         InitReanim(pre);
         if (DothAxisLiveHere(pre))
@@ -122710,7 +122754,7 @@ public:
     }
     // Will the site cross more than once? Decided BEFORE the first crossing, so a live Defense of the Heart counts
     // (its menu is learned on the first crossing): the site then crosses per-crossing copies of its state.
-    bool Copies() const { return echo_.size() > 1 || doth_ || tutor_ || stut_ || miracle_ || land_ || grace_ || emeria_ || dredge_ || klothys_ || keranos_ || fu_ || horn_ || ulk_ || cl_; }
+    bool Copies() const { return echo_.size() > 1 || doth_ || tutor_ || stut_ || burn_ || miracle_ || land_ || grace_ || emeria_ || dredge_ || klothys_ || keranos_ || fu_ || horn_ || ulk_ || cl_; }
     bool CrossingLandLive() const { return cl_; }
     bool FaceUpLive() const { return fu_; }
     bool HornLive() const { return horn_; }
@@ -122718,6 +122762,7 @@ public:
     bool DothLive() const { return doth_; }
     bool TutorLive() const { return tutor_; }
     bool StutLive() const { return stut_; }
+    bool BurnLive() const { return burn_; }
     bool DredgeLive() const { return dredge_; }
     bool MiracleLive() const { return miracle_; }
     bool LandLive() const { return land_; }
@@ -122743,12 +122788,13 @@ public:
     {
         if (!started_)
         {
-            started_ = true; ResetDoth(); ResetDredge();
+            started_ = true; ResetDoth(); ResetBurn(); ResetDredge();
             if (!dredge_) { return true; }
         }
         if (dredge_incomplete_)
         {
             dredge_incomplete_ = false;
+            ResetBurn();
             fu_rank_ = 0; fu_width_ = 1;
             horn_rank_ = 0; horn_width_ = 1;
             ulk_rank_ = 0; ulk_width_ = 1;
@@ -122761,6 +122807,23 @@ public:
                 dredge_pending_.pop_back();
                 return true;
             }
+        }
+        // Each arriving burn spell is an adaptive digit: an earlier target may remove a
+        // creature before the next spell is cast, so later menu widths are re-learned.
+        if (burn_)
+        {
+            for (int j = static_cast<int>(b_nobs_) - 1; j >= b_c0_; --j)
+            {
+                if (b_ranks_[static_cast<std::size_t>(j)] + 1 < b_sizes_[static_cast<std::size_t>(j)])
+                {
+                    ++b_ranks_[static_cast<std::size_t>(j)];
+                    b_ranks_.resize(static_cast<std::size_t>(j + 1));
+                    b_sizes_.resize(static_cast<std::size_t>(j + 1));
+                    b_nobs_ = static_cast<std::size_t>(j + 1);
+                    return true;
+                }
+            }
+            ResetBurn();
         }
         if (fu_ && fu_rank_ + 1 < fu_width_)
         { ++fu_rank_; return true; }
@@ -122899,6 +122962,11 @@ public:
         if (tutor_) { sx.scripted_upkeep_tutor = static_cast<std::int16_t>(tutor_rank_); }
         if (miracle_) { sx.scripted_miracle_choice = static_cast<std::int8_t>(miracle_rank_); }
         if (stut_) { sx.scripted_suspend_tutor = static_cast<std::int16_t>(StutPack(kSuspendTutorPinOrdinals)); }
+        if (burn_)
+        {
+            sx.scripted_suspend_burn_targets = b_ranks_;
+            sx.scripted_suspend_burn_cursor = 0;
+        }
         if (land_) { sx.scripted_upkeep_land_search = LandPack(); }
         if (grace_) { sx.scripted_grace_choice = static_cast<std::int16_t>(GracePack()); }
         if (emeria_) { sx.scripted_upkeep_gy_reanimate = static_cast<std::int16_t>(EmeriaPack()); }
@@ -122928,6 +122996,13 @@ public:
         bool wide = false;
         for (int j = s_c0_; j < std::min(s_nobs_, kSuspendTutorPinOrdinals); ++j) { if (s_sizes_[j] > 1) { wide = true; } }
         return wide ? StutPack(s_nobs_) : -2;
+    }
+    std::vector<int> BurnPins() const
+    {
+        if (!burn_) { return {}; }
+        for (std::size_t j = static_cast<std::size_t>(b_c0_); j < b_nobs_; ++j)
+        { if (b_sizes_[j] > 1) { return b_ranks_; } }
+        return {};
     }
     int LandPin() const
     {
@@ -122969,6 +123044,7 @@ public:
         if (TutorPin() != -2) { p.upkeep_tutor_choice = static_cast<std::int16_t>(TutorPin()); }
         if (MiraclePin() != -2) { p.miracle_choice = static_cast<std::int8_t>(MiraclePin()); }
         if (StutPin() != -2) { p.suspend_tutor_choice = static_cast<std::int16_t>(StutPin()); }
+        if (const std::vector<int> pins = BurnPins(); !pins.empty()) { p.suspend_burn_targets = pins; }
         if (LandPin() != -2) { p.upkeep_land_search_choice = LandPin(); }
         if (GracePin() != -2) { p.grace_choice = GracePin(); }
         if (EmeriaPin() != -2) { p.upkeep_gy_reanimate_choice = static_cast<std::int16_t>(EmeriaPin()); }
@@ -122983,7 +123059,8 @@ public:
     // Write the recorded pins onto a state (the one-rollout hosts re-cross their own copy with the winner).
     void RecordOnState(GameState& sx, int echo_pin, int doth_pin, int tutor_pin, int stut_pin,
                        int miracle_pin, int grace_pin, int emeria_pin, int land_pin,
-                       const std::vector<int>& dredge_pins, int klothys_pin, int keranos_pin,
+                       const std::vector<int>& dredge_pins, const std::vector<int>& burn_pins,
+                       int klothys_pin, int keranos_pin,
                        int face_up_pin = -2, int horn_pin = -2, int ulk_pin = -2,
                        std::int64_t cl_pin = -2) const
     {
@@ -122996,6 +123073,8 @@ public:
         if (tutor_pin != -2) { sx.scripted_upkeep_tutor = static_cast<std::int16_t>(tutor_pin); }
         if (miracle_pin != -2) { sx.scripted_miracle_choice = static_cast<std::int8_t>(miracle_pin); }
         if (stut_pin != -2) { sx.scripted_suspend_tutor = static_cast<std::int16_t>(stut_pin); }
+        if (!burn_pins.empty())
+        { sx.scripted_suspend_burn_targets = burn_pins; sx.scripted_suspend_burn_cursor = 0; }
         if (grace_pin != -2) { sx.scripted_grace_choice = static_cast<std::int16_t>(grace_pin); }
         if (emeria_pin != -2) { sx.scripted_upkeep_gy_reanimate = static_cast<std::int16_t>(emeria_pin); }
         if (land_pin != -2) { sx.scripted_upkeep_land_search = land_pin; }
@@ -123078,6 +123157,19 @@ private:
         s_nobs_ = 0;
         for (int k = s_c0_; k < kSuspendTutorPinOrdinals; ++k) { s_ranks_[k] = 0; s_sizes_[k] = 1; }
     }
+    void ResetBurn()
+    {
+        b_nobs_ = static_cast<std::size_t>(b_c0_);
+        b_ranks_.resize(b_nobs_);
+        b_sizes_.resize(b_nobs_, 1);
+    }
+    void InitBurnCover(const GameState& pre)
+    {
+        b_ranks_ = pre.scripted_suspend_burn_targets;
+        b_c0_ = static_cast<int>(b_ranks_.size());
+        b_sizes_.assign(b_ranks_.size(), 1);
+        b_nobs_ = b_ranks_.size();
+    }
     // The ordinals the state's pin already covers stay fixed (the Defense of the Heart fan's c0_).
     void InitStutCover(const GameState& pre)
     {
@@ -123108,6 +123200,11 @@ private:
     int              tutor_rank_ = 0;
     int              tutor_width_ = 1;
     bool             stut_    = false;                // Profane's fetch is decided at this crossing
+    bool             burn_    = false;                // suspended fixed-burn targets at cast time
+    int              b_c0_    = 0;                    // ordinals covered by the inherited pin
+    std::size_t      b_nobs_  = 0;
+    std::vector<int> b_ranks_;
+    std::vector<int> b_sizes_;
     int              s_c0_    = 0;                    // suspended-tutor ordinals the state's pin already covers
     bool             dredge_  = false;
     bool             dredge_incomplete_ = false;
@@ -123237,7 +123334,7 @@ struct DeadCrossMeter
 
 bool BoundaryFan::Cross(GameState& sx)
 {
-    if (!doth_ && !tutor_ && !stut_ && !miracle_ && !land_ && !grace_ && !emeria_ && !dredge_ && !klothys_ && !keranos_ && !fu_
+    if (!doth_ && !tutor_ && !stut_ && !burn_ && !miracle_ && !land_ && !grace_ && !emeria_ && !dredge_ && !klothys_ && !keranos_ && !fu_
         && !horn_ && !ulk_ && !cl_)
     { return SimulateEndAndStartNextTurn(sx); }
     // The crossing land puts (I3): the probe records each ordinal's width as this crossing resolves it.
@@ -123282,6 +123379,9 @@ bool BoundaryFan::Cross(GameState& sx)
     SuspendTutorProbe* prior_stut_probe = t_suspend_tutor_probe;
     const bool prior_stut_crossing = t_stut_fan_crossing;
     if (stut_) { t_suspend_tutor_probe = &stut_probe; t_stut_fan_crossing = true; }
+    std::vector<int> burn_widths;
+    std::vector<int>* prior_burn_probe = t_suspend_burn_width_probe;
+    if (burn_) { t_suspend_burn_width_probe = &burn_widths; }
     UpkeepLandPickProbe land_probe;
     UpkeepLandPickProbe* prior_land_probe = t_upkeep_land_pick_probe;
     if (land_) { t_upkeep_land_pick_probe = &land_probe; }
@@ -123319,6 +123419,15 @@ bool BoundaryFan::Cross(GameState& sx)
     }
     t_suspend_tutor_probe = prior_stut_probe;
     t_stut_fan_crossing = prior_stut_crossing;
+    t_suspend_burn_width_probe = prior_burn_probe;
+    if (burn_)
+    {
+        b_nobs_ = std::max(static_cast<std::size_t>(b_c0_), burn_widths.size());
+        b_ranks_.resize(b_nobs_, 0);
+        b_sizes_.resize(b_nobs_, 1);
+        for (std::size_t j = static_cast<std::size_t>(b_c0_); j < burn_widths.size(); ++j)
+        { b_sizes_[j] = std::max(1, burn_widths[j]); }
+    }
     t_upkeep_land_pick_probe = prior_land_probe;
     t_grace_pick_probe = prior_grace_probe;
     t_upkeep_reanimate_pick_probe = prior_emeria_probe;
@@ -123457,6 +123566,19 @@ std::vector<std::pair<int, std::string>> TurnSolver::SuspendTutorBoundaryForTest
         fan.Cross(sx);
         const Player& ap = sx.players[static_cast<std::size_t>(state.active_player_index)];
         out.emplace_back(fan.StutPin() == -2 ? -1 : fan.StutPin(), ap.hand.empty() ? std::string() : ap.hand.front().m_name.str());
+    }
+    return out;
+}
+std::vector<std::pair<std::vector<int>, GameState>> TurnSolver::SuspendBurnBoundaryForTest(const GameState& state)
+{
+    std::vector<std::pair<std::vector<int>, GameState>> out;
+    BoundaryFan fan(state, false, false, false, false, false, false, false,
+                    false, false, /*burn_only=*/true);
+    while (fan.Next())
+    {
+        GameState sx = state;
+        fan.Stamp(sx);
+        if (fan.Cross(sx)) { out.emplace_back(fan.BurnPins(), std::move(sx)); }
     }
     return out;
 }
@@ -123608,6 +123730,55 @@ int TurnSolver::ChooseRealCrossingFetch(GameState& state, int depth, int max_tur
     {
         std::fprintf(stderr, "[stut-axis] REAL crossing node: seed=%llu T%d pin=%d\n",
                      static_cast<unsigned long long>(state.game_seed), state.turn_number, chosen);
+    }
+    return chosen;
+}
+std::vector<int> TurnSolver::ChooseRealCrossingSuspendBurn(GameState& state, int depth, int max_turns,
+                                                           SearchBudget* budget, bool second_main)
+{
+    if (depth <= 0 || !SuspendBurnUncoveredPending(state)) { return {}; }
+    RevealLogPause _rlp;
+    TranspositionTable tt;
+    std::vector<int> chosen;
+    auto make_fan = [&]()
+    {
+        return BoundaryFan(state, false, false, false, false, false, false, false,
+                           false, false, /*burn_only=*/true);
+    };
+    if (CrossingWidthProbeOn(/*last_node=*/false))
+    {
+        BoundaryFan f = make_fan();
+        if (!f.BurnLive() || !CrossingFanWide(f, state, [](BoundaryFan& x)
+            { return !x.BurnPins().empty(); })) { return {}; }
+    }
+    for (int sub = 0; sub <= depth - 1; ++sub)
+    {
+        if (sub > 0 && budget != nullptr && (budget->Exhausted() || budget->Overrun())) { break; }
+        CrossingPassCeiling _cpc(budget, sub);
+        BoundaryFan fan = make_fan();
+        int best_wt = max_turns + 2;
+        std::vector<int> best;
+        bool wide = false;
+        while (fan.Next())
+        {
+            GameState ce = state;
+            fan.Stamp(ce);
+            int wt = max_turns + 1;
+            const int cut = best_wt <= max_turns ? best_wt - 1 : max_turns + 1;
+            if (fan.Cross(ce))
+            { wt = SimulateToEnd(std::move(ce), sub, max_turns, budget, cut, second_main, &tt); }
+            std::vector<int> pins = fan.BurnPins();
+            wide |= !pins.empty();
+            if (wt < best_wt) { best_wt = wt; best = std::move(pins); }
+        }
+        if (!wide) { return {}; }
+        if (sub > 0 && budget != nullptr && (budget->Exhausted() || budget->Overrun())) { break; }
+        chosen = std::move(best);
+    }
+    if (!chosen.empty())
+    {
+        state.scripted_suspend_burn_targets = chosen;
+        state.scripted_suspend_burn_cursor = 0;
     }
     return chosen;
 }
@@ -124495,7 +124666,8 @@ static TurnSolver::SearchLine FSLineTail(const GameState& state, int depth, int 
         // decide it at its crossing, so it runs the loop.)
         if (m2_deferred_only && M2EmptyFastOn() && M2FixModeFor(state) == 0
             && SecondMainUnproductive(state) && !EchoUncoveredPending(state) && !DothUncoveredPending(state)
-            && !SuspendTutorUncoveredPending(state) && !UpkeepLandUncoveredPending(state)
+            && !SuspendTutorUncoveredPending(state) && !SuspendBurnUncoveredPending(state)
+            && !UpkeepLandUncoveredPending(state)
             && !FaceUpUncoveredPending(state)
             && !state.deck_has_endstep_reanimate && !state.deck_has_upkeep_reanimate)
         {
@@ -125695,6 +125867,7 @@ static TurnSolver::SearchLine FSLineTail(const GameState& state, int depth, int 
             int  best_tutor = -2;
             int  best_miracle = -2;
             int  best_stut = -2;
+            std::vector<int> best_burn;
             int  best_grace = -2;
             int  best_emeria = -2;
             int  best_land = -2;
@@ -125740,6 +125913,7 @@ static TurnSolver::SearchLine FSLineTail(const GameState& state, int depth, int 
                     best_tutor = fan.TutorPin();
                     best_miracle = fan.MiraclePin();
                     best_stut  = fan.StutPin();
+                    best_burn = fan.BurnPins();
                     best_grace = fan.GracePin();
                     best_emeria = fan.EmeriaPin();
                     best_land = fan.LandPin();
@@ -125761,6 +125935,7 @@ static TurnSolver::SearchLine FSLineTail(const GameState& state, int depth, int 
             best_tail.boundary_tutor = best_tutor;
             best_tail.boundary_miracle = best_miracle;
             best_tail.boundary_stut = best_stut;
+            best_tail.boundary_suspend_burn_targets = std::move(best_burn);
             best_tail.boundary_grace = best_grace;
             best_tail.boundary_emeria = best_emeria;
             best_tail.boundary_land = best_land;
@@ -125795,6 +125970,7 @@ static TurnSolver::SearchLine FSLineTail(const GameState& state, int depth, int 
     tail_line.boundary_tutor = -2;
     tail_line.boundary_miracle = -2;
     tail_line.boundary_stut = -2;
+    tail_line.boundary_suspend_burn_targets.clear();
     tail_line.boundary_grace = -2;
     tail_line.boundary_emeria = -2;
     tail_line.boundary_land = -2;
@@ -125815,6 +125991,8 @@ static void StampBoundaryPins(TurnSolver::Plan& p, const TurnSolver::SearchLine&
     if (tail.boundary_tutor != -2) { p.upkeep_tutor_choice = static_cast<std::int16_t>(tail.boundary_tutor); }
     if (tail.boundary_miracle != -2) { p.miracle_choice = static_cast<std::int8_t>(tail.boundary_miracle); }
     if (tail.boundary_stut != -2) { p.suspend_tutor_choice = static_cast<std::int16_t>(tail.boundary_stut); }
+    if (!tail.boundary_suspend_burn_targets.empty())
+    { p.suspend_burn_targets = tail.boundary_suspend_burn_targets; }
     if (tail.boundary_grace != -2) { p.grace_choice = tail.boundary_grace; }
     if (tail.boundary_emeria != -2)
     { p.upkeep_gy_reanimate_choice = static_cast<std::int16_t>(tail.boundary_emeria); }
@@ -135555,6 +135733,7 @@ struct BoundaryChoice
     int klothys = -2, keranos = -2, face_up = -2, horn = -2, ulk = -2;
     std::int64_t crossing_lands = -2;   // Manabond / Burgeoning (I3)
     std::vector<int> dredge;
+    std::vector<int> burn_targets;
 };
 static void RecordBoundaryChoice(TurnSolver::Plan& p, const BoundaryChoice& bc)
 {
@@ -135563,6 +135742,7 @@ static void RecordBoundaryChoice(TurnSolver::Plan& p, const BoundaryChoice& bc)
     if (bc.tutor != -2) { p.upkeep_tutor_choice = static_cast<std::int16_t>(bc.tutor); }
     if (bc.miracle != -2) { p.miracle_choice = static_cast<std::int8_t>(bc.miracle); }
     if (bc.stut != -2) { p.suspend_tutor_choice = static_cast<std::int16_t>(bc.stut); }
+    if (!bc.burn_targets.empty()) { p.suspend_burn_targets = bc.burn_targets; }
     if (bc.grace != -2) { p.grace_choice = bc.grace; }
     if (bc.emeria != -2) { p.upkeep_gy_reanimate_choice = static_cast<std::int16_t>(bc.emeria); }
     if (bc.land != -2) { p.upkeep_land_search_choice = bc.land; }
@@ -135599,6 +135779,7 @@ static BoundaryChoice BoundaryChooseByRollout(GameState& copy, int sub_depth, in
             best_wt = wt;
             best.echo = fan.EchoPin(); best.doth = fan.DothPin(); best.tutor = fan.TutorPin();
             best.stut = fan.StutPin(); best.miracle = fan.MiraclePin(); best.grace = fan.GracePin(); best.emeria = fan.EmeriaPin();
+            best.burn_targets = fan.BurnPins();
             best.land = fan.LandPin();
             best.dredge = fan.DredgePins(); best.klothys = fan.KlothysPin(); best.keranos = fan.KeranosPin();
             best.face_up = fan.FaceUpPin();
@@ -135609,7 +135790,7 @@ static BoundaryChoice BoundaryChooseByRollout(GameState& copy, int sub_depth, in
     }
     fan.RecordOnState(copy, best.echo, best.doth, best.tutor, best.stut,
                       best.miracle, best.grace, best.emeria, best.land,
-                      best.dredge, best.klothys, best.keranos, best.face_up, best.horn, best.ulk,
+                      best.dredge, best.burn_targets, best.klothys, best.keranos, best.face_up, best.horn, best.ulk,
                       best.crossing_lands);
     return best;
 }
@@ -139880,6 +140061,14 @@ static TranspositionTable::Key BuildBreakpointKey(const GameState& state, bool i
     }
     if (fold_upkeep_pins && state.scripted_suspend_tutor >= 0)
     { Fold(k, 0x535455); Fold(k, static_cast<uint64_t>(state.scripted_suspend_tutor)); }
+    if (fold_upkeep_pins && state.scripted_suspend_burn_cursor < state.scripted_suspend_burn_targets.size())
+    {
+        Fold(k, 0x53554255);
+        Fold(k, state.scripted_suspend_burn_targets.size() - state.scripted_suspend_burn_cursor);
+        for (std::size_t j = state.scripted_suspend_burn_cursor;
+             j < state.scripted_suspend_burn_targets.size(); ++j)
+        { Fold(k, static_cast<uint64_t>(state.scripted_suspend_burn_targets[j] + 1)); }
+    }
     if (fold_upkeep_pins && state.scripted_draw_dredge >= 0)
     { Fold(k, 0xD0ED6E); Fold(k, static_cast<uint64_t>(state.scripted_draw_dredge)); }
     if (fold_upkeep_pins)
@@ -149051,6 +149240,11 @@ void TurnSolver::WritePostApplyStatePins(GameState& s, const Plan& p)
     if (p.miracle_choice >= 0) { s.scripted_miracle_choice = p.miracle_choice; }
     // Profane Tutor's fetch, chosen where the turn's line crossed into the next upkeep (BoundaryFan) -- write-when-set.
     if (p.suspend_tutor_choice >= 0) { s.scripted_suspend_tutor = p.suspend_tutor_choice; }
+    if (!p.suspend_burn_targets.empty())
+    {
+        s.scripted_suspend_burn_targets = p.suspend_burn_targets;
+        s.scripted_suspend_burn_cursor = 0;
+    }
     if (p.next_draw_dredge_choice >= 0) { s.scripted_draw_dredge = p.next_draw_dredge_choice; }
     if (!p.next_draw_dredge_pins.empty())
     { s.scripted_boundary_dredge = p.next_draw_dredge_pins; s.scripted_boundary_dredge_cursor = 0; }

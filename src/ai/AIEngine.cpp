@@ -777,7 +777,7 @@ inline bool CarriesPostApplyPin(const TurnSolver::Plan& p)
         || p.attack_land_search_choice >= 0 || p.combat_crack_choice >= 0 || p.discard_choice >= 0
         || p.vial_charge_choice >= 0 || p.saga_target_choice >= 0 || p.upkeep_land_search_choice >= 0
         || p.grace_choice >= 0 || p.upkeep_gy_reanimate_choice >= 0 || p.demon_trigger_choice >= 0
-        || p.upkeep_tutor_choice >= 0 || p.upkeep_horn_choice >= 0 || p.upkeep_legend_keep_choice >= 0 || p.miracle_choice >= 0 || p.suspend_tutor_choice >= 0 || p.echo_choice >= 0
+        || p.upkeep_tutor_choice >= 0 || p.upkeep_horn_choice >= 0 || p.upkeep_legend_keep_choice >= 0 || p.miracle_choice >= 0 || p.suspend_tutor_choice >= 0 || !p.suspend_burn_targets.empty() || p.echo_choice >= 0
         || p.doth_put_choice >= 0 || p.eot_face_up_choice >= 0 || p.crossing_land_choice >= 0
         || p.atk_dork_release >= 0 || p.combat_landfall_target_choice >= 0 || p.landfall_target_choice >= 0
         || p.cast_trigger_target_choice >= 0
@@ -846,6 +846,8 @@ inline void RecordReSolveRealized(const GameState& s, const TurnSolver::Plan& p,
     if (p.upkeep_horn_choice >= 0 && s.scripted_upkeep_horn != p.upkeep_horn_choice)               { ok = false; }
     if (p.miracle_choice >= 0 && s.scripted_miracle_choice != p.miracle_choice)                    { ok = false; }
     if (p.suspend_tutor_choice >= 0 && s.scripted_suspend_tutor != p.suspend_tutor_choice)          { ok = false; }
+    if (!p.suspend_burn_targets.empty() && s.scripted_suspend_burn_targets != p.suspend_burn_targets)
+    { ok = false; }
     if (p.demon_trigger_choice >= 0 && s.scripted_demon_trigger != p.demon_trigger_choice)      { ok = false; }
     if (p.upkeep_land_search_choice >= 0 && s.scripted_upkeep_land_search != p.upkeep_land_search_choice) { ok = false; }
     if (p.echo_choice >= 0             && s.scripted_echo != p.echo_choice)                        { ok = false; }
@@ -3525,6 +3527,15 @@ void AIEngine::DecideCrossingFetch(GameState& state)
     {
         state.scripted_suspend_tutor = static_cast<std::int16_t>(pin);
         if (!SuspendTutorPinIsFront(pin)) { m_committed_line.clear(); }
+    }
+    const std::vector<int> burn_targets = TurnSolver::ChooseRealCrossingSuspendBurn(
+        view, m_lookahead_depth, m_max_turns, &budget, m_search_post_combat);
+    if (!burn_targets.empty())
+    {
+        state.scripted_suspend_burn_targets = burn_targets;
+        state.scripted_suspend_burn_cursor = 0;
+        if (std::any_of(burn_targets.begin(), burn_targets.end(), [](int rank) { return rank != 0; }))
+        { m_committed_line.clear(); }
     }
     const auto reanim = TurnSolver::ChooseRealCrossingReanimate(view, m_lookahead_depth, m_max_turns, &budget,
                                                                 m_search_post_combat);
