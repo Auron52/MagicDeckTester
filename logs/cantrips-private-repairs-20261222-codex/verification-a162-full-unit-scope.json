@@ -1,0 +1,12 @@
+{
+  "status": "A162_FULL_UNIT_SCOPE_CORRECTION",
+  "utc": "2026-12-22T22:00:05.012245+00:00",
+  "source_tree": "a162c1aa0a2f2d8edf6648788d455ce7c68fee43",
+  "test_tree": "f5d1ec98de7887702784a54fdf47741e223e3b14",
+  "historical_verification_sha256": "cf56ed8edc7dce7af9b259c4c2b94ef67fca90cd1baaec537426fd8853548e27",
+  "current_ring_classification": "UNQUALIFIED_OLD_RING_FIXTURE",
+  "user_decision": "Goldfish threat cost requires three total mana; no lethal floor override. Future1v1 land-destruction exception separate/unrun.",
+  "historical_label_is_current": false,
+  "actual_results_preserved": "Baseline5483cases/4000006assertionsPASS; default5482of5483casesPASS withonlyoriginalRing4assertfails. Originalreceipt/logs/binaryunchanged.",
+  "replacement_scope": "Native60paidRingfixture focusedgreen in separateprototype; notyet integrated/requalifiedfullsuite. No full-suite/adoption certificate."
+}
