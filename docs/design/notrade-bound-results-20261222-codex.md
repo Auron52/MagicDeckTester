@@ -1,9 +1,9 @@
 # No-trade payment bound: validation results, 2026-12-22
 
 The original condition is **not exact**. Its held-out sample saves3.4% thread
-wall time with unchanged win turns. A resource-cost guard repairs the life/energy examples, but a second executed
-consequence exposes a missing zero-net-source condition. Repair and separate
-savings validation remain ACTIVE.
+wall time with unchanged win turns. Resource-cost and strictly-positive-source
+guards now repair all demonstrated payment consequences in private development
+validation. Separate savings validation remains ACTIVE.
 The experimental default remains OFF while that assessment is completed.
 
 ## Proof and executable counterexamples
@@ -86,13 +86,40 @@ found=1, resource-veto=0. Evidence: `zero-net-surplus-test.log` under
 test case `pay refine: zero-net conversion must stay untapped for the next colored payment`.
 
 The equality proof needs every source to contribute strictly positive net mana.
-Planned narrow repair: retain full refinement if any source class has
-`max_net <= 0`. The protected whole-suite PGO build of commit 8853bc722 finishes
-before changing source. Its known-broken intermediate condition does not need a
-full held-out A/B. Regenerate source/input pins after the positivity repair and
-then run the separate 672-job census/A/B: 1,792 diagnostic games plus 5,120 pairs,
-independent held-out seeds 96600001/96610001. Preserve the original measurement.
-Exact commands/processes and continuation are in the root checkpoint.
+Implemented the narrow repair in private commit `eabb428d4`: retain full refinement
+if any source class has `max_net <= 0`. The original resource guard remains. The
+default is still OFF. Source tree: `9d600040cc823f16cd0f322371720ac708cbf470`.
+
+Private Release validation completed at04:29UTC through `./build.sh`:
+
+- Focused global-ON payment checks: **6 cases /225 assertions PASS**. The
+  converter test now requires OFF/ON/DIAG all to release Astrolabe and pay the
+  subsequent blue cost. The zero-net veto activates in the focused tests.
+- All global-ON regression units: **986 cases /3,404,841 assertions PASS**.
+- Combined-guard quick128-game DIAG: **67,633 eligible /0 better**,95,950
+  resource vetoes,0 zero-net vetoes. All eight job digests, outcomes and work
+  exactly match the earlier resource-only DIAG sample. This sample does not
+  exercise the constructed converter defect; the unit does.41.34% of the
+  original eligible calls remain, which is not a runtime-saving measurement.
+- Actual Selesnya witness (seed96400024,gi23): OFF/ON now both winT5, have26
+  final life,1,347 work units, and per-game digest`bef7c3acc8cc7659`. Both entire
+  turn/action/board arrays equal the original frozen OFF trace. The original
+  ON trace ended at25 life and used1,359 units.
+
+Evidence under `build/scratch/notrade-resource-guard-20261222`:
+`positive-focused-tests.log`, `positive-all-on-units.log`,
+`positive.quick.{manifest,pins,report}.json`, the quick stdout/stderr, and
+`positive.witness.*`/`positive-witness-traces/`.
+Private mtg SHA256:`c3d1865a301b3907bf9f57816f263827cb9d4c217a721e5701866dce26551afa`;
+regression executable:`6a0a11df9be3dd19163cb0ae0c91489a044b7c7ed5d23a12785527185dae982b`.
+
+The protected whole-suite PGO build of intermediate commit8853bc722 finishes
+before changing PRIMARY source. Its known-broken condition does not need a full
+held-out A/B. Integrate the tested repair, regenerate source/input pins at final
+source, then run the separate672-job census/A-B:1,792 diagnostic games plus5,120
+pairs, independent held-out seeds96600001/96610001. Preserve the original
+measurement. No complete exactness proof or1v1 validation is claimed. Exact
+commands/processes and continuation are in the root checkpoint.
 
 ## Frozen pooled measurement
 

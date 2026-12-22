@@ -65,11 +65,17 @@ can then feed Astrolabe with Forest #3 to pay `{U}` that same phase. The three-a
 OFF/ON/DIAG test passes 58 assertions and DIAG reports one better eligible payment.
 This directly violates the strictly-positive-contribution premise above, with
 identical life and energy. One green remains floating in both payments, satisfying
-the automatic refinement caller's two-taps-plus-surplus trigger. Planned repair: retain refinement if any source class
-has `max_net <= 0`. The protected PGO build finishes before editing its source.
+the automatic refinement caller's two-taps-plus-surplus trigger. Private commit
+eabb428d4 now retains refinement if any source class has `max_net <= 0`. The
+OFF/ON/DIAG converter arms all preserve the subsequent blue payment; focused
+6cases/225assertions and all986cases/3,404,841assertions pass global-ON. The
+protected PGO build finishes before changing PRIMARY source.
 
 The quick 128-game DIAG found zero better payments among 67,633 retained eligible
-calls, but missed this constructed case. A final independent census/A-B must use
-the positivity repair as well; its savings are not yet measured. A restricted
+calls, but missed this constructed case. Repeating that sample with the combined
+guard yields identical digests/outcomes/work and the same67,633 eligible calls,
+zero better results and zero zero-net vetoes. The actual Selesnya witness is
+repaired to the original OFF sequence in both arms. A final independent
+census/A-B must use the positivity repair; its savings are not yet measured. A restricted
 proven-family eligibility rule remains available for any further demonstrated
 context-dependent failure.

@@ -1,6 +1,6 @@
 # Handoff: make `MTG_PAY_REFINE_NOTRADE_BOUND` safe to ship (START HERE, 2026-12-22)
 
-**Codex continuation (03:57 UTC):** the original 5,120-pair held-out A/B has no
+**Codex continuation (04:29 UTC):** the original 5,120-pair held-out A/B has no
 slower win turns and saves 3.4% thread wall time. Per USER steering, spare life
 alone does not settle the goldfish tradeoff; assess consequences and repairs.
 Executed Aether Hub + Wild Growth test: lost energy prevents a later `{U}`.
@@ -9,10 +9,15 @@ that guard: Forest + Astrolabe pays `{1}`; ON keeps the zero-net converter tappe
 while OFF releases it and pays a subsequent `{U}` from another Forest that phase.
 With Wild Growth on the Forest, both payments leave one green floating and meet
 the automatic refinement trigger. Three-arm proof: 58 assertions pass; DIAG finds the skipped improvement.
-Planned repair: retain refinement for any source class with `max_net <= 0` too.
-Finish the protected intermediate PGO build before editing source, then validate
-and measure the combined repair. The 128-game census missed this constructed
-case; it is not exactness evidence. No full A/B of the known-broken intermediate
+Implemented privately in eabb428d4: retain refinement for any source class with
+`max_net <= 0` too. Combined repair passes all986 global-ON unit cases
+(3,404,841 assertions); converter OFF/ON/DIAG now all retain the later blue play.
+The actual Selesnya replay also exactly matches original OFF in both arms: T5,
+26 life,1,347 units. Quick128-game DIAG found0 better/67,633 eligible, retaining
+41.34% of original eligible calls; runtime savings remain unmeasured. This small
+census missed the constructed converter case; it is not exactness evidence.
+Finish protected intermediate PGO before changing PRIMARY source, then integrate
+and measure the combined repair. No full A/B of the known-broken intermediate
 condition is needed. Experimental default stays OFF during investigation; the
 USER has made no final default ruling. Preserve the original frozen run.
 

@@ -1,6 +1,6 @@
 # No-trade handoff and Cantrips continuation
 
-Updated 2026-12-22 04:09 UTC. Active owner: Codex `/root`.
+Updated 2026-12-22 04:31 UTC. Active owner: Codex `/root`.
 Objective: pull; complete `notrade-bound-handoff-20261222-claude.md`; then
 analyze Cantrips through full convergence. The original no-trade measurement is complete; repair assessment and Cantrips
 implementation remain active. Continue the work, not just a summary.
@@ -9,10 +9,12 @@ Concrete root goal: `01a29b50-a2ee-7de3-a124-459cf5650049` (ACTIVE).
 ## Ownership and continuity
 
 - Root owns primary no-trade validation, these task docs, and later Cantrips stages.
-- Verified root25-minute status timer: exec395, armed03:47UTC after ownership/
-  progress check (PGO11/37,15GiB available). Old exec313 timer terminated. Separate two-hour status timer exec321 is verified live, armed ~03:20 UTC; old exec23 was replaced.
+- Root ownership/progress checked at04:31UTC. Verified recurring25-minute UTC
+  status timer exec449, next04:39UTC; separate two-hour UTC timer exec450,
+  next05:20UTC (keeps prior two-hour deadline). Old timers395/321 terminated;
+  replacement timers poll the clock every30seconds and notify at their deadlines.
 - Same-type standby `/root/continuity_backup` has verified tools and ACK; its
-  30-minute timer10 is live. Monitor only while root is active. Standby goal:
+  30-minute timer13 is live, next05:00UTC. Monitor only while root is active. Standby goal:
   `01a29b5d-1098-7881-a47b-415593a98d62`.
 - No timer or standby is verified to survive a closed turn or host failure.
   Keep this turn active; do not promise autonomous overnight continuation.
@@ -38,7 +40,7 @@ K17 worktree. Early reference scan found250 trees all remotely protected; final
 
 ## Pull and git state
 
-Primary branch: `wip/notrade-cantrips-20261222`; last pushed commit 01d034a21.
+Primary branch: `wip/notrade-cantrips-20261222`; last pushed commit772a9e1e4 (new checkpoint commit follows).
 Initial `git pull --rebase` fetched shared `origin/phase-1-2-deck-analyzer`
 da5dd90a0, then hit an old doc conflict. Quit rebase, restore only that conflicted
 doc from fetched HEAD, and start this WIP. Original branch
@@ -59,6 +61,15 @@ the Cantrips private tree. New energy-consequence test is root-owned.
 
 Latest USER: life preservation is not a goldfish objective; assess real drawbacks,
 construct a consequence, and pursue a sensible repair before discarding savings.
+
+Latest USER ruling, verbatim:
+> For life the difference doesn't matter because it isn't something we are optimizing for, at least in goldfishing. However, it may matter more in 1v1 and be worth considering in that light. All that said, we need to really get a good idea of the drawbacks, since there are some savings from this. So far greater than a lot of other tradeoffs as the win turns haven't changed. But, if we can construct examples where it fails and can't come up with a sensible way to address the problem we can put it aside.
+
+The first repaired variant retains both life/energy guards conservatively; this
+is a measurement baseline, not a USER ruling that life must be optimized in
+goldfishing. If that cost is material, separate mode-specific life protection
+from the demonstrated energy/converter consequences before a shipping decision.
+
 The new two-arm energy consequence test PASS1case/24assertions: after identical
 `{1}{G}` payments and the next untap, only OFF can pay `{U}` through the actual
 shared payer. Original-condition executable preserved under OUT as
@@ -73,11 +84,11 @@ No timing claim. OUT2=`build/scratch/notrade-resource-guard-20261222` contains
 quick manifest, SHA pins, stdout/stderr and report. Session24915/waiter363 done.
 
 ACTIVE whole-suite PGO+LTO build, started03:40UTC: shell/flock PID1269076,
-session14018, verified completion waiter exec377. Two compile jobs for RAM safety
+session14018, verified completion waiter exec464. Two compile jobs for RAM safety
 beside integrator's two-slot build; training32workers. Command:
 `ulimit -s65536; flock build/heavy.lock env MTG_RSS_CAP_GB=17 MTG_BUILD_JOBS=2
 PGO_COMPILE_JOBS=2 PGO_THREADS=32 ./build.sh pgo > OUT2/pgo-build.log 2>&1`.
-Root timers395/321 and backup timer10 remain active. No primary source edits or
+Root timers449/450 and backup timer13 remain active. No primary source edits or
 Cantrips cherry-pick until this protected PGO build finishes.
 
 NEW executed residual failure: zero-net converter Astrolabe stays tapped ON
@@ -88,31 +99,44 @@ meeting PayRefineAfter's automatic two-taps-plus-surplus trigger. Logs
 OUT2/zero-net-surplus-test.log; preserved OUT2/mtg-regression-test.zero-net-surplus. New proof is
 root-owned test/unit/test_mana_oracle.cpp. Protected PGO is in training at 03:57.
 
-Root now prepares the positivity repair in an isolated checkout while protected
-PGO finishes its four Coinflip training-tail jobs (390/394 done at 04:08).
-New branch wip/notrade-positive-guard-20261222, worktree
-PRIMARY/build/scratch/notrade-positive-guard-20261222 at 01d034a21.
-`git worktree add -b wip/notrade-positive-guard-20261222 build/scratch/notrade-positive-guard-20261222 HEAD`
-finished rc0 in session20434. Root owns this tree, no viewer there.
-Positivity repair is drafted in private src/ai/ManaOracle.cpp and its unit test;
-all OFF/ON/DIAG arms now require release and subsequent blue-payment success.
-Isolated build ACTIVE: PID1277426, session65170, verified waiter exec443, command
-`bash scripts/box_lane.sh --slots 2 --cap-gb 4 -- env MTG_BUILD_JOBS=2 ./build.sh release -- --target mtg mtg-regression-test`
-from that private checkout, log OUT2/positive-build.log; pid OUT2/positive-build.pid.
-Two slots allow integrator two slots beside it. Check available memory on progress.
-On completion run focused MTG_PAY_REFINE_NOTRADE_BOUND=1 cases, all regression
-units, then a separate positive.quick.* 128-game Release development DIAG census.
-Commit coherent source/test in the private branch, cherry-pick only after primary
-PGO is finished, then final frozen PGO/census/A-B. Do not confuse private build
-with protected primary source014c. No viewer from either scratch checkout.
-Root backup still covers root's whole objective. Do not cherry-pick new src into
-PRIMARY until protected PGO session14018 finishes. Isolated repair/build/unit and
-quick development census may run in the small lane beside it. Primary helper-only
-change parses the planned zero-net veto counter; no protected source mutation.
+Positivity repair is IMPLEMENTED AND TESTED in isolated private commit
+`eabb428d45286a911d3085fee950f8be73efe36b`, source tree`9d600040cc823f16cd0f322371720ac708cbf470`.
+Branch`wip/notrade-positive-guard-20261222`, worktree
+PRIMARY/build/scratch/notrade-positive-guard-20261222. Root owns it; no viewer.
+Build command:
+`bash scripts/box_lane.sh --slots 2 --cap-gb 4 -- env MTG_BUILD_JOBS=2 ./build.sh release -- --target mtg mtg-regression-test`.
+Build session65170/PID1277426/waiter443 completedrc0; incremental metadata
+rebuild also completedrc0. Logs OUT2/positive-build.log and positive-metadata-build.log.
+Focused globalON6cases/225assertions PASS; full globalON986cases/3,404,841assertions
+PASS. Logs positive-focused-tests.log and positive-all-on-units.log. Regression
+unit session26010 completedrc0. New source retains refinement for any source
+class with max_net<=0 after the resource-cost veto; defaultOFF unchanged.
+Converter OFF/ON/DIAG now all release Astrolabe and pay the subsequent blue cost.
 
-NEXT on build completion: add prerequisite all source classes max_net>0; retain
-full refinement otherwise. Update proof test to require recovery in all arms;
-focused ON and full regression units. Do not spend full A/B on known-broken
+Combined repair quick128-game development DIAG DONErc0, session80896/PID1281591:
+67,633eligible,0better,95,950resource-veto,0zero-net-veto. All8 case digests,
+outcomes and work exactly equal prior resource-only sample.41.34476% original
+eligible calls retained; NOT runtime-saving measurement or exactness proof.
+Evidence OUT2/positive.quick.{manifest,pins,report}.json and stdout/stderr.
+
+Actual Selesnya witness DONErc0: seed96400024,gi23. Both repaired armsT5,
+life26,work1347,per-game digestbef7c3acc8cc7659. Both entire turns/action/board
+arrays EXACTLY match original frozen OFF. Original ON hadlife25/work1359.
+Evidence OUT2/positive.witness.{manifest.json,stdout,stderr}, positive-witness-traces/.
+Case aggregate digestd3a826693366b75c differs by digest type, not game sequence.
+Private mtg SHA256:c3d1865a301b3907bf9f57816f263827cb9d4c217a721e5701866dce26551afa.
+Regression SHA256:6a0a11df9be3dd19163cb0ae0c91489a044b7c7ed5d23a12785527185dae982b.
+
+Protected primary PGO still training at04:29UTC (391/394 jobs done, Coinflip
+tail). No source edits/cherry-picks there. Intermediate known-broken source014c
+will finish and be preserved. Old completion waiter cells377/397 terminated
+ONLY waiters, not processes, to avoid long unified-tool polling locks. New
+verified waiter464 monitors PGOsession14018 and WindowsCIwatch74796 with1second
+polls and30second intervals. Timers449/450 and backup13 verified.
+
+NEXT push private repair branch and primary docs. Continue integrator review.
+On protected primary PGO completion, preserve intermediate binary and cherry-pick
+the tested positivity commit. Do not spend full A/B on the known-broken
 intermediate guard. Regenerate OUT2 manifest/pins at final frozen source (possibly
 after tested Cantrips integration to avoid another PGO cycle). Then stage 672 jobs
 using vol_stage.VOLUME=PRIMARY/build/runs, --name notrade-resource-guard-20261222-codex,
@@ -123,11 +147,17 @@ receipt; strict report --out OUT2 and balanced ab_wall.py. Independent held-out
 seeds 96600001/96610001 via helper prepare --seed-shift 200000. Inspect changed
 outcomes/lines and residual DIAG found calls. Original staged run stays untouched.
 
-Cantrips build3 linked successfully, focused14/16cases passed; split W/B mana
-allocation real failure is being replaced by concrete internal payer enumeration;
-Drake token expectation corrected. Agent also fixes confirmed pre-draw/upkeep
-response gap: Bolt or Manamorphose on-cast lethal before empty-library draw,
-including queued Portent draw trigger. Await tested coherent private commits.
+Cantrips integrator build7 ACTIVE at04:30UTC, session96415/waiter319,
+14/20 coreobjects compiled. Build6 focused25/26cases659/660assertions passed;
+remaining real Ring declaration-marking gate fixed for build7. RepeatedOpt
+native probe executes>=4 spells and wins currentturn; fresh resolution choices
+are inside the owned full script, not standalone entry receipts. Final live
+field/cost/coverage/static/viewer-JS audits pass; authoritative details in agent
+handoff. Pending confirmed M2 gates in FinishCombatMain2Head/admission/native
+replan tail must use HasOwnedStackRules; integrator will execute whole-combat
+loot->Sleight->Bolt M2 proof, then fix after build freeze. Also verify selected
+Manamorphose continuation colors survive actual native host boundary. No tested
+implementation commits ready to cherry-pick yet. Root read-only there.
 
 Full proof, results and reproduction: `docs/design/notrade-bound-results-20261222-codex.md`.
 Bound is DISPROVEN at equality: Brushland + Wild Growth can save life, and Aether
@@ -207,24 +237,19 @@ WindowsCI50946796382 SUCCESS, including full Release build, unit suite, viewer
 line-build and reference safety (1h44m58s; sourcec07db5d1a, original frozenengine).
 Watch session28769/waiter98 completed; OUT/ci-watch.log. This is not current
 guard/Cantrips Windows evidence. Current guard source8853bc722 WindowsCI50965119967 is running; watcher launched
-03:48UTC to OUT2/ci-watch.log (session/waiter recorded next update).
+03:48UTC to OUT2/ci-watch.log, session74796, completion waiter464.
 Detailed conditional face-family proof audit: notrade-bound-face-audit-20261222-codex.md.
 
 ## Cantrips: ACTIVE Stage2/3, next actions
 
 All seven live per-card research drafts are tracked in `analysis-Cantrips.md`.
-Integrator drafted Opt, Portent, Manamorphose, Sleight, Talrand, Guttersnipe,
-Fiery Inscription plus Ring mechanics and dedicated neutral Cantrips provider.
-Field audit passes1,082 entries. Ring control-change and full human discard
-options fixed; terminal native stack guard prevents lethal cast triggers from
-resolving the underlying cantrip. Parent flagged Portent opponent deckout and
-receipt terminal ordering; integrator is testing these. Nothing is validated
-by a compiler/runtime yet. No expensive mulligan or value profile generation.
-
-Integrator notified at03:17: starting private first Release build via shared lane
-2 slots,4 GiB per slot, MTG_BUILD_JOBS2, targets mtg and mtg-cantrips-test.
-Its own handoff owns exact process IDs, output and subsequent fixes.
-Root reviews only; wait for tested coherent commits, then integrate serially.
+Integrator owns Opt, Portent, Manamorphose, Sleight, Talrand, Guttersnipe,
+Fiery Inscription, Ring mechanics, dedicated neutral Cantrips provider and the
+general owned-stack native host needed for their legal interactions. Build7 and
+remaining M2/Manamorphose transport proofs described above; private handoff owns
+exact process IDs/results. Root reviews only; await tested coherent commits,
+then integrate serially after protected primary PGO. No expensive mulligan or
+value profile generation. No cost/win numbers claimed for Cantrips yet.
 
 Later-stage plan: `docs/design/cantrips-verification-plan-20261222-codex.md`.
 After Stage2/3 review: baseline analyzer only, frozen PGO, same-run3x PINNED
