@@ -1,6 +1,6 @@
 # No-trade handoff and Cantrips continuation
 
-Updated 2026-12-22 12:12 UTC. Active owner: Codex `/root`.
+Updated 2026-12-22 12:21 UTC. Active owner: Codex `/root`.
 Objective: pull; complete `notrade-bound-handoff-20261222-claude.md`; then
 analyze Cantrips through full convergence. The original no-trade measurement is complete; repair assessment and Cantrips
 implementation remain active. Continue the work, not just a summary.
@@ -25,9 +25,9 @@ source/inputs/checkpoints. All current processes are listed here.
 ### Ownership and verified monitoring
 
 At11:47UTC ROOT checked the active goal, exact PIDs/progress, disk and memory.
-Root25min timer193 VERIFIED due12:12:41UTC, replacing fired109. Same-type standby
+Root25min timer193 fired; ownership/progress audited12:13UTC. Replacement25min timer229 VERIFIED due12:38UTC. Same-type standby
 `/root/cleanup_continuity_backup` acknowledges repository/tools and full original
-objective, read-only while root runs; its25min timer15 VERIFIED due12:07:03UTC.
+objective, read-only while root runs; its25min timer15 fired12:07UTC; replacement18 VERIFIED due12:32UTC.
 It has no competing build/sweep. No timer or standby is verified to survive a
 closed turn/host failure: keep the owner turn active, never promise autonomous
 overnight continuation. All code/source worktrees are ROOT-owned now; preserve
@@ -79,26 +79,40 @@ Both ON arms retain energy and strictly-positive-source guards. std96800001,
 HG96810001; DIAG96700001+offsets. Read only this stage's progress, not global
 heartbeat files overwritten by other jobs.
 
-### Queued repaired-source PGO (12:12UTC)
+### Queued final notes-source PGO (12:20UTC)
 
-Wrapper **54145**, tool session **17156**, completion observer **222** verified;
-separate2h status timer **223** verified, due14:12UTC. Private persistent tree
-`.claude/worktrees/cantrips-priority-replay-20261222-codex`, source
-**c5ed25910d223138f3fe8d10b24df4d8f9b31d66**, clean src. Reuses preserved
-instrumentation objects; before launch TRAIN_SRC_TREE/TRAIN_ARGS/train logs/
-manifest were absent and profdata contained zero gcda files. No stale training
-was claimed valid. Queue waits on PRIMARY `/workspaces/MagicDeckTester/build/heavy.lock`;
-no simultaneous second full-core process. Exact command after `ulimit -s 65536`:
+The unstarted c5ed queue54145/flock54150 was stopped before it had any child
+build process: wrapper normal143 receipt retained in OUTC/resumed-settled-source-pgo.*;
+observer222 completed; timer223 retired. Study42337 was untouched. Reason: the
+required heuristic inventory found old Ponder/Brainstorm notes unqualified for
+Cantrips. ROOT corrected ONLY bracket commentary: legacy non-owned first-only
+axes/timing explicitly scoped; owned fresh resolution choices and supported
+priority-window/second-main scope documented. All actual oracle text prefixes
+and every other card field remain JSON-parse-identical; C++ unchanged.
+Private priority branch commitcfa738376 PUSHED, labels branch9db55d309 PUSHED;
+source now **e3a012a5055ea78c55f941f6811072fc51018025**, finaltestc6bd unchanged.
+Sixth export OUTC/legacy-notes-scope.source.patch SHA
+9fabdcb5b0164877f1262ca2ef6881a418f65de6d729e88c8f0c8b37a2788a10.
+OUTC/integration-six-preview.json PASS proves all six produce sourcee3a/testc6bd
+in a temporary index; PRIMARY/realindex untouched. Prior unit/provider evidence
+is behavioral sourcec5ed, and this metadata-only correction does not change it.
+
+Replacement wrapper **57637**, session **47279**, completion observer **258**
+VERIFIED, separate2h status **259** VERIFIED due14:19:44UTC. Private persistent
+tree `.claude/worktrees/cantrips-priority-replay-20261222-codex`, cleane3asrc.
+Queue waits on PRIMARY `/workspaces/MagicDeckTester/build/heavy.lock`.
+Exact command after `ulimit -s 65536`:
 `flock /workspaces/MagicDeckTester/build/heavy.lock env PGO_THREADS="$(nproc)"
 PGO_COMPILE_JOBS=2 MTG_BUILD_JOBS=2 MTG_RSS_CAP_GB=17 ./build.sh pgo
  decks/Hinata 'decks/Jumbo Cactuar' 'decks/Selesnya Lifegain'
  'decks/Eldrazi Displacer Flicker' 'decks/Accomplished Alchemist'
  decks/Elves 'decks/Wellwisher Elves' 'decks/Green Stompy'`.
-Actual nproc32; RAMavailable15GiB/swapunused. Compiler training only omits
-Cantrips; all measurement/admission recipes remain full. Log/pid/durable rc:
-OUTC/resumed-settled-source-pgo.{log,pid,rc}. Install to PRIMARY only after exact
+Actualnproc32; availableRAM15GiB/swapunused. Preserved instrumentation objects,
+no previous valid training. Compiler training only omits Cantrips; all actual
+measurement/admission recipes remain full. Log/pid/durable rc:
+OUTC/final-notes-source-pgo.{log,pid,rc}. Install to PRIMARY only after exact
 source verification/integration. A USER default change or further engine fix
-invalidates this as final-source PGO; rebuild for the changed source.
+invalidates this as final-source PGO; rebuild for changed source.
 
 ### Repaired Cantrips source — full unit verification COMPLETE
 
@@ -118,12 +132,12 @@ payment drop. Isolated old fixture reproduced2failures. Test-only70e3bde6e uses
 a live opponent and real Probe/Fiery winning alternative; isolated1/13 PASS.
 No engine change for that fixture and no failed run called green.
 
-Apply **FIVE** ordered source/test-only exports to PRIMARY only AFTER frozen
+Apply **SIX** ordered exports (five behavioral/test plus scoped notes) to PRIMARY only AFTER frozen
 study/report. First four are in OUTC/priority-repair/integration-preview.json;
 fifth OUTC/full-unit-live-fixture.tests.patch SHA
 740f22bccb36ca8a4af62ada017585120add6ebf12b62ef13544bd7e1c5fab00.
 OUTC/integration-five-preview.json PASS proves all five in a temporary index
-produce exactly sourcec5ed/testc6bd, PRIMARY/index untouched. Earlier four-patch
+produce sourcec5ed/testc6bd; six-patch preview above supersedes final source with e3a, PRIMARY/index untouched. Earlier four-patch
 preview testtree7e855 is superseded for final full suites. No child-owned process.
 
 ### Active fresh40game human viewer audit
@@ -137,8 +151,7 @@ PYTHONUNBUFFERED=1 python3 scripts/audit_viewer_decisions.py
 decks/Cantrips/Cantrips.cod - 96930001 40 12`.
 OUTC/viewer-priority-after-cleanup.{log,pid}; observer116 VERIFIED, separate2h
 status117 due13:23:16UTC. Old unitbuild timer105 retired. Sourcec5ed/Release
-frozen. Static10decision types/oracle cross-check clean; dynamic passed old
-interruptedgi6 and now advancinggi12. **No40game runtime PASS yet.** Inspect all
+frozen. Static10decision types/oracle cross-check clean; dynamic completed initial40games at12:18UTC, observed8types; targeted search for2card misses now active. **No complete runtime PASS yet.** Inspect all
 hard misses, driver failures and state-gated/unverified rows after normal completion.
 Observer stores completion-viewer; persist its exit receipt when it fires. No viewer server.
 
@@ -149,12 +162,21 @@ certNotAssessed, actual defaultkeep/no profile. OUTC/provider-final-source.
 {log,manifest.json,receipt.json,rc} preserve script/header/deck/DB/binary pins.
 Observer187 complete; timer188 retired. This is routing, not speed/admission.
 
-Current source/test Windows CI run**51046515085** (70e3bde6e) is pending behind
-older samebranch85ef74 run51042761702, which is still building. Do NOT cancel
-in-flight CI. Rootwatch wrapper**46130**, session**98774**, command
-`gh run watch 51046515085 --interval 60 --exit-status`; output/pid/rc OUTC/
-windows-final-source-ci.{log,pid,rc}. Observer181 and separate2h timer182
-VERIFIED, next13:43:25UTC. No current Windows PASS claim.
+Current notes-source/test Windows CI run**51055834110** (9db55d309/e3a/c6bd)
+pending behind in-flight85ef74 run51042761702 (still building). GitHub concurrency
+automatically superseded/cancelled the older PENDING70e3 run51046515085 after
+new push; ROOT did not cancel an in-flight CI. Oldwatch46130/observer181 reaps it;
+timer182 retired. Newwatch wrapper**58228**, session**77090**, command
+`gh run watch 51055834110 --interval 60 --exit-status`; output/pid/rc OUTC/
+windows-notes-source-ci.{log,pid,rc}. Observer265/twohour266 VERIFIED,
+next14:20:41UTC. No current Windows PASS claim.
+
+Mandatory Stage5e/5g read-only heuristic inventory delegated to same-type Codex
+`/root/cantrips_heuristic_inventory`; it has goal/timer2 and ROOT explicitly ACKs
+backup access. New isolated doc branch only; no sharedsource/profile/matrix or
+heavy runs. Inventory includes inherited cleanup/Ring ranking, fixed-burn and
+karoo narrowing; parent retains measured decisions. Root backup remains
+`/root/cleanup_continuity_backup`. One active owner per artifact.
 
 ### Next actions, in order
 
@@ -168,7 +190,7 @@ VERIFIED, next13:43:25UTC. No current Windows PASS claim.
    vol_stage.publish with explicitvolume/stage/dest; no subprocess --publish
    default points to another checkout. Report actual savings/drawbacks and ask
    USER nonblocking for the reserved default choice; keep current OFF meanwhile.
-2. Integrate five exports, verify sourcec5ed/testc6bd, commit/push. If USER chooses
+2. Integrate SIX exports, verify sourcee3a/testc6bd, commit/push. If USER chooses
    a default/source change, include it before the final-source optimized build.
    Build fresh PGO for Cantrips (do not reuse old sourcea7). Avoid a second big
    run; use rootheavy.lock, actualnproc, compile/LTOjobs2, preserved train evidence.
