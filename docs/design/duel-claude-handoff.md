@@ -1655,5 +1655,8 @@ make the failing test assert both projection identity and that arm. `git diff
 `dca5ad72d` is clean. Exact-head Windows run **51114481514** is pending;
 do not integrate until it passes. The old dual-target CI **51103264761** is
 still building and may reproduce the same failure. A separate audit remains:
-when several Incinerator trigger targets survive the burn, confirm that the
-duel response search branches over them instead of taking the first target.
+when several Incinerator trigger targets survive the burn, the duel response
+search currently does NOT branch over them. `FlushIncineratorDamageTriggers`
+takes the first provider candidate without a pin, and `OpponentResponses.cpp`
+supplies none. Add a searched target branch for the response menu, including
+other off-turn damage sources that can fire Incinerator, before stage 3.

@@ -166,9 +166,11 @@ Incinerator was a vanilla projection in the active side's duel state, so its
 cross-side damage watcher could not fire. `wip/duel-blaze-dual` 899b7e28b
 retains that watcher on the projection and arms noncombat damage tracking;
 its exact-head CI remains a gate. The response menu's Incinerator trigger
-target is not yet demonstrated to be searched when more than one legal
-creature remains after Blaze. That decision surface needs a targeted audit
-before treating off-turn Incinerator as stage-3 validated.
+target is not searched when more than one legal creature remains after Blaze:
+`FlushIncineratorDamageTriggers` uses the first provider candidate unless a
+pin is supplied, and the duel response menu supplies no Incinerator pin.
+The response options need to branch over those target choices before
+off-turn Incinerator is stage-3 validated.
 
 Deal 08 exposes a narrower self-target question. Burn's searched turn-4 line
 is `Searing Blaze>@burn/-1/25/0 + Chain Lightning>@burn/0/-2/-1` with no EE
