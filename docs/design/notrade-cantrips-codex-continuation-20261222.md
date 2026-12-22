@@ -518,3 +518,22 @@ CloneinputsFROZENduringbuild. Supplementarynativehybrid/filter/skipuntap/current
 float/absent/animated guards STAGEDONLY mm-future-native-guards.fixture.txt,
 applyonlyaftercurrentbuild+verifiercomplete. Sourceforecastneveruntapsforeign
 orunsupportedboards anddoesnotcallGameEngineUntapStep.
+
+19:28 source662officialincrementalfullengine/analyzer/focused/regressionbuild
+NORMAL0;1194settled1195retired. Immutablebinaries *.mm-fixed hashes
+mm-retention-fixed.immutable-binaries.json. PaidSleightfixture1/800assertPASS
+(old3ef1/788with4expectedMMfails), bothcontrollers/actualnextturnboundary/
+lastUOptterminalreplay. Sameexactd8scenario runningfixedsource stage
+mm-future-retention-fixed wrapper200770/session84678/completion1207,
+separate2h1208due21:26:48; don'tinferqualityuntilbotharms/actualtracescomplete.
+
+Clone9e03b4d74 addsnativeforecastguards; source662unchanged. Buildnormal0,
+1209settled1210retired. Guardtest1/288PASS andpaidfixture1/800PASS. Fullbaseline
+83cases hadONEobsoleteunitexpectation (fullyspentnativeMMmustbeshed), at1455;
+nowtheintendedfuture-retentionpolicykeepsMM. Preservedfirstreceipt/log/staging
+*.first-obsolete-exhausted-mm-expectation. Clone5de3b4f6f updatesonlythatunit:
+explicitcurrentMMbillunpayable, thenfutureMM+Brainstormretained. No GTrebaseline/
+newsource/automaticRingexception. Source662unchanged. Focusedrebuildsession25171,
+completion1217/separate2h1218due21:28:57. verify-mm-native-guards-v2.py/STAGED
+pinlatesttesttree; runafteractualbuildnormal0. Whole83baselineexpectedPASS,
+defaultONLYoriginalRing4; human/unpruned surfacesalsoowed. Private5bcPGOfrozen.
