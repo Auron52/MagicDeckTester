@@ -15,6 +15,7 @@
 #include "cards/CardDatabase.h"
 #include "core/DamageReflection.h"
 #include "core/DuelResponseHooks.h"
+#include "core/EffectHandler.h"
 #include "core/GameState.h"
 #include "core/HeuristicDefaults.h"
 #include "core/SpellEffects.h"
@@ -214,6 +215,31 @@ TEST_CASE("midburn duel: a walker killed by first strike is gone before priority
     CHECK(p.Proj() < 0);
     CHECK(s.players[1].life == 19);   // neither hit of the double striker spills to the player
     CHECK(InGraveyard(s, 1, duel::kProjBase + 7));
+}
+
+TEST_CASE("midburn duel: a damage spell's zero-loyalty walker dies at the resolution checkpoint")
+{
+    LoadCards();
+    Pair p(3);
+    StackEntry e;
+    e.type = StackEntry::EntryType::Spell;
+    e.source = CardOf("Lightning Bolt", 30);
+    e.controller_index = 0;
+    Target t;
+    t.type = Target::Type::Permanent;
+    t.permanent_index = p.Proj();
+    e.targets.push_back(t);
+    const CardDefinition* bolt = CardDatabase::Instance().Lookup("Lightning Bolt");
+    REQUIRE(bolt != nullptr);
+    EffectHandler::Resolve(p.att, e, *bolt);
+    REQUIRE(p.Proj() >= 0);   // resolution lowers loyalty; the SBA follows it
+    CHECK(p.att.battlefield[static_cast<std::size_t>(p.Proj())].loyalty == 0);
+    LegendRuleSbaCheckpoint(p.att);   // the rollout's post-resolution checkpoint
+    CHECK(p.Proj() < 0);
+    CHECK(InGraveyard(p.att, 1, duel::kProjBase + 7));
+    const std::vector<duel::Msg> m = duel::Diff(p.att, p.g, duel::Channel::Full);
+    CHECK(Count(m, duel::MsgKind::Loyalty) == 0);
+    CHECK(Count(m, duel::MsgKind::Dies) == 1);
 }
 
 TEST_CASE("midburn duel: without a pin every attacker still hits the player (byte-identical combat)")
