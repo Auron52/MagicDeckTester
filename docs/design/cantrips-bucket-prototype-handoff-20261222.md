@@ -4,7 +4,7 @@ Objective: implement a reviewable, UNADOPTED shared state-aware retention/rankin
 
 Stage (13:13 UTC): CLEAN focused build4 ACTIVE PID89133/session12042, completion waiter72. Source/test FROZEN at src `b223c8e832333b3e663a2e9f2be3e22729432f66`, test `eef382c56ce3067bdfe2cf94a13b1c2c9b95fab0`. Exact command/log/rc and dependent verification runner below. Pending parent-reviewed held-primary R-fixer amendment MUST be applied AFTER current clean build/feedback, then incremental rebuild/reverification before final export. No simulation or adoption. Branch `wip/cantrips-buckets-prototype-20261222`; checkout `/workspaces/MagicDeckTester/.claude/worktrees/cantrips-buckets-prototype`; original base9db55d, srce3a, testc6bd.
 
-Concrete goal ACTIVE in owner thread through verification/export/push. Ownership timer73 (25min; due~13:22), separate recurring2h timer76, build waiter72, dependent verification/CLI waiter77. Parent root explicitly accepts backup monitoring/tool access. These active-turn notifications do not survive host/conversation closure; current turn stays active. No autonomous overnight guarantee claimed.
+Concrete goal ACTIVE in owner thread through verification/export/push. Ownership timer118 (25min; due~13:48; timer73 fired and was checked), separate recurring2h timer76, build waiter72, dependent verification/CLI waiter77. Parent root explicitly accepts backup monitoring/tool access. These active-turn notifications do not survive host/conversation closure; current turn stays active. No autonomous overnight guarantee claimed.
 
 Evidence: read ROOT CLAUDE.md and authoritative analyze-deck, heuristic-optimization, coding-conventions, MTG AI/rules, regression-testing; inventory final doc commit49cc15180; ALL three verbatim latest user rulings at TOP PRIMARY analysis-Cantrips.md. Latest wins: exactly primary-threat, THREE TOTAL MANA netboard+hand, chain/Bolt buckets; threat+3mana already OUT and landdrop SPENT owes zero handslots. Small Brainstorm retained hands must reserve very few extras.
 
@@ -175,3 +175,15 @@ Heavy provider compiled successfully; solver still active PID89312, RSS~4.5GiB,
 hard RSS. Other owners: root PRIMARY analysis/PGO/driver/viewer; priority-replay
 worktree compiling independently. Do not touch them. Existing timers73/76 and
 waiters72/77 active, root backup monitors. No source adoption or simulations.
+
+13:24 ownership check: owner active, goal active (cumulative token usage is NOT
+current context; no context-limit handoff is triggered by that counter). Timer73
+fired, verified build progress30/32/source/test frozen and RAM12GiB available,
+rearmed timer11825min; separate2h76/waiters72+77 remain active. Parent review of
+frozen b223 found no further blocker besides agreed color amendment. Additional
+filter interaction included in prepared unapplied amend_red.py: re-evaluate
+existing board/fixed/selected Bluffs after retaining a U/R feeder, and count a
+new Island activating an existing red filter as an actual fixer. Tests cover
+selected/fixed feeder routes and avoid hoarding a redundant R source. Exact menu
+width assertions cover human/unpruned Brainstorm30/Sleight2/Ponder7/cleanup8/scry16.
+Build4 clean core library linked; only focused test compilation/link remain.
