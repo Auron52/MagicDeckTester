@@ -1,6 +1,6 @@
 # No-trade handoff and Cantrips continuation
 
-Updated 2026-12-22 05:40 UTC. Active owner: Codex `/root`.
+Updated 2026-12-22 06:03 UTC. Active owner: Codex `/root`.
 Objective: pull; complete `notrade-bound-handoff-20261222-claude.md`; then
 analyze Cantrips through full convergence. The original no-trade measurement is complete; repair assessment and Cantrips
 implementation remain active. Continue the work, not just a summary.
@@ -9,8 +9,8 @@ Concrete root goal: `01a29b50-a2ee-7de3-a124-459cf5650049` (ACTIVE).
 ## Ownership and continuity
 
 - Root owns primary no-trade validation, these task docs, and later Cantrips stages.
-- Root ownership/progress checked at05:09UTC. Verified recurring25-minute UTC
-  status timer exec611, next05:45:44UTC; separate two-hour UTC timer exec610,
+- Root ownership/progress checked at06:03UTC. Verified recurring25-minute UTC
+  status timer exec611, next06:10:52UTC; separate two-hour UTC timer exec610,
   next07:20:21UTC. Both actually fired process checks at05:20UTC. Timer507 missed its05:05 notification and was replaced by565 (timer only). Timers
   use JS Date.now/setTimeout without external clock-tool dependencies; UTC
   verified against shell date. Active-turn only, no host-failure guarantee.
@@ -39,7 +39,7 @@ K17 worktree. Early reference scan found250 trees all remotely protected; final
 
 ## Pull and git state
 
-Primary branch: `wip/notrade-cantrips-20261222`; code commit6e80b767d; documentation head8874a7537 pushed; private eabb428d4 pushed.
+Primary branch: `wip/notrade-cantrips-20261222`; combined source a7bb2d71; last pushed checkpoint5669ffbf1. Later documentation and provider-audit tool commits await the next WIP push.
 Initial `git pull --rebase` fetched shared `origin/phase-1-2-deck-analyzer`
 da5dd90a0, then hit an old doc conflict. Quit rebase, restore only that conflicted
 doc from fetched HEAD, and start this WIP. Original branch
@@ -87,8 +87,30 @@ Preparedcommit5669ffbf1, sourcea7bb2d71. Command used helper --out build/scratch
 --seed-shift400000 --life-study (actual flags have spaces), stage/run/report
 1024jobs18944games:5120physicalseeds3arms plus3584DIAGgames. Classify every
 changed outcome and DIAGother before shipping recommendation. No default ruling.
-Then baseline analyzer and complete Cantrips verification plan, no expensive
-mulligan/value generation in analyze-deck.
+Then complete Cantrips verification plan, no expensive mulligan/value generation
+in analyze-deck. Performance must be understood before committing the expensive
+fixed analyzer recipe: Cantrips instrumented training has only3/48 completions
+at05:55 after10min, with32 workers occupied. Completed gi23/5/20 cost237/254/361s
+and468496/319083/827080units, allT5. A private Release replay seed7006/gi5/d5b20
+wonT5 in aboutone minute, so overhead is not solely gcov. Receipt is exploratory,
+not an official admission probe. Logs under OUTC/training-replay-7006.*.
+
+Stage5 performance audit90516fde0 documents a3s DWARF sample and source findings:
+MainPreparationPlans41.20% inclusive, TopDispositionCandidates16.97%,
+CollectUpkeepResponses15.12%, new/delete20.13% self (overlapping inclusives).
+Forced singleton menus do enter lookahead, and upkeep prefixes replay from root;
+neither isolated cost is measured. Whole-game trials retain configured depth:
+m_in_rollout is NOT permission to use in-window greedy defaults. Audit agent
+/root/cantrips_perf_audit is now authorized to implement only lossless label-free
+TopDisposition enumeration in a NEW private worktree, with exact sequence/label
+proofs and small-lane2/cap4/jobs2 build. No PRIMARY source mutation, no singleton
+collapse, no big run. Agent has its goal/timer and root backup monitoring.
+
+Provider tool8ccfad93c now uses engine_bin and actually audits decks without a
+profile using default keep. Prior broad old-binary audit is invalid evidence.
+After freshPGO run python3 scripts/provider_audit.py decks/Cantrips --check
+BEFORE measurement. No Cantrips cost/win/admission/profile result yet.
+Full PRIMARY unit build progress106/481 at05:59; source remains frozen.
 
 ## No-trade: original measurement complete; resource repair ACTIVE
 
