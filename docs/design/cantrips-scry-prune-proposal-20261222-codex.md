@@ -253,3 +253,25 @@ source/test/run owner; bounded reviewer finished, backup38 next16:21:52 verified
 Baseline now official700/1000; no-trade last3 still CPU-active after4h of those
 games. ROOT ownership618 next16:20:25, overall591 next16:50; no closed-host promise.
 
+
+## Four-arm reorder development measurement complete — 2026-12-22 16:39 UTC
+
+Census160218/session31063 normal0; completion777 settled, separate2h778 retired.
+Stage build/runs/cantrips-reorder-dev-census-20261222-codex/comparison.json:
+all4outcomes/runtimepins/BATCHdone verified, seed7006/gi5/d5b20, one worker,
+same Release804202f3b9 (sourcef733/test8c). AllT5; baseline319083units/dgebf292571e5a60d1,
+prototype397522/scry354354/reorder324355, latter3dg9fcae128b500cfb5 and actual
+turns+result EXACTLY equal. All3old control rows reproduced exactly. New reorder
+saves8.4658% versus scry,18.4058% versus first bucket prototype, but STILL costs
+1.6522% MORE work than original baseline. No overall-saving/adoption claim.
+Aggregate all4census children1053161/endpoints266787, SpellResolve313689/236670;
+not per-arm elimination attribution. Realcleanup0/rollout243. No timing proof
+(Release+otherlongprocesses). Original strict-floor Ring negative remains open.
+
+Frozen build/matrix/census are finished. ROOT next installs4scratch fixtures
+(3reorderfollowups +1Brainstorm/Opt response-safety), test-onlycommits/builds,
+executes unpruned legacy-Niv negative against unchanged sourcef733, THEN fixes
+the2legacy reorder guards separately and rebuilds/reverifies all76cases.
+No broad response prune. Root sole source owner; no new big run; baseline scorer
+now in890s, no-trade last3 remain CPU-active. Goal remains ACTIVE.
+

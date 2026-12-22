@@ -343,6 +343,12 @@ stillactive on measured5second window17:03; normal final rc/JSON not yet present
 No-trade last3 CPU-consuming workers remain active. No second big run started.
 Prepared PGO helper updated to5bc after qualifiedmatrix only; baseline profile
 import, measurement staging, discard bounds validator are prepared NOTRUN.
+Overall overnight-chain timer591 VERIFIED, next16:50UTC; ROOT25min owner
+618 actually fired16:20:25, next16:45:25. Same-type backup41 VERIFIED due
+16:47:04. Completed run timers are retired. No closed-host/container recovery
+guarantee; keep owner turn active. Canonical exact process/receipt state is in
+notrade-cantrips-codex-continuation-20261222.md; historical sections do not
+supersede its newest checkpoint.
 
 
 ## Four-arm reorder development measurement complete — 2026-12-22 16:39 UTC
@@ -1029,6 +1035,12 @@ Strict3 remains. Correct/extend this fixture with reachable native mana and
 requalify after frozen builds; retain the Ring tail-replanning check. No rule
 change is needed on the strength of this constructed board. Other aggregate,
 cost, profile and convergence stages remain open.
+Root asked USER async whether guaranteed immediate lethal can override3mana
+(recommended) versus always3; pending. Latest explicitalways3 is retained until
+response, while independent R-fixer/Brainstorm/small-hand checks continue. No
+new lethality threshold or override is authorized by silence. Shipping remains
+blocked on resolving/validating the known loss; root's full analysis goal stays
+active and other independent stages continue.
 
 
 Checkpoint15:04UTC: all correctness and validation exports are combined only in
