@@ -1,6 +1,6 @@
 # No-trade handoff and Cantrips continuation
 
-Updated 2026-12-22 12:48 UTC. Active owner: Codex `/root`.
+Updated 2026-12-22 12:56 UTC. Active owner: Codex `/root`.
 Objective: pull; complete `notrade-bound-handoff-20261222-claude.md`; then
 analyze Cantrips through full convergence. The original no-trade measurement is complete; repair assessment and Cantrips
 implementation remain active. Continue the work, not just a summary.
@@ -27,7 +27,7 @@ three total mana and a threat across board/hand; only when both are out and the
 land drop is spent do all hand slots open for cantrips/Bolt. The rule must work
 for Brainstorm and smaller retained hands, keeping very few lands/extra threats.
 
-## Baseline card-score stage launch (12:55UTC)
+## Baseline card-score stage launch (12:54UTC)
 
 Pre-prune e3a PGO build68507 finished normal0; official install/training stamps,
 8deck/384game training log and binaries copied to OUTC/preprune-pgo-evidence/.
@@ -48,6 +48,27 @@ cost comparison. Current child profile only writes inside volume stage. Require
 normal analyzer.rc0 +1000/1000+validJSON/profile; then finish cost/discard stages
 at full recipes on exact repaired source with the mechanical pooling slot.
 Do not call partial card scores alone a completed deck analysis.
+
+Launched12:54UTC wrapper88329/analyzer88332/session80180; immediate completion
+waiter352 VERIFIED, separate2hstatus353 VERIFIED due14:54UTC. ROOT303 still
+monitors ownership. At+22seconds34threads/~26cores/RSS0.6GiB,10GiBavailableRAM,
+no swap: maximum32affinity worker pool active, no arbitrary worker reduction.
+Completion must check stage/analyzer.rc and wrapper OUTC/card-scores-baseline.wrapper.rc.
+
+Bounded Stage5h triage agent `/root/cantrips_viewer_miss_triage` ACKed repo/tools;
+ROOT explicitly backs it. Own tracked handoff
+`docs/design/cantrips-viewer-miss-triage-20261222-codex.md`; read-only diagnosis
+first, then authorized minimal source/test repair in existing priority-replay
+private tree (root Python script35a60aee2 must remain untouched). Audit39064 and
+PRIMARY runtime stay frozen/untouched. Root one-game replay normal0 is preserved
+as OUTC/viewer-miss-seed96930001.{json,log,rc}; observer343 complete. It shows
+long multi-cast proposals repeatedly reoffered without executing the spells.
+Agent identified PrepareHumanCommit catching a normal HumanMainPriorityBoundary
+with pending requested suffix and setting unpayable even for ordinary unpinned
+plans; a proposed fix must distinguish actual payer failure / pinned requested
+plan validation from normal owned resolution boundaries. Index/land mismatch
+in that replay remains under investigation. Do not classify the FI missing
+bearer prompt as state-gated or audit PASS without resolving these pathologies.
 
 ## Latest bounded work (12:48UTC)
 

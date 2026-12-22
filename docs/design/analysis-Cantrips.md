@@ -43,7 +43,7 @@ the losses and propose an amended rule. Implementation details not yet measured
 are provisional; no pruning or new bucket policy has shipped yet.
 
 Overall overnight-chain timer269 VERIFIED, next14:23:19UTC, in addition to each
-run's completion waiter/status timer and ROOT25min ownership timer229. Same-type
+run's completion waiter/status timer and ROOT25min ownership timer303. Same-type
 backup monitors the full objective. No closed-host/container recovery guarantee;
 keep the owner turn active. Current source/process receipts live in the main
 continuation; later historical sections below do not supersede that top record.
