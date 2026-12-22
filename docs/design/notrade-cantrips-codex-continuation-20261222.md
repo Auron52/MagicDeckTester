@@ -4,25 +4,30 @@ Owner: Codex `/root`, goal thread `01a29b50-a2ee-7de3-a124-459cf5650049`.
 Objective: pull latest; finish `notrade-bound-handoff-20261222-claude.md` first;
 then analyze Cantrips through the prescribed convergence workflow.
 
-Stage: fetched shared head `da5dd90a0`; requested handoff read. The original
+Stage: no-trade proof review complete; PGO training and focused unit build active.
+Fetched shared head `da5dd90a0`; requested handoff read. The original
 `primary/viewer-landed-20261214` branch remains at `14d7b5bfc`, preserving its
 66 local commits. Pull's first replay hit add/add documentation conflict; used
 `git rebase --quit`, restored only that conflicted doc from fetched HEAD, then
 created `wip/notrade-cantrips-20261222` from fetched HEAD. No reference was
-discarded or overwritten. No build or simulation launched yet.
+discarded or overwritten.
 
 Existing untracked files belonging to prior/user work: `build.lock`, `run4.pid`,
 and `decks/Cantrips/`. Preserve and inspect before using. No other agents own
 files in this task yet.
 
-Next: verify pull, read requested handoff and applicable authoritative skills,
-inspect process/source state, then complete handoff before Cantrips.
+Next: finish current builds, execute focused equality tests and the prepared
+pooled census/A-B, validate default-off instrumentation, then analyze Cantrips.
 
 Continuity: owner active-turn 30-minute timer is exec cell 9 (verified running).
-Same-type `/root/standby` acknowledged, but reports that its child environment
-exposes NO tools or repository access. It cannot monitor or take over. No verified
-host mechanism guarantees waking a closed turn, and no functional backup is
-available through this host. Owner keeps this turn active to completion.
+The first same-type `/root/standby` reported no exposed tools. A fresh same-type
+standby with `fork_turns=none`, `/root/continuity_backup`, VERIFIED working
+repository/shell access, read this checkpoint and CLAUDE.md, acknowledged the
+assignment and armed a 30-minute active-turn timer (its exec cell 3). Its concrete
+standby goal is thread `01a29b5d-1098-7881-a47b-415593a98d62`. One active owner:
+`/root`; backup monitors only until takeover. No verified host mechanism
+guarantees waking a closed turn or surviving host/session failure. Owner keeps
+this turn active to completion.
 
 Machine: `nproc` 32; 23 GiB RAM, 21 GiB initially available. No active engine or
 compiler found in process inventory. PGO/Release binaries are stale (Dec 16,
@@ -94,7 +99,16 @@ Added a third test to pin that last family: Forest + Wild Growth makes two
 units, projected Arbor Elf adds two more, but the manual-face payment table can
 use only the Forest. Actual execution of all three tests remains owed.
 
-PGO process chain: shell1201423, flock1201424, driver1201425. Initial memory
+PGO process chain: shell1201423, flock1201424, driver1201425; training PID1204764.
+At 01:33 UTC training was active at >20 CPU cores, ~1.3 GiB RSS, ~19 GiB free.
+Initial memory
 check: ~10 GiB compiler RSS total, 11 GiB available, no swap. Build output at
-31/37 in instrumented stage; source remains frozen. `...validation...py report`
+instrumented stage completed; source remains frozen. `...validation...py report`
 also verifies every pinned runtime input and every expected per-game result.
+
+01:36 UTC: current Release `mtg-regression-test` target compiling in the authorized
+small-job lane (`bash scripts/box_lane.sh --slots 2 --cap-gb 5 -- ./build.sh release
+-- --target mtg-regression-test`); exec session31139, completion waiter cell69,
+log `build/scratch/notrade-cantrips-20261222/unit-build.log`. No tests executed yet.
+The pooled validation must also set `MTG_ESC_SKIP_LOG=1`; report now checks each
+per-game digest/work record as well as the win result and lists changed games.

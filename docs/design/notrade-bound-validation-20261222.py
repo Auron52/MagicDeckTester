@@ -97,10 +97,18 @@ def report():
         outcomes[identity] = int(turn)
     assert len(outcomes) == sum(j["games"] for j in manifest)
     assert "=== BATCH done " in text
+    per_game = {}
+    for job, gi, turn, digest, units in re.findall(
+            r"\[gdg\] job=(\S+) gi=(\d+) wt=(-?\d+) dg=([0-9a-f]+) u=(\d+)", err):
+        identity = (job, int(gi))
+        assert identity not in per_game, identity
+        assert outcomes[identity] == int(turn), identity
+        per_game[identity] = dict(digest=digest, units=int(units))
+    assert len(per_game) == len(outcomes), "run with MTG_ESC_SKIP_LOG=1"
     stats = {m[0]: dict(played=int(m[1]), avg=float(m[2]), digest=m[3], ms=int(m[4]), units=int(m[5]))
              for m in re.findall(r"^(\S+): played=(\d+) avg=(\S+) digest=(\S+) ms=(\d+) units=(\d+)", text, re.M)}
     assert len(stats) == len(manifest)
-    groups = defaultdict(lambda: dict(off=[], on=[], slower=[], faster=[], stats=defaultdict(int)))
+    groups = defaultdict(lambda: dict(off=[], on=[], slower=[], faster=[], changed=[], stats=defaultdict(int)))
     for job in manifest:
         arm, rest = job["name"].split("__", 1)
         assert stats[job["name"]]["played"] == job["games"]
@@ -119,6 +127,11 @@ def report():
             old_score, new_score = old if old > 0 else 9, new if new > 0 else 9
             group["off"].append(old_score)
             group["on"].append(new_score)
+            old_game = per_game[job["name"], gi]
+            new_game = per_game["on__" + rest, gi]
+            if old_game["digest"] != new_game["digest"]:
+                group["changed"].append(dict(seed=job["seed"] + i, game_index=gi,
+                    off=old, on=new, off_detail=old_game, on_detail=new_game))
             if old_score != new_score:
                 group["slower" if new_score > old_score else "faster"].append(
                     dict(seed=job["seed"] + i, game_index=gi, off=old, on=new))
@@ -127,7 +140,8 @@ def report():
         result[f"{key}_{fmt}"] = dict(games=len(group["off"]),
             off_avg=sum(group["off"]) / len(group["off"]), on_avg=sum(group["on"]) / len(group["on"]),
             delta=sum(n-o for o, n in zip(group["off"], group["on"])) / len(group["off"]),
-            slower=group["slower"], faster=group["faster"], totals=dict(group["stats"]))
+            slower=group["slower"], faster=group["faster"],
+            changed_games=group["changed"], totals=dict(group["stats"]))
     diagnostics = re.findall(r"no-trade bound\): eligible=(\d+) found_among_eligible=(\d+)", err)
     assert len(diagnostics) == 1, diagnostics
     result["diagnostic"] = dict(eligible=int(diagnostics[0][0]), found=int(diagnostics[0][1]))
