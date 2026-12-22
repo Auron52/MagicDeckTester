@@ -2201,3 +2201,24 @@ tests and full unit suite are queued in the small-job lane under
 `build.DONE`/`tests.DONE` markers). `scripts/check_references_safe.py`
 scanned 88 checkouts/worktrees and found every modified or untracked
 reference protected. This remains a WIP branch, not a shared landing.
+
+## CODEX stage-3 Image/Vial Windows failure and repair (2026-12-22 ~21:27 UTC)
+
+The combined stage-3 Terastodon branch `ff69fb7da` built on Windows but its
+full unit suite failed in two Image/Vial cases (run **51158301841**):
+`test_duel_vial_q9.cpp`'s projected Apex Altisaur copy did not execute the
+pinned fight, and `test_duel_wp10c.cpp` still expected one Vial option after
+the legal Image decline-copy option was added. Both were inherited from the
+Image integration, not caused by the new Terastodon menu. The projected
+copy's active-board name ends in ` (opp)`; the fight resolver and chain
+enumerator now recover its printed definition. The Q9 test expects that
+public projection name, and WP10c expects both legal options.
+
+Repair pushed as **`wip/duel-tera-put` `b0d80c5e8`** on top of the bounded
+menu commit. The prior exact-head `8a218ef55` local gate was stopped while
+queued and Windows run **51173164982** cancelled. New Windows run
+**51174066033** is in progress; exact-head local gate is queued under
+`build/scratch/duel/tera_put_b0d8/gate.sh` (PID **1842228**). Build and tests
+on this repaired head have not passed yet. The Image source/faces branches
+also still have Windows jobs in progress. Do not treat the failed
+`ff69fb7da` run as a Terastodon-specific failure.
