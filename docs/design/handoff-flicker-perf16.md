@@ -7,7 +7,7 @@ Scratch: `build/scratch/flicker/perf16/` (on the build volume; regenerable).
 ## Done (commits)
 
 - Start point: `9575e60a6` (perf 15 ledger) on top of `5f9746b83` (`MTG_FREE_TURN_ENDSTEP_CERT`, sound, ON).
-- **WIP commit `<see git log: "Flicker perf 16 WIP">`** -- the two cuts below, BUILT but **UNVALIDATED** (no
+- **WIP commit `456894a95` (committed by the coordinator from this tree)** -- the two cuts below, BUILT but **UNVALIDATED** (no
   scenarios, no A/B, no ko-verify yet). Both default ON. Treat as a candidate, not a landed change.
 - This handoff, also at `docs/design/handoff-flicker-perf16.md` (committed).
 
@@ -88,8 +88,7 @@ damage_fail= free_turn_fail=` under MTG_ROLLOUT_STATS.
 
 ## Remaining steps, in order
 
-1. Build: `build3` was finishing at stop (`build/scratch/flicker/perf16/BUILD3_DONE`, rc in `build3.rc`, log
-   `build3.log`). If rc != 0 fix the compile error. Then `cp build/Release/mtg build/scratch/flicker/perf16/mtg.c1`.
+1. Build: DONE (rc 0). Binary copied to `build/scratch/flicker/perf16/mtg.c1` (built from the tree committed as 456894a95).
 2. Quick checks (`perf16/p1/run.sh`, prepared, 2 threads): single game seed 2010 gi 8 d5 b20 with MTG_ROLLOUT_STATS
    (perf 15 baseline 706,724 units, armed share 19.9%) -- read `[ko-winless]` and `fsl_edge_no_reach` (expect > 0);
    and MTG_LEAF_KILL_ONLY_VERIFY=1 MTG_FREE_TURN_REACH_AUDIT=1 at d3 b0 on Flicker s9001 x6 + PD s9001 x2:
@@ -117,8 +116,7 @@ damage_fail= free_turn_fail=` under MTG_ROLLOUT_STATS.
 
 ## Running jobs at stop
 
-- Only the build (`./build.sh` -> ninja -j 1, pids 3194754/3194755/3194906), marker
-  `build/scratch/flicker/perf16/BUILD3_DONE`, rc `build3.rc`. It is left to finish; no batches were started.
+- None. The build finished (rc 0, marker `build/scratch/flicker/perf16/BUILD3_DONE`); no batch was started.
 
 ## USER rulings (verbatim, from the brief)
 
