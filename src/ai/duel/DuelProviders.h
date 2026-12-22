@@ -10,6 +10,7 @@ class DecisionProvider;
 struct Decklist;
 struct GameState;
 struct CardDefinition;
+struct Permanent;
 
 namespace duelprov
 {
