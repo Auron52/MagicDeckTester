@@ -1,6 +1,6 @@
 # Cantrips viewer miss triage — 2026-12-22 Codex
 
-Objective: diagnose full-deck Stage 5h Fiery Inscription HARD_MISS / nonprogress in seed 96930001, identify exact source cause and minimal concrete repro, and propose repair. No source edits or changes to live audit.
+Objective: diagnose full-deck Stage 5h Fiery Inscription HARD_MISS / nonprogress in seed 96930001, identify exact source cause and minimal concrete repro, and repair the confirmed human-only protocol defects in the authorized private tree. No changes to primary source or the live audit.
 
 ## Handoff and ownership
 
@@ -25,3 +25,11 @@ Evidence: `build/scratch/cantrips-viewer-miss-triage/replay_probe.py` ran throug
 Current stage: focused build started in private tree with `bash scripts/box_lane.sh --slots 2 --cap-gb 3 -- env MTG_BUILD_JOBS=2 ./build.sh release -- --target mtg-cantrips-test mtg` (session 47980); available memory before launch was 14 GiB. Private source edits owned here are `src/ai/AIEngine.cpp` and `test/unit/test_cantrips.cpp`; root owns all Python driver edits and primary runtime. Next action: run focused human-priority and normal Cantrips tests, add full-deck CLI regression, verify existing protocol cases, commit the independent behavior repair in the private tree and send exact receipt to root.
 
 Active-turn timer cell 4 exists and checks every 25 minutes. No timer or backup guarantees continuation after a closed host; owner keeps turn active.
+
+## Minimal preserved-binary repro
+
+Run the preserved `priority-repair/mtg` against `decks/Cantrips/Cantrips.cod` with `--profile - --claude-play --seed 96930001 --game-index 0 --max-turns 12 --reveal 6 --jitte-prompt --firebreathe-prompt` and `MTG_PLAY_PLANS_CAP=0`. Choices `1,0,1,0,-1,0` emit T2 main decision 6; index 3 is `land=Island; cast: Lightning Bolt → opponent, Sleight of Hand`. Appending `,3` instead emits decision 7 `bounce`, source `Izzet Boilerworks`; the chosen Island remains in hand and the Boilerworks is tapped in play. `before-receipt.json` records the preserved binary and canonical menu SHA256.
+
+Source chain (private pre-fix baseline 35a60aee2): `src/ai/AIEngine.cpp:444` rejects any pending requested suffix; `:4939` substitutes default `Plan{}`; `src/ai/TurnSolver.cpp:85740` sees `land_decided=false` and `:85877` runs `SimulateLandPlayHeld`. These are distinct defects: over-rejection blocks actual spell progress, then default-plan application changes the rejected state.
+
+Audit interpretation limit: `scripts/audit_viewer_decisions.py` counts selected proposal actions as casts (`cast_text`), including proposals rejected before announcement. Its HARD_MISS cast predicate is therefore not evidence of actual resolution. In seed 96930001 one FI really resolves on T3, but the state has no creature eligible as ring bearer (Guttersnipe is already in the graveyard), so that single FI cannot surface the bearer chooser. This is not a sweep-wide STATE_GATED exemption; a repaired forward sweep and actual creature+FI evidence remain required.
