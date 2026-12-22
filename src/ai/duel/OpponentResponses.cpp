@@ -141,8 +141,7 @@ std::optional<Card> ProjectedCopyFace(const Permanent& src)
     if (d == nullptr) { return std::nullopt; }
     Card face = d->card;
     face.m_number = src.card.m_number - kProjBase;
-    if (src.copy_printed_name == "Phantasmal Image"
-        && std::find(face.m_subtypes.begin(), face.m_subtypes.end(), "Illusion") == face.m_subtypes.end())
+    if (src.copy_printed_name == "Phantasmal Image" && !CardHasSubtype(face, "Illusion"))
     { face.m_subtypes.push_back("Illusion"); }
     return face;
 }
@@ -263,8 +262,7 @@ void PutFromHand(GameState& g, int number, bool haste, const std::string& tutor 
     {
         perm.card = *copied;
         perm.card.m_number = number;
-        if (std::find(perm.card.m_subtypes.begin(), perm.card.m_subtypes.end(), "Illusion")
-            == perm.card.m_subtypes.end()) { perm.card.m_subtypes.push_back("Illusion"); }
+        if (!CardHasSubtype(perm.card, "Illusion")) { perm.card.m_subtypes.push_back("Illusion"); }
         perm.copy_printed_name = d->card.m_name;
     }
     perm.controller_index = 0;
