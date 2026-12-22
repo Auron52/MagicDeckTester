@@ -2247,7 +2247,10 @@ unsigned ActiveWindows(const GameState& active)
             // Read before the turn: the upkeep may still add a charge counter (a cheap over-approximation; the window
             // re-checks when it opens).
             const int mv = hd != nullptr ? hd->card.m_mana_cost.ManaValue() : -1;
-            if (hd != nullptr && hd->card.IsCreature() && IsLord(*hd) && !PutUnsupported(*hd)
+            const bool image = hd != nullptr && hd->card.m_name == "Phantasmal Image"
+                && hd->params.enter_as_copy_of_creature;
+            if (hd != nullptr && hd->card.IsCreature() && (IsLord(*hd) || image)
+                && (!PutUnsupported(*hd) || image)
                 && (mv == v.charge_counters || mv == v.charge_counters + 1))
             { return WindowBit(Window::AfterBlockers); }
         }
@@ -2270,12 +2273,35 @@ void ActivePuts(const GameState& active, const duelhook::PrioritySite& site, std
         {
             const CardDefinition* hd = Def(h);
             if (hd == nullptr || !hd->card.IsCreature() || hd->card.m_mana_cost.ManaValue() != k) { continue; }
-            // A lord only (the responder's after-blockers rule): a put that pumps no other creature cannot change this
-            // combat, and the same put in main 2 is made with strictly more information.
-            if (!IsLord(*hd) || PutUnsupported(*hd)) { continue; }
+            // A lord, or an Image entering as a copy of a supported lord. A put that pumps no other creature cannot
+            // change this combat, and the same put in main 2 is made with strictly more information.
+            const bool image = hd->card.m_name == "Phantasmal Image" && hd->params.enter_as_copy_of_creature;
+            if ((!IsLord(*hd) && !image) || (PutUnsupported(*hd) && !image)) { continue; }
             if (std::find(names.begin(), names.end(), h.m_name.str()) != names.end()) { continue; }   // same card
             names.push_back(h.m_name.str());
             const int vial = v.card.m_number, hn = h.m_number;
+            if (image)
+            {
+                for (const Permanent& src : active.battlefield)
+                {
+                    if (!src.card.IsCreature()) { continue; }
+                    const CardDefinition* face_def = Def(src.card);
+                    if (face_def == nullptr || !VialImageFaceSupported(*face_def) || !IsLord(*face_def)) { continue; }
+                    const Card face = src.card;
+                    Option o;
+                    o.label = "Aether Vial -> Phantasmal Image (copy " + face.m_name.str()
+                        + " #" + std::to_string(face.m_number) + ")";
+                    o.pay_active = [vial, hn, face](GameState& g)
+                    {
+                        const int vi = BfIndex(g, vial);
+                        if (vi < 0 || g.battlefield[static_cast<std::size_t>(vi)].tapped) { return; }
+                        g.battlefield[static_cast<std::size_t>(vi)].tapped = true;
+                        PutFromHand(g, hn, /*haste=*/false, std::string(), &face);
+                    };
+                    out.push_back(std::move(o));
+                }
+                continue;
+            }
             for (const std::string& tut : PutTutorTargets(active, *hd))
             {
                 Option o;
