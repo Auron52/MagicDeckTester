@@ -308,3 +308,24 @@ builds, simulations, source/profile/matrix/reference edits, or heuristic adoptio
 Root has the shared keep-policy hook map and exact latest three-bucket direction.
 This narrow goal can complete independently of parent’s ongoing Cantrips goal.
 Await a fresh bounded prototype followup before taking source ownership.
+
+### Latest user clarification — total mana and small hands (final authority)
+
+> But we always make sure that we have 3 mana and a threat. It is only when we already have these out and have already spent our land drop that we start freeing up all of the space for more cantrips and bolts. Importantly here, we want to use this rule for Brainstorm and such, so it needs to function well even when we have a smaller hand. That is where it becomes crucial that we keep very few lands and other threats.
+
+This resolves the preceding mana-floor ambiguity: protect one threat and **three
+TOTAL mana across battlefield and retained hand**, not three hand lands. Once both
+are on the battlefield and this turn's land drop has been spent, their hand-space
+quotas can fall to zero. Before the land drop, retain the needed current drop.
+Exactly three buckets remain; apply them to the **actual smaller post-effect hand**
+(including Brainstorm after putting two back), not a fixed seven-card template.
+Earlier free-cantrip/quality/Bolt preferences and the user's near-lethal caveat
+remain evidence targets. Parent's top analysis ledger contains the same full quote.
+The shared helper's inputs/retained-set simulation in the hook map must reflect
+this final authority; earlier numerical interpretations in this historical audit
+are superseded. No source policy implementation or activation by this agent.
+
+Clarification followup ownership: root remains same-type backup; 25-minute active
+ownership timer functions cell51 is armed during this doc-only followup and stopped
+on delivery. Prior reference scanner completed rc0 before the initial push; this
+followup changes only the same document, with no reference/source edits.
