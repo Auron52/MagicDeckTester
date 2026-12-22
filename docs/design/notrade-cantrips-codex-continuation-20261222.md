@@ -1,6 +1,6 @@
 # No-trade handoff and Cantrips continuation
 
-Updated 2026-12-22 13:55 UTC. Active owner: Codex `/root`.
+Updated 2026-12-22 14:06 UTC. Active owner: Codex `/root`.
 Objective: pull; complete `notrade-bound-handoff-20261222-claude.md`; then
 analyze Cantrips through full convergence. The original no-trade measurement is complete; repair assessment and Cantrips
 implementation remain active. Continue the work, not just a summary.
@@ -65,6 +65,26 @@ root can prepare actual small pooled-engine flag/restoration probe with this CLI
 
 Actual13:44audit: study42337 still3activeCPU finalgames; baseline88332 reached
 200/1000 with32workers. RAM12GiBavailable,swap0,nproc32. No PRIMARY runtime edits.
+
+## Fresh correctness owner and Windows evidence14:06UTC
+
+ROOT assigned fresh SAME-TYPE `/root/cantrips_bucket_correctness` sole private
+prototype CPP/test owner for both review defects, including large noncleanup
+capacity, blindchooser targetscope and M3mixedlazy correctness. Access/backup
+ACK exchanged; ROOT owns continuation if inactive. Oldprototype/review goals
+remain COMPLETE and must notresume. No CPP/test edit byROOT; newownerstarts
+cleanatdb8e35bac. Readonlyreviewdoc now trackedPRIMARY618184207/pushed, copied
+unchanged from remoteverified reviewaca67ecca. ROOT overallgoal remainsACTIVE.
+
+Windows51055834110 head9db55d309 SUCCESS13:51:17UTC: Releasebuild, unit tests,
+viewerline-build and referencesafety allpassed. This is pre-prune e3a source/
+c6bdtest evidence on codex/cantrips-disposition-labels-20261222, not the new
+prototype or authored-validation repairs. Watchwrapper58228/session77090 rc0,
+observer265 completed; separate2h266 explicitly retired. ActualGitHubJSON/full
+joblog savedOUTC/windows-notes-source-ci.{result.json,full.log}. Existingnewer
+Windows51071600725 and51073806952 builds stillrootwatched; no finalcombinedPASS.
+Baseline now completedgi294 (~290/1000; nextofficialmilestonepending), study
+3tailgamesactive, C:46GiBfree. No PRIMARY runtime changes.
 
 ## New independent review defects14:00UTC — ROOT private repair starting
 
