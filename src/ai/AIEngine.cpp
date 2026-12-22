@@ -5549,6 +5549,25 @@ try
             install_real_pay(real_pay);
             ApplyLogScope bind(m_logger);   // the applier's own log lines; g_reveal_logger stays bound as today
             TurnSolver::LiveResolveScope lrs(&live_resolve_real);   // the executor's breakpoint re-solve (item 3)
+            // Reuse the independent post-apply oracle's recorder when it is
+            // armed. Otherwise the study temporarily records the same outermost
+            // payments and restores the thread-local sink before returning.
+            struct PayerStudyPayRecorder
+            {
+                const GameState* saved_target;
+                std::vector<postapply::PayRec>* saved_recs;
+                PayerStudyPayRecorder(GameState& target, std::vector<postapply::PayRec>& recs)
+                    : saved_target(postapply::t_target), saved_recs(postapply::t_recs)
+                { postapply::t_target = &target; postapply::t_recs = &recs; }
+                ~PayerStudyPayRecorder()
+                { postapply::t_target = saved_target; postapply::t_recs = saved_recs; }
+            };
+            std::vector<postapply::PayRec> payer_study_payments;
+            std::optional<PayerStudyPayRecorder> payer_study_recorder;
+            if (payer_study_real && !_post_apply_audit.active)
+            { payer_study_recorder.emplace(state, payer_study_payments); }
+            auto& payer_study_recs = _post_apply_audit.active ? _post_apply_audit.recs : payer_study_payments;
+            std::size_t payer_study_segment = payer_study_recs.size();
             TurnSolver::LiveBreakpointObserveFn payer_study_observer;
             std::optional<TurnSolver::LiveBreakpointObserveScope> payer_study_scope;
             if (payer_study_real)
@@ -5558,7 +5577,9 @@ try
                 {
                     manasolve::study::ObserveBreakpoint(at_bp, pre, site, seen, class_on, eligible,
                         plan.bp_choice, static_cast<int>(plan.breakpoint_actions.size()),
+                        payer_study_recs, payer_study_segment,
                         src, escstats::t_job, escstats::t_gi);
+                    payer_study_segment = payer_study_recs.size();
                 };
                 payer_study_scope.emplace(&payer_study_observer);
             }

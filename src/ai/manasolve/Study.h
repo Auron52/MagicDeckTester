@@ -1,6 +1,7 @@
 #pragma once
 
 #include "../TurnSolver.h"
+#include "../PostApplyOracle.h"
 
 // Default-off coverage probe for the isolated one-payer study. This never supplies
 // a payment to the live game. A root-line answer is only a model-coverage datum:
@@ -11,5 +12,6 @@ void ObserveRoot(const GameState& state, const TurnSolver::Plan& selected, bool 
                  const char* source, const char* job, int game_index);
 void ObserveBreakpoint(const GameState& state, bool pre_combat, int site, int seen_before,
                        bool class_on, bool eligible, int selected_bp_choice, int recorded_actions,
+                       const std::vector<postapply::PayRec>& payments, std::size_t segment_start,
                        const char* source, const char* job, int game_index);
 }

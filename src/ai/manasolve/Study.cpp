@@ -119,6 +119,7 @@ void ObserveRoot(const GameState& state, const TurnSolver::Plan& selected, bool 
 
 void ObserveBreakpoint(const GameState& state, bool pre_combat, int site, int seen_before,
                        bool class_on, bool eligible, int selected_bp_choice, int recorded_actions,
+                       const std::vector<postapply::PayRec>& payments, std::size_t segment_start,
                        const char* source, const char* job, int game_index)
 {
     const int controller = state.active_player_index;
@@ -131,14 +132,35 @@ void ObserveBreakpoint(const GameState& state, bool pre_combat, int site, int se
     }
     const int float_units = state.floating_mana.Total() + state.floating_creature_mana.Total()
         + state.floating_bigspell_mana.Total();
+    const std::size_t from = std::min(segment_start, payments.size());
+    const std::size_t segment_pays = payments.size() - from;
+    int successful_pays = 0;
+    for (std::size_t i = from; i < payments.size(); ++i) { successful_pays += payments[i].ok; }
+    auto open_sources = [](const GameState& board)
+    {
+        int count = 0;
+        for (const Permanent& p : board.battlefield)
+        {
+            if (p.controller_index == board.active_player_index && !p.tapped
+                && (p.card.IsLand() || p.card.IsCreature())) { ++count; }
+        }
+        return count;
+    };
+    const postapply::PayRec* first = segment_pays ? &payments[from] : nullptr;
+    const postapply::PayRec* last = segment_pays ? &payments.back() : nullptr;
+    const int first_pre_open = first != nullptr ? open_sources(first->pre) : -1;
+    const int last_post_open = last != nullptr ? open_sources(last->post) : -1;
+    const std::string first_bill = first != nullptr ? first->cost.ToString() : "-";
+    const std::string last_bill = last != nullptr ? last->cost.ToString() : "-";
     std::lock_guard<std::mutex> lock(g_output_mutex);
     std::fprintf(Output(),
-        "[l2-breakpoint] job=%s gi=%d seed=%llu turn=%d src=%s pre=%d site=%d seen=%d class_on=%d eligible=%d choice=%d recorded=%d hand=%zu library=%zu lands=%d open_lands=%d creatures=%d open_creatures=%d float=%d\n",
+        "[l2-breakpoint] job=%s gi=%d seed=%llu turn=%d src=%s pre=%d site=%d seen=%d class_on=%d eligible=%d choice=%d recorded=%d hand=%zu library=%zu lands=%d open_lands=%d creatures=%d open_creatures=%d float=%d segment_pays=%zu successful_pays=%d first_bill=%s last_bill=%s first_pre_open=%d last_post_open=%d\n",
         job != nullptr ? job : "-", game_index, static_cast<unsigned long long>(state.game_seed),
         state.turn_number, source != nullptr ? source : "-", pre_combat ? 1 : 0, site, seen_before,
         class_on ? 1 : 0, eligible ? 1 : 0, selected_bp_choice, recorded_actions,
         state.ActivePlayer().hand.size(), state.ActivePlayer().library.size(),
-        lands, open_lands, creatures, open_creatures, float_units);
+        lands, open_lands, creatures, open_creatures, float_units,
+        segment_pays, successful_pays, first_bill.c_str(), last_bill.c_str(), first_pre_open, last_post_open);
     std::fflush(Output());
 }
 }
