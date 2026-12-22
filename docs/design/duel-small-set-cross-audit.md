@@ -113,19 +113,24 @@ a decision-surface review. Deal 09 also shows Wave exiling Worldspine Wurm
 and Elvish Archdruid in an after-attackers window. All ten first-seat traces
 are now finished; the reverse seat remains pending.
 
-In the seven finished `CEN__Cyclone__EE` deals, deal 09 shows Remand returning
+All ten `CEN__Cyclone__EE` deals are now finished. Deal 09 shows Remand returning
 Opalescence on its first cast; EE later recast it. The same deal shows Parallax
 Wave plus Opalescence exiling Cyclone's Unpredictable Cyclone after a free Street
 Wraith cast, then Street Wraith at begin combat. Deal 00 shows Cyclone cast Toxic
 Deluge for X=4 and EE answer with Wave exiling Enchantress's Presence and
-Oblivion Ring before the sweep; the Wave died during resolution. These are
-observed paths in one seat, with no full pairing verdict yet.
+Oblivion Ring before the sweep; the Wave died during resolution. In deal 08,
+EE pitched Calming Verse to Force of Vigor in response to Cyclone's first
+Unpredictable Cyclone, then Cyclone Remanded EE's first Enchanted Evening;
+EE cast a second Evening later. These are observed paths in one seat; the
+reverse seat remains pending.
 
-The first nine `CEN__Cyclone__EE` jobs also expose the H5 cost problem on the
-frozen integrated binary. Combined side CPU averages 1,556 seconds per game
-(maximum 2,224); Cyclone's side alone averages 1,058 seconds. Its
-`[duel-cost]` rows assign an average 677 seconds to fresh turn search and
-609 seconds to development forecasting within that work. The corresponding
-EE side averages 498 seconds. This is an incomplete-cell measurement, not a
-profile of the functions inside development forecasting or a final cost
-verdict. Profile that path after the pooled census releases the big-box lock.
+The ten `CEN__Cyclone__EE` jobs also expose the H5 cost problem on the frozen
+integrated binary. Combined side CPU averages 1,792 seconds per game (maximum
+3,914); Cyclone's side alone averages 1,261 seconds and EE's 530. Cyclone's
+`[duel-cost]` rows report 877 seconds per game for fresh turn search and
+1,122 for development forecasting and its lazy counterfactuals. Those
+diagnostic counters do not partition reported side CPU: the development
+tally can exceed the side's reported CPU in an individual game, so it cannot
+be used as a share of total cost. It identifies a path to profile after the
+pooled census releases the big-box lock. The reverse seat and a function-level
+profile remain open.
