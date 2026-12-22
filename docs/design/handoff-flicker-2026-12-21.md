@@ -60,7 +60,7 @@ premise." (never touch mulligan/keep policy to pass the gate). ms ratios are use
    audit, discard buckets, fetch-hold review), Stage 6 report with the 6a disclosure. Mulligan profile only after
    suite entry (and the USER wants USER references first, then generation only where threads can be maxed).
 
-## Open USER questions (repeat until answered)
+## USER questions at handoff (all answered 2026-12-21/22)
 
 1. **Item 8 end-step blink order -- ANSWERED (USER 2026-12-21), verbatim:** "My take here is that we should evaluate
    the situation and make a call on the order. If the lock is near completion then we should include a target that
