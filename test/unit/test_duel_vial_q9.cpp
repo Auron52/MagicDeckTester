@@ -456,7 +456,8 @@ TEST_CASE("Duel Q9: off-turn Vialed Image searches both sides' copy sources")
         const Permanent& op = owner_after.battlefield[static_cast<std::size_t>(oi)];
         const Permanent& xp = active_after.battlefield[static_cast<std::size_t>(xi)];
         CHECK(op.card.m_name.str() == expected);
-        CHECK(xp.card.m_name.str() == expected);
+        // A non-cross-side creature is represented by its public "(opp)" projection in X.
+        CHECK(xp.card.m_name.str() == expected + " (opp)");
         CHECK(op.copy_printed_name.str() == "Phantasmal Image");
         CHECK(xp.copy_printed_name.str() == "Phantasmal Image");
         CHECK(CardHasSubtype(op.card, "Illusion"));
