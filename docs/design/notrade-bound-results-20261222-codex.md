@@ -281,3 +281,17 @@ these specific resource costs; that stronger eligibility rule would need its own
 validation. No explicit default-ON ruling has been received; current default OFF.
 Cantrips follows this handoff; no exhaustive mulligan or value-leaf generation
 is authorized merely by analyzing that deck.
+
+## Negative dynamic-yield candidate checked (11:52UTC)
+
+A painland/Ancient Tomb plus Tamanoa can gain gross life without raising net
+life, potentially increasing Accomplished Alchemist's mana yield during a
+payment. MeasureFace's `gains` records only net life/energy, so inspecting that
+field alone does not dismiss the idea. However this is not an actual caller-
+eligible failure: GoldFishRunner.cpp's deck stamping arms damage events when a
+mainboard/sideboard card has noncreature_damage_lifegain (Tamanoa), and
+ManaPayment.cpp's `can_snap` explicitly requires `!state.dmg_events_armed` before
+invoking payment refinement. These correctly stamped decks bypass this entire
+refinement/experimental bound. No fixture, engine change, or successful direct
+OFF/ON counterexample is claimed. Preserve the broader unproved ceiling scope;
+do not present this particular interaction as a runtime drawback of the flag.

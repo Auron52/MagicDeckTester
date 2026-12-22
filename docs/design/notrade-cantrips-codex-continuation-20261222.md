@@ -164,7 +164,12 @@ have guards; strict bound is still not globally proved for dynamic source
 contexts. The speculative own-life-gain mana-tap/Alchemist dependency lacks an
 implemented source in this DB (Pristine Talisman absent); do not call it an actual
 counterexample without executed caller-eligible OFF-accepts/ON-skips evidence.
-Existing energy, converter and supplied-payment life-kill fixtures remain valid.
+Existing energy, converter and supplied-payment life-kill fixtures remain valid. Further read-only
+candidate: painland/Tamanoa gross gain could raise Alchemist while net life is
+unchanged, but properly stamped Tamanoa decks set dmg_events_armed and the actual
+payer's can_snap requires !dmg_events_armed. Thus this candidate never enters
+the bound through the real caller; no new counterexample/fixture/code change.
+See results doc negative-candidate section. Source/main pins stay frozen.
 
 ## Historical ownership and continuity (superseded above)
 
