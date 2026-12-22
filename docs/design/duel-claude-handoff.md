@@ -1615,3 +1615,22 @@ Cherry-picked the branch's three unique commits (`c9aac408b`, `86647dd02`,
 `git merge-tree --write-tree 96133f349 a3121d6f3` preview. Combined Windows
 run **51111928034** was pending at this checkpoint; the old 96133f349 run
 **51105638264** was still building. The candidate is WIP and has not landed.
+
+## CODEX Merfolk card-note correction (2026-12-22 ~16:44 UTC)
+
+The Q9 branch's tests show Cosi's Trickster gains +1/+1 counters on opposing
+search shuffles and can be Vialed in before a searching spell shuffles. The
+existing WP10d/WP-C2 tests also cover Hexcatcher's Flash in response to a
+noncreature spell, after attackers, and at end step. On `wip/duel-int-stage3`,
+updated only those two `cards.json` `oracle_text` notes: Cosi no longer claims
+the USER-approved partial trigger is unimplemented in duel, and Hexcatcher no
+longer claims Flash is unavailable outside main phases. The goldfish limits
+remain stated. JSON parse and a recursive structural diff pass; the only
+changed fields are `/cards/720/oracle_text` and `/cards/725/oracle_text`.
+Pushed WIP head **dca5ad72d**. The note change may affect card/deck
+fingerprints, so attribute any smoke changes before landing.
+
+GitHub canceled the pending combined run **51111928034** when the newer head
+was pushed; that is supersession, not a test failure. Exact-head Windows run
+**51113152885** is pending. The older 96133f349 run **51105638264** remains
+in Build Release. Freeze the WIP branch until its exact-head run completes.
