@@ -115949,11 +115949,11 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                 // owner. An outer check would also remove opponent Portent and
                 // Machinations fans. Stop here: a global later-look pin would
                 // instead be consumed by this first, pruned resolution.
-                if (ResolveProvider(state).ReorderSingleCandidate(state)) { break; }
+                if (!DecisionUnpruned() && ResolveProvider(state).ReorderSingleCandidate(state)) { break; }
                 if (PonderAxisPartial() && !PonderSetIsMixed(state, d->params.cast_reorder)) { break; }
                 // A provider with a user-given ORDER rule may narrow the fan to keep-in-its-order vs
                 // shuffle (ReorderKeepShuffleOnly): the keep_decision branch below.
-                if (PonderOrderAxis() && !ResolveProvider(state).ReorderKeepShuffleOnly(state))
+                if (PonderOrderAxis() && (DecisionUnpruned() || !ResolveProvider(state).ReorderKeepShuffleOnly(state)))
                 {
                     // ORDER axis: branch on the full DISPOSITION (every order of the looked-at
                     // cards, plus the shuffle; see PonderOrderAxis). TopDispositionCandidates puts
