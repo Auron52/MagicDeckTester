@@ -7068,15 +7068,11 @@ try
             split_post_combat_tail();
         }
     }
-    // STEP 4a: a phase with NO plan (play_this_phase false: the main 2 of a deck that does not search it) is applied by
-    // the applier too, as an EMPTY plan (no land: the executor plays none there), so the end-of-main passes (the trailing
-    // activations, Grove's drip, the same-main go-off, the sweep) are the applier's. Under the lever only.
-    if (s_one_applier && !play_this_phase && !exec_tail)
-    {
-        plan = TurnSolver::Plan{};
-        plan.land_decided = true;
-        if (one_apply("empty")) { return false; }
-    }
+    // STEP 4b: a phase with NO plan (play_this_phase false: the main 2 of a deck that does not search it) does nothing.
+    // Applying an EMPTY plan through the applier (4a) ran ApplyPlanDirect's dig loop in that main 2 -- the realised cycle
+    // the search never modelled that the executor's main-1-only dig rule exists to prevent (fluctuator d3 gi 8 T2: a
+    // main-2 Canyon Slough chain, T3 -> T4; 12 searched smoke games slower). Under the lever only.
+    if (s_one_applier && !play_this_phase && !exec_tail) { return false; }
     if (!pb_keep_captured) { pb_keep_exec = TurnSolver::PutBackKeepNumbers(state, plan); }
 
     // Deploy a creature from hand via Aether Vial (lords boost subsequent spell evals).
