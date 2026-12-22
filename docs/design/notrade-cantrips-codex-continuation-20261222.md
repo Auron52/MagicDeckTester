@@ -200,7 +200,8 @@ No freshfullengine/PGOclaim. OUTR/small-hand-pair-package.STAGED.json pinsall.
 ROOT soleowner, shared smalllane1/cap3/jobs1, wrapperbash
 OUTR/small-hand-pair-package.wrapper.sh; thenverify-pair-package.py requires
 oldcase8expectednegativeasserts vs capacityfix4 (onlyRRresidual), plus original
-onecardcase fixedPASS. NOT EXECUTED yet; PID/waiterscapturedonlaunch.
+onecardcase fixedPASS. Actuallylaunched17:57 wrapper180628/session65838; completion999 andseparate
+2htimer1000 VERIFIEDlive next19:57:30UTC. Build8steps progressing. No verdict.
 
 ## Exact next actions
 
