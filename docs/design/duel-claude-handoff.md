@@ -1773,3 +1773,36 @@ and Midrange Burn–Merfolk seats are complete; the cross-audit records their
 response/Vial paths. Four CEN and seven CNR jobs remain in progress or
 unreported as of this checkpoint. The census binary still predates the newer
 Vial and burn fixes, so integrated replays remain owed.
+
+## CODEX integrated suspend and Deluge candidates (2026-12-22 ~18:30 UTC)
+
+The `wip/duel-suspend-burn` source branch **d3e73c2a4** passed exact-head
+Windows run **51102929078**. It merged cleanly with the prior integrated
+Incinerator candidate **7a08ca769**. Pushed the separate integration branch
+`wip/duel-int-stage3-suspend` **ed2404b94**, tree
+`0b8e7dbaa50e241c4e0df4389c43aa3b8d7b4964`, matching the read-only
+merge preview. `git diff --check` passed; exact-head Windows run
+**51126937431** is in progress. The redundant `wip/duel-int-next` branch
+**2c076515b** also passed Windows run **51097857400** and is already an
+ancestor of the integrated candidate.
+
+`wip/duel-deluge2` code tip **682382af3** passed exact-head Windows run
+**51013993116**; its later handoff commit **2aacc26a2** changes only docs.
+The Deluge/Altisaur branch conflicted with the suspend integration in two
+headers. The resolution kept the integrated side's user-approved
+`DUEL_CYCLE_NEEDS_REPLACER` and `DUEL_DELUGE_CYCLE` ON defaults, added the
+Q13 Deluge put-back and known-top fetch lever slots, and declared the new
+Cyclone reach helpers. `git diff --cached --check` passed and no conflict
+markers remain. Pushed the separate candidate
+`wip/duel-int-stage3-deluge` **b05123a91**, tree
+`e98fd62552763f33d41d5e2710d38a8bd21d696a`; exact-head Windows run
+**51127399920** is in progress. Neither new integration branch has a local
+build/smoke or shared push yet. The threat fix and human Incinerator prompt
+guard remain separate until their own CI and integrated checks pass.
+
+The frozen census reached **279/280** verified jobs; only
+`CEN__Merfolk__EE__09` remains. The process PID **1651403** is live, and
+`batch.DONE` is absent. Both Cyclone–Midrange Burn CEN seats are complete at
+18/20 Burn wins; the cross-audit records Cyclone's lone reverse-seat win and
+its Ulamog/Emrakul extra-turn path. The frozen census still does not prove
+readiness of the newer integrated tip.
