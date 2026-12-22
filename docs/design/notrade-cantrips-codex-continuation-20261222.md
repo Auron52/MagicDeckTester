@@ -359,3 +359,13 @@ smalllane2 whileprivatefullunitlane1+PGO16simthreads. Completion1121 VERIFIED
 live; separate2htimer1122 VERIFIED due20:52:47. Clone inputsfrozen, OUTR/fresh-fixed-engine.{build,wrapper}.{log,pid,rc}; no resultyet. Allotherlong
 waiters/timers retained. ROOTlease renewed18:53; backup52/root1084 statusdue
 18:53/18:54 imminent, overall2h852due18:55.
+
+Durable archival diff docs/design/cantrips-small-hand-qualified-20261222.patch
+now preserves source3ef/test8f0048 relative private5bc/test93 without changing
+runtime inputs. SHA256 83db0c41a54572b16152cf68580dbdb1eefe69c3df6eee32801a1c0098554f4c.
+ArchiveONLY; integrate two sourcebehaviorpatches as separatecommits per staged
+v2, then qualifiedtestfile. Do NOT apply archivedcombineddiff as onebehavior
+commit, and do not copy experimentalCMake/archives. Freshfullcorebuilding now;
+PRIVATE and clone inputs stillfrozen.
+Backup52actuallyFIRED18:53:12/rootrunning; replacement54VERIFIED due19:18:30,
+usage174548 cumulative/noexactcontext250K trigger evidence.
