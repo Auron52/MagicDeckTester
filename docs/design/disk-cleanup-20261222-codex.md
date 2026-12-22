@@ -54,3 +54,24 @@ failure by guarantee. Keep this turn active and update after material changes.
 Next: inspect largest files and stale audit; remove only concretely verified
 rebuildable intermediates; verify bytes reclaimed and C: free space. Then update
 the no-trade/Cantrips continuation with the restart and exact resume actions.
+
+Worktree audit completed rc0: 185 STALE, 70 KEEP. Additional ignored-file audit
+selected only 35 clean, pushed-by-hash, non-nested worktrees containing no
+unclassified ignored files (only Python bytecode and/or build symlink). Kept
+139 further candidates: ignored files include actual generation journals and
+draft patches. Excluded control-mode, Cantrips/no-trade, nested paths/parents,
+and local-only commits even where patch-equivalent. Dry-run list shown to user:
+`disk-cleanup-worktree-dry-run-20261222.md`. Exact selected paths:
+`build/scratch/disk-cleanup-20261222-remove-worktrees.txt`; classification
+receipts in `disk-cleanup-20261222-worktree-candidates.json` and original audit.
+Full reference scan session27224/PID3746 still running. Do not remove until it
+passes, then recheck actual HEAD/clean state/no new ignored files/no process
+before invoking `scripts/safe_worktree_remove.sh --batch-file` (also scans the
+selected references again). Keep all branches and the ext4 build directories.
+
+Active archive process PID9819/session52777; waiter exec23 verified live with
+30-second polling. Separate two-hour timer exec24 armed10:32UTC. ROOT25-minute
+timer exec4 due10:50:47UTC; standby25-minute timer due10:51:06UTC. Source scans
+and sizes remain active; duplicate read-only size scans4339/5087 were stopped
+before ten minutes to reduce Windows mount load. No source workload interrupted
+by cleanup, no source worktree yet removed.
