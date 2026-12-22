@@ -517,7 +517,7 @@ TEST_CASE("Duel Q9: off-turn Vialed Image searches Apex Altisaur fight chains on
     CHECK(FindQ9(active_fought, 40) < 0);
     const int copied = FindQ9(active_fought, kProjBase + 12);
     REQUIRE(copied >= 0);
-    CHECK(active_fought.battlefield[static_cast<std::size_t>(copied)].card.m_name.str() == "Apex Altisaur");
+    CHECK(active_fought.battlefield[static_cast<std::size_t>(copied)].card.m_name.str() == "Apex Altisaur (opp)");
     CHECK(active_fought.battlefield[static_cast<std::size_t>(copied)].damage == 1);
     CHECK(FindQ9(active_fought, 41) >= 0);
 }

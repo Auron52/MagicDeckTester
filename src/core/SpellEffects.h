@@ -44159,6 +44159,20 @@ inline std::vector<int> AltisaurFightLegal(const GameState& s, int controller, i
     }
     return out;
 }
+// The opponent-response board stores our creature projections as "<name> (opp)".
+// A copied Apex still has its printed fight/enrage definition on that board.
+inline const CardDefinition* AltisaurDefinition(const Card& card)
+{
+    const CardDefinition* d = CardDatabase::Instance().LookupCached(card);
+    if (d != nullptr) { return d; }
+    std::string name = card.m_name.str();
+    if (name.size() >= 6 && name.compare(name.size() - 6, 6, " (opp)") == 0)
+    {
+        name.resize(name.size() - 6);
+        return CardDatabase::Instance().Lookup(name);
+    }
+    return nullptr;
+}
 // What a fight can tell apart about a target (the identity fold): two field-identical bodies fought give the same chain.
 inline std::uint64_t AltisaurFoldKey(const GameState& s, const Permanent& q)
 {
@@ -44180,7 +44194,7 @@ inline std::vector<AltisaurChain> AltisaurFightChains(const GameState& s0, int c
     std::vector<AltisaurChain> out;
     if (self_index < 0 || self_index >= static_cast<int>(s0.battlefield.size())) { return out; }
     const int self_number = s0.battlefield[static_cast<std::size_t>(self_index)].card.m_number;
-    const CardDefinition* sd = CardDatabase::Instance().LookupCached(s0.battlefield[static_cast<std::size_t>(self_index)].card);
+    const CardDefinition* sd = AltisaurDefinition(s0.battlefield[static_cast<std::size_t>(self_index)].card);
     const bool enrage = sd != nullptr && sd->params.enrage_fight_up_to_one_opp_creature;
     const bool saved_spec = g_tap_speculating;
     g_tap_speculating = true;   // no play event leaves the enumeration
@@ -44271,7 +44285,7 @@ inline void ResolveAltisaurFights(GameState& state, int controller, int self_num
     };
     int si = self_index();
     if (si < 0) { return; }
-    const CardDefinition* def = CardDatabase::Instance().LookupCached(state.battlefield[static_cast<std::size_t>(si)].card);
+    const CardDefinition* def = AltisaurDefinition(state.battlefield[static_cast<std::size_t>(si)].card);
     if (def == nullptr) { return; }
     const bool enrage = def->params.enrage_fight_up_to_one_opp_creature;
     const std::string name = def->card.m_name.str();

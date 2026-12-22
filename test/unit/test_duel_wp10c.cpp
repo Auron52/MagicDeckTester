@@ -147,7 +147,7 @@ TEST_CASE("Duel WP10c: Aether Vial puts a creature of matching mana value -- a f
     Ours(own, X, "Aether Vial", 5, /*tapped=*/false, /*charge=*/2);
     own.players[0].hand.push_back(Real("Silvergill Adept", 11));     // MV 2
     own.players[0].hand.push_back(Real("Kumena's Speaker", 12));      // MV 1: wrong level
-    own.players[0].hand.push_back(Real("Phantasmal Image", 13));      // MV 2, copies on entering: not offered yet
+    own.players[0].hand.push_back(Real("Phantasmal Image", 13));      // MV 2; declining copy is legal
     own.players[0].library.push_back(Real("Island", 40));             // Silvergill's enter draw
     CHECK((opresp::Windows(own) & WindowBit(Window::AfterAttackers)) != 0u);
     CHECK((opresp::Windows(own) & WindowBit(Window::EndStep)) != 0u);
@@ -158,8 +158,9 @@ TEST_CASE("Duel WP10c: Aether Vial puts a creature of matching mana value -- a f
     site.atk_idx = &atk;
     const std::vector<Option> m = MenuAt(X, own, Window::AfterAttackers, &site);
     INFO(Labels(m));
-    REQUIRE(m.size() == 1u);
+    REQUIRE(m.size() == 2u);
     CHECK(m[0].label == "Aether Vial -> Silvergill Adept");
+    CHECK(m[1].label == "Aether Vial -> Phantasmal Image (decline copy)");
     CHECK(m[0].answerable);   // an activated ability: X may answer it
     // No attack, no after-attackers put (nothing to block); always at the end step.
     duelhook::PrioritySite none;
@@ -167,7 +168,7 @@ TEST_CASE("Duel WP10c: Aether Vial puts a creature of matching mana value -- a f
     const std::vector<int> no_atk;
     none.atk_idx = &no_atk;
     CHECK(MenuAt(X, own, Window::AfterAttackers, &none).empty());
-    CHECK(MenuAt(X, own, Window::EndStep).size() == 1u);
+    CHECK(MenuAt(X, own, Window::EndStep).size() == 2u);
     CHECK(MenuAt(X, own, Window::BeginCombat).empty());
     GameState x2 = X, own2 = own;
     Take(m[0], x2, own2);
