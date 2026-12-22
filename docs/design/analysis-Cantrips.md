@@ -1068,3 +1068,39 @@ CandidatePGO nowrunningactual19:54:53: measuredoldtails8CPU/32affinity and
 15.418GiBavailable; officialsame9deck432trainingrecipe, serialRAM-cappedcompile
 and32trainingworkers. Clonea162/f5d frozen; separatecompletion1288+2h1289
 verified. This advancescompiler preparation whilepreservingold5bc apparatus.
+
+
+## Current qualification and integration22:16UTC
+
+USER keeps the three-total-mana floor in goldfish and permits either main phase
+for equivalent lines. The old two-land Ring fixture is unqualified as a native
+goldfish quality loss; its four actual assertion failures remain archived. A
+replacement native60 paid history passes focused baseline/default/allfourON.
+No lethal-floor exception is adopted. Future interacting1v1 land-destruction
+near-lethal policy remains separate.
+
+Old5bc/test93 official9deck432PGO completed normally and qualified. Immutable
+old baseline binaries/profile/inputs/fullunit negative are preserved before any
+private source/test mutation; cost/discard/bounds measurements still unrun.
+a162/f5d fullunit completed: baseline5483/4,000,006PASS, defaultonlyhistorical
+Ring4assertionfails. Corrected scope receipt preserves original logs; a162PGO
+continues with frozen inputs. ROOT is integrating the four qualified provider
+repairs and native paid Ring replacement in PRIVATE without experimentalCMake.
+Fresh fullcore/fullunit qualification remains owed.
+
+Phase experiment functionalqualification passed, but four alternating samegame
+runs use324355OFF versus348375ONunits(+7.4055%), sameT5/digest/actiontrace.
+It staysDEFAULT_OFF. Top-object lethal-response experiment also staysOFF:
+samegame pairedwork324355/324355, no measured saving. Neither is an adopted
+optimization or an aggregate quality result.
+
+Provider-owned first-copy priority draft is now an explicit HEURISTIC: physical
+IDs and hand order can affect future Brainstorm putback/keyedshuffle draws.
+Independent review found original fullprintedCard guard rejected realDeckLoader
+placeholders. ROOT repaired canonical placeholder/printed representation checks
+while retaining full pairwise Card/Action metadata comparison. Added a native60
+fixeddeal paying three actual land drops and three Opt casts/replay, plus an
+unexecuted causal shuffle fragment. Current prototype HEAD4fe6323ca/source40e6c4f0/
+testce33e6e4 officialfullcorebuild is running; tests notyetexecuted and no saving
+claim. Allthree new experiments remainOFF, outside PRIMARY/a162training.
+Full convergence/profile/largequality/oracle/viewer/costgate remain unfinished.

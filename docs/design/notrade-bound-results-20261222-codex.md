@@ -7,8 +7,36 @@ study has5,120 identical outcome/turn/digest pairs and balanced wall/CPU ratio
 0.995 (about0.5% saved). The independent life-guard isolation is now COMPLETE:
 5,120 shared-seed triplets have identical win turns, with balanced wall ratios
 0.987 strict /0.988 relaxed. Relaxing life has no clear measured advantage here.
-Its DIAG found63,115 exact life-only improvements and45 other improvements;
-classification of those45 remains open. The experimental default stays OFF.
+Its DIAG found63,115 exact life-only improvements and45 initially classified
+as other. Follow-up classified all45 as life plus definition-cache differences,
+with no additional game-state resource difference. The experimental default
+stays OFF pending the USER's default choice.
+
+## Remaining diagnostic differences classified (22:09 UTC)
+
+All45 originally reported other improvements reproduce in eight EDF/Selesnya
+games. A fresh official full-core diagnostic build matches the original win
+turn, play digest, work units and DIAG counts in each game, both with tracing
+OFF and ON. Complete GameState equality holds for every one of the45 after
+normalizing only active-player life and battlefield/player-zone Card.m_def
+definition-cache pointers. No energy, floating mana, source state, ledger,
+stack or other game-state difference remains. The earlier battlefield-only
+cache test was insufficient; player-zone cache differences explain the rest.
+
+The diagnostic build passed987 regression cases /3,404,963 assertions and90
+Cantrips cases /111,454 assertions with tracing OFF and ON. Its isolated source
+is `d2a36af97186cbc3e222d5abe2dc92c37c31ff9c`, test tree
+`cb98d633e2bed1ef48b3ae7f353aab123c46a110`, engine SHA256
+`476781dfb6911efeea314f90ad9634cf43560775b40eb85ad66370918347ef53`.
+This is matched diagnostic evidence, not a general exactness or interacting1v1
+proof. The broader individual-process attribution stopped on a Wellwisher
+work-count mismatch despite identical turn/digest; its partial negative receipt
+is retained rather than presented as a complete census.
+
+Frozen witnesses and exact qualification:
+`build/runs/notrade-other-witnesses-v3-20261222-codex`.
+Recommendation: retain the resource and life guards if enabling the bound;
+dropping the life guard offered no clear additional saving in the matched study.
 
 ## Final life-policy isolation (21:36 UTC)
 
@@ -39,16 +67,16 @@ independent samples or compiler training.
 Strict DIAG actually ran924,815 eligible refinements and found0 improvements.
 Life-relaxed DIAG ran1,608,058 and found63,160:63,115 boards equal after
 normalizing only active-player life, plus45 boards failing that strict test.
-The latter require inspection; “other” alone does not identify a lost mana
-source, and these calls must not be called harmless life-only changes.
+The latter initially required inspection; the follow-up above establishes life
+plus definition-cache differences in all45 matched calls.
 Aggregate eligibility12,939,897 also includes skipped ON calls. Resource
 vetoes3,798,458; zero-net vetoes0 (the constructed converter unit covers that
 case). No interacting1v1 validation or general exactness proof is claimed.
 
 Frozen evidence: `build/runs/notrade-life-study-20261222-codex`; published
 outputs, strict report, totals, timing and hash receipt:
-`logs/notrade-life-study-20261222-codex`. Source remains unchanged while the
-45 other diagnostic improvements are investigated. The USER retains the final
+`logs/notrade-life-study-20261222-codex`. Original study inputs remain unchanged;
+the45 diagnostic improvements were inspected in an isolated build. The USER retains the final
 default choice; Cantrips work continues independently.
 
 ## Proof and executable counterexamples

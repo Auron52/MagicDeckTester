@@ -998,3 +998,90 @@ strictfullActionpayload+Cardcomparisonafteronlyphysicalindex/numbernormalization
 snapshotmembershipsameclass, repeatedcopiesstillcastable. Notimplementedyet.
 OldPGOtraining174275endednormally; wrapperinprofile-usebuild(notyetqualified).
 a162fullunit408/426at21:50. Allotherfreezes/control-modeunchanged. RootgoalACTIVE.
+
+22:15 ROOT continuation, ACTIVE same objective. OTHERv3 COMPLETE normal0:
+isolatedHEAD385eee4ac/source d2a36af97186cbc3e222d5abe2dc92c37c31ff9c/testcb98.
+987regression/3,404,963assertions and90Cantrips/111,454assertions PASS traceOFF/ON.
+All8 original45OTHERwitnesses match WT/digest/work/DIAG counts traceOFF/ON.
+CompleteGameState equality after ONLYactive-playerlife plus BF/player-zone
+Card.m_def restoration is TRUE45/45; unclassified0. Thus these add no demonstrated
+energy/mana/source/other resource difference. Originalpartial1015/1280individual
+attribution negative remains; do not relabel complete. Immutable stage
+build/runs/notrade-other-witnesses-v3-20261222-codex, verification-notrade-other-v3.json
+and notrade-other-final.qualified.json in OUTR. Published56files in
+logs/notrade-other-witnesses-v3-20261222-codex. Portable diagnostic patch
+docs/design/notrade-other-diagnostic-20261222.patch SHAfa528221df3bf838fe4c363f9e933a684e7b71162056b98ea4c11aab91f3da94.
+No general exactness/active1v1 proof. USER default question pending: recommend
+guardedON, retainlife/energy/converter guards; currentdefaultOFF unchanged.
+
+OldPRIVATE5bc/test93 PGO COMPLETE normal0, official9decks432games, source/test
+and44inputs verified. OUTR/pgo.qualified.json. Old immutablebaseline apparatus
+build/runs/cantrips-baseline-followup-20261222-codex staged0, extended with
+old-full-unit-qualification.json/old-pgo-qualification.json/old-pgo-inputs.json;
+everypin verified. OUTR/baseline-apparatus.qualified.json. Measurements NOTSTARTED.
+The private source/test freeze prerequisite is satisfied. OriginalfullunitRing
+negative remains; no admission/adoption claim. OldPGOcompletion908/2h1190 settled0.
+
+a162 fullunit COMPLETE: baseline5483/4,000,006PASS; default5482/5483 with ONLY
+historical unqualified Ringfixture4assertionfails. Original receipt preserved.
+OUTR/verification-a162-full-unit-scope.json corrects stale metadata, classifies
+UNQUALIFIED_OLD_RING_FIXTURE, no unanswered USER floor exception. Qualified
+native60 paid replacement was only focused, not yet fullsuiteintegrated.
+prepare-candidate-quality-stage.py now requires/copies that exact scoped sidecar.
+Fullunitcompletion1302/2h1303 settled0. a162PGO stilltrain212787, latest12/32busy,
+1.2GiB RSS, sourcea162/testf5d FROZEN; completion1288 and2h1289 live. Actual2hfire
+21:55:06.982004 audited; NEXT23:55:06.986677.
+
+Prioritycopy draft authored by cantrips_lethal_response_review, independent
+review by cantrips_phase_policy_review (both boundedgoals complete/timersretired).
+Review found printedCard equality rejects production DeckLoader placeholders;
+physicalcopy choice can affect later hand order and Brainstorm→Ponder/Portent
+keyed shuffle. This is deliberately provider-owned HEURISTIC, NOTlosslesssymmetry.
+ROOT applied draft only after immutableOTHERv3 proof, repaired eligibility to
+exact placeholder OR printed representation without erasing gameplaymetadata,
+retained full pairwise Card/Action equality except physicalsource fields. Added
+actualDeckLoader native60 fixeddeal, three actualturn/landdrops, paid threeOpt
+announcements/replay and stale removed-source rejection; added unexecuted causal
+putback/Ponder shuffle fragment. Original constructed8land/oversupplied response
+fixtures remain explicitly synthetic, notnative60 qualitycertificates.
+
+PrototypeHEAD4fe6323caaa80b4c86fae507e9ce5c82f0d6817f,
+SOURCE40e6c4f083e92612f6f258388f3ba1a8baac319b,
+TESTce33e6e43b9311aea5d2dd8a21df00f22e942b4c. FROZENthroughbuild+qualification.
+Officialfreshfullcore build mtg/mtg-regression-test/mtg-cantrips-test RUNNING:
+OUTR/priority-copy-v1-build.wrapper.sh/log/pid; toolsession67042,
+completion1681LIVE; separate2hPID245929/session15611/cell1682LIVE, NEXT00:14UTC.
+MTG_BUILD_STAGED1 stages4/3GiBheavyTUsone atatime, remaining8buildjobs due23GiB
+RAM/19GiBavailable; freshnproc32. Measured a162tail12busy allowsnewbigbuild
+underCLAUDE longtail rule, holds cantrips-tail-next-big.lock; no otherbigfollowup.
+No cancelled/reducedgames and no changes to training. Notyetcompiled/testsUNRUN,
+copyDEFAULT_OFF. Next: actualfunctionalqualification (including nonzero real
+placeholder eligibility, shuffle fragment, repeated paid MM/reserve semantics),
+then immutable4alternatingseed7006gi5developmentwork comparison; no savingclaim.
+ROOT25min actualfire22:14:13.684435 AUDITED; NEXT22:39:13.684677; lease renewed.
+Solebackup cleanup_continuity_backup timer70 due22:18. Otheragents/control-mode,
+DonateK17/viewer/references untouched. RootgoalACTIVE, fullworkflowunfinished.
+
+
+22:21 PRIVATEintegration COMPLETE: commits6041e718a4(capacity),d2e9f48de8(package
+payment),6c957c56dc(futureMM),cde85000d2(passivebasics),e57b46e50e(tests/paidRing).
+HEAD e57b46e50e875eb9ea6b1b3ff5c2a6ef69885c71,
+sourcea162c1aa0a2f2d8edf6648788d455ce7c68fee43 EXACTqualifiedprovider,
+test521a4c6865d595a1250ae369a97d9f049d7863fe (83Cantrips cases).
+NoexperimentalCMake/archive/phase/lethal/copy. PRIVATE prototype defaults remain
+buckets+cantripON/scry+reorderOFF; this is NOTshippedadoption. Originalold5bc
+immutable apparatus and historicalRing negatives preserved. Freshall5targets
+build RUNNINGsmalllane1/cap6, wrapper246762/session8419, completion1690;
+separate2h246879/session13579/cell1691 VERIFIEDdue00:17:38.081838. InputsFROZEN.
+At22:21 providercompiled/corelinked/mtglinked, remainingtests/analyzer/fullunit.
+Actualfree15GiB, two compilerprocesses3GiB/0.9GiB plus1.2GiBtraining; noOOM.
+
+OUTR/qualify-repaired-ring-and-copy.py syntaxPASS, UNRUN. Private mode requires
+normalbuild0/currentHEAD/source/test/runtimepins, snapshotsall5binaries then
+Ring/focused83default+allfour/full5483baseline+default+allfour/human+unpruned21.
+Copy mode requiresfreshfullcore/source40e6/testce33, snapshots3binaries then8new
+cases/reg987OFF+ON/full98baseline+default+allseven/human+unpruned8. Allrequire
+zero actualfailures; a negative stopsqualification with originallogs preserved.
+No directengine execution untilfreshbuild0. No statistical/adoption inference.
+Solebackup70fire22:18:12auditedROOTlive; replacement72 VERIFIEDdue22:43:28.
+RootgoalACTIVE. Nextadvancebuildcompletion→actualqualification→immutabledev.

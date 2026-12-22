@@ -1,12 +1,15 @@
 # Handoff: make `MTG_PAY_REFINE_NOTRADE_BOUND` safe to ship (START HERE, 2026-12-22)
 
-**Latest21:52 UTC:** final three-arm life-policy study completed1,024 jobs /
+**Latest22:09 UTC:** final three-arm life-policy study completed1,024 jobs /
 18,944 outcomes; strict report passed. All5,120 physical seed triplets preserve
 win turn/outcome, mean4.6279296875. Balanced wall/CPU strict0.987/0.987,
 relaxed0.988/0.988: no demonstrated extra gain from removing the life guard.
 Relaxed DIAG found63,115 exact life-only choices plus45 other classifications.
-All45 now reproduced in eight matching EDF/Selesnya games; field-level logging
-is building in an isolated clone. These remain unclassified. A broader
+All45 reproduced in eight EDF/Selesnya games with original WT/digest/work/DIAG
+counts, traceOFF/ON. Complete GameState equality after only life plus
+battlefield/player-zone Card.m_def restoration classifies45/45 as life plus
+definition-cache differences; no further resource difference remains. Fresh
+official build passed987 regression/90Cantrips cases traceOFF/ON. A broader
 individual-process attribution stopped on an unrelated Wellwisher work-count
 mismatch (sameWT/digest); preserve its negative receipt. Experimental boundOFF,
 life guardON, USER-owned final default unchanged. Published complete study:
