@@ -66,3 +66,9 @@
 - Do not edit source during build. Next: resolve build errors if any, run counter/life cases then focused suite, preserve safe CLI/test fingerprints, apply saved label patch separately, rebuild and compare.
 
 - 06:30UTC progress check: safe build1334598/session99883 active; first two large translation units compiling. Protected root processes alive and untouched. Timer27 fired; replacement81 verified active, due~07:00UTC; waiter68 and two-hour41 remain active. Parent reviewed fixture and requested removing its drafting comment at next source edit after this build.
+
+## Repaired-only validation and preservation
+
+- Safe build session99883/waiter68 completed0 at06:41UTC. Focused counter+constructed-life cases:2/2,247/247 assertions PASS; full focused suite37/37 PASS (exact assertion count in artifact log).
+- Logs: `perf-audit/repaired-only-build.log`, `repaired-only-new-fixtures.log`, `repaired-only-tests.log` under PRIMARY scratch root. Binaries and exact git source/test/engine fingerprint receipts preserved in `perf-audit/repaired-only/` before any next source edit.
+- Saved label patch reapplied cleanly after preservation. Removed parent-requested drafting comment from life test. No policy, singleton collapse, or priced-work change. Next: separate label commit and combined-source rebuild, equivalence/full suite, then one paired repaired-only vs repaired+label replay.

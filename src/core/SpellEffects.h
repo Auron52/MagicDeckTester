@@ -61056,64 +61056,62 @@ inline TopDisposition ChooseTopDisposition(const GameState& state, const std::st
 // every ordered subset kept on top (rest away). Reorder: every ordering of all N on top, plus a
 // shuffle option. N is tiny (1-3) for every modelled card, so the factorial blowup is bounded.
 struct TopOption { TopDisposition disp; std::string label; };
-inline std::vector<TopOption> EnumerateTopDispositions(LookKind kind, const std::vector<Card>& looked)
+// Search needs only the ordered payloads. Formatting every UI label here used to allocate strings for
+// every permutation, then both search consumers immediately discarded them (Cantrips profile, 2026-12-22).
+// Keep one enumeration order for search and UI: visit receives each owned payload for this call only.
+template<class Visit>
+inline void ForEachTopDisposition(LookKind kind, int m, Visit&& visit)
 {
-    const int m = static_cast<int>(looked.size());
-    std::vector<TopOption> opts;
-    auto name = [&](int i) { return looked[i].m_name.str(); };
-    const char* away = (kind == LookKind::Surveil) ? "graveyard"
-                     : (kind == LookKind::Scry)     ? "bottom"
-                     : (kind == LookKind::ExileThenReorder) ? "exile" : "below";
     if (kind == LookKind::BottomPick)
     {
-        for (int i = 0; i < m; ++i)
-        {
-            TopOption o; o.disp.top_order = {i};
-            o.label = "Put next on bottom: " + name(i);
-            opts.push_back(std::move(o));
-        }
-        return opts;
+        for (int i = 0; i < m; ++i) { visit(TopDisposition{{i}, false}); }
+        return;
     }
     if (kind == LookKind::Reorder || kind == LookKind::ReorderNoShuffle)
     {
         std::vector<int> perm(m);
         for (int i = 0; i < m; ++i) { perm[i] = i; }
-        do {
-            TopOption o; o.disp.top_order = perm;
-            std::string lbl = "Top: ";
-            for (int i = 0; i < m; ++i) { lbl += (i ? ", " : ""); lbl += name(perm[i]); }
-            o.label = lbl;
-            opts.push_back(std::move(o));
-        } while (std::next_permutation(perm.begin(), perm.end()));
-        // "You may shuffle" exists only for the Ponder family; Mirri's Guile cannot shuffle.
-        if (kind == LookKind::Reorder)
-        {
-            TopOption sh; sh.disp.shuffle = true; sh.label = "Shuffle them away";
-            opts.push_back(std::move(sh));
-        }
-        return opts;
+        do { visit(TopDisposition{perm, false}); }
+        while (std::next_permutation(perm.begin(), perm.end()));
+        if (kind == LookKind::Reorder) { visit(TopDisposition{{}, true}); }
+        return;
     }
-    // Scry / Surveil / ExileThenReorder (Dimir Machinations): ordered subsets kept on top, the rest away --
-    // sum_k C(m,k) k! of them (16 for three cards).
     for (int mask = 0; mask < (1 << m); ++mask)
     {
         std::vector<int> sub;
         for (int i = 0; i < m; ++i) { if (mask & (1 << i)) { sub.push_back(i); } }
         std::sort(sub.begin(), sub.end());
-        do {
-            TopOption o; o.disp.top_order = sub;
-            std::string lbl;
-            if (sub.empty()) { lbl = std::string("All to ") + away; }
-            else
-            {
-                lbl = "Top: ";
-                for (size_t i = 0; i < sub.size(); ++i) { lbl += (i ? ", " : ""); lbl += name(sub[i]); }
-                if (static_cast<int>(sub.size()) < m) { lbl += std::string("  (rest to ") + away + ")"; }
-            }
-            o.label = lbl;
-            opts.push_back(std::move(o));
-        } while (std::next_permutation(sub.begin(), sub.end()));
+        do { visit(TopDisposition{sub, false}); }
+        while (std::next_permutation(sub.begin(), sub.end()));
     }
+}
+
+inline std::vector<TopOption> EnumerateTopDispositions(LookKind kind, const std::vector<Card>& looked)
+{
+    const int m = static_cast<int>(looked.size());
+    std::vector<TopOption> opts;
+    const char* away = (kind == LookKind::Surveil) ? "graveyard"
+                     : (kind == LookKind::Scry)     ? "bottom"
+                     : (kind == LookKind::ExileThenReorder) ? "exile" : "below";
+    ForEachTopDisposition(kind, m, [&](TopDisposition disp)
+    {
+        TopOption o; o.disp = std::move(disp);
+        if (kind == LookKind::BottomPick)
+        { o.label = "Put next on bottom: " + looked[o.disp.top_order.front()].m_name.str(); }
+        else if (o.disp.shuffle) { o.label = "Shuffle them away"; }
+        else if (o.disp.top_order.empty() && kind != LookKind::Reorder && kind != LookKind::ReorderNoShuffle)
+        { o.label = std::string("All to ") + away; }
+        else
+        {
+            o.label = "Top: ";
+            for (std::size_t i = 0; i < o.disp.top_order.size(); ++i)
+            { o.label += (i ? ", " : ""); o.label += looked[o.disp.top_order[i]].m_name.str(); }
+            if (kind != LookKind::Reorder && kind != LookKind::ReorderNoShuffle
+                && static_cast<int>(o.disp.top_order.size()) < m)
+            { o.label += std::string("  (rest to ") + away + ")"; }
+        }
+        opts.push_back(std::move(o));
+    });
     return opts;
 }
 
@@ -61171,11 +61169,11 @@ inline bool ScoredReorderCandidates(const GameState& state, const std::vector<Ca
     {
         base.push_back(CanonicalReorder(prov.TopDispositionPick(state, looked, LookKind::Reorder, keep_decision), m));
         const TopDisposition h = base.front();
-        for (const TopOption& o : EnumerateTopDispositions(LookKind::Reorder, looked))
+        ForEachTopDisposition(LookKind::Reorder, m, [&](const TopDisposition& d)
         {
-            if (o.disp.shuffle == h.shuffle && (h.shuffle || o.disp.top_order == h.top_order)) { continue; }
-            base.push_back(o.disp);
-        }
+            if (d.shuffle == h.shuffle && (h.shuffle || d.top_order == h.top_order)) { return; }
+            base.push_back(d);
+        });
     };
     std::vector<int> score;
     // The readiness + every candidate's score; false = the provider does not score this resolution.
@@ -61371,14 +61369,14 @@ inline std::vector<TopDisposition> TopDispositionCandidates(const GameState& sta
     // THE ORDER PRUNE (DecisionProvider::ScryKeptOrder; scry / surveil only): of the alternatives keeping one SET of
     // two or more cards, only the provider's order of that set is offered. Default: no order is firm.
     const DecisionProvider* order_prov = fold_names ? &ResolveProvider(state) : nullptr;
-    for (const TopOption& o : EnumerateTopDispositions(kind, looked))
+    ForEachTopDisposition(kind, static_cast<int>(looked.size()), [&](const TopDisposition& d)
     {
-        if (o.disp.shuffle == h.shuffle && o.disp.top_order == h.top_order) { continue; }
-        if (order_prov != nullptr && o.disp.top_order.size() >= 2)
+        if (d.shuffle == h.shuffle && d.top_order == h.top_order) { return; }
+        if (order_prov != nullptr && d.top_order.size() >= 2)
         {
-            std::vector<int> set = o.disp.top_order;
+            std::vector<int> set = d.top_order;
             std::sort(set.begin(), set.end());
-            if (order_prov->ScryKeptOrder(state, looked, set) && set != o.disp.top_order) { continue; }
+            if (order_prov->ScryKeptOrder(state, looked, set) && set != d.top_order) { return; }
         }
         if (!verdict.empty())
         {
@@ -61386,20 +61384,20 @@ inline std::vector<TopDisposition> TopDispositionCandidates(const GameState& sta
             for (std::size_t i = 0; i < verdict.size() && !violates; ++i)
             {
                 if (verdict[i] < 0) { continue; }
-                const bool kept = std::find(o.disp.top_order.begin(), o.disp.top_order.end(),
-                                            static_cast<int>(i)) != o.disp.top_order.end();
+                const bool kept = std::find(d.top_order.begin(), d.top_order.end(),
+                                            static_cast<int>(i)) != d.top_order.end();
                 violates = (verdict[i] == 1) != kept;
             }
-            if (violates) { continue; }
+            if (violates) { return; }
         }
         if (fold_names)
         {
-            std::vector<const void*> key = name_key(o.disp);
-            if (std::find(seen_names.begin(), seen_names.end(), key) != seen_names.end()) { continue; }
+            std::vector<const void*> key = name_key(d);
+            if (std::find(seen_names.begin(), seen_names.end(), key) != seen_names.end()) { return; }
             seen_names.push_back(std::move(key));
         }
-        out.push_back(o.disp);
-    }
+        out.push_back(d);
+    });
     // FOLD M1 (Dimir Machinations, design §9.2), SOUND: copies are interchangeable, so two dispositions that put
     // the same NAME sequence on top (and so exile the same multiset of names) are one outcome -- the
     // real-information identity of same-name copies. The first (the heuristic's, at index 0) is kept.

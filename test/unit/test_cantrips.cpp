@@ -737,6 +737,286 @@ TEST_CASE("Opt capability: standalone stamped deck owns searched pre-draw scry w
     TurnSolver::SetSearchedPlay(false);
 }
 
+namespace
+{
+// Frozen pre-refactor implementation: an independent oracle for payload order, menu indices and labels.
+std::vector<TopOption> LegacyTopOptions(LookKind kind, const std::vector<Card>& looked)
+{
+    const int m = static_cast<int>(looked.size());
+    std::vector<TopOption> opts;
+    auto name = [&](int i) { return looked[i].m_name.str(); };
+    const char* away = (kind == LookKind::Surveil) ? "graveyard"
+                     : (kind == LookKind::Scry)     ? "bottom"
+                     : (kind == LookKind::ExileThenReorder) ? "exile" : "below";
+    if (kind == LookKind::BottomPick)
+    {
+        for (int i = 0; i < m; ++i)
+        {
+            TopOption o; o.disp.top_order = {i};
+            o.label = "Put next on bottom: " + name(i);
+            opts.push_back(std::move(o));
+        }
+        return opts;
+    }
+    if (kind == LookKind::Reorder || kind == LookKind::ReorderNoShuffle)
+    {
+        std::vector<int> perm(m);
+        for (int i = 0; i < m; ++i) { perm[i] = i; }
+        do {
+            TopOption o; o.disp.top_order = perm;
+            std::string lbl = "Top: ";
+            for (int i = 0; i < m; ++i) { lbl += (i ? ", " : ""); lbl += name(perm[i]); }
+            o.label = lbl;
+            opts.push_back(std::move(o));
+        } while (std::next_permutation(perm.begin(), perm.end()));
+        // "You may shuffle" exists only for the Ponder family; Mirri's Guile cannot shuffle.
+        if (kind == LookKind::Reorder)
+        {
+            TopOption sh; sh.disp.shuffle = true; sh.label = "Shuffle them away";
+            opts.push_back(std::move(sh));
+        }
+        return opts;
+    }
+    // Scry / Surveil / ExileThenReorder (Dimir Machinations): ordered subsets kept on top, the rest away --
+    // sum_k C(m,k) k! of them (16 for three cards).
+    for (int mask = 0; mask < (1 << m); ++mask)
+    {
+        std::vector<int> sub;
+        for (int i = 0; i < m; ++i) { if (mask & (1 << i)) { sub.push_back(i); } }
+        std::sort(sub.begin(), sub.end());
+        do {
+            TopOption o; o.disp.top_order = sub;
+            std::string lbl;
+            if (sub.empty()) { lbl = std::string("All to ") + away; }
+            else
+            {
+                lbl = "Top: ";
+                for (size_t i = 0; i < sub.size(); ++i) { lbl += (i ? ", " : ""); lbl += name(sub[i]); }
+                if (static_cast<int>(sub.size()) < m) { lbl += std::string("  (rest to ") + away + ")"; }
+            }
+            o.label = lbl;
+            opts.push_back(std::move(o));
+        } while (std::next_permutation(sub.begin(), sub.end()));
+    }
+    return opts;
+}
+
+void CheckDispositionMenus(LookKind kind, const std::vector<Card>& looked)
+{
+    const auto legacy = LegacyTopOptions(kind, looked);
+    const auto ui = EnumerateTopDispositions(kind, looked);
+    std::vector<TopDisposition> search;
+    ForEachTopDisposition(kind, static_cast<int>(looked.size()),
+        [&](const TopDisposition& d) { search.push_back(d); });
+    REQUIRE(search.size() == legacy.size());
+    REQUIRE(ui.size() == legacy.size());
+    for (std::size_t i = 0; i < legacy.size(); ++i)
+    {
+        CAPTURE(i);
+        CHECK(search[i].top_order == legacy[i].disp.top_order);
+        CHECK(search[i].shuffle == legacy[i].disp.shuffle);
+        CHECK(ui[i].disp.top_order == legacy[i].disp.top_order);
+        CHECK(ui[i].disp.shuffle == legacy[i].disp.shuffle);
+        CHECK(ui[i].label == legacy[i].label);
+    }
+}
+}
+
+TEST_CASE("Top dispositions: label-free search and UI preserve every legacy payload, index and label")
+{
+    for (const LookKind kind : {LookKind::Scry, LookKind::Reorder, LookKind::Surveil,
+             LookKind::ReorderNoShuffle, LookKind::ExileThenReorder, LookKind::BottomPick})
+    {
+        CAPTURE(static_cast<int>(kind));
+        for (int count = 0; count <= 6; ++count)
+        {
+            CAPTURE(count);
+            for (const bool repeated : {false, true})
+            {
+                CAPTURE(repeated);
+                std::vector<Card> looked;
+                for (int i = 0; i < count; ++i)
+                {
+                    Card card;
+                    card.m_name = repeated ? "Repeated card, with a long name" : "Card " + std::to_string(i);
+                    card.RehashName(); card.m_number = i + 1;
+                    looked.push_back(card);
+                }
+                CheckDispositionMenus(kind, looked);
+            }
+        }
+    }
+    // Kaboom's BottomPick can expose the whole remaining library, rather than only a small scry look.
+    std::vector<Card> library(60);
+    for (int i = 0; i < 60; ++i)
+    { library[i].m_name = "Library card " + std::to_string(i); library[i].RehashName(); }
+    CheckDispositionMenus(LookKind::BottomPick, library);
+}
+
+namespace
+{
+// Freeze the consuming filter loop too: changing a loop to a callback must retain nested-loop continues.
+std::vector<TopDisposition> LegacyTopDispositionCandidates(const GameState& state,
+                                                            const std::vector<Card>& looked,
+                                                            LookKind kind, int keep_decision)
+{
+    std::vector<TopDisposition> out;
+    // THE SCORED ORDER (see ScoredReorderCandidates): the same set, provider-sorted.
+    if (kind == LookKind::Reorder && ScoredReorderCandidates(state, looked, keep_decision, out)) { return out; }
+    out.push_back(HeuristicTopDisposition(state, looked, kind, keep_decision));
+    // COPY, not a reference: the loop below push_backs into `out`, which reallocates and would
+    // leave a reference to out.front() dangling -- and the dedup then compares against freed
+    // memory. When the stale read happens to differ, the `continue` misfires and the heuristic
+    // candidate is emitted a SECOND time, so the search explores a candidate list it should not
+    // have (a silent, allocator-dependent change to the plan set, not just a cosmetic one).
+    // Caught by ASAN 2026-08-25 (heap-use-after-free, READ of size 1 = h.shuffle). A TopDisposition
+    // is a bool + a small vector<int>; copying it once per call is negligible next to the
+    // permutation enumeration it guards.
+    const TopDisposition h = out.front();
+    // FIRM provider verdicts prune the alternatives (DecisionProvider::ScryVerdict): an alternative
+    // that keeps a card the provider always sends away, or sends away one it always keeps, is not
+    // offered. Scry / surveil only. Every provider without verdicts returns -1 -> nothing pruned.
+    std::vector<int> verdict;
+    if (kind == LookKind::Scry || kind == LookKind::Surveil)
+    {
+        const DecisionProvider& prov = ResolveProvider(state);
+        bool any = false;
+        for (const Card& c : looked) { verdict.push_back(prov.ScryVerdict(state, c)); any |= verdict.back() >= 0; }
+        if (!any) { verdict.clear(); }
+    }
+    // THE IDENTITY FOLD (sound; every provider; scry / surveil only). Two dispositions that put the same NAMES on top
+    // in the same order and send the same names away in the same order leave an identical library and graveyard -- two
+    // Mountains in a scry 2 make "keep the first, bottom the second" and "keep the second, bottom the first" one line,
+    // and "both on top" in either order one more. EnumerateTopDispositions works on look INDICES, so those duplicates
+    // were separate candidates; with the fan open (no width cap, USER 2026-11-22) each would be its own searched twin.
+    // Only the alternatives fold (candidate 0 is untouched; the first index-order representative of a name pattern
+    // stays). Not for a reorder (the Ponder axes index that list; it is out of this change's scope).
+    const bool fold_names = (kind == LookKind::Scry || kind == LookKind::Surveil);
+    std::vector<std::vector<const void*>> seen_names;
+    auto name_key = [&](const TopDisposition& d) -> std::vector<const void*>
+    {
+        const int m = static_cast<int>(looked.size());
+        std::vector<const void*> key;
+        std::vector<char> top(static_cast<std::size_t>(m), 0);
+        for (int idx : d.top_order)
+        {
+            if (idx < 0 || idx >= m || top[static_cast<std::size_t>(idx)]) { continue; }
+            top[static_cast<std::size_t>(idx)] = 1;
+            key.push_back(&looked[static_cast<std::size_t>(idx)].m_name.str());
+        }
+        key.push_back(nullptr);   // separator: top sequence | away sequence (look order, as ApplyTopDisposition places it)
+        for (int i = 0; i < m; ++i)
+        { if (!top[static_cast<std::size_t>(i)]) { key.push_back(&looked[static_cast<std::size_t>(i)].m_name.str()); } }
+        return key;
+    };
+    if (fold_names) { seen_names.push_back(name_key(h)); }
+    // THE ORDER PRUNE (DecisionProvider::ScryKeptOrder; scry / surveil only): of the alternatives keeping one SET of
+    // two or more cards, only the provider's order of that set is offered. Default: no order is firm.
+    const DecisionProvider* order_prov = fold_names ? &ResolveProvider(state) : nullptr;
+    for (const TopOption& o : LegacyTopOptions(kind, looked))
+    {
+        if (o.disp.shuffle == h.shuffle && o.disp.top_order == h.top_order) { continue; }
+        if (order_prov != nullptr && o.disp.top_order.size() >= 2)
+        {
+            std::vector<int> set = o.disp.top_order;
+            std::sort(set.begin(), set.end());
+            if (order_prov->ScryKeptOrder(state, looked, set) && set != o.disp.top_order) { continue; }
+        }
+        if (!verdict.empty())
+        {
+            bool violates = false;
+            for (std::size_t i = 0; i < verdict.size() && !violates; ++i)
+            {
+                if (verdict[i] < 0) { continue; }
+                const bool kept = std::find(o.disp.top_order.begin(), o.disp.top_order.end(),
+                                            static_cast<int>(i)) != o.disp.top_order.end();
+                violates = (verdict[i] == 1) != kept;
+            }
+            if (violates) { continue; }
+        }
+        if (fold_names)
+        {
+            std::vector<const void*> key = name_key(o.disp);
+            if (std::find(seen_names.begin(), seen_names.end(), key) != seen_names.end()) { continue; }
+            seen_names.push_back(std::move(key));
+        }
+        out.push_back(o.disp);
+    }
+    // FOLD M1 (Dimir Machinations, design §9.2), SOUND: copies are interchangeable, so two dispositions that put
+    // the same NAME sequence on top (and so exile the same multiset of names) are one outcome -- the
+    // real-information identity of same-name copies. The first (the heuristic's, at index 0) is kept.
+    if (kind == LookKind::ExileThenReorder && out.size() > 1)
+    {
+        std::vector<std::string> seen;
+        std::vector<TopDisposition> folded;
+        folded.reserve(out.size());
+        for (TopDisposition& d : out)
+        {
+            std::string key;
+            for (int idx : d.top_order)
+            {
+                if (idx >= 0 && idx < static_cast<int>(looked.size()))
+                { key += looked[static_cast<std::size_t>(idx)].m_name.str(); key += '\x1f'; }
+            }
+            if (std::find(seen.begin(), seen.end(), key) != seen.end()) { continue; }
+            seen.push_back(std::move(key));
+            folded.push_back(std::move(d));
+        }
+        out.swap(folded);
+    }
+    return out;
+}
+
+struct PartialScryVerdictProvider : GenericProvider
+{
+    int ScryVerdict(const GameState&, const Card& card) const override
+    { return card.m_number == 2 ? 1 : -1; }
+    TopDisposition TopDispositionPick(const GameState&, const std::vector<Card>& looked,
+                                      LookKind, int) const override
+    { return looked.size() > 1 ? TopDisposition{{1},false} : TopDisposition{}; }
+    bool ScryKeptOrder(const GameState&, const std::vector<Card>&, std::vector<int>& kept) const override
+    { std::reverse(kept.begin(),kept.end()); return true; }
+};
+}
+
+TEST_CASE("Top dispositions: callback preserves provider verdicts, ranking and identity folds")
+{
+    static const GenericProvider generic;
+    static const CantripsProvider cantrips;
+    static const PartialScryVerdictProvider partial;
+    for (const DecisionProvider* provider : std::vector<const DecisionProvider*>{&generic,&cantrips,&partial})
+    {
+        auto s=CS(); s.m_provider=provider;
+        CAPTURE(provider->Name());
+        for (const LookKind kind : {LookKind::Scry,LookKind::Surveil,LookKind::Reorder,
+                 LookKind::ReorderNoShuffle,LookKind::ExileThenReorder,LookKind::BottomPick})
+        {
+            CAPTURE(static_cast<int>(kind));
+            for (int count=0;count<=3;++count)
+            {
+                CAPTURE(count);
+                for (const bool repeated : {false,true})
+                {
+                    CAPTURE(repeated);
+                    std::vector<Card> looked;
+                    const char* names[]={"Island","Lightning Bolt","Opt"};
+                    for(int i=0;i<count;++i){looked.push_back(CC(names[repeated?0:i],i+1));}
+                    for(const int keep : {-1,0,1})
+                    {
+                        CAPTURE(keep);
+                        const auto reference=LegacyTopDispositionCandidates(s,looked,kind,keep);
+                        const auto actual=TopDispositionCandidates(s,looked,kind,keep);
+                        REQUIRE(actual.size()==reference.size());
+                        for(std::size_t i=0;i<actual.size();++i)
+                        {CAPTURE(i);CHECK(actual[i].top_order==reference[i].top_order);
+                         CHECK(actual[i].shuffle==reference[i].shuffle);}
+                    }
+                }
+            }
+        }
+    }
+}
+
 TEST_CASE("Preparation census: every owned response kind has isolated counters and its exact name")
 {
     std::vector<std::string> names;
@@ -746,7 +1026,6 @@ TEST_CASE("Preparation census: every owned response kind has isolated counters a
         "MiracleDecline","LandSearch","TutorResolve","AttackTrigger","RingResolve","SpellResolve"});
 }
 
-// Append to test_cantrips.cpp; add explicit ai/ManaOracle.h and ai/HeuristicArm.h includes.
 // Constructed refinement input, NOT a demonstrated default-payer game regression.
 TEST_CASE("Cantrips: constructed life-only refinement preserves a lethal Probe after Wall draws it")
 {
