@@ -1287,3 +1287,18 @@ loss. It changes only the test and keeps `may_fail` until the bug is fixed. Wind
 remove `may_fail` on the Vial integration branch. The original Vial worktree and queued local
 build PID 1463280 were untouched. WP-L life A/B remained live at 297/300 jobs (the three
 unfinished jobs are OFF/ON/TIE for `cyclone__14`), so no life default was adopted.
+
+## CODEX suspended Rift Bolt target axis (2026-12-22 ~13:53 UTC)
+
+Pushed isolated `wip/duel-suspend-burn` at **9e8f933d4**, based on the Midrange Burn integration preview
+`d62bd4857`. Its `BoundaryFan` enumerates Rift Bolt's legal target at the upkeep cast, after earlier
+arrivals change the board; a vector of ordinal pins carries multiple arrivals without a four-bit menu
+limit. The real end-turn crossing chooser, plan replay, dominance and plan-cache keys, and pin expiry
+are wired. Three new unit cases check one Bolt's face/creature menu, two Bolts with an adaptive second
+menu, and 17 creatures. Structure-size guards and cache byte estimates were updated. This branch is
+**UNBUILT**: local syntax check `build/scratch/duel/suspend-burn/syntax.sh` is queued in one lane as PID
+1614457, and Windows CI **51074462894** is pending. The older Windows run 51073051128 on the initial
+commit was still building when the key fixes were pushed. First resolve compile/test failures and verify
+executor/rollout replay; then run focused/full units and traced Midrange Burn duels before integration.
+The original Midrange Burn chain1 gate remains queued; the WP-L life A/B batch still has its final
+OFF/ON/TIE `cyclone__14` jobs active. Do not treat either partial batch as a verdict.
