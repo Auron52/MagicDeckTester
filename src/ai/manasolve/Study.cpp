@@ -326,47 +326,59 @@ std::optional<manaoracle::PayOption> ObserveA0Bill(const postapply::PayRec& paym
     return alternative;
 }
 
-// Read-only same-window support for one pip of each color after a payment.
-// Each query includes float and legal untapped sources; '?' is an unknown A
-// verdict. This is a diagnostic, not a payment objective or a promise about
-// the resolved spell.
-static std::string ResidualOnePipSupport(const GameState& board)
+// Read-only same-window capacity for each pure color after a payment. Each
+// query includes float and legal untapped sources. The one-pip form is timed
+// independently; the six-pip form diagnoses losses that one bit cannot see.
+// Coordinates are alternatives, not one simultaneously payable six-color bill.
+static std::string ResidualColorCapacity(const GameState& board, int cap)
 {
     static constexpr char letters[] = "WUBRGC";
     auto solver = MakeResourceSolver();
     std::string out;
     for (int color = 0; color < 6; ++color)
     {
-        ManaCost cost;
-        switch (color)
+        int maximum = 0;
+        bool unknown = false;
+        for (int amount = 1; amount <= cap; ++amount)
         {
-            case 0: cost.white = 1; break;
-            case 1: cost.blue = 1; break;
-            case 2: cost.black = 1; break;
-            case 3: cost.red = 1; break;
-            case 4: cost.green = 1; break;
-            default: cost.colorless = 1; break;
+            ManaCost cost;
+            switch (color)
+            {
+                case 0: cost.white = amount; break;
+                case 1: cost.blue = amount; break;
+                case 2: cost.black = amount; break;
+                case 3: cost.red = amount; break;
+                case 4: cost.green = amount; break;
+                default: cost.colorless = amount; break;
+            }
+            LineQuery q;
+            q.board = &board;
+            q.controller = board.active_player_index;
+            q.phase = board.phase;
+            q.pre_combat = q.phase == Phase::PreCombatMain;
+            q.order = OrderPolicy::Fixed;
+            q.site = "l2-residual-capacity";
+            Step step;
+            step.kind = StepKind::Cast;
+            step.action.kind = Action::Kind::CastFromHand;
+            step.action.is_noncreature = true;
+            step.pins.cost = cost;
+            q.steps.push_back(std::move(step));
+            SearchBudget budget(10000);
+            q.budget = &budget;
+            const Verdict verdict = SolveChecked(*solver, q);
+            if (verdict.kind == Verdict::Payable) { maximum = amount; continue; }
+            unknown = verdict.kind != Verdict::Unpayable;
+            break;
         }
-        LineQuery q;
-        q.board = &board;
-        q.controller = board.active_player_index;
-        q.phase = board.phase;
-        q.pre_combat = q.phase == Phase::PreCombatMain;
-        q.order = OrderPolicy::Fixed;
-        q.site = "l2-one-pip-support";
-        Step step;
-        step.kind = StepKind::Cast;
-        step.action.kind = Action::Kind::CastFromHand;
-        step.action.is_noncreature = true;
-        step.pins.cost = cost;
-        q.steps.push_back(std::move(step));
-        SearchBudget budget(10000);
-        q.budget = &budget;
-        const Verdict verdict = SolveChecked(*solver, q);
         if (!out.empty()) { out += ','; }
         out += letters[color];
-        out += verdict.kind == Verdict::Payable ? '1'
-            : verdict.kind == Verdict::Unpayable ? '0' : '?';
+        if (cap == 1 && unknown) { out += '?'; }
+        else
+        {
+            out += std::to_string(maximum);
+            if (unknown) { out += '?'; }
+        }
     }
     return out;
 }
@@ -557,6 +569,9 @@ static std::optional<manaoracle::PayOption> ObservePricedBillImpl(const postappl
     int native_potential_unknown = -1, priced_potential_unknown = -1;
     std::string taps = "-", price_receipt = "-";
     std::string residual_native, residual_priced;
+    std::string spectrum_native, spectrum_priced;
+    std::string float_native, float_priced, tapped_native, tapped_priced;
+    std::string intent_native = "-", intent_priced = "-";
     int native_float_r = -1, priced_float_r = -1;
     long long residual_us = -1;
     std::optional<manaoracle::PayOption> alternative;
@@ -644,13 +659,70 @@ static std::optional<manaoracle::PayOption> ObservePricedBillImpl(const postappl
                         const auto residual_start = std::chrono::steady_clock::now();
                         try
                         {
-                            residual_native = ResidualOnePipSupport(payment.post);
-                            residual_priced = ResidualOnePipSupport(copy);
+                            residual_native = ResidualColorCapacity(payment.post, 1);
+                            residual_priced = ResidualColorCapacity(copy, 1);
                         }
                         catch (...)
                         { residual_native = "error"; residual_priced = "error"; }
                         residual_us = std::chrono::duration_cast<std::chrono::microseconds>(
                             std::chrono::steady_clock::now() - residual_start).count();
+                        // The wider probe remains study-only. It does not enter
+                        // the one-pip timing or choose a live payment.
+                        try
+                        {
+                            spectrum_native = ResidualColorCapacity(payment.post, 6);
+                            spectrum_priced = ResidualColorCapacity(copy, 6);
+                        }
+                        catch (...)
+                        { spectrum_native = "error"; spectrum_priced = "error"; }
+                        auto float_text = [](const GameState& g)
+                        {
+                            auto pool_text = [](const ManaPool& pool)
+                            {
+                                return std::to_string(pool.white) + "," + std::to_string(pool.blue)
+                                    + "," + std::to_string(pool.black) + "," + std::to_string(pool.red)
+                                    + "," + std::to_string(pool.green) + ","
+                                    + std::to_string(pool.colorless) + "," + std::to_string(pool.wild);
+                            };
+                            return pool_text(g.floating_mana) + "/"
+                                + pool_text(g.floating_creature_mana) + "/"
+                                + pool_text(g.floating_bigspell_mana) + "/h"
+                                + std::to_string(g.floating_haste_c);
+                        };
+                        auto tapped_text = [](const GameState& g)
+                        {
+                            std::string ids;
+                            for (const Permanent& permanent : g.battlefield)
+                            {
+                                if (permanent.controller_index != g.active_player_index
+                                    || !permanent.tapped || permanent.card.m_number <= 0) { continue; }
+                                if (!ids.empty()) { ids += ','; }
+                                ids += std::to_string(permanent.card.m_number);
+                            }
+                            return ids.empty() ? std::string("-") : ids;
+                        };
+                        float_native = float_text(payment.post);
+                        float_priced = float_text(copy);
+                        tapped_native = tapped_text(payment.post);
+                        tapped_priced = tapped_text(copy);
+                        if (payment.line_actions.size() > 1)
+                        {
+                            const Action& intent = payment.line_actions[1];
+                            if ((intent.kind == Action::Kind::CastFromHand
+                                    || intent.kind == Action::Kind::CastFromGraveyard)
+                                && intent.cost.ManaValue() > 0)
+                            {
+                                try
+                                {
+                                    intent_native = KindName(query(payment.post, intent.cost,
+                                        !intent.is_noncreature, 0, {}).kind);
+                                    intent_priced = KindName(query(copy, intent.cost,
+                                        !intent.is_noncreature, 0, {}).kind);
+                                }
+                                catch (...)
+                                { intent_native = "exception"; intent_priced = "exception"; }
+                            }
+                        }
                         auto red_float = [](const GameState& g)
                         { return g.floating_mana.red + g.floating_bigspell_mana.red
                             + g.floating_creature_mana.red; };
@@ -707,6 +779,28 @@ static std::optional<manaoracle::PayOption> ObservePricedBillImpl(const postappl
             static_cast<unsigned long long>(phase_id), breakpoint,
             residual_native.c_str(), residual_priced.c_str(),
             native_float_r, priced_float_r, residual_us);
+        std::fflush(Output());
+    }
+    if (!spectrum_native.empty())
+    {
+        std::string intent_name = "-", intent_cost = "-";
+        if (payment.line_actions.size() > 1)
+        {
+            const Action& intent = payment.line_actions[1];
+            intent_name = intent.card_name.str();
+            intent_cost = intent.cost.ToString();
+            for (char& c : intent_name)
+            { if (c == ' ' || c == '\t' || c == '\n') { c = '_'; } }
+        }
+        std::fprintf(Output(),
+            "[l2-residual-capacity] job=%s gi=%d turn=%d phase=%llu bp=%d native=%s priced=%s native_float=%s priced_float=%s native_tapped=%s priced_tapped=%s next_intent=%s next_cost=%s next_native=%s next_priced=%s\n",
+            job != nullptr ? job : "-", game_index, board.turn_number,
+            static_cast<unsigned long long>(phase_id), breakpoint,
+            spectrum_native.c_str(), spectrum_priced.c_str(),
+            float_native.c_str(), float_priced.c_str(),
+            tapped_native.c_str(), tapped_priced.c_str(),
+            intent_name.c_str(), intent_cost.c_str(),
+            intent_native.c_str(), intent_priced.c_str());
         std::fflush(Output());
     }
     return alternative;

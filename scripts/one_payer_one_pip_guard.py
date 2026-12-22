@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Score a read-only one-pip dominance guard over saved L2 payer receipts."""
+"""Score read-only one-pip or residual-capacity dominance over L2 receipts."""
 
 import argparse
 import csv
@@ -15,29 +15,35 @@ def receipt_lines(path):
         yield from source
 
 
-def one_pip(spectrum):
+def coordinates(spectrum, capacity):
     coordinates = re.findall(r"[WUBRGC]([0-9?]+)", spectrum)
     if len(coordinates) != 6 or any("?" in value for value in coordinates):
         return None
-    return tuple(int(value) > 0 for value in coordinates)
+    return tuple(int(value) if capacity else int(value) > 0 for value in coordinates)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("receipt", type=Path)
     parser.add_argument("scores", type=Path)
+    parser.add_argument("--capacity", action="store_true",
+                        help="use six-pip residual capacity instead of one-pip support")
     args = parser.parse_args()
 
     vectors = {}
     for line in receipt_lines(args.receipt):
-        if not (line.startswith("[l2-residual-spectrum]")
-                or line.startswith("[l2-one-pip-support]")):
+        if args.capacity:
+            accepted = line.startswith("[l2-residual-capacity]") or line.startswith("[l2-residual-spectrum]")
+        else:
+            accepted = line.startswith("[l2-one-pip-support]") or line.startswith("[l2-residual-spectrum]")
+        if not accepted:
             continue
         fields = dict(re.findall(r"(\w+)=([^\s]+)", line))
         if fields["bp"] != "0":
             continue
         key = fields["job"], fields["gi"], fields["phase"]
-        vectors[key] = one_pip(fields["native"]), one_pip(fields["priced"])
+        vectors[key] = (coordinates(fields["native"], args.capacity),
+                        coordinates(fields["priced"], args.capacity))
 
     scores = defaultdict(dict)
     with args.scores.open(newline="") as source:

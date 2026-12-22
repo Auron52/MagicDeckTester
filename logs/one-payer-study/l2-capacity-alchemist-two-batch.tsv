@@ -1,0 +1,4 @@
+=== BATCH (streaming per-job results as each job finishes) ===
+alchemist_onepip_s2573001_gi9: played=1 avg=5.0000 digest=fc193a3529de333c ms=103 units=1683 cpu=101
+alchemist_onepip_s2573001_gi29: played=1 avg=5.0000 digest=333c60765d983d6a ms=2253 units=11924 cpu=2196
+=== BATCH done (2 jobs, 2 games) ===

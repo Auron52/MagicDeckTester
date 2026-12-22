@@ -1,0 +1,22 @@
+{
+  "jobs": [
+    {
+      "name": "alchemist_onepip_s2573001_gi9",
+      "deck": "decks/Accomplished Alchemist/Accomplished Alchemist.cod",
+      "profile": "decks/Accomplished Alchemist/Accomplished Alchemist.profile.json",
+      "games": 1,
+      "seed": 2573010,
+      "game_index": 9,
+      "budget_ms": 20
+    },
+    {
+      "name": "alchemist_onepip_s2573001_gi29",
+      "deck": "decks/Accomplished Alchemist/Accomplished Alchemist.cod",
+      "profile": "decks/Accomplished Alchemist/Accomplished Alchemist.profile.json",
+      "games": 1,
+      "seed": 2573030,
+      "game_index": 29,
+      "budget_ms": 20
+    }
+  ]
+}
