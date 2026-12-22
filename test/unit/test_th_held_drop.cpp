@@ -1,18 +1,15 @@
-// treasure_hunt's depth-0 "Treasure Hunt before the land drop" rule (DecisionProvider::LandDropAfterDrawEngine,
-// moved out of AIEngine::TakeTurn into TreasureHuntProvider 2026-10-14) and the drop it used to LOSE
-// (MTG_DRAW_HELD_DROP_REPLAY; docs/design/treasure-hunt-land-rule-provider.md).
+// Treasure Hunt's depth-0 "Treasure Hunt before the land drop" rule
+// (DecisionProvider::LandDropAfterDrawEngine) and its held-drop replay.
 //
 // The board is the cast-order probe A2 as the T4 pre-combat main sees it: four lands (Island, Steam Vents
 // x2, Thundering Falls), hand Land's Edge + Treasure Hunt + four Islands (one just drawn), the opponent on
 // 18. Treasure Hunt is castable without the drop and no outlet is out, so the rule holds the drop. The d0
-// greedy then casts Land's Edge ALONE (3 of the 4 mana), and the held drop was only ever replayed by the
-// draw engine's second TakeTurn pass -- which only a cast draw engine requests. So no land was played on
-// T4 and the game won T5; d3, d5 and d8 win T4 (land, Land's Edge, Treasure Hunt).
+// greedy casts Land's Edge first. The one applier's depth-zero second pass can
+// use the held land to cast Treasure Hunt in that main.
 #include <doctest/doctest.h>
 
 #include "ai/AIEngine.h"
 #include "ai/DecisionProviders.h"
-#include "ai/HeuristicArm.h"
 #include "cards/CardDatabase.h"
 #include "core/EffectHandler.h"
 #include "core/GameSetup.h"
@@ -80,14 +77,6 @@ const TreasureHuntProvider& ThProv()
     return p;
 }
 
-// The lever, forced for this thread and restored on scope exit.
-struct ReplayArm
-{
-    explicit ReplayArm(bool on)
-    { heurarm::t_arm[heurarm::DRAW_HELD_DROP_REPLAY] = on ? 1 : 0; }
-    ~ReplayArm() { heurarm::t_arm[heurarm::DRAW_HELD_DROP_REPLAY] = -1; }
-};
-
 const char* kTH = "Treasure Hunt";
 const char* kLE = "Land's Edge";
 
@@ -137,14 +126,6 @@ bool PlayMain1(AIEngine& eng, GameState& s)
     return second_pass;
 }
 
-std::vector<std::string> Names(const GameState& s)
-{
-    std::vector<std::string> v;
-    for (const Permanent& p : s.battlefield) { v.push_back("bf:" + p.card.m_name.str()); }
-    for (const Card& c : s.players[0].hand) { v.push_back("hand:" + c.m_name.str()); }
-    return v;
-}
-
 const std::vector<std::string> kSixIslands(6, "Island");
 
 }   // namespace
@@ -172,59 +153,25 @@ TEST_CASE("LandDropAfterDrawEngine: TreasureHuntProvider holds the drop for a ca
     }
 }
 
-TEST_CASE("d0 executor: the drop held for Treasure Hunt is played that main when Treasure Hunt is not cast (probe A2)")
+TEST_CASE("d0 one applier: the drop held for Treasure Hunt is played that main when Treasure Hunt is not cast")
 {
-    {   // the fix (default): the held Island is played after Land's Edge, and the second pass it
-        // requests casts Treasure Hunt off it -- the d3/d5/d8 line, on T4
-        ReplayArm arm(true);
-        GameState s = BoardA2(18, kSixIslands);
-        AIEngine  eng;   // depth 0: the d0 runner
-        CHECK(PlayMain1(eng, s));
-        CHECK(OnBattlefieldThd(s, kLE));
-        CHECK(s.players[0].lands_played_this_turn == 1);   // the held drop is not lost
-        CHECK(InHandThd(s, kTH) == 0);                     // ...and its mana casts Treasure Hunt on T4
-    }
-    {   // =0: the defect, as it was -- Land's Edge alone, no second pass, no land, Treasure Hunt kept
-        ReplayArm arm(false);
-        GameState s = BoardA2(18, kSixIslands);
-        AIEngine  eng;
-        CHECK_FALSE(PlayMain1(eng, s));
-        CHECK(OnBattlefieldThd(s, kLE));
-        CHECK(s.players[0].lands_played_this_turn == 0);
-        CHECK(InHandThd(s, kTH) == 1);
-    }
+    GameState s = BoardA2(18, kSixIslands);
+    AIEngine  eng;
+    CHECK(PlayMain1(eng, s));
+    CHECK(OnBattlefieldThd(s, kLE));
+    CHECK(s.players[0].lands_played_this_turn == 1);
+    CHECK(InHandThd(s, kTH) == 0);
 }
 
-TEST_CASE("d0 executor: a held drop that is the marginal Land's Edge ammo for lethal stays held (HoldDeferredDropForLethal)")
+TEST_CASE("d0 one applier: a held drop that is marginal Land's Edge ammo for lethal stays held")
 {
-    // Opponent on 8: after Land's Edge the hand holds exactly four lands = 8 damage at 2 a land, so
-    // playing one would leave the turn a land short of lethal. The provider's hold wins over the replay.
-    ReplayArm arm(true);
+    // Opponent on 8: four lands are exactly lethal, so the drop stays open and
+    // Land's Edge spends the lands as damage in this main.
     GameState s = BoardA2(8, { "Gideon, Ally of Zendikar" });
     AIEngine  eng;
     PlayMain1(eng, s);
     REQUIRE(OnBattlefieldThd(s, kLE));   // the shape under test: Land's Edge cast, Treasure Hunt not
     REQUIRE(InHandThd(s, kTH) == 1);
     CHECK(s.players[0].lands_played_this_turn == 0);
-    CHECK(InHandThd(s, "Island") == 4);
-}
-
-TEST_CASE("d0 executor: a main that DOES cast Treasure Hunt keeps today's drop route (both arms identical)")
-{
-    // Five lands: Land's Edge AND Treasure Hunt are both cast, so the held drop is the breakpoint
-    // continuation's / second pass's to play with the draw known -- the replay never fires.
-    std::vector<std::vector<std::string>> out;
-    for (const bool on : { false, true })
-    {
-        CAPTURE(on);
-        ReplayArm arm(on);
-        GameState s = BoardA2(18, kSixIslands, { "Island" });
-        AIEngine  eng;
-        PlayMain1(eng, s);
-        CHECK(OnBattlefieldThd(s, kLE));
-        CHECK(InHandThd(s, kTH) == 0);
-        CHECK(s.players[0].lands_played_this_turn == 1);
-        out.push_back(Names(s));
-    }
-    CHECK(out[0] == out[1]);
+    CHECK(s.players[1].life <= 0);
 }

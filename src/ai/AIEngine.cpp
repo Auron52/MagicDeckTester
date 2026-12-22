@@ -5399,6 +5399,48 @@ try
         [&](GameState& s, bool pre, int site, int seen, TurnSolver::Plan& out) { return live_resolve_impl(s, pre, site, seen, out, true); };
     const TurnSolver::LiveResolveFn live_resolve_copy =
         [&](GameState& s, bool pre, int site, int seen, TurnSolver::Plan& out) { return live_resolve_impl(s, pre, site, seen, out, false); };
+    std::optional<ObservedBreakpointFrameScope> observed_node_frame;
+    const TurnSolver::LiveObservedChoiceFn observed_node_choice =
+        [&](GameState& s, bool pre, int site, int seen, bool class_on, bool eligible,
+            TurnSolver::Plan& out) -> bool
+    {
+        if (!observed_native) { return false; }
+        bool same = pre == is_pre_combat_main && site == 3 && !observed_node_consumed
+            && observed_native->breakpoint_events.size() == 1;
+        if (same)
+        {
+            const auto& event = observed_native->breakpoint_events.front();
+            observed_node_frame.emplace(*event.frame);
+            const auto context = TurnSolver::ObservedNativeBreakpointContext(s);
+            same = event.class_on == class_on && class_on && event.seen_before == seen
+                && event.eligible == eligible && boardid::BoardsEqual(*event.entry, s)
+                && context && *context == *event.native_context;
+            if (same)
+            {
+                // The saved native decision owns this node, including an explicit EMPTY.
+                // Reuse the plan the scoring apply actually selected.
+                out = *event.selected_plan;
+                return true;
+            }
+        }
+        observed_node_frame.reset();
+        reject_observed_native();
+        return false;
+    };
+    const TurnSolver::LiveObservedCloseFn observed_node_close = [&](const GameState& s)
+    {
+        if (observed_native)
+        {
+            const auto& event = observed_native->breakpoint_events.front();
+            if (boardid::BoardsEqual(*event.exit, s))
+            {
+                observed_node_consumed = true;
+                ++m_observed_native_nodes;
+            }
+            else { reject_observed_native(); }
+        }
+        observed_node_frame.reset();
+    };
     // MTG_REAL_PAY_SCRIPT's install (ManaOracle.h PlanPaymentScript; real play only): when the search's own apply of
     // this plan drops an action the board can pay for, or pays it on a dominated set of taps, the real board pays with
     // the mana oracle's realisation of the same plan. A SAFE hook: each scripted payment is used only while it fits (its
@@ -5488,6 +5530,8 @@ try
             install_real_pay(real_pay);
             ApplyLogScope bind(m_logger);   // the applier's own log lines; g_reveal_logger stays bound as today
             TurnSolver::LiveResolveScope lrs(&live_resolve_real);   // the executor's breakpoint re-solve (item 3)
+            std::optional<TurnSolver::LiveObservedNodeScope> observed_scope;
+            if (observed_native) { observed_scope.emplace(&observed_node_choice, &observed_node_close); }
             // A d0 plan that opens a breakpoint applies with the d0 executor's INLINE breakpoint (report 6).
             std::optional<TurnSolver::LiveD0InlineScope> d0_inline;
             if (d0_inline_mode) { d0_inline.emplace(); }

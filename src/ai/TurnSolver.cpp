@@ -33814,6 +33814,9 @@ static inline void ApplyLogGarth(const Action& a)
 // breakpoint re-solve for the live apply at g_apd_depth == g_live_resolve_depth (0 = none installed).
 static thread_local const TurnSolver::LiveResolveFn* g_live_resolve = nullptr;
 static thread_local int g_live_resolve_depth = 0;
+static thread_local const TurnSolver::LiveObservedChoiceFn* g_live_observed_choice = nullptr;
+static thread_local const TurnSolver::LiveObservedCloseFn* g_live_observed_close = nullptr;
+static thread_local int g_live_observed_depth = 0;
 // ONE-APPLIER STEP 3, report 6 (TurnSolver::LiveD0InlineScope): the d0 runner's
 // breakpoint semantics for the live apply -- the d0 executor resolves a cast-armed occurrence right after the cast
 // (resolve_draw_breakpoint inline), with the plan's later casts still in hand, where this applier defers it until the
@@ -86322,6 +86325,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
     // MTG_BP5_TRACE inputs (diagnostic only): what the last bp_searched_plan saw.
     int  dbg_bp_seen_before = -2, dbg_bp_cands = -1;
     bool dbg_bp_eligible = false, dbg_bp_class_on = false;
+    bool live_observed_chosen = false;
     auto bp_searched_plan = [&](int site, TurnSolver::Plan& out) -> bool
     {
         std::size_t passive_event_index = 0;
@@ -86516,6 +86520,12 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
                          (!sink_stack.empty() && sink_stack.back() == out_breakpoint) ? 1 : 0, main_seg_open ? 1 : 0,
                          main_bp_ord, seen_before, eligible ? 1 : 0, bp_ch, resolved ? 1 : 0);
         }
+        if (!resolved && g_live_observed_choice != nullptr && g_apd_depth == g_live_observed_depth)
+        {
+            resolved = (*g_live_observed_choice)(state, is_pre_combat, site, seen_before,
+                                                 class_on, eligible, out);
+            if (resolved) { live_observed_chosen = true; }
+        }
         // ONE-APPLIER (report 7): the live apply's RECORD PLAYBACK (g_live_playback): a main-level occurrence of the
         // committed line takes its recorded segment, as the executor's replay_segment does, ahead of the plan's own choice.
         // The occurrence's ordinal: an occurrence that pushed the top-level sink owns main_bp_ord; one that pushes no sink
@@ -86537,7 +86547,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
                 ++g_live_playback_used;
             }
         }
-        if (tape_by_plan < 0 && eligible && bp_ch == kBpEmptyChoice)
+        if (!resolved && tape_by_plan < 0 && eligible && bp_ch == kBpEmptyChoice)
         {
             // MTG_BP_NODE's explicit EMPTY continuation: cast nothing more, play no land (the
             // land-carrying continuations are their own cands entries), let the trailing passes
@@ -86546,7 +86556,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
             out.land_decided = true;
             resolved         = true;
         }
-        else if (tape_by_plan < 0 && eligible)
+        else if (!resolved && tape_by_plan < 0 && eligible)
         {
             // Shared with the executor (AIEngine::resolve_draw_breakpoint): both index the SAME list.
             // BY REFERENCE (see EnumerateBreakpointPlansRef's lifetime contract): this block only
@@ -95496,6 +95506,12 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
             deferred_hand_before     = hand_at_section;
         }
         bp_event_10.Finish(state);
+        if (live_observed_chosen && g_live_observed_close != nullptr
+            && g_apd_depth == g_live_observed_depth)
+        {
+            (*g_live_observed_close)(state);
+            live_observed_chosen = false;
+        }
     }
 
     // Dig when stuck (cycling / sacrifice-to-draw lands, e.g. Lonely Sandbar, Forgotten
@@ -166887,6 +166903,20 @@ TurnSolver::LiveResolveScope::LiveResolveScope(const LiveResolveFn* fn)
     g_live_resolve_depth = fn != nullptr ? g_apd_depth + 1 : 0;   // the next ApplyPlanDirectBody's depth
 }
 TurnSolver::LiveResolveScope::~LiveResolveScope() { g_live_resolve = saved_fn; g_live_resolve_depth = saved_depth; }
+TurnSolver::LiveObservedNodeScope::LiveObservedNodeScope(const LiveObservedChoiceFn* choice,
+                                                        const LiveObservedCloseFn* close)
+    : saved_choice(g_live_observed_choice), saved_close(g_live_observed_close), saved_depth(g_live_observed_depth)
+{
+    g_live_observed_choice = choice;
+    g_live_observed_close = close;
+    g_live_observed_depth = choice != nullptr ? g_apd_depth + 1 : 0;
+}
+TurnSolver::LiveObservedNodeScope::~LiveObservedNodeScope()
+{
+    g_live_observed_choice = saved_choice;
+    g_live_observed_close = saved_close;
+    g_live_observed_depth = saved_depth;
+}
 TurnSolver::LiveD0InlineScope::LiveD0InlineScope() : saved(g_live_d0_inline) { g_live_d0_inline = true; g_live_d0_inline_fired = 0; }
 TurnSolver::LiveD0InlineScope::~LiveD0InlineScope() { g_live_d0_inline = saved; }
 int TurnSolver::LiveD0InlineFired() { return g_live_d0_inline_fired; }

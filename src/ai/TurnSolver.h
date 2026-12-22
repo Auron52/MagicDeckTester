@@ -3366,6 +3366,21 @@ public:
         const LiveResolveFn* saved_fn;
         int saved_depth;
     };
+    // A saved native breakpoint decision is selected at the same site as the
+    // search applier's ordinary choice. The close callback checks the board at
+    // the deferred node's actual end, before the rest of the main continues.
+    using LiveObservedChoiceFn = std::function<bool(GameState&, bool, int, int, bool, bool, Plan&)>;
+    using LiveObservedCloseFn = std::function<void(const GameState&)>;
+    struct LiveObservedNodeScope
+    {
+        LiveObservedNodeScope(const LiveObservedChoiceFn* choice, const LiveObservedCloseFn* close);
+        ~LiveObservedNodeScope();
+        LiveObservedNodeScope(const LiveObservedNodeScope&) = delete;
+        LiveObservedNodeScope& operator=(const LiveObservedNodeScope&) = delete;
+        const LiveObservedChoiceFn* saved_choice;
+        const LiveObservedCloseFn* saved_close;
+        int saved_depth;
+    };
     // ONE-APPLIER STEP 3, report 6: around the live apply of a d0 runner plan
     // that opens a breakpoint, give it the d0 executor's INLINE breakpoint: a cast-armed occurrence in the top-level
     // apply truncates the rest of its section, so the live hook's re-solve runs next with the later casts in hand.
