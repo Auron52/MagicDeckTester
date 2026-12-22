@@ -1506,3 +1506,20 @@ TEST_CASE("Discard order pooled lever: baseline and legacy CSV arms restore inde
     CHECK(CleanupDiscardRankingWithOrder(s,&required,{}).front() == 0);
     CHECK(heurarm::SlotOf("MTG_DISCARD_ORDER_ACTIVE") == heurarm::DISCARD_ORDER_ACTIVE);
 }
+
+TEST_CASE("Cantrips buckets: singleton Bolt recognises lethal each-opponent triggers in 2HG")
+{
+    CBArm arm;
+    struct RestoreSetup { gamesetup::Setup old = gamesetup::t_setup; ~RestoreSetup() { gamesetup::t_setup = old; } } restore;
+    gamesetup::t_setup.opponent_heads = 2;
+    auto s = CBOnline(); s.stack_rules_observable = true; s.players[1].life = 7;
+    CBHand(s,{"Lightning Bolt","Ponder","Island"}); CBPut(s);
+    REQUIRE(CBCount(s,"Lightning Bolt") == 1); CHECK(s.players[0].hand.size() == 1);
+    AIEngine ai; GameEngine game(ai);
+    const auto options = CollectUpkeepResponses(s,UpkeepResponseScript::Control::PaymentOwned);
+    const auto bolt = std::find_if(options.begin(),options.end(),[](const auto& c)
+    { return c.kind == UpkeepResponseChoice::Kind::Spell && c.action.card_name == "Lightning Bolt"; });
+    REQUIRE(bolt != options.end());
+    REQUIRE(ApplyUpkeepResponseStep(s,game,*bolt,true,UpkeepResponseScript::Control::PaymentOwned) != UpkeepResponseResult::Invalid);
+    MtgTestSeam::GeResolveStack(game,s); CHECK(OpponentHasLost(s));
+}

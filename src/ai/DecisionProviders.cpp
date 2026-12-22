@@ -89551,7 +89551,7 @@ Plan Retain(const GameState& s, const std::vector<Card>& cards, int capacity,
         board_mana += Mana(p.card);
         const auto* d = Def(p.card);
         land_support |= d && d->card.IsLand() && !d->params.etb_bounce_land;
-        if (d) { damage += d->params.cast_trigger_instant_sorcery_damage_each_opponent; }
+        if (d) { damage += d->params.cast_trigger_instant_sorcery_damage_each_opponent * gamesetup::OpponentHeads(); }
         // Non-filter sources establish feeders before the filter pass below.
         colours(p.card);
     }
