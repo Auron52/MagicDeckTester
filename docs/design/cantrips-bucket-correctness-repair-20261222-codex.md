@@ -8,8 +8,8 @@ blind Portent menus, with focused regressions and immutable followup exports.
 The strict three-mana floor and original four-assertion Ring regression stay
 unchanged and remain an open quality issue.
 
-Stage: bounded correctness verified and followup exports complete; private push /
-parent-owned Windows watcher handoff pending.
+Stage: DELIVERED; bounded correctness repairs verified/exported/pushed. CPP/test
+ownership released to ROOT; one open Ring quality regression remains excluded.
 Base HEAD `db8e35bacb22f32f6b6ce15e8f4492a981a9c855`;
 tested code base `d866c51d095f6a9a5d049df96076d27bf327f702`.
 
@@ -120,7 +120,16 @@ under this worktree's `build/scratch/cantrips-correctness-repair/`. Root's all-2
 reference-safety receipt is the accepted current scan; no reference work occurred
 here and no duplicate global scanner was launched.
 
-Next action: push this private branch once with final tracked handoff, identify
-the new Windows run, obtain ROOT's actual watcher ACK, then release CPP/test
-ownership and mark this bounded goal complete. Parent owns the pending strict
-floor question, full convergence / studies / integration / next-prune experiment.
+Private push normal0: documentary HEAD
+`9de42a99de78f15d739ae75c09d4f1a1d0876238` (exact source/test above).
+Windows run [51086039325](https://github.com/Auron52/MagicDeckTester/actions/runs/51086039325)
+was pending for that head at delivery; no Windows PASS claimed. ROOT explicitly
+took over the actual `gh run watch --interval60` process, session `10865`,
+completion observer `584` and distinct two-hour notifier `585` verified (due
+16:45 UTC). ROOT owns CI and continuation; child has no CI watcher to disappear
+on closure. Local owner timer `3` will be retired when this bounded goal closes.
+
+No remaining work belongs to this bounded owner. Parent owns the Windows result,
+pending strict floor question, full convergence / studies / integration / next
+pruning experiment. Source/test ownership is released; do not resume this owner
+or any completed prototype/review owner for those new tasks.
