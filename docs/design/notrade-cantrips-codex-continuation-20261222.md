@@ -777,3 +777,32 @@ normalprogress; NEXT20:59:13. Backup62fired20:37verifiedowner/replacement64 due
 21:02:31. Standbyusage196091cumulative, no exactcontext trigger evidence. Root
 lease renewedthischeckpoint; rootgoalACTIVE. Currentfullunits150/426 andv2core
 10/33, both progressing; no PGO finished yet.
+
+
+20:50 v2 prototype build reached testTU after all runtime sources compiled,
+then FAILED normally: Library has no clear(). Preserve v2 buildlog/rc/staging.
+Test-only fix c845d1f51 assigns Library{}, SOURCE unchanged fromv2. New v3
+staging/source+testpins, official incremental target mtg+mtg-cantrips-test:
+wrapper218729/session79638, completion1433 VERIFIED; separate2hPID218921/
+session61161/cell1434 VERIFIED due22:49:04. v2completion1367 andtimer1368 settled
+normally. Newclone FROZEN throughv3 build+verification. After normal0 run
+OUTR/verify-lethal-response-v3.py throughsmalllane1/cap3; do NOT mistake earlier
+v2 helper for current testtree. Then stage immutable probe using
+stage-lethal-response-dev-v3.py BEFORE changing testbody, because helperpins HEAD:test.
+Probe2outcomes same7006/gi5/d5b20, all4otherprunesON, lethalOFF/ON, one worker,
+per-job uncontended TurnCensus; no aggregate/wall/adoptionclaim. Must arm new
+completion+separate2h on actual launch. Afterqualification/staging, extract native
+paid Ring body/includes into currenttest preserving appendedLRcases, test-only
+commit, officialincrementalbuild+allfocusedchecks now expectingallgreen. Keepold
+4failreceipts. No primary/private/a162 frozen inputs changed.
+
+Phase runtime authored ONLY in ignoredcopy OUTR/phase-authored-copy, NOTAPPLIED:
+cantrips-main1-trait.AUTHORED.patch/json supersedes firstAUTHORED draft. Existing
+restricted-main route, exactnative60 count eligibility stamp inGameState default
+false (needed so otherCantrips/noFI lists cannot accidentally open newphases),
+active-only SimKey+dominance tags, sharedEngineFlags perjob flagdefaultOFF.
+Preserve Ring>=2/heldFI/publiclibrary<=32/newresources/landdrop/priority/foreign
+contexts. Need functionaltests andnormalofficialfreshbuild before any claim;
+sizeofGameState tripwire notyetmeasured, no size assertionchanged. No phasecode
+entered a runningtree. Baseline/candidate/largequality staging stillNOTRUNwaiting
+normalPGOqualification. Lastdocpush f23b6bf21 normal0.
