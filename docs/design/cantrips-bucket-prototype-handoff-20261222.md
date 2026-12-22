@@ -2,7 +2,7 @@
 
 Objective: implement a reviewable, UNADOPTED shared state-aware retention/ranking helper for Cantrips cleanup and applicable cantrip provider prunes. Parent `/root` owns full analysis/adoption and PRIMARY is frozen for another study. Owner `/root/cantrips_bucket_prototype`; parent explicitly acknowledges same-type backup/tool access.
 
-Stage (13:29 UTC): CLEAN build4 completed0; new bucket cases13/1305 PASS. Full default has ONE OPEN quality regression: unchanged Ring-combat test misses current-turn kill in both native/rollout hosts under strict3mana floor at board2mana+dropspent (4assertions fail). Full flags0 baseline54/96197 PASS; CSV23 and human/unpruned menus150 each PASS. Source/test now amended ONLY for held-primary color fixing + explicit full-menu widths + separately named structural reproducer; original failed test untouched, no lethal override. Incremental build5 ACTIVE PID102568/session13097/waiter136; src784260d20b4030d09daf824c44c993dee1121455/testa010b78e35bfa60d90cbb670435d0442ff395f1c FROZEN. Final verification/CLI runner PID104212/session88737/waiter140; full default must retain exactly same named failure/four assertions, then baseline/CSV/UI/CLI and exports/push. Branch `wip/cantrips-buckets-prototype-20261222`; checkout `/workspaces/MagicDeckTester/.claude/worktrees/cantrips-buckets-prototype`; base9db55d, srce3a, testc6bd.
+Stage (13:48 UTC): PROTOTYPE IMPLEMENTATION/FOCUSED VERIFICATION/CLI/EXPORTS COMPLETE, UNADOPTED, ONE OPEN QUALITY REGRESSION. Final source/test commitd866c51d095f6a9a5d049df96076d27bf327f702; src784260d20b4030d09daf824c44c993dee1121455/test97f72220e9b8a2d7cb23f67c27a7037da7f8dce6. Bucket cases16/1930 PASS; full baseline57/96822 PASS; CSV23, human377/unpruned377 PASS. Full default57cases:56pass/1fail,96714assertions:96710pass/4fail EXACTLY original Ring-combat missed kill in both hosts. Original failed test untouched; no lethal exception. Final unit/CLI builds normal0; exact temporary-index exports match tested source/test. NEXT: private branch push, asynchronous Windows CI watch, compact parent handoff; root owns pending USER lethal-boundary decision, aggregate quality/performance and adoption. No simulations/adoption by this owner.
 
 Concrete goal ACTIVE in owner thread through verification/export/push. Ownership timer118 (25min; due~13:48; timer73 fired and was checked), separate recurring2h timer76, build waiter72, dependent verification/CLI waiter77. Parent root explicitly accepts backup monitoring/tool access. These active-turn notifications do not survive host/conversation closure; current turn stays active. No autonomous overnight guarantee claimed.
 
@@ -53,6 +53,12 @@ locked/tapped/colour-short Manamorphose is not treated as free. Probe life payme
 requires life>2; otherwise actual blue-mana affordability is checked. The payment
 backtracker reads the current board and float only. Static chain tiers, pair
 bonus, and threat-first tiny-capacity tie are provisional judgments to measure.
+Concrete provisional scores are free Probe110 / upfront-payable MM105 /
+Brainstorm90 / Ponder85 / Preordain80 / paired Bolt75 / paid Probe65 /
+Opt-or-Sleight60 / Portent50 / singleton Bolt45 / unpayable MM30 /
+unpayable Probe25; unpayable Bolt subtracts25. Affordable lethal Bolt200 overrides
+chain tiers only AFTER missing permanent quotas; the OPEN two-mana loss below is
+why that strict quota boundary still needs USER resolution.
 
 Cleanup returns one engine-enforced candidate plus a FULL shed order, with staged
 and required-piece protections left to `CleanupDiscardRankingWithOrder`; repeated
@@ -236,3 +242,61 @@ CANCELLED/UNSTARTED, never a reference-safety PASS. Root requested triage durabl
 receipt and will provide it; prior own scanner PASS0/223worktrees remains recorded.
 No references touched. Root fresh viewer audit105449 uses fourth lane slot; own
 build5two + oldviewerone + freshviewerone =4, no additional large job.
+
+13:44 final coverage strengthening: current CLI source built normal0; all units
+verified as above and exact open replay retained. Added one TEST-ONLY case applying
+EVERY owned Ponder receipt under baseline/default and human/unpruned: validates
+search_pin identity, real shuffle search_count, all physical cards conserved,
+exact nonshuffle drawn card and remaining top order. No policy/source change.
+Build6 PID114929/session36995/waiter169, runner115385/session6155/waiter171; official
+smalllane2,totalenv4GiB,compilejobs2 after13GiB available. Expected src784260/test97f722.
+Runner preserves previous final-* logs, writes settled-* logs and final receipt;
+CLI official incremental recheck expected same sha. Prior complete receipt at
+verification-before-ponder-receipts.json and old unit preserved mtg-cantrips-test.build5.
+Mechanical export remains independent17e9f2ac3756b31643e5bbef1ba3215a387b31b62320751e14023273d189fa54.
+Regenerate policy/combined patches and exact tested preview after settled runner.
+
+## Final settled receipts (13:48 UTC)
+
+- Final source/test commit d866c51d095f6a9a5d049df96076d27bf327f702.
+- Source 784260d20b4030d09daf824c44c993dee1121455; test97f72220e9b8a2d7cb23f67c27a7037da7f8dce6.
+- Unit SHA256 eedc8734266d68c10b6f6331ee4eaed209fd0b634efbfbe1c25aecf8ac2f63f0.
+- CLI SHA256 fc68f4aed0c3fe2513875e9330628587b59591ba1c442acf161fac4cc790e934.
+- Root build/scratch/cantrips-bucket-prototype/verification-receipt.json contains all
+  exact argv/env/source/binary/log/normalrc; status COMPLETE_WITH_ONE_OPEN_QUALITY_REGRESSION,
+  all_checks_passed=false. Preserved binaries mtg-cantrips-test.final and mtg.final.
+- Official final unit build6.rc0; settled-cli-build.rc0; verify-settled.rc0 means
+  pipeline finished including explicit known quality FAIL, NOT all tests pass.
+- Buckets16cases/1930assertions PASS; FULL flags0 baseline57/96822 PASS; CSV23 PASS;
+  human/unpruned menus3cases/377assertions each PASS. Every owned Ponder receipt is
+  physically applied under both arms and full UI/unpruned contexts.
+- FULL DEFAULT:57cases,56pass/1fail;96714assertions,96710pass/4fail. Same original
+  Ring-combat test and all four original failed assertions remain. Exact standalone
+  default replay1/4fail vs flags0 replay0/23pass; original state recorded in
+  verification-build4-feedback.json, latest replay logs settled-open-replay-*.log.
+- No speculative lethal override added; root USER clarification pending. This
+  prototype must NOT be adopted on these unit results or average-only inference.
+
+Exports under root build/scratch/cantrips-bucket-prototype (source/test ONLY):
+
+1. mechanical-discard-order.patch: base9db55d -> independent mechanical tree
+   7fd04bac108f5a007e085516c0a7dd6bc8ecae7b; only30added lines across enum/name,
+   existingCSVgate and self-contained23assertion test. SHA256
+   17e9f2ac3756b31643e5bbef1ba3215a387b31b62320751e14023273d189fa54.
+2. policy-hooks.patch: mechanical tree -> final source/test. SHA256
+   33b6ecf299e83801858fec08492adaf80b778f1b43f6a585506e3bf31ae846ff.
+3. source-test.patch: combined base9db55d -> final source/test. SHA256
+   cb9ee7ce9005578f930bb4bf3040a34499f3f2e8fcb4936fdafa427ce665a5ec.
+
+Exact export command: python3 /workspaces/MagicDeckTester/build/scratch/cantrips-bucket-prototype/export_patches.py.
+Temporary GIT_INDEX_FILE applies both independent patches in order; integration-preview.json
+records match=true and tested_receipt_matches=true with exact src/test above, and
+explicitly echoes OPEN status/all_checks_passed=false. export.rc0. The independent
+mechanical gate preserves default legacyCSV behavior and can be integrated without
+adopting the policy; root owns pooled Python driver/baseline measurement.
+
+Completion waiters136/140/169/171 all fired0. Own queued duplicate reference scan
+was cancelled UNSTARTED143 after root confirmed triage100029 already globally
+scanning; prior own global PASS0/223checkouts is preserved. Root/triage will provide
+latest durable reference result; never label duplicate143 as PASS. Source/test
+remain frozen and all PRIMARY/runtime/control/profile/matrix/GT files untouched.
