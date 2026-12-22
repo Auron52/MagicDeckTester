@@ -853,3 +853,8 @@ Cron b2f6c654 (2-hourly :17, session-only) active. Session close: check_referenc
   wip/duel-int): audit (Chandra planeswalker, Incinerator, Lavamancer, Price of Progress, burn face-vs-creature searched) ->
   implement + units -> 16-game lane check; handoff logs/duel/midburn/midburn-handoff.md. Burn-order fresh agent (after chain6):
   re-scope its A/B to Midrange Burn where B2/B3 apply (B1's Blood card is Burn-only -> Q8 drops in priority).
+- Terastodon agent #6 HANDED OFF ("Agent #6 — HANDOFF #6" in terastodon-handoff.md). Local-only commits on wip/duel-terastodon
+  6ac9cdb84 (lazy per-turn set forecasts; sweep guard), b5dcfeacf (b_flags cherry-pick), 144c34eec (ALT_SETS/FC_REMOVAL/
+  TERA_PRUNE per-job levers) -- NOT pushed until r6 passes (they live in the worktree .claude/worktrees/duel-terastodon).
+  r6 lane job 1354304 (r6/JOB.DONE) + mburn check 1378943 (r6/mburn/DONE); parent waiter bn4055x6g -> FRESH agent #7:
+  check the 7 pass criteria, push, write r6/AB.GO (or AB.NOGO), then put paths (Q3). A/B 480 jobs incl. Midrange Burn.
