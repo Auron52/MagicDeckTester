@@ -130,6 +130,18 @@ struct CantripReadiness
 };
 // ONE candidate of a put-back / reorder resolution, as its RESULT. The pointers live for the duration of the
 // ScoreTopDisposition call only.
+// One Apex Altisaur fight chain (DecisionProvider::AltisaurFightChainOrder): the opposing creatures fought, in order
+// (card numbers), and its outcome off the board it was computed on.
+struct AltisaurChain
+{
+    std::vector<int> targets;     // card numbers, fought in order (the ETB fight, then each enrage fight)
+    int  killed       = 0;        // opposing creatures that die
+    int  killed_value = 0;        // sum over them of mana value + power (the agent's threat proxy)
+    int  self_damage  = 0;        // damage marked on the Altisaur at the end
+    int  self_left    = 0;        // its lethal toughness minus that damage (0 when it dies)
+    bool self_dies    = false;
+};
+
 struct TopDispositionView
 {
     bool putback  = false;       // Brainstorm-style: cards leave the hand for the library top
@@ -3882,6 +3894,20 @@ public:
     virtual std::vector<int> EtbFightTargets(const GameState& s, int controller, const CardDefinition& def,
                                              const std::vector<int>& legal) const
     { (void)s; (void)controller; (void)def; return legal; }
+
+    // APEX ALTISAUR'S FIGHT CHAIN (CardParams::etb_fight_up_to_one_opp_creature; ResolveAltisaurFights, SpellEffects.h).
+    // `chains` is the engine's COMPLETE distinct-outcome list off the board the entry meets (AltisaurFightChains: every
+    // sequence of opposing creatures the ETB fight and the enrage fights it raises can take, identity-folded). A
+    // provider may only ORDER or RESTRICT it -- the decline ("up to one": no target) is always offered by the engine,
+    // never removable here. Base: unchanged (engine order).
+    virtual void AltisaurFightChainOrder(const GameState& s, int controller, int self_index,
+                                         std::vector<AltisaurChain>& chains) const
+    { (void)s; (void)controller; (void)self_index; (void)chains; }
+    // Does an UNPINNED entry (a put path -- Natural Order, Call of the Wild, Ghalta --, a rollout leaf beyond the
+    // horizon, the d0 runner) fight the FRONT of the ordered chain list? Base false: decline. USER 2026-11-11 on the
+    // goldfish: "They do have creatures, but we would always decline the ability since killing them is useless." A duel
+    // class answers true (DuelBase).
+    virtual bool AltisaurFightsUnpinned() const { return false; }
 
     // EtbModalDefault -- the modal ETB's mode when NO searched pin rode the entry (a rollout leaf, a
     // put): 0 = the +1/+1 counter(s), 1 = the life. Only the beyond-horizon / non-cast fallback; a

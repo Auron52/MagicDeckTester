@@ -364,6 +364,45 @@ public:
     void DuelCounterMenu(const duelresp::CounterCtx& c, std::vector<duelresp::Option>& out) const override
     { opresp::Answers(c, out); }
 
+    // APEX ALTISAUR (USER 2026-12-22, duel Q11 S2: "Yes, we need to implement this. Typically we try to kill enough that
+    // our creature doesn't die (and potentially even try to mitigate the possibility of finishing it with burn where
+    // that can happen."). An ORDER of the engine's complete chain list (nothing removed; the decline is the engine's):
+    //   1. chains the Altisaur SURVIVES with more toughness left than the opponent's biggest burn (AltisaurBurnReach:
+    //      the largest fixed damage among the opponent profile's direct-damage cards; 0 for a deck with none);
+    //   2. chains it survives, but within burn reach;
+    //   3. chains it dies in;
+    // each tier by the threat value killed (mana value + power, summed), then more kills, then less damage taken, then
+    // the shorter chain. The thresholds are the AGENT's reading of the USER's words (reported with the measurement).
+    // An unpinned entry (a put, a rollout leaf beyond the horizon) fights the FRONT (AltisaurFightsUnpinned).
+    bool AltisaurFightsUnpinned() const override { return true; }
+    void AltisaurFightChainOrder(const GameState& s, int controller, int self_index,
+                                 std::vector<AltisaurChain>& chains) const override
+    {
+        (void)s; (void)controller; (void)self_index;
+        const int burn = AltisaurBurnReach();
+        auto tier = [&](const AltisaurChain& c) { return c.self_dies ? 2 : (c.self_left > burn ? 0 : 1); };
+        std::stable_sort(chains.begin(), chains.end(), [&](const AltisaurChain& a, const AltisaurChain& b)
+        {
+            if (tier(a) != tier(b)) { return tier(a) < tier(b); }
+            if (a.killed_value != b.killed_value) { return a.killed_value > b.killed_value; }
+            if (a.killed != b.killed) { return a.killed > b.killed; }
+            if (a.self_damage != b.self_damage) { return a.self_damage < b.self_damage; }
+            return a.targets.size() < b.targets.size();
+        });
+    }
+    // The opponent's biggest single burn to a creature: the largest `damage` among its printed direct-damage cards.
+    int AltisaurBurnReach() const
+    {
+        int best = 0;
+        for (const auto& e : m_opp.decklist)
+        {
+            const CardDefinition* d = CardDatabase::Instance().Lookup(e.first);
+            if (d == nullptr || d->tmpl != CardTemplate::DirectDamage) { continue; }
+            best = std::max(best, d->params.damage);
+        }
+        return best;
+    }
+
 protected:
     const duelprov::OpponentProfile& Opp() const { return m_opp; }
 

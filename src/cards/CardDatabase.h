@@ -693,6 +693,13 @@ struct CardParams
     // anything else (incl. unpinned) = double; human play is asked at resolution.
     bool etb_modal_double_self_counters = false;
     bool etb_modal_fight_opp_creature   = false;
+    // Apex Altisaur: "When this creature enters, it fights up to one target creature you don't control." /
+    // "Enrage -- Whenever this creature is dealt damage, it fights up to one target creature you don't control."
+    // (ResolveAltisaurFights, SpellEffects.h). The ETB and every enrage that ITS OWN fights raise resolve as one chain;
+    // the chain is a SEARCHED cast axis (tutor_target "AF<n>.<n>..."; "AF" = decline) in a duel, the provider's
+    // beyond-horizon / put-path pick otherwise (decline in every goldfish game, USER 2026-11-11).
+    bool etb_fight_up_to_one_opp_creature    = false;
+    bool enrage_fight_up_to_one_opp_creature = false;
     // Steelbane Hydra: "{2}{G}, Remove a +1/+1 counter from this creature: Destroy target artifact or
     // enchantment." (PermAbilityMode::CounterDestroyArtEnch). No {T}: repeatable, legal while
     // summoning-sick; the counter is part of the COST (CR 602.2b). nullopt = none.

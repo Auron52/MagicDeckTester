@@ -116,7 +116,8 @@ static bool BpPutLandReaderFromJson(const json& entry, bool& mana_reader)
         // creature / permanent bodies and their non-land triggers
         "attack_double_team_counters", "enters_with_plus_counters", "enters_with_x_dice_sides",
         "enters_with_x_plus_counters", "upkeep_double_self_counters", "etb_modal_double_self_counters",
-        "etb_modal_fight_opp_creature", "reduces_spell_subtype", "reduces_spell_subtype_amount",
+        "etb_modal_fight_opp_creature", "etb_fight_up_to_one_opp_creature", "enrage_fight_up_to_one_opp_creature",
+        "reduces_spell_subtype", "reduces_spell_subtype_amount",
         "prevents_minus_counters", "reduces_minus_counters_by_one", "etb_self_lifegain", "persist", "etb_damage_any",
         "etb_damage_equals_power", "etb_destroy_opp_creature", "dies_token_power", "dies_token_subtypes",
         "dies_token_toughness", "dies_trigger_creates_tokens", "dies_watch_includes_self", "dies_watch_subtype",
@@ -578,6 +579,7 @@ void CardDatabase::LoadFromJson(const std::filesystem::path& path)
                 "enters_with_plus_counters", "attack_double_team_counters", "enters_with_x_plus_counters",
                 "enters_with_x_dice_sides", "upkeep_double_self_counters", "remove_counter_destroy_art_ench_cost",
                 "etb_modal_double_self_counters", "etb_modal_fight_opp_creature",
+                "etb_fight_up_to_one_opp_creature", "enrage_fight_up_to_one_opp_creature",
                 "chosen_color_pump_power", "chosen_color_pump_tough",
                 "loyalty_start", "loyalty_abilities",
                 "suspend_time_counters", "suspend_cost",
@@ -1843,6 +1845,8 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     p.attack_double_team_counters    = params.value("attack_double_team_counters", false);   // Kalonian Hydra
     p.etb_modal_double_self_counters = params.value("etb_modal_double_self_counters", false);
     p.etb_modal_fight_opp_creature   = params.value("etb_modal_fight_opp_creature", false);
+    p.etb_fight_up_to_one_opp_creature    = params.value("etb_fight_up_to_one_opp_creature", false);
+    p.enrage_fight_up_to_one_opp_creature = params.value("enrage_fight_up_to_one_opp_creature", false);
     if (params.contains("remove_counter_destroy_art_ench_cost"))
         p.remove_counter_destroy_art_ench_cost =
             ManaCostFromString(params["remove_counter_destroy_art_ench_cost"].get<std::string>());

@@ -40713,6 +40713,9 @@ static DecisionProvider::MainPhase ClassifyMainPhase(const GameState& state,
             // combat. Deferring it to m2 cost the exalted pump, held whole attack phases, and
             // flipped T1 land picks downstream (gi=76 win 4->5).
             if (def.card.HasKeyword(Keyword::Exalted)) { return MP::Main1; }
+            // APEX ALTISAUR in a DUEL: its ETB fight chain can kill a would-be blocker before this turn's combat, so the
+            // cast is situational (Both). Goldfish (no duel class: SearchesOpposingEtbTargets false) keeps the class below.
+            if (p.etb_fight_up_to_one_opp_creature && ResolveProvider(state).SearchesOpposingEtbTargets()) { return MP::Both; }
             // OWN haste (or a haste lord's static) attacks from m1 unaided -- checked BEFORE
             // the scaling pull (USER 2026-08-19: "Cosmic Spider-Man has haste and can attack
             // for more than or the same as Faeburrow, so it should be Main 1, same with
@@ -58892,6 +58895,44 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             {
                 Action v = actions[i];               // copy BEFORE push_back (reallocation)
                 v.tutor_target = OpposingEtbPin(state.battlefield[static_cast<std::size_t>(ti)].card.m_number);
+                actions.push_back(std::move(v));
+            }
+        }
+    }
+
+    // APEX ALTISAUR'S FIGHT CHAIN post-pass (USER 2026-12-22, duel Q11 S2; ResolveAltisaurFights, SpellEffects.h). The ETB
+    // fight and every Enrage fight it raises are one chain of "up to one target" choices, so each cast is fanned into
+    // the DECLINE ("AF") plus one variant per chain of AltisaurFightChains (the complete distinct-outcome list off the
+    // emission board with the Altisaur on it, identity-folded), in the provider's AltisaurFightChainOrder (an ORDER /
+    // RESTRICTION; a binding budget tries the front first). The base keeps the EMPTY pin = the provider's unpinned pick
+    // off the LIVE board (the route to a creature entering earlier in the plan; it duplicates a variant otherwise and
+    // the post-apply dedup drops it). #AF keys both plan signatures. Same gate as the R2-49 pass above: a duel class's
+    // decision space only, never human play (the viewer asks at every link), rollout leaves keep the base. A put
+    // (Natural Order, Call of the Wild, Ghalta) takes the unpinned pick, as R2-49's Vial put does. A REMAND variant never
+    // resolves: no variants.
+    if ((g_search_candidate_enum || g_condemn_root_turn < 0) && !HumanPlayActive()
+        && ResolveProvider(state).SearchesOpposingEtbTargets())
+    {
+        const int me = state.active_player_index;
+        const std::size_t af_n = actions.size();
+        for (std::size_t i = 0; i < af_n; ++i)
+        {
+            if (actions[i].kind != Action::Kind::CastFromHand || actions[i].def == nullptr
+                || !actions[i].def->params.etb_fight_up_to_one_opp_creature || !actions[i].tutor_target.str().empty()) { continue; }
+            if (!actions[i].remand_by.empty() && actions[i].remand_chain_by.empty()
+                && !actions[i].def->params.cant_be_countered) { continue; }
+            std::vector<AltisaurChain> chains = AltisaurFightChainsOnEntry(state, me, actions[i].def->card);
+            if (chains.empty()) { continue; }
+            ResolveProvider(state).AltisaurFightChainOrder(state, me, -1, chains);
+            {
+                Action v = actions[i];               // copy BEFORE push_back (reallocation)
+                v.tutor_target = AltisaurPin({});
+                actions.push_back(std::move(v));
+            }
+            for (const AltisaurChain& c : chains)
+            {
+                Action v = actions[i];
+                v.tutor_target = AltisaurPin(c.targets);
                 actions.push_back(std::move(v));
             }
         }
@@ -89812,6 +89853,8 @@ static std::string PlanSignatureFast(const TurnSolver::Plan& p, bool legacy_best
                 if (d && d->params.etb_exile_nonland_until_leaves) { w.Put("#OR"); w.Put(act.tutor_target); }   // Oblivion Ring target
                 if (d && HasOpposingEtbRemoval(d->params) && OpposingEtbPinTarget(act.tutor_target.str()) > 0)
                 { w.Put("#OT"); w.Put(act.tutor_target); }   // the searched opposing ETB target (R2-49, duel only)
+                if (d && d->params.etb_fight_up_to_one_opp_creature && AltisaurPinIs(act.tutor_target.str()))
+                { w.Put("#AF"); w.Put(act.tutor_target); }   // Apex Altisaur's searched fight chain (duel only)
                 // R2-40 (WP18a): a single-target fixed burn pinned at a PERMANENT (or our own face) is a different spell
                 // from the face Bolt; without the key the names-only dedup folded every such pin into the face variant
                 // (the higher-ranked), so the opposing-creature axis a duel class opens was unreachable. The face pin
@@ -95643,6 +95686,9 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
                         // The searched opposing ETB target (R2-49; duel providers only, so no goldfish key moves).
                         if (cd && HasOpposingEtbRemoval(cd->params) && OpposingEtbPinTarget(act.tutor_target.str()) > 0)
                         { k += "#OT"; k += act.tutor_target.str(); }
+                        // Apex Altisaur's searched fight chain (duel only: an empty pin in every goldfish game).
+                        if (cd && cd->params.etb_fight_up_to_one_opp_creature && AltisaurPinIs(act.tutor_target.str()))
+                        { k += "#AF"; k += act.tutor_target.str(); }
                         // R2-40 / R2-46 (WP18a): lockstep with PlanSignatureFast (see there).
                         if (!s_human_play_sig && cd && FixedTargetedBurn(*cd) && cd->params.targeting != Targeting::Multi)
                         {

@@ -39,6 +39,7 @@
 #include <bit>     // std::popcount -- MSVC has no __builtin_popcount (Windows CI, 2026-11-12)
 #include <cstdint>
 #include <functional>   // EmergeResolveVictim's payable probe (human play)
+#include <set>          // Apex Altisaur's chain enumeration (AltisaurFightChains)
 #include <cstring>   // LandAuraMemo: UntapLandHosts stored by memcpy
 #include <type_traits>
 #include <atomic>
@@ -16060,6 +16061,7 @@ inline void ResolveEachPlayerSacrificeCreatureEtb(GameState& state, int controll
                                                  int entering_number, int pinned_victim);
 namespace dmgrx { inline void EtbChoosePlayer(GameState& s, int controller, int entered_index,
                                               const CardDefinition& def, int etb_kx); }   // DamageReflection.h
+inline void ResolveAltisaurFights(GameState& state, int controller, int self_number, const std::string& pin);
 inline void FireOwnEtbTriggersBody(GameState& state, int controller, int entered_index,
                                    const std::string& chosen_tutor, int etb_kx)
 {
@@ -16440,6 +16442,19 @@ inline void FireOwnEtbTriggersBody(GameState& state, int controller, int entered
                               + std::to_string(added) + ")");
             }
         }
+    }
+
+    // APEX ALTISAUR: "When this creature enters, it fights up to one target creature you don't control." and its Enrage
+    // fights (ResolveAltisaurFights below the shared fight resolver). The chain may kill the entrant: re-find it by its
+    // number before the ETBs below read it, and stop if it is gone (it has no other enter trigger).
+    if (p.etb_fight_up_to_one_opp_creature)
+    {
+        const int self_number = state.battlefield[static_cast<std::size_t>(entered_index)].card.m_number;
+        ResolveAltisaurFights(state, controller, self_number, chosen_tutor);
+        entered_index = -1;
+        for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
+        { if (state.battlefield[static_cast<std::size_t>(i)].card.m_number == self_number) { entered_index = i; break; } }
+        if (entered_index < 0) { return; }
     }
 
     // Breaching Dragonstorm: RECORD the enter trigger for the world-specific drain (executor:
@@ -43701,6 +43716,252 @@ inline int ResolveFight(GameState& state, int a, int b, const std::string& why)
                       + " (deals " + std::to_string(pow_a) + ", takes " + std::to_string(pow_b) + ")");
     }
     return SbaKillDeadCreatures(state, "lethal damage (fight)");
+}
+
+// ---- APEX ALTISAUR (USER 2026-12-22, duel Q11 S2: "Yes, we need to implement this. Typically we try to kill enough that
+// our creature doesn't die (and potentially even try to mitigate the possibility of finishing it with burn where that
+// can happen.") ------------------------------------------------------------------------------------------------------
+// "When this creature enters, it fights up to one target creature you don't control." / "Enrage -- Whenever this
+// creature is dealt damage, it fights up to one target creature you don't control." (CardParams::etb_fight_up_to_one_
+// opp_creature / enrage_fight_up_to_one_opp_creature.)
+//   * FIGHT (CR 701.14) is ResolveFight: each deals damage equal to its power to the other at once, deathtouch makes
+//     any nonzero damage lethal, the SBA death pass runs at once (indestructible survives damage).
+//   * A fight in which the target has power > 0 DEALS DAMAGE to the Altisaur, so its Enrage triggers and fights again;
+//     a 0-power target deals none (no trigger), and an Altisaur that died in the fight still triggers but cannot fight
+//     (CR 701.14b: a creature no longer on the battlefield deals and is dealt no damage). "Up to one" (CR 115.4) makes
+//     NO TARGET a legal choice at every link, which is what ends the chain. TERMINATION: every link either kills its
+//     target or marks >= 1 damage on the Altisaur (it dies by its toughness), and kAltisaurChainCap bounds it anyway.
+//   * Target legality: a creature (an Opalescence-animated enchantment, an animated land) we don't control, not
+//     shroud, not an opponent's hexproof (OpposingHexproof), not protection from GREEN (the Altisaur's colour,
+//     ProtectedFromSource: protection forbids the targeting, CR 702.16b). A pinned target that is gone or no longer
+//     legal when its link resolves leaves that trigger with no target (CR 608.2b): the chain stops there.
+//   * THE CHOICE IS SEARCHED: the ETB and every Enrage its own fights raise resolve as ONE chain, so the whole chain is
+//     a cast variant pinned on tutor_target "AF<n>.<n>..." (fight the creature numbered n, then the next on the next
+//     Enrage, ...; "AF" alone = decline), emitted by TurnSolver's Altisaur post-pass off AltisaurFightChains (the
+//     complete distinct-outcome list, identity-folded) in the provider's AltisaurFightChainOrder; the decline is
+//     always among them. Nothing is hidden inside a chain (no draw, no reveal), so fixing it at the entry loses
+//     nothing a link-by-link choice could see.
+//   * UNPINNED entries -- a PUT (Natural Order, Call of the Wild, Ghalta), a rollout leaf beyond the horizon, the d0
+//     runner -- fight the FRONT of the ordered list when the provider says so (AltisaurFightsUnpinned: a duel class),
+//     and DECLINE otherwise: every goldfish game declines (USER 2026-11-11: "we would always decline the ability since
+//     killing them is useless"), computing nothing, so goldfish play is untouched. The put path follows the duel's
+//     opposing-ETB-target precedent (R2-49: "An Aether Vial put of these cards takes the unpinned pick"); an unpinned
+//     fight taken inside the search window is COUNTED (g_altisaur_unpinned_in_window) so the gap is visible.
+//   * HUMAN PLAY asks at every link: fight or not (the modal chooser), then the target (the board target chooser).
+//   * DISCLOSED LIMITS: Enrage from damage OTHER than its own fights (combat damage, the opponent's burn) is not raised
+//     -- the duel's combat and burn do not route creature damage through a dealt-damage event for this card; the
+//     Enrage links run back to back without a priority window between them (the opponent cannot respond mid-chain);
+//     the chain list is computed on a board where dying creatures leave WITHOUT their death triggers (a token a death
+//     trigger makes mid-chain is not a pinned target; the real resolution runs the triggers).
+inline constexpr int kAltisaurChainCap = 64;
+inline std::atomic<long long> g_altisaur_unpinned_in_window{0};
+inline bool AltisaurPinIs(const std::string& pin) { return pin.size() >= 2 && pin[0] == 'A' && pin[1] == 'F'; }
+inline std::string AltisaurPin(const std::vector<int>& targets)
+{
+    std::string out = "AF";
+    for (std::size_t i = 0; i < targets.size(); ++i)
+    {
+        if (i > 0) { out += '.'; }
+        out += std::to_string(targets[i]);
+    }
+    return out;
+}
+inline std::vector<int> AltisaurPinTargets(const std::string& pin)
+{
+    std::vector<int> out;
+    if (!AltisaurPinIs(pin)) { return out; }
+    int n = 0;
+    bool any = false;
+    for (std::size_t i = 2; i <= pin.size(); ++i)
+    {
+        if (i == pin.size() || pin[i] == '.')
+        {
+            if (any) { out.push_back(n); }
+            n = 0;
+            any = false;
+            continue;
+        }
+        if (pin[i] < '0' || pin[i] > '9') { return {}; }
+        n = n * 10 + (pin[i] - '0');
+        any = true;
+    }
+    return out;
+}
+inline std::uint32_t AltisaurSourceColors(const Permanent& self) { return self.card.m_color_mask; }
+// The legal targets of one link: battlefield indices, battlefield order. ONE predicate for the chain enumerator, the
+// resolver and the human prompt.
+inline std::vector<int> AltisaurFightLegal(const GameState& s, int controller, int self_index)
+{
+    std::vector<int> out;
+    if (self_index < 0 || self_index >= static_cast<int>(s.battlefield.size())) { return out; }
+    const std::uint32_t src = AltisaurSourceColors(s.battlefield[static_cast<std::size_t>(self_index)]);
+    for (int i = 0; i < static_cast<int>(s.battlefield.size()); ++i)
+    {
+        const Permanent& q = s.battlefield[static_cast<std::size_t>(i)];
+        if (i == self_index || q.controller_index == controller || q.card.m_number == 0) { continue; }
+        if (!TapTargetPumpTargetLegal(s, q, controller)) { continue; }   // a creature; not shroud / opposing hexproof
+        if (ProtectedFromSource(q, src, false)) { continue; }
+        out.push_back(i);
+    }
+    return out;
+}
+// What a fight can tell apart about a target (the identity fold): two field-identical bodies fought give the same chain.
+inline std::uint64_t AltisaurFoldKey(const GameState& s, const Permanent& q)
+{
+    std::uint64_t h = static_cast<std::uint64_t>(q.card.m_name_hash);
+    auto mix = [&](std::uint64_t v) { h ^= v + 0x9E3779B97F4A7C15ull + (h << 6) + (h >> 2); };
+    mix(static_cast<std::uint64_t>(static_cast<std::int64_t>(CombatPowerOf(q, s))));
+    mix(static_cast<std::uint64_t>(static_cast<std::int64_t>(LethalToughness(q, s))));
+    mix(static_cast<std::uint64_t>(static_cast<std::int64_t>(q.damage)));
+    mix(CreatureHasDeathtouch(q, s) ? 1u : 0u);
+    mix(static_cast<std::uint64_t>(q.controller_index) * 2u + (q.is_token ? 1u : 0u));
+    return h;
+}
+// THE COMPLETE CHAIN LIST off `s` for the Altisaur at `self_index` (decline excluded: the caller always offers it).
+// Depth-first over every legal target at every link; a link whose end board (the opposing bodies left, by fold key,
+// plus the Altisaur's damage and life) was already reached is the SAME outcome and is not offered again, nor explored
+// (its subtree is identical). The simulated deaths leave without triggers (see the disclosed limits above).
+inline std::vector<AltisaurChain> AltisaurFightChains(const GameState& s0, int controller, int self_index)
+{
+    std::vector<AltisaurChain> out;
+    if (self_index < 0 || self_index >= static_cast<int>(s0.battlefield.size())) { return out; }
+    const int self_number = s0.battlefield[static_cast<std::size_t>(self_index)].card.m_number;
+    const CardDefinition* sd = CardDatabase::Instance().LookupCached(s0.battlefield[static_cast<std::size_t>(self_index)].card);
+    const bool enrage = sd != nullptr && sd->params.enrage_fight_up_to_one_opp_creature;
+    const bool saved_spec = g_tap_speculating;
+    g_tap_speculating = true;   // no play event leaves the enumeration
+    std::set<std::vector<std::uint64_t>> ends;
+    std::function<void(const GameState&, const std::vector<int>&, int)> explore =
+        [&](const GameState& s, const std::vector<int>& path, int killed_value)
+    {
+        if (static_cast<int>(path.size()) >= kAltisaurChainCap) { return; }
+        int si = -1;
+        for (int i = 0; i < static_cast<int>(s.battlefield.size()); ++i)
+        { if (s.battlefield[static_cast<std::size_t>(i)].card.m_number == self_number) { si = i; break; } }
+        if (si < 0) { return; }
+        std::set<std::uint64_t> tried;
+        for (int ti : AltisaurFightLegal(s, controller, si))
+        {
+            const Permanent& tq = s.battlefield[static_cast<std::size_t>(ti)];
+            if (!tried.insert(AltisaurFoldKey(s, tq)).second) { continue; }
+            GameState c = s;
+            Permanent& a = c.battlefield[static_cast<std::size_t>(si)];
+            Permanent& b = c.battlefield[static_cast<std::size_t>(ti)];
+            const int pa = std::max(0, CombatPowerOf(a, c));
+            const int pb = std::max(0, CombatPowerOf(b, c));
+            const int tnum = b.card.m_number;
+            const int value = std::max(0, b.card.m_mana_cost.ManaValue()) + pb;
+            b.damage += pa;
+            a.damage += pb;
+            if (pa > 0 && CreatureHasDeathtouch(a, c)) { b.damage = std::max(b.damage, LethalToughness(b, c)); }
+            if (pb > 0 && CreatureHasDeathtouch(b, c)) { a.damage = std::max(a.damage, LethalToughness(a, c)); }
+            const bool b_dies = CounterPingSbaDead(b, c);   // the resolver's own SBA predicate (ResolveFight)
+            const bool a_dies = CounterPingSbaDead(a, c);
+            AltisaurChain ch;
+            ch.targets = path;
+            ch.targets.push_back(tnum);
+            ch.killed_value = killed_value + (b_dies ? value : 0);
+            ch.self_dies = a_dies;
+            ch.self_damage = a.damage;
+            ch.self_left = a_dies ? 0 : std::max(0, LethalToughness(a, c) - a.damage);
+            // Remove the dead WITHOUT triggers (the enumeration's board only), the target first (higher index).
+            const int hi = std::max(si, ti), lo = std::min(si, ti);
+            const bool hi_dies = hi == ti ? b_dies : a_dies, lo_dies = lo == ti ? b_dies : a_dies;
+            if (hi_dies) { c.battlefield.erase(c.battlefield.begin() + hi); }
+            if (lo_dies) { c.battlefield.erase(c.battlefield.begin() + lo); }
+            std::vector<std::uint64_t> end;
+            for (const Permanent& q : c.battlefield)
+            { if (q.controller_index != controller && (q.card.IsCreature() || q.is_animated)) { end.push_back(AltisaurFoldKey(c, q)); } }
+            std::sort(end.begin(), end.end());
+            end.push_back(a_dies ? ~0ull : static_cast<std::uint64_t>(ch.self_damage));
+            if (!ends.insert(end).second) { continue; }
+            int killed = 0;
+            {
+                // opposing bodies gone relative to the root board
+                int root = 0, now = 0;
+                for (const Permanent& q : s0.battlefield)
+                { if (q.controller_index != controller && (q.card.IsCreature() || q.is_animated)) { ++root; } }
+                for (const Permanent& q : c.battlefield)
+                { if (q.controller_index != controller && (q.card.IsCreature() || q.is_animated)) { ++now; } }
+                killed = root - now;
+            }
+            ch.killed = killed;
+            const std::vector<int> next_path = ch.targets;
+            const int next_value = ch.killed_value;
+            out.push_back(std::move(ch));
+            if (enrage && pb > 0 && !a_dies) { explore(c, next_path, next_value); }
+        }
+    };
+    explore(s0, {}, 0);
+    g_tap_speculating = saved_spec;
+    return out;
+}
+// The chain list for an Altisaur that WOULD enter now (the cast post-pass: the emission board plus the entrant).
+inline std::vector<AltisaurChain> AltisaurFightChainsOnEntry(const GameState& s, int controller, const Card& altisaur)
+{
+    GameState c = s;
+    Permanent p;
+    p.card = altisaur;
+    p.card.m_number = 0x3FFF0000;   // a number no real object carries (the enumeration's copy only)
+    p.controller_index = p.owner_index = controller;
+    c.battlefield.push_back(p);
+    return AltisaurFightChains(c, controller, static_cast<int>(c.battlefield.size()) - 1);
+}
+inline void ResolveAltisaurFights(GameState& state, int controller, int self_number, const std::string& pin)
+{
+    auto self_index = [&]()
+    {
+        for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
+        { if (state.battlefield[static_cast<std::size_t>(i)].card.m_number == self_number) { return i; } }
+        return -1;
+    };
+    int si = self_index();
+    if (si < 0) { return; }
+    const CardDefinition* def = CardDatabase::Instance().LookupCached(state.battlefield[static_cast<std::size_t>(si)].card);
+    if (def == nullptr) { return; }
+    const bool enrage = def->params.enrage_fight_up_to_one_opp_creature;
+    const std::string name = def->card.m_name.str();
+    const bool human = g_play_attack_mode_chooser != nullptr && g_play_loyalty_chooser != nullptr && !g_tap_speculating;
+    std::vector<int> chain;
+    if (AltisaurPinIs(pin)) { chain = AltisaurPinTargets(pin); }
+    else if (!human)
+    {
+        const DecisionProvider& prov = ResolveProvider(state);
+        if (!prov.AltisaurFightsUnpinned() || AltisaurFightLegal(state, controller, si).empty()) { return; }
+        std::vector<AltisaurChain> chains = AltisaurFightChains(state, controller, si);
+        prov.AltisaurFightChainOrder(state, controller, si, chains);
+        if (chains.empty()) { return; }
+        chain = chains.front().targets;
+        if (greedywindow::InWindow(0)) { g_altisaur_unpinned_in_window.fetch_add(1, std::memory_order_relaxed); }
+    }
+    for (int step = 0; step < kAltisaurChainCap; ++step)
+    {
+        si = self_index();
+        if (si < 0) { break; }
+        const std::vector<int> legal = AltisaurFightLegal(state, controller, si);
+        if (legal.empty()) { break; }
+        int ti = -1;
+        if (human)
+        {
+            const int go = (*g_play_attack_mode_chooser)(state, controller, name, 0);   // 1 = fight, else no target
+            if (go != 1) { break; }
+            int pick = (*g_play_loyalty_chooser)(state, controller, name,
+                                                 std::string(step == 0 ? "fought as it enters" : "fought by its Enrage")
+                                                 + " (each deals damage equal to its power to the other)", legal, 0);
+            if (pick < 0 || pick >= static_cast<int>(legal.size())) { pick = 0; }
+            ti = legal[static_cast<std::size_t>(pick)];
+        }
+        else
+        {
+            if (step >= static_cast<int>(chain.size())) { break; }
+            for (int li : legal)
+            { if (state.battlefield[static_cast<std::size_t>(li)].card.m_number == chain[static_cast<std::size_t>(step)]) { ti = li; break; } }
+            if (ti < 0) { break; }   // the pinned creature is gone or no longer legal: this link has no target
+        }
+        const int its_pow = std::max(0, CombatPowerOf(state.battlefield[static_cast<std::size_t>(ti)], state));
+        ResolveFight(state, si, ti, name + (step == 0 ? " (enters)" : " (Enrage)"));
+        if (!enrage || its_pow <= 0) { break; }   // no damage dealt to it: no Enrage trigger
+    }
 }
 
 // ---- CONTESTED CLIFFS: "{R}{G}, {T}: Choose target Beast creature you control and target creature an
