@@ -2106,3 +2106,5 @@ run **51158301841** is in progress. A local Release build, focused
 `build/scratch/duel/int/stage3-tera/gate.sh` (driver PID **1807092**,
 session 92504; `build.DONE` and `tests.DONE`). This branch is an unvalidated
 WIP. Terastodon put-path choices remain a separate stage-2 gap.
+The session-close reference safety scan passed after this worktree was
+registered: **86** checkouts scanned, no unprotected references.
