@@ -421,24 +421,32 @@ TEST_CASE("Duel Q9: off-turn Vialed Image searches both sides' copy sources")
     GameState own = FreshQ9(), X = FreshQ9();
     OursQ9(own, X, "Aether Vial", 20, false, /*charge=*/2);
     OursQ9(own, X, "Lord of Atlantis", 21);
+    OursQ9(own, X, "Silvergill Adept", 22);
     // This creature entered during X's turn, after the owner-side snapshot. Its
     // public card is live in X even though it has no owner-side projection yet.
     MineQ9(X, "Llanowar Elves", 40);
     MineQ9(X, "Apex Altisaur", 41);  // its fight needs active-state targets; not yet representable here
+    MineQ9(X, "Monastery Swiftspear", 42);
     own.players[0].hand.push_back(RealQ9("Phantasmal Image", 12));
+    own.players[0].library.push_back(RealQ9("Island", 100));
 
     const std::vector<Option> menu = MenuQ9(X, own, Window::EndStep);
-    CHECK(CountLabelledQ9(menu, "Aether Vial -> Phantasmal Image") == 3);
+    CHECK(CountLabelledQ9(menu, "Aether Vial -> Phantasmal Image") == 5);
     const Option* lord = LabelledQ9(menu, "Aether Vial -> Phantasmal Image (copy Lord of Atlantis");
     const Option* elf = LabelledQ9(menu, "Aether Vial -> Phantasmal Image (copy Llanowar Elves");
+    const Option* adept = LabelledQ9(menu, "Aether Vial -> Phantasmal Image (copy Silvergill Adept");
+    const Option* swiftspear = LabelledQ9(menu, "Aether Vial -> Phantasmal Image (copy Monastery Swiftspear");
     const Option* decline = LabelledQ9(menu, "Aether Vial -> Phantasmal Image (decline copy)");
     REQUIRE(lord != nullptr);
     REQUIRE(elf != nullptr);
+    REQUIRE(adept != nullptr);
+    REQUIRE(swiftspear != nullptr);
     REQUIRE(decline != nullptr);  // "may" copy: passing this choice is legal
     CHECK(LabelledQ9(menu, "Aether Vial -> Phantasmal Image (copy Apex Altisaur") == nullptr);
 
     for (const auto& [option, expected] : std::vector<std::pair<const Option*, std::string>>{
-             {lord, "Lord of Atlantis"}, {elf, "Llanowar Elves"}})
+             {lord, "Lord of Atlantis"}, {elf, "Llanowar Elves"},
+             {adept, "Silvergill Adept"}, {swiftspear, "Monastery Swiftspear"}})
     {
         GameState owner_after = own, active_after = X;
         option->pay(owner_after);
@@ -457,6 +465,7 @@ TEST_CASE("Duel Q9: off-turn Vialed Image searches both sides' copy sources")
         CHECK(CardHasSubtype(xp.card, "Illusion"));
         CHECK(owner_after.battlefield[static_cast<std::size_t>(FindQ9(owner_after, 20))].tapped);
         CHECK(active_after.battlefield[static_cast<std::size_t>(FindQ9(active_after, kProjBase + 20))].tapped);
+        if (option == adept) { CHECK(InZoneQ9(owner_after.players[0].hand, 100)); }
     }
     GameState owner_declined = own, active_declined = X;
     decline->pay(owner_declined);
