@@ -20,6 +20,32 @@ current source/evidence and control-mode preserved. Final all221 reference
 safety scan passed rc0, confirmed11:06UTC. Current ownership, verified timers, standby and receipts
 are in `disk-cleanup-20261222-codex.md`.
 
+Cleanup is fully verified. Optional timing question (resume validation versus a
+user-operated Docker restart) received no reply after a reasonable waiting
+window; ROOT stated the default and is resuming already-authorized validation
+with48GiB C: headroom. No host shutdown is authorized or attempted. Next owned
+long run: PRIMARY PGO on the eight audited study decks, excluding Cantrips from
+compiler training only. Old interrupted training files were copied to
+OUT3/interrupted-combined-pgo-20261222 (4files; no TRAIN_SRC_TREE and profdata
+empty, so --resume-use cannot certify completed training). All46 frozen study
+input pins, sourcea7bb and manifest24dea64... revalidated PASS11:09UTC.
+New output OUT3/resumed-eight-deck-pgo.{log,pid}; command:
+`ulimit -s 65536; flock build/heavy.lock env PGO_THREADS="$(nproc)"
+PGO_COMPILE_JOBS=2 MTG_BUILD_JOBS=2 MTG_RSS_CAP_GB=17 ./build.sh pgo
+decks/Hinata 'decks/Jumbo Cactuar' 'decks/Selesnya Lifegain'
+'decks/Eldrazi Displacer Flicker' 'decks/Accomplished Alchemist' decks/Elves
+'decks/Wellwisher Elves' 'decks/Green Stompy'`.
+Capture actual PID/session/waiter and separate two-hour status timer immediately
+on launch. LAUNCHED11:10UTC: wrapperPID35119/session5507 confirmed live;
+instrumented build reused, now training8jobs/384games with32workers. Immediate
+completion observer98 and separate two-hour status timer99 (~13:11UTC)
+verified live. Retired cleanup-only two-hour timer24;25-minute root67 and
+standby10 remain active. Preserve PRIMARY source and runtime pins through study/report.
+Beside it, finish repaired full-unit build in ROOT-owned labels private tree:
+apply the delivered priority source/test patch, verify exact c5ed source and
+7e855 test trees, commit/push, then build all full/focused/regression targets
+through two-slot4GiB lane. No duplicated private priority PGO launch.
+
 After cleanup, inspect partial builds and existing PGO stamps before choosing
 resume commands. Do not mistake previous session handles/PID files for live
 processes or missing success output for successful completion. Read-only restart
@@ -43,8 +69,14 @@ source/test exports project exactly to final tested source
 `7e855677742fc9818279c92e85e48d608f2c57aa` (receipt
 OUTC/priority-repair/integration-preview.json); final priority fix is delivered
 and pushed `cd69b85815ede4843209fb826ed5958d868e93a5`, closeout `f0ed9c1c879`.
-The root baseline private tree still needs the fourth priority patch, rebuild,
-full-unit execution and explicit human-flag focused test. Existing focused
+The root baseline private tree now has the fourth priority patch committed and
+pushed85ef74cd7d3a7b21ee7cbd24d2f21570d85c68bf, sourcec5ed... and test7e855...
+verified exact. Receipt OUTC/final-full-unit-source-receipt.json. At11:15UTC
+ROOT launched independent full/focused/regression unit target build through
+two-slot lane (cap4GiB per slot, compilerjobs2), session99898; log/pid
+OUTC/final-full-units-build.{log,pid}, observer104, two-hour timer105 (~13:15UTC)
+verified live. Rebuild must finish normally before running any final-source
+binary. Full-unit execution and explicit human-flag focused test remain owed. Existing focused
 evidence is 40 cases / 94,892 assertions plus human case 80 assertions, and
 all five protocol groups. The interrupted 40-game viewer audit is NOT a pass.
 
