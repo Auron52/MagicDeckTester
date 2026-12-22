@@ -1115,3 +1115,12 @@ Dry `git merge-tree --write-tree` against `wip/duel-int-flips` exposes the concr
 The cast-order q1 build failed at its first compile error (`EeNeedsEvening` needed the new `src_colors` argument to
 `DestroyUpToArtEnchTargetLegal`). Its workstream fixed this in b8a171c1f and relaunched the lane wrapper as PID
 1555377; the old outputs are `q1/*.fail1`. Resume from the new `q1/units.DONE` marker, not PID 1386662.
+
+## CODEX census gate (2026-12-22 ~11:34 UTC)
+
+Commit 4aced3291 adds `scripts/verify_duel_small_set_census.py` and its invocation to
+`docs/design/duel-small-set-stages.md`. Run it on `int/census/manifest.json` and `int/census` after `batch.DONE`;
+it requires all manifest jobs, every ordered pairing, balanced play/draw, parity, no isolated abort, and no
+`unsupported:` log/trace lines. The pending run currently fails correctly because it has not started. A synthetic
+complete fixture passed and an injected unsupported note failed. The gate covers the census result only; stage 3
+still needs inference and agent-play audits, performance and user-owned lever decisions.
