@@ -20,7 +20,9 @@
 #include "../ManaPayment.h"
 
 #include <algorithm>
+#include <cstddef>
 #include <functional>
+#include <iterator>
 #include <string>
 #include <utility>
 
@@ -72,6 +74,13 @@ bool IsInstantBurn(const CardDefinition* d)
     if (d->params.damage <= 0) { return false; }
     const Targeting t = d->params.targeting;
     return t == Targeting::Any || t == Targeting::Creature || t == Targeting::Player;
+}
+
+bool IsInstantPairedBurn(const CardDefinition* d)
+{
+    return d != nullptr && d->card.IsInstant() && d->tmpl == CardTemplate::DirectDamage
+        && d->params.targeting == Targeting::Multi && d->params.damage > 0
+        && !d->card.m_mana_cost.has_x && !d->params.damage_divided;
 }
 
 // A creature whose enter trigger acts on the OTHER side (its targets live in X's state, which our own state's enter
@@ -617,6 +626,94 @@ void BurnOptions(const duelresp::MenuCtx& c, const std::vector<int>& unusable, c
                     if (death_dmg > 0 && t != 0 && BfIndex(g, t) < 0)
                     { (void)DealPermanentAbilityDamage(g, 1, *dd, death_dmg, 0, false); }
                     if (lifegain > 0 && !g.players_cant_gain_life_this_turn) { g.players[1].life += lifegain; }
+                };
+                out.push_back(std::move(o));
+            }
+        }
+    }
+}
+
+// Searing Blaze has a player target and a creature target controlled by that player. On X's turn, X is player 0
+// and Burn is player 1. The landfall condition belongs to Burn in the live X state at resolution; Burn's deferred
+// own state still describes its previous turn. One missing target does not invalidate the other.
+void PairedBurnOptions(const duelresp::MenuCtx& c, const std::vector<int>& unusable, std::vector<Option>& out)
+{
+    if (c.window == Window::BeginCombat || c.window == Window::AfterCast) { return; }
+    const GameState& X = *c.active;
+    const GameState& own = *c.owner;
+    std::vector<std::string> names;
+    for (const Card& h : own.players[0].hand)
+    {
+        const CardDefinition* d = Def(h);
+        if (!IsInstantPairedBurn(d)) { continue; }
+        if (std::find(names.begin(), names.end(), h.m_name.str()) != names.end()) { continue; }
+        names.push_back(h.m_name.str());
+        if (!CanPayLive(own, unusable, d->card.m_mana_cost)) { continue; }
+
+        const int amount = d->params.landfall_damage > 0 && LandEnteredUnderControlThisTurn(X, 1)
+            ? d->params.landfall_damage : d->params.damage;
+        std::vector<int> targets;
+        if (c.window == Window::EndStep)
+        {
+            // The player hit makes the spell useful even when one damage does not kill the creature.
+            for (const Permanent& p : X.battlefield)
+            {
+                if (p.controller_index == 0 && (p.card.IsCreature() || p.is_animated)
+                    && BurnPermanentTargetLegal(X, 1, p))
+                { targets.push_back(p.card.m_number); }
+            }
+        }
+        else { targets = CreatureTargets(c, amount, false); }
+        std::vector<int> player_targets{ 0 };   // X's face
+        for (const Permanent& p : X.battlefield)
+        {
+            if (p.controller_index == 0 && p.card.HasType(CardType::Planeswalker)
+                && BurnPermanentTargetLegal(X, 1, p))
+            { player_targets.push_back(p.card.m_number); }
+        }
+        for (int t : targets)
+        {
+            for (int player_target : player_targets)
+            {
+                const int hn = h.m_number;
+                const ManaCost cost = d->card.m_mana_cost;
+                const CardDefinition* dd = d;
+                Option o;
+                o.label = h.m_name.str() + " -> "
+                    + (player_target == 0 ? std::string("face") : NameOf(X, player_target)) + " + " + NameOf(X, t);
+                o.spell_def = d;
+                o.spell_number = hn;
+                o.pay = [hn, cost, unusable, dd](GameState& g)
+                {
+                    std::vector<Card> gy;
+                    if (!TakeFromHand(g, hn, gy)) { return; }
+                    (void)PayMana(g, unusable, cost);
+                    for (Card& c2 : gy) { g.players[0].graveyard.push_back(std::move(c2)); }
+                    FireOnCastTriggers(g, *dd, cost.ManaValue());
+                };
+                GameState after = own;
+                o.pay(after);
+                o.pay_active = TapProjections(TapsOf(own, after));
+                o.resolve = [dd, t, player_target](GameState& g)
+                {
+                    const int damage = dd->params.landfall_damage > 0 && LandEnteredUnderControlThisTurn(g, 1)
+                        ? dd->params.landfall_damage : dd->params.damage;
+                    NoncombatTriggerScope triggers(g);   // Blaze's two hits resolve before Incinerator's trigger.
+                    // Each target resolves independently when the other one left in a response chain.
+                    if (player_target == 0) { (void)DealPermanentAbilityDamage(g, 1, *dd, damage, 0, false); }
+                    else
+                    {
+                        const int wi = BfIndex(g, player_target);
+                        if (wi >= 0 && g.battlefield[static_cast<std::size_t>(wi)].controller_index == 0
+                            && g.battlefield[static_cast<std::size_t>(wi)].card.HasType(CardType::Planeswalker)
+                            && BurnPermanentTargetLegal(g, 1, g.battlefield[static_cast<std::size_t>(wi)]))
+                        { (void)DealPermanentAbilityDamage(g, 1, *dd, damage, player_target, false,
+                                                          player_target == t); }
+                    }
+                    const int i = BfIndex(g, t);
+                    if (i >= 0 && g.battlefield[static_cast<std::size_t>(i)].controller_index == 0
+                        && BurnPermanentTargetLegal(g, 1, g.battlefield[static_cast<std::size_t>(i)]))
+                    { (void)DealPermanentAbilityDamage(g, 1, *dd, damage, t, false); }
                 };
                 out.push_back(std::move(o));
             }
@@ -1873,6 +1970,86 @@ unsigned CounterWindows(const GameState& own)
     }
     return m;
 }
+
+// A response that damages X can create Incinerator triggers after the spell resolves.
+// Their legal targets depend on earlier hits (Blaze may kill one creature first, and
+// an earlier Incinerator may kill another), so replay each target prefix on a copy.
+// Each complete path becomes a normal response option for the window search.
+void ExpandIncineratorTargets(const duelresp::MenuCtx& c, std::size_t begin, std::vector<Option>& out)
+{
+    if (c.human || !c.active->deck_tracks_noncombat_damage) { return; }
+    const bool has_incinerator = std::any_of(c.active->battlefield.begin(), c.active->battlefield.end(),
+        [](const Permanent& p)
+        {
+            if (p.controller_index != 1) { return false; }
+            const CardDefinition* d = Def(p.card);
+            return d != nullptr && d->params.incinerator_damage_trigger;
+        });
+    if (!has_incinerator) { return; }
+
+    std::vector<Option> expanded;
+    expanded.reserve(out.size() - begin);
+    for (std::size_t i = begin; i < out.size(); ++i)
+    {
+        Option& original = out[i];
+        if (!original.resolve && !original.resolve_with_departures)
+        { expanded.push_back(std::move(original)); continue; }
+
+        struct Path { std::vector<int> pins; std::string label; };
+        std::vector<Path> paths;
+        std::function<void(const std::vector<int>&, const std::string&)> visit;
+        visit = [&](const std::vector<int>& pins, const std::string& label)
+        {
+            GameState trial = *c.active;
+            std::vector<int> next;
+            IncineratorTargetProbe probe = [&](const std::vector<int>& legal)
+            {
+                if (next.empty() && g_incinerator_pin_cursor == pins.size() + 1) { next = legal; }
+            };
+            {
+                IncineratorPinScope pinned(pins);
+                IncineratorTargetProbeScope probing(probe, pins, 0);
+                if (original.pay_active) { original.pay_active(trial); }
+                if (original.resolve_with_departures)
+                {
+                    std::vector<int> departed;
+                    original.resolve_with_departures(trial, departed);
+                }
+                else { original.resolve(trial); }
+            }
+            if (next.empty()) { paths.push_back({ pins, label }); return; }
+            for (int id : next)
+            {
+                std::vector<int> more = pins;
+                more.push_back(id);
+                visit(more, label + "; Incinerator -> " + NameOf(*c.active, id)
+                    + " #" + std::to_string(id));
+            }
+        };
+        visit({}, "");
+        if (paths.size() <= 1) { expanded.push_back(std::move(original)); continue; }
+        for (const Path& path : paths)
+        {
+            Option choice = original;
+            choice.label += path.label;
+            if (choice.resolve)
+            {
+                const auto resolve = choice.resolve;
+                choice.resolve = [resolve, pins = path.pins](GameState& g)
+                { IncineratorPinScope pinned(pins); resolve(g); };
+            }
+            if (choice.resolve_with_departures)
+            {
+                const auto resolve = choice.resolve_with_departures;
+                choice.resolve_with_departures = [resolve, pins = path.pins](GameState& g, std::vector<int>& departed)
+                { IncineratorPinScope pinned(pins); resolve(g, departed); };
+            }
+            expanded.push_back(std::move(choice));
+        }
+    }
+    out.erase(out.begin() + static_cast<std::ptrdiff_t>(begin), out.end());
+    out.insert(out.end(), std::make_move_iterator(expanded.begin()), std::make_move_iterator(expanded.end()));
+}
 }  // namespace
 
 unsigned Windows(const GameState& own)
@@ -1905,7 +2082,7 @@ unsigned Windows(const GameState& own)
             && me.graveyard.size() >= 2)
         { m |= aa | ab | es | WindowBit(Window::AfterCast); }   // after a cast: only when it threatens the Lavamancer
     }
-    for (const Card& h : me.hand) { if (IsInstantBurn(Def(h))) { m |= aa | ab | es; break; } }
+    for (const Card& h : me.hand) { if (IsInstantBurn(Def(h)) || IsInstantPairedBurn(Def(h))) { m |= aa | ab | es; break; } }
     for (const Card& h : me.hand) { if (IsInstantNonbasicBurn(Def(h))) { m |= es; break; } }   // Price of Progress
     return m | CounterWindows(own) | OwnActionWindows(own);   // WP10d, WP-C2
 }
@@ -1917,6 +2094,7 @@ void Menu(const duelresp::MenuCtx& c, std::vector<Option>& out)
     const std::vector<int> unusable = Unusable(*c.active, *c.owner);
     PutOptions(c, unusable, out);
     BurnOptions(c, unusable, Gone(*c.active, *c.owner), out);
+    PairedBurnOptions(c, unusable, out);
     NonbasicBurnOptions(c, unusable, out);   // Price of Progress (Midrange Burn duel audit)
     PingOptions(c, unusable, out);
     FirebreathOptions(c, unusable, out);
@@ -1938,6 +2116,7 @@ void Menu(const duelresp::MenuCtx& c, std::vector<Option>& out)
             FireProwessFor(active, 1, *d);
         };
     }
+    ExpandIncineratorTargets(c, begin, out);
 }
 
 void CounterMenu(const duelresp::MenuCtx& c, std::vector<Option>& out)

@@ -8859,7 +8859,8 @@ struct PaidExileCastScope
     ~PaidExileCastScope() { g_paid_exile_cast = saved; }
 };
 inline void RecordNoncombatDamageToPlayer(GameState&, int source_controller, int damaged_player, int amount);
-inline bool DealPermanentAbilityDamage(GameState&, int, const CardDefinition&, int, int, bool = true);
+inline bool DealPermanentAbilityDamage(GameState&, int, const CardDefinition&, int, int,
+                                       bool = true, bool defer_sba = false);
 inline void ResolveChandraExileCast(GameState& state, int controller, const CardDefinition& source,
                                      const std::string& cast_option, bool take)
 {
@@ -20972,7 +20973,7 @@ inline std::vector<int> GraveyardDamageFuelSlots(const GameState& s, int control
 inline void CounterPingKillAt(GameState&, std::size_t, const char*);
 // A shared ANY-target primitive. Target pins: 0 opponent, kAbilitySelfTarget self, every other signed id a permanent.
 inline bool DealPermanentAbilityDamage(GameState& s, int controller, const CardDefinition& d,
-                                       int amount, int target, bool ask_human)
+                                       int amount, int target, bool ask_human, bool defer_sba)
 {
     if (ask_human && g_play_target_chooser != nullptr)
     {
@@ -21010,24 +21011,33 @@ inline bool DealPermanentAbilityDamage(GameState& s, int controller, const CardD
     {
         Permanent& p = s.battlefield[i];
         if (p.card.m_number != target) { continue; }
-        if (p.card.HasType(CardType::Planeswalker))
+        const bool walker = p.card.HasType(CardType::Planeswalker);
+        const bool creature = p.card.IsCreature() || p.is_animated;
+        if (walker)
         {
             p.loyalty -= amount;
             for (Counter& c : p.counters)
             { if (c.type == Counter::Type::Loyalty) { c.count = p.loyalty; } }
-            if (p.loyalty <= 0)
+            if (!creature)
             {
-                s.players[p.owner_index].graveyard.push_back(RevealedCard(p.card));
-                s.battlefield.erase(s.battlefield.begin() + static_cast<std::ptrdiff_t>(i));
+                if (!defer_sba && p.loyalty <= 0)
+                {
+                    s.players[p.owner_index].graveyard.push_back(RevealedCard(p.card));
+                    s.battlefield.erase(s.battlefield.begin() + static_cast<std::ptrdiff_t>(i));
+                }
+                return true;
             }
-            return true;
         }
-        if (!p.card.IsCreature() && !p.is_animated) { return false; }
+        if (!creature) { return false; }
         const int before = p.damage;
         p.damage += amount;
         ApplyBurnToCreature(s, p, before, 0, controller);
-        if (p.damage >= LethalToughness(p, s) && !PermanentIndestructible(s, p))
-        { CounterPingKillAt(s, i, "lethal ability damage"); }
+        // A creature planeswalker takes both kinds of damage (CR 120.3c/e). In a
+        // paired spell the same permanent may be chosen for both target words
+        // (CR 115.3), so defer its SBA until the second hit has resolved.
+        if (!defer_sba && ((walker && p.loyalty <= 0)
+            || (p.damage >= LethalToughness(p, s) && !PermanentIndestructible(s, p))))
+        { CounterPingKillAt(s, i, walker && p.loyalty <= 0 ? "zero loyalty" : "lethal ability damage"); }
         return true;
     }
     return false;
@@ -21383,7 +21393,7 @@ inline bool ResolveFixedBurnPin(GameState& s, int caster, const CardDefinition& 
                                 const FixedBurnPin& p, int damage)
 {
     // Legality is checked independently: losing the creature does not counter the player/walker hit.
-    auto hit = [&](int target, bool creature_only) -> bool
+    auto hit = [&](int target, bool creature_only, bool defer_sba) -> bool
     {
         // Needle Drop: the target must still have been dealt damage this turn on resolution (CR 608.2b).
         if (d.params.target_dealt_damage_this_turn && !creature_only
@@ -21403,7 +21413,7 @@ inline bool ResolveFixedBurnPin(GameState& s, int caster, const CardDefinition& 
             if (!creature_only && (d.params.targeting == Targeting::Multi
                                    || d.params.targeting == Targeting::Player)
                 && !q.card.HasType(CardType::Planeswalker)) { return false; }
-            DealPermanentAbilityDamage(s, caster, d, damage, target, false);
+            DealPermanentAbilityDamage(s, caster, d, damage, target, false, defer_sba);
             return true;
         }
         return false;
@@ -21411,8 +21421,9 @@ inline bool ResolveFixedBurnPin(GameState& s, int caster, const CardDefinition& 
     // Creature first keeps an immediate opponent-damage watcher from consuming that
     // creature between the two components of Blaze's simultaneous damage event.
     bool resolved = false;
-    if (d.params.targeting == Targeting::Multi) { resolved = hit(p.second, true); }
-    return hit(p.first, false) || resolved;
+    if (d.params.targeting == Targeting::Multi)
+    { resolved = hit(p.second, true, p.first > 0 && p.first == p.second); }
+    return hit(p.first, false, false) || resolved;
 }
 
 // Select TARGET then both non-targeting exile costs, validate, pay mana, tap/exile, resolve.

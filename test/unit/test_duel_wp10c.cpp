@@ -17,6 +17,7 @@
 
 #include <algorithm>
 #include <string>
+#include <tuple>
 #include <vector>
 
 namespace
@@ -538,6 +539,118 @@ TEST_CASE("Duel Midrange Burn: Price of Progress is an end-step response and dam
     CHECK(Labelled(MenuAt(no_nonbasic, holding, Window::EndStep), "Price of Progress -> each player") == nullptr);
 }
 
+TEST_CASE("Duel Midrange Burn: off-turn Searing Blaze uses live landfall and resolves each legal target")
+{
+    Load();
+    GameState own = Fresh(), X = Fresh();
+    Ours(own, X, "Mountain", 20);
+    Ours(own, X, "Mountain", 21);
+    own.players[0].hand.push_back(Real("Searing Blaze", 30));
+    own.players[0].land_entered_this_turn = true;   // stale deferred own-turn history must not grant landfall
+    Theirs(X, "Bear", 1, 2, 2);
+    X.deck_tracks_noncombat_damage = true;
+    CHECK((opresp::Windows(own) & WindowBit(Window::EndStep)) != 0u);
+    const std::vector<Option> menu = MenuAt(X, own, Window::EndStep);
+    const Option* blaze = Labelled(menu, "Searing Blaze -> face + Bear");
+    INFO(Labels(menu));
+    REQUIRE(blaze != nullptr);
+    CHECK(blaze->spell_def != nullptr);
+
+    GameState ordinary = X, paid = own;
+    Take(*blaze, ordinary, paid);
+    CHECK(ordinary.players[0].life == 19);
+    REQUIRE(Find(ordinary, 1) >= 0);
+    CHECK(ordinary.battlefield[static_cast<std::size_t>(Find(ordinary, 1))].damage == 1);
+    CHECK(ordinary.noncombat_damage_received_this_turn[0] == 1);
+    CHECK(paid.players[0].hand.empty());
+
+    GameState landfall = X, landfall_paid = own;
+    landfall.players[1].land_entered_this_turn = true;   // Burn is player 1 in the live active state
+    Take(*blaze, landfall, landfall_paid);
+    CHECK(landfall.players[0].life == 17);
+    CHECK(Find(landfall, 1) < 0);
+    CHECK(landfall.noncombat_damage_received_this_turn[0] == 3);
+
+    GameState missing_creature = X, partial_paid = own;
+    missing_creature.battlefield.erase(missing_creature.battlefield.begin() + Find(missing_creature, 1));
+    Take(*blaze, missing_creature, partial_paid);
+    CHECK(missing_creature.players[0].life == 19);   // the player target remains legal
+
+    GameState walker = X, walker_paid = own;
+    Permanent chandra;
+    chandra.card = Real("Chandra, Torch of Defiance", 2);
+    chandra.controller_index = 0;
+    chandra.owner_index = 0;
+    chandra.loyalty = 5;
+    walker.battlefield.push_back(chandra);
+    const std::vector<Option> walker_menu = MenuAt(walker, own, Window::EndStep);
+    const Option* to_walker = Labelled(walker_menu, "Searing Blaze -> Chandra, Torch of Defiance + Bear");
+    INFO(Labels(walker_menu));
+    REQUIRE(to_walker != nullptr);
+    Take(*to_walker, walker, walker_paid);
+    CHECK(walker.players[0].life == 20);
+    REQUIRE(Find(walker, 2) >= 0);
+    CHECK(walker.battlefield[static_cast<std::size_t>(Find(walker, 2))].loyalty == 4);
+    CHECK(walker.battlefield[static_cast<std::size_t>(Find(walker, 1))].damage == 1);
+
+    // Enchanted Evening + Opalescence makes the walker a creature too. Blaze
+    // may choose it once for each target word; both hits mark creature damage
+    // and remove loyalty before a state-based death is applied.
+    GameState double_walker = X, double_paid = own;
+    chandra.card.AddType(CardType::Creature);
+    chandra.card.m_power = 4;
+    chandra.card.m_toughness = 4;
+    double_walker.battlefield.push_back(chandra);
+    const std::vector<Option> double_menu = MenuAt(double_walker, own, Window::EndStep);
+    const Option* twice = Labelled(double_menu,
+        "Searing Blaze -> Chandra, Torch of Defiance + Chandra, Torch of Defiance");
+    INFO(Labels(double_menu));
+    REQUIRE(twice != nullptr);
+    Take(*twice, double_walker, double_paid);
+    REQUIRE(Find(double_walker, 2) >= 0);
+    CHECK(double_walker.battlefield[static_cast<std::size_t>(Find(double_walker, 2))].loyalty == 3);
+    CHECK(double_walker.battlefield[static_cast<std::size_t>(Find(double_walker, 2))].damage == 2);
+    CHECK(double_walker.players[0].life == 20);
+
+    GameState double_landfall = X, double_landfall_paid = own;
+    double_landfall.battlefield.push_back(chandra);
+    double_landfall.battlefield.back().loyalty = 2;  // first hit alone reaches zero loyalty
+    double_landfall.battlefield.back().pending_death_trigger = 3;  // proves second hit reaches lethal damage
+    double_landfall.players[1].land_entered_this_turn = true;
+    Take(*twice, double_landfall, double_landfall_paid);
+    CHECK(Find(double_landfall, 2) < 0);
+    CHECK(double_landfall.players[0].graveyard.size() == 1u);
+    CHECK(double_landfall.players[0].life == 17);
+
+    GameState missing_walker = X, walker_partial_paid = own;
+    Take(*to_walker, missing_walker, walker_partial_paid);
+    CHECK(missing_walker.players[0].life == 20);
+    REQUIRE(Find(missing_walker, 1) >= 0);
+    CHECK(missing_walker.battlefield[static_cast<std::size_t>(Find(missing_walker, 1))].damage == 1);
+
+    GameState inc_own = Fresh(), inc_X = Fresh();
+    Ours(inc_own, inc_X, "Mountain", 20);
+    Ours(inc_own, inc_X, "Mountain", 21);
+    Ours(inc_own, inc_X, "Chandra's Incinerator", 25);
+    REQUIRE(Find(inc_X, kProjBase + 25) >= 0);
+    CHECK(inc_X.battlefield[static_cast<std::size_t>(Find(inc_X, kProjBase + 25))].card.m_name
+          == "Chandra's Incinerator");  // the cross-side watcher keeps its definition
+    duel::ArmCrossSide(inc_X, { Real("Chandra's Incinerator", 25) });
+    CHECK(inc_X.deck_tracks_noncombat_damage);
+    inc_own.players[0].hand.push_back(Real("Searing Blaze", 30));
+    Theirs(inc_X, "Bear", 1, 2, 2);
+    Theirs(inc_X, "Other", 2, 3, 3);
+    inc_X.players[1].land_entered_this_turn = true;
+    const std::vector<Option> inc_menu = MenuAt(inc_X, inc_own, Window::EndStep);
+    const Option* inc_blaze = Labelled(inc_menu, "Searing Blaze -> face + Bear");
+    INFO(Labels(inc_menu));
+    REQUIRE(inc_blaze != nullptr);
+    Take(*inc_blaze, inc_X, inc_own);
+    CHECK(inc_X.players[0].life == 17);
+    CHECK(Find(inc_X, 1) < 0);   // Blaze's creature hit resolves first
+    CHECK(Find(inc_X, 2) < 0);   // then Incinerator's player-damage trigger can hit the other creature
+}
+
 TEST_CASE("Duel Midrange Burn: responder prowess triggers on the active projection when an instant is countered")
 {
     Load();
@@ -564,6 +677,48 @@ TEST_CASE("Duel Midrange Burn: responder prowess triggers on the active projecti
     // persist into its next turn. The active projection above owns the combat-relevant bonus.
     CHECK(own2.battlefield[static_cast<std::size_t>(Find(own2, 5))].temp_power_bonus == 0);
     CHECK(own2.battlefield[static_cast<std::size_t>(Find(own2, 5))].temp_tough_bonus == 0);
+}
+
+TEST_CASE("Duel Midrange Burn: off-turn Incinerator damage targets are searched response options")
+{
+    Load();
+    GameState own = Fresh(), X = Fresh();
+    Ours(own, X, "Mountain", 20);
+    Ours(own, X, "Chandra's Incinerator", 25);
+    duel::ArmCrossSide(X, { Real("Chandra's Incinerator", 25) });
+    own.players[0].hand.push_back(Real("Lightning Bolt", 30));
+    Theirs(X, "Bear", 1, 2, 3);
+    Theirs(X, "Other", 2, 3, 3);
+
+    const std::vector<Option> menu = MenuAt(X, own, Window::EndStep);
+    const Option* bear = Labelled(menu, "Lightning Bolt -> face; Incinerator -> Bear #1");
+    const Option* other = Labelled(menu, "Lightning Bolt -> face; Incinerator -> Other #2");
+    INFO(Labels(menu));
+    REQUIRE(bear != nullptr);
+    REQUIRE(other != nullptr);
+    CHECK(Labelled(menu, "Lightning Bolt -> face") == nullptr);
+    for (const auto& [choice, killed, survived] :
+         { std::tuple<const Option*, int, int>{ bear, 1, 2 }, { other, 2, 1 } })
+    {
+        GameState trial = X, paid = own;
+        Take(*choice, trial, paid);
+        CHECK(trial.players[0].life == 17);
+        CHECK(Find(trial, killed) < 0);
+        CHECK(Find(trial, survived) >= 0);
+    }
+
+    // Two simultaneous triggers have dependent legal menus: after the first
+    // kills a creature, the second must target the survivor. Both orders exist.
+    GameState twice_own = own, twice_X = X;
+    Ours(twice_own, twice_X, "Chandra's Incinerator", 26);
+    duel::ArmCrossSide(twice_X,
+        { Real("Chandra's Incinerator", 25), Real("Chandra's Incinerator", 26) });
+    const std::vector<Option> twice = MenuAt(twice_X, twice_own, Window::EndStep);
+    INFO(Labels(twice));
+    CHECK(Labelled(twice,
+        "Lightning Bolt -> face; Incinerator -> Bear #1; Incinerator -> Other #2") != nullptr);
+    CHECK(Labelled(twice,
+        "Lightning Bolt -> face; Incinerator -> Other #2; Incinerator -> Bear #1") != nullptr);
 }
 
 TEST_CASE("Duel WP10c: a firebreathing blocker pumps just enough to kill the attacker it blocks, after blockers only")

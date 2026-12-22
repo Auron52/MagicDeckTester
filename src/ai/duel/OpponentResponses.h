@@ -19,7 +19,9 @@
 //      Sacrifice crosses back).
 //   2. INSTANT BURN (template direct_damage, an Instant in hand: Lightning Bolt, Lightning Helix, Shard Volley,
 //      Searing Blood, Fireblast, Needle Drop, Skullcrack; Boros Charm's damage mode): at a creature of X's after
-//      attackers / after blockers / at the end step, and at X's face at the end step only.
+//      attackers / after blockers / at the end step, and at X's face at the end step only. Searing Blaze pairs
+//      X's player or planeswalker with a creature that player controls; its landfall amount reads the live state
+//      at resolution, and one target can still be hit if the other becomes illegal.
 //   3. PINGS: Pyrohemia's {R} (1 to each creature and each player, repeatable: k = 1..the red mana we can make) after
 //      blockers and at the end step; Grim Lavamancer's {R},{T}, exile two cards from our graveyard: 2 to any target,
 //      in the burn windows.
@@ -37,11 +39,12 @@
 //      scry, the free cast) is the driver's searched OwnerChoose (DuelResponse.h).
 //
 // THE PRUNES (provider restrictions, each stated where it is applied in OpponentResponses.cpp):
-//   * face damage only at the end step (the same damage earlier in the turn reaches the same total, and the end step
+//   * face-only damage at the end step (the same damage earlier in the turn reaches the same total, and the end step
 //     holds the mana and the card longest: a dominance under the duel's model, where X's own turn cannot gain from
 //     our having cast it earlier);
-//   * a burn spell / Lavamancer at a creature only when that damage kills it now (damage already marked + this
+//   * ordinary burn / Lavamancer at a creature only when that damage kills it now (damage already marked + this
 //     damage >= its lethal toughness), or, after blockers, at a blocked attacker (combat damage may finish it);
+//     Searing Blaze also offers any legal X creature at the end step because its paired player hit is useful;
 //   * identical targets folded (LegendCopiesInterchangeable: a sound identity fold);
 //   * a sacrificed land (Shard Volley, Fireblast's alternative cost) is a tapped one before an untapped one of the
 //     same name (a sound dominance: the remaining lands are then a superset in untapped mana).
@@ -51,7 +54,7 @@
 // other side (the Ulamogs) or carries its own resolution choice (declined to the bottom instead); the active side's
 // own cycling in answer to a response (a second cycle against a Force of Vigor at its cycle point); instant digs with
 // a look (Opt's scry, a cast_reorder) or a target; the split route's responder extra turn (in-process only);
-// Searing Blaze; combat tricks (Swords to Plowshares, Invigorate, Heliod, Dina, Unexpectedly Absent).
+// combat tricks (Swords to Plowshares, Invigorate, Heliod, Dina, Unexpectedly Absent).
 #include "DuelResponse.h"
 
 #include <string>

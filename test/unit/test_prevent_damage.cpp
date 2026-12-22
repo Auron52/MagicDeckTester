@@ -1285,6 +1285,39 @@ TEST_CASE("Searing Blaze: each surviving target resolves independently, walkers 
     CHECK(Me(no_creature_player) == 17);
 }
 
+TEST_CASE("Searing Blaze: creature planeswalker can be both targets and takes both kinds of damage")
+{
+    GameState s = Board(false);
+    Put(s, "Chandra, Torch of Defiance", 1);
+    Permanent& walker = s.battlefield.back();
+    walker.card.AddType(CardType::Creature);  // Enchanted Evening + Opalescence
+    walker.card.m_power = 4;
+    walker.card.m_toughness = 4;
+    walker.loyalty = 5;
+    const int id = walker.card.m_number;
+    const CardDefinition& blaze = *CardDatabase::Instance().Lookup("Searing Blaze");
+    const auto candidates = FixedBurnCandidates(s, 0, blaze);
+    CHECK(std::any_of(candidates.begin(), candidates.end(), [id](const FixedBurnPin& pin)
+    { return pin.first == id && pin.second == id && pin.paired_controller == 1; }));
+    REQUIRE(ResolveFixedBurnPin(s, 0, blaze, {id, id, 1}, 1));
+    REQUIRE(s.battlefield.size() == 1u);
+    CHECK(s.battlefield.front().loyalty == 3);
+    CHECK(s.battlefield.front().damage == 2);
+
+    GameState single = Board(false);
+    Put(single, "Chandra, Torch of Defiance", 1);
+    single.battlefield.back().card.AddType(CardType::Creature);
+    single.battlefield.back().card.m_power = 4;
+    single.battlefield.back().card.m_toughness = 4;
+    single.battlefield.back().loyalty = 5;
+    const CardDefinition& bolt = *CardDatabase::Instance().Lookup("Lightning Bolt");
+    REQUIRE(DealPermanentAbilityDamage(single, 0, bolt, 3,
+                                        single.battlefield.back().card.m_number, false));
+    REQUIRE(single.battlefield.size() == 1u);
+    CHECK(single.battlefield.front().loyalty == 2);
+    CHECK(single.battlefield.front().damage == 3);
+}
+
 TEST_CASE("Searing Blaze: human chooses the first target and the paired creature separately")
 {
     GameState s = Board(false);
