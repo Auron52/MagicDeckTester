@@ -1706,3 +1706,28 @@ next turn. Deals 02 and 06 show Cyclone cycling Street Wraith at Merfolk's
 end step and accepting a free Emrakul cast; deal 02's following attack makes
 Merfolk sacrifice Vial and two creatures. The detailed cross-audit is in
 `duel-small-set-cross-audit.md` (root backup commit **5b204abd9**).
+
+## CODEX human Incinerator target isolation (2026-12-22 ~17:35 UTC)
+
+Source review of `GenericWindow::apply_pair` and
+`FlushIncineratorDamageTriggers` found a viewer risk: on a human active
+turn, the active side's `g_play_target_chooser` can be live while the AI
+responder's Incinerator trigger resolves. That chooser overrides a searched
+target pin and could ask the human to pick the AI's target. Pushed isolated
+branch `wip/duel-incinerator-human-choice` **982b6c9ae** on top of the choice
+branch. Its option wrapper suppresses the human chooser during AI response
+resolution, including a single legal Incinerator target, while a human
+responder's menu stays unexpanded and can use the chooser. A focused unit
+fixture asserts both routes. `git diff --check` passed; exact-head Windows
+run **51121526784** is in progress. Read-only merge-tree against integrated
+candidate `7a08ca769` is clean (`e922dfde9299c772ce5649e75c89f678616a4796`).
+Do not supersede the integrated candidate's current CI; merge this follow-up
+only after its own test result is known.
+
+The 81-checkout reference safety scan passed: every untracked or modified
+reference game is backed by origin or the autosave branch. The frozen census
+reached **221/280** verified results with its process still live. All ten
+first-seat Merfolk–Midrange Burn deals are now complete at 7–3 Merfolk;
+the cross-audit records Vial blocking, off-turn Bolt removal, Hexcatcher's
+tax with Burn paying {1}, and Price of Progress hitting three Merfolk
+nonbasic lands. Root audit commit **fb6d0cce6** is on backup only.

@@ -181,6 +181,13 @@ two-trigger orders; exact-head CI and integration are pending. This branch
 builds on the projection repair above. The existing frozen census binary
 contains neither repair.
 
+On a human active turn, the active side's global target chooser could override
+an AI responder's searched Incinerator pin at real resolution. The follow-up
+branch `wip/duel-incinerator-human-choice` **982b6c9ae** suppresses that
+chooser only while an AI response with an Incinerator trigger resolves, and
+keeps it for a human responder. Its unit test exercises both routes; exact-head
+CI and integration remain pending.
+
 All ten reverse `CEN__Merfolk__Stompy` deals are finished: Merfolk wins six
 and Stompy four. The last four add own-turn Vial plays in deals 06 and 08,
 including Cosi's Trickster from Vial in deal 08. They show no off-turn Vial
