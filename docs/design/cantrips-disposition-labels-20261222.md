@@ -5,7 +5,7 @@
 - Objective: remove discarded UI label construction from search disposition enumeration without changing any options, order, indices, provider/fold policies, UI labels, or priced work.
 - Owner: Codex `/root/cantrips_perf_audit`; parent `/root` owns PRIMARY and integration.
 - Private branch: `codex/cantrips-disposition-labels-20261222`; private worktree: `.claude/worktrees/cantrips-disposition-labels-20261222-codex`; baseline `90516fde0` (source tree `a7bb2d71d8e3bc656f051d3d6f5a8d51eeb078d1`).
-- Current stage: both safe builds, equivalence/full tests and the one paired replay PASS; final reference-safety scan running. No unsafe-source game/test was run.
+- Current stage: bounded objective complete. Both safe builds, equivalence/full tests, the one paired replay and final reference-safety check PASS. No unsafe-source game/test was run.
 - Active goal: exact label-free enumeration implementation plus equivalence tests and focused build/review delivery.
 - Continuity: verified active 30-minute timer cell81 (rearmed06:30UTC). Same-type `/root/continuity_backup` ACKed access/monitoring; next check ~06:30UTC. Host cannot guarantee wake after a closed conversation; owner remains active.
 - Protected root processes: PGO PID1312120/session68113, training child1314765; full unit buildPID1313155/session6715. Never cancel or modify. No duplicate heavy runs, PGO, or singleton collapse.
@@ -100,3 +100,10 @@
 - Stdout, win lines and all seven cache summaries match exactly: inwin, game-line, id-hint, rollout-game, enum-memo, solve-memo and M2-search-memo. Verification artifact `perf-audit/paired-label-replay.verification.json`; command/input/binary receipts `paired-label-replay.receipts.json`; raw per-arm stdout/stderr/time and driver log retained. No additional game experiment performed.
 - Verdict: counter repair validated; exact label-free enumeration preserves tested menus, labels, provider/fold behavior and this replay's outcome/work/cache path. Timings are one development pair under shared host load, not a general speedup estimate or optimized performance admission. All pre-repair Cantrips timing/correctness receipts remain disqualified. Singleton collapse and provider narrowing remain unimplemented; full parent pipeline and optimized final admission remain pending.
 - Parent integration preview matches tested source/test exactly. Parent owns PRIMARY integration and subsequent full workflow. Remaining narrow owner work: finish required reference check, commit final handoff, mark only this concrete goal complete and stop owned timers. No source or runtime-input changes pending.
+
+## Final handoff (06:59UTC)
+
+- Required final reference scan session7377/waiter108 completed0:254 checkouts/worktrees scanned; every untracked/modified reference protected on origin or autosave. Log `perf-audit/final-reference-safety.log`.
+- Private branch `codex/cantrips-disposition-labels-20261222` published to origin atb973982ed; this final handoff commit will also be pushed before delivery. Source/test tree remains exactly the reviewed and tested04c98c8e…/00d31212…. Working source/test clean; all owned builds/games/scans finished.
+- Concrete narrow goal achieved: separate repair19b41c4bc, tests-only490639d26 and label refactor5c2d13749; exact exports and all validation receipts delivered. No source changes pending. Progress timer81 and two-hour timer41 stop on delivery; same-type backup will be notified this narrow scope is complete. No takeover required.
+- Parent `/root` retains all PRIMARY ownership and the full Cantrips pipeline/admission objective. Root protected PGO/unit processes were never cancelled or mutated by this owner. PRIMARY integration, final optimized measurement and any later lossless-search work remain parent scope. No claim of full Cantrips performance admission.
