@@ -7,10 +7,10 @@
 - Private branch: `codex/cantrips-disposition-labels-20261222`; private worktree: `.claude/worktrees/cantrips-disposition-labels-20261222-codex`; baseline `90516fde0` (source tree `a7bb2d71d8e3bc656f051d3d6f5a8d51eeb078d1`).
 - Current stage: initial label-only build completed0 without running unsafe engine games. Separate enum-sized census repair applied, committing repair before sequential safe builds.
 - Active goal: exact label-free enumeration implementation plus equivalence tests and focused build/review delivery.
-- Continuity: verified active 30-minute timer cell27. Same-type `/root/continuity_backup` ACKed access/monitoring; next check ~06:30UTC. Host cannot guarantee wake after a closed conversation; owner remains active.
+- Continuity: verified active 30-minute timer cell81 (rearmed06:30UTC). Same-type `/root/continuity_backup` ACKed access/monitoring; next check ~06:30UTC. Host cannot guarantee wake after a closed conversation; owner remains active.
 - Protected root processes: PGO PID1312120/session68113, training child1314765; full unit buildPID1313155/session6715. Never cancel or modify. No duplicate heavy runs, PGO, or singleton collapse.
 - Current other process: read-only reference-safety scanner session37874; completion pending.
-- Allowed implementation files: private `src/core/SpellEffects.h`, focused test source, and this handoff. PRIMARY source remains frozen.
+- Allowed implementation files: private `src/core/SpellEffects.h`, `src/core/UpkeepPriority.h`, `src/ai/TurnSolver.{h,cpp}`, focused test source, and this handoff. PRIMARY source remains frozen.
 - Next action: finish checkout; implement shared label-free disposition emission plus UI formatter; compare against independent pre-refactor reference across all six LookKinds and n0..3, plus larger sizes supported by current cards/API, distinct/repeated names and labels. Build focused target only via `scripts/box_lane.sh --slots 2 --cap-gb 4 -- env MTG_BUILD_JOBS=2 ./build.sh release -- --target mtg-cantrips-test` in private worktree. Record exact process, waiter and artifacts before waiting.
 - Prior diagnostic evidence: parent audit document committed90516fde0; 3-second instrumented pooled sample shows EnumerateTopDispositions10.28% inclusive, but no isolated label saving or optimized performance admission has been measured.
 
@@ -64,3 +64,5 @@
 - Repaired-only source HEAD490639d2659c88447e70901c24303afc819c7632 (repair19b41c4bc plus separate tests-only490639d26). Source/test clean at launch.
 - Started06:25UTC: `bash scripts/box_lane.sh --slots 2 --cap-gb 4 -- env MTG_BUILD_JOBS=2 bash ./build.sh release -- --target mtg mtg-cantrips-test`; wrapperPID1334598, exec session99883; completion waiter cell68. Log `build/scratch/cantrips-analysis-20261222/perf-audit/repaired-only-build.log` on PRIMARY. Progress timer27 and two-hour timer41 verified active06:26UTC.
 - Do not edit source during build. Next: resolve build errors if any, run counter/life cases then focused suite, preserve safe CLI/test fingerprints, apply saved label patch separately, rebuild and compare.
+
+- 06:30UTC progress check: safe build1334598/session99883 active; first two large translation units compiling. Protected root processes alive and untouched. Timer27 fired; replacement81 verified active, due~07:00UTC; waiter68 and two-hour41 remain active. Parent reviewed fixture and requested removing its drafting comment at next source edit after this build.
