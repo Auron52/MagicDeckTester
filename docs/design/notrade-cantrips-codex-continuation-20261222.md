@@ -1,6 +1,6 @@
 # No-trade handoff and Cantrips continuation
 
-Updated 2026-12-22 05:24 UTC. Active owner: Codex `/root`.
+Updated 2026-12-22 05:35 UTC. Active owner: Codex `/root`.
 Objective: pull; complete `notrade-bound-handoff-20261222-claude.md`; then
 analyze Cantrips through full convergence. The original no-trade measurement is complete; repair assessment and Cantrips
 implementation remain active. Continue the work, not just a summary.
@@ -15,17 +15,15 @@ Concrete root goal: `01a29b50-a2ee-7de3-a124-459cf5650049` (ACTIVE).
   use JS Date.now/setTimeout without external clock-tool dependencies; UTC
   verified against shell date. Active-turn only, no host-failure guarantee.
 - Same-type standby `/root/continuity_backup` has verified tools and ACK; its
-  30-minute timer15 is live, next05:30UTC. Monitor only while root is active. Standby goal:
+  30-minute timer16 is live, next06:00UTC. Monitor only while root is active. Standby goal:
   `01a29b5d-1098-7881-a47b-415593a98d62`.
 - No timer or standby is verified to survive a closed turn or host failure.
   Keep this turn active; do not promise autonomous overnight continuation.
-- Sole Cantrips implementation writer: `/root/cantrips_integrator`, private tree
-  `.claude/worktrees/cantrips-impl-20261222-codex`, branch
-  `wip/cantrips-implementation-20261222`, base903205bd0. Root reviews only.
-- Integrator goal `01a29ba7-32b0-7800-a6b2-ea260e94dd2a`, timer2 verified;
-  its same-type `/root/cantrips_integrator/standby` has tools/ACK and timer5.
-  Its own tracked handoff is `docs/design/cantrips-implementation-handoff-20261222.md`.
-  Review/cherry-pick coherent tested commits serially; never overlap its writes.
+- Cantrips private Stage2/3 delivered; integrator and its standby/timers stood down.
+  PRIMARY integrated source d66e6f8d8+7cbda1aae and evidence833987ae3+77982bcb3.
+  Final private35cases/1571assertions,CLI5groups,Ring-worst1/46 PASS; all later
+  workflow remains root-owned. Private branch pushed70b0fa3ab; no private job.
+  Handoff: docs/design/cantrips-implementation-handoff-20261222.md.
 
 ## Machine and preservation
 
@@ -51,12 +49,32 @@ linear rebase; own WIP pushes are allowed. Preexisting untracked build.lock and
 run4.pid are preserved. User's 60-card `decks/Cantrips/Cantrips.cod` is tracked
 in903205bd0 and unchanged apart from git's line-ending normalization.
 
-Primary source is frozen and clean for combined-guard measurement: HEAD:src
-`9d600040cc823f16cd0f322371720ac708cbf470`, commit6e80b767d. The original
-measured source310f48 remains preserved in its frozen run. No Cantrips code here.
-Modern Auras GT attribution/promotion was committed and pushed in c55b28fd3.
-Root now extends the no-trade investigation per USER steering, independently of
-the Cantrips private tree. New energy-consequence test is root-owned.
+PRIMARY combined source is committed/clean: HEAD:src
+`a7bb2d71d8e3bc656f051d3d6f5a8d51eeb078d1`, Cantrips source7cbda1aae.
+Life-policy code9e53dc447 adds independent default-ON life guard with full-state
+DIAG life-only classification and memo isolation; energy/positive-source guards
+remain. Helper5cbd07433 adds balanced3arm study. Original strict reports revalidated
+identical before runtime inputs changed. Earlier frozen runs remain preserved.
+Modern Auras GT attribution/promotion c55b28fd3 remains valid historical evidence.
+
+Current private root build: build/scratch/notrade-positive-guard-20261222,
+private sourcea419d31e0 (cherry9e53); PID1309996/session85758/waiter631 active.
+Command: `ulimit -s65536; bash scripts/box_lane.sh --slots2 --cap-gb4 -- env
+MTG_BUILD_JOBS=2 ./build.sh release -- --target mtg mtg-regression-test` (actual
+flags have spaces). Log OUT2/life-policy-build.log. Source frozen private.
+After build: focused payment units, then full regression units global boundON,
+default lifeGuardON. New test covers relaxed life and memo switching explicitly.
+
+Next heavy: combined named-deck PGO ./build.sh pgo with the8affected decks plus
+Cantrips (9 total), PGO_THREADS=32/PGO_COMPILE_JOBS=2/MTG_RSS_CAP_GB=17 under
+build/heavy.lock. PRIVATE2job build may coexist; available18GiB at05:34.
+Freeze PRIMARYsrc/runtime inputs through fresh3arm study. After PGO preserve
+receipt; prepare helper --out build/scratch/notrade-life-study-20261222
+--seed-shift400000 --life-study (actual flags have spaces), stage/run/report
+1024jobs18944games:5120physicalseeds3arms plus3584DIAGgames. Classify every
+changed outcome and DIAGother before shipping recommendation. No default ruling.
+Then baseline analyzer and complete Cantrips verification plan, no expensive
+mulligan/value generation in analyze-deck.
 
 ## No-trade: original measurement complete; resource repair ACTIVE
 
