@@ -1,6 +1,6 @@
 # No-trade handoff and Cantrips continuation
 
-Updated 2026-12-22 05:09 UTC. Active owner: Codex `/root`.
+Updated 2026-12-22 05:14 UTC. Active owner: Codex `/root`.
 Objective: pull; complete `notrade-bound-handoff-20261222-claude.md`; then
 analyze Cantrips through full convergence. The original no-trade measurement is complete; repair assessment and Cantrips
 implementation remain active. Continue the work, not just a summary.
@@ -222,6 +222,16 @@ Scratch: `build/scratch/notrade-cantrips-20261222` (OUT below).
 Frozen stage: `build/runs/notrade-bound-20261222-codex`.
 Published evidence: `logs/notrade-bound-20261222-codex` (ignored but persistent).
 Preserve OUT batch.stdout/stderr/STAGED.json symlinks to the frozen stage.
+
+Current Cantrips private validation checkpoint05:14UTC: build14rc0,
+33cases/1,394assertions and actualCLI5/5 PASS. Owned-only pre-draw admission,
+all3 native upkeep default guards and positive-lookahead/no-hook native-trial
+proofs now pass. A new root review found Ring loot's unpinned fallback chose
+hand-order legal.front(); integrator confirmed d0 can reach it. Its sole-writer
+fix uses provider discard ranking plus existing NONCLEANUP_SHED_WORST arm,
+retains searched physical pins and full human legal menu. Build15 is active in
+private small lane2/cap4/jobs2; final exact-source signoff/commits/audits still
+owed. No primary integration before final guarded strict report.
 
 ## Combined validation and Modern Auras attribution: COMPLETE
 
