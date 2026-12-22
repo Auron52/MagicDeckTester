@@ -78,6 +78,14 @@ def GoldfishBin():
     """mtg to RUN: build/PGO when fresh, else the Release build this script makes."""
     return Path(_engine_bin("mtg")) if MTG_REL.exists() else MTG_REL
 
+
+def AvailableThreads() -> int:
+    """Respect the current CPU affinity, as the engine's worker default does."""
+    if hasattr(os, "sched_getaffinity"):
+        return max(1, len(os.sched_getaffinity(0)))
+    return max(1, os.cpu_count() or 1)
+
+
 # ---------------------------------------------------------------------------
 # CLI
 # ---------------------------------------------------------------------------
@@ -943,7 +951,7 @@ def CostAggregateDiagnostic(deck_path: Path, cards_json: Path, card_names: list[
     try:
         scratch = REPO_ROOT / "logs" / "analyze" / deck_path.stem / "cost_diag"
         base, reframe, play = RunCostDiagBatch(deck_path, games, seed, scratch,
-                                               threads or min(20, len(os.sched_getaffinity(0))))
+                                               threads or AvailableThreads())
     except RuntimeError as e:
         out["verdict"] = "SKIPPED"
         out["detail"]  = f"cost A/B skipped: {e}"
@@ -1260,20 +1268,21 @@ def DiscardAnalysis(deck_path: Path, evidence_games: int, ab_games: int,
         def _arm_jobs(tag: str) -> list[dict]:
             return [{"name": f"{deck_name}_{tag}_d0", "deck": str(deck_path),
                      "profile": str(profile_path), "games": ab_games, "seed": 910000,
-                     "depth": 0, "budget_ms": 0, "ignore_play_profile": True, "weight": 0},
+                     "depth": 0, "budget_ms": 0, "ignore_play_profile": True, "weight": 0,
+                     "flags": {"MTG_DISCARD_ORDER_ACTIVE": tag == "order"}},
                     {"name": f"{deck_name}_{tag}_d3", "deck": str(deck_path),
                      "profile": str(profile_path), "games": ab_games // 5, "seed": 920000,
-                     "depth": 3, "budget_ms": 10, "ignore_play_profile": True, "weight": 0}]
+                     "depth": 3, "budget_ms": 10, "ignore_play_profile": True, "weight": 0,
+                     "flags": {"MTG_DISCARD_ORDER_ACTIVE": tag == "order"}}]
         print("  [discard] outcome A/B: order arm (MTG_DISCARD_ORDER lever) vs control, "
               "paired seeds...", file=sys.stderr)
-        threads = ab_threads or os.cpu_count() or 8
-        _RunBatch({"jobs": _arm_jobs("control")}, scratch / "ab", threads=threads, extra_env={})
-        _RunBatch({"jobs": _arm_jobs("order")}, scratch / "ab_order", threads=threads,
-                  extra_env={"MTG_DISCARD_ORDER": ";".join(order)})
+        threads = ab_threads or AvailableThreads()
+        _RunBatch({"jobs": _arm_jobs("control") + _arm_jobs("order")}, scratch / "ab",
+                  threads=threads, extra_env={"MTG_DISCARD_ORDER": ";".join(order)})
         res = {}
         for cfg in ("d0", "d3"):
             base = _ParseWins(scratch / "ab" / "wins" / f"{deck_name}_control_{cfg}.wins")
-            arm = _ParseWins(scratch / "ab_order" / "wins" / f"{deck_name}_order_{cfg}.wins")
+            arm = _ParseWins(scratch / "ab" / "wins" / f"{deck_name}_order_{cfg}.wins")
             res[cfg] = _PairedDelta(base, arm)
         out["ab"]["order"] = res
         arms = {"order": {"discard_order": order}}
