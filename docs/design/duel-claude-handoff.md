@@ -1206,3 +1206,15 @@ This is UNBUILT and its Windows run 51055436357 is pending; it needs focused/ful
 integration. After original `midburn/chain1/DONE`, pick Codex-only commits `da0d50c28^..e5bad7f4f`, then
 fef52324c, acd60fc65 and 7e8768639 individually. Skip 0181e5ef1 if its source-colour fix is already on the
 rebased base; do not pick 64cbf2f76 (that mirrors base compile fixes).
+
+## CODEX cast-order build recovery (2026-12-22 ~12:31 UTC)
+
+The completed cast-order Windows run 51046161343 reported two compile errors on the rebased branch: the
+lock-entrant `DestroyUpToArtEnchOptions` call lacked the spell's source-colour mask, and `Job::DuelSpec::b_flags`
+was declared twice. The same rebase had duplicated the `b_flags` parser and side-B assignment. Isolated pushed
+branch `wip/duel-castorder-codex` commit ad4e4c6e1 passes `actions[i].def->card.m_color_mask` at the missing
+call and removes the redundant B-flag copies while preserving the canonical parser, `b_flags_key`, and assignment.
+Its diff passes `git diff --check`; it is **UNBUILT**. Original cast-order `q1/build_units.sh` lane PID 1555377 was
+still queued without `q1/units.DONE` or `q1/build.log` at 12:30, so its source was left untouched. After q1 reports,
+cherry-pick ad4e4c6e1 onto `wip/duel-castorder`, then rebuild, run focused/full units, and inspect CI before
+accepting cast-order A/B evidence. Do not count the red run as an A/B verdict.
