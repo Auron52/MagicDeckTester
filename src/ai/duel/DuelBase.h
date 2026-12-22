@@ -14,6 +14,7 @@
 // setup and is immutable, process-lifetime and shared between threads (duelprov::SelectDuelProvider interns them).
 #include "../DecisionProviders.h"
 #include "../../core/DuelHooks.h"
+#include "../HeuristicArm.h"
 #include "DuelProviders.h"
 #include "DuelResponse.h"
 #include "OpponentResponses.h"
@@ -89,7 +90,7 @@ public:
                              int& own_kmax) const override
     {
         static const bool s_prune = EnvOn("MTG_DUEL_TERA_PRUNE");   // A/B lever, DEFAULT OFF (USER rules on the A/B)
-        if (!s_prune) { return false; }
+        if (!heurarm::Flag(heurarm::DUEL_TERA_PRUNE, s_prune)) { return false; }   // per job (HeuristicArm.h)
         return duelprov::TeraMenuPrune(s, controller, def, m_opp, opp_reps, verdict, own_kmin, own_kmax);
     }
     // Oblivion Ring's unpinned pick defaults to EtbDestroyTargetPick; it is Enchanted Evening's (WP14's) to change, so it

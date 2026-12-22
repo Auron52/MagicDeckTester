@@ -2909,7 +2909,11 @@ std::shared_ptr<const MullEntry> ComputeMulligan(const SideConfig& c, int gi, in
 // NON-COMBAT REMOVAL (DuelChannel.h ForecastGone; MTG_DUEL_FC_REMOVAL, DEFAULT ON, =0 = the model before: nothing is
 // recorded, so the forecast and the lookahead are unchanged). Our side in the forecast state = the controller-1
 // projections.
-static bool FcRemovalOn() { static const bool v = EnvOn("MTG_DUEL_FC_REMOVAL", true); return v; }
+static bool FcRemovalOn()
+{
+    static const bool v = EnvOn("MTG_DUEL_FC_REMOVAL", true);
+    return heurarm::Flag(heurarm::DUEL_FC_REMOVAL, v);   // per job (HeuristicArm.h): the forecast thread's arm
+}
 struct FcXPerm { int num = 0; std::uint8_t cls = 0; };   // our card number, FcClassBits in the forecast state
 static std::vector<FcXPerm> FcXPerms(const GameState& st)
 {
@@ -3168,7 +3172,11 @@ static void PrepareForecastThread(const SideConfig& ycfg, int gi)
 static bool AltLazyOn() { static const bool v = EnvOn("MTG_DUEL_ALT_LAZY", true); return v; }
 // SET COUNTERFACTUALS (DuelChannel.h ForecastAltSets; MTG_DUEL_ALT_SETS, DEFAULT ON, =0 restores the nonland singletons
 // with the least-burn pick among them -- the model before 2026-12-20).
-static bool AltSetsOn() { static const bool v = EnvOn("MTG_DUEL_ALT_SETS", true); return v; }
+static bool AltSetsOn()
+{
+    static const bool v = EnvOn("MTG_DUEL_ALT_SETS", true);
+    return heurarm::Flag(heurarm::DUEL_ALT_SETS, v);   // per job (HeuristicArm.h): the forecast thread's arm
+}
 
 // Y's next `turns` turns, played by a COPY of Y's engine at Y's settings on a COPY of Y's state whose hidden zones are
 // one seeded determinisation, on a scratch thread (Y's own thread-local caches are never touched; the scratch thread's
