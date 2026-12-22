@@ -1326,6 +1326,16 @@ separated. The ON trace for Cyclone #03 has B omit a turn-one Ponder; Merfolk #0
 Foothills and Wild Growth; Stompy #24 has A choose Forest over Temple Garden. These show a search
 choice changed, not whether the extra shock answer made the chosen line illegal or missed a line.
 
+## CODEX DPE Windows unit repair (2026-12-22 ~14:10 UTC)
+
+`wip/duel-dpe` Windows run 51054029883 built successfully, then failed exactly one of 4,870
+unit cases: `test_duel_dpe.cpp` assumed a Goblins `SetupGame` hand had at least three cards, but
+that seed mulliganed below three on Windows. Pushed **5222b0e7d**: the test moves cards from the
+same hidden library into hand until three are present, so it still checks two hidden cards, one
+public hand card, card conservation, deterministic re-draw and no hidden-order leak. No runtime
+source changed. New Windows run **51077865464** started; queued local `dpe/rebuild1.sh` build PID
+1573406 has not entered its lane yet. Require both gates before using DPE measurements.
+
 The life batch released both big locks. `duel-int` smoke took them at 13:59 UTC (PID 1375416,
 `int/smoke.HELD`); its queued 280-job five-deck census follows the smoke gate. Do not reorder or
 restart that chain merely because its marker has not appeared yet.
