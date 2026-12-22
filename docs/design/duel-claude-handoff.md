@@ -2018,6 +2018,8 @@ exact-head Windows run **51150871710** is pending and supersedes the earlier
 pending run. No Image-active branch has passed a build or unit gate yet.
 An exact-head local Release build, focused `Duel Q9*` tests and then full
 units are queued through the small-job lane in
-`build/scratch/duel/vial/image_active/gate.sh` (driver PID **1785682**;
+`build/scratch/duel/vial/image_active/gate.sh` (driver PID **1786742**;
 `build.DONE` and `tests.DONE` markers). The script checks the branch SHA
-before build and tests. Other two-slot builds currently occupy the lane.
+before build and tests. The first detached launch did not survive the shell;
+the tracked gate process above is live and waiting on the lane. Other
+two-slot builds currently occupy the lane.
