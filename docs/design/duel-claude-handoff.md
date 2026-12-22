@@ -2271,3 +2271,16 @@ The prior `b0f5507b9` local gate was stopped while still queued, and Windows
 run **51177872138** was cancelled during compile. Exact-head Windows run
 **51184088540** is pending; new local Release/focused/full-unit gate is queued
 at `build/scratch/duel/tera_put_0bfa/gate.sh`. No result on the new head yet.
+
+## CODEX Terastodon width trial lever (2026-12-22 ~22:30 UTC)
+
+Added the numeric `MTG_DUEL_TERA_MENU_CAP` experiment lever (default 8,
+clamped to 1..16) so caps 6 and 8 can be compared on one binary. The adaptive
+quality rule can return fewer choices than this ceiling. Clean WIP head
+**`wip/duel-tera-put` `4769cf1da`** is pushed. The `0bfaa8650` local gate was
+stopped while queued and Windows run **51184088540** cancelled. Exact-head
+Windows run **51186170778** is in progress; local Release/focused/full-unit
+gate is queued under `build/scratch/duel/tera_put_4769/gate.sh`. A twenty
+ordered-pair final-tip replay manifest and script are staged in that same
+scratch directory; the replay will start only after the local build and units
+pass and the worktree still points to `4769cf1da`.
