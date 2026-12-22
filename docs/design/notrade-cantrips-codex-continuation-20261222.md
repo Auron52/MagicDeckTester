@@ -29,6 +29,32 @@ land drop is spent do all hand slots open for cantrips/Bolt. The rule must work
 for Brainstorm and smaller retained hands, keeping very few lands/extra threats.
 
 
+## Reorder development census queued and owned — 2026-12-22 16:24 UTC
+
+Frozen build154459 and qualified matrix154810 continue. ROOT queued wrapper
+160218/session31063 (OUTR/run-dev-census-after-verification.py), which waits
+ONLY captured verification154810 and normal OUTR/verify-reorder1.rc0. It then
+runs stage_dev_census.py (requires bounded qualified known-Ring-negative
+receipt), stages immutable Release mtg.reorder1 and runs ONE four-arm physical
+seed7006/gi5/d5b20 through lane1/cap3. Sourcef733/test8c remain FROZEN until
+this census finishes. No long quality/adoption/wall-clock inference from it.
+OUTR/dev-census.wrapper.{pid,log,rc}; actual eventual stage:
+build/runs/cantrips-reorder-dev-census-20261222-codex (currently not started).
+Completion777 and separate recurring2h778 VERIFIED live; next18:24:32UTC,
+store reorder-census-status-active. On completion inspect wrapper+run rc,
+BATCHdone4outcomes and allSTAGEDpins, then compare turn records/work versus
+three prior controls. Retire778 only after completion. Unexpected verification
+or staging error means NOT STARTED; absent rc is never success. No duplicate.
+
+Next append4SCRATCH cases (3followup-tests +1response-safety), test-onlycommit,
+fresh Cantrips build, record legacy-Niv UNPRUNED negative against unchanged
+source before the2host guards are fixed. Full next matrix count76 (not75).
+Prepared measurement helper's embedded driver now sets MTG_REL/ANALYZER_REL
+existence guards to staged bins as well as MTG_BIN overrides; syntax PASS.
+No cost/discard/bound/PGO/final-profile stage launched. ROOT lease618 actually
+fired16:20:25; next16:45:25. Backup38 fired16:21:52; replacement41 VERIFIED
+next16:47:04. ROOT active sole owner, overallgoal active; timer591 next16:50.
+
 ## Prepared measurement staging and response fixture — 2026-12-22 16:20 UTC
 
 ROOT scratch OUTC/prepare-followup-measurements.py and embedded official-function
