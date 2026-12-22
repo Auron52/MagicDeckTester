@@ -88,13 +88,21 @@ follow-up's source/binary/runtime inputs match the original frozen run.
 Current-source regression unit executable: **984 cases / 3,404,753 assertions PASS**.
 Focused OFF: 4 cases / 137 assertions PASS; DIAG: 2 cases / 21 assertions PASS;
 ON: both equality counterexample tests fail as expected. Combined default-unset
-validation finished: smoke 314/314 PASS; regression 511 PASS with two Modern
-Auras mismatches under investigation against the pulled base (d0 average
-5.6640 → 5.6030; one searched line changed at the same turn-5 score). No searched
-game became slower. All 1,132 viewer references reproduced without play/board/
-enumeration/shuffle/mulligan/contract failure; both suboptimal references were
-strictly beaten. Ground truth has not been accepted. Windows CI remains running;
-see continuation for ownership and the isolated baseline-build comparison.
+validation finished: smoke **314/314 PASS**; regression **511 PASS and two stale
+Modern Auras mismatches**. An independent build of the untouched pulled source
+`da5dd90a0` reproduced both mismatches exactly: all 1,060 per-game outcomes/digests
+and 5,229,653 searched work units match pulled base, current Release and frozen
+PGO. These changes predate this work. No searched game became slower; the sole
+changed searched line still wins turn 5. The depth-0 average improves from 5.6640
+to 5.6030 (47 faster games, one slower after different fetch/shuffle draws).
+
+After reviewing that line and depth-0 examples, the harness promoted only Modern
+Auras via `--regression --deck=modernauras --accept`. Ground-truth check: **1,831
+consistent, zero stale or missing**. Evidence, input pins and trace diffs are in
+`build/scratch/notrade-cantrips-20261222/auras-compare/`. All 1,132 viewer
+references reproduced without play/board/enumeration/shuffle/mulligan/contract
+failure; both suboptimal references were strictly beaten. Windows CI remains
+asynchronous and running; see continuation for its watcher.
 
 Prepare and strict report: `docs/design/notrade-bound-validation-20261222.py`.
 Frozen run: `build/runs/notrade-bound-20261222-codex/`. Published evidence:

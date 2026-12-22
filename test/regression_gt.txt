@@ -1,4 +1,4 @@
-# Regression ground truth -- commit da7e0d8c1  date 2026-12-20
+# Regression ground truth -- commit e9f0c7880  date 2026-12-22
 # Promoted from accepted runs by 'regression.sh --accept' -- do not hand-edit.
 # accepted-with-regressions (overnight, 2026-12-05): Beasts exhaustive keep adoption (fast K=23): ~6000 changed games attributed to mulligan count / bottom choice / bottom order; 19 same-hand games (smoke 1, regression 1, overnight 17) all reproduce their old play with lookahead bottoming (MTG_EXHAUSTIVE_BOTTOM=0), i.e. bottoming-method residue; searched slower/faster smoke 6/4, regression 17/13, overnight 288/276; paired keep A/B -0.077t 4/4 seeds and confounded bottoming A/B -0.025t 7/7
 # accepted-with-regressions (overnight, 2026-12-05): Beasts play setting d5/b30 (USER 2026-12-05; sparse ladder; play rows re-tuned 20->30 in all tiers): searched slower 0 / faster 19 (smoke 1, regression 3, overnight 15), 60 play changes; held-out b30 vs b20 std -0.0055 t/g (44/0) at 1.34x units, 2HG -0.0085 (17/0) at 1.47x. Overnight d3 s5005/s7007: 3 same-turn digest changes reproduce with the old sidecar on this binary = upstream engine (storage-lands/Worldfire commits), not b30
@@ -331,10 +331,10 @@ greenstompy_smoke_d5_s1001=5.1333/27beb7b271a75999
 # --- regression ---
 creaturelessburn_regression_d3_s30002=4.3333/e7039a932bc7e12a
 creaturelessburn_regression_d5_s30002=4.3333/e7039a932bc7e12a
-modernauras_regression_d0_s2002=5.6640/db11278856c1ef41
+modernauras_regression_d0_s2002=5.6030/937290a18e94a04b
 modernauras_regression_d3_s2002=5.0667/76f71704112192b0
 modernauras_regression_d5_s2002=4.7333/54b649e7090b2d42
-modernauras_regression_d5_s3003=4.7833/e03c7a8191308b08
+modernauras_regression_d5_s3003=4.7833/a82091789805c6de
 modernauras2hg_regression_d5_s2002=5.4667/0da22b4e0d57865a
 mazesend_regression_d5_s1041=5.3478/bc98611418ba91fd
 gods_regression_d3_s1021=5.5000/819f00ee64d01c0a

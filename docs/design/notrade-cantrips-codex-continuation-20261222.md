@@ -1,174 +1,152 @@
-# No-trade handoff and Cantrips continuation — current checkpoint
+# No-trade handoff and Cantrips continuation
 
-Updated 2026-12-22 ~03:07 UTC. Owner Codex `/root`, active concrete goal
-`01a29b50-a2ee-7de3-a124-459cf5650049`: pull; complete requested no-trade
-handoff first; then analyze Cantrips to full skill convergence. Do not substitute
-status for remaining work. Historical checkpoints remain in git.
+Updated 2026-12-22 03:17 UTC. Active owner: Codex `/root`.
+Objective: pull; complete `notrade-bound-handoff-20261222-claude.md`; then
+analyze Cantrips through full convergence. The no-trade proof and measurements
+are complete; Cantrips is in implementation. Continue the work, not just a summary.
+Concrete root goal: `01a29b50-a2ee-7de3-a124-459cf5650049` (ACTIVE).
 
-## Current ownership / continuity
+## Ownership and continuity
 
-Root owns primary no-trade validation, task docs and later Cantrips stages.
-Root 30-minute status timer exec134 verified live; next fire ~02:57UTC.
-Separate two-hour overnight status timer exec23 verified live, due ~03:20UTC.
-Same-type `/root/continuity_backup` verified tools/ACK, monitor-only; its
-30min timer8 live after ~02:58 ownership check, standby goal01a29b5d-1098-7881-a47b-415593a98d62.
-No host-surviving / closed-turn continuation guarantee is verified; keep turn
-active. Old `/root/standby` was tool-less and finished; ignore it.
+- Root owns primary no-trade validation, these task docs, and later Cantrips stages.
+- Verified root 25-minute status timer: exec313, armed at ~03:17 UTC. Old exec134
+  was replaced. Separate two-hour status timer exec23 remains live, due ~03:20 UTC.
+- Same-type standby `/root/continuity_backup` has verified tools and ACK; its
+  30-minute timer8 is live. Monitor only while root is active. Standby goal:
+  `01a29b5d-1098-7881-a47b-415593a98d62`.
+- No timer or standby is verified to survive a closed turn or host failure.
+  Keep this turn active; do not promise autonomous overnight continuation.
+- Sole Cantrips implementation writer: `/root/cantrips_integrator`, private tree
+  `.claude/worktrees/cantrips-impl-20261222-codex`, branch
+  `wip/cantrips-implementation-20261222`, base903205bd0. Root reviews only.
+- Integrator goal `01a29ba7-32b0-7800-a6b2-ea260e94dd2a`, timer2 verified;
+  its same-type `/root/cantrips_integrator/standby` has tools/ACK and timer5.
+  Its own tracked handoff is `docs/design/cantrips-implementation-handoff-20261222.md`.
+  Review/cherry-pick coherent tested commits serially; never overlap its writes.
 
-Cantrips SINGLE integrator `/root/cantrips_integrator` owns ALL code/card-data/
-viewer/tests/provider writes ONLY in private linked worktree
-`.claude/worktrees/cantrips-impl-20261222-codex`, branch
-`wip/cantrips-implementation-20261222`, base903205bd0. Checkout39619/waiter239
-COMPLETE rc0 and explicit permission to edit private tree delivered. Integrator
-checkpoint ba15e579c; goal01a29ba7-32b0-7800-a6b2-ea260e94dd2a; own30min
-timer2 verified; same-type `/root/cantrips_integrator/standby` tools/ACK
-verified,25min timer5. Integrator handoff in its worktree:
-`docs/design/cantrips-implementation-handoff-20261222.md`.
-Root MUST NOT edit Cantrips implementation files in parallel. Review/cherry-pick
-coherent tested commits after old validation. Parent-only future plan:
-`docs/design/cantrips-verification-plan-20261222-codex.md` (untracked so far).
+## Machine and preservation
 
-Machine nproc32, RAM23GiB. One heavy process under PRIMARY/build/heavy.lock.
-Small lane total4slots, max2/job, via scripts/box_lane.sh (common-git-dir locks).
-Current compile plan integrator2jobs cap4/5GiB per slot after free-memorycheck.
-Worktree source is slow P9/C drive (11GB free before creation); its build MUST
-be unique ext4 PRIMARY/build/worktrees/cantrips-impl-20261222 symlinked as
-private build/. Always ./build.sh; never rawcmake. NEVER viewer from worktree;
-only PRIMARY. Do not touch paused Donate worktree or any reference files.
+This host has 32 available CPUs, 23 GiB RAM and 24 GiB swap. One heavy process
+uses PRIMARY/build/heavy.lock. Small lane: `bash scripts/box_lane.sh`, at most
+2 slots per job, total4 slots, with measured memory admission. Build ONLY through
+`./build.sh`; long runs use PGO+LTO. Source is on a nearly-full slow host drive;
+compile output stays on the ext4 PRIMARY/build volume. Integrator build symlink:
+PRIMARY/build/worktrees/cantrips-impl-20261222. No viewer from any agent worktree
+or build directory: PRIMARY only. Preserve every reference and the paused Donate
+K17 worktree. Early reference scan found250 trees all remotely protected; final
+`python3 scripts/check_references_safe.py` remains required before ending.
 
-## Git / pull / preservation
+## Pull and git state
 
-Primary branch `wip/notrade-cantrips-20261222`, HEADd8b9871f7 (pushed).
-Fetched shared origin/phase-1-2-deck-analyzer da5dd90a0. Initial pull --rebase
-hit add/add old doc conflict; rebase --quit, restored ONLY conflicted doc from
-fetchedHEAD, switched fresh WIP. Original primary/viewer-landed-20261214 kept
-at14d7b5bfc, preserving66localcommits. Never replay those unrelated66commits.
-Own WIP pushes allowed; shared landing only via push_queue, linearrebase.
-Preexisting untracked build.lock/run4.pid preserved. USER Cantrips.cod now
-tracked in903205bd0; decklist unchanged (git normalizes originalCRLF).
-No references touched; early scanner250trees all remotelyprotected; early
-check_gt_logs1831consistent0stale0missing. Final safety scan still required.
+Primary branch: `wip/notrade-cantrips-20261222`; last pushed commit e9f0c7880.
+Initial `git pull --rebase` fetched shared `origin/phase-1-2-deck-analyzer`
+da5dd90a0, then hit an old doc conflict. Quit rebase, restore only that conflicted
+doc from fetched HEAD, and start this WIP. Original branch
+`primary/viewer-landed-20261214` remains at14d7b5bfc with66 local commits intact.
+Never replay those unrelated commits. Shared landing requires push_queue and a
+linear rebase; own WIP pushes are allowed. Preexisting untracked build.lock and
+run4.pid are preserved. User's 60-card `decks/Cantrips/Cantrips.cod` is tracked
+in903205bd0 and unchanged apart from git's line-ending normalization.
 
-## No-trade work: proof / census / A-B COMPLETE
+Primary source is still frozen and clean: HEAD:src
+`310f48bb749193b860eba2465b433daa92ef74a0`. No Cantrips source changes are here.
+Current uncommitted GT changes are only the two proven stale Modern Auras logs,
+aggregate expectations and harness-generated job costs; docs update follows.
 
-Read requested `notrade-bound-handoff-20261222-claude.md`; its top links new
-`notrade-bound-results-20261222-codex.md` (full proof/results/reproduction).
-USER ruling: try exactproof and shipON only ifproven; otherwise heldoutA/B,
-USER choosesdefault. Changingplay whenrightokay. Default-choice question sent
-asynchronously with concrete evidence, recommendOFF; unanswered, OFF unchanged.
+## No-trade result: COMPLETE, default remains OFF
 
-Original bound is DISPROVEN at equality: Brushland+WildGrowth painless C saves
-life, AetherHub+WildGrowth C savesenergy for same taps/mana. OFF/DIAG pass,
-ON fails both directtests. Thirdunit explains below-E table: legacy ArborElf
-projection can re-tap Forest+WildGrowth, manualface excludesuntap source.
-Face-family proof obligations in results/oldergitcheckpoint; no generalproof.
+Full proof, results and reproduction: `docs/design/notrade-bound-results-20261222-codex.md`.
+Bound is DISPROVEN at equality: Brushland + Wild Growth can save life, and Aether
+Hub + Wild Growth can save energy, with identical taps and total output. OFF and
+DIAG tests pass; ON fails both. Third unit explains legacy Arbor Elf re-tapping
+below the manual face ceiling. There is no exactness proof.
 
-Source changes e840a4a1e (still frozen PRIMARY src): appended two heurarm flags,
-bothOFF; mode inRefineKey equality/hash; reset eligibility before earlyreturn;
-first20diagnostic better-payment witnesses; three directunitcases. No default
-or otherplay changes. PRIMARY HEAD:src
-`310f48bb749193b860eba2465b433daa92ef74a0` clean. DO NOT replace binaries/
-change primaryruntimeinputs before current combined validation finishes.
+Frozen pooled PGO run:672 jobs/12,032 games,32 workers,17 GiB cap.
+Census1,792 games; held-out5,120 physical pairs across8 eligible suite decks,
+512 standard +128 2HG per deck. Strict input/manifest/output/work report PASS.
+Both arms win5,099/5,120 and have the same21 nonwins byT8. Penalized mean is
+4.639453125 both. Balanced chunk wall ratio0.966, CPU0.965, work reduction0.033%.
+Actual Selesnya replay loses1 life ON despite matching action digest. Hinata's
+only changed held-out digest still winsT8; OFF+DIAG eligible9,736/found0 proves
+its line change came from priced verification work on the OFF trajectory.
 
-PGO+LTO build COMPLETE rc0, jemalloc verified. Binary build/PGO/mtg SHA256
+USER default-choice question was submitted asynchronously with these results;
+no reply yet. Recommended/default remains OFF. Do not block Cantrips on it.
+Flags and DIAG instrumentation are pooled through appended heurarm slots.
+Focused OFF4 cases/137 assertions PASS; DIAG2 cases/21 assertions PASS.
+Full regression unit executable984 cases/3,404,753 assertions PASS.
+
+PGO binary build/PGO/mtg SHA256:
 `06ddfb31efe0fd5b467037e7288256c3d4eb58c17593cfae8d417e894aeaa428`.
-Command flock build/heavy.lock envMTG_RSS_CAP_GB17 MTG_BUILD_JOBS4
-PGO_THREADS32 ./build.sh pgo. PGO source frozen above, whole-suite training done.
-Release mtg/mtg-analyze/regressionunit current too. Evidence scratch:
-`build/scratch/notrade-cantrips-20261222/`.
+PGO build completed; jemalloc verified. Release binaries are also current.
+Scratch: `build/scratch/notrade-cantrips-20261222` (OUT below).
+Frozen stage: `build/runs/notrade-bound-20261222-codex`.
+Published evidence: `logs/notrade-bound-20261222-codex` (ignored but persistent).
+Preserve OUT batch.stdout/stderr/STAGED.json symlinks to the frozen stage.
 
-Focused OFF4cases137assertions PASS; DIAG2cases21assertions PASS,
-eligible2/found2. ONbothFAIL as expecteddisproof. Fullregressionunit target
-984cases3,404,753assertionsPASS. Eight-game pooled flag-purity probe
-OFF=DIAG=repeatOFF; onlyplumbing, notheldout result.
+## Combined validation and Modern Auras attribution: COMPLETE
 
-Frozen pooledrun `build/runs/notrade-bound-20261222-codex`,672jobs12,032games,
-32workersRSS17GiB, no otherengine/build beside wallcomparison. Census1792games,
-8suiteuntapperdecks (mainANDsideboardscan); heldout5120physicalpairs,
-std512+2hg128perdeck, equal seed ANDgame_index, alternating16gamechunks,
-160OFFfirst/160ONfirst. Source/inputpins in inputs.json and STAGED.json.
-StrictreportPASS: source/bin/runtimehashes, exactmanifest/gameidentities,
-no duplicates, win/workperjobcrosschecks, successfulbatchcompletion.
-Helper `docs/design/notrade-bound-validation-20261222.py` prepare/report.
-Scratch batch.stdout/stderr/STAGED.json SYMLINK tostage (preserve them).
-
-DIAGeligible7,821,311/found29,268 (callsNOTgames; eligibleincludesONarms).
-Eacharm5099/5120wins, same21nonwinsbyT8; everypairedoutcome/turnidentical.
-Suitepenalizedmean4.639453125 both (nonwinsT9). Wallms/game1598.5125OFF /
-1544.1168ON, balancedchunkratio0.966, CPU0.965; units20739.9131/20733.0855,
-~0.033% reduction. ab_wall320pairs are16gameCHUNKS, notindividualgames.
-Exactperdecktable and limits in trackedresults. Rawpublishedlogs:
-`logs/notrade-bound-20261222-codex/`, includes report/wall/pins/units/buildlogs.
-
-Exact4gamewitness batch86160/waiter182 COMPLETErc0, originalpoolunits/digests
-reproduced, traces+manifest/stdout/stderr+compactwitness-diff.json published.
-Selesnya seed96400024/gi23: T3AgelessEntity OFFlife20 vsON19, sameactions;
-T5win26vs25. Samegame digestbef7c3acc8cc7659 MISSESthisstatechange.
-Hinata seed96400232/gi231 solechangeddigest: OFFc221e9e576751ca0/494002units,
-ONdfe57143a2b59170/474418units, T8both. FirstdifferentactionT6M2 OFFHinata,
-ONCrackleX1; T7OFFCrackleX2+attack, ONPreordain/findReflectingPool+M2Hinata.
-SeparateHinataOFF+DIAG session14411/waiter218 (217replaced) COMPLETErc0:
-exactOFFdigest/units/wt8, eligible9736/found0. Thus no improvedpayment on
-OFFtrajectory; firstlinevaries from pricedwork traversal. PayOptionOn calls
-TapForCostShared whosecore incrementskPay; shortcutomitsverificationwork.
-No more witnessprocess running.
-
-## No-trade checks: two Modern Auras mismatches under investigation
-
-Combineddefault-UNSETsmoke/regression:
+Root combined command (session51711/waiter179 finishedrc1):
 ```
-ulimit -s65536
-flock build/heavy.lock env -u MTG_PAY_REFINE_NOTRADE_BOUND -u MTG_PAY_REFINE_NOTRADE_BOUND_DIAG MTG_PGO=1 MTG_RSS_CAP_GB=17 THREADS=32 MTG_BUILD_JOBS=4 bash test/regression.sh --both > build/scratch/notrade-cantrips-20261222/regression-both.log 2>&1
+ulimit -s 65536
+flock build/heavy.lock env -u MTG_PAY_REFINE_NOTRADE_BOUND -u MTG_PAY_REFINE_NOTRADE_BOUND_DIAG MTG_PGO=1 MTG_RSS_CAP_GB=17 THREADS=32 MTG_BUILD_JOBS=4 bash test/regression.sh --both
 ```
-Rootsession51711/completionwaiter179 COMPLETE rc1; mainengine1217305 ended.
-827jobs224249games; batch1735s, tier1809s. Units984cases/3,404,753assertionsPASS.
-Smoke314pass0fail; regression511pass2fail. Scenario/vpc/subopt side stagesrc0.
-Viewer1132refs:470ok661repaired1beaten,0play/board/enum/shuffle/mull/contractfail;
-suboptimal2/2strictlybeaten. No searchedslower/faster;1same-scoresearchedplaychange.
-Do NOT accept/rebaseline without source attribution and required pergame review.
-Failures (all Modern Auras):
-- d0_s2002 expected5.6640/db11278856c1ef41, actual5.6030/937290a18e94a04b;
- 1slower gi7376->7,47faster,29same-scoreplaychanged.
-- d5_s3003 expected4.7833/e03c7a8191308b08, actual4.7833/a82091789805c6de;
- onlygi54 seed3057 changedline,T5same. NewT1Scout vsoldT2Scout;earlierRancorattack;
- fetch/drawsdivergeT5, bothwinT5. No slowersearchedgames.
-Modern Auras has no samephaseuntapper, so experimental bound cannot activate.
-Default-arm hash BpEnumBuildKey polynomial folds unset aszero, so appendingunset
-slots leaves thathashzero. ManaPayment's raw8-bytearmdigest DOES change withCOUNT;
-need verify noplayeffect ratherthan assume. No primarysource edits while diagnosing.
+827 jobs/224,249 games; batch1735s, tier1809s. Smoke314/314 PASS. Regression
+511 pass,2 stale Modern Auras failures. No searched slower/faster games; one
+same-score searched line change. All side stages passed. Viewer1,132 refs:
+470ok,661repaired,1beaten; zero play/board/enum/shuffle/mull/contract failures.
+Both suboptimal references strictly beaten.
 
-Pulledbase comparison checkout created (NOTviewer):
-PRIMARY/build/scratch/notrade-pulled-base-20261222, detached da5dd90a0, ext4.
-Ownrootbackup/timerscoverthiscomparison. Checkout54420COMPLETErc0.
-Baseline build ACTIVEsession7841/completionwaiter277, command fromthatcheckout:
-flock PRIMARY/build/heavy.lock envMTG_RSS_CAP_GB17 MTG_BUILD_STAGED1
-MTG_BUILD_JOBS4 ./build.sh release -- --target mtg
-Log OUT/base-build.log, OUT=build/scratch/notrade-cantrips-20261222.
-Giantobjects serialthen4jobs; integrator notified beforeits2lane build.
-Next: reproduce2fullModernAurasconfigs with base and current, same manifest,
-actualinputs pinned; comparefullwins andunits; inspectd0gi737/gi10examples.
+Failures were independently reproduced on untouched PULLED BASE da5dd90a0:
+source tree `45e094244af6730e4e955fc6c0ce6a5bbe66b095`. Checkout (never viewer):
+PRIMARY/build/scratch/notrade-pulled-base-20261222. Build session7841/waiter277
+finishedrc0 via heavy.lock, MTG_BUILD_STAGED1, MTG_BUILD_JOBS4, ./build.sh release
+-- --target mtg. Base binary SHA256:
+`0c793215738f88e229cc9b56a949e122919a4d511a5691d8bb2b4514aca68bca`.
+Base replay session35861/waiter308 finishedrc0 at32 workers. Current Release
+replay51772/waiter282 also finishedrc0 (two small-lane workers during base build;
+output/work comparison only). All1,060 per-game wins/digests match exactly across
+pulled base, current Release and combined PGO; searched work is5,229,653 on all.
+Runtime card database/defaults/deck/profile match by SHA256. Proof:
+OUT/auras-compare/comparison.json, pins.json, manifest and all replay outputs.
 
-WindowsCI50946796382 (source same as frozenengine, c07db5d1a) still building
-Release since01:41UTC. gh run watch session28769/waiter98, ci-watch.log.
-Pivot immediatelyifred; do not wait before independentCantrips work.
+- d0_s2002:5.6640 ->5.6030,47 faster,1 slower,29 same-score play changes.
+  Reviewed gi737 (6->7): fetch/shuffle causes different draws fromT4; gi10 stays
+  unwon with one extra late Rancor. Trace diffs saved under OUT/auras-compare.
+- d5_s3003:4.7833 unchanged; onlygi54/seed3057 changes line. New T1 Scout
+  versus old T2 Scout, earlier attack; both winT5. Trace reviewed and saved.
 
-## Cantrips stage / next actions
+Filtered promotion COMPLETErc0, no rerun/hand edits:
+`bash test/regression.sh --regression --deck=modernauras --accept`.
+It promotes4 available Modern Auras logs (only2 actually differ), records job
+costs and baseline snapshot. Full `check_gt_logs.py`:1,831 consistent,0 stale,
+0 missing. Do not attribute these preexisting changes to no-trade instrumentation.
+No engine/build/replay process remains under root's heavy lock.
 
-Authoritative analyze-deck skill read/announced. Ledger analysis-Cantrips.md
-contains all7percardliveScryfall/rules/viewerresearch drafts, no researcherwrites.
-MissingOpt/Portent/Manamorphose/Sleight/Fiery/Talrand/Guttersnipe. No sideboard,
-no fetchholdreview. Initial staticviewer matched10olddefs only; NOTruntimepass.
-Integrator currently implements them: scoped Opt/Preordainscryfix/upkeephost,
-Talrandkeyword/name/controller, Sleightmandatorydig anddata, Portenttargeted
-reorder/delayedreceipt/hash done-in-progress; tests/build pending. Ring largest
-remainingstage. NeutralownproviderNotAssessed/class, actualinitialrouteGeneric,
-robustpayoffsignaturebeingwired. No primaryCantripsruns/profileorvalidationyet.
+WindowsCI50946796382 still building Release (started01:41, sourcec07db5d1a,
+same frozen engine). Watch session28769/waiter98, OUT/ci-watch.log. Check and
+pivot on red; CI is asynchronous per CLAUDE.md, not a reason to idle other work.
 
-Root next: check30mintimerownership/progress; finishpulledbase comparison and
-attribute2ModernAurasmovers beforeaccept. Checkpointno-tradecompletependingUSERdefault (OFFstays).
-Review integrator’s coherentcommits/units/protocol/cost/field/coverage; cherry-pick
-serially (parentdoesnotedititsfiles). Then baselineprofileONLY, frozenPGO,
-3xPINNEDHinatasamebatchcostgate, all3tiers+2HG+acceptedGT, fullStage5 oracles/
-multidepth/tiebreak/heuristicmining/discardbucket+Codex-play~20agents/viewer,
-verify_deck PASS, Stage6disclosure. Iterate defects toconvergence; no silent
-UNRUN/paperapproval. Do NOT generateexhaustivemulligan/valuewithoutUSERrequest.
+## Cantrips: ACTIVE Stage2/3, next actions
+
+All seven live per-card research drafts are tracked in `analysis-Cantrips.md`.
+Integrator drafted Opt, Portent, Manamorphose, Sleight, Talrand, Guttersnipe,
+Fiery Inscription plus Ring mechanics and dedicated neutral Cantrips provider.
+Field audit passes1,082 entries. Ring control-change and full human discard
+options fixed; terminal native stack guard prevents lethal cast triggers from
+resolving the underlying cantrip. Parent flagged Portent opponent deckout and
+receipt terminal ordering; integrator is testing these. Nothing is validated
+by a compiler/runtime yet. No expensive mulligan or value profile generation.
+
+Integrator notified at03:17: starting private first Release build via shared lane
+2 slots,4 GiB per slot, MTG_BUILD_JOBS2, targets mtg and mtg-cantrips-test.
+Its own handoff owns exact process IDs, output and subsequent fixes.
+Root reviews only; wait for tested coherent commits, then integrate serially.
+
+Later-stage plan: `docs/design/cantrips-verification-plan-20261222-codex.md`.
+After Stage2/3 review: baseline analyzer only, frozen PGO, same-run3x PINNED
+Hinata cost gate, all three tiers including actual overnight and2HG, accepted
+GT with the same filter, Stage5 mismatch/multidepth/outlier/tiebreak/heuristic/
+discard-bucket/Codex-play (~20 agents)/actual human decision verification,
+verify_deck green, Stage6 disclosures. Fix findings and iterate to convergence.
+Do not declare Cantrips analyzed while any mandatory check is UNRUN.

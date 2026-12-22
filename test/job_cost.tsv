@@ -113,7 +113,7 @@ auras_regression_d3_s30001	1637
 auras_regression_d3_s3003	3737
 auras_regression_d5_s2002	2243
 auras_regression_d5_s30001	1251
-auras_regression_d5_s3003	2413
+auras_regression_d5_s3003	2417
 auras_smoke_d0_s1001	1
 auras_smoke_d3_s1001	2364
 auras_smoke_d5_s1001	2313
@@ -1329,7 +1329,7 @@ mirrorwing_regression_d5_s3003	3996
 mirrorwing_smoke_d0_s1001	1
 mirrorwing_smoke_d3_s1001	3608
 mirrorwing_smoke_d5_s1001	3351
-modernauras2hg_regression_d5_s2002	203587
+modernauras2hg_regression_d5_s2002	204238
 modernauras2hg_smoke_d5_s1001	151100
 modernauras_overnight_d0_s10010	1
 modernauras_overnight_d0_s4004	1
@@ -1341,9 +1341,9 @@ modernauras_overnight_d5_s5005	77752
 modernauras_overnight_d5_s6006	92744
 modernauras_overnight_d5_s7007	96768
 modernauras_regression_d0_s2002	1
-modernauras_regression_d3_s2002	58079
-modernauras_regression_d5_s2002	68764
-modernauras_regression_d5_s3003	86987
+modernauras_regression_d3_s2002	58295
+modernauras_regression_d5_s2002	69205
+modernauras_regression_d5_s3003	87160
 modernauras_smoke_d0_s1001	1
 modernauras_smoke_d3_s1001	34598
 modernauras_smoke_d5_s1001	107566
@@ -1983,7 +1983,7 @@ wwelves_overnight_d5_s5005	2572
 wwelves_overnight_d5_s6006	3049
 wwelves_overnight_d5_s7007	2422
 wwelves_regression_d0_s2002	1
-wwelves_regression_d3_s2002	3294
+wwelves_regression_d3_s2002	3297
 wwelves_regression_d3_s30061	2101
 wwelves_regression_d5_s2002	3503
 wwelves_regression_d5_s3003	1574
