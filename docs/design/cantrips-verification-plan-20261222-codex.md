@@ -7,7 +7,10 @@ heuristic. Card research/implementation source ledger: analysis-Cantrips.md.
 After review and integration, run baseline analyzer only (no exhaustive
 mulligan/value generation). Build frozen PGO, measure candidate vs PINNED Hinata
 in one suite_gate cost batch, then all3tiers (standard AND2HG, since cast damage
-and Ring loss scale per opponent). Default row counts from regression skill;
+and Ring loss scale per opponent). ENTRY row counts from regression skill (USER2026-10-10): standard overnight
+d0 4x2000, d3 4x400 b10, d5 4x300 b20 until keep-table adoption;
+smoke/regression use ordinary comparable sizes, with relevant2HG rows.
+This is the prescribed initial suite shape, not trimming a failed cost probe;
 never game costgate by reducing counts or using d0 in numerator. Inspect actual
 per-game outcomes before filtered accept, never handedit GT.
 

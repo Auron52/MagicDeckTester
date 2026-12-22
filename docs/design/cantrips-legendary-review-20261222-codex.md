@@ -1,8 +1,11 @@
 # Cantrips Ring: read-only legendary review
 
-Codex root review, 2026-12-22. Integrator owns all implementation writes in its
-private worktree. This is a review checklist, not a claim that pending fixes or
-tests pass. Line numbers describe the integration draft and will move.
+Codex root review, 2026-12-22. The historical findings below were repaired by
+source2f644fe9f+767584636, integrated as d66e6f8d8+7cbda1aae. Exact final private
+focused35cases/1571assertions and CLI5groups pass, including Galadriel snapshot
+before source-removing legend SBAs. No pending private fix remains. Combined
+full units/regression and Stage5 remain required. Line numbers below describe
+the old integration draft and have moved.
 
 The Ring grants a live battlefield supertype. It does not change copiable values,
 and the designation does not travel to a new object. Use the live predicate for
@@ -49,6 +52,6 @@ Existing safeguards observed:
 - Ring designation is kept separate from printed Card masks.
 
 A separate ordering issue was reported: capture Galadriel's temptation triggers
-before legend SBAs can remove their source. Integrator says this is now fixed;
-a source-dies-to-legend focused test is still owed. A nonlegendary Galadriel copy
-chosen as bearer is a discriminating scenario. No runtime verdict yet.
+before legend SBAs can remove their source. The final source snapshots before SBAs, and the
+source-dies-to-legend focused test now passes. A nonlegendary Galadriel copy
+chosen as bearer is a discriminating scenario. The final focused verdict is PASS; broader runtime stages remain root-owned.
