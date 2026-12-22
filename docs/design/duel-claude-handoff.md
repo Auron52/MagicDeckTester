@@ -2023,3 +2023,6 @@ units are queued through the small-job lane in
 before build and tests. The first detached launch did not survive the shell;
 the tracked gate process above is live and waiting on the lane. Other
 two-slot builds currently occupy the lane.
+`python3 scripts/check_references_safe.py` passed at ~19:44 UTC: all 84
+registered checkouts were scanned and every untracked or modified reference
+was already protected on origin or the autosave branch.
