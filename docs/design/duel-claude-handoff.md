@@ -2288,3 +2288,9 @@ The identical twenty deals with `MTG_DUEL_TERA_MENU_CAP=6` are queued behind
 that default run at `build/scratch/duel/tera_put_4769/replay20_cap6.sh`.
 It first runs the focused Terastodon units under cap 6, then plays the paired
 batch only if they pass. Neither arm has results yet.
+The 20-job manifest uses census deal `01` for EE–Stompy, `02` for
+Stompy–Merfolk and Stompy–Midrange Burn, and `09` for Stompy–Cyclone;
+the other pairs use `00`. Both seat orders use the same deal. The four
+substitutions raise actual Terastodon entries in the paired sample versus an
+all-`00` selection. The manifest's 20 ordered cells and matched seed swaps
+were checked before either batch starts.
