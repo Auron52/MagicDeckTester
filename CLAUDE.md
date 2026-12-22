@@ -564,6 +564,13 @@ the CPU if possible."*), checking memory (`free -g`) first.
     fine (clairvoyant wins are not regressions). A removed line that a player WITHOUT that knowledge would play
     and win with must be root-caused: either a bug (engine, card model, the prune's own premise check) or a prune
     that is wrong as written, which gets fixed (narrowed or re-ranked) before it can be adopted.
+    Two cautions (USER, same day: *"Of course, also noting that our sample might have variance and that we might
+    need to try a separate set of seeds if we are just running into that, but I imagine there might also be some
+    weird cases where the other side acts incorrectly in response to what we do. The bug is not always for the
+    current player."*): (1) **variance** -- a loss seen on one seed set may be noise; confirm it on a separate
+    set of seeds before treating it as real; (2) **the other side** -- in a duel the defect may be the OPPONENT
+    responding wrongly to our line (its model, provider, forecast or card handling), not the searching side, so
+    the root-cause covers both sides.
   * **WHEN A BUDGET BINDS, FINISH THE TURN BEFORE REACHING THE NEXT (user preference, same date).**
     *"I prefer solutions that fully complete a turn before going to the next, but we may have no
     choice but to accept something lossier if results point that way"* — *"(when restricted by a
