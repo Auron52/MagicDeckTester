@@ -1523,3 +1523,28 @@ TEST_CASE("Cantrips buckets: singleton Bolt recognises lethal each-opponent trig
     REQUIRE(ApplyUpkeepResponseStep(s,game,*bolt,true,UpkeepResponseScript::Control::PaymentOwned) != UpkeepResponseResult::Invalid);
     MtgTestSeam::GeResolveStack(game,s); CHECK(OpponentHasLost(s));
 }
+
+TEST_CASE("Cantrips buckets: Sleight upgrades held Talrand backup but a deployed threat frees the look slot")
+{
+    CBArm arm;
+    for (const char* offered : {"Guttersnipe","Fiery Inscription"})
+    for (bool deployed : {false,true})
+    {
+        CAPTURE(offered); CAPTURE(deployed);
+        auto s = CS(); s.players[0].lands_played_this_turn = 1;
+        CP(s,"Island",1); CP(s,"Island",2); CP(s,"Mountain",3);
+        if (deployed) { CP(s,"Talrand, Sky Summoner",4); }
+        else { CBHand(s,{"Talrand, Sky Summoner"}); }
+        CL(s.players[0].library,{CC(offered,601),CC("Brainstorm",602),CC("Island",603)});
+        const auto before = s.players[0].hand.size();
+        ResolveC(s,"Sleight of Hand");
+        CHECK(s.players[0].hand.size() == before+1);
+        CHECK(CBCount(s,offered) == (deployed ? 0 : 1));
+        CHECK(CBCount(s,"Brainstorm") == (deployed ? 1 : 0));
+    }
+    auto primary = CBOnline(); CBHand(primary,{"Fiery Inscription"});
+    primary.battlefield.erase(primary.battlefield.begin()); // primary held, not deployed
+    CL(primary.players[0].library,{CC("Guttersnipe",601),CC("Brainstorm",602)});
+    ResolveC(primary,"Sleight of Hand"); CHECK(CBCount(primary,"Brainstorm") == 1);
+    CHECK(CBCount(primary,"Guttersnipe") == 0);
+}

@@ -89533,6 +89533,8 @@ Plan Retain(const GameState& s, const std::vector<Card>& cards, int capacity,
     const auto& player = s.players[me];
     bool threat = false, blue = false, red = false, feeder = false, land_support = false;
     int mana = 0, board_mana = 0, held_lands = 0, damage = 0, bolts = 0, threats = 0, unsupported_karoos = 0;
+    bool board_threat = false;
+    int fixed_threat = 0;
     auto colours = [&](const Card& c)
     {
         const auto* d = Def(c);
@@ -89548,6 +89550,7 @@ Plan Retain(const GameState& s, const std::vector<Card>& cards, int capacity,
     {
         if (p.controller_index != me) { continue; }
         threat |= Threat(p.card) != 0; threats += Threat(p.card) != 0;
+        board_threat |= Threat(p.card) != 0;
         board_mana += Mana(p.card);
         const auto* d = Def(p.card);
         land_support |= d && d->card.IsLand() && !d->params.etb_bounce_land;
@@ -89564,6 +89567,7 @@ Plan Retain(const GameState& s, const std::vector<Card>& cards, int capacity,
     {
         if (!PutBackEligible(c)) { continue; }
         threat |= Threat(c) != 0; threats += Threat(c) != 0;
+        fixed_threat = std::max(fixed_threat,Threat(c));
         if (Mana(c) > 0 && Def(c)->params.etb_bounce_land && !land_support) { ++unsupported_karoos; }
         else { mana += Mana(c); }
         held_lands += Mana(c) > 0;
@@ -89571,6 +89575,14 @@ Plan Retain(const GameState& s, const std::vector<Card>& cards, int capacity,
     }
     for (const Card& c : fixed) { if (PutBackEligible(c)) { colours(c); } }
     for (const Card& c : cards) { bolts += Bolt(c); }
+    // A held Talrand is backup, not a reason for Sleight to pass an offered
+    // primary payoff. A deployed Talrand already satisfies the board quota;
+    // an already-held Gutter/FI also frees the look slot for chain fuel.
+    if (!board_threat && fixed_threat == 1)
+    {
+        for (const Card& c : cards)
+        { if (PutBackEligible(c) && Threat(c) > 1) { threat = false; break; } }
+    }
     const bool drop_open = player.lands_played_this_turn < player.LandDropsAvailable();
     capacity = std::clamp(capacity,0,static_cast<int>(cards.size()));
     Plan out;
