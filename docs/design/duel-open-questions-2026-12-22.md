@@ -174,6 +174,13 @@ until the USER answers; nothing waits on these. Data sources are named per item.
   Wave becomes essentially untargetable). Earlier
   casts stay legal options (the search may still find one better); the provider's job is to make sure each of these
   last-moment windows EXISTS as a searched option. Sink's windows (a)-(e) above are this rule applied to Merfolk.
+  Cost reducers, USER 2026-12-22, verbatim: *"For spell reduction the reason you need to target the creature early is
+  that the player has priority on their turn, so if you let them cast something with the reduction they can and you
+  can't prevent them from getting the reduction."* -> the active player gets priority first in each step (CR 117.3a),
+  so once the reducer's controller reaches their main phase they can cast a reduced sorcery-speed spell before we ever
+  get priority, and responding to that spell is too late (the cost is already paid). The last window against a
+  reducer is therefore BEFORE their first main phase: our own turn (end step at the latest) or their upkeep/draw step
+  (where only their reduced instants could slip through). A window in their main phase is not offered for this reason.
 
 ## E. Evaluating changes in 1v1 (proposal, answering Q1's concern)
 
