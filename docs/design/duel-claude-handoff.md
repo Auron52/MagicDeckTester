@@ -1373,3 +1373,15 @@ The census dry parse passed (`int/census/dry.DONE=rc=0`). Its waiter took both b
 The flips build and pooled regression gate remain queued; do not land or accept ground truth
 until their differences have been attributed. `python3 scripts/check_references_safe.py` passed
 across 75 checkouts after the viewer sparse-checkout expansion.
+
+## CODEX census verifier correction (2026-12-22 ~14:36 UTC)
+
+The census's first result exposed a gate bug: the engine writes `parity=forced` when A/B shuffle
+seeds have the same parity (B's play/draw is forced to oppose A), while
+`scripts/verify_duel_small_set_census.py` previously accepted only `parity=ok`. Commits
+**127a24702**, **0bf86f6c8** and **b7285bf10** now derive the expected parity and A's on-play
+value from each manifest seed and scan batch stderr as well as logs/traces for `unsupported:`.
+On the live partial 280-job manifest, the verifier reports only the pending batch/missing results;
+a deliberate `parity=forced` to `parity=ok` mutation of a completed row is rejected. These fixes
+are on local `feature/control-mode` and pushed to the backup branch, not yet landed on the shared
+branch. Re-run the gate on the finished census; it is not a stage-3 verdict by itself.
