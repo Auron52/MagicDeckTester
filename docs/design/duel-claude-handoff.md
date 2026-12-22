@@ -1857,3 +1857,34 @@ the user's dirty `test/ref_bench.json` was copied or changed. `git diff
 **51131466158** is in progress. This branch still needs its own final build,
 smoke, remaining workstreams and push-queue landing; tree equality alone is
 not stage-3 validation.
+
+## CODEX linear stage-3 follow-up candidate (2026-12-22 ~18:20 UTC)
+
+From the pushed linear snapshot `cc8028ea2`, created and pushed
+`wip/duel-int-stage3-next` **a415f8181** with the three Incinerator
+human-choice follow-ups (`982b6c9ae`, `f94e7d110`, `107862b4a`). They
+cherry-picked without conflicts. This is a WIP validation branch; its
+source branch's Windows run **51122250727** was still pending.
+
+From that tip, created and pushed `wip/duel-int-stage3-threat`
+**71a72e0cc**. It linearly cherry-picks the colour NEED/life DANGER and
+Q4/Q5 threat work (`23609b8af`, `a168f5d14`, `65dc771e1`,
+`9df3adef9`). The first commit had three conflicts: the colour-need design
+file, the heuristic slot list, and the batch runner. The design file's
+longer side was a byte-for-byte extension of the shorter side. The slot
+resolution kept the approved CNR and Deluge defaults/slots and added the
+new NEED/life slots. The batch resolution retained the newer DPE config
+factory and added each seat's starting-life settings and mulligan-key
+suffixes. The later three commits applied cleanly. `git diff --check`
+passed; `git log --merges feature/control-mode..HEAD` is empty; the
+worktree is clean. Exact-head Windows run **51133759860** is in progress.
+The threat source run **51124263820** remains in progress.
+
+An exact-head local Release build is queued through `box_lane.sh` at
+`build/scratch/duel/int/stage3-threat-build.DONE`; the prior Deluge-source
+build at `stage3-deluge-build.DONE` and the Vial build remain ahead of it
+in the small lane. The WP-A A/B still holds the big-job locks, so no new
+smoke or duel batch has started. Do not land this branch on the shared
+branch until exact-head builds, units, smoke, final-tip replays and the
+remaining stage-2/3 gates pass. The primary checkout and user-owned dirty
+files were not changed by these worktree commits.
