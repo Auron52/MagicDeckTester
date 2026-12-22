@@ -1596,3 +1596,22 @@ stage-3 integration, Blaze dual-target, and suspend-burn runs remained in
 Release build. The local two-slot Vial and threat builds and the one-slot
 Terastodon Midrange Burn probe were still active or queued. The primary viewer
 has not been restarted and no shared branch push has happened.
+
+## CODEX Vial Q9 integration checkpoint (2026-12-22 ~16:39 UTC)
+
+The Vial repair branch `wip/duel-vial` **a3121d6f3** passed Windows run
+**51089077235**: Release build, the full unit target, viewer line-build and
+reference-safety checks. Its final `test_duel_vial_q9.cpp` contains both
+unmasked Q9(c) assertions (Vial lord then Image cast, and cast lord then Vial
+Image); the prior `may_fail` marker was removed by the repair commit. This
+validates the focused ordering fix on that branch. The broader searched
+Vial-put, Sink timing, Hexcatcher Flash and as-late-as-possible work in its
+handoff is still owed.
+
+Cherry-picked the branch's three unique commits (`c9aac408b`, `86647dd02`,
+`a3121d6f3`) onto `wip/duel-int-stage3`, now pushed at **b0d5abe7a**.
+`git diff --check` passed, and the resulting tree hash
+`14f2c2e2b1c75bfeb2f816c2298ce3aa58f334f4` exactly equals the clean
+`git merge-tree --write-tree 96133f349 a3121d6f3` preview. Combined Windows
+run **51111928034** was pending at this checkpoint; the old 96133f349 run
+**51105638264** was still building. The candidate is WIP and has not landed.
