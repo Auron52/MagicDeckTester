@@ -1231,9 +1231,12 @@ TEST_CASE("Duel develop: a line that removed a land or several permanents reads 
     sets->land = { false, true };
     std::vector<std::vector<int>> asked;
     // Without the land alone: 9 burn (the land fed the engine). Without engine + land: 1.
-    sets->make = [&](const std::vector<int>& gone)
+    sets->turns = 1;
+    sets->make = [&](const std::vector<int>& gone, int n, bool& ended)
     {
         asked.push_back(gone);
+        ended = false;
+        CHECK(n == 1);
         const bool engine = std::find(gone.begin(), gone.end(), duel::kProjBase + 9) != gone.end();
         return std::vector<duel::ForecastTurn>{ turn(engine ? 1 : 9) };
     };
@@ -1305,6 +1308,148 @@ TEST_CASE("Duel develop: a line that removed a land or several permanents reads 
         CHECK(a.players[0].life == 13 - 12 - 2);
     }
     duel::t_lookahead = duel::LookaheadCfg{};
+}
+
+TEST_CASE("Duel develop: a set forecast is played turn-lazily -- one turn until a later turn or its total burn is read")
+{
+    EnsureCardsLoaded();
+    GameState now = Fresh();
+    Body(now, "Elf", 8, 2, 2);
+    auto noncreature = [&](const char* name, int num, CardType t)
+    {
+        Permanent p;
+        p.card.m_name = name;
+        p.card.RehashName();
+        p.card.AddType(t);
+        p.card.m_number = num;
+        p.def_absent = true;
+        p.controller_index = 0;
+        p.owner_index = 0;
+        now.battlefield.push_back(p);
+    };
+    noncreature("Engine", 9, CardType::Enchantment);
+    noncreature("Forest", 7, CardType::Land);
+    const duel::PublicView v = duel::Snapshot(now);
+    duel::Forecast fc;
+    fc.base_turn = 3;
+    for (const duel::PubPerm& pp : v.perms) { fc.start.push_back(pp.perm.card.m_number); }
+    auto turn = [&](int burn)
+    {
+        duel::ForecastTurn ft;
+        ft.end = v;
+        ft.burn = burn;
+        return ft;
+    };
+    fc.turns = { turn(0), turn(0), turn(0) };
+    auto sets = std::make_shared<duel::ForecastAltSets>();
+    sets->nums = { duel::kProjBase + 9, duel::kProjBase + 7 };
+    sets->land = { false, true };
+    sets->turns = 3;
+    std::vector<int> played;   // n per make call
+    // Turn k of the set forecast burns k (the same turns whatever n is: a prefix).
+    sets->make = [&](const std::vector<int>&, int n, bool& ended)
+    {
+        played.push_back(n);
+        ended = false;
+        std::vector<duel::ForecastTurn> out;
+        for (int k = 1; k <= n; ++k) { out.push_back(turn(k)); }
+        return out;
+    };
+    fc.alt_sets = sets;
+    auto make = [&](int turn_number)
+    {
+        GameState a = Fresh();
+        a.players[0].life = 20;
+        duel::Project(a, v);
+        const int i = Find(a, duel::kProjBase + 7);
+        REQUIRE(i >= 0);
+        a.battlefield.erase(a.battlefield.begin() + i);   // the land: its set
+        a.turn_number = turn_number;
+        return a;
+    };
+    duel::t_lookahead = duel::LookaheadCfg{};
+    duel::t_lookahead.unlimited = true;
+    duel::t_lookahead.blocks = duel::Blocks::Searched;
+    duel::t_lookahead.forecast = &fc;
+    {
+        GameState a = make(3);   // k = 1: one turn played
+        duel::LookaheadOpponentCombat(a);
+        CHECK(played == std::vector<int>{ 1 });
+        CHECK(a.players[0].life == 20 - 1 - 2);
+    }
+    {
+        GameState a = make(3);   // k = 1 again: cached
+        duel::LookaheadOpponentCombat(a);
+        CHECK(played == std::vector<int>{ 1 });
+    }
+    {
+        GameState a = make(4);   // k = 2: the full forecast, replayed from the start
+        duel::LookaheadOpponentCombat(a);
+        CHECK(played == std::vector<int>{ 1, 3 });
+        CHECK(a.players[0].life == 20 - 2 - 2);
+    }
+    {
+        GameState a = make(3);   // k = 1 after the full play: read from the full one, nothing played
+        duel::LookaheadOpponentCombat(a);
+        CHECK(played.size() == 2u);
+        CHECK(a.players[0].life == 20 - 1 - 2);
+    }
+    {
+        GameState a = make(9);   // a turn past the forecast: no turn of it is read
+        duel::LookaheadOpponentCombat(a);
+        CHECK(played.size() == 2u);
+    }
+    // A competing creature singleton (the burn case) reads the set's total burn: the full forecast at once.
+    played.clear();
+    sets->done.clear();
+    fc.alt.push_back(duel::ForecastAlt{ duel::kProjBase + 8, { turn(9), turn(9), turn(9) } });
+    {
+        GameState a = make(3);
+        const int i = Find(a, duel::kProjBase + 8);
+        REQUIRE(i >= 0);
+        a.battlefield.erase(a.battlefield.begin() + i);
+        duel::LookaheadOpponentCombat(a);
+        CHECK(played == std::vector<int>{ 3 });   // total burn 6 < 27: the set
+        CHECK(a.players[0].life == 20 - 1);
+    }
+    // A one-turn play that ended by itself is the whole forecast: a later turn plays nothing more.
+    fc.alt.clear();
+    played.clear();
+    sets->done.clear();
+    sets->make = [&](const std::vector<int>&, int n, bool& ended)
+    {
+        played.push_back(n);
+        ended = true;
+        return std::vector<duel::ForecastTurn>{ turn(1) };
+    };
+    {
+        GameState a = make(3);
+        duel::LookaheadOpponentCombat(a);
+        GameState b = make(4);
+        duel::LookaheadOpponentCombat(b);
+        CHECK(played == std::vector<int>{ 1 });
+    }
+    duel::t_lookahead = duel::LookaheadCfg{};
+}
+
+TEST_CASE("Duel develop: a forecast half reads as a sweep only when more of ours left than the opponent cast spells")
+{
+    const std::uint8_t cre = 1u << duel::kFcSweepCreature;
+    const std::vector<std::pair<int, std::uint8_t>> pool = { { 1, cre }, { 2, cre }, { 3, 0 } };   // 2 dorks + a land
+    duel::ForecastGone g;
+    g.nums = { 1, 2 };
+    g.ops = { 1, 1 };
+    duel::FcClassifySweep(g, pool, 2);   // two Bolts: two spot removals
+    CHECK(g.sweep == -1);
+    duel::FcClassifySweep(g, pool, 1);   // one spell took both: a creature sweep
+    CHECK(g.sweep == duel::kFcSweepCreature);
+    CHECK(g.sweep_op == 1);
+    duel::FcClassifySweep(g, pool, 0);   // no spell (activations): a sweep
+    CHECK(g.sweep == duel::kFcSweepCreature);
+    g.nums = { 1 };
+    g.ops = { 1 };
+    duel::FcClassifySweep(g, pool, 0);   // one removal never sweeps
+    CHECK(g.sweep == -1);
 }
 
 // NON-COMBAT REMOVAL (DuelChannel.h ForecastGone; MTG_DUEL_FC_REMOVAL): what the opponent's forecast turn did to OUR

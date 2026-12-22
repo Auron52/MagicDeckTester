@@ -2465,6 +2465,30 @@ std::uint8_t FcClassBits(const Permanent& p)
     return b;
 }
 
+void FcClassifySweep(ForecastGone& g, const std::vector<std::pair<int, std::uint8_t>>& pool, int spells)
+{
+    g.sweep = -1;
+    g.sweep_op = 0;
+    if (g.nums.size() >= 2 && static_cast<int>(g.nums.size()) > spells)
+    {
+        for (int c = kFcSweepCreature; c <= kFcSweepAll && g.sweep < 0; ++c)
+        {
+            std::vector<int> members;
+            for (const auto& b : pool) { if (c == kFcSweepAll || (b.second & (1u << c)) != 0) { members.push_back(b.first); } }
+            if (members.size() != g.nums.size()) { continue; }
+            if (std::is_permutation(members.begin(), members.end(), g.nums.begin())) { g.sweep = c; }
+        }
+        if (g.sweep >= 0)
+        {
+            int count[8] = {};
+            for (std::uint8_t op : g.ops) { ++count[op & 7]; }
+            int best = 0;
+            for (int op = 1; op < 8; ++op) { if (count[op] > count[best]) { best = op; } }
+            g.sweep_op = static_cast<std::uint8_t>(best);
+        }
+    }
+}
+
 // NON-COMBAT REMOVAL (DuelChannel.h ForecastGone): the recorded numbers by how they left, plus -- for a sweep -- every
 // permanent of ours of the swept class as this state types it now; each op once, in a fixed order. A number already
 // gone (this line removed it first) is skipped by ApplyOwnerOp.
@@ -2498,6 +2522,55 @@ void ApplyForecastGone(GameState& s, const ForecastGone& g)
     }
 }
 
+// TURN-LAZY SET FORECASTS (DuelChannel.h ForecastAltSets).
+static bool SameForecastTurn(const ForecastTurn& a, const ForecastTurn& b)
+{
+    auto nums = [](const PublicView& v)
+    {
+        std::vector<int> n;
+        for (const PubPerm& pp : v.perms) { n.push_back(pp.perm.card.m_number); n.push_back(pp.perm.tapped ? 1 : 0); }
+        n.push_back(v.life);
+        return n;
+    };
+    return a.had_combat == b.had_combat && a.burn == b.burn && a.attackers == b.attackers
+        && nums(a.end) == nums(b.end) && (!a.had_combat || nums(a.combat) == nums(b.combat))
+        && a.gone_pre.nums == b.gone_pre.nums && a.gone_pre.sweep == b.gone_pre.sweep
+        && a.gone_post.nums == b.gone_post.nums && a.gone_post.sweep == b.gone_post.sweep;
+}
+const std::vector<ForecastTurn>& ForecastAltSets::Get(const std::vector<int>& gone, int need) const
+{
+    std::lock_guard<std::mutex> lk(mu);
+    Entry& e = done[gone];   // std::map: references stay valid across later inserts
+    if (e.full_done) { return e.full; }
+    if (need <= 1 && turns > 1)
+    {
+        if (!e.one_done)
+        {
+            bool ended = false;
+            e.one = make(gone, 1, ended);
+            e.one_done = true;
+            static const bool s_verify = EnvOn("MTG_DUEL_SET_LAZY_VERIFY");
+            if (s_verify)
+            {
+                bool ended_full = false;
+                const std::vector<ForecastTurn> full = make(gone, turns, ended_full);
+                const bool same = !full.empty() && e.one.size() == 1u && SameForecastTurn(full[0], e.one[0])
+                               && (!ended || full.size() == 1u);
+                std::fprintf(stderr, "[duel-set-verify] %s gone=%zu one=%zu full=%zu ended=%d\n",
+                             same ? "ok" : "MISMATCH", gone.size(), e.one.size(), full.size(), ended ? 1 : 0);
+            }
+            if (ended) { e.full = e.one; e.full_done = true; return e.full; }
+        }
+        return e.one;
+    }
+    bool ended = false;
+    e.full = make(gone, turns, ended);
+    e.full_done = true;
+    return e.full;
+}
+
+static const std::vector<ForecastTurn> kNoForecastTurns;   // a set forecast left unplayed (no turn of it is read)
+
 bool LookaheadOpponentCombat(GameState& s)
 {
     LookaheadCfg& cfg = t_lookahead;
@@ -2529,13 +2602,34 @@ bool LookaheadOpponentCombat(GameState& s)
             }
             if (!gone_land && gone.size() < 2) { gone.clear(); }   // one nonland: its singleton, as before
         }
+        const int k = s.turn_number - cfg.forecast->base_turn + 1;
+        bool set_read = false;
         if (!gone.empty())
         {
-            const std::vector<ForecastTurn>& g = sets->Get(gone);
-            int b = 0;
-            for (const ForecastTurn& t : g) { b += t.burn; }
-            src = &g;
-            src_burn = b;
+            // TURN-LAZY (DuelChannel.h ForecastAltSets): the set's turns up to this one, or all of them when a removed
+            // creature singleton competes with it under the least-burn rule (its total burn is read). A turn outside
+            // the forecast reads no turn of it, so nothing is played (the eager forecast's turns went unread there).
+            bool compete = false;
+            for (const ForecastAlt& fa : cfg.forecast->alt)
+            {
+                if (FindBf(s, fa.num) >= 0) { continue; }
+                if (std::find(gone.begin(), gone.end(), fa.num) != gone.end()) { continue; }   // in the set
+                compete = true;
+                break;
+            }
+            set_read = true;
+            if (compete || (k >= 1 && k <= sets->turns))
+            {
+                const std::vector<ForecastTurn>& g = sets->Get(gone, compete ? INT_MAX : k);
+                src = &g;
+                if (compete)
+                {
+                    int b = 0;
+                    for (const ForecastTurn& t : g) { b += t.burn; }
+                    src_burn = b;
+                }
+            }
+            else { src = nullptr; }   // read below as "no turn of the forecast"
         }
         for (const ForecastAlt& fa : cfg.forecast->alt)
         {
@@ -2545,8 +2639,8 @@ bool LookaheadOpponentCombat(GameState& s)
             for (const ForecastTurn& t : fa.Turns()) { b += t.burn; }
             if (b < src_burn) { src = &fa.Turns(); src_burn = b; }
         }
-        if (src != &cfg.forecast->turns) { ++cfg.dev_alt_used; }
-        const int k = s.turn_number - cfg.forecast->base_turn + 1;
+        if (set_read || src != &cfg.forecast->turns) { ++cfg.dev_alt_used; }
+        if (src == nullptr) { src = &kNoForecastTurns; }
         if (k >= 1 && k <= static_cast<int>(src->size()))
         {
             ft = &(*src)[static_cast<std::size_t>(k - 1)];

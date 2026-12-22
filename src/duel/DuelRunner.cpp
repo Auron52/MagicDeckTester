@@ -2936,8 +2936,9 @@ static std::uint8_t FcGoneOp(const GameState& st, int num)
 }
 // `before` minus `now`, minus `exclude` (combat deaths), each with its op read from `zones`; the sweep test
 // (DuelChannel.h ForecastGone).
+// `spells`: the spells the forecast side cast in the half (the sweep test needs more removals than spells).
 static ForecastGone FcGone(const GameState& zones, const std::vector<int>& now, const std::vector<FcXPerm>& before,
-                           const std::vector<int>& exclude)
+                           const std::vector<int>& exclude, int spells)
 {
     ForecastGone g;
     std::vector<FcXPerm> pool;   // `before` without the combat deaths: the members a sweep is compared against
@@ -2949,24 +2950,9 @@ static ForecastGone FcGone(const GameState& zones, const std::vector<int>& now, 
         g.nums.push_back(b.num);
         g.ops.push_back(FcGoneOp(zones, b.num));
     }
-    if (g.nums.size() >= 2)
-    {
-        for (int c = kFcSweepCreature; c <= kFcSweepAll && g.sweep < 0; ++c)
-        {
-            std::vector<int> members;
-            for (const FcXPerm& b : pool) { if (c == kFcSweepAll || (b.cls & (1u << c)) != 0) { members.push_back(b.num); } }
-            if (members.size() != g.nums.size()) { continue; }
-            if (std::is_permutation(members.begin(), members.end(), g.nums.begin())) { g.sweep = c; }
-        }
-        if (g.sweep >= 0)
-        {
-            int count[8] = {};
-            for (std::uint8_t op : g.ops) { ++count[op & 7]; }
-            int best = 0;
-            for (int op = 1; op < 8; ++op) { if (count[op] > count[best]) { best = op; } }
-            g.sweep_op = static_cast<std::uint8_t>(best);
-        }
-    }
+    std::vector<std::pair<int, std::uint8_t>> pv;
+    for (const FcXPerm& b : pool) { pv.emplace_back(b.num, b.cls); }
+    FcClassifySweep(g, pv, spells);
     return g;
 }
 static std::vector<int> FcNums(const std::vector<FcXPerm>& v)
@@ -2984,6 +2970,7 @@ struct Capture
     bool seen_combat = false;
     std::vector<FcXPerm> at_combat;
     std::vector<int> combat_dead;
+    int spells_at_combat = 0;   // the forecast side's spells_cast_this_turn at its first combat damage
 };
 ctrlblock::Plan CaptureHook(const GameState& s, const std::vector<int>& atk_idx, int exalted_bonus, int declared_n,
                             void* ctx)
@@ -3005,7 +2992,7 @@ ctrlblock::Plan CaptureHook(const GameState& s, const std::vector<int>& atk_idx,
         if (c.rec)
         {
             const std::vector<FcXPerm> pre = FcXPerms(s);
-            if (!c.seen_combat) { c.at_combat = pre; c.seen_combat = true; }
+            if (!c.seen_combat) { c.at_combat = pre; c.seen_combat = true; c.spells_at_combat = s.spells_cast_this_turn; }
             const std::vector<FcXPerm> post = FcXPerms(probe);
             for (const FcXPerm& x : pre)
             {
@@ -3081,9 +3068,12 @@ static void ClearPrivatePins(GameState& s)
 // prepared as MakeForecast prepares one (InstallThreadSettings + the goldfish setup's side effects); its per-game
 // caches are cleared first, as at any game start. The copy's opponent (X) is passive: X's board as it stands.
 // `units_out` (optional): the work units the forecast's game spent (gamework, deterministic).
+// `ended_out` (optional): the game stopped by itself (a side lost, or abandoned) -- the turns returned are all it has.
+// Nothing here reads `turns` except the loop bound, so turns 1..n of a shorter call are those of a longer one
+// (ForecastAltSets' turn-lazy reads rely on it).
 static std::vector<ForecastTurn> PlayForecast(const SideConfig& ycfg, const AIEngine& yai, GameState st, int turns,
                                               std::uint64_t seed, long long abandon_units, int sample = 0,
-                                              long long* units_out = nullptr)
+                                              long long* units_out = nullptr, bool* ended_out = nullptr)
 {
     std::vector<ForecastTurn> out;
     AIEngine ai(yai);
@@ -3127,16 +3117,21 @@ static std::vector<ForecastTurn> PlayForecast(const SideConfig& ycfg, const AIEn
             // NON-COMBAT REMOVAL (DuelChannel.h ForecastGone): before its combat (start -> first combat damage), after it
             // (first combat damage -> end, its combat deaths excluded); no combat = one half.
             const std::vector<int> end_nums = FcNums(FcXPerms(st));
+            const int spells_end = st.spells_cast_this_turn;   // reset at its turn start (GameEngine)
             if (cap.seen_combat)
             {
-                ft.gone_pre = FcGone(st, FcNums(cap.at_combat), x0, {});
-                ft.gone_post = FcGone(st, end_nums, cap.at_combat, cap.combat_dead);
+                ft.gone_pre = FcGone(st, FcNums(cap.at_combat), x0, {}, cap.spells_at_combat);
+                ft.gone_post = FcGone(st, end_nums, cap.at_combat, cap.combat_dead, spells_end - cap.spells_at_combat);
             }
-            else { ft.gone_pre = FcGone(st, end_nums, x0, {}); }
+            else { ft.gone_pre = FcGone(st, end_nums, x0, {}, spells_end); }
         }
         out.push_back(std::move(ft));
         st.proven_no_win = false;
-        if (SideLost(st) || OpponentHasLost(st) || gamework::Abandoned()) { break; }
+        if (SideLost(st) || OpponentHasLost(st) || gamework::Abandoned())
+        {
+            if (ended_out != nullptr) { *ended_out = true; }
+            break;
+        }
     }
     ctrlblock::SetDuelBlockHook(nullptr, nullptr, nullptr);
     if (units_out != nullptr) { *units_out = gamework::Used(); }
@@ -3213,6 +3208,7 @@ Forecast MakeForecast(const Side& Y, const PublicView& yv, const PublicView& xv,
                 // included, made on first read for the exact set a lookahead line removed (always lazy: the sets are
                 // not known up front), from the same frozen inputs as the singletons.
                 auto sets = std::make_shared<ForecastAltSets>();
+                sets->turns = turns;
                 for (const Permanent& p : st0.battlefield)
                 {
                     if (p.controller_index != 0 || p.card.IsCreature() || p.is_animated) { continue; }
@@ -3227,17 +3223,20 @@ Forecast MakeForecast(const Side& Y, const PublicView& yv, const PublicView& xv,
                 // per Terastodon decision x K8, 3.5x the side's CPU, none of it seen by the budget. A price, never a
                 // gate: an unlimited decision (DecisionBudget() == nullptr) pays nothing, so nothing is unfindable at
                 // unlimited budget, and a larger budget reaches proportionally more sets.
-                sets->make = [ycfg, yai, base_st, turns, seed, abandon_units, gi, lazy_cpu_us, sample](const std::vector<int>& gone)
+                // TURN-LAZY (DuelChannel.h ForecastAltSets): `n` turns (1, or the full `turns`), from the start.
+                sets->make = [ycfg, yai, base_st, seed, abandon_units, gi, lazy_cpu_us, sample](const std::vector<int>& gone,
+                                                                                             int n, bool& ended)
                 {
                     std::vector<ForecastTurn> out;
                     long long units = 0;
+                    ended = false;
                     GameState alt = ForecastAltState(*base_st, gone);
                     PooledThread t;
                     t.Run([&]
                     {
                         const long long l0 = ThisThreadCpuUs();
                         PrepareForecastThread(*ycfg, gi);
-                        out = PlayForecast(*ycfg, *yai, std::move(alt), turns, seed, abandon_units, sample, &units);
+                        out = PlayForecast(*ycfg, *yai, std::move(alt), n, seed, abandon_units, sample, &units, &ended);
                         TurnSolver::ClearPerGameCaches();
                         if (lazy_cpu_us != nullptr) { *lazy_cpu_us += ThisThreadCpuUs() - l0; }
                     });
@@ -3246,8 +3245,8 @@ Forecast MakeForecast(const Side& Y, const PublicView& yv, const PublicView& xv,
                     static const bool s_set_trace = EnvOn("MTG_DUEL_SET_TRACE");
                     if (s_set_trace)
                     {
-                        std::fprintf(stderr, "[duel-set] gi=%d sample=%d gone=%zu units=%lld root=%d root_turn=%d rollout=%d"
-                                     " dec_used=%lld dec_limit=%lld\n", gi, sample, gone.size(), units,
+                        std::fprintf(stderr, "[duel-set] gi=%d sample=%d gone=%zu turns=%d/%zu units=%lld root=%d root_turn=%d"
+                                     " rollout=%d dec_used=%lld dec_limit=%lld\n", gi, sample, gone.size(), n, out.size(), units,
                                      TurnSolver::DecisionRootOpen() ? 1 : 0, TurnSolver::DecisionRootTurn(),
                                      TurnSolver::InRolloutPlayout() ? 1 : 0, db ? db->Used() : -1LL, db ? db->Limit() : -1LL);
                     }

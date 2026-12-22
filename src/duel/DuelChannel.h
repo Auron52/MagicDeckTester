@@ -645,8 +645,11 @@ RespSearchResult SearchResponse(const GameState& s, int n_y, const std::function
 // and they were EXACTLY every one of ours of one class (creature / artifact / enchantment / land / every permanent,
 // first match in that order, as the forecast state typed them), the removal was a sweep of that class, and the
 // lookahead applies it to every permanent of ours of that class at that point -- including ones our line made after
-// the forecast was taken (a Terastodon, its Elephants), which the forecast never saw. A known approximation: two spot
-// removals that happen to take every member of a class read as a sweep; one removal never does.
+// the forecast was taken (a Terastodon, its Elephants), which the forecast never saw. SPELL COUNT (agent #6,
+// 2026-12-22): a half reads as a sweep only when more of ours left in it than the opponent cast spells in it, so two
+// spot removals (two Bolts on Stompy's two dorks) are two spot removals, not a creature sweep that would also kill
+// every creature our line casts; one Wrath (or a Parallax Wave's activations, no spell) still reads as one. A known
+// approximation: a sweeper cast beside another spell that removes nothing reads as spot removal of what it took.
 enum : int { kFcSweepCreature = 0, kFcSweepArtifact, kFcSweepEnchantment, kFcSweepLand, kFcSweepAll };
 struct ForecastGone
 {
@@ -657,6 +660,10 @@ struct ForecastGone
 };
 // The class bits of a permanent (bit kFcSweep*; kFcSweepAll not included), as its state types it now.
 std::uint8_t FcClassBits(const Permanent& p);
+// The sweep test (above) of one half: `pool` = (our number, FcClassBits) of ours at the half's start, its combat deaths
+// excluded; `g.nums`/`g.ops` = the ones that left; `spells` = the spells the forecast side cast in the half. Sets
+// g.sweep (-1 = none) and g.sweep_op.
+void FcClassifySweep(ForecastGone& g, const std::vector<std::pair<int, std::uint8_t>>& pool, int spells);
 // The lookahead's application of one half (above) to our state `s` (we are its active player).
 void ApplyForecastGone(GameState& s, const ForecastGone& g);
 struct ForecastTurn
@@ -713,23 +720,37 @@ struct ForecastAlt
 // scratch thread from the same frozen inputs, seed and determinisation as the singletons). That set alternative then
 // competes, as one more candidate, with the creature singletons of the burn case under the least-burn rule. A line
 // that removes one nonland noncreature and no land reads its singleton exactly as before (the same function). The
-// work is a CPU price only: it is not charged to the search's unit budget (like the singletons), so no line becomes
-// unfindable at any budget. `make` is empty when the forecast was built without it (a unit fixture, the lever off).
+// work is PRICED (MakeForecast: its units are charged to the reading decision's budget; an unlimited decision pays
+// nothing), never a gate, so no line becomes unfindable at any budget. `make` is empty when the forecast was built
+// without it (a unit fixture, the lever off).
+// TURN-LAZY (Terastodon duel agent #6, 2026-12-22): a set is first played for ONE turn, and for its full `turns` only
+// when a reader needs a later turn or its total burn (the least-burn rule against a competing creature singleton).
+// Measured on e133 (r5): 723 of 767 set reads (20.1M of 20.3M units) were Stompy's T5 decision's d1 floor -- every
+// root option scored once, past an exhausted budget (dec_used up to 3.4M vs a 90K limit) -- so the price could not
+// remove that CPU; a d1 line bounded at the best win turn reads only the opponent's next turn. The turns are the SAME
+// whichever way they are played: `make(gone, n, ended)` plays turns 1..n from the frozen start with the same seed, and
+// nothing in a forecast game reads how many turns will follow, so the one-turn play is the full play's first turn
+// (a full read replays from the start rather than resuming, so no per-game cache state crosses the boundary). A
+// pure laziness: every read returns what the eager forecast held; only the CPU (and the units it is priced at) falls.
+// `ended`: the game stopped by itself within the turns played (a side lost, abandoned), so they are the whole forecast.
 struct ForecastAltSets
 {
     std::vector<int> nums;
     std::vector<bool> land;   // per `nums`: a land
-    std::function<std::vector<ForecastTurn>(const std::vector<int>& gone)> make;
-    const std::vector<ForecastTurn>& Get(const std::vector<int>& gone) const
-    {
-        std::lock_guard<std::mutex> lk(mu);
-        auto it = done.find(gone);
-        if (it == done.end()) { it = done.emplace(gone, make(gone)).first; }
-        return it->second;   // std::map: references stay valid across later inserts
-    }
+    int turns = 1;            // the full forecast's length (the main forecast's requested turns)
+    std::function<std::vector<ForecastTurn>(const std::vector<int>& gone, int n, bool& ended)> make;
+    // The forecast without `gone`, holding at least its first `need` turns (all of them when need >= turns, or when
+    // it ended sooner). The returned vector is never modified afterwards. MTG_DUEL_SET_LAZY_VERIFY=1 (diagnostic):
+    // each one-turn play is also played in full and its first turn compared ("[duel-set-verify] MISMATCH" on stderr).
+    const std::vector<ForecastTurn>& Get(const std::vector<int>& gone, int need) const;
     std::size_t Computed() const { std::lock_guard<std::mutex> lk(mu); return done.size(); }
+    struct Entry
+    {
+        std::vector<ForecastTurn> one, full;
+        bool one_done = false, full_done = false;
+    };
     mutable std::mutex mu;
-    mutable std::map<std::vector<int>, std::vector<ForecastTurn>> done;
+    mutable std::map<std::vector<int>, Entry> done;
 };
 struct Forecast
 {
