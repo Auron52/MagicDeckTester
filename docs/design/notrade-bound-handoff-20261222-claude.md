@@ -1,25 +1,30 @@
 # Handoff: make `MTG_PAY_REFINE_NOTRADE_BOUND` safe to ship (START HERE, 2026-12-22)
 
-**Codex continuation (04:29 UTC):** the original 5,120-pair held-out A/B has no
-slower win turns and saves 3.4% thread wall time. Per USER steering, spare life
-alone does not settle the goldfish tradeoff; assess consequences and repairs.
-Executed Aether Hub + Wild Growth test: lost energy prevents a later `{U}`.
-The life/energy-cost guard repairs that example. A second executed case survives
-that guard: Forest + Astrolabe pays `{1}`; ON keeps the zero-net converter tapped,
-while OFF releases it and pays a subsequent `{U}` from another Forest that phase.
-With Wild Growth on the Forest, both payments leave one green floating and meet
-the automatic refinement trigger. Three-arm proof: 58 assertions pass; DIAG finds the skipped improvement.
-Implemented privately in eabb428d4: retain refinement for any source class with
-`max_net <= 0` too. Combined repair passes all986 global-ON unit cases
-(3,404,841 assertions); converter OFF/ON/DIAG now all retain the later blue play.
-The actual Selesnya replay also exactly matches original OFF in both arms: T5,
-26 life,1,347 units. Quick128-game DIAG found0 better/67,633 eligible, retaining
-41.34% of original eligible calls; runtime savings remain unmeasured. This small
-census missed the constructed converter case; it is not exactness evidence.
-Finish protected intermediate PGO before changing PRIMARY source, then integrate
-and measure the combined repair. No full A/B of the known-broken intermediate
-condition is needed. Experimental default stays OFF during investigation; the
-USER has made no final default ruling. Preserve the original frozen run.
+**Codex continuation (05:36 UTC):** the original5,120-pair held-out A/B
+had no slower win turns and saved3.4% thread wall time. Executed counterexamples
+show spent energy can prevent a later blue payment, and a zero-net converter
+can remain needlessly tapped. Both have practical guards: retain refinement
+when energy was spent or any source class has max_net<=0. A conservative life
+guard was included in the first repaired measurement. All986 global-boundON
+unit cases pass; constructed converter OFF/ON/DIAG all retain later blue.
+
+The final guarded PGO study is COMPLETE:5,120 physical pairs, all identical
+outcomes/turns and per-game play digests; zero diagnosed better payments.
+Balanced thread wall and CPU ratios are both0.995 (about0.5% saved). Work rose
+0.009%. The4,262,773 aggregate eligible counter includes ON skip calls, and
+must not be described as that many full DIAG checks. Frozen evidence is under
+build/scratch/notrade-resource-guard-20261222 and the results document below.
+
+USER says life preservation is not a goldfish objective. Root is isolating its
+cost before a default recommendation: independent default-ON life guard lever
+9e53dc447; energy/converter guards stay in both ON arms. New DIAG distinguishes
+life-only improvements using full outcome-board equality after normalizing
+only life, and separately counts full diagnostic checks. Root private focused
+build is active; PRIMARY combined Cantrips/life-policy PGO build is active.
+Next three-arm study has5,120 physical seeds shared by OFF/strict/relaxed-life,
+plus two-policy DIAG. No final default ruling yet; experimental bound remains
+OFF while investigation proceeds. Cantrips Stage2/3 integrated and focused
+verified; root owns its remaining full analysis. Original frozen run preserved.
 
 Results: [`notrade-bound-results-20261222-codex.md`](notrade-bound-results-20261222-codex.md).
 Exact ownership, commands, processes and next stage:

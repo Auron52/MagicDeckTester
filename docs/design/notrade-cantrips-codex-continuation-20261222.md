@@ -65,10 +65,12 @@ flags have spaces). Log OUT2/life-policy-build.log. Source frozen private.
 After build: focused payment units, then full regression units global boundON,
 default lifeGuardON. New test covers relaxed life and memo switching explicitly.
 
-Next heavy: combined named-deck PGO ./build.sh pgo with the8affected decks plus
+Current heavy ACTIVE PID1312120/session68113/verified completion waiter646:
+combined named-deck PGO ./build.sh pgo with the8affected decks plus
 Cantrips (9 total), PGO_THREADS=32/PGO_COMPILE_JOBS=2/MTG_RSS_CAP_GB=17 under
 build/heavy.lock. PRIVATE2job build may coexist; available18GiB at05:34.
-Freeze PRIMARYsrc/runtime inputs through fresh3arm study. After PGO preserve
+Log build/scratch/notrade-life-study-20261222/combined-pgo-build.log; PID file
+combined-pgo-build.pid in that directory. Freeze PRIMARYsrc/runtime inputs through fresh3arm study. After PGO preserve
 receipt; prepare helper --out build/scratch/notrade-life-study-20261222
 --seed-shift400000 --life-study (actual flags have spaces), stage/run/report
 1024jobs18944games:5120physicalseeds3arms plus3584DIAGgames. Classify every
