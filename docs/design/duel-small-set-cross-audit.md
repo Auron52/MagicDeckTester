@@ -75,3 +75,10 @@ deferred own state can still describe its previous own turn. Test the ordinary o
 case, a land entering under Burn's control during the active turn for three damage,
 and one target leaving before resolution (the other legal target still takes damage).
 The paired damage must also feed Incinerator's damage history once per actual player hit.
+
+`CEN__Cyclone__MBurn__00` exercises Price of Progress on Burn's own turn. At the cast,
+Cyclone has Steam Vents, Xander's Lounge, and an Island; Burn has two basic Mountains.
+Cyclone's life moves from 7 to 3 before the next action, while Burn stays at 18. That is
+four damage for the two Cyclone nonbasics and zero for Burn's lands. It confirms the
+own-turn count in this trace, but does not exercise the newly added off-turn response
+option or a Price hit to both players.
