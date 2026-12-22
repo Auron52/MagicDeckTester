@@ -55,7 +55,11 @@ Cyclone-Burn: never run.** So every deck is at most stage 2 and only against EE.
 1. **Integrate** every ready branch onto one tip (`wip/duel-int`), unify the side-B lever key to `duel.b_flags`, build,
    units, smoke, then land via the push queue.
 2. **Census all 10 pairings, both seats**, on the integrated tip: N deals each, traced; collect aborts, `unsupported:`
-   lines, slow games (`SLOW-GAME`), CPU per pairing.
+   lines, slow games (`SLOW-GAME`), CPU per pairing. Check the run with
+   `python3 scripts/verify_duel_small_set_census.py <manifest.json> <run-dir>`; this gate requires every named job,
+   20 ordered pairs, balanced play/draw, parity, no isolated abort, and no `unsupported:` trace or log lines. A passing
+   census is one input to stage 3; the inference audit, agent-play sweep, performance review and user-owned levers
+   still need their own evidence.
 3. **Audit the 6 new pairings** the way review set 1 audited EE's four (a fixed-pick trace read per pairing) ->
    work packages for 1v1 gaps (stage 1->2 work for those pairings).
 4. **Heuristics up front** (below): measure, then USER decides each default.

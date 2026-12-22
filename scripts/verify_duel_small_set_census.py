@@ -1,0 +1,122 @@
+#!/usr/bin/env python3
+"""Check the five-deck duel census gate; this alone does not establish stage 3."""
+
+import argparse
+import collections
+import json
+import re
+import subprocess
+from pathlib import Path
+
+
+DECKS = {"EE", "Stompy", "Merfolk", "Cyclone", "MBurn"}
+JOB = re.compile(r"^(CEN|CNR)__([^_]+)__([^_]+)__(\d+)$")
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("manifest", type=Path)
+    parser.add_argument("run_dir", type=Path)
+    args = parser.parse_args()
+    errors: list[str] = []
+    jobs = json.loads(args.manifest.read_text())["jobs"]
+    expected = [job["name"] for job in jobs]
+    if any(job.get("games") != 1 for job in jobs):
+        errors.append("this census gate requires one game per named job")
+    if len(expected) != len(set(expected)):
+        errors.append("duplicate job names in manifest")
+    seats: collections.Counter[tuple[str, str]] = collections.Counter()
+    cnr: collections.Counter[tuple[str, str]] = collections.Counter()
+    for name in expected:
+        match = JOB.fullmatch(name)
+        if not match:
+            errors.append(f"unexpected job name: {name}")
+            continue
+        arm, a, b, _ = match.groups()
+        if a not in DECKS or b not in DECKS or a == b:
+            errors.append(f"invalid small-set pairing: {name}")
+        if arm == "CEN":
+            seats[a, b] += 1
+        else:
+            cnr[a, b] += 1
+            if "Cyclone" not in (a, b):
+                errors.append(f"CNR arm without Cyclone: {name}")
+    for a in DECKS:
+        for b in DECKS - {a}:
+            if seats[a, b] == 0:
+                errors.append(f"missing ordered pairing: {a} vs {b}")
+    if seats and len(set(seats.values())) != 1:
+        errors.append(f"unequal CEN deals per seat: {sorted(set(seats.values()))}")
+    if cnr and len(set(cnr.values())) != 1:
+        errors.append(f"unequal CNR deals per seat: {sorted(set(cnr.values()))}")
+
+    done = args.run_dir / "batch.DONE"
+    status = done.read_text().strip() if done.exists() else "missing"
+    if not re.search(r"\brc=0\b", status):
+        errors.append(f"batch.DONE is not successful: {status}")
+    if re.search(r"\bisolated=[1-9]\d*\b", status) or (args.run_dir / "isolated.txt").exists():
+        errors.append("one or more duel jobs were isolated after an abort")
+
+    results: dict[str, list[dict[str, str]]] = collections.defaultdict(list)
+    stderr = args.run_dir / "batch.err"
+    if stderr.exists():
+        for line in stderr.open(errors="replace"):
+            if not line.startswith("[duel] "):
+                continue
+            fields = dict(re.findall(r"(\w+)=(\S+)", line))
+            if "job" in fields:
+                results[fields["job"]].append(fields)
+    missing = sorted(set(expected) - results.keys())
+    extra = sorted(results.keys() - set(expected))
+    duplicates = sorted(name for name, rows in results.items() if len(rows) != 1)
+    if missing:
+        errors.append(f"missing {len(missing)} results: {', '.join(missing[:8])}")
+    if extra:
+        errors.append(f"unexpected {len(extra)} results: {', '.join(extra[:8])}")
+    if duplicates:
+        errors.append(f"duplicate [duel] results: {', '.join(duplicates[:8])}")
+    on_play: collections.Counter[tuple[str, str]] = collections.Counter()
+    completed: collections.Counter[tuple[str, str]] = collections.Counter()
+    for name, rows in results.items():
+        if name not in expected or len(rows) != 1:
+            continue
+        row = rows[0]
+        if row.get("parity") != "ok" or row.get("winner") not in ("A", "B"):
+            errors.append(f"parity/winner failed: {name}: {row.get('parity')}/{row.get('winner')}")
+        if row.get("a_play") not in ("0", "1"):
+            errors.append(f"a_play missing or invalid: {name}")
+        elif name.startswith("CEN__"):
+            match = JOB.fullmatch(name)
+            if match:
+                pair = (match[2], match[3])
+                completed[pair] += 1
+                if row["a_play"] == "1":
+                    on_play[pair] += 1
+    for pair, count in seats.items():
+        if completed[pair] == count and abs(2 * on_play[pair] - count) > 1:
+            errors.append(f"play/draw imbalance for {pair}: {on_play[pair]}/{count} A on play")
+
+    paths = [str(args.run_dir / name) for name in ("logs", "trace") if (args.run_dir / name).exists()]
+    if paths:
+        search = subprocess.run(["rg", "-l", "unsupported:", *paths], capture_output=True, text=True)
+        if search.returncode not in (0, 1):
+            errors.append(f"unsupported scan failed: {search.stderr.strip()}")
+        elif search.stdout:
+            files = search.stdout.splitlines()
+            errors.append(f"unsupported: appears in {len(files)} files: {', '.join(files[:5])}")
+    slow = 0
+    if stderr.exists():
+        with stderr.open(errors="replace") as stream:
+            slow = sum("SLOW-GAME" in line for line in stream)
+    print(f"manifest={len(expected)} results={sum(map(len, results.values()))} "
+          f"ordered_pairs={len(seats)} status={status} slow_games={slow}")
+    for error in errors:
+        print(f"FAIL: {error}")
+    if errors:
+        return 1
+    print("PASS: census result gate; inference audit, agent-play, performance review and user levers remain")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
