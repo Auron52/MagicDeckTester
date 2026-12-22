@@ -98,3 +98,19 @@ Next action: fresh v2 build (same four targets/lane2/cap3/jobs2), then execute
 new5cases, full original flags0baseline, known-failure DEFAULT, CSV, human and
 unpruned, Triad4 and CLI8; preserve exact tree/bin receipts. Reviewer completed
 and released its report-only ownership; ROOT sole source/test/run owner.
+
+
+Owner checkpoint15:10UTC: corrected build wrapper141475/session1968,
+completion589/separate2h590 still active; source2a006367/test35e266 frozen.
+Reviewer followup59eae6498 closes the two scoped findings statically with no new
+defect. ROOT's verification wrapper145039/session12075 now waits for normal0
+build, then runs PRIMARY OUTC/convergence-scry/verify.py in lane1/cap3. Its
+completion623 and separate2h624 verified; logs/rc/PID verify-v2.*, receipt
+verification-v2.json. First5newcases must execute before any quality claim;
+full DEFAULT should still fail ONLY original Ring4assertions. All other listed
+surfaces must pass. Fresh 3-arm development census preparation script exists
+but has not run. Root25min ownership timer618 now writes OUTC/owner-lease.json;
+overall2h591 and SAME-TYPE backup33 active. The saved17:04UTC host continuation
+check has unverified local attachment, so root turn stays active and no
+host/container-failure guarantee is claimed. PRIMARY source remains frozen for
+three no-trade tail games. No profile/suite/default adoption.
