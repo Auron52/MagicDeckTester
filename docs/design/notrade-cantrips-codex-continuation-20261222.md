@@ -29,6 +29,34 @@ land drop is spent do all hand slots open for cantrips/Bolt. The rule must work
 for Brainstorm and smaller retained hands, keeping very few lands/extra threats.
 
 
+## Test-only followups installed; negative stage active — 2026-12-22 16:41 UTC
+
+Private test-onlycommit04d53d75ef44577b15c8609a0797eeb374fe6ef7 installs
+3reorderfollowups +1Brainstorm/Opt response-safety case (76total). Source STILL
+f733de28a1d8ed8225cc20b829b9ac9c267fc0bc; newtesttree
+d45fb38bab650abc6c2a760bc7a2364894c81b53. No source guard fixed yet.
+OUTR/followup-test-install.json preserves exact199-line fixture hashes.
+
+ROOT wrapper163875/session16486 builds fresh mtg-cantrips-test via official
+./build.sh release -- --target mtg-cantrips-test (lane2/cap3/jobs2), then runs
+OUTR/verify-pre-guard.py through lane1/cap3. Logs OUTR/build-pre-guard.log,
+pre-guard.wrapper.log, rc/pid siblings, verification-pre-guard.json. Immutable
+unit bin will be mtg-cantrips-test.pre-guard. Requires f733/d45clean source/test.
+Checks ordinary3followups +actual1response fixture, UNPRUNED3followups expected
+normal1 EXACT2Nivorder assertions only, UNPRUNEDresponse1, HUMAN4. Unexpected
+result stops and must be investigated; no negative is claimed before execution.
+Completion820 and separate recurring2h821 VERIFIED live (next18:41:15UTC,
+store pre-guard-status-active). Source/test now FROZEN for this stage.
+
+After completed expected negative, fix ONLY2legacy reorder host guards, commit
+source separately, capture followup-inputs.json and four-target build-followup.rc,
+then prepared verify-followup.py demands76fullcases/20surface cases and retains
+originalRing4negative. Its unrelated ManaOracle count remains72. Current PGO
+queue script still pinsf733 and MUST be updated to the next qualified source
+before use. No PGO/cost/discard/bound/final score/profile/admission launched.
+Source/test edits are ROOT-only. Backup41 next16:47:04; owner618 next16:45:25,
+overall591 next16:50. Overall objective ACTIVE; no closed-host promise.
+
 ## Four-arm reorder development measurement complete — 2026-12-22 16:39 UTC
 
 Census160218/session31063 normal0; completion777 settled, separate2h778 retired.
