@@ -381,7 +381,14 @@ TEST_CASE("Duel WP-C2: Aether Vial after a cast that targets the Vial (not after
     opal.type = StackEntry::EntryType::Spell;
     opal.source = Real("Opalescence", 51);
     opal.controller_index = 0;
-    CHECK(Labelled(MenuAt(X, own, Window::AfterCast, &opal), "Aether Vial") == nullptr);
+    // Opalescence does not threaten the Vial: no plain put. Since Q9 (d) (USER 2026-12-22) the only Vial options against
+    // a noncreature spell are the Hexcatcher put + sacrifice counter (test_duel_vial_q9.cpp).
+    for (const Option& o : MenuAt(X, own, Window::AfterCast, &opal))
+    {
+        if (o.label.rfind("Aether Vial", 0) != 0) { continue; }
+        CHECK(o.label.find("(sacrificing") != std::string::npos);
+        CHECK(o.tax == 1);
+    }
 }
 
 TEST_CASE("Duel WP-C2: Waterlogged Grove's draw at the end step -- {1} from another source, the Grove sacrificed")
