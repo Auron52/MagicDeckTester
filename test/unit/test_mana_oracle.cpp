@@ -1723,6 +1723,50 @@ TEST_CASE("pay refine: resource guard preserves energy for the next blue payment
     }
 }
 
+TEST_CASE("pay refine: zero-net conversion must stay untapped for the next colored payment")
+{
+    EnsureOracleCards();
+    struct RestoreArm
+    {
+        heurarm::Arm saved = heurarm::t_arm;
+        ~RestoreArm() { heurarm::t_arm = saved; manaoracle::ClearRefineMemoPerGame(); }
+    } restore;
+    for (int bound : { 0, 1, 2 })
+    {
+        INFO("life/energy-guarded no-trade mode (OFF/ON/DIAG) = ", bound);
+        heurarm::t_arm[heurarm::PAY_REFINE_NOTRADE_BOUND] = static_cast<std::int8_t>(bound == 1);
+        heurarm::t_arm[heurarm::PAY_REFINE_NOTRADE_BOUND_DIAG] = static_cast<std::int8_t>(bound == 2);
+        GameState pre = Board({ "Forest", "Arcum's Astrolabe", "Forest" });
+        pre.deck_has_mana_untapper = true;
+        const ManaCost first_bill = Cost(1);
+        GameState paid = pre;
+        TurnSolver::PreTap tap;
+        tap.name = "Forest"; tap.num = 1; tap.color = static_cast<int>(Color::Green);
+        REQUIRE(ApplyEnginePreTap(paid, tap).empty());
+        tap.name = "Arcum's Astrolabe"; tap.num = 2; tap.color = static_cast<int>(Color::Blue);
+        REQUIRE(ApplyEnginePreTap(paid, tap).empty());
+        REQUIRE(PayCostFromFloat(paid, first_bill));
+        REQUIRE(paid.floating_mana.Total() == 0);
+        REQUIRE(paid.players[0].life == pre.players[0].life);
+        REQUIRE(paid.players[0].energy_counters == pre.players[0].energy_counters);
+        manaoracle::ClearRefineMemoPerGame();
+        manaoracle::PayOption option;
+        const bool refined = manaoracle::RefinePayment(pre, paid, first_bill, false, false, option);
+        REQUIRE(refined == (bound != 1));
+        if (refined)
+        {
+            CHECK(Taps(option) == std::vector<std::string>{ "Forest:G" });
+            paid = pre;
+            REQUIRE(manaoracle::PerformPayTaps(paid, option));
+            REQUIRE(PayCostFromFloat(paid, first_bill));
+        }
+        CHECK(paid.battlefield[1].tapped == (bound == 1));
+        // No turn boundary: the other Forest feeds an untapped Astrolabe to pay
+        // {U}. The conversion adds zero net mana, but preserving it matters.
+        CHECK(TapForCostDirect(paid, Cost(0, 0, 1), false) == (bound != 1));
+    }
+}
+
 TEST_CASE("pay refine: a legacy untapper payment can exceed the manual-face table's ceiling")
 {
     EnsureOracleCards();

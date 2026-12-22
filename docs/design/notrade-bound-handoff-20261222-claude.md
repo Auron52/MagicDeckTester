@@ -1,19 +1,19 @@
 # Handoff: make `MTG_PAY_REFINE_NOTRADE_BOUND` safe to ship (START HERE, 2026-12-22)
 
-**Codex continuation (03:41UTC):** the original condition skips life- and
-energy-saving payments. Its frozen5,120-pair held-out A/B has no slower turns
-and saves3.4% thread wall time. The USER regards spare life as irrelevant to the
-goldfish objective, raises1v1 and energy consequences, and asks us to assess
-sensible repairs before discarding those savings. A constructed two-payment
-Aether Hub + Wild Growth test proves that the lost energy can prevent a later
-`{U}` payment through the actual shared payer. A guard now retains full refinement
-when the original payment spent life or energy. Guarded-ON resource tests pass;
-all985 regression unit cases pass. Quick128-game development census:67,633
-retained eligible calls, zero improvements found;95,950 calls vetoed. Full
-PGO+LTO guarded census/A-B is ACTIVE with new held-out seeds. This repairs the
-known resource examples, not yet the independent source-ceiling proof obligation.
-Experimental default remains OFF while assessment continues; no rejection or
-new default ruling is inferred. The original frozen run is preserved.
+**Codex continuation (03:57 UTC):** the original 5,120-pair held-out A/B has no
+slower win turns and saves 3.4% thread wall time. Per USER steering, spare life
+alone does not settle the goldfish tradeoff; assess consequences and repairs.
+Executed Aether Hub + Wild Growth test: lost energy prevents a later `{U}`.
+The life/energy-cost guard repairs that example. A second executed case survives
+that guard: Forest + Astrolabe pays `{1}`; ON keeps the zero-net converter tapped,
+while OFF releases it and pays a subsequent `{U}` from another Forest that phase.
+Three-arm proof: 43 assertions pass; DIAG finds the skipped improvement.
+Planned repair: retain refinement for any source class with `max_net <= 0` too.
+Finish the protected intermediate PGO build before editing source, then validate
+and measure the combined repair. The 128-game census missed this constructed
+case; it is not exactness evidence. No full A/B of the known-broken intermediate
+condition is needed. Experimental default stays OFF during investigation; the
+USER has made no final default ruling. Preserve the original frozen run.
 
 Results: [`notrade-bound-results-20261222-codex.md`](notrade-bound-results-20261222-codex.md).
 Exact ownership, commands, processes and next stage:

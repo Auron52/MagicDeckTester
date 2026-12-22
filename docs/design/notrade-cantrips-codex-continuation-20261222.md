@@ -1,16 +1,16 @@
 # No-trade handoff and Cantrips continuation
 
-Updated 2026-12-22 03:41 UTC. Active owner: Codex `/root`.
+Updated 2026-12-22 03:57 UTC. Active owner: Codex `/root`.
 Objective: pull; complete `notrade-bound-handoff-20261222-claude.md`; then
-analyze Cantrips through full convergence. The no-trade proof and measurements
-are complete; Cantrips is in implementation. Continue the work, not just a summary.
+analyze Cantrips through full convergence. The original no-trade measurement is complete; repair assessment and Cantrips
+implementation remain active. Continue the work, not just a summary.
 Concrete root goal: `01a29b50-a2ee-7de3-a124-459cf5650049` (ACTIVE).
 
 ## Ownership and continuity
 
 - Root owns primary no-trade validation, these task docs, and later Cantrips stages.
-- Verified root 25-minute status timer: exec313, armed at ~03:17 UTC. Old exec134
-  was replaced. Separate two-hour status timer exec321 is verified live, armed ~03:20 UTC; old exec23 was replaced.
+- Verified root25-minute status timer: exec395, armed03:47UTC after ownership/
+  progress check (PGO11/37,15GiB available). Old exec313 timer terminated. Separate two-hour status timer exec321 is verified live, armed ~03:20 UTC; old exec23 was replaced.
 - Same-type standby `/root/continuity_backup` has verified tools and ACK; its
   30-minute timer10 is live. Monitor only while root is active. Standby goal:
   `01a29b5d-1098-7881-a47b-415593a98d62`.
@@ -38,7 +38,7 @@ K17 worktree. Early reference scan found250 trees all remotely protected; final
 
 ## Pull and git state
 
-Primary branch: `wip/notrade-cantrips-20261222`; last pushed commit8853bc722.
+Primary branch: `wip/notrade-cantrips-20261222`; last pushed commit b19de0eea.
 Initial `git pull --rebase` fetched shared `origin/phase-1-2-deck-analyzer`
 da5dd90a0, then hit an old doc conflict. Quit rebase, restore only that conflicted
 doc from fetched HEAD, and start this WIP. Original branch
@@ -77,19 +77,28 @@ session14018, verified completion waiter exec377. Two compile jobs for RAM safet
 beside integrator's two-slot build; training32workers. Command:
 `ulimit -s65536; flock build/heavy.lock env MTG_RSS_CAP_GB=17 MTG_BUILD_JOBS=2
 PGO_COMPILE_JOBS=2 PGO_THREADS=32 ./build.sh pgo > OUT2/pgo-build.log 2>&1`.
-Root timers313/321 and backup timer10 remain active. No primary source edits or
-Cantrips cherry-pick until this PGO and guarded pooled A/B finish.
+Root timers395/321 and backup timer10 remain active. No primary source edits or
+Cantrips cherry-pick until this protected PGO build finishes.
 
-NEXT on completion: stage672-job OUT2/manifest.json with vol_stage.VOLUME set to
-PRIMARY/build/runs (default script names other checkout), name
-`notrade-resource-guard-20261222-codex`, current PGO binary; envRSS17,
-MTG_DUMP_WINS1,MTG_ESC_SKIP_LOG1,MTG_PAY_REFINE_STATS1; --extra '--threads32'
-(as separate actual words). Launch run.sh foreground under heavy.lock with
-PID/session/completion waiter; preserve existing original run. Link OUT2
-batch.stdout->stage/batch.out,batch.stderr->stage/batch.err,STAGED.json->receipt.
-Prepared helper supports --out and --seed-shift200000; independent held-out
-seeds96600001std/96610001HG. Report with same --out, plus balanced ab_wall.py.
-Inspect every changed outcome/line and diagnose residual eligible-found calls.
+NEW executed residual failure: zero-net converter Astrolabe stays tapped ON
+but is released OFF, enabling a second `{U}` payment that phase. No life/energy
+spent. OFF/ON/DIAG proof PASS 1 case / 43 assertions, DIAG eligible=2/found=1.
+Logs OUT2/zero-net-diag-test.log; intermediate unit executable preserved at
+OUT2/mtg-regression-test.life-energy-guard, SHA256 in results. New proof is
+root-owned test/unit/test_mana_oracle.cpp. Protected PGO is in training at 03:57.
+
+NEXT on build completion: add prerequisite all source classes max_net>0; retain
+full refinement otherwise. Update proof test to require recovery in all arms;
+focused ON and full regression units. Do not spend full A/B on known-broken
+intermediate guard. Regenerate OUT2 manifest/pins at final frozen source (possibly
+after tested Cantrips integration to avoid another PGO cycle). Then stage 672 jobs
+using vol_stage.VOLUME=PRIMARY/build/runs, --name notrade-resource-guard-20261222-codex,
+--bin build/PGO/mtg, env RSS17/DUMP_WINS1/ESC_SKIP_LOG1/PAY_REFINE_STATS1,
+--extra '--threads 32'. Foreground heavy.lock + captured PID/session/waiter.
+Link OUT2/batch.stdout and batch.stderr to batch.out/batch.err and STAGED.json to
+receipt; strict report --out OUT2 and balanced ab_wall.py. Independent held-out
+seeds 96600001/96610001 via helper prepare --seed-shift 200000. Inspect changed
+outcomes/lines and residual DIAG found calls. Original staged run stays untouched.
 
 Cantrips build3 linked successfully, focused14/16cases passed; split W/B mana
 allocation real failure is being replaced by concrete internal payer enumeration;
@@ -174,7 +183,8 @@ No engine/build/replay process remains under root's heavy lock.
 WindowsCI50946796382 SUCCESS, including full Release build, unit suite, viewer
 line-build and reference safety (1h44m58s; sourcec07db5d1a, original frozenengine).
 Watch session28769/waiter98 completed; OUT/ci-watch.log. This is not current
-guard/Cantrips Windows evidence. Check newer WIP CI separately after pushes.
+guard/Cantrips Windows evidence. Current guard source8853bc722 WindowsCI50965119967 is running; watcher launched
+03:48UTC to OUT2/ci-watch.log (session/waiter recorded next update).
 Detailed conditional face-family proof audit: notrade-bound-face-audit-20261222-codex.md.
 
 ## Cantrips: ACTIVE Stage2/3, next actions

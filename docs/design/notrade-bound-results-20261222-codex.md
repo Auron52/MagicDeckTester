@@ -1,8 +1,9 @@
 # No-trade payment bound: validation results, 2026-12-22
 
 The original condition is **not exact**. Its held-out sample saves3.4% thread
-wall time with unchanged win turns. A resource-cost guard now repairs the two
-known counterexamples; its separate validation and savings measurement is ACTIVE.
+wall time with unchanged win turns. A resource-cost guard repairs the life/energy examples, but a second executed
+consequence exposes a missing zero-net-source condition. Repair and separate
+savings validation remain ACTIVE.
 The experimental default remains OFF while that assessment is completed.
 
 ## Proof and executable counterexamples
@@ -63,11 +64,33 @@ Full diagnostic refinement found **zero** improvements among the67,633 retained
 calls. This measures call eligibility, not runtime retention or exactness. Pins,
 manifest, report and outputs: `build/scratch/notrade-resource-guard-20261222/quick.*`.
 
-The guarded engine is frozen at commit8853bc722, src
-`014c3e52826911ec57e9702236d524034e858e15`. Whole-suite PGO+LTO build ACTIVE,
-followed by a separate672-job pooled census/A-B:1,792 diagnostic games plus5,120
-paired games, independent held-out seeds96600001/96610001. Original run stays
-untouched. Exact command/process and continuation are in the root checkpoint.
+## Constructed same-phase converter consequence (03:57 UTC)
+
+Board: Forest #1, Arcum's Astrolabe #2, Forest #3, no life or energy spent.
+A legal `{1}` payment taps #1 for green, feeds Astrolabe's `{1}` activation,
+then spends its blue output. Astrolabe adds zero net mana. OFF refines this to
+Forest #1 alone, leaving Astrolabe untapped. The life/energy-guarded ON condition
+skips at ceiling equality and leaves Astrolabe tapped. A second actual
+`TapForCostDirect(..., {U}, false)` payment that same phase succeeds only OFF:
+Forest #3 feeds the released Astrolabe. This is a constructed legal payment
+sequence, not a measured searched-game win-turn regression.
+
+Three modes OFF/ON/DIAG pass **1 case / 43 assertions** against intermediate
+source `014c3e52826911ec57e9702236d524034e858e15`; DIAG reports eligible=2,
+found=1, resource-veto=0. Evidence: `zero-net-diag-test.log` under
+`build/scratch/notrade-resource-guard-20261222`. Preserved executable
+`mtg-regression-test.life-energy-guard`, SHA256
+`bb61c59576c65a6112f7233a28b19504d77cdb1be01a62b5bc69d1f2ec0b2d4f`;
+test case `pay refine: zero-net conversion must stay untapped for the next colored payment`.
+
+The equality proof needs every source to contribute strictly positive net mana.
+Planned narrow repair: retain full refinement if any source class has
+`max_net <= 0`. The protected whole-suite PGO build of commit 8853bc722 finishes
+before changing source. Its known-broken intermediate condition does not need a
+full held-out A/B. Regenerate source/input pins after the positivity repair and
+then run the separate 672-job census/A/B: 1,792 diagnostic games plus 5,120 pairs,
+independent held-out seeds 96600001/96610001. Preserve the original measurement.
+Exact commands/processes and continuation are in the root checkpoint.
 
 ## Frozen pooled measurement
 

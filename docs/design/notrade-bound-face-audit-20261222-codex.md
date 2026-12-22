@@ -58,9 +58,17 @@ must be included in any complete proof; matching those expressions informally
 as simply "mana made" is insufficient.
 
 No source audit here proves the guarded condition exact over all admitted
-combinations. Conversely, no residual guarded counterexample has been executed.
-The quick128-game DIAG found zero better payments among67,633 retained eligible
-calls. The independent full guarded census/A-B is the next empirical check. A
-restricted proven-family eligibility rule remains a possible repair if a real
-context-dependent failure is found; do not assert its cost retention before
-measurement.
+combinations. The life/energy-only guard has a demonstrated residual failure: Forest #1,
+Arcum's Astrolabe #2, Forest #3 pay `{1}` by tapping #1 then #2. Astrolabe's
+net contribution is zero. OFF releases #2; ON skips, leaving it tapped. Only OFF
+can then feed Astrolabe with Forest #3 to pay `{U}` that same phase. The three-arm
+OFF/ON/DIAG test passes 43 assertions and DIAG reports one better eligible payment.
+This directly violates the strictly-positive-contribution premise above, with
+identical life and energy. Planned repair: retain refinement if any source class
+has `max_net <= 0`. The protected PGO build finishes before editing its source.
+
+The quick 128-game DIAG found zero better payments among 67,633 retained eligible
+calls, but missed this constructed case. A final independent census/A-B must use
+the positivity repair as well; its savings are not yet measured. A restricted
+proven-family eligibility rule remains available for any further demonstrated
+context-dependent failure.
