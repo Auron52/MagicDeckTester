@@ -38,6 +38,10 @@ until the USER answers; nothing waits on these. Data sources are named per item.
   ahead."* -> the life-danger term (design doc section 4) is a MITIGATION, not the fix. The root problem (objective =
   turns-to-win inside a short horizon; opponent modelled as a fixed forecast of a few turns) is
   `docs/design/duel-horizon-and-win-probability.md`.
+  Follow-up, verbatim: *"So it seems to me like we need to take a two-pronged approach. 1. Have deep enough search to
+  find most ideal lines. Prune useless lines using heuristics to make this efficient enough. 2. Where the line is very
+  far ahead use helpful leaf evaluations and heuristics to mitigate any quality problems. 1 is still our main tool, but
+  sometimes (when games run very long and complicated) we don't have a choice but to rely on 2."* -> design section 0.
 
 ## E. Evaluating changes in 1v1 (proposal, answering Q1's concern)
 

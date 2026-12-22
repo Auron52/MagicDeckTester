@@ -4,6 +4,25 @@ USER rulings (verbatim) are in `duel-open-questions-2026-12-22.md`, "Answered", 
 is its win %, a mix of thwarting the opponent's plan and developing our own; if the search cannot see that going low on
 life is dangerous, it is not looking far enough ahead, and a heuristic term only mitigates that.
 
+## 0. USER direction: two prongs (2026-12-22, verbatim)
+
+*"So it seems to me like we need to take a two-pronged approach. 1. Have deep enough search to find most ideal lines.
+Prune useless lines using heuristics to make this efficient enough. 2. Where the line is very far ahead use helpful leaf
+evaluations and heuristics to mitigate any quality problems. 1 is still our main tool, but sometimes (when games run very
+long and complicated) we don't have a choice but to rely on 2."*
+
+What it means for this work:
+* **Prong 1 is primary: depth.** The duel search (our horizon AND the opponent's modelled turns) should reach far enough
+  to find most ideal lines, including the opponent's later burn, attacks and development. It is made affordable by
+  heuristic prunes of USELESS lines (sound folds default ON; lossy prunes are the USER's to adopt, as waves/prices, never
+  making a line unfindable at large budget). The horizon-miss census (section 3) sizes this: how deep is deep enough per
+  matchup, and which useless lines cost the most (the H-list in `duel-small-set-stages.md` is the first prune set).
+* **Prong 2 is the fallback: the leaf.** Where a line runs past what the search can reach (long, complicated games),
+  a win-probability leaf (two-sided playout or learned value, section 2) plus mitigating heuristics (the life-danger
+  term, `duel-colour-need-life-danger.md` section 4) price what is beyond the horizon.
+* The recommendation must therefore say, per matchup: the depth (and opponent-model depth) needed, the prunes that make
+  it affordable and their cost, and only then which leaf covers the rest.
+
 ## 1. What the duel search does today (duel-int, 2026-12-22)
 
 * **Per sample, a line scores its win turn** inside the horizon (no win = max_turns + 1). The NC-K aggregate over K = 8
