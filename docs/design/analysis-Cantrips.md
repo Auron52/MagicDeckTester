@@ -39,15 +39,30 @@ array overflow and must not be interpreted. Artifacts:
 build/scratch/cantrips-analysis-20261222/prep-census-7006.{stdout,stderr}.
 
 Stage5 performance agent /root/cantrips_perf_audit owns a separate private repair
-commit plus the independent lossless label-free enumeration refactor. It must
-finish its already-running private build before source mutation, then rebuild
-and rerun focused evidence on exact repaired source. PRIMARY protected PGO and
+commit plus the independent lossless label-free enumeration refactor. Private
+repair19b41c4bc, constructed-life fixture490639d26 and labels5c2d13749 now PASS:
+counter+life2cases/247assertions; exact label/menu2cases/93,074assertions;
+final focused39cases/94,892assertions. Safe source04c98c8eaa66ae59b84557e5c693c63862bf7ccb,
+test blob00d31212897904bfb79de32b6bf247422bea96bb. Preserved binaries and source
+receipts are OUTC/perf-audit/repaired-only/ and repaired-labels/. Root independently
+verified ordered exported patches produce exactly these source/test hashes in
+a temporary index, leaving PRIMARY unchanged. Final private reference scan and
+tracked delivery are pending; no private build remains.
+
+One paired Release development replay7006/gi5/d5b20/maxT8/noJSON PASS: bothT5,
+319,083units and identical stdout/win/all7cache summaries; baseline9.38s elapsed/
+9.25s user versus label8.74s/8.63s. This is one pair under shared host load,
+not a general speedup or cost-admission result. Logs/receipts/verification and
+root integration preview are in build/scratch/cantrips-analysis-20261222/perf-audit/.
+
+PRIMARY protected PGO and
 full-unit builds still run on pre-repair source, which is frozen. No PRIMARY
 source change until they finish or USER explicitly cancels. A nonblocking
 question asks whether to stop/restart PGO after the repair; absent a reply leave
 it running under CLAUDE.md's >10min cancellation rule. The no-trade study uses
 8 other decks without Cantrips' owned-stack stamp; verify scope before using the
-frozen engine for that independent measurement. Full Cantrips validation must
+frozen engine for that independent measurement (PASS static owned-stack scope
+receipt OUT3/owned-stack-scope.json). Full Cantrips validation must
 use the repair, not the current builds.
 
 ## Historical initial coverage and research

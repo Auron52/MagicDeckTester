@@ -1,6 +1,6 @@
 # No-trade handoff and Cantrips continuation
 
-Updated 2026-12-22 06:49 UTC. Active owner: Codex `/root`.
+Updated 2026-12-22 06:58 UTC. Active owner: Codex `/root`.
 Objective: pull; complete `notrade-bound-handoff-20261222-claude.md`; then
 analyze Cantrips through full convergence. The original no-trade measurement is complete; repair assessment and Cantrips
 implementation remain active. Continue the work, not just a summary.
@@ -43,10 +43,18 @@ no tests or games used that binary. Safe baseline build99883/waiter68 completed0
 at06:41: counter+life2cases/247assertions PASS, full focused37cases/1,818assertions
 PASS. Preserved OUTC/perf-audit/repaired-only/{mtg,mtg-cantrips-test,source-receipt.json};
 sourcec008b1b0a25fc622d722c2a2b202e2c7bb400096, CLI SHA41674e92d5441a327e7fd835712c615d27adca002d61563ee71cce69f2d52504.
-Separate label commit5c2d13749 now compiling: source04c98c8eaa66ae59b84557e5c693c63862bf7ccb,
-PID1343123/session97485/waiter97, timer81/two-hour41 live. Next full equivalence/
-focused tests, preserve combined binaries, same seed7006/gi5 pair without JSON.
-Root builds remain protected/frozen; fullunits382/481 at06:43.
+Separate label commit5c2d13749/source04c98c8eaa66ae59b84557e5c693c63862bf7ccb:
+build97485/waiter97 completed0, exact-menu2cases/93,074assertions and final
+focused39cases/94,892assertions PASS. Preserved combined binaries+source receipts
+in OUTC/perf-audit/repaired-labels/, CLI SHA0602907fcfc2ca94eb3385e079524e2aa19f80a4625e780a552e3da9d8e2f1fe.
+Paired replay28023/waiter121 completed0: bothT5/319,083units, stdout/wins/all7cache
+summaries identical; baseline9.38s elapsed/9.25user vs label8.74s/8.63user. One
+development pair only, not general speedup/admission. Agent final reference scan
+7377/waiter108 still active, tracked verdict/delivery pending; no build remains.
+Root integration preview PASS using temporary index; exported source/test-only
+patches in perf-audit/integration-patches.json produce exact tested source and
+test00d31212897904bfb79de32b6bf247422bea96bb. No PRIMARY index/source mutation.
+Root builds remain protected/frozen; fullunits471/481 at06:57, PGO22-game tail.
 A nonblocking USER question is pending whether to stop and
 restart PGO after repair; absent explicit cancellation leave it running. The
 full unit build remains active, and will require repaired-source rebuild/rerun.
