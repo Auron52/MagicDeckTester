@@ -86,3 +86,13 @@ Not in scope: Gemstone Mine entered-this-turn, 0-counter land timing. Do NOT acc
   `python3 logs/one-applier/d0_summary.py $S/rp/<tag>/wins test/gt_logs`.
 - Single game: `BIN=<bin> bash $S/replogb.sh <tag> <job> <gi> [ENV=..]`; `python3 $S/difflog.py <tagA> <tagB>` (run in `$S`).
 - Wait on markers with a run_in_background until-loop; the kill -0 waiter on the nohup wrapper PID did not work.
+
+## Update 00:50 UTC (after the handoff commit)
+- `build-s4ref2.log`: BUILDRC=0 (`$S/mtg-s4ref2` = 177dd78d2); scenarios + lever-ON smoke still running (`chain-s4ref2.done`).
+- Step 1(a) result: d0 screen with D0_BP=0 (`rp/s4ref2-B`) vs r8b-B: **56 of 78,100 d0 games differ**: dragonstorm 31,
+  edf 16 (e.g. gi 807 T4 -> T6, 927 T5 -> T6, 961 T4 -> T5), keepmana 9; dragonstorm mixed (gi 31 T7 -> T5, gi 846 T8 ->
+  loss). So either 4a's other routes (d0 post-combat tails with verdict cont/bp now on the applier: KeepMana is the
+  main-2 tail deck) or the 4b skip (the executor ran end-of-main work on an EMPTY main 2: EdfAutoGoOffAfterCasts, the
+  trailing activations / Grove drip, ReturnStagedFromHand) is not neutral at d0. Root-cause with `replogb.sh`
+  (BIN=mtg-r8b vs BIN=mtg-s4ref2, both MTG_ONE_APPLIER=1 MTG_ONE_APPLIER_D0_BP=0) on edf_smoke_d0_s1001 gi 807 and
+  keepmana; check the searched smoke (step 1(b)) the same way before rebasing the deletion.
