@@ -27,6 +27,33 @@ three total mana and a threat across board/hand; only when both are out and the
 land drop is spent do all hand slots open for cantrips/Bolt. The rule must work
 for Brainstorm and smaller retained hands, keeping very few lands/extra threats.
 
+## Repaired forward viewer sweep launch13:32UTC
+
+ROOT launched a second bounded1core viewer audit against frozen first-repair
+CLI95807327 from privateprioritytree (cardsa342/deckfc337/driver117c8 pins in
+OUTC/viewer-proposal-repaired.inputs.json). Freshseed96931001/40games/maxT12,
+profile'-', exact same full60card deck; no authored validation, no server.
+Wrapper105449/session71671, OUTC/viewer-proposal-repaired.{log,pid,rc}.
+Immediateobserver438 and separate2hstatus439 VERIFIED, due15:32:12UTC.
+This tests repaired proposal progress/card-choice surface, not new policy quality
+or the still-open validation leak. Do not stop original audit39064/observer116;
+both use smalllane1 each. Prototypebuild5 uses other2lane slots, no addedbigjob.
+Original audit is still targetedMMsearch seed~96930017/gi16; oldFI HARD_MISS
+remains recorded, not reclassifiedPASS. New sweep staticoraclecrosscheck clean.
+
+Prototype R-fixer/filter-feeder amendment63e53c351 is committed, source784260d20b4030d09daf824c44c993dee1121455,
+testa010b78e35bfa60d90cbb670435d0442ff395f1c; build5PID102568/session13097,
+completion136, dependentverification104212/session88737/observer140 active.
+Default check must retain exact one original Ring-combat failure/fourassertions,
+reject any extra failure; baseline/UI/CSV/CLI follow. Finalreceipt explicitly
+COMPLETE_WITH_ONE_OPEN_QUALITY_REGRESSION/all_checks_passed=false if unresolved.
+USER lethal-exception question is still pending. No override added.
+
+Triage first-repair source remains clean/relinquished at3f3fa8d88. Finalrefsafety
+scanner100029/session64900 has enumerated937originrefs and now checks worktree
+references; agentwaiter94 owns it and will send final/release slot after actualrc.
+Do not start duplicate allrefscanner. Spawn freshsame-type validationowner then.
+
 ## Material update13:29UTC — default policy loss OPEN, validation handoff
 
 ROOT original goal remains ACTIVE (9,493,189 cumulative usage/no budget). Audit
