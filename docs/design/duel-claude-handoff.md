@@ -1157,3 +1157,18 @@ colours at `DestroyUpToArtEnchTargetLegal`) and `BatchRunner.cpp` (duplicate `b_
 fixed on the rebased original `wip/duel-midburn`. The isolated Codex branch mirrors those base fixes in pushed
 64cbf2f76 so its own next CI can validate the new tests. That last commit is **not** part of the Codex-only pick
 range above. Windows run 51050343058 was pending at ~11:52 UTC; check its verdict before integration.
+
+## CODEX continuation checkpoint (2026-12-22 ~12:03 UTC)
+
+- The primary backup branch `backup/duel-overnight-20261217-0335` is pushed through a2d3fc781. This turn corrected
+  the current-set count to seven never-played pairings, added EE-Midrange Burn to the cross-audit, and qualified
+  Parallax Wave's Chandra target by Opalescence. The USER-owned dirty `test/ref_bench.json` and scratch text files
+  remain untouched. `python3 scripts/check_references_safe.py` exited 0 after scanning 70 checkout/worktree paths.
+- `wip/duel-midburn-codex` is pushed through 64cbf2f76. Its new Price of Progress response test and the earlier
+  planeswalker SBA fixes are UNBUILT locally. Windows run 51050343058 is in its build step. Original
+  `wip/duel-midburn` Windows run 51047298120 is also building, and local `midburn/chain1/DONE` is absent. The
+  Codex-only commits for the original branch remain `da0d50c28^..e5bad7f4f`; 64cbf2f76 just mirrors base fixes.
+- WP-L life A/B had 246/300 `[duel]` records; `life/QUEUE.DONE`, `int/smoke.DONE`, `int/census/batch.DONE`,
+  `terastodon/r6/mburn/DONE` and `midburn/chain1/DONE` were absent. Both big locks remained with life A/B.
+  No A/B default or stage verdict was adopted from partial data. Resume from DONE markers, then inspect both CI
+  runs before integrating Midrange Burn.
