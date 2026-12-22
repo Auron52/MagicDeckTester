@@ -101,6 +101,7 @@ def main() -> int:
         errors.append(f"duplicate [duel] results: {', '.join(duplicates[:8])}")
     on_play: collections.Counter[tuple[str, str]] = collections.Counter()
     completed: collections.Counter[tuple[str, str]] = collections.Counter()
+    missing_traces: list[str] = []
     for name, rows in results.items():
         if name not in expected or len(rows) != 1:
             continue
@@ -127,6 +128,28 @@ def main() -> int:
                 completed[pair] += 1
                 if row["a_play"] == "1":
                     on_play[pair] += 1
+        stem = f"{name}_gi{row.get('gi', '')}"
+        traces = {side: args.run_dir / "trace" / f"{stem}_{side}.json"
+                  for side in ("A", "B", "duel")}
+        absent = [side for side, path in traces.items() if not path.is_file()]
+        if absent:
+            missing_traces.append(f"{name} ({', '.join(absent)})")
+            continue
+        try:
+            replay = json.loads(traces["duel"].read_text())
+        except (OSError, json.JSONDecodeError) as exc:
+            errors.append(f"duel trace unreadable: {name}: {exc}")
+            continue
+        sides = replay.get("sides", {})
+        ra, rb = sides.get("A", {}), sides.get("B", {})
+        if (replay.get("job") != name or str(replay.get("gi")) != row.get("gi")
+                or replay.get("result", {}).get("winner") != row.get("winner")
+                or ra.get("seed") != a_seed or rb.get("seed") != b_seed
+                or ra.get("onPlay") != (row.get("a_play") == "1")
+                or rb.get("onPlay") != (row.get("a_play") == "0")):
+            errors.append(f"duel trace disagrees with manifest or batch result: {name}")
+    if missing_traces:
+        errors.append(f"missing {len(missing_traces)} completed-job traces: {', '.join(missing_traces[:8])}")
     for pair, count in seats.items():
         if completed[pair] == count and abs(2 * on_play[pair] - count) > 1:
             errors.append(f"play/draw imbalance for {pair}: {on_play[pair]}/{count} A on play")
