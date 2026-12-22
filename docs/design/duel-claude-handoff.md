@@ -2254,3 +2254,20 @@ failures were the same projected-Apex fight and stale WP10c Vial count that
 `b0d80c5e8` repairs on this combined branch. Thus those source failures do
 not indicate a new face-case gap, but the combined head still needs its
 own green gate.
+
+## CODEX Terastodon adaptive menu width (2026-12-22 ~22:18 UTC)
+
+USER clarified that eight is an experimental ceiling and that some boards
+should have a *very small* search menu. Committed and pushed clean
+**`wip/duel-tera-put` `0bfaa8650`**. The Terastodon menu now reserves its
+admissible own-only target counts, then budgets two slots per clearly valuable
+opposing target (up to three) and one for uncertain opposing targets, always
+bounded by the existing eight-choice ceiling. A focused test expects exactly
+one choice with only weak opposing lands and at most two with a couple of
+marginal lands. The existing lock-piece/crowded-board tests still require mixed
+and three-opponent alternatives; these tests have not run on this head yet.
+
+The prior `b0f5507b9` local gate was stopped while still queued, and Windows
+run **51177872138** was cancelled during compile. Exact-head Windows run
+**51184088540** is pending; new local Release/focused/full-unit gate is queued
+at `build/scratch/duel/tera_put_0bfa/gate.sh`. No result on the new head yet.
