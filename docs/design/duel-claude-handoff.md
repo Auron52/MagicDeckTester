@@ -1043,3 +1043,21 @@ were relaunched by the parent with the same commands (`build/scratch/duel/relaun
 1514008. The PIDs in the agents' own handoff files for these 7 are STALE; the table above has the new ones. All jobs
 started from this Claude session (everything above) may die if the Claude session process is CLOSED, so the USER leaves
 the Claude session idle (not closed) until these runs finish; Codex should start new work under its own process.
+
+## CODEX continuation checkpoint (2026-12-22 ~10:45 UTC)
+
+- Primary checkout remains at `feature/control-mode` 1942154e0. The USER-owned `test/ref_bench.json` and untracked
+  `o1.txt`, `r1.txt`, `r2.txt`, `r2.txt.err`, `r8_*.txt` were left untouched. `python3 scripts/check_references_safe.py`
+  passed.
+- `bash build/scratch/duel/status_check.sh` confirms WP-L A/B is the sole big process, with both locks held; int
+  smoke, census, WP-A and later A/Bs remain queued. The seven relaunched PIDs in `relaunch_1022.pids` were alive.
+  At 10:43, WP-L had reported 179/300 jobs. Its partial compare is not a default verdict.
+- The census manifest was checked: 280 unique jobs, all 10 pairings in both seat orders (200 baseline plus 80
+  Cyclone CNR jobs), including Midrange Burn.
+- Terastodon r6: build, 4815/4815 units, manifest parse, flagsoff, def, burn3, sets_lazy and sets_old passed.
+  Flagsoff reproduced both old digests; the three Burn sanity digests reproduced r5; the e133 default retained the
+  Terastodon-to-Wave-and-EE line. In the e133 set forecast, turn-lazy replay cut units from 23,695,112 to
+  10,176,812 and side-B CPU from 2,911,439 to 1,355,061 ms with both digests unchanged. `r6/verify` and the
+  Midrange Burn check were still running; do not write `r6/AB.GO` until all seven handoff criteria pass.
+- A two-hour Codex continuation was scheduled in this conversation for 12:43 UTC, with this checkout inherited.
+  On resumption, key on DONE markers and re-run `status_check.sh`; shell completion alone does not wake a session.
