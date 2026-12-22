@@ -41,6 +41,25 @@ Cyclone in hand still needs RR available for the turn it digs into one.
   deck, how much win probability one unit of uncastable demand costs (goldfish/duel games where a colour is withheld).
   Until that is measured, a per-deck constant the USER can set.
 
+## 2b. USER addendum (2026-12-22): castability first, then the future mana plan
+
+USER, verbatim: *"A good chunk of the time getting shocks is about castability and that is usually the top priority,
+but we do need to move toward a goal of casting future spells and sometimes this means getting 1-3 shocks that we don't
+need immediately."*
+
+What this changes in NEED:
+* **Priority order.** (1) Castability of what we want to cast now and next turn dominates; a shock that enables it is
+  taken whatever DANGER says, short of the life loss itself being lethal or near-lethal. (2) Only then the longer
+  plan.
+* **NEED is a plan over the remaining land drops, not a one-fetch decision.** Evaluate the sequence of lands we will
+  play/fetch over the next turns (fetches and basics left in the library are finite) and ask which assignment reaches
+  the colour set the deck's future spells need, by the turn they are likely needed. That plan can call for 1-3 shocks
+  that cover nothing immediate, and fetching them early is often right because later fetches may be gone, the basics
+  may run out, or the land drop is needed for something else.
+* **Deferring a shock that the plan will need anyway does not save the life**, it only moves the payment later. So
+  DANGER applies to the shocks the plan does NOT need (the "nice to have" colours), plus the TIMING difference (life
+  paid early against a fast opponent), not to every shock.
+
 ## 3. DANGER: a per-opponent life-danger table, measured
 
 The USER: *"a number that we set for how dangerous taking damage is vs a particular deck that we generate from playing

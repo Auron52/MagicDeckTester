@@ -23,6 +23,9 @@ until the USER answers; nothing waits on these. Data sources are named per item.
   life truly does not matter."* -> `MTG_DUEL_FETCH_DEFER` is NOT adopted as is. It is replaced by the need-vs-danger
   design in `docs/design/duel-colour-need-life-danger.md`, which also covers Q3 (the same life-danger number is the
   own-life term).
+  USER addendum, same day: *"A good chunk of the time getting shocks is about castability and that is usually the top
+  priority, but we do need to move toward a goal of casting future spells and sometimes this means getting 1-3 shocks
+  that we don't need immediately."* -> design section 2b.
 
 ## E. Evaluating changes in 1v1 (proposal, answering Q1's concern)
 
