@@ -326,57 +326,47 @@ std::optional<manaoracle::PayOption> ObserveA0Bill(const postapply::PayRec& paym
     return alternative;
 }
 
-// A bounded, read-only measure of same-window coloured mana after one payment.
-// Each coordinate is the largest pure-colour bill A can pay, capped at six; it
-// includes float and legal untapped sources. A question mark means the resource
-// model became unknown before establishing the next unit. This is a diagnostic
-// feature, not a payment objective or a promise about the resolved spell.
-static std::string ResidualColorSpectrum(const GameState& board)
+// Read-only same-window support for one pip of each color after a payment.
+// Each query includes float and legal untapped sources; '?' is an unknown A
+// verdict. This is a diagnostic, not a payment objective or a promise about
+// the resolved spell.
+static std::string ResidualOnePipSupport(const GameState& board)
 {
     static constexpr char letters[] = "WUBRGC";
     auto solver = MakeResourceSolver();
     std::string out;
     for (int color = 0; color < 6; ++color)
     {
-        int maximum = 0;
-        bool unknown = false;
-        for (int amount = 1; amount <= 6; ++amount)
+        ManaCost cost;
+        switch (color)
         {
-            ManaCost cost;
-            switch (color)
-            {
-                case 0: cost.white = amount; break;
-                case 1: cost.blue = amount; break;
-                case 2: cost.black = amount; break;
-                case 3: cost.red = amount; break;
-                case 4: cost.green = amount; break;
-                default: cost.colorless = amount; break;
-            }
-            LineQuery q;
-            q.board = &board;
-            q.controller = board.active_player_index;
-            q.phase = board.phase;
-            q.pre_combat = q.phase == Phase::PreCombatMain;
-            q.order = OrderPolicy::Fixed;
-            q.site = "l2-residual-spectrum";
-            Step step;
-            step.kind = StepKind::Cast;
-            step.action.kind = Action::Kind::CastFromHand;
-            step.action.is_noncreature = true;
-            step.pins.cost = cost;
-            q.steps.push_back(std::move(step));
-            SearchBudget budget(10000);
-            q.budget = &budget;
-            const Verdict verdict = SolveChecked(*solver, q);
-            if (verdict.kind == Verdict::Payable) { maximum = amount; continue; }
-            if (verdict.kind == Verdict::Unmodeled || verdict.kind == Verdict::Capped)
-            { unknown = true; }
-            break;
+            case 0: cost.white = 1; break;
+            case 1: cost.blue = 1; break;
+            case 2: cost.black = 1; break;
+            case 3: cost.red = 1; break;
+            case 4: cost.green = 1; break;
+            default: cost.colorless = 1; break;
         }
+        LineQuery q;
+        q.board = &board;
+        q.controller = board.active_player_index;
+        q.phase = board.phase;
+        q.pre_combat = q.phase == Phase::PreCombatMain;
+        q.order = OrderPolicy::Fixed;
+        q.site = "l2-one-pip-support";
+        Step step;
+        step.kind = StepKind::Cast;
+        step.action.kind = Action::Kind::CastFromHand;
+        step.action.is_noncreature = true;
+        step.pins.cost = cost;
+        q.steps.push_back(std::move(step));
+        SearchBudget budget(10000);
+        q.budget = &budget;
+        const Verdict verdict = SolveChecked(*solver, q);
         if (!out.empty()) { out += ','; }
         out += letters[color];
-        out += std::to_string(maximum);
-        if (unknown) { out += '?'; }
+        out += verdict.kind == Verdict::Payable ? '1'
+            : verdict.kind == Verdict::Unpayable ? '0' : '?';
     }
     return out;
 }
@@ -568,6 +558,7 @@ static std::optional<manaoracle::PayOption> ObservePricedBillImpl(const postappl
     std::string taps = "-", price_receipt = "-";
     std::string residual_native, residual_priced;
     int native_float_r = -1, priced_float_r = -1;
+    long long residual_us = -1;
     std::optional<manaoracle::PayOption> alternative;
     try
     {
@@ -650,13 +641,16 @@ static std::optional<manaoracle::PayOption> ObservePricedBillImpl(const postappl
                     if (!native_raw) { alternative = script[0]; }
                     if (!native_raw && !hard_line && !sequence_line)
                     {
+                        const auto residual_start = std::chrono::steady_clock::now();
                         try
                         {
-                            residual_native = ResidualColorSpectrum(payment.post);
-                            residual_priced = ResidualColorSpectrum(copy);
+                            residual_native = ResidualOnePipSupport(payment.post);
+                            residual_priced = ResidualOnePipSupport(copy);
                         }
                         catch (...)
                         { residual_native = "error"; residual_priced = "error"; }
+                        residual_us = std::chrono::duration_cast<std::chrono::microseconds>(
+                            std::chrono::steady_clock::now() - residual_start).count();
                         auto red_float = [](const GameState& g)
                         { return g.floating_mana.red + g.floating_bigspell_mana.red
                             + g.floating_creature_mana.red; };
@@ -708,11 +702,11 @@ static std::optional<manaoracle::PayOption> ObservePricedBillImpl(const postappl
     if (!residual_native.empty())
     {
         std::fprintf(Output(),
-            "[l2-residual-spectrum] job=%s gi=%d turn=%d phase=%llu bp=%d native=%s priced=%s native_float_r=%d priced_float_r=%d\n",
+            "[l2-one-pip-support] job=%s gi=%d turn=%d phase=%llu bp=%d native=%s priced=%s native_float_r=%d priced_float_r=%d us=%lld\n",
             job != nullptr ? job : "-", game_index, board.turn_number,
             static_cast<unsigned long long>(phase_id), breakpoint,
             residual_native.c_str(), residual_priced.c_str(),
-            native_float_r, priced_float_r);
+            native_float_r, priced_float_r, residual_us);
         std::fflush(Output());
     }
     return alternative;
