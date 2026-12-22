@@ -135,3 +135,17 @@ copies: at life3 only one Probe is net-free, at life5 two; otherwise require
 actual upfront U. Fixed-hand Probes consume that provisional life budget too.
 Current stage is build4; next is focused checks, incremental CLI, independent
 mechanical-first/policy export refresh+hash preview, commit/push+CI watch.
+
+13:00 bounded dependent validation runner ACTIVE session61385/waiter77; PID is
+`build/scratch/cantrips-bucket-prototype/verify.pid`, command
+`python3 /workspaces/MagicDeckTester/build/scratch/cantrips-bucket-prototype/verify_settled.py`.
+It waits on build4 rc0, rejects changed src/test, then runs new bucket cases, full
+focused default, full focused bothflags0, dedicated CSV0/1/0/1/0, human menu and
+unpruned menu checks; stops at first failure. Every command/env/rc/source/binary
+hash goes in verification-receipt.json. Only after all pass it builds mtg CLI
+via official build.sh in smalllane2/total4GiB/jobs2; no simulations.
+Separate recurring2hstatus timer76 replaces stale37 and refers to this handoff;
+ownership73 active. Build4 log confirms CLEAN30files and fresh32-node build.
+Next on runner exit: inspect logs/receipt; fix failures if any, otherwise export
+mechanical-first + policy-only source/test patches and exact temporary-index
+preview, preserve binaries, push private branch and watch CI. Do not adopt.
