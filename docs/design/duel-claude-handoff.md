@@ -1561,3 +1561,9 @@ Further read-only merge-tree previews from `wip/duel-int-stage3` show a clean
 `DuelProviders.cpp`, `OpponentProfile.h`, and `BatchRunner.cpp`. These are
 merge previews only. The expensive validation gates and USER-owned heuristic
 decisions still control which work lands.
+
+`python3 scripts/check_references_safe.py` passed after the stage-3 WIP
+worktree was added: all 79 registered checkouts are protected. The Deluge2
+branch's Windows CI is green, but its own handoff still lists the searched
+Altisaur put choice and combat/burn enrage paths as unfinished, so it has not
+been merged into the stage-3 WIP tree.
