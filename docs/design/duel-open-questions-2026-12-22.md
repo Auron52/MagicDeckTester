@@ -208,6 +208,26 @@ until the USER answers; nothing waits on these. Data sources are named per item.
   "get surprised"), so without it the engine has no reason to wait. Goldfish play does not move (no opponent to
   surprise, and no information gained between main 1 and main 2). (4) This settles main 1 vs main 2 for Merfolk's
   hard casts; the order WITHIN a phase (M2, M3) is still the open part of Q9.
+  Follow-up, USER 2026-12-22, verbatim: *"I don't think we need to do greedy to prune this. We can prune the earlier
+  timings after verifying that they are worse. This is not actually a greedy decision, just a provider heuristic that
+  we can test. That said, it is a really important rule and I'm sure we won't be able to test it in every case. I
+  believe we can verify that it holds, though, and logically it does as well. But where this can go south is if we miss
+  a benefit for the opponent or a detriment for us from waiting or on the other end overcorrect for a perceived
+  benefit/detriment and cast too early."* -> **(3) is REPLACED: the rule is a PRUNE, not a tie-break.** A provider
+  heuristic removes the earlier timings of an action when a premise check says waiting loses nothing; the search still
+  branches over everything that remains ("hold" / "do nothing more" is never pruned). It is built as a lever, verified,
+  then turned ON (the USER agrees with the rule; the data has to show it holds). **The premise check is the crux**: it
+  is a per-card, side-agnostic list of what acting EARLY gains or what WAITING costs (e.g. the creature attacks or
+  blocks this turn, a lord pumps this turn's attackers, a cantrip's draw informs later choices this turn, mana that is
+  free now and not later, an opponent window that closes such as a discard or counter becoming live, a Vial counter
+  that will not match later). When any applies, the earlier timing stays. **Verification targets BOTH failure modes the
+  USER named:** (a) MISSED benefit/detriment -- the prune removed an earlier timing that was really better: DPE on
+  every pruned decision (large budget, both timings kept) plus a paired A/B; every non-clairvoyant loss is root-caused
+  (on a second seed set first, and on both sides) and fixed by adding the missed item to the premise list; (b)
+  OVERCORRECTION -- the premise list claims a benefit that is not real, so the prune keeps an early timing and the
+  engine casts too early: count the decisions where the premise kept an early timing and the engine took it, and
+  check a sample by DPE for whether the later timing was in fact as good. Both counts and the A/B come back to the
+  USER with numbers.
 
 ## E. Evaluating changes in 1v1 (proposal, answering Q1's concern)
 
