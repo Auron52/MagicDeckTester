@@ -327,3 +327,15 @@ USER ruling 18 Dec: split the rollouts (`MTG_AUG_SPLIT_PLAYOUT=1`); the candidat
     at a draw never plays the drawn land: cyclone gi2, kittyv3 gi4, worldfire gi10, snow gi13). Estimate 5-8 days.
     Next agent: fix that shape (one attempt), then D0_BP on if d0 averages beat the executor (standing "d0 barely counts,
     judge by averages"), then step 4 deletion validated byte-identical to the lever-ON binary.
+30. **Dec 22: hand-off to Codex planned (USER).** USER: "Let's plan to hand off to codex. In the meantime I will answer
+    your questions to include in the handoff. (not for immediate implementation)". Answers so far, verbatim:
+    - Q1 (land the native fixes: Elves same-plan haste `04ceda0c8`, then AA L1 lifegain, then Baldur's Gate): "Okay, I
+      guess those would be fine to land although only if they help our future implementation. It sounds like you are
+      saying that they would." My answer to the USER: they survive the one-applier refactor (TurnSolver is the shared
+      search/applier, so nothing is thrown away) and they remove A's main measured advantage, so the later payer
+      comparison (native vs A core) measures payment quality without the Elves/AA model-gap confound; they do NOT shorten
+      the one-applier work itself, and the haste prototype touches TurnSolver.cpp so it needs one rebase onto
+      `wip/one-applier-20261221`. Not for immediate implementation: goes into the Codex handoff.
+    - Q2-Q4 (flexibility ranking, 1v1 held-mana interface, Niv budget 40) and the executor payment-issue default: answers
+      pending. Step-4 agent (d0 bp drawn-land fix, then executor-twin deletion) still running; Codex handoff doc
+      `docs/design/handoff-one-applier-to-codex-2026-12-22.md` to be written after it reports.
