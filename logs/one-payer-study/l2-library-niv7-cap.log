@@ -1,0 +1,17 @@
+box_lane: 21:07 running on 1 slot(s), MTG_RSS_CAP_GB=6: build/Release/mtg --batch /workspaces/MagicDeckTester/build/scratch/one-payer-study/l2-library-niv7-cap.json --threads 1
+[heuristic-defaults] /workspaces/MagicDeckTester/.claude/worktrees/one-payer-study/src/ai/data/heuristic_defaults.env: MTG_STUFFY_ESCAPE_SCRY_LAST=1 MTG_CG_ORCHARD_HOLD_EVAL=1 MTG_HINATA_SOULFIRE_ORCHARD_PREP=1
+[flags] WARNING: MTG_LANE_SLOTS is set but is not a flag this binary reads -- a typo or a deleted flag? It will have NO effect (`mtg --list-flags` prints the known set).
+=== BATCH (streaming per-job results as each job finishes) ===
+[play] niv_l2root_s1569001 depth=5 budget=20ms source=default(depth)+cli(budget) provider=NivMizzetCombo
+[batch] workers=1 (hw_concurrency=32, affinity=32, requested=1)
+[batch] mem: total=48171MB budget=24085MB workers=32 -> tt_cap=2745173/table fsl_pool=6434MB fsl_cap=2000000 plan_cache=3200MB rss_cap=6.00G (MTG_MEM_BUDGET_MB / MTG_RSS_CAP_GB; each pool's own env var overrides)
+niv_l2root_s1569001: played=1 avg=4.0000 digest=2fe387fc61d789fd ms=1769 units=18446 cpu=1748
+[batch] heartbeat: 0/1 workers busy (0%)  rss=0.1G fsl=0M/0M(of 6434M) plan=0M/15M(of 3200M)  -> logs/batch/heartbeat.txt
+=== BATCH done (1 jobs, 1 games) ===
+[inwin-cache] win_hits=0 nowin_hits=0 win_stores=0 nowin_stores=17 widened=0 full_refusals=0
+[game-line-cache] win_hits=2 nowin_hits=20 stores=17 full_refusals=0 leafless_reads=0
+[id-hint-game] lookups=2 cur_hits=2 prev_hits=0
+[rollout-game-cache] lookups=29 hits=6 win_hits=5 stores=52 full_refusals=0
+[enum-memo] hits=8 misses=841 clears=0
+[solve-memo] hits=107 misses=558 clears=0
+[m2-search-memo] hits=395 misses=664 clears=0

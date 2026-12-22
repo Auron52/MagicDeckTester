@@ -1,0 +1,29 @@
+[heuristic-defaults] /workspaces/MagicDeckTester/.claude/worktrees/one-payer-study/src/ai/data/heuristic_defaults.env: MTG_STUFFY_ESCAPE_SCRY_LAST=1 MTG_CG_ORCHARD_HOLD_EVAL=1 MTG_HINATA_SOULFIRE_ORCHARD_PREP=1
+=== BATCH (streaming per-job results as each job finishes) ===
+[play] elves_l2root_s1569001 depth=6 budget=20ms source=value_play(depth)+cli(budget) provider=Elves
+[play] hinata_l2root_s1569001 depth=5 budget=30ms source=value_play(depth)+cli(budget) provider=Hinata
+[play] hinata_l2root_s1569001 depth=5 budget=30ms source=value_play(depth)+cli(budget) provider=Hinata
+[play] hinata_l2root_s1569001 depth=5 budget=30ms source=value_play(depth)+cli(budget) provider=Hinata
+[play] hinata_l2root_s1569001 depth=5 budget=30ms source=value_play(depth)+cli(budget) provider=Hinata
+[batch] workers=5 (hw_concurrency=32, affinity=32, requested=5)
+[batch] mem: total=48171MB budget=24085MB workers=32 -> tt_cap=2745173/table fsl_pool=6434MB fsl_cap=2000000 plan_cache=3200MB rss_cap=39.99G (MTG_MEM_BUDGET_MB / MTG_RSS_CAP_GB; each pool's own env var overrides)
+elves_l2root_s1569001: played=1 avg=4.0000 digest=2a274bc99038434f ms=98 units=319 cpu=97
+hinata_l2root_s1569001: played=1 avg=5.0000 digest=e9e4dfd2e91dfd8d ms=1193 units=11657 cpu=1188
+hinata_l2root_s1569001: played=1 avg=8.0000 digest=975acc4ce97c4110 ms=3572 units=52139 cpu=3556
+hinata_l2root_s1569001: played=1 avg=6.0000 digest=c7a7123ac4c257c1 ms=21199 units=47987 cpu=21052
+[batch] heartbeat: 1/5 workers busy (20%)  slowest 0.17h hinata_l2root_s1569001  [RUNNING] gi=6  rss=0.9G fsl=0M/0M(of 6434M) plan=2250M/2250M(of 3200M)  -> logs/batch/heartbeat.txt
+[goldfish] SLOW-GAME 1089310ms  job=hinata_l2root_s1569001 gi=6 wt=6 units=86856  repro: --seed 1569007 --game-index 6 --games 1
+hinata_l2root_s1569001: played=1 avg=6.0000 digest=bb6720714b1a5cbc ms=1089310 units=86856 cpu=1085605
+[batch] heartbeat: 0/5 workers busy (0%)  slowest 0.30h hinata_l2root_s1569001 gi=6  rss=0.1G fsl=0M/0M(of 6434M) plan=0M/2260M(of 3200M)  -> logs/batch/heartbeat.txt
+=== BATCH done (5 jobs, 5 games) ===
+[inwin-cache] win_hits=0 nowin_hits=3 win_stores=3 nowin_stores=97 widened=6 full_refusals=0
+[game-line-cache] win_hits=11 nowin_hits=140 stores=113 full_refusals=0 leafless_reads=0
+[id-hint-game] lookups=33 cur_hits=23 prev_hits=0
+[rollout-game-cache] lookups=858 hits=317 win_hits=30 stores=1581 full_refusals=0
+[enum-memo] hits=236 misses=6241 clears=0
+[solve-memo] hits=12679 misses=38973 clears=0
+[m2-search-memo] hits=2795 misses=9181 clears=0
+[leaf-eval] published=15024 ties=8131 flips=874 life-equal-ties=4617
+[pb-lazy-cands] lazy_lists=20231 clones_not_materialised=1698147 materialised_on_demand=279 | verify lists=0 entries=0 MISMATCH=0
+[pb-lazy-cands] bp-cache lazy_lists=3939 entries_not_materialised=1653869 m2-memo lazy_lists=0 | bp verify lists=0 entries=0 MISMATCH=0
+[pb-lazy-cands] tutor fans at source=169948 clones_not_materialised=212100 materialised_mid_axes=279
