@@ -1,5 +1,24 @@
 # Cantrips analysis — 2026-12-22
 
+## Latest USER clarification — floor purpose and reachability (20:14UTC)
+
+> How did the Guttersnipe get played? It costs 3...
+
+> The cost of our threats was the purpose of the mana floor. And, to be fair, we aren't likely accumulating 20 damage very quickly with 2 mana either.
+
+The strict three-total-mana rule stays. ROOT withdrew the proposed lethal
+exception: the original Ring fixture directly stages Guttersnipe with Island
+and Mountain (two mana), without a paid threat or legal native prefix. It also
+stages Ring level2 without the FI history. This does NOT establish a goldfish
+policy loss. Native MM costs2/returns2; native land plays cannot reduce total
+capacity (Karoo adds2 and returns a source worth at most2). Once a threat was
+legally paid for, native cards cannot produce that two-mana board without a
+foreign resource-loss effect. A 1v1 land-loss state is a separate future scope.
+Preserve all original four-failure receipts; correct/extend the reachable
+fixture after current frozen builds finish, and requalify. Do not add a lethal
+floor override or quietly mark the failing binaries green. Actual future-MM
+prune loss at three deployed mana and its executed repair remain independent.
+
 ## Latest USER direction — overnight continuation and bucket-guided prunes
 
 Latest USER clarification, verbatim:
@@ -13,9 +32,9 @@ and the land drop is spent, those quotas consume no hand slots. Keep very few
 lands/extra threats beyond the missing quota; chain cards/Bolt fill the space.
 This latest statement resolves the floor: it is three total mana, not three
 lands in hand, and the empty mana bucket's fully-online/drop-spent condition
-must be tested explicitly. A real missed-kill test now demonstrates the near-
-lethal conflict; whether guaranteed current-turn lethal overrides the floor is
-awaiting USER's answer, and no override has been implemented.
+must be tested explicitly. The initial constructed two-mana missed-kill fixture
+was withdrawn as goldfish policy evidence after USER challenged reachability
+(see latest clarification above). No lethal floor override is requested.
 
 USER clarification, verbatim (supersedes any different inferred bucket shape):
 
@@ -27,7 +46,7 @@ cantrips/Bolt where possible. When those cannot fill the hand, a second threat
 precedes additional mana. This does not reserve three lands in hand regardless
 of the battlefield. Preserve the latest clarification and first message's card
 preferences when deriving/testing the concrete rule. A private prototype is
-implemented and tested but unadopted; its quality conflict is recorded below.
+implemented and tested but unadopted; measured issues and their scope are recorded below.
 
 USER 2026-12-22, verbatim:
 
@@ -869,7 +888,7 @@ INVALID because their arrays omitted RingResolve/SpellResolve. This census is
 the first usable one here, and is not a wall-time/aggregate quality comparison.
 Completion observer380 finished0; separate2hstatus381 retires on completion.
 
-## OPEN strict-floor policy counterexample (13:26UTC)
+## Historical constructed floor failure (13:26UTC; classification withdrawn20:14UTC)
 
 The clean prototype full-default test run failed the existing Ring-combat
 second-main lethal regression (native and rollout;53/54casespass,4assertionsfail).
@@ -877,15 +896,17 @@ At Guttersnipe+Island+Mountain with drop spent, Ringcombat loots into Sleight;
 Sleight offers Bolt versusIsland with opponent at5. Bolt is payable and lethal
 (Gutter2+Bolt3), but strict3manafloor prunes it for Island. Baseline flags0
 passes54/96197. Original test stays unchanged. Exact source/test/failed output
-are in prototypehandoff/scratch focused-default.log. This is a quality regression,
-not a changed modeling assumption or permission to weaken the test.
+are in prototypehandoff/scratch focused-default.log. ROOT initially classified
+this as a goldfish quality regression. USER's reachability challenge showed
+that conclusion was unsupported: the fixture never pays for its three-mana
+threat and its two-mana board is outside the native reachable domain. Preserve
+the failure, but do not cite it as a reason to relax USER's floor.
 
-Root asked USER async whether guaranteed immediate lethal can override3mana
-(recommended) versus always3; pending. Latest explicitalways3 is retained until
-response, while independent R-fixer/Brainstorm/small-hand checks continue. No
-new lethality threshold or override is authorized by silence. Shipping remains
-blocked on resolving/validating the known loss; root's full analysis goal stays
-active and other independent stages continue.
+ROOT's proposed exception question is WITHDRAWN after USER's reply, not pending.
+Strict3 remains. Correct/extend this fixture with reachable native mana and
+requalify after frozen builds; retain the Ring tail-replanning check. No rule
+change is needed on the strength of this constructed board. Other aggregate,
+cost, profile and convergence stages remain open.
 
 
 Checkpoint15:04UTC: all correctness and validation exports are combined only in

@@ -672,3 +672,43 @@ butnoactualopportunitycount/gain/proofyet. NoAPI/flag/sourceimplemented.
 PRIVATE/PRIMARY/a162clonefreezesunchanged. Abrief ROOTsuspicionthatonecard
 OptfirmbottomcoulddeckoutwasREFUTEDbysource: bottomreturns cardtolibrary,
 so drawsamecard. Publiclycorrected; notanexecutedcounterexample/test.
+
+20:10 ROOTisolatedlethalprototype in OUTR/lethal-response-fixture-tree, new
+sharedobjectSPARSECLONE87MiB/sourcebasea162/testf5d; originLOCALcandidateclone,
+NEVERblindpushorigin. ROOTsolecode/testowner. Oldcandidateclone/private/primary
+freezesunchanged. Newproviderhook SearchOptionalPriorityResponses/defaulttrue,
+genericowned/human/unprunedgate beforeoptionalSpell/Activation loops only;
+pass/resolution/manahandlingpreserved. NewindependentperjobA/Bslot
+MTG_CANTRIPS_LETHAL_RESPONSE_PRUNE DEFAULT_OFF. StrictTOPnativeBoltcanonical
+face3 orGutter/FItrigger2*heads; no lowerstackdamageprojection, nativeboard
+whitelist/foreign+tokenrefusal. Firstpositivepaidcasts, std/HG/bothcontrollers/
+terminalprefixreplay, explicit+genericbypass, guardnegatives, actualselfBolt
+andlowerBolt/topBrainstormdrawloss responsewitness tests AUTHOREDUNBUILT.
+Read-onlyreview complete125lines/goalcomplete/timer3retired. Noproof/gainclaim
+untilfreshfullcorebuild+execution. No componentarchivecertificate.
+
+20:14 USER corrected floor interpretation/evidence: "How did the Guttersnipe
+get played? It costs 3..." and "The cost of our threats was the purpose of the
+mana floor. And, to be fair, we aren't likely accumulating 20 damage very
+quickly with 2 mana either." ROOTauditedexactoriginalRingfixture: directstaged
+Gutter+Island+Mountain, Ringlevel2withoutFIhistory, NOpaidGutter/nativeprefix.
+NativeMMnet0; Karooadds2/bounces<=2, otherviablelandsadd1; totalcapacitycannot
+fallafterlegallypaying3forthreat. Thusoriginal4failsareREALobservedfixture
+failures butNOTestablishedstockgoldfishqualityloss. ROOTpubliclyWITHDREW
+13:26exceptionquestion; strict3ruleSTAYS/nooverride. Correctreachablefixture
+andretainRingtail-replanpurposeAFTERfrozenbuildscomplete; preserveallold
+source/binary/log/4failreceipts, don'tcallcurrentfailedbinarygreen. Update
+subsequentqualification/stagingstatusaccordingly; oldlabelsOPEN_QUALITY refer
+tohistoricalclassificationnowwithdrawn, notnewUSERdecisionpending. Actual
+three-boardmanafutureMMqualityloss+repairunaffected. BackupACKnewclassification.
+
+Actual20:10lethalprototype fullcorebuild STARTED wrapper210872/session35108,
+completion1349LIVEVERIFIED; separate2hPID211048/session40877/cell1350VERIFIED
+due22:10:58. Prototypehead19d2a8b5a SOURCE2bc80285d3a6554aacc85c1c145d6bac626e2ace
+TEST60a59dd78933883a0d805fb6891910ee79b6065c. CLONEFROZENthroughbuild+tests.
+Currenta162PGO/fullunits/PRIVATE/PRIMARYfreezesunchanged. ROOT25minfire20:09
+actualauditednormalcompilerprogress/no completedjob; NEXT20:34:13. Backup59
+fired20:12verifiedROOTrunning/replacement62VERIFIEDdue20:37:15. Newhelper
+OUTR/qualify-old-pgo.py STAGED/syntaxPASSNOTRUN: requireoldPGOnormal0/9jobs432/
+all44unchangedpins/manifest/TRAINargsNUL/stamp/jemalloc, thenstageoldimmutable
+apparatusbeforetest93change. No originalcountsreduced/cancelled.
