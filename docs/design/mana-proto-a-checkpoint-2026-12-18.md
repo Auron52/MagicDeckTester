@@ -366,5 +366,27 @@ USER ruling 18 Dec: split the rollouts (`MTG_AUG_SPLIT_PLAYOUT=1`); the candidat
       be keyed by intent (a card or cost shape to hold for), not by "which sources", to fit this answer. The same
       intent list is the natural held-mana interface for the 1v1 branch (Q3): reservation = {card or cost shape,
       class: line | planned hold | hand | deck, weight}.
-    - Q3-Q4 (1v1 held-mana interface, Niv budget 40) and the executor payment-issue default: answers pending. Step-4 agent (d0 bp drawn-land fix, then executor-twin deletion) still running; Codex handoff doc
+    - Q2 follow-up, USER verbatim: "I think it does replan after the cantrip, but I think we also decide on mana
+      allocation based on a longer plan. I may be wrong on that, though." (Correct on both: re-solve after the draw;
+      the tap layer reads the tail past the breakpoint.) Then: "In clairvoyant play we could technically cheat a bit in
+      the mana holding logic by using only those cards available. I have mixed feelings about that idea. In clairvoyant
+      search it would probably be okay. In the viewer it is probably not great because it would start doing things
+      with mana allocation that the user couldn't plan for, though maybe that isn't the end of the world when we are
+      comparing against a real clairvoyant. In 1v1 it needs to do this fully non-clairvoyantly." So the payer's
+      deck tier takes a draw-knowledge mode: clairvoyant search may use the known draws; 1v1 is fully
+      non-clairvoyant (deck-weighted); the viewer defaults to non-clairvoyant (deck-weighted) holds, my default from
+      the USER's "probably not great", reported to the USER.
+    - Q3 (1v1 held-mana interface), USER: "Fair enough, yes." Draft the hold-list interface (card or cost shape,
+      class line | planned hold | hand | deck, weight) in the Codex handoff, to agree with the 1v1 branch.
+    - Q4 (Niv budget), USER: "Can you give me the numbers against Hinata and against budget 30?" Given: suite cost per
+      game (test/suite_cost.json, worst case row) Niv d5 b20 1,753 ms = 0.28x Hinata (6,251 ms at its shipped b30).
+      Scaling by the measured same-batch CPU (+45.7% b30, +80.4% b40): b30 ~2,550 ms = 0.41x Hinata, b40 ~3,160 ms =
+      0.51x. Quality over 7,000 held-out games vs b20: b30 -155 turns (169 earlier / 15 later), b40 -245 (262 / 20).
+      b40 over b30: a further -90 turns for ~+24% CPU over b30. Turns per CPU point: b30 3.4, b40's step 2.6. Hinata
+      itself already ships b30. Decision pending.
+    - Q5 (executor payment findings), USER: "If they are bugs in the oracle we should fix them. I just don't want to
+      spend time on a mana engine that we are working to replace." So: the untapper UNPAYABLE gap (3,762 findings,
+      Arbor Elf / Voyaging Satyr) is an oracle bug, to fix; the 964 DOMINATED ritual taps are the payer being
+      replaced, left alone (re-check them on the new payer). Goes into the Codex handoff as an independent task.
+    - Step-4 agent (d0 bp drawn-land fix, then executor-twin deletion) still running; Codex handoff doc
       `docs/design/handoff-one-applier-to-codex-2026-12-22.md` to be written after it reports.
