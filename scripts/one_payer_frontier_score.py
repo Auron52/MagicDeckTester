@@ -70,6 +70,15 @@ def main():
                 if d["strict"] != "1":
                     reasons[key, d["selected"], d["arm"]] = "strict_gate"
                     continue
+                if d["same_board"] == "1":
+                    # The engine deliberately skips duplicate continuation work.
+                    # Its zeroed alt fields are not a losing verdict: the exact
+                    # breakpoint board has the native outcome for this draw.
+                    cards[key][d["selected"]][d["arm"]] = cards[key][d["selected"]]["N"]
+                    native_reason = reasons.get((key, d["selected"], "N"))
+                    if native_reason:
+                        reasons[key, d["selected"], d["arm"]] = native_reason
+                    continue
                 cards[key][d["selected"]][d["arm"]] = verdict(
                     d["alt_lethal"], d["alt_checked"], d["alt_enumerated"],
                     d["alt_error"], d["alt_thrown"])

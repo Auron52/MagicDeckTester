@@ -7,12 +7,12 @@ On the fixed 240-game six-deck corpus, 145 changed first-payment options have a 
 | Choice | Sum |
 | --- | ---: |
 | Native | 5.012761 |
-| Preliminary pricing | 5.733333 |
+| Preliminary pricing | 5.907246 |
 | One-pip guard | 5.992353 |
 
-The guard chooses native for 19 of the 84 scored phases. It avoids both observed priced losses: Hinata gi5 phase10 (4/47 draws) and Niv gi6 phase9 (8/46 draws). It retains the Niv gi32 phase7 priced gain (48/49 draws). No other phase in this fully known, nonoverflow set has a nonzero native-versus-priced difference. Hinata gi11 phase14 also loses with pricing, but its frontier overflows, so it remains outside this sum.
+The guard chooses native for 19 of the 84 scored phases. It avoids the observed Hinata gi5 phase10 priced loss (4/47 draws) and retains the Niv gi32 phase7 priced gain (48/49 draws). No other phase in this fully known, nonoverflow set has a nonzero native-versus-priced difference. The earlier Niv gi6 apparent loss was an identical-board scoring artifact. Hinata gi11 phase14 still loses with pricing, but its frontier overflows, so it remains outside this sum.
 
-This is an in-sample diagnostic, with only three directional complete-score witnesses. The one-pip vector ignores the quantity beyond one, simultaneous multi-color demand, card intent, and future source changes. It asks twelve A queries per changed option. It is not evidence to adopt a new payer or to change the one-applier decision.
+This is an in-sample diagnostic, with only two directional nonoverflow score witnesses. The one-pip vector ignores the quantity beyond one, simultaneous multi-color demand, card intent, and future source changes. It asks twelve A queries per changed option. It is not evidence to adopt a new payer or to change the one-applier decision.
 
 ## Timed copy-only probe
 
