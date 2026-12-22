@@ -1972,3 +1972,22 @@ Image copy coverage is still owed (own-legend choices, animated EE copy
 values, other cross-side ETBs, and response-chain changes to a source).
 The threat-fix source branch **9df3adef9** passed Windows run **51124263820**;
 the linear combined threat candidate still has its own pending gates.
+
+## CODEX linear threat integration CI repair (2026-12-22 ~19:23 UTC)
+
+The exact-head Windows run **51133759860** for `wip/duel-int-stage3-threat`
+**71a72e0cc** built Release but failed two of 4,933 unit cases. Both failures
+were in `test_duel_deluge.cpp`: the PUTBACK_GUARD test expected Deluge need
+below Remand under RANKS OFF, but read 251 vs 30 with the USER-approved
+RANKS default ON; the FETCH_KNOWN test expected no Watery Grave under FETCH
+OFF, but read it with the USER-approved FETCH default ON. The corresponding
+earlier tests explicitly arm the OFF case; these two used `heurarm::Clear()`
+and accidentally inherited the integrated defaults. No production rule
+failure was observed in that run.
+
+Scoped both OFF assertions with `TdArm(..., 0)`, leaving the ON assertions
+and production defaults intact. Pushed linear candidate **8800e61ee**;
+`git diff --check` passed. Its exact-head Windows run **51147942645** is in
+progress. The candidate's queued local build has not begun; it should read
+the new test-only tip when admitted. Do not treat the old red run as green or
+land the candidate before the new full gate passes.
