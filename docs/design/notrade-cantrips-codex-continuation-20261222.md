@@ -168,7 +168,7 @@ batch.stderr to batch.out/batch.err and STAGED.json to receipt; strict report
 all changed outcomes/lines and residual DIAG found calls. Original stage preserved.
 
 Cantrips implementation core commit2f644fe9f exists in private branch, NOT YET
-ready to cherry-pick. Build11 focused32/32cases1,124/1,124assertions PASS,
+ready to cherry-pick. Historical build11 focused32/32cases1,124/1,124assertions PASS,
 including actual MM reservation, whole-combat Ring->freshM2, and repeated
 all5 cantrip fresh SpellResolve receipts. CLIprotocol9 all5groups PASS, final
 rerun pending. Parent review found broad ANY-instant non-owned admission would
@@ -177,14 +177,12 @@ Integrator now gates new admission to owned-stack host, adds actual no-hook
 searched ownership tests and nondefault tagged stack key folds (preserve old
 keys when new fields unset), then exact-source rebuild/tests/commits.
 
-NEW parent concrete review at04:58UTC: GameEngine upkeep default_response still
-checks triad_rules_observable only, so new stack_rules-owned m_in_rollout with
-positive lookahead can permit provider default (!SearchesTurnsForCensus).
-Pending Portent draw loops also use that unconditional census guard. Integrator
-notified to audit/use HasOwnedStackRules+SearchDepthActive and prove no silent
-in-window fallback. Do not call final implementation validated before these
-exact-source tests. Source freeze/no primary runtime changes still apply through
-root no-trade strict report. Integrator own CURRENT handoff owns build IDs.
+Historical parent review at04:58UTC found the Triad-only GameEngine upkeep
+default guard also affected new owned native rollouts; pending Portent loops
+shared the gap. All3 were repaired and the exact native-trial tests pass in
+build14 below. Ring fallback review adds one more source change, so await
+build15 final signoff. Source freeze/no primary runtime changes still apply
+through root no-trade strict report. Integrator CURRENT handoff owns build IDs.
 
 Full proof, results and reproduction: `docs/design/notrade-bound-results-20261222-codex.md`.
 Bound is DISPROVEN at equality: Brushland + Wild Growth can save life, and Aether
