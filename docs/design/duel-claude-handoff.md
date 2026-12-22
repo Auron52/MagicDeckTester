@@ -1888,3 +1888,16 @@ smoke or duel batch has started. Do not land this branch on the shared
 branch until exact-head builds, units, smoke, final-tip replays and the
 remaining stage-2/3 gates pass. The primary checkout and user-owned dirty
 files were not changed by these worktree commits.
+
+## CODEX Vial build and reference gate (2026-12-22 ~18:28 UTC)
+
+`wip/duel-vial` **a3121d6f3** completed its local Release `./build.sh`
+with `build/scratch/duel/vial/BUILD.DONE: rc=0` at 18:27:18 UTC. Its
+exact-head Windows CI **51089077235** is green. A focused Q9 and then full
+unit run is queued through the one-slot lane, writing
+`build/scratch/duel/vial/tests.DONE`. Source review found that the main-phase
+Vial/Image copy-plan tests pass, but `PutUnsupported` excludes Phantasmal
+Image from the off-turn Vial response menu; the cross-audit records this
+remaining stage-2 gap. The combined integration CI and local build still
+run independently. `python3 scripts/check_references_safe.py` passed across
+all **83** checkout/worktree paths, with no unsafe reference.
