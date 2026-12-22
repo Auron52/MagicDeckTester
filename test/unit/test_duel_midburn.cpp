@@ -9,6 +9,7 @@
 #include <doctest/doctest.h>
 
 #include "ai/Combat.h"
+#include "ai/AIEngine.h"
 #include "ai/HeuristicArm.h"
 #include "ai/TurnSolver.h"
 #include "ai/DecisionProviders.h"
@@ -17,11 +18,13 @@
 #include "core/DuelResponseHooks.h"
 #include "core/EffectHandler.h"
 #include "core/GameState.h"
+#include "core/GameEngine.h"
 #include "core/HeuristicDefaults.h"
 #include "core/SpellEffects.h"
 #include "duel/DuelChannel.h"
 #include "duel/DuelRunner.h"
 #include "duel/DuelWire.h"
+#include "mtg_test_seam.h"
 
 #include <string>
 #include <vector>
@@ -234,10 +237,19 @@ TEST_CASE("midburn duel: a damage spell's zero-loyalty walker dies at the resolu
     EffectHandler::Resolve(p.att, e, *bolt);
     REQUIRE(p.Proj() >= 0);   // resolution lowers loyalty; the SBA follows it
     CHECK(p.att.battlefield[static_cast<std::size_t>(p.Proj())].loyalty == 0);
+    GameState executor = p.att;
+    AIEngine ai(MulliganProfile::DefaultProfile(), 0, 0);
+    GameEngine ge(ai);
+    MtgTestSeam::GeCheckSba(ge, executor);
     LegendRuleSbaCheckpoint(p.att);   // the rollout's post-resolution checkpoint
+    CHECK(Find(executor, duel::kProjBase + 7) < 0);
+    CHECK(InGraveyard(executor, 1, duel::kProjBase + 7));
     CHECK(p.Proj() < 0);
     CHECK(InGraveyard(p.att, 1, duel::kProjBase + 7));
     const std::vector<duel::Msg> m = duel::Diff(p.att, p.g, duel::Channel::Full);
+    const std::vector<duel::Msg> executor_m = duel::Diff(executor, p.g, duel::Channel::Full);
+    CHECK(Count(executor_m, duel::MsgKind::Loyalty) == 0);
+    CHECK(Count(executor_m, duel::MsgKind::Dies) == 1);
     CHECK(Count(m, duel::MsgKind::Loyalty) == 0);
     CHECK(Count(m, duel::MsgKind::Dies) == 1);
 }
