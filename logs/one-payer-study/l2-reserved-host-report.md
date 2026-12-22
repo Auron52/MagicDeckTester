@@ -1,0 +1,17 @@
+# Ordered payment after a land Aura's host reopens (2026-12-22)
+
+The ordered current-line study had called 25 of 456 first-breakpoint bills `Unpayable` even though the native game paid its line. Tracing Jumbo game 1 turn 4 localized 17 of these to a cast-site boundary: while paying Overgrowth, the engine temporarily marks the enchanted Forest tapped to keep it out of that bill. It releases the host before the next cast. The old study snapshot carried that temporary tap through the whole ordered sequence, making its later Surrak and Goreclaw and Green Sun's Zenith payments appear impossible. The independent post-apply receipt reports no illegal bill in that game; the live trace casts all three spells.
+
+The default-off `PRICED_SEQUENCE` arm now records the cast site's reserved host with the payment receipt. Its model copy releases the host, then makes that source available only after step 0. The real payment and live board are unchanged. A focused Overgrowth then Elvish Mystic fixture shows the hidden-host query refusing and the released-host query producing an engine-replayed first payment. The full Release unit suite passed **5,347 cases / 3,887,679 assertions**.
+
+## Fixed-corpus comparison
+
+The same six-deck, 240-game manifest used `MTG_MANA_L2_STUDY=1`, `MTG_MANA_L2_STUDY_FULL_DRAWS=1`, frontier limit 16, and continuation cap 64. All six live averages and digests matched the previous run: Alchemist `70991475a443764f`, Elves `a8780ed96e7c776f`, Gods `195ca345f81e0905`, Hinata `d43204b3323b4c7b`, Jumbo `8d9fac1447827537`, and Niv `3cd51559743b492c`.
+
+Across the 456 first-breakpoint queries, ordered verdicts changed from **410 Payable / 25 Unpayable / 21 Unmodeled** to **427 / 8 / 21**. All 17 changed verdicts have a reserved Aura host. Sixteen emit an engine-replayed first-payment option; Jumbo gi10 phase 7 becomes model-payable but still emits no option. The 22 reserved-host queries now all model as Payable, including five that already did. No previously payable or unmodeled ordered verdict changed. Across all 547 breakpoint queries, the corresponding count is 483 Payable / 8 Unpayable / 56 Unmodeled.
+
+The eight remaining first-bill refusals are Elves gi20 phase 7, Jumbo gi6 phase 5, and Niv gi4 phases 1 and 3, gi7 phase 7, gi8 phase 3, gi17 phase 8, and gi25 phase 5. None carries a reserved host. They require separate line-model investigation; a model refusal alone does not establish an illegal engine payment.
+
+All **2,295** existing copied score rows are byte-identical to the prior table. The newly payable options add two `PRICED_SEQUENCE` rows, Alchemist gi16 phase 7 and Jumbo gi22 phase 9; both score zero immediate-win weight. On the same 46 complete, conclusive phases, ordered pricing still ties preliminary `PRICED_BILL` on every phase: each sums to **3.733333** immediate-win probability against **2.838848** for native. This is a copied, local reachability comparison, not a game-win A/B or evidence to choose a payer.
+
+Reproduce the score table with `python3 scripts/one_payer_frontier_score.py logs/one-payer-study/l2-reserved-host-sixdeck.tsv.gz`. The compressed raw receipt, score table, batch log, and full unit log are beside this report. The prior `l2-sequence-sixdeck-report.md` remains the before receipt; its Jumbo refusal diagnosis is superseded by the cast-site boundary traced here. The one-applier adoption review and single-payer choice remain separate decisions.

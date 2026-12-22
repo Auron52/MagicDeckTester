@@ -2016,6 +2016,8 @@ void StepKey(const GameState& s, const Step& st, char let, std::string& k)
 }
 void LineKeyTail(const LineQuery& q, std::string& k)
 {
+    if (q.source_ready_after_first > 0)
+    { KeyInt(k, -22); KeyInt(k, q.source_ready_after_first); }
     for (const ReserveDemand& r : q.reserve.demands)
     { KeyInt(k, r.cost.generic | (r.cost.white << 8) | (r.cost.blue << 16) | (r.cost.black << 24)); KeyInt(k, r.cost.red | (r.cost.green << 8) | (r.cost.colorless << 16) | (r.for_creature << 24)); KeyInt(k, r.after_pool_reset ? 1 : 0); }
     if (!q.source_prices.empty())
@@ -2047,6 +2049,18 @@ void PriceBoardSources(BoardModel& bm, const LineQuery& q)
 BoardModel BuildBoard(const LineQuery& q)
 {
     BoardModel bm = BoardPart(q);
+    if (q.source_ready_after_first > 0)
+    {
+        bool found = false;
+        for (Source& src : bm.srcs)
+        {
+            if (src.num != q.source_ready_after_first) { continue; }
+            found = true;
+            src.avail = std::max(src.avail, TAfter(0));
+        }
+        if (!found && bm.hard.empty())
+        { bm.hard = "deferred land Aura host has no modeled payment source"; }
+    }
     PriceBoardSources(bm, q);
     LineFacts(q, bm.land_enters_tapped);
     AppendLineKey(q, bm.land_enters_tapped, bm.key);

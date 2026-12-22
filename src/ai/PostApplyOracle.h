@@ -43,6 +43,7 @@ struct PayRec
     ManaCost  cost;
     ManaCost  line_owed;            // payer's hard line total at this bill (study receipt)
     std::vector<Action> line_actions; // current cast then remaining ordered casts, study only
+    int       reserved_host = 0;   // land Aura host temporarily hidden during this bill
     bool      line_opens_unseen = false;
     bool      ok = false;
     bool      for_creature = false;

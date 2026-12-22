@@ -202,6 +202,35 @@ TEST_CASE("one-payer study: ordered current ritual funds a later cast")
     CHECK(manaoracle::ReplayPaymentOption(after, *sequence, payment.cost, false));
 }
 
+TEST_CASE("one-payer study: reserved Aura host reopens after the current bill")
+{
+    EnsureCards();
+    GameState s = Board({"Forest", "Forest", "Forest", "Forest"},
+                        {"Overgrowth", "Elvish Mystic"});
+    s.deck_has_land_aura = true;
+    s.battlefield[0].tapped = true; // the cast site temporarily hides its host
+    postapply::PayRec payment;
+    payment.pre = s;
+    payment.post = s;
+    payment.cost = Cast(s, "Overgrowth").cost;
+    payment.line_owed = payment.cost;
+    payment.line_owed.green += 1;
+    payment.has_spell = true;
+    payment.spell = s.players[0].hand[0];
+    Action aura = Cast(s, "Overgrowth");
+    aura.enchant_target = 1;
+    payment.line_actions = {aura, Cast(s, "Elvish Mystic")};
+    CHECK_FALSE(manasolve::study::ObservePricedSequence(payment, 0, 0, 0, 0,
+                                                         "test", "host-hidden", 0).has_value());
+    payment.reserved_host = 1;
+    const auto sequence = manasolve::study::ObservePricedSequence(payment, 0, 0, 0, 0,
+                                                                  "test", "host-reopens", 0);
+    REQUIRE(sequence.has_value());
+    GameState after = s;
+    REQUIRE(manaoracle::ReplayPaymentOption(after, *sequence, payment.cost, false));
+    CHECK(after.battlefield[0].tapped); // the cast site releases it after this bill
+}
+
 TEST_CASE("one-payer study: a same-window Counterspell hold keeps both Islands open")
 {
     EnsureCards();

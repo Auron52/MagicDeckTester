@@ -17714,6 +17714,7 @@ bool TapForCostShared(GameState& state, const ManaCost& cost_in, bool for_creatu
     std::optional<GameState> pa_pre;
     const ManaCost pa_line_owed = pa_rec ? g_line_unpaid_cost : ManaCost{};
     const bool pa_line_unseen = pa_rec && g_line_opens_unseen;
+    const int pa_reserved_host = pa_rec ? t_pay_reserved_host : 0;
     std::vector<Action> pa_line_actions;
     if (pa_rec && postapply::t_capture_line_actions && g_line_seq != nullptr
         && g_line_seq->valid && g_line_seq->acts != nullptr && g_line_seq->next > 0)
@@ -17750,6 +17751,7 @@ bool TapForCostShared(GameState& state, const ManaCost& cost_in, bool for_creatu
         r.cost = cost_in;
         r.line_owed = pa_line_owed;
         r.line_actions = std::move(pa_line_actions);
+        r.reserved_host = pa_reserved_host;
         r.line_opens_unseen = pa_line_unseen;
         r.ok = paid;
         r.for_creature = for_creature;

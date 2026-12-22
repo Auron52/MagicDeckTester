@@ -139,6 +139,10 @@ struct LineQuery
     // Study-only soft value of leaving a board source untapped. Costs are per
     // unit, keyed by Card::m_number, and must stay below the energy tier.
     std::vector<std::pair<int, int>> source_prices;
+    // Study-only: a land Aura's host is temporarily marked tapped during the
+    // first bill and reopens before the next cast. This source may first tap
+    // after step 0, not while paying step 0.
+    int source_ready_after_first = 0;
     SearchBudget* budget = nullptr;    // nullptr = unlimited; a solver charges units per choice leaf / backtrack
     // The source plan, every plan-level pin intact (null for a hand-built query). Shared, so copying a query
     // for a second prototype is cheap.
