@@ -1066,3 +1066,16 @@ the Claude session idle (not closed) until these runs finish; Codex should start
   added a priority-window unit case on pushed `wip/duel-midburn-codex` da0d50c28. It is UNBUILT. After the queued
   `wip/duel-midburn` syntax/build chain finishes, pick da0d50c28 onto that branch and rebuild/test there; do not
   move the source under its queued build. The new branch is a separate persistent worktree.
+
+## CODEX continuation checkpoint (2026-12-22 ~11:13 UTC)
+
+- The life A/B, integrated smoke/census, Terastodon r6 verification and Midrange Burn syntax/build chains have not
+  reached their DONE markers. Both big locks remain with life A/B; the small lane remains occupied. No results or
+  lever defaults were accepted from an incomplete run.
+- The separate `wip/duel-midburn-codex` branch now also has 0e4f305d2 (pushed): zero-loyalty planeswalkers die at
+  the post-resolution SBA checkpoint in executor and rollout, with the duel projection marked as an SBA death. A
+  Lightning Bolt regression case checks the spell-resolution-to-SBA timing and the `Dies` wire message. The combined
+  branch is UNBUILT. When `midburn/chain1/DONE` appears, integrate both commits (`da0d50c28^..0e4f305d2`) into
+  `wip/duel-midburn`, then build and run focused/full units before any smoke or regression attribution.
+- `git diff --check` passed for 0e4f305d2. `python3 scripts/check_references_safe.py` passed. The user's dirty
+  `test/ref_bench.json` and scratch text files were untouched.
