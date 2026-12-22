@@ -59335,20 +59335,34 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
         std::vector<std::pair<std::string, int>> td_menu;   // (pin, own K)
         for (std::size_t i = 0; i < td_n; ++i)
         {
-            if (actions[i].kind != Action::Kind::CastFromHand || actions[i].def == nullptr
-                || actions[i].def->params.etb_destroy_own_noncreature_max <= 0
-                || !actions[i].tutor_target.str().empty()) { continue; }
+            if (actions[i].kind != Action::Kind::CastFromHand || actions[i].def == nullptr) { continue; }
+            const CardDefinition& action_def = *actions[i].def;
+            const std::string put_name = actions[i].tutor_target.str();
+            const bool td_cast = action_def.params.etb_destroy_own_noncreature_max > 0 && put_name.empty();
+            const bool td_named_put = (action_def.params.tutor_to_battlefield_single
+                                       || action_def.params.look_top_put_creature_count > 0)
+                                      && put_name == "Terastodon";
+            bool td_hand_put = false;
+            if (action_def.params.etb_put_creature_cards_from_hand && put_name.empty())
+            {
+                for (const Card& h : state.players[me].hand)
+                { if (h.m_name == "Terastodon") { td_hand_put = true; break; } }
+            }
+            if (!td_cast && !td_named_put && !td_hand_put) { continue; }
             // The unpruned K fan (MTG_UNPRUNE's TeraK gate, or human play's, which never reaches here) already carries
             // every own-only K explicitly: keep those as they are and hang the opposing sets off its K = 0 member.
-            const bool k_fanned = actions[i].chosen_x >= 0;
-            if (actions[i].chosen_x != kEtbKxHeuristic && !k_fanned) { continue; }
+            const bool k_fanned = td_cast && actions[i].chosen_x >= 0;
+            if (td_cast && actions[i].chosen_x != kEtbKxHeuristic && !k_fanned) { continue; }
             if (k_fanned && actions[i].chosen_x != 0) { continue; }
             if (!actions[i].remand_by.empty() && actions[i].remand_chain_by.empty()
                 && !actions[i].def->params.cant_be_countered) { continue; }
             if (!td_built)
             {
                 td_built = true;
-                const CardDefinition& tdef = *actions[i].def;
+                const CardDefinition* tdef_ptr = td_cast ? actions[i].def
+                    : CardDatabase::Instance().Lookup("Terastodon");
+                if (tdef_ptr == nullptr) { continue; }
+                const CardDefinition& tdef = *tdef_ptr;
                 const int kmax = tdef.params.etb_destroy_own_noncreature_max;
                 const int own_cap = std::min(kmax, CountEtbDestroyTargets(state, me));
                 const int proj = std::clamp(ResolveProvider(state).EtbDestroyK(state, me, tdef), 0, own_cap);
@@ -59473,13 +59487,22 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                 }
                 continue;
             }
-            actions[i].tutor_target = td_menu.front().first;
-            actions[i].chosen_x = td_menu.front().second;
+            if (td_cast)
+            {
+                actions[i].tutor_target = td_menu.front().first;
+                actions[i].chosen_x = td_menu.front().second;
+            }
+            else
+            { actions[i].tutor_target = TeraPutChoicePin(put_name, td_menu.front().first, td_menu.front().second); }
             for (std::size_t k = 1; k < td_menu.size(); ++k)
             {
                 Action v = actions[i];               // copy BEFORE push_back (reallocation)
-                v.tutor_target = td_menu[k].first;
-                v.chosen_x = td_menu[k].second;
+                if (td_cast)
+                {
+                    v.tutor_target = td_menu[k].first;
+                    v.chosen_x = td_menu[k].second;
+                }
+                else { v.tutor_target = TeraPutChoicePin(put_name, td_menu[k].first, td_menu[k].second); }
                 actions.push_back(std::move(v));
             }
         }
@@ -82635,7 +82658,8 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
         else if (def.params.look_top_put_creature_count > 0)
         {
             // Turntimber Symbiosis front (rollout side, lockstep with EffectHandler).
-            PerformLookTopPutCreature(state, state.active_player_index, def.params, tutor_target,
+            TeraPutChoiceScope tera_put_scope(tutor_target);
+            PerformLookTopPutCreature(state, state.active_player_index, def.params, TeraPutChoiceName(tutor_target),
                                       def.card.m_name.str());
         }
         else if (def.params.reveal_x_put_permanents)
@@ -82660,6 +82684,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
         }
         else if (def.params.tutor_to_battlefield_single)
         {
+            TeraPutChoiceScope tera_put_scope(tutor_target);
             // Natural Order (rollout side, lockstep with CastSpellFromHand + EffectHandler): pay
             // the "sacrifice a green creature" additional cost FIRST (CR 601.2h; the victim rides
             // own_targets as a card m_number) -- its dies-triggers (Worldspine tokens +
@@ -82673,7 +82698,8 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
                                              def.params.sac_additional_creature_color, own_targets);
             }
             std::vector<std::string> pref;
-            if (!tutor_target.empty()) { pref.push_back(tutor_target); }
+            const std::string put_name = TeraPutChoiceName(tutor_target);
+            if (!put_name.empty()) { pref.push_back(put_name); }
             PerformTutorToBattlefield(state, state.active_player_index, def.params,
                                       /*max_puts=*/1, pref, def.card.m_name.str(),
                                       /*require_mv=*/-1,
@@ -90161,6 +90187,13 @@ static std::string PlanSignatureFast(const TurnSolver::Plan& p, bool legacy_best
                 { w.Put("#AF"); w.Put(act.tutor_target); }   // Apex Altisaur's searched fight chain (duel only)
                 if (d && d->params.etb_destroy_own_noncreature_max > 0 && !act.tutor_target.str().empty())
                 { w.Put("#TD"); w.Put(act.tutor_target); }   // Terastodon's searched opposing target set (duel only)
+                if (d && (d->params.tutor_to_battlefield_single || d->params.etb_put_creature_cards_from_hand))
+                {
+                    std::string put_name, opp_pin;
+                    int own_k = 0;
+                    if (SplitTeraPutChoice(act.tutor_target.str(), put_name, opp_pin, own_k))
+                    { w.Put("#TP"); w.Put(act.tutor_target); }
+                }
                 // R2-40 (WP18a): a single-target fixed burn pinned at a PERMANENT (or our own face) is a different spell
                 // from the face Bolt; without the key the names-only dedup folded every such pin into the face variant
                 // (the higher-ranked), so the opposing-creature axis a duel class opens was unreachable. The face pin
@@ -96010,6 +96043,13 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
                         // Terastodon's searched opposing target set (duel only; the goldfish pin is empty).
                         if (cd && cd->params.etb_destroy_own_noncreature_max > 0 && !act.tutor_target.str().empty())
                         { k += "#TD"; k += act.tutor_target.str(); }
+                        if (cd && (cd->params.tutor_to_battlefield_single || cd->params.etb_put_creature_cards_from_hand))
+                        {
+                            std::string put_name, opp_pin;
+                            int own_k = 0;
+                            if (SplitTeraPutChoice(act.tutor_target.str(), put_name, opp_pin, own_k))
+                            { k += "#TP"; k += act.tutor_target.str(); }
+                        }
                         // R2-40 / R2-46 (WP18a): lockstep with PlanSignatureFast (see there).
                         if (!s_human_play_sig && cd && FixedTargetedBurn(*cd))
                         {

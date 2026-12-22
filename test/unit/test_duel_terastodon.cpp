@@ -17,6 +17,7 @@
 #include "core/GameSetup.h"
 #include "core/GameState.h"
 #include "core/HeuristicDefaults.h"
+#include "core/EffectHandler.h"
 #include "core/SpellEffects.h"
 #include "deck/DeckLoader.h"
 
@@ -147,7 +148,88 @@ void EnterTera(GameState& s, const std::string& pin, int k)
     TPut(s, "Terastodon", 50);
     FireOwnEtbTriggers(s, 0, static_cast<int>(s.battlefield.size()) - 1, pin, k);
 }
+
+std::set<std::string> PutVariants(const GameState& s, const std::string& spell)
+{
+    std::set<std::string> out;
+    for (const Action& a : TurnSolver::CollectActionsForTest(s, true))
+    {
+        if (a.kind == Action::Kind::CastFromHand && a.card_name.str() == spell)
+        { out.insert(a.tutor_target.str()); }
+    }
+    return out;
+}
+
+void ResolvePutSpell(GameState& s, const std::string& spell, const std::string& choice)
+{
+    StackEntry e;
+    e.type = StackEntry::EntryType::Spell;
+    e.source = TCard(spell, 51);
+    e.controller_index = 0;
+    e.tutor_target = choice;
+    REQUIRE(EffectHandler::Resolve(s, e, TDef(spell)));
+}
 }  // namespace
+
+TEST_CASE("Terastodon duel put: Natural Order searches opposing target and own count")
+{
+    GameState s = Board();
+    s.m_provider = &StompyVsEE();
+    s.players[0].hand.clear();
+    s.players[0].hand.push_back(TCard("Natural Order", 51));
+    s.players[0].library.push_back(TCard("Terastodon", 50));
+    TPut(s, "Llanowar Elves", 60);
+    const std::string chosen = TeraPutChoicePin("Terastodon", TeraOppPin({ 100001 }), 1);
+    const auto variants = PutVariants(s, "Natural Order");
+    CHECK(variants.count(chosen) == 1);
+    CHECK(variants.count(TeraPutChoicePin("Terastodon", "TD", 0)) == 1);
+
+    // The additional-cost sacrifice is made before this resolution entry.
+    s.battlefield.erase(s.battlefield.begin() + Slot(s, 60));
+    ResolvePutSpell(s, "Natural Order", chosen);
+    CHECK(Find(s, 50) != nullptr);
+    CHECK(Find(s, 100001) == nullptr);
+    CHECK(Elephants(s, 1) == 1);
+    CHECK(Elephants(s, 0) == 1);
+}
+
+TEST_CASE("Terastodon duel put: Turntimber searches the same target set")
+{
+    GameState s = Board();
+    s.m_provider = &StompyVsEE();
+    s.players[0].hand.clear();
+    s.players[0].hand.push_back(TCard("Turntimber Symbiosis", 51));
+    s.players[0].library = {};
+    s.players[0].library.push_back(TCard("Terastodon", 50));
+    const std::string chosen = TeraPutChoicePin("Terastodon", TeraOppPin({ 100001 }), 0);
+    const auto variants = PutVariants(s, "Turntimber Symbiosis");
+    CHECK(variants.count(chosen) == 1);
+    ResolvePutSpell(s, "Turntimber Symbiosis", chosen);
+    CHECK(Find(s, 50) != nullptr);
+    CHECK(Find(s, 100001) == nullptr);
+    CHECK(Elephants(s, 1) == 1);
+    CHECK(Elephants(s, 0) == 0);
+}
+
+TEST_CASE("Terastodon duel put: Ghalta's simultaneous entrants consume one pin")
+{
+    GameState s = Board();
+    s.m_provider = &StompyVsEE();
+    s.players[0].hand.clear();
+    s.players[0].hand.push_back(TCard("Ghalta, Stampede Tyrant", 51));
+    s.players[0].hand.push_back(TCard("Terastodon", 50));
+    for (int i = 0; i < 5; ++i) { TPut(s, "Forest", 300 + i); }
+    const std::string chosen = TeraPutChoicePin("", TeraOppPin({ 100001 }), 0);
+    const auto variants = PutVariants(s, "Ghalta, Stampede Tyrant");
+    CHECK(variants.count(chosen) == 1);
+
+    s.players[0].hand.erase(s.players[0].hand.begin());  // casting Ghalta has moved it to the stack
+    TPut(s, "Ghalta, Stampede Tyrant", 51);
+    FireOwnEtbTriggers(s, 0, Slot(s, 51), chosen);
+    CHECK(Find(s, 50) != nullptr);
+    CHECK(Find(s, 100001) == nullptr);
+    CHECK(Elephants(s, 1) == 1);
+}
 
 TEST_CASE("Terastodon duel: legality reads current characteristics (Opalescence animates the Wave, not itself)")
 {

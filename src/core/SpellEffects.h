@@ -1660,6 +1660,56 @@ inline bool TeraOppPinTargets(const std::string& pin, std::vector<int>& numbers)
     if (any) { numbers.push_back(n); }
     return true;
 }
+// A put action already uses tutor_target for its creature NAME. Keep that name and carry the
+// searched Terastodon ETB choice after it: "<name>@TD<n>,...#K<own-count>". The same carrier
+// reaches the executor's StackEntry and the rollout's Action. A Call activation or Ghalta cast
+// has no creature-name pick, so its carrier begins with '@'.
+inline std::string TeraPutChoicePin(const std::string& name, const std::string& opp_pin, int own_k)
+{ return name + '@' + opp_pin + "#K" + std::to_string(own_k); }
+
+inline bool SplitTeraPutChoice(const std::string& carrier, std::string& name,
+                               std::string& opp_pin, int& own_k)
+{
+    const std::size_t mark = carrier.rfind("@TD");
+    const std::size_t count = carrier.rfind("#K");
+    if (mark == std::string::npos || count == std::string::npos || count <= mark + 2
+        || count + 3 != carrier.size() || carrier[count + 2] < '0' || carrier[count + 2] > '3')
+    { return false; }
+    std::string candidate = carrier.substr(mark + 1, count - mark - 1);
+    std::vector<int> targets;
+    if (!TeraOppPinTargets(candidate, targets)) { return false; }
+    name = carrier.substr(0, mark);
+    opp_pin = std::move(candidate);
+    own_k = carrier[count + 2] - '0';
+    return true;
+}
+
+inline std::string TeraPutChoiceName(const std::string& carrier)
+{
+    std::string name, pin;
+    int k = 0;
+    return SplitTeraPutChoice(carrier, name, pin, k) ? name : carrier;
+}
+
+struct TeraPutChoice
+{
+    std::string opp_pin;
+    int own_k = 0;
+    bool armed = false;
+};
+inline thread_local TeraPutChoice g_tera_put_choice;
+struct TeraPutChoiceScope
+{
+    TeraPutChoice saved;
+    explicit TeraPutChoiceScope(const std::string& carrier) : saved(g_tera_put_choice)
+    {
+        std::string name, pin;
+        int k = 0;
+        if (SplitTeraPutChoice(carrier, name, pin, k))
+        { g_tera_put_choice = { std::move(pin), k, true }; }
+    }
+    ~TeraPutChoiceScope() { g_tera_put_choice = std::move(saved); }
+};
 // Is `q` a legal OPPOSING Terastodon target for `controller` right now: "target noncreature permanent" read on its
 // CURRENT characteristics (an Opalescence-animated enchantment is a creature and is not legal; a lone Opalescence, an
 // Aura, and an Enchanted Evening land are not creatures and are legal), and targetable (hexproof / shroud: a Sterling
@@ -16596,6 +16646,9 @@ inline void FireOwnEtbTriggersBody(GameState& state, int controller, int entered
     // multiplicative explosion just removed from Turntimber.
     if (p.etb_put_creature_cards_from_hand)
     {
+        // The cast's searched Terastodon target set is consumed by the first Terastodon
+        // among the simultaneous entrants. A second one retains its ordinary rule.
+        TeraPutChoiceScope tera_put_scope(chosen_tutor);
         Player& gp = state.players[controller];
         std::vector<Card> deploy;
         for (int hi = static_cast<int>(gp.hand.size()) - 1; hi >= 0; --hi)
@@ -16784,6 +16837,14 @@ inline void FireOwnEtbTriggersBody(GameState& state, int controller, int entered
     // here at resolution" -- BOTH the autonomous cast and every put path send it; only human
     // play's explicit fan carries a positive K). Victim order and pool: EtbDestroyVictimClass
     // above (Forests first; the pool widens past them only when Forests run out).
+    std::string tera_chosen = chosen_tutor;
+    if (p.etb_destroy_own_noncreature_max > 0 && etb_kx == kEtbKxHeuristic
+        && chosen_tutor.empty() && g_tera_put_choice.armed)
+    {
+        tera_chosen = g_tera_put_choice.opp_pin;
+        etb_kx = g_tera_put_choice.own_k;
+        g_tera_put_choice.armed = false;
+    }
     if (p.etb_destroy_own_noncreature_max > 0 && etb_kx == kEtbKxHeuristic)
     {
         etb_kx = ResolveProvider(state).EtbDestroyK(state, controller, *def);
@@ -16818,7 +16879,7 @@ inline void FireOwnEtbTriggersBody(GameState& state, int controller, int entered
     if (p.etb_destroy_own_noncreature_max > 0 && !tera_human)
     {
         std::vector<int> tera_opp;
-        if (!TeraOppPinTargets(chosen_tutor, tera_opp))
+        if (!TeraOppPinTargets(tera_chosen, tera_opp))
         { ResolveProvider(state).EtbDestroyOpposingPick(state, controller, *def, tera_opp); }
         if (static_cast<int>(tera_opp.size()) > p.etb_destroy_own_noncreature_max)
         { tera_opp.resize(static_cast<std::size_t>(p.etb_destroy_own_noncreature_max)); }

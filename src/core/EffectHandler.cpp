@@ -631,8 +631,9 @@ bool EffectHandler::ResolveImpl(GameState& state, const StackEntry& entry, const
                 // entry.tutor_target = the searched/human pick ("TURNTIMBER_NONE" = put nothing).
                 if (def.params.look_top_put_creature_count > 0)
                 {
+                    TeraPutChoiceScope tera_put_scope(entry.tutor_target);
                     PerformLookTopPutCreature(state, entry.controller_index, def.params,
-                                              entry.tutor_target, def.card.m_name.str());
+                                              TeraPutChoiceName(entry.tutor_target), def.card.m_name.str());
                 }
                 // Genesis Wave: "Reveal the top X cards of your library. You may put any number of
                 // permanent cards with mana value X or less from among them onto the battlefield.
@@ -670,13 +671,15 @@ bool EffectHandler::ResolveImpl(GameState& state, const StackEntry& entry, const
                 }
                 if (def.params.tutor_to_battlefield_single)
                 {
+                    TeraPutChoiceScope tera_put_scope(entry.tutor_target);
                     // Natural Order: search ONE matching (type + colour) creature and put it onto
                     // the battlefield. The additional-cost sacrifice was paid at cast time
                     // (CastSpellFromHand / ApplyPlan) -- costs precede resolution (CR 601.2h).
                     // entry.tutor_target carries the searched/human pick; empty -> the scripted
                     // tutor pin or the provider's front (inside PerformTutorToBattlefield).
                     std::vector<std::string> pref;
-                    if (!entry.tutor_target.empty()) { pref.push_back(entry.tutor_target); }
+                    const std::string name = TeraPutChoiceName(entry.tutor_target);
+                    if (!name.empty()) { pref.push_back(name); }
                     PerformTutorToBattlefield(state, entry.controller_index, def.params,
                                               /*max_puts=*/1, pref, def.card.m_name.str(),
                                               /*require_mv=*/-1,
