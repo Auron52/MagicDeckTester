@@ -44,12 +44,39 @@ policy with generic ranking or decide a worse USER rule should stay off: find
 the losses and propose an amended rule. Implementation details not yet measured
 are provisional; no pruning or new bucket policy has shipped yet.
 
-Overall overnight-chain timer591 VERIFIED, next16:50UTC; ROOT25min owner
-618 actually fired16:20:25, next16:45:25. Same-type backup41 VERIFIED due
-16:47:04. Completed run timers are retired. No closed-host/container recovery
+Overall overnight-chain timer852 VERIFIED, next18:55:39UTC after manual16:55
+audit; ROOT25min owner618 next17:10:25. Same-type backup43 VERIFIED due17:12:16.
+Baseline recurring2h874 VERIFIED, next19:01:16, after manual17:01 audit (599 retired).
+Current four-target repair build166679/session81221 has completion849 and2h850
+(next18:55:11). Completed run timers are retired. No closed-host/container recovery
 guarantee; keep owner turn active. Canonical exact process/receipt state is in
 notrade-cantrips-codex-continuation-20261222.md; historical sections do not
 supersede its newest checkpoint.
+
+
+## Unpruned repair and Windows evidence — 2026-12-22 17:04 UTC
+
+Pre-guard2 actualnegative is COMPLETE_EXPECTED_LEGACY_REORDER_NEGATIVE:
+ordinary3/470, response1/428, UNPRUNEDresponse1/492, HUMAN4/416 allPASS;
+UNPRUNED3followups has exactly2 expected assertions (Niv pair2vs7 andsingle1vs7).
+Immutable sourcef733/test93/binb36f3501, full receipt OUTR/verification-pre-guard2.json.
+ROOT fixed ONLY2legacy reorder host guards in e4a39819d, nowSOURCE
+5bc27e0e274e851e462b6bb41055abadc60d021b, TEST93unchanged. Fourtarget official
+Release build and qualified76/20-case matrix active as above. No broad response
+prune. Original strict-floor Ring4negative remains unchanged and unapproved.
+
+Older Windows priority-replay repair51083033934 passed all checks at16:58:50,
+including unit/viewer line/reference safety (source391/testb30). Older cleanup/
+Portent proposal51086039325 built successfully but fullunits5458/5457pass,
+3989566assertions/4fail ONLYoriginalRing, viewerchecks skipped (sourceb71/testd7).
+Neither certifies currentcombinedsource. Completion562/584 settled;2h563/585
+retired. Exact current receipts and logs in OUTR/windows-{menu,cleanup}-ci.*.
+
+Baseline scorer passed950/1000 and gi999 completed, but27 CPU-consuming threads
+stillactive on measured5second window17:03; normal final rc/JSON not yet present.
+No-trade last3 CPU-consuming workers remain active. No second big run started.
+Prepared PGO helper updated to5bc after qualifiedmatrix only; baseline profile
+import, measurement staging, discard bounds validator are prepared NOTRUN.
 
 
 ## Four-arm reorder development measurement complete — 2026-12-22 16:39 UTC

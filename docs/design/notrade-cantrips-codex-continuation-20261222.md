@@ -29,6 +29,25 @@ land drop is spent do all hand slots open for cantrips/Bolt. The rule must work
 for Brainstorm and smaller retained hands, keeping very few lands/extra threats.
 
 
+## Windows checks and baseline audit — 2026-12-22 17:04 UTC
+
+Windows51083033934 source391/testb30 SUCCESS16:58:50 including fullunits,
+viewerline/reference safety. OUTR/windows-menu-ci.{receipt.json,full.log,status-1702.json}.
+Completion562 settled;2h563 retired. Windows51086039325 sourceb71/testd7 FAILURE
+16:41:26: compilePASS,5458cases/5457pass/1originalRingfail,3989566assertions/
+4fail ONLYunchangedRing; viewerchecksSKIPPED. OUTR/windows-cleanup-ci.* actual
+receipt/failedlog; completion584 settled/2h585 retired. No currentcombinedCIyet.
+
+Manualbaselineaudit17:01 complete; oldtimer599 retired without observed due
+notification, replacement874 VERIFIED next19:01:16. Actual5secondCPU measurement
+17:03: baseline27consuming threads, no-trade3; privatecompile1 alsoactive,23GiB
+RAM/8GiBavailable. No nextbig launched. Baseline950official+gi999 seen but not
+complete; no-trade last3stillactive. PGOhelper now pinscurrent5bc only after
+verification; prepared measurement helper adds pergamewins/units +ownSHA.
+Prepared analyze-shed-bounds.py validates allpins/normalrc/full150pairs/cell/
+unitsums/mean/physicalseeds and writes baseline-only comparison; syntaxPASS,
+NOTEXECUTED. No profile/admission/quality or finalvalidation claim.
+
 ## Executed unpruned negative; two-guard repair building — 2026-12-22 16:55 UTC
 
 Pre-guard2 wrapper165037/session38762 finished normal0. Receipt
