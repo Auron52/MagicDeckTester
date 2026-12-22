@@ -3,6 +3,7 @@
 #include "ai/Combat.h"
 #include "ai/DecisionProviders.h"
 #include "ai/ManaPayment.h"
+#include "ai/LandPlay.h"
 #include "ai/ManaOracle.h"
 #include "ai/HeuristicArm.h"
 #include "ai/TurnSolver.h"
@@ -18,6 +19,7 @@
 #include "mtg_test_seam.h"
 #include <array>
 #include <set>
+#include <map>
 
 extern thread_local int g_tapdbg_oracle_apply;
 
@@ -259,6 +261,8 @@ TEST_CASE("Cantrips human priority: validation is partial and restores diagnosti
 
 TEST_CASE("Opt: searched scry pin changes the draw and is scoped to this resolution")
 {
+    // This case verifies the complete baseline menu; prune-specific cases opt in separately.
+    CBArm baseline(false,false,false,false);
     auto base=CS();base.stack_rules_observable=true; CL(base.players[0].library,{CC("Island",11),CC("Lightning Bolt",12),CC("Mountain",13)});
     auto top=base, bottom=base;
     ResolveC(top,"Opt",50,0); ResolveC(bottom,"Opt",50,1);
@@ -778,12 +782,79 @@ TEST_CASE("Manamorphose: owned stack preserves the selected remaining bill acros
 TEST_CASE("Ring combat: the fresh loot hand replans an admitted second-main tail in both hosts")
 {
     TurnSolver::ClearPerGameCaches();TurnSolver::SetSearchedPlay(true);
-    auto base=CS();base.stack_rules_observable=true;base.players[1].life=9;
-    base.players[0].lands_played_this_turn=1;base.uses_second_main=true;
-    CP(base,"Guttersnipe",1);CP(base,"Island",2);CP(base,"Mountain",3);
-    base.battlefield[0].ring_bearer=true;base.battlefield[0].ring_bearer_controller=0;base.players[0].ring_level=2;
-    base.players[0].hand={CC("Mountain",11)};
-    CL(base.players[0].library,{CC("Sleight of Hand",21),CC("Lightning Bolt",22),CC("Island",23),CC("Island",24)});
+    auto base=CS();base.turn_number=1;base.stack_rules_observable=true;base.uses_second_main=true;
+    base.players[0].hand={CC("Steam Vents",3),CC("Island",2),CC("Sulfur Falls",4),
+        CC("Fiery Inscription",10),CC("Fiery Inscription",11),CC("Guttersnipe",1),CC("Lightning Bolt",13)};
+    CL(base.players[0].library,{CC("Island",12),CC("Island",15),CC("Island",31),CC("Island",32),
+        CC("Island",33),CC("Island",34),CC("Sleight of Hand",21),CC("Lightning Bolt",22),CC("Island",23),CC("Island",24)});
+    // Fill the rest of the actual native sixty-card list. The opening seven,
+    // natural draws, every payment and both temptations have a legal history.
+    std::map<std::string,int> remaining={{"Brainstorm",4},{"Gitaxian Probe",4},{"Portent",2},
+        {"Ponder",4},{"Opt",4},{"Manamorphose",4},{"Sleight of Hand",3},{"Preordain",4},
+        {"Lightning Bolt",4},{"Fiery Inscription",4},{"Talrand, Sky Summoner",1},{"Guttersnipe",4},
+        {"Cascade Bluffs",1},{"Island",9},{"Izzet Boilerworks",2},{"Steam Vents",2},{"Sulfur Falls",4}};
+    for(const auto& c:base.players[0].hand){REQUIRE(--remaining[c.m_name.str()]>=0);}
+    for(const auto& c:base.players[0].library){REQUIRE(--remaining[c.m_name.str()]>=0);}
+    int number=100;
+    for(const auto& [name,count]:remaining)
+    {for(int i=0;i<count;++i){base.players[0].library.push_back(CC(name.c_str(),number++));}}
+    CHECK(base.players[0].hand.size()==7);CHECK(base.players[0].library.size()==53);
+    AIEngine setup_ai;GameEngine setup_game(setup_ai);
+    auto play_land=[&](int id)
+    {
+        const auto& hand=base.players[0].hand;
+        auto it=std::find_if(hand.begin(),hand.end(),[&](const auto& c){return c.m_number==id;});
+        REQUIRE(it!=hand.end());const auto* d=CardDatabase::Instance().LookupCached(*it);
+        REQUIRE(d);REQUIRE(d->card.IsLand());
+        LandPlayOptions opts;opts.allow_shock_pay=false;
+        REQUIRE(PlayLandFromHand(base,static_cast<std::size_t>(it-hand.begin()),*d,opts));
+    };
+    auto cast_paid=[&](int id)
+    {
+        const auto& hand=base.players[0].hand;
+        auto it=std::find_if(hand.begin(),hand.end(),[&](const auto& c){return c.m_number==id;});
+        REQUIRE(it!=hand.end());const auto* d=CardDatabase::Instance().LookupCached(*it);REQUIRE(d);
+        Action a;a.kind=Action::Kind::CastFromHand;a.def=d;a.card_name=it->m_name;
+        a.hand_index=static_cast<int>(it-hand.begin());a.cast_card_number=id;a.cost=d->card.m_mana_cost;
+        CAPTURE(id);CAPTURE(base.turn_number);
+        REQUIRE(base.phase==Phase::PreCombatMain);
+        REQUIRE(LineBillPayableFor(base,EffectiveSpellCost(*d,base),d->card.IsCreature()));
+        REQUIRE(setup_ai.CastMainSpell(base,a,true));
+        for(int receipt=0;!base.stack.empty() && receipt<12;++receipt)
+        {
+            const auto menu=CollectUpkeepResponses(base,UpkeepResponseScript::Control::Explicit);
+            auto pick=std::find_if(menu.begin(),menu.end(),[](const auto& c)
+            {return c.kind==UpkeepResponseChoice::Kind::RingResolve;});
+            if(pick==menu.end())
+            {pick=std::find_if(menu.begin(),menu.end(),[](const auto& c){return c.kind==UpkeepResponseChoice::Kind::Pass;});}
+            REQUIRE(pick!=menu.end());
+            REQUIRE(ApplyUpkeepResponseStep(base,setup_game,*pick,true,UpkeepResponseScript::Control::Explicit)
+                !=UpkeepResponseResult::Invalid);
+        }
+        REQUIRE(base.stack.empty());CHECK_FALSE(OpponentHasLost(base));CHECK_FALSE(SelfHasLostUnderModel(base));
+    };
+    auto next_turn=[&](int turn)
+    {
+        // Earlier attacks are deliberately declined; this helper crosses the
+        // real end/untap/upkeep/draw boundary without inventing untapped mana.
+        REQUIRE(setup_game.AdvanceToFirstMainForTest(base));CHECK(base.turn_number==turn);
+        CHECK(base.players[0].lands_played_this_turn==0);
+    };
+    play_land(3);next_turn(2);play_land(2);next_turn(3);play_land(4);
+    cast_paid(10);CHECK(static_cast<int>(base.players[0].ring_level)==1);
+    CHECK(std::count_if(base.battlefield.begin(),base.battlefield.end(),[](const auto& p)
+    {return p.card.IsLand() && p.tapped;})==3);
+    next_turn(4);cast_paid(13);CHECK(base.players[1].life==15);
+    next_turn(5);cast_paid(1);CHECK(BattlefieldIndexOfNumber(base,1)>=0);
+    next_turn(6);cast_paid(11);CHECK(static_cast<int>(base.players[0].ring_level)==2);
+    next_turn(7);play_land(34);
+    const int bearer=BattlefieldIndexOfNumber(base,1);REQUIRE(bearer>=0);
+    CHECK(IsRingBearer(base.battlefield[bearer]));CHECK(base.players[0].life==20);
+    CHECK(base.players[1].life==15);CHECK(base.players[0].lands_played_this_turn==1);
+    CHECK(std::count_if(base.battlefield.begin(),base.battlefield.end(),[](const auto& p)
+    {return p.card.IsLand() && !p.tapped;})==4);
+    CHECK(base.spells_cast_this_turn==0);
+    REQUIRE(!base.players[0].library.empty());CHECK(base.players[0].library[0].m_number==21);
     TurnSolver::AttachPostCombatTail(base,TurnSolver::Plan{});
     auto native=base,rollout=base;
     AIEngine ai(MulliganProfile::DefaultProfile(),1,0);ai.SetMaxTurns(base.turn_number);ai.SetSearchPostCombat(true);
@@ -1159,6 +1230,8 @@ struct PartialScryVerdictProvider : GenericProvider
 
 TEST_CASE("Top dispositions: callback preserves provider verdicts, ranking and identity folds")
 {
+    // This case verifies the complete baseline menu; prune-specific cases opt in separately.
+    CBArm baseline(false,false,false,false);
     static const GenericProvider generic;
     static const CantripsProvider cantrips;
     static const PartialScryVerdictProvider partial;
@@ -1451,8 +1524,13 @@ TEST_CASE("Cantrips buckets: free cantrips require upfront payment and Probe lif
         CHECK(CBCount(s,"Gitaxian Probe") == (life > 2 ? 1 : 0));
     }
     auto s = CBOnline(); for (auto& q : s.battlefield) { q.tapped = true; }
-    CBHand(s,{"Manamorphose","Brainstorm","Ponder","Preordain"}); CBPut(s);
-    CHECK(CBCount(s,"Manamorphose") == 0);
+    CBHand(s,{"Manamorphose","Brainstorm","Ponder","Preordain"});
+    // It cannot fund itself now, but exhausted native lands fund it after
+    // untap. Retaining that next-turn fuel does not grant an upfront rebate.
+    CHECK_FALSE(LineBillPayableFor(s,EffectiveSpellCost(CD("Manamorphose"),s),false));
+    CBPut(s);
+    CHECK(CBCount(s,"Manamorphose") == 1);
+    CHECK(CBCount(s,"Brainstorm") == 1);
     for (int life : {3,5})
     {
         auto probes = CBOnline(); probes.players[0].life = life;
@@ -1481,8 +1559,13 @@ TEST_CASE("Cantrips buckets: lethal singleton Bolt survives and the live owned h
     while (!s.stack.empty() && !OpponentHasLost(s)) { MtgTestSeam::GeResolveStack(game,s); }
     CHECK(OpponentHasLost(s));
     // Pair value is a preference inside the chain bucket; it does not remove
-    // a singleton. With only two retained slots both Bolts outrank weak Opt.
-    auto pair = CBOnline(); CBHand(pair,{"Lightning Bolt","Lightning Bolt","Opt","Opt"}); CBPut(pair);
+    // a singleton. With two retained slots and two red sources, the payable
+    // pair outranks weak Opt. The separate paid Brainstorm witness checks the
+    // one-red-source counterexample against the full legal put-back menu.
+    auto pair = CBOnline(); pair.battlefield[2].card=CC("Mountain",3);
+    const auto cost=EffectiveSpellCost(CD("Lightning Bolt"),pair);
+    REQUIRE(LineBillPayableFor(pair,AddManaCosts(cost,cost),false));
+    CBHand(pair,{"Lightning Bolt","Lightning Bolt","Opt","Opt"}); CBPut(pair);
     CHECK(CBCount(pair,"Lightning Bolt") == 2);
     CHECK(CBCount(pair,"Opt") == 0);
 }
@@ -2538,5 +2621,684 @@ TEST_CASE("Cantrips response safety: Opt above paid Brainstorm reaches a Bolt th
             }
         }
         CHECK(delayed_opt>0);
+    }
+}
+
+// PREPARED ONLY: append to test/unit/test_cantrips.cpp after frozen93 validation.
+// No execution or claim of an observed engine failure until compiled/qualified.
+TEST_CASE("Cantrips buckets: a Bolt pair must fit the actual one-card Brainstorm retention")
+{
+    if (HumanPlayActive() || DecisionUnpruned()) { return; }
+    using Kind = UpkeepResponseChoice::Kind;
+    const auto control = UpkeepResponseScript::Control::PaymentOwned;
+    struct Line { GameState state; UpkeepResponseScript script; };
+    auto step = [&](Line line,const UpkeepResponseChoice& choice)
+    {
+        AIEngine ai; GameEngine game(ai);
+        line.script.control = control; line.script.choices.push_back(choice);
+        REQUIRE(ApplyUpkeepResponseStep(line.state,game,choice,true,control) != UpkeepResponseResult::Invalid);
+        return line;
+    };
+    auto announce = [&](const Line& line,const char* name)
+    {
+        const auto menu=CollectUpkeepResponses(line.state,control);
+        const auto it=std::find_if(menu.begin(),menu.end(),[&](const auto& c)
+        { return c.kind==Kind::Spell && c.action.card_name==name; });
+        REQUIRE(it!=menu.end()); return step(line,*it);
+    };
+    std::function<std::vector<Line>(const Line&)> resolutions;
+    resolutions = [&](const Line& line)
+    {
+        if (line.state.stack.empty() || OpponentHasLost(line.state)) { return std::vector<Line>{line}; }
+        REQUIRE(line.script.choices.size()<16);
+        std::vector<Line> out;
+        for (const auto& c : CollectUpkeepResponses(line.state,control))
+        {
+            if (c.kind!=Kind::Pass && c.kind!=Kind::SpellResolve) { continue; }
+            auto children=resolutions(step(line,c));
+            out.insert(out.end(),children.begin(),children.end());
+        }
+        REQUIRE(!out.empty()); return out;
+    };
+    for (int controller : {0,1})
+    for (bool prune : {false,true})
+    {
+        CAPTURE(controller); CAPTURE(prune); CBArm arm(true,prune,false,false);
+        auto initial=CS(); initial.active_player_index=controller; initial.phase=Phase::PostCombatMain;
+        initial.stack_rules_observable=true;
+        initial.players[controller].lands_played_this_turn=1;
+        initial.players[1-controller].life=8;
+        CP(initial,"Guttersnipe",1,controller); initial.battlefield.back().tapped=true;
+        CP(initial,"Island",2,controller); CP(initial,"Island",3,controller); CP(initial,"Mountain",4,controller);
+        initial.players[controller].hand={CC("Brainstorm",50)};
+        auto& lib=initial.players[controller].library;
+        CL(lib,{CC("Lightning Bolt",601),CC("Lightning Bolt",602),CC("Opt",603)});
+        for (int i=0;i<20;++i) { lib.push_back(CC("Island",700+i)); }
+        Line start; start.state=initial; start.script.control=control;
+        auto announced=announce(start,"Brainstorm");
+        REQUIRE(announced.state.players[controller].hand.empty());
+        CHECK(std::count_if(announced.state.battlefield.begin(),announced.state.battlefield.end(),
+            [](const Permanent& p) { return p.card.IsLand() && p.tapped; })==1);
+        CHECK_FALSE(announced.state.battlefield.back().tapped);
+        CHECK(initial.battlefield.front().tapped); // Already attacked: no combat rescue in main2.
+        REQUIRE(announced.state.stack.size()==2);
+        CHECK(announced.state.stack.front().source.m_name=="Brainstorm");
+        CHECK(announced.state.stack.back().trigger_kind==StackEntry::TriggerKind::InstantSorceryDamageEachOpponent);
+        const auto trigger_menu=CollectUpkeepResponses(announced.state,control);
+        const auto trigger_pass=std::find_if(trigger_menu.begin(),trigger_menu.end(),[](const auto& c)
+        { return c.kind==Kind::Pass; });
+        REQUIRE(trigger_pass!=trigger_menu.end()); announced=step(announced,*trigger_pass);
+        REQUIRE(announced.state.stack.size()==1);
+        CHECK(announced.state.stack.back().source.m_name=="Brainstorm");
+        CHECK(announced.state.players[1-controller].life==6);
+        const auto putbacks=CBResolutions(announced.state);
+        CHECK(putbacks.size()==(prune ? 1 : 3));
+        int bolt_retained=0,opt_retained=0,wins=0;
+        for (const auto& after : resolutions(announced))
+        {
+            CHECK(after.state.players[1-controller].life==6);
+            REQUIRE(after.state.players[controller].hand.size()==1);
+            CHECK_FALSE(SelfHasLostUnderModel(after.state));
+            const auto name=after.state.players[controller].hand.front().m_name;
+            if (name=="Lightning Bolt")
+            {
+                ++bolt_retained;
+                for (const auto& paid_bolt : resolutions(announce(after,"Lightning Bolt")))
+                {
+                    CHECK(paid_bolt.state.players[1-controller].life==1);
+                    CHECK_FALSE(OpponentHasLost(paid_bolt.state));
+                    CHECK(paid_bolt.state.players[controller].hand.empty());
+                }
+            }
+            else
+            {
+                REQUIRE(name=="Opt"); ++opt_retained;
+                for (const auto& after_opt : resolutions(announce(after,"Opt")))
+                {
+                    CHECK(after_opt.state.players[1-controller].life==4);
+                    REQUIRE(after_opt.state.players[controller].hand.size()==1);
+                    CHECK(after_opt.state.players[controller].hand.front().m_name=="Lightning Bolt");
+                    for (const auto& won : resolutions(announce(after_opt,"Lightning Bolt")))
+                    {
+                        CHECK(OpponentHasLost(won.state)); CHECK_FALSE(SelfHasLostUnderModel(won.state)); ++wins;
+                        auto replay=initial; TurnSolver::Plan p;
+                        p.main_preparation=std::make_shared<const UpkeepResponseScript>(won.script);
+                        REQUIRE(TurnSolver::ApplyMainPreparation(replay,p,false));
+                        CHECK(TurnSolver::SimKeyDigestForTest(replay)==TurnSolver::SimKeyDigestForTest(won.state));
+                    }
+                }
+            }
+        }
+        CHECK(wins>0); // Expected to expose the unexecuted current prune hypothesis.
+        CHECK(opt_retained>0);
+        if (!prune) { CHECK(bolt_retained>0); }
+    }
+}
+
+TEST_CASE("Cantrips buckets: a retained Bolt package also needs current red mana")
+{
+    if (HumanPlayActive() || DecisionUnpruned()) { return; }
+    using Kind = UpkeepResponseChoice::Kind;
+    const auto control = UpkeepResponseScript::Control::PaymentOwned;
+    struct Line { GameState state; UpkeepResponseScript script; };
+    auto step = [&](Line line,const UpkeepResponseChoice& choice)
+    {
+        AIEngine ai; GameEngine game(ai);
+        line.script.control = control; line.script.choices.push_back(choice);
+        REQUIRE(ApplyUpkeepResponseStep(line.state,game,choice,true,control) != UpkeepResponseResult::Invalid);
+        return line;
+    };
+    auto announce = [&](const Line& line,const char* name)
+    {
+        const auto menu=CollectUpkeepResponses(line.state,control);
+        const auto it=std::find_if(menu.begin(),menu.end(),[&](const auto& c)
+        { return c.kind==Kind::Spell && c.action.card_name==name; });
+        REQUIRE(it!=menu.end()); return step(line,*it);
+    };
+    std::function<std::vector<Line>(const Line&)> resolutions;
+    resolutions = [&](const Line& line)
+    {
+        if (line.state.stack.empty() || OpponentHasLost(line.state)) { return std::vector<Line>{line}; }
+        REQUIRE(line.script.choices.size()<16);
+        std::vector<Line> out;
+        for (const auto& c : CollectUpkeepResponses(line.state,control))
+        {
+            if (c.kind!=Kind::Pass && c.kind!=Kind::SpellResolve) { continue; }
+            auto children=resolutions(step(line,c));
+            out.insert(out.end(),children.begin(),children.end());
+        }
+        REQUIRE(!out.empty()); return out;
+    };
+    for (int controller : {0,1})
+    for (bool prune : {false,true})
+    for (int retained_capacity : {1,2})
+    {
+        CAPTURE(controller); CAPTURE(prune); CAPTURE(retained_capacity); CBArm arm(true,prune,false,false);
+        auto initial=CS(); initial.active_player_index=controller; initial.phase=Phase::PostCombatMain;
+        initial.stack_rules_observable=true;
+        initial.players[controller].lands_played_this_turn=1;
+        initial.players[1-controller].life=8;
+        CP(initial,"Guttersnipe",1,controller); initial.battlefield.back().tapped=true;
+        CP(initial,"Island",2,controller); CP(initial,"Island",3,controller); CP(initial,"Mountain",4,controller);
+        initial.players[controller].hand={CC("Brainstorm",50)};
+        if (retained_capacity==2) { initial.players[controller].hand.push_back(CC("Guttersnipe",51)); }
+        auto& lib=initial.players[controller].library;
+        CL(lib,{CC("Lightning Bolt",601),CC("Lightning Bolt",602),CC("Opt",603)});
+        for (int i=0;i<20;++i) { lib.push_back(CC("Island",700+i)); }
+        Line start; start.state=initial; start.script.control=control;
+        auto announced=announce(start,"Brainstorm");
+        REQUIRE(announced.state.players[controller].hand.size()==static_cast<std::size_t>(retained_capacity-1));
+        CHECK(std::count_if(announced.state.battlefield.begin(),announced.state.battlefield.end(),
+            [](const Permanent& p) { return p.card.IsLand() && p.tapped; })==1);
+        CHECK_FALSE(announced.state.battlefield.back().tapped);
+        CHECK(initial.battlefield.front().tapped); // Already attacked: no combat rescue in main2.
+        REQUIRE(announced.state.stack.size()==2);
+        CHECK(announced.state.stack.front().source.m_name=="Brainstorm");
+        CHECK(announced.state.stack.back().trigger_kind==StackEntry::TriggerKind::InstantSorceryDamageEachOpponent);
+        const auto trigger_menu=CollectUpkeepResponses(announced.state,control);
+        const auto trigger_pass=std::find_if(trigger_menu.begin(),trigger_menu.end(),[](const auto& c)
+        { return c.kind==Kind::Pass; });
+        REQUIRE(trigger_pass!=trigger_menu.end()); announced=step(announced,*trigger_pass);
+        REQUIRE(announced.state.stack.size()==1);
+        CHECK(announced.state.stack.back().source.m_name=="Brainstorm");
+        CHECK(announced.state.players[1-controller].life==6);
+        const auto putbacks=CBResolutions(announced.state);
+        CHECK(putbacks.size()==static_cast<std::size_t>(prune ? 1 : retained_capacity==1 ? 3 : 7));
+        int bolt_retained=0,opt_retained=0,wins=0;
+        for (const auto& after : resolutions(announced))
+        {
+            CHECK(after.state.players[1-controller].life==6);
+            REQUIRE(after.state.players[controller].hand.size()==static_cast<std::size_t>(retained_capacity));
+            CHECK_FALSE(SelfHasLostUnderModel(after.state));
+            const auto& kept=after.state.players[controller].hand;
+            const bool kept_opt=std::any_of(kept.begin(),kept.end(),[](const Card& c) { return c.m_name=="Opt"; });
+            if (!kept_opt)
+            {
+                ++bolt_retained;
+                for (const auto& paid_bolt : resolutions(announce(after,"Lightning Bolt")))
+                {
+                    CHECK(paid_bolt.state.players[1-controller].life==1);
+                    CHECK_FALSE(OpponentHasLost(paid_bolt.state));
+                    CHECK_FALSE(std::any_of(paid_bolt.state.players[controller].hand.begin(),paid_bolt.state.players[controller].hand.end(),
+                        [](const Card& c) { return c.m_name=="Opt"; }));
+                    const auto no_red=CollectUpkeepResponses(paid_bolt.state,control);
+                    // Collection can offer an unpaid announcement; the live
+                    // payer rejects it. Check payment, not menu omission.
+                    CHECK_FALSE(LineBillPayableFor(paid_bolt.state,
+                        EffectiveSpellCost(CD("Lightning Bolt"),paid_bolt.state),false));
+                    for (const auto& candidate : no_red)
+                    {
+                        if (candidate.kind!=Kind::Spell || candidate.action.card_name!="Lightning Bolt") { continue; }
+                        auto unpaid=paid_bolt.state; AIEngine ai; GameEngine game(ai);
+                        CHECK(ApplyUpkeepResponseStep(unpaid,game,candidate,true,control)==UpkeepResponseResult::Invalid);
+                    }
+                }
+            }
+            else
+            {
+                ++opt_retained;
+                for (const auto& after_opt : resolutions(announce(after,"Opt")))
+                {
+                    CHECK(after_opt.state.players[1-controller].life==4);
+                    REQUIRE(after_opt.state.players[controller].hand.size()==static_cast<std::size_t>(retained_capacity));
+                    CHECK(std::any_of(after_opt.state.players[controller].hand.begin(),after_opt.state.players[controller].hand.end(),
+                        [](const Card& c) { return c.m_name=="Lightning Bolt"; }));
+                    for (const auto& won : resolutions(announce(after_opt,"Lightning Bolt")))
+                    {
+                        CHECK(OpponentHasLost(won.state)); CHECK_FALSE(SelfHasLostUnderModel(won.state)); ++wins;
+                        auto replay=initial; TurnSolver::Plan p;
+                        p.main_preparation=std::make_shared<const UpkeepResponseScript>(won.script);
+                        REQUIRE(TurnSolver::ApplyMainPreparation(replay,p,false));
+                        CHECK(TurnSolver::SimKeyDigestForTest(replay)==TurnSolver::SimKeyDigestForTest(won.state));
+                    }
+                }
+            }
+        }
+        CHECK(wins>0); // Expected to expose the unexecuted current prune hypothesis.
+        CHECK(opt_retained>0);
+        if (!prune) { CHECK(bolt_retained>0); }
+    }
+}
+
+TEST_CASE("Cantrips buckets: two retained and jointly payable Bolts execute the same-turn kill")
+{
+    if (HumanPlayActive() || DecisionUnpruned()) { return; }
+    using Kind=UpkeepResponseChoice::Kind;
+    const auto control=UpkeepResponseScript::Control::PaymentOwned;
+    for (int controller : {0,1})
+    {
+        CAPTURE(controller); CBArm arm(true,true,false,false);
+        auto initial=CS(); initial.active_player_index=controller;
+        initial.phase=Phase::PostCombatMain; initial.stack_rules_observable=true;
+        initial.players[controller].lands_played_this_turn=1;
+        initial.players[1-controller].life=8;
+        CP(initial,"Guttersnipe",1,controller); initial.battlefield.back().tapped=true;
+        CP(initial,"Island",2,controller); CP(initial,"Island",3,controller);
+        CP(initial,"Mountain",4,controller); CP(initial,"Mountain",5,controller);
+        initial.players[controller].hand={CC("Brainstorm",50),CC("Guttersnipe",51)};
+        CL(initial.players[controller].library,
+            {CC("Lightning Bolt",601),CC("Lightning Bolt",602),CC("Opt",603),CC("Island",604)});
+        auto state=initial; UpkeepResponseScript script; script.control=control;
+        auto apply=[&](const UpkeepResponseChoice& choice)
+        {
+            script.choices.push_back(choice); AIEngine ai; GameEngine game(ai);
+            REQUIRE(ApplyUpkeepResponseStep(state,game,choice,true,control)!=UpkeepResponseResult::Invalid);
+        };
+        auto announce=[&](const char* name)
+        {
+            const auto menu=CollectUpkeepResponses(state,control);
+            const auto it=std::find_if(menu.begin(),menu.end(),[&](const auto& c)
+            { return c.kind==Kind::Spell && c.action.card_name==name; });
+            REQUIRE(it!=menu.end()); apply(*it);
+        };
+        auto resolve=[&]()
+        {
+            while (!state.stack.empty() && !OpponentHasLost(state))
+            {
+                REQUIRE(script.choices.size()<16);
+                const auto menu=CollectUpkeepResponses(state,control);
+                const auto it=std::find_if(menu.begin(),menu.end(),[](const auto& c)
+                { return c.kind==Kind::Pass || c.kind==Kind::SpellResolve; });
+                REQUIRE(it!=menu.end()); apply(*it);
+            }
+        };
+        announce("Brainstorm"); resolve();
+        CHECK(state.players[1-controller].life==6);
+        REQUIRE(state.players[controller].hand.size()==2);
+        CHECK(std::all_of(state.players[controller].hand.begin(),state.players[controller].hand.end(),
+            [](const Card& c) { return c.m_name=="Lightning Bolt"; }));
+        const auto one=EffectiveSpellCost(CD("Lightning Bolt"),state);
+        CHECK(LineBillPayableFor(state,AddManaCosts(one,one),false));
+        announce("Lightning Bolt"); resolve();
+        CHECK(state.players[1-controller].life==1);
+        CHECK_FALSE(OpponentHasLost(state));
+        CHECK(state.players[controller].hand.size()==1);
+        CHECK(LineBillPayableFor(state,EffectiveSpellCost(CD("Lightning Bolt"),state),false));
+        announce("Lightning Bolt"); resolve();
+        CHECK(OpponentHasLost(state)); CHECK_FALSE(SelfHasLostUnderModel(state));
+        auto replay=initial; TurnSolver::Plan plan;
+        plan.main_preparation=std::make_shared<const UpkeepResponseScript>(script);
+        REQUIRE(TurnSolver::ApplyMainPreparation(replay,plan,false));
+        CHECK(TurnSolver::SimKeyDigestForTest(replay)==TurnSolver::SimKeyDigestForTest(state));
+    }
+}
+
+TEST_CASE("Cantrips buckets: Sleight values fixed Bolt companions against their whole current bill")
+{
+    if (HumanPlayActive() || DecisionUnpruned()) { return; }
+    using Kind=UpkeepResponseChoice::Kind;
+    const auto control=UpkeepResponseScript::Control::PaymentOwned;
+    struct Line { GameState state; UpkeepResponseScript script; };
+    auto step=[&](Line line,const UpkeepResponseChoice& choice)
+    {
+        line.script.control=control; line.script.choices.push_back(choice);
+        AIEngine ai; GameEngine game(ai);
+        REQUIRE(ApplyUpkeepResponseStep(line.state,game,choice,true,control)!=UpkeepResponseResult::Invalid);
+        return line;
+    };
+    auto announce=[&](const Line& line,const char* name)
+    {
+        const auto menu=CollectUpkeepResponses(line.state,control);
+        const auto it=std::find_if(menu.begin(),menu.end(),[&](const auto& c)
+        { return c.kind==Kind::Spell && c.action.card_name==name; });
+        REQUIRE(it!=menu.end()); return step(line,*it);
+    };
+    std::function<std::vector<Line>(const Line&)> resolutions;
+    resolutions=[&](const Line& line)
+    {
+        if (line.state.stack.empty() || OpponentHasLost(line.state)) { return std::vector<Line>{line}; }
+        REQUIRE(line.script.choices.size()<32);
+        std::vector<Line> out;
+        for (const auto& choice : CollectUpkeepResponses(line.state,control))
+        {
+            if (choice.kind!=Kind::Pass && choice.kind!=Kind::SpellResolve) { continue; }
+            auto children=resolutions(step(line,choice));
+            out.insert(out.end(),children.begin(),children.end());
+        }
+        REQUIRE(!out.empty()); return out;
+    };
+    for (int controller : {0,1})
+    for (bool prune : {false,true})
+    for (int fixed : {1,3})
+    for (bool whole_bill_funded : {false,true})
+    {
+        CAPTURE(controller); CAPTURE(prune); CAPTURE(fixed); CAPTURE(whole_bill_funded);
+        CBArm arm(true,prune,false,false);
+        auto initial=CS(); initial.active_player_index=controller;
+        initial.phase=Phase::PostCombatMain; initial.stack_rules_observable=true;
+        initial.players[controller].lands_played_this_turn=1;
+        initial.players[1-controller].life=5*fixed+3;
+        CP(initial,"Guttersnipe",1,controller); initial.battlefield.back().tapped=true;
+        CP(initial,"Island",2,controller); CP(initial,"Island",3,controller);
+        for (int i=0;i<fixed+static_cast<int>(whole_bill_funded);++i) { CP(initial,"Mountain",10+i,controller); }
+        auto& hand=initial.players[controller].hand; hand={CC("Sleight of Hand",50)};
+        for (int i=0;i<fixed;++i) { hand.push_back(CC("Lightning Bolt",100+i)); }
+        auto& lib=initial.players[controller].library;
+        CL(lib,{CC("Lightning Bolt",601),CC("Opt",602)});
+        for (int i=0;i<20;++i) { lib.push_back(CC("Island",700+i)); }
+        // Sleight is a sorcery: announce through the ordinary main host,
+        // then use the owned priority script for its actual live resolution.
+        Action sleight; sleight.kind=Action::Kind::CastFromHand;
+        sleight.card_name="Sleight of Hand"; sleight.def=&CD("Sleight of Hand");
+        sleight.cost=sleight.def->card.m_mana_cost; sleight.hand_index=0; sleight.cast_card_number=50;
+        Line announced; announced.state=initial; announced.script.control=control;
+        AIEngine main_caster; REQUIRE(main_caster.CastMainSpell(announced.state,sleight,false));
+        REQUIRE(announced.state.stack.size()==2);
+        CHECK(announced.state.stack.front().source.m_name=="Sleight of Hand");
+        CHECK(std::count_if(announced.state.battlefield.begin(),announced.state.battlefield.end(),
+            [](const Permanent& p) { return p.card.IsLand() && p.tapped; })==1);
+        REQUIRE(announced.state.players[controller].hand.size()==static_cast<std::size_t>(fixed));
+        const auto menu=CollectUpkeepResponses(announced.state,control);
+        const auto pass=std::find_if(menu.begin(),menu.end(),[](const auto& c) { return c.kind==Kind::Pass; });
+        REQUIRE(pass!=menu.end()); announced=step(announced,*pass);
+        CHECK(announced.state.players[1-controller].life==5*fixed+1);
+        CHECK(CBResolutions(announced.state).size()==static_cast<std::size_t>(prune ? 1 : 2));
+        int wins=0,kept_opt=0,kept_new_bolt=0;
+        for (auto line : resolutions(announced))
+        {
+            REQUIRE(line.state.players[controller].hand.size()==static_cast<std::size_t>(fixed+1));
+            const bool opt=std::any_of(line.state.players[controller].hand.begin(),line.state.players[controller].hand.end(),
+                [](const Card& c) { return c.m_name=="Opt"; });
+            kept_opt+=opt; kept_new_bolt+=!opt;
+            auto live=opt ? resolutions(announce(line,"Opt")) : std::vector<Line>{line};
+            for (auto branch : live)
+            {
+                const int bolts=fixed+(!opt ? 1 : 0);
+                for (int n=0;n<bolts && !OpponentHasLost(branch.state);++n)
+                {
+                    const auto bill=EffectiveSpellCost(CD("Lightning Bolt"),branch.state);
+                    if (!LineBillPayableFor(branch.state,bill,false)) { break; }
+                    auto paid=resolutions(announce(branch,"Lightning Bolt"));
+                    REQUIRE(paid.size()==1); branch=paid.front();
+                }
+                if (OpponentHasLost(branch.state))
+                {
+                    ++wins; CHECK_FALSE(SelfHasLostUnderModel(branch.state));
+                    auto replay=initial; AIEngine replay_caster;
+                    REQUIRE(replay_caster.CastMainSpell(replay,sleight,false));
+                    TurnSolver::Plan plan;
+                    plan.main_preparation=std::make_shared<const UpkeepResponseScript>(branch.script);
+                    REQUIRE(TurnSolver::ApplyMainPreparation(replay,plan,false));
+                    CHECK(TurnSolver::SimKeyDigestForTest(replay)==TurnSolver::SimKeyDigestForTest(branch.state));
+                }
+                else
+                {
+                    CHECK_FALSE(opt); CHECK_FALSE(whole_bill_funded);
+                    CHECK(branch.state.players[1-controller].life==1);
+                }
+            }
+        }
+        CHECK(wins>0);
+        if (prune)
+        {
+            CHECK(kept_opt==static_cast<int>(!whole_bill_funded));
+            CHECK(kept_new_bolt==static_cast<int>(whole_bill_funded));
+        }
+        else { CHECK(kept_opt>0); CHECK(kept_new_bolt>0); }
+    }
+}
+
+TEST_CASE("Cantrips buckets: paid Sleight retains next-turn Manamorphose only after current mana is exhausted")
+{
+    if (HumanPlayActive() || DecisionUnpruned()) { return; }
+    using Kind=UpkeepResponseChoice::Kind;
+    const auto control=UpkeepResponseScript::Control::PaymentOwned;
+    struct Line { GameState state; UpkeepResponseScript script; };
+    auto step=[&](Line line,const UpkeepResponseChoice& choice)
+    {
+        line.script.control=control; line.script.choices.push_back(choice);
+        AIEngine ai; GameEngine game(ai);
+        REQUIRE(ApplyUpkeepResponseStep(line.state,game,choice,true,control)!=UpkeepResponseResult::Invalid);
+        return line;
+    };
+    std::function<std::vector<Line>(const Line&)> resolutions;
+    resolutions=[&](const Line& line)
+    {
+        if (line.state.stack.empty() || OpponentHasLost(line.state)) { return std::vector<Line>{line}; }
+        REQUIRE(line.script.choices.size()<24);
+        std::vector<Line> out;
+        for (const auto& choice : CollectUpkeepResponses(line.state,control))
+        {
+            if (choice.kind!=Kind::Pass && choice.kind!=Kind::SpellResolve) { continue; }
+            auto children=resolutions(step(line,choice)); out.insert(out.end(),children.begin(),children.end());
+        }
+        REQUIRE(!out.empty()); return out;
+    };
+    for (int controller : {0,1})
+    for (bool prune : {false,true})
+    for (bool last_blue : {false,true})
+    {
+        CAPTURE(controller); CAPTURE(prune); CAPTURE(last_blue);
+        CBArm arm(true,prune,false,false);
+        auto initial=CS(); initial.turn_number=5; initial.active_player_index=controller;
+        initial.phase=Phase::PostCombatMain; initial.stack_rules_observable=true;
+        initial.players[controller].lands_played_this_turn=1;
+        initial.players[1-controller].life=last_blue ? 4 : 10;
+        CP(initial,"Fiery Inscription",1,controller);
+        CP(initial,"Island",2,controller); initial.battlefield.back().tapped=!last_blue;
+        CP(initial,"Island",3,controller);
+        CP(initial,"Steam Vents",4,controller); initial.battlefield.back().tapped=true;
+        initial.players[controller].hand={CC("Sleight of Hand",50)};
+        auto& lib=initial.players[controller].library;
+        CL(lib,{CC("Manamorphose",601),CC("Opt",602),CC("Opt",603),CC("Opt",604),CC("Opt",605),
+            CC("Fiery Inscription",606),CC("Fiery Inscription",607),CC("Fiery Inscription",608),
+            CC("Talrand, Sky Summoner",609)});
+        for (int i=0;i<20;++i) { lib.push_back(CC("Island",700+i)); }
+        Action sleight; sleight.kind=Action::Kind::CastFromHand;
+        sleight.card_name="Sleight of Hand"; sleight.def=&CD("Sleight of Hand");
+        sleight.cost=sleight.def->card.m_mana_cost; sleight.hand_index=0; sleight.cast_card_number=50;
+        Line pending; pending.state=initial; pending.script.control=control;
+        AIEngine caster; REQUIRE(caster.CastMainSpell(pending.state,sleight,false));
+        REQUIRE(pending.state.stack.size()==2);
+        ManaCost one; one.generic=1;
+        CHECK(LineBillPayableFor(pending.state,one,false)==last_blue);
+        CHECK_FALSE(LineBillPayableFor(pending.state,EffectiveSpellCost(CD("Manamorphose"),pending.state),false));
+        int kept_mm=0,kept_opt=0,wins=0;
+        for (auto line : resolutions(pending))
+        {
+            REQUIRE(line.state.players[controller].hand.size()==1);
+            const bool mm=line.state.players[controller].hand.front().m_name=="Manamorphose";
+            kept_mm+=mm; kept_opt+=!mm;
+            auto replay=initial; AIEngine replay_caster;
+            REQUIRE(replay_caster.CastMainSpell(replay,sleight,false));
+            auto closed_script=line.script;
+            const auto close_menu=CollectUpkeepResponses(line.state,control);
+            const auto close=std::find_if(close_menu.begin(),close_menu.end(),[](const auto& c) { return c.kind==Kind::Pass; });
+            REQUIRE(close!=close_menu.end()); closed_script.choices.push_back(*close);
+            TurnSolver::Plan plan; plan.main_preparation=std::make_shared<const UpkeepResponseScript>(closed_script);
+            REQUIRE(TurnSolver::ApplyMainPreparation(replay,plan,false));
+            CHECK(TurnSolver::SimKeyDigestForTest(replay)==TurnSolver::SimKeyDigestForTest(line.state));
+            if (last_blue && !mm)
+            {
+                const auto menu=CollectUpkeepResponses(line.state,control);
+                const auto opt=std::find_if(menu.begin(),menu.end(),[](const auto& c)
+                    { return c.kind==Kind::Spell && c.action.card_name=="Opt"; });
+                REQUIRE(opt!=menu.end());
+                for (const auto& terminal : resolutions(step(line,*opt)))
+                {
+                    CHECK(OpponentHasLost(terminal.state)); ++wins;
+                    auto terminal_replay=initial; AIEngine terminal_caster;
+                    REQUIRE(terminal_caster.CastMainSpell(terminal_replay,sleight,false));
+                    TurnSolver::Plan terminal_plan;
+                    terminal_plan.main_preparation=std::make_shared<const UpkeepResponseScript>(terminal.script);
+                    REQUIRE(TurnSolver::ApplyMainPreparation(terminal_replay,terminal_plan,false));
+                    CHECK(TurnSolver::SimKeyDigestForTest(terminal_replay)==TurnSolver::SimKeyDigestForTest(terminal.state));
+                }
+            }
+            if (!last_blue && mm)
+            {
+                // Use the actual end/untap/upkeep/draw/main boundary, rather
+                // than manually making the promised next-turn mana available.
+                AIEngine ai; GameEngine game(ai);
+                REQUIRE(game.AdvanceToFirstMainForTest(line.state));
+                CHECK(line.state.turn_number==6);
+                CHECK(LineBillPayableFor(line.state,EffectiveSpellCost(CD("Manamorphose"),line.state),false));
+                CHECK(line.state.players[controller].hand.size()==2);
+            }
+        }
+        if (prune) { CHECK(kept_mm==static_cast<int>(!last_blue)); CHECK(kept_opt==static_cast<int>(last_blue)); }
+        else { CHECK(kept_mm>0); CHECK(kept_opt>0); }
+        if (last_blue) { CHECK(wins>0); }
+    }
+}
+
+TEST_CASE("Cantrips response safety: firm Sleight selection can require the held Bolt response")
+{
+    if (HumanPlayActive() || DecisionUnpruned()) { return; }
+    using Kind=UpkeepResponseChoice::Kind;
+    const auto control=UpkeepResponseScript::Control::PaymentOwned;
+    struct Line { GameState state; UpkeepResponseScript script; };
+    auto step=[&](Line line,const UpkeepResponseChoice& choice)
+    {
+        line.script.control=control; line.script.choices.push_back(choice);
+        AIEngine ai; GameEngine game(ai);
+        REQUIRE(ApplyUpkeepResponseStep(line.state,game,choice,true,control)!=UpkeepResponseResult::Invalid);
+        return line;
+    };
+    auto announce=[&](const Line& line,const char* name)
+    {
+        const auto menu=CollectUpkeepResponses(line.state,control);
+        const auto it=std::find_if(menu.begin(),menu.end(),[&](const auto& c)
+        { return c.kind==Kind::Spell && c.action.card_name==name; });
+        REQUIRE(it!=menu.end()); return step(line,*it);
+    };
+    std::function<std::vector<Line>(const Line&)> resolutions;
+    resolutions=[&](const Line& line)
+    {
+        if (line.state.stack.empty() || OpponentHasLost(line.state)) { return std::vector<Line>{line}; }
+        REQUIRE(line.script.choices.size()<32);
+        std::vector<Line> out;
+        for (const auto& choice : CollectUpkeepResponses(line.state,control))
+        {
+            if (choice.kind!=Kind::Pass && choice.kind!=Kind::SpellResolve) { continue; }
+            auto children=resolutions(step(line,choice));
+            out.insert(out.end(),children.begin(),children.end());
+        }
+        REQUIRE(!out.empty()); return out;
+    };
+    for (int controller : {0,1})
+    for (bool prune : {false,true})
+    for (bool respond_first : {false,true})
+    {
+        CAPTURE(controller); CAPTURE(prune); CAPTURE(respond_first);
+        CBArm arm(true,prune,false,false);
+        auto initial=CS(); initial.active_player_index=controller;
+        initial.phase=Phase::PostCombatMain; initial.stack_rules_observable=true;
+        initial.players[controller].lands_played_this_turn=1;
+        // Legal prefix: an earlier Bolt dealt five with Guttersnipe, then its
+        // attack dealt two. One red source and the older Guttersnipe are tapped.
+        initial.players[1-controller].life=13;
+        initial.players[controller].graveyard.push_back(CC("Lightning Bolt",900));
+        CP(initial,"Guttersnipe",1,controller); initial.battlefield.back().tapped=true;
+        CP(initial,"Island",2,controller); CP(initial,"Island",3,controller);
+        CP(initial,"Mountain",4,controller); CP(initial,"Mountain",5,controller);
+        CP(initial,"Mountain",6,controller); initial.battlefield.back().tapped=true;
+        initial.players[controller].hand={CC("Sleight of Hand",50),CC("Lightning Bolt",51)};
+        auto& lib=initial.players[controller].library;
+        CL(lib,{CC("Lightning Bolt",601),CC("Opt",602),CC("Lightning Bolt",603)});
+        for (int i=0;i<20;++i) { lib.push_back(CC("Island",700+i)); }
+        Action sleight; sleight.kind=Action::Kind::CastFromHand;
+        sleight.card_name="Sleight of Hand"; sleight.def=&CD("Sleight of Hand");
+        sleight.cost=sleight.def->card.m_mana_cost; sleight.hand_index=0; sleight.cast_card_number=50;
+        Line pending; pending.state=initial; pending.script.control=control;
+        AIEngine caster; REQUIRE(caster.CastMainSpell(pending.state,sleight,false));
+        REQUIRE(pending.state.stack.size()==2);
+        const auto menu=CollectUpkeepResponses(pending.state,control);
+        const auto pass=std::find_if(menu.begin(),menu.end(),[](const auto& c) { return c.kind==Kind::Pass; });
+        REQUIRE(pass!=menu.end()); pending=step(pending,*pass);
+        REQUIRE(pending.state.stack.size()==1);
+        CHECK(pending.state.stack.back().source.m_name=="Sleight of Hand");
+        CHECK(pending.state.players[1-controller].life==11);
+        REQUIRE(pending.state.players[controller].hand.size()==1);
+        CHECK(pending.state.players[controller].hand.front().m_number==51);
+        CHECK(pending.state.battlefield.front().tapped);
+        CHECK(std::count_if(pending.state.battlefield.begin(),pending.state.battlefield.end(),
+            [](const Permanent& p) { return p.card.IsLand() && p.tapped; })==2);
+        auto bill=AddManaCosts(EffectiveSpellCost(CD("Opt"),pending.state),
+            AddManaCosts(EffectiveSpellCost(CD("Lightning Bolt"),pending.state),
+                         EffectiveSpellCost(CD("Lightning Bolt"),pending.state)));
+        CHECK(LineBillPayableFor(pending.state,bill,false));
+        CHECK(CBResolutions(pending.state).size()==static_cast<std::size_t>(prune ? 1 : 2));
+        if (respond_first) { pending=announce(pending,"Lightning Bolt"); }
+        int wins=0,kept_opt=0,kept_bolt=0;
+        for (const auto& after : resolutions(pending))
+        {
+            CHECK(after.state.players[1-controller].life==(respond_first ? 6 : 11));
+            const bool opt=std::any_of(after.state.players[controller].hand.begin(),after.state.players[controller].hand.end(),
+                [](const Card& c) { return c.m_name=="Opt"; });
+            kept_opt+=opt; kept_bolt+=!opt;
+            auto live=opt ? resolutions(announce(after,"Opt")) : std::vector<Line>{after};
+            for (auto line : live)
+            {
+                while (!OpponentHasLost(line.state) &&
+                    std::any_of(line.state.players[controller].hand.begin(),line.state.players[controller].hand.end(),
+                        [](const Card& c) { return c.m_name=="Lightning Bolt"; }))
+                {
+                    REQUIRE(LineBillPayableFor(line.state,EffectiveSpellCost(CD("Lightning Bolt"),line.state),false));
+                    auto paid=resolutions(announce(line,"Lightning Bolt"));
+                    REQUIRE(paid.size()==1); line=paid.front();
+                }
+                if (OpponentHasLost(line.state))
+                {
+                    ++wins; CHECK_FALSE(SelfHasLostUnderModel(line.state));
+                    auto replay=initial; AIEngine replay_caster;
+                    REQUIRE(replay_caster.CastMainSpell(replay,sleight,false));
+                    TurnSolver::Plan plan;
+                    plan.main_preparation=std::make_shared<const UpkeepResponseScript>(line.script);
+                    REQUIRE(TurnSolver::ApplyMainPreparation(replay,plan,false));
+                    CHECK(TurnSolver::SimKeyDigestForTest(replay)==TurnSolver::SimKeyDigestForTest(line.state));
+                }
+                else
+                {
+                    // Full Opt scry still includes bottoming the reachable Bolt:
+                    // only existence of a winning retained-Opt line is required.
+                    CHECK(line.state.players[1-controller].life==(opt ? 4 : 1));
+                }
+            }
+        }
+        CHECK((wins>0)==(!prune || respond_first));
+        if (prune)
+        {
+            CHECK(kept_opt==static_cast<int>(respond_first));
+            CHECK(kept_bolt==static_cast<int>(!respond_first));
+        }
+        else { CHECK(kept_opt>0); CHECK(kept_bolt>0); }
+    }
+}
+
+TEST_CASE("Cantrips buckets: future Manamorphose respects native hybrid funding and current fuel")
+{
+    for (int controller : {0,1})
+    for (int variant=0;variant<10;++variant)
+    {
+        CAPTURE(controller); CAPTURE(variant);
+        CBArm arm(true,true,false,false);
+        auto s=CS(); s.active_player_index=controller;
+        s.players[controller].lands_played_this_turn=1;
+        CP(s,"Fiery Inscription",1,controller);
+        CP(s,"Island",2,controller); CP(s,"Island",3,controller);
+        const char* third=variant==1 ? "Island" : variant==2 ? "Cascade Bluffs" :
+            variant==3 ? "Izzet Boilerworks" : "Steam Vents";
+        CP(s,third,4,controller);
+        for (auto& p : s.battlefield) { p.tapped=true; }
+        if (variant==4) { s.battlefield.back().skip_next_untap=true; }
+        if (variant==5) { s.battlefield[1].tapped=false; }
+        if (variant==6) { s.floating_mana.Add(Color::Blue,1); }
+        if (variant==7) { s.battlefield.back().def_absent=true; }
+        if (variant==8) { s.battlefield.back().is_animated=true; }
+        if (variant==9) { CP(s,"Plains",20,1-controller); s.battlefield.back().tapped=true; }
+        const std::vector<Card> looked={CC("Manamorphose",601),CC("Opt",602)};
+        const auto rank=CantripsProvider{}.LookTakeRanking(s,looked);
+        REQUIRE(rank.size()==2);
+        const bool funded=variant==0 || variant==2 || variant==3 || variant==9;
+        CHECK(looked[rank.front()].m_name==(funded ? "Manamorphose" : "Opt"));
+        if (funded)
+        {
+            const std::vector<Card> free={CC("Manamorphose",601),CC("Gitaxian Probe",603)};
+            const auto free_rank=CantripsProvider{}.LookTakeRanking(s,free);
+            REQUIRE(free_rank.size()==2);
+            CHECK(free[free_rank.front()].m_name=="Gitaxian Probe");
+        }
+        if (variant==9) { CHECK(s.battlefield.back().tapped); }
     }
 }
