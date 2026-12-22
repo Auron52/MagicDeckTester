@@ -3167,7 +3167,8 @@ TEST_CASE("Cantrips buckets: paid Sleight retains next-turn Manamorphose only af
                 cast_mm.hand_index=static_cast<int>(mm_card-line.state.players[controller].hand.begin());
                 cast_mm.cast_card_number=mm_card->m_number;
                 const auto library_before_mm=line.state.players[controller].library.size();
-                REQUIRE(ai.CastMainSpell(line.state,cast_mm,false));
+                REQUIRE(line.state.phase==Phase::PreCombatMain);
+                REQUIRE(ai.CastMainSpell(line.state,cast_mm,true));
                 const int float_before_mm=line.state.floating_mana.Total();
                 CHECK(std::none_of(line.state.players[controller].hand.begin(),line.state.players[controller].hand.end(),
                     [](const Card& c) { return c.m_name=="Manamorphose"; }));
