@@ -5810,6 +5810,67 @@ try
                             !stop_bps.empty() && stop_bps[0].pre,
                             stop_shape, stop_board, stop_ok, stop_us,
                             escstats::t_job, escstats::t_gi);
+                        if (stop_ok && stop_board)
+                        {
+                            const auto& library = payer_study_entry->ActivePlayer().library;
+                            if (!library.empty())
+                            {
+                                const auto less_card = [](const Card& a, const Card& b)
+                                {
+                                    if (a.m_name.str() != b.m_name.str())
+                                    { return a.m_name.str() < b.m_name.str(); }
+                                    return a.m_number < b.m_number;
+                                };
+                                const std::size_t low = static_cast<std::size_t>(
+                                    std::min_element(library.begin(), library.end(), less_card) - library.begin());
+                                const std::size_t high = static_cast<std::size_t>(
+                                    std::max_element(library.begin(), library.end(), less_card) - library.begin());
+                                std::vector<std::size_t> selected{low};
+                                if (library[high].m_name != library[low].m_name)
+                                { selected.push_back(high); }
+                                for (const std::size_t at : selected)
+                                {
+                                    std::vector<PayerStudyBpState> scenario_bps;
+                                    TurnSolver::LiveBreakpointObserveFn scenario_observer =
+                                        [&](const GameState& at_bp, bool pre, int site, int seen, bool, bool)
+                                        { scenario_bps.push_back({at_bp, pre, site, seen}); };
+                                    bool scenario_ok = true;
+                                    const auto scenario_start = std::chrono::steady_clock::now();
+                                    {
+                                        oneapply::CopyApplyIsolation scenario_isolated;
+                                        try
+                                        {
+                                            GameState copy = *payer_study_entry;
+                                            auto& copied_library = copy.players[static_cast<std::size_t>(
+                                                copy.active_player_index)].library;
+                                            std::swap(copied_library[0], copied_library[at]);
+                                            TurnSolver::LiveResolveScope copied_resolve(&live_resolve_copy);
+                                            TurnSolver::LiveBreakpointObserveScope copied_scope(&scenario_observer);
+                                            TurnSolver::ApplyPlanLive(copy, stop, is_pre_combat_main, nullptr, playback,
+                                                                      0, fd_plan_committed, nullptr,
+                                                                      next_committed_actions());
+                                        }
+                                        catch (...) { scenario_ok = false; }
+                                    }
+                                    const bool reached = !scenario_bps.empty();
+                                    const auto& real_bp = payer_study_real_bps[0];
+                                    const bool site_equal = reached && scenario_bps[0].site == real_bp.site;
+                                    const bool pre_equal = reached && scenario_bps[0].pre == real_bp.pre;
+                                    const bool hand_diff = reached && scenario_bps[0].board.ActivePlayer().hand
+                                        != real_bp.board.ActivePlayer().hand;
+                                    const bool library_diff = reached && scenario_bps[0].board.ActivePlayer().library
+                                        != real_bp.board.ActivePlayer().library;
+                                    const auto scenario_us = std::chrono::duration_cast<std::chrono::microseconds>(
+                                        std::chrono::steady_clock::now() - scenario_start).count();
+                                    manasolve::study::ObserveDrawScenario(*payer_study_entry,
+                                        library[at].m_name.str().c_str(),
+                                        library[at].m_name == library[0].m_name,
+                                        static_cast<int>(scenario_bps.size()), site_equal, pre_equal,
+                                        hand_diff, library_diff, scenario_ok, scenario_us,
+                                        escstats::t_job, escstats::t_gi);
+                                }
+                            }
+                        }
                     }
                     if (replay_ok && end_equal
                         && exact_match == static_cast<int>(payer_study_real_bps.size())

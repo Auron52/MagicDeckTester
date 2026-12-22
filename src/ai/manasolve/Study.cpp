@@ -544,6 +544,23 @@ void ObservePrefixStop(const GameState& entry, int copied_events, int real_site,
     std::fflush(Output());
 }
 
+void ObserveDrawScenario(const GameState& entry, const char* selected, bool same_top,
+    int copied_events, bool site_equal, bool pre_equal, bool hand_diff, bool library_diff,
+    bool replay_ok, long long micros, const char* job, int game_index)
+{
+    std::string card = selected != nullptr ? selected : "-";
+    for (char& c : card) { if (c == ' ') { c = '_'; } }
+    std::lock_guard<std::mutex> lock(g_output_mutex);
+    std::fprintf(Output(),
+        "[l2-draw-scenario] job=%s gi=%d seed=%llu turn=%d selected=%s same_top=%d copied=%d site=%d pre=%d hand_diff=%d library_diff=%d ok=%d us=%lld\n",
+        job != nullptr ? job : "-", game_index,
+        static_cast<unsigned long long>(entry.game_seed), entry.turn_number,
+        card.c_str(), same_top ? 1 : 0, copied_events, site_equal ? 1 : 0,
+        pre_equal ? 1 : 0, hand_diff ? 1 : 0, library_diff ? 1 : 0,
+        replay_ok ? 1 : 0, micros);
+    std::fflush(Output());
+}
+
 void ObserveAlternative(const GameState& entry, const char* arm, int site, int seen, int payment_index,
                         bool replay_ok, bool served, bool pre_equal, bool target_reached,
                         bool same_draw, bool same_board, int end_same, int native_win, int alt_win,

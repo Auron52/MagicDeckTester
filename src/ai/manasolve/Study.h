@@ -44,6 +44,9 @@ void ObservePrefixReplay(const GameState& entry, int real_events, int copied_eve
 void ObservePrefixStop(const GameState& entry, int copied_events, int real_site, int real_seen,
     int copy_site, int copy_seen, bool real_pre, bool copy_pre, bool first_shape, bool first_board,
     bool replay_ok, long long micros, const char* job, int game_index);
+void ObserveDrawScenario(const GameState& entry, const char* selected, bool same_top,
+    int copied_events, bool site_equal, bool pre_equal, bool hand_diff, bool library_diff,
+    bool replay_ok, long long micros, const char* job, int game_index);
 void ObserveAlternative(const GameState& entry, const char* arm, int site, int seen, int payment_index,
                         bool replay_ok, bool served, bool pre_equal, bool target_reached,
                         bool same_draw, bool same_board, int end_same, int native_win, int alt_win,
