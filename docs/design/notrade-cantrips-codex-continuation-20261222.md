@@ -13,9 +13,9 @@ quota net of board/hand, Talrand backup, mana quota0–3 based on board/land-dro
 state (latest USER three-bucket clarification), protect near-lethal go-off from over-reserving next-turn land,
 favor free/strong cantrips, consider Bolt and spare second payoff. Baseline and
 loss inspection remain required; do not silently fall back from USER's rule.
-Separate overall2h overnight-chain status timer269 VERIFIED, due14:23:19UTC;
-ROOT recurring25min timer431 and per-run waiters/timers remain active. Actual
-ownership/progress audit14:23UTC; next25min checkpoint14:43UTC. ROOT stays active;
+Separate overall2h overnight-chain status timer591 VERIFIED, next16:50UTC;
+ROOT recurring25min ownership timer618 and per-run waiters/timers remain active.
+Actual ownership/progress audit15:05UTC; next25min checkpoint15:30UTC. ROOT stays active;
 no verified continuation across host/container death is promised.
 
 Latest USER three-bucket clarification is saved verbatim at top of analysis
@@ -34,9 +34,9 @@ ROOT is active and sole implementation/run owner in the PRIVATE combined tree
 `.claude/worktrees/cantrips-convergence-20261222-codex`, branch
 `wip/cantrips-convergence-20261222-codex`. PRIMARY runtime remains frozen at
 source a7bb2d71d8e3bc656f051d3d6f5a8d51eeb078d1 for strict no-trade reporting.
-Overall goal01a29b50 remains ACTIVE. ROOT recurring25min timer431, overall
+Overall goal01a29b50 remains ACTIVE. ROOT recurring25min ownership timer618 (next15:30UTC), overall
 recurring2h591 (next16:50UTC), SAME-TYPE backup cleanup_continuity_backup with
-its timer31 (next15:03:51) are verified. No guaranteed continuation survives
+its timer33 (next15:29:07) are verified. No guaranteed continuation survives
 host/container death. Earlier timer269 is retired; older sections are history.
 
 The cleanup/Portent correctness owner delivered aaaa2d8ac (behavior48c9c3c6f,
@@ -86,6 +86,19 @@ ROOT owns all Windows waiters:51071600725(session4723,456/457),
 540 settled and541 retired. Older frozen pre-prune51055834110 SUCCESS.
 No new reviewer is active; ROOT backup stays available. Bounded agents over
 250K must hand off; completed agents are not resumed for unrelated work.
+
+Host continuation update15:05UTC: created and privately reread a saved two-hour
+existing-chat schedule, Continue Cantrips analysis, automation
+Automation_8df7479d389c8191afab66c5f0192c74. Next scheduled17:04:12UTC; inherited
+local environment and conversation attachment are not confirmed (environments
+and conversation_id null), no run yet. This is NOT a verified local resumption
+guarantee; current turn stays active. Separate prior paused 1v1 task untouched.
+The prompt requires local files and verified inactive ownership before takeover;
+no cloud checkout substitution. ROOT now writes a25min ownership heartbeat at
+OUTC/owner-lease.json through verified recurring timer618; its first audit15:05:25
+succeeded. Previous25min431 explicitly retired only after618 verified. A heartbeat
+younger than35min forbids a second owner; uncertain ownership permits inspection
+only. Backup33 verified next15:29:07. No host-death guarantee is claimed.
 
 ## Material update14:29UTC — validation delivered; independent menu diagnosis
 
