@@ -299,13 +299,13 @@ std::optional<manaoracle::PayOption> ObservePricedBill(const postapply::PayRec& 
     for (const Card& card : player.hand) { add(card, true); }
     for (const Card& card : player.library) { add(card, false); }
 
-    auto query = [&](const ManaCost& cost, bool creature, int excluded,
+    auto query = [&](const GameState& at, const ManaCost& cost, bool creature, int excluded,
                      const std::vector<std::pair<int, int>>& prices) -> Verdict
     {
         LineQuery q;
-        q.board = &board;
-        q.controller = board.active_player_index;
-        q.phase = board.phase;
+        q.board = &at;
+        q.controller = at.active_player_index;
+        q.phase = at.phase;
         q.pre_combat = q.phase == Phase::PreCombatMain;
         q.order = OrderPolicy::Fixed;
         q.site = "l2-priced-bill";
@@ -331,8 +331,34 @@ std::optional<manaoracle::PayOption> ObservePricedBill(const postapply::PayRec& 
     int unknown_weight = skipped_weight, marginal_unknown = 0;
     std::map<int, int> prices_by_num;
     const int deck_size = static_cast<int>(player.library.size());
+    auto weight_of = [&](const Scenario& scenario)
+    {
+        return scenario.hand * 200
+            + (deck_size > 0 ? (scenario.deck * 100 + deck_size / 2) / deck_size : 0);
+    };
+    auto potential = [&](const GameState& after)
+    {
+        std::pair<int, int> result{0, skipped_weight};
+        for (const auto& [key, scenario] : scenarios)
+        {
+            (void)key;
+            const int weight = weight_of(scenario);
+            if (weight <= 0) { continue; }
+            try
+            {
+                const Verdict v = query(after, scenario.cost, scenario.creature, 0, {});
+                if (v.kind == Verdict::Payable) { result.first += weight; }
+                else if (v.kind == Verdict::Unmodeled || v.kind == Verdict::Capped)
+                { result.second += weight; }
+            }
+            catch (...) { result.second += weight; }
+        }
+        return result;
+    };
     const char* verdict = "exception";
     int replayed = 0, native_raw = 0;
+    int native_potential = -1, priced_potential = -1;
+    int native_potential_unknown = -1, priced_potential_unknown = -1;
     std::string taps = "-", price_receipt = "-";
     std::optional<manaoracle::PayOption> alternative;
     try
@@ -340,11 +366,10 @@ std::optional<manaoracle::PayOption> ObservePricedBill(const postapply::PayRec& 
         for (const auto& [key, scenario] : scenarios)
         {
             (void)key;
-            const int weight = scenario.hand * 200
-                + (deck_size > 0 ? (scenario.deck * 100 + deck_size / 2) / deck_size : 0);
+            const int weight = weight_of(scenario);
             total_weight += weight;
             if (weight <= 0) { continue; }
-            const Verdict base = query(scenario.cost, scenario.creature, 0, {});
+            const Verdict base = query(board, scenario.cost, scenario.creature, 0, {});
             if (base.kind == Verdict::Unmodeled || base.kind == Verdict::Capped)
             { unknown_weight += weight; continue; }
             if (base.kind != Verdict::Payable) { continue; }
@@ -353,7 +378,7 @@ std::optional<manaoracle::PayOption> ObservePricedBill(const postapply::PayRec& 
             {
                 if (permanent.controller_index != board.active_player_index || permanent.tapped
                     || permanent.card.m_number <= 0) { continue; }
-                const Verdict without = query(scenario.cost, scenario.creature,
+                const Verdict without = query(board, scenario.cost, scenario.creature,
                     permanent.card.m_number, {});
                 if (without.kind == Verdict::Unpayable)
                 { prices_by_num[permanent.card.m_number] += weight; }
@@ -370,7 +395,7 @@ std::optional<manaoracle::PayOption> ObservePricedBill(const postapply::PayRec& 
             else { price_receipt += ','; }
             price_receipt += std::to_string(num) + ':' + std::to_string(bounded);
         }
-        const Verdict priced = query(payment.cost, payment.for_creature, 0, prices);
+        const Verdict priced = query(board, payment.cost, payment.for_creature, 0, prices);
         verdict = KindName(priced.kind);
         if (priced.kind == Verdict::Payable)
         {
@@ -395,6 +420,12 @@ std::optional<manaoracle::PayOption> ObservePricedBill(const postapply::PayRec& 
                 {
                     native_raw = copy == payment.post;
                     if (!native_raw) { alternative = script[0]; }
+                    const auto native_score = potential(payment.post);
+                    const auto priced_score = potential(copy);
+                    native_potential = native_score.first;
+                    native_potential_unknown = native_score.second;
+                    priced_potential = priced_score.first;
+                    priced_potential_unknown = priced_score.second;
                     taps.clear();
                     for (const TurnSolver::PreTap& tap : script[0].taps)
                     {
@@ -413,7 +444,7 @@ std::optional<manaoracle::PayOption> ObservePricedBill(const postapply::PayRec& 
     const std::string line_owed = payment.line_owed.ToString();
     std::lock_guard<std::mutex> lock(g_output_mutex);
     std::fprintf(Output(),
-        "[l2-priced-bill] job=%s gi=%d seed=%llu turn=%d src=%s site=%d seen=%d bill=%s line_owed=%s line_unseen=%d scenarios=%zu cards=%d skipped=%d skipped_weight=%d weight=%d payable_weight=%d unknown_weight=%d marginal_unknown=%d priced_sources=%zu prices=%s verdict=%s replay=%d native_raw=%d taps=%s us=%lld\n",
+        "[l2-priced-bill] job=%s gi=%d seed=%llu turn=%d src=%s site=%d seen=%d bill=%s line_owed=%s line_unseen=%d scenarios=%zu cards=%d skipped=%d skipped_weight=%d weight=%d payable_weight=%d unknown_weight=%d marginal_unknown=%d priced_sources=%zu prices=%s verdict=%s replay=%d native_raw=%d taps=%s native_potential=%d priced_potential=%d native_potential_unknown=%d priced_potential_unknown=%d us=%lld\n",
         job != nullptr ? job : "-", game_index,
         static_cast<unsigned long long>(board.game_seed), board.turn_number,
         source != nullptr ? source : "-", site, seen_before, payment.cost.ToString().c_str(),
@@ -421,7 +452,8 @@ std::optional<manaoracle::PayOption> ObservePricedBill(const postapply::PayRec& 
         payment.line_opens_unseen ? 1 : 0,
         scenarios.size(), considered, skipped, skipped_weight, total_weight, payable_weight, unknown_weight,
         marginal_unknown, prices_by_num.size(), price_receipt.c_str(), verdict, replayed, native_raw,
-        taps.c_str(),
+        taps.c_str(), native_potential, priced_potential,
+        native_potential_unknown, priced_potential_unknown,
         static_cast<long long>(micros));
     std::fflush(Output());
     return alternative;
@@ -496,6 +528,22 @@ void ObservePrefixReplay(const GameState& entry, int real_events, int copied_eve
     std::fflush(Output());
 }
 
+void ObservePrefixStop(const GameState& entry, int copied_events, int real_site, int real_seen,
+    int copy_site, int copy_seen, bool real_pre, bool copy_pre, bool first_shape, bool first_board,
+    bool replay_ok, long long micros, const char* job, int game_index)
+{
+    std::lock_guard<std::mutex> lock(g_output_mutex);
+    std::fprintf(Output(),
+        "[l2-prefix-stop] job=%s gi=%d seed=%llu turn=%d copied=%d real_site=%d real_seen=%d copy_site=%d copy_seen=%d real_pre=%d copy_pre=%d shape=%d board=%d ok=%d us=%lld\n",
+        job != nullptr ? job : "-", game_index,
+        static_cast<unsigned long long>(entry.game_seed), entry.turn_number,
+        copied_events, real_site, real_seen, copy_site, copy_seen,
+        real_pre ? 1 : 0, copy_pre ? 1 : 0,
+        first_shape ? 1 : 0, first_board ? 1 : 0,
+        replay_ok ? 1 : 0, micros);
+    std::fflush(Output());
+}
+
 void ObserveAlternative(const GameState& entry, const char* arm, int site, int seen, int payment_index,
                         bool replay_ok, bool served, bool pre_equal, bool target_reached,
                         bool same_draw, bool same_board, int end_same, int native_win, int alt_win,
@@ -511,6 +559,62 @@ void ObserveAlternative(const GameState& entry, const char* arm, int site, int s
         replay_ok ? 1 : 0, served ? 1 : 0, pre_equal ? 1 : 0,
         target_reached ? 1 : 0, same_draw ? 1 : 0, same_board ? 1 : 0,
         end_same, native_win, alt_win, native_tail, alt_tail, tail_same, micros);
+    std::fflush(Output());
+}
+
+void ObserveNcPaymentMismatch(const postapply::PayRec& real, const postapply::PayRec* copy,
+    int site, int seen, const char* job, int game_index)
+{
+    const GameState& a = real.pre;
+    const GameState* b = copy != nullptr ? &copy->pre : nullptr;
+    std::string real_who = real.has_spell ? real.spell.m_name.str()
+        : real.has_src ? real.src.m_name.str() : "-";
+    std::string copy_who = copy == nullptr ? "-" : copy->has_spell ? copy->spell.m_name.str()
+        : copy->has_src ? copy->src.m_name.str() : "-";
+    for (char& c : real_who) { if (c == ' ') { c = '_'; } }
+    for (char& c : copy_who) { if (c == ' ') { c = '_'; } }
+    const bool float_equal = b != nullptr && a.floating_mana == b->floating_mana
+        && a.floating_creature_mana == b->floating_creature_mana
+        && a.floating_bigspell_mana == b->floating_bigspell_mana;
+    auto float_text = [](const ManaPool& pool)
+    {
+        return std::to_string(pool.white) + '/' + std::to_string(pool.blue) + '/'
+            + std::to_string(pool.black) + '/' + std::to_string(pool.red) + '/'
+            + std::to_string(pool.green) + '/' + std::to_string(pool.colorless) + '/'
+            + std::to_string(pool.wild);
+    };
+    std::string field_delta;
+    if (b != nullptr)
+    {
+        for (const Permanent& real_perm : a.battlefield)
+        {
+            const auto it = std::find_if(b->battlefield.begin(), b->battlefield.end(),
+                [&](const Permanent& p) { return p.card.m_number == real_perm.card.m_number; });
+            if (it != b->battlefield.end() && real_perm == *it) { continue; }
+            if (!field_delta.empty()) { field_delta += ','; }
+            field_delta += real_perm.card.m_name.str() + '#' + std::to_string(real_perm.card.m_number)
+                + ':' + std::to_string(real_perm.tapped) + '/'
+                + (it == b->battlefield.end() ? "missing" : std::to_string(it->tapped));
+        }
+    }
+    if (field_delta.empty()) { field_delta = "-"; }
+    for (char& c : field_delta) { if (c == ' ') { c = '_'; } }
+    const std::string real_float = float_text(a.floating_mana);
+    const std::string copy_float = b != nullptr ? float_text(b->floating_mana) : "-";
+    std::lock_guard<std::mutex> lock(g_output_mutex);
+    std::fprintf(Output(),
+        "[l2-nc-pay-gap] job=%s gi=%d seed=%llu turn=%d site=%d seen=%d copied=%d real_bill=%s copy_bill=%s real_who=%s copy_who=%s board=%d field=%d hand=%d library=%d float=%d phase=%d cast_count=%d real_owed=%s copy_owed=%s field_delta=%s real_float=%s copy_float=%s\n",
+        job != nullptr ? job : "-", game_index,
+        static_cast<unsigned long long>(a.game_seed), a.turn_number, site, seen, copy != nullptr ? 1 : 0,
+        real.cost.ToString().c_str(), copy != nullptr ? copy->cost.ToString().c_str() : "-",
+        real_who.c_str(), copy_who.c_str(),
+        b != nullptr && a == *b, b != nullptr && a.battlefield == b->battlefield,
+        b != nullptr && a.ActivePlayer().hand == b->ActivePlayer().hand,
+        b != nullptr && a.ActivePlayer().library == b->ActivePlayer().library,
+        float_equal, b != nullptr && a.phase == b->phase,
+        b != nullptr && a.spells_cast_this_turn == b->spells_cast_this_turn,
+        real.line_owed.ToString().c_str(), copy != nullptr ? copy->line_owed.ToString().c_str() : "-",
+        field_delta.c_str(), real_float.c_str(), copy_float.c_str());
     std::fflush(Output());
 }
 }

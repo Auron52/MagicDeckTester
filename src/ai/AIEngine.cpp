@@ -5766,6 +5766,51 @@ try
                         static_cast<int>(payer_study_real_bps.size()), static_cast<int>(copied_bps.size()),
                         shape_match, exact_match, replay_ok, end_equal, replay_us,
                         src, escstats::t_job, escstats::t_gi);
+                    if (src != nullptr && std::strcmp(src, "commit") == 0 && replay_ok
+                        && exact_match == static_cast<int>(payer_study_real_bps.size()))
+                    {
+                        TurnSolver::Plan stop = plan;
+                        stop.breakpoint_actions.clear();
+                        stop.bp_choice = TurnSolver::kBpEmptyChoice;
+                        stop.bp_at = 0;
+                        stop.bp_pre.clear();
+                        stop.bp_all = false;
+                        std::vector<PayerStudyBpState> stop_bps;
+                        TurnSolver::LiveBreakpointObserveFn stop_observer =
+                            [&](const GameState& at_bp, bool pre, int site, int seen, bool, bool)
+                            { stop_bps.push_back({at_bp, pre, site, seen}); };
+                        bool stop_ok = true;
+                        const auto stop_start = std::chrono::steady_clock::now();
+                        {
+                            oneapply::CopyApplyIsolation stop_isolated;
+                            try
+                            {
+                                GameState copy = *payer_study_entry;
+                                TurnSolver::LiveResolveScope copied_resolve(&live_resolve_copy);
+                                TurnSolver::LiveBreakpointObserveScope copied_scope(&stop_observer);
+                                TurnSolver::ApplyPlanLive(copy, stop, is_pre_combat_main, nullptr, playback,
+                                                          0, fd_plan_committed, nullptr, next_committed_actions());
+                            }
+                            catch (...) { stop_ok = false; }
+                        }
+                        const bool stop_shape = !stop_bps.empty()
+                            && stop_bps[0].pre == payer_study_real_bps[0].pre
+                            && stop_bps[0].site == payer_study_real_bps[0].site
+                            && stop_bps[0].seen == payer_study_real_bps[0].seen;
+                        const bool stop_board = !stop_bps.empty() && boardid::BoardsEqual(
+                            stop_bps[0].board, payer_study_real_bps[0].board);
+                        const auto stop_us = std::chrono::duration_cast<std::chrono::microseconds>(
+                            std::chrono::steady_clock::now() - stop_start).count();
+                        manasolve::study::ObservePrefixStop(*payer_study_entry,
+                            static_cast<int>(stop_bps.size()), payer_study_real_bps[0].site,
+                            payer_study_real_bps[0].seen,
+                            stop_bps.empty() ? -1 : stop_bps[0].site,
+                            stop_bps.empty() ? -1 : stop_bps[0].seen,
+                            payer_study_real_bps[0].pre,
+                            !stop_bps.empty() && stop_bps[0].pre,
+                            stop_shape, stop_board, stop_ok, stop_us,
+                            escstats::t_job, escstats::t_gi);
+                    }
                     if (replay_ok && end_equal
                         && exact_match == static_cast<int>(payer_study_real_bps.size())
                         && copied_bps.size() == payer_study_real_bps.size()
@@ -5806,6 +5851,12 @@ try
                                 std::chrono::steady_clock::now() - alt_start).count();
                             bool pre_equal = rel_pay < alt_payments.size()
                                 && boardid::BoardsEqual(alt_payments[rel_pay].pre, payer_study_recs[alt.payment].pre);
+                            if (src != nullptr && std::strcmp(src, "nc") == 0 && !pre_equal)
+                            {
+                                manasolve::study::ObserveNcPaymentMismatch(payer_study_recs[alt.payment],
+                                    rel_pay < alt_payments.size() ? &alt_payments[rel_pay] : nullptr,
+                                    alt.site, alt.seen, escstats::t_job, escstats::t_gi);
+                            }
                             bool target = alt.breakpoint < alt_bps.size();
                             if (target)
                             {

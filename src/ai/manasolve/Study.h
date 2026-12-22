@@ -41,9 +41,14 @@ void ObserveContinuationPair(const GameState& entry, const char* arm, int site, 
 void ObservePrefixReplay(const GameState& entry, int real_events, int copied_events,
                          int shape_match, int exact_match, bool replay_ok, bool end_equal, long long micros,
                          const char* source, const char* job, int game_index);
+void ObservePrefixStop(const GameState& entry, int copied_events, int real_site, int real_seen,
+    int copy_site, int copy_seen, bool real_pre, bool copy_pre, bool first_shape, bool first_board,
+    bool replay_ok, long long micros, const char* job, int game_index);
 void ObserveAlternative(const GameState& entry, const char* arm, int site, int seen, int payment_index,
                         bool replay_ok, bool served, bool pre_equal, bool target_reached,
                         bool same_draw, bool same_board, int end_same, int native_win, int alt_win,
                         int native_tail, int alt_tail, int tail_same, long long micros,
                         const char* source, const char* job, int game_index);
+void ObserveNcPaymentMismatch(const postapply::PayRec& real, const postapply::PayRec* copy,
+    int site, int seen, const char* job, int game_index);
 }
