@@ -1,6 +1,6 @@
 # No-trade handoff and Cantrips continuation
 
-Updated 2026-12-22 14:29 UTC. Active owner: Codex `/root`.
+Updated 2026-12-22 16:55 UTC. Active owner: Codex `/root`.
 Objective: pull; complete `notrade-bound-handoff-20261222-claude.md`; then
 analyze Cantrips through full convergence. The original no-trade measurement is complete; repair assessment and Cantrips
 implementation remain active. Continue the work, not just a summary.
@@ -13,9 +13,9 @@ quota net of board/hand, Talrand backup, mana quota0–3 based on board/land-dro
 state (latest USER three-bucket clarification), protect near-lethal go-off from over-reserving next-turn land,
 favor free/strong cantrips, consider Bolt and spare second payoff. Baseline and
 loss inspection remain required; do not silently fall back from USER's rule.
-Separate overall2h overnight-chain status timer269 VERIFIED, due14:23:19UTC;
-ROOT recurring25min timer431 and per-run waiters/timers remain active. Actual
-ownership/progress audit14:23UTC; next25min checkpoint14:43UTC. ROOT stays active;
+Separate overall2h overnight-chain status timer591 VERIFIED, next16:50UTC;
+ROOT recurring25min ownership timer618 and per-run waiters/timers remain active.
+Actual ownership/progress audit15:05UTC; next25min checkpoint15:30UTC. ROOT stays active;
 no verified continuation across host/container death is promised.
 
 Latest USER three-bucket clarification is saved verbatim at top of analysis
@@ -27,6 +27,503 @@ Latest further clarification (verbatim at top of analysis ledger): always ensure
 three total mana and a threat across board/hand; only when both are out and the
 land drop is spent do all hand slots open for cantrips/Bolt. The rule must work
 for Brainstorm and smaller retained hands, keeping very few lands/extra threats.
+
+
+## Windows checks and baseline audit — 2026-12-22 17:04 UTC
+
+Windows51083033934 source391/testb30 SUCCESS16:58:50 including fullunits,
+viewerline/reference safety. OUTR/windows-menu-ci.{receipt.json,full.log,status-1702.json}.
+Completion562 settled;2h563 retired. Windows51086039325 sourceb71/testd7 FAILURE
+16:41:26: compilePASS,5458cases/5457pass/1originalRingfail,3989566assertions/
+4fail ONLYunchangedRing; viewerchecksSKIPPED. OUTR/windows-cleanup-ci.* actual
+receipt/failedlog; completion584 settled/2h585 retired. No currentcombinedCIyet.
+
+Manualbaselineaudit17:01 complete; oldtimer599 retired without observed due
+notification, replacement874 VERIFIED next19:01:16. Actual5secondCPU measurement
+17:03: baseline27consuming threads, no-trade3; privatecompile1 alsoactive,23GiB
+RAM/8GiBavailable. No nextbig launched. Baseline950official+gi999 seen but not
+complete; no-trade last3stillactive. PGOhelper now pinscurrent5bc only after
+verification; prepared measurement helper adds pergamewins/units +ownSHA.
+Prepared analyze-shed-bounds.py validates allpins/normalrc/full150pairs/cell/
+unitsums/mean/physicalseeds and writes baseline-only comparison; syntaxPASS,
+NOTEXECUTED. No profile/admission/quality or finalvalidation claim.
+
+## Executed unpruned negative; two-guard repair building — 2026-12-22 16:55 UTC
+
+Pre-guard2 wrapper165037/session38762 finished normal0. Receipt
+OUTR/verification-pre-guard2.json: ordinary3followups/470assertions PASS,
+response1/428 PASS, UNPRUNED3followups has EXACT2 expected Niv order failures
+(2vs7 and1vs7), UNPRUNEDresponse1/492 PASS, HUMAN4/416 PASS. Thus this is an
+executed audit bypass defect, not an inference from static code. Immutable bin
+b36f3501baa7583840e01f386e8cd6c3d3660b270b40fd5db44e383e8c2e241b.
+Completion837 settled; separate2h838 explicitly retired.
+
+ROOT source-onlycommit e4a39819d2c4547c522f58d47a6e2595a7b266f9 adds
+DecisionUnpruned bypass to ONLY legacy reorder SingleCandidate and keep/shuffle
+host guards. SOURCE5bc27e0e274e851e462b6bb41055abadc60d021b,
+TEST93adb83c3652737c3d6d39f3375f314c550fd9ed. No response prune, no Niv
+Brainstorm scope claim. OUTR/followup-inputs.json pins this stage.
+ROOT wrapper166679/session81221 builds all4targets via official build.sh,
+lane2/cap3/jobs2, then lane1/cap3 verify-followup.py. Logs build-followup.log,
+followup.wrapper.{pid,log,rc}, verification-followup.json. Source/test FROZEN.
+Completion849 and separate recurring2h850 VERIFIED, next18:55:11UTC.
+
+Manual overnight-chain status audit16:55 confirms no-trade last3CPUactive,
+baseline scoring gi973 already seen/1000 no normal final receipt yet, current
+build active. Old overall591 had no observed16:50 notification and was retired;
+replacement852 VERIFIED, next18:55:39UTC. ROOT lease618 next17:10:25;
+backup43 acknowledged/revalidated tools+repo, due17:12:16. Continue active turn;
+saved automation's local attachment remains unverified. Goal ACTIVE.
+
+## Fixture repair and executed response counterexample — 2026-12-22 16:46 UTC
+
+Pre-guard wrapper163875/session16486 completed build0/verification1 UNEXPECTED:
+ordinary3followups had2fixture setup errors (not the intended Niv negative):
+Gutter CastMainSpell(false) was supplied PreCombatMain; Niv test let ApplyPlan
+continue a drawn cantrip with spare U, so library2 instead of3. Immutable
+pre-guard logs/bin/verification retained. Completion820 settled and2h821 retired.
+ROOT corrected only tests in d58944564 (Source STILLf733, newtesttree
+93adb83c3652737c3d6d39f3375f314c550fd9ed): actualPostCombatMain, and two of
+three Islands tapped before Ponder to isolate one paid spell/no continuation.
+Niv outcome now explicitly asserts spells_cast_this_turn==1. No engine fix yet.
+
+The unchanged response-safety case WAS separately executed against immutable
+mtg-cantrips-test.pre-guard, sourcef733/testd45: normal0,1case/428assertions PASS
+in OUTR/pre-guard-response-isolated.log/rc. Bothcontrollers, full+pruned policies,
+actual paid Brainstorm, Opt-first physicalBolt604 lethal and exact searched-prefix
+replay; every Brainstorm-first/then-Opt choice missesBolt. Thus the large-library
+noncommutation construction is now execution-backed. No response prune exists.
+
+ROOT pre-guard2 wrapper165037/session38762 builds fresh same test target, then
+verify-pre-guard2.py repeats ordinary3,response1,UNPRUNED3(expectedNiv2only),
+UNPRUNEDresponse1,HUMAN4. Sourcef733/test93 FROZEN. OUTR/build-pre-guard2.log,
+pre-guard2.wrapper.{pid,log,rc},verification-pre-guard2.json; immutable binary
+will be mtg-cantrips-test.pre-guard2. Completion837 +separate2h838 VERIFIED
+(next18:46:20UTC, pre-guard2-status-active). Inspect results before2sourceguards.
+
+Prepared measurement helper additionally supports conditional18job/2700outcome
+ONE pool covering cleanup+noncleanup inverse bounds with6sharedcontrols. Choose
+it INSTEAD of12job/noncleanup-only pool if official evidence has no cleanup
+labels but rollout sheds; never run redundant two full bounds. Not staged/run.
+ROOT lease618 fired16:45:25, next17:10:25; backup41 next16:47:04; overall591 next
+16:50. Baseline scoring official900/1000, no-trade last3 CPU-active; no new bigrun.
+
+## Test-only followups installed; negative stage active — 2026-12-22 16:41 UTC
+
+Private test-onlycommit04d53d75ef44577b15c8609a0797eeb374fe6ef7 installs
+3reorderfollowups +1Brainstorm/Opt response-safety case (76total). Source STILL
+f733de28a1d8ed8225cc20b829b9ac9c267fc0bc; newtesttree
+d45fb38bab650abc6c2a760bc7a2364894c81b53. No source guard fixed yet.
+OUTR/followup-test-install.json preserves exact199-line fixture hashes.
+
+ROOT wrapper163875/session16486 builds fresh mtg-cantrips-test via official
+./build.sh release -- --target mtg-cantrips-test (lane2/cap3/jobs2), then runs
+OUTR/verify-pre-guard.py through lane1/cap3. Logs OUTR/build-pre-guard.log,
+pre-guard.wrapper.log, rc/pid siblings, verification-pre-guard.json. Immutable
+unit bin will be mtg-cantrips-test.pre-guard. Requires f733/d45clean source/test.
+Checks ordinary3followups +actual1response fixture, UNPRUNED3followups expected
+normal1 EXACT2Nivorder assertions only, UNPRUNEDresponse1, HUMAN4. Unexpected
+result stops and must be investigated; no negative is claimed before execution.
+Completion820 and separate recurring2h821 VERIFIED live (next18:41:15UTC,
+store pre-guard-status-active). Source/test now FROZEN for this stage.
+
+After completed expected negative, fix ONLY2legacy reorder host guards, commit
+source separately, capture followup-inputs.json and four-target build-followup.rc,
+then prepared verify-followup.py demands76fullcases/20surface cases and retains
+originalRing4negative. Its unrelated ManaOracle count remains72. Current PGO
+queue script still pinsf733 and MUST be updated to the next qualified source
+before use. No PGO/cost/discard/bound/final score/profile/admission launched.
+Source/test edits are ROOT-only. Backup41 next16:47:04; owner618 next16:45:25,
+overall591 next16:50. Overall objective ACTIVE; no closed-host promise.
+
+## Four-arm reorder development measurement complete — 2026-12-22 16:39 UTC
+
+Census160218/session31063 normal0; completion777 settled, separate2h778 retired.
+Stage build/runs/cantrips-reorder-dev-census-20261222-codex/comparison.json:
+all4outcomes/runtimepins/BATCHdone verified, seed7006/gi5/d5b20, one worker,
+same Release804202f3b9 (sourcef733/test8c). AllT5; baseline319083units/dgebf292571e5a60d1,
+prototype397522/scry354354/reorder324355, latter3dg9fcae128b500cfb5 and actual
+turns+result EXACTLY equal. All3old control rows reproduced exactly. New reorder
+saves8.4658% versus scry,18.4058% versus first bucket prototype, but STILL costs
+1.6522% MORE work than original baseline. No overall-saving/adoption claim.
+Aggregate all4census children1053161/endpoints266787, SpellResolve313689/236670;
+not per-arm elimination attribution. Realcleanup0/rollout243. No timing proof
+(Release+otherlongprocesses). Original strict-floor Ring negative remains open.
+
+Frozen build/matrix/census are finished. ROOT next installs4scratch fixtures
+(3reorderfollowups +1Brainstorm/Opt response-safety), test-onlycommits/builds,
+executes unpruned legacy-Niv negative against unchanged sourcef733, THEN fixes
+the2legacy reorder guards separately and rebuilds/reverifies all76cases.
+No broad response prune. Root sole source owner; no new big run; baseline scorer
+now in890s, no-trade last3 remain CPU-active. Goal remains ACTIVE.
+
+## Reorder build and full bounded matrix complete — 2026-12-22 16:38 UTC
+
+Official four-target build154459 normal0; completion717 settled, separate2h718
+retired. Qualified matrix154810 normal0; completion721 settled,2h722 retired.
+OUTR/verification-reorder1.json COMPLETE_WITH_ONE_OPEN_QUALITY_REGRESSION;
+bounded_correctness_checks_passed=true, all_checks_passed=false. New5reorder
+cases/1973assertions PASS; prior5scry/672 +3repairs/792 PASS. Baseline all72cases/
+100259assertions PASS. PRIVATE DEFAULT72cases/71pass/1fail,100151assertions/
+4fail ONLY original strict-floor Ring test, body unchanged. CSV1/23,
+human16/4209,unpruned16/5185,priority3/241,debug1/73,Triad4/262,
+ManaOracle72/68820,providerroute andactualCLI8 PASS. Four binaries pinned as
+OUTR/*.reorder1 with hashes in receipt. This is bounded correctness, not full
+shared-unit/suite/Stage5 convergence or quality adoption.
+
+Queued census160218/session31063 has started automatically after qualified
+matrix, first baseline/prototype game bothT5 with priorunits319083/397522.
+Remaining scry/reorder arms still running; do not infer fullresult from partial
+stdout. Sourcef733/test8c stay FROZEN until normal completed census. Completion777
+and2h778 remain active; actual next action is inspect all4outcomes/pins/turns,
+then install scratch followup tests and execute negative before2legacyguards.
+
+## Reorder development census queued and owned — 2026-12-22 16:24 UTC
+
+Frozen build154459 and qualified matrix154810 continue. ROOT queued wrapper
+160218/session31063 (OUTR/run-dev-census-after-verification.py), which waits
+ONLY captured verification154810 and normal OUTR/verify-reorder1.rc0. It then
+runs stage_dev_census.py (requires bounded qualified known-Ring-negative
+receipt), stages immutable Release mtg.reorder1 and runs ONE four-arm physical
+seed7006/gi5/d5b20 through lane1/cap3. Sourcef733/test8c remain FROZEN until
+this census finishes. No long quality/adoption/wall-clock inference from it.
+OUTR/dev-census.wrapper.{pid,log,rc}; actual eventual stage:
+build/runs/cantrips-reorder-dev-census-20261222-codex (currently not started).
+Completion777 and separate recurring2h778 VERIFIED live; next18:24:32UTC,
+store reorder-census-status-active. On completion inspect wrapper+run rc,
+BATCHdone4outcomes and allSTAGEDpins, then compare turn records/work versus
+three prior controls. Retire778 only after completion. Unexpected verification
+or staging error means NOT STARTED; absent rc is never success. No duplicate.
+
+Next append4SCRATCH cases (3followup-tests +1response-safety), test-onlycommit,
+fresh Cantrips build, record legacy-Niv UNPRUNED negative against unchanged
+source before the2host guards are fixed. Full next matrix count76 (not75).
+Prepared measurement helper's embedded driver now sets MTG_REL/ANALYZER_REL
+existence guards to staged bins as well as MTG_BIN overrides; syntax PASS.
+No cost/discard/bound/PGO/final-profile stage launched. ROOT lease618 actually
+fired16:20:25; next16:45:25. Backup38 fired16:21:52; replacement41 VERIFIED
+next16:47:04. ROOT active sole owner, overallgoal active; timer591 next16:50.
+
+## Prepared measurement staging and response fixture — 2026-12-22 16:20 UTC
+
+ROOT scratch OUTC/prepare-followup-measurements.py and embedded official-function
+runner syntax PASS. NOT executed/staged/launched: requires a qualified current
+source/test receipt, matching clean current PGO stamp and verified completed
+baseline-profile import. It stages immutable bins/cards/defaults/deck/profile
+and uses actual analyze_deck.py CostAggregateDiagnostic(200/arm, PLAY) and
+DiscardAnalysis(400d3b10 single-thread, conditional4000d0+800d3/arm ONE4jobpool).
+Baseline apparatus explicitly turns ALL4Cantrips bucket/prune flags OFF so
+labels/inverse ranking are not structurally single-candidate. Prepared
+NONCLEANUP_SHED_WORST manifest is12jobs/1800outcomes:150pairs/cell,d0/d3/d5
+std+2HG (30life/2heads). Do not treat this as a final candidate profile/admission.
+Each actual stage still needs freshnproc, big-lock ownership, capturedPID and
+completion/separate2h waiter; launcher must strip inherited MTG env. No run yet.
+
+OUTR/response-safety-test.cpp is a separate95-line SCRATCH proposed fixture,
+NOT compiled/installed: actual paid Brainstorm, then all owned Opt/putback
+resolutions, bothcontrollers and full/pruned policy; physicalBolt604 reachable
+only with responseOpt, actual R-paid lethal and searched-prefix replay. It
+will join the3reorder followups AFTER frozen build/matrix+census, bringing next
+full-case count to76 if accepted. It does not implement a response restriction,
+claim a new observed bug, or override USER's strict mana floor. Future compiled
+results must check and repair any fixture mistake before making runtime claims.
+Current sourcef733/test8c frozen, Release build past23/62; ROOT sole owner.
+
+## Response-prune review delivered — 2026-12-22 16:17 UTC
+
+Bounded Codex reviewer completed its235-line report in
+cantrips-response-prune-review-20261222-codex.md; ROOT read and owns followthrough.
+Its goal completed and25min timer retired; no source/test/build/run edits.
+The large-library committed Brainstorm/response-Opt construction is explicitly
+UNEXECUTED, with exact actual-host fixture recipe. It defeats a blanket
+resolve-cantrip-before-response commutativity argument even with deck-out,
+Ring and upkeep exclusions. Do not implement that broad rule as lossless.
+The smaller provider-only candidate defers only opponent Bolt over a lone safe
+non-putback cantrip; benefit is unmeasured and likely narrower. No new response
+flag implemented. Current frozen reorder build/matrix and followup plan remain
+next; baseline scorer has progressed past780 games, no-trade last3 CPU-active.
+
+Baseline import helper's nonempty marginal-vector validation is justified by
+AnalyzerEngine.cpp:249: ComputeCardScores omits empty vectors entirely. No
+helper relaxation is needed. Official score/profile import is still NOT run.
+ROOT remains active sole source owner; owner618 next16:20:25, backup38 due
+16:21:52, overall591 next16:50. Sourcef733/test8c remain frozen.
+
+## Parallel bounded response review and profile helper — 2026-12-22 16:09 UTC
+
+ROOT retains sole source/test/build/run ownership. Fresh bounded reviewer
+cantrips_response_prune_review owns ONLY PRIMARY
+docs/design/cantrips-response-prune-review-20261222-codex.md (no source/test,
+build/sim/commit/viewer); ROOT is its same-type backup. Goal/timer/access ACK
+required. It assesses a provider-only, potentially lossy defer-response rule for
+own cantrip stacks, with deck-out/Brainstorm/reorder/Ring/upkeep counterexamples;
+no implementation or dominance/adoption claim. Existing source remains frozen.
+
+OUTC/finish-baseline-score.py is prepared, NOT executed: waits for normal
+baseline analyzer and wrapper0, verifies runtime pins and1000 progress, preserves
+original analysis JSON/C++ profile, then uses official UpdateDeckProfile to merge
+card_scores/threshold into a unique scratch baseline-profile directory. Output
+receipt must remain BASELINE_PROFILE_STAGE_ONLY (cost/discard/final profile,
+suite and Stage5 still owed). Do not restart the fixed1000 scorer to import it.
+No new big run/PGO was launched; current build/queued verification waiters stay.
+
+## Prepared next stages and static followup — 2026-12-22 16:05 UTC
+
+Current build154459/verification154810 remain frozen at sourcef733de28/test8c3935aa;
+no new fixture has executed yet. OUTR/stage_dev_census.py + dev-census.manifest.json
+prepare FOUR same-Release seed7006 arms (baseline, prototype, firm scry, plus
+single reorder), but are NOT launched and require qualified verification first.
+OUTR/build_pgo_after_baseline.py is prepared, NOT launched: requires qualified
+receipt/current clean tree then cantrips-next-big.lock and normal completed
+baseline analyzer. Official build.sh pgo with compile jobs2, training=nproc,
+normal named recipe48 per9decks (previous8 plus Cantrips to train new paths),
+Cantrips experimental flagsON. This is compiler training only, not a reduction
+of analyzer/admission/quality recipes. A later source/test change must update
+these frozen pins/qualified receipt before use. No competing full-core pool.
+
+A further STATIC issue needs a targeted negative before final PGO: legacy
+single/pair gates still trust providers to honor MTG_UNPRUNED. Niv's existing
+ReorderSingleCandidate and ReorderKeepShuffleOnly read their flags without that
+guard, unlike the new Cantrips reader. Owned host already guards both; the
+legacy host should also bypass both narrowing gates under MTG_UNPRUNED.
+No executed failure or broader quality claim yet. Do NOT mutate frozen build.
+Scratch-only OUTR/followup-tests.cpp contains3proposed next fixtures: actual
+blind Portent owner/target context, actual retained-second-Gutter + Probe kill,
+and legacy Niv single/pair UNPRUNED negative. After current build/matrix (and
+useful development census), append/commit these test-only, build fresh Cantrips
+target, record the expected legacy negative against unchanged source, then fix
+the two legacy guards in a distinct source commit and rebuild/verify. Preserve
+all previous receipts. No unilateral floor exception; original Ring stays open.
+The scratch file is NOT compiled or part of test8c3935aa. Root remains sole
+source/test/run owner; bounded reviewer finished, backup38 next16:21:52 verified.
+Baseline now official700/1000; no-trade last3 still CPU-active after4h of those
+games. ROOT ownership618 next16:20:25, overall591 next16:50; no closed-host promise.
+
+## Reorder build and queued verification owned — 2026-12-22 15:56 UTC
+
+ROOT froze sourcef733de28/test8c3935aa at behavior84f4a4f3a. Official four-target
+Release wrapper154459/session29925 active in private tree; OUTR/build.log/pid/rc.
+Completion717 and separate recurring2h718 VERIFIED (next~17:54UTC). Full qualified
+verification wrapper154810/session49972 waits captured154459 + build.rc0, then
+runs OUTR/verify-reorder1.py through lane1/cap3. Completion721 and separate
+recurring2h722 VERIFIED (next~17:55UTC). Expected5new reorder cases,72full cases,
+16menu/repair cases per human/unpruned arm, all prior routing/CLI/mana/CSV checks.
+Original Ring remains the only expected DEFAULT failure/four assertions, never
+all_checks_passed=true. Failed aggregate build would skip verification125.
+ROOT lease618 actually fired15:55:25; next16:20:25, overall2h591 next16:50.
+Backup35 remains verified through15:56:37; ROOT sole owner, no duplicate work.
+PRIMARY runtime remainsa7bb frozen for no-trade strict report. Earlier V3 receipts
+and census are immutable; no fresh runtime claim until this new build/checks.
+
+## Reorder experiment implemented; fresh build next — 2026-12-22 15:53 UTC
+
+ROOT remains sole source/test/run owner; overall goal ACTIVE. Bounded reviewer
+cantrips_reorder_prune_review completed report-only work (104781 cumulative
+usage), timer retired; ROOT owns followthrough. Review report saved in PRIMARY
+and copied to combined private docs. New behavior commit84f4a4f3a83d62a2fee24e52f50a96899538b457,
+sourcef733de28a1d8ed8225cc20b829b9ac9c267fc0bc,
+test8c3935aa6a43a57b32e81bd7a4600a22251bca67. Source/test FROZEN for build/checks.
+MTG_CANTRIPS_REORDER_PRUNE is a new default-OFF appended per-job lever; its
+Cantrips-owned whole choice uses joint retention including second-payoff fallback.
+Owned disposition host honors existing ReorderSingleCandidate before pair/scored
+paths. Legacy gate moved into the first ordinary reorder's actual owner scope;
+opponent Portent and Machinations stay full, no later look consumes the pin.
+Human/unpruned bypass retained. Other providers' single levers remain OFF by
+default; explicit Niv/Worldfire/Donate single-arm tests cover shared host wiring.
+Five new tests cover restoration, flags/dependencies, complete physical menus
+and draw timing under both controllers/targets/nested scopes, legacy vector/seq,
+and unrelated disposition kinds/Machinations. They are WRITTEN, NOT YET EXECUTED.
+Original Ring four assertions remain unchanged and open; no quality/adoption PASS.
+
+Next official four-target Release build in private cwd through
+bash scripts/box_lane.sh --slots2 --cap-gb3 -- env MTG_BUILD_JOBS=2 ./build.sh
+release -- --target mtg mtg-analyze mtg-cantrips-test mtg-regression-test.
+OUTR=build/scratch/cantrips-analysis-20261222/convergence-reorder will contain
+build.log/build.pid/build.rc, immutable binaries and new verification receipt.
+Fresh nproc32; RAM12GiB available/swap0; two compile jobs are bounded small-lane
+memory exception alongside baseline32 workers and the explicitly allowed old
+no-trade3-game tail. PIDs/completion waiter/separate2h timer follow immediately.
+After normal0 run new5, old bounded matrix and unchanged expected Ring negative;
+then a separate reordered development arm against pinned same-binary controls.
+Do not claim performance or broader quality from unexecuted fixtures.
+
+## Completed development census and Windows results — 15:43UTC
+
+Three-arm development census151249/session1971 completed normal0 and all runtime
+pins/BATCHdone/three outcomes verified. Source2a006367/testc5c203; same Release,
+seed7006/gi5/d5b20/maxT8, one worker. BaselineT5/319083units/dgebf292571e5a60d1;
+prototypeT5/397522/dg9fcae128b500cfb5; plus firm scryT5/354354/same dg. Actual
+prototype/scry turn records AND result are identical. Firm scry saves10.8593%
+work versus prototype but still costs11.0539% more than baseline; no overall
+saving claim. Aggregate census789629children/206345endpoints applies to all3arms,
+not per-arm elimination. Stage comparison.json contains exact pins and receipt.
+Completion679 settled and separate2h680 retired. Source freeze for census lifted;
+ROOT remains sole source/test owner. No PGO quality/adoption/timing proof.
+
+Windows51071600725 (first human repair2855/c8e2) SUCCESS15:39:03UTC, including
+Release/full units/viewer line-build/reference safety. Windows51073806952
+(first bucket prototype56731/784260) compiled successfully then unit FAILED:
+5455cases/5454passed/1failed,3988774assertions/4fail, ONLY original Ring missed
+lethal. Preserve negative; viewer steps skipped. JSON receipt and failed log are
+OUTC/windows-proposal-repair-ci.receipt.json and
+OUTPROTO/ci-watch-root.receipt.json + .failed.log. Completion456/495 settled;
+separate2h457/488 retired. Later51083033934/51086039325 still ROOT-owned pending.
+
+Next provider experiment under design review: default-OFF per-job whole reorder
+choice for Ponder/own Portent, using the same joint bucket default to keep vs
+shuffle. Existing ReorderSingleCandidate is absent from owned disposition host;
+review must assess other providers before generic wiring changes. Fresh bounded
+review owner cantrips_reorder_prune_review owns ONLY its new report in PRIMARY,
+no source/build/run. ROOT backup acknowledges coverage; reviewer goal/timer
+required. Current candidate/defaults remain unchanged until review/implementation.
+
+## Verified combined candidate and active census — 15:39UTC
+
+ROOT remains sole active source/run owner, same active goal. Private source
+2a006367dbccf774989f446e46f6a41efa801c7f/test
+c5c203d8357ef5391b0332cd62d305b12b28f46f are frozen through the census.
+V3 four-target build147105/session58762 and full matrix147367/session56551
+both completed normal0. Completion646/650 settled; separate2h647/651 retired.
+Immutable mtg.v3 SHA256867b6669d2a8c5afe5966e567dfd83ca6aba7c8205ca27623e8bc6ef845c4156.
+OUTC/convergence-scry/verification-v3.json records all commands/log hashes/pins:
+new scry5/672, repairs3/792, flags-off67/98286, CSV1/23, human11/1532,
+unpruned11/2086, human priority3/241, debug1/73, Triad4/262,
+ManaOracle72/68820, provider routing and all8 actual CLI protocol groups PASS.
+DEFAULT remains66/67 with exactly FOUR original Ring assertions failing; original
+test body unchanged. Overall all_checks_passed=false and
+COMPLETE_WITH_ONE_OPEN_QUALITY_REGRESSION; strict-floor lethal exception remains
+USER-owned/unanswered. No profile, suite, quality or adoption PASS.
+
+Fresh three-arm same-Release single-seed development census launched15:37UTC:
+PID151249/session1971, stage build/runs/cantrips-scry-dev-census-20261222-codex.
+Exact command: bash scripts/box_lane.sh --slots 1 --cap-gb 3 -- bash
+build/runs/cantrips-scry-dev-census-20261222-codex/run.sh. This runs pinned mtg.v3
+with --batch manifest.json --threads1 --gate-probe, seed7006/gi5/d5b20/maxT8,
+baseline0/0/0, bucket-prune1/1/0, firm-scry1/1/1. STAGED.json pins cards,
+defaults, deck, manifest and binary; run.rc/batch.out/batch.err/wins/trace preserved.
+Quick development output/work only, not wall-time or long quality/adoption proof.
+Completion679 and separate recurring2h680 VERIFIED (next17:37UTC). ROOT25min
+lease618 actually fired15:30:25; next15:55:25, overall2h591 next16:50. Backup
+cleanup_continuity_backup verified timer35 next15:56:37 and local repo access.
+Baseline88332 remains32worker active, official600/1000 plus later games; frozen
+no-trade42337 remains18941/18944 with last3 Hinata HG CPU-active. Preserve both.
+Next: inspect census and pins/normalrc, record per-arm work/turn/digests and
+aggregate-only census; finish strict no-trade report and baseline profile stages
+when their captured processes finish. All earlier checkpoints below are history.
+
+## Current ownership and next action — 15:04UTC
+
+ROOT is active and sole implementation/run owner in the PRIVATE combined tree
+`.claude/worktrees/cantrips-convergence-20261222-codex`, branch
+`wip/cantrips-convergence-20261222-codex`. PRIMARY runtime remains frozen at
+source a7bb2d71d8e3bc656f051d3d6f5a8d51eeb078d1 for strict no-trade reporting.
+Overall goal01a29b50 remains ACTIVE. ROOT recurring25min ownership timer618 (next15:30UTC), overall
+recurring2h591 (next16:50UTC), SAME-TYPE backup cleanup_continuity_backup with
+its timer33 (next15:29:07) are verified. No guaranteed continuation survives
+host/container death. Earlier timer269 is retired; older sections are history.
+
+The cleanup/Portent correctness owner delivered aaaa2d8ac (behavior48c9c3c6f,
+sourceb71da004/testd7e82867). Its three repairs/792assertions, flags-off baseline,
+CSV and human/unpruned checks passed. DEFAULT still has only the original Ring
+four assertions failing; all_checks_passed=false. It owns no source or process.
+Validation owner delivered cd8bb (source39151008), and a separate test-only Triad
+precondition repair c77e07963 closes four-human-priority checks/262assertions.
+Its closure ded868 owns no source/process. All exports have been applied cleanly
+to the combined PRIVATE tree, with ordered SHA receipts in
+build/scratch/cantrips-analysis-20261222/combined-candidate-inputs.json.
+
+ROOT's default-OFF whole-look scry experiment is in that combined private tree.
+Independent review b079682cc found owner-scope and omitted second-payoff fallback
+issues. Repairs73eda9a58/60ebe8c55 address both; scoped followup59eae6498 found no
+new defect statically. No runtime PASS or adoption is claimed. The experimental
+scry rule still excludes optional surplus mana; disclose and measure it. It does
+not relax the three-mana floor or resolve the pending USER lethal exception.
+Full private proposal/review are copied into PRIMARY docs for continuity.
+
+Corrected build wrapper141475/session1968 began14:49UTC; observer589 and separate
+recurring2h590 (next16:49UTC) verified. Source2a006367dbccf774989f446e46f6a41efa801c7f,
+test35e2664ce27f2e489ce1a84c24a44c232b2cde25 FROZEN. Exact command from private cwd:
+`bash scripts/box_lane.sh --slots 2 --cap-gb 3 -- env MTG_BUILD_JOBS=2 ./build.sh release -- --target mtg mtg-analyze mtg-cantrips-test mtg-regression-test`.
+Logs/PID/rc under OUTC/convergence-scry/build-v2.* (OUTC below). Initial OWN
+quick development build137885 was stopped after5.5min for the reviewed repair;
+its143/negative stop receipt is preserved and is not a compile result.
+Next: verify normal0, pin binaries, execute new5scry cases,3repairs, full flagsOFF,
+DEFAULT expected Ring-only4failure, CSV, human/unpruned, Triad4, ManaOracle72,
+and real CLI8groups. Then fresh three-arm single-seed development census before
+full PGO/quality evidence. Source/test changes require a fresh build first.
+
+Long jobs remain RUNNING and must not be cancelled:
+- Frozen no-trade42337/wrapper42334/session51421:18941/18944 outcomes, last3
+  Hinata HG seed96810005 gi4 are CPU-active. Observer146 and recurring2h432
+  next15:28:53. On completion run STRICT report from original handoff before
+  ANY PRIMARY runtime change; do not substitute interim report.
+- Pre-prune fixed1000 Cantrips card scores88332/wrapper88329/session80180:
+  32workers active, progress beyond gi523 at14:58. Observer352; two-hour353
+  completed, replacement recurring2h599 verified (next~17:00UTC). Preserve profile
+  and exact JSON/rc; this is only analyzer stage, cost/discard/verification remain.
+
+ROOT owns all Windows waiters:51071600725(session4723,456/457),
+51073806952(session81725,495/488),51083033934(session66865,562/563),
+51086039325(session10865,584/585). Their durable PID/log/rc paths are below.
+51080626799 was superseded while queued (cancelled, not compile failure);
+540 settled and541 retired. Older frozen pre-prune51055834110 SUCCESS.
+No new reviewer is active; ROOT backup stays available. Bounded agents over
+250K must hand off; completed agents are not resumed for unrelated work.
+
+Focused early result15:22UTC: the fresh Cantrips unit target linked at v3 step5.
+ROOT ran new5scry cases in lane1/cap3: normal0,5/672 PASS, unitSHA256
+d5090c1e98e8206f3702da5a0c8ef2c41522671d44231eb67cfb4e8ed857049b.
+This executes the actual second-Gutter/Probe kill and real Ring owner scopes.
+Receipt OUTC/convergence-scry/scry-early-v3.receipt.json; source2a006367/testc5c203d8.
+Four-target aggregate build147105 and queued full verification147367 stillactive;
+no broader unit, full quality, profile, performance or adoption claim yet.
+
+Build correction15:18UTC: v2 build141475 finished normal1 on new doctest test
+syntax (unparenthesized logical-OR in two CHECK macros), not engine source.
+Exact negative log/build-v2.rc preserved. Its observer589 settled1 and2h590
+retired. Verification145039/session12075 correctly did not run (125), observer
+623 settled125 and2h624 retired. No binary or runtime PASS was emitted.
+Test-only repairc04ffb92b wraps both expressions; source remains2a006367,
+new testc5c203d8357ef5391b0332cd62d305b12b28f46f. v3 verification script pins this
+new test tree and writes separate v3 logs/receipt/binaries; old v2 remains intact.
+Incremental v3 build session58762 active, completion646 and separate2h647
+VERIFIED (next17:18UTC), same official four-target command/lane2/cap3. Build
+log/PID/rc build-v3.* under OUTC/convergence-scry. A launch preamble used the
+private cwd for primary scratch paths and failed before script/doc setup; the
+build itself started against the committed correct source/test. Setup rerun
+from PRIMARY, no duplicate build. Source/test frozen through fresh verification.
+V3 build wrapper147105/session58762; ROOT completion646 + recurring2h647
+verified. Queued verification147367/session56551 waits captured147105 + normal0;
+completion650 + recurring2h651 verified (next17:19UTC). Its command is
+`bash scripts/box_lane.sh --slots 1 --cap-gb 3 -- python3 build/scratch/cantrips-analysis-20261222/convergence-scry/verify-v3.py`.
+Both v3 log/PID/rc sets live in OUTC/convergence-scry; normal0 verification writes
+verification-v3.json and immutable *.v3 binaries. Fresh provider routing is
+included before any development measurement. Next: inspect verification, stage
+three-arm development census, then PGO/large quality evidence.
+
+Verification stage queued15:08UTC: wrapper145039/session12075 waits only on captured
+build141475 + normal build-v2.rc0, then runs OUTC/convergence-scry/verify.py via
+small lane1/cap3. Completion623 and separate recurring2h624 VERIFIED, next17:08UTC.
+This is a dependent stage owned by ROOT, not an unattended continuation claim.
+Source/test remain frozen through build and verification. Exact normal rc/log
+files are OUTC/convergence-scry/verify-v2.{pid,log,rc}; individual logs and pinned
+binaries plus verification-v2.json will be emitted by the runner. Known Ring
+four-assertion failure remains explicitly all_checks_passed=false. After that,
+stage_dev_census.py prepares fresh immutable3-arm seed7006 dev census only after
+qualified verification; it has NOT been launched. No profile/suite adoption.
+
+Host continuation update15:05UTC: created and privately reread a saved two-hour
+existing-chat schedule, Continue Cantrips analysis, automation
+Automation_8df7479d389c8191afab66c5f0192c74. Next scheduled17:04:12UTC; inherited
+local environment and conversation attachment are not confirmed (environments
+and conversation_id null), no run yet. This is NOT a verified local resumption
+guarantee; current turn stays active. Separate prior paused 1v1 task untouched.
+The prompt requires local files and verified inactive ownership before takeover;
+no cloud checkout substitution. ROOT now writes a25min ownership heartbeat at
+OUTC/owner-lease.json through verified recurring timer618; its first audit15:05:25
+succeeded. Previous25min431 explicitly retired only after618 verified. A heartbeat
+younger than35min forbids a second owner; uncertain ownership permits inspection
+only. Backup33 verified next15:29:07. No host-death guarantee is claimed.
 
 ## Material update14:29UTC — validation delivered; independent menu diagnosis
 
