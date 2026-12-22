@@ -1,6 +1,6 @@
 # No-trade and Cantrips — active Codex handoff
 
-Updated **2026-12-22 23:26 UTC**. Sole owner **Codex `/root`**.
+Updated **2026-12-22 23:46 UTC**. Sole owner **Codex `/root`**.
 Goal **01a29b50-a2ee-7de3-a124-459cf5650049 ACTIVE**: pull, finish the no-trade
 handoff, then complete Cantrips through analyze-deck convergence. Continue the
 remaining authorized work; a report or running process is not completion.
@@ -12,22 +12,23 @@ rulings and deck evidence are in [analysis-Cantrips.md](analysis-Cantrips.md).
 ## Ownership and continuity
 
 - ROOT is sole source/test/build/run owner. Standby **cleanup_continuity_backup**
-  has acknowledged repository/tool access; check74 fired23:08:42 and ROOT live verified; replacement76
-  VERIFIED due23:33:55. One active owner only; no duplicate runs.
+  has acknowledged repository/tool access; check76 fired23:33:54 and ROOT live verified; replacement78
+  VERIFIED due23:59:12. One active owner only; no duplicate runs.
 - ROOT25min: PID188084/session94757/completion1084, `OUTC/root-status-watch.py`.
-  Actual fire23:04:13.716729 AUDITED; next23:29:13.717232. Overall2h
+  Actual fire23:29:13.727089 AUDITED via root-status-2329-audit.json;
+  next23:54:13. Overall2h
   PID194307/session1945/cell1136 actual22:57:23.920832 AUDITED;
   next00:57:23.921693. Inspect progress and advance stages on every fire.
-- `OUTC/owner-lease.json` renewed23:22; renew while active. A heartbeat younger
+- `OUTC/owner-lease.json` renewed23:44; renew while active. A heartbeat younger
   than35minutes bars takeover; uncertain ownership means read-only inspection.
 - Keep the turn active. Active-cell timers and standby are verified only while
   the conversation survives. Local attachment of saved automation is UNVERIFIED;
   no guarantee across ended conversations, Docker shutdown or host death.
 - Accepted pure-trigger reviewer completed/retired timer2; closing scan
   normal0 across224checkouts at23:21. Two bounded unapplied-patch authors
-  now active: cantrips_pure_prefix_author and cantrips_spawn_mm_author; ROOT
+  completed and retired their timers: cantrips_pure_prefix_author and cantrips_spawn_mm_author; ROOT
   is their acknowledged backup, no runtime/source ownership delegated. No reviewer owns
-  runtime. Standby last cumulative goal usage233,725 is not actual context;
+  runtime. Standby last cumulative goal usage239,772 is not actual context;
   actual context meter unavailable, no250K-context trigger evidence.
 
 Define OUTC=`build/scratch/cantrips-analysis-20261222`, OUTR=`OUTC/convergence-reorder`,
@@ -60,21 +61,25 @@ free at22:48 is not C:free.
 ## Trees and frozen inputs
 
 - PRIMARY `/workspaces/MagicDeckTester`, `wip/notrade-cantrips-20261222`, last
-  pushed **2e063d9c0**. Runtime a7bb2d71d8e3bc656f051d3d6f5a8d51eeb078d1
+  pushed **0e0dfb8fd**. Runtime a7bb2d71d8e3bc656f051d3d6f5a8d51eeb078d1
   unchanged. NoTrade freeze prerequisite released after full qualification.
   Untracked build.lock/run4.pid belong to existing runs; preserve.
 - PRIVATE `.claude/worktrees/cantrips-convergence-20261222-codex`, branch
-  `wip/cantrips-convergence-20261222-codex`: HEAD **e9022f95e** (normal pushed docs/evidence after test-only
-  on-the-play correction), source **a162c1aa0a2f2d8edf6648788d455ce7c68fee43**,
-  test **18ce84988f058b69ccd223b61e361485b97d1d11**. Correctedv2 qualification complete8/8green; source/test unchanged. Four repairs separately committed6041e718a/d2e9f48de/6c957c56d/
-  cde85000d plus paidRing e57b46e50. Last normal pushed **e9022f95e**, seventeenonplayqualification files included.
-  WIP defaults buckets+cantripON/scry+reorderOFF; not adopted. No new priority/
-  phase experiments integrated here. Do not copy experimental CMake into PRIVATE.
-- Prototype `OUTR/lethal-response-fixture-tree`: HEAD **89de4dd9a**,
+  `wip/cantrips-convergence-20261222-codex`: HEAD **d13c9e8f1371d462c280f565441536b9da225aa4**,
+  source **4dd8bf680fc7fc145c44fbc91a11b02444cf7944**,
+  test **e7b70effe5e71d21a5e631d2f7bded71c1d54d34**. FROZEN through current
+  spawn-MM positive build/qualification. Last normal pushed e9022f95e (prior
+  sourcea162/test18ce full8green); newer negative fixtures and source repair
+  stay local until current functional qualification is green. Only provider
+  future-MM forecast changed. Scripts remain PINNED by old baseline jobs.
+  Buckets+cantripON/scry+reorderOFF WIP defaults; no adoption/priority integration.
+- Prototype `OUTR/lethal-response-fixture-tree`: HEAD **11f56331babae57cf68e6c5d8c519819912fdba3**,
   source **393712bf25ef77ae29a7c48373ea24c21e2f0efd**,
-  test **018a290478a6b56cee143aa7dbb717b3e1567a29**. FROZEN through current
-  build/qualification. TriggerFirst aef502c80, three on-play fixes26924f6e5,
-  aggregate census89de4dd9a. New experiments DEFAULT_OFF.
+  test **1c64210ec73c9ce85aad7a9c24f732b0292916f0**. FROZEN through strictv2
+  build/11checks, then immutable dev stage. V1 compile failed on unparenthesized
+  doctest logical expression; exact log/rc preserved, test-only correction11f.
+  Broader pure-prefix authored patch still unapplied/unbuilt/unrun. All priority
+  experiments DEFAULT_OFF. Do not copy experimental CMake into PRIVATE.
 - PGO clone `OUTR/small-hand-fixture-tree`: sourcea162, testf5d1ec98de7887702784a54fdf47741e223e3b14,
   HEAD967af1350. FROZEN through PGO. Historical fullunit baseline5483PASS,
   defaultONLYoldRing4fails retained; corrected scope rejects original native-history
@@ -106,13 +111,13 @@ free at22:48 is not C:free.
    Receipt `verification-private-repaired-ring-v2.json`; published17files in
    PRIVATE/logs/cantrips-private-repairs-onplay-20261222-codex, normalpush
    e9022f95e. Test18ce provenance correction only, sourcea162 unchanged.
-4. **TriggerFirst+census official3target build+11checks**: PID262565/session25436,
-   completion1811; separate2h262674/session73342/cell1812 due00:59:01.655590.
-   `bash scripts/box_lane.sh --slots 2 --cap-gb 6 -- bash
-   OUTR/trigger-first-v1-build-qualify.wrapper.sh`, wrapper.log. HeavyTUs automatically
-   serial staged; compiling TurnSolver at23:03. New7fixtures UNRUN. Qualifier
-   `qualify-trigger-first-v1.py` requires7new/Ring1/copy8/reg987OFF+ON/full105
-   baseline/default/all8ON/diagnostic15/human7/unpruned7. Inputs frozen.
+4. **TriggerFirst+census v2 official3target build+11checks**: wrapper278737/
+   session50272, completion1927; separate2h278710/session8048 samecell1927
+   VERIFIED live, next01:45:07.597142. `bash scripts/box_lane.sh --slots 2
+   --cap-gb 6 -- bash OUTR/trigger-first-v2-build-qualify.wrapper.sh`.
+   Source3937/test1c642 frozen. All11checks same scope/counts as v1; no prior
+   fixture execution, v1 failed compilation. Expected full105, new7, copy8,
+   regression987 OFF/ON, diagnostic15, Ring1, human7/unpruned7.
 5. **Windows exact sourcea162/test521** old pushed head93c53b2ca:
    run51189299924 pending, watcher258722/session22993/completion1747,
    separate2h258786/session10450/cell1749 due00:43:28.902645.
@@ -241,3 +246,72 @@ cell1886 VERIFIED due01:26:50.881070. Logs-onlyhead e902 discovery normal1
 (no matchingrun expected; workflow paths) preserved in onplay-ring-windows-ci
 normal-process-exit.json; rc1 written after actualcompletion1879,1880timerretiring.
 No buildfailure claimed. Existingold93 watcher stillruns; no newCIresultyet.
+
+
+23:32 material update: PRIVATE test-only a0a68308a/test82c applied authored
+spawn-MM tests ONLY; runtimea162 unchanged. DO NOT PUSH knownnegativefixture
+alone. Official1slot focusedbuild+threeactualtests running wrapper276125/helperpython (source/test82c frozen),
+`spawn-mm-negative.wrapper.sh`, completion1900/session56152; separate2h
+276237/session2734/cell1901 VERIFIEDlive. Source/test FROZEN throughactual
+negative receipt. `spawn-mm-negative.STAGED.json` exactpins; expectedtestnormal1
+reported as EXPECTED_NATIVE_SPAWN_FORECAST_NEGATIVE, neverfunctionalgreen.
+After preserving actualnegative apply source-only authoredrepair, commit separately,
+freshofficialbuild/3positive then focused84/reg/full5484 appropriatechecks;
+only green current source qualifies/pushes. Do not mutate PRIVATE/scripts
+while oldbaseline cost/evidence/followup pins depend on them.
+
+Both bounded patch authors COMPLETE, timersretired, ROOTownsremaining work.
+`cantrips-spawn-mm.AUTHORED.patch` SHA1924d5f627824aabd6caea6d26cb9448e60a11995465fa1af04f5011667e2a04,
+basea162/test18ce,3authoredcases/720parameterrows, constructedresource
+checkpoints with actualexecutor-generatedspawns. Onlytests applied asabove.
+`cantrips-pure-prefix.AUTHORED.patch` SHAfcd81d4c4359826600ee5b4d3e5cc40bfa52b6156ee19a4f521e6c8dfb8ddab0,
+base89de/source3937/test018a,5newcases/12total,320nativepaidconfiguration
+rows; full report/provenance sameprefix. Unapplied/uncompiled/unrun. Includes
+TriggerFirst-only exactscheduledspawns, BS/Opt (actual -1/1scry payloads),
+faceBolt and heldTalrand/MM allowance; MMactions excluded, liveTalrand and
+MMpending/reservations/specialguards retained. ROOT staticcaught Optordinal1
+and missing-definition cache mismatch; authorcorrected before finalpatch.
+Currentstrictprototypebuild/11checks stillpending; waitgreen+immutabledevstage
+before any patchapply. Copy policyunchanged and sameflagdefaultOFF.
+
+Portable final authoredpatches/provenance copiedverbatim to docs/design:
+`cantrips-pure-prefix-prototype-20261222.{patch,md,json}` and
+`cantrips-spawn-mm-repair-20261222.{patch,json}`; originalhashes unchanged.
+These record authoringstatusUNRUN; laterexecution receipts areseparate.
+Standby76fire23:33:54 ROOTliveverified; replacement78 VERIFIEDdue23:59:12.
+
+
+23:46 material checkpoint — actual spawn-MM negative and fresh repairs:
+- V1 negative normal1 had259assertions/threefailedcases plus two unrelated
+  fixture API mistakes: manual sixth-turn cast used second-main flag despite
+  actual first-main state; raw putback menu expected1 instead of its full6.
+  Original logs/receipt preserved and scope corrected in
+  `verification-spawn-mm-negative-scope.json`; test-only commits f3ff23a60,
+  1ac9c9021 fix those fixtures without changing runtime.
+- V2 fresh focused build/test completed23:41:36: threecases normal1,
+  22,016assertions/21,592PASS/424FAIL, NO fatal. Every failure classified as
+  future-MM rank/retention. Receipt `verification-spawn-mm-negative-v2.json`,
+  sourcea162/teste7b, binary5c0cd70f155f0cbdc336771d5463bc3a86cdd05b4ffcb78039e9806dbaafd85e.
+  Scope is constructed resource checkpoints with ACTUAL executor-generated
+  scheduled spawns, not native opening histories. Negativev2 separate2h timer
+  was accidentally armed only after build/test had completed; it immediately
+  retired. No claim of that timer supervising the past build. Root25min timer
+  and active turn remained live; child normal test exit1 directly observed by
+  the qualifier, wrapperrc0. Tool process session50095 already expired when
+  queried later, so no separate actual wrapper-process exit receipt is claimed.
+- Source-only repair now separately committed d13c9e8f1; exact scheduled passive
+  opponent objects may pass exhausted-board funding forecast, with full shape/
+  physicalID/schedule checks; opponent objects never fund our bill or untap.
+  Current source4dd8/teste7b FROZEN. Official5target1slot build +10positivechecks
+  wrapper278744/session3713, completion1927. Separate2h278709/session75990
+  VERIFIED live before build, next01:45:07.588950. Wrapper/qualifier/staged files
+  use `spawn-mm-positive-v1` prefix. Checks: focusedspawn3, reg987, Ring1,
+  fullCantrips84 default/allfour, full5484 baseline/default/allfour, human21,
+  unpruned21. No positive result yet; do not push knownnegative branch alone.
+- Strict prototype v1 compile failure preserved; test-only parenthesization
+  11f56331b, source unchanged. Versioned v2 build/11qualification started23:45
+  as above; new source/test identity is intentionally pinned, old receipts never
+  rewritten. Eight-outcome priority dev stager must use v2 qualification/pins.
+- Small lane fully assigned: strictbuild2 +spawnpositive1 +discardevidence1.
+  Existing cost400 and older a162PGO fixed runs unchanged. Both new builds have
+  actual completion waiters and separate recurring2h timers in activecell1927.

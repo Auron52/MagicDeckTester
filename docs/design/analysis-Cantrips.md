@@ -1189,3 +1189,18 @@ Staticcheck also confirms futureMMforecast's opposing-basic-only rule declines
 such freshlygeneratedspawns (`def_absent=false`). Two separate unappliedpatches
 under authoring; neither staticfinding has a fresh runtimecounterexample/result
 yet. No arbitrary foreigncreature allowance or interacting1v1 change proposed.
+
+
+23:46 UTC: the scheduled-opponent-spawn MM issue now has a clean executed
+negative: all three focused cases fail with424 classified ranking assertions,
+no fatal errors (22,016 total assertions). These are constructed resource
+checkpoints using actual executor-generated spawns. Two unrelated fixture API
+mistakes from the first negative run were corrected in tests and that earlier
+negative is preserved separately. Source-only repair d13c9e8f1/source4dd8 now
+admits exact unmodified scheduled passive bodies for the exhausted-board future
+MM forecast. Opponent objects never fund/untap our mana. Fresh official build
+and ten positive qualification checks are running; no positive/savings claim yet.
+Strict trigger-order prototype v1 stopped at a doctest compile expression;
+test-only parenthesization11f56331b/test1c642, unchanged source3937, is rebuilding
+with the same11checks. Broader pure-prefix candidate is authored/unapplied and
+recorded separately under docs/design/cantrips-pure-prefix-prototype-20261222.*.
