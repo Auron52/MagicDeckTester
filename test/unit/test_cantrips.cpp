@@ -80,6 +80,58 @@ TEST_CASE("Cantrips: live costs, route redundancy, and neutral certificate")
     CHECK(CantripsProvider{}.Certificate().state == CertState::NotAssessed);
 }
 
+// Run separately with MTG_HUMAN_PLAY=1 and --test-case="Cantrips human priority:*".
+// HumanPlayActive is process-static; the ordinary autonomous suite stays unchanged.
+TEST_CASE("Cantrips human priority: unpaid proposal returns control; paid spell owns real priority")
+{
+    if (!HumanPlayActive()) { return; }
+    for (bool payable : {false,true})
+    {
+        CAPTURE(payable);
+        auto s=CS();s.stack_rules_observable=true;s.players[0].lands_played_this_turn=1;
+        CP(s,payable?"Mountain":"Cascade Bluffs",1);CP(s,"Guttersnipe",2);
+        s.players[0].hand={CC("Lightning Bolt",11)};
+        if(!payable){s.players[0].hand.push_back(CC("Manamorphose",12));}
+        CL(s.players[0].library,{CC("Island",21)});
+        int menus=0,targets=0,responses=0;
+        AIEngine ai;
+        ai.SetExternalChooser([&](const GameState& now,std::vector<TurnSolver::Plan>& plans,bool pre)
+        {
+            CHECK(pre);CHECK(now.phase==Phase::PreCombatMain);CHECK(now.stack.empty());
+            ++menus;
+            const auto bolt=std::find_if(plans.begin(),plans.end(),[](const auto& p)
+            {return !p.actions.empty() && p.actions[0].card_name=="Lightning Bolt";});
+            if(menus==1){REQUIRE(bolt!=plans.end());return static_cast<int>(bolt-plans.begin());}
+            if(!payable){CHECK(bolt!=plans.end());}
+            return -1;
+        });
+        TargetChooser target=[&](const GameState& now,const CardDefinition&,int,int,int,const std::vector<ChosenTarget>&)
+        {++targets;CHECK(now.spells_cast_this_turn==0);return std::vector<ChosenTarget>{{0,0,0}};};
+        UpkeepResponseChooser priority=[&](const GameState& now,const std::vector<UpkeepResponseChoice>& menu)
+        {
+            CHECK(payable);++responses;CHECK(now.spells_cast_this_turn==1);
+            if(responses==1){REQUIRE(now.stack.size()==2);CHECK(now.players[0].life==20);CHECK(now.players[1].life==20);}
+            const auto pass=std::find_if(menu.begin(),menu.end(),[](const auto& c)
+            {return c.kind==UpkeepResponseChoice::Kind::Pass;});
+            REQUIRE(pass!=menu.end());return static_cast<int>(pass-menu.begin());
+        };
+        std::vector<std::string> drops,reasons;
+        g_play_hooks_installed=true; // Mirror the CLI installer's sticky preview-pause latch.
+        {Hook h1(g_play_target_chooser,target);Hook h2(g_play_upkeep_response_chooser,priority);
+         PlayDropSinkScope sink(&drops,&reasons);
+         CHECK_NOTHROW(ai.TakeTurn(s,true));}
+        CHECK(menus==2);CHECK(targets==1);CHECK(s.stack.empty());CHECK(s.floating_mana.Total()==0);
+        CHECK(s.phase==Phase::PreCombatMain);CHECK(s.players[0].life==(payable?17:20));
+        CHECK(s.players[1].life==(payable?18:20));CHECK(s.spells_cast_this_turn==(payable?1:0));
+        CHECK(s.battlefield[0].tapped==payable);CHECK(s.players[0].hand.size()==(payable?0:2));
+        if(payable){CHECK(responses>0);CHECK(drops.empty());CHECK(s.players[0].graveyard.size()==1);}
+        else{CHECK(responses==0);REQUIRE(s.players[0].hand.size()==2);CHECK(s.players[0].hand[0].m_number==11);
+             CHECK(s.players[0].hand[1].m_number==12);
+             CHECK(s.players[0].graveyard.empty());CHECK(drops==std::vector<std::string>{"Lightning Bolt"});
+             REQUIRE(reasons.size()==1);CHECK_FALSE(reasons[0].empty());}
+    }
+}
+
 TEST_CASE("Opt: searched scry pin changes the draw and is scoped to this resolution")
 {
     auto base=CS();base.stack_rules_observable=true; CL(base.players[0].library,{CC("Island",11),CC("Lightning Bolt",12),CC("Mountain",13)});
