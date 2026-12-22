@@ -39858,17 +39858,195 @@ EnchantedEveningProvider::TutorCandidates(const GameState& s, int controller, co
     return kept;
 }
 
-// THE A6 DUEL CAST-ORDER DRAFT (duelhook::t_ee_cast_draft; an agent DRAFT for USER review, not adopted). The USER: "the
-// land enchantments do need to be first". So: the mana Auras (Wild Growth, Utopia Sprawl: a land Aura with extra mana)
-// first, then Exploration (an extra land drop: before the turn's later casts it can fund); everything else keeps the
-// generic order (DeckProvider / GenericProvider::CastOrderRank). Off: the generic order, byte for byte.
+// THE DUEL FULL CAST-ORDER DRAFT (duelhook::t_ee_cast_draft, manifest "ee_cast": "draft"). ADOPTED for EE duels by the
+// USER 2026-12-22 (Q1: "My order is probably good, but we do have a bit of an issue right now evaluating such changes in
+// 1v1."): "draft" is the duel DEFAULT (duel::SideConfig::ee_cast_draft), "generic" stays as the A/B control arm. Cast
+// order is USER-owned per deck; the table below is the USER's. It replaces the A6 draft (mana Auras 1, Exploration 3,
+// the rest generic), which left ten of the twelve spells tied at the generic 20 and so ordered by plan (= hand) order.
+// The USER (2026-12-20): "For an order I want a full list with one item per position always." / "ties are broken my
+// hand order or something that isn't useful. We should do the tie breaking." / "We should include abilities in the
+// list. (like Sterling Groves tutor and Parallax Wave)" / "there definitely are games where you want to play
+// Enchantresses Presence and then land enchantments or Exploration." The USER is still iterating: THE TABLE BELOW
+// (kOrder) IS THE ONE PLACE TO CHANGE IT. ONE item per position; abilities are items; WHETHER to use an item stays the
+// search's choice. A rank is kStep x the position; a RANGE is a rung list (CastOrderFallbackRanks) walked LATER by the
+// shared ideal -> cost-efficient ladder (ApplyCastOrderRangeLadder, entered for this deck through OrderOpaqueCastsByRank)
+// only as far as paying for the line requires; CastOrderRankLatest = the last rung, so condemnation never cuts a range.
+//     1  land drop               -- not a rank: the engine plays the plan's land before every cast (LandDropCastOrderRank
+//                                   stays -1: under Evening + Opalescence a land dies as it enters, so HOLDING can pay)
+//     2  Idyllic Tutor           -- range: ideal; then behind Utopia Sprawl / Wild Growth / Exploration as it needs them
+//     3  Enchantress's Presence  -- range: ideal (4-6 each draw); then behind Sprawl / Growth / Exploration likewise
+//     4  Utopia Sprawl
+//     5  Wild Growth
+//     6  Exploration
+//     7  Sterling Grove (cast)
+//     8  Sterling Grove: tutor   -- an ALREADY-OUT Grove's LEAD tutor rides the sequence here (SacTutorTopLeadInCastOrder;
+//                                   TurnSolver::PlaceSacTutorTopLeads). A Grove CAST this turn is activated by the
+//                                   trailing pass (after every cast), as before.
+//     9  Oblivion Ring
+//    10  Parallax Wave (cast)
+//    11  Enchanted Evening
+//    12  Force of Vigor          -- hard cast; after Evening every opposing permanent is an enchantment: the best two
+//    13  Calming Verse
+//    14  Opalescence             -- completes the lock: with Evening every land is a 0/0 and dies
+//    15  Parallax Wave: exile    -- every Wave activation trails every cast already (the trailing pass): a label.
+// Any other card ranks after the list (kUnlisted + its generic rank); CastOrderTotalByName breaks every remaining tie by
+// name. OrderOpaqueCastsByRank makes the order govern every cast set. Off: the generic order, byte for byte.
+namespace eecastorder
+{
+namespace
+{
+// pos = position; late = the range's later rungs (ranks, ascending), empty for a point. Idyllic Tutor's rungs sit just
+// below Enchantress's Presence's at each step so the two keep their relative order when both fall back.
+struct Pos { const char* name; int pos; std::vector<int> late; };
+const std::vector<Pos>& Table()
+{
+    static const std::vector<Pos> kOrder = {
+        { "Idyllic Tutor",          2,  { 44, 54, 64 } },   // behind Sprawl (4) / Growth (5) / Exploration (6)
+        { "Enchantress's Presence", 3,  { 46, 56, 66 } },
+        { "Utopia Sprawl",          4,  {} },
+        { "Wild Growth",            5,  {} },
+        { "Exploration",            6,  {} },
+        { "Sterling Grove",         7,  {} },
+        // 8: Sterling Grove's tutor (kGroveTutor)
+        { "Oblivion Ring",          9,  {} },
+        { "Parallax Wave",          10, {} },
+        { "Enchanted Evening",      11, {} },
+        { "Force of Vigor",         12, {} },
+        { "Calming Verse",          13, {} },
+        { "Opalescence",            14, {} },
+        // 15: Parallax Wave's exile (kWaveExile)
+    };
+    return kOrder;
+}
+const Pos* Find(const std::string& name)
+{
+    for (const Pos& p : Table()) { if (name == p.name) { return &p; } }
+    return nullptr;
+}
+}   // namespace
+
+int DraftPosition(const std::string& name)
+{ const Pos* p = Find(name); return p != nullptr ? p->pos : 0; }
+
+std::vector<int> DraftRungs(const std::string& name)
+{
+    const Pos* p = Find(name);
+    if (p == nullptr || p->late.empty()) { return {}; }
+    std::vector<int> r{ p->pos * kStep };
+    r.insert(r.end(), p->late.begin(), p->late.end());
+    return r;
+}
+}   // namespace eecastorder
+
+// DIAGNOSTIC LEVER MTG_EE_DRAFT_PLAYOUT_GENERIC (default OFF; measurement only, never a play setting): with the
+// draft switch on, the draft reads as OFF inside a beyond-horizon playout (TurnSolver::InRolloutPlayout, i.e.
+// g_rollout_nest > 0), so the playout plays the GENERIC order while the search window keeps the draft. It answers
+// one question: do the draft ranks reach the root decision through the playout? Every draft read in this provider
+// goes through DraftLive(). The diverted reads are counted and printed at exit ("[ee-draft-pg]").
+namespace eecastorder
+{
+namespace
+{
+std::atomic<long long> g_pg_diverted{ 0 };
+std::atomic<long long> g_pg_window{ 0 };
+void PgReport()
+{
+    std::fprintf(stderr, "[ee-draft-pg] draft reads: in the search window %lld, diverted to generic inside playouts %lld\n",
+                 g_pg_window.load(), g_pg_diverted.load());
+}
+}   // namespace
+bool DraftLive()
+{
+    if (!duelhook::t_ee_cast_draft) { return false; }
+    static const bool s_pg = EnvOn("MTG_EE_DRAFT_PLAYOUT_GENERIC");
+    if (!s_pg) { return true; }
+    static const int s_reg = (std::atexit(&PgReport), 0);
+    (void)s_reg;
+    if (TurnSolver::InRolloutPlayout()) { g_pg_diverted.fetch_add(1, std::memory_order_relaxed); return false; }
+    g_pg_window.fetch_add(1, std::memory_order_relaxed);
+    return true;
+}
+}   // namespace eecastorder
+
+// DIAGNOSTIC LEVER MTG_EE_DRAFT_PG_RANGED_LAST (default OFF; measurement only): inside a beyond-horizon playout the two
+// RANGED items (Idyllic Tutor 2, Enchantress's Presence 3) rank as a POINT at their LAST rung (64 / 66: behind Sprawl,
+// Growth and Exploration); everything else keeps the draft. It isolates whether the T1 passes come from the playout
+// casting Presence / Tutor ahead of the mana enchantments (so a held mana enchantment later draws off Presence).
+namespace eecastorder
+{
+bool PgRangedLast(const std::string& name)
+{
+    static const bool on = EnvOn("MTG_EE_DRAFT_PG_RANGED_LAST");
+    return on && TurnSolver::InRolloutPlayout() && !DraftRungs(name).empty();
+}
+}   // namespace eecastorder
+
 int EnchantedEveningProvider::CastOrderRank(const GameState& s, const CardDefinition& def) const
 {
     const int g = DeckProvider::CastOrderRank(s, def);
-    if (!duelhook::t_ee_cast_draft) { return g; }
-    if (eeprune::IsManaAura(&def)) { return 1; }
-    if (def.params.static_extra_land_drops > 0) { return 3; }
-    return g;
+    if (!eecastorder::DraftLive()) { return g; }
+    if (eecastorder::PgRangedLast(def.card.m_name.str())) { return eecastorder::DraftRungs(def.card.m_name.str()).back(); }
+    const int pos = eecastorder::DraftPosition(def.card.m_name.str());
+    return pos > 0 ? pos * eecastorder::kStep : eecastorder::kUnlisted + std::max(g, 0);
+}
+
+std::vector<int> EnchantedEveningProvider::CastOrderFallbackRanks(const GameState& s, const CardDefinition& def) const
+{
+    if (!eecastorder::DraftLive()) { return DeckProvider::CastOrderFallbackRanks(s, def); }
+    if (eecastorder::PgRangedLast(def.card.m_name.str())) { return {}; }
+    return eecastorder::DraftRungs(def.card.m_name.str());
+}
+
+int EnchantedEveningProvider::CastOrderRankLatest(const GameState& s, const CardDefinition& def) const
+{
+    if (eecastorder::DraftLive())
+    {
+        const std::vector<int> r = eecastorder::DraftRungs(def.card.m_name.str());
+        if (!r.empty()) { return r.back(); }
+    }
+    return DeckProvider::CastOrderRankLatest(s, def);
+}
+
+int EnchantedEveningProvider::CastOrderActionRank(const GameState& s, const Action& a, int rank) const
+{
+    if (!eecastorder::DraftLive() || a.kind != Action::Kind::ActivatePermAbility)
+    { return DeckProvider::CastOrderActionRank(s, a, rank); }
+    if (a.ability_mode == Action::AbilityMode::SacTutorTop)       { return eecastorder::kGroveTutor; }
+    if (a.ability_mode == Action::AbilityMode::FadeExileCreature) { return eecastorder::kWaveExile; }
+    return DeckProvider::CastOrderActionRank(s, a, rank);
+}
+
+bool EnchantedEveningProvider::CastOrderTotalByName() const
+{ return eecastorder::DraftLive() || DeckProvider::CastOrderTotalByName(); }
+
+bool EnchantedEveningProvider::OrderOpaqueCastsByRank() const
+{ return eecastorder::DraftLive() || DeckProvider::OrderOpaqueCastsByRank(); }
+
+bool EnchantedEveningProvider::SacTutorTopLeadInCastOrder() const
+{ return eecastorder::DraftLive() || DeckProvider::SacTutorTopLeadInCastOrder(); }
+
+const char* EnchantedEveningProvider::CastOrderTierName(int rank) const
+{
+    if (!eecastorder::DraftLive()) { return DeckProvider::CastOrderTierName(rank); }
+    switch (rank)
+    {
+        case 20:  return "EE DRAFT 2: Idyllic Tutor (range: behind the mana it needs)";
+        case 30:  return "EE DRAFT 3: Enchantress's Presence (range: behind the mana it needs) -- 4-6 then draw";
+        case 40:  return "EE DRAFT 4: Utopia Sprawl";
+        case 50:  return "EE DRAFT 5: Wild Growth";
+        case 60:  return "EE DRAFT 6: Exploration";
+        case 70:  return "EE DRAFT 7: Sterling Grove (cast)";
+        case 80:  return "EE DRAFT 8: Sterling Grove's tutor (an already-out Grove's lead activation)";
+        case 90:  return "EE DRAFT 9: Oblivion Ring";
+        case 100: return "EE DRAFT 10: Parallax Wave (cast)";
+        case 110: return "EE DRAFT 11: Enchanted Evening";
+        case 120: return "EE DRAFT 12: Force of Vigor (hard cast) -- after Evening it can take the best two permanents";
+        case 130: return "EE DRAFT 13: Calming Verse";
+        case 140: return "EE DRAFT 14: Opalescence -- completes the lock (lands die)";
+        case 150: return "EE DRAFT 15: Parallax Wave's exile (trails every cast)";
+        default: return rank > eecastorder::kUnlisted ? "EE DRAFT: unlisted card -- after the list, then by name"
+                                                      : DeckProvider::CastOrderTierName(rank);
+    }
 }
 
 bool EnchantedEveningProvider::TutorNeedsCandidate(const GameState&, int, const CardParams& pp) const

@@ -15607,6 +15607,25 @@ bool TurnSolver::IsSacTutorTopLead(const Action& a)
         && a.chosen_x == 1;
 }
 
+bool TurnSolver::SacTutorTopLeadInSequence(const GameState& state, bool explicit_order)
+{
+    return !explicit_order && state.deck_has_enchantment_shroud && ResolveProvider(state).SacTutorTopLeadInCastOrder();
+}
+
+void TurnSolver::PlaceSacTutorTopLeads(const GameState& state, const std::vector<Action>& acts, std::vector<int>& order)
+{
+    // Inserted into the FINISHED order at its own rank (CastOrderActionRank; ties go after the casts of that key), after
+    // every ordering pass -- those passes project payments and would price the activation as a cast of its source card.
+    for (int i = 0; i < static_cast<int>(acts.size()); ++i)
+    {
+        if (!IsSacTutorTopLead(acts[static_cast<std::size_t>(i)])) { continue; }
+        const int key = CastOrderKeyOf(state, acts[static_cast<std::size_t>(i)]);
+        std::size_t pos = 0;
+        while (pos < order.size() && CastOrderKeyOf(state, acts[static_cast<std::size_t>(order[pos])]) <= key) { ++pos; }
+        order.insert(order.begin() + static_cast<std::ptrdiff_t>(pos), i);
+    }
+}
+
 void TurnSolver::ApplySacTutorTopLeadActs(GameState& state, const std::vector<Action>& acts, GameLogger* log)
 {
     if (!state.deck_has_enchantment_shroud) { return; }   // the Sterling Grove deck stamp (one bool test)
@@ -15615,12 +15634,14 @@ void TurnSolver::ApplySacTutorTopLeadActs(GameState& state, const std::vector<Ac
     {
         if (!IsSacTutorTopLead(a)) { continue; }
         const SacNamedPinScope _sac_named_pin(0, &a.tutor_target.str());
-        if (!PermAbilitySourceLive(state, me, a.sac_source_id, a.ability_mode)) { continue; }
+        // A HAND-SOURCE lead (EmitGroveHandLeads: a Grove this plan cast) re-resolves its source by name.
+        const int src_id = ResolveHandSourceActivation(state, a);
+        if (!PermAbilitySourceLive(state, me, src_id, a.ability_mode)) { continue; }
         if (!TapForCostDirect(state, a.cost, /*for_creature=*/false)) { continue; }
         if (g_line_hold_has_acts) { SubManaCost(g_line_unpaid_cost, a.cost); }   // joint pay's act hold (ManaPayment.h)
-        ApplyPermAbility(state, me, a.sac_source_id, a.ability_mode);
+        ApplyPermAbility(state, me, src_id, a.ability_mode);
         if (log != nullptr)
-        { log->LogAbility(a.sac_source_id, a.card_name.str(), PermAbilityLabelFor(a.ability_mode, a.def), false); }
+        { log->LogAbility(src_id, a.card_name.str(), PermAbilityLabelFor(a.ability_mode, a.def), false); }
     }
 }
 
@@ -19702,6 +19723,12 @@ static bool SubsetVampOutletInvalid(const GameState& state, const std::vector<Ac
             }
             if (fd == 0) { return true; }   // 6c
         }
+        // Rule 6d (EE duel cast order): a HAND-SOURCE Sterling Grove LEAD (SacTutorTop, needs_cast_mask bit0 --
+        // EmitGroveHandLeads) without a cast of that name in the selection. SOUND (an identity fold): the source
+        // never enters, so the activation is a no-op and the plan plays as the same selection without it.
+        if (c.kind == Action::Kind::ActivatePermAbility && c.ability_mode == Action::AbilityMode::SacTutorTop
+            && (c.needs_cast_mask & 1) != 0 && puts_name(c.card_name.str()) == 0)
+        { return true; }   // 6d
         if (c.kind == Action::Kind::ActivatePermAbility
             && (c.ability_mode == Action::AbilityMode::TapSubtypeSteal
                 || c.ability_mode == Action::AbilityMode::TransformSelf))
@@ -19923,6 +19950,7 @@ enum : std::uint64_t
     kVfConvPlan = 1ull << 13,   // rule 7: convoke_plan_pip > 0 || convoke_plan_other > 0
     kVfFaceDownCast = 1ull << 14,   // rule 6c: a FACE-DOWN cast (face_down 1)
     kVfFaceUpSrc = 1ull << 15,      // rule 6c: a hand-source TRAIL flip (TurnFaceUpLate, needs_cast_mask bit0)
+    kVfGroveSrc = 1ull << 16,       // rule 6d: a hand-source Sterling Grove LEAD (SacTutorTop, needs_cast_mask bit0)
 };
 struct VampRulePre
 {
@@ -20051,6 +20079,8 @@ static void BuildVampRulePre(const GameState& state, const std::vector<Action>& 
         if (c.kind == Action::Kind::CastFromHand && c.face_down == 1) { b |= kVfFaceDownCast; }
         if (c.kind == Action::Kind::ActivatePermAbility && c.ability_mode == Action::AbilityMode::TurnFaceUpLate
             && (c.needs_cast_mask & 1) != 0) { b |= kVfFaceUpSrc; }
+        if (c.kind == Action::Kind::ActivatePermAbility && c.ability_mode == Action::AbilityMode::SacTutorTop
+            && (c.needs_cast_mask & 1) != 0) { b |= kVfGroveSrc; }
         if (c.kind == Action::Kind::SacCreatureOutlet && c.sac_victim_id == kSameLineSacVictim) { b |= kVfSameSac; }
         // rule 2
         if (c.kind == Action::Kind::SacCreatureOutlet && (c.needs_cast_mask & 2) != 0 && !c.victim_name.empty())
@@ -20321,7 +20351,7 @@ static bool SubsetVampOutletInvalidPre(const GameState& state, const std::vector
             if (!found) { pins[npins++] = PinCount{ x.pin, 1, idx }; }
         }
         if (b & kVfM4) { ++mode4; }
-        if (x.victim != nullptr || (b & (kVfSt6 | kVfR5 | kVfBlood | kVfFaceUpSrc)) != 0) { flagged[nflag++] = static_cast<int>(pi); }
+        if (x.victim != nullptr || (b & (kVfSt6 | kVfR5 | kVfBlood | kVfFaceUpSrc | kVfGroveSrc)) != 0) { flagged[nflag++] = static_cast<int>(pi); }
     }
     const bool bands = (any & kVfSt6) != 0;
     auto puts_of = [&](const std::string* key) -> int
@@ -20409,6 +20439,7 @@ static bool SubsetVampOutletInvalidPre(const GameState& state, const std::vector
             }
             if (fd == 0) { return true; }
         }
+        if ((x.bits & kVfGroveSrc) != 0 && puts_of(x.name) == 0) { return true; }   // rule 6d (the slow rule's twin)
         if (x.bits & kVfSt6)   // rule 6
         {
             if ((x.bits & kVfNeedsSrc) != 0 && puts_of(x.name) == 0) { return true; }   // 6a
@@ -27785,6 +27816,9 @@ static SubsetFilterPre BuildSubsetFilterPre(const GameState& state, const std::v
                     || a.ability_mode == Action::AbilityMode::TransformSelf))
             // Morph: a hand-source TRAIL flip (rule 6c -- the face-down cast it needs).
             || (a.kind == Action::Kind::ActivatePermAbility && a.ability_mode == Action::AbilityMode::TurnFaceUpLate
+                && (a.needs_cast_mask & 1) != 0)
+            // EE duel cast order: a hand-source Sterling Grove LEAD (rule 6d -- the cast it needs).
+            || (a.kind == Action::Kind::ActivatePermAbility && a.ability_mode == Action::AbilityMode::SacTutorTop
                 && (a.needs_cast_mask & 1) != 0)
             // Vampires sweep items A / B: a creature-spell convoke arm (rule 7, the body books).
             || (a.kind == Action::Kind::CastFromHand && (a.convoke_green > 0 || a.convoke_other > 0)
@@ -43532,6 +43566,55 @@ static void EmitTransformAction(const GameState& state, const Card& src_card, co
     actions.push_back(std::move(a));
 }
 
+// ---- STERLING GROVE CAST THIS PLAN: its LEAD tutor at position 8 of the EE duel cast order --------------------
+// The USER (2026-12-20): "Grove in hand and immediately sacrificing it is a real play." Sterling Grove's
+// "{1}, Sacrifice: tutor an enchantment to the top" has no {T}, so a Grove the plan casts at position 7 can be
+// sacrificed at position 8, and the next enchantment cast takes the card off Enchantress's Presence. A battlefield
+// Grove's LEAD twin (chosen_x == 1) is emitted in the battlefield scan; this emits the same twin for each DISTINCT
+// Grove name in HAND, as a HAND-SOURCE activation (needs_cast_mask bit0; ResolveHandSourceActivation re-resolves the
+// source by name at apply; SubsetVampOutletInvalid rule 6d drops a selection that does not cast it -- an identity
+// fold, the activation would be a no-op). Only where it can ride the cast sequence at its rank
+// (SacTutorTopLeadInCastOrder, the draft switch): elsewhere the pre-cast pass would run it before its own cast.
+// Decision space only (the battlefield twin's gate); one variant per tutor candidate (the searched axis).
+static void EmitGroveHandLeads(const GameState& state, std::vector<Action>& actions)
+{
+    if (!state.deck_has_enchantment_shroud || HumanPlayActive()) { return; }
+    if (!(g_search_candidate_enum || g_condemn_root_turn < 0)) { return; }
+    const DecisionProvider& prov = ResolveProvider(state);
+    if (!prov.SacTutorTopLeadInCastOrder()) { return; }
+    const int me = state.active_player_index;
+    const Player& ap = state.players[static_cast<std::size_t>(me)];
+    std::vector<InternedName> seen;
+    for (const Card& hc : ap.hand)
+    {
+        const CardDefinition* hd = CardDatabase::Instance().LookupCached(hc);
+        if (hd == nullptr || hd->activated_tutor == nullptr || !hd->params.sac_tutor_top_cost.has_value()) { continue; }
+        if (std::find(seen.begin(), seen.end(), hc.m_name) != seen.end()) { continue; }
+        seen.push_back(hc.m_name);
+        const ManaCost cost = EffectiveActivationCost(state, me, hc, *hd->params.sac_tutor_top_cost);
+        std::vector<std::string> uniq;
+        for (const std::string& t : RankedTutorCandidates(prov, state, me, *hd->activated_tutor))
+        { if (std::find(uniq.begin(), uniq.end(), t) == uniq.end()) { uniq.push_back(t); } }
+        for (const std::string& name : uniq)
+        {
+            if (name == kTutorDeclineTarget) { continue; }
+            Action a;
+            a.kind            = Action::Kind::ActivatePermAbility;
+            a.card_name       = hc.m_name;
+            a.def             = hd;
+            a.hand_index      = -1;
+            a.sac_source_id   = hc.m_number;
+            a.ability_mode    = Action::AbilityMode::SacTutorTop;
+            a.tutor_target    = name;
+            a.cost            = cost;
+            a.is_noncreature  = true;
+            a.chosen_x        = 1;   // the LEAD (IsSacTutorTopLead)
+            a.needs_cast_mask = 1;   // a hand source: the plan must cast it (rule 6d)
+            actions.push_back(std::move(a));
+        }
+    }
+}
+
 // ---- MORPH / MEGAMORPH: TURN FACE UP (CR 702.37e special action) -- the main-phase plan's flips ----------
 // Per face-down permanent we control: a LEAD flip (PermAbilityMode::TurnFaceUp, applied before the plan's
 // casts -- ApplyFaceUpLeadActs) and, where the position fold does NOT hold (FaceUpLeadDominates false: Den
@@ -52883,6 +52966,8 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
         }
         // ---- MORPH: the plan's turn-face-up actions (EmitFaceUpActions; no-op without deck_has_morph).
         EmitFaceUpActions(state, actions);
+        // ---- STERLING GROVE cast this plan: its LEAD tutor rides the sequence (EmitGroveHandLeads; draft switch only).
+        EmitGroveHandLeads(state, actions);
         // ---- ACTIVATED UNTAPPERS (Action::Kind::ActivateUntap; AccomplishedAlchemist chunk C2a) -----
         // Crab Umbra / Galvanic Alchemist's soulbond grant / Staff of Domination / Seedcradle Witch.
         // Driven from the TARGET side through the one oracle (CollectCreatureUntapAbilities), so each
@@ -78674,6 +78759,9 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
     // the trailing pass) skip exactly those. Empty for every apply that is not a human sequence.
     bool              human_v2_armed = false;
     std::vector<char> human_v2_done;
+    // Sterling Grove's LEAD activations ride the canonical cast sequence at their rank (TurnSolver::
+    // SacTutorTopLeadInSequence): armed for the top-level committed plan's section only, consumed at entry.
+    bool              lead_seq_top_armed = false;
     // Armed by apply_continuation_plan for an UNBRANCHED-CANON continuation (Plan::cont_canon) and
     // consumed at the entry of the apply_plan_actions call it wraps: that cast section records the
     // Equips its CastSectionUnlock fires into the breakpoint sink. A canon continuation's board
@@ -83463,6 +83551,8 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
         // dispatched-step flags (human_v2_done) index both.
         const bool v2_walk = explicit_order && human_v2_armed;
         human_v2_armed = false;
+        const bool lead_seq = lead_seq_top_armed && !explicit_order;
+        lead_seq_top_armed = false;
         // ...and the same hook for a BREAKPOINT CONTINUATION's own positioned land (cont_land), armed
         // by apply_continuation_plan for exactly that continuation's section, consumed here likewise.
         const bool slot_cont = cont_land.armed;
@@ -84216,9 +84306,12 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
                 // (MTG_ETB_TREASURE_SPEND; no-op without a stamped maker; MTG_PAYABLE_ORDER generalises it to
                 // the nearest payable, reveal-aware order). Mirrored in TakeTurn.
                 ApplyPayableCastOrder(state, acts, ord);
+                if (lead_seq) { TurnSolver::PlaceSacTutorTopLeads(state, acts, ord); }   // the Grove lead (TakeTurn twin)
                 for (int i : ord)
                 {
                     const Action& a = acts[i];
+                    if (lead_seq && TurnSolver::IsSacTutorTopLead(a))   // the Grove lead at its rank (TakeTurn twin)
+                    { line_order_trace("activate", a); TurnSolver::ApplySacTutorTopLeadActs(state, std::vector<Action>{ a }); continue; }
                     if (is_ordered_garth(a)) { line_order_trace("garth", a); apply_garth(a); continue; }
                     if (a.kind == Action::Kind::CastFromGraveyard) { apply_gy_in_seq(i); continue; }
                     line_order_trace(is_put(a) ? "vial" : a.sacrifice_land ? "sacland" : "cast", a);
@@ -84279,9 +84372,12 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
                 // no-op without a stamped maker; MTG_PAYABLE_ORDER generalises it). Mirrored in
                 // AIEngine::TakeTurn (lockstep).
                 ApplyPayableCastOrder(state, acts, order);
+                if (lead_seq) { TurnSolver::PlaceSacTutorTopLeads(state, acts, order); }   // the Grove lead (TakeTurn twin)
                 for (int i : order)
                 {
                     const Action& a = acts[i];
+                    if (lead_seq && TurnSolver::IsSacTutorTopLead(a))   // the Grove lead at its rank (TakeTurn twin)
+                    { line_order_trace("activate", a); TurnSolver::ApplySacTutorTopLeadActs(state, std::vector<Action>{ a }); continue; }
                     if (is_ordered_garth(a)) { line_order_trace("garth", a); apply_garth(a); continue; }
                     if (a.kind == Action::Kind::CastFromGraveyard) { apply_gy_in_seq(i); continue; }
                     line_order_trace(is_put(a) ? "vial" : a.sacrifice_land ? "sacland" : "cast", a);
@@ -85778,7 +85874,9 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
         TurnSolver::ApplyFaceUpLeadActs(state, plan.actions);
         // Sterling Grove's LEAD activations (SacTutorTop, chosen_x == 1), at the same point. Executor twin:
         // AIEngine::TakeTurn's pre-cast pass. No-op for a plan without one.
-        TurnSolver::ApplySacTutorTopLeadActs(state, plan.actions);
+        // ...unless they ride the cast sequence at their rank (SacTutorTopLeadInSequence; the cast loops below).
+        if (!TurnSolver::SacTutorTopLeadInSequence(state, plan.searched_order))
+        { TurnSolver::ApplySacTutorTopLeadActs(state, plan.actions); }
         for (std::size_t i = 0; i < lead_live.size(); ++i)
         {
             const Action& a = plan.actions[i];
@@ -85949,7 +86047,10 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
     PlanSoulbondDeclineScope _sbd_top(plan.soulbond_decline);   // Plan::soulbond_decline (executor twin: TakeTurn)
     land_slot_top_armed = true;   // the plan's land position counts THIS section's casts (consumed at entry)
     human_v2_armed      = human_v2;   // the whole-sequence walk, TOP-LEVEL section only (consumed at entry)
+    // Sterling Grove leads at their rank (SacTutorTopLeadInSequence): the TOP-LEVEL section only, consumed at entry.
+    lead_seq_top_armed  = TurnSolver::SacTutorTopLeadInSequence(state, plan.searched_order);
     apply_plan_actions(plan.actions, plan.searched_order);
+    lead_seq_top_armed = false;
     land_slot_top_armed = false;
     human_v2_armed   = false;
     pre_taps_armed   = false;

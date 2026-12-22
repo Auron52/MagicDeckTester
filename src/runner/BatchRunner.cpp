@@ -269,7 +269,7 @@ struct Job
         bool             a_fov_race = true, b_fov_race = true;         // "fov_ties" race (default) / full / "a_" / "b_"
         int              a_fetch = 3, b_fetch = 3;   // "ruled" | "searched" | "top1" | "basic"
         int              a_ee_tutor = 0, b_ee_tutor = 0;   // "off" | "after" | "ahead" (WP14a)
-        bool             a_ee_cast = false, b_ee_cast = false;   // "generic" | "draft" (WP14a)
+        bool             a_ee_cast = true, b_ee_cast = true;     // "draft" (default, USER Q1 2026-12-22) | "generic" (WP14a)
         int              a_turn_budget_ms = -1, b_turn_budget_ms = -1;   // "a_turn_budget_ms" / "b_" (diagnostic; -1 = off)
         // "b_flags": {"MTG_X": bool, ...} -- per-job lever overrides for SIDE B (the job's "flags" block is side A's).
         // Unset = B's env defaults, as before (WP-L 2026-12-21: an A/B of a both-sides lever needs B's arm too).
@@ -1329,7 +1329,9 @@ Job ParseJob(const json& jspec, ProfileCache& cache)
             ds.a_ee_tutor = ee_tutor(dj.value("a_ee_tutor", all));
             ds.b_ee_tutor = ee_tutor(dj.value("b_ee_tutor", all));
         }
-        two("ee_cast", "draft", "generic", "generic", ds.a_ee_cast, ds.b_ee_cast);
+        // The USER's EE cast order is ADOPTED for EE duels (USER 2026-12-22, Q1): "draft" is the default, "generic" the A/B
+        // control arm. Inert for every other deck (only EnchantedEveningProvider reads it).
+        two("ee_cast", "draft", "generic", "draft", ds.a_ee_cast, ds.b_ee_cast);
         ds.a_turn_budget_ms = dj.value("a_turn_budget_ms", -1);
         ds.b_turn_budget_ms = dj.value("b_turn_budget_ms", -1);
         if (dj.contains("b_flags"))

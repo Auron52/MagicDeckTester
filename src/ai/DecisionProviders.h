@@ -5395,9 +5395,34 @@ public:
     // Utopia Sprawl's colour fan restricted to {W, G}: a SOUND DOMINANCE fold (proof at the definition), the
     // JumboCactuar / Hydras / Sea Creatures precedent. MTG_UNPRUNE=etbcolor opens the full five-colour fan.
     std::vector<int> EtbChoiceCandidates(const GameState& s, int controller, const CardDefinition& def) const override;
-    // The A6 duel cast-order DRAFT (duelhook::t_ee_cast_draft; USER review pending): DecisionProviders.cpp.
+    // The duel FULL cast order (duelhook::t_ee_cast_draft, manifest "ee_cast": "draft" = the DEFAULT for duels; the USER's
+    // order, ADOPTED by the USER 2026-12-22, Q1): one card per position, ties broken by name, every cast set rank-sorted.
+    // DecisionProviders.cpp. Off (every goldfish / control / mulligan thread, and a duel side with "ee_cast": "generic",
+    // the A/B control arm): the generic order, byte for byte.
     int CastOrderRank(const GameState& s, const CardDefinition& def) const override;
+    int CastOrderRankLatest(const GameState& s, const CardDefinition& def) const override;
+    std::vector<int> CastOrderFallbackRanks(const GameState& s, const CardDefinition& def) const override;
+    int CastOrderActionRank(const GameState& s, const Action& a, int rank) const override;
+    bool CastOrderTotalByName() const override;
+    bool OrderOpaqueCastsByRank() const override;
+    bool SacTutorTopLeadInCastOrder() const override;
+    const char* CastOrderTierName(int rank) const override;
 };
+
+// The Enchanted Evening duel cast-order draft's positions (the table is in DecisionProviders.cpp), exposed for the unit
+// tests. Position 1 is the land drop (the engine's default land-first execution; not a rank). A rank is kStep x the
+// position. DraftPosition: a listed spell's CAST position, 0 for any other card. DraftRungs: a ranged spell's ladder
+// (ideal rank first, then the later rungs), empty for a point. kGroveTutor: an already-out Sterling Grove's lead tutor;
+// kWaveExile: Parallax Wave's exile (label only -- it trails every cast). kUnlisted: every other card ranks above it.
+namespace eecastorder
+{
+constexpr int kStep       = 10;
+constexpr int kGroveTutor = 8 * kStep;
+constexpr int kWaveExile  = 15 * kStep;
+constexpr int kUnlisted   = 1000;
+int DraftPosition(const std::string& name);
+std::vector<int> DraftRungs(const std::string& name);
+}
 
 // The Enchanted Evening tutor prune's census and pick (USER rulings 15 / 16), exposed for the unit tests.
 namespace eeprune
