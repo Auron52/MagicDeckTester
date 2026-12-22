@@ -1,5 +1,16 @@
 # Cantrips analysis — 2026-12-22
 
+## Latest USER direction — choose a main phase
+
+> For first vs second main we can just choose either. I don't think it matters which.
+
+ROOT will use first main for equivalent native Cantrips lines. Keep post-combat
+replanning when Ring loot changes the hand. The existing
+`SkipsUnproductiveSecondMain` guard compares net hand/battlefield size, so blindly
+opting in would miss Ring's draw/discard substitution. A bounded read-only review
+is checking a provider-owned state-aware policy and its native timing boundaries.
+No frozen source or current PGO input has been changed for this new policy.
+
 ## Latest USER clarification — floor purpose and reachability (20:14UTC)
 
 > How did the Guttersnipe get played? It costs 3...

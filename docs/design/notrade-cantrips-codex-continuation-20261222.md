@@ -743,3 +743,37 @@ Ring level/opponent life remain explicitly staged unit context, not a full
 production-deal witness. Apply only body+LandPlay include after a test owner is
 unfrozen; never overwrite newer prototype tests with the staged whole file.
 Then verify paid prefix, both hosts' original two-spell wins and full unit set.
+
+
+USER new phase direction: "For first vs second main we can just choose either.
+I don't think it matters which." ROOT chooses first main for equivalent native
+Cantrips lines, retaining Ring fresh-hand replanning. Existing generic
+SecondMainUnproductive only tests NET size growth; Ring loot draw+discard keeps
+size constant, so do not blindly opt in to SkipsUnproductiveSecondMain. Bounded
+Stage5e read-only Codex agent cantrips_phase_policy_review spawned; ROOT is its
+explicit backup. Only report OUTR/cantrips-main-phase-policy-review.md, no source/
+build/run mutations. Assess state-aware overload of existing provider hook,
+conservative Ring>=2 refusal and native timing controls. Current trees remain
+frozen; no phase policy implementation yet. Prototype verifier and two-outcome
+single-seed development staging helper authored/syntaxchecked, NOTRUN before
+normal v2 build+functional qualification. e9e692f4d WIP docs pushed normally.
+
+
+20:40 phase review COMPLETE, boundedgoal/timer retired. Tracked report
+cantrips-main-phase-review-20261222-codex.md contains ROOT superseding addendum:
+heldFI/Ring2 alone misses hypothetical empty-library Gutter/Opt postcombat
+trigger kill. Preserve low-library M2 too (conservative proposed<=32, exact60pool
+only), no hidden card reads. These are UNEXECUTED long-horizon constructed
+caveats, not observed max8 quality losses. Existing restricted-main route covers
+more sites than productivity overload; no phase runtime implemented yet.
+New STAGED native60 Ring replacement OUTR/test_cantrips.native-paid-ring.STAGED.cpp
++native-paid-ring.plan.md supersedes earlier staged partial-prefix variant.
+Opening7+library53 exact17counts verified against currentcod. Actual paid
+FI3/Bolt4/Gutter5/FI6 from3native sources, naturalT7draw+fourthland drop; no manual
+Ring/life/untap/drop flags. Earlier attacks intentionallydeclined. Extract only
+test body+includes after v2 original-fixture qualification; never overwrite newer
+whole tests. Original4fails historicalreceipts stay. ROOT25minfire20:34 audited
+normalprogress; NEXT20:59:13. Backup62fired20:37verifiedowner/replacement64 due
+21:02:31. Standbyusage196091cumulative, no exactcontext trigger evidence. Root
+lease renewedthischeckpoint; rootgoalACTIVE. Currentfullunits150/426 andv2core
+10/33, both progressing; no PGO finished yet.
