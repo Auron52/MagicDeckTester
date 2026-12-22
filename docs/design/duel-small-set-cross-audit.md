@@ -218,6 +218,16 @@ free-cast continuation and Merfolk's cross-side counter/annihilator paths.
 The Vial casts seen in this seat are Merfolk's own-turn casts; the frozen binary
 cannot validate the later Q9 instant-speed Vial change.
 
+The Q9 branch `wip/duel-vial` **a3121d6f3** passed exact-head Windows CI
+**51089077235**, including its main-phase Vial/Image copy-plan cases.
+Source inspection separates that result from the off-turn surface:
+`OpponentResponses.cpp::PutOptions` offers one response option per supported
+creature and ETB tutor choice, while `PutUnsupported` excludes Phantasmal
+Image and other enter-as-copy creatures from those windows. Thus a main-phase
+Vialed Image can copy a lord in the tested plan, but an off-turn Vialed Image
+is currently unavailable even when legal. This remains a Q9 stage-2 gap;
+the pending local Vial build and replay cannot close it by themselves.
+
 All ten first-seat `CEN__Merfolk__MBurn` deals have finished: Merfolk wins
 seven, Midrange Burn three. Deal 07 has a real after-attackers Vial put of
 Kumena's Speaker, which then blocks Monastery Swiftspear. Deal 03 Vials in
