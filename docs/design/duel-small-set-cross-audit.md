@@ -83,6 +83,15 @@ four damage for the two Cyclone nonbasics and zero for Burn's lands. It confirms
 own-turn count in this trace, but does not exercise the newly added off-turn response
 option or a Price hit to both players.
 
+All ten `CEN__Cyclone__MBurn` deals are now finished. Deal 01 supplies the
+both-player Price case: Cyclone has Steam Vents and Blood Crypt, Burn has one
+Fiery Islet and two basic Mountains, and the next trace step records life
+8→4 for Cyclone and 17→15 for Burn. The four Price casts in this seat are all
+Burn's own-turn casts. The response steps are Cyclone's digs, Burn's Fiery
+Islet draw, and annihilator sacrifices; none tests Burn's off-turn Price or
+Bolt menu. That menu still needs a targeted response fixture and the reverse
+seat audit.
+
 The first ten `CEN__Cyclone__Merfolk` deals (Cyclone seat A) are complete. In deal 08,
 Merfolk's after-cast Hexcatcher menu chose to sacrifice Silvergill Adept to counter
 Cyclone's Seething Song; the Adept left the board and Cyclone made no further cast
