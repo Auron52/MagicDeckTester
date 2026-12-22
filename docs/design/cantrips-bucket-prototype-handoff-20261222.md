@@ -2,7 +2,7 @@
 
 Objective: implement a reviewable, UNADOPTED shared state-aware retention/ranking helper for Cantrips cleanup and applicable cantrip provider prunes. Parent `/root` owns full analysis/adoption and PRIMARY is frozen for another study. Owner `/root/cantrips_bucket_prototype`; parent explicitly acknowledges same-type backup/tool access.
 
-Stage (13:29 UTC): CLEAN build4 completed0; new bucket cases13/1305 PASS. Full default has ONE OPEN quality regression: unchanged Ring-combat test misses current-turn kill in both native/rollout hosts under strict3mana floor at board2mana+dropspent (4assertions fail). Full flags0 baseline54/96197 PASS; CSV23 and human/unpruned menus150 each PASS. Source/test now amended ONLY for held-primary color fixing + explicit full-menu widths + separately named structural reproducer; original failed test untouched, no lethal override. Next freeze/commit and incremental build5, full focused default expected same named failure only, baseline/CSV/UI checks, CLI, independent exports/push. Branch `wip/cantrips-buckets-prototype-20261222`; checkout `/workspaces/MagicDeckTester/.claude/worktrees/cantrips-buckets-prototype`; base9db55d, srce3a, testc6bd.
+Stage (13:29 UTC): CLEAN build4 completed0; new bucket cases13/1305 PASS. Full default has ONE OPEN quality regression: unchanged Ring-combat test misses current-turn kill in both native/rollout hosts under strict3mana floor at board2mana+dropspent (4assertions fail). Full flags0 baseline54/96197 PASS; CSV23 and human/unpruned menus150 each PASS. Source/test now amended ONLY for held-primary color fixing + explicit full-menu widths + separately named structural reproducer; original failed test untouched, no lethal override. Incremental build5 ACTIVE PID102568/session13097/waiter136; src784260d20b4030d09daf824c44c993dee1121455/testa010b78e35bfa60d90cbb670435d0442ff395f1c FROZEN. Final verification/CLI runner PID104212/session88737/waiter140; full default must retain exactly same named failure/four assertions, then baseline/CSV/UI/CLI and exports/push. Branch `wip/cantrips-buckets-prototype-20261222`; checkout `/workspaces/MagicDeckTester/.claude/worktrees/cantrips-buckets-prototype`; base9db55d, srce3a, testc6bd.
 
 Concrete goal ACTIVE in owner thread through verification/export/push. Ownership timer118 (25min; due~13:48; timer73 fired and was checked), separate recurring2h timer76, build waiter72, dependent verification/CLI waiter77. Parent root explicitly accepts backup monitoring/tool access. These active-turn notifications do not survive host/conversation closure; current turn stays active. No autonomous overnight guarantee claimed.
 
@@ -214,3 +214,16 @@ Island and cannot. The original Ring-combat assertion remains as a default FAIL.
 Next: incremental focused build5 via official build.sh in lane2,totalenv4GiB,jobs2;
 final runner should verify exactly the SAME named default failure and no new ones,
 then full baseline, CSV, human/unpruned, CLI. Export receipts must disclose OPEN.
+
+13:31 final validation chain ACTIVE: source/test commit63e53c351, exact pins in
+build5-start.json (root build/scratch/cantrips-bucket-prototype). Build5 PID102568,
+session13097, completion waiter136; only7nodes scheduled, clean core objects reused.
+Final runner verify_final.py PID104212/session88737/waiter140 waits build5rc0,
+rejects changed source/test, runs new buckets and FULL default expecting only same
+Ring-combat test/four original failed assertions, FULL baseline, CSV, human/unpruned
+fullmenu cardinalities, standalone missed-kill default/baseline, then official CLI.
+Only the explicit known default failure is accepted as OPEN; any extra failure
+stops pipeline. verification-receipt.json must say COMPLETE_WITH_ONE_OPEN_QUALITY_REGRESSION
+and all_checks_passed=false. Final export preview must echo that status; source
+matching alone is not a policy-quality PASS. Timer118 (25min) and separate2h76
+active; root backup acknowledges no silent lethal override pending USER response.
