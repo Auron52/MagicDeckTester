@@ -1,10 +1,41 @@
 # No-trade handoff and Cantrips continuation
 
-Updated 2026-12-22 07:42 UTC. Active owner: Codex `/root`.
+Updated 2026-12-22 10:34 UTC. Active owner: Codex `/root`.
 Objective: pull; complete `notrade-bound-handoff-20261222-claude.md`; then
 analyze Cantrips through full convergence. The original no-trade measurement is complete; repair assessment and Cantrips
 implementation remain active. Continue the work, not just a summary.
 Concrete root goal: `01a29b50-a2ee-7de3-a124-459cf5650049` (ACTIVE).
+
+## Current override: container restart and disk cleanup
+
+The container restarted before 10:25 UTC. All previously recorded processes
+1312120/1314765 (old PGO), 1355026 (private full units), 1367518 (viewer audit),
+and 1370112 (settled-source PGO) are absent. Their stages are INTERRUPTED, not
+complete; historical “active” claims below are superseded. Preserve their
+logs and inputs. No build, simulation or test has been restarted. The user
+requested disk cleanup before more work; current ownership, verified timers,
+standby and cleanup receipts are in `disk-cleanup-20261222-codex.md`.
+
+After cleanup, inspect partial builds and existing PGO stamps before choosing
+resume commands. Do not mistake previous session handles/PID files for live
+processes or missing success output for successful completion. Four ordered
+source/test exports project exactly to final tested source
+`c5ed25910d223138f3fe8d10b24df4d8f9b31d66` and test tree
+`7e855677742fc9818279c92e85e48d608f2c57aa` (receipt
+OUTC/priority-repair/integration-preview.json); final priority fix is delivered
+and pushed `cd69b85815ede4843209fb826ed5958d868e93a5`, closeout `f0ed9c1c879`.
+The root baseline private tree still needs the fourth priority patch, rebuild,
+full-unit execution and explicit human-flag focused test. Existing focused
+evidence is 40 cases / 94,892 assertions plus human case 80 assertions, and
+all five protocol groups. The interrupted 40-game viewer audit is NOT a pass.
+
+One untested follow-up idea for the no-trade ceiling: a life-gaining mana tap
+could raise Accomplished Alchemist's yield during replay, invalidating a sum
+of independently measured positive maxima. First check whether an implemented
+mana source actually provides this dependency (e.g. Pristine Talisman); then
+require executed caller-eligible OFF-accepts/ON-skips evidence before claiming
+a failure. No fixture or source change has been made for this idea. Existing
+energy, converter and life-consequence fixtures/evidence remain valid.
 
 ## Ownership and continuity
 
