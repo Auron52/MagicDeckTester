@@ -31,7 +31,7 @@ Prototype "A" (`wip/mana-proto-a-20261210`, `wip/mana-proto-a-payfix-20261219`) 
   - step 1 `214031254`..`532603ef5`; step 2 `b7b24caef`..`7800890e0`; step 3 `faade3b94`..`c9978a5ed` (3a-3l);
   - step 4a `c7be777e5`: the d0 breakpoint fix; `MTG_ONE_APPLIER_D0_BP` ON by default under the lever; every remaining
     verdict and empty-plan phase goes to the applier under the lever;
-  - step 4b `177dd78d2`: a main phase with no plan does nothing. 4a applied an empty plan there, which ran a main-2
+  - step 4b `177dd78d2`: a main phase with no plan does nothing (56 d0 games still differ from r8b; see section 3). 4a applied an empty plan there, which ran a main-2
     cycling chain the executor never makes: 12 searched smoke games were slower, e.g. fluctuator d3 gi8 T3 -> T4.
     **4b is not yet verified.**
   - `e4a312dd1`: `logs/one-applier/step4-handoff.md` and the d0 screen tables.
@@ -47,6 +47,16 @@ Reports: `logs/one-applier/` on the one-applier branch: `census-report.md`, `ste
 `step3-report.md`, `step3-report-2.md` .. `step3-report-8.md`, `step3-design-notes.md`, `step4-handoff.md`.
 
 ## 3. Your first task: finish step 4
+
+**Late result (`68a567340`): 4b is NOT yet a clean baseline.** With D0_BP off, its d0 screen (`$S/rp/s4ref2-B`)
+should match r8b-B, but 56 of the 78,100 d0 games differ: dragonstorm 31, edf 16, keepmana 9. Examples: edf gi807 is
+slower (T4 -> T6), and dragonstorm gi846 turns a T8 win into a loss. There are two suspects, not yet traced:
+- 4a's other routes: d0 post-combat tails whose verdict was cont or bp now go to the applier. KeepMana uses main-2 tails.
+- 4b's do-nothing rule: on an empty main 2 the executor still did end-of-main work, such as EDF's go-off, the trailing
+  activations and Grove's drip.
+
+Trace edf d0 gi807 and one keepmana game on `$S/mtg-r8b` against `$S/mtg-s4ref2` (`replogb.sh`, `difflog.py`). Fix this
+and check the searched half of the lever-ON smoke **before** rebasing the deletion.
 
 **Follow `logs/one-applier/step4-handoff.md`, "Remaining, in order", steps 1-5.** In short:
 
