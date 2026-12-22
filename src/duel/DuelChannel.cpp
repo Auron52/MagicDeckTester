@@ -108,6 +108,7 @@ const char* MsgKindName(MsgKind k)
     case MsgKind::SearchBasic: return "search-basic";
     case MsgKind::Island:  return "island";
     case MsgKind::RevealTopLand: return "reveal-top-land";
+    case MsgKind::Loyalty: return "loyalty";
     }
     return "?";
 }
@@ -371,6 +372,9 @@ PublicView Snapshot(const GameState& s)
         q.tapped            = p.tapped;
         q.is_token          = p.is_token;
         q.fade_counters     = p.fade_counters; // public Wave resource, used by the defender's projected leaf
+        // R2-33: a planeswalker's loyalty is public and is what the other side attacks / burns; before this a projected
+        // walker had loyalty 0, so one point of damage there killed the real one (Diff sent its death).
+        q.loyalty           = p.loyalty;
         q.entered_this_turn = false;
         // WP8 (R2-20, R2-49): what this permanent does to a LAND, in the viewer's numbering (an own number n is
         // kProjBase+n there; a projection kProjBase+n is the viewer's own n). A land Aura keeps its host; a Spreading
@@ -446,6 +450,9 @@ Given Project(GameState& s, const PublicView& v)
     {
         if (p.controller_index == 1 && p.card.IsLand() && IsProjection(p.card.m_number) && LandTypeChangedToIsland(s, p))
         { g.island.push_back(p.card.m_number); }
+        // R2-33: each projected walker's loyalty here, the baseline Diff's Loyalty message is measured from.
+        if (p.controller_index == 1 && IsProjection(p.card.m_number) && p.card.HasType(CardType::Planeswalker))
+        { g.loyalty.emplace_back(p.card.m_number, p.loyalty); }
     }
     // E8: the other side's library (empty unless the view carries one): the deck-out gate is live with it.
     s.players[1].library = Library{};
@@ -729,6 +736,15 @@ std::vector<Msg> Diff(const GameState& s, const Given& g, Channel ch, std::vecto
             if (const int pc = PlusCountersOn(p); pc > 0)
             { out.push_back(Msg{ MsgKind::Counters, own, pc, p.card.m_name.str() }); }
             // WP8 (R2-20): the land became an Island here (our Seas / Tide Shaper), or stopped being one.
+            // R2-33: loyalty the projected walker lost here (attacked, burned) and survived; its death crosses as Dies.
+            if (p.card.HasType(CardType::Planeswalker))
+            {
+                for (const auto& [wn, was] : g.loyalty)
+                {
+                    if (wn == num && p.loyalty < was)
+                    { out.push_back(Msg{ MsgKind::Loyalty, own, was - p.loyalty, p.card.m_name.str() }); }
+                }
+            }
             if (p.card.IsLand())
             {
                 const bool now = LandTypeChangedToIsland(s, p);
@@ -980,6 +996,29 @@ bool Apply(GameState& s, const std::vector<Msg>& msgs, std::vector<std::string>*
             applied = 1;
             break;
         }
+        case MsgKind::Loyalty:
+        {
+            // R2-33: our planeswalker lost `amount` loyalty in the other state (its projection was attacked or burned
+            // there and survived). 0 loyalty here is a state-based death (CR 704.5i).
+            const int bi = FindBf(s, m.number);
+            if (bi < 0 || s.battlefield[static_cast<std::size_t>(bi)].controller_index != s.active_player_index) { break; }
+            Permanent& q = s.battlefield[static_cast<std::size_t>(bi)];
+            if (!q.card.HasType(CardType::Planeswalker)) { break; }
+            name = q.card.m_name.str();
+            q.loyalty -= m.amount;
+            for (Counter& c : q.counters) { if (c.type == Counter::Type::Loyalty) { c.count = std::max(0, q.loyalty); } }
+            if (q.loyalty <= 0)
+            {
+                const Card dead = q.card;
+                s.players[static_cast<std::size_t>(q.owner_index)].graveyard.push_back(RevealedCard(dead));
+                s.battlefield.erase(s.battlefield.begin() + bi);
+                RefreshDevotionCreatures(s);
+                RefreshTypeStatics(s);
+                RefreshReconfigureCreatures(s);
+            }
+            applied = 1;
+            break;
+        }
         case MsgKind::Counters:
         {
             // WP6: +1/+1 counters put on our permanent's projection in the other state (Hamletback Goliath).
@@ -999,7 +1038,7 @@ bool Apply(GameState& s, const std::vector<Msg>& msgs, std::vector<std::string>*
                            + (name.empty() ? "" : " " + name)
                            + (m.kind == MsgKind::Life || m.kind == MsgKind::Poison || m.kind == MsgKind::Mill
                               || m.kind == MsgKind::ExileTop || m.kind == MsgKind::ExileUntilMv || m.kind == MsgKind::Tuck
-                              || m.kind == MsgKind::Counters || m.kind == MsgKind::Island
+                              || m.kind == MsgKind::Counters || m.kind == MsgKind::Island || m.kind == MsgKind::Loyalty
                               ? " " + std::to_string(m.amount) : "")
                            + (m.link != 0 ? " (until #" + std::to_string(m.link) + " leaves)" : "")
                            + (applied > 0 ? "" : " (no effect)"));
@@ -1077,6 +1116,12 @@ int ChumpAwareTurns(long long life, std::vector<RaceAtk> atks, std::vector<RaceB
 }
 }  // namespace
 
+static bool PwLeafOn()
+{
+    static const bool env = EnvOn("MTG_DUEL_PW_LEAF");
+    return heurarm::Flag(heurarm::DUEL_PW_LEAF, env);
+}
+
 LeafScore DefenderLeaf(const GameState& s, const DecisionProvider* defender_provider)
 {
     const int att = s.active_player_index;
@@ -1095,6 +1140,14 @@ LeafScore DefenderLeaf(const GameState& s, const DecisionProvider* defender_prov
         const Permanent& p = s.battlefield[static_cast<std::size_t>(i)];
         if (p.controller_index == def && defender_provider != nullptr)
         { my_mat += defender_provider->DefenderPermanentValue(s, def, i); }
+        // R2-33 (MTG_DUEL_PW_LEAF, a valuation lever, DEFAULT OFF, USER-owned): a planeswalker counts in its controller's
+        // board as mana value + loyalty, so the block search can defend one the attackers sent damage at. Block / Wave
+        // searches only (they pass the defender's provider); every other user of this leaf keeps its score.
+        if (defender_provider != nullptr && p.card.HasType(CardType::Planeswalker) && p.loyalty > 0 && PwLeafOn())
+        {
+            const long long v = std::max(0, p.card.m_mana_cost.ManaValue()) + p.loyalty;
+            if (p.controller_index == def) { my_mat += v; } else { opp_mat += v; }
+        }
         if (!CreatureNow(p)) { continue; }
         const int pw = std::max(0, CombatPowerOf(p, s));
         const int lt = LethalToughness(p, s);

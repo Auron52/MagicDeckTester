@@ -99,7 +99,7 @@ Given      {"life":20,"poison":0,"perms":[[700034,true]],"linked":[[700012,56]],
 ```
 
 `Msg.kind` names: `Life Poison Destroy Exile Bounce Tap Gift Return Mill ExileTop ExileUntilMv ExileName Sacrifice
-Dies Tuck Counters SearchBasic Island RevealTopLand` (`duel::MsgKind`). `life_ev.kind`: `Damage Gain SourceDealt`; `flags` bit 0 =
+Dies Tuck Counters SearchBasic Island RevealTopLand Loyalty` (`duel::MsgKind`; `Loyalty` = loyalty an owner's planeswalker lost in the other state, R2-33). `life_ev.kind`: `Damage Gain SourceDealt`; `flags` bit 0 =
 combat, bit 1 = unpreventable (`DuelLifeEv`). `Given` never crosses between the processes in v1 (the projecting side
 keeps it); it has a wire form for references and logs.
 

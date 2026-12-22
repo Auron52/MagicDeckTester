@@ -32594,7 +32594,9 @@ inline std::vector<int> FireblastMountains(const GameState& state, int controlle
     for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
     {
         const Permanent& p = state.battlefield[i];
-        if (p.controller_index == controller && p.card.IsLand() && CardHasSubtype(p.card, "Mountain"))
+        // The land's CURRENT type (CR 305.7): a Mountain under Spreading Seas / a kicked Tide Shaper is an Island and
+        // no longer pays Fireblast's "sacrifice two Mountains" (Midrange Burn vs Merfolk). Unchanged for every other land.
+        if (p.controller_index == controller && p.card.IsLand() && LandHasSubtypeNow(state, p, "Mountain"))
         { out.push_back(i); }
     }
     return out;

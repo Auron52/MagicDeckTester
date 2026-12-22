@@ -62,6 +62,7 @@ struct Given
     std::vector<std::pair<int, int>> linked;
     std::vector<int> library;  // the projected library cards (E8)
     std::vector<int> island;   // WP8: the projected lands that were Islands here at the projection (R2-20)
+    std::vector<std::pair<int, int>> loyalty;   // R2-33: (projected planeswalker number, its loyalty at the projection)
 };
 
 // What a side's effects may do to the other across the channel (spec arm A = Damage: life only).
@@ -128,7 +129,10 @@ enum class MsgKind : std::uint8_t { Life, Poison, Destroy, Exile, Bounce, Tap, G
                                     ExileUntilMv, ExileName, Sacrifice, Dies, Tuck, Counters, SearchBasic, Island,
                                     // WP-B item 3: `amount` Goblin Guide reveals of the OWNER's real top card (a land goes
                                     // to its hand; a nonland stays on top). GameState::duel_guide_reveals.
-                                    RevealTopLand };
+                                    RevealTopLand,
+                                    // R2-33: `amount` loyalty the OWNER's planeswalker lost in the other state (its projection
+                                    // was attacked or burned and survived); a walker that died there crosses as Dies.
+                                    Loyalty };
 struct Msg
 {
     MsgKind kind = MsgKind::Life;
