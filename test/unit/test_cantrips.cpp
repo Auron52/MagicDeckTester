@@ -132,6 +132,69 @@ TEST_CASE("Cantrips human priority: unpaid proposal returns control; paid spell 
     }
 }
 
+TEST_CASE("Cantrips human priority: proposals commit prefixes; rejected sequences preserve the open land drop")
+{
+    if (!HumanPlayActive()) { return; }
+    for (bool authored : {false,true})
+    {
+        CAPTURE(authored);
+        auto s=CS();s.stack_rules_observable=true;
+        CP(s,"Mountain",1);CP(s,"Mountain",2);CP(s,"Mountain",3);
+        s.players[0].hand={CC("Island",10),CC("Izzet Boilerworks",11),
+                           CC("Fiery Inscription",12),CC("Lightning Bolt",13)};
+        CL(s.players[0].library,{CC("Island",21)});
+        int menus=0,responses=0;
+        AIEngine ai;
+        const std::vector<std::string> sequence={"**","land=Island",
+            "cast=Fiery Inscription#12","cast=Lightning Bolt#13"};
+        ai.SetExternalChooser([&](const GameState& now,std::vector<TurnSolver::Plan>& plans,bool pre)
+        {
+            CHECK(pre);CHECK(now.stack.empty());
+            if (++menus>1) { return -1; }
+            const auto found=std::find_if(plans.begin(),plans.end(),[](const auto& p)
+            { return p.land_to_play=="Island" && p.actions.size()==2
+                && p.actions[0].card_name=="Fiery Inscription"
+                && p.actions[1].card_name=="Lightning Bolt"; });
+            REQUIRE(found!=plans.end());
+            const auto preview=PrepareHumanCommit(now,*found,authored?sequence:std::vector<std::string>{},pre,true);
+            CHECK(preview.priority_pending);CHECK(preview.unpayable==authored);
+            CHECK(preview.errors.empty()!=authored);CHECK(preview.dropped.empty());
+            return static_cast<int>(found-plans.begin());
+        });
+        CastOrderChooser order=[&](int){return authored?sequence:std::vector<std::string>{};};
+        UpkeepResponseChooser priority=[&](const GameState& now,const std::vector<UpkeepResponseChoice>& menu)
+        {
+            CHECK_FALSE(authored);++responses;CHECK(now.spells_cast_this_turn==1);
+            const auto pass=std::find_if(menu.begin(),menu.end(),[](const auto& c)
+            {return c.kind==UpkeepResponseChoice::Kind::Pass;});
+            if(pass!=menu.end()) { return static_cast<int>(pass-menu.begin()); }
+            const auto ring=std::find_if(menu.begin(),menu.end(),[](const auto& c)
+            {return c.kind==UpkeepResponseChoice::Kind::RingResolve;});
+            REQUIRE(ring!=menu.end());return static_cast<int>(ring-menu.begin());
+        };
+        g_play_hooks_installed=true;
+        {Hook h1(g_play_cast_order_chooser,order);Hook h2(g_play_upkeep_response_chooser,priority);
+         CHECK_NOTHROW(ai.TakeTurn(s,true));}
+        CHECK(menus==2);CHECK(s.stack.empty());CHECK(s.phase==Phase::PreCombatMain);
+        CHECK(s.players[0].life==20);CHECK(s.players[1].life==20);
+        CHECK(s.players[0].lands_played_this_turn==(authored?0:1));
+        CHECK(s.spells_cast_this_turn==(authored?0:1));
+        CHECK(s.players[0].hand.size()==(authored?4:2));
+        CHECK(s.battlefield.size()==(authored?3:5));
+        CHECK(s.players[0].graveyard.empty());
+        if(authored)
+        { CHECK(responses==0);CHECK(s.floating_mana.Total()==0);
+          for(const auto& p:s.battlefield){CHECK_FALSE(p.tapped);} }
+        else
+        { CHECK(responses>0);
+          const int untapped=std::count_if(s.battlefield.begin(),s.battlefield.end(),
+              [](const Permanent& p){return p.card.IsLand() && !p.tapped;});
+          CHECK(untapped+s.floating_mana.Total()==1);
+          CHECK(s.players[0].hand[0].m_name=="Izzet Boilerworks");
+          CHECK(s.players[0].hand[1].m_name=="Lightning Bolt"); }
+    }
+}
+
 TEST_CASE("Opt: searched scry pin changes the draw and is scoped to this resolution")
 {
     auto base=CS();base.stack_rules_observable=true; CL(base.players[0].library,{CC("Island",11),CC("Lightning Bolt",12),CC("Mountain",13)});

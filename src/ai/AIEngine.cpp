@@ -441,7 +441,10 @@ HumanCommitPreview PrepareHumanCommit(const GameState& state, const TurnSolver::
                 else
                 {
                     pv.priority_pending = true;
-                    if (pending.requested_suffix)
+                    // Only an authored whole sequence promises its complete suffix.
+                    // An unpinned proposal commits its first payable cast, then the
+                    // real priority boundary discards the forecast and re-prompts.
+                    if (pending.requested_suffix && pv.sequence)
                     {
                         const std::string reason = "priority is required before the remaining queued steps; commit the prefix first";
                         if (fails) { fails->push_back(reason); }
@@ -4936,7 +4939,9 @@ try
                         ? "The queued line needs priority before its remaining steps; nothing of this segment was applied. Commit the prefix first."
                         : "\xE2\x9A\xA0 your order cannot pay for its spells, so NOTHING of this "
                           "segment was applied -- queue it in an order that pays");
-                    chosen = TurnSolver::Plan{};
+                    // A default Plan is an unsearched plan: ApplyPlan would
+                    // greedily play a land. Rejection must execute no actions.
+                    continue;
                 }
             }
             // HUMAN-PLAY AURA-SWAP DEFERRAL -- REPLAY ONLY (HumanCombatSwapOn: set only by

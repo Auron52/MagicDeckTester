@@ -58,6 +58,46 @@ if args.case in (None, 'priority'):
     priority_replay()
 
 
+def full_deck_priority():
+    # Seed96930001 T2 used to reject an unpinned Bolt/Sleight proposal, then
+    # apply Plan{} and greedily play Boilerworks instead of the chosen Island.
+    prefix = [1,0,1,0,-1,0]
+    def run(answers, extra=()):
+        result = subprocess.run([str(binary), str(root/'decks/Cantrips/Cantrips.cod'),
+            '--profile', '-', '--claude-play', '--seed', '96930001', '--game-index', '0',
+            '--max-turns', '12', '--reveal', '6', '--jitte-prompt', '--firebreathe-prompt',
+            '--choices', ','.join(map(str, answers)), *extra], cwd=root,
+            env=dict(os.environ, MTG_PLAY_PLANS_CAP='0'), capture_output=True, text=True)
+        return result
+    result = run(prefix)
+    assert result.returncode == 70, result.stdout + result.stderr
+    offered = json.loads(frame.search(result.stdout).group(1))
+    proposal = next(p for p in offered['plans'] if p.get('land') == 'Island'
+                    and p.get('casts') == ['Lightning Bolt', 'Sleight of Hand']
+                    and p['actions'][0].get('burn_target') == 'opponent')
+    answers = prefix + [proposal['index']]
+    for _ in range(10):
+        result = run(answers)
+        assert result.returncode == 70, result.stdout + result.stderr
+        d = json.loads(frame.search(result.stdout).group(1))
+        if d['type'] == 'main_phase':
+            assert d['turn'] == 2 and d['phase'] == 'pre_main', d
+            assert 'Lightning Bolt' in d['me']['graveyard'], d
+            assert 'Sleight of Hand' in [c['name'] for c in d['me']['hand']], d
+            names = [p['name'] for p in d['me']['battlefield']]
+            assert 'Island' in names and 'Izzet Boilerworks' not in names, d
+            assert d['opponent']['life'] == 17, d
+            assert any('paused for priority' in e['text'] for e in d.get('events', [])), d
+            print('full deck priority PASS: chosen Island and payable Bolt commit before a fresh main menu')
+            return
+        answers.append(d.get('heuristic_default', 0))
+    raise AssertionError('paid proposal never returned to the main menu')
+
+
+if args.case in (None, 'full-prefix'):
+    full_deck_priority()
+
+
 def drive(deck, seed, wanted, required):
     answers, seen, mana = [], set(), []
     for step in range(55):
