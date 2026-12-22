@@ -1,0 +1,29 @@
+box_lane: 22:57 running on 2 slot(s), MTG_RSS_CAP_GB=12: bash build/scratch/cantrips-analysis-20261222/convergence-reorder/private-repaired-ring-v2-build-qualify.wrapper.sh
+CMake Deprecation Warning at build/_deps/doctest-src/CMakeLists.txt:1 (cmake_minimum_required):
+  Compatibility with CMake < 3.5 will be removed from a future version of
+  CMake.
+
+  Update the VERSION argument <min> value or use a ...<max> suffix to tell
+  CMake that the project does not need compatibility with older versions.
+
+
+>>> build: staging heavy Release objects on 1 job
+ninja: Entering directory `build'
+[1/2] Computing engine fingerprint (MTG_ENGINE_FP)
+[2/2] Generating MTG_* flag registry
+>>> build: Release on 2 jobs -> build/Release/
+[1/12] Computing engine fingerprint (MTG_ENGINE_FP)
+[2/11] Generating MTG_* flag registry
+[3/6] Building CXX object CMakeFiles/mtg-test.dir/Release/test/unit/test_cantrips.cpp.o
+[4/6] Linking CXX executable Release/mtg-test
+[5/6] Building CXX object CMakeFiles/mtg-cantrips-test.dir/Release/test/unit/test_cantrips.cpp.o
+[6/6] Linking CXX executable Release/mtg-cantrips-test
+>>> done: build/Release/  (config=Release, optimized)
+{"name": "ring", "target": "mtg-cantrips-test", "case": "Ring combat: the fresh loot hand replans an admitted second-main tail in both hosts", "env": {}, "normal_rc": 0, "counts": {"test cases": {"total": 1, "passed": 1, "failed": 0}, "assertions": {"total": 240, "passed": 240, "failed": 0}}, "expected_result_observed": true, "log_sha256": "4eca9ae72ba0fdd41bd6f310fcf595d8ed3c3421e1d63c13b4f25dc31774ca06"}
+{"name": "cantrips-default", "target": "mtg-cantrips-test", "case": null, "env": {}, "normal_rc": 0, "counts": {"test cases": {"total": 83, "passed": 83, "failed": 0}, "assertions": {"total": 108019, "passed": 108019, "failed": 0}}, "expected_result_observed": true, "log_sha256": "85c608174d1c9aef1c158d4a12f4982a2385f357f951f9acf4034c5a587a756d"}
+{"name": "cantrips-all-four", "target": "mtg-cantrips-test", "case": null, "env": {"MTG_CANTRIPS_BUCKETS": "1", "MTG_CANTRIPS_CANTRIP_PRUNE": "1", "MTG_CANTRIPS_SCRY_PRUNE": "1", "MTG_CANTRIPS_REORDER_PRUNE": "1"}, "normal_rc": 0, "counts": {"test cases": {"total": 83, "passed": 83, "failed": 0}, "assertions": {"total": 108018, "passed": 108018, "failed": 0}}, "expected_result_observed": true, "log_sha256": "968a4e60fd9670c06e3ca59c060b71c9cffd53cc3767ee5d702f23d9a15097f6"}
+{"name": "full-baseline", "target": "mtg-test", "case": null, "env": {"MTG_CANTRIPS_BUCKETS": "0", "MTG_CANTRIPS_CANTRIP_PRUNE": "0", "MTG_CANTRIPS_SCRY_PRUNE": "0", "MTG_CANTRIPS_REORDER_PRUNE": "0"}, "normal_rc": 0, "counts": {"test cases": {"total": 5483, "passed": 5483, "failed": 0}, "assertions": {"total": 4000223, "passed": 4000223, "failed": 0}}, "expected_result_observed": true, "log_sha256": "0e6866c1f4c0ed4e6f60a17ff8ce749bb4965adb3bb4c3b22798db902527b0cd"}
+{"name": "full-default", "target": "mtg-test", "case": null, "env": {}, "normal_rc": 0, "counts": {"test cases": {"total": 5483, "passed": 5483, "failed": 0}, "assertions": {"total": 4000223, "passed": 4000223, "failed": 0}}, "expected_result_observed": true, "log_sha256": "4fc7cfaef79f14399e7c7cb6564442eaadbfccc74ca3c774d2eb6a1356bb05f1"}
+{"name": "full-all-four", "target": "mtg-test", "case": null, "env": {"MTG_CANTRIPS_BUCKETS": "1", "MTG_CANTRIPS_CANTRIP_PRUNE": "1", "MTG_CANTRIPS_SCRY_PRUNE": "1", "MTG_CANTRIPS_REORDER_PRUNE": "1"}, "normal_rc": 0, "counts": {"test cases": {"total": 5483, "passed": 5483, "failed": 0}, "assertions": {"total": 4000222, "passed": 4000222, "failed": 0}}, "expected_result_observed": true, "log_sha256": "05006c61fb8babba2ab6d455a41c92442858fedbbb976b2269301e2e306e022a"}
+{"name": "human-restoration", "target": "mtg-cantrips-test", "case": "Cantrips buckets menus:*,Cantrips repair:*,Cantrips scry experiment:*,Cantrips reorder experiment:*,Cantrips reorder followup:*,Cantrips response safety:*", "env": {"MTG_HUMAN_PLAY": "1"}, "normal_rc": 0, "counts": {"test cases": {"total": 21, "passed": 21, "failed": 0}, "assertions": {"total": 4625, "passed": 4625, "failed": 0}}, "expected_result_observed": true, "log_sha256": "8c7ee1ca364adf25413e1849eb247533bcbc0c42d4761851b79a5bdbbc07ffd7"}
+{"name": "unpruned-restoration", "target": "mtg-cantrips-test", "case": "Cantrips buckets menus:*,Cantrips repair:*,Cantrips scry experiment:*,Cantrips reorder experiment:*,Cantrips reorder followup:*,Cantrips response safety:*", "env": {"MTG_UNPRUNED": "1"}, "normal_rc": 0, "counts": {"test cases": {"total": 21, "passed": 21, "failed": 0}, "assertions": {"total": 6169, "passed": 6169, "failed": 0}}, "expected_result_observed": true, "log_sha256": "2e63aefb3f6f8fbe0307fa13871babf1d6ee19c75f11d99f53d3be55e21b31ef"}
