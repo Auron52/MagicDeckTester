@@ -23,6 +23,7 @@
 #include <cstddef>
 #include <functional>
 #include <iterator>
+#include <optional>
 #include <string>
 #include <utility>
 
@@ -118,7 +119,32 @@ bool OwnLegendConflict(const GameState& X, const CardDefinition& face)
 {
     if (!face.card.HasSupertype(Supertype::Legendary)) { return false; }
     return std::any_of(X.battlefield.begin(), X.battlefield.end(), [&](const Permanent& p)
-    { return p.controller_index == 1 && p.card.m_name == face.card.m_name; });
+    {
+        if (p.controller_index != 1) { return false; }
+        std::string name = p.card.m_name.str();
+        if (name.size() >= 6 && name.compare(name.size() - 6, 6, " (opp)") == 0)
+        { name.resize(name.size() - 6); }
+        return name == face.card.m_name.str();
+    });
+}
+
+// A prior put can be present only as a projection while its owner operation is deferred. Its public name identifies
+// the copiable face; the projection's P/T and keywords include continuous effects and must not be copied. An Image
+// source also has Illusion in its copiable values. A face-down source has no public face and is not offered here.
+std::optional<Card> ProjectedCopyFace(const Permanent& src)
+{
+    if (src.card.m_number < kProjBase) { return std::nullopt; }
+    std::string name = src.card.m_name.str();
+    if (name.size() >= 6 && name.compare(name.size() - 6, 6, " (opp)") == 0)
+    { name.resize(name.size() - 6); }
+    const CardDefinition* d = CardDatabase::Instance().Lookup(name);
+    if (d == nullptr) { return std::nullopt; }
+    Card face = d->card;
+    face.m_number = src.card.m_number - kProjBase;
+    if (src.copy_printed_name == "Phantasmal Image"
+        && std::find(face.m_subtypes.begin(), face.m_subtypes.end(), "Illusion") == face.m_subtypes.end())
+    { face.m_subtypes.push_back("Illusion"); }
+    return face;
 }
 
 // Does this creature pump another creature of ours (a lord)? Then a put after blockers can change the combat.
@@ -237,7 +263,8 @@ void PutFromHand(GameState& g, int number, bool haste, const std::string& tutor 
     {
         perm.card = *copied;
         perm.card.m_number = number;
-        perm.card.m_subtypes.push_back("Illusion");
+        if (std::find(perm.card.m_subtypes.begin(), perm.card.m_subtypes.end(), "Illusion")
+            == perm.card.m_subtypes.end()) { perm.card.m_subtypes.push_back("Illusion"); }
         perm.copy_printed_name = d->card.m_name;
     }
     perm.controller_index = 0;
@@ -522,13 +549,14 @@ void PutOptions(const duelresp::MenuCtx& c, const std::vector<int>& unusable, st
                             || !src.card.IsCreature()) { continue; }
                         const int number = src.card.m_number - kProjBase;
                         if (BfIndex(own, number) >= 0) { continue; }
-                        const CardDefinition* face_def = Def(src.card);
+                        const std::optional<Card> face = ProjectedCopyFace(src);
+                        const CardDefinition* face_def = face ? Def(*face) : nullptr;
                         if (face_def == nullptr || OwnLegendConflict(X, *face_def)
                             || (!VialImageFaceSupported(*face_def)
                                 && !face_def->params.etb_fight_up_to_one_opp_creature)) { continue; }
                         // A prior response this turn may have put this creature in X already, while its owner
-                        // operation is deferred. Its public projection is the only live copy source at this window.
-                        faces.emplace_back(src.card, "copy " + src.card.m_name.str() + " #"
+                        // operation is deferred. Its public projection identifies the live copy source.
+                        faces.emplace_back(*face, "copy " + face->m_name.str() + " #"
                                                   + std::to_string(number) + " ours");
                     }
                     for (const Permanent& src : X.battlefield)
