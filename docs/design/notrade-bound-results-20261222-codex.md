@@ -113,16 +113,38 @@ Evidence under `build/scratch/notrade-resource-guard-20261222`:
 Private mtg SHA256:`c3d1865a301b3907bf9f57816f263827cb9d4c217a721e5701866dce26551afa`;
 regression executable:`6a0a11df9be3dd19163cb0ae0c91489a044b7c7ed5d23a12785527185dae982b`.
 
-The intermediate PGO is complete and preserved under OUT2/intermediate-pgo;
-its known converter defect did not merit a full A/B. The tested combined repair
-is integrated as6e80b767d. Final named-deck PGO completed at05:08UTC, source9d600,
-binary SHA256c3409e2b8bc6f21bea1808ae95e7accba9c54193293e4ba20ca249c8b1954fcf;
-training8jobs/384games, same32worker regime. Training manifest/logs/hashes are
-preserved under OUT2/final-pgo. Separate672-job census/A-B is ACTIVE:1,792
-diagnostic games plus5,120pairs, independent held-out seeds96600001/96610001,
-frozen stage build/runs/notrade-resource-guard-20261222-codex. Original
-measurement preserved. No complete exactness proof or1v1 validation is claimed.
-Exact commands/processes and continuation are in the root checkpoint.
+## Combined-guard held-out measurement COMPLETE (05:22 UTC)
+
+The tested repair is integrated as6e80b767d, source9d600. Final named-deck PGO
+completed05:08UTC, binarySHA256
+c3409e2b8bc6f21bea1808ae95e7accba9c54193293e4ba20ca249c8b1954fcf;
+training8jobs/384games. OUT2/final-pgo preserves training inputs/logs/hashes.
+Frozen stage build/runs/notrade-resource-guard-20261222-codex and published
+logs/notrade-resource-guard-20261222-codex preserve the complete672-job,
+12,032-game run at32workers/RSS17GiB. Strict report PASS; normal BATCHdone/rc0,
+source/binary/runtime pins, exact game identities, means and work sums checked.
+
+Independent seeds96600001/96610001: **all5,120 physical pairs have identical
+outcomes, win turns AND per-game play digests**. Both penalized means4.652734375.
+DIAG:4,262,773 eligible calls,0 better payments,3,767,585 resource vetoes and
+0zero-net vetoes (constructed unit covers that defect). Eligibility includes
+ON-arm calls; it is not4.26million distinct game states or physical games.
+
+Balanced wall ratio≈0.995, CPU≈0.995 (about0.5%saved); naivewall0.995699,
+threadwall/game1960.255664OFF /1951.824805ON. Work20,890.111523OFF /
+20,891.997266ON per game, **0.009027%more** ON. Search-budget traversal can
+spend additional units even while skipping payment verification; no played
+line differs in this sample. Balanced report counts320 paired16-game chunks,
+160ofeachdispatchorder, representing5,120physicalpairs.
+
+This repairs all demonstrated resource/converter consequences, but retains much
+less of the original3.4%saving. Absolute original/repaired timings are not
+comparable: independent seeds and different frozen compiler training. Their
+ratios each compareON/OFF within one binary. No general exactness or1v1-match
+certificate is claimed. Next isolate the life guard per USER's goldfish
+objective, retaining energy and strictly-positive-source guards. DefaultOFF
+remains while that experiment proceeds; do not equate ignoring life with an
+exact bound. Preserve both completed measurements.
 
 ## Frozen pooled measurement
 

@@ -1,6 +1,6 @@
 # No-trade handoff and Cantrips continuation
 
-Updated 2026-12-22 05:14 UTC. Active owner: Codex `/root`.
+Updated 2026-12-22 05:24 UTC. Active owner: Codex `/root`.
 Objective: pull; complete `notrade-bound-handoff-20261222-claude.md`; then
 analyze Cantrips through full convergence. The original no-trade measurement is complete; repair assessment and Cantrips
 implementation remain active. Continue the work, not just a summary.
@@ -10,8 +10,8 @@ Concrete root goal: `01a29b50-a2ee-7de3-a124-459cf5650049` (ACTIVE).
 
 - Root owns primary no-trade validation, these task docs, and later Cantrips stages.
 - Root ownership/progress checked at05:09UTC. Verified recurring25-minute UTC
-  status timer exec565, next05:31:20UTC; separate two-hour UTC timer exec508,
-  next05:20UTC. Timer507 missed its05:05 notification and was replaced by565 (timer only). Timers
+  status timer exec611, next05:45:44UTC; separate two-hour UTC timer exec610,
+  next07:20:21UTC. Both actually fired process checks at05:20UTC. Timer507 missed its05:05 notification and was replaced by565 (timer only). Timers
   use JS Date.now/setTimeout without external clock-tool dependencies; UTC
   verified against shell date. Active-turn only, no host-failure guarantee.
 - Same-type standby `/root/continuity_backup` has verified tools and ACK; its
@@ -102,17 +102,24 @@ train.err,build.log,receipt.json}. Named training avoids repeating unrelated
 Coinflip's instrumented tail. Compare ON/OFF ratios within one frozen binary,
 never absolute times across compiler profiles.
 
-ACTIVE final guarded census/A-B, started05:09UTC, PID1304145,
-session31616, verified completion waiter575 (store guard_final_batch_completion).
-Foreground command from PRIMARY:
-`ulimit -s 65536; flock build/heavy.lock bash build/runs/notrade-resource-guard-20261222-codex/run.sh`.
-32workers/RSS17GiB;672jobs/12,032games =1,792DIAG+5,120physicalpairs.
-Frozen stage build/runs/notrade-resource-guard-20261222-codex; OUT2 symlinks
-batch.stdout/stderr/STAGED.json verified; PIDfile OUT2/final-batch.pid.
-Source/runtime pins stay frozen until strict report. ManifestSHA256
-4a0762057809c56c600fc6608f6423122983c093726a4e02b0423d502d46781d;
-independent standard96600001 /2HG96610001. Root565/508+backup15 active.
-No Cantrips integration before strict source/build/input/report checks finish.
+Final guarded census/A-B COMPLETErc0, PID1304145/session31616/waiter575 done.
+672jobs/12,032games:1,792DIAG+5,120physicalpairs. Strict report PASS;
+all pairs same outcomes/turns/digests, both means4.652734375. DIAG4,262,773
+eligible/0better, resourceveto3,767,585,zeroNet0. Balancedwall/CPU≈0.995;
+about0.5%saved, work0.009027%moreON. Full figures/evidence in results doc.
+Frozen stage build/runs/notrade-resource-guard-20261222-codex; OUT2/report.json,
+strict-report.stdout, balanced-wall.txt and source/runtimepins retained;
+published logs/notrade-resource-guard-20261222-codex. PRIMARY freeze for this
+measurement is released. Preserve original and repaired binaries/inputs.
+
+CURRENT root stage: isolate life guard (USER goldfish objective), preserving
+energy+positive-source guards. Add default-ON registered experimental life-guard
+lever and diagnostic life-only vs other improvement classification; default
+bound remainsOFF. Focused tests must cover both values, memo separation,
+energy/converter protection. Integrator final15/16 proofs remain private;
+after tested coherent commits can integrate before ONE combinedPGO, then
+three-arm paired/census study. No costly profiles/Cantrips results yet. Update
+exact process/build/manifest commands after launching. Root611/610+backup15live.
 
 NEW executed residual failure: zero-net converter Astrolabe stays tapped ON
 but is released OFF, enabling a second `{U}` payment that phase. No life/energy
@@ -151,11 +158,10 @@ Private mtg SHA256:c3d1865a301b3907bf9f57816f263827cb9d4c217a721e5701866dce26551
 Regression SHA256:6a0a11df9be3dd19163cb0ae0c91489a044b7c7ed5d23a12785527185dae982b.
 
 The tested private repair was cherry-picked into PRIMARY as6e80b767d; source
-exactly equals tested9d600. Final PGO complete; frozen measurement active above. Old completion waiter464
+exactly equals tested9d600. Final PGO and strict measurement complete above. Old completion waiter464
 still watches WindowsCIwatch74796; it also reaped finished intermediatePGO14018.
-Timers565/508 and backup15 verified. Next poll575, complete strict report and
-balanced timing, inspect every changed game/residual DIAG witness, publish the
-frozen outputs and record repaired savings. Do not stop at launch.
+Timers611/610 and backup15 verified. Strict report/timing/publish are done; zero changed played lines to inspect.
+Continue life-guard isolation above, then full Cantrips convergence.
 
 Stage with vol_stage.VOLUME=PRIMARY/build/runs,
 --name notrade-resource-guard-20261222-codex, --bin build/PGO/mtg,
