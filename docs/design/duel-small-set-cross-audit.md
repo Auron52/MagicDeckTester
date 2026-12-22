@@ -49,3 +49,15 @@ and that Tutor produced no reveal. These are observed state transitions, not a c
 decision-surface verdict. None of these ten traces contains a Vial put, a Terastodon put,
 or a Trickster counter from a Stompy shuffle; the reverse seat and those interactions still
 need review or targeted scenarios after the census.
+
+Both seat orders of the first ten `Stompy`–`Cyclone` deals have finished. In
+`CEN__Cyclone__Stompy__08`, Cyclone chose its after-cast Remand option for Natural Order:
+Natural Order returned to Stompy's hand, the sacrificed Elvish Archdruid stayed gone, no
+creature entered from the spell, and the next cross-side sync moved Remand to Cyclone's
+graveyard and added its draw. In `CEN__Cyclone__Stompy__02`, Cyclone cast Emrakul, took an
+extra turn in round 4, and the trace later recorded annihilator sacrifices. In
+`CEN__Stompy__Cyclone__09`, Stompy hard-cast Terastodon and destroyed two of its own Forests
+for Elephants while Cyclone controlled only lands; this is a real own-permanent use case for
+any future Terastodon target prune. Remand also answered Craterhoof and mana creatures in
+other deals. No Toxic Deluge was cast in these twenty traces, and no Terastodon put-path
+choice was exercised. Those interactions remain open for targeted audit.
