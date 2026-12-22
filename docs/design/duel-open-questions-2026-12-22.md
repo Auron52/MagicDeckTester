@@ -202,6 +202,19 @@ until the USER answers; nothing waits on these. Data sources are named per item.
   Shape: the search keeps every option; the owed prune (lever, measured, then to the USER with numbers) drops
   "still holding Hexcatcher after the opponent's end step, with the mana unused" for a developing deck. A deck marked
   as a counterspell/instant-heavy deck (none in the small set) is exempt: it may hold for several turns.
+  Refinement, USER 2026-12-22, verbatim: *"And, to be clear, I cannot say developing the board is 100% of the time for
+  merfolk either, because you migth want to hold back a bit to avoid getting hit by a sweeper or something, but most
+  of the time this is how the deck plays. But generally it would rather develop the Hexcatcher and just threaten the
+  counterspell than hold it back to use with flash on a future turn. It might like the idea of having it up on the
+  turn that the opponent might do something big, though. The timing in which it is deployed could be used to cause
+  maximum trouble for the opponent."* -> the over-hold PRUNE above is WITHDRAWN as a prune (too many real exceptions)
+  and becomes an ORDER: for Merfolk, "deploy Hexcatcher now and let the counter threat work" is offered first, ahead
+  of "hold it for a flash on a later turn"; every option stays searched. The search must be able to see the reasons
+  to hold: (a) holding back creatures against a likely sweeper (Toxic Deluge from Cyclone; EE's board wipes), and (b)
+  having Hexcatcher (and the sacrifice fodder) up on the turn the opponent can make its big play (it reaches 4-5 mana
+  for a key enchantment, or the Cyclone combo turn), i.e. deploying it at the time that troubles the opponent most.
+  Both are owed checks in the Merfolk duel work: does the opponent forecast show the sweeper / the big turn so a hold
+  scores better when it should?
   Fourth follow-up, USER 2026-12-22, verbatim: *"(though the counterspell decks would probably prefer to draw if that
   option is available some of the time they just need to sit on their spells because the opponent is waiting for an
   opportunity."* Clarified, USER 2026-12-22, verbatim: *"No, to be clear, a lot of counterspell decks don't have enough
