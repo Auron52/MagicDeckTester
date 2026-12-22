@@ -21273,3 +21273,75 @@ long long PayRefineDiagCount(int k)
         default: return g_refine_us.load(std::memory_order_relaxed);
     }
 }
+
+// Resolve independent concrete colours inside the mana allocator, before drawing.
+// At most 25 pairs are priced with the existing payer. Releasing zero, one, then
+// two new units preserves the selected line's reservation of existing sources.
+// This is payment allocation, never a game-search decision axis.
+void AddAnyCombinationRitualMana(GameState& state, const CardDefinition& def, int count)
+{
+    if (count <= 0) { return; }
+    std::vector<int> colors;
+    {
+        RevealLogPause quiet;
+        std::array<int,5> reserve{};
+        for (const Card& card : state.ActivePlayer().hand)
+        {
+            const auto* d = CardDatabase::Instance().LookupCached(card);
+            if (!d || d->card.IsLand()) { continue; }
+            const ManaCost& c = d->card.m_mana_cost;
+            const std::array<int,5> pips{c.white,c.blue,c.black,c.red,c.green};
+            for (int color = 0; color != 5; ++color)
+            { reserve[color] = std::max(reserve[color], pips[color]); }
+        }
+        GameState entry = state;
+        while (static_cast<int>(colors.size()) < count)
+        {
+            const int units = std::min(2, count - static_cast<int>(colors.size()));
+            std::array<int,2> best{1,1};
+            int best_shortfall = std::numeric_limits<int>::max();
+            bool found = false;
+            for (int release = 0; release <= units && !found; ++release)
+            {
+                // Blue-first gives an otherwise unconstrained cantrip float a
+                // stable default; known scarce pips and the held bill outrank it.
+                const std::array<int,5> order{1,0,2,3,4};
+                for (int first : order)
+                for (int second : order)
+                {
+                    if (units == 1 && second != 1) { continue; }
+                    const std::array<int,2> pair{first,second};
+                    GameState paid = entry;
+                    ManaPool start = paid.floating_mana, leftover;
+                    for (int n = 0; n < release; ++n) { start.Add(static_cast<Color>(pair[n]),1); }
+                    if (!TapForCostBacktrack(paid, g_line_unpaid_cost, false, start,
+                                             nullptr, nullptr, &leftover)) { continue; }
+                    paid.floating_mana = leftover;
+                    for (int n = release; n < units; ++n)
+                    { paid.floating_mana.Add(static_cast<Color>(pair[n]),1); }
+                    const ManaPool available = AvailableManaPool(paid);
+                    const std::array<int,5> supply{available.white,available.blue,available.black,
+                                                   available.red,available.green};
+                    int shortfall = 0;
+                    for (int color = 0; color != 5; ++color)
+                    { shortfall += std::max(0, reserve[color] - supply[color]); }
+                    if (!found || shortfall < best_shortfall)
+                    { found = true; best_shortfall = shortfall; best = pair; }
+                }
+            }
+            for (int n = 0; n < units; ++n)
+            { colors.push_back(best[n]); entry.floating_mana.Add(static_cast<Color>(best[n]),1); }
+        }
+    }
+    const std::vector<int> menu{0,1,2,3,4};
+    for (int color : colors)
+    {
+        if (g_play_etb_color_chooser)
+        {
+            const int chosen = (*g_play_etb_color_chooser)(state, state.active_player_index,
+                                                          def.card.m_name.str(), menu, color);
+            if (chosen >= 0 && chosen < 5) { color = chosen; }
+        }
+        state.floating_mana.Add(static_cast<Color>(color), 1);
+    }
+}

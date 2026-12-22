@@ -1,0 +1,600 @@
+#include <doctest/doctest.h>
+#include "ai/AIEngine.h"
+#include "ai/Combat.h"
+#include "ai/DecisionProviders.h"
+#include "ai/ManaPayment.h"
+#include "ai/TurnSolver.h"
+#include "cards/CardDatabase.h"
+#include "core/EffectHandler.h"
+#include "core/GameEngine.h"
+#include "core/GameState.h"
+#include "core/HeuristicDefaults.h"
+#include "core/SpellEffects.h"
+#include "core/UpkeepPriority.h"
+#include "deck/DeckLoader.h"
+#include "runner/GoldFishRunner.h"
+#include "mtg_test_seam.h"
+#include <set>
+
+namespace {
+const CardDefinition& CD(const char* name)
+{
+    static const bool loaded = [] {
+        CardDatabase::Instance().LoadFromJson(ResolveHeuristicDefaultsPath("src/cards/data/cards.json"));
+        return true;
+    }();
+    REQUIRE(loaded);
+    const auto* d = CardDatabase::Instance().Lookup(name);
+    REQUIRE(d != nullptr);
+    return *d;
+}
+Card CC(const char* name, int number)
+{ Card c = CD(name).card; c.m_number = number; return c; }
+void CL(Library& lib, std::initializer_list<Card> cards)
+{ lib.assign(cards.begin(),cards.end()); }
+GameState CS()
+{
+    static const CantripsProvider provider;
+    GameState s; s.m_provider = &provider; s.turn_number = 3;
+    s.phase = Phase::PreCombatMain; s.active_player_index = 0;
+    s.players[0].life = s.players[1].life = 20; s.own_death_live = true;
+    return s;
+}
+void CP(GameState& s, const char* name, int number, int who = 0)
+{
+    Permanent p; p.card = CC(name,number); p.controller_index = p.owner_index = who;
+    s.battlefield.push_back(p);
+}
+void ResolveC(GameState& s, const char* name, int number = 50, int scry = -1, int target = 0)
+{
+    StackEntry e; e.source = CC(name,number); e.controller_index = 0;
+    e.type = StackEntry::EntryType::Spell; e.scry_pin = static_cast<std::int8_t>(scry);
+    e.player_target = target;
+    CHECK(EffectHandler::Resolve(s,e,CD(name)));
+}
+template<class T> struct Hook
+{
+    T*& slot; T* old;
+    Hook(T*& p,T& f):slot(p),old(p){slot=&f;}
+    ~Hook(){slot=old;}
+};
+}
+
+TEST_CASE("Cantrips: live costs, route redundancy, and neutral certificate")
+{
+    for (const auto& [name,mv] : std::vector<std::pair<const char*,int>>{
+        {"Opt",1},{"Sleight of Hand",1},{"Portent",1},{"Talrand, Sky Summoner",4},
+        {"Manamorphose",2},{"Fiery Inscription",3},{"Guttersnipe",3}})
+    { CAPTURE(name); CHECK(CD(name).card.m_mana_cost.ManaValue() == mv); }
+    for (const char* name : {"Fiery Inscription","Guttersnipe","Talrand, Sky Summoner"})
+    { Decklist d; d.mainboard={CC("Island",1),CC(name,2)};
+      CHECK(std::string(DetectDecisionProvider(d).Name()) == "Cantrips"); }
+    Decklist neutral;int number=100;
+    for(const char* name : {"Brainstorm","Gitaxian Probe","Ponder","Preordain","Lightning Bolt",
+                            "Cascade Bluffs","Island","Izzet Boilerworks","Steam Vents","Sulfur Falls"})
+    { neutral.mainboard.push_back(CC(name,number++)); }
+    CHECK(std::string(DetectDecisionProvider(neutral).Name()) == "Generic");
+    CHECK(CantripsProvider{}.Certificate().state == CertState::NotAssessed);
+}
+
+TEST_CASE("Opt: searched scry pin changes the draw and is scoped to this resolution")
+{
+    auto base=CS(); CL(base.players[0].library,{CC("Island",11),CC("Lightning Bolt",12),CC("Mountain",13)});
+    auto top=base, bottom=base;
+    ResolveC(top,"Opt",50,0); ResolveC(bottom,"Opt",50,1);
+    CHECK(top.players[0].hand.front().m_name.str() != bottom.players[0].hand.front().m_name.str());
+    CHECK(g_scripted_top_choice == -1);
+    CP(base,"Island",1); base.players[0].hand.push_back(CC("Opt",2));
+    std::set<int> pins;
+    for (const auto& a:TurnSolver::CollectActionsForTest(base,true))
+    { if(a.card_name=="Opt") {pins.insert(a.scry_pin);} }
+    CHECK(pins.size() >= 2);
+    CHECK(HasPreDrawLibraryInstant(base));
+    base.phase=Phase::Beginning; base.step=Step::Upkeep;
+    CHECK_FALSE(GameEngine::UpkeepSpellOptions(base).empty());
+}
+
+TEST_CASE("Sleight: mandatory take, no draw event, other card bottomed")
+{
+    auto s=CS(); CL(s.players[0].library,{CC("Island",11),CC("Lightning Bolt",12),CC("Mountain",13)});
+    int calls=0;
+    DigChooser take=[&](const GameState&,int,const std::string& source,const std::vector<Card>&,
+                       const std::vector<int>& legal,int){++calls; CHECK(source.find("(take ")!=std::string::npos);return legal.back();};
+    Hook hook(g_play_dig_chooser,take);
+    ResolveC(s,"Sleight of Hand");
+    CHECK(calls==1); REQUIRE(s.players[0].hand.size()==1);
+    CHECK(s.players[0].hand[0].m_name=="Lightning Bolt");
+    CHECK(s.players[0].library[0].m_name=="Mountain");
+    CHECK(s.players[0].library[1].m_name=="Island");
+    CHECK(s.players[0].cards_drawn_this_turn==0);
+}
+
+TEST_CASE("Portent: target library only, no immediate draw, one next-upkeep receipt")
+{
+    auto s=CS(); s.opponent_library_dealt=true;
+    CL(s.players[0].library,{CC("Mountain",11),CC("Opt",12)});
+    CL(s.players[1].library,{CC("Island",21),CC("Lightning Bolt",22),CC("Forest",23)});
+    TopChooser reverse=[](const GameState&,const std::string& source,const std::vector<Card>&,LookKind kind){
+        CHECK(source.find("opponent")!=std::string::npos); CHECK(kind==LookKind::Reorder);
+        return TopDisposition{{2,1,0},false};};
+    { Hook hook(g_play_top_chooser,reverse); ResolveC(s,"Portent",50,-1,1); }
+    CHECK(s.players[0].hand.empty()); CHECK(s.players[0].pending_next_turn_draws==1);
+    CHECK(s.players[1].library[0].m_name=="Forest"); CHECK(s.players[0].library[0].m_name=="Mountain");
+    ResolveNextTurnUpkeepDraws(s);
+    REQUIRE(s.players[0].hand.size()==1); CHECK(s.players[0].hand[0].m_name=="Mountain");
+    ResolveNextTurnUpkeepDraws(s); CHECK(s.players[0].hand.size()==1);
+    Decklist d;d.mainboard={CC("Portent",1)}; CHECK(GoldFishRunner::DeckTouchesOpponentZones(d));
+}
+
+TEST_CASE("Portent: opponent and self deckout stop later delayed receipts")
+{
+    auto s=CS(); s.players[1].pending_next_turn_draws=2;
+    ResolveNextTurnUpkeepDraws(s);
+    CHECK(s.opponent_decked); CHECK_FALSE(s.player_lost_on_draw);
+    auto t=CS(); t.compressed_opponent_upkeep=true; t.players[0].pending_next_turn_draws=2; t.players[1].pending_next_turn_draws=1;
+    CL(t.players[1].library,{CC("Island",20)});
+    ResolveNextTurnUpkeepDraws(t);
+    CHECK(t.player_lost_on_draw); CHECK(t.players[1].hand.empty());
+}
+
+TEST_CASE("Manamorphose: two independent concrete choices happen before its draw")
+{
+    auto s=CS(); CL(s.players[0].library,{CC("Opt",11),CC("Island",12)});
+    int calls=0;
+    EtbColorChooser choose=[&](const GameState& now,int,const std::string& source,const std::vector<int>& menu,int){
+        CHECK(source=="Manamorphose"); CHECK(menu==std::vector<int>{0,1,2,3,4});
+        CHECK(now.players[0].library.size()==2); CHECK(now.players[0].hand.empty());
+        return calls++==0 ? static_cast<int>(Color::Blue) : static_cast<int>(Color::Red);};
+    {Hook hook(g_play_etb_color_chooser,choose); ResolveC(s,"Manamorphose");}
+    CHECK(calls==2); CHECK(s.floating_mana.blue==1); CHECK(s.floating_mana.red==1);
+    CHECK(s.floating_mana.wild==0); CHECK(s.floating_mana.colorless==0);
+    REQUIRE(s.players[0].hand.size()==1); CHECK(s.players[0].hand[0].m_name=="Opt");
+}
+
+TEST_CASE("Manamorphose: payer assigns split units for the held continuation")
+{
+    auto s=CS(); const ManaCost saved=g_line_unpaid_cost;
+    g_line_unpaid_cost={};g_line_unpaid_cost.white=1;g_line_unpaid_cost.black=1;
+    AddAnyCombinationRitualMana(s,CD("Manamorphose"),2);g_line_unpaid_cost=saved;
+    CHECK(s.floating_mana.white==1); CHECK(s.floating_mana.black==1);CHECK(s.battlefield.empty());
+}
+
+TEST_CASE("Talrand: own casts only; named blue flying Drake survives source removal")
+{
+    auto s=CS(); CP(s,"Talrand, Sky Summoner",1);CP(s,"Talrand, Sky Summoner",2,1);
+    FireOnCastTriggers(s,CD("Opt"),1,nullptr,true);
+    REQUIRE(s.stack.size()==1);CHECK(s.battlefield.size()==2);
+    const auto trigger=s.stack.back();s.stack.pop_back();s.battlefield.clear();
+    CHECK(EffectHandler::Resolve(s,trigger,CD("Talrand, Sky Summoner")));
+    REQUIRE(s.battlefield.size()==1);const auto& token=s.battlefield[0];
+    CHECK(token.controller_index==0);CHECK(token.card.m_name=="Drake Token");
+    CHECK(token.card.m_power==2);CHECK(token.card.m_toughness==2);CHECK(token.HasKeyword(Keyword::Flying));
+}
+
+TEST_CASE("Fiery and Guttersnipe: distinct own cast triggers win before an empty-library draw")
+{
+    auto s=CS();s.players[1].life=4;
+    CP(s,"Fiery Inscription",1);CP(s,"Guttersnipe",2);CP(s,"Guttersnipe",3,1);
+    StackEntry spell;spell.source=CC("Opt",50);spell.controller_index=0;s.stack.push_back(spell);
+    FireOnCastTriggers(s,CD("Opt"),1,nullptr,true);
+    REQUIRE(s.stack.size()==3);CHECK(s.players[1].life==4);
+    AIEngine ai;GameEngine game(ai);MtgTestSeam::GeResolveStack(game,s);
+    CHECK(s.players[1].life==0);CHECK_FALSE(s.player_lost_on_draw);CHECK(s.stack.size()==1);
+}
+
+TEST_CASE("Ring: all four levels persist; bearer choice and control changes are object-local")
+{
+    auto s=CS();CP(s,"Guttersnipe",1);CP(s,"Young Pyromancer",2);
+    for(int n=0;n<5;++n){s.pending_ring_temptations.push_back({0,CC("Fiery Inscription",50),InternedName("@R2")});DrainPendingRingTemptations(s);}
+    CHECK(static_cast<int>(s.players[0].ring_level)==4);CHECK_FALSE(IsRingBearer(s.battlefield[0]));
+    CHECK(IsRingBearer(s.battlefield[1]));CHECK(PermanentIsLegendary(s.battlefield[1]));
+    CreateTokenCopyOfCard(s,0,s.battlefield[1].card);
+    CHECK_FALSE(IsRingBearer(s.battlefield.back()));CHECK_FALSE(PermanentIsLegendary(s.battlefield.back()));
+    GainControlOfPermanent(s,1,0,false,"test");CHECK(IsRingBearer(s.battlefield[1]));
+    ChangeControlOfPermanent(s,1,1,"test");ChangeControlOfPermanent(s,1,0,"test");
+    CHECK_FALSE(IsRingBearer(s.battlefield[1]));CHECK(static_cast<int>(s.players[0].ring_level)==4);
+    auto empty=CS();empty.pending_ring_temptations.push_back({0,CC("Fiery Inscription",50),{}});
+    DrainPendingRingTemptations(empty);CHECK(static_cast<int>(empty.players[0].ring_level)==1);
+}
+
+TEST_CASE("Ring: live bearer menu, mandatory attack loot, end-combat blocker sacrifice, combat life loss")
+{
+    auto s=CS();CP(s,"Guttersnipe",1);CP(s,"Talrand, Sky Summoner",2);CP(s,"Monastery Swiftspear",3,1);
+    BounceChooser bearer=[](const GameState&,int,const std::string& source,const std::vector<int>& legal,int){
+        CHECK(source.find("Ring bearer:")==0);CHECK(legal.size()==2);return 1;};
+    {Hook hook(g_play_sacrifice_chooser,bearer);s.pending_ring_temptations.push_back({0,CC("Fiery Inscription",50),{}});DrainPendingRingTemptations(s);}
+    CHECK(IsRingBearer(s.battlefield[1]));s.players[0].ring_level=4;
+    s.players[0].hand={CC("Opt",11)};CL(s.players[0].library,{CC("Mountain",12)});
+    DiscardChooser discard=[](const GameState&,int,const std::vector<int>& legal,int){CHECK(legal.size()==2);return legal.front();};
+    {Hook hook(g_play_discard_chooser,discard);ApplyRingAttackLoot(s,0,{1},1);}
+    REQUIRE(s.players[0].hand.size()==1);CHECK(s.players[0].hand[0].m_name=="Mountain");
+    CHECK(s.players[0].graveyard[0].m_name=="Opt");
+    CHECK(RingCanBeBlockedBy(s,s.battlefield[1],s.battlefield[2]));
+    s.battlefield[2].card.m_power=3;CHECK_FALSE(RingCanBeBlockedBy(s,s.battlefield[1],s.battlefield[2]));
+    FireRingCombatDamage(s,0,{1},{2});CHECK(s.players[1].life==17);CHECK(s.player_dealt_damage_this_turn[1]==0);
+    RingBecameBlocked(s,2,{3});ChangeControlOfPermanent(s,1,1,"bearer removed");
+    ResolveRingEndCombatSacrifices(s);CHECK(BattlefieldIndexOfNumber(s,3)==-1);
+}
+
+TEST_CASE("Ring and Portent: future-relevant state distinguishes exact search keys")
+{
+    auto s=CS();CP(s,"Guttersnipe",1);const auto key=TurnSolver::SimKeyDigestForTest(s);
+    auto other=s;other.players[0].ring_level=1;CHECK(TurnSolver::SimKeyDigestForTest(other)!=key);
+    other=s;other.battlefield[0].ring_bearer=true;other.battlefield[0].ring_bearer_controller=0;
+    CHECK(TurnSolver::SimKeyDigestForTest(other)!=key);
+    other=s;other.players[0].pending_next_turn_draws=1;CHECK(TurnSolver::SimKeyDigestForTest(other)!=key);
+    other=s;other.battlefield[0].ring_blocker_sacrifice_pending=true;CHECK(TurnSolver::SimKeyDigestForTest(other)!=key);
+}
+
+TEST_CASE("2HG Cantrips: one total Tamanoa gain and per-head damage/loss events")
+{
+    const auto saved=gamesetup::t_setup;gamesetup::t_setup.opponent_heads=2;
+    auto s=CS();s.dmg_events_armed=true;s.deck_tracks_noncombat_damage=true;
+    s.deck_has_opp_loss_lifegain=true;s.noncombat_trigger_depth=1;
+    CP(s,"Tamanoa",1);CP(s,"Voice of the Blessed",2);CP(s,"Exquisite Blood",3);CP(s,"Chandra's Incinerator",4);
+    DealEachOpponentAbilityDamage(s,0,CD("Fiery Inscription"),2);
+    CHECK(s.players[1].life==16);CHECK(s.players[0].life==28);
+    CHECK(PlusCountersOn(s.battlefield[1])==3); // one Tamanoa gain + two Blood gains
+    REQUIRE(s.pending_incinerator_damage.size()==2);
+    CHECK(s.pending_incinerator_damage[0].amount==2);CHECK(s.pending_incinerator_damage[1].amount==2);
+    CHECK(s.noncombat_damage_received_this_turn[1]==4);
+    auto r=CS();CP(r,"Guttersnipe",1);r.battlefield[0].ring_bearer=true;r.battlefield[0].ring_bearer_controller=0;
+    r.players[0].ring_level=4;FireRingCombatDamage(r,0,{0},{2});
+    CHECK(r.players[1].life==14);CHECK(r.player_dealt_damage_this_turn[1]==0);
+    gamesetup::t_setup=saved;
+}
+
+TEST_CASE("Portent: draw-trigger lethal ends the game before a second delayed draw")
+{
+    auto s=CS();s.players[1].life=1;s.deck_has_draw_ping=true;
+    CP(s,"Niv-Mizzet, the Firemind",1);CL(s.players[0].library,{CC("Island",11)});
+    s.players[0].pending_next_turn_draws=2;ResolveNextTurnUpkeepDraws(s);
+    CHECK(OpponentHasLost(s));CHECK_FALSE(s.player_lost_on_draw);CHECK(s.players[0].hand.size()==1);
+}
+
+TEST_CASE("Ring: every repeated temptation asks its fresh live bearer menu")
+{
+    auto s=CS();CP(s,"Guttersnipe",1);CP(s,"Young Pyromancer",2);int calls=0;
+    BounceChooser choose=[&](const GameState& now,int,const std::string&,const std::vector<int>& legal,int){
+        CHECK(legal.size()==2);CHECK(static_cast<int>(now.players[0].ring_level)==calls+1);return calls++%2;};
+    {Hook hook(g_play_sacrifice_chooser,choose);
+     s.pending_ring_temptations.push_back({0,CC("Fiery Inscription",50),{}});
+     s.pending_ring_temptations.push_back({0,CC("Fiery Inscription",51),{}});
+     DrainPendingRingTemptations(s);}
+    CHECK(calls==2);CHECK(IsRingBearer(s.battlefield[1]));CHECK_FALSE(IsRingBearer(s.battlefield[0]));
+}
+
+TEST_CASE("Ring: Galadriel's already-triggered scry survives the source's legend-rule death")
+{
+    auto s=CS();CP(s,"Galadriel of Lothlórien",1);CP(s,"Galadriel of Lothlórien",2);
+    s.battlefield[1].card.m_supertype_mask &= ~Card::Bit(Supertype::Legendary);
+    CL(s.players[0].library,{CC("Opt",11),CC("Lightning Bolt",12),CC("Ponder",13)});
+    int scries=0;
+    BounceChooser choose=[](const GameState&,int,const std::string&,const std::vector<int>&,int){return 1;};
+    TopChooser scry=[&](const GameState&,const std::string&,const std::vector<Card>& looked,LookKind kind){
+        CHECK(kind==LookKind::Scry);CHECK(looked.size()==3);++scries;return TopDisposition{{0,1,2},false};};
+    {Hook bearer(g_play_sacrifice_chooser,choose);Hook top(g_play_top_chooser,scry);
+     s.pending_ring_temptations.push_back({0,CC("Fiery Inscription",50),InternedName("@R2")});DrainPendingRingTemptations(s);}
+    CHECK(BattlefieldIndexOfNumber(s,1)==-1);CHECK(scries==1);
+}
+
+TEST_CASE("Repeated cantrips: actual solves search fresh resolution receipts and continuations")
+{
+    for (const char* name : {"Opt","Ponder","Preordain","Brainstorm","Sleight of Hand"})
+    {
+        INFO("cantrip: " << std::string(name));TurnSolver::ClearPerGameCaches();TurnSolver::SetSearchedPlay(true);
+        auto s=CS();s.stack_rules_observable=true;s.players[1].life=15;s.players[0].lands_played_this_turn=1;
+        CP(s,"Guttersnipe",1);s.battlefield[0].entered_this_turn=true;
+        for(int i=0;i<5;++i){CP(s,"Island",100+i);}CP(s,"Mountain",106);
+        s.players[0].hand={CC(name,11),CC("Lightning Bolt",14)};
+        for(int i=0;i<18;++i){s.players[0].library.push_back(CC(name,200+i));}
+        TurnSolver::Plan root;root.land_decided=true;root.searched_order=true;root.dig_choice=0;root.looktake_choice=0;root.putback_choice=0;
+        Action a;a.kind=Action::Kind::CastFromHand;a.def=&CD(name);a.card_name=a.def->card.m_name;
+        a.cost=a.def->card.m_mana_cost;a.hand_index=0;a.scry_pin=0;root.actions.push_back(a);
+        const auto records=TurnSolver::ApplyPlanInSearchWithPassiveRecordsForTest(s,root,true,1);
+        std::set<std::size_t> fresh_entries;
+        std::set<int> fresh_receipts;
+        for(const auto& event:records.events)
+        {
+            if(!event.selected_plan){continue;}
+            if(event.entry && event.entry->players[0].library.size()<18)
+            {fresh_entries.insert(event.entry->players[0].library.size());}
+            if(event.selected_plan->main_preparation)
+            {for(const auto& choice:event.selected_plan->main_preparation->choices)
+             {if(choice.kind==UpkeepResponseChoice::Kind::SpellResolve&&choice.card_number>=200)
+              {fresh_receipts.insert(choice.card_number);}}}
+        }
+        INFO("fresh standalone continuations="<<fresh_entries.size()<<", fresh owned receipts="<<fresh_receipts.size());
+        CHECK(s.spells_cast_this_turn>=6);CHECK(OpponentHasLost(s));
+        // Fifteen life requires all five cantrips plus Bolt. Even Brainstorm
+        // must resolve newly drawn copies; the final pending cantrip may legally
+        // stay on the stack while a Bolt response ends the game.
+        // Instants can remain inside one owned priority DFS; sorceries re-enter
+        // the normal main host. Both must search their newly revealed choices.
+        CHECK((fresh_entries.size()>=2 || fresh_receipts.size()>=2));
+        TurnSolver::SetSearchedPlay(false);
+    }
+}
+
+
+TEST_CASE("Portent: APNAP stack order and extra turn host consume the receipt exactly once")
+{
+    auto s=CS();s.players[0].pending_next_turn_draws=1;s.players[1].pending_next_turn_draws=1;
+    REQUIRE(QueueNextTurnUpkeepDraws(s));REQUIRE(s.stack.size()==2);
+    CHECK(s.stack.back().controller_index==1);
+    s=CS();s.pending_extra_turns=1;s.players[0].pending_next_turn_draws=1;
+    CL(s.players[0].library,{CC("Island",11),CC("Mountain",12),CC("Island",13)});
+    CL(s.players[1].library,{CC("Island",21)});s.opponent_library_dealt=true;
+    REQUIRE(TurnSolver::SimulateEndAndStartNextTurnForTest(s));
+    CHECK(s.players[0].hand.size()==2);CHECK(s.players[0].pending_next_turn_draws==0);
+    CHECK(s.players[1].library.size()==1);
+}
+
+TEST_CASE("Ring: real shared combat covers normal and double-strike damage shapes")
+{
+    for(bool twice : {false,true})
+    {
+        auto s=CS();CP(s,"Guttersnipe",1);auto& p=s.battlefield[0];
+        p.ring_bearer=true;p.ring_bearer_controller=0;s.players[0].ring_level=4;
+        if(twice){p.card.AddKeyword(Keyword::DoubleStrike);}
+        ResolveCombatDamage(s,{0},0,false);
+        CHECK(s.players[1].life==(twice ? 10 : 15));
+        CHECK(s.player_dealt_damage_this_turn[1]==1);
+    }
+}
+
+TEST_CASE("Cast damage: animated source classification and LKI do not gain Tamanoa life")
+{
+    auto s=CS();s.dmg_events_armed=true;CP(s,"Tamanoa",1);CP(s,"Fiery Inscription",2);
+    s.battlefield[1].is_animated=true;
+    FireOnCastTriggers(s,CD("Opt"),1,nullptr,true);REQUIRE(s.stack.size()==1);
+    const auto entry=s.stack.back();s.stack.clear();s.battlefield.pop_back();
+    REQUIRE(EffectHandler::Resolve(s,entry,CD("Fiery Inscription")));
+    CHECK(s.players[0].life==20);CHECK(s.players[1].life==18);
+}
+
+TEST_CASE("Ring priority: Opt creates a fresh legal bearer before the ETB resolves")
+{
+    auto s=CS();s.stack_rules_observable=true;CP(s,"Talrand, Sky Summoner",1);
+    CP(s,"Island",2);CP(s,"Cascade Bluffs",3);CP(s,"Mountain",4);
+    s.players[0].hand={CC("Opt",11)};CL(s.players[0].library,{CC("Island",21),CC("Mountain",22)});
+    ResolveC(s,"Fiery Inscription",10);
+    REQUIRE(s.stack.size()==1);CHECK(s.stack.back().trigger_kind==StackEntry::TriggerKind::RingTemptation);
+    CHECK(static_cast<int>(s.players[0].ring_level)==0);
+    const auto original=s;
+    AIEngine ai;GameEngine game(ai);UpkeepResponseScript script;
+    script.control=UpkeepResponseScript::Control::PaymentOwned;
+    auto step=[&](const std::function<bool(const UpkeepResponseChoice&)>& want){
+        const auto menu=CollectUpkeepResponses(s,script.control);
+        for(const auto& c:menu){CHECK(c.kind!=UpkeepResponseChoice::Kind::Mana);}
+        const auto found=std::find_if(menu.begin(),menu.end(),want);REQUIRE(found!=menu.end());
+        script.choices.push_back(*found);
+        REQUIRE(ApplyUpkeepResponseStep(s,game,*found,true,script.control)!=UpkeepResponseResult::Invalid);
+    };
+    step([](const auto& c){return c.kind==UpkeepResponseChoice::Kind::Spell&&c.action.card_name=="Opt";});
+    while (!s.stack.empty() && s.stack.back().trigger_kind!=StackEntry::TriggerKind::RingTemptation)
+    { step([](const auto& c){return c.kind==UpkeepResponseChoice::Kind::Pass||c.kind==UpkeepResponseChoice::Kind::SpellResolve;}); }
+    const auto drake=std::find_if(s.battlefield.begin(),s.battlefield.end(),[](const Permanent& p){return p.card.m_name=="Drake Token";});
+    REQUIRE(drake!=s.battlefield.end());const int number=drake->card.m_number;
+    step([&](const auto& c){return c.kind==UpkeepResponseChoice::Kind::RingResolve&&c.card_number==number;});
+    const int index=BattlefieldIndexOfNumber(s,number);REQUIRE(index>=0);CHECK(IsRingBearer(s.battlefield[index]));
+    CHECK(static_cast<int>(s.players[0].ring_level)==1);
+    step([](const auto& c){return c.kind==UpkeepResponseChoice::Kind::Pass;});
+    auto rollout=original;TurnSolver::Plan p;p.main_preparation=std::make_shared<const UpkeepResponseScript>(script);
+    REQUIRE(TurnSolver::ApplyMainPreparation(rollout,p,true));
+    CHECK(TurnSolver::SimKeyDigestForTest(rollout)==TurnSolver::SimKeyDigestForTest(s));
+}
+
+TEST_CASE("Manamorphose: its output cannot pay its own cost and expires at a boundary")
+{
+    auto s=CS();s.players[0].hand={CC("Manamorphose",11)};
+    Action a;a.kind=Action::Kind::CastFromHand;a.card_name="Manamorphose";a.def=&CD("Manamorphose");
+    a.hand_index=0;a.cast_card_number=11;a.cost=a.def->card.m_mana_cost;
+    AIEngine ai;CHECK_FALSE(ai.CastMainSpell(s,a,true));CHECK(s.floating_mana.Total()==0);
+    CHECK(s.players[0].hand.size()==1);CHECK(s.stack.empty());
+    s.floating_mana.blue=2;CrossManaBoundary(s,0);CHECK(s.floating_mana.Total()==0);
+}
+
+TEST_CASE("Ring priority: Galadriel scry is independently respondable after its source dies")
+{
+    auto s=CS();s.stack_rules_observable=true;
+    CP(s,"Galadriel of Lothlórien",1);CP(s,"Galadriel of Lothlórien",2);
+    s.battlefield[1].card.m_supertype_mask &= ~Card::Bit(Supertype::Legendary);
+    CL(s.players[0].library,{CC("Opt",11),CC("Lightning Bolt",12),CC("Ponder",13)});
+    s.pending_ring_temptations.push_back({0,CC("Fiery Inscription",50),{}});DrainPendingRingTemptations(s);
+    const auto menu=CollectUpkeepResponses(s,UpkeepResponseScript::Control::PaymentOwned);
+    const auto choice=std::find_if(menu.begin(),menu.end(),[](const auto& c){
+        return c.kind==UpkeepResponseChoice::Kind::RingResolve&&c.card_number==2&&c.entry_pin==2;});
+    REQUIRE(choice!=menu.end());AIEngine ai;GameEngine game(ai);
+    REQUIRE(ApplyUpkeepResponseStep(s,game,*choice,true,UpkeepResponseScript::Control::PaymentOwned)!=UpkeepResponseResult::Invalid);
+    CHECK(BattlefieldIndexOfNumber(s,1)==-1);REQUIRE(s.stack.size()==1);
+    CHECK(s.stack.back().trigger_kind==StackEntry::TriggerKind::RingScry);CHECK(s.stack.back().source.m_number==1);
+    int calls=0;TopChooser top=[&](const GameState&,const std::string&,const std::vector<Card>& cards,LookKind){
+        ++calls;CHECK(cards.size()==3);return TopDisposition{{0,1,2},false};};
+    {Hook hook(g_play_top_chooser,top);REQUIRE(game.PassUpkeepPriority(s));}
+    CHECK(calls==1);CHECK(s.stack.empty());
+}
+
+TEST_CASE("Cantrip priority: resolution menus use the current hand and library at full width")
+{
+    for (const char* name : {"Opt","Preordain","Ponder","Brainstorm","Sleight of Hand"})
+    {
+        CAPTURE(name);auto s=CS();s.stack_rules_observable=true;
+        s.players[0].hand={CC("Lightning Bolt",10)};
+        CL(s.players[0].library,{CC("Island",20),CC("Opt",21),CC("Mountain",22),CC("Ponder",23)});
+        StackEntry e;e.source=CC(name,50);e.controller_index=0;e.type=StackEntry::EntryType::Spell;
+        s.stack.push_back(e);
+        auto width=[&](const GameState& state){const auto menu=CollectUpkeepResponses(state,UpkeepResponseScript::Control::PaymentOwned);
+            return std::count_if(menu.begin(),menu.end(),[](const auto& c){return c.kind==UpkeepResponseChoice::Kind::SpellResolve;});};
+        const auto& pp=CD(name).params;
+        int expected=0;
+        if(pp.put_back_from_hand>0)
+        {auto hand=s.players[0].hand;for(int i=0;i<pp.draw;++i){hand.push_back(s.players[0].library.RawAt(i));}
+         expected=PutBackCandidateCount(s,hand,pp.put_back_from_hand);}
+        else if(pp.dig_take>0){expected=LookTakeCandidateCount(s,0,pp);}
+        else
+        {const int look=pp.cast_scry>0?pp.cast_scry:pp.cast_reorder;
+         expected=static_cast<int>(TopDispositionCandidates(s,std::vector<Card>(s.players[0].library.begin(),s.players[0].library.begin()+look),
+             pp.cast_scry>0?LookKind::Scry:LookKind::Reorder,-1).size());}
+        CHECK(width(s)==expected);CHECK(expected>1);
+        // A response has exposed new cards before this lower spell resolves.
+        s.players[0].hand.push_back(s.players[0].library.DrawTop());
+        const auto menu=CollectUpkeepResponses(s,UpkeepResponseScript::Control::PaymentOwned);
+        const auto selected=std::find_if(menu.rbegin(),menu.rend(),[](const auto& c){return c.kind==UpkeepResponseChoice::Kind::SpellResolve;});
+        REQUIRE(selected!=menu.rend());auto expected_state=s;expected_state.stack.clear();
+        {ScriptedTopChoice top(selected->search_pin);ScriptedReorder order(selected->search_pin);
+         ScriptedPutBack put(selected->search_pin);ScriptedLookTake take(selected->search_pin);
+         REQUIRE(EffectHandler::Resolve(expected_state,e,CD(name)));}
+        AIEngine ai;GameEngine game(ai);
+        REQUIRE(ApplyUpkeepResponseStep(s,game,*selected,true,UpkeepResponseScript::Control::PaymentOwned)!=UpkeepResponseResult::Invalid);
+        CHECK(TurnSolver::SimKeyDigestForTest(s)==TurnSolver::SimKeyDigestForTest(expected_state));
+    }
+}
+
+TEST_CASE("Ring loot: each declaration searches every fresh hand card after responses")
+{
+    auto s=CS();s.stack_rules_observable=true;s.phase=Phase::Combat;s.step=Step::DeclareAttackers;
+    CreateToken(s,0,2,2,{"Drake"},"U",{"Flying"});
+    const int token_number=s.battlefield[0].card.m_number;
+    REQUIRE(CardDatabase::Instance().LookupCached(s.battlefield[0].card)==nullptr);
+    s.battlefield[0].entered_this_turn=false;
+    s.battlefield[0].ring_bearer=true;s.battlefield[0].ring_bearer_controller=0;s.players[0].ring_level=2;
+    s.players[0].hand={CC("Island",11),CC("Lightning Bolt",12)};
+    CL(s.players[0].library,{CC("Opt",21),CC("Ponder",22),CC("Mountain",23)});
+    AIEngine ai;GameEngine game(ai);
+    for(int round=0;round<2;++round)
+    {
+        s.battlefield[0].tapped=false;
+        const auto captured=CaptureDeclaredAttackTriggers(s,0,{0},{{token_number,1}});REQUIRE(captured);
+        REQUIRE(OpenDeclaredAttackPriority(s,0,{0},*captured));
+        const auto pending=CollectUpkeepResponses(s,UpkeepResponseScript::Control::PaymentOwned);
+        REQUIRE(pending.size()==1);CHECK(pending[0].attack_trigger.trigger_kind==StackEntry::TriggerKind::RingAttackLoot);
+        REQUIRE(ApplyUpkeepResponseStep(s,game,pending[0],true,UpkeepResponseScript::Control::PaymentOwned)!=UpkeepResponseResult::Invalid);
+        const int drawn=s.players[0].library.front().m_number;
+        const auto menu=CollectUpkeepResponses(s,UpkeepResponseScript::Control::PaymentOwned);
+        CHECK(std::count_if(menu.begin(),menu.end(),[](const auto& c){return c.kind==UpkeepResponseChoice::Kind::RingResolve;})==3);
+        const auto pick=std::find_if(menu.begin(),menu.end(),[&](const auto& c){return c.kind==UpkeepResponseChoice::Kind::RingResolve&&c.card_number==drawn;});
+        REQUIRE(pick!=menu.end());
+        // The captured ability survives loss of its designation, and token names
+        // do not require a printed definition to resolve the granted ability.
+        s.battlefield[0].ring_bearer=false;
+        REQUIRE(ApplyUpkeepResponseStep(s,game,*pick,true,UpkeepResponseScript::Control::PaymentOwned)!=UpkeepResponseResult::Invalid);
+        CHECK(s.players[0].hand.size()==2);REQUIRE(!s.players[0].graveyard.empty());
+        CHECK(s.players[0].graveyard.back().m_number==drawn);
+        CloseDeclaredAttackPriority(s,0);ClearDeclaredAttackMembership(s);
+        s.phase=Phase::Combat;s.step=Step::DeclareAttackers;s.battlefield[0].ring_bearer=true;
+    }
+}
+
+TEST_CASE("Portent priority: the target is announced once before responses")
+{
+    for(bool dealt : {false,true})
+    {
+    CAPTURE(dealt);
+    auto s=CS();s.stack_rules_observable=true;s.opponent_library_dealt=dealt;CP(s,"Island",1);
+    s.players[0].hand={CC("Portent",11)};
+    CL(s.players[0].library,{CC("Island",21)});
+    if(dealt){CL(s.players[1].library,{CC("Mountain",31),CC("Opt",32)});}
+    int calls=0;TargetChooser target=[&](const GameState& now,const CardDefinition&,int,int,int,const std::vector<ChosenTarget>&){
+        ++calls;CHECK(now.stack.empty());return std::vector<ChosenTarget>{{0,1,0}};};
+    AIEngine ai;Action a;a.kind=Action::Kind::CastFromHand;a.card_name="Portent";a.def=&CD("Portent");
+    a.cost=a.def->card.m_mana_cost;a.hand_index=0;
+    {Hook hook(g_play_target_chooser,target);REQUIRE(ai.CastMainSpell(s,a,true));
+     REQUIRE(s.stack.size()==1);CHECK(s.stack.back().player_target_announced);CHECK(s.stack.back().targets[0].player_index==1);
+     GameEngine game(ai);REQUIRE(game.PassUpkeepPriority(s));}
+    CHECK(calls==1);CHECK(s.players[0].pending_next_turn_draws==1);
+    }
+}
+
+TEST_CASE("Ring: opponent receipts use their library, land controller, and deckout flag")
+{
+    auto s=CS();s.stack_rules_observable=true;s.deck_has_scry_watcher=true;s.opponent_library_dealt=true;
+    CP(s,"Galadriel of Lothlórien",1,1);CP(s,"Guttersnipe",2,1);
+    CL(s.players[0].library,{CC("Island",11)});
+    CL(s.players[1].library,{CC("Opt",21),CC("Ponder",22),CC("Forest",23)});
+    ResolveRingTemptation(s,{1,CC("Fiery Inscription",50),InternedName("@R2"),-1});
+    CHECK(static_cast<int>(s.players[0].ring_level)==0);CHECK(static_cast<int>(s.players[1].ring_level)==1);
+    REQUIRE(s.stack.size()==1);CHECK(s.stack.back().controller_index==1);
+    TopChooser reverse=[](const GameState&,const std::string&,const std::vector<Card>&,LookKind){return TopDisposition{{2,1,0},false};};
+    AIEngine ai;GameEngine game(ai);{Hook hook(g_play_top_chooser,reverse);REQUIRE(game.PassUpkeepPriority(s));}
+    REQUIRE(s.players[0].library.size()==1);CHECK(s.players[0].library[0].m_number==11);
+    REQUIRE(s.players[1].library.size()==2);CHECK(s.players[1].library[0].m_number==22);
+    const int land=BattlefieldIndexOfNumber(s,23);REQUIRE(land>=0);
+    CHECK(s.battlefield[land].controller_index==1);CHECK(s.battlefield[land].tapped);
+    s.players[1].library=Library{};ResolveRingAttackLoot(s,1,0);
+    CHECK(s.opponent_decked);CHECK_FALSE(s.player_lost_on_draw);
+}
+
+TEST_CASE("Ring loot: replacement draws and caps produce the actual legal discard menu")
+{
+    for(bool capped : {false,true})
+    {
+        auto s=CS();s.stack_rules_observable=true;
+        CL(s.players[0].library,{CC("Opt",21),CC("Ponder",22),CC("Island",23)});
+        if(capped)
+        {s.deck_has_draw_cap=true;CP(s,"Spirit of the Labyrinth",1);
+         s.players[0].cards_drawn_this_turn=1;s.players[0].hand={CC("Mountain",11)};}
+        else
+        {s.deck_has_empty_hand_draw_replacement=true;CP(s,"Blood Scrivener",1);}
+        StackEntry e;e.type=StackEntry::EntryType::Triggered;e.trigger_kind=StackEntry::TriggerKind::RingAttackLoot;
+        e.source=CC("Guttersnipe",50);e.controller_index=0;s.stack.push_back(e);
+        const auto menu=CollectUpkeepResponses(s,UpkeepResponseScript::Control::PaymentOwned);
+        const auto count=std::count_if(menu.begin(),menu.end(),[](const auto& c){return c.kind==UpkeepResponseChoice::Kind::RingResolve;});
+        CHECK(count==(capped?1:2));
+        CHECK(s.players[0].library.size()==3);CHECK(s.players[0].hand.size()==(capped?1:0));
+        const auto pick=std::find_if(menu.begin(),menu.end(),[&](const auto& c){return c.kind==UpkeepResponseChoice::Kind::RingResolve&&c.card_number==(capped?11:22);});
+        REQUIRE(pick!=menu.end());AIEngine ai;GameEngine game(ai);
+        REQUIRE(ApplyUpkeepResponseStep(s,game,*pick,true,UpkeepResponseScript::Control::PaymentOwned)!=UpkeepResponseResult::Invalid);
+        CHECK(s.players[0].hand.size()==(capped?0:1));CHECK(s.players[0].library.size()==(capped?3:1));
+        REQUIRE(!s.players[0].graveyard.empty());CHECK(s.players[0].graveyard.back().m_number==(capped?11:22));
+    }
+}
+
+TEST_CASE("Manamorphose: owned stack preserves the selected remaining bill across responses")
+{
+    auto s=CS();s.stack_rules_observable=true;CP(s,"Island",1);CP(s,"Mountain",2);
+    s.players[0].hand={CC("Manamorphose",11),CC("Lightning Bolt",12),CC("Lightning Bolt",13)};
+    CL(s.players[0].library,{CC("Island",21)});
+    AIEngine ai;Action a;a.kind=Action::Kind::CastFromHand;a.def=&CD("Manamorphose");
+    a.card_name="Manamorphose";a.hand_index=0;a.cast_card_number=11;a.cost=a.def->card.m_mana_cost;
+    ManaCost line;AddManaCost(line,a.cost);line.red+=2;
+    {LineUnpaidCostScope selected(line);REQUIRE(ai.CastMainSpell(s,a,true));}
+    REQUIRE(s.stack.size()==1);REQUIRE(s.stack.back().ritual_line_rest);
+    CHECK(s.stack.back().ritual_line_rest->ManaValue()==2);CHECK(s.stack.back().ritual_line_rest->red==2);
+    auto alternate=s;alternate.stack.back().ritual_line_rest->red=1;alternate.stack.back().ritual_line_rest->blue=1;
+    CHECK(TurnSolver::SimKeyDigestForTest(s)!=TurnSolver::SimKeyDigestForTest(alternate));
+    GameEngine game(ai);
+    {LineUnpaidCostScope fresh(ManaCost{});REQUIRE(game.PassUpkeepPriority(s));CHECK(g_line_unpaid_cost.ManaValue()==0);}
+    CHECK(s.floating_mana.red==2);CHECK(s.floating_mana.blue==0);
+    CHECK(s.floating_mana.wild==0);CHECK(s.players[0].hand.size()==3);
+    ManaCost both;both.red=2;CHECK(AvailableManaPool(s).CanPay(both));
+}
+
+TEST_CASE("Ring combat: the fresh loot hand replans an admitted second-main tail in both hosts")
+{
+    TurnSolver::ClearPerGameCaches();TurnSolver::SetSearchedPlay(true);
+    auto base=CS();base.stack_rules_observable=true;base.players[1].life=9;
+    base.players[0].lands_played_this_turn=1;base.uses_second_main=true;
+    CP(base,"Guttersnipe",1);CP(base,"Island",2);CP(base,"Mountain",3);
+    base.battlefield[0].ring_bearer=true;base.battlefield[0].ring_bearer_controller=0;base.players[0].ring_level=2;
+    base.players[0].hand={CC("Mountain",11)};
+    CL(base.players[0].library,{CC("Sleight of Hand",21),CC("Lightning Bolt",22),CC("Island",23),CC("Island",24)});
+    TurnSolver::AttachPostCombatTail(base,TurnSolver::Plan{});
+    auto native=base,rollout=base;
+    AIEngine ai(MulliganProfile::DefaultProfile(),1,0);ai.SetMaxTurns(base.turn_number);ai.SetSearchPostCombat(true);
+    GameEngine game(ai);
+    MtgTestSeam::GeCombatPhase(game,native);
+    native.phase=Phase::PostCombatMain;native.step=Step::MainPhase;
+    for(int pass=0;pass<4 && !OpponentHasLost(native);++pass)
+    {if(!ai.TakeTurn(native,false,[&](GameState& g){MtgTestSeam::GeResolveStack(game,g);})) {break;}}
+    {
+        greedywindow::Frame window(1);
+        TurnSolver::MainContinuationScope context(base.turn_number,true,nullptr);
+        RolloutSimulateCombat(rollout);
+    }
+    CHECK(OpponentHasLost(native));CHECK(OpponentHasLost(rollout));
+    CHECK(native.players[1].life==rollout.players[1].life);
+    CHECK(native.spells_cast_this_turn==2);CHECK(rollout.spells_cast_this_turn==2);
+    CHECK_FALSE(native.m2_tail);CHECK_FALSE(rollout.m2_tail);
+    TurnSolver::SetSearchedPlay(false);
+}

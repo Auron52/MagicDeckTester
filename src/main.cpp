@@ -324,6 +324,7 @@ static void JsonBattlefield(std::ostream& os, const GameState& s, int controller
         os << "{ \"name\": "; JsonStr(os, rows[i].name);
         os << ", \"idx\": " << rows[i].idx;
         os << ", \"num\": " << rows[i].num;
+        if (IsRingBearer(s.battlefield[rows[i].idx])) { os << ", \"ring_bearer\": true, \"legendary\": true"; }
         if (rows[i].tapped) { os << ", \"tapped\": true"; }
         if (rows[i].sick)   { os << ", \"sick\": true"; }
         if (rows[i].face_down)
@@ -1856,6 +1857,7 @@ static void WriteBoardContext(std::ostream& os, const GameState& s, int reveal_c
     std::sort(gy.begin(), gy.end());
 
     os << "  \"me\": { \"life\": " << me.life;
+    if (me.ring_level > 0) { os << ", \"ring_level\": " << static_cast<int>(me.ring_level); }
     // Poison (Bloated Contaminator, Beasts G): emitted only when nonzero, so every other deck's JSON is unchanged.
     if (me.poison_counters > 0) { os << ", \"poison_counters\": " << me.poison_counters; }
     os << ", \"battlefield\": ";
@@ -2183,6 +2185,7 @@ static void WriteBoardContext(std::ostream& os, const GameState& s, int reveal_c
     }
     os << " },\n";
     os << "  \"opponent\": { \"life\": " << s.players[opp].life;
+    if (s.players[opp].ring_level > 0) { os << ", \"ring_level\": " << static_cast<int>(s.players[opp].ring_level); }
     // The opponent's POISON (toxic + proliferate, Beasts G) and the loss threshold (10; a 2HG team 15, CR 704.6b), so
     // the viewer can show how close a poison kill is. Only when nonzero (every other deck's JSON is unchanged).
     if (s.players[opp].poison_counters > 0)
@@ -4973,6 +4976,7 @@ static void WriteBounceDecisionJson(std::ostream& os, const GameState& s, const 
 {
     DecisionJson d(os, decision_index);
     const bool legend_keep = source.rfind("Legend rule: ", 0) == 0;
+    const bool ring_bearer = source.rfind("Ring bearer: ", 0) == 0;
     // A `sacrifice` variant reuses the identical board-land picker as the Karoo bounce, but the land
     // goes to the graveyard (Shard Volley's additional cost) and the viewer says "sacrifice".
     d.Type(legend_keep ? "legend_keep" : (sacrifice ? "sacrifice" : "bounce"))
@@ -4986,6 +4990,7 @@ static void WriteBounceDecisionJson(std::ostream& os, const GameState& s, const 
     // Decline button on this field, so the mandatory consumers -- Shard Volley's land-sac
     // additional cost, Natural Order, Mycoloth devour -- keep showing no decline, as they must.
     d.Bool("allow_decline", allow_decline);
+    if (ring_bearer) { d.Str("role", "ring_bearer"); }
     // MULTI-VICTIM DISCLOSURE. When this sacrifice is one body of a BURST, say so: `pick_total` is
     // how many the activation eats in all and `pick_index` is which one this prompt decides. The
     // viewer uses them to open ONE multi-select ("pick 2") over the candidates instead of a run of
@@ -5087,7 +5092,12 @@ static void WriteBounceDecisionJson(std::ostream& os, const GameState& s, const 
         }
         if (all_land) { noun = "land"; } else if (all_creature) { noun = "creature"; }
     }
-    if (legend_keep)
+    if (ring_bearer)
+    {
+        d.Note("Choose a creature you control as your Ring-bearer. It becomes legendary; the Ring keeps its abilities when you choose a new bearer.");
+        return;
+    }
+    else if (legend_keep)
     {
         // The group's name as the source says it ("Legend rule: choose <name> to keep") -- every legend, not just
         // Chandra (Boars I5b item 4).
@@ -5268,6 +5278,11 @@ static void WriteDigDecisionJson(std::ostream& os, const GameState& s, const std
     {
         d.Note("reply an examined index to target that card in a graveyard. The target is mandatory; "
                "-1 takes the AI's pick. Afterward, choose which same-name cards to exile from each zone.");
+    }
+    else if (source.find("(take ") != std::string::npos)
+    {
+        d.Note("reply an examined index to put that card into your hand. This pick is mandatory; "
+               "-1 takes the AI's pick. The other cards go to the bottom of your library.");
     }
     else if (source.find("(hideaway)") != std::string::npos)
     {
@@ -5585,6 +5600,13 @@ static void WriteEtbColorDecisionJson(std::ostream& os, const GameState& s, cons
         JsonStr(os, (ci >= 0 && ci < 6) ? kNames[ci] : "?");
         os << " }";
     });
+    const auto* color_source = CardDatabase::Instance().Lookup(source);
+    if (color_source && color_source->params.ritual_float_any_combination)
+    {
+        d.Str("context", "mana");
+        d.Note("choose one mana color (0=W 1=U 2=B 3=R 4=G). Each unit is chosen independently before drawing.");
+    }
+    else
     if (source.find("Klothys, God of Destiny") != std::string::npos)
     { d.Note("reply 3 for red or 4 for green mana from the exiled land. The mana is available this turn. Default = red."); }
     else
@@ -6094,12 +6116,25 @@ static void WriteUpkeepPriorityDecisionJson(std::ostream& os, const GameState& s
         {
             case Kind::AttackTrigger:
                 kind = "attack_trigger"; card = choice.attack_trigger.source.m_name.str();
+                if (choice.attack_trigger.trigger_kind == StackEntry::TriggerKind::RingAttackLoot)
+                { label = "Put on top: Ring attack loot — " + card; break; }
                 label = "Put on top: " + card + " #" + std::to_string(choice.attack_trigger.source.m_number)
                     + (choice.attack_trigger.trigger_kind == StackEntry::TriggerKind::DeclaredAnnihilator
                         ? " — defending head sacrifices " : " — defending head exiles top ")
                     + std::to_string(choice.attack_trigger.chosen_x.value_or(0))
                     + " (head " + std::to_string(choice.attack_trigger.player_target) + ")";
                 break;
+            case Kind::SpellResolve:
+                kind = "spell_resolve"; label = "Resolve spell with disposition " + std::to_string(choice.search_pin); break;
+            case Kind::RingResolve:
+            {
+                kind = "ring_resolve";
+                const int index = BattlefieldIndexOfNumber(state,choice.card_number);
+                card = index < 0 ? "" : state.battlefield[index].card.m_name.str();
+                label = choice.card_number == 0 ? "Resolve Ring ability"
+                    : "Resolve temptation; choose " + card + " #" + std::to_string(choice.card_number) + " as Ring-bearer";
+                break;
+            }
             case Kind::Pass:
                 kind = "pass";
                 label = state.stack.empty()
@@ -12006,6 +12041,10 @@ static int RunScenario(const std::filesystem::path& scenario_path)
     // energy-gated colour mode would otherwise be unreachable from a fixture -- and unreachable
     // code is untested code.
     state.players[0].energy_counters = j.value("energy_counters", 0);
+    state.players[0].ring_level = static_cast<std::uint8_t>(std::clamp(j.value("ring_level", 0), 0, 4));
+    state.players[1].ring_level = static_cast<std::uint8_t>(std::clamp(j.value("opponent_ring_level", 0), 0, 4));
+    state.players[0].pending_next_turn_draws = j.value("pending_next_turn_draws", 0);
+    state.players[1].pending_next_turn_draws = j.value("opponent_pending_next_turn_draws", 0);
     // Stage the turn's LAND DROP as already made ("lands_played_this_turn": 1, with "resume_at"). A
     // mid-turn frame whose drop is spent is exactly the board on which a main with nothing to cast
     // enumerates ZERO plans (the drop-open path always offers its no-land pass), so the host-appended
@@ -12187,6 +12226,9 @@ static int RunScenario(const std::filesystem::path& scenario_path)
             p.owner_index       = e.value("owner", p.controller_index);
             p.age_counters      = e.value("age_counters", 0);   // cumulative upkeep (Illusions of Grandeur)
             p.tapped            = e.value("tapped", false);
+            p.ring_bearer = e.value("ring_bearer", false);
+            p.ring_bearer_controller = p.ring_bearer ? p.controller_index : -1;
+            p.ring_blocker_sacrifice_pending = e.value("ring_blocker_sacrifice_pending", false);
             p.entered_this_turn = e.value("sick", false);   // false => can attack (not summoning sick)
             // Optional counters so a scenario can stage a CHARGED storage land (Mercadian Bazaar /
             // Dwarven Hold: storage_counters) or a primed Aether Vial (charge_counters).

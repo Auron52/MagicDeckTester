@@ -327,6 +327,7 @@ FetchContent_MakeAvailable(doctest)
 unset(CMAKE_POLICY_VERSION_MINIMUM)
 enable_testing()
 add_executable(mtg-test
+    test/unit/test_cantrips.cpp
     test/unit/test_mana_payment.cpp
     test/unit/test_deeproot_pilgrimage.cpp
     test/unit/test_hand_demand_pay.cpp
@@ -750,6 +751,11 @@ add_executable(mtg-test
     test/unit/test_greenstompy_mosswort.cpp
 )
 target_link_libraries(mtg-test PRIVATE mtg-core doctest::doctest)
+# Focused rules and searched-choice gate for the Cantrips integration.
+add_executable(mtg-cantrips-test EXCLUDE_FROM_ALL
+    test/unit/cantrips_main.cpp test/unit/test_cantrips.cpp)
+target_link_libraries(mtg-cantrips-test PRIVATE mtg-core doctest::doctest)
+
 # The test target has a large PCH and each concurrent GCC frontend consumed
 # over 1 GiB in measured parallel builds on a 23 GiB host (2026-11-30).
 # Retain the build's -j<nproc> setting; bound only these memory-heavy compiles.

@@ -4887,7 +4887,7 @@ bool DecisionProvider::OfferDuplicateLegendCast(const GameState& s, int controll
     {
         for (const Permanent& p : s.battlefield)
         {
-            if (p.controller_index == controller && p.card.HasSupertype(Supertype::Legendary)
+            if (p.controller_index == controller && PermanentIsLegendary(p)
                 && p.card.m_name == def.card.m_name) { return false; }
         }
     }
@@ -8745,7 +8745,7 @@ std::vector<int> LandfallProvider::CleanupDiscardCandidates(
             ++board_lands;
             for (int k = 0; k < 2; ++k) { if (source_of(d, k)) { ++board_src[k]; } }
         }
-        if (perm.card.HasSupertype(Supertype::Legendary)) { board_legends.push_back(perm.card.m_name.str()); }
+        if (PermanentIsLegendary(perm)) { board_legends.push_back(perm.card.m_name.str()); }
     }
 
     // ---- roles -----------------------------------------------------------------------------------
@@ -18890,7 +18890,7 @@ std::vector<int> SoldiersProvider::CleanupDiscardCandidates(
         const CardDefinition* d = CardDatabase::Instance().LookupCached(perm.card);
         if (perm.card.IsLand()) { ++board_lands; credit_colours(d); }
         if (d != nullptr && d->params.upkeep_adds_charge) { ++board_vials; }
-        if (perm.card.HasSupertype(Supertype::Legendary)) { board_legends.push_back(perm.card.m_name.str()); }
+        if (PermanentIsLegendary(perm)) { board_legends.push_back(perm.card.m_name.str()); }
     }
     bool hand_land = false;
     for (int i = 0; i < n; ++i)
@@ -28737,7 +28737,7 @@ static std::vector<int> VampBucketShedOrder(const GameState& s, bool activation_
             if (VampLandMakes(d, Color::Red))   { board_r = true; }
         }
         if (perm.card.IsCreature()) { ++board_creatures; if (!perm.tapped) { ++untapped_creatures; } }
-        if (perm.card.HasSupertype(Supertype::Legendary)) { board_legends.push_back(perm.card.m_name.str()); }
+        if (PermanentIsLegendary(perm)) { board_legends.push_back(perm.card.m_name.str()); }
         if (d == nullptr) { continue; }
         if (d->params.upkeep_adds_charge) { ++board_vials; vial_charge = std::max(vial_charge, perm.charge_counters); }
         if (!d->params.grants_madness_creature_subtype.empty()) { granter_live = true; }
@@ -33878,6 +33878,7 @@ namespace
     const MartyrLifegainProvider g_martyr_lifegain;
     const StompyProvider         g_stompy;
     const TripleTriadProvider    g_triple_triad;
+    const CantripsProvider        g_cantrips;
     const JumboCactuarProvider   g_jumbo_cactuar;
     const MinotaurProvider       g_minotaur;
     const DragonsProvider        g_dragons;
@@ -40026,6 +40027,7 @@ const DecisionProvider& DetectDecisionProvider(const Decklist& deck)
     // Illusions of Grandeur's leave-life-loss. None of the three params is carried by any other card.
     bool donate_lock = false, donate_spell = false, donate_ltb_loss = false;
     bool buyback = false;
+    bool cantrips = false;
     // ENCHANTED EVENING (onboarding 2026-11-25): OR of params no other card carries -- Sterling Grove's
     // enchantment shroud grant, Enchantress's Presence's cast-TYPE draw (draw_on_cast_types; Sram's
     // subtype form is a different param), and the lock cluster's params as they land (Enchanted Evening's
@@ -40093,6 +40095,10 @@ const DecisionProvider& DetectDecisionProvider(const Decklist& deck)
         // exchanged during deck screening without reverting to another deck's provider.
         if (p.pyromancer_ascension || p.scepter_imprint_instant)
         { creatureless_burn = true; }
+        // Independent payoff cards; generic cantrips and rituals are not signatures.
+        if (p.cast_trigger_instant_sorcery_damage_each_opponent > 0
+            || (p.cast_trigger_instant_sorcery_tokens > 0 && !p.cast_token_keywords.empty()))
+        { cantrips = true; }
         if (p.upkeep_triad_exile_free_play) { triple_triad = true; }
         if (p.frenetic_coin_ability || p.coin_win_treasure || p.coin_flip_double
             || p.attack_coin_flips_max > 0)
@@ -40824,6 +40830,7 @@ const DecisionProvider& DetectDecisionProvider(const Decklist& deck)
     if (buyback) { return g_buyback; }
     // Donate: FIRST -- its signature is carried by no other deck (see the flag); it must beat `anti` (the
     // fetchlands) and Black Drain's (Thoughtseize / Toxic Deluge).
+    if (cantrips) { return g_cantrips; }
     if (donate_lock || (donate_spell && donate_ltb_loss)) { return g_donate; }
     if (keep_mana)     { return g_keep_mana; }
     if (coin_flip)     { return g_coin_flip; }
@@ -46427,7 +46434,7 @@ std::vector<int> PiratesProvider::CleanupDiscardCandidates(
         if (p.card.HasType(CardType::Artifact)) { board_artifact = true; }
         if (d && d->params.upkeep_adds_charge)
         { ++board_vials; vial_counters = std::max(vial_counters, p.charge_counters); }
-        if (p.card.HasSupertype(Supertype::Legendary)) { board_legends.push_back(p.card.m_name.str()); }
+        if (PermanentIsLegendary(p)) { board_legends.push_back(p.card.m_name.str()); }
     }
 
     // ---- partition the hand ---------------------------------------------------------------------
@@ -47765,7 +47772,7 @@ std::vector<int> BrunaProvider::CleanupDiscardCandidates(
     {
         if (p.controller_index != me) { continue; }
         const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
-        if (p.card.HasSupertype(Supertype::Legendary)) { seen_legends.push_back(p.card.m_name.str()); }
+        if (PermanentIsLegendary(p)) { seen_legends.push_back(p.card.m_name.str()); }
         if (d == nullptr) { continue; }
         const CardParams& pp = d->params;
         if (p.card.IsLand()) { ++board_lands; board_mana += any_mana(d); board_cols |= prod_bits(d); }
@@ -88073,7 +88080,7 @@ std::vector<int> KeepManaProvider::CleanupDiscardCandidates(
         if (d->params.static_extra_land_drops > 0) { explorations += d->params.static_extra_land_drops; }
         if (is_keeper(*d)) { keeper_in_play = true; }
         if (is_untap(*d)) { ++untaps_in_play; }
-        if (d->card.HasSupertype(Supertype::Legendary)) { legends.push_back(p.card.m_name.str()); }
+        if (PermanentIsLegendary(p)) { legends.push_back(p.card.m_name.str()); }
     }
 
     // ---- 2. classify the hand -----------------------------------------------------------------------------------

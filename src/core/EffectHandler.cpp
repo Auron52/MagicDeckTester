@@ -1,4 +1,5 @@
 #include "EffectHandler.h"
+#include "ai/ManaPayment.h"
 #include "TriadPermissions.h"
 #include "SpellEffects.h"
 #include "RolloutTouch.h"
@@ -85,7 +86,10 @@ void NoteWholeLibraryReadSite(const void* ret)
 void EffectHandler::EnterBattlefield(GameState& state, const StackEntry& entry,
                                       const CardDefinition& def)
 {
+    RingScryPinScope ring_scry(def.params.etb_ring_tempts > 0 ? entry.scry_pin : -1);
     rollout_touch::Record(entry.source.m_name.str());   // execution-trace: permanent's code runs on the battlefield
+    if (def.params.etb_ring_tempts > 0 || def.params.cast_trigger_instant_sorcery_damage_each_opponent > 0
+        || !def.params.cast_token_keywords.empty()) { state.stack_rules_observable = true; }
     if (def.params.upkeep_triad_exile_free_play) { state.triad_rules_observable = true; }
     Permanent perm;
     perm.card              = def.card;
@@ -1408,6 +1412,12 @@ void EffectHandler::ResolveDrawSpell(GameState& state, const StackEntry& entry,
     // resolutions under --search-defaults only. Rollout twin: apply_one's DrawSpell branch.
     std::optional<HumanDrawSpellScope> human_draw_snap;
     if (g_human_draw_spell_snapshots) { human_draw_snap.emplace(state, entry, def); }
+    if (IsManaRitual(def))
+    {
+        std::optional<LineUnpaidCostScope> reservation;
+        if (entry.ritual_line_rest) { reservation.emplace(*entry.ritual_line_rest); }
+        ApplyRitualFloat(state, def, entry.chosen_x.value_or(0));
+    }
     int n = SpellDrawCount(state, def.params);
     if (def.params.wheel_discard_hands_then_draw)
     { PerformWheelDiscardHands(state, entry.controller_index); }
@@ -1443,9 +1453,28 @@ void EffectHandler::ResolveDrawSpell(GameState& state, const StackEntry& entry,
     }
 
     // Scry-then-draw (Preordain): bottom the unwanted, reorder the rest, before drawing.
-    if (def.params.cast_scry > 0) { ScryTop(state, def.params.cast_scry, def.card.m_name); }
+    if (def.params.cast_scry > 0)
+    {
+        std::optional<ScriptedTopChoice> scry_pin;
+        if (entry.scry_pin >= 0) { scry_pin.emplace(entry.scry_pin); }
+        ScryTop(state, def.params.cast_scry, def.card.m_name);
+    }
     // Reorder-or-shuffle-then-draw (Ponder): keep all on top in best order, or shuffle away.
-    if (def.params.cast_reorder > 0) { ReorderTopOrShuffle(state, def.params.cast_reorder, def.card.m_name, entry.ponder_keep.value_or(-1), def.params.draw); }
+    if (def.params.cast_reorder > 0)
+    {
+        int who = entry.controller_index;
+        if (def.params.cast_reorder_target_player)
+        {
+            who = entry.player_target != 0 ? 1 - entry.controller_index : entry.controller_index;
+            for (const Target& target : entry.targets)
+            { if (target.type == Target::Type::Player) { who = target.player_index; break; } }
+            if (!entry.player_target_announced)
+            { who = HumanLookTargetPlayer(state, def, entry.controller_index, who); }
+        }
+        ReorderTopOrShuffle(state, def.params.cast_reorder, def.card.m_name,
+                            entry.ponder_keep.value_or(-1), def.params.draw, who);
+    }
+    controller.pending_next_turn_draws += def.params.draw_next_turn_upkeep;
 
     if (def.params.stages_cards)
     {
@@ -1801,7 +1830,7 @@ bool EffectHandler::PushFreeCast(GameState& state, const Card& card, int control
     state.stack.push_back(std::move(e));
     if (SelfHasLostUnderModel(state)) { return true; }
     int ascension_copies = 0;
-    FireOnCastTriggers(state, *def, /*mana_spent=*/0, &ascension_copies);   // "without paying its mana cost"
+    FireOnCastTriggers(state, *def, /*mana_spent=*/0, &ascension_copies, true);   // "without paying its mana cost"
     FireProwess(state, *def);
     FlushNoncombatTriggersAtPriorityBoundary(state);
     if (SelfHasLostUnderModel(state)) { return true; }
@@ -1912,6 +1941,34 @@ bool EffectHandler::ResolveTriggered(GameState& state, const StackEntry& entry,
 {
     switch (entry.trigger_kind)
     {
+        case StackEntry::TriggerKind::InstantSorceryDamageEachOpponent:
+        {
+            const int index = BattlefieldIndexOfNumber(state,entry.source.m_number);
+            const bool creature = index < 0 ? entry.chosen_x != 0
+                : state.battlefield[index].card.IsCreature() || state.battlefield[index].is_animated;
+            DealEachOpponentAbilityDamage(state, entry.controller_index, def,
+                def.params.cast_trigger_instant_sorcery_damage_each_opponent, creature ? 1 : 0); return true;
+        }
+        case StackEntry::TriggerKind::RingTemptation:
+            ResolveRingTemptation(state,{entry.controller_index,entry.source,InternedName(entry.tutor_target),entry.scry_pin}); return true;
+        case StackEntry::TriggerKind::RingAttackLoot:
+            ResolveRingAttackLoot(state,entry.controller_index,std::atoi(entry.tutor_target.c_str())); return true;
+        case StackEntry::TriggerKind::RingScry:
+        {
+            const ScriptedTopChoice pin(entry.scry_pin);
+            ScryTopForPlayer(state,entry.chosen_x.value_or(3),entry.source.m_name.str(),entry.controller_index); return true;
+        }
+        case StackEntry::TriggerKind::NextTurnUpkeepDraw:
+            ResolveNextTurnUpkeepDraw(state, entry.controller_index); return true;
+        case StackEntry::TriggerKind::InstantSorceryTokens:
+        {
+            auto keywords = def.params.cast_token_keywords;
+            if (def.params.created_token_haste) { keywords.push_back("Haste"); }
+            CreateTokens(state, entry.controller_index, def.params.cast_trigger_instant_sorcery_tokens,
+                def.params.cast_token_power, def.params.cast_token_toughness, def.params.cast_token_subtypes,
+                def.params.created_token_color, keywords, def.params.cast_token_name);
+            return true;
+        }
         case StackEntry::TriggerKind::UpkeepTriad:
             ResolveTriadUpkeepTrigger(state, entry);    return true;
         case StackEntry::TriggerKind::GraveyardShuffle:

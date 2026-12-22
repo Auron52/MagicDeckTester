@@ -78,6 +78,7 @@ public:
         std::string              card_name;
         bool                     tapped   = false;
         bool                     is_land  = false;
+        bool                     ring_bearer = false;
         // Host m_number for an attached Equipment/Aura (0 = unattached) so the viewer can
         // render attachments (2026-08-14 -- equipment was previously drawn free-floating).
         // Snapshot-only: not folded into the play digest.
@@ -160,7 +161,7 @@ public:
                      // folded into the digest (like every board snapshot) and emitted only when
                      // non-zero, so every other deck's log is byte-identical. USER-question Q5's
                      // default (2026-10-15): the top-play source + this snapshot, no per-change REVEAL.
-                     int library_top = 0);
+                     int library_top = 0, int ring_level = 0, int opponent_ring_level = 0);
 
     // Returns true if a phase was started but not yet committed.
     bool InPhase() const { return m_in_phase; }
@@ -258,6 +259,8 @@ private:
         std::vector<Action> actions;
         int                 player_life = 0;
         int                 opp_life    = 0;
+        int                 ring_level = 0;
+        int                 opponent_ring_level = 0;
         std::vector<PermSnapshot> battlefield;
         std::vector<PermSnapshot> opp_battlefield;
         std::vector<int>          hand;

@@ -78,6 +78,7 @@ bool GoldFishRunner::DeckUsesSecondMain(const Decklist& deck)
         const CardDefinition* def = CardDatabase::Instance().LookupCached(c);
         if (!def) { continue; }
         if (def->params.spectacle_cost.has_value()) { return true; }
+        if (def->params.etb_ring_tempts > 0) { return true; }
         // INDRIK STOMPHOWLER (Green Stompy, 2026-12-20): its MANDATORY "destroy target artifact or enchantment" hits
         // one of OUR permanents against the goldfish. A lone Lightning Greaves hasting this turn's fresh fatty makes a
         // pre-combat Indrik cost that attack (the Greaves is its only target), and holding Indrik costs a turn of the
@@ -723,7 +724,7 @@ bool GoldFishRunner::DeckTouchesOpponentZones(const Decklist& deck, bool library
             if (library_exile_attack && def->params.attack_exile_defender_top > 0) { return true; }
             // Dimir Machinations may target the opponent: its look reads and exiles the opponent library's top
             // cards card by card (Blood Sun step 5).
-            if (def->params.look_top_target_player_exile_reorder > 0) { return true; }
+            if (def->params.look_top_target_player_exile_reorder > 0 || def->params.cast_reorder_target_player) { return true; }
             if (def->params.spell_mill_opponent > 0
                 || def->params.spell_exile_opponent_until_mv > 0
                 || def->params.landfall_mill_opponent > 0
@@ -1686,7 +1687,7 @@ void GoldFishRunner::StampDeckTraits(GameState& state, const Decklist& deck)
     // The graveyard-shuffle trigger and annihilator: BOTH ZONES -- each stamp only skips a scan that
     // would find nothing (the deck_has_attack_threshold reasoning), so over-arming is merely slower.
     {
-        bool gy = false, ann = false, triad = false;
+        bool gy = false, ann = false, triad = false, stack = false;
         for (const std::vector<Card>* zone : { &deck.mainboard, &deck.sideboard })
         {
             for (const Card& c : *zone)
@@ -1696,9 +1697,13 @@ void GoldFishRunner::StampDeckTraits(GameState& state, const Decklist& deck)
                 gy  = gy  || d->params.put_into_graveyard_shuffles_graveyard;
                 ann = ann || d->params.annihilator > 0;
                 triad = triad || d->params.upkeep_triad_exile_free_play;
+                stack = stack || d->params.draw_next_turn_upkeep > 0 || d->params.etb_ring_tempts > 0
+                    || d->params.cast_trigger_instant_sorcery_damage_each_opponent > 0
+                    || !d->params.cast_token_keywords.empty();
             }
         }
         state.triad_rules_observable = triad;
+        state.stack_rules_observable = stack;
         state.deck_has_gy_shuffle  = gy;
         state.deck_has_annihilator = ann;
     }
@@ -2687,6 +2692,12 @@ void GoldFishRunner::StampDeckTraits(GameState& state, const Decklist& deck)
 
 void GoldFishRunner::StampReachableOpponentRules(GameState& state, const Decklist& own_deck)
 {
+    for (const Permanent& permanent : state.battlefield)
+    {
+        const auto* d = CardDatabase::Instance().LookupCached(permanent.card);
+        if (d && (d->params.draw_next_turn_upkeep > 0 || d->params.etb_ring_tempts > 0 || d->params.cast_trigger_instant_sorcery_damage_each_opponent > 0
+            || !d->params.cast_token_keywords.empty())) { state.stack_rules_observable = true; }
+    }
     if (!state.triad_rules_observable)
     {
         // A scenario may stage the enabler directly instead of listing it in

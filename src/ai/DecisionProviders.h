@@ -465,6 +465,17 @@ public:
     virtual CertStance Certificate() const = 0;
 };
 
+// Cantrip chains with instant/sorcery cast payoffs. Neutral until deck-specific
+// policies have measured evidence; shared Burn or tribal restrictions do not apply.
+class CantripsProvider : public DeckProvider
+{
+public:
+    const char* Name() const override { return "Cantrips"; }
+    CertStance Certificate() const override
+    { return {CertState::NotAssessed,
+        "Cast damage, token production, mana bursts and Ring combat require a reachable-state bound."}; }
+};
+
 // Triple's policies start from the neutral deck surface, without Stompy's
 // creature tutor, cast-tier or cleanup assumptions.
 class TripleTriadProvider : public DeckProvider

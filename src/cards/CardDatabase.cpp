@@ -2227,6 +2227,9 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     p.cast_token_toughness         = params.value("cast_token_toughness", 0);
     for (const std::string& s : params.value("cast_token_subtypes", json::array()))
         p.cast_token_subtypes.push_back(s);
+    for (const std::string& s : params.value("cast_token_keywords", json::array()))
+        p.cast_token_keywords.push_back(s);
+    p.cast_token_name = params.value("cast_token_name", std::string{});
     p.cast_trigger_instant_sorcery_tokens =
         params.value("cast_trigger_instant_sorcery_tokens", 0);
 
@@ -2535,6 +2538,11 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     p.gy_exile_grow_lifegain         = params.value("gy_exile_grow_lifegain", 0);
     p.cast_scry                 = params.value("cast_scry", 0);
     p.cast_reorder              = params.value("cast_reorder", 0);
+    p.etb_ring_tempts = params.value("etb_ring_tempts", 0);
+    p.ring_tempt_other_bearer_scry = params.value("ring_tempt_other_bearer_scry", 0);
+    p.cast_reorder_target_player = params.value("cast_reorder_target_player", false);
+    p.draw_next_turn_upkeep = params.value("draw_next_turn_upkeep", 0);
+    p.cast_trigger_instant_sorcery_damage_each_opponent = params.value("cast_trigger_instant_sorcery_damage_each_opponent", 0);
     p.put_back_from_hand        = params.value("put_back_from_hand", 0);
     p.x_damage_multiplier       = params.value("x_damage_multiplier", 1);
     p.x_damage_max_targets      = params.value("x_damage_max_targets", 0);
@@ -2558,6 +2566,7 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     p.damage_post_draw_discard_mv = params.value("damage_post_draw_discard_mv", false);
     p.untap_x_mana_sources      = params.value("untap_x_mana_sources", false);
     p.ritual_floating_mana      = params.value("ritual_floating_mana", 0);
+    p.ritual_float_any_combination = params.value("ritual_float_any_combination", false);
     p.ritual_float_color        = params.value("ritual_float_color", std::string());
     p.ritual_float_gy_self_bonus= params.value("ritual_float_gy_self_bonus", false);
     p.splice_onto_arcane        = params.value("splice_onto_arcane", false);

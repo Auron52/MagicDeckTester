@@ -672,7 +672,7 @@ void GameLogger::CommitPhase(int player_life, int opp_life,
                               const std::vector<PermSnapshot>& opp_battlefield,
                               const std::vector<int>& graveyard,
                               const std::vector<int>& staged,
-                              int library_top)
+                              int library_top, int ring_level, int opponent_ring_level)
 {
     if (!m_in_phase) { return; }
     FlushPutBack({});   // a put-back no ResolveStack flushed (log only)
@@ -688,6 +688,8 @@ void GameLogger::CommitPhase(int player_life, int opp_life,
     if (m_digest_only) { m_in_phase = false; return; }
     m_current.player_life     = player_life;
     m_current.opp_life        = opp_life;
+    m_current.ring_level = ring_level;
+    m_current.opponent_ring_level = opponent_ring_level;
     m_current.battlefield     = battlefield;
     m_current.opp_battlefield = opp_battlefield;
     m_current.hand            = hand;
@@ -878,6 +880,8 @@ void GameLogger::WriteToFile(const std::filesystem::path& path) const
         json board;
         board["playerLife"]  = pe.player_life;
         board["opponentLife"] = pe.opp_life;
+        if (pe.ring_level > 0) { board["ringLevel"] = pe.ring_level; }
+        if (pe.opponent_ring_level > 0) { board["opponentRingLevel"] = pe.opponent_ring_level; }
         // Battlefield as [{card, cardName, tapped}] so the viewer can name tokens and rotate
         // tapped permanents. opponentBattlefield is the opponent's side (tokens/spawns).
         auto serialize_bf = [](const std::vector<PermSnapshot>& perms)
@@ -890,6 +894,7 @@ void GameLogger::WriteToFile(const std::filesystem::path& path) const
                 j["cardName"] = p.card_name;
                 j["tapped"]   = p.tapped;
                 j["isLand"]   = p.is_land;
+                if (p.ring_bearer) { j["ringBearer"] = true; }
                 if (p.attached_to != 0) { j["attachedTo"] = p.attached_to; }
                 if (!p.counters.empty())
                 {

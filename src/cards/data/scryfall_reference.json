@@ -3045,6 +3045,15 @@
     "toughness": null,
     "type_line": "Sorcery"
   },
+  "Fiery Inscription": {
+    "cmc": 3.0,
+    "keywords": [],
+    "mana_cost": "{2}{R}",
+    "oracle_text": "When this enchantment enters, the Ring tempts you.\nWhenever you cast an instant or sorcery spell, this enchantment deals 2 damage to each opponent.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Enchantment"
+  },
   "Fiery Islet": {
     "cmc": 0.0,
     "keywords": [],
@@ -4095,6 +4104,15 @@
     "power": null,
     "toughness": null,
     "type_line": "Enchantment — Aura"
+  },
+  "Guttersnipe": {
+    "cmc": 3.0,
+    "keywords": [],
+    "mana_cost": "{2}{R}",
+    "oracle_text": "Whenever you cast an instant or sorcery spell, this creature deals 2 damage to each opponent.",
+    "power": "2",
+    "toughness": "2",
+    "type_line": "Creature — Goblin Shaman"
   },
   "Hallowed Fountain": {
     "cmc": 0.0,
@@ -5789,6 +5807,15 @@
     "toughness": null,
     "type_line": "Enchantment"
   },
+  "Manamorphose": {
+    "cmc": 2.0,
+    "keywords": [],
+    "mana_cost": "{1}{R/G}",
+    "oracle_text": "Add two mana in any combination of colors.\nDraw a card.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Instant"
+  },
   "Manor Gate": {
     "cmc": 0.0,
     "keywords": [],
@@ -6586,6 +6613,17 @@
     "toughness": null,
     "type_line": "Sorcery"
   },
+  "Opt": {
+    "cmc": 1.0,
+    "keywords": [
+      "Scry"
+    ],
+    "mana_cost": "{U}",
+    "oracle_text": "Scry 1. (Look at the top card of your library. You may put that card on the bottom.)\nDraw a card.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Instant"
+  },
   "Oracle's Restoration": {
     "cmc": 1.0,
     "keywords": [],
@@ -6944,6 +6982,15 @@
     "keywords": [],
     "mana_cost": "{U}",
     "oracle_text": "Look at the top three cards of your library, then put them back in any order. You may shuffle.\nDraw a card.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Sorcery"
+  },
+  "Portent": {
+    "cmc": 1.0,
+    "keywords": [],
+    "mana_cost": "{U}",
+    "oracle_text": "Look at the top three cards of target player's library, then put them back in any order. You may have that player shuffle.\nDraw a card at the beginning of the next turn's upkeep.",
     "power": null,
     "toughness": null,
     "type_line": "Sorcery"
@@ -8422,6 +8469,15 @@
     "toughness": "2",
     "type_line": "Creature — Minotaur Shaman"
   },
+  "Sleight of Hand": {
+    "cmc": 1.0,
+    "keywords": [],
+    "mana_cost": "{U}",
+    "oracle_text": "Look at the top two cards of your library. Put one of them into your hand and the other on the bottom of your library.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Sorcery"
+  },
   "Slimefoot, the Stowaway": {
     "cmc": 3.0,
     "keywords": [],
@@ -9148,6 +9204,15 @@
     "power": null,
     "toughness": null,
     "type_line": "Land — Gate"
+  },
+  "Talrand, Sky Summoner": {
+    "cmc": 4.0,
+    "keywords": [],
+    "mana_cost": "{2}{U}{U}",
+    "oracle_text": "Whenever you cast an instant or sorcery spell, create a 2/2 blue Drake creature token with flying.",
+    "power": "2",
+    "toughness": "2",
+    "type_line": "Legendary Creature — Merfolk Wizard"
   },
   "Tamanoa": {
     "cmc": 3.0,

@@ -3396,6 +3396,8 @@ public:
         bool all_bp_events_closed = false;
         unsigned closure_limits = ExecutorTimingNotVerified;
     };
+    static PassiveBreakpointRecords ApplyPlanInSearchWithPassiveRecordsForTest(
+        GameState& state, const Plan& plan, bool pre, int depth);
     static PassiveBreakpointRecords ApplyPlanWithPassiveRecords(
         GameState& state, const Plan& plan, bool is_pre_combat);
     // Build the real dynamic replay script while applying a fixed plan, for executor parity tests.
