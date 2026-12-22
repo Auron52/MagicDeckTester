@@ -900,3 +900,21 @@ for the final three active no-trade games. Pre-prune1000-card-score run88332
 continues32workers with later gi523 progress. Current root timers431/591, backup
 31, baseline replacement2h599 verified. Full current PIDs and next actions are
 in notrade-cantrips-codex-continuation-20261222.md.
+
+### Small-hand capacity and current Bolt payment — executed18:14 UTC
+
+See [executed witness and repair queue](cantrips-bolt-pair-small-hand-review-20261222-codex.md).
+Corrected actual hosted comparison confirms old5bc misses Opt→Bolt lethal with
+one retained slot and also with two slots/onlyoneR. Capacity-onlya524 fixes
+one-slot case1/538PASS; two-slot case still4expectedfailedassertions across both
+controllers. Full menus retain a winning line and exact replay; narrowed arm
+leavesopponent1. Three total mana/threat/drop quotas already satisfied: this is
+independent of the unanswered two-mana Ring-floor exception.
+
+Source61468e548 in isolated sparse clone adds joint current-payment qualification
+for the actual completed retained Bolt package, including fixed companions.
+New positive actual paid Brainstorm→twoBolts test staged9790b39b6. Component
+build184347/session29565, completion1038/2h1039 due20:14. Pending qualification,
+not integrated/adopted; frozen private5bc/test93 and PRIMARYruntime unchanged.
+Current-board payment is a heuristic assumption, not future-turn optimality or
+a dominance proof. Preserve old negatives and do full finalsource validation.

@@ -1,6 +1,6 @@
 # No-trade and Cantrips — active Codex handoff
 
-Updated 2026-12-22 18:10 UTC. Sole active owner **Codex `/root`**.
+Updated 2026-12-22 18:14 UTC. Sole active owner **Codex `/root`**.
 Goal **01a29b50-a2ee-7de3-a124-459cf5650049 ACTIVE**: pull, finish the
 no-trade bound handoff, then complete Cantrips through analyze-deck convergence.
 Continue authorized work; a status report or running process is not completion.
@@ -207,12 +207,22 @@ oldcase8expectednegativeasserts vs capacityfix4 (onlyRRresidual), plus original
 onecardcase fixedPASS. Actuallylaunched17:57 wrapper180628/session65838; completion999 andseparate
 2htimer1000 were verified; now retired after normalbuild0 but UNEXPECTED_RESULT: 14failures vs8expected, including6 fixture assumptions that unpaid Bolt must be omitted from menu. Those first receipts/logs/binary are preserved as *.first-unpayable-menu-assumption.
 
-Corrected test-only clonehead0820a6dea uses LineBillPayableFor false plus actual
-ApplyUpkeepResponseStep Invalid for an unpaid second Bolt. Candidateprovider/source
-unchanged. Retrywrapper183067/session23546 launched18:08, sameofficialbuild and
-smalllane1/cap3/jobs1; completion **1022** and separate2h **1023** VERIFIEDlive
-due20:09:03.954. NewSTAGED pins updated; no privateinputs changed. Await actual
-old8fail/capacityfix4fail/originalonecardPASS comparison before anypolicyclaim.
+Corrected test-only0820a6dea comparison completedwrapper0 at18:12:
+oldpackage1/1250 assertions/8expectedfails; capacityfix1/1300/4expectedfails
+ONLYtwo-slot/oneR; originalonecardfixed1/538PASS. Receipt
+verification-pair-package.json.1022settled/1023retired. Actual unpaidsecondBolt
+applicationInvalid; current-red hypothesisCONFIRMED, independent of Ringfloor.
+
+Joint-current-payment providerfix61468e548 now staged source3efae329/test73d4f332/
+head9790b39b6. Adds package billincludingfixedcompanions; positivepaid
+Brainstorm→twoBolts lethal fixture plus corrected directpairfixture explicitly2R.
+Sourceonlyprovider; originalRingunchanged. CURRENTpayment is a heuristic, no
+futureturn/Manamorphose funding optimality claim. Newcomponentwrapper184347/
+session29565 launched18:14, sharedsmalllane1/cap3/jobs1, officialbothisolatedtargets.
+Completion1038/2h1039 VERIFIEDlive due20:14:26.794. OUTR/small-hand-pair-payment.*,
+verification-pair-payment.json. Requiresoldnegative8/newwitnesses+payablepositivePASS,
+fullfocusedOFFPASS/defaultONLYRing4fails/human+unprunedPASS. No verdict yet;
+private5bc/test93 stillFROZEN throughPGO/fullunits.
 
 ## Exact next actions
 

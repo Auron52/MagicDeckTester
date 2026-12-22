@@ -45,6 +45,41 @@ with shared-payer refusal and actual Invalid application of an offered second Bo
 Retrywrapper183067/session23546, completion1022/2h1023 due20:09; private frozen
 source/test unchanged.
 
+## Corrected execution and next repair18:14 UTC
+
+The corrected comparison completed normally (wrapper0). Original5bc runtime:
+package case1/1250 assertions, exactly8 expected failures (capacity1 and2, both
+controllers). Capacity-only provider: same case1/1300, exactly4 failures confined
+to capacity2/one-red state; original one-card fixture **1/538 allPASS**. Thus
+capacity-onlya5245295c repairs the first witness but leaves a separate confirmed
+current-payment quality loss. Actual offered second Bolt fails shared payment
+and ApplyUpkeepResponseStep returns Invalid; Opt→Bolt still wins and replays.
+Receipt OUTR/verification-pair-package.json, originalbinaryeffefef7...,
+capacitybinary80b165b8... . Completion1022 settled;2h1023 retired.
+
+Provider-only candidate61468e548 additionally checks the combined effective cost
+of the completed retained Bolt package through LineBillPayableFor, caching by
+package size. Fixed companions count toward the bill: two funded casts must not
+promise four. Capacity and higher-ranked fuel allocation remain as in a524.
+This deliberately values CURRENT jointly payable casts; future untaps, a held
+land drop or Manamorphose funding are not a proof that this ranking is globally
+optimal. Those remain quality-validation scope, not dominance claims.
+
+Test9790b39b6 adds an actual paid Brainstorm→Bolt→Bolt lethal with four board
+lands leaving U+RR after Brainstorm, both controllers, postcombat and exact full
+script replay. The old direct pair-ranking fixture now explicitly has two red
+sources plus a shared-payer precondition; the preserved one-red full-menu
+counterexample covers its former ambiguity. Original Ring test body unchanged.
+
+Next component build source3efae329/test73d4f332/head9790b39b6 is RUNNING:
+wrapper184347/session29565; official ./build.sh release with both isolated
+targets, smalllane1/cap3/jobs1. OUTR/small-hand-pair-payment.* and
+verification-pair-payment.json. Completion1038 and recurring2h1039 VERIFIED
+live due20:14:26.794. Verifier requires oldpackage8fail, positivepairPASS,
+fixedbothwitnesses+positivePASS, fullfocusedbaselinePASS/defaultONLYoriginalRing,
+and human/unpruned surfacesPASS. No private frozen input changed; no full-engine,
+PGO, profile, aggregate or adoption verdict from this component experiment.
+
 # Stage5e read-only Bolt-pair capacity review
 
 Reviewed 2026-12-22 against convergence `src` **5bc27e0e274e851e462b6bb41055abadc60d021b**, `test` **93adb83c3652737c3d6d39f3375f314c550fd9ed**. No engine execution, build, frozen-input edit, or observed test failure is claimed. ROOT owns implementation and all running validation.
