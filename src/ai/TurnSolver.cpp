@@ -33826,6 +33826,14 @@ static thread_local int g_live_resolve_depth = 0;
 // list's casts are done. Set: a cast-armed deferral in the live apply's own (top-level) ApplyPlanDirect truncates the
 // rest of the section (bp_truncate), so the deferred re-solve runs next with the leftovers in hand. Counted per arm.
 static thread_local bool g_live_d0_inline = false;
+// ONE-APPLIER (step 4, D0_BP): set around the deferred loop's continuation in the live d0 inline apply when the occurrence
+// was NOT inline-armed (a plain cantrip site 3, a trick site 5, the deferred equip draw site 6). The d0 executor does not
+// resolve those in its first pass at all: its section route sets cast_draw_engine and the SECOND PASS takes the drawn
+// card (its land block plays a drawn land, then the d0 runner's Solve). The applier used to re-solve them inline with the
+// d0 Solve, which plays no land (kittyv3 d0 gi 4 T5: Puresteel's equip draw found Plains, Sram never cast; worldfire
+// d0 gi 10 T2: Ponder found Mercadian Bazaar, never played). So the continuation is EMPTY and counted with the inline
+// occurrences, which ask for the same second pass.
+static thread_local bool g_live_d0_pass2_handoff = false;
 // ONE-APPLIER (report 7, TurnSolver::LiveD0DigScope; deleted with MTG_ONE_APPLIER in step 4): the d0 runner's DIG shape in the
 // live apply. The d0 executor's reactive dig (UseSurplusLandAbilities) digs WITHOUT re-solving between draws (only its
 // reanimation rebuy deploys, under DigResolveEvenOnLand) and leaves the drawn cards to the second pass, which it asks for.
@@ -85528,6 +85536,9 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
     // by the hand emptying -- each continuation cast consumes a card -- the same argument the
     // executor's kMaxDrawBreakpointDepth makes explicit on its side.
     bool bp_truncate = false;
+    // The pending deferred occurrence was armed by live_d0_inline_arm (the live d0 inline apply only; see
+    // g_live_d0_pass2_handoff). Set at the arming, consumed by the deferred loop.
+    bool live_d0_armed_inline = false;
     // THE d0 RUNNER'S INLINE BREAKPOINT in the live apply (g_live_d0_inline, see there): called right after a CAST-armed
     // deferral the d0 executor resolves inline, right after the cast: the put-in-hand site 10 (put_in_hand_armed) and the
     // acquisition sites (tutor to hand / top, Soulfire's dig, the creature-tutor replan: is_draw_engine, and acq_deferred
@@ -85537,6 +85548,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
     {
         if (!g_live_d0_inline || g_live_resolve == nullptr || g_apd_depth != g_live_resolve_depth || HumanPlayActive()) { return; }
         bp_truncate = true;
+        live_d0_armed_inline = true;
         ++g_live_d0_inline_fired;
     };
     // DIAGNOSTIC (MTG_EQUIP_ROUTE_TRACE, inside a route playout only): which SECTION of this apply
@@ -86846,6 +86858,15 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
             out              = TurnSolver::Plan{};
             out.land_decided = true;
             resolved         = true;
+        }
+        // ONE-APPLIER (step 4, D0_BP): a deferred occurrence the d0 executor leaves to its second pass (see
+        // g_live_d0_pass2_handoff): EMPTY here, and the caller asks for that pass.
+        if (!resolved && g_live_d0_pass2_handoff && g_live_resolve != nullptr && g_apd_depth == g_live_resolve_depth)
+        {
+            out              = TurnSolver::Plan{};
+            out.land_decided = true;
+            resolved         = true;
+            ++g_live_d0_inline_fired;
         }
         // ONE-APPLIER STEP 3, item 3: the live apply's breakpoint re-solve (TurnSolver::LiveResolveFn), where the
         // executor re-solves. Never inside a route walk (the walk is its own continuation search, as above).
@@ -95266,7 +95287,16 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
         const bool s9d_on = !s_human_play && plan.bp_choice >= 0 && bp_seen == 0 && Site9AfterDeferredOn();
         std::vector<uint64_t> s9d_keys;
         if (s9d_on) { s9d_keys = TurnSolver::SnapshotActivatableAbilities(state); }
-        const bool bp5_from_rank = bp_searched_plan(deferred_site_index(), extra);   // plan-carried, else EMPTY
+        // The d0 executor's second-pass handoff (g_live_d0_pass2_handoff): a deferred occurrence no inline arming made.
+        const bool d0_pass2 = g_live_d0_inline && !live_d0_armed_inline && g_live_resolve != nullptr
+                           && g_apd_depth == g_live_resolve_depth && !s_human_play;
+        live_d0_armed_inline = false;
+        bool bp5_from_rank = false;
+        {
+            const bool saved_p2 = std::exchange(g_live_d0_pass2_handoff, d0_pass2);
+            bp5_from_rank = bp_searched_plan(deferred_site_index(), extra);   // plan-carried, else EMPTY
+            g_live_d0_pass2_handoff = saved_p2;
+        }
         if (bpputcensus::On() && !deferred_put_only_src.empty() && deferred_site_index() == 10)
         {
             bpputcensus::NoteCont(out_breakpoint != nullptr, plan.bp_choice >= 0, !extra.actions.empty(),

@@ -552,8 +552,13 @@ static const bool s_full_depth = !EnvOn("MTG_LEGACY_SEARCH");
 // gi 4) than the d0 branch mirrors. logs/one-applier/step3-report-6.md. Report 8: the extra drop the apply opens
 // (LandDropNewlyOpen) now asks for the second pass, mazesend d0 +99 -> +8; the arm is net -263 turns vs GT but loses 239 games
 // the executor won (cyclone 81, snow 21, worldfire 19, ...) against 34 with it off, so it stays OFF (report 8 lists the
-// per-deck causes). Deleted with MTG_ONE_APPLIER in step 4.
-static bool D0BpOnApplier() { static const bool v = EnvOn("MTG_ONE_APPLIER_D0_BP"); return v; }
+// per-deck causes). Step 4 (DEFAULT ON under the lever since): a deferred occurrence the d0 executor leaves to its second
+// pass (plain cantrip / trick / equip draw) is EMPTY in the live apply and asks for that pass (TurnSolver's
+// g_live_d0_pass2_handoff), so a drawn land is played by the second pass's land block as the executor plays it. d0 screen
+// (78 configs, 78,100 games vs GT): ON net -405 turns, won->lost 110, lost->won 365 (net +255 wins); OFF -248 / 35 / 238
+// (+203). Cyclone and worldfire no longer move; snow (+28, w->l 20: the site-8 truncate shape) remains.
+// logs/one-applier/step4-report.md. Deleted with MTG_ONE_APPLIER in step 4.
+static bool D0BpOnApplier() { static const bool v = EnvOn("MTG_ONE_APPLIER_D0_BP", true); return v; }
 
 // MTG_ONE_APPLIER's FIRST-ENTRY key (the phase the last TakeTurn entry played; one_applier_verdict's "entry2"). File
 // scope so a trial game (RolloutWinTurnFrom) can start from a clean key and hand the outer game's key back: a trial's
@@ -6130,9 +6135,23 @@ try
         // A trial game with the lever OFF: the census's verdict was "scope" (report 7), with no probe; keep it so.
         if (!s_one_applier && (m_in_rollout || !g_real_resolution || m_shared_tt != nullptr))
         { onecensus::NoteOneApplier(state, is_pre_combat_main, "scope"); return false; }
-        const char* const v = one_applier_verdict(src);
+        const char* v = one_applier_verdict(src);
         onecensus::NoteOneApplier(state, is_pre_combat_main, v);
-        if (!s_one_applier || std::strncmp(v, "apply", 5) != 0) { return false; }
+        if (!s_one_applier) { return false; }
+        // STEP 4a (the lever's last executor verdicts, before the twin's deletion): under the lever every phase the
+        // verdict still left on the executor goes to the applier too ("apply-x"): a later searched entry ("entry2"), an
+        // observed-native or MTG_NC_SEARCH plan ("pinned" / "combo" / "bp" / "cont" outside the commit / fresh / tail /
+        // d0 classes), a d0 post-combat tail that opens a breakpoint or reaches a continuation, and a probe that threw.
+        // The verdict's reason stays only to pick the apply's mode (rec playback, the d0 scopes). What stays on the
+        // executor: "scope" (MTG_ONE_APPLIER_HUMAN=0, the unreachable external chooser) and the d0 runner's "bp" while
+        // MTG_ONE_APPLIER_D0_BP is off. logs/one-applier/step4-report.md.
+        if (std::strncmp(v, "apply", 5) != 0)
+        {
+            if (std::strcmp(v, "scope") == 0) { return false; }
+            if (std::strcmp(v, "bp") == 0 && m_lookahead_depth <= 0 && src != nullptr && std::strcmp(src, "d0") == 0)
+            { return false; }
+            v = "apply-x";
+        }
         _post_apply_audit.path = "apply";
         {
             // The executor's MTG_REAL_PAY_SCRIPT install (default off), so a scripted payment is the same on both
@@ -7048,6 +7067,15 @@ try
             }
             split_post_combat_tail();
         }
+    }
+    // STEP 4a: a phase with NO plan (play_this_phase false: the main 2 of a deck that does not search it) is applied by
+    // the applier too, as an EMPTY plan (no land: the executor plays none there), so the end-of-main passes (the trailing
+    // activations, Grove's drip, the same-main go-off, the sweep) are the applier's. Under the lever only.
+    if (s_one_applier && !play_this_phase && !exec_tail)
+    {
+        plan = TurnSolver::Plan{};
+        plan.land_decided = true;
+        if (one_apply("empty")) { return false; }
     }
     if (!pb_keep_captured) { pb_keep_exec = TurnSolver::PutBackKeepNumbers(state, plan); }
 
