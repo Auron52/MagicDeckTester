@@ -38,13 +38,19 @@ strictON=relaxedONdigest6085cd468e33987c/work181657. This is NOT a completed
 study or a new soundness conclusion; final HinataHGseed96810005/gi4 is pending
 in all3arms, and finalDIAG summaries/wall study checks are still pending.
 
-Root queued frozen original-source three-arm exact replay for the changed seed:
+Root completed frozen original-source three-arm exact replay for the changed seed:
 stage `build/runs/notrade-life-study-hinata96810100-replay-20261222-codex`,
 wrapper96757/session46939, smalllane1/cap3, observer401/status402 VERIFIED.
 Copied original a7bb engine f698 plus ONLY original frozen Hinata runtime files,
 cards/defaults; STAGED.json pins all, expected digests/units and argv/env.
 Require run.rc0,wrapper.rc0,BATCHdone3games,all3exact expected outcomes/work;
 then read actual game traces for the first differing action and finalresources.
+Verified0/all3 exact original per-game digests/units. Firstdifferentrecord12/T4MAIN1:
+OFFpasses; bothONPreordain→SpasmX4. AllwinT4; lifeOFF29/ON28,oppOFF-7/ON-5.
+StrictON/relaxedONturnrecordsidentical, so this is not caused by disabling lifeGuard.
+Changedchosenline/continuation; no isolated inferiorpayment or unboundedattribution
+proved. Whole-game life equality is not promised by a local guard. Receipt.json
+and actualtraces preserved; observer401 complete0/status402 retires.
 No PRIMARY runtime changes; no wall timing claim from this one-core replay.
 
 Baseline scoring reached official100/1000 at13:17UTC. Prototype clean build has

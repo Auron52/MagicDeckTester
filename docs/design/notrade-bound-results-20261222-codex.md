@@ -308,3 +308,21 @@ The exact frozen-source replay is queued under
 that line and resources. The last physical seed96810005/gi4 is still running in
 all3arms. This interim check does not replace the strict full report or support
 a final timing/default decision. No-trade remains OFF pending the USER's call.
+
+### Changed Hinata line replay settled (13:21UTC)
+
+Frozen original a7bb/f698 replay of96810100/gi99 reproduced all three original
+per-game digests and pricedwork exactly, normal0,3/3games. Original PLAY setting
+resolves tod5/b30 from value_play (not d5/b20). Trace record12/T4MAIN1 first
+differs: OFF passes; both ON arms cast Preordain (bottom another Preordain, draw
+Reality Spasm), then SpasmX4 untaps the sources. Later both lines cast Soulfire
+Eruption and winT4; OFF finishes29life/opponent-7, bothON28life/opponent-5.
+StrictON and life-relaxedON turn records are identical.
+
+This is a changed chosen line/continuation, not an isolated inferior payment
+repro. Disabling the life guard is not responsible for this particular
+trajectory difference; the guard is local and cannot promise whole-game life
+equality when bounded search selects another plan. No unbounded attribution run
+has been performed and no slower win turn is present. Receipt/traces are in
+`build/runs/notrade-life-study-hinata96810100-replay-20261222-codex`. Immediate
+observer401 completed0; separate2hstatus402 retires. Full study remains active.
