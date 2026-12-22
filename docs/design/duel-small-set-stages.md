@@ -34,18 +34,21 @@ checkout, curated review games per pairing, and play-vs-deck available in the vi
 
 ## Status at 2026-12-22
 
-The 10 pairings: only the 4 with EE have ever been played (EE-Merfolk 11.9K jobs, EE-Stompy 10.3K, EE-Burn 9.0K,
-EE-Cyclone 7.2K across all duel manifests). **Stompy-Merfolk, Stompy-Cyclone, Stompy-Burn, Merfolk-Cyclone, Merfolk-Burn,
-Cyclone-Burn: never run.** So every deck is at most stage 2 and only against EE.
+Of the 10 current small-set pairings, only three have prior duel runs: EE-Merfolk (11.9K jobs), EE-Stompy (10.3K)
+and EE-Cyclone (7.2K) across the earlier manifests. The 9.0K EE-Burn jobs used the retired Burn deck, **not**
+Midrange Burn. **EE-Midrange Burn, Stompy-Merfolk, Stompy-Cyclone, Stompy-Midrange Burn, Merfolk-Cyclone,
+Merfolk-Midrange Burn and Cyclone-Midrange Burn had never run** as of this pre-census status. Thus no current
+small-set deck has reached stage 3 across the set.
 
-| Deck | vs EE | vs the other 3 |
+| Deck | Prior duel evidence at this checkpoint | Unplayed current-set pairings |
 |---|---|---|
-| EE | stage 2 (late): lock, Wave loop, Force pitch, lock-mana, cast order (USER Q), fetch/life pricing done or measuring | not started (EE only as side A so far) |
-| Stompy | stage 2: Terastodon opposing targets in progress (agent #6), Apex fight is a no-op (gap), MDFC life fixed (WP-B) | never played |
-| Merfolk | stage 2: Seas/Tide Shaper targets fixed (WP-B), Vial instant puts and Hexcatcher flash in WP-C2, Cosi's Trickster shuffle unmodelled | never played |
-| Cyclone | stage 2: Deluge castable (WP-C1), instant cycling (WP-C2), Remand hold-up NOT built (large item) | never played |
-| Midrange Burn | **stage 1**: never played a duel; `MidrangeBurnDuel.cpp` is a 4-line stub. 1v1-specific: Chandra, Torch of Defiance (planeswalker: opponents attack it, its +1/-3 vs opposing creatures), Chandra's Incinerator (trample, noncombat-damage trigger at a creature/planeswalker), Grim Lavamancer (ping creatures), Price of Progress (opponent's nonbasics: EE's shocks/fetches), Searing Blaze (creature target), Magma Jet, Skewer spectacle, Fiery Islet. Burn-family fixes (Blaze target dedup 5c05854bf, B2, B3, WP-L life) apply | never played |
-| (Burn, removed from the set 12-22) | stage 2 vs EE | - |
+| EE | Played against Stompy, Merfolk and Cyclone as side A; lock, Wave loop, Force pitch, lock-mana, cast order (USER Q), fetch/life pricing done or measuring. | Midrange Burn; reverse seats against the three previously played opponents. |
+| Stompy | Played against EE; Terastodon opposing targets in progress, Apex fight is a no-op (gap), MDFC life fixed (WP-B). | Merfolk, Cyclone, Midrange Burn. |
+| Merfolk | Played against EE; Seas/Tide Shaper targets fixed (WP-B), Vial instant puts and Hexcatcher flash in WP-C2, Cosi's Trickster shuffle unmodelled. | Stompy, Cyclone, Midrange Burn. |
+| Cyclone | Played against EE; Deluge castable (WP-C1), instant cycling (WP-C2), Remand hold-up NOT built (large item). | Stompy, Merfolk, Midrange Burn. |
+| Midrange Burn | **Stage 1** at this pre-census checkpoint: no duel run yet; `MidrangeBurnDuel.cpp` was a 4-line stub. 1v1-specific: Chandra, Torch of Defiance; Chandra's Incinerator; Grim Lavamancer; Price of Progress; Searing Blaze; Magma Jet; Skewer spectacle; Fiery Islet. Burn-family fixes (Blaze target dedup 5c05854bf, B2, B3, WP-L life) apply. | EE, Stompy, Merfolk, Cyclone. |
+
+The retired Burn deck reached stage 2 against EE; those runs do not count as Midrange Burn coverage.
 
 17 duel branches sit unlanded on top of `feature/control-mode` c40293560 (see the parent checkpoint
 `docs/design/duel-claude-handoff.md`).
@@ -60,7 +63,7 @@ Cyclone-Burn: never run.** So every deck is at most stage 2 and only against EE.
    20 ordered pairs, balanced play/draw, parity, no isolated abort, and no `unsupported:` trace or log lines. A passing
    census is one input to stage 3; the inference audit, agent-play sweep, performance review and user-owned levers
    still need their own evidence.
-3. **Audit the 6 new pairings** the way review set 1 audited EE's four (a fixed-pick trace read per pairing) ->
+3. **Audit the 7 unplayed current-set pairings** the way review set 1 audited EE's three existing pairs (a fixed-pick trace read per pairing) ->
    work packages for 1v1 gaps (stage 1->2 work for those pairings). Start with the concrete interaction checks in
    `docs/design/duel-small-set-cross-audit.md`, then record which were exercised and what each trace proved.
 4. **Heuristics up front** (below): measure, then USER decides each default.

@@ -1,6 +1,6 @@
 # Five-deck duel cross-pairing preflight (2026-12-22)
 
-This is a static preflight for the six small-set pairings that had not been played as of
+This is a static preflight for the seven current small-set pairings that had not been played as of
 `duel-small-set-stages.md`. It names interactions to inspect in both seat orders when the pooled census finishes.
 It does not establish stage 2 or 3: a rule present on a work branch still needs a build, replay and trace audit on
 the integrated binary. Use the census gate in `scripts/verify_duel_small_set_census.py` first, then read at least one
@@ -8,6 +8,7 @@ fixed-seed trace per ordered pairing and every job with an `unsupported:`, abort
 
 | Pairing | Decisions and cross-side effects to inspect in both seats | Current work / known gap |
 |---|---|---|
+| Enchanted Evening–Midrange Burn | Wave can exile Swiftspear, Incinerator or Chandra, and Burn must time instant removal before Wave or Sterling Grove limits targets; O-Ring can answer Chandra; Force of Vigor can remove two Burn permanents if they are enchantments under Evening; Opalescence changes combat and lets creatures attack Chandra; Price of Progress counts EE's nonbasics and Burn's Fiery Islets; both sides must price life while racing. | No current-set duel had exercised this cell. Midrange Burn's first batch and Codex's planeswalker SBA fixes are still validating. WP-L measures EE's life pricing; the user's removal-timing prune and Rift Bolt's off-suspend target choice remain open. |
 | Stompy Surprise–Merfolk | Hexcatcher counters Natural Order, Turntimber Symbiosis and World War Hulk; Vial puts a lord or Hexcatcher at useful priority; Spreading Seas / Tide Shaper changes a Forest's current type and enables islandwalk; Terastodon can remove Vial, Seas or a land; Apex Altisaur fights lords; Cosi's Trickster sees Stompy's tutor shuffle. | `wip/duel-vial` handles Vial and Trickster but still has a Vial/Image ordering failure and a put-choice search gap. `wip/duel-deluge2` handles Altisaur fights but reports unsearched put-path picks. Terastodon's Natural Order / Turntimber / Call / Ghalta put paths remain unsearched. |
 | Stompy Surprise–Unpredictable Cyclone | Remand can stop Natural Order / World War Hulk; Toxic Deluge can sweep mana elves at a life cost; Terastodon can remove Cyclone or mana sources; Apex fights Curator; Cyclone's cast Emrakul takes its extra turn and Ulamog removes permanents. | The hold-Remand line with an end-step draw fallback is still owed by cast-order work. Altisaur and Terastodon put-path choice gaps above apply here. Check that a Deluge forced by the board is reachable through the draw/cycle search. |
 | Stompy Surprise–Midrange Burn | Bolt, Blaze and Lavamancer can kill mana creatures before Natural Order; Altisaur chooses fights while retaining enough toughness against burn; Elderscale Wurm's life floor matters; Stompy can attack Chandra; Price of Progress sees Turntimber as a nonbasic land when played as one. | `wip/duel-midburn` is building its first duel batch. Its audit still lists suspend Rift Bolt's target as unsearched, off-turn Blaze and split Lavamancer kills as missing, and only one action per response window. Codex's planeswalker SBA fixes are unbuilt on `wip/duel-midburn-codex`. |
@@ -25,3 +26,12 @@ fixed-seed trace per ordered pairing and every job with an `unsupported:`, abort
    unexercised interaction from a passing one.
 3. Feed each concrete missing line to its owning workstream, rebuild the integrated tip and repeat the affected
    pairing. Then run the same-agent external-play sweep and curate program games for user review.
+
+Rift Bolt's off-suspend target needs an upkeep choice when the last time counter is removed. The code already has a
+`BoundaryFan` for choices made while crossing into the next upkeep (suspended tutor, land search and
+others). Extend that fan with a target pin that identifies the legal target at cast time, expires after the upkeep,
+and is replayed by both executor and rollout. Preserve all legal target branches; a face-first fallback is only a
+playout policy beyond the searched horizon. Test multiple simultaneous Rift Bolts and targets removed by earlier
+upkeep triggers before recording the cast-time pin. The existing `CastOffSuspend` call to
+`PrepareFixedBurnPin(..., "", ...)` currently takes the first legal target, so a traced face hit is not evidence of a
+searched choice.

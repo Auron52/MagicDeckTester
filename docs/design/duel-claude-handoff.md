@@ -1134,3 +1134,12 @@ as lane PID 1558202; its handoff commit is 92edde49c. The isolated Codex branch 
 also fixes the source-colour call on its older base. Its Codex-only changes are still UNBUILT. After the original
 chain passes, cherry-pick `da0d50c28^..0181e5ef1` onto the rebased Midrange Burn branch; the final source-colour
 commit may already be present and can be skipped if empty. Then rebuild and run focused/full units.
+
+## CODEX small-set pairing correction (2026-12-22 ~11:47 UTC)
+
+The stage plan's earlier "six new pairings" count accidentally counted the retired Burn deck's EE games as
+Midrange Burn coverage. The five current decks have ten pairings; only EE-Stompy, EE-Merfolk and EE-Cyclone had
+prior runs. **Seven** pairings were unplayed before the pending census, including EE-Midrange Burn. The preflight
+in `docs/design/duel-small-set-cross-audit.md` now covers all seven. Read both seat orders in the census; prior
+EE runs had EE on side A. Its Rift Bolt note also points to the existing `BoundaryFan` upkeep-crossing machinery
+as the route for a searched suspend-cast target; the current face-first choice is a known gap, not a validated line.
