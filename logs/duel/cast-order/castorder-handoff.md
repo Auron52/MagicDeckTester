@@ -327,3 +327,57 @@ Done:
 Queued (marker-only): `build/scratch/duel/castorder/vtab/queue_after_terastodon.sh` (PID in vtab/queue.pid, log
 vtab/queue.log) waits for terastodon/r6/AB.DONE|AB.NOGO AND vtab/VT.GO (VT.NOGO = never), then runs the 320-job
 VT0/VT1 A/B under both locks -> vtab/ab/, vtab/ab_result.txt, vtab/VTAB.DONE.
+
+## HANDOFF 2026-12-22 (agent 5, stopping near the 250K trigger on the coordinator's request) -- READ THIS SECTION FIRST
+New USER rulings (recorded verbatim in docs/design/duel-open-questions-2026-12-22.md, "Answered" Q9 and Q10, on
+feature/control-mode e15d45e06). The successor IMPLEMENTS these (I started no work on them):
+
+Q10 (Cyclone), verbatim: "Q10. Remand doesn't make sense to include in the order. We need to cast it whenever we can and
+generally the land drop goes before it. I'm almost tempted to just prune the Curator of Mysteries and Street Wraith casts
+entirely. I'm not sure what C3 means here, but everything else looks sensible.."
+- Remand leaves the ranked list. It is offered whenever it can be cast, after the land drop. It stays a searched option,
+  never a forced pick, and its target stays searched.
+- C1: yes. The duel order is the draft minus Remand.
+- C2: keep the default (hard casts after Cyclone).
+- C4: yes.
+- C3: re-explained to the USER; still open, so keep the current behaviour (draw turns are search-ordered).
+- Curator / Street Wraith hard-cast prune: lever default OFF, measured with DPE plus a paired A/B before it goes back to
+  the USER.
+
+Q9 (Merfolk), verbatim: "Q9. Technically Aether Vial put might be the kind of thing you want to do at instant speed to
+minimize potential for interaction. This would be either Vialing in the creature in combat if it is useful there, vialing
+it in and the end of their turn if it isn't needed this turn or before other casts if other creatures are dependent. So
+for example, if you are vialing in a lord and then playing Phantasmal Image you might need to vial the lord first or
+switch the two. Similarily Vodalian Hexcatcher could be vialed in response to an opponent noncreature spell so you can
+catch them off guard. Cards like Cosi's Trickster could be vialed in response to a library shuffle effect."
+- A separate agent owns the instant-speed Vial work: branch wip/duel-vial, doc docs/design/duel-vial-instant-speed.md.
+- In the Merfolk order, the Vial put is no longer a fixed position 2. M1-M3 are still open.
+(Task 2 drafts: logs/duel/cast-order/task2-drafts.md, Merfolk 15 / Cyclone 19 positions.)
+
+State at hand-off (branch wip/duel-castorder, rebased onto origin/wip/duel-int 16886189e, pushed with --force-with-lease):
+- `5b36e67a6`-era commits: Q1 default ON (draft = duel default, "generic" = control arm) + MTG_NCK_VALUE_TIE as heurarm
+  slot; then findings/handoff commits. **NOT YET BUILT OR UNIT-TESTED** on the rebased tree.
+- RUNNING (lane, my own): build + units, wrapper PID in build/scratch/duel/castorder/q1/lane.pid (1386662), script
+  q1/build_units.sh, outputs q1/build.log, q1/units_new.log, q1/units_all.log, status q1/units.status, DONE marker
+  q1/units.DONE ("done <time>" or "build rc=N"). It was still queued (lane congested) 3 h after launch. Do NOT edit src/
+  in the worktree until q1/build.log shows the build finished. Wait with a run_in_background loop on q1/units.DONE.
+- QUEUED (detached, marker-only): build/scratch/duel/castorder/vtab/queue_after_terastodon.sh, PID in vtab/queue.pid
+  (1387055), log vtab/queue.log. Waits for terastodon/r6/AB.DONE|AB.NOGO AND vtab/VT.GO.
+
+Remaining, in order:
+1. When q1/units.DONE: check units_new.log / units_all.log (expect the new default test to pass; the lock-mana probe is
+   may_fail and may now PASS because duel-int contains the lock-mana work -- if it passes, drop may_fail). Fix any failure.
+2. Run `bash scripts/box_lane.sh --slots 2 --cap-gb 8 -- bash build/scratch/duel/castorder/vtab/validate.sh` (copies the
+   worktree binary to vtab/bin/mtg.vtab, parse-only batch of vtab/manifest_parse.json, writes VT.GO or VT.NOGO). That
+   releases the queued VT0/VT1 A/B once Terastodon is done. If src changes after validate, re-run validate (VT.GO records
+   the HEAD it was built from in vtab/bin/mtg.vtab.head).
+3. Implement Q10 (Cyclone order = draft minus Remand; Remand unranked/offered whenever castable after the land drop;
+   Curator / Street Wraith hard-cast prune lever default OFF) and the Merfolk order minus a fixed Vial position (M1-M3 open;
+   coordinate with wip/duel-vial). Prepare the prune's DPE + paired A/B kit (do not launch big jobs; queue on markers).
+4. When the VT A/B lands: vtab/ab_result.txt -> report numbers; MTG_NCK_VALUE_TIE default is the USER's call (findings.md
+   "Value tie" section has the argument; recommendation ON if no loss).
+5. Push wip/duel-castorder (force-with-lease if rebased again); the parent integrates into wip/duel-int.
+
+Open USER questions (with numbers in findings.md): MTG_NCK_VALUE_TIE default (round-1 replay: T1 passes draft 21 -> 15,
+generic 16 -> 12; game outcome pending the A/B). Information: every duel A/B without "ee_cast" now plays the USER's EE
+order; stompy 35 plays no land on T1 in all arms (few-winners K aggregate, duel-nc.md 6.10).
