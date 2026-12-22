@@ -1,6 +1,6 @@
 # No-trade handoff and Cantrips continuation
 
-Updated 2026-12-22 07:02 UTC. Active owner: Codex `/root`.
+Updated 2026-12-22 07:04 UTC. Active owner: Codex `/root`.
 Objective: pull; complete `notrade-bound-handoff-20261222-claude.md`; then
 analyze Cantrips through full convergence. The original no-trade measurement is complete; repair assessment and Cantrips
 implementation remain active. Continue the work, not just a summary.
@@ -16,7 +16,7 @@ Concrete root goal: `01a29b50-a2ee-7de3-a124-459cf5650049` (ACTIVE).
   use JS Date.now/setTimeout without external clock-tool dependencies; UTC
   verified against shell date. Active-turn only, no host-failure guarantee.
 - Same-type standby `/root/continuity_backup` has verified tools and ACK; its
-  timer18 fired; replacement30-minute timer22 verified live, next~07:01UTC.
+  timer22 fired; replacement30-minute timer23 verified live, next~07:31UTC.
   Monitor only while root is active. Standby goal:
   `01a29b5d-1098-7881-a47b-415593a98d62`.
 - No timer or standby is verified to survive a closed turn or host failure.
@@ -51,7 +51,7 @@ Paired replay28023/waiter121 completed0: bothT5/319,083units, stdout/wins/all7ca
 summaries identical; baseline9.38s elapsed/9.25user vs label8.74s/8.63user. One
 development pair only, not general speedup/admission. Agent final reference scan
 7377/waiter108 completed0,254checkouts safe. Final delivery5bdbffc3a PUSHED,
-narrow goal/timers81+41 closed, backup informed. No private process remains.
+narrow goal/timers81+41 closed, backup informed. No child-owned process remains.
 Imported handoff: cantrips-disposition-labels-20261222.md.
 Root integration preview PASS using temporary index; exported source/test-only
 patches in perf-audit/integration-patches.json produce exact tested source and
@@ -60,6 +60,29 @@ Root old-source unit build6715/PID1313155/waiter658 completed0 at06:59, all481
 steps; it was not executed as Cantrips correctness evidence. Repaired-source
 full rebuild/rerun remains mandatory. PGO1312120/1314765/session68113 still
 active with~22-game Cantrips training tail; source/runtime inputs stay frozen.
+
+## Root-owned full verification overlapping the frozen study wait
+
+Root now owns a NEW full-unit build in the delivered private worktree
+.claude/worktrees/cantrips-disposition-labels-20261222-codex; source remains
+clean04c98c8eaa66ae59b84557e5c693c63862bf7ccb, test tree12816fb8160bc95ef27aca3ba4aa9aad7baa6c71,
+CMakeListse664bdb1babf5864ea84941117c575afc2e22acf. Root goal remains ACTIVE,
+same-type standby monitors root. Child's completed narrow goal is not reopened.
+
+Started07:02: wrapperPID1355026/session82506; exact command in that worktree:
+`ulimit -s 65536; bash scripts/box_lane.sh --slots 2 --cap-gb 4 -- env
+MTG_BUILD_JOBS=2 ./build.sh release -- --target mtg-test mtg-regression-test`.
+Log/pid: OUTC/repaired-full-units-build.{log,pid}. Completion waiter828 and
+separate two-hour timer829 VERIFIED live, due09:03:23UTC; root25min timer611
+still due07:25:52 and rootbackup23~07:31. Available19GiB at launch,2compilejobs
+beside old PGO22-game tail. No PRIMARY source/runtime changes.
+
+Do not edit the private source/tests during build. After success, run freshly
+built full units (default arms) under small lane and inspect every failure;
+preserve source/test/binary/input receipts. Exact integration preview already
+matches this source/test, so this advances required shared-core verification
+without waiting to mutate PRIMARY. If final integration alters any tested code,
+rebuild/rerun the affected checks. Full Cantrips admission still remains below.
 A nonblocking USER question is pending whether to stop and
 restart PGO after repair; absent explicit cancellation leave it running. The
 full unit build remains active, and will require repaired-source rebuild/rerun.

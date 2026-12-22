@@ -2,6 +2,11 @@
 
 > Parent import at07:02UTC: this private task is complete and pushed. PRIMARY source integration remains pending the frozen no-trade study; read the final verdict/handoff below for completed state. Earlier stage notes are historical.
 
+Parent follow-up07:04UTC: root now owns an independent full-unit-target build in
+this unchanged private worktree (PID1355026/session82506/waiter828, timer829).
+Source remains04c98c8e…; the former child's narrow goal/timers stay complete.
+Exact ownership/command/next action are in notrade-cantrips-codex-continuation-20261222.md.
+
 ## Handoff
 
 - Objective: remove discarded UI label construction from search disposition enumeration without changing any options, order, indices, provider/fold policies, UI labels, or priced work.
