@@ -227,6 +227,24 @@ until the USER answers; nothing waits on these. Data sources are named per item.
   but holding everything is never treated as a mistake, never pruned, and never penalised as unused mana for such a
   deck (the "do not carry unused mana" rule above is for developing decks like Merfolk only). Recorded for a future
   counterspell deck; no small-set change.
+* **Q15 (Cyclone instant-heavy?) -- ANSWERED: NO.** USER 2026-12-22, verbatim: *"We might find that pruning rules are
+  correct in some circumstances, but the reason why this is complex is that it depends on the opponent and what they
+  might be doing. Unpredictable Cyclone is not instant heavy I would say. It has a lot of things including Cyclone
+  itself that cannot be cast on the opponents turn. Sometimes you do hold up Remand or something, but most of the
+  others can be cast on your turn as they are draw spells. Please take a look at the Counterspells like I included in
+  the main checkout. That will be a future deck we will add, but I think it should shine light on what I mean. The
+  deck has 27 cards that cannot be used at instant speed and they are all mana-related. (24 lands and 3 medallion)
+  Essentially the entire deck plays on the opponent's turn."* -> (1) Cyclone is NOT instant-heavy: its draw spells go
+  first on its own turn (cantrips-first); holding up Remand stays a searched option. (2) **Definition:** an
+  instant-heavy deck is one where essentially every non-mana card can be used on the opponent's turn, e.g. the USER's
+  future `decks/Counterspells` list (untracked in the primary checkout; mono-blue): its only sorcery-speed cards are
+  the 24 lands (20 Island, 4 Mystic Sanctuary) and 3 Sapphire Medallion; the other 33 are instants or have flash
+  (Counterspell, Cryptic Command, Dismiss, Fact or Fiction, Snapcaster Mage, Memory Lapse, Torrential Gearhulk,
+  Archmage's Charm, Sublime Epiphany, Force of Will, Spell Snare, Miscalculation). The hold-draws and "passing with
+  mana up is normal" rules are for decks of that shape. (3) Hold/deploy prunes may turn out correct in some
+  circumstances, but they depend on the opponent and what it might do, so they start as ORDERS and become prunes only
+  per opponent where the data shows it. (Card coverage for that future deck today: Counterspell, Memory Lapse and
+  Island are in `cards.json`; the other 12 names are not.)
 * **Removal timing, general principle (every deck's removal and bounce, both sides).** USER 2026-12-22, verbatim:
   *"Essentially the best timing for a removal spell is as late as possible, but before the target does something
   negative to us (or positive for the opponent) or becomes untargetable. So that could be damaging us, it could be
@@ -528,7 +546,7 @@ cast); 12 Ulamog, the Ceaseless Hunger; 13 Ulamog, the Infinite Gyre; 14 Emrakul
 * **Also from ab3 (no question, a correctness fix):** the NC redraw fix changed no winner in 200 paired games (0 flips;
   188 of 200 identical) at CPU ~+0.5%. It is already in the integration branch.
 
-## Q15. Is Unpredictable Cyclone "instant-heavy" (hold its instant draws)?
+## Q15. Is Unpredictable Cyclone "instant-heavy" (hold its instant draws)? -- ANSWERED: no (see Answered)
 
 15 of its 39 nonland cards are instants: 4 Brainstorm, 4 Remand, 4 Brainsurge, 1 Long-Term Plans, 2 Seething Song.
 Under the USER's instant-heavy rule its Brainstorm / Brainsurge would wait for the opponent's end step (or for when an
