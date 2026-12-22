@@ -24,6 +24,7 @@
 #include "TurnCensus.h"   // per-decision census: the `site` tag for the executor's RE-SOLVE roots
 #include "Profiler.h"
 #include "PostApplyOracle.h"  // MTG_POST_APPLY_ORACLE: the post-apply payment audit (diagnostic, default off)
+#include "manasolve/Study.h"  // default-off root-line coverage on isolated copies
 #include "../cards/CardDatabase.h"
 #include "../core/GameEngine.h"
 #include "../core/EffectHandler.h"   // PushCastTriggers (real-stack cascade/demonstrate)
@@ -5528,6 +5529,12 @@ try
     // end of main, so MainPhase's fire is pinned to 0).
     auto apply_plan = [&](const char* src)
     {
+        if (EnvOn("MTG_MANA_L2_STUDY") && g_real_resolution && !m_in_rollout && m_shared_tt == nullptr
+            && !HumanPlayActive() && !m_external_chooser)
+        {
+            oneapply::CopyApplyIsolation isolated;
+            manasolve::study::ObserveRoot(state, plan, is_pre_combat_main, src, escstats::t_job, escstats::t_gi);
+        }
         // The copy probe replays records if their tree differs. A closed
         // unrecorded tail alone does not imply replay: playback can suppress
         // still-pending root actions such as Maze's End's activated ability.

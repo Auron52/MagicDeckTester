@@ -20,6 +20,17 @@ The initial isolated port carries only the query, resource solver, certificate c
 
 The isolated port builds in Release through `./build.sh release -- --target mtg mtg-test`. The five focused manasolve and one-payer cases pass (152 assertions), including a legal line with an engine-checked payment, an impossible line, and a Treasure created mid-line. The full unit executable passes 5,333/5,333 cases and 3,887,511 assertions. A 120-game held-out batch (40 each from Hinata, Maze's End, and Niv at shipped d5 settings) produced three win files byte-identical to the same jobs on `d3df21c31`. These checks verify the port's build and default-play isolation; they do not measure A's payment quality or model coverage.
 
+The default-off `MTG_MANA_L2_STUDY=1` probe now asks A about the selected root actions at real committed plans that carry a breakpoint continuation. It strips continuation pins from its copy and logs a model verdict to `MTG_MANA_L2_STUDY_OUT`; it never supplies a payment to play. On the same 120 games it emitted 295 roots, while all three win files remained byte-identical with the flag off. The root-only verdicts were:
+
+| Deck | Roots | Payable | Unpayable | Unmodeled |
+| --- | ---: | ---: | ---: | ---: |
+| Hinata | 111 | 83 | 0 | 28 |
+| Maze's End | 112 | 75 | 12 | 25 |
+| Niv | 72 | 70 | 2 | 0 |
+| Total | 295 | 228 | 14 | 53 |
+
+The median query plus solve took 87 µs (p95 356 µs, max 884 µs). The largest unknown categories were bank mana taps (17), Reality Spasm untap supply (8), and scaled-source witness replay failures (multiple shapes). An `Unpayable` root is not a false negative for the full selected plan: this probe neither cuts the root at the exact first draw nor checks a candidate certificate. A separate 40-game Niv run with `MTG_MANA_L2_STUDY=0` also matched baseline byte for byte and emitted no probe file. The raw records and wins are in `build/scratch/one-payer-study/l2-mini.tsv` and `l2-mini-wins/`. The next step is a true prefix capture and engine-checked candidate replay.
+
 ## Experiment in dependency order
 
 1. Freeze the same real breakpoint states for all arms. Use committed plans with a continuation in the one-applier `TakeTurn` path, then a small `MTG_NC_SEARCH=1` sample. Record the state before prefix payment, chosen hold intent, visible hand and deck counts, current-line bills, and post-draw continuation. Copies must run under the existing observer isolation and cannot write back to the live game. A default-off study flag uses `EnvOn` from `core/EnvFlags.h` and must leave clean and `=0` win files byte-identical.
