@@ -609,7 +609,7 @@ Finite8Kstacks/unknownroot99.97meanpartialobservedattribution, notcompletecost;
 instrumented5bc/concurrentjobs/notfinala162/prunegain/qualityproof. Fullreceipt
 pgo-cantrips-only-dwarf.receipt.json. Training174275continuesnormally.
 
-19:58 ROOT continuation: a162/f5d development census DONE normal0/BATCHdone,
+19:54 ROOT continuation: a162/f5d development census DONE normal0/BATCHdone,
 completion1271settled/1272explicitlyretired19:47. Stage
 build/runs/cantrips-repairs-dev-census-20261222-codex/comparison.json:
 onegame seed7006/gi5/d5b20/max8, allfourarms exactlyreproducepriorunits/DGs/T5.
@@ -630,3 +630,15 @@ CloneFROZENifnewdriverstarts throughnormalPGOcompletion+qualification; noOptAPI
 edits. Newprefixa162-pgo.* separatefromoldpgo.*. NeedrecordactualPID/session/
 completion+separate2htimer immediatelyafterlaunch. Oldimmutable5bcmeasurement
 apparatusstillmuststageBEFOREprivate test93changes; newPGOdoesnotwaivethat.
+
+19:55 newcandidatePGO LAUNCHEDactual19:54:53, measuredold5bc5CPU+notrade3CPU/
+32affinity,15.418GiBavailable. Approval a162-pgo.tail-overlap-approval.json.
+Wrapper206547/helper206548/session1471, completion1288LIVE/VERIFIED; separate
+2hPID206576/session14655/cell1289LIVE/VERIFIEDdue21:54:52. Newownerholds
+next-big.lock, oldPGOtailholds tail-next-big.lock. Sourcea162/testf5d/44input
+pins FROZENinclclonebuildscripts/CMake/runtimeassets. Officialinstrumented
+phase1started, compile1/train32/same9decks432. NoPRIVATEchanges. Backup
+cleanup_continuity_backup ACKrevalidatedclonetool/Gitaccess andownership;
+standby59verifieddue20:12:02. ROOTgoalACTIVE. NextnormalfinishqualifynewPGO,
+stageimmutablecurrentcandidateforlargequality; oldPGOstagebaselineapparatus
+firstbeforePRIVATEintegration. No claimoldPGOalreadyfinished.

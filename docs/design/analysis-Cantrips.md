@@ -1014,7 +1014,7 @@ frozen until current PGO finishes and immutable cost/discard apparatus is staged
 PRIMARYa7 runtime remains frozen until strict no-trade final report. PGO/final
 profile/large TRAIN+heldout/Stage5 oracle+viewer/costgate/convergence remain open.
 
-## Qualified native-MM repair and development census19:58UTC
+## Qualified native-MM repair and development census19:54UTC
 
 Current a162/f5d full-core qualification completed: baseline83cases/107802
 assertionsPASS, defaultONLYoriginalRing4; paid800/native334/human4625/
@@ -1027,3 +1027,8 @@ baseline319083, buckets+cantrip397522, +scry354354, +reorder324355 units.
 Combined−18.4058%vsbucketprototype but+1.6522%vsoriginalbaseline; notan
 aggregate orwallclaim. Staging independentqualifieda162 PGO whileold5bc
 traininghasmeasured6CPUtail. Freezeprivateoldapparatus andcandidateclone.
+
+CandidatePGO nowrunningactual19:54:53: measuredoldtails8CPU/32affinity and
+15.418GiBavailable; officialsame9deck432trainingrecipe, serialRAM-cappedcompile
+and32trainingworkers. Clonea162/f5d frozen; separatecompletion1288+2h1289
+verified. This advancescompiler preparation whilepreservingold5bc apparatus.
