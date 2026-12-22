@@ -1151,3 +1151,9 @@ occupied. The original branch's off-turn Price of Progress and Lavamancer-after-
 implemented in e7d64209d; the audit's older OPEN wording for Price is stale. After original `midburn/chain1/DONE`,
 pick Codex-only commits `da0d50c28^..e5bad7f4f` onto the rebased original branch, skip an empty source-colour
 cherry-pick if needed, then build and run focused/full units and the duel smoke.
+
+CI on the older isolated base at 0181e5ef1 failed Windows compilation in `DecisionProviders.cpp` (missing source
+colours at `DestroyUpToArtEnchTargetLegal`) and `BatchRunner.cpp` (duplicate `b_flags` declaration). Both are already
+fixed on the rebased original `wip/duel-midburn`. The isolated Codex branch mirrors those base fixes in pushed
+64cbf2f76 so its own next CI can validate the new tests. That last commit is **not** part of the Codex-only pick
+range above. Windows run 51050343058 was pending at ~11:52 UTC; check its verdict before integration.
