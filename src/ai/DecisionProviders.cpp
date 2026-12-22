@@ -89516,6 +89516,7 @@ struct Plan
 {
     std::vector<int> keep; // all candidates, most wanted first; physical indices
     int core = 0;         // quotas + chain, before second-payoff / extra-mana fallback
+    int extra_payoffs = 0; // at most one fallback, still capped at two across board/hand
 };
 
 // `fixed` cannot be shed by this effect (the existing hand for Sleight/scry).
@@ -89711,7 +89712,7 @@ Plan Retain(const GameState& s, const std::vector<Card>& cards, int capacity,
     if (room() && threats < 2)
     {
         const int i = best([](const Card& c) { return Threat(c) != 0; },threat_score);
-        if (i >= 0) { add(i); }
+        if (i >= 0) { add(i); out.extra_payoffs = 1; }
     }
     while (room())
     {
@@ -89826,6 +89827,13 @@ TopDisposition CantripsProvider::TopDispositionPick(const GameState& s, const st
         out.shuffle = keep_decision == 0 || (keep_decision < 0 && plan.core == 0);
         if (!out.shuffle) { out.top_order = plan.keep; }
     }
-    else { out.top_order.assign(plan.keep.begin(),plan.keep.begin()+plan.core); }
+    else
+    {
+        // The firm whole-look experiment must preserve USER's second-payoff
+        // fallback when the revealed chain cards cannot fill the kept set.
+        // Other arms retain their original default and full searched sets.
+        const int keep = plan.core + (ScrySingleCandidate(s) ? plan.extra_payoffs : 0);
+        out.top_order.assign(plan.keep.begin(),plan.keep.begin()+keep);
+    }
     return out;
 }

@@ -1944,7 +1944,7 @@ TEST_CASE("Cantrips repair: blind Portent counts and trials the actual target li
 }
 
 
-TEST_CASE("Cantrips scry experiment: whole-look quotas keep one primary and only missing mana")
+TEST_CASE("Cantrips scry experiment: whole-look quotas net primary and conditional fallback")
 {
     CBArm arm(true,true,true);
     const bool bypass = HumanPlayActive() || DecisionUnpruned();
@@ -1957,8 +1957,11 @@ TEST_CASE("Cantrips scry experiment: whole-look quotas keep one primary and only
         const auto menu = TopDispositionCandidates(s,threat_look,LookKind::Scry,-1);
         CHECK(menu.size() == (bypass ? 16 : 1));
         REQUIRE(!menu.empty());
-        CHECK(menu.front().top_order == (std::string(fixed) == "Guttersnipe"
-            ? std::vector<int>{2} : std::vector<int>{0,2}));
+        const std::vector<int> wanted = std::string(fixed) == "Guttersnipe"
+            ? (bypass ? std::vector<int>{2} : std::vector<int>{2,0})
+            : std::string(fixed) == "Talrand, Sky Summoner" || bypass
+                ? std::vector<int>{0,2} : std::vector<int>{0,2,1};
+        CHECK(menu.front().top_order == wanted);
     }
     for (bool spent : {false,true})
     {
@@ -2078,5 +2081,61 @@ TEST_CASE("Cantrips scry experiment: real Ring caller scopes each controller and
             CHECK(numbers(actual.players[controller].library) == numbers(expected.players[controller].library));
             CHECK(numbers(actual.players[1-controller].library) == numbers(s.players[1-controller].library));
         }
+    }
+}
+
+
+TEST_CASE("Cantrips scry experiment: second payoff fallback preserves a current kill with all mana already out")
+{
+    if (HumanPlayActive()) { return; } // actual autonomous casts; separate cases verify human full menus
+    const bool bypass = DecisionUnpruned();
+    for (bool prune : {false,true})
+    {
+        CBArm arm(true,true,prune);
+        auto s = CBOnline(); CP(s,"Island",5);
+        s.phase = Phase::PostCombatMain;
+        s.battlefield[0].tapped = true; // its attack is over
+        s.battlefield[1].tapped = true; // Opt's one mana, three untapped mana remain
+        s.players[1].life = 4; // AFTER Opt's already-resolved cast trigger
+        CBHand(s,{"Gitaxian Probe"});
+        CL(s.players[0].library,{CC("Guttersnipe",601),CC("Island",602),CC("Island",603),CC("Island",604)});
+        CBStack(s,"Opt");
+        const auto choices = CBResolutions(s);
+        REQUIRE(choices.size() == (prune && !bypass ? 1 : 2));
+        int wins = 0;
+        for (const auto& choice : choices)
+        {
+            auto actual = s; AIEngine ai; GameEngine game(ai);
+            REQUIRE(ApplyUpkeepResponseStep(actual,game,choice,true,
+                UpkeepResponseScript::Control::PaymentOwned) != UpkeepResponseResult::Invalid);
+            REQUIRE(actual.stack.empty());
+            const bool kept_payoff = CBCount(actual,"Guttersnipe") == 1;
+            if (kept_payoff)
+            {
+                const auto it = std::find_if(actual.players[0].hand.begin(),actual.players[0].hand.end(),
+                    [](const Card& c) { return c.m_number == 601; });
+                REQUIRE(it != actual.players[0].hand.end());
+                Action payoff; payoff.kind = Action::Kind::CastFromHand; payoff.card_name = "Guttersnipe";
+                payoff.def = &CD("Guttersnipe"); payoff.cost = payoff.def->card.m_mana_cost;
+                payoff.hand_index = static_cast<int>(it-actual.players[0].hand.begin()); payoff.cast_card_number = 601;
+                REQUIRE(ai.CastMainSpell(actual,payoff,false));
+                MtgTestSeam::GeResolveStack(game,actual); CHECK(actual.stack.empty());
+                REQUIRE(BattlefieldIndexOfNumber(actual,601) >= 0);
+                CHECK(actual.players[1].life == 4); // creature casts do not trigger Guttersnipe
+            }
+            const auto probe_it = std::find_if(actual.players[0].hand.begin(),actual.players[0].hand.end(),
+                [](const Card& c) { return c.m_number == 500; });
+            REQUIRE(probe_it != actual.players[0].hand.end());
+            Action probe; probe.kind = Action::Kind::CastFromHand; probe.card_name = "Gitaxian Probe";
+            probe.def = &CD("Gitaxian Probe"); probe.cost = probe.def->card.m_mana_cost; probe.phyrexian_life = 2;
+            probe.hand_index = static_cast<int>(probe_it-actual.players[0].hand.begin()); probe.cast_card_number = 500;
+            REQUIRE(ai.CastMainSpell(actual,probe,false));
+            MtgTestSeam::GeResolveStack(game,actual);
+            CHECK(OpponentHasLost(actual) == kept_payoff);
+            CHECK(actual.players[1].life == (kept_payoff ? 0 : 2));
+            CHECK_FALSE(SelfHasLostUnderModel(actual));
+            wins += OpponentHasLost(actual);
+        }
+        CHECK(wins == 1); // full menu has the win; firm rule must retain that actual line
     }
 }
