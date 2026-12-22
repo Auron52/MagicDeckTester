@@ -33850,6 +33850,9 @@ static thread_local int g_live_playback_depth = 0;
 static thread_local int g_live_playback_max_ord = -1;   // the highest main-level ordinal played back
 static thread_local int g_live_playback_used = 0;
 static thread_local std::uint64_t g_live_playback_done = 0;   // the ordinals played back
+static thread_local int g_live_record_close_depth = 0;
+static thread_local int g_live_record_close_max_ord = -1;
+static thread_local bool g_live_record_close_fired = false;
 // A recorded segment (the records stamped `ord`) as a continuation Plan: its land record becomes the plan's land, every
 // other record an action in recorded order, and the first record's during-cast pins (Action::cont_pins) the plan's own.
 static void LivePlaybackPlan(const std::vector<Action>& recs, int ord, TurnSolver::Plan& out)
@@ -86794,6 +86797,24 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
         // Whether the PLAN itself carried this continuation (rank / chain / EMPTY arm / node child).
         // Only the probe reads it: everything below resolves to a Plan regardless.
         const bool resolved_by_plan = tape_by_plan >= 0 ? (tape_by_plan != 0) : resolved;
+        // The former executor consumes an EMPTY replay_segment after a committed line's last
+        // recorded main-level breakpoint. Keep the scored choices within and before that script:
+        // Cyclone's nested Wraith continuation and Burn's Canyon dig still need to run. Maze's
+        // End seed 1567855 reaches an unrecorded main-level site after Sylvan Scrying; without
+        // this boundary the live applier's canon casts next turn's Archdruid's Charm immediately.
+        if (!resolved && g_live_record_close_depth == g_apd_depth
+            && out_breakpoint != nullptr && sink_stack.size() == 1
+            && sink_stack.back() == out_breakpoint && main_seg_open
+            && main_bp_ord > g_live_record_close_max_ord)
+        {
+            out = TurnSolver::Plan{};
+            out.land_decided = true;
+            resolved = true;
+            g_live_record_close_fired = true;
+            if (EnvOn("MTG_LIVE_PB_TRACE"))
+            { std::fprintf(stderr, "[live-rec-close] T%d site=%d ord=%d last=%d\n",
+                           state.turn_number, site, main_bp_ord, g_live_record_close_max_ord); }
+        }
         // NO GREEDY CONTINUATION EXISTS. A continuation the plan did not carry is EMPTY: "I am
         // done acting in this phase" -- cast nothing more, play no land (land-carrying
         // continuations are their own entries in the enumerated list), let the trailing passes
@@ -166925,11 +166946,13 @@ TurnSolver::LiveD0DigScope::~LiveD0DigScope() { g_live_d0_dig = saved; }
 int TurnSolver::LiveD0Dug() { return g_live_d0_dug; }
 
 void TurnSolver::ApplyPlanLive(GameState& state, const Plan& plan, bool is_pre_combat, std::vector<Action>* replayed,
-                               bool playback, int tail_seen0)
+                               bool playback, int tail_seen0, bool close_recorded_tail,
+                               bool* out_closed_recorded_tail)
 {
     // A post-combat tail continues its head's breakpoint numbering (FinishCombatMain2Head's twin; the executor's
     // bp_seen_exec starts at the same M2DeferredTail::bp_seen0).
     t_m2_tail_seen0_in = tail_seen0;
+    if (out_closed_recorded_tail != nullptr) { *out_closed_recorded_tail = false; }
     if (plan.breakpoint_actions.empty()) { ApplyPlanDirect(state, plan, is_pre_combat); return; }
     std::vector<Action> scratch;
     struct PlaybackArm
@@ -166943,7 +166966,25 @@ void TurnSolver::ApplyPlanLive(GameState& state, const Plan& plan, bool is_pre_c
         }
         ~PlaybackArm() { g_live_playback = saved; g_live_playback_depth = saved_depth; }
     } arm(playback ? &plan.breakpoint_actions : nullptr);
+    struct RecordCloseArm
+    {
+        int saved_depth; int saved_max_ord; bool saved_fired;
+        RecordCloseArm(const std::vector<Action>* recs)
+            : saved_depth(g_live_record_close_depth), saved_max_ord(g_live_record_close_max_ord),
+              saved_fired(g_live_record_close_fired)
+        {
+            g_live_record_close_depth = recs != nullptr ? g_apd_depth + 1 : 0;
+            g_live_record_close_max_ord = -1;
+            g_live_record_close_fired = false;
+            if (recs != nullptr)
+            { for (const Action& r : *recs) { g_live_record_close_max_ord = std::max(g_live_record_close_max_ord, r.rec_bp_ord); } }
+        }
+        ~RecordCloseArm()
+        { g_live_record_close_depth = saved_depth; g_live_record_close_max_ord = saved_max_ord;
+          g_live_record_close_fired = saved_fired; }
+    } close_arm(close_recorded_tail ? &plan.breakpoint_actions : nullptr);
     ApplyPlanDirect(state, plan, is_pre_combat, &scratch);
+    if (out_closed_recorded_tail != nullptr) { *out_closed_recorded_tail = g_live_record_close_fired; }
     if (playback && EnvOn("MTG_LIVE_PB_TRACE"))
     {
         int max_rec = -1;

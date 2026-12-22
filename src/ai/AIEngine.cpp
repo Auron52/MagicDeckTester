@@ -946,7 +946,7 @@ std::string Esc(const std::string& in, std::size_t cap = 600)
 // QUIET and ISOLATED (the mana oracle's precedent, manaoracle::AuditDecision): no logger / sink / chooser, not the
 // real game; every per-game cache, the decision epoch and the work counters are swapped back on exit. The
 // thread-local sequence/epoch values an apply bumps and later code reads are restored by hand. Used by the
-// one applier's record-playback check and its d0 breakpoint test (TurnSolver::ApplyPlanLive), and by the post-apply oracle.
+// one applier's record-playback check and d0 breakpoint test (TurnSolver::ApplyPlanLive), and by the post-apply oracle.
 struct CopyApplyIsolation
 {
     RevealLogPause quiet;
@@ -5347,24 +5347,11 @@ try
     {
         // A COMMITTED line never re-solves in the executor: a cast-armed occurrence replays its recorded segment
         // (replay_segment -- nothing when the plan recorded nothing there), and the section / acquisition fallbacks are
-        // gated on !fd_plan_committed. A committed plan without records keeps the applier's own canon / EMPTY
-        // (the step 3c/3d behaviour). Step 3e smoke: hooking committed lines re-solved in ~1,900 phases where the executor
-        // re-solved in 6, and moved 41 searched games (kind 4) with 3 slower (buyback gi 1, donate2hg gi 12).
-        if (fd_plan_committed)
-        {
-            // A recorded committed line has a closed continuation script. The old executor's
-            // replay_segment consumed an empty segment at every later breakpoint; it did not
-            // run the applier's unbranched canon there. Without that empty result, a tutor can
-            // cast a newly drawn spell beyond the recorded line (Maze's End seed 1567855:
-            // Sylvan Scrying is recorded on T3, but the canon also casts T4's Charm on T3).
-            if (!plan.breakpoint_actions.empty())
-            {
-                out = TurnSolver::Plan{};
-                out.land_decided = true;
-                return true;
-            }
-            return false;
-        }
+        // gated on !fd_plan_committed. ApplyPlanLive closes only the main-level occurrences AFTER the last recorded
+        // segment; earlier and nested occurrences keep their scored continuation. Step 3e smoke: hooking committed
+        // lines re-solved in ~1,900 phases where the executor re-solved in 6, and moved 41 searched games (kind 4)
+        // with 3 slower (buyback gi 1, donate2hg gi 12).
+        if (fd_plan_committed) { return false; }
         const TurnSolver::BpOccurrence occ = TurnSolver::ClassifyBpOccurrence(plan, seen_before);
         if (TurnSolver::ExecMirrorsUnreplayedBp(occ, fd_plan_committed, fd_plan_verified)) { return false; }
         // DEPTH 0 (step 3, report 5): the d0 runner's own re-solve, as resolve_draw_breakpoint makes it at depth 0 --
@@ -5506,10 +5493,13 @@ try
         {
             GameState scratch = state;
             std::vector<Action> replayed;
+            bool closed_recorded_tail = false;
             TurnSolver::LiveResolveScope lrs(&live_resolve_copy);
-            TurnSolver::ApplyPlanLive(scratch, plan, is_pre_combat_main, &replayed);
+            TurnSolver::ApplyPlanLive(scratch, plan, is_pre_combat_main, &replayed, false, 0,
+                                      fd_plan_committed, &closed_recorded_tail);
             return !OpponentHasLost(scratch)
-                && oneapply::RecTreeKey(replayed) != oneapply::RecTreeKey(plan.breakpoint_actions);
+                && (closed_recorded_tail
+                    || oneapply::RecTreeKey(replayed) != oneapply::RecTreeKey(plan.breakpoint_actions));
         }
         catch (...) { return false; }
     };
@@ -5534,6 +5524,9 @@ try
     // end of main, so MainPhase's fire is pinned to 0).
     auto apply_plan = [&](const char* src)
     {
+        // The copy probe replays records if their tree differs OR if its live apply
+        // reached an unrecorded main-level breakpoint after the script. A matching
+        // record tree alone missed Maze's End seed 1567855's extra T3 Charm.
         const bool playback = apply_playback(src);
         const bool d0_inline_mode = apply_d0_inline(src);
         _post_apply_audit.path = "apply";
@@ -5569,7 +5562,8 @@ try
             // d0 screen (report 7): cyclone d0 +41 -> +0 (w->l 101 -> 11), treefolk +5 -> +2.
             if (src != nullptr && std::strcmp(src, "d0") == 0) { plan.horizon_leaf = true; }
             TurnSolver::ApplyPlanLive(state, plan, is_pre_combat_main, nullptr, playback,
-                                      src != nullptr && std::strcmp(src, "tail") == 0 ? exec_tail_seen0 : 0);
+                                      src != nullptr && std::strcmp(src, "tail") == 0 ? exec_tail_seen0 : 0,
+                                      fd_plan_committed);
             if (d0_inline) { d0_inline_fired = TurnSolver::LiveD0InlineFired(); }
             if (d0_dig) { d0_dug = TurnSolver::LiveD0Dug(); }
             if (!m_script_atk_pin.empty() && (!real_pay || real_pay->h.abandoned)) { m_script_atk_pin.clear(); }
