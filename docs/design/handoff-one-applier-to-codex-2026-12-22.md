@@ -125,8 +125,7 @@ Follow-up after step 5: helpers called only by unit tests. These are `AIEngine::
 - **The deck tier has a draw-knowledge mode:**
   - clairvoyant search may use the known draws;
   - 1v1 is fully non-clairvoyant (deck-weighted);
-  - the viewer defaults to non-clairvoyant. The USER said "probably not great" about clairvoyant holds there; the
-    default was told to the USER, not confirmed.
+  - the viewer is non-clairvoyant (deck-weighted). The USER confirmed: "Yes, that would be fine."
 - **What exists today:**
   - The base plans run past the cantrip's breakpoint. Each tail is a hand-based hold that the tap layer reads.
   - The engine re-solves after the draw.
@@ -149,7 +148,7 @@ Follow-up after step 5: helpers called only by unit tests. These are `AIEngine::
 - **The 964 DOMINATED findings (needless ritual taps) come from the payer being replaced: leave them.** Re-check them
   on the new payer.
 
-### The 1v1 held-mana interface (Q3, open)
+### The 1v1 held-mana interface (Q3: approved, write the document)
 
 **Branches:**
 - The 1v1 work is on `feature/control-mode` (plus `wip/duel-*`).
@@ -213,10 +212,13 @@ Follow-ups:
   isn't the end of the world when we are comparing against a real clairvoyant. In 1v1 it needs to do this fully
   non-clairvoyantly."
 
-**Q3: the 1v1 held-mana interface.** OPEN. The USER asked for the explanation in section 5. Default: draft the interface
-document; no code.
+**Q3: the 1v1 held-mana interface.** ANSWERED. After the explanation in section 5, USER: "Sure, that is fine." So:
+draft the interface document (no code) and agree it with the control-mode session.
 
-**Q4: NivMizzetCombo budget.** OPEN. USER: "What is the quality average as a number for each rather than games
+**Q4: NivMizzetCombo budget.** USER (final): "Maybe b30? 40 is almost worth it, but it is starting to get costly at that
+point." So the target is **b30**. Before changing Niv's shipped budget (a profile / play change), check the 15 slower
+b30 games for recoverability at d8 b0. Then land it as a play change: held-out confirmation, smoke and regression GT
+accepted, through the push queue, batched with other landings. Earlier USER message: "What is the quality average as a number for each rather than games
 faster/slower? In general this is the metric we should be using primarily with faster/slower just informative and of
 course the slower games checked for recoverability."
 
@@ -229,8 +231,7 @@ The data: 7,000 held-out games, d5, same games per arm. Source:
 | b30 | 4.4631 | 4.4716 (−0.022) | 99.81 | +45.7% | ~2,550 ms = 0.41x |
 | b40 | 4.4516 | 4.4587 (−0.035) | 99.84 | +80.4% | ~3,160 ms = 0.51x |
 
-The slower games (15 at b30, 20 at b40) have not been checked for recoverability. Default: keep b20 until the USER
-decides.
+The slower games (15 at b30, 20 at b40) have not been checked for recoverability yet.
 
 **Q5: executor payment findings.** USER: "If they are bugs in the oracle we should fix them. I just don't want to spend
 time on a mana engine that we are working to replace." The USER then ruled: "No don't start the oracle work. That is
@@ -276,8 +277,8 @@ part of the handoff for Codex."
   - a timed two-hourly status notification while runs are going;
   - re-arm before any cap.
 - **Questions.** Never block on a question: state it with your default, keep working, and repeat open questions in each
-  closing summary. USER-owned decisions (Niv budget, the viewer clairvoyance default, the interface) go to the USER with
-  the data.
+  closing summary. USER-owned decisions go to the USER with the data. Q1-Q5 and the viewer default are all answered
+  (section 6).
 - **Checkpoint.** Keep the running checkpoint up to date. Either add items to
   `docs/design/mana-proto-a-checkpoint-2026-12-18.md` on the evidence branch, or start a new one on the one-applier
   branch and point to it from there.
