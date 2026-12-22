@@ -1,6 +1,6 @@
 # No-trade handoff and Cantrips continuation
 
-Updated 2026-12-22 14:06 UTC. Active owner: Codex `/root`.
+Updated 2026-12-22 14:30 UTC. Active owner: Codex `/root`.
 Objective: pull; complete `notrade-bound-handoff-20261222-claude.md`; then
 analyze Cantrips through full convergence. The original no-trade measurement is complete; repair assessment and Cantrips
 implementation remain active. Continue the work, not just a summary.
@@ -14,7 +14,8 @@ state (latest USER three-bucket clarification), protect near-lethal go-off from 
 favor free/strong cantrips, consider Bolt and spare second payoff. Baseline and
 loss inspection remain required; do not silently fall back from USER's rule.
 Separate overall2h overnight-chain status timer269 VERIFIED, due14:23:19UTC;
-ROOT25min timer431 (due13:53:43UTC) and per-run waiters/timers remain active. ROOT stays active;
+ROOT recurring25min timer431 and per-run waiters/timers remain active. Actual
+ownership/progress audit14:23UTC; next25min checkpoint14:43UTC. ROOT stays active;
 no verified continuation across host/container death is promised.
 
 Latest USER three-bucket clarification is saved verbatim at top of analysis
@@ -26,6 +27,39 @@ Latest further clarification (verbatim at top of analysis ledger): always ensure
 three total mana and a threat across board/hand; only when both are out and the
 land drop is spent do all hand slots open for cantrips/Bolt. The rule must work
 for Brainstorm and smaller retained hands, keeping very few lands/extra threats.
+
+## Material update14:30UTC — validation delivered; independent menu diagnosis
+
+Bounded validation owner completed and released its private source after push
+cd8bb1961c106535ad327ce71ab639b823dd6271. Behavior a09c4aabb; source
+39151008149b3564bbc0c9bde3db7bec66196bbe, test
+68b3d20d5d13887f40032c10144822b6ad83ff73. Source/test-only followup relative2855
+is private build/scratch/cantrips-validation-boundary/validation-followup.diff,
+SHA256 cfb3aa46792e33ef5e5981e14fe967d24e0aa8c41b3edbf8a0a489e2028bdf94.
+Exact tracked receipt lives in that worktree under
+docs/design/cantrips-validation-boundary-20261222-codex-receipt.json.
+All8 CLI groups,3human Cantrips/239assertions, debug71, normal Cantrips42/94892,
+required Triad preview/actual3/178 and autonomous ManaOracle72/68820 PASS.
+Extra broad Triad incomplete-menu case fails CHECK(bolt_first) twice, exactly
+reproduced by preserved pre-repair e3a binary00661f9; not a new repair regression.
+No broad Triad PASS claim. Fresh SAME-TYPE triad_incomplete_menu_repair owns only
+that diagnosis in the released private priority tree; goal01a29e23, ROOT backup
+access/assignment ACK exchanged. Existing receipt and binaries stay immutable.
+
+ROOT owns Windows51080626799 headcd8bb, watcher session72108 and
+OUTC/windows-validation-repair-ci.{log,pid,rc}. Completion540 and separate recurring
+2h541 VERIFIED; next status16:25UTC. Earlier windows watchers remain active.
+
+Original viewer39064/39050 finished rc1; completion116 settled, separate2h421
+explicitly retired. Both sacrifice and choose_color are historical HARD_MISS.
+The repaired40-game audit already passed all10 types; preserve both findings.
+
+Correctness owner preserved old3case/684assertion/33failure negative proof and
+committed cleanup correction a0de970b8 privately. Intermediate cleanup build
+131993/session15519 active (2slots/cap3); Portent fixes follow this check. Its
+exact Ring lethal fixture is unchanged. No lethal override or PRIMARY runtime
+change. Root study42337 still3active tail games; baseline88332 still32workers,
+official300/1000 with later gi373 already complete; RAM10GiB available/swap0.
 
 ## Material update13:47UTC — fresh validation owner; prototype CLI ready
 
