@@ -1,0 +1,86 @@
+# No-trade payment bound: validation results, 2026-12-22
+
+The existing bound is **not exact**. Leave the default OFF pending the USER’s
+decision. The held-out sample shows a modest runtime reduction with unchanged
+win turns, but the shortcut can skip payments that avoid life or energy costs.
+
+## Proof and executable counterexamples
+
+At equality (`suffix_max[0] == E`), the same tapped sources can produce the same
+amount of mana while avoiding a non-mana cost. Brushland + Wild Growth paying
+`{1}{G}` can choose Brushland’s painless colorless face; Aether Hub + Wild
+Growth can similarly avoid spending energy. The bound’s “no face gains life or
+energy” check does not exclude these improvements. Both direct tests pass OFF
+and fail ON. DIAG reports two eligible calls and two better payments.
+
+A third passing test explains one source of `suffix_max[0] < E`: the engine’s
+legacy Arbor Elf projection can re-use Forest + Wild Growth, while the manual
+face table excludes the untap action. General board-dependent face monotonicity
+is also unproven; see the face-family audit in the continuation checkpoint.
+
+## Frozen pooled measurement
+
+- Source tree: `310f48bb749193b860eba2465b433daa92ef74a0`.
+- PGO+LTO binary SHA256: `06ddfb31efe0fd5b467037e7288256c3d4eb58c17593cfae8d417e894aeaa428`.
+- One pooled run: 672 jobs / 12,032 games, 32 workers, RSS cap 17 GiB.
+- Census: 1,792 games spanning d0, d3, shipping play and 2HG; all eight
+  regression-suite decks whose main/sideboard scan enables same-phase untappers.
+- Held-out A/B: 5,120 physical pairs, 512 standard + 128 2HG games per deck,
+  equal seed AND game_index, interleaved 16-game chunks, balanced first-arm order.
+- Strict report verifies source/binary/runtime-input hashes, manifest, exact game
+  identities, absence of duplicate games, per-game wins/digests/work, per-job
+  means/work sums, completion and successful exit.
+
+DIAG found 29,268 better-payment results among eligible calls. This counts
+refine calls, not distinct games; only the first 20 witnesses are printed.
+The 7,821,311 eligibility total also includes ON-arm calls.
+
+Every held-out pair has an identical win turn. Overall mean: **4.639453125**
+OFF and ON. Thread wall per game: **1598.5125 ms OFF / 1544.1168 ms ON**;
+balanced chunk wall ratio **0.966**, CPU ratio **0.965**. Work per game:
+**20739.9131 OFF / 20733.0855 ON**, a **0.033%** reduction.
+`ab_wall.py` reports 320 pairs of 16-game chunks, not 320 individual games.
+
+| Deck | Standard mean OFF = ON (n=512) | 2HG mean OFF = ON (n=128) |
+| --- | ---: | ---: |
+| Hinata | 5.37890625 | 5.39062500 |
+| Jumbo Cactuar | 4.10937500 | 4.10156250 |
+| Selesnya Lifegain | 4.59765625 | 4.89843750 |
+| EDF | 3.97265625 | 4.09375000 |
+| Accomplished Alchemist | 4.85937500 | 4.89843750 |
+| Elves | 4.20703125 | 4.58593750 |
+| Wellwisher Elves | 4.48437500 | 5.00781250 |
+| Green Stompy | 5.12890625 | 5.64843750 |
+
+## Exact replay and state caveat
+
+Selesnya seed **96400024**, game_index **23**, reproduces original pool work
+(1347 OFF / 1359 ON), win turn 5, and digest `bef7c3acc8cc7659` on both arms.
+On turn 3 both play Brushland and cast Ageless Entity using the same five
+sources; OFF retains 20 life, ON falls to 19. The life difference persists
+through the turn-5 win (26 vs 25). The action logs otherwise match. This is
+an actual played-state loss, not only a hypothetical search branch. Matching
+game digests therefore cannot establish full state identity.
+
+Hinata seed **96400232**, game_index **231**, is the only changed held-out
+digest: `c221e9e576751ca0` OFF / `dfe57143a2b59170` ON, turn 8 both,
+494002 / 474418 work units. Exact trace replay is still running; its result
+must be inspected before closing this validation.
+
+## Checks and reproduction
+
+Current-source regression unit executable: **984 cases / 3,404,753 assertions PASS**.
+Focused OFF: 4 cases / 137 assertions PASS; DIAG: 2 cases / 21 assertions PASS;
+ON: both equality counterexample tests fail as expected. Combined default-unset
+smoke/regression and Windows CI remain running; see continuation for ownership.
+
+Prepare and strict report: `docs/design/notrade-bound-validation-20261222.py`.
+Frozen run: `build/runs/notrade-bound-20261222-codex/`. Published evidence:
+`logs/notrade-bound-20261222-codex/` (batch output, staged receipt, input pins,
+manifest, report, balanced wall summary, build and unit logs). Local scratch:
+`build/scratch/notrade-cantrips-20261222/`, including witness manifest and traces.
+
+The USER’s default-choice question has been submitted with the complete pooled
+numbers and actual life-payment tradeoff. Current default remains OFF.
+Cantrips follows this handoff; no exhaustive mulligan or value-leaf generation
+is authorized merely by analyzing that deck.

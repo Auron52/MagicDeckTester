@@ -4,8 +4,9 @@ Owner: Codex `/root`, goal thread `01a29b50-a2ee-7de3-a124-459cf5650049`.
 Objective: pull latest; finish `notrade-bound-handoff-20261222-claude.md` first;
 then analyze Cantrips through the prescribed convergence workflow.
 
-Stage: no-trade bound DISPROVEN by focused tests; PGO training active, pooled
-census/A-B next. Full current-source regression unit executable PASS.
+Stage: no-trade bound DISPROVEN; PGO and pooled census/A-B COMPLETE and strict
+report PASS. Combined smoke/regression RUNNING session51711/waiter179.
+Exact Hinata/Selesnya witness replays RUNNING session86160/waiter182.
 Fetched shared head `da5dd90a0`; requested handoff read. The original
 `primary/viewer-landed-20261214` branch remains at `14d7b5bfc`, preserving its
 66 local commits. Pull's first replay hit add/add documentation conflict; used
@@ -17,8 +18,8 @@ Existing untracked files belonging to prior/user work: `build.lock`, `run4.pid`,
 and `decks/Cantrips/`. Preserve and inspect before using. No other agents own
 files in this task yet.
 
-Next: finish current builds, execute focused equality tests and the prepared
-pooled census/A-B, validate default-off instrumentation, then analyze Cantrips.
+Next: publish completed A/B outputs, inspect witness traces, finish smoke/regression,
+surface measured default decision to USER, then analyze Cantrips.
 
 Continuity: owner active-turn recurring 30-minute timer is exec cell134 (armed
 notification observed and verified running at01:57UTC; replaces prior cell9).
@@ -162,3 +163,90 @@ rearmed its timer cell6. Current root timer134 and two-hour timer23 remain activ
 Report additionally validates the staged binary SHA/source stamp, exact manifest,
 copied inputs and `rc=0` before interpreting results. Prepare rerun before staging
 to include the new manifest hash in inputs.json; no runtime inputs changed.
+
+02:10UTC: ALL PGO training completed normally: `=== BATCH done (394 jobs,
+10361 games) ===`. Driver now in stage3 profile-use/LTO build, four compile/link
+workers. Source still frozen310f48, clean. Waiter44 remains attached to session24146.
+Next verify installed stamp/hash/allocator, stage and run census/A-B as described.
+
+## Current live run (PGO complete)
+
+PGO session24146 / waiter44 completed rc0. Installed source310f48, SHA256
+`06ddfb31efe0fd5b467037e7288256c3d4eb58c17593cfae8d417e894aeaa428`,
+jemalloc dependency verified. Prepared manifest and every source/staged runtime
+input hash verified before launch. `vol_stage` staged672jobs/43files/8directories
+at `build/runs/notrade-bound-20261222-codex` (using VOLUME override documented above).
+
+RUNNING: engine PID1215197 (parent run.sh1215196), session23937, completion
+waiter163. Exact command (64MiB worker stack):
+
+```
+ulimit -s 65536
+flock /workspaces/MagicDeckTester/build/heavy.lock bash /workspaces/MagicDeckTester/build/runs/notrade-bound-20261222-codex/run.sh
+```
+
+The generated run.sh pins RSS17, dump-wins, per-game digest/work, refine stats,
+staged heuristic defaults, --threads32. Its footer records the engine rc.
+No other engine/build beside this wall comparison. Scratch directory's
+`batch.stdout`, `batch.stderr`, `STAGED.json` are symlinks to the staged run,
+so `python3 docs/design/notrade-bound-validation-20261222.py report` reads the
+exact run and verifies its binary/source/manifest/inputs/game identities and
+per-job win/work sums before interpretation. Then use ab_wall.py (pairs are
+16-game chunks, so its printed pair count is chunks), publish with vol_stage's
+same VOLUME override, and copy report.json/wall summary to logs/.
+
+After reporting/root-causing results: combined smoke/regression validation of
+default-OFF instrumentation, handoff default-setting question to USER, then
+Cantrips full workflow. Still no Cantrips analysis or src edits.
+
+First20 printed DIAG witnesses are real suite refines saving Brushland life at
+equal mana/tap count. Their Branchloft/Boulderloft Pathway, Elvish Mystic,
+Llanowar Elves and Blighted Steppe card set uniquely matches Selesnya Lifegain
+among the eight census decks. Counts are refine calls, NOT independent games;
+the diagnostic prints only its first20 witnesses. Final count and A/B remain
+pending. After reporting, reproduce a changed Selesnya physical seed with DIAG
+and logs for an exact seed/turn witness. Current run initially sustained >31CPU
+cores; at~5min RSS~7GiB, no second heavy run.
+
+## Pooled results (complete, strict report PASS)
+
+All672jobs/12,032games complete; engine rc0. Binary/source/manifest/source and
+staged inputs all verified, exact game identities/duplicates/win means/work sums
+verified. Diagnostic footer: eligible7,821,311 / found29,268. Eligibility includes
+ON-arm calls; found counts DIAG better-payment results, not distinct games.
+
+Held-out5,120physical pairs: every win turn identical, pooled mean4.639453125
+OFF=ON. Off/on thread-wall1598.5125/1544.1168ms per physical game; balanced ratio
+0.966 (CPU0.965). Off/on units20739.9131/20733.0855 per game (~0.033% reduction).
+ab_wall's320 pairs are16-game chunks (160OFF-first/160ON-first); one chunk digest
+differs, corresponding to one Hinata game: seed96400232 gi231, T8 both, units
+494002->474418, digests c221e9e576751ca0->dfe57143a2b59170.
+
+Full data: report.json/report.stdout, wall.txt, batch.stdout/stderr in scratch;
+raw frozen run remains build/runs/notrade-bound-20261222-codex. Publication owed.
+
+Combined default-unset smoke/regression launched under heavy.lock, session51711,
+waiter179, logregression-both.log. Env: MTG_PGO1/RSS17/THREADS32/BUILD_JOBS4;
+unset both NTB flags. Exact two-slot witness batch session86160/waiter182,
+witness.manifest.json/witness.stdout/stderr, full traces witness-traces/:
+Hinata seed96400232/gi231 OFFvsON; Selesnya seed96400024/gi23 DIAGvsON.
+Selesnya chosen as one unit-changing heldout case (T5 both, units1347->1359,
+same logged digestbef7c3acc8cc7659). Verify actual witness match before conclusions.
+
+## 02:35 UTC exact witness and published evidence
+
+Published frozen batch, report, input pins, wall summary, unit and PGO logs to
+`logs/notrade-bound-20261222-codex/`. Tracked results in
+`notrade-bound-results-20261222-codex.md`. Selesnya seed96400024/gi23 matches
+pooled units/digests and proves an actual life loss: T3 after Ageless Entity
+OFF20 vs ON19; final T5 life26 vs25, identical actions and win turn. Logged
+digests omit this state difference. Hinata trace still running. Default-choice
+question submitted asynchronously to USER; recommendOFF, no change pending reply.
+Regression still active; no source edits. Cantrips not started.
+
+## Cantrips Stage1 started (read-only while prior source checks run)
+
+Coverage identifies seven missing cards; per-card research next. Ledger:
+`docs/design/analysis-Cantrips.md`. Engine/runtime data remain frozen for the
+no-trade regression and Hinata replay. Root owns serial integration; research
+agents return drafts only.

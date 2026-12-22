@@ -6,8 +6,11 @@ and Aether Hub + Wild Growth saves energy, while keeping identical taps and
 mana output. Both pass with the bound OFF and fail with it ON; diagnostic mode
 reports `eligible=2 found_among_eligible=2`. The full current-source regression
 unit target passes all 984 cases / 3,404,753 assertions with the default OFF.
-The required pooled census / held-out A/B is next, after the active PGO build;
-the default decision remains the USER's. Current ownership, exact commands,
+The pooled census and 5,120-pair held-out A/B are complete: all win turns match,
+balanced wall ratio ON/OFF is 0.966, but an exact Selesnya replay loses one
+avoidable life ON. The default decision remains the USER’s; the question has
+been submitted, with OFF recommended. Results and reproducible evidence are in
+[`notrade-bound-results-20261222-codex.md`](notrade-bound-results-20261222-codex.md). Current ownership, exact commands,
 processes and evidence are in
 [`notrade-cantrips-codex-continuation-20261222.md`](notrade-cantrips-codex-continuation-20261222.md).
 

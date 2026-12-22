@@ -107,7 +107,9 @@ def report():
         identity = (job, int(gi))
         assert identity not in outcomes, identity
         outcomes[identity] = int(turn)
-    assert len(outcomes) == sum(j["games"] for j in manifest)
+    expected = {(j["name"], j.get("game_index", 0) + i)
+                for j in manifest for i in range(j["games"])}
+    assert set(outcomes) == expected, (expected - outcomes.keys(), outcomes.keys() - expected)
     assert "=== BATCH done " in text
     assert text.rstrip().endswith("rc=0"), "staged run did not exit normally"
     per_game = {}
@@ -125,6 +127,10 @@ def report():
     for job in manifest:
         arm, rest = job["name"].split("__", 1)
         assert stats[job["name"]]["played"] == job["games"]
+        ids = [(job["name"], job.get("game_index", 0) + i) for i in range(job["games"])]
+        mean = sum(outcomes[k] if outcomes[k] > 0 else job["max_turns"] + 1 for k in ids) / len(ids)
+        assert abs(mean - stats[job["name"]]["avg"]) <= 0.000051, job["name"]
+        assert sum(per_game[k]["units"] for k in ids) == stats[job["name"]]["units"], job["name"]
         if arm == "diag":
             continue
         key, fmt, _ = rest.rsplit("_", 2)
