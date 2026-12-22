@@ -135,14 +135,18 @@ be used as a share of total cost. It identifies a path to profile after the
 pooled census releases the big-box lock. The reverse seat and a function-level
 profile remain open.
 
-The first nine `CEN__EE__MBurn` deals have finished, all won by Midrange Burn
-in rounds 3–5. Deal 01 shows Price of Progress dealing two damage to each
-side: EE controls Temple Garden, and Burn controls Fiery Islet. EE's Parallax
-Wave then exiles a Monastery Swiftspear, and the Wave–Opalescence loop later
-exiles Grim Lavamancer in an after-cast response window. These are observed
-cross-side paths; the tenth deal and reverse seat are still pending. The
-frozen census binary does not contain the new off-turn Burn response options,
-so this seat cannot validate those paths.
+All ten `CEN__EE__MBurn` deals have finished: Midrange Burn wins nine in
+rounds 3–5, and EE wins deal 09 in round 7. Deal 01 shows Price of Progress
+dealing two damage to each side: EE controls Temple Garden, and Burn controls
+Fiery Islet. EE's Parallax Wave then exiles a Monastery Swiftspear, and the
+Wave–Opalescence loop later
+exiles Grim Lavamancer in an after-cast response window. In deal 09,
+Wave exiles EE's own animated Oblivion Ring in response to Searing Blaze;
+the Ring leaves as a creature target, but Blaze still deals three damage to
+EE as its player target. EE later attacks with Ring, Sterling Grove, and
+Wave for the win. These are observed cross-side paths; the reverse seat is
+still pending. The frozen census binary does not contain the new off-turn
+Burn response options, so this seat cannot validate those paths.
 
 Deal 08 exposes a narrower self-target question. Burn's searched turn-4 line
 is `Searing Blaze>@burn/-1/25/0 + Chain Lightning>@burn/0/-2/-1` with no EE
