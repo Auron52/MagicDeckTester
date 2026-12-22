@@ -70,7 +70,8 @@ Action Cast(const GameState& s, const char* name)
 }
 
 manasolve::Verdict Run(const GameState& state, const std::vector<Action>& actions,
-                      std::vector<manasolve::ReserveDemand> holds = {}, GameState* after = nullptr)
+                      std::vector<manasolve::ReserveDemand> holds = {}, GameState* after = nullptr,
+                      std::vector<std::pair<int, int>> source_prices = {}, bool clear_memo = true)
 {
     TurnSolver::Plan plan;
     plan.actions = actions;
@@ -78,7 +79,8 @@ manasolve::Verdict Run(const GameState& state, const std::vector<Action>& action
     manasolve::LineQuery q = manasolve::LineQueryFromPlan(state, plan, true);
     q.order = manasolve::OrderPolicy::Fixed;
     q.reserve.demands = std::move(holds);
-    manasolve::ResourceMemoClear();
+    q.source_prices = std::move(source_prices);
+    if (clear_memo) { manasolve::ResourceMemoClear(); }
     auto solver = manasolve::MakeResourceSolver();
     const manasolve::Verdict result = manasolve::SolveChecked(*solver, q);
     if (result.kind == manasolve::Verdict::Payable)
@@ -115,6 +117,21 @@ TEST_CASE("one-payer study: isolated resource core spends a spell-created Treasu
     const GameState state = Board({"Forest", "Ignoble Hierarch"}, {"Gold Rush", "Elvish Mystic"});
     CHECK(Run(state, {Cast(state, "Gold Rush"), Cast(state, "Elvish Mystic")}).kind
           == manasolve::Verdict::Payable);
+}
+
+TEST_CASE("one-payer study: priced source remains open after a legal payment")
+{
+    EnsureCards();
+    const GameState s = Board({"Forest", "Island"}, {"Sol Ring"});
+    GameState keep_forest, keep_island;
+    REQUIRE(Run(s, {Cast(s, "Sol Ring")}, {}, &keep_forest, {{1, 100}}).kind
+            == manasolve::Verdict::Payable);
+    REQUIRE(Run(s, {Cast(s, "Sol Ring")}, {}, &keep_island, {{2, 100}}, false).kind
+            == manasolve::Verdict::Payable);
+    CHECK(Open(keep_forest, "Forest") == 1);
+    CHECK(Open(keep_forest, "Island") == 0);
+    CHECK(Open(keep_island, "Island") == 1);
+    CHECK(Open(keep_island, "Forest") == 0);
 }
 
 TEST_CASE("one-payer study: a same-main hold chooses sources for Counterspell or Bolt intent")

@@ -146,6 +146,7 @@ struct Source
     int  avail = 0;
     int  until = std::numeric_limits<int>::max();   // the source leaves (sacrificed as a cost) after this time
     bool attacker = false, one_shot = false, creature = false;
+    int future_price = 0;        // study-only soft cost of consuming this board source
     bool prepass = false;        // a SacForMana float: the apply cracks every one BEFORE any cast (its pre-pass)
     int  any_auras_now = 0;      // any-colour land Auras already on it (cert: PreTap::aura_colors)
     bool land = false;
@@ -2011,6 +2012,10 @@ void LineKeyTail(const LineQuery& q, std::string& k)
 {
     for (const ReserveDemand& r : q.reserve.demands)
     { KeyInt(k, r.cost.generic | (r.cost.white << 8) | (r.cost.blue << 16) | (r.cost.black << 24)); KeyInt(k, r.cost.red | (r.cost.green << 8) | (r.cost.colorless << 16) | (r.for_creature << 24)); KeyInt(k, r.after_pool_reset ? 1 : 0); }
+    KeyInt(k, -21);
+    KeyInt(k, static_cast<long long>(q.source_prices.size()));
+    for (const auto& [num, price] : q.source_prices)
+    { KeyInt(k, num); KeyInt(k, price); }
 }
 void AppendLineKey(const LineQuery& q, const std::vector<char>& let, std::string& k)
 {
@@ -2020,9 +2025,20 @@ void AppendLineKey(const LineQuery& q, const std::vector<char>& let, std::string
 }
 
 // THE MODEL OF THE BOARD FOR ONE QUERY: the board part + the line facts, and THE KEY (the board part's + the line's).
+void PriceBoardSources(BoardModel& bm, const LineQuery& q)
+{
+    for (Source& src : bm.srcs)
+    {
+        if (src.num <= 0 || src.kind == SrcKind::Float) { continue; }
+        for (const auto& [num, price] : q.source_prices)
+        { if (num == src.num) { src.future_price = std::clamp(price, 0, 900); } }
+    }
+}
+
 BoardModel BuildBoard(const LineQuery& q)
 {
     BoardModel bm = BoardPart(q);
+    PriceBoardSources(bm, q);
     LineFacts(q, bm.land_enters_tapped);
     AppendLineKey(q, bm.land_enters_tapped, bm.key);
     return bm;
@@ -2734,7 +2750,7 @@ void GroupsFor(const LineModel& m, const std::vector<int>& val, std::vector<Grou
             Group g; g.src = i; g.avail = std::max(ev.time, src.avail); g.lanes = src.lanes;
             for (const AuraArrival& a : src.auras)
             { if (a.time <= ev.time) { g.lanes.insert(g.lanes.end(), a.bonus.begin(), a.bonus.end()); } }
-            g.cost = (src.one_shot ? kWOneShot : 0) + (src.attacker ? kWAttacker : 0);
+            g.cost = (src.one_shot ? kWOneShot : 0) + (src.attacker ? kWAttacker : 0) + src.future_price;
             g.cap = CapOf(g.lanes);
             g.untap = true;
             g.untap_pos = PosOfTime(ev.time) - 1;
@@ -2745,7 +2761,7 @@ void GroupsFor(const LineModel& m, const std::vector<int>& val, std::vector<Grou
     for (std::size_t i = 0; i < m.srcs.size(); ++i)
     {
         const Source& src = m.srcs[i];
-        const long long gcost = (src.one_shot ? kWOneShot : 0) + (src.attacker ? kWAttacker : 0);
+        const long long gcost = (src.one_shot ? kWOneShot : 0) + (src.attacker ? kWAttacker : 0) + src.future_price;
         const int ci = choice_of[i];
         if (src.tapped_now) { continue; }   // only an untap event's second tap (below)
         if (src.kind == SrcKind::Filter)
@@ -2844,7 +2860,7 @@ void GroupsFor(const LineModel& m, const std::vector<int>& val, std::vector<Grou
         for (int k = 0; k < r.n; ++k)
         {
             Group g; g.src = r.src; g.avail = std::max(r.time, src.avail); g.lanes = src.lanes; g.cap = CapOf(g.lanes);
-            g.cost = (src.one_shot ? kWOneShot : 0) + (src.attacker ? kWAttacker : 0);
+            g.cost = (src.one_shot ? kWOneShot : 0) + (src.attacker ? kWAttacker : 0) + src.future_price;
             g.untap = true; g.pinned = true; g.untap_pos = PosOfTime(r.time) - 1;
             g.colour_event = static_cast<int>(ri);
             if (m.cycle_break && r.made_pos >= 0 && r.made_pos < 64) { g.no_pos = std::uint64_t{ 1 } << r.made_pos; }
@@ -3832,6 +3848,7 @@ public:
             return RepairLifeWitness(q, std::move(hit), it->second.life_bound);
         }
         BoardModel bm = part;
+        PriceBoardSources(bm, q);
         bm.land_enters_tapped = std::move(let);
         bm.key = std::move(key);
         v = q.augment ? SolveAugmentUncached(q, bm) : SolveUncached(q, bm);

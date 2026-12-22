@@ -35,6 +35,7 @@
 #include <functional>
 #include <memory>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace manasolve
@@ -135,6 +136,9 @@ struct LineQuery
     OrderPolicy order = OrderPolicy::NearestPayable;
     Reserve reserve;                   // main-2 payload, provider holds
     std::vector<int> keep_untapped;    // hard keeps (Card::m_number): declared attackers, {T}-ability sources
+    // Study-only soft value of leaving a board source untapped. Costs are per
+    // unit, keyed by Card::m_number, and must stay below the energy tier.
+    std::vector<std::pair<int, int>> source_prices;
     SearchBudget* budget = nullptr;    // nullptr = unlimited; a solver charges units per choice leaf / backtrack
     // The source plan, every plan-level pin intact (null for a hand-built query). Shared, so copying a query
     // for a second prototype is cheap.
