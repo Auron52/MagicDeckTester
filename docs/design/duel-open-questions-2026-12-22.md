@@ -172,6 +172,15 @@ until the USER answers; nothing waits on these. Data sources are named per item.
   land side competes with the land drop): 1 land drop; 2 Spreading Seas (when cast this turn); 3 Silvergill Adept;
   4 Vodalian Hexcatcher; 5 Lord of Atlantis; 6 Master of the Pearl Trident; 7 Merfolk Mistbinder; 8 Tide Shaper;
   9 Cosi's Trickster; 10 Kumena's Speaker; 11 Aether Vial (cast); 12 Phantasmal Image; 13 Waterlogged Grove draw.
+* **Q9 M3 follow-up (Vodalian Hexcatcher's value by matchup).** USER 2026-12-22, verbatim: *"Against decks without
+  removal or major noncreature threats the other lords are better, but against EE and Cyclone Hexcatcher is insane."*
+  -> no order change (Hexcatcher stays first among the lords); it tells the search what to value: against EE and
+  Cyclone (whose threats are noncreature spells: enchantments, Toxic Deluge, Seething Song, Unpredictable Cyclone) the
+  Hexcatcher's sacrifice-a-Merfolk counter tax must be live in the duel and priced, and its Flash makes it a held
+  instant-speed play (end of the opponent's turn, or in response to their noncreature spell), the as-late-as-possible
+  rule. Owed checks: the duel's Hexcatcher counter model (duel_hex_search / DuelDefenderModel) covers BOTH sides'
+  decisions; hard-cast Flash outside the main phases (cards.json still says "Flash timing is unavailable outside main
+  phases" -- a goldfish note to update once the duel offers it).
 * **Removal timing, general principle (every deck's removal and bounce, both sides).** USER 2026-12-22, verbatim:
   *"Essentially the best timing for a removal spell is as late as possible, but before the target does something
   negative to us (or positive for the opponent) or becomes untargetable. So that could be damaging us, it could be
