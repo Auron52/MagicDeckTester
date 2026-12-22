@@ -2131,3 +2131,39 @@ Elderscale's life floor, Vaultborn's life/draw and death, Terastodon's
 cross-side targets, Ghalta's hand puts, Worldspine's death and shuffle,
 Incinerator's cross-side trigger, and Opalescence animated enchantment faces
 remain open in the Image menu.
+
+## CODEX Terastodon put choices and duel fallback (2026-12-22 ~21:08 UTC)
+
+The USER clarified that Call of the Wild puts the creature in normally and
+Terastodon's ETB then needs its target choice. The same Terastodon-specific
+prune applies to hard casts and all put routes, rather than a Call-only rule:
+high-priority opposing permanents or expendable own permanents should lead.
+This approves the existing `TeraMenuPrune` as the default-on duel rule;
+`MTG_DUEL_TERA_PRUNE=0` remains its full-menu A/B control. The rule orders
+opposing lock pieces first and admits own Forest sacrifices only while the
+remaining mana meets the hand's follow-up need. It is a provider-owned rule.
+
+Created and pushed `wip/duel-tera-put` from `wip/duel-int-stage3-tera`,
+currently **3d63ca55c**. Natural Order, Turntimber Symbiosis, Ghalta's
+hand puts and Call of the Wild now carry searched (opposing target set,
+own count) choices into Terastodon's ETB. Call's existing activation still
+reveals and puts the card; the choice is consumed only when Terastodon
+actually enters, including on a later activation in the same K-count line.
+The ordinary unpinned put remains available. The put post-pass preserves
+Natural Order's tutor-name axis. Both solver and executor apply the same
+Call pin; both plan signatures distinguish its variants.
+
+The unpinned duel fallback now uses the same verdict to take only clearly
+valuable opposing targets in order, covering Call at upkeep and rollout
+leaves beyond the search horizon. Focused tests cover the four put routes,
+Call after a preceding noncreature reveal, default-on pruning and the
+upkeep fallback. `git diff --check` passed; **no build or unit gate has
+passed on this new branch yet**. Exact-head Windows run **51169880656**
+is pending/in progress. Its local Release build, focused
+`Terastodon duel*` and full-unit gate is queued under
+`build/scratch/duel/tera_put_3d63/gate.sh` (driver PID **1832918**;
+`build.DONE`/`tests.DONE` markers). Superseded local gates were stopped
+before lane admission and their Windows runs cancelled. This remains a
+WIP branch and is not a shared landing. Multiple Terastodons entering
+from a single Ghalta or K-count Call action still share one searched pin;
+additional triggers use the unpinned duel fallback.
