@@ -717,9 +717,9 @@ static_assert(sizeof(Player) == 216,
 // +8 bytes (2026-12-08, duel WP8 / R2-16): GameState::duel_opp_searched, the other side's "searched its library" bit,
 // set by the duel Project and consumed (cleared) by the untap step before any search runs; false in every goldfish and
 // control game. Not folded.
-// +32 bytes (2026-12-22, duel suspended burn): target ranks and their consumed cursor. Unconsumed
+// +40 bytes (2026-12-22, duel suspended burn): target ranks, their consumed cursor, and alignment. Unconsumed
 // ranks are future determining and folded in Build(); consumed ranks expire at this upkeep.
-static_assert(sizeof(GameState) == 1888,   // control-injection lock bytes (Zombies marker and deck constants before)
+static_assert(sizeof(GameState) == 1896,   // control-injection lock bytes (Zombies marker and deck constants before)
 // Thunderkin's attack pin is future determining and folded in Build(); its deck gate is constant.
               "GameState changed size -- fold any new field into dominance::Build() (see the "
               "MAINTENANCE HAZARD note at the top of Dominance.h) before updating this number.");

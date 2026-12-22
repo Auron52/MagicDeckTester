@@ -110390,7 +110390,7 @@ static std::vector<TurnSolver::Plan> EnumerateM2PlansBody(const GameState& state
     return plans;
 }
 
-static constexpr std::size_t kPlanDomAssertedSize = 816;   // +24: Plan::suspend_burn_targets (Rift Bolt cast-time targets, keyed below); earlier changes documented in git history.
+static constexpr std::size_t kPlanDomAssertedSize = 824;   // +32 including alignment: Plan::suspend_burn_targets (Rift Bolt cast-time targets, keyed below); earlier changes documented in git history.
 // Recheck after integrating Boars axes with dynamic Mihail choices.
 // ---- PLAN-LEVEL SUBSET DOMINANCE CENSUS (MTG_PLANDOM_CENSUS, default OFF) ----------------------
 //
