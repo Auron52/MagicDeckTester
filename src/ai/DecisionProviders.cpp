@@ -89685,12 +89685,48 @@ Plan Retain(const GameState& s, const std::vector<Card>& cards, int capacity,
         future_mm = 0;
         ManaCost one; one.generic = 1;
         if (LineBillPayableFor(s,one,false)) { return false; }
+        // The normal goldfish schedule creates definition-less passive bodies
+        // without setting Permanent::def_absent. Admit only the exact scheduled
+        // object, including its physical id; an unknown foreign creature is not
+        // evidence that next turn's native mana is unrestricted.
+        auto passive_spawn = [&](const Permanent& p)
+        {
+            if (!s.opponent_spawns || p.controller_index != 1-me || p.owner_index != 1-me
+                || p.card.m_number < GameState::kFirstOppSpawnNumber
+                || p.card.m_number >= s.next_opp_spawn_number) { return false; }
+            int emitted = 0, previous_turn = 0;
+            const OpponentSpawn* match = nullptr;
+            for (const auto& spawn : *s.opponent_spawns)
+            {
+                // Native schedules are chronological. Refuse incomplete or
+                // skipped histories rather than guessing which row got this id.
+                if (spawn.turn < 1 || spawn.turn < previous_turn) { return false; }
+                previous_turn = spawn.turn;
+                if (spawn.turn > s.RawRound()) { continue; }
+                if (GameState::kFirstOppSpawnNumber + emitted == p.card.m_number) { match = &spawn; }
+                ++emitted;
+            }
+            if (!match || s.next_opp_spawn_number != GameState::kFirstOppSpawnNumber + emitted) { return false; }
+            Permanent expected;
+            expected.card.m_name = std::to_string(match->power) + "/" + std::to_string(match->toughness) + " Creature";
+            expected.card.RehashName(); expected.card.AddType(CardType::Creature);
+            expected.card.m_power = match->power; expected.card.m_toughness = match->toughness;
+            expected.card.m_number = p.card.m_number;
+            expected.controller_index = expected.owner_index = 1-me;
+            // These are caches, not changes to the object. Verify the miss
+            // before normalising them, then compare EVERY Card/Permanent field.
+            if (Def(p.card) || Def(expected.card)) { return false; }
+            expected.card.m_def = p.card.m_def; expected.def_absent = p.def_absent;
+            return p == expected;
+        };
         // Refuse foreign taxes, untap locks, mana permanents and animations;
         // this forecast promises only the native lands already deployed.
         for (const Permanent& p : s.battlefield)
         {
-            if (p.def_absent || p.pay_sac_eaten) { continue; }
+            if (p.pay_sac_eaten) { continue; }
             if (p.is_animated) { return false; }
+            if (p.card.m_number >= GameState::kFirstOppSpawnNumber)
+            { if (!passive_spawn(p)) { return false; } continue; }
             const auto& n = p.card.m_name;
             if (p.controller_index != me)
             {
@@ -89699,6 +89735,7 @@ Plan Retain(const GameState& s, const std::vector<Card>& cards, int capacity,
                 if (n == "Plains" || n == "Island" || n == "Swamp" || n == "Mountain" || n == "Forest") { continue; }
                 return false;
             }
+            if (p.def_absent) { continue; }
             const bool native_land = n == "Island" || n == "Mountain" || n == "Steam Vents"
                 || n == "Sulfur Falls" || n == "Cascade Bluffs" || n == "Izzet Boilerworks";
             if (!native_land && !Threat(p.card)) { return false; }
