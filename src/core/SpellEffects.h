@@ -36792,7 +36792,7 @@ inline void ZeroLoyaltySbaCheckpoint(GameState& state)
     if (removed)
     {
         RefreshDevotionCreatures(state);
-        RefreshTypeStatics(state);
+        TypeStaticsSbaCheckpoint(state);
         RefreshReconfigureCreatures(state);
     }
 }
