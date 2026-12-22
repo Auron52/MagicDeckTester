@@ -27,3 +27,23 @@ two equal non-high-value creatures that Blood cannot kill alone (e.g. two 3/3s, 
 A -> A dies, +3 Blood trigger (+3 Blaze) -- or Blaze B. Narrow: Blaze first -> Blaze kills A, Blood can only bruise B;
 the +3 trigger line is unreachable. Recommended alternative if the A/B shows it: "Blood first iff Blood cannot kill
 its target alone AND Blood + Blaze can (remaining toughness <= 2 + Blaze damage)", i.e. the toughness cap only.
+
+## Session 2 results (2026-12-21/22)
+* Compile fix 21fd67c62. Full unit suite (after 5c05854bf): 4812/4812 pass, incl. every B1-B3 test; B3's d3 b40 search
+  finds Bolt-the-Ring.
+* DEFECT FOUND AND FIXED (5c05854bf, a play change for Burn-family duels): the plan signatures did not key a Searing
+  Blaze (Multi) pin, so Blaze plans differing only in WHICH opposing creature shared a signature and the dedup kept the
+  higher static plan value -- an unsearched pick in the search window. On the split board (Grove 2/2 + Wave 3/3, Blaze +
+  Blood, landfall) the menu held only Blaze@Grove (3 plans); after the fix 5 plans, incl. Blaze@Wave + Blood (both die,
+  opp 20 -> 14). So the USER's split ("hit different targets with blood and blaze and kill them both") was UNREACHABLE
+  in the duel before this fix, under either B1 form. Goldfish Burn digest unchanged (b24f545228a29efb); the 3 identity
+  duel deals unchanged.
+* 6ed04569a: side B's shared-mulligan key now includes b_flags (two arms would otherwise share one B mulligan).
+* b_flags POWER: MTG_BURN_ORDER=false alone left all 3 deals identical; {ORDER, M2_RULE, BLOOD_FIRST}=false on deal 001
+  changed it (EE r8 -> EE r7, digests differ) -> b_flags reaches side B; ORDER alone just did not move those 3 games.
+  Goldfish ORDER=false moves the digest (b24f... -> 0bc01974aa531e4c).
+* Lever-on (levers N/L/R/all): goldfish identical (none fires without opposing creatures / with no main-2 B2 board in
+  24 games); duel 3 deals identical (no trigger in those games). The A/B's identical-deal count measures trigger rate.
+* 68f58f8af: MTG_BURN_BLOOD_FIRST_CAP (B1 alternative, default OFF) -- the cap without the only/high-value clause;
+  keeps the two-equal-3/3s +3 trigger line the literal narrowing drops. A/B arm K.
+* A/B: 200 jobs (40 deals x C/N/L/R/K), build/scratch/duel/burn-order/ab/manifest.json; run_ab.sh; compare.py.
