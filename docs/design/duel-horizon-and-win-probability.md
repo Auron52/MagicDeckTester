@@ -14,8 +14,10 @@ long and complicated) we don't have a choice but to rely on 2."*
 What it means for this work:
 * **Prong 1 is primary: depth.** The duel search (our horizon AND the opponent's modelled turns) should reach far enough
   to find most ideal lines, including the opponent's later burn, attacks and development. It is made affordable by
-  heuristic prunes of USELESS lines (sound folds default ON; lossy prunes are the USER's to adopt, as waves/prices, never
-  making a line unfindable at large budget). The horizon-miss census (section 3) sizes this: how deep is deep enough per
+  heuristic prunes of USELESS lines (sound folds default ON; lossy prunes are the USER's to adopt). USER, verbatim:
+  *"Prunes can definitely remove lines if the data shows them to be safe and I agree with the ruling."* So a prune may
+  remove lines outright (not only re-order them as a wave/price) once data shows it safe and the USER agrees (CLAUDE.md,
+  completeness rule). The horizon-miss census (section 3) sizes this: how deep is deep enough per
   matchup, and which useless lines cost the most (the H-list in `duel-small-set-stages.md` is the first prune set).
 * **Prong 2 is the fallback: the leaf.** Where a line runs past what the search can reach (long, complicated games),
   a win-probability leaf (two-sided playout or learned value, section 2) plus mitigating heuristics (the life-danger

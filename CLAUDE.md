@@ -550,6 +550,14 @@ the CPU if possible."*), checking memory (`free -g`) first.
     options**, and the search still branches over what is admitted; it may never collapse a decision
     to one option it did not branch on. This is the NO-GREEDY rule above, and budget pressure does
     not suspend it: "the budget ran out" is not a licence to pick.
+  * **A PRUNE MAY REMOVE LINES WHEN THE DATA SHOWS IT SAFE AND THE USER AGREES (USER 2026-12-22).** The
+    user's words: *"Prunes can definitely remove lines if the data shows them to be safe and I agree with
+    the ruling."* So a heuristic prune that makes some lines unfindable even at a large budget is NOT
+    automatically out. It needs (1) data showing the removed lines are safe to lose: a held-out A/B on the
+    decks it touches, plus a large-budget check (d8 b0, or DPE in 1v1) that the removed lines do not hold the
+    games' best lines; and (2) the USER's explicit agreement. Until both, it stays default OFF or is shipped as
+    a wave/price. An agent never adopts one on its own. It must still leave the search branching over what
+    remains (no greedy pick), and "do nothing more" is never prunable.
   * **WHEN A BUDGET BINDS, FINISH THE TURN BEFORE REACHING THE NEXT (user preference, same date).**
     *"I prefer solutions that fully complete a turn before going to the next, but we may have no
     choice but to accept something lossier if results point that way"* — *"(when restricted by a
