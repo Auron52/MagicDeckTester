@@ -55,7 +55,18 @@ any default; build only `bash scripts/box_lane.sh --slots 2 -- env -C <worktree>
   and AltisaurFoldKey keys the name). Fixed in 682382af3 (same-statted bodies share a name); re-run 51013993116 watching
   into build/scratch/duel/deluge2/ci2.log. All Q13 / WP-C1 Deluge tests passed on Windows.
 
-## Running jobs
+## Update (agent #1, ~255K, stopping)
+* CI re-run 51013993116 on 682382af3: GREEN (Windows build + all unit tests).
+* Local DecisionProviders.cpp syntax check: clean (one pre-existing Alchemist enum warning).
+* LOCAL BUILD DONE (EXIT 0): binaries in /workspaces/MagicDeckTester/build/wt/duel-deluge2/Release/{mtg,mtg-test}.
+* Targeted unit run (Altisaur, Q13, WP-C1, Toxic Deluge) via the lane: log
+  build/scratch/duel/deluge2/units_targeted.log (check its "status:" line).
+* PARENT COMPARISON BINARY: /workspaces/MagicDeckTester/build/wt/duel-int/Release/mtg (worktree duel-int, HEAD:src
+  fa9b7cfce = this branch's base 44e12994f:src, so it is the exact pre-change engine).
+* NEXT = remaining steps 2-6 below (full unit suite, smoke digests on Stompy Surprise / Breaching Dragonstorm /
+  Unpredictable Cyclone rows at <= 2 slots through the lane vs the parent binary, then the duels).
+
+## Running jobs (historical)
 * DecisionProviders.cpp syntax check via lane: marker `build/scratch/duel/deluge2/syn_dp.DONE`, log `syn_dp.log`
   (empty log + EXIT 0 = clean).
 * FULL BUILD via lane (queued behind ~10 lane jobs, hours): launcher PID 1473112 (`build1.sh`), log
