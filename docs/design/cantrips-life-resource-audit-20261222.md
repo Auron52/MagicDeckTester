@@ -89,6 +89,23 @@ Expected mode matrix for this **constructed** pre/post input:
 
 DIAG with guard 0 should additionally attribute the found improvement to its life-only diagnostic. DIAG with guard 1 should take the resource veto. Exercise the modes without clearing the memo between each switch, as the existing memo-isolation test does, then restore arms and clear caches on exit. This is an **outcome fixture after a supplied legal payment**, not a claim of automatic payer reachability. A separate optional automatic-caller test can disable only `PAINLESS_AURA_PIP`, keep ordinary automatic refinement enabled, and establish the historical payment/caller chain; label that deliberate override explicitly.
 
+## Root execution follow-up (06:43UTC)
+
+The read-only audit above is historical; root supplied the fixture and the
+performance agent executed it after the counter repair. Separate test-only
+commit490639d26 passes all seven modes through actual Wall and Probe casts and
+Guttersnipe resolution. Counter+life fixtures2cases/247assertions PASS; full
+focused37cases/1,818assertions PASS. DIAG prints life_only=1/life_guard=0 for the
+supplied payment. Normal-payer reachability remains deliberately unclaimed.
+
+Safe source treec008b1b0a25fc622d722c2a2b202e2c7bb400096; preserved binary
+build/scratch/cantrips-analysis-20261222/perf-audit/repaired-only/mtg-cantrips-test,
+SHA2563abd9d16e73a9e92520300b482865394b3bb72eb285e5866fbf0763a35cb556a.
+Adjacent source-receipt.json records the private worktree and test blob.
+Logs repaired-only-new-fixtures.log and repaired-only-tests.log are one level
+above the preserved binary. Reproduce with
+`--test-case='Cantrips: constructed life-only*'` in that private worktree.
+
 ## Capability guard assessment
 
 A fixed low-life number is not a general solution. At least the budget for reachable Phyrexian payments matters; repeated payments, a later draw or a life-total payoff can move the consequential boundary above 2. The simplest useful refinement is an inexpensive **per-deck capability stamp**, computed once from mainboard plus reachable sideboard/generated-card capabilities, with conservative defaults for unstamped scenarios. Retain the life-spent veto when a deck can spend life on useful non-mana actions or read its life total. Probe is identified from parsed Phyrexian mana metadata, not a name list; explicit life-cost parameters and life-total readers also belong in that classification. Existing main/sideboard stamping patterns already exist in `GoldFishRunner::StampDeckTraits`.

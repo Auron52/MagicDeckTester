@@ -1,6 +1,6 @@
 # No-trade handoff and Cantrips continuation
 
-Updated 2026-12-22 06:36 UTC. Active owner: Codex `/root`.
+Updated 2026-12-22 06:44 UTC. Active owner: Codex `/root`.
 Objective: pull; complete `notrade-bound-handoff-20261222-claude.md`; then
 analyze Cantrips through full convergence. The original no-trade measurement is complete; repair assessment and Cantrips
 implementation remain active. Continue the work, not just a summary.
@@ -39,13 +39,14 @@ Logs OUTC/prep-census-7006.{stdout,stderr}. No more old-source Cantrips probes.
 
 Performance agent committed SEPARATE private cardinality/names repair19b41c4bc
 and constructed-life test490639d26. Initial unsafe label build1323280 completed0;
-no tests or games used that binary. Labels are saved/removed while the safe
-counter-only mtg+focused build runs: PID1334598/session99883, source490639d26,
-waiter68 and replacement progress timer81/two-hour41 verified by owner.
-At06:36 build6/21, root PGO still32/32busy (~51min training), fullunits340/481.
-All exact PIDs still alive and memory available~13GiB. Then run focused tests, preserve the
-repaired baseline, reapply/commit labels separately, rebuild and compare the
-same seed7006/gi5 without JSON logging. Root builds remain protected/frozen.
+no tests or games used that binary. Safe baseline build99883/waiter68 completed0
+at06:41: counter+life2cases/247assertions PASS, full focused37cases/1,818assertions
+PASS. Preserved OUTC/perf-audit/repaired-only/{mtg,mtg-cantrips-test,source-receipt.json};
+sourcec008b1b0a25fc622d722c2a2b202e2c7bb400096, CLI SHA41674e92d5441a327e7fd835712c615d27adca002d61563ee71cce69f2d52504.
+Separate label commit5c2d13749 now compiling: source04c98c8eaa66ae59b84557e5c693c63862bf7ccb,
+PID1343123/session97485/waiter97, timer81/two-hour41 live. Next full equivalence/
+focused tests, preserve combined binaries, same seed7006/gi5 pair without JSON.
+Root builds remain protected/frozen; fullunits382/481 at06:43.
 A nonblocking USER question is pending whether to stop and
 restart PGO after repair; absent explicit cancellation leave it running. The
 full unit build remains active, and will require repaired-source rebuild/rerun.
@@ -53,8 +54,8 @@ Root backup monitors root/perf; bounded read-only /root/cantrips_life_audit
 finished39fd928de+333566f6e, closed its goal/timer, and verified references safe.
 Its sourced verdict is docs/design/cantrips-life-resource-audit-20261222.md.
 Wall of Blossoms ETB can draw an otherwise inaccessible Probe after the painful
-payment, making life3vs2 a meaningful cast resource; the actual engine outcome
-test is compiling in490639d26, not executed yet.
+payment, making life3vs2 a meaningful cast resource; actual engine outcome test
+490639d26 PASSED with counter repair. See results/life-audit follow-up for hashes.
 Existing default PAINLESS_AURA_PIP already prevents this exact
 painful Brushland+WildGrowth payment in ordinary payer; do not overclaim a normal
 full-game failure. First bill spends life, so one newly tapped source suffices

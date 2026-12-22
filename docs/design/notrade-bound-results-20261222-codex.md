@@ -2,9 +2,10 @@
 
 The original condition is **not exact**. Its held-out sample saves3.4% thread
 wall time with unchanged win turns. Resource-cost and strictly-positive-source
-guards now repair all demonstrated payment consequences in private development
-validation. Separate savings validation remains ACTIVE.
-The experimental default remains OFF while that assessment is completed.
+guards repair all demonstrated payment consequences. Their completed held-out
+study has5,120 identical outcome/turn/digest pairs and balanced wall/CPU ratio
+0.995 (about0.5% saved). Independent life-guard isolation remains ACTIVE; the
+experimental default remains OFF pending that assessment and the USER's choice.
 
 ## Proof and executable counterexamples
 
@@ -22,6 +23,38 @@ is also unproven; see `notrade-bound-face-audit-20261222-codex.md`. The Arbor
 fixture does not itself demonstrate a payment improvement skipped by the bound: full
 refinement also finds none there. It identifies a proof obligation, not a third
 observed gameplay failure.
+
+## Constructed life-only win consequence (executed06:41UTC)
+
+Life is not the goldfish optimization objective, but sometimes buys a useful
+action. A legal constructed payment now has an executed continuation: postcombat,
+our life3/opponent2, Brushland enchanted by Wild Growth pays for Wall of Blossoms.
+The painful green face leaves2life; the painless colorless face leaves3. Wall's
+actual cast and ETB draw reveal a previously inaccessible Gitaxian Probe. Only
+the3life position admits its surviving2life cast, and the actual Guttersnipe
+trigger resolves above Probe for an immediate win. With2life the engine refuses
+the losing cast. Paying exactly2 is legal Magic, but loses to state-based actions
+before the waiting trigger can save us.
+
+OFF, strict-life ON and both DIAG policies preserve the win; life-relaxed ON
+skips the refinement. Seven guard/diagnostic modes run without clearing the memo
+between them. DIAG correctly reports life_only=1/other0 for the supplied payment.
+The counter+life fixtures pass2cases/247assertions; repaired focused Cantrips
+suite passes37cases/1,818assertions. Test-only commit490639d26 follows separate
+census-array repair19b41c4bc, sourcec008b1b0a25fc622d722c2a2b202e2c7bb400096.
+Preserved executable: build/scratch/cantrips-analysis-20261222/perf-audit/repaired-only/mtg-cantrips-test,
+SHA2563abd9d16e73a9e92520300b482865394b3bb72eb285e5866fbf0763a35cb556a.
+Run `--test-case='Cantrips: constructed life-only*'` from the private worktree
+named in its adjacent source-receipt.json. Logs: repaired-only-new-fixtures.log
+and repaired-only-tests.log in the parent perf-audit directory.
+
+This is an outcome after a supplied legal payment, not an observed default-payer
+or shipped-Cantrips game regression. The normal PAINLESS_AURA_PIP payer already
+avoids this exact painful payment. The fixture mixes implemented cards to test
+the global claim. Full source/rules/reachability limits are in
+cantrips-life-resource-audit-20261222.md. Keeping the existing life-spent veto
+addresses this constructed consequence, including future1v1 use; opponent
+validation remains unrun and control-mode is untouched.
 
 ## Constructed energy consequence and repair assessment (03:32 UTC)
 
