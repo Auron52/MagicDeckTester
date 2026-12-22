@@ -130,3 +130,14 @@ clone3ef/test8f remains frozen through its freshfullcore build/verifier. Private
 5bc/test93 remains frozen for currentPGO/fullunits. OriginalRing4strict-floor
 assertionfailures stayopen; all_checks_passed=false. No suite accept/rebaseline,
 default adoption, final profile or convergence claim follows.
+
+Fresh full-core confirmation,19:21UTC: the exact same constructed scenario was
+replayed on independently built source3ef, immutable engineSHA
+`640f64e0fce7b7659f5e6aaf1dc4a39c998a1f3ba233b4b251e02d75f05f2a41`.
+Both arms exited normally0: full wins6, firm unwonby6. No nonconv/fd-diverge
+labels. `OUTR/mm-future-retention-source3ef/receipt.json` pins its own identical
+card/default/deck bytes and scenario inputs; only the cantrip-prune arm differs.
+Full logSHA `ccb4723e052b7e61dd2b1051dc1d74884e591e363fc22975a40a6d0846f30361`,
+firm `a490edb5e89f401218df8348c27f317d34deaaf93a8f8356e18bdc9ae728365a`.
+Source3ef's Bolt repairs do not eliminate the MM quality loss. No repair has
+been applied or adopted by this confirmation.

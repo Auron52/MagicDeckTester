@@ -318,3 +318,12 @@ constructed five-land fixture is legal MTG; native-land equivalence is still
 static, not an executed native-list game. This is bounded component evidence,
 not fresh fullengine/PGO/profile/aggregate certification. Original strictfloor
 Ring remains open; all_checks_passed=false. Private5bc/test93 unchanged.
+
+Fresh full-core confirmation19:11UTC: official `./build.sh release` compiled
+all current source3ef core files and the focused/regression targets. The paid
+Sleight/Bolt response counterexample passes1case/1106assertions on that core,
+matching the earlier component result. Full focused baseline81/106664 passes;
+default has only the original Ring4assertions; human and unpruned surfaces pass.
+`OUTR/verification-fresh-fixed-engine.json` attests all binaries/source/tests.
+This strengthens the counterexample certificate, not a response-prune benefit
+claim; no response prune is implemented.

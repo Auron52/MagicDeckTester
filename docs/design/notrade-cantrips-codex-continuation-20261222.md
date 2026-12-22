@@ -474,3 +474,24 @@ end/untap/draw boundary; currentUnegative paysOptforimmediateFIlethal. Existing
 source3efUNCHANGED foroldnegativequalification. Officialfocusedbuildsession34210,
 OUTR/mm-retention-old.build.log, no providerrepairyet. Fullterminalnextturnquality
 proof comesfromseparateactuald8scenario; fixturedoesnotmanuallygrantmana.
+
+19:21 actualstatusaudit: root25minfilewatch FIRED19:19:13, next19:44:13;
+PGO174275 CPUactive/1.2G, no-trade42337 CPUactive/4.65G, memory13GiBavailable.
+Privatefullunit official426/426 buildNORMAL0, baseline5476cases/3,993,361assert
+PASS; defaultarmstillrunning, test93freezecontinues. Oldjob2htimers909/916
+explicitlyretiredafteractualaudit; replacementseparate FILEBACKEDjobtimers
+OUTR/pgo-fullunit-2h-watch.py PID199530/session97188, cell1190 VERIFIED
+NEXTboth21:21:26. Normalretirementonrespectivewrapper.rc. Existingcompletion
+908/915remain. Overall2h1136and25min1084unchanged.
+Fresh3efMMscenario COMPLETEbothnormal0/full6/firmnone. Receiptqualified;
+completion1167settled, separate1168explicitlyretired. New reportappendixpinslogs.
+PRIMARYdocs pusheda45c00a06 confirmedsession80840normal0.
+
+MMdirectfixture firstexecutionfoundHARNESSERROR: replaynonwinningownedprefix
+needsclosingempty-stackPass; preserved mm-retention-old.first-unclosed-prefix-harness-error.log.
+No retentionverdictfromthatfailure. Clone3dad8b39c addsclosingPassonlyto
+nonterminalreplaycopy; pendinglivecontinuationunchanged. Focusedrebuild
+session95223/completion1184/separate2h1185verifieddue21:20:55.
+Providerrepair STAGEDONLY OUTR/future-mm-proposal.patch; source3efunchanged.
+AfteroldfixturequalifiesactualexpectedMMfails, applyprovideronlyseparatecommit,
+thenfreshofficialfocused+engine/regression rebuild andsameactualscenario.
