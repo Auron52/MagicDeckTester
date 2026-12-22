@@ -2308,3 +2308,24 @@ The exact 20-job manifest passed the repository census verifier against the
 matching frozen traces (`frozen_verify`: 20 results, 20 ordered pairs, no
 unsupported), which preflights the replay setup but does not validate the new
 binary.
+
+## CODEX Natural Order resolve-axis repair (2026-12-22 ~23:30 UTC)
+
+Windows run **51186170778** on `4769cf1da` built successfully, then failed
+only one of 4,954 unit cases: the Natural Order Terastodon put test missed both
+searched target pins (two failed assertions). Root cause: the adopted
+`MTG_TUTOR_AXIS_RESOLVE` mode emits Natural Order with an empty creature name
+and binds its tutor choice by index later, so the Terastodon post-pass never
+saw `Terastodon` at action collection. This was a real default-mode coverage
+gap, not just a test expectation.
+
+Committed and pushed clean **`wip/duel-tera-put` `1673b2b7f`**. Resolve-mode
+library tutors now retain the ordinary unnamed action for their full tutor
+axis and add a named Terastodon companion when the provider offers it; the
+existing generic Terastodon post-pass attaches the same target menu to that
+companion. All other tutor candidates keep the original index axis. The old
+local gate and dependent replay waiters were stopped before lane admission.
+New exact-head Windows run **51197749449** is in progress. Local build,
+focused/full units, paired cap-8/cap-6 replay, cap-4 focused diagnostic, menu
+trace, and post-run verifier are queued in
+`build/scratch/duel/tera_put_1673/`. No result on this repaired head yet.
