@@ -113262,6 +113262,7 @@ inline std::size_t ApproxPlanBytes(const TurnSolver::Plan& p)
     b += p.dredge_pins.capacity() * sizeof(int);
     b += p.keranos_targets.capacity() * sizeof(int);
     b += p.next_draw_dredge_pins.capacity() * sizeof(int);
+    b += p.suspend_burn_targets.capacity() * sizeof(int);
     b += p.incinerator_targets.capacity() * sizeof(int);
     b += p.reflect_targets.capacity() * sizeof(int);
     b += p.bp_pre.capacity() * sizeof(int);   // MTG_BP_DEV_SEQ (empty but on a walker compound variant)
@@ -113907,6 +113908,14 @@ static void FoldPhysicalCards(TranspositionTable::Key& k, const GameState& state
             state.battlefield_at_combat, state.dep_enabler_main1 ? 1 : 0, state.dep_castpayoff_main1 ? 1 : 0,
             state.top_stacked_turn, state.top_stacked_card_number, state.floating_haste_c, state.draw_trigger_mark };
         for (std::int64_t v : sc) { mix(static_cast<std::uint64_t>(v)); }
+        if (state.scripted_suspend_burn_cursor < state.scripted_suspend_burn_targets.size())
+        {
+            mix(0x53554255ull);
+            mix(state.scripted_suspend_burn_targets.size() - state.scripted_suspend_burn_cursor);
+            for (std::size_t j = state.scripted_suspend_burn_cursor;
+                 j < state.scripted_suspend_burn_targets.size(); ++j)
+            { mix(static_cast<std::uint64_t>(state.scripted_suspend_burn_targets[j] + 1)); }
+        }
         if (state.eot_attack_draw_n != 0) { mix(0xE07D4A00ull + state.eot_attack_draw_n); }   // value-gated
         if (state.scripted_attack_choose_mode != -1)   // Elder Gargaroth's mode pin, value-gated
         { mix(0x6A26C000ull + static_cast<std::uint64_t>(static_cast<std::uint16_t>(state.scripted_attack_choose_mode))); }
@@ -118733,6 +118742,14 @@ static TranspositionTable::Key BuildDedupKeyBeforeLandSearchPins(const GameState
         if (pins[i] != -1)
         { Fold(k, 0x9e3779b97f4a7c15ULL ^ (static_cast<std::uint64_t>(i + 1) << 40)
                      ^ static_cast<std::uint64_t>(static_cast<std::uint32_t>(pins[i]))); }
+    }
+    if (state.scripted_suspend_burn_cursor < state.scripted_suspend_burn_targets.size())
+    {
+        Fold(k, 0x53554255ull);
+        Fold(k, state.scripted_suspend_burn_targets.size() - state.scripted_suspend_burn_cursor);
+        for (std::size_t j = state.scripted_suspend_burn_cursor;
+             j < state.scripted_suspend_burn_targets.size(); ++j)
+        { Fold(k, static_cast<std::uint64_t>(state.scripted_suspend_burn_targets[j] + 1)); }
     }
     if (state.scripted_early_ondemand_crack) { Fold(k, 0xEA4CCA11ull); }
     for (int v : state.scripted_boundary_dredge)
