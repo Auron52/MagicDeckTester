@@ -87,6 +87,14 @@ ROOT owns all Windows waiters:51071600725(session4723,456/457),
 No new reviewer is active; ROOT backup stays available. Bounded agents over
 250K must hand off; completed agents are not resumed for unrelated work.
 
+Focused early result15:22UTC: the fresh Cantrips unit target linked at v3 step5.
+ROOT ran new5scry cases in lane1/cap3: normal0,5/672 PASS, unitSHA256
+d5090c1e98e8206f3702da5a0c8ef2c41522671d44231eb67cfb4e8ed857049b.
+This executes the actual second-Gutter/Probe kill and real Ring owner scopes.
+Receipt OUTC/convergence-scry/scry-early-v3.receipt.json; source2a006367/testc5c203d8.
+Four-target aggregate build147105 and queued full verification147367 stillactive;
+no broader unit, full quality, profile, performance or adoption claim yet.
+
 Build correction15:18UTC: v2 build141475 finished normal1 on new doctest test
 syntax (unparenthesized logical-OR in two CHECK macros), not engine source.
 Exact negative log/build-v2.rc preserved. Its observer589 settled1 and2h590
