@@ -95,7 +95,9 @@ def main() -> int:
             errors.append(f"winner missing or invalid: {name}: {row.get('winner')}")
         if row.get("a_play") not in ("0", "1"):
             errors.append(f"a_play missing or invalid: {name}")
-        elif name.startswith("CEN__"):
+        elif isinstance(a_seed, int) and row["a_play"] != str(int(a_seed % 2 == 0)):
+            errors.append(f"a_play disagrees with A's shuffle seed: {name}")
+        if row.get("a_play") in ("0", "1") and name.startswith("CEN__"):
             match = JOB.fullmatch(name)
             if match:
                 pair = (match[2], match[3])
