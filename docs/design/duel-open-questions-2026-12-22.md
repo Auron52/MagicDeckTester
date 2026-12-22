@@ -204,9 +204,16 @@ until the USER answers; nothing waits on these. Data sources are named per item.
   as a counterspell/instant-heavy deck (none in the small set) is exempt: it may hold for several turns.
   Fourth follow-up, USER 2026-12-22, verbatim: *"(though the counterspell decks would probably prefer to draw if that
   option is available some of the time they just need to sit on their spells because the opponent is waiting for an
-  opportunity."* -> for a counterspell deck the end-step instant draw stays the preferred use of unused mana; holding
-  spells for several turns is a standoff case (the opponent is waiting for an opening), not the default. Recorded for
-  a future counterspell deck; no small-set change.
+  opportunity."* Clarified, USER 2026-12-22, verbatim: *"No, to be clear, a lot of counterspell decks don't have enough
+  draw to draw consistently when the opponent is doing nothing. Normally they should be countering stuff, but when
+  there aren't relevant spells to counter or other ways to develop things to your benefit you might have to sit back
+  and do nothing. This is not an infrequent thing in games that counterspell decks win. You might have even just run
+  the opponent out of threats."* -> for a counterspell deck, passing with mana up and casting nothing for several
+  turns is a NORMAL, frequent line in winning games (no draw spell to use the mana, nothing worth countering, nothing
+  else that develops usefully, or the opponent is out of threats). So: an end-step draw is used when there is one,
+  but holding everything is never treated as a mistake, never pruned, and never penalised as unused mana for such a
+  deck (the "do not carry unused mana" rule above is for developing decks like Merfolk only). Recorded for a future
+  counterspell deck; no small-set change.
 * **Removal timing, general principle (every deck's removal and bounce, both sides).** USER 2026-12-22, verbatim:
   *"Essentially the best timing for a removal spell is as late as possible, but before the target does something
   negative to us (or positive for the opponent) or becomes untargetable. So that could be damaging us, it could be
