@@ -387,3 +387,36 @@ Watcherreceipt/completion903 andseparatetimer904 mustretireafteractualwatcher
 normalfinished handling(ghwatchrc1 expectedCInegative); do notdeleteoutputs.
 Overall2h852due18:55 manuallyauditedownership/progress/CInegative now; timer
 actualnotificationstillpending. Allotherlongprocessescontinue.
+
+CIwatcher170487 finishedreceipt normalqualification CIrc1; completion903
+settled, separate2htimer904explicitlyterminated18:56. Overall2htimer852
+explicitlyterminatedafterdue manualaudit; replacement FILEBACKEDwatcher
+PID194307/session1945, cell1136 VERIFIEDalive/NEXTfile due20:57:23.868,
+interval7200. OUTC/root-2h-watch.py; stop via root-2h-watch.STOP thenverify
+normalexit. ROOT25minwatcher188084/1084 unchanged due19:19:13.
+At18:58 freshfullcore4/70(TUslarge), privatefullunit352/426; actualCPUactive
+threecompilers/PGO/no-trade. NoOOM/hang/failure inference from elapsedtime.
+
+Freshfullcore verifier apparatus corrected BEFORE firstexecution19:00: uses
+its OWN pinned clone cards/defaults/source3ef/test8f, rather than inheriting
+componentverifier's unrelated private5bc/test93 dependency. This permits
+laterprivateintegration after oldPGO/fullunit+apparatusstage finish, without
+invalidating an independentfreshclonebuild. No clone source/test/CMake/runtime
+inputs changed during build; OUTR/fresh-fixed-engine.STAGED.json adds exact
+card/default/verifierSHA. Build ongoing, no newtestresult.
+
+## Bounded future-Manamorphose ranking diagnostic staged19:03
+
+OUTR/mm-future-retention immutabletwo-scenario apparatus (owncards/default/deck,
+qualifiedRelease5bc binarymtg.followup a5b2) tests actualfuture-turn regret:
+T5postcombat FI+2Island+SteamVents(oneIslanduntapped), opponent10, handSleight,
+libraryMM/OptA/OptB/OptC/OptD+20Islands. RealSleight useslastU anddeals2;
+firmcurrentlyprefersOpt60overunpayablenowMM30, fullcanretainMM. T6untap/natural
+OptB then actualallocator/chain mayallowMM+3Opt lethalvs3Optleave2. Hypothesis
+UNEXECUTED; fullfutureenginecanalsochoosepassT5, so inspectactualplans, not
+just intendedscript. Strict3mana/threat alreadydeployed; noflooroverride.
+Two bounded d8budget0/max6 actual scenarios, smalllane1 (otherlane3busy),
+no timeout. Command bash OUTR/mm-future-retention/wrapper.sh; preserveRC+traces
+and interpretreceipt; no newpolicy or fullproductiondeckdeal/adoption claim.
+Nativeeffect/landnames, max4Opts, legalearlierFIcastingprefix inJSONcomment.
+ActuallaunchPID/session/waiters mustbe recorded next.
