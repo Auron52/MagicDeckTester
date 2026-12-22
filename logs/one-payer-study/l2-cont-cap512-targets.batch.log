@@ -1,0 +1,37 @@
+[heuristic-defaults] /workspaces/MagicDeckTester/.claude/worktrees/one-payer-study/src/ai/data/heuristic_defaults.env: MTG_STUFFY_ESCAPE_SCRY_LAST=1 MTG_CG_ORCHARD_HOLD_EVAL=1 MTG_HINATA_SOULFIRE_ORCHARD_PREP=1
+=== BATCH (streaming per-job results as each job finishes) ===
+[play] hinata_cap_gi28 depth=5 budget=30ms source=value_play(depth)+cli(budget) provider=Hinata
+[play] hinata_cap_gi0 depth=5 budget=30ms source=value_play(depth)+cli(budget) provider=Hinata
+[play] hinata_cap_gi37 depth=5 budget=30ms source=value_play(depth)+cli(budget) provider=Hinata
+[play] hinata_cap_gi2 depth=5 budget=30ms source=value_play(depth)+cli(budget) provider=Hinata
+[play] hinata_cap_gi25 depth=5 budget=30ms source=value_play(depth)+cli(budget) provider=Hinata
+[play] elves_cap_gi23 depth=6 budget=20ms source=value_play(depth)+cli(budget) provider=Elves
+[play] elves_cap_gi20 depth=6 budget=20ms source=value_play(depth)+cli(budget) provider=Elves
+[play] elves_cap_gi8 depth=6 budget=20ms source=value_play(depth)+cli(budget) provider=Elves
+[play] niv_cap_gi17 depth=5 budget=20ms source=default(depth)+cli(budget) provider=NivMizzetCombo
+[play] niv_cap_gi19 depth=5 budget=20ms source=default(depth)+cli(budget) provider=NivMizzetCombo
+[batch] workers=10 (hw_concurrency=32, affinity=32, requested=10)
+[batch] mem: total=48171MB budget=24085MB workers=32 -> tt_cap=2745173/table fsl_pool=6434MB fsl_cap=2000000 plan_cache=3200MB rss_cap=39.99G (MTG_MEM_BUDGET_MB / MTG_RSS_CAP_GB; each pool's own env var overrides)
+elves_cap_gi20: played=1 avg=4.0000 digest=2a274bc99038434f ms=29 units=319 cpu=29
+elves_cap_gi23: played=1 avg=5.0000 digest=121dd1121f50973a ms=436 units=18011 cpu=439
+elves_cap_gi8: played=1 avg=5.0000 digest=638bc6ea0d3338ae ms=549 units=15359 cpu=553
+hinata_cap_gi0: played=1 avg=5.0000 digest=f498488c180b9374 ms=797 units=9968 cpu=802
+niv_cap_gi17: played=1 avg=5.0000 digest=1960cca95c02fdb0 ms=1640 units=38170 cpu=1650
+niv_cap_gi19: played=1 avg=5.0000 digest=b268c0921602ea47 ms=3494 units=58594 cpu=3502
+hinata_cap_gi28: played=1 avg=6.0000 digest=afe3590fbd17a394 ms=6794 units=128481 cpu=6818
+hinata_cap_gi2: played=1 avg=5.0000 digest=cc0824b03ae55652 ms=12179 units=84629 cpu=12198
+hinata_cap_gi37: played=1 avg=6.0000 digest=c7a7123ac4c257c1 ms=13860 units=47987 cpu=13876
+hinata_cap_gi25: played=1 avg=7.0000 digest=8c149ae33a45a29d ms=28852 units=70965 cpu=28801
+[batch] heartbeat: 0/10 workers busy (0%)  rss=0.1G fsl=0M/0M(of 6434M) plan=0M/795M(of 3200M)  -> logs/batch/heartbeat.txt
+=== BATCH done (10 jobs, 10 games) ===
+[inwin-cache] win_hits=0 nowin_hits=0 win_stores=9 nowin_stores=189 widened=37 full_refusals=0
+[game-line-cache] win_hits=17 nowin_hits=135 stores=262 full_refusals=0 leafless_reads=0
+[id-hint-game] lookups=89 cur_hits=28 prev_hits=0
+[rollout-game-cache] lookups=745 hits=145 win_hits=55 stores=1291 full_refusals=0
+[enum-memo] hits=53 misses=4765 clears=0
+[solve-memo] hits=17051 misses=52529 clears=1
+[m2-search-memo] hits=6975 misses=19608 clears=0
+[leaf-eval] published=14568 ties=9349 flips=298 life-equal-ties=7789
+[pb-lazy-cands] lazy_lists=7807 clones_not_materialised=767706 materialised_on_demand=72 | verify lists=0 entries=0 MISMATCH=0
+[pb-lazy-cands] bp-cache lazy_lists=5710 entries_not_materialised=697908 m2-memo lazy_lists=0 | bp verify lists=0 entries=0 MISMATCH=0
+[pb-lazy-cands] tutor fans at source=6337 clones_not_materialised=11058 materialised_mid_axes=72

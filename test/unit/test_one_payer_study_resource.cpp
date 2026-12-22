@@ -157,6 +157,72 @@ TEST_CASE("one-payer study: visible green demand preserves a dual land over Moun
     CHECK(Open(after, "Mountain") == 0);
 }
 
+TEST_CASE("one-payer study: a same-window Counterspell hold keeps both Islands open")
+{
+    EnsureCards();
+    const GameState s = Board({"Island", "Mountain", "Forest", "Island"}, {"Muscle Sliver", "Counterspell"});
+    manasolve::ReserveDemand hold;
+    hold.cost.blue = 2;
+    hold.why = "Counterspell response";
+    GameState after;
+    const auto v = Run(s, {Cast(s, "Muscle Sliver")}, {hold}, &after);
+    REQUIRE(v.kind == manasolve::Verdict::Payable);
+    CHECK(Open(after, "Island") == 2);
+    CHECK(Open(after, "Mountain") == 0);
+    CHECK(Open(after, "Forest") == 0);
+
+    hold.cost.blue = 0;
+    hold.cost.red = 1;
+    hold.why = "Lightning Bolt response";
+    GameState bolt_after;
+    REQUIRE(Run(s, {Cast(s, "Muscle Sliver")}, {hold}, &bolt_after).kind
+            == manasolve::Verdict::Payable);
+    CHECK(Open(bolt_after, "Mountain") == 1);
+    CHECK(Open(bolt_after, "Island") == 1);
+
+    // A response after the phase or turn boundary cannot use floating mana from
+    // this payment. The current resource model must classify that separate
+    // window as unknown until it can certify the pool reset.
+    hold.cost.red = 0;
+    hold.cost.blue = 2;
+    hold.why = "Counterspell after pool reset";
+    hold.after_pool_reset = true;
+    CHECK(Run(s, {Cast(s, "Muscle Sliver")}, {hold}).kind == manasolve::Verdict::Unmodeled);
+}
+
+TEST_CASE("one-payer study: a later response cannot spend old float or a summoning-sick dork")
+{
+    EnsureCards();
+    const GameState ring = Board({"Forest", "Sol Ring"}, {"Muscle Sliver"});
+    GameState ring_after;
+    REQUIRE(Run(ring, {Cast(ring, "Muscle Sliver")}, {}, &ring_after).kind
+            == manasolve::Verdict::Payable);
+    ManaCost one;
+    one.generic = 1;
+    CHECK(ring_after.floating_mana.colorless == 1);
+    GameState same_window = ring_after;
+    CHECK(TapForCostDirect(same_window, one, false));
+    GameState later_window = ring_after;
+    later_window.floating_mana = ManaPool{};
+    CHECK_FALSE(TapForCostDirect(later_window, one, false));
+    manasolve::ReserveDemand hold;
+    hold.cost = one;
+    hold.after_pool_reset = true;
+    CHECK(Run(ring, {Cast(ring, "Muscle Sliver")}, {hold}).kind
+          == manasolve::Verdict::Unmodeled);
+
+    const GameState dork = Board({"Forest"}, {"Elvish Mystic"});
+    GameState dork_after;
+    REQUIRE(Run(dork, {Cast(dork, "Elvish Mystic")}, {}, &dork_after).kind
+            == manasolve::Verdict::Payable);
+    ManaCost green;
+    green.green = 1;
+    CHECK_FALSE(TapForCostDirect(dork_after, green, false));
+    hold.cost = green;
+    CHECK(Run(dork, {Cast(dork, "Elvish Mystic")}, {hold}).kind
+          == manasolve::Verdict::Unmodeled);
+}
+
 TEST_CASE("one-payer study: Arbor Elf and an enchanted Forest fund a seven-mana bill")
 {
     EnsureCards();

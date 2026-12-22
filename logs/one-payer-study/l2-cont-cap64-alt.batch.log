@@ -1,0 +1,22 @@
+[heuristic-defaults] /workspaces/MagicDeckTester/.claude/worktrees/one-payer-study/src/ai/data/heuristic_defaults.env: MTG_STUFFY_ESCAPE_SCRY_LAST=1 MTG_CG_ORCHARD_HOLD_EVAL=1 MTG_HINATA_SOULFIRE_ORCHARD_PREP=1
+=== BATCH (streaming per-job results as each job finishes) ===
+[play] hinata_cap_gi6 depth=5 budget=30ms source=value_play(depth)+cli(budget) provider=Hinata
+[play] hinata_cap_gi17 depth=5 budget=30ms source=value_play(depth)+cli(budget) provider=Hinata
+[batch] workers=2 (hw_concurrency=32, affinity=32, requested=2)
+[batch] mem: total=48171MB budget=24085MB workers=32 -> tt_cap=2745173/table fsl_pool=6434MB fsl_cap=2000000 plan_cache=3200MB rss_cap=39.99G (MTG_MEM_BUDGET_MB / MTG_RSS_CAP_GB; each pool's own env var overrides)
+hinata_cap_gi17: played=1 avg=5.0000 digest=e9e4dfd2e91dfd8d ms=1317 units=11657 cpu=1294
+[goldfish] SLOW-GAME 52367ms  job=hinata_cap_gi6 gi=6 wt=6 units=86856  repro: --seed 1569007 --game-index 6 --games 1
+hinata_cap_gi6: played=1 avg=6.0000 digest=bb6720714b1a5cbc ms=52367 units=86856 cpu=52283
+[batch] heartbeat: 0/2 workers busy (0%)  rss=0.1G fsl=0M/0M(of 6434M) plan=0M/2272M(of 3200M)  -> logs/batch/heartbeat.txt
+=== BATCH done (2 jobs, 2 games) ===
+[inwin-cache] win_hits=0 nowin_hits=0 win_stores=1 nowin_stores=36 widened=0 full_refusals=0
+[game-line-cache] win_hits=5 nowin_hits=46 stores=41 full_refusals=0 leafless_reads=0
+[id-hint-game] lookups=12 cur_hits=12 prev_hits=0
+[rollout-game-cache] lookups=281 hits=118 win_hits=17 stores=338 full_refusals=0
+[enum-memo] hits=178 misses=3142 clears=0
+[solve-memo] hits=5358 misses=14341 clears=0
+[m2-search-memo] hits=609 misses=2605 clears=0
+[leaf-eval] published=378 ties=148 flips=42 life-equal-ties=66
+[pb-lazy-cands] lazy_lists=1531 clones_not_materialised=904688 materialised_on_demand=82 | verify lists=0 entries=0 MISMATCH=0
+[pb-lazy-cands] bp-cache lazy_lists=800 entries_not_materialised=898829 m2-memo lazy_lists=0 | bp verify lists=0 entries=0 MISMATCH=0
+[pb-lazy-cands] tutor fans at source=112977 clones_not_materialised=128906 materialised_mid_axes=82

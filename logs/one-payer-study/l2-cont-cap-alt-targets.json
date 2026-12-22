@@ -1,0 +1,22 @@
+{
+  "jobs": [
+    {
+      "name": "hinata_cap_gi6",
+      "deck": "decks/Hinata/Hinata.cod",
+      "profile": "decks/Hinata/Hinata.profile.json",
+      "games": 1,
+      "seed": 1569007,
+      "game_index": 6,
+      "budget_ms": 30
+    },
+    {
+      "name": "hinata_cap_gi17",
+      "deck": "decks/Hinata/Hinata.cod",
+      "profile": "decks/Hinata/Hinata.profile.json",
+      "games": 1,
+      "seed": 1569018,
+      "game_index": 17,
+      "budget_ms": 30
+    }
+  ]
+}

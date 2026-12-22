@@ -4,6 +4,7 @@
 #include "LineQuery.h"
 #include "ResourceSolver.h"
 #include "cards/CardDatabase.h"
+#include "core/EnvFlags.h"
 
 #include <algorithm>
 #include <chrono>
@@ -469,6 +470,10 @@ ContinuationScore ScoreContinuation(GameState board, bool pre_combat, int cap)
     const auto start = std::chrono::steady_clock::now();
     try
     {
+        // Study-only work limit, default 64. A larger value tests whether an apparent
+        // continuation loss was only hidden beyond the first 64 enumerated plans.
+        static const int study_cap = std::clamp(EnvInt("MTG_MANA_L2_STUDY_CONT_CAP", 64), 1, 100000);
+        cap = cap == 64 ? study_cap : cap;
         const auto plans = TurnSolver::EnumerateBreakpointPlans(board, pre_combat);
         score.enumerated = static_cast<int>(plans.size());
         score.checked = std::min(score.enumerated, std::max(0, cap));
