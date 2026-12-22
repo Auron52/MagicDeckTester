@@ -191,6 +191,7 @@ TEST_CASE("Terastodon duel put: Natural Order searches opposing target and own c
     CHECK(Find(s, 100001) == nullptr);
     CHECK(Elephants(s, 1) == 1);
     CHECK(Elephants(s, 0) == 2);
+
 }
 
 TEST_CASE("Terastodon duel put: Turntimber searches the same target set")
@@ -257,6 +258,31 @@ TEST_CASE("Terastodon duel put: Call reveals, puts, then searches the same prune
     CHECK(Find(s, 100001) == nullptr);
     CHECK(Elephants(s, 1) == 1);
     CHECK(Elephants(s, 0) == 2);
+
+    // A preceding noncreature reveal goes to the graveyard; the choice stays armed
+    // until the later activation actually puts Terastodon onto the battlefield.
+    GameState late = Board();
+    late.m_provider = &StompyVsEE();
+    late.players[0].hand.clear();
+    late.players[0].library = {};
+    late.players[0].library.push_back(TCard("Forest", 49));
+    late.players[0].library.push_back(TCard("Terastodon", 50));
+    TPut(late, "Call of the Wild", 60);
+    bool k2_offered = false;
+    for (const Action& a : TurnSolver::CollectActionsForTest(late, true))
+    {
+        if (a.kind == Action::Kind::ActivateRevealTop && a.chosen_x == 2
+            && a.tutor_target.str() == chosen) { k2_offered = true; }
+    }
+    CHECK(k2_offered);
+    {
+        TeraPutChoiceScope choice(chosen);
+        REQUIRE(ApplyRevealTopDeploy(late, 0));
+        REQUIRE(ApplyRevealTopDeploy(late, 0));
+    }
+    CHECK(Find(late, 50) != nullptr);
+    CHECK(Find(late, 100001) == nullptr);
+    CHECK(Elephants(late, 1) == 1);
 }
 
 TEST_CASE("Terastodon duel: legality reads current characteristics (Opalescence animates the Wave, not itself)")
