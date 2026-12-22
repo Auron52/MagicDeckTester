@@ -1094,3 +1094,10 @@ the Claude session idle (not closed) until these runs finish; Codex should start
   its one-slot lane PID 1480977 were alive, but `r6/mburn/DONE` was absent. This is the final gate before pushing
   `wip/duel-terastodon` and writing `r6/AB.GO`; do not open the A/B on the six passed criteria alone. The detailed
   local readout is in `logs/duel/terastodon/terastodon-handoff.md` (ignored by git).
+
+## CODEX integration overlap check (2026-12-22 ~11:28 UTC)
+
+The pending branches share code files beyond their `wip/duel-int` merge bases. In particular, Terastodon overlaps
+Midrange Burn in six files (`TurnSolver.cpp`, `SpellEffects.h`, `DuelChannel.cpp/.h`, `HeuristicArm.h`, CMake), cast-order
+in ten, and burn-order in eight. The user-owned flag flips overlap each of these in `HeuristicArm.h` and provider
+files. The integration needs to preserve each branch's distinct edits after its queued validation finishes.
