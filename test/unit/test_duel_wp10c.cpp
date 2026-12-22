@@ -491,6 +491,37 @@ TEST_CASE("Duel WP10c: Grim Lavamancer -- {R}, {T}, two graveyard cards: 2 to an
     CHECK(MenuAt(X, own4, Window::EndStep).empty());
 }
 
+TEST_CASE("Duel Midrange Burn: Price of Progress is an end-step response and damages both players by their nonbasics")
+{
+    Load();
+    GameState own = Fresh(), X = Fresh();
+    own.players[0].hand.push_back(Real("Price of Progress", 30));
+    Ours(own, X, "Mountain", 20);
+    Ours(own, X, "Mountain", 21);
+    Ours(own, X, "Fiery Islet", 22, /*tapped=*/true);
+    Permanent nonbasic;
+    nonbasic.card = Real("Botanical Sanctum", 1);
+    nonbasic.controller_index = 0;
+    nonbasic.owner_index = 0;
+    X.battlefield.push_back(nonbasic);
+    CHECK((opresp::Windows(own) & WindowBit(Window::EndStep)) != 0u);
+    CHECK(Labelled(MenuAt(X, own, Window::AfterAttackers), "Price of Progress -> each player") == nullptr);
+    const std::vector<Option> menu = MenuAt(X, own, Window::EndStep);
+    const Option* price = Labelled(menu, "Price of Progress -> each player");
+    INFO(Labels(menu));
+    REQUIRE(price != nullptr);
+    const GameState holding = own;
+    Take(*price, X, own);
+    CHECK(X.players[0].life == 18);   // Botanical Sanctum
+    CHECK(X.players[1].life == 18);   // projected Fiery Islet
+    CHECK(own.players[0].hand.empty());
+    CHECK(own.players[0].graveyard.size() == 1u);
+    CHECK(own.players[0].graveyard.front().m_name.str() == "Price of Progress");
+
+    GameState no_nonbasic = Fresh();
+    CHECK(Labelled(MenuAt(no_nonbasic, holding, Window::EndStep), "Price of Progress -> each player") == nullptr);
+}
+
 TEST_CASE("Duel WP10c: a firebreathing blocker pumps just enough to kill the attacker it blocks, after blockers only")
 {
     Load();
