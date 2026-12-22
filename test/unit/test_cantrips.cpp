@@ -3,6 +3,8 @@
 #include "ai/Combat.h"
 #include "ai/DecisionProviders.h"
 #include "ai/ManaPayment.h"
+#include "ai/ManaOracle.h"
+#include "ai/HeuristicArm.h"
 #include "ai/TurnSolver.h"
 #include "cards/CardDatabase.h"
 #include "core/EffectHandler.h"
@@ -14,6 +16,7 @@
 #include "deck/DeckLoader.h"
 #include "runner/GoldFishRunner.h"
 #include "mtg_test_seam.h"
+#include <array>
 #include <set>
 
 namespace {
@@ -741,4 +744,117 @@ TEST_CASE("Preparation census: every owned response kind has isolated counters a
     CHECK(names.size() == static_cast<std::size_t>(UpkeepResponseChoice::Kind::Count));
     CHECK(names == std::vector<std::string>{"Pass","Spell","Activation","Mana","MiracleAccept",
         "MiracleDecline","LandSearch","TutorResolve","AttackTrigger","RingResolve","SpellResolve"});
+}
+
+// Append to test_cantrips.cpp; add explicit ai/ManaOracle.h and ai/HeuristicArm.h includes.
+// Constructed refinement input, NOT a demonstrated default-payer game regression.
+TEST_CASE("Cantrips: constructed life-only refinement preserves a lethal Probe after Wall draws it")
+{
+    struct RestoreArm
+    {
+        heurarm::Arm saved = heurarm::t_arm;
+        ~RestoreArm() { heurarm::t_arm = saved; manaoracle::ClearRefineMemoPerGame(); }
+    } restore;
+    heurarm::t_arm[heurarm::PAY_REFINE_MEMO] = 1;
+    auto pre = CS();
+    pre.phase = Phase::PostCombatMain;
+    pre.stack_rules_observable = true;
+    pre.deck_has_mana_untapper = true;
+    pre.deck_has_land_aura = true;
+    pre.players[0].life = 3;
+    pre.players[1].life = 2;
+    pre.players[0].lands_played_this_turn = 1;
+    CP(pre, "Brushland", 1);
+    CP(pre, "Wild Growth", 2);
+    CP(pre, "Guttersnipe", 3);
+    pre.battlefield[1].aura_attached_to = 1;
+    pre.battlefield[2].tapped = true; // Combat is over; no remaining attack hides the consequence.
+    pre.players[0].hand = {CC("Wall of Blossoms", 20)};
+    CL(pre.players[0].library, {CC("Gitaxian Probe",21),CC("Island",22),CC("Voyaging Satyr",23)});
+    const ManaCost bill = CD("Wall of Blossoms").card.m_mana_cost;
+    TurnSolver::PreTap painful;
+    painful.name = "Brushland"; painful.num = 1; painful.color = static_cast<int>(Color::Green);
+    GameState post = pre;
+    REQUIRE(ApplyEnginePreTap(post, painful).empty());
+    REQUIRE(PayCostFromFloat(post, bill));
+    REQUIRE(post.players[0].life == 2);
+    REQUIRE(post.floating_mana.Total() == 0);
+    REQUIRE(post.battlefield[0].tapped);
+    REQUIRE(pre.players[0].hand.size() == 1);
+    REQUIRE(pre.players[0].hand[0].m_name == "Wall of Blossoms");
+    // This is a legal paid board in PayRefineAfter's life-spent calling domain.
+    // Default PAINLESS_AURA_PIP already avoids the exact painful allocator choice.
+    // Do not claim this fixture proves a current normal-payer slower game.
+    struct Mode { int bound, guard, diagnostic; bool refines; };
+    const std::array<Mode,7> modes{{{0,0,0,true},{1,0,0,false},{1,1,0,true},
+        {0,0,1,true},{1,0,1,true},{0,1,1,true},{1,1,0,true}}};
+    manaoracle::ClearRefineMemoPerGame();
+    for (const Mode& mode : modes)
+    {
+        CAPTURE(mode.bound); CAPTURE(mode.guard); CAPTURE(mode.diagnostic);
+        heurarm::t_arm[heurarm::PAY_REFINE_NOTRADE_BOUND] = static_cast<std::int8_t>(mode.bound);
+        heurarm::t_arm[heurarm::PAY_REFINE_NOTRADE_LIFE_GUARD] = static_cast<std::int8_t>(mode.guard);
+        heurarm::t_arm[heurarm::PAY_REFINE_NOTRADE_BOUND_DIAG] = static_cast<std::int8_t>(mode.diagnostic);
+        manaoracle::PayOption option;
+        const bool refined = manaoracle::RefinePayment(pre, post, bill, true, false, option);
+        REQUIRE(refined == mode.refines); // Deliberately no memo clear between policy changes.
+        GameState played = pre;
+        if (refined)
+        {
+            REQUIRE(option.taps.size() == 1);
+            CHECK(option.taps[0].num == 1);
+            CHECK(option.taps[0].color == static_cast<int>(Color::Colorless));
+            REQUIRE(manaoracle::PerformPayTaps(played, option));
+        }
+        else { REQUIRE(ApplyEnginePreTap(played, painful).empty()); }
+        // Leave the replayed bill floating: cast the REAL Wall and pay its REAL cost once.
+        Action wall; wall.kind = Action::Kind::CastFromHand; wall.card_name = "Wall of Blossoms";
+        wall.def = &CD("Wall of Blossoms"); wall.hand_index = 0; wall.cast_card_number = 20;
+        wall.cost = bill;
+        AIEngine ai;
+        GameEngine game(ai);
+        REQUIRE(ai.CastMainSpell(played, wall, false));
+        REQUIRE(played.stack.size() == 1);
+        CHECK(played.players[1].life == 2); // Creature cast never fires Guttersnipe.
+        MtgTestSeam::GeResolveStack(game, played);
+        CHECK(played.stack.empty());
+        CHECK(played.floating_mana.Total() == 0);
+        CHECK(played.battlefield[0].tapped);
+        CHECK(played.battlefield[2].tapped);
+        REQUIRE(BattlefieldIndexOfNumber(played,20) >= 0);
+        REQUIRE(played.players[0].hand.size() == 1);
+        REQUIRE(played.players[0].hand[0].m_name == "Gitaxian Probe");
+        CHECK(played.players[0].life == (refined ? 3 : 2));
+        Action probe; probe.kind = Action::Kind::CastFromHand; probe.card_name = "Gitaxian Probe";
+        probe.def = &CD("Gitaxian Probe"); probe.hand_index = 0; probe.cast_card_number = 21;
+        probe.cost = probe.def->card.m_mana_cost; probe.phyrexian_life = 2;
+        const bool cast = ai.CastMainSpell(played, probe, false);
+        REQUIRE(cast == refined);
+        if (cast)
+        {
+            CHECK(played.players[0].life == 1);
+            CHECK(played.players[0].hand.empty());
+            REQUIRE(played.stack.size() == 2);
+            CHECK(played.stack.front().type == StackEntry::EntryType::Spell);
+            CHECK(played.stack.front().source.m_name == "Gitaxian Probe");
+            CHECK(played.stack.back().trigger_kind == StackEntry::TriggerKind::InstantSorceryDamageEachOpponent);
+            const auto remaining = played.players[0].library.size();
+            MtgTestSeam::GeResolveStack(game, played);
+            CHECK(OpponentHasLost(played));
+            CHECK(played.players[1].life == 0);
+            CHECK_FALSE(SelfHasLostUnderModel(played));
+            CHECK(played.players[0].library.size() == remaining);
+            REQUIRE(played.stack.size() == 1); // Lethal trigger stops before Probe's draw.
+            CHECK(played.stack.front().source.m_name == "Gitaxian Probe");
+        }
+        else
+        {
+            // Engine survivable-action admission; paying exactly2 is legal MTG but loses at SBA.
+            CHECK(played.players[0].life == 2);
+            CHECK(played.players[0].hand.size() == 1);
+            CHECK(played.stack.empty());
+            CHECK(played.players[1].life == 2);
+            CHECK_FALSE(OpponentHasLost(played));
+        }
+    }
 }

@@ -53,3 +53,8 @@
 - Names are assigned by enum value and compile-time coverage rejects missing names; all three production arrays now cover RingResolve9 and SpellResolve10.
 - Focused production-layout seam independently guards both ends, exercises every slot in every counter array, checks cross-array isolation and exact names, including invalid-name bounds.
 - Initial label-only build session55034/PID1323280 completed0; no old-source engine game or focused suite was executed. First safe build pending. Root will supply separate tests-only life/drawback fragment before that build.
+
+## Constructed life-resource fixture
+
+- Parent supplied fixture reviewed and appended separately after repair19b41c4bc. It uses actual Wall cast/ETB draw and Probe cast/trigger resolution, with seven refinement guard/diagnostic modes and no memo clear between mode changes. It demonstrates a downstream consequence of a constructed legal payment; it does not establish current normal-payer reachability.
+- First repaired-only build now includes this tests-only addition, avoiding a separate core rebuild. Label patch remains saved at `build/scratch/cantrips-analysis-20261222/perf-audit/label-refactor.patch` on PRIMARY.
