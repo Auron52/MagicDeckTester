@@ -642,3 +642,15 @@ cleanup_continuity_backup ACKrevalidatedclonetool/Gitaccess andownership;
 standby59verifieddue20:12:02. ROOTgoalACTIVE. NextnormalfinishqualifynewPGO,
 stageimmutablecurrentcandidateforlargequality; oldPGOstagebaselineapparatus
 firstbeforePRIVATEintegration. No claimoldPGOalreadyfinished.
+
+19:58 currenta162/f5d fullunit build STARTED19:57, wrapper207443/session31353,
+completion1302VERIFIED; separate2hPID207579/session97251/cell1303VERIFIEDdue
+21:57:17. Official ./build.sh release -- --target mtg-test, PRIMARYshared
+smalllane1/cap3/build1; sameclone distinctRelease directory, PGO pgo-work
+untouched. verify-a162-full-unit.py pinsv3source/test/binary, baseline4flagsOFF
+normal0, defaultONLYoriginalRing4expectednegative, correctedERROR-owning-case
+parser. OriginalRingbody1677bytes EXACTprivateunchanged. 373additionalunchanged
+tracked compactdeckfixtures copied forfullunit source-tree/CWDreads (410total/
+536MiB), receipt a162-full-unit.deck-fixtures.json; ALL44PGOpinsrevalidated
+unchanged/gittrackedclean. No rawgenerationdata/otherrefs copied. Thisisnot
+mutation ofexisting9decktraininginputs. Currentbuild428plan/426TUs.
