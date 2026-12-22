@@ -11,3 +11,100 @@ Evidence: read ROOT CLAUDE.md and authoritative analyze-deck, heuristic-optimiza
 Next: finish checkout; implement one helper with retained capacity and available candidates, protecting engine required/staged through shared cleanup enforcer. Provider-only prunes, human/unpruned menus complete; live owned SpellResolve consumers must read hooks. Preserve owned Ring full-hand fan. Use separate pooled flags for bucket ranking/cleanup vs cantrip narrowing. Build focused target only through ./build.sh smalllane2/cap4GiB/jobs2 after memory check; record exact source/test/binary/log/rc. No full runs/adoption. Export source/test-only patch and commit/push.
 
 Other owners: PRIMARY source/runtime, control-mode, profiles, suite matrix/GT, full analysis ledger and all other worktrees belong to parent or other agents. Do not mutate.
+
+Implementation checkpoint: five source/test files changed in isolated tree. Shared `cantripsbuckets::Retain` capacity-aware allocator in DecisionProviders.cpp; independent pooled MTG_CANTRIPS_BUCKETS / MTG_CANTRIPS_CANTRIP_PRUNE, private defaults on. Owned host minimally reads existing PutBackSingleCandidate on its preview; count/pick tests added. Scry sets remain searched; order-only prune; opponent Portent bypass; owned Ring fan unchanged. No adoption/full measurements. Focused build about to start via smalllane2/per-slot2=total4GiB/jobs2 after free RAM14GiB.
+
+## Provisional policy, review before adoption
+
+The latest three USER messages are authoritative in parent `analysis-Cantrips.md`;
+all three have been read. This branch implements a hypothesis, not an optimum or
+measured adoption. The allocator takes the current board, a fixed retained hand,
+the actual candidate pool, and capacity AFTER removal. It never reads a library
+other than the explicitly supplied look/Brainstorm draw preview.
+
+Exactly three buckets: (1) one threat net of board and fixed hand, Guttersnipe
+before Fiery before Talrand; a battlefield Talrand fulfills this quota. (2) three
+total eventual mana net of board and fixed hand, with one hand land required while
+the current land drop is open. Each selected ordinary land contributes one;
+Boilerworks contributes two eventual units when another land supports its bounce,
+but cannot be the only retained first land. U/R coverage then current-drop tempo
+orders land candidates; a lone unfed Bluffs supplies no coloured coverage. (3)
+remaining slots get cantrips/Bolt. With too few chain options, a second payoff
+(counting board/fixed copies) comes before surplus mana. More than two payoffs are
+only ranking overflow. Quotas which cannot fit the tiny retained capacity are
+filled in threat-then-mana order; this tradeoff is provisional and disclosed.
+
+Once a threat and >=3 mana are already out and the land drop is spent, their hand
+quotas use zero slots. No fourth source is reserved for next turn; the near-lethal
+current-turn test keeps/casts a lethal singleton Bolt instead of banking a land.
+Below the three-mana floor the latest explicit floor remains binding; no hidden
+near-lethal exception overrides it. Parent should measure floor-conflict movers
+and propose an amended formula if that loses current-turn chains.
+
+Chain ordering: life-affordable Probe and upfront-affordable Manamorphose first;
+then Brainstorm, Ponder, Preordain; a Bolt pair before weak Opt/Sleight, a singleton
+below those, except any actually affordable lethal singleton comes first. A
+locked/tapped/colour-short Manamorphose is not treated as free. Probe life payment
+requires life>2; otherwise actual blue-mana affordability is checked. The payment
+backtracker reads the current board and float only. Static chain tiers, pair
+bonus, and threat-first tiny-capacity tie are provisional judgments to measure.
+
+Cleanup returns one engine-enforced candidate plus a FULL shed order, with staged
+and required-piece protections left to `CleanupDiscardRankingWithOrder`; repeated
+sheds re-evaluate. The unpinned Ring fallback inherits that order, while owned
+searched Ring loot retains its entire actual physical-hand fan. Brainstorm uses
+capacity eligible_hand-2 and per-card defaults so a surplus duplicate goes back
+without its needed twin. The least wanted of the two goes deepest; the better
+one is redrawn first. Sleight chooses its one candidate against the fixed hand.
+Ponder/own Portent keep-vs-shuffle stays searched, keeping one shared-bucket order.
+Scry/Surveil keep/bottom sets stay searched (`ScryVerdict=-1`); only order within
+each actual kept set collapses. Opponent Portent bypasses own-hand buckets and
+keeps all orders/shuffle. Human and unpruned consumers retain complete menus.
+
+Independent pooled flags, private defaults ON: `MTG_CANTRIPS_BUCKETS=0` restores
+all baseline ranking/cleanup, `MTG_CANTRIPS_CANTRIP_PRUNE=0` restores cantrip fans.
+Both zero is the pre-prototype policy. Each flag can be independently overridden
+per job. Root additionally requested the mechanical `MTG_DISCARD_ORDER_ACTIVE`
+(default ON): one pooled baseline/order A/B can share the existing process-wide
+CSV, with false jobs ignoring it. No policy change when that flag is unset.
+
+Build2 running PID74247 / shell session44743. Exact command:
+`bash scripts/box_lane.sh --slots 2 --cap-gb 2 -- ./build.sh release -- --target mtg-cantrips-test`.
+Available RAM14GiB before launch; per-slot2 times2 = total4GiB, compilejobs2.
+Log `/workspaces/MagicDeckTester/build/scratch/cantrips-bucket-prototype-build2.log`;
+`.rc` marker written by its owner shell. Completion waiter cell36, separate2h
+status cell37 and ownership cell6 verified alive. Build1 failed126 immediately
+because box_lane.sh is not executable, corrected with `bash`; no compile happened.
+
+12:45 checkpoint: second consumer gap found while first compile was running:
+ReorderKeepShuffleOnly was legacy-axis-only. Added owned-stack-only interpretation
+inside the already-shared TopDispositionCandidates, so actual count and pick both
+see forced keep-order versus shuffle; legacy ordinals remain unchanged. First
+build2 is now compiler feedback ONLY, superseded: source/header edits occurred
+while it ran, so no binary from build2 can be evidence. A fresh settled-source
+build3 is REQUIRED before running focused tests. Also tightened unsupported Karoo
+credit: another Karoo alone cannot support reaching three eventual mana; a retained
+ordinary land enables the delayed credit. Opponent-controlled Brainstorm does not
+use the active-player singleton hook. Added duplicate scry-set coverage.
+
+Reference safety scanner session95834 active; log in root build/scratch under
+cantrips-bucket-prototype-references.{log,rc}. No source/reference changes elsewhere.
+
+Additional focused coverage: 2HG each-opponent cast damage is counted at the actual number of heads when protecting a lethal singleton Bolt. No optimality claim for the static pair preference outside its motivating two-damage-per-cast case.
+
+12:50 parent review amendment: held Talrand is a backup, so an offered Gutter/FI
+can upgrade it in Sleight before chain fuel. A deployed Talrand satisfies the
+established battlefield quota; a fixed held Gutter/FI also satisfies the primary
+quota. Actual Sleight tests cover both outcomes and primary-vs-backup options.
+This means a fixed Talrand temporarily remains beside the selected primary:
+Sleight cannot remove the old hand card. The next retention effect sheds surplus
+payoffs before chain fuel. Source/test latest commit `dfd59aea1`; no settled
+build evidence yet. Build2 has reached10/32 and remains superseded by required
+build3; no test executed from it. Reference scanner PID76064/session95834 active.
+
+Independent mechanical-first export requested by parent: draft
+`build/scratch/cantrips-bucket-prototype/mechanical-discard-order.patch` applies
+from9db55d without policy helper/test dependencies; policy-hooks.patch then adds
+all Cantrips decisions. Draft temporary-index integration exactly matches source
+and test trees at b2a5cd0a9. Regenerate both and the preview against FINAL tested
+HEAD before delivery (current draft predates Talrand review amendment).
