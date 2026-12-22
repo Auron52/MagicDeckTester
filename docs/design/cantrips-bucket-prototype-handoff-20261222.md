@@ -108,3 +108,16 @@ from9db55d without policy helper/test dependencies; policy-hooks.patch then adds
 all Cantrips decisions. Draft temporary-index integration exactly matches source
 and test trees at b2a5cd0a9. Regenerate both and the preview against FINAL tested
 HEAD before delivery (current draft predates Talrand review amendment).
+
+12:53 settled-source build3 ACTIVE PID87287/session54415, waiter cell63 and
+separate2hstatuscell37 verified; ownershipcell6 remains active. Source
+`ac0f0180d42318cebd2c163cc299ea6e5bfd8d80`, test
+`4cbad6b75177ed8651651de80c2b87e9734bd7a8`, commit032bc6ee8.
+`build/scratch/cantrips-bucket-prototype/build3-start.json` records exact command,
+clean src/test, 15GiB available, lane2/totalcapenv4/compilejobs2. No source/test
+edits while this settled build runs. Build2 ended0 but remains superseded and
+was NOT run. Reference scanner completed0:223 checkouts; all modified/untracked
+references protected on origin/autosave. Root explicitly authorized an additional
+incremental mtg CLI build AFTER settled focused passes, same lane/jobs; do not
+run simulations. Next: inspect build3 rc, run focused default and bothflags0,
+dedicated CSV, human and unpruned menu checks, repair any failures, then CLI.
