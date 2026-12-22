@@ -450,6 +450,7 @@ add_executable(mtg-test
     test/unit/test_duel_deluge.cpp
     test/unit/test_apex_altisaur.cpp
     test/unit/test_duel_threat_tiers.cpp
+    test/unit/test_duel_threat_q4.cpp
     test/unit/test_duel_wp16.cpp
     test/unit/test_duel_wp18b.cpp
     test/unit/test_duel_wp19e.cpp

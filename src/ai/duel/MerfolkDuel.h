@@ -13,10 +13,14 @@ public:
     std::vector<int> KickedIslandizeTargets(const GameState& s, int controller) const override;
     // E1 / MER1 + MER2 (docs/design/duel-threat-tiers-draft.md section 3): this deck's OWN threat tiers, read by the
     // opponent (DuelBase, MTG_DUEL_THREAT_ORDER; MER2's islandwalk lift behind MTG_DUEL_MER2).
-    int ThreatTier(const GameState& s, int perm_index) const override;
+    int ThreatTier(const GameState& s, int perm_index, const ThreatCtx& ctx) const override;
     // MER3's answer-first class (read by the opponent behind MTG_DUEL_MER3): a +1/+1 Merfolk lord, an Image copying
     // one, and the Island-maker while one of our lords is on the battlefield.
     bool ThreatAnswerFirst(const GameState& s, int perm_index) const override;
-    // MER4 (Merfolk's own side; MTG_DUEL_MER4): the islandize-target ORDER.
+    // MER4 (Merfolk's own side; MTG_DUEL_MER4, DEFAULT ON since USER Q5 2026-12-22): the islandize-target ORDER; with
+    // the land-hate NEED lever (MTG_DUEL_LANDHATE_NEED, default OFF) the victim's public colour-NEED drop leads and
+    // MER4's rank is the tie-break.
     void IslandizeHostOrder(const GameState& s, int controller, std::vector<int>& land_numbers) const override;
+    // MER4's rank of one land (card number): 2 an opposing Utopia Sprawl host, 1 an opposing W-producing nonbasic, 0 else.
+    int Mer4Rank(const GameState& s, int controller, int land_number) const;
 };

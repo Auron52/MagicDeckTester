@@ -1,6 +1,8 @@
 // Duel threat tiers (docs/design/duel-threat-tiers-draft.md): E1 (owner-declared tiers read by the remover through
 // DuelBase), MER2 (islandwalk lift), MER3 (O-Ring / Wave answer-first prune), MER4 (Merfolk's islandize-target order).
-// Every lever is default OFF; each test pins the lever-off answer (today's) beside the lever-on one.
+// E1 and MER4 default ON since the USER's Q4 / Q5 (2026-12-22); MER2 / MER3 / LANDHATE_NEED default OFF. Each test
+// pins its levers explicitly, so the defaults never decide a test. The Q4 amendments (E1A) and the land-hate NEED
+// order: test_duel_threat_q4.cpp.
 #include <doctest/doctest.h>
 
 #include "ai/DecisionProviders.h"
@@ -106,9 +108,10 @@ TEST_CASE("E1: the threat owner is wired into each side's profile")
     CHECK(dynamic_cast<const EnchantedEveningDuel*>(mer.DuelOpponent()->threat_owner) != nullptr);
 }
 
-TEST_CASE("E1: Enchanted Evening's own tiers, read off projections in the remover's state")
+TEST_CASE("E1 (pre-Q4 tiers, MTG_DUEL_THREAT_E1A=0): Enchanted Evening's own tiers, read off projections")
 {
     constexpr int T = DecisionProvider::kThreatTierStep;
+    Lever pre(heurarm::DUEL_THREAT_E1A, false);   // the A/B control arm: the tiers exactly as before the USER's Q4
     const EnchantedEveningDuel ee{ duelprov::OpponentProfile{} };
     GameState s = TtBoard();   // the remover's (Merfolk's) state: EE's permanents are player 1 projections
     const int grove = TtPut(s, "Sterling Grove", 900001, 1, true);
@@ -117,27 +120,27 @@ TEST_CASE("E1: Enchanted Evening's own tiers, read off projections in the remove
     const int sprawl = TtPut(s, "Utopia Sprawl", 900004, 1, true);
     const int forest = TtPut(s, "Forest", 900005, 1);
     const int temple = TtPut(s, "Temple Garden", 900006, 1);
-    CHECK(ee.ThreatTier(s, grove) == 4 * T);              // the lone Grove: T0 (USER Q-B)
-    CHECK(ee.ThreatTier(s, opal) == 3 * T + 30);          // Opalescence, no partner yet
-    CHECK(ee.ThreatTier(s, oring) == 50);                 // an empty O-Ring: below T3
-    CHECK(ee.ThreatTier(s, sprawl) == 1 * T + 10);        // Opalescence (a lock piece) is out: the mana Aura is T3
+    CHECK(ee.ThreatTier(s, grove, ThreatCtx{}) == 4 * T);              // the lone Grove: T0 (USER Q-B)
+    CHECK(ee.ThreatTier(s, opal, ThreatCtx{}) == 3 * T + 30);          // Opalescence, no partner yet
+    CHECK(ee.ThreatTier(s, oring, ThreatCtx{}) == 50);                 // an empty O-Ring: below T3
+    CHECK(ee.ThreatTier(s, sprawl, ThreatCtx{}) == 1 * T + 10);        // Opalescence (a lock piece) is out: the mana Aura is T3
     {
         GameState e = TtBoard();                          // early: 3 or fewer lands and no lock piece -> T2
         const int sp = TtPut(e, "Utopia Sprawl", 900104, 1, true);
         TtPut(e, "Forest", 900105, 1);
-        CHECK(ee.ThreatTier(e, sp) == 2 * T + 10);
+        CHECK(ee.ThreatTier(e, sp, ThreatCtx{}) == 2 * T + 10);
     }
-    CHECK(ee.ThreatTier(s, forest) == 0);                 // a basic land: untagged
-    CHECK(ee.ThreatTier(s, temple) == 1 * T);             // a nonbasic land: T3
+    CHECK(ee.ThreatTier(s, forest, ThreatCtx{}) == 0);                 // a basic land: untagged
+    CHECK(ee.ThreatTier(s, temple, ThreatCtx{}) == 1 * T);             // a nonbasic land: T3
     const int ench = TtPut(s, "Enchanted Evening", 900007, 1, true);
-    CHECK(ee.ThreatTier(s, opal) == 3 * T + 50);          // paired
-    CHECK(ee.ThreatTier(s, ench) == 3 * T + 45);
-    CHECK(ee.ThreatTier(s, sprawl) == 1 * T + 10);        // a lock piece is out: T3
+    CHECK(ee.ThreatTier(s, opal, ThreatCtx{}) == 3 * T + 50);          // paired
+    CHECK(ee.ThreatTier(s, ench, ThreatCtx{}) == 3 * T + 45);
+    CHECK(ee.ThreatTier(s, sprawl, ThreatCtx{}) == 1 * T + 10);        // a lock piece is out: T3
     TtPut(s, "Sterling Grove", 900008, 1, true);
-    CHECK(ee.ThreatTier(s, grove) == 2 * T);              // two Groves: the tutor role
+    CHECK(ee.ThreatTier(s, grove, ThreatCtx{}) == 2 * T);              // two Groves: the tutor role
     const int wave = TtPut(s, "Parallax Wave", 900009, 1, true);
     s.battlefield[static_cast<std::size_t>(wave)].fade_counters = 3;
-    CHECK(ee.ThreatTier(s, wave) == 3 * T + 12);
+    CHECK(ee.ThreatTier(s, wave, ThreatCtx{}) == 3 * T + 12);
 }
 
 TEST_CASE("E1 / MER2: Merfolk's own tiers; the islandwalk lift only behind its lever")
@@ -152,22 +155,22 @@ TEST_CASE("E1 / MER2: Merfolk's own tiers; the islandwalk lift only behind its l
     s.battlefield[static_cast<std::size_t>(image)].copy_printed_name = InternedName("Phantasmal Image");
     const int vial = TtPut(s, "Aether Vial", 900005, 1, true);
     const int island = TtPut(s, "Island", 900006, 1);
-    CHECK(mer.ThreatTier(s, lord) == 3 * T + 10);
-    CHECK(mer.ThreatTier(s, mist) == 3 * T + 5);
-    CHECK(mer.ThreatTier(s, image) == 3 * T + 9);         // an Image of a lord: one below the real one
-    CHECK(mer.ThreatTier(s, adept) / T == 2);
-    CHECK(mer.ThreatTier(s, vial) == 2 * T);
-    CHECK(mer.ThreatTier(s, island) == 1 * T);
+    CHECK(mer.ThreatTier(s, lord, ThreatCtx{}) == 3 * T + 10);
+    CHECK(mer.ThreatTier(s, mist, ThreatCtx{}) == 3 * T + 5);
+    CHECK(mer.ThreatTier(s, image, ThreatCtx{}) == 3 * T + 9);         // an Image of a lord: one below the real one
+    CHECK(mer.ThreatTier(s, adept, ThreatCtx{}) / T == 2);
+    CHECK(mer.ThreatTier(s, vial, ThreatCtx{}) == 2 * T);
+    CHECK(mer.ThreatTier(s, island, ThreatCtx{}) == 1 * T);
     // The remover (player 0) controls an Island: MER2 lifts the islandwalk lords to T0 -- only with its lever on.
     TtPut(s, "Island", 100, 0);
     {
         Lever off(heurarm::DUEL_MER2, false);
-        CHECK(mer.ThreatTier(s, lord) == 3 * T + 10);
+        CHECK(mer.ThreatTier(s, lord, ThreatCtx{}) == 3 * T + 10);
     }
     {
         Lever on(heurarm::DUEL_MER2, true);
-        CHECK(mer.ThreatTier(s, lord) == 4 * T + 10);
-        CHECK(mer.ThreatTier(s, mist) == 3 * T + 5);      // no islandwalk: unchanged
+        CHECK(mer.ThreatTier(s, lord, ThreatCtx{}) == 4 * T + 10);
+        CHECK(mer.ThreatTier(s, mist, ThreatCtx{}) == 3 * T + 5);      // no islandwalk: unchanged
     }
     // The answer-first class (MER3): lords and Images of lords; a body is not in it.
     CHECK(mer.ThreatAnswerFirst(s, lord));
@@ -184,12 +187,12 @@ TEST_CASE("E1 / MER2: the Island-maker (Spreading Seas on the remover's land)")
     const int seas = TtPut(s, "Spreading Seas", 900001, 1, true);
     s.battlefield[static_cast<std::size_t>(seas)].aura_attached_to = Num(s, land);
     s.battlefield[static_cast<std::size_t>(seas)].islandize_target = Num(s, land);
-    CHECK(mer.ThreatTier(s, seas) == 2 * T + 20);
+    CHECK(mer.ThreatTier(s, seas, ThreatCtx{}) == 2 * T + 20);
     CHECK_FALSE(mer.ThreatAnswerFirst(s, seas));          // no lord out
     TtPut(s, "Master of the Pearl Trident", 900002, 1, true);
     CHECK(mer.ThreatAnswerFirst(s, seas));
     Lever on(heurarm::DUEL_MER2, true);
-    CHECK(mer.ThreatTier(s, seas) == 4 * T + 20);
+    CHECK(mer.ThreatTier(s, seas, ThreatCtx{}) == 4 * T + 20);
 }
 
 TEST_CASE("E1: DuelBase orders the opposing targets by the owner's tier only with the lever on")
@@ -211,7 +214,7 @@ TEST_CASE("E1: DuelBase orders the opposing targets by the owner's tier only wit
         std::vector<int> w = ee.EtbExileNonlandTargets(s, 0, engine);
         CHECK(w == engine);                                // the O-Ring hook: unchanged
         std::vector<int> t = engine;
-        ee.ThreatOrderTargets(s, 0, t);
+        ee.ThreatOrderTargets(s, 0, t, /*temporary=*/false);
         CHECK(t == engine);                                // Sink's order: unchanged
     }
     {
@@ -231,6 +234,7 @@ TEST_CASE("E1: DuelBase orders the opposing targets by the owner's tier only wit
 TEST_CASE("MER3: O-Ring and Wave opposing targets restricted to the answer-first class while one is out")
 {
     const DecisionProvider& ee = DuelOf(kEE, kMer);
+    Lever e1off(heurarm::DUEL_THREAT_ORDER, false);   // MER3 alone (E1 is default ON since the USER's Q4)
     GameState s = TtBoard();
     const int adept = TtPut(s, "Silvergill Adept", 900001, 1, true);
     const int lord = TtPut(s, "Merfolk Mistbinder", 900002, 1, true);

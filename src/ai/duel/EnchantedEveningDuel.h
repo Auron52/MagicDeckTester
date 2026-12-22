@@ -17,7 +17,12 @@ public:
     int DefenderPermanentValue(const GameState& s, int owner, int perm_index) const override;
     // E1 (docs/design/duel-threat-tiers-draft.md section 1, with the USER's Q-B amendment: the lone Sterling Grove is a
     // T0 target): this deck's OWN threat tiers, read by the opponent (DuelBase, MTG_DUEL_THREAT_ORDER).
-    int ThreatTier(const GameState& s, int perm_index) const override;
+    // USER Q4 (2026-12-22) amendments behind MTG_DUEL_THREAT_E1A (default ON): the combo rule (Opalescence always first
+    // while the Wave + Opalescence combo is live), the Parallax Wave VALUE against the remover, and the temporary-answer
+    // order. Definitions: EnchantedEveningDuel.cpp "THE USER's Q4 AMENDMENTS".
+    int ThreatTier(const GameState& s, int perm_index, const ThreatCtx& ctx) const override;
+    // The Parallax Wave at `perm_index`'s value to the remover, in T1 points [0, kThreatTierStep) (Q4 (a)).
+    static int WaveThreatValue(const GameState& s, int perm_index, const ThreatCtx& ctx);
     // E1 consumer: Force of Vigor's target SETS in the opponent's declared tier order (MTG_DUEL_THREAT_ORDER; ORDER only,
     // after the goldfish provider's own-target restriction). Off: the provider's answer unchanged.
     void DestroyUpToArtEnchTargetOptions(const GameState& s, int controller,

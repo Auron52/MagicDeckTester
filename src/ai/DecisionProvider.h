@@ -84,6 +84,18 @@ enum class LookKind;     // core/GameLogger.h
 
 struct Action;
 namespace duelprov { struct OpponentProfile; }   // ai/duel/OpponentProfile.h (the duel hooks below)
+class DecisionProvider;
+// THE READ CONTEXT OF A DUEL THREAT-TIER READ (DecisionProvider::ThreatTier; duel-threat-tiers-draft.md E1 and the USER's
+// Q4 amendments, 2026-12-22). The REMOVER fills it: what kind of answer it is ordering targets for, and itself (the
+// owner's declaration may weigh what a permanent threatens of the remover's: the Parallax Wave value).
+struct ThreatCtx
+{
+    // A TEMPORARY answer: the permanent comes back (Sink into Stupor's bounce). Default: a permanent answer (destroy,
+    // exile, a Wave exile while it lasts, damage).
+    bool temporary = false;
+    // The remover's own duel class (its own tier declaration rates its permanents). Null: no such read.
+    const DecisionProvider* remover = nullptr;
+};
 
 // Mechanics supplied to a provider that ranks an emerge victim for depth-0 play.
 // The solver computes payment and combat; the provider owns the judgement weights.
@@ -5702,16 +5714,20 @@ public:
     // ThreatTier: larger = answer first. 0 = untagged (falls through to DuelBase::RemovalValue); a tagged permanent is
     // tier * kThreatTierStep + a within-tier score in [0, kThreatTierStep). T0 = 4, T1 = 3, T2 = 2, T3 = 1, and the
     // draft's "below T3" (an empty Oblivion Ring) = a score inside tier 0 above untagged. Default: untagged.
+    // `ctx` (the remover's): the answer kind and the remover's own class (ThreatCtx). Above T0 sits a declaration's
+    // ALWAYS-FIRST class (5 * kThreatTierStep: Opalescence under a live Wave + Opalescence combo, USER Q4 2026-12-22).
     static constexpr int kThreatTierStep = 100;
-    virtual int ThreatTier(const GameState&, int /*perm_index*/) const { return 0; }
+    virtual int ThreatTier(const GameState&, int /*perm_index*/, const ThreatCtx& /*ctx*/) const { return 0; }
     // ThreatAnswerFirst: the owner's answer-first class (MER3: Merfolk's lords, an Image copying one, the Island-maker
     // while a lord is out). While any permanent of the class is on the battlefield, a remover running the MER3 rule
     // restricts its single-target Oblivion Ring / Parallax Wave answers to the class. Default: none.
     virtual bool ThreatAnswerFirst(const GameState&, int /*perm_index*/) const { return false; }
     // ThreatOrderTargets: the REMOVER orders the battlefield indices `idx` (any mix of sides) by the opponent's
     // declared tier, opposing permanents first, when the duel threat-order lever (MTG_DUEL_THREAT_ORDER) is on. An
-    // ORDER only, never a removal. Default (and lever off): no reorder.
-    virtual void ThreatOrderTargets(const GameState&, int /*controller*/, std::vector<int>& /*idx*/) const {}
+    // ORDER only, never a removal. `temporary`: the answer returns the permanent (a bounce; ThreatCtx). Default (and
+    // lever off): no reorder.
+    virtual void ThreatOrderTargets(const GameState&, int /*controller*/, std::vector<int>& /*idx*/,
+                                    bool /*temporary*/) const {}
     // IslandizeHostOrder (MER4): ORDER the land targets (card numbers) of an islandize effect we control (Spreading
     // Seas' host, kicked Tide Shaper). An order only. Default: no reorder.
     virtual void IslandizeHostOrder(const GameState&, int /*controller*/, std::vector<int>& /*land_numbers*/) const {}
