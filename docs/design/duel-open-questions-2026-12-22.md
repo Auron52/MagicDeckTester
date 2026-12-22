@@ -186,6 +186,28 @@ until the USER answers; nothing waits on these. Data sources are named per item.
   a reducer cast THIS main phase, our first priority after it resolves is a window: in response to their next spell
   (that spell keeps its reduction; later spells do not) or when they pass. One reduction is conceded; the window stops
   the rest.
+* **"As late as possible" -- the general timing principle (removal, creature deployment, Vial puts, everything; duel).**
+  USER 2026-12-22, verbatim: *"Essentially the reasoning for the removal cast timing I mentioned is that later is always
+  better if it has no negative effects both because we get more information and because it is usually easier to cast
+  them off guard. For example if we are bouncing a creature in their attack phase after attackers are declared we can
+  often take advantage of that in blocking. Technically this is also true for creature deployment and other things. You
+  do it as late as possible while still casting it where you are allowed to and not missing out on any benefits. So this
+  would mean that a Kumena's Speaker would typically be deployed main 2 if casting and end of the opponents turn if using
+  vial, whereas a lordif you have creatures that can attack would be deployed main 1 while casting and the attack phase
+  after blockers are declared when using vial. A lord deployed with no board would be done in the same timing as
+  Kumena's Speaker."* -> (1) **Rule:** in the duel, every action is taken at the LATEST point where it is still legal and
+  still collects all of its benefits; the reasons are information (more draws and opponent actions seen) and surprise
+  (the opponent decides blocks, attacks and casts without knowing). (2) **Merfolk, concretely:** a creature that adds
+  nothing to this turn's attack (Kumena's Speaker; a lord with no creature able to attack) is hard-cast in MAIN 2 and
+  Vial-put at the END of the opponent's turn; a lord with creatures that can attack is hard-cast in MAIN 1 and Vial-put
+  in combat AFTER blockers are declared; a bounce/removal on an attacker goes after attackers are declared (so our
+  blocks can use it). (3) **Shape (NO-GREEDY):** every timing stays a searched option; the rule is the provider's
+  ORDER and the TIE-BREAK, never a forced pick: the latest timing that loses no benefit is offered first, and where
+  the search scores an earlier and a later timing equal, the later one is played. Reason this is needed: the searched
+  value cannot see the benefit (the clairvoyant samples know our hand anyway, and the opponent model does not
+  "get surprised"), so without it the engine has no reason to wait. Goldfish play does not move (no opponent to
+  surprise, and no information gained between main 1 and main 2). (4) This settles main 1 vs main 2 for Merfolk's
+  hard casts; the order WITHIN a phase (M2, M3) is still the open part of Q9.
 
 ## E. Evaluating changes in 1v1 (proposal, answering Q1's concern)
 
