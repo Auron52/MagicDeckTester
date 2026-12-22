@@ -113,13 +113,16 @@ Evidence under `build/scratch/notrade-resource-guard-20261222`:
 Private mtg SHA256:`c3d1865a301b3907bf9f57816f263827cb9d4c217a721e5701866dce26551afa`;
 regression executable:`6a0a11df9be3dd19163cb0ae0c91489a044b7c7ed5d23a12785527185dae982b`.
 
-The protected whole-suite PGO build of intermediate commit8853bc722 finishes
-before changing PRIMARY source. Its known-broken condition does not need a full
-held-out A/B. Integrate the tested repair, regenerate source/input pins at final
-source, then run the separate672-job census/A-B:1,792 diagnostic games plus5,120
-pairs, independent held-out seeds96600001/96610001. Preserve the original
-measurement. No complete exactness proof or1v1 validation is claimed. Exact
-commands/processes and continuation are in the root checkpoint.
+The intermediate PGO is complete and preserved under OUT2/intermediate-pgo;
+its known converter defect did not merit a full A/B. The tested combined repair
+is integrated as6e80b767d. Final named-deck PGO completed at05:08UTC, source9d600,
+binary SHA256c3409e2b8bc6f21bea1808ae95e7accba9c54193293e4ba20ca249c8b1954fcf;
+training8jobs/384games, same32worker regime. Training manifest/logs/hashes are
+preserved under OUT2/final-pgo. Separate672-job census/A-B is ACTIVE:1,792
+diagnostic games plus5,120pairs, independent held-out seeds96600001/96610001,
+frozen stage build/runs/notrade-resource-guard-20261222-codex. Original
+measurement preserved. No complete exactness proof or1v1 validation is claimed.
+Exact commands/processes and continuation are in the root checkpoint.
 
 ## Frozen pooled measurement
 

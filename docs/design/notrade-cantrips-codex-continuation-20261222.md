@@ -1,6 +1,6 @@
 # No-trade handoff and Cantrips continuation
 
-Updated 2026-12-22 04:58 UTC. Active owner: Codex `/root`.
+Updated 2026-12-22 05:09 UTC. Active owner: Codex `/root`.
 Objective: pull; complete `notrade-bound-handoff-20261222-claude.md`; then
 analyze Cantrips through full convergence. The original no-trade measurement is complete; repair assessment and Cantrips
 implementation remain active. Continue the work, not just a summary.
@@ -9,9 +9,9 @@ Concrete root goal: `01a29b50-a2ee-7de3-a124-459cf5650049` (ACTIVE).
 ## Ownership and continuity
 
 - Root owns primary no-trade validation, these task docs, and later Cantrips stages.
-- Root ownership/progress checked at04:58UTC. Verified recurring25-minute UTC
-  status timer exec507, next05:05:52UTC; separate two-hour UTC timer exec508,
-  next05:20UTC. Replaced timers449/450, terminating timer cells only. New timers
+- Root ownership/progress checked at05:09UTC. Verified recurring25-minute UTC
+  status timer exec565, next05:31:20UTC; separate two-hour UTC timer exec508,
+  next05:20UTC. Timer507 missed its05:05 notification and was replaced by565 (timer only). Timers
   use JS Date.now/setTimeout without external clock-tool dependencies; UTC
   verified against shell date. Active-turn only, no host-failure guarantee.
 - Same-type standby `/root/continuity_backup` has verified tools and ACK; its
@@ -41,7 +41,7 @@ K17 worktree. Early reference scan found250 trees all remotely protected; final
 
 ## Pull and git state
 
-Primary branch: `wip/notrade-cantrips-20261222`; current code commit6e80b767d (push active session16008); private eabb428d4 pushed.
+Primary branch: `wip/notrade-cantrips-20261222`; code commit6e80b767d; documentation head8874a7537 pushed; private eabb428d4 pushed.
 Initial `git pull --rebase` fetched shared `origin/phase-1-2-deck-analyzer`
 da5dd90a0, then hit an old doc conflict. Quit rebase, restore only that conflicted
 doc from fetched HEAD, and start this WIP. Original branch
@@ -91,21 +91,28 @@ train.log,train.err,receipt.json}; mtgSHA256
 fc24da9d1ffb636e3aa808af211a29d9afc239d77f7dbdbcc956fa3a4d82b0b4.
 Known converter defect means no full A/B of that intermediate is needed.
 
-ACTIVE final combined-guard PGO+LTO build, started04:44UTC, PID1295883,
-session87221, verified completion waiter518 (completion saved in functions store
-key guard_final_pgo_completion). Command from PRIMARY, two compile jobs for RAM
-safety; training32workers,48games per named eligible deck:
-`ulimit -s 65536; flock build/heavy.lock env MTG_RSS_CAP_GB=17 MTG_BUILD_JOBS=2 PGO_COMPILE_JOBS=2 PGO_THREADS=32 ./build.sh pgo decks/Hinata 'decks/Jumbo Cactuar' 'decks/Selesnya Lifegain' 'decks/Eldrazi Displacer Flicker' 'decks/Accomplished Alchemist' decks/Elves 'decks/Wellwisher Elves' 'decks/Green Stompy' > OUT2/final-pgo-build.log 2>&1`.
-PID file OUT2/final-pgo-build.pid. Training COMPLETE8jobs/384games at04:56UTC;
-profile-use stage3 compiling at04:58. Keep PRIMARY source and runtime pins frozen
-through final report. Named training avoids repeating unrelated Coinflip's
-hour-long instrumented tail. Same binary controls ON/OFF; compare ratios within
-frozen runs, never absolute times across compiler profiles. Record TRAINED_ON,
-training manifest/hash with final receipt. Root507/508+backup15 active.
-OUT2 manifest/inputs regenerated for source9d600, independent shift200000;
-prepare session17731 DONErc0,672jobs/12,032games; manifestSHA256
-4a0762057809c56c600fc6608f6423122983c093726a4e02b0423d502d46781d. No Cantrips integration
-until source/build/census/A-B/report finish. Staged measurement672jobs/12,032games.
+Final combined-guard PGO+LTO COMPLETErc0 at05:08UTC, former PID1295883,
+session87221/waiter518 done. Two compile jobs for RAM safety; named-deck training
+32workers,8jobs/384games completed04:56. Build recipe/log remains
+OUT2/final-pgo-build.log. Source9d600; mtg SHA256
+c3409e2b8bc6f21bea1808ae95e7accba9c54193293e4ba20ca249c8b1954fcf;
+analyzer SHA256cff8fb11037abdb5d9271db2224ebfac226d78cb2ee95e150d8a7d0187fd097e.
+Preserved OUT2/final-pgo/{SRC_TREE,TRAINED_ON,train.manifest.json,train.log,
+train.err,build.log,receipt.json}. Named training avoids repeating unrelated
+Coinflip's instrumented tail. Compare ON/OFF ratios within one frozen binary,
+never absolute times across compiler profiles.
+
+ACTIVE final guarded census/A-B, started05:09UTC, PID1304145,
+session31616, verified completion waiter575 (store guard_final_batch_completion).
+Foreground command from PRIMARY:
+`ulimit -s 65536; flock build/heavy.lock bash build/runs/notrade-resource-guard-20261222-codex/run.sh`.
+32workers/RSS17GiB;672jobs/12,032games =1,792DIAG+5,120physicalpairs.
+Frozen stage build/runs/notrade-resource-guard-20261222-codex; OUT2 symlinks
+batch.stdout/stderr/STAGED.json verified; PIDfile OUT2/final-batch.pid.
+Source/runtime pins stay frozen until strict report. ManifestSHA256
+4a0762057809c56c600fc6608f6423122983c093726a4e02b0423d502d46781d;
+independent standard96600001 /2HG96610001. Root565/508+backup15 active.
+No Cantrips integration before strict source/build/input/report checks finish.
 
 NEW executed residual failure: zero-net converter Astrolabe stays tapped ON
 but is released OFF, enabling a second `{U}` payment that phase. No life/energy
@@ -144,11 +151,11 @@ Private mtg SHA256:c3d1865a301b3907bf9f57816f263827cb9d4c217a721e5701866dce26551
 Regression SHA256:6a0a11df9be3dd19163cb0ae0c91489a044b7c7ed5d23a12785527185dae982b.
 
 The tested private repair was cherry-picked into PRIMARY as6e80b767d; source
-exactly equals tested9d600. Final PGO active above. Old completion waiter464
+exactly equals tested9d600. Final PGO complete; frozen measurement active above. Old completion waiter464
 still watches WindowsCIwatch74796; it also reaped finished intermediatePGO14018.
-Timers507/508 and backup15 verified. Next poll518, preserve final PGO training
-receipt/hash, stage frozen672-job measurement, capture PID/session/completion
-waiter, and carry it through strict report/balanced timing. Do not stop at launch.
+Timers565/508 and backup15 verified. Next poll575, complete strict report and
+balanced timing, inspect every changed game/residual DIAG witness, publish the
+frozen outputs and record repaired savings. Do not stop at launch.
 
 Stage with vol_stage.VOLUME=PRIMARY/build/runs,
 --name notrade-resource-guard-20261222-codex, --bin build/PGO/mtg,
