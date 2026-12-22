@@ -1753,7 +1753,7 @@ test protects prompt ownership if that menu expands later; full target search
 after such a future answer remains an engine limitation, not a current-set
 stage-2 blocker. Re-audit this invariant when adding answer types.
 
-## CODEX threat fixture repair and census update (2026-12-22 ~18:05 UTC)
+## CODEX threat fixture repair and census update (2026-12-22 ~17:35 UTC)
 
 `wip/duel-threat` **65dc771e1** completed a local Release build, but its
 exact-head Windows run **50975915939** failed two unit assertions. Both were
@@ -1774,7 +1774,7 @@ response/Vial paths. Four CEN and seven CNR jobs remain in progress or
 unreported as of this checkpoint. The census binary still predates the newer
 Vial and burn fixes, so integrated replays remain owed.
 
-## CODEX integrated suspend and Deluge candidates (2026-12-22 ~18:30 UTC)
+## CODEX integrated suspend and Deluge candidates (2026-12-22 ~17:48 UTC)
 
 The `wip/duel-suspend-burn` source branch **d3e73c2a4** passed exact-head
 Windows run **51102929078**. It merged cleanly with the prior integrated
@@ -1807,7 +1807,7 @@ The frozen census reached **279/280** verified jobs; only
 its Ulamog/Emrakul extra-turn path. The frozen census still does not prove
 readiness of the newer integrated tip.
 
-## CODEX fixed-seed review shortlist (2026-12-22 ~18:45 UTC)
+## CODEX fixed-seed review shortlist (2026-12-22 ~17:55 UTC)
 
 `docs/design/duel-stage4-review-shortlist.md` now records one replay candidate
 from each of the twenty ordered seats. Every job ID, game index and A/B seed
@@ -1817,7 +1817,7 @@ is for **final-tip integrated replays**; it is not yet a set of stage-4 viewer
 references. Newer Vial, burn, Deluge and suspend behavior may change those
 games. The primary viewer has not been restarted.
 
-## CODEX frozen five-deck census complete (2026-12-22 ~19:05 UTC)
+## CODEX frozen five-deck census complete (2026-12-22 ~17:58 UTC)
 
 PID **1651403** exited successfully. `build/scratch/duel/int/census/batch.DONE`
 reads `rc=0 isolated=0`; `scripts/verify_duel_small_set_census.py` passed
