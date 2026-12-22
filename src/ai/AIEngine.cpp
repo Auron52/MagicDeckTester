@@ -5644,7 +5644,7 @@ try
                 // DEFAULT 2: retain the historical one-alternative oracle probe. A larger
                 // study-only limit exposes more independently replayed payment leftovers.
                 static const int frontier_max = std::clamp(
-                    EnvInt("MTG_MANA_L2_STUDY_FRONTIER_MAX", 2), 2, 16);
+                    EnvInt("MTG_MANA_L2_STUDY_FRONTIER_MAX", 2), 2, 64);
                 const bool frontier_mode = frontier_max > 2;
                 for (const PayerStudyFirstBill& event : payer_study_first_bills)
                 {

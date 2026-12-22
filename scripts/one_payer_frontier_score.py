@@ -7,6 +7,7 @@ enumeration remains unknown; a positive lethal count is conclusive at any cap.
 
 import argparse
 from collections import defaultdict
+import gzip
 from pathlib import Path
 
 
@@ -31,7 +32,10 @@ def main():
     cards = defaultdict(dict)
     frontier = {}
     for path in args.receipts:
-        for line in path.read_text().splitlines():
+        opener = gzip.open if path.suffix == ".gz" else open
+        with opener(path, "rt") as receipt:
+            lines = receipt.readlines()
+        for line in lines:
             if line.startswith("[l2-frontier]"):
                 d = fields(line)
                 if d["bp"] == "0":
@@ -56,7 +60,7 @@ def main():
                     d["alt_lethal"], d["alt_checked"], d["alt_enumerated"],
                     d["alt_error"], d["alt_thrown"])
 
-    print("job\tgi\tphase\tcards\tweight\tfrontier_returned\tfrontier_offered\tfrontier_overflow"
+    print("job\tgi\tphase\tcards\tweight\tfrontier_returned\tfrontier_offered\tfrontier_overflow\tfrontier_unmodeled"
           "\tarm\tknown_weight\twin_weight\tunknown_weight\tbest_predraw_complete"
           "\tbest_after_draw_known\tbest_after_draw_unknown")
     for key in sorted(frontier):
@@ -64,27 +68,29 @@ def main():
         if not scenarios:
             continue
         total = sum(s["weight"] for s in scenarios.values())
-        if abs(total - 1) > 1e-7:
-            raise ValueError(f"incomplete card-name distribution for {key}: {total}")
-        arms = sorted({arm for s in scenarios.values() for arm in s if arm != "weight"})
+        if total > 1 + 1e-7:
+            raise ValueError(f"card-name distribution exceeds library for {key}: {total}")
+        f = frontier[key]
+        arms = sorted({arm for s in scenarios.values() for arm in s if arm != "weight"}
+                      | {f"ORACLE_{i}" for i in range(int(f["offered"]))})
         scores = {}
         for arm in arms:
             known = sum(s["weight"] for s in scenarios.values() if s.get(arm) is not None)
             win = sum(s["weight"] for s in scenarios.values() if s.get(arm) is True)
             scores[arm] = known, win
-        complete = [win for known, win in scores.values() if abs(known - 1) < 1e-7]
+        complete = [win for known, win in scores.values()
+                    if abs(total - 1) < 1e-7 and abs(known - 1) < 1e-7]
         predraw = max(complete) if complete else None
         draw_known = sum(s["weight"] for s in scenarios.values()
                          if any(value is True for arm, value in s.items() if arm != "weight"))
-        draw_unknown = sum(s["weight"] for s in scenarios.values()
+        draw_unknown = 1 - total + sum(s["weight"] for s in scenarios.values()
                            if not any(value is True for arm, value in s.items() if arm != "weight")
                            and any(value is None for arm in arms for value in [s.get(arm)]))
-        f = frontier[key]
         for arm in arms:
             known, win = scores[arm]
             print("\t".join([
                 *key, str(len(scenarios)), f"{total:.9f}", f["returned"], f["offered"],
-                f["overflow"], arm, f"{known:.9f}", f"{win:.9f}",
+                f["overflow"], f["unmodeled"], arm, f"{known:.9f}", f"{win:.9f}",
                 f"{1 - known:.9f}", "NA" if predraw is None else f"{predraw:.9f}",
                 f"{draw_known:.9f}", f"{draw_unknown:.9f}",
             ]))

@@ -1,0 +1,53 @@
+[heuristic-defaults] /workspaces/MagicDeckTester/.claude/worktrees/one-payer-study/src/ai/data/heuristic_defaults.env: MTG_STUFFY_ESCAPE_SCRY_LAST=1 MTG_CG_ORCHARD_HOLD_EVAL=1 MTG_HINATA_SOULFIRE_ORCHARD_PREP=1
+=== BATCH (streaming per-job results as each job finishes) ===
+[play] niv_l2root_s1569001 depth=5 budget=20ms source=default(depth)+cli(budget) provider=NivMizzetCombo
+[play] alchemist_l2root_s1569001 depth=5 budget=20ms source=value_play(depth)+cli(budget) provider=AccomplishedAlchemist
+[play] gods_l2root_s1569001 depth=6 budget=20ms source=value_play(depth)+cli(budget) provider=Gods
+[play] hinata_l2root_s1569001 depth=5 budget=30ms source=value_play(depth)+cli(budget) provider=Hinata
+[play] jumbo_l2root_s1569001 depth=6 budget=20ms source=value_play(depth)+cli(budget) provider=JumboCactuar
+[play] elves_l2root_s1569001 depth=6 budget=20ms source=value_play(depth)+cli(budget) provider=Elves
+[batch] workers=6 (hw_concurrency=32, affinity=32, requested=6)
+[batch] mem: total=48171MB budget=24085MB workers=32 -> tt_cap=2745173/table fsl_pool=6434MB fsl_cap=2000000 plan_cache=3200MB rss_cap=39.99G (MTG_MEM_BUDGET_MB / MTG_RSS_CAP_GB; each pool's own env var overrides)
+elves_l2root_s1569001: played=40 avg=4.2500 digest=a8780ed96e7c776f ms=2906 units=67015 cpu=2838
+jumbo_l2root_s1569001: played=40 avg=4.2500 digest=8d9fac1447827537 ms=8015 units=411941 cpu=8012
+[goldfish] SLOW-GAME 37991ms  job=gods_l2root_s1569001 gi=6 wt=6 units=517336  repro: --seed 1569007 --game-index 6 --games 1
+gods_l2root_s1569001: played=40 avg=5.4250 digest=195ca345f81e0905 ms=175877 units=1921171 cpu=175336
+[aa-route] !! t5 APPLY replay did not kill on a board the trial proved (3 links, 0 of them breakpoint variants) -- played the proven board
+[aa-route] !! t5 APPLY replay did not kill on a board the trial proved (3 links, 0 of them breakpoint variants) -- played the proven board
+[aa-route] !! t5 APPLY replay did not kill on a board the trial proved (3 links, 0 of them breakpoint variants) -- played the proven board
+[aa-route] !! t5 APPLY replay did not kill on a board the trial proved (3 links, 0 of them breakpoint variants) -- played the proven board
+[aa-route] !! t5 APPLY replay did not kill on a board the trial proved (3 links, 0 of them breakpoint variants) -- played the proven board
+[aa-route] !! t4 APPLY replay did not kill on a board the trial proved (3 links, 0 of them breakpoint variants) -- played the proven board
+[aa-route] !! t4 APPLY replay did not kill on a board the trial proved (3 links, 0 of them breakpoint variants) -- played the proven board
+[aa-route] !! t4 APPLY replay did not kill on a board the trial proved (3 links, 0 of them breakpoint variants) -- played the proven board
+[aa-route] !! t4 APPLY replay did not kill on a board the trial proved (3 links, 0 of them breakpoint variants) -- played the proven board
+[aa-route] !! t4 APPLY replay did not kill on a board the trial proved (3 links, 0 of them breakpoint variants) -- played the proven board
+[aa-route] !! t4 APPLY replay did not kill on a board the trial proved (3 links, 0 of them breakpoint variants) -- played the proven board
+[aa-route] !! t4 APPLY replay did not kill on a board the trial proved (3 links, 0 of them breakpoint variants) -- played the proven board
+[aa-route] !! t4 APPLY replay did not kill on a board the trial proved (3 links, 0 of them breakpoint variants) -- played the proven board
+[aa-route] !! t4 APPLY replay did not kill on a board the trial proved (3 links, 0 of them breakpoint variants) -- played the proven board
+[aa-route] !! t4 APPLY replay did not kill on a board the trial proved (3 links, 0 of them breakpoint variants) -- played the proven board
+[aa-route] !! t4 APPLY replay did not kill on a board the trial proved (3 links, 0 of them breakpoint variants) -- played the proven board
+[aa-route] !! t4 APPLY replay did not kill on a board the trial proved (3 links, 0 of them breakpoint variants) -- played the proven board
+[aa-route] !! t5 APPLY replay did not kill on a board the trial proved (3 links, 0 of them breakpoint variants) -- played the proven board
+[aa-route] !! t5 APPLY replay did not kill on a board the trial proved (3 links, 0 of them breakpoint variants) -- played the proven board
+[aa-route] !! t6 APPLY replay did not kill on a board the trial proved (3 links, 0 of them breakpoint variants) -- played the proven board
+[aa-route] !! t6 APPLY replay did not kill on a board the trial proved (3 links, 0 of them breakpoint variants) -- played the proven board
+alchemist_l2root_s1569001: played=40 avg=4.9500 digest=70991475a443764f ms=40616 units=786564 cpu=40448
+niv_l2root_s1569001: played=40 avg=4.4750 digest=3cd51559743b492c ms=47543 units=992560 cpu=47201
+[goldfish] SLOW-GAME 107170ms  job=hinata_l2root_s1569001 gi=6 wt=6 units=86856  repro: --seed 1569007 --game-index 6 --games 1
+hinata_l2root_s1569001: played=40 avg=5.5500 digest=d43204b3323b4c7b ms=230401 units=2666977 cpu=229853
+[batch] heartbeat: 0/6 workers busy (0%)  slowest 0.03h hinata_l2root_s1569001 gi=6  rss=0.3G fsl=0M/0M(of 6434M) plan=0M/2544M(of 3200M)  -> logs/batch/heartbeat.txt
+=== BATCH done (6 jobs, 240 games) ===
+[inwin-cache] win_hits=0 nowin_hits=631 win_stores=292 nowin_stores=22278 widened=5709 full_refusals=0
+[game-line-cache] win_hits=403 nowin_hits=29978 stores=31083 full_refusals=0 leafless_reads=46
+[id-hint-game] lookups=8922 cur_hits=2449 prev_hits=280
+[rollout-game-cache] lookups=22500 hits=5463 win_hits=623 stores=28855 full_refusals=0
+[enum-memo] hits=9428 misses=143401 clears=0
+[solve-memo] hits=322340 misses=840747 clears=19
+[m2-search-memo] hits=95435 misses=249390 clears=2
+[bp-derive-priced-stop] subset visits refused=1860
+[leaf-eval] published=308193 ties=188721 flips=6732 life-equal-ties=157198
+[pb-lazy-cands] lazy_lists=67835 clones_not_materialised=3212172 materialised_on_demand=5999 | verify lists=0 entries=0 MISMATCH=0
+[pb-lazy-cands] bp-cache lazy_lists=36455 entries_not_materialised=2748725 m2-memo lazy_lists=0 | bp verify lists=0 entries=0 MISMATCH=0
+[pb-lazy-cands] tutor fans at source=282202 clones_not_materialised=487322 materialised_mid_axes=479
