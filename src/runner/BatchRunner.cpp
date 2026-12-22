@@ -263,6 +263,7 @@ struct Job
         int              nc_k = duel::kDefaultNcK;               // "nc_k": joint samples per NC decision (NcK.h; default MTG_DUEL_NC_K, else kDefaultNcK = 8)
         int              a_nc_k = duel::kDefaultNcK, b_nc_k = duel::kDefaultNcK;   // "a_nc_k" / "b_nc_k": one side's K (default "nc_k"; attribution arms)
         heurarm::Arm     b_flags = heurarm::Unset();   // "b_flags": side B's per-job levers (the job's "flags" stay side A's only)
+        std::string      b_flags_key;                  // "b_flags" dumped canonically (key-sorted): side B's shared-mulligan key part
         int              a_fov_k = duel::kDefaultNcK, b_fov_k = duel::kDefaultNcK;   // each side's window K: "fov_window_k", else its own nc_k
         std::vector<std::string> a_start_perms, b_start_perms;   // "start_perms" / "a_" / "b_": card names (duel-nc.md 7.8)
         bool             a_develop_alt = true, b_develop_alt = true;   // "develop_alt" / "a_" / "b_" (default on)
@@ -1373,6 +1374,7 @@ Job ParseJob(const json& jspec, ProfileCache& cache)
                 }
                 ds.b_flags[static_cast<std::size_t>(slot)] = static_cast<std::int8_t>(it.value().get<bool>() ? 1 : 0);
             }
+            ds.b_flags_key = dj["b_flags"].dump();
         }
         if (ds.a_nc_k < 1 || ds.a_nc_k > 16 || ds.b_nc_k < 1 || ds.b_nc_k > 16)
         { throw std::runtime_error("manifest job \"" + j.name + "\": duel a_nc_k / b_nc_k must be 1..16"); }
@@ -3124,7 +3126,9 @@ std::vector<BatchJobResult> BatchRunner::RunManifest(
                     dc.b.provider = ds.b_prov;
                     if (ds.share_mulligan)
                     {
-                        // Side B plays with the default arms (no flags block), so its mulligan is a function of these.
+                        // Side B's mulligan is a function of these, and of its "b_flags" when the job names any (a lever can
+                        // move the bottoming playouts, so two arms must not share one entry; side A's key holds its "flags"
+                        // the same way, through the job dump). No "b_flags": the key is unchanged.
                         dc.b.share_key = "B|" + ds.deck_path + "|" + ds.profile_path + "|exh=" + ds.exh_profile
                                        + "|d=" + std::to_string(ds.depth)
                                        + "|b=" + std::to_string(ds.budget_ms) + "|sm=" + std::to_string(ds.second_main)
@@ -3132,7 +3136,8 @@ std::vector<BatchJobResult> BatchRunner::RunManifest(
                                        + "|gi=" + std::to_string(dc.b.game_index >= 0 ? dc.b.game_index : global_gi)
                                        + "|mt=" + std::to_string(job.max_turns) + "|ab=" + std::to_string(job.abandon_units)
                                        + "|prov=" + (ds.b_prov != nullptr ? ds.b_prov->DuelMulliganKey() : std::string("goldfish"))
-                                       + (ds.b_nc ? "|nc=1" : "");
+                                       + (ds.b_nc ? "|nc=1" : "")
+                                       + (ds.b_flags_key.empty() ? std::string() : "|bf=" + ds.b_flags_key);
                     }
                     dc.game_index = global_gi;
                     dc.max_turns = job.max_turns;
