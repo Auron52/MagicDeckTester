@@ -2,13 +2,13 @@
 
 Objective: implement a reviewable, UNADOPTED shared state-aware retention/ranking helper for Cantrips cleanup and applicable cantrip provider prunes. Parent `/root` owns full analysis/adoption and PRIMARY is frozen for another study. Owner `/root/cantrips_bucket_prototype`; parent explicitly acknowledges same-type backup/tool access.
 
-Stage (13:48 UTC): PROTOTYPE IMPLEMENTATION/FOCUSED VERIFICATION/CLI/EXPORTS COMPLETE, UNADOPTED, ONE OPEN QUALITY REGRESSION. Final source/test commitd866c51d095f6a9a5d049df96076d27bf327f702; src784260d20b4030d09daf824c44c993dee1121455/test97f72220e9b8a2d7cb23f67c27a7037da7f8dce6. Bucket cases16/1930 PASS; full baseline57/96822 PASS; CSV23, human377/unpruned377 PASS. Full default57cases:56pass/1fail,96714assertions:96710pass/4fail EXACTLY original Ring-combat missed kill in both hosts. Original failed test untouched; no lethal exception. Final unit/CLI builds normal0; exact temporary-index exports match tested source/test. NEXT: private branch push, asynchronous Windows CI watch, compact parent handoff; root owns pending USER lethal-boundary decision, aggregate quality/performance and adoption. No simulations/adoption by this owner.
+Stage (13:53 UTC): BOUNDED PROTOTYPE DELIVERED, UNADOPTED, ONE OPEN QUALITY REGRESSION. Final source/test commit d866c51d095f6a9a5d049df96076d27bf327f702; src784260d20b4030d09daf824c44c993dee1121455/test97f72220e9b8a2d7cb23f67c27a7037da7f8dce6. Bucket cases16/1930 PASS; full flags0 baseline57/96822 PASS; CSV23, human377/unpruned377 PASS. Full default57cases:56pass/1fail,96714assertions:96710pass/4fail EXACTLY original Ring-combat missed kill in both hosts. Original failed test untouched; no lethal exception. Final unit/CLI builds normal0; exact temporary-index exports match tested source/test. Private branch pushed; final doc-only closure push follows. Parent explicitly accepts bounded delivery and owns pending USER lethal-boundary decision, Windows CI, full convergence/measurement/adoption. No further source work by this owner pending that reply.
 
-Concrete goal ACTIVE in owner thread through verification/export/push. Ownership timer118 (25min; due~13:48; timer73 fired and was checked), separate recurring2h timer76, build waiter72, dependent verification/CLI waiter77. Parent root explicitly accepts backup monitoring/tool access. These active-turn notifications do not survive host/conversation closure; current turn stays active. No autonomous overnight guarantee claimed.
+Concrete bounded implementation goal closes after this tracked handoff push. Parent root retains same-type repository/tool access and all remaining ownership. Own timers183/76 and CI observer189 safely retired; CI watcher PID119685/session1066 verified alive after observer retirement and left running for parent. Parent arms its own status timer. Latest global reference scan100029 finished0 across223trees; durable triage receipt recorded below. Active-turn notifications provide no host-closure continuation guarantee.
 
 Evidence: read ROOT CLAUDE.md and authoritative analyze-deck, heuristic-optimization, coding-conventions, MTG AI/rules, regression-testing; inventory final doc commit49cc15180; ALL three verbatim latest user rulings at TOP PRIMARY analysis-Cantrips.md. Latest wins: exactly primary-threat, THREE TOTAL MANA netboard+hand, chain/Bolt buckets; threat+3mana already OUT and landdrop SPENT owes zero handslots. Small Brainstorm retained hands must reserve very few extras.
 
-Next: finish clean build4 and inspect first focused feedback, apply pending R-fixer amendment, rebuild/reverify final source, then CLI and exports/push. Shared helper already implements retained capacity and available candidates, protecting engine required/staged through shared cleanup enforcer. Provider-only prunes, human/unpruned menus complete; live owned SpellResolve consumers must read hooks. Preserve owned Ring full-hand fan. Use separate pooled flags for bucket ranking/cleanup vs cantrip narrowing. Build focused target only through ./build.sh smalllane2/cap4GiB/jobs2 after memory check; record exact source/test/binary/log/rc. No full runs/adoption. Export source/test-only patch and commit/push.
+Next action belongs to parent: inspect exports and exact OPEN receipt, observe Windows CI and resolve the USER lethal-boundary question, then measure before adoption. No full-default PASS or measured quality/performance claim is made. Source/test are frozen; no prototype simulations or adoption were performed by this owner.
 
 Other owners: PRIMARY source/runtime, control-mode, profiles, suite matrix/GT, full analysis ledger and all other worktrees belong to parent or other agents. Do not mutate.
 
@@ -315,3 +315,21 @@ was checked after final verification/export; replacement timer18325min verified,
 separate2h76 active until final ownership transfer. No host-closure continuation
 guarantee; parent active backup has tool/worktree access. Final delivery-receipt.json
 records branchhead/source/test/binaries/patches/CI/OPEN policy status.
+
+## Bounded implementation closure (13:53 UTC)
+
+Parent explicitly accepted the unadopted delivery with the exact one OPEN missed-kill
+regression and retains policy decision/full convergence. Latest global scanner100029
+finished normal0 across223checkout/worktrees and937existing origin refs. Durable
+evidence at PRIMARY build/scratch/cantrips-viewer-miss-triage/reference-safety.log,
+reference-safety.rc and reference-safety-receipt.json; tracked triage handoff feca41c79.
+Own duplicate scan143 was cancelled before starting and is not a PASS claim.
+
+Private doc-only push6868356e0496099c6655b8be4bc7474319d3caf1 normal0; this final
+closure is another doc-only push, with actual final HEAD in delivery-receipt.json.
+Source/test remain d866c51d0 / src784260 / test97f722, matching tested exports.
+Own observer189 retired safely; ps verified watcher119685 alive, session1066 untouched.
+Parent owns Windows run51073806952 watcher and will arm its own2h timer. Own ownership
+timer183 and2h timer76 retired after explicit ownership transfer. All owned build/test
+processes already completed; no remaining child-owned long process. Bounded goal may
+close after final push; full Cantrips analysis/adoption remains open under parent.
