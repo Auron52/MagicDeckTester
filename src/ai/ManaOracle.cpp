@@ -3560,10 +3560,12 @@ static thread_local bool t_refine_capped    = false;   // the last RefinePayment
 // switch {G} to free {C}, preserving life / energy with identical taps/output. No face GAINS either resource.
 // Retain full refinement whenever the engine's payment reduced life or energy. This repairs those counterexamples
 // (including a subsequent blue payment possible only with the saved energy), not the independent ceiling proof.
+// A zero-net converter can be released without lowering the total ceiling: Forest + Astrolabe can pay {1}
+// with Astrolabe needlessly tapped. Retain refinement unless every class contributes strictly positive net mana.
 // The experimental bound remains DEFAULT OFF pending validation and the USER's decision.
 static thread_local bool t_ntb_eligible = false;
 static std::atomic<long long> g_ntb_eligible{0}, g_ntb_found{0};
-static std::atomic<long long> g_ntb_resource_veto{0};
+static std::atomic<long long> g_ntb_resource_veto{0}, g_ntb_zero_net_veto{0};
 static bool NotradeBoundOn()
 {
     static const bool on = EnvOn("MTG_PAY_REFINE_NOTRADE_BOUND"); // DEFAULT OFF; experimental
@@ -3584,6 +3586,8 @@ struct NotradeBoundReport
                      g_ntb_eligible.load(), g_ntb_found.load());
         std::fprintf(stderr, "=== PAY REFINE (no-trade resource guard): vetoed=%lld ===\n",
                      g_ntb_resource_veto.load());
+        std::fprintf(stderr, "=== PAY REFINE (no-trade zero-net guard): vetoed=%lld ===\n",
+                     g_ntb_zero_net_veto.load());
     }
 } g_ntb_report;
 static std::atomic<long long> g_rbound_cmp{0}, g_rbound_bad{0}, g_rbound_bad_capped{0}, g_rbound_capped{0};
@@ -3657,8 +3661,12 @@ static bool RefinePaymentImpl(const GameState& pre, const GameState& post, const
             auto ftot = [](const GameState& g) { return g.floating_mana.Total() + g.floating_creature_mana.Total()
                                                      + g.floating_bigspell_mana.Total() + g.floating_haste_c; };
             const int made = ftot(post) - ftot(pre) + cost.ManaValue();
-            bool gains = false;
-            for (const SrcClass& sc : srcs) { for (const Face& fx : sc.faces) { gains = gains || fx.gains; } }
+            bool gains = false, nonpositive = false;
+            for (const SrcClass& sc : srcs)
+            {
+                nonpositive = nonpositive || sc.max_net <= 0;
+                for (const Face& fx : sc.faces) { gains = gains || fx.gains; }
+            }
             if (!gains && suffix_max[0] <= made)
             {
                 // A face need not GAIN a resource to improve on a payment that SPENT it.
@@ -3666,6 +3674,7 @@ static bool RefinePaymentImpl(const GameState& pre, const GameState& post, const
                 const bool spent = post.players[a].life < pre.players[a].life
                                 || post.players[a].energy_counters < pre.players[a].energy_counters;
                 if (spent) { g_ntb_resource_veto.fetch_add(1, std::memory_order_relaxed); }
+                else if (nonpositive) { g_ntb_zero_net_veto.fetch_add(1, std::memory_order_relaxed); }
                 else
                 {
                     t_ntb_eligible = true;

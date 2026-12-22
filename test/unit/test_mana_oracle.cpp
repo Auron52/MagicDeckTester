@@ -1733,7 +1733,7 @@ TEST_CASE("pay refine: zero-net conversion must stay untapped for the next color
     } restore;
     for (int bound : { 0, 1, 2 })
     {
-        INFO("life/energy-guarded no-trade mode (OFF/ON/DIAG) = ", bound);
+        INFO("resource/positive-source-guarded no-trade mode (OFF/ON/DIAG) = ", bound);
         heurarm::t_arm[heurarm::PAY_REFINE_NOTRADE_BOUND] = static_cast<std::int8_t>(bound == 1);
         heurarm::t_arm[heurarm::PAY_REFINE_NOTRADE_BOUND_DIAG] = static_cast<std::int8_t>(bound == 2);
         GameState pre = Board({ "Forest", "Arcum's Astrolabe", "Forest", "Wild Growth" });
@@ -1760,7 +1760,7 @@ TEST_CASE("pay refine: zero-net conversion must stay untapped for the next color
         manaoracle::ClearRefineMemoPerGame();
         manaoracle::PayOption option;
         const bool refined = manaoracle::RefinePayment(pre, paid, first_bill, false, false, option);
-        REQUIRE(refined == (bound != 1));
+        REQUIRE(refined);
         if (refined)
         {
             CHECK(Taps(option) == std::vector<std::string>{ "Forest:G" });
@@ -1768,10 +1768,10 @@ TEST_CASE("pay refine: zero-net conversion must stay untapped for the next color
             REQUIRE(manaoracle::PerformPayTaps(paid, option));
             REQUIRE(PayCostFromFloat(paid, first_bill));
         }
-        CHECK(paid.battlefield[1].tapped == (bound == 1));
+        CHECK_FALSE(paid.battlefield[1].tapped);
         // No turn boundary: green float or the other Forest feeds Astrolabe to pay
         // {U}. The conversion adds zero net mana, but preserving it matters.
-        CHECK(TapForCostDirect(paid, Cost(0, 0, 1), false) == (bound != 1));
+        CHECK(TapForCostDirect(paid, Cost(0, 0, 1), false));
     }
 }
 
