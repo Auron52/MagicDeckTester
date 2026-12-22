@@ -1470,3 +1470,6 @@ four Stompy creatures. CEN still had a legal Deluge line at its turn-4 root,
 but its logged search ranked that line below a Brainsurge/land-development
 line; Stompy won the next turn. This is a trace attribution, not a full
 80-deal CNR verdict or a causal proof about all hidden draws.
+
+`python3 scripts/check_references_safe.py` completed after the two new worktrees
+were added: all 77 checkouts passed, with no unprotected reference games.
