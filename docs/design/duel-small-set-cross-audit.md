@@ -187,6 +187,10 @@ branch `wip/duel-incinerator-human-choice` **982b6c9ae** suppresses that
 chooser only while an AI response with an Incinerator trigger resolves, and
 keeps it for a human responder. Its unit test exercises both routes; exact-head
 CI and integration remain pending.
+Follow-ups `f94e7d110` and `107862b4a` scope the guard to the AI trigger
+controller and cover a target that arrives after the menu snapshot. When an
+active answer adds multiple new targets, their later trigger choice is still
+not searched; this remains a stage-2 gap.
 
 All ten reverse `CEN__Merfolk__Stompy` deals are finished: Merfolk wins six
 and Stompy four. The last four add own-turn Vial plays in deals 06 and 08,

@@ -1731,3 +1731,15 @@ first-seat Merfolk–Midrange Burn deals are now complete at 7–3 Merfolk;
 the cross-audit records Vial blocking, off-turn Bolt removal, Hexcatcher's
 tax with Burn paying {1}, and Price of Progress hitting three Merfolk
 nonbasic lands. Root audit commit **fb6d0cce6** is on backup only.
+
+The human-target guard was narrowed in follow-ups **f94e7d110** and
+**107862b4a** (same `wip/duel-incinerator-human-choice` branch). The final
+guard is keyed to Incinerator's trigger controller, so it does not hide a
+human-controlled trigger caused during the AI response. It also covers a
+creature added by the active side's answer after the menu snapshot; the unit
+test verifies the AI trigger does not call the active human chooser in that
+case. The earlier 982b6 run is superseded; exact-head Windows run
+**51122250727** is pending. This guard fixes prompt ownership, but if an
+answer adds several legal targets that were absent from the menu snapshot,
+the target choice itself is still unsearched and defaults to the first legal
+one. That remains a stage-2 decision gap to close before declaring stage 3.
