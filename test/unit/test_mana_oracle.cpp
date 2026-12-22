@@ -135,6 +135,23 @@ TEST_CASE("mana oracle: ready land untappers contribute their legal projected ma
     }
 }
 
+TEST_CASE("mana oracle: Lodge creature-untap burst is unknown until it has a replayable certificate")
+{
+    EnsureOracleCards();
+    // Priest makes {G}{G}{G}; the two one-mana Elves plus Lodge's plain {C}
+    // supply only six. Lodge can spend {G} to untap and re-tap Priest for
+    // seven total. A PreTap script cannot name that target yet.
+    const GameState s = Board({ "Wirewood Lodge", "Priest of Titania",
+                                "Llanowar Elves", "Elvish Mystic" });
+    GameState paid = s;
+    REQUIRE(TapForCostDirect(paid, Cost(7), /*for_creature=*/false));
+    std::vector<std::string> unknown;
+    CHECK(manaoracle::MinimalPayments(s, Cost(7), false, &unknown).empty());
+    CHECK(std::find_if(unknown.begin(), unknown.end(), [](const std::string& note)
+        { return note.find("creature-untap burst on Wirewood Lodge") != std::string::npos; })
+        != unknown.end());
+}
+
 TEST_CASE("mana oracle: an advance blue tap can fund the next creature after a two-white opener")
 {
     EnsureOracleCards();
