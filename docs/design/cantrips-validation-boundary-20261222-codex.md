@@ -25,3 +25,9 @@ Preserved baseline CLI958 regression `python3 test/cantrips_protocol_check.py --
 The dedicated separate2h timer is cell33 (verified running), independent of completion observer21 and ownership timer5. CLI success exit code is71; original leak exits70 with targetframe6. Both exact authored single-spell and original authored two-spell argv fail the preserved958 binary; second output `validation-before-authored.log/.rc` preserves that additional negative control. No behavior commit has been made pending current-source build/tests.
 
 Verification dependency chain is armed: wrapper PID124928/session31098, child124932, command `bash build/scratch/cantrips-validation-boundary/verify.sh` (script preserves exact test argv). It waits specifically for buildPID118903, requires build.rc0, then obtains lane2 and runs all8CLIgroups, all3Cantrips human cases, debug-enabled validation case, full focused autonomous Cantrips suite, all native-human-priority Triad cases, and autonomous full mana-oracle source tests. Logs: `verify.log/.rc`, `protocol.log`, `human-unit.log`, `human-debug-unit.log`, `cantrips-unit.log`, `triad-human-unit.log`, `oracle-unit.log`. Completion observer41 and separate2h timer42 verified running; no test has started before the build finishes.
+
+## Build complete; verification active
+
+Build wrapper118903/session40986 finished0; all40tasks completed, including current source, Cantrips test and regression/Triad target. Observer21 completed; separate build timer33 retired. Ownership timer5 fired at25min: owner active, root backup ACK valid, objective active, no takeover. At the size check goal reported154,548tokens, below250K trigger.
+
+Immutable rebuilt CLI copied to `build/scratch/cantrips-validation-boundary/proposal-repair/mtg` with its cards.json. Verification wrapper124928 remains active under completion41/separate2h42, starting after successful build. No edits were made during/after link.
