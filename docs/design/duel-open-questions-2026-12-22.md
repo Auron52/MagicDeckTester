@@ -245,6 +245,13 @@ until the USER answers; nothing waits on these. Data sources are named per item.
   circumstances, but they depend on the opponent and what it might do, so they start as ORDERS and become prunes only
   per opponent where the data shows it. (Card coverage for that future deck today: Counterspell, Memory Lapse and
   Island are in `cards.json`; the other 12 names are not.)
+  Q15 follow-up, USER 2026-12-22, verbatim: *"Though, to be clear, holding up remand and brainsurge is a real play for
+  cyclone. Having a backup plan to your counterspell is a good thing and if we can't do anything with the Brainsurge
+  cards (say we have 3 mana) then it makes a lot of sense."* -> Cyclone's cantrips-first applies when the draw can
+  change THIS turn's play. When it cannot (e.g. 3 mana: no Cyclone turn, nothing useful to cast), holding Remand +
+  Brainsurge through the opponent's turn is a real line, offered and searched: Remand if they cast something worth it,
+  otherwise Brainsurge at their end step (the "backup plan" to the counter, so the mana is never wasted). The
+  provider offers this hold window; it does not force it.
 * **Removal timing, general principle (every deck's removal and bounce, both sides).** USER 2026-12-22, verbatim:
   *"Essentially the best timing for a removal spell is as late as possible, but before the target does something
   negative to us (or positive for the opponent) or becomes untargetable. So that could be damaging us, it could be
