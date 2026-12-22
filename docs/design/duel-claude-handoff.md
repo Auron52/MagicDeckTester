@@ -1081,3 +1081,15 @@ the Claude session idle (not closed) until these runs finish; Codex should start
   attribution.
 - `git diff --check` passed for 0e4f305d2. `python3 scripts/check_references_safe.py` passed. The user's dirty
   `test/ref_bench.json` and scratch text files were untouched.
+
+## CODEX Terastodon r6 gate precheck (2026-12-22 ~11:18 UTC)
+
+- `r6/JOB.DONE` rc=0. Units 4815/4815, manifest parse rc=0, candidate 144c34eec with empty source dirty list.
+  Flag-off e133 reproduced B r12 and both old digests. Set-prefix verification had 720 `ok` and zero `MISMATCH`.
+- e133 lazy vs old (ALT_SETS=1, FC=0, matched lane): identical B r12 digests. Lazy used 10,176,812 units / 1,355,061 ms
+  side-B CPU; old used 23,695,112 / 2,911,439 ms (57.1% fewer units, 53.5% less side-B CPU).
+- e133 defaults retained B r6 and both r4 digests; the trace removes Parallax Wave and both Enchanted Evenings.
+  Three Burn sanity deals retained their r5 winners, rounds, digests and units. `r6/mburn_check.sh` PID 1378943 and
+  its one-slot lane PID 1480977 were alive, but `r6/mburn/DONE` was absent. This is the final gate before pushing
+  `wip/duel-terastodon` and writing `r6/AB.GO`; do not open the A/B on the six passed criteria alone. The detailed
+  local readout is in `logs/duel/terastodon/terastodon-handoff.md` (ignored by git).
