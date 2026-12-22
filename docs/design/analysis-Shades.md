@@ -1642,6 +1642,11 @@ Default until the USER rules: keep the generic ranking.
 
 ### Questions for the USER (Stage 5; none blocks the work)
 
+**SUPERSEDED 2026-12-22: the live open questions are parked in `docs/design/open-questions-shades-greenstompy.md`**
+(items 1-3). Items 2-3 below are stale (the USER's cleanup discard order replaced the bucket proposal; the keep
+table exists).
+
+
 1. **Firebreathing toughness fix.** RESOLVED: fixed upstream in abe4e6e9b by another session (the same one-line change).
 2. **Discard buckets (5i).** Approve, amend or reject the proposed bucket policy. It is worth at most 0.02 t/game.
    **Default: keep the generic ranking.**

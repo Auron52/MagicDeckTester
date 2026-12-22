@@ -318,8 +318,11 @@ Scout returns Rancor, recast T6) accepted 4d5b0e040. Modern Auras' regression an
 - 6a disclosure (encoded heuristics and assumptions; every item orders or prunes only, the search still branches):
   the Utopia Sprawl green-only colour fold (sound, `MTG_UNPRUNE=etbcolor` opens it); Indrik's target order
   (USER ruling, implemented 0efdae554); Overwhelming Stampede ranked after creatures and Rancor; the Bridge
-  activation last among activations; Garruk emblem candidates by projected power; Greaves' host cost counting
-  Indrik's own lost attack; the Indrik non-creature impact constant 3; the emblem stored as a bool; and the six
+  activation last among activations; Garruk emblem candidates by projected power; Greaves' Indrik-target cost
+  (next turn's hand haste only; Indrik's OWN lost attack is NOT counted -- open question 8); the Indrik non-creature impact constant 3; the emblem stored as a bool; and the six
   PROVISIONAL deferrals above. The open USER questions above are unchanged.
 - Nothing running; no timers. Worktree `.claude/worktrees/greenstompy` (branch wip/greenstompy-analysis) is
   kept; its logs (`logs/greenstompy/`) and scratch (`build/scratch/greenstompy/`) are gitignored.
+
+**Open USER questions are parked in `docs/design/open-questions-shades-greenstompy.md`** (USER 2026-12-22: answer
+later, do not hold up new work); each runs on its stated default until answered.
