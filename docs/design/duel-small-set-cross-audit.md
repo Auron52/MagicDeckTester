@@ -61,3 +61,9 @@ for Elephants while Cyclone controlled only lands; this is a real own-permanent 
 any future Terastodon target prune. Remand also answered Craterhoof and mana creatures in
 other deals. No Toxic Deluge was cast in these twenty traces, and no Terastodon put-path
 choice was exercised. Those interactions remain open for targeted audit.
+
+The first ten `CEN__Stompy__MBurn` deals (Stompy seat A) include three own-turn Searing
+Blaze casts, two Fireblasts, one Price of Progress, one Rift Bolt, and one Chandra cast.
+They contain no off-turn Burn response event, so they do not validate the new Bolt/Price
+response menu, its Prowess effect, or the still-missing off-turn Blaze line. The reverse
+seat and targeted response fixtures are required before closing those entries.
