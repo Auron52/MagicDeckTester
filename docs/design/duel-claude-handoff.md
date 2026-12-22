@@ -2304,3 +2304,7 @@ A cap-4 focused-only diagnostic (`cap4_focus.sh`) and default-cap menu trace
 (`trace_focus.sh`) are also queued behind the local unit gate. Cap 4 is not an
 adoption candidate without further coverage: four own-only counts can consume
 all four slots on a desperate board. No replay or width result yet.
+The exact 20-job manifest passed the repository census verifier against the
+matching frozen traces (`frozen_verify`: 20 results, 20 ordered pairs, no
+unsupported), which preflights the replay setup but does not validate the new
+binary.
