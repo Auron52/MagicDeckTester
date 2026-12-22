@@ -518,3 +518,9 @@ something good from the opponent) and then fall back on these options if they do
 hold mana for Remand line. So we can stop their development if it is significant and develop ourselves if it isn't."*
 -> Hold Remand when the opponent's forecast shows a significant play; the end-step fallback makes the hold cheap. The
 search must value the hold through both branches.
+
+### Addendum (agent 5, after the hand-off)
+The first rebased build FAILED (`q1/build.log.fail1`): `EeNeedsEvening` called `DestroyUpToArtEnchTargetLegal` with 3
+args; duel-int added `src_colors` (WP-B 1, protection). Fixed in `b8a171c1f` (passes Force of Vigor's colour mask).
+ninja stopped at that first error, so other rebase breakages may still surface. Relaunched build + units in the lane:
+wrapper PID 1555377 (`q1/lane.pid`), same outputs/markers (`q1/units.DONE`; old ones renamed `*.fail1`).
