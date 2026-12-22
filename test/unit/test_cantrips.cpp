@@ -79,7 +79,7 @@ TEST_CASE("Cantrips: live costs, route redundancy, and neutral certificate")
 
 TEST_CASE("Opt: searched scry pin changes the draw and is scoped to this resolution")
 {
-    auto base=CS(); CL(base.players[0].library,{CC("Island",11),CC("Lightning Bolt",12),CC("Mountain",13)});
+    auto base=CS();base.stack_rules_observable=true; CL(base.players[0].library,{CC("Island",11),CC("Lightning Bolt",12),CC("Mountain",13)});
     auto top=base, bottom=base;
     ResolveC(top,"Opt",50,0); ResolveC(bottom,"Opt",50,1);
     CHECK(top.players[0].hand.front().m_name.str() != bottom.players[0].hand.front().m_name.str());
@@ -316,6 +316,30 @@ TEST_CASE("Repeated cantrips: actual solves search fresh resolution receipts and
     }
 }
 
+TEST_CASE("Cantrips upkeep: lethal instants precede natural and delayed draws in both hosts")
+{
+    for (const char* spell : {"Lightning Bolt","Manamorphose"})
+    for (bool delayed : {false,true})
+    for (bool rollout : {false,true})
+    {
+        INFO(spell << " delayed=" << delayed << " rollout=" << rollout);
+        auto s=CS();s.stack_rules_observable=true;s.phase=Phase::Beginning;s.step=Step::Upkeep;s.players[1].life=2;
+        CP(s,"Guttersnipe",1);CP(s,"Mountain",2);CP(s,"Mountain",3);
+        s.players[0].hand={CC(spell,10)};
+        if(delayed){s.players[0].pending_next_turn_draws=1;}
+        CHECK(HasPreDrawLibraryInstant(s));
+        UpkeepResponseChooser choose=[&](const GameState&,const std::vector<UpkeepResponseChoice>& menu){
+            for(int i=0;i<static_cast<int>(menu.size());++i)
+            {if(menu[i].kind==UpkeepResponseChoice::Kind::Spell && menu[i].action.card_name==spell){return i;}}
+            return 0;};
+        Hook hook(g_play_upkeep_response_chooser,choose);
+        TurnSolver::SetSearchedPlay(false);
+        if(rollout){TurnSolver::SimulateEndAndStartNextTurnForTest(s);}
+        else{AIEngine ai;GameEngine game(ai);MtgTestSeam::GeUpkeepStep(game,s);}
+        CHECK(OpponentHasLost(s));CHECK_FALSE(s.player_lost_on_draw);
+        if(delayed){CHECK_FALSE(s.stack.empty());}
+    }
+}
 
 TEST_CASE("Portent: APNAP stack order and extra turn host consume the receipt exactly once")
 {
@@ -596,5 +620,116 @@ TEST_CASE("Ring combat: the fresh loot hand replans an admitted second-main tail
     CHECK(native.players[1].life==rollout.players[1].life);
     CHECK(native.spells_cast_this_turn==2);CHECK(rollout.spells_cast_this_turn==2);
     CHECK_FALSE(native.m2_tail);CHECK_FALSE(rollout.m2_tail);
+    TurnSolver::SetSearchedPlay(false);
+}
+
+TEST_CASE("Cantrips upkeep: inactive non-owned libraries do not admit a new numeric response menu")
+{
+    for(const char* spell : {"Opt","Lightning Bolt"})
+    {
+        auto s=CS();s.phase=Phase::Beginning;s.step=Step::Upkeep;CP(s,"Island",1);
+        s.players[0].hand={CC(spell,11)};
+        CHECK_FALSE(s.HasOwnedStackRules());CHECK_FALSE(HasPreDrawLibraryInstant(s));
+        CHECK_FALSE(HasTriadPriorityWindow(s));
+    }
+}
+
+TEST_CASE("Cantrips upkeep: actual searched ownership resolves lethal before drawing in both hosts")
+{
+    for(const char* spell : {"Opt","Lightning Bolt","Manamorphose"})
+    for(bool delayed : {false,true})
+    for(bool native_trial : {false,true})
+    for(bool payoff : {true,false})
+    {
+        if(!payoff && std::string(spell)!="Lightning Bolt"){continue;}
+        CAPTURE(spell);CAPTURE(delayed);CAPTURE(native_trial);CAPTURE(payoff);
+        auto s=CS();s.stack_rules_observable=true;s.phase=Phase::Beginning;s.step=Step::Upkeep;
+        s.players[1].life=payoff?2:3;if(payoff){CP(s,"Guttersnipe",1);}CP(s,"Mountain",2);CP(s,"Mountain",3);CP(s,"Island",4);
+        s.players[0].hand={CC(spell,11)};
+        if(delayed){s.players[0].pending_next_turn_draws=1;}
+        auto forecast=s;if(delayed){REQUIRE(QueueNextTurnUpkeepDraws(forecast));}
+        const auto menu=CollectUpkeepResponses(forecast,UpkeepResponseScript::Control::PaymentOwned);
+        for(const auto& choice:menu){CHECK(choice.kind!=UpkeepResponseChoice::Kind::Mana);}
+        TurnSolver::SetSearchedPlay(true);
+        const auto selected=TurnSolver::ChooseRealUpkeepResponses(forecast,1,s.turn_number,nullptr,false);
+        REQUIRE(selected);REQUIRE(!selected->choices.empty());
+        for(const auto& choice:selected->choices){CHECK(choice.kind!=UpkeepResponseChoice::Kind::Mana);}
+        auto rollout=forecast;AIEngine replay_ai;GameEngine replay(replay_ai);
+        REQUIRE(ApplyUpkeepResponsePrefix(rollout,replay,*selected)==UpkeepResponseResult::Complete);
+        AIEngine ai(MulliganProfile::DefaultProfile(),1,0);ai.SetMaxTurns(s.turn_number);GameEngine game(ai);
+        if(native_trial){MtgTestSeam::GeUpkeepStepInTrial(game,ai,s);}
+        else{MtgTestSeam::GeUpkeepStep(game,s);}
+        CHECK(OpponentHasLost(s));CHECK(OpponentHasLost(rollout));
+        CHECK_FALSE(s.player_lost_on_draw);CHECK_FALSE(rollout.player_lost_on_draw);
+        CHECK(s.players[1].life==rollout.players[1].life);
+        TurnSolver::SetSearchedPlay(false);
+    }
+}
+
+TEST_CASE("Ring loot: unpinned depth-zero resolution follows provider rank with a full human menu")
+{
+    struct Ranked : CantripsProvider
+    {
+        std::vector<int> CleanupDiscardCandidates(const GameState&,const std::vector<std::string>*) const override
+        { return {1,2,0}; }
+    } provider;
+    for(int mode : {0,1,2,3})
+    {
+        auto s=CS();s.m_provider=&provider;
+        auto staged=CC("Manamorphose",12);staged.m_is_staged=true;
+        s.players[0].hand={CC("Opt",11),staged};CL(s.players[0].library,{CC("Island",13)});
+        StackEntry entry;entry.type=StackEntry::EntryType::Triggered;entry.source=CC("Guttersnipe",1);
+        entry.controller_index=0;entry.trigger_kind=StackEntry::TriggerKind::RingAttackLoot;
+        if(mode==1){s.scripted_discard_choice=0;}
+        if(mode==2){s.scripted_discard_choice=0;entry.tutor_target="13";}
+        s.stack.push_back(entry);
+        const bool worst=heurarm::Flag(heurarm::NONCLEANUP_SHED_WORST,EnvOn("MTG_NONCLEANUP_SHED_WORST"));
+        DiscardChooser choose=[&](const GameState&,int,const std::vector<int>& legal,int hint){
+            CHECK(legal==std::vector<int>{0,2});CHECK(hint==(worst?0:2));return 0;};
+        AIEngine ai(MulliganProfile::DefaultProfile(),0,0);GameEngine game(ai);
+        if(mode==3){Hook hook(g_play_discard_chooser,choose);MtgTestSeam::GeResolveStack(game,s);}
+        else{MtgTestSeam::GeResolveStack(game,s);}
+        REQUIRE(s.players[0].graveyard.size()==1);
+        CHECK(s.players[0].graveyard.front().m_number==((mode==1||mode==3||(mode==0&&worst))?11:13));
+        CHECK(s.players[0].hand.size()==2);
+    }
+}
+
+TEST_CASE("Opt capability: standalone stamped deck owns searched pre-draw scry with Generic provider")
+{
+    static const GenericProvider provider;
+    auto base=CS();base.m_provider=&provider;base.phase=Phase::Beginning;base.step=Step::Upkeep;
+    Decklist deck;deck.mainboard={CC("Opt",11),CC("Island",1)};
+    GoldFishRunner::StampDeckTraits(base,deck);
+    REQUIRE(base.HasOwnedStackRules());CHECK_FALSE(base.triad_rules_observable);
+    base.players[1].life=6;CP(base,"Island",1);CP(base,"Mountain",2);CP(base,"Mountain",3);
+    base.players[0].hand={CC("Opt",11)};
+    CL(base.players[0].library,{CC("Island",21),CC("Lightning Bolt",22),CC("Lightning Bolt",23),CC("Island",24)});
+    REQUIRE(HasPreDrawLibraryInstant(base));REQUIRE(HasTriadPriorityWindow(base));
+    const auto menu=CollectUpkeepResponses(base,UpkeepResponseScript::Control::PaymentOwned);
+    REQUIRE(std::any_of(menu.begin(),menu.end(),[](const auto& c){
+        return c.kind==UpkeepResponseChoice::Kind::Spell&&c.action.card_name=="Opt";}));
+    for(const auto& choice:menu){CHECK(choice.kind!=UpkeepResponseChoice::Kind::Mana);}
+    TurnSolver::SetSearchedPlay(true);
+    const auto script=TurnSolver::ChooseRealUpkeepResponses(base,1,base.turn_number,nullptr,false);
+    REQUIRE(script);REQUIRE(!script->choices.empty());
+    for(const auto& choice:script->choices){CHECK(choice.kind!=UpkeepResponseChoice::Kind::Mana);}
+    auto rollout=base;AIEngine replay_ai;GameEngine replay(replay_ai);
+    REQUIRE(ApplyUpkeepResponsePrefix(rollout,replay,*script)==UpkeepResponseResult::Complete);
+    REQUIRE(rollout.players[0].library.size()==3);CHECK(rollout.players[0].library[2].m_number==21);
+    const int upkeep_life=rollout.players[1].life;
+    MtgTestSeam::GeDrawStep(replay,rollout);MtgTestSeam::GeMainPhase(replay,rollout,true);
+    CHECK(OpponentHasLost(rollout));
+    for(bool trial : {false,true})
+    {
+        auto native=base;AIEngine ai(MulliganProfile::DefaultProfile(),1,0);ai.SetMaxTurns(base.turn_number);
+        GameEngine game(ai);
+        if(trial){MtgTestSeam::GeUpkeepStepInTrial(game,ai,native);}
+        else{MtgTestSeam::GeUpkeepStep(game,native);}
+        CHECK_FALSE(native.player_lost_on_draw);CHECK(native.players[1].life==upkeep_life);
+        REQUIRE(native.players[0].library.size()==3);CHECK(native.players[0].library[2].m_number==21);
+        MtgTestSeam::GeDrawStep(game,native);MtgTestSeam::GeMainPhase(game,native,true);
+        CHECK(OpponentHasLost(native));CHECK(native.players[1].life==rollout.players[1].life);
+    }
     TurnSolver::SetSearchedPlay(false);
 }

@@ -482,15 +482,15 @@ inline bool HasTriadUpkeepSource(const GameState& state)
     }
     return false;
 }
-// Library-manipulating instants reuse the complete pre-draw priority menu.
+// The owned host can win with burn or a cast payoff before drawing. General
+// non-owned pre-draw timing needs its own banking model; do not open it here.
 inline bool HasPreDrawLibraryInstant(const GameState& state)
 {
+    if (!state.HasOwnedStackRules()) { return false; }
     for (const Card& card : state.ActivePlayer().hand)
     {
         const auto* def = CardDatabase::Instance().LookupCached(card);
-        if (def && def->card.IsInstant()
-            && (def->params.cast_scry > 0 || def->params.cast_reorder > 0
-                || def->params.put_back_from_hand > 0 || def->params.dig_take > 0)) { return true; }
+        if (def && def->card.IsInstant()) { return true; }
     }
     return false;
 }

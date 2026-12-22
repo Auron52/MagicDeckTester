@@ -1699,7 +1699,11 @@ void GoldFishRunner::StampDeckTraits(GameState& state, const Decklist& deck)
                 triad = triad || d->params.upkeep_triad_exile_free_play;
                 stack = stack || d->params.draw_next_turn_upkeep > 0 || d->params.etb_ring_tempts > 0
                     || d->params.cast_trigger_instant_sorcery_damage_each_opponent > 0
-                    || !d->params.cast_token_keywords.empty();
+                    || !d->params.cast_token_keywords.empty()
+                    // An instant scry can improve the natural draw even without
+                    // a payoff. Its priority choices still belong to this host.
+                    || (d->tmpl == CardTemplate::DrawSpell && d->card.IsInstant()
+                        && d->params.cast_scry > 0);
             }
         }
         state.triad_rules_observable = triad;

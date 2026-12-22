@@ -156,7 +156,22 @@ inline void ResolveRingAttackLoot(GameState& state, int controller, int discard_
     for (int index = 0; index < static_cast<int>(state.players[controller].hand.size()); ++index)
     { if (!state.players[controller].hand[index].m_is_staged) { legal.push_back(index); } }
     if (legal.empty()) { return; }
+    // The searched host pins a physical card. Beyond its horizon, use the
+    // provider's own noncleanup discard order, including the existing bound arm.
+    const auto rank = [&] {
+        if (controller == state.active_player_index)
+        { return ResolveProvider(state).CleanupDiscardCandidates(state, nullptr); }
+        GameState view = state; view.active_player_index = controller;
+        return ResolveProvider(view).CleanupDiscardCandidates(view, nullptr);
+    }();
     int pick = legal.front();
+    static const bool s_worst_env = EnvOn("MTG_NONCLEANUP_SHED_WORST");
+    const bool worst = heurarm::Flag(heurarm::NONCLEANUP_SHED_WORST, s_worst_env);
+    for (std::size_t offset = 0; offset < rank.size(); ++offset)
+    {
+        const int index = rank[worst ? rank.size()-1-offset : offset];
+        if (std::find(legal.begin(), legal.end(), index) != legal.end()) { pick=index; break; }
+    }
     if (state.scripted_discard_choice >= 0)
     { pick = legal[std::min(static_cast<std::size_t>(state.scripted_discard_choice), legal.size() - 1)]; }
     if (discard_number > 0)
