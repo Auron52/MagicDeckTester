@@ -154,15 +154,24 @@ CertCheck CheckScript(const GameState& board, const TurnSolver::Plan& plan, bool
     std::vector<std::string>* const saved_cast = g_play_dropped_cast_sink;
     std::vector<std::string>* const saved_act  = g_act_drop_sink;
     manaoracle::Hook* const saved_hook = manaoracle::t_hook;
+    struct RestorePlayHooks
+    {
+        std::vector<std::string>* cast_sink;
+        std::vector<std::string>* act_sink;
+        manaoracle::Hook* hook;
+        ~RestorePlayHooks()
+        {
+            manaoracle::t_hook = hook;
+            g_play_dropped_cast_sink = cast_sink;
+            g_act_drop_sink = act_sink;
+        }
+    } restore{saved_cast, saved_act, saved_hook};
     g_play_dropped_cast_sink = &r.cast_drops;
     g_act_drop_sink          = &r.act_drops;
     manaoracle::t_hook = r.engine_payments ? nullptr : &h;
     std::vector<Action> records;
     if (record_continuations) { TurnSolver::ApplyPlanLive(out, plan, pre_combat, &records); }
     else { TurnSolver::ApplyPlan(out, plan, pre_combat); }
-    manaoracle::t_hook       = saved_hook;
-    g_play_dropped_cast_sink = saved_cast;
-    g_act_drop_sink          = saved_act;
     r.entries = r.engine_payments ? 0 : h.next;
     if (!r.engine_payments && !h.tap_error.empty())
     {

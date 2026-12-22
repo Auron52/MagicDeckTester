@@ -31,6 +31,26 @@ The default-off `MTG_MANA_L2_STUDY=1` probe now asks A about the selected root a
 
 The median query plus solve took 87 µs (p95 356 µs, max 884 µs). The largest unknown categories were bank mana taps (17), Reality Spasm untap supply (8), and scaled-source witness replay failures (multiple shapes). An `Unpayable` root is not a false negative for the full selected plan: this probe neither cuts the root at the exact first draw nor checks a candidate certificate. A separate 40-game Niv run with `MTG_MANA_L2_STUDY=0` also matched baseline byte for byte and emitted no probe file. The raw records and wins are in `build/scratch/one-payer-study/l2-mini.tsv` and `l2-mini-wins/`. The next step is a true prefix capture and engine-checked candidate replay.
 
+A second fixed-seed sample (`seed=1569001`, 40 games per deck) covers the six decks named in the comparison plan. Its 240 games finished with 319 selected-root observations:
+
+| Deck | Roots | Payable | Unpayable | Unmodeled |
+| --- | ---: | ---: | ---: | ---: |
+| Niv | 91 | 85 | 6 | 0 |
+| Accomplished Alchemist | 39 | 28 | 6 | 5 |
+| Gods | 65 | 62 | 0 | 3 |
+| Hinata | 93 | 73 | 1 | 19 |
+| Jumbo Cactuar | 23 | 4 | 9 | 10 |
+| Elves | 8 | 6 | 2 | 0 |
+| Total | 319 | 258 | 24 | 37 |
+
+The most common unknowns were a declared land enabling an uncompiled board untapper (14), bank mana taps (14), and an in-line Reflecting Pool land shape (5). In Jumbo, 10 of 23 roots were unmodeled for the board-untapper shape; its nine `Unpayable` roots need certificate and exact-prefix investigation before any interpretation. The sampled root query plus solve took median 83 µs, p95 134 µs, max 235 µs. Raw output is under `build/scratch/one-payer-study/l2-sixdeck.tsv`.
+
+An initial certificate replay on the original 40-game Niv sample kept all wins byte-identical. Of 70 A-payable roots, 32 passed full `ApplyPlan` replay, 35 requested a payment after A's script ended, and 3 failed a scripted payment. The 35 script-short results show why a root model verdict is insufficient when the engine continues past a draw. The three payment failures are not yet classified: they may be root witness defects or a continuation/script alignment issue. Raw records are `build/scratch/one-payer-study/l2-cert-niv.tsv`.
+
+The six-deck sample was then replayed two ways on copies: ordinary `ApplyPlan` (which may continue greedily after the draw), and the engine's explicit empty arm at the first breakpoint. Among its 258 A-payable roots, 167 ordinary replays and 179 empty-arm replays passed. The empty-arm results by deck were Niv 35/85, Alchemist 24/28, Gods 60/62, Hinata 53/73, Jumbo 4/4, and Elves 3/6. The 79 non-passes were 25 script-short, 41 script-long, 10 payment failures, and 3 refused taps. The two replay modes ask different questions, and neither guarantees that the query lists exactly the actions before the first real draw. In particular, the empty arm can leave some modelled script entries unused. This is a **capture-shape gap**, not evidence that A is worse than native. The certificate runner now restores its temporary hook and drop sinks even when an apply throws. Six win files were byte-identical with and without these replay checks.
+
+The reproducible six-deck input and raw per-root records are `logs/one-payer-study/l2-sixdeck-manifest.json` and `logs/one-payer-study/l2-sixdeck-root-verdicts.tsv`; `logs/one-payer-study/l2-sixdeck-identical-wins.sha256` records the identical win-file hashes. The next implementation step must capture the actual pre-draw action prefix and its payment script from the one applier, then replay A and native candidates on that same copied prefix. The current root verdicts are a coverage and instrumentation baseline only.
+
 ## Experiment in dependency order
 
 1. Freeze the same real breakpoint states for all arms. Use committed plans with a continuation in the one-applier `TakeTurn` path, then a small `MTG_NC_SEARCH=1` sample. Record the state before prefix payment, chosen hold intent, visible hand and deck counts, current-line bills, and post-draw continuation. Copies must run under the existing observer isolation and cannot write back to the live game. A default-off study flag uses `EnvOn` from `core/EnvFlags.h` and must leave clean and `=0` win files byte-identical.

@@ -1,8 +1,10 @@
 #include "Study.h"
 
+#include "Certificate.h"
 #include "LineQuery.h"
 #include "ResourceSolver.h"
 
+#include <algorithm>
 #include <chrono>
 #include <cstdio>
 #include <cstdlib>
@@ -29,14 +31,16 @@ std::FILE* Output()
 
 void Write(const GameState& state, const char* source, const char* job, int game_index,
            int root_actions, int nested, int recorded, int steps, const char* verdict,
+           int fail_step, const char* fail_card, const char* certificate, const char* empty_certificate,
            long long micros, const char* reason)
 {
     std::lock_guard<std::mutex> lock(g_output_mutex);
-    std::fprintf(Output(), "[l2-root] job=%s gi=%d seed=%llu turn=%d src=%s root=%d nested=%d recorded=%d steps=%d verdict=%s us=%lld reason=%s\n",
+    std::fprintf(Output(), "[l2-root] job=%s gi=%d seed=%llu turn=%d src=%s root=%d nested=%d recorded=%d steps=%d verdict=%s fail=%d card=%s cert=%s empty_cert=%s us=%lld reason=%s\n",
                  job != nullptr ? job : "-", game_index,
                  static_cast<unsigned long long>(state.game_seed), state.turn_number,
                  source != nullptr ? source : "-", root_actions, nested, recorded, steps,
-                 verdict, micros, reason != nullptr ? reason : "-");
+                 verdict, fail_step, fail_card, certificate, empty_certificate,
+                 micros, reason != nullptr ? reason : "-");
     std::fflush(Output());
 }
 }
@@ -68,23 +72,48 @@ void ObserveRoot(const GameState& state, const TurnSolver::Plan& selected, bool 
         q.budget = &budget;
         auto solver = MakeResourceSolver();
         const Verdict v = SolveChecked(*solver, q);
+        const char* cert = "-";
+        const char* empty_cert = "-";
+        std::string reason = v.unmodeled_reason;
+        if (v.kind == Verdict::Payable)
+        {
+            const CertCheck check = CheckCertificate(q, v.cert);
+            cert = CertResultName(check.result);
+            if (!check.ok()) { reason = check.why; }
+            // Ask the same checker with the engine's explicit stop-at-first-
+            // breakpoint arm. This separates a root payment witness from an
+            // unrelated greedy continuation's later payment requests.
+            TurnSolver::Plan empty = root;
+            empty.bp_choice = TurnSolver::kBpEmptyChoice;
+            LineQuery stop = q;
+            stop.plan = std::make_shared<const TurnSolver::Plan>(std::move(empty));
+            const CertCheck stopped = CheckCertificate(stop, v.cert);
+            empty_cert = CertResultName(stopped.result);
+        }
         const auto us = std::chrono::duration_cast<std::chrono::microseconds>(
                             std::chrono::steady_clock::now() - start).count();
-        std::string reason = v.unmodeled_reason.substr(0, 160);
+        reason.resize(std::min<std::size_t>(reason.size(), 160));
         for (char& c : reason) { if (c == '\n' || c == '\r' || c == '\t' || c == ' ') { c = '_'; } }
         if (reason.empty()) { reason = "-"; }
+        std::string fail_card = "-";
+        if (v.fail_step >= 0 && static_cast<std::size_t>(v.fail_step) < q.steps.size())
+        {
+            fail_card = q.steps[static_cast<std::size_t>(v.fail_step)].action.card_name.str();
+            for (char& c : fail_card) { if (c == ' ' || c == '\t') { c = '_'; } }
+        }
         Write(state, source, job, game_index, static_cast<int>(root.actions.size()), nested,
-              recorded ? 1 : 0, static_cast<int>(q.steps.size()), KindName(v.kind), us, reason.c_str());
+              recorded ? 1 : 0, static_cast<int>(q.steps.size()), KindName(v.kind),
+              v.fail_step, fail_card.c_str(), cert, empty_cert, us, reason.c_str());
     }
     catch (const std::exception&)
     {
         Write(state, source, job, game_index, static_cast<int>(root.actions.size()), nested,
-              recorded ? 1 : 0, -1, "exception", -1, "std");
+              recorded ? 1 : 0, -1, "exception", -1, "-", "-", "-", -1, "std");
     }
     catch (...)
     {
         Write(state, source, job, game_index, static_cast<int>(root.actions.size()), nested,
-              recorded ? 1 : 0, -1, "exception", -1, "unknown");
+              recorded ? 1 : 0, -1, "exception", -1, "-", "-", "-", -1, "unknown");
     }
 }
 }
