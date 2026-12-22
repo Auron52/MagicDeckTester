@@ -71,7 +71,8 @@ def prepare():
         assert identities[key, fmt, "off"] == identities[key, fmt, "on"]
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / "manifest.json").write_text(json.dumps({"jobs": jobs}, indent=1) + "\n")
-    inputs = [ROOT / "src/cards/data/cards.json", ROOT / "test/regression_cases.sh"]
+    inputs = [ROOT / "src/cards/data/cards.json", ROOT / "src/ai/data/heuristic_defaults.env",
+              ROOT / "test/regression_cases.sh"]
     for deck in decks:
         inputs += sorted((ROOT / deck["deck"]).parent.glob("*"))
     pins = {str(p.relative_to(ROOT)): hashlib.sha256(p.read_bytes()).hexdigest()

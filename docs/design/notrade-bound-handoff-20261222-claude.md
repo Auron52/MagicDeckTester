@@ -1,5 +1,16 @@
 # Handoff: make `MTG_PAY_REFINE_NOTRADE_BOUND` safe to ship (START HERE, 2026-12-22)
 
+**Codex continuation (2026-12-22):** the original condition is now disproven by
+two executable equality counterexamples: Brushland + Wild Growth saves life,
+and Aether Hub + Wild Growth saves energy, while keeping identical taps and
+mana output. Both pass with the bound OFF and fail with it ON; diagnostic mode
+reports `eligible=2 found_among_eligible=2`. The full current-source regression
+unit target passes all 984 cases / 3,404,753 assertions with the default OFF.
+The required pooled census / held-out A/B is next, after the active PGO build;
+the default decision remains the USER's. Current ownership, exact commands,
+processes and evidence are in
+[`notrade-cantrips-codex-continuation-20261222.md`](notrade-cantrips-codex-continuation-20261222.md).
+
 Written for the next agent (Codex). This is the first task, ahead of the new deck. Claude closed its
 session on 2026-12-22. The Donate K17 mulligan generation is paused, and its worktree
 `.claude/worktrees/donate-k17-20261219-claude` must not be touched (see
