@@ -698,7 +698,10 @@ TEST_CASE("Q13 MTG_DUEL_DELUGE_PUTBACK_GUARD: a Deluge castable now is not put b
     };
     const GameState s = board(0, true, false);
     // RANKS off: the goldfish dead rank (the guard amends RANKS and is inert without it).
-    CHECK(need(s, "Toxic Deluge") < need(s, "Remand"));
+    {
+        TdArm _o(heurarm::DUEL_DELUGE_RANKS, 0);
+        CHECK(need(s, "Toxic Deluge") < need(s, "Remand"));
+    }
     TdArm _r(heurarm::DUEL_DELUGE_RANKS, 1);
     // RANKS on, guard live (the default): the Deluge keeps above the free cycler, and putting it back costs more than
     // putting the Wraith back.
@@ -753,7 +756,10 @@ TEST_CASE("Q13 MTG_DUEL_DELUGE_FETCH_KNOWN: a Deluge KNOWN within reach counts l
     // Reach: the next draw step (1) + Ponder's look (3) = the top 4.
     CHECK(CycloneDuel::DelugeReachDepth(board(1, true, ee), 0) == 4);
     // FETCH off: nothing.
-    CHECK_FALSE(grave(ee, board(1, true, ee)));
+    {
+        TdArm _o(heurarm::DUEL_DELUGE_FETCH, 0);
+        CHECK_FALSE(grave(ee, board(1, true, ee)));
+    }
     TdArm _f(heurarm::DUEL_DELUGE_FETCH, 1);
     CHECK(grave(ee, board(1, true, ee)));
     CHECK(grave(ee, board(3, true, ee)));          // the last card Ponder can see
