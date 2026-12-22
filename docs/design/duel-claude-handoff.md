@@ -797,3 +797,7 @@ viewer restart from the primary checkout only. Session close: check_references_s
 - Strict big-box chain (each waits on the previous marker/PID): ab3 (1287336) -> WP-L (1297724, life/QUEUE.DONE) -> int smoke
   (1365159, int/smoke.DONE) -> census (1365983, int/census/batch.DONE) -> WP-A A/B (queue PID 1366836, wpa/ab/batch.DONE)
   -> Terastodon r6 smoke+A/B (queue_after_wpa3.sh PID 1367098, waits WPA + r6/AB.GO; old 1354517 killed by parent).
+- 2026-12-22 ~03:00: WP-C2 DONE (wip/duel-rs1-wpc2 3f989bd2b; 296 Duel units pass; smoke 255/0, 0 play changes). Cyclone e147/e017
+  flip to EE: end-step cycling with no Cyclone out (shallow end-step scorer). Lever MTG_DUEL_CYCLE_NEEDS_REPLACER (OFF) restores
+  both -> USER Q (default for Cyclone). Item 7 (Vial/Soulstoke puts with cross-side ETBs) deferred to after Terastodon put paths.
+  Int agent told: add WP-C2 after its build/units land, rebuild; census gets a CNR arm (80 Cyclone jobs, lever on).
