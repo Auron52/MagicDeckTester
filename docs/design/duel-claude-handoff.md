@@ -2329,3 +2329,19 @@ New exact-head Windows run **51197749449** is in progress. Local build,
 focused/full units, paired cap-8/cap-6 replay, cap-4 focused diagnostic, menu
 trace, and post-run verifier are queued in
 `build/scratch/duel/tera_put_1673/`. No result on this repaired head yet.
+
+## CODEX viewer landing preparation (2026-12-22 ~23:55 UTC)
+
+The five-deck human viewer branch `wip/duel-viewer-five` `8a69df80b` passed
+Windows build/checks in run **51079726772**. Its real Merfolk-vs-Midrange-Burn
+save/replay test remains queued in the local small-job lane at
+`build/scratch/duel/viewer-five/e2e.sh`; it has no DONE marker yet.
+
+Cherry-picked its three viewer commits onto the current primary tip in a
+separate clean worktree/branch, **`wip/duel-viewer-land` `890b89b76`**, and
+pushed it. The `tools/play` and viewer-check files are byte-identical to the
+tested source branch. Exact-head Windows run **51202324469** is queued. This
+prepares the primary-checkout landing without changing the running viewer;
+its process is still on the primary checkout, and no restart has occurred.
+`python3 scripts/check_references_safe.py` passed after the cherry-pick:
+89 checkouts/worktrees scanned, all modified/untracked references protected.
