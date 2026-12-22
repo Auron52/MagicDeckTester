@@ -1218,3 +1218,10 @@ Its diff passes `git diff --check`; it is **UNBUILT**. Original cast-order `q1/b
 still queued without `q1/units.DONE` or `q1/build.log` at 12:30, so its source was left untouched. After q1 reports,
 cherry-pick ad4e4c6e1 onto `wip/duel-castorder`, then rebuild, run focused/full units, and inspect CI before
 accepting cast-order A/B evidence. Do not count the red run as an A/B verdict.
+
+At 12:40 UTC, both lane slots were still held by active compilers and q1 still had no `build.log`. The repair was
+therefore cherry-picked onto the original `wip/duel-castorder` as **6e7e93658** and pushed, keeping its existing
+queued q1 build. `git diff HEAD^ --check` passed. q1 and the new Windows run still need verdicts. A static scan of
+the other duel worktrees found no second compile-time `b_flags` field duplication; the isolated
+`wip/duel-midburn-codex` base still has a duplicate parser and assignment, but its original `wip/duel-midburn`
+already has the canonical single parser/assignment, so do not carry those isolated base copies into integration.
