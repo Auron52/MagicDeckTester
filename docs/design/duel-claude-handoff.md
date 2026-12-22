@@ -1504,3 +1504,11 @@ damage, plus the off-turn double target with and without landfall. `git diff
 remain gates before integration. At this checkpoint the five-deck census has
 136/280 duel traces and no `unsupported:`, assertion, or abort marker in its
 batch stderr; it has not finished.
+
+The older `wip/duel-suspend-burn` Windows run **51079074572** built but
+failed one of 4,886 unit cases: its projected Swiftspear did not gain the
+expected +1/+1 from an off-turn cast (`test_duel_wp10c.cpp:561-562`). That is
+the same known projection gap fixed on the Midrange Burn integrated preview,
+not a new suspend-rule failure. Cherry-picked the exact Prowess fix into the
+suspend branch as **d3e73c2a4** and pushed it; require the new Windows run's
+unit result before treating the branch as validated.
