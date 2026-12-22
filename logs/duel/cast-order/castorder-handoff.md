@@ -305,3 +305,25 @@ Remaining, in order:
    (big job, parent) and the USER's decision; it does not change the draft-vs-generic question (-1.25pp, CI
    [-5.84,+3.34], 6/8 flips, CPU 1.052x).
 USER rulings: as in earlier sections (full list, one item per position; the agent never decides the order).
+
+## UPDATE 2026-12-22 (agent 5) -- vt READ, USER Q1 APPLIED, VALUE-TIE A/B QUEUED
+USER rulings (verbatim, as relayed 2026-12-22):
+- Q1: *"My order is probably good, but we do have a bit of an issue right now evaluating such changes in 1v1. I'm not sure
+  of the best way to address that problem."* -> the USER's EE draft cast order is ADOPTED for EE duels.
+- *"Burn is actually not a real deck we are using, just a one constructed by an agent."* -> small set = EE, Stompy
+  Surprise, Merfolk, Unpredictable Cyclone, Midrange Burn.
+
+Done:
+- Branch REBASED onto origin/wip/duel-int (16886189e); one conflict (CMakeLists.txt test list: kept test_ee_lock_mana.cpp
+  and test_enchanted_evening_cast_order.cpp). Old hashes in the sections above map to the rebased ones by subject.
+- Q1: `duel::SideConfig::ee_cast_draft = true`, BatchRunner `"ee_cast"` default `"draft"` ("generic" = A/B control arm);
+  comments in DuelRunner.h / DuelHooks.h / DecisionProviders.{h,cpp} / BatchRunner.cpp / duel-threat-tiers-draft.md;
+  unit test "EE cast order: the USER's order is the duel DEFAULT". `MTG_NCK_VALUE_TIE` is now heurarm slot NCK_VALUE_TIE
+  (per-job "flags", side A; env default still OFF).
+- vt read: findings.md "Value tie (MTG_NCK_VALUE_TIE) and USER Q1 -- agent 5". T1 passes draft 21 -> 15, generic 16 -> 12
+  with the lever; RL confirms the Presence-draw lean on burn 05 / merfolk 05 / burn 14. Verdict: value tie is an exact-
+  aggregate tie-break but orders by Plan::value (a heuristic score), so it stays OFF as a USER decision (recommend ON).
+
+Queued (marker-only): `build/scratch/duel/castorder/vtab/queue_after_terastodon.sh` (PID in vtab/queue.pid, log
+vtab/queue.log) waits for terastodon/r6/AB.DONE|AB.NOGO AND vtab/VT.GO (VT.NOGO = never), then runs the 320-job
+VT0/VT1 A/B under both locks -> vtab/ab/, vtab/ab_result.txt, vtab/VTAB.DONE.

@@ -509,7 +509,10 @@ in the playout. It does run there: `ApplyPlanDirect` (TurnSolver.cpp ~83998 opaq
 burn 05 / merfolk 05 hand holds neither Idyllic Tutor nor Presence. What the draft does change in the playout is that a
 drawn Presence ranks at 30, ahead of the mana enchantments (40-60), so a mana enchantment still in hand is cast AFTER
 Presence and draws a card. Holding the T1 Exploration / Sprawl therefore gains a possible Presence draw in the
-playout, which the generic playout (mana pieces at 5 / 5 / 20, first) never offers. **Test queued:** the `vt/rl` arm of the lane job below (`MTG_EE_DRAFT_PG_RANGED_LAST=1` on the 5 draft-only deals): if the 4 passes disappear with only Tutor / Presence moved behind the mana pieces in playouts, this is the mechanism.
+playout, which the generic playout (mana pieces at 5 / 5 / 20, first) never offers. **Tested (`vt/rl`, `MTG_EE_DRAFT_PG_RANGED_LAST=1`, the 5 draft-only deals, round 1):** burn 05, merfolk 05 and burn 14
+now cast Exploration on T1 (exactly the generic arm's T1); cyclone 33 and cyclone 17 still pass. So for the three
+one-sample-turn deals the lean is CONFIRMED: moving only Tutor / Presence behind the mana pieces inside playouts removes
+the pass. cyclone 33 and cyclone 17 are the EXACT-tie cases instead (both fixed by fix 1 below).
 
 ### Proposed fixes (none adopted; the order question is unchanged)
 1. **Exact ties keep the K = 1 tie order** -- lever `MTG_NCK_VALUE_TIE` (default OFF, `ea2a8852b`). One sample's search
@@ -517,7 +520,14 @@ playout, which the generic playout (mana pieces at 5 / 5 / 20, first) never offe
    replaces the incumbent), so the ramp line (v = 100) beats the land-only line (v = 0) there. The K aggregate lost that
    order, exactly as it had lost the land-drop order before `LandTieKey`. The lever restores it for EXACT ties only:
    samples won and summed win turn still decide first, and every candidate stays scored (ORDER, not a prune).
-   **Measurement queued** (lane job below, `vt/on`): round 1 of all 21 deals, both arms, lever ON. Expected: cyclone 30, merfolk 33, stompy 30, stompy 33 (both arms) and cyclone 33 (draft) cast the ramp piece; adoption would still need a held-out duel A/B (a parent-run big job) and is the USER's call.
+   **Measured (`vt/on`, round 1 of all 21 deals, both arms, lever ON):** T1 passes draft 21 -> 15, generic 16 -> 12.
+   Every predicted deal moved: cyclone 30, merfolk 33, stompy 30, stompy 33 (both arms) and cyclone 33 (draft) now cast
+   Utopia Sprawl on T1, and cyclone 17 (draft) too (Temple Garden + Wild Growth, the generic arm's T1; its K aggregate was
+   an exact tie with 4 no-win scores). Nothing else moved: the other 15 / 12 passes are strict (one-sample) differences.
+   The tie keys changed the pick in 11 of the 90 K decisions of that run (`[nc-k] ... landtie=1`, which also counts a
+   land-key decision; 10 EE, 1 opponent T1), against 0 of 19 in the lever-off runs (`vt/off`, `vt/rl`). Identity control
+   `vt/off` (4 deals, lever off, new binary): T1 identical to the recorded `CO_*` games. Game outcome is NOT measured
+   (round 1 only): the held-out A/B is prepared (see "Value tie: status" below).
 2. The one-sample-turn margins (burn 05 / merfolk 05 under the draft; burn 33, cyclone 05, merfolk 30 in both arms) are
    rollout noise at K = 8. No sound tie rule reaches them. The general remedy is a finer signal than the win turn
    (a graded resource key behind the win turn, or the value leaf), or a larger K. Both are budget / design questions for
@@ -533,3 +543,49 @@ item is an engine issue (the K aggregate's tie order and the metric's resolution
 New diagnostics on `wip/duel-castorder` (all default OFF): `MTG_DUEL_STOP_AFTER_ROUND=N` (ends a duel after round N;
 the search horizon is unchanged, so the opening decisions are the full game's), `MTG_EE_DRAFT_PG_RANGED_LAST`
 (Tutor / Presence as a point at their last rung inside playouts), `MTG_NCK_VALUE_TIE` (fix 1).
+
+## Value tie (`MTG_NCK_VALUE_TIE`) and USER Q1 -- agent 5, 2026-12-22
+
+### vt replay (round 1, `build/scratch/duel/castorder/vt/`, script `analysis/vt_t1.py`)
+| arm | T1 passes (ramp piece castable, no spell) |
+|---|---|
+| recorded draft (`CO_draft`) | 21 / 21 |
+| recorded generic (`CO_generic`) | 16 / 21 |
+| draft + value tie (`VT_draft`) | 15 / 21 |
+| generic + value tie (`VT_generic`) | 12 / 21 |
+| identity control (`VC_*`, lever off) | 4 / 4 identical to `CO_*` |
+| draft + Tutor/Presence last in playouts (`RL_draft`, 5 draft-only deals) | 2 / 5 (burn 05, merfolk 05, burn 14 cast) |
+
+Of the 6 draft-only T1 passes, value tie removes 2 (cyclone 33, cyclone 17: exact ties), the playout lean (RL) removes 3
+(burn 05, merfolk 05, burn 14: one-sample-turn margins); no single rule removes all of them. Observation, not order-related:
+stompy 35 plays NO land on T1 in every arm (7-card hand with 5 lands, Utopia Sprawl, Wild Growth): a strict K pick with
+36 no-win scores of 72 (`[nc-k] seed=8200336 ... nowin=36 pick=3`), i.e. the few-winners aggregate issue of duel-nc.md
+6.10, not a tie.
+
+### Is `MTG_NCK_VALUE_TIE` a sound tie-break or a USER-owned heuristic? Verdict: kept default OFF, USER's call
+- **Provably a tie-break among exactly-equal aggregates:** it only re-ranks the `tie` keys inside an equal LandTieKey
+  (land order still first), and `nck::Pick` reads `tie` only when samples won AND summed win turn are exactly equal
+  (`Better` both ways false). Every candidate is still scored on every sample; no option is removed.
+- **But the key it orders by is a quality judgement:** `Plan::value` is the sum of the cards' heuristic evals
+  (TurnSolver.cpp `plan.value = total_eval`). That is the order ONE sample's search already applies to equal-win-turn
+  root plans (FSLineWin `better = ... : plan.value > pass_best.value`; EE has no value leaf, so `tb` is never live), so
+  the lever makes K = 8 agree with K = 1, exactly as `LandTieKey` (adopted default ON, duel-nc.md 6.10) restored the land
+  order. The current tie order (sample 0's own answer first) is no less arbitrary; sample 0 has no special standing.
+- The brief's bar for an agent flip was "a tie-break among exactly-equal aggregates with NO quality judgement". The first
+  half holds, the second does not (Plan::value is a heuristic score), so I did NOT flip it. Recommendation: ON (the USER's
+  "We should do the tie breaking", and the LandTieKey precedent), after the held-out A/B below shows no loss.
+- It is engine-wide for duel K > 1 decisions (both sides). The prepared A/B sets it on EE (side A) only.
+
+### USER Q1 applied (2026-12-22)
+*"My order is probably good, but we do have a bit of an issue right now evaluating such changes in 1v1. I'm not sure of
+the best way to address that problem."* -> the USER's EE cast order is the duel DEFAULT: `duel::SideConfig::ee_cast_draft
+= true`, BatchRunner's `"ee_cast"` default `"draft"`; `"generic"` stays as the A/B control arm. Goldfish / control /
+mulligan threads are unchanged (the thread flag is false there). Unit test "EE cast order: the USER's order is the duel
+DEFAULT". Every duel A/B that does not set `"ee_cast"` now plays the draft for EE.
+
+### Value tie: status
+Held-out paired A/B prepared, NOT run (the big box is booked): `build/scratch/duel/castorder/vtab/` -- `manifest.json`
+(320 jobs, VT0/VT1 x Merfolk/Stompy/Cyclone/Midrange Burn x 40 deals, A seed 15400001+1000m+i, B seed 15500001+1000m+i,
+gi 5400+100m+i, same_seed_inflight 0, EE draft both arms), `queue_after_terastodon.sh` (marker-only: waits for
+terastodon/r6/AB.DONE or AB.NOGO AND vtab/VT.GO; both box locks; $(nproc) threads, MTG_PGO=0, MTG_RSS_CAP_GB=20,
+--resume), `compare.py` -> `ab_result.txt`, `VTAB.DONE`.
