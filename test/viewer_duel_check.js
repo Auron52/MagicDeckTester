@@ -19,6 +19,8 @@
 //      per-decision fingerprints + every opponent digest), carry the provenance, go through the reference-
 //      safety path (backup copy, autosave commit, push), and refuse a second save; and a save whose live
 //      opponent digests were tampered with must be REFUSED and kept under logs/play/diverged/.
+//   F. with DUEL_NON_EE_E2E=1 and a binary: Merfolk vs Midrange Burn through the real routes,
+//      including a format-2 save, replay audit, backup push, and overwrite refusal.
 //
 // NEVER writes under any real references/ directory: every save goes to a scratch git repo in os.tmpdir().
 // Usage: node test/viewer_duel_check.js [--verbose]      (exit 0 pass, 1 fail, 2 setup)
@@ -423,6 +425,47 @@ async function testE2EChoices(port, repo) {
   chk(taken('duel_wave'), 'E: the saved file holds a duel_wave decision with chosen > 0');
 }
 
+async function testNonEeEndToEnd(port, repo, origin) {
+  if (process.env.DUEL_NON_EE_E2E !== '1') {
+    console.log('--- F. skipped (set DUEL_NON_EE_E2E=1 for a real non-EE duel) ---'); return;
+  }
+  console.log('--- F. Merfolk vs Midrange Burn through the real routes ---');
+  const why = binarySupportsDuel();
+  if (why) { fail('F: ' + why); return; }
+  const p = duelP({ deck: 'Merfolk.cod', opponent: 'Midrange Burn', seed: 990131,
+                    oppSeed: 990132, gameIndex: 0, maxTurns: 5 });
+  let result = null, frames = 0;
+  for (; frames < 1000 && !result; frames++) {
+    const out = await post(port, '/api/step', p);
+    if (out.kind === 'result') { result = out.result; break; }
+    if (out.kind !== 'decision') { fail('F: duel walk: ' + (out.error || out.kind)); return; }
+    if (!out.decision.duel) { fail(`F: frame ${out.decision.decision_index} has no duel state`); return; }
+    p.choices = p.choices.concat(pick(out.decision));
+  }
+  chk(!!result, `F: the duel finished (${frames} frames)`);
+  if (!result) return;
+  chk(result.duel_result && result.duel_result.kind === 'duel'
+      && result.duel_result.opponent_deck === 'Midrange Burn'
+      && Array.isArray(result.duel_result.opponent_log), 'F: the result carries the selected opponent');
+  const s = await post(port, '/api/save-reference', p);
+  const rel = path.join(...duel.relDirSegments('Merfolk', 'Midrange Burn', null),
+                        duel.fileName(p.seed, p.oppSeed, p.gameIndex));
+  chk(s.savedAs && fs.existsSync(path.join(repo, rel)), `F: saved into the scratch repo (${s.savedAs || s.error})`);
+  if (!s.savedAs) { if (s.diverged) s.diverged.slice(0, 5).forEach(x => console.log('    ' + x)); return; }
+  chk(s.liveDuelSource === 'server' && s.duelHalfTurnsVerified === result.duel_result.opponent_log.length,
+      `F: every opponent half-turn was audited (${s.duelHalfTurnsVerified})`);
+  const saved = JSON.parse(fs.readFileSync(path.join(repo, rel), 'utf8'));
+  chk(saved.kind === 'duel' && saved.format_version === 2 && saved.human
+      && saved.human.deck === 'Merfolk' && !saved.ee && saved.opponent.deck === 'Midrange Burn'
+      && Array.isArray(saved.decisions), 'F: format-2 provenance names both decks');
+  chk(s.backup && s.backup.local === 'ok' && s.backup.autosave_commit && s.backup.pushed === true,
+      'F: backup copy and autosave push passed');
+  chk(!!git(origin, 'rev-parse', `refs/heads/references-autosave:${rel.split(path.sep).join('/')}`),
+      'F: the format-2 reference reached origin/references-autosave');
+  const again = await post(port, '/api/save-reference', p);
+  chk(again.kind === 'error' && again.exists, 'F: a second save is refused');
+}
+
 (async () => {
   try {
     testPure();
@@ -436,6 +479,7 @@ async function testE2EChoices(port, repo) {
       await testRoutes(port, repo);
       await testEndToEnd(port, repo, origin);
       await testE2EChoices(port, repo);
+      await testNonEeEndToEnd(port, repo, origin);
     } finally {
       await new Promise(r => srv.close(r));
       server.setReferenceRepoForTest(ROOT);
