@@ -190,7 +190,11 @@ CI and integration remain pending.
 Follow-ups `f94e7d110` and `107862b4a` scope the guard to the AI trigger
 controller and cover a target that arrives after the menu snapshot. When an
 active answer adds multiple new targets, their later trigger choice is still
-not searched; this remains a stage-2 gap.
+not searched. In the current five-deck answer menu every active answer to a
+responder spell stops that spell from resolving; the Vial–Hexcatcher answer
+that adds a creature does so too. Responder abilities have no active answer
+menu. The missing later choice is therefore not reachable in this small set,
+but must be revisited if an active answer that allows burn to resolve is added.
 
 All ten reverse `CEN__Merfolk__Stompy` deals are finished: Merfolk wins six
 and Stompy four. The last four add own-turn Vial plays in deals 06 and 08,

@@ -1742,4 +1742,13 @@ case. The earlier 982b6 run is superseded; exact-head Windows run
 **51122250727** is pending. This guard fixes prompt ownership, but if an
 answer adds several legal targets that were absent from the menu snapshot,
 the target choice itself is still unsearched and defaults to the first legal
-one. That remains a stage-2 decision gap to close before declaring stage 3.
+one. Source audit of the current five-deck answer surface narrows that gap:
+every `DuelCounterMenu` implementation uses `DuelBase`'s
+`opresp::Answers`, and every option it emits sets `counters_answered=true`.
+The Vial–Hexcatcher answer can add a creature, but then the burn spell does
+not resolve. A responder ability has no `spell_def`, so it has no active
+answer menu. Thus no offered active answer can add new targets and still
+allow a damaging response to resolve in the current small set. The late-target
+test protects prompt ownership if that menu expands later; full target search
+after such a future answer remains an engine limitation, not a current-set
+stage-2 blocker. Re-audit this invariant when adding answer types.
