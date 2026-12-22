@@ -65552,22 +65552,24 @@ inline void SacrificeDepletedLands(GameState& state)
     if (sacked) { SweepOrphanedAuras(state); }
 }
 
-// Fires prowess triggers for all Prowess creatures the active player controls.
+// Fires prowess triggers for one controller's Prowess creatures.
 // Called at cast time (when a spell is pushed to the stack or applied directly in
 // lookahead simulation), not at resolution — prowess reads "whenever you cast."
 // Only noncreature spells trigger prowess (CR 702.107a).
-inline void FireProwess(GameState& state, const CardDefinition& def)
+inline void FireProwessFor(GameState& state, int controller, const CardDefinition& def)
 {
     if (def.card.IsCreature()) { return; }
 
     for (Permanent& p : state.battlefield)
     {
-        if (p.controller_index != state.active_player_index) { continue; }
+        if (p.controller_index != controller) { continue; }
         if (!p.card.HasKeyword(Keyword::Prowess)) { continue; }
         ++p.temp_power_bonus;
         ++p.temp_tough_bonus;
     }
 }
+inline void FireProwess(GameState& state, const CardDefinition& def)
+{ FireProwessFor(state, state.active_player_index, def); }
 
 // Pump-then-Swords redirect (Anti-Lifegain combo). Just before Swords to Plowshares
 // (`removal_def`, controller_lifegain_equals_power) exiles the opponent creature at battlefield
