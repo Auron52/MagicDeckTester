@@ -115877,7 +115877,23 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
         // as ONE prototype (the k = 1 clone) plus its count, in a block at the list's current end -- the
         // same entries at the same full-list indices `extra` would have put there. The keep-vs-shuffle pair
         // stays whole (the layout's note: later axes clone those clones).
-        PbLazyLayout* const pon_lz = (pb_lazy != nullptr && pond_materialize && PbLazyPonderOn()) ? pb_lazy : nullptr;
+        struct ReorderOwnerScope
+        {
+            bool saved = g_look_target_opponent;
+            explicit ReorderOwnerScope(bool opponent) { g_look_target_opponent = opponent; }
+            ~ReorderOwnerScope() { g_look_target_opponent = saved; }
+        };
+        const auto keep_shuffle_only = [&](bool opponent)
+        {
+            ReorderOwnerScope owner(opponent);
+            return ResolveProvider(state).ReorderKeepShuffleOnly(state);
+        };
+        // A target-sensitive provider can emit own keep/shuffle pairs and full
+        // opponent ORDER fans in this same menu. Materialise the whole block
+        // whenever either owner scope uses pairs, preserving its full-list indices.
+        const bool has_keep_shuffle = keep_shuffle_only(false) || keep_shuffle_only(true);
+        PbLazyLayout* const pon_lz = (pb_lazy != nullptr && pond_materialize && PbLazyPonderOn()
+                                     && !has_keep_shuffle) ? pb_lazy : nullptr;
         if (pon_lz != nullptr) { pon_lz->OpenBlock(all.size()); }
         for (std::size_t pi = 0, n_pon = all.size(); pi < n_pon; ++pi)
         {
@@ -115912,7 +115928,7 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                     const std::size_t k_max = look > 0 ? n_disp - 1 : 0;
                     // A keep-vs-shuffle provider materialises its Ponder pairs into `extra`, which never meets a lazy
                     // block (the note below): this look then materialises too.
-                    PbLazyLayout* const mlz = ResolveProvider(state).ReorderKeepShuffleOnly(state) ? nullptr : pon_lz;
+                    PbLazyLayout* const mlz = pon_lz;
                     if (pond_materialize) { cantripattr::NoteFan(cantripattr::kPonder, static_cast<long long>(k_max)); }
                     if (mlz != nullptr && k_max > 0)
                     {
@@ -115928,6 +115944,7 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                     }
                     break;   // vary ONE look per variant; a second resolves by the provider's default
                 }
+                ReorderOwnerScope owner(d->params.cast_reorder_target_player && act.player_target != 0);
                 if (PonderAxisPartial() && !PonderSetIsMixed(state, d->params.cast_reorder)) { break; }
                 // A provider with a user-given ORDER rule may narrow the fan to keep-in-its-order vs
                 // shuffle (ReorderKeepShuffleOnly): the keep_decision branch below.
@@ -115979,9 +115996,8 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
             }
         }
         TRACE("ponder", "T%d ponder axis -> %zu variants", state.turn_number, extra.size());
-        // A lazy ORDER fan and a materialised keep-vs-shuffle pair never meet in one list: the branch is
-        // PonderOrderAxis() && !ReorderKeepShuffleOnly(state), one answer per call, so `extra` is empty
-        // whenever the block holds a fan and the block's position (the list's end) is exactly `extra`'s.
+        // Owner-scoped keep/shuffle pairs disable this entire lazy block above,
+        // so `extra` is empty whenever the block holds a full ORDER fan.
         all.insert(all.end(), std::make_move_iterator(extra.begin()),
                               std::make_move_iterator(extra.end()));
         if (pon_lz != nullptr && pon_lz->blk_at.size() > 0)

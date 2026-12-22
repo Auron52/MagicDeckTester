@@ -8,7 +8,8 @@ blind Portent menus, with focused regressions and immutable followup exports.
 The strict three-mana floor and original four-assertion Ring regression stay
 unchanged and remain an open quality issue.
 
-Stage: regressions added; queued old-source focused target build. Base HEAD `db8e35bacb22f32f6b6ce15e8f4492a981a9c855`;
+Stage: old-source failures proven; cleanup amendment committed and rebuilding.
+Base HEAD `db8e35bacb22f32f6b6ce15e8f4492a981a9c855`;
 tested code base `d866c51d095f6a9a5d049df96076d27bf327f702`.
 
 Continuity: active-turn 25-minute notifier cell `3` armed and observed running.
@@ -29,13 +30,31 @@ validation exception/RAII edits. Parent owns PRIMARY, frozen studies, integratio
 all cards/defaults/decks/scripts/profile/matrix/GT and existing exports.
 
 Completed evidence: read review doc, CLAUDE and applicable authoritative skills;
-confirmed source defects and M3 mixed materialized/lazy invariant. No new test
-results yet. Tests added cover staged/large physical hands, physical-index
+confirmed source defects and M3 mixed materialized/lazy invariant. Tests cover staged/large physical hands, physical-index
 legality and next-shed recomputation, same-menu vector/sequence Portent ordinal
 bindings and all opponent outcomes, and the actual blind chooser's counted /
 resolved library for both controllers and explicit-target override. Sanctioned
 test seam adds direct access to the private blind chooser.
 
-Next action: add focused cleanup/staged/large-hand and same-menu self/opponent
-Portent vector/sequence regressions; show failures against old code, then make
-separate cleanup and Portent behavior commits and verify exact binary pins.
+Old-source focused build normal0. Immutable binary
+`build/scratch/cantrips-correctness-repair/mtg-cantrips-test.old-source`, SHA256
+`b7735d8cbb8ee0bc0a3799891fecc2350e991df856ab0905818ed79fb68712b8`.
+Run with `MTG_SEARCH_BLIND_UNKNOWN=1 MTG_SEARCH_BLIND_SALT=0 MTG_BLIND_TRACE=1`
+and `--test-case='Cantrips repair:*'`: normal1, 3 cases / 684 assertions / 33
+failures, all intended. Staged/large cleanup selects Island; narrowed legacy
+opponent orders1 (expected6); blind chooser traces count2, looks at own601
+(expected target701/count7). Logs and exact test patch preserved under the same
+scratch directory, `old-failures.log/.rc`, `old-source-regressions.patch`.
+
+Cleanup behavior commit `a0de970b8`, source tree
+`426fe42d9be73dcc31bf8bbbb6b295fad57a0408`: physical eligible count minus one.
+Its commit contains only the cleanup test; remaining Portent tests / seam are
+still uncommitted in working tree. Intermediate focused target build PID
+`131993`, session `15519`, log `cleanup-build.log`, completion + separate two-hour
+status notifier cell `41` verified. Build command is the same cap3 lane2 command
+above. No source/header edits during this build; handoff-only update is safe.
+
+Next action: run the cleanup regression and record its intermediate binary
+digest; then repair target-scoped legacy/blind Portent consumers, commit remaining
+tests, build exact final source/test pins and perform focused + baseline/default /
+human/unpruned/CSV verification. Preserve original four Ring failures explicitly.

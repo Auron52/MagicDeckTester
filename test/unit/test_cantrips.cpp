@@ -1748,3 +1748,83 @@ TEST_CASE("Cantrips repair: one physical discard ignores staged slots and retain
         REQUIRE(!next.empty()); CHECK(s.players[0].hand[next.front()].m_name == "Island");
     }
 }
+
+TEST_CASE("Cantrips repair: legacy self and opponent Portent preserve vector sequence bindings")
+{
+    if (HumanPlayActive()) { return; } // Human resolution uses the complete interactive reorder menu.
+    for (bool prune : {false,true})
+    {
+        CBArm arm(true,prune); CAPTURE(prune);
+        auto s = CS(); s.stack_rules_observable = false; s.opponent_library_dealt = true;
+        s.players[0].lands_played_this_turn = 1;
+        CP(s,"Island",1); CP(s,"Island",2); CP(s,"Island",3); CBHand(s,{"Portent"});
+        CL(s.players[0].library,{CC("Ponder",601),CC("Island",602),CC("Guttersnipe",603)});
+        CL(s.players[1].library,{CC("Forest",701),CC("Lightning Bolt",702),CC("Mountain",703)});
+        const auto plans = TurnSolver::EnumerateMainPlans(s,true);
+        const auto seq = TurnSolver::EnumerateMainPlansSeq(s,true);
+        REQUIRE(seq.size() == plans.size());
+        std::set<std::vector<int>> opponent_orders; int opponent_shuffles = 0, self = 0;
+        for (std::size_t i = 0; i < plans.size(); ++i)
+        {
+            TurnSolver::Plan storage; const auto& lazy = seq.At(i,storage); const auto& p = plans[i];
+            CHECK(lazy.ponder_choice == p.ponder_choice); REQUIRE(lazy.actions.size() == p.actions.size());
+            for (std::size_t j = 0; j < p.actions.size(); ++j)
+            { CHECK(lazy.actions[j].card_name == p.actions[j].card_name); CHECK(lazy.actions[j].player_target == p.actions[j].player_target);
+              CHECK(lazy.actions[j].ponder_keep == p.actions[j].ponder_keep); }
+            if (p.actions.size() != 1 || p.actions[0].card_name != "Portent") { continue; }
+            auto q = s, qseq = s; TurnSolver::ApplyPlan(q,p,true); TurnSolver::ApplyPlan(qseq,lazy,true);
+            for (int who : {0,1})
+            { REQUIRE(q.players[who].library.size() == qseq.players[who].library.size());
+              for (std::size_t j = 0; j < q.players[who].library.size(); ++j)
+              { CHECK(q.players[who].library[j].m_number == qseq.players[who].library[j].m_number); } }
+            CHECK(q.search_count == qseq.search_count);
+            if (p.actions[0].player_target == 0) { ++self; continue; }
+            if (q.search_count > s.search_count) { ++opponent_shuffles; }
+            else { opponent_orders.insert({q.players[1].library[0].m_number,q.players[1].library[1].m_number,q.players[1].library[2].m_number}); }
+            CHECK(q.players[0].library[0].m_number == 601);
+        }
+        CHECK(self >= 2); CHECK(opponent_orders.size() == 6); CHECK(opponent_shuffles >= 1);
+        CHECK_FALSE(g_look_target_opponent);
+    }
+}
+
+TEST_CASE("Cantrips repair: blind Portent counts and trials the actual target library")
+{
+    struct RecordingProvider : CantripsProvider
+    {
+        struct Look { int first; bool opponent; int draw; };
+        mutable std::vector<Look> looks;
+        TopDisposition TopDispositionPick(const GameState& s,const std::vector<Card>& cards,LookKind kind,int keep) const override
+        {
+            looks.push_back({cards.empty() ? -1 : cards.front().m_number,g_look_target_opponent,g_reorder_draw_after});
+            return CantripsProvider::TopDispositionPick(s,cards,kind,keep);
+        }
+    };
+    CBArm arm;
+    for (int controller : {0,1})
+    for (bool explicit_target : {false,true})
+    {
+        CAPTURE(controller); CAPTURE(explicit_target);
+        RecordingProvider provider; auto s = CS(); s.m_provider = &provider; s.stack_rules_observable = true;
+        s.opponent_decked = true; // Trial valuation terminates after real resolution, avoiding unrelated search.
+        CL(s.players[0].library,{CC("Ponder",601),CC("Island",602)});
+        CL(s.players[1].library,{CC("Forest",701),CC("Lightning Bolt",702),CC("Mountain",703)});
+        StackEntry e; e.type = StackEntry::EntryType::Spell; e.source = CC("Portent",900);
+        e.controller_index = controller;
+        e.player_target = explicit_target ? (controller == 0 ? 0 : 1) : (controller == 0 ? 1 : 0);
+        e.player_target_announced = true;
+        if (explicit_target) { Target t; t.type = Target::Type::Player; t.player_index = 1; e.targets.push_back(t); }
+        AIEngine ai; ai.SetSearchSettings(1,0);
+        const bool old_owner = g_look_target_opponent; const int old_draw = g_reorder_draw_after;
+        g_look_target_opponent = false; g_reorder_draw_after = 42;
+        const int pick = MtgTestSeam::BlindChooseDrawSpell(ai,s,e,CD("Portent"));
+        CHECK(pick >= 0); CHECK(pick < 7); REQUIRE(!provider.looks.empty());
+        CHECK(provider.looks.front().first == 701); CHECK(provider.looks.front().opponent);
+        CHECK(provider.looks.front().draw == 0);
+        // One count query, followed by each of the seven actually resolved candidates.
+        CHECK(provider.looks.size() == 8);
+        for (const auto& look : provider.looks) { CHECK(look.first == 701); CHECK(look.opponent); CHECK(look.draw == 0); }
+        CHECK_FALSE(g_look_target_opponent); CHECK(g_reorder_draw_after == 42);
+        g_look_target_opponent = old_owner; g_reorder_draw_after = old_draw;
+    }
+}

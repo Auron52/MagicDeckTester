@@ -2191,24 +2191,38 @@ int AIEngine::BlindChooseDrawSpell(const GameState& state, const StackEntry& ent
     // Keep the provider's single-choice restriction when the blind chooser sees the real reveal.
     // Otherwise resolution can execute an option the searched plan deliberately removed.
     const DecisionProvider& provider = ResolveProvider(state);
-    if (pb ? provider.PutBackSingleCandidate(state) : provider.ReorderSingleCandidate(state)) { return -1; }
+    if (pb && provider.PutBackSingleCandidate(state)) { return -1; }
     // ONE blind sample for every candidate (common random numbers: the keyed refill keeps the unknown cards'
     // relative order, so candidates differ by what they place, not by sample noise).
     const std::uint64_t key = blindsearch::Key(state, pb ? 0xB7ull : 0xB9ull, true);
     int count = -1;
     if (!pb)
     {
-        // Ponder: the candidate list over the real look (what the player sees when he chooses).
-        const Player& ap = state.ActivePlayer();
-        const int look = std::min(def.params.cast_reorder, static_cast<int>(ap.library.size()));
+        // Match ResolveDrawSpell's controller, relative target and explicit target
+        // before asking the provider for the menu the real resolution will index.
+        int who = entry.controller_index;
+        if (def.params.cast_reorder_target_player)
+        {
+            who = entry.player_target != 0 ? 1 - who : who;
+            for (const Target& target : entry.targets)
+            { if (target.type == Target::Type::Player) { who = target.player_index; break; } }
+        }
+        struct ReorderScope
+        {
+            bool owner = g_look_target_opponent;
+            int draw = g_reorder_draw_after;
+            ReorderScope(bool opponent, int draw_after)
+            { g_look_target_opponent = opponent; g_reorder_draw_after = draw_after; }
+            ~ReorderScope() { g_look_target_opponent = owner; g_reorder_draw_after = draw; }
+        } scope(who != state.active_player_index,def.params.draw);
+        if (provider.ReorderSingleCandidate(state)) { return -1; }
+        const Library& library = state.players[who].library;
+        const int look = std::min(def.params.cast_reorder, static_cast<int>(library.size()));
         if (look <= 0) { return -1; }
         std::vector<Card> looked;
-        for (int i = 0; i < look; ++i) { looked.push_back(ap.library.RawAt(static_cast<std::size_t>(i))); }
-        const int saved_da = g_reorder_draw_after;
-        g_reorder_draw_after = def.params.draw;
+        for (int i = 0; i < look; ++i) { looked.push_back(library.RawAt(static_cast<std::size_t>(i))); }
         count = static_cast<int>(TopDispositionCandidates(state, looked, LookKind::Reorder,
                                                           entry.ponder_keep.value_or(-1)).size());
-        g_reorder_draw_after = saved_da;
         if (count <= 1) { return -1; }
     }
     // The value of candidate r: resolve the spell on a copy with r pinned (the real draw / look -- the player
