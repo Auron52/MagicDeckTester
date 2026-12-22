@@ -169,8 +169,8 @@ TEST_CASE("Duel WP-C2: MTG_DUEL_CYCLE_NEEDS_REPLACER -- in a replacer deck, end-
     own.deck_has_cycle_draw_replacement = true;
     own.players[0].hand.push_back(Real("Street Wraith", 12));
     own.players[0].library.push_back(Real("Island", 30));
-    // Off (the default): offered with no Cyclone in play.
-    SetCycleNeedsReplacer(nullptr);
+    // Off (=0; the default is ON since USER Q12 2026-12-22): offered with no Cyclone in play.
+    SetCycleNeedsReplacer("0");
     CHECK(Labelled(MenuAt(X, own, Window::EndStep), "cycle Street Wraith") != nullptr);
     SetCycleNeedsReplacer("1");
     CHECK(Labelled(MenuAt(X, own, Window::EndStep), "cycle Street Wraith") == nullptr);

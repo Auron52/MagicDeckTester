@@ -41435,15 +41435,15 @@ bool CycloneLtpSongOn()
 // be looking at the board and deck profile of our opponent and deciding the power level of Deluge in that context."
 // LTP Q5: "Yes in matchups where it is good and we have a way to get it into hand earlier. (like Brainstorm etc.)"
 // The level is CycloneProvider::DuelDelugeLevel (0 for the goldfish provider; CycloneDuel's power read in a duel). Both
-// levers DEFAULT OFF (USER-owned ranks / targets: A/B first, then the USER's call); off -> no read, byte-identical.
+// levers DEFAULT ON (USER 2026-12-22, duel-open-questions Q13: "Yes, they should be on"); =0 -> no read.
 bool CycDuelDelugeRanksOn()
 {
-    static const bool on = EnvOn("MTG_DUEL_DELUGE_RANKS");   // DEFAULT OFF; =1 -> the duel Deluge ranks
+    static const bool on = EnvOn("MTG_DUEL_DELUGE_RANKS", true);   // DEFAULT ON (USER Q13); =0 -> the goldfish ranks
     return heurarm::Flag(heurarm::DUEL_DELUGE_RANKS, on);
 }
 bool CycDuelDelugeLtpOn()
 {
-    static const bool on = EnvOn("MTG_DUEL_DELUGE_LTP");   // DEFAULT OFF; =1 -> LTP may fetch a good Deluge
+    static const bool on = EnvOn("MTG_DUEL_DELUGE_LTP", true);   // DEFAULT ON (USER Q13); =0 -> LTP never fetches it
     return heurarm::Flag(heurarm::DUEL_DELUGE_LTP, on);
 }
 // The deck provider's Deluge level for `me` (0 = dead) -- the state's own provider, so a duel side reads its CycloneDuel
@@ -41586,7 +41586,7 @@ std::vector<std::string> CycloneLtpTargets(const GameState& s, int me, const std
     if (!cycler_hand && cyclone_have && !eldrazi_admitted) { out.insert(out.end(), cycler.begin(), cycler.end()); }
     // Seething Song (MTG_CYCLONE_LTP_SONG, OFF): a way to draw it off the top, and none held.
     if (CycloneLtpSongOn() && top_drawer_hand && !song_hand) { out.insert(out.end(), song.begin(), song.end()); }
-    // Toxic Deluge (MTG_DUEL_DELUGE_LTP, DEFAULT OFF; a duel only -- the goldfish level is 0). USER 2026-12-20, LTP Q5:
+    // Toxic Deluge (MTG_DUEL_DELUGE_LTP, DEFAULT ON; a duel only -- the goldfish level is 0). USER 2026-12-20, LTP Q5:
     // "Yes in matchups where it is good and we have a way to get it into hand earlier. (like Brainstorm etc.)" Admitted
     // when the power read rates it good (level >= 1), no Deluge is in hand, and a hand card reaches LTP's position
     // `ltp_pos` (third from the top): a draw that deep (Brainstorm 3, Brainsurge 4) or a reorder that deep that then
@@ -45954,11 +45954,11 @@ static bool StompyTopResolveEnabled()
 // ordered such copies by target NAME ("Craterhoof Behemoth" < "Ghalta, Stampede Tyrant"), which is exactly
 // the wrong way round (stompy2hg gi160: 29 trample against 30). With the lever the copies resolve in the
 // order of their TARGETS' own slots -- the USER's order applied to what Natural Order puts (Vaultborn,
-// Ghalta, the fatties, Terastodon, Craterhoof last) -- then by name. Live only with the order. DEFAULT OFF
-// until measured; =1 enables.
+// Ghalta, the fatties, Terastodon, Craterhoof last) -- then by name. Live only with the order. DEFAULT ON
+// (USER 2026-12-22, duel-open-questions Q11 S1: "Craterhoof should be last so we can fix that"); =0 -> by name.
 static bool StompyNoTargetRankEnabled()
 {
-    static const bool on = EnvOn("MTG_STOMPY_NO_TARGET_RANK");   // DEFAULT OFF; =1 enables
+    static const bool on = EnvOn("MTG_STOMPY_NO_TARGET_RANK", true);   // DEFAULT ON (USER Q11); =0 -> by name
     return heurarm::Flag(heurarm::STOMPY_NO_TARGET_RANK, on);
 }
 

@@ -1421,14 +1421,15 @@ void OwnActionOptions(const duelresp::MenuCtx& c, const std::vector<int>& unusab
     const GameState& own = *c.owner;
     const bool end = c.window == Window::EndStep;
     const bool attacked = c.site != nullptr && c.site->atk_idx != nullptr && !c.site->atk_idx->empty();
-    // MTG_DUEL_CYCLE_NEEDS_REPLACER (default OFF: a LOSSY provider prune, USER-owned, awaiting its A/B). In a deck with a
+    // MTG_DUEL_CYCLE_NEEDS_REPLACER (default ON: a LOSSY provider prune, USER-owned; USER 2026-12-22 Q12 "I think that
+    // makes sense"). In a deck with a
     // cycling-draw replacer (Unpredictable Cyclone), end-step cycling is offered only while a replacer of ours is on the
     // battlefield (the audit's play: the walk and the free cast on the other side's turn). Without one, the end-step
     // cycle is a plain draw that spends a cycler the replacer would later turn into a walk. The window scorer took that
     // plain draw in review-set-1 Cyclone e147 and e017, and both games went from a Cyclone win to an EE win
     // (logs/duel/review-set1/wp-c2-findings.md). Inert in a deck without a replacer.
     // Per menu (a unit test toggles the env); per job through heurarm (a manifest "flags" / "duel.b_flags" arm).
-    const bool s_cycle_needs_replacer = heurarm::Flag(heurarm::DUEL_CYCLE_NEEDS_REPLACER, EnvOn("MTG_DUEL_CYCLE_NEEDS_REPLACER"));
+    const bool s_cycle_needs_replacer = heurarm::Flag(heurarm::DUEL_CYCLE_NEEDS_REPLACER, EnvOn("MTG_DUEL_CYCLE_NEEDS_REPLACER", true));
     bool replacer_live = false;
     if (s_cycle_needs_replacer && end && own.deck_has_cycle_draw_replacement)
     {

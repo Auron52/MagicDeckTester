@@ -483,10 +483,13 @@ TEST_CASE("WP-C1 MTG_DUEL_DELUGE_RANKS: the discard bucket and the keep need of 
         REQUIRE(ResolveProvider(g).CantripReadinessOf(g, 0, r));
         return r.keep_need[static_cast<std::size_t>(i)];
     };
-    // Lever OFF (the default): the goldfish dead rank, shed first.
-    CHECK(tier(s) == kCycTierDead);
-    CHECK(shed(s) == td);
-    CHECK(need(s, td) < need(s, rm));
+    // Lever OFF (=0; the default is ON since USER Q13 2026-12-22): the goldfish dead rank, shed first.
+    {
+        TdArm _o(heurarm::DUEL_DELUGE_RANKS, 0);
+        CHECK(tier(s) == kCycTierDead);
+        CHECK(shed(s) == td);
+        CHECK(need(s, td) < need(s, rm));
+    }
     {
         TdArm _a(heurarm::DUEL_DELUGE_RANKS, 1);
         CHECK(tier(s) == kCycTierDelugeTop);
@@ -528,7 +531,10 @@ TEST_CASE("WP-C1 MTG_DUEL_DELUGE_LTP: Long-Term Plans may fetch a live Deluge wh
     const std::vector<std::string> both{ "Emrakul, the Aeons Torn", "Toxic Deluge" };
     const CycloneDuel& mer = CycVs(kMer);
     GameState s = board({ "Long-Term Plans", "Brainstorm" }, mer);
-    CHECK(mer.TutorCandidates(s, 0, lp) == emr);   // lever off
+    {
+        TdArm _o(heurarm::DUEL_DELUGE_LTP, 0);   // lever off (the default is ON since USER Q13)
+        CHECK(mer.TutorCandidates(s, 0, lp) == emr);
+    }
     TdArm _a(heurarm::DUEL_DELUGE_LTP, 1);
     CHECK(mer.TutorCandidates(s, 0, lp) == both);
     // Ponder reaches it too (reorder 3, then draw); Brainsurge (draw 4) too.
@@ -573,7 +579,11 @@ TEST_CASE("WP-C1 MTG_DUEL_DELUGE_FETCH: the Tarn doctrine admits the black targe
     auto has = [](const std::vector<std::string>& v, const char* n) { return std::find(v.begin(), v.end(), n) != v.end(); };
     const CycloneDuel& ee = CycVs(kEE);
     const GameState s = board({ "Toxic Deluge", "Ponder", "Seething Song" }, ee);
-    const std::vector<std::string> off = search(ee, s);
+    const std::vector<std::string> off = [&]
+    {
+        TdArm _o(heurarm::DUEL_DELUGE_FETCH, 0);   // lever off (the default is ON since USER Q13)
+        return search(ee, s);
+    }();
     REQUIRE(!off.empty());
     CHECK(off.front() == "Steam Vents");
     CHECK_FALSE(has(off, "Watery Grave"));
@@ -633,8 +643,12 @@ TEST_CASE("WP-C1 MTG_DUEL_DELUGE_CYCLE: the free cycler is re-admitted when a kn
         return std::find(no.begin(), no.end(), "Street Wraith") != no.end();
     };
     const CycloneDuel& ee = CycVs(kEE);
-    // Lever OFF: the goldfish rule ("keep Street Wraith for Cyclone") drops the Wraith while a Cyclone is in hand.
-    CHECK_FALSE(admits_wraith(ee, board(true, true, ee)));
+    // Lever OFF (=0; the default is ON since USER Q13): the goldfish rule ("keep Street Wraith for Cyclone") drops
+    // the Wraith while a Cyclone is in hand.
+    {
+        TdArm _o(heurarm::DUEL_DELUGE_CYCLE, 0);
+        CHECK_FALSE(admits_wraith(ee, board(true, true, ee)));
+    }
     TdArm _a(heurarm::DUEL_DELUGE_CYCLE, 1);
     CHECK(admits_wraith(ee, board(true, true, ee)));
     // Not KNOWN on top (a blind search never reads the order), or no opposing creature: unchanged.

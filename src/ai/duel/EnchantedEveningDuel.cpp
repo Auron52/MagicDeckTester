@@ -1276,11 +1276,12 @@ void EnchantedEveningDuel::DuelResponseMenu(const duelresp::MenuCtx& c, std::vec
 //     rule "DO NOTHING MORE IS ALWAYS AN OPTION" as currently worded. It is built ONLY to measure what that pass costs;
 //     its adoption is a USER question.
 // Both arms are per job (heurarm, a manifest "flags" block) so one pooled batch runs control, P1 and P2 together.
+// P1 DEFAULT ON (USER 2026-12-22, duel-open-questions Q6); P2 stays OFF (the hard-rule conflict above).
 namespace
 {
 bool LandDropArmP1()
 {
-    static const bool env = EnvOn("MTG_EE_LANDDROP_P1");   // DEFAULT OFF (measurement arm)
+    static const bool env = EnvOn("MTG_EE_LANDDROP_P1", true);   // DEFAULT ON (USER Q6 2026-12-22); =0 -> off
     return heurarm::Flag(heurarm::EE_LANDDROP_P1, env);
 }
 bool LandDropArmP2()

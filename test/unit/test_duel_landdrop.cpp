@@ -1,5 +1,5 @@
 // THE LAND-DROP PRUNE (USER suggestion 2026-12-19; docs/design/duel-heuristic-prunes.md "a land-drop prune";
-// logs/duel/landdrop/findings.md). Enchanted Evening's duel provider, two MEASUREMENT arms, both default off:
+// logs/duel/landdrop/findings.md). Enchanted Evening's duel provider, two arms (P1 DEFAULT ON since USER Q6 2026-12-22, P2 off):
 //   * P1 (MTG_EE_LANDDROP_P1): with a land in hand and no land drop made, the no-land CAST plans are gone from the
 //     enumeration; the pure idle pass is still appended by the hosts (IdlePassOwed).
 //   * P2 (MTG_EE_LANDDROP_P2): P1, and the pure idle pass is not appended while a land-drop plan is on the list.

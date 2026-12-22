@@ -6,7 +6,7 @@
 //     and its X menu restricted to {kill every opposing creature, plus a lower opposing breakpoint that spares our own
 //     creatures that X kills} (SweepXCandidates). The search branches over what is left.
 //   * review set 1 WP-C1 (USER 2026-12-20): THE DELUGE POWER READ (ReadDelugePower: the opponent's committed board and
-//     deck profile) behind three DEFAULT-OFF duel levers -- the keep / put-back / discard ranks (MTG_DUEL_DELUGE_RANKS,
+//     deck profile) behind three duel levers, DEFAULT ON (USER 2026-12-22, Q13) -- the keep / put-back / discard ranks (MTG_DUEL_DELUGE_RANKS,
 //     read through DuelDelugeLevel in DecisionProviders.cpp), Long-Term Plans' Deluge target (MTG_DUEL_DELUGE_LTP) and
 //     the Tarn doctrine's black target (MTG_DUEL_DELUGE_FETCH, FetchSearchCandidates below).
 // Planned: fetch width (duel-provider.md B.0).
@@ -46,7 +46,7 @@ public:
     int DuelDelugeLevel(const GameState& s, int me) const override { return ReadDelugePower(s, me, Opp()).level; }
     std::vector<std::string> FetchSearchCandidates(const GameState& s, int controller, const CardParams& fetch_pp,
                                                    const std::vector<std::string>& ranked) const override;
-    // THE DUEL CYCLER RULE (MTG_DUEL_DELUGE_CYCLE, DEFAULT OFF): the goldfish rule's plan-level admission, plus the free
+    // THE DUEL CYCLER RULE (MTG_DUEL_DELUGE_CYCLE, DEFAULT ON): the goldfish rule's plan-level admission, plus the free
     // creature cycler (Street Wraith) re-admitted on the no-Cyclone-out side when the top of our library is a Toxic Deluge
     // we KNOW is there (Library::KnownAt(0): a Ponder / Brainstorm keep, never the engine's order), an opposing creature
     // exists and ReadDelugePower rates it live. Widens a restriction by one option; the search decides.

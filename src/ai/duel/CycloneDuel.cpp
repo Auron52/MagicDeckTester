@@ -168,10 +168,10 @@ CycloneDuel::DelugeRead CycloneDuel::ReadDelugePower(const GameState& s, int me,
 
 namespace
 {
-// MTG_DUEL_DELUGE_FETCH (DEFAULT OFF; HeuristicArm.h): the Tarn doctrine's black target for a live Deluge.
+// MTG_DUEL_DELUGE_FETCH (DEFAULT ON, USER Q13 2026-12-22; HeuristicArm.h): the Tarn doctrine's black target for a live Deluge.
 bool DelugeFetchOn()
 {
-    static const bool on = EnvOn("MTG_DUEL_DELUGE_FETCH");   // DEFAULT OFF; =1 -> the black target is admitted
+    static const bool on = EnvOn("MTG_DUEL_DELUGE_FETCH", true);   // DEFAULT ON (USER Q13); =0 -> not admitted
     return heurarm::Flag(heurarm::DUEL_DELUGE_FETCH, on);
 }
 bool DefMakesBlack(const CardDefinition& d)
@@ -236,7 +236,7 @@ namespace
 {
 bool DelugeCycleOn()
 {
-    static const bool on = EnvOn("MTG_DUEL_DELUGE_CYCLE");   // DEFAULT OFF; =1 -> the free cycler re-admitted
+    static const bool on = EnvOn("MTG_DUEL_DELUGE_CYCLE", true);   // DEFAULT ON (USER Q13); =0 -> the goldfish rule
     return heurarm::Flag(heurarm::DUEL_DELUGE_CYCLE, on);
 }
 }   // namespace
