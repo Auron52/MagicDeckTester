@@ -1124,3 +1124,13 @@ it requires all manifest jobs, every ordered pairing, balanced play/draw, parity
 `unsupported:` log/trace lines. The pending run currently fails correctly because it has not started. A synthetic
 complete fixture passed and an injected unsupported note failed. The gate covers the census result only; stage 3
 still needs inference and agent-play audits, performance and user-owned lever decisions.
+
+## CODEX Midrange Burn syntax gate update (2026-12-22 ~11:36 UTC)
+
+The original syntax lane ended with `gate1.status` = SYNTAX FAIL: the test included `DamageReflection.h` before its
+prerequisites, and `TurnSolver.cpp` called `DestroyUpToArtEnchOptions` without `src_colors`. The Midrange Burn
+workstream rebased onto current `wip/duel-int`, fixed the test include (e72cdb542), and queued `chain1.sh` directly
+as lane PID 1558202; its handoff commit is 92edde49c. The isolated Codex branch is now at pushed 0181e5ef1, which
+also fixes the source-colour call on its older base. Its Codex-only changes are still UNBUILT. After the original
+chain passes, cherry-pick `da0d50c28^..0181e5ef1` onto the rebased Midrange Burn branch; the final source-colour
+commit may already be present and can be skipped if empty. Then rebuild and run focused/full units.
