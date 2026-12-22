@@ -120,3 +120,12 @@ Wraith cast, then Street Wraith at begin combat. Deal 00 shows Cyclone cast Toxi
 Deluge for X=4 and EE answer with Wave exiling Enchantress's Presence and
 Oblivion Ring before the sweep; the Wave died during resolution. These are
 observed paths in one seat, with no full pairing verdict yet.
+
+The first nine `CEN__Cyclone__EE` jobs also expose the H5 cost problem on the
+frozen integrated binary. Combined side CPU averages 1,556 seconds per game
+(maximum 2,224); Cyclone's side alone averages 1,058 seconds. Its
+`[duel-cost]` rows assign an average 677 seconds to fresh turn search and
+609 seconds to development forecasting within that work. The corresponding
+EE side averages 498 seconds. This is an incomplete-cell measurement, not a
+profile of the functions inside development forecasting or a final cost
+verdict. Profile that path after the pooled census releases the big-box lock.
