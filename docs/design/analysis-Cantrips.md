@@ -617,3 +617,17 @@ response, while independent R-fixer/Brainstorm/small-hand checks continue. No
 new lethality threshold or override is authorized by silence. Shipping remains
 blocked on resolving/validating the known loss; root's full analysis goal stays
 active and other independent stages continue.
+
+
+Checkpoint15:04UTC: all correctness and validation exports are combined only in
+PRIVATE cantrips-convergence-20261222-codex. Corrected source2a006367/test35e266
+build141475 is active, observer589/2h590 verified; root goal01a29b50 remains
+ACTIVE. The new defaultOFF whole-look Scry provider prune preserves a second
+payoff fallback; independent static review59eae6498 found no new defect after
+owner-scope and fallback repairs. Runtime checks and full quality/cost evidence
+remain pending. Original strict-floor Ring missed lethal is unchanged and open;
+no unilateral lethal override or DEFAULT PASS. PRIMARY runtime stays frozen
+for the final three active no-trade games. Pre-prune1000-card-score run88332
+continues32workers with later gi523 progress. Current root timers431/591, backup
+31, baseline replacement2h599 verified. Full current PIDs and next actions are
+in notrade-cantrips-codex-continuation-20261222.md.

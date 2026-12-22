@@ -1,6 +1,6 @@
 # No-trade handoff and Cantrips continuation
 
-Updated 2026-12-22 14:29 UTC. Active owner: Codex `/root`.
+Updated 2026-12-22 15:04 UTC. Active owner: Codex `/root`.
 Objective: pull; complete `notrade-bound-handoff-20261222-claude.md`; then
 analyze Cantrips through full convergence. The original no-trade measurement is complete; repair assessment and Cantrips
 implementation remain active. Continue the work, not just a summary.
@@ -27,6 +27,65 @@ Latest further clarification (verbatim at top of analysis ledger): always ensure
 three total mana and a threat across board/hand; only when both are out and the
 land drop is spent do all hand slots open for cantrips/Bolt. The rule must work
 for Brainstorm and smaller retained hands, keeping very few lands/extra threats.
+
+## Current ownership and next action — 15:04UTC
+
+ROOT is active and sole implementation/run owner in the PRIVATE combined tree
+`.claude/worktrees/cantrips-convergence-20261222-codex`, branch
+`wip/cantrips-convergence-20261222-codex`. PRIMARY runtime remains frozen at
+source a7bb2d71d8e3bc656f051d3d6f5a8d51eeb078d1 for strict no-trade reporting.
+Overall goal01a29b50 remains ACTIVE. ROOT recurring25min timer431, overall
+recurring2h591 (next16:50UTC), SAME-TYPE backup cleanup_continuity_backup with
+its timer31 (next15:03:51) are verified. No guaranteed continuation survives
+host/container death. Earlier timer269 is retired; older sections are history.
+
+The cleanup/Portent correctness owner delivered aaaa2d8ac (behavior48c9c3c6f,
+sourceb71da004/testd7e82867). Its three repairs/792assertions, flags-off baseline,
+CSV and human/unpruned checks passed. DEFAULT still has only the original Ring
+four assertions failing; all_checks_passed=false. It owns no source or process.
+Validation owner delivered cd8bb (source39151008), and a separate test-only Triad
+precondition repair c77e07963 closes four-human-priority checks/262assertions.
+Its closure ded868 owns no source/process. All exports have been applied cleanly
+to the combined PRIVATE tree, with ordered SHA receipts in
+build/scratch/cantrips-analysis-20261222/combined-candidate-inputs.json.
+
+ROOT's default-OFF whole-look scry experiment is in that combined private tree.
+Independent review b079682cc found owner-scope and omitted second-payoff fallback
+issues. Repairs73eda9a58/60ebe8c55 address both; scoped followup59eae6498 found no
+new defect statically. No runtime PASS or adoption is claimed. The experimental
+scry rule still excludes optional surplus mana; disclose and measure it. It does
+not relax the three-mana floor or resolve the pending USER lethal exception.
+Full private proposal/review are copied into PRIMARY docs for continuity.
+
+Corrected build wrapper141475/session1968 began14:49UTC; observer589 and separate
+recurring2h590 (next16:49UTC) verified. Source2a006367dbccf774989f446e46f6a41efa801c7f,
+test35e2664ce27f2e489ce1a84c24a44c232b2cde25 FROZEN. Exact command from private cwd:
+`bash scripts/box_lane.sh --slots 2 --cap-gb 3 -- env MTG_BUILD_JOBS=2 ./build.sh release -- --target mtg mtg-analyze mtg-cantrips-test mtg-regression-test`.
+Logs/PID/rc under OUTC/convergence-scry/build-v2.* (OUTC below). Initial OWN
+quick development build137885 was stopped after5.5min for the reviewed repair;
+its143/negative stop receipt is preserved and is not a compile result.
+Next: verify normal0, pin binaries, execute new5scry cases,3repairs, full flagsOFF,
+DEFAULT expected Ring-only4failure, CSV, human/unpruned, Triad4, ManaOracle72,
+and real CLI8groups. Then fresh three-arm single-seed development census before
+full PGO/quality evidence. Source/test changes require a fresh build first.
+
+Long jobs remain RUNNING and must not be cancelled:
+- Frozen no-trade42337/wrapper42334/session51421:18941/18944 outcomes, last3
+  Hinata HG seed96810005 gi4 are CPU-active. Observer146 and recurring2h432
+  next15:28:53. On completion run STRICT report from original handoff before
+  ANY PRIMARY runtime change; do not substitute interim report.
+- Pre-prune fixed1000 Cantrips card scores88332/wrapper88329/session80180:
+  32workers active, progress beyond gi523 at14:58. Observer352; two-hour353
+  completed, replacement recurring2h599 verified (next~17:00UTC). Preserve profile
+  and exact JSON/rc; this is only analyzer stage, cost/discard/verification remain.
+
+ROOT owns all Windows waiters:51071600725(session4723,456/457),
+51073806952(session81725,495/488),51083033934(session66865,562/563),
+51086039325(session10865,584/585). Their durable PID/log/rc paths are below.
+51080626799 was superseded while queued (cancelled, not compile failure);
+540 settled and541 retired. Older frozen pre-prune51055834110 SUCCESS.
+No new reviewer is active; ROOT backup stays available. Bounded agents over
+250K must hand off; completed agents are not resumed for unrelated work.
 
 ## Material update14:29UTC — validation delivered; independent menu diagnosis
 
