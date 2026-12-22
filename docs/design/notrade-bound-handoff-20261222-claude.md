@@ -20,7 +20,7 @@ session on 2026-12-22. The Donate K17 mulligan generation is paused, and its wor
 ## What the lever does
 
 Code: `src/ai/ManaOracle.cpp`, `RefinePaymentImpl` (the comment block above `t_ntb_eligible`, and the
-`s_ntb` / `s_ntb_diag` block after `suffix_max` is built). It was added in 1dfd2bbd4, DEFAULT OFF.
+`s_ntb` / `s_ntb_diag` block after `suffix_max` is built). It was added in a1f9b720e on the shared branch (1dfd2bbd4 before rebasing), DEFAULT OFF.
 
 - **The refine.** After the engine pays a cost, the refine looks for a different subset of the engine's own
   tapped sources that pays the same bill and leaves better sources untapped.
