@@ -597,6 +597,24 @@ TEST_CASE("Duel Midrange Burn: off-turn Searing Blaze uses live landfall and res
     CHECK(missing_walker.players[0].life == 20);
     REQUIRE(Find(missing_walker, 1) >= 0);
     CHECK(missing_walker.battlefield[static_cast<std::size_t>(Find(missing_walker, 1))].damage == 1);
+
+    GameState inc_own = Fresh(), inc_X = Fresh();
+    Ours(inc_own, inc_X, "Mountain", 20);
+    Ours(inc_own, inc_X, "Mountain", 21);
+    Ours(inc_own, inc_X, "Chandra's Incinerator", 25);
+    inc_own.players[0].hand.push_back(Real("Searing Blaze", 30));
+    Theirs(inc_X, "Bear", 1, 2, 2);
+    Theirs(inc_X, "Other", 2, 3, 3);
+    inc_X.deck_tracks_noncombat_damage = true;
+    inc_X.players[1].land_entered_this_turn = true;
+    const std::vector<Option> inc_menu = MenuAt(inc_X, inc_own, Window::EndStep);
+    const Option* inc_blaze = Labelled(inc_menu, "Searing Blaze -> face + Bear");
+    INFO(Labels(inc_menu));
+    REQUIRE(inc_blaze != nullptr);
+    Take(*inc_blaze, inc_X, inc_own);
+    CHECK(inc_X.players[0].life == 17);
+    CHECK(Find(inc_X, 1) < 0);   // Blaze's creature hit resolves first
+    CHECK(Find(inc_X, 2) < 0);   // then Incinerator's player-damage trigger can hit the other creature
 }
 
 TEST_CASE("Duel Midrange Burn: responder prowess triggers on the active projection when an instant is countered")
