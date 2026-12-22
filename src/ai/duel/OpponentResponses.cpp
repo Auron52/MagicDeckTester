@@ -95,18 +95,30 @@ bool PutUnsupported(const CardDefinition& d)
 
 // These printed shapes have a faithful two-state Image put. The two template exceptions need a separate option axis
 // or active-state resolution; the named five-deck faces below have no opposing enter effect, and Silvergill's own
-// draw runs in the owner state. All other copy faces remain explicitly unoffered pending their enter-effect audit.
+// draw runs in the owner state. The three Cyclone legends have cast triggers, which a Vial put does not fire.
+// Other copy faces remain explicitly unoffered pending their enter-effect audit.
 bool VialImageFaceSupported(const CardDefinition& d)
 {
-    // PutResolve projects additions and stat changes, but not the old object's removal when a copy of our own
-    // legendary source wins a legend-rule choice. Keep that separate until the removal is represented too.
-    if (d.card.HasSupertype(Supertype::Legendary)) { return false; }
+    const std::string& n = d.card.m_name.str();
+    if (d.card.HasSupertype(Supertype::Legendary))
+    {
+        return n == "Emrakul, the Aeons Torn" || n == "Ulamog, the Ceaseless Hunger"
+            || n == "Ulamog, the Infinite Gyre";
+    }
     if (d.card.m_name == "Corsair Captain" || d.card.m_name == "Undercellar Myconid") { return false; }
     if (d.tmpl == CardTemplate::LordEffect || d.tmpl == CardTemplate::ManaDork) { return true; }
-    const std::string& n = d.card.m_name.str();
     return n == "Cosi's Trickster" || n == "Kumena's Speaker" || n == "Silvergill Adept"
         || n == "Tide Shaper" || n == "Curator of Mysteries" || n == "Street Wraith"
         || n == "Grim Lavamancer" || n == "Monastery Swiftspear";
+}
+
+// PutResolve projects additions and stat changes, but not the old object's removal when an Image copy of our own
+// legend wins a legend-rule choice. Opposing legends are safe to copy unless we already control one of that name.
+bool OwnLegendConflict(const GameState& X, const CardDefinition& face)
+{
+    if (!face.card.HasSupertype(Supertype::Legendary)) { return false; }
+    return std::any_of(X.battlefield.begin(), X.battlefield.end(), [&](const Permanent& p)
+    { return p.controller_index == 1 && p.card.m_name == face.card.m_name; });
 }
 
 // Does this creature pump another creature of ours (a lord)? Then a put after blockers can change the combat.
@@ -498,8 +510,9 @@ void PutOptions(const duelresp::MenuCtx& c, const std::vector<int>& unusable, st
                         if (live < 0 || X.battlefield[static_cast<std::size_t>(live)].controller_index != 1)
                         { continue; }  // the owner snapshot may still hold a creature X removed this turn
                         const CardDefinition* face_def = Def(src.card);
-                        if (face_def == nullptr || (!VialImageFaceSupported(*face_def)
-                            && !face_def->params.etb_fight_up_to_one_opp_creature)) { continue; }
+                        if (face_def == nullptr || OwnLegendConflict(X, *face_def)
+                            || (!VialImageFaceSupported(*face_def)
+                                && !face_def->params.etb_fight_up_to_one_opp_creature)) { continue; }
                         faces.emplace_back(src.card, "copy " + src.card.m_name.str() + " #"
                                                   + std::to_string(src.card.m_number) + " ours");
                     }
@@ -510,8 +523,9 @@ void PutOptions(const duelresp::MenuCtx& c, const std::vector<int>& unusable, st
                         const int number = src.card.m_number - kProjBase;
                         if (BfIndex(own, number) >= 0) { continue; }
                         const CardDefinition* face_def = Def(src.card);
-                        if (face_def == nullptr || (!VialImageFaceSupported(*face_def)
-                            && !face_def->params.etb_fight_up_to_one_opp_creature)) { continue; }
+                        if (face_def == nullptr || OwnLegendConflict(X, *face_def)
+                            || (!VialImageFaceSupported(*face_def)
+                                && !face_def->params.etb_fight_up_to_one_opp_creature)) { continue; }
                         // A prior response this turn may have put this creature in X already, while its owner
                         // operation is deferred. Its public projection is the only live copy source at this window.
                         faces.emplace_back(src.card, "copy " + src.card.m_name.str() + " #"
@@ -521,8 +535,9 @@ void PutOptions(const duelresp::MenuCtx& c, const std::vector<int>& unusable, st
                     {
                         if (src.controller_index != 0 || !src.card.IsCreature()) { continue; }
                         const CardDefinition* face_def = Def(src.card);
-                        if (face_def == nullptr || (!VialImageFaceSupported(*face_def)
-                            && !face_def->params.etb_fight_up_to_one_opp_creature)) { continue; }
+                        if (face_def == nullptr || OwnLegendConflict(X, *face_def)
+                            || (!VialImageFaceSupported(*face_def)
+                                && !face_def->params.etb_fight_up_to_one_opp_creature)) { continue; }
                         faces.emplace_back(src.card, "copy " + src.card.m_name.str() + " #"
                                                   + std::to_string(src.card.m_number) + " opponent");
                     }

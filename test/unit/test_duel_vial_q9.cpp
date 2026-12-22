@@ -538,6 +538,33 @@ TEST_CASE("Duel Q9: Image can copy a creature put by an earlier response this tu
     CHECK(FindQ9(after, kProjBase + 12) >= 0);
 }
 
+TEST_CASE("Duel Q9: Vialed Image may copy an opposing legend without its cast trigger")
+{
+    LoadQ9();
+    GameState own = FreshQ9(), X = FreshQ9();
+    OursQ9(own, X, "Aether Vial", 20, false, /*charge=*/2);
+    MineQ9(X, "Emrakul, the Aeons Torn", 40);
+    own.players[0].hand.push_back(RealQ9("Phantasmal Image", 12));
+    const std::vector<Option> menu = MenuQ9(X, own, Window::EndStep);
+    const Option* copy = LabelledQ9(menu, "Aether Vial -> Phantasmal Image (copy Emrakul, the Aeons Torn #40 opponent)");
+    REQUIRE(copy != nullptr);
+    GameState owner_after = own, active_after = X;
+    copy->pay(owner_after);
+    copy->pay_active(active_after);
+    copy->resolve(active_after);
+    const int oi = FindQ9(owner_after, 12), xi = FindQ9(active_after, kProjBase + 12);
+    REQUIRE(oi >= 0);
+    REQUIRE(xi >= 0);
+    CHECK(owner_after.battlefield[static_cast<std::size_t>(oi)].card.m_name.str() == "Emrakul, the Aeons Torn");
+    CHECK(active_after.battlefield[static_cast<std::size_t>(xi)].copy_printed_name.str() == "Phantasmal Image");
+
+    // Copying a legend we already control is legal, but the current projection does not carry the
+    // old object's legend-rule removal. That choice stays outside this menu until it does.
+    OursQ9(own, X, "Emrakul, the Aeons Torn", 41);
+    const std::vector<Option> conflict = MenuQ9(X, own, Window::EndStep);
+    CHECK(LabelledQ9(conflict, "Aether Vial -> Phantasmal Image (copy Emrakul") == nullptr);
+}
+
 TEST_CASE("Duel Q9: off-turn Vialed Image copies a lord after blockers")
 {
     LoadQ9();
