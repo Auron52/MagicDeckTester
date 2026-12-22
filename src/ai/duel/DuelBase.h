@@ -263,7 +263,10 @@ public:
     std::size_t EtbDestroyMenuLimit() const override
     {
         static const bool s_prune = EnvOn("MTG_DUEL_TERA_PRUNE", true);
-        return s_prune ? 8 : 0;   // USER 2026-12-22: small, state-dependent menu; tune this ceiling
+        // Numeric A/B lever for the USER's width trial; the state-dependent
+        // useful-width rule in TurnSolver can return far fewer than this ceiling.
+        static const int s_ceiling = std::clamp(EnvInt("MTG_DUEL_TERA_MENU_CAP", 8), 1, 16);
+        return s_prune ? static_cast<std::size_t>(s_ceiling) : 0;
     }
     // Oblivion Ring's unpinned pick defaults to EtbDestroyTargetPick; it is Enchanted Evening's (WP14's) to change, so it
     // keeps exactly the deck's goldfish ladder here (the qualified call skips the override above). With the E1 lever on
