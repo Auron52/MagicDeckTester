@@ -59193,7 +59193,8 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                     const GameState& ab = after_board();
                     const int hypo = static_cast<int>(ab.battlefield.size()) - 1;
                     std::vector<std::vector<int>> all_a
-                        = DestroyUpToArtEnchOptions(ab, me, pp.destroy_up_to_artifacts_enchantments);
+                        = DestroyUpToArtEnchOptions(ab, me, pp.destroy_up_to_artifacts_enchantments,
+                                                    actions[i].def->card.m_color_mask);
                     all_a.erase(std::remove_if(all_a.begin(), all_a.end(), [&](const std::vector<int>& o)
                                 { return std::find(o.begin(), o.end(), hypo) != o.end(); }),
                                 all_a.end());
