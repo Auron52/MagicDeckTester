@@ -192,6 +192,71 @@ void ObserveOptions(const postapply::PayRec& first_payment, int site, int seen_b
     std::fflush(Output());
 }
 
+void ObserveA0Bill(const postapply::PayRec& payment, int site, int seen_before,
+                   const char* source, const char* job, int game_index)
+{
+    const auto start = std::chrono::steady_clock::now();
+    const char* verdict = "exception";
+    int entries = -1, replayed = 0, native_raw = 0;
+    std::string taps = "-";
+    try
+    {
+        LineQuery q;
+        q.board = &payment.pre;
+        q.controller = payment.pre.active_player_index;
+        q.phase = payment.pre.phase;
+        q.pre_combat = q.phase == Phase::PreCombatMain;
+        q.order = OrderPolicy::Fixed;
+        q.site = "l2-a0-bill";
+        SearchBudget budget(100000);
+        q.budget = &budget;
+        Step step;
+        step.kind = StepKind::Cast;
+        step.action.kind = Action::Kind::CastFromHand;
+        step.action.is_noncreature = !payment.for_creature;
+        step.pins.cost = payment.cost;
+        q.steps.push_back(std::move(step));
+        auto solver = MakeResourceSolver();
+        const Verdict v = SolveChecked(*solver, q);
+        verdict = KindName(v.kind);
+        if (v.kind == Verdict::Payable)
+        {
+            const auto script = v.cert.script.empty() ? ScriptFromSteps(q, v.cert) : v.cert.script;
+            entries = static_cast<int>(script.size());
+            if (script.size() == 1 && !script[0].engine && !script[0].fail)
+            {
+                GameState copy = payment.pre;
+                replayed = manaoracle::ReplayPaymentOption(copy, script[0], payment.cost,
+                                                             payment.for_creature);
+                if (replayed)
+                {
+                    native_raw = copy == payment.post;
+                    taps.clear();
+                    for (const TurnSolver::PreTap& tap : script[0].taps)
+                    {
+                        if (!taps.empty()) { taps += ','; }
+                        taps += tap.name + '#' + std::to_string(tap.num);
+                    }
+                    if (taps.empty()) { taps = "-"; }
+                    for (char& c : taps) { if (c == ' ' || c == '\t') { c = '_'; } }
+                }
+            }
+        }
+    }
+    catch (...) { verdict = "exception"; }
+    const auto micros = std::chrono::duration_cast<std::chrono::microseconds>(
+        std::chrono::steady_clock::now() - start).count();
+    std::lock_guard<std::mutex> lock(g_output_mutex);
+    std::fprintf(Output(),
+        "[l2-a0-bill] job=%s gi=%d seed=%llu turn=%d src=%s site=%d seen=%d bill=%s verdict=%s entries=%d replay=%d native_raw=%d taps=%s us=%lld\n",
+        job != nullptr ? job : "-", game_index,
+        static_cast<unsigned long long>(payment.pre.game_seed), payment.pre.turn_number,
+        source != nullptr ? source : "-", site, seen_before,
+        payment.cost.ToString().c_str(), verdict, entries, replayed, native_raw,
+        taps.c_str(), static_cast<long long>(micros));
+    std::fflush(Output());
+}
+
 void ObservePrefixReplay(const GameState& entry, int real_events, int copied_events,
                          int shape_match, int exact_match, bool replay_ok, bool end_equal, long long micros,
                          const char* source, const char* job, int game_index)

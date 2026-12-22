@@ -18,6 +18,10 @@ void ObserveOptions(const postapply::PayRec& first_payment, int site, int seen_b
                     int distinct_results, int replayed, int native_match, int orchard_lag_match,
                     bool unmodeled, const char* source,
                     const char* job, int game_index);
+// A0 control: one exact recorded bill, without future-flexibility pricing.
+// The independent engine replay checks any model certificate on a copy.
+void ObserveA0Bill(const postapply::PayRec& payment, int site, int seen_before,
+                   const char* source, const char* job, int game_index);
 void ObservePrefixReplay(const GameState& entry, int real_events, int copied_events,
                          int shape_match, int exact_match, bool replay_ok, bool end_equal, long long micros,
                          const char* source, const char* job, int game_index);

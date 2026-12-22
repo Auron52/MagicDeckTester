@@ -5637,6 +5637,8 @@ try
                 {
                     const postapply::PayRec& r = payer_study_recs[event.payment];
                     postapply::PayCtxScope ctx(r);
+                    manasolve::study::ObserveA0Bill(r, event.site, event.seen,
+                        src, escstats::t_job, escstats::t_gi);
                     std::vector<std::string> unmodeled;
                     int distinct = 0;
                     int replayed = 0;
