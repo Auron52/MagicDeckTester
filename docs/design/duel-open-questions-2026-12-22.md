@@ -228,6 +228,24 @@ until the USER answers; nothing waits on these. Data sources are named per item.
   engine casts too early: count the decisions where the premise kept an early timing and the engine took it, and
   check a sample by DPE for whether the later timing was in fact as good. Both counts and the A/B come back to the
   USER with numbers.
+  Second follow-up, USER 2026-12-22, verbatim: *"But essentially this does make sense because it fits with how a human
+  plays. A human typically makes a plan from what the cards they have in hand and then plays out the spells as late as
+  they can without suffering any drawback. This means a lot of things get cast main 2. Sometimes you need to cast
+  something earlier because of mana being lost across phases. The human usually plays cantrip draw effects before any
+  of the other spells (even if they are instant) to solidify the plan. Note that in counterspell decks draw is handled
+  differently, you instead hold the draw until you see whether you need to counter something and draw at their end of
+  turn if not. That can even make sense if you have no counterspell in hand because the opponent usually doesn't know
+  whether you do or not."* -> additions to the premise list and the prune: (i) **mana lost across phases** is an
+  early-timing reason (mana that empties from the pool at the end of a step or phase, e.g. a ritual's or a land's
+  mana that only exists now); (ii) **cantrips go FIRST** (draw effects, instants included, before the turn's other
+  spells, to firm up the plan): for a cantrip, drawing early IS the benefit, so the prune never pushes a cantrip later
+  than the turn's other spells; (iii) **counterspell decks are the exception to (ii)**: a deck that holds up counter
+  mana keeps its INSTANT draw effects until it sees whether it must counter, and draws at the opponent's end step if
+  not, even with no counterspell in hand (the opponent does not know whether it has one). Which decks count as
+  counterspell decks is a per-deck property (in the small set, Unpredictable Cyclone with Remand is the candidate; to be
+  confirmed with the USER when its provider is built). Note: the opponent model does not yet price a bluff (it may see
+  or sample our hand), so the bluff part shows no measurable value today; it is played as a rule, and the gap is
+  recorded rather than used as a reason to drop it.
 
 ## E. Evaluating changes in 1v1 (proposal, answering Q1's concern)
 
