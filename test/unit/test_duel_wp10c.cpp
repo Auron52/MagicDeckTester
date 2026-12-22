@@ -538,7 +538,7 @@ TEST_CASE("Duel Midrange Burn: Price of Progress is an end-step response and dam
     CHECK(Labelled(MenuAt(no_nonbasic, holding, Window::EndStep), "Price of Progress -> each player") == nullptr);
 }
 
-TEST_CASE("Duel Midrange Burn: responder prowess triggers in both states when an instant is countered")
+TEST_CASE("Duel Midrange Burn: responder prowess triggers on the active projection when an instant is countered")
 {
     Load();
     GameState own = Fresh(), X = Fresh();
@@ -560,8 +560,10 @@ TEST_CASE("Duel Midrange Burn: responder prowess triggers in both states when an
     REQUIRE(Find(own2, 5) >= 0);
     CHECK(x2.battlefield[static_cast<std::size_t>(Find(x2, kProjBase + 5))].temp_power_bonus == 1);
     CHECK(x2.battlefield[static_cast<std::size_t>(Find(x2, kProjBase + 5))].temp_tough_bonus == 1);
-    CHECK(own2.battlefield[static_cast<std::size_t>(Find(own2, 5))].temp_power_bonus == 1);
-    CHECK(own2.battlefield[static_cast<std::size_t>(Find(own2, 5))].temp_tough_bonus == 1);
+    // Costs replay in the responder's own state after this turn; this temporary boost must not
+    // persist into its next turn. The active projection above owns the combat-relevant bonus.
+    CHECK(own2.battlefield[static_cast<std::size_t>(Find(own2, 5))].temp_power_bonus == 0);
+    CHECK(own2.battlefield[static_cast<std::size_t>(Find(own2, 5))].temp_tough_bonus == 0);
 }
 
 TEST_CASE("Duel WP10c: a firebreathing blocker pumps just enough to kill the attacker it blocks, after blockers only")

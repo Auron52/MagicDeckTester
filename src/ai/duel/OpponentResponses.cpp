@@ -1788,22 +1788,16 @@ void Menu(const duelresp::MenuCtx& c, std::vector<Option>& out)
     FirebreathOptions(c, unusable, out);
     CounterMenu(c, out);   // WP10d
     OwnActionOptions(c, unusable, Gone(*c.active, *c.owner), out);   // WP-C2
-    // A response spell is cast in TWO states: its controller's own state (player 0, deferred
-    // through owner_ops) and the active player's state (the controller's projected permanents
-    // are player 1). Prowess triggers on cast even when the active side counters the spell.
-    // Wrap only the options this call added; an ability/put has no spell_def and cannot trigger it.
+    // Combat on the active turn reads the responder's projected permanents (player 1 here).
+    // The responder's own state replays costs AFTER that turn, so an until-end-of-turn bonus there
+    // would survive into its next turn. Prowess belongs on the live projection at CAST time, even
+    // when the active side counters the spell. An ability/put has no spell_def and cannot trigger it.
     for (std::size_t i = begin; i < out.size(); ++i)
     {
         Option& o = out[i];
         const CardDefinition* d = o.spell_def;
         if (d == nullptr || d->card.IsCreature()) { continue; }
-        const auto pay = o.pay;
         const auto pay_active = o.pay_active;
-        o.pay = [pay, d](GameState& own)
-        {
-            if (pay) { pay(own); }
-            FireProwessFor(own, 0, *d);
-        };
         o.pay_active = [pay_active, d](GameState& active)
         {
             if (pay_active) { pay_active(active); }
