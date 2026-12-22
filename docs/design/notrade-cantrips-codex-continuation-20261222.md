@@ -1,6 +1,6 @@
 # No-trade handoff and Cantrips continuation
 
-Updated 2026-12-22 06:03 UTC. Active owner: Codex `/root`.
+Updated 2026-12-22 06:22 UTC. Active owner: Codex `/root`.
 Objective: pull; complete `notrade-bound-handoff-20261222-claude.md`; then
 analyze Cantrips through full convergence. The original no-trade measurement is complete; repair assessment and Cantrips
 implementation remain active. Continue the work, not just a summary.
@@ -9,8 +9,8 @@ Concrete root goal: `01a29b50-a2ee-7de3-a124-459cf5650049` (ACTIVE).
 ## Ownership and continuity
 
 - Root owns primary no-trade validation, these task docs, and later Cantrips stages.
-- Root ownership/progress checked at06:03UTC. Verified recurring25-minute UTC
-  status timer exec611, next06:10:52UTC; separate two-hour UTC timer exec610,
+- Root ownership/progress checked at06:11UTC. Verified recurring25-minute UTC
+  status timer exec611, next06:35:52UTC; separate two-hour UTC timer exec610,
   next07:20:21UTC. Both actually fired process checks at05:20UTC. Timer507 missed its05:05 notification and was replaced by565 (timer only). Timers
   use JS Date.now/setTimeout without external clock-tool dependencies; UTC
   verified against shell date. Active-turn only, no host-failure guarantee.
@@ -41,8 +41,21 @@ PID1323280/session55034 before source mutation/rebuild. Root builds remain
 protected/frozen. A nonblocking USER question is pending whether to stop and
 restart PGO after repair; absent explicit cancellation leave it running. The
 full unit build remains active, and will require repaired-source rebuild/rerun.
-Root backup timer18 due06:30 monitors both owners. Study's8decks lack the owned
-stack stamp/new choices; scope must be verified before frozen-engine use.
+Root backup timer18 due06:30 monitors root/perf and new bounded read-only
+Stage5 verifier /root/cantrips_life_audit (fourthslot); it owns only its life-resource
+audit doc. Wall of Blossoms ETB can draw an otherwise inaccessible Probe after
+the painful payment, making life3vs2 a meaningful cast resource, but verdict is
+not executed. Existing default PAINLESS_AURA_PIP already prevents this exact
+painful Brushland+WildGrowth payment in ordinary payer; do not overclaim a normal
+full-game failure. First bill spends life, so one newly tapped source suffices
+PayRefineAfter's caller trigger. Existing deck_life_inert/read_total omit Phyrexian
+life payment and cannot alone certify inertness. Study's8decks have no owned-stack enablers: static StampDeckTraits audit
+of main+sideboard PASS, receipt OUT3/owned-stack-scope.json (cards db SHA
+c69f2336f5b88adfeed63314e6258cd4489331781bfc478258394a5463f80336).
+Names absent from DB are listed as engine-ignored, NOT coverage-certified.
+No candidate rule-enabler can enter from these decks; new choice kinds are not
+reachable there. Thus the independent frozen-engine life study may proceed if
+PGO completes; Cantrips evidence still requires repaired source.
 
 ## Machine and preservation
 
