@@ -1,6 +1,6 @@
 # No-trade handoff and Cantrips continuation
 
-Updated 2026-12-22 10:58 UTC. Active owner: Codex `/root`.
+Updated 2026-12-22 11:22 UTC. Active owner: Codex `/root`.
 Objective: pull; complete `notrade-bound-handoff-20261222-claude.md`; then
 analyze Cantrips through full convergence. The original no-trade measurement is complete; repair assessment and Cantrips
 implementation remain active. Continue the work, not just a summary.
@@ -12,7 +12,7 @@ The container restarted before 10:25 UTC. All previously recorded processes
 1312120/1314765 (old PGO), 1355026 (private full units), 1367518 (viewer audit),
 and 1370112 (settled-source PGO) are absent. Their stages are INTERRUPTED, not
 complete; historical “active” claims below are superseded. Preserve their
-logs and inputs. No build, simulation or test has been restarted. Requested disk cleanup
+logs and inputs. Authorized validation resumed11:10UTC after cleanup. Requested disk cleanup
 completed10:56UTC: C:free14→48GiB, Docker internal net155.918GiB reclaimed;
 34stale source worktrees removed, all source branches/history retained; one
 permission-blocked checkout restored clean and retained. Generation journals,
@@ -39,8 +39,9 @@ Capture actual PID/session/waiter and separate two-hour status timer immediately
 on launch. LAUNCHED11:10UTC: wrapperPID35119/session5507 confirmed live;
 instrumented build reused, now training8jobs/384games with32workers. Immediate
 completion observer98 and separate two-hour status timer99 (~13:11UTC)
-verified live. Retired cleanup-only two-hour timer24;25-minute root67 and
-standby10 remain active. Preserve PRIMARY source and runtime pins through study/report.
+verified live. Training384games completed normally; profile-use build30/31
+at11:22UTC. Retired cleanup-only two-hour timer24; root25-minute timer109
+(next11:46:55UTC) and standby12 (next11:41:46UTC) are verified. Preserve PRIMARY source and runtime pins through study/report.
 Beside it, finish repaired full-unit build in ROOT-owned labels private tree:
 apply the delivered priority source/test patch, verify exact c5ed source and
 7e855 test trees, commit/push, then build all full/focused/regression targets
@@ -60,8 +61,8 @@ Cantrips training is invalid evidence and need not be repeated: for the frozen
 eight-deck no-trade study, train only its eight audited decks (same named list
 as original command excluding Cantrips), full nproc workers, compiler/LTO jobs2,
 heavy.lock, RSS17GiB, fresh distinct log. Partial-training normally optimizes
-unvisited code; never shrink analyzer/admission measurement recipes. No such
-restart has been launched. After PGO succeeds, run prepared three-arm study
+unvisited code; never shrink analyzer/admission measurement recipes. The eight-deck
+restart above is active. After PGO succeeds, run prepared three-arm study
 with existing input pins, report, then integrate source repairs and continue
 full Cantrips workflow. Four ordered
 source/test exports project exactly to final tested source
@@ -75,10 +76,23 @@ verified exact. Receipt OUTC/final-full-unit-source-receipt.json. At11:15UTC
 ROOT launched independent full/focused/regression unit target build through
 two-slot lane (cap4GiB per slot, compilerjobs2), session99898; log/pid
 OUTC/final-full-units-build.{log,pid}, observer104, two-hour timer105 (~13:15UTC)
-verified live. Rebuild must finish normally before running any final-source
-binary. Full-unit execution and explicit human-flag focused test remain owed. Existing focused
+verified live. Build reached normal done marker11:22UTC; original session no longer
+addressable after context transition. Fresh no-op confirmation session40988
+is capturing normal status before testing. Full-unit execution and explicit human-flag focused test remain owed. Existing focused
 evidence is 40 cases / 94,892 assertions plus human case 80 assertions, and
 all five protocol groups. The interrupted 40-game viewer audit is NOT a pass.
+
+11:23UTC next-stage update: fresh no-op rebuild confirmation session40988
+returned0. Final focused default40cases/94,892assertions PASS and explicit
+MTG_HUMAN_PLAY=1 priority case1/80 PASS (fresh runs, both rc0), sourcec5ed/test7e855.
+Full default suite wrapperPID39219/session22242 active via one-slot3GiB lane;
+log/pid OUTC/final-full-units-default.{log,pid}. Fresh fixed-CLI40game viewer
+audit wrapperPID39050/session75941 active through one-slot3GiB lane; output
+OUTC/viewer-priority-after-cleanup.{log,pid}, seeds96930001/count40/maxT12.
+Combined immediate completion observer116 and separate two-hour status117
+(next13:23:16UTC) verified. Retire obsolete unit-build timer105 after execution.
+After default suite, global-bound ON full suite remains owed. Viewer completion
+must be inspected for every hard miss/state gate, not assumed clean from exit0.
 
 One untested follow-up idea for the no-trade ceiling: a life-gaining mana tap
 could raise Accomplished Alchemist's yield during replay, invalidating a sum

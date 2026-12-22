@@ -2,7 +2,7 @@
 
 Owner: ROOT Codex. User requested cleanup before more Cantrips work because C:
 was nearly full. Original no-trade/Cantrips goal remains ACTIVE:
-`01a29b50-a2ee-7de3-a124-459cf5650049`. No builds/simulations were restarted.
+`01a29b50-a2ee-7de3-a124-459cf5650049`. Cleanup is complete; authorized validation resumed11:10UTC.
 
 ## Completed cleanup
 
@@ -96,15 +96,19 @@ runtime inputs are protected. Resume from
 `notrade-cantrips-codex-continuation-20261222.md` after cleanup verification;
 inspect partial builds and source/input pins before selecting restart commands.
 
-ROOT ownership/root goal/actual wrapper checked10:50:59UTC after timer4 fired.
-Replacement25-minute timer67 verified, next~11:16UTC. Same-type standby
-`/root/cleanup_continuity_backup` acknowledged access and read-only ownership;
-its replacement timer10 is verified, next11:16:27UTC. Separate two-hour timer24
-is active, due~12:32UTC. Neither timers nor backup have a closed-turn/host-failure
-survival guarantee. Do not promise autonomous continuation after Docker shutdown.
+ROOT ownership, active goal and both source workloads checked11:22UTC. Root
+replacement25-minute timer109 is verified, next11:46:55UTC. Same-type standby
+`/root/cleanup_continuity_backup` acknowledged the full continuation and remains
+read-only; its timer12 is verified, next11:41:46UTC. Cleanup-only two-hour timer24
+retired. Primary PGO has its own completion observer98/two-hour timer99; repaired
+unit build had observer104/two-hour timer105. Neither timers nor standby have a
+closed-turn/host-failure survival guarantee. Keep the owner turn active.
 
-Cleanup is complete and verified. Optional user timing preference is pending:
-resume validation (recommended with48GiB host headroom), or keep new runs
-stopped while the user quits/compacts Docker on Windows. No new source workload
-has started. Original goal remains active; do not imply cleanup completes the
-no-trade/Cantrips objective.
+The optional timing question received no reply after a reasonable window. ROOT
+stated the default and resumed already-authorized validation with48GiB host
+headroom: primary eight-deck PGO wrapper35119/session5507 started11:10UTC,
+training384games completed normally, profile-use build progressing30/31 at11:22.
+Private final-source full/focused/regression unit target build reached its normal
+done marker; session handle unavailable after context transition, so a no-op
+build confirmation is running with fresh capture session40988. No host shutdown
+is authorized or attempted. Original no-trade/Cantrips goal remains active.
