@@ -89,6 +89,8 @@ function testPure() {
       'an explicit opp seed (0 included) is kept');
   chk(duel.GAUNTLET.length === 15 && !duel.GAUNTLET.includes('Breaching Dragonstorm'),
       'gauntlet: 15 opponents, Breaching Dragonstorm excluded');
+  chk(duel.SMALL_SET.length === 5 && duel.SMALL_SET.every(h => duel.opponentsFor(h).length >= 4),
+      'each small-set human deck has four small-set opponents');
   // seed_seen_before
   const names = ['duel_s5-6_gi4.json', 'duel_s5-60_gi4.json', 'claude_s5_gi4.json'];
   chk(duel.seedSeenBefore(names, 5, 6) === true, 'seed_seen_before: same pair, same gi');
@@ -154,7 +156,24 @@ function testServerPure() {
   chk(server.buildArgs(duelP({ oppSeed: 77 }), null, null, false).join(' ').includes('--duel-opp-seed 77'), 'duel argv: a picked opp seed');
   let threw = null;
   try { server.buildArgs(duelP({ deck: 'Burn.txt' }), null, null, false); } catch (e) { threw = e.message; }
-  chk(threw && /must be Enchanted Evening/.test(threw), 'a duel refuses any human side but EE');
+  chk(threw && /not a small-set human duel deck/.test(threw), 'a duel refuses a human deck outside the small set');
+  for (const human of duel.SMALL_SET) {
+    for (const opponent of duel.SMALL_SET.filter(n => n !== human)) {
+      const args = server.buildArgs(duelP({ deck: human + '.cod', opponent }), null, null, false);
+      const oppPath = args[args.indexOf('--duel-opponent') + 1];
+      chk(path.basename(args[0]) === human + '.cod' && path.basename(path.dirname(args[0])) === human
+          && path.basename(oppPath) === opponent + '.cod' && path.basename(path.dirname(oppPath)) === opponent,
+          `viewer argv: ${human} vs ${opponent}`);
+    }
+  }
+  threw = null;
+  try { server.buildArgs(duelP({ deck: 'Merfolk.cod', opponent: 'Merfolk' }), null, null, false); }
+  catch (e) { threw = e.message; }
+  chk(threw && /cannot play Merfolk/.test(threw), 'a small-set deck cannot face itself');
+  threw = null;
+  try { server.buildArgs(duelP({ deck: 'Merfolk.cod', opponent: 'Giants' }), null, null, false); }
+  catch (e) { threw = e.message; }
+  chk(threw && /cannot play Giants/.test(threw), 'a non-EE human deck cannot select the legacy gauntlet');
   for (const bad of ['Breaching Dragonstorm', '../Giants', 'Giants/../Burn', 'Nope']) {
     let t = false; try { server.resolveDuelOpponent(bad); } catch (e) { t = true; }
     chk(t, `opponent "${bad}" is refused`);
@@ -162,7 +181,8 @@ function testServerPure() {
   const missing = duel.GAUNTLET.filter(n => { try { server.resolveDuelOpponent(n); return false; } catch (e) { return true; } });
   chk(missing.length === 0, `every gauntlet opponent resolves to its decklist${missing.length ? ' (missing: ' + missing.join(', ') + ')' : ''}`);
   const ch = server.duelChoices();
-  chk(ch && ch.opponents.length === 15 && ch.ee.deck === 'Enchanted Evening.cod', '/api/decks duel block: EE + 15 opponents');
+  chk(ch && ch.humans.length === 5 && ch.opponents.length === 17 && ch.ee.deck === 'Enchanted Evening.cod',
+      '/api/decks duel block: five human decks and the EE gauntlet');
   // the goldfish deck list still hides EE (goldfish-disabled)
   chk(!server.listDecks().some(d => d.name === 'Enchanted Evening'), 'goldfish deck list still hides Enchanted Evening');
 
@@ -212,6 +232,9 @@ function testServerPure() {
       && typeof prov.engine.src_dirty === 'boolean' && /^[0-9a-f]{64}$/.test(prov.engine.cards_json_sha256 || ''),
       'provenance: engine commit/src_tree/src_dirty/cards_json');
   chk(prov.session.seed_seen_before === true && prov.session.undo_events.length === 3, 'provenance: session block');
+  const merfolkProv = server.duelProvenance(duelP({ deck: 'Merfolk.cod', opponent: 'Midrange Burn' }), false);
+  chk(merfolkProv.format_version === 2 && merfolkProv.human.deck === 'Merfolk' && !merfolkProv.ee
+      && merfolkProv.opponent.deck === 'Midrange Burn', 'provenance: non-EE human deck has its own versioned block');
 }
 
 // ---------------------------------------------------------------------------------------------------------
@@ -230,7 +253,8 @@ const get = async (port, route) => JSON.parse((await req(port, 'GET', route)).bo
 async function testRoutes(port, repo) {
   console.log('--- C. the real routes (scratch references repo) ---');
   const decks = await get(port, '/api/decks');
-  chk(decks.serverApi === 6 && decks.duel && decks.duel.opponents.length === 15, '/api/decks offers the duel gauntlet');
+  chk(decks.serverApi === 7 && decks.duel && decks.duel.humans.length === 5 && decks.duel.opponents.length === 17,
+      '/api/decks offers all five human decks and the duel gauntlet');
   const js = await req(port, 'GET', '/duel.js');
   chk(js.status === 200 && /DuelMode/.test(js.body), '/duel.js is served');
   const relDir = path.join(repo, 'references', 'duel', 'Enchanted_Evening', 'vs-Giants');
@@ -245,6 +269,12 @@ async function testRoutes(port, repo) {
   chk(e3.exists === false && e3.seen === false, 'duel-reference-exists: another opp seed = not seen');
   const e4 = await get(port, '/api/duel-reference-exists?opponent=..%2Fx&seed=5&gi=4');
   chk(e4.exists === false && e4.error, 'duel-reference-exists: a non-gauntlet name is refused');
+  const mdir = path.join(repo, 'references', 'duel', 'Merfolk', 'vs-Midrange_Burn');
+  fs.mkdirSync(mdir, { recursive: true });
+  fs.writeFileSync(path.join(mdir, 'duel_s5-6_gi4.json'), '{"user":"merfolk game"}\n');
+  const em = await get(port, '/api/duel-reference-exists?deck=Merfolk.cod&opponent=Midrange%20Burn&seed=5&gi=4');
+  chk(em.exists === true && em.path.includes('duel/Merfolk/vs-Midrange_Burn/'),
+      'duel-reference-exists: selects the human deck reference directory');
   const s1 = await post(port, '/api/save-reference', duelP({ choices: [1, 0] }));
   chk(s1.kind === 'error' && s1.exists && !s1.savedAs && /never overwritten/.test(s1.error),
       'save onto an existing duel reference is REFUSED');
@@ -258,7 +288,8 @@ async function testRoutes(port, repo) {
   const r = await post(port, '/api/step', Object.assign({}, sp, { choices: [1] }));
   chk(r.kind === 'error' && r.undoRefused === true, '/api/step: a rewind past the opponent\'s turn is refused');
   const bogus = await post(port, '/api/step', duelP({ opponent: 'Breaching Dragonstorm', seed: 42 }));
-  chk(bogus.kind === 'error' && /not a duel opponent/.test(bogus.error || ''), '/api/step: a non-gauntlet opponent is refused');
+  chk(bogus.kind === 'error' && /cannot play|not a duel opponent/.test(bogus.error || ''),
+      '/api/step: an unsupported pairing is refused');
 }
 
 // ---------------------------------------------------------------------------------------------------------
