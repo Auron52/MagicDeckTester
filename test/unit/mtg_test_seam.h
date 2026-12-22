@@ -171,6 +171,12 @@ struct MtgTestSeam
     static void GeUpkeepStep(GameEngine& g, GameState& s) { g.UpkeepStep(s); }
     // EE lock step 4: our end step, cleanup and the opponent's turn (its end-step window), stopping before our untap.
     static void GeRunTurnFromEnd(GameEngine& g, GameState& s) { g.RunTurnFrom(s, GameEngine::ResumeAt::End); }
+    static void GeUpkeepStepInTrial(GameEngine& game, AIEngine& ai, GameState& state)
+    {
+        struct Restore { bool& flag; bool old; ~Restore() { flag = old; } } restore{ai.m_in_rollout,ai.m_in_rollout};
+        ai.m_in_rollout = true;
+        game.UpkeepStep(state);
+    }
     static bool AiDecideUpkeepInTrial(AIEngine& ai, GameState& state)
     {
         struct Restore { bool& flag; bool old; ~Restore() { flag = old; } } restore{ai.m_in_rollout,ai.m_in_rollout};

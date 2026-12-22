@@ -17,6 +17,14 @@
 #include <iostream>   // MTG_FB_TRACE diagnostic
 #include <optional>
 
+// Native lookahead trials retain their configured depth. The ordinary census
+// predicate deliberately excludes those trials and cannot decide owned defaults.
+static bool CanDefaultUpkeepResponse(const GameState& state, const AIEngine& ai)
+{
+    return state.HasOwnedStackRules()
+        ? !ai.SearchDepthActive() && !HumanPlayActive() : !ai.SearchesTurnsForCensus();
+}
+
 GameEngine::GameEngine(AIEngine& ai) : m_ai(ai) {}
 
 void GameEngine::SetLogger(GameLogger* logger)
@@ -376,7 +384,7 @@ void GameEngine::RunTurnFrom(GameState& state, ResumeAt from)
         if (QueueNextTurnUpkeepDraws(state))
         {
             state.phase = Phase::Beginning; state.step = Step::Upkeep;
-            while (!RunUpkeepResponses(state, *this, !m_ai.SearchesTurnsForCensus(), true))
+            while (!RunUpkeepResponses(state, *this, CanDefaultUpkeepResponse(state,m_ai), true))
             { if (!m_ai.DecideUpkeepResponses(state)) { throw std::logic_error("uncovered delayed-draw response"); } }
         }
         if (SelfHasLost(state) || OpponentHasLost(state)) { state.compressed_opponent_upkeep = false; return; }
@@ -665,7 +673,7 @@ void GameEngine::UpkeepStep(GameState& state)
     state.step = Step::Upkeep;
     if (QueueNextTurnUpkeepDraws(state))
     {
-        while (!RunUpkeepResponses(state, *this, !m_ai.SearchesTurnsForCensus(), true))
+        while (!RunUpkeepResponses(state, *this, CanDefaultUpkeepResponse(state,m_ai), true))
         { if (!m_ai.DecideUpkeepResponses(state)) { throw std::logic_error("uncovered delayed-draw response"); } }
     }
     if (SelfHasLost(state) || OpponentHasLost(state)) { return; }
@@ -1305,8 +1313,7 @@ void GameEngine::UpkeepTail(GameState& state)
     const bool triad_priority = HasTriadPriorityWindow(state);
     if (triad_priority)
     {
-        const bool default_response = state.triad_rules_observable
-            ? !m_ai.SearchDepthActive() && !HumanPlayActive() : !m_ai.SearchesTurnsForCensus();
+        const bool default_response = CanDefaultUpkeepResponse(state,m_ai);
         while (!RunUpkeepResponses(state, *this, default_response))
         {
             if (!m_ai.DecideUpkeepResponses(state))

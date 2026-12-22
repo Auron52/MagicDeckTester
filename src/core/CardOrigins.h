@@ -59,12 +59,10 @@ inline void FoldOwnedStackEntry(const StackEntry& entry, Emit emit)
     emit(cost.snow_pips);
     };
     mana_cost(card.m_mana_cost);
-    emit(entry.ritual_line_rest.has_value());
-    if (entry.ritual_line_rest) { mana_cost(*entry.ritual_line_rest); }
     emit(card.m_subtypes.size()); for (const auto& subtype : card.m_subtypes) { text(subtype); }
     emit(card.m_is_staged); emit(card.m_impulse_no_land); emit(card.m_staged_expiry);
     emit(card.m_ts_mask); emit(card.m_ts_saved_power); emit(card.m_ts_saved_tough);
-    emit(entry.casting_announcement); emit(entry.player_target_announced);
+    emit(entry.casting_announcement);
     emit(static_cast<std::uint64_t>(entry.activation_kind));
     emit(entry.activation_target_number); emit(entry.activation_search_pin);
     emit(entry.activation_entry_pin); emit(entry.activation_shock_choice);
@@ -88,6 +86,10 @@ inline void FoldOwnedStackEntry(const StackEntry& entry, Emit emit)
     emit(entry.dies_tuck); emit(entry.legend_keep); emit(entry.scry_pin); emit(entry.browbeat_flip);
     emit(entry.modal_opp_draw_picks); emit(entry.player_target); emit(entry.haste_from_mana);
     emit(static_cast<std::uint64_t>(entry.trigger_kind)); emit(entry.is_copy);
+    // Default-empty new transport leaves every legacy stack fold unchanged.
+    if (entry.ritual_line_rest)
+    { emit(0x52495455414C4C55ull); mana_cost(*entry.ritual_line_rest); }
+    if (entry.player_target_announced) { emit(0x504C415954415247ull); }
 }
 
 // Exact additional state shared by dominance, plan/rollout caches and provider
