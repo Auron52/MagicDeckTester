@@ -66,6 +66,31 @@ root can prepare actual small pooled-engine flag/restoration probe with this CLI
 Actual13:44audit: study42337 still3activeCPU finalgames; baseline88332 reached
 200/1000 with32workers. RAM12GiBavailable,swap0,nproc32. No PRIMARY runtime edits.
 
+## Prototype delivery and integration preview13:52UTC
+
+Bounded prototype implementation is pushed at56731d0f3 (source/testd866c51d0),
+source784260/test97f72220e9b8a2d7cb23f67c27a7037da7f8dce6. Final16bucketcases/
+1930assertions PASS; full flags0baseline57/96822 PASS, CSV23 PASS, human/unpruned
+377each PASS. FullDEFAULT still ONLY original Ring4assertfailure; original test
+unchanged. Final receipt explicitly COMPLETE_WITH_ONE_OPEN_QUALITY_REGRESSION.
+Policy export SHA25633b6ecf299e83801858fec08492adaf80b778f1b43f6a585506e3bf31ae846ff,
+mechanical17e9f2 unchanged. Tested export preview exactsource/test bindings TRUE.
+
+Root integration-ten-preview.json verifies all TEN original exports directly apply
+in order to a TEMPORARYindex. Projectedsource0d81fffa1b9f404bb406be3c028d4e5bd23dd718,
+testb53afbaa6b5f59e1bd4e4bbd3fd00edeeb910ce0,58Cantripscases. Both originalOPEN
+Ring test body and firsthumanrepair test body preserved byte-for-byte; fixed live
+opponent fixture preserved. This is a mechanical preview, not an integrated build
+or quality PASS. Validation follow-up still excluded; PRIMARY runtime unchanged.
+
+Paired single-seed prototype preparation census queued at
+build/runs/cantrips-buckets-census-20261222-codex, wrapper119730/session49141,
+immediateobserver476/separate2h477 VERIFIED. Same frozenReleaseCLIfc68/a342cards
+both arms, seed7006/gi5/d5b20/maxT8, flags0baseline versus prototypeON, thread1,
+smalllane1/cap3. STAGED.json pins exact env/data/manifest. Baseline expectedT5/
+319083workunits. Quick development diagnostic only, no full quality/timing claim.
+Next: inspect actualresults/census and retire477 after normal completion.
+
 ## Actual pooled discard flag probe13:47UTC — PASS
 
 Root stage build/runs/cantrips-discard-pool-probe-20261222-codex completed normal0,
