@@ -326,6 +326,61 @@ std::optional<manaoracle::PayOption> ObserveA0Bill(const postapply::PayRec& paym
     return alternative;
 }
 
+// A bounded, read-only measure of same-window coloured mana after one payment.
+// Each coordinate is the largest pure-colour bill A can pay, capped at six; it
+// includes float and legal untapped sources. A question mark means the resource
+// model became unknown before establishing the next unit. This is a diagnostic
+// feature, not a payment objective or a promise about the resolved spell.
+static std::string ResidualColorSpectrum(const GameState& board)
+{
+    static constexpr char letters[] = "WUBRGC";
+    auto solver = MakeResourceSolver();
+    std::string out;
+    for (int color = 0; color < 6; ++color)
+    {
+        int maximum = 0;
+        bool unknown = false;
+        for (int amount = 1; amount <= 6; ++amount)
+        {
+            ManaCost cost;
+            switch (color)
+            {
+                case 0: cost.white = amount; break;
+                case 1: cost.blue = amount; break;
+                case 2: cost.black = amount; break;
+                case 3: cost.red = amount; break;
+                case 4: cost.green = amount; break;
+                default: cost.colorless = amount; break;
+            }
+            LineQuery q;
+            q.board = &board;
+            q.controller = board.active_player_index;
+            q.phase = board.phase;
+            q.pre_combat = q.phase == Phase::PreCombatMain;
+            q.order = OrderPolicy::Fixed;
+            q.site = "l2-residual-spectrum";
+            Step step;
+            step.kind = StepKind::Cast;
+            step.action.kind = Action::Kind::CastFromHand;
+            step.action.is_noncreature = true;
+            step.pins.cost = cost;
+            q.steps.push_back(std::move(step));
+            SearchBudget budget(10000);
+            q.budget = &budget;
+            const Verdict verdict = SolveChecked(*solver, q);
+            if (verdict.kind == Verdict::Payable) { maximum = amount; continue; }
+            if (verdict.kind == Verdict::Unmodeled || verdict.kind == Verdict::Capped)
+            { unknown = true; }
+            break;
+        }
+        if (!out.empty()) { out += ','; }
+        out += letters[color];
+        out += std::to_string(maximum);
+        if (unknown) { out += '?'; }
+    }
+    return out;
+}
+
 static std::optional<manaoracle::PayOption> ObservePricedBillImpl(const postapply::PayRec& payment,
     std::uint64_t phase_id, int breakpoint, int site, int seen_before,
     const char* source, const char* job, int game_index,
@@ -511,6 +566,8 @@ static std::optional<manaoracle::PayOption> ObservePricedBillImpl(const postappl
     int native_potential = -1, priced_potential = -1;
     int native_potential_unknown = -1, priced_potential_unknown = -1;
     std::string taps = "-", price_receipt = "-";
+    std::string residual_native, residual_priced;
+    int native_float_r = -1, priced_float_r = -1;
     std::optional<manaoracle::PayOption> alternative;
     try
     {
@@ -591,6 +648,21 @@ static std::optional<manaoracle::PayOption> ObservePricedBillImpl(const postappl
                 {
                     native_raw = copy == payment.post;
                     if (!native_raw) { alternative = script[0]; }
+                    if (!native_raw && !hard_line && !sequence_line)
+                    {
+                        try
+                        {
+                            residual_native = ResidualColorSpectrum(payment.post);
+                            residual_priced = ResidualColorSpectrum(copy);
+                        }
+                        catch (...)
+                        { residual_native = "error"; residual_priced = "error"; }
+                        auto red_float = [](const GameState& g)
+                        { return g.floating_mana.red + g.floating_bigspell_mana.red
+                            + g.floating_creature_mana.red; };
+                        native_float_r = red_float(payment.post);
+                        priced_float_r = red_float(copy);
+                    }
                     const auto native_score = potential(payment.post);
                     const auto priced_score = potential(copy);
                     native_potential = native_score.first;
@@ -633,6 +705,16 @@ static std::optional<manaoracle::PayOption> ObservePricedBillImpl(const postappl
         native_potential_unknown, priced_potential_unknown,
         static_cast<long long>(micros));
     std::fflush(Output());
+    if (!residual_native.empty())
+    {
+        std::fprintf(Output(),
+            "[l2-residual-spectrum] job=%s gi=%d turn=%d phase=%llu bp=%d native=%s priced=%s native_float_r=%d priced_float_r=%d\n",
+            job != nullptr ? job : "-", game_index, board.turn_number,
+            static_cast<unsigned long long>(phase_id), breakpoint,
+            residual_native.c_str(), residual_priced.c_str(),
+            native_float_r, priced_float_r);
+        std::fflush(Output());
+    }
     return alternative;
 }
 
