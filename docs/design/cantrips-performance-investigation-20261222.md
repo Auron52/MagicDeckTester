@@ -21,6 +21,10 @@ The native whole-game-trial `m_in_rollout` treatment is correct in the inspected
 
 ## Evidence and limits
 
+**Subsequent correctness finding supersedes pre-repair Cantrips admission evidence:** root identified `prepcensus::kKinds=9` despite `RingResolve=9` and `SpellResolve=10`. Main preparation indexes all three counter arrays unconditionally, including when census output is off; endpoint counters can write beyond the `Counts` object. Therefore all pre-repair Cantrips runtime/census receipts below are diagnostic historical observations, not valid correctness/performance evidence. A separate private bounds/cardinality repair is required before new Cantrips measurements. The impossible pre-repair Spell endpoint count is consistent with counter spill. Do not rely on any individual corrupted per-kind count.
+
+**Follow-up complete in private,07:02UTC:** repair19b41c4bc and separate labels5c2d13749 pass39cases/94,892assertions, including exact menu/payload/label equivalence. One safe Release replay pair has identicalT5/319,083units/all7cache summaries,9.38s versus8.74s elapsed; no general speedup or admission claim. Exact source04c98c8eaa66ae59b84557e5c693c63862bf7ccb, receipts and source-only integration patches are delivered; PRIMARY source is still frozen pending the independent no-trade study. See [final private handoff](cantrips-disposition-labels-20261222.md). Private goal/timers are closed; root owns subsequent validation.
+
 Read `CLAUDE.md`, authoritative analyze-deck Stage 5, MTG AI and MTG rules instructions, and all 17 deck entries in `src/cards/data/cards.json` before card reasoning. Relevant data: Portent has `draw_next_turn_upkeep=1` and a targeted reorder, Brainstorm has draw/put-back, Opt and Preordain have scry, Ponder has reorder, Sleight has look/take, and Manamorphose has any-combination ritual mana. Those interactions make intervening stack/priority states meaningful; they cannot be collapsed by treating every pass or every cantrip order as equivalent.
 
 Parent-supplied prior evidence, not independently rerun here:
