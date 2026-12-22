@@ -93,6 +93,8 @@ int RegisteredDuelClasses();
 // "This is especially worthwhile on Bouncelands or lands that have attached auras"); then a land Aura itself; then other
 // nonbasic lands; then basics. Untapped before tapped within a tier. An order only.
 void TeraOpposingOrder(const GameState& s, int controller, const OpponentProfile& opp, std::vector<int>& reps);
+// Duel own-land order: keep a boosted or flexible land until the cheaper land victims are exhausted.
+int TeraOwnVictimClass(const GameState& s, int controller, const Permanent& q);
 // TeraMenuPrune: the USER-suggested "is each target worth more or less than an Elephant" rule (2026-12-20; "A lot of
 // the time you know exactly what to hit, but we can search the cases that are less obvious"). Fills `verdict`
 // (+1 clearly hit, 0 uncertain, -1 clearly not) per opposing class and the own count range. Behind

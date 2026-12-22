@@ -849,6 +849,15 @@ int TeraYield(const GameState& s, const Permanent& q)
     }
     return y;
 }
+int TeraLandBreadth(const Permanent& q)
+{
+    const CardDefinition* d = q.def_absent ? nullptr : CardDatabase::Instance().LookupCached(q.card);
+    if (d == nullptr) { return 0; }
+    std::vector<Color> colors = d->params.produces;
+    std::sort(colors.begin(), colors.end());
+    colors.erase(std::unique(colors.begin(), colors.end()), colors.end());
+    return static_cast<int>(colors.size());
+}
 bool TeraFastOpponent(const OpponentProfile& opp)
 {
     // "a fast deck like burn or tribal decks ... they empty their hands ... they often have other creatures on board".
@@ -866,9 +875,24 @@ long long TeraOrderScore(const GameState& s, int controller, const OpponentProfi
     else if (q.card.IsLand() && !q.card.HasSupertype(Supertype::Basic)) { tier = 2; }
     else                                                              { tier = 1; }
     const int mv = std::max(0, q.card.m_mana_cost.ManaValue());
-    return (tier << 20) + (static_cast<long long>(mv) << 4) + (q.tapped ? 0 : 1);
+    // Within a land tier, extra mana and fixing matter more than its printed mana value.
+    const int yield = q.card.IsLand() ? TeraYield(s, q) : 0;
+    const int breadth = q.card.IsLand() ? TeraLandBreadth(q) : 0;
+    return (tier << 24) + (static_cast<long long>(yield) << 16)
+         + (static_cast<long long>(breadth) << 8) + (static_cast<long long>(mv) << 4)
+         + (q.tapped ? 0 : 1);
 }
 }  // namespace
+
+int TeraOwnVictimClass(const GameState& s, int controller, const Permanent& q)
+{
+    const int base = DefaultEtbDestroyVictimClass(s, controller, q);
+    if (base < 0 || !q.card.IsLand()) { return base; }
+    // Plain one-mana Forests remain the cheapest victims. A land that produces
+    // extra mana, fixes colours, or carries an Aura stays with the valuable lands.
+    if (TeraYield(s, q) > 1 || TeraLandBreadth(q) > 1 || TeraAuraHosted(s, q)) { return 2; }
+    return base;
+}
 
 void TeraOpposingOrder(const GameState& s, int controller, const OpponentProfile& opp, std::vector<int>& reps)
 {
@@ -906,7 +930,8 @@ bool TeraMenuPrune(const GameState& s, int controller, const CardDefinition& def
         else if (fast) { v = q.card.IsLand() ? -1 : 0; }
         else if (q.card.IsLand())
         {
-            if (TeraAuraHosted(s, q) || TeraBounceLand(q)) { v = developing ? 1 : 0; }
+            if (TeraAuraHosted(s, q) || TeraBounceLand(q) || TeraYield(s, q) > 1)
+            { v = developing ? 1 : 0; }
             else if (!q.card.HasSupertype(Supertype::Basic)) { v = developing ? 0 : -1; }
             else { v = (developing && opp_lands <= 3) ? 0 : -1; }
         }
@@ -925,9 +950,10 @@ bool TeraMenuPrune(const GameState& s, int controller, const CardDefinition& def
     // OWN side (USER 2026-12-20: "hitting our own land when it prevents important followups is likely one of those
     // cases that we wouldn't want to do unless we are desperate"). The follow-up need is the largest mana value in hand
     // (a threat, a tutor, Natural Order, the next big body), at least 4 (a draw step's fatty). Own victims in the deck's
-    // order are clearly worth less than an Elephant while the mana left still meets that need (collapsed IN); past
-    // that, clearly not (collapsed OUT) -- unless we are DESPERATE (life <= 5, or the opposing board's power is lethal
-    // next swing), when the rest go to the searched, uncertain margin.
+    // order are clearly worth less than an Elephant while the mana left still meets that need (collapsed IN). A
+    // non-mana engine permanent is important even when its mana yield is zero (Call of the Wild is the obvious
+    // example), so stop before one. Past that boundary, own victims are collapsed OUT unless we are DESPERATE
+    // (life <= 5, or the opposing board's power is lethal next swing), when the rest reach the uncertain margin.
     int need = 4;
     bool self_skipped = false;   // the Terastodon being cast is not its own follow-up
     for (const Card& c : me.hand)
@@ -944,13 +970,41 @@ bool TeraMenuPrune(const GameState& s, int controller, const CardDefinition& def
     for (int num : victims)
     {
         int y = 0;
-        for (const Permanent& q : s.battlefield) { if (q.card.m_number == num) { y = TeraYield(s, q); break; } }
+        bool important = false;
+        for (const Permanent& q : s.battlefield)
+        {
+            if (q.card.m_number != num) { continue; }
+            y = TeraYield(s, q);
+            const CardDefinition* qd = q.def_absent ? nullptr : CardDatabase::Instance().LookupCached(q.card);
+            important = !q.card.IsLand() && (qd == nullptr || !qd->params.mana_rock);
+            break;
+        }
+        if (important) { break; }
         if (mana - y < need) { break; }
         mana -= y;
         ++own_kmin;
     }
     const bool desperate = me.life <= 5 || (opp_power > 0 && me.life <= opp_power);
     own_kmax = desperate ? own_cap : own_kmin;
+    // An otherwise costly own target can still be worth an Elephant if the new 3/3
+    // makes the next attack lethal. Keep that margin in the search instead of
+    // declaring the permanent too important from its mana yield alone. This is
+    // deliberately optimistic about blockers; the rollout evaluates the board.
+    int next_power = std::max(0, def.card.m_power.value_or(0));
+    for (const Permanent& q : s.battlefield)
+    {
+        if (q.controller_index == controller && (q.card.IsCreature() || q.is_animated))
+        { next_power += std::max(0, q.EffectivePower() - q.temp_power_bonus); }
+    }
+    if (next_power < s.players[static_cast<std::size_t>(other)].life)
+    {
+        const int needed = (s.players[static_cast<std::size_t>(other)].life - next_power + 2) / 3;
+        if (needed <= own_cap)
+        {
+            own_kmin = std::min(own_kmin, needed);
+            own_kmax = std::max(own_kmax, needed);
+        }
+    }
     return true;
 }
 

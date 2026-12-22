@@ -2891,6 +2891,9 @@ public:
     virtual bool EtbDestroyMenuPrune(const GameState&, int /*controller*/, const CardDefinition&,
                                      const std::vector<int>& /*opp_reps*/, std::vector<int>& /*verdict*/,
                                      int& /*own_kmin*/, int& /*own_kmax*/) const { return false; }
+    // Maximum retained searched choices after the Terastodon verdict/rank pass. Zero keeps
+    // every admitted choice. The duel provider supplies its small experimental ceiling.
+    virtual std::size_t EtbDestroyMenuLimit() const { return 0; }
 
     // TopDispositionPick -- the autonomous scry / surveil / reorder disposition of the looked-at
     // cards (keep_decision: Reorder only, -1 heuristic, 0 forced shuffle, 1 forced keep). It is

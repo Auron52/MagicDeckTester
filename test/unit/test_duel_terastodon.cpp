@@ -335,6 +335,7 @@ TEST_CASE("Terastodon duel: the search prunes weak target sets and keeps goldfis
     GameState s = Board();
     s.m_provider = &StompyVsEE();
     const auto dv = TeraVariants(TurnSolver::EnumerateMainPlans(s, true));
+    CHECK(dv.size() <= 8);        // bounded across all 0..3-target combinations
     CHECK(dv.count({ "TD", 0 }) == 0);
     CHECK(dv.count({ "TD", 3 }) == 1);                                                  // expendable own mana
     CHECK(dv.count({ TeraOppPin({ 100001 }), 0 }) == 0);
@@ -354,7 +355,51 @@ TEST_CASE("Terastodon duel: the search prunes weak target sets and keeps goldfis
     }
     CHECK(three_opp);
     CHECK_FALSE(wave);         // the animated Wave is a creature
-    CHECK(both_plains);        // a folded class still offers both copies
+    CHECK_FALSE(both_plains);  // middling Plains no longer displace the enchanted land
+}
+
+TEST_CASE("Terastodon duel: land value orders targets and protects our productive lands")
+{
+    GameState s = Board();
+    s.m_provider = &StompyVsEE();
+    const int woodlot = TPut(s, "Hickory Woodlot", 100007, 1, true);
+    const int coast = TPut(s, "Yavimaya Coast", 100008, 1);
+    std::vector<int> reps = { coast, woodlot };
+    REQUIRE(StompyVsEE().DuelOpponent() != nullptr);
+    duelprov::TeraOpposingOrder(s, 0, *StompyVsEE().DuelOpponent(), reps);
+    CHECK(reps.front() == woodlot);  // two mana outranks one mana within the nonbasic-land tier
+
+    const int own_enchanted = TPut(s, "Forest", 110);
+    const int growth = TPut(s, "Wild Growth", 111);
+    s.battlefield[static_cast<std::size_t>(growth)].aura_attached_to = 110;
+    CHECK(duelprov::TeraOwnVictimClass(s, 0, s.battlefield[static_cast<std::size_t>(own_enchanted)]) == 2);
+    CHECK(duelprov::TeraOwnVictimClass(s, 0, *Find(s, 101)) == 0);
+    const auto victims = TeraOwnVictims(s, 0, 3);
+    CHECK(std::find(victims.begin(), victims.end(), 110) == victims.end());
+}
+
+TEST_CASE("Terastodon duel: a crowded board still offers a bounded search menu")
+{
+    GameState s = Board();
+    s.m_provider = &StompyVsEE();
+    const char* extras[] = { "Sol Ring", "Izzet Signet", "Ruby Medallion", "Lightning Greaves",
+        "Bonesplitter", "Colossus Hammer", "Shadowspear", "Mind Stone", "Birthing Pod",
+        "Staff of Domination", "Howling Mine", "Worn Powerstone" };
+    int number = 200000;
+    for (const char* name : extras) { TPut(s, name, number++, 1); }
+    RefreshTypeStatics(s);
+    const auto variants = TeraVariants(TurnSolver::EnumerateMainPlans(s, true));
+    CHECK(variants.size() <= 8);
+    CHECK(variants.count({ TeraOppPin({ 100001, 100003 }), 1 }) == 1);
+    CHECK(variants.count({ "TD", 3 }) == 1);
+    bool three_opposing = false;
+    for (const auto& v : variants)
+    {
+        std::vector<int> targets;
+        REQUIRE(TeraOppPinTargets(v.first, targets));
+        if (targets.size() == 3) { three_opposing = true; }
+    }
+    CHECK(three_opposing);
 }
 
 TEST_CASE("Terastodon duel resolution: Elephants go to each destroyed permanent's controller")
@@ -458,4 +503,54 @@ TEST_CASE("Terastodon duel prune (MTG_DUEL_TERA_PRUNE's rule): lock pieces in, a
     s.players[0].life = 4;
     REQUIRE(duelprov::TeraMenuPrune(s, 0, TDef("Terastodon"), *opp, reps, verdict, kmin, kmax));
     CHECK(kmax == 3);
+
+    // Five mana elves still make Call of the Wild's mana yield look disposable (zero).
+    // It is an engine permanent, so the own-target prune must protect it.
+    GameState engine = Board();
+    engine.m_provider = &StompyVsEE();
+    engine.battlefield.erase(std::remove_if(engine.battlefield.begin(), engine.battlefield.end(),
+        [](const Permanent& q) { return q.controller_index == 0 && q.card.IsLand(); }),
+        engine.battlefield.end());
+    for (int i = 0; i < 5; ++i) { TPut(engine, "Llanowar Elves", 300 + i); }
+    TPut(engine, "Call of the Wild", 60);
+    std::vector<std::vector<int>> engine_classes;
+    TeraOppTargetClasses(engine, 0, engine_classes);
+    std::vector<int> engine_reps;
+    for (const auto& c : engine_classes) { engine_reps.push_back(c.front()); }
+    REQUIRE(duelprov::TeraMenuPrune(engine, 0, TDef("Terastodon"), *opp, engine_reps, verdict, kmin, kmax));
+    CHECK(kmin == 0);
+    CHECK(kmax == 0);
+
+    // A Forest needed for a later Craterhoof is usually protected, but its
+    // Elephant can be the 3 power that makes next turn lethal. Search that margin.
+    GameState lethal = Board();
+    lethal.m_provider = &StompyVsEE();
+    lethal.players[0].hand.push_back(TCard("Craterhoof Behemoth", 51));
+    lethal.players[1].life = 12;
+    lethal.battlefield.erase(std::remove_if(lethal.battlefield.begin(), lethal.battlefield.end(),
+        [](const Permanent& q) { return q.controller_index == 0 && q.card.IsLand() && q.card.m_number > 105; }),
+        lethal.battlefield.end());
+    std::vector<std::vector<int>> lethal_classes;
+    TeraOppTargetClasses(lethal, 0, lethal_classes);
+    std::vector<int> lethal_reps;
+    for (const auto& c : lethal_classes) { lethal_reps.push_back(c.front()); }
+    REQUIRE(duelprov::TeraMenuPrune(lethal, 0, TDef("Terastodon"), *opp, lethal_reps, verdict, kmin, kmax));
+    CHECK(kmin == 0);
+    CHECK(kmax >= 1);
+
+    // Spare Forests are normally taken as a group of three; preserve the one-Elephant
+    // lethal line when one Elephant is already enough.
+    GameState one = Board();
+    one.m_provider = &StompyVsEE();
+    one.players[1].life = 12;
+    std::vector<std::vector<int>> one_classes;
+    TeraOppTargetClasses(one, 0, one_classes);
+    std::vector<int> one_reps;
+    for (const auto& c : one_classes) { one_reps.push_back(c.front()); }
+    REQUIRE(duelprov::TeraMenuPrune(one, 0, TDef("Terastodon"), *opp, one_reps, verdict, kmin, kmax));
+    CHECK(kmin == 1);
+    CHECK(kmax == 3);
+    const auto one_variants = TeraVariants(TurnSolver::EnumerateMainPlans(one, true));
+    CHECK(one_variants.count({ "TD", 1 }) == 1);
+    CHECK(one_variants.size() <= 8);
 }

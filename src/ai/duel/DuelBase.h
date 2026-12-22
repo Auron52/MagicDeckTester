@@ -244,6 +244,8 @@ public:
     // only clearly valuable opposing targets from that same verdict.
     void EtbDestroyOpposingOrder(const GameState& s, int controller, std::vector<int>& reps) const override
     { duelprov::TeraOpposingOrder(s, controller, m_opp, reps); }
+    int EtbDestroyVictimClass(const GameState& s, int controller, const Permanent& q) const override
+    { return duelprov::TeraOwnVictimClass(s, controller, q); }
     void EtbDestroyOpposingPick(const GameState& s, int controller, const CardDefinition& def,
                                 std::vector<int>& out) const override
     {
@@ -257,6 +259,11 @@ public:
         static const bool s_prune = EnvOn("MTG_DUEL_TERA_PRUNE", true);   // DEFAULT ON; =0 restores the full menu
         if (!s_prune) { return false; }
         return duelprov::TeraMenuPrune(s, controller, def, m_opp, opp_reps, verdict, own_kmin, own_kmax);
+    }
+    std::size_t EtbDestroyMenuLimit() const override
+    {
+        static const bool s_prune = EnvOn("MTG_DUEL_TERA_PRUNE", true);
+        return s_prune ? 8 : 0;   // USER 2026-12-22: small, state-dependent menu; tune this ceiling
     }
     // Oblivion Ring's unpinned pick defaults to EtbDestroyTargetPick; it is Enchanted Evening's (WP14's) to change, so it
     // keeps exactly the deck's goldfish ladder here (the qualified call skips the override above). With the E1 lever on
