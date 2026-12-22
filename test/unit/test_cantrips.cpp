@@ -19,6 +19,8 @@
 #include <array>
 #include <set>
 
+extern thread_local int g_tapdbg_oracle_apply;
+
 namespace {
 const CardDefinition& CD(const char* name)
 {
@@ -192,6 +194,54 @@ TEST_CASE("Cantrips human priority: proposals commit prefixes; rejected sequence
           CHECK(untapped+s.floating_mana.Total()==1);
           CHECK(s.players[0].hand[0].m_name=="Izzet Boilerworks");
           CHECK(s.players[0].hand[1].m_name=="Lightning Bolt"); }
+    }
+}
+
+TEST_CASE("Cantrips human priority: validation is partial and restores diagnostic state at a real boundary")
+{
+    if (!HumanPlayActive()) { return; }
+    auto s=CS();s.stack_rules_observable=true;
+    CP(s,"Mountain",1);CP(s,"Guttersnipe",2);
+    s.players[0].hand={CC("Island",10),CC("Lightning Bolt",11),CC("Sleight of Hand",12)};
+    CL(s.players[0].library,{CC("Island",21),CC("Mountain",22)});
+    const auto plans=TurnSolver::EnumerateMainPlans(s,true);
+    const auto plan=std::find_if(plans.begin(),plans.end(),[](const auto& p)
+    { return p.land_to_play=="Island" && p.actions.size()==2
+        && p.actions[0].card_name=="Lightning Bolt" && p.actions[1].card_name=="Sleight of Hand"; });
+    REQUIRE(plan!=plans.end());
+    int prompts=0;
+    UpkeepResponseChooser priority=[&](const GameState&,const auto&){++prompts;return 0;};
+    TargetChooser target=[&](const GameState&,const CardDefinition&,int,int,int,const auto&)
+    {++prompts;return std::vector<ChosenTarget>{{0,0,1}};};
+    std::vector<std::string> casts={"outer cast"},acts={"outer activation"};
+    std::vector<int> sweep={42};
+    manaoracle::RouteTape tape;
+    const GameState* sweep_target=&s;
+    g_play_hooks_installed=true;
+    Hook h1(g_play_upkeep_response_chooser,priority);Hook h2(g_play_target_chooser,target);
+    Hook h3(g_play_dropped_cast_sink,casts);Hook h4(g_act_drop_sink,acts);
+    Hook h5(g_endm1_sweep_tap_sink,sweep);Hook h6(g_endm1_sweep_tap_target,*sweep_target);
+    Hook h7(manaoracle::t_route_tape,tape);
+    const int debug_count=g_tapdbg_oracle_apply;
+    for(bool deep:{false,true})
+    {
+        CAPTURE(deep);
+        const auto audit=manaoracle::AuditLine(s,true,*plan,&plans,400,deep);
+        CHECK(audit.partial=="requires actual priority decisions");
+        CHECK_FALSE(audit.audited);CHECK_FALSE(audit.engine_full);CHECK_FALSE(audit.payable);
+        CHECK(audit.sibling==-1);CHECK(audit.pays.empty());CHECK(audit.rollback.empty());
+        CHECK(audit.dropped.empty());CHECK(audit.other_order.empty());
+        CHECK(g_play_dropped_cast_sink==&casts);CHECK(g_act_drop_sink==&acts);
+        CHECK(g_endm1_sweep_tap_sink==&sweep);CHECK(g_endm1_sweep_tap_target==&s);
+        CHECK(manaoracle::t_route_tape==&tape);
+        CHECK(g_tapdbg_oracle_apply==debug_count);
+        CHECK(g_play_upkeep_response_chooser==&priority);CHECK(g_play_target_chooser==&target);
+        CHECK(casts==std::vector<std::string>{"outer cast"});
+        CHECK(acts==std::vector<std::string>{"outer activation"});CHECK(sweep==std::vector<int>{42});
+        CHECK(tape.links.empty());CHECK(prompts==0);
+        CHECK(s.players[0].hand.size()==3);CHECK(s.players[0].lands_played_this_turn==0);
+        CHECK(s.players[0].graveyard.empty());CHECK(s.stack.empty());CHECK_FALSE(s.battlefield[0].tapped);
+        CHECK(s.players[1].life==20);CHECK(s.spells_cast_this_turn==0);
     }
 }
 

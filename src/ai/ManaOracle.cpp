@@ -6296,43 +6296,58 @@ bool HasComboRoute(const TurnSolver::Plan& plan)
 EngineReal EngineApply(const GameState& root, bool pre, const TurnSolver::Plan& plan)
 {
     EngineReal e{ root, {}, {}, nullptr };
-    std::vector<std::string>* saved_cast = g_play_dropped_cast_sink;
-    std::vector<std::string>* saved_act  = g_act_drop_sink;
-    g_play_dropped_cast_sink = &e.cast;
-    g_act_drop_sink          = &e.act;
     // A combo-route macro's links are recorded (RouteTape) so the audit can check each payment it made.
     std::shared_ptr<RouteTape> tape = HasComboRoute(plan) ? std::make_shared<RouteTape>() : nullptr;
-    RouteTape* const saved_tape = t_route_tape;
-    t_route_tape = tape.get();
-    static const bool s_tdbg = EnvOn("MTG_TAPDBG");
-    if (s_tdbg)
+    struct ApplyScope
     {
-        std::string b;
-        for (const Permanent& p : root.battlefield)
+        std::vector<std::string>* saved_cast = g_play_dropped_cast_sink;
+        std::vector<std::string>* saved_act = g_act_drop_sink;
+        RouteTape* saved_tape = t_route_tape;
+        std::vector<int>* saved_sweep_sink = g_endm1_sweep_tap_sink;
+        const GameState* saved_sweep_target = g_endm1_sweep_tap_target;
+        bool debug_incremented = false;
+        ~ApplyScope()
         {
-            if (p.controller_index != root.active_player_index) { continue; }
-            b += " #" + std::to_string(p.card.m_number) + (p.tapped ? "T" : "") + "c" + std::to_string(p.charge_counters);
+            g_endm1_sweep_tap_sink = saved_sweep_sink;
+            g_endm1_sweep_tap_target = saved_sweep_target;
+            if (debug_incremented) { --g_tapdbg_oracle_apply; }
+            t_route_tape = saved_tape;
+            g_play_dropped_cast_sink = saved_cast;
+            g_act_drop_sink = saved_act;
         }
-        std::string h;
-        for (const Card& c : root.ActivePlayer().hand) { h += " " + std::to_string(c.m_number); }
-        std::fprintf(stderr, "[tapdbg] ORACLE-ENGINE-APPLY T%d plan={%s} root:%s hand:%s float=%d/%d/%d/%d/%d/%d pre=%d spells=%d\n",
-                     root.turn_number, PlanText(plan).c_str(), b.c_str(), h.c_str(), root.floating_mana.white,
-                     root.floating_mana.blue, root.floating_mana.black, root.floating_mana.red, root.floating_mana.green,
-                     root.floating_mana.colorless, pre ? 1 : 0, root.spells_cast_this_turn);
-        ++g_tapdbg_oracle_apply;
+    };
+    static const bool s_tdbg = EnvOn("MTG_TAPDBG");
+    {
+        // A human priority boundary (or another exception) must not leave dangling pointers to e.
+        ApplyScope restore;
+        g_play_dropped_cast_sink = &e.cast;
+        g_act_drop_sink = &e.act;
+        t_route_tape = tape.get();
+        if (s_tdbg)
+        {
+            std::string b;
+            for (const Permanent& p : root.battlefield)
+            {
+                if (p.controller_index != root.active_player_index) { continue; }
+                b += " #" + std::to_string(p.card.m_number) + (p.tapped ? "T" : "") + "c" + std::to_string(p.charge_counters);
+            }
+            std::string h;
+            for (const Card& c : root.ActivePlayer().hand) { h += " " + std::to_string(c.m_number); }
+            std::fprintf(stderr, "[tapdbg] ORACLE-ENGINE-APPLY T%d plan={%s} root:%s hand:%s float=%d/%d/%d/%d/%d/%d pre=%d spells=%d\n",
+                         root.turn_number, PlanText(plan).c_str(), b.c_str(), h.c_str(), root.floating_mana.white,
+                         root.floating_mana.blue, root.floating_mana.black, root.floating_mana.red, root.floating_mana.green,
+                         root.floating_mana.colorless, pre ? 1 : 0, root.spells_cast_this_turn);
+            ++g_tapdbg_oracle_apply;
+            restore.debug_incremented = true;
+        }
+        // The end-of-main-1 sweep's taps on the engine's own line (Outcome::sweep_taps), for the sweep-undone cover.
+        g_endm1_sweep_tap_sink   = &e.sweep_taps;
+        g_endm1_sweep_tap_target = &e.st;
+        TurnSolver::ApplyPlan(e.st, plan, pre);
+        if (!e.sweep_taps.empty()) { e.presweep_life[0] = g_endm1_presweep_life[0]; e.presweep_life[1] = g_endm1_presweep_life[1]; }
     }
-    // The end-of-main-1 sweep's taps on the engine's own line (Outcome::sweep_taps), for the sweep-undone cover.
-    std::vector<int>* const saved_sweep_sink   = g_endm1_sweep_tap_sink;
-    const GameState*  const saved_sweep_target = g_endm1_sweep_tap_target;
-    g_endm1_sweep_tap_sink   = &e.sweep_taps;
-    g_endm1_sweep_tap_target = &e.st;
-    TurnSolver::ApplyPlan(e.st, plan, pre);
-    g_endm1_sweep_tap_sink   = saved_sweep_sink;
-    g_endm1_sweep_tap_target = saved_sweep_target;
-    if (!e.sweep_taps.empty()) { e.presweep_life[0] = g_endm1_presweep_life[0]; e.presweep_life[1] = g_endm1_presweep_life[1]; }
     if (s_tdbg)
     {
-        --g_tapdbg_oracle_apply;
         std::string b;
         for (const Permanent& p : e.st.battlefield)
         {
@@ -6343,9 +6358,6 @@ EngineReal EngineApply(const GameState& root, bool pre, const TurnSolver::Plan& 
                      e.st.floating_mana.white, e.st.floating_mana.blue, e.st.floating_mana.black,
                      e.st.floating_mana.red, e.st.floating_mana.green, e.st.floating_mana.colorless);
     }
-    t_route_tape = saved_tape;
-    g_play_dropped_cast_sink = saved_cast;
-    g_act_drop_sink          = saved_act;
     e.route = std::move(tape);
     return e;
 }
@@ -8748,6 +8760,7 @@ void AuditDecision(const GameState& state, bool is_pre_combat)
 // a same-actions menu entry, then the oracle in this order with the rollback census, then the other orders.
 LineAudit AuditLine(const GameState& state, bool pre, const TurnSolver::Plan& plan,
                     const std::vector<TurnSolver::Plan>* menu, int node_cap, bool deep)
+try
 {
     LineAudit a;
     if (t_hook != nullptr) { a.partial = "inside an oracle apply"; return a; }
@@ -8872,6 +8885,14 @@ LineAudit AuditLine(const GameState& state, bool pre, const TurnSolver::Plan& pl
         }
         return a;
     }
+    return a;
+}
+catch (const HumanMainPriorityBoundary&)
+{
+    // Viewer diagnostics cannot certify a line that needs the human's actual priority choices.
+    // Discard any partial certificates and stop; autonomous audits keep their normal semantics.
+    LineAudit a;
+    a.partial = "requires actual priority decisions";
     return a;
 }
 

@@ -165080,7 +165080,13 @@ TurnSolver::LineCheck TurnSolver::CheckLineExact(const GameState& state_in, bool
             // chooser and exits 70). RevealLogPause saves+nulls every g_play_* chooser AND the draw/event
             // sinks for the scope, so the trial-apply is fully side-effect-free; it restores on exit.
             RevealLogPause pause_io;
-            ApplyPlan(sc, *trial, is_pre_combat);
+            try { ApplyPlan(sc, *trial, is_pre_combat); }
+            catch (const HumanMainPriorityBoundary&)
+            {
+                // The copy cannot certify the rest of a line across actual priority choices.
+                // This is advisory ordering only: keep the candidate for the real commit.
+                return false;
+            }
         }
         for (const std::string& nm : spec.casts)
         {
