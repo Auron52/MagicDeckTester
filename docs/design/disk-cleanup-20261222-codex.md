@@ -55,6 +55,41 @@ Next: inspect largest files and stale audit; remove only concretely verified
 rebuildable intermediates; verify bytes reclaimed and C: free space. Then update
 the no-trade/Cantrips continuation with the restart and exact resume actions.
 
+At 10:47 UTC both lossless heap archives completed rc0; GNU tar compared every
+original's contents and metadata before original removal. Total exact net
+reclaimed so far: **167,416,033,280 bytes = 155.918 GiB**, including cache,
+compiler intermediates, and heap compression. Container usage now325 GB versus
+481 GB initially; C: still14 GB free pending direct host cleanup/compaction.
+
+Archive receipts (retain these archives):
+- `disk-cleanup-20261222-heap-archives/claude-lazy-fans.heap.tar.gz`:
+  100,994 files, SHA256 `31206915240e3bc60b6dfe6a6ac816b8e912427d3e6bcef3c63ca77d432064a2`;
+  allocated36,617,330,688 →1,970,397,184 bytes.
+- `disk-cleanup-20261222-heap-archives/claude-etb-twin.heap.tar.gz`:
+  348,577 files, SHA256 `526b2da64434102fa5e8e36f0b44f9e757f25c33e83ae35c5a856843aab6ea39`;
+  allocated52,714,401,792 →2,911,854,592 bytes.
+
+Primary host inventory completed: `logs/`44 GB, `test/logs/`26 MB, `.git/`3.9 GB.
+These have not been deleted. Worktree removal wrapper PID20203/session10952
+is active, waiting for its selected-reference check. Observer47 polls30s;
+existing two-hour timer24 and ROOT/standby25-minute timers cover it.
+
+Recurring growth findings: old profiling scripts enabled jemalloc
+`prof_gdump:true`, producing449,571 high-water snapshots in two runs. Future
+diagnostics should bound dump counts and compress raw dumps after summaries.
+Separate inventory found92.7 GiB of duplicated dependency Git history in
+`build/wt/*/_deps/`; it is not yet removed. A future shared/shallow dependency
+fetch strategy needs build validation before adoption; no build recipe changed.
+
+Host reclaim limitation: no Docker socket, Windows interop or host administration
+tool is available; FITRIM is denied in this container. Docker documents distinct
+automatic-reclaim behavior for newer managed disks versus legacy
+docker-desktop-data. Microsoft documents `compact vdisk` for a detached/read-only
+dynamic VHD. Any host compaction must identify the actual disk and coordinate
+Docker/WSL shutdown with the user; do not guess a path or stop other sessions.
+Sources: https://www.docker.com/blog/docker-desktop-4-34/ and
+https://learn.microsoft.com/windows-server/administration/windows-commands/compact-vdisk.
+
 Worktree audit completed rc0: 185 STALE, 70 KEEP. Additional ignored-file audit
 selected only 35 clean, pushed-by-hash, non-nested worktrees containing no
 unclassified ignored files (only Python bytecode and/or build symlink). Kept
