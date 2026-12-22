@@ -1,6 +1,6 @@
 # No-trade handoff and Cantrips continuation
 
-Updated 2026-12-22 04:31 UTC. Active owner: Codex `/root`.
+Updated 2026-12-22 04:41 UTC. Active owner: Codex `/root`.
 Objective: pull; complete `notrade-bound-handoff-20261222-claude.md`; then
 analyze Cantrips through full convergence. The original no-trade measurement is complete; repair assessment and Cantrips
 implementation remain active. Continue the work, not just a summary.
@@ -9,10 +9,11 @@ Concrete root goal: `01a29b50-a2ee-7de3-a124-459cf5650049` (ACTIVE).
 ## Ownership and continuity
 
 - Root owns primary no-trade validation, these task docs, and later Cantrips stages.
-- Root ownership/progress checked at04:31UTC. Verified recurring25-minute UTC
-  status timer exec449, next04:39UTC; separate two-hour UTC timer exec450,
-  next05:20UTC (keeps prior two-hour deadline). Old timers395/321 terminated;
-  replacement timers poll the clock every30seconds and notify at their deadlines.
+- Root ownership/progress checked at04:41UTC. Verified recurring25-minute UTC
+  status timer exec507, next05:05:52UTC; separate two-hour UTC timer exec508,
+  next05:20UTC. Replaced timers449/450, terminating timer cells only. New timers
+  use JS Date.now/setTimeout without external clock-tool dependencies; UTC
+  verified against shell date. Active-turn only, no host-failure guarantee.
 - Same-type standby `/root/continuity_backup` has verified tools and ACK; its
   30-minute timer13 is live, next05:00UTC. Monitor only while root is active. Standby goal:
   `01a29b5d-1098-7881-a47b-415593a98d62`.
@@ -40,7 +41,7 @@ K17 worktree. Early reference scan found250 trees all remotely protected; final
 
 ## Pull and git state
 
-Primary branch: `wip/notrade-cantrips-20261222`; last pushed commit772a9e1e4 (new checkpoint commit follows).
+Primary branch: `wip/notrade-cantrips-20261222`; last pushed commit69c940804; private tested repair eabb428d4 also pushed.
 Initial `git pull --rebase` fetched shared `origin/phase-1-2-deck-analyzer`
 da5dd90a0, then hit an old doc conflict. Quit rebase, restore only that conflicted
 doc from fetched HEAD, and start this WIP. Original branch
@@ -88,7 +89,7 @@ session14018, verified completion waiter exec464. Two compile jobs for RAM safet
 beside integrator's two-slot build; training32workers. Command:
 `ulimit -s65536; flock build/heavy.lock env MTG_RSS_CAP_GB=17 MTG_BUILD_JOBS=2
 PGO_COMPILE_JOBS=2 PGO_THREADS=32 ./build.sh pgo > OUT2/pgo-build.log 2>&1`.
-Root timers449/450 and backup timer13 remain active. No primary source edits or
+Root timers507/508 and backup timer13 remain active. No primary source edits or
 Cantrips cherry-pick until this protected PGO build finishes.
 
 NEW executed residual failure: zero-net converter Astrolabe stays tapped ON
@@ -127,14 +128,22 @@ Case aggregate digestd3a826693366b75c differs by digest type, not game sequence.
 Private mtg SHA256:c3d1865a301b3907bf9f57816f263827cb9d4c217a721e5701866dce26551afa.
 Regression SHA256:6a0a11df9be3dd19163cb0ae0c91489a044b7c7ed5d23a12785527185dae982b.
 
-Protected primary PGO still training at04:29UTC (391/394 jobs done, Coinflip
-tail). No source edits/cherry-picks there. Intermediate known-broken source014c
+Protected primary PGO training COMPLETE394/394 at04:32UTC. Stage3 mtg
+LTO link finished; analyzer final link pending at04:41UTC. No source edits/cherry-picks there. Intermediate known-broken source014c
 will finish and be preserved. Old completion waiter cells377/397 terminated
 ONLY waiters, not processes, to avoid long unified-tool polling locks. New
 verified waiter464 monitors PGOsession14018 and WindowsCIwatch74796 with1second
-polls and30second intervals. Timers449/450 and backup13 verified.
+polls and30second intervals. Timers507/508 and backup13 verified.
 
-NEXT push private repair branch and primary docs. Continue integrator review.
+NEXT preserve intermediate PGO binary/training evidence once its build exitsrc0,
+then cherry-pick tested eabb428d4 and run guarded-only frozen PGO/census/A-B.
+Private repair branch and primary docs are pushed. Continue integrator review.
+For the new guard measurement, use supported named-deck PGO training on the8
+eligible decks (48games each,32workers) to avoid repeating the unrelated Coinflip
+one-hour instrumented tail. Paired arms use ONE identical frozen PGO+LTO binary;
+record TRAINED_ON/manifest/hash. No absolute timing comparison across compiler
+profiles; compare ON/OFF within each frozen run. PRIMARY source/runtime pins
+stay frozen through report, before integrating Cantrips.
 On protected primary PGO completion, preserve intermediate binary and cherry-pick
 the tested positivity commit. Do not spend full A/B on the known-broken
 intermediate guard. Regenerate OUT2 manifest/pins at final frozen source (possibly
@@ -147,16 +156,19 @@ receipt; strict report --out OUT2 and balanced ab_wall.py. Independent held-out
 seeds 96600001/96610001 via helper prepare --seed-shift 200000. Inspect changed
 outcomes/lines and residual DIAG found calls. Original staged run stays untouched.
 
-Cantrips integrator build7 ACTIVE at04:30UTC, session96415/waiter319,
-14/20 coreobjects compiled. Build6 focused25/26cases659/660assertions passed;
+Cantrips integrator build9 ACTIVE at04:41UTC, session87868. Build7 new test
+TU syntax errors and build8 missing ManaPayment include corrected; core
+TurnSolver/DecisionProviders objects now built. Build6 focused25/26cases659/660assertions passed;
 remaining real Ring declaration-marking gate fixed for build7. RepeatedOpt
 native probe executes>=4 spells and wins currentturn; fresh resolution choices
 are inside the owned full script, not standalone entry receipts. Final live
 field/cost/coverage/static/viewer-JS audits pass; authoritative details in agent
-handoff. Pending confirmed M2 gates in FinishCombatMain2Head/admission/native
-replan tail must use HasOwnedStackRules; integrator will execute whole-combat
-loot->Sleight->Bolt M2 proof, then fix after build freeze. Also verify selected
-Manamorphose continuation colors survive actual native host boundary. No tested
+handoff. Confirmed M2 gates in FinishCombatMain2Head/admission/native replan tail now
+use HasOwnedStackRules. New whole-combat loot->Sleight->Bolt M2 proof awaits
+runtime. Manamorphose selected remaining-bill reservation is transported on
+StackEntry; actual announcement->neutral response->resolution proof also awaits
+runtime. RingL4 combat-loss/end-combat sacrifice remain directly delivered,
+not full cross-pool/interactive1v1 stack certification; disclose scope. No tested
 implementation commits ready to cherry-pick yet. Root read-only there.
 
 Full proof, results and reproduction: `docs/design/notrade-bound-results-20261222-codex.md`.

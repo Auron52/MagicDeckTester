@@ -11,6 +11,14 @@ and Ring loss scale per opponent). Default row counts from regression skill;
 never game costgate by reducing counts or using d0 in numerator. Inspect actual
 per-game outcomes before filtered accept, never handedit GT.
 
+Cost admission detail: `suite_gate.py --cost` cannot time an unmapped deck.
+Prepare provisional uncommitted rows in ALL THREE tiers plus both map entries,
+then run `--cost decks/Cantrips` so candidate and pinned Hinata share one batch.
+Do not commit/adopt those rows before the gate passes. If it fails, optimize
+first and keep the deck absent from every shipped tier; never shrink the
+searched rows to change the numerator. Stage4 provider routing check precedes
+the baseline analyzer and every timing measurement.
+
 Stage5 needs mismatch-oracle verdict, multi-depth/outlier inspection, actual
 viewer surface, heuristic/mining, tiebreak and discard evidence, then independent
 Codex-play ~20games on fresh seeds. Parallel agents prescribed, sameCodex,
