@@ -652,9 +652,10 @@
        entirely for a deck that has only its shipping list, which is every deck but one today. -->
   <label id="versionwrap" style="display:none">Version <select id="version"></select></label>
   <label>Seed <input id="seed" type="number" value="1"/></label>
-  <!-- DUEL MODE (docs/design/duel-viewer-protocol.md s4): you play Enchanted Evening against an engine
-       opponent from the 1v1 gauntlet. Hidden until the server offers it; "goldfish" = the normal viewer. -->
-  <label id="duelwrap" style="display:none" title="Duel: play Enchanted Evening against an engine opponent">Vs <select id="duelopp"><option value="">— goldfish —</option></select></label>
+  <!-- DUEL MODE: choose a small-set deck as human, then an engine opponent. Enchanted Evening retains
+       its wider 1v1 gauntlet. Hidden until the server offers it; "goldfish" = the normal viewer. -->
+  <label id="duelhumanwrap" style="display:none" title="Your deck in a duel">Duel deck <select id="duelhuman"></select></label>
+  <label id="duelwrap" style="display:none" title="Play against an engine opponent">Vs <select id="duelopp"><option value="">— goldfish —</option></select></label>
   <label id="oppseedwrap" style="display:none" title="The opponent's shuffle seed (blank = your seed + 1)">Opp seed <input id="oppseed" type="number" placeholder="seed+1" style="width:5em"/></label>
   <button id="newgame" class="primary">New game</button>
   <button id="nextgame" title="increment Seed + Game# and start a fresh game">Next game ▸</button>
@@ -736,7 +737,7 @@ const CARD_BACK_IMG = 'https://backs.scryfall.io/normal/0/a/0aeebaf5-8c7d-4636-9
 const MAX_TURNS = 8;
 // The server behaviour this page assumes (see SERVER_API in server.js and checkServerFresh below).
 // Bump BOTH together when a server.js change alters what the client can rely on.
-const CLIENT_API = 6;
+const CLIENT_API = 7;
 let S = { choices:[], history:[], decision:null, prev:null, over:false, result:null,
           plan:[], hadReject:false, busy:false, leMode:false, vialMode:null, firebreathe:{}, storageHold:{}, castOrder:{}, jitte:{},
           // MANUAL TAP/PAY (docs/design/viewer-manual-tap-pay.md). `tapMode` armed => clicking one of
@@ -792,7 +793,11 @@ function cfg(extra) {
 // skipped, so the goldfish viewer is unchanged. DuelMode (duel.js) may be absent (the jsdom checks inline only
 // linebuild.js), which also reads as goldfish.
 const DM = (typeof window!=='undefined' && window.DuelMode) || null;
-let DUEL_INFO = null;   // /api/decks `duel`: { ee:{name,deck}, opponents:[{name,slug}], maxTurns, types }
+let DUEL_INFO = null;   // /api/decks `duel`: { humans:[{name,deck}], opponents:[{name,slug}], maxTurns, types }
+function duelHuman(){
+  const name=($('duelhuman')||{}).value;
+  return DUEL_INFO && (DUEL_INFO.humans||[]).find(h=>h.name===name);
+}
 function duelOpp(){ const el=$('duelopp'); return (DM && DUEL_INFO && el && el.value) ? el.value : ''; }
 function duelActive(){ return !!duelOpp(); }
 function duelOppSeed(){
@@ -801,7 +806,7 @@ function duelOppSeed(){
 }
 function duelCfg(){
   if (!duelActive()) return {};
-  const o = { deck:DUEL_INFO.ee.deck, version:null, opponent:duelOpp(), maxTurns:DUEL_INFO.maxTurns||15 };
+  const o = { deck:duelHuman().deck, version:null, opponent:duelOpp(), maxTurns:DUEL_INFO.maxTurns||15 };
   const os = duelOppSeed(); if (os !== null && Number.isFinite(os)) o.oppSeed = os;
   return o;
 }
@@ -7857,7 +7862,7 @@ async function checkReference() {
   if (duelActive()) {
     const seed=+$('seed').value||0, gi=Math.max(0,seed-1), os=duelEffOppSeed();
     try {
-      const j=await (await fetch(`/api/duel-reference-exists?opponent=${encodeURIComponent(duelOpp())}&seed=${seed}&oppSeed=${os}&gi=${gi}`)).json();
+      const j=await (await fetch(`/api/duel-reference-exists?deck=${encodeURIComponent(duelHuman().deck)}&opponent=${encodeURIComponent(duelOpp())}&seed=${seed}&oppSeed=${os}&gi=${gi}`)).json();
       if (j && (j.exists || j.seen)) { el.style.display=''; el.title=j.path||'';
         el.textContent = j.exists ? `✓ duel saved for seeds ${seed}/${os} — a new save would be refused`
                                   : `⚠ seeds ${seed}/${os} already played vs ${duelOpp()} — a save is marked seed_seen_before`; }
@@ -7941,20 +7946,33 @@ function showBetaNote(){
 // DUEL controls: shown only when the server offers duel mode (and duel.js loaded). Picking an opponent plays
 // Enchanted Evening against it; the deck/version selects are then inert (greyed) since EE is the human side.
 function setupDuel(info){
-  DUEL_INFO = (DM && info && Array.isArray(info.opponents) && info.opponents.length) ? info : null;
+  DUEL_INFO = (DM && info && Array.isArray(info.humans) && info.humans.length
+               && Array.isArray(info.opponents) && info.opponents.length) ? info : null;
   if (!DUEL_INFO) return;
+  $('duelhumanwrap').style.display='';
   $('duelwrap').style.display='';
-  $('duelopp').innerHTML = `<option value="">— goldfish —</option>` + DUEL_INFO.opponents
-    .map(o=>`<option value="${esc(o.name)}">${esc(o.name)}</option>`).join('');
+  $('duelhuman').innerHTML = DUEL_INFO.humans
+    .map(h=>`<option value="${esc(h.name)}">${esc(h.name)}</option>`).join('');
+  $('duelhuman').value = DUEL_INFO.ee.name;
+  $('duelhuman').onchange = onDuelHumanChange;
   $('duelopp').onchange = onDuelChange;
   $('oppseed').onchange = ()=>checkReference();
+  onDuelHumanChange();
+}
+function onDuelHumanChange(){
+  const old=duelOpp(), human=duelHuman();
+  const allowed=new Set(human ? DM.opponentsFor(human.name) : []);
+  $('duelopp').innerHTML = `<option value="">— goldfish —</option>` + DUEL_INFO.opponents
+    .filter(o=>allowed.has(o.name))
+    .map(o=>`<option value="${esc(o.name)}">${esc(o.name)}</option>`).join('');
+  if(allowed.has(old)) $('duelopp').value=old;
   onDuelChange();
 }
 function onDuelChange(){
   const on = duelActive();
   $('oppseedwrap').style.display = on ? '' : 'none';
   $('deck').disabled = on; $('version').disabled = on;
-  $('deck').title = on ? `Duel: you play ${DUEL_INFO.ee.name}` : '';
+  $('deck').title = on ? `Duel: you play ${duelHuman().name}` : '';
   checkReference();
 }
 async function loadDecks() {

@@ -9,13 +9,19 @@
 (function (root) {
   'use strict';
 
-  // The human side. Enchanted Evening is goldfish-disabled (its modes marker), so it never appears in the
-  // goldfish deck list; duel mode addresses it directly.
+  // Enchanted Evening is goldfish-disabled (its modes marker), so it never appears in the
+  // goldfish deck list; duel mode addresses it directly alongside the other four small-set decks.
   const EE_DECK = 'Enchanted Evening';
-  // The 1v1 gauntlet EE plays (USER: NOT Breaching Dragonstorm -- removed from 1v1). Folder names under decks/.
+  const SMALL_SET = [EE_DECK, 'Stompy Surprise', 'Merfolk', 'Unpredictable Cyclone', 'Midrange Burn'];
+  // The legacy 1v1 gauntlet EE plays (USER: NOT Breaching Dragonstorm -- removed from 1v1).
   const GAUNTLET = ['Burn', 'Giants', 'Anti-Lifegain', 'Creature Giving', 'Critter Lifegain', 'Dragons',
                     'Landfall Elementals', 'Merfolk', 'Mill', 'Modern RW Burn', '1 Drop Burn', 'Prevent Damage',
                     'Spirits', 'Stompy Surprise', 'Unpredictable Cyclone'];
+  // EE retains its original gauntlet; the other small-set decks play each of the other four.
+  function opponentsFor(human) {
+    if (human === EE_DECK) return GAUNTLET.concat(['Midrange Burn']);
+    return SMALL_SET.includes(human) ? SMALL_SET.filter(name => name !== human) : [];
+  }
   // The decision types the engine asks on the opponent's turn and in the duel's own windows (protocol 2.1).
   const DUEL_TYPES = ['duel_block', 'duel_wave', 'duel_fov', 'duel_fov_second', 'duel_fov_pitch', 'duel_devil',
                       'duel_fetch_crack', 'duel_sweep', 'duel_window', 'duel_answer'];
@@ -138,7 +144,7 @@
              + (oc.abandoned ? ' (abandoned)' : ''), outcome: oc };
   }
 
-  const api = { EE_DECK, GAUNTLET, DUEL_TYPES, DUEL_MAX_TURNS, isDuelType, slug, oppSeedOf, fileName,
+  const api = { EE_DECK, SMALL_SET, GAUNTLET, opponentsFor, DUEL_TYPES, DUEL_MAX_TURNS, isDuelType, slug, oppSeedOf, fileName,
                 relDirSegments, seedSeenBefore, ledgerEntry, undoAllowed, frameFingerprint, compareDuelResults,
                 oppView, resultSummary };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
