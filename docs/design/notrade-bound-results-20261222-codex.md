@@ -88,7 +88,13 @@ follow-up's source/binary/runtime inputs match the original frozen run.
 Current-source regression unit executable: **984 cases / 3,404,753 assertions PASS**.
 Focused OFF: 4 cases / 137 assertions PASS; DIAG: 2 cases / 21 assertions PASS;
 ON: both equality counterexample tests fail as expected. Combined default-unset
-smoke/regression and Windows CI remain running; see continuation for ownership.
+validation finished: smoke 314/314 PASS; regression 511 PASS with two Modern
+Auras mismatches under investigation against the pulled base (d0 average
+5.6640 → 5.6030; one searched line changed at the same turn-5 score). No searched
+game became slower. All 1,132 viewer references reproduced without play/board/
+enumeration/shuffle/mulligan/contract failure; both suboptimal references were
+strictly beaten. Ground truth has not been accepted. Windows CI remains running;
+see continuation for ownership and the isolated baseline-build comparison.
 
 Prepare and strict report: `docs/design/notrade-bound-validation-20261222.py`.
 Frozen run: `build/runs/notrade-bound-20261222-codex/`. Published evidence:
