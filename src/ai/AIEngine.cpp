@@ -5831,6 +5831,7 @@ try
                                 for (const std::size_t at : selected)
                                 {
                                     std::vector<PayerStudyBpState> scenario_bps;
+                                    std::vector<postapply::PayRec> scenario_payments;
                                     TurnSolver::LiveBreakpointObserveFn scenario_observer =
                                         [&](const GameState& at_bp, bool pre, int site, int seen, bool, bool)
                                         { scenario_bps.push_back({at_bp, pre, site, seen}); };
@@ -5844,6 +5845,7 @@ try
                                             auto& copied_library = copy.players[static_cast<std::size_t>(
                                                 copy.active_player_index)].library;
                                             std::swap(copied_library[0], copied_library[at]);
+                                            PayerStudyPayRecorder copy_recorder(copy, scenario_payments);
                                             TurnSolver::LiveResolveScope copied_resolve(&live_resolve_copy);
                                             TurnSolver::LiveBreakpointObserveScope copied_scope(&scenario_observer);
                                             TurnSolver::ApplyPlanLive(copy, stop, is_pre_combat_main, nullptr, playback,
@@ -5868,6 +5870,108 @@ try
                                         static_cast<int>(scenario_bps.size()), site_equal, pre_equal,
                                         hand_diff, library_diff, scenario_ok, scenario_us,
                                         escstats::t_job, escstats::t_gi);
+                                    if (scenario_ok && site_equal && pre_equal && hand_diff
+                                        && library[at].m_name != library[0].m_name)
+                                    {
+                                        manasolve::study::ContinuationScore score;
+                                        {
+                                            oneapply::CopyApplyIsolation score_isolated;
+                                            TurnSolver::LiveBreakpointObserveScope mute_observer(nullptr);
+                                            TurnSolver::LiveResolveScope copied_resolve(&live_resolve_copy);
+                                            score = manasolve::study::ScoreContinuation(
+                                                scenario_bps[0].board, scenario_bps[0].pre);
+                                        }
+                                        const int copies = static_cast<int>(std::count_if(
+                                            library.begin(), library.end(), [&](const Card& card)
+                                            { return card.m_name == library[at].m_name; }));
+                                        manasolve::study::ObserveScenarioContinuation(*payer_study_entry,
+                                            library[at].m_name.str().c_str(), copies,
+                                            static_cast<int>(library.size()), score,
+                                            escstats::t_job, escstats::t_gi);
+                                        for (const PayerStudyAlternative& alt : payer_study_alternatives)
+                                        {
+                                            if (alt.breakpoint != 0 || alt.payment < payer_study_phase_pay_start)
+                                            { continue; }
+                                            const std::size_t rel_pay = alt.payment - payer_study_phase_pay_start;
+                                            std::vector<manaoracle::PayOption> script(rel_pay + 1);
+                                            for (std::size_t i = 0; i < rel_pay; ++i) { script[i].engine = true; }
+                                            script.back() = alt.option;
+                                            script.back().what = payer_study_recs[alt.payment].cost.ToString();
+                                            std::vector<PayerStudyBpState> alt_bps;
+                                            std::vector<postapply::PayRec> alt_payments;
+                                            TurnSolver::LiveBreakpointObserveFn alt_observer =
+                                                [&](const GameState& at_bp, bool pre, int site, int seen, bool, bool)
+                                                { alt_bps.push_back({at_bp, pre, site, seen}); };
+                                            bool alt_ok = true, served = false;
+                                            {
+                                                oneapply::CopyApplyIsolation alt_isolated;
+                                                try
+                                                {
+                                                    GameState copy = *payer_study_entry;
+                                                    auto& copied_library = copy.players[static_cast<std::size_t>(
+                                                        copy.active_player_index)].library;
+                                                    std::swap(copied_library[0], copied_library[at]);
+                                                    PayerStudyPayRecorder copy_recorder(copy, alt_payments);
+                                                    manaoracle::RealPayScope pay_script(copy, std::move(script));
+                                                    TurnSolver::LiveResolveScope copied_resolve(&live_resolve_copy);
+                                                    TurnSolver::LiveBreakpointObserveScope copied_scope(&alt_observer);
+                                                    TurnSolver::ApplyPlanLive(copy, stop, is_pre_combat_main,
+                                                        nullptr, playback, 0, fd_plan_committed, nullptr,
+                                                        next_committed_actions());
+                                                    served = !pay_script.h.abandoned && pay_script.h.next > rel_pay;
+                                                }
+                                                catch (...) { alt_ok = false; }
+                                            }
+                                            const bool payment_equal = rel_pay < scenario_payments.size()
+                                                && rel_pay < alt_payments.size()
+                                                && scenario_payments[rel_pay].cost.ToString()
+                                                    == alt_payments[rel_pay].cost.ToString()
+                                                && boardid::BoardsEqual(scenario_payments[rel_pay].pre,
+                                                                        alt_payments[rel_pay].pre);
+                                            bool origin_visible = false;
+                                            if (rel_pay < scenario_payments.size())
+                                            {
+                                                const GameState& real_pre = payer_study_recs[alt.payment].pre;
+                                                const GameState& scenario_pre = scenario_payments[rel_pay].pre;
+                                                const auto& real_library = real_pre.ActivePlayer().library;
+                                                const auto& scenario_library = scenario_pre.ActivePlayer().library;
+                                                if (std::is_permutation(real_library.begin(), real_library.end(),
+                                                                        scenario_library.begin(), scenario_library.end()))
+                                                {
+                                                    GameState normalized = scenario_pre;
+                                                    normalized.players[static_cast<std::size_t>(
+                                                        normalized.active_player_index)].library = real_library;
+                                                    origin_visible = boardid::BoardsEqual(normalized, real_pre);
+                                                }
+                                            }
+                                            const bool target = !alt_bps.empty()
+                                                && alt_bps[0].site == scenario_bps[0].site
+                                                && alt_bps[0].pre == scenario_bps[0].pre;
+                                            const bool same_draw = target
+                                                && alt_bps[0].board.ActivePlayer().hand
+                                                    == scenario_bps[0].board.ActivePlayer().hand
+                                                && alt_bps[0].board.ActivePlayer().library
+                                                    == scenario_bps[0].board.ActivePlayer().library;
+                                            const bool strict = alt_ok && served && payment_equal && origin_visible
+                                                && target && same_draw;
+                                            const bool same_board = strict && boardid::BoardsEqual(
+                                                scenario_bps[0].board, alt_bps[0].board);
+                                            manasolve::study::ContinuationScore alt_score;
+                                            if (strict && !same_board)
+                                            {
+                                                oneapply::CopyApplyIsolation score_isolated;
+                                                TurnSolver::LiveBreakpointObserveScope mute_observer(nullptr);
+                                                TurnSolver::LiveResolveScope copied_resolve(&live_resolve_copy);
+                                                alt_score = manasolve::study::ScoreContinuation(
+                                                    alt_bps[0].board, alt_bps[0].pre);
+                                            }
+                                            manasolve::study::ObserveScenarioPair(*payer_study_entry,
+                                                library[at].m_name.str().c_str(), alt.arm,
+                                                alt_ok, served, payment_equal, origin_visible, target, same_draw,
+                                                strict, same_board, score, alt_score,
+                                                escstats::t_job, escstats::t_gi);
+                                        }
+                                    }
                                 }
                             }
                         }

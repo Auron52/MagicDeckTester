@@ -561,6 +561,43 @@ void ObserveDrawScenario(const GameState& entry, const char* selected, bool same
     std::fflush(Output());
 }
 
+void ObserveScenarioContinuation(const GameState& entry, const char* selected, int count,
+    int library_size, const ContinuationScore& score, const char* job, int game_index)
+{
+    std::string card = selected != nullptr ? selected : "-";
+    for (char& c : card) { if (c == ' ') { c = '_'; } }
+    std::lock_guard<std::mutex> lock(g_output_mutex);
+    std::fprintf(Output(),
+        "[l2-scenario-continuation] job=%s gi=%d seed=%llu turn=%d selected=%s count=%d library=%d enumerated=%d checked=%d legal=%d lethal=%d eval=%d thrown=%d error=%d us=%lld\n",
+        job != nullptr ? job : "-", game_index,
+        static_cast<unsigned long long>(entry.game_seed), entry.turn_number,
+        card.c_str(), count, library_size, score.enumerated, score.checked,
+        score.legal, score.lethal, score.best_eval, score.thrown,
+        score.error ? 1 : 0, score.micros);
+    std::fflush(Output());
+}
+
+void ObserveScenarioPair(const GameState& entry, const char* selected, const char* arm,
+    bool replay_ok, bool served, bool payment_equal, bool origin_visible, bool target, bool same_draw,
+    bool strict, bool same_board, const ContinuationScore& native,
+    const ContinuationScore& alternative, const char* job, int game_index)
+{
+    std::string card = selected != nullptr ? selected : "-";
+    for (char& c : card) { if (c == ' ') { c = '_'; } }
+    std::lock_guard<std::mutex> lock(g_output_mutex);
+    std::fprintf(Output(),
+        "[l2-scenario-pair] job=%s gi=%d seed=%llu turn=%d selected=%s arm=%s ok=%d served=%d payment_equal=%d origin_visible=%d target=%d same_draw=%d strict=%d same_board=%d native_checked=%d native_legal=%d native_lethal=%d alt_enumerated=%d alt_checked=%d alt_legal=%d alt_lethal=%d alt_thrown=%d alt_error=%d alt_us=%lld\n",
+        job != nullptr ? job : "-", game_index,
+        static_cast<unsigned long long>(entry.game_seed), entry.turn_number,
+        card.c_str(), arm != nullptr ? arm : "-", replay_ok ? 1 : 0, served ? 1 : 0,
+        payment_equal ? 1 : 0, origin_visible ? 1 : 0, target ? 1 : 0, same_draw ? 1 : 0,
+        strict ? 1 : 0, same_board ? 1 : 0,
+        native.checked, native.legal, native.lethal,
+        alternative.enumerated, alternative.checked, alternative.legal, alternative.lethal,
+        alternative.thrown, alternative.error ? 1 : 0, alternative.micros);
+    std::fflush(Output());
+}
+
 void ObserveAlternative(const GameState& entry, const char* arm, int site, int seen, int payment_index,
                         bool replay_ok, bool served, bool pre_equal, bool target_reached,
                         bool same_draw, bool same_board, int end_same, int native_win, int alt_win,
