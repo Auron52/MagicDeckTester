@@ -8097,6 +8097,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
             ManaPool avail = AvailableManaPool(state);
             if (TapForCost(state, a.cost, avail, /*for_creature=*/false))
             {
+                TeraPutChoiceScope tera_put_scope(a.tutor_target.str());
                 for (int k = 0; k < std::max(1, a.chosen_x); ++k)
                 { if (!ApplyRevealTopDeploy(state, state.active_player_index)) { break; } }
             }

@@ -26496,8 +26496,8 @@ inline bool ApplyRevealTopDeploy(GameState& state, int controller)
         state.battlefield.push_back(perm);
         const int slot = static_cast<int>(state.battlefield.size()) - 1;
         FireEtbWatchers(state, controller, slot);
-        // kEtbKxHeuristic: a PUT Terastodon has no searched destroy-K axis -- the resolution-time
-        // lethality heuristic picks one (HeuristicEtbDestroyK); inert for every other creature.
+        // A searched Call pin, when present, is consumed by Terastodon's ETB below.
+        // Otherwise the resolution-time K heuristic remains the default; inert for other creatures.
         FireOwnEtbTriggers(state, controller, slot, std::string(), kEtbKxHeuristic);
     }
     else

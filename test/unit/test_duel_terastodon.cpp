@@ -179,10 +179,10 @@ TEST_CASE("Terastodon duel put: Natural Order searches opposing target and own c
     s.players[0].hand.push_back(TCard("Natural Order", 51));
     s.players[0].library.push_back(TCard("Terastodon", 50));
     TPut(s, "Llanowar Elves", 60);
-    const std::string chosen = TeraPutChoicePin("Terastodon", TeraOppPin({ 100001 }), 1);
+    const std::string chosen = TeraPutChoicePin("Terastodon", TeraOppPin({ 100001 }), 2);
     const auto variants = PutVariants(s, "Natural Order");
     CHECK(variants.count(chosen) == 1);
-    CHECK(variants.count(TeraPutChoicePin("Terastodon", "TD", 0)) == 1);
+    CHECK(variants.count(TeraPutChoicePin("Terastodon", "TD", 3)) == 1);
 
     // The additional-cost sacrifice is made before this resolution entry.
     s.battlefield.erase(s.battlefield.begin() + Slot(s, 60));
@@ -190,7 +190,7 @@ TEST_CASE("Terastodon duel put: Natural Order searches opposing target and own c
     CHECK(Find(s, 50) != nullptr);
     CHECK(Find(s, 100001) == nullptr);
     CHECK(Elephants(s, 1) == 1);
-    CHECK(Elephants(s, 0) == 1);
+    CHECK(Elephants(s, 0) == 2);
 }
 
 TEST_CASE("Terastodon duel put: Turntimber searches the same target set")
@@ -201,14 +201,14 @@ TEST_CASE("Terastodon duel put: Turntimber searches the same target set")
     s.players[0].hand.push_back(TCard("Turntimber Symbiosis", 51));
     s.players[0].library = {};
     s.players[0].library.push_back(TCard("Terastodon", 50));
-    const std::string chosen = TeraPutChoicePin("Terastodon", TeraOppPin({ 100001 }), 0);
+    const std::string chosen = TeraPutChoicePin("Terastodon", TeraOppPin({ 100001 }), 2);
     const auto variants = PutVariants(s, "Turntimber Symbiosis");
     CHECK(variants.count(chosen) == 1);
     ResolvePutSpell(s, "Turntimber Symbiosis", chosen);
     CHECK(Find(s, 50) != nullptr);
     CHECK(Find(s, 100001) == nullptr);
     CHECK(Elephants(s, 1) == 1);
-    CHECK(Elephants(s, 0) == 0);
+    CHECK(Elephants(s, 0) == 2);
 }
 
 TEST_CASE("Terastodon duel put: Ghalta's simultaneous entrants consume one pin")
@@ -219,7 +219,7 @@ TEST_CASE("Terastodon duel put: Ghalta's simultaneous entrants consume one pin")
     s.players[0].hand.push_back(TCard("Ghalta, Stampede Tyrant", 51));
     s.players[0].hand.push_back(TCard("Terastodon", 50));
     for (int i = 0; i < 5; ++i) { TPut(s, "Forest", 300 + i); }
-    const std::string chosen = TeraPutChoicePin("", TeraOppPin({ 100001 }), 0);
+    const std::string chosen = TeraPutChoicePin("", TeraOppPin({ 100001 }), 2);
     const auto variants = PutVariants(s, "Ghalta, Stampede Tyrant");
     CHECK(variants.count(chosen) == 1);
 
@@ -229,6 +229,34 @@ TEST_CASE("Terastodon duel put: Ghalta's simultaneous entrants consume one pin")
     CHECK(Find(s, 50) != nullptr);
     CHECK(Find(s, 100001) == nullptr);
     CHECK(Elephants(s, 1) == 1);
+    CHECK(Elephants(s, 0) == 2);
+}
+
+TEST_CASE("Terastodon duel put: Call reveals, puts, then searches the same pruned ETB menu")
+{
+    GameState s = Board();
+    s.m_provider = &StompyVsEE();
+    s.players[0].hand.clear();
+    s.players[0].library.insert(s.players[0].library.begin(), TCard("Terastodon", 50));
+    TPut(s, "Call of the Wild", 60);
+    const std::string chosen = TeraPutChoicePin("", TeraOppPin({ 100001 }), 2);
+    bool offered = false, pruned = true;
+    for (const Action& a : TurnSolver::CollectActionsForTest(s, true))
+    {
+        if (a.kind != Action::Kind::ActivateRevealTop || a.chosen_x != 1) { continue; }
+        if (a.tutor_target.str() == chosen) { offered = true; }
+        if (a.tutor_target.str() == TeraPutChoicePin("", "TD", 0)) { pruned = false; }
+    }
+    CHECK(offered);
+    CHECK(pruned);
+    {
+        TeraPutChoiceScope choice(chosen);
+        REQUIRE(ApplyRevealTopDeploy(s, 0));
+    }
+    CHECK(Find(s, 50) != nullptr);
+    CHECK(Find(s, 100001) == nullptr);
+    CHECK(Elephants(s, 1) == 1);
+    CHECK(Elephants(s, 0) == 2);
 }
 
 TEST_CASE("Terastodon duel: legality reads current characteristics (Opalescence animates the Wave, not itself)")
@@ -252,7 +280,7 @@ TEST_CASE("Terastodon duel: legality reads current characteristics (Opalescence 
     CHECK(plains2);
 }
 
-TEST_CASE("Terastodon duel: the search offers every count, own-only, opposing-only and mixed; goldfish unchanged")
+TEST_CASE("Terastodon duel: the search prunes weak target sets and keeps goldfish unchanged")
 {
     GameState g = Board();
     g.m_provider = &StompyGold();
@@ -263,8 +291,9 @@ TEST_CASE("Terastodon duel: the search offers every count, own-only, opposing-on
     GameState s = Board();
     s.m_provider = &StompyVsEE();
     const auto dv = TeraVariants(TurnSolver::EnumerateMainPlans(s, true));
-    for (int k = 0; k <= 3; ++k) { CHECK(dv.count({ "TD", k }) == 1); }               // own-only, every count
-    CHECK(dv.count({ TeraOppPin({ 100001 }), 0 }) == 1);                               // opposing-only
+    CHECK(dv.count({ "TD", 0 }) == 0);
+    CHECK(dv.count({ "TD", 3 }) == 1);                                                  // expendable own mana
+    CHECK(dv.count({ TeraOppPin({ 100001 }), 0 }) == 0);
     CHECK(dv.count({ TeraOppPin({ 100001 }), 2 }) == 1);                               // mixed
     CHECK(dv.count({ TeraOppPin({ 100001 }), 3 }) == 0);                               // never more than three
     CHECK(dv.count({ TeraOppPin({ 100001, 100003 }), 1 }) == 1);

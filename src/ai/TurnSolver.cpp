@@ -59333,7 +59333,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
     // #TD + #K in both plan signatures. ORDER (a binding budget spends on the front): the empty S first with the
     // provider's projected K leading (today's line), then the sets in lexicographic order over the provider's class
     // order (EtbDestroyOpposingOrder), each with K ascending. The provider may PRUNE (EtbDestroyMenuPrune, restriction
-    // only; DuelBase's is behind MTG_DUEL_TERA_PRUNE, default off). Targets are taken off the EMISSION board; an own K
+    // only; DuelBase's is behind MTG_DUEL_TERA_PRUNE, default on). Targets are taken off the EMISSION board; an own K
     // above what resolution finds just destroys fewer (the post-apply dedup drops the duplicate). Rollout leaves beyond
     // the horizon keep the unpinned projected cast (the goldfish rule + EtbDestroyOpposingPick, empty today); human play
     // keeps its own K fan and board-clicks the targets (AskHumanEtbDestroyVictims). A REMAND variant never resolves.
@@ -59347,7 +59347,11 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
         std::vector<std::pair<std::string, int>> td_menu;   // (pin, own K)
         for (std::size_t i = 0; i < td_n; ++i)
         {
-            if (actions[i].kind != Action::Kind::CastFromHand || actions[i].def == nullptr) { continue; }
+            if (actions[i].def == nullptr) { continue; }
+            const bool td_call = actions[i].kind == Action::Kind::ActivateRevealTop
+                && std::any_of(state.players[me].library.begin(), state.players[me].library.end(),
+                               [](const Card& c) { return c.m_name == "Terastodon"; });
+            if (actions[i].kind != Action::Kind::CastFromHand && !td_call) { continue; }
             const CardDefinition& action_def = *actions[i].def;
             const std::string put_name = actions[i].tutor_target.str();
             const bool td_cast = action_def.params.etb_destroy_own_noncreature_max > 0 && put_name.empty();
@@ -59360,7 +59364,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                 for (const Card& h : state.players[me].hand)
                 { if (h.m_name == "Terastodon") { td_hand_put = true; break; } }
             }
-            if (!td_cast && !td_named_put && !td_hand_put) { continue; }
+            if (!td_cast && !td_named_put && !td_hand_put && !td_call) { continue; }
             // The unpruned K fan (MTG_UNPRUNE's TeraK gate, or human play's, which never reaches here) already carries
             // every own-only K explicitly: keep those as they are and hang the opposing sets off its K = 0 member.
             const bool k_fanned = td_cast && actions[i].chosen_x >= 0;
@@ -59507,7 +59511,8 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             else
             {
                 // Preserve the ordinary put for the later tutor-name axis and for its
-                // existing resolution-time K rule. Pinned variants are additional choices.
+                // existing resolution-time K rule. Call likewise reveals and puts normally;
+                // the pin is consumed only if a Terastodon ETB actually fires.
                 for (const auto& e : td_menu)
                 {
                     Action v = actions[i];
@@ -85008,6 +85013,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
             // ETB cascade). Stranded (cost unpayable) -> full no-op, both worlds.
             if (TapForCostDirect(state, a.cost, /*for_creature=*/false))
             {
+                TeraPutChoiceScope tera_put_scope(a.tutor_target.str());
                 for (int k = 0; k < std::max(1, a.chosen_x); ++k)
                 { if (!ApplyRevealTopDeploy(state, state.active_player_index)) { break; } }
             }
@@ -90370,6 +90376,7 @@ static std::string PlanSignatureFast(const TurnSolver::Plan& p, bool legacy_best
                 w.Put('>'); w.Int(act.sac_victim_id); w.End(); break;
             case Action::Kind::ActivateRevealTop:
                 w.Begin(kSigM); w.Put("CWILD#"); w.Int(act.sac_source_id); w.Put('x'); w.Int(act.chosen_x);
+                if (!act.tutor_target.str().empty()) { w.Put("#TP"); w.Put(act.tutor_target); }
                 w.End(); break;
             case Action::Kind::UntapCreature:
                 w.Begin(kSigM); w.Put("WWL#"); w.Int(act.sac_source_id); w.End(); break;
@@ -96268,7 +96275,8 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
                 // Call of the Wild: distinct activation COUNTS are distinct plans.
                 case Action::Kind::ActivateRevealTop:
                     msf.push_back("CWILD#" + std::to_string(act.sac_source_id)
-                                  + "x" + std::to_string(act.chosen_x)); break;
+                                  + "x" + std::to_string(act.chosen_x)
+                                  + (act.tutor_target.str().empty() ? std::string() : "#TP" + act.tutor_target.str())); break;
                 // Wirewood Lodge untap: which source (one per Lodge).
                 case Action::Kind::UntapCreature:
                     msf.push_back("WWL#" + std::to_string(act.sac_source_id)); break;

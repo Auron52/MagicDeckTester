@@ -2880,7 +2880,7 @@ public:
     //     Turntimber; a rollout leaf beyond the horizon): card numbers into `out`. Default: none (= the goldfish rule,
     //     own permanents only), and no provider picks any today -- a put's opposing targets are not searched (owed).
     //   EtbDestroyMenuPrune -- an optional PRUNE of the searched menu (the USER's "is each target worth more or less than
-    //     an Elephant" suggestion, 2026-12-20; DuelBase, behind MTG_DUEL_TERA_PRUNE). Fill `verdict` parallel to
+    //     an Elephant" suggestion, 2026-12-20; DuelBase, behind the default-on MTG_DUEL_TERA_PRUNE). Fill `verdict` parallel to
     //     `opp_reps` (+1 = clearly worth hitting, 0 = uncertain: branch, -1 = clearly not) and the own count range
     //     [own_kmin, own_kmax]; return false to keep the full menu. Restriction only: TurnSolver keeps a menu entry
     //     unless it holds a -1 target, omits a +1 target while it still has room, or has an own count outside the range
