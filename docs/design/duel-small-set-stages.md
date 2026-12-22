@@ -1,7 +1,9 @@
 # 1v1 small set: readiness stages and the plan to stage 3 (USER 2026-12-22)
 
-The small set is **Enchanted Evening (EE), Stompy Surprise, Merfolk, Unpredictable Cyclone, Burn**.
-This doc is shared project state for Claude and Codex.
+The small set is **Enchanted Evening (EE), Stompy Surprise, Merfolk, Unpredictable Cyclone, Midrange Burn**
+(USER 2026-12-22: *"Let's actually replace Burn with Midrange Burn in our set."* ... *"Because Burn is actually not a real deck we are using,
+just a one constructed by an agent."*). Burn's finished duel work still lands,
+but Burn is no longer a set deck. This doc is shared project state for Claude and Codex.
 
 ## USER rulings, verbatim
 
@@ -42,7 +44,8 @@ Cyclone-Burn: never run.** So every deck is at most stage 2 and only against EE.
 | Stompy | stage 2: Terastodon opposing targets in progress (agent #6), Apex fight is a no-op (gap), MDFC life fixed (WP-B) | never played |
 | Merfolk | stage 2: Seas/Tide Shaper targets fixed (WP-B), Vial instant puts and Hexcatcher flash in WP-C2, Cosi's Trickster shuffle unmodelled | never played |
 | Cyclone | stage 2: Deluge castable (WP-C1), instant cycling (WP-C2), Remand hold-up NOT built (large item) | never played |
-| Burn | stage 2: Goblin Guide reveal (WP-B), B1-B3 orders (burn-order agent), own-life pricing (WP-L) | never played; Burn's creature-removal choices vs creature decks untested |
+| Midrange Burn | **stage 1**: never played a duel; `MidrangeBurnDuel.cpp` is a 4-line stub. 1v1-specific: Chandra, Torch of Defiance (planeswalker: opponents attack it, its +1/-3 vs opposing creatures), Chandra's Incinerator (trample, noncombat-damage trigger at a creature/planeswalker), Grim Lavamancer (ping creatures), Price of Progress (opponent's nonbasics: EE's shocks/fetches), Searing Blaze (creature target), Magma Jet, Skewer spectacle, Fiery Islet. Burn-family fixes (Blaze target dedup 5c05854bf, B2, B3, WP-L life) apply | never played |
+| (Burn, removed from the set 12-22) | stage 2 vs EE | - |
 
 17 duel branches sit unlanded on top of `feature/control-mode` c40293560 (see the parent checkpoint
 `docs/design/duel-claude-handoff.md`).

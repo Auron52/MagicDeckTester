@@ -847,3 +847,9 @@ Cron b2f6c654 (2-hourly :17, session-only) active. Session close: check_referenc
   5c05854bf = completeness fix (plan dedup collapsed Blaze targets = greedy pick) -> default ON by rule, validate as play
   change. New lever MTG_BURN_BLOOD_FIRST_CAP (OFF) = the cap-only B1 (agent recommends) -> Q8 numbers from arms N vs K.
   Owed: Blood's target is one unsearched pick (R2-39/WP12b) -- check against the no-greedy rule; HeuristicArm.h stale comment.
+- **USER 12-22: Burn -> Midrange Burn in the small set** ("Burn is actually not a real deck we are using, just a one constructed
+  by an agent."). Stages doc + memory updated. Midrange Burn: never dueled, provider stub. Agents told: int (census Burn ->
+  Midrange Burn), WP-A A/B (matchup swap), Terastodon #6 (A/B swap). NEW agent "Midrange Burn 1v1" on wip/duel-midburn (from
+  wip/duel-int): audit (Chandra planeswalker, Incinerator, Lavamancer, Price of Progress, burn face-vs-creature searched) ->
+  implement + units -> 16-game lane check; handoff logs/duel/midburn/midburn-handoff.md. Burn-order fresh agent (after chain6):
+  re-scope its A/B to Midrange Burn where B2/B3 apply (B1's Blood card is Burn-only -> Q8 drops in priority).
