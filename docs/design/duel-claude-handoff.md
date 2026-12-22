@@ -1183,3 +1183,13 @@ fix. After the original Midrange Burn chain finishes, pick `da0d50c28^..e5bad7f4
 commit, then pick fef52324c separately; do not pick 64cbf2f76, which only mirrors the original branch's base
 compile fixes. Windows run 51053304619 for fef52324c was pending behind 51050343058 at ~12:08 UTC. Life A/B had
 248/300 records; no related DONE marker had appeared.
+
+## CODEX DPE build recovery (2026-12-22 ~12:11 UTC)
+
+The `wip/duel-dpe` initial lane build failed at 12:04 in `BatchRunner.cpp`: `Job::DuelSpec::b_flags` was declared
+twice. The branch also parsed `duel.b_flags` twice and assigned `dc.b.flags` twice. Pushed 5c58a9355 removes the
+redundant copies while preserving the canonical parser, `b_flags_key` and side-B assignment. A rebuild is queued
+through `scripts/box_lane.sh --slots 2` by `build/scratch/duel/dpe/rebuild1.sh` (unified exec session 13988; lane
+PID 1573406 at 12:11); `build1.DONE` will carry its exit code. Windows run 51054029883 is also live. The original
+local DPE handoff has the same checkpoint. After a successful build, run DPE-focused/full units, no-op and CRN lane
+validation, then gate its real batch and smoke exactly as that handoff requires. No DPE measurement is accepted yet.
