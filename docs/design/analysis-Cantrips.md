@@ -550,3 +550,21 @@ queried/dead lists are in batch.out. Old pre-repair census artifacts remain
 INVALID because their arrays omitted RingResolve/SpellResolve. This census is
 the first usable one here, and is not a wall-time/aggregate quality comparison.
 Completion observer380 finished0; separate2hstatus381 retires on completion.
+
+## OPEN strict-floor policy counterexample (13:26UTC)
+
+The clean prototype full-default test run failed the existing Ring-combat
+second-main lethal regression (native and rollout;53/54casespass,4assertionsfail).
+At Guttersnipe+Island+Mountain with drop spent, Ringcombat loots into Sleight;
+Sleight offers Bolt versusIsland with opponent at5. Bolt is payable and lethal
+(Gutter2+Bolt3), but strict3manafloor prunes it for Island. Baseline flags0
+passes54/96197. Original test stays unchanged. Exact source/test/failed output
+are in prototypehandoff/scratch focused-default.log. This is a quality regression,
+not a changed modeling assumption or permission to weaken the test.
+
+Root asked USER async whether guaranteed immediate lethal can override3mana
+(recommended) versus always3; pending. Latest explicitalways3 is retained until
+response, while independent R-fixer/Brainstorm/small-hand checks continue. No
+new lethality threshold or override is authorized by silence. Shipping remains
+blocked on resolving/validating the known loss; root's full analysis goal stays
+active and other independent stages continue.

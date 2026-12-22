@@ -1,6 +1,6 @@
 # No-trade handoff and Cantrips continuation
 
-Updated 2026-12-22 13:18 UTC. Active owner: Codex `/root`.
+Updated 2026-12-22 13:29 UTC. Active owner: Codex `/root`.
 Objective: pull; complete `notrade-bound-handoff-20261222-claude.md`; then
 analyze Cantrips through full convergence. The original no-trade measurement is complete; repair assessment and Cantrips
 implementation remain active. Continue the work, not just a summary.
@@ -14,7 +14,7 @@ state (latest USER three-bucket clarification), protect near-lethal go-off from 
 favor free/strong cantrips, consider Bolt and spare second payoff. Baseline and
 loss inspection remain required; do not silently fall back from USER's rule.
 Separate overall2h overnight-chain status timer269 VERIFIED, due14:23:19UTC;
-ROOT25min timer365 (due~13:29UTC) and per-run waiters/timers remain active. ROOT stays active;
+ROOT25min timer431 (due13:53:43UTC) and per-run waiters/timers remain active. ROOT stays active;
 no verified continuation across host/container death is promised.
 
 Latest USER three-bucket clarification is saved verbatim at top of analysis
@@ -26,6 +26,61 @@ Latest further clarification (verbatim at top of analysis ledger): always ensure
 three total mana and a threat across board/hand; only when both are out and the
 land drop is spent do all hand slots open for cantrips/Bolt. The rule must work
 for Brainstorm and smaller retained hands, keeping very few lands/extra threats.
+
+## Material update13:29UTC — default policy loss OPEN, validation handoff
+
+ROOT original goal remains ACTIVE (9,493,189 cumulative usage/no budget). Audit
+13:28 verified study42337 still3activeCPU HinataHGgi4games, baseline88332 reached
+150/1000, viewer39064 and Windows58228 active, RAM13GiBavailable/no swap.
+Old root365 and study147 timers retired after actual status check; replacement
+ROOT25min431 VERIFIED due13:53:43UTC; study2h432 VERIFIED due15:28:53UTC.
+Viewer2h117 consumed and checked; replacement421 VERIFIED due~15:25UTC.
+Overallchain269/baseline353/Windows266 unchanged. Backup22 fired13:22:44;
+replacement backup24 VERIFIED due13:47:57UTC. No host-shutdown survival promised.
+
+Prototype cleanbuild4 finished0. New13bucketcases/1305assertions PASS; full
+focused DEFAULT is FAILURE54cases/53pass/1fail,4failedassertions. Original
+`Ring combat: the fresh loot hand replans an admitted second-main tail in both hosts`
+(test_cantrips.cpp663) is a REAL missed-kill regression, not an obsolete assertion.
+Gutter+Island+Mountain, dropused, Ring2/combat opp9→7; RingdrawSleight/loot sheds
+heldMountain, SleightGuttertrigger opp7→5, lookBolt/Island. Known affordable Bolt
+wins immediately, while strict3mana quota picks Island and stops at1spell.
+Both native and rollout miss expected2spellkill. Exact default failure preserved
+build/scratch/cantrips-bucket-prototype/focused-default.log. Full flags0 baseline
+PASS54/96197, CSVslot PASS23, unprunedmenu PASS150. Original failing test MUST
+remain untouched; do not pin it to baseline and call default clean. Independent
+R-fixer amendment/tests/CLI still proceed, preserving this OPEN quality defect.
+
+ROOT asked USER asynchronously whether GUARANTEED same-turn lethal may override
+three-mana floor (recommended), versus always3. This reconciles original near-
+lethal caveat with latest explicitalways3; answer is pending. Do not add any
+lethal-dependent override before reply or interpret silence as approval. Continue
+independent work. Default adoption/noninferiority is not established.
+
+Human proposal repair settled privatecommit3f3fa8d88ed7d54573ee69e09d564a90dfc8eb46,
+srcc8e2f7e0c8f619c405a4c42d3e8b5e8bcd0f26c9. Nativehuman2/168 andnormal41/94892,
+7realCLIgroups PASS; oldbaselineexactprefix FAIL as intended. Exact receipt/export
+build/scratch/cantrips-viewer-miss-triage/proposal-repair-{receipt.json,diff}
+(actual diff is proposal-repair.diff). PreservedCLIsha95807327b6f7058dc06fe19998c99154b0679027dc8d5d15db81aba3eb31ce14.
+Root eight-export TemporaryIndex preview PASS (integration-eight-preview.json):
+projectedsrcc8e2,teste0cf2b7172a3f21aae8f7817e3542221b322dc54; includes sixoriginal
+exports+rootdriver+firsthumanrepair and preserves70e3 correctedliveopponentfixture.
+Privateprioritytree lacked70e3/test7e855 versusprototypebasec6bd; sourcee3identical.
+Patch doesn't touch test_mana_oracle, so primaryintegration retains correctedfixture.
+
+Triage agent crossed250K (254640) after firstrepair settled; tracked handoff
+`cantrips-viewer-miss-triage-20261222-codex.md`, commit2bd025e78, has verbatim
+USER directions/approved expanded follow-up. All ownedbuild/testjobs ended,
+timer4retired. Final allref scanner100029/session64900 still runs read-only;
+agent keeps turn through scanner then relinquishes. ROOT must immediately spawn
+fresh same-type owner for OPEN validation repair once slot releases. Approved:
+CheckLine local HumanMainPriorityBoundary→false ADVISORYorderingonly; ManaOracle
+EngineApply RAII restores sinks/tape/sweep/debug on everyexit; AuditLine catches
+ONLY expectedboundary and returns partial='requires actual priority decisions'
+without certification/deepertrials. Other exceptions propagate; autonomous audit
+semantics preserved. Add exactsingleprefix/twospell validation assertions for
+validationblock/originalframe+state/subsequentactualchoices. No fixwrittenyet.
+Root explicitly backs fresh bounded child; no PRIMARY runtime changes.
 
 ## Interim no-trade outcome inspection13:16UTC — study remains INCOMPLETE
 
