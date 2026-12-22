@@ -1,6 +1,6 @@
 # No-trade handoff and Cantrips continuation
 
-Updated 2026-12-22 12:56 UTC. Active owner: Codex `/root`.
+Updated 2026-12-22 13:04 UTC. Active owner: Codex `/root`.
 Objective: pull; complete `notrade-bound-handoff-20261222-claude.md`; then
 analyze Cantrips through full convergence. The original no-trade measurement is complete; repair assessment and Cantrips
 implementation remain active. Continue the work, not just a summary.
@@ -14,7 +14,7 @@ state (latest USER three-bucket clarification), protect near-lethal go-off from 
 favor free/strong cantrips, consider Bolt and spare second payoff. Baseline and
 loss inspection remain required; do not silently fall back from USER's rule.
 Separate overall2h overnight-chain status timer269 VERIFIED, due14:23:19UTC;
-ROOT25min timer303 (due13:03:20UTC) and per-run waiters/timers remain active. ROOT stays active;
+ROOT25min timer365 (due~13:29UTC) and per-run waiters/timers remain active. ROOT stays active;
 no verified continuation across host/container death is promised.
 
 Latest USER three-bucket clarification is saved verbatim at top of analysis
@@ -26,6 +26,48 @@ Latest further clarification (verbatim at top of analysis ledger): always ensure
 three total mana and a threat across board/hand; only when both are out and the
 land drop is spent do all hand slots open for cantrips/Bolt. The rule must work
 for Brainstorm and smaller retained hands, keeping very few lands/extra threats.
+
+## Material update13:04UTC
+
+ROOT ownership audit: original goal ACTIVE, all four agents running, study42337
+still three activeCPU HinataHGgi4 games; baseline88332 reached50/1000 at13:03UTC,
+full32worker pool active. RAM8GiBavailable/no swap; C:46GiBfree/Docker629GiBfree.
+PRIMARY source/runtime remains a7bb/frozen. No completed run inferred from partial
+output. Separate2hwaiters remain as below; old ownership303 fired and new365 live.
+
+Viewer triage isolated BOTH causes in the preserved replay. There is NO plan-index
+drift: emitted and consumed frame6 menus are byte-equal. Quiet PrepareHumanCommit
+incorrectly flags ordinary unpinned multi-cast proposals unpayable at an expected
+HumanMainPriorityBoundary; rejection then replaces the proposal with defaultPlan,
+whose land_decided=false invokes SimulateLandPlayHeld, causing the unexplained
+Boilerworks/Island drop. Authorized minimal HUMAN-only fix: only explicit authored
+sequences require atomic suffix validation; ordinary proposals announce their first
+actually payable cast then yield to fresh owned priority. Any rejected sequence
+continues/re-prompts WITHOUT applying a default plan or any game action. Source
+changes private AIEngine.cpp; targeted native/realCLI tests plus one old triad
+preview expectation corrected. Root reviewed +9/-2 implementation; tests pending.
+Triage owns its tracked doc (localPRIMARY70a9f62ad); no PRIMARY runtime changes.
+Audit cast accounting currently counts SELECTED PROPOSAL names, not confirmed
+casts; false claims from rejected proposals cannot certify a trigger prerequisite.
+After repair, rerun actual full-deck/targeted bearer and MM prompt checks; do not
+paper over the existing HARD_MISS with an unsupported STATE_GATED row.
+
+Prototype cleanbuild4 PID89133/session12042/waiter72 is current feedback on frozen
+srcb223c8e832333b3e663a2e9f2be3e22729432f66/testeef382c56ce3067bdfe2cf94a13b1c2c9b95fab0.
+Prior build2/3 are superseded, never test evidence (build3 stopped within3min after
+mixed-object defect found). Currentcleanbuild4 log confirms Cleaning30files and
+fresh32nodes. Verification runner session61385/waiter77 awaits normal0, pins exact
+source/tests, then runs bucket/fullfocused/default/baseline/CSV/human/unpruned checks
+and incrementalCLI; exact receipts under build/scratch/cantrips-bucket-prototype/.
+Own ownershiptimer73 and separate2hstatus76 verified. New Probe scoring allocates
+physical life budget (life3→onlyfirst freeProbe, life5→two), no unpaidMM bootstrap.
+An additional ROOT-reviewed policy amendment follows cleanbuild feedback: board3
+Islands+dropspent+held Gutter/FI must not shed its only offered usableR fixer.
+Numeric total3 alone does not make an undeployed primary threat castable. Reserve
+one real fixer only when primary still held/no deployed payoff and fixing exists;
+fully deployed payoff+3mana+dropspent still owes zero mana handslots. Add actual
+smallhand/cleanup/Sleight tests and rebuild only changed CPP/tests from cleanbase.
+Do not edit headers while build4 runs or call pre-amendment pass final evidence.
 
 ## Baseline card-score stage launch (12:54UTC)
 
@@ -128,9 +170,9 @@ source/inputs/checkpoints. All current processes are listed here.
 ### Ownership and verified monitoring
 
 At11:47UTC ROOT checked the active goal, exact PIDs/progress, disk and memory.
-Root25min timer229 fired; ownership/progress audited12:38UTC. Replacement25min timer303 VERIFIED due13:03:20UTC. Same-type standby
+Root25min timer303 fired; ownership/progress audited13:03UTC. Replacement25min timer365 VERIFIED due~13:29UTC. Same-type standby
 `/root/cleanup_continuity_backup` acknowledges repository/tools and full original
-objective, read-only while root runs; its25min timer18 fired12:32UTC; replacement20 VERIFIED due12:57:32UTC.
+objective, read-only while root runs; its25min timer20 fired12:57:32UTC; replacement22 VERIFIED due13:22:44UTC.
 It has no competing build/sweep. No timer or standby is verified to survive a
 closed turn/host failure: keep the owner turn active, never promise autonomous
 overnight continuation. All code/source worktrees are ROOT-owned now; preserve
