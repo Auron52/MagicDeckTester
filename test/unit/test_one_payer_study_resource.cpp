@@ -6,6 +6,7 @@
 #include "ai/manasolve/Certificate.h"
 #include "ai/manasolve/LineQuery.h"
 #include "ai/manasolve/ResourceSolver.h"
+#include "ai/manasolve/Study.h"
 #include "cards/CardDatabase.h"
 #include "core/HeuristicDefaults.h"
 
@@ -132,6 +133,27 @@ TEST_CASE("one-payer study: priced source remains open after a legal payment")
     CHECK(Open(keep_forest, "Island") == 0);
     CHECK(Open(keep_island, "Island") == 1);
     CHECK(Open(keep_island, "Forest") == 0);
+}
+
+TEST_CASE("one-payer study: visible green demand preserves a dual land over Mountain")
+{
+    EnsureCards();
+    GameState s = Board({"Stomping Ground", "Mountain"}, {"Elvish Mystic"});
+    const CardDefinition* bolt = CardDatabase::Instance().Lookup("Lightning Bolt");
+    REQUIRE(bolt != nullptr);
+    Card draw = bolt->card;
+    draw.m_number = 200;
+    s.players[0].library.push_back(draw);
+    postapply::PayRec payment;
+    payment.pre = s;
+    payment.post = s; // the returned option is compared with this untouched marker
+    payment.cost.generic = 1;
+    const auto priced = manasolve::study::ObservePricedBill(payment, 0, 0, "test", "priced", 0);
+    REQUIRE(priced.has_value());
+    GameState after = s;
+    REQUIRE(manaoracle::ReplayPaymentOption(after, *priced, payment.cost, false));
+    CHECK(Open(after, "Stomping Ground") == 1);
+    CHECK(Open(after, "Mountain") == 0);
 }
 
 TEST_CASE("one-payer study: a same-main hold chooses sources for Counterspell or Bolt intent")

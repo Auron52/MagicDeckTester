@@ -3,12 +3,14 @@
 #include "Certificate.h"
 #include "LineQuery.h"
 #include "ResourceSolver.h"
+#include "cards/CardDatabase.h"
 
 #include <algorithm>
 #include <chrono>
 #include <cstdio>
 #include <cstdlib>
 #include <exception>
+#include <map>
 #include <mutex>
 #include <string>
 
@@ -256,6 +258,168 @@ std::optional<manaoracle::PayOption> ObserveA0Bill(const postapply::PayRec& paym
         source != nullptr ? source : "-", site, seen_before,
         payment.cost.ToString().c_str(), verdict, entries, replayed, native_raw,
         taps.c_str(), static_cast<long long>(micros));
+    std::fflush(Output());
+    return alternative;
+}
+
+std::optional<manaoracle::PayOption> ObservePricedBill(const postapply::PayRec& payment,
+    int site, int seen_before, const char* source, const char* job, int game_index)
+{
+    struct Scenario
+    {
+        ManaCost cost;
+        bool creature = false;
+        int hand = 0, deck = 0;
+    };
+    const auto start = std::chrono::steady_clock::now();
+    const GameState& board = payment.pre;
+    const auto& player = board.ActivePlayer();
+    std::map<std::string, Scenario> scenarios;
+    int skipped = 0, skipped_hand = 0, skipped_deck = 0, considered = 0;
+    auto add = [&](const Card& card, bool hand)
+    {
+        if (hand && payment.has_spell && card.m_number == payment.spell.m_number
+            && card.m_name == payment.spell.m_name) { return; }
+        const CardDefinition* def = CardDatabase::Instance().LookupCached(card);
+        if (def == nullptr)
+        { ++skipped; ++(hand ? skipped_hand : skipped_deck); return; }
+        const Card& printed = def->card;
+        if (printed.IsLand() || printed.m_mana_cost.ManaValue() == 0) { return; }
+        if (printed.m_mana_cost.has_x)
+        { ++skipped; ++(hand ? skipped_hand : skipped_deck); return; }
+        ++considered;
+        const bool creature = printed.IsCreature();
+        const ManaCost& cost = printed.m_mana_cost;
+        const std::string key = cost.ToString() + (creature ? "/C" : "/N");
+        Scenario& scenario = scenarios[key];
+        scenario.cost = cost;
+        scenario.creature = creature;
+        (hand ? scenario.hand : scenario.deck)++;
+    };
+    for (const Card& card : player.hand) { add(card, true); }
+    for (const Card& card : player.library) { add(card, false); }
+
+    auto query = [&](const ManaCost& cost, bool creature, int excluded,
+                     const std::vector<std::pair<int, int>>& prices) -> Verdict
+    {
+        LineQuery q;
+        q.board = &board;
+        q.controller = board.active_player_index;
+        q.phase = board.phase;
+        q.pre_combat = q.phase == Phase::PreCombatMain;
+        q.order = OrderPolicy::Fixed;
+        q.site = "l2-priced-bill";
+        if (excluded > 0) { q.keep_untapped.push_back(excluded); }
+        q.source_prices = prices;
+        SearchBudget budget(10000);
+        q.budget = &budget;
+        Step step;
+        step.kind = StepKind::Cast;
+        step.action.kind = Action::Kind::CastFromHand;
+        step.action.is_noncreature = !creature;
+        step.pins.cost = cost;
+        q.steps.push_back(std::move(step));
+        auto solver = MakeResourceSolver();
+        return SolveChecked(*solver, q);
+    };
+
+    const int skipped_weight = skipped_hand * 200
+        + (player.library.empty() ? 0
+            : (skipped_deck * 100 + static_cast<int>(player.library.size()) / 2)
+                / static_cast<int>(player.library.size()));
+    int total_weight = skipped_weight, payable_weight = 0;
+    int unknown_weight = skipped_weight, marginal_unknown = 0;
+    std::map<int, int> prices_by_num;
+    const int deck_size = static_cast<int>(player.library.size());
+    const char* verdict = "exception";
+    int replayed = 0, native_raw = 0;
+    std::string taps = "-", price_receipt = "-";
+    std::optional<manaoracle::PayOption> alternative;
+    try
+    {
+        for (const auto& [key, scenario] : scenarios)
+        {
+            (void)key;
+            const int weight = scenario.hand * 200
+                + (deck_size > 0 ? (scenario.deck * 100 + deck_size / 2) / deck_size : 0);
+            total_weight += weight;
+            if (weight <= 0) { continue; }
+            const Verdict base = query(scenario.cost, scenario.creature, 0, {});
+            if (base.kind == Verdict::Unmodeled || base.kind == Verdict::Capped)
+            { unknown_weight += weight; continue; }
+            if (base.kind != Verdict::Payable) { continue; }
+            payable_weight += weight;
+            for (const Permanent& permanent : board.battlefield)
+            {
+                if (permanent.controller_index != board.active_player_index || permanent.tapped
+                    || permanent.card.m_number <= 0) { continue; }
+                const Verdict without = query(scenario.cost, scenario.creature,
+                    permanent.card.m_number, {});
+                if (without.kind == Verdict::Unpayable)
+                { prices_by_num[permanent.card.m_number] += weight; }
+                else if (without.kind == Verdict::Unmodeled || without.kind == Verdict::Capped)
+                { ++marginal_unknown; }
+            }
+        }
+        std::vector<std::pair<int, int>> prices;
+        for (const auto& [num, weight] : prices_by_num)
+        {
+            const int bounded = std::min(weight, 900);
+            prices.emplace_back(num, bounded);
+            if (price_receipt == "-") { price_receipt.clear(); }
+            else { price_receipt += ','; }
+            price_receipt += std::to_string(num) + ':' + std::to_string(bounded);
+        }
+        const Verdict priced = query(payment.cost, payment.for_creature, 0, prices);
+        verdict = KindName(priced.kind);
+        if (priced.kind == Verdict::Payable)
+        {
+            LineQuery q;
+            q.board = &board;
+            q.controller = board.active_player_index;
+            q.phase = board.phase;
+            q.pre_combat = q.phase == Phase::PreCombatMain;
+            Step step;
+            step.kind = StepKind::Cast;
+            step.action.kind = Action::Kind::CastFromHand;
+            step.action.is_noncreature = !payment.for_creature;
+            step.pins.cost = payment.cost;
+            q.steps.push_back(std::move(step));
+            const auto script = priced.cert.script.empty() ? ScriptFromSteps(q, priced.cert) : priced.cert.script;
+            if (script.size() == 1 && !script[0].engine && !script[0].fail)
+            {
+                GameState copy = board;
+                replayed = manaoracle::ReplayPaymentOption(copy, script[0], payment.cost,
+                                                             payment.for_creature);
+                if (replayed)
+                {
+                    native_raw = copy == payment.post;
+                    if (!native_raw) { alternative = script[0]; }
+                    taps.clear();
+                    for (const TurnSolver::PreTap& tap : script[0].taps)
+                    {
+                        if (!taps.empty()) { taps += ','; }
+                        taps += tap.name + '#' + std::to_string(tap.num);
+                    }
+                    if (taps.empty()) { taps = "-"; }
+                    for (char& c : taps) { if (c == ' ' || c == '\t') { c = '_'; } }
+                }
+            }
+        }
+    }
+    catch (...) { verdict = "exception"; }
+    const auto micros = std::chrono::duration_cast<std::chrono::microseconds>(
+        std::chrono::steady_clock::now() - start).count();
+    std::lock_guard<std::mutex> lock(g_output_mutex);
+    std::fprintf(Output(),
+        "[l2-priced-bill] job=%s gi=%d seed=%llu turn=%d src=%s site=%d seen=%d bill=%s scenarios=%zu cards=%d skipped=%d skipped_weight=%d weight=%d payable_weight=%d unknown_weight=%d marginal_unknown=%d priced_sources=%zu prices=%s verdict=%s replay=%d native_raw=%d taps=%s us=%lld\n",
+        job != nullptr ? job : "-", game_index,
+        static_cast<unsigned long long>(board.game_seed), board.turn_number,
+        source != nullptr ? source : "-", site, seen_before, payment.cost.ToString().c_str(),
+        scenarios.size(), considered, skipped, skipped_weight, total_weight, payable_weight, unknown_weight,
+        marginal_unknown, prices_by_num.size(), price_receipt.c_str(), verdict, replayed, native_raw,
+        taps.c_str(),
+        static_cast<long long>(micros));
     std::fflush(Output());
     return alternative;
 }

@@ -24,6 +24,10 @@ void ObserveOptions(const postapply::PayRec& first_payment, int site, int seen_b
 // The independent engine replay checks any model certificate on a copy.
 std::optional<manaoracle::PayOption> ObserveA0Bill(const postapply::PayRec& payment,
     int site, int seen_before, const char* source, const char* job, int game_index);
+// Preliminary priced bare-bill candidate. Scenario prices use visible hand
+// and unordered deck composition; this does not yet carry hard line demands.
+std::optional<manaoracle::PayOption> ObservePricedBill(const postapply::PayRec& payment,
+    int site, int seen_before, const char* source, const char* job, int game_index);
 struct ContinuationScore
 {
     int enumerated = 0, checked = 0, legal = 0, lethal = 0, best_eval = -1, thrown = 0;

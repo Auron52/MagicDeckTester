@@ -5647,6 +5647,14 @@ try
                             "A0", event.payment, event.breakpoint, event.site, event.seen,
                             std::move(*a0_option)});
                     }
+                    auto priced_option = manasolve::study::ObservePricedBill(r, event.site, event.seen,
+                        src, escstats::t_job, escstats::t_gi);
+                    if (priced_option)
+                    {
+                        payer_study_alternatives.push_back(PayerStudyAlternative{
+                            "PRICED_BILL", event.payment, event.breakpoint, event.site, event.seen,
+                            std::move(*priced_option)});
+                    }
                     std::vector<std::string> unmodeled;
                     int distinct = 0;
                     int replayed = 0;
