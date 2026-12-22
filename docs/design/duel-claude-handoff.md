@@ -1551,3 +1551,13 @@ Those branches still require their own gates before merging. At 140/280
 finished census results the partial verifier reported only missing
 `batch.DONE` and 140 pending results, with no unexpected gate error; the
 census is still running.
+
+Further read-only merge-tree previews from `wip/duel-int-stage3` show a clean
+`wip/duel-suspend-burn` merge; `wip/duel-deluge2` conflicts in
+`HeuristicArm.h` and `CycloneDuel.h`; `wip/duel-threat` and
+`wip/duel-lifedanger` each conflict in the life-danger design document,
+`HeuristicArm.h`, and `BatchRunner.cpp`; `wip/duel-horizon` conflicts in
+`BatchRunner.cpp`; and `wip/duel-terastodon` conflicts in `HeuristicArm.h`,
+`DuelProviders.cpp`, `OpponentProfile.h`, and `BatchRunner.cpp`. These are
+merge previews only. The expensive validation gates and USER-owned heuristic
+decisions still control which work lands.
