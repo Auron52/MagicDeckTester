@@ -89535,7 +89535,7 @@ Plan Retain(const GameState& s, const std::vector<Card>& cards, int capacity,
     const int me = s.active_player_index;
     const auto& player = s.players[me];
     bool threat = false, blue = false, red = false, feeder = false, land_support = false, red_filter = false;
-    int mana = 0, board_mana = 0, held_lands = 0, damage = 0, bolts = 0, threats = 0, unsupported_karoos = 0;
+    int mana = 0, board_mana = 0, held_lands = 0, damage = 0, fixed_bolts = 0, threats = 0, unsupported_karoos = 0;
     bool board_threat = false;
     int fixed_threat = 0;
     auto colours = [&](const Card& c)
@@ -89576,10 +89576,9 @@ Plan Retain(const GameState& s, const std::vector<Card>& cards, int capacity,
         if (Mana(c) > 0 && Def(c)->params.etb_bounce_land && !land_support) { ++unsupported_karoos; }
         else { mana += Mana(c); }
         held_lands += Mana(c) > 0;
-        bolts += Bolt(c); colours(c);
+        fixed_bolts += Bolt(c); colours(c);
     }
     for (const Card& c : fixed) { if (PutBackEligible(c)) { colours(c); } }
-    for (const Card& c : cards) { bolts += Bolt(c); }
     // A held Talrand is backup, not a reason for Sleight to pass an offered
     // primary payoff. A deployed Talrand already satisfies the board quota;
     // an already-held Gutter/FI also frees the look slot for chain fuel.
@@ -89682,9 +89681,9 @@ Plan Retain(const GameState& s, const std::vector<Card>& cards, int capacity,
         {
             const bool now = affordable(c);
             if (now && player.life > 0 && s.players[1-me].life <= damage + 3) { return 200; }
-            // A pair's six direct damage removes three 2-damage cast triggers;
-            // odd singleton Bolts remain chain-bucket cards and can be lethal.
-            return (bolts >= 2 ? 75 : 45) + (now ? 0 : -25);
+            // Pair promotion is assigned only while selecting retained fuel
+            // below. An offered companion which is put back is not a pair.
+            return 45 + (now ? 0 : -25);
         }
         if (c.m_name == "Gitaxian Probe")
         {
@@ -89706,7 +89705,24 @@ Plan Retain(const GameState& s, const std::vector<Card>& cards, int capacity,
     std::vector<int> chain_values(cards.size(),0);
     for (int i : chains) { chain_values[i] = chain_score(cards[i]); }
     std::stable_sort(chains.begin(),chains.end(),[&](int a,int b) { return chain_values[a] > chain_values[b]; });
-    for (int i : chains) { if (room()) { add(i); } }
+    int retained_bolts = fixed_bolts;
+    while (room())
+    {
+        int available_bolts = 0;
+        for (int i : chains) { available_bolts += !used[i] && Bolt(cards[i]); }
+        const int slots = capacity - static_cast<int>(out.keep.size());
+        const bool pair_fits = retained_bolts % 2 != 0 || (slots >= 2 && available_bolts >= 2);
+        int pick = -1, value = std::numeric_limits<int>::min();
+        for (int i : chains)
+        {
+            if (used[i]) { continue; }
+            int v = chain_values[i];
+            if (Bolt(cards[i]) && v != 200 && pair_fits) { v += 30; }
+            if (pick < 0 || v > value) { pick = i; value = v; }
+        }
+        if (pick < 0) { break; }
+        add(pick); retained_bolts += Bolt(cards[pick]);
+    }
     out.core = static_cast<int>(out.keep.size());
     // With too little chain fuel, one extra payoff precedes surplus mana.
     if (room() && threats < 2)
