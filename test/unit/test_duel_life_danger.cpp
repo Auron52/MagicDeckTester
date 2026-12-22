@@ -206,7 +206,8 @@ TEST_CASE("colour need: Cyclone takes the red dual for the Cyclone it has not dr
     const auto& vents = r.evals[2];
     const auto& island = r.evals[0];
     CHECK(vents.plan > island.plan);
-    CHECK(vents.life_now == 2);
+    CHECK(vents.life_now == 0);   // its untapped mana casts nothing more this turn: valued TAPPED (USER 2b)
+    CHECK(vents.free_entry);
     CHECK(r.evals[3].untapped == false);   // a Triome makes no mana this turn
     CHECK(r.evals[3].free_entry);
     V kept = cands;
