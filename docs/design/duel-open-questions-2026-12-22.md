@@ -160,6 +160,18 @@ until the USER answers; nothing waits on these. Data sources are named per item.
   (it draws, so the plan firms up first; the cantrips-first rule). ACROSS turns the creatures come first: when the mana
   does not cover both, the plan that deploys the creature now and casts Seas on a later turn is the one the provider
   offers first (the search still branches over both; no option is removed).
+* **Q9 M2 and M3 (Merfolk) -- Q9 CLOSED.** USER 2026-12-22, verbatim: *"Phantasmal Image last is probably a good
+  idea. They can unfortunately still target what you want to copy, but playing it early is not going to help that
+  anyway. M3 That sounds fine to me. Dropping the Hexcatcher earlier gives us some interaction against removal spells
+  so we have addiitional options if they want to kill our lords. Against decks without removal the other lords are
+  better, but that is a decision of what to cast this turn, not what order they should be cast in."* -> M2 YES
+  (Phantasmal Image always last). M3 YES (Hexcatcher first among the lords, then the islandwalk lords, then
+  Mistbinder); WHICH lords to cast this turn (e.g. skipping Hexcatcher against a deck with no removal) stays a searched
+  choice, not an order question. **The Merfolk duel order** (within a phase; main 1 vs main 2 by the as-late-as-
+  possible prune; Aether Vial puts and Sink into Stupor are instant-speed searched windows, outside the list; Sink's
+  land side competes with the land drop): 1 land drop; 2 Spreading Seas (when cast this turn); 3 Silvergill Adept;
+  4 Vodalian Hexcatcher; 5 Lord of Atlantis; 6 Master of the Pearl Trident; 7 Merfolk Mistbinder; 8 Tide Shaper;
+  9 Cosi's Trickster; 10 Kumena's Speaker; 11 Aether Vial (cast); 12 Phantasmal Image; 13 Waterlogged Grove draw.
 * **Removal timing, general principle (every deck's removal and bounce, both sides).** USER 2026-12-22, verbatim:
   *"Essentially the best timing for a removal spell is as late as possible, but before the target does something
   negative to us (or positive for the opponent) or becomes untargetable. So that could be damaging us, it could be
@@ -391,7 +403,7 @@ below.** Tell me if you prefer another route.
 B1 concerns Searing Blood, which only the agent-built Burn list plays. Midrange Burn does not run it. **Proposal: close
 Q8**; the cap-only lever stays OFF and unused. (Detail kept in logs/duel/burn-order/burn-order-handoff.md.)
 
-## Q9. Merfolk cast order (drafted full list, one item per position) -- Vial timing ANSWERED; M1-M3 open
+## Q9. Merfolk cast order (drafted full list, one item per position) -- ANSWERED (see Answered)
 
 Today 7 creatures share one rank and Vial / Seas / Sink share another, so hand order decides. The draft:
 1 land drop; 2 Aether Vial put (one per turn, any creature except Phantasmal Image); 3 Silvergill Adept; 4 Spreading
