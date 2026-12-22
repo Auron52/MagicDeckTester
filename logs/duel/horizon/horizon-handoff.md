@@ -1,0 +1,89 @@
+# Horizon work: handoff (2026-12-22, first agent, context ~225K)
+
+Branch `wip/duel-horizon` (worktree `.claude/worktrees/duel-horizon`), based on `wip/duel-int` 6420afa82. Never commit
+to `wip/duel-int`; never push the shared branches. Task design: `docs/design/duel-horizon-and-win-probability.md`
+(sections 0-3; section 0 is the USER's two-prong direction).
+
+## USER rulings (verbatim)
+
+* Q3, 2026-12-22: *"Q3. Realistically in 1v1 lines should not be scored based on turns to win, but win % which would be
+  a mix of how we thwart the opponent's plan and how we develop our own. I'm a bit concerned that we might not be
+  searching far enough ahead if we can't determine that going low on life is dangerous."*
+* *"We might be able to come up with some heuristics or tricks that mitigate our valuations and this is probably a good
+  thing to have, but it doesn't truly fix the root problem if we aren't seeing far enough ahead."*
+* Two prongs: *"So it seems to me like we need to take a two-pronged approach. 1. Have deep enough search to find most
+  ideal lines. Prune useless lines using heuristics to make this efficient enough. 2. Where the line is very far ahead
+  use helpful leaf evaluations and heuristics to mitigate any quality problems. 1 is still our main tool, but sometimes
+  (when games run very long and complicated) we don't have a choice but to rely on 2."*
+* Prunes: *"Prunes can definitely remove lines if the data shows them to be safe and I agree with the ruling."*
+* *"If the prune is lossy on a non-clairvoyant scale then we would need to figure out why that is the case and address
+  it, either by fixing a bug or fixing the prune itself."*
+* *"Of course, also noting that our sample might have variance and that we might need to try a separate set of seeds if
+  we are just running into that, but I imagine there might also be some weird cases where the other side acts
+  incorrectly in response to what we do. The bug is not always for the current player."*
+* Coordinator's application of these: the census sizes prong 1 per matchup (our depth AND the opponent model's depth
+  to catch classes b and c), measures where the work goes on useless lines (start from the H-list in
+  `docs/design/duel-small-set-stages.md`), sizes the leaf second; recommend depth/opponent-model per matchup, then
+  prunes and their cost, then the leaf. A prune may remove lines only with a held-out A/B + a large-budget check
+  (d8 b0 or DPE) + USER agreement; default OFF until then; split removed lines into clairvoyant-only (fine) and
+  non-clairvoyant (root-cause). Confirm a loss on a separate seed set; add census class (e) opponent misplay /
+  opponent-side defect.
+
+## Done (commits on wip/duel-horizon)
+
+* `4ed751c86` diagnostic levers, default off (byte-identical): manifest duel `a_/b_turn_depth` (own in-duel depth after
+  the mulligan; mulligan and the other side's model unchanged), `a_/b_develop_turns` (this side's forecast length),
+  `a_/b_fc_real` (this side's forecasts read the other side's REAL hand + library, no determinisation); `[nc-k]   cand`
+  trace lines now carry `T<turn> pick=<i> job=<job> seed=<seed>`. NOT yet verified byte-identical by a run (the dry
+  parse is pending; the S arm of Part 2 is the first real use). Verify: a few castorder deals with the levers absent vs
+  `a_turn_depth = 5` explicitly (EE's depth) must give identical digests.
+* `logs/duel/horizon/census.md`: section 0 (design-doc section 1 checked against the code: forecast = K = 8 forecasts
+  x 3 turns at the other side's MODEL settings; depths EE d5, Merfolk d5, Stompy d6, Cyclone d6, Midrange Burn d5;
+  the leaf is the horizon ROLLOUT for all five decks -- no learned leaf -- and the rollout does face the opponent's
+  board attacks), Part 1 static census of all 2,526 decided traced duels, Part 2 design.
+* `logs/duel/horizon/recommendation.md`: PRELIMINARY (cost split, value probe numbers, per-matchup proposals, prune
+  candidates with evidence plans). Finalise after Part 2 and the cost probe.
+* Scripts and data copies: `logs/duel/horizon/{scripts,data}/` (working copies in `build/scratch/duel/horizon/`).
+
+## Running / queued jobs (all detached; nothing is in the box locks yet)
+
+* **Chain** `build/scratch/duel/horizon/chain.sh`, PID in `chain.pid` (1402489), log `chain.log`:
+  1. waits for the lane build (`build.sh`, `build.DONE`; the lane was 6 jobs deep at 04:30Z),
+  2. `after_build.sh`: freezes `bin/mtg.hz` (+ `.commit`), dry-parses `hz_manifest.json` (0 games, `dry/`,
+     `dry.DONE`), then the **cost probe** in the lane (2 slots, 160 depth-0 games: `cost_manifest.json`, `cost/`,
+     `cost.DONE`),
+  3. `run_hz.sh`: waits for `build/scratch/duel/int/census/batch.DONE` (the duel-int census chain, itself waiting on
+     the int smoke), then takes BOTH box locks and runs **Part 2** (312 jobs = 52 deals x 6 arms, --threads nproc,
+     MTG_NCK_TRACE=1, --resume): output `build/scratch/duel/horizon/hz/{batch.out,batch.err,trace,logs}`, markers
+     `hz/queued.log`, `hz/locks.HELD`, **`hz/hz.DONE`**. A failed build or dry parse writes `CHAIN.STOPPED`.
+  Estimated Part 2 cost ~0.8-1.1 M CPU-s (~10-13 h on 24 threads); check the heartbeat in the first 10 minutes.
+* If the int census never runs (its agent changes plans), edit nothing in run_hz.sh while it runs: start a new copy
+  without the int-census wait (write a new script; never edit a running shell script).
+
+## Remaining, in order
+
+1. When `dry.DONE` lands: confirm rc=0 and that `dry/err.txt` has one `[play]` line per job (A d5/EE etc.).
+2. When `cost.DONE` lands: per arm (P0 duel d0/d0 with responses, P0r without, G0A/G0B goldfish d0) CPU per game and per
+   round from `[duel] ... a_cpu_ms/b_cpu_ms round=` (duel) and `batch.out ms=/cpu=` (goldfish), minus the mulligan
+   (`[duel-cost] setup_cpu_ms`). Report CPU per two-sided playout-turn vs one-sided rollout-turn; leaf cost = that x the
+   remaining rounds x 25-100 playouts. Put it in recommendation.md section D.
+3. Byte-identity check of the levers (see Done).
+4. When `hz/hz.DONE` lands: per deal, the arms' winners; class = first arm (in S2 < B4 < D8 < F8 < C order) where the
+   loser survives, read against the S2 churn rate; set 2 vs set 1; class (e) from traces of S and of flipped arms
+   (`build/scratch/duel/lossrc/summ.py` renders a traced game). Also the turn at which the loser's search first saw
+   all candidates `nw` (cand lines, now job-tagged). Write the counts per matchup and class into census.md Part 2,
+   with repro job names, then finalise recommendation.md (sections B and E with numbers).
+5. Midrange Burn: when the duel-int census lands (`build/scratch/duel/int/census/trace`), run
+   `scripts/inventory.py` + `census_static.py` + `agg_static.py` over it for the 6 new pairings (static Part 1 rows).
+6. Commit `logs/duel/horizon/*` (git add -f; logs/ is gitignored) and push `wip/duel-horizon`.
+
+## Measurements so far (details in census.md / recommendation.md)
+
+* Kill first visible in the loser's forecast 1 round before death: 36-60% of losses; within 2 rounds: 80-94%
+  (EE vs Cyclone: 3+ rounds).
+* EE vs Burn: burn in the kill turn 101/136; forecast under-states burn in 144/444 decisions; final life -1.5; own-turn
+  damage 13% of EE's damage and decisive in 77/136.
+* EE vs Stompy: new attackers in the kill turn 151/258; EE vs Merfolk: board-visible kills 596/616.
+* CPU: EE ~90 CPU-s per own turn (82-89% own search); opponents spend 78-98% of CPU forecasting EE.
+* Value probe (small set, held out by deal): prior Brier 0.255 / AUC 0.58; +life no gain; full simple features Brier
+  0.206 / AUC 0.75 (rounds 5-9: 0.89-0.96; rounds 1-4: 0.64-0.69).

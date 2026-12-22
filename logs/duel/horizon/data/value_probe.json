@@ -1,0 +1,400 @@
+{
+ "positions": 27561,
+ "train": 20232,
+ "test": 7329,
+ "decks": [
+  "1 Drop Burn",
+  "Anti-Lifegain",
+  "Boars",
+  "Burn",
+  "Creature Giving",
+  "Critter Lifegain",
+  "Dragons",
+  "Enchanted Evening",
+  "Five Colour",
+  "Galadriel",
+  "Giants",
+  "Hydras",
+  "Landfall",
+  "Landfall Elementals",
+  "Merfolk",
+  "Merfolk Turns",
+  "Mill",
+  "Modern RW Burn",
+  "Prevent Damage",
+  "Snow",
+  "Spirits",
+  "Stompy Surprise",
+  "Unpredictable Cyclone"
+ ],
+ "models": [
+  {
+   "model": "prior",
+   "test_logloss": 0.8109,
+   "test_brier": 0.2638,
+   "test_auc": 0.593,
+   "calibration": [
+    [
+     0.0,
+     151,
+     0.002,
+     0.556
+    ],
+    [
+     0.1,
+     12,
+     0.185,
+     0.0
+    ],
+    [
+     0.2,
+     1108,
+     0.24,
+     0.321
+    ],
+    [
+     0.3,
+     575,
+     0.34,
+     0.57
+    ],
+    [
+     0.4,
+     1810,
+     0.421,
+     0.546
+    ],
+    [
+     0.5,
+     38,
+     0.57,
+     0.526
+    ],
+    [
+     0.6,
+     2170,
+     0.64,
+     0.498
+    ],
+    [
+     0.7,
+     472,
+     0.758,
+     0.678
+    ],
+    [
+     0.8,
+     841,
+     0.812,
+     0.73
+    ],
+    [
+     0.9,
+     152,
+     0.998,
+     0.487
+    ]
+   ],
+   "by_round": [
+    [
+     "1-2",
+     2628,
+     0.245,
+     0.636
+    ],
+    [
+     "3-4",
+     2471,
+     0.2514,
+     0.62
+    ],
+    [
+     "5-6",
+     1592,
+     0.2941,
+     0.527
+    ],
+    [
+     "7-9",
+     597,
+     0.2984,
+     0.552
+    ],
+    [
+     "10-15",
+     41,
+     0.5343,
+     0.248
+    ]
+   ],
+   "n_features": 45
+  },
+  {
+   "model": "life",
+   "test_logloss": 0.809,
+   "test_brier": 0.2632,
+   "test_auc": 0.591,
+   "calibration": [
+    [
+     0.0,
+     151,
+     0.002,
+     0.556
+    ],
+    [
+     0.1,
+     44,
+     0.184,
+     0.068
+    ],
+    [
+     0.2,
+     1108,
+     0.244,
+     0.334
+    ],
+    [
+     0.3,
+     772,
+     0.353,
+     0.565
+    ],
+    [
+     0.4,
+     1509,
+     0.427,
+     0.52
+    ],
+    [
+     0.5,
+     190,
+     0.562,
+     0.526
+    ],
+    [
+     0.6,
+     1907,
+     0.631,
+     0.551
+    ],
+    [
+     0.7,
+     1010,
+     0.768,
+     0.572
+    ],
+    [
+     0.8,
+     472,
+     0.822,
+     0.786
+    ],
+    [
+     0.9,
+     166,
+     0.992,
+     0.53
+    ]
+   ],
+   "by_round": [
+    [
+     "1-2",
+     2628,
+     0.2445,
+     0.626
+    ],
+    [
+     "3-4",
+     2471,
+     0.2513,
+     0.615
+    ],
+    [
+     "5-6",
+     1592,
+     0.2956,
+     0.542
+    ],
+    [
+     "7-9",
+     597,
+     0.2882,
+     0.572
+    ],
+    [
+     "10-15",
+     41,
+     0.5489,
+     0.217
+    ]
+   ],
+   "n_features": 49
+  },
+  {
+   "model": "full",
+   "test_logloss": 0.712,
+   "test_brier": 0.2205,
+   "test_auc": 0.726,
+   "calibration": [
+    [
+     0.0,
+     447,
+     0.045,
+     0.282
+    ],
+    [
+     0.1,
+     855,
+     0.152,
+     0.239
+    ],
+    [
+     0.2,
+     844,
+     0.247,
+     0.329
+    ],
+    [
+     0.3,
+     601,
+     0.35,
+     0.406
+    ],
+    [
+     0.4,
+     715,
+     0.451,
+     0.464
+    ],
+    [
+     0.5,
+     656,
+     0.552,
+     0.534
+    ],
+    [
+     0.6,
+     705,
+     0.645,
+     0.643
+    ],
+    [
+     0.7,
+     695,
+     0.754,
+     0.676
+    ],
+    [
+     0.8,
+     1024,
+     0.845,
+     0.727
+    ],
+    [
+     0.9,
+     787,
+     0.963,
+     0.844
+    ]
+   ],
+   "by_round": [
+    [
+     "1-2",
+     2628,
+     0.2455,
+     0.652
+    ],
+    [
+     "3-4",
+     2471,
+     0.246,
+     0.688
+    ],
+    [
+     "5-6",
+     1592,
+     0.1715,
+     0.823
+    ],
+    [
+     "7-9",
+     597,
+     0.1329,
+     0.863
+    ],
+    [
+     "10-15",
+     41,
+     0.2523,
+     0.662
+    ]
+   ],
+   "n_features": 63,
+   "weights": {
+    "bias": -0.14,
+    "lifeX/20": -3.938,
+    "lifeY/20": 4.449,
+    "log1p lifeX": 1.313,
+    "log1p lifeY": -1.787,
+    "powX": 1.069,
+    "tghX": 1.172,
+    "powY": 0.095,
+    "tghY": -0.77,
+    "crX": 0.859,
+    "crY": -0.722,
+    "handX": 0.684,
+    "handY": -0.333,
+    "landsX": 2.225,
+    "landsY": -1.594,
+    "round": -0.048,
+    "onplay": -0.044,
+    "Yclock_on_X": 1.592,
+    "Xclock_on_Y": -0.714,
+    "X=Anti-Lifegain": -2.027,
+    "X=Boars": -10.293,
+    "X=Burn": -2.494,
+    "X=Creature Giving": -9.075,
+    "X=Critter Lifegain": -2.982,
+    "X=Dragons": -2.881,
+    "X=Enchanted Evening": -3.581,
+    "X=Five Colour": -3.972,
+    "X=Galadriel": 2.628,
+    "X=Giants": -9.111,
+    "X=Hydras": -9.765,
+    "X=Landfall": 2.616,
+    "X=Landfall Elementals": -5.317,
+    "X=Merfolk": -3.082,
+    "X=Merfolk Turns": -2.287,
+    "X=Mill": 2.882,
+    "X=Modern RW Burn": 3.296,
+    "X=Prevent Damage": -5.223,
+    "X=Snow": -10.323,
+    "X=Spirits": -4.193,
+    "X=Stompy Surprise": -3.225,
+    "X=Unpredictable Cyclone": -5.112,
+    "Y=Anti-Lifegain": 2.145,
+    "Y=Boars": 10.378,
+    "Y=Burn": 2.726,
+    "Y=Creature Giving": 9.192,
+    "Y=Critter Lifegain": 3.023,
+    "Y=Dragons": 2.938,
+    "Y=Enchanted Evening": 3.506,
+    "Y=Five Colour": 3.906,
+    "Y=Galadriel": -2.202,
+    "Y=Giants": 9.298,
+    "Y=Hydras": 9.951,
+    "Y=Landfall": -2.402,
+    "Y=Landfall Elementals": 5.416,
+    "Y=Merfolk": 3.332,
+    "Y=Merfolk Turns": 2.403,
+    "Y=Mill": -2.77,
+    "Y=Modern RW Burn": -2.943,
+    "Y=Prevent Damage": 5.336,
+    "Y=Snow": 10.128,
+    "Y=Spirits": 4.633,
+    "Y=Stompy Surprise": 3.402,
+    "Y=Unpredictable Cyclone": 5.175
+   }
+  }
+ ]
+}

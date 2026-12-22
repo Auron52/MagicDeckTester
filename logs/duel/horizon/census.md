@@ -1,0 +1,118 @@
+# Duel horizon-miss census (2026-12-22, wip/duel-horizon)
+
+Task design: `docs/design/duel-horizon-and-win-probability.md` section 3, under the USER's two-prong direction (section 0).
+Status: **part 1 (static, all traced losses) DONE; part 2 (counterfactual arms on 52 sampled losses) QUEUED** as a big
+job behind the duel-int census (see "Part 2" below and `horizon-handoff.md`).
+
+## 0. Section 1 of the design doc, checked against the code (duel-int 6420afa82)
+
+| Claim in section 1 | Verdict | What the code does |
+|---|---|---|
+| Per sample a line scores its win turn; no win = max_turns + 1; K = 8 aggregate = samples won, then mean win turn, then sample 0 order | **correct** | `AIEngine.cpp` "K JOINT SAMPLES", `nck::Pick`; plus an exact-tie land key (`MTG_NCK_LAND_TIE`, default on) |
+| "A few of its turns are played once beforehand ... EE example: 3 turns at depth 5 / 20 ms" | **imprecise** | `develop_turns = 3` for every side (`SideConfig`, manifest `develop_turns`, both sides alike). The forecast is made **once per own turn per joint sample: K = 8 forecasts**, each the other side's next 3 turns played by a copy of the other side's engine at ITS MODEL settings (`ModelDepth/ModelBudgetMs` = its play depth and `budget_ms`, NOT its 100 ms turn budget), against our board held passive. Plus lazy counterfactual forecasts (one per removable noncreature permanent, played on first read). A forecast stops early when its game ends (the opponent kills our passive board). |
+| Depth / budget per deck | **corrected** | From the `[play]` lines of the castorder / threat-tiers batches: **EE d5** (no value_play: `source=default`), **Merfolk d5** (default depth), **Stompy d6**, **Cyclone d6**, **Burn d5 / 30 ms** (not in the set any more), **Midrange Burn d5** (no target_depth in its value_play: default). Model budget 20 ms (Burn 30); own-turn budget 100 ms (`a_/b_turn_budget_ms` in every duel manifest). Depth counts ROUNDS. |
+| "Each notional opponent turn applies the forecast's burn and attacks; beyond the forecast only its board attacks" | **correct** | `LookaheadOpponentCombat`: turn k <= forecast length applies that turn's burn, then DevelopTo its combat board, attacks with everything untapped, our blocks SEARCHED (Wave response too); then DevelopTo its end board. k > forecast: the board as last developed attacks; no burn, no new cards. |
+| "Counterfactual alternatives when our line removes one of its starting permanents" | **correct, with limits** | noncreature nonland permanents always; nontoken creatures only when the forecast burns us; several removed = the one whose forecast burns least (not combined). |
+| "It does not react to our line beyond the counterfactual switch; cards drawn after the forecast are invisible" | **correct** | also: instants the opponent casts on OUR turn (end-step Bolt, Vial, flash) are never in a forecast (ForecastTurn covers its turns only). |
+| "Beyond our horizon the leaf is goldfish-shaped: the opponent's value sidecar / rollouts estimate OUR turns to win and price no opponent" | **WRONG on both halves** | (1) No small-set deck uses a learned value leaf: EE has no `.value.json`; Stompy, Merfolk, Cyclone and Midrange Burn set `value_play.leaf = "none"` (`MulliganProfileIO.h` AttachValueSidecar: the Constant stand-in, trust depth 0), so the leaf is the **horizon rollout** (a one-sided greedy playout of our turns). Only Burn (left the set) has a live leaf table. (2) The rollout DOES price the opponent partly: its notional opponent turn calls the same race hook (`GameEngine.cpp` ~414, `InRolloutForCtrlInject`; TurnSolver `SimulateEndAndStartNextTurn`), so beyond the horizon the opponent's board still attacks every turn (and the forecast's burn/development applies while turn k <= 3). What it does not price: the opponent's development and burn after the forecast's 3 turns, its reactions, and its hidden cards beyond one determinisation per sample. A line that dies in the rollout scores no-win, so "low life" is visible exactly when the frozen board + the first 3 forecast turns kill us before our own rollout wins. |
+
+So the correction to the doc's summary: *the danger of low life is visible when the opponent's board as of the end of
+its 3rd forecast turn, attacking every turn into our greedy rollout's blocks, or the burn of those 3 turns, kills us
+before our rollout wins; it is invisible when the kill needs the opponent's cards from turn 4 on, or cards the
+determinisation did not deal it.*
+
+## 1. Part 1: static census of every traced loss (no engine run)
+
+Data: 2,699 traced duels (`build/scratch/duel/{castorder,review-set1,threat-tiers,fetch-defer,landdrop,stompy-st3,
+ee-lockmana,kcensus,landtie,terastodon,plansig,life}`, 2026-12-14..21 binaries, d5/d6 shipped settings, K = 8);
+2,526 decided games; the small-set rows below. Only EE's four pairings have ever been played (Midrange Burn has never
+played a duel; the duel-int census will add it, see Part 2). Losses are counted on both seats: "EE vs X" = EE lost,
+"X vs EE" = X lost. A/B arms of one deal are counted separately (they are different games after the first divergence).
+
+Scripts: `build/scratch/duel/horizon/{inventory,census_static,agg_static}.py` (copies in `logs/duel/horizon/scripts/`).
+
+### 1a. How the loser died
+
+| loser vs opp | n | death rnd | final life | dmg: opp combat / opp noncombat / opp instant on our turn / own turn | kill turn: board-visible only / new attackers / burn in kill turn | fc saw kill at dist 1 | fc saw kill at dist 2 | burn under-forecast (dist <= 3) |
+|---|---|---|---|---|---|---|---|---|
+| EE vs Merfolk | 616 | 4.9 | -8.7 | 92 / 0 / 0 / 7 % | 596 / 20 / 7 | 574/614 | 365/614 | 41/2119 |
+| Merfolk vs EE | 297 | 7.2 | -3.0 | 87 / 0 / 0 / 13 % | 297 / 0 / 0 | 275/296 | 158/296 | 13/1007 |
+| Cyclone vs EE | 292 | 6.9 | -3.1 | 71 / 0 / 0 / 29 % | 292 / 0 / 0 | 235/292 | 133/292 | 37/1019 |
+| EE vs Stompy | 258 | 4.4 | -9.0 | 91 / 0 / 0 / 8 % | 106 / 151 / 0 | 184/253 | 80/253 | 0/833 |
+| EE vs Burn | 136 | 4.4 | -1.5 | 66 / 20 / 1 / 13 % | 23 / 14 / 101 | 107/136 | 62/136 | 144/444 |
+| Stompy vs EE | 130 | 7.3 | -2.7 | 90 / 0 / 0 / 10 % | 130 / 0 / 0 | 112/130 | 65/130 | 0/454 |
+| EE vs Cyclone | 96 | 6.3 | -10.6 | 92 / 0 / 0 / 6 % | 23 / 72 / 0 | 96/96 | 93/96 | 0/345 |
+| Burn vs EE | 53 | 7.2 | -1.9 | 92 / 3 / 0 / 5 % | 53 / 0 / 0 | 50/53 | 21/53 | 4/175 |
+
+"dist" = death round minus the loser's decision round. "fc saw kill" = the forecast made at that decision (sample 0, the
+`[duel-dev] by=<loser>` line) ended early, i.e. the opponent killed our PASSIVE board inside its 3 forecast turns.
+"own turn" damage = life lost during the loser's own turn: fetches, shocks and pain lands, and punisher triggers
+(Eidolon of the Great Revel) -- these traces cannot separate the two.
+
+### 1b. How early the forecast first showed the kill (largest dist at which the passive forecast already killed us)
+
+| loser vs opp | n | dist <= 1 | 2 | 3 | >= 4 | never | life <= 5 at the last own turn |
+|---|---|---|---|---|---|---|---|
+| EE vs Merfolk | 616 | 220 (36%) | 271 (44%) | 61 (10%) | 62 (10%) | 2 (0%) | 70 (11%) |
+| Merfolk vs EE | 297 | 131 (44%) | 138 (46%) | 21 (7%) | 6 (2%) | 1 (0%) | 72 (24%) |
+| Cyclone vs EE | 292 | 154 (53%) | 118 (40%) | 10 (3%) | 10 (3%) | 0 (0%) | 75 (26%) |
+| EE vs Stompy | 258 | 147 (57%) | 58 (22%) | 25 (10%) | 15 (6%) | 13 (5%) | 21 (8%) |
+| EE vs Burn | 136 | 71 (52%) | 39 (29%) | 18 (13%) | 8 (6%) | 0 (0%) | 52 (38%) |
+| Stompy vs EE | 130 | 65 (50%) | 57 (44%) | 8 (6%) | 0 (0%) | 0 (0%) | 29 (22%) |
+| EE vs Cyclone | 96 | 3 (3%) | 7 (7%) | 25 (26%) | 61 (64%) | 0 (0%) | 5 (5%) |
+| Burn vs EE | 53 | 32 (60%) | 13 (25%) | 6 (11%) | 2 (4%) | 0 (0%) | 14 (26%) |
+
+(>= 4 can occur only where a forecast ended early for another reason, e.g. Cyclone's extra turns / Emrakul lines.)
+
+### 1c. Reading (static; to be confirmed by Part 2)
+
+* **Most kills are inside the 3-turn forecast window when they land, but they come into view LATE.** In 36-60% of the
+  losses (every pairing but EE vs Cyclone) the passive forecast first shows the kill at the decision one round before
+  death; in 80-94% by two rounds before. A 3-turn forecast cannot show a kill earlier than three opponent turns ahead,
+  and our search scores a line by its own win turn, so a position that is lost in 4+ rounds looks like a no-win at best.
+  Whether those games were already lost when the kill came into view is exactly what Part 2's arms measure.
+* **Burn is a forecast-ACCURACY problem, not only a length problem.** EE vs Burn: the kill turn contained burn in 101 of
+  136 losses; at the decisions within 3 rounds of death the sample-0 forecast under-stated the burn actually dealt in
+  144 of 444 (32%) (every other pairing <= 4%). Final life is -1.5 on average (EE dies at 0..-5: the life it paid to its
+  own lands is decisive in 77 of 136 -- 13% of all damage EE took was own-turn damage). 38% of these losses had EE at
+  <= 5 life at its last turn. The forecast also never contains the opponent's instants on our turn (end-step Bolt).
+  This is the USER's "going low on life is dangerous" case: the danger is in cards the forecast's one determinisation
+  per sample did not deal Burn, and in Burn's turns 4+.
+* **Stompy and Cyclone kill with DEVELOPMENT the board did not show** (EE vs Stompy: new attackers in the kill turn in
+  151 of 258 -- Natural Order / Craterhoof; EE vs Cyclone: 72 of 96). That is the forecast's sampling (class d) or
+  length (class c), never our own depth.
+* **Merfolk kills with the board** (596 of 616 board-visible in the kill turn): the threat is visible to the
+  lookahead's board attack at any depth, so losses there are either decided earlier (our horizon, class b) or a bad
+  choice inside the horizon (class a). Part 2 separates the two.
+* **The opponents' losses to EE** are board kills by Opalescence-animated enchantments (all board-visible); their
+  forecast of EE shows the kill 1-2 rounds ahead.
+
+## 2. Part 2: counterfactual arms (QUEUED)
+
+52 deals sampled with a fixed seed (`mkman.py`, seed 20261222): set 1 = 40 castorder `CO_generic` deals (per EE
+matchup 7 EE losses + 3 opponent losses), set 2 = 12 fetch-defer `FDOFF` deals (2 + 1 per matchup) -- a separate seed
+set, per the USER's caution. The predicted loser L (from the original run) gets six arms; everything else (both
+mulligans, the opponent, its model of L) is unchanged (new diagnostic levers, default off, byte-identical:
+`a_/b_turn_depth`, `a_/b_develop_turns`, `a_/b_fc_real`):
+
+| arm | L's settings | if L now survives / wins first here, the loss was ... |
+|---|---|---|
+| S | shipped (the baseline on this binary) | (the loss is re-measured; a deal S wins is reported apart) |
+| S2 | turn budget 101 ms | the churn base rate: a 1% perturbation |
+| B4 | turn budget 400 ms | (a) visible inside the horizon, chosen badly at the shipped budget |
+| D8 | B4 + depth 8 | (b) beyond our horizon |
+| F8 | D8 + forecast 8 turns | (c) beyond the opponent forecast |
+| C | F8 + forecasts on the opponent's REAL hand + library | (d) hidden information / sampling |
+| none | - | unavoidable from the deal, or (e) opponent-side defect (trace review) |
+
+A flip counts only above the S2 churn rate; set 2 confirms the set-1 class mix. Class (e) (the opponent's model,
+provider, forecast or card handling responded wrongly) is judged from the traces of the S arm and of any arm whose
+result flips. Every flip will be listed with its repro (manifest job name in `build/scratch/duel/horizon/hz_manifest.json`).
+Per-decision beliefs: the run sets `MTG_NCK_TRACE=1`, and this branch tags each candidate line with job, turn and pick,
+so the turn at which L's search first saw every candidate lose (`nw` on all samples) is read per arm.
+
+**Caveat on arm design.** These are whole-game re-runs from the same deal, the repo's recovery-check shape: once L's
+first decision differs, the rest of the game (draws through shuffles, the opponent's responses) differs too, so a single
+flip is weak evidence; the class COUNTS are read against S2's flip rate, and DPE (`wip/duel-dpe`) is the
+decision-level instrument when it lands. d8 b0 was not used: an EE turn costs ~90 CPU-s at the shipped 100 ms budget
+(Part 1 cost table), so an unlimited d8 search is not tractable for 52 x 6 games; 4x budget is the large-budget arm.

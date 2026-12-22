@@ -1,0 +1,366 @@
+[
+ {
+  "set": "set1",
+  "job": "CO_generic__burn__28",
+  "opp": "Burn",
+  "kind": "EE_loss",
+  "loser": "a"
+ },
+ {
+  "set": "set1",
+  "job": "CO_generic__burn__23",
+  "opp": "Burn",
+  "kind": "EE_loss",
+  "loser": "a"
+ },
+ {
+  "set": "set1",
+  "job": "CO_generic__burn__32",
+  "opp": "Burn",
+  "kind": "EE_loss",
+  "loser": "a"
+ },
+ {
+  "set": "set1",
+  "job": "CO_generic__burn__13",
+  "opp": "Burn",
+  "kind": "EE_loss",
+  "loser": "a"
+ },
+ {
+  "set": "set1",
+  "job": "CO_generic__burn__12",
+  "opp": "Burn",
+  "kind": "EE_loss",
+  "loser": "a"
+ },
+ {
+  "set": "set1",
+  "job": "CO_generic__burn__24",
+  "opp": "Burn",
+  "kind": "EE_loss",
+  "loser": "a"
+ },
+ {
+  "set": "set1",
+  "job": "CO_generic__burn__17",
+  "opp": "Burn",
+  "kind": "EE_loss",
+  "loser": "a"
+ },
+ {
+  "set": "set1",
+  "job": "CO_generic__burn__03",
+  "opp": "Burn",
+  "kind": "opp_loss",
+  "loser": "b"
+ },
+ {
+  "set": "set1",
+  "job": "CO_generic__burn__11",
+  "opp": "Burn",
+  "kind": "opp_loss",
+  "loser": "b"
+ },
+ {
+  "set": "set1",
+  "job": "CO_generic__burn__07",
+  "opp": "Burn",
+  "kind": "opp_loss",
+  "loser": "b"
+ },
+ {
+  "set": "set1",
+  "job": "CO_generic__merfolk__34",
+  "opp": "Merfolk",
+  "kind": "EE_loss",
+  "loser": "a"
+ },
+ {
+  "set": "set1",
+  "job": "CO_generic__merfolk__15",
+  "opp": "Merfolk",
+  "kind": "EE_loss",
+  "loser": "a"
+ },
+ {
+  "set": "set1",
+  "job": "CO_generic__merfolk__35",
+  "opp": "Merfolk",
+  "kind": "EE_loss",
+  "loser": "a"
+ },
+ {
+  "set": "set1",
+  "job": "CO_generic__merfolk__19",
+  "opp": "Merfolk",
+  "kind": "EE_loss",
+  "loser": "a"
+ },
+ {
+  "set": "set1",
+  "job": "CO_generic__merfolk__27",
+  "opp": "Merfolk",
+  "kind": "EE_loss",
+  "loser": "a"
+ },
+ {
+  "set": "set1",
+  "job": "CO_generic__merfolk__06",
+  "opp": "Merfolk",
+  "kind": "EE_loss",
+  "loser": "a"
+ },
+ {
+  "set": "set1",
+  "job": "CO_generic__merfolk__08",
+  "opp": "Merfolk",
+  "kind": "EE_loss",
+  "loser": "a"
+ },
+ {
+  "set": "set1",
+  "job": "CO_generic__merfolk__07",
+  "opp": "Merfolk",
+  "kind": "opp_loss",
+  "loser": "b"
+ },
+ {
+  "set": "set1",
+  "job": "CO_generic__merfolk__11",
+  "opp": "Merfolk",
+  "kind": "opp_loss",
+  "loser": "b"
+ },
+ {
+  "set": "set1",
+  "job": "CO_generic__merfolk__33",
+  "opp": "Merfolk",
+  "kind": "opp_loss",
+  "loser": "b"
+ },
+ {
+  "set": "set1",
+  "job": "CO_generic__stompy__20",
+  "opp": "Stompy Surprise",
+  "kind": "EE_loss",
+  "loser": "a"
+ },
+ {
+  "set": "set1",
+  "job": "CO_generic__stompy__15",
+  "opp": "Stompy Surprise",
+  "kind": "EE_loss",
+  "loser": "a"
+ },
+ {
+  "set": "set1",
+  "job": "CO_generic__stompy__13",
+  "opp": "Stompy Surprise",
+  "kind": "EE_loss",
+  "loser": "a"
+ },
+ {
+  "set": "set1",
+  "job": "CO_generic__stompy__34",
+  "opp": "Stompy Surprise",
+  "kind": "EE_loss",
+  "loser": "a"
+ },
+ {
+  "set": "set1",
+  "job": "CO_generic__stompy__27",
+  "opp": "Stompy Surprise",
+  "kind": "EE_loss",
+  "loser": "a"
+ },
+ {
+  "set": "set1",
+  "job": "CO_generic__stompy__12",
+  "opp": "Stompy Surprise",
+  "kind": "EE_loss",
+  "loser": "a"
+ },
+ {
+  "set": "set1",
+  "job": "CO_generic__stompy__10",
+  "opp": "Stompy Surprise",
+  "kind": "EE_loss",
+  "loser": "a"
+ },
+ {
+  "set": "set1",
+  "job": "CO_generic__stompy__02",
+  "opp": "Stompy Surprise",
+  "kind": "opp_loss",
+  "loser": "b"
+ },
+ {
+  "set": "set1",
+  "job": "CO_generic__stompy__38",
+  "opp": "Stompy Surprise",
+  "kind": "opp_loss",
+  "loser": "b"
+ },
+ {
+  "set": "set1",
+  "job": "CO_generic__stompy__37",
+  "opp": "Stompy Surprise",
+  "kind": "opp_loss",
+  "loser": "b"
+ },
+ {
+  "set": "set1",
+  "job": "CO_generic__cyclone__27",
+  "opp": "Unpredictable Cyclone",
+  "kind": "EE_loss",
+  "loser": "a"
+ },
+ {
+  "set": "set1",
+  "job": "CO_generic__cyclone__10",
+  "opp": "Unpredictable Cyclone",
+  "kind": "EE_loss",
+  "loser": "a"
+ },
+ {
+  "set": "set1",
+  "job": "CO_generic__cyclone__14",
+  "opp": "Unpredictable Cyclone",
+  "kind": "EE_loss",
+  "loser": "a"
+ },
+ {
+  "set": "set1",
+  "job": "CO_generic__cyclone__28",
+  "opp": "Unpredictable Cyclone",
+  "kind": "EE_loss",
+  "loser": "a"
+ },
+ {
+  "set": "set1",
+  "job": "CO_generic__cyclone__15",
+  "opp": "Unpredictable Cyclone",
+  "kind": "EE_loss",
+  "loser": "a"
+ },
+ {
+  "set": "set1",
+  "job": "CO_generic__cyclone__13",
+  "opp": "Unpredictable Cyclone",
+  "kind": "EE_loss",
+  "loser": "a"
+ },
+ {
+  "set": "set1",
+  "job": "CO_generic__cyclone__12",
+  "opp": "Unpredictable Cyclone",
+  "kind": "EE_loss",
+  "loser": "a"
+ },
+ {
+  "set": "set1",
+  "job": "CO_generic__cyclone__00",
+  "opp": "Unpredictable Cyclone",
+  "kind": "opp_loss",
+  "loser": "b"
+ },
+ {
+  "set": "set1",
+  "job": "CO_generic__cyclone__24",
+  "opp": "Unpredictable Cyclone",
+  "kind": "opp_loss",
+  "loser": "b"
+ },
+ {
+  "set": "set1",
+  "job": "CO_generic__cyclone__17",
+  "opp": "Unpredictable Cyclone",
+  "kind": "opp_loss",
+  "loser": "b"
+ },
+ {
+  "set": "set2",
+  "job": "FDOFF__burn__23",
+  "opp": "Burn",
+  "kind": "EE_loss",
+  "loser": "a"
+ },
+ {
+  "set": "set2",
+  "job": "FDOFF__burn__11",
+  "opp": "Burn",
+  "kind": "EE_loss",
+  "loser": "a"
+ },
+ {
+  "set": "set2",
+  "job": "FDOFF__burn__19",
+  "opp": "Burn",
+  "kind": "opp_loss",
+  "loser": "b"
+ },
+ {
+  "set": "set2",
+  "job": "FDOFF__merfolk__12",
+  "opp": "Merfolk",
+  "kind": "EE_loss",
+  "loser": "a"
+ },
+ {
+  "set": "set2",
+  "job": "FDOFF__merfolk__09",
+  "opp": "Merfolk",
+  "kind": "EE_loss",
+  "loser": "a"
+ },
+ {
+  "set": "set2",
+  "job": "FDOFF__merfolk__22",
+  "opp": "Merfolk",
+  "kind": "opp_loss",
+  "loser": "b"
+ },
+ {
+  "set": "set2",
+  "job": "FDOFF__stompy__00",
+  "opp": "Stompy Surprise",
+  "kind": "EE_loss",
+  "loser": "a"
+ },
+ {
+  "set": "set2",
+  "job": "FDOFF__stompy__23",
+  "opp": "Stompy Surprise",
+  "kind": "EE_loss",
+  "loser": "a"
+ },
+ {
+  "set": "set2",
+  "job": "FDOFF__stompy__17",
+  "opp": "Stompy Surprise",
+  "kind": "opp_loss",
+  "loser": "b"
+ },
+ {
+  "set": "set2",
+  "job": "FDOFF__cyclone__16",
+  "opp": "Unpredictable Cyclone",
+  "kind": "EE_loss",
+  "loser": "a"
+ },
+ {
+  "set": "set2",
+  "job": "FDOFF__cyclone__14",
+  "opp": "Unpredictable Cyclone",
+  "kind": "EE_loss",
+  "loser": "a"
+ },
+ {
+  "set": "set2",
+  "job": "FDOFF__cyclone__21",
+  "opp": "Unpredictable Cyclone",
+  "kind": "opp_loss",
+  "loser": "b"
+ }
+]
