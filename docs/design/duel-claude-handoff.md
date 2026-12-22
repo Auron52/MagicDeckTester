@@ -1270,3 +1270,20 @@ source before accepting Midrange Burn for the census.
 already recorded Merfolk-vs-Midrange-Burn game is refused and leaves the existing JSON byte-for-byte untouched;
 the no-binary viewer duel check passed. This commit adds only the check, not a runtime change. Recheck the latest
 Windows CI run for the branch tip and still require a real non-EE binary replay/save audit before integration.
+
+## CODEX Vial/Image Q9 diagnostic (2026-12-22 ~13:27 UTC)
+
+The `wip/duel-vial` Q9(c) Vial-lord-then-cast-Image check is still marked `may_fail`; the swapped
+cast-lord-then-Vial-Image check passes. Source tracing rules out the handoff's first ordering
+hypothesis: `ApplyPlanDirect` includes Vial puts and hand casts in the same ranked sequence,
+Merfolk ranks Phantasmal Image last, and `CollectActions` emits an unpinned hand-cast Image
+variant even when no creature is on the starting board. The actual missing step remains unknown.
+
+Pushed isolated diagnostic branch `wip/duel-vial-q9` at **0f73409d6**, based on
+`wip/duel-vial` 86647dd02. Its Q9(c) test now reports total plans, plans containing both
+actions, and maximum Lords actually realized, separating enumeration loss from apply/order
+loss. It changes only the test and keeps `may_fail` until the bug is fixed. Windows CI run
+**51069076191** is active; inspect its failure context, then fix the demonstrated cause and
+remove `may_fail` on the Vial integration branch. The original Vial worktree and queued local
+build PID 1463280 were untouched. WP-L life A/B remained live at 297/300 jobs (the three
+unfinished jobs are OFF/ON/TIE for `cyclone__14`), so no life default was adopted.
