@@ -95,8 +95,9 @@ bool PutUnsupported(const CardDefinition& d)
 }
 
 // These printed shapes have a faithful two-state Image put. The two template exceptions need a separate option axis
-// or active-state resolution; the named five-deck faces below have no opposing enter effect, and Silvergill's own
-// draw runs in the owner state. The three Cyclone legends have cast triggers, which a Vial put does not fire.
+// or active-state resolution; the named five-deck faces below have no opposing enter effect. Silvergill's draw,
+// Craterhoof's team pump and Hornet Queen's tokens run in the owner state, then PutResolve projects the changed
+// creatures and new tokens. The three Cyclone legends have cast triggers, which a Vial put does not fire.
 // Other copy faces remain explicitly unoffered pending their enter-effect audit.
 bool VialImageFaceSupported(const CardDefinition& d)
 {
@@ -110,7 +111,8 @@ bool VialImageFaceSupported(const CardDefinition& d)
     if (d.tmpl == CardTemplate::LordEffect || d.tmpl == CardTemplate::ManaDork) { return true; }
     return n == "Cosi's Trickster" || n == "Kumena's Speaker" || n == "Silvergill Adept"
         || n == "Tide Shaper" || n == "Curator of Mysteries" || n == "Street Wraith"
-        || n == "Grim Lavamancer" || n == "Monastery Swiftspear";
+        || n == "Grim Lavamancer" || n == "Monastery Swiftspear"
+        || n == "Craterhoof Behemoth" || n == "Hornet Queen";
 }
 
 // PutResolve projects additions and stat changes, but not the old object's removal when an Image copy of our own

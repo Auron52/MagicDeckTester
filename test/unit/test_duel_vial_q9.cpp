@@ -482,6 +482,59 @@ TEST_CASE("Duel Q9: off-turn Vialed Image searches both sides' copy sources")
     CHECK(LabelledQ9(gone_menu, "Aether Vial -> Phantasmal Image (copy Llanowar Elves") != nullptr);
 }
 
+TEST_CASE("Duel Q9: Vialed Image copying Craterhoof projects its enter pump")
+{
+    LoadQ9();
+    GameState own = FreshQ9(), X = FreshQ9();
+    OursQ9(own, X, "Aether Vial", 20, false, /*charge=*/2);
+    OursQ9(own, X, "Llanowar Elves", 21);
+    MineQ9(X, "Craterhoof Behemoth", 40);
+    own.players[0].hand.push_back(RealQ9("Phantasmal Image", 12));
+
+    const std::vector<Option> menu = MenuQ9(X, own, Window::EndStep);
+    const Option* copy = LabelledQ9(menu, "Aether Vial -> Phantasmal Image (copy Craterhoof Behemoth");
+    REQUIRE(copy != nullptr);
+    GameState owner_after = own, active_after = X;
+    copy->pay(owner_after);
+    copy->pay_active(active_after);
+    copy->resolve(active_after);
+    const int oi = FindQ9(owner_after, 12), xi = FindQ9(active_after, kProjBase + 12);
+    REQUIRE(oi >= 0);
+    REQUIRE(xi >= 0);
+    CHECK(owner_after.battlefield[static_cast<std::size_t>(oi)].card.m_name == "Craterhoof Behemoth");
+    CHECK(owner_after.battlefield[static_cast<std::size_t>(oi)].copy_printed_name == "Phantasmal Image");
+    CHECK(owner_after.battlefield[static_cast<std::size_t>(oi)].temp_power_bonus == 2);
+    CHECK(active_after.battlefield[static_cast<std::size_t>(xi)].temp_power_bonus == 2);
+    CHECK(owner_after.battlefield[static_cast<std::size_t>(FindQ9(owner_after, 21))].temp_power_bonus == 2);
+    CHECK(active_after.battlefield[static_cast<std::size_t>(FindQ9(active_after, kProjBase + 21))].temp_power_bonus == 2);
+}
+
+TEST_CASE("Duel Q9: Vialed Image copying Hornet Queen projects all four tokens")
+{
+    LoadQ9();
+    GameState own = FreshQ9(), X = FreshQ9();
+    OursQ9(own, X, "Aether Vial", 20, false, /*charge=*/2);
+    MineQ9(X, "Hornet Queen", 40);
+    own.players[0].hand.push_back(RealQ9("Phantasmal Image", 12));
+
+    const std::vector<Option> menu = MenuQ9(X, own, Window::EndStep);
+    const Option* copy = LabelledQ9(menu, "Aether Vial -> Phantasmal Image (copy Hornet Queen");
+    REQUIRE(copy != nullptr);
+    GameState owner_after = own, active_after = X;
+    copy->pay(owner_after);
+    copy->pay_active(active_after);
+    copy->resolve(active_after);
+    REQUIRE(FindQ9(owner_after, 12) >= 0);
+    REQUIRE(FindQ9(active_after, kProjBase + 12) >= 0);
+    int owner_tokens = 0, active_tokens = 0;
+    for (const Permanent& p : owner_after.battlefield)
+    { if (p.controller_index == 0 && p.is_token && CardHasSubtype(p.card, "Insect")) { ++owner_tokens; } }
+    for (const Permanent& p : active_after.battlefield)
+    { if (p.controller_index == 1 && p.is_token && CardHasSubtype(p.card, "Insect")) { ++active_tokens; } }
+    CHECK(owner_tokens == 4);
+    CHECK(active_tokens == 4);
+}
+
 TEST_CASE("Duel Q9: off-turn Vialed Image searches Apex Altisaur fight chains on the active board")
 {
     LoadQ9();
