@@ -128461,13 +128461,30 @@ void SetMainPreparationFoldsForTest(int unspent, int run)
 // PROGRESS line every 65536 children (the root board, frontier and memo sizes).
 namespace prepcensus
 {
-constexpr int kKinds = 9;
-inline const char* KindName(int k)
+// Every enum value owns a slot, including native Ring/spell resolution. These arrays are written
+// even with census output disabled, so a stale diagnostic width corrupts neighbouring counters/stack memory.
+constexpr int kKinds = static_cast<int>(UpkeepResponseChoice::Kind::Count);
+constexpr auto kKindNames = []
 {
-    static const char* n[kKinds] = {"Pass","Spell","Activation","Mana","MiracleAccept","MiracleDecline",
-                                    "LandSearch","TutorResolve","AttackTrigger"};
-    return k >= 0 && k < kKinds ? n[k] : "?";
-}
+    std::array<const char*, kKinds> names{};
+    names[static_cast<int>(UpkeepResponseChoice::Kind::Pass)] = "Pass";
+    names[static_cast<int>(UpkeepResponseChoice::Kind::Spell)] = "Spell";
+    names[static_cast<int>(UpkeepResponseChoice::Kind::Activation)] = "Activation";
+    names[static_cast<int>(UpkeepResponseChoice::Kind::Mana)] = "Mana";
+    names[static_cast<int>(UpkeepResponseChoice::Kind::MiracleAccept)] = "MiracleAccept";
+    names[static_cast<int>(UpkeepResponseChoice::Kind::MiracleDecline)] = "MiracleDecline";
+    names[static_cast<int>(UpkeepResponseChoice::Kind::LandSearch)] = "LandSearch";
+    names[static_cast<int>(UpkeepResponseChoice::Kind::TutorResolve)] = "TutorResolve";
+    names[static_cast<int>(UpkeepResponseChoice::Kind::AttackTrigger)] = "AttackTrigger";
+    names[static_cast<int>(UpkeepResponseChoice::Kind::RingResolve)] = "RingResolve";
+    names[static_cast<int>(UpkeepResponseChoice::Kind::SpellResolve)] = "SpellResolve";
+    return names;
+}();
+static_assert([] { for (const char* name : kKindNames) { if (name == nullptr) { return false; } } return true; }(),
+              "every upkeep response kind needs a preparation census name");
+inline const char* KindName(int k)
+{ return k >= 0 && k < kKinds ? kKindNames[static_cast<std::size_t>(k)] : "?"; }
+
 struct Counts
 {
     std::uint64_t calls = 0, calls_budgeted = 0, calls_trunc = 0, nodes = 0, children = 0, invalid = 0;
@@ -128606,6 +128623,37 @@ inline void Merge(const Counts& c)
     }
 }
 } // namespace prepcensus
+
+// Test the actual production array layout, including the highest enum value, with independent sentinels.
+bool TurnSolver::MainPreparationCensusKindsForTest(std::vector<std::string>& names)
+{
+    struct Guarded
+    {
+        std::uint64_t before = 0x8A37C901D25E4B6FULL;
+        prepcensus::Counts counts;
+        std::uint64_t after = 0x4F6B2E5D109C73A8ULL;
+    };
+    names.clear();
+    for (int k = 0; k < prepcensus::kKinds; ++k)
+    {
+        Guarded g;
+        if (std::size(g.counts.by_kind) != static_cast<std::size_t>(UpkeepResponseChoice::Kind::Count)
+            || std::size(g.counts.pushed_by_kind) != std::size(g.counts.by_kind)
+            || std::size(g.counts.end_by_kind) != std::size(g.counts.by_kind)) { return false; }
+        ++g.counts.by_kind[k]; g.counts.pushed_by_kind[k] += 2; g.counts.end_by_kind[k] += 3;
+        if (g.before != 0x8A37C901D25E4B6FULL || g.after != 0x4F6B2E5D109C73A8ULL
+            || g.counts.children != 0 || g.counts.max_endpoints != 0) { return false; }
+        for (int j = 0; j < prepcensus::kKinds; ++j)
+        {
+            if (g.counts.by_kind[j] != (j == k ? 1u : 0u)
+                || g.counts.pushed_by_kind[j] != (j == k ? 2u : 0u)
+                || g.counts.end_by_kind[j] != (j == k ? 3u : 0u)) { return false; }
+        }
+        names.emplace_back(prepcensus::KindName(k));
+    }
+    return std::string(prepcensus::KindName(-1)) == "?"
+        && std::string(prepcensus::KindName(prepcensus::kKinds)) == "?";
+}
 // Append list (L2, lz2) after (L, lz) so the full list of the result is full(L, lz) followed by full(L2, lz2).
 // lz2's blocks and fans are re-based onto L's length, lz's fan count and lz's pin rows; a pin-row fan's
 // fan_pin_off is a pin_flat row (the pay-draw / Prophets kinds pack other data there).

@@ -17,7 +17,7 @@
 // decision, and an empty prefix never silently supplies a default pass.
 struct UpkeepResponseChoice
 {
-    enum class Kind { Pass, Spell, Activation, Mana, MiracleAccept, MiracleDecline, LandSearch, TutorResolve, AttackTrigger, RingResolve, SpellResolve };
+    enum class Kind { Pass, Spell, Activation, Mana, MiracleAccept, MiracleDecline, LandSearch, TutorResolve, AttackTrigger, RingResolve, SpellResolve, Count };
     Kind kind = Kind::Pass;
     int menu_rank = -1; // exact ordinal in the deterministic current menu
     Action action;
@@ -312,6 +312,7 @@ inline UpkeepResponseResult ApplyUpkeepResponseStep(GameState& state, GameEngine
     bool ok = false;
     switch (choice.kind)
     {
+        case Kind::Count: return UpkeepResponseResult::Invalid; // cardinality sentinel is never a response
         case Kind::AttackTrigger:
             if (choice.waiting_trigger_index < 0
                 || static_cast<std::size_t>(choice.waiting_trigger_index) >= state.waiting_declared_attack_triggers.size()

@@ -5,7 +5,7 @@
 - Objective: remove discarded UI label construction from search disposition enumeration without changing any options, order, indices, provider/fold policies, UI labels, or priced work.
 - Owner: Codex `/root/cantrips_perf_audit`; parent `/root` owns PRIMARY and integration.
 - Private branch: `codex/cantrips-disposition-labels-20261222`; private worktree: `.claude/worktrees/cantrips-disposition-labels-20261222-codex`; baseline `90516fde0` (source tree `a7bb2d71d8e3bc656f051d3d6f5a8d51eeb078d1`).
-- Current stage: implementation and both independent equivalence oracles written; focused Release build running.
+- Current stage: initial label-only build completed0 without running unsafe engine games. Separate enum-sized census repair applied, committing repair before sequential safe builds.
 - Active goal: exact label-free enumeration implementation plus equivalence tests and focused build/review delivery.
 - Continuity: verified active 30-minute timer cell27. Same-type `/root/continuity_backup` ACKed access/monitoring; next check ~06:30UTC. Host cannot guarantee wake after a closed conversation; owner remains active.
 - Protected root processes: PGO PID1312120/session68113, training child1314765; full unit buildPID1313155/session6715. Never cancel or modify. No duplicate heavy runs, PGO, or singleton collapse.
@@ -29,3 +29,27 @@
 - First direct invocation of non-executable `scripts/box_lane.sh` returned permission denied before any build; corrected to `bash` immediately. No run was cancelled.
 - Completion waiter and separate2-hour status timer being armed; owner progress timer27 remains active.
 - Next action on build completion: inspect errors; run new exactness cases and all focused Cantrips tests under same small lane; record outcomes; commit implementation for parent review without landing/cherry-picking PRIMARY.
+
+## Urgent separate census repair (root directive, 06:06UTC)
+
+- Root found `prepcensus::kKinds=9` despite RingResolve9/SpellResolve10; unconditionally incremented arrays can overflow even with census disabled. Old Cantrips correctness/performance receipts are disqualified pending repair.
+- Parent requires separate repair commit with kind cardinality/names tied to enum and focused all-kind bounds coverage; label refactor stays separate.
+- No source edits after build launch. Wait for current buildPID1323280/session55034 to finish before repair, then rebuild exact combined source/fingerprint; do not cancel current or protected builds.
+- Verified completion waiter cell40 and separate2-hour timer cell41 active, alongside progress timer27.
+
+## Sequential repaired A/B build plan (root-approved scope)
+
+1. Finish current initial label-only build without running unsafe engine games.
+2. Apply separate census cardinality/name repair and its all-kind counter isolation test; commit only repair source/test.
+3. Save unstaged label patch, temporarily put private source/test at repaired HEAD, build `mtg` plus `mtg-cantrips-test` in same2-slot lane, preserve binaries/CLI hash and source receipts as repaired-only reference.
+4. Reapply label patch, separate label commit, rebuild exact combined source, run equivalent focused tests, preserve repaired+label binaries/hash.
+5. Sequential paired seed7006/gi5/d5/b20/maxT8/no-logdir games, one slot, report outcomes, work/caches and measured time. Never benchmark unsafe source as the reference. This is development evidence, not full performance admission.
+
+- Reference-safety scanner session37874/PID1317776 completed0: scanned253 checkouts/worktrees, all untracked/modified references protected on origin/autosave. Completion waiter49 also verified.
+
+## Census repair implemented (validation pending)
+
+- `UpkeepResponseChoice::Kind::Count` is an ordinal-preserving terminal sentinel; it is rejected if presented as an actual response. Census width comes from that sentinel.
+- Names are assigned by enum value and compile-time coverage rejects missing names; all three production arrays now cover RingResolve9 and SpellResolve10.
+- Focused production-layout seam independently guards both ends, exercises every slot in every counter array, checks cross-array isolation and exact names, including invalid-name bounds.
+- Initial label-only build session55034/PID1323280 completed0; no old-source engine game or focused suite was executed. First safe build pending. Root will supply separate tests-only life/drawback fragment before that build.

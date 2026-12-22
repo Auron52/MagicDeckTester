@@ -3573,6 +3573,8 @@ public:
     // ...and its RESOLUTION node: a suspended tutor's search the real upkeep meets uncovered (a ripple free copy no
     // crossing could foresee) is searched at resolution, one copy per rank; returns the rank (-1 = one candidate).
     static std::pair<bool, bool> UpkeepBoundaryForTest(GameState& state, SearchBudget* budget);
+    // Test-only all-kind census array isolation/name coverage (including native resolution kinds).
+    static bool MainPreparationCensusKindsForTest(std::vector<std::string>& names);
     static std::pair<std::uint64_t, std::uint64_t> MainPreparationStateKey(const GameState& state, bool pre);
     // Exact owned pre-cast priority replay; stale/incomplete scripts are rejected.
     static bool ApplyMainPreparation(GameState& state, const Plan& plan, bool is_pre_combat,

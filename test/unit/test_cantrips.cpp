@@ -733,3 +733,12 @@ TEST_CASE("Opt capability: standalone stamped deck owns searched pre-draw scry w
     }
     TurnSolver::SetSearchedPlay(false);
 }
+
+TEST_CASE("Preparation census: every owned response kind has isolated counters and its exact name")
+{
+    std::vector<std::string> names;
+    CHECK(TurnSolver::MainPreparationCensusKindsForTest(names));
+    CHECK(names.size() == static_cast<std::size_t>(UpkeepResponseChoice::Kind::Count));
+    CHECK(names == std::vector<std::string>{"Pass","Spell","Activation","Mana","MiracleAccept",
+        "MiracleDecline","LandSearch","TutorResolve","AttackTrigger","RingResolve","SpellResolve"});
+}
