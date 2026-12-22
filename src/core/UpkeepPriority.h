@@ -206,6 +206,7 @@ inline std::vector<UpkeepResponseChoice> CollectUpkeepResponses(const GameState&
             }
             else if (top->trigger_kind == StackEntry::TriggerKind::RingScry)
             {
+                const ScopedLookOwner owner_scope(top->controller_index != state.active_player_index);
                 const auto& lib = state.players[top->controller_index].library;
                 const int look = std::min(top->chosen_x.value_or(3),static_cast<int>(lib.size()));
                 const int width = look == 0 ? 1 : static_cast<int>(TopDispositionCandidates(state,

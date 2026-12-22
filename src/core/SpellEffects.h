@@ -60668,9 +60668,18 @@ inline void ApplyTopDisposition(GameState& state, std::vector<Card>& looked,
     }
 }
 
-// Dimir Machinations (LookTopExileReorder): the look being disposed of is the OPPONENT's library. Set for the
-// duration of that one resolution, read by DefaultTopDisposition (whose card judgement is ours) -- false elsewhere.
+// The looked-at library may belong to another player. Scope both menu sizing
+// and resolution so provider quotas cannot leak across library owners.
 inline thread_local bool g_look_target_opponent = false;
+struct ScopedLookOwner
+{
+    bool saved;
+    explicit ScopedLookOwner(bool opponent) : saved(g_look_target_opponent)
+    { g_look_target_opponent = opponent; }
+    ~ScopedLookOwner() { g_look_target_opponent = saved; }
+    ScopedLookOwner(const ScopedLookOwner&) = delete;
+    ScopedLookOwner& operator=(const ScopedLookOwner&) = delete;
+};
 
 // The provider-heuristic disposition -- reproduces the ORIGINAL ScryTop/SurveilTop/
 // ReorderTopOrShuffle behaviour so the autonomous search and normal play stay byte-identical.
@@ -61588,6 +61597,7 @@ inline void FireScryWatchers(GameState& state, int controller = -1);
 // unless a plan pinned a scripted choice (g_scripted_top_choice).
 inline void ScryTopForPlayer(GameState& state, int n, const std::string& source, int controller)
 {
+    const ScopedLookOwner owner_scope(controller != state.active_player_index);
     Player& ap = state.players[controller];
     const int look = std::min(n, static_cast<int>(ap.library.size()));
     if (look <= 0) { return; }
