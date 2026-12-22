@@ -1274,6 +1274,13 @@ struct NoncombatStateSnapshot
 
 inline thread_local const std::vector<int>* g_incinerator_pins = nullptr;
 inline thread_local std::size_t g_incinerator_pin_cursor = 0;
+inline thread_local int g_incinerator_ai_response_controller = -1;
+struct IncineratorAiResponseScope
+{
+    int previous = g_incinerator_ai_response_controller;
+    explicit IncineratorAiResponseScope(int controller) { g_incinerator_ai_response_controller = controller; }
+    ~IncineratorAiResponseScope() { g_incinerator_ai_response_controller = previous; }
+};
 using IncineratorTargetProbe = std::function<void(const std::vector<int>&)>;
 inline thread_local IncineratorTargetProbe* g_incinerator_target_probe = nullptr;
 inline thread_local const std::vector<int>* g_incinerator_probe_owner = nullptr;
@@ -8784,7 +8791,7 @@ inline void FlushIncineratorDamageTriggers(GameState& state)
         }
         const auto* def = CardDatabase::Instance().LookupCached(event.source);
         if (!def) { continue; }
-        if (g_play_target_chooser)
+        if (g_play_target_chooser && event.controller != g_incinerator_ai_response_controller)
         {
             int bi = -1;
             for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
