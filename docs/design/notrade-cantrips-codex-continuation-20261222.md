@@ -87,6 +87,29 @@ ROOT owns all Windows waiters:51071600725(session4723,456/457),
 No new reviewer is active; ROOT backup stays available. Bounded agents over
 250K must hand off; completed agents are not resumed for unrelated work.
 
+Build correction15:18UTC: v2 build141475 finished normal1 on new doctest test
+syntax (unparenthesized logical-OR in two CHECK macros), not engine source.
+Exact negative log/build-v2.rc preserved. Its observer589 settled1 and2h590
+retired. Verification145039/session12075 correctly did not run (125), observer
+623 settled125 and2h624 retired. No binary or runtime PASS was emitted.
+Test-only repairc04ffb92b wraps both expressions; source remains2a006367,
+new testc5c203d8357ef5391b0332cd62d305b12b28f46f. v3 verification script pins this
+new test tree and writes separate v3 logs/receipt/binaries; old v2 remains intact.
+Incremental v3 build session58762 active, completion646 and separate2h647
+VERIFIED (next17:18UTC), same official four-target command/lane2/cap3. Build
+log/PID/rc build-v3.* under OUTC/convergence-scry. A launch preamble used the
+private cwd for primary scratch paths and failed before script/doc setup; the
+build itself started against the committed correct source/test. Setup rerun
+from PRIMARY, no duplicate build. Source/test frozen through fresh verification.
+V3 build wrapper147105/session58762; ROOT completion646 + recurring2h647
+verified. Queued verification147367/session56551 waits captured147105 + normal0;
+completion650 + recurring2h651 verified (next17:19UTC). Its command is
+`bash scripts/box_lane.sh --slots 1 --cap-gb 3 -- python3 build/scratch/cantrips-analysis-20261222/convergence-scry/verify-v3.py`.
+Both v3 log/PID/rc sets live in OUTC/convergence-scry; normal0 verification writes
+verification-v3.json and immutable *.v3 binaries. Fresh provider routing is
+included before any development measurement. Next: inspect verification, stage
+three-arm development census, then PGO/large quality evidence.
+
 Verification stage queued15:08UTC: wrapper145039/session12075 waits only on captured
 build141475 + normal build-v2.rc0, then runs OUTC/convergence-scry/verify.py via
 small lane1/cap3. Completion623 and separate recurring2h624 VERIFIED, next17:08UTC.
