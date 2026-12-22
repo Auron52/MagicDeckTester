@@ -179,13 +179,18 @@ target:
   to what they can still reach (Kuhn matching on pips), maximising covered demand, then fewest shocks fetched.
 * **DANGER:** `Cost(L, L - (life paid now + 2 x 0.5 x future shocks the plan fetches))` from the opponent's curve. A
   shock the plan needs anyway is charged in both arms, so it nets out (section 2b: deferring it saves nothing).
+* **Tapped mode (USER 2b):** on our turn, a shock whose untapped mana casts nothing more of the hand this turn (its
+  NOW equals the no-target baseline) is valued in its TAPPED mode: no life now, a free entry. The fetch still offers it
+  both ways; `DuelLandTimingFold` keeps the payment only where the mana is used, and the life leaf prices that.
 * **Value** = `0.05 x PLAN - DANGER`. Order: value (within 0.002), then more colours when the land is free (off our turn,
   or life-free against this opponent), else free entry (Triome, tapped shock, basic) first, then the original order.
 * **What is kept** (RESTRICT, a provider prune; the search still branches over what is kept):
   * order-only decks (EE): every target, reordered (the USER: EE keeps searching its fetch targets);
   * off our turn (the end-step crack): the single top target (every option is free then, and the plan decides);
-  * otherwise: every value leader, plus the NOW leaders and the NEXT leaders (castability first: a shock that casts a
-    hand spell this turn always stays searched), only the free ones of each when a free target leads.
+  * otherwise: every value leader, minus a tapped free target that an untapped free leader matches on plan and future
+    shocks (it gives up this turn's mana for nothing); plus the NOW leaders and the NEXT leaders when they ADD
+    castability over the no-target baseline (castability first: a shock that casts a hand spell this turn always stays
+    searched), only the free ones of each when a free target leads.
 * Wiring (DuelBase): `DuelFetchTargets` (the ruled prune is replaced when the lever is on; order-only decks run the ruled
   prune then NEED's order), `FetchSearchCandidates` and the battlefield-model fetch picks (`LandSearchFetchPickOrder`
   / `...PickWidth` / `FetchLandSearchPickWidth`). The land-search memo is declined while NEED is live (NEED reads the
