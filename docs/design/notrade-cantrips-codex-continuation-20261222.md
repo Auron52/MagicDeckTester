@@ -1,6 +1,6 @@
 # No-trade handoff and Cantrips continuation
 
-Updated 2026-12-22 11:48 UTC. Active owner: Codex `/root`.
+Updated 2026-12-22 12:12 UTC. Active owner: Codex `/root`.
 Objective: pull; complete `notrade-bound-handoff-20261222-claude.md`; then
 analyze Cantrips through full convergence. The original no-trade measurement is complete; repair assessment and Cantrips
 implementation remain active. Continue the work, not just a summary.
@@ -68,7 +68,7 @@ OUT3/life-study.{pid,wrapper.rc}; also require batch's own finalrc=0. OUT3/
 {batch.stdout,batch.stderr,STAGED.json} symlink to stage's batch.out/batch.err/
 STAGED.json. Immediate completion observer146 VERIFIED; separate2h timer147
 due13:28:56UTC. OldPGOtimer99 retired. At11:47 engine~30cores/RSS6GiB, freeRAM13GiB,
-no swap pressure or allocation errors. No second big local run is queued.
+no swap pressure or allocation errors. The only next big job is queued on the same PRIMARY heavy.lock, as recorded below.
 
 Total**1,024jobs/18,944games** =15,360physical A/B arm games +3,584DIAG games.
 **5,120physical seed identities**, shared OFF across strictON and life-relaxedON;
@@ -78,6 +78,27 @@ raw320as chunks, use strict report/5120for actual per-game counts and means.
 Both ON arms retain energy and strictly-positive-source guards. std96800001,
 HG96810001; DIAG96700001+offsets. Read only this stage's progress, not global
 heartbeat files overwritten by other jobs.
+
+### Queued repaired-source PGO (12:12UTC)
+
+Wrapper **54145**, tool session **17156**, completion observer **222** verified;
+separate2h status timer **223** verified, due14:12UTC. Private persistent tree
+`.claude/worktrees/cantrips-priority-replay-20261222-codex`, source
+**c5ed25910d223138f3fe8d10b24df4d8f9b31d66**, clean src. Reuses preserved
+instrumentation objects; before launch TRAIN_SRC_TREE/TRAIN_ARGS/train logs/
+manifest were absent and profdata contained zero gcda files. No stale training
+was claimed valid. Queue waits on PRIMARY `/workspaces/MagicDeckTester/build/heavy.lock`;
+no simultaneous second full-core process. Exact command after `ulimit -s 65536`:
+`flock /workspaces/MagicDeckTester/build/heavy.lock env PGO_THREADS="$(nproc)"
+PGO_COMPILE_JOBS=2 MTG_BUILD_JOBS=2 MTG_RSS_CAP_GB=17 ./build.sh pgo
+ decks/Hinata 'decks/Jumbo Cactuar' 'decks/Selesnya Lifegain'
+ 'decks/Eldrazi Displacer Flicker' 'decks/Accomplished Alchemist'
+ decks/Elves 'decks/Wellwisher Elves' 'decks/Green Stompy'`.
+Actual nproc32; RAMavailable15GiB/swapunused. Compiler training only omits
+Cantrips; all measurement/admission recipes remain full. Log/pid/durable rc:
+OUTC/resumed-settled-source-pgo.{log,pid,rc}. Install to PRIMARY only after exact
+source verification/integration. A USER default change or further engine fix
+invalidates this as final-source PGO; rebuild for the changed source.
 
 ### Repaired Cantrips source — full unit verification COMPLETE
 
