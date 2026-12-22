@@ -1816,3 +1816,23 @@ exist. Root commit **fda940242** is pushed to the backup branch. The shortlist
 is for **final-tip integrated replays**; it is not yet a set of stage-4 viewer
 references. Newer Vial, burn, Deluge and suspend behavior may change those
 games. The primary viewer has not been restarted.
+
+## CODEX frozen five-deck census complete (2026-12-22 ~19:05 UTC)
+
+PID **1651403** exited successfully. `build/scratch/duel/int/census/batch.DONE`
+reads `rc=0 isolated=0`; `scripts/verify_duel_small_set_census.py` passed
+all **280/280** jobs in twenty ordered pairings. The full generated metrics
+are saved as `logs/duel/small-set/census.md`, with a scope header identifying
+this as the older frozen binary. No `unsupported:` notes were found. The
+completed 200 CEN games took **39.8 core-hours** (716 CPU-s/game mean,
+424 median). EE–Cyclone and EE–Merfolk were the slowest pairing means at
+1,887 and 1,582 CPU-s/game. The CNR arm changed one of 80 paired outcomes
+toward Cyclone and none away. Q12 already approved that arm ON; do not treat
+the census as authorizing another user-owned lever change.
+
+The final CEN Merfolk–EE deal finished with EE winning on round 7 after
+pitching Force of Vigor at Vial, Wave-exiling both islandwalk lords, and
+using the Wave–Opalescence loop. The cross-audit records the trace and the
+complete 5/20 EE-vs-Merfolk seat split. The **frozen-census gate is closed**;
+integrated build/CI/smoke, replay/inference audit, agent-play, performance
+review, shared landing, primary viewer and curated stage-4 games remain.

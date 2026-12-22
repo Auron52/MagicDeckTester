@@ -300,3 +300,35 @@ targeted controller of a copy to continue the chain if it can pay, and keep
 executor and rollout transitions aligned. A copy is not a cast, so it must
 not add prowess, storm, Eidolon or Steam-Kin triggers. The existing human
 chooser path remains a distinct case.
+
+## Completed frozen census gate (2026-12-22)
+
+The manifest's 200 CEN and 80 CNR jobs are complete. `batch.DONE` reads
+`rc=0 isolated=0`, and `scripts/verify_duel_small_set_census.py` passes all
+280 results across twenty ordered pairings. The full measured report is
+`logs/duel/small-set/census.md`. No trace has an `unsupported:` note. This
+closes the **frozen-census result gate**, not the integrated stage-3 gate.
+
+The last job, `CEN__Merfolk__EE__09`, ended with EE winning on round 7 at
+three life. EE pitched Force of Vigor to destroy Merfolk's Aether Vial when
+attackers were declared, then Wave exiled Lord of Atlantis and Master of the
+Pearl Trident before damage. EE cast Opalescence and its end-step Wave loop
+exiled the remaining Merfolk creatures; later animated Waves attacked for the
+win. The paired EE-seat result makes EE 5/20 against Merfolk, with the seat
+split 3/10 and 2/10. This final trace exercises cross-side Vial removal and
+the Wave loop on the frozen binary; later Vial/response changes still need
+an integrated replay.
+
+Across the completed 200 CEN games, Stompy and Merfolk each won 58/80,
+Midrange Burn 48/80, EE 24/80, and Cyclone 12/80. These are small-sample
+descriptive results, not balance claims. The 80 paired CNR games change one
+winner toward Cyclone and none away (`Cyclone` 12→13 wins); the other 79
+pair outcomes are unchanged. The arm is already ON by the user's Q12 ruling,
+so the census is a check on that choice, not a new adoption decision.
+
+Performance needs review before stage 3: CEN consumed 39.8 core-hours,
+716 CPU-seconds per game on average and 424 at the median. EE–Cyclone has
+the highest pair mean at 1,887 CPU-seconds/game; EE–Merfolk is 1,582.
+The final Merfolk–EE deal took 4,367 wall-seconds. These tails warrant a
+focused final-tip replay and a performance diagnosis; the frozen binary's
+timing cannot certify the later integrated candidate.
