@@ -205,4 +205,20 @@ void ObservePrefixReplay(const GameState& entry, int real_events, int copied_eve
         shape_match, exact_match, replay_ok ? 1 : 0, micros);
     std::fflush(Output());
 }
+
+void ObserveAlternative(const GameState& entry, int site, int seen, int payment_index,
+                        bool replay_ok, bool served, bool pre_equal, bool target_reached,
+                        bool same_draw, bool same_board, long long micros,
+                        const char* source, const char* job, int game_index)
+{
+    std::lock_guard<std::mutex> lock(g_output_mutex);
+    std::fprintf(Output(),
+        "[l2-alternative] job=%s gi=%d seed=%llu turn=%d src=%s site=%d seen=%d pay=%d ok=%d served=%d pre_equal=%d target=%d same_draw=%d same_board=%d us=%lld\n",
+        job != nullptr ? job : "-", game_index,
+        static_cast<unsigned long long>(entry.game_seed), entry.turn_number,
+        source != nullptr ? source : "-", site, seen, payment_index,
+        replay_ok ? 1 : 0, served ? 1 : 0, pre_equal ? 1 : 0,
+        target_reached ? 1 : 0, same_draw ? 1 : 0, same_board ? 1 : 0, micros);
+    std::fflush(Output());
+}
 }
