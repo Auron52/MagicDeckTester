@@ -13,7 +13,9 @@ and the land drop is spent, those quotas consume no hand slots. Keep very few
 lands/extra threats beyond the missing quota; chain cards/Bolt fill the space.
 This latest statement resolves the floor: it is three total mana, not three
 lands in hand, and the empty mana bucket's fully-online/drop-spent condition
-must be tested explicitly. Earlier near-lethal exception still requires evidence.
+must be tested explicitly. A real missed-kill test now demonstrates the near-
+lethal conflict; whether guaranteed current-turn lethal overrides the floor is
+awaiting USER's answer, and no override has been implemented.
 
 USER clarification, verbatim (supersedes any different inferred bucket shape):
 
@@ -22,10 +24,10 @@ USER clarification, verbatim (supersedes any different inferred bucket shape):
 Use exactly these three buckets: primary threat quota up to1 net of battlefield;
 mana quota0–3 according to board mana/land-drop state; fill remaining slots with
 cantrips/Bolt where possible. When those cannot fill the hand, a second threat
-precedes additional mana. The earlier ROOT shorthand of an unconditional
-three-mana floor is not a separate USER ruling. Preserve the near-lethal
-current-turn exception and first message's card preferences when deriving and
-testing the concrete rule. No implementation or adoption result yet.
+precedes additional mana. This does not reserve three lands in hand regardless
+of the battlefield. Preserve the latest clarification and first message's card
+preferences when deriving/testing the concrete rule. A private prototype is
+implemented and tested but unadopted; its quality conflict is recorded below.
 
 USER 2026-12-22, verbatim:
 
@@ -43,12 +45,59 @@ the losses and propose an amended rule. Implementation details not yet measured
 are provisional; no pruning or new bucket policy has shipped yet.
 
 Overall overnight-chain timer269 VERIFIED, next14:23:19UTC, in addition to each
-run's completion waiter/status timer and ROOT25min ownership timer365. Same-type
+run's completion waiter/status timer and ROOT25min ownership timer431. Same-type
 backup monitors the full objective. No closed-host/container recovery guarantee;
 keep the owner turn active. Current source/process receipts live in the main
 continuation; later historical sections below do not supersede that top record.
 
-Current ownership: parent Codex `/root` owns the overall analysis and later stages;
+## Current convergence checkpoint14:11UTC
+
+Parent `/root` owns the ACTIVE overall objective. PRIMARY srca7bb is frozen until
+the final no-trade three-arm report; only documentation is changing there.
+Fixed pre-prune PGO card-score recipe1000games/d5b20/defaultkeep remains active
+(over300completed), not a full profile-generator completion. No exhaustive
+mulligan/value generation is authorized. Allthree suite tiers/cost admission,
+final profile and full Stage5 remain outstanding.
+
+Private prototype atd866c51d0, source784260/test97f722, implements the USER quotas
+for cleanup/Brainstorm/look effects.16bucketcases/1930assertions PASS; full
+flags0baseline57/96822PASS, CSV23PASS, human/unpruned377eachPASS. FullDEFAULT
+retains ONE original Ring combat failure/fourassertions: at2boardmana/dropused,
+Sleight keepsIsland to meet3 rather than an affordable immediately lethalBolt.
+Original test remains unchanged. Receipt explicitly
+COMPLETE_WITH_ONE_OPEN_QUALITY_REGRESSION/all_checks_passed=false; not adopted.
+
+Independent reviewaca67ecca found actual retained-capacity errors with staged
+entries/large noncleanup hands, plus missing opponent Portent scope in legacy
+action and blind resolution consumers. Read cantrips-bucket-review-20261222-codex.md.
+Fresh `/root/cantrips_bucket_correctness` owns ONLY privateprototypeCPP/test fixes
+and intended-failure regressions; `/root/cantrips_validation_repair` separately
+owns privatepriority-tree diagnostic boundary/RAII repair. ROOT backs both.
+Completed prototype/review agents must not resume. No shared-file/source overlap.
+
+Actual frozen same-binary single-seed replay7006/gi5/d5b20 gives BOTH T5, but
+work319083baseline versus397522prototype (+24.58%). No demonstrated saving here.
+Trace records throughT4 are identical; T5 cast ordering/draw chain/Portent target
+differ before the same combat kill. No attribution to a specific hook or newbug.
+Two-arm aggregate preparation census is not a per-arm removal rate. Receipt and
+trace-differences.json: build/runs/cantrips-buckets-census-20261222-codex/.
+This is development evidence, not full quality or wall-time measurement.
+
+First human-proposal repair3f3/c8e2 forward viewer audit COMPLETEDrc0 over40games
+seed96931001/maxT12: every expected type surfaced, oracletextcrosscheckclean,
+auditor5hPASS. OUTC/viewer-proposal-repaired.receipt.json verifies binary95807327,
+cards/deck/driverpins. This verifies first-repair forward coverage ONLY; authored
+validation safety and finalcombined-source verification remain separate.
+Pre-prune sourcee3a/testc6bd Windows51055834110 SUCCESS: Release/fullunit/viewer
+linebuild/refsafety; not final prototype/validation evidence. Independent actual
+CSVengine probe6jobs/oneworker shows baseline→order→baseline restoration atd0/d3,
+with changed actual shed names only in enabled arms; not a quality measurement.
+
+All223worktree referencesafety scan100029 completed0, durable triage receipt.
+C:46GiBfree; USER defers compaction. Root continuation has all current process
+IDs, completion waiters and25min/2h timers; no host-shutdown recovery guarantee.
+
+Historical ownership: parent Codex `/root` owns the overall analysis and later stages;
 Stage2/3 integrator delivered and stood down; root now owns integrated code and
 all later stages. Private branch `wip/cantrips-implementation-20261222` is preserved. Handoff:
 `cantrips-implementation-handoff-20261222.md`.
