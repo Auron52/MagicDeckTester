@@ -869,6 +869,12 @@ public:
     // heuristic to prune the search". Default -1 everywhere -> no pruning, byte-identical.
     virtual int ScryVerdict(const GameState& s, const Card& card) const { (void)s; (void)card; return -1; }
 
+    // A joint keep quota cannot be expressed by independent per-card verdicts.
+    // TRUE offers only TopDispositionPick for the whole scry/surveil look.
+    // Provider-owned, potentially lossy; human and unpruned hosts keep the full
+    // menu. Default false leaves every existing provider unchanged.
+    virtual bool ScrySingleCandidate(const GameState& s) const { (void)s; return false; }
+
     // ScryKeptOrder -- the ORDER prune of a scry / surveil look (USER 2026-11-22: "we should certainly consider
     // pruning orderings of the top. Those should be something the heuristic can handle."). `kept` holds the look
     // indices of ONE set of cards kept on top, ascending (look order). A provider that owns the order of that set

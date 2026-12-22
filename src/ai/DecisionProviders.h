@@ -480,6 +480,7 @@ public:
     std::vector<int> LookTakeRanking(const GameState&, const std::vector<Card>&) const override;
     int LookTakeSearchCap(const GameState&) const override;
     bool ReorderKeepShuffleOnly(const GameState&) const override;
+    bool ScrySingleCandidate(const GameState&) const override;
     bool ScryKeptOrder(const GameState&, const std::vector<Card>&, std::vector<int>&) const override;
     TopDisposition TopDispositionPick(const GameState&, const std::vector<Card>&, LookKind, int) const override;
     CertStance Certificate() const override

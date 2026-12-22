@@ -61325,6 +61325,12 @@ inline std::vector<TopDisposition> TopDispositionCandidates(const GameState& sta
     // axis already interprets this provider hook through ponder_keep, so leave
     // its ordinal space alone. Every owned receipt keeps its whole-plan trial.
     const DecisionProvider& provider = ResolveProvider(state);
+    if ((kind == LookKind::Scry || kind == LookKind::Surveil)
+        && !HumanPlayActive() && !DecisionUnpruned()
+        && provider.ScrySingleCandidate(state))
+    {
+        return {provider.TopDispositionPick(state,looked,kind,keep_decision)};
+    }
     if (kind == LookKind::Reorder && state.stack_rules_observable
         && !HumanPlayActive() && !DecisionUnpruned()
         && provider.ReorderKeepShuffleOnly(state))

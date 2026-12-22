@@ -89788,6 +89788,12 @@ std::vector<int> CantripsProvider::LookTakeRanking(const GameState& s, const std
 int CantripsProvider::LookTakeSearchCap(const GameState&) const { return cantripsbuckets::Prune() ? 1 : -1; }
 bool CantripsProvider::ReorderKeepShuffleOnly(const GameState&) const
 { return cantripsbuckets::Prune() && cantripsbuckets::OwnLook(); }
+bool CantripsProvider::ScrySingleCandidate(const GameState&) const
+{
+    static const bool on = EnvOn("MTG_CANTRIPS_SCRY_PRUNE"); // PRIVATE experiment DEFAULT OFF; =1 enables
+    return cantripsbuckets::Prune() && cantripsbuckets::OwnLook()
+        && heurarm::Flag(heurarm::CANTRIPS_SCRY_PRUNE,on);
+}
 bool CantripsProvider::ScryKeptOrder(const GameState& s, const std::vector<Card>& looked, std::vector<int>& kept) const
 {
     if (!cantripsbuckets::Prune() || !cantripsbuckets::OwnLook()) { return false; }
