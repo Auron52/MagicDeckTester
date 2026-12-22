@@ -89690,8 +89690,15 @@ Plan Retain(const GameState& s, const std::vector<Card>& cards, int capacity,
         for (const Permanent& p : s.battlefield)
         {
             if (p.def_absent || p.pay_sac_eaten) { continue; }
-            if (p.controller_index != me || p.is_animated) { return false; }
+            if (p.is_animated) { return false; }
             const auto& n = p.card.m_name;
+            if (p.controller_index != me)
+            {
+                // Passive goldfish lands neither fund our bill nor restrict
+                // untap. Preserve them unchanged in the scratch forecast.
+                if (n == "Plains" || n == "Island" || n == "Swamp" || n == "Mountain" || n == "Forest") { continue; }
+                return false;
+            }
             const bool native_land = n == "Island" || n == "Mountain" || n == "Steam Vents"
                 || n == "Sulfur Falls" || n == "Cascade Bluffs" || n == "Izzet Boilerworks";
             if (!native_land && !Threat(p.card)) { return false; }
