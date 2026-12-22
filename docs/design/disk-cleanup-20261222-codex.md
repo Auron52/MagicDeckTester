@@ -64,10 +64,13 @@ and local-only commits even where patch-equivalent. Dry-run list shown to user:
 `disk-cleanup-worktree-dry-run-20261222.md`. Exact selected paths:
 `build/scratch/disk-cleanup-20261222-remove-worktrees.txt`; classification
 receipts in `disk-cleanup-20261222-worktree-candidates.json` and original audit.
-Full reference scan session27224/PID3746 still running. Do not remove until it
-passes, then recheck actual HEAD/clean state/no new ignored files/no process
-before invoking `scripts/safe_worktree_remove.sh --batch-file` (also scans the
-selected references again). Keep all branches and the ext4 build directories.
+Full reference scan session27224/PID3746 completed rc0: all255 checkouts safe.
+Fresh pre-removal checks passed35/35 for actual HEAD, clean tracked/untracked
+state and unchanged ignored files; no process has a working directory in any
+selected path. Removal now uses `scripts/safe_worktree_remove.sh --batch-file`
+(also scans selected references again), log
+`build/scratch/disk-cleanup-20261222-worktree-removal.log`. Keep all branches
+and ext4 build directories. Only claim removals after wrapper output/exit0.
 
 Active archive process PID9819/session52777; waiter exec23 verified live with
 30-second polling. Separate two-hour timer exec24 armed10:32UTC. ROOT25-minute
@@ -75,3 +78,8 @@ timer exec4 due10:50:47UTC; standby25-minute timer due10:51:06UTC. Source scans
 and sizes remain active; duplicate read-only size scans4339/5087 were stopped
 before ten minutes to reduce Windows mount load. No source workload interrupted
 by cleanup, no source worktree yet removed.
+
+The original broad size probe3495 was also stopped after its finer-grained
+evidence superseded it; its partial directory totals are not a complete host
+inventory. This was ROOT's read-only exploratory probe, not a user-requested
+simulation/build. The separate primary logs/GT size probe remains active.
