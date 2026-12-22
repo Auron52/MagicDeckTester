@@ -163,6 +163,27 @@ Alchemist automatic witness: caller can_snap requires !dmg_events_armed and
 reference PerformTaps does not flush between taps. No fixture/run/engine change
 or general family proof. See notrade-bound-face-audit-20261222-codex.md.
 
+New small-hand pair75 hypothesis17:43: with Gutter+3lands/dropused and sole
+Brainstorm drawingBolt/Bolt/Opt, retainedcapacityONE can grant a phantom pair
+bonus and miss Opt→drawreturnedBolt lethal. Static/unexecuted; prepared
+OUTR/bolt-pair-small-hand.test.inc; bucket_correctness reviewer active read-only,
+ROOTbackup. No frozen input changed. Qualify/repair before finalprune adoption;
+any behaviorfix needs newPGO/profile/verification. See analysis ledger.
+
+Isolated one-card fixture staged17:45 in sparse local clone
+**OUTR/small-hand-fixture-tree**, branchfixture/cantrips-small-hand-20261222,
+head46196803f, source5bc unchanged; only test+isolatedCMake target differs.
+Canonical build.sh copied unchanged; targetmtg-small-hand-fixture-test links
+immutable qualified Release archiveSHA2d39eacc0593e9143cfaa69978b8d29421ab7d0fabde534c395dc04728df88b3
+(copiedprivate17:08library), compiles only testTUs/dependency and metadata targets.
+No private frozen input/build directory changes. PRIMARY ROOT soleowner/backup.
+Wrappercommandbash OUTR/small-hand-fixture.wrapper.sh, shared smalllane1/cap3,
+MTG_BUILD_JOBS1, ./build.sh release -- --targetmtg-small-hand-fixture-test;
+then only newcase default expectedFAIL/knownnegative, no adoption. Exactpins in
+OUTR/small-hand-fixture.STAGED.json; wrapperPID/rc/log similarlyprefixed.
+Completion/2htimer will be capturedbeforelaunch. Localclone usesext4/sparse
+src/test/cmake/scripts; avoids copying4GiB decks. Never run viewer there.
+
 ## Exact next actions
 
 1. On no-trade completion require normalwrapper0+all18944outcomes/BATCHdone,

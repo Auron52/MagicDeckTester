@@ -54,6 +54,30 @@ notrade-cantrips-codex-continuation-20261222.md; historical sections do not
 supersede its newest checkpoint.
 
 
+## Small-hand Bolt-pair hypothesis — 17:43 UTC, NOT EXECUTED
+
+Source5bc counts every offered Bolt before ranking fuel, granting pair75 rather
+than singleton45 even if Brainstorm can retain only one card. Constructed
+candidate: three lands (twoIsland/Mountain), drop spent, fresh summoning-sick
+Guttersnipe, sole heldBrainstorm, opponent8, libraryBolt/Bolt/Opt plus20Islands.
+Actual Brainstorm announcement should payU and its Gutter trigger leave6;
+postdraw retained capacity isONE. Current pair score should keepBolt overOpt60;
+that Bolt deals5 and leaves1. Full putback can retainOpt and returnbothBolts;
+remainingU paysOpt (trigger2 leaves4), it drawsBolt, remainingR paysBolt lethal.
+All USER threat/mana/drop quotas are already satisfied; this requires no change
+to the separate unresolved two-mana lethal exception.
+
+This is a source-grounded hypothesis, **not an executed fixture or observed
+slower game**. ROOT prepared future fixture text at
+OUTR/bolt-pair-small-hand.test.inc (bothcontrollers, realpaidannouncements,
+full/pruned resolution receipts, actualkill and exactApplyMainPreparation replay).
+Same-type bucket-correctness reviewer is adversarially checking it under Stage5e;
+ROOT is backup/sole implementation owner. No private frozen src/test/training
+input changed. Compile/qualify after the frozen93 full-unit verification, or
+through a properly isolated current-source fixture. A capacity-aware pair rule
+is a candidate repair, not an optimality/adoption claim. Final current-source
+PGO/profile/validation must follow any actual behavior fix.
+
 ## Concrete ranking assumptions for later loss inspection — 17:29 UTC
 
 Current source5bc uses live-board payment feasibility for fuel ranking:
