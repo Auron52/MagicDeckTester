@@ -801,3 +801,6 @@ viewer restart from the primary checkout only. Session close: check_references_s
   flip to EE: end-step cycling with no Cyclone out (shallow end-step scorer). Lever MTG_DUEL_CYCLE_NEEDS_REPLACER (OFF) restores
   both -> USER Q (default for Cyclone). Item 7 (Vial/Soulstoke puts with cross-side ETBs) deferred to after Terastodon put paths.
   Int agent told: add WP-C2 after its build/units land, rebuild; census gets a CNR arm (80 Cyclone jobs, lever on).
+- Int update: WP-C2 + 7477e5f3f (CYCLE_NEEDS_REPLACER as a per-job lever slot, OFF) on wip/duel-int. New PIDs: build+units lane
+  1375362 (int/ALL.DONE), smoke queue 1375416 (queue_smoke3.sh, int/smoke.DONE); census 1365983 unchanged, now 280 jobs
+  (200 + 80 CNR). Handoff int-handoff.md @ 33d43e73f.
