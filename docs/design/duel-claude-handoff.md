@@ -1473,3 +1473,12 @@ line; Stompy won the next turn. This is a trace attribution, not a full
 
 `python3 scripts/check_references_safe.py` completed after the two new worktrees
 were added: all 77 checkouts passed, with no unprotected reference games.
+
+The intentional Q9 diagnostic Windows run **51087026387** completed at ~15:46
+UTC. It failed exactly the focused Q9(c) case (4,874/4,875 unit cases passed).
+Its counters were `total main plans=7`, `paired Vial-lord/cast-Image plans=1`,
+`max realized Lords=1`. Thus a paired action plan exists before the repair,
+but it does not realize an Image copy of the lord. This supports the
+non-keyed Image copy-choice dedup diagnosis behind `wip/duel-vial`
+**a3121d6f3**, but only the repaired branch's focused and full tests can
+validate that fix. Its Windows run **51089077235** is still in Build Release.
