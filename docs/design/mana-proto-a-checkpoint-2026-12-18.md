@@ -376,8 +376,12 @@ USER ruling 18 Dec: split the rollouts (`MTG_AUG_SPLIT_PLAYOUT=1`); the candidat
       deck tier takes a draw-knowledge mode: clairvoyant search may use the known draws; 1v1 is fully
       non-clairvoyant (deck-weighted); the viewer defaults to non-clairvoyant (deck-weighted) holds, my default from
       the USER's "probably not great", reported to the USER.
-    - Q3 (1v1 held-mana interface), USER: "Fair enough, yes." Draft the hold-list interface (card or cost shape,
-      class line | planned hold | hand | deck, weight) in the Codex handoff, to agree with the 1v1 branch.
+    - Q3 (1v1 held-mana interface): NOT answered ("Fair enough, yes" was about Q2; I misread it). USER asked for the
+      concern in detail: feature/control-mode's turn search "never holds mana for its own answer"
+      (`docs/design/duel-stack-priority.md` 1.5 there); its next work (M1 menus: draw-go, Ice-Fang flash, Skred,
+      counters) will need holds. Risk: a duel-side hold mechanism choosing sources (like `HoldManaSourceForCollapsedMain`)
+      beside the redesigned payer = a third payer and later churn. Proposal: a short interface doc only (holds =
+      {card or cost shape, class, weight}; the search picks holds, only the payer picks sources). Pending.
     - Q4 (Niv budget), USER: "Can you give me the numbers against Hinata and against budget 30?" Given: suite cost per
       game (test/suite_cost.json, worst case row) Niv d5 b20 1,753 ms = 0.28x Hinata (6,251 ms at its shipped b30).
       Scaling by the measured same-batch CPU (+45.7% b30, +80.4% b40): b30 ~2,550 ms = 0.41x Hinata, b40 ~3,160 ms =
