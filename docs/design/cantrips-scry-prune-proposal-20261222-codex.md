@@ -114,3 +114,15 @@ overall2h591 and SAME-TYPE backup33 active. The saved17:04UTC host continuation
 check has unverified local attachment, so root turn stays active and no
 host/container-failure guarantee is claimed. PRIMARY source remains frozen for
 three no-trade tail games. No profile/suite/default adoption.
+
+
+V2 build negative15:17UTC: core and analyzer compiled/linked, but the new
+Cantrips test TU failed doctest's logical-OR decomposition at1978. Two CHECK
+expressions now parenthesized in test-onlyc04ffb92b; source2a006367 unchanged,
+testc5c203d8357ef5391b0332cd62d305b12b28f46f. V2 build normal1 and dependent
+verification125 (not started) preserved;589/623 settled,590/624 retired. No
+runtime result or pinned binary was emitted. V3 incremental four-target build
+session58762 active through official build.sh/lane2/cap3, observer646 and
+separate2h647 verified. A cwd mismatch in launch scratch setup was corrected
+from PRIMARY; no duplicate build or source mutation. ROOT sole owner;
+source/test remain frozen for build and fresh verification.
