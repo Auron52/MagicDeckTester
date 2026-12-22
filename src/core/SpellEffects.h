@@ -36774,8 +36774,32 @@ inline void TypeStaticsSbaCheckpoint(GameState& state)
     SweepOrphanedAuras(state);
 }
 
+// A damage spell can reduce a planeswalker to zero loyalty without removing it during resolution.
+// Remove it at the next SBA checkpoint in both the executor and the rollout. The projection's
+// departure must cross the duel wire as an SBA death, as combat damage does.
+inline void ZeroLoyaltySbaCheckpoint(GameState& state)
+{
+    bool removed = false;
+    for (std::size_t i = 0; i < state.battlefield.size(); )
+    {
+        const Permanent& q = state.battlefield[i];
+        if (!q.card.HasType(CardType::Planeswalker) || q.loyalty > 0) { ++i; continue; }
+        state.NoteDuelLeave(q.card.m_number, GameState::DuelLeave::Sba);
+        state.players[q.owner_index].graveyard.push_back(RevealedCard(q.card));
+        state.battlefield.erase(state.battlefield.begin() + static_cast<std::ptrdiff_t>(i));
+        removed = true;
+    }
+    if (removed)
+    {
+        RefreshDevotionCreatures(state);
+        RefreshTypeStatics(state);
+        RefreshReconfigureCreatures(state);
+    }
+}
+
 inline void LegendRuleSbaCheckpoint(GameState& state)
 {
+    ZeroLoyaltySbaCheckpoint(state);
     // The type statics' toughness / orphaned-Aura SBA first (CR 704.3: all SBAs are one check; the legend rule then
     // sees the board after the 0/0s are gone). A no-op without deck_has_type_statics.
     TypeStaticsSbaCheckpoint(state);
