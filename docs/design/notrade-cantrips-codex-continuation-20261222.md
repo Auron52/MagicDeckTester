@@ -451,3 +451,26 @@ read-only followup: review futureMM promotion ONLYno currentmana/exactafteruntap
 payability, protectlast-U currentOptkill. Owns ONLY OUTR/cantrips-mm-future-payment-review.md.
 ROOTsolecode/test/runowner and explicitreviewstandby; no newsource/flag yet.
 Clonefresh3ef/test8f stillfrozen untilfreshfullcoreverifier; private5bc/93frozen.
+
+## Fresh full-core checkpoint and future-MM repair qualification19:18
+
+Fresh official source3ef/test8f build FINISHEDnormal0. Independent verifier
+OUTR/verification-fresh-fixed-engine.json reports81focused baselinePASS,
+defaultONLYoriginalRing4assertfail, human/unpruned surfacesPASS; notfullunits/
+PGO/profile/aggregateadoption.1121settled1122retired. Immutable threefreshfullcore
+engine/analyze/regression binaries preservedas *.fresh-fixed-engine with hashes
+OUTR/fresh-fixed-engine.immutable-binaries.json; focusedimmutablecopyalreadyexists.
+Clonefreezeendedonlyafterverifier. PRIVATE5bc/test93 remainfrozenforPGO/fullunits.
+
+Reviewerfinalread-only OUTR/cantrips-mm-future-payment-review.md recommendsnarrow
+futureMM105onlyno currentgeneric1payable AND exactnativeexistinglandnextuntap
+funding; preserveexistingcurrentMM105andlast-UOptkill. No genericfuturepromise.
+Reviewergoal/timer29retired. ROOTsolecode/test/runowner.
+Exactoldno-land-rescuescenario nowreplayingfreshsource3ef stage
+OUTR/mm-future-retention-source3ef wrapper198277/session53408, completion1167,
+separate2h1168VERIFIEDdue21:17:30. Source3efinputs/binaryimmutablebeforeclonechanges.
+Clonefixture51fdf9407 addsactualpaidSleight bothcontrollers/fullvsfirm andactual
+end/untap/draw boundary; currentUnegative paysOptforimmediateFIlethal. Existing
+source3efUNCHANGED foroldnegativequalification. Officialfocusedbuildsession34210,
+OUTR/mm-retention-old.build.log, no providerrepairyet. Fullterminalnextturnquality
+proof comesfromseparateactuald8scenario; fixturedoesnotmanuallygrantmana.
