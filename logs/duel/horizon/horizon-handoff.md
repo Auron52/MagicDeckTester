@@ -121,3 +121,12 @@ grep "^\[duel\] " $H/cost/batch.err | head; cat $H/cost/batch.out
 Background waiters this agent left (they die with this session; re-arm your own): build marker, dry-parse marker,
 CI watch of run 50973055121 (`gh run view 50973055121`; report the Windows result).
 The chain itself is detached: `chain.sh` PID 1402489 (`$H/chain.pid`), log `$H/chain.log`.
+
+## CI / build note (added at handoff)
+
+Windows CI run 50973055121 on `wip/duel-horizon` FAILED: `BatchRunner.cpp(280): C2086 'b_flags': redefinition`, a defect
+inherited from the base 6420afa82 (not from this branch's levers); it would break the Linux build too. The duel-int
+agent fixed it in `9859fdc31`; cherry-picked here as `ff61f5447` (pushed) BEFORE the lane build started, so the
+queued build compiles the fixed tree. Re-check: `gh run list --branch wip/duel-horizon --limit 2` (watch with
+`--interval 60`) and report the Windows result. If `build.DONE` reads rc != 0, `chain.sh` writes CHAIN.STOPPED and
+stops: rebuild with `scripts/box_lane.sh --slots 2 -- ./build.sh` in the worktree and relaunch a NEW chain script.
