@@ -2076,3 +2076,6 @@ suspend-target and off-turn prowess commits (`a15e58538`, `d62bd4857`,
 fresh linear follow-up after the Image candidate's current gates are read.
 The earlier zero-loyalty and active Counterspell/Price commits on that branch
 also need an explicit patch-ID and behavior audit before stage 2 is closed.
+The session-close `python3 scripts/check_references_safe.py` scan passed after
+the new integration worktree was registered: all **85** checkouts were
+scanned and no unprotected reference was found.
