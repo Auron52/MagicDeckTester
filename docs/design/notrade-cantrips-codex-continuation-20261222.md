@@ -1,6 +1,6 @@
 # No-trade handoff and Cantrips continuation
 
-Updated 2026-12-22 06:32 UTC. Active owner: Codex `/root`.
+Updated 2026-12-22 06:36 UTC. Active owner: Codex `/root`.
 Objective: pull; complete `notrade-bound-handoff-20261222-claude.md`; then
 analyze Cantrips through full convergence. The original no-trade measurement is complete; repair assessment and Cantrips
 implementation remain active. Continue the work, not just a summary.
@@ -9,13 +9,15 @@ Concrete root goal: `01a29b50-a2ee-7de3-a124-459cf5650049` (ACTIVE).
 ## Ownership and continuity
 
 - Root owns primary no-trade validation, these task docs, and later Cantrips stages.
-- Root ownership/progress checked at06:11UTC. Verified recurring25-minute UTC
-  status timer exec611, next06:35:52UTC; separate two-hour UTC timer exec610,
+- Root ownership/progress checked at06:36UTC after timer611 fired06:35:52.
+  Verified recurring25-minute UTC status timer exec611, next07:00:52UTC;
+  separate two-hour UTC timer exec610,
   next07:20:21UTC. Both actually fired process checks at05:20UTC. Timer507 missed its05:05 notification and was replaced by565 (timer only). Timers
   use JS Date.now/setTimeout without external clock-tool dependencies; UTC
   verified against shell date. Active-turn only, no host-failure guarantee.
 - Same-type standby `/root/continuity_backup` has verified tools and ACK; its
-  30-minute timer18 was last verified live, due06:30UTC. Monitor only while root is active. Standby goal:
+  timer18 fired; replacement30-minute timer22 verified live, next~07:01UTC.
+  Monitor only while root is active. Standby goal:
   `01a29b5d-1098-7881-a47b-415593a98d62`.
 - No timer or standby is verified to survive a closed turn or host failure.
   Keep this turn active; do not promise autonomous overnight continuation.
@@ -39,7 +41,9 @@ Performance agent committed SEPARATE private cardinality/names repair19b41c4bc
 and constructed-life test490639d26. Initial unsafe label build1323280 completed0;
 no tests or games used that binary. Labels are saved/removed while the safe
 counter-only mtg+focused build runs: PID1334598/session99883, source490639d26,
-waiter68 and timers27/41 verified by owner. Then run focused tests, preserve the
+waiter68 and replacement progress timer81/two-hour41 verified by owner.
+At06:36 build6/21, root PGO still32/32busy (~51min training), fullunits340/481.
+All exact PIDs still alive and memory available~13GiB. Then run focused tests, preserve the
 repaired baseline, reapply/commit labels separately, rebuild and compare the
 same seed7006/gi5 without JSON logging. Root builds remain protected/frozen.
 A nonblocking USER question is pending whether to stop and
