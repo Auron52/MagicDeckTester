@@ -35,8 +35,9 @@ DIAG found 29,268 better-payment results among eligible calls. This counts
 refine calls, not distinct games; only the first 20 witnesses are printed.
 The 7,821,311 eligibility total also includes ON-arm calls.
 
-Every held-out pair has an identical win turn. Overall mean: **4.639453125**
-OFF and ON. Thread wall per game: **1598.5125 ms OFF / 1544.1168 ms ON**;
+Every held-out pair has an identical outcome/turn. Each arm wins **5,099/5,120**
+(99.58984375%); the same 21 games do not win by the turn-8 cap. The suite’s
+penalized mean assigns these games turn 9: **4.639453125** OFF and ON. Thread wall per game: **1598.5125 ms OFF / 1544.1168 ms ON**;
 balanced chunk wall ratio **0.966**, CPU ratio **0.965**. Work per game:
 **20739.9131 OFF / 20733.0855 ON**, a **0.033%** reduction.
 `ab_wall.py` reports 320 pairs of 16-game chunks, not 320 individual games.
@@ -71,9 +72,16 @@ Crackle X=2 and attacks with Hinata, while ON casts Preordain, finds Reflecting
 Pool and then casts Hinata in MAIN_2. Both finish turn 8 (OFF Crackle X=2,
 ON X=3). Source code establishes that refine verification counts kPay work
 against the priced budget, so avoiding refines can change searched lines even
-without a different payment. A separate OFF+DIAG replay is running to determine
-whether this exact game also skips a better payment. Do not attribute its line
-change solely to work pricing until that diagnostic completes.
+without a different payment. The separate OFF+DIAG replay now reproduces OFF exactly (turn 8,
+494002 units, digest `c221e9e576751ca0`) and reports **9736 eligible / 0 found**.
+Thus the OFF trajectory has no better-payment result that ON would skip. The
+first line difference is attributable to the changed priced search work rather
+than an improved payment on this trajectory: `PayOptionOn` calls
+`TapForCostShared`, whose core increments `workctr::kPay`, and the shortcut
+omits those verification calls. Different unit-budget traversal can change the
+chosen line even when refines return the same answer. This does not prove the
+bound safe on other states; the Selesnya and equality disproofs remain. The
+follow-up's source/binary/runtime inputs match the original frozen run.
 
 ## Checks and reproduction
 

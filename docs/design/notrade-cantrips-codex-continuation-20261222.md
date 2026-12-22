@@ -7,7 +7,7 @@ then analyze Cantrips through the prescribed convergence workflow.
 Stage: no-trade bound DISPROVEN; PGO and pooled census/A-B COMPLETE and strict
 report PASS. Combined smoke/regression RUNNING session51711/waiter179.
 Exact Hinata/Selesnya witness replays COMPLETE rc0 session86160/waiter182.
-Hinata OFF+DIAG follow-up RUNNING session14411/waiter218 (217 replaced).
+Hinata OFF+DIAG follow-up COMPLETE rc0 session14411/waiter218 (217 replaced).
 Fetched shared head `da5dd90a0`; requested handoff read. The original
 `primary/viewer-landed-20261214` branch remains at `14d7b5bfc`, preserving its
 66 local commits. Pull's first replay hit add/add documentation conflict; used
@@ -265,3 +265,44 @@ command box_lane slots1/cap3 with stagedPGO --batch hinata-diag.manifest.json
 NONCONV_TRACE_SEED=96400232; stdout/stderr hinata-diag.* in scratch. Existing
 source/runtime inputs remain frozen. Regression session51711 still active.
 Cantrips research only; no implementation yet. Current WIP pushed a2660a992.
+
+## Cantrips implementation isolation
+
+All7 per-card research drafts complete and tracked in analysis-Cantrips.md;
+903205bd0 also tracks original USER list. Primary remains frozen for no-trade
+validation. Creating linked worktree `.claude/worktrees/cantrips-impl-20261222-codex`
+on `wip/cantrips-implementation-20261222`, base903205bd0 (checkout session39619).
+A single Codex integrator will own ALL Cantrips code/data/viewer/test writes
+there; root owns no-trade + primary docs, never parallel shared-file edits.
+Worktree must NEVER launch viewer; only primary may. Root will review and
+cherry-pick completed validated implementation after no-trade checks. Heavy
+lock is PRIMARY/build/heavy.lock for all worktrees; shared box_lane supports
+2-slot worktree builds. Don’t touch paused Donate worktree.
+
+Integrator `/root/cantrips_integrator` assigned sole Cantrips code/data/viewer/test
+ownership in isolated worktree; acknowledged no writes/build until checkout
+confirmation. Root only primary no-trade/docs. Checkout waiter239 verified armed;
+agent must establish own goal/timers/standby and implementation handoff. Build
+storage must use unique ext4 PRIMARY/build/worktrees/cantrips-impl-20261222,
+symlinked from private worktree build (P9 source path slow/C drive11GB free).
+No viewer launch there. Parent prepared unapplied minimal scry patch in scratch;
+integrator may review/apply to private worktree only. Integrator scope Stage2/3,
+provider + focusedunits/protocol/cost/fieldaudits/coverage; parent owns later
+baselineprofile/PGO/tiers/Stage5. Parent shall not overlap code edits.
+
+02:50UTC: worktree checkout239 complete rc0; integrator explicitly notified it
+may edit private worktree. Its goal01a29ba7-32b0-7800-a6b2-ea260e94dd2a,
+30min timer2; own same-type standby tools/ACK verified,25min monitor5.
+Clarified no-trade mean: each arm5099/5120wins (same21nonwins byT8), suite
+penalizedmean4.639453125 assignsnonwinsT9. Every paired outcome/turn identical.
+
+## Hinata follow-up complete (02:52 UTC)
+
+OFF+DIAG rc0 exactlymatchesoriginalOFF wt8/digestc221e9e576751ca0/units494002.
+Eligible9736/found0: no improved payment on OFFtrajectory. Firstlinevariation
+therefore reflectspricedwork traversal: PayOptionOn->TapForCostShared increments
+kPay; boundskip omitsverificationwork. Sourceproofcomments/receipt in tracked
+results. Published hinata-diag manifest/stdout/stderr. No remaining witnessrun.
+No-trade only combineddefault-unsetsmoke/regression51711 andWindowsCI50946796382
+remain. USERdefaultquestion pending, OFF unchanged. RootcanmoveonCantripsafter
+validatingthose, privateintegratoralreadyworkswithouttouchingprimary.
