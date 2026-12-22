@@ -275,6 +275,11 @@ async function testRoutes(port, repo) {
   const em = await get(port, '/api/duel-reference-exists?deck=Merfolk.cod&opponent=Midrange%20Burn&seed=5&gi=4');
   chk(em.exists === true && em.path.includes('duel/Merfolk/vs-Midrange_Burn/'),
       'duel-reference-exists: selects the human deck reference directory');
+  const ms = await post(port, '/api/save-reference', duelP({ deck: 'Merfolk.cod', opponent: 'Midrange Burn', choices: [1, 0] }));
+  chk(ms.kind === 'error' && ms.exists && !ms.savedAs && /never overwritten/.test(ms.error),
+      'save onto an existing non-EE duel reference is REFUSED');
+  chk(fs.readFileSync(path.join(mdir, 'duel_s5-6_gi4.json'), 'utf8') === '{"user":"merfolk game"}\n',
+      '... and the non-EE reference is untouched');
   const s1 = await post(port, '/api/save-reference', duelP({ choices: [1, 0] }));
   chk(s1.kind === 'error' && s1.exists && !s1.savedAs && /never overwritten/.test(s1.error),
       'save onto an existing duel reference is REFUSED');
