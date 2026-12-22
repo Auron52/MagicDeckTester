@@ -2167,3 +2167,37 @@ before lane admission and their Windows runs cancelled. This remains a
 WIP branch and is not a shared landing. Multiple Terastodons entering
 from a single Ghalta or K-count Call action still share one searched pin;
 additional triggers use the unpinned duel fallback.
+
+## CODEX Terastodon target value and bounded menu (2026-12-22 ~21:22 UTC)
+
+The USER clarified two heuristic questions: **whether a target is worth an
+Elephant** controls the number of targets (0, 1, 2 or 3), while **relative
+rank among targets** decides which three to consider first. They also asked
+for land value in particular, a significantly reduced combination set, and
+an own-target Elephant line when it advances lethal. The initial duel
+ceiling is **8** searched Terastodon choices per trigger; it is an
+experimental number to measure. Some boards leave fewer choices after the
+value filter. `MTG_DUEL_TERA_PRUNE=0` and `MTG_UNPRUNE=terak` retain the full
+menu.
+
+Pushed WIP **`wip/duel-tera-put` `8a218ef55`**. The duel provider now ranks
+opposing lands within each tier by mana output and colour flexibility, marks
+productive lands as worth considering against a developing opponent, and
+protects boosted or flexible lands on our side behind plain Forests. It
+protects non-mana engine permanents, yet admits an own-land Elephant count
+that could change next-turn lethal. The solver first filters poor target
+trades and middling choices that displace clear hits, then ranks admitted
+combinations and keeps at most 8. It reserves feasible total-target counts,
+opposing-target counts and each own-only K before filling the remaining
+slots by rank. Focused tests cover land rank, own-land order, lethal K, and
+the bounded menu on a crowded board. `git diff --check` passed; the branch
+is clean and pushed, but **build/tests have not passed yet**.
+
+The old exact-head local gate at `3d63ca55c` was stopped while queued and
+its Windows run **51169880656** cancelled. New exact-head Windows run
+**51173164982** is in progress. The Release build, focused `Terastodon duel*`
+tests and full unit suite are queued in the small-job lane under
+`build/scratch/duel/tera_put_8a21/gate.sh` (driver PID **1840706**;
+`build.DONE`/`tests.DONE` markers). `scripts/check_references_safe.py`
+scanned 88 checkouts/worktrees and found every modified or untracked
+reference protected. This remains a WIP branch, not a shared landing.
