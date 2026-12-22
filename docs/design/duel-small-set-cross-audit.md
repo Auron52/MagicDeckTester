@@ -188,7 +188,8 @@ so this deal is a useful seed for a post-integration Cosi replay. The earlier
 Hexcatcher counter of World War Hulk in deal 00 and Terastodon self-Forest
 target choice in deal 02 remain the cross-side evidence for this seat.
 
-Nine reverse `CEN__Merfolk__Cyclone` deals have finished (deal 00 pending).
+All ten reverse `CEN__Merfolk__Cyclone` deals have finished: Merfolk wins eight,
+Cyclone two. Deal 00 adds no response to the paths below.
 In deal 04, Cyclone Remands Merfolk's Lord of Atlantis at the after-cast window:
 the Lord returns to Merfolk's hand and is absent from the board before combat;
 Cyclone then casts Toxic Deluge for X=3 on its next turn. In deal 02, Cyclone
