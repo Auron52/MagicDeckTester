@@ -84,6 +84,23 @@ until the USER answers; nothing waits on these. Data sources are named per item.
   phase BEFORE a cast that depends on it (a lord before Phantasmal Image copies it, or swap the two); (d) Vodalian
   Hexcatcher in response to an opponent's noncreature spell; (e) Cosi's Trickster in response to a library shuffle.
   The rest of the Q9 draft (M1-M3, the cast order of the hard-cast cards) is still open.
+* **Q10 (Cyclone duel order).** USER 2026-12-22, verbatim: *"Q10. Remand doesn't make sense to include in the order. We
+  need to cast it whenever we can and generally the land drop goes before it. I'm almost tempted to just prune the
+  Curator of Mysteries and Street Wraith casts entirely. I'm not sure what C3 means here, but everything else looks
+  sensible.."* -> (1) Remand leaves the ranked list: it is offered whenever it can be cast (a spell to target is on the
+  stack and the mana is there), after the land drop; still a searched option (no forced pick), and its target (our own
+  spell to rebuy / the opponent's spell) stays searched. (2) C1 yes (the draft order minus Remand is the duel order),
+  C2 keeps its default (hard casts after Cyclone; measure with DPE), C4 yes (Deluge after the Song, before Cyclone and
+  every creature). (3) C3 explained again (below), still open. (4) Curator / Street Wraith hard-cast prune: the USER is
+  "almost tempted"; it is a lossy prune, so it is measured first (lever default OFF; DPE on the hard-cast decisions plus
+  a paired A/B), and comes back as a question with numbers. First data (ab3, EE vs Cyclone, 160 games): Cyclone
+  hard-cast Curator 43 times and Street Wraith 18 times, in 53 games; Cyclone won 21 of those 53 vs 14 of the 107
+  games without a hard cast (a correlation, not a cause: longer games and stalled boards both produce hard casts).
+  **C3 in plain words:** on a turn where Cyclone holds a draw spell (Long-Term Plans, Ponder, Brainstorm, Brainsurge),
+  the list does NOT apply today: the search orders those draw spells itself, with a breakpoint after each one so it
+  sees what it drew (USER 2026-11-17, `cyclone-cast-order.md` item B). Positions 1-4 of the list therefore only order
+  the playout beyond the search horizon. C3 asks: keep that (default), or make the list also govern draw turns (fewer
+  orders searched, but a restriction that needs its own A/B)?
 
 ## E. Evaluating changes in 1v1 (proposal, answering Q1's concern)
 
@@ -216,7 +233,7 @@ Trident; 9 Merfolk Mistbinder; 10 Tide Shaper; 11 Cosi's Trickster; 12 Kumena's 
   the alternative is the four lords by name. Then the islandwalk lords before the +1/+1-only lord (evasion against
   Opalescence blockers). Default yes.
 
-## Q10. Unpredictable Cyclone cast order (duel)
+## Q10. Unpredictable Cyclone cast order (duel) -- ANSWERED except C3 (see Answered)
 
 Draft: 1 Long-Term Plans; 2 Ponder; 3 Brainstorm; 4 Brainsurge; 5 Remand (self-target, riding a spell); 6 land drop;
 7 Seething Song; 8 Toxic Deluge; 9 Unpredictable Cyclone; 10 Curator of Mysteries (hard cast); 11 Street Wraith (hard
