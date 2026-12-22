@@ -49,8 +49,16 @@ need immediately."*
 
 What this changes in NEED:
 * **Priority order.** (1) Castability of what we want to cast now and next turn dominates; a shock that enables it is
-  taken whatever DANGER says, short of the life loss itself being lethal or near-lethal. (2) Only then the longer
-  plan.
+  taken whatever DANGER says. No lethal-life exception here: USER (follow-up, verbatim) *"Well for point 1, if it is
+  that dangerous then the lookahead will see that casting the spell itself is dangerous and not do so."* The search
+  already prices a line whose life payment gets us killed. (2) Only then the longer plan.
+* **Use the turns where the mana is not needed (USER, same message, verbatim):** *"Also, we should typically take
+  advantage of cases where we don't need the mana this turn to get Triomes and tapped shocks."* When the land's mana is
+  not used this turn, the free options come first: fetch a Triome (it has basic land types, enters tapped, gives three
+  colours) or let a shock enter TAPPED (no life). These cost nothing but tempo we were not going to use, so they
+  dominate both "untapped shock for 2 life" and "basic" whenever they cover at least as much of the plan. This is the
+  cheap way to build the 1-3 future shocks/colours of the plan without paying life. (The search decides whether the
+  mana is used this turn; NEED/DANGER only orders the options so these come first.)
 * **NEED is a plan over the remaining land drops, not a one-fetch decision.** Evaluate the sequence of lands we will
   play/fetch over the next turns (fetches and basics left in the library are finite) and ask which assignment reaches
   the colour set the deck's future spells need, by the turn they are likely needed. That plan can call for 1-3 shocks

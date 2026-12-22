@@ -26,6 +26,9 @@ until the USER answers; nothing waits on these. Data sources are named per item.
   USER addendum, same day: *"A good chunk of the time getting shocks is about castability and that is usually the top
   priority, but we do need to move toward a goal of casting future spells and sometimes this means getting 1-3 shocks
   that we don't need immediately."* -> design section 2b.
+  Follow-up, verbatim: *"Well for point 1, if it is that dangerous then the lookahead will see that casting the spell
+  itself is dangerous and not do so. Also, we should typically take advantage of cases where we don't need the mana this
+  turn to get Triomes and tapped shocks."* -> section 2b amended.
 
 ## E. Evaluating changes in 1v1 (proposal, answering Q1's concern)
 
