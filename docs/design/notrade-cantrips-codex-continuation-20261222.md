@@ -66,6 +66,20 @@ root can prepare actual small pooled-engine flag/restoration probe with this CLI
 Actual13:44audit: study42337 still3activeCPU finalgames; baseline88332 reached
 200/1000 with32workers. RAM12GiBavailable,swap0,nproc32. No PRIMARY runtime edits.
 
+## Repaired viewer forward audit COMPLETE14:09UTC
+
+Wrapper105449/session71671 normalrc0, completion438 done and2htimer439 explicitly
+retired. All40games seed96931001/maxT12 completed, every expected type surfaced:
+bounce,choose_color,dig,discard,land_entry,reorder,sacrifice,scry,target,
+upkeep_priority. Oracle-textcrosscheckclean, auditor prints5hPASS. ImmutableCLI
+95807327/sourcec8e2 firsthumanrepair3f3, pinned privatecards/deck/driver allverified
+byOUTC/viewer-proposal-repaired.receipt.json. This closes first-repair forward
+surface coverage only; not authored-validation safety or finalcombinedpolicy
+verification. Oldaudit39064 remainsactive with its historicalFIHARDMISS untouched.
+Freedone smalllane slot; correctnessowner can buildnext. ROOT remindedexplicit
+cap3 forlane2 (needs8GiB admission), avoiding defaultcap6/14GiB wait; only OWN
+unstartedqueue may be replaced, never a runningUSERlongjob.
+
 ## Fresh correctness owner and Windows evidence14:06UTC
 
 ROOT assigned fresh SAME-TYPE `/root/cantrips_bucket_correctness` sole private
