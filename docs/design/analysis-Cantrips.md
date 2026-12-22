@@ -22,6 +22,22 @@ unchanged; its independent PRIMARY life-guard study is ongoing. PRIMARY combined
 Root repaired-source private full-unit build and pre-profile dynamic viewer audit
 are active; cost/admission measurements have not started. Read the scope limits at the end of Stage2/3.
 
+## Current override — post-cleanup validation11:27UTC
+
+Cleanup complete; USER explicitly resumed validation and deferred Docker
+compaction unless space becomes tight. Older active-process claims below are
+historical: the container restart interrupted them. Root continuation has exact
+current PIDs/receipts. PRIMARY eight-deck PGO training384games completed, LTO
+build active; frozen no-trade study/report precedes PRIMARY source integration.
+Private final sourcec5ed focused40/94,892 and explicit human1/80 PASS. First
+fresh full default suite failed1of5440cases (2of3,987,092assertions), solely an
+old mana-oracle fixture starting with opponent life0; isolated replay confirms.
+Shared terminal handling ends the game before its expected replicate drop.
+Root rebuilt the fixture around a live opponent and actual alternate-menu win;
+rebuild/isolated verification/full default+boundON remain owed. No engine change
+for this fixture; do not count failed full suite as green. Fresh40game fixed-CLI
+viewer audit seeds96930001/maxT12/defaultkeep is active; no runtime PASS yet.
+
 ## Active convergence loop: priority census bounds
 
 Root found a correctness defect at06:07UTC while inspecting the development

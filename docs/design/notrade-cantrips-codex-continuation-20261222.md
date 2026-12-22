@@ -94,6 +94,52 @@ Combined immediate completion observer116 and separate two-hour status117
 After default suite, global-bound ON full suite remains owed. Viewer completion
 must be inspected for every hard miss/state gate, not assumed clean from exit0.
 
+11:27UTC: USER explicitly chose resume validation, then said keep Docker running;
+compaction only if space becomes tight again. No shutdown/compaction now.
+First final-source full default suite FINISHED1:5440cases/5439PASS,3,987,092
+assertions/2failures, solely old mana-oracle already-won-root fixture2217/2222.
+Isolated rerun1case/9assertions reproduced the same2failures. It initializes
+opponent life0, but the new shared cast-trigger terminal check stops after the
+first Sliver, before greedy replicate can drop Plated; oracle correctly sees no
+payment drop. Do not change correct terminal handling or accept the failed run.
+ROOT replaced that invalid terminal root with a live opponent2, same replicate
+payment drop, and alternate life-paid Probe + Fiery Inscription winning menu.
+Added explicit lethal-state/life-cost and no-winning-alternative controls; source
+engine remains c5ed, test tree now dirty pending verification. Rebuild full and
+regression targets session29603, OUTC/full-unit-live-fixture-build.log through
+lane2/cap4/jobs2. Run isolated test, then full default and boundON suites after
+build0. If it passes export a fifth TEST-ONLY patch for PRIMARY integration.
+Do not call original testtree7e855 full-suite green. Fresh viewer stays active
+on unchanged pinned c5ed CLI. Update receipts/hashes after fixture validation.
+
+11:29UTC: live-opponent replacement fixture isolated1case/13assertions PASS0.
+Full rebuilt default wrapper42196/session54551 and global-boundON42459/session23864
+are active through lane1/cap3 each, logs/pid/rc OUTC/final-full-units-live-{default,bound-on}.
+Observer146 watches default,149 watches ON; two-hour status117 still covers units.
+No engine edits; fifth test-only export remains owed after full checks.
+PRIMARY PGO normal installation DONE, sourcea7bb matches fresh SRC_TREE. The
+old session handle is unavailable; normal build.sh completion marker plus fresh
+install/source/training stamps are preserved, not a fabricated exit receipt.
+OUT3/resumed-pgo-evidence/receipt.json pins fresh mtgSHA
+f698298b3e10da22eb763392550183acc0cbc68971388d2ebcff60bc4f4296e4 and analyzerSHA
+498d2059376d7a8a1cee9180edcf592dfb7f32c6759ae37403244e694a27de24;
+384traininggames normal marker. Copied binaries, stamps, args, manifest, logs.
+All46 live frozen input pins revalidated, then staged copies verified exactly.
+1024job/18,944game three-arm study LAUNCHED11:28UTC: wrapper42334/session51421,
+heavy.lock, all32actualnproc workers, RSS17, sourcea7bb, standard seeds96800001
+andHG96810001. Runbuild/runs/notrade-life-study-20261222-codex/run.sh; command
+`ulimit -s 65536; flock build/heavy.lock bash <that absolute run.sh>`.
+Wrapperpid/rc OUT3/life-study.{pid,wrapper.rc}; normal batchrc=0 also required.
+OUT3/{batch.stdout,batch.stderr,STAGED.json} are symlinks to staged batch.out,
+batch.err,STAGED.json. Observer146 and separate two-hour147 (13:28:56UTC)
+verified active. Old PGOtimer99/unit-buildtimer105 retired. Root109/standby12
+still own25minute checks. Inspect progress from this stage, not global heartbeat.
+NEXT after normal completion: strict helper report with existing pins and
+ab_wall.py --base off --arms on,relaxed; inspect every outcome/line difference,
+then publish via imported vol_stage.publish explicitvolume/dest. Present default
+tradeoff to USER, continue Cantrips. PRIMARYsource+profiles+matrix frozen until
+report; do not integrate patches while it depends on live input checks.
+
 One untested follow-up idea for the no-trade ceiling: a life-gaining mana tap
 could raise Accomplished Alchemist's yield during replay, invalidating a sum
 of independently measured positive maxima. First check whether an implemented

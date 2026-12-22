@@ -112,3 +112,7 @@ Private final-source full/focused/regression unit target build reached its norma
 done marker; session handle unavailable after context transition, so a no-op
 build confirmation is running with fresh capture session40988. No host shutdown
 is authorized or attempted. Original no-trade/Cantrips goal remains active.
+
+USER subsequently explicitly selected resume validation and deferred Docker
+shutdown/compaction unless space becomes tight again. Continue with disk-growth
+monitoring; no pending timing approval remains.
