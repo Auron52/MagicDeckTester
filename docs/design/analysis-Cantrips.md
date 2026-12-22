@@ -1,12 +1,13 @@
 # Cantrips analysis — 2026-12-22
 
 Current ownership: parent Codex `/root` owns the overall analysis and later stages;
-`/root/cantrips_integrator` owns isolated Stage2/3 implementation on
-`wip/cantrips-implementation-20261222`. Handoff:
+Stage2/3 integrator delivered and stood down; root now owns integrated code and
+all later stages. Private branch `wip/cantrips-implementation-20261222` is preserved. Handoff:
 `cantrips-implementation-handoff-20261222.md`.
 
 Current stage: Stage2/3 implementation and focused verification are complete in
-private commits `2f644fe9f` (core) and `767584636` (ownership/fallback repair).
+private commits `2f644fe9f` (core) and `767584636` (ownership/fallback repair),
+now integrated as PRIMARY d66e6f8d8+7cbda1aae.
 Final production build17 and test-only build18 passed. Exact final focused
 result: 35/35 cases,1,571/1,571 assertions; actual CLI protocols 5/5 PASS. Ring's
 existing noncleanup-worst measurement arm separately passes 1 case/46 assertions.
@@ -17,8 +18,8 @@ independent pre-draw choice available without payoffs. Current catalog matches
 only Opt, present only in Cantrips, so this adds no existing deck workload.
 Full measured cost gate, suite tiers, profiles and Stage5 remain UNRUN and
 parent-owned. Parent's guarded no-trade strict report finished with 5120 pairs
-unchanged; its independent PRIMARY life-guard study is ongoing. Private Cantrips
-commits have not changed PRIMARY. Read the scope limits at the end of Stage2/3.
+unchanged; its independent PRIMARY life-guard study is ongoing. PRIMARY combined PGO and full unit-target builds are active; runtime measurements
+have not started. Read the scope limits at the end of Stage2/3.
 
 ## Historical initial coverage and research
 

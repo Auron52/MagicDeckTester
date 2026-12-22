@@ -1,6 +1,6 @@
 # No-trade handoff and Cantrips continuation
 
-Updated 2026-12-22 05:35 UTC. Active owner: Codex `/root`.
+Updated 2026-12-22 05:40 UTC. Active owner: Codex `/root`.
 Objective: pull; complete `notrade-bound-handoff-20261222-claude.md`; then
 analyze Cantrips through full convergence. The original no-trade measurement is complete; repair assessment and Cantrips
 implementation remain active. Continue the work, not just a summary.
@@ -57,13 +57,23 @@ remain. Helper5cbd07433 adds balanced3arm study. Original strict reports revalid
 identical before runtime inputs changed. Earlier frozen runs remain preserved.
 Modern Auras GT attribution/promotion c55b28fd3 remains valid historical evidence.
 
-Current private root build: build/scratch/notrade-positive-guard-20261222,
-private sourcea419d31e0 (cherry9e53); PID1309996/session85758/waiter631 active.
-Command: `ulimit -s65536; bash scripts/box_lane.sh --slots2 --cap-gb4 -- env
-MTG_BUILD_JOBS=2 ./build.sh release -- --target mtg mtg-regression-test` (actual
-flags have spaces). Log OUT2/life-policy-build.log. Source frozen private.
-After build: focused payment units, then full regression units global boundON,
-default lifeGuardON. New test covers relaxed life and memo switching explicitly.
+Root private life-policy build COMPLETErc0 (PID1309996/session85758/waiter631).
+Private sourcea419d31e0 pushed; focused global-boundON7cases/343assertions PASS.
+Full global-boundON987cases/3,404,959assertions PASS (session99346/waiter665).
+The known Brushland payment is classified correctly: relaxed DIAG eligible1,
+life_only1/other0. Memo switching and energy/converter tests pass both life modes.
+Logs OUT2/life-policy-{build,focused,full-units}.log. Regression binary SHA256:
+ec7a497f00e1b6645d387bdc2ca4da3423648822de034fda069962ed99ae8482.
+No private source/build mutation is pending.
+
+Combined PRIMARY Release unit build ACTIVE PID1313155/session6715/verified
+waiter658. Exact command: `ulimit -s 65536; bash scripts/box_lane.sh --slots 2
+--cap-gb 4 -- env MTG_BUILD_JOBS=2 ./build.sh release -- --target mtg-test
+mtg-cantrips-test mtg-regression-test`. Log/pid in
+build/scratch/notrade-life-study-20261222/combined-units-build.{log,pid}.
+Includes full shared-core units because Cantrips touches shared priority/upkeep/
+combat. One small-lane2-job build, alongside heavy PGO2-job compile, for RAM.
+Do not mutate PRIMARY source while either compiles.
 
 Current heavy ACTIVE PID1312120/session68113/verified completion waiter646:
 combined named-deck PGO ./build.sh pgo with the8affected decks plus
@@ -71,7 +81,9 @@ Cantrips (9 total), PGO_THREADS=32/PGO_COMPILE_JOBS=2/MTG_RSS_CAP_GB=17 under
 build/heavy.lock. PRIVATE2job build may coexist; available18GiB at05:34.
 Log build/scratch/notrade-life-study-20261222/combined-pgo-build.log; PID file
 combined-pgo-build.pid in that directory. Freeze PRIMARYsrc/runtime inputs through fresh3arm study. After PGO preserve
-receipt; prepare helper --out build/scratch/notrade-life-study-20261222
+receipt. Study manifest PREPARED:1024jobs18944games, SHA256
+24dea64d99e633d27104367725f76b5303d4103d4b42a6d08b36ab5a2f958342.
+Preparedcommit5669ffbf1, sourcea7bb2d71. Command used helper --out build/scratch/notrade-life-study-20261222
 --seed-shift400000 --life-study (actual flags have spaces), stage/run/report
 1024jobs18944games:5120physicalseeds3arms plus3584DIAGgames. Classify every
 changed outcome and DIAGother before shipping recommendation. No default ruling.
@@ -325,3 +337,10 @@ Do not declare Cantrips analyzed while any mandatory check is UNRUN.
 
 Root read-only legendary review: `cantrips-legendary-review-20261222-codex.md`.
 Integrator requested this review; all implementation fixes remain its writes.
+
+Provider preflight05:34: broad provider_audit used old Release and reported
+preexisting Landfall/Selesnya policy red flags; Cantrips has no profile yet and
+was explicitly NOT AUDITED. Do not count this as Cantrips routing evidence.
+After fresh combinedPGO, run direct no-profile routing receipt using the actual
+new engine BEFORE baseline measurements; then rerun scoped provider_audit once
+profile exists. Cantrips neutral class/certificate and OR signatures reviewed.
