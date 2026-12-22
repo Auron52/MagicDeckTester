@@ -203,6 +203,21 @@ free-cast continuation and Merfolk's cross-side counter/annihilator paths.
 The Vial casts seen in this seat are Merfolk's own-turn casts; the frozen binary
 cannot validate the later Q9 instant-speed Vial change.
 
+All ten first-seat `CEN__Merfolk__MBurn` deals have finished: Merfolk wins
+seven, Midrange Burn three. Deal 07 has a real after-attackers Vial put of
+Kumena's Speaker, which then blocks Monastery Swiftspear. Deal 03 Vials in
+Cosi's Trickster after attackers, but Merfolk chooses no block; the put still
+stands for its next turn. These are the older Vial blocker window, not proof
+of the later Q9 timing changes. In deal 05, Burn's after-attackers Lightning
+Bolt removes Merfolk Mistbinder before Merfolk's turn ends. In deal 04,
+Hexcatcher sacrifices Cosi's Trickster to tax Burn's Lightning Bolt, Burn
+pays {1}, and Bolt still hits Merfolk for three. The sacrifice consumes Burn
+mana; this trace alone does not establish whether the searched tax was a good
+choice. Deal 06 shows Price of Progress taking Merfolk from 15 to 9 while
+Burn remains at 14: Merfolk had three nonbasic lands and Burn only basics.
+The frozen binary predates the off-turn Blaze and Incinerator repairs; those
+still need integrated replays and reverse-seat coverage.
+
 Deal 08 exposes a narrower self-target question. Burn's searched turn-4 line
 is `Searing Blaze>@burn/-1/25/0 + Chain Lightning>@burn/0/-2/-1` with no EE
 creature on the board. After Burn plays a Mountain, landfall Blaze targets its
