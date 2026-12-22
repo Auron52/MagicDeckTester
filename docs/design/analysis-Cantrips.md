@@ -1,10 +1,26 @@
 # Cantrips analysis — 2026-12-22
 
-Owner: Codex `/root`, active goal `01a29b50-a2ee-7de3-a124-459cf5650049`.
-Continuity/backup/timers: `notrade-cantrips-codex-continuation-20261222.md`.
-The prior no-trade task's census and held-out A/B are complete; default choice
-has been submitted to USER. Its frozen-source regression and exact Hinata replay
-are still active. No engine/runtime-data edits until these finish.
+Current ownership: parent Codex `/root` owns the overall analysis and later stages;
+`/root/cantrips_integrator` owns isolated Stage2/3 implementation on
+`wip/cantrips-implementation-20261222`. Handoff:
+`cantrips-implementation-handoff-20261222.md`.
+
+Current stage: Stage2/3 implementation and focused verification are complete in
+private commits `2f644fe9f` (core) and `767584636` (ownership/fallback repair).
+Final production build17 and test-only build18 passed. Exact final focused
+result: 35/35 cases,1,571/1,571 assertions; actual CLI protocols 5/5 PASS. Ring's
+existing noncleanup-worst measurement arm separately passes 1 case/46 assertions.
+Provider is implemented and neutral; certificate NotAssessed, no profile.
+The broad legacy ALL-instant pre-draw draft is REJECTED/unadopted. The new host
+uses owned rules, and a narrow instant draw-scry capability stamp makes Opt's
+independent pre-draw choice available without payoffs. Current catalog matches
+only Opt, present only in Cantrips, so this adds no existing deck workload.
+Full measured cost gate, suite tiers, profiles and Stage5 remain UNRUN and
+parent-owned. Parent's guarded no-trade strict report finished with 5120 pairs
+unchanged; its independent PRIMARY life-guard study is ongoing. Private Cantrips
+commits have not changed PRIMARY. Read the scope limits at the end of Stage2/3.
+
+## Historical initial coverage and research
 
 ## Stage 1: coverage complete
 
@@ -21,7 +37,7 @@ multiple casts and timing), Gitaxian Probe (life/mana and information-only claus
 Ponder (multiple dispositions/casts), Izzet Boilerworks (ETB return land choice),
 Sulfur Falls (checkland). No blanket acceptance of old provisional deferrals.
 
-## Remaining workflow
+## Historical initial workflow (current stage above supersedes status)
 
 - Stage 2 per-card Scryfall/rules/viewer research; serial faithful implementation.
 - Clause, mana-cost, parameter-read and viewer decision audits; meaningful units.
@@ -32,7 +48,7 @@ Sulfur Falls (checkland). No blanket acceptance of old provisional deferrals.
   discard policy, complete play-viewer decision surface, Codex-play sweep.
 - Iterate all findings to convergence; verify_deck gate; final Stage 6 disclosure.
 
-No Cantrips simulator result, provider, profile or validation is complete yet.
+Historical initial status: no Cantrips result/provider/profile/validation was complete.
 
 Initial static viewer audit (all 10 currently defined cards only) rc0: expected
 `bounce,dig,land_entry,reorder,scry,target`; no unmodelled Oracle choice phrase.
@@ -198,12 +214,13 @@ blindly trust drafts. No researcher changed engine, cards or viewer files.
 Private implementation branch `wip/cantrips-implementation-20261222` at
 `/workspaces/MagicDeckTester/.claude/worktrees/cantrips-impl-20261222-codex`.
 Owner `/root/cantrips_integrator`; parent owns primary no-trade and Stage 4 onward.
-Current status: focused Stage 2/3 implementation verification PASS. Build 10
-linked the production CLI; build 11 rebuilt the final focused test fixture.
-All 32 cases and 1,124 assertions pass. Exact processes and commands are in
-`cantrips-implementation-handoff-20261222.md`.
+Current status: exact final source passes 35 cases/1,571 assertions and CLI 5/5,
+plus the noncleanup-worst Ring fallback probe 1 case/46 assertions. Source commits
+`2f644fe9f` and `767584636` must be reviewed together. Commands and logs are in
+`cantrips-implementation-handoff-20261222.md`. Earlier rejected broad-window
+counts below the historical boundary are not final-source evidence.
 
-All seven missing definitions and fresh Scryfall reference entries are drafted.
+All seven missing definitions and fresh Scryfall reference entries are implemented.
 The integrator independently fetched live records into
 `build/scryfall-cantrips-live.json`; Galadriel's live dependency record is
 `build/scryfall-galadriel-live.json`. Costs/fields come from those records.
@@ -234,7 +251,10 @@ The integrator independently fetched live records into
   legendary reads, control/zone resets, all four abilities, keyed state and
   live/saved viewer metadata. Declared attacks capture loot before responses;
   each event searches its actual post-draw hand independently, including extra
-  combats. Existing draw replacements/caps and mandatory discard are shared.
+  combats. Unpinned depth-zero/beyond-horizon fallback uses its own provider
+  discard rank and the existing noncleanup-worst measurement arm; explicit
+  physical pins override it, while humans retain every legal hand card. Existing
+  draw replacements/caps and mandatory discard are shared.
   Level 1 restriction and level 3 blocked/delayed-sacrifice rules have explicit
   object-based hooks and focused tests: the passive goldfish never declares
   blockers. Both shared combat-damage shapes include level 4 life loss (2HG six,
@@ -265,7 +285,7 @@ costed cards match (17 deck names); field audit 1,082 definitions, zero mismatch
 zero unfetched, zero stale allowlists. The repository has 23 existing allowlists
 and 895 nonblocking oracle-text advisories, none for the seven new cards.
 Static viewer gate expects ten types and has no unmodeled oracle choice phrase.
-Live play plus both saved replay viewers pass JavaScript syntax checks. Actual
+Live play plus both saved replay viewers pass JavaScript syntax checks.
 Actual CLI protocol PASS all five groups: Opt scry, Sleight mandatory take,
 Portent target/reorder, Manamorphose concrete color pair before draw, Ring bearer
 and effect-discard loot. Ring loot invalidates stale admitted second-main tail
@@ -276,8 +296,10 @@ The strengthened repeated-cantrip fixture requires five cantrips plus Bolt at
 receipts: Opt3, Ponder4, Preordain4, Brainstorm4, Sleight3. The three sorceries
 also have four fresh standalone continuations. This verifies repeated resolution
 choices; it does not establish a preexisting greedy bug. The final repeated-only
-probe passes295 assertions. Full focused rules pass32 cases/1,124 assertions,
+probe passes295 assertions. Final focused rules pass35 cases/1,571 assertions,
 including 2HG total/per-head batching and six Ring life loss without damage.
+The Ring fallback normal/worst proof preserves explicit physical pins and a full
+human legal menu while using provider-ranked unpinned choices.
 
 Reference safety PASS across253 checkouts, all modified/untracked reference
 games on origin/autosave. No viewer server was started. Original deck unchanged.
@@ -286,8 +308,16 @@ Ring level-4 combat life loss and end-combat blocker sacrifices currently use
 the goldfish combat event hooks directly. Those hooks have normal/double-strike,
 2HG, and explicit blocker tests; arbitrary cross-pool trigger/response ordering
 and a complete interactive opposing blocker-declaration host are not certified.
-The general pre-draw instant-window expansion is isolated for parent attribution;
-combined full regression must cover non-owned rollout windows as well.
+The broad non-owned pre-draw expansion is rejected/unadopted. The new instant
+window requires HasOwnedStackRules, including the provided Cantrips pool. An
+inactive un-stamped Opt-only/Island state does not open the window; real deck
+setup now stamps the owned host directly from instant DrawSpell+cast_scry>0.
+The actual catalog/deck audit matches only Opt/Cantrips. A standalone Generic-
+provider stamped-deck proof requires upkeep scry to expose two Bolts and wins
+after real DrawStep/MainPhase, with ordinary/trial native execution and script
+replay. All its PaymentOwned menus/scripts exclude numerical Mana choices.
+The existing unrelated non-owned tutor host remains unchanged. Parent combined
+full regression and timing/cost validation are still required.
 
 No profile, mulligan table, value leaf, PGO adoption or expensive regression has
 been generated here. Parent owns those later stages after reviewing coherent
