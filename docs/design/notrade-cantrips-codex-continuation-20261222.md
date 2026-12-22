@@ -171,9 +171,11 @@ costs and baseline snapshot. Full `check_gt_logs.py`:1,831 consistent,0 stale,
 0 missing. Do not attribute these preexisting changes to no-trade instrumentation.
 No engine/build/replay process remains under root's heavy lock.
 
-WindowsCI50946796382 still building Release (started01:41, sourcec07db5d1a,
-same frozen engine). Watch session28769/waiter98, OUT/ci-watch.log. Check and
-pivot on red; CI is asynchronous per CLAUDE.md, not a reason to idle other work.
+WindowsCI50946796382 SUCCESS, including full Release build, unit suite, viewer
+line-build and reference safety (1h44m58s; sourcec07db5d1a, original frozenengine).
+Watch session28769/waiter98 completed; OUT/ci-watch.log. This is not current
+guard/Cantrips Windows evidence. Check newer WIP CI separately after pushes.
+Detailed conditional face-family proof audit: notrade-bound-face-audit-20261222-codex.md.
 
 ## Cantrips: ACTIVE Stage2/3, next actions
 

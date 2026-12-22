@@ -17,7 +17,10 @@ and fail ON. DIAG reports two eligible calls and two better payments.
 A third passing test explains one source of `suffix_max[0] < E`: the engine’s
 legacy Arbor Elf projection can re-use Forest + Wild Growth, while the manual
 face table excludes the untap action. General board-dependent face monotonicity
-is also unproven; see the face-family audit in the continuation checkpoint.
+is also unproven; see `notrade-bound-face-audit-20261222-codex.md`. The Arbor
+fixture does not itself demonstrate a payment improvement skipped by the bound: full
+refinement also finds none there. It identifies a proof obligation, not a third
+observed gameplay failure.
 
 ## Constructed energy consequence and repair assessment (03:32 UTC)
 
