@@ -1739,8 +1739,35 @@ std::vector<SrcClass> BuildSources(const GameState& state, bool for_creature, st
     {
         if (p.controller_index != a || p.tapped) { continue; }
         if (t_self_tap_src != 0 && p.card.m_number == t_self_tap_src) { continue; }   // owes its {T} to the ability
-        const HumanPreTapOffer o = HumanPreTapOfferFor(state, p);
+        HumanPreTapOffer o = HumanPreTapOfferFor(state, p);
         const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        // The human menu exposes these as targeted untap activations, so its manual-tap
+        // offer has no face. In autonomous payment they are mana sources: the legacy
+        // projection re-taps a Forest, and the Triad projection re-taps a legal host.
+        // Enumerate their faces here from the card/board, then verify each one by
+        // applying it on a scratch board like every other oracle source.
+        if (d != nullptr && d->params.untap_target_land && CanTapNow(p, state.battlefield)
+            && !NativeUntapPreparationRequired(state, *d))
+        {
+            bool host = state.triad_rules_observable;
+            if (!host)
+            {
+                for (const Permanent& land : state.battlefield)
+                {
+                    if (land.controller_index == a && !land.def_absent && !land.pay_sac_eaten
+                        && UntapLandTargetLegalFor(state, land, a, *d))
+                    { host = true; break; }
+                }
+            }
+            if (host)
+            {
+                for (Color c : EffectiveProducesFor(state, a, *d, &p))
+                {
+                    const char ch = kLetters[static_cast<int>(c)];
+                    if (o.free_faces.find(ch) == std::string::npos) { o.free_faces.push_back(ch); }
+                }
+            }
+        }
         if (t_no_sac_action && o.route == HumanPreTapOffer::Route::SacAction
             && (d == nullptr || !IsOnDemandSacDef(*d))) { continue; }   // direct plan actions only
         // RESTRICTED sources: offered to a creature spell through the oracle's own route -- a subtype-restricted one
