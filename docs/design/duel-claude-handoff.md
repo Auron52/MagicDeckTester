@@ -1926,3 +1926,20 @@ progress. The first local build queue command returned rc=126 because
 focused/full unit results and an integrated replay before use in the
 stage-3 candidate. The original Vial focused/full units and four preliminary
 fixed-seed replays are also still queued/running.
+
+## CODEX active-side Vial/Image follow-up (2026-12-22 ~18:57 UTC)
+
+Created a separate worktree at `.claude/worktrees/duel-vial-image-active`
+from the frozen response branch and pushed `wip/duel-vial-image-active`
+**7a10b5b88**. Its active-side after-blockers menu offers Image copies of
+supported lords as searched Vial puts, with an exact unit for the copied
+Lord and Vial tap. `ActiveWindows` conservatively names the window when an
+Image is in hand. A follow-up excludes legendary copy sources: the current
+two-state `PutResolve` does not project the old permanent's removal from a
+legend-rule choice. This branch remains WIP and inherits the copied-face
+limits above. Exact-head Windows run **51142361408** was pending at this
+checkpoint; the previous head's run **51141792463** and response branch's
+run **51138910881** were in progress. The response branch's corrected local
+build is still queued, and `image_resp/test_after_build.sh` (PID **1763382**)
+waits on its marker without holding a lane slot, then runs focused Q9 and
+full units through a one-slot lane. The active branch has no local build yet.
