@@ -577,13 +577,13 @@ TEST_CASE("Duel Midrange Burn: off-turn Searing Blaze uses live landfall and res
 
     GameState walker = X, walker_paid = own;
     Permanent chandra;
-    chandra.card = Real("Chandra, Dressed to Kill", 2);
+    chandra.card = Real("Chandra, Torch of Defiance", 2);
     chandra.controller_index = 0;
     chandra.owner_index = 0;
     chandra.loyalty = 5;
     walker.battlefield.push_back(chandra);
     const std::vector<Option> walker_menu = MenuAt(walker, own, Window::EndStep);
-    const Option* to_walker = Labelled(walker_menu, "Searing Blaze -> Chandra, Dressed to Kill + Bear");
+    const Option* to_walker = Labelled(walker_menu, "Searing Blaze -> Chandra, Torch of Defiance + Bear");
     INFO(Labels(walker_menu));
     REQUIRE(to_walker != nullptr);
     Take(*to_walker, walker, walker_paid);
