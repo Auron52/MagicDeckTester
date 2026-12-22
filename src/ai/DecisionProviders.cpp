@@ -89789,6 +89789,12 @@ std::vector<int> CantripsProvider::LookTakeRanking(const GameState& s, const std
 int CantripsProvider::LookTakeSearchCap(const GameState&) const { return cantripsbuckets::Prune() ? 1 : -1; }
 bool CantripsProvider::ReorderKeepShuffleOnly(const GameState&) const
 { return cantripsbuckets::Prune() && cantripsbuckets::OwnLook(); }
+bool CantripsProvider::ReorderSingleCandidate(const GameState&) const
+{
+    static const bool on = EnvOn("MTG_CANTRIPS_REORDER_PRUNE"); // PRIVATE experiment DEFAULT OFF; =1 enables
+    return cantripsbuckets::On() && cantripsbuckets::Prune() && cantripsbuckets::OwnLook()
+        && heurarm::Flag(heurarm::CANTRIPS_REORDER_PRUNE,on);
+}
 bool CantripsProvider::ScrySingleCandidate(const GameState&) const
 {
     static const bool on = EnvOn("MTG_CANTRIPS_SCRY_PRUNE"); // PRIVATE experiment DEFAULT OFF; =1 enables
@@ -89824,7 +89830,10 @@ TopDisposition CantripsProvider::TopDispositionPick(const GameState& s, const st
     TopDisposition out;
     if (kind == LookKind::Reorder)
     {
-        out.shuffle = keep_decision == 0 || (keep_decision < 0 && plan.core == 0);
+        // The new whole-choice arm shares the second-payoff fallback with firm
+        // scry. Older arms keep their original keep/shuffle default unchanged.
+        const int wanted = plan.core + (ReorderSingleCandidate(s) ? plan.extra_payoffs : 0);
+        out.shuffle = keep_decision == 0 || (keep_decision < 0 && wanted == 0);
         if (!out.shuffle) { out.top_order = plan.keep; }
     }
     else
