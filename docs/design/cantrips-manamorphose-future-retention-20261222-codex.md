@@ -178,3 +178,22 @@ apparatus; source662 is not final PGO/profile/aggregate/adoption certification.
 The forecast's conservative treatment of passive opponent basic lands is being
 checked separately before integration; the current actual repaired scenario
 starts with no opponent land and adds a passive Plains at the next boundary.
+
+Native-boundary qualification19:42UTC: source662's conservative guard refused
+inert opponent basic Plains (334assertguardfixture/2expectedfailures, one per
+controller). Separate provider commit967af1350/sourcea162 allows the five basic
+names on the opponent side while preserving their state and excluding them from
+our payment/untap projection. Official fresh incremental full core and final
+83/107802 baselinePASS/defaultONLYRing4, paid800/native334/human4625/unpruned6169
+PASS. `OUTR/verification-mm-native-guards-v3.json` pins sourcea162/testf5d.
+
+Native-extended constructed scenario adds an actual tapped opponent Plains at
+T5. Both d8b0 arms normally win6, with identical entire traces; receipt
+`OUTR/mm-future-retention-opponent-basic/receipt.json`. Full logSHA
+38c1d972188357080f186158a7d98c7c4e3c817ba6a2e44e0eca3d644d8fc228,
+firm bbc3fcb543c991e3b78c6a85644f15523e18e8659dc05c44537e0854a0b1ed8a.
+Archival qualified-v2 patch preserves a162/f5d after3ef/8f, excluding CMake.
+Four separate provider behavior patches and exact testfile are staged in
+`OUTR/integrate-repairs-v3.STAGED.json`; all four dry-apply to a copy of private
+5bc and match the qualified provider exactly. PRIVATE remains unchanged until
+PGO and immutable cost/discard apparatus preconditions are satisfied.

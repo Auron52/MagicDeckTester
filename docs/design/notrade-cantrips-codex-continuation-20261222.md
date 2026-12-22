@@ -586,3 +586,25 @@ binary/source5bc, concurrentwithno-tradetail/smallbuild; diagnosticcallgraphONLY
 notwallcomparison/aggregatequality/finalsourceprunegain. Profiler bounded20sec
 endsitsownsampling; itdoesnotcancel/restarttraining. InspectactualnormalRC/
 sampleslost/callchainquality beforeinterpreting.
+
+19:42 FINALboundedMMcheckpoint: sourcea162/testf5d officialfullcorebuildNORMAL0,
+1235settled1236retired; immutable*.mm-basic-fixed binaries pins
+mm-opponent-basic-fixed.immutable-binaries.json (engine409bd406e1965acbd3386c8afaad30793e53f202378c7b027081c29f0daab779).
+v3verifier83/107802baselinePASS;default83/82passONLYoriginalRing4;
+paid800/native334/human4625/unpruned6169PASS. Native-extendedactuald8scenario
+withopponentPlainsalreadyT5 BOTHnormal0/T6/IDENTICALtraceJSON, no nonconv/fd
+labels.1249settled1250retired; qualifiedreceiptpins. No adoption.
+LatestintegrationSTAGED OUTR/integrate-repairs-v3.STAGED.json pinsFOUR separate
+providerpatches(capacity/payment/futureMM/passivebasics), exactqualifiedtestf5d;
+dryappliedallfourtoacopyofprivate5bcproviderandexactmatchesa162provider.
+Private5bc/test93 UNCHANGED; preservePGOfreeze+stageoldimmutablecost/discard
+apparatusBEFOREtest93changes, thenfreshprivatecore/PGO/fullunits/profile/quality.
+TrackedMMqualified-v2patch after3ef/8f→a162/f5d excludesexperimentalCMake;
+oldfirstMMqualifiedpatch/source662evidencepreservedseparately.
+
+Cantrips-only20secDWARFsample FINISHEDnormal0/9987samples/0lost. All8othertrain
+jobscompleted; onlyCantripsgamesremaining. ObservedcallchainsincludeMainPreparationPlans
+39.99%, CollectUpkeepResponses9.20%, Retain5.17%, BuildSimKeyBase5.26%.
+Finite8Kstacks/unknownroot99.97meanpartialobservedattribution, notcompletecost;
+instrumented5bc/concurrentjobs/notfinala162/prunegain/qualityproof. Fullreceipt
+pgo-cantrips-only-dwarf.receipt.json. Training174275continuesnormally.
