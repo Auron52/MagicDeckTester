@@ -376,9 +376,14 @@ int LordsOn(const GameState& s)
 }
 
 // Some enumerated main-1 plan holding both actions realises two Lords (the Image a copy of the Lord).
-bool SomePlanMakesTwoLords(const GameState& s, Action::Kind lord_kind, Action::Kind image_kind)
+bool SomePlanMakesTwoLords(const GameState& s, Action::Kind lord_kind, Action::Kind image_kind,
+                           int* paired_out = nullptr, int* max_lords_out = nullptr,
+                           int* total_out = nullptr)
 {
     const std::vector<TurnSolver::Plan> plans = TurnSolver::EnumerateMainPlans(s, /*is_pre_combat=*/true);
+    int paired = 0;
+    int max_lords = 0;
+    bool found = false;
     for (const TurnSolver::Plan& p : plans)
     {
         bool lord = false, image = false;
@@ -388,26 +393,38 @@ bool SomePlanMakesTwoLords(const GameState& s, Action::Kind lord_kind, Action::K
             if (a.kind == image_kind && a.card_name.str() == "Phantasmal Image") { image = true; }
         }
         if (!lord || !image) { continue; }
+        ++paired;
         GameState after = s;
         TurnSolver::ApplyPlan(after, p, /*is_pre_combat=*/true);
-        if (LordsOn(after) == 2) { return true; }
+        const int lords = LordsOn(after);
+        max_lords = std::max(max_lords, lords);
+        if (lords == 2) { found = true; }
     }
-    return false;
+    if (paired_out) { *paired_out = paired; }
+    if (max_lords_out) { *max_lords_out = max_lords; }
+    if (total_out) { *total_out = static_cast<int>(plans.size()); }
+    return found;
 }
 }  // namespace
 
-// OPEN GAP (CI run 50997846344, Windows: this CHECK fails; the swapped order below passes). The cast-lord-then-Vial-Image
-// line realises two Lords, the Vial-lord-then-cast-Image line does not: the leading hypothesis is that the plan apply
-// resolves Vial puts after the hand casts regardless of CastOrderRank (Image ranks last at 1000), so Image enters
-// before the Lord and its apply-time copy heuristic has no Lord to copy. To be root-caused and fixed (Q9 (c));
-// may_fail keeps the suite green meanwhile -- remove it with the fix.
+// OPEN GAP (CI run 50997846344, Windows: this CHECK fails; the swapped order below passes). A Vialed
+// lord followed by a hand-cast Image must realise two Lords. The ordered apply path already places Vial
+// puts and hand casts in one ranked sequence, so split the check into (1) whether a paired plan exists
+// and (2) whether any paired plan actually copies the lord. Remove may_fail once the cause is fixed.
 TEST_CASE("Duel Q9 (c): our main phase -- a Vialed lord resolves before Phantasmal Image, so Image can copy it"
           * doctest::may_fail())
 {
     GameState s = MerfolkMainQ9();
     s.players[0].hand.push_back(RealQ9("Lord of Atlantis", 10));
     s.players[0].hand.push_back(RealQ9("Phantasmal Image", 11));
-    CHECK(SomePlanMakesTwoLords(s, Action::Kind::ActivateVial, Action::Kind::CastFromHand));
+    int paired = 0, max_lords = 0, total = 0;
+    const bool found = SomePlanMakesTwoLords(s, Action::Kind::ActivateVial,
+                                             Action::Kind::CastFromHand,
+                                             &paired, &max_lords, &total);
+    INFO("total main plans=", total, " paired Vial-lord/cast-Image plans=", paired,
+         " max realized Lords=", max_lords);
+    CHECK(paired > 0);  // distinguish enumeration loss from application/order loss
+    CHECK(found);
 }
 
 TEST_CASE("Duel Q9 (c): ...or the two swapped -- the lord cast, then Image Vialed in as a copy of it")
