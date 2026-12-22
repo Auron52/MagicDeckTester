@@ -102,6 +102,10 @@ KNOWN_TYPES = {
     #   eot_put       -- WriteEotPutDecisionJson (Incandescent Soulstoke at the opponent's end step): option index
     #                    or -1 = put nothing, re-asked while another untapped source remains.
     "gy_return_one", "face_up", "eot_put",
+    # Upkeep, combat, and cleanup response windows expose one indexed option per
+    # legal response. Passing advances or resolves the stack; forced windows
+    # (such as trigger ordering) have no pass and use their first option.
+    "upkeep_priority",
 }
 D_START, D_END = "<<<CLAUDE_DECISION>>>", "<<<END_DECISION>>>"
 R_START, R_END = "<<<CLAUDE_RESULT>>>", "<<<END_RESULT>>>"
@@ -158,6 +162,12 @@ def reply_for(dec):
         return [int(ai.get("index", 0) if isinstance(ai, dict) else ai)]
     if t == "vial_charge":
         return [int(dec.get("heuristic_default", 0))]
+    if t == "upkeep_priority":
+        options = dec.get("options", [])
+        for option in options:
+            if option.get("kind") == "pass":
+                return [int(option["index"])]
+        return [int(options[0]["index"])] if options else [0]
     if t == "free_cast":
         # Follow the ENGINE's autonomous line (ai_pick = take the cast), not heuristic_default:
         # that field is deliberately -1/decline (reference protection, see WriteFreeCastDecisionJson)
