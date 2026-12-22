@@ -181,7 +181,8 @@ Wrappercommandbash OUTR/small-hand-fixture.wrapper.sh, shared smalllane1/cap3,
 MTG_BUILD_JOBS1, ./build.sh release -- --targetmtg-small-hand-fixture-test;
 then only newcase default expectedFAIL/knownnegative, no adoption. Exactpins in
 OUTR/small-hand-fixture.STAGED.json; wrapperPID/rc/log similarlyprefixed.
-Completion/2htimer will be capturedbeforelaunch. Localclone usesext4/sparse
+Actuallylaunched17:46 wrapper177880/session77562; completion975 and separate
+2htimer976 VERIFIEDlive, next19:47:01UTC. Buildconfigureprogressing, no verdict. Localclone usesext4/sparse
 src/test/cmake/scripts; avoids copying4GiB decks. Never run viewer there.
 
 ## Exact next actions
