@@ -121,3 +121,17 @@ references protected on origin/autosave. Root explicitly authorized an additiona
 incremental mtg CLI build AFTER settled focused passes, same lane/jobs; do not
 run simulations. Next: inspect build3 rc, run focused default and bothflags0,
 dedicated CSV, human and unpruned menu checks, repair any failures, then CLI.
+
+12:57 verification correction: Ninja build3 scheduled only8 nodes because some
+objects ended after a header edit DURING build2. Incremental mtime evidence is
+insufficient; exact Ninja PID87438 interrupted at~3min, rc2. No test used either
+feedback/mixed build. CLEAN build4 now ACTIVE PID89133/session12042, waiter72,
+separate2h37, ownership timer73 (timer6 fired, ownership checked and rearmed).
+Official command adds --clean-first, so every object is rebuilt from frozen
+source `b223c8e832333b3e663a2e9f2be3e22729432f66`, test
+`eef382c56ce3067bdfe2cf94a13b1c2c9b95fab0`, commit0435ebe16.
+Before this freeze added cumulative Probe life affordability across physical
+copies: at life3 only one Probe is net-free, at life5 two; otherwise require
+actual upfront U. Fixed-hand Probes consume that provisional life budget too.
+Current stage is build4; next is focused checks, incremental CLI, independent
+mechanical-first/policy export refresh+hash preview, commit/push+CI watch.
