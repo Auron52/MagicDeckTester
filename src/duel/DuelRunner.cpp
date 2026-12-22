@@ -276,6 +276,10 @@ struct RespCtx
     const duelresp::Responder* y_menu = nullptr;
     const duelresp::Responder* x_menu = nullptr;
     unsigned win_mask = 0;
+    // Q9 (a) (docs/design/duel-vial-instant-speed.md): the windows at which the ACTIVE side X has an instant-speed
+    // action of its own (opresp::ActiveWindows: a lord Vial put after blockers), read on X's state before its turn. Kept
+    // apart from win_mask so Y's menus open exactly where Y's provider named them.
+    unsigned x_win_mask = 0;
     const GameState* owner = nullptr;
     using PitchChoice = std::function<int(const GameState&, const std::vector<int>&)>;
     using OwnerPay = std::function<void(GameState&, const PitchChoice&)>;
@@ -2092,7 +2096,82 @@ static GameState NcModelOf(const GameState& g, int p, std::uint64_t seed)
 // The agreement metric's draw-step probe (log only; defined after FovForecast).
 static void AgreeProbe(RespCtx& r, const GameState& s);
 
+// Q9 (a): THE ACTIVE SIDE'S OWN PRIORITY at the after-blockers step of its real turn (CR 117.3b: the active player
+// receives priority first), before the responder's window (USER 2026-12-22, Q9: "Vialing in the creature in combat if it
+// is useful there"). X's options are opresp::ActivePuts (a lord put by an untapped Aether Vial). SEARCHED beside pass
+// with SearchResponse in its active-answer form (GenericWindow's answer_search shape): one dummy responder option (Y
+// passes; Y's pass row scores below every leaf so the dummy is the row taken) whose answers are X's {pass, puts}; X takes
+// the answer that minimises Y's whole-position score (FovForecast, zero-sum), pass first so it wins every tie. A leaf
+// puts the creature on a copy of X's state and resolves the declared combat (ResolveDeclaredCombat), then the scorer plays
+// the rest of the turn and Y's next turns. Y's own response after X's put is the window that follows (not modelled in
+// X's leaf: a stated approximation). Under X's nc the scorer's copy of Y is sampled (XBlindY). Not offered to a human
+// active side or on the split route (stated gaps). Returns true iff X put a creature.
+static bool ActiveAfterBlockersPut(RespCtx& r, GameState& s, const duelhook::PrioritySite& site)
+{
+    if (site.window != duelhook::Window::AfterBlockers || (r.x_win_mask & duelhook::WindowBit(site.window)) == 0)
+    { return false; }
+    if (HumanActive(&r) != nullptr || r.x_hand || site.atk_idx == nullptr || site.atk_idx->empty()) { return false; }
+    std::vector<duelresp::Option> opts;
+    {
+        RevealLogPause pause;   // built on the real state but only read
+        opresp::ActivePuts(s, site, opts);
+    }
+    if (opts.empty()) { return false; }
+    std::vector<int> nums;
+    for (int i : *site.atk_idx) { nums.push_back(s.battlefield[static_cast<std::size_t>(i)].card.m_number); }
+    const std::vector<std::vector<int>> none(nums.size());
+    const std::vector<std::vector<int>>& rows = site.blocks != nullptr ? *site.blocks : none;
+    r.win_seed = FovSeed(r, s, 8 + duelhook::kWindowCount, static_cast<std::uint64_t>(r.gw_windows));
+    r.fc_n = 2 + static_cast<int>(opts.size());
+    r.resolve_stack_first = false;
+    const FovScorer scorer = ScorerFor(r);
+    RespSearchResult ax;
+    {
+        const XBlindY blind(r, r.win_seed);
+        ax = SearchResponse(
+            s, 1, [&](int) { return static_cast<int>(opts.size()); },
+            [&](GameState& probe, int, int x, int)
+            {
+                if (x > 0 && opts[static_cast<std::size_t>(x - 1)].pay_active)
+                { opts[static_cast<std::size_t>(x - 1)].pay_active(probe); }
+                (void)SbaKillDeadCreatures(probe, "a duel response");
+                return ResolveDeclaredCombat(probe, nums, site.declared_n, site.exalted_bonus, rows);
+            },
+            [&](GameState& probe, int resume, int y, int, int det)
+            {
+                if (y == 0) { FovScore worst; worst.outcome = -1; return worst; }
+                r.probe_owner_ops.clear();
+                r.probe_after = duelhook::AfterResolve{};
+                return scorer(probe, resume, /*cast=*/false, det);
+            },
+            r.win_seed, /*race_ties=*/false, FovK(r));
+    }
+    r.gw_scored += ax.scored;
+    if (r.log)
+    {
+        r.lines.push_back(std::string("active after-blockers: ")
+                          + (ax.x == 0 ? std::string("pass") : opts[static_cast<std::size_t>(ax.x - 1)].label)
+                          + " [options=" + std::to_string(opts.size()) + " leaves=" + std::to_string(ax.scored) + "]");
+    }
+    if (ax.x == 0) { return false; }
+    opts[static_cast<std::size_t>(ax.x - 1)].pay_active(s);
+    (void)SbaKillDeadCreatures(s, "a duel response");
+    return true;
+}
+
+static bool GenericWindowY(GameState& s, duelhook::PrioritySite& site);
+
 bool GenericWindow(GameState& s, duelhook::PrioritySite& site)
+{
+    bool x_acted = false;
+    if (RespCtx* rp = t_resp; rp != nullptr && &s == rp->real && site.kind == duelhook::PrioritySite::Kind::Window
+        && !duelhook::TurnOver())
+    { x_acted = ActiveAfterBlockersPut(*rp, s, site); }
+    const bool y_acted = GenericWindowY(s, site);
+    return x_acted || y_acted;
+}
+
+static bool GenericWindowY(GameState& s, duelhook::PrioritySite& site)
 {
     RespCtx* rp = t_resp;
     // TELEPATHY (duel-nc.md 7.8): while Y sees X's hand, every card in it at a priority point is seen and stays known. The turn
@@ -3855,7 +3934,66 @@ int SearchFetchCrack(const Side& X, const GameState& st, int num, const std::vec
     return SearchBoundary(X, st, cands.size() + 1, apply, seed, abandon_units, gi, cpu_us);   // == cands.size(): hold on
 }
 
-void EndOfTurnFetchCracks(Side& X, int round, const DuelConfig& cfg, int gi)
+// Q9 (e) THE END-OF-TURN CRACK'S SHUFFLE, FROM THE OTHER SIDE (USER 2026-12-22, Q9: "Cards like Cosi's Trickster could be
+// vialed in response to a library shuffle effect"; docs/design/duel-vial-instant-speed.md 2(e)). X cracks a held fetch at
+// the end of Y's turn (the timing model above), i.e. in Y's own end step. In response Y may put, with an untapped Aether
+// Vial, a creature that watches the other side's shuffles (Cosi's Trickster), so the crack's shuffle triggers it.
+// SEARCHED with SearchBoundary on Y's state: HOLD first (ties hold: "do nothing" is always a candidate), then one
+// candidate per (Vial level, creature name) put. Every candidate then takes the crack's shuffle trigger (Tricksters
+// already out get theirs on both sides of the comparison), `between` plays X's coming turn as Y's lookahead plays it
+// (its combat; no development forecast here), and Y's next turn is played and scored. Inert unless Y holds such a put;
+// in-process route only, and not offered to a human side (stated gaps). Called on the driver thread.
+void CrackShuffleResponse(Side& Y, int round, const DuelConfig& cfg, int gi, int fetch_num)
+{
+    if (Y.cfg->human != nullptr) { return; }
+    std::vector<opresp::WatcherPut> puts;
+    GameState snap;
+    LookaheadCfg la;
+    Y.thread.Run([&]
+    {
+        puts = opresp::ShuffleWatcherPuts(Y.st);
+        if (puts.empty()) { return; }
+        snap = Y.st;
+        la = t_lookahead;
+        la.forecast = nullptr;
+    });
+    if (puts.empty()) { return; }
+    const auto apply = [&](std::size_t ci, GameState& g)
+    {
+        if (ci > 0) { (void)opresp::VialPut(g, puts[ci - 1].vial, puts[ci - 1].card); }
+        FireOpponentShuffleWatchers(g, /*shuffler=*/1);   // the crack's shuffle (X is player 1 in Y's state)
+    };
+    const bool race = Y.cfg->race;
+    const std::function<bool(GameState&)> between = [race, la](GameState& g)
+    {
+        if (!race) { return true; }
+        t_lookahead = la;
+        const bool alive = LookaheadOpponentCombat(g);
+        t_lookahead = LookaheadCfg{};
+        return alive;
+    };
+    const std::uint64_t seed = (Y.cfg->seed * 0xA0761D6478BD642Full) ^ (static_cast<std::uint64_t>(round) << 24)
+                             ^ static_cast<std::uint64_t>(fetch_num) ^ 0x434F5349ull;   // "COSI"
+    long long c = 0;
+    const int pick = SearchBoundary(Y, snap, puts.size() + 1, apply, seed, cfg.abandon_units, gi, c, between);
+    Y.xc_cpu_us += c;
+    bool put = false;
+    if (pick > 0)
+    {
+        Y.thread.Run([&] { put = opresp::VialPut(Y.st, puts[static_cast<std::size_t>(pick - 1)].vial,
+                                                 puts[static_cast<std::size_t>(pick - 1)].card); });
+    }
+    if (cfg.log)
+    {
+        Trace("[duel-resp] job=%s gi=%d by=%s round=%d crack-response %s (of %zu, searched)\n", cfg.job, gi,
+              Y.cfg->name.c_str(), round,
+              put ? ("Aether Vial -> " + puts[static_cast<std::size_t>(pick - 1)].name).c_str() : "hold",
+              puts.size() + 1);
+        if (put && t_rec != nullptr) { t_rec->PromoteWhy(Y.idx, "END_STEP_ACTION"); }
+    }
+}
+
+void EndOfTurnFetchCracks(Side& X, int round, const DuelConfig& cfg, int gi, Side* Y = nullptr)
 {
     for (int guard = 0; guard < 8; ++guard)
     {
@@ -3917,11 +4055,16 @@ void EndOfTurnFetchCracks(Side& X, int round, const DuelConfig& cfg, int gi)
             X.xc_held.push_back(num);
             continue;
         }
+        // Q9 (e): the other side's response to the crack (its ability on the stack), before it resolves.
+        if (Y != nullptr) { CrackShuffleResponse(*Y, round, cfg, gi, num); }
         std::string code;
+        long long shuffles = 0;
         X.thread.Run([&]
         {
             const std::size_t n0 = X.st.battlefield.size();
+            const long long sc0 = static_cast<long long>(X.st.search_count);
             if (!CrackHeldFetch(X.st, num, cands[static_cast<std::size_t>(pick)])) { return; }
+            shuffles = static_cast<long long>(X.st.search_count) - sc0;
             // VERIFY8 bug 2 (same class): the crack is at the END of the other side's turn, so a landfall pump it set
             // (Akoum Hellhound, Brushfire Elemental) ends at that turn's cleanup, never reached in X's state.
             EotWindowEndOfTurnReset(X.st);
@@ -3930,6 +4073,13 @@ void EndOfTurnFetchCracks(Side& X, int round, const DuelConfig& cfg, int gi)
                                                                     : nullptr;
             code = d == nullptr ? "?" : IsBasicLandCard(*d) ? "b" : d->params.etb_pay_life_to_untap > 0 ? "s" : "o";
         });
+        // Q9 (e): the crack's shuffle triggers Y's Cosi's Tricksters. In X's state it put the counter on their OLD
+        // projections, which Project erases before X's turn (so nothing double-counts); Y's real permanents get it here.
+        if (Y != nullptr && shuffles > 0)
+        {
+            Y->thread.Run([&]
+            { for (long long k = 0; k < shuffles; ++k) { FireOpponentShuffleWatchers(Y->st, /*shuffler=*/1); } });
+        }
         ++X.xc;
         X.lands += (X.lands.empty() ? "" : ",") + std::to_string(X.st.turn_number + 1) + ":x" + code;
         if (cfg.log)
@@ -4571,6 +4721,9 @@ DuelResult RunDuel(const DuelConfig& cfg)
                     break;
                 }
             }
+            // Q9 (a): X's own instant-speed actions in its coming turn (a lord Vial put after blockers), read on X's state.
+            unsigned x_own_windows = 0;
+            if (X.cfg->human == nullptr) { X.thread.Run([&] { x_own_windows = opresp::ActiveWindows(X.st); }); }
             // Y's public state into X's view.
             PublicView pv;
             Y.resp.Reset();
@@ -4605,8 +4758,9 @@ DuelResult RunDuel(const DuelConfig& cfg)
                 Y.resp.win_mask = Y.resp.y_menu == nullptr ? 0u
                                 : (s_window_probe ? ((1u << duelhook::kWindowCount) - 1u)
                                                   : Y.resp.y_menu->DuelResponseWindows(Y.st));
+                Y.resp.x_win_mask = x_own_windows;
                 Y.resp.owner = &Y.st;
-                if ((Y.cfg->respond && !Y.resp.fov.empty()) || Y.resp.win_mask != 0)
+                if ((Y.cfg->respond && !Y.resp.fov.empty()) || Y.resp.win_mask != 0 || Y.resp.x_win_mask != 0)
                 {
                     // The window scorer's copies of Y (FovForecast): made here, on Y's thread; the engine copy is
                     // released on Y's thread after X's turn.
@@ -4616,7 +4770,7 @@ DuelResult RunDuel(const DuelConfig& cfg)
                 DevilDefenderReasons(Y.st, Y.devil_removal, Y.devil_soon);
             });
             // THE END OF Y'S TURN in X's state (X's held fetches crack now, into tapped lands: the timing model).
-            if (X.cfg->land_life && round > 1 && !extra_turn) { EndOfTurnFetchCracks(X, round, cfg, gi); }
+            if (X.cfg->land_life && round > 1 && !extra_turn) { EndOfTurnFetchCracks(X, round, cfg, gi, &Y); }
             // DEVELOPMENT FORECAST of Y for X's lookahead (before pv's life is replaced: the forecast reads Y's state).
             std::optional<Forecast> fc;
             std::vector<Forecast> fck;   // K JOINT SAMPLES: forecasts 1..K-1 (fc is sample 0)
@@ -4747,7 +4901,8 @@ DuelResult RunDuel(const DuelConfig& cfg)
                 // S1: install the priority hook on the real duel turn even when no legacy window is named. New points
                 // have empty menus; legacy windows, agreement probes and Telepathy marks still need their context.
                 duelhook::t_priority = &GenericWindow;
-                if (Y.resp.win_mask != 0 || Y.resp.x_acts != nullptr || (X.cfg->nc && HandRevealed(X.st, 0)))
+                if (Y.resp.win_mask != 0 || Y.resp.x_win_mask != 0 || Y.resp.x_acts != nullptr
+                    || (X.cfg->nc && HandRevealed(X.st, 0)))
                 {
                     t_resp = &Y.resp;
                     if (!Y.resp.x_ai) { Y.resp.x_ai = std::make_shared<const AIEngine>(*X.ai); }

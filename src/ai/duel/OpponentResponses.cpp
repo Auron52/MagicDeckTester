@@ -82,6 +82,20 @@ bool PutUnsupported(const CardDefinition& d)
 // Does this creature pump another creature of ours (a lord)? Then a put after blockers can change the combat.
 bool IsLord(const CardDefinition& d) { return !d.params.subtypes_affected.empty(); }
 
+// Q9 (e): a creature whose trigger watches the OTHER side's library shuffles (Cosi's Trickster; recognised by name as
+// SpellEffects.h FireOpponentShuffleWatchers recognises it).
+bool IsOppShuffleWatcher(const CardDefinition& d) { return d.card.IsCreature() && d.card.m_name == "Cosi's Trickster"; }
+
+// Q9 (e): does this spell search (and so shuffle) its controller's library when it resolves? Tutors, Natural Order,
+// a fetch or land-search spell. Only ADMITS the Trickster put at the after-cast window (the window's scorer resolves
+// the spell in the probe, so whether the shuffle really happens is what scores the option).
+bool SearchesOwnLibrary(const CardDefinition& d)
+{
+    const CardParams& p = d.params;
+    return p.tutor_to_hand || p.tutor_to_top || p.tutor_to_battlefield || p.tutor_to_battlefield_single
+        || p.tutor_shuffle_after || !p.fetch_land_types.empty() || p.land_search_count > 0;
+}
+
 // Our permanents (player 0 of `own`) that cannot be used at this window: their projection has left X's battlefield
 // (destroyed, exiled, bounced on X's turn), or X's state has them tapped (an earlier window of ours paid with them, or
 // X tapped them). LiveCanPay's reduction (DuelChannel.h), by number.
@@ -391,18 +405,26 @@ void PutOptions(const duelresp::MenuCtx& c, const std::vector<int>& unusable, st
     { for (const auto& row : *c.site->blocks) { if (!row.empty()) { we_blocked = true; } } }
     // Which windows a put is offered in (OpponentResponses.h): after attackers only as a blocker (X attacked); after
     // blockers only a lord, when we blocked; always at the end step; after a cast only when the spell threatens the
-    // Vial (WP-C2: put the creature while the Vial is still there). Never at begin-combat.
+    // Vial (WP-C2: put the creature while the Vial is still there), or (Q9 (e), USER 2026-12-22: "Cards like Cosi's
+    // Trickster could be vialed in response to a library shuffle effect") a shuffle watcher when the spell searches
+    // X's library: the put resolves first, so the spell's shuffle triggers it. Never at begin-combat.
     const bool vial_window = (c.window == Window::AfterAttackers && attacked)
                           || (c.window == Window::AfterBlockers && we_blocked) || c.window == Window::EndStep
                           || c.window == Window::AfterCast;
+    bool spell_shuffles = false;
+    if (c.window == Window::AfterCast && c.site != nullptr && c.site->spell != nullptr)
+    {
+        const CardDefinition* sd = Def(c.site->spell->source);
+        spell_shuffles = sd != nullptr && SearchesOwnLibrary(*sd);
+    }
     std::vector<int> vial_levels;   // charge counter levels already offered (two untapped Vials at one level: identical)
     for (const Permanent& v : own.battlefield)
     {
         if (v.controller_index != 0 || v.tapped) { continue; }
         if (std::find(unusable.begin(), unusable.end(), v.card.m_number) != unusable.end()) { continue; }
         const CardDefinition* vd = Def(v.card);
-        if (IsVial(v, vd) && vial_window
-            && (c.window != Window::AfterCast || SpellThreatens(c, v.card.m_number)))
+        const bool vial_threat = c.window == Window::AfterCast && SpellThreatens(c, v.card.m_number);
+        if (IsVial(v, vd) && vial_window && (c.window != Window::AfterCast || vial_threat || spell_shuffles))
         {
             const int k = v.charge_counters;
             if (k < 0 || std::find(vial_levels.begin(), vial_levels.end(), k) != vial_levels.end()) { continue; }
@@ -414,6 +436,7 @@ void PutOptions(const duelresp::MenuCtx& c, const std::vector<int>& unusable, st
                 if (hd == nullptr || !hd->card.IsCreature() || hd->card.m_mana_cost.ManaValue() != k) { continue; }
                 if (PutUnsupported(*hd)) { continue; }
                 if (c.window == Window::AfterBlockers && !IsLord(*hd)) { continue; }
+                if (c.window == Window::AfterCast && !vial_threat && !IsOppShuffleWatcher(*hd)) { continue; }
                 if (std::find(names.begin(), names.end(), h.m_name.str()) != names.end()) { continue; }   // same card
                 names.push_back(h.m_name.str());
                 const int vial = v.card.m_number, hn = h.m_number;
@@ -1010,6 +1033,64 @@ void CounterOptions(const duelresp::MenuCtx& c, const std::vector<int>& unusable
                 }
                 break;   // copies: identical
             }
+            // Q9 (d) (USER 2026-12-22: "Vodalian Hexcatcher could be vialed in response to an opponent noncreature spell
+            // so you can catch them off guard"): the same counter with the Hexcatcher put by an untapped Aether Vial
+            // whose charge equals its mana value -- no mana spent, so it is a different option from the flash route
+            // (offered beside it). Same sacrifice folds as the flash route; two Vials at one level are one option.
+            std::vector<int> levels;
+            for (const Permanent& v : own.battlefield)
+            {
+                if (v.controller_index != 0 || v.tapped || !IsVial(v, Def(v.card))) { continue; }
+                if (std::find(unusable.begin(), unusable.end(), v.card.m_number) != unusable.end()) { continue; }
+                if (std::find(levels.begin(), levels.end(), v.charge_counters) != levels.end()) { continue; }
+                for (const Card& h : own.players[0].hand)
+                {
+                    if (!IsHexcatcher(h)) { continue; }
+                    const CardDefinition* d = Def(h);
+                    if (d == nullptr || d->card.m_mana_cost.ManaValue() != v.charge_counters) { break; }
+                    levels.push_back(v.charge_counters);
+                    const int hn = h.m_number, vial = v.card.m_number;
+                    std::vector<int> sacs = SacCandidates(own, unusable, gone, [](const Card& cd) { return IsMerfolk(cd); });
+                    sacs.insert(sacs.begin(), hn);   // the new Hexcatcher itself
+                    for (int s : sacs)
+                    {
+                        Option o;
+                        o.label = "Aether Vial -> Vodalian Hexcatcher (sacrificing "
+                                + (s == hn ? std::string("itself") : NameOf(X, kProjBase + s)) + ") -> " + SpellLabel(f);
+                        o.counter = Option::Counter::Graveyard;
+                        o.tax = 1;
+                        o.pay = [vial, hn, s](GameState& g)
+                        {
+                            const int vi = BfIndex(g, vial);
+                            if (vi < 0 || g.battlefield[static_cast<std::size_t>(vi)].tapped) { return; }
+                            g.battlefield[static_cast<std::size_t>(vi)].tapped = true;
+                            PutFromHand(g, hn, false);   // a put, not a cast: no cast trigger
+                            SacrificeOwn(g, s);
+                        };
+                        GameState after = own;
+                        o.pay(after);
+                        std::function<void(GameState&)> taps = TapProjections(TapsOf(own, after));
+                        std::function<void(GameState&)> put = PutResolve(own, after, hn, false);
+                        const bool old_sac = s != hn;
+                        o.pay_active = [taps, put, old_sac, s](GameState& g)
+                        {
+                            taps(g);
+                            if (old_sac)
+                            {
+                                const int i = BfIndex(g, kProjBase + s);
+                                if (i >= 0 && g.battlefield[static_cast<std::size_t>(i)].controller_index == 1)
+                                {
+                                    SacrificePermanentAt(g, 1, i);
+                                    SweepOrphanedAuras(g);
+                                }
+                            }
+                            put(g);
+                        };
+                        out.push_back(std::move(o));
+                    }
+                    break;   // copies: identical
+                }
+            }
         }
     }
     // (c) Mausoleum Wanderer: "Sacrifice this creature: Counter target instant or sorcery spell unless its controller
@@ -1153,6 +1234,58 @@ void AnswerOptions(const duelresp::CounterCtx& c, std::vector<Option>& out)
                     if (i >= 0 && g.battlefield[static_cast<std::size_t>(i)].controller_index == 0) { SacrificePermanentAt(g, 0, i); }
                 };
                 out.push_back(std::move(o));
+            }
+        }
+        else
+        {
+            // Q9 (d), the active side's twin of CounterOptions' Vial route: an untapped Aether Vial at the Hexcatcher's
+            // mana value puts it (no mana), then a Merfolk is sacrificed -- the new Hexcatcher itself or one per
+            // distinct name of the others, a tapped one first (the folds above). Two Vials at one level: one option.
+            std::vector<int> levels;
+            for (const Permanent& v : act.battlefield)
+            {
+                if (v.controller_index != 0 || v.tapped || !IsVial(v, Def(v.card))) { continue; }
+                if (in(levels, v.charge_counters)) { continue; }
+                for (const Card& h : act.players[0].hand)
+                {
+                    if (!IsHexcatcher(h)) { continue; }
+                    const CardDefinition* d = Def(h);
+                    if (d == nullptr || d->card.m_mana_cost.ManaValue() != v.charge_counters) { break; }
+                    levels.push_back(v.charge_counters);
+                    const int hn = h.m_number, vial = v.card.m_number;
+                    std::vector<std::string> seen;
+                    std::vector<int> sacs{ hn };
+                    for (int pass = 0; pass < 2; ++pass)
+                    {
+                        for (const Permanent& p : act.battlefield)
+                        {
+                            if (p.controller_index != 0 || !IsMerfolk(p.card) || (pass == 0) != p.tapped) { continue; }
+                            if (in(sacs, p.card.m_number)) { continue; }
+                            if (std::find(seen.begin(), seen.end(), p.card.m_name.str()) != seen.end()) { continue; }
+                            seen.push_back(p.card.m_name.str());
+                            sacs.push_back(p.card.m_number);
+                        }
+                    }
+                    for (int s : sacs)
+                    {
+                        Option o;
+                        o.label = "Aether Vial -> Vodalian Hexcatcher (sacrificing "
+                                + (s == hn ? std::string("itself") : NameOf(act, s)) + ") -> " + SpellLabel(f);
+                        o.counters_answered = true;
+                        o.pay_active = [vial, hn, s](GameState& g)
+                        {
+                            const int vi = BfIndex(g, vial);
+                            if (vi < 0 || g.battlefield[static_cast<std::size_t>(vi)].tapped) { return; }
+                            g.battlefield[static_cast<std::size_t>(vi)].tapped = true;
+                            PutFromHand(g, hn, false);
+                            const int i = BfIndex(g, s);
+                            if (i >= 0 && g.battlefield[static_cast<std::size_t>(i)].controller_index == 0)
+                            { SacrificePermanentAt(g, 0, i); }
+                        };
+                        out.push_back(std::move(o));
+                    }
+                    break;   // copies: identical
+                }
             }
         }
     }
@@ -1727,6 +1860,99 @@ void CounterMenu(const duelresp::MenuCtx& c, std::vector<Option>& out)
 }
 
 unsigned CounterMenuWindows(const GameState& own) { return CounterWindows(own); }
+
+// ---- Q9: THE VIAL AT INSTANT SPEED, the active side's own puts and the end-of-turn crack response ----------------------
+// (docs/design/duel-vial-instant-speed.md; USER 2026-12-22, Q9.)
+unsigned ActiveWindows(const GameState& active)
+{
+    for (const Permanent& v : active.battlefield)
+    {
+        if (v.controller_index != 0 || v.tapped || !IsVial(v, Def(v.card))) { continue; }
+        for (const Card& h : active.players[0].hand)
+        {
+            const CardDefinition* hd = Def(h);
+            // Read before the turn: the upkeep may still add a charge counter (a cheap over-approximation; the window
+            // re-checks when it opens).
+            const int mv = hd != nullptr ? hd->card.m_mana_cost.ManaValue() : -1;
+            if (hd != nullptr && hd->card.IsCreature() && IsLord(*hd) && !PutUnsupported(*hd)
+                && (mv == v.charge_counters || mv == v.charge_counters + 1))
+            { return WindowBit(Window::AfterBlockers); }
+        }
+    }
+    return 0;
+}
+
+void ActivePuts(const GameState& active, const duelhook::PrioritySite& site, std::vector<Option>& out)
+{
+    if (site.window != Window::AfterBlockers || site.atk_idx == nullptr || site.atk_idx->empty()) { return; }
+    std::vector<int> levels;   // two untapped Vials at one level: identical
+    for (const Permanent& v : active.battlefield)
+    {
+        if (v.controller_index != 0 || v.tapped || !IsVial(v, Def(v.card))) { continue; }
+        const int k = v.charge_counters;
+        if (k < 0 || std::find(levels.begin(), levels.end(), k) != levels.end()) { continue; }
+        levels.push_back(k);
+        std::vector<std::string> names;
+        for (const Card& h : active.players[0].hand)
+        {
+            const CardDefinition* hd = Def(h);
+            if (hd == nullptr || !hd->card.IsCreature() || hd->card.m_mana_cost.ManaValue() != k) { continue; }
+            // A lord only (the responder's after-blockers rule): a put that pumps no other creature cannot change this
+            // combat, and the same put in main 2 is made with strictly more information.
+            if (!IsLord(*hd) || PutUnsupported(*hd)) { continue; }
+            if (std::find(names.begin(), names.end(), h.m_name.str()) != names.end()) { continue; }   // same card
+            names.push_back(h.m_name.str());
+            const int vial = v.card.m_number, hn = h.m_number;
+            for (const std::string& tut : PutTutorTargets(active, *hd))
+            {
+                Option o;
+                o.label = "Aether Vial -> " + h.m_name.str() + (tut.empty() ? std::string() : " (tutor " + tut + ")");
+                o.pay_active = [vial, hn, tut](GameState& g)
+                {
+                    const int vi = BfIndex(g, vial);
+                    if (vi < 0 || g.battlefield[static_cast<std::size_t>(vi)].tapped) { return; }
+                    g.battlefield[static_cast<std::size_t>(vi)].tapped = true;
+                    PutFromHand(g, hn, /*haste=*/false, tut);
+                };
+                out.push_back(std::move(o));
+            }
+        }
+    }
+}
+
+std::vector<WatcherPut> ShuffleWatcherPuts(const GameState& own)
+{
+    std::vector<WatcherPut> out;
+    std::vector<int> levels;
+    for (const Permanent& v : own.battlefield)
+    {
+        if (v.controller_index != 0 || v.tapped || !IsVial(v, Def(v.card))) { continue; }
+        if (std::find(levels.begin(), levels.end(), v.charge_counters) != levels.end()) { continue; }
+        levels.push_back(v.charge_counters);
+        std::vector<std::string> names;
+        for (const Card& h : own.players[0].hand)
+        {
+            const CardDefinition* hd = Def(h);
+            if (hd == nullptr || !IsOppShuffleWatcher(*hd) || hd->card.m_mana_cost.ManaValue() != v.charge_counters) { continue; }
+            if (std::find(names.begin(), names.end(), h.m_name.str()) != names.end()) { continue; }
+            names.push_back(h.m_name.str());
+            out.push_back(WatcherPut{ v.card.m_number, h.m_number, h.m_name.str() });
+        }
+    }
+    return out;
+}
+
+bool VialPut(GameState& own, int vial, int card)
+{
+    const int vi = BfIndex(own, vial);
+    if (vi < 0 || own.battlefield[static_cast<std::size_t>(vi)].tapped) { return false; }
+    const auto it = std::find_if(own.players[0].hand.begin(), own.players[0].hand.end(),
+                                 [card](const Card& c) { return c.m_number == card; });
+    if (it == own.players[0].hand.end()) { return false; }
+    own.battlefield[static_cast<std::size_t>(vi)].tapped = true;
+    PutFromHand(own, card, /*haste=*/false);
+    return true;
+}
 
 void Answers(const duelresp::CounterCtx& c, std::vector<Option>& out) { AnswerOptions(c, out); }
 

@@ -8,7 +8,11 @@
 // legal actions and prunes, it never picks one):
 //   1. AETHER VIAL puts (any untapped Vial; a creature card in hand with mana value = its charge counters): after
 //      attackers (a flash blocker; only when X attacked), after blockers (only a creature that pumps another creature
-//      of ours: a lord, when we blocked), and at the end step (the deploy that untaps with us and attacks).
+//      of ours: a lord, when we blocked), and at the end step (the deploy that untaps with us and attacks); after a
+//      cast when the spell threatens the Vial, or (Q9 (e), USER 2026-12-22) a Cosi's Trickster when the spell searches
+//      the caster's library (its shuffle then triggers the Trickster). Q9 (d): Vial -> Vodalian Hexcatcher then its
+//      sacrifice counter is section 5's Vial route. Q9 (a): the ACTIVE side's own lord put after blockers is
+//      ActivePuts below. docs/design/duel-vial-instant-speed.md.
 //      INCANDESCENT SOULSTOKE puts (tap_put_from_hand_*: {1}{R}, {T}, an Elemental creature card): after attackers
 //      only (the put creature is sacrificed at the beginning of the NEXT end step, which is this turn's; the
 //      projection carries sac_at_end_step, so the engine's end-step sweep sacrifices it in X's state and the
@@ -50,6 +54,7 @@
 // Searing Blaze; combat tricks (Swords to Plowshares, Invigorate, Heliod, Dina, Unexpectedly Absent).
 #include "DuelResponse.h"
 
+#include <string>
 #include <vector>
 
 struct GameState;
@@ -78,6 +83,21 @@ void Answers(const duelresp::CounterCtx& c, std::vector<duelresp::Option>& out);
 // `own`) still pay {n} from its sources usable at this window of `active`; can / does the active side (player 0 of
 // `active`) pay {n} now.
 bool CanPayGeneric(const GameState& active, const GameState& own, int n);
+
+// ---- Q9: AETHER VIAL AT INSTANT SPEED (docs/design/duel-vial-instant-speed.md; USER 2026-12-22) ----------------------
+// (a) THE ACTIVE SIDE'S OWN COMBAT. At the after-blockers site of its real turn the ACTIVE side gets priority first
+// (CR 117.3b): GenericWindow offers it ActivePuts -- each untapped Vial level x each distinct LORD name in hand at that
+// charge (a non-lord put cannot change this combat; main 2 holds it with more information) -- searched beside pass.
+// `pay_active` puts the creature in the active side's own state (player 0). ActiveWindows: the after-blockers bit while
+// such a put exists (ORed into the window mask by the driver).
+unsigned ActiveWindows(const GameState& active);
+void ActivePuts(const GameState& active, const duelhook::PrioritySite& site, std::vector<duelresp::Option>& out);
+// (e) THE OTHER SIDE'S END-OF-TURN FETCH CRACK. Our Vial puts of a creature that watches the other side's shuffles
+// (Cosi's Trickster), one per Vial level and name: (Vial card number, creature card number, name). VialPut taps the
+// Vial and puts the card (player 0 of `own`); false if either is gone or the Vial is tapped.
+struct WatcherPut { int vial = 0; int card = 0; std::string name; };
+std::vector<WatcherPut> ShuffleWatcherPuts(const GameState& own);
+bool VialPut(GameState& own, int vial, int card);
 bool CanPayGenericActive(const GameState& active, int n);
 bool PayGenericActive(GameState& active, int n);
 }  // namespace opresp

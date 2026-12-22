@@ -3310,8 +3310,12 @@ inline bool StableShuffleEnabled()
 }
 
 inline void RippleTraceNoteShuffle();   // RIPPLE bottom tripwire (diagnostic; defined at the end)
+inline void FireOpponentShuffleWatchers(GameState& state, int shuffler);   // Cosi's Trickster (defined below)
 inline void ShuffleAfterSearch(GameState& state, int controller_index)
 {
+    // "Whenever an opponent shuffles their library" (Cosi's Trickster): the shuffle happens whether or not the
+    // engine's reshuffle feature reorders the cards, so the watchers fire first, unconditionally.
+    FireOpponentShuffleWatchers(state, controller_index);
     if (!SearchShuffleEnabled()) { return; }
     RippleTraceNoteShuffle();
     // Decoupling instrument: the SEARCH evaluation shuffles with shuffle_salt_search, the real
@@ -5229,6 +5233,23 @@ inline void PutPlusCounters(GameState& state, Permanent& p, int n)
 {
     if (n <= 0) { return; }
     AddPlusCounters(p, n << DoublerShift(state, p.controller_index, /*for_tokens=*/false));
+}
+
+// COSI'S TRICKSTER: "Whenever an opponent shuffles their library, you may put a +1/+1 counter on this creature."
+// (docs/design/duel-vial-instant-speed.md 2(e); USER Q9 2026-12-22.) Called from ShuffleAfterSearch, the one funnel of
+// every search shuffle (fetches, tutors, Natural Order, the goldfish opponent land model's fetch, a duel opponent's
+// searches in its own state, where our Trickster is a projection: the counter crosses back as the channel's COUNTERS
+// message). The "may" is always taken: a +1/+1 counter on our own creature has no downside in this card pool (a sound
+// dominance). Recognised by NAME, as the duel menus recognise Vodalian Hexcatcher: the goldfish card data marks the
+// trigger a USER-approved partial whose premise ("the passive opponent never shuffles") the land model's fetch breaks.
+// One trigger per shuffle per Trickster (each resolves on its own; no stack interaction in the pool).
+inline void FireOpponentShuffleWatchers(GameState& state, int shuffler)
+{
+    for (Permanent& p : state.battlefield)
+    {
+        if (p.controller_index == shuffler || p.card.m_name != "Cosi's Trickster" || !p.card.IsCreature()) { continue; }
+        PutPlusCounters(state, p, 1);
+    }
 }
 
 // Life from the Loam's targets are physical graveyard cards, not names: two
