@@ -180,7 +180,12 @@ until the USER answers; nothing waits on these. Data sources are named per item.
   so once the reducer's controller reaches their main phase they can cast a reduced sorcery-speed spell before we ever
   get priority, and responding to that spell is too late (the cost is already paid). The last window against a
   reducer is therefore BEFORE their first main phase: our own turn (end step at the latest) or their upkeep/draw step
-  (where only their reduced instants could slip through). A window in their main phase is not offered for this reason.
+  (where only their reduced instants could slip through). A window in their main phase is not offered for this reason
+  against a reducer that was already there. Follow-up, USER 2026-12-22, verbatim: *"Technically it would make sense to
+  offer it main phase if the target is newly played, but we cannot stop them from getting one cost reduction."* -> for
+  a reducer cast THIS main phase, our first priority after it resolves is a window: in response to their next spell
+  (that spell keeps its reduction; later spells do not) or when they pass. One reduction is conceded; the window stops
+  the rest.
 
 ## E. Evaluating changes in 1v1 (proposal, answering Q1's concern)
 
