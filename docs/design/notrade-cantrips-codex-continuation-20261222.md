@@ -848,3 +848,59 @@ v5 officialincrementalbuild wrapper221868/session18021. Completion1478live
 after normalbuild0, thenstage-lethal-response-dev-v5.py BEFOREtestmutation.
 No newlever/adoption/qualityclaim. Nextcorrectnative60Ringtestbody+includes
 preservingallnewlethaltests, freshofficialfocusedbuild andallgreenqualification.
+
+
+21:16 v5 freshfullcore/focusedqualification COMPLETE: paidlethal3/2034PASS;
+baseline86/109836PASS; default85/86withONLYoriginalRing4 historicalfails;
+human/unpruned3/40eachPASS. Immutablev5probe staged BEFOREtestchange, then
+actual2outcomes normal0: bothT5/DG9fcae128b500cfb5/324355units, semantictrace
+identical, exacta162reordercontrol. No work saving on thisseed, no speed/adoption
+claim. Comparison in build/runs/cantrips-lethal-response-dev-20261222-codex.
+Probecompletion1493/2h1492 retirednormally; v5build1478/1477 retirednormally.
+Trackedprototypepatch/report now authoredforreview, notruntimeadoption.
+
+Native60Ring fixture09dafac72build0, firstverify actualnormal1 atfirstpaidcast:
+wrongfalseis_precombat argument. Preservev1binary/log/receipt. Test-onlyfix
+743e5117d true +explicitphase/payability checks. v2build0; actualRing1/240PASS
+inbothdefault+all4OFF; full86 baseline110053/default109945allPASS.
+Forcedall4ON foundtwo existingtests assumingfullmenu underopt-inprune (Opt pin
+ordinal, genericcallbacklegacy menu count). Test-onlyscopeCBArmOFFforbaseline
+contracttests, leavingprune-specifictestsON: commit43a1b4472, sourceunchanged
+c5a0/test3a71d543019e4371c13369bb3ffb33f9fabefc05. v3officialfocusedbuild
+wrapperPID224634, session92282, completion1519live; separate
+2h1518/PID224833/session54668 verified due23:14:37.426080. Run
+verify-native-paid-ring-v3.py afternormal0. CloneFROZENthroughqualification.
+No goldfishmana-floor exception/runtimebehaviorchange.
+
+Phasepatch remainsAUTHOREDONLY. Boundedread-onlyphaseagentfollowupactive;
+ROOTbackup. It caughtwrongtesthost: RolloutSimulateCombat alone neverruns
+ordinaryM2 (only attachedtail); replace with actualSimulateObservedForTest
+trail+FullSearchLine APIs, plus noTailRingloot admission. ExistingstaleTail
+fixturekeptseparately. MixedCantrips decks maylosekill-only-noM2 fastpath under
+globalphaseflagONbecauseMayOpenRestrictedSecondMain hasnoStatearg; conservative
+correctnessbutbroadercostscope, document/test, don'tclaimallotherdecksunchanged.
+No otherfrozeninputs touched. Lastdocpushaf77102ba normal0.
+
+
+21:20 NativeRingv3 verification COMPLETE normal0: originalpaidfixture1/240
+PASSdefault/OFF; all86focusedcasesPASSbaseline/default/all4ON(110053/110053/
+110052assert). Receiptverification-native-paid-ring-v3.json; portabletracked
+fixturepatchisolatesRing+2baselinemenu scopesfroma162testf5d, nolethaltests.
+Detailedtrackedqualificationreportadded. Allv1/v2negativeevidencepreserved.
+RootgoalACTIVE; thisisnotfullsuite/adoption.
+
+First-mainexperiment nowAPPLIEDinsoleisolatedprototypeclone3001964f1,
+SOURCE0d6cb03319bf59b61605ffb188a02c4dff69fb8c, TESTf78b475b5959f498c174f916bd57ecfca295bc56.
+Exact60eligibilitytrait, existingproviderrestrictedM2hooks, defaultOFF;
+allsource9filescommit90focusedcases incl realnative+observedrollout+FSLine
+closedgate and ordinarynoTailRingloot path. OriginalstaleTailpaidfixture
+loopedbothphasearms; extractedcommonpaidsetup. Reviewreport
+OUTR/cantrips-main1-test-review.md COMPLETEgoal/timerretired. Mixed/noFICantrips
+globalONconservativenoM2paritycosteffectexplicitlydocumented.
+Officialfreshnormalfullcorebuild(wrapper225660/session19508)live;completion
+1534verified, separate2h1533/PID225824/session71033verifieddue23:18:41.150622.
+CloneFROZENthroughqualification. Afterbuildnormal0runOUTR/verify-main1-phase-v1.py
+throughsmalllane1/cap3. Newtests4cases/full90; human/unprunedrestorepolicyonly,
+notexternalhostcertificate. No compile/sizeof/quality/savingclaimyet.
+AllotherPRIMARYa7/PRIVATE5bc/a162testf5d freezesunchanged. Nextrootstatus21:24:13;
+nextoldPGO2h21:21:26; backup66due21:27:43.
