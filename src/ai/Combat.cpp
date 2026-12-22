@@ -545,7 +545,10 @@ static CombatDamageResult ResolveCombatDamageTwoStep(GameState& state, const std
     // copy of atk_idx), since a first-step combat-damage hook can remove a permanent (a Lackey put's enter cascade);
     // their names are kept for the viewer line, which reads an attacker that may since have left. Forced on for a
     // combat with blocks, whose deaths remove permanents between the steps.
-    bool stable = CombatStableSourcesOn() || bc != nullptr;
+    // A walker can die after first-strike damage, before the regular step. Its removal shifts battlefield indices,
+    // so capture attacker identities even when no block or priority hook requested stable sources.
+    bool stable = CombatStableSourcesOn() || bc != nullptr
+               || dmgrx::HasAttackPwCodes(state.scripted_combat_reflect);
     // Capture identities for a possible new priority action, but preserve the old no-op path. If the
     // action changes the board, the regular step switches to identity-based re-finding below.
     const bool track_for_priority = stable || duelhook::t_priority != nullptr;
@@ -761,6 +764,10 @@ static CombatDamageResult ResolveCombatDamageTwoStep(GameState& state, const std
         if (state.reflect_armed) { dmgrx::CombatDamageDealt(state, rfx_num, rfx_pw); }
     };
     deal_step(/*first_step=*/true);
+    // State-based actions happen before either player gets priority between the damage steps (CR 704.3, 510.4).
+    // Keeping a walker at zero loyalty through that window would offer illegal responses and let the regular step
+    // read a permanent that has already left. The outer scope flushes any walker hit in the regular step.
+    if (!t_walkers_hit.empty()) { KillHitWalkers(state, t_walkers_hit); t_walkers_hit.clear(); }
     // S1: after first-strike damage and its inline triggers, both sides receive priority before
     // the regular damage step. The new point has an empty menu until the priority exchange lands.
     if (duelhook::t_priority != nullptr)

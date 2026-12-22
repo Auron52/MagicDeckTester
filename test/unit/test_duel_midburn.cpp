@@ -14,6 +14,7 @@
 #include "ai/DecisionProviders.h"
 #include "cards/CardDatabase.h"
 #include "core/DamageReflection.h"
+#include "core/DuelResponseHooks.h"
 #include "core/GameState.h"
 #include "core/HeuristicDefaults.h"
 #include "core/SpellEffects.h"
@@ -105,6 +106,14 @@ struct Pair
     }
     int Proj() const { return Find(att, duel::kProjBase + 7); }
 };
+
+bool walker_gone_at_first_strike_priority = false;
+bool CheckWalkerAtFirstStrikePriority(GameState& s, duelhook::PrioritySite& site)
+{
+    if (site.kind == duelhook::PrioritySite::Kind::CombatDamage && site.first_strike_step)
+    { walker_gone_at_first_strike_priority = Find(s, duel::kProjBase + 7) < 0; }
+    return false;
+}
 }  // namespace
 
 TEST_CASE("midburn duel: a projected planeswalker carries its real loyalty")
@@ -185,6 +194,26 @@ TEST_CASE("midburn duel: lethal combat damage at the walker kills it there and i
     CHECK(duel::Apply(p.burn, m));
     CHECK(Find(p.burn, 7) < 0);
     CHECK(InGraveyard(p.burn, 0, 7));
+}
+
+TEST_CASE("midburn duel: a walker killed by first strike is gone before priority and regular damage")
+{
+    LoadCards();
+    Pair p(1);
+    GameState& s = p.att;
+    s.phase = Phase::Combat;
+    const int ds = Put(s, "Swiftblade Vindicator", 20);   // first-strike damage kills Chandra
+    const int reg = Put(s, "Monastery Swiftspear", 21);   // regular damage still reaches the player
+    s.scripted_combat_reflect = { dmgrx::AttackPwWalkerCode(duel::kProjBase + 7), dmgrx::AttackPwAttackerCode(20) };
+    walker_gone_at_first_strike_priority = false;
+    const auto previous = duelhook::t_priority;
+    duelhook::t_priority = &CheckWalkerAtFirstStrikePriority;
+    ResolveCombatDamage(s, { ds, reg }, 0, false);
+    duelhook::t_priority = previous;
+    CHECK(walker_gone_at_first_strike_priority);
+    CHECK(p.Proj() < 0);
+    CHECK(s.players[1].life == 19);   // neither hit of the double striker spills to the player
+    CHECK(InGraveyard(s, 1, duel::kProjBase + 7));
 }
 
 TEST_CASE("midburn duel: without a pin every attacker still hits the player (byte-identical combat)")
