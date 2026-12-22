@@ -49,8 +49,9 @@
 //   * a sacrificed land (Shard Volley, Fireblast's alternative cost) is a tapped one before an untapped one of the
 //     same name (a sound dominance: the remaining lands are then a superset in untapped mana).
 // NOT OFFERED YET (WP10c's remaining list, reported): Vial / Soulstoke puts of a creature whose enter trigger acts on
-// the OTHER side (Skyclave Apparition, White Orchid Phantom, Fury, Foundation Breaker) or that copies (Phantasmal
-// Image), and a flash creature of either kind; Cyclone's free cast of a hit whose cast or enter trigger acts on the
+// the OTHER side (Skyclave Apparition, White Orchid Phantom, Fury, Foundation Breaker), Image copies of faces with
+// enter triggers or other unresolved choices (the Vial menu currently admits only simple lords and mana creatures),
+// and a flash creature of either kind; Cyclone's free cast of a hit whose cast or enter trigger acts on the
 // other side (the Ulamogs) or carries its own resolution choice (declined to the bottom instead); the active side's
 // own cycling in answer to a response (a second cycle against a Force of Vigor at its cycle point); instant digs with
 // a look (Opt's scry, a cast_reorder) or a target; the split route's responder extra turn (in-process only);
