@@ -979,3 +979,37 @@ actualtraces/no nonconv/fdlabels. Strict3mana+threat alreadydeployed, unrelated
 toRingfloor exception. Initialunbufferednearbyexample bothT6 via extraIsland
 rescue, correctlyrefuted. Directlocalfixture/narrowfutureaffordabilityrepair
 underreview, no sourcechange yet.3ef replay/finalaggregatequality owed.
+
+## Fresh core, full units and future-MM repair19:35UTC
+
+Official source3ef full-core build reproduced the paidSleight/Bolt response
+counterexample and focused81/106664 baselinePASS/defaultONLYoriginalRing4.
+Thus the earlier component result is independently confirmed on the full core.
+Private5bc/test93 official fullunit build also completed: 5476cases baseline
+allPASS/3,993,361assertions; default5475PASS/ONLYoriginalRing4. Initial fullunit
+receipt parser incorrectly included MESSAGE-only testheaders; unchanged pinned
+logs were requalified by checking the owning case of every ERROR. Original
+wrapperrc1/parser receipt preserved, qualificationrc0/allchecksfalse. No tests
+or groundtruth were rewritten to conceal the known Ring loss.
+
+The exact MMqualityloss was reproduced on fresh3ef: fullwin6/firmunwonby6.
+Provider-only repair051997ec7/source662 preserves currentMM105 and, only with
+no usable currentgeneric1, tests actualhybrid payment after conservative native
+existing-land untap. Actualsame d8b0 example nowbothwin6 with IDENTICALentire
+traceJSON: paidT5Sleight retainsMM, T6MM+3Optpaidcasts kill. Paidboth-controller
+fixture old788assert/4expectedfails versusfixed800PASS; last-U Optimmediatekill
+and actualnextturnboundary/payability covered. Source662/testa8d at5de3b4f6f:
+focused83/107756baselinePASS/defaultONLYRing4, human21/4625/unpruned21/6169PASS.
+[Report and archival patch](cantrips-manamorphose-future-retention-20261222-codex.md)
+preserve exact inputs/logs/commits and the initial refuted extra-Island scenario.
+This is bounded repair validation, not final profile/aggregate adoption.
+
+Before integration, a native-boundary fixture confirms the guard unnecessarily
+rejects an opponent's inert basic Plains: source6621/334assert/2expectedfails,
+one per controller, only variant9. Current sourcea162/commit967af1350 permits
+unchanged opponent basiclands while still refusing unsupported boards; official
+full-core incremental build and final83case requalification running. Own lands
+alone untap; no opponent source funds the forecast. Private5bc/test93 STILL
+frozen until current PGO finishes and immutable cost/discard apparatus is staged.
+PRIMARYa7 runtime remains frozen until strict no-trade final report. PGO/final
+profile/large TRAIN+heldout/Stage5 oracle+viewer/costgate/convergence remain open.

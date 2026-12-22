@@ -565,3 +565,24 @@ Read-onlypendingOptallocatorreviewfinaldelivered/goal+timer41retired; report
 OUTR/cantrips-pending-opt-payment-review.md hasnoexecutedcounterexample and
 recommendsfirstguardforceduniqueRsource/nofloat/filter/karoo. Noresponseprune
 implemented. ROOTstillsolecode/test/runowner; reviewbackupassignmentended.
+
+19:34 passiveopponentbasic boundary NEGATIVEconfirmed: oldsource662 guardcase
+1/334assert/2expectedfails ONLYvariant9,bothcontrollers.1230retired1229settled.
+Provider-onlyseparateclone967af1350 permitsinertopponentfivebasicnames unchanged;
+SOURCEa162c1aa0a2f2d8edf6648788d455ce7c68fee43 TESTf5d1ec98de7887702784a54fdf47741e223e3b14.
+Officialfullcore/analyzer/focused/regression incrementbuildsession91273,
+completion1235/separate2h1236VERIFIEDdue21:34:42. CloneFROZENuntilbuild+verifier.
+verify-mm-native-guards-v3.py/STAGEDpinlatestsource/test; runafterbuildnormal0.
+Afterqualification, preserveimmutablea162engine and replay positiveMMscenario
+withanactualopponentbasic alreadyatT5 (currentqualified662scenario startsnone).
+No rawCMake/PGO/profile/adoption/strictflooroverride. PRIMARYdocspushed
+79f053c1c confirmedsession71672normal0. Private5bc/test93stillPGOfrozen.
+
+Bounded20sec49Hz DWARF8192perf sample ofexisting trainingPID174275 started19:35,
+smalllane1/session97227, OUTR/pgo-cantrips-only-dwarf.{perf,stdout,stderr}.
+All8othertrainingjobresultsalreadyfinished; remainingtraining gamesareCantrips,
+so unlike earliermixedsample thissliceisCantrips-only. Instrumentedtraining
+binary/source5bc, concurrentwithno-tradetail/smallbuild; diagnosticcallgraphONLY,
+notwallcomparison/aggregatequality/finalsourceprunegain. Profiler bounded20sec
+endsitsownsampling; itdoesnotcancel/restarttraining. InspectactualnormalRC/
+sampleslost/callchainquality beforeinterpreting.
