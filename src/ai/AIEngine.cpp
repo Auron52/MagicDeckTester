@@ -5577,11 +5577,13 @@ try
             std::vector<PayerStudyFirstBill> payer_study_first_bills;
             struct PayerStudyAlternative
             {
+                const char* arm;
                 std::size_t payment, breakpoint;
                 int site, seen;
                 manaoracle::PayOption option;
             };
-            std::optional<PayerStudyAlternative> payer_study_alternative;
+            std::vector<PayerStudyAlternative> payer_study_alternatives;
+            bool payer_study_oracle_selected = false;
             TurnSolver::LiveBreakpointObserveFn payer_study_observer;
             std::optional<TurnSolver::LiveBreakpointObserveScope> payer_study_scope;
             if (payer_study_real)
@@ -5632,13 +5634,19 @@ try
                                       fd_plan_committed, nullptr, next_committed_actions());
             if (payer_study_real)
             {
-                oneapply::CopyApplyIsolation isolated;
                 for (const PayerStudyFirstBill& event : payer_study_first_bills)
                 {
+                    oneapply::CopyApplyIsolation event_isolated;
                     const postapply::PayRec& r = payer_study_recs[event.payment];
                     postapply::PayCtxScope ctx(r);
-                    manasolve::study::ObserveA0Bill(r, event.site, event.seen,
+                    auto a0_option = manasolve::study::ObserveA0Bill(r, event.site, event.seen,
                         src, escstats::t_job, escstats::t_gi);
+                    if (a0_option)
+                    {
+                        payer_study_alternatives.push_back(PayerStudyAlternative{
+                            "A0", event.payment, event.breakpoint, event.site, event.seen,
+                            std::move(*a0_option)});
+                    }
                     std::vector<std::string> unmodeled;
                     int distinct = 0;
                     int replayed = 0;
@@ -5696,11 +5704,12 @@ try
                     manasolve::study::ObserveOptions(r, event.site, event.seen, distinct,
                         replayed, native_match, orchard_lag_match, !unmodeled.empty(),
                         src, escstats::t_job, escstats::t_gi);
-                    if (!payer_study_alternative && unmodeled.empty() && distinct == 2
+                    if (!payer_study_oracle_selected && unmodeled.empty() && distinct == 2
                         && native_option_found && other_option)
                     {
-                        payer_study_alternative.emplace(PayerStudyAlternative{
-                            event.payment, event.breakpoint, event.site, event.seen, *other_option});
+                        payer_study_alternatives.push_back(PayerStudyAlternative{
+                            "ORACLE", event.payment, event.breakpoint, event.site, event.seen, *other_option});
+                        payer_study_oracle_selected = true;
                     }
                 }
                 // First establish that the one applier can reproduce each
@@ -5717,16 +5726,19 @@ try
                     bool replay_ok = true;
                     std::optional<GameState> copied_end;
                     const auto replay_start = std::chrono::steady_clock::now();
-                    try
                     {
-                        GameState copy = *payer_study_entry;
-                        TurnSolver::LiveResolveScope copied_resolve(&live_resolve_copy);
-                        TurnSolver::LiveBreakpointObserveScope copied_scope(&copied_observer);
-                        TurnSolver::ApplyPlanLive(copy, plan, is_pre_combat_main, nullptr, playback,
-                                                  0, fd_plan_committed, nullptr, next_committed_actions());
-                        copied_end.emplace(std::move(copy));
+                        oneapply::CopyApplyIsolation replay_isolated;
+                        try
+                        {
+                            GameState copy = *payer_study_entry;
+                            TurnSolver::LiveResolveScope copied_resolve(&live_resolve_copy);
+                            TurnSolver::LiveBreakpointObserveScope copied_scope(&copied_observer);
+                            TurnSolver::ApplyPlanLive(copy, plan, is_pre_combat_main, nullptr, playback,
+                                                      0, fd_plan_committed, nullptr, next_committed_actions());
+                            copied_end.emplace(std::move(copy));
+                        }
+                        catch (...) { replay_ok = false; }
                     }
-                    catch (...) { replay_ok = false; }
                     const auto replay_us = std::chrono::duration_cast<std::chrono::microseconds>(
                         std::chrono::steady_clock::now() - replay_start).count();
                     int shape_match = 0, exact_match = 0;
@@ -5746,82 +5758,86 @@ try
                         src, escstats::t_job, escstats::t_gi);
                     if (replay_ok && end_equal
                         && exact_match == static_cast<int>(payer_study_real_bps.size())
-                        && copied_bps.size() == payer_study_real_bps.size() && payer_study_alternative)
+                        && copied_bps.size() == payer_study_real_bps.size()
+                        && !payer_study_alternatives.empty())
                     {
-                        const PayerStudyAlternative& alt = *payer_study_alternative;
-                        const std::size_t rel_pay = alt.payment - payer_study_phase_pay_start;
-                        std::vector<manaoracle::PayOption> script(rel_pay + 1);
-                        for (std::size_t i = 0; i < rel_pay; ++i) { script[i].engine = true; }
-                        script.back() = alt.option;
-                        script.back().what = payer_study_recs[alt.payment].cost.ToString();
-                        std::vector<PayerStudyBpState> alt_bps;
-                        std::vector<postapply::PayRec> alt_payments;
-                        TurnSolver::LiveBreakpointObserveFn alt_observer =
-                            [&](const GameState& at_bp, bool pre, int site, int seen, bool, bool)
-                            { alt_bps.push_back({at_bp, pre, site, seen}); };
-                        bool alt_ok = true, served = false;
-                        std::optional<GameState> alt_end;
-                        const auto alt_start = std::chrono::steady_clock::now();
-                        try
+                        for (const PayerStudyAlternative& alt : payer_study_alternatives)
                         {
-                            GameState copy = *payer_study_entry;
-                            PayerStudyPayRecorder copy_recorder(copy, alt_payments);
-                            manaoracle::RealPayScope pay_script(copy, std::move(script));
-                            TurnSolver::LiveResolveScope copied_resolve(&live_resolve_copy);
-                            TurnSolver::LiveBreakpointObserveScope copied_scope(&alt_observer);
-                            TurnSolver::ApplyPlanLive(copy, plan, is_pre_combat_main, nullptr, playback,
-                                                      0, fd_plan_committed, nullptr, next_committed_actions());
-                            served = !pay_script.h.abandoned && pay_script.h.next > rel_pay;
-                            alt_end.emplace(std::move(copy));
-                        }
-                        catch (...) { alt_ok = false; }
-                        const auto alt_us = std::chrono::duration_cast<std::chrono::microseconds>(
-                            std::chrono::steady_clock::now() - alt_start).count();
-                        bool pre_equal = rel_pay < alt_payments.size()
-                            && boardid::BoardsEqual(alt_payments[rel_pay].pre, payer_study_recs[alt.payment].pre);
-                        bool target = alt.breakpoint < alt_bps.size();
-                        if (target)
-                        {
-                            const auto& a = payer_study_real_bps[alt.breakpoint];
-                            const auto& b = alt_bps[alt.breakpoint];
-                            target = a.pre == b.pre && a.site == b.site && a.seen == b.seen;
-                        }
-                        bool same_draw = false, same_board = false;
-                        if (target)
-                        {
-                            const GameState& a = payer_study_real_bps[alt.breakpoint].board;
-                            const GameState& b = alt_bps[alt.breakpoint].board;
-                            const int controller = a.active_player_index;
-                            same_draw = a.players[controller].hand == b.players[controller].hand
-                                && a.players[controller].library == b.players[controller].library;
-                            same_board = boardid::BoardsEqual(a, b);
-                        }
-                        const bool strict = alt_ok && served && pre_equal && target && same_draw && alt_end;
-                        int end_same = -1, native_win = -1, alt_win = -1;
-                        int native_tail = -1, alt_tail = -1, tail_same = -1;
-                        if (strict)
-                        {
-                            end_same = boardid::BoardsEqual(state, *alt_end);
-                            native_win = OpponentHasLost(state);
-                            alt_win = OpponentHasLost(*alt_end);
-                            native_tail = static_cast<int>(payer_study_recs.size() - alt.payment - 1);
-                            alt_tail = static_cast<int>(alt_payments.size() - rel_pay - 1);
-                            tail_same = native_tail == alt_tail;
-                            for (int i = 0; tail_same && i < native_tail; ++i)
+                            oneapply::CopyApplyIsolation alt_isolated;
+                            const std::size_t rel_pay = alt.payment - payer_study_phase_pay_start;
+                            std::vector<manaoracle::PayOption> script(rel_pay + 1);
+                            for (std::size_t i = 0; i < rel_pay; ++i) { script[i].engine = true; }
+                            script.back() = alt.option;
+                            script.back().what = payer_study_recs[alt.payment].cost.ToString();
+                            std::vector<PayerStudyBpState> alt_bps;
+                            std::vector<postapply::PayRec> alt_payments;
+                            TurnSolver::LiveBreakpointObserveFn alt_observer =
+                                [&](const GameState& at_bp, bool pre, int site, int seen, bool, bool)
+                                { alt_bps.push_back({at_bp, pre, site, seen}); };
+                            bool alt_ok = true, served = false;
+                            std::optional<GameState> alt_end;
+                            const auto alt_start = std::chrono::steady_clock::now();
+                            try
                             {
-                                const postapply::PayRec& a = payer_study_recs[alt.payment + 1 + i];
-                                const postapply::PayRec& b = alt_payments[rel_pay + 1 + i];
-                                tail_same = a.ok == b.ok && a.cost.ToString() == b.cost.ToString()
-                                    && a.for_creature == b.for_creature
-                                    && a.has_spell == b.has_spell && (!a.has_spell || a.spell == b.spell)
-                                    && a.has_src == b.has_src && (!a.has_src || a.src == b.src);
+                                GameState copy = *payer_study_entry;
+                                PayerStudyPayRecorder copy_recorder(copy, alt_payments);
+                                manaoracle::RealPayScope pay_script(copy, std::move(script));
+                                TurnSolver::LiveResolveScope copied_resolve(&live_resolve_copy);
+                                TurnSolver::LiveBreakpointObserveScope copied_scope(&alt_observer);
+                                TurnSolver::ApplyPlanLive(copy, plan, is_pre_combat_main, nullptr, playback,
+                                                          0, fd_plan_committed, nullptr, next_committed_actions());
+                                served = !pay_script.h.abandoned && pay_script.h.next > rel_pay;
+                                alt_end.emplace(std::move(copy));
                             }
+                            catch (...) { alt_ok = false; }
+                            const auto alt_us = std::chrono::duration_cast<std::chrono::microseconds>(
+                                std::chrono::steady_clock::now() - alt_start).count();
+                            bool pre_equal = rel_pay < alt_payments.size()
+                                && boardid::BoardsEqual(alt_payments[rel_pay].pre, payer_study_recs[alt.payment].pre);
+                            bool target = alt.breakpoint < alt_bps.size();
+                            if (target)
+                            {
+                                const auto& a = payer_study_real_bps[alt.breakpoint];
+                                const auto& b = alt_bps[alt.breakpoint];
+                                target = a.pre == b.pre && a.site == b.site && a.seen == b.seen;
+                            }
+                            bool same_draw = false, same_board = false;
+                            if (target)
+                            {
+                                const GameState& a = payer_study_real_bps[alt.breakpoint].board;
+                                const GameState& b = alt_bps[alt.breakpoint].board;
+                                const int controller = a.active_player_index;
+                                same_draw = a.players[controller].hand == b.players[controller].hand
+                                    && a.players[controller].library == b.players[controller].library;
+                                same_board = boardid::BoardsEqual(a, b);
+                            }
+                            const bool strict = alt_ok && served && pre_equal && target && same_draw && alt_end;
+                            int end_same = -1, native_win = -1, alt_win = -1;
+                            int native_tail = -1, alt_tail = -1, tail_same = -1;
+                            if (strict)
+                            {
+                                end_same = boardid::BoardsEqual(state, *alt_end);
+                                native_win = OpponentHasLost(state);
+                                alt_win = OpponentHasLost(*alt_end);
+                                native_tail = static_cast<int>(payer_study_recs.size() - alt.payment - 1);
+                                alt_tail = static_cast<int>(alt_payments.size() - rel_pay - 1);
+                                tail_same = native_tail == alt_tail;
+                                for (int i = 0; tail_same && i < native_tail; ++i)
+                                {
+                                    const postapply::PayRec& a = payer_study_recs[alt.payment + 1 + i];
+                                    const postapply::PayRec& b = alt_payments[rel_pay + 1 + i];
+                                    tail_same = a.ok == b.ok && a.cost.ToString() == b.cost.ToString()
+                                        && a.for_creature == b.for_creature
+                                        && a.has_spell == b.has_spell && (!a.has_spell || a.spell == b.spell)
+                                        && a.has_src == b.has_src && (!a.has_src || a.src == b.src);
+                                }
+                            }
+                            manasolve::study::ObserveAlternative(*payer_study_entry, alt.arm, alt.site, alt.seen,
+                                static_cast<int>(rel_pay), alt_ok, served, pre_equal, target,
+                                same_draw, same_board, end_same, native_win, alt_win,
+                                native_tail, alt_tail, tail_same, alt_us,
+                                src, escstats::t_job, escstats::t_gi);
                         }
-                        manasolve::study::ObserveAlternative(*payer_study_entry, alt.site, alt.seen,
-                            static_cast<int>(rel_pay), alt_ok, served, pre_equal, target,
-                            same_draw, same_board, end_same, native_win, alt_win,
-                            native_tail, alt_tail, tail_same, alt_us,
-                            src, escstats::t_job, escstats::t_gi);
                     }
                 }
             }

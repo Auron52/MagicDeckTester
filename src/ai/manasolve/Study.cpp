@@ -192,13 +192,14 @@ void ObserveOptions(const postapply::PayRec& first_payment, int site, int seen_b
     std::fflush(Output());
 }
 
-void ObserveA0Bill(const postapply::PayRec& payment, int site, int seen_before,
-                   const char* source, const char* job, int game_index)
+std::optional<manaoracle::PayOption> ObserveA0Bill(const postapply::PayRec& payment,
+    int site, int seen_before, const char* source, const char* job, int game_index)
 {
     const auto start = std::chrono::steady_clock::now();
     const char* verdict = "exception";
     int entries = -1, replayed = 0, native_raw = 0;
     std::string taps = "-";
+    std::optional<manaoracle::PayOption> alternative;
     try
     {
         LineQuery q;
@@ -231,6 +232,7 @@ void ObserveA0Bill(const postapply::PayRec& payment, int site, int seen_before,
                 if (replayed)
                 {
                     native_raw = copy == payment.post;
+                    if (!native_raw) { alternative = script[0]; }
                     taps.clear();
                     for (const TurnSolver::PreTap& tap : script[0].taps)
                     {
@@ -255,6 +257,7 @@ void ObserveA0Bill(const postapply::PayRec& payment, int site, int seen_before,
         payment.cost.ToString().c_str(), verdict, entries, replayed, native_raw,
         taps.c_str(), static_cast<long long>(micros));
     std::fflush(Output());
+    return alternative;
 }
 
 void ObservePrefixReplay(const GameState& entry, int real_events, int copied_events,
@@ -271,7 +274,7 @@ void ObservePrefixReplay(const GameState& entry, int real_events, int copied_eve
     std::fflush(Output());
 }
 
-void ObserveAlternative(const GameState& entry, int site, int seen, int payment_index,
+void ObserveAlternative(const GameState& entry, const char* arm, int site, int seen, int payment_index,
                         bool replay_ok, bool served, bool pre_equal, bool target_reached,
                         bool same_draw, bool same_board, int end_same, int native_win, int alt_win,
                         int native_tail, int alt_tail, int tail_same, long long micros,
@@ -279,10 +282,10 @@ void ObserveAlternative(const GameState& entry, int site, int seen, int payment_
 {
     std::lock_guard<std::mutex> lock(g_output_mutex);
     std::fprintf(Output(),
-        "[l2-alternative] job=%s gi=%d seed=%llu turn=%d src=%s site=%d seen=%d pay=%d ok=%d served=%d pre_equal=%d target=%d same_draw=%d same_board=%d end_same=%d native_win=%d alt_win=%d native_tail=%d alt_tail=%d tail_same=%d us=%lld\n",
+        "[l2-alternative] job=%s gi=%d seed=%llu turn=%d src=%s arm=%s site=%d seen=%d pay=%d ok=%d served=%d pre_equal=%d target=%d same_draw=%d same_board=%d end_same=%d native_win=%d alt_win=%d native_tail=%d alt_tail=%d tail_same=%d us=%lld\n",
         job != nullptr ? job : "-", game_index,
         static_cast<unsigned long long>(entry.game_seed), entry.turn_number,
-        source != nullptr ? source : "-", site, seen, payment_index,
+        source != nullptr ? source : "-", arm != nullptr ? arm : "-", site, seen, payment_index,
         replay_ok ? 1 : 0, served ? 1 : 0, pre_equal ? 1 : 0,
         target_reached ? 1 : 0, same_draw ? 1 : 0, same_board ? 1 : 0,
         end_same, native_win, alt_win, native_tail, alt_tail, tail_same, micros);
