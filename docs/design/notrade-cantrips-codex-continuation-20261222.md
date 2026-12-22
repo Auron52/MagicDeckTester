@@ -15,7 +15,7 @@ Concrete root goal: `01a29b50-a2ee-7de3-a124-459cf5650049` (ACTIVE).
   use JS Date.now/setTimeout without external clock-tool dependencies; UTC
   verified against shell date. Active-turn only, no host-failure guarantee.
 - Same-type standby `/root/continuity_backup` has verified tools and ACK; its
-  30-minute timer13 is live, next05:00UTC. Monitor only while root is active. Standby goal:
+  30-minute timer15 is live, next05:30UTC. Monitor only while root is active. Standby goal:
   `01a29b5d-1098-7881-a47b-415593a98d62`.
 - No timer or standby is verified to survive a closed turn or host failure.
   Keep this turn active; do not promise autonomous overnight continuation.
@@ -101,7 +101,7 @@ profile-use stage3 compiling at04:58. Keep PRIMARY source and runtime pins froze
 through final report. Named training avoids repeating unrelated Coinflip's
 hour-long instrumented tail. Same binary controls ON/OFF; compare ratios within
 frozen runs, never absolute times across compiler profiles. Record TRAINED_ON,
-training manifest/hash with final receipt. Root507/508+backup13 active.
+training manifest/hash with final receipt. Root507/508+backup15 active.
 OUT2 manifest/inputs regenerated for source9d600, independent shift200000;
 prepare session17731 DONErc0,672jobs/12,032games; manifestSHA256
 4a0762057809c56c600fc6608f6423122983c093726a4e02b0423d502d46781d. No Cantrips integration
@@ -146,7 +146,7 @@ Regression SHA256:6a0a11df9be3dd19163cb0ae0c91489a044b7c7ed5d23a12785527185dae98
 The tested private repair was cherry-picked into PRIMARY as6e80b767d; source
 exactly equals tested9d600. Final PGO active above. Old completion waiter464
 still watches WindowsCIwatch74796; it also reaped finished intermediatePGO14018.
-Timers507/508 and backup13 verified. Next poll518, preserve final PGO training
+Timers507/508 and backup15 verified. Next poll518, preserve final PGO training
 receipt/hash, stage frozen672-job measurement, capture PID/session/completion
 waiter, and carry it through strict report/balanced timing. Do not stop at launch.
 

@@ -1,7 +1,7 @@
 # No-trade ceiling audit — 2026-12-22
 
-Scope: source014c3e52826911ec57e9702236d524034e858e15, resource-guarded
-experimental condition, defaultOFF. This is a source audit, not an exactness
+Scope: source9d600040cc823f16cd0f322371720ac708cbf470, combined resource and
+strictly-positive-source experimental guards, defaultOFF. This is a source audit, not an exactness
 certificate. Executed counterexamples and measurements are in
 `notrade-bound-results-20261222-codex.md`.
 
@@ -69,7 +69,9 @@ the automatic refinement caller's two-taps-plus-surplus trigger. Private commit
 eabb428d4 now retains refinement if any source class has `max_net <= 0`. The
 OFF/ON/DIAG converter arms all preserve the subsequent blue payment; focused
 6cases/225assertions and all986cases/3,404,841assertions pass global-ON. The
-protected PGO build finishes before changing PRIMARY source.
+repair is cherry-picked to PRIMARY as6e80b767d. Final PGO training is complete;
+linking is active. Keep PRIMARY source/runtime inputs frozen through the strict
+census/A-B report.
 
 The quick 128-game DIAG found zero better payments among 67,633 retained eligible
 calls, but missed this constructed case. Repeating that sample with the combined
