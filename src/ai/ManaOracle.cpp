@@ -3556,8 +3556,21 @@ static thread_local bool t_refine_capped    = false;   // the last RefinePayment
 // Not proven: `net` is measured on the masked board, and a candidate's real yield could exceed it (45% of those
 // refines had ceiling < E, i.e. the engine made more than the table credits). _DIAG=1 runs every refine anyway and
 // counts the eligible ones that found a payment (any nonzero count refutes the lever on that deck).
+// Equality has a second, independent proof hole: Brushland + Wild Growth paying {1}{G} can switch {G} to
+// painless {C}, save one life and keep exactly the same taps/output. No face GAINS life, yet the payment improves.
+// See test_mana_oracle.cpp's no-trade painless-face test; do not default this condition ON as an exact bound.
 static thread_local bool t_ntb_eligible = false;
 static std::atomic<long long> g_ntb_eligible{0}, g_ntb_found{0};
+static bool NotradeBoundOn()
+{
+    static const bool on = EnvOn("MTG_PAY_REFINE_NOTRADE_BOUND"); // DEFAULT OFF; experimental
+    return heurarm::Flag(heurarm::PAY_REFINE_NOTRADE_BOUND, on);
+}
+static bool NotradeBoundDiagOn()
+{
+    static const bool on = EnvOn("MTG_PAY_REFINE_NOTRADE_BOUND_DIAG"); // DEFAULT OFF; observation only
+    return heurarm::Flag(heurarm::PAY_REFINE_NOTRADE_BOUND_DIAG, on);
+}
 struct NotradeBoundReport
 {
     ~NotradeBoundReport()
@@ -3584,6 +3597,7 @@ static bool RefinePaymentImpl(const GameState& pre, const GameState& post, const
                               bool creature_ability, int useful, bool no_trade, PayOption& out)
 {
     t_refine_capped = false;
+    t_ntb_eligible = false; // Also clear on every early return: never attribute the previous refine's result.
     const int a = pre.active_player_index;
     const std::size_t n = pre.battlefield.size();
     if (post.battlefield.size() != n) { return false; }
@@ -3630,10 +3644,9 @@ static bool RefinePaymentImpl(const GameState& pre, const GameState& post, const
     std::vector<int> suffix_max(srcs.size() + 1, 0);
     for (std::size_t i = srcs.size(); i-- > 0;)
     { suffix_max[i] = suffix_max[i + 1] + srcs[i].max_net * static_cast<int>(srcs[i].nums.size()); }
-    t_ntb_eligible = false;
     {
-        static const bool s_ntb      = EnvOn("MTG_PAY_REFINE_NOTRADE_BOUND");        // DEFAULT OFF (see above)
-        static const bool s_ntb_diag = EnvOn("MTG_PAY_REFINE_NOTRADE_BOUND_DIAG");   // DEFAULT OFF; counts only
+        const bool s_ntb = NotradeBoundOn();
+        const bool s_ntb_diag = NotradeBoundDiagOn();
         if ((s_ntb || s_ntb_diag) && no_trade)
         {
             auto ftot = [](const GameState& g) { return g.floating_mana.Total() + g.floating_creature_mana.Total()
@@ -3934,10 +3947,11 @@ struct RefineKey
     std::uint64_t board = 0, pay_pre = 0, pay_post = 0, payer = 0;
     std::uint64_t bill = 0;
     int           ctx = 0;
+    int           ntb_mode = 0;
     bool operator==(const RefineKey& o) const
     {
         return board == o.board && pay_pre == o.pay_pre && pay_post == o.pay_post && payer == o.payer && ctx == o.ctx
-            && bill == o.bill;
+            && bill == o.bill && ntb_mode == o.ntb_mode;
     }
 };
 struct RefineKeyHash
@@ -3945,7 +3959,8 @@ struct RefineKeyHash
     std::size_t operator()(const RefineKey& k) const
     {
         return static_cast<std::size_t>(k.board ^ (k.pay_pre * 0x9E3779B97F4A7C15ULL) ^ (k.pay_post * 0xC2B2AE3D27D4EB4FULL)
-                                        ^ (k.payer * 0x165667B19E3779F9ULL) ^ (k.bill * 0x27D4EB2F165667C5ULL));
+                                        ^ (k.payer * 0x165667B19E3779F9ULL) ^ (k.bill * 0x27D4EB2F165667C5ULL)
+                                        ^ (static_cast<std::uint64_t>(k.ntb_mode) * 0x94D049BB133111EBULL));
     }
 };
 struct RefineMemoEntry { bool found = false; PayOption opt; };
@@ -3988,7 +4003,18 @@ static bool RefineImplChecked(const GameState& pre, const GameState& post, const
                               bool creature_ability, int useful, bool no_trade, PayOption& out)
 {
     const bool found = RefinePaymentImpl(pre, post, cost, for_creature, creature_ability, useful, no_trade, out);
-    if (found && t_ntb_eligible) { g_ntb_found.fetch_add(1, std::memory_order_relaxed); }
+    if (found && t_ntb_eligible)
+    {
+        const long long index = g_ntb_found.fetch_add(1, std::memory_order_relaxed);
+        if (index < 20)
+        {
+            std::lock_guard<std::mutex> lk(g_print_mu);
+            std::fprintf(stderr, "[pay-refine-notrade] COUNTEREXAMPLE turn=%d bill=%s life=%d->%d energy=%d->%d taps=%s\n",
+                         pre.turn_number, cost.ToString().c_str(), pre.players[pre.active_player_index].life,
+                         post.players[pre.active_player_index].life, pre.players[pre.active_player_index].energy_counters,
+                         post.players[pre.active_player_index].energy_counters, TapsText(out).c_str());
+        }
+    }
     static const bool s_verify = EnvOn("MTG_PAY_REFINE_BOUND_VERIFY");
     if (!s_verify || t_refine_eager_fed) { return found; }
     const bool cap1 = t_refine_capped;
@@ -4021,6 +4047,7 @@ bool RefinePayment(const GameState& pre, const GameState& post, const ManaCost& 
     if (!PayRefineMemoOn() || t_plan_srcs != nullptr || pre.casting_library_mask != 0)
     { return RefineImplChecked(pre, post, cost, for_creature, creature_ability, useful, no_trade, out); }
     RefineKey k;
+    k.ntb_mode = (NotradeBoundOn() ? 1 : 0) | (NotradeBoundDiagOn() ? 2 : 0);
     // Blood Sun's mana sources are lands whose payment behavior is determined by the ordered
     // battlefield, float, life/energy, bill and payer context already folded below. Its library,
     // hand order and unrelated turn history need not split a payment memo entry. The provider gate

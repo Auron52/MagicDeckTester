@@ -1624,6 +1624,57 @@ TEST_CASE("mana oracle: the goal fold skips frontiers that ate a body the engine
     for (const std::string& c : got) { CHECK_MESSAGE(c.rfind("DOMINATED", 0) == 0, "unexpected flag ", c); }
 }
 
+TEST_CASE("pay refine: no-trade must retain a painless face even when every tap is needed")
+{
+    EnsureOracleCards();
+    GameState pre = Board({ "Brushland", "Wild Growth" });
+    pre.deck_has_mana_untapper = true;
+    pre.deck_has_land_aura = true;
+    pre.players[0].life = 20;
+    pre.battlefield[1].aura_attached_to = pre.battlefield[0].card.m_number;
+    // A legal but painful payment: Brushland's {G} plus Wild Growth's {G}
+    // pays {1}{G}. Its painless {C} face pays the same bill and saves one life.
+    // Both faces net two units, so ceiling == made does NOT imply no improvement.
+    const ManaCost bill = Cost(1, 0, 0, 0, 0, 1);
+    GameState post = pre;
+    TurnSolver::PreTap tap;
+    tap.name = "Brushland"; tap.num = 1; tap.color = static_cast<int>(Color::Green);
+    REQUIRE(ApplyEnginePreTap(post, tap).empty());
+    REQUIRE(PayCostFromFloat(post, bill));
+    REQUIRE(post.players[0].life == 19);
+    REQUIRE(post.floating_mana.Total() == 0);
+    manaoracle::ClearRefineMemoPerGame();
+    manaoracle::PayOption option;
+    REQUIRE(manaoracle::RefinePayment(pre, post, bill, false, false, option));
+    CHECK(Taps(option) == std::vector<std::string>{ "Brushland:C" });
+    GameState improved = pre;
+    REQUIRE(manaoracle::PerformPayTaps(improved, option));
+    REQUIRE(PayCostFromFloat(improved, bill));
+    CHECK(improved.players[0].life == 20);
+    CHECK(improved.floating_mana.Total() == 0);
+}
+
+TEST_CASE("pay refine: no-trade must retain an energy-free face even when every tap is needed")
+{
+    EnsureOracleCards();
+    GameState pre = Board({ "Aether Hub", "Wild Growth" });
+    pre.deck_has_mana_untapper = true;
+    pre.deck_has_land_aura = true;
+    pre.players[0].energy_counters = 1;
+    pre.battlefield[1].aura_attached_to = 1;
+    const ManaCost bill = Cost(1, 0, 0, 0, 0, 1);
+    GameState post = pre;
+    TurnSolver::PreTap tap;
+    tap.name = "Aether Hub"; tap.num = 1; tap.color = static_cast<int>(Color::Green);
+    REQUIRE(ApplyEnginePreTap(post, tap).empty());
+    REQUIRE(PayCostFromFloat(post, bill));
+    REQUIRE(post.players[0].energy_counters == 0);
+    manaoracle::ClearRefineMemoPerGame();
+    manaoracle::PayOption option;
+    REQUIRE(manaoracle::RefinePayment(pre, post, bill, false, false, option));
+    CHECK(Taps(option) == std::vector<std::string>{ "Aether Hub:C" });
+}
+
 // THE REFINE'S RELEASE BOUND (ManaOracle.cpp RefinePaymentImpl; Maze's End F5R). A whole-line {7}{G} over seven Gates --
 // Baldur's Gate's {2},{T}: X of one colour, Talon Gates' {1},{T}: any colour -- that the payer pays with every Gate
 // tapped. The eager enumeration spends most of its 4,096 probes on Talon / Baldur's fed extensions of sets whose release
