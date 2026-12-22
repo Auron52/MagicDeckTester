@@ -163,6 +163,7 @@ add_library(mtg-core STATIC
     src/duel/DuelChannel.cpp
     src/duel/DuelRunner.cpp
     src/duel/DuelCensus.cpp
+    src/duel/DuelDpe.cpp
     src/duel/DuelWire.cpp
     src/duel/DuelProc.cpp
     # Duel providers (docs/design/duel-provider.md B.1): the shared DuelBase + one class per deck
@@ -433,6 +434,7 @@ add_executable(mtg-test
     test/unit/test_batch_partial.cpp
     test/unit/test_duel.cpp
     test/unit/test_duel_nc.cpp
+    test/unit/test_duel_dpe.cpp
     test/unit/test_duel_wire.cpp
     test/unit/test_duel_proc.cpp
     test/unit/test_duel_nck.cpp

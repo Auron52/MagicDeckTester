@@ -167,9 +167,33 @@ struct ScopedSideFlags
     ScopedSideFlags& operator=(const ScopedSideFlags&) = delete;
 };
 
+struct DuelConfig;
+// DIVERGENCE-POINT EVALUATION (DuelDpe.h, docs/design/duel-dpe.md; MEASUREMENT ONLY): set by a batch job's duel "dpe"
+// block. Null everywhere else, and then RunDuel is byte-identical to a build without it.
+struct DpeCtl
+{
+    bool trace = false;            // one [dpe-ht] line per half-turn start (the position digest) and a final ht=END line
+    int half = -1;                 // the snapshot: the START of half-turn `half` (0-based, in play order; -1 = none)
+    std::uint64_t redraw = 0;      // re-draw number m (0 = no re-draw: the recorded game's hidden information)
+    std::uint64_t redraw_other = 0;   // the other side's re-draw number (validation only; 0 = `redraw`)
+    int decider = 0;               // the side whose hidden information is NOT re-drawn: 0 = A, 1 = B
+    int keep_top = 0;              // the decider's top library cards kept (its draw before the divergent decision)
+    // From half-turn `half` + 1 on, each side plays with these sides' LEVERS (DpeLevers in DuelRunner.cpp: the per-job
+    // flags and the duel switches read during play); null = keep its own. Structural settings (deck, seed, nc, race,
+    // blocks, channel, depth, budget) must match: RunDuel throws when they do not.
+    const DuelConfig* cont = nullptr;
+    // Non-empty: stop at the start of half-turn `half` + 1 when the position digest equals this (the other arm reached
+    // the same position, so the rest of the game is the other arm's; DuelResult::dpe_stopped).
+    std::string stop_digest;
+    // THE RECOVERY REPLAY (the adoption bar's d8 b0 check from the snapshot): the decider's search depth / own-turn
+    // budget for half-turn `half` only (-1 = unchanged).
+    int dec_depth = -1, dec_budget_ms = -1;
+};
+
 struct DuelConfig
 {
     SideConfig a, b;
+    const DpeCtl* dpe = nullptr;   // DPE (above); null = none
     int game_index = 0;        // global game index (log, setup)
     int max_turns = 15;        // rounds; unresolved after this many = not won
     long long abandon_units = 0;   // per-side work ceiling (0 = none)
@@ -246,6 +270,12 @@ struct DuelResult
     };
     SideCost a_cost, b_cost;
     int proc_gaps = 0;         // the two-process duel: decisions not split yet (DuelSplit.inc); > 0 = not comparable
+    // DPE (DpeCtl): whether half-turn `half` was reached, its round and mover (1 A, 2 B), the position digest at its
+    // start before the re-draw (`dpe_pre`: equals the locate run's), after it (`dpe_drawn`), at the start of the next
+    // half-turn (`dpe_after`, the stop comparison), and whether the run stopped there on `stop_digest`.
+    bool dpe_reached = false, dpe_stopped = false;
+    int dpe_round = 0, dpe_mover = 0;
+    std::string dpe_pre, dpe_drawn, dpe_after;
 };
 
 DuelResult RunDuel(const DuelConfig& cfg);
