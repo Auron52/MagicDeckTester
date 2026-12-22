@@ -1,5 +1,28 @@
 # Cantrips analysis — 2026-12-22
 
+## Latest USER direction — overnight continuation and bucket-guided prunes
+
+USER 2026-12-22, verbatim:
+
+> Please continue autonomously overnight, continuing with Cantrips if the other work finishes. For Cantrips I suspect we'll need significant prunes. We should also have a discard heuristic we use as part of those prunes for the cantrip spells just like in other decks. I recommend that we ensure we have a bucket for at least one Guttersnipe (best in goldfish) or Fiery Inscription between battlefield and hand with Talrand as backup for this spot. Then we keep enough land for this turn and next turn if we already have enough cantrips in hand to use up our remaining mana or up to 3 mana total whichever is greater. (note that while going off and are close to winning it is probably worth skipping out on keeping mana for next turn in an attempt to squeeze out enough cantrips, so this is the case we need to be careful of) I recommend prioritizing "free" cantrips like Manamorphose and Gitaxian Probe. Lightning Bolt can also be solid, particularly if we have an even number because that saves us casting 3 spells, but I figure in a good chunk of cases we would want mostly cantrips (and particularly good ones like Brainstorm, Ponder and Preordain) filling the rest of the space since we need to keep the chain going once we land our threat. If we have extra space or limited keep options we can keep a second card that triggers on cast to reduce the number of spells we need to win.
+
+ROOT accepted active overnight continuation. Preserve the full baseline/evidence
+recipes before adopting a narrowing, then implement/measure this USER-proposed
+policy in CantripsProvider and reuse its keep priorities for relevant cantrip
+decisions. Net permanent quotas against battlefield and hand; Guttersnipe/FI are
+primary, Talrand backup; prioritize free and strong chain-sustaining cantrips;
+measure Bolt/second-payoff value. Explicitly investigate near-lethal states where
+reserving next-turn land loses the current turn. Do not silently replace USER's
+policy with generic ranking or decide a worse USER rule should stay off: find
+the losses and propose an amended rule. Implementation details not yet measured
+are provisional; no pruning or new bucket policy has shipped yet.
+
+Overall overnight-chain timer269 VERIFIED, next14:23:19UTC, in addition to each
+run's completion waiter/status timer and ROOT25min ownership timer229. Same-type
+backup monitors the full objective. No closed-host/container recovery guarantee;
+keep the owner turn active. Current source/process receipts live in the main
+continuation; later historical sections below do not supersede that top record.
+
 Current ownership: parent Codex `/root` owns the overall analysis and later stages;
 Stage2/3 integrator delivered and stood down; root now owns integrated code and
 all later stages. Private branch `wip/cantrips-implementation-20261222` is preserved. Handoff:

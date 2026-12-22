@@ -6,6 +6,17 @@ analyze Cantrips through full convergence. The original no-trade measurement is 
 implementation remain active. Continue the work, not just a summary.
 Concrete root goal: `01a29b50-a2ee-7de3-a124-459cf5650049` (ACTIVE).
 
+USER explicitly requested autonomous overnight continuation at12:23UTC, moving
+to Cantrips when no-trade work finishes. The full verbatim Cantrips bucket/prune
+direction is saved at the top of `analysis-Cantrips.md`: primary Guttersnipe/FI
+quota net of board/hand, Talrand backup, sustain current/next-turn mana with a
+three-mana floor, protect near-lethal go-off from over-reserving next-turn land,
+favor free/strong cantrips, consider Bolt and spare second payoff. Baseline and
+loss inspection remain required; do not silently fall back from USER's rule.
+Separate overall2h overnight-chain status timer269 VERIFIED, due14:23:19UTC;
+ROOT25min timer229 and per-run waiters/timers remain active. ROOT stays active;
+no verified continuation across host/container death is promised.
+
 ## Current status — cleanup verified, validation active (11:48UTC)
 
 ROOT remains the sole active owner; goal above is ACTIVE. USER explicitly chose
