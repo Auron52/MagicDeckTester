@@ -89869,6 +89869,11 @@ static std::string PlanSignatureFast(const TurnSolver::Plan& p, bool legacy_best
                 }
                 if (d && d->params.etb_blink_permanent) { w.Put("#F"); w.Int(act.chosen_x); }
                 if (d && CastCarriesEtbChoice(*d)) { w.Put("#EC"); w.Int(act.chosen_x); }
+                // An Image/Protege cast may copy a creature that entered earlier in this plan.
+                // Preserve its explicit source or decline (-1); zero keeps the apply-time pick.
+                if (d && (d->params.enter_as_copy_of_creature || d->params.enter_as_copy_of_entrant)
+                    && act.enchant_target != 0)
+                { w.Put("#CP"); w.Int(act.enchant_target); }
                 if (d && d->params.etb_treasurify_each_player) { w.Put("#L"); w.Int(act.chosen_x); }
                 if (d && d->params.etb_each_player_sacrifice_creature) { w.Put("#FB"); w.Int(act.chosen_x); }
                 if (act.devour_count >= 0) { w.Put("#D"); w.Int(act.devour_count); }
@@ -95597,6 +95602,9 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
                         // without the key the dedup keeps one and the rest are unfindable. Gated on
                         // the params (CastCarriesEtbChoice), so no other deck's signature moves.
                         if (cd && CastCarriesEtbChoice(*cd)) { k += "#EC"; k += std::to_string(act.chosen_x); }
+                        if (cd && (cd->params.enter_as_copy_of_creature || cd->params.enter_as_copy_of_entrant)
+                            && act.enchant_target != 0)
+                        { k += "#CP"; k += std::to_string(act.enchant_target); }
                         // Kitesail Larcenist: distinct Treasure targets (and "none", and the
                         // human-only choose-on-resolution variant) are DISTINCT plans; gated.
                         if (cd && cd->params.etb_treasurify_each_player) { k += "#L"; k += std::to_string(act.chosen_x); }
