@@ -858,3 +858,7 @@ Cron b2f6c654 (2-hourly :17, session-only) active. Session close: check_referenc
   TERA_PRUNE per-job levers) -- NOT pushed until r6 passes (they live in the worktree .claude/worktrees/duel-terastodon).
   r6 lane job 1354304 (r6/JOB.DONE) + mburn check 1378943 (r6/mburn/DONE); parent waiter bn4055x6g -> FRESH agent #7:
   check the 7 pass criteria, push, write r6/AB.GO (or AB.NOGO), then put paths (Q3). A/B 480 jobs incl. Midrange Burn.
+- Chain repaired 03:39 UTC (census queue PID changed -> WP-A queue had passed its PID wait). Now MARKER-ONLY waits:
+  int smoke 1375416 (life/QUEUE.DONE) -> census queue_census2.sh 1379473 (int/smoke.DONE; isolates aborting jobs, max 12;
+  census/batch.DONE "rc=.. isolated=N"; 280 jobs incl. Midrange Burn) -> WP-A queue_after_census2.sh 1379829
+  (census/batch.DONE) -> Terastodon queue_after_wpa4.sh 1379831 (wpa/ab/batch.DONE + r6/AB.GO). LESSON: chain on markers, not PIDs.
