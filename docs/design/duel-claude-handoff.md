@@ -917,3 +917,20 @@ Cron b2f6c654 (2-hourly :17, session-only) active. Session close: check_referenc
 * Q9 -> Vial puts at instant speed (combat / opp end step / before a dependent cast / Hexcatcher vs noncreature spell /
   Trickster vs shuffle): new agent on wip/duel-vial (from origin/wip/duel-int), design doc docs/design/duel-vial-instant-speed.md,
   handoff logs/duel/vial/vial-handoff.md. M1-M3 of the Merfolk order still open.
+
+### Pre-compact checkpoint #13 (2026-12-22 ~07:40 UTC; USER asked to compact)
+
+* USER answered Q10 (e15d45e06): Remand out of the Cyclone list (offered whenever castable, after the land drop, still
+  searched); C1/C4 yes; C2 default; C3 re-explained, OPEN; Curator/Wraith hard-cast prune = measure first (lever OFF, DPE
+  + paired A/B; ab3 data: hard casts in 53/160 games, Cyclone won 21/53 vs 14/107 without). Q9/Q10 rulings sent to
+  cast-order agent #5 (~224K) for its handoff; its successor implements them.
+* Open USER questions: Q9 M1-M3, Q10 C3, Q11, Q12, Q13.
+* Live agents: Vial (wip/duel-vial, new), horizon #2 (stopped at handoff), life-danger (~202K), WP-A A/B (~205K),
+  cast-order #5 (~224K, asked to hand off).
+* Parent waiters: bcta692ur (horizon fcost/STOPPED -> horizon agent #3), bmpvr3f72 (threat build -> fresh threat agent),
+  btbbptrza (WP-L QUEUE.DONE -> report + LIFE_TIE question), b4zqdrqn3 (int ALL.DONE|build.FAIL -> fresh int agent: smoke
+  attribution, census.md, P1 default ON, K A/B queue after hz/hz.DONE), b6erdfmxu (DPE build -> fresh DPE agent),
+  brbhfq6en (midburn chain1 -> fresh Midrange Burn agent), b0jzws0yh (horizon cost/STOPPED; superseded by bcta692ur),
+  bn4055x6g (Terastodon r6 -> agent #7), b86suj5ez (Burn chain6 -> fresh agent re-scoped to Midrange Burn).
+* Status script: `bash build/scratch/duel/status_check.sh` (PIDs, markers, locks, heartbeats, lane).
+* Cron b2f6c654 (2-hourly, session-only) live.
