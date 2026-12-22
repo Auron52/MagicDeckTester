@@ -1,6 +1,6 @@
 # No-trade handoff and Cantrips continuation
 
-Updated 2026-12-22 15:47 UTC. Active owner: Codex `/root`.
+Updated 2026-12-22 15:53 UTC. Active owner: Codex `/root`.
 Objective: pull; complete `notrade-bound-handoff-20261222-claude.md`; then
 analyze Cantrips through full convergence. The original no-trade measurement is complete; repair assessment and Cantrips
 implementation remain active. Continue the work, not just a summary.
@@ -29,7 +29,39 @@ land drop is spent do all hand slots open for cantrips/Bolt. The rule must work
 for Brainstorm and smaller retained hands, keeping very few lands/extra threats.
 
 
-## Completed development census and Windows results — 15:47UTC
+## Reorder experiment implemented; fresh build next — 2026-12-22 15:53 UTC
+
+ROOT remains sole source/test/run owner; overall goal ACTIVE. Bounded reviewer
+cantrips_reorder_prune_review completed report-only work (104781 cumulative
+usage), timer retired; ROOT owns followthrough. Review report saved in PRIMARY
+and copied to combined private docs. New behavior commit84f4a4f3a83d62a2fee24e52f50a96899538b457,
+sourcef733de28a1d8ed8225cc20b829b9ac9c267fc0bc,
+test8c3935aa6a43a57b32e81bd7a4600a22251bca67. Source/test FROZEN for build/checks.
+MTG_CANTRIPS_REORDER_PRUNE is a new default-OFF appended per-job lever; its
+Cantrips-owned whole choice uses joint retention including second-payoff fallback.
+Owned disposition host honors existing ReorderSingleCandidate before pair/scored
+paths. Legacy gate moved into the first ordinary reorder's actual owner scope;
+opponent Portent and Machinations stay full, no later look consumes the pin.
+Human/unpruned bypass retained. Other providers' single levers remain OFF by
+default; explicit Niv/Worldfire/Donate single-arm tests cover shared host wiring.
+Five new tests cover restoration, flags/dependencies, complete physical menus
+and draw timing under both controllers/targets/nested scopes, legacy vector/seq,
+and unrelated disposition kinds/Machinations. They are WRITTEN, NOT YET EXECUTED.
+Original Ring four assertions remain unchanged and open; no quality/adoption PASS.
+
+Next official four-target Release build in private cwd through
+bash scripts/box_lane.sh --slots2 --cap-gb3 -- env MTG_BUILD_JOBS=2 ./build.sh
+release -- --target mtg mtg-analyze mtg-cantrips-test mtg-regression-test.
+OUTR=build/scratch/cantrips-analysis-20261222/convergence-reorder will contain
+build.log/build.pid/build.rc, immutable binaries and new verification receipt.
+Fresh nproc32; RAM12GiB available/swap0; two compile jobs are bounded small-lane
+memory exception alongside baseline32 workers and the explicitly allowed old
+no-trade3-game tail. PIDs/completion waiter/separate2h timer follow immediately.
+After normal0 run new5, old bounded matrix and unchanged expected Ring negative;
+then a separate reordered development arm against pinned same-binary controls.
+Do not claim performance or broader quality from unexecuted fixtures.
+
+## Completed development census and Windows results — 15:43UTC
 
 Three-arm development census151249/session1971 completed normal0 and all runtime
 pins/BATCHdone/three outcomes verified. Source2a006367/testc5c203; same Release,
