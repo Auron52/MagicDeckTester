@@ -84,8 +84,7 @@ All commands below run from PRIMARY unless stated; paths are relative to it.
 
 1. **Frozen no-trade3arm isolation**, wrapper42334/engine42337/session51421.
    Stage `build/runs/notrade-life-study-20261222-codex`; engine command inside
-   stage `bin/mtg --batch manifest.json --threads32` (actual argv has separated
-   `--threads 32`). OUT3 normal wrapper/batch outputs and pinned STAGED.json.
+   stage `bin/mtg --batch manifest.json --threads 32`. OUT3 normal wrapper/batch outputs and pinned STAGED.json.
    **18941/18944 outcomes**, remaining HinataHG seed96810005/gi4 in all3arms,
    CPU-active, heartbeat slowest>5hours, no hang evidence. Heavy.lock retained;
    new big jobs allowed because this is old3CPUtail. Completion **146**,
@@ -93,7 +92,7 @@ All commands below run from PRIMARY unless stated; paths are relative to it.
 2. **Pre-prune1000 card scores**, wrapper88329/engine88332/session80180.
    Stage `build/runs/cantrips-card-scores-baseline-20261222-codex`.
    Exact argv `bin/mtg-analyze decks/Cantrips/Cantrips.cod --cards-json
-   src/cards/data/cards.json --seed96900001` (actual separated `--seed 96900001`).
+   src/cards/data/cards.json --seed 96900001`.
    Env pinned defaults, RSS6, ANALYZE_DEPTH5/SCALE2/KEEP_MODEL0; fixed1000/d5b20/
    max8/defaultkeep. Sourcee3a012a5055ea78c55f941f6811072fc51018025,
    analyzer3c7b046d988170a00312885eaa1bd84dcb074aa4d1177a846b54382522116b5e.
@@ -114,9 +113,8 @@ All commands below run from PRIMARY unless stated; paths are relative to it.
    instrumented compile. OUTR/pgo.log,STARTED.json,pid,rc and wrapper pid/rc.
    Completion **908**, separate2h **909 due19:14:04**. Timing confounded by tails.
 4. **Fresh full C++unit target**, wrapper171589/session29899.
-   `bash OUTR/full-unit.wrapper.sh`: private `bash scripts/box_lane.sh --slots1
-   --cap-gb3 -- env MTG_BUILD_JOBS=1 ./build.sh release -- --target mtg-test`
-   (actual separated `--slots 1 --cap-gb 3`). Oneunitcompiler beside twoPGO
+   `bash OUTR/full-unit.wrapper.sh`: private `bash scripts/box_lane.sh --slots 1
+   --cap-gb 3 -- env MTG_BUILD_JOBS=1 ./build.sh release -- --target mtg-test`. Oneunitcompiler beside twoPGO
    compilers on23GiB RAM; last~6GiBavailable/no swap. Build progressing14/426
    at17:19. Then lane1/cap3 verify-full-unit.py pins fresh fullbinary and runs
    all4flagsOFF allPASS versus PRIVATEdefault ONLYoriginalRing1case/4asserts.
@@ -127,8 +125,7 @@ All commands below run from PRIMARY unless stated; paths are relative to it.
 5. **Windows currentcombined51119555556**, watcher170487/session38332,
    exact pushedhead753bacc3713df53a93fb2a1eca0e4cdbef256b69. Root helper
    `python3 OUTR/watch-combined-ci.py 753bacc3713df53a93fb2a1eca0e4cdbef256b69
-   wip/cantrips-convergence-20261222-codex`, `gh run watch --interval60
-   --exit-status` (actual `--interval 60`). OUTR/combined-windows-ci.*.
+   wip/cantrips-convergence-20261222-codex`, `gh run watch 51119555556 --interval 60 --exit-status`. OUTR/combined-windows-ci.*.
    Completion **903**, separate2h **904 due19:12:21**. No verdict yet.
 
 ## Latest completed evidence — qualified, not full convergence
