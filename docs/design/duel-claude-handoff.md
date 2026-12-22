@@ -1263,3 +1263,10 @@ six-file diff passes `git diff --check`, and Windows CI run **51063979256** star
 not a validated local duel: original `midburn/chain1/DONE` remains pending. After that baseline reports, use this
 branch's commits to update the original worktree, then build, run focused/full units and traced duels on the combined
 source before accepting Midrange Burn for the census.
+
+## CODEX viewer reference-safety addendum (2026-12-22 ~13:13 UTC)
+
+`wip/duel-viewer-five` is now pushed through **601c779e8**. A scratch-repo route check verifies that saving an
+already recorded Merfolk-vs-Midrange-Burn game is refused and leaves the existing JSON byte-for-byte untouched;
+the no-binary viewer duel check passed. This commit adds only the check, not a runtime change. Recheck the latest
+Windows CI run for the branch tip and still require a real non-EE binary replay/save audit before integration.
