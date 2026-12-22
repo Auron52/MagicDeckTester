@@ -425,7 +425,6 @@ TEST_CASE("Duel Q9: off-turn Vialed Image searches both sides' copy sources")
     // This creature entered during X's turn, after the owner-side snapshot. Its
     // public card is live in X even though it has no owner-side projection yet.
     MineQ9(X, "Llanowar Elves", 40);
-    MineQ9(X, "Apex Altisaur", 41);  // its fight needs active-state targets; not yet representable here
     MineQ9(X, "Monastery Swiftspear", 42);
     own.players[0].hand.push_back(RealQ9("Phantasmal Image", 12));
     own.players[0].library.push_back(RealQ9("Island", 100));
@@ -442,7 +441,6 @@ TEST_CASE("Duel Q9: off-turn Vialed Image searches both sides' copy sources")
     REQUIRE(adept != nullptr);
     REQUIRE(swiftspear != nullptr);
     REQUIRE(decline != nullptr);  // "may" copy: passing this choice is legal
-    CHECK(LabelledQ9(menu, "Aether Vial -> Phantasmal Image (copy Apex Altisaur") == nullptr);
 
     for (const auto& [option, expected] : std::vector<std::pair<const Option*, std::string>>{
              {lord, "Lord of Atlantis"}, {elf, "Llanowar Elves"},
@@ -473,6 +471,46 @@ TEST_CASE("Duel Q9: off-turn Vialed Image searches both sides' copy sources")
     decline->resolve(active_declined);
     CHECK(FindQ9(owner_declined, 12) < 0);  // printed Image is 0/0 and dies to SBA
     CHECK(FindQ9(active_declined, kProjBase + 12) < 0);
+}
+
+TEST_CASE("Duel Q9: off-turn Vialed Image searches Apex Altisaur fight chains on the active board")
+{
+    LoadQ9();
+    GameState own = FreshQ9(), X = FreshQ9();
+    OursQ9(own, X, "Aether Vial", 20, false, /*charge=*/2);
+    MineQ9(X, "Apex Altisaur", 41);
+    MineQ9(X, "Llanowar Elves", 40);
+    own.players[0].hand.push_back(RealQ9("Phantasmal Image", 12));
+
+    const std::vector<Option> menu = MenuQ9(X, own, Window::EndStep);
+    const std::string prefix = "Aether Vial -> Phantasmal Image (copy Apex Altisaur #41 opponent)";
+    const auto exact = [&](const std::string& label)
+    {
+        return std::find_if(menu.begin(), menu.end(), [&](const Option& o) { return o.label == label; });
+    };
+    const auto decline = exact(prefix + " (fight AF)");
+    const auto fight_elf = exact(prefix + " (fight AF40)");
+    REQUIRE(decline != menu.end());
+    REQUIRE(fight_elf != menu.end());
+
+    GameState owner_declined = own, active_declined = X;
+    decline->pay(owner_declined);
+    decline->pay_active(active_declined);
+    decline->resolve(active_declined);
+    CHECK(FindQ9(active_declined, 40) >= 0);
+    CHECK(FindQ9(active_declined, kProjBase + 12) >= 0);
+
+    GameState owner_fought = own, active_fought = X;
+    fight_elf->pay(owner_fought);
+    fight_elf->pay_active(active_fought);
+    fight_elf->resolve(active_fought);
+    CHECK(FindQ9(owner_fought, 12) >= 0);
+    CHECK(FindQ9(active_fought, 40) < 0);
+    const int copied = FindQ9(active_fought, kProjBase + 12);
+    REQUIRE(copied >= 0);
+    CHECK(active_fought.battlefield[static_cast<std::size_t>(copied)].card.m_name.str() == "Apex Altisaur");
+    CHECK(active_fought.battlefield[static_cast<std::size_t>(copied)].damage == 1);
+    CHECK(FindQ9(active_fought, 41) >= 0);
 }
 
 TEST_CASE("Duel Q9: off-turn Vialed Image copies a lord after blockers")

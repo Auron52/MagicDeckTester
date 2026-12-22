@@ -492,15 +492,19 @@ void PutOptions(const duelresp::MenuCtx& c, const std::vector<int>& unusable, st
                     std::vector<std::pair<Card, std::string>> faces;
                     for (const Permanent& src : own.battlefield)
                     {
-                        if (src.controller_index != 0 || !src.card.IsCreature()
-                            || Def(src.card) == nullptr || !VialImageFaceSupported(*Def(src.card))) { continue; }
+                        if (src.controller_index != 0 || !src.card.IsCreature()) { continue; }
+                        const CardDefinition* face_def = Def(src.card);
+                        if (face_def == nullptr || (!VialImageFaceSupported(*face_def)
+                            && !face_def->params.etb_fight_up_to_one_opp_creature)) { continue; }
                         faces.emplace_back(src.card, "copy " + src.card.m_name.str() + " #"
                                                   + std::to_string(src.card.m_number) + " ours");
                     }
                     for (const Permanent& src : X.battlefield)
                     {
-                        if (src.controller_index != 0 || !src.card.IsCreature()
-                            || Def(src.card) == nullptr || !VialImageFaceSupported(*Def(src.card))) { continue; }
+                        if (src.controller_index != 0 || !src.card.IsCreature()) { continue; }
+                        const CardDefinition* face_def = Def(src.card);
+                        if (face_def == nullptr || (!VialImageFaceSupported(*face_def)
+                            && !face_def->params.etb_fight_up_to_one_opp_creature)) { continue; }
                         faces.emplace_back(src.card, "copy " + src.card.m_name.str() + " #"
                                                   + std::to_string(src.card.m_number) + " opponent");
                     }
@@ -511,6 +515,44 @@ void PutOptions(const duelresp::MenuCtx& c, const std::vector<int>& unusable, st
                         const CardDefinition* copied_def = copy ? Def(face) : hd;
                         if (c.window == Window::AfterBlockers && (!copy || copied_def == nullptr
                             || !IsLord(*copied_def))) { continue; }
+                        if (copy && copied_def != nullptr && copied_def->params.etb_fight_up_to_one_opp_creature)
+                        {
+                            // Apex's fight targets live in X, not in our owner snapshot. Suppress the owner-side
+                            // unpinned fight and fan the full fight-chain choice on X after the new projection enters.
+                            // AF alone declines the optional ETB fight; every chain pins all its Enrage links too.
+                            Option base;
+                            base.label = "Aether Vial -> Phantasmal Image (" + label + ")";
+                            base.pay = [vial, hn, face](GameState& g)
+                            {
+                                const int vi = BfIndex(g, vial);
+                                if (vi < 0 || g.battlefield[static_cast<std::size_t>(vi)].tapped) { return; }
+                                g.battlefield[static_cast<std::size_t>(vi)].tapped = true;
+                                PutFromHand(g, hn, /*haste=*/false, AltisaurPin({}), &face);
+                            };
+                            GameState after = own;
+                            base.pay(after);
+                            base.pay_active = TapProjections(TapsOf(own, after));
+                            const std::function<void(GameState&)> put = PutResolve(own, after, hn, false);
+                            GameState projected = X;
+                            put(projected);
+                            const int ii = BfIndex(projected, kProjBase + hn);
+                            if (ii < 0) { continue; }
+                            std::vector<std::string> pins{AltisaurPin({})};
+                            for (const AltisaurChain& chain : AltisaurFightChains(projected, 1, ii))
+                            { pins.push_back(AltisaurPin(chain.targets)); }
+                            for (const std::string& pin : pins)
+                            {
+                                Option o = base;
+                                o.label += " (fight " + pin + ")";
+                                o.resolve = [put, hn, pin](GameState& g)
+                                {
+                                    put(g);
+                                    ResolveAltisaurFights(g, 1, kProjBase + hn, pin);
+                                };
+                                out.push_back(std::move(o));
+                            }
+                            continue;
+                        }
                         const std::vector<std::string> tutors = copied_def != nullptr
                             ? PutTutorTargets(own, *copied_def) : std::vector<std::string>{std::string()};
                         for (const std::string& tut : tutors)
