@@ -1,6 +1,6 @@
 # No-trade handoff and Cantrips continuation
 
-Updated 2026-12-22 12:30 UTC. Active owner: Codex `/root`.
+Updated 2026-12-22 12:52 UTC. Active owner: Codex `/root`.
 Objective: pull; complete `notrade-bound-handoff-20261222-claude.md`; then
 analyze Cantrips through full convergence. The original no-trade measurement is complete; repair assessment and Cantrips
 implementation remain active. Continue the work, not just a summary.
@@ -14,7 +14,7 @@ state (latest USER three-bucket clarification), protect near-lethal go-off from 
 favor free/strong cantrips, consider Bolt and spare second payoff. Baseline and
 loss inspection remain required; do not silently fall back from USER's rule.
 Separate overall2h overnight-chain status timer269 VERIFIED, due14:23:19UTC;
-ROOT25min timer229 and per-run waiters/timers remain active. ROOT stays active;
+ROOT25min timer303 (due13:03:20UTC) and per-run waiters/timers remain active. ROOT stays active;
 no verified continuation across host/container death is promised.
 
 Latest USER three-bucket clarification is saved verbatim at top of analysis
@@ -26,6 +26,45 @@ Latest further clarification (verbatim at top of analysis ledger): always ensure
 three total mana and a threat across board/hand; only when both are out and the
 land drop is spent do all hand slots open for cantrips/Bolt. The rule must work
 for Brainstorm and smaller retained hands, keeping very few lands/extra threats.
+
+## Latest bounded work (12:52UTC)
+
+No-trade study42337 remains at18,941/18,944 outcomes: only the OFF/strictON/
+relaxedON versions of Hinata2HGseed96810005/gi4 are unfinished. They actively
+consume CPU, not OS-blocked. A bounded20second49Hz `perf record` of engine42337
+completed0 with2,938samples/0lost. OUT3/tail-sample.{perf,report,flat,receipt.json}
+pins source/binary; largest SELF samples were ApplyCantripFirstOrder6.63%,
+BuildSimKeyBase5.62%, PlanSignatureFast4.36%, AppendSubdecisionAxes4.16%. This
+is a sample of the current Hinata tail, not Cantrips/arm-comparison evidence.
+
+Sourcee3a pre-prune PGO68507 completed normal8deck/384game training and is now
+linking the final analyzer. Require official final completion/rc/stamps. This is
+baseline preparation, not final proof for new provider policies.
+
+Prototype agent `/root/cantrips_bucket_prototype` owns private tree
+`.claude/worktrees/cantrips-buckets-prototype`, tracked handoff
+`docs/design/cantrips-bucket-prototype-handoff-20261222.md` in that tree.
+Initial source/testcommit1d5d55993 is WIP, not settled evidence. Build2wrapper
+74247/session44743 uses smalllane2slots/2GiBper-slot, jobs2; completionwaiter36,
+separate2hstatus37, own ownershiptimer6 VERIFIED. Current build is feedback;
+latest owned Brainstorm/Ponder hook wiring requires final settled rebuild/tests.
+Root remains backup for this bounded agent; standby remains read-only root backup.
+Human/unpruned/opponent menus must stay full; owned provider counts and picks
+must use the same menu. Baseline policy flags OFF remains necessary for comparison.
+
+Root corrected private analysis driver scheduling in priority-replay commit
+35a60aee25966f64ae5b619dc6126c5c39025a3c (src still e3a, PRIMARY unchanged).
+Cost diagnostic now honors affinity instead of arbitrary20cap; derived-order
+A/B has ONE four-job pool instead of two arm pools. Seeds/counts/depths unchanged.
+Script-only export OUTC/analyze-driver-pooling.script.patch SHA
+19ebdf888f599158c5f2729f9f07f9613e0011a46dbf8005e5bc572ce947c5a6.
+`py_compile`, diffcheck, and synthetic whole-driver evidence→derive→pooledAB→
+parse validation PASS: six labels, paired10d0/2d3 fake outcomes,32affinity workers,
+explicit7override, portablefallback. Receipt OUTC/analyze-driver-pooling-check.json;
+THIS IS DRIVER VALIDATION, NOT ENGINE/QUALITY EVIDENCE. Requires new defaultON
+per-job `MTG_DISCARD_ORDER_ACTIVE` mechanical slot being independently exported
+by prototype agent; do not run derived-order branch on old e3a binary. Test
+actual same-process flag restoration and tiny engine-pool once finalbinary exists.
 
 ## Current status — cleanup verified, validation active (11:48UTC)
 
@@ -46,9 +85,9 @@ source/inputs/checkpoints. All current processes are listed here.
 ### Ownership and verified monitoring
 
 At11:47UTC ROOT checked the active goal, exact PIDs/progress, disk and memory.
-Root25min timer193 fired; ownership/progress audited12:13UTC. Replacement25min timer229 VERIFIED due12:38UTC. Same-type standby
+Root25min timer229 fired; ownership/progress audited12:38UTC. Replacement25min timer303 VERIFIED due13:03:20UTC. Same-type standby
 `/root/cleanup_continuity_backup` acknowledges repository/tools and full original
-objective, read-only while root runs; its25min timer15 fired12:07UTC; replacement18 VERIFIED due12:32UTC.
+objective, read-only while root runs; its25min timer18 fired12:32UTC; replacement20 VERIFIED due12:57:32UTC.
 It has no competing build/sweep. No timer or standby is verified to survive a
 closed turn/host failure: keep the owner turn active, never promise autonomous
 overnight continuation. All code/source worktrees are ROOT-owned now; preserve
