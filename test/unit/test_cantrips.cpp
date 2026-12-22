@@ -60,11 +60,12 @@ void ResolveC(GameState& s, const char* name, int number = 50, int scry = -1, in
 struct CBArm
 {
     heurarm::Arm old = heurarm::t_arm;
-    explicit CBArm(bool buckets = true, bool prune = true, bool scry = false)
+    explicit CBArm(bool buckets = true, bool prune = true, bool scry = false, bool reorder = false)
     {
         heurarm::t_arm[heurarm::CANTRIPS_BUCKETS] = buckets;
         heurarm::t_arm[heurarm::CANTRIPS_CANTRIP_PRUNE] = prune;
         heurarm::t_arm[heurarm::CANTRIPS_SCRY_PRUNE] = scry;
+        heurarm::t_arm[heurarm::CANTRIPS_REORDER_PRUNE] = reorder;
     }
     ~CBArm() { heurarm::t_arm = old; }
 };
@@ -2138,4 +2139,200 @@ TEST_CASE("Cantrips scry experiment: second payoff fallback preserves a current 
         }
         CHECK(wins == 1); // full menu has the win; firm rule must retain that actual line
     }
+}
+
+
+TEST_CASE("Cantrips reorder experiment: one joint pick restores the prior pair per job")
+{
+    const bool bypass = HumanPlayActive() || DecisionUnpruned();
+    const CantripsProvider provider;
+    const std::vector<Card> fuel{CC("Island",601),CC("Ponder",602),CC("Opt",603)};
+    std::vector<TopDisposition> original;
+    for (bool single : {false,true,false})
+    {
+        CBArm arm(true,true,false,single); auto s = CBOnline(); s.stack_rules_observable = true;
+        ScopedLookOwner owner(false);
+        const auto choices = TopDispositionCandidates(s,fuel,LookKind::Reorder,-1);
+        CHECK(choices.size() == (bypass ? 7 : single ? 1 : 2));
+        if (!bypass && single)
+        { REQUIRE(choices.size() == 1); CHECK_FALSE(choices[0].shuffle); CHECK(choices[0].top_order == std::vector<int>{1,2,0}); }
+        if (!single && original.empty()) { original = choices; }
+        else if (!single)
+        {
+            REQUIRE(choices.size() == original.size());
+            for (std::size_t i = 0; i < choices.size(); ++i)
+            { CHECK(choices[i].shuffle == original[i].shuffle); CHECK(choices[i].top_order == original[i].top_order); }
+        }
+    }
+    for (bool buckets : {false,true})
+    for (bool prune : {false,true})
+    {
+        CBArm arm(buckets,prune,false,true); auto s = CBOnline(); s.stack_rules_observable = true;
+        ScopedLookOwner owner(false);
+        CHECK(provider.ReorderSingleCandidate(s) == (buckets && prune && !bypass));
+        const auto choices = TopDispositionCandidates(s,fuel,LookKind::Reorder,-1);
+        CHECK(choices.size() == (bypass || !prune ? 7 : buckets ? 1 : 2));
+    }
+    for (bool single : {false,true})
+    {
+        CBArm arm(true,true,false,single); auto s = CBOnline();
+        ScopedLookOwner owner(false);
+        const std::vector<Card> spare{CC("Guttersnipe",601),CC("Island",602),CC("Island",603)};
+        CBHand(s,{"Gitaxian Probe"});
+        const auto fallback = provider.TopDispositionPick(s,spare,LookKind::Reorder,-1);
+        CHECK(fallback.shuffle == (!single || bypass));
+        if (!fallback.shuffle) { CHECK(fallback.top_order == std::vector<int>{0,1,2}); }
+        const std::vector<Card> lands{CC("Island",601),CC("Island",602),CC("Island",603)};
+        CHECK(provider.TopDispositionPick(s,lands,LookKind::Reorder,-1).shuffle);
+        const auto forced_keep = provider.TopDispositionPick(s,lands,LookKind::Reorder,1);
+        CHECK_FALSE(forced_keep.shuffle); CHECK(forced_keep.top_order.size() == 3);
+        CHECK(provider.TopDispositionPick(s,fuel,LookKind::Reorder,0).shuffle);
+    }
+}
+
+TEST_CASE("Cantrips reorder experiment: owned Ponder and Portent consume the counted physical menu")
+{
+    CBArm arm(true,true,false,true);
+    const bool bypass = HumanPlayActive() || DecisionUnpruned();
+    for (const char* name : {"Ponder","Portent"})
+    for (int controller : {0,1})
+    for (bool opponent : {false,true})
+    for (bool explicit_target : {false,true})
+    for (bool outer_owner : {false,true})
+    {
+        CAPTURE(name); CAPTURE(controller); CAPTURE(opponent); CAPTURE(explicit_target); CAPTURE(outer_owner);
+        if (std::string(name) == "Ponder" && opponent) { continue; }
+        auto s = CBOnline();
+        if (controller == 1)
+        {
+            std::swap(s.players[0],s.players[1]); s.active_player_index = 1;
+            for (auto& p : s.battlefield) { p.controller_index = p.owner_index = 1; }
+        }
+        const int who = opponent ? 1-controller : controller;
+        CL(s.players[who].library,{CC("Island",601),CC("Ponder",602),CC("Guttersnipe",603),CC("Opt",604)});
+        CL(s.players[1-who].library,{CC("Forest",701),CC("Mountain",702),CC("Lightning Bolt",703)});
+        CBStack(s,name,opponent ? 1 : 0); auto& entry = s.stack.back(); entry.controller_index = controller;
+        if (explicit_target)
+        { entry.player_target = opponent ? 0 : 1; Target t; t.type = Target::Type::Player; t.player_index = who; entry.targets.push_back(t); }
+        // Ponder has no targeted-library parameter; its controller always looks at its own library.
+        if (std::string(name) == "Ponder") { entry.targets.clear(); }
+        ScopedLookOwner owner(outer_owner);
+        const int saved_draw = g_reorder_draw_after; g_reorder_draw_after = 42;
+        const auto choices = CBResolutions(s);
+        CHECK(g_look_target_opponent == outer_owner); CHECK(g_reorder_draw_after == 42);
+        REQUIRE(choices.size() == (opponent || bypass ? 7 : 1));
+        for (std::size_t i = 0; i < choices.size(); ++i)
+        {
+            auto q = s; AIEngine ai; GameEngine game(ai);
+            REQUIRE(ApplyUpkeepResponseStep(q,game,choices[i],true,UpkeepResponseScript::Control::PaymentOwned) != UpkeepResponseResult::Invalid);
+            CHECK(g_look_target_opponent == outer_owner); CHECK(g_reorder_draw_after == 42);
+            CHECK(q.stack.empty());
+            const bool immediate = std::string(name) == "Ponder";
+            CHECK(q.players[controller].hand.size() == (immediate ? 1 : 0));
+            CHECK(q.players[controller].pending_next_turn_draws == (immediate ? 0 : 1));
+            std::set<int> physical;
+            for (const Card& c : q.players[who].library) { physical.insert(c.m_number); }
+            if (immediate) { physical.insert(q.players[controller].hand[0].m_number); }
+            CHECK(physical == std::set<int>{601,602,603,604});
+            REQUIRE(q.players[1-who].library.size() == 3);
+            for (int j = 0; j < 3; ++j) { CHECK(q.players[1-who].library[j].m_number == 701+j); }
+            if (!opponent && !bypass)
+            {
+                CHECK(q.search_count == s.search_count);
+                if (immediate) { CHECK(q.players[controller].hand[0].m_number == 602); }
+                else
+                {
+                    CHECK(q.players[controller].library[0].m_number == 602);
+                    ++q.turn_number; ResolveNextTurnUpkeepDraws(q);
+                    CHECK(q.players[controller].pending_next_turn_draws == 0);
+                    REQUIRE(q.players[controller].hand.size() == 1); CHECK(q.players[controller].hand[0].m_number == 602);
+                }
+            }
+        }
+        g_reorder_draw_after = saved_draw;
+    }
+}
+
+TEST_CASE("Cantrips reorder experiment: legacy single is scoped to the first reorder owner")
+{
+    if (HumanPlayActive()) { return; }
+    const bool bypass = DecisionUnpruned();
+    for (bool single : {false,true})
+    {
+        CBArm arm(true,true,false,single); auto s = CS(); s.stack_rules_observable = false;
+        s.opponent_library_dealt = true; s.players[0].lands_played_this_turn = 1;
+        CP(s,"Island",1); CP(s,"Island",2); CP(s,"Island",3); CBHand(s,{"Portent"});
+        CL(s.players[0].library,{CC("Ponder",601),CC("Island",602),CC("Guttersnipe",603)});
+        CL(s.players[1].library,{CC("Forest",701),CC("Lightning Bolt",702),CC("Mountain",703)});
+        const auto plans = TurnSolver::EnumerateMainPlans(s,true);
+        const auto seq = TurnSolver::EnumerateMainPlansSeq(s,true); REQUIRE(seq.size() == plans.size());
+        std::set<std::vector<int>> opponent_orders; int opponent_shuffles = 0, self = 0;
+        for (std::size_t i = 0; i < plans.size(); ++i)
+        {
+            TurnSolver::Plan storage; const auto& lazy = seq.At(i,storage); const auto& p = plans[i];
+            CHECK(lazy.ponder_choice == p.ponder_choice); REQUIRE(lazy.actions.size() == p.actions.size());
+            if (p.actions.size() != 1 || p.actions[0].card_name != "Portent") { continue; }
+            CHECK(lazy.actions[0].player_target == p.actions[0].player_target);
+            CHECK(lazy.actions[0].ponder_keep == p.actions[0].ponder_keep);
+            auto q = s, r = s; TurnSolver::ApplyPlan(q,p,true); TurnSolver::ApplyPlan(r,lazy,true);
+            for (int who : {0,1})
+            { REQUIRE(q.players[who].library.size() == r.players[who].library.size());
+              for (std::size_t j = 0; j < q.players[who].library.size(); ++j)
+              { CHECK(q.players[who].library[j].m_number == r.players[who].library[j].m_number); } }
+            if (p.actions[0].player_target == 0) { ++self; continue; }
+            if (q.search_count > s.search_count) { ++opponent_shuffles; }
+            else { opponent_orders.insert({q.players[1].library[0].m_number,q.players[1].library[1].m_number,q.players[1].library[2].m_number}); }
+            CHECK(q.players[0].library[0].m_number == 601);
+        }
+        if (single && !bypass) { CHECK(self == 1); } else { CHECK(self >= 2); }
+        CHECK(opponent_orders.size() == 6); CHECK(opponent_shuffles >= 1);
+        CHECK_FALSE(g_look_target_opponent);
+    }
+}
+
+TEST_CASE("Cantrips reorder experiment: shared owned hook preserves other kinds and human menus")
+{
+    CBArm saved;
+    heurarm::t_arm[heurarm::WORLDFIRE_PONDER_RULE] = 1;
+    heurarm::t_arm[heurarm::WORLDFIRE_PONDER_SINGLE] = 1;
+    heurarm::t_arm[heurarm::NIV_CANTRIP_RULES] = 1;
+    heurarm::t_arm[heurarm::NIV_PONDER_SINGLE] = 1;
+    heurarm::t_arm[heurarm::DONATE_KEEP_BUCKETS] = 1;
+    heurarm::t_arm[heurarm::DONATE_BUCKET_RESTRICT] = 1;
+    WorldfireProvider wf; NivMizzetComboProvider niv; DonateProvider donate;
+    const std::vector<Card> looked{CC("Island",601),CC("Ponder",602),CC("Lightning Bolt",603)};
+    for (const DecisionProvider* provider : std::array<const DecisionProvider*,3>{&wf,&niv,&donate})
+    {
+        CAPTURE(provider->Name()); auto s = CBOnline(); s.m_provider = provider; s.stack_rules_observable = true;
+        const auto choices = TopDispositionCandidates(s,looked,LookKind::Reorder,-1);
+        CHECK(choices.size() == (HumanPlayActive() || DecisionUnpruned() ? 7 : 1));
+        CHECK(TopDispositionCandidates(s,looked,LookKind::ReorderNoShuffle,-1).size() == 6);
+        CHECK(TopDispositionCandidates(s,looked,LookKind::ExileThenReorder,-1).size() == 16);
+    }
+}
+
+
+TEST_CASE("Cantrips reorder experiment: legacy Machinations is independent of the Ponder single rule")
+{
+    if (HumanPlayActive()) { return; }
+    CBArm arm(true,true,false,true);
+    auto s = CS(); s.stack_rules_observable = false; s.opponent_library_dealt = true;
+    s.players[0].lands_played_this_turn = 1;
+    for (int i = 0; i < 3; ++i) { CP(s,"Swamp",i+1); }
+    CBHand(s,{"Dimir Machinations"});
+    CL(s.players[0].library,{CC("Island",601),CC("Ponder",602),CC("Lightning Bolt",603)});
+    CL(s.players[1].library,{CC("Forest",701),CC("Mountain",702),CC("Opt",703)});
+    const auto plans = TurnSolver::EnumerateMainPlans(s,true);
+    std::array<std::set<std::vector<int>>,2> remaining;
+    for (const auto& p : plans)
+    {
+        if (p.actions.size() != 1 || p.actions[0].kind != Action::Kind::CastFromHand
+            || p.actions[0].card_name != "Dimir Machinations") { continue; }
+        auto q = s; TurnSolver::ApplyPlan(q,p,true);
+        const int who = p.actions[0].player_target != 0 ? 1 : 0;
+        std::vector<int> ids;
+        for (const Card& c : q.players[who].library) { ids.push_back(c.m_number); }
+        remaining[who].insert(ids);
+    }
+    CHECK(remaining[0].size() == 16); CHECK(remaining[1].size() == 16);
 }

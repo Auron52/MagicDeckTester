@@ -115859,7 +115859,7 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
     // search tie-breaks to the base plan, so it costs a variant but cannot change the answer.
     // A provider that owns a reorder rule may prune the fan to that rule (ReorderSingleCandidate): the
     // base plan already resolves the Ponder through the provider, so skipping the variants leaves it.
-    if (!state.stack_rules_observable && PonderAxisEnabled() && !HumanPlayActive() && !ResolveProvider(state).ReorderSingleCandidate(state))
+    if (!state.stack_rules_observable && PonderAxisEnabled() && !HumanPlayActive())
     {
         tutor_fan_barrier([&](const TurnSolver::Plan& p, std::size_t bi)
         {
@@ -115945,6 +115945,11 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                     break;   // vary ONE look per variant; a second resolves by the provider's default
                 }
                 ReorderOwnerScope owner(d->params.cast_reorder_target_player && act.player_target != 0);
+                // This rule belongs to the FIRST ordinary reorder's actual
+                // owner. An outer check would also remove opponent Portent and
+                // Machinations fans. Stop here: a global later-look pin would
+                // instead be consumed by this first, pruned resolution.
+                if (ResolveProvider(state).ReorderSingleCandidate(state)) { break; }
                 if (PonderAxisPartial() && !PonderSetIsMixed(state, d->params.cast_reorder)) { break; }
                 // A provider with a user-given ORDER rule may narrow the fan to keep-in-its-order vs
                 // shuffle (ReorderKeepShuffleOnly): the keep_decision branch below.

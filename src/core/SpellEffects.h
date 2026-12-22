@@ -61342,6 +61342,12 @@ inline std::vector<TopDisposition> TopDispositionCandidates(const GameState& sta
     }
     if (kind == LookKind::Reorder && state.stack_rules_observable
         && !HumanPlayActive() && !DecisionUnpruned()
+        && provider.ReorderSingleCandidate(state))
+    {
+        return {provider.TopDispositionPick(state,looked,kind,keep_decision)};
+    }
+    if (kind == LookKind::Reorder && state.stack_rules_observable
+        && !HumanPlayActive() && !DecisionUnpruned()
         && provider.ReorderKeepShuffleOnly(state))
     {
         const TopDisposition keep = provider.TopDispositionPick(state,looked,kind,1);
