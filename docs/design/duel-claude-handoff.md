@@ -777,3 +777,7 @@ viewer restart from the primary checkout only. Session close: check_references_s
   (burn e029 DEF digest b9013f1733edd3af, M0 d8e9bbe28aba9792); big run queue PID 1327527 (ab/queue.pid) waits on
   life/QUEUE.DONE, then ab/locks.HELD, ab/batch.err heartbeat, ab/batch.DONE. 535 jobs, ~270 core-h (~11 h wall).
   Report: python3 build/scratch/duel/review-set1/wpa/ab/compare.py. wpa branch tip a4be8dd82 (dup-key note).
+- 2026-12-22 ~01:10 UTC: Terastodon r5 JOB.DONE rc=0 (all steps rc=0). Fresh Terastodon agent #6 launched from HANDOFF #5:
+  checks r5 (a)/(b)/(c), fixes the no-CPU budget charge + false sweep, one lane re-validation, then writes
+  terastodon/queue_after_wpa.sh (smoke + 4-opponent A/B, queued behind the WP-A A/B). Its handoff: append to
+  logs/duel/terastodon/terastodon-handoff.md ("Agent #6").
