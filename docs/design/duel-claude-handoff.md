@@ -1482,3 +1482,25 @@ but it does not realize an Image copy of the lord. This supports the
 non-keyed Image copy-choice dedup diagnosis behind `wip/duel-vial`
 **a3121d6f3**, but only the repaired branch's focused and full tests can
 validate that fix. Its Windows run **51089077235** is still in Build Release.
+
+## CODEX paired Blaze creature planeswalker audit (2026-12-22 ~15:57 UTC)
+
+Created and pushed `wip/duel-blaze-dual` **07b639a00**, based on the prior
+off-turn Blaze branch, with Windows run **51102510266** active. This is a
+separate validation branch; `wip/duel-blaze` **51a8b156e** retains its
+independent CI run. The [January 2026 Comprehensive Rules](https://media.wizards.com/2026/downloads/MagicCompRules%2020260116.pdf)
+make the EE + Opalescence edge concrete: CR 115.3 allows one permanent to fill
+Blaze's two separate `target` words, CR 120.3c/e makes a creature planeswalker
+both lose loyalty and mark creature damage for each hit, and CR 117.5/704.4
+delay state-based deaths until the spell finishes. The old shared damage
+primitive returned after loyalty loss and never marked creature damage; a
+low-loyalty walker could also disappear before Blaze's second target resolved.
+
+The branch updates that shared primitive to apply both consequences and lets
+the two Blaze resolution paths defer death only when both targets are the same
+permanent. Focused units cover an ordinary own-turn double target and Bolt
+damage, plus the off-turn double target with and without landfall. `git diff
+--cached --check` passed before commit. The Windows unit and local verification
+remain gates before integration. At this checkpoint the five-deck census has
+136/280 duel traces and no `unsupported:`, assertion, or abort marker in its
+batch stderr; it has not finished.
