@@ -1,0 +1,413 @@
+// Q9 (USER 2026-12-22): Aether Vial at instant speed in 1v1 duels (docs/design/duel-vial-instant-speed.md).
+//   (a) our own combat: a lord Vial put after blockers (opresp::ActiveWindows / ActivePuts);
+//   (c) our main phase: a lord put before Phantasmal Image so Image copies it, or the two swapped (TurnSolver plans);
+//   (d) Vodalian Hexcatcher Vialed in to counter an opponent's noncreature spell (responder menu and active answers);
+//   (e) Cosi's Trickster: the opponent-shuffle trigger (ShuffleAfterSearch), the Vial put after a library-searching spell,
+//       and the end-of-turn crack response's put helpers (ShuffleWatcherPuts / VialPut).
+// "Pass" is never listed by a menu: the driver always offers it, and it wins ties.
+#include <doctest/doctest.h>
+
+#include "ai/DecisionProviders.h"
+#include "ai/ManaPayment.h"
+#include "ai/TurnSolver.h"
+#include "ai/duel/DuelResponse.h"
+#include "ai/duel/OpponentResponses.h"
+#include "cards/CardDatabase.h"
+#include "core/DuelResponseHooks.h"
+#include "core/GameSetup.h"
+#include "core/GameState.h"
+#include "core/HeuristicDefaults.h"
+#include "core/SpellEffects.h"
+#include "duel/DuelChannel.h"
+
+#include <algorithm>
+#include <string>
+#include <vector>
+
+namespace
+{
+using duel::kProjBase;
+using duelhook::Window;
+using duelhook::WindowBit;
+using duelresp::Option;
+
+void LoadQ9()
+{
+    static const bool loaded = []
+    {
+        CardDatabase::Instance().LoadFromJson(ResolveHeuristicDefaultsPath("src/cards/data/cards.json"));
+        return true;
+    }();
+    REQUIRE(loaded);
+}
+
+GameState FreshQ9()
+{
+    GameState s;
+    s.players[0].life = 20;
+    s.players[1].life = 20;
+    s.turn_number = 3;
+    duel::PrepareDuelState(s);
+    return s;
+}
+
+Card RealQ9(const std::string& name, int number)
+{
+    const CardDefinition* d = CardDatabase::Instance().Lookup(name);
+    REQUIRE_MESSAGE(d != nullptr, "card not in cards.json: ", name);
+    Card c = d->card;
+    c.m_number = number;
+    return c;
+}
+
+int FindQ9(const GameState& s, int number)
+{
+    for (int i = 0; i < static_cast<int>(s.battlefield.size()); ++i)
+    { if (s.battlefield[static_cast<std::size_t>(i)].card.m_number == number) { return i; } }
+    return -1;
+}
+
+// A permanent of the responder (player 0 of `own`) and its projection in X's state (controller 1).
+Permanent& OursQ9(GameState& own, GameState& X, const std::string& name, int number, bool tapped = false, int charge = 0)
+{
+    Permanent p;
+    p.card = RealQ9(name, number);
+    p.controller_index = 0;
+    p.owner_index = 0;
+    p.tapped = tapped;
+    p.charge_counters = charge;
+    own.battlefield.push_back(p);
+    const duel::PublicView v = duel::Snapshot(own);
+    for (const duel::PubPerm& pp : v.perms)
+    {
+        if (pp.perm.card.m_number != kProjBase + number) { continue; }
+        X.battlefield.push_back(pp.perm);
+        X.battlefield.back().tapped = tapped;
+    }
+    return own.battlefield.back();
+}
+
+// A permanent of player 0 of `s` (the active side's own state).
+Permanent& MineQ9(GameState& s, const std::string& name, int number, bool tapped = false, int charge = 0)
+{
+    Permanent p;
+    p.card = RealQ9(name, number);
+    p.controller_index = 0;
+    p.owner_index = 0;
+    p.tapped = tapped;
+    p.charge_counters = charge;
+    s.battlefield.push_back(p);
+    return s.battlefield.back();
+}
+
+StackEntry SpellQ9(const std::string& name, int number)
+{
+    StackEntry e;
+    e.type = StackEntry::EntryType::Spell;
+    e.source = RealQ9(name, number);
+    e.controller_index = 0;
+    return e;
+}
+
+std::vector<Option> MenuQ9(const GameState& X, const GameState& own, Window w, const StackEntry* spell = nullptr)
+{
+    duelresp::MenuCtx c;
+    c.window = w;
+    c.active = &X;
+    c.owner = &own;
+    duelhook::PrioritySite site;
+    site.window = w;
+    site.spell = spell;
+    c.site = &site;
+    std::vector<Option> out;
+    opresp::Menu(c, out);
+    return out;
+}
+
+const Option* LabelledQ9(const std::vector<Option>& m, const std::string& prefix)
+{
+    for (const Option& o : m) { if (o.label.rfind(prefix, 0) == 0) { return &o; } }
+    return nullptr;
+}
+
+int CountLabelledQ9(const std::vector<Option>& m, const std::string& prefix)
+{
+    int n = 0;
+    for (const Option& o : m) { if (o.label.rfind(prefix, 0) == 0) { ++n; } }
+    return n;
+}
+
+bool InZoneQ9(const std::vector<Card>& z, int number)
+{ return std::any_of(z.begin(), z.end(), [&](const Card& c) { return c.m_number == number; }); }
+
+int PlusOn(const GameState& s, int number)
+{
+    const int i = FindQ9(s, number);
+    return i < 0 ? -1 : PlusCountersOn(s.battlefield[static_cast<std::size_t>(i)]);
+}
+}  // namespace
+
+TEST_CASE("Duel Q9 (d): Aether Vial -> Vodalian Hexcatcher, then sacrifice a Merfolk to counter a noncreature spell")
+{
+    LoadQ9();
+    GameState own = FreshQ9(), X = FreshQ9();
+    OursQ9(own, X, "Aether Vial", 20, false, /*charge=*/2);
+    OursQ9(own, X, "Lord of Atlantis", 21);
+    own.players[0].hand.push_back(RealQ9("Vodalian Hexcatcher", 12));
+    CHECK((opresp::Windows(own) & WindowBit(Window::AfterCast)) != 0u);
+    const StackEntry opal = SpellQ9("Opalescence", 50);
+    const std::vector<Option> m = MenuQ9(X, own, Window::AfterCast, &opal);
+    // The new Hexcatcher itself, or the Lord. No Islands: the flash route is not payable; the Vial route needs no mana.
+    CHECK(CountLabelledQ9(m, "Aether Vial -> Vodalian Hexcatcher") == 2);
+    CHECK(CountLabelledQ9(m, "Vodalian Hexcatcher (flash") == 0);
+    const Option* lord = LabelledQ9(m, "Aether Vial -> Vodalian Hexcatcher (sacrificing Lord");
+    REQUIRE(lord != nullptr);
+    CHECK(lord->tax == 1);
+    CHECK(lord->counter == Option::Counter::Graveyard);
+    GameState o2 = own;
+    lord->pay(o2);
+    REQUIRE(FindQ9(o2, 20) >= 0);
+    CHECK(o2.battlefield[static_cast<std::size_t>(FindQ9(o2, 20))].tapped);   // the Vial paid
+    CHECK(FindQ9(o2, 12) >= 0);                                                // the Hexcatcher put
+    CHECK(FindQ9(o2, 21) < 0);                                                 // the Lord sacrificed
+    CHECK_FALSE(InZoneQ9(o2.players[0].hand, 12));
+    GameState x2 = X;
+    lord->pay_active(x2);
+    CHECK(FindQ9(x2, kProjBase + 21) < 0);
+    CHECK(FindQ9(x2, kProjBase + 12) >= 0);
+    REQUIRE(FindQ9(x2, kProjBase + 20) >= 0);
+    CHECK(x2.battlefield[static_cast<std::size_t>(FindQ9(x2, kProjBase + 20))].tapped);
+    // A creature spell: no counter. A Vial at the wrong charge: no Vial route.
+    const StackEntry elf = SpellQ9("Llanowar Elves", 52);
+    CHECK(CountLabelledQ9(MenuQ9(X, own, Window::AfterCast, &elf), "Aether Vial -> Vodalian Hexcatcher") == 0);
+    GameState own1 = FreshQ9(), X1 = FreshQ9();
+    OursQ9(own1, X1, "Aether Vial", 20, false, /*charge=*/1);
+    own1.players[0].hand.push_back(RealQ9("Vodalian Hexcatcher", 12));
+    CHECK(CountLabelledQ9(MenuQ9(X1, own1, Window::AfterCast, &opal), "Aether Vial -> Vodalian Hexcatcher") == 0);
+    // A tapped Vial: none.
+    GameState own2 = FreshQ9(), X2 = FreshQ9();
+    OursQ9(own2, X2, "Aether Vial", 20, /*tapped=*/true, /*charge=*/2);
+    own2.players[0].hand.push_back(RealQ9("Vodalian Hexcatcher", 12));
+    CHECK(CountLabelledQ9(MenuQ9(X2, own2, Window::AfterCast, &opal), "Aether Vial -> Vodalian Hexcatcher") == 0);
+}
+
+TEST_CASE("Duel Q9 (d): the active side answers the responder's noncreature spell with Vial -> Hexcatcher, sacrificing")
+{
+    LoadQ9();
+    GameState X = FreshQ9();
+    MineQ9(X, "Aether Vial", 5, false, /*charge=*/2);
+    MineQ9(X, "Lord of Atlantis", 6);
+    X.players[0].hand.push_back(RealQ9("Vodalian Hexcatcher", 7));
+    const CardDefinition* fov = CardDatabase::Instance().Lookup("Force of Vigor");
+    REQUIRE(fov != nullptr);
+    Option f;
+    f.label = "Force of Vigor";
+    f.spell_def = fov;
+    f.spell_number = 77;
+    duelresp::CounterCtx cc;
+    cc.window = Window::AfterAttackers;
+    cc.active = &X;
+    cc.answering = &f;
+    cc.payer_can_pay = [](int) { return false; };
+    std::vector<Option> a;
+    opresp::Answers(cc, a);
+    CHECK(CountLabelledQ9(a, "Aether Vial -> Vodalian Hexcatcher") == 2);   // itself, or the Lord
+    const Option* self = LabelledQ9(a, "Aether Vial -> Vodalian Hexcatcher (sacrificing itself");
+    REQUIRE(self != nullptr);
+    CHECK(self->counters_answered);
+    GameState x2 = X;
+    self->pay_active(x2);
+    CHECK(x2.battlefield[static_cast<std::size_t>(FindQ9(x2, 5))].tapped);
+    CHECK(FindQ9(x2, 7) < 0);
+    CHECK(InZoneQ9(x2.players[0].graveyard, 7));
+    CHECK(FindQ9(x2, 6) >= 0);
+    // The responder can pay {1}: no tax counter is offered.
+    a.clear();
+    cc.payer_can_pay = [](int) { return true; };
+    opresp::Answers(cc, a);
+    CHECK(CountLabelledQ9(a, "Aether Vial -> Vodalian Hexcatcher") == 0);
+}
+
+TEST_CASE("Duel Q9 (e): Cosi's Trickster gets a +1/+1 counter when an OPPONENT shuffles, not when its controller does")
+{
+    LoadQ9();
+    GameState s = FreshQ9();
+    for (int k = 0; k < 6; ++k) { s.players[0].library.push_back(RealQ9("Island", 900 + k)); }
+    for (int k = 0; k < 6; ++k) { s.players[1].library.push_back(RealQ9("Forest", 950 + k)); }
+    Permanent t;
+    t.card = RealQ9("Cosi's Trickster", 30);
+    t.controller_index = 1;
+    t.owner_index = 1;
+    s.battlefield.push_back(t);
+    Permanent m;
+    m.card = RealQ9("Cosi's Trickster", 31);
+    m.controller_index = 0;
+    m.owner_index = 0;
+    s.battlefield.push_back(m);
+    ShuffleAfterSearch(s, 0);   // player 0 shuffles: player 1's Trickster triggers
+    CHECK(PlusOn(s, 30) == 1);
+    CHECK(PlusOn(s, 31) == 0);
+    ShuffleAfterSearch(s, 0);
+    CHECK(PlusOn(s, 30) == 2);
+    ShuffleAfterSearch(s, 1);   // player 1 shuffles: player 0's Trickster triggers
+    CHECK(PlusOn(s, 31) == 1);
+    CHECK(PlusOn(s, 30) == 2);
+}
+
+TEST_CASE("Duel Q9 (e): after a library-searching spell, a Vial put of Cosi's Trickster is offered (and nothing else "
+          "without a threat to the Vial)")
+{
+    LoadQ9();
+    GameState own = FreshQ9(), X = FreshQ9();
+    OursQ9(own, X, "Aether Vial", 20, false, /*charge=*/1);
+    own.players[0].hand.push_back(RealQ9("Cosi's Trickster", 12));
+    CHECK((opresp::Windows(own) & WindowBit(Window::AfterCast)) != 0u);
+    const StackEntry tutor = SpellQ9("Idyllic Tutor", 50);
+    const std::vector<Option> m = MenuQ9(X, own, Window::AfterCast, &tutor);
+    const Option* put = LabelledQ9(m, "Aether Vial -> Cosi's Trickster");
+    REQUIRE(put != nullptr);
+    GameState x2 = X;
+    put->pay_active(x2);
+    if (put->resolve) { put->resolve(x2); }
+    CHECK(FindQ9(x2, kProjBase + 12) >= 0);   // the projection the spell's shuffle will trigger
+    // A spell that does not search: no put after the cast (the end step still offers it).
+    const StackEntry opal = SpellQ9("Opalescence", 51);
+    CHECK(LabelledQ9(MenuQ9(X, own, Window::AfterCast, &opal), "Aether Vial -> Cosi's Trickster") == nullptr);
+    CHECK(LabelledQ9(MenuQ9(X, own, Window::EndStep), "Aether Vial -> Cosi's Trickster") != nullptr);
+    // A searching spell admits only the shuffle watcher, not another creature at the Vial's charge.
+    GameState own2 = FreshQ9(), X2 = FreshQ9();
+    OursQ9(own2, X2, "Aether Vial", 20, false, /*charge=*/2);
+    own2.players[0].hand.push_back(RealQ9("Lord of Atlantis", 13));
+    CHECK(LabelledQ9(MenuQ9(X2, own2, Window::AfterCast, &tutor), "Aether Vial -> Lord of Atlantis") == nullptr);
+}
+
+TEST_CASE("Duel Q9 (e): the end-of-turn crack response's puts -- one per Vial level and watcher name; VialPut")
+{
+    LoadQ9();
+    GameState own = FreshQ9();
+    MineQ9(own, "Aether Vial", 20, false, /*charge=*/1);
+    MineQ9(own, "Aether Vial", 21, false, /*charge=*/1);   // same level: one put
+    own.players[0].hand.push_back(RealQ9("Cosi's Trickster", 12));
+    own.players[0].hand.push_back(RealQ9("Lord of Atlantis", 13));
+    const std::vector<opresp::WatcherPut> w = opresp::ShuffleWatcherPuts(own);
+    REQUIRE(w.size() == 1);
+    CHECK(w[0].card == 12);
+    GameState g = own;
+    CHECK(opresp::VialPut(g, w[0].vial, w[0].card));
+    CHECK(FindQ9(g, 12) >= 0);
+    CHECK(g.battlefield[static_cast<std::size_t>(FindQ9(g, w[0].vial))].tapped);
+    CHECK_FALSE(opresp::VialPut(g, w[0].vial, w[0].card));   // tapped, and the card is gone
+    FireOpponentShuffleWatchers(g, /*shuffler=*/1);
+    CHECK(PlusOn(g, 12) == 1);
+    // No watcher at the Vial's charge: nothing.
+    GameState own2 = FreshQ9();
+    MineQ9(own2, "Aether Vial", 20, false, /*charge=*/2);
+    own2.players[0].hand.push_back(RealQ9("Cosi's Trickster", 12));
+    CHECK(opresp::ShuffleWatcherPuts(own2).empty());
+}
+
+TEST_CASE("Duel Q9 (a): our own combat -- a lord Vial put after blockers (lords only, attackers required)")
+{
+    LoadQ9();
+    GameState X = FreshQ9();
+    MineQ9(X, "Aether Vial", 5, false, /*charge=*/2);
+    MineQ9(X, "Silvergill Adept", 6);
+    X.players[0].hand.push_back(RealQ9("Lord of Atlantis", 7));
+    X.players[0].hand.push_back(RealQ9("Silvergill Adept", 8));   // mana value 2, not a lord: not offered
+    CHECK((opresp::ActiveWindows(X) & WindowBit(Window::AfterBlockers)) != 0u);
+    std::vector<int> atk{ FindQ9(X, 6) };
+    duelhook::PrioritySite site;
+    site.window = Window::AfterBlockers;
+    site.atk_idx = &atk;
+    site.declared_n = 1;
+    std::vector<Option> out;
+    opresp::ActivePuts(X, site, out);
+    REQUIRE(out.size() == 1);
+    CHECK(out[0].label == "Aether Vial -> Lord of Atlantis");
+    GameState x2 = X;
+    out[0].pay_active(x2);
+    CHECK(FindQ9(x2, 7) >= 0);
+    CHECK(x2.battlefield[static_cast<std::size_t>(FindQ9(x2, 5))].tapped);
+    // No attackers, or another window: nothing.
+    out.clear();
+    std::vector<int> none;
+    site.atk_idx = &none;
+    opresp::ActivePuts(X, site, out);
+    CHECK(out.empty());
+    site.atk_idx = &atk;
+    site.window = Window::AfterAttackers;
+    opresp::ActivePuts(X, site, out);
+    CHECK(out.empty());
+    // The pre-turn mask over-approximates the upkeep charge: a Vial at 1 with a 2-drop lord still names the window.
+    GameState X1 = FreshQ9();
+    MineQ9(X1, "Aether Vial", 5, false, /*charge=*/1);
+    X1.players[0].hand.push_back(RealQ9("Lord of Atlantis", 7));
+    CHECK((opresp::ActiveWindows(X1) & WindowBit(Window::AfterBlockers)) != 0u);
+    // A tapped Vial, or no lord in hand: no window.
+    GameState X2 = FreshQ9();
+    MineQ9(X2, "Aether Vial", 5, /*tapped=*/true, /*charge=*/2);
+    X2.players[0].hand.push_back(RealQ9("Lord of Atlantis", 7));
+    CHECK(opresp::ActiveWindows(X2) == 0u);
+}
+
+namespace
+{
+GameState MerfolkMainQ9()
+{
+    LoadQ9();
+    static const MerfolkProvider prov;
+    GameState s;
+    s.active_player_index = 0;
+    s.turn_number = 3;
+    s.players[0].life = s.players[1].life = gamesetup::StartingLife();
+    s.m_provider = &prov;
+    for (int k = 0; k < 10; ++k) { s.players[0].library.push_back(RealQ9("Island", 900 + k)); }
+    MineQ9(s, "Island", 300);
+    MineQ9(s, "Island", 301);
+    MineQ9(s, "Aether Vial", 302, false, /*charge=*/2);
+    return s;
+}
+
+int LordsOn(const GameState& s)
+{
+    int n = 0;
+    for (const Permanent& p : s.battlefield) { if (p.controller_index == 0 && p.card.m_name == "Lord of Atlantis") { ++n; } }
+    return n;
+}
+
+// Some enumerated main-1 plan holding both actions realises two Lords (the Image a copy of the Lord).
+bool SomePlanMakesTwoLords(const GameState& s, Action::Kind lord_kind, Action::Kind image_kind)
+{
+    const std::vector<TurnSolver::Plan> plans = TurnSolver::EnumerateMainPlans(s, /*is_pre_combat=*/true);
+    for (const TurnSolver::Plan& p : plans)
+    {
+        bool lord = false, image = false;
+        for (const Action& a : p.actions)
+        {
+            if (a.kind == lord_kind && a.card_name.str() == "Lord of Atlantis") { lord = true; }
+            if (a.kind == image_kind && a.card_name.str() == "Phantasmal Image") { image = true; }
+        }
+        if (!lord || !image) { continue; }
+        GameState after = s;
+        TurnSolver::ApplyPlan(after, p, /*is_pre_combat=*/true);
+        if (LordsOn(after) == 2) { return true; }
+    }
+    return false;
+}
+}  // namespace
+
+TEST_CASE("Duel Q9 (c): our main phase -- a Vialed lord resolves before Phantasmal Image, so Image can copy it")
+{
+    GameState s = MerfolkMainQ9();
+    s.players[0].hand.push_back(RealQ9("Lord of Atlantis", 10));
+    s.players[0].hand.push_back(RealQ9("Phantasmal Image", 11));
+    CHECK(SomePlanMakesTwoLords(s, Action::Kind::ActivateVial, Action::Kind::CastFromHand));
+}
+
+TEST_CASE("Duel Q9 (c): ...or the two swapped -- the lord cast, then Image Vialed in as a copy of it")
+{
+    GameState s = MerfolkMainQ9();
+    s.players[0].hand.push_back(RealQ9("Phantasmal Image", 11));
+    s.players[0].hand.push_back(RealQ9("Lord of Atlantis", 10));
+    CHECK(SomePlanMakesTwoLords(s, Action::Kind::CastFromHand, Action::Kind::ActivateVial));
+}
