@@ -5628,6 +5628,18 @@ try
                     int distinct = 0;
                     int replayed = 0;
                     int native_match = 0;
+                    int orchard_lag_match = 0;
+                    int tapped_orchards = 0;
+                    for (const Permanent& before : r.pre.battlefield)
+                    {
+                        if (before.controller_index != r.pre.active_player_index || before.tapped
+                            || before.card.m_name.str() != "Forbidden Orchard") { continue; }
+                        for (const Permanent& after : r.post.battlefield)
+                        {
+                            if (after.card.m_number == before.card.m_number && after.tapped)
+                            { ++tapped_orchards; break; }
+                        }
+                    }
                     try
                     {
                         const auto options = manaoracle::MinimalPayments(
@@ -5641,12 +5653,27 @@ try
                             if (!manaoracle::ReplayPaymentOption(candidate, option, r.cost, r.for_creature))
                             { continue; }
                             ++replayed;
-                            native_match += boardid::BoardsEqual(candidate, r.post);
+                            if (boardid::BoardsEqual(candidate, r.post)) { ++native_match; continue; }
+                            if (tapped_orchards == 0) { continue; }
+                            // PayRec::post is copied before the outer payer's
+                            // OrchardPaymentTriggerScope destructor. A manual
+                            // oracle tap can create its Spirit immediately.
+                            // Compare after the real payment's pending trigger
+                            // would resolve, on a copy only.
+                            GameState with_triggers = r.post;
+                            for (int n = 1; n <= tapped_orchards; ++n)
+                            {
+                                CreateToken(with_triggers, 1 - with_triggers.active_player_index,
+                                            1, 1, std::vector<std::string>{"Spirit"});
+                                if (boardid::BoardsEqual(candidate, with_triggers))
+                                { orchard_lag_match = n; break; }
+                            }
                         }
                     }
                     catch (...) { unmodeled.push_back("oracle threw"); }
                     manasolve::study::ObserveOptions(r, event.site, event.seen, distinct,
-                        replayed, native_match, !unmodeled.empty(), src, escstats::t_job, escstats::t_gi);
+                        replayed, native_match, orchard_lag_match, !unmodeled.empty(),
+                        src, escstats::t_job, escstats::t_gi);
                 }
             }
             if (d0_inline) { d0_inline_fired = TurnSolver::LiveD0InlineFired(); }

@@ -165,7 +165,8 @@ void ObserveBreakpoint(const GameState& state, bool pre_combat, int site, int se
 }
 
 void ObserveOptions(const postapply::PayRec& first_payment, int site, int seen_before,
-                    int distinct_results, int replayed, int native_match, bool unmodeled, const char* source,
+                    int distinct_results, int replayed, int native_match, int orchard_lag_match,
+                    bool unmodeled, const char* source,
                     const char* job, int game_index)
 {
     const GameState& board = first_payment.pre;
@@ -182,10 +183,11 @@ void ObserveOptions(const postapply::PayRec& first_payment, int site, int seen_b
     const std::string bill = first_payment.cost.ToString();
     std::lock_guard<std::mutex> lock(g_output_mutex);
     std::fprintf(Output(),
-        "[l2-options] job=%s gi=%d seed=%llu turn=%d src=%s site=%d seen=%d who=%s bill=%s results=%d replayed=%d native_match=%d unmodeled=%d open_lands=%d open_creatures=%d\n",
+        "[l2-options] job=%s gi=%d seed=%llu turn=%d src=%s site=%d seen=%d who=%s bill=%s results=%d replayed=%d native_match=%d orchard_lag_match=%d unmodeled=%d open_lands=%d open_creatures=%d\n",
         job != nullptr ? job : "-", game_index, static_cast<unsigned long long>(board.game_seed),
         board.turn_number, source != nullptr ? source : "-", site, seen_before, who.c_str(),
-        bill.empty() ? "-" : bill.c_str(), distinct_results, replayed, native_match, unmodeled ? 1 : 0,
+        bill.empty() ? "-" : bill.c_str(), distinct_results, replayed, native_match, orchard_lag_match,
+        unmodeled ? 1 : 0,
         open_lands, open_creatures);
     std::fflush(Output());
 }
