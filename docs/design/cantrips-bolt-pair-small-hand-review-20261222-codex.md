@@ -99,6 +99,24 @@ c09a restores the same transitive dependency interface. Retrywrapper186659/
 session3860, completion1067/2h1068 due20:24:27.543; pending actualexecution.
 No private frozen inputs changed. Original Ringfloor question stillopen.
 
+## Fixed-companion execution18:29 UTC
+
+Actual paid Sleight main announcement plus owned resolution and exact paid-prefix
+replay now qualifies. First attempt after the apparatus include fix failed on
+trying to announce a sorcery through priority (57assertions/1FATAL, preserved as
+*.first-sorcery-priority-error, no policy verdict). Corrected test-only95e1cb464
+uses CastMainSpell(...,false), asserts actual paid stack/land state, then live
+resolution choices; replay repeats the same paid main announcement.
+
+SOURCE3ef unchanged, TEST2bb7b43d. Newcase oldruntime1/2256assertions/12expected
+qualityfailures across fixed1/fixed3, bothcontrollers, insufficientred. Fixed
+candidate **1/2392ALLPASS**; sufficientred retains the completing Bolt, insufficient
+red retainsOpt and executes a kill using heldBolts. Fullfocused80/105558PASS
+flagsOFF; default80/79pass/ONLYoriginalRing4assertfails. Human20/4625 and
+unpruned20/6169PASS. verification-fixed-companions.json; wrapper187587 normal0.
+1080settled/1081explicitlyterminated. Integrationpatches/testcopystaged separately;
+privatePGO/fullunit5bc93 FROZEN, no finalsource/profile/aggregate/adoptioncertificate.
+
 # Stage5e read-only Bolt-pair capacity review
 
 Reviewed 2026-12-22 against convergence `src` **5bc27e0e274e851e462b6bb41055abadc60d021b**, `test` **93adb83c3652737c3d6d39f3375f314c550fd9ed**. No engine execution, build, frozen-input edit, or observed test failure is claimed. ROOT owns implementation and all running validation.

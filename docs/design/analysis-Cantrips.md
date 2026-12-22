@@ -933,3 +933,17 @@ completion1067/2h1068 due20:24; sourceunchanged/private5bc93FROZEN.
 Mixed instrumentedtraining20sec sample28698/0lost showed allocation/copy/action/key
 work, but incomplete callchains and mixeddeckpool forbid inclusive Retain or
 Cantrips-specific cost claims. No extra prune chosen from that diagnostic.
+
+### Fixed-companion execution18:29 UTC
+
+Current component source3ef/test2bb7b43d: fixed1or3heldBolts, actual paidSleight
+main announcement and ownedresolution, enough/insufficient wholebill, both
+controllers/fullvspruned menus and exact paid-prefix replay. Originalruntime
+1/2256assertions/12expectedqualityfails; fixed1/2392PASS. Fullfocused80/105558PASS
+flagsOFF/defaultONLYoriginalRing4failedassertions, human+unpruned20PASS.
+verification-fixed-companions.json BOUNDED_FIXED_COMPANIONS_PASS_WITH_ORIGINAL_RING_OPEN.
+Initial test57assert/1FATAL was an invalid sorcery-priority harness call; corrected
+CastMainSpell prefix preserves real payment and original failure receipts.
+Integrationpatches staged only; preserve private5bc93 until currentPGO/fullunits
+finish and immutable measurement apparatus is staged. Final full-engine/PGO/
+profile/aggregate checks remain required. No adoption or originalRing exemption.

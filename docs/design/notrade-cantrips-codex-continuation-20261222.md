@@ -1,6 +1,6 @@
 # No-trade and Cantrips — active Codex handoff
 
-Updated 2026-12-22 18:25 UTC. Sole active owner **Codex `/root`**.
+Updated 2026-12-22 18:32 UTC. Sole active owner **Codex `/root`**.
 Goal **01a29b50-a2ee-7de3-a124-459cf5650049 ACTIVE**: pull, finish the
 no-trade bound handoff, then complete Cantrips through analyze-deck convergence.
 Continue authorized work; a status report or running process is not completion.
@@ -14,13 +14,18 @@ the top of [analysis-Cantrips.md](analysis-Cantrips.md).
 
 - ROOT sole source/test/build/run owner. Backup **cleanup_continuity_backup**
   acknowledged repository/tool access and checks ownership every25minutes;
-  timer48 actually fired18:02:37, replacement **50 due18:27:58**. Take over only
+  timer50 actually fired18:27:58, replacement **52 due18:53:12**. Take over only
   if ROOT ended/inactive and work remains; never duplicate active writes/runs.
-- ROOT ownership timer618 retired18:01 after manual18:00:56 audit; replacement
-  **1008 VERIFIED live**, next18:26:09. ROOT renews
-  `build/scratch/cantrips-analysis-20261222/owner-lease.json` only while active;
-  the timer checks progress, not perpetual owner liveness. A heartbeat younger
-  than35minutes bars takeover; uncertain ownership means inspect only.
+- ROOT ownership timer1008 explicitly terminated18:29 after manual progress/
+  ownership audit. Replacement **1084 VERIFIED live**, PythonPID188084/session94757,
+  OUTC/root-status-watch.py. NEXTfile due **18:54:13.633 UTC**, interval25min.
+  PIDalive verified; process reads actual lease/outputrc and writes LAST.json on
+  fire, toolwaiter notifies active turn. Stop via root-status-watch.STOP and wait
+  for normalexit. ROOT renews owner-lease.json only while active; last18:29 audit.
+  A heartbeat younger than35minutes bars takeover; uncertainownership inspectonly.
+  Live-cell store(false) is NOT a verified cancellation: use explicit tool
+  termination or a file-backedstop and verify exit. Retired componenttimer cells
+  1000/1023/1039/1064/1068/1081 explicitlyterminated this turn.
 - Overall recurring2h **852 due18:55:39**. Every long job below has its own
   completion waiter and separate2h timer. Timers/waiters verified live; retire
   them explicitly on completion. JS/shell time works; clock tool hung once.
@@ -28,7 +33,7 @@ the top of [analysis-Cantrips.md](analysis-Cantrips.md).
   but local conversation/environment attachment is **UNVERIFIED**. No guarantee
   across ended conversations, host/container death or Docker shutdown.
 - All reviewers/integrators completed. Their goals/timers retired. No other
-  agent owns source. Standby usage160,253 cumulativegoal tokens; no exactcontext
+  agent owns source. Standby usage168,756 cumulativegoal tokens; no exactcontext
   meter/no250K trigger evidence. Follow actual250K trigger, never early150K.
 
 ## Constraints and USER decisions
@@ -65,8 +70,8 @@ is NOT C:free. Preserve archive/reference receipts in historical checkpoint.
 PRIMARY `/workspaces/MagicDeckTester`, branch `wip/notrade-cantrips-20261222`.
 **Runtime frozen a7bb2d71d8e3bc656f051d3d6f5a8d51eeb078d1** until STRICT no-trade
 report passes. Docs-only commits allowed. Usual untracked build.lock/run4.pid
-belong to existing runs; preserve. Primary docs last pushedc496b107e at17:48; newer
-checkpoints through1fa3a1548 and this update need batched push later.
+belong to existing runs; preserve. Primary docs batchedpush **00539d6e4** confirmed18:25; current later
+checkpoint awaits next meaningful batch. No runtimechange in that push.
 
 PRIVATE `.claude/worktrees/cantrips-convergence-20261222-codex`, branch
 `wip/cantrips-convergence-20261222-codex`. ROOT owns integrated11exports, human/
@@ -199,20 +204,31 @@ as cantrips-bolt-current-payment-review-20261222-codex.md. No blocking staticdef
 futureuntaps/heldlands/MMfunding/interveningcantripspend remain heuristiclimitations,
 NOT observedlosses or dominanceproof. Currentbillperformance unmeasured.
 
-**RUNNING follow-up fixedcompanions**: actualpaidSleight with1or3fixedBolts,
-insufficient/sufficient wholebill, full/prunedmenus/bothcontrollers/exactwinningreplay.
-Test **362ce4a0b31a0876cb6bc50a1066771ef5f29377**, currentcloneheadc09a2dd6a,
-SOURCE3ef unchanged. Shared optimized testobjects avoid compiling identicalTUs twice.
-First3678f5bc5 buildfailed beforetests on missingtransitive nlohmanninclude;
-preserved *.first-object-transitive-includes-error. Apparatus-onlyc09a fixes
-same dependencyinclude propagation; no source/testchange after3678.
-Retrywrapper **186659/session3860**, commandbash
-OUTR/small-hand-fixed-companions.wrapper.sh; sharedsmalllane1/cap3/jobs1,
-./build.sh release -- --target mtg-small-hand-fixture-test mtg-small-hand-fixed-test.
-Completion **1067**, separate2h **1068 VERIFIEDlive due20:24:27.543**;
-old1063settled/1064retired. OUTR/small-hand-fixed-companions.* and
-verification-fixed-companions.json. Require oldnewcase12expectedfails,
-fixedcase/fullbaselinePASS/defaultONLYRing/human+unprunedPASS. No verdict yet.
+**Follow-up fixedcompanions COMPLETE18:29**: actualpaidSleight ordinarymain
+announcement (CastMainSpell) followedbyowned resolution/priority choices, fixed1
+or3Bolts, insufficient/sufficient wholebill, full/prunedmenus/bothcontrollers,
+exact replay repeats paid main prefix plus complete winning script.
+Currentclonehead **95e1cb46470878c4596dd247cc62f03a898cc29b**,
+SOURCE3ef unchanged, TEST **2bb7b43de558e529a35f04f5b6e997f56b88f3eb**.
+Shared optimizedtestobjects avoid duplicate TUs; experimental CMake stayscloneonly.
+First buildmissingtransitiveinclude error preserved as *.first-object-transitive-includes-error;
+first test57assertions/1FATAL on illegalSleightpriorityannouncement preserved
+*.first-sorcery-priority-error. Both harnesserrors, no policyverdict from either.
+Corrected95e test/officialbuildnormal0, wrapper **187587/session91597 normal0**,
+receipt **verification-fixed-companions.json BOUNDED_FIXED_COMPANIONS_PASS_WITH_ORIGINAL_RING_OPEN**:
+oldnewcase1/2256/12expectedqualityfails, fixed1/2392ALLPASS;
+fullfocused80/105558PASS flagsOFF; default80/79pass/ONLYRing4assertfails;
+human20/4625 andunpruned20/6169PASS. Fixedbinary **7baaaff2ceef96122b57649eb13857aa806f05fb0b6a887cb9ab054a3f62777e**.
+1080settled/1081explicitlyterminated. Older1063/1067settled;1064/1068terminated.
+
+**Prepared integration only**, OUTR/integrate-bolt-repairs.STAGED.json pins
+integrate-bolt-{capacity,payment}.patch and test_cantrips.qualified-pair-repairs.cpp.
+NO private mutation. Preconditions: finish current5bc/test93 PGO+fullunits normally;
+stage immutable cost/discard apparatus BEFORE anyprivate test93/matrixchange.
+Then apply two behaviorpatches as separatecommits and qualifiedtestfile only;
+NEVER copy experimental CMake/archive. Require fresh official engine/PGO/tests/
+profile/quality convergence for source3ef afterintegration. Componentproof does
+not replace them; originalRingstillopen/allchecksfalse.
 
 Firsttwo fixture-harness errors (postcombatpreflag and unpaidmenuomission) also
 preserved in reports; never count as policyfailures. Privateinputs untouched.
