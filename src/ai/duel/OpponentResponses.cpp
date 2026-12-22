@@ -1975,6 +1975,13 @@ unsigned CounterWindows(const GameState& own)
 // Their legal targets depend on earlier hits (Blaze may kill one creature first, and
 // an earlier Incinerator may kill another), so replay each target prefix on a copy.
 // Each complete path becomes a normal response option for the window search.
+struct OpponentTargetChooserPause
+{
+    TargetChooser* saved = g_play_target_chooser;
+    OpponentTargetChooserPause() { g_play_target_chooser = nullptr; }
+    ~OpponentTargetChooserPause() { g_play_target_chooser = saved; }
+};
+
 void ExpandIncineratorTargets(const duelresp::MenuCtx& c, std::size_t begin, std::vector<Option>& out)
 {
     if (c.human || !c.active->deck_tracks_noncombat_damage) { return; }
@@ -2027,22 +2034,31 @@ void ExpandIncineratorTargets(const duelresp::MenuCtx& c, std::size_t begin, std
             }
         };
         visit({}, "");
-        if (paths.size() <= 1) { expanded.push_back(std::move(original)); continue; }
+        if (paths.size() == 1 && paths.front().pins.empty())
+        { expanded.push_back(std::move(original)); continue; }
         for (const Path& path : paths)
         {
             Option choice = original;
-            choice.label += path.label;
+            if (paths.size() > 1) { choice.label += path.label; }
             if (choice.resolve)
             {
                 const auto resolve = choice.resolve;
                 choice.resolve = [resolve, pins = path.pins](GameState& g)
-                { IncineratorPinScope pinned(pins); resolve(g); };
+                {
+                    OpponentTargetChooserPause no_human_prompt;
+                    IncineratorPinScope pinned(pins);
+                    resolve(g);
+                };
             }
             if (choice.resolve_with_departures)
             {
                 const auto resolve = choice.resolve_with_departures;
                 choice.resolve_with_departures = [resolve, pins = path.pins](GameState& g, std::vector<int>& departed)
-                { IncineratorPinScope pinned(pins); resolve(g, departed); };
+                {
+                    OpponentTargetChooserPause no_human_prompt;
+                    IncineratorPinScope pinned(pins);
+                    resolve(g, departed);
+                };
             }
             expanded.push_back(std::move(choice));
         }

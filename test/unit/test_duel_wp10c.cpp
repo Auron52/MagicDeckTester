@@ -707,6 +707,49 @@ TEST_CASE("Duel Midrange Burn: off-turn Incinerator damage targets are searched 
         CHECK(Find(trial, survived) >= 0);
     }
 
+    // On a human active turn, its target chooser must not take over the AI
+    // responder's Incinerator trigger. The searched pin remains the choice.
+    int prompts = 0;
+    TargetChooser chooser = [&](const GameState& g, const CardDefinition&, int, int, int,
+                                const std::vector<ChosenTarget>&)
+    {
+        ++prompts;
+        return std::vector<ChosenTarget>{ { 1, Find(g, 2), 0 } };
+    };
+    {
+        struct Restore
+        {
+            TargetChooser* saved = g_play_target_chooser;
+            ~Restore() { g_play_target_chooser = saved; }
+        } restore;
+        g_play_target_chooser = &chooser;
+        GameState trial = X, paid = own;
+        Take(*bear, trial, paid);
+        CHECK(prompts == 0);
+        CHECK(Find(trial, 1) < 0);
+        CHECK(Find(trial, 2) >= 0);
+
+        // A human responder still gets the trigger's target chooser at real
+        // resolution; its menu is deliberately left unexpanded.
+        duelresp::MenuCtx human;
+        human.window = Window::EndStep;
+        human.active = &X;
+        human.owner = &own;
+        duelhook::PrioritySite site;
+        site.window = Window::EndStep;
+        human.site = &site;
+        human.human = true;
+        std::vector<Option> human_menu;
+        opresp::Menu(human, human_menu);
+        const Option* human_bolt = Labelled(human_menu, "Lightning Bolt -> face");
+        REQUIRE(human_bolt != nullptr);
+        trial = X; paid = own;
+        Take(*human_bolt, trial, paid);
+        CHECK(prompts == 1);
+        CHECK(Find(trial, 1) >= 0);
+        CHECK(Find(trial, 2) < 0);
+    }
+
     // Two simultaneous triggers have dependent legal menus: after the first
     // kills a creature, the second must target the survivor. Both orders exist.
     GameState twice_own = own, twice_X = X;
