@@ -1,6 +1,6 @@
 # No-trade handoff and Cantrips continuation
 
-Updated 2026-12-22 15:56 UTC. Active owner: Codex `/root`.
+Updated 2026-12-22 16:17 UTC. Active owner: Codex `/root`.
 Objective: pull; complete `notrade-bound-handoff-20261222-claude.md`; then
 analyze Cantrips through full convergence. The original no-trade measurement is complete; repair assessment and Cantrips
 implementation remain active. Continue the work, not just a summary.
@@ -28,6 +28,26 @@ three total mana and a threat across board/hand; only when both are out and the
 land drop is spent do all hand slots open for cantrips/Bolt. The rule must work
 for Brainstorm and smaller retained hands, keeping very few lands/extra threats.
 
+
+## Response-prune review delivered — 2026-12-22 16:17 UTC
+
+Bounded Codex reviewer completed its235-line report in
+cantrips-response-prune-review-20261222-codex.md; ROOT read and owns followthrough.
+Its goal completed and25min timer retired; no source/test/build/run edits.
+The large-library committed Brainstorm/response-Opt construction is explicitly
+UNEXECUTED, with exact actual-host fixture recipe. It defeats a blanket
+resolve-cantrip-before-response commutativity argument even with deck-out,
+Ring and upkeep exclusions. Do not implement that broad rule as lossless.
+The smaller provider-only candidate defers only opponent Bolt over a lone safe
+non-putback cantrip; benefit is unmeasured and likely narrower. No new response
+flag implemented. Current frozen reorder build/matrix and followup plan remain
+next; baseline scorer has progressed past780 games, no-trade last3 CPU-active.
+
+Baseline import helper's nonempty marginal-vector validation is justified by
+AnalyzerEngine.cpp:249: ComputeCardScores omits empty vectors entirely. No
+helper relaxation is needed. Official score/profile import is still NOT run.
+ROOT remains active sole source owner; owner618 next16:20:25, backup38 due
+16:21:52, overall591 next16:50. Sourcef733/test8c remain frozen.
 
 ## Parallel bounded response review and profile helper — 2026-12-22 16:09 UTC
 
