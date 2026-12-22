@@ -324,3 +324,18 @@ Noresponsepruneimplemented. Report docs/design/cantrips-narrow-bolt-response-rev
 Preparedintegrationv2 adds newtestonly; nevercopyexperimentalCMake/archive.
 Current fullunit301/426 andPGO16/32Cantripstrainingbusy at18:46; originals
 continue normally. PRIVATEsource5bc/test93 stillfrozen.
+
+ROOTbatched docs push **aaabadbc2 confirmed18:47**, session61130normal0.
+No runtimepaths changed/no new platformCI required; existingWindowswatchcontinues.
+Prepared OUTC/prepare-prune-quality.py syntaxPASS/STAGEONLY, no simulations:
+train preserves provisionalregression5rows/2250perarm, progressive baseline/
+buckets/cantrip/scry/reorder inONEpool11250outcomes, fresh97100001 rowseeds;
+heldout usesALL16overnightrows11200perarm baselinevsONEselectedfinalist,
+ONEpool22400outcomes fresh97200001 rowseeds.16gamechunks/rotatingarmorder/
+same_seed_inflight0/exactglobalgi pairs/commonimmutableprofile+PGObinary.
+Requires qualified freshsource/stagepins and originalRingstillopen. No suite
+admission/acceptance, no Optflag, no countsreduced. Do not launcholdsource
+training whileprivatefrozen orreplace fullconvergence with stagedrecipes.
+After actual fixintegration/freshPGO, stage commonapparatus thenpreparetrain;
+inspect pergame quality/units, diagnose everysearchedslower at unboundedd8;
+only measuredfinalist proceeds to untouchedheldout/fullgates.
