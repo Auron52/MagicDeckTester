@@ -1193,3 +1193,16 @@ through `scripts/box_lane.sh --slots 2` by `build/scratch/duel/dpe/rebuild1.sh` 
 PID 1573406 at 12:11); `build1.DONE` will carry its exit code. Windows run 51054029883 is also live. The original
 local DPE handoff has the same checkpoint. After a successful build, run DPE-focused/full units, no-op and CRN lane
 validation, then gate its real batch and smoke exactly as that handoff requires. No DPE measurement is accepted yet.
+
+## CODEX responder prowess candidate (2026-12-22 ~12:18 UTC)
+
+The Midrange Burn audit's Swiftspear gap is addressed on isolated `wip/duel-midburn-codex` through pushed
+7e8768639. `FireProwessFor` lets the response menu pump player 1's projected prowess creatures when a noncreature
+response spell is cast, before the active side may counter it. It wraps every spell option the generic menu adds,
+not abilities or puts. **Only the active projection is pumped:** the responder's own state replays costs after the
+opponent turn, and storing an until-end-of-turn bonus there would carry it into the next turn. A unit case exercises
+a countered Lightning Bolt: the projected Swiftspear gets +1/+1 and the responder's delayed own state does not.
+This is UNBUILT and its Windows run 51055436357 is pending; it needs focused/full units and duel replay before
+integration. After original `midburn/chain1/DONE`, pick Codex-only commits `da0d50c28^..e5bad7f4f`, then
+fef52324c, acd60fc65 and 7e8768639 individually. Skip 0181e5ef1 if its source-colour fix is already on the
+rebased base; do not pick 64cbf2f76 (that mirrors base compile fixes).
