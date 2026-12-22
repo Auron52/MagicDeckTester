@@ -1,6 +1,6 @@
 # No-trade and Cantrips — active Codex handoff
 
-Updated 2026-12-22 18:48 UTC. Sole active owner **Codex `/root`**.
+Updated 2026-12-22 18:45 UTC. Sole active owner **Codex `/root`**.
 Goal **01a29b50-a2ee-7de3-a124-459cf5650049 ACTIVE**: pull, finish the
 no-trade bound handoff, then complete Cantrips through analyze-deck convergence.
 Continue authorized work; a status report or running process is not completion.
@@ -288,7 +288,7 @@ quality or pruning/adoption proof.
    Finalreference-safety scan and batchedWIPpushes/CI followthrough. Goal stays
    ACTIVE until actually achieved; unansweredUSERchoice is not approval.
 
-## New response-coupling fixture staged18:48
+## New response-coupling fixture staged18:43
 
 Read-only narrow-response review completed; report OUTR/cantrips-narrow-bolt-response-proposal.md
 recommends only a guarded pending-Opt candidate, defaultOFF and unimplemented.
@@ -304,3 +304,10 @@ component target via officialbuild.sh in lane1/RSS3, then six checks; expects
 newfixturePASS/fullfocused81 flagsOFFPASS/defaultONLYoriginalRing4assertfails,
 human/unpruned unchanged. Private5bc/test93 frozen; old integrationstage preserved.
 ROOT owns all writes; standby remains active.
+
+First responsefixture build normal0; execution1118assertions/12harnessfails
+only demanded everyOpt-scrybranchwin, but fullscry correctly includes bottoming
+the neededBolt. Counterexample per-arm existence assertions alreadymatched.
+Preserved *.first-overstrict-opt-branches-error; correctedfixture allowsOpt
+losingbranch at4life, source3ef unchanged. Rebuild/reverify pending; noPASS yet.
+Firstwaiter1097settled/timer1098explicitlyterminated.
