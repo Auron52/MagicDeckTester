@@ -79,6 +79,7 @@ def prepare():
             for p in inputs if p.is_file()}
     receipt = dict(commit=subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip(),
                    source=subprocess.check_output(["git", "rev-parse", "HEAD:src"], cwd=ROOT, text=True).strip(),
+                   manifest_sha256=hashlib.sha256((OUT / "manifest.json").read_bytes()).hexdigest(),
                    decks=decks, jobs=len(jobs), games=sum(j["games"] for j in jobs), inputs=pins)
     (OUT / "inputs.json").write_text(json.dumps(receipt, indent=2) + "\n")
     print(json.dumps({k: v for k, v in receipt.items() if k != "inputs"}, indent=2))
@@ -87,8 +88,18 @@ def prepare():
 def report():
     manifest = json.loads((OUT / "manifest.json").read_text())["jobs"]
     receipt = json.loads((OUT / "inputs.json").read_text())
+    assert hashlib.sha256((OUT / "manifest.json").read_bytes()).hexdigest() == receipt["manifest_sha256"]
     for path, digest in receipt["inputs"].items():
         assert hashlib.sha256((ROOT / path).read_bytes()).hexdigest() == digest, path
+    staged = json.loads((OUT / "STAGED.json").read_text())
+    assert not staged["src_dirty"]
+    assert staged["src_tree"] == staged["bin_src_tree"] == receipt["source"]
+    run = (OUT / "STAGED.json").resolve().parent
+    assert hashlib.sha256((run / "bin/mtg").read_bytes()).hexdigest() == staged["bin_sha256"]
+    assert json.loads((run / "manifest.json").read_text())["jobs"] == manifest
+    for path, digest in receipt["inputs"].items():
+        if path.startswith(("src/", "decks/")):
+            assert hashlib.sha256((run / path).read_bytes()).hexdigest() == digest, path
     text = (OUT / "batch.stdout").read_text()
     err = (OUT / "batch.stderr").read_text()
     outcomes = {}
@@ -98,6 +109,7 @@ def report():
         outcomes[identity] = int(turn)
     assert len(outcomes) == sum(j["games"] for j in manifest)
     assert "=== BATCH done " in text
+    assert text.rstrip().endswith("rc=0"), "staged run did not exit normally"
     per_game = {}
     for job, gi, turn, digest, units in re.findall(
             r"\[gdg\] job=(\S+) gi=(\d+) wt=(-?\d+) dg=([0-9a-f]+) u=(\d+)", err):

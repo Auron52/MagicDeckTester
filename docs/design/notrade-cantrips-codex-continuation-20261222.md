@@ -20,7 +20,8 @@ files in this task yet.
 Next: finish current builds, execute focused equality tests and the prepared
 pooled census/A-B, validate default-off instrumentation, then analyze Cantrips.
 
-Continuity: owner active-turn 30-minute timer is exec cell 9 (verified running).
+Continuity: owner active-turn recurring 30-minute timer is exec cell134 (armed
+notification observed and verified running at01:57UTC; replaces prior cell9).
 The first same-type `/root/standby` reported no exposed tools. A fresh same-type
 standby with `fork_turns=none`, `/root/continuity_backup`, VERIFIED working
 repository/shell access, read this checkpoint and CLAUDE.md, acknowledged the
@@ -139,3 +140,25 @@ invoke as an imported module with VOLUME overridden to this checkout's actual
 `build/runs` (ext4 verified), without changing the shared helper. Stage without
 `--launch`, run generated run.sh under heavy.lock and an active completion waiter,
 then publish with the same module override. Pins now include heuristic_defaults.env.
+
+Eight-game Release pooled flag probe completed rc0: Jumbo and Alchemist, one
+physical seed each, OFF / DIAG / ON / repeated OFF, threads2 through box_lane.
+OFF=DIAG=repeat per-game win turns/digests/units on both decks; ON also matched
+these two games. Diagnostic footer eligible5924/found0 (pooled counts include
+ON eligibility). This is a plumbing/purity check, NOT the held-out A/B.
+Outputs `probe.manifest.json`, `probe.stdout`, `probe.stderr` beside other scratch.
+
+At 01:53 UTC PGO training remained five running Coin Flip workers, ~3 GiB RSS,
+~17 GiB available and no swap; other jobs all completed. Current multistage PGO
+driver holds heavy.lock, so its light training tail cannot be released by
+heavy_run's single-batch-only policy (avoids a subsequent build starting beside
+another heavy job). No cancellation or lock bypass. Native builds/units/probe
+are complete; current owner remains active and monitors the training to completion.
+
+02:00UTC: coinflip_d3 finished normally (2games,1,040,554ms,1,748,110units), leaving
+the d5/2hg/gen Coin Flip tail. This is slow finite work, not a deadlocked worker.
+Standby's first30min check fired at01:58UTC; owner active verified and standby
+rearmed its timer cell6. Current root timer134 and two-hour timer23 remain active.
+Report additionally validates the staged binary SHA/source stamp, exact manifest,
+copied inputs and `rc=0` before interpreting results. Prepare rerun before staging
+to include the new manifest hash in inputs.json; no runtime inputs changed.
