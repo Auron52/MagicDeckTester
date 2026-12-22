@@ -1,6 +1,6 @@
 # No-trade and Cantrips — active Codex handoff
 
-Updated 2026-12-22 18:32 UTC. Sole active owner **Codex `/root`**.
+Updated 2026-12-22 18:48 UTC. Sole active owner **Codex `/root`**.
 Goal **01a29b50-a2ee-7de3-a124-459cf5650049 ACTIVE**: pull, finish the
 no-trade bound handoff, then complete Cantrips through analyze-deck convergence.
 Continue authorized work; a status report or running process is not completion.
@@ -287,3 +287,20 @@ quality or pruning/adoption proof.
    Current Cantrips certNotAssessed, no suiteadmission/finalprofile/overallPASS.
    Finalreference-safety scan and batchedWIPpushes/CI followthrough. Goal stays
    ACTIVE until actually achieved; unansweredUSERchoice is not approval.
+
+## New response-coupling fixture staged18:48
+
+Read-only narrow-response review completed; report OUTR/cantrips-narrow-bolt-response-proposal.md
+recommends only a guarded pending-Opt candidate, defaultOFF and unimplemented.
+ROOT staged actual Sleight/Bolt coupling on sparse clone commit e9f8d08af,
+source3ef unchanged; OUTR/sleight-response.STAGED.json pins test/build/archive.
+Postcombat tapped Gutter,2Island+3Mountain(one tapped), opponent13, grave earlier
+Bolt, handSleight+BoltA, libraryBoltB/Opt/BoltC plus20Islands. Real paidSleight
+leaves opponent11/U+RR. Firm delay hypothesized to keepB and stopat1; respondA
+first changes firm keep toOpt, reachesC andkills. Fullmenu canwin eitherorder.
+Bothcontrollers plus exact replay; NOT yet executed/no policy conclusion.
+Prepared command bash OUTR/sleight-response.wrapper.sh builds isolated fixed
+component target via officialbuild.sh in lane1/RSS3, then six checks; expects
+newfixturePASS/fullfocused81 flagsOFFPASS/defaultONLYoriginalRing4assertfails,
+human/unpruned unchanged. Private5bc/test93 frozen; old integrationstage preserved.
+ROOT owns all writes; standby remains active.
