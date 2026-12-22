@@ -1339,3 +1339,21 @@ source changed. New Windows run **51077865464** started; queued local `dpe/rebui
 The life batch released both big locks. `duel-int` smoke took them at 13:59 UTC (PID 1375416,
 `int/smoke.HELD`); its queued 280-job five-deck census follows the smoke gate. Do not reorder or
 restart that chain merely because its marker has not appeared yet.
+
+## CODEX suspended-burn guard repair and viewer non-EE route (2026-12-22 ~14:17 UTC)
+
+The suspended-burn Windows run **51074462894** failed at compile time only on the two structure-size
+guards. Layout inspection predicts the new vectors cross 8-byte alignment boundaries: `GameState`
+grows by 40 bytes to 1896, and `TurnSolver::Plan` by 32 bytes to 824. The new fields were already
+folded into the relevant dominance/cache/dedup keys. Pushed guard correction **a0b11b84b** on `wip/duel-suspend-burn`;
+Windows run **51079074572** is active. The local one-slot syntax check PID 1614457 is still queued.
+Require a green build, focused/full units, and traced Midrange Burn duels before accepting this axis.
+
+Pushed **8a69df80b** on `wip/duel-viewer-five`: an opt-in `DUEL_NON_EE_E2E=1` route check walks a
+Merfolk-vs-Midrange-Burn game through `/api/step`, saves a format-2 duel reference into a scratch
+repository, checks live-versus-replay opponent half-turns and provenance, verifies the backup push,
+and refuses an overwrite. The no-binary route check passes. The real run is queued under the
+one-slot lane as `build/scratch/duel/viewer-five/e2e.sh` (PID 1641042), using the integrated binary
+`int/bin/mtg.int`; inspect `e2e.DONE` and output before treating it as validated. Windows run
+**51079726772** is pending. The viewer worktree's sparse checkout was expanded to `decks` and
+`src/cards/data` for this check; no tracked deck or card data changed.
