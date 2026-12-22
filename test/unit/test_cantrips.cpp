@@ -1975,7 +1975,7 @@ TEST_CASE("Cantrips scry experiment: whole-look quotas net primary and condition
     auto missing = CBOnline(); missing.battlefield.pop_back(); // two mana, deployed payoff
     const std::vector<Card> duplicates{CC("Island",101),CC("Island",102),CC("Ponder",103)};
     const auto menu = TopDispositionCandidates(missing,duplicates,LookKind::Scry,-1);
-    CHECK(menu.size() == 1 || bypass); REQUIRE(!menu.empty());
+    CHECK((menu.size() == 1 || bypass)); REQUIRE(!menu.empty());
     CHECK(menu.front().top_order == std::vector<int>{0,2});
     CBHand(missing,{"Island"}); // fixed hand now supplies the third mana
     const auto supplied = TopDispositionCandidates(missing,duplicates,LookKind::Scry,-1);
@@ -1996,7 +1996,7 @@ TEST_CASE("Cantrips scry experiment: owned Opt and Preordain count the menu that
         CL(s.players[0].library,{CC("Island",601),CC("Ponder",602),CC("Opt",603),CC("Island",604)});
         CBStack(s,name);
         const auto options = CBResolutions(s);
-        REQUIRE(!options.empty()); CHECK(options.size() == 1 || bypass);
+        REQUIRE(!options.empty()); CHECK((options.size() == 1 || bypass));
         AIEngine ai; GameEngine game(ai);
         REQUIRE(ApplyUpkeepResponseStep(s,game,options.front(),true,
             UpkeepResponseScript::Control::PaymentOwned) != UpkeepResponseResult::Invalid);
