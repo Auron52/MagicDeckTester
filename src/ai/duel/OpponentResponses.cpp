@@ -93,16 +93,20 @@ bool PutUnsupported(const CardDefinition& d)
         || p.enter_as_copy_of_creature || p.enter_as_copy_of_entrant;
 }
 
-// Only these printed shapes currently have a faithful two-state Image put. The current card database has two
-// nonlegendary exceptions with enter triggers in these templates; their effects need a separate option axis or
-// active-state resolution. All other copy faces remain explicitly unoffered rather than entering with a missing effect.
+// These printed shapes have a faithful two-state Image put. The two template exceptions need a separate option axis
+// or active-state resolution; the named five-deck faces below have no opposing enter effect, and Silvergill's own
+// draw runs in the owner state. All other copy faces remain explicitly unoffered pending their enter-effect audit.
 bool VialImageFaceSupported(const CardDefinition& d)
 {
     // PutResolve projects additions and stat changes, but not the old object's removal when a copy of our own
     // legendary source wins a legend-rule choice. Keep that separate until the removal is represented too.
     if (d.card.HasSupertype(Supertype::Legendary)) { return false; }
     if (d.card.m_name == "Corsair Captain" || d.card.m_name == "Undercellar Myconid") { return false; }
-    return d.tmpl == CardTemplate::LordEffect || d.tmpl == CardTemplate::ManaDork;
+    if (d.tmpl == CardTemplate::LordEffect || d.tmpl == CardTemplate::ManaDork) { return true; }
+    const std::string& n = d.card.m_name.str();
+    return n == "Cosi's Trickster" || n == "Kumena's Speaker" || n == "Silvergill Adept"
+        || n == "Tide Shaper" || n == "Curator of Mysteries" || n == "Street Wraith"
+        || n == "Grim Lavamancer" || n == "Monastery Swiftspear";
 }
 
 // Does this creature pump another creature of ours (a lord)? Then a put after blockers can change the combat.
