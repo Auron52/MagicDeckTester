@@ -866,3 +866,23 @@ Cron b2f6c654 (2-hourly :17, session-only) active. Session close: check_referenc
   docs/design/duel-open-questions-2026-12-22.md (Q2-Q12 + section E "divergence-point evaluation" proposal; default: build
   DPE next; Q8 proposed closed since Burn is out; S2 Apex fight default = implement as completeness). Cast-order fresh agent
   (after vt.DONE, waiter bs0ft391i): flip EE draft default ON, then MTG_NCK_VALUE_TIE work. Then the USER asked to compact.
+
+### Checkpoint #12 update (2026-12-22 04:50 UTC, 2-hourly check)
+
+* USER rulings today (verbatim in `duel-open-questions-2026-12-22.md` "Answered"): DPE go; Q2 replaced by colour NEED vs
+  life DANGER (+ addenda: castability first, plan 1-3 future shocks, Triomes/tapped shocks when the mana is unused, no
+  lethal exception); Q3 score by win %, two-pronged (depth + prunes primary, leaf fallback); prunes may remove lines if
+  data shows safe + USER agrees, non-clairvoyant losses root-caused, confirm on separate seeds, the bug may be the other
+  side (CLAUDE.md); Q4 E1 ON with Wave-value + Opalescence-first amendments; Q5 MER4 ON + colour-disruption land-hate,
+  NEED visible to the opponent. Open: Q6-Q12.
+* Big box: ab3 334/400 (18/18 busy), then WP-L -> int smoke -> census -> WP-A A/B -> Terastodon -> horizon re-run census
+  (`build/scratch/duel/horizon/`, waits on int/census/batch.DONE).
+* Lane (2 jobs at a time, builds ~70 min at -j2): Terastodon r6 build, int build attempt 3 running; queued: burn chain6,
+  wpa check2, castorder q1, midburn syntax->chain1, dpe build0, life-danger build1, an unowned `build.sh` (PID 1397734,
+  parent = container init), threat build, horizon chain.
+* Handed off (fresh agent owed when its waiter fires): int (`logs/duel/small-set/int-handoff.md` on wip/duel-int;
+  waiter on int/ALL.DONE|build.FAIL), DPE (`logs/duel/dpe/dpe-handoff.md`; waiter on lane PID 1391861; continuation arm
+  = the shipped default, i.e. draft order once it lands), Midrange Burn (`.claude/worktrees/duel-midburn/logs/duel/
+  midburn/midburn-handoff.md`; waiter on midburn/chain1/DONE|gate1 FAIL), horizon (`wip/duel-horizon` ab6682fad,
+  `logs/duel/horizon/horizon-handoff.md`; waiter on horizon/cost.DONE|CHAIN.STOPPED; CI 50973055121 watched).
+* Live agents: cast-order #5 (~224K), life-danger (wip/duel-lifedanger, NEED API 290a15f20), threat (wip/duel-threat).
