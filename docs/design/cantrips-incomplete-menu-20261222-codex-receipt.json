@@ -69,5 +69,12 @@
   },
   "references": "Root authorized reuse of root223-tree normal0 scan at2026-12-22 13:39:45UTC; receipt build/scratch/cantrips-viewer-miss-triage/reference-safety-receipt.json. No reference modifications/events in this bounded task. Root owns fresh global scanner at overall session closure.",
   "not_run": "No full unit target/regression tier/PGO/viewer server; this fix changes only fixture setup, not runtime play.",
-  "ci": "Root owns new CI watcher after private push; send exact pushed head/run before child closes."
+  "ci": {
+    "run_id": 51083033934,
+    "head": "423f6ef60670ed8742233ddfd07d3ccd1650f0d9",
+    "status_at_handoff": "pending",
+    "url": "https://github.com/Auron52/MagicDeckTester/actions/runs/51083033934",
+    "owner": "/root, notified before bounded child closure; no child waiter relied on"
+  },
+  "pushed_test_head": "423f6ef60670ed8742233ddfd07d3ccd1650f0d9"
 }
