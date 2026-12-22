@@ -187,6 +187,12 @@ until the USER answers; nothing waits on these. Data sources are named per item.
   delays a 4-5 mana enchantment by a turn. Owed: the opponent side prices this (its plan search sees the counter when
   it taps out into a public Hexcatcher; WP-A's `MTG_DUEL_HEX_TAX_ORDER` orders those plans last and its A/B is
   queued), and the Merfolk side values holding a Merfolk to sacrifice so the threat stays live.
+  Second follow-up, USER 2026-12-22, verbatim: *"Not to mention the Flash on Hexcatcher means we can drop it in
+  response later and actually throw away a low quality merfolk for a key card on the other end."* -> owed window: in
+  response to the opponent's key noncreature spell, flash Hexcatcher in (it resolves first), then sacrifice a Merfolk
+  to counter the spell unless they pay {1} -- best when they tapped out for it. Which Merfolk to sacrifice is searched
+  (the provider may order the lowest-value one first: e.g. a summoning-sick Silvergill Adept or Kumena's Speaker over
+  a lord), and "do not counter" stays an option.
 * **Removal timing, general principle (every deck's removal and bounce, both sides).** USER 2026-12-22, verbatim:
   *"Essentially the best timing for a removal spell is as late as possible, but before the target does something
   negative to us (or positive for the opponent) or becomes untargetable. So that could be damaging us, it could be
