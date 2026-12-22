@@ -2016,3 +2016,8 @@ it. A focused unit uses a 7-power baked projection and checks the Image's
 printed power is 2. Pushed **5b02a1861**; `git diff --check` passed. Its
 exact-head Windows run **51150871710** is pending and supersedes the earlier
 pending run. No Image-active branch has passed a build or unit gate yet.
+An exact-head local Release build, focused `Duel Q9*` tests and then full
+units are queued through the small-job lane in
+`build/scratch/duel/vial/image_active/gate.sh` (driver PID **1785682**;
+`build.DONE` and `tests.DONE` markers). The script checks the branch SHA
+before build and tests. Other two-slot builds currently occupy the lane.
