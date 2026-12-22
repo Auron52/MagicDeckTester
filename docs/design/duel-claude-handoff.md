@@ -1143,3 +1143,11 @@ prior runs. **Seven** pairings were unplayed before the pending census, includin
 in `docs/design/duel-small-set-cross-audit.md` now covers all seven. Read both seat orders in the census; prior
 EE runs had EE on side A. Its Rift Bolt note also points to the existing `BoundaryFan` upkeep-crossing machinery
 as the route for a searched suspend-cast target; the current face-first choice is a known gap, not a validated line.
+
+The isolated `wip/duel-midburn-codex` branch now has pushed e5bad7f4f, a focused unit check for off-turn Price of
+Progress: the response exists at end step, damages both projected players by their own nonbasic lands, pays from the
+responder's hand, and is not offered when the active side controls no nonbasic. This test is UNBUILT while the lane is
+occupied. The original branch's off-turn Price of Progress and Lavamancer-after-threatening-cast code was already
+implemented in e7d64209d; the audit's older OPEN wording for Price is stale. After original `midburn/chain1/DONE`,
+pick Codex-only commits `da0d50c28^..e5bad7f4f` onto the rebased original branch, skip an empty source-colour
+cherry-pick if needed, then build and run focused/full units and the duel smoke.
