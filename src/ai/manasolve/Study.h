@@ -20,7 +20,9 @@ void ObserveBreakpoint(const GameState& state, bool pre_combat, int site, int se
 void ObserveOptions(const postapply::PayRec& first_payment, int site, int seen_before,
                     int distinct_results, int replayed, int native_match, int orchard_lag_match,
                     bool unmodeled, const char* source,
-                    const char* job, int game_index);
+                    const char* job, int game_index, std::uint64_t phase_id, int breakpoint,
+                    int frontier_max, int frontier_offered, bool frontier_overflow,
+                    bool native_option_found);
 // A0 control: one exact recorded bill, without future-flexibility pricing.
 // The independent engine replay checks any model certificate on a copy.
 std::optional<manaoracle::PayOption> ObserveA0Bill(const postapply::PayRec& payment,

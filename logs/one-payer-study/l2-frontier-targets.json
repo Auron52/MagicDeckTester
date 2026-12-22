@@ -1,0 +1,40 @@
+{
+  "jobs": [
+    {
+      "name": "niv_frontier_gi32",
+      "deck": "decks/NivMizzetCombo/NivMizzetCombo.cod",
+      "profile": "decks/NivMizzetCombo/NivMizzetCombo.profile.json",
+      "games": 1,
+      "seed": 1569033,
+      "game_index": 32,
+      "budget_ms": 20
+    },
+    {
+      "name": "hinata_frontier_gi5",
+      "deck": "decks/Hinata/Hinata.cod",
+      "profile": "decks/Hinata/Hinata.profile.json",
+      "games": 1,
+      "seed": 1569006,
+      "game_index": 5,
+      "budget_ms": 30
+    },
+    {
+      "name": "hinata_frontier_gi17",
+      "deck": "decks/Hinata/Hinata.cod",
+      "profile": "decks/Hinata/Hinata.profile.json",
+      "games": 1,
+      "seed": 1569018,
+      "game_index": 17,
+      "budget_ms": 30
+    },
+    {
+      "name": "hinata_frontier_gi6",
+      "deck": "decks/Hinata/Hinata.cod",
+      "profile": "decks/Hinata/Hinata.profile.json",
+      "games": 1,
+      "seed": 1569007,
+      "game_index": 6,
+      "budget_ms": 30
+    }
+  ]
+}

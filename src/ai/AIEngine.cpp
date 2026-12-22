@@ -5584,7 +5584,7 @@ try
             std::vector<PayerStudyFirstBill> payer_study_first_bills;
             struct PayerStudyAlternative
             {
-                const char* arm;
+                std::string arm;
                 std::size_t payment, breakpoint;
                 int site, seen;
                 manaoracle::PayOption option;
@@ -5641,6 +5641,11 @@ try
                                       fd_plan_committed, nullptr, next_committed_actions());
             if (payer_study_real)
             {
+                // DEFAULT 2: retain the historical one-alternative oracle probe. A larger
+                // study-only limit exposes more independently replayed payment leftovers.
+                static const int frontier_max = std::clamp(
+                    EnvInt("MTG_MANA_L2_STUDY_FRONTIER_MAX", 2), 2, 16);
+                const bool frontier_mode = frontier_max > 2;
                 for (const PayerStudyFirstBill& event : payer_study_first_bills)
                 {
                     oneapply::CopyApplyIsolation event_isolated;
@@ -5671,6 +5676,8 @@ try
                     int orchard_lag_match = 0;
                     bool native_option_found = false;
                     std::optional<manaoracle::PayOption> other_option;
+                    std::vector<manaoracle::PayOption> frontier_options;
+                    bool frontier_overflow = false;
                     int tapped_orchards = 0;
                     for (const Permanent& before : r.pre.battlefield)
                     {
@@ -5687,8 +5694,15 @@ try
                         const auto options = manaoracle::MinimalPayments(
                             r.pre, r.cost, r.for_creature, &unmodeled, r.creature_ability,
                             false, r.has_spell ? &r.spell : nullptr, r.has_src ? &r.src : nullptr,
-                            r.sac_victim, 2, 0, true);
+                            r.sac_victim, frontier_mode ? static_cast<std::size_t>(frontier_max + 1) : 2,
+                            0, true);
                         distinct = static_cast<int>(options.size());
+                        frontier_overflow = frontier_mode && distinct > frontier_max;
+                        auto offer_frontier = [&](const manaoracle::PayOption& option)
+                        {
+                            if (frontier_mode && frontier_options.size() < static_cast<std::size_t>(frontier_max))
+                            { frontier_options.push_back(option); }
+                        };
                         for (const manaoracle::PayOption& option : options)
                         {
                             GameState candidate = r.pre;
@@ -5698,7 +5712,7 @@ try
                             if (boardid::BoardsEqual(candidate, r.post))
                             { ++native_match; native_option_found = true; continue; }
                             if (tapped_orchards == 0)
-                            { if (!other_option) { other_option = option; } continue; }
+                            { if (!other_option) { other_option = option; } offer_frontier(option); continue; }
                             // PayRec::post is copied before the outer payer's
                             // OrchardPaymentTriggerScope destructor. A manual
                             // oracle tap can create its Spirit immediately.
@@ -5714,14 +5728,31 @@ try
                                 { orchard_lag_match = n; native_option_found = true;
                                   matches_this_option = true; break; }
                             }
-                            if (!matches_this_option && !other_option) { other_option = option; }
+                            if (!matches_this_option)
+                            {
+                                if (!other_option) { other_option = option; }
+                                offer_frontier(option);
+                            }
                         }
                     }
                     catch (...) { unmodeled.push_back("oracle threw"); }
                     manasolve::study::ObserveOptions(r, event.site, event.seen, distinct,
                         replayed, native_match, orchard_lag_match, !unmodeled.empty(),
-                        src, escstats::t_job, escstats::t_gi);
-                    if (!payer_study_oracle_selected && unmodeled.empty() && distinct == 2
+                        src, escstats::t_job, escstats::t_gi,
+                        payer_study_phase_id, static_cast<int>(event.breakpoint),
+                        frontier_max, static_cast<int>(frontier_options.size()),
+                        frontier_overflow, native_option_found);
+                    if (frontier_mode && event.breakpoint == 0)
+                    {
+                        for (std::size_t i = 0; i < frontier_options.size(); ++i)
+                        {
+                            payer_study_alternatives.push_back(PayerStudyAlternative{
+                                "ORACLE_" + std::to_string(i), event.payment, event.breakpoint,
+                                event.site, event.seen, std::move(frontier_options[i])});
+                        }
+                    }
+                    else if (!frontier_mode && !payer_study_oracle_selected
+                        && unmodeled.empty() && distinct == 2
                         && native_option_found && other_option)
                     {
                         payer_study_alternatives.push_back(PayerStudyAlternative{
@@ -5996,7 +6027,7 @@ try
                                                     alt_bps[0].board, alt_bps[0].pre);
                                             }
                                             manasolve::study::ObserveScenarioPair(*payer_study_entry, phase_id,
-                                                library[at].m_name.str().c_str(), alt.arm,
+                                                library[at].m_name.str().c_str(), alt.arm.c_str(),
                                                 alt_ok, served, payment_equal, origin_visible, target, same_draw,
                                                 strict, same_board, score, alt_score,
                                                 escstats::t_job, escstats::t_gi);
@@ -6090,7 +6121,7 @@ try
                                         && a.has_src == b.has_src && (!a.has_src || a.src == b.src);
                                 }
                             }
-                            manasolve::study::ObserveAlternative(*payer_study_entry, alt.arm, alt.site, alt.seen,
+                            manasolve::study::ObserveAlternative(*payer_study_entry, alt.arm.c_str(), alt.site, alt.seen,
                                 static_cast<int>(rel_pay), alt_ok, served, pre_equal, target,
                                 same_draw, same_board, end_same, native_win, alt_win,
                                 native_tail, alt_tail, tail_same, alt_us,
@@ -6114,7 +6145,7 @@ try
                                         alternative_bp.board, alternative_bp.pre);
                                 }
                                 manasolve::study::ObserveContinuationPair(*payer_study_entry,
-                                    alt.arm, alt.site, alt.seen, native_score, alternative_score,
+                                    alt.arm.c_str(), alt.site, alt.seen, native_score, alternative_score,
                                     escstats::t_job, escstats::t_gi);
                             }
                         }

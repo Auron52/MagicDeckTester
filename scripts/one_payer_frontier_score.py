@@ -1,0 +1,94 @@
+#!/usr/bin/env python3
+"""Summarize complete-draw, copied-payment payer-study receipts by phase.
+
+Only engine-scored, strict scenario pairs count. A zero with a capped plan
+enumeration remains unknown; a positive lethal count is conclusive at any cap.
+"""
+
+import argparse
+from collections import defaultdict
+from pathlib import Path
+
+
+def fields(line):
+    return dict(token.split("=", 1) for token in line.split()[1:] if "=" in token)
+
+
+def verdict(lethal, checked, enumerated, error, thrown):
+    if int(error) or int(thrown):
+        return None
+    if int(lethal):
+        return True
+    if int(checked) < int(enumerated):
+        return None
+    return False
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("receipts", type=Path, nargs="+")
+    args = parser.parse_args()
+    cards = defaultdict(dict)
+    frontier = {}
+    for path in args.receipts:
+        for line in path.read_text().splitlines():
+            if line.startswith("[l2-frontier]"):
+                d = fields(line)
+                if d["bp"] == "0":
+                    frontier[d["job"], d["gi"], d["phase"]] = d
+            elif line.startswith("[l2-scenario-continuation]"):
+                d = fields(line)
+                key = d["job"], d["gi"], d["phase"]
+                cards[key][d["selected"]] = {
+                    "weight": int(d["count"]) / int(d["library"]),
+                    "N": verdict(d["lethal"], d["checked"], d["enumerated"],
+                                 d["error"], d["thrown"]),
+                }
+            elif line.startswith("[l2-scenario-pair]"):
+                d = fields(line)
+                if d["strict"] != "1":
+                    continue
+                key = d["job"], d["gi"], d["phase"]
+                # Scenario-continuation rows precede their paired rows.
+                if d["selected"] not in cards[key]:
+                    raise ValueError(f"missing native scenario before pair: {line}")
+                cards[key][d["selected"]][d["arm"]] = verdict(
+                    d["alt_lethal"], d["alt_checked"], d["alt_enumerated"],
+                    d["alt_error"], d["alt_thrown"])
+
+    print("job\tgi\tphase\tcards\tweight\tfrontier_returned\tfrontier_offered\tfrontier_overflow"
+          "\tarm\tknown_weight\twin_weight\tunknown_weight\tbest_predraw_complete"
+          "\tbest_after_draw_known\tbest_after_draw_unknown")
+    for key in sorted(frontier):
+        scenarios = cards.get(key, {})
+        if not scenarios:
+            continue
+        total = sum(s["weight"] for s in scenarios.values())
+        if abs(total - 1) > 1e-7:
+            raise ValueError(f"incomplete card-name distribution for {key}: {total}")
+        arms = sorted({arm for s in scenarios.values() for arm in s if arm != "weight"})
+        scores = {}
+        for arm in arms:
+            known = sum(s["weight"] for s in scenarios.values() if s.get(arm) is not None)
+            win = sum(s["weight"] for s in scenarios.values() if s.get(arm) is True)
+            scores[arm] = known, win
+        complete = [win for known, win in scores.values() if abs(known - 1) < 1e-7]
+        predraw = max(complete) if complete else None
+        draw_known = sum(s["weight"] for s in scenarios.values()
+                         if any(value is True for arm, value in s.items() if arm != "weight"))
+        draw_unknown = sum(s["weight"] for s in scenarios.values()
+                           if not any(value is True for arm, value in s.items() if arm != "weight")
+                           and any(value is None for arm in arms for value in [s.get(arm)]))
+        f = frontier[key]
+        for arm in arms:
+            known, win = scores[arm]
+            print("\t".join([
+                *key, str(len(scenarios)), f"{total:.9f}", f["returned"], f["offered"],
+                f["overflow"], arm, f"{known:.9f}", f"{win:.9f}",
+                f"{1 - known:.9f}", "NA" if predraw is None else f"{predraw:.9f}",
+                f"{draw_known:.9f}", f"{draw_unknown:.9f}",
+            ]))
+
+
+if __name__ == "__main__":
+    main()

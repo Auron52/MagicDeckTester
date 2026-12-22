@@ -170,7 +170,9 @@ void ObserveBreakpoint(const GameState& state, bool pre_combat, int site, int se
 void ObserveOptions(const postapply::PayRec& first_payment, int site, int seen_before,
                     int distinct_results, int replayed, int native_match, int orchard_lag_match,
                     bool unmodeled, const char* source,
-                    const char* job, int game_index)
+                    const char* job, int game_index, std::uint64_t phase_id, int breakpoint,
+                    int frontier_max, int frontier_offered, bool frontier_overflow,
+                    bool native_option_found)
 {
     const GameState& board = first_payment.pre;
     int open_lands = 0, open_creatures = 0;
@@ -192,6 +194,17 @@ void ObserveOptions(const postapply::PayRec& first_payment, int site, int seen_b
         bill.empty() ? "-" : bill.c_str(), distinct_results, replayed, native_match, orchard_lag_match,
         unmodeled ? 1 : 0,
         open_lands, open_creatures);
+    if (frontier_max > 2)
+    {
+        std::fprintf(Output(),
+            "[l2-frontier] job=%s gi=%d seed=%llu turn=%d phase=%llu bp=%d who=%s bill=%s max=%d returned=%d offered=%d overflow=%d native_found=%d unmodeled=%d\n",
+            job != nullptr ? job : "-", game_index,
+            static_cast<unsigned long long>(board.game_seed), board.turn_number,
+            static_cast<unsigned long long>(phase_id), breakpoint, who.c_str(),
+            bill.empty() ? "-" : bill.c_str(), frontier_max, distinct_results,
+            frontier_offered, frontier_overflow ? 1 : 0,
+            native_option_found ? 1 : 0, unmodeled ? 1 : 0);
+    }
     std::fflush(Output());
 }
 

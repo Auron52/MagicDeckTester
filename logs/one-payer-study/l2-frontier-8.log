@@ -1,0 +1,26 @@
+[heuristic-defaults] /workspaces/MagicDeckTester/.claude/worktrees/one-payer-study/src/ai/data/heuristic_defaults.env: MTG_STUFFY_ESCAPE_SCRY_LAST=1 MTG_CG_ORCHARD_HOLD_EVAL=1 MTG_HINATA_SOULFIRE_ORCHARD_PREP=1
+=== BATCH (streaming per-job results as each job finishes) ===
+[play] niv_frontier_gi32 depth=5 budget=20ms source=default(depth)+cli(budget) provider=NivMizzetCombo
+[play] hinata_frontier_gi5 depth=5 budget=30ms source=value_play(depth)+cli(budget) provider=Hinata
+[play] hinata_frontier_gi17 depth=5 budget=30ms source=value_play(depth)+cli(budget) provider=Hinata
+[play] hinata_frontier_gi6 depth=5 budget=30ms source=value_play(depth)+cli(budget) provider=Hinata
+[batch] workers=4 (hw_concurrency=32, affinity=32, requested=4)
+[batch] mem: total=48171MB budget=24085MB workers=32 -> tt_cap=2745173/table fsl_pool=6434MB fsl_cap=2000000 plan_cache=3200MB rss_cap=39.99G (MTG_MEM_BUDGET_MB / MTG_RSS_CAP_GB; each pool's own env var overrides)
+niv_frontier_gi32: played=1 avg=4.0000 digest=d03ebd8457f85d78 ms=264 units=5782 cpu=264
+hinata_frontier_gi17: played=1 avg=5.0000 digest=e9e4dfd2e91dfd8d ms=685 units=11657 cpu=684
+hinata_frontier_gi5: played=1 avg=5.0000 digest=cefd0ad77fa69e93 ms=1275 units=18371 cpu=1272
+[goldfish] SLOW-GAME 38249ms  job=hinata_frontier_gi6 gi=6 wt=6 units=86856  repro: --seed 1569007 --game-index 6 --games 1
+hinata_frontier_gi6: played=1 avg=6.0000 digest=bb6720714b1a5cbc ms=38249 units=86856 cpu=38179
+[batch] heartbeat: 0/4 workers busy (0%)  rss=0.1G fsl=0M/0M(of 6434M) plan=0M/2257M(of 3200M)  -> logs/batch/heartbeat.txt
+=== BATCH done (4 jobs, 4 games) ===
+[inwin-cache] win_hits=0 nowin_hits=19 win_stores=2 nowin_stores=69 widened=0 full_refusals=0
+[game-line-cache] win_hits=10 nowin_hits=64 stores=78 full_refusals=0 leafless_reads=2
+[id-hint-game] lookups=22 cur_hits=22 prev_hits=0
+[rollout-game-cache] lookups=512 hits=191 win_hits=35 stores=669 full_refusals=0
+[enum-memo] hits=190 misses=3819 clears=0
+[solve-memo] hits=8850 misses=21421 clears=0
+[m2-search-memo] hits=1294 misses=5480 clears=0
+[leaf-eval] published=548 ties=216 flips=68 life-equal-ties=82
+[pb-lazy-cands] lazy_lists=1577 clones_not_materialised=782736 materialised_on_demand=52 | verify lists=0 entries=0 MISMATCH=0
+[pb-lazy-cands] bp-cache lazy_lists=911 entries_not_materialised=776365 m2-memo lazy_lists=0 | bp verify lists=0 entries=0 MISMATCH=0
+[pb-lazy-cands] tutor fans at source=101486 clones_not_materialised=104920 materialised_mid_axes=52
