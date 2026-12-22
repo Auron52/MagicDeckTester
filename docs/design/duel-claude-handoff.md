@@ -1111,3 +1111,7 @@ Dry `git merge-tree --write-tree` against `wip/duel-int-flips` exposes the concr
   fields and census in `OpponentProfile.h` / `DuelProviders.cpp`. In `BatchRunner.cpp`, add Terastodon's
   `dc.b.flags = ds.b_flags` beside the flips branch's side-B setup. These are merge previews only; the original
   worktrees remain fixed to their queued validation binaries.
+
+The cast-order q1 build failed at its first compile error (`EeNeedsEvening` needed the new `src_colors` argument to
+`DestroyUpToArtEnchTargetLegal`). Its workstream fixed this in b8a171c1f and relaunched the lane wrapper as PID
+1555377; the old outputs are `q1/*.fail1`. Resume from the new `q1/units.DONE` marker, not PID 1386662.
