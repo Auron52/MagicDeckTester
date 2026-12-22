@@ -1,6 +1,6 @@
 # No-trade handoff and Cantrips continuation
 
-Updated 2026-12-22 04:44 UTC. Active owner: Codex `/root`.
+Updated 2026-12-22 04:58 UTC. Active owner: Codex `/root`.
 Objective: pull; complete `notrade-bound-handoff-20261222-claude.md`; then
 analyze Cantrips through full convergence. The original no-trade measurement is complete; repair assessment and Cantrips
 implementation remain active. Continue the work, not just a summary.
@@ -9,7 +9,7 @@ Concrete root goal: `01a29b50-a2ee-7de3-a124-459cf5650049` (ACTIVE).
 ## Ownership and continuity
 
 - Root owns primary no-trade validation, these task docs, and later Cantrips stages.
-- Root ownership/progress checked at04:41UTC. Verified recurring25-minute UTC
+- Root ownership/progress checked at04:58UTC. Verified recurring25-minute UTC
   status timer exec507, next05:05:52UTC; separate two-hour UTC timer exec508,
   next05:20UTC. Replaced timers449/450, terminating timer cells only. New timers
   use JS Date.now/setTimeout without external clock-tool dependencies; UTC
@@ -96,13 +96,15 @@ session87221, verified completion waiter518 (completion saved in functions store
 key guard_final_pgo_completion). Command from PRIMARY, two compile jobs for RAM
 safety; training32workers,48games per named eligible deck:
 `ulimit -s 65536; flock build/heavy.lock env MTG_RSS_CAP_GB=17 MTG_BUILD_JOBS=2 PGO_COMPILE_JOBS=2 PGO_THREADS=32 ./build.sh pgo decks/Hinata 'decks/Jumbo Cactuar' 'decks/Selesnya Lifegain' 'decks/Eldrazi Displacer Flicker' 'decks/Accomplished Alchemist' decks/Elves 'decks/Wellwisher Elves' 'decks/Green Stompy' > OUT2/final-pgo-build.log 2>&1`.
-PID file OUT2/final-pgo-build.pid. Keep PRIMARY source and runtime pins frozen
+PID file OUT2/final-pgo-build.pid. Training COMPLETE8jobs/384games at04:56UTC;
+profile-use stage3 compiling at04:58. Keep PRIMARY source and runtime pins frozen
 through final report. Named training avoids repeating unrelated Coinflip's
 hour-long instrumented tail. Same binary controls ON/OFF; compare ratios within
 frozen runs, never absolute times across compiler profiles. Record TRAINED_ON,
 training manifest/hash with final receipt. Root507/508+backup13 active.
 OUT2 manifest/inputs regenerated for source9d600, independent shift200000;
-prepare session17731, verify completion before staging. No Cantrips integration
+prepare session17731 DONErc0,672jobs/12,032games; manifestSHA256
+4a0762057809c56c600fc6608f6423122983c093726a4e02b0423d502d46781d. No Cantrips integration
 until source/build/census/A-B/report finish. Staged measurement672jobs/12,032games.
 
 NEW executed residual failure: zero-net converter Astrolabe stays tapped ON
@@ -111,7 +113,7 @@ spent. OFF/ON/DIAG proof PASS 1 case / 58 assertions, DIAG eligible=2/found=1.
 Stronger fixture includes Wild Growth on Forest #1: one green surplus remains,
 meeting PayRefineAfter's automatic two-taps-plus-surplus trigger. Logs
 OUT2/zero-net-surplus-test.log; preserved OUT2/mtg-regression-test.zero-net-surplus. New proof is
-root-owned test/unit/test_mana_oracle.cpp. Protected PGO is in training at 03:57.
+root-owned test/unit/test_mana_oracle.cpp. Historical intermediate PGO was training at03:57; it is now complete/preserved.
 
 Positivity repair is IMPLEMENTED AND TESTED in isolated private commit
 `eabb428d45286a911d3085fee950f8be73efe36b`, source tree`9d600040cc823f16cd0f322371720ac708cbf470`.
@@ -151,26 +153,31 @@ waiter, and carry it through strict report/balanced timing. Do not stop at launc
 Stage with vol_stage.VOLUME=PRIMARY/build/runs,
 --name notrade-resource-guard-20261222-codex, --bin build/PGO/mtg,
 envRSS17/DUMP_WINS1/ESC_SKIP_LOG1/PAY_REFINE_STATS1, --extra '--threads 32'.
-Foreground heavy.lock + captured PID/session/waiter. Link OUT2/batch.stdout and
+Do not use automatic --publish: its child process loses the VOLUME override.
+Publish via imported vol_stage.publish with explicit stage/root paths after the
+strict report. Foreground heavy.lock + captured PID/session/waiter. Link OUT2/batch.stdout and
 batch.stderr to batch.out/batch.err and STAGED.json to receipt; strict report
 --outOUT2 and balanced ab_wall.py. Independent seeds96600001/96610001. Inspect
 all changed outcomes/lines and residual DIAG found calls. Original stage preserved.
 
-Cantrips integrator build9 linked successfully at04:43UTC, session87868;
-focused runtime/protocol tests now owed. Build7 new test
-TU syntax errors and build8 missing ManaPayment include corrected; core
-TurnSolver/DecisionProviders objects now built. Build6 focused25/26cases659/660assertions passed;
-remaining real Ring declaration-marking gate fixed for build7. RepeatedOpt
-native probe executes>=4 spells and wins currentturn; fresh resolution choices
-are inside the owned full script, not standalone entry receipts. Final live
-field/cost/coverage/static/viewer-JS audits pass; authoritative details in agent
-handoff. Confirmed M2 gates in FinishCombatMain2Head/admission/native replan tail now
-use HasOwnedStackRules. New whole-combat loot->Sleight->Bolt M2 proof awaits
-runtime. Manamorphose selected remaining-bill reservation is transported on
-StackEntry; actual announcement->neutral response->resolution proof also awaits
-runtime. RingL4 combat-loss/end-combat sacrifice remain directly delivered,
-not full cross-pool/interactive1v1 stack certification; disclose scope. No tested
-implementation commits ready to cherry-pick yet. Root read-only there.
+Cantrips implementation core commit2f644fe9f exists in private branch, NOT YET
+ready to cherry-pick. Build11 focused32/32cases1,124/1,124assertions PASS,
+including actual MM reservation, whole-combat Ring->freshM2, and repeated
+all5 cantrip fresh SpellResolve receipts. CLIprotocol9 all5groups PASS, final
+rerun pending. Parent review found broad ANY-instant non-owned admission would
+expose numerical Mana branches; that rejected broad draft remains separate.
+Integrator now gates new admission to owned-stack host, adds actual no-hook
+searched ownership tests and nondefault tagged stack key folds (preserve old
+keys when new fields unset), then exact-source rebuild/tests/commits.
+
+NEW parent concrete review at04:58UTC: GameEngine upkeep default_response still
+checks triad_rules_observable only, so new stack_rules-owned m_in_rollout with
+positive lookahead can permit provider default (!SearchesTurnsForCensus).
+Pending Portent draw loops also use that unconditional census guard. Integrator
+notified to audit/use HasOwnedStackRules+SearchDepthActive and prove no silent
+in-window fallback. Do not call final implementation validated before these
+exact-source tests. Source freeze/no primary runtime changes still apply through
+root no-trade strict report. Integrator own CURRENT handoff owns build IDs.
 
 Full proof, results and reproduction: `docs/design/notrade-bound-results-20261222-codex.md`.
 Bound is DISPROVEN at equality: Brushland + Wild Growth can save life, and Aether
@@ -199,9 +206,11 @@ Flags and DIAG instrumentation are pooled through appended heurarm slots.
 Focused OFF4 cases/137 assertions PASS; DIAG2 cases/21 assertions PASS.
 Full regression unit executable984 cases/3,404,753 assertions PASS.
 
-PGO binary build/PGO/mtg SHA256:
+ORIGINAL frozen PGO binary stage/bin/mtg SHA256:
 `06ddfb31efe0fd5b467037e7288256c3d4eb58c17593cfae8d417e894aeaa428`.
-PGO build completed; jemalloc verified. Release binaries are also current.
+Original PGO build completed; jemalloc verified. This describes the ORIGINAL
+run, not the current PRIMARY binaries; use its frozen stage/bin/mtg. Current
+PRIMARY PGO is rebuilding the combined guard as recorded above.
 Scratch: `build/scratch/notrade-cantrips-20261222` (OUT below).
 Frozen stage: `build/runs/notrade-bound-20261222-codex`.
 Published evidence: `logs/notrade-bound-20261222-codex` (ignored but persistent).
@@ -244,7 +253,8 @@ Filtered promotion COMPLETErc0, no rerun/hand edits:
 It promotes4 available Modern Auras logs (only2 actually differ), records job
 costs and baseline snapshot. Full `check_gt_logs.py`:1,831 consistent,0 stale,
 0 missing. Do not attribute these preexisting changes to no-trade instrumentation.
-No engine/build/replay process remains under root's heavy lock.
+At that historical completion no engine/build/replay remained; the CURRENT
+final guarded PGO owns the heavy lock as recorded above.
 
 WindowsCI50946796382 SUCCESS, including full Release build, unit suite, viewer
 line-build and reference safety (1h44m58s; sourcec07db5d1a, original frozenengine).
@@ -261,7 +271,7 @@ Fiery Inscription, Ring mechanics, dedicated neutral Cantrips provider and the
 general owned-stack native host needed for their legal interactions. Build7 and
 remaining M2/Manamorphose transport proofs described above; private handoff owns
 exact process IDs/results. Root reviews only; await tested coherent commits,
-then integrate serially after protected primary PGO. No expensive mulligan or
+then integrate serially after the final guarded strict census/A-B report. No expensive mulligan or
 value profile generation. No cost/win numbers claimed for Cantrips yet.
 
 Later-stage plan: `docs/design/cantrips-verification-plan-20261222-codex.md`.
