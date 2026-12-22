@@ -806,3 +806,45 @@ contexts. Need functionaltests andnormalofficialfreshbuild before any claim;
 sizeofGameState tripwire notyetmeasured, no size assertionchanged. No phasecode
 entered a runningtree. Baseline/candidate/largequality staging stillNOTRUNwaiting
 normalPGOqualification. Lastdocpush f23b6bf21 normal0.
+
+
+20:54 v3 official build normal0 (allfreshnormalruntimeobjects, focusedtest
+linked). v3verify endednormal1 in<1s: 3lethalcases/2PASS,242assert/1FAIL; stopped
+beforebroaderchecks. Receipt verification-lethal-response-v3.json and immutable
+mtg-cantrips-test.lethal-response-v3 preserved. Failure: ordinary nativeCantrips
+Bolt leaves tutor_target empty and stamps targets[0]=opponentPlayer; original
+positivefixture wronglyrequiredcanonicalpin. Exactsourceaudit AIEngine12320+
+12422 / EffectHandler1175+1199 confirms resolution decodespinfirst, otherwise
+consumes concrete targets vector, NOTplayer_target. Newbehaviorcommit inisolated
+clone supports only emptytag+exactonePlayer/opponent actualreceipt ORcanonical
+facepin. Functionaltests nowcoverbothactualpaidrepresentations, self/multitarget/
+permanent/malformedtagnegatives, andexecuteactualpinnedselfBolt damage17/opp3.
+New v4 stagedpins/source/test, wrapper219841/session69741, completion1451VERIFIED;
+separate2hPID220075/session59469/cell1452VERIFIEDdue22:54:08approx(seefiledue).
+CloneFROZENthroughv4build+qualification. After normal0 run
+verify-lethal-response-v4.py; after normalverification0 stageusing
+stage-lethal-response-dev-v4.py BEFOREtestmutation. Preserveallpriorfailures;
+no prototypePASS/adoptionclaimyet. v3completion1433/timer1434 settlednormally.
+No verifytimerlaunchedbecausev3verifyalreadyended<1s. Otherfreezes unchanged.
+Phase traitpatchbaseproviderhashnowold: latergitapply--check tocurrentruntime,
+rebasepinswithoutregeneratingoldcopiedproviderbody (woulddropnativeBoltfix).
+
+
+21:07 ROOT audit after25minfire20:59:13 and overall2h20:57 actualfire:
+all owners live, a162 fullunit205/426, bothPGO training progress, noTrade
+final3 stillCPUactive. Backup64 fired21:02 verifiedowner; replacement66 due
+21:27:43, usage201375 cumulative/no exactcontext trigger. Rootlease renewed
+21:04. Phase remains AUTHOREDONLY, no runtime changed.
+
+v4 build normal0; verifier first direct script invocation failed126 because
+box_lane.sh requires bash (operationalfailure preserved separately), corrected
+invocation ranactual3cases/2PASS,1917assert/1FAIL: self-targetBolt correctly
+returnsNeedChoice, test wronglyexpectedComplete before empty-stack pass.
+Allv4logs/immutablebinary preserved, notqualified. Test-onlyfix b5c87056d
+SOURCEunchangedc5a0a92e00a863909d57033fd1cadb9545b3fde1, TEST010c9c95d18439a640c2e626760e3657a20d011c.
+v5 officialincrementalbuild wrapper221868/session18021. Completion1478live
+(PIDwaitsession21056); separate2h1477/PID222063/session43150 VERIFIEDdue
+23:05:04.685097. Frozen throughv5qualification. Runverify-lethal-response-v5.py
+after normalbuild0, thenstage-lethal-response-dev-v5.py BEFOREtestmutation.
+No newlever/adoption/qualityclaim. Nextcorrectnative60Ringtestbody+includes
+preservingallnewlethaltests, freshofficialfocusedbuild andallgreenqualification.
