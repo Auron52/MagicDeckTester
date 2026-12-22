@@ -33801,10 +33801,6 @@ static thread_local int g_apply_caller_line = 0;
 // "the apply the candidate loop is about to make", i.e. depth g_apd_depth + 1, so a nested apply (a
 // breakpoint continuation's trial, a payability probe) can never answer for it. See BounceProbe.
 static thread_local int g_apd_depth = 0;
-// ONE-APPLIER STEP 2 (TurnSolver::ApplyReachesContinuation; deleted with MTG_ONE_APPLIER in step 4): the g_apd_depth
-// of the ONE apply that stops at its first continuation point (0 = none). Nested applies run normally.
-static thread_local int g_apply_stop_depth = 0;
-struct ApplyContinuationStop {};
 // ONE-APPLIER LOG (null in search): AIEngine::TakeTurn's Garth One-Eye activation line, after the conjured copy's cast.
 static inline void ApplyLogGarth(const Action& a)
 {
@@ -33814,13 +33810,11 @@ static inline void ApplyLogGarth(const Action& a)
                                + (a.chosen_x > 0 ? " (X=" + std::to_string(a.chosen_x) + ")" : "")
                                + (a.draw_target != 0 ? " targeting the opponent" : ""));
 }
-static inline void ApplyStopAtContinuation()
-{ if (g_apply_stop_depth != 0 && g_apd_depth == g_apply_stop_depth) { throw ApplyContinuationStop{}; } }
-// ONE-APPLIER STEP 3, item 3 (TurnSolver::LiveResolveScope; deleted with MTG_ONE_APPLIER in step 4): the executor's
+// ONE-APPLIER STEP 3, item 3 (TurnSolver::LiveResolveScope): the executor's
 // breakpoint re-solve for the live apply at g_apd_depth == g_live_resolve_depth (0 = none installed).
 static thread_local const TurnSolver::LiveResolveFn* g_live_resolve = nullptr;
 static thread_local int g_live_resolve_depth = 0;
-// ONE-APPLIER STEP 3, report 6 (TurnSolver::LiveD0InlineScope; deleted with MTG_ONE_APPLIER in step 4): the d0 runner's
+// ONE-APPLIER STEP 3, report 6 (TurnSolver::LiveD0InlineScope): the d0 runner's
 // breakpoint semantics for the live apply -- the d0 executor resolves a cast-armed occurrence right after the cast
 // (resolve_draw_breakpoint inline), with the plan's later casts still in hand, where this applier defers it until the
 // list's casts are done. Set: a cast-armed deferral in the live apply's own (top-level) ApplyPlanDirect truncates the
@@ -33834,7 +33828,7 @@ static thread_local bool g_live_d0_inline = false;
 // d0 gi 10 T2: Ponder found Mercadian Bazaar, never played). So the continuation is EMPTY and counted with the inline
 // occurrences, which ask for the same second pass.
 static thread_local bool g_live_d0_pass2_handoff = false;
-// ONE-APPLIER (report 7, TurnSolver::LiveD0DigScope; deleted with MTG_ONE_APPLIER in step 4): the d0 runner's DIG shape in the
+// ONE-APPLIER (report 7, TurnSolver::LiveD0DigScope): the d0 runner's DIG shape in the
 // live apply. The d0 executor's reactive dig (UseSurplusLandAbilities) digs WITHOUT re-solving between draws (only its
 // reanimation rebuy deploys, under DigResolveEvenOnLand) and leaves the drawn cards to the second pass, which it asks for.
 // Set: the playout dig loop of the live apply's own ApplyPlanDirect skips its per-draw re-solve except where
@@ -33842,7 +33836,7 @@ static thread_local bool g_live_d0_pass2_handoff = false;
 static thread_local bool g_live_d0_dig = false;
 static thread_local int  g_live_d0_dug = 0;
 static thread_local int  g_live_d0_inline_fired = 0;
-// ONE-APPLIER STEP 3, report 7 (TurnSolver::ApplyPlanLive's `playback`; deleted with MTG_ONE_APPLIER in step 4): the
+// ONE-APPLIER STEP 3, report 7 (TurnSolver::ApplyPlanLive's `playback`): the
 // committed line's RECORDED continuations, played back by main-level ordinal in the live apply. The executor replays
 // a committed plan's records verbatim (AIEngine replay_segment / its end-of-main catch-all); a live apply that does not
 // re-make them by itself (the lever's `rec-miss` verdict: hydras d3 gi 3, snow d5 gi 82, ...) takes each main-level
@@ -85141,7 +85135,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
     // nothing (a continuation keeps the outer plan's policy). Lockstep: AIEngine::TakeTurn.
     ScriptedLandfallTarget _slft(plan.landfall_target_choice, state.TurnSeq());
     // ...and the searched CAST-TRIGGER target policy (Plan::cast_trigger_target_choice; Ulamog), the same
-    // shape: -1 installs nothing. Lockstep: AIEngine::TakeTurn's cast_trigger_target_exec.
+    // shape: -1 installs nothing. Real play uses this same applier scope.
     ScriptedCastTriggerTarget _sctt(plan.cast_trigger_target_choice, state.TurnSeq(), state.cast_target_trigger_ordinal);
     ScriptedSweep _ssw(plan.sweep_choice);            // searched end-of-main-1 sweep; -1 = the rule
     struct LeFirePin { int saved; explicit LeFirePin(int k) : saved(g_le_fire_pin) { g_le_fire_pin = k; }
@@ -85185,7 +85179,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
     { state.scripted_early_ondemand_crack = true; }
     if (plan.tapmode_choice == 5 || WorldfireTripleSuspendBlueBankPlan(state, plan))
     { ApplyWorldfireBloomRedBank(state); }
-    // ONE-APPLIER STEP 3, item 3 (TurnSolver::LiveResolveScope; deleted with the lever in step 4): a LIVE breakpoint
+    // ONE-APPLIER STEP 3, item 3 (TurnSolver::LiveResolveScope): a LIVE breakpoint
     // re-solve's whole-apply values replace the plan's for the rest of this apply, the executor's rs_pay / rs_last: its
     // candidates were scored under their own payment pins, sweep, Land's Edge count and dig choice. Declared after the
     // plan's scopes, so they unwind first.
@@ -86330,7 +86324,6 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
     bool dbg_bp_eligible = false, dbg_bp_class_on = false;
     auto bp_searched_plan = [&](int site, TurnSolver::Plan& out) -> bool
     {
-        ApplyStopAtContinuation();   // one-applier step 2 probe (no-op unless armed for this apply)
         std::size_t passive_event_index = 0;
         // A breakpoint is a decision point on the hand AS IT STANDS, so the Niv loop's pending draw
         // triggers resolve first -- the continuation must be enumerated on the cards the pings drew,
@@ -91736,7 +91729,6 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
         std::vector<Card>::iterator it = find_copy();   // the payment may have moved the hand
         if (it == ap.hand.end()) { return; }
         const CycleSeedResolvedScope _cycle_resolved(*sd);   // lockstep with PerformDigFull
-        ApplyStopAtContinuation();   // one-applier step 2 probe (no-op unless armed for this apply)
         ++cycle_chain_depth;
         apd_dug = true;
         PayCyclingLife(state, me, *sd);
@@ -91791,11 +91783,11 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
             ResolvePendingMiracle(state, g_apply_logger);
         }
         if (DigCensusOn()) { g_dig_applied_seed.fetch_add(1, std::memory_order_relaxed); }
-        // ONE-APPLIER (report 8, the d0 runner's dig shape, LiveD0DigScope; deleted with MTG_ONE_APPLIER in step 4): the
+        // ONE-APPLIER (report 8, the d0 runner's dig shape, LiveD0DigScope): the
         // d0 executor cycles a plan's seed with PerformDigFull and does NOT re-solve after it (a CyclesAreSearched provider
         // returns right there, UseSurplusLandAbilities); the drawn card waits for the second pass it asks for. Without this
         // the live d0 apply's site-4 re-solve (the d0 runner's greedy Solve) chained cycle after cycle: cyclone d0 gi 21 T5
-        // under MTG_ONE_APPLIER_D0_ENTRY2 cycled Street Wraith and then Unpredictable Cyclone itself (T7 -> T9).
+        // on the applier's d0 second pass cycled Street Wraith and then Unpredictable Cyclone itself (T7 -> T9).
         if (g_live_d0_dig && g_live_resolve != nullptr && g_apd_depth == g_live_resolve_depth)
         {
             ++g_live_d0_dug;
@@ -95580,7 +95572,6 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
             if (!sd) { break; }
             // The dig fold's "this apply dug": set BEFORE any mutation, so a payment that fails after
             // tapping still reads as dug -- conservative (the twin is then applied, not declined).
-            ApplyStopAtContinuation();   // one-applier step 2 probe (no-op unless armed for this apply)
             apd_dug = true;
 
             if (is_sac)
@@ -166932,19 +166923,6 @@ void TurnSolver::ApplyPlanLive(GameState& state, const Plan& plan, bool is_pre_c
                      plan.breakpoint_actions.size(), scratch.size());
     }
     if (replayed != nullptr) { *replayed = std::move(scratch); }
-}
-
-bool TurnSolver::ApplyReachesContinuation(GameState& scratch, const Plan& plan, bool is_pre_combat)
-{
-    struct Arm
-    {
-        int saved;
-        Arm() : saved(g_apply_stop_depth) { g_apply_stop_depth = g_apd_depth + 1; }   // ApplyPlanDirectBody's depth
-        ~Arm() { g_apply_stop_depth = saved; }
-    } _arm;
-    try { ApplyPlanDirect(scratch, plan, is_pre_combat); }
-    catch (const ApplyContinuationStop&) { return true; }
-    return false;
 }
 
 TurnSolver::PassiveBreakpointRecords TurnSolver::ApplyPlanWithPassiveRecords(

@@ -3,8 +3,8 @@
 //
 // The mana oracle (MTG_MANA_ORACLE, ManaOracle.h) audits a real decision BEFORE anything moves, so it cannot see a
 // payment the applier makes differently from the executor. USER 2026-12-21: "the Oracle should remain separate so it
-// can hopefully catch any such issues." This check runs AFTER the real phase's apply, whichever applier made it (the
-// executor's inline twin, or TurnSolver::ApplyPlan under MTG_ONE_APPLIER), and audits every OUTERMOST payment made on
+// can hopefully catch any such issues." This check runs AFTER the real phase's apply, the one applier's
+// (TurnSolver::ApplyPlanLive, called by AIEngine::TakeTurn), and audits every OUTERMOST payment made on
 // the real board during that TakeTurn with the oracle's own payment tables -- never the payer:
 //
 //   UNPAYABLE    the oracle finds no payment of the bill on the board the payment found (manaoracle::MinimalPayments
