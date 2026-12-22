@@ -5744,8 +5744,15 @@ try
                         frontier_overflow, native_option_found);
                     if (frontier_mode && event.breakpoint == 0)
                     {
+                        static const bool frontier_trace = EnvOn("MTG_MANA_L2_STUDY_FRONTIER_TRACE");
                         for (std::size_t i = 0; i < frontier_options.size(); ++i)
                         {
+                            if (frontier_trace)
+                            {
+                                manasolve::study::ObserveFrontierOption(r, payer_study_phase_id,
+                                    static_cast<int>(event.breakpoint), static_cast<int>(i),
+                                    frontier_options[i], escstats::t_job, escstats::t_gi);
+                            }
                             payer_study_alternatives.push_back(PayerStudyAlternative{
                                 "ORACLE_" + std::to_string(i), event.payment, event.breakpoint,
                                 event.site, event.seen, std::move(frontier_options[i])});

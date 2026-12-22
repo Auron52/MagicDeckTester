@@ -23,6 +23,9 @@ void ObserveOptions(const postapply::PayRec& first_payment, int site, int seen_b
                     const char* job, int game_index, std::uint64_t phase_id, int breakpoint,
                     int frontier_max, int frontier_offered, bool frontier_overflow,
                     bool native_option_found);
+void ObserveFrontierOption(const postapply::PayRec& first_payment, std::uint64_t phase_id,
+                           int breakpoint, int option_index, const manaoracle::PayOption& option,
+                           const char* job, int game_index);
 // A0 control: one exact recorded bill, without future-flexibility pricing.
 // The independent engine replay checks any model certificate on a copy.
 std::optional<manaoracle::PayOption> ObserveA0Bill(const postapply::PayRec& payment,

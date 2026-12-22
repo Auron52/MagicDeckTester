@@ -1,0 +1,15 @@
+arm	known_weight	win_weight	taps	winning_card_names
+N	1.000000000	0.085106383	-	Magma_Opus,Soulfire_Eruption
+A0	1.000000000	0.085106383	Ornithopter_of_Paradise#38,Izzet_Boilerworks#24,Cascade_Bluffs#1	Magma_Opus,Soulfire_Eruption
+PRICED_BILL	1.000000000	0.000000000	Ornithopter_of_Paradise#38,Cascade_Bluffs#1	-
+ORACLE_0	1.000000000	0.170212766	Ornithopter_of_Paradise#38:R/-,Izzet_Boilerworks#24:U/-	Magma_Opus,Reality_Spasm,Soulfire_Eruption
+ORACLE_1	1.000000000	0.106382979	Ornithopter_of_Paradise#38:R/-,Izzet_Boilerworks#24:U/-,Cascade_Bluffs#1:-/-/UU	Gamble,Reality_Spasm
+ORACLE_2	1.000000000	0.000000000	Ornithopter_of_Paradise#38:R/-,Izzet_Boilerworks#24:U/-,Cascade_Bluffs#1:-/-/UR	-
+ORACLE_3	1.000000000	0.085106383	Ornithopter_of_Paradise#38:R/-,Izzet_Boilerworks#24:U/-,Cascade_Bluffs#1:-/-/RR	Magma_Opus,Soulfire_Eruption
+ORACLE_4	1.000000000	0.000000000	Ornithopter_of_Paradise#38:R/-,Izzet_Boilerworks#24:U/-,Cascade_Bluffs#1:C/-	-
+ORACLE_5	1.000000000	0.106382979	Izzet_Boilerworks#24:U/-,Cascade_Bluffs#1:-/-/UR	Gamble,Reality_Spasm
+ORACLE_6	1.000000000	0.000000000	Izzet_Boilerworks#24:U/-,Ornithopter_of_Paradise#38:W/-,Cascade_Bluffs#1:-/-/UR	-
+ORACLE_7	1.000000000	0.000000000	Izzet_Boilerworks#24:U/-,Ornithopter_of_Paradise#38:B/-,Cascade_Bluffs#1:-/-/UR	-
+ORACLE_8	1.000000000	0.000000000	Izzet_Boilerworks#24:U/-,Ornithopter_of_Paradise#38:W/-,Cascade_Bluffs#1:-/-/RR	-
+ORACLE_9	1.000000000	0.000000000	Izzet_Boilerworks#24:U/-,Ornithopter_of_Paradise#38:B/-,Cascade_Bluffs#1:-/-/RR	-
+ORACLE_10	1.000000000	0.000000000	Ornithopter_of_Paradise#38:U/-,Cascade_Bluffs#1:-/-/RR	-

@@ -1,0 +1,13 @@
+{
+  "jobs": [
+    {
+      "name": "hinata_frontier_gi5",
+      "deck": "decks/Hinata/Hinata.cod",
+      "profile": "decks/Hinata/Hinata.profile.json",
+      "games": 1,
+      "seed": 1569006,
+      "game_index": 5,
+      "budget_ms": 30
+    }
+  ]
+}

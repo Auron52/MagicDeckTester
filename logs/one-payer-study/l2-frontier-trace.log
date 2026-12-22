@@ -1,0 +1,19 @@
+[heuristic-defaults] /workspaces/MagicDeckTester/.claude/worktrees/one-payer-study/src/ai/data/heuristic_defaults.env: MTG_STUFFY_ESCAPE_SCRY_LAST=1 MTG_CG_ORCHARD_HOLD_EVAL=1 MTG_HINATA_SOULFIRE_ORCHARD_PREP=1
+=== BATCH (streaming per-job results as each job finishes) ===
+[play] hinata_frontier_gi5 depth=5 budget=30ms source=value_play(depth)+cli(budget) provider=Hinata
+[batch] workers=1 (hw_concurrency=32, affinity=32, requested=1)
+[batch] mem: total=48171MB budget=24085MB workers=32 -> tt_cap=2745173/table fsl_pool=6434MB fsl_cap=2000000 plan_cache=3200MB rss_cap=39.99G (MTG_MEM_BUDGET_MB / MTG_RSS_CAP_GB; each pool's own env var overrides)
+hinata_frontier_gi5: played=1 avg=5.0000 digest=cefd0ad77fa69e93 ms=1283 units=18371 cpu=1294
+[batch] heartbeat: 0/1 workers busy (0%)  rss=0.1G fsl=0M/0M(of 6434M) plan=0M/2M(of 3200M)  -> logs/batch/heartbeat.txt
+=== BATCH done (1 jobs, 1 games) ===
+[inwin-cache] win_hits=0 nowin_hits=0 win_stores=1 nowin_stores=14 widened=0 full_refusals=0
+[game-line-cache] win_hits=3 nowin_hits=4 stores=16 full_refusals=0 leafless_reads=0
+[id-hint-game] lookups=4 cur_hits=4 prev_hits=0
+[rollout-game-cache] lookups=129 hits=35 win_hits=11 stores=216 full_refusals=0
+[enum-memo] hits=12 misses=332 clears=0
+[solve-memo] hits=3433 misses=6704 clears=0
+[m2-search-memo] hits=466 misses=1761 clears=0
+[leaf-eval] published=164 ties=67 flips=26 life-equal-ties=15
+[pb-lazy-cands] lazy_lists=296 clones_not_materialised=2844 materialised_on_demand=0 | verify lists=0 entries=0 MISMATCH=0
+[pb-lazy-cands] bp-cache lazy_lists=225 entries_not_materialised=2046 m2-memo lazy_lists=0 | bp verify lists=0 entries=0 MISMATCH=0
+[pb-lazy-cands] tutor fans at source=60 clones_not_materialised=114 materialised_mid_axes=0

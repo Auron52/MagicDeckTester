@@ -208,6 +208,53 @@ void ObserveOptions(const postapply::PayRec& first_payment, int site, int seen_b
     std::fflush(Output());
 }
 
+void ObserveFrontierOption(const postapply::PayRec& first_payment, std::uint64_t phase_id,
+                           int breakpoint, int option_index, const manaoracle::PayOption& option,
+                           const char* job, int game_index)
+{
+    auto color_name = [](int c) -> char
+    {
+        static constexpr char names[] = "WUBRGC";
+        return c >= 0 && c < 6 ? names[c] : '-';
+    };
+    std::string taps;
+    for (const TurnSolver::PreTap& tap : option.taps)
+    {
+        if (!taps.empty()) { taps += ','; }
+        taps += tap.name + '#' + std::to_string(tap.num);
+        taps += ':';
+        taps += color_name(tap.color);
+        taps += '/';
+        taps += color_name(tap.feed_color);
+        if (!tap.combo.empty())
+        {
+            taps += '/';
+            for (int c : tap.combo) { taps += color_name(c); }
+        }
+        if (tap.sac_crack) { taps += "/crack"; }
+        if (tap.sac_fodder) { taps += "/fodder"; }
+    }
+    if (taps.empty()) { taps = "-"; }
+    for (char& c : taps) { if (c == ' ' || c == '\t') { c = '_'; } }
+    std::string route;
+    for (char c : option.creature_route) { route += c ? '1' : '0'; }
+    if (route.empty()) { route = "-"; }
+    std::string who = first_payment.has_spell ? first_payment.spell.m_name.str()
+        : first_payment.has_src ? first_payment.src.m_name.str() : "-";
+    for (char& c : who) { if (c == ' ' || c == '\t') { c = '_'; } }
+    const ManaPool& stash = option.stash;
+    std::lock_guard<std::mutex> lock(g_output_mutex);
+    std::fprintf(Output(),
+        "[l2-frontier-option] job=%s gi=%d seed=%llu turn=%d phase=%llu bp=%d opt=%d who=%s bill=%s taps=%s route=%s stash=%d,%d,%d,%d,%d,%d haste=%d\n",
+        job != nullptr ? job : "-", game_index,
+        static_cast<unsigned long long>(first_payment.pre.game_seed),
+        first_payment.pre.turn_number, static_cast<unsigned long long>(phase_id),
+        breakpoint, option_index, who.c_str(), first_payment.cost.ToString().c_str(),
+        taps.c_str(), route.c_str(), stash.white, stash.blue, stash.black,
+        stash.red, stash.green, stash.colorless, option.stash_haste);
+    std::fflush(Output());
+}
+
 std::optional<manaoracle::PayOption> ObserveA0Bill(const postapply::PayRec& payment,
     std::uint64_t phase_id, int breakpoint, int site, int seen_before,
     const char* source, const char* job, int game_index)
