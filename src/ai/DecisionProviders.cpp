@@ -89760,6 +89760,14 @@ bool CantripsProvider::ReorderKeepShuffleOnly(const GameState&) const
 bool CantripsProvider::ScryKeptOrder(const GameState& s, const std::vector<Card>& looked, std::vector<int>& kept) const
 {
     if (!cantripsbuckets::Prune() || !cantripsbuckets::OwnLook()) { return false; }
+    if (!cantripsbuckets::On())
+    {
+        // Independent narrowing diagnosis uses the baseline ranking, rather
+        // than silently leaving one bucket-ranked consumer enabled.
+        std::stable_sort(kept.begin(),kept.end(),[&](int a,int b)
+        { return DeckProvider::SituationalCardRank(s,looked[a]) > DeckProvider::SituationalCardRank(s,looked[b]); });
+        return true;
+    }
     std::vector<Card> subset;
     for (int i : kept) { subset.push_back(looked[i]); }
     const auto plan = cantripsbuckets::Retain(s,subset,static_cast<int>(subset.size()),s.players[s.active_player_index].hand);

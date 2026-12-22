@@ -1548,3 +1548,25 @@ TEST_CASE("Cantrips buckets: Sleight upgrades held Talrand backup but a deployed
     ResolveC(primary,"Sleight of Hand"); CHECK(CBCount(primary,"Brainstorm") == 1);
     CHECK(CBCount(primary,"Guttersnipe") == 0);
 }
+
+TEST_CASE("Cantrips buckets: ranking and consumer narrowing restore independently per pooled job")
+{
+    auto s = CS(); const CantripsProvider p; const GenericProvider generic;
+    const std::vector<Card> look{CC("Island",11),CC("Opt",12),CC("Guttersnipe",13)};
+    const bool bypass = HumanPlayActive() || DecisionUnpruned();
+    for (bool rank : {false,true,false,true})
+    for (bool prune : {false,true,false})
+    {
+        CBArm arm(rank,prune);
+        const auto actual = p.LookTakeRanking(s,look);
+        if (rank) { REQUIRE(!actual.empty()); CHECK(actual.front() == 2); }
+        else { CHECK(actual == generic.LookTakeRanking(s,look)); }
+        CHECK(p.LookTakeSearchCap(s) == (prune && !bypass ? 1 : -1));
+        CHECK(p.PutBackSingleCandidate(s) == (prune && !bypass));
+        CHECK(p.PutBackRankingPerCard(s) == rank);
+        std::vector<int> kept{0,1,2};
+        const bool ordered = p.ScryKeptOrder(s,look,kept);
+        CHECK(ordered == (prune && !bypass));
+        if (!rank && ordered) { CHECK(kept == std::vector<int>{0,1,2}); } // all wanted below two board lands
+    }
+}
