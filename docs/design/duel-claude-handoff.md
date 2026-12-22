@@ -2065,3 +2065,14 @@ session 72413; `build.DONE` and `tests.DONE` markers). This is a WIP
 integration candidate, not a validated or shared landing. The threat and
 Image source CIs, local gate, final-tip smoke and twenty-seat replays still
 control whether it can advance.
+
+The next source integration target is `wip/duel-suspend-burn` **d3e73c2a4**,
+whose exact-head Windows run **51102929078** passed. A full-branch
+`git merge-tree --write-tree 57e5e0365 d3e73c2a4` preview conflicts across
+many files because that branch also carries older, independently rewritten
+integration history. Do not merge that full branch; select its unique
+suspend-target and off-turn prowess commits (`a15e58538`, `d62bd4857`,
+`b38ae257e`, `0f86e4a5d`, `9e8f933d4`, `a0b11b84b`, `d3e73c2a4`) into a
+fresh linear follow-up after the Image candidate's current gates are read.
+The earlier zero-loyalty and active Counterspell/Price commits on that branch
+also need an explicit patch-ID and behavior audit before stage 2 is closed.
