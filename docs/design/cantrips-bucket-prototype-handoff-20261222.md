@@ -149,3 +149,13 @@ ownership73 active. Build4 log confirms CLEAN30files and fresh32-node build.
 Next on runner exit: inspect logs/receipt; fix failures if any, otherwise export
 mechanical-first + policy-only source/test patches and exact temporary-index
 preview, preserve binaries, push private branch and watch CI. Do not adopt.
+
+## USER authority copied verbatim for takeover
+
+Latest statement wins; these are in newest-to-oldest order from TOP PRIMARY analysis-Cantrips.md.
+
+> But we always make sure that we have 3 mana and a threat. It is only when we already have these out and have already spent our land drop that we start freeing up all of the space for more cantrips and bolts. Importantly here, we want to use this rule for Brainstorm and such, so it needs to function well even when we have a smaller hand. That is where it becomes crucial that we keep very few lands and other threats.
+
+> So it is 3 buckets: Up to 1 threat, 0-3 mana, (depending on whether we have played a land drop) and 3-7 cantrips/bolt filling in the rest of the space if possible. If there aren't enough available then we keep the second threat and then more mana.
+
+> Please continue autonomously overnight, continuing with Cantrips if the other work finishes. For Cantrips I suspect we'll need significant prunes. We should also have a discard heuristic we use as part of those prunes for the cantrip spells just like in other decks. I recommend that we ensure we have a bucket for at least one Guttersnipe (best in goldfish) or Fiery Inscription between battlefield and hand with Talrand as backup for this spot. Then we keep enough land for this turn and next turn if we already have enough cantrips in hand to use up our remaining mana or up to 3 mana total whichever is greater. (note that while going off and are close to winning it is probably worth skipping out on keeping mana for next turn in an attempt to squeeze out enough cantrips, so this is the case we need to be careful of) I recommend prioritizing "free" cantrips like Manamorphose and Gitaxian Probe. Lightning Bolt can also be solid, particularly if we have an even number because that saves us casting 3 spells, but I figure in a good chunk of cases we would want mostly cantrips (and particularly good ones like Brainstorm, Ponder and Preordain) filling the rest of the space since we need to keep the chain going once we land our threat. If we have extra space or limited keep options we can keep a second card that triggers on cast to reduce the number of spells we need to win.
