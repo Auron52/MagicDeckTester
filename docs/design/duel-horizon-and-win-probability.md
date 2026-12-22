@@ -22,6 +22,11 @@ What it means for this work:
 * **Prong 2 is the fallback: the leaf.** Where a line runs past what the search can reach (long, complicated games),
   a win-probability leaf (two-sided playout or learned value, section 2) plus mitigating heuristics (the life-danger
   term, `duel-colour-need-life-danger.md` section 4) price what is beyond the horizon.
+* **Prong 2 includes learned evaluators (USER, 2026-12-22, verbatim):** *"But certainly we may still want to try a
+  value-leaf or maybe even some kind of smarter learned evaluator to handle depths beyond what we can handle
+  reasonably."* So a duel value leaf (two-sided, per matchup or per opponent) and a smarter learned evaluator stay on
+  the plan for what lies beyond a reasonable depth; the census's first logistic probe (AUC 0.75 overall, weak in rounds
+  1-4) is the starting point, not the verdict.
 * The recommendation must therefore say, per matchup: the depth (and opponent-model depth) needed, the prunes that make
   it affordable and their cost, and only then which leaf covers the rest.
 
