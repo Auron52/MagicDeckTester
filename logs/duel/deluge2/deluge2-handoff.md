@@ -49,6 +49,12 @@ any default; build only `bash scripts/box_lane.sh --slots 2 -- env -C <worktree>
 * Syntax-only compiles PASSED: CycloneDuel.cpp (pulls SpellEffects.h, DuelBase.h, DecisionProvider.h),
   test_apex_altisaur.cpp, test_duel_deluge.cpp. NOT yet checked: TurnSolver.cpp, DecisionProviders.cpp (queued).
 
+## CI (Windows) -- the first real compile verdict
+* Run 51002371171 (d9c4a8be0): Release BUILD PASSED on MSVC (TurnSolver.cpp, DecisionProviders.cpp included); unit tests
+  4872/4873 -- the one failure was a TEST bug (test_apex_altisaur.cpp: the two "identical" 2/2 bodies had distinct names,
+  and AltisaurFoldKey keys the name). Fixed in 682382af3 (same-statted bodies share a name); re-run 51013993116 watching
+  into build/scratch/duel/deluge2/ci2.log. All Q13 / WP-C1 Deluge tests passed on Windows.
+
 ## Running jobs
 * DecisionProviders.cpp syntax check via lane: marker `build/scratch/duel/deluge2/syn_dp.DONE`, log `syn_dp.log`
   (empty log + EXIT 0 = clean).
@@ -80,3 +86,15 @@ any default; build only `bash scripts/box_lane.sh --slots 2 -- env -C <worktree>
 * The Altisaur chain fan is ORDER-only (complete). A dominance restriction (drop a chain whose kills are a strict subset
   of another surviving chain with >= toughness left) is NOT proven sound; propose it only with an A/B.
 * Guard / FETCH_KNOWN default ON as amendments of the USER-ruled-ON RANKS / FETCH: confirm (numbers owed).
+
+## ADDENDUM (parent, 2026-12-22): answers to the three questions
+
+1. Altisaur entering by a PUT taking the provider's top chain unsearched is a greedy pick inside the search window,
+   which CLAUDE.md's NO-GREEDY hard rule forbids (only the playout beyond the horizon may pick). Not a USER question:
+   build the searched version (the plan-level pin). If it is a big change, do it as its own commit after the cast path
+   is validated. Note the same defect in the duel Aether Vial put (pre-existing): record it in the handoff for the
+   Vial agent (logs/duel/vial/vial-handoff.md in the duel-vial worktree), do not fix it here.
+2. Enrage from combat damage and from the opponent's burn is part of the card, so implement it (completeness, no
+   lever): blocks, being blocked, and burn all trigger the fight, still "up to one target", searched where the search
+   reaches it.
+3. Both Deluge levers default ON: fine, they implement the USER's own Q13 wording. Bring the A/B numbers back anyway.
