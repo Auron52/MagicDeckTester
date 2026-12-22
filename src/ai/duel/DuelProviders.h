@@ -96,7 +96,11 @@ void TeraOpposingOrder(const GameState& s, int controller, const OpponentProfile
 // TeraMenuPrune: the USER-suggested "is each target worth more or less than an Elephant" rule (2026-12-20; "A lot of
 // the time you know exactly what to hit, but we can search the cases that are less obvious"). Fills `verdict`
 // (+1 clearly hit, 0 uncertain, -1 clearly not) per opposing class and the own count range. Behind
-// MTG_DUEL_TERA_PRUNE (default off) until the USER rules on its A/B. See logs/duel/terastodon/findings.md.
+// MTG_DUEL_TERA_PRUNE (default on by USER ruling 2026-12-22); =0 restores the full menu.
 bool TeraMenuPrune(const GameState& s, int controller, const CardDefinition& def, const OpponentProfile& opp,
                    const std::vector<int>& reps, std::vector<int>& verdict, int& own_kmin, int& own_kmax);
+// Outside a searched choice window (including Call at upkeep), hit only clearly valuable opposing
+// targets. The same verdict and target order as the searched menu decide this fallback.
+void TeraDefaultOpposingPick(const GameState& s, int controller, const CardDefinition& def,
+                             const OpponentProfile& opp, std::vector<int>& out);
 }  // namespace duelprov

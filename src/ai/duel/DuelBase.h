@@ -240,10 +240,16 @@ public:
     // TERASTODON'S OPPOSING TARGETS (2026-12-20): the search fans every (opposing set, own count) itself (TurnSolver's
     // Terastodon post-pass, gated on SearchesOpposingEtbTargets above); the duel side only ORDERS the opposing classes,
     // and, behind the default-on A/B lever MTG_DUEL_TERA_PRUNE, applies the USER-suggested "worth more or less than an
-    // Elephant" prune (DuelProviders.h TeraMenuPrune). The unpinned pick (EtbDestroyOpposingPick) stays the goldfish
-    // rule's "none".
+    // Elephant" prune (DuelProviders.h TeraMenuPrune). Beyond the search window, the unpinned pick takes
+    // only clearly valuable opposing targets from that same verdict.
     void EtbDestroyOpposingOrder(const GameState& s, int controller, std::vector<int>& reps) const override
     { duelprov::TeraOpposingOrder(s, controller, m_opp, reps); }
+    void EtbDestroyOpposingPick(const GameState& s, int controller, const CardDefinition& def,
+                                std::vector<int>& out) const override
+    {
+        static const bool s_prune = EnvOn("MTG_DUEL_TERA_PRUNE", true);
+        if (s_prune) { duelprov::TeraDefaultOpposingPick(s, controller, def, m_opp, out); }
+    }
     bool EtbDestroyMenuPrune(const GameState& s, int controller, const CardDefinition& def,
                              const std::vector<int>& opp_reps, std::vector<int>& verdict, int& own_kmin,
                              int& own_kmax) const override

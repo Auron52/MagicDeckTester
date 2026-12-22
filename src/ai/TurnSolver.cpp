@@ -59335,7 +59335,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
     // order (EtbDestroyOpposingOrder), each with K ascending. The provider may PRUNE (EtbDestroyMenuPrune, restriction
     // only; DuelBase's is behind MTG_DUEL_TERA_PRUNE, default on). Targets are taken off the EMISSION board; an own K
     // above what resolution finds just destroys fewer (the post-apply dedup drops the duplicate). Rollout leaves beyond
-    // the horizon keep the unpinned projected cast (the goldfish rule + EtbDestroyOpposingPick, empty today); human play
+    // the horizon use the provider's unpinned pick (only clearly valuable targets in a duel); human play
     // keeps its own K fan and board-clicks the targets (AskHumanEtbDestroyVictims). A REMAND variant never resolves.
     // MTG_DUEL_TERA_TRACE=1 (diagnostic) prints each distinct menu to stderr.
     if (!HumanPlayActive() && ((g_search_candidate_enum && !t_rollout_narrow) || g_condemn_root_turn < 0)

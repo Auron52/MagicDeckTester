@@ -16871,7 +16871,8 @@ inline void FireOwnEtbTriggersBody(GameState& state, int controller, int entered
     { AskHumanEtbDestroyVictims(state, controller, *def, std::min(etb_kx, p.etb_destroy_own_noncreature_max)); }
     // DUEL: Terastodon's OPPOSING targets (2026-12-20). A searched duel variant pins them ("TD<n>,..."; TurnSolver's
     // Terastodon post-pass) with its own-permanent count K in etb_kx; an unpinned entry (a put, a rollout leaf beyond
-    // the horizon) takes DecisionProvider::EtbDestroyOpposingPick, which is EMPTY for every provider today. With no
+    // the horizon) takes DecisionProvider::EtbDestroyOpposingPick. The duel provider chooses only clearly
+    // valuable opposing targets; the goldfish provider leaves it empty. With no
     // opposing target this block does nothing and the own-permanent rule below runs exactly as before (every goldfish
     // game: the goldfish opponent's permanents are never offered). With one, the mixed resolver destroys the own
     // victims (the deck's victim order, K of them) and the opposing targets together, and makes each Elephant for the

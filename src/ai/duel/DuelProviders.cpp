@@ -953,4 +953,21 @@ bool TeraMenuPrune(const GameState& s, int controller, const CardDefinition& def
     own_kmax = desperate ? own_cap : own_kmin;
     return true;
 }
+
+void TeraDefaultOpposingPick(const GameState& s, int controller, const CardDefinition& def,
+                             const OpponentProfile& opp, std::vector<int>& out)
+{
+    std::vector<std::vector<int>> classes;
+    TeraOppTargetClasses(s, controller, classes);   // ordered by this side's EtbDestroyOpposingOrder
+    std::vector<int> reps;
+    for (const auto& c : classes) { reps.push_back(c.front()); }
+    std::vector<int> verdict;
+    int own_min = 0, own_max = 0;
+    if (!TeraMenuPrune(s, controller, def, opp, reps, verdict, own_min, own_max)) { return; }
+    for (std::size_t i = 0; i < reps.size() && out.size() < 3; ++i)
+    {
+        if (verdict[i] > 0)
+        { out.push_back(s.battlefield[static_cast<std::size_t>(reps[i])].card.m_number); }
+    }
+}
 }  // namespace duelprov

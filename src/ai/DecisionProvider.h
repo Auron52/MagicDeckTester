@@ -2878,7 +2878,7 @@ public:
     //     reorder in place, never add or drop). A binding budget tries the front first. Default: engine order.
     //   EtbDestroyOpposingPick -- the UNPINNED entry's opposing targets (a put: Natural Order, Call of the Wild,
     //     Turntimber; a rollout leaf beyond the horizon): card numbers into `out`. Default: none (= the goldfish rule,
-    //     own permanents only), and no provider picks any today -- a put's opposing targets are not searched (owed).
+    //     own permanents only). The duel provider takes clearly valuable opposing targets when no search is available.
     //   EtbDestroyMenuPrune -- an optional PRUNE of the searched menu (the USER's "is each target worth more or less than
     //     an Elephant" suggestion, 2026-12-20; DuelBase, behind the default-on MTG_DUEL_TERA_PRUNE). Fill `verdict` parallel to
     //     `opp_reps` (+1 = clearly worth hitting, 0 = uncertain: branch, -1 = clearly not) and the own count range

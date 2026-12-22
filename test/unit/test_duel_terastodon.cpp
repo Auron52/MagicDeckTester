@@ -283,6 +283,24 @@ TEST_CASE("Terastodon duel put: Call reveals, puts, then searches the same prune
     CHECK(Find(late, 50) != nullptr);
     CHECK(Find(late, 100001) == nullptr);
     CHECK(Elephants(late, 1) == 1);
+
+    // Upkeep Call has no main-phase search. Its unpinned trigger still uses the
+    // duel rule's clearly valuable targets in priority order.
+    GameState upkeep = Board();
+    upkeep.m_provider = &StompyVsEE();
+    upkeep.players[0].hand.clear();
+    upkeep.players[0].library = {};
+    upkeep.players[0].library.push_back(TCard("Terastodon", 50));
+    std::vector<int> fallback;
+    StompyVsEE().EtbDestroyOpposingPick(upkeep, 0, TDef("Terastodon"), fallback);
+    REQUIRE(fallback.size() == 2);
+    CHECK(fallback[0] == 100001);  // lock piece before the enchanted land
+    CHECK(fallback[1] == 100003);
+    REQUIRE(ApplyRevealTopDeploy(upkeep, 0));
+    CHECK(Find(upkeep, 50) != nullptr);
+    CHECK(Find(upkeep, 100001) == nullptr);
+    CHECK(Find(upkeep, 100003) == nullptr);
+    CHECK(Elephants(upkeep, 1) == 2);
 }
 
 TEST_CASE("Terastodon duel: legality reads current characteristics (Opalescence animates the Wave, not itself)")
