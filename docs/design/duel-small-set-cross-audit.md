@@ -148,6 +148,17 @@ Wave for the win. These are observed cross-side paths; the reverse seat is
 still pending. The frozen census binary does not contain the new off-turn
 Burn response options, so this seat cannot validate those paths.
 
+The isolated off-turn Blaze branch's Windows run 51095426869 failed one
+Incinerator assertion: Blaze killed its Bear target, but Chandra's Incinerator
+did not damage the other creature. Source inspection found that the
+Incinerator was a vanilla projection in the active side's duel state, so its
+cross-side damage watcher could not fire. `wip/duel-blaze-dual` 899b7e28b
+retains that watcher on the projection and arms noncombat damage tracking;
+its exact-head CI remains a gate. The response menu's Incinerator trigger
+target is not yet demonstrated to be searched when more than one legal
+creature remains after Blaze. That decision surface needs a targeted audit
+before treating off-turn Incinerator as stage-3 validated.
+
 Deal 08 exposes a narrower self-target question. Burn's searched turn-4 line
 is `Searing Blaze>@burn/-1/25/0 + Chain Lightning>@burn/0/-2/-1` with no EE
 creature on the board. After Burn plays a Mountain, landfall Blaze targets its

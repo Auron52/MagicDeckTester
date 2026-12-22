@@ -1634,3 +1634,26 @@ GitHub canceled the pending combined run **51111928034** when the newer head
 was pushed; that is supersession, not a test failure. Exact-head Windows run
 **51113152885** is pending. The older 96133f349 run **51105638264** remains
 in Build Release. Freeze the WIP branch until its exact-head run completes.
+
+## CODEX Incinerator cross-side repair (2026-12-22 ~16:51 UTC)
+
+The original off-turn Blaze branch's Windows run **51095426869** built but
+failed exactly one of 4,884 unit cases: `test_duel_wp10c.cpp:617` expected
+Chandra's Incinerator's trigger to kill the remaining creature after a
+landfall Searing Blaze hit the opponent and killed its first target. The
+active side's duel state held a vanilla Incinerator projection; its
+`incinerator_damage_trigger` parameter was not in the reviewed cross-side
+watcher whitelist, and `ArmCrossSide` did not enable damage tracking for an
+opposing Incinerator deck. ReplayLife does not re-fire this trigger on the
+owner's state, so the projection is the necessary site.
+
+Pushed `wip/duel-blaze-dual` **899b7e28b**: allow the Incinerator watcher key
+and its inert cast-discount key through the cross-side parameter scan, arm
+noncombat damage tracking when the other mainboard contains Incinerator, and
+make the failing test assert both projection identity and that arm. `git diff
+--check` passed. A read-only merge-tree preview against stage-3 WIP
+`dca5ad72d` is clean. Exact-head Windows run **51114481514** is pending;
+do not integrate until it passes. The old dual-target CI **51103264761** is
+still building and may reproduce the same failure. A separate audit remains:
+when several Incinerator trigger targets survive the burn, confirm that the
+duel response search branches over them instead of taking the first target.
