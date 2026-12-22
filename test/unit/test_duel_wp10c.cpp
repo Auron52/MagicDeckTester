@@ -538,6 +538,32 @@ TEST_CASE("Duel Midrange Burn: Price of Progress is an end-step response and dam
     CHECK(Labelled(MenuAt(no_nonbasic, holding, Window::EndStep), "Price of Progress -> each player") == nullptr);
 }
 
+TEST_CASE("Duel Midrange Burn: responder prowess triggers in both states when an instant is countered")
+{
+    Load();
+    GameState own = Fresh(), X = Fresh();
+    Ours(own, X, "Monastery Swiftspear", 5);
+    Ours(own, X, "Mountain", 20);
+    own.players[0].hand.push_back(Real("Lightning Bolt", 30));
+    const std::vector<Option> menu = MenuAt(X, own, Window::EndStep);
+    const Option* bolt = Labelled(menu, "Lightning Bolt -> face");
+    INFO(Labels(menu));
+    REQUIRE(bolt != nullptr);
+    // A counter skips resolve, but the cast and its prowess trigger stand.
+    GameState x2 = X, own2 = own;
+    REQUIRE(static_cast<bool>(bolt->pay_active));
+    REQUIRE(static_cast<bool>(bolt->pay));
+    bolt->pay_active(x2);
+    bolt->pay(own2);
+    CHECK(x2.players[0].life == 20);
+    REQUIRE(Find(x2, kProjBase + 5) >= 0);
+    REQUIRE(Find(own2, 5) >= 0);
+    CHECK(x2.battlefield[static_cast<std::size_t>(Find(x2, kProjBase + 5))].temp_power_bonus == 1);
+    CHECK(x2.battlefield[static_cast<std::size_t>(Find(x2, kProjBase + 5))].temp_tough_bonus == 1);
+    CHECK(own2.battlefield[static_cast<std::size_t>(Find(own2, 5))].temp_power_bonus == 1);
+    CHECK(own2.battlefield[static_cast<std::size_t>(Find(own2, 5))].temp_tough_bonus == 1);
+}
+
 TEST_CASE("Duel WP10c: a firebreathing blocker pumps just enough to kill the attacker it blocks, after blockers only")
 {
     Load();
