@@ -93,13 +93,15 @@ bool PutUnsupported(const CardDefinition& d)
         || p.enter_as_copy_of_creature || p.enter_as_copy_of_entrant;
 }
 
-// Only these printed shapes currently have a faithful two-state Image put. The current card database has three
-// exceptions with enter triggers in these templates; their effects need a separate option axis or active-state
-// resolution. All other copy faces remain explicitly unoffered rather than entering with a missing effect.
+// Only these printed shapes currently have a faithful two-state Image put. The current card database has two
+// nonlegendary exceptions with enter triggers in these templates; their effects need a separate option axis or
+// active-state resolution. All other copy faces remain explicitly unoffered rather than entering with a missing effect.
 bool VialImageFaceSupported(const CardDefinition& d)
 {
-    if (d.card.m_name == "Corsair Captain" || d.card.m_name == "Rick, Steadfast Leader"
-        || d.card.m_name == "Undercellar Myconid") { return false; }
+    // PutResolve projects additions and stat changes, but not the old object's removal when a copy of our own
+    // legendary source wins a legend-rule choice. Keep that separate until the removal is represented too.
+    if (d.card.HasSupertype(Supertype::Legendary)) { return false; }
+    if (d.card.m_name == "Corsair Captain" || d.card.m_name == "Undercellar Myconid") { return false; }
     return d.tmpl == CardTemplate::LordEffect || d.tmpl == CardTemplate::ManaDork;
 }
 
