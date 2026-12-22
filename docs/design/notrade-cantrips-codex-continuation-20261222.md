@@ -339,3 +339,17 @@ training whileprivatefrozen orreplace fullconvergence with stagedrecipes.
 After actual fixintegration/freshPGO, stage commonapparatus thenpreparetrain;
 inspect pergame quality/units, diagnose everysearchedslower at unboundedd8;
 only measuredfinalist proceeds to untouchedheldout/fullgates.
+
+## Next bounded build staged18:52
+
+ROOT freezes sparseclone6d21bb48a/SOURCE3ef/TEST8f0048 for an official fresh
+FULLCORE Release build, separate from PRIVATE frozenPGO/fullunits. No source
+changes. Command bash OUTR/fresh-fixed-engine.wrapper.sh uses smalllane2/cap3/
+jobs2 ./build.sh release -- --target mtg mtg-analyze mtg-cantrips-test
+mtg-regression-test. Experimental linked-archive targets are NOT built/linked.
+Then lane1/cap3 verifies same fivefocusedchecks81cases; defaultONLYRing4fails.
+OUTR/fresh-fixed-engine.STAGED.json and verify-fresh-fixed-engine.py pin inputs/
+fullcorebinaryoutputs. This replaces component-only source assurance for the
+pairedfixes, not fullunits/PGO/profile/aggregate validation. No viewer/simulation
+fromscratchclone. Keep clone src/test/CMake/buildinputs frozen until wrapper
+normalfinishes. Actual launchPID/session/waiters must be recorded next.
