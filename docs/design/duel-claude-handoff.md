@@ -1457,3 +1457,16 @@ in `DuelRunner.cpp`, the existing stop-after-round diagnostic was kept with
 DPE's half-turn hook. `git diff --cached --check` passed before the merge
 commit. This branch is pushed for combined CI and remains a validation branch;
 the flips pooled regression and the other workstreams still gate adoption.
+
+At 110/280 finished census traces, the partial verifier reports only the expected
+missing `batch.DONE` and 170 pending results; there is no unexpected error.
+The first complete CEN/CNR Cyclone–Stompy ten-deal pair has one winner change
+and no loss for the CNR arm: deal 07 changes from Stompy winning in round 4
+to Cyclone winning in round 11. Seeds and opening hands match. The first
+divergence is Cyclone's round-3 end-step response: default CEN cycles
+Unpredictable Cyclone with no replacer, while CNR (`DUEL_CYCLE_NEEDS_REPLACER`
+on) holds it. CNR then casts Toxic Deluge for X=2 on its turn 4 and clears
+four Stompy creatures. CEN still had a legal Deluge line at its turn-4 root,
+but its logged search ranked that line below a Brainsurge/land-development
+line; Stompy won the next turn. This is a trace attribution, not a full
+80-deal CNR verdict or a causal proof about all hidden draws.
