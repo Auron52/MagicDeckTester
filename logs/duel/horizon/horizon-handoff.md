@@ -1,4 +1,26 @@
-# Horizon work: handoff (2026-12-22, first agent, handed off at ~294K)
+# Horizon work: handoff (2026-12-22; first agent handed off at ~294K; second agent took over 04:50Z)
+
+## Second agent (04:50Z): Part 2 RESHAPED before launch (USER forecast-length direction)
+
+USER, 2026-12-22, verbatim: *"5-6 turns ahead for ourselves is pretty reasonable, but forecasting the opponent 3 turns
+is almost certainly an issue."* / *"5-6 turns everywhere might be good enough along with a good evaluator at the
+leaves."* / *"(but I agree that we still need more depth than what we are using currently)"* / *"These evaluators will
+not be accurate enough to make up for a serious lack of depth."*
+
+* `hz_manifest.json` regenerated (`mkman.py` v2; v1 kept as `mkman_v1.py` / `hz_manifest_v1*.json`; identical deal
+  sample, every v1 job byte-identical in v2): **8 arms x 52 deals = 416 jobs** -- added **Fd** (loser's
+  `develop_turns` = its own depth, shipped depth + budget) and **Fdb** (both sides' forecasts = own depth). Class order
+  S2 < Fd < B4 < D8 < F8 < C (census.md section 2). Cost ~0.94-1.25 M CPU-s (+13-16%), all v1 arms kept.
+  The dry parse now expects **832** `[play]` lines (416 x 2).
+* **Forecast cost probe + lever byte-identity** (`mkfcost.py`, `fcost_manifest.json`, 18 games, lane 2 slots):
+  `fcost.sh` (PID in `fcost.pid`) waits on `cost.DONE` (or CHAIN.STOPPED -> `fcost.SKIPPED`), output `fcost/`,
+  marker **`fcost.DONE`**. Read: `python3 fc_cost_read.py fcost/batch.err fcost_manifest.json HF3 HFd HBI`; identity:
+  `HBI__<deal>` digests must equal `HF3__<deal>` (burn__28, stompy__20).
+* Part 2 readout of forecast cost: `python3 fc_cost_read.py hz/batch.err hz_manifest.json S Fd Fdb`.
+* recommendation.md restructured: 1 symmetric depth, 2 its cost, 3 prunes + design options (P6 cross-turn forecast
+  carry, P7 per-turn taper: options only), 4 forecast gaps G1 (opponent instants on our turn) / G2 (burn
+  under-forecast 144/444), 5 leaf, 6 per-matchup detail.
+
 
 Branch `wip/duel-horizon` (worktree `.claude/worktrees/duel-horizon`), based on `wip/duel-int` 6420afa82. Never commit
 to `wip/duel-int`; never push the shared branches. Task design: `docs/design/duel-horizon-and-win-probability.md`
@@ -108,7 +130,7 @@ traced duels, EE pairings only), which bound the classes but do not assign them:
 ```
 H=/workspaces/MagicDeckTester/build/scratch/duel/horizon
 cat $H/build.DONE $H/dry.DONE $H/cost.DONE $H/CHAIN.STOPPED 2>/dev/null     # chain state
-grep -c "^\[play\]" $H/dry/err.txt                                          # expect 624 (312 jobs x A+B)
+grep -c "^\[play\]" $H/dry/err.txt                                          # expect 832 (416 jobs x A+B)
 cat $H/hz/queued.log $H/hz/locks.HELD 2>/dev/null; cat $H/hz/hz.DONE 2>/dev/null
 grep heartbeat $H/hz/batch.err | tail -2                                     # first 10 min of Part 2: near N/N busy
 # waiter (run_in_background), never pgrep -f:

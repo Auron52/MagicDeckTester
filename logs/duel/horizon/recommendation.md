@@ -11,8 +11,46 @@ variance and that we might need to try a separate set of seeds if we are just ru
 might also be some weird cases where the other side acts incorrectly in response to what we do. The bug is not always
 for the current player."*
 
-Evidence: `census.md` (Part 1 static census of 2,526 decided traced duels; Part 2 queued), the cost split below, the
+Forecast-length direction (USER, 2026-12-22, verbatim): *"5-6 turns ahead for ourselves is pretty reasonable, but
+forecasting the opponent 3 turns is almost certainly an issue."* / *"5-6 turns everywhere might be good enough along
+with a good evaluator at the leaves."* / *"(but I agree that we still need more depth than what we are using
+currently)"* / *"These evaluators will not be accurate enough to make up for a serious lack of depth."*
+
+**Structure (per the USER): 1. symmetric depth -- the opponent forecast as long as our own search; 2. its cost; 3. the
+prunes that make it affordable; 4. the forecast gaps length alone does not fix; 5. only then the leaf evaluator for
+what lies beyond.**
+
+Evidence: `census.md` (Part 1 static census of 2,526 decided traced duels; Part 2 queued, now with the forecast-length
+arms Fd / Fdb at shipped settings), the cost split below, the
 value-function data probe below. Every number names its source.
+
+## 1. Symmetric depth first: forecast = own depth (5-6 turns everywhere)
+
+Today every side searches 5-6 rounds (EE d5, Merfolk d5, Burn d5, Midrange Burn d5, Stompy d6, Cyclone d6) but models
+the other side for only 3 turns (`develop_turns = 3`): in rounds 4-6 of our own lookahead the opponent plays no new
+creature, no burn and no development, and only attacks with the board it had. The proposal to measure first is
+**`develop_turns` = the side's own play depth** (5 or 6) at the shipped depth and budget, on both sides.
+
+* **Evidence it is the gap (static, Part 1):** the kill first appears in the loser's 3-turn forecast only 1 round before
+  death in 36-60% of losses (within 2 rounds in 80-94%; EE vs Cyclone 3+ rounds). EE vs Stompy dies to development in
+  the kill turn (151/258), EE vs Burn to burn in the kill turn (101/136): exactly what a 3-turn forecast stops modelling.
+* **Measurement (Part 2):** arm **Fd** (the loser's forecast = its own depth, everything else shipped) gives the
+  recoveries from forecast length alone, read before budget and depth (class (f)); arm **Fdb** (both sides) gives the
+  matchup-balance shift of the symmetric setting. D8 is then the check whether more OWN depth adds anything once the
+  forecast matches. **Result: pending (`hz/hz.DONE`).**
+
+## 2. What symmetric depth costs
+
+* **Asymmetric by design of today's search (section A below):** EE forecasts for 1-3% of its CPU, so EE at
+  `develop_turns` 5 costs EE ~+2-4%. Every opponent spends 78-98% of its CPU forecasting EE (K = 8 forecasts x 3 EE
+  turns per own turn, each EE turn a d5 search at the model budget), so an opponent at 5-6 turns costs that side
+  ~x1.6-2 if a forecast turn costs the same at turn 4-6 as at turn 1-3 (an upper-ish guess: forecasts stop when the
+  passive board dies; later boards are bigger).
+* Per-forecast CPU today (fetch-defer/ab, 25 games per row, `fc_cost_read.py`): Burn forecasting EE 6.8 CPU-s per
+  forecast, ~41 forecasts per game (93% of Burn's CPU); EE forecasting Burn 0.19, Merfolk 0.63, Stompy 0.14,
+  Cyclone 0.29 CPU-s per forecast.
+* **Measured: pending** -- the forecast cost probe (`fcost.DONE`, 8 deals, forecast 3 vs own depth on both sides, per
+  side CPU per game / per round / per forecast, paired) and then Part 2's S vs Fd vs Fdb over 52 deals.
 
 ## A. Where the duel CPU goes today (prong 1 has to pay for depth out of this)
 
@@ -35,24 +73,8 @@ From the `[duel]` / `[duel-cost]` lines of castorder/ab + threat-tiers/ab (both 
 * So the price of a longer opponent model is very asymmetric: EE forecasting an opponent for 8 turns instead of 3
   costs EE about +3-5% (forecasts are 1-3% of its CPU); an opponent forecasting EE for 8 turns costs it about x2.5.
 
-## B. Prong 1: depth and opponent-model depth per matchup
+## 3. Prunes and design options that make it affordable (each default OFF until the A/B + large-budget check + USER agreement)
 
-Static census (Part 1, `census.md` 1b): with the shipped 3-turn forecast the kill first appears in the loser's
-forecast only 1 round before death in 36-60% of losses, and within 2 rounds in 80-94% (EE vs Cyclone excepted: 3+
-rounds). What kills differs by matchup, so the needed reach differs:
-
-| matchup (loser vs opp) | what kills (Part 1) | what has to reach further | proposed first setting to measure |
-|---|---|---|---|
-| EE vs Merfolk | the visible board (596/616) | our own horizon / choice inside it | EE d5 -> d6-7 at the same budget, forecast 3 -> 5 (cheap for EE) |
-| EE vs Stompy | development in the kill turn (151/258: Natural Order / Hoof) | the forecast's SAMPLES (and length) | forecast 3 -> 5; K forecasts already sample the hand; Part 2's C arm sizes the sampling share |
-| EE vs Burn | burn in the kill turn (101/136); forecast under-states burn in 32% of decisions | forecast length AND burn the sample did not deal; instants on our turn are never forecast | forecast 3 -> 6 (cheap for EE); a burn-reach term per opponent card pool (see C) |
-| EE vs Cyclone | development (72/96), kill visible 3+ rounds ahead | mostly beyond our search (long games) | prong 2 (leaf) |
-| Merfolk / Stompy / Burn / Cyclone vs EE | Opalescence board kills, visible 1-2 rounds ahead | their own horizon; their model of EE is the cost | prunes first (section C), then forecast 3 -> 4 |
-| Midrange Burn (either seat) | never played a duel | - | from the duel-int census |
-
-These are the arms Part 2 measures directly (B4 / D8 / F8 / C on the loser); the table is replaced by its counts.
-
-## C. Prunes that make that depth affordable (each default OFF until the A/B + large-budget check + USER agreement)
 
 Evidence plan for every prune: (1) held-out paired A/B on the pairings it touches (a separate seed set from the one it
 was designed on), (2) the large-budget check on every game it moved (d8 b0 where tractable, else 4x budget, or DPE at
@@ -64,13 +86,32 @@ player's.
 
 | candidate | where the work goes | why it may be safe | kind |
 |---|---|---|---|
-| P1. Forecast reuse across the K samples | opponents forecasting EE: 78-98% of their CPU | two samples whose determinisations deal the same cards to the forecast's 3 turns (same hand + same top draws) give the same forecast: an identity fold, sound | sound fold: default ON once proved byte-identical |
+| P1. Forecast reuse across the K samples | opponents forecasting EE: 78-98% of their CPU (x1.6-2 more at 5-6 turns) | two samples whose determinisations deal the same cards to the forecast's 3 turns (same hand + same top draws) give the same forecast: an identity fold, sound | sound fold: default ON once proved byte-identical |
 | P2. Forecast-model depth below the play depth (forecast EE at d3) | same | the forecast is a model, not a decision; depth 3 may predict EE's board as well as depth 5 | LOSSY model change: A/B on the forecast's agreement with EE's real turns (`MTG_DUEL_AGREE` already measures it) + win-rate A/B |
 | P3. H4: futile attack frames vs a visible Wave loop ordered last (budget wave) | Merfolk / Stompy no-win searches, 5-16x CPU (WP-A) | ordering only | order: safe by construction at large budget |
 | P4. H1: EE land-drop prune | EE own search (CPU 0.82x measured) | -1.2 pp [-5.3, +2.9] so far | lossy: USER Q already open |
 | P5. Cross-scoring rounds of NC-K: stop when the leader is ahead on every sample | EE own search | stopping rule over a finished set: lossy only if a later candidate could win more samples | budget-staged (a price), inert at unlimited budget |
+| P6. (design option, not implemented) Forecast carried across our own turns | the opponent side's forecasts (5-6 turns re-forecast every own turn) | the forecast made at our turn t covers the opponent's turns t..t+N; at turn t+1 the first N-1 of them are re-forecast from a state that differs only by what happened since. Reusing them is sound only when the opponent's state AND our passive board are unchanged (identity, a cache keyed on both); otherwise it is a stale model | sound when keyed on full state (likely few hits); keyed on less it is LOSSY: agreement A/B (`MTG_DUEL_AGREE`) + win-rate A/B |
+| P7. (design option, not implemented) Per-turn forecast budget taper (turns 1-3 at the model budget, 4-6 at less) | same; the extra turns are the new cost | the late forecast turns matter less to the current decision; a price, not a gate | LOSSY model change (forecast is a model): agreement + win-rate A/B; must stay inert at unlimited budget to count as a price |
 
-## D. Prong 2: the leaf for what depth cannot reach
+## 4. Forecast gaps that length alone does not fix (separate items)
+
+* **G1. The opponent's instants on OUR turn are never forecast.** The forecast plays the other side's own turns against
+  our passive board; a burn spell or trick cast in our turn (end of turn, in combat) never appears in it, at any
+  `develop_turns`. Measured size so far is small: in EE vs Burn, opponent instants on EE's turn were 1% of the damage
+  EE took (Part 1, `census.md` 1a; 0% in the other pairings), but the traced decks hold few instant-speed threats and
+  the share is of damage, not of decisive points. Needs a model change (an opponent-response window inside the
+  forecast / our lookahead), not a longer forecast. (Distinct from EE's OWN-turn life loss -- fetches, shocks, pain
+  lands, Eidolon triggers: 13% of EE's damage vs Burn, decisive in 77/136 -- which the forecast does not cause.)
+* **G2. The forecast under-stated burn in 144/444 EE-vs-Burn decisions** within 3 rounds of death. Part 2's C arm
+  (forecasts on the real hand + library) sizes the sampling share; the rest is the forecast model (what the opponent
+  is modelled to cast and when). A burn-reach term per opponent card pool is a prong-2 mitigation, not a fix.
+
+## 5. Prong 2: the leaf, only for what lies beyond symmetric depth
+
+The USER: *"These evaluators will not be accurate enough to make up for a serious lack of depth."* So the leaf is
+sized AFTER sections 1-3, for the positions still past 5-6 turns (long games: EE vs Cyclone first).
+
 
 * **Learned duel value (data probe, `value_probe_small.json`).** Positions: every side's turn start in the traced duels:
   **20,700 positions / 1,701 games / 576 deals** in the small set's four EE pairings (27,561 with all decks).
@@ -93,13 +134,36 @@ player's.
 * **Objective.** Per-sample value = estimated win probability (from either leaf), aggregate = mean over the K samples,
   win turn only as a tie-break: a play change the USER adopts after a DPE measurement.
 
+## 6. Prong 1 detail: depth and opponent-model depth per matchup (replaced by Part 2's counts)
+
+Static census (Part 1, `census.md` 1b): with the shipped 3-turn forecast the kill first appears in the loser's
+forecast only 1 round before death in 36-60% of losses, and within 2 rounds in 80-94% (EE vs Cyclone excepted: 3+
+rounds). What kills differs by matchup, so the needed reach differs:
+
+| matchup (loser vs opp) | what kills (Part 1) | what has to reach further | proposed first setting to measure |
+|---|---|---|---|
+| EE vs Merfolk | the visible board (596/616) | our own horizon / choice inside it | EE d5 -> d6-7 at the same budget, forecast 3 -> 5 (cheap for EE) |
+| EE vs Stompy | development in the kill turn (151/258: Natural Order / Hoof) | the forecast's SAMPLES (and length) | forecast 3 -> 5; K forecasts already sample the hand; Part 2's C arm sizes the sampling share |
+| EE vs Burn | burn in the kill turn (101/136); forecast under-states burn in 32% of decisions | forecast length AND burn the sample did not deal; instants on our turn are never forecast | forecast 3 -> 6 (cheap for EE); a burn-reach term per opponent card pool (see C) |
+| EE vs Cyclone | development (72/96), kill visible 3+ rounds ahead | mostly beyond our search (long games) | prong 2 (leaf) |
+| Merfolk / Stompy / Burn / Cyclone vs EE | Opalescence board kills, visible 1-2 rounds ahead | their own horizon; their model of EE is the cost | prunes first (section C), then forecast 3 -> 4 |
+| Midrange Burn (either seat) | never played a duel | - | from the duel-int census |
+
+These are the arms Part 2 measures directly (B4 / D8 / F8 / C on the loser); the table is replaced by its counts.
+
 ## E. Order of work (preliminary)
 
-1. Finish the census (Part 2 counts per class and matchup, set-2 confirmation) -> fixes section B's settings.
-2. P1 (forecast reuse, sound) and P3 (ordering): they pay for a longer forecast on the opponents' side.
-3. Measure the section-B settings per matchup (forecast 5-6 for EE, d6-7) with DPE.
-4. Learned value as the prong-2 leaf (cheap; richer features: card identities in hand/board, burn reach), behind a
-   default-OFF lever, objective change measured with DPE; the two-sided playout only if the probe shows it affordable.
+1. Finish the census: Part 2's Fd (forecast = own depth, shipped settings) recoveries per matchup first, then B4 / D8 /
+   F8 / C, set-2 confirmation; the forecast cost probe and Part 2's S vs Fd vs Fdb CPU -> sections 1-2 with numbers.
+2. If Fd recovers losses above churn: symmetric depth (`develop_turns` = own depth, both sides) is the proposed setting,
+   a USER-owned default change, put to the USER with its win-rate and CPU numbers.
+3. P1 (forecast reuse across samples, sound) and P3 (ordering) to pay for it on the opponents' side; P2 / P6 / P7 only
+   as measured, USER-agreed options.
+4. G1 (opponent instants on our turn) and G2 (burn under-forecast) as their own model items.
+5. Own depth beyond 5-6 (D8) only if Part 2 shows recoveries D8 adds over Fd.
+6. Learned value as the prong-2 leaf for what remains beyond 5-6 turns (richer features: card identities in hand/board,
+   burn reach), behind a default-OFF lever, objective change measured with DPE; the two-sided playout only if the cost
+   probe shows it affordable.
 
 ## Open questions for the USER (with my defaults; nothing waits on them)
 

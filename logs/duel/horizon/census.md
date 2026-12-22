@@ -1,7 +1,7 @@
 # Duel horizon-miss census (2026-12-22, wip/duel-horizon)
 
 Task design: `docs/design/duel-horizon-and-win-probability.md` section 3, under the USER's two-prong direction (section 0).
-Status: **part 1 (static, all traced losses) DONE; part 2 (counterfactual arms on 52 sampled losses) QUEUED** as a big
+Status: **part 1 (static, all traced losses) DONE; part 2 (counterfactual arms on 52 sampled losses, 8 arms incl. forecast length at shipped settings) QUEUED** as a big
 job behind the duel-int census (see "Part 2" below and `horizon-handoff.md`).
 
 ## 0. Section 1 of the design doc, checked against the code (duel-int 6420afa82)
@@ -87,23 +87,52 @@ Scripts: `build/scratch/duel/horizon/{inventory,census_static,agg_static}.py` (c
 * **The opponents' losses to EE** are board kills by Opalescence-animated enchantments (all board-visible); their
   forecast of EE shows the kill 1-2 rounds ahead.
 
-## 2. Part 2: counterfactual arms (QUEUED)
+## 2. Part 2: counterfactual arms (QUEUED; reshaped 2026-12-22 05:00Z before launch)
 
 52 deals sampled with a fixed seed (`mkman.py`, seed 20261222): set 1 = 40 castorder `CO_generic` deals (per EE
 matchup 7 EE losses + 3 opponent losses), set 2 = 12 fetch-defer `FDOFF` deals (2 + 1 per matchup) -- a separate seed
-set, per the USER's caution. The predicted loser L (from the original run) gets six arms; everything else (both
-mulligans, the opponent, its model of L) is unchanged (new diagnostic levers, default off, byte-identical:
-`a_/b_turn_depth`, `a_/b_develop_turns`, `a_/b_fc_real`):
+set, per the USER's caution. The predicted loser L (from the original run) gets the arms below; everything else (both
+mulligans, the opponent, its model of L) is unchanged except in Fdb (new diagnostic levers, default off:
+`a_/b_turn_depth`, `a_/b_develop_turns`, `a_/b_fc_real`). **8 arms x 52 deals = 416 jobs** (v1 had 6 arms / 312 jobs;
+the deal sample is identical, `hz_manifest_v1*.json` kept beside it).
 
-| arm | L's settings | if L now survives / wins first here, the loss was ... |
+**Why the reshape.** USER, 2026-12-22, verbatim: *"5-6 turns ahead for ourselves is pretty reasonable, but forecasting
+the opponent 3 turns is almost certainly an issue."* and *"5-6 turns everywhere might be good enough along with a good
+evaluator at the leaves."* v1's only forecast-length arm (F8) stacked on depth 8 and a 4x budget, so it could not say
+whether extending the forecast at the SHIPPED depth and budget fixes the losses. Fd and Fdb answer exactly that.
+Today: own depth EE d5, Merfolk d5, Stompy d6, Cyclone d6, Burn d5 (Midrange Burn d5); forecast `develop_turns` = 3.
+
+| arm | L's settings | if L now survives / wins first here (class order below), the loss was ... |
 |---|---|---|
 | S | shipped (the baseline on this binary) | (the loss is re-measured; a deal S wins is reported apart) |
 | S2 | turn budget 101 ms | the churn base rate: a 1% perturbation |
+| **Fd** | forecast `develop_turns` = L's own play depth (EE/Merfolk/Burn 5, Stompy/Cyclone 6); shipped depth + budget | **(f) the 3-turn forecast: fixed by forecast length alone, at shipped settings** |
+| **Fdb** | BOTH sides' forecasts = their own depth (the symmetric setting) | read apart: does the symmetric setting move the matchup balance (both sides see further), and its CPU cost |
 | B4 | turn budget 400 ms | (a) visible inside the horizon, chosen badly at the shipped budget |
 | D8 | B4 + depth 8 | (b) beyond our horizon |
-| F8 | D8 + forecast 8 turns | (c) beyond the opponent forecast |
+| F8 | D8 + forecast 8 turns | (c) beyond the opponent forecast (at depth 8) |
 | C | F8 + forecasts on the opponent's REAL hand + library | (d) hidden information / sampling |
 | none | - | unavoidable from the deal, or (e) opponent-side defect (trace review) |
+
+**Class order (first arm where L survives): S2 (churn) < Fd < B4 < D8 < F8 < C.** Forecast length at shipped settings
+is read BEFORE budget and depth, so a loss that the longer forecast alone recovers is class (f), never (a) or (b). Fd
+is not nested with B4/D8 (each is a single-factor change from S; D8/F8/C stay cumulative), so the readout also gives
+each arm's own recovery count, and the cross-table Fd x B4 (recovered by both / only one) says whether forecast length
+and budget fix the same losses. Fdb is outside the class order: it changes the opponent too, so it is read per
+matchup as the win-rate shift and the per-side CPU (`fc_cost_read.py ... S Fd Fdb`), against S2's churn.
+
+**Cost (estimate).** S re-measured from the original runs of the 52 deals: 54.3 K CPU-s (both sides). Fd: EE losers
+(36 deals) forecast for 1-3% of EE's CPU, so ~+2-4%; opponent losers (16) forecast for 78-98% of their CPU, so their
+side ~x1.7-2 -> Fd ~60-65 K. Fdb: every opponent side forecasts longer (opponent CPU 29.3 K over the 52 deals) ->
+~75-85 K. Together +135-150 K over v1's 0.8-1.1 M CPU-s, i.e. **~0.94-1.25 M CPU-s (+13-16%), ~11-15 h on 24 threads**:
+under the 1.5x limit, so every v1 arm is kept.
+
+**Forecast cost probe (lane, before Part 2).** `fcost_manifest.json` (`mkfcost.py`): 8 set-1 deals (per EE matchup the
+first EE loss and the first opponent loss) at shipped settings, `HF3` (forecast 3) vs `HFd` (both sides at own depth,
+= Fdb), plus 2 `HBI` jobs (Burn + Stompy EE-loss deals) with every lever SET EXPLICITLY to its default (turn_depth =
+play depth, develop_turns 3, fc_real false), whose digests must equal HF3's: the lever byte-identity check. Read with
+`fc_cost_read.py fcost/batch.err fcost_manifest.json HF3 HFd`: per side CPU per game, per round, forecasts made, CPU
+per forecast, and the paired ratio. Marker `fcost.DONE`.
 
 A flip counts only above the S2 churn rate; set 2 confirms the set-1 class mix. Class (e) (the opponent's model,
 provider, forecast or card handling responded wrongly) is judged from the traces of the S arm and of any arm whose
@@ -115,4 +144,10 @@ so the turn at which L's search first saw every candidate lose (`nw` on all samp
 first decision differs, the rest of the game (draws through shuffles, the opponent's responses) differs too, so a single
 flip is weak evidence; the class COUNTS are read against S2's flip rate, and DPE (`wip/duel-dpe`) is the
 decision-level instrument when it lands. d8 b0 was not used: an EE turn costs ~90 CPU-s at the shipped 100 ms budget
-(Part 1 cost table), so an unlimited d8 search is not tractable for 52 x 6 games; 4x budget is the large-budget arm.
+(Part 1 cost table), so an unlimited d8 search is not tractable for 52 x 8 games; 4x budget is the large-budget arm.
+
+**Two forecast gaps that length alone does not fix** (Fd cannot recover them; they stay in the residual): the
+opponent's instants on OUR turn are never forecast (the forecast plays the opponent's own turns against our passive
+board), and the forecast under-stated burn in 144/444 EE-vs-Burn decisions within 3 rounds of death (cause not yet
+split between the sampled hand and the forecast model). C (real hand/library) sizes the sampling share of the second;
+the first needs a model change.
