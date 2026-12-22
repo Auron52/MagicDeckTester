@@ -495,3 +495,26 @@ session95223/completion1184/separate2h1185verifieddue21:20:55.
 Providerrepair STAGEDONLY OUTR/future-mm-proposal.patch; source3efunchanged.
 AfteroldfixturequalifiesactualexpectedMMfails, applyprovideronlyseparatecommit,
 thenfreshofficialfocused+engine/regression rebuild andsameactualscenario.
+
+19:24 fullunit5bc/test93 FINISHED: bothactualfull-unit subprocesses normal
+baseline0/default1,5476cases each. Baseline3,993,361assertPASS; default5475pass/
+ONLYoriginalRing4fails. Initialverifierwrapperrc1wasAPPARATUSPARSERERROR:
+itsregexincludedMESSAGE-only testheaders. Preservedfirstreceipt+script; exact
+unchangedlogSHA/source/test/binarypins requalified bycheckingtheownerofALL4
+ERRORs=originalRing. Correctedverify-full-unit.py; newreceipt COMPLETE_WITH_ONE_OPEN_QUALITY_REGRESSION,
+qualification_normal_rc0/original_wrapper_rc1/allchecksfalse. No rerun/rebaseline.
+full-unit.requalification.rc0. Completion915settlenext; job2htimer199530
+actuallyretiredfullunitnormally(printed), PGOsamewatcherremainsdue21:21:26.
+PrivatefreezecontinuesforPGOandimmutableapparatusbeforetest93changes.
+
+MMcorrectedpaidfixture oldsource3ef actual1case/788assert/4expectedfails ONLY
+prunedfullyspentMMretention,bothcontrollers. Currentlast-U Optactualkill+
+terminalscriptreplayPASS; actualnextturnboundary/MMpaymentfullarmPASS.
+1184settled/1185explicitlyretired. Providerrepair nowseparateclonecommit
+051997ec7 SOURCE66221d3f2b1f7d92bddd9e7f46d7ed6025ec4674 TEST40262f708da7d5a7addc0441f55c7f5e5f300523.
+No privateintegration. Officialincrementalfullengine/analyzer/focused/regression
+buildsession92455/completion1194/separate2h1195VERIFIEDdue21:22:57.
+CloneinputsFROZENduringbuild. Supplementarynativehybrid/filter/skipuntap/currentU/
+float/absent/animated guards STAGEDONLY mm-future-native-guards.fixture.txt,
+applyonlyaftercurrentbuild+verifiercomplete. Sourceforecastneveruntapsforeign
+orunsupportedboards anddoesnotcallGameEngineUntapStep.
