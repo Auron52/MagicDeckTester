@@ -1,6 +1,6 @@
 # No-trade handoff and Cantrips continuation
 
-Updated 2026-12-22 14:30 UTC. Active owner: Codex `/root`.
+Updated 2026-12-22 14:29 UTC. Active owner: Codex `/root`.
 Objective: pull; complete `notrade-bound-handoff-20261222-claude.md`; then
 analyze Cantrips through full convergence. The original no-trade measurement is complete; repair assessment and Cantrips
 implementation remain active. Continue the work, not just a summary.
@@ -28,7 +28,7 @@ three total mana and a threat across board/hand; only when both are out and the
 land drop is spent do all hand slots open for cantrips/Bolt. The rule must work
 for Brainstorm and smaller retained hands, keeping very few lands/extra threats.
 
-## Material update14:30UTC — validation delivered; independent menu diagnosis
+## Material update14:29UTC — validation delivered; independent menu diagnosis
 
 Bounded validation owner completed and released its private source after push
 cd8bb1961c106535ad327ce71ab639b823dd6271. Behavior a09c4aabb; source
@@ -56,7 +56,9 @@ The repaired40-game audit already passed all10 types; preserve both findings.
 
 Correctness owner preserved old3case/684assertion/33failure negative proof and
 committed cleanup correction a0de970b8 privately. Intermediate cleanup build
-131993/session15519 active (2slots/cap3); Portent fixes follow this check. Its
+131993/session15519 completed0; cleanup1case/204assertions PASS. Portent fixes
+committed48c9c3c6f, srcb71da0048de8a80ef2363bb302980c5caefc681e; final
+build134350/session73492 active (2slots/cap3), observer+2h58 VERIFIED. Its
 exact Ring lethal fixture is unchanged. No lethal override or PRIMARY runtime
 change. Root study42337 still3active tail games; baseline88332 still32workers,
 official300/1000 with later gi373 already complete; RAM10GiB available/swap0.
