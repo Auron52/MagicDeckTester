@@ -44,11 +44,128 @@ policy with generic ranking or decide a worse USER rule should stay off: find
 the losses and propose an amended rule. Implementation details not yet measured
 are provisional; no pruning or new bucket policy has shipped yet.
 
-Overall overnight-chain timer269 VERIFIED, next14:23:19UTC, in addition to each
-run's completion waiter/status timer and ROOT25min ownership timer431. Same-type
-backup monitors the full objective. No closed-host/container recovery guarantee;
-keep the owner turn active. Current source/process receipts live in the main
-continuation; later historical sections below do not supersede that top record.
+Overall overnight-chain timer591 VERIFIED, next16:50UTC; ROOT25min owner
+618 actually fired16:20:25, next16:45:25. Same-type backup41 VERIFIED due
+16:47:04. Completed run timers are retired. No closed-host/container recovery
+guarantee; keep owner turn active. Canonical exact process/receipt state is in
+notrade-cantrips-codex-continuation-20261222.md; historical sections do not
+supersede its newest checkpoint.
+
+
+## Four-arm reorder development measurement complete — 2026-12-22 16:39 UTC
+
+Census160218/session31063 normal0; completion777 settled, separate2h778 retired.
+Stage build/runs/cantrips-reorder-dev-census-20261222-codex/comparison.json:
+all4outcomes/runtimepins/BATCHdone verified, seed7006/gi5/d5b20, one worker,
+same Release804202f3b9 (sourcef733/test8c). AllT5; baseline319083units/dgebf292571e5a60d1,
+prototype397522/scry354354/reorder324355, latter3dg9fcae128b500cfb5 and actual
+turns+result EXACTLY equal. All3old control rows reproduced exactly. New reorder
+saves8.4658% versus scry,18.4058% versus first bucket prototype, but STILL costs
+1.6522% MORE work than original baseline. No overall-saving/adoption claim.
+Aggregate all4census children1053161/endpoints266787, SpellResolve313689/236670;
+not per-arm elimination attribution. Realcleanup0/rollout243. No timing proof
+(Release+otherlongprocesses). Original strict-floor Ring negative remains open.
+
+Frozen build/matrix/census are finished. ROOT next installs4scratch fixtures
+(3reorderfollowups +1Brainstorm/Opt response-safety), test-onlycommits/builds,
+executes unpruned legacy-Niv negative against unchanged sourcef733, THEN fixes
+the2legacy reorder guards separately and rebuilds/reverifies all76cases.
+No broad response prune. Root sole source owner; no new big run; baseline scorer
+now in890s, no-trade last3 remain CPU-active. Goal remains ACTIVE.
+
+## Reorder build and queued verification owned — 2026-12-22 15:56 UTC
+
+ROOT froze sourcef733de28/test8c3935aa at behavior84f4a4f3a. Official four-target
+Release wrapper154459/session29925 active in private tree; OUTR/build.log/pid/rc.
+Completion717 and separate recurring2h718 VERIFIED (next~17:54UTC). Full qualified
+verification wrapper154810/session49972 waits captured154459 + build.rc0, then
+runs OUTR/verify-reorder1.py through lane1/cap3. Completion721 and separate
+recurring2h722 VERIFIED (next~17:55UTC). Expected5new reorder cases,72full cases,
+16menu/repair cases per human/unpruned arm, all prior routing/CLI/mana/CSV checks.
+Original Ring remains the only expected DEFAULT failure/four assertions, never
+all_checks_passed=true. Failed aggregate build would skip verification125.
+ROOT lease618 actually fired15:55:25; next16:20:25, overall2h591 next16:50.
+Backup35 remains verified through15:56:37; ROOT sole owner, no duplicate work.
+PRIMARY runtime remainsa7bb frozen for no-trade strict report. Earlier V3 receipts
+and census are immutable; no fresh runtime claim until this new build/checks.
+
+## Reorder experiment implemented; fresh build next — 2026-12-22 15:53 UTC
+
+ROOT remains sole source/test/run owner; overall goal ACTIVE. Bounded reviewer
+cantrips_reorder_prune_review completed report-only work (104781 cumulative
+usage), timer retired; ROOT owns followthrough. Review report saved in PRIMARY
+and copied to combined private docs. New behavior commit84f4a4f3a83d62a2fee24e52f50a96899538b457,
+sourcef733de28a1d8ed8225cc20b829b9ac9c267fc0bc,
+test8c3935aa6a43a57b32e81bd7a4600a22251bca67. Source/test FROZEN for build/checks.
+MTG_CANTRIPS_REORDER_PRUNE is a new default-OFF appended per-job lever; its
+Cantrips-owned whole choice uses joint retention including second-payoff fallback.
+Owned disposition host honors existing ReorderSingleCandidate before pair/scored
+paths. Legacy gate moved into the first ordinary reorder's actual owner scope;
+opponent Portent and Machinations stay full, no later look consumes the pin.
+Human/unpruned bypass retained. Other providers' single levers remain OFF by
+default; explicit Niv/Worldfire/Donate single-arm tests cover shared host wiring.
+Five new tests cover restoration, flags/dependencies, complete physical menus
+and draw timing under both controllers/targets/nested scopes, legacy vector/seq,
+and unrelated disposition kinds/Machinations. They are WRITTEN, NOT YET EXECUTED.
+Original Ring four assertions remain unchanged and open; no quality/adoption PASS.
+
+Next official four-target Release build in private cwd through
+bash scripts/box_lane.sh --slots2 --cap-gb3 -- env MTG_BUILD_JOBS=2 ./build.sh
+release -- --target mtg mtg-analyze mtg-cantrips-test mtg-regression-test.
+OUTR=build/scratch/cantrips-analysis-20261222/convergence-reorder will contain
+build.log/build.pid/build.rc, immutable binaries and new verification receipt.
+Fresh nproc32; RAM12GiB available/swap0; two compile jobs are bounded small-lane
+memory exception alongside baseline32 workers and the explicitly allowed old
+no-trade3-game tail. PIDs/completion waiter/separate2h timer follow immediately.
+After normal0 run new5, old bounded matrix and unchanged expected Ring negative;
+then a separate reordered development arm against pinned same-binary controls.
+Do not claim performance or broader quality from unexecuted fixtures.
+
+## Completed development census and Windows results — 15:43UTC
+
+Three-arm development census151249/session1971 completed normal0 and all runtime
+pins/BATCHdone/three outcomes verified. Source2a006367/testc5c203; same Release,
+seed7006/gi5/d5b20/maxT8, one worker. BaselineT5/319083units/dgebf292571e5a60d1;
+prototypeT5/397522/dg9fcae128b500cfb5; plus firm scryT5/354354/same dg. Actual
+prototype/scry turn records AND result are identical. Firm scry saves10.8593%
+work versus prototype but still costs11.0539% more than baseline; no overall
+saving claim. Aggregate census789629children/206345endpoints applies to all3arms,
+not per-arm elimination. Stage comparison.json contains exact pins and receipt.
+Completion679 settled and separate2h680 retired. Source freeze for census lifted;
+ROOT remains sole source/test owner. No PGO quality/adoption/timing proof.
+
+Windows51071600725 (first human repair2855/c8e2) SUCCESS15:39:03UTC, including
+Release/full units/viewer line-build/reference safety. Windows51073806952
+(first bucket prototype56731/784260) compiled successfully then unit FAILED:
+5455cases/5454passed/1failed,3988774assertions/4fail, ONLY original Ring missed
+lethal. Preserve negative; viewer steps skipped. JSON receipt and failed log are
+OUTC/windows-proposal-repair-ci.receipt.json and
+OUTPROTO/ci-watch-root.receipt.json + .failed.log. Completion456/495 settled;
+separate2h457/488 retired. Later51083033934/51086039325 still ROOT-owned pending.
+
+Next provider experiment under design review: default-OFF per-job whole reorder
+choice for Ponder/own Portent, using the same joint bucket default to keep vs
+shuffle. Existing ReorderSingleCandidate is absent from owned disposition host;
+review must assess other providers before generic wiring changes. Fresh bounded
+review owner cantrips_reorder_prune_review owns ONLY its new report in PRIMARY,
+no source/build/run. ROOT backup acknowledges coverage; reviewer goal/timer
+required. Current candidate/defaults remain unchanged until review/implementation.
+
+## Latest combined checkpoint15:39UTC
+
+ROOT combined private source2a006367/testc5c203d8 built four targets normal0.
+New scry5/672, repairs3/792, baseline67/98286, human/unpruned, CSV,
+ManaOracle72/68820, Triad4/262, provider routing and all8 actual CLI groups PASS.
+DEFAULT66/67 still fails only FOUR unchanged original Ring assertions: strict
+three-mana floor discards an immediately lethal Bolt in that constructed state.
+The requested lethal exception remains unanswered; no override or rebaseline.
+Receipt OUTC/convergence-scry/verification-v3.json explicitly says
+all_checks_passed=false. No profile, suite or full-analysis completion.
+Fresh3-arm same-Release seed7006 development census PID151249/session1971 is
+active; completion679/separate2h680 verified. Baseline card scores88332 still
+runs1000/d5b20/32workers; no-trade42337 still has3CPU-active tail outcomes. ROOT
+ownership618/overall2h591 and same-type backup35 verified; canonical continuation
+has commands/pins/next actions. Earlier checkpoints below are historical.
 
 ## Current convergence checkpoint14:11UTC
 
@@ -617,3 +734,17 @@ response, while independent R-fixer/Brainstorm/small-hand checks continue. No
 new lethality threshold or override is authorized by silence. Shipping remains
 blocked on resolving/validating the known loss; root's full analysis goal stays
 active and other independent stages continue.
+
+
+Checkpoint15:04UTC: all correctness and validation exports are combined only in
+PRIVATE cantrips-convergence-20261222-codex. Corrected source2a006367/test35e266
+build141475 is active, observer589/2h590 verified; root goal01a29b50 remains
+ACTIVE. The new defaultOFF whole-look Scry provider prune preserves a second
+payoff fallback; independent static review59eae6498 found no new defect after
+owner-scope and fallback repairs. Runtime checks and full quality/cost evidence
+remain pending. Original strict-floor Ring missed lethal is unchanged and open;
+no unilateral lethal override or DEFAULT PASS. PRIMARY runtime stays frozen
+for the final three active no-trade games. Pre-prune1000-card-score run88332
+continues32workers with later gi523 progress. Current root timers431/591, backup
+31, baseline replacement2h599 verified. Full current PIDs and next actions are
+in notrade-cantrips-codex-continuation-20261222.md.
