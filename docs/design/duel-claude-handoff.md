@@ -2080,3 +2080,29 @@ The zero-loyalty and Counterspell/Price paths likewise need final-tip tests.
 The session-close `python3 scripts/check_references_safe.py` scan passed after
 the new integration worktree was registered: all **85** checkouts were
 scanned and no unprotected reference was found.
+
+## CODEX Image MSVC repair and Terastodon search integration (2026-12-22 ~20:11 UTC)
+
+The first combined Image Windows run **51154898579** failed in Build Release,
+before units: MSVC cannot use `std::find` on `SubtypeSet::const_iterator`
+(`OpponentResponses.cpp:145`). Both new Illusion subtype checks now use the
+existing `CardHasSubtype` reader. Pushed source **3418e53bf** and linear
+integration **0e1de2919**; `git diff --check` passed. Exact-head Windows
+runs are **51157900925** (source, pending at this checkpoint) and
+**51157947842** (integration, in progress). The old local Image gates were
+stopped while queued, before a build started, and restarted with corrected
+SHA pins: active driver PID **1806373** and integration driver PID **1806372**.
+Their `build.DONE` and `tests.DONE` markers retain the same paths.
+
+The linear Image candidate still lacked Terastodon's searched target sets.
+Created `wip/duel-int-stage3-tera` from it, picked the MSVC repair and the
+Terastodon correctness commits `d0adb9604`, `9c253ae34`, `e7dff9557`.
+The only conflict was in two TurnSolver plan-signature sites; both Apex
+fight (`#AF`) and Terastodon target (`#TD`) keys were kept. Pushed clean
+**ff69fb7da**; `git diff --check` passed. `MTG_DUEL_TERA_PRUNE` remains
+default OFF and its USER-owned A/B decision remains open. Exact-head Windows
+run **51158301841** is in progress. A local Release build, focused
+`Terastodon duel*` and full-unit gate is queued under
+`build/scratch/duel/int/stage3-tera/gate.sh` (driver PID **1807092**,
+session 92504; `build.DONE` and `tests.DONE`). This branch is an unvalidated
+WIP. Terastodon put-path choices remain a separate stage-2 gap.
