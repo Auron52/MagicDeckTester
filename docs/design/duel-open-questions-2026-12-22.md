@@ -43,6 +43,23 @@ until the USER answers; nothing waits on these. Data sources are named per item.
   far ahead use helpful leaf evaluations and heuristics to mitigate any quality problems. 1 is still our main tool, but
   sometimes (when games run very long and complicated) we don't have a choice but to rely on 2."* -> design section 0.
 
+* **Q4 (E1 threat order).** USER 2026-12-22, verbatim: *"Q4: That seems somewhat reasonable though there would be a
+  number of games where I would target Parallax Wave over Enchanted Evening. It partially depends on how big a threat
+  Parallax Wave is to our deck and what it has already exiled. Note that Opalescence is always the top target if the
+  Combo is active and the effect can hit it. The reason being that it is the only enchantment that the combo cannot
+  protect. This applies to the Sink into Stupor case as well."* -> E1 is adopted (default ON) with these amendments:
+  (1) Parallax Wave vs Enchanted Evening is a VALUE comparison, not a fixed tier: the Wave's threat to the REMOVER's
+  deck (its targets among the remover's permanents, its fade counters) plus what it has already exiled; (2) when the
+  Wave + Opalescence combo is live and the effect can hit Opalescence, Opalescence is the top target, always (the combo
+  can flicker every other enchantment in response, never Opalescence itself), including for Sink into Stupor's bounce.
+* **Q5 (MER4).** USER 2026-12-22, verbatim: *"Q5. That sounds good to me. Beyond that, you should aim to mess up their
+  colours. Taking away a single source for example or removing an extra colour they need for a key spell. Colour needs
+  is another thing that should be a defined rule visible to the opponent."* -> MER4 default ON. Extension: land-hate
+  (Spreading Seas, kicked Tide Shaper, and any other land-type/land-removal effect) targets the land whose loss most
+  damages the victim's colour coverage (a single source of a colour; an extra colour a key spell needs), computed with
+  the colour-NEED rule (`duel-colour-need-life-danger.md` section 2), which becomes a defined, side-agnostic rule
+  computed from what the opponent can see.
+
 ## E. Evaluating changes in 1v1 (proposal, answering Q1's concern)
 
 Why whole-game A/Bs are weak here: a duel game is long (EE-Cyclone ~1,500 CPU-s/game), and most paired games that flip

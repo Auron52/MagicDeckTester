@@ -68,6 +68,16 @@ What this changes in NEED:
   DANGER applies to the shocks the plan does NOT need (the "nice to have" colours), plus the TIMING difference (life
   paid early against a fast opponent), not to every shock.
 
+## 2c. NEED is a defined rule visible to the opponent (USER Q5, 2026-12-22)
+
+USER, verbatim: *"Colour needs is another thing that should be a defined rule visible to the opponent."* NEED is
+therefore built as a side-agnostic module: `NEED(side S, from the view of side V)`. When V = S it uses S's full
+knowledge (hand, own library composition); when V is the opponent it uses only what V can see (S's board, revealed and
+public cards, S's known decklist as the library prior, hand size). The opponent's land-hate (Spreading Seas, kicked Tide
+Shaper, land destruction) ranks its targets by how much each land's loss reduces S's NEED coverage: a lone source of a
+colour, or an extra colour a key spell needs. Owned by the NEED agent (`wip/duel-lifedanger`); the targeting that reads
+it by the threat-order agent.
+
 ## 3. DANGER: a per-opponent life-danger table, measured
 
 The USER: *"a number that we set for how dangerous taking damage is vs a particular deck that we generate from playing
