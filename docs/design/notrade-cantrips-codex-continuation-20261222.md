@@ -10,7 +10,7 @@ Concrete root goal: `01a29b50-a2ee-7de3-a124-459cf5650049` (ACTIVE).
 
 - Root owns primary no-trade validation, these task docs, and later Cantrips stages.
 - Verified root 25-minute status timer: exec313, armed at ~03:17 UTC. Old exec134
-  was replaced. Separate two-hour status timer exec23 remains live, due ~03:20 UTC.
+  was replaced. Separate two-hour status timer exec321 is verified live, armed ~03:20 UTC; old exec23 was replaced.
 - Same-type standby `/root/continuity_backup` has verified tools and ACK; its
   30-minute timer8 is live. Monitor only while root is active. Standby goal:
   `01a29b5d-1098-7881-a47b-415593a98d62`.
@@ -70,8 +70,14 @@ Actual Selesnya replay loses1 life ON despite matching action digest. Hinata's
 only changed held-out digest still winsT8; OFF+DIAG eligible9,736/found0 proves
 its line change came from priced verification work on the OFF trajectory.
 
-USER default-choice question was submitted asynchronously with these results;
-no reply yet. Recommended/default remains OFF. Do not block Cantrips on it.
+USER replied that extra life is usually irrelevant in goldfishing, asked whether
+there were slower turns/other issues, and about interactive1v1. Root answered:
+all5,120 pairs match outcomes/turns (4,096 standard +1,024 2HG); one same-T8
+Hinata line changes; energy-saving payments are also skipped in a direct test;
+interactive opponents were not tested. A resource-sensitive eligibility guard
+could preserve life/energy without discarding every shortcut, but would need
+validation. No explicit default-ON ruling yet; default remains OFF. Continue
+Cantrips independently.
 Flags and DIAG instrumentation are pooled through appended heurarm slots.
 Focused OFF4 cases/137 assertions PASS; DIAG2 cases/21 assertions PASS.
 Full regression unit executable984 cases/3,404,753 assertions PASS.
@@ -150,3 +156,6 @@ GT with the same filter, Stage5 mismatch/multidepth/outlier/tiebreak/heuristic/
 discard-bucket/Codex-play (~20 agents)/actual human decision verification,
 verify_deck green, Stage6 disclosures. Fix findings and iterate to convergence.
 Do not declare Cantrips analyzed while any mandatory check is UNRUN.
+
+Root read-only legendary review: `cantrips-legendary-review-20261222-codex.md`.
+Integrator requested this review; all implementation fixes remain its writes.

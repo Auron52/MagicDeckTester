@@ -110,7 +110,13 @@ Frozen run: `build/runs/notrade-bound-20261222-codex/`. Published evidence:
 manifest, report, balanced wall summary, build and unit logs). Local scratch:
 `build/scratch/notrade-cantrips-20261222/`, including witness manifest and traces.
 
-The USER’s default-choice question has been submitted with the complete pooled
-numbers and actual life-payment tradeoff. Current default remains OFF.
+The USER asks whether there were slower turns or other problems, and whether the
+resource cost could be addressed for1v1. No paired win turn/outcome is slower,
+including all4,096 standard one-opponent pairs; the1,024 2HG pairs also match.
+An energy-saving payment is also skipped in a direct unit counterexample.
+These are passive-opponent goldfish measurements, not interacting1v1 matches.
+Keeping refinement when alternative faces can trade life or energy would address
+these specific resource costs; that stronger eligibility rule would need its own
+validation. No explicit default-ON ruling has been received; current default OFF.
 Cantrips follows this handoff; no exhaustive mulligan or value-leaf generation
 is authorized merely by analyzing that deck.

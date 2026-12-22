@@ -9,7 +9,12 @@ unit target passes all 984 cases / 3,404,753 assertions with the default OFF.
 The pooled census and 5,120-pair held-out A/B are complete: all win turns match,
 balanced wall ratio ON/OFF is 0.966, but an exact Selesnya replay loses one
 avoidable life ON. The default decision remains the USER’s; the question has
-been submitted, with OFF recommended. Results and reproducible evidence are in
+been submitted, with OFF recommended. Default-unset combined validation and an
+independent pulled-base comparison are now complete; two stale Modern Auras
+expectations were attributed to the pulled base and promoted through the harness.
+The USER asks about slower turns and1v1: none of5,120 paired outcomes/turns differ;
+interactive opponents were not tested. Default remains OFF pending a clear ruling.
+Results and reproducible evidence are in
 [`notrade-bound-results-20261222-codex.md`](notrade-bound-results-20261222-codex.md). Current ownership, exact commands,
 processes and evidence are in
 [`notrade-cantrips-codex-continuation-20261222.md`](notrade-cantrips-codex-continuation-20261222.md).
