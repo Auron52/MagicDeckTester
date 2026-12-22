@@ -98,3 +98,74 @@ Next action: fresh v2 build (same four targets/lane2/cap3/jobs2), then execute
 new5cases, full original flags0baseline, known-failure DEFAULT, CSV, human and
 unpruned, Triad4 and CLI8; preserve exact tree/bin receipts. Reviewer completed
 and released its report-only ownership; ROOT sole source/test/run owner.
+
+
+Owner checkpoint15:10UTC: corrected build wrapper141475/session1968,
+completion589/separate2h590 still active; source2a006367/test35e266 frozen.
+Reviewer followup59eae6498 closes the two scoped findings statically with no new
+defect. ROOT's verification wrapper145039/session12075 now waits for normal0
+build, then runs PRIMARY OUTC/convergence-scry/verify.py in lane1/cap3. Its
+completion623 and separate2h624 verified; logs/rc/PID verify-v2.*, receipt
+verification-v2.json. First5newcases must execute before any quality claim;
+full DEFAULT should still fail ONLY original Ring4assertions. All other listed
+surfaces must pass. Fresh 3-arm development census preparation script exists
+but has not run. Root25min ownership timer618 now writes OUTC/owner-lease.json;
+overall2h591 and SAME-TYPE backup33 active. The saved17:04UTC host continuation
+check has unverified local attachment, so root turn stays active and no
+host/container-failure guarantee is claimed. PRIMARY source remains frozen for
+three no-trade tail games. No profile/suite/default adoption.
+
+
+V2 build negative15:17UTC: core and analyzer compiled/linked, but the new
+Cantrips test TU failed doctest's logical-OR decomposition at1978. Two CHECK
+expressions now parenthesized in test-onlyc04ffb92b; source2a006367 unchanged,
+testc5c203d8357ef5391b0332cd62d305b12b28f46f. V2 build normal1 and dependent
+verification125 (not started) preserved;589/623 settled,590/624 retired. No
+runtime result or pinned binary was emitted. V3 incremental four-target build
+session58762 active through official build.sh/lane2/cap3, observer646 and
+separate2h647 verified. A cwd mismatch in launch scratch setup was corrected
+from PRIMARY; no duplicate build or source mutation. ROOT sole owner;
+source/test remain frozen for build and fresh verification.
+
+
+V3 executed checkpoint15:39UTC: official four-target build and qualified matrix
+both completed normal0. Source2a006367/testc5c203d8, immutable CLI SHA256
+867b6669d2a8c5afe5966e567dfd83ca6aba7c8205ca27623e8bc6ef845c4156.
+New5cases/672 assertions and all bounded repair/human/unpruned/mana/CLI checks
+PASS. Flags-off67/98286 PASS. DEFAULT66/67, FOUR unchanged original Ring
+assertions fail: all_checks_passed=false, not adopted. Full receipt is PRIMARY
+OUTC/convergence-scry/verification-v3.json. Three-arm single-seed development
+census151249/session1971 now active in PRIMARY build/runs/cantrips-scry-dev-census-20261222-codex;
+completion679 and separate recurring2h680 verified. No full quality/wall claim.
+ROOT sole owner; source/test frozen through census. Same-type backup35 and
+ownership618 remain verified. Finish census before further source changes.
+
+## Completed development census and Windows results — 15:47UTC
+
+Three-arm development census151249/session1971 completed normal0 and all runtime
+pins/BATCHdone/three outcomes verified. Source2a006367/testc5c203; same Release,
+seed7006/gi5/d5b20/maxT8, one worker. BaselineT5/319083units/dgebf292571e5a60d1;
+prototypeT5/397522/dg9fcae128b500cfb5; plus firm scryT5/354354/same dg. Actual
+prototype/scry turn records AND result are identical. Firm scry saves10.8593%
+work versus prototype but still costs11.0539% more than baseline; no overall
+saving claim. Aggregate census789629children/206345endpoints applies to all3arms,
+not per-arm elimination. Stage comparison.json contains exact pins and receipt.
+Completion679 settled and separate2h680 retired. Source freeze for census lifted;
+ROOT remains sole source/test owner. No PGO quality/adoption/timing proof.
+
+Windows51071600725 (first human repair2855/c8e2) SUCCESS15:39:03UTC, including
+Release/full units/viewer line-build/reference safety. Windows51073806952
+(first bucket prototype56731/784260) compiled successfully then unit FAILED:
+5455cases/5454passed/1failed,3988774assertions/4fail, ONLY original Ring missed
+lethal. Preserve negative; viewer steps skipped. JSON receipt and failed log are
+OUTC/windows-proposal-repair-ci.receipt.json and
+OUTPROTO/ci-watch-root.receipt.json + .failed.log. Completion456/495 settled;
+separate2h457/488 retired. Later51083033934/51086039325 still ROOT-owned pending.
+
+Next provider experiment under design review: default-OFF per-job whole reorder
+choice for Ponder/own Portent, using the same joint bucket default to keep vs
+shuffle. Existing ReorderSingleCandidate is absent from owned disposition host;
+review must assess other providers before generic wiring changes. Fresh bounded
+review owner cantrips_reorder_prune_review owns ONLY its new report in PRIMARY,
+no source/build/run. ROOT backup acknowledges coverage; reviewer goal/timer
+required. Current candidate/defaults remain unchanged until review/implementation.

@@ -1,6 +1,6 @@
 # No-trade handoff and Cantrips continuation
 
-Updated 2026-12-22 15:04 UTC. Active owner: Codex `/root`.
+Updated 2026-12-22 15:47 UTC. Active owner: Codex `/root`.
 Objective: pull; complete `notrade-bound-handoff-20261222-claude.md`; then
 analyze Cantrips through full convergence. The original no-trade measurement is complete; repair assessment and Cantrips
 implementation remain active. Continue the work, not just a summary.
@@ -27,6 +27,71 @@ Latest further clarification (verbatim at top of analysis ledger): always ensure
 three total mana and a threat across board/hand; only when both are out and the
 land drop is spent do all hand slots open for cantrips/Bolt. The rule must work
 for Brainstorm and smaller retained hands, keeping very few lands/extra threats.
+
+
+## Completed development census and Windows results — 15:47UTC
+
+Three-arm development census151249/session1971 completed normal0 and all runtime
+pins/BATCHdone/three outcomes verified. Source2a006367/testc5c203; same Release,
+seed7006/gi5/d5b20/maxT8, one worker. BaselineT5/319083units/dgebf292571e5a60d1;
+prototypeT5/397522/dg9fcae128b500cfb5; plus firm scryT5/354354/same dg. Actual
+prototype/scry turn records AND result are identical. Firm scry saves10.8593%
+work versus prototype but still costs11.0539% more than baseline; no overall
+saving claim. Aggregate census789629children/206345endpoints applies to all3arms,
+not per-arm elimination. Stage comparison.json contains exact pins and receipt.
+Completion679 settled and separate2h680 retired. Source freeze for census lifted;
+ROOT remains sole source/test owner. No PGO quality/adoption/timing proof.
+
+Windows51071600725 (first human repair2855/c8e2) SUCCESS15:39:03UTC, including
+Release/full units/viewer line-build/reference safety. Windows51073806952
+(first bucket prototype56731/784260) compiled successfully then unit FAILED:
+5455cases/5454passed/1failed,3988774assertions/4fail, ONLY original Ring missed
+lethal. Preserve negative; viewer steps skipped. JSON receipt and failed log are
+OUTC/windows-proposal-repair-ci.receipt.json and
+OUTPROTO/ci-watch-root.receipt.json + .failed.log. Completion456/495 settled;
+separate2h457/488 retired. Later51083033934/51086039325 still ROOT-owned pending.
+
+Next provider experiment under design review: default-OFF per-job whole reorder
+choice for Ponder/own Portent, using the same joint bucket default to keep vs
+shuffle. Existing ReorderSingleCandidate is absent from owned disposition host;
+review must assess other providers before generic wiring changes. Fresh bounded
+review owner cantrips_reorder_prune_review owns ONLY its new report in PRIMARY,
+no source/build/run. ROOT backup acknowledges coverage; reviewer goal/timer
+required. Current candidate/defaults remain unchanged until review/implementation.
+
+## Verified combined candidate and active census — 15:39UTC
+
+ROOT remains sole active source/run owner, same active goal. Private source
+2a006367dbccf774989f446e46f6a41efa801c7f/test
+c5c203d8357ef5391b0332cd62d305b12b28f46f are frozen through the census.
+V3 four-target build147105/session58762 and full matrix147367/session56551
+both completed normal0. Completion646/650 settled; separate2h647/651 retired.
+Immutable mtg.v3 SHA256867b6669d2a8c5afe5966e567dfd83ca6aba7c8205ca27623e8bc6ef845c4156.
+OUTC/convergence-scry/verification-v3.json records all commands/log hashes/pins:
+new scry5/672, repairs3/792, flags-off67/98286, CSV1/23, human11/1532,
+unpruned11/2086, human priority3/241, debug1/73, Triad4/262,
+ManaOracle72/68820, provider routing and all8 actual CLI protocol groups PASS.
+DEFAULT remains66/67 with exactly FOUR original Ring assertions failing; original
+test body unchanged. Overall all_checks_passed=false and
+COMPLETE_WITH_ONE_OPEN_QUALITY_REGRESSION; strict-floor lethal exception remains
+USER-owned/unanswered. No profile, suite, quality or adoption PASS.
+
+Fresh three-arm same-Release single-seed development census launched15:37UTC:
+PID151249/session1971, stage build/runs/cantrips-scry-dev-census-20261222-codex.
+Exact command: bash scripts/box_lane.sh --slots 1 --cap-gb 3 -- bash
+build/runs/cantrips-scry-dev-census-20261222-codex/run.sh. This runs pinned mtg.v3
+with --batch manifest.json --threads1 --gate-probe, seed7006/gi5/d5b20/maxT8,
+baseline0/0/0, bucket-prune1/1/0, firm-scry1/1/1. STAGED.json pins cards,
+defaults, deck, manifest and binary; run.rc/batch.out/batch.err/wins/trace preserved.
+Quick development output/work only, not wall-time or long quality/adoption proof.
+Completion679 and separate recurring2h680 VERIFIED (next17:37UTC). ROOT25min
+lease618 actually fired15:30:25; next15:55:25, overall2h591 next16:50. Backup
+cleanup_continuity_backup verified timer35 next15:56:37 and local repo access.
+Baseline88332 remains32worker active, official600/1000 plus later games; frozen
+no-trade42337 remains18941/18944 with last3 Hinata HG CPU-active. Preserve both.
+Next: inspect census and pins/normalrc, record per-arm work/turn/digests and
+aggregate-only census; finish strict no-trade report and baseline profile stages
+when their captured processes finish. All earlier checkpoints below are history.
 
 ## Current ownership and next action — 15:04UTC
 

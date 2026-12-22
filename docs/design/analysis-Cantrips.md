@@ -50,6 +50,53 @@ backup monitors the full objective. No closed-host/container recovery guarantee;
 keep the owner turn active. Current source/process receipts live in the main
 continuation; later historical sections below do not supersede that top record.
 
+
+## Completed development census and Windows results — 15:47UTC
+
+Three-arm development census151249/session1971 completed normal0 and all runtime
+pins/BATCHdone/three outcomes verified. Source2a006367/testc5c203; same Release,
+seed7006/gi5/d5b20/maxT8, one worker. BaselineT5/319083units/dgebf292571e5a60d1;
+prototypeT5/397522/dg9fcae128b500cfb5; plus firm scryT5/354354/same dg. Actual
+prototype/scry turn records AND result are identical. Firm scry saves10.8593%
+work versus prototype but still costs11.0539% more than baseline; no overall
+saving claim. Aggregate census789629children/206345endpoints applies to all3arms,
+not per-arm elimination. Stage comparison.json contains exact pins and receipt.
+Completion679 settled and separate2h680 retired. Source freeze for census lifted;
+ROOT remains sole source/test owner. No PGO quality/adoption/timing proof.
+
+Windows51071600725 (first human repair2855/c8e2) SUCCESS15:39:03UTC, including
+Release/full units/viewer line-build/reference safety. Windows51073806952
+(first bucket prototype56731/784260) compiled successfully then unit FAILED:
+5455cases/5454passed/1failed,3988774assertions/4fail, ONLY original Ring missed
+lethal. Preserve negative; viewer steps skipped. JSON receipt and failed log are
+OUTC/windows-proposal-repair-ci.receipt.json and
+OUTPROTO/ci-watch-root.receipt.json + .failed.log. Completion456/495 settled;
+separate2h457/488 retired. Later51083033934/51086039325 still ROOT-owned pending.
+
+Next provider experiment under design review: default-OFF per-job whole reorder
+choice for Ponder/own Portent, using the same joint bucket default to keep vs
+shuffle. Existing ReorderSingleCandidate is absent from owned disposition host;
+review must assess other providers before generic wiring changes. Fresh bounded
+review owner cantrips_reorder_prune_review owns ONLY its new report in PRIMARY,
+no source/build/run. ROOT backup acknowledges coverage; reviewer goal/timer
+required. Current candidate/defaults remain unchanged until review/implementation.
+
+## Latest combined checkpoint15:39UTC
+
+ROOT combined private source2a006367/testc5c203d8 built four targets normal0.
+New scry5/672, repairs3/792, baseline67/98286, human/unpruned, CSV,
+ManaOracle72/68820, Triad4/262, provider routing and all8 actual CLI groups PASS.
+DEFAULT66/67 still fails only FOUR unchanged original Ring assertions: strict
+three-mana floor discards an immediately lethal Bolt in that constructed state.
+The requested lethal exception remains unanswered; no override or rebaseline.
+Receipt OUTC/convergence-scry/verification-v3.json explicitly says
+all_checks_passed=false. No profile, suite or full-analysis completion.
+Fresh3-arm same-Release seed7006 development census PID151249/session1971 is
+active; completion679/separate2h680 verified. Baseline card scores88332 still
+runs1000/d5b20/32workers; no-trade42337 still has3CPU-active tail outcomes. ROOT
+ownership618/overall2h591 and same-type backup35 verified; canonical continuation
+has commands/pins/next actions. Earlier checkpoints below are historical.
+
 ## Current convergence checkpoint14:11UTC
 
 Parent `/root` owns the ACTIVE overall objective. PRIMARY srca7bb is frozen until
