@@ -245,6 +245,40 @@ TEST_CASE("burn B1 MTG_BURN_BLOOD_FIRST_NARROW: Blood first only for the only / 
     }
 }
 
+TEST_CASE("burn B1 alternative MTG_BURN_BLOOD_FIRST_CAP: the toughness cap without the only / high-value clause")
+{
+    Pin o(heurarm::BURN_ORDER, true);
+    Pin bf(heurarm::BURN_BLOOD_FIRST, true);
+    const Names blaze_first = { kBlaze, kBlood };
+    const Names blood_first = { kBlood, kBlaze };
+    auto order = [&](const GameState& s) { return Realised(s, { CastOf(kBlaze, 0), CastOf(kBlood, 1) }); };
+    const DecisionProvider& gold = Gold();
+    Pin cap(heurarm::BURN_BLOOD_FIRST_CAP, true);
+    {   // TWO 3/3s, neither high-value: the cap keeps Blood first (the +3 trigger line the literal narrowing drops)...
+        GameState s = BoState(gold, { kBlaze, kBlood }, 4, true, 60);
+        Opp(s, "Body A", 900, 3);
+        Opp(s, "Body B", 901, 3);
+        CHECK(order(s) == blood_first);
+        Pin n(heurarm::BURN_BLOOD_FIRST_NARROW, true);   // ...and _NARROW wins when both are set
+        CHECK(order(s) == blaze_first);
+    }
+    {   // a 6/6: beyond Blood + Blaze -> the list (the old rule moved Blood first here)
+        GameState s = BoState(gold, { kBlaze, kBlood }, 4, true, 61);
+        Opp(s, "Body A", 900, 6);
+        CHECK(order(s) == blaze_first);
+    }
+    {   // a 4/4 already dealt 2: Blood kills it alone -> Blaze first
+        GameState s = BoState(gold, { kBlaze, kBlood }, 4, true, 62);
+        s.battlefield[static_cast<std::size_t>(Opp(s, "Body A", 900, 4))].damage = 2;
+        CHECK(order(s) == blaze_first);
+    }
+    {   // no landfall: the cap is 3, so a 4/4 -> the list
+        GameState s = BoState(gold, { kBlaze, kBlood }, 4, false, 63);
+        Opp(s, "Body A", 900, 4);
+        CHECK(order(s) == blaze_first);
+    }
+}
+
 TEST_CASE("burn B1 in the duel: EE's lock piece is the high-value target -- Blood picks it and goes first")
 {
     Pin o(heurarm::BURN_ORDER, true);

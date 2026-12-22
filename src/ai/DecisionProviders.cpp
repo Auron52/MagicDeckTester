@@ -17453,6 +17453,13 @@ static bool BurnBloodFirstNarrowEnabled()
     static const bool on = EnvOn("MTG_BURN_BLOOD_FIRST_NARROW");   // DEFAULT OFF (A/B pending; USER adopts); =1 enables
     return heurarm::Flag(heurarm::BURN_BLOOD_FIRST_NARROW, on);
 }
+// B1 ALTERNATIVE (agent proposal 2026-12-21, reported to the USER with the A/B): the USER's toughness cap without the
+// "only / one high-value target" clause (see CastOrderActionRank). MTG_BURN_BLOOD_FIRST_NARROW wins when both are set.
+static bool BurnBloodFirstCapEnabled()
+{
+    static const bool on = EnvOn("MTG_BURN_BLOOD_FIRST_CAP");   // DEFAULT OFF (A/B pending; USER adopts); =1 enables
+    return heurarm::Flag(heurarm::BURN_BLOOD_FIRST_CAP, on);
+}
 static bool BurnLutsBeforeBlazeEnabled()
 {
     static const bool on = EnvOn("MTG_BURN_LUTS_BEFORE_BLAZE");   // DEFAULT OFF (A/B pending; USER adopts); =1 enables
@@ -17679,7 +17686,8 @@ int BurnProvider::CastOrderActionRank(const GameState& s, const Action& a, int r
     const int ti = FindBurnKillTarget(s, me, d->params.damage);
     if (ti < 0) { return rank; }
     const Permanent& t = s.battlefield[static_cast<std::size_t>(ti)];
-    if (!BurnBloodFirstNarrowEnabled())
+    const bool narrow = BurnBloodFirstNarrowEnabled();
+    if (!narrow && !BurnBloodFirstCapEnabled())
     {
         const bool kills_alone = t.EffectiveToughness() <= d->params.damage;
         return kills_alone ? rank : rank - 1;
@@ -17694,6 +17702,7 @@ int BurnProvider::CastOrderActionRank(const GameState& s, const Action& a, int r
     }
     if (blaze == nullptr) { return rank; }
     if (rem > d->params.damage + BurnBlazeDamageThisTurn(s, me, *blaze)) { return rank; }   // both cannot kill it
+    if (!narrow) { return rank - 1; }                                    // MTG_BURN_BLOOD_FIRST_CAP: the cap alone
     const std::vector<int> legal = BurnOpposingCreatureTargets(s, me);
     int high = 0;
     bool t_high = false;
@@ -17706,14 +17715,14 @@ int BurnProvider::CastOrderActionRank(const GameState& s, const Action& a, int r
     return (legal.size() == 1 || (high == 1 && t_high)) ? rank - 1 : rank;
 }
 
-// Searing Blood's target pick under MTG_BURN_BLOOD_FIRST_NARROW (USER B1): a creature Blood KILLS first, by its
+// Searing Blood's target pick under MTG_BURN_BLOOD_FIRST_NARROW (USER B1) or _CAP: a creature Blood KILLS first, by its
 // REMAINING toughness (a creature Blaze or Bolt already damaged this turn counts as killable, so a Blood cast after
 // them follows it), then a high-value one (BurnHighValueTarget), then the engine order. Lever off: the base rule.
 // Still ONE pick (Blood's creature is not a searched axis: duel-audit-round2.md R2-39 / WP12b).
 std::vector<int> BurnProvider::BurnCreatureTargetCandidates(const GameState& s, int active, int damage,
                                                             const std::vector<int>& opp_creatures) const
 {
-    if (!BurnOrderEnabled() || !BurnBloodFirstEnabled() || !BurnBloodFirstNarrowEnabled())
+    if (!BurnOrderEnabled() || !BurnBloodFirstEnabled() || (!BurnBloodFirstNarrowEnabled() && !BurnBloodFirstCapEnabled()))
     { return DeckProvider::BurnCreatureTargetCandidates(s, active, damage, opp_creatures); }
     std::vector<int> out = opp_creatures;
     auto key = [&](int i)

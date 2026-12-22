@@ -1163,6 +1163,7 @@ enum Slot : int
     BURN_BLOOD_FIRST_NARROW,  // MTG_BURN_BLOOD_FIRST_NARROW  USER B1 (2026-12-20, duel review set 1): MTG_BURN_BLOOD_FIRST fires only when Blood's target is the ONLY legal opposing creature or the ONE high-value one (the opponent's declared lock/combo piece, or a permanent holding our card in linked exile), and Blood + Searing Blaze kill it (remaining toughness <= 2 + Blaze's damage this turn: 3 with landfall possible, else 1); Blood's target pick becomes damage-aware (remaining toughness) with high-value first. Default OFF (A/B; adoption is the USER's)
     BURN_LUTS_BEFORE_BLAZE,   // MTG_BURN_LUTS_BEFORE_BLAZE   USER B2 (2026-12-20): in MAIN 2 with spectacle already live, no land entered this turn and no land in hand, Light Up the Stage ranks before Searing Blaze, so a land it exiles turns on Blaze's landfall (3+3 instead of 1+1). Default OFF (A/B; adoption is the USER's)
     BURN_RETURN_HASTE_FIRST,  // MTG_BURN_RETURN_HASTE_FIRST  USER B3 (2026-12-20, duel only in practice): a burn cast that KILLS an opposing permanent holding one of our HASTE creatures in linked exile (an Opalescence-animated Oblivion Ring) ranks first among the burn, so the creature returns before the rest (it attacks; Swiftspear's prowess sees the later spells). Default OFF (USER-owned order)
+    BURN_BLOOD_FIRST_CAP,     // MTG_BURN_BLOOD_FIRST_CAP     B1 ALTERNATIVE (agent proposal 2026-12-21, for the USER): MTG_BURN_BLOOD_FIRST fires when Blood cannot kill its target alone AND Blood + Searing Blaze can (remaining toughness <= 2 + Blaze's damage this turn) -- the USER's toughness cap WITHOUT the "only / one high-value target" clause, which drops the Blood+Blaze-on-one-of-two-equal-creatures line (+3 trigger); Blood's pick damage-aware + high-value first as under _NARROW. MTG_BURN_BLOOD_FIRST_NARROW wins when both are set. Default OFF (A/B; adoption is the USER's)
     COUNT
 };
 
@@ -2270,6 +2271,7 @@ inline const char* Name(int slot)
         "MTG_BURN_BLOOD_FIRST_NARROW",
         "MTG_BURN_LUTS_BEFORE_BLAZE",
         "MTG_BURN_RETURN_HASTE_FIRST",
+        "MTG_BURN_BLOOD_FIRST_CAP",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).
