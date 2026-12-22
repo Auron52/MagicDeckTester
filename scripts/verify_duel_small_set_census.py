@@ -50,6 +50,29 @@ def main() -> int:
         errors.append(f"unequal CEN deals per seat: {sorted(set(seats.values()))}")
     if cnr and len(set(cnr.values())) != 1:
         errors.append(f"unequal CNR deals per seat: {sorted(set(cnr.values()))}")
+    for name in expected:
+        match = JOB.fullmatch(name)
+        if not match:
+            continue
+        arm, a, b, deal = match.groups()
+        job = jobs_by_name[name]
+        seed_pair = (job.get("seed"), job.get("duel", {}).get("seed"), job.get("game_index"))
+        if a < b:
+            reverse = f"{arm}__{b}__{a}__{deal}"
+            opposite = jobs_by_name.get(reverse)
+            if opposite is None:
+                errors.append(f"missing seat swap: {name}")
+            elif seed_pair != (opposite.get("duel", {}).get("seed"), opposite.get("seed"),
+                               opposite.get("game_index")):
+                errors.append(f"seat swap changes deal seeds or game index: {name} / {reverse}")
+        if arm == "CNR":
+            base_name = f"CEN__{a}__{b}__{deal}"
+            base = jobs_by_name.get(base_name)
+            if base is None:
+                errors.append(f"CNR has no base deal: {name}")
+            elif seed_pair != (base.get("seed"), base.get("duel", {}).get("seed"),
+                               base.get("game_index")):
+                errors.append(f"CNR changes base deal seeds or game index: {name}")
 
     done = args.run_dir / "batch.DONE"
     status = done.read_text().strip() if done.exists() else "missing"
