@@ -30,6 +30,8 @@ What it means for this work:
   And, same message thread, verbatim: *"(but I agree that we still need more depth than what we are using currently)"*
   -> more depth than today's (EE d5, Merfolk d5, Stompy d6, Cyclone d6, Midrange Burn d5; 3-turn opponent forecasts)
   is agreed; the horizon re-run census sizes how much per matchup.
+  And, verbatim: *"These evaluators will not be accurate enough to make up for a serious lack of depth."* -> a learned
+  evaluator is never offered as a substitute for depth; depth comes first, evaluators only cover what lies beyond it.
 * The recommendation must therefore say, per matchup: the depth (and opponent-model depth) needed, the prunes that make
   it affordable and their cost, and only then which leaf covers the rest.
 
