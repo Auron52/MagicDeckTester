@@ -193,6 +193,15 @@ until the USER answers; nothing waits on these. Data sources are named per item.
   to counter the spell unless they pay {1} -- best when they tapped out for it. Which Merfolk to sacrifice is searched
   (the provider may order the lowest-value one first: e.g. a summoning-sick Silvergill Adept or Kumena's Speaker over
   a lord), and "do not counter" stays an option.
+  Third follow-up, USER 2026-12-22, verbatim: *"The problem with relying on the flash too much, though is that, unlike
+  a counterspell deck, Merfolk wants to develop every turn. This means we usually do not want to hold up the
+  Hexcatcher and not cast it for multiple turns. Counterspell decks often are satisfied with doing so if the opponent
+  is doing nothing."* -> a developing deck spends its mana every turn cycle. For Merfolk: the Hexcatcher held for a
+  response is flashed in at the opponent's END STEP at the latest when no key spell came (no mana carried unused into
+  our next turn), and holding {1}{U} is weighed against casting another creature with that mana in our main phase.
+  Shape: the search keeps every option; the owed prune (lever, measured, then to the USER with numbers) drops
+  "still holding Hexcatcher after the opponent's end step, with the mana unused" for a developing deck. A deck marked
+  as a counterspell/instant-heavy deck (none in the small set) is exempt: it may hold for several turns.
 * **Removal timing, general principle (every deck's removal and bounce, both sides).** USER 2026-12-22, verbatim:
   *"Essentially the best timing for a removal spell is as late as possible, but before the target does something
   negative to us (or positive for the opponent) or becomes untargetable. So that could be damaging us, it could be
