@@ -758,13 +758,15 @@ const DecisionProvider* DuelProviderFor(const DecisionProvider& goldfish, const 
 }
 
 const DecisionProvider& SelectDuelProvider(const DecisionProvider& self_goldfish, const Decklist& opp_deck,
-                                           const DecisionProvider& opp_goldfish, OpponentProfile* profile_out)
+                                           const DecisionProvider& opp_goldfish, OpponentProfile* profile_out,
+                                           const LifeDanger* danger)
 {
     // The opponent's lock pieces are named by ITS duel class; the answer does not depend on a profile, so a probe
     // instance with the empty profile asks it.
     const DecisionProvider* opp_duel = DuelProviderFor(opp_goldfish, OpponentProfile{});
     OpponentProfile prof = DeriveOpponentProfile(opp_deck, opp_duel);
     prof.threat_owner = opp_duel;   // E1: the owner's ThreatTier declaration (read only behind MTG_DUEL_THREAT_ORDER)
+    prof.life_danger = danger;      // the measured life-danger curve (read only behind the NEED / life-leaf levers)
     if (profile_out != nullptr) { *profile_out = prof; }
     if (const DecisionProvider* d = DuelProviderFor(self_goldfish, prof)) { return *d; }
     static std::mutex note_mx;

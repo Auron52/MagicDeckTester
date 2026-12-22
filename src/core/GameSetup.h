@@ -58,6 +58,15 @@ struct Setup
     // >=0 = blind mode ON with this salt (manifest "blind_salt"), so a blind ENSEMBLE (several salts,
     // both arms) is one pooled batch.
     long long blind_salt          = -1;
+    // LIFE AT SETUP, PER SEAT (docs/design/duel-colour-need-life-danger.md section 3: the life-danger curves). -1 unset
+    // (the seat starts at StartingLife(), byte-identical) | >0 = that seat's life right after SetupGame. These set the
+    // CURRENT life only: the "starting life total" every rules text reads (StartingLife(): Ajani, the Archangel's
+    // +7 anthem, 2HG's 30) is unchanged, so a seat at 8 reads exactly like a seat that started at 20 and has lost 12.
+    //   * opponent_life -- players[1]: the goldfish TARGET's life (manifest job "target_life"), or, on a duel side's
+    //     thread, the OTHER side's life (manifest duel "a_start_life" / "b_start_life").
+    //   * self_life     -- players[0]: a duel side's own life (manifest duel "a_start_life" / "b_start_life").
+    int       self_life           = -1;
+    int       opponent_life       = -1;
 };
 
 inline thread_local Setup t_setup;

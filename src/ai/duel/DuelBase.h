@@ -16,6 +16,8 @@
 #include "../DuelDefenderModel.h"
 #include "../../core/DuelHooks.h"
 #include "DuelProviders.h"
+#include "ColourNeed.h"
+#include "LifeDanger.h"
 #include "DuelResponse.h"
 #include "OpponentResponses.h"
 #include "OpponentProfile.h"
@@ -74,7 +76,7 @@ inline void ThreatCensus(const char* rule, const char* site)
 // duelresp::Responder (DuelResponse.h, WP10a): the response menus of the generalised windows, empty here; a deck's
 // <Deck>Duel class overrides them (10b Enchanted Evening, 10c the opponents). The driver reaches them by dynamic_cast.
 template <class Base>
-class DuelBase : public Base, public duelresp::Responder
+class DuelBase : public Base, public duelresp::Responder, public duelprov::NeedHooks
 {
 public:
     explicit DuelBase(const duelprov::OpponentProfile& opp) : m_opp(opp) {}
@@ -100,9 +102,83 @@ public:
     }
     // WP21: the USER's fetch ruling (DuelProviders.h RuledFetchPrune), both sides, every deck.
     // DUEL-FETCH (MTG_DUEL_FETCH_DEFER, default off) rides inside it (DuelProviders.h DuelFetchDeferBasic).
+    // COLOUR NEED (MTG_DUEL_COLOUR_NEED, default off; ColourNeed.h) replaces it when on: ORDER + RESTRICT by need vs
+    // the opponent's life danger; a deck whose targets stay searched (ColourNeedOrderOnly: Enchanted Evening) keeps
+    // the ruled prune and NEED only orders what it leaves. Off: byte-identical (the branch is never entered).
     void DuelFetchTargets(const GameState& s, int controller, std::vector<std::string>& cands, bool off_turn,
                           const CardDefinition* fetch) const override
-    { duelprov::RuledFetchPrune(s, controller, cands, off_turn, m_opp.pressures_life, fetch); }
+    {
+        if (duelprov::ColourNeedOn())
+        {
+            const std::vector<std::string>* ft = fetch != nullptr ? &fetch->params.fetch_land_types : nullptr;
+            const bool oo = this->ColourNeedOrderOnly();
+            if (oo) { duelprov::RuledFetchPrune(s, controller, cands, off_turn, m_opp.pressures_life, fetch); }
+            duelprov::ColourNeedFetch(s, controller, cands, off_turn, duelprov::DangerFor(m_opp), this, ft, oo);
+            return;
+        }
+        duelprov::RuledFetchPrune(s, controller, cands, off_turn, m_opp.pressures_life, fetch);
+    }
+    // ...and NEED sees EVERY target: with the lever live (a duel side's real decisions, ruled fetch mode) a goldfish
+    // doctrine's narrowing (FetchSearchCandidates' top pick, a battlefield fetch's pick width) is not applied before
+    // it; NEED's own restriction replaces it. The battlefield fetch's ONE list (its activation and its on-play drop,
+    // core/LandSearch.h) gets the same NEED order and width; its memo is declined while live (the order reads the
+    // whole state). Order-only decks keep their doctrine's width. Lever off: every hook answers as before.
+    std::vector<std::string> FetchSearchCandidates(const GameState& s, int controller, const CardParams& fetch_pp,
+                                                   const std::vector<std::string>& ranked) const override
+    {
+        if (duelprov::ColourNeedLive() && !this->ColourNeedOrderOnly()) { return ranked; }
+        return Base::FetchSearchCandidates(s, controller, fetch_pp, ranked);
+    }
+    bool LandSearchPickOrderKey(const GameState& s, int controller, std::uint64_t& key) const override
+    {
+        if (duelprov::ColourNeedLive()) { return false; }
+        return Base::LandSearchPickOrderKey(s, controller, key);
+    }
+    void LandSearchFetchPickOrder(const GameState& s, int controller, int count, int to_hand, bool basic_only,
+                                  bool share_land_type, std::uint16_t subtype, std::uint16_t subtype_alt,
+                                  std::vector<std::vector<std::string>>& picks) const override
+    {
+        Base::LandSearchFetchPickOrder(s, controller, count, to_hand, basic_only, share_land_type, subtype, subtype_alt,
+                                       picks);
+        if (!duelprov::ColourNeedLive() || count != 1) { return; }
+        std::vector<int> order;
+        if (NeedOnPicks(s, controller, subtype, subtype_alt, picks, order, nullptr))
+        {
+            std::vector<std::vector<std::string>> out;
+            for (int i : order) { out.push_back(picks[static_cast<std::size_t>(i)]); }
+            picks = std::move(out);
+        }
+    }
+    int LandSearchFetchPickWidth(const GameState& s, int controller, int count, int to_hand, bool basic_only,
+                                 bool share_land_type, std::uint16_t subtype, std::uint16_t subtype_alt,
+                                 const std::vector<std::vector<std::string>>& picks) const override
+    {
+        if (duelprov::ColourNeedLive() && count == 1 && !this->ColourNeedOrderOnly())
+        {
+            std::vector<int> order;
+            int keep = 0;
+            if (NeedOnPicks(s, controller, subtype, subtype_alt, picks, order, &keep)) { return keep; }
+            return static_cast<int>(picks.size());
+        }
+        return Base::LandSearchFetchPickWidth(s, controller, count, to_hand, basic_only, share_land_type, subtype,
+                                              subtype_alt, picks);
+    }
+    int FetchLandSearchPickWidth(const GameState& s, int controller,
+                                 const std::vector<std::vector<std::string>>& picks) const override
+    {
+        if (duelprov::ColourNeedLive() && !this->ColourNeedOrderOnly()) { return static_cast<int>(picks.size()); }
+        return Base::FetchLandSearchPickWidth(s, controller, picks);
+    }
+    // Q3: the own-life term (MTG_DUEL_LIFE_LEAF, default off; DecisionProvider::OwnLifeDangerLeaf). A duel side's
+    // real decisions only (land life is set after the mulligan, so the mulligan's goldfish answers are unchanged).
+    bool OwnLifeDangerLeaf(const GameState&, double* threshold) const override
+    {
+        if (!duelhook::t_land_life || !duelprov::LifeLeafOn()) { return false; }
+        if (threshold != nullptr) { *threshold = duelprov::kLifeLeafThreshold; }
+        return true;
+    }
+    double OwnLifeDangerCost(const GameState&, int life_before, int life_after) const override
+    { return duelprov::DangerFor(m_opp).Cost(life_before, life_after); }
 
     // ---- WP18a: deck-independent soundness / completeness restorations (duel-audit-round2.md) ----------------------
     //
@@ -366,6 +442,29 @@ public:
 
 protected:
     const duelprov::OpponentProfile& Opp() const { return m_opp; }
+    // NEED over a battlefield fetch's pick list (single-land picks): `order` = NEED's order of `picks`, `keep` its kept
+    // count. False when a pick is not a single land (left alone).
+    bool NeedOnPicks(const GameState& s, int controller, std::uint16_t subtype, std::uint16_t subtype_alt,
+                     const std::vector<std::vector<std::string>>& picks, std::vector<int>& order, int* keep) const
+    {
+        if (picks.size() <= 1) { return false; }
+        std::vector<std::string> cands;
+        for (const std::vector<std::string>& p : picks)
+        {
+            if (p.size() != 1) { return false; }
+            cands.push_back(p.front());
+        }
+        std::vector<std::string> types;
+        for (std::uint16_t id : { subtype, subtype_alt })
+        { if (id != SubtypeRegistry::kNone) { types.push_back(SubtypeRegistry::Instance().Name(id)); } }
+        const duelprov::NeedResult r = duelprov::ColourNeedRank(s, controller, cands, duelhook::t_fetch_off_turn,
+                                                                duelprov::DangerFor(m_opp), this, &types,
+                                                                this->ColourNeedOrderOnly());
+        if (!r.ok) { return false; }
+        order = r.order;
+        if (keep != nullptr) { *keep = r.keep; }
+        return true;
+    }
 
 private:
     duelprov::OpponentProfile m_opp;

@@ -2568,6 +2568,9 @@ GameState GoldFishRunner::SetupGame(const Decklist& deck, uint64_t seed, int gam
     const int start_life = gamesetup::StartingLife();
     state.players[0].life = start_life;
     state.players[1].life = start_life;
+    // Per-seat life at setup (core/GameSetup.h self_life / opponent_life; -1 = unset = the line above, byte-identical).
+    if (gamesetup::t_setup.self_life > 0)     { state.players[0].life = gamesetup::t_setup.self_life; }
+    if (gamesetup::t_setup.opponent_life > 0) { state.players[1].life = gamesetup::t_setup.opponent_life; }
 
     StampDeckTraits(state, deck);
 

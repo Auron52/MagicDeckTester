@@ -26,8 +26,10 @@ const DecisionProvider* DuelProviderFor(const DecisionProvider& goldfish, const 
 // A duel side's provider: `self_goldfish`'s duel class, with the profile of `opp_deck` (whose goldfish provider is
 // `opp_goldfish`). Falls back to `self_goldfish` itself (one stderr note per provider) when there is no duel class.
 // `profile_out`, when given, receives the profile used.
+// `danger` (optional): the opponent's measured life-danger curve (LifeDanger.h), carried in the profile.
 const DecisionProvider& SelectDuelProvider(const DecisionProvider& self_goldfish, const Decklist& opp_deck,
-                                           const DecisionProvider& opp_goldfish, OpponentProfile* profile_out = nullptr);
+                                           const DecisionProvider& opp_goldfish, OpponentProfile* profile_out = nullptr,
+                                           const LifeDanger* danger = nullptr);
 
 // THE USER'S FETCH RULING IN DUELS (WP21, 2026-12-06, verbatim: "Fetch-land should be possible to prune in most cases.
 // We only need to worry about life if we need the mana this turn, need more colours and are against a deck that
