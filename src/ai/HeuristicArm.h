@@ -1179,6 +1179,8 @@ enum Slot : int
     DUEL_WAVE_MODEL,          // MTG_DUEL_WAVE_MODEL  duel review set 1 WP-A (ai/DuelDefenderModel.h): the active side's rollout combat applies the defending side's public Parallax Wave (fade_exile_target_creature on a projection: one exile per counter, the defender's best response; the Wave + Opalescence loop exiles every attacker). USER 2026-12-13 "Yes, it should." DEFAULT ON (a modelling capability); =0 is the paired A/B's control arm only, deleted once the A/B is recorded
     DUEL_HEX_TAX_ORDER,       // MTG_DUEL_HEX_TAX_ORDER  duel review set 1 WP-A (merfolk audit F2b / G6): a plan that taps out into the other side's public Vodalian Hexcatcher (casts a counterable noncreature spell with no {1} left for the tax) is tried AFTER its peers (DuelBase::PlanMoveOrderBack). ORDER only, nothing removed at any budget. DEFAULT OFF until its A/B
     DUEL_WAVE_LOOP_HOLD,      // MTG_DUEL_WAVE_LOOP_HOLD  duel review set 1 WP-A: while the DEFENDING side's public Parallax Wave + Opalescence loop is live (ai/DuelDefenderModel.h), an attacker the loop can target stays home (the loop exiles every attacker for good and refunds its counters). Read through DecisionProvider::AttackWith beside the control-mode hold-back, so the executor and every projection hold alike; an attacker with attack-trigger value still attacks. A standing-attack-policy change: DEFAULT OFF until its A/B
+    MIDBURN_DUEL_GENERIC_DISCARD, // MTG_MIDBURN_DUEL_GENERIC_DISCARD  Midrange Burn in a DUEL only (MidrangeBurnDuel): the cleanup discard uses the generic searched ranking (DeckProvider::CleanupDiscardCandidates) instead of the goldfish bucket (MTG_MIDRANGE_BUCKET_DISCARD), whose premise -- burn is face damage only, our creatures are never blocked, our life never matters -- does not hold against a creature deck. The bucket is the USER's policy, so DEFAULT OFF (USER-owned)
+    DUEL_PW_LEAF,             // MTG_DUEL_PW_LEAF  R2-33 / Midrange Burn duel (a VALUATION, USER-owned): the defender's leaf (DuelChannel DefenderLeaf, the block and Wave searches) counts each planeswalker on the battlefield in its controller's board as mana value + loyalty, so a block can defend a walker the attackers chose to attack (the searched attack-a-planeswalker axis). DEFAULT OFF: off, a walker is worth nothing to the block search (it defends only life and creatures)
     DUEL_CYCLE_NEEDS_REPLACER,  // MTG_DUEL_CYCLE_NEEDS_REPLACER  duel WP-C2 (a LOSSY provider prune, USER-owned): in a deck with a cycling-draw replacer (Unpredictable Cyclone), end-step cycling is offered only while a replacer of ours is on the battlefield (OpponentResponses.cpp OwnActionOptions). Inert in a deck without a replacer, so arming it on both duel sides is safe. DEFAULT OFF until the USER decides
     COUNT
 };
@@ -2303,6 +2305,8 @@ inline const char* Name(int slot)
         "MTG_DUEL_WAVE_MODEL",
         "MTG_DUEL_HEX_TAX_ORDER",
         "MTG_DUEL_WAVE_LOOP_HOLD",
+        "MTG_MIDBURN_DUEL_GENERIC_DISCARD",
+        "MTG_DUEL_PW_LEAF",
         "MTG_DUEL_CYCLE_NEEDS_REPLACER",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not

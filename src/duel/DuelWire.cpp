@@ -343,8 +343,8 @@ namespace
 {
 const char* const kMsgNames[] = { "Life", "Poison", "Destroy", "Exile", "Bounce", "Tap", "Gift", "Return", "Mill",
                                   "ExileTop", "ExileUntilMv", "ExileName", "Sacrifice", "Dies", "Tuck", "Counters",
-                                  "SearchBasic", "Island", "RevealTopLand" };
-static_assert(sizeof(kMsgNames) / sizeof(kMsgNames[0]) == static_cast<std::size_t>(MsgKind::RevealTopLand) + 1,
+                                  "SearchBasic", "Island", "RevealTopLand", "Loyalty" };
+static_assert(sizeof(kMsgNames) / sizeof(kMsgNames[0]) == static_cast<std::size_t>(MsgKind::Loyalty) + 1,
               "a MsgKind was added: name it on the duel wire (and in docs/design/duel-protocol-v1.md 3.3)");
 const char* const kLifeEvNames[] = { "?", "Damage", "Gain", "SourceDealt" };
 const char* const kBlocksNames[] = { "Searched", "Rule", "None" };
@@ -443,6 +443,12 @@ json GivenToJson(const Given& g)
     j["linked"] = std::move(linked);
     j["library"] = g.library;
     j["island"] = g.island;
+    if (!g.loyalty.empty())   // R2-33 (optional: absent = no projected walker, every older message)
+    {
+        json loy = json::array();
+        for (const auto& [n, l] : g.loyalty) { loy.push_back(json::array({ n, l })); }
+        j["loyalty"] = std::move(loy);
+    }
     return j;
 }
 
@@ -455,6 +461,8 @@ Given GivenFromJson(const json& j)
     for (const json& p : j.at("linked")) { g.linked.emplace_back(p.at(0).get<int>(), p.at(1).get<int>()); }
     g.library = j.at("library").get<std::vector<int>>();
     g.island = j.at("island").get<std::vector<int>>();
+    if (j.contains("loyalty"))
+    { for (const json& p : j.at("loyalty")) { g.loyalty.emplace_back(p.at(0).get<int>(), p.at(1).get<int>()); } }
     return g;
 }
 

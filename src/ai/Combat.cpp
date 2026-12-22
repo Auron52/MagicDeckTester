@@ -252,6 +252,62 @@ struct BlockCtx
     std::vector<ctrlblock::CreatureHit> hits;   // this step's creature damage, applied together
 };
 
+// ---- ATTACKING A PLANESWALKER (CR 506.3, 508.1b, 510.1c; R2-33) ---------------------------------------------------
+// The searched attack assignment (dmgrx::AttackPwTarget, the combat suffix's walker groups) sends an attacker at a
+// planeswalker the defending player controls: the damage it would deal to that player (unblocked, or a trampler's
+// excess) is dealt to the walker instead and removes that much loyalty (CR 120.3c, 306.8); none of it is damage to the
+// player (no life loss, no "deals combat damage to a player" trigger, no spectacle). Lifelink still gains (702.15b).
+// A walker gone before damage takes nothing and the attacker deals none (CR 506.4). The walkers this combat hit are
+// checked for 0 loyalty when the combat ends (704.5i; KillHitWalkers), never mid-loop, so no battlefield index the
+// damage loops hold moves. In a duel the walker is the OTHER side's projection: its loyalty loss crosses as a Loyalty
+// message, its death as Dies (DuelChannel Diff).
+static thread_local std::vector<int> t_walkers_hit;
+static bool RouteAttackerToWalker(GameState& s, int attacker_number, int opp_idx, int amount)
+{
+    const int w = dmgrx::AttackPwTarget(s, attacker_number);
+    if (w == 0) { return false; }
+    if (amount <= 0) { return true; }
+    for (Permanent& q : s.battlefield)
+    {
+        if (q.card.m_number != w) { continue; }
+        if (q.controller_index != opp_idx || !q.card.HasType(CardType::Planeswalker)) { return true; }
+        q.loyalty -= amount;
+        for (Counter& c : q.counters) { if (c.type == Counter::Type::Loyalty) { c.count = std::max(0, q.loyalty); } }
+        t_walkers_hit.push_back(w);
+        return true;
+    }
+    return true;
+}
+static void KillHitWalkers(GameState& s, const std::vector<int>& hit)
+{
+    bool any = false;
+    for (int w : hit)
+    {
+        for (std::size_t i = 0; i < s.battlefield.size(); ++i)
+        {
+            const Permanent& q = s.battlefield[i];
+            if (q.card.m_number != w) { continue; }
+            if (q.loyalty > 0 || !q.card.HasType(CardType::Planeswalker)) { break; }
+            s.NoteDuelLeave(w, GameState::DuelLeave::Sba);   // DUEL (R2-17): a state-based death, not a destroy
+            s.players[static_cast<std::size_t>(q.owner_index)].graveyard.push_back(RevealedCard(q.card));
+            s.battlefield.erase(s.battlefield.begin() + static_cast<std::ptrdiff_t>(i));
+            any = true;
+            break;
+        }
+    }
+    if (any) { RefreshDevotionCreatures(s); RefreshTypeStatics(s); RefreshReconfigureCreatures(s); }
+}
+// Scoped per ResolveCombatDamage call: a nested combat (the defender's block probes, a window's forecast) keeps its own
+// list, and the walkers this combat hit die on every return path.
+struct WalkerHitScope
+{
+    GameState& s;
+    std::vector<int> saved;
+    explicit WalkerHitScope(GameState& st) : s(st) { saved.swap(t_walkers_hit); }
+    void Flush() { if (!t_walkers_hit.empty()) { KillHitWalkers(s, t_walkers_hit); t_walkers_hit.clear(); } }
+    ~WalkerHitScope() { Flush(); t_walkers_hit.swap(saved); }
+};
+
 static int FindPermNumber(const GameState& s, int num)
 {
     for (int i = 0; i < static_cast<int>(s.battlefield.size()); ++i)
@@ -620,6 +676,11 @@ static CombatDamageResult ResolveCombatDamageTwoStep(GameState& state, const std
             if (bc != nullptr && to_player <= 0 && dealt_total > 0 && CreatureHasLifelink(p, state, &bs.lifelink))
             { step_lifelink.push_back(dealt_total); }
             power = to_player;
+            if (power > 0 && RouteAttackerToWalker(state, p.card.m_number, opp_idx, power))   // R2-33: at a walker
+            {
+                if (CreatureHasLifelink(p, state, &bs.lifelink)) { step_lifelink.push_back(dealt_total); }
+                power = 0;
+            }
             state.players[opp_idx].life -= power;
             out.total_damage += power;
             dealt[k] += power;
@@ -754,6 +815,7 @@ CombatDamageResult ResolveCombatDamage(GameState& state, const std::vector<int>&
         GameState& s;
         ~SpendCombatDigPin() { s.scripted_combat_dig = -1; }
     } spend_combat_dig_pin{ state };
+    WalkerHitScope walker_hits(state);   // R2-33: the walkers this combat damaged die (704.5i) before it returns
     CombatDamageResult out;
     const int active  = state.active_player_index;
     const int opp_idx = 1 - active;
@@ -922,6 +984,11 @@ CombatDamageResult ResolveCombatDamage(GameState& state, const std::vector<int>&
             if (power <= 0 && dealt_total > 0 && CreatureHasLifelink(p, state, &bs.lifelink))
             { pending_lifelink.push_back(dealt_total); }
         }
+        if (power > 0 && RouteAttackerToWalker(state, p.card.m_number, opp_idx, power))   // R2-33: at a walker
+        {
+            if (CreatureHasLifelink(p, state, &bs.lifelink)) { pending_lifelink.push_back(dealt_total); }
+            power = 0;
+        }
         state.players[opp_idx].life -= power;
         out.total_damage += power;
         if (power > 0)
@@ -1038,6 +1105,7 @@ CombatDamageResult ResolveCombatDamage(GameState& state, const std::vector<int>&
     { ResolveProphetsCombatDamage(state, active, prophets); }
     // Guilty Conscience on a connector (armed decks only; last, after every positional hook).
     if (state.reflect_armed) { dmgrx::CombatDamageDealt(state, rfx_num, rfx_pw); }
+    walker_hits.Flush();   // R2-33: state-based actions before the damage step's priority (CR 704.3)
     if (duelhook::t_priority != nullptr)
     {
         duelhook::PrioritySite site;

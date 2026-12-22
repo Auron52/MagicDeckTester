@@ -59,6 +59,11 @@ bool PutterTakes(const CardDefinition& putter, const Card& c)
 
 // Instant burn this menu offers: template direct_damage (no X, not divided, no Searing Blaze's paired target), or Boros
 // Charm's damage mode.
+bool IsInstantNonbasicBurn(const CardDefinition* d)   // Price of Progress
+{
+    return d != nullptr && d->card.IsInstant() && d->params.damage_per_nonbasic_land > 0;
+}
+
 bool IsInstantBurn(const CardDefinition* d)
 {
     if (d == nullptr || !d->card.IsInstant()) { return false; }
@@ -362,7 +367,8 @@ std::vector<int> SacLandOrder(const GameState& own, const std::vector<int>& unus
         for (const Permanent& p : own.battlefield)
         {
             if (p.controller_index != 0 || !p.card.IsLand() || in(gone, p.card.m_number)) { continue; }
-            if (mountains && !CardMatchesTypeName(p.card, "Mountain")) { continue; }
+            // The land's CURRENT type (CR 305.7): an islandized Mountain does not pay Fireblast's alternative cost.
+            if (mountains && !LandHasSubtypeNow(own, p, "Mountain")) { continue; }
             const bool spent = p.tapped || in(unusable, p.card.m_number);
             if ((pass == 0) != spent) { continue; }   // pass 0: the spent ones first
             out.push_back(p.card.m_number);
@@ -535,12 +541,13 @@ void BurnOptions(const duelresp::MenuCtx& c, const std::vector<int>& unusable, c
                 const int hn = h.m_number;
                 const ManaCost cost = d->card.m_mana_cost;
                 const int cast_draw = pp.cast_draw;
+                const int cast_scry = pp.cast_scry;   // Magma Jet's "Scry 2"
                 const CardDefinition* dd = d;
                 Option o;
                 o.label = h.m_name.str() + w.tag + " -> " + (t == 0 ? std::string("face") : NameOf(X, t));
                 o.spell_def = d;   // WP10d: a spell, so the active side's counterspells may answer it
                 o.spell_number = hn;
-                o.pay = [hn, cost, w, unusable, gone, cast_draw, dd](GameState& g)
+                o.pay = [hn, cost, w, unusable, gone, cast_draw, cast_scry, dd](GameState& g)
                 {
                     std::vector<Card> gy;
                     if (!TakeFromHand(g, hn, gy)) { return; }
@@ -554,6 +561,16 @@ void BurnOptions(const duelresp::MenuCtx& c, const std::vector<int>& unusable, c
                     for (Card& c2 : gy) { g.players[0].graveyard.push_back(std::move(c2)); }
                     FireOnCastTriggers(g, *dd, w.mana ? cost.ManaValue() : 0);   // our own Eidolon sees our cast
                     if (cast_draw > 0) { TrickDraw(g, 0, cast_draw); }
+                    // Magma Jet's scry (Midrange Burn duel audit): our own library, in our state, as the cast's draw
+                    // above is (the resolution half runs in the other side's state). ScryTop reads the ACTIVE player,
+                    // so point it at us for the call. The disposition is the provider's (the burn scry), as on our turn.
+                    if (cast_scry > 0)
+                    {
+                        const int was = g.active_player_index;
+                        g.active_player_index = 0;
+                        ScryTop(g, cast_scry, dd->card.m_name.str());
+                        g.active_player_index = was;
+                    }
                 };
                 GameState after = own;
                 o.pay(after);
@@ -584,12 +601,65 @@ void BurnOptions(const duelresp::MenuCtx& c, const std::vector<int>& unusable, c
     }
 }
 
+// ---- 2b. Price of Progress (Midrange Burn duel audit (d)) -------------------------------------------------------------
+// "deals damage to each player equal to twice the number of nonbasic lands that player controls": an instant with no
+// target, so IsInstantBurn (damage > 0, a target) never offered it on the other side's turn. Offered at X's END STEP (the
+// face-burn window, as for every burn above), only when it would deal X damage. It resolves in X's state: X takes 2 per
+// nonbasic X controls, and we -- player 1 there, with our lands projected under their real cards -- take 2 per nonbasic
+// we control (our Fiery Islets); that half crosses back as a Life message like any damage to us there. A counter skips
+// the resolve, so a countered Price of Progress damages nobody. Searched against pass like every option.
+void NonbasicBurnOptions(const duelresp::MenuCtx& c, const std::vector<int>& unusable, std::vector<Option>& out)
+{
+    const GameState& X = *c.active;
+    const GameState& own = *c.owner;
+    if (c.window != Window::EndStep) { return; }
+    for (const Card& h : own.players[0].hand)
+    {
+        const CardDefinition* d = Def(h);
+        if (!IsInstantNonbasicBurn(d)) { continue; }
+        const int mult = d->params.damage_per_nonbasic_land;
+        if (NonbasicLandDamage(X, 0, mult) <= 0) { continue; }   // nothing to X: never better than holding it
+        if (!CanPayLive(own, unusable, d->card.m_mana_cost)) { continue; }
+        const int hn = h.m_number;
+        const ManaCost cost = d->card.m_mana_cost;
+        const CardDefinition* dd = d;
+        Option o;
+        o.label = h.m_name.str() + " -> each player";
+        o.spell_def = d;
+        o.spell_number = hn;
+        o.pay = [hn, cost, unusable, dd](GameState& g)
+        {
+            std::vector<Card> gy;
+            if (!TakeFromHand(g, hn, gy)) { return; }
+            (void)PayMana(g, unusable, cost);
+            for (Card& c2 : gy) { g.players[0].graveyard.push_back(std::move(c2)); }
+            FireOnCastTriggers(g, *dd, cost.ManaValue());
+        };
+        GameState after = own;
+        o.pay(after);
+        o.pay_active = TapProjections(TapsOf(own, after));
+        o.resolve = [dd, mult](GameState& g)
+        {
+            const int to_x = NonbasicLandDamage(g, 0, mult);
+            const int to_us = NonbasicLandDamage(g, 1, mult);
+            if (to_x > 0) { (void)DealPermanentAbilityDamage(g, 1, *dd, to_x, 0, /*ask_human=*/false); }
+            if (to_us > 0) { (void)DealPermanentAbilityDamage(g, 1, *dd, to_us, kAbilitySelfTarget, false); }
+        };
+        out.push_back(std::move(o));
+        break;   // two copies: identical
+    }
+}
+
 // ---- 3. Pyrohemia and Grim Lavamancer --------------------------------------------------------------------------------
 void PingOptions(const duelresp::MenuCtx& c, const std::vector<int>& unusable, std::vector<Option>& out)
 {
     const GameState& X = *c.active;
     const GameState& own = *c.owner;
-    if (c.window == Window::BeginCombat || c.window == Window::AfterCast) { return; }
+    if (c.window == Window::BeginCombat) { return; }
+    // AfterCast: only a Grim Lavamancer the spell THREATENS (Sink into Stupor, a Wave's exile, a sweeper) is offered --
+    // use it before it is gone (Midrange Burn duel audit (c); the Vial's WP-C2 exception). Otherwise waiting for the end
+    // step dominates, as before. Pyrohemia keeps its windows (below).
+    const bool after_cast = c.window == Window::AfterCast;
     std::vector<std::string> pyro_done;
     for (const Permanent& p : own.battlefield)
     {
@@ -637,6 +707,7 @@ void PingOptions(const duelresp::MenuCtx& c, const std::vector<int>& unusable, s
         }
         // Grim Lavamancer: {R}, {T}, exile two cards from our graveyard: 2 damage to any target.
         if (d->params.tap_graveyard_exile_damage > 0 && !p.tapped
+            && (!after_cast || SpellThreatens(c, p.card.m_number))
             && std::find(unusable.begin(), unusable.end(), p.card.m_number) == unusable.end()
             && CanTapNow(p, own.battlefield) && own.players[0].graveyard.size() >= 2)
         {
@@ -645,7 +716,7 @@ void PingOptions(const duelresp::MenuCtx& c, const std::vector<int>& unusable, s
             if (!CanPayLive(own, unusable, cost)) { continue; }
             const int amount = d->params.tap_graveyard_exile_damage;
             std::vector<int> targets;
-            if (c.window == Window::EndStep) { targets.push_back(0); }
+            if (c.window == Window::EndStep || after_cast) { targets.push_back(0); }
             for (int n : CreatureTargets(c, amount, false)) { targets.push_back(n); }
             for (int t : targets)
             {
@@ -1698,9 +1769,10 @@ unsigned Windows(const GameState& own)
         if (d->params.firebreathing_cost.has_value() && d->params.firebreathing_power > 0 && p.card.IsCreature()) { m |= ab; }
         if (d->params.tap_graveyard_exile_damage > 0 && !p.tapped && CanTapNow(p, own.battlefield)
             && me.graveyard.size() >= 2)
-        { m |= aa | ab | es; }
+        { m |= aa | ab | es | WindowBit(Window::AfterCast); }   // after a cast: only when it threatens the Lavamancer
     }
     for (const Card& h : me.hand) { if (IsInstantBurn(Def(h))) { m |= aa | ab | es; break; } }
+    for (const Card& h : me.hand) { if (IsInstantNonbasicBurn(Def(h))) { m |= es; break; } }   // Price of Progress
     return m | CounterWindows(own) | OwnActionWindows(own);   // WP10d, WP-C2
 }
 
@@ -1710,6 +1782,7 @@ void Menu(const duelresp::MenuCtx& c, std::vector<Option>& out)
     const std::vector<int> unusable = Unusable(*c.active, *c.owner);
     PutOptions(c, unusable, out);
     BurnOptions(c, unusable, Gone(*c.active, *c.owner), out);
+    NonbasicBurnOptions(c, unusable, out);   // Price of Progress (Midrange Burn duel audit)
     PingOptions(c, unusable, out);
     FirebreathOptions(c, unusable, out);
     CounterMenu(c, out);   // WP10d
