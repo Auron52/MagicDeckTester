@@ -4,7 +4,7 @@ Brief: `docs/design/duel-small-set-stages.md` "Plan to stage 3", steps 1 (integr
 Worktree `.claude/worktrees/duel-int`, branch `wip/duel-int` (pushed to origin; never push feature/control-mode or
 phase-1-2-deck-analyzer -- the parent lands via the push queue).
 
-## Status (2026-12-22 03:40 UTC)
+## Status (2026-12-22 03:45 UTC)
 
 ### Integration (GOAL A) -- picks DONE, build/units/smoke QUEUED
 Base: `df52af967` (= origin/feature/control-mode c40293560 + 35 docs-only commits that are ALREADY in the parent's local
@@ -47,6 +47,14 @@ AND int/ALL.DONE == rc=0 AND bin/mtg.int.srctree == worktree HEAD:src (so commit
 marker smoke.DONE. NOT accepted -- per-difference attribution owed to the parent.
 
 ### Census (GOAL B) -- QUEUED
+USER 2026-12-22: the small set is EE, Stompy, Merfolk, Cyclone, **Midrange Burn** ("Burn is actually not a real deck we
+are using, just a one constructed by an agent."). Burn jobs replaced by Midrange Burn (name tag MBurn; its decision
+budget/depth from its own profile -> resolves d5 b20, source=default; matches its shipped b20). Midrange Burn has never
+played a duel (4-line stub provider): expect `unsupported:` lines (Chandra, Torch of Defiance; Chandra's Incinerator;
+Grim Lavamancer) -- recorded, not fatal. Queue script is now census/queue_census2.sh (PID census/queue.pid): on a
+SIGABRT/SIGSEGV it names the culprit job (census/culprit.py: last [duel-*] job before the untagged abort line, without a
+result; validated on fetch-defer/ab5c's two control-change aborts), records it in census/isolated.txt, drops it from
+census/manifest_work.json and relaunches with --resume (max 12). batch.DONE = "rc=.. isolated=N".
 Manifest build/scratch/duel/int/census/manifest.json (generator make_manifest.py): 10 pairings x both seats x 10 deals =
 200 CEN jobs + 80 CNR jobs (every Cyclone job again with MTG_DUEL_CYCLE_NEEDS_REPLACER on BOTH sides -- inert on a side
 without a cycling-draw replacer; report as a paired comparison: Cyclone wins, flips + first differing round, CPU); seat-swap paired (deal k of {X,Y} gives X and Y the same library seeds in both seat orders). Seeds 9500001+
