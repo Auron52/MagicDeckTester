@@ -1074,8 +1074,10 @@ the Claude session idle (not closed) until these runs finish; Codex should start
   lever defaults were accepted from an incomplete run.
 - The separate `wip/duel-midburn-codex` branch now also has 0e4f305d2 (pushed): zero-loyalty planeswalkers die at
   the post-resolution SBA checkpoint in executor and rollout, with the duel projection marked as an SBA death. A
-  Lightning Bolt regression case checks the spell-resolution-to-SBA timing and the `Dies` wire message. The combined
-  branch is UNBUILT. When `midburn/chain1/DONE` appears, integrate both commits (`da0d50c28^..0e4f305d2`) into
-  `wip/duel-midburn`, then build and run focused/full units before any smoke or regression attribution.
+  Lightning Bolt regression case checks the spell-resolution-to-SBA timing and the `Dies` wire message. Follow-up
+  7b46b4d31 runs the full type-statics SBA after walker removal, so a preliminary refresh cannot consume the change
+  before a 0-toughness sweep. This three-commit branch is UNBUILT. When `midburn/chain1/DONE` appears, integrate
+  `da0d50c28^..7b46b4d31` into `wip/duel-midburn`, then build and run focused/full units before smoke or regression
+  attribution.
 - `git diff --check` passed for 0e4f305d2. `python3 scripts/check_references_safe.py` passed. The user's dirty
   `test/ref_bench.json` and scratch text files were untouched.
