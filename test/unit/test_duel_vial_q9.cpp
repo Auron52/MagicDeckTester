@@ -410,9 +410,9 @@ bool SomePlanMakesTwoLords(const GameState& s, Action::Kind lord_kind, Action::K
 // OPEN GAP (CI run 50997846344, Windows: this CHECK fails; the swapped order below passes). A Vialed
 // lord followed by a hand-cast Image must realise two Lords. The ordered apply path already places Vial
 // puts and hand casts in one ranked sequence, so split the check into (1) whether a paired plan exists
-// and (2) whether any paired plan actually copies the lord. Remove may_fail once the cause is fixed.
-TEST_CASE("Duel Q9 (c): our main phase -- a Vialed lord resolves before Phantasmal Image, so Image can copy it"
-          * doctest::may_fail())
+// and (2) whether any paired plan actually copies the lord. This diagnostic branch
+// deliberately fails so CI retains the counters in its test log.
+TEST_CASE("Duel Q9 (c): our main phase -- a Vialed lord resolves before Phantasmal Image, so Image can copy it")
 {
     GameState s = MerfolkMainQ9();
     s.players[0].hand.push_back(RealQ9("Lord of Atlantis", 10));
