@@ -261,3 +261,20 @@ isolation ($S/census/culprit.py, max 12).
 
 ### Open questions for the USER (none blocking)
 * None new. The census CNR data and the K A/B numbers are reports, not questions, until they land.
+
+## CODEX integrated smoke verdict (2026-12-22 ~14:27 UTC)
+
+`build/scratch/duel/int/smoke.DONE` is `rc=1`: 251/255 configs match committed ground truth; the four
+changed configs are precisely Extra Turns d0/d3/d5 and Extra Turns 2HG d5. Their got means and digests
+match the independent plansig smoke listed above (`5.5590/1664a02cbd6c3974`,
+`4.7200/6c4ec1fece3e86fb`, `4.7000/2348911e7a824bc7`, `4.5600/394e8d096cd8d25d`).
+No other deck changed. The two searched slower smoke games are the same d5 gi24 and 2HG d5 gi24
+already classified as churn by the plansig lane2 gate; both base and new win T4 at d8 b0.
+The held-out 950-game Extra Turns A/B was -13 turns with CPU 1.005x, so the intended plansig change
+meets the previous adoption review. No ground truth has been accepted yet. The next integration
+gate is the flips pooled smoke+regression on its own binary; accept there only after attributing
+its differences, then fast-forward this branch and land through the shared push queue.
+
+The census waiter accepted the smoke marker by design (any rc), dry parse passed (`dry.DONE=rc=0`),
+and it took both big-box locks at 14:26:43 UTC. Its frozen source stamp
+`fa9b7cfce458330534af6d314205b1fe59c82f34` matches this branch's `HEAD:src`.
