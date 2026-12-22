@@ -188,6 +188,18 @@ so this deal is a useful seed for a post-integration Cosi replay. The earlier
 Hexcatcher counter of World War Hulk in deal 00 and Terastodon self-Forest
 target choice in deal 02 remain the cross-side evidence for this seat.
 
+Nine reverse `CEN__Merfolk__Cyclone` deals have finished (deal 00 pending).
+In deal 04, Cyclone Remands Merfolk's Lord of Atlantis at the after-cast window:
+the Lord returns to Merfolk's hand and is absent from the board before combat;
+Cyclone then casts Toxic Deluge for X=3 on its next turn. In deal 02, Cyclone
+cycles Street Wraith at Merfolk's end step, accepts the Cyclone free cast of
+Emrakul, and attacks with it on the following turn; Merfolk's annihilator
+sacrifices include its Aether Vial and two creatures. Deal 06 has another
+end-step Street Wraith into Emrakul. These exercise Cyclone's off-turn cycle,
+free-cast continuation and Merfolk's cross-side counter/annihilator paths.
+The Vial casts seen in this seat are Merfolk's own-turn casts; the frozen binary
+cannot validate the later Q9 instant-speed Vial change.
+
 Deal 08 exposes a narrower self-target question. Burn's searched turn-4 line
 is `Searing Blaze>@burn/-1/25/0 + Chain Lightning>@burn/0/-2/-1` with no EE
 creature on the board. After Burn plays a Mountain, landfall Blaze targets its
