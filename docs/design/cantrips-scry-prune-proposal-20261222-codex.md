@@ -202,3 +202,53 @@ After normal0 run new5, old bounded matrix and unchanged expected Ring negative;
 then a separate reordered development arm against pinned same-binary controls.
 Do not claim performance or broader quality from unexecuted fixtures.
 
+
+## Reorder build and queued verification owned — 2026-12-22 15:56 UTC
+
+ROOT froze sourcef733de28/test8c3935aa at behavior84f4a4f3a. Official four-target
+Release wrapper154459/session29925 active in private tree; OUTR/build.log/pid/rc.
+Completion717 and separate recurring2h718 VERIFIED (next~17:54UTC). Full qualified
+verification wrapper154810/session49972 waits captured154459 + build.rc0, then
+runs OUTR/verify-reorder1.py through lane1/cap3. Completion721 and separate
+recurring2h722 VERIFIED (next~17:55UTC). Expected5new reorder cases,72full cases,
+16menu/repair cases per human/unpruned arm, all prior routing/CLI/mana/CSV checks.
+Original Ring remains the only expected DEFAULT failure/four assertions, never
+all_checks_passed=true. Failed aggregate build would skip verification125.
+ROOT lease618 actually fired15:55:25; next16:20:25, overall2h591 next16:50.
+Backup35 remains verified through15:56:37; ROOT sole owner, no duplicate work.
+PRIMARY runtime remainsa7bb frozen for no-trade strict report. Earlier V3 receipts
+and census are immutable; no fresh runtime claim until this new build/checks.
+
+
+## Prepared next stages and static followup — 2026-12-22 16:05 UTC
+
+Current build154459/verification154810 remain frozen at sourcef733de28/test8c3935aa;
+no new fixture has executed yet. OUTR/stage_dev_census.py + dev-census.manifest.json
+prepare FOUR same-Release seed7006 arms (baseline, prototype, firm scry, plus
+single reorder), but are NOT launched and require qualified verification first.
+OUTR/build_pgo_after_baseline.py is prepared, NOT launched: requires qualified
+receipt/current clean tree then cantrips-next-big.lock and normal completed
+baseline analyzer. Official build.sh pgo with compile jobs2, training=nproc,
+normal named recipe48 per9decks (previous8 plus Cantrips to train new paths),
+Cantrips experimental flagsON. This is compiler training only, not a reduction
+of analyzer/admission/quality recipes. A later source/test change must update
+these frozen pins/qualified receipt before use. No competing full-core pool.
+
+A further STATIC issue needs a targeted negative before final PGO: legacy
+single/pair gates still trust providers to honor MTG_UNPRUNED. Niv's existing
+ReorderSingleCandidate and ReorderKeepShuffleOnly read their flags without that
+guard, unlike the new Cantrips reader. Owned host already guards both; the
+legacy host should also bypass both narrowing gates under MTG_UNPRUNED.
+No executed failure or broader quality claim yet. Do NOT mutate frozen build.
+Scratch-only OUTR/followup-tests.cpp contains3proposed next fixtures: actual
+blind Portent owner/target context, actual retained-second-Gutter + Probe kill,
+and legacy Niv single/pair UNPRUNED negative. After current build/matrix (and
+useful development census), append/commit these test-only, build fresh Cantrips
+target, record the expected legacy negative against unchanged source, then fix
+the two legacy guards in a distinct source commit and rebuild/verify. Preserve
+all previous receipts. No unilateral floor exception; original Ring stays open.
+The scratch file is NOT compiled or part of test8c3935aa. Root remains sole
+source/test/run owner; bounded reviewer finished, backup38 next16:21:52 verified.
+Baseline now official700/1000; no-trade last3 still CPU-active after4h of those
+games. ROOT ownership618 next16:20:25, overall591 next16:50; no closed-host promise.
+
