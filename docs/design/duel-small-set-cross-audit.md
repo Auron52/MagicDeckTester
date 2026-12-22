@@ -286,3 +286,17 @@ round 3–5; several Price of Progress casts and two Fireblasts occur on Burn's
 own turns. This seat does not exercise Cyclone's Chain Lightning copy or the
 new off-turn Burn response fixes, so targeted integrated scenarios remain
 necessary.
+
+Source audit of the missing Chain Lightning copy: `ContinueChainLightning` in
+`src/core/SpellEffects.h` only enters its payment loop when the damaged
+controller is `state.active_player_index` and `g_play_free_cast_chooser` is
+installed. `EffectHandler::ResolveDirectDamage` and `TurnSolver` both call it,
+but Burn casting Chain Lightning on Burn's turn damages the *passive*
+controller. Cyclone therefore gets no `{R}{R}` copy choice even if it has the
+mana. This is an unexercised stage-2 gap, not a census pass. The repair must
+branch pass/pay and the copy's legal target in the duel search, account for
+mana spent on the responder's own state and active projection, allow the
+targeted controller of a copy to continue the chain if it can pay, and keep
+executor and rollout transitions aligned. A copy is not a cast, so it must
+not add prowess, storm, Eidolon or Steam-Kin triggers. The existing human
+chooser path remains a distinct case.
