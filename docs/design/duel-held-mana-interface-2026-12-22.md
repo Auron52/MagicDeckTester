@@ -13,7 +13,7 @@ A hold is an intent with these fields:
 | `demand` | A card identity when known, or a cost shape and legal timing when the card is unknown. This includes additional costs and restrictions such as creature-only mana. |
 | `class` | `line`, `planned_hold`, `hand`, or `deck`. |
 | `weight` | Expected use of this demand after the current payment; meaningful only among soft demands. |
-| `window` | The future information or priority point until which the hold matters. An expired hold contributes nothing. |
+| `window` | The future information or priority point until which the hold matters, including whether a phase or turn boundary clears floating mana before it opens. An expired hold contributes nothing. |
 
 The payer ranks feasible payments lexicographically:
 
@@ -41,5 +41,6 @@ The control-mode rebase needs special attention where `DropCommittedLineForCtrlI
 - Two source arrangements with the same intent are one search option. The payer may choose different taps after a draw or a changed board without changing the intent.
 - The non-clairvoyant viewer and 1v1 make the same payment on states with the same visible information, even when hidden library order differs.
 - A response window spends only mana that is actually open and uses the shared payer. The independent mana oracle checks each committed payment.
+- A hold after a mana-pool reset must be backed by sources available at that window; floating an extra unit now cannot satisfy it.
 
 This is the interface to reconcile with the control-mode session before adding duel-side holds; it does not change current play.

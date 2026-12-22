@@ -114,6 +114,10 @@ struct ReserveDemand
     ManaCost    cost;              // what must still be payable after the line (a main-2 payload, a provider hold)
     bool        for_creature = false;
     std::string why;               // attribution for the report
+    // A response window after a phase/turn boundary cannot spend mana floated
+    // by this line. The current resource-time model has no pool-reset event,
+    // so such a query is explicitly unmodeled until it can certify that hold.
+    bool        after_pool_reset = false;
 };
 struct Reserve
 {

@@ -2010,7 +2010,7 @@ void StepKey(const GameState& s, const Step& st, char let, std::string& k)
 void LineKeyTail(const LineQuery& q, std::string& k)
 {
     for (const ReserveDemand& r : q.reserve.demands)
-    { KeyInt(k, r.cost.generic | (r.cost.white << 8) | (r.cost.blue << 16) | (r.cost.black << 24)); KeyInt(k, r.cost.red | (r.cost.green << 8) | (r.cost.colorless << 16) | (r.for_creature << 24)); }
+    { KeyInt(k, r.cost.generic | (r.cost.white << 8) | (r.cost.blue << 16) | (r.cost.black << 24)); KeyInt(k, r.cost.red | (r.cost.green << 8) | (r.cost.colorless << 16) | (r.for_creature << 24)); KeyInt(k, r.after_pool_reset ? 1 : 0); }
 }
 void AppendLineKey(const LineQuery& q, const std::vector<char>& let, std::string& k)
 {
@@ -2413,7 +2413,15 @@ LineModel BuildLineCore(const LineQuery& q, const BoardModel& bm, const std::vec
         }
         if (scaled_prefix != nullptr) { AdvanceScaledPrefix(s, st, ip, *scaled_prefix, m, scaled_counters); }
     }
-    for (const ReserveDemand& r : q.reserve.demands) { AddBill(r.cost, kReserveTime, -1, r.for_creature, !r.for_creature, m.demands); }
+    for (const ReserveDemand& r : q.reserve.demands)
+    {
+        if (r.after_pool_reset)
+        {
+            m.hard_unmodeled = "reserve after mana-pool reset is not built";
+            continue;
+        }
+        AddBill(r.cost, kReserveTime, -1, r.for_creature, !r.for_creature, m.demands);
+    }
     if (bm.fodder_outlet.valid())
     {
         // An action's named source/victim is not available as an implicit mana sacrifice. Other mana

@@ -69,22 +69,32 @@ Action Cast(const GameState& s, const char* name)
     return a;
 }
 
-manasolve::Verdict Run(const GameState& state, const std::vector<Action>& actions)
+manasolve::Verdict Run(const GameState& state, const std::vector<Action>& actions,
+                      std::vector<manasolve::ReserveDemand> holds = {}, GameState* after = nullptr)
 {
     TurnSolver::Plan plan;
     plan.actions = actions;
     plan.searched_order = true;
     manasolve::LineQuery q = manasolve::LineQueryFromPlan(state, plan, true);
     q.order = manasolve::OrderPolicy::Fixed;
+    q.reserve.demands = std::move(holds);
     manasolve::ResourceMemoClear();
     auto solver = manasolve::MakeResourceSolver();
     const manasolve::Verdict result = manasolve::SolveChecked(*solver, q);
     if (result.kind == manasolve::Verdict::Payable)
     {
-        const manasolve::CertCheck check = manasolve::CheckCertificate(q, result.cert);
+        const manasolve::CertCheck check = manasolve::CheckCertificate(q, result.cert, after);
         CHECK_MESSAGE(check.ok(), "certificate replay failed: ", check.why);
     }
     return result;
+}
+
+int Open(const GameState& s, const char* name)
+{
+    int n = 0;
+    for (const Permanent& p : s.battlefield)
+    { n += p.card.m_name.str() == name && !p.tapped; }
+    return n;
 }
 }
 
@@ -105,4 +115,51 @@ TEST_CASE("one-payer study: isolated resource core spends a spell-created Treasu
     const GameState state = Board({"Forest", "Ignoble Hierarch"}, {"Gold Rush", "Elvish Mystic"});
     CHECK(Run(state, {Cast(state, "Gold Rush"), Cast(state, "Elvish Mystic")}).kind
           == manasolve::Verdict::Payable);
+}
+
+TEST_CASE("one-payer study: a same-main hold chooses sources for Counterspell or Bolt intent")
+{
+    EnsureCards();
+    const GameState s = Board({"Island", "Island", "Mountain", "Forest"}, {"Muscle Sliver"});
+    ManaCost counter; counter.blue = 2;
+    GameState after_counter;
+    const auto blue = Run(s, {Cast(s, "Muscle Sliver")},
+                          {{counter, false, "Counterspell intent"}}, &after_counter);
+    REQUIRE(blue.kind == manasolve::Verdict::Payable);
+    CHECK(Open(after_counter, "Island") == 2);
+    CHECK(Open(after_counter, "Mountain") == 0);
+
+    ManaCost bolt; bolt.red = 1;
+    GameState after_bolt;
+    const auto red = Run(s, {Cast(s, "Muscle Sliver")},
+                         {{bolt, false, "Bolt intent"}}, &after_bolt);
+    REQUIRE(red.kind == manasolve::Verdict::Payable);
+    CHECK(Open(after_bolt, "Mountain") == 1);
+    CHECK(Open(after_bolt, "Island") == 1);
+}
+
+TEST_CASE("one-payer study: a summoning-sick dork cannot supply a later hold")
+{
+    EnsureCards();
+    GameState s = Board({"Forest", "Forest", "Elvish Mystic"}, {"Muscle Sliver"});
+    ManaCost green; green.green = 1;
+    CHECK(Run(s, {Cast(s, "Muscle Sliver")}, {{green, false, "later green"}}).kind
+          == manasolve::Verdict::Payable);
+    s.battlefield[2].entered_this_turn = true;
+    CHECK(Run(s, {Cast(s, "Muscle Sliver")}, {{green, false, "later green"}}).kind
+          == manasolve::Verdict::Unpayable);
+}
+
+TEST_CASE("one-payer study: Sol Ring float cannot certify a hold after the pool resets")
+{
+    EnsureCards();
+    const GameState s = Board({"Forest", "Sol Ring"}, {"Muscle Sliver"});
+    ManaCost one; one.generic = 1;
+    // Sol Ring's second unit can cover a same-main reserve, but that floating
+    // unit vanishes at a later response window. The current solver declines
+    // that later-window question rather than certifying the wrong payment.
+    CHECK(Run(s, {Cast(s, "Muscle Sliver")}, {{one, false, "same main"}}).kind
+          == manasolve::Verdict::Payable);
+    CHECK(Run(s, {Cast(s, "Muscle Sliver")}, {{one, false, "later window", true}}).kind
+          == manasolve::Verdict::Unmodeled);
 }
