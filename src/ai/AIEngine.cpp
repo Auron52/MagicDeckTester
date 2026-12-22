@@ -5345,8 +5345,11 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                 // how a land-only T1 beat land + Utopia Sprawl on the SAME samples-won and summed win
                                 // turns (cyclone 30 / 33, stompy 33, merfolk 33). ORDER only: it never outranks a
                                 // difference in samples won or mean win turn, and every candidate stays scored.
-                                static const bool s_nck_value_tie = EnvOn("MTG_NCK_VALUE_TIE");
-                                if (s_nck_value_tie)
+                                // Per-job (heurarm NCK_VALUE_TIE) so one pooled batch can run both arms. Measured on the
+                                // round-1 replay of the 21 EE T1-pass deals (vt/on, 2026-12-22): EE T1 passes 21 -> 15
+                                // (draft) and 16 -> 12 (generic), exactly the exact-tie deals; game outcome unmeasured.
+                                static const bool s_nck_value_tie_env = EnvOn("MTG_NCK_VALUE_TIE");
+                                if (heurarm::Flag(heurarm::NCK_VALUE_TIE, s_nck_value_tie_env))
                                 {
                                     std::vector<std::size_t> ord(tie.size());
                                     for (std::size_t i = 0; i < ord.size(); ++i) { ord[i] = i; }

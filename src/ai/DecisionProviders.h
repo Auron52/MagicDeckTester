@@ -5395,9 +5395,10 @@ public:
     // Utopia Sprawl's colour fan restricted to {W, G}: a SOUND DOMINANCE fold (proof at the definition), the
     // JumboCactuar / Hydras / Sea Creatures precedent. MTG_UNPRUNE=etbcolor opens the full five-colour fan.
     std::vector<int> EtbChoiceCandidates(const GameState& s, int controller, const CardDefinition& def) const override;
-    // The duel FULL cast-order DRAFT (duelhook::t_ee_cast_draft, manifest "ee_cast": "draft"; USER review pending, never
-    // adopted by an agent): one card per position, ties broken by name, every cast set rank-sorted. DecisionProviders.cpp.
-    // Off (every goldfish / control / mulligan thread, and a duel without "draft"): the generic order, byte for byte.
+    // The duel FULL cast order (duelhook::t_ee_cast_draft, manifest "ee_cast": "draft" = the DEFAULT for duels; the USER's
+    // order, ADOPTED by the USER 2026-12-22, Q1): one card per position, ties broken by name, every cast set rank-sorted.
+    // DecisionProviders.cpp. Off (every goldfish / control / mulligan thread, and a duel side with "ee_cast": "generic",
+    // the A/B control arm): the generic order, byte for byte.
     int CastOrderRank(const GameState& s, const CardDefinition& def) const override;
     int CastOrderRankLatest(const GameState& s, const CardDefinition& def) const override;
     std::vector<int> CastOrderFallbackRanks(const GameState& s, const CardDefinition& def) const override;

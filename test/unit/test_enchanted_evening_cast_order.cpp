@@ -1,5 +1,5 @@
-// Enchanted Evening: the duel FULL cast-order draft (duelhook::t_ee_cast_draft, manifest "ee_cast": "draft"; an agent
-// DRAFT for USER review). The USER (2026-12-20): "For an order I want a full list with one item per position always."
+// Enchanted Evening: the duel FULL cast order (duelhook::t_ee_cast_draft, manifest "ee_cast": "draft"; ADOPTED for EE
+// duels by the USER 2026-12-22, Q1, so "draft" is the duel default and "generic" the A/B control arm). The USER (2026-12-20): "For an order I want a full list with one item per position always."
 // and "ties are broken my hand order or something that isn't useful. We should do the tie breaking." Revised: "We should
 // include abilities in the list. (like Sterling Groves tutor and Parallax Wave)" -- 15 items, two of them abilities.
 //   * off (every goldfish / control / mulligan thread): the generic ranks and hooks, unchanged;
@@ -24,6 +24,7 @@
 #include "core/HeuristicDefaults.h"
 #include "core/SpellEffects.h"
 #include "deck/DeckLoader.h"
+#include "duel/DuelRunner.h"
 #include "runner/GoldFishRunner.h"
 #include "mtg_test_seam.h"
 
@@ -139,6 +140,16 @@ Action CoCast(const std::string& name)
     return a;
 }
 }   // namespace
+
+TEST_CASE("EE cast order: the USER's order is the duel DEFAULT (USER Q1 2026-12-22); the thread flag stays off outside a duel")
+{
+    // Q1: "My order is probably good, but we do have a bit of an issue right now evaluating such changes in 1v1." -> the
+    // draft is ADOPTED for EE duels: a duel side built from defaults (and a manifest without "ee_cast", BatchRunner's
+    // default "draft") plays it; "generic" remains only as the A/B control arm.
+    CHECK(duel::SideConfig{}.ee_cast_draft);
+    // The thread-local the DuelRunner installs per side: false on every goldfish / control / mulligan thread.
+    CHECK_FALSE(duelhook::t_ee_cast_draft);
+}
 
 TEST_CASE("EE cast-order draft OFF: the generic ranks and hooks, unchanged")
 {

@@ -39858,8 +39858,10 @@ EnchantedEveningProvider::TutorCandidates(const GameState& s, int controller, co
     return kept;
 }
 
-// THE DUEL FULL CAST-ORDER DRAFT (duelhook::t_ee_cast_draft, manifest "ee_cast": "draft"; an agent DRAFT for USER review,
-// never adopted by an agent -- cast order is USER-owned per deck). It replaces the A6 draft (mana Auras 1, Exploration 3,
+// THE DUEL FULL CAST-ORDER DRAFT (duelhook::t_ee_cast_draft, manifest "ee_cast": "draft"). ADOPTED for EE duels by the
+// USER 2026-12-22 (Q1: "My order is probably good, but we do have a bit of an issue right now evaluating such changes in
+// 1v1."): "draft" is the duel DEFAULT (duel::SideConfig::ee_cast_draft), "generic" stays as the A/B control arm. Cast
+// order is USER-owned per deck; the table below is the USER's. It replaces the A6 draft (mana Auras 1, Exploration 3,
 // the rest generic), which left ten of the twelve spells tied at the generic 20 and so ordered by plan (= hand) order.
 // The USER (2026-12-20): "For an order I want a full list with one item per position always." / "ties are broken my
 // hand order or something that isn't useful. We should do the tie breaking." / "We should include abilities in the

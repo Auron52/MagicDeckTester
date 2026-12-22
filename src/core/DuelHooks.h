@@ -50,9 +50,11 @@ inline thread_local bool t_fetch_off_turn = false;
 // "off" | "after" | "ahead" (per side "a_ee_tutor" / "b_ee_tutor"). 0 on every goldfish, control and mulligan thread.
 inline thread_local int t_ee_tutor = 0;
 // ENCHANTED EVENING DUEL CAST ORDER DRAFT (USER 2026-12-06, A6: "We should make a better cast order for EE when we can
-// ... I don't think we need much of a fancy order for EE, but the land enchantments do need to be first."; WP14a). An
-// agent DRAFT for USER review, never adopted by an agent: EnchantedEveningProvider::CastOrderRank. Manifest "ee_cast":
-// "generic" (DEFAULT) | "draft". False on every goldfish, control and mulligan thread.
+// ... I don't think we need much of a fancy order for EE, but the land enchantments do need to be first."; WP14a). The
+// USER's full order (EnchantedEveningProvider::CastOrderRank), ADOPTED for EE duels by the USER 2026-12-22 (Q1: "My
+// order is probably good, but we do have a bit of an issue right now evaluating such changes in 1v1."). Manifest
+// "ee_cast": "draft" (DEFAULT, duel::SideConfig::ee_cast_draft = true) | "generic" (the A/B control arm). This thread
+// flag itself stays false outside a duel side: false on every goldfish, control and mulligan thread.
 inline thread_local bool t_ee_cast_draft = false;
 // VEXING DEVIL'S CHOICE IS THE DEFENDER'S (USER 2026-12-04, ruling 2c: "we need to let Vexing Devil through as a
 // creature in the mid to late game"). Set on a duel side thread after its mulligan (manifest "vexing": "defender",

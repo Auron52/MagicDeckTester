@@ -108,7 +108,7 @@ A lock piece EE already has on the battlefield is worth less to counter or extra
 | 6 | Grove prune (A): no plan puts a second Grove onto the battlefield (`PlanListAdmit`) | prune | ADJUST (E3) | Goldfish premise: the second Grove adds nothing. In a duel, two Groves shroud each other and so make EE's whole board untargetable. |
 | 7 | Tutor prune (B): missing lock pieces, then one mana Aura, then Presence (`TutorCandidates`) | prune | ADJUST | The duel tutor arms (`t_ee_tutor`: O-Ring, a second Wave; default 0) gate "ahead" on "opposing power >= 3". Replace that test with "an opposing permanent at T0/T1 in its owner's tiers is on the battlefield". Add a second Grove under the E3 condition. |
 | 8 | Utopia Sprawl colour fan {W, G} (`EtbChoiceCandidates`) | sound fold | AS-IS | - |
-| 9 | Duel cast-order draft (`t_ee_cast_draft`) | ORDER, off | n/a | Already USER-pending. Not a goldfish rule. |
+| 9 | Duel cast-order draft (`t_ee_cast_draft`) | ORDER, ON in duels (USER Q1 2026-12-22 adopted it; "generic" = control arm) | n/a | Not a goldfish rule. |
 | 10 | Discard buckets | none built | n/a | `docs/design/enchanted-evening-discard-buckets.md` is a proposal awaiting the USER. Its keep priority matches the tiers above. |
 | 11 | Mulligan / keep table (profile) | USER-owned | n/a | Out of scope; mentioned only because the duel keys its own mulligan. |
 
