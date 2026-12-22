@@ -15,6 +15,7 @@
 #include "../duel/DuelWire.h"      // duel::wire::ProtocolGap (a split duel's wire failure)      // the two-process duel's opponent server child
 #include "../duel/DuelRunner.h"    // the "duel" job block (docs/design/duel-s1-plan.md; absent = no duel)
 #include "../ai/duel/DuelProviders.h"   // the duel block's "provider" key (duel-provider.md B.3; WP11)
+#include "../ai/duel/LifeDanger.h"      // the duel block's "a_danger" / "b_danger" curves (ColourNeed / life leaf)
 #include "../cards/CardDatabase.h"   // duel start_perms: the names are checked against the database
 #include "../core/ControlSched.h"   // ctrl_log_cards job field: the [ctrl-sched] schedule log (default off)
 #include "../core/EnvFlags.h"
@@ -271,6 +272,10 @@ struct Job
         int              a_ee_tutor = 0, b_ee_tutor = 0;   // "off" | "after" | "ahead" (WP14a)
         bool             a_ee_cast = true, b_ee_cast = true;     // "draft" (default, USER Q1 2026-12-22) | "generic" (WP14a)
         int              a_turn_budget_ms = -1, b_turn_budget_ms = -1;   // "a_turn_budget_ms" / "b_" (diagnostic; -1 = off)
+        // "a_start_life" / "b_start_life": each side's life at setup (core/GameSetup.h self_life / opponent_life; the
+        // life-danger curves' duel slice). -1 = unset = the starting life, byte-identical. The rules' starting life total
+        // is unchanged (a side at 8 is a side that has lost 12).
+        int              a_start_life = -1, b_start_life = -1;
         // "b_flags": {"MTG_X": bool, ...} -- per-job lever overrides for SIDE B (the job's "flags" block is side A's).
         // Unset = B's env defaults, as before (WP-L 2026-12-21: an A/B of a both-sides lever needs B's arm too).
         heurarm::Arm     b_flags = heurarm::Unset();
@@ -353,6 +358,10 @@ struct Job
     long long       shuffle_salt        = -1;
     long long       shuffle_salt_search = -1;
     long long       blind_salt          = -1;   // manifest "blind_salt" (gamesetup::BlindSearchSalt)
+    // Per-job GOLDFISH TARGET LIFE (core/GameSetup.h opponent_life; the life-danger curves' goldfish slice). -1 unset =>
+    // the target starts at the starting life, byte-identical. Only the target's CURRENT life moves: the rules'
+    // "starting life total" stays StartingLife(). Goldfish jobs only (a duel side sets its seats in the duel block).
+    int             target_life         = -1;
     bool            second_main         = false;  // precomputed DeckUsesSecondMain
     int             sched_weight        = 0;   // optional LPT scheduling priority (higher = run first);
                                                // overrides the depth/budget cost proxy for known-slow
@@ -873,6 +882,13 @@ struct WorkItem
 // single-game path defaults to reporting on runs that are short and watched, and `--batch` -- the
 // route every long pooled run is REQUIRED to take -- defaulted to silence. That inversion is why a
 // 23-hour matrix run at 3 of 20 cores, containing one 21.4-hour game, produced no signal at all.
+// The shared-mulligan key's seat-life suffix (duel "a_start_life" / "b_start_life"): a side's mulligan trial games
+// start at these lives, so two jobs that differ in them must not share a mulligan. Both unset: "" (keys unchanged).
+static std::string LifeKey(int self_life, int other_life)
+{
+    if (self_life <= 0 && other_life <= 0) { return std::string(); }
+    return "|sl0=" + std::to_string(self_life) + "|sl1=" + std::to_string(other_life);
+}
 // This thread's CPU time in microseconds (0 where the POSIX clock is unavailable): BatchJobResult::cpu_ms.
 static long long ThreadCpuUs()
 {
@@ -996,6 +1012,7 @@ Job ParseJob(const json& jspec, ProfileCache& cache)
     j.shuffle_salt        = jspec.value("shuffle_salt", -1LL);
     j.shuffle_salt_search = jspec.value("shuffle_salt_search", -1LL);
     j.blind_salt          = jspec.value("blind_salt", -1LL);
+    j.target_life         = jspec.value("target_life", -1);   // -1 => the starting life (gamesetup opponent_life)
     j.abandon_units       = jspec.value("abandon_units", 0LL);   // per-game ceiling; see Job::abandon_units
     j.abandon_k           = jspec.value("abandon_k", 0.0);       // ...or k x the cell's own median
     j.abandon_calib       = jspec.value("abandon_calib", 0);     //    over its first N games
@@ -1307,8 +1324,25 @@ Job ParseJob(const json& jspec, ProfileCache& cache)
             const DecisionProvider& a_gold = SelectDecisionProvider(j.deck);
             const DecisionProvider& b_gold = DetectDecisionProvider(ds.deck);
             duelprov::OpponentProfile a_opp, b_opp;   // A's view of B, B's view of A
-            const DecisionProvider& a_sel = duelprov::SelectDuelProvider(a_gold, ds.deck, b_gold, &a_opp);
-            const DecisionProvider& b_sel = duelprov::SelectDuelProvider(b_gold, j.deck, a_gold, &b_opp);
+            // LIFE DANGER (ai/duel/LifeDanger.h): A's curve describes B's deck and B's describes A's. "a_danger" /
+            // "b_danger" name a file ("none" = the built-in default); unset = `<stem>.lifedanger.json` beside the
+            // OPPONENT's profile when it exists. Read only behind MTG_DUEL_COLOUR_NEED / MTG_DUEL_LIFE_LEAF (default off).
+            auto danger = [&](const char* key, const std::string& opp_profile) -> const duelprov::LifeDanger*
+            {
+                const std::string v = dj.value(key, std::string());
+                if (v == "none") { return nullptr; }
+                if (!v.empty())
+                {
+                    const duelprov::LifeDanger* d = duelprov::LoadLifeDanger(v);
+                    if (d == nullptr) { throw std::runtime_error("manifest job \"" + j.name + "\": duel " + key + " file not found: " + v); }
+                    return d;
+                }
+                return duelprov::LoadLifeDanger(duelprov::LifeDangerPathBeside(opp_profile));
+            };
+            const duelprov::LifeDanger* a_danger = danger("a_danger", ds.profile_path);
+            const duelprov::LifeDanger* b_danger = danger("b_danger", j.profile_path);
+            const DecisionProvider& a_sel = duelprov::SelectDuelProvider(a_gold, ds.deck, b_gold, &a_opp, a_danger);
+            const DecisionProvider& b_sel = duelprov::SelectDuelProvider(b_gold, j.deck, a_gold, &b_opp, b_danger);
             if (a_duel) { ds.a_prov = &a_sel; }
             if (b_duel) { ds.b_prov = &b_sel; }
             auto nm = [](const DecisionProvider* p) { return p == nullptr ? "goldfish" : p->DuelName() ? p->DuelName() : p->Name(); };
@@ -1347,6 +1381,10 @@ Job ParseJob(const json& jspec, ProfileCache& cache)
         two("ee_cast", "draft", "generic", "draft", ds.a_ee_cast, ds.b_ee_cast);
         ds.a_turn_budget_ms = dj.value("a_turn_budget_ms", -1);
         ds.b_turn_budget_ms = dj.value("b_turn_budget_ms", -1);
+        ds.a_start_life = dj.value("a_start_life", -1);
+        ds.b_start_life = dj.value("b_start_life", -1);
+        if (ds.a_start_life == 0 || ds.b_start_life == 0 || ds.a_start_life < -1 || ds.b_start_life < -1)
+        { throw std::runtime_error("manifest job \"" + j.name + "\": duel a_start_life / b_start_life must be > 0 (or omitted)"); }
         if (dj.contains("b_flags"))
         {
             if (!dj["b_flags"].is_object())
@@ -2929,6 +2967,8 @@ std::vector<BatchJobResult> BatchRunner::RunManifest(
                     gamesetup::t_setup.shuffle_salt        = jobs[wi.job].shuffle_salt;
                     gamesetup::t_setup.shuffle_salt_search = jobs[wi.job].shuffle_salt_search;
                     gamesetup::t_setup.blind_salt          = jobs[wi.job].blind_salt;
+                    gamesetup::t_setup.self_life           = -1;
+                    gamesetup::t_setup.opponent_life       = jobs[wi.job].target_life;
                     // Same lifetime rule, and it must also precede the engine build: a provider's
                     // cast order is consulted from the first solve onward (see ai/HeuristicArm.h).
                     heurarm::t_arm  = jobs[wi.job].flags;
@@ -3138,13 +3178,16 @@ std::vector<BatchJobResult> BatchRunner::RunManifest(
                         dc.a.flags = jb.flags;
                         dc.a.job_name = jb.name.c_str();
                         dc.a.starting_life = jb.starting_life;
+                        dc.a.self_life = ds.a_start_life;
+                        dc.a.other_life = ds.b_start_life;
                         dc.a.provider = ds.a_prov;
                         if (!jb.duel_mull_key_a.empty())
                         {
                             dc.a.share_key = jb.duel_mull_key_a + "|seed=" + std::to_string(dc.a.seed) + "|gi="
                                            + std::to_string(global_gi) + "|mt=" + std::to_string(jb.max_turns)
                                            + "|ab=" + std::to_string(jb.abandon_units)
-                                           + (ds.a_nc ? "|nc=1" : "");   // NC: the mulligan's trial games are blind
+                                           + (ds.a_nc ? "|nc=1" : "")
+                                           + LifeKey(ds.a_start_life, ds.b_start_life);   // seat lives (unset: no key)
                         }
                         dc.b.name = "B";
                         dc.b.deck = &ds.deck;
@@ -3181,6 +3224,8 @@ std::vector<BatchJobResult> BatchRunner::RunManifest(
                         dc.b.fov_race_ties = ds.b_fov_race;
                         dc.b.turn_budget_ms = ds.b_turn_budget_ms;
                         dc.b.starting_life = jb.starting_life;
+                        dc.b.self_life = ds.b_start_life;
+                        dc.b.other_life = ds.a_start_life;
                         dc.b.flags = ds.b_flags;   // "b_flags" (unset = B's env defaults, as before)
                         dc.b.provider = ds.b_prov;
                         if (ds.share_mulligan)
@@ -3194,7 +3239,8 @@ std::vector<BatchJobResult> BatchRunner::RunManifest(
                                            + "|mt=" + std::to_string(jb.max_turns) + "|ab=" + std::to_string(jb.abandon_units)
                                            + "|prov=" + (ds.b_prov != nullptr ? ds.b_prov->DuelMulliganKey() : std::string("goldfish"))
                                            + (ds.b_nc ? "|nc=1" : "")
-                                           + (ds.b_flags_key.empty() ? std::string() : "|bf=" + ds.b_flags_key);
+                                           + (ds.b_flags_key.empty() ? std::string() : "|bf=" + ds.b_flags_key)
+                                           + LifeKey(ds.b_start_life, ds.a_start_life);
                         }
                         dc.game_index = global_gi;
                         dc.max_turns = jb.max_turns;

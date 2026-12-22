@@ -185,6 +185,8 @@ add_library(mtg-core STATIC
     src/ai/duel/DragonsDuel.cpp
     src/ai/duel/DragonstormDuel.cpp
     src/ai/duel/DuelProviders.cpp
+    src/ai/duel/LifeDanger.cpp
+    src/ai/duel/ColourNeed.cpp
     src/ai/duel/EldraziFlickerDuel.cpp
     src/ai/duel/ElvesDuel.cpp
     src/ai/duel/EnchantedEveningDuel.cpp
@@ -456,6 +458,7 @@ add_executable(mtg-test
     test/unit/test_duel_fetch.cpp
     test/unit/test_duel_life.cpp
     test/unit/test_duel_fetch_defer.cpp
+    test/unit/test_duel_life_danger.cpp
     test/unit/test_duel_wp22.cpp
     test/unit/test_duel_wp4.cpp
     test/unit/test_duel_wp6.cpp

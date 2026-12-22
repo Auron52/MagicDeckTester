@@ -9,6 +9,10 @@ class EnchantedEveningDuel final : public DuelBase<EnchantedEveningProvider>
 public:
     using DuelBase<EnchantedEveningProvider>::DuelBase;
     const char* DuelName() const override;
+    // COLOUR NEED (MTG_DUEL_COLOUR_NEED, default off; ColourNeed.h): EE's fetch targets stay as the ruled prune leaves
+    // them (they are searched); NEED only ORDERS them (the parent brief, 2026-12-22: "EE already searches its fetch
+    // targets; for EE, NEED/DANGER may only order them").
+    bool ColourNeedOrderOnly() const override { return true; }
     bool IsLockOrComboPiece(const CardDefinition& def) const override;
     int DefenderPermanentValue(const GameState& s, int owner, int perm_index) const override;
     // E1 (docs/design/duel-threat-tiers-draft.md section 1, with the USER's Q-B amendment: the lone Sterling Grove is a

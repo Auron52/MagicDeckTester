@@ -136638,6 +136638,7 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
         long long pass_best_life   = leafeval::kInvalid;   // ...and its life term (exposure telemetry)
         int       pass_best_inf    = -1;                   // ...and its winning rollout's inf stamp
         int       pass_best_own    = INT_MIN;              // ...and our life after its own turn (WP-L item 3)
+        double    pass_best_lcost  = 0.0;                  // ...and that life's danger cost (MTG_DUEL_LIFE_LEAF)
         bool      pass_has_best    = false;
         if (rt_on) { rt_pass.clear(); }   // the root candidate recorder: this pass's scores
         bool      pass_aborted     = false;
@@ -136720,6 +136721,12 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
         // WP-L item 3: the own-life tie-break is live on this node (the provider decides: a duel side, a life-pressure
         // opponent, the lever on). One virtual call per pass.
         const bool own_life_tie = ResolveProvider(state).OwnLifeTieBreak(state);
+        // Q3: the own-life DANGER term (DecisionProvider::OwnLifeDangerLeaf; MTG_DUEL_LIFE_LEAF, default off): on an equal
+        // win turn, a line whose life spent this turn costs more than `life_leaf_thr` win probability more than the best's
+        // (against this opponent's life-danger curve) ranks below it, above the graded leaf. Off: never read.
+        double life_leaf_thr = 0.0;
+        const bool life_leaf = ResolveProvider(state).OwnLifeDangerLeaf(state, &life_leaf_thr);
+        const int life_leaf_root = state.players[static_cast<std::size_t>(state.active_player_index)].life;
         // THE NESTED ROUND-WIN STOP (DecisionProvider::NestedRoundWinStop; opt-in, Blood Sun): inside a rollout only
         // (g_rollout_nest > 0 -- never a decision root, budgeted or not), where the solve's reader is its win turn.
         // WHY IT IS EXACT FOR EVERY DECK (for the planned shared commit): the pass's best already wins at
@@ -138339,6 +138346,8 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
             // OUR LIFE once this candidate's own turn is applied (WP-L item 3, the own-life tie-break below): what the
             // plan itself spent (fetches, shocks, pain), before the opponent's notional turn.
             const int own_after = copy.players[static_cast<std::size_t>(state.active_player_index)].life;
+            const double own_lcost = life_leaf ? ResolveProvider(state).OwnLifeDangerCost(state, life_leaf_root, own_after)
+                                               : 0.0;
             const BoundaryChoice sla_bc = BoundaryChooseByRollout(copy, sub_depth, max_turns, budget,
                                                                   pass_has_best ? pass_best_win : max_turns + 1,
                                                                   second_main, tt);
@@ -138373,6 +138382,7 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
             else if (tie_prune_here && pass_has_best && pass_best_win <= max_turns
                 && !(plan.value > pass_best.value)
                 && !(own_life_tie && own_after > pass_best_own)   // WP-L 3: it can win a tie on our life
+                && !(life_leaf && own_lcost < pass_best_lcost - life_leaf_thr)   // Q3: ...or on its life's danger
                 && (pass_best_inf >= 0 || !state.inf_life_possible || !leafeval::InfWinTie()))
             {
                 if (pass_best_win <= copy.turn_number)
@@ -138466,6 +138476,8 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
             else if (leafeval::InfWinTie() && win_turn <= max_turns
                      && (leaf_inf >= 0) != (pass_best_inf >= 0))
             { better = leaf_inf >= 0; }
+            else if (life_leaf && std::fabs(own_lcost - pass_best_lcost) > life_leaf_thr)
+            { better = own_lcost < pass_best_lcost; }   // Q3 own-life danger (MTG_DUEL_LIFE_LEAF, default off)
             else if (tb_live && leaf_tb != pass_best_tb) { better = leaf_tb < pass_best_tb; }
             // THE OWN-LIFE TIE-BREAK (WP-L item 3; DecisionProvider::OwnLifeTieBreak, a duel side facing a life-pressure
             // opponent with MTG_DUEL_LIFE_TIE on -- DEFAULT OFF, the USER's call). On an equal win turn and an equal (or
@@ -138483,6 +138495,7 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
                 pass_best_life = leaf_life;
                 pass_best_inf  = leaf_inf;
                 pass_best_own  = own_after;
+                pass_best_lcost = own_lcost;
                 pass_has_best  = true;
             }
             esc_pool.push_back(EscEntry{static_cast<int>(ci), win_turn,

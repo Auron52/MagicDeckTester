@@ -58,6 +58,11 @@ public:
                                 std::vector<std::string>& if_not) const override;
 
     const char* DuelName() const override;
+    // COLOUR NEED (MTG_DUEL_COLOUR_NEED, default off; ColourNeed.h): Unpredictable Cyclone is the deck's engine, so its
+    // {R}{R} weighs 4 filler cards (USER Q2: "in Cyclone we might not have Unpredictable Cyclone in hand, but still want
+    // to ensure we get 2 Red for Cyclone"). The 4 is an AGENT default, the USER's to set; every other card is 1.
+    double ColourNeedImportance(const CardDefinition& d) const override
+    { return d.card.m_name.str() == "Unpredictable Cyclone" ? 4.0 : 1.0; }
     bool IsLockOrComboPiece(const CardDefinition& def) const override;
     bool CastsModelledInertCard(const CardDefinition& def) const override;
     bool OffersCastNow(const GameState& s, int controller, const CardDefinition& def) const override;

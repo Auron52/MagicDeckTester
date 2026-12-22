@@ -128,3 +128,118 @@ Its WEIGHT is a heuristic evaluation term, so its default is the USER's (adopt a
 * Whether NEED's importances can come from existing artifacts (keep table, cast order) without hand-setting.
 * Pain lands with a colourless option and the City of Brass family fit the same trade; Five Colour's fetch doctrine is
   re-expressed in it, and goldfish keeps the existing doctrine (USER: goldfish is unchanged).
+
+## 7. As built (2026-12-22, branch `wip/duel-lifedanger`)
+
+Everything below is behind two new levers, both **default OFF** (play byte-identical when unset), both per-job
+overridable on either side (`"flags"` = side A, `"duel": {"b_flags"}` = side B):
+
+| Lever | What it switches on |
+|---|---|
+| `MTG_DUEL_COLOUR_NEED` | NEED/DANGER at the duel fetch decision (ORDER/RESTRICT in the duel provider) |
+| `MTG_DUEL_LIFE_LEAF` | the own-life DANGER term in the duel root ranking (section 4) |
+
+### 7.1 Starting-life settings
+
+* Goldfish: manifest job `"target_life": L` sets the goldfish target's CURRENT life at setup (players[1]).
+* Duel: `"duel": {"a_start_life": L, "b_start_life": L}` sets each side's life at setup; each side's thread sees its own
+  life as players[0] and the other's as players[1] (`SideConfig::self_life/other_life`, serialized for the split
+  process). The values join both sides' shared-mulligan keys, so a life arm never shares a mulligan with a 20-life arm.
+* Implemented as `gamesetup::t_setup.self_life/opponent_life` (current life only; `StartingLife()` and everything that
+  reads the format's starting life are unchanged). Unset = -1 = byte-identical.
+
+### 7.2 DANGER: the curve file and its defaults
+
+* `<deck dir>/<stem>.lifedanger.json` beside the OPPONENT's profile:
+  `{"version": 1, "opponent": ..., "source": "duel|goldfish|...", "life": [2, 4, ...], "per_point": [...]}` =
+  win probability lost per point of life at life L (piecewise linear, flat beyond the knots). `Cost(from, to)` is the
+  exact integral. A manifest may name a curve per side (`"duel": {"a_danger": path|"none", "b_danger": ...}`); a
+  missing file falls back to the default.
+* Defaults until a curve is measured (agent defaults, the USER's to set): an opponent that pressures life (the provider's
+  existing "pressures life" bit) `{2: 0.060, 20: 0.010}`; a quiet one `{2: 0.040, 6: 0.010, 7: 0.0}`.
+* Generator: `scripts/duel_life_danger.py manifest|fit|abmanifest`. One pooled batch: a goldfish slice (each small-set
+  opponent but EE, whose goldfish is disabled, at target life 20, 18, ..., 2) and a duel slice (our side at 20, 14, 8,
+  4, census shape, both seats). `fit` fits an isotonic win-probability curve per opponent from the duels, spreads each
+  segment's drop by the goldfish speed-up density, extrapolates below 4 (capped at 3x), and falls back to the goldfish
+  speed-up alone (`KAPPA = 0.1` win probability per turn of speed-up) for an opponent with no duel data. Output to
+  `logs/duel/life-danger/curves/` until the parent decides to commit them to `decks/`.
+
+### 7.3 NEED as built (`src/ai/duel/ColourNeed.{h,cpp}`)
+
+`ColourNeedRank(state, controller, candidates, off_turn, danger, hooks, fetch_types, order_only)` scores every fetch
+target:
+
+* **Demand:** hand spells at weight 1; library nonland cards at P(drawn within H draws) (hypergeometric over the
+  library COMPOSITION, never its order: a non-clairvoyant side reads nothing it could not know); coloured activations
+  (cycling, reveal-top) at half weight; activations of our permanents. Each x the deck's importance hook
+  (`NeedHooks::ColourNeedImportance`, default 1).
+* **NOW / NEXT / PLAN coverage** (section 2b's priority order): NOW = the hand's demand payable this turn with the
+  target (only if it enters untapped on our turn); NEXT = with one more land from hand; PLAN = the mean, over 4 sampled
+  draw sequences (by class), of the best H-1-drop plan: future drops assigned to distinct library lands, fetches matched
+  to what they can still reach (Kuhn matching on pips), maximising covered demand, then fewest shocks fetched.
+* **DANGER:** `Cost(L, L - (life paid now + 2 x 0.5 x future shocks the plan fetches))` from the opponent's curve. A
+  shock the plan needs anyway is charged in both arms, so it nets out (section 2b: deferring it saves nothing).
+* **Value** = `0.05 x PLAN - DANGER`. Order: value (within 0.002), then more colours when the land is free (off our turn,
+  or life-free against this opponent), else free entry (Triome, tapped shock, basic) first, then the original order.
+* **What is kept** (RESTRICT, a provider prune; the search still branches over what is kept):
+  * order-only decks (EE): every target, reordered (the USER: EE keeps searching its fetch targets);
+  * off our turn (the end-step crack): the single top target (every option is free then, and the plan decides);
+  * otherwise: every value leader, plus the NOW leaders and the NEXT leaders (castability first: a shock that casts a
+    hand spell this turn always stays searched), only the free ones of each when a free target leads.
+* Wiring (DuelBase): `DuelFetchTargets` (the ruled prune is replaced when the lever is on; order-only decks run the ruled
+  prune then NEED's order), `FetchSearchCandidates` and the battlefield-model fetch picks (`LandSearchFetchPickOrder`
+  / `...PickWidth` / `FetchLandSearchPickWidth`). The land-search memo is declined while NEED is live (NEED reads the
+  life total and hand, which the memo key does not hold). Memoized per thread on everything it reads.
+* **Pain lands need no provider site.** The small set's pain lands (Waterlogged Grove, Fiery Islet) have no colourless
+  option, and mana payment already pays the least damage; whether to tap one at all is the search's choice, priced by
+  the life leaf (`MTG_DUEL_LIFE_LEAF`). A City of Brass-family land would fit the same leaf term.
+* **Life leaf:** with `MTG_DUEL_LIFE_LEAF` the duel root ranking compares, after win turn and the strict fallbacks and
+  before the leaf tie-breaks, `DANGER.Cost(life before, life after the candidate's turn)`; a difference above 0.01
+  win probability decides. The tie-prune keeps a candidate that is cheaper by more than that. Goldfish is untouched.
+* **Triomes (USER 2b check):** Cyclone runs Xander's Lounge (Scalding Tarn reaches it); Five Colour runs Jetmir's
+  Garden and Zagoth Triome; EE, Stompy, Merfolk and Midrange Burn run none. Every Triome in `cards.json` has its basic
+  land subtypes, so all are fetchable by type. **Gap found:** the current ruled prune keeps the MOST-colours target on
+  our turn when the opponent does not pressure life, which is the tapped Triome even for a line that needs the mana now
+  (Cyclone, Five Colour). NEED fixes it when on (NOW keeps the untapped leader beside it).
+
+### 7.4 The side-agnostic view (USER Q5): `ColourNeedView`
+
+For the threat-order / land-hate agent (Spreading Seas, kicked Tide Shaper, land destruction):
+
+```cpp
+#include "ai/duel/ColourNeed.h"
+enum class LandHate { Remove, Islandize };
+struct LandLoss { int perm; int number; double loss; };          // battlefield index, card number, demand stranded
+struct NeedViewResult { double coverage, total; std::vector<LandLoss> lands; };
+NeedViewResult duelprov::ColourNeedView(const GameState& state, int s, int viewer,
+                                        const std::vector<std::pair<std::string, int>>* s_decklist,
+                                        const NeedHooks* s_hooks, LandHate kind);
+```
+
+* `s` and `viewer` are controller indices in `state` (in a duel side's own state: self 0, the other side 1).
+* `viewer == s`: S's hand and library composition. `viewer != s`: public information only -- S's battlefield and
+  graveyard, the hand cards marked `Card::m_public_known`, S's hand SIZE, and `s_decklist`
+  (`OpponentProfile::decklist`) as the prior over every unseen card, each weighted by P(in hand or drawn within H).
+* `s_hooks` = S's importance rule (S's own duel provider, e.g. via `dynamic_cast<const duelprov::NeedHooks*>`); it is
+  a defined rule, so the opponent may read it. nullptr = importance 1.
+* `coverage` = weighted demand x the FRACTION of each demand's coloured pips S's current sources pay at once (a
+  maximum matching; held fetches get their best reachable land), so the lone Mountain under a {3}{R}{R} spell counts.
+  `lands[i].loss` = coverage minus coverage with that land removed (`Remove`) or turned into an Island (`Islandize`).
+  The largest loss is the best colour-disruption target. Not modelled: Auras on the land (Utopia Sprawl, Wild Growth),
+  which the caller adds; creature mana sources count as sources but are never scored as targets.
+* Pure, no lever, no memo: it changes nothing unless a caller's own lever calls it.
+
+### 7.5 Agent defaults (each the USER's to set)
+
+| Constant | Value | Where |
+|---|---|---|
+| H, the NEED horizon | 4 turns | `kNeedHorizonTurns` |
+| win probability per unit of covered demand | 0.05 | `kNeedWinPerUnit` |
+| share of future fetched shocks paid untapped | 0.5 | `kFutureShockPaidShare` |
+| activation weight | 0.5 | `kActivationImportance` |
+| value tie epsilon | 0.002 | `kNeedEps` |
+| plan draw samples | 4 | `kNeedDrawSamples` |
+| Cyclone importance of Unpredictable Cyclone | 4.0 (others 1.0) | `CycloneDuel.h` |
+| default curves | see 7.2 | `LifeDanger.cpp` |
+| life-leaf threshold | 0.01 win probability | `kLifeLeafThreshold` |
+| goldfish-only fit, win probability per turn of speed-up | 0.1 | `KAPPA` in the generator |
