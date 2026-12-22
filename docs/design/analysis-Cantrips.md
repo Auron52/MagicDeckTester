@@ -51,6 +51,22 @@ keep the owner turn active. Current source/process receipts live in the main
 continuation; later historical sections below do not supersede that top record.
 
 
+## Reorder build and queued verification owned — 2026-12-22 15:56 UTC
+
+ROOT froze sourcef733de28/test8c3935aa at behavior84f4a4f3a. Official four-target
+Release wrapper154459/session29925 active in private tree; OUTR/build.log/pid/rc.
+Completion717 and separate recurring2h718 VERIFIED (next~17:54UTC). Full qualified
+verification wrapper154810/session49972 waits captured154459 + build.rc0, then
+runs OUTR/verify-reorder1.py through lane1/cap3. Completion721 and separate
+recurring2h722 VERIFIED (next~17:55UTC). Expected5new reorder cases,72full cases,
+16menu/repair cases per human/unpruned arm, all prior routing/CLI/mana/CSV checks.
+Original Ring remains the only expected DEFAULT failure/four assertions, never
+all_checks_passed=true. Failed aggregate build would skip verification125.
+ROOT lease618 actually fired15:55:25; next16:20:25, overall2h591 next16:50.
+Backup35 remains verified through15:56:37; ROOT sole owner, no duplicate work.
+PRIMARY runtime remainsa7bb frozen for no-trade strict report. Earlier V3 receipts
+and census are immutable; no fresh runtime claim until this new build/checks.
+
 ## Reorder experiment implemented; fresh build next — 2026-12-22 15:53 UTC
 
 ROOT remains sole source/test/run owner; overall goal ACTIVE. Bounded reviewer
