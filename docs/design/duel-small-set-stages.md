@@ -32,6 +32,14 @@ but Burn is no longer a set deck. This doc is shared project state for Claude an
 Stage 3 also prepares stage 4: integrated tip on `feature/control-mode`, the viewer restarted from the primary
 checkout, curated review games per pairing, and play-vs-deck available in the viewer for all 5 decks.
 
+The current viewer is EE-only for the human side: `tools/play/duel.js` names EE as its human deck,
+`tools/play/server.js::resolveDuelEe` rejects every other human deck, and `tools/play/index.html::duelCfg` always
+sends EE. The engine's `RunClaudeDuel` selects providers from the supplied side-A deck and accepts any of the five.
+Before stage-4 handoff, expose all five as human-side choices and each of the other four as opponents, while keeping
+the existing EE gauntlet and saved EE references intact. Generalize the reference path/provenance and the existence
+check to the selected human deck; verify both seat orders through the viewer's API and an actual replay on the
+integrated binary. Restart the viewer from the primary checkout only after those checks and integration.
+
 ## Status at 2026-12-22
 
 Of the 10 current small-set pairings, only three have prior duel runs: EE-Merfolk (11.9K jobs), EE-Stompy (10.3K)
