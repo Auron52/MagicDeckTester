@@ -558,6 +558,12 @@ the CPU if possible."*), checking memory (`free -g`) first.
     games' best lines; and (2) the USER's explicit agreement. Until both, it stays default OFF or is shipped as
     a wave/price. An agent never adopts one on its own. It must still leave the search branching over what
     remains (no greedy pick), and "do nothing more" is never prunable.
+    **A non-clairvoyant loss is a defect to fix, not a cost to accept** (USER, same day: *"If the prune is lossy
+    on a non-clairvoyant scale then we would need to figure out why that is the case and address it, either by
+    fixing a bug or fixing the prune itself."*). A removed line that only wins with knowledge of hidden cards is
+    fine (clairvoyant wins are not regressions). A removed line that a player WITHOUT that knowledge would play
+    and win with must be root-caused: either a bug (engine, card model, the prune's own premise check) or a prune
+    that is wrong as written, which gets fixed (narrowed or re-ranked) before it can be adopted.
   * **WHEN A BUDGET BINDS, FINISH THE TURN BEFORE REACHING THE NEXT (user preference, same date).**
     *"I prefer solutions that fully complete a turn before going to the next, but we may have no
     choice but to accept something lossier if results point that way"* — *"(when restricted by a
