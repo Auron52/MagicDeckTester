@@ -781,3 +781,16 @@ viewer restart from the primary checkout only. Session close: check_references_s
   checks r5 (a)/(b)/(c), fixes the no-CPU budget charge + false sweep, one lane re-validation, then writes
   terastodon/queue_after_wpa.sh (smoke + 4-opponent A/B, queued behind the WP-A A/B). Its handoff: append to
   logs/duel/terastodon/terastodon-handoff.md ("Agent #6").
+
+### Checkpoint #11 update (2026-12-22): USER set a new goal -- see docs/design/duel-small-set-stages.md FIRST
+- USER 12-22: 4 readiness stages; the small set (EE, Stompy, Merfolk, Cyclone, Burn) must ALL play each other (10 pairings,
+  both seats) before any deck joins; work to stage 3, set up stage 4; propose heuristics up front (H1-H12 in that doc).
+  Detailed question list (Q1-Q11 + pending) given to the USER in chat 12-22; answers expected before a possible Codex handoff.
+- Integration agent: wip/duel-int (worktree .claude/worktrees/duel-int, base df52af967 = c40293560 + docs chain), all ready
+  branches cherry-picked (excluded: castorder, terastodon, burn-order, wpc2); side-B key unified to duel.b_flags; USER-owned
+  levers left OFF. Queue under build/scratch/duel/int/: build+units lane PID 1365047 (ALL.DONE; build.FAIL + touch retry),
+  smoke queue PID 1365159 (waits life/QUEUE.DONE; smoke.DONE; NO accept), census queue PID 1365983 (200 games, 20 ordered
+  pairs x 10 deals, seeds 9500001/9510001 gi 7000; census/batch.DONE; report census/report.py -> logs/duel/small-set/census.md).
+  Handoff: logs/duel/small-set/int-handoff.md on wip/duel-int.
+- WP-A A/B asked to re-chain behind census/batch.DONE (census is the critical path now).
+- Big-box order now: ab3 -> WP-L smoke+A/B -> int smoke -> census -> WP-A A/B -> Terastodon smoke+A/B (agent #6 chains it).
