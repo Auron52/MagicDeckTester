@@ -295,3 +295,16 @@ invoking payment refinement. These correctly stamped decks bypass this entire
 refinement/experimental bound. No fixture, engine change, or successful direct
 OFF/ON counterexample is claimed. Preserve the broader unproved ceiling scope;
 do not present this particular interaction as a runtime drawback of the flag.
+
+## Interim life-policy study inspection (2026-12-22 13:16UTC; incomplete)
+
+A read-only inspection reverified all46 runtime input pins and found5,119
+complete physical-seed triplets (18,941/18,944 total outcomes, including DIAG
+games). Neither guardedON nor life-relaxedON has changed a completed win turn.
+One Hinata2HGseed96810100/gi99 has different actual-play digests under both ON
+arms, stillT4: OFFa35d82de8e776c90/207405units versus ON6085cd468e33987c/181657units.
+The exact frozen-source replay is queued under
+`build/runs/notrade-life-study-hinata96810100-replay-20261222-codex` to inspect
+that line and resources. The last physical seed96810005/gi4 is still running in
+all3arms. This interim check does not replace the strict full report or support
+a final timing/default decision. No-trade remains OFF pending the USER's call.

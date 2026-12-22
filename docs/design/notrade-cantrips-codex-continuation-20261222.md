@@ -1,6 +1,6 @@
 # No-trade handoff and Cantrips continuation
 
-Updated 2026-12-22 13:14 UTC. Active owner: Codex `/root`.
+Updated 2026-12-22 13:18 UTC. Active owner: Codex `/root`.
 Objective: pull; complete `notrade-bound-handoff-20261222-claude.md`; then
 analyze Cantrips through full convergence. The original no-trade measurement is complete; repair assessment and Cantrips
 implementation remain active. Continue the work, not just a summary.
@@ -26,6 +26,29 @@ Latest further clarification (verbatim at top of analysis ledger): always ensure
 three total mana and a threat across board/hand; only when both are out and the
 land drop is spent do all hand slots open for cantrips/Bolt. The rule must work
 for Brainstorm and smaller retained hands, keeping very few lands/extra threats.
+
+## Interim no-trade outcome inspection13:16UTC — study remains INCOMPLETE
+
+All46 PRIMARY runtime pins still verified. OUT3/interim-outcomes.json contains
+18,941/18,944 completed outcomes and5,119 complete physical seed triplets.
+Neither strictON nor relaxedON has a slower/faster completed win turn. Exactly
+ONE completed physical seed changes its digest in both candidates:
+Hinata2HGseed96810100/gi99, allT4; OFFdigest a35d82de8e776c90/work207405,
+strictON=relaxedONdigest6085cd468e33987c/work181657. This is NOT a completed
+study or a new soundness conclusion; final HinataHGseed96810005/gi4 is pending
+in all3arms, and finalDIAG summaries/wall study checks are still pending.
+
+Root queued frozen original-source three-arm exact replay for the changed seed:
+stage `build/runs/notrade-life-study-hinata96810100-replay-20261222-codex`,
+wrapper96757/session46939, smalllane1/cap3, observer401/status402 VERIFIED.
+Copied original a7bb engine f698 plus ONLY original frozen Hinata runtime files,
+cards/defaults; STAGED.json pins all, expected digests/units and argv/env.
+Require run.rc0,wrapper.rc0,BATCHdone3games,all3exact expected outcomes/work;
+then read actual game traces for the first differing action and finalresources.
+No PRIMARY runtime changes; no wall timing claim from this one-core replay.
+
+Baseline scoring reached official100/1000 at13:17UTC. Prototype clean build has
+compiled TurnSolver and is11/32; source/test still frozen before color amendment.
 
 ## Material update13:14UTC
 
