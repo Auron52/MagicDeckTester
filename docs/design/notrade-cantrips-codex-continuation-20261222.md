@@ -1,6 +1,6 @@
 # No-trade handoff and Cantrips continuation
 
-Updated 2026-12-22 12:52 UTC. Active owner: Codex `/root`.
+Updated 2026-12-22 12:48 UTC. Active owner: Codex `/root`.
 Objective: pull; complete `notrade-bound-handoff-20261222-claude.md`; then
 analyze Cantrips through full convergence. The original no-trade measurement is complete; repair assessment and Cantrips
 implementation remain active. Continue the work, not just a summary.
@@ -27,7 +27,29 @@ three total mana and a threat across board/hand; only when both are out and the
 land drop is spent do all hand slots open for cantrips/Bolt. The rule must work
 for Brainstorm and smaller retained hands, keeping very few lands/extra threats.
 
-## Latest bounded work (12:52UTC)
+## Baseline card-score stage launch (12:55UTC)
+
+Pre-prune e3a PGO build68507 finished normal0; official install/training stamps,
+8deck/384game training log and binaries copied to OUTC/preprune-pgo-evidence/.
+mtgSHAad0f4e6e3709c38e43f0f0ac199be38c1f59fae62c652d19d30fd151be3f3d6f;
+analyzerSHA3c7b046d988170a00312885eaa1bd84dcb074aa4d1177a846b54382522116b5e.
+Observer285 complete; separate2htimer286 retired. This is not final prototype PGO.
+
+Starting C++ fixed card-score stage (the first part of the full analysis recipe)
+from frozen volume stage build/runs/cantrips-card-scores-baseline-20261222-codex.
+run.sh/STAGED.json pin copied analyzer, cards/defaults/deck and exact argv/env.
+Seed96900001, default recipe1000games/d5/b20/maxT8/defaultkeep/nohandscoregate;
+32actualaffinity workers; RSScap6GiB for measured availableRAM11GiB/no swap during
+older study tail +smalllane compile. No count/depth/budget reduction. No other
+mulligan/value generation. This next-big-job overlaps only the older three-game
+study tail under CLAUDE's long-tail exception; source/runtime pins stay frozen.
+Card-score outcomes are virtual-work deterministic; do not use elapsed time as a
+cost comparison. Current child profile only writes inside volume stage. Require
+normal analyzer.rc0 +1000/1000+validJSON/profile; then finish cost/discard stages
+at full recipes on exact repaired source with the mechanical pooling slot.
+Do not call partial card scores alone a completed deck analysis.
+
+## Latest bounded work (12:48UTC)
 
 No-trade study42337 remains at18,941/18,944 outcomes: only the OFF/strictON/
 relaxedON versions of Hinata2HGseed96810005/gi4 are unfinished. They actively
