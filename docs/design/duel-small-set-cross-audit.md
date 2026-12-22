@@ -109,7 +109,9 @@ after-attackers window. After Enchanted Evening entered, EE pitched Force of Vig
 at Stompy's Elvish Mystic cast and chose Priest of Titania plus Terastodon; both
 were absent from the following board. The trace establishes the two-target
 enchantment removal route under Evening, while its option count (96) still needs
-a decision-surface review. The tenth deal and reverse seat are pending.
+a decision-surface review. Deal 09 also shows Wave exiling Worldspine Wurm
+and Elvish Archdruid in an after-attackers window. All ten first-seat traces
+are now finished; the reverse seat remains pending.
 
 In the seven finished `CEN__Cyclone__EE` deals, deal 09 shows Remand returning
 Opalescence on its first cast; EE later recast it. The same deal shows Parallax
