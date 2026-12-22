@@ -115877,7 +115877,23 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
         // as ONE prototype (the k = 1 clone) plus its count, in a block at the list's current end -- the
         // same entries at the same full-list indices `extra` would have put there. The keep-vs-shuffle pair
         // stays whole (the layout's note: later axes clone those clones).
-        PbLazyLayout* const pon_lz = (pb_lazy != nullptr && pond_materialize && PbLazyPonderOn()) ? pb_lazy : nullptr;
+        struct ReorderOwnerScope
+        {
+            bool saved = g_look_target_opponent;
+            explicit ReorderOwnerScope(bool opponent) { g_look_target_opponent = opponent; }
+            ~ReorderOwnerScope() { g_look_target_opponent = saved; }
+        };
+        const auto keep_shuffle_only = [&](bool opponent)
+        {
+            ReorderOwnerScope owner(opponent);
+            return ResolveProvider(state).ReorderKeepShuffleOnly(state);
+        };
+        // A target-sensitive provider can emit own keep/shuffle pairs and full
+        // opponent ORDER fans in this same menu. Materialise the whole block
+        // whenever either owner scope uses pairs, preserving its full-list indices.
+        const bool has_keep_shuffle = keep_shuffle_only(false) || keep_shuffle_only(true);
+        PbLazyLayout* const pon_lz = (pb_lazy != nullptr && pond_materialize && PbLazyPonderOn()
+                                     && !has_keep_shuffle) ? pb_lazy : nullptr;
         if (pon_lz != nullptr) { pon_lz->OpenBlock(all.size()); }
         for (std::size_t pi = 0, n_pon = all.size(); pi < n_pon; ++pi)
         {
@@ -115912,7 +115928,7 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                     const std::size_t k_max = look > 0 ? n_disp - 1 : 0;
                     // A keep-vs-shuffle provider materialises its Ponder pairs into `extra`, which never meets a lazy
                     // block (the note below): this look then materialises too.
-                    PbLazyLayout* const mlz = ResolveProvider(state).ReorderKeepShuffleOnly(state) ? nullptr : pon_lz;
+                    PbLazyLayout* const mlz = pon_lz;
                     if (pond_materialize) { cantripattr::NoteFan(cantripattr::kPonder, static_cast<long long>(k_max)); }
                     if (mlz != nullptr && k_max > 0)
                     {
@@ -115928,6 +115944,7 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                     }
                     break;   // vary ONE look per variant; a second resolves by the provider's default
                 }
+                ReorderOwnerScope owner(d->params.cast_reorder_target_player && act.player_target != 0);
                 if (PonderAxisPartial() && !PonderSetIsMixed(state, d->params.cast_reorder)) { break; }
                 // A provider with a user-given ORDER rule may narrow the fan to keep-in-its-order vs
                 // shuffle (ReorderKeepShuffleOnly): the keep_decision branch below.
@@ -115979,9 +115996,8 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
             }
         }
         TRACE("ponder", "T%d ponder axis -> %zu variants", state.turn_number, extra.size());
-        // A lazy ORDER fan and a materialised keep-vs-shuffle pair never meet in one list: the branch is
-        // PonderOrderAxis() && !ReorderKeepShuffleOnly(state), one answer per call, so `extra` is empty
-        // whenever the block holds a fan and the block's position (the list's end) is exactly `extra`'s.
+        // Owner-scoped keep/shuffle pairs disable this entire lazy block above,
+        // so `extra` is empty whenever the block holds a full ORDER fan.
         all.insert(all.end(), std::make_move_iterator(extra.begin()),
                               std::make_move_iterator(extra.end()));
         if (pon_lz != nullptr && pon_lz->blk_at.size() > 0)
@@ -128461,13 +128477,30 @@ void SetMainPreparationFoldsForTest(int unspent, int run)
 // PROGRESS line every 65536 children (the root board, frontier and memo sizes).
 namespace prepcensus
 {
-constexpr int kKinds = 9;
-inline const char* KindName(int k)
+// Every enum value owns a slot, including native Ring/spell resolution. These arrays are written
+// even with census output disabled, so a stale diagnostic width corrupts neighbouring counters/stack memory.
+constexpr int kKinds = static_cast<int>(UpkeepResponseChoice::Kind::Count);
+constexpr auto kKindNames = []
 {
-    static const char* n[kKinds] = {"Pass","Spell","Activation","Mana","MiracleAccept","MiracleDecline",
-                                    "LandSearch","TutorResolve","AttackTrigger"};
-    return k >= 0 && k < kKinds ? n[k] : "?";
-}
+    std::array<const char*, kKinds> names{};
+    names[static_cast<int>(UpkeepResponseChoice::Kind::Pass)] = "Pass";
+    names[static_cast<int>(UpkeepResponseChoice::Kind::Spell)] = "Spell";
+    names[static_cast<int>(UpkeepResponseChoice::Kind::Activation)] = "Activation";
+    names[static_cast<int>(UpkeepResponseChoice::Kind::Mana)] = "Mana";
+    names[static_cast<int>(UpkeepResponseChoice::Kind::MiracleAccept)] = "MiracleAccept";
+    names[static_cast<int>(UpkeepResponseChoice::Kind::MiracleDecline)] = "MiracleDecline";
+    names[static_cast<int>(UpkeepResponseChoice::Kind::LandSearch)] = "LandSearch";
+    names[static_cast<int>(UpkeepResponseChoice::Kind::TutorResolve)] = "TutorResolve";
+    names[static_cast<int>(UpkeepResponseChoice::Kind::AttackTrigger)] = "AttackTrigger";
+    names[static_cast<int>(UpkeepResponseChoice::Kind::RingResolve)] = "RingResolve";
+    names[static_cast<int>(UpkeepResponseChoice::Kind::SpellResolve)] = "SpellResolve";
+    return names;
+}();
+static_assert([] { for (const char* name : kKindNames) { if (name == nullptr) { return false; } } return true; }(),
+              "every upkeep response kind needs a preparation census name");
+inline const char* KindName(int k)
+{ return k >= 0 && k < kKinds ? kKindNames[static_cast<std::size_t>(k)] : "?"; }
+
 struct Counts
 {
     std::uint64_t calls = 0, calls_budgeted = 0, calls_trunc = 0, nodes = 0, children = 0, invalid = 0;
@@ -128606,6 +128639,37 @@ inline void Merge(const Counts& c)
     }
 }
 } // namespace prepcensus
+
+// Test the actual production array layout, including the highest enum value, with independent sentinels.
+bool TurnSolver::MainPreparationCensusKindsForTest(std::vector<std::string>& names)
+{
+    struct Guarded
+    {
+        std::uint64_t before = 0x8A37C901D25E4B6FULL;
+        prepcensus::Counts counts;
+        std::uint64_t after = 0x4F6B2E5D109C73A8ULL;
+    };
+    names.clear();
+    for (int k = 0; k < prepcensus::kKinds; ++k)
+    {
+        Guarded g;
+        if (std::size(g.counts.by_kind) != static_cast<std::size_t>(UpkeepResponseChoice::Kind::Count)
+            || std::size(g.counts.pushed_by_kind) != std::size(g.counts.by_kind)
+            || std::size(g.counts.end_by_kind) != std::size(g.counts.by_kind)) { return false; }
+        ++g.counts.by_kind[k]; g.counts.pushed_by_kind[k] += 2; g.counts.end_by_kind[k] += 3;
+        if (g.before != 0x8A37C901D25E4B6FULL || g.after != 0x4F6B2E5D109C73A8ULL
+            || g.counts.children != 0 || g.counts.max_endpoints != 0) { return false; }
+        for (int j = 0; j < prepcensus::kKinds; ++j)
+        {
+            if (g.counts.by_kind[j] != (j == k ? 1u : 0u)
+                || g.counts.pushed_by_kind[j] != (j == k ? 2u : 0u)
+                || g.counts.end_by_kind[j] != (j == k ? 3u : 0u)) { return false; }
+        }
+        names.emplace_back(prepcensus::KindName(k));
+    }
+    return std::string(prepcensus::KindName(-1)) == "?"
+        && std::string(prepcensus::KindName(prepcensus::kKinds)) == "?";
+}
 // Append list (L2, lz2) after (L, lz) so the full list of the result is full(L, lz) followed by full(L2, lz2).
 // lz2's blocks and fans are re-based onto L's length, lz's fan count and lz's pin rows; a pin-row fan's
 // fan_pin_off is a pin_flat row (the pay-draw / Prophets kinds pack other data there).
@@ -165032,7 +165096,13 @@ TurnSolver::LineCheck TurnSolver::CheckLineExact(const GameState& state_in, bool
             // chooser and exits 70). RevealLogPause saves+nulls every g_play_* chooser AND the draw/event
             // sinks for the scope, so the trial-apply is fully side-effect-free; it restores on exit.
             RevealLogPause pause_io;
-            ApplyPlan(sc, *trial, is_pre_combat);
+            try { ApplyPlan(sc, *trial, is_pre_combat); }
+            catch (const HumanMainPriorityBoundary&)
+            {
+                // The copy cannot certify the rest of a line across actual priority choices.
+                // This is advisory ordering only: keep the candidate for the real commit.
+                return false;
+            }
         }
         for (const std::string& nm : spec.casts)
         {

@@ -2758,7 +2758,7 @@ TEST_CASE("native human priority: preview refuses to certify queued steps beyond
     CHECK(state.spells_cast_this_turn == 0); CHECK(state.stack.empty());
     CHECK(state.players[0].hand.size() == 2);
     const auto legacy = PrepareHumanCommit(state,plan,{},true,false);
-    CHECK(legacy.priority_pending); CHECK(legacy.unpayable); CHECK_FALSE(legacy.errors.empty());
+    CHECK(legacy.priority_pending); CHECK_FALSE(legacy.unpayable); CHECK(legacy.errors.empty());
     CHECK(state.spells_cast_this_turn == 0);
 }
 

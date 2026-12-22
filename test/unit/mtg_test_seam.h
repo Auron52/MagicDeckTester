@@ -10,6 +10,10 @@
 
 struct MtgTestSeam
 {
+    static int BlindChooseDrawSpell(AIEngine& e, const GameState& s, const StackEntry& entry,
+                                    const CardDefinition& def)
+    { return e.BlindChooseDrawSpell(s, entry, def, true); }
+
     // Begin the real upkeep without also advancing draw/main/combat in a fixture.
     static void UpkeepStep(GameEngine& game, GameState& state) { game.UpkeepStep(state); }
 

@@ -2248,6 +2248,41 @@ TEST_CASE("mana oracle: a drop on a line that has already won is DROP-COVERED")
     }
 }
 
+// MTG_ORACLE_DROP_WON also covers a drop when another menu entry wins immediately. Use a live opponent:
+// an already-lost root stops after the first cast and never creates the replicate payment drop this tests.
+// The Sliver line still drops Plated; the alternative life-paid Probe triggers Fiery Inscription for lethal.
+TEST_CASE("mana oracle: a replicate drop beside an immediately winning menu entry is DROP-COVERED")
+{
+    EnsureOracleCards();
+    GameState s = Board({ "Secluded Courtyard", "Sliver Hive", "Mutavault", "Cavern of Souls", "Hatchery Sliver",
+                          "Fiery Inscription" });
+    s.players[0].life = 20;
+    s.players[1].life = 2;
+    Hand(s, { "Predatory Sliver", "Plated Sliver", "Gitaxian Probe" });
+    SetLibrary(s, std::vector<std::string>(20, "Plated Sliver"));
+    const TurnSolver::Plan unpinned = PlanOf({ CastAction(s, "Predatory Sliver"), CastAction(s, "Plated Sliver") });
+    Action probe = CastAction(s, "Gitaxian Probe");
+    probe.phyrexian_life = 2;
+    probe.cost = Cost(0);
+    const TurnSolver::Plan win = PlanOf({ probe });
+    GameState won = s;
+    TurnSolver::ApplyPlan(won, win, /*is_pre_combat=*/true);
+    REQUIRE(won.players[1].life == 0);
+    REQUIRE(won.players[0].life == 18);
+    // Without a winning alternative the dropped Sliver remains a real lost line.
+    CHECK(Has(manaoracle::PlanVerdict(s, /*pre=*/true, unpinned, { unpinned }), "APPLY-DROP"));
+    {
+        OracleEnvPin off("MTG_ORACLE_DROP_WON", "0");
+        const std::vector<std::string> v = manaoracle::PlanVerdict(s, /*pre=*/true, unpinned, { unpinned, win });
+        INFO("off: ", Joined(v));
+        CHECK(Has(v, "APPLY-DROP"));
+    }
+    const std::vector<std::string> v = manaoracle::PlanVerdict(s, /*pre=*/true, unpinned, { unpinned, win });
+    INFO("on: ", Joined(v));
+    CHECK_FALSE(Has(v, "APPLY-DROP"));
+    CHECK(Has(v, "DROP-COVERED"));
+}
+
 // An UNDECLARED drop the menu reaches anyway (MTG_ORACLE_UNDECL_MENU_COVER). Treasure Hunt s30106563 T4 (gate gi
 // 100000-119999, the leading undeclared shape), the game's own board: {no land + Treasure Hunt} off Reliquary Tower,
 // Ferrous Lake and Saprazzan Skerry, Land's Edge in hand, the opponent at 18. The engine pays Treasure Hunt with the
