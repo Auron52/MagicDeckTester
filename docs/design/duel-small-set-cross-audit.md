@@ -1,7 +1,9 @@
 # Five-deck duel cross-pairing preflight (2026-12-22)
 
-This is a static preflight for the seven current small-set pairings that had not been played as of
-`duel-small-set-stages.md`. It names interactions to inspect in both seat orders when the pooled census finishes.
+This table is the pre-census snapshot for the seven current small-set pairings
+that had not been played as of `duel-small-set-stages.md`; the trace notes below
+record later results and branch repairs. It names interactions to inspect in
+both seat orders when the pooled census finishes.
 It does not establish stage 2 or 3: a rule present on a work branch still needs a build, replay and trace audit on
 the integrated binary. Use the census gate in `scripts/verify_duel_small_set_census.py` first, then read at least one
 fixed-seed trace per ordered pairing and every job with an `unsupported:`, abort or slow-game line.
