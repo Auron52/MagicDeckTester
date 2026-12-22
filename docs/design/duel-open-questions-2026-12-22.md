@@ -245,9 +245,18 @@ until the USER answers; nothing waits on these. Data sources are named per item.
   counterspell decks is a per-deck property. Third follow-up, USER 2026-12-22, verbatim: *"Our opponent model does
   experience the effect of a bluff, though, since some of the futures will have disruptive cards in hand. I guess we
   are lacking a serious counterspell deck, though."* -> (a) correction: the bluff IS priced -- the opponent's sampled
-  futures redraw our hidden hand, so some of them hold a counter and the opponent plays around it; (b) no deck in the
-  small set is a counterspell deck (Unpredictable Cyclone's single Remand does not make it one), so the hold-draws
-  rule is recorded for a later counterspell deck and Cyclone keeps cantrips first.
+  futures redraw our hidden hand, so some of them hold a counter and the opponent plays around it; (b) ~~no deck in the
+  small set is a counterspell deck (Unpredictable Cyclone's single Remand does not make it one)~~ -- CORRECTED below:
+  the parent misread the list; Cyclone runs FOUR Remand.
+  Fourth follow-up, USER 2026-12-22, verbatim: *"The counterspell deck thing is actually more of a "your deck is filled
+  with instants". When that is the case you may as well hold the draw until the end of turn or, if you have enough
+  mana, when you really need an answer."* -> the property is an INSTANT-HEAVY deck, not a counterspell deck. In such a
+  deck an instant draw is held to the opponent's end step, or, with mana to spare, until an answer is really needed
+  (dig at instant speed in response to the threat). Small-set instant counts (nonland cards, main deck): Unpredictable
+  Cyclone 15/39 (4 Brainstorm, 4 Remand, 4 Brainsurge, 1 Long-Term Plans, 2 Seething Song); Midrange Burn 14/38 (4
+  Lightning Bolt, 4 Searing Blaze, 2 Price of Progress, 2 Fireblast, 2 Magma Jet; no instant draw, Magma Jet scries);
+  Merfolk 2/41; Stompy 4/47 (Worldly Tutor); EE 4/39 (Force of Vigor). So Cyclone is the one candidate with instant
+  draws -- QUESTION for the USER (below).
 
 ## E. Evaluating changes in 1v1 (proposal, answering Q1's concern)
 
