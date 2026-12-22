@@ -1,4 +1,4 @@
-# Horizon work: handoff (2026-12-22, first agent, context ~225K)
+# Horizon work: handoff (2026-12-22, first agent, handed off at ~294K)
 
 Branch `wip/duel-horizon` (worktree `.claude/worktrees/duel-horizon`), based on `wip/duel-int` 6420afa82. Never commit
 to `wip/duel-int`; never push the shared branches. Task design: `docs/design/duel-horizon-and-win-probability.md`
@@ -87,3 +87,37 @@ to `wip/duel-int`; never push the shared branches. Task design: `docs/design/due
 * CPU: EE ~90 CPU-s per own turn (82-89% own search); opponents spend 78-98% of CPU forecasting EE.
 * Value probe (small set, held out by deal): prior Brier 0.255 / AUC 0.58; +life no gain; full simple features Brier
   0.206 / AUC 0.75 (rounds 5-9: 0.89-0.96; rounds 1-4: 0.64-0.69).
+
+## Census counts by class (a)-(e) so far
+
+**No per-class counts yet: classes need the Part 2 arms (none has run).** Static proxies from Part 1 (2,526 decided
+traced duels, EE pairings only), which bound the classes but do not assign them:
+* (a)/(b) candidates -- the kill came from the board already visible at the loser's last turn: EE vs Merfolk 596/616,
+  Merfolk vs EE 297/297, Stompy vs EE 130/130, Cyclone vs EE 292/292, Burn vs EE 53/53, EE vs Stompy 106/258,
+  EE vs Cyclone 23/96, EE vs Burn 23/136.
+* (c)/(d) candidates -- the kill needed development the board did not show (new attackers in the kill turn): EE vs
+  Stompy 151/258, EE vs Cyclone 72/96, EE vs Merfolk 20/616, EE vs Burn 14/136; or burn in the kill turn: EE vs Burn
+  101/136 (forecast under-stated burn in 144/444 decisions within 3 rounds of death; opponent instants on our turn are
+  never forecast).
+* (e) opponent misplay / opponent-side defect: not assessed yet (needs trace review of S and flipped arms).
+* Timing: the passive forecast first showed the kill 1 round before death in 36-60% of losses, within 2 rounds in
+  80-94% (EE vs Cyclone: 3+ rounds in 90%).
+
+## Exact next commands
+
+```
+H=/workspaces/MagicDeckTester/build/scratch/duel/horizon
+cat $H/build.DONE $H/dry.DONE $H/cost.DONE $H/CHAIN.STOPPED 2>/dev/null     # chain state
+grep -c "^\[play\]" $H/dry/err.txt                                          # expect 624 (312 jobs x A+B)
+cat $H/hz/queued.log $H/hz/locks.HELD 2>/dev/null; cat $H/hz/hz.DONE 2>/dev/null
+grep heartbeat $H/hz/batch.err | tail -2                                     # first 10 min of Part 2: near N/N busy
+# waiter (run_in_background), never pgrep -f:
+until [ -e $H/hz/hz.DONE ] || [ -e $H/CHAIN.STOPPED ]; do sleep 120; done
+# cost probe summary (after cost.DONE):
+grep "^\[duel\] " $H/cost/batch.err | head; cat $H/cost/batch.out
+# Part 2 results: per job "[duel] job=HZ_<arm>__<set>__<deal> ... winner= round=" in $H/hz/batch.err;
+# predicted loser per deal in $H/hz_manifest_picked.json (loser a = EE side A, b = opponent side B).
+```
+Background waiters this agent left (they die with this session; re-arm your own): build marker, dry-parse marker,
+CI watch of run 50973055121 (`gh run view 50973055121`; report the Windows result).
+The chain itself is detached: `chain.sh` PID 1402489 (`$H/chain.pid`), log `$H/chain.log`.
