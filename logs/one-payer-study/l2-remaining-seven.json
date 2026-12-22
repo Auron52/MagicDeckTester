@@ -1,0 +1,67 @@
+{
+  "jobs": [
+    {
+      "name": "elves_l2root_s1569001",
+      "deck": "decks/Elves/Elves.cod",
+      "profile": "decks/Elves/Elves.profile.json",
+      "games": 1,
+      "seed": 1569021,
+      "game_index": 20,
+      "budget_ms": 20
+    },
+    {
+      "name": "jumbo_l2root_s1569001",
+      "deck": "decks/Jumbo Cactuar/Jumbo Cactuar.cod",
+      "profile": "decks/Jumbo Cactuar/Jumbo Cactuar.profile.json",
+      "games": 1,
+      "seed": 1569007,
+      "game_index": 6,
+      "budget_ms": 20
+    },
+    {
+      "name": "niv_l2root_s1569001",
+      "deck": "decks/NivMizzetCombo/NivMizzetCombo.cod",
+      "profile": "decks/NivMizzetCombo/NivMizzetCombo.profile.json",
+      "games": 1,
+      "seed": 1569005,
+      "game_index": 4,
+      "budget_ms": 20
+    },
+    {
+      "name": "niv_l2root_s1569001",
+      "deck": "decks/NivMizzetCombo/NivMizzetCombo.cod",
+      "profile": "decks/NivMizzetCombo/NivMizzetCombo.profile.json",
+      "games": 1,
+      "seed": 1569008,
+      "game_index": 7,
+      "budget_ms": 20
+    },
+    {
+      "name": "niv_l2root_s1569001",
+      "deck": "decks/NivMizzetCombo/NivMizzetCombo.cod",
+      "profile": "decks/NivMizzetCombo/NivMizzetCombo.profile.json",
+      "games": 1,
+      "seed": 1569009,
+      "game_index": 8,
+      "budget_ms": 20
+    },
+    {
+      "name": "niv_l2root_s1569001",
+      "deck": "decks/NivMizzetCombo/NivMizzetCombo.cod",
+      "profile": "decks/NivMizzetCombo/NivMizzetCombo.profile.json",
+      "games": 1,
+      "seed": 1569018,
+      "game_index": 17,
+      "budget_ms": 20
+    },
+    {
+      "name": "niv_l2root_s1569001",
+      "deck": "decks/NivMizzetCombo/NivMizzetCombo.cod",
+      "profile": "decks/NivMizzetCombo/NivMizzetCombo.profile.json",
+      "games": 1,
+      "seed": 1569026,
+      "game_index": 25,
+      "budget_ms": 20
+    }
+  ]
+}

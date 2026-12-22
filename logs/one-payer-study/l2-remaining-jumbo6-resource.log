@@ -1,0 +1,467 @@
+box_lane: 22:08 running on 2 slot(s), MTG_RSS_CAP_GB=12: ./build/Release/mtg --batch /workspaces/MagicDeckTester/build/scratch/one-payer-study/jumbo6-remaining.json --threads 2 --game-log-dir /workspaces/MagicDeckTester/build/scratch/one-payer-study/jumbo6-remaining-wins
+[heuristic-defaults] /workspaces/MagicDeckTester/.claude/worktrees/one-payer-study/src/ai/data/heuristic_defaults.env: MTG_STUFFY_ESCAPE_SCRY_LAST=1 MTG_CG_ORCHARD_HOLD_EVAL=1 MTG_HINATA_SOULFIRE_ORCHARD_PREP=1
+[flags] WARNING: MTG_LANE_SLOTS is set but is not a flag this binary reads -- a typo or a deleted flag? It will have NO effect (`mtg --list-flags` prints the known set).
+[play] jumbo_l2root_s1569001 depth=6 budget=20ms source=value_play(depth)+cli(budget) provider=JumboCactuar
+[batch] workers=1 (hw_concurrency=32, affinity=32, requested=2)
+[batch] mem: total=48171MB budget=24085MB workers=32 -> tt_cap=2745173/table fsl_pool=6434MB fsl_cap=2000000 plan_cache=3200MB rss_cap=12.00G (MTG_MEM_BUDGET_MB / MTG_RSS_CAP_GB; each pool's own env var overrides)
+[resource] T3 site=l2-root-coverage line=land:Forest{}|Green Sun's Zenith{{X}{1}{G}}|Finale of Devastation{{X}{1}{G}{G}}|Lightning Greaves{}| -> UNPAYABLE fail_step=2  engine-apply=pass  end:hand=2/5 float=1 +Forest[T] +Arbor Elf[T] +Arbor Elf tapped: Forest#27 Forest#18 float0=w0u0b0r0g0c0h0
+   src Forest#27 k0 avail=0 lanes: Gx1 Gx1r-1
+   src Forest#18 k0 avail=0 lanes: Gx1
+   src Forest#-1000 k0 avail=64 lanes: Gx1
+   bill t=127 Gx1 pos=1
+   bill t=127 WUBRGCx1 pos=1
+   bill t=191 Gx2 pos=2
+   bill t=191 WUBRGCx1 pos=2
+[l2-root] job=jumbo_l2root_s1569001 gi=6 seed=1569007 turn=3 src=commit root=3 nested=0 recorded=1 steps=4 verdict=unpayable fail=2 card=Finale_of_Devastation cert=- empty_cert=- us=381 reason=-
+[l2-breakpoint] job=jumbo_l2root_s1569001 gi=6 seed=1569007 turn=3 src=commit pre=1 site=3 seen=-1 class_on=1 eligible=0 choice=-1 recorded=1 hand=2 library=50 lands=3 open_lands=0 creatures=2 open_creatures=1 float=1 segment_pays=3 successful_pays=3 first_bill={X}{1}{G} last_bill={X}{1}{G}{G} first_pre_open=3 last_post_open=0
+[resource] T3 site=l2-a0-bill line={{X}{1}{G}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Forest#27 k0 avail=0 lanes: Gx1 Gx1r-1
+   src Forest#18 k0 avail=0 lanes: Gx1
+   src Forest#15 k0 avail=0 lanes: Gx1
+   bill t=63 Gx1 pos=0
+   bill t=63 WUBRGCx1 pos=0
+   step 0 (0): Forest#27:G stash=w0u0b0r0g0c0h0 pays=-1
+[l2-a0-bill] job=jumbo_l2root_s1569001 gi=6 seed=1569007 turn=3 phase=5 bp=0 src=commit site=3 seen=-1 bill={X}{1}{G} verdict=payable entries=1 replay=1 native_raw=1 taps=Forest#27 us=55
+[resource] T3 site=l2-priced-bill line={{1}{G}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Forest#27 k0 avail=0 lanes: Gx1 Gx1r-1
+   src Forest#18 k0 avail=0 lanes: Gx1
+   src Forest#15 k0 avail=0 lanes: Gx1
+   bill t=63 Gx1 pos=0
+   bill t=63 WUBRGCx1 pos=0
+   step 0 (0): Forest#27:G stash=w0u0b0r0g0c0h0 pays=-1
+[resource] T3 site=l2-priced-bill line={{1}{G}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Forest#18 k0 avail=0 lanes: Gx1
+   src Forest#15 k0 avail=0 lanes: Gx1
+   bill t=63 Gx1 pos=0
+   bill t=63 WUBRGCx1 pos=0
+   step 0 (0): Forest#18:G Forest#15:G stash=w0u0b0r0g0c0h0 pays=-1
+[resource] T3 site=l2-priced-bill line={{1}{G}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Forest#27 k0 avail=0 lanes: Gx1 Gx1r-1
+   src Forest#15 k0 avail=0 lanes: Gx1
+   bill t=63 Gx1 pos=0
+   bill t=63 WUBRGCx1 pos=0
+   step 0 (0): Forest#27:G stash=w0u0b0r0g0c0h0 pays=-1
+[resource] T3 site=l2-priced-bill line={{1}{G}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Forest#27 k0 avail=0 lanes: Gx1 Gx1r-1
+   src Forest#18 k0 avail=0 lanes: Gx1
+   bill t=63 Gx1 pos=0
+   bill t=63 WUBRGCx1 pos=0
+   step 0 (0): Forest#27:G stash=w0u0b0r0g0c0h0 pays=-1
+[resource] T3 site=l2-priced-bill line={{2}{G}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Forest#27 k0 avail=0 lanes: Gx1 Gx1r-1
+   src Forest#18 k0 avail=0 lanes: Gx1
+   src Forest#15 k0 avail=0 lanes: Gx1
+   bill t=63 Gx1 pos=0
+   bill t=63 WUBRGCx2 pos=0
+   step 0 (0): Forest#27:G Forest#18:G stash=w0u0b0r0g0c0h0 pays=-1
+[resource] T3 site=l2-priced-bill line={{2}{G}}| -> UNPAYABLE fail_step=0  float0=w0u0b0r0g0c0h0
+   src Forest#18 k0 avail=0 lanes: Gx1
+   src Forest#15 k0 avail=0 lanes: Gx1
+   bill t=63 Gx1 pos=0
+   bill t=63 WUBRGCx2 pos=0
+[resource] T3 site=l2-priced-bill line={{2}{G}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Forest#27 k0 avail=0 lanes: Gx1 Gx1r-1
+   src Forest#15 k0 avail=0 lanes: Gx1
+   bill t=63 Gx1 pos=0
+   bill t=63 WUBRGCx2 pos=0
+   step 0 (0): Forest#27:G Forest#15:G stash=w0u0b0r0g0c0h0 pays=-1
+[resource] T3 site=l2-priced-bill line={{2}{G}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Forest#27 k0 avail=0 lanes: Gx1 Gx1r-1
+   src Forest#18 k0 avail=0 lanes: Gx1
+   bill t=63 Gx1 pos=0
+   bill t=63 WUBRGCx2 pos=0
+   step 0 (0): Forest#27:G Forest#18:G stash=w0u0b0r0g0c0h0 pays=-1
+[resource] T3 site=l2-priced-bill line={{3}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Forest#27 k0 avail=0 lanes: Gx1 Gx1r-1
+   src Forest#18 k0 avail=0 lanes: Gx1
+   src Forest#15 k0 avail=0 lanes: Gx1
+   bill t=63 WUBRGCx3 pos=0
+   step 0 (0): Forest#27:G Forest#18:G stash=w0u0b0r0g0c0h0 pays=-1
+[resource] T3 site=l2-priced-bill line={{3}}| -> UNPAYABLE fail_step=0  float0=w0u0b0r0g0c0h0
+   src Forest#18 k0 avail=0 lanes: Gx1
+   src Forest#15 k0 avail=0 lanes: Gx1
+   bill t=63 WUBRGCx3 pos=0
+[resource] T3 site=l2-priced-bill line={{3}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Forest#27 k0 avail=0 lanes: Gx1 Gx1r-1
+   src Forest#15 k0 avail=0 lanes: Gx1
+   bill t=63 WUBRGCx3 pos=0
+   step 0 (0): Forest#27:G Forest#15:G stash=w0u0b0r0g0c0h0 pays=-1
+[resource] T3 site=l2-priced-bill line={{3}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Forest#27 k0 avail=0 lanes: Gx1 Gx1r-1
+   src Forest#18 k0 avail=0 lanes: Gx1
+   bill t=63 WUBRGCx3 pos=0
+   step 0 (0): Forest#27:G Forest#18:G stash=w0u0b0r0g0c0h0 pays=-1
+[resource] T3 site=l2-priced-bill line={{3}{G}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Forest#27 k0 avail=0 lanes: Gx1 Gx1r-1
+   src Forest#18 k0 avail=0 lanes: Gx1
+   src Forest#15 k0 avail=0 lanes: Gx1
+   bill t=63 Gx1 pos=0
+   bill t=63 WUBRGCx3 pos=0
+   step 0 (0): Forest#27:G Forest#18:G Forest#15:G stash=w0u0b0r0g0c0h0 pays=-1
+[resource] T3 site=l2-priced-bill line={{3}{G}}| -> UNPAYABLE fail_step=0  float0=w0u0b0r0g0c0h0
+   src Forest#18 k0 avail=0 lanes: Gx1
+   src Forest#15 k0 avail=0 lanes: Gx1
+   bill t=63 Gx1 pos=0
+   bill t=63 WUBRGCx3 pos=0
+[resource] T3 site=l2-priced-bill line={{3}{G}}| -> UNPAYABLE fail_step=0  float0=w0u0b0r0g0c0h0
+   src Forest#27 k0 avail=0 lanes: Gx1 Gx1r-1
+   src Forest#15 k0 avail=0 lanes: Gx1
+   bill t=63 Gx1 pos=0
+   bill t=63 WUBRGCx3 pos=0
+[resource] T3 site=l2-priced-bill line={{3}{G}}| -> UNPAYABLE fail_step=0  float0=w0u0b0r0g0c0h0
+   src Forest#27 k0 avail=0 lanes: Gx1 Gx1r-1
+   src Forest#18 k0 avail=0 lanes: Gx1
+   bill t=63 Gx1 pos=0
+   bill t=63 WUBRGCx3 pos=0
+[resource] T3 site=l2-priced-bill line={{4}{G}{G}}| -> UNPAYABLE fail_step=0  float0=w0u0b0r0g0c0h0
+   src Forest#27 k0 avail=0 lanes: Gx1 Gx1r-1
+   src Forest#18 k0 avail=0 lanes: Gx1
+   src Forest#15 k0 avail=0 lanes: Gx1
+   bill t=63 Gx2 pos=0
+   bill t=63 WUBRGCx4 pos=0
+[resource] T3 site=l2-priced-bill line={{5}{G}{G}}| -> UNPAYABLE fail_step=0  float0=w0u0b0r0g0c0h0
+   src Forest#27 k0 avail=0 lanes: Gx1 Gx1r-1
+   src Forest#18 k0 avail=0 lanes: Gx1
+   src Forest#15 k0 avail=0 lanes: Gx1
+   bill t=63 Gx2 pos=0
+   bill t=63 WUBRGCx5 pos=0
+[resource] T3 site=l2-priced-bill line={{5}{G}{G}}| -> UNPAYABLE fail_step=0  float0=w0u0b0r0g0c0h0
+   src Forest#27 k0 avail=0 lanes: Gx1 Gx1r-1
+   src Forest#18 k0 avail=0 lanes: Gx1
+   src Forest#15 k0 avail=0 lanes: Gx1
+   bill t=63 Gx2 pos=0
+   bill t=63 WUBRGCx5 pos=0
+[resource] T3 site=l2-priced-bill line={{G}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Forest#27 k0 avail=0 lanes: Gx1 Gx1r-1
+   src Forest#18 k0 avail=0 lanes: Gx1
+   src Forest#15 k0 avail=0 lanes: Gx1
+   bill t=63 Gx1 pos=0
+   step 0 (0): Forest#27:G stash=w0u0b0r0g1c0h0 pays=-1
+[resource] T3 site=l2-priced-bill line={{G}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Forest#18 k0 avail=0 lanes: Gx1
+   src Forest#15 k0 avail=0 lanes: Gx1
+   bill t=63 Gx1 pos=0
+   step 0 (0): Forest#18:G stash=w0u0b0r0g0c0h0 pays=-1
+[resource] T3 site=l2-priced-bill line={{G}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Forest#27 k0 avail=0 lanes: Gx1 Gx1r-1
+   src Forest#15 k0 avail=0 lanes: Gx1
+   bill t=63 Gx1 pos=0
+   step 0 (0): Forest#27:G stash=w0u0b0r0g1c0h0 pays=-1
+[resource] T3 site=l2-priced-bill line={{G}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Forest#27 k0 avail=0 lanes: Gx1 Gx1r-1
+   src Forest#18 k0 avail=0 lanes: Gx1
+   bill t=63 Gx1 pos=0
+   step 0 (0): Forest#27:G stash=w0u0b0r0g1c0h0 pays=-1
+[resource] T3 site=l2-priced-bill line={{G}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Forest#27 k0 avail=0 lanes: Gx1 Gx1r-1
+   src Forest#18 k0 avail=0 lanes: Gx1
+   src Forest#15 k0 avail=0 lanes: Gx1
+   bill t=63 Gx1 pos=0
+   step 0 (0): Forest#27:G stash=w0u0b0r0g1c0h0 pays=-1
+[resource] T3 site=l2-priced-bill line={{G}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Forest#18 k0 avail=0 lanes: Gx1
+   src Forest#15 k0 avail=0 lanes: Gx1
+   bill t=63 Gx1 pos=0
+   step 0 (0): Forest#18:G stash=w0u0b0r0g0c0h0 pays=-1
+[resource] T3 site=l2-priced-bill line={{G}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Forest#27 k0 avail=0 lanes: Gx1 Gx1r-1
+   src Forest#15 k0 avail=0 lanes: Gx1
+   bill t=63 Gx1 pos=0
+   step 0 (0): Forest#27:G stash=w0u0b0r0g1c0h0 pays=-1
+[resource] T3 site=l2-priced-bill line={{G}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Forest#27 k0 avail=0 lanes: Gx1 Gx1r-1
+   src Forest#18 k0 avail=0 lanes: Gx1
+   bill t=63 Gx1 pos=0
+   step 0 (0): Forest#27:G stash=w0u0b0r0g1c0h0 pays=-1
+[resource] T3 site=l2-priced-bill line={{X}{1}{G}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Forest#27 k0 avail=0 lanes: Gx1 Gx1r-1
+   src Forest#18 k0 avail=0 lanes: Gx1
+   src Forest#15 k0 avail=0 lanes: Gx1
+   bill t=63 Gx1 pos=0
+   bill t=63 WUBRGCx1 pos=0
+   step 0 (0): Forest#18:G Forest#15:G stash=w0u0b0r0g0c0h0 pays=-1
+[resource] T3 site=l2-priced-bill line={{1}{G}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Forest#27 k0 avail=0 TAPPED lanes: Gx1 Gx1r-1
+   src Forest#18 k0 avail=0 lanes: Gx1
+   src Forest#15 k0 avail=0 lanes: Gx1
+   bill t=63 Gx1 pos=0
+   bill t=63 WUBRGCx1 pos=0
+   step 0 (0): Forest#18:G Forest#15:G stash=w0u0b0r0g0c0h0 pays=-1
+[resource] T3 site=l2-priced-bill line={{2}{G}}| -> UNPAYABLE fail_step=0  float0=w0u0b0r0g0c0h0
+   src Forest#27 k0 avail=0 TAPPED lanes: Gx1 Gx1r-1
+   src Forest#18 k0 avail=0 lanes: Gx1
+   src Forest#15 k0 avail=0 lanes: Gx1
+   bill t=63 Gx1 pos=0
+   bill t=63 WUBRGCx2 pos=0
+[resource] T3 site=l2-priced-bill line={{3}}| -> UNPAYABLE fail_step=0  float0=w0u0b0r0g0c0h0
+   src Forest#27 k0 avail=0 TAPPED lanes: Gx1 Gx1r-1
+   src Forest#18 k0 avail=0 lanes: Gx1
+   src Forest#15 k0 avail=0 lanes: Gx1
+   bill t=63 WUBRGCx3 pos=0
+[resource] T3 site=l2-priced-bill line={{3}{G}}| -> UNPAYABLE fail_step=0  float0=w0u0b0r0g0c0h0
+   src Forest#27 k0 avail=0 TAPPED lanes: Gx1 Gx1r-1
+   src Forest#18 k0 avail=0 lanes: Gx1
+   src Forest#15 k0 avail=0 lanes: Gx1
+   bill t=63 Gx1 pos=0
+   bill t=63 WUBRGCx3 pos=0
+[resource] T3 site=l2-priced-bill line={{4}{G}{G}}| -> UNPAYABLE fail_step=0  float0=w0u0b0r0g0c0h0
+   src Forest#27 k0 avail=0 TAPPED lanes: Gx1 Gx1r-1
+   src Forest#18 k0 avail=0 lanes: Gx1
+   src Forest#15 k0 avail=0 lanes: Gx1
+   bill t=63 Gx2 pos=0
+   bill t=63 WUBRGCx4 pos=0
+[resource] T3 site=l2-priced-bill line={{5}{G}{G}}| -> UNPAYABLE fail_step=0  float0=w0u0b0r0g0c0h0
+   src Forest#27 k0 avail=0 TAPPED lanes: Gx1 Gx1r-1
+   src Forest#18 k0 avail=0 lanes: Gx1
+   src Forest#15 k0 avail=0 lanes: Gx1
+   bill t=63 Gx2 pos=0
+   bill t=63 WUBRGCx5 pos=0
+[resource] T3 site=l2-priced-bill line={{5}{G}{G}}| -> UNPAYABLE fail_step=0  float0=w0u0b0r0g0c0h0
+   src Forest#27 k0 avail=0 TAPPED lanes: Gx1 Gx1r-1
+   src Forest#18 k0 avail=0 lanes: Gx1
+   src Forest#15 k0 avail=0 lanes: Gx1
+   bill t=63 Gx2 pos=0
+   bill t=63 WUBRGCx5 pos=0
+[resource] T3 site=l2-priced-bill line={{G}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Forest#27 k0 avail=0 TAPPED lanes: Gx1 Gx1r-1
+   src Forest#18 k0 avail=0 lanes: Gx1
+   src Forest#15 k0 avail=0 lanes: Gx1
+   bill t=63 Gx1 pos=0
+   step 0 (0): Forest#18:G stash=w0u0b0r0g0c0h0 pays=-1
+[resource] T3 site=l2-priced-bill line={{G}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Forest#27 k0 avail=0 TAPPED lanes: Gx1 Gx1r-1
+   src Forest#18 k0 avail=0 lanes: Gx1
+   src Forest#15 k0 avail=0 lanes: Gx1
+   bill t=63 Gx1 pos=0
+   step 0 (0): Forest#18:G stash=w0u0b0r0g0c0h0 pays=-1
+[resource] T3 site=l2-priced-bill line={{1}{G}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Forest#27 k0 avail=0 lanes: Gx1 Gx1r-1
+   src Forest#18 k0 avail=0 TAPPED lanes: Gx1
+   src Forest#15 k0 avail=0 TAPPED lanes: Gx1
+   bill t=63 Gx1 pos=0
+   bill t=63 WUBRGCx1 pos=0
+   step 0 (0): Forest#27:G stash=w0u0b0r0g0c0h0 pays=-1
+[resource] T3 site=l2-priced-bill line={{2}{G}}| -> UNPAYABLE fail_step=0  float0=w0u0b0r0g0c0h0
+   src Forest#27 k0 avail=0 lanes: Gx1 Gx1r-1
+   src Forest#18 k0 avail=0 TAPPED lanes: Gx1
+   src Forest#15 k0 avail=0 TAPPED lanes: Gx1
+   bill t=63 Gx1 pos=0
+   bill t=63 WUBRGCx2 pos=0
+[resource] T3 site=l2-priced-bill line={{3}}| -> UNPAYABLE fail_step=0  float0=w0u0b0r0g0c0h0
+   src Forest#27 k0 avail=0 lanes: Gx1 Gx1r-1
+   src Forest#18 k0 avail=0 TAPPED lanes: Gx1
+   src Forest#15 k0 avail=0 TAPPED lanes: Gx1
+   bill t=63 WUBRGCx3 pos=0
+[resource] T3 site=l2-priced-bill line={{3}{G}}| -> UNPAYABLE fail_step=0  float0=w0u0b0r0g0c0h0
+   src Forest#27 k0 avail=0 lanes: Gx1 Gx1r-1
+   src Forest#18 k0 avail=0 TAPPED lanes: Gx1
+   src Forest#15 k0 avail=0 TAPPED lanes: Gx1
+   bill t=63 Gx1 pos=0
+   bill t=63 WUBRGCx3 pos=0
+[resource] T3 site=l2-priced-bill line={{4}{G}{G}}| -> UNPAYABLE fail_step=0  float0=w0u0b0r0g0c0h0
+   src Forest#27 k0 avail=0 lanes: Gx1 Gx1r-1
+   src Forest#18 k0 avail=0 TAPPED lanes: Gx1
+   src Forest#15 k0 avail=0 TAPPED lanes: Gx1
+   bill t=63 Gx2 pos=0
+   bill t=63 WUBRGCx4 pos=0
+[resource] T3 site=l2-priced-bill line={{5}{G}{G}}| -> UNPAYABLE fail_step=0  float0=w0u0b0r0g0c0h0
+   src Forest#27 k0 avail=0 lanes: Gx1 Gx1r-1
+   src Forest#18 k0 avail=0 TAPPED lanes: Gx1
+   src Forest#15 k0 avail=0 TAPPED lanes: Gx1
+   bill t=63 Gx2 pos=0
+   bill t=63 WUBRGCx5 pos=0
+[resource] T3 site=l2-priced-bill line={{5}{G}{G}}| -> UNPAYABLE fail_step=0  float0=w0u0b0r0g0c0h0
+   src Forest#27 k0 avail=0 lanes: Gx1 Gx1r-1
+   src Forest#18 k0 avail=0 TAPPED lanes: Gx1
+   src Forest#15 k0 avail=0 TAPPED lanes: Gx1
+   bill t=63 Gx2 pos=0
+   bill t=63 WUBRGCx5 pos=0
+[resource] T3 site=l2-priced-bill line={{G}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Forest#27 k0 avail=0 lanes: Gx1 Gx1r-1
+   src Forest#18 k0 avail=0 TAPPED lanes: Gx1
+   src Forest#15 k0 avail=0 TAPPED lanes: Gx1
+   bill t=63 Gx1 pos=0
+   step 0 (0): Forest#27:G stash=w0u0b0r0g1c0h0 pays=-1
+[resource] T3 site=l2-priced-bill line={{G}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Forest#27 k0 avail=0 lanes: Gx1 Gx1r-1
+   src Forest#18 k0 avail=0 TAPPED lanes: Gx1
+   src Forest#15 k0 avail=0 TAPPED lanes: Gx1
+   bill t=63 Gx1 pos=0
+   step 0 (0): Forest#27:G stash=w0u0b0r0g1c0h0 pays=-1
+[l2-priced-bill] job=jumbo_l2root_s1569001 gi=6 seed=1569007 turn=3 phase=5 bp=0 src=commit site=3 seen=-1 bill={X}{1}{G} line_owed={2}{G}{G}{G} line_rest=- line_held=0 line_actions=2 reserved_host=0 line_unseen=1 scenarios=9 cards=34 skipped=5 skipped_weight=604 weight=672 payable_weight=48 unknown_weight=604 marginal_unknown=0 priced_sources=3 prices=15:2,18:2,27:18 verdict=payable fail_step=-1 reason=- replay=1 native_raw=0 taps=Forest#18,Forest#15 native_potential=30 priced_potential=30 native_potential_unknown=604 priced_potential_unknown=604 us=271
+[l2-priced-line] job=jumbo_l2root_s1569001 gi=6 seed=1569007 turn=3 phase=5 bp=0 src=commit site=3 seen=-1 bill={X}{1}{G} line_owed={2}{G}{G}{G} line_rest=- line_held=0 line_actions=2 reserved_host=0 line_unseen=1 scenarios=9 cards=34 skipped=5 skipped_weight=604 weight=672 payable_weight=48 unknown_weight=604 marginal_unknown=0 priced_sources=3 prices=15:2,18:2,27:18 verdict=payable fail_step=-1 reason=- replay=1 native_raw=0 taps=Forest#18,Forest#15 native_potential=30 priced_potential=30 native_potential_unknown=604 priced_potential_unknown=604 us=36
+[resource] T3 site=l2-priced-sequence line=Green Sun's Zenith{{X}{1}{G}}|Finale of Devastation{{X}{1}{G}{G}}| -> UNPAYABLE fail_step=1  float0=w0u0b0r0g0c0h0
+   src Forest#27 k0 avail=0 lanes: Gx1 Gx1r-1
+   src Forest#18 k0 avail=0 lanes: Gx1
+   src Forest#15 k0 avail=0 lanes: Gx1
+   bill t=63 Gx1 pos=0
+   bill t=63 WUBRGCx1 pos=0
+   bill t=127 Gx2 pos=1
+   bill t=127 WUBRGCx1 pos=1
+[l2-priced-sequence] job=jumbo_l2root_s1569001 gi=6 seed=1569007 turn=3 phase=5 bp=0 src=commit site=3 seen=-1 bill={X}{1}{G} line_owed={2}{G}{G}{G} line_rest=- line_held=0 line_actions=2 reserved_host=0 line_unseen=1 scenarios=9 cards=34 skipped=5 skipped_weight=604 weight=672 payable_weight=48 unknown_weight=604 marginal_unknown=0 priced_sources=3 prices=15:2,18:2,27:18 verdict=unpayable fail_step=1 reason=- replay=0 native_raw=0 taps=- native_potential=-1 priced_potential=-1 native_potential_unknown=-1 priced_potential_unknown=-1 us=39
+[l2-options] job=jumbo_l2root_s1569001 gi=6 seed=1569007 turn=3 src=commit site=3 seen=-1 who=Green_Sun's_Zenith bill={X}{1}{G} results=4 replayed=4 native_match=1 orchard_lag_match=0 unmodeled=0 open_lands=3 open_creatures=0
+[l2-frontier] job=jumbo_l2root_s1569001 gi=6 seed=1569007 turn=3 phase=5 bp=0 who=Green_Sun's_Zenith bill={X}{1}{G} max=16 returned=4 offered=3 overflow=0 native_found=1 unmodeled=0
+[l2-prefix-replay] job=jumbo_l2root_s1569001 gi=6 seed=1569007 turn=3 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=180
+[l2-prefix-stop] job=jumbo_l2root_s1569001 gi=6 seed=1569007 turn=3 copied=1 real_site=3 real_seen=-1 copy_site=3 copy_seen=0 real_pre=1 copy_pre=1 shape=0 board=1 ok=1 us=108
+[l2-draw-scenario] job=jumbo_l2root_s1569001 gi=6 seed=1569007 turn=3 phase=5 selected=Arbor_Elf count=4 library=51 same_top=0 copied=1 site=1 pre=1 hand_diff=1 library_diff=1 ok=1 us=62
+[l2-scenario-continuation] job=jumbo_l2root_s1569001 gi=6 seed=1569007 turn=3 phase=5 selected=Arbor_Elf count=4 library=51 enumerated=40 checked=40 legal=40 lethal=0 eval=200 thrown=0 error=0 us=1309
+[l2-scenario-pair] job=jumbo_l2root_s1569001 gi=6 seed=1569007 turn=3 phase=5 selected=Arbor_Elf arm=PRICED_BILL ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=40 native_legal=40 native_lethal=0 alt_enumerated=40 alt_checked=40 alt_legal=40 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=1330
+[l2-scenario-pair] job=jumbo_l2root_s1569001 gi=6 seed=1569007 turn=3 phase=5 selected=Arbor_Elf arm=PRICED_LINE ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=40 native_legal=40 native_lethal=0 alt_enumerated=40 alt_checked=40 alt_legal=40 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=1040
+[l2-scenario-pair] job=jumbo_l2root_s1569001 gi=6 seed=1569007 turn=3 phase=5 selected=Arbor_Elf arm=ORACLE_0 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=40 native_legal=40 native_lethal=0 alt_enumerated=40 alt_checked=40 alt_legal=40 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=1125
+[l2-scenario-pair] job=jumbo_l2root_s1569001 gi=6 seed=1569007 turn=3 phase=5 selected=Arbor_Elf arm=ORACLE_1 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=40 native_legal=40 native_lethal=0 alt_enumerated=40 alt_checked=40 alt_legal=40 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=1074
+[l2-scenario-pair] job=jumbo_l2root_s1569001 gi=6 seed=1569007 turn=3 phase=5 selected=Arbor_Elf arm=ORACLE_2 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=40 native_legal=40 native_lethal=0 alt_enumerated=40 alt_checked=40 alt_legal=40 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=927
+[l2-draw-scenario] job=jumbo_l2root_s1569001 gi=6 seed=1569007 turn=3 phase=5 selected=Chariot_of_Victory count=4 library=51 same_top=0 copied=1 site=1 pre=1 hand_diff=0 library_diff=0 ok=1 us=235
+[l2-scenario-continuation] job=jumbo_l2root_s1569001 gi=6 seed=1569007 turn=3 phase=5 selected=Chariot_of_Victory count=4 library=51 enumerated=1 checked=1 legal=1 lethal=0 eval=0 thrown=0 error=0 us=48
+[l2-scenario-pair] job=jumbo_l2root_s1569001 gi=6 seed=1569007 turn=3 phase=5 selected=Chariot_of_Victory arm=PRICED_BILL ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=1 native_checked=1 native_legal=1 native_lethal=0 alt_enumerated=0 alt_checked=0 alt_legal=0 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=0
+[l2-scenario-pair] job=jumbo_l2root_s1569001 gi=6 seed=1569007 turn=3 phase=5 selected=Chariot_of_Victory arm=PRICED_LINE ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=1 native_checked=1 native_legal=1 native_lethal=0 alt_enumerated=0 alt_checked=0 alt_legal=0 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=0
+[l2-scenario-pair] job=jumbo_l2root_s1569001 gi=6 seed=1569007 turn=3 phase=5 selected=Chariot_of_Victory arm=ORACLE_0 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=1 native_checked=1 native_legal=1 native_lethal=0 alt_enumerated=0 alt_checked=0 alt_legal=0 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=0
+[l2-scenario-pair] job=jumbo_l2root_s1569001 gi=6 seed=1569007 turn=3 phase=5 selected=Chariot_of_Victory arm=ORACLE_1 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=1 native_checked=1 native_legal=1 native_lethal=0 alt_enumerated=0 alt_checked=0 alt_legal=0 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=0
+[l2-scenario-pair] job=jumbo_l2root_s1569001 gi=6 seed=1569007 turn=3 phase=5 selected=Chariot_of_Victory arm=ORACLE_2 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=1 native_checked=1 native_legal=1 native_lethal=0 alt_enumerated=0 alt_checked=0 alt_legal=0 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=0
+[l2-draw-scenario] job=jumbo_l2root_s1569001 gi=6 seed=1569007 turn=3 phase=5 selected=Forest count=15 library=51 same_top=1 copied=1 site=1 pre=1 hand_diff=0 library_diff=0 ok=1 us=134
+[l2-scenario-continuation] job=jumbo_l2root_s1569001 gi=6 seed=1569007 turn=3 phase=5 selected=Forest count=15 library=51 enumerated=1 checked=1 legal=1 lethal=0 eval=0 thrown=0 error=0 us=64
+[l2-scenario-pair] job=jumbo_l2root_s1569001 gi=6 seed=1569007 turn=3 phase=5 selected=Forest arm=PRICED_BILL ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=1 native_checked=1 native_legal=1 native_lethal=0 alt_enumerated=0 alt_checked=0 alt_legal=0 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=0
+[l2-scenario-pair] job=jumbo_l2root_s1569001 gi=6 seed=1569007 turn=3 phase=5 selected=Forest arm=PRICED_LINE ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=1 native_checked=1 native_legal=1 native_lethal=0 alt_enumerated=0 alt_checked=0 alt_legal=0 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=0
+[l2-scenario-pair] job=jumbo_l2root_s1569001 gi=6 seed=1569007 turn=3 phase=5 selected=Forest arm=ORACLE_0 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=1 native_checked=1 native_legal=1 native_lethal=0 alt_enumerated=0 alt_checked=0 alt_legal=0 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=0
+[l2-scenario-pair] job=jumbo_l2root_s1569001 gi=6 seed=1569007 turn=3 phase=5 selected=Forest arm=ORACLE_1 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=1 native_checked=1 native_legal=1 native_lethal=0 alt_enumerated=0 alt_checked=0 alt_legal=0 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=0
+[l2-scenario-pair] job=jumbo_l2root_s1569001 gi=6 seed=1569007 turn=3 phase=5 selected=Forest arm=ORACLE_2 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=1 native_checked=1 native_legal=1 native_lethal=0 alt_enumerated=0 alt_checked=0 alt_legal=0 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=0
+[l2-draw-scenario] job=jumbo_l2root_s1569001 gi=6 seed=1569007 turn=3 phase=5 selected=Green_Sun's_Zenith count=2 library=51 same_top=0 copied=1 site=1 pre=1 hand_diff=0 library_diff=0 ok=1 us=81
+[l2-scenario-continuation] job=jumbo_l2root_s1569001 gi=6 seed=1569007 turn=3 phase=5 selected=Green_Sun's_Zenith count=2 library=51 enumerated=1 checked=1 legal=1 lethal=0 eval=0 thrown=0 error=0 us=43
+[l2-scenario-pair] job=jumbo_l2root_s1569001 gi=6 seed=1569007 turn=3 phase=5 selected=Green_Sun's_Zenith arm=PRICED_BILL ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=1 native_checked=1 native_legal=1 native_lethal=0 alt_enumerated=0 alt_checked=0 alt_legal=0 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=0
+[l2-scenario-pair] job=jumbo_l2root_s1569001 gi=6 seed=1569007 turn=3 phase=5 selected=Green_Sun's_Zenith arm=PRICED_LINE ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=1 native_checked=1 native_legal=1 native_lethal=0 alt_enumerated=0 alt_checked=0 alt_legal=0 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=0
+[l2-scenario-pair] job=jumbo_l2root_s1569001 gi=6 seed=1569007 turn=3 phase=5 selected=Green_Sun's_Zenith arm=ORACLE_0 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=1 native_checked=1 native_legal=1 native_lethal=0 alt_enumerated=0 alt_checked=0 alt_legal=0 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=0
+[l2-scenario-pair] job=jumbo_l2root_s1569001 gi=6 seed=1569007 turn=3 phase=5 selected=Green_Sun's_Zenith arm=ORACLE_1 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=1 native_checked=1 native_legal=1 native_lethal=0 alt_enumerated=0 alt_checked=0 alt_legal=0 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=0
+[l2-scenario-pair] job=jumbo_l2root_s1569001 gi=6 seed=1569007 turn=3 phase=5 selected=Green_Sun's_Zenith arm=ORACLE_2 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=1 native_checked=1 native_legal=1 native_lethal=0 alt_enumerated=0 alt_checked=0 alt_legal=0 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=0
+[l2-draw-scenario] job=jumbo_l2root_s1569001 gi=6 seed=1569007 turn=3 phase=5 selected=Jumbo_Cactuar count=4 library=51 same_top=0 copied=1 site=1 pre=1 hand_diff=0 library_diff=0 ok=1 us=79
+[l2-scenario-continuation] job=jumbo_l2root_s1569001 gi=6 seed=1569007 turn=3 phase=5 selected=Jumbo_Cactuar count=4 library=51 enumerated=1 checked=1 legal=1 lethal=0 eval=0 thrown=0 error=0 us=51
+[l2-scenario-pair] job=jumbo_l2root_s1569001 gi=6 seed=1569007 turn=3 phase=5 selected=Jumbo_Cactuar arm=PRICED_BILL ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=1 native_checked=1 native_legal=1 native_lethal=0 alt_enumerated=0 alt_checked=0 alt_legal=0 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=0
+[l2-scenario-pair] job=jumbo_l2root_s1569001 gi=6 seed=1569007 turn=3 phase=5 selected=Jumbo_Cactuar arm=PRICED_LINE ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=1 native_checked=1 native_legal=1 native_lethal=0 alt_enumerated=0 alt_checked=0 alt_legal=0 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=0
+[l2-scenario-pair] job=jumbo_l2root_s1569001 gi=6 seed=1569007 turn=3 phase=5 selected=Jumbo_Cactuar arm=ORACLE_0 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=1 native_checked=1 native_legal=1 native_lethal=0 alt_enumerated=0 alt_checked=0 alt_legal=0 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=0
+[l2-scenario-pair] job=jumbo_l2root_s1569001 gi=6 seed=1569007 turn=3 phase=5 selected=Jumbo_Cactuar arm=ORACLE_1 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=1 native_checked=1 native_legal=1 native_lethal=0 alt_enumerated=0 alt_checked=0 alt_legal=0 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=0
+[l2-scenario-pair] job=jumbo_l2root_s1569001 gi=6 seed=1569007 turn=3 phase=5 selected=Jumbo_Cactuar arm=ORACLE_2 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=1 native_checked=1 native_legal=1 native_lethal=0 alt_enumerated=0 alt_checked=0 alt_legal=0 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=0
+[l2-draw-scenario] job=jumbo_l2root_s1569001 gi=6 seed=1569007 turn=3 phase=5 selected=Nylea,_God_of_the_Hunt count=1 library=51 same_top=0 copied=1 site=1 pre=1 hand_diff=0 library_diff=0 ok=1 us=118
+[l2-scenario-continuation] job=jumbo_l2root_s1569001 gi=6 seed=1569007 turn=3 phase=5 selected=Nylea,_God_of_the_Hunt count=1 library=51 enumerated=1 checked=1 legal=1 lethal=0 eval=0 thrown=0 error=0 us=75
+[l2-scenario-pair] job=jumbo_l2root_s1569001 gi=6 seed=1569007 turn=3 phase=5 selected=Nylea,_God_of_the_Hunt arm=PRICED_BILL ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=1 native_checked=1 native_legal=1 native_lethal=0 alt_enumerated=0 alt_checked=0 alt_legal=0 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=0
+[l2-scenario-pair] job=jumbo_l2root_s1569001 gi=6 seed=1569007 turn=3 phase=5 selected=Nylea,_God_of_the_Hunt arm=PRICED_LINE ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=1 native_checked=1 native_legal=1 native_lethal=0 alt_enumerated=0 alt_checked=0 alt_legal=0 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=0
+[l2-scenario-pair] job=jumbo_l2root_s1569001 gi=6 seed=1569007 turn=3 phase=5 selected=Nylea,_God_of_the_Hunt arm=ORACLE_0 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=1 native_checked=1 native_legal=1 native_lethal=0 alt_enumerated=0 alt_checked=0 alt_legal=0 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=0
+[l2-scenario-pair] job=jumbo_l2root_s1569001 gi=6 seed=1569007 turn=3 phase=5 selected=Nylea,_God_of_the_Hunt arm=ORACLE_1 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=1 native_checked=1 native_legal=1 native_lethal=0 alt_enumerated=0 alt_checked=0 alt_legal=0 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=0
+[l2-scenario-pair] job=jumbo_l2root_s1569001 gi=6 seed=1569007 turn=3 phase=5 selected=Nylea,_God_of_the_Hunt arm=ORACLE_2 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=1 native_checked=1 native_legal=1 native_lethal=0 alt_enumerated=0 alt_checked=0 alt_legal=0 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=0
+[l2-draw-scenario] job=jumbo_l2root_s1569001 gi=6 seed=1569007 turn=3 phase=5 selected=Overgrowth count=4 library=51 same_top=0 copied=1 site=1 pre=1 hand_diff=0 library_diff=0 ok=1 us=82
+[l2-scenario-continuation] job=jumbo_l2root_s1569001 gi=6 seed=1569007 turn=3 phase=5 selected=Overgrowth count=4 library=51 enumerated=1 checked=1 legal=1 lethal=0 eval=0 thrown=0 error=0 us=62
+[l2-scenario-pair] job=jumbo_l2root_s1569001 gi=6 seed=1569007 turn=3 phase=5 selected=Overgrowth arm=PRICED_BILL ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=1 native_checked=1 native_legal=1 native_lethal=0 alt_enumerated=0 alt_checked=0 alt_legal=0 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=0
+[l2-scenario-pair] job=jumbo_l2root_s1569001 gi=6 seed=1569007 turn=3 phase=5 selected=Overgrowth arm=PRICED_LINE ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=1 native_checked=1 native_legal=1 native_lethal=0 alt_enumerated=0 alt_checked=0 alt_legal=0 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=0
+[l2-scenario-pair] job=jumbo_l2root_s1569001 gi=6 seed=1569007 turn=3 phase=5 selected=Overgrowth arm=ORACLE_0 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=1 native_checked=1 native_legal=1 native_lethal=0 alt_enumerated=0 alt_checked=0 alt_legal=0 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=0
+[l2-scenario-pair] job=jumbo_l2root_s1569001 gi=6 seed=1569007 turn=3 phase=5 selected=Overgrowth arm=ORACLE_1 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=1 native_checked=1 native_legal=1 native_lethal=0 alt_enumerated=0 alt_checked=0 alt_legal=0 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=0
+[l2-scenario-pair] job=jumbo_l2root_s1569001 gi=6 seed=1569007 turn=3 phase=5 selected=Overgrowth arm=ORACLE_2 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=1 native_checked=1 native_legal=1 native_lethal=0 alt_enumerated=0 alt_checked=0 alt_legal=0 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=0
+[l2-draw-scenario] job=jumbo_l2root_s1569001 gi=6 seed=1569007 turn=3 phase=5 selected=Surrak_and_Goreclaw count=2 library=51 same_top=0 copied=1 site=1 pre=1 hand_diff=0 library_diff=0 ok=1 us=80
+[l2-scenario-continuation] job=jumbo_l2root_s1569001 gi=6 seed=1569007 turn=3 phase=5 selected=Surrak_and_Goreclaw count=2 library=51 enumerated=1 checked=1 legal=1 lethal=0 eval=0 thrown=0 error=0 us=41
+[l2-scenario-pair] job=jumbo_l2root_s1569001 gi=6 seed=1569007 turn=3 phase=5 selected=Surrak_and_Goreclaw arm=PRICED_BILL ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=1 native_checked=1 native_legal=1 native_lethal=0 alt_enumerated=0 alt_checked=0 alt_legal=0 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=0
+[l2-scenario-pair] job=jumbo_l2root_s1569001 gi=6 seed=1569007 turn=3 phase=5 selected=Surrak_and_Goreclaw arm=PRICED_LINE ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=1 native_checked=1 native_legal=1 native_lethal=0 alt_enumerated=0 alt_checked=0 alt_legal=0 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=0
+[l2-scenario-pair] job=jumbo_l2root_s1569001 gi=6 seed=1569007 turn=3 phase=5 selected=Surrak_and_Goreclaw arm=ORACLE_0 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=1 native_checked=1 native_legal=1 native_lethal=0 alt_enumerated=0 alt_checked=0 alt_legal=0 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=0
+[l2-scenario-pair] job=jumbo_l2root_s1569001 gi=6 seed=1569007 turn=3 phase=5 selected=Surrak_and_Goreclaw arm=ORACLE_1 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=1 native_checked=1 native_legal=1 native_lethal=0 alt_enumerated=0 alt_checked=0 alt_legal=0 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=0
+[l2-scenario-pair] job=jumbo_l2root_s1569001 gi=6 seed=1569007 turn=3 phase=5 selected=Surrak_and_Goreclaw arm=ORACLE_2 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=1 native_checked=1 native_legal=1 native_lethal=0 alt_enumerated=0 alt_checked=0 alt_legal=0 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=0
+[l2-draw-scenario] job=jumbo_l2root_s1569001 gi=6 seed=1569007 turn=3 phase=5 selected=Tooth_and_Nail count=4 library=51 same_top=0 copied=1 site=1 pre=1 hand_diff=0 library_diff=0 ok=1 us=89
+[l2-scenario-continuation] job=jumbo_l2root_s1569001 gi=6 seed=1569007 turn=3 phase=5 selected=Tooth_and_Nail count=4 library=51 enumerated=1 checked=1 legal=1 lethal=0 eval=0 thrown=0 error=0 us=36
+[l2-scenario-pair] job=jumbo_l2root_s1569001 gi=6 seed=1569007 turn=3 phase=5 selected=Tooth_and_Nail arm=PRICED_BILL ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=1 native_checked=1 native_legal=1 native_lethal=0 alt_enumerated=0 alt_checked=0 alt_legal=0 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=0
+[l2-scenario-pair] job=jumbo_l2root_s1569001 gi=6 seed=1569007 turn=3 phase=5 selected=Tooth_and_Nail arm=PRICED_LINE ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=1 native_checked=1 native_legal=1 native_lethal=0 alt_enumerated=0 alt_checked=0 alt_legal=0 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=0
+[l2-scenario-pair] job=jumbo_l2root_s1569001 gi=6 seed=1569007 turn=3 phase=5 selected=Tooth_and_Nail arm=ORACLE_0 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=1 native_checked=1 native_legal=1 native_lethal=0 alt_enumerated=0 alt_checked=0 alt_legal=0 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=0
+[l2-scenario-pair] job=jumbo_l2root_s1569001 gi=6 seed=1569007 turn=3 phase=5 selected=Tooth_and_Nail arm=ORACLE_1 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=1 native_checked=1 native_legal=1 native_lethal=0 alt_enumerated=0 alt_checked=0 alt_legal=0 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=0
+[l2-scenario-pair] job=jumbo_l2root_s1569001 gi=6 seed=1569007 turn=3 phase=5 selected=Tooth_and_Nail arm=ORACLE_2 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=1 native_checked=1 native_legal=1 native_lethal=0 alt_enumerated=0 alt_checked=0 alt_legal=0 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=0
+[l2-draw-scenario] job=jumbo_l2root_s1569001 gi=6 seed=1569007 turn=3 phase=5 selected=Utopia_Sprawl count=3 library=51 same_top=0 copied=1 site=1 pre=1 hand_diff=0 library_diff=0 ok=1 us=79
+[l2-scenario-continuation] job=jumbo_l2root_s1569001 gi=6 seed=1569007 turn=3 phase=5 selected=Utopia_Sprawl count=3 library=51 enumerated=1 checked=1 legal=1 lethal=0 eval=0 thrown=0 error=0 us=62
+[l2-scenario-pair] job=jumbo_l2root_s1569001 gi=6 seed=1569007 turn=3 phase=5 selected=Utopia_Sprawl arm=PRICED_BILL ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=1 native_checked=1 native_legal=1 native_lethal=0 alt_enumerated=0 alt_checked=0 alt_legal=0 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=0
+[l2-scenario-pair] job=jumbo_l2root_s1569001 gi=6 seed=1569007 turn=3 phase=5 selected=Utopia_Sprawl arm=PRICED_LINE ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=1 native_checked=1 native_legal=1 native_lethal=0 alt_enumerated=0 alt_checked=0 alt_legal=0 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=0
+[l2-scenario-pair] job=jumbo_l2root_s1569001 gi=6 seed=1569007 turn=3 phase=5 selected=Utopia_Sprawl arm=ORACLE_0 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=1 native_checked=1 native_legal=1 native_lethal=0 alt_enumerated=0 alt_checked=0 alt_legal=0 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=0
+[l2-scenario-pair] job=jumbo_l2root_s1569001 gi=6 seed=1569007 turn=3 phase=5 selected=Utopia_Sprawl arm=ORACLE_1 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=1 native_checked=1 native_legal=1 native_lethal=0 alt_enumerated=0 alt_checked=0 alt_legal=0 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=0
+[l2-scenario-pair] job=jumbo_l2root_s1569001 gi=6 seed=1569007 turn=3 phase=5 selected=Utopia_Sprawl arm=ORACLE_2 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=1 native_checked=1 native_legal=1 native_lethal=0 alt_enumerated=0 alt_checked=0 alt_legal=0 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=0
+[l2-draw-scenario] job=jumbo_l2root_s1569001 gi=6 seed=1569007 turn=3 phase=5 selected=Voyaging_Satyr count=4 library=51 same_top=0 copied=1 site=1 pre=1 hand_diff=0 library_diff=0 ok=1 us=82
+[l2-scenario-continuation] job=jumbo_l2root_s1569001 gi=6 seed=1569007 turn=3 phase=5 selected=Voyaging_Satyr count=4 library=51 enumerated=1 checked=1 legal=1 lethal=0 eval=0 thrown=0 error=0 us=41
+[l2-scenario-pair] job=jumbo_l2root_s1569001 gi=6 seed=1569007 turn=3 phase=5 selected=Voyaging_Satyr arm=PRICED_BILL ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=1 native_checked=1 native_legal=1 native_lethal=0 alt_enumerated=0 alt_checked=0 alt_legal=0 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=0
+[l2-scenario-pair] job=jumbo_l2root_s1569001 gi=6 seed=1569007 turn=3 phase=5 selected=Voyaging_Satyr arm=PRICED_LINE ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=1 native_checked=1 native_legal=1 native_lethal=0 alt_enumerated=0 alt_checked=0 alt_legal=0 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=0
+[l2-scenario-pair] job=jumbo_l2root_s1569001 gi=6 seed=1569007 turn=3 phase=5 selected=Voyaging_Satyr arm=ORACLE_0 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=1 native_checked=1 native_legal=1 native_lethal=0 alt_enumerated=0 alt_checked=0 alt_legal=0 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=0
+[l2-scenario-pair] job=jumbo_l2root_s1569001 gi=6 seed=1569007 turn=3 phase=5 selected=Voyaging_Satyr arm=ORACLE_1 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=1 native_checked=1 native_legal=1 native_lethal=0 alt_enumerated=0 alt_checked=0 alt_legal=0 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=0
+[l2-scenario-pair] job=jumbo_l2root_s1569001 gi=6 seed=1569007 turn=3 phase=5 selected=Voyaging_Satyr arm=ORACLE_2 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=1 native_checked=1 native_legal=1 native_lethal=0 alt_enumerated=0 alt_checked=0 alt_legal=0 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=0
+[l2-draw-scenario] job=jumbo_l2root_s1569001 gi=6 seed=1569007 turn=3 phase=5 selected=Wild_Growth count=4 library=51 same_top=0 copied=1 site=1 pre=1 hand_diff=0 library_diff=0 ok=1 us=130
+[l2-scenario-continuation] job=jumbo_l2root_s1569001 gi=6 seed=1569007 turn=3 phase=5 selected=Wild_Growth count=4 library=51 enumerated=1 checked=1 legal=1 lethal=0 eval=0 thrown=0 error=0 us=125
+[l2-scenario-pair] job=jumbo_l2root_s1569001 gi=6 seed=1569007 turn=3 phase=5 selected=Wild_Growth arm=PRICED_BILL ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=1 native_checked=1 native_legal=1 native_lethal=0 alt_enumerated=0 alt_checked=0 alt_legal=0 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=0
+[l2-scenario-pair] job=jumbo_l2root_s1569001 gi=6 seed=1569007 turn=3 phase=5 selected=Wild_Growth arm=PRICED_LINE ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=1 native_checked=1 native_legal=1 native_lethal=0 alt_enumerated=0 alt_checked=0 alt_legal=0 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=0
+[l2-scenario-pair] job=jumbo_l2root_s1569001 gi=6 seed=1569007 turn=3 phase=5 selected=Wild_Growth arm=ORACLE_0 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=1 native_checked=1 native_legal=1 native_lethal=0 alt_enumerated=0 alt_checked=0 alt_legal=0 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=0
+[l2-scenario-pair] job=jumbo_l2root_s1569001 gi=6 seed=1569007 turn=3 phase=5 selected=Wild_Growth arm=ORACLE_1 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=1 native_checked=1 native_legal=1 native_lethal=0 alt_enumerated=0 alt_checked=0 alt_legal=0 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=0
+[l2-scenario-pair] job=jumbo_l2root_s1569001 gi=6 seed=1569007 turn=3 phase=5 selected=Wild_Growth arm=ORACLE_2 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=1 native_checked=1 native_legal=1 native_lethal=0 alt_enumerated=0 alt_checked=0 alt_legal=0 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=0
+[l2-alternative] job=jumbo_l2root_s1569001 gi=6 seed=1569007 turn=3 src=commit arm=PRICED_BILL site=3 seen=-1 pay=0 ok=1 served=1 pre_equal=1 target=1 same_draw=1 same_board=1 end_same=1 native_win=0 alt_win=0 native_tail=3 alt_tail=3 tail_same=1 us=177
+[l2-alternative] job=jumbo_l2root_s1569001 gi=6 seed=1569007 turn=3 src=commit arm=PRICED_LINE site=3 seen=-1 pay=0 ok=1 served=1 pre_equal=1 target=1 same_draw=1 same_board=1 end_same=1 native_win=0 alt_win=0 native_tail=3 alt_tail=3 tail_same=1 us=159
+[l2-alternative] job=jumbo_l2root_s1569001 gi=6 seed=1569007 turn=3 src=commit arm=ORACLE_0 site=3 seen=-1 pay=0 ok=1 served=1 pre_equal=1 target=1 same_draw=1 same_board=1 end_same=1 native_win=0 alt_win=0 native_tail=3 alt_tail=3 tail_same=1 us=113
+[l2-alternative] job=jumbo_l2root_s1569001 gi=6 seed=1569007 turn=3 src=commit arm=ORACLE_1 site=3 seen=-1 pay=0 ok=1 served=1 pre_equal=1 target=1 same_draw=1 same_board=1 end_same=1 native_win=0 alt_win=0 native_tail=3 alt_tail=3 tail_same=1 us=96
+[l2-alternative] job=jumbo_l2root_s1569001 gi=6 seed=1569007 turn=3 src=commit arm=ORACLE_2 site=3 seen=-1 pay=0 ok=1 served=1 pre_equal=1 target=1 same_draw=1 same_board=1 end_same=1 native_win=0 alt_win=0 native_tail=3 alt_tail=3 tail_same=1 us=97
+[l2-root] job=jumbo_l2root_s1569001 gi=6 seed=1569007 turn=4 src=commit root=2 nested=0 recorded=1 steps=3 verdict=payable fail=-1 card=- cert=pass empty_cert=pass us=158 reason=-
+[l2-breakpoint] job=jumbo_l2root_s1569001 gi=6 seed=1569007 turn=4 src=commit pre=1 site=3 seen=0 class_on=1 eligible=1 choice=0 recorded=2 hand=1 library=49 lands=4 open_lands=0 creatures=3 open_creatures=1 float=1 segment_pays=2 successful_pays=2 first_bill={X}{7}{G} last_bill= first_pre_open=6 last_post_open=1
+[l2-a0-bill] job=jumbo_l2root_s1569001 gi=6 seed=1569007 turn=4 phase=7 bp=0 src=commit site=3 seen=0 bill={X}{7}{G} verdict=payable entries=1 replay=1 native_raw=1 taps=Forest#27,Forest#18,Forest#15,Arbor_Elf#2,Arbor_Elf#3,Forest#10 us=37
+[l2-priced-bill] job=jumbo_l2root_s1569001 gi=6 seed=1569007 turn=4 phase=7 bp=0 src=commit site=3 seen=0 bill={X}{7}{G} line_owed={7}{G} line_rest=- line_held=0 line_actions=1 reserved_host=0 line_unseen=1 scenarios=9 cards=32 skipped=4 skipped_weight=206 weight=270 payable_weight=64 unknown_weight=206 marginal_unknown=0 priced_sources=0 prices=- verdict=payable fail_step=-1 reason=- replay=1 native_raw=1 taps=Forest#27,Forest#18,Forest#15,Arbor_Elf#2,Arbor_Elf#3,Forest#10 native_potential=18 priced_potential=18 native_potential_unknown=206 priced_potential_unknown=206 us=357
+[l2-priced-line] job=jumbo_l2root_s1569001 gi=6 seed=1569007 turn=4 phase=7 bp=0 src=commit site=3 seen=0 bill={X}{7}{G} line_owed={7}{G} line_rest=- line_held=0 line_actions=1 reserved_host=0 line_unseen=1 scenarios=9 cards=32 skipped=4 skipped_weight=206 weight=270 payable_weight=64 unknown_weight=206 marginal_unknown=0 priced_sources=0 prices=- verdict=payable fail_step=-1 reason=- replay=1 native_raw=1 taps=Forest#27,Forest#18,Forest#15,Arbor_Elf#2,Arbor_Elf#3,Forest#10 native_potential=18 priced_potential=18 native_potential_unknown=206 priced_potential_unknown=206 us=73
+[l2-priced-sequence] job=jumbo_l2root_s1569001 gi=6 seed=1569007 turn=4 phase=7 bp=0 src=commit site=3 seen=0 bill={X}{7}{G} line_owed={7}{G} line_rest=- line_held=0 line_actions=1 reserved_host=0 line_unseen=1 scenarios=9 cards=32 skipped=4 skipped_weight=206 weight=270 payable_weight=64 unknown_weight=206 marginal_unknown=0 priced_sources=0 prices=- verdict=payable fail_step=-1 reason=- replay=1 native_raw=1 taps=Forest#27,Forest#18,Forest#15,Arbor_Elf#2,Arbor_Elf#3,Forest#10 native_potential=18 priced_potential=18 native_potential_unknown=206 priced_potential_unknown=206 us=83
+[l2-options] job=jumbo_l2root_s1569001 gi=6 seed=1569007 turn=4 src=commit site=3 seen=0 who=Green_Sun's_Zenith bill={X}{7}{G} results=3 replayed=3 native_match=1 orchard_lag_match=0 unmodeled=0 open_lands=4 open_creatures=2
+[l2-frontier] job=jumbo_l2root_s1569001 gi=6 seed=1569007 turn=4 phase=7 bp=0 who=Green_Sun's_Zenith bill={X}{7}{G} max=16 returned=3 offered=2 overflow=0 native_found=1 unmodeled=0
+[l2-prefix-replay] job=jumbo_l2root_s1569001 gi=6 seed=1569007 turn=4 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=137
+[l2-prefix-stop] job=jumbo_l2root_s1569001 gi=6 seed=1569007 turn=4 copied=1 real_site=3 real_seen=0 copy_site=3 copy_seen=0 real_pre=1 copy_pre=1 shape=1 board=1 ok=1 us=60
+[l2-draw-scenario] job=jumbo_l2root_s1569001 gi=6 seed=1569007 turn=4 phase=7 selected=Arbor_Elf count=2 library=49 same_top=0 copied=1 site=1 pre=1 hand_diff=0 library_diff=1 ok=1 us=52
+[l2-scenario-continuation] job=jumbo_l2root_s1569001 gi=6 seed=1569007 turn=4 phase=7 selected=Arbor_Elf count=2 library=49 enumerated=3 checked=3 legal=3 lethal=0 eval=0 thrown=0 error=0 us=100
+[l2-scenario-pair] job=jumbo_l2root_s1569001 gi=6 seed=1569007 turn=4 phase=7 selected=Arbor_Elf arm=ORACLE_0 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=3 native_legal=3 native_lethal=0 alt_enumerated=3 alt_checked=3 alt_legal=3 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=76
+[l2-scenario-pair] job=jumbo_l2root_s1569001 gi=6 seed=1569007 turn=4 phase=7 selected=Arbor_Elf arm=ORACLE_1 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=3 native_legal=3 native_lethal=0 alt_enumerated=3 alt_checked=3 alt_legal=3 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=38
+[l2-draw-scenario] job=jumbo_l2root_s1569001 gi=6 seed=1569007 turn=4 phase=7 selected=Chariot_of_Victory count=4 library=49 same_top=0 copied=1 site=1 pre=1 hand_diff=0 library_diff=1 ok=1 us=71
+[l2-scenario-continuation] job=jumbo_l2root_s1569001 gi=6 seed=1569007 turn=4 phase=7 selected=Chariot_of_Victory count=4 library=49 enumerated=3 checked=3 legal=3 lethal=0 eval=0 thrown=0 error=0 us=39
+[l2-scenario-pair] job=jumbo_l2root_s1569001 gi=6 seed=1569007 turn=4 phase=7 selected=Chariot_of_Victory arm=ORACLE_0 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=3 native_legal=3 native_lethal=0 alt_enumerated=3 alt_checked=3 alt_legal=3 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=32
+[l2-scenario-pair] job=jumbo_l2root_s1569001 gi=6 seed=1569007 turn=4 phase=7 selected=Chariot_of_Victory arm=ORACLE_1 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=3 native_legal=3 native_lethal=0 alt_enumerated=3 alt_checked=3 alt_legal=3 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=109
+[l2-draw-scenario] job=jumbo_l2root_s1569001 gi=6 seed=1569007 turn=4 phase=7 selected=Forest count=14 library=49 same_top=0 copied=1 site=1 pre=1 hand_diff=0 library_diff=1 ok=1 us=92
+[l2-scenario-continuation] job=jumbo_l2root_s1569001 gi=6 seed=1569007 turn=4 phase=7 selected=Forest count=14 library=49 enumerated=3 checked=3 legal=3 lethal=0 eval=0 thrown=0 error=0 us=46
+[l2-scenario-pair] job=jumbo_l2root_s1569001 gi=6 seed=1569007 turn=4 phase=7 selected=Forest arm=ORACLE_0 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=3 native_legal=3 native_lethal=0 alt_enumerated=3 alt_checked=3 alt_legal=3 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=35
+[l2-scenario-pair] job=jumbo_l2root_s1569001 gi=6 seed=1569007 turn=4 phase=7 selected=Forest arm=ORACLE_1 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=3 native_legal=3 native_lethal=0 alt_enumerated=3 alt_checked=3 alt_legal=3 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=30
+[l2-draw-scenario] job=jumbo_l2root_s1569001 gi=6 seed=1569007 turn=4 phase=7 selected=Green_Sun's_Zenith count=3 library=49 same_top=0 copied=1 site=1 pre=1 hand_diff=0 library_diff=1 ok=1 us=60
+[l2-scenario-continuation] job=jumbo_l2root_s1569001 gi=6 seed=1569007 turn=4 phase=7 selected=Green_Sun's_Zenith count=3 library=49 enumerated=3 checked=3 legal=3 lethal=0 eval=0 thrown=0 error=0 us=36
+[l2-scenario-pair] job=jumbo_l2root_s1569001 gi=6 seed=1569007 turn=4 phase=7 selected=Green_Sun's_Zenith arm=ORACLE_0 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=3 native_legal=3 native_lethal=0 alt_enumerated=3 alt_checked=3 alt_legal=3 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=31
+[l2-scenario-pair] job=jumbo_l2root_s1569001 gi=6 seed=1569007 turn=4 phase=7 selected=Green_Sun's_Zenith arm=ORACLE_1 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=3 native_legal=3 native_lethal=0 alt_enumerated=3 alt_checked=3 alt_legal=3 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=29
+[l2-draw-scenario] job=jumbo_l2root_s1569001 gi=6 seed=1569007 turn=4 phase=7 selected=Jumbo_Cactuar count=4 library=49 same_top=1 copied=1 site=1 pre=1 hand_diff=0 library_diff=1 ok=1 us=52
+[l2-scenario-continuation] job=jumbo_l2root_s1569001 gi=6 seed=1569007 turn=4 phase=7 selected=Jumbo_Cactuar count=4 library=49 enumerated=3 checked=3 legal=3 lethal=0 eval=0 thrown=0 error=0 us=32
+[l2-scenario-pair] job=jumbo_l2root_s1569001 gi=6 seed=1569007 turn=4 phase=7 selected=Jumbo_Cactuar arm=ORACLE_0 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=3 native_legal=3 native_lethal=0 alt_enumerated=3 alt_checked=3 alt_legal=3 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=29
+[l2-scenario-pair] job=jumbo_l2root_s1569001 gi=6 seed=1569007 turn=4 phase=7 selected=Jumbo_Cactuar arm=ORACLE_1 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=3 native_legal=3 native_lethal=0 alt_enumerated=3 alt_checked=3 alt_legal=3 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=28
+[l2-draw-scenario] job=jumbo_l2root_s1569001 gi=6 seed=1569007 turn=4 phase=7 selected=Nylea,_God_of_the_Hunt count=1 library=49 same_top=0 copied=1 site=1 pre=1 hand_diff=0 library_diff=1 ok=1 us=50
+[l2-scenario-continuation] job=jumbo_l2root_s1569001 gi=6 seed=1569007 turn=4 phase=7 selected=Nylea,_God_of_the_Hunt count=1 library=49 enumerated=3 checked=3 legal=3 lethal=0 eval=0 thrown=0 error=0 us=31
+[l2-scenario-pair] job=jumbo_l2root_s1569001 gi=6 seed=1569007 turn=4 phase=7 selected=Nylea,_God_of_the_Hunt arm=ORACLE_0 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=3 native_legal=3 native_lethal=0 alt_enumerated=3 alt_checked=3 alt_legal=3 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=29
+[l2-scenario-pair] job=jumbo_l2root_s1569001 gi=6 seed=1569007 turn=4 phase=7 selected=Nylea,_God_of_the_Hunt arm=ORACLE_1 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=3 native_legal=3 native_lethal=0 alt_enumerated=3 alt_checked=3 alt_legal=3 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=28
+[l2-draw-scenario] job=jumbo_l2root_s1569001 gi=6 seed=1569007 turn=4 phase=7 selected=Overgrowth count=4 library=49 same_top=0 copied=1 site=1 pre=1 hand_diff=0 library_diff=1 ok=1 us=48
+[l2-scenario-continuation] job=jumbo_l2root_s1569001 gi=6 seed=1569007 turn=4 phase=7 selected=Overgrowth count=4 library=49 enumerated=3 checked=3 legal=3 lethal=0 eval=0 thrown=0 error=0 us=31
+[l2-scenario-pair] job=jumbo_l2root_s1569001 gi=6 seed=1569007 turn=4 phase=7 selected=Overgrowth arm=ORACLE_0 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=3 native_legal=3 native_lethal=0 alt_enumerated=3 alt_checked=3 alt_legal=3 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=29
+[l2-scenario-pair] job=jumbo_l2root_s1569001 gi=6 seed=1569007 turn=4 phase=7 selected=Overgrowth arm=ORACLE_1 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=3 native_legal=3 native_lethal=0 alt_enumerated=3 alt_checked=3 alt_legal=3 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=29
+[l2-draw-scenario] job=jumbo_l2root_s1569001 gi=6 seed=1569007 turn=4 phase=7 selected=Surrak_and_Goreclaw count=2 library=49 same_top=0 copied=1 site=1 pre=1 hand_diff=0 library_diff=1 ok=1 us=50
+[l2-scenario-continuation] job=jumbo_l2root_s1569001 gi=6 seed=1569007 turn=4 phase=7 selected=Surrak_and_Goreclaw count=2 library=49 enumerated=3 checked=3 legal=3 lethal=0 eval=0 thrown=0 error=0 us=64
+[l2-scenario-pair] job=jumbo_l2root_s1569001 gi=6 seed=1569007 turn=4 phase=7 selected=Surrak_and_Goreclaw arm=ORACLE_0 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=3 native_legal=3 native_lethal=0 alt_enumerated=3 alt_checked=3 alt_legal=3 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=75
+[l2-scenario-pair] job=jumbo_l2root_s1569001 gi=6 seed=1569007 turn=4 phase=7 selected=Surrak_and_Goreclaw arm=ORACLE_1 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=3 native_legal=3 native_lethal=0 alt_enumerated=3 alt_checked=3 alt_legal=3 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=36
+[l2-draw-scenario] job=jumbo_l2root_s1569001 gi=6 seed=1569007 turn=4 phase=7 selected=Tooth_and_Nail count=4 library=49 same_top=0 copied=1 site=1 pre=1 hand_diff=0 library_diff=1 ok=1 us=69
+[l2-scenario-continuation] job=jumbo_l2root_s1569001 gi=6 seed=1569007 turn=4 phase=7 selected=Tooth_and_Nail count=4 library=49 enumerated=3 checked=3 legal=3 lethal=0 eval=0 thrown=0 error=0 us=39
+[l2-scenario-pair] job=jumbo_l2root_s1569001 gi=6 seed=1569007 turn=4 phase=7 selected=Tooth_and_Nail arm=ORACLE_0 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=3 native_legal=3 native_lethal=0 alt_enumerated=3 alt_checked=3 alt_legal=3 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=31
+[l2-scenario-pair] job=jumbo_l2root_s1569001 gi=6 seed=1569007 turn=4 phase=7 selected=Tooth_and_Nail arm=ORACLE_1 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=3 native_legal=3 native_lethal=0 alt_enumerated=3 alt_checked=3 alt_legal=3 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=28
+[l2-draw-scenario] job=jumbo_l2root_s1569001 gi=6 seed=1569007 turn=4 phase=7 selected=Utopia_Sprawl count=3 library=49 same_top=0 copied=1 site=1 pre=1 hand_diff=0 library_diff=1 ok=1 us=53
+[l2-scenario-continuation] job=jumbo_l2root_s1569001 gi=6 seed=1569007 turn=4 phase=7 selected=Utopia_Sprawl count=3 library=49 enumerated=3 checked=3 legal=3 lethal=0 eval=0 thrown=0 error=0 us=32
+[l2-scenario-pair] job=jumbo_l2root_s1569001 gi=6 seed=1569007 turn=4 phase=7 selected=Utopia_Sprawl arm=ORACLE_0 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=3 native_legal=3 native_lethal=0 alt_enumerated=3 alt_checked=3 alt_legal=3 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=29
+[l2-scenario-pair] job=jumbo_l2root_s1569001 gi=6 seed=1569007 turn=4 phase=7 selected=Utopia_Sprawl arm=ORACLE_1 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=3 native_legal=3 native_lethal=0 alt_enumerated=3 alt_checked=3 alt_legal=3 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=28
+[l2-draw-scenario] job=jumbo_l2root_s1569001 gi=6 seed=1569007 turn=4 phase=7 selected=Voyaging_Satyr count=4 library=49 same_top=0 copied=1 site=1 pre=1 hand_diff=0 library_diff=1 ok=1 us=50
+[l2-scenario-continuation] job=jumbo_l2root_s1569001 gi=6 seed=1569007 turn=4 phase=7 selected=Voyaging_Satyr count=4 library=49 enumerated=3 checked=3 legal=3 lethal=0 eval=0 thrown=0 error=0 us=34
+[l2-scenario-pair] job=jumbo_l2root_s1569001 gi=6 seed=1569007 turn=4 phase=7 selected=Voyaging_Satyr arm=ORACLE_0 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=3 native_legal=3 native_lethal=0 alt_enumerated=3 alt_checked=3 alt_legal=3 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=29
+[l2-scenario-pair] job=jumbo_l2root_s1569001 gi=6 seed=1569007 turn=4 phase=7 selected=Voyaging_Satyr arm=ORACLE_1 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=3 native_legal=3 native_lethal=0 alt_enumerated=3 alt_checked=3 alt_legal=3 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=28
+[l2-draw-scenario] job=jumbo_l2root_s1569001 gi=6 seed=1569007 turn=4 phase=7 selected=Wild_Growth count=4 library=49 same_top=0 copied=1 site=1 pre=1 hand_diff=0 library_diff=1 ok=1 us=50
+[l2-scenario-continuation] job=jumbo_l2root_s1569001 gi=6 seed=1569007 turn=4 phase=7 selected=Wild_Growth count=4 library=49 enumerated=3 checked=3 legal=3 lethal=0 eval=0 thrown=0 error=0 us=32
+[l2-scenario-pair] job=jumbo_l2root_s1569001 gi=6 seed=1569007 turn=4 phase=7 selected=Wild_Growth arm=ORACLE_0 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=3 native_legal=3 native_lethal=0 alt_enumerated=3 alt_checked=3 alt_legal=3 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=29
+[l2-scenario-pair] job=jumbo_l2root_s1569001 gi=6 seed=1569007 turn=4 phase=7 selected=Wild_Growth arm=ORACLE_1 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=3 native_legal=3 native_lethal=0 alt_enumerated=3 alt_checked=3 alt_legal=3 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=28
+[l2-alternative] job=jumbo_l2root_s1569001 gi=6 seed=1569007 turn=4 src=commit arm=ORACLE_0 site=3 seen=0 pay=0 ok=1 served=1 pre_equal=1 target=1 same_draw=1 same_board=0 end_same=0 native_win=0 alt_win=0 native_tail=3 alt_tail=3 tail_same=1 us=44
+[l2-continuation] job=jumbo_l2root_s1569001 gi=6 seed=1569007 turn=4 arm=ORACLE_0 site=3 seen=0 native_enum=3 native_checked=3 native_legal=3 native_lethal=0 native_eval=0 native_thrown=0 native_error=0 native_us=29 alt_enum=3 alt_checked=3 alt_legal=3 alt_lethal=0 alt_eval=0 alt_thrown=0 alt_error=0 alt_us=24
+[l2-alternative] job=jumbo_l2root_s1569001 gi=6 seed=1569007 turn=4 src=commit arm=ORACLE_1 site=3 seen=0 pay=0 ok=1 served=1 pre_equal=1 target=1 same_draw=1 same_board=0 end_same=0 native_win=0 alt_win=0 native_tail=3 alt_tail=3 tail_same=1 us=40
+[l2-continuation] job=jumbo_l2root_s1569001 gi=6 seed=1569007 turn=4 arm=ORACLE_1 site=3 seen=0 native_enum=3 native_checked=3 native_legal=3 native_lethal=0 native_eval=0 native_thrown=0 native_error=0 native_us=27 alt_enum=3 alt_checked=3 alt_legal=3 alt_lethal=0 alt_eval=0 alt_thrown=0 alt_error=0 alt_us=24
+[batch] heartbeat: 0/1 workers busy (0%)  rss=0.1G fsl=0M/0M(of 6434M) plan=0M/0M(of 3200M)  -> logs/batch/heartbeat.txt
+[inwin-cache] win_hits=0 nowin_hits=0 win_stores=0 nowin_stores=3 widened=0 full_refusals=0
+[game-line-cache] win_hits=0 nowin_hits=0 stores=3 full_refusals=0 leafless_reads=0
+[id-hint-game] lookups=4 cur_hits=0 prev_hits=0
+[rollout-game-cache] lookups=43 hits=0 win_hits=0 stores=0 full_refusals=0
+[enum-memo] hits=0 misses=6 clears=0
+[solve-memo] hits=89 misses=522 clears=0
+[leaf-eval] published=1 ties=0 flips=0 life-equal-ties=0
+[pb-lazy-cands] lazy_lists=2340 clones_not_materialised=81264 materialised_on_demand=0 | verify lists=0 entries=0 MISMATCH=0
+[pb-lazy-cands] bp-cache lazy_lists=2264 entries_not_materialised=77672 m2-memo lazy_lists=0 | bp verify lists=0 entries=0 MISMATCH=0
+[pb-lazy-cands] tutor fans at source=20316 clones_not_materialised=81264 materialised_mid_axes=0

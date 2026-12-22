@@ -1,0 +1,1061 @@
+box_lane: 22:08 running on 2 slot(s), MTG_RSS_CAP_GB=12: ./build/Release/mtg --batch /workspaces/MagicDeckTester/build/scratch/one-payer-study/niv4-remaining.json --threads 2 --game-log-dir /workspaces/MagicDeckTester/build/scratch/one-payer-study/niv4-turn2-wins
+[heuristic-defaults] /workspaces/MagicDeckTester/.claude/worktrees/one-payer-study/src/ai/data/heuristic_defaults.env: MTG_STUFFY_ESCAPE_SCRY_LAST=1 MTG_CG_ORCHARD_HOLD_EVAL=1 MTG_HINATA_SOULFIRE_ORCHARD_PREP=1
+[flags] WARNING: MTG_LANE_SLOTS is set but is not a flag this binary reads -- a typo or a deleted flag? It will have NO effect (`mtg --list-flags` prints the known set).
+[play] niv_l2root_s1569001 depth=5 budget=20ms source=default(depth)+cli(budget) provider=NivMizzetCombo
+[batch] workers=1 (hw_concurrency=32, affinity=32, requested=2)
+[batch] mem: total=48171MB budget=24085MB workers=32 -> tt_cap=2745173/table fsl_pool=6434MB fsl_cap=2000000 plan_cache=3200MB rss_cap=12.00G (MTG_MEM_BUDGET_MB / MTG_RSS_CAP_GB; each pool's own env var overrides)
+[l2-root] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=1 src=commit root=4 nested=0 recorded=0 steps=5 verdict=unpayable fail=3 card=Brainstorm cert=- empty_cert=- us=140 reason=-
+[l2-breakpoint] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=1 src=commit pre=1 site=3 seen=0 class_on=1 eligible=1 choice=0 recorded=0 hand=4 library=52 lands=1 open_lands=0 creatures=0 open_creatures=0 float=0 segment_pays=4 successful_pays=3 first_bill={1} last_bill= first_pre_open=1 last_post_open=0
+[l2-a0-bill] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=1 phase=1 bp=0 src=commit site=3 seen=0 bill={1} verdict=payable entries=1 replay=1 native_raw=1 taps=Island#18 us=54
+[l2-priced-bill] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=1 phase=1 bp=0 src=commit site=3 seen=0 bill={1} line_owed={3}{U} line_rest=- line_held=0 line_actions=4 reserved_host=0 line_unseen=1 scenarios=8 cards=39 skipped=0 skipped_weight=0 weight=1067 payable_weight=825 unknown_weight=0 marginal_unknown=0 priced_sources=1 prices=18:825 verdict=payable fail_step=-1 reason=- replay=1 native_raw=1 taps=Island#18 native_potential=0 priced_potential=0 native_potential_unknown=0 priced_potential_unknown=0 us=49
+[l2-priced-line] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=1 phase=1 bp=0 src=commit site=3 seen=0 bill={1} line_owed={3}{U} line_rest={2}{U} line_held=1 line_actions=4 reserved_host=0 line_unseen=1 scenarios=8 cards=39 skipped=0 skipped_weight=0 weight=1067 payable_weight=825 unknown_weight=0 marginal_unknown=0 priced_sources=1 prices=18:825 verdict=unpayable fail_step=0 reason=- replay=0 native_raw=0 taps=- native_potential=-1 priced_potential=-1 native_potential_unknown=-1 priced_potential_unknown=-1 us=9
+[l2-priced-sequence] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=1 phase=1 bp=0 src=commit site=3 seen=0 bill={1} line_owed={3}{U} line_rest=- line_held=0 line_actions=4 reserved_host=0 line_unseen=1 scenarios=8 cards=39 skipped=0 skipped_weight=0 weight=1067 payable_weight=825 unknown_weight=0 marginal_unknown=0 priced_sources=1 prices=18:825 verdict=unpayable fail_step=2 reason=- replay=0 native_raw=0 taps=- native_potential=-1 priced_potential=-1 native_potential_unknown=-1 priced_potential_unknown=-1 us=29
+[l2-options] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=1 src=commit site=3 seen=0 who=Sol_Ring bill={1} results=1 replayed=1 native_match=1 orchard_lag_match=0 unmodeled=0 open_lands=1 open_creatures=0
+[l2-frontier] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=1 phase=1 bp=0 who=Sol_Ring bill={1} max=16 returned=1 offered=0 overflow=0 native_found=1 unmodeled=0
+[l2-prefix-replay] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=1 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=108
+[l2-prefix-stop] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=1 copied=1 real_site=3 real_seen=0 copy_site=3 copy_seen=0 real_pre=1 copy_pre=1 shape=1 board=1 ok=1 us=39
+[l2-draw-scenario] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=1 phase=1 selected=Brainstorm count=1 library=53 same_top=0 copied=1 site=1 pre=1 hand_diff=1 library_diff=1 ok=1 us=125
+[l2-scenario-continuation] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=1 phase=1 selected=Brainstorm count=1 library=53 enumerated=0 checked=0 legal=0 lethal=0 eval=-1 thrown=0 error=0 us=56
+[l2-draw-scenario] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=1 phase=1 selected=Cascade_Bluffs count=4 library=53 same_top=0 copied=1 site=1 pre=1 hand_diff=1 library_diff=1 ok=1 us=60
+[l2-scenario-continuation] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=1 phase=1 selected=Cascade_Bluffs count=4 library=53 enumerated=0 checked=0 legal=0 lethal=0 eval=-1 thrown=0 error=0 us=22
+[l2-draw-scenario] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=1 phase=1 selected=Curiosity count=4 library=53 same_top=0 copied=1 site=1 pre=1 hand_diff=1 library_diff=1 ok=1 us=33
+[l2-scenario-continuation] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=1 phase=1 selected=Curiosity count=4 library=53 enumerated=0 checked=0 legal=0 lethal=0 eval=-1 thrown=0 error=0 us=12
+[l2-draw-scenario] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=1 phase=1 selected=Ferrous_Lake count=1 library=53 same_top=0 copied=1 site=1 pre=1 hand_diff=1 library_diff=1 ok=1 us=78
+[l2-scenario-continuation] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=1 phase=1 selected=Ferrous_Lake count=1 library=53 enumerated=0 checked=0 legal=0 lethal=0 eval=-1 thrown=0 error=0 us=38
+[l2-draw-scenario] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=1 phase=1 selected=Generator_Servant count=4 library=53 same_top=0 copied=1 site=1 pre=1 hand_diff=1 library_diff=1 ok=1 us=36
+[l2-scenario-continuation] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=1 phase=1 selected=Generator_Servant count=4 library=53 enumerated=0 checked=0 legal=0 lethal=0 eval=-1 thrown=0 error=0 us=19
+[l2-draw-scenario] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=1 phase=1 selected=Gitaxian_Probe count=1 library=53 same_top=0 copied=1 site=1 pre=1 hand_diff=1 library_diff=1 ok=1 us=27
+[l2-scenario-continuation] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=1 phase=1 selected=Gitaxian_Probe count=1 library=53 enumerated=1 checked=1 legal=1 lethal=0 eval=100 thrown=0 error=0 us=72
+[l2-draw-scenario] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=1 phase=1 selected=Island count=4 library=53 same_top=0 copied=1 site=1 pre=1 hand_diff=1 library_diff=1 ok=1 us=30
+[l2-scenario-continuation] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=1 phase=1 selected=Island count=4 library=53 enumerated=0 checked=0 legal=0 lethal=0 eval=-1 thrown=0 error=0 us=10
+[l2-draw-scenario] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=1 phase=1 selected=Izzet_Signet count=3 library=53 same_top=0 copied=1 site=1 pre=1 hand_diff=1 library_diff=1 ok=1 us=26
+[l2-scenario-continuation] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=1 phase=1 selected=Izzet_Signet count=3 library=53 enumerated=0 checked=0 legal=0 lethal=0 eval=-1 thrown=0 error=0 us=9
+[l2-draw-scenario] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=1 phase=1 selected=Niv-Mizzet,_Parun count=2 library=53 same_top=0 copied=1 site=1 pre=1 hand_diff=1 library_diff=1 ok=1 us=25
+[l2-scenario-continuation] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=1 phase=1 selected=Niv-Mizzet,_Parun count=2 library=53 enumerated=0 checked=0 legal=0 lethal=0 eval=-1 thrown=0 error=0 us=11
+[l2-draw-scenario] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=1 phase=1 selected=Niv-Mizzet,_the_Firemind count=4 library=53 same_top=0 copied=1 site=1 pre=1 hand_diff=1 library_diff=1 ok=1 us=24
+[l2-scenario-continuation] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=1 phase=1 selected=Niv-Mizzet,_the_Firemind count=4 library=53 enumerated=0 checked=0 legal=0 lethal=0 eval=-1 thrown=0 error=0 us=10
+[l2-draw-scenario] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=1 phase=1 selected=Ponder count=4 library=53 same_top=1 copied=1 site=1 pre=1 hand_diff=1 library_diff=1 ok=1 us=24
+[l2-scenario-continuation] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=1 phase=1 selected=Ponder count=4 library=53 enumerated=0 checked=0 legal=0 lethal=0 eval=-1 thrown=0 error=0 us=8
+[l2-draw-scenario] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=1 phase=1 selected=Preordain count=3 library=53 same_top=0 copied=1 site=1 pre=1 hand_diff=1 library_diff=1 ok=1 us=24
+[l2-scenario-continuation] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=1 phase=1 selected=Preordain count=3 library=53 enumerated=0 checked=0 legal=0 lethal=0 eval=-1 thrown=0 error=0 us=13
+[l2-draw-scenario] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=1 phase=1 selected=Remand count=4 library=53 same_top=0 copied=1 site=1 pre=1 hand_diff=1 library_diff=1 ok=1 us=26
+[l2-scenario-continuation] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=1 phase=1 selected=Remand count=4 library=53 enumerated=0 checked=0 legal=0 lethal=0 eval=-1 thrown=0 error=0 us=15
+[l2-draw-scenario] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=1 phase=1 selected=Sandstone_Needle count=2 library=53 same_top=0 copied=1 site=1 pre=1 hand_diff=1 library_diff=1 ok=1 us=25
+[l2-scenario-continuation] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=1 phase=1 selected=Sandstone_Needle count=2 library=53 enumerated=0 checked=0 legal=0 lethal=0 eval=-1 thrown=0 error=0 us=9
+[l2-draw-scenario] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=1 phase=1 selected=Saprazzan_Skerry count=3 library=53 same_top=0 copied=1 site=1 pre=1 hand_diff=1 library_diff=1 ok=1 us=24
+[l2-scenario-continuation] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=1 phase=1 selected=Saprazzan_Skerry count=3 library=53 enumerated=0 checked=0 legal=0 lethal=0 eval=-1 thrown=0 error=0 us=8
+[l2-draw-scenario] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=1 phase=1 selected=Spirebluff_Canal count=4 library=53 same_top=0 copied=1 site=1 pre=1 hand_diff=1 library_diff=1 ok=1 us=24
+[l2-scenario-continuation] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=1 phase=1 selected=Spirebluff_Canal count=4 library=53 enumerated=0 checked=0 legal=0 lethal=0 eval=-1 thrown=0 error=0 us=7
+[l2-draw-scenario] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=1 phase=1 selected=Sulfur_Falls count=1 library=53 same_top=0 copied=1 site=1 pre=1 hand_diff=1 library_diff=1 ok=1 us=23
+[l2-scenario-continuation] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=1 phase=1 selected=Sulfur_Falls count=1 library=53 enumerated=0 checked=0 legal=0 lethal=0 eval=-1 thrown=0 error=0 us=8
+[l2-draw-scenario] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=1 phase=1 selected=Tandem_Lookout count=4 library=53 same_top=0 copied=1 site=1 pre=1 hand_diff=1 library_diff=1 ok=1 us=24
+[l2-scenario-continuation] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=1 phase=1 selected=Tandem_Lookout count=4 library=53 enumerated=0 checked=0 legal=0 lethal=0 eval=-1 thrown=0 error=0 us=9
+[resource] T2 site=l2-root-coverage line=land:Island{}|Brainstorm{{U}}|Ponder{{U}}|Preordain{{U}}|Gitaxian Probe{{U}}| -> UNPAYABLE fail_step=4  engine-apply=dropped dropped: Gitaxian Probe float0=w0u0b0r0g0c0h0
+   src Island#18 k0 avail=0 lanes: Ux1
+   src Sol Ring#51 k0 avail=0 lanes: Cx2
+   src Izzet Signet#25 k1 avail=0 lanes: fed(WUBRGC): Ux1 Rx1
+   src Island#-1000 k0 avail=64 lanes: Ux1
+   bill t=127 Ux1 pos=1
+   bill t=191 Ux1 pos=2
+   bill t=255 Ux1 pos=3
+   bill t=319 Ux1 pos=4
+[l2-root] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 src=commit root=4 nested=0 recorded=1 steps=5 verdict=unpayable fail=4 card=Gitaxian_Probe cert=- empty_cert=- us=371 reason=-
+[l2-breakpoint] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 src=commit pre=1 site=3 seen=0 class_on=1 eligible=1 choice=0 recorded=1 hand=4 library=50 lands=2 open_lands=1 creatures=0 open_creatures=0 float=0 segment_pays=1 successful_pays=1 first_bill={U} last_bill={U} first_pre_open=2 last_post_open=1
+[l2-breakpoint] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 src=commit pre=1 site=0 seen=1 class_on=1 eligible=0 choice=0 recorded=1 hand=4 library=49 lands=2 open_lands=0 creatures=0 open_creatures=0 float=0 segment_pays=1 successful_pays=1 first_bill={U} last_bill={U} first_pre_open=1 last_post_open=0
+[l2-breakpoint] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 src=commit pre=1 site=0 seen=2 class_on=1 eligible=0 choice=0 recorded=1 hand=4 library=48 lands=2 open_lands=0 creatures=0 open_creatures=0 float=2 segment_pays=1 successful_pays=1 first_bill={U} last_bill={U} first_pre_open=0 last_post_open=0
+[l2-breakpoint] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 src=commit pre=1 site=0 seen=3 class_on=1 eligible=0 choice=0 recorded=1 hand=4 library=47 lands=2 open_lands=0 creatures=0 open_creatures=0 float=2 segment_pays=1 successful_pays=1 first_bill= last_bill= first_pre_open=0 last_post_open=0
+[resource] T2 site=l2-a0-bill line={{U}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Island#18 k0 avail=0 lanes: Ux1
+   src Sol Ring#51 k0 avail=0 lanes: Cx2
+   src Izzet Signet#25 k1 avail=0 lanes: fed(WUBRGC): Ux1 Rx1
+   src Island#21 k0 avail=0 lanes: Ux1
+   bill t=63 Ux1 pos=0
+   step 0 (0): Island#18:U Sol Ring#51:C Izzet Signet#25:UR<C stash=w0u1b0r1g0c1h0 pays=-1
+[l2-a0-bill] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 bp=0 src=commit site=3 seen=0 bill={U} verdict=payable entries=1 replay=1 native_raw=0 taps=Island#18,Sol_Ring#51,Izzet_Signet#25 us=69
+[resource] T2 site=l2-priced-bill line={{1}{R}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Island#18 k0 avail=0 lanes: Ux1
+   src Sol Ring#51 k0 avail=0 lanes: Cx2
+   src Izzet Signet#25 k1 avail=0 lanes: fed(WUBRGC): Ux1 Rx1
+   src Island#21 k0 avail=0 lanes: Ux1
+   bill t=63 Rx1 pos=0
+   bill t=63 WUBRGCx1 pos=0
+   step 0 (0): Island#18:U Sol Ring#51:C Izzet Signet#25:UR<C stash=w0u1b0r0g0c1h0 pays=-1
+[resource] T2 site=l2-priced-bill line={{1}{R}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Sol Ring#51 k0 avail=0 lanes: Cx2
+   src Izzet Signet#25 k1 avail=0 lanes: fed(WUBRGC): Ux1 Rx1
+   src Island#21 k0 avail=0 lanes: Ux1
+   bill t=63 Rx1 pos=0
+   bill t=63 WUBRGCx1 pos=0
+   step 0 (0): Sol Ring#51:C Izzet Signet#25:UR<C stash=w0u1b0r0g0c0h0 pays=-1
+[resource] T2 site=l2-priced-bill line={{1}{R}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Island#18 k0 avail=0 lanes: Ux1
+   src Izzet Signet#25 k1 avail=0 lanes: fed(WUBRGC): Ux1 Rx1
+   src Island#21 k0 avail=0 lanes: Ux1
+   bill t=63 Rx1 pos=0
+   bill t=63 WUBRGCx1 pos=0
+   step 0 (0): Island#18:U Island#21:U Izzet Signet#25:UR<U stash=w0u1b0r0g0c0h0 pays=-1
+[resource] T2 site=l2-priced-bill line={{1}{R}}| -> UNPAYABLE fail_step=0  float0=w0u0b0r0g0c0h0
+   src Island#18 k0 avail=0 lanes: Ux1
+   src Sol Ring#51 k0 avail=0 lanes: Cx2
+   src Island#21 k0 avail=0 lanes: Ux1
+   bill t=63 Rx1 pos=0
+   bill t=63 WUBRGCx1 pos=0
+[resource] T2 site=l2-priced-bill line={{1}{R}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Island#18 k0 avail=0 lanes: Ux1
+   src Sol Ring#51 k0 avail=0 lanes: Cx2
+   src Izzet Signet#25 k1 avail=0 lanes: fed(WUBRGC): Ux1 Rx1
+   bill t=63 Rx1 pos=0
+   bill t=63 WUBRGCx1 pos=0
+   step 0 (0): Island#18:U Sol Ring#51:C Izzet Signet#25:UR<C stash=w0u1b0r0g0c1h0 pays=-1
+[resource] T2 site=l2-priced-bill line={{1}{U}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Island#18 k0 avail=0 lanes: Ux1
+   src Sol Ring#51 k0 avail=0 lanes: Cx2
+   src Izzet Signet#25 k1 avail=0 lanes: fed(WUBRGC): Ux1 Rx1
+   src Island#21 k0 avail=0 lanes: Ux1
+   bill t=63 Ux1 pos=0
+   bill t=63 WUBRGCx1 pos=0
+   step 0 (0): Island#18:U Sol Ring#51:C Izzet Signet#25:UR<C stash=w0u1b0r1g0c0h0 pays=-1
+[resource] T2 site=l2-priced-bill line={{1}{U}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Sol Ring#51 k0 avail=0 lanes: Cx2
+   src Izzet Signet#25 k1 avail=0 lanes: fed(WUBRGC): Ux1 Rx1
+   src Island#21 k0 avail=0 lanes: Ux1
+   bill t=63 Ux1 pos=0
+   bill t=63 WUBRGCx1 pos=0
+   step 0 (0): Sol Ring#51:C Izzet Signet#25:UR<C stash=w0u0b0r1g0c0h0 pays=-1
+[resource] T2 site=l2-priced-bill line={{1}{U}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Island#18 k0 avail=0 lanes: Ux1
+   src Izzet Signet#25 k1 avail=0 lanes: fed(WUBRGC): Ux1 Rx1
+   src Island#21 k0 avail=0 lanes: Ux1
+   bill t=63 Ux1 pos=0
+   bill t=63 WUBRGCx1 pos=0
+   step 0 (0): Island#18:U Island#21:U Izzet Signet#25:UR<U stash=w0u0b0r1g0c0h0 pays=-1
+[resource] T2 site=l2-priced-bill line={{1}{U}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Island#18 k0 avail=0 lanes: Ux1
+   src Sol Ring#51 k0 avail=0 lanes: Cx2
+   src Island#21 k0 avail=0 lanes: Ux1
+   bill t=63 Ux1 pos=0
+   bill t=63 WUBRGCx1 pos=0
+   step 0 (0): Island#18:U Sol Ring#51:C stash=w0u0b0r0g0c1h0 pays=-1
+[resource] T2 site=l2-priced-bill line={{1}{U}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Island#18 k0 avail=0 lanes: Ux1
+   src Sol Ring#51 k0 avail=0 lanes: Cx2
+   src Izzet Signet#25 k1 avail=0 lanes: fed(WUBRGC): Ux1 Rx1
+   bill t=63 Ux1 pos=0
+   bill t=63 WUBRGCx1 pos=0
+   step 0 (0): Island#18:U Sol Ring#51:C Izzet Signet#25:UR<C stash=w0u1b0r1g0c0h0 pays=-1
+[resource] T2 site=l2-priced-bill line={{2}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Island#18 k0 avail=0 lanes: Ux1
+   src Sol Ring#51 k0 avail=0 lanes: Cx2
+   src Izzet Signet#25 k1 avail=0 lanes: fed(WUBRGC): Ux1 Rx1
+   src Island#21 k0 avail=0 lanes: Ux1
+   bill t=63 WUBRGCx2 pos=0
+   step 0 (0): Island#18:U Sol Ring#51:C Izzet Signet#25:UR<C stash=w0u1b0r1g0c0h0 pays=-1
+[resource] T2 site=l2-priced-bill line={{2}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Sol Ring#51 k0 avail=0 lanes: Cx2
+   src Izzet Signet#25 k1 avail=0 lanes: fed(WUBRGC): Ux1 Rx1
+   src Island#21 k0 avail=0 lanes: Ux1
+   bill t=63 WUBRGCx2 pos=0
+   step 0 (0): Sol Ring#51:C Island#21:U Izzet Signet#25:UR<U stash=w0u1b0r1g0c0h0 pays=-1
+[resource] T2 site=l2-priced-bill line={{2}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Island#18 k0 avail=0 lanes: Ux1
+   src Izzet Signet#25 k1 avail=0 lanes: fed(WUBRGC): Ux1 Rx1
+   src Island#21 k0 avail=0 lanes: Ux1
+   bill t=63 WUBRGCx2 pos=0
+   step 0 (0): Island#18:U Island#21:U Izzet Signet#25:UR<U stash=w0u0b0r1g0c0h0 pays=-1
+[resource] T2 site=l2-priced-bill line={{2}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Island#18 k0 avail=0 lanes: Ux1
+   src Sol Ring#51 k0 avail=0 lanes: Cx2
+   src Island#21 k0 avail=0 lanes: Ux1
+   bill t=63 WUBRGCx2 pos=0
+   step 0 (0): Island#18:U Sol Ring#51:C stash=w0u0b0r0g0c1h0 pays=-1
+[resource] T2 site=l2-priced-bill line={{2}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Island#18 k0 avail=0 lanes: Ux1
+   src Sol Ring#51 k0 avail=0 lanes: Cx2
+   src Izzet Signet#25 k1 avail=0 lanes: fed(WUBRGC): Ux1 Rx1
+   bill t=63 WUBRGCx2 pos=0
+   step 0 (0): Island#18:U Sol Ring#51:C Izzet Signet#25:UR<C stash=w0u1b0r1g0c0h0 pays=-1
+[resource] T2 site=l2-priced-bill line={{2}{U}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Island#18 k0 avail=0 lanes: Ux1
+   src Sol Ring#51 k0 avail=0 lanes: Cx2
+   src Izzet Signet#25 k1 avail=0 lanes: fed(WUBRGC): Ux1 Rx1
+   src Island#21 k0 avail=0 lanes: Ux1
+   bill t=63 Ux1 pos=0
+   bill t=63 WUBRGCx2 pos=0
+   step 0 (0): Island#18:U Sol Ring#51:C Island#21:U Izzet Signet#25:UR<U stash=w0u1b0r1g0c0h0 pays=-1
+[resource] T2 site=l2-priced-bill line={{2}{U}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Sol Ring#51 k0 avail=0 lanes: Cx2
+   src Izzet Signet#25 k1 avail=0 lanes: fed(WUBRGC): Ux1 Rx1
+   src Island#21 k0 avail=0 lanes: Ux1
+   bill t=63 Ux1 pos=0
+   bill t=63 WUBRGCx2 pos=0
+   step 0 (0): Sol Ring#51:C Island#21:U Izzet Signet#25:UR<U stash=w0u0b0r1g0c0h0 pays=-1
+[resource] T2 site=l2-priced-bill line={{2}{U}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Island#18 k0 avail=0 lanes: Ux1
+   src Izzet Signet#25 k1 avail=0 lanes: fed(WUBRGC): Ux1 Rx1
+   src Island#21 k0 avail=0 lanes: Ux1
+   bill t=63 Ux1 pos=0
+   bill t=63 WUBRGCx2 pos=0
+   step 0 (0): Island#18:U Island#21:U Izzet Signet#25:UR<U stash=w0u0b0r0g0c0h0 pays=-1
+[resource] T2 site=l2-priced-bill line={{2}{U}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Island#18 k0 avail=0 lanes: Ux1
+   src Sol Ring#51 k0 avail=0 lanes: Cx2
+   src Island#21 k0 avail=0 lanes: Ux1
+   bill t=63 Ux1 pos=0
+   bill t=63 WUBRGCx2 pos=0
+   step 0 (0): Island#18:U Sol Ring#51:C stash=w0u0b0r0g0c0h0 pays=-1
+[resource] T2 site=l2-priced-bill line={{2}{U}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Island#18 k0 avail=0 lanes: Ux1
+   src Sol Ring#51 k0 avail=0 lanes: Cx2
+   src Izzet Signet#25 k1 avail=0 lanes: fed(WUBRGC): Ux1 Rx1
+   bill t=63 Ux1 pos=0
+   bill t=63 WUBRGCx2 pos=0
+   step 0 (0): Island#18:U Sol Ring#51:C Izzet Signet#25:UR<U stash=w0u0b0r1g0c0h0 pays=-1
+[resource] T2 site=l2-priced-bill line={{2}{U}{U}{R}{R}}| -> UNPAYABLE fail_step=0  float0=w0u0b0r0g0c0h0
+   src Island#18 k0 avail=0 lanes: Ux1
+   src Sol Ring#51 k0 avail=0 lanes: Cx2
+   src Izzet Signet#25 k1 avail=0 lanes: fed(WUBRGC): Ux1 Rx1
+   src Island#21 k0 avail=0 lanes: Ux1
+   bill t=63 Ux2 pos=0
+   bill t=63 Rx2 pos=0
+   bill t=63 WUBRGCx2 pos=0
+[resource] T2 site=l2-priced-bill line={{U}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Sol Ring#51 k0 avail=0 lanes: Cx2
+   src Izzet Signet#25 k1 avail=0 lanes: fed(WUBRGC): Ux1 Rx1
+   src Island#21 k0 avail=0 lanes: Ux1
+   bill t=63 Ux1 pos=0
+   step 0 (0): Sol Ring#51:C Izzet Signet#25:UR<C stash=w0u0b0r1g0c1h0 pays=-1
+[resource] T2 site=l2-priced-bill line={{U}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Island#18 k0 avail=0 lanes: Ux1
+   src Izzet Signet#25 k1 avail=0 lanes: fed(WUBRGC): Ux1 Rx1
+   src Island#21 k0 avail=0 lanes: Ux1
+   bill t=63 Ux1 pos=0
+   step 0 (0): Island#18:U Island#21:U Izzet Signet#25:UR<U stash=w0u1b0r1g0c0h0 pays=-1
+[resource] T2 site=l2-priced-bill line={{U}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Island#18 k0 avail=0 lanes: Ux1
+   src Sol Ring#51 k0 avail=0 lanes: Cx2
+   src Island#21 k0 avail=0 lanes: Ux1
+   bill t=63 Ux1 pos=0
+   step 0 (0): Island#18:U stash=w0u0b0r0g0c0h0 pays=-1
+[resource] T2 site=l2-priced-bill line={{U}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Island#18 k0 avail=0 lanes: Ux1
+   src Sol Ring#51 k0 avail=0 lanes: Cx2
+   src Izzet Signet#25 k1 avail=0 lanes: fed(WUBRGC): Ux1 Rx1
+   bill t=63 Ux1 pos=0
+   step 0 (0): Island#18:U Sol Ring#51:C Izzet Signet#25:UR<C stash=w0u1b0r1g0c1h0 pays=-1
+[resource] T2 site=l2-priced-bill line={{U}{U}{U}{R}{R}{R}}| -> UNPAYABLE fail_step=0  float0=w0u0b0r0g0c0h0
+   src Island#18 k0 avail=0 lanes: Ux1
+   src Sol Ring#51 k0 avail=0 lanes: Cx2
+   src Izzet Signet#25 k1 avail=0 lanes: fed(WUBRGC): Ux1 Rx1
+   src Island#21 k0 avail=0 lanes: Ux1
+   bill t=63 Ux3 pos=0
+   bill t=63 Rx3 pos=0
+[resource] T2 site=l2-priced-bill line={{U}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Island#18 k0 avail=0 lanes: Ux1
+   src Sol Ring#51 k0 avail=0 lanes: Cx2
+   src Izzet Signet#25 k1 avail=0 lanes: fed(WUBRGC): Ux1 Rx1
+   src Island#21 k0 avail=0 lanes: Ux1
+   bill t=63 Ux1 pos=0
+   step 0 (0): Island#18:U Sol Ring#51:C Izzet Signet#25:UR<C stash=w0u1b0r1g0c1h0 pays=-1
+[resource] T2 site=l2-priced-bill line={{1}{R}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Island#18 k0 avail=0 TAPPED lanes: Ux1
+   src Sol Ring#51 k0 avail=0 lanes: Cx2
+   src Izzet Signet#25 k1 avail=0 lanes: fed(WUBRGC): Ux1 Rx1
+   src Island#21 k0 avail=0 lanes: Ux1
+   bill t=63 Rx1 pos=0
+   bill t=63 WUBRGCx1 pos=0
+   step 0 (0): Sol Ring#51:C Izzet Signet#25:UR<C stash=w0u1b0r0g0c0h0 pays=-1
+[resource] T2 site=l2-priced-bill line={{1}{U}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Island#18 k0 avail=0 TAPPED lanes: Ux1
+   src Sol Ring#51 k0 avail=0 lanes: Cx2
+   src Izzet Signet#25 k1 avail=0 lanes: fed(WUBRGC): Ux1 Rx1
+   src Island#21 k0 avail=0 lanes: Ux1
+   bill t=63 Ux1 pos=0
+   bill t=63 WUBRGCx1 pos=0
+   step 0 (0): Sol Ring#51:C Izzet Signet#25:UR<C stash=w0u0b0r1g0c0h0 pays=-1
+[resource] T2 site=l2-priced-bill line={{2}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Island#18 k0 avail=0 TAPPED lanes: Ux1
+   src Sol Ring#51 k0 avail=0 lanes: Cx2
+   src Izzet Signet#25 k1 avail=0 lanes: fed(WUBRGC): Ux1 Rx1
+   src Island#21 k0 avail=0 lanes: Ux1
+   bill t=63 WUBRGCx2 pos=0
+   step 0 (0): Sol Ring#51:C Island#21:U Izzet Signet#25:UR<U stash=w0u1b0r1g0c0h0 pays=-1
+[resource] T2 site=l2-priced-bill line={{2}{U}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Island#18 k0 avail=0 TAPPED lanes: Ux1
+   src Sol Ring#51 k0 avail=0 lanes: Cx2
+   src Izzet Signet#25 k1 avail=0 lanes: fed(WUBRGC): Ux1 Rx1
+   src Island#21 k0 avail=0 lanes: Ux1
+   bill t=63 Ux1 pos=0
+   bill t=63 WUBRGCx2 pos=0
+   step 0 (0): Sol Ring#51:C Island#21:U Izzet Signet#25:UR<U stash=w0u0b0r1g0c0h0 pays=-1
+[resource] T2 site=l2-priced-bill line={{2}{U}{U}{R}{R}}| -> UNPAYABLE fail_step=0  float0=w0u0b0r0g0c0h0
+   src Island#18 k0 avail=0 TAPPED lanes: Ux1
+   src Sol Ring#51 k0 avail=0 lanes: Cx2
+   src Izzet Signet#25 k1 avail=0 lanes: fed(WUBRGC): Ux1 Rx1
+   src Island#21 k0 avail=0 lanes: Ux1
+   bill t=63 Ux2 pos=0
+   bill t=63 Rx2 pos=0
+   bill t=63 WUBRGCx2 pos=0
+[resource] T2 site=l2-priced-bill line={{U}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Island#18 k0 avail=0 TAPPED lanes: Ux1
+   src Sol Ring#51 k0 avail=0 lanes: Cx2
+   src Izzet Signet#25 k1 avail=0 lanes: fed(WUBRGC): Ux1 Rx1
+   src Island#21 k0 avail=0 lanes: Ux1
+   bill t=63 Ux1 pos=0
+   step 0 (0): Sol Ring#51:C Izzet Signet#25:UR<C stash=w0u0b0r1g0c1h0 pays=-1
+[resource] T2 site=l2-priced-bill line={{U}{U}{U}{R}{R}{R}}| -> UNPAYABLE fail_step=0  float0=w0u0b0r0g0c0h0
+   src Island#18 k0 avail=0 TAPPED lanes: Ux1
+   src Sol Ring#51 k0 avail=0 lanes: Cx2
+   src Izzet Signet#25 k1 avail=0 lanes: fed(WUBRGC): Ux1 Rx1
+   src Island#21 k0 avail=0 lanes: Ux1
+   bill t=63 Ux3 pos=0
+   bill t=63 Rx3 pos=0
+[resource] T2 site=l2-priced-bill line={{1}{R}}| -> PAYABLE fail_step=-1  float0=w0u1b0r1g0c1h0
+   src Island#18 k0 avail=0 TAPPED lanes: Ux1
+   src Sol Ring#51 k0 avail=0 TAPPED lanes: Cx2
+   src Island#21 k0 avail=0 lanes: Ux1
+   src float#0 k2 avail=0 lanes: Ux1
+   src float#0 k2 avail=0 lanes: Rx1
+   src float#0 k2 avail=0 lanes: Cx1
+   bill t=63 Rx1 pos=0
+   bill t=63 WUBRGCx1 pos=0
+   step 0 (0): Island#21:U stash=w0u1b0r0g0c1h0 pays=-1
+[resource] T2 site=l2-priced-bill line={{1}{U}}| -> PAYABLE fail_step=-1  float0=w0u1b0r1g0c1h0
+   src Island#18 k0 avail=0 TAPPED lanes: Ux1
+   src Sol Ring#51 k0 avail=0 TAPPED lanes: Cx2
+   src Island#21 k0 avail=0 lanes: Ux1
+   src float#0 k2 avail=0 lanes: Ux1
+   src float#0 k2 avail=0 lanes: Rx1
+   src float#0 k2 avail=0 lanes: Cx1
+   bill t=63 Ux1 pos=0
+   bill t=63 WUBRGCx1 pos=0
+   step 0 (0): Island#21:U stash=w0u0b0r1g0c1h0 pays=-1
+[resource] T2 site=l2-priced-bill line={{2}}| -> PAYABLE fail_step=-1  float0=w0u1b0r1g0c1h0
+   src Island#18 k0 avail=0 TAPPED lanes: Ux1
+   src Sol Ring#51 k0 avail=0 TAPPED lanes: Cx2
+   src Island#21 k0 avail=0 lanes: Ux1
+   src float#0 k2 avail=0 lanes: Ux1
+   src float#0 k2 avail=0 lanes: Rx1
+   src float#0 k2 avail=0 lanes: Cx1
+   bill t=63 WUBRGCx2 pos=0
+   step 0 (0): Island#21:U stash=w0u0b0r1g0c1h0 pays=-1
+[resource] T2 site=l2-priced-bill line={{2}{U}}| -> PAYABLE fail_step=-1  float0=w0u1b0r1g0c1h0
+   src Island#18 k0 avail=0 TAPPED lanes: Ux1
+   src Sol Ring#51 k0 avail=0 TAPPED lanes: Cx2
+   src Island#21 k0 avail=0 lanes: Ux1
+   src float#0 k2 avail=0 lanes: Ux1
+   src float#0 k2 avail=0 lanes: Rx1
+   src float#0 k2 avail=0 lanes: Cx1
+   bill t=63 Ux1 pos=0
+   bill t=63 WUBRGCx2 pos=0
+   step 0 (0): Island#21:U stash=w0u0b0r0g0c1h0 pays=-1
+[resource] T2 site=l2-priced-bill line={{2}{U}{U}{R}{R}}| -> UNPAYABLE fail_step=0  float0=w0u1b0r1g0c1h0
+   src Island#18 k0 avail=0 TAPPED lanes: Ux1
+   src Sol Ring#51 k0 avail=0 TAPPED lanes: Cx2
+   src Island#21 k0 avail=0 lanes: Ux1
+   src float#0 k2 avail=0 lanes: Ux1
+   src float#0 k2 avail=0 lanes: Rx1
+   src float#0 k2 avail=0 lanes: Cx1
+   bill t=63 Ux2 pos=0
+   bill t=63 Rx2 pos=0
+   bill t=63 WUBRGCx2 pos=0
+[resource] T2 site=l2-priced-bill line={{U}}| -> PAYABLE fail_step=-1  float0=w0u1b0r1g0c1h0
+   src Island#18 k0 avail=0 TAPPED lanes: Ux1
+   src Sol Ring#51 k0 avail=0 TAPPED lanes: Cx2
+   src Island#21 k0 avail=0 lanes: Ux1
+   src float#0 k2 avail=0 lanes: Ux1
+   src float#0 k2 avail=0 lanes: Rx1
+   src float#0 k2 avail=0 lanes: Cx1
+   bill t=63 Ux1 pos=0
+   step 0 (0): Island#21:U stash=w0u1b0r1g0c1h0 pays=-1
+[resource] T2 site=l2-priced-bill line={{U}{U}{U}{R}{R}{R}}| -> UNPAYABLE fail_step=0  float0=w0u1b0r1g0c1h0
+   src Island#18 k0 avail=0 TAPPED lanes: Ux1
+   src Sol Ring#51 k0 avail=0 TAPPED lanes: Cx2
+   src Island#21 k0 avail=0 lanes: Ux1
+   src float#0 k2 avail=0 lanes: Ux1
+   src float#0 k2 avail=0 lanes: Rx1
+   src float#0 k2 avail=0 lanes: Cx1
+   bill t=63 Ux3 pos=0
+   bill t=63 Rx3 pos=0
+[l2-priced-bill] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 bp=0 src=commit site=3 seen=0 bill={U} line_owed={U}{U}{U}{U} line_rest=- line_held=0 line_actions=4 reserved_host=0 line_unseen=1 scenarios=7 cards=36 skipped=0 skipped_weight=0 weight=864 payable_weight=852 unknown_weight=0 marginal_unknown=0 priced_sources=1 prices=25:8 verdict=payable fail_step=-1 reason=- replay=1 native_raw=0 taps=Island#18,Sol_Ring#51,Izzet_Signet#25 native_potential=852 priced_potential=852 native_potential_unknown=0 priced_potential_unknown=0 us=381
+[resource] T2 site=l2-priced-line line={{U}}| -> UNPAYABLE fail_step=0  float0=w0u0b0r0g0c0h0
+   src Island#18 k0 avail=0 lanes: Ux1
+   src Sol Ring#51 k0 avail=0 lanes: Cx2
+   src Izzet Signet#25 k1 avail=0 lanes: fed(WUBRGC): Ux1 Rx1
+   src Island#21 k0 avail=0 lanes: Ux1
+   bill t=63 Ux1 pos=0
+   bill t=536870912 Ux3 pos=-1
+[l2-priced-line] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 bp=0 src=commit site=3 seen=0 bill={U} line_owed={U}{U}{U}{U} line_rest={U}{U}{U} line_held=1 line_actions=4 reserved_host=0 line_unseen=1 scenarios=7 cards=36 skipped=0 skipped_weight=0 weight=864 payable_weight=852 unknown_weight=0 marginal_unknown=0 priced_sources=1 prices=25:8 verdict=unpayable fail_step=0 reason=- replay=0 native_raw=0 taps=- native_potential=-1 priced_potential=-1 native_potential_unknown=-1 priced_potential_unknown=-1 us=29
+[resource] T2 site=l2-priced-sequence line=Brainstorm{{U}}|Ponder{{U}}|Preordain{{U}}|Gitaxian Probe{{U}}| -> UNPAYABLE fail_step=3  float0=w0u0b0r0g0c0h0
+   src Island#18 k0 avail=0 lanes: Ux1
+   src Sol Ring#51 k0 avail=0 lanes: Cx2
+   src Izzet Signet#25 k1 avail=0 lanes: fed(WUBRGC): Ux1 Rx1
+   src Island#21 k0 avail=0 lanes: Ux1
+   bill t=63 Ux1 pos=0
+   bill t=127 Ux1 pos=1
+   bill t=191 Ux1 pos=2
+   bill t=255 Ux1 pos=3
+[l2-priced-sequence] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 bp=0 src=commit site=3 seen=0 bill={U} line_owed={U}{U}{U}{U} line_rest=- line_held=0 line_actions=4 reserved_host=0 line_unseen=1 scenarios=7 cards=36 skipped=0 skipped_weight=0 weight=864 payable_weight=852 unknown_weight=0 marginal_unknown=0 priced_sources=1 prices=25:8 verdict=unpayable fail_step=3 reason=- replay=0 native_raw=0 taps=- native_potential=-1 priced_potential=-1 native_potential_unknown=-1 priced_potential_unknown=-1 us=40
+[l2-options] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 src=commit site=3 seen=0 who=Brainstorm bill={U} results=9 replayed=9 native_match=1 orchard_lag_match=0 unmodeled=0 open_lands=2 open_creatures=0
+[l2-frontier] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 bp=0 who=Brainstorm bill={U} max=16 returned=9 offered=8 overflow=0 native_found=1 unmodeled=0
+[l2-a0-bill] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 bp=1 src=commit site=0 seen=1 bill={U} verdict=payable entries=1 replay=1 native_raw=0 taps=Sol_Ring#51,Izzet_Signet#25 us=10
+[resource] T2 site=l2-priced-bill line={{1}{R}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Island#18 k0 avail=0 TAPPED lanes: Ux1
+   src Izzet Signet#25 k1 avail=0 lanes: fed(WUBRGC): Ux1 Rx1
+   src Island#21 k0 avail=0 lanes: Ux1
+   bill t=63 Rx1 pos=0
+   bill t=63 WUBRGCx1 pos=0
+   step 0 (0): Island#21:U Izzet Signet#25:UR<U stash=w0u0b0r0g0c0h0 pays=-1
+[resource] T2 site=l2-priced-bill line={{1}{R}}| -> UNPAYABLE fail_step=0  float0=w0u0b0r0g0c0h0
+   src Island#18 k0 avail=0 TAPPED lanes: Ux1
+   src Sol Ring#51 k0 avail=0 lanes: Cx2
+   src Island#21 k0 avail=0 lanes: Ux1
+   bill t=63 Rx1 pos=0
+   bill t=63 WUBRGCx1 pos=0
+[resource] T2 site=l2-priced-bill line={{1}{R}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Island#18 k0 avail=0 TAPPED lanes: Ux1
+   src Sol Ring#51 k0 avail=0 lanes: Cx2
+   src Izzet Signet#25 k1 avail=0 lanes: fed(WUBRGC): Ux1 Rx1
+   bill t=63 Rx1 pos=0
+   bill t=63 WUBRGCx1 pos=0
+   step 0 (0): Sol Ring#51:C Izzet Signet#25:UR<C stash=w0u1b0r0g0c0h0 pays=-1
+[resource] T2 site=l2-priced-bill line={{1}{U}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Island#18 k0 avail=0 TAPPED lanes: Ux1
+   src Izzet Signet#25 k1 avail=0 lanes: fed(WUBRGC): Ux1 Rx1
+   src Island#21 k0 avail=0 lanes: Ux1
+   bill t=63 Ux1 pos=0
+   bill t=63 WUBRGCx1 pos=0
+   step 0 (0): Island#21:U Izzet Signet#25:UR<U stash=w0u0b0r0g0c0h0 pays=-1
+[resource] T2 site=l2-priced-bill line={{1}{U}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Island#18 k0 avail=0 TAPPED lanes: Ux1
+   src Sol Ring#51 k0 avail=0 lanes: Cx2
+   src Island#21 k0 avail=0 lanes: Ux1
+   bill t=63 Ux1 pos=0
+   bill t=63 WUBRGCx1 pos=0
+   step 0 (0): Sol Ring#51:C Island#21:U stash=w0u0b0r0g0c1h0 pays=-1
+[resource] T2 site=l2-priced-bill line={{1}{U}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Island#18 k0 avail=0 TAPPED lanes: Ux1
+   src Sol Ring#51 k0 avail=0 lanes: Cx2
+   src Izzet Signet#25 k1 avail=0 lanes: fed(WUBRGC): Ux1 Rx1
+   bill t=63 Ux1 pos=0
+   bill t=63 WUBRGCx1 pos=0
+   step 0 (0): Sol Ring#51:C Izzet Signet#25:UR<C stash=w0u0b0r1g0c0h0 pays=-1
+[resource] T2 site=l2-priced-bill line={{2}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Island#18 k0 avail=0 TAPPED lanes: Ux1
+   src Izzet Signet#25 k1 avail=0 lanes: fed(WUBRGC): Ux1 Rx1
+   src Island#21 k0 avail=0 lanes: Ux1
+   bill t=63 WUBRGCx2 pos=0
+   step 0 (0): Island#21:U Izzet Signet#25:UR<U stash=w0u0b0r0g0c0h0 pays=-1
+[resource] T2 site=l2-priced-bill line={{2}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Island#18 k0 avail=0 TAPPED lanes: Ux1
+   src Sol Ring#51 k0 avail=0 lanes: Cx2
+   src Island#21 k0 avail=0 lanes: Ux1
+   bill t=63 WUBRGCx2 pos=0
+   step 0 (0): Sol Ring#51:C stash=w0u0b0r0g0c0h0 pays=-1
+[resource] T2 site=l2-priced-bill line={{2}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Island#18 k0 avail=0 TAPPED lanes: Ux1
+   src Sol Ring#51 k0 avail=0 lanes: Cx2
+   src Izzet Signet#25 k1 avail=0 lanes: fed(WUBRGC): Ux1 Rx1
+   bill t=63 WUBRGCx2 pos=0
+   step 0 (0): Sol Ring#51:C Izzet Signet#25:UR<C stash=w0u0b0r1g0c0h0 pays=-1
+[resource] T2 site=l2-priced-bill line={{2}{U}}| -> UNPAYABLE fail_step=0  float0=w0u0b0r0g0c0h0
+   src Island#18 k0 avail=0 TAPPED lanes: Ux1
+   src Izzet Signet#25 k1 avail=0 lanes: fed(WUBRGC): Ux1 Rx1
+   src Island#21 k0 avail=0 lanes: Ux1
+   bill t=63 Ux1 pos=0
+   bill t=63 WUBRGCx2 pos=0
+[resource] T2 site=l2-priced-bill line={{2}{U}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Island#18 k0 avail=0 TAPPED lanes: Ux1
+   src Sol Ring#51 k0 avail=0 lanes: Cx2
+   src Island#21 k0 avail=0 lanes: Ux1
+   bill t=63 Ux1 pos=0
+   bill t=63 WUBRGCx2 pos=0
+   step 0 (0): Sol Ring#51:C Island#21:U stash=w0u0b0r0g0c0h0 pays=-1
+[resource] T2 site=l2-priced-bill line={{2}{U}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Island#18 k0 avail=0 TAPPED lanes: Ux1
+   src Sol Ring#51 k0 avail=0 lanes: Cx2
+   src Izzet Signet#25 k1 avail=0 lanes: fed(WUBRGC): Ux1 Rx1
+   bill t=63 Ux1 pos=0
+   bill t=63 WUBRGCx2 pos=0
+   step 0 (0): Sol Ring#51:C Izzet Signet#25:UR<C stash=w0u0b0r0g0c0h0 pays=-1
+[resource] T2 site=l2-priced-bill line={{U}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Island#18 k0 avail=0 TAPPED lanes: Ux1
+   src Izzet Signet#25 k1 avail=0 lanes: fed(WUBRGC): Ux1 Rx1
+   src Island#21 k0 avail=0 lanes: Ux1
+   bill t=63 Ux1 pos=0
+   step 0 (0): Island#21:U Izzet Signet#25:UR<U stash=w0u0b0r1g0c0h0 pays=-1
+[resource] T2 site=l2-priced-bill line={{U}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Island#18 k0 avail=0 TAPPED lanes: Ux1
+   src Sol Ring#51 k0 avail=0 lanes: Cx2
+   src Island#21 k0 avail=0 lanes: Ux1
+   bill t=63 Ux1 pos=0
+   step 0 (0): Island#21:U stash=w0u0b0r0g0c0h0 pays=-1
+[resource] T2 site=l2-priced-bill line={{U}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Island#18 k0 avail=0 TAPPED lanes: Ux1
+   src Sol Ring#51 k0 avail=0 lanes: Cx2
+   src Izzet Signet#25 k1 avail=0 lanes: fed(WUBRGC): Ux1 Rx1
+   bill t=63 Ux1 pos=0
+   step 0 (0): Sol Ring#51:C Izzet Signet#25:UR<C stash=w0u0b0r1g0c1h0 pays=-1
+[resource] T2 site=l2-priced-bill line={{U}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Island#18 k0 avail=0 TAPPED lanes: Ux1
+   src Sol Ring#51 k0 avail=0 lanes: Cx2
+   src Izzet Signet#25 k1 avail=0 lanes: fed(WUBRGC): Ux1 Rx1
+   src Island#21 k0 avail=0 lanes: Ux1
+   bill t=63 Ux1 pos=0
+   step 0 (0): Island#21:U Izzet Signet#25:UR<U stash=w0u0b0r1g0c0h0 pays=-1
+[resource] T2 site=l2-priced-bill line={{1}{R}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Island#18 k0 avail=0 TAPPED lanes: Ux1
+   src Sol Ring#51 k0 avail=0 lanes: Cx2
+   src Izzet Signet#25 k1 avail=0 lanes: fed(WUBRGC): Ux1 Rx1
+   src Island#21 k0 avail=0 TAPPED lanes: Ux1
+   bill t=63 Rx1 pos=0
+   bill t=63 WUBRGCx1 pos=0
+   step 0 (0): Sol Ring#51:C Izzet Signet#25:UR<C stash=w0u1b0r0g0c0h0 pays=-1
+[resource] T2 site=l2-priced-bill line={{1}{U}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Island#18 k0 avail=0 TAPPED lanes: Ux1
+   src Sol Ring#51 k0 avail=0 lanes: Cx2
+   src Izzet Signet#25 k1 avail=0 lanes: fed(WUBRGC): Ux1 Rx1
+   src Island#21 k0 avail=0 TAPPED lanes: Ux1
+   bill t=63 Ux1 pos=0
+   bill t=63 WUBRGCx1 pos=0
+   step 0 (0): Sol Ring#51:C Izzet Signet#25:UR<C stash=w0u0b0r1g0c0h0 pays=-1
+[resource] T2 site=l2-priced-bill line={{2}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Island#18 k0 avail=0 TAPPED lanes: Ux1
+   src Sol Ring#51 k0 avail=0 lanes: Cx2
+   src Izzet Signet#25 k1 avail=0 lanes: fed(WUBRGC): Ux1 Rx1
+   src Island#21 k0 avail=0 TAPPED lanes: Ux1
+   bill t=63 WUBRGCx2 pos=0
+   step 0 (0): Sol Ring#51:C Izzet Signet#25:UR<C stash=w0u0b0r1g0c0h0 pays=-1
+[resource] T2 site=l2-priced-bill line={{2}{U}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Island#18 k0 avail=0 TAPPED lanes: Ux1
+   src Sol Ring#51 k0 avail=0 lanes: Cx2
+   src Izzet Signet#25 k1 avail=0 lanes: fed(WUBRGC): Ux1 Rx1
+   src Island#21 k0 avail=0 TAPPED lanes: Ux1
+   bill t=63 Ux1 pos=0
+   bill t=63 WUBRGCx2 pos=0
+   step 0 (0): Sol Ring#51:C Izzet Signet#25:UR<C stash=w0u0b0r0g0c0h0 pays=-1
+[resource] T2 site=l2-priced-bill line={{2}{U}{U}{R}{R}}| -> UNPAYABLE fail_step=0  float0=w0u0b0r0g0c0h0
+   src Island#18 k0 avail=0 TAPPED lanes: Ux1
+   src Sol Ring#51 k0 avail=0 lanes: Cx2
+   src Izzet Signet#25 k1 avail=0 lanes: fed(WUBRGC): Ux1 Rx1
+   src Island#21 k0 avail=0 TAPPED lanes: Ux1
+   bill t=63 Ux2 pos=0
+   bill t=63 Rx2 pos=0
+   bill t=63 WUBRGCx2 pos=0
+[resource] T2 site=l2-priced-bill line={{U}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Island#18 k0 avail=0 TAPPED lanes: Ux1
+   src Sol Ring#51 k0 avail=0 lanes: Cx2
+   src Izzet Signet#25 k1 avail=0 lanes: fed(WUBRGC): Ux1 Rx1
+   src Island#21 k0 avail=0 TAPPED lanes: Ux1
+   bill t=63 Ux1 pos=0
+   step 0 (0): Sol Ring#51:C Izzet Signet#25:UR<C stash=w0u0b0r1g0c1h0 pays=-1
+[resource] T2 site=l2-priced-bill line={{U}{U}{U}{R}{R}{R}}| -> UNPAYABLE fail_step=0  float0=w0u0b0r0g0c0h0
+   src Island#18 k0 avail=0 TAPPED lanes: Ux1
+   src Sol Ring#51 k0 avail=0 lanes: Cx2
+   src Izzet Signet#25 k1 avail=0 lanes: fed(WUBRGC): Ux1 Rx1
+   src Island#21 k0 avail=0 TAPPED lanes: Ux1
+   bill t=63 Ux3 pos=0
+   bill t=63 Rx3 pos=0
+[resource] T2 site=l2-priced-bill line={{1}{R}}| -> PAYABLE fail_step=-1  float0=w0u0b0r1g0c0h0
+   src Island#18 k0 avail=0 TAPPED lanes: Ux1
+   src Sol Ring#51 k0 avail=0 lanes: Cx2
+   src Island#21 k0 avail=0 TAPPED lanes: Ux1
+   src float#0 k2 avail=0 lanes: Rx1
+   bill t=63 Rx1 pos=0
+   bill t=63 WUBRGCx1 pos=0
+   step 0 (0): Sol Ring#51:C stash=w0u0b0r0g0c1h0 pays=-1
+[resource] T2 site=l2-priced-bill line={{1}{U}}| -> UNPAYABLE fail_step=0  float0=w0u0b0r1g0c0h0
+   src Island#18 k0 avail=0 TAPPED lanes: Ux1
+   src Sol Ring#51 k0 avail=0 lanes: Cx2
+   src Island#21 k0 avail=0 TAPPED lanes: Ux1
+   src float#0 k2 avail=0 lanes: Rx1
+   bill t=63 Ux1 pos=0
+   bill t=63 WUBRGCx1 pos=0
+[resource] T2 site=l2-priced-bill line={{2}}| -> PAYABLE fail_step=-1  float0=w0u0b0r1g0c0h0
+   src Island#18 k0 avail=0 TAPPED lanes: Ux1
+   src Sol Ring#51 k0 avail=0 lanes: Cx2
+   src Island#21 k0 avail=0 TAPPED lanes: Ux1
+   src float#0 k2 avail=0 lanes: Rx1
+   bill t=63 WUBRGCx2 pos=0
+   step 0 (0): Sol Ring#51:C stash=w0u0b0r1g0c0h0 pays=-1
+[resource] T2 site=l2-priced-bill line={{2}{U}}| -> UNPAYABLE fail_step=0  float0=w0u0b0r1g0c0h0
+   src Island#18 k0 avail=0 TAPPED lanes: Ux1
+   src Sol Ring#51 k0 avail=0 lanes: Cx2
+   src Island#21 k0 avail=0 TAPPED lanes: Ux1
+   src float#0 k2 avail=0 lanes: Rx1
+   bill t=63 Ux1 pos=0
+   bill t=63 WUBRGCx2 pos=0
+[resource] T2 site=l2-priced-bill line={{2}{U}{U}{R}{R}}| -> UNPAYABLE fail_step=0  float0=w0u0b0r1g0c0h0
+   src Island#18 k0 avail=0 TAPPED lanes: Ux1
+   src Sol Ring#51 k0 avail=0 lanes: Cx2
+   src Island#21 k0 avail=0 TAPPED lanes: Ux1
+   src float#0 k2 avail=0 lanes: Rx1
+   bill t=63 Ux2 pos=0
+   bill t=63 Rx2 pos=0
+   bill t=63 WUBRGCx2 pos=0
+[resource] T2 site=l2-priced-bill line={{U}}| -> UNPAYABLE fail_step=0  float0=w0u0b0r1g0c0h0
+   src Island#18 k0 avail=0 TAPPED lanes: Ux1
+   src Sol Ring#51 k0 avail=0 lanes: Cx2
+   src Island#21 k0 avail=0 TAPPED lanes: Ux1
+   src float#0 k2 avail=0 lanes: Rx1
+   bill t=63 Ux1 pos=0
+[resource] T2 site=l2-priced-bill line={{U}{U}{U}{R}{R}{R}}| -> UNPAYABLE fail_step=0  float0=w0u0b0r1g0c0h0
+   src Island#18 k0 avail=0 TAPPED lanes: Ux1
+   src Sol Ring#51 k0 avail=0 lanes: Cx2
+   src Island#21 k0 avail=0 TAPPED lanes: Ux1
+   src float#0 k2 avail=0 lanes: Rx1
+   bill t=63 Ux3 pos=0
+   bill t=63 Rx3 pos=0
+[l2-priced-bill] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 bp=1 src=commit site=0 seen=1 bill={U} line_owed={U}{U}{U} line_rest=- line_held=0 line_actions=0 reserved_host=0 line_unseen=1 scenarios=7 cards=35 skipped=0 skipped_weight=0 weight=862 payable_weight=850 unknown_weight=0 marginal_unknown=0 priced_sources=2 prices=25:8,51:8 verdict=payable fail_step=-1 reason=- replay=1 native_raw=0 taps=Island#21,Izzet_Signet#25 native_potential=850 priced_potential=14 native_potential_unknown=0 priced_potential_unknown=0 us=212
+[resource] T2 site=l2-priced-line line={{U}}| -> UNPAYABLE fail_step=0  float0=w0u0b0r0g0c0h0
+   src Island#18 k0 avail=0 TAPPED lanes: Ux1
+   src Sol Ring#51 k0 avail=0 lanes: Cx2
+   src Izzet Signet#25 k1 avail=0 lanes: fed(WUBRGC): Ux1 Rx1
+   src Island#21 k0 avail=0 lanes: Ux1
+   bill t=63 Ux1 pos=0
+   bill t=536870912 Ux2 pos=-1
+[l2-priced-line] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 bp=1 src=commit site=0 seen=1 bill={U} line_owed={U}{U}{U} line_rest={U}{U} line_held=1 line_actions=0 reserved_host=0 line_unseen=1 scenarios=7 cards=35 skipped=0 skipped_weight=0 weight=862 payable_weight=850 unknown_weight=0 marginal_unknown=0 priced_sources=2 prices=25:8,51:8 verdict=unpayable fail_step=0 reason=- replay=0 native_raw=0 taps=- native_potential=-1 priced_potential=-1 native_potential_unknown=-1 priced_potential_unknown=-1 us=77
+[l2-priced-sequence] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 bp=1 src=commit site=0 seen=1 bill={U} line_owed={U}{U}{U} line_rest=- line_held=0 line_actions=0 reserved_host=0 line_unseen=1 scenarios=7 cards=35 skipped=0 skipped_weight=0 weight=862 payable_weight=850 unknown_weight=0 marginal_unknown=0 priced_sources=2 prices=25:8,51:8 verdict=unmodeled fail_step=-1 reason=no_recorded_paid_cast_sequence replay=0 native_raw=0 taps=- native_potential=-1 priced_potential=-1 native_potential_unknown=-1 priced_potential_unknown=-1 us=23
+[l2-options] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 src=commit site=0 seen=1 who=Ponder bill={U} results=5 replayed=5 native_match=1 orchard_lag_match=0 unmodeled=0 open_lands=1 open_creatures=0
+[l2-frontier] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 bp=1 who=Ponder bill={U} max=16 returned=5 offered=4 overflow=0 native_found=1 unmodeled=0
+[l2-a0-bill] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 bp=2 src=commit site=0 seen=2 bill={U} verdict=payable entries=1 replay=1 native_raw=1 taps=Sol_Ring#51,Izzet_Signet#25 us=9
+[resource] T2 site=l2-priced-bill line={{1}{R}}| -> UNPAYABLE fail_step=0  float0=w0u0b0r0g0c0h0
+   src Island#18 k0 avail=0 TAPPED lanes: Ux1
+   src Izzet Signet#25 k1 avail=0 lanes: fed(WUBRGC): Ux1 Rx1
+   src Island#21 k0 avail=0 TAPPED lanes: Ux1
+   bill t=63 Rx1 pos=0
+   bill t=63 WUBRGCx1 pos=0
+[resource] T2 site=l2-priced-bill line={{1}{R}}| -> UNPAYABLE fail_step=0  float0=w0u0b0r0g0c0h0
+   src Island#18 k0 avail=0 TAPPED lanes: Ux1
+   src Sol Ring#51 k0 avail=0 lanes: Cx2
+   src Island#21 k0 avail=0 TAPPED lanes: Ux1
+   bill t=63 Rx1 pos=0
+   bill t=63 WUBRGCx1 pos=0
+[resource] T2 site=l2-priced-bill line={{1}{U}}| -> UNPAYABLE fail_step=0  float0=w0u0b0r0g0c0h0
+   src Island#18 k0 avail=0 TAPPED lanes: Ux1
+   src Izzet Signet#25 k1 avail=0 lanes: fed(WUBRGC): Ux1 Rx1
+   src Island#21 k0 avail=0 TAPPED lanes: Ux1
+   bill t=63 Ux1 pos=0
+   bill t=63 WUBRGCx1 pos=0
+[resource] T2 site=l2-priced-bill line={{1}{U}}| -> UNPAYABLE fail_step=0  float0=w0u0b0r0g0c0h0
+   src Island#18 k0 avail=0 TAPPED lanes: Ux1
+   src Sol Ring#51 k0 avail=0 lanes: Cx2
+   src Island#21 k0 avail=0 TAPPED lanes: Ux1
+   bill t=63 Ux1 pos=0
+   bill t=63 WUBRGCx1 pos=0
+[resource] T2 site=l2-priced-bill line={{2}}| -> UNPAYABLE fail_step=0  float0=w0u0b0r0g0c0h0
+   src Island#18 k0 avail=0 TAPPED lanes: Ux1
+   src Izzet Signet#25 k1 avail=0 lanes: fed(WUBRGC): Ux1 Rx1
+   src Island#21 k0 avail=0 TAPPED lanes: Ux1
+   bill t=63 WUBRGCx2 pos=0
+[resource] T2 site=l2-priced-bill line={{2}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Island#18 k0 avail=0 TAPPED lanes: Ux1
+   src Sol Ring#51 k0 avail=0 lanes: Cx2
+   src Island#21 k0 avail=0 TAPPED lanes: Ux1
+   bill t=63 WUBRGCx2 pos=0
+   step 0 (0): Sol Ring#51:C stash=w0u0b0r0g0c0h0 pays=-1
+[resource] T2 site=l2-priced-bill line={{2}{U}}| -> UNPAYABLE fail_step=0  float0=w0u0b0r0g0c0h0
+   src Island#18 k0 avail=0 TAPPED lanes: Ux1
+   src Izzet Signet#25 k1 avail=0 lanes: fed(WUBRGC): Ux1 Rx1
+   src Island#21 k0 avail=0 TAPPED lanes: Ux1
+   bill t=63 Ux1 pos=0
+   bill t=63 WUBRGCx2 pos=0
+[resource] T2 site=l2-priced-bill line={{2}{U}}| -> UNPAYABLE fail_step=0  float0=w0u0b0r0g0c0h0
+   src Island#18 k0 avail=0 TAPPED lanes: Ux1
+   src Sol Ring#51 k0 avail=0 lanes: Cx2
+   src Island#21 k0 avail=0 TAPPED lanes: Ux1
+   bill t=63 Ux1 pos=0
+   bill t=63 WUBRGCx2 pos=0
+[resource] T2 site=l2-priced-bill line={{U}}| -> UNPAYABLE fail_step=0  float0=w0u0b0r0g0c0h0
+   src Island#18 k0 avail=0 TAPPED lanes: Ux1
+   src Izzet Signet#25 k1 avail=0 lanes: fed(WUBRGC): Ux1 Rx1
+   src Island#21 k0 avail=0 TAPPED lanes: Ux1
+   bill t=63 Ux1 pos=0
+[resource] T2 site=l2-priced-bill line={{U}}| -> UNPAYABLE fail_step=0  float0=w0u0b0r0g0c0h0
+   src Island#18 k0 avail=0 TAPPED lanes: Ux1
+   src Sol Ring#51 k0 avail=0 lanes: Cx2
+   src Island#21 k0 avail=0 TAPPED lanes: Ux1
+   bill t=63 Ux1 pos=0
+[resource] T2 site=l2-priced-bill line={{U}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Island#18 k0 avail=0 TAPPED lanes: Ux1
+   src Sol Ring#51 k0 avail=0 lanes: Cx2
+   src Izzet Signet#25 k1 avail=0 lanes: fed(WUBRGC): Ux1 Rx1
+   src Island#21 k0 avail=0 TAPPED lanes: Ux1
+   bill t=63 Ux1 pos=0
+   step 0 (0): Sol Ring#51:C Izzet Signet#25:UR<C stash=w0u0b0r1g0c1h0 pays=-1
+[resource] T2 site=l2-priced-bill line={{1}{R}}| -> PAYABLE fail_step=-1  float0=w0u0b0r1g0c1h0
+   src Island#18 k0 avail=0 TAPPED lanes: Ux1
+   src Sol Ring#51 k0 avail=0 TAPPED lanes: Cx2
+   src Island#21 k0 avail=0 TAPPED lanes: Ux1
+   src float#0 k2 avail=0 lanes: Rx1
+   src float#0 k2 avail=0 lanes: Cx1
+   bill t=63 Rx1 pos=0
+   bill t=63 WUBRGCx1 pos=0
+   step 0 (0): stash=w0u0b0r0g0c0h0 pays=-1
+[resource] T2 site=l2-priced-bill line={{1}{U}}| -> UNPAYABLE fail_step=0  float0=w0u0b0r1g0c1h0
+   src Island#18 k0 avail=0 TAPPED lanes: Ux1
+   src Sol Ring#51 k0 avail=0 TAPPED lanes: Cx2
+   src Island#21 k0 avail=0 TAPPED lanes: Ux1
+   src float#0 k2 avail=0 lanes: Rx1
+   src float#0 k2 avail=0 lanes: Cx1
+   bill t=63 Ux1 pos=0
+   bill t=63 WUBRGCx1 pos=0
+[resource] T2 site=l2-priced-bill line={{2}}| -> PAYABLE fail_step=-1  float0=w0u0b0r1g0c1h0
+   src Island#18 k0 avail=0 TAPPED lanes: Ux1
+   src Sol Ring#51 k0 avail=0 TAPPED lanes: Cx2
+   src Island#21 k0 avail=0 TAPPED lanes: Ux1
+   src float#0 k2 avail=0 lanes: Rx1
+   src float#0 k2 avail=0 lanes: Cx1
+   bill t=63 WUBRGCx2 pos=0
+   step 0 (0): stash=w0u0b0r0g0c0h0 pays=-1
+[resource] T2 site=l2-priced-bill line={{2}{U}}| -> UNPAYABLE fail_step=0  float0=w0u0b0r1g0c1h0
+   src Island#18 k0 avail=0 TAPPED lanes: Ux1
+   src Sol Ring#51 k0 avail=0 TAPPED lanes: Cx2
+   src Island#21 k0 avail=0 TAPPED lanes: Ux1
+   src float#0 k2 avail=0 lanes: Rx1
+   src float#0 k2 avail=0 lanes: Cx1
+   bill t=63 Ux1 pos=0
+   bill t=63 WUBRGCx2 pos=0
+[resource] T2 site=l2-priced-bill line={{2}{U}{U}{R}{R}}| -> UNPAYABLE fail_step=0  float0=w0u0b0r1g0c1h0
+   src Island#18 k0 avail=0 TAPPED lanes: Ux1
+   src Sol Ring#51 k0 avail=0 TAPPED lanes: Cx2
+   src Island#21 k0 avail=0 TAPPED lanes: Ux1
+   src float#0 k2 avail=0 lanes: Rx1
+   src float#0 k2 avail=0 lanes: Cx1
+   bill t=63 Ux2 pos=0
+   bill t=63 Rx2 pos=0
+   bill t=63 WUBRGCx2 pos=0
+[resource] T2 site=l2-priced-bill line={{U}}| -> UNPAYABLE fail_step=0  float0=w0u0b0r1g0c1h0
+   src Island#18 k0 avail=0 TAPPED lanes: Ux1
+   src Sol Ring#51 k0 avail=0 TAPPED lanes: Cx2
+   src Island#21 k0 avail=0 TAPPED lanes: Ux1
+   src float#0 k2 avail=0 lanes: Rx1
+   src float#0 k2 avail=0 lanes: Cx1
+   bill t=63 Ux1 pos=0
+[resource] T2 site=l2-priced-bill line={{U}{U}{U}{R}{R}{R}}| -> UNPAYABLE fail_step=0  float0=w0u0b0r1g0c1h0
+   src Island#18 k0 avail=0 TAPPED lanes: Ux1
+   src Sol Ring#51 k0 avail=0 TAPPED lanes: Cx2
+   src Island#21 k0 avail=0 TAPPED lanes: Ux1
+   src float#0 k2 avail=0 lanes: Rx1
+   src float#0 k2 avail=0 lanes: Cx1
+   bill t=63 Ux3 pos=0
+   bill t=63 Rx3 pos=0
+[l2-priced-bill] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 bp=2 src=commit site=0 seen=2 bill={U} line_owed={U}{U} line_rest=- line_held=0 line_actions=0 reserved_host=0 line_unseen=1 scenarios=7 cards=34 skipped=0 skipped_weight=0 weight=860 payable_weight=848 unknown_weight=0 marginal_unknown=0 priced_sources=2 prices=25:842,51:848 verdict=payable fail_step=-1 reason=- replay=1 native_raw=1 taps=Sol_Ring#51,Izzet_Signet#25 native_potential=14 priced_potential=14 native_potential_unknown=0 priced_potential_unknown=0 us=131
+[resource] T2 site=l2-priced-line line={{U}}| -> UNPAYABLE fail_step=0  float0=w0u0b0r0g0c0h0
+   src Island#18 k0 avail=0 TAPPED lanes: Ux1
+   src Sol Ring#51 k0 avail=0 lanes: Cx2
+   src Izzet Signet#25 k1 avail=0 lanes: fed(WUBRGC): Ux1 Rx1
+   src Island#21 k0 avail=0 TAPPED lanes: Ux1
+   bill t=63 Ux1 pos=0
+   bill t=536870912 Ux1 pos=-1
+[l2-priced-line] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 bp=2 src=commit site=0 seen=2 bill={U} line_owed={U}{U} line_rest={U} line_held=1 line_actions=0 reserved_host=0 line_unseen=1 scenarios=7 cards=34 skipped=0 skipped_weight=0 weight=860 payable_weight=848 unknown_weight=0 marginal_unknown=0 priced_sources=2 prices=25:842,51:848 verdict=unpayable fail_step=0 reason=- replay=0 native_raw=0 taps=- native_potential=-1 priced_potential=-1 native_potential_unknown=-1 priced_potential_unknown=-1 us=16
+[l2-priced-sequence] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 bp=2 src=commit site=0 seen=2 bill={U} line_owed={U}{U} line_rest=- line_held=0 line_actions=0 reserved_host=0 line_unseen=1 scenarios=7 cards=34 skipped=0 skipped_weight=0 weight=860 payable_weight=848 unknown_weight=0 marginal_unknown=0 priced_sources=2 prices=25:842,51:848 verdict=unmodeled fail_step=-1 reason=no_recorded_paid_cast_sequence replay=0 native_raw=0 taps=- native_potential=-1 priced_potential=-1 native_potential_unknown=-1 priced_potential_unknown=-1 us=11
+[l2-options] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 src=commit site=0 seen=2 who=Ponder bill={U} results=1 replayed=1 native_match=1 orchard_lag_match=0 unmodeled=0 open_lands=0 open_creatures=0
+[l2-frontier] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 bp=2 who=Ponder bill={U} max=16 returned=1 offered=0 overflow=0 native_found=1 unmodeled=0
+[resource] T2 site=l2-a0-bill line={}| -> PAYABLE fail_step=-1  float0=w0u0b0r1g0c1h0
+   src Island#18 k0 avail=0 TAPPED lanes: Ux1
+   src Sol Ring#51 k0 avail=0 TAPPED lanes: Cx2
+   src Island#21 k0 avail=0 TAPPED lanes: Ux1
+   src float#0 k2 avail=0 lanes: Rx1
+   src float#0 k2 avail=0 lanes: Cx1
+   step 0 (0): stash=w0u0b0r0g0c0h0 pays=-1
+[l2-a0-bill] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 bp=3 src=commit site=0 seen=3 bill= verdict=payable entries=0 replay=0 native_raw=0 taps=- us=9
+[l2-priced-bill] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 bp=3 src=commit site=0 seen=3 bill= line_owed={U} line_rest=- line_held=0 line_actions=1 reserved_host=0 line_unseen=1 scenarios=7 cards=33 skipped=0 skipped_weight=0 weight=859 payable_weight=14 unknown_weight=0 marginal_unknown=0 priced_sources=0 prices=- verdict=payable fail_step=-1 reason=- replay=0 native_raw=0 taps=- native_potential=-1 priced_potential=-1 native_potential_unknown=-1 priced_potential_unknown=-1 us=6
+[resource] T2 site=l2-priced-line line={}| -> UNPAYABLE fail_step=0  float0=w0u0b0r1g0c1h0
+   src Island#18 k0 avail=0 TAPPED lanes: Ux1
+   src Sol Ring#51 k0 avail=0 TAPPED lanes: Cx2
+   src Island#21 k0 avail=0 TAPPED lanes: Ux1
+   src float#0 k2 avail=0 lanes: Rx1
+   src float#0 k2 avail=0 lanes: Cx1
+   bill t=536870912 Ux1 pos=-1
+[l2-priced-line] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 bp=3 src=commit site=0 seen=3 bill= line_owed={U} line_rest={U} line_held=1 line_actions=1 reserved_host=0 line_unseen=1 scenarios=7 cards=33 skipped=0 skipped_weight=0 weight=859 payable_weight=14 unknown_weight=0 marginal_unknown=0 priced_sources=0 prices=- verdict=unpayable fail_step=0 reason=- replay=0 native_raw=0 taps=- native_potential=-1 priced_potential=-1 native_potential_unknown=-1 priced_potential_unknown=-1 us=8
+[l2-priced-sequence] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 bp=3 src=commit site=0 seen=3 bill= line_owed={U} line_rest=- line_held=0 line_actions=1 reserved_host=0 line_unseen=1 scenarios=7 cards=33 skipped=0 skipped_weight=0 weight=859 payable_weight=14 unknown_weight=0 marginal_unknown=0 priced_sources=0 prices=- verdict=unmodeled fail_step=-1 reason=no_recorded_paid_cast_sequence replay=0 native_raw=0 taps=- native_potential=-1 priced_potential=-1 native_potential_unknown=-1 priced_potential_unknown=-1 us=5
+[l2-options] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 src=commit site=0 seen=3 who=Gitaxian_Probe bill=- results=1 replayed=1 native_match=1 orchard_lag_match=0 unmodeled=0 open_lands=0 open_creatures=0
+[l2-frontier] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 bp=3 who=Gitaxian_Probe bill=- max=16 returned=1 offered=0 overflow=0 native_found=1 unmodeled=0
+[l2-prefix-replay] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 src=commit real=4 copied=4 shape=4 exact=4 ok=1 end_equal=1 us=443
+[l2-prefix-stop] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 copied=1 real_site=3 real_seen=0 copy_site=3 copy_seen=0 real_pre=1 copy_pre=1 shape=1 board=1 ok=1 us=36
+[l2-draw-scenario] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Brainstorm count=1 library=51 same_top=0 copied=1 site=1 pre=1 hand_diff=1 library_diff=1 ok=1 us=40
+[l2-scenario-continuation] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Brainstorm count=1 library=51 enumerated=38 checked=38 legal=22 lethal=0 eval=500 thrown=0 error=0 us=1712
+[l2-scenario-pair] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Brainstorm arm=A0 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=38 native_legal=22 native_lethal=0 alt_enumerated=25 alt_checked=25 alt_legal=25 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=614
+[l2-scenario-pair] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Brainstorm arm=PRICED_BILL ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=38 native_legal=22 native_lethal=0 alt_enumerated=25 alt_checked=25 alt_legal=25 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=919
+[l2-scenario-pair] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Brainstorm arm=ORACLE_0 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=38 native_legal=22 native_lethal=0 alt_enumerated=38 alt_checked=38 alt_legal=22 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=1454
+[l2-scenario-pair] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Brainstorm arm=ORACLE_1 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=38 native_legal=22 native_lethal=0 alt_enumerated=11 alt_checked=11 alt_legal=11 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=386
+[l2-scenario-pair] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Brainstorm arm=ORACLE_2 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=38 native_legal=22 native_lethal=0 alt_enumerated=38 alt_checked=38 alt_legal=22 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=1073
+[l2-scenario-pair] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Brainstorm arm=ORACLE_3 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=38 native_legal=22 native_lethal=0 alt_enumerated=25 alt_checked=25 alt_legal=25 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=822
+[l2-scenario-pair] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Brainstorm arm=ORACLE_4 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=38 native_legal=22 native_lethal=0 alt_enumerated=38 alt_checked=38 alt_legal=22 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=1165
+[l2-scenario-pair] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Brainstorm arm=ORACLE_5 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=38 native_legal=22 native_lethal=0 alt_enumerated=25 alt_checked=25 alt_legal=25 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=722
+[l2-scenario-pair] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Brainstorm arm=ORACLE_6 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=38 native_legal=22 native_lethal=0 alt_enumerated=25 alt_checked=25 alt_legal=25 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=576
+[l2-scenario-pair] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Brainstorm arm=ORACLE_7 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=38 native_legal=22 native_lethal=0 alt_enumerated=11 alt_checked=11 alt_legal=11 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=240
+[l2-draw-scenario] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Cascade_Bluffs count=4 library=51 same_top=0 copied=1 site=1 pre=1 hand_diff=1 library_diff=1 ok=1 us=23
+[l2-scenario-continuation] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Cascade_Bluffs count=4 library=51 enumerated=18 checked=18 legal=13 lethal=0 eval=300 thrown=0 error=0 us=591
+[l2-scenario-pair] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Cascade_Bluffs arm=A0 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=18 native_legal=13 native_lethal=0 alt_enumerated=15 alt_checked=15 alt_legal=15 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=586
+[l2-scenario-pair] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Cascade_Bluffs arm=PRICED_BILL ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=18 native_legal=13 native_lethal=0 alt_enumerated=15 alt_checked=15 alt_legal=15 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=325
+[l2-scenario-pair] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Cascade_Bluffs arm=ORACLE_0 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=18 native_legal=13 native_lethal=0 alt_enumerated=18 alt_checked=18 alt_legal=13 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=697
+[l2-scenario-pair] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Cascade_Bluffs arm=ORACLE_1 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=18 native_legal=13 native_lethal=0 alt_enumerated=9 alt_checked=9 alt_legal=9 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=210
+[l2-scenario-pair] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Cascade_Bluffs arm=ORACLE_2 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=18 native_legal=13 native_lethal=0 alt_enumerated=18 alt_checked=18 alt_legal=13 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=574
+[l2-scenario-pair] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Cascade_Bluffs arm=ORACLE_3 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=18 native_legal=13 native_lethal=0 alt_enumerated=15 alt_checked=15 alt_legal=15 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=326
+[l2-scenario-pair] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Cascade_Bluffs arm=ORACLE_4 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=18 native_legal=13 native_lethal=0 alt_enumerated=18 alt_checked=18 alt_legal=13 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=407
+[l2-scenario-pair] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Cascade_Bluffs arm=ORACLE_5 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=18 native_legal=13 native_lethal=0 alt_enumerated=15 alt_checked=15 alt_legal=15 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=314
+[l2-scenario-pair] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Cascade_Bluffs arm=ORACLE_6 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=18 native_legal=13 native_lethal=0 alt_enumerated=15 alt_checked=15 alt_legal=15 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=319
+[l2-scenario-pair] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Cascade_Bluffs arm=ORACLE_7 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=18 native_legal=13 native_lethal=0 alt_enumerated=9 alt_checked=9 alt_legal=9 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=328
+[l2-draw-scenario] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Curiosity count=4 library=51 same_top=0 copied=1 site=1 pre=1 hand_diff=1 library_diff=1 ok=1 us=32
+[l2-scenario-continuation] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Curiosity count=4 library=51 enumerated=18 checked=18 legal=13 lethal=0 eval=300 thrown=0 error=0 us=604
+[l2-scenario-pair] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Curiosity arm=A0 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=18 native_legal=13 native_lethal=0 alt_enumerated=15 alt_checked=15 alt_legal=15 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=332
+[l2-scenario-pair] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Curiosity arm=PRICED_BILL ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=18 native_legal=13 native_lethal=0 alt_enumerated=15 alt_checked=15 alt_legal=15 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=312
+[l2-scenario-pair] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Curiosity arm=ORACLE_0 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=18 native_legal=13 native_lethal=0 alt_enumerated=18 alt_checked=18 alt_legal=13 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=935
+[l2-scenario-pair] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Curiosity arm=ORACLE_1 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=18 native_legal=13 native_lethal=0 alt_enumerated=9 alt_checked=9 alt_legal=9 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=205
+[l2-scenario-pair] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Curiosity arm=ORACLE_2 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=18 native_legal=13 native_lethal=0 alt_enumerated=18 alt_checked=18 alt_legal=13 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=459
+[l2-scenario-pair] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Curiosity arm=ORACLE_3 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=18 native_legal=13 native_lethal=0 alt_enumerated=15 alt_checked=15 alt_legal=15 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=430
+[l2-scenario-pair] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Curiosity arm=ORACLE_4 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=18 native_legal=13 native_lethal=0 alt_enumerated=18 alt_checked=18 alt_legal=13 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=581
+[l2-scenario-pair] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Curiosity arm=ORACLE_5 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=18 native_legal=13 native_lethal=0 alt_enumerated=15 alt_checked=15 alt_legal=15 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=338
+[l2-scenario-pair] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Curiosity arm=ORACLE_6 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=18 native_legal=13 native_lethal=0 alt_enumerated=15 alt_checked=15 alt_legal=15 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=320
+[l2-scenario-pair] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Curiosity arm=ORACLE_7 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=18 native_legal=13 native_lethal=0 alt_enumerated=9 alt_checked=9 alt_legal=9 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=186
+[l2-draw-scenario] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Ferrous_Lake count=1 library=51 same_top=0 copied=1 site=1 pre=1 hand_diff=1 library_diff=1 ok=1 us=23
+[l2-scenario-continuation] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Ferrous_Lake count=1 library=51 enumerated=18 checked=18 legal=13 lethal=0 eval=300 thrown=0 error=0 us=724
+[l2-scenario-pair] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Ferrous_Lake arm=A0 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=18 native_legal=13 native_lethal=0 alt_enumerated=15 alt_checked=15 alt_legal=15 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=474
+[l2-scenario-pair] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Ferrous_Lake arm=PRICED_BILL ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=18 native_legal=13 native_lethal=0 alt_enumerated=15 alt_checked=15 alt_legal=15 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=334
+[l2-scenario-pair] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Ferrous_Lake arm=ORACLE_0 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=18 native_legal=13 native_lethal=0 alt_enumerated=18 alt_checked=18 alt_legal=13 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=745
+[l2-scenario-pair] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Ferrous_Lake arm=ORACLE_1 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=18 native_legal=13 native_lethal=0 alt_enumerated=9 alt_checked=9 alt_legal=9 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=272
+[l2-scenario-pair] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Ferrous_Lake arm=ORACLE_2 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=18 native_legal=13 native_lethal=0 alt_enumerated=18 alt_checked=18 alt_legal=13 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=458
+[l2-scenario-pair] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Ferrous_Lake arm=ORACLE_3 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=18 native_legal=13 native_lethal=0 alt_enumerated=15 alt_checked=15 alt_legal=15 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=312
+[l2-scenario-pair] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Ferrous_Lake arm=ORACLE_4 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=18 native_legal=13 native_lethal=0 alt_enumerated=18 alt_checked=18 alt_legal=13 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=399
+[l2-scenario-pair] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Ferrous_Lake arm=ORACLE_5 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=18 native_legal=13 native_lethal=0 alt_enumerated=15 alt_checked=15 alt_legal=15 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=367
+[l2-scenario-pair] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Ferrous_Lake arm=ORACLE_6 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=18 native_legal=13 native_lethal=0 alt_enumerated=15 alt_checked=15 alt_legal=15 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=382
+[l2-scenario-pair] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Ferrous_Lake arm=ORACLE_7 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=18 native_legal=13 native_lethal=0 alt_enumerated=9 alt_checked=9 alt_legal=9 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=204
+[l2-draw-scenario] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Generator_Servant count=4 library=51 same_top=0 copied=1 site=1 pre=1 hand_diff=1 library_diff=1 ok=1 us=23
+[l2-scenario-continuation] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Generator_Servant count=4 library=51 enumerated=38 checked=38 legal=35 lethal=0 eval=1100 thrown=0 error=0 us=1691
+[l2-scenario-pair] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Generator_Servant arm=A0 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=38 native_legal=35 native_lethal=0 alt_enumerated=31 alt_checked=31 alt_legal=31 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=783
+[l2-scenario-pair] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Generator_Servant arm=PRICED_BILL ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=38 native_legal=35 native_lethal=0 alt_enumerated=31 alt_checked=31 alt_legal=31 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=855
+[l2-scenario-pair] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Generator_Servant arm=ORACLE_0 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=38 native_legal=35 native_lethal=0 alt_enumerated=38 alt_checked=38 alt_legal=35 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=1274
+[l2-scenario-pair] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Generator_Servant arm=ORACLE_1 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=38 native_legal=35 native_lethal=0 alt_enumerated=19 alt_checked=19 alt_legal=19 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=690
+[l2-scenario-pair] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Generator_Servant arm=ORACLE_2 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=38 native_legal=35 native_lethal=0 alt_enumerated=38 alt_checked=38 alt_legal=35 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=1044
+[l2-scenario-pair] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Generator_Servant arm=ORACLE_3 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=38 native_legal=35 native_lethal=0 alt_enumerated=31 alt_checked=31 alt_legal=31 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=997
+[l2-scenario-pair] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Generator_Servant arm=ORACLE_4 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=38 native_legal=35 native_lethal=0 alt_enumerated=38 alt_checked=38 alt_legal=35 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=1021
+[l2-scenario-pair] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Generator_Servant arm=ORACLE_5 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=38 native_legal=35 native_lethal=0 alt_enumerated=31 alt_checked=31 alt_legal=31 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=959
+[l2-scenario-pair] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Generator_Servant arm=ORACLE_6 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=38 native_legal=35 native_lethal=0 alt_enumerated=31 alt_checked=31 alt_legal=31 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=887
+[l2-scenario-pair] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Generator_Servant arm=ORACLE_7 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=38 native_legal=35 native_lethal=0 alt_enumerated=19 alt_checked=19 alt_legal=19 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=429
+[l2-draw-scenario] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Island count=4 library=51 same_top=0 copied=1 site=1 pre=1 hand_diff=1 library_diff=1 ok=1 us=24
+[l2-scenario-continuation] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Island count=4 library=51 enumerated=18 checked=18 legal=13 lethal=0 eval=300 thrown=0 error=0 us=703
+[l2-scenario-pair] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Island arm=A0 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=18 native_legal=13 native_lethal=0 alt_enumerated=15 alt_checked=15 alt_legal=15 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=330
+[l2-scenario-pair] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Island arm=PRICED_BILL ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=18 native_legal=13 native_lethal=0 alt_enumerated=15 alt_checked=15 alt_legal=15 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=306
+[l2-scenario-pair] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Island arm=ORACLE_0 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=18 native_legal=13 native_lethal=0 alt_enumerated=18 alt_checked=18 alt_legal=13 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=703
+[l2-scenario-pair] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Island arm=ORACLE_1 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=18 native_legal=13 native_lethal=0 alt_enumerated=9 alt_checked=9 alt_legal=9 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=226
+[l2-scenario-pair] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Island arm=ORACLE_2 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=18 native_legal=13 native_lethal=0 alt_enumerated=18 alt_checked=18 alt_legal=13 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=435
+[l2-scenario-pair] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Island arm=ORACLE_3 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=18 native_legal=13 native_lethal=0 alt_enumerated=15 alt_checked=15 alt_legal=15 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=313
+[l2-scenario-pair] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Island arm=ORACLE_4 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=18 native_legal=13 native_lethal=0 alt_enumerated=18 alt_checked=18 alt_legal=13 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=527
+[l2-scenario-pair] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Island arm=ORACLE_5 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=18 native_legal=13 native_lethal=0 alt_enumerated=15 alt_checked=15 alt_legal=15 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=470
+[l2-scenario-pair] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Island arm=ORACLE_6 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=18 native_legal=13 native_lethal=0 alt_enumerated=15 alt_checked=15 alt_legal=15 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=322
+[l2-scenario-pair] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Island arm=ORACLE_7 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=18 native_legal=13 native_lethal=0 alt_enumerated=9 alt_checked=9 alt_legal=9 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=180
+[l2-draw-scenario] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Izzet_Signet count=3 library=51 same_top=0 copied=1 site=1 pre=1 hand_diff=1 library_diff=1 ok=1 us=23
+[l2-scenario-continuation] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Izzet_Signet count=3 library=51 enumerated=37 checked=37 legal=23 lethal=0 eval=400 thrown=0 error=0 us=2165
+[l2-scenario-pair] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Izzet_Signet arm=A0 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=37 native_legal=23 native_lethal=0 alt_enumerated=34 alt_checked=34 alt_legal=23 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=1300
+[l2-scenario-pair] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Izzet_Signet arm=PRICED_BILL ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=37 native_legal=23 native_lethal=0 alt_enumerated=34 alt_checked=34 alt_legal=23 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=1127
+[l2-scenario-pair] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Izzet_Signet arm=ORACLE_0 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=37 native_legal=23 native_lethal=0 alt_enumerated=37 alt_checked=37 alt_legal=23 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=2175
+[l2-scenario-pair] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Izzet_Signet arm=ORACLE_1 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=37 native_legal=23 native_lethal=0 alt_enumerated=32 alt_checked=32 alt_legal=21 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=1610
+[l2-scenario-pair] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Izzet_Signet arm=ORACLE_2 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=37 native_legal=23 native_lethal=0 alt_enumerated=37 alt_checked=37 alt_legal=23 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=1638
+[l2-scenario-pair] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Izzet_Signet arm=ORACLE_3 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=37 native_legal=23 native_lethal=0 alt_enumerated=34 alt_checked=34 alt_legal=23 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=1303
+[l2-scenario-pair] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Izzet_Signet arm=ORACLE_4 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=37 native_legal=23 native_lethal=0 alt_enumerated=37 alt_checked=37 alt_legal=13 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=1681
+[l2-scenario-pair] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Izzet_Signet arm=ORACLE_5 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=37 native_legal=23 native_lethal=0 alt_enumerated=34 alt_checked=34 alt_legal=23 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=1115
+[l2-scenario-pair] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Izzet_Signet arm=ORACLE_6 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=37 native_legal=23 native_lethal=0 alt_enumerated=34 alt_checked=34 alt_legal=23 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=1264
+[l2-scenario-pair] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Izzet_Signet arm=ORACLE_7 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=37 native_legal=23 native_lethal=0 alt_enumerated=32 alt_checked=32 alt_legal=21 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=1503
+[l2-draw-scenario] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Niv-Mizzet,_Parun count=2 library=51 same_top=0 copied=1 site=1 pre=1 hand_diff=1 library_diff=1 ok=1 us=35
+[l2-scenario-continuation] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Niv-Mizzet,_Parun count=2 library=51 enumerated=18 checked=18 legal=13 lethal=0 eval=300 thrown=0 error=0 us=745
+[l2-scenario-pair] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Niv-Mizzet,_Parun arm=A0 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=18 native_legal=13 native_lethal=0 alt_enumerated=15 alt_checked=15 alt_legal=15 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=356
+[l2-scenario-pair] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Niv-Mizzet,_Parun arm=PRICED_BILL ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=18 native_legal=13 native_lethal=0 alt_enumerated=15 alt_checked=15 alt_legal=15 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=465
+[l2-scenario-pair] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Niv-Mizzet,_Parun arm=ORACLE_0 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=18 native_legal=13 native_lethal=0 alt_enumerated=18 alt_checked=18 alt_legal=13 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=610
+[l2-scenario-pair] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Niv-Mizzet,_Parun arm=ORACLE_1 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=18 native_legal=13 native_lethal=0 alt_enumerated=9 alt_checked=9 alt_legal=9 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=221
+[l2-scenario-pair] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Niv-Mizzet,_Parun arm=ORACLE_2 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=18 native_legal=13 native_lethal=0 alt_enumerated=18 alt_checked=18 alt_legal=13 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=598
+[l2-scenario-pair] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Niv-Mizzet,_Parun arm=ORACLE_3 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=18 native_legal=13 native_lethal=0 alt_enumerated=15 alt_checked=15 alt_legal=15 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=416
+[l2-scenario-pair] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Niv-Mizzet,_Parun arm=ORACLE_4 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=18 native_legal=13 native_lethal=0 alt_enumerated=18 alt_checked=18 alt_legal=13 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=435
+[l2-scenario-pair] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Niv-Mizzet,_Parun arm=ORACLE_5 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=18 native_legal=13 native_lethal=0 alt_enumerated=15 alt_checked=15 alt_legal=15 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=329
+[l2-scenario-pair] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Niv-Mizzet,_Parun arm=ORACLE_6 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=18 native_legal=13 native_lethal=0 alt_enumerated=15 alt_checked=15 alt_legal=15 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=313
+[l2-scenario-pair] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Niv-Mizzet,_Parun arm=ORACLE_7 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=18 native_legal=13 native_lethal=0 alt_enumerated=9 alt_checked=9 alt_legal=9 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=190
+[l2-draw-scenario] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Niv-Mizzet,_the_Firemind count=4 library=51 same_top=0 copied=1 site=1 pre=1 hand_diff=1 library_diff=1 ok=1 us=23
+[l2-scenario-continuation] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Niv-Mizzet,_the_Firemind count=4 library=51 enumerated=18 checked=18 legal=13 lethal=0 eval=300 thrown=0 error=0 us=701
+[l2-scenario-pair] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Niv-Mizzet,_the_Firemind arm=A0 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=18 native_legal=13 native_lethal=0 alt_enumerated=15 alt_checked=15 alt_legal=15 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=341
+[l2-scenario-pair] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Niv-Mizzet,_the_Firemind arm=PRICED_BILL ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=18 native_legal=13 native_lethal=0 alt_enumerated=15 alt_checked=15 alt_legal=15 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=502
+[l2-scenario-pair] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Niv-Mizzet,_the_Firemind arm=ORACLE_0 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=18 native_legal=13 native_lethal=0 alt_enumerated=18 alt_checked=18 alt_legal=13 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=966
+[l2-scenario-pair] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Niv-Mizzet,_the_Firemind arm=ORACLE_1 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=18 native_legal=13 native_lethal=0 alt_enumerated=9 alt_checked=9 alt_legal=9 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=206
+[l2-scenario-pair] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Niv-Mizzet,_the_Firemind arm=ORACLE_2 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=18 native_legal=13 native_lethal=0 alt_enumerated=18 alt_checked=18 alt_legal=13 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=435
+[l2-scenario-pair] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Niv-Mizzet,_the_Firemind arm=ORACLE_3 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=18 native_legal=13 native_lethal=0 alt_enumerated=15 alt_checked=15 alt_legal=15 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=319
+[l2-scenario-pair] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Niv-Mizzet,_the_Firemind arm=ORACLE_4 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=18 native_legal=13 native_lethal=0 alt_enumerated=18 alt_checked=18 alt_legal=13 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=572
+[l2-scenario-pair] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Niv-Mizzet,_the_Firemind arm=ORACLE_5 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=18 native_legal=13 native_lethal=0 alt_enumerated=15 alt_checked=15 alt_legal=15 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=348
+[l2-scenario-pair] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Niv-Mizzet,_the_Firemind arm=ORACLE_6 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=18 native_legal=13 native_lethal=0 alt_enumerated=15 alt_checked=15 alt_legal=15 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=316
+[l2-scenario-pair] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Niv-Mizzet,_the_Firemind arm=ORACLE_7 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=18 native_legal=13 native_lethal=0 alt_enumerated=9 alt_checked=9 alt_legal=9 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=207
+[l2-draw-scenario] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Ponder count=3 library=51 same_top=1 copied=1 site=1 pre=1 hand_diff=0 library_diff=0 ok=1 us=26
+[l2-scenario-continuation] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Ponder count=3 library=51 enumerated=33 checked=33 legal=18 lethal=0 eval=300 thrown=0 error=0 us=1451
+[l2-scenario-pair] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Ponder arm=A0 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=33 native_legal=18 native_lethal=0 alt_enumerated=21 alt_checked=21 alt_legal=21 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=506
+[l2-scenario-pair] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Ponder arm=PRICED_BILL ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=33 native_legal=18 native_lethal=0 alt_enumerated=21 alt_checked=21 alt_legal=21 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=469
+[l2-scenario-pair] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Ponder arm=ORACLE_0 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=33 native_legal=18 native_lethal=0 alt_enumerated=33 alt_checked=33 alt_legal=18 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=1573
+[l2-scenario-pair] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Ponder arm=ORACLE_1 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=33 native_legal=18 native_lethal=0 alt_enumerated=9 alt_checked=9 alt_legal=9 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=234
+[l2-scenario-pair] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Ponder arm=ORACLE_2 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=33 native_legal=18 native_lethal=0 alt_enumerated=33 alt_checked=33 alt_legal=18 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=1161
+[l2-scenario-pair] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Ponder arm=ORACLE_3 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=33 native_legal=18 native_lethal=0 alt_enumerated=21 alt_checked=21 alt_legal=21 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=488
+[l2-scenario-pair] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Ponder arm=ORACLE_4 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=33 native_legal=18 native_lethal=0 alt_enumerated=33 alt_checked=33 alt_legal=18 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=1164
+[l2-scenario-pair] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Ponder arm=ORACLE_5 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=33 native_legal=18 native_lethal=0 alt_enumerated=21 alt_checked=21 alt_legal=21 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=651
+[l2-scenario-pair] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Ponder arm=ORACLE_6 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=33 native_legal=18 native_lethal=0 alt_enumerated=21 alt_checked=21 alt_legal=21 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=525
+[l2-scenario-pair] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Ponder arm=ORACLE_7 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=33 native_legal=18 native_lethal=0 alt_enumerated=9 alt_checked=9 alt_legal=9 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=275
+[l2-draw-scenario] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Preordain count=3 library=51 same_top=0 copied=1 site=1 pre=1 hand_diff=1 library_diff=1 ok=1 us=27
+[l2-scenario-continuation] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Preordain count=3 library=51 enumerated=27 checked=27 legal=14 lethal=0 eval=300 thrown=0 error=0 us=1198
+[l2-scenario-pair] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Preordain arm=A0 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=27 native_legal=14 native_lethal=0 alt_enumerated=17 alt_checked=17 alt_legal=17 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=557
+[l2-scenario-pair] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Preordain arm=PRICED_BILL ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=27 native_legal=14 native_lethal=0 alt_enumerated=17 alt_checked=17 alt_legal=17 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=414
+[l2-scenario-pair] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Preordain arm=ORACLE_0 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=27 native_legal=14 native_lethal=0 alt_enumerated=27 alt_checked=27 alt_legal=14 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=1205
+[l2-scenario-pair] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Preordain arm=ORACLE_1 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=27 native_legal=14 native_lethal=0 alt_enumerated=9 alt_checked=9 alt_legal=9 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=295
+[l2-scenario-pair] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Preordain arm=ORACLE_2 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=27 native_legal=14 native_lethal=0 alt_enumerated=27 alt_checked=27 alt_legal=14 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=856
+[l2-scenario-pair] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Preordain arm=ORACLE_3 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=27 native_legal=14 native_lethal=0 alt_enumerated=17 alt_checked=17 alt_legal=17 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=418
+[l2-scenario-pair] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Preordain arm=ORACLE_4 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=27 native_legal=14 native_lethal=0 alt_enumerated=27 alt_checked=27 alt_legal=14 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=848
+[l2-scenario-pair] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Preordain arm=ORACLE_5 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=27 native_legal=14 native_lethal=0 alt_enumerated=17 alt_checked=17 alt_legal=17 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=571
+[l2-scenario-pair] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Preordain arm=ORACLE_6 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=27 native_legal=14 native_lethal=0 alt_enumerated=17 alt_checked=17 alt_legal=17 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=442
+[l2-scenario-pair] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Preordain arm=ORACLE_7 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=27 native_legal=14 native_lethal=0 alt_enumerated=9 alt_checked=9 alt_legal=9 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=202
+[l2-draw-scenario] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Remand count=4 library=51 same_top=0 copied=1 site=1 pre=1 hand_diff=1 library_diff=1 ok=1 us=75
+[l2-scenario-continuation] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Remand count=4 library=51 enumerated=54 checked=54 legal=26 lethal=0 eval=300 thrown=0 error=0 us=2412
+[l2-scenario-pair] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Remand arm=A0 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=54 native_legal=26 native_lethal=0 alt_enumerated=28 alt_checked=28 alt_legal=28 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=794
+[l2-scenario-pair] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Remand arm=PRICED_BILL ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=54 native_legal=26 native_lethal=0 alt_enumerated=28 alt_checked=28 alt_legal=28 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=600
+[l2-scenario-pair] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Remand arm=ORACLE_0 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=54 native_legal=26 native_lethal=0 alt_enumerated=54 alt_checked=54 alt_legal=26 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=2506
+[l2-scenario-pair] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Remand arm=ORACLE_1 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=54 native_legal=26 native_lethal=0 alt_enumerated=10 alt_checked=10 alt_legal=10 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=263
+[l2-scenario-pair] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Remand arm=ORACLE_2 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=54 native_legal=26 native_lethal=0 alt_enumerated=54 alt_checked=54 alt_legal=26 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=1757
+[l2-scenario-pair] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Remand arm=ORACLE_3 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=54 native_legal=26 native_lethal=0 alt_enumerated=28 alt_checked=28 alt_legal=28 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=611
+[l2-scenario-pair] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Remand arm=ORACLE_4 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=54 native_legal=26 native_lethal=0 alt_enumerated=54 alt_checked=54 alt_legal=26 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=1677
+[l2-scenario-pair] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Remand arm=ORACLE_5 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=54 native_legal=26 native_lethal=0 alt_enumerated=28 alt_checked=28 alt_legal=28 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=615
+[l2-scenario-pair] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Remand arm=ORACLE_6 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=54 native_legal=26 native_lethal=0 alt_enumerated=28 alt_checked=28 alt_legal=28 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=731
+[l2-scenario-pair] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Remand arm=ORACLE_7 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=54 native_legal=26 native_lethal=0 alt_enumerated=10 alt_checked=10 alt_legal=10 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=248
+[l2-draw-scenario] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Sandstone_Needle count=2 library=51 same_top=0 copied=1 site=1 pre=1 hand_diff=0 library_diff=0 ok=1 us=26
+[l2-scenario-continuation] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Sandstone_Needle count=2 library=51 enumerated=33 checked=33 legal=18 lethal=0 eval=300 thrown=0 error=0 us=1222
+[l2-scenario-pair] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Sandstone_Needle arm=A0 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=33 native_legal=18 native_lethal=0 alt_enumerated=21 alt_checked=21 alt_legal=21 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=642
+[l2-scenario-pair] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Sandstone_Needle arm=PRICED_BILL ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=33 native_legal=18 native_lethal=0 alt_enumerated=21 alt_checked=21 alt_legal=21 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=632
+[l2-scenario-pair] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Sandstone_Needle arm=ORACLE_0 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=33 native_legal=18 native_lethal=0 alt_enumerated=33 alt_checked=33 alt_legal=18 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=1308
+[l2-scenario-pair] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Sandstone_Needle arm=ORACLE_1 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=33 native_legal=18 native_lethal=0 alt_enumerated=9 alt_checked=9 alt_legal=9 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=246
+[l2-scenario-pair] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Sandstone_Needle arm=ORACLE_2 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=33 native_legal=18 native_lethal=0 alt_enumerated=33 alt_checked=33 alt_legal=18 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=924
+[l2-scenario-pair] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Sandstone_Needle arm=ORACLE_3 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=33 native_legal=18 native_lethal=0 alt_enumerated=21 alt_checked=21 alt_legal=21 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=539
+[l2-scenario-pair] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Sandstone_Needle arm=ORACLE_4 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=33 native_legal=18 native_lethal=0 alt_enumerated=33 alt_checked=33 alt_legal=18 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=1428
+[l2-scenario-pair] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Sandstone_Needle arm=ORACLE_5 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=33 native_legal=18 native_lethal=0 alt_enumerated=21 alt_checked=21 alt_legal=21 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=538
+[l2-scenario-pair] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Sandstone_Needle arm=ORACLE_6 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=33 native_legal=18 native_lethal=0 alt_enumerated=21 alt_checked=21 alt_legal=21 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=463
+[l2-scenario-pair] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Sandstone_Needle arm=ORACLE_7 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=33 native_legal=18 native_lethal=0 alt_enumerated=9 alt_checked=9 alt_legal=9 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=202
+[l2-draw-scenario] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Saprazzan_Skerry count=3 library=51 same_top=0 copied=1 site=1 pre=1 hand_diff=1 library_diff=1 ok=1 us=26
+[l2-scenario-continuation] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Saprazzan_Skerry count=3 library=51 enumerated=18 checked=18 legal=13 lethal=0 eval=300 thrown=0 error=0 us=798
+[l2-scenario-pair] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Saprazzan_Skerry arm=A0 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=18 native_legal=13 native_lethal=0 alt_enumerated=15 alt_checked=15 alt_legal=15 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=437
+[l2-scenario-pair] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Saprazzan_Skerry arm=PRICED_BILL ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=18 native_legal=13 native_lethal=0 alt_enumerated=15 alt_checked=15 alt_legal=15 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=379
+[l2-scenario-pair] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Saprazzan_Skerry arm=ORACLE_0 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=18 native_legal=13 native_lethal=0 alt_enumerated=18 alt_checked=18 alt_legal=13 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=866
+[l2-scenario-pair] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Saprazzan_Skerry arm=ORACLE_1 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=18 native_legal=13 native_lethal=0 alt_enumerated=9 alt_checked=9 alt_legal=9 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=207
+[l2-scenario-pair] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Saprazzan_Skerry arm=ORACLE_2 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=18 native_legal=13 native_lethal=0 alt_enumerated=18 alt_checked=18 alt_legal=13 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=425
+[l2-scenario-pair] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Saprazzan_Skerry arm=ORACLE_3 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=18 native_legal=13 native_lethal=0 alt_enumerated=15 alt_checked=15 alt_legal=15 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=310
+[l2-scenario-pair] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Saprazzan_Skerry arm=ORACLE_4 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=18 native_legal=13 native_lethal=0 alt_enumerated=18 alt_checked=18 alt_legal=13 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=399
+[l2-scenario-pair] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Saprazzan_Skerry arm=ORACLE_5 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=18 native_legal=13 native_lethal=0 alt_enumerated=15 alt_checked=15 alt_legal=15 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=586
+[l2-scenario-pair] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Saprazzan_Skerry arm=ORACLE_6 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=18 native_legal=13 native_lethal=0 alt_enumerated=15 alt_checked=15 alt_legal=15 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=595
+[l2-scenario-pair] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Saprazzan_Skerry arm=ORACLE_7 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=18 native_legal=13 native_lethal=0 alt_enumerated=9 alt_checked=9 alt_legal=9 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=207
+[l2-draw-scenario] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Spirebluff_Canal count=4 library=51 same_top=0 copied=1 site=1 pre=1 hand_diff=1 library_diff=1 ok=1 us=25
+[l2-scenario-continuation] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Spirebluff_Canal count=4 library=51 enumerated=18 checked=18 legal=13 lethal=0 eval=300 thrown=0 error=0 us=562
+[l2-scenario-pair] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Spirebluff_Canal arm=A0 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=18 native_legal=13 native_lethal=0 alt_enumerated=15 alt_checked=15 alt_legal=15 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=571
+[l2-scenario-pair] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Spirebluff_Canal arm=PRICED_BILL ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=18 native_legal=13 native_lethal=0 alt_enumerated=15 alt_checked=15 alt_legal=15 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=326
+[l2-scenario-pair] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Spirebluff_Canal arm=ORACLE_0 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=18 native_legal=13 native_lethal=0 alt_enumerated=18 alt_checked=18 alt_legal=13 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=565
+[l2-scenario-pair] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Spirebluff_Canal arm=ORACLE_1 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=18 native_legal=13 native_lethal=0 alt_enumerated=9 alt_checked=9 alt_legal=9 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=193
+[l2-scenario-pair] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Spirebluff_Canal arm=ORACLE_2 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=18 native_legal=13 native_lethal=0 alt_enumerated=18 alt_checked=18 alt_legal=13 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=575
+[l2-scenario-pair] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Spirebluff_Canal arm=ORACLE_3 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=18 native_legal=13 native_lethal=0 alt_enumerated=15 alt_checked=15 alt_legal=15 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=471
+[l2-scenario-pair] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Spirebluff_Canal arm=ORACLE_4 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=18 native_legal=13 native_lethal=0 alt_enumerated=18 alt_checked=18 alt_legal=13 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=438
+[l2-scenario-pair] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Spirebluff_Canal arm=ORACLE_5 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=18 native_legal=13 native_lethal=0 alt_enumerated=15 alt_checked=15 alt_legal=15 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=320
+[l2-scenario-pair] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Spirebluff_Canal arm=ORACLE_6 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=18 native_legal=13 native_lethal=0 alt_enumerated=15 alt_checked=15 alt_legal=15 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=432
+[l2-scenario-pair] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Spirebluff_Canal arm=ORACLE_7 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=18 native_legal=13 native_lethal=0 alt_enumerated=9 alt_checked=9 alt_legal=9 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=212
+[l2-draw-scenario] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Sulfur_Falls count=1 library=51 same_top=0 copied=1 site=1 pre=1 hand_diff=1 library_diff=1 ok=1 us=24
+[l2-scenario-continuation] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Sulfur_Falls count=1 library=51 enumerated=18 checked=18 legal=13 lethal=0 eval=300 thrown=0 error=0 us=679
+[l2-scenario-pair] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Sulfur_Falls arm=A0 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=18 native_legal=13 native_lethal=0 alt_enumerated=15 alt_checked=15 alt_legal=15 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=322
+[l2-scenario-pair] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Sulfur_Falls arm=PRICED_BILL ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=18 native_legal=13 native_lethal=0 alt_enumerated=15 alt_checked=15 alt_legal=15 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=315
+[l2-scenario-pair] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Sulfur_Falls arm=ORACLE_0 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=18 native_legal=13 native_lethal=0 alt_enumerated=18 alt_checked=18 alt_legal=13 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=779
+[l2-scenario-pair] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Sulfur_Falls arm=ORACLE_1 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=18 native_legal=13 native_lethal=0 alt_enumerated=9 alt_checked=9 alt_legal=9 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=379
+[l2-scenario-pair] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Sulfur_Falls arm=ORACLE_2 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=18 native_legal=13 native_lethal=0 alt_enumerated=18 alt_checked=18 alt_legal=13 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=477
+[l2-scenario-pair] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Sulfur_Falls arm=ORACLE_3 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=18 native_legal=13 native_lethal=0 alt_enumerated=15 alt_checked=15 alt_legal=15 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=447
+[l2-scenario-pair] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Sulfur_Falls arm=ORACLE_4 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=18 native_legal=13 native_lethal=0 alt_enumerated=18 alt_checked=18 alt_legal=13 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=437
+[l2-scenario-pair] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Sulfur_Falls arm=ORACLE_5 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=18 native_legal=13 native_lethal=0 alt_enumerated=15 alt_checked=15 alt_legal=15 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=444
+[l2-scenario-pair] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Sulfur_Falls arm=ORACLE_6 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=18 native_legal=13 native_lethal=0 alt_enumerated=15 alt_checked=15 alt_legal=15 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=331
+[l2-scenario-pair] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Sulfur_Falls arm=ORACLE_7 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=18 native_legal=13 native_lethal=0 alt_enumerated=9 alt_checked=9 alt_legal=9 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=184
+[l2-draw-scenario] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Tandem_Lookout count=4 library=51 same_top=0 copied=1 site=1 pre=1 hand_diff=1 library_diff=1 ok=1 us=23
+[l2-scenario-continuation] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Tandem_Lookout count=4 library=51 enumerated=28 checked=28 legal=23 lethal=0 eval=1000 thrown=0 error=0 us=1173
+[l2-scenario-pair] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Tandem_Lookout arm=A0 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=28 native_legal=23 native_lethal=0 alt_enumerated=25 alt_checked=25 alt_legal=25 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=583
+[l2-scenario-pair] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Tandem_Lookout arm=PRICED_BILL ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=28 native_legal=23 native_lethal=0 alt_enumerated=25 alt_checked=25 alt_legal=25 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=715
+[l2-scenario-pair] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Tandem_Lookout arm=ORACLE_0 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=28 native_legal=23 native_lethal=0 alt_enumerated=28 alt_checked=28 alt_legal=23 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=989
+[l2-scenario-pair] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Tandem_Lookout arm=ORACLE_1 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=28 native_legal=23 native_lethal=0 alt_enumerated=11 alt_checked=11 alt_legal=11 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=313
+[l2-scenario-pair] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Tandem_Lookout arm=ORACLE_2 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=28 native_legal=23 native_lethal=0 alt_enumerated=28 alt_checked=28 alt_legal=23 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=983
+[l2-scenario-pair] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Tandem_Lookout arm=ORACLE_3 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=28 native_legal=23 native_lethal=0 alt_enumerated=25 alt_checked=25 alt_legal=25 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=577
+[l2-scenario-pair] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Tandem_Lookout arm=ORACLE_4 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=28 native_legal=23 native_lethal=0 alt_enumerated=28 alt_checked=28 alt_legal=23 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=785
+[l2-scenario-pair] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Tandem_Lookout arm=ORACLE_5 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=28 native_legal=23 native_lethal=0 alt_enumerated=25 alt_checked=25 alt_legal=25 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=585
+[l2-scenario-pair] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Tandem_Lookout arm=ORACLE_6 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=28 native_legal=23 native_lethal=0 alt_enumerated=25 alt_checked=25 alt_legal=25 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=523
+[l2-scenario-pair] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 phase=3 selected=Tandem_Lookout arm=ORACLE_7 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=28 native_legal=23 native_lethal=0 alt_enumerated=11 alt_checked=11 alt_legal=11 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=344
+[l2-alternative] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 src=commit arm=A0 site=3 seen=0 pay=0 ok=1 served=1 pre_equal=1 target=1 same_draw=1 same_board=0 end_same=0 native_win=0 alt_win=0 native_tail=6 alt_tail=3 tail_same=0 us=294
+[l2-continuation] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 arm=A0 site=3 seen=0 native_enum=33 native_checked=33 native_legal=18 native_lethal=0 native_eval=300 native_thrown=0 native_error=0 native_us=1451 alt_enum=21 alt_checked=21 alt_legal=21 alt_lethal=0 alt_eval=300 alt_thrown=0 alt_error=0 alt_us=612
+[l2-alternative] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 src=commit arm=PRICED_BILL site=3 seen=0 pay=0 ok=1 served=1 pre_equal=1 target=1 same_draw=1 same_board=0 end_same=0 native_win=0 alt_win=0 native_tail=6 alt_tail=3 tail_same=0 us=202
+[l2-continuation] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 arm=PRICED_BILL site=3 seen=0 native_enum=33 native_checked=33 native_legal=18 native_lethal=0 native_eval=300 native_thrown=0 native_error=0 native_us=1396 alt_enum=21 alt_checked=21 alt_legal=21 alt_lethal=0 alt_eval=300 alt_thrown=0 alt_error=0 alt_us=908
+[l2-alternative] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 src=commit arm=ORACLE_0 site=3 seen=0 pay=0 ok=1 served=1 pre_equal=1 target=1 same_draw=1 same_board=0 end_same=1 native_win=0 alt_win=0 native_tail=6 alt_tail=6 tail_same=1 us=416
+[l2-continuation] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 arm=ORACLE_0 site=3 seen=0 native_enum=33 native_checked=33 native_legal=18 native_lethal=0 native_eval=300 native_thrown=0 native_error=0 native_us=1307 alt_enum=33 alt_checked=33 alt_legal=18 alt_lethal=0 alt_eval=300 alt_thrown=0 alt_error=0 alt_us=1098
+[l2-alternative] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 src=commit arm=ORACLE_1 site=3 seen=0 pay=0 ok=1 served=1 pre_equal=1 target=1 same_draw=1 same_board=0 end_same=0 native_win=0 alt_win=0 native_tail=6 alt_tail=2 tail_same=0 us=143
+[l2-continuation] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 arm=ORACLE_1 site=3 seen=0 native_enum=33 native_checked=33 native_legal=18 native_lethal=0 native_eval=300 native_thrown=0 native_error=0 native_us=1441 alt_enum=9 alt_checked=9 alt_legal=9 alt_lethal=0 alt_eval=200 alt_thrown=0 alt_error=0 alt_us=218
+[l2-alternative] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 src=commit arm=ORACLE_2 site=3 seen=0 pay=0 ok=1 served=1 pre_equal=1 target=1 same_draw=1 same_board=0 end_same=1 native_win=0 alt_win=0 native_tail=6 alt_tail=6 tail_same=1 us=259
+[l2-continuation] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 arm=ORACLE_2 site=3 seen=0 native_enum=33 native_checked=33 native_legal=18 native_lethal=0 native_eval=300 native_thrown=0 native_error=0 native_us=1278 alt_enum=33 alt_checked=33 alt_legal=18 alt_lethal=0 alt_eval=300 alt_thrown=0 alt_error=0 alt_us=833
+[l2-alternative] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 src=commit arm=ORACLE_3 site=3 seen=0 pay=0 ok=1 served=1 pre_equal=1 target=1 same_draw=1 same_board=0 end_same=0 native_win=0 alt_win=0 native_tail=6 alt_tail=3 tail_same=0 us=272
+[l2-continuation] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 arm=ORACLE_3 site=3 seen=0 native_enum=33 native_checked=33 native_legal=18 native_lethal=0 native_eval=300 native_thrown=0 native_error=0 native_us=1461 alt_enum=21 alt_checked=21 alt_legal=21 alt_lethal=0 alt_eval=300 alt_thrown=0 alt_error=0 alt_us=626
+[l2-alternative] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 src=commit arm=ORACLE_4 site=3 seen=0 pay=0 ok=1 served=1 pre_equal=1 target=1 same_draw=1 same_board=0 end_same=1 native_win=0 alt_win=0 native_tail=6 alt_tail=6 tail_same=1 us=267
+[l2-continuation] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 arm=ORACLE_4 site=3 seen=0 native_enum=33 native_checked=33 native_legal=18 native_lethal=0 native_eval=300 native_thrown=0 native_error=0 native_us=1131 alt_enum=33 alt_checked=33 alt_legal=18 alt_lethal=0 alt_eval=300 alt_thrown=0 alt_error=0 alt_us=1118
+[l2-alternative] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 src=commit arm=ORACLE_5 site=3 seen=0 pay=0 ok=1 served=1 pre_equal=1 target=1 same_draw=1 same_board=0 end_same=0 native_win=0 alt_win=0 native_tail=6 alt_tail=3 tail_same=0 us=180
+[l2-continuation] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 arm=ORACLE_5 site=3 seen=0 native_enum=33 native_checked=33 native_legal=18 native_lethal=0 native_eval=300 native_thrown=0 native_error=0 native_us=1468 alt_enum=21 alt_checked=21 alt_legal=21 alt_lethal=0 alt_eval=300 alt_thrown=0 alt_error=0 alt_us=498
+[l2-alternative] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 src=commit arm=ORACLE_6 site=3 seen=0 pay=0 ok=1 served=1 pre_equal=1 target=1 same_draw=1 same_board=0 end_same=0 native_win=0 alt_win=0 native_tail=6 alt_tail=3 tail_same=0 us=172
+[l2-continuation] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 arm=ORACLE_6 site=3 seen=0 native_enum=33 native_checked=33 native_legal=18 native_lethal=0 native_eval=300 native_thrown=0 native_error=0 native_us=1441 alt_enum=21 alt_checked=21 alt_legal=21 alt_lethal=0 alt_eval=300 alt_thrown=0 alt_error=0 alt_us=488
+[l2-alternative] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 src=commit arm=ORACLE_7 site=3 seen=0 pay=0 ok=1 served=1 pre_equal=1 target=1 same_draw=1 same_board=0 end_same=0 native_win=0 alt_win=0 native_tail=6 alt_tail=2 tail_same=0 us=129
+[l2-continuation] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 arm=ORACLE_7 site=3 seen=0 native_enum=33 native_checked=33 native_legal=18 native_lethal=0 native_eval=300 native_thrown=0 native_error=0 native_us=1326 alt_enum=9 alt_checked=9 alt_legal=9 alt_lethal=0 alt_eval=200 alt_thrown=0 alt_error=0 alt_us=268
+[l2-alternative] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 src=commit arm=A0 site=0 seen=1 pay=1 ok=1 served=1 pre_equal=1 target=1 same_draw=1 same_board=0 end_same=0 native_win=0 alt_win=0 native_tail=5 alt_tail=3 tail_same=0 us=265
+[l2-continuation] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 arm=A0 site=0 seen=1 native_enum=25 native_checked=25 native_legal=9 native_lethal=0 native_eval=200 native_thrown=0 native_error=0 native_us=741 alt_enum=9 alt_checked=9 alt_legal=9 alt_lethal=0 alt_eval=200 alt_thrown=0 alt_error=0 alt_us=336
+[l2-alternative] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 src=commit arm=PRICED_BILL site=0 seen=1 pay=1 ok=1 served=1 pre_equal=1 target=1 same_draw=1 same_board=0 end_same=0 native_win=0 alt_win=0 native_tail=5 alt_tail=3 tail_same=0 us=238
+[l2-continuation] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 arm=PRICED_BILL site=0 seen=1 native_enum=25 native_checked=25 native_legal=9 native_lethal=0 native_eval=200 native_thrown=0 native_error=0 native_us=721 alt_enum=1 alt_checked=1 alt_legal=1 alt_lethal=0 alt_eval=100 alt_thrown=0 alt_error=0 alt_us=37
+[l2-root] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=3 src=commit root=2 nested=0 recorded=1 steps=3 verdict=payable fail=-1 card=- cert=pass empty_cert=script-long us=173 reason=-
+[l2-breakpoint] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=3 src=commit pre=1 site=3 seen=0 class_on=1 eligible=1 choice=5 recorded=1 hand=4 library=45 lands=3 open_lands=0 creatures=0 open_creatures=0 float=4 segment_pays=1 successful_pays=1 first_bill={U} last_bill={U} first_pre_open=0 last_post_open=0
+[l2-breakpoint] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=3 src=commit pre=1 site=0 seen=1 class_on=1 eligible=0 choice=5 recorded=1 hand=4 library=44 lands=3 open_lands=0 creatures=0 open_creatures=0 float=3 segment_pays=1 successful_pays=1 first_bill={U} last_bill={U} first_pre_open=0 last_post_open=0
+[l2-a0-bill] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=3 phase=5 bp=0 src=commit site=3 seen=0 bill={U} verdict=payable entries=1 replay=1 native_raw=1 taps=- us=57
+[l2-priced-bill] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=3 phase=5 bp=0 src=commit site=3 seen=0 bill={U} line_owed={1}{U}{U}{U} line_rest=- line_held=0 line_actions=2 reserved_host=0 line_unseen=1 scenarios=7 cards=32 skipped=0 skipped_weight=0 weight=863 payable_weight=652 unknown_weight=0 marginal_unknown=0 priced_sources=0 prices=- verdict=payable fail_step=-1 reason=- replay=1 native_raw=1 taps=- native_potential=652 priced_potential=652 native_potential_unknown=0 priced_potential_unknown=0 us=80
+[l2-priced-line] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=3 phase=5 bp=0 src=commit site=3 seen=0 bill={U} line_owed={1}{U}{U}{U} line_rest={1}{U}{U} line_held=1 line_actions=2 reserved_host=0 line_unseen=1 scenarios=7 cards=32 skipped=0 skipped_weight=0 weight=863 payable_weight=652 unknown_weight=0 marginal_unknown=0 priced_sources=0 prices=- verdict=payable fail_step=-1 reason=- replay=1 native_raw=1 taps=- native_potential=652 priced_potential=652 native_potential_unknown=0 priced_potential_unknown=0 us=21
+[l2-priced-sequence] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=3 phase=5 bp=0 src=commit site=3 seen=0 bill={U} line_owed={1}{U}{U}{U} line_rest=- line_held=0 line_actions=2 reserved_host=0 line_unseen=1 scenarios=7 cards=32 skipped=0 skipped_weight=0 weight=863 payable_weight=652 unknown_weight=0 marginal_unknown=0 priced_sources=0 prices=- verdict=payable fail_step=-1 reason=- replay=1 native_raw=1 taps=- native_potential=652 priced_potential=652 native_potential_unknown=0 priced_potential_unknown=0 us=31
+[l2-options] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=3 src=commit site=3 seen=0 who=Preordain bill={U} results=1 replayed=1 native_match=1 orchard_lag_match=0 unmodeled=0 open_lands=0 open_creatures=0
+[l2-frontier] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=3 phase=5 bp=0 who=Preordain bill={U} max=16 returned=1 offered=0 overflow=0 native_found=1 unmodeled=0
+[l2-a0-bill] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=3 phase=5 bp=1 src=commit site=0 seen=1 bill={U} verdict=payable entries=1 replay=1 native_raw=1 taps=- us=9
+[l2-priced-bill] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=3 phase=5 bp=1 src=commit site=0 seen=1 bill={U} line_owed={1}{U}{R} line_rest=- line_held=0 line_actions=2 reserved_host=0 line_unseen=1 scenarios=7 cards=31 skipped=0 skipped_weight=0 weight=861 payable_weight=650 unknown_weight=0 marginal_unknown=0 priced_sources=0 prices=- verdict=payable fail_step=-1 reason=- replay=1 native_raw=1 taps=- native_potential=650 priced_potential=650 native_potential_unknown=0 priced_potential_unknown=0 us=36
+[l2-priced-line] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=3 phase=5 bp=1 src=commit site=0 seen=1 bill={U} line_owed={1}{U}{R} line_rest={1}{R} line_held=1 line_actions=2 reserved_host=0 line_unseen=1 scenarios=7 cards=31 skipped=0 skipped_weight=0 weight=861 payable_weight=650 unknown_weight=0 marginal_unknown=0 priced_sources=0 prices=- verdict=payable fail_step=-1 reason=- replay=1 native_raw=1 taps=- native_potential=650 priced_potential=650 native_potential_unknown=0 priced_potential_unknown=0 us=19
+[l2-priced-sequence] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=3 phase=5 bp=1 src=commit site=0 seen=1 bill={U} line_owed={1}{U}{R} line_rest=- line_held=0 line_actions=2 reserved_host=0 line_unseen=1 scenarios=7 cards=31 skipped=0 skipped_weight=0 weight=861 payable_weight=650 unknown_weight=0 marginal_unknown=0 priced_sources=0 prices=- verdict=payable fail_step=-1 reason=- replay=1 native_raw=1 taps=- native_potential=650 priced_potential=650 native_potential_unknown=0 priced_potential_unknown=0 us=21
+[l2-options] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=3 src=commit site=0 seen=1 who=Ponder bill={U} results=1 replayed=1 native_match=1 orchard_lag_match=0 unmodeled=0 open_lands=0 open_creatures=0
+[l2-frontier] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=3 phase=5 bp=1 who=Ponder bill={U} max=16 returned=1 offered=0 overflow=0 native_found=1 unmodeled=0
+[l2-prefix-replay] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=3 src=commit real=2 copied=2 shape=2 exact=2 ok=1 end_equal=1 us=186
+[l2-prefix-stop] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=3 copied=1 real_site=3 real_seen=0 copy_site=3 copy_seen=0 real_pre=1 copy_pre=1 shape=1 board=1 ok=1 us=39
+[l2-draw-scenario] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=3 phase=5 selected=Brainstorm count=1 library=46 same_top=0 copied=1 site=1 pre=1 hand_diff=1 library_diff=1 ok=1 us=75
+[l2-scenario-continuation] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=3 phase=5 selected=Brainstorm count=1 library=46 enumerated=11 checked=11 legal=11 lethal=0 eval=400 thrown=0 error=0 us=368
+[l2-draw-scenario] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=3 phase=5 selected=Cascade_Bluffs count=4 library=46 same_top=0 copied=1 site=1 pre=1 hand_diff=1 library_diff=1 ok=1 us=33
+[l2-scenario-continuation] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=3 phase=5 selected=Cascade_Bluffs count=4 library=46 enumerated=6 checked=6 legal=6 lethal=0 eval=100 thrown=0 error=0 us=112
+[l2-draw-scenario] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=3 phase=5 selected=Curiosity count=4 library=46 same_top=0 copied=1 site=1 pre=1 hand_diff=1 library_diff=1 ok=1 us=28
+[l2-scenario-continuation] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=3 phase=5 selected=Curiosity count=4 library=46 enumerated=6 checked=6 legal=6 lethal=0 eval=100 thrown=0 error=0 us=129
+[l2-draw-scenario] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=3 phase=5 selected=Ferrous_Lake count=1 library=46 same_top=0 copied=1 site=1 pre=1 hand_diff=1 library_diff=1 ok=1 us=26
+[l2-scenario-continuation] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=3 phase=5 selected=Ferrous_Lake count=1 library=46 enumerated=6 checked=6 legal=6 lethal=0 eval=100 thrown=0 error=0 us=97
+[l2-draw-scenario] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=3 phase=5 selected=Generator_Servant count=4 library=46 same_top=1 copied=1 site=1 pre=1 hand_diff=1 library_diff=1 ok=1 us=23
+[l2-scenario-continuation] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=3 phase=5 selected=Generator_Servant count=4 library=46 enumerated=11 checked=11 legal=11 lethal=0 eval=700 thrown=0 error=0 us=288
+[l2-draw-scenario] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=3 phase=5 selected=Island count=4 library=46 same_top=0 copied=1 site=1 pre=1 hand_diff=1 library_diff=1 ok=1 us=43
+[l2-scenario-continuation] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=3 phase=5 selected=Island count=4 library=46 enumerated=6 checked=6 legal=6 lethal=0 eval=100 thrown=0 error=0 us=222
+[l2-draw-scenario] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=3 phase=5 selected=Izzet_Signet count=3 library=46 same_top=0 copied=1 site=1 pre=1 hand_diff=1 library_diff=1 ok=1 us=42
+[l2-scenario-continuation] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=3 phase=5 selected=Izzet_Signet count=3 library=46 enumerated=14 checked=14 legal=14 lethal=0 eval=200 thrown=0 error=0 us=421
+[l2-draw-scenario] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=3 phase=5 selected=Niv-Mizzet,_Parun count=2 library=46 same_top=0 copied=1 site=1 pre=1 hand_diff=1 library_diff=1 ok=1 us=31
+[l2-scenario-continuation] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=3 phase=5 selected=Niv-Mizzet,_Parun count=2 library=46 enumerated=6 checked=6 legal=6 lethal=0 eval=100 thrown=0 error=0 us=111
+[l2-draw-scenario] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=3 phase=5 selected=Niv-Mizzet,_the_Firemind count=3 library=46 same_top=0 copied=1 site=1 pre=1 hand_diff=1 library_diff=1 ok=1 us=25
+[l2-scenario-continuation] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=3 phase=5 selected=Niv-Mizzet,_the_Firemind count=3 library=46 enumerated=6 checked=6 legal=6 lethal=0 eval=100 thrown=0 error=0 us=97
+[l2-draw-scenario] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=3 phase=5 selected=Ponder count=1 library=46 same_top=0 copied=1 site=1 pre=1 hand_diff=1 library_diff=1 ok=1 us=23
+[l2-scenario-continuation] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=3 phase=5 selected=Ponder count=1 library=46 enumerated=9 checked=9 legal=9 lethal=0 eval=200 thrown=0 error=0 us=204
+[l2-draw-scenario] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=3 phase=5 selected=Preordain count=3 library=46 same_top=0 copied=1 site=1 pre=1 hand_diff=1 library_diff=1 ok=1 us=24
+[l2-scenario-continuation] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=3 phase=5 selected=Preordain count=3 library=46 enumerated=11 checked=11 legal=11 lethal=0 eval=200 thrown=0 error=0 us=230
+[l2-draw-scenario] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=3 phase=5 selected=Remand count=3 library=46 same_top=0 copied=1 site=1 pre=1 hand_diff=1 library_diff=1 ok=1 us=24
+[l2-scenario-continuation] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=3 phase=5 selected=Remand count=3 library=46 enumerated=6 checked=6 legal=6 lethal=0 eval=100 thrown=0 error=0 us=101
+[l2-draw-scenario] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=3 phase=5 selected=Sandstone_Needle count=1 library=46 same_top=0 copied=1 site=1 pre=1 hand_diff=1 library_diff=1 ok=1 us=23
+[l2-scenario-continuation] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=3 phase=5 selected=Sandstone_Needle count=1 library=46 enumerated=6 checked=6 legal=6 lethal=0 eval=100 thrown=0 error=0 us=98
+[l2-draw-scenario] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=3 phase=5 selected=Saprazzan_Skerry count=3 library=46 same_top=0 copied=1 site=1 pre=1 hand_diff=1 library_diff=1 ok=1 us=23
+[l2-scenario-continuation] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=3 phase=5 selected=Saprazzan_Skerry count=3 library=46 enumerated=6 checked=6 legal=6 lethal=0 eval=100 thrown=0 error=0 us=97
+[l2-draw-scenario] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=3 phase=5 selected=Spirebluff_Canal count=4 library=46 same_top=0 copied=1 site=1 pre=1 hand_diff=1 library_diff=1 ok=1 us=22
+[l2-scenario-continuation] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=3 phase=5 selected=Spirebluff_Canal count=4 library=46 enumerated=6 checked=6 legal=6 lethal=0 eval=100 thrown=0 error=0 us=182
+[l2-draw-scenario] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=3 phase=5 selected=Sulfur_Falls count=1 library=46 same_top=0 copied=1 site=1 pre=1 hand_diff=1 library_diff=1 ok=1 us=42
+[l2-scenario-continuation] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=3 phase=5 selected=Sulfur_Falls count=1 library=46 enumerated=6 checked=6 legal=6 lethal=0 eval=100 thrown=0 error=0 us=130
+[l2-draw-scenario] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=3 phase=5 selected=Tandem_Lookout count=4 library=46 same_top=0 copied=1 site=1 pre=1 hand_diff=1 library_diff=1 ok=1 us=27
+[l2-scenario-continuation] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=3 phase=5 selected=Tandem_Lookout count=4 library=46 enumerated=10 checked=10 legal=10 lethal=0 eval=700 thrown=0 error=0 us=201
+[batch] heartbeat: 0/1 workers busy (0%)  rss=0.1G fsl=0M/0M(of 6434M) plan=0M/15M(of 3200M)  -> logs/batch/heartbeat.txt
+[game-line-cache] win_hits=0 nowin_hits=0 stores=0 full_refusals=0 leafless_reads=0
+[rollout-game-cache] lookups=178 hits=1 win_hits=1 stores=174 full_refusals=0
+[enum-memo] hits=8 misses=277 clears=0
+[solve-memo] hits=3595 misses=5783 clears=0
+[m2-search-memo] hits=3388 misses=4727 clears=0
+[leaf-eval] published=26 ties=12 flips=0 life-equal-ties=12

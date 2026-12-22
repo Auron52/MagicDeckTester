@@ -1,0 +1,549 @@
+box_lane: 22:08 running on 2 slot(s), MTG_RSS_CAP_GB=12: ./build/Release/mtg --batch /workspaces/MagicDeckTester/build/scratch/one-payer-study/elves20-remaining.json --threads 2 --game-log-dir /workspaces/MagicDeckTester/build/scratch/one-payer-study/elves20-remaining-wins
+[heuristic-defaults] /workspaces/MagicDeckTester/.claude/worktrees/one-payer-study/src/ai/data/heuristic_defaults.env: MTG_STUFFY_ESCAPE_SCRY_LAST=1 MTG_CG_ORCHARD_HOLD_EVAL=1 MTG_HINATA_SOULFIRE_ORCHARD_PREP=1
+[flags] WARNING: MTG_LANE_SLOTS is set but is not a flag this binary reads -- a typo or a deleted flag? It will have NO effect (`mtg --list-flags` prints the known set).
+[play] elves_l2root_s1569001 depth=6 budget=20ms source=value_play(depth)+cli(budget) provider=Elves
+[batch] workers=1 (hw_concurrency=32, affinity=32, requested=2)
+[batch] mem: total=48171MB budget=24085MB workers=32 -> tt_cap=2745173/table fsl_pool=6434MB fsl_cap=2000000 plan_cache=3200MB rss_cap=12.00G (MTG_MEM_BUDGET_MB / MTG_RSS_CAP_GB; each pool's own env var overrides)
+[resource] T4 site=l2-root-coverage line=Leaf-Crowned Visionary{{G}{G}}|Elvish Clancaller{{G}{G}}|Galadhrim Brigade{{3}{G}{G}}| -> UNPAYABLE fail_step=2  engine-apply=dropped dropped: Galadhrim Brigade float0=w0u0b0r0g0c0h0
+   src Forest#17 k0 avail=0 lanes: Gx1
+   src Llanowar Elves#50 k0 avail=0 lanes: Gx1
+   src Elvish Mystic#14 k0 avail=0 lanes: Gx1
+   src Elvish Archdruid#6 k0 avail=0 lanes: Gx4
+   bill t=63 Gx2 pos=0
+   bill t=127 Gx2 pos=1
+   bill t=191 Gx2 pos=2
+   bill t=191 WUBRGCx3 pos=2
+[l2-root] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 src=commit root=3 nested=0 recorded=1 steps=3 verdict=unpayable fail=2 card=Galadhrim_Brigade cert=- empty_cert=- us=406 reason=-
+[l2-breakpoint] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 src=commit pre=1 site=10 seen=-1 class_on=1 eligible=0 choice=-1 recorded=3 hand=5 library=48 lands=1 open_lands=0 creatures=6 open_creatures=3 float=3 segment_pays=4 successful_pays=3 first_bill={G}{G} last_bill={3}{G}{G} first_pre_open=5 last_post_open=3
+[resource] T4 site=l2-a0-bill line={{G}{G}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Forest#17 k0 avail=0 lanes: Gx1
+   src Llanowar Elves#50 k0 avail=0 lanes: Gx1
+   src Elvish Mystic#14 k0 avail=0 lanes: Gx1
+   src Elvish Archdruid#6 k0 avail=0 lanes: Gx4
+   bill t=63 Gx2 pos=0
+   step 0 (0): Forest#17:G Llanowar Elves#50:G stash=w0u0b0r0g0c0h0 pays=-1
+[l2-a0-bill] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 bp=0 src=commit site=10 seen=-1 bill={G}{G} verdict=payable entries=1 replay=1 native_raw=1 taps=Forest#17,Llanowar_Elves#50 us=74
+[resource] T4 site=l2-priced-bill line={{1}{G}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Forest#17 k0 avail=0 lanes: Gx1
+   src Llanowar Elves#50 k0 avail=0 lanes: Gx1
+   src Elvish Mystic#14 k0 avail=0 lanes: Gx1
+   src Elvish Archdruid#6 k0 avail=0 lanes: Gx4
+   bill t=63 Gx1 pos=0
+   bill t=63 WUBRGCx1 pos=0
+   step 0 (0): Forest#17:G Llanowar Elves#50:G stash=w0u0b0r0g0c0h0 pays=-1
+[resource] T4 site=l2-priced-bill line={{1}{G}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Llanowar Elves#50 k0 avail=0 lanes: Gx1
+   src Elvish Mystic#14 k0 avail=0 lanes: Gx1
+   src Elvish Archdruid#6 k0 avail=0 lanes: Gx4
+   bill t=63 Gx1 pos=0
+   bill t=63 WUBRGCx1 pos=0
+   step 0 (0): Llanowar Elves#50:G Elvish Mystic#14:G stash=w0u0b0r0g0c0h0 pays=-1
+[resource] T4 site=l2-priced-bill line={{1}{G}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Forest#17 k0 avail=0 lanes: Gx1
+   src Elvish Mystic#14 k0 avail=0 lanes: Gx1
+   src Elvish Archdruid#6 k0 avail=0 lanes: Gx4
+   bill t=63 Gx1 pos=0
+   bill t=63 WUBRGCx1 pos=0
+   step 0 (0): Forest#17:G Elvish Mystic#14:G stash=w0u0b0r0g0c0h0 pays=-1
+[resource] T4 site=l2-priced-bill line={{1}{G}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Forest#17 k0 avail=0 lanes: Gx1
+   src Llanowar Elves#50 k0 avail=0 lanes: Gx1
+   src Elvish Archdruid#6 k0 avail=0 lanes: Gx4
+   bill t=63 Gx1 pos=0
+   bill t=63 WUBRGCx1 pos=0
+   step 0 (0): Forest#17:G Llanowar Elves#50:G stash=w0u0b0r0g0c0h0 pays=-1
+[resource] T4 site=l2-priced-bill line={{1}{G}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Forest#17 k0 avail=0 lanes: Gx1
+   src Llanowar Elves#50 k0 avail=0 lanes: Gx1
+   src Elvish Mystic#14 k0 avail=0 lanes: Gx1
+   bill t=63 Gx1 pos=0
+   bill t=63 WUBRGCx1 pos=0
+   step 0 (0): Forest#17:G Llanowar Elves#50:G stash=w0u0b0r0g0c0h0 pays=-1
+[resource] T4 site=l2-priced-bill line={{1}{G}{G}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Forest#17 k0 avail=0 lanes: Gx1
+   src Llanowar Elves#50 k0 avail=0 lanes: Gx1
+   src Elvish Mystic#14 k0 avail=0 lanes: Gx1
+   src Elvish Archdruid#6 k0 avail=0 lanes: Gx4
+   bill t=63 Gx2 pos=0
+   bill t=63 WUBRGCx1 pos=0
+   step 0 (0): Forest#17:G Llanowar Elves#50:G Elvish Mystic#14:G stash=w0u0b0r0g0c0h0 pays=-1
+[resource] T4 site=l2-priced-bill line={{1}{G}{G}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Llanowar Elves#50 k0 avail=0 lanes: Gx1
+   src Elvish Mystic#14 k0 avail=0 lanes: Gx1
+   src Elvish Archdruid#6 k0 avail=0 lanes: Gx4
+   bill t=63 Gx2 pos=0
+   bill t=63 WUBRGCx1 pos=0
+   step 0 (0): Llanowar Elves#50:G Elvish Mystic#14:G Elvish Archdruid#6:G stash=w0u0b0r0g3c0h0 pays=-1
+[resource] T4 site=l2-priced-bill line={{1}{G}{G}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Forest#17 k0 avail=0 lanes: Gx1
+   src Elvish Mystic#14 k0 avail=0 lanes: Gx1
+   src Elvish Archdruid#6 k0 avail=0 lanes: Gx4
+   bill t=63 Gx2 pos=0
+   bill t=63 WUBRGCx1 pos=0
+   step 0 (0): Forest#17:G Elvish Mystic#14:G Elvish Archdruid#6:G stash=w0u0b0r0g3c0h0 pays=-1
+[resource] T4 site=l2-priced-bill line={{1}{G}{G}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Forest#17 k0 avail=0 lanes: Gx1
+   src Llanowar Elves#50 k0 avail=0 lanes: Gx1
+   src Elvish Archdruid#6 k0 avail=0 lanes: Gx4
+   bill t=63 Gx2 pos=0
+   bill t=63 WUBRGCx1 pos=0
+   step 0 (0): Forest#17:G Llanowar Elves#50:G Elvish Archdruid#6:G stash=w0u0b0r0g3c0h0 pays=-1
+[resource] T4 site=l2-priced-bill line={{1}{G}{G}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Forest#17 k0 avail=0 lanes: Gx1
+   src Llanowar Elves#50 k0 avail=0 lanes: Gx1
+   src Elvish Mystic#14 k0 avail=0 lanes: Gx1
+   bill t=63 Gx2 pos=0
+   bill t=63 WUBRGCx1 pos=0
+   step 0 (0): Forest#17:G Llanowar Elves#50:G Elvish Mystic#14:G stash=w0u0b0r0g0c0h0 pays=-1
+[resource] T4 site=l2-priced-bill line={{2}{G}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Forest#17 k0 avail=0 lanes: Gx1
+   src Llanowar Elves#50 k0 avail=0 lanes: Gx1
+   src Elvish Mystic#14 k0 avail=0 lanes: Gx1
+   src Elvish Archdruid#6 k0 avail=0 lanes: Gx4
+   bill t=63 Gx1 pos=0
+   bill t=63 WUBRGCx2 pos=0
+   step 0 (0): Forest#17:G Llanowar Elves#50:G Elvish Mystic#14:G stash=w0u0b0r0g0c0h0 pays=-1
+[resource] T4 site=l2-priced-bill line={{2}{G}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Llanowar Elves#50 k0 avail=0 lanes: Gx1
+   src Elvish Mystic#14 k0 avail=0 lanes: Gx1
+   src Elvish Archdruid#6 k0 avail=0 lanes: Gx4
+   bill t=63 Gx1 pos=0
+   bill t=63 WUBRGCx2 pos=0
+   step 0 (0): Llanowar Elves#50:G Elvish Mystic#14:G Elvish Archdruid#6:G stash=w0u0b0r0g3c0h0 pays=-1
+[resource] T4 site=l2-priced-bill line={{2}{G}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Forest#17 k0 avail=0 lanes: Gx1
+   src Elvish Mystic#14 k0 avail=0 lanes: Gx1
+   src Elvish Archdruid#6 k0 avail=0 lanes: Gx4
+   bill t=63 Gx1 pos=0
+   bill t=63 WUBRGCx2 pos=0
+   step 0 (0): Forest#17:G Elvish Mystic#14:G Elvish Archdruid#6:G stash=w0u0b0r0g3c0h0 pays=-1
+[resource] T4 site=l2-priced-bill line={{2}{G}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Forest#17 k0 avail=0 lanes: Gx1
+   src Llanowar Elves#50 k0 avail=0 lanes: Gx1
+   src Elvish Archdruid#6 k0 avail=0 lanes: Gx4
+   bill t=63 Gx1 pos=0
+   bill t=63 WUBRGCx2 pos=0
+   step 0 (0): Forest#17:G Llanowar Elves#50:G Elvish Archdruid#6:G stash=w0u0b0r0g3c0h0 pays=-1
+[resource] T4 site=l2-priced-bill line={{2}{G}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Forest#17 k0 avail=0 lanes: Gx1
+   src Llanowar Elves#50 k0 avail=0 lanes: Gx1
+   src Elvish Mystic#14 k0 avail=0 lanes: Gx1
+   bill t=63 Gx1 pos=0
+   bill t=63 WUBRGCx2 pos=0
+   step 0 (0): Forest#17:G Llanowar Elves#50:G Elvish Mystic#14:G stash=w0u0b0r0g0c0h0 pays=-1
+[resource] T4 site=l2-priced-bill line={{3}{G}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Forest#17 k0 avail=0 lanes: Gx1
+   src Llanowar Elves#50 k0 avail=0 lanes: Gx1
+   src Elvish Mystic#14 k0 avail=0 lanes: Gx1
+   src Elvish Archdruid#6 k0 avail=0 lanes: Gx4
+   bill t=63 Gx1 pos=0
+   bill t=63 WUBRGCx3 pos=0
+   step 0 (0): Forest#17:G Llanowar Elves#50:G Elvish Mystic#14:G Elvish Archdruid#6:G stash=w0u0b0r0g3c0h0 pays=-1
+[resource] T4 site=l2-priced-bill line={{3}{G}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Llanowar Elves#50 k0 avail=0 lanes: Gx1
+   src Elvish Mystic#14 k0 avail=0 lanes: Gx1
+   src Elvish Archdruid#6 k0 avail=0 lanes: Gx4
+   bill t=63 Gx1 pos=0
+   bill t=63 WUBRGCx3 pos=0
+   step 0 (0): Llanowar Elves#50:G Elvish Mystic#14:G Elvish Archdruid#6:G stash=w0u0b0r0g2c0h0 pays=-1
+[resource] T4 site=l2-priced-bill line={{3}{G}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Forest#17 k0 avail=0 lanes: Gx1
+   src Elvish Mystic#14 k0 avail=0 lanes: Gx1
+   src Elvish Archdruid#6 k0 avail=0 lanes: Gx4
+   bill t=63 Gx1 pos=0
+   bill t=63 WUBRGCx3 pos=0
+   step 0 (0): Forest#17:G Elvish Mystic#14:G Elvish Archdruid#6:G stash=w0u0b0r0g2c0h0 pays=-1
+[resource] T4 site=l2-priced-bill line={{3}{G}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Forest#17 k0 avail=0 lanes: Gx1
+   src Llanowar Elves#50 k0 avail=0 lanes: Gx1
+   src Elvish Archdruid#6 k0 avail=0 lanes: Gx4
+   bill t=63 Gx1 pos=0
+   bill t=63 WUBRGCx3 pos=0
+   step 0 (0): Forest#17:G Llanowar Elves#50:G Elvish Archdruid#6:G stash=w0u0b0r0g2c0h0 pays=-1
+[resource] T4 site=l2-priced-bill line={{3}{G}}| -> UNPAYABLE fail_step=0  float0=w0u0b0r0g0c0h0
+   src Forest#17 k0 avail=0 lanes: Gx1
+   src Llanowar Elves#50 k0 avail=0 lanes: Gx1
+   src Elvish Mystic#14 k0 avail=0 lanes: Gx1
+   bill t=63 Gx1 pos=0
+   bill t=63 WUBRGCx3 pos=0
+[resource] T4 site=l2-priced-bill line={{G}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Forest#17 k0 avail=0 lanes: Gx1
+   src Llanowar Elves#50 k0 avail=0 lanes: Gx1
+   src Elvish Mystic#14 k0 avail=0 lanes: Gx1
+   src Elvish Archdruid#6 k0 avail=0 lanes: Gx4
+   bill t=63 Gx1 pos=0
+   step 0 (0): Forest#17:G stash=w0u0b0r0g0c0h0 pays=-1
+[resource] T4 site=l2-priced-bill line={{G}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Llanowar Elves#50 k0 avail=0 lanes: Gx1
+   src Elvish Mystic#14 k0 avail=0 lanes: Gx1
+   src Elvish Archdruid#6 k0 avail=0 lanes: Gx4
+   bill t=63 Gx1 pos=0
+   step 0 (0): Llanowar Elves#50:G stash=w0u0b0r0g0c0h0 pays=-1
+[resource] T4 site=l2-priced-bill line={{G}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Forest#17 k0 avail=0 lanes: Gx1
+   src Elvish Mystic#14 k0 avail=0 lanes: Gx1
+   src Elvish Archdruid#6 k0 avail=0 lanes: Gx4
+   bill t=63 Gx1 pos=0
+   step 0 (0): Forest#17:G stash=w0u0b0r0g0c0h0 pays=-1
+[resource] T4 site=l2-priced-bill line={{G}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Forest#17 k0 avail=0 lanes: Gx1
+   src Llanowar Elves#50 k0 avail=0 lanes: Gx1
+   src Elvish Archdruid#6 k0 avail=0 lanes: Gx4
+   bill t=63 Gx1 pos=0
+   step 0 (0): Forest#17:G stash=w0u0b0r0g0c0h0 pays=-1
+[resource] T4 site=l2-priced-bill line={{G}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Forest#17 k0 avail=0 lanes: Gx1
+   src Llanowar Elves#50 k0 avail=0 lanes: Gx1
+   src Elvish Mystic#14 k0 avail=0 lanes: Gx1
+   bill t=63 Gx1 pos=0
+   step 0 (0): Forest#17:G stash=w0u0b0r0g0c0h0 pays=-1
+[resource] T4 site=l2-priced-bill line={{G}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Forest#17 k0 avail=0 lanes: Gx1
+   src Llanowar Elves#50 k0 avail=0 lanes: Gx1
+   src Elvish Mystic#14 k0 avail=0 lanes: Gx1
+   src Elvish Archdruid#6 k0 avail=0 lanes: Gx4
+   bill t=63 Gx1 pos=0
+   step 0 (0): Forest#17:G stash=w0u0b0r0g0c0h0 pays=-1
+[resource] T4 site=l2-priced-bill line={{G}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Llanowar Elves#50 k0 avail=0 lanes: Gx1
+   src Elvish Mystic#14 k0 avail=0 lanes: Gx1
+   src Elvish Archdruid#6 k0 avail=0 lanes: Gx4
+   bill t=63 Gx1 pos=0
+   step 0 (0): Llanowar Elves#50:G stash=w0u0b0r0g0c0h0 pays=-1
+[resource] T4 site=l2-priced-bill line={{G}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Forest#17 k0 avail=0 lanes: Gx1
+   src Elvish Mystic#14 k0 avail=0 lanes: Gx1
+   src Elvish Archdruid#6 k0 avail=0 lanes: Gx4
+   bill t=63 Gx1 pos=0
+   step 0 (0): Forest#17:G stash=w0u0b0r0g0c0h0 pays=-1
+[resource] T4 site=l2-priced-bill line={{G}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Forest#17 k0 avail=0 lanes: Gx1
+   src Llanowar Elves#50 k0 avail=0 lanes: Gx1
+   src Elvish Archdruid#6 k0 avail=0 lanes: Gx4
+   bill t=63 Gx1 pos=0
+   step 0 (0): Forest#17:G stash=w0u0b0r0g0c0h0 pays=-1
+[resource] T4 site=l2-priced-bill line={{G}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Forest#17 k0 avail=0 lanes: Gx1
+   src Llanowar Elves#50 k0 avail=0 lanes: Gx1
+   src Elvish Mystic#14 k0 avail=0 lanes: Gx1
+   bill t=63 Gx1 pos=0
+   step 0 (0): Forest#17:G stash=w0u0b0r0g0c0h0 pays=-1
+[resource] T4 site=l2-priced-bill line={{G}{G}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Llanowar Elves#50 k0 avail=0 lanes: Gx1
+   src Elvish Mystic#14 k0 avail=0 lanes: Gx1
+   src Elvish Archdruid#6 k0 avail=0 lanes: Gx4
+   bill t=63 Gx2 pos=0
+   step 0 (0): Llanowar Elves#50:G Elvish Mystic#14:G stash=w0u0b0r0g0c0h0 pays=-1
+[resource] T4 site=l2-priced-bill line={{G}{G}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Forest#17 k0 avail=0 lanes: Gx1
+   src Elvish Mystic#14 k0 avail=0 lanes: Gx1
+   src Elvish Archdruid#6 k0 avail=0 lanes: Gx4
+   bill t=63 Gx2 pos=0
+   step 0 (0): Forest#17:G Elvish Mystic#14:G stash=w0u0b0r0g0c0h0 pays=-1
+[resource] T4 site=l2-priced-bill line={{G}{G}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Forest#17 k0 avail=0 lanes: Gx1
+   src Llanowar Elves#50 k0 avail=0 lanes: Gx1
+   src Elvish Archdruid#6 k0 avail=0 lanes: Gx4
+   bill t=63 Gx2 pos=0
+   step 0 (0): Forest#17:G Llanowar Elves#50:G stash=w0u0b0r0g0c0h0 pays=-1
+[resource] T4 site=l2-priced-bill line={{G}{G}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Forest#17 k0 avail=0 lanes: Gx1
+   src Llanowar Elves#50 k0 avail=0 lanes: Gx1
+   src Elvish Mystic#14 k0 avail=0 lanes: Gx1
+   bill t=63 Gx2 pos=0
+   step 0 (0): Forest#17:G Llanowar Elves#50:G stash=w0u0b0r0g0c0h0 pays=-1
+[resource] T4 site=l2-priced-bill line={{G}{G}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Forest#17 k0 avail=0 lanes: Gx1
+   src Llanowar Elves#50 k0 avail=0 lanes: Gx1
+   src Elvish Mystic#14 k0 avail=0 lanes: Gx1
+   src Elvish Archdruid#6 k0 avail=0 lanes: Gx4
+   bill t=63 Gx2 pos=0
+   step 0 (0): Forest#17:G Llanowar Elves#50:G stash=w0u0b0r0g0c0h0 pays=-1
+[resource] T4 site=l2-priced-bill line={{1}{G}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Forest#17 k0 avail=0 TAPPED lanes: Gx1
+   src Llanowar Elves#50 k0 avail=0 TAPPED lanes: Gx1
+   src Elvish Mystic#14 k0 avail=0 lanes: Gx1
+   src Elvish Archdruid#6 k0 avail=0 lanes: Gx4
+   bill t=63 Gx1 pos=0
+   bill t=63 WUBRGCx1 pos=0
+   step 0 (0): Elvish Mystic#14:G Elvish Archdruid#6:G stash=w0u0b0r0g3c0h0 pays=-1
+[resource] T4 site=l2-priced-bill line={{1}{G}{G}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Forest#17 k0 avail=0 TAPPED lanes: Gx1
+   src Llanowar Elves#50 k0 avail=0 TAPPED lanes: Gx1
+   src Elvish Mystic#14 k0 avail=0 lanes: Gx1
+   src Elvish Archdruid#6 k0 avail=0 lanes: Gx4
+   bill t=63 Gx2 pos=0
+   bill t=63 WUBRGCx1 pos=0
+   step 0 (0): Elvish Mystic#14:G Elvish Archdruid#6:G stash=w0u0b0r0g2c0h0 pays=-1
+[resource] T4 site=l2-priced-bill line={{2}{G}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Forest#17 k0 avail=0 TAPPED lanes: Gx1
+   src Llanowar Elves#50 k0 avail=0 TAPPED lanes: Gx1
+   src Elvish Mystic#14 k0 avail=0 lanes: Gx1
+   src Elvish Archdruid#6 k0 avail=0 lanes: Gx4
+   bill t=63 Gx1 pos=0
+   bill t=63 WUBRGCx2 pos=0
+   step 0 (0): Elvish Mystic#14:G Elvish Archdruid#6:G stash=w0u0b0r0g2c0h0 pays=-1
+[resource] T4 site=l2-priced-bill line={{3}{G}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Forest#17 k0 avail=0 TAPPED lanes: Gx1
+   src Llanowar Elves#50 k0 avail=0 TAPPED lanes: Gx1
+   src Elvish Mystic#14 k0 avail=0 lanes: Gx1
+   src Elvish Archdruid#6 k0 avail=0 lanes: Gx4
+   bill t=63 Gx1 pos=0
+   bill t=63 WUBRGCx3 pos=0
+   step 0 (0): Elvish Mystic#14:G Elvish Archdruid#6:G stash=w0u0b0r0g1c0h0 pays=-1
+[resource] T4 site=l2-priced-bill line={{G}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Forest#17 k0 avail=0 TAPPED lanes: Gx1
+   src Llanowar Elves#50 k0 avail=0 TAPPED lanes: Gx1
+   src Elvish Mystic#14 k0 avail=0 lanes: Gx1
+   src Elvish Archdruid#6 k0 avail=0 lanes: Gx4
+   bill t=63 Gx1 pos=0
+   step 0 (0): Elvish Mystic#14:G stash=w0u0b0r0g0c0h0 pays=-1
+[resource] T4 site=l2-priced-bill line={{G}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Forest#17 k0 avail=0 TAPPED lanes: Gx1
+   src Llanowar Elves#50 k0 avail=0 TAPPED lanes: Gx1
+   src Elvish Mystic#14 k0 avail=0 lanes: Gx1
+   src Elvish Archdruid#6 k0 avail=0 lanes: Gx4
+   bill t=63 Gx1 pos=0
+   step 0 (0): Elvish Mystic#14:G stash=w0u0b0r0g0c0h0 pays=-1
+[resource] T4 site=l2-priced-bill line={{G}{G}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Forest#17 k0 avail=0 TAPPED lanes: Gx1
+   src Llanowar Elves#50 k0 avail=0 TAPPED lanes: Gx1
+   src Elvish Mystic#14 k0 avail=0 lanes: Gx1
+   src Elvish Archdruid#6 k0 avail=0 lanes: Gx4
+   bill t=63 Gx2 pos=0
+   step 0 (0): Elvish Mystic#14:G Elvish Archdruid#6:G stash=w0u0b0r0g3c0h0 pays=-1
+[l2-priced-bill] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 bp=0 src=commit site=10 seen=-1 bill={G}{G} line_owed={3}{G}{G}{G}{G}{G}{G} line_rest=- line_held=0 line_actions=3 reserved_host=0 line_unseen=0 scenarios=7 cards=35 skipped=4 skipped_weight=8 weight=1266 payable_weight=1258 unknown_weight=8 marginal_unknown=0 priced_sources=1 prices=6:4 verdict=payable fail_step=-1 reason=- replay=1 native_raw=1 taps=Forest#17,Llanowar_Elves#50 native_potential=1258 priced_potential=1258 native_potential_unknown=8 priced_potential_unknown=8 us=292
+[resource] T4 site=l2-priced-line line={{G}{G}}| -> UNPAYABLE fail_step=0  float0=w0u0b0r0g0c0h0
+   src Forest#17 k0 avail=0 lanes: Gx1
+   src Llanowar Elves#50 k0 avail=0 lanes: Gx1
+   src Elvish Mystic#14 k0 avail=0 lanes: Gx1
+   src Elvish Archdruid#6 k0 avail=0 lanes: Gx4
+   bill t=63 Gx2 pos=0
+   bill t=536870912 Gx4 pos=-1
+   bill t=536870912 WUBRGCx3 pos=-1
+[l2-priced-line] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 bp=0 src=commit site=10 seen=-1 bill={G}{G} line_owed={3}{G}{G}{G}{G}{G}{G} line_rest={3}{G}{G}{G}{G} line_held=1 line_actions=3 reserved_host=0 line_unseen=0 scenarios=7 cards=35 skipped=4 skipped_weight=8 weight=1266 payable_weight=1258 unknown_weight=8 marginal_unknown=0 priced_sources=1 prices=6:4 verdict=unpayable fail_step=0 reason=- replay=0 native_raw=0 taps=- native_potential=-1 priced_potential=-1 native_potential_unknown=-1 priced_potential_unknown=-1 us=30
+[resource] T4 site=l2-priced-sequence line=Leaf-Crowned Visionary{{G}{G}}|Elvish Clancaller{{G}{G}}|Galadhrim Brigade{{3}{G}{G}}| -> UNPAYABLE fail_step=2  float0=w0u0b0r0g0c0h0
+   src Forest#17 k0 avail=0 lanes: Gx1
+   src Llanowar Elves#50 k0 avail=0 lanes: Gx1
+   src Elvish Mystic#14 k0 avail=0 lanes: Gx1
+   src Elvish Archdruid#6 k0 avail=0 lanes: Gx4
+   bill t=63 Gx2 pos=0
+   bill t=127 Gx2 pos=1
+   bill t=191 Gx2 pos=2
+   bill t=191 WUBRGCx3 pos=2
+[l2-priced-sequence] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 bp=0 src=commit site=10 seen=-1 bill={G}{G} line_owed={3}{G}{G}{G}{G}{G}{G} line_rest=- line_held=0 line_actions=3 reserved_host=0 line_unseen=0 scenarios=7 cards=35 skipped=4 skipped_weight=8 weight=1266 payable_weight=1258 unknown_weight=8 marginal_unknown=0 priced_sources=1 prices=6:4 verdict=unpayable fail_step=2 reason=- replay=0 native_raw=0 taps=- native_potential=-1 priced_potential=-1 native_potential_unknown=-1 priced_potential_unknown=-1 us=55
+[l2-options] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 src=commit site=10 seen=-1 who=Leaf-Crowned_Visionary bill={G}{G} results=10 replayed=10 native_match=1 orchard_lag_match=0 unmodeled=0 open_lands=1 open_creatures=4
+[l2-frontier] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 bp=0 who=Leaf-Crowned_Visionary bill={G}{G} max=16 returned=10 offered=9 overflow=0 native_found=1 unmodeled=0
+[l2-prefix-replay] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=204
+[l2-prefix-stop] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 copied=1 real_site=10 real_seen=-1 copy_site=10 copy_seen=0 real_pre=1 copy_pre=1 shape=0 board=1 ok=1 us=61
+[l2-draw-scenario] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Allosaurus_Shepherd count=2 library=49 same_top=0 copied=1 site=1 pre=1 hand_diff=1 library_diff=1 ok=1 us=60
+[l2-scenario-continuation] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Allosaurus_Shepherd count=2 library=49 enumerated=17 checked=17 legal=15 lethal=0 eval=1600 thrown=0 error=0 us=499
+[l2-scenario-pair] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Allosaurus_Shepherd arm=ORACLE_0 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=17 native_legal=15 native_lethal=0 alt_enumerated=8 alt_checked=8 alt_legal=7 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=291
+[l2-scenario-pair] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Allosaurus_Shepherd arm=ORACLE_1 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=17 native_legal=15 native_lethal=0 alt_enumerated=8 alt_checked=8 alt_legal=7 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=183
+[l2-scenario-pair] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Allosaurus_Shepherd arm=ORACLE_2 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=17 native_legal=15 native_lethal=0 alt_enumerated=8 alt_checked=8 alt_legal=7 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=150
+[l2-scenario-pair] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Allosaurus_Shepherd arm=ORACLE_3 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=17 native_legal=15 native_lethal=0 alt_enumerated=8 alt_checked=8 alt_legal=7 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=296
+[l2-scenario-pair] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Allosaurus_Shepherd arm=ORACLE_4 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=17 native_legal=15 native_lethal=0 alt_enumerated=8 alt_checked=8 alt_legal=7 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=161
+[l2-scenario-pair] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Allosaurus_Shepherd arm=ORACLE_5 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=17 native_legal=15 native_lethal=0 alt_enumerated=8 alt_checked=8 alt_legal=7 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=135
+[l2-scenario-pair] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Allosaurus_Shepherd arm=ORACLE_6 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=17 native_legal=15 native_lethal=0 alt_enumerated=8 alt_checked=8 alt_legal=7 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=139
+[l2-scenario-pair] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Allosaurus_Shepherd arm=ORACLE_7 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=1 native_checked=17 native_legal=15 native_lethal=0 alt_enumerated=0 alt_checked=0 alt_legal=0 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=0
+[l2-scenario-pair] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Allosaurus_Shepherd arm=ORACLE_8 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=1 native_checked=17 native_legal=15 native_lethal=0 alt_enumerated=0 alt_checked=0 alt_legal=0 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=0
+[l2-draw-scenario] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Cavern_of_Souls count=1 library=49 same_top=0 copied=1 site=1 pre=1 hand_diff=1 library_diff=1 ok=1 us=48
+[l2-scenario-continuation] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Cavern_of_Souls count=1 library=49 enumerated=24 checked=24 legal=20 lethal=0 eval=1100 thrown=0 error=0 us=603
+[l2-scenario-pair] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Cavern_of_Souls arm=ORACLE_0 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=24 native_legal=20 native_lethal=0 alt_enumerated=14 alt_checked=14 alt_legal=13 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=258
+[l2-scenario-pair] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Cavern_of_Souls arm=ORACLE_1 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=24 native_legal=20 native_lethal=0 alt_enumerated=14 alt_checked=14 alt_legal=13 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=226
+[l2-scenario-pair] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Cavern_of_Souls arm=ORACLE_2 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=24 native_legal=20 native_lethal=0 alt_enumerated=14 alt_checked=14 alt_legal=13 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=212
+[l2-scenario-pair] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Cavern_of_Souls arm=ORACLE_3 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=24 native_legal=20 native_lethal=0 alt_enumerated=14 alt_checked=14 alt_legal=13 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=207
+[l2-scenario-pair] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Cavern_of_Souls arm=ORACLE_4 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=24 native_legal=20 native_lethal=0 alt_enumerated=14 alt_checked=14 alt_legal=13 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=202
+[l2-scenario-pair] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Cavern_of_Souls arm=ORACLE_5 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=24 native_legal=20 native_lethal=0 alt_enumerated=14 alt_checked=14 alt_legal=13 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=303
+[l2-scenario-pair] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Cavern_of_Souls arm=ORACLE_6 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=24 native_legal=20 native_lethal=0 alt_enumerated=14 alt_checked=14 alt_legal=13 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=340
+[l2-scenario-pair] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Cavern_of_Souls arm=ORACLE_7 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=1 native_checked=24 native_legal=20 native_lethal=0 alt_enumerated=0 alt_checked=0 alt_legal=0 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=0
+[l2-scenario-pair] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Cavern_of_Souls arm=ORACLE_8 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=1 native_checked=24 native_legal=20 native_lethal=0 alt_enumerated=0 alt_checked=0 alt_legal=0 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=0
+[l2-draw-scenario] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Concordant_Crossroads count=1 library=49 same_top=0 copied=1 site=1 pre=1 hand_diff=1 library_diff=1 ok=1 us=55
+[l2-scenario-continuation] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Concordant_Crossroads count=1 library=49 enumerated=11 checked=11 legal=10 lethal=0 eval=1000 thrown=0 error=0 us=245
+[l2-scenario-pair] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Concordant_Crossroads arm=ORACLE_0 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=11 native_legal=10 native_lethal=0 alt_enumerated=5 alt_checked=5 alt_legal=5 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=105
+[l2-scenario-pair] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Concordant_Crossroads arm=ORACLE_1 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=11 native_legal=10 native_lethal=0 alt_enumerated=5 alt_checked=5 alt_legal=5 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=89
+[l2-scenario-pair] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Concordant_Crossroads arm=ORACLE_2 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=11 native_legal=10 native_lethal=0 alt_enumerated=5 alt_checked=5 alt_legal=5 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=80
+[l2-scenario-pair] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Concordant_Crossroads arm=ORACLE_3 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=11 native_legal=10 native_lethal=0 alt_enumerated=5 alt_checked=5 alt_legal=5 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=76
+[l2-scenario-pair] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Concordant_Crossroads arm=ORACLE_4 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=11 native_legal=10 native_lethal=0 alt_enumerated=5 alt_checked=5 alt_legal=5 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=79
+[l2-scenario-pair] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Concordant_Crossroads arm=ORACLE_5 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=11 native_legal=10 native_lethal=0 alt_enumerated=5 alt_checked=5 alt_legal=5 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=181
+[l2-scenario-pair] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Concordant_Crossroads arm=ORACLE_6 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=11 native_legal=10 native_lethal=0 alt_enumerated=5 alt_checked=5 alt_legal=5 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=124
+[l2-scenario-pair] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Concordant_Crossroads arm=ORACLE_7 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=1 native_checked=11 native_legal=10 native_lethal=0 alt_enumerated=0 alt_checked=0 alt_legal=0 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=0
+[l2-scenario-pair] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Concordant_Crossroads arm=ORACLE_8 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=1 native_checked=11 native_legal=10 native_lethal=0 alt_enumerated=0 alt_checked=0 alt_legal=0 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=0
+[l2-draw-scenario] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Elvish_Archdruid count=3 library=49 same_top=0 copied=1 site=1 pre=1 hand_diff=1 library_diff=1 ok=1 us=47
+[l2-scenario-continuation] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Elvish_Archdruid count=3 library=49 enumerated=12 checked=12 legal=11 lethal=0 eval=1000 thrown=0 error=0 us=199
+[l2-scenario-pair] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Elvish_Archdruid arm=ORACLE_0 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=12 native_legal=11 native_lethal=0 alt_enumerated=4 alt_checked=4 alt_legal=4 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=67
+[l2-scenario-pair] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Elvish_Archdruid arm=ORACLE_1 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=12 native_legal=11 native_lethal=0 alt_enumerated=4 alt_checked=4 alt_legal=4 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=57
+[l2-scenario-pair] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Elvish_Archdruid arm=ORACLE_2 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=12 native_legal=11 native_lethal=0 alt_enumerated=4 alt_checked=4 alt_legal=4 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=53
+[l2-scenario-pair] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Elvish_Archdruid arm=ORACLE_3 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=12 native_legal=11 native_lethal=0 alt_enumerated=4 alt_checked=4 alt_legal=4 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=51
+[l2-scenario-pair] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Elvish_Archdruid arm=ORACLE_4 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=12 native_legal=11 native_lethal=0 alt_enumerated=4 alt_checked=4 alt_legal=4 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=51
+[l2-scenario-pair] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Elvish_Archdruid arm=ORACLE_5 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=12 native_legal=11 native_lethal=0 alt_enumerated=4 alt_checked=4 alt_legal=4 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=47
+[l2-scenario-pair] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Elvish_Archdruid arm=ORACLE_6 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=12 native_legal=11 native_lethal=0 alt_enumerated=4 alt_checked=4 alt_legal=4 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=50
+[l2-scenario-pair] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Elvish_Archdruid arm=ORACLE_7 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=1 native_checked=12 native_legal=11 native_lethal=0 alt_enumerated=0 alt_checked=0 alt_legal=0 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=0
+[l2-scenario-pair] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Elvish_Archdruid arm=ORACLE_8 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=1 native_checked=12 native_legal=11 native_lethal=0 alt_enumerated=0 alt_checked=0 alt_legal=0 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=0
+[l2-draw-scenario] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Elvish_Clancaller count=3 library=49 same_top=0 copied=1 site=1 pre=1 hand_diff=1 library_diff=1 ok=1 us=42
+[l2-scenario-continuation] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Elvish_Clancaller count=3 library=49 enumerated=14 checked=14 legal=12 lethal=0 eval=1000 thrown=0 error=0 us=226
+[l2-scenario-pair] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Elvish_Clancaller arm=ORACLE_0 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=14 native_legal=12 native_lethal=0 alt_enumerated=6 alt_checked=6 alt_legal=6 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=79
+[l2-scenario-pair] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Elvish_Clancaller arm=ORACLE_1 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=14 native_legal=12 native_lethal=0 alt_enumerated=6 alt_checked=6 alt_legal=6 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=164
+[l2-scenario-pair] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Elvish_Clancaller arm=ORACLE_2 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=14 native_legal=12 native_lethal=0 alt_enumerated=6 alt_checked=6 alt_legal=6 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=85
+[l2-scenario-pair] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Elvish_Clancaller arm=ORACLE_3 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=14 native_legal=12 native_lethal=0 alt_enumerated=6 alt_checked=6 alt_legal=6 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=72
+[l2-scenario-pair] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Elvish_Clancaller arm=ORACLE_4 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=14 native_legal=12 native_lethal=0 alt_enumerated=6 alt_checked=6 alt_legal=6 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=67
+[l2-scenario-pair] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Elvish_Clancaller arm=ORACLE_5 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=14 native_legal=12 native_lethal=0 alt_enumerated=6 alt_checked=6 alt_legal=6 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=69
+[l2-scenario-pair] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Elvish_Clancaller arm=ORACLE_6 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=14 native_legal=12 native_lethal=0 alt_enumerated=6 alt_checked=6 alt_legal=6 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=69
+[l2-scenario-pair] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Elvish_Clancaller arm=ORACLE_7 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=1 native_checked=14 native_legal=12 native_lethal=0 alt_enumerated=0 alt_checked=0 alt_legal=0 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=0
+[l2-scenario-pair] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Elvish_Clancaller arm=ORACLE_8 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=1 native_checked=14 native_legal=12 native_lethal=0 alt_enumerated=0 alt_checked=0 alt_legal=0 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=0
+[l2-draw-scenario] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Elvish_Mystic count=1 library=49 same_top=0 copied=1 site=1 pre=1 hand_diff=1 library_diff=1 ok=1 us=110
+[l2-scenario-continuation] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Elvish_Mystic count=1 library=49 enumerated=17 checked=17 legal=15 lethal=0 eval=1600 thrown=0 error=0 us=441
+[l2-scenario-pair] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Elvish_Mystic arm=ORACLE_0 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=17 native_legal=15 native_lethal=0 alt_enumerated=8 alt_checked=8 alt_legal=7 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=173
+[l2-scenario-pair] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Elvish_Mystic arm=ORACLE_1 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=17 native_legal=15 native_lethal=0 alt_enumerated=8 alt_checked=8 alt_legal=7 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=150
+[l2-scenario-pair] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Elvish_Mystic arm=ORACLE_2 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=17 native_legal=15 native_lethal=0 alt_enumerated=8 alt_checked=8 alt_legal=7 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=250
+[l2-scenario-pair] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Elvish_Mystic arm=ORACLE_3 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=17 native_legal=15 native_lethal=0 alt_enumerated=8 alt_checked=8 alt_legal=7 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=151
+[l2-scenario-pair] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Elvish_Mystic arm=ORACLE_4 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=17 native_legal=15 native_lethal=0 alt_enumerated=8 alt_checked=8 alt_legal=7 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=138
+[l2-scenario-pair] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Elvish_Mystic arm=ORACLE_5 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=17 native_legal=15 native_lethal=0 alt_enumerated=8 alt_checked=8 alt_legal=7 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=128
+[l2-scenario-pair] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Elvish_Mystic arm=ORACLE_6 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=17 native_legal=15 native_lethal=0 alt_enumerated=8 alt_checked=8 alt_legal=7 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=131
+[l2-scenario-pair] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Elvish_Mystic arm=ORACLE_7 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=1 native_checked=17 native_legal=15 native_lethal=0 alt_enumerated=0 alt_checked=0 alt_legal=0 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=0
+[l2-scenario-pair] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Elvish_Mystic arm=ORACLE_8 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=1 native_checked=17 native_legal=15 native_lethal=0 alt_enumerated=0 alt_checked=0 alt_legal=0 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=0
+[l2-draw-scenario] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Ezuri,_Renegade_Leader count=1 library=49 same_top=0 copied=1 site=1 pre=1 hand_diff=1 library_diff=1 ok=1 us=43
+[l2-scenario-continuation] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Ezuri,_Renegade_Leader count=1 library=49 enumerated=12 checked=12 legal=11 lethal=0 eval=1000 thrown=0 error=0 us=181
+[l2-scenario-pair] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Ezuri,_Renegade_Leader arm=ORACLE_0 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=12 native_legal=11 native_lethal=0 alt_enumerated=4 alt_checked=4 alt_legal=4 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=64
+[l2-scenario-pair] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Ezuri,_Renegade_Leader arm=ORACLE_1 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=12 native_legal=11 native_lethal=0 alt_enumerated=4 alt_checked=4 alt_legal=4 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=56
+[l2-scenario-pair] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Ezuri,_Renegade_Leader arm=ORACLE_2 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=12 native_legal=11 native_lethal=0 alt_enumerated=4 alt_checked=4 alt_legal=4 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=56
+[l2-scenario-pair] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Ezuri,_Renegade_Leader arm=ORACLE_3 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=12 native_legal=11 native_lethal=0 alt_enumerated=4 alt_checked=4 alt_legal=4 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=52
+[l2-scenario-pair] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Ezuri,_Renegade_Leader arm=ORACLE_4 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=12 native_legal=11 native_lethal=0 alt_enumerated=4 alt_checked=4 alt_legal=4 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=53
+[l2-scenario-pair] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Ezuri,_Renegade_Leader arm=ORACLE_5 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=12 native_legal=11 native_lethal=0 alt_enumerated=4 alt_checked=4 alt_legal=4 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=126
+[l2-scenario-pair] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Ezuri,_Renegade_Leader arm=ORACLE_6 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=12 native_legal=11 native_lethal=0 alt_enumerated=4 alt_checked=4 alt_legal=4 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=85
+[l2-scenario-pair] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Ezuri,_Renegade_Leader arm=ORACLE_7 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=1 native_checked=12 native_legal=11 native_lethal=0 alt_enumerated=0 alt_checked=0 alt_legal=0 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=0
+[l2-scenario-pair] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Ezuri,_Renegade_Leader arm=ORACLE_8 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=1 native_checked=12 native_legal=11 native_lethal=0 alt_enumerated=0 alt_checked=0 alt_legal=0 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=0
+[l2-draw-scenario] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Forest count=14 library=49 same_top=1 copied=1 site=1 pre=1 hand_diff=0 library_diff=0 ok=1 us=43
+[l2-scenario-continuation] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Forest count=14 library=49 enumerated=24 checked=24 legal=20 lethal=0 eval=1100 thrown=0 error=0 us=1024
+[l2-scenario-pair] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Forest arm=ORACLE_0 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=24 native_legal=20 native_lethal=0 alt_enumerated=14 alt_checked=14 alt_legal=13 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=307
+[l2-scenario-pair] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Forest arm=ORACLE_1 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=24 native_legal=20 native_lethal=0 alt_enumerated=14 alt_checked=14 alt_legal=13 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=340
+[l2-scenario-pair] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Forest arm=ORACLE_2 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=24 native_legal=20 native_lethal=0 alt_enumerated=14 alt_checked=14 alt_legal=13 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=218
+[l2-scenario-pair] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Forest arm=ORACLE_3 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=24 native_legal=20 native_lethal=0 alt_enumerated=14 alt_checked=14 alt_legal=13 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=205
+[l2-scenario-pair] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Forest arm=ORACLE_4 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=24 native_legal=20 native_lethal=0 alt_enumerated=14 alt_checked=14 alt_legal=13 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=192
+[l2-scenario-pair] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Forest arm=ORACLE_5 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=24 native_legal=20 native_lethal=0 alt_enumerated=14 alt_checked=14 alt_legal=13 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=180
+[l2-scenario-pair] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Forest arm=ORACLE_6 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=24 native_legal=20 native_lethal=0 alt_enumerated=14 alt_checked=14 alt_legal=13 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=188
+[l2-scenario-pair] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Forest arm=ORACLE_7 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=1 native_checked=24 native_legal=20 native_lethal=0 alt_enumerated=0 alt_checked=0 alt_legal=0 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=0
+[l2-scenario-pair] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Forest arm=ORACLE_8 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=1 native_checked=24 native_legal=20 native_lethal=0 alt_enumerated=0 alt_checked=0 alt_legal=0 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=0
+[l2-draw-scenario] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Galadhrim_Brigade count=3 library=49 same_top=0 copied=1 site=1 pre=1 hand_diff=1 library_diff=1 ok=1 us=51
+[l2-scenario-continuation] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Galadhrim_Brigade count=3 library=49 enumerated=10 checked=10 legal=9 lethal=0 eval=1000 thrown=0 error=0 us=179
+[l2-scenario-pair] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Galadhrim_Brigade arm=ORACLE_0 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=10 native_legal=9 native_lethal=0 alt_enumerated=4 alt_checked=4 alt_legal=4 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=138
+[l2-scenario-pair] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Galadhrim_Brigade arm=ORACLE_1 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=10 native_legal=9 native_lethal=0 alt_enumerated=4 alt_checked=4 alt_legal=4 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=73
+[l2-scenario-pair] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Galadhrim_Brigade arm=ORACLE_2 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=10 native_legal=9 native_lethal=0 alt_enumerated=4 alt_checked=4 alt_legal=4 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=59
+[l2-scenario-pair] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Galadhrim_Brigade arm=ORACLE_3 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=10 native_legal=9 native_lethal=0 alt_enumerated=4 alt_checked=4 alt_legal=4 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=64
+[l2-scenario-pair] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Galadhrim_Brigade arm=ORACLE_4 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=10 native_legal=9 native_lethal=0 alt_enumerated=4 alt_checked=4 alt_legal=4 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=58
+[l2-scenario-pair] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Galadhrim_Brigade arm=ORACLE_5 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=10 native_legal=9 native_lethal=0 alt_enumerated=4 alt_checked=4 alt_legal=4 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=51
+[l2-scenario-pair] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Galadhrim_Brigade arm=ORACLE_6 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=10 native_legal=9 native_lethal=0 alt_enumerated=4 alt_checked=4 alt_legal=4 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=51
+[l2-scenario-pair] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Galadhrim_Brigade arm=ORACLE_7 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=1 native_checked=10 native_legal=9 native_lethal=0 alt_enumerated=0 alt_checked=0 alt_legal=0 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=0
+[l2-scenario-pair] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Galadhrim_Brigade arm=ORACLE_8 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=1 native_checked=10 native_legal=9 native_lethal=0 alt_enumerated=0 alt_checked=0 alt_legal=0 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=0
+[l2-draw-scenario] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Genesis_Wave count=4 library=49 same_top=0 copied=1 site=1 pre=1 hand_diff=1 library_diff=1 ok=1 us=47
+[l2-scenario-continuation] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Genesis_Wave count=4 library=49 enumerated=10 checked=10 legal=9 lethal=0 eval=1000 thrown=0 error=0 us=220
+[l2-scenario-pair] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Genesis_Wave arm=ORACLE_0 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=10 native_legal=9 native_lethal=0 alt_enumerated=4 alt_checked=4 alt_legal=4 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=108
+[l2-scenario-pair] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Genesis_Wave arm=ORACLE_1 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=10 native_legal=9 native_lethal=0 alt_enumerated=4 alt_checked=4 alt_legal=4 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=65
+[l2-scenario-pair] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Genesis_Wave arm=ORACLE_2 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=10 native_legal=9 native_lethal=0 alt_enumerated=4 alt_checked=4 alt_legal=4 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=60
+[l2-scenario-pair] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Genesis_Wave arm=ORACLE_3 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=10 native_legal=9 native_lethal=0 alt_enumerated=4 alt_checked=4 alt_legal=4 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=68
+[l2-scenario-pair] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Genesis_Wave arm=ORACLE_4 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=10 native_legal=9 native_lethal=0 alt_enumerated=4 alt_checked=4 alt_legal=4 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=63
+[l2-scenario-pair] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Genesis_Wave arm=ORACLE_5 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=10 native_legal=9 native_lethal=0 alt_enumerated=4 alt_checked=4 alt_legal=4 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=105
+[l2-scenario-pair] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Genesis_Wave arm=ORACLE_6 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=10 native_legal=9 native_lethal=0 alt_enumerated=4 alt_checked=4 alt_legal=4 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=65
+[l2-scenario-pair] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Genesis_Wave arm=ORACLE_7 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=1 native_checked=10 native_legal=9 native_lethal=0 alt_enumerated=0 alt_checked=0 alt_legal=0 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=0
+[l2-scenario-pair] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Genesis_Wave arm=ORACLE_8 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=1 native_checked=10 native_legal=9 native_lethal=0 alt_enumerated=0 alt_checked=0 alt_legal=0 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=0
+[l2-draw-scenario] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Immaculate_Magistrate count=2 library=49 same_top=0 copied=1 site=1 pre=1 hand_diff=1 library_diff=1 ok=1 us=51
+[l2-scenario-continuation] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Immaculate_Magistrate count=2 library=49 enumerated=10 checked=10 legal=9 lethal=0 eval=1000 thrown=0 error=0 us=175
+[l2-scenario-pair] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Immaculate_Magistrate arm=ORACLE_0 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=10 native_legal=9 native_lethal=0 alt_enumerated=4 alt_checked=4 alt_legal=4 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=65
+[l2-scenario-pair] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Immaculate_Magistrate arm=ORACLE_1 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=10 native_legal=9 native_lethal=0 alt_enumerated=4 alt_checked=4 alt_legal=4 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=55
+[l2-scenario-pair] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Immaculate_Magistrate arm=ORACLE_2 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=10 native_legal=9 native_lethal=0 alt_enumerated=4 alt_checked=4 alt_legal=4 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=52
+[l2-scenario-pair] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Immaculate_Magistrate arm=ORACLE_3 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=10 native_legal=9 native_lethal=0 alt_enumerated=4 alt_checked=4 alt_legal=4 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=50
+[l2-scenario-pair] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Immaculate_Magistrate arm=ORACLE_4 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=10 native_legal=9 native_lethal=0 alt_enumerated=4 alt_checked=4 alt_legal=4 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=49
+[l2-scenario-pair] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Immaculate_Magistrate arm=ORACLE_5 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=10 native_legal=9 native_lethal=0 alt_enumerated=4 alt_checked=4 alt_legal=4 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=52
+[l2-scenario-pair] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Immaculate_Magistrate arm=ORACLE_6 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=10 native_legal=9 native_lethal=0 alt_enumerated=4 alt_checked=4 alt_legal=4 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=49
+[l2-scenario-pair] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Immaculate_Magistrate arm=ORACLE_7 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=1 native_checked=10 native_legal=9 native_lethal=0 alt_enumerated=0 alt_checked=0 alt_legal=0 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=0
+[l2-scenario-pair] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Immaculate_Magistrate arm=ORACLE_8 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=1 native_checked=10 native_legal=9 native_lethal=0 alt_enumerated=0 alt_checked=0 alt_legal=0 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=0
+[l2-draw-scenario] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Joraga_Warcaller count=3 library=49 same_top=0 copied=1 site=1 pre=1 hand_diff=1 library_diff=1 ok=1 us=45
+[l2-scenario-continuation] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Joraga_Warcaller count=3 library=49 enumerated=19 checked=19 legal=17 lethal=0 eval=1600 thrown=0 error=0 us=383
+[l2-scenario-pair] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Joraga_Warcaller arm=ORACLE_0 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=19 native_legal=17 native_lethal=0 alt_enumerated=8 alt_checked=8 alt_legal=7 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=242
+[l2-scenario-pair] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Joraga_Warcaller arm=ORACLE_1 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=19 native_legal=17 native_lethal=0 alt_enumerated=8 alt_checked=8 alt_legal=7 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=295
+[l2-scenario-pair] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Joraga_Warcaller arm=ORACLE_2 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=19 native_legal=17 native_lethal=0 alt_enumerated=8 alt_checked=8 alt_legal=7 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=162
+[l2-scenario-pair] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Joraga_Warcaller arm=ORACLE_3 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=19 native_legal=17 native_lethal=0 alt_enumerated=8 alt_checked=8 alt_legal=7 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=139
+[l2-scenario-pair] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Joraga_Warcaller arm=ORACLE_4 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=19 native_legal=17 native_lethal=0 alt_enumerated=8 alt_checked=8 alt_legal=7 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=134
+[l2-scenario-pair] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Joraga_Warcaller arm=ORACLE_5 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=19 native_legal=17 native_lethal=0 alt_enumerated=8 alt_checked=8 alt_legal=7 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=124
+[l2-scenario-pair] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Joraga_Warcaller arm=ORACLE_6 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=19 native_legal=17 native_lethal=0 alt_enumerated=8 alt_checked=8 alt_legal=7 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=135
+[l2-scenario-pair] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Joraga_Warcaller arm=ORACLE_7 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=1 native_checked=19 native_legal=17 native_lethal=0 alt_enumerated=0 alt_checked=0 alt_legal=0 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=0
+[l2-scenario-pair] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Joraga_Warcaller arm=ORACLE_8 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=1 native_checked=19 native_legal=17 native_lethal=0 alt_enumerated=0 alt_checked=0 alt_legal=0 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=0
+[l2-draw-scenario] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Leaf-Crowned_Visionary count=3 library=49 same_top=0 copied=1 site=1 pre=1 hand_diff=1 library_diff=1 ok=1 us=44
+[l2-scenario-continuation] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Leaf-Crowned_Visionary count=3 library=49 enumerated=14 checked=14 legal=12 lethal=0 eval=1000 thrown=0 error=0 us=329
+[l2-scenario-pair] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Leaf-Crowned_Visionary arm=ORACLE_0 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=14 native_legal=12 native_lethal=0 alt_enumerated=6 alt_checked=6 alt_legal=6 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=128
+[l2-scenario-pair] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Leaf-Crowned_Visionary arm=ORACLE_1 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=14 native_legal=12 native_lethal=0 alt_enumerated=6 alt_checked=6 alt_legal=6 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=90
+[l2-scenario-pair] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Leaf-Crowned_Visionary arm=ORACLE_2 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=14 native_legal=12 native_lethal=0 alt_enumerated=6 alt_checked=6 alt_legal=6 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=70
+[l2-scenario-pair] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Leaf-Crowned_Visionary arm=ORACLE_3 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=14 native_legal=12 native_lethal=0 alt_enumerated=6 alt_checked=6 alt_legal=6 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=65
+[l2-scenario-pair] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Leaf-Crowned_Visionary arm=ORACLE_4 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=14 native_legal=12 native_lethal=0 alt_enumerated=6 alt_checked=6 alt_legal=6 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=64
+[l2-scenario-pair] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Leaf-Crowned_Visionary arm=ORACLE_5 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=14 native_legal=12 native_lethal=0 alt_enumerated=6 alt_checked=6 alt_legal=6 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=60
+[l2-scenario-pair] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Leaf-Crowned_Visionary arm=ORACLE_6 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=14 native_legal=12 native_lethal=0 alt_enumerated=6 alt_checked=6 alt_legal=6 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=67
+[l2-scenario-pair] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Leaf-Crowned_Visionary arm=ORACLE_7 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=1 native_checked=14 native_legal=12 native_lethal=0 alt_enumerated=0 alt_checked=0 alt_legal=0 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=0
+[l2-scenario-pair] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Leaf-Crowned_Visionary arm=ORACLE_8 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=1 native_checked=14 native_legal=12 native_lethal=0 alt_enumerated=0 alt_checked=0 alt_legal=0 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=0
+[l2-draw-scenario] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Llanowar_Elves count=3 library=49 same_top=0 copied=1 site=1 pre=1 hand_diff=1 library_diff=1 ok=1 us=43
+[l2-scenario-continuation] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Llanowar_Elves count=3 library=49 enumerated=17 checked=17 legal=15 lethal=0 eval=1600 thrown=0 error=0 us=374
+[l2-scenario-pair] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Llanowar_Elves arm=ORACLE_0 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=17 native_legal=15 native_lethal=0 alt_enumerated=8 alt_checked=8 alt_legal=7 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=163
+[l2-scenario-pair] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Llanowar_Elves arm=ORACLE_1 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=17 native_legal=15 native_lethal=0 alt_enumerated=8 alt_checked=8 alt_legal=7 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=322
+[l2-scenario-pair] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Llanowar_Elves arm=ORACLE_2 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=17 native_legal=15 native_lethal=0 alt_enumerated=8 alt_checked=8 alt_legal=7 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=178
+[l2-scenario-pair] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Llanowar_Elves arm=ORACLE_3 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=17 native_legal=15 native_lethal=0 alt_enumerated=8 alt_checked=8 alt_legal=7 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=143
+[l2-scenario-pair] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Llanowar_Elves arm=ORACLE_4 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=17 native_legal=15 native_lethal=0 alt_enumerated=8 alt_checked=8 alt_legal=7 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=136
+[l2-scenario-pair] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Llanowar_Elves arm=ORACLE_5 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=17 native_legal=15 native_lethal=0 alt_enumerated=8 alt_checked=8 alt_legal=7 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=126
+[l2-scenario-pair] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Llanowar_Elves arm=ORACLE_6 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=17 native_legal=15 native_lethal=0 alt_enumerated=8 alt_checked=8 alt_legal=7 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=129
+[l2-scenario-pair] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Llanowar_Elves arm=ORACLE_7 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=1 native_checked=17 native_legal=15 native_lethal=0 alt_enumerated=0 alt_checked=0 alt_legal=0 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=0
+[l2-scenario-pair] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Llanowar_Elves arm=ORACLE_8 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=1 native_checked=17 native_legal=15 native_lethal=0 alt_enumerated=0 alt_checked=0 alt_legal=0 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=0
+[l2-draw-scenario] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Priest_of_Titania count=3 library=49 same_top=0 copied=1 site=1 pre=1 hand_diff=1 library_diff=1 ok=1 us=43
+[l2-scenario-continuation] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Priest_of_Titania count=3 library=49 enumerated=10 checked=10 legal=9 lethal=0 eval=1000 thrown=0 error=0 us=171
+[l2-scenario-pair] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Priest_of_Titania arm=ORACLE_0 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=10 native_legal=9 native_lethal=0 alt_enumerated=4 alt_checked=4 alt_legal=4 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=66
+[l2-scenario-pair] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Priest_of_Titania arm=ORACLE_1 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=10 native_legal=9 native_lethal=0 alt_enumerated=4 alt_checked=4 alt_legal=4 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=101
+[l2-scenario-pair] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Priest_of_Titania arm=ORACLE_2 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=10 native_legal=9 native_lethal=0 alt_enumerated=4 alt_checked=4 alt_legal=4 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=105
+[l2-scenario-pair] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Priest_of_Titania arm=ORACLE_3 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=10 native_legal=9 native_lethal=0 alt_enumerated=4 alt_checked=4 alt_legal=4 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=63
+[l2-scenario-pair] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Priest_of_Titania arm=ORACLE_4 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=10 native_legal=9 native_lethal=0 alt_enumerated=4 alt_checked=4 alt_legal=4 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=56
+[l2-scenario-pair] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Priest_of_Titania arm=ORACLE_5 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=10 native_legal=9 native_lethal=0 alt_enumerated=4 alt_checked=4 alt_legal=4 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=93
+[l2-scenario-pair] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Priest_of_Titania arm=ORACLE_6 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=10 native_legal=9 native_lethal=0 alt_enumerated=4 alt_checked=4 alt_legal=4 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=104
+[l2-scenario-pair] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Priest_of_Titania arm=ORACLE_7 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=1 native_checked=10 native_legal=9 native_lethal=0 alt_enumerated=0 alt_checked=0 alt_legal=0 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=0
+[l2-scenario-pair] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Priest_of_Titania arm=ORACLE_8 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=1 native_checked=10 native_legal=9 native_lethal=0 alt_enumerated=0 alt_checked=0 alt_legal=0 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=0
+[l2-draw-scenario] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Taunting_Elf count=1 library=49 same_top=0 copied=1 site=1 pre=1 hand_diff=1 library_diff=1 ok=1 us=43
+[l2-scenario-continuation] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Taunting_Elf count=1 library=49 enumerated=17 checked=17 legal=15 lethal=0 eval=1400 thrown=0 error=0 us=352
+[l2-scenario-pair] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Taunting_Elf arm=ORACLE_0 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=17 native_legal=15 native_lethal=0 alt_enumerated=8 alt_checked=8 alt_legal=7 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=163
+[l2-scenario-pair] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Taunting_Elf arm=ORACLE_1 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=17 native_legal=15 native_lethal=0 alt_enumerated=8 alt_checked=8 alt_legal=7 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=145
+[l2-scenario-pair] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Taunting_Elf arm=ORACLE_2 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=17 native_legal=15 native_lethal=0 alt_enumerated=8 alt_checked=8 alt_legal=7 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=136
+[l2-scenario-pair] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Taunting_Elf arm=ORACLE_3 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=17 native_legal=15 native_lethal=0 alt_enumerated=8 alt_checked=8 alt_legal=7 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=283
+[l2-scenario-pair] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Taunting_Elf arm=ORACLE_4 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=17 native_legal=15 native_lethal=0 alt_enumerated=8 alt_checked=8 alt_legal=7 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=156
+[l2-scenario-pair] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Taunting_Elf arm=ORACLE_5 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=17 native_legal=15 native_lethal=0 alt_enumerated=8 alt_checked=8 alt_legal=7 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=129
+[l2-scenario-pair] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Taunting_Elf arm=ORACLE_6 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=17 native_legal=15 native_lethal=0 alt_enumerated=8 alt_checked=8 alt_legal=7 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=131
+[l2-scenario-pair] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Taunting_Elf arm=ORACLE_7 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=1 native_checked=17 native_legal=15 native_lethal=0 alt_enumerated=0 alt_checked=0 alt_legal=0 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=0
+[l2-scenario-pair] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Taunting_Elf arm=ORACLE_8 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=1 native_checked=17 native_legal=15 native_lethal=0 alt_enumerated=0 alt_checked=0 alt_legal=0 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=0
+[l2-draw-scenario] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Wirewood_Lodge count=1 library=49 same_top=0 copied=1 site=1 pre=1 hand_diff=1 library_diff=1 ok=1 us=44
+[l2-scenario-continuation] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Wirewood_Lodge count=1 library=49 enumerated=98 checked=64 legal=58 lethal=0 eval=2600 thrown=0 error=0 us=2504
+[l2-scenario-pair] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Wirewood_Lodge arm=ORACLE_0 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=64 native_legal=58 native_lethal=0 alt_enumerated=78 alt_checked=64 alt_legal=61 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=2941
+[l2-scenario-pair] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Wirewood_Lodge arm=ORACLE_1 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=64 native_legal=58 native_lethal=0 alt_enumerated=78 alt_checked=64 alt_legal=61 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=2815
+[l2-scenario-pair] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Wirewood_Lodge arm=ORACLE_2 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=64 native_legal=58 native_lethal=0 alt_enumerated=78 alt_checked=64 alt_legal=61 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=2794
+[l2-scenario-pair] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Wirewood_Lodge arm=ORACLE_3 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=64 native_legal=58 native_lethal=0 alt_enumerated=78 alt_checked=64 alt_legal=61 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=2706
+[l2-scenario-pair] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Wirewood_Lodge arm=ORACLE_4 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=64 native_legal=58 native_lethal=0 alt_enumerated=78 alt_checked=64 alt_legal=61 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=2556
+[l2-scenario-pair] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Wirewood_Lodge arm=ORACLE_5 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=64 native_legal=58 native_lethal=0 alt_enumerated=76 alt_checked=64 alt_legal=61 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=2826
+[l2-scenario-pair] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Wirewood_Lodge arm=ORACLE_6 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=0 native_checked=64 native_legal=58 native_lethal=0 alt_enumerated=78 alt_checked=64 alt_legal=61 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=2532
+[l2-scenario-pair] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Wirewood_Lodge arm=ORACLE_7 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=1 native_checked=64 native_legal=58 native_lethal=0 alt_enumerated=0 alt_checked=0 alt_legal=0 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=0
+[l2-scenario-pair] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 phase=7 selected=Wirewood_Lodge arm=ORACLE_8 ok=1 served=1 payment_equal=1 origin_visible=1 target=1 hand_equal=1 library_equal=1 same_draw=1 strict=1 same_board=1 native_checked=64 native_legal=58 native_lethal=0 alt_enumerated=0 alt_checked=0 alt_legal=0 alt_lethal=0 alt_thrown=0 alt_error=0 alt_us=0
+[l2-alternative] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 src=commit arm=ORACLE_0 site=10 seen=-1 pay=0 ok=1 served=1 pre_equal=1 target=1 same_draw=1 same_board=0 end_same=0 native_win=0 alt_win=0 native_tail=5 alt_tail=4 tail_same=0 us=168
+[l2-continuation] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 arm=ORACLE_0 site=10 seen=-1 native_enum=24 native_checked=24 native_legal=20 native_lethal=0 native_eval=1100 native_thrown=0 native_error=0 native_us=1134 alt_enum=14 alt_checked=14 alt_legal=13 alt_lethal=0 alt_eval=1000 alt_thrown=0 alt_error=0 alt_us=245
+[l2-alternative] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 src=commit arm=ORACLE_1 site=10 seen=-1 pay=0 ok=1 served=1 pre_equal=1 target=1 same_draw=1 same_board=0 end_same=0 native_win=0 alt_win=0 native_tail=5 alt_tail=4 tail_same=0 us=140
+[l2-continuation] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 arm=ORACLE_1 site=10 seen=-1 native_enum=24 native_checked=24 native_legal=20 native_lethal=0 native_eval=1100 native_thrown=0 native_error=0 native_us=1031 alt_enum=14 alt_checked=14 alt_legal=13 alt_lethal=0 alt_eval=1000 alt_thrown=0 alt_error=0 alt_us=251
+[l2-alternative] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 src=commit arm=ORACLE_2 site=10 seen=-1 pay=0 ok=1 served=1 pre_equal=1 target=1 same_draw=1 same_board=0 end_same=0 native_win=0 alt_win=0 native_tail=5 alt_tail=4 tail_same=0 us=131
+[l2-continuation] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 arm=ORACLE_2 site=10 seen=-1 native_enum=24 native_checked=24 native_legal=20 native_lethal=0 native_eval=1100 native_thrown=0 native_error=0 native_us=822 alt_enum=14 alt_checked=14 alt_legal=13 alt_lethal=0 alt_eval=1000 alt_thrown=0 alt_error=0 alt_us=207
+[l2-alternative] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 src=commit arm=ORACLE_3 site=10 seen=-1 pay=0 ok=1 served=1 pre_equal=1 target=1 same_draw=1 same_board=0 end_same=0 native_win=0 alt_win=0 native_tail=5 alt_tail=4 tail_same=0 us=257
+[l2-continuation] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 arm=ORACLE_3 site=10 seen=-1 native_enum=24 native_checked=24 native_legal=20 native_lethal=0 native_eval=1100 native_thrown=0 native_error=0 native_us=975 alt_enum=14 alt_checked=14 alt_legal=13 alt_lethal=0 alt_eval=1000 alt_thrown=0 alt_error=0 alt_us=309
+[l2-alternative] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 src=commit arm=ORACLE_4 site=10 seen=-1 pay=0 ok=1 served=1 pre_equal=1 target=1 same_draw=1 same_board=0 end_same=0 native_win=0 alt_win=0 native_tail=5 alt_tail=4 tail_same=0 us=147
+[l2-continuation] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 arm=ORACLE_4 site=10 seen=-1 native_enum=24 native_checked=24 native_legal=20 native_lethal=0 native_eval=1100 native_thrown=0 native_error=0 native_us=929 alt_enum=14 alt_checked=14 alt_legal=13 alt_lethal=0 alt_eval=1000 alt_thrown=0 alt_error=0 alt_us=227
+[l2-alternative] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 src=commit arm=ORACLE_5 site=10 seen=-1 pay=0 ok=1 served=1 pre_equal=1 target=1 same_draw=1 same_board=0 end_same=0 native_win=0 alt_win=0 native_tail=5 alt_tail=4 tail_same=0 us=119
+[l2-continuation] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 arm=ORACLE_5 site=10 seen=-1 native_enum=24 native_checked=24 native_legal=20 native_lethal=0 native_eval=1100 native_thrown=0 native_error=0 native_us=904 alt_enum=14 alt_checked=14 alt_legal=13 alt_lethal=0 alt_eval=1000 alt_thrown=0 alt_error=0 alt_us=333
+[l2-alternative] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 src=commit arm=ORACLE_6 site=10 seen=-1 pay=0 ok=1 served=1 pre_equal=1 target=1 same_draw=1 same_board=0 end_same=0 native_win=0 alt_win=0 native_tail=5 alt_tail=4 tail_same=0 us=143
+[l2-continuation] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 arm=ORACLE_6 site=10 seen=-1 native_enum=24 native_checked=24 native_legal=20 native_lethal=0 native_eval=1100 native_thrown=0 native_error=0 native_us=916 alt_enum=14 alt_checked=14 alt_legal=13 alt_lethal=0 alt_eval=1000 alt_thrown=0 alt_error=0 alt_us=206
+[l2-alternative] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 src=commit arm=ORACLE_7 site=10 seen=-1 pay=0 ok=1 served=1 pre_equal=1 target=1 same_draw=1 same_board=1 end_same=1 native_win=0 alt_win=0 native_tail=5 alt_tail=5 tail_same=1 us=228
+[l2-alternative] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 src=commit arm=ORACLE_8 site=10 seen=-1 pay=0 ok=1 served=1 pre_equal=1 target=1 same_draw=1 same_board=1 end_same=1 native_win=0 alt_win=0 native_tail=5 alt_tail=5 tail_same=1 us=259
+[batch] heartbeat: 0/1 workers busy (0%)  rss=0.1G fsl=0M/0M(of 6434M) plan=0M/0M(of 3200M)  -> logs/batch/heartbeat.txt
+[inwin-cache] win_hits=0 nowin_hits=0 win_stores=2 nowin_stores=21 widened=4 full_refusals=0
+[game-line-cache] win_hits=0 nowin_hits=2 stores=27 full_refusals=0 leafless_reads=0
+[id-hint-game] lookups=9 cur_hits=0 prev_hits=0
+[enum-memo] hits=0 misses=28 clears=0
+[solve-memo] hits=0 misses=0 clears=0
+[pb-lazy-cands] lazy_lists=219 clones_not_materialised=2079 materialised_on_demand=0 | verify lists=0 entries=0 MISMATCH=0
+[pb-lazy-cands] bp-cache lazy_lists=212 entries_not_materialised=1676 m2-memo lazy_lists=0 | bp verify lists=0 entries=0 MISMATCH=0
