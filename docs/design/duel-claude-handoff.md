@@ -2294,3 +2294,13 @@ the other pairs use `00`. Both seat orders use the same deal. The four
 substitutions raise actual Terastodon entries in the paired sample versus an
 all-`00` selection. The manifest's 20 ordered cells and matched seed swaps
 were checked before either batch starts.
+The frozen trace subset has six actual Terastodon battlefield entries in 20
+games (two EE–Stompy Ghalta puts, four further Stompy matchups). Its baseline
+outcomes and 11,033 CPU-seconds are saved as
+`build/scratch/duel/tera_put_4769/replay20_frozen_baseline.json`.
+`post_replay.sh` waits for the cap-6 arm, validates both arms with
+`scripts/verify_duel_small_set_census.py`, and writes `width_comparison.md`.
+A cap-4 focused-only diagnostic (`cap4_focus.sh`) and default-cap menu trace
+(`trace_focus.sh`) are also queued behind the local unit gate. Cap 4 is not an
+adoption candidate without further coverage: four own-only counts can consume
+all four slots on a desperate board. No replay or width result yet.
