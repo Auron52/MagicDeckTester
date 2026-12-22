@@ -2364,9 +2364,14 @@ void ActivePuts(const GameState& active, const duelhook::PrioritySite& site, std
                 for (const Permanent& src : active.battlefield)
                 {
                     if (!src.card.IsCreature()) { continue; }
-                    const CardDefinition* face_def = Def(src.card);
+                    // The opponent's creature is a public projection here. Its baked combat stats are not
+                    // copiable values, and its "(opp)" name has no ordinary card definition.
+                    const std::optional<Card> projected = src.controller_index == 1
+                        ? ProjectedCopyFace(src) : std::nullopt;
+                    if (src.controller_index == 1 && !projected) { continue; }
+                    const Card face = projected ? *projected : src.card;
+                    const CardDefinition* face_def = Def(face);
                     if (face_def == nullptr || !VialImageFaceSupported(*face_def) || !IsLord(*face_def)) { continue; }
-                    const Card face = src.card;
                     Option o;
                     o.label = "Aether Vial -> Phantasmal Image (copy " + face.m_name.str()
                         + " #" + std::to_string(face.m_number) + ")";

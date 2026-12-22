@@ -629,3 +629,30 @@ TEST_CASE("Duel Q9: active-side Image Vial put copies a lord after blockers")
     CHECK(after.battlefield[static_cast<std::size_t>(FindQ9(after, 5))].tapped);
     CHECK_FALSE(InZoneQ9(after.players[0].hand, 8));
 }
+
+TEST_CASE("Duel Q9: active-side Image can copy an opposing projected lord's printed face")
+{
+    LoadQ9();
+    GameState active = FreshQ9(), opposing = FreshQ9();
+    MineQ9(active, "Aether Vial", 5, false, /*charge=*/2);
+    MineQ9(active, "Silvergill Adept", 6);
+    OursQ9(opposing, active, "Lord of Atlantis", 7);
+    const int source = FindQ9(active, kProjBase + 7);
+    REQUIRE(source >= 0);
+    active.battlefield[static_cast<std::size_t>(source)].card.m_power = 7;
+    active.players[0].hand.push_back(RealQ9("Phantasmal Image", 8));
+    std::vector<int> attackers{ FindQ9(active, 6) };
+    duelhook::PrioritySite site;
+    site.window = Window::AfterBlockers;
+    site.atk_idx = &attackers;
+    std::vector<Option> menu;
+    opresp::ActivePuts(active, site, menu);
+    REQUIRE(menu.size() == 1);
+    CHECK(menu[0].label == "Aether Vial -> Phantasmal Image (copy Lord of Atlantis #7)");
+    GameState after = active;
+    menu[0].pay_active(after);
+    const int ii = FindQ9(after, 8);
+    REQUIRE(ii >= 0);
+    CHECK(after.battlefield[static_cast<std::size_t>(ii)].card.m_name.str() == "Lord of Atlantis");
+    CHECK(after.battlefield[static_cast<std::size_t>(ii)].card.m_power == 2);
+}
