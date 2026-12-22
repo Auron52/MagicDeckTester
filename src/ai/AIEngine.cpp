@@ -5338,7 +5338,7 @@ try
     if (!is_pre_combat_main) { state.m2_tail.reset(); }
     // THE ONE APPLIER's breakpoint RE-SOLVE (formerly the executor's resolve_draw_breakpoint re-solve) as the live
     // apply's hook (TurnSolver::LiveResolveFn): at an occurrence `plan` did not resolve, the same decision the executor
-    // makes -- the committed-line mirror (ExecMirrorsUnreplayedBp: the applier's own canon / EMPTY), else at depth > 0
+    // makes -- a committed-line mirror, else at depth > 0
     // SolveWithLookahead with the executor's settings (DecisionBudget(), kSiteBpResolve, the blind view's 0x4250 salt at
     // nesting 0). `real`: the real state's apply also adopts the re-solve's engine-held pins (the executor's
     // adopt_resolve_post_apply); the census copy must not touch them.
@@ -5347,10 +5347,24 @@ try
     {
         // A COMMITTED line never re-solves in the executor: a cast-armed occurrence replays its recorded segment
         // (replay_segment -- nothing when the plan recorded nothing there), and the section / acquisition fallbacks are
-        // gated on !fd_plan_committed. So the applier plays its own canon / EMPTY there, as the search scored it (the
-        // step 3c/3d behaviour). Step 3e smoke: hooking committed lines re-solved in ~1,900 phases where the executor
+        // gated on !fd_plan_committed. A committed plan without records keeps the applier's own canon / EMPTY
+        // (the step 3c/3d behaviour). Step 3e smoke: hooking committed lines re-solved in ~1,900 phases where the executor
         // re-solved in 6, and moved 41 searched games (kind 4) with 3 slower (buyback gi 1, donate2hg gi 12).
-        if (fd_plan_committed) { return false; }
+        if (fd_plan_committed)
+        {
+            // A recorded committed line has a closed continuation script. The old executor's
+            // replay_segment consumed an empty segment at every later breakpoint; it did not
+            // run the applier's unbranched canon there. Without that empty result, a tutor can
+            // cast a newly drawn spell beyond the recorded line (Maze's End seed 1567855:
+            // Sylvan Scrying is recorded on T3, but the canon also casts T4's Charm on T3).
+            if (!plan.breakpoint_actions.empty())
+            {
+                out = TurnSolver::Plan{};
+                out.land_decided = true;
+                return true;
+            }
+            return false;
+        }
         const TurnSolver::BpOccurrence occ = TurnSolver::ClassifyBpOccurrence(plan, seen_before);
         if (TurnSolver::ExecMirrorsUnreplayedBp(occ, fd_plan_committed, fd_plan_verified)) { return false; }
         // DEPTH 0 (step 3, report 5): the d0 runner's own re-solve, as resolve_draw_breakpoint makes it at depth 0 --
