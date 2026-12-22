@@ -1741,6 +1741,20 @@ std::vector<SrcClass> BuildSources(const GameState& state, bool for_creature, st
         if (t_self_tap_src != 0 && p.card.m_number == t_self_tap_src) { continue; }   // owes its {T} to the ability
         HumanPreTapOffer o = HumanPreTapOfferFor(state, p);
         const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        // A creature-untap burst (Wirewood Lodge) can retap a scaled dork while
+        // paying. The manual PreTap menu has only the Lodge's plain {C} face;
+        // there is no script entry that names the untap target. Do not call a
+        // bill impossible while that additional route can be used. The core
+        // mechanic predicates narrow this to a tappable host, a 2+ target and
+        // a possible feed pip; enumeration remains independent of the payer.
+        if (unmodeled != nullptr && d != nullptr && d->params.untap_creature_cost.has_value()
+            && CanTapNow(p, state.battlefield)
+            && UntapBurstBestYield(state, a, *d, /*require_tapped=*/false) >= 2)
+        {
+            const std::optional<Color> feed = UntapBurstFeedColor(*d);
+            if (feed.has_value() && UntapBurstFeedSeedAvailable(state, a, *d, *feed))
+            { unmodeled->push_back("creature-untap burst on " + p.card.m_name.str()); }
+        }
         // The human menu exposes these as targeted untap activations, so its manual-tap
         // offer has no face. In autonomous payment they are mana sources: the legacy
         // projection re-taps a Forest, and the Triad projection re-taps a legal host.
