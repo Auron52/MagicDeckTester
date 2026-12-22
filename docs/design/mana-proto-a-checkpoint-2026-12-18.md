@@ -402,3 +402,8 @@ USER ruling 18 Dec: split the rollouts (`MTG_AUG_SPLIT_PLAYOUT=1`); the candidat
     oracle untapper fix, every USER answer verbatim). USER: "No don't start the oracle work. That is part of the handoff
     for Codex." (an oracle agent I had started was stopped at once; it had made no commits). Q4 averages (7,000 games,
     unwon = 9): b20 4.4937, b30 4.4716, b40 4.4587; avg win turn 4.4853 / 4.4631 / 4.4516. Open: Q3, Q4.
+32. **USER final answers (Dec 22):** Q3 "Sure, that is fine." (Codex drafts the hold-list interface doc, no code). Q4
+    "Maybe b30? 40 is almost worth it, but it is starting to get costly at that point." (target b30 after the 15 slower
+    games are checked at d8 b0; land as a play change). Viewer holds non-clairvoyant: "Yes, that would be fine." All
+    recorded in `docs/design/handoff-one-applier-to-codex-2026-12-22.md` on `wip/one-applier-20261221`. No open USER
+    questions left in this work. Ownership is with Codex from here.
