@@ -491,6 +491,81 @@ TEST_CASE("Duel WP10c: Grim Lavamancer -- {R}, {T}, two graveyard cards: 2 to an
     CHECK(MenuAt(X, own4, Window::EndStep).empty());
 }
 
+TEST_CASE("Duel Midrange Burn: Price of Progress is an end-step response and damages both players by their nonbasics")
+{
+    Load();
+    GameState own = Fresh(), X = Fresh();
+    own.players[0].hand.push_back(Real("Price of Progress", 30));
+    Ours(own, X, "Mountain", 20);
+    Ours(own, X, "Mountain", 21);
+    Ours(own, X, "Fiery Islet", 22, /*tapped=*/true);
+    Permanent nonbasic;
+    nonbasic.card = Real("Botanical Sanctum", 1);
+    nonbasic.controller_index = 0;
+    nonbasic.owner_index = 0;
+    X.battlefield.push_back(nonbasic);
+    for (int n : {2, 3})
+    {
+        Permanent island;
+        island.card = Real("Island", n);
+        island.controller_index = 0;
+        island.owner_index = 0;
+        X.battlefield.push_back(island);
+    }
+    X.players[0].hand.push_back(Real("Counterspell", 31));
+    CHECK((opresp::Windows(own) & WindowBit(Window::EndStep)) != 0u);
+    CHECK(Labelled(MenuAt(X, own, Window::AfterAttackers), "Price of Progress -> each player") == nullptr);
+    const std::vector<Option> menu = MenuAt(X, own, Window::EndStep);
+    const Option* price = Labelled(menu, "Price of Progress -> each player");
+    INFO(Labels(menu));
+    REQUIRE(price != nullptr);
+    duelresp::CounterCtx answer;
+    answer.active = &X;
+    answer.answering = price;
+    answer.responder = &own;
+    std::vector<Option> counters;
+    opresp::Answers(answer, counters);
+    CHECK(Labelled(counters, "Counterspell -> Price of Progress") != nullptr);
+    const GameState holding = own;
+    Take(*price, X, own);
+    CHECK(X.players[0].life == 18);   // Botanical Sanctum
+    CHECK(X.players[1].life == 18);   // projected Fiery Islet
+    CHECK(own.players[0].hand.empty());
+    CHECK(own.players[0].graveyard.size() == 1u);
+    CHECK(own.players[0].graveyard.front().m_name.str() == "Price of Progress");
+
+    GameState no_nonbasic = Fresh();
+    CHECK(Labelled(MenuAt(no_nonbasic, holding, Window::EndStep), "Price of Progress -> each player") == nullptr);
+}
+
+TEST_CASE("Duel Midrange Burn: responder prowess triggers on the active projection when an instant is countered")
+{
+    Load();
+    GameState own = Fresh(), X = Fresh();
+    Ours(own, X, "Monastery Swiftspear", 5);
+    Ours(own, X, "Mountain", 20);
+    own.players[0].hand.push_back(Real("Lightning Bolt", 30));
+    const std::vector<Option> menu = MenuAt(X, own, Window::EndStep);
+    const Option* bolt = Labelled(menu, "Lightning Bolt -> face");
+    INFO(Labels(menu));
+    REQUIRE(bolt != nullptr);
+    // A counter skips resolve, but the cast and its prowess trigger stand.
+    GameState x2 = X, own2 = own;
+    REQUIRE(static_cast<bool>(bolt->pay_active));
+    REQUIRE(static_cast<bool>(bolt->pay));
+    bolt->pay_active(x2);
+    bolt->pay(own2);
+    CHECK(x2.players[0].life == 20);
+    REQUIRE(Find(x2, kProjBase + 5) >= 0);
+    REQUIRE(Find(own2, 5) >= 0);
+    CHECK(x2.battlefield[static_cast<std::size_t>(Find(x2, kProjBase + 5))].temp_power_bonus == 1);
+    CHECK(x2.battlefield[static_cast<std::size_t>(Find(x2, kProjBase + 5))].temp_tough_bonus == 1);
+    // Costs replay in the responder's own state after this turn; this temporary boost must not
+    // persist into its next turn. The active projection above owns the combat-relevant bonus.
+    CHECK(own2.battlefield[static_cast<std::size_t>(Find(own2, 5))].temp_power_bonus == 0);
+    CHECK(own2.battlefield[static_cast<std::size_t>(Find(own2, 5))].temp_tough_bonus == 0);
+}
+
 TEST_CASE("Duel WP10c: a firebreathing blocker pumps just enough to kill the attacker it blocks, after blockers only")
 {
     Load();

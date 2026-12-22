@@ -2494,6 +2494,7 @@ void GameEngine::ResolveStack(GameState& state)
 
 void GameEngine::CheckStateBasedActions(GameState& state)
 {
+    ZeroLoyaltySbaCheckpoint(state);
     // Sacrifice depletion lands (e.g. Saprazzan Skerry) whose counters have run out.
     SacrificeDepletedLands(state);
     // Morph CR 708.9 backstop / MTG_FACEDOWN_AUDIT tripwire (no-op without deck_has_morph).

@@ -32594,7 +32594,9 @@ inline std::vector<int> FireblastMountains(const GameState& state, int controlle
     for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
     {
         const Permanent& p = state.battlefield[i];
-        if (p.controller_index == controller && p.card.IsLand() && CardHasSubtype(p.card, "Mountain"))
+        // The land's CURRENT type (CR 305.7): a Mountain under Spreading Seas / a kicked Tide Shaper is an Island and
+        // no longer pays Fireblast's "sacrifice two Mountains" (Midrange Burn vs Merfolk). Unchanged for every other land.
+        if (p.controller_index == controller && p.card.IsLand() && LandHasSubtypeNow(state, p, "Mountain"))
         { out.push_back(i); }
     }
     return out;
@@ -36772,8 +36774,32 @@ inline void TypeStaticsSbaCheckpoint(GameState& state)
     SweepOrphanedAuras(state);
 }
 
+// A damage spell can reduce a planeswalker to zero loyalty without removing it during resolution.
+// Remove it at the next SBA checkpoint in both the executor and the rollout. The projection's
+// departure must cross the duel wire as an SBA death, as combat damage does.
+inline void ZeroLoyaltySbaCheckpoint(GameState& state)
+{
+    bool removed = false;
+    for (std::size_t i = 0; i < state.battlefield.size(); )
+    {
+        const Permanent& q = state.battlefield[i];
+        if (!q.card.HasType(CardType::Planeswalker) || q.loyalty > 0) { ++i; continue; }
+        state.NoteDuelLeave(q.card.m_number, GameState::DuelLeave::Sba);
+        state.players[q.owner_index].graveyard.push_back(RevealedCard(q.card));
+        state.battlefield.erase(state.battlefield.begin() + static_cast<std::ptrdiff_t>(i));
+        removed = true;
+    }
+    if (removed)
+    {
+        RefreshDevotionCreatures(state);
+        TypeStaticsSbaCheckpoint(state);
+        RefreshReconfigureCreatures(state);
+    }
+}
+
 inline void LegendRuleSbaCheckpoint(GameState& state)
 {
+    ZeroLoyaltySbaCheckpoint(state);
     // The type statics' toughness / orphaned-Aura SBA first (CR 704.3: all SBAs are one check; the legend rule then
     // sees the board after the 0/0s are gone). A no-op without deck_has_type_statics.
     TypeStaticsSbaCheckpoint(state);
@@ -65526,22 +65552,24 @@ inline void SacrificeDepletedLands(GameState& state)
     if (sacked) { SweepOrphanedAuras(state); }
 }
 
-// Fires prowess triggers for all Prowess creatures the active player controls.
+// Fires prowess triggers for one controller's Prowess creatures.
 // Called at cast time (when a spell is pushed to the stack or applied directly in
 // lookahead simulation), not at resolution — prowess reads "whenever you cast."
 // Only noncreature spells trigger prowess (CR 702.107a).
-inline void FireProwess(GameState& state, const CardDefinition& def)
+inline void FireProwessFor(GameState& state, int controller, const CardDefinition& def)
 {
     if (def.card.IsCreature()) { return; }
 
     for (Permanent& p : state.battlefield)
     {
-        if (p.controller_index != state.active_player_index) { continue; }
+        if (p.controller_index != controller) { continue; }
         if (!p.card.HasKeyword(Keyword::Prowess)) { continue; }
         ++p.temp_power_bonus;
         ++p.temp_tough_bonus;
     }
 }
+inline void FireProwess(GameState& state, const CardDefinition& def)
+{ FireProwessFor(state, state.active_player_index, def); }
 
 // Pump-then-Swords redirect (Anti-Lifegain combo). Just before Swords to Plowshares
 // (`removal_def`, controller_lifegain_equals_power) exiles the opponent creature at battlefield

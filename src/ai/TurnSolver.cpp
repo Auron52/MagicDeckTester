@@ -89918,10 +89918,19 @@ static std::string PlanSignatureFast(const TurnSolver::Plan& p, bool legacy_best
                 // (the higher-ranked), so the opposing-creature axis a duel class opens was unreachable. The face pin
                 // is not keyed, so a face-only menu (every goldfish burn deck) keeps its signature byte-identical.
                 // Lockstep with plan_signature_legacy (autonomous only there: the human menu keys the cost prefix).
-                if (d && FixedTargetedBurn(*d) && d->params.targeting != Targeting::Multi)
+                // A PAIRED (Multi: Searing Blaze) pin at an OPPOSING creature is keyed the same way (2026-12-21, USER B1's
+                // split "hit different targets with blood and blaze and kill them both"): unkeyed, two Blaze plans that
+                // differ only in WHICH opposing creature they burn shared one signature, and the dedup kept the one with
+                // the higher static plan value -- an unsearched pick inside the search window (the no-greedy rule), which
+                // made Blaze-on-the-second-creature unreachable at every budget. Only {opponent, their creature} pins
+                // (first == 0, second > 0) are keyed: a goldfish board has no opposing creature (a passive spawn is
+                // already one pin, PrunesPassiveBurnTargets), so no goldfish signature moves.
+                if (d && FixedTargetedBurn(*d))
                 {
                     FixedBurnPin bp;
-                    if (DecodeFixedBurnPin(act.tutor_target.str(), bp) && bp.first != 0) { w.Put("#BT"); w.Put(act.tutor_target); }
+                    if (DecodeFixedBurnPin(act.tutor_target.str(), bp)
+                        && (d->params.targeting != Targeting::Multi ? bp.first != 0 : (bp.first == 0 && bp.second > 0)))
+                    { w.Put("#BT"); w.Put(act.tutor_target); }
                 }
                 // R2-46 (WP18a): the UNBACKED free wipe (Reverent Silence as removal, direct_damage 0) and the {3}{G}
                 // hard cast are distinct spells (who pays: the opponent's +6 vs four mana). Only the unbacked alt is
@@ -95745,10 +95754,12 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
                         if (cd && HasOpposingEtbRemoval(cd->params) && OpposingEtbPinTarget(act.tutor_target.str()) > 0)
                         { k += "#OT"; k += act.tutor_target.str(); }
                         // R2-40 / R2-46 (WP18a): lockstep with PlanSignatureFast (see there).
-                        if (!s_human_play_sig && cd && FixedTargetedBurn(*cd) && cd->params.targeting != Targeting::Multi)
+                        if (!s_human_play_sig && cd && FixedTargetedBurn(*cd))
                         {
                             FixedBurnPin bp;
-                            if (DecodeFixedBurnPin(act.tutor_target.str(), bp) && bp.first != 0) { k += "#BT"; k += act.tutor_target.str(); }
+                            if (DecodeFixedBurnPin(act.tutor_target.str(), bp)
+                                && (cd->params.targeting != Targeting::Multi ? bp.first != 0 : (bp.first == 0 && bp.second > 0)))
+                            { k += "#BT"; k += act.tutor_target.str(); }
                         }
                         if (cd && act.alt_cost && cd->params.destroy_all_enchantments && act.direct_damage == 0) { k += "#UW"; }
                         // LAND-AURA HOST (MTG_EDF_AURA_HOST_SIG, default ON; 2026-09-15): WHICH land
@@ -109273,6 +109284,130 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                 }
             }
             all = std::move(expanded);
+        }
+    }
+
+    // ---- ATTACKING A PLANESWALKER (CR 506.3, 508.1b; duel-audit-round2.md R2-33) -----------------------------------
+    // Which defender each attacker attacks -- the defending player or a planeswalker that player controls -- is the
+    // attacker's choice, so it is SEARCHED, never picked: every assignment of this turn's attackers (the real
+    // declaration, DeclareAttackerIndices, on the plan's post-apply board) to {player, each opposing walker} is a plan
+    // variant, recorded as walker groups at the front of the plan's combat suffix (dmgrx::AttackPwWalkerCode, after the
+    // hold codes) and read by the shared combat core (ResolveCombatDamage) in the rollout and the executor alike. WHICH
+    // attacks at all stays the provider's AttackWith (the standing attack exemption). SOUND IDENTITY FOLD: attackers
+    // with the same name, power, remaining toughness, counters and attachments are interchangeable, so a class sends a
+    // COUNT (its first k in battlefield order), not a subset. A plan projected to win this turn gets no variant (a
+    // diverted attacker never brings the kill earlier). BUDGET-STAGED, NOT A GATE: the variants are appended after every
+    // base plan, fewest diverted attackers first, so a finite budget prices them last and an unlimited one reaches every
+    // one (completeness at large budget). Inert -- no apply, no probe -- unless an opposing planeswalker is on the
+    // battlefield. Pre-combat top-level lists, never human play (the viewer's attack prompt is the human's), as the hold
+    // fan above.
+    if (is_pre_combat && g_bp_enum_depth == 0 && !HumanPlayActive() && dmgrx::t_combat_probe.probe == nullptr)
+    {
+        const int me = state.active_player_index;
+        auto walker_here = [&](const GameState& g) {
+            for (const Permanent& q : g.battlefield)
+            { if (q.controller_index != me && q.card.HasType(CardType::Planeswalker) && q.loyalty > 0) { return true; } }
+            return false;
+        };
+        if (walker_here(state))
+        {
+            if (pb_lazy && pb_lazy->active) { PbLazyMaterialize(all, *pb_lazy); }
+            std::vector<std::pair<int, TurnSolver::Plan>> extra;   // (attackers diverted, variant)
+            for (const TurnSolver::Plan& p : all)
+            {
+                if (p.wins_this_turn || dmgrx::HasAttackPwCodes(p.reflect_targets)) { continue; }
+                GameState copy = state;
+                std::vector<int> walkers;
+                std::vector<std::vector<int>> classes;   // each: attacker card numbers, battlefield order
+                {
+                    RevealLogPause quiet;
+                    ApplyPlanDirect(copy, p, is_pre_combat);
+                    if (OpponentHasLost(copy)) { continue; }
+                    for (const Permanent& q : copy.battlefield)
+                    {
+                        if (q.controller_index != me && q.card.HasType(CardType::Planeswalker) && q.loyalty > 0)
+                        { walkers.push_back(q.card.m_number); }
+                    }
+                    if (walkers.empty()) { continue; }
+                    const EotHoldCombatScope _eh(p);
+                    const std::vector<int> atk = DeclareAttackerIndices(copy);
+                    std::vector<std::string> keys;
+                    for (int i : atk)
+                    {
+                        const Permanent& q = copy.battlefield[static_cast<std::size_t>(i)];
+                        int attached = 0;
+                        for (const Permanent& r : copy.battlefield) { if (r.aura_attached_to == q.card.m_number) { ++attached; } }
+                        int ctr = 0;
+                        for (const Counter& c : q.counters) { ctr = ctr * 31 + static_cast<int>(c.type) * 7 + c.count; }
+                        const std::string key = q.card.m_name.str() + "|" + std::to_string(CombatPowerOf(q, copy)) + "|"
+                                              + std::to_string(LethalToughness(q, copy) - q.damage) + "|"
+                                              + std::to_string(ctr) + "|" + std::to_string(attached) + "|"
+                                              + std::to_string(q.is_token ? 1 : 0);
+                        const auto it = std::find(keys.begin(), keys.end(), key);
+                        if (it == keys.end()) { keys.push_back(key); classes.push_back({ q.card.m_number }); }
+                        else { classes[static_cast<std::size_t>(it - keys.begin())].push_back(q.card.m_number); }
+                    }
+                }
+                if (classes.empty()) { continue; }
+                // Every distribution of each class's count over {player, walker 0, walker 1, ...}: send[c][w] = how many
+                // of class c attack walker w (the rest attack the player).
+                const std::size_t W = walkers.size();
+                std::vector<std::vector<int>> send(classes.size(), std::vector<int>(W, 0));
+                std::function<void(std::size_t)> rec = [&](std::size_t c)
+                {
+                    if (c == classes.size())
+                    {
+                        int diverted = 0;
+                        for (const auto& row : send) { for (int x : row) { diverted += x; } }
+                        if (diverted == 0) { return; }   // all at the player: the base plan itself
+                        TurnSolver::Plan v = p;
+                        std::vector<int> groups;
+                        for (std::size_t w = 0; w < W; ++w)
+                        {
+                            std::vector<int> nums;
+                            for (std::size_t k = 0; k < classes.size(); ++k)
+                            {
+                                // Class k's first send[k][0..w-1] went to the earlier walkers; the next send[k][w] go here.
+                                int from = 0;
+                                for (std::size_t u = 0; u < w; ++u) { from += send[k][u]; }
+                                for (int j = 0; j < send[k][w]; ++j)
+                                { nums.push_back(classes[k][static_cast<std::size_t>(from + j)]); }
+                            }
+                            if (nums.empty()) { continue; }
+                            groups.push_back(dmgrx::AttackPwWalkerCode(walkers[w]));
+                            for (int n : nums) { groups.push_back(dmgrx::AttackPwAttackerCode(n)); }
+                        }
+                        if (!dmgrx::HasCombatPins(v.reflect_targets))
+                        {
+                            v.reflect_targets.push_back(dmgrx::kCombatPinMark);
+                            v.reflect_targets.insert(v.reflect_targets.end(), groups.begin(), groups.end());
+                        }
+                        else
+                        {
+                            const std::size_t at = dmgrx::MainPinCount(v.reflect_targets) + 1
+                                                 + dmgrx::LeadingAttackHolds(dmgrx::CombatPinsOf(v.reflect_targets));
+                            v.reflect_targets.insert(v.reflect_targets.begin() + static_cast<std::ptrdiff_t>(at),
+                                                     groups.begin(), groups.end());
+                        }
+                        v.bp_wave0 = false;
+                        extra.emplace_back(diverted, std::move(v));
+                        return;
+                    }
+                    // Distribute classes[c].size() over the W walkers + the player (the remainder).
+                    const int n = static_cast<int>(classes[c].size());
+                    std::function<void(std::size_t, int)> part = [&](std::size_t w, int left)
+                    {
+                        if (w == W) { rec(c + 1); return; }
+                        for (int x = 0; x <= left; ++x) { send[c][w] = x; part(w + 1, left - x); }
+                        send[c][w] = 0;
+                    };
+                    part(0, n);
+                };
+                rec(0);
+            }
+            std::stable_sort(extra.begin(), extra.end(),
+                             [](const auto& a, const auto& b) { return a.first < b.first; });
+            for (auto& e : extra) { all.push_back(std::move(e.second)); }
         }
     }
 
