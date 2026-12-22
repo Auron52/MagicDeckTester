@@ -190,8 +190,7 @@ public:
     // UNTAP_SOURCES, the put-back note/flush) is also appended to `*tap` as one canonical line, in call order,
     // whether or not the logger is digest-only. A line that is NOT folded into the play digest is prefixed "~".
     // Phase markers and board snapshots are not tapped. Read-only: the digest and the log are unchanged.
-    // Used by the one-applier census (MTG_ONE_APPLY_CENSUS) to compare the executor's stream with the
-    // stream the search's applier emits through g_apply_logger, and by the unit golden test.
+    // Used by the unit golden test (one-applier step 1: the executor's stream vs the applier's g_apply_logger stream).
     void SetTap(std::vector<std::string>* tap) { m_tap = tap; m_tap_pb = false; }
     std::vector<std::string>* Tap() const { return m_tap; }
 

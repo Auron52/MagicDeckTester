@@ -3337,20 +3337,20 @@ public:
     // flips run at their queued steps). Read by both plan summaries (LineSummaryOfPlan, main.cpp SummarizePlan).
     static std::vector<std::size_t> FaceUpDisplayOrder(const GameState* state, const Plan& plan);
     static void              ApplyPlan(GameState& state, const Plan& plan, bool is_pre_combat);
-    // ONE-APPLIER STEP 3, item 2 (MTG_ONE_APPLIER's real apply and the census copy; deleted with the lever in step 4):
+    // ONE-APPLIER STEP 3, item 2 (the real game's apply, AIEngine::TakeTurn):
     // ApplyPlan, except that a plan carrying RECORDED continuations (breakpoint_actions, the committed line) is applied
     // in the RECORDING world the records were made in -- a scratch out_breakpoint, so the sink stack is live and every
     // apply decision that reads it (a plain cantrip's nested re-solve inline, its records' nesting) is the one the
-    // committing apply made. `replayed` (optional) receives the scratch records, for the census's fidelity check.
-    // `playback` (report 7, the lever's `apply-rec-play`): each MAIN-LEVEL occurrence takes the records stamped with its
+    // committing apply made. `replayed` (optional) receives the scratch records, for TakeTurn's record-playback check.
+    // `playback` (report 7): each MAIN-LEVEL occurrence takes the records stamped with its
     // ordinal (Action::rec_bp_ord) as its continuation, as the executor's replay_segment does, instead of re-deriving it.
     // `tail_seen0`: a post-combat tail's apply continues its head's breakpoint numbering (M2DeferredTail::bp_seen0).
     static void              ApplyPlanLive(GameState& state, const Plan& plan, bool is_pre_combat,
                                            std::vector<Action>* replayed = nullptr, bool playback = false,
                                            int tail_seen0 = 0);
-    // ONE-APPLIER STEP 3, item 3 (deleted with the lever in step 4): the executor's BREAKPOINT RE-SOLVE as a hook of the
-    // live apply. AIEngine::TakeTurn installs it (LiveResolveScope) around ApplyPlanLive on the real state and around the
-    // census copy. bp_searched_plan calls it at an occurrence of THAT apply (never a nested search's apply) which the plan
+    // ONE-APPLIER STEP 3, item 3: the (former executor's) BREAKPOINT RE-SOLVE as a hook of the live apply.
+    // AIEngine::TakeTurn installs it (LiveResolveScope) around ApplyPlanLive on the real state and around the
+    // record-playback check's copy. bp_searched_plan calls it at an occurrence of THAT apply (never a nested search's apply) which the plan
     // did not resolve -- untargeted, or a target whose rank overran its list -- where the executor's
     // resolve_draw_breakpoint would re-solve. True = `out` is the re-solve's continuation (the apply then adopts its
     // payment pins, sweep, Land's Edge count, dig choice and state pins for the rest of the apply, as the executor's
@@ -3366,7 +3366,7 @@ public:
         const LiveResolveFn* saved_fn;
         int saved_depth;
     };
-    // ONE-APPLIER STEP 3, report 6 (deleted with MTG_ONE_APPLIER in step 4): around the live apply of a d0 runner plan
+    // ONE-APPLIER STEP 3, report 6: around the live apply of a d0 runner plan
     // that opens a breakpoint, give it the d0 executor's INLINE breakpoint: a cast-armed occurrence in the top-level
     // apply truncates the rest of its section, so the live hook's re-solve runs next with the later casts in hand.
     // LiveD0InlineFired() = how many such occurrences the last scope's apply truncated at.
@@ -3379,7 +3379,7 @@ public:
         const bool saved;
     };
     static int LiveD0InlineFired();
-    // ONE-APPLIER (report 7, deleted with MTG_ONE_APPLIER in step 4): around the live apply of a d0 runner plan, the d0
+    // ONE-APPLIER (report 7): around the live apply of a d0 runner plan, the d0
     // executor's dig shape (no per-draw re-solve; LiveD0Dug() = digs made, so the caller asks for the second pass).
     struct LiveD0DigScope
     {
@@ -3390,16 +3390,6 @@ public:
         const bool saved;
     };
     static int LiveD0Dug();
-    // ONE-APPLIER STEP 2 (MTG_ONE_APPLIER transition lever, AIEngine::TakeTurn; deleted with the lever in step 4).
-    // Applies `plan` to `scratch` (a throwaway copy) and STOPS at the first point where the applier would continue
-    // past the plan on information it did not have when the plan was chosen: a breakpoint occurrence of any site or
-    // class (bp_searched_plan), the legacy dig loop's first dig (Horizon Canopy, Fluctuator cycling) and a searched
-    // cycle seed's chain step. Returns true when it stopped there. PlanOpensBreakpoint is a PRE-apply predicate and
-    // misses those continuations (step 0's census: ~4.5K d0 + 92 searched bp_mask-0 phases continued after a draw or
-    // a self-return such as Sprout Swarm's buyback); this answers the question by running the apply itself. Only the
-    // outermost apply stops; nested applies (searches, probes) inside it run normally. The caller isolates the
-    // thread-local state the partial apply touches (the census's isolation, onecensus in AIEngine.cpp).
-    static bool              ApplyReachesContinuation(GameState& scratch, const Plan& plan, bool is_pre_combat);
     // Mechanical transport only; callers must certify the no-reveal setup before
     // recollection. A tail with a new phase-entry action is not a flat cast tail.
     static std::optional<Plan> ComposeMainSetupPlan(const GameState& entry, const Plan& head,
