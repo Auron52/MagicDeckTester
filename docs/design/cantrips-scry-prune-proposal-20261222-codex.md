@@ -54,3 +54,22 @@ Next: build mtg, mtg-analyze, mtg-cantrips-test and mtg-regression-test with
 ./build.sh release, MTG_BUILD_JOBS2, box_lane slots2/cap3; source stays frozen
 while building. Capture exact commands/PID and verified completion+2h timer
 before long work. No PRIMARY runtime changes; pre-prune scoring remains active.
+
+
+Build launched14:36UTC, wrapper137885/session67017. Exact command:
+`bash scripts/box_lane.sh --slots 2 --cap-gb 3 -- env MTG_BUILD_JOBS=2 ./build.sh release -- --target mtg mtg-analyze mtg-cantrips-test mtg-regression-test`.
+Log/PID/rc: PRIMARY build/scratch/cantrips-analysis-20261222/convergence-scry/build.*.
+Completion571 and separate recurring2h572 VERIFIED (due16:36UTC); root25min431
+and overall2h269 remain active. Build admitted; output lives on ext4 volume via
+official build.sh symlink. Source2258506bcf97ee1d17b92fb87f060b54f2aff398,
+test58c3ff43b4c403ff01bb0f58f20067b5a968f097, behaviorc59653b39.
+Source/test frozen throughout build. Fresh SAME-TYPE cantrips_scry_prune_review
+is read-only except its separate report; root backup ACK exchanged. No test
+results yet. ROOT sole implementation/run owner; PRIMARYsrc stilla7bb frozen.
+
+After normal0: pin fresh bins and run new three-case scry tests, normal combined
+Cantrips (expect only unchanged Ring4assert failure), flags0baseline, human and
+unpruned surfaces, CSV/restoration, human4Triad and CLI8groups. Review findings
+are dependent work, not signoff. Then use explicit scry0/1 paired manifest for
+small development diagnosis; PGO and full held-out quality/cost remain required
+before adoption. Final original policy defaults remain USER-owned.
