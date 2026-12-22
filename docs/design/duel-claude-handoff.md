@@ -508,3 +508,720 @@ wip/duel-fetch-defer dc7af1bf8 + ca0ccbf94, uncompiled).
   WP-A smoke 790697 -> later cast-order A/B, K A/B, DUEL-FETCH A/B, Burn-order A/B, WP-C1 Deluge A/B.
 * USER: Merfolk M1-M3, Cyclone C1-C4, Stompy S1-S2 wait for Monday (logs/duel/cast-order/task2-drafts.md).
 * Cron 3bdbcd07 (2-hourly, session-only). Local docs commits up to this checkpoint ride the next landing.
+
+## Pre-compact checkpoint #9 (2026-12-21 ~04:40 UTC, Monday early; USER asked to compact)
+
+Status cron: 36d79069 (session-only, 2-hourly :17; replaced 3bdbcd07). Delete at session close.
+
+**Done since #8**
+* WP-C1 old-binary smoke 677828: 255/0, 0 changed. WP-A smoke: 255/0. EE lock-mana: DONE (wip/duel-ee-lockmana 507fd80de +
+  dbebaccc3 [subject says WIP; code final]); units 4810/4810, smoke 255/0 identical, duel check 46 deals: EE +2 (2/0 flips),
+  CPU 0.98x; findings logs/duel/ee-lock-mana/findings.md. Lands with the batch (CMakeLists conflict with cast-order test reg).
+* Threat-tier one-sided arms: plan doc 4ab28873a + df52af967. E1 EE-only +1pp [-1,+3] (1/0); MER4 Merfolk-only -5pp for EE
+  (2/7); both -8pp. E1's earlier +4 came from Merfolk also using it (020 038 077). Root cause (logs/duel/threat-tiers/
+  e1-merfolk-flips.md): plan dedup had no bounce-target key -> Sink target = first emitted (greedy). USER Qs: E1 on EE (+ the
+  answer-kind amendment), MER4 on Merfolk; default OFF.
+* Bounce/target plan-sig fix: wip/duel-plansig-bounce b4ffcf0cd (families #BN Sink, #TK Unexpectedly Absent, #MR Fatal
+  Push/Drown, #IS Tide Shaper kicked, #EP Expropriate; responder levers in BuildWindowMenu). Smoke: 251/4 FAIL, all Extra Turns
+  (searched slower=2, play-changed=26) NOT accepted. Pre-existing: test/check_plan_sig_lockstep.py fails on base too.
+  Handoff logs/duel/plansig/plansig-handoff.md (+ parent smoke note). Lane job 951842 (build+units+077/020/038 re-runs; marker
+  build/scratch/duel/plansig/job.DONE); waiter bmaux9ry2 -> launch FRESH agent from that handoff.
+* K census DONE (wip/duel-kcensus a6e747708; logs/duel/kcensus/findings.md): 88 sample-decided root choices / 279; leave-1
+  flip 28%, <=2 43%; derailment 3/40 games; bootstrap P(same) 0.87/0.90/0.92 at K 8/12/16. USER Q: run K A/B (600 games,
+  ~214 core-h ~9 h; mkman.py ab.json 50 8,12,16)? Default: queue after the WP A/Bs.
+* DUEL-FETCH DONE (wip/duel-fetch-defer ca0ccbf94, bin/mtg.fd): units 4811/4811; 080/e172/e186 lever off == on == earlier
+  digests; Five Colour 2/12 basics, 28 -> 26 life. A/B QUEUED on locks: PID 1039515 (inner 1039521), ab/batch.DONE; waiter
+  bbh9wdmtx runs compare.py. USER Qs: lever default; defer vs every opponent (agent's choice).
+* WP-C1: test fix 86d41f3c9 on wip/duel-rs1-wpc1b (test bug, not code). e017 lever-off digest matches. Lane job 3 PID 975539
+  (markers wpc1/c1/l3/*.DONE, ALL.DONE); waiter bxf0ktfni auto-queues c1/smoke_c1.sh under locks after l3/build.DONE rc=0.
+  A/B ready: wpc1/ab/run_ab.sh + compare.py. USER Qs: 3 lever defaults; Opalescence bodies count (default yes).
+* Burn-order: compile fix 21fd67c62; chain2 lane PID 877646 (running; chain2/STAGE, chain2/DONE); A/B 160 jobs (added B3 arm
+  R; `make_manifest.py CNL` restores 120). Agent ~150K, waiting.
+* WP-B: handed off (logs/duel/review-set1/wp-b-handoff.md; wip/duel-rs1-wpb a104a515b..fa84a8055); chain PID 912636
+  (b3/DONE, unit.log, smoke.log); waiter by2xpn8bf -> launch FRESH agent.
+* Terastodon: handoff #3 (logs/duel/terastodon/terastodon-handoff.md); bca2a52e6 land/set counterfactual forecasts
+  (MTG_DUEL_ALT_SETS default ON; MTG_DUEL_ROUND_SEARCH diag). Lane master PID 980319 -> r3/MASTER.DONE; waiter bk5eo1wxw ->
+  launch FRESH agent. Ready: r3/smoke.sh, r3/ab.sh. USER Qs Q1 prune, Q3 Call of the Wild.
+* NEW WP-L (own life in duels; agent running ~122K): wip/duel-life worktree .claude/worktrees/duel-life: (1) fetched shock
+  on own turn: tapped option searched on duel sides [completeness], (2) pain-aware payer armed on duel sides, (3) life
+  tie-break ORDER behind a lever (default OFF, USER). Lane job PID 1045452. Handoff path logs/duel/life/life-handoff.md.
+
+**Big box now:** cast-order A/B (1002251/1025830; 148/320 at 04:30, ~3 h left; build/scratch/duel/castorder/ab/out).
+Queued on the locks: DUEL-FETCH A/B 1039521, WP-C2 job 1041759 (rs1-wpc2), WP-B smoke 1047089 (rs1-wpb). Later: Burn-order
+A/B, WP-C1 smoke + A/B, plansig re-smoke after verdicts, Terastodon smoke/A/B, WP-L smoke/A/B, K A/B (if USER agrees).
+
+**Agents running/waiting:** cast-order (~234K: hand off after its A/B read), WP-A (~176K, corrected repro batch), WP-C2
+(~142K), Burn-order (~150K), WP-L (~122K), WP-C1 #4 (~132K, waiting lane job 3).
+
+**Open USER questions (repeat in reports):** E1 on EE (+amendment); MER4 on Merfolk; P1 land-drop prune; Deluge levers +
+Opalescence count; DUEL-FETCH default + defer-vs-all; K A/B go?; Terastodon Q1/Q3; B1 two-equal-3/3s (with Burn A/B data);
+Merfolk M1-M3, Cyclone C1-C4, Stompy S1-S2 (Monday).
+
+**Then:** review + land the batch through the push queue (MDT_SHARED_BRANCH=feature/control-mode): ST3 8121ac188, WPs,
+Terastodon, cast order, lock mana, plansig (after Extra Turns verdicts), docs commits; CI watch; regenerate review picks;
+viewer restart from the primary checkout only.
+
+## Checkpoint #10 (2026-12-21 ~10:05 UTC, Monday; written so the 2-hourly timer can resume after a usage outage)
+
+**Read this first on every timer fire.** Background waiters' notifications can be LOST during a usage outage, so on each
+fire check every marker below directly (ls / cat) and take the step it names; do not wait for a notification.
+
+**Box-scheduling lesson (new):** duel A/B manifests had `same_seed_inflight: 1` while every EE seed is shared by 4 opponents x
+2 arms: the tail starves (cast-order A/B fell to 2/24 workers). Set 0 in every duel A/B manifest (done for fetch-defer, wpc1,
+burn-order manifests and the wpc1/life generators; `.ssi1` backups kept). Put this in every brief.
+
+**Big box (both locks), in order of arrival (queue not FIFO):**
+* DUEL-FETCH A/B, launcher PID 1105602, locks held 09:42 UTC, 24/24 busy. Marker build/scratch/duel/fetch-defer/ab/batch.DONE;
+  report: `python3 build/scratch/duel/fetch-defer/compare.py` (waiter bwu0wkqht). Then report with USER Qs (lever default;
+  defer vs every opponent).
+* WP-C1 A/B (40 deals, OFF vs ALL), PID 1164166, marker build/scratch/duel/review-set1/wpc1/ab/batch.DONE; report
+  `python3 .../wpc1/ab/compare.py` (waiter bb8ljdkpn). WP-C1 smoke DONE 255/0. Then USER Qs: 3 Deluge lever defaults +
+  Opalescence bodies count (default yes). Handoff logs/duel/review-set1/wp-c1-handoff.md (agent finished ~136K).
+* Later: Burn-order A/B (build/scratch/duel/burn-order/run_ab.sh, 160 jobs, after its agent's chain3), Terastodon r3 smoke+A/B
+  (r3/smoke.sh, r3/ab.sh), WP-L smoke/A/B, plansig re-smoke after verdicts, K A/B if USER agrees.
+* Cast-order A/B: big-box run was stopped by its agent at 314/320 (starved tail); last 6 games in the lane: PID 1101873,
+  marker build/scratch/duel/castorder/ab/tail.DONE (waiter bkxfjn3wu runs compare.py). Then launch a FRESH agent from
+  logs/duel/cast-order/castorder-handoff.md (section "HANDOFF 2026-12-21 (agent 2 ...)"): findings.md, flip root-causes,
+  push wip/duel-castorder. 314/320: generic 61 vs draft 59 EE wins of 156 pairs, -1.28pp [-5.99,+3.43]; Grove fix dd32c88a6.
+
+**Lane / agents:**
+* WP-B DONE: wip/duel-rs1-wpb a104a515b..fa84a8055; units 4810/4810, smoke 255/0; item 4 confirmed not reproducing at tip.
+  Ready to land. Follow-up: kicked Tide Shaper enumeration never offers our own Forest (predates WP-B; check it is a sound fold).
+  Lever MTG_DUEL_SAC_VALUE_ORDER off, needs an A/B.
+* plansig: lane job DONE (077/020/038 all EE wins both arms; 077 searches 3 Sink targets). FRESH agent launched ~10:00 UTC
+  (verdicts on Extra Turns smoke 251/4; MTG_PLAN_SIG_FAST_VERIFY MISMATCH 28061/63199 vs pre-change base first).
+* Terastodon: build failed on a test line only (fixed ec617efe2); relaunched master PID 1101377 -> r3/MASTER.DONE (waiter
+  bmtv719yv). Then FRESH agent from logs/duel/terastodon/terastodon-handoff.md "Agent #3 — HANDOFF #3" (agent #3 at 259K).
+* Burn-order agent (~163K): lane chain3 PID 1093257 (build/scratch/duel/burn-order/chain3.lane.log); agent resumes itself.
+* WP-C2 agent (~145K): waiting its duel batch (lane 1041757); WP-C2 smoke under locks finished ~09:00 (agent reads it).
+* WP-A agent (~176K): lane games PID 1051544 (wpa/run_games.sh). WP-L agent (~122K): lane PID 1045452.
+
+**Open USER questions (unchanged):** E1 on EE (+amendment); MER4 on Merfolk; P1 land-drop prune; Deluge levers + Opalescence
+count; DUEL-FETCH default + defer-vs-all; K A/B go?; Terastodon Q1/Q3; B1 two-equal-3/3s (with Burn A/B data); Merfolk M1-M3,
+Cyclone C1-C4, Stompy S1-S2 (Monday). Cast-order draft (once the tail lands).
+
+**Then:** land the batch via the push queue (MDT_SHARED_BRANCH=feature/control-mode): ST3 8121ac188, WP-B, WP-C1, WP-A, WP-C2,
+Terastodon, cast order (USER), lock mana, plansig after verdicts, docs; CI watch; regenerate review picks; viewer restart
+from the primary checkout only.
+
+**#10 update 12:50 UTC:** fetch-defer A/B in a long tail (4/24 busy). WP-C1 A/B relaunched BESIDE it (no locks, 20 threads,
+RSS cap 12 GB): `wpc1/ab/run_ab_beside.sh`, PID 1199635, marker wpc1/ab/batch.DONE (waiter b1lzqg3nn). Any NEXT big job must
+wait for BOTH fetch-defer/ab/batch.DONE and wpc1/ab/batch.DONE (WP-C1 holds no lock).
+
+**#10 update 13:20 UTC:** DUEL-FETCH EE A/B DONE: 100/100 deals byte-identical (EE 32/32, CPU 0.997x) -- inert BY
+CONSTRUCTION on EE (its fetch fan is already searched under pressure / most-colours otherwise; the lever only reaches Five
+Colour's width-1 FetchCandidates). Five Colour A/B queued: `fetch-defer/run_ab5c.sh` PID 1204221 (waits for
+wpc1/ab/batch.DONE, then both locks; marker fetch-defer/ab5c/batch.DONE; waiter runs `compare.py .../ab5c`; arm/opp names
+are the same, "EE" in its output means side A = Five Colour). USER Q (DUEL-FETCH default) waits for this.
+
+**#10 update 13:50 UTC:** the beside-tail WP-C1 run tripped my 12 GB RSS cap (rc=137 at 40/80; 20 duel workers need more;
+lesson: keep cap 20 for duel batches). batch.DONE moved to batch.DONE.capkill. Five Colour fetch A/B now holds the locks
+(started 13:46). WP-C1 resume chained after it: `wpc1/ab/resume_after_5c.sh` PID 1210549 -> run_ab.sh (locks, cap 20,
+--resume); marker wpc1/ab/batch.DONE. Partial 19 pairs: Cyclone 6/19 ALL vs 7/21 OFF; Deluge resolved 5 vs 1 games.
+
+**#10 update 15:00 UTC:** Five Colour fetch A/B ABORTED (rc=134) at 168/200: deal FD*__merfolk__13 (both arms) Five Colour
+stole Lord of Atlantis / Tide Shaper (Oko or Nicol Bolas); DuelChannel logs "unsupported: control change of X (opp)", the
+sides' boards diverge and Blocking.cpp:371 aborts ("ctrlblock: forced block plan is illegal"). NEW DEFECT (not review-set-1
+decks): cross-side control change is not modelled in duels; one abort kills the whole batch. Remaining 31 jobs (minus the
+merfolk__13 pair) queued on the locks: `fetch-defer/run_ab5c_rest.sh` PID 1223560 (manifest_rest.json; marker
+ab5c/batch.DONE; old marker batch.DONE.crash). WP-C1 resume holds the locks since 14:56.
+Partial (83 pairs): Five Colour wins on 27 / off 25, +2.41pp [-0.91,+5.73], flips 2/0; basics 0 -> 11; fetch life paid
+233 -> 213; CPU 1.043x (Burn 1.265x). compare.py's "shock" column is EE's land list (Five Colour's shocks count as
+"other"); the life-paid column is right.
+
+**#10 update 16:25 UTC:** WP-C1 A/B DONE (80/80): Cyclone 9/40 both arms, +0.00pp [-9.9,+9.9], flips 2/2, CPU 1.02x; Deluge
+resolved ALL 7 (Cyclone won 0) vs OFF 2 (won 1) -- contradicts USER calibration -> root-cause agent launched (deliverable
+logs/duel/review-set1/wpc1-deluge-rootcause.md, handoff wpc1-deluge-handoff.md; may branch wip/duel-rs1-wpc1c). Deluge lever
+defaults NOT yet a USER question (root-cause first). Five Colour rest (31 jobs) now holds the locks (PID 1223560).
+
+**#10 update 16:50 UTC:** Deluge root-cause agent handed off at 315K (logs/duel/review-set1/wpc1-deluge-handoff.md;
+findings wpc1-deluge-rootcause.md). EE-vs-Cyclone is EE-favoured by the land lock + Parallax Wave, not by Deluge; one
+misplay (C1ALL__006 r5, Street Wraith kept so known Deluge never drawn) -> fix 8d3bbfc85 on wip/duel-rs1-wpc1c, lever
+MTG_DUEL_DELUGE_CYCLE (off). Lane validation PID 1241094 -> wpc1/rc/l1/*.DONE (waiter b48e1ejb7; pass criteria in the
+handoff: digests 03838ec30c78483a / 5c6c8bfd963c6362; C1ALLC__006 changes at r5). If they pass, queue
+`wpc1/ab2/run_ab2.sh` (locks) then `compare_ab2.sh`. CI run 50848510661 (wpc1c) being watched in the background.
+
+**#10 update 16:55 UTC:** Five Colour fetch A/B FINAL (97 pairs; a 2nd control-change abort on stompy__21 / Worldspine Wurm,
+same gap): Five Colour wins on 32 / off 30, +2.06pp [-1.98,+6.10], flips 3/1; basics 0 -> 14 of 112 fetches; fetch life
+259 -> 238; CPU 1.045x (Burn 1.25x). -> USER Q (DUEL-FETCH default; recommend ON).
+Box idled (load 3) while the lane queued 8 jobs: parent-owned lane jobs moved onto the box under both locks
+(`build/scratch/duel/drain_on_box.sh`, PID 1243000, drain.log/drain.DONE): Deluge validation lane_c.sh (MTG_BUILD_JOBS=10;
+markers wpc1/rc/l1/*.DONE, ALL.DONE; waiter br1kt1hrk), Terastodon e133 d8 b0 full+prune (r3/e133_b0_*.DONE; waiter
+running). Cast-order tail restarted separately (run_tail6.sh, 6 threads, manifest same_seed_inflight 0; PID 1243294;
+ab/tail.DONE; waiter bmlazcirz) -- it runs outside the drain's lock scope. Agent-owned lane jobs left queued (WP-C2
+base_run, plansig lane2, WP-L lane2, Burn chain4).
+
+**#10 update 17:20 UTC:** plansig verdicts DONE (agent 142K, finished): Extra Turns moved by #EP (Expropriate money/time vote
+collapsed by dedup = completeness fix, no USER default); both slower games (d5 gi24, 2HG d5 gi24) = churn, recover at d8 b0
+on both binaries; FAST_VERIFY mismatches pre-existing (base 29193/65114, branch 28061/63199) -> separate follow-up defect;
+check_plan_sig_lockstep.py fails identically on base. Held-out Extra Turns A/B queued on the locks (deck aggregate bar):
+`plansig/etab/run.sh` PID 1251873 (seeds 9009/11011, d3/d5/2HG, 950 games/arm, base vs new concurrently 12 threads each);
+markers etab/{base,new}.DONE, etab/DONE. If net <= 0: accept smoke GT for extraturns at landing.
+Terastodon agent #4 launched (r3 all done; e133 d8 b0: Stompy wins both arms -- full r12, prune r7; id.DONE rc=1 is a
+verifier-script bug).
+
+**#10 update 17:30 UTC:** Terastodon agent #4 handed off at 275K ("Agent #4 — HANDOFF #4"): fix ca8773acc on
+wip/duel-terastodon (MTG_DUEL_FC_REMOVAL default on = opponent non-combat removal in the forecast/lookahead; set forecasts
+charged to the budget), UNBUILT. Its r4 job moved from the lane to the box: `terastodon/r4/job_box.sh` (T=10), PID 1255843,
+ends r4/JOB.DONE (waiter armed). Then FRESH agent #5 from HANDOFF #4 to read r4, then queue r4/smoke.sh + r4/ab.sh (arms
+sets0/sets1/fix/fixprune).
+
+**#10 update 17:40 UTC:** Deluge-fix validation: units 4814/4814, identity OK (C1ALL__006 b 03838ec30c78483a, C1OFF__021 b
+5c6c8bfd963c6362), BUT C1ALLC__006 (lever ON) byte-identical to OFF -> lever inert in the real game. ab2 NOT queued. Fresh
+agent launched to root-cause (handoff wpc1-deluge-handoff.md). Drain (Deluge part) done; locks then go to plansig etab.
+
+**#10 update 17:50 UTC:** Deluge-cycle agent handed off at 255K ("Handoff #2" in wpc1-deluge-handoff.md). Cause: no NC
+re-decision after the 2nd Ponder drew Street Wraith (re-decision counts only draws unknown to the library mask; Ponder marks
+looked-at cards known). Fix 7eed13cb7 (wip/duel-rs1-wpc1c): MTG_NC_REDRAW_SEEN default ON -- changes NC play for EVERY duel
+deck -> needs its own A/B (ab2 to be rewritten as 3 arms on rc/bin/mtg.c1d). lane_d moved to the box after the r4 build:
+`wpc1/rc/lane_d_after_r4build.sh` PID 1261484 -> rc/l2/ALL.DONE (waiter armed). Then a fresh agent from Handoff #2.
+
+**#10 update 18:00 UTC:** plansig Extra Turns held-out A/B PASSED: net -13 turns / 950 games, CPU 1.005x (details in
+logs/duel/plansig/plansig-handoff.md). wip/duel-plansig-bounce b4ffcf0cd READY to land with the batch (accept extraturns
+smoke GT at landing). Follow-up defect: FAST_VERIFY plan-sig mismatches (~44%, pre-existing).
+
+**#10 update 18:55 UTC:** cast-order A/B COMPLETE 320/320: generic 63 vs draft 61 EE wins / 160 pairs, -1.25pp [-5.84,+3.34],
+flips 6/8, CPU 1.052x (stompy -1, merfolk +2, cyclone -1, burn -2). Fresh cast-order agent launched: classify the 8 losing
+flips (order-caused vs churn), amended full order + A/B script if a rule is implicated, findings.md, push wip/duel-castorder.
+
+**#10 update 19:40 UTC:** cast-order root cause DONE (agent 3, 233K): no order sub-rule caused 2+ losses; 7/8 churn, 1 via
+the Grove-sac option (offset by a win); findings.md pushed (1f000629a). USER Q: draft vs generic (-1.25pp, neutral; agent
+recommends draft on intent). T1-pass check in flight: switch 06668e87f MTG_EE_DRAFT_PLAYOUT_GENERIC; chain pg/chain2.sh PID
+1282825 waits on box build 1282609, then job -> castorder/pg/pg.DONE (waiter armed) -> FRESH agent from castorder-handoff
+"HANDOFF 2026-12-21 (agent 3 … T1-PASS CHECK IN FLIGHT)". Note: generic arm also passes T1 with castable ramp 16x (draft 21x).
+Lane: cleared 6 orphan flock waiters from killed wrappers; WP-C2 lane build at -j2 is the lane bottleneck.
+
+**#10 update 19:40 UTC:** NC redraw fix VALIDATED (rc/l2: units 4815/4815; redraw-off identity matches; S1ALL__006 =
+unchanged; S1ALLC__006 (redraw + cycle lever) flips to Cyclone win r14). Combined A/B queued+running on the locks:
+`wpc1/ab3/run.sh` PID 1287336 (400 jobs on mtg.c1d, 18 threads; Cyclone 40 deals x R0OFF/SOFF/SALL/SALLC; Stompy/Merfolk/
+Burn 40 deals x RD0/RD1); marker ab3/batch.DONE; report `python3 wpc1/ab3/compare.py` (waiter armed). USER Qs after:
+MTG_DUEL_DELUGE_CYCLE default + the 3 Deluge levers; redraw is a completeness fix (default ON by rule; report effect).
+
+**#10 update 21:20 UTC:** Terastodon r4 read (agent #5 handed off 258K, "Agent #5 — HANDOFF #5"): units/identity/goldfish
+pass; e133 fix ON: Terastodon takes Wave + 2x Evening, Stompy wins r6 (recorded r12, prune r7); budget charge for set
+forecasts removes NO CPU (1768 s -> 1787 s; units 0.65M -> 20.8M) -- root cause open; sanity: 7/12 changed incl. Burn deals
+(Terastodon never cast there) -> suspected false "sweep" read from 2 Bolts; diag commit 78eaada6b. r5 lane job PID 1304353
+-> terastodon/r5/JOB.DONE (waiter armed) -> FRESH agent #6. The removal fix changes ALL duel matchups: its A/B must cover
+EE vs all 4 opponents (not just Stompy) before landing; r4/smoke.sh must be re-pointed at the r5 binary.
+
+**#10 update 21:45 UTC:** cast-order T1 check: draft-only passes (5) are lookahead-driven (4/5 vanish with the generic
+lookahead); the 16 shared passes are NC-K pick TIES (8 samples: land+ramp vs land tie exactly or differ by one sample-turn;
+exact ties go to sample 0's answer). Proposed: MTG_NCK_VALUE_TIE (tie -> Plan::value; default OFF, USER after A/B).
+Commits ea2a8852b, 187a0e964, 945c6cc3f on wip/duel-castorder. Lane job PID 1312055 (run_vt.sh) -> castorder/vt/vt.DONE
+(waiter armed) -> FRESH agent from castorder-handoff last section. USER Q draft vs generic unchanged.
+
+## Pre-compact checkpoint #11 (2026-12-21 ~22:05 UTC, Monday; USER asked to compact)
+
+Status cron b2f6c654 (session-only, 2-hourly :17; prompt says read checkpoint #10 "or the latest later checkpoint" = this).
+USER (12-21): "Please make sure we are running the 2h timer. We may run out of usage for a brief period and I would like it to
+start up again after at most a couple of hours after the reset." -> on every fire check every marker below DIRECTLY.
+
+**Lessons today:** (1) duel A/B manifests MUST use same_seed_inflight 0 (shared EE seeds starved the box twice). (2) RSS cap
+20 GB for duel batches (12 GB killed a 20-worker run). (3) The 4-core lane is slow (worktree builds at -j2 take 2-4 h under
+load): when the box has idle cores, run parent-owned lane jobs directly on the box (kill the queued box_lane wrapper first,
+then also kill its orphan `flock 10` child). (4) Cross-side control change (Oko / Nicol Bolas steal) is NOT modelled in duels:
+DuelChannel logs "unsupported: control change", the boards diverge, Blocking.cpp:371 aborts the WHOLE batch (follow-up defect).
+
+**Big box (both locks):**
+* ab3 combined A/B (wip/duel-rs1-wpc1c 7eed13cb7, bin wpc1/rc/bin/mtg.c1d, 18 threads): PID 1287336, 69/400 at 22:00;
+  marker review-set1/wpc1/ab3/batch.DONE; report `python3 .../wpc1/ab3/compare.py` (waiter bywsrk0w1). Arms: Cyclone 40 deals
+  C1R0OFF/C1SOFF/C1SALL/C1SALLC (NC redraw fix off/on, 3 Deluge levers, + MTG_DUEL_DELUGE_CYCLE); Stompy/Merfolk/Burn 40 deals
+  RD0/RD1 (MTG_NC_REDRAW_SEEN off/on). Then USER Qs: Deluge CYCLE + 3 lever defaults; report the redraw fix effect (it is a
+  completeness fix, default ON by rule).
+* Then WP-L: `life/queue_after_ab3.sh` PID 1297724 runs life/run_smoke.sh (smoke.DONE) then life/run_ab.sh (300 jobs, 3 arms
+  off/on/tie; ab/ ...; `python3 life/compare.py life/ab`); life/QUEUE.DONE at the end. NO waiter armed for it yet -> arm one.
+* Ready to land (after review): WP-B (wip/duel-rs1-wpb fa84a8055; smoke 255/0); plansig (wip/duel-plansig-bounce b4ffcf0cd;
+  Extra Turns held-out A/B -13 turns/950, accept extraturns smoke GT at landing); EE lock-mana (507fd80de+dbebaccc3); ST3
+  8121ac188; WP-C1 levers (wip/duel-rs1-wpc1b, default off; smoke 255/0); DUEL-FETCH (wip/duel-fetch-defer; default = USER Q).
+
+**Lane / agents (all agents STOPPED unless noted; fresh agent per handoff when the marker lands):**
+* Terastodon r5: lane PID 1304353 -> terastodon/r5/JOB.DONE (waiter brfaef9to) -> FRESH agent #6 from "Agent #5 — HANDOFF #5"
+  in logs/duel/terastodon/terastodon-handoff.md. r4: forecast-removal fix ca8773acc works on e133 (Stompy wins r6 vs r12),
+  budget charge of set forecasts removes NO CPU (open), 7/12 sanity deals changed incl. Burn (suspected false sweep read).
+  The A/B must cover EE vs all 4 opponents; re-point r4/smoke.sh at the r5 binary.
+* Cast-order: lane PID 1312055 (run_vt.sh in .claude/worktrees/duel-castorder/logs/duel/cast-order/vt/) -> 
+  build/scratch/duel/castorder/vt/vt.DONE (waiter bs0ft391i) -> FRESH agent from castorder-handoff.md last section
+  (MTG_NCK_VALUE_TIE tie-break replay of 21 T1 deals; then an A/B). A/B DONE: generic 63 vs draft 61 /160, -1.25pp
+  [-5.84,+3.34], flips 6/8, CPU 1.052x; no order rule implicated (7/8 churn); findings logs/duel/cast-order/findings.md.
+* Burn-order agent (~225K, alive): lane chain5 PID 1311411 (Blaze signature fix, units, power checks); A/B
+  burn-order/run_ab.sh (160 jobs, manifest same_seed_inflight 0 already) after. Hand off if > 250K.
+* WP-A agent (~229K, alive): lane profile job PID 1300720 (review-set1/wpa/prof/). Hand off if > 250K.
+* WP-C2 agent (~165K, alive): its base_run lane job finished; it should resume itself.
+* Deluge (WP-C1 follow-up): agents done; rootcause doc logs/duel/review-set1/wpc1-deluge-rootcause.md (EE-vs-Cyclone is
+  EE-favoured by land lock + Parallax Wave; 0/7 = selection). CI green for 8d3bbfc85 and 7eed13cb7.
+
+**Open USER questions (with data):** (1) EE draft cast order vs generic (above; recommend draft). (2) DUEL-FETCH default for
+Five Colour: 97 pairs +2.06pp [-1.98,+6.10], flips 3/1, basics 0->14/112, fetch life 259->238, CPU 1.045x (EE A/B inert by
+construction) -> recommend ON; and defer vs every opponent. (3) Own life in the duel evaluation (follow-up design after set 1).
+(4) E1 on EE (+ answer-kind amendment); MER4 on Merfolk; P1 land-drop prune; K A/B go?; B1 two-equal-3/3s; Merfolk M1-M3,
+Cyclone C1-C4, Stompy S1-S2; Terastodon Q1/Q3 (after its A/B); Deluge levers (after ab3); WP-L item 3 (after its A/B).
+
+**Follow-up defects:** control change across duel sides (abort); FAST_VERIFY plan-sig mismatch ~44% (pre-existing);
+kicked Tide Shaper never offered our own Forest (check soundness); NC-K exact ties go to sample 0 (MTG_NCK_VALUE_TIE).
+
+**Then:** land the batch via the push queue (MDT_SHARED_BRANCH=feature/control-mode), CI watch, regenerate review picks,
+viewer restart from the primary checkout only. Session close: check_references_safe.py, push backup, CronDelete b2f6c654.
+
+### Checkpoint #11 update (2026-12-21 23:00 UTC): WP-A done; its A/B agent launched
+- WP-A DONE on wip/duel-rs1-wpa: 2cea0a8e2 (Wave model + MTG_DUEL_HEX_TAX_ORDER + MTG_DUEL_WAVE_LOOP_HOLD), ac2f001ea
+  (side-B flags via `"duel": {"flags"}`). Units 4811/4811, smoke 255/0. False T4 kills gone in merfolk e049/e057,
+  burn e029, stompy e002; no winner flips. Cost: 5-16x CPU in Merfolk/Stompy cells = honest no-win searches (model code
+  <0.5% of profile) -> duel perf follow-up. Not built: Aether Vial instant puts, Force of Vigor pitch (still owed).
+- LANDING NOTE: ac2f001ea duplicates the existing `duel.b_flags` (7eed13cb7, wip/duel-life, wip/duel-burn-order).
+  Unify to `b_flags` at landing; keep ac2f001ea's DuelSplit.inc wire part if b_flags lacks it. ab3 (b_flags, binary
+  7eed13cb7) IS valid -- that binary reads b_flags.
+- Fresh agent "WP-A A/B" launched: pooled DEF/M0/HX/LH batch, queued behind WP-L via
+  build/scratch/duel/review-set1/wpa/ab/queue_after_life.sh (marker wpa/ab/batch.DONE); results -> wp-a-findings.md s8.
+  USER Qs after it: HEX_TAX_ORDER default, LOOP_HOLD default; M0 arm then deleted (USER ruled for the model).
+- WP-A A/B status (cron must check): pre-flight lane check PID 1327473 -> build/scratch/duel/review-set1/wpa/ab/chk/{rc,DONE}
+  (burn e029 DEF digest b9013f1733edd3af, M0 d8e9bbe28aba9792); big run queue PID 1327527 (ab/queue.pid) waits on
+  life/QUEUE.DONE, then ab/locks.HELD, ab/batch.err heartbeat, ab/batch.DONE. 535 jobs, ~270 core-h (~11 h wall).
+  Report: python3 build/scratch/duel/review-set1/wpa/ab/compare.py. wpa branch tip a4be8dd82 (dup-key note).
+- 2026-12-22 ~01:10 UTC: Terastodon r5 JOB.DONE rc=0 (all steps rc=0). Fresh Terastodon agent #6 launched from HANDOFF #5:
+  checks r5 (a)/(b)/(c), fixes the no-CPU budget charge + false sweep, one lane re-validation, then writes
+  terastodon/queue_after_wpa.sh (smoke + 4-opponent A/B, queued behind the WP-A A/B). Its handoff: append to
+  logs/duel/terastodon/terastodon-handoff.md ("Agent #6").
+
+### Checkpoint #11 update (2026-12-22): USER set a new goal -- see docs/design/duel-small-set-stages.md FIRST
+- USER 12-22: 4 readiness stages; the small set (EE, Stompy, Merfolk, Cyclone, Burn) must ALL play each other (10 pairings,
+  both seats) before any deck joins; work to stage 3, set up stage 4; propose heuristics up front (H1-H12 in that doc).
+  Detailed question list (Q1-Q11 + pending) given to the USER in chat 12-22; answers expected before a possible Codex handoff.
+- Integration agent: wip/duel-int (worktree .claude/worktrees/duel-int, base df52af967 = c40293560 + docs chain), all ready
+  branches cherry-picked (excluded: castorder, terastodon, burn-order, wpc2); side-B key unified to duel.b_flags; USER-owned
+  levers left OFF. Queue under build/scratch/duel/int/: build+units lane PID 1365047 (ALL.DONE; build.FAIL + touch retry),
+  smoke queue PID 1365159 (waits life/QUEUE.DONE; smoke.DONE; NO accept), census queue PID 1365983 (200 games, 20 ordered
+  pairs x 10 deals, seeds 9500001/9510001 gi 7000; census/batch.DONE; report census/report.py -> logs/duel/small-set/census.md).
+  Handoff: logs/duel/small-set/int-handoff.md on wip/duel-int.
+- WP-A A/B asked to re-chain behind census/batch.DONE (census is the critical path now).
+- Big-box order now: ab3 -> WP-L smoke+A/B -> int smoke -> census -> WP-A A/B -> Terastodon smoke+A/B (agent #6 chains it).
+- Strict big-box chain (each waits on the previous marker/PID): ab3 (1287336) -> WP-L (1297724, life/QUEUE.DONE) -> int smoke
+  (1365159, int/smoke.DONE) -> census (1365983, int/census/batch.DONE) -> WP-A A/B (queue PID 1366836, wpa/ab/batch.DONE)
+  -> Terastodon r6 smoke+A/B (queue_after_wpa3.sh PID 1367098, waits WPA + r6/AB.GO; old 1354517 killed by parent).
+- 2026-12-22 ~03:00: WP-C2 DONE (wip/duel-rs1-wpc2 3f989bd2b; 296 Duel units pass; smoke 255/0, 0 play changes). Cyclone e147/e017
+  flip to EE: end-step cycling with no Cyclone out (shallow end-step scorer). Lever MTG_DUEL_CYCLE_NEEDS_REPLACER (OFF) restores
+  both -> USER Q (default for Cyclone). Item 7 (Vial/Soulstoke puts with cross-side ETBs) deferred to after Terastodon put paths.
+  Int agent told: add WP-C2 after its build/units land, rebuild; census gets a CNR arm (80 Cyclone jobs, lever on).
+- Int update: WP-C2 + 7477e5f3f (CYCLE_NEEDS_REPLACER as a per-job lever slot, OFF) on wip/duel-int. New PIDs: build+units lane
+  1375362 (int/ALL.DONE), smoke queue 1375416 (queue_smoke3.sh, int/smoke.DONE); census 1365983 unchanged, now 280 jobs
+  (200 + 80 CNR). Handoff int-handoff.md @ 33d43e73f.
+
+## Pre-compact checkpoint #12 (2026-12-22 ~03:30 UTC; USER asked to compact)
+
+**READ FIRST: docs/design/duel-small-set-stages.md** (USER 12-22 goal: 4 readiness stages; the small set EE / Stompy /
+Merfolk / Cyclone / Burn must all play EACH OTHER, both seats, before any deck joins; work to stage 3 then set up stage 4;
+heuristics H1-H12 proposed up front). A Codex handoff may follow in a few hours; this file + that doc + agent handoffs are
+the full state.
+
+**Big-box chain (strict, each waits on the previous):** ab3 PID 1287336 (228/400 at 02:47, ~33/h; batch.DONE ->
+`python3 build/scratch/duel/review-set1/wpc1/ab3/compare.py`; waiter bywsrk0w1) -> WP-L queue 1297724 (life/QUEUE.DONE;
+waiter btbbptrza) -> int smoke queue_smoke3.sh 1375416 (int/smoke.DONE; NO accept; int agent attributes changes) ->
+census 1365983 (280 jobs: 20 ordered pairs x 10 + 80 CNR; int/census/batch.DONE -> logs/duel/small-set/census.md) ->
+WP-A A/B queue 1366836 (wpa/ab/batch.DONE; preflight PASSED) -> Terastodon r6 queue_after_wpa3.sh 1367098 (waits WPA +
+r6/AB.GO).
+
+**Lane:** int build+units 1375362 (int/ALL.DONE | build.FAIL), Terastodon r6 job 1354304, cast-order vt 1312055
+(castorder/vt/vt.DONE; waiter bs0ft391i -> FRESH agent from castorder-handoff.md last section), Burn chain6 1340777,
+WP-C2 flag replay 1315229 (WP-C2 agent finished; this replay is its leftover -- check before reuse).
+
+**Agents (background, waiting on own jobs):** integration (~206K; handoff logs/duel/small-set/int-handoff.md on
+wip/duel-int), WP-A A/B (~141K), Terastodon #6 (~236K -> will hand off as "Agent #6" in terastodon-handoff.md), Burn-order
+(~244K -> hands off after chain6). WP-C2 agent FINISHED (findings logs/duel/review-set1/wp-c2-findings.md).
+
+**Open USER questions, given in full detail in chat 12-22 (repeat them):** Q1 EE draft cast order (63 vs 61 /160 pairs,
+-1.25pp [-5.84,+3.34]; recommend draft). Q2 DUEL-FETCH default for Five Colour (+2.06pp [-1.98,+6.10], basics 0->14/112,
+life 259->238, CPU 1.045x; recommend ON) + defer vs every opponent. Q3 own life in duel evaluation (design). Q4 E1 on EE
+(+1.0pp [-1.0,+3.0]) + answer-kind amendment. Q5 MER4 (EE -5.0pp [-10.8,+0.8], flips 2/7). Q6 P1 land-drop prune (-1.2pp
+[-5.3,+2.9], CPU 0.82x; recommend ON). Q7 K 8/12/16 A/B go (600 games ~214 core-h). Q8 B1 literal vs toughness-cap-only
+(two 3/3s line). Q9 Merfolk M1-M3 (defaults yes). Q10 Cyclone C1-C4 (C1 yes, C2 keep after Cyclone, C3 keep, C4 yes).
+Q11 Stompy S1 (NO target rank, adopt after measuring) / S2 (Apex fight model: flag). Q12 MTG_DUEL_CYCLE_NEEDS_REPLACER
+default for Cyclone (restores e147/e017; census CNR arm gives data). Pending data: Deluge levers (ab3), WP-L item 3,
+WP-A HEX_TAX_ORDER / LOOP_HOLD, Terastodon Q1/Q3.
+
+**Next steps:** act on each marker as named; after census -> audits of the 6 new pairings -> 1v1 gap work packages;
+land wip/duel-int via push queue after smoke verdicts (accept GT with per-difference attribution); then heuristics
+H1-H12 measurement, agent-play sweep, stage-4 setup (viewer restart from primary checkout, curated links).
+Cron b2f6c654 (2-hourly :17, session-only) active. Session close: check_references_safe.py, push backup, CronDelete.
+- Burn-order agent HANDED OFF (3c92e9aac, "HANDOFF (2026-12-22)" in logs/duel/burn-order/burn-order-handoff.md). Chain6 lane PID
+  1377970 (rebuild -> bin/mtg.bo, units, identity); parent waiter b86suj5ez -> FRESH Burn-order agent: verify chain6, then
+  run_ab.sh (200 jobs: C/N/L/R/K arms; queue it into the strict big-box chain, after the Terastodon queue or wherever free).
+  5c05854bf = completeness fix (plan dedup collapsed Blaze targets = greedy pick) -> default ON by rule, validate as play
+  change. New lever MTG_BURN_BLOOD_FIRST_CAP (OFF) = the cap-only B1 (agent recommends) -> Q8 numbers from arms N vs K.
+  Owed: Blood's target is one unsearched pick (R2-39/WP12b) -- check against the no-greedy rule; HeuristicArm.h stale comment.
+- **USER 12-22: Burn -> Midrange Burn in the small set** ("Burn is actually not a real deck we are using, just a one constructed
+  by an agent."). Stages doc + memory updated. Midrange Burn: never dueled, provider stub. Agents told: int (census Burn ->
+  Midrange Burn), WP-A A/B (matchup swap), Terastodon #6 (A/B swap). NEW agent "Midrange Burn 1v1" on wip/duel-midburn (from
+  wip/duel-int): audit (Chandra planeswalker, Incinerator, Lavamancer, Price of Progress, burn face-vs-creature searched) ->
+  implement + units -> 16-game lane check; handoff logs/duel/midburn/midburn-handoff.md. Burn-order fresh agent (after chain6):
+  re-scope its A/B to Midrange Burn where B2/B3 apply (B1's Blood card is Burn-only -> Q8 drops in priority).
+- Terastodon agent #6 HANDED OFF ("Agent #6 — HANDOFF #6" in terastodon-handoff.md). Local-only commits on wip/duel-terastodon
+  6ac9cdb84 (lazy per-turn set forecasts; sweep guard), b5dcfeacf (b_flags cherry-pick), 144c34eec (ALT_SETS/FC_REMOVAL/
+  TERA_PRUNE per-job levers) -- NOT pushed until r6 passes (they live in the worktree .claude/worktrees/duel-terastodon).
+  r6 lane job 1354304 (r6/JOB.DONE) + mburn check 1378943 (r6/mburn/DONE); parent waiter bn4055x6g -> FRESH agent #7:
+  check the 7 pass criteria, push, write r6/AB.GO (or AB.NOGO), then put paths (Q3). A/B 480 jobs incl. Midrange Burn.
+- Chain repaired 03:39 UTC (census queue PID changed -> WP-A queue had passed its PID wait). Now MARKER-ONLY waits:
+  int smoke 1375416 (life/QUEUE.DONE) -> census queue_census2.sh 1379473 (int/smoke.DONE; isolates aborting jobs, max 12;
+  census/batch.DONE "rc=.. isolated=N"; 280 jobs incl. Midrange Burn) -> WP-A queue_after_census2.sh 1379829
+  (census/batch.DONE) -> Terastodon queue_after_wpa4.sh 1379831 (wpa/ab/batch.DONE + r6/AB.GO). LESSON: chain on markers, not PIDs.
+- 2026-12-22 ~04:00: USER answered Q1 (EE draft order ADOPTED; see plan doc) and asked for the rest in detail ->
+  docs/design/duel-open-questions-2026-12-22.md (Q2-Q12 + section E "divergence-point evaluation" proposal; default: build
+  DPE next; Q8 proposed closed since Burn is out; S2 Apex fight default = implement as completeness). Cast-order fresh agent
+  (after vt.DONE, waiter bs0ft391i): flip EE draft default ON, then MTG_NCK_VALUE_TIE work. Then the USER asked to compact.
+
+### Checkpoint #12 update (2026-12-22 04:50 UTC, 2-hourly check)
+
+* USER rulings today (verbatim in `duel-open-questions-2026-12-22.md` "Answered"): DPE go; Q2 replaced by colour NEED vs
+  life DANGER (+ addenda: castability first, plan 1-3 future shocks, Triomes/tapped shocks when the mana is unused, no
+  lethal exception); Q3 score by win %, two-pronged (depth + prunes primary, leaf fallback); prunes may remove lines if
+  data shows safe + USER agrees, non-clairvoyant losses root-caused, confirm on separate seeds, the bug may be the other
+  side (CLAUDE.md); Q4 E1 ON with Wave-value + Opalescence-first amendments; Q5 MER4 ON + colour-disruption land-hate,
+  NEED visible to the opponent. Open: Q6-Q12.
+* Big box: ab3 334/400 (18/18 busy), then WP-L -> int smoke -> census -> WP-A A/B -> Terastodon -> horizon re-run census
+  (`build/scratch/duel/horizon/`, waits on int/census/batch.DONE).
+* Lane (2 jobs at a time, builds ~70 min at -j2): Terastodon r6 build, int build attempt 3 running; queued: burn chain6,
+  wpa check2, castorder q1, midburn syntax->chain1, dpe build0, life-danger build1, an unowned `build.sh` (PID 1397734,
+  parent = container init), threat build, horizon chain.
+* Handed off (fresh agent owed when its waiter fires): int (`logs/duel/small-set/int-handoff.md` on wip/duel-int;
+  waiter on int/ALL.DONE|build.FAIL), DPE (`logs/duel/dpe/dpe-handoff.md`; waiter on lane PID 1391861; continuation arm
+  = the shipped default, i.e. draft order once it lands), Midrange Burn (`.claude/worktrees/duel-midburn/logs/duel/
+  midburn/midburn-handoff.md`; waiter on midburn/chain1/DONE|gate1 FAIL), horizon (`wip/duel-horizon` ab6682fad,
+  `logs/duel/horizon/horizon-handoff.md`; waiter on horizon/cost.DONE|CHAIN.STOPPED; CI 50973055121 watched).
+* Live agents: cast-order #5 (~224K), life-danger (wip/duel-lifedanger, NEED API 290a15f20), threat (wip/duel-threat).
+
+### Checkpoint #12 update (2026-12-22 06:50 UTC, 2-hourly check)
+
+* USER (verbatim, recorded in duel-horizon-and-win-probability.md section 0): *"5-6 turns ahead for ourselves is pretty
+  reasonable, but forecasting the opponent 3 turns is almost certainly an issue."* / *"5-6 turns everywhere might be good
+  enough along with a good evaluator at the leaves."* -> horizon agent #2 added Part 2 arms Fd (loser's develop_turns =
+  own depth) and Fdb (both sides); 416 jobs; plus forecast-cost probe fcost (horizon/fcost.DONE|fcost.SKIPPED).
+  Handoff: wip/duel-horizon logs/duel/horizon/horizon-handoff.md (cdf766d25, f1d1fde7a). Parent waiter bcta692ur on
+  fcost.DONE|SKIPPED|CHAIN.STOPPED -> launch horizon agent #3.
+* CI: horizon run 50973055121 red (b_flags dup from the int base) -> ff61f5447 cherry-pick -> run 50975621309 GREEN.
+* ab3 DONE 06:06: Deluge levers -> USER Q13 (open-questions doc, 9391fd2f4); NC redraw fix 0 flips / 200.
+* Box: WP-L smoke rc=0 06:38; WP-L A/B (300 jobs, 24 threads, mtg.wpl) running since 06:38 under both locks.
+  Then int smoke (needs int ALL.DONE; int build attempt 3 at 334/516) -> census -> WP-A A/B -> Terastodon -> horizon Part 2.
+* Lane (4 slots, 2 x 2-slot builds at a time, ~2.5 h each under load): running Terastodon r6 build (376/519) and int
+  build 3; queued burn chain6, wpa check2, castorder q1, midburn syntax, DPE build0, life-danger build1, horizon build
+  (1397734, chain's), threat build (1407534). Parent waiter bmpvr3f72 on threat/build.DONE -> fresh threat agent from
+  logs/duel/threat/threat-handoff.md (65dc771e1 on wip/duel-threat, uncompiled).
+* Live agents: horizon #2 (~150K, stopped at handoff), life-danger (~202K), WP-A A/B (~205K), cast-order #5 (~224K).
+
+### Checkpoint #12 update (2026-12-22 ~07:10 UTC): USER answered Q6-Q9 (verbatim in duel-open-questions, c82af6031)
+
+* Q6 -> `MTG_EE_LANDDROP_P1` default ON (lever in wip/duel-int, EnchantedEveningDuel.cpp + HeuristicArm.h). OWED to the
+  fresh int agent (int build is running: do not edit that tree until it lands): flip the default, units, duel-only so no
+  goldfish GT moves; rides the next landing.
+* Q7 -> run the K 8/12/16 paired A/B when the box frees: OWED to the fresh int agent: build its manifest on the int
+  binary (`docs/design/duel-kcensus/mkman.py` lives on the kcensus branch; Midrange Burn replaces Burn), queue it on the
+  big box after horizon Part 2 (`horizon/hz/hz.DONE`), marker-chained, both locks, same_seed_inflight 0.
+* Q8 -> B1 closed.
+* Q9 -> Vial puts at instant speed (combat / opp end step / before a dependent cast / Hexcatcher vs noncreature spell /
+  Trickster vs shuffle): new agent on wip/duel-vial (from origin/wip/duel-int), design doc docs/design/duel-vial-instant-speed.md,
+  handoff logs/duel/vial/vial-handoff.md. M1-M3 of the Merfolk order still open.
+
+### Pre-compact checkpoint #13 (2026-12-22 ~07:40 UTC; USER asked to compact)
+
+* USER answered Q10 (e15d45e06): Remand out of the Cyclone list (offered whenever castable, after the land drop, still
+  searched); C1/C4 yes; C2 default; C3 re-explained, OPEN; Curator/Wraith hard-cast prune = measure first (lever OFF, DPE
+  + paired A/B; ab3 data: hard casts in 53/160 games, Cyclone won 21/53 vs 14/107 without). Q9/Q10 rulings sent to
+  cast-order agent #5 (~224K) for its handoff; its successor implements them.
+* Open USER questions: Q9 M1-M3, Q10 C3, Q11, Q12, Q13.
+* Live agents: Vial (wip/duel-vial, new), horizon #2 (stopped at handoff), life-danger (~202K), WP-A A/B (~205K),
+  cast-order #5 (~224K, asked to hand off).
+* Parent waiters: bcta692ur (horizon fcost/STOPPED -> horizon agent #3), bmpvr3f72 (threat build -> fresh threat agent),
+  btbbptrza (WP-L QUEUE.DONE -> report + LIFE_TIE question), b4zqdrqn3 (int ALL.DONE|build.FAIL -> fresh int agent: smoke
+  attribution, census.md, P1 default ON, K A/B queue after hz/hz.DONE), b6erdfmxu (DPE build -> fresh DPE agent),
+  brbhfq6en (midburn chain1 -> fresh Midrange Burn agent), b0jzws0yh (horizon cost/STOPPED; superseded by bcta692ur),
+  bn4055x6g (Terastodon r6 -> agent #7), b86suj5ez (Burn chain6 -> fresh agent re-scoped to Midrange Burn).
+* Status script: `bash build/scratch/duel/status_check.sh` (PIDs, markers, locks, heartbeats, lane).
+* Cron b2f6c654 (2-hourly, session-only) live.
+* Cast-order #5 HANDED OFF (276K): handoff .claude/worktrees/duel-castorder/logs/duel/cast-order/castorder-handoff.md
+  (newest section). wip/duel-castorder force-pushed (rebased on int) tip 1fbc1215e; USER Q1 EE draft = duel default
+  (5b36e67a6). Parent waiter on castorder/q1/units.DONE (lane PID 1386662) -> fresh cast-order agent #6: run
+  vtab/validate.sh in the lane (writes VT.GO), then implement Q9/Q10 rulings. VT A/B queue PID 1387055 waits on
+  terastodon/r6/AB.DONE|NOGO + vtab/VT.GO. New USER question (Q14): MTG_NCK_VALUE_TIE default (replay numbers in
+  castorder findings.md; A/B queued).
+
+## Pre-compact checkpoint #14 (2026-12-22 ~09:00 UTC)
+
+**USER answers since #13** (all verbatim in `duel-open-questions-2026-12-22.md` "Answered"): Q10 C3 closed (keep);
+Curator/Wraith hard-cast prune = lever OFF with a "blocker needed now" exception, measure; Q11 S1 ON (Craterhoof last),
+S2 implement Apex Altisaur fights; Q12 CNR ON (+ end-step lookahead fix owed); Q13 all four Deluge levers ON +
+PUTBACK/FETCH_KNOWN refinements + "black when life unimportant" (life-danger NEED); Q14 VALUE_TIE ON if A/B good;
+Cosi's Trickster note drops "approved partial"; Sink into Stupor = instant-speed searched windows (Q9). Q9 M1-M3 rest:
+USER answers after this compaction (M1 now = Seas before creatures; M2 = Image last; M3 = Hexcatcher, islandwalk lords,
+Mistbinder).
+
+**Routing:** int handoff addendum (flips P1, STOMPY_NO_TARGET_RANK, CNR, 4 Deluge levers); castorder handoff addendum
+(Curator/Wraith lever, Q14); vial handoff addenda (window (c) fix, greedy put check, Cosi note, Sink windows);
+deluge2 handoff addendum (searched Altisaur put, enrage from combat/burn, defaults ON).
+
+**Live agents:** int (fresh, ~183K, waiting on its flip build in the lane + smoke); ccache (`wip/build-ccache`,
+~174K, waiting on its lane test builds; finding: plain ccache cannot share across worktrees, `unshare -rm` + fixed view
+paths gives direct hits; ccache 4.14.4 binary at build/tools/ccache-dl/); life-danger (~213K, e0436c2c9 black-fetch
+NEED term); WP-A (~210K); deluge2 (handed off ~329K; fresh agent on build1.DONE, waiter on PID 1473113).
+
+**Waiters to act on:** vial BUILD.DONE -> fresh Vial agent from logs/duel/vial/vial-handoff.md; deluge2 build1.DONE ->
+fresh agent from the duel-deluge2 worktree handoff; plus all #13 waiters (castorder units.DONE, threat build.DONE, DPE,
+midburn, terastodon, burn chain6, horizon fcost, WP-L QUEUE.DONE).
+
+**Box at 08:47:** WP-L A/B 120/300, 24/24 busy, ETA ~12:00 UTC; lane: terastodon r6 + burn chain6 running, ~11 queued.
+
+## CODEX HANDOFF -- checkpoint #15 (2026-12-22 ~10:20 UTC; the USER moves this work to a Codex session)
+
+**Read in this order:** this section; `docs/design/duel-small-set-stages.md` (the goal: 4 readiness stages; the small set
+EE / Stompy Surprise / Merfolk / Unpredictable Cyclone / Midrange Burn must all play EACH OTHER); 
+`docs/design/duel-open-questions-2026-12-22.md` ("Answered" = every USER ruling VERBATIM; nothing is open for the USER
+right now); then each workstream's handoff file named in the table below. The Claude session is FULLY STOPPED when the
+USER starts Codex: no Claude timer, waiter or subagent is left (they were session-bound). Every running job below is
+DETACHED (its ancestry is init, PID 1), so it keeps running; act on its marker when it appears.
+
+**Standing rules (CLAUDE.md has them all; the ones that bite here):** one big job at a time holding BOTH
+`build/scratch/claude_box.lock` and `build/scratch/control-mode/BOX.lock`; small jobs only via `scripts/box_lane.sh
+--slots N` (N <= 2; 4 slots total); chain big jobs on DONE MARKERS, never PIDs; never edit a running shell script (write
+.new + mv); `./build.sh` only, never `timeout`; commit with `git commit -- <paths>`, never `-a`; rebase, never merge;
+only the parent session lands on `feature/control-mode`, via `MDT_SHARED_BRANCH=feature/control-mode python3
+scripts/push_queue.py join/wait/land`; `wip/*` and `backup/*` may be pushed (checkpoint backup branch:
+`backup/duel-overnight-20261217-0335`, at 768ac7983 + later doc commits); NEVER push `phase-1-2-deck-analyzer`; do not
+touch the USER-owned dirty `test/ref_bench.json` or untracked `o1.txt r1.txt r2.txt r2.txt.err r8_*.txt`; the viewer runs
+ONLY from the primary checkout; NO-GREEDY in the search window; a USER-owned decision is surfaced with numbers, never
+settled by an agent; never block on a question; 2-hourly status timer (session-only) while runs go; CI: watch with
+`gh run watch <id> --interval 60` in the background, a red run takes priority. Status script:
+`bash build/scratch/duel/status_check.sh` (PIDs, markers, locks, heartbeats, lane).
+
+**Big box (strict chain, each step waits on the previous step's MARKER; all under both locks):**
+
+| # | Step | PID (queue) | Done marker (under build/scratch/duel/) | Next action when it appears |
+|---|---|---|---|---|
+| 1 | WP-L life A/B (300 jobs) | 1297724 | `life/QUEUE.DONE` (+ `life/ab/batch.DONE`) | `python3 build/scratch/duel/life/compare.py build/scratch/duel/life/ab`; report the A/B to the USER and raise the `MTG_DUEL_LIFE_TIE` default as a question with numbers. ETA ~12:00 UTC |
+| 2 | int smoke (integrated binary) | 1375416 | `int/smoke.DONE` | NO accept. The int workstream attributes every changed game (per-difference verdict), then lands `wip/duel-int` (int handoff) |
+| 3 | census (280 jobs, all small-set pairs + CNR arm) | queue_census2.sh 1379473 | `int/census/batch.DONE` | write `logs/duel/small-set/census.md`; audits of the new pairings |
+| 4 | WP-A A/B | 1379829 | `review-set1/wpa/ab/batch.DONE` | WP-A handoff (HEX_TAX_ORDER / LOOP_HOLD readout; Hexcatcher counter-threat counts) |
+| 5 | Terastodon r6 A/B | queue_after_wpa4.sh 1379831 | needs `wpa/ab/batch.DONE` + `terastodon/r6/AB.GO` | Terastodon handoff |
+| 6 | horizon Part 2 (416 jobs) | horizon chain | `horizon/hz/hz.DONE` | horizon handoff (symmetric depth first) |
+| 7 | cast-order VT A/B | 1387055 | waits `terastodon/r6/AB.DONE|NOGO` + `castorder/vtab/VT.GO` | castorder handoff (Q14 VALUE_TIE readout) |
+| 2b | flips smoke + regression, pooled, NO accept | 1514003 | `int/flips/both.DONE` (out: `int/flips/both.out`) | waits int smoke + green flips build; attribute (Stompy goldfish moves by NO_TARGET_RANK), then `--both --accept` in the flips tree, `test/check_gt_logs.py`, fast-forward `wip/duel-int` to the flips branch, then the parent lands it |
+| 8 | K 8/12/16 A/B (600 jobs) | 1514004 | `int/kab/batch.DONE` | waits `horizon/hz/hz.DONE` + flips binary; analyse and bring the numbers to the USER (Q7) |
+
+**Lane (2 x 2-slot jobs at a time, ~2.5 h per build under load). Each line: PID -> marker -> what to start.**
+
+| Lane job | PID | Marker | Then start a fresh agent from |
+|---|---|---|---|
+| Terastodon r6 job + mburn check | 1354304, 1378943 | `terastodon/r6/JOB.DONE`, `terastodon/r6/mburn/DONE` | `logs/duel/terastodon/terastodon-handoff.md` (agent #7: check the 7 pass criteria, push, write r6/AB.GO or AB.NOGO, then put paths Q3) |
+| Burn-order chain6 | 1377970 | `burn-order/chain6/DONE` (+ `burn-order/ident/DONE`) | `logs/duel/burn-order/burn-order-handoff.md` (re-scoped to Midrange Burn; run_ab.sh into the big-box chain) |
+| WP-A mburn check | 1514008 | see WP-A handoff | `logs/duel/review-set1/wp-a-handoff.md` |
+| cast-order q1 build + units | 1386662 | `castorder/q1/units.DONE` | `.claude/worktrees/duel-castorder/logs/duel/cast-order/castorder-handoff.md` (agent #6: vtab/validate.sh -> VT.GO; Q9 Merfolk order (CLOSED, full list in the doc), Q10 Cyclone, Curator/Wraith lever, Q14, Q15 hold-Remand line) |
+| Midrange Burn syntax -> chain1 | 1389988 (+ gate1.sh 1391776) | `midburn/chain1/DONE` or FAIL in `midburn/gate1.status` | `.claude/worktrees/duel-midburn/logs/duel/midburn/midburn-handoff.md` (+ removal-timing addenda) |
+| DPE build0 | 1391861 | build log `dpe/build0.log` (PID exit) | `logs/duel/dpe/dpe-handoff.md` |
+| life-danger build1 | 1514006 | `life-danger/build1.DONE` (rc=N) | `.claude/worktrees/duel-lifedanger/logs/duel/life-danger/lifedanger-handoff.md` (units, probe, LD.GO) |
+| horizon build (chain) | 1397734 / fcost.sh 1411044 | `horizon/fcost.DONE` or `fcost.SKIPPED` or `CHAIN.STOPPED` | `.claude/worktrees/duel-horizon/logs/duel/horizon/horizon-handoff.md` (agent #3) |
+| threat build | 1407534 | `threat/build.DONE` | `logs/duel/threat/threat-handoff.md` |
+| Vial build | 1463280 | `vial/BUILD.DONE` | `logs/duel/vial/vial-handoff.md` (MANY USER addenda at its end: Sink into Stupor windows, removal timing, as-late-as-possible prune, Hexcatcher flash/threat, Merfolk order) |
+| deluge2 syntax + build1 | 1469469, 1473113 | `deluge2/build1.DONE` | `.claude/worktrees/duel-deluge2/logs/duel/deluge2/deluge2-handoff.md` (units, smoke = goldfish byte-identical, duels, searched Altisaur put, enrage from combat/burn). Its Windows CI re-run 51013993116 is GREEN |
+| ccache test builds | b1 1478084, chain2 1514005 | `build/scratch/ccache/ALL.DONE` (b1/b2/units/ident.DONE) | `logs/duel/ccache/ccache-handoff.md`; adopting it for lane builds is the USER's call |
+| int flips build + full units | 1514002 | `int/flips/ALL.DONE` or `int/flips/build.FAIL` (fix, commit, touch `flips/retry`) | `.claude/worktrees/duel-int/logs/duel/small-set/int-handoff.md` "HANDOFF #2" (worktree `.claude/worktrees/duel-int-flips`, `wip/duel-int-flips` f6687f13c) |
+
+**Then (after the above):** land `wip/duel-int` (with the doc and deck commits on local `feature/control-mode`
+riding along: today's open-questions doc commits and `decks/Counterspells` 768ac7983, the USER's future 1v1 deck, 12
+cards unimplemented) through the push queue once smoke is attributed; DPE validation; life-danger curves + NEED/DANGER
+A/B; horizon Part 2 readout; integrate castorder, terastodon, burn-order, midburn, threat, lifedanger, dpe, horizon,
+vial, deluge2, ccache branches; stage 4 setup (viewer restart from the primary checkout only). Owed: the end-step
+lookahead fix (Q12); the "as late as possible" provider prune (lever, verified for BOTH failure modes, see the doc);
+Hexcatcher Flash at instant speed + the flash-in-response counter line; Cyclone's hold-Remand line with the end-step
+fallback (2 mana -> Brainstorm; 3 -> LTP / Brainstorm / Brainsurge).
+
+**Agent handoffs written for this hand-over:** int -> `.claude/worktrees/duel-int/logs/duel/small-set/int-handoff.md` "HANDOFF #2" (wip/duel-int 7798276cf, src unchanged so the queued smoke stays valid; wip/duel-int-flips f6687f13c = the USER's flag flips: EE_LANDDROP_P1, STOMPY_NO_TARGET_RANK, CYCLE_NEEDS_REPLACER, 4 DELUGE levers ON; VALUE_TIE untouched); ccache -> `logs/duel/ccache/ccache-handoff.md` (wip/build-ccache 6b29ee94f + e0fd099a6; gated CMake change, smoke owed when landed; USER decisions: default for lane builds once measured, sticky mode); life-danger ->
+`.claude/worktrees/duel-lifedanger/logs/duel/life-danger/lifedanger-handoff.md` (wip/duel-lifedanger 9b1b051e1, rebased
+on wip/duel-int 44e12994f; unbuilt; `queue_ld.sh` 1514007 waits on castorder/vtab/VTAB.DONE|VT.NOGO AND an LD.GO the
+workstream writes after units + probe; ROUTING: the Q13 "known Deluge in the top cards" refinement is ALREADY BUILT on
+wip/duel-deluge2 as `MTG_DUEL_DELUGE_FETCH_KNOWN`, so life-danger owns only "black when life is unimportant", e0436c2c9); WP-A -> `logs/duel/review-set1/wp-a-handoff.md` (section "HANDOFF 2026-12-22 ~09:20 UTC"; wip/duel-rs1-wpa a480c871e; markers ab/chk2/DONE, ab/locks.HELD, ab/batch.DONE; Cyclone-vs-Hexcatcher counts come from the census).
+
+**PID NOTE (10:40 UTC):** stopping the four Claude agents (TaskStop) also killed 7 QUEUED jobs their commands had
+started, even though each had been reparented to init (the harness tracks spawned PIDs). None had started work; all 7
+were relaunched by the parent with the same commands (`build/scratch/duel/relaunch_1022.sh`, PIDs in
+`build/scratch/duel/relaunch_1022.pids`): flips build 1514002, flips smoke+regression queue 1514003, K A/B queue
+1514004, ccache chain2 1514005, life-danger build1 1514006, life-danger queue_ld 1514007, WP-A Midrange Burn check
+1514008. The PIDs in the agents' own handoff files for these 7 are STALE; the table above has the new ones. All jobs
+started from this Claude session (everything above) may die if the Claude session process is CLOSED, so the USER leaves
+the Claude session idle (not closed) until these runs finish; Codex should start new work under its own process.
+
+## CODEX continuation checkpoint (2026-12-22 ~10:45 UTC)
+
+- Primary checkout remains at `feature/control-mode` 1942154e0. The USER-owned `test/ref_bench.json` and untracked
+  `o1.txt`, `r1.txt`, `r2.txt`, `r2.txt.err`, `r8_*.txt` were left untouched. `python3 scripts/check_references_safe.py`
+  passed.
+- `bash build/scratch/duel/status_check.sh` confirms WP-L A/B is the sole big process, with both locks held; int
+  smoke, census, WP-A and later A/Bs remain queued. The seven relaunched PIDs in `relaunch_1022.pids` were alive.
+  At 10:43, WP-L had reported 179/300 jobs. Its partial compare is not a default verdict.
+- The census manifest was checked: 280 unique jobs, all 10 pairings in both seat orders (200 baseline plus 80
+  Cyclone CNR jobs), including Midrange Burn.
+- Terastodon r6: build, 4815/4815 units, manifest parse, flagsoff, def, burn3, sets_lazy and sets_old passed.
+  Flagsoff reproduced both old digests; the three Burn sanity digests reproduced r5; the e133 default retained the
+  Terastodon-to-Wave-and-EE line. In the e133 set forecast, turn-lazy replay cut units from 23,695,112 to
+  10,176,812 and side-B CPU from 2,911,439 to 1,355,061 ms with both digests unchanged. `r6/verify` and the
+  Midrange Burn check were still running; do not write `r6/AB.GO` until all seven handoff criteria pass.
+- A two-hour Codex continuation was scheduled in this conversation for 12:43 UTC, with this checkout inherited.
+  On resumption, key on DONE markers and re-run `status_check.sh`; shell completion alone does not wake a session.
+- Midrange Burn static review found a planeswalker state-based-action timing gap: a walker reduced to zero loyalty by
+  first-strike damage remained until after regular damage, across the intervening priority window. Codex fixed it and
+  added a priority-window unit case on pushed `wip/duel-midburn-codex` da0d50c28. It is UNBUILT. After the queued
+  `wip/duel-midburn` syntax/build chain finishes, pick da0d50c28 onto that branch and rebuild/test there; do not
+  move the source under its queued build. The new branch is a separate persistent worktree.
+
+## CODEX continuation checkpoint (2026-12-22 ~11:13 UTC)
+
+- The life A/B, integrated smoke/census, Terastodon r6 verification and Midrange Burn syntax/build chains have not
+  reached their DONE markers. Both big locks remain with life A/B; the small lane remains occupied. No results or
+  lever defaults were accepted from an incomplete run.
+- The separate `wip/duel-midburn-codex` branch now also has 0e4f305d2 (pushed): zero-loyalty planeswalkers die at
+  the post-resolution SBA checkpoint in executor and rollout, with the duel projection marked as an SBA death. A
+  Lightning Bolt regression case checks the spell-resolution-to-SBA timing and the `Dies` wire message. Follow-up
+  7b46b4d31 runs the full type-statics SBA after walker removal, so a preliminary refresh cannot consume the change
+  before a 0-toughness sweep. Follow-up f9bceb71c (pushed) makes the unit check both the executor and rollout SBA
+  paths. This four-commit branch is UNBUILT. When `midburn/chain1/DONE` appears, integrate
+  `da0d50c28^..f9bceb71c` into `wip/duel-midburn`, then build and run focused/full units before smoke or regression
+  attribution.
+- `git diff --check` passed for 0e4f305d2. `python3 scripts/check_references_safe.py` passed. The user's dirty
+  `test/ref_bench.json` and scratch text files were untouched.
+
+## CODEX Terastodon r6 gate precheck (2026-12-22 ~11:18 UTC)
+
+- `r6/JOB.DONE` rc=0. Units 4815/4815, manifest parse rc=0, candidate 144c34eec with empty source dirty list.
+  Flag-off e133 reproduced B r12 and both old digests. Set-prefix verification had 720 `ok` and zero `MISMATCH`.
+- e133 lazy vs old (ALT_SETS=1, FC=0, matched lane): identical B r12 digests. Lazy used 10,176,812 units / 1,355,061 ms
+  side-B CPU; old used 23,695,112 / 2,911,439 ms (57.1% fewer units, 53.5% less side-B CPU).
+- e133 defaults retained B r6 and both r4 digests; the trace removes Parallax Wave and both Enchanted Evenings.
+  Three Burn sanity deals retained their r5 winners, rounds, digests and units. `r6/mburn_check.sh` PID 1378943 and
+  its one-slot lane PID 1480977 were alive, but `r6/mburn/DONE` was absent. This is the final gate before pushing
+  `wip/duel-terastodon` and writing `r6/AB.GO`; do not open the A/B on the six passed criteria alone. The detailed
+  local readout is in `logs/duel/terastodon/terastodon-handoff.md` (ignored by git).
+
+## CODEX integration overlap check (2026-12-22 ~11:28 UTC)
+
+The pending branches share code files beyond their `wip/duel-int` merge bases. In particular, Terastodon overlaps
+Midrange Burn in six files (`TurnSolver.cpp`, `SpellEffects.h`, `DuelChannel.cpp/.h`, `HeuristicArm.h`, CMake), cast-order
+in ten, and burn-order in eight. The user-owned flag flips overlap each of these in `HeuristicArm.h` and provider
+files. The integration needs to preserve each branch's distinct edits after its queued validation finishes.
+
+Dry `git merge-tree --write-tree` against `wip/duel-int-flips` exposes the concrete resolutions:
+
+- Midrange Burn: `HeuristicArm.h` conflicts. Keep the user-approved `DUEL_CYCLE_NEEDS_REPLACER` default ON from flips,
+  and add Midrange Burn's `MIDBURN_DUEL_GENERIC_DISCARD` and `DUEL_PW_LEAF` slots with their current OFF defaults.
+- Terastodon: `HeuristicArm.h` must retain all flips slots/defaults and add `DUEL_ALT_SETS` (ON),
+  `DUEL_FC_REMOVAL` (ON), `DUEL_TERA_PRUNE` (OFF), including aligned enum/name entries. Keep flips' hand-disruption
+  fields and census in `OpponentProfile.h` / `DuelProviders.cpp`. In `BatchRunner.cpp`, add Terastodon's
+  `dc.b.flags = ds.b_flags` beside the flips branch's side-B setup. These are merge previews only; the original
+  worktrees remain fixed to their queued validation binaries.
+
+The cast-order q1 build failed at its first compile error (`EeNeedsEvening` needed the new `src_colors` argument to
+`DestroyUpToArtEnchTargetLegal`). Its workstream fixed this in b8a171c1f and relaunched the lane wrapper as PID
+1555377; the old outputs are `q1/*.fail1`. Resume from the new `q1/units.DONE` marker, not PID 1386662.
+
+## CODEX census gate (2026-12-22 ~11:34 UTC)
+
+Commit 4aced3291 adds `scripts/verify_duel_small_set_census.py` and its invocation to
+`docs/design/duel-small-set-stages.md`. Run it on `int/census/manifest.json` and `int/census` after `batch.DONE`;
+it requires all manifest jobs, every ordered pairing, balanced play/draw, parity, no isolated abort, and no
+`unsupported:` log/trace lines. The pending run currently fails correctly because it has not started. A synthetic
+complete fixture passed and an injected unsupported note failed. The gate covers the census result only; stage 3
+still needs inference and agent-play audits, performance and user-owned lever decisions.
+
+## CODEX Midrange Burn syntax gate update (2026-12-22 ~11:36 UTC)
+
+The original syntax lane ended with `gate1.status` = SYNTAX FAIL: the test included `DamageReflection.h` before its
+prerequisites, and `TurnSolver.cpp` called `DestroyUpToArtEnchOptions` without `src_colors`. The Midrange Burn
+workstream rebased onto current `wip/duel-int`, fixed the test include (e72cdb542), and queued `chain1.sh` directly
+as lane PID 1558202; its handoff commit is 92edde49c. The isolated Codex branch is now at pushed 0181e5ef1, which
+also fixes the source-colour call on its older base. Its Codex-only changes are still UNBUILT. After the original
+chain passes, cherry-pick `da0d50c28^..0181e5ef1` onto the rebased Midrange Burn branch; the final source-colour
+commit may already be present and can be skipped if empty. Then rebuild and run focused/full units.
+
+## CODEX small-set pairing correction (2026-12-22 ~11:47 UTC)
+
+The stage plan's earlier "six new pairings" count accidentally counted the retired Burn deck's EE games as
+Midrange Burn coverage. The five current decks have ten pairings; only EE-Stompy, EE-Merfolk and EE-Cyclone had
+prior runs. **Seven** pairings were unplayed before the pending census, including EE-Midrange Burn. The preflight
+in `docs/design/duel-small-set-cross-audit.md` now covers all seven. Read both seat orders in the census; prior
+EE runs had EE on side A. Its Rift Bolt note also points to the existing `BoundaryFan` upkeep-crossing machinery
+as the route for a searched suspend-cast target; the current face-first choice is a known gap, not a validated line.
+
+The isolated `wip/duel-midburn-codex` branch now has pushed e5bad7f4f, a focused unit check for off-turn Price of
+Progress: the response exists at end step, damages both projected players by their own nonbasic lands, pays from the
+responder's hand, and is not offered when the active side controls no nonbasic. This test is UNBUILT while the lane is
+occupied. The original branch's off-turn Price of Progress and Lavamancer-after-threatening-cast code was already
+implemented in e7d64209d; the audit's older OPEN wording for Price is stale. After original `midburn/chain1/DONE`,
+pick Codex-only commits `da0d50c28^..e5bad7f4f` onto the rebased original branch, skip an empty source-colour
+cherry-pick if needed, then build and run focused/full units and the duel smoke.
+
+CI on the older isolated base at 0181e5ef1 failed Windows compilation in `DecisionProviders.cpp` (missing source
+colours at `DestroyUpToArtEnchTargetLegal`) and `BatchRunner.cpp` (duplicate `b_flags` declaration). Both are already
+fixed on the rebased original `wip/duel-midburn`. The isolated Codex branch mirrors those base fixes in pushed
+64cbf2f76 so its own next CI can validate the new tests. That last commit is **not** part of the Codex-only pick
+range above. Windows run 51050343058 was pending at ~11:52 UTC; check its verdict before integration.
+
+## CODEX continuation checkpoint (2026-12-22 ~12:03 UTC)
+
+- The primary backup branch `backup/duel-overnight-20261217-0335` is pushed through a2d3fc781. This turn corrected
+  the current-set count to seven never-played pairings, added EE-Midrange Burn to the cross-audit, and qualified
+  Parallax Wave's Chandra target by Opalescence. The USER-owned dirty `test/ref_bench.json` and scratch text files
+  remain untouched. `python3 scripts/check_references_safe.py` exited 0 after scanning 70 checkout/worktree paths.
+- `wip/duel-midburn-codex` is pushed through 64cbf2f76. Its new Price of Progress response test and the earlier
+  planeswalker SBA fixes are UNBUILT locally. Windows run 51050343058 is in its build step. Original
+  `wip/duel-midburn` Windows run 51047298120 is also building, and local `midburn/chain1/DONE` is absent. The
+  Codex-only commits for the original branch remain `da0d50c28^..e5bad7f4f`; 64cbf2f76 just mirrors base fixes.
+- WP-L life A/B had 246/300 `[duel]` records; `life/QUEUE.DONE`, `int/smoke.DONE`, `int/census/batch.DONE`,
+  `terastodon/r6/mburn/DONE` and `midburn/chain1/DONE` were absent. Both big locks remained with life A/B.
+  No A/B default or stage verdict was adopted from partial data. Resume from DONE markers, then inspect both CI
+  runs before integrating Midrange Burn.
+
+## CODEX Midrange Burn response test addendum (2026-12-22 ~12:08 UTC)
+
+The isolated branch already sets `spell_def` and `spell_number` on its off-turn Price of Progress option. A direct
+check of the branch corrected a mistaken comparison with the primary checkout, which has not integrated Midrange
+Burn yet. Pushed fef52324c adds a unit assertion that the active side with two Islands and Counterspell is offered
+`Counterspell -> Price of Progress` against that response. This is a meaningful response-menu check, not a source
+fix. After the original Midrange Burn chain finishes, pick `da0d50c28^..e5bad7f4f`, skip any empty source-colour
+commit, then pick fef52324c separately; do not pick 64cbf2f76, which only mirrors the original branch's base
+compile fixes. Windows run 51053304619 for fef52324c was pending behind 51050343058 at ~12:08 UTC. Life A/B had
+248/300 records; no related DONE marker had appeared.
+
+## CODEX DPE build recovery (2026-12-22 ~12:11 UTC)
+
+The `wip/duel-dpe` initial lane build failed at 12:04 in `BatchRunner.cpp`: `Job::DuelSpec::b_flags` was declared
+twice. The branch also parsed `duel.b_flags` twice and assigned `dc.b.flags` twice. Pushed 5c58a9355 removes the
+redundant copies while preserving the canonical parser, `b_flags_key` and side-B assignment. A rebuild is queued
+through `scripts/box_lane.sh --slots 2` by `build/scratch/duel/dpe/rebuild1.sh` (unified exec session 13988; lane
+PID 1573406 at 12:11); `build1.DONE` will carry its exit code. Windows run 51054029883 is also live. The original
+local DPE handoff has the same checkpoint. After a successful build, run DPE-focused/full units, no-op and CRN lane
+validation, then gate its real batch and smoke exactly as that handoff requires. No DPE measurement is accepted yet.
+
+## CODEX responder prowess candidate (2026-12-22 ~12:18 UTC)
+
+The Midrange Burn audit's Swiftspear gap is addressed on isolated `wip/duel-midburn-codex` through pushed
+7e8768639. `FireProwessFor` lets the response menu pump player 1's projected prowess creatures when a noncreature
+response spell is cast, before the active side may counter it. It wraps every spell option the generic menu adds,
+not abilities or puts. **Only the active projection is pumped:** the responder's own state replays costs after the
+opponent turn, and storing an until-end-of-turn bonus there would carry it into the next turn. A unit case exercises
+a countered Lightning Bolt: the projected Swiftspear gets +1/+1 and the responder's delayed own state does not.
+This is UNBUILT and its Windows run 51055436357 is pending; it needs focused/full units and duel replay before
+integration. After original `midburn/chain1/DONE`, pick Codex-only commits `da0d50c28^..e5bad7f4f`, then
+fef52324c, acd60fc65 and 7e8768639 individually. Skip 0181e5ef1 if its source-colour fix is already on the
+rebased base; do not pick 64cbf2f76 (that mirrors base compile fixes).
+
+## CODEX cast-order build recovery (2026-12-22 ~12:31 UTC)
+
+The completed cast-order Windows run 51046161343 reported two compile errors on the rebased branch: the
+lock-entrant `DestroyUpToArtEnchOptions` call lacked the spell's source-colour mask, and `Job::DuelSpec::b_flags`
+was declared twice. The same rebase had duplicated the `b_flags` parser and side-B assignment. Isolated pushed
+branch `wip/duel-castorder-codex` commit ad4e4c6e1 passes `actions[i].def->card.m_color_mask` at the missing
+call and removes the redundant B-flag copies while preserving the canonical parser, `b_flags_key`, and assignment.
+Its diff passes `git diff --check`; it is **UNBUILT**. Original cast-order `q1/build_units.sh` lane PID 1555377 was
+still queued without `q1/units.DONE` or `q1/build.log` at 12:30, so its source was left untouched. After q1 reports,
+cherry-pick ad4e4c6e1 onto `wip/duel-castorder`, then rebuild, run focused/full units, and inspect CI before
+accepting cast-order A/B evidence. Do not count the red run as an A/B verdict.
+
+At 12:40 UTC, both lane slots were still held by active compilers and q1 still had no `build.log`. The repair was
+therefore cherry-picked onto the original `wip/duel-castorder` as **6e7e93658** and pushed, keeping its existing
+queued q1 build. `git diff HEAD^ --check` passed. q1 and the new Windows run still need verdicts. A static scan of
+the other duel worktrees found no second compile-time `b_flags` field duplication; the isolated
+`wip/duel-midburn-codex` base still has a duplicate parser and assignment, but its original `wip/duel-midburn`
+already has the canonical single parser/assignment, so do not carry those isolated base copies into integration.

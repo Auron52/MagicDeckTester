@@ -550,6 +550,27 @@ the CPU if possible."*), checking memory (`free -g`) first.
     options**, and the search still branches over what is admitted; it may never collapse a decision
     to one option it did not branch on. This is the NO-GREEDY rule above, and budget pressure does
     not suspend it: "the budget ran out" is not a licence to pick.
+  * **A PRUNE MAY REMOVE LINES WHEN THE DATA SHOWS IT SAFE AND THE USER AGREES (USER 2026-12-22).** The
+    user's words: *"Prunes can definitely remove lines if the data shows them to be safe and I agree with
+    the ruling."* So a heuristic prune that makes some lines unfindable even at a large budget is NOT
+    automatically out. It needs (1) data showing the removed lines are safe to lose: a held-out A/B on the
+    decks it touches, plus a large-budget check (d8 b0, or DPE in 1v1) that the removed lines do not hold the
+    games' best lines; and (2) the USER's explicit agreement. Until both, it stays default OFF or is shipped as
+    a wave/price. An agent never adopts one on its own. It must still leave the search branching over what
+    remains (no greedy pick), and "do nothing more" is never prunable.
+    **A non-clairvoyant loss is a defect to fix, not a cost to accept** (USER, same day: *"If the prune is lossy
+    on a non-clairvoyant scale then we would need to figure out why that is the case and address it, either by
+    fixing a bug or fixing the prune itself."*). A removed line that only wins with knowledge of hidden cards is
+    fine (clairvoyant wins are not regressions). A removed line that a player WITHOUT that knowledge would play
+    and win with must be root-caused: either a bug (engine, card model, the prune's own premise check) or a prune
+    that is wrong as written, which gets fixed (narrowed or re-ranked) before it can be adopted.
+    Two cautions (USER, same day: *"Of course, also noting that our sample might have variance and that we might
+    need to try a separate set of seeds if we are just running into that, but I imagine there might also be some
+    weird cases where the other side acts incorrectly in response to what we do. The bug is not always for the
+    current player."*): (1) **variance** -- a loss seen on one seed set may be noise; confirm it on a separate
+    set of seeds before treating it as real; (2) **the other side** -- in a duel the defect may be the OPPONENT
+    responding wrongly to our line (its model, provider, forecast or card handling), not the searching side, so
+    the root-cause covers both sides.
   * **WHEN A BUDGET BINDS, FINISH THE TURN BEFORE REACHING THE NEXT (user preference, same date).**
     *"I prefer solutions that fully complete a turn before going to the next, but we may have no
     choice but to accept something lossier if results point that way"* — *"(when restricted by a

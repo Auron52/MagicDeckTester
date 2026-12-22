@@ -170,6 +170,16 @@ if command -v node >/dev/null 2>&1 && [ -f "$HERE/viewer_deck_select_check.js" ]
   fi
 fi
 
+# Duel deck controls must send the selected human and opponent decks for all twenty ordered
+# small-set matchups; the live engine replay is checked separately after integration.
+if command -v node >/dev/null 2>&1 && [ -f "$HERE/viewer_duel_humans_check.js" ]; then
+  echo "--- viewer five-deck duel controls ---"
+  if node "$HERE/viewer_duel_humans_check.js"; then :; else
+    echo "FAIL: the viewer's duel controls sent the wrong human/opponent deck pair."
+    rc=1
+  fi
+fi
+
 if command -v node >/dev/null 2>&1 && [ -f "$HERE/viewer_equip_target_check.js" ]; then
   echo "--- equip-all-free board targeting (no dialog, and escapable) ---"
   if node "$HERE/viewer_equip_target_check.js"; then :; else

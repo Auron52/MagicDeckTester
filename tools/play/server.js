@@ -215,10 +215,11 @@ function isDuel(p) {
   return true;
 }
 
-// The gauntlet opponent's folder + decklist, or a thrown error. Only a gauntlet name is accepted (the
-// name is also a path segment of the reference it saves, so nothing else may reach the filesystem).
+// The allowed opponent's folder + decklist, or a thrown error. Only a gauntlet or small-set name is accepted
+// (the name is also a path segment of the reference it saves, so nothing else may reach the filesystem).
 function resolveDuelOpponent(name) {
-  if (!duelMode.GAUNTLET.includes(name)) throw new Error('not a duel opponent: ' + name);
+  if (!duelMode.GAUNTLET.includes(name) && !duelMode.SMALL_SET.includes(name))
+    throw new Error('not a duel opponent: ' + name);
   const folder = ciEntry(DECKS_DIR, name) || name;
   const dir = path.join(DECKS_DIR, folder);
   const found = folderDecklist(dir, folder);
@@ -240,6 +241,15 @@ function resolveDuelEe(p) {
   return d;
 }
 
+function resolveDuelHuman(p) {
+  if (!duelMode.SMALL_SET.includes(p.deck && path.basename(p.deck).replace(/\.[^.]+$/, '')))
+    throw new Error('not a small-set human duel deck: ' + p.deck);
+  const d = resolveDeck(p.deck, p.version);
+  if (p.opponent && !duelMode.opponentsFor(d.stem).includes(p.opponent))
+    throw new Error(`duel mode: ${d.stem} cannot play ${p.opponent}`);
+  return d;
+}
+
 // What /api/decks offers the client for duel mode (absent when the EE folder is missing).
 function duelChoices() {
   if (!duelMode) return null;
@@ -247,11 +257,20 @@ function duelChoices() {
   if (!eeFolder) return null;
   const ee = folderDecklist(path.join(DECKS_DIR, eeFolder), eeFolder);
   if (!ee) return null;
+  const humans = [];
+  for (const name of duelMode.SMALL_SET) {
+    try {
+      const folder = ciEntry(DECKS_DIR, name);
+      if (!folder) continue;
+      const list = folderDecklist(path.join(DECKS_DIR, folder), folder);
+      if (list) humans.push({ name, deck: list[0] });
+    } catch (e) { /* missing */ }
+  }
   const opponents = [];
-  for (const name of duelMode.GAUNTLET) {
+  for (const name of new Set(duelMode.GAUNTLET.concat(duelMode.SMALL_SET))) {
     try { resolveDuelOpponent(name); opponents.push({ name, slug: duelMode.slug(name) }); } catch (e) { /* missing */ }
   }
-  return { ee: { name: duelMode.EE_DECK, deck: ee[0] }, opponents, maxTurns: duelMode.DUEL_MAX_TURNS,
+  return { ee: { name: duelMode.EE_DECK, deck: ee[0] }, humans, opponents, maxTurns: duelMode.DUEL_MAX_TURNS,
            types: duelMode.DUEL_TYPES };
 }
 
@@ -272,7 +291,8 @@ function duelChoices() {
 // compares it against its own constant and, crucially, treats its ABSENCE as "older than the day
 // this check was added" -- which is the only way a stale server can be detected at all, since a
 // stale server cannot serve a field it has never heard of.
-const SERVER_API = 6;   // 6 = DUEL MODE (/duel.js, /api/decks `duel`, `opponent` on step/save)
+const SERVER_API = 7;   // 7 = five small-set human duel decks, pairing validation and per-human references
+                        // 6 = DUEL MODE (/duel.js, /api/decks `duel`, `opponent` on step/save)
                         // 5 = viewer opt-in for Magus upkeep activation
                         // 4 = reference-safety: save-reference returns `backup`, /api/decks `referenceSafety`
 
@@ -332,7 +352,7 @@ function fullEnumArg(list) {
 // engine-test sweep/oracle) deliberately stays table-less (see main.cpp AttachExhaustiveSidecar).
 function buildArgs(p, logDir, validateLine, exhaustiveKeep) {
   const duel = isDuel(p);
-  const { deckPath, profilePath } = duel ? resolveDuelEe(p) : resolveDeck(p.deck, p.version);
+  const { deckPath, profilePath } = duel ? resolveDuelHuman(p) : resolveDeck(p.deck, p.version);
   const args = [deckPath];
   if (profilePath) args.push('--profile', profilePath);
   args.push('--cards-json', CARDS_JSON);
@@ -1608,7 +1628,7 @@ function engineIdentity() {
 // The reference's provenance block (duel-references.md section 2), computed at save time from the files the
 // engine read and the session's pinned binary.
 function duelProvenance(p, seedSeen) {
-  const ee = resolveDuelEe(p);
+  const human = resolveDuelHuman(p);
   const opp = resolveDuelOpponent(p.opponent);
   const rel = (abs) => path.relative(ROOT, abs).split(path.sep).join('/');
   const side = (f) => { const a = path.join(opp.dir, f); return fs.existsSync(a) ? sha256File(a) : null; };
@@ -1617,10 +1637,11 @@ function duelProvenance(p, seedSeen) {
   const g = duelGame(p);
   const id = g.identity || engineIdentity();
   const sess = sessionFor(p);
+  const humanBlock = { deck: human.stem, list_path: rel(human.deckPath), list_sha256: sha256File(human.deckPath),
+                       variant: p.version || null };
   return {
-    kind: 'duel', format_version: 1,
-    ee: { deck: duelMode.EE_DECK, list_path: rel(ee.deckPath), list_sha256: sha256File(ee.deckPath),
-          variant: p.version || null },
+    kind: 'duel', format_version: human.stem === duelMode.EE_DECK ? 1 : 2,
+    ...(human.stem === duelMode.EE_DECK ? { ee: humanBlock } : { human: humanBlock }),
     opponent: { deck: opp.name, list_path: rel(opp.deckPath), list_sha256: sha256File(opp.deckPath),
                 profile_sha256: side(opp.fstem + '.profile.json'), keep_table_sha256: keep,
                 value_sidecar_sha256: side(opp.fstem + '.value.json') },
@@ -1631,14 +1652,14 @@ function duelProvenance(p, seedSeen) {
   };
 }
 
-// Save a duel as a REFERENCE: references/duel/<EE>/[<variant>/]vs-<Opp>/duel_s<ee>-<opp>_gi<gi>.json, audited
+// Save a duel as a REFERENCE: references/duel/<Human>/[<variant>/]vs-<Opp>/duel_s<human>-<opp>_gi<gi>.json, audited
 // (saveTrace: fresh stateless replay on the pinned binary, per-decision fingerprints + opponent digests),
 // never overwriting, then through the SAME reference-safety path as a goldfish save (backup copy, autosave
 // commit, push, the red banner on any failure).
 async function saveDuelReference(p) {
-  resolveDuelEe(p);
+  const human = resolveDuelHuman(p);
   resolveDuelOpponent(p.opponent);
-  const segs = duelMode.relDirSegments(duelMode.EE_DECK, p.opponent, p.version || null);
+  const segs = duelMode.relDirSegments(human.stem, p.opponent, p.version || null);
   const relDir = path.join(...segs);
   const dir = path.join(REFS_REPO, relDir);
   let names = [];
@@ -1772,11 +1793,13 @@ const server = http.createServer(async (req, res) => {
       // playable; its save is marked seed_seen_before (duel-references.md 5.3).
       try {
         const opponent = url.searchParams.get('opponent');
+        const human = resolveDuelHuman({ deck: url.searchParams.get('deck') || 'Enchanted Evening.cod',
+                                         version: url.searchParams.get('version') || null, opponent });
         resolveDuelOpponent(opponent);
         const seed = intParam(url.searchParams.get('seed'), 1);
         const oppSeed = duelMode.oppSeedOf({ seed, oppSeed: url.searchParams.get('oppSeed') });
         const gi = intParam(url.searchParams.get('gi'), 0);
-        const relDir = path.join(...duelMode.relDirSegments(duelMode.EE_DECK, opponent, url.searchParams.get('version') || null));
+        const relDir = path.join(...duelMode.relDirSegments(human.stem, opponent, url.searchParams.get('version') || null));
         let names = [];
         try { names = fs.readdirSync(path.join(REFS_REPO, relDir)); } catch (e) { names = []; }
         const file = duelMode.fileName(seed, oppSeed, gi);
@@ -2041,7 +2064,7 @@ module.exports = { runStep, runValidate, listDecks, resolveDeck, buildArgs, BIN,
                    refsafe, startupReferenceScan, referenceSafetyState,
                    setReferenceRepoForTest: (dir) => { REFS_REPO = dir; },
                    // duel mode, for test/viewer_duel_check.js
-                   duelMode, isDuel, resolveDuelOpponent, resolveDuelEe, duelChoices, duelStepGate, duelRecord,
+                   duelMode, isDuel, resolveDuelOpponent, resolveDuelEe, resolveDuelHuman, duelChoices, duelStepGate, duelRecord,
                    duelGame, duelProvenance, saveDuelReference, engineIdentity,
                    // duel replay viewer, for test/duel_replay_check.py's server part
                    duelReplay };
