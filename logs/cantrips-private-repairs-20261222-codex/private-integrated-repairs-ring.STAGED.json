@@ -1,0 +1,19 @@
+{
+  "status": "PRIVATE_REPAIRS_AND_PAID_RING_INTEGRATED_UNBUILT",
+  "utc": "2026-12-22T22:16:31.614934+00:00",
+  "head": "e57b46e50e875eb9ea6b1b3ff5c2a6ef69885c71",
+  "source_tree": "a162c1aa0a2f2d8edf6648788d455ce7c68fee43",
+  "test_tree": "521a4c6865d595a1250ae369a97d9f049d7863fe",
+  "commits": [
+    "6041e718a4e9ba6f94c403a0498192986d64afd9",
+    "d2e9f48de8835e5e22e7d1c7d43d042c7b9042e5",
+    "6c957c56dc04ec2066134e87e3cdbe7e879b0796",
+    "cde85000d24779bfe31e8bc8cbc728cbb3dc7db2",
+    "e57b46e50e875eb9ea6b1b3ff5c2a6ef69885c71"
+  ],
+  "provider_matches_qualified_a162": true,
+  "CMake_unchanged": true,
+  "qualified_test_sha256": "281db7ea7f9275c0e64cd66684cabd9c0b79c3f475e6a9ebb11db725cb79ae53",
+  "historical_old_fixture_failure_preserved": true,
+  "scope": "Four repairs preserve PRIVATE prototype defaults: buckets/cantrip prune ON, scry/reorder OFF; not shipped adoption. No phase/lethal/copy changes. Fresh fullunit/default+allfourON qualification and final quality gates remain. a162 training clone untouched."
+}
