@@ -1390,3 +1390,24 @@ Commit **0dde507f3** also checks the manifest's paired design: each reversed sea
 two seeds and game index, and each Cyclone CNR arm uses its corresponding CEN deal. The live
 manifest passes; deliberately changing one seat's seed and one CNR seed produces the expected
 gate errors. The census itself is still running.
+
+Commit **e7620fc10** further requires all three trace files for each finished job and checks the
+duel trace's job, game index, winner, side seeds, and play/draw against both the manifest and the
+`[duel]` result row. The partial batch produces only expected pending-job errors, and a deliberate
+trace-winner mutation is rejected. This gate must pass again when all 280 jobs finish.
+
+## CODEX Midrange Burn projection and Q9 diagnostics (2026-12-22 ~14:50 UTC)
+
+The Midrange Burn integration-preview Windows run **51063979256** built, then failed exactly one
+of 4,883 unit cases: a responder's Lightning Bolt cast did not pump its projected Monastery
+Swiftspear. `Snapshot` bakes opponent creatures without Prowess, so the new off-turn cast trigger
+had no matching keyword in the active state. Pushed **fb8f63efa** on `wip/duel-midburn-integrated`:
+the projection retains Prowess. Windows rerun **51086626439** is active; require its unit result,
+then carry the fix into `wip/duel-suspend-burn`, which was based on the earlier preview.
+
+The first diagnostic Q9 Windows run **51069076191** passed, but `doctest::may_fail` plus ctest's
+success-only log suppression hid its `INFO` counters. Pushed diagnostic **b52f1bf5b** on
+`wip/duel-vial-q9` to make that one existing failing case fail the test step and report the
+enumerated paired-plan count and maximum realised Lords. Run **51087026387** is active. The
+original `wip/duel-vial` branch still has the Q9(c) gap marked `may_fail`; repair there after
+the diagnostic result and remove that marker.
