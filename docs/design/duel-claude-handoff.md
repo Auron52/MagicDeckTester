@@ -934,3 +934,9 @@ Cron b2f6c654 (2-hourly :17, session-only) active. Session close: check_referenc
   bn4055x6g (Terastodon r6 -> agent #7), b86suj5ez (Burn chain6 -> fresh agent re-scoped to Midrange Burn).
 * Status script: `bash build/scratch/duel/status_check.sh` (PIDs, markers, locks, heartbeats, lane).
 * Cron b2f6c654 (2-hourly, session-only) live.
+* Cast-order #5 HANDED OFF (276K): handoff .claude/worktrees/duel-castorder/logs/duel/cast-order/castorder-handoff.md
+  (newest section). wip/duel-castorder force-pushed (rebased on int) tip 1fbc1215e; USER Q1 EE draft = duel default
+  (5b36e67a6). Parent waiter on castorder/q1/units.DONE (lane PID 1386662) -> fresh cast-order agent #6: run
+  vtab/validate.sh in the lane (writes VT.GO), then implement Q9/Q10 rulings. VT A/B queue PID 1387055 waits on
+  terastodon/r6/AB.DONE|NOGO + vtab/VT.GO. New USER question (Q14): MTG_NCK_VALUE_TIE default (replay numbers in
+  castorder findings.md; A/B queued).
