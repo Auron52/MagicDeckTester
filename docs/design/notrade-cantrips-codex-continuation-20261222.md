@@ -1,6 +1,6 @@
 # No-trade handoff and Cantrips continuation
 
-Updated 2026-12-22 12:21 UTC. Active owner: Codex `/root`.
+Updated 2026-12-22 12:27 UTC. Active owner: Codex `/root`.
 Objective: pull; complete `notrade-bound-handoff-20261222-claude.md`; then
 analyze Cantrips through full convergence. The original no-trade measurement is complete; repair assessment and Cantrips
 implementation remain active. Continue the work, not just a summary.
@@ -113,22 +113,32 @@ OUTC/integration-six-preview.json PASS proves all six produce sourcee3a/testc6bd
 in a temporary index; PRIMARY/realindex untouched. Prior unit/provider evidence
 is behavioral sourcec5ed, and this metadata-only correction does not change it.
 
-Replacement wrapper **57637**, session **47279**, completion observer **258**
-VERIFIED, separate2h status **259** VERIFIED due14:19:44UTC. Private persistent
-tree `.claude/worktrees/cantrips-priority-replay-20261222-codex`, cleane3asrc.
-Queue waits on PRIMARY `/workspaces/MagicDeckTester/build/heavy.lock`.
-Exact command after `ulimit -s 65536`:
-`flock /workspaces/MagicDeckTester/build/heavy.lock env PGO_THREADS="$(nproc)"
-PGO_COMPILE_JOBS=2 MTG_BUILD_JOBS=2 MTG_RSS_CAP_GB=17 ./build.sh pgo
- decks/Hinata 'decks/Jumbo Cactuar' 'decks/Selesnya Lifegain'
- 'decks/Eldrazi Displacer Flicker' 'decks/Accomplished Alchemist'
- decks/Elves 'decks/Wellwisher Elves' 'decks/Green Stompy'`.
-Actualnproc32; availableRAM15GiB/swapunused. Preserved instrumentation objects,
-no previous valid training. Compiler training only omits Cantrips; all actual
+Second unstarted queue57637/flock57670 also stopped before any child build
+existed (normal143 retained OUTC/final-notes-source-pgo.*; observer258complete,
+timer259retired). At12:26UTC the study still had only THREE games, all arms of
+Hinata2HGseed96810005/gi4, so most cores had been idle in a long tail. ROOT
+applied CLAUDE.md's explicit next-big-job long-tail exception instead of leaving
+PGO blocked behind that tail. Study/runtime/PRIMARY pins remain frozen. Disclose
+this overlap when interpreting wall timing; paired outcome/digest/work accounting
+is unaffected by CPU scheduling, and CPU time is reported separately.
+
+**ACTIVE PGO wrapper64638/session62744**, completion observer**275** VERIFIED;
+separate2h timer**276** VERIFIED due14:26:34UTC. Source**e3a012a5055ea78c55f941f6811072fc51018025**,
+clean in persistent priority-replay private tree. Direct exact command after
+`ulimit -s 65536` (no heavylock, because older tail holds it):
+`env PGO_THREADS="$(nproc)" PGO_COMPILE_JOBS=2 MTG_BUILD_JOBS=2
+MTG_RSS_CAP_GB=6 ./build.sh pgo decks/Hinata 'decks/Jumbo Cactuar'
+'decks/Selesnya Lifegain' 'decks/Eldrazi Displacer Flicker'
+'decks/Accomplished Alchemist' decks/Elves 'decks/Wellwisher Elves'
+'decks/Green Stompy'`. Actualnproc32; availableRAM15GiB/swapunused; studyRSS4.4GiB.
+6GiB training cap is deliberate memory protection during tail overlap; compile/
+LTOjobs2. No third big run until both are done. Preserved instrumentation objects,
+no previous valid training. Compiler training only omits Cantrips; actual
 measurement/admission recipes remain full. Log/pid/durable rc:
-OUTC/final-notes-source-pgo.{log,pid,rc}. Install to PRIMARY only after exact
-source verification/integration. A USER default change or further engine fix
-invalidates this as final-source PGO; rebuild for changed source.
+OUTC/tail-overlap-source-pgo.{log,pid,rc}. `ninja: premature end of file; recovering`
+reflects interrupted prior build; require normal official completion, do not
+infer success. Install to PRIMARY only after exact source integration. A USER
+default change or further engine fix requires PGO for changed source.
 
 ### Repaired Cantrips source — full unit verification COMPLETE
 
