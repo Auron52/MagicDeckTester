@@ -89816,10 +89816,19 @@ static std::string PlanSignatureFast(const TurnSolver::Plan& p, bool legacy_best
                 // (the higher-ranked), so the opposing-creature axis a duel class opens was unreachable. The face pin
                 // is not keyed, so a face-only menu (every goldfish burn deck) keeps its signature byte-identical.
                 // Lockstep with plan_signature_legacy (autonomous only there: the human menu keys the cost prefix).
-                if (d && FixedTargetedBurn(*d) && d->params.targeting != Targeting::Multi)
+                // A PAIRED (Multi: Searing Blaze) pin at an OPPOSING creature is keyed the same way (2026-12-21, USER B1's
+                // split "hit different targets with blood and blaze and kill them both"): unkeyed, two Blaze plans that
+                // differ only in WHICH opposing creature they burn shared one signature, and the dedup kept the one with
+                // the higher static plan value -- an unsearched pick inside the search window (the no-greedy rule), which
+                // made Blaze-on-the-second-creature unreachable at every budget. Only {opponent, their creature} pins
+                // (first == 0, second > 0) are keyed: a goldfish board has no opposing creature (a passive spawn is
+                // already one pin, PrunesPassiveBurnTargets), so no goldfish signature moves.
+                if (d && FixedTargetedBurn(*d))
                 {
                     FixedBurnPin bp;
-                    if (DecodeFixedBurnPin(act.tutor_target.str(), bp) && bp.first != 0) { w.Put("#BT"); w.Put(act.tutor_target); }
+                    if (DecodeFixedBurnPin(act.tutor_target.str(), bp)
+                        && (d->params.targeting != Targeting::Multi ? bp.first != 0 : (bp.first == 0 && bp.second > 0)))
+                    { w.Put("#BT"); w.Put(act.tutor_target); }
                 }
                 // R2-46 (WP18a): the UNBACKED free wipe (Reverent Silence as removal, direct_damage 0) and the {3}{G}
                 // hard cast are distinct spells (who pays: the opponent's +6 vs four mana). Only the unbacked alt is
@@ -95643,10 +95652,12 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
                         if (cd && HasOpposingEtbRemoval(cd->params) && OpposingEtbPinTarget(act.tutor_target.str()) > 0)
                         { k += "#OT"; k += act.tutor_target.str(); }
                         // R2-40 / R2-46 (WP18a): lockstep with PlanSignatureFast (see there).
-                        if (!s_human_play_sig && cd && FixedTargetedBurn(*cd) && cd->params.targeting != Targeting::Multi)
+                        if (!s_human_play_sig && cd && FixedTargetedBurn(*cd))
                         {
                             FixedBurnPin bp;
-                            if (DecodeFixedBurnPin(act.tutor_target.str(), bp) && bp.first != 0) { k += "#BT"; k += act.tutor_target.str(); }
+                            if (DecodeFixedBurnPin(act.tutor_target.str(), bp)
+                                && (cd->params.targeting != Targeting::Multi ? bp.first != 0 : (bp.first == 0 && bp.second > 0)))
+                            { k += "#BT"; k += act.tutor_target.str(); }
                         }
                         if (cd && act.alt_cost && cd->params.destroy_all_enchantments && act.direct_damage == 0) { k += "#UW"; }
                         // LAND-AURA HOST (MTG_EDF_AURA_HOST_SIG, default ON; 2026-09-15): WHICH land
