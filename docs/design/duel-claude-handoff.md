@@ -841,3 +841,9 @@ WP-A HEX_TAX_ORDER / LOOP_HOLD, Terastodon Q1/Q3.
 land wip/duel-int via push queue after smoke verdicts (accept GT with per-difference attribution); then heuristics
 H1-H12 measurement, agent-play sweep, stage-4 setup (viewer restart from primary checkout, curated links).
 Cron b2f6c654 (2-hourly :17, session-only) active. Session close: check_references_safe.py, push backup, CronDelete.
+- Burn-order agent HANDED OFF (3c92e9aac, "HANDOFF (2026-12-22)" in logs/duel/burn-order/burn-order-handoff.md). Chain6 lane PID
+  1377970 (rebuild -> bin/mtg.bo, units, identity); parent waiter b86suj5ez -> FRESH Burn-order agent: verify chain6, then
+  run_ab.sh (200 jobs: C/N/L/R/K arms; queue it into the strict big-box chain, after the Terastodon queue or wherever free).
+  5c05854bf = completeness fix (plan dedup collapsed Blaze targets = greedy pick) -> default ON by rule, validate as play
+  change. New lever MTG_BURN_BLOOD_FIRST_CAP (OFF) = the cap-only B1 (agent recommends) -> Q8 numbers from arms N vs K.
+  Owed: Blood's target is one unsearched pick (R2-39/WP12b) -- check against the no-greedy rule; HeuristicArm.h stale comment.
