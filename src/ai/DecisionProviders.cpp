@@ -39940,7 +39940,7 @@ static bool EeNeedsEvening(const GameState& s, const Action& a, const CardDefini
     {
         const Permanent* q = nullptr;
         for (const Permanent& p : s.battlefield) { if (p.card.m_number == n) { q = &p; break; } }
-        if (q == nullptr || !DestroyUpToArtEnchTargetLegal(s, me, *q)) { return true; }
+        if (q == nullptr || !DestroyUpToArtEnchTargetLegal(s, me, *q, d->card.m_color_mask)) { return true; }
     }
     return false;
 }

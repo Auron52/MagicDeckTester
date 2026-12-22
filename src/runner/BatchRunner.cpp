@@ -262,7 +262,6 @@ struct Job
         int              fov_window_k = duel::kDefaultNcK;       // "fov_window_k" (determinisations per candidate)
         int              nc_k = duel::kDefaultNcK;               // "nc_k": joint samples per NC decision (NcK.h; default MTG_DUEL_NC_K, else kDefaultNcK = 8)
         int              a_nc_k = duel::kDefaultNcK, b_nc_k = duel::kDefaultNcK;   // "a_nc_k" / "b_nc_k": one side's K (default "nc_k"; attribution arms)
-        heurarm::Arm     b_flags = heurarm::Unset();   // "b_flags": side B's per-job levers (the job's "flags" stay side A's only)
         int              a_fov_k = duel::kDefaultNcK, b_fov_k = duel::kDefaultNcK;   // each side's window K: "fov_window_k", else its own nc_k
         std::vector<std::string> a_start_perms, b_start_perms;   // "start_perms" / "a_" / "b_": card names (duel-nc.md 7.8)
         bool             a_develop_alt = true, b_develop_alt = true;   // "develop_alt" / "a_" / "b_" (default on)
