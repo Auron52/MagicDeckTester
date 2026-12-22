@@ -91,8 +91,15 @@ OUTC/viewer-defaults-capture.log. Stage2 convergence agent
 /root/cantrips_priority_replay_repair owns bounded engine/test repair in a NEW
 private worktree from5bdbffc3a/source04c98; root is its same-type backup, agent
 verified goal/timer4/access. Its handoff is cantrips-priority-replay-handoff-20261222.md.
-Original safe private full-unit build source remains frozen; new repair will
-need the relevant fresh verification. No viewer server.
+Capture completed1: exactseed96930004/gi3/maxT12/choices0,1,1,0,0,0; JSON argv
+and hashes in OUTC/viewer-priority-failure-replay.json. Waiter858 reaped/timer859
+closed. Child independently reproduced T1 Cascade BluffsC versus BoltR:
+optimistic unaffordable proposal is correctly rejected by payer but wrongly
+escalated to fatal priority error. Repair must preserve full proposal menu and
+report dropped cast/reoffer same-phase state, while payable owned casts retain
+priority. Agent pins state invariance and positive control. Original safe private
+full-unit build source remains frozen; the repair needs fresh relevant checks
+and full40game runtime rerun. No viewer server.
 
 ## Historical initial coverage and research
 

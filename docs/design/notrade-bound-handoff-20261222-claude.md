@@ -34,7 +34,9 @@ painful payment; default PAINLESS_AURA_PIP already avoids that exact allocation,
 so this is not a demonstrated normal-payer full-game regression. Pre-repair
 Cantrips evidence cannot certify admission. The eight no-trade study decks have no enablers of those response
 kinds, so that independent study remains eligible to proceed. Root owns the
-remaining full analysis. Original frozen run preserved.
+remaining full analysis. Actual pre-profile human protocol audit found a fatal
+unpayable-proposal priority handoff; exactseed96930004/CSV captured and separate
+private convergence repair is active. Original frozen run preserved.
 
 Results: [`notrade-bound-results-20261222-codex.md`](notrade-bound-results-20261222-codex.md).
 Exact ownership, commands, processes and next stage:
