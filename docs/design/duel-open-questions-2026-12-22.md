@@ -202,6 +202,11 @@ until the USER answers; nothing waits on these. Data sources are named per item.
   Shape: the search keeps every option; the owed prune (lever, measured, then to the USER with numbers) drops
   "still holding Hexcatcher after the opponent's end step, with the mana unused" for a developing deck. A deck marked
   as a counterspell/instant-heavy deck (none in the small set) is exempt: it may hold for several turns.
+  Fourth follow-up, USER 2026-12-22, verbatim: *"(though the counterspell decks would probably prefer to draw if that
+  option is available some of the time they just need to sit on their spells because the opponent is waiting for an
+  opportunity."* -> for a counterspell deck the end-step instant draw stays the preferred use of unused mana; holding
+  spells for several turns is a standoff case (the opponent is waiting for an opening), not the default. Recorded for
+  a future counterspell deck; no small-set change.
 * **Removal timing, general principle (every deck's removal and bounce, both sides).** USER 2026-12-22, verbatim:
   *"Essentially the best timing for a removal spell is as late as possible, but before the target does something
   negative to us (or positive for the opponent) or becomes untargetable. So that could be damaging us, it could be
