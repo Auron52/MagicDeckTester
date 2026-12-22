@@ -1,6 +1,6 @@
 # No-trade handoff and Cantrips continuation
 
-Updated 2026-12-22 04:41 UTC. Active owner: Codex `/root`.
+Updated 2026-12-22 04:44 UTC. Active owner: Codex `/root`.
 Objective: pull; complete `notrade-bound-handoff-20261222-claude.md`; then
 analyze Cantrips through full convergence. The original no-trade measurement is complete; repair assessment and Cantrips
 implementation remain active. Continue the work, not just a summary.
@@ -41,7 +41,7 @@ K17 worktree. Early reference scan found250 trees all remotely protected; final
 
 ## Pull and git state
 
-Primary branch: `wip/notrade-cantrips-20261222`; last pushed commit69c940804; private tested repair eabb428d4 also pushed.
+Primary branch: `wip/notrade-cantrips-20261222`; current code commit6e80b767d (push active session16008); private eabb428d4 pushed.
 Initial `git pull --rebase` fetched shared `origin/phase-1-2-deck-analyzer`
 da5dd90a0, then hit an old doc conflict. Quit rebase, restore only that conflicted
 doc from fetched HEAD, and start this WIP. Original branch
@@ -51,8 +51,8 @@ linear rebase; own WIP pushes are allowed. Preexisting untracked build.lock and
 run4.pid are preserved. User's 60-card `decks/Cantrips/Cantrips.cod` is tracked
 in903205bd0 and unchanged apart from git's line-ending normalization.
 
-Primary source is frozen and clean for resource-guard measurement: HEAD:src
-`014c3e52826911ec57e9702236d524034e858e15`, commit8853bc722. The original
+Primary source is frozen and clean for combined-guard measurement: HEAD:src
+`9d600040cc823f16cd0f322371720ac708cbf470`, commit6e80b767d. The original
 measured source310f48 remains preserved in its frozen run. No Cantrips code here.
 Modern Auras GT attribution/promotion was committed and pushed in c55b28fd3.
 Root now extends the no-trade investigation per USER steering, independently of
@@ -84,13 +84,26 @@ zero improvements among them;95,950 resource vetoes;41.34% eligible calls retain
 No timing claim. OUT2=`build/scratch/notrade-resource-guard-20261222` contains
 quick manifest, SHA pins, stdout/stderr and report. Session24915/waiter363 done.
 
-ACTIVE whole-suite PGO+LTO build, started03:40UTC: shell/flock PID1269076,
-session14018, verified completion waiter exec464. Two compile jobs for RAM safety
-beside integrator's two-slot build; training32workers. Command:
-`ulimit -s65536; flock build/heavy.lock env MTG_RSS_CAP_GB=17 MTG_BUILD_JOBS=2
-PGO_COMPILE_JOBS=2 PGO_THREADS=32 ./build.sh pgo > OUT2/pgo-build.log 2>&1`.
-Root timers507/508 and backup timer13 remain active. No primary source edits or
-Cantrips cherry-pick until this protected PGO build finishes.
+Intermediate whole-suite PGO+LTO build COMPLETE, session14018 reaped by waiter464.
+Training394jobs/10,361games complete; both LTO executables installed with source014c.
+Preserved OUT2/intermediate-pgo/{mtg,SRC_TREE,TRAINED_ON,train.manifest.json,
+train.log,train.err,receipt.json}; mtgSHA256
+fc24da9d1ffb636e3aa808af211a29d9afc239d77f7dbdbcc956fa3a4d82b0b4.
+Known converter defect means no full A/B of that intermediate is needed.
+
+ACTIVE final combined-guard PGO+LTO build, started04:44UTC, PID1295883,
+session87221, verified completion waiter518 (completion saved in functions store
+key guard_final_pgo_completion). Command from PRIMARY, two compile jobs for RAM
+safety; training32workers,48games per named eligible deck:
+`ulimit -s 65536; flock build/heavy.lock env MTG_RSS_CAP_GB=17 MTG_BUILD_JOBS=2 PGO_COMPILE_JOBS=2 PGO_THREADS=32 ./build.sh pgo decks/Hinata 'decks/Jumbo Cactuar' 'decks/Selesnya Lifegain' 'decks/Eldrazi Displacer Flicker' 'decks/Accomplished Alchemist' decks/Elves 'decks/Wellwisher Elves' 'decks/Green Stompy' > OUT2/final-pgo-build.log 2>&1`.
+PID file OUT2/final-pgo-build.pid. Keep PRIMARY source and runtime pins frozen
+through final report. Named training avoids repeating unrelated Coinflip's
+hour-long instrumented tail. Same binary controls ON/OFF; compare ratios within
+frozen runs, never absolute times across compiler profiles. Record TRAINED_ON,
+training manifest/hash with final receipt. Root507/508+backup13 active.
+OUT2 manifest/inputs regenerated for source9d600, independent shift200000;
+prepare session17731, verify completion before staging. No Cantrips integration
+until source/build/census/A-B/report finish. Staged measurement672jobs/12,032games.
 
 NEW executed residual failure: zero-net converter Astrolabe stays tapped ON
 but is released OFF, enabling a second `{U}` payment that phase. No life/energy
@@ -128,35 +141,23 @@ Case aggregate digestd3a826693366b75c differs by digest type, not game sequence.
 Private mtg SHA256:c3d1865a301b3907bf9f57816f263827cb9d4c217a721e5701866dce26551afa.
 Regression SHA256:6a0a11df9be3dd19163cb0ae0c91489a044b7c7ed5d23a12785527185dae982b.
 
-Protected primary PGO training COMPLETE394/394 at04:32UTC. Stage3 mtg
-LTO link finished; analyzer final link pending at04:41UTC. No source edits/cherry-picks there. Intermediate known-broken source014c
-will finish and be preserved. Old completion waiter cells377/397 terminated
-ONLY waiters, not processes, to avoid long unified-tool polling locks. New
-verified waiter464 monitors PGOsession14018 and WindowsCIwatch74796 with1second
-polls and30second intervals. Timers507/508 and backup13 verified.
+The tested private repair was cherry-picked into PRIMARY as6e80b767d; source
+exactly equals tested9d600. Final PGO active above. Old completion waiter464
+still watches WindowsCIwatch74796; it also reaped finished intermediatePGO14018.
+Timers507/508 and backup13 verified. Next poll518, preserve final PGO training
+receipt/hash, stage frozen672-job measurement, capture PID/session/completion
+waiter, and carry it through strict report/balanced timing. Do not stop at launch.
 
-NEXT preserve intermediate PGO binary/training evidence once its build exitsrc0,
-then cherry-pick tested eabb428d4 and run guarded-only frozen PGO/census/A-B.
-Private repair branch and primary docs are pushed. Continue integrator review.
-For the new guard measurement, use supported named-deck PGO training on the8
-eligible decks (48games each,32workers) to avoid repeating the unrelated Coinflip
-one-hour instrumented tail. Paired arms use ONE identical frozen PGO+LTO binary;
-record TRAINED_ON/manifest/hash. No absolute timing comparison across compiler
-profiles; compare ON/OFF within each frozen run. PRIMARY source/runtime pins
-stay frozen through report, before integrating Cantrips.
-On protected primary PGO completion, preserve intermediate binary and cherry-pick
-the tested positivity commit. Do not spend full A/B on the known-broken
-intermediate guard. Regenerate OUT2 manifest/pins at final frozen source (possibly
-after tested Cantrips integration to avoid another PGO cycle). Then stage 672 jobs
-using vol_stage.VOLUME=PRIMARY/build/runs, --name notrade-resource-guard-20261222-codex,
---bin build/PGO/mtg, env RSS17/DUMP_WINS1/ESC_SKIP_LOG1/PAY_REFINE_STATS1,
---extra '--threads 32'. Foreground heavy.lock + captured PID/session/waiter.
-Link OUT2/batch.stdout and batch.stderr to batch.out/batch.err and STAGED.json to
-receipt; strict report --out OUT2 and balanced ab_wall.py. Independent held-out
-seeds 96600001/96610001 via helper prepare --seed-shift 200000. Inspect changed
-outcomes/lines and residual DIAG found calls. Original staged run stays untouched.
+Stage with vol_stage.VOLUME=PRIMARY/build/runs,
+--name notrade-resource-guard-20261222-codex, --bin build/PGO/mtg,
+envRSS17/DUMP_WINS1/ESC_SKIP_LOG1/PAY_REFINE_STATS1, --extra '--threads 32'.
+Foreground heavy.lock + captured PID/session/waiter. Link OUT2/batch.stdout and
+batch.stderr to batch.out/batch.err and STAGED.json to receipt; strict report
+--outOUT2 and balanced ab_wall.py. Independent seeds96600001/96610001. Inspect
+all changed outcomes/lines and residual DIAG found calls. Original stage preserved.
 
-Cantrips integrator build9 ACTIVE at04:41UTC, session87868. Build7 new test
+Cantrips integrator build9 linked successfully at04:43UTC, session87868;
+focused runtime/protocol tests now owed. Build7 new test
 TU syntax errors and build8 missing ManaPayment include corrected; core
 TurnSolver/DecisionProviders objects now built. Build6 focused25/26cases659/660assertions passed;
 remaining real Ring declaration-marking gate fixed for build7. RepeatedOpt
