@@ -134,3 +134,24 @@ tally can exceed the side's reported CPU in an individual game, so it cannot
 be used as a share of total cost. It identifies a path to profile after the
 pooled census releases the big-box lock. The reverse seat and a function-level
 profile remain open.
+
+The first nine `CEN__EE__MBurn` deals have finished, all won by Midrange Burn
+in rounds 3–5. Deal 01 shows Price of Progress dealing two damage to each
+side: EE controls Temple Garden, and Burn controls Fiery Islet. EE's Parallax
+Wave then exiles a Monastery Swiftspear, and the Wave–Opalescence loop later
+exiles Grim Lavamancer in an after-cast response window. These are observed
+cross-side paths; the tenth deal and reverse seat are still pending. The
+frozen census binary does not contain the new off-turn Burn response options,
+so this seat cannot validate those paths.
+
+Deal 08 exposes a narrower self-target question. Burn's searched turn-4 line
+is `Searing Blaze>@burn/-1/25/0 + Chain Lightning>@burn/0/-2/-1` with no EE
+creature on the board. After Burn plays a Mountain, landfall Blaze targets its
+own Monastery Swiftspear #25 and itself: Burn's life falls 17→14 and #25 dies
+from three damage, while EE stays at six. Chain Lightning then takes EE to
+three, and the other two Swiftspears attack for six to win that turn. The
+`FindSurvivingOwnCreature` comment promises a self-target that survives the
+burn, but this realized line does not. It still wins, so this is a target
+selection/rollout consistency audit item rather than evidence that this game's
+winner is wrong. Reproduce it on the integrated candidate and check whether
+the search's landfall and prowess state agree with committed resolution.
