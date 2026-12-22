@@ -1,6 +1,6 @@
 # No-trade handoff and Cantrips continuation
 
-Updated 2026-12-22 10:34 UTC. Active owner: Codex `/root`.
+Updated 2026-12-22 10:58 UTC. Active owner: Codex `/root`.
 Objective: pull; complete `notrade-bound-handoff-20261222-claude.md`; then
 analyze Cantrips through full convergence. The original no-trade measurement is complete; repair assessment and Cantrips
 implementation remain active. Continue the work, not just a summary.
@@ -12,9 +12,13 @@ The container restarted before 10:25 UTC. All previously recorded processes
 1312120/1314765 (old PGO), 1355026 (private full units), 1367518 (viewer audit),
 and 1370112 (settled-source PGO) are absent. Their stages are INTERRUPTED, not
 complete; historical “active” claims below are superseded. Preserve their
-logs and inputs. No build, simulation or test has been restarted. The user
-requested disk cleanup before more work; current ownership, verified timers,
-standby and cleanup receipts are in `disk-cleanup-20261222-codex.md`.
+logs and inputs. No build, simulation or test has been restarted. Requested disk cleanup
+completed10:56UTC: C:free14→48GiB, Docker internal net155.918GiB reclaimed;
+34stale source worktrees removed, all source branches/history retained; one
+permission-blocked checkout restored clean and retained. Generation journals,
+current source/evidence and control-mode preserved. Final all221 reference
+safety scan is pending. Current ownership, verified timers, standby and receipts
+are in `disk-cleanup-20261222-codex.md`.
 
 After cleanup, inspect partial builds and existing PGO stamps before choosing
 resume commands. Do not mistake previous session handles/PID files for live
@@ -34,7 +38,11 @@ could raise Accomplished Alchemist's yield during replay, invalidating a sum
 of independently measured positive maxima. First check whether an implemented
 mana source actually provides this dependency (e.g. Pristine Talisman); then
 require executed caller-eligible OFF-accepts/ON-skips evidence before claiming
-a failure. No fixture or source change has been made for this idea. Existing
+a failure. Read-only DB check during cleanup: Pristine Talisman is absent;
+Alchemist's parameter is `mana_per_life_gained`; the direct mana tap/life key
+scan found Grove's opponent gain and life costs, not an implemented own-life
+mana gain source. This does not prove the broader ceiling. No fixture or source
+change has been made for this idea. Existing
 energy, converter and life-consequence fixtures/evidence remain valid.
 
 ## Ownership and continuity
