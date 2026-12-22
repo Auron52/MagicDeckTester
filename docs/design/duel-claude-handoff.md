@@ -2235,3 +2235,22 @@ run **51174848820** is in progress; local Release/focused/full-unit gate
 is queued at `build/scratch/duel/tera_put_59c7/gate.sh` (PID **1843538**).
 No build or test result on `59c7ad7f8` yet. The Image-face source run
 **51163144325** is also still building.
+
+## CODEX combined Windows compile repair (2026-12-22 ~21:45 UTC)
+
+Windows run **51174848820** for `59c7ad7f8` stopped in Release compilation:
+`DuelProviders.h` declared `TeraOwnVictimClass(..., const Permanent&)` without
+forward-declaring `Permanent` (MSVC C4430/C2143). It did not reach the new
+Terastodon tests. The only reported compiler errors were that declaration.
+Added the forward declaration and pushed clean **`wip/duel-tera-put`
+`b0f5507b9`**. Its exact-head Windows run **51177872138** is in progress.
+The old queued local gate was stopped; the new exact-head local
+Release/focused/full-unit gate is queued under
+`build/scratch/duel/tera_put_b0f5/gate.sh` (PID **1847839**).
+
+The Image-face source run **51163144325** finished after the combined
+cherry-pick. Its new Craterhoof and Hornet Queen tests passed; the only
+failures were the same projected-Apex fight and stale WP10c Vial count that
+`b0d80c5e8` repairs on this combined branch. Thus those source failures do
+not indicate a new face-case gap, but the combined head still needs its
+own green gate.
