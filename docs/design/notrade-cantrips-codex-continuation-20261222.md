@@ -1,6 +1,6 @@
 # No-trade and Cantrips — active Codex handoff
 
-Updated 2026-12-22 18:53 UTC. Sole active owner **Codex `/root`**.
+Updated 2026-12-22 20:24 UTC. Sole active owner **Codex `/root`**.
 Goal **01a29b50-a2ee-7de3-a124-459cf5650049 ACTIVE**: pull, finish the
 no-trade bound handoff, then complete Cantrips through analyze-deck convergence.
 Continue authorized work; a status report or running process is not completion.
@@ -12,23 +12,18 @@ the top of [analysis-Cantrips.md](analysis-Cantrips.md).
 
 ## Ownership and continuity
 
-- ROOT sole source/test/build/run owner. Backup **cleanup_continuity_backup**
-  acknowledged repository/tool access and checks ownership every25minutes;
-  timer50 actually fired18:27:58, replacement **52 due18:53:12**. Take over only
-  if ROOT ended/inactive and work remains; never duplicate active writes/runs.
-- ROOT ownership timer1008 explicitly terminated18:29 after manual progress/
-  ownership audit. Replacement **1084 VERIFIED live**, PythonPID188084/session94757,
-  OUTC/root-status-watch.py. NEXTfile due **18:54:13.633 UTC**, interval25min.
-  PIDalive verified; process reads actual lease/outputrc and writes LAST.json on
-  fire, toolwaiter notifies active turn. Stop via root-status-watch.STOP and wait
-  for normalexit. ROOT renews owner-lease.json only while active; last18:29 audit.
-  A heartbeat younger than35minutes bars takeover; uncertainownership inspectonly.
-  Live-cell store(false) is NOT a verified cancellation: use explicit tool
-  termination or a file-backedstop and verify exit. Retired componenttimer cells
-  1000/1023/1039/1064/1068/1081 explicitlyterminated this turn.
-- Overall recurring2h **852 due18:55:39**. Every long job below has its own
-  completion waiter and separate2h timer. Timers/waiters verified live; retire
-  them explicitly on completion. JS/shell time works; clock tool hung once.
+- ROOT is the sole source/test/build/run owner. Backup
+  **cleanup_continuity_backup** acknowledged repository/tool access and checks
+  ownership every25minutes. Timer59 fired20:12; replacement62 verified due20:37:15.
+  Take over only if ROOT ended/inactive and work remains. Do not duplicate runs.
+- ROOT25min timer1084 is verified live: PythonPID188084/session94757,
+  OUTC/root-status-watch.py. It fired20:09:13; actual outputs were inspected.
+  Next20:34:13. Stop through root-status-watch.STOP and verify normal exit.
+  ROOT renews owner-lease.json while active; latest20:21. A heartbeat younger
+  than35minutes bars takeover; uncertain ownership means inspect only.
+- Overall2h timer1136: PythonPID194307/session1945, due20:57:23. Every long
+  process below also has its own completion waiter and separate2h timer.
+  Timers that complete retire normally; explicitly settle their tool cells.
 - Keep this turn active. Saved2h automation `Continue Cantrips analysis` exists,
   but local conversation/environment attachment is **UNVERIFIED**. No guarantee
   across ended conversations, host/container death or Docker shutdown.
@@ -53,12 +48,15 @@ drop open keep one useful drop. Gutter/FI primary (Gutter best GF), Talrand back
 Fill fuel with free/strong cantrips and useful Bolts; otherwise second payoff,
 then surplus mana. Exact preferences/quotations in analysis ledger.
 
-**OPEN USER-owned lethal exception:** strict floor misses original Ring test's
-same-turn kill at two board mana/dropused: retain thirdMountain instead of
-Sleight→Bolt lethal. Async13:26 question unanswered; keep strict floor, NO override.
-Original test body unchanged. Every qualified receipt keeps
-`all_checks_passed=false`; never rebaseline or claim full convergence.
-
+**Resolved floor interpretation (20:16 USER ruling):** keep the three-total-mana
+floor in goldfishing. The original Ring fixture directly staged Guttersnipe with
+two lands and did not pay its three-mana cost. Its four observed failures remain
+preserved, but they do not establish a reachable goldfish quality loss. Correct
+and requalify the fixture after frozen builds finish; never call its current
+failed binaries green. The old question about a goldfish lethal override is
+withdrawn. Future 1v1 may need a near-lethal exception after land destruction;
+see [the deferred specification](cantrips-1v1-land-loss-retention.md). Do not edit
+the other agent's control-mode branch.
 No-trade **boundOFF/lifeGuardON unchanged** pending full evidence/default choice.
 Do not touch `control-mode` (separate1v1 agent, incomplete) or paused DonateK17.
 USER defers Docker shutdown/compaction until low again. Cleanup freed C:14→48GiB
@@ -70,7 +68,7 @@ is NOT C:free. Preserve archive/reference receipts in historical checkpoint.
 PRIMARY `/workspaces/MagicDeckTester`, branch `wip/notrade-cantrips-20261222`.
 **Runtime frozen a7bb2d71d8e3bc656f051d3d6f5a8d51eeb078d1** until STRICT no-trade
 report passes. Docs-only commits allowed. Usual untracked build.lock/run4.pid
-belong to existing runs; preserve. Primary docs batchedpush **00539d6e4** confirmed18:25; current later
+belong to existing runs; preserve. Primary docs through **0297ad6af** pushed20:17; current later
 checkpoint awaits next meaningful batch. No runtimechange in that push.
 
 PRIVATE `.claude/worktrees/cantrips-convergence-20261222-codex`, branch
@@ -722,3 +720,26 @@ Phase::Upkeep, actualmodelPhase::Beginning/Step::Upkeep. Letcurrentbuildreach
 normalcompilerresult; preservefirstfailure thenfixTESTONLYenum andincrementally
 rebuild. DoNOTmutatefrozeninputs orcancelvaluablefreshcorecompile tofixthis.
 No execution/qualityclaimonunbuiltprototype.
+
+
+20:24 prototype first compile FAILED normally at DecisionProviders.cpp's
+undeclared GameEngine reference. Original logs/rc/staging copied under
+lethal-response-first-compile-failure.*. No functional result claimed. Isolated
+source fix0467e1511 conservatively declines any pending miracle number; test-only
+fixad8742c41 uses Beginning/Upkeep. New v2 staging pins and official rebuild:
+lethal-response-v2-build.wrapper.sh, session34831, completion1367 VERIFIED;
+separate2h PID213569/session27039/cell1368 VERIFIED due22:21:36. Both prior
+completion1349/timer1350 settled normally. New clone FROZEN through v2 build.
+a162 PGO moved into the unchanged official9deck432 training; its full unit build
+continues. PRIMARYa7 and PRIVATE5bc/test93 remain frozen. Root goal ACTIVE;
+get_goal confirmed20:21. Backup informed; root lease renewed20:21.
+
+
+20:24 corrected Ring test body STAGED ONLY outside frozen source:
+OUTR/test_cantrips.reachable-ring.STAGED.cpp and reachable-ring.plan.md.
+Pays Guttersnipe from three native sources, crosses actual end/untap/draw,
+plays fourth land to spend that turn's drop, retains spare Island for loot.
+Ring level/opponent life remain explicitly staged unit context, not a full
+production-deal witness. Apply only body+LandPlay include after a test owner is
+unfrozen; never overwrite newer prototype tests with the staged whole file.
+Then verify paid prefix, both hosts' original two-spell wins and full unit set.
