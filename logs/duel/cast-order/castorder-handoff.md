@@ -381,3 +381,140 @@ Remaining, in order:
 Open USER questions (with numbers in findings.md): MTG_NCK_VALUE_TIE default (round-1 replay: T1 passes draft 21 -> 15,
 generic 16 -> 12; game outcome pending the A/B). Information: every duel A/B without "ee_cast" now plays the USER's EE
 order; stompy 35 plays no land on T1 in all arms (few-winners K aggregate, duel-nc.md 6.10).
+
+## ADDENDUM (parent, 2026-12-22 ~08:10 UTC): new USER rulings for agent #6
+
+Verbatim in `docs/design/duel-open-questions-2026-12-22.md` "Answered" (feature/control-mode bcf93aa9f).
+* Q10 C3 CLOSED: "Leaving it as-is sounds fine to me." Draw turns keep the searched order. Nothing to do.
+* Curator / Street Wraith hard-cast prune, USER verbatim: "The Curator/Street Wraith prune would be largely with the
+  idea that they are more valuable in hand than cast, especially in 1v1 where it is very difficult for them to be the
+  difference between victory and defeat. That said, maybe there are cases where we don't want to do this, like needing
+  an immediate blocker. They aren't much good as attackers if we wanted to rely on them that way."
+  -> build the lever (default OFF): prune the hard cast EXCEPT when a blocker is needed now (the opponent's next-turn
+  attack, from the forecast, is lethal or takes a large share of our life; propose the threshold with data). Never
+  admit it as an attacker plan. Measure (paired A/B + DPE/d8 b0 on the pruned decisions), root-cause any
+  non-clairvoyant loss on BOTH sides, and bring numbers back; the parent asks the USER.
+* Q14 `MTG_NCK_VALUE_TIE`, USER verbatim: "Q14. Okay, if the results look good then sure." -> flip default ON once
+  its queued A/B shows no loss (no deck's aggregate worse beyond noise, any non-clairvoyant loss root-caused).
+  Report the numbers either way.
+
+## Parent addendum 2026-12-22: "as late as possible" timing principle (USER, verbatim)
+
+*"Essentially the reasoning for the removal cast timing I mentioned is that later is always better if it has no
+negative effects both because we get more information and because it is usually easier to cast them off guard. For
+example if we are bouncing a creature in their attack phase after attackers are declared we can often take advantage
+of that in blocking. Technically this is also true for creature deployment and other things. You do it as late as
+possible while still casting it where you are allowed to and not missing out on any benefits. So this would mean that
+a Kumena's Speaker would typically be deployed main 2 if casting and end of the opponents turn if using vial, whereas a
+lordif you have creatures that can attack would be deployed main 1 while casting and the attack phase after blockers
+are declared when using vial. A lord deployed with no board would be done in the same timing as Kumena's Speaker."*
+
+Meaning (duel only; goldfish must not move):
+- Every action at the LATEST point where it is legal and still collects all its benefits (information + surprise).
+- Merfolk: a creature adding nothing to this turn's attack (Kumena's Speaker; a lord with no creature able to attack)
+  is hard-cast MAIN 2, Vial-put at the END of the opponent's turn. A lord with creatures that can attack: hard-cast
+  MAIN 1, Vial-put in combat AFTER blockers are declared. Bounce/removal on an attacker: after attackers are declared.
+- Shape (NO-GREEDY): all timings stay searched options. The rule is the provider's ORDER (latest no-loss timing offered
+  first) plus a TIE-BREAK (equal searched value -> the later timing). The search value cannot see the benefit
+  (clairvoyant samples; the opponent model is never surprised), which is why the tie-break is needed.
+- Full text: docs/design/duel-open-questions-2026-12-22.md, "As late as possible".
+
+### Follow-up (USER, verbatim) -- REPLACES the tie-break shape above: it is a PRUNE
+
+*"I don't think we need to do greedy to prune this. We can prune the earlier timings after verifying that they are
+worse. This is not actually a greedy decision, just a provider heuristic that we can test. That said, it is a really
+important rule and I'm sure we won't be able to test it in every case. I believe we can verify that it holds, though,
+and logically it does as well. But where this can go south is if we miss a benefit for the opponent or a detriment for
+us from waiting or on the other end overcorrect for a perceived benefit/detriment and cast too early."*
+
+- Build: a provider prune (lever, default OFF until verified, then ON) removing EARLIER timings when a premise check
+  says waiting loses nothing. Search still branches over what remains; hold / do-nothing never pruned.
+- Premise check = per-card, side-agnostic list of early benefits / waiting costs (attacks or blocks this turn, lord
+  pumps this turn's attackers, cantrip info used this turn, mana free now but not later, an opponent window closing,
+  Vial counter mismatch later, ...). Any hit keeps the early timing.
+- Verify both failure modes: (a) missed benefit -- DPE on every pruned decision + paired A/B; root-cause each
+  non-clairvoyant loss (second seed set; both sides) and extend the premise list; (b) overcorrection -- count
+  decisions where the premise kept an early timing and it was taken; DPE a sample to see whether later was as good.
+- Report the counts + A/B to the parent for the USER.
+
+### Second follow-up (USER, verbatim): how a human plays; cantrips first; counterspell decks hold draws
+
+*"But essentially this does make sense because it fits with how a human plays. A human typically makes a plan from what
+the cards they have in hand and then plays out the spells as late as they can without suffering any drawback. This
+means a lot of things get cast main 2. Sometimes you need to cast something earlier because of mana being lost across
+phases. The human usually plays cantrip draw effects before any of the other spells (even if they are instant) to
+solidify the plan. Note that in counterspell decks draw is handled differently, you instead hold the draw until you see
+whether you need to counter something and draw at their end of turn if not. That can even make sense if you have no
+counterspell in hand because the opponent usually doesn't know whether you do or not."*
+
+- Premise list gains: mana lost across phases (pool empties) keeps the early timing.
+- Cantrips FIRST (draws, instants included, before the turn's other spells): the prune never pushes a cantrip later.
+- Counterspell decks: instant draws are held until it is clear no counter is needed, then cast at the opponent's end
+  step, even with no counter in hand (bluff). Per-deck property; Cyclone (Remand) is the small-set candidate -- confirm
+  with the parent/USER before building. The opponent model does not price the bluff today; record that gap.
+
+### Third follow-up (USER, verbatim)
+*"Our opponent model does experience the effect of a bluff, though, since some of the futures will have disruptive
+cards in hand. I guess we are lacking a serious counterspell deck, though."*
+-> The bluff IS priced (the opponent's samples redraw our hidden hand). No small-set deck is a counterspell deck:
+Cyclone keeps cantrips FIRST; the hold-draws rule waits for a future counterspell deck. Ignore "confirm Cyclone" above.
+
+### Fourth follow-up (USER, verbatim) + a parent correction
+*"The counterspell deck thing is actually more of a "your deck is filled with instants". When that is the case you may
+as well hold the draw until the end of turn or, if you have enough mana, when you really need an answer."*
+-> The property is INSTANT-HEAVY, not "counterspell deck": hold instant draws to the opponent's end step, or with
+spare mana until an answer is needed. CORRECTION: Cyclone runs FOUR Remand (15/39 nonland instants incl. 4 Brainstorm,
+4 Brainsurge, 1 LTP, 2 Song). Whether Cyclone counts is open with the USER; do not build it until answered.
+
+### Fifth/sixth follow-ups (USER, verbatim): the windows of a held instant draw
+*"The end of turn draw case I was thinking of is where it taps you out, but you may as well cast it earlier (in
+response to a threat for example) if you don't have answers and have some extra mana."*
+*"Counterspell decks particularly can benefit from drawing in response to a spell as long as it is one you want to
+counter. If you don't care then the draw can wait."*
+-> Windows (searched, hold beside them): (1) opponent's end step when the draw taps us out; (2) earlier, e.g. in
+response to a threat, when we hold no answer and have spare mana; (3) counterspell deck: in response to a spell we
+want to counter (not one we don't care about). Prune an earlier draw only when it taps us out, or we already hold an
+answer, or the spell on the stack is not worth countering. Cyclone = open USER Q15 (default yes, plus an own-turn
+exception when the draw can change this turn's play).
+
+## Parent addendum 2026-12-22: Q9 M1 answered (USER, verbatim)
+*"Yeah, that makes sense for Spreading Seas if you are going to cast it this turn. Note that usually getting your
+creatures down on an earlier turn is better, though."*
+-> Within a turn: Seas (if cast this turn) before the creatures. Across turns: when mana cannot cover both, offer the
+creature-now / Seas-later plan first (search still branches over both). M2 and M3 still open.
+
+## Parent addendum 2026-12-22: Q9 M2 + M3 answered -- Q9 CLOSED (USER, verbatim)
+*"Phantasmal Image last is probably a good idea. They can unfortunately still target what you want to copy, but
+playing it early is not going to help that anyway. M3 That sounds fine to me. Dropping the Hexcatcher earlier gives us
+some interaction against removal spells so we have addiitional options if they want to kill our lords. Against decks
+without removal the other lords are better, but that is a decision of what to cast this turn, not what order they
+should be cast in."*
+Merfolk duel order (within a phase): 1 land drop; 2 Spreading Seas (when cast this turn); 3 Silvergill Adept;
+4 Vodalian Hexcatcher; 5 Lord of Atlantis; 6 Master of the Pearl Trident; 7 Merfolk Mistbinder; 8 Tide Shaper;
+9 Cosi's Trickster; 10 Kumena's Speaker; 11 Aether Vial (cast); 12 Phantasmal Image; 13 Waterlogged Grove draw.
+Vial puts + Sink into Stupor = instant windows outside the list; main 1 / main 2 by the as-late-as-possible prune;
+which lords to cast this turn stays searched. Implement as a full ranked list (one card per position).
+
+## Parent addendum 2026-12-22: Q15 answered -- Cyclone is NOT instant-heavy (USER, verbatim)
+*"Unpredictable Cyclone is not instant heavy I would say. It has a lot of things including Cyclone itself that cannot be
+cast on the opponents turn. Sometimes you do hold up Remand or something, but most of the others can be cast on your
+turn as they are draw spells."* -> Cyclone casts its draw spells first on its own turn (cantrips-first); holding up
+Remand stays a searched option. Ignore the hold-draws rule for Cyclone.
+
+### Q15 follow-up (USER, verbatim)
+*"Though, to be clear, holding up remand and brainsurge is a real play for cyclone. Having a backup plan to your
+counterspell is a good thing and if we can't do anything with the Brainsurge cards (say we have 3 mana) then it makes a
+lot of sense."* -> Cantrips-first applies when the draw can change this turn's play. When it cannot (e.g. 3 mana, no
+Cyclone turn), offer the hold line: Remand on a spell worth it, else Brainsurge at the opponent's end step. Searched,
+never forced. Check the duel offers Brainsurge (and Brainstorm) at the opponent's end step and in response.
+Further (USER, verbatim): *"So holding up mana for Remand does not preclude us from casting something else when it is not
+useful."* -> held Remand mana is spent at the opponent's end step on any instant (Brainsurge, Brainstorm, LTP) if no
+spell worth Remanding came.
+And (USER, verbatim): *"If we have 2 mana held for Remand we can still Brainstorm and if 3 Long-Term Plans, Brainstorm and
+Brainsurge are all available."* -> end-step fallback = whatever fits: 2 held -> Brainstorm; 3 held -> LTP / Brainstorm /
+Brainsurge (searched).
+Summary (USER, verbatim): *"So essentially we would hold up Remand when it is high value to do so (we are likely to hit
+something good from the opponent) and then fall back on these options if they don't do anything further solidifying the
+hold mana for Remand line. So we can stop their development if it is significant and develop ourselves if it isn't."*
+-> Hold Remand when the opponent's forecast shows a significant play; the end-step fallback makes the hold cheap. The
+search must value the hold through both branches.
