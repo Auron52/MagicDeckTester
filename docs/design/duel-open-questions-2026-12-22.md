@@ -259,6 +259,13 @@ until the USER answers; nothing waits on these. Data sources are named per item.
   And, USER 2026-12-22, verbatim: *"If we have 2 mana held for Remand we can still Brainstorm and if 3 Long-Term Plans,
   Brainstorm and Brainsurge are all available."* -> the end-step fallback is whatever fits the held mana: 2 held
   (Remand's cost) -> Brainstorm; 3 held -> Long-Term Plans, Brainstorm or Brainsurge. The search picks among them.
+  Summary, USER 2026-12-22, verbatim: *"So essentially we would hold up Remand when it is high value to do so (we are
+  likely to hit something good from the opponent) and then fall back on these options if they don't do anything
+  further solidifying the hold mana for Remand line. So we can stop their development if it is significant and
+  develop ourselves if it isn't."* -> the hold-Remand line is chosen when Remand is likely to hit something good (the
+  opponent's forecast shows a significant play it can afford next turn); the end-step fallback is what makes the line
+  cheap, so: Remand their development if it is significant, otherwise spend the mana developing ourselves. The search
+  must value the hold through both branches (counter / fallback draw).
 * **Removal timing, general principle (every deck's removal and bounce, both sides).** USER 2026-12-22, verbatim:
   *"Essentially the best timing for a removal spell is as late as possible, but before the target does something
   negative to us (or positive for the opponent) or becomes untargetable. So that could be damaging us, it could be
