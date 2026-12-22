@@ -71,7 +71,8 @@ GameState Board(const std::vector<std::pair<int, int>>& bodies, const DecisionPr
     for (const auto& pt : bodies)
     {
         Card c;
-        c.m_name = "Body " + std::to_string(n);
+        // Same-statted bodies share a name (real copies do; the identity fold keys the name).
+        c.m_name = "Body " + std::to_string(pt.first) + "/" + std::to_string(pt.second);
         c.RehashName();
         c.AddType(CardType::Creature);
         c.m_power = pt.first;
