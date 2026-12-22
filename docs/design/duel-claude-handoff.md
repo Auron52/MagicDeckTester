@@ -1430,3 +1430,16 @@ no direct conflict for `wip/duel-vial` **a3121d6f3**, `wip/duel-castorder` **6e7
 defaults. `wip/duel-dpe` **5222b0e7d** conflicts in `BatchRunner.cpp`: retain the flips branch's
 side-B flags plumbing while adding DPE's job/spec and execution path. These are merge previews,
 not integrated or validated builds.
+
+## CODEX off-turn Searing Blaze branch (2026-12-22 ~15:26 UTC)
+
+Created `wip/duel-blaze` from the Midrange Burn integrated preview with the Prowess projection
+fix, and pushed **51a8b156e**. Its response menu now offers Searing Blaze as a paired player
+or planeswalker plus creature option on the active side's turn. It checks the responder's
+landfall in the live active state at resolution, lets either target resolve if the other
+has left, and batches the two damage events before Incinerator's trigger. A focused unit
+case covers ordinary damage, landfall, both partial-target directions, a planeswalker, and
+Incinerator ordering. The local one-slot syntax check is queued in `box_lane`; the Windows
+build for the latest head is pending. This branch is not yet validated or merged. A
+creature planeswalker that is chosen as both targets under Enchanted Evening plus
+Opalescence still needs an explicit rules/engine audit before the EE–Burn cell can close.
