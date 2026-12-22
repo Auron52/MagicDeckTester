@@ -179,6 +179,29 @@ TEST_CASE("one-payer study: priced current bill preserves the recorded line's gr
     CHECK(TapForCostDirect(after, green, false));
 }
 
+TEST_CASE("one-payer study: ordered current ritual funds a later cast")
+{
+    EnsureCards();
+    const GameState s = Board({"Mountain", "Mountain", "Mountain"},
+                              {"Seething Song", "Lightning Bolt"});
+    postapply::PayRec payment;
+    payment.pre = s;
+    payment.post = s;
+    payment.cost = Cast(s, "Seething Song").cost;
+    payment.line_owed = payment.cost;
+    payment.line_owed.red += 1;
+    payment.has_spell = true;
+    payment.spell = s.players[0].hand[0];
+    payment.line_actions = {Cast(s, "Seething Song"), Cast(s, "Lightning Bolt")};
+    CHECK_FALSE(manasolve::study::ObservePricedLine(payment, 0, 0, 0, 0,
+                                                      "test", "aggregate-ritual", 0).has_value());
+    const auto sequence = manasolve::study::ObservePricedSequence(payment, 0, 0, 0, 0,
+                                                                  "test", "sequence-ritual", 0);
+    REQUIRE(sequence.has_value());
+    GameState after = s;
+    CHECK(manaoracle::ReplayPaymentOption(after, *sequence, payment.cost, false));
+}
+
 TEST_CASE("one-payer study: a same-window Counterspell hold keeps both Islands open")
 {
     EnsureCards();

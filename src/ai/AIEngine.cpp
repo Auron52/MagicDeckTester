@@ -5552,6 +5552,7 @@ try
         {
             // The executor's MTG_REAL_PAY_SCRIPT install (default off), so a scripted payment is the same on both
             // paths; an abandoned script hands combat back to the heuristic, as at the executor's end of main.
+            postapply::LineActionCaptureScope line_capture(payer_study_real);
             std::optional<manaoracle::RealPayScope> real_pay;
             install_real_pay(real_pay);
             ApplyLogScope bind(m_logger);   // the applier's own log lines; g_reveal_logger stays bound as today
@@ -5677,6 +5678,15 @@ try
                         payer_study_alternatives.push_back(PayerStudyAlternative{
                             "PRICED_LINE", event.payment, event.breakpoint, event.site, event.seen,
                             std::move(*line_option)});
+                    }
+                    auto sequence_option = manasolve::study::ObservePricedSequence(r, payer_study_phase_id,
+                        static_cast<int>(event.breakpoint), event.site, event.seen,
+                        src, escstats::t_job, escstats::t_gi);
+                    if (sequence_option)
+                    {
+                        payer_study_alternatives.push_back(PayerStudyAlternative{
+                            "PRICED_SEQUENCE", event.payment, event.breakpoint, event.site, event.seen,
+                            std::move(*sequence_option)});
                     }
                     std::vector<std::string> unmodeled;
                     int distinct = 0;

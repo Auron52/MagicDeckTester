@@ -17714,6 +17714,24 @@ bool TapForCostShared(GameState& state, const ManaCost& cost_in, bool for_creatu
     std::optional<GameState> pa_pre;
     const ManaCost pa_line_owed = pa_rec ? g_line_unpaid_cost : ManaCost{};
     const bool pa_line_unseen = pa_rec && g_line_opens_unseen;
+    std::vector<Action> pa_line_actions;
+    if (pa_rec && postapply::t_capture_line_actions && g_line_seq != nullptr
+        && g_line_seq->valid && g_line_seq->acts != nullptr && g_line_seq->next > 0)
+    {
+        const LineSeqView actions = LineSeqActs(*g_line_seq);
+        const std::size_t current = static_cast<std::size_t>(g_line_seq->next - 1);
+        const Card* spell = PayingSpellCard();
+        if (current < actions.size() && spell != nullptr
+            && actions[current].card_name == spell->m_name)
+        {
+            for (std::size_t i = current; i < actions.size(); ++i)
+            {
+                const Action& a = actions[i];
+                if (a.kind == Action::Kind::CastFromHand || a.kind == Action::Kind::CastFromGraveyard)
+                { pa_line_actions.push_back(a); }
+            }
+        }
+    }
     if (pa_rec) { pa_pre.emplace(state); }
     ++postapply::t_depth;
     struct PaDepth { ~PaDepth() { --postapply::t_depth; } } pa_depth;
@@ -17731,6 +17749,7 @@ bool TapForCostShared(GameState& state, const ManaCost& cost_in, bool for_creatu
         r.post = state;
         r.cost = cost_in;
         r.line_owed = pa_line_owed;
+        r.line_actions = std::move(pa_line_actions);
         r.line_opens_unseen = pa_line_unseen;
         r.ok = paid;
         r.for_creature = for_creature;

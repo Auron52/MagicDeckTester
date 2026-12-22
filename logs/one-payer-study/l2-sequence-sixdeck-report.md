@@ -1,0 +1,21 @@
+# Ordered current-line payment screen (2026-12-22)
+
+This default-off study records the actual cast sequence at a sampled first outer bill when the line cursor still identifies the paying spell. `PRICED_SEQUENCE` asks A to pay the current cast and its remaining casts in order, with the current cast's actual bill and the same hand/library source prices as `PRICED_BILL`. It replays the first payment through the engine on a copy and serves alternatives only into copied breakpoint continuations. It never pays the live game.
+
+The new focused ritual fixture distinguishes the models: with three Mountains, Seething Song then Lightning Bolt is payable as a sequence, while `{2}{R}` plus a late `{R}` aggregate reserve is not. The full Release suite passed **5,346 cases / 3,887,665 assertions**. The fixed six-deck, 240-game manifest was rerun with `MTG_MANA_L2_STUDY=1`, `MTG_MANA_L2_STUDY_FULL_DRAWS=1`, frontier limit 16, and continuation cap 64. All six live digests and averages match the saved corpus: Alchemist `70991475a443764f`, Elves `a8780ed96e7c776f`, Gods `195ca345f81e0905`, Hinata `d43204b3323b4c7b`, Jumbo `8d9fac1447827537`, Niv `3cd51559743b492c`.
+
+## First-bill coverage
+
+Of 456 first-breakpoint bills, 155 had at least two recorded casts. The ordered arm returned 410 `Payable`, 25 `Unpayable`, and 21 `Unmodeled`. The aggregate reserve returned 404 `Payable`, 49 `Unpayable`, and three `Unmodeled`; the ordered query recovered 25 of its refusals. Against the bare current-bill query, 25 ordered queries refuse at a later modeled cast even though the current bill alone pays. Those are model or whole-line-realization questions, not local payment illegality. Eight ordered queries had no matching recorded cast. Three replayed first-payment tap sets differ from `PRICED_BILL`: Jumbo gi17 phase 7, Hinata gi26 phase 13, and Hinata gi35 phase 9. The last matches native; the first two give distinct copied alternatives.
+
+One traced refusal is concrete. Jumbo gi1 turn 4 records `Overgrowth -> Surrak and Goreclaw -> Green Sun's Zenith (X=7)` on a board with a tapped enchanted Forest and two Arbor Elves. A's fixed-order query refuses at Green Sun's Zenith, while the native phase recorder shows three successful outer payments through that breakpoint. This is a resource model or payment-order gap to localize before treating the ordered arm as a complete current-line payer. The trace is `l2-sequence-jumbo1-trace.log`.
+
+## Copied breakpoint scores
+
+The ordered arm offers an alternative on 114 of the 391 scored phases. Its card-name scenario weight is 111.365455 strictly scored, 1.000000 blocked by the exact replay gate, and 1.634545 capped at the first 64 plans; these are sums over those 114 phases. Forty-six phases have complete oracle frontiers and conclusive N, preliminary priced, and ordered scores. On those same 46, the ordered arm ties preliminary pricing on every phase; both sum to **3.733333** immediate-win probability, versus **2.838848** for native. Against native, ordered is better in one phase (Niv gi32), equal in 44, worse in one (Hinata gi5). The two newly distinct copied alternatives above find no immediate win on either board in their scored scenarios. This is local reachability, not game win rate, and does not establish a quality gain over preliminary pricing.
+
+Relative to the older `l2-outer-sixdeck-scores.tsv`, all 2,072 existing arm rows remain present. Thirteen rows gain known weight because this rerun also contains the later same-library alignment and outer-bill replay repairs; no existing arm loses known weight or changes a conclusive result. The ordered arm adds 114 score rows. The high-cap targeted receipts were not rerun for this arm, so this report uses the common 64-plan table and does not silently overlay the earlier final high-cap table.
+
+## Reproduction and boundary
+
+Run `python3 scripts/one_payer_frontier_score.py logs/one-payer-study/l2-sequence-sixdeck.tsv.gz` to reproduce `l2-sequence-sixdeck-scores.tsv`. The compressed raw receipt and batch log are saved beside this report. The unit fixture, engine replay, and copied scenario gate support this as an offline model probe. Its 25 later-cast refusals, incomplete frontiers, and absent game-win A/B prevent a payer choice. The one-applier adoption decision is separate and remains with the user.

@@ -1,0 +1,668 @@
+box_lane: 21:47 running on 2 slot(s), MTG_RSS_CAP_GB=12: ./build/Release/mtg --batch /workspaces/MagicDeckTester/build/scratch/one-payer-study/sequence-jumbo1.json --threads 2 --game-log-dir /workspaces/MagicDeckTester/build/scratch/one-payer-study/sequence-jumbo1-wins
+[heuristic-defaults] /workspaces/MagicDeckTester/.claude/worktrees/one-payer-study/src/ai/data/heuristic_defaults.env: MTG_STUFFY_ESCAPE_SCRY_LAST=1 MTG_CG_ORCHARD_HOLD_EVAL=1 MTG_HINATA_SOULFIRE_ORCHARD_PREP=1
+[flags] WARNING: MTG_LANE_SLOTS is set but is not a flag this binary reads -- a typo or a deleted flag? It will have NO effect (`mtg --list-flags` prints the known set).
+=== BATCH (streaming per-job results as each job finishes) ===
+[play] jumbo_l2root_s1569001 depth=6 budget=20ms source=value_play(depth)+cli(budget) provider=JumboCactuar
+[batch] workers=1 (hw_concurrency=32, affinity=32, requested=2)
+[batch] mem: total=48171MB budget=24085MB workers=32 -> tt_cap=2745173/table fsl_pool=6434MB fsl_cap=2000000 plan_cache=3200MB rss_cap=12.00G (MTG_MEM_BUDGET_MB / MTG_RSS_CAP_GB; each pool's own env var overrides)
+[resource] T4 site=l2-a0-bill line={{2}{G}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Forest#10 k0 avail=0 TAPPED lanes: Gx1 Gx1r-1 Gx1r-1
+   src Forest#11 k0 avail=0 lanes: Gx1
+   src Arbor Elf#1 k0 avail=0 lanes: Gx1 Gx2r-1
+   src Forest#12 k0 avail=0 lanes: Gx1
+   src Arbor Elf#4 k0 avail=0 lanes: Gx1 Gx2r-1
+   src Forest#13 k0 avail=0 lanes: Gx1
+   bill t=63 Gx1 pos=0
+   bill t=63 WUBRGCx2 pos=0
+   step 0 (0): Forest#11:G Forest#12:G Forest#13:G stash=w0u0b0r0g0c0h0 pays=-1
+[resource] T4 site=l2-priced-bill line={{1}{G}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Forest#10 k0 avail=0 TAPPED lanes: Gx1 Gx1r-1 Gx1r-1
+   src Forest#11 k0 avail=0 lanes: Gx1
+   src Arbor Elf#1 k0 avail=0 lanes: Gx1 Gx2r-1
+   src Forest#12 k0 avail=0 lanes: Gx1
+   src Arbor Elf#4 k0 avail=0 lanes: Gx1 Gx2r-1
+   src Forest#13 k0 avail=0 lanes: Gx1
+   bill t=63 Gx1 pos=0
+   bill t=63 WUBRGCx1 pos=0
+   step 0 (0): Forest#11:G Forest#12:G stash=w0u0b0r0g0c0h0 pays=-1
+[resource] T4 site=l2-priced-bill line={{1}{G}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Forest#10 k0 avail=0 TAPPED lanes: Gx1 Gx1r-1 Gx1r-1
+   src Arbor Elf#1 k0 avail=0 lanes: Gx1 Gx2r-1
+   src Forest#12 k0 avail=0 lanes: Gx1
+   src Arbor Elf#4 k0 avail=0 lanes: Gx1 Gx2r-1
+   src Forest#13 k0 avail=0 lanes: Gx1
+   bill t=63 Gx1 pos=0
+   bill t=63 WUBRGCx1 pos=0
+   step 0 (0): Forest#12:G Forest#13:G stash=w0u0b0r0g0c0h0 pays=-1
+[resource] T4 site=l2-priced-bill line={{1}{G}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Forest#10 k0 avail=0 TAPPED lanes: Gx1 Gx1r-1 Gx1r-1
+   src Forest#11 k0 avail=0 lanes: Gx1
+   src Forest#12 k0 avail=0 lanes: Gx1
+   src Arbor Elf#4 k0 avail=0 lanes: Gx1 Gx2r-1
+   src Forest#13 k0 avail=0 lanes: Gx1
+   bill t=63 Gx1 pos=0
+   bill t=63 WUBRGCx1 pos=0
+   step 0 (0): Forest#11:G Forest#12:G stash=w0u0b0r0g0c0h0 pays=-1
+[resource] T4 site=l2-priced-bill line={{1}{G}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Forest#10 k0 avail=0 TAPPED lanes: Gx1 Gx1r-1 Gx1r-1
+   src Forest#11 k0 avail=0 lanes: Gx1
+   src Arbor Elf#1 k0 avail=0 lanes: Gx1 Gx2r-1
+   src Arbor Elf#4 k0 avail=0 lanes: Gx1 Gx2r-1
+   src Forest#13 k0 avail=0 lanes: Gx1
+   bill t=63 Gx1 pos=0
+   bill t=63 WUBRGCx1 pos=0
+   step 0 (0): Forest#11:G Forest#13:G stash=w0u0b0r0g0c0h0 pays=-1
+[resource] T4 site=l2-priced-bill line={{1}{G}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Forest#10 k0 avail=0 TAPPED lanes: Gx1 Gx1r-1 Gx1r-1
+   src Forest#11 k0 avail=0 lanes: Gx1
+   src Arbor Elf#1 k0 avail=0 lanes: Gx1 Gx2r-1
+   src Forest#12 k0 avail=0 lanes: Gx1
+   src Forest#13 k0 avail=0 lanes: Gx1
+   bill t=63 Gx1 pos=0
+   bill t=63 WUBRGCx1 pos=0
+   step 0 (0): Forest#11:G Forest#12:G stash=w0u0b0r0g0c0h0 pays=-1
+[resource] T4 site=l2-priced-bill line={{1}{G}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Forest#10 k0 avail=0 TAPPED lanes: Gx1 Gx1r-1 Gx1r-1
+   src Forest#11 k0 avail=0 lanes: Gx1
+   src Arbor Elf#1 k0 avail=0 lanes: Gx1 Gx2r-1
+   src Forest#12 k0 avail=0 lanes: Gx1
+   src Arbor Elf#4 k0 avail=0 lanes: Gx1 Gx2r-1
+   bill t=63 Gx1 pos=0
+   bill t=63 WUBRGCx1 pos=0
+   step 0 (0): Forest#11:G Forest#12:G stash=w0u0b0r0g0c0h0 pays=-1
+[resource] T4 site=l2-priced-bill line={{2}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Forest#10 k0 avail=0 TAPPED lanes: Gx1 Gx1r-1 Gx1r-1
+   src Forest#11 k0 avail=0 lanes: Gx1
+   src Arbor Elf#1 k0 avail=0 lanes: Gx1 Gx2r-1
+   src Forest#12 k0 avail=0 lanes: Gx1
+   src Arbor Elf#4 k0 avail=0 lanes: Gx1 Gx2r-1
+   src Forest#13 k0 avail=0 lanes: Gx1
+   bill t=63 WUBRGCx2 pos=0
+   step 0 (0): Forest#11:G Forest#12:G stash=w0u0b0r0g0c0h0 pays=-1
+[resource] T4 site=l2-priced-bill line={{2}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Forest#10 k0 avail=0 TAPPED lanes: Gx1 Gx1r-1 Gx1r-1
+   src Arbor Elf#1 k0 avail=0 lanes: Gx1 Gx2r-1
+   src Forest#12 k0 avail=0 lanes: Gx1
+   src Arbor Elf#4 k0 avail=0 lanes: Gx1 Gx2r-1
+   src Forest#13 k0 avail=0 lanes: Gx1
+   bill t=63 WUBRGCx2 pos=0
+   step 0 (0): Forest#12:G Forest#13:G stash=w0u0b0r0g0c0h0 pays=-1
+[resource] T4 site=l2-priced-bill line={{2}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Forest#10 k0 avail=0 TAPPED lanes: Gx1 Gx1r-1 Gx1r-1
+   src Forest#11 k0 avail=0 lanes: Gx1
+   src Forest#12 k0 avail=0 lanes: Gx1
+   src Arbor Elf#4 k0 avail=0 lanes: Gx1 Gx2r-1
+   src Forest#13 k0 avail=0 lanes: Gx1
+   bill t=63 WUBRGCx2 pos=0
+   step 0 (0): Forest#11:G Forest#12:G stash=w0u0b0r0g0c0h0 pays=-1
+[resource] T4 site=l2-priced-bill line={{2}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Forest#10 k0 avail=0 TAPPED lanes: Gx1 Gx1r-1 Gx1r-1
+   src Forest#11 k0 avail=0 lanes: Gx1
+   src Arbor Elf#1 k0 avail=0 lanes: Gx1 Gx2r-1
+   src Arbor Elf#4 k0 avail=0 lanes: Gx1 Gx2r-1
+   src Forest#13 k0 avail=0 lanes: Gx1
+   bill t=63 WUBRGCx2 pos=0
+   step 0 (0): Forest#11:G Forest#13:G stash=w0u0b0r0g0c0h0 pays=-1
+[resource] T4 site=l2-priced-bill line={{2}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Forest#10 k0 avail=0 TAPPED lanes: Gx1 Gx1r-1 Gx1r-1
+   src Forest#11 k0 avail=0 lanes: Gx1
+   src Arbor Elf#1 k0 avail=0 lanes: Gx1 Gx2r-1
+   src Forest#12 k0 avail=0 lanes: Gx1
+   src Forest#13 k0 avail=0 lanes: Gx1
+   bill t=63 WUBRGCx2 pos=0
+   step 0 (0): Forest#11:G Forest#12:G stash=w0u0b0r0g0c0h0 pays=-1
+[resource] T4 site=l2-priced-bill line={{2}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Forest#10 k0 avail=0 TAPPED lanes: Gx1 Gx1r-1 Gx1r-1
+   src Forest#11 k0 avail=0 lanes: Gx1
+   src Arbor Elf#1 k0 avail=0 lanes: Gx1 Gx2r-1
+   src Forest#12 k0 avail=0 lanes: Gx1
+   src Arbor Elf#4 k0 avail=0 lanes: Gx1 Gx2r-1
+   bill t=63 WUBRGCx2 pos=0
+   step 0 (0): Forest#11:G Forest#12:G stash=w0u0b0r0g0c0h0 pays=-1
+[resource] T4 site=l2-priced-bill line={{2}{G}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Forest#10 k0 avail=0 TAPPED lanes: Gx1 Gx1r-1 Gx1r-1
+   src Arbor Elf#1 k0 avail=0 lanes: Gx1 Gx2r-1
+   src Forest#12 k0 avail=0 lanes: Gx1
+   src Arbor Elf#4 k0 avail=0 lanes: Gx1 Gx2r-1
+   src Forest#13 k0 avail=0 lanes: Gx1
+   bill t=63 Gx1 pos=0
+   bill t=63 WUBRGCx2 pos=0
+   step 0 (0): Arbor Elf#1:G Forest#12:G Forest#13:G stash=w0u0b0r0g2c0h0 pays=-1
+[resource] T4 site=l2-priced-bill line={{2}{G}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Forest#10 k0 avail=0 TAPPED lanes: Gx1 Gx1r-1 Gx1r-1
+   src Forest#11 k0 avail=0 lanes: Gx1
+   src Forest#12 k0 avail=0 lanes: Gx1
+   src Arbor Elf#4 k0 avail=0 lanes: Gx1 Gx2r-1
+   src Forest#13 k0 avail=0 lanes: Gx1
+   bill t=63 Gx1 pos=0
+   bill t=63 WUBRGCx2 pos=0
+   step 0 (0): Forest#11:G Forest#12:G Forest#13:G stash=w0u0b0r0g0c0h0 pays=-1
+[resource] T4 site=l2-priced-bill line={{2}{G}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Forest#10 k0 avail=0 TAPPED lanes: Gx1 Gx1r-1 Gx1r-1
+   src Forest#11 k0 avail=0 lanes: Gx1
+   src Arbor Elf#1 k0 avail=0 lanes: Gx1 Gx2r-1
+   src Arbor Elf#4 k0 avail=0 lanes: Gx1 Gx2r-1
+   src Forest#13 k0 avail=0 lanes: Gx1
+   bill t=63 Gx1 pos=0
+   bill t=63 WUBRGCx2 pos=0
+   step 0 (0): Forest#11:G Arbor Elf#1:G Forest#13:G stash=w0u0b0r0g2c0h0 pays=-1
+[resource] T4 site=l2-priced-bill line={{2}{G}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Forest#10 k0 avail=0 TAPPED lanes: Gx1 Gx1r-1 Gx1r-1
+   src Forest#11 k0 avail=0 lanes: Gx1
+   src Arbor Elf#1 k0 avail=0 lanes: Gx1 Gx2r-1
+   src Forest#12 k0 avail=0 lanes: Gx1
+   src Forest#13 k0 avail=0 lanes: Gx1
+   bill t=63 Gx1 pos=0
+   bill t=63 WUBRGCx2 pos=0
+   step 0 (0): Forest#11:G Forest#12:G Forest#13:G stash=w0u0b0r0g0c0h0 pays=-1
+[resource] T4 site=l2-priced-bill line={{2}{G}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Forest#10 k0 avail=0 TAPPED lanes: Gx1 Gx1r-1 Gx1r-1
+   src Forest#11 k0 avail=0 lanes: Gx1
+   src Arbor Elf#1 k0 avail=0 lanes: Gx1 Gx2r-1
+   src Forest#12 k0 avail=0 lanes: Gx1
+   src Arbor Elf#4 k0 avail=0 lanes: Gx1 Gx2r-1
+   bill t=63 Gx1 pos=0
+   bill t=63 WUBRGCx2 pos=0
+   step 0 (0): Forest#11:G Arbor Elf#1:G Forest#12:G stash=w0u0b0r0g2c0h0 pays=-1
+[resource] T4 site=l2-priced-bill line={{3}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Forest#10 k0 avail=0 TAPPED lanes: Gx1 Gx1r-1 Gx1r-1
+   src Forest#11 k0 avail=0 lanes: Gx1
+   src Arbor Elf#1 k0 avail=0 lanes: Gx1 Gx2r-1
+   src Forest#12 k0 avail=0 lanes: Gx1
+   src Arbor Elf#4 k0 avail=0 lanes: Gx1 Gx2r-1
+   src Forest#13 k0 avail=0 lanes: Gx1
+   bill t=63 WUBRGCx3 pos=0
+   step 0 (0): Forest#11:G Forest#12:G Forest#13:G stash=w0u0b0r0g0c0h0 pays=-1
+[resource] T4 site=l2-priced-bill line={{3}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Forest#10 k0 avail=0 TAPPED lanes: Gx1 Gx1r-1 Gx1r-1
+   src Arbor Elf#1 k0 avail=0 lanes: Gx1 Gx2r-1
+   src Forest#12 k0 avail=0 lanes: Gx1
+   src Arbor Elf#4 k0 avail=0 lanes: Gx1 Gx2r-1
+   src Forest#13 k0 avail=0 lanes: Gx1
+   bill t=63 WUBRGCx3 pos=0
+   step 0 (0): Arbor Elf#1:G Forest#12:G Forest#13:G stash=w0u0b0r0g2c0h0 pays=-1
+[resource] T4 site=l2-priced-bill line={{3}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Forest#10 k0 avail=0 TAPPED lanes: Gx1 Gx1r-1 Gx1r-1
+   src Forest#11 k0 avail=0 lanes: Gx1
+   src Forest#12 k0 avail=0 lanes: Gx1
+   src Arbor Elf#4 k0 avail=0 lanes: Gx1 Gx2r-1
+   src Forest#13 k0 avail=0 lanes: Gx1
+   bill t=63 WUBRGCx3 pos=0
+   step 0 (0): Forest#11:G Forest#12:G Forest#13:G stash=w0u0b0r0g0c0h0 pays=-1
+[resource] T4 site=l2-priced-bill line={{3}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Forest#10 k0 avail=0 TAPPED lanes: Gx1 Gx1r-1 Gx1r-1
+   src Forest#11 k0 avail=0 lanes: Gx1
+   src Arbor Elf#1 k0 avail=0 lanes: Gx1 Gx2r-1
+   src Arbor Elf#4 k0 avail=0 lanes: Gx1 Gx2r-1
+   src Forest#13 k0 avail=0 lanes: Gx1
+   bill t=63 WUBRGCx3 pos=0
+   step 0 (0): Forest#11:G Arbor Elf#1:G Forest#13:G stash=w0u0b0r0g2c0h0 pays=-1
+[resource] T4 site=l2-priced-bill line={{3}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Forest#10 k0 avail=0 TAPPED lanes: Gx1 Gx1r-1 Gx1r-1
+   src Forest#11 k0 avail=0 lanes: Gx1
+   src Arbor Elf#1 k0 avail=0 lanes: Gx1 Gx2r-1
+   src Forest#12 k0 avail=0 lanes: Gx1
+   src Forest#13 k0 avail=0 lanes: Gx1
+   bill t=63 WUBRGCx3 pos=0
+   step 0 (0): Forest#11:G Forest#12:G Forest#13:G stash=w0u0b0r0g0c0h0 pays=-1
+[resource] T4 site=l2-priced-bill line={{3}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Forest#10 k0 avail=0 TAPPED lanes: Gx1 Gx1r-1 Gx1r-1
+   src Forest#11 k0 avail=0 lanes: Gx1
+   src Arbor Elf#1 k0 avail=0 lanes: Gx1 Gx2r-1
+   src Forest#12 k0 avail=0 lanes: Gx1
+   src Arbor Elf#4 k0 avail=0 lanes: Gx1 Gx2r-1
+   bill t=63 WUBRGCx3 pos=0
+   step 0 (0): Forest#11:G Arbor Elf#1:G Forest#12:G stash=w0u0b0r0g2c0h0 pays=-1
+[resource] T4 site=l2-priced-bill line={{3}{G}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Forest#10 k0 avail=0 TAPPED lanes: Gx1 Gx1r-1 Gx1r-1
+   src Forest#11 k0 avail=0 lanes: Gx1
+   src Arbor Elf#1 k0 avail=0 lanes: Gx1 Gx2r-1
+   src Forest#12 k0 avail=0 lanes: Gx1
+   src Arbor Elf#4 k0 avail=0 lanes: Gx1 Gx2r-1
+   src Forest#13 k0 avail=0 lanes: Gx1
+   bill t=63 Gx1 pos=0
+   bill t=63 WUBRGCx3 pos=0
+   step 0 (0): Forest#11:G Arbor Elf#1:G Forest#12:G Forest#13:G stash=w0u0b0r0g2c0h0 pays=-1
+[resource] T4 site=l2-priced-bill line={{3}{G}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Forest#10 k0 avail=0 TAPPED lanes: Gx1 Gx1r-1 Gx1r-1
+   src Arbor Elf#1 k0 avail=0 lanes: Gx1 Gx2r-1
+   src Forest#12 k0 avail=0 lanes: Gx1
+   src Arbor Elf#4 k0 avail=0 lanes: Gx1 Gx2r-1
+   src Forest#13 k0 avail=0 lanes: Gx1
+   bill t=63 Gx1 pos=0
+   bill t=63 WUBRGCx3 pos=0
+   step 0 (0): Arbor Elf#1:G Forest#12:G Forest#13:G stash=w0u0b0r0g1c0h0 pays=-1
+[resource] T4 site=l2-priced-bill line={{3}{G}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Forest#10 k0 avail=0 TAPPED lanes: Gx1 Gx1r-1 Gx1r-1
+   src Forest#11 k0 avail=0 lanes: Gx1
+   src Forest#12 k0 avail=0 lanes: Gx1
+   src Arbor Elf#4 k0 avail=0 lanes: Gx1 Gx2r-1
+   src Forest#13 k0 avail=0 lanes: Gx1
+   bill t=63 Gx1 pos=0
+   bill t=63 WUBRGCx3 pos=0
+   step 0 (0): Forest#11:G Forest#12:G Arbor Elf#4:G Forest#13:G stash=w0u0b0r0g2c0h0 pays=-1
+[resource] T4 site=l2-priced-bill line={{3}{G}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Forest#10 k0 avail=0 TAPPED lanes: Gx1 Gx1r-1 Gx1r-1
+   src Forest#11 k0 avail=0 lanes: Gx1
+   src Arbor Elf#1 k0 avail=0 lanes: Gx1 Gx2r-1
+   src Arbor Elf#4 k0 avail=0 lanes: Gx1 Gx2r-1
+   src Forest#13 k0 avail=0 lanes: Gx1
+   bill t=63 Gx1 pos=0
+   bill t=63 WUBRGCx3 pos=0
+   step 0 (0): Forest#11:G Arbor Elf#1:G Forest#13:G stash=w0u0b0r0g1c0h0 pays=-1
+[resource] T4 site=l2-priced-bill line={{3}{G}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Forest#10 k0 avail=0 TAPPED lanes: Gx1 Gx1r-1 Gx1r-1
+   src Forest#11 k0 avail=0 lanes: Gx1
+   src Arbor Elf#1 k0 avail=0 lanes: Gx1 Gx2r-1
+   src Forest#12 k0 avail=0 lanes: Gx1
+   src Forest#13 k0 avail=0 lanes: Gx1
+   bill t=63 Gx1 pos=0
+   bill t=63 WUBRGCx3 pos=0
+   step 0 (0): Forest#11:G Arbor Elf#1:G Forest#12:G Forest#13:G stash=w0u0b0r0g2c0h0 pays=-1
+[resource] T4 site=l2-priced-bill line={{3}{G}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Forest#10 k0 avail=0 TAPPED lanes: Gx1 Gx1r-1 Gx1r-1
+   src Forest#11 k0 avail=0 lanes: Gx1
+   src Arbor Elf#1 k0 avail=0 lanes: Gx1 Gx2r-1
+   src Forest#12 k0 avail=0 lanes: Gx1
+   src Arbor Elf#4 k0 avail=0 lanes: Gx1 Gx2r-1
+   bill t=63 Gx1 pos=0
+   bill t=63 WUBRGCx3 pos=0
+   step 0 (0): Forest#11:G Arbor Elf#1:G Forest#12:G stash=w0u0b0r0g1c0h0 pays=-1
+[resource] T4 site=l2-priced-bill line={{4}{G}{G}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Forest#10 k0 avail=0 TAPPED lanes: Gx1 Gx1r-1 Gx1r-1
+   src Forest#11 k0 avail=0 lanes: Gx1
+   src Arbor Elf#1 k0 avail=0 lanes: Gx1 Gx2r-1
+   src Forest#12 k0 avail=0 lanes: Gx1
+   src Arbor Elf#4 k0 avail=0 lanes: Gx1 Gx2r-1
+   src Forest#13 k0 avail=0 lanes: Gx1
+   bill t=63 Gx2 pos=0
+   bill t=63 WUBRGCx4 pos=0
+   step 0 (0): Forest#11:G Arbor Elf#1:G Forest#12:G Forest#13:G stash=w0u0b0r0g0c0h0 pays=-1
+[resource] T4 site=l2-priced-bill line={{4}{G}{G}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Forest#10 k0 avail=0 TAPPED lanes: Gx1 Gx1r-1 Gx1r-1
+   src Arbor Elf#1 k0 avail=0 lanes: Gx1 Gx2r-1
+   src Forest#12 k0 avail=0 lanes: Gx1
+   src Arbor Elf#4 k0 avail=0 lanes: Gx1 Gx2r-1
+   src Forest#13 k0 avail=0 lanes: Gx1
+   bill t=63 Gx2 pos=0
+   bill t=63 WUBRGCx4 pos=0
+   step 0 (0): Arbor Elf#1:G Forest#12:G Arbor Elf#4:G Forest#13:G stash=w0u0b0r0g2c0h0 pays=-1
+[resource] T4 site=l2-priced-bill line={{4}{G}{G}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Forest#10 k0 avail=0 TAPPED lanes: Gx1 Gx1r-1 Gx1r-1
+   src Forest#11 k0 avail=0 lanes: Gx1
+   src Forest#12 k0 avail=0 lanes: Gx1
+   src Arbor Elf#4 k0 avail=0 lanes: Gx1 Gx2r-1
+   src Forest#13 k0 avail=0 lanes: Gx1
+   bill t=63 Gx2 pos=0
+   bill t=63 WUBRGCx4 pos=0
+   step 0 (0): Forest#11:G Forest#12:G Arbor Elf#4:G Forest#13:G stash=w0u0b0r0g0c0h0 pays=-1
+[resource] T4 site=l2-priced-bill line={{4}{G}{G}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Forest#10 k0 avail=0 TAPPED lanes: Gx1 Gx1r-1 Gx1r-1
+   src Forest#11 k0 avail=0 lanes: Gx1
+   src Arbor Elf#1 k0 avail=0 lanes: Gx1 Gx2r-1
+   src Arbor Elf#4 k0 avail=0 lanes: Gx1 Gx2r-1
+   src Forest#13 k0 avail=0 lanes: Gx1
+   bill t=63 Gx2 pos=0
+   bill t=63 WUBRGCx4 pos=0
+   step 0 (0): Forest#11:G Arbor Elf#1:G Arbor Elf#4:G Forest#13:G stash=w0u0b0r0g2c0h0 pays=-1
+[resource] T4 site=l2-priced-bill line={{4}{G}{G}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Forest#10 k0 avail=0 TAPPED lanes: Gx1 Gx1r-1 Gx1r-1
+   src Forest#11 k0 avail=0 lanes: Gx1
+   src Arbor Elf#1 k0 avail=0 lanes: Gx1 Gx2r-1
+   src Forest#12 k0 avail=0 lanes: Gx1
+   src Forest#13 k0 avail=0 lanes: Gx1
+   bill t=63 Gx2 pos=0
+   bill t=63 WUBRGCx4 pos=0
+   step 0 (0): Forest#11:G Arbor Elf#1:G Forest#12:G Forest#13:G stash=w0u0b0r0g0c0h0 pays=-1
+[resource] T4 site=l2-priced-bill line={{4}{G}{G}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Forest#10 k0 avail=0 TAPPED lanes: Gx1 Gx1r-1 Gx1r-1
+   src Forest#11 k0 avail=0 lanes: Gx1
+   src Arbor Elf#1 k0 avail=0 lanes: Gx1 Gx2r-1
+   src Forest#12 k0 avail=0 lanes: Gx1
+   src Arbor Elf#4 k0 avail=0 lanes: Gx1 Gx2r-1
+   bill t=63 Gx2 pos=0
+   bill t=63 WUBRGCx4 pos=0
+   step 0 (0): Forest#11:G Arbor Elf#1:G Forest#12:G Arbor Elf#4:G stash=w0u0b0r0g2c0h0 pays=-1
+[resource] T4 site=l2-priced-bill line={{5}{G}{G}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Forest#10 k0 avail=0 TAPPED lanes: Gx1 Gx1r-1 Gx1r-1
+   src Forest#11 k0 avail=0 lanes: Gx1
+   src Arbor Elf#1 k0 avail=0 lanes: Gx1 Gx2r-1
+   src Forest#12 k0 avail=0 lanes: Gx1
+   src Arbor Elf#4 k0 avail=0 lanes: Gx1 Gx2r-1
+   src Forest#13 k0 avail=0 lanes: Gx1
+   bill t=63 Gx2 pos=0
+   bill t=63 WUBRGCx5 pos=0
+   step 0 (0): Forest#11:G Arbor Elf#1:G Forest#12:G Arbor Elf#4:G Forest#13:G stash=w0u0b0r0g2c0h0 pays=-1
+[resource] T4 site=l2-priced-bill line={{5}{G}{G}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Forest#10 k0 avail=0 TAPPED lanes: Gx1 Gx1r-1 Gx1r-1
+   src Arbor Elf#1 k0 avail=0 lanes: Gx1 Gx2r-1
+   src Forest#12 k0 avail=0 lanes: Gx1
+   src Arbor Elf#4 k0 avail=0 lanes: Gx1 Gx2r-1
+   src Forest#13 k0 avail=0 lanes: Gx1
+   bill t=63 Gx2 pos=0
+   bill t=63 WUBRGCx5 pos=0
+   step 0 (0): Arbor Elf#1:G Forest#12:G Arbor Elf#4:G Forest#13:G stash=w0u0b0r0g1c0h0 pays=-1
+[resource] T4 site=l2-priced-bill line={{5}{G}{G}}| -> UNPAYABLE fail_step=0  float0=w0u0b0r0g0c0h0
+   src Forest#10 k0 avail=0 TAPPED lanes: Gx1 Gx1r-1 Gx1r-1
+   src Forest#11 k0 avail=0 lanes: Gx1
+   src Forest#12 k0 avail=0 lanes: Gx1
+   src Arbor Elf#4 k0 avail=0 lanes: Gx1 Gx2r-1
+   src Forest#13 k0 avail=0 lanes: Gx1
+   bill t=63 Gx2 pos=0
+   bill t=63 WUBRGCx5 pos=0
+[resource] T4 site=l2-priced-bill line={{5}{G}{G}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Forest#10 k0 avail=0 TAPPED lanes: Gx1 Gx1r-1 Gx1r-1
+   src Forest#11 k0 avail=0 lanes: Gx1
+   src Arbor Elf#1 k0 avail=0 lanes: Gx1 Gx2r-1
+   src Arbor Elf#4 k0 avail=0 lanes: Gx1 Gx2r-1
+   src Forest#13 k0 avail=0 lanes: Gx1
+   bill t=63 Gx2 pos=0
+   bill t=63 WUBRGCx5 pos=0
+   step 0 (0): Forest#11:G Arbor Elf#1:G Arbor Elf#4:G Forest#13:G stash=w0u0b0r0g1c0h0 pays=-1
+[resource] T4 site=l2-priced-bill line={{5}{G}{G}}| -> UNPAYABLE fail_step=0  float0=w0u0b0r0g0c0h0
+   src Forest#10 k0 avail=0 TAPPED lanes: Gx1 Gx1r-1 Gx1r-1
+   src Forest#11 k0 avail=0 lanes: Gx1
+   src Arbor Elf#1 k0 avail=0 lanes: Gx1 Gx2r-1
+   src Forest#12 k0 avail=0 lanes: Gx1
+   src Forest#13 k0 avail=0 lanes: Gx1
+   bill t=63 Gx2 pos=0
+   bill t=63 WUBRGCx5 pos=0
+[resource] T4 site=l2-priced-bill line={{5}{G}{G}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Forest#10 k0 avail=0 TAPPED lanes: Gx1 Gx1r-1 Gx1r-1
+   src Forest#11 k0 avail=0 lanes: Gx1
+   src Arbor Elf#1 k0 avail=0 lanes: Gx1 Gx2r-1
+   src Forest#12 k0 avail=0 lanes: Gx1
+   src Arbor Elf#4 k0 avail=0 lanes: Gx1 Gx2r-1
+   bill t=63 Gx2 pos=0
+   bill t=63 WUBRGCx5 pos=0
+   step 0 (0): Forest#11:G Arbor Elf#1:G Forest#12:G Arbor Elf#4:G stash=w0u0b0r0g1c0h0 pays=-1
+[resource] T4 site=l2-priced-bill line={{5}{G}{G}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Forest#10 k0 avail=0 TAPPED lanes: Gx1 Gx1r-1 Gx1r-1
+   src Forest#11 k0 avail=0 lanes: Gx1
+   src Arbor Elf#1 k0 avail=0 lanes: Gx1 Gx2r-1
+   src Forest#12 k0 avail=0 lanes: Gx1
+   src Arbor Elf#4 k0 avail=0 lanes: Gx1 Gx2r-1
+   src Forest#13 k0 avail=0 lanes: Gx1
+   bill t=63 Gx2 pos=0
+   bill t=63 WUBRGCx5 pos=0
+   step 0 (0): Forest#11:G Arbor Elf#1:G Forest#12:G Arbor Elf#4:G Forest#13:G stash=w0u0b0r0g2c0h0 pays=-1
+[resource] T4 site=l2-priced-bill line={{5}{G}{G}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Forest#10 k0 avail=0 TAPPED lanes: Gx1 Gx1r-1 Gx1r-1
+   src Arbor Elf#1 k0 avail=0 lanes: Gx1 Gx2r-1
+   src Forest#12 k0 avail=0 lanes: Gx1
+   src Arbor Elf#4 k0 avail=0 lanes: Gx1 Gx2r-1
+   src Forest#13 k0 avail=0 lanes: Gx1
+   bill t=63 Gx2 pos=0
+   bill t=63 WUBRGCx5 pos=0
+   step 0 (0): Arbor Elf#1:G Forest#12:G Arbor Elf#4:G Forest#13:G stash=w0u0b0r0g1c0h0 pays=-1
+[resource] T4 site=l2-priced-bill line={{5}{G}{G}}| -> UNPAYABLE fail_step=0  float0=w0u0b0r0g0c0h0
+   src Forest#10 k0 avail=0 TAPPED lanes: Gx1 Gx1r-1 Gx1r-1
+   src Forest#11 k0 avail=0 lanes: Gx1
+   src Forest#12 k0 avail=0 lanes: Gx1
+   src Arbor Elf#4 k0 avail=0 lanes: Gx1 Gx2r-1
+   src Forest#13 k0 avail=0 lanes: Gx1
+   bill t=63 Gx2 pos=0
+   bill t=63 WUBRGCx5 pos=0
+[resource] T4 site=l2-priced-bill line={{5}{G}{G}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Forest#10 k0 avail=0 TAPPED lanes: Gx1 Gx1r-1 Gx1r-1
+   src Forest#11 k0 avail=0 lanes: Gx1
+   src Arbor Elf#1 k0 avail=0 lanes: Gx1 Gx2r-1
+   src Arbor Elf#4 k0 avail=0 lanes: Gx1 Gx2r-1
+   src Forest#13 k0 avail=0 lanes: Gx1
+   bill t=63 Gx2 pos=0
+   bill t=63 WUBRGCx5 pos=0
+   step 0 (0): Forest#11:G Arbor Elf#1:G Arbor Elf#4:G Forest#13:G stash=w0u0b0r0g1c0h0 pays=-1
+[resource] T4 site=l2-priced-bill line={{5}{G}{G}}| -> UNPAYABLE fail_step=0  float0=w0u0b0r0g0c0h0
+   src Forest#10 k0 avail=0 TAPPED lanes: Gx1 Gx1r-1 Gx1r-1
+   src Forest#11 k0 avail=0 lanes: Gx1
+   src Arbor Elf#1 k0 avail=0 lanes: Gx1 Gx2r-1
+   src Forest#12 k0 avail=0 lanes: Gx1
+   src Forest#13 k0 avail=0 lanes: Gx1
+   bill t=63 Gx2 pos=0
+   bill t=63 WUBRGCx5 pos=0
+[resource] T4 site=l2-priced-bill line={{5}{G}{G}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Forest#10 k0 avail=0 TAPPED lanes: Gx1 Gx1r-1 Gx1r-1
+   src Forest#11 k0 avail=0 lanes: Gx1
+   src Arbor Elf#1 k0 avail=0 lanes: Gx1 Gx2r-1
+   src Forest#12 k0 avail=0 lanes: Gx1
+   src Arbor Elf#4 k0 avail=0 lanes: Gx1 Gx2r-1
+   bill t=63 Gx2 pos=0
+   bill t=63 WUBRGCx5 pos=0
+   step 0 (0): Forest#11:G Arbor Elf#1:G Forest#12:G Arbor Elf#4:G stash=w0u0b0r0g1c0h0 pays=-1
+[resource] T4 site=l2-priced-bill line={{G}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Forest#10 k0 avail=0 TAPPED lanes: Gx1 Gx1r-1 Gx1r-1
+   src Forest#11 k0 avail=0 lanes: Gx1
+   src Arbor Elf#1 k0 avail=0 lanes: Gx1 Gx2r-1
+   src Forest#12 k0 avail=0 lanes: Gx1
+   src Arbor Elf#4 k0 avail=0 lanes: Gx1 Gx2r-1
+   src Forest#13 k0 avail=0 lanes: Gx1
+   bill t=63 Gx1 pos=0
+   step 0 (0): Forest#11:G stash=w0u0b0r0g0c0h0 pays=-1
+[resource] T4 site=l2-priced-bill line={{G}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Forest#10 k0 avail=0 TAPPED lanes: Gx1 Gx1r-1 Gx1r-1
+   src Arbor Elf#1 k0 avail=0 lanes: Gx1 Gx2r-1
+   src Forest#12 k0 avail=0 lanes: Gx1
+   src Arbor Elf#4 k0 avail=0 lanes: Gx1 Gx2r-1
+   src Forest#13 k0 avail=0 lanes: Gx1
+   bill t=63 Gx1 pos=0
+   step 0 (0): Forest#12:G stash=w0u0b0r0g0c0h0 pays=-1
+[resource] T4 site=l2-priced-bill line={{G}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Forest#10 k0 avail=0 TAPPED lanes: Gx1 Gx1r-1 Gx1r-1
+   src Forest#11 k0 avail=0 lanes: Gx1
+   src Forest#12 k0 avail=0 lanes: Gx1
+   src Arbor Elf#4 k0 avail=0 lanes: Gx1 Gx2r-1
+   src Forest#13 k0 avail=0 lanes: Gx1
+   bill t=63 Gx1 pos=0
+   step 0 (0): Forest#11:G stash=w0u0b0r0g0c0h0 pays=-1
+[resource] T4 site=l2-priced-bill line={{G}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Forest#10 k0 avail=0 TAPPED lanes: Gx1 Gx1r-1 Gx1r-1
+   src Forest#11 k0 avail=0 lanes: Gx1
+   src Arbor Elf#1 k0 avail=0 lanes: Gx1 Gx2r-1
+   src Arbor Elf#4 k0 avail=0 lanes: Gx1 Gx2r-1
+   src Forest#13 k0 avail=0 lanes: Gx1
+   bill t=63 Gx1 pos=0
+   step 0 (0): Forest#11:G stash=w0u0b0r0g0c0h0 pays=-1
+[resource] T4 site=l2-priced-bill line={{G}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Forest#10 k0 avail=0 TAPPED lanes: Gx1 Gx1r-1 Gx1r-1
+   src Forest#11 k0 avail=0 lanes: Gx1
+   src Arbor Elf#1 k0 avail=0 lanes: Gx1 Gx2r-1
+   src Forest#12 k0 avail=0 lanes: Gx1
+   src Forest#13 k0 avail=0 lanes: Gx1
+   bill t=63 Gx1 pos=0
+   step 0 (0): Forest#11:G stash=w0u0b0r0g0c0h0 pays=-1
+[resource] T4 site=l2-priced-bill line={{G}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Forest#10 k0 avail=0 TAPPED lanes: Gx1 Gx1r-1 Gx1r-1
+   src Forest#11 k0 avail=0 lanes: Gx1
+   src Arbor Elf#1 k0 avail=0 lanes: Gx1 Gx2r-1
+   src Forest#12 k0 avail=0 lanes: Gx1
+   src Arbor Elf#4 k0 avail=0 lanes: Gx1 Gx2r-1
+   bill t=63 Gx1 pos=0
+   step 0 (0): Forest#11:G stash=w0u0b0r0g0c0h0 pays=-1
+[resource] T4 site=l2-priced-bill line={{G}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Forest#10 k0 avail=0 TAPPED lanes: Gx1 Gx1r-1 Gx1r-1
+   src Forest#11 k0 avail=0 lanes: Gx1
+   src Arbor Elf#1 k0 avail=0 lanes: Gx1 Gx2r-1
+   src Forest#12 k0 avail=0 lanes: Gx1
+   src Arbor Elf#4 k0 avail=0 lanes: Gx1 Gx2r-1
+   src Forest#13 k0 avail=0 lanes: Gx1
+   bill t=63 Gx1 pos=0
+   step 0 (0): Forest#11:G stash=w0u0b0r0g0c0h0 pays=-1
+[resource] T4 site=l2-priced-bill line={{G}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Forest#10 k0 avail=0 TAPPED lanes: Gx1 Gx1r-1 Gx1r-1
+   src Arbor Elf#1 k0 avail=0 lanes: Gx1 Gx2r-1
+   src Forest#12 k0 avail=0 lanes: Gx1
+   src Arbor Elf#4 k0 avail=0 lanes: Gx1 Gx2r-1
+   src Forest#13 k0 avail=0 lanes: Gx1
+   bill t=63 Gx1 pos=0
+   step 0 (0): Forest#12:G stash=w0u0b0r0g0c0h0 pays=-1
+[resource] T4 site=l2-priced-bill line={{G}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Forest#10 k0 avail=0 TAPPED lanes: Gx1 Gx1r-1 Gx1r-1
+   src Forest#11 k0 avail=0 lanes: Gx1
+   src Forest#12 k0 avail=0 lanes: Gx1
+   src Arbor Elf#4 k0 avail=0 lanes: Gx1 Gx2r-1
+   src Forest#13 k0 avail=0 lanes: Gx1
+   bill t=63 Gx1 pos=0
+   step 0 (0): Forest#11:G stash=w0u0b0r0g0c0h0 pays=-1
+[resource] T4 site=l2-priced-bill line={{G}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Forest#10 k0 avail=0 TAPPED lanes: Gx1 Gx1r-1 Gx1r-1
+   src Forest#11 k0 avail=0 lanes: Gx1
+   src Arbor Elf#1 k0 avail=0 lanes: Gx1 Gx2r-1
+   src Arbor Elf#4 k0 avail=0 lanes: Gx1 Gx2r-1
+   src Forest#13 k0 avail=0 lanes: Gx1
+   bill t=63 Gx1 pos=0
+   step 0 (0): Forest#11:G stash=w0u0b0r0g0c0h0 pays=-1
+[resource] T4 site=l2-priced-bill line={{G}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Forest#10 k0 avail=0 TAPPED lanes: Gx1 Gx1r-1 Gx1r-1
+   src Forest#11 k0 avail=0 lanes: Gx1
+   src Arbor Elf#1 k0 avail=0 lanes: Gx1 Gx2r-1
+   src Forest#12 k0 avail=0 lanes: Gx1
+   src Forest#13 k0 avail=0 lanes: Gx1
+   bill t=63 Gx1 pos=0
+   step 0 (0): Forest#11:G stash=w0u0b0r0g0c0h0 pays=-1
+[resource] T4 site=l2-priced-bill line={{G}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Forest#10 k0 avail=0 TAPPED lanes: Gx1 Gx1r-1 Gx1r-1
+   src Forest#11 k0 avail=0 lanes: Gx1
+   src Arbor Elf#1 k0 avail=0 lanes: Gx1 Gx2r-1
+   src Forest#12 k0 avail=0 lanes: Gx1
+   src Arbor Elf#4 k0 avail=0 lanes: Gx1 Gx2r-1
+   bill t=63 Gx1 pos=0
+   step 0 (0): Forest#11:G stash=w0u0b0r0g0c0h0 pays=-1
+[resource] T4 site=l2-priced-bill line={{2}{G}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Forest#10 k0 avail=0 TAPPED lanes: Gx1 Gx1r-1 Gx1r-1
+   src Forest#11 k0 avail=0 lanes: Gx1
+   src Arbor Elf#1 k0 avail=0 lanes: Gx1 Gx2r-1
+   src Forest#12 k0 avail=0 lanes: Gx1
+   src Arbor Elf#4 k0 avail=0 lanes: Gx1 Gx2r-1
+   src Forest#13 k0 avail=0 lanes: Gx1
+   bill t=63 Gx1 pos=0
+   bill t=63 WUBRGCx2 pos=0
+   step 0 (0): Forest#11:G Forest#12:G Forest#13:G stash=w0u0b0r0g0c0h0 pays=-1
+[resource] T4 site=l2-priced-bill line={{1}{G}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Forest#10 k0 avail=0 TAPPED lanes: Gx1 Gx1r-1 Gx1r-1
+   src Forest#11 k0 avail=0 TAPPED lanes: Gx1
+   src Arbor Elf#1 k0 avail=0 lanes: Gx1 Gx2r-1
+   src Forest#12 k0 avail=0 TAPPED lanes: Gx1
+   src Arbor Elf#4 k0 avail=0 lanes: Gx1 Gx2r-1
+   src Forest#13 k0 avail=0 TAPPED lanes: Gx1
+   bill t=63 Gx1 pos=0
+   bill t=63 WUBRGCx1 pos=0
+   step 0 (0): Arbor Elf#1:G stash=w0u0b0r0g1c0h0 pays=-1
+[resource] T4 site=l2-priced-bill line={{2}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Forest#10 k0 avail=0 TAPPED lanes: Gx1 Gx1r-1 Gx1r-1
+   src Forest#11 k0 avail=0 TAPPED lanes: Gx1
+   src Arbor Elf#1 k0 avail=0 lanes: Gx1 Gx2r-1
+   src Forest#12 k0 avail=0 TAPPED lanes: Gx1
+   src Arbor Elf#4 k0 avail=0 lanes: Gx1 Gx2r-1
+   src Forest#13 k0 avail=0 TAPPED lanes: Gx1
+   bill t=63 WUBRGCx2 pos=0
+   step 0 (0): Arbor Elf#1:G stash=w0u0b0r0g1c0h0 pays=-1
+[resource] T4 site=l2-priced-bill line={{2}{G}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Forest#10 k0 avail=0 TAPPED lanes: Gx1 Gx1r-1 Gx1r-1
+   src Forest#11 k0 avail=0 TAPPED lanes: Gx1
+   src Arbor Elf#1 k0 avail=0 lanes: Gx1 Gx2r-1
+   src Forest#12 k0 avail=0 TAPPED lanes: Gx1
+   src Arbor Elf#4 k0 avail=0 lanes: Gx1 Gx2r-1
+   src Forest#13 k0 avail=0 TAPPED lanes: Gx1
+   bill t=63 Gx1 pos=0
+   bill t=63 WUBRGCx2 pos=0
+   step 0 (0): Arbor Elf#1:G stash=w0u0b0r0g0c0h0 pays=-1
+[resource] T4 site=l2-priced-bill line={{3}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Forest#10 k0 avail=0 TAPPED lanes: Gx1 Gx1r-1 Gx1r-1
+   src Forest#11 k0 avail=0 TAPPED lanes: Gx1
+   src Arbor Elf#1 k0 avail=0 lanes: Gx1 Gx2r-1
+   src Forest#12 k0 avail=0 TAPPED lanes: Gx1
+   src Arbor Elf#4 k0 avail=0 lanes: Gx1 Gx2r-1
+   src Forest#13 k0 avail=0 TAPPED lanes: Gx1
+   bill t=63 WUBRGCx3 pos=0
+   step 0 (0): Arbor Elf#1:G stash=w0u0b0r0g0c0h0 pays=-1
+[resource] T4 site=l2-priced-bill line={{3}{G}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Forest#10 k0 avail=0 TAPPED lanes: Gx1 Gx1r-1 Gx1r-1
+   src Forest#11 k0 avail=0 TAPPED lanes: Gx1
+   src Arbor Elf#1 k0 avail=0 lanes: Gx1 Gx2r-1
+   src Forest#12 k0 avail=0 TAPPED lanes: Gx1
+   src Arbor Elf#4 k0 avail=0 lanes: Gx1 Gx2r-1
+   src Forest#13 k0 avail=0 TAPPED lanes: Gx1
+   bill t=63 Gx1 pos=0
+   bill t=63 WUBRGCx3 pos=0
+   step 0 (0): Arbor Elf#1:G Arbor Elf#4:G stash=w0u0b0r0g2c0h0 pays=-1
+[resource] T4 site=l2-priced-bill line={{4}{G}{G}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Forest#10 k0 avail=0 TAPPED lanes: Gx1 Gx1r-1 Gx1r-1
+   src Forest#11 k0 avail=0 TAPPED lanes: Gx1
+   src Arbor Elf#1 k0 avail=0 lanes: Gx1 Gx2r-1
+   src Forest#12 k0 avail=0 TAPPED lanes: Gx1
+   src Arbor Elf#4 k0 avail=0 lanes: Gx1 Gx2r-1
+   src Forest#13 k0 avail=0 TAPPED lanes: Gx1
+   bill t=63 Gx2 pos=0
+   bill t=63 WUBRGCx4 pos=0
+   step 0 (0): Arbor Elf#1:G Arbor Elf#4:G stash=w0u0b0r0g0c0h0 pays=-1
+[resource] T4 site=l2-priced-bill line={{5}{G}{G}}| -> UNPAYABLE fail_step=0  float0=w0u0b0r0g0c0h0
+   src Forest#10 k0 avail=0 TAPPED lanes: Gx1 Gx1r-1 Gx1r-1
+   src Forest#11 k0 avail=0 TAPPED lanes: Gx1
+   src Arbor Elf#1 k0 avail=0 lanes: Gx1 Gx2r-1
+   src Forest#12 k0 avail=0 TAPPED lanes: Gx1
+   src Arbor Elf#4 k0 avail=0 lanes: Gx1 Gx2r-1
+   src Forest#13 k0 avail=0 TAPPED lanes: Gx1
+   bill t=63 Gx2 pos=0
+   bill t=63 WUBRGCx5 pos=0
+[resource] T4 site=l2-priced-bill line={{5}{G}{G}}| -> UNPAYABLE fail_step=0  float0=w0u0b0r0g0c0h0
+   src Forest#10 k0 avail=0 TAPPED lanes: Gx1 Gx1r-1 Gx1r-1
+   src Forest#11 k0 avail=0 TAPPED lanes: Gx1
+   src Arbor Elf#1 k0 avail=0 lanes: Gx1 Gx2r-1
+   src Forest#12 k0 avail=0 TAPPED lanes: Gx1
+   src Arbor Elf#4 k0 avail=0 lanes: Gx1 Gx2r-1
+   src Forest#13 k0 avail=0 TAPPED lanes: Gx1
+   bill t=63 Gx2 pos=0
+   bill t=63 WUBRGCx5 pos=0
+[resource] T4 site=l2-priced-bill line={{G}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Forest#10 k0 avail=0 TAPPED lanes: Gx1 Gx1r-1 Gx1r-1
+   src Forest#11 k0 avail=0 TAPPED lanes: Gx1
+   src Arbor Elf#1 k0 avail=0 lanes: Gx1 Gx2r-1
+   src Forest#12 k0 avail=0 TAPPED lanes: Gx1
+   src Arbor Elf#4 k0 avail=0 lanes: Gx1 Gx2r-1
+   src Forest#13 k0 avail=0 TAPPED lanes: Gx1
+   bill t=63 Gx1 pos=0
+   step 0 (0): Arbor Elf#1:G stash=w0u0b0r0g2c0h0 pays=-1
+[resource] T4 site=l2-priced-bill line={{G}}| -> PAYABLE fail_step=-1  float0=w0u0b0r0g0c0h0
+   src Forest#10 k0 avail=0 TAPPED lanes: Gx1 Gx1r-1 Gx1r-1
+   src Forest#11 k0 avail=0 TAPPED lanes: Gx1
+   src Arbor Elf#1 k0 avail=0 lanes: Gx1 Gx2r-1
+   src Forest#12 k0 avail=0 TAPPED lanes: Gx1
+   src Arbor Elf#4 k0 avail=0 lanes: Gx1 Gx2r-1
+   src Forest#13 k0 avail=0 TAPPED lanes: Gx1
+   bill t=63 Gx1 pos=0
+   step 0 (0): Arbor Elf#1:G stash=w0u0b0r0g2c0h0 pays=-1
+[resource] T4 site=l2-priced-line line={{2}{G}}| -> UNPAYABLE fail_step=0  float0=w0u0b0r0g0c0h0
+   src Forest#10 k0 avail=0 TAPPED lanes: Gx1 Gx1r-1 Gx1r-1
+   src Forest#11 k0 avail=0 lanes: Gx1
+   src Arbor Elf#1 k0 avail=0 lanes: Gx1 Gx2r-1
+   src Forest#12 k0 avail=0 lanes: Gx1
+   src Arbor Elf#4 k0 avail=0 lanes: Gx1 Gx2r-1
+   src Forest#13 k0 avail=0 lanes: Gx1
+   bill t=63 Gx1 pos=0
+   bill t=63 WUBRGCx2 pos=0
+   bill t=536870912 Gx3 pos=-1
+   bill t=536870912 WUBRGCx11 pos=-1
+[resource] T4 site=l2-priced-sequence line=Overgrowth{{2}{G}}@10|Surrak and Goreclaw{{4}{G}{G}}|Green Sun's Zenith{{X}{7}{G}}| -> UNPAYABLE fail_step=2  float0=w0u0b0r0g0c0h0
+   src Forest#10 k0 avail=0 TAPPED lanes: Gx1 Gx1r-1 Gx1r-1
+   src Forest#11 k0 avail=0 lanes: Gx1
+   src Arbor Elf#1 k0 avail=0 lanes: Gx1 Gx2r-1
+   src Forest#12 k0 avail=0 lanes: Gx1
+   src Arbor Elf#4 k0 avail=0 lanes: Gx1 Gx2r-1
+   src Forest#13 k0 avail=0 lanes: Gx1
+   bill t=63 Gx1 pos=0
+   bill t=63 WUBRGCx2 pos=0
+   bill t=127 Gx2 pos=1
+   bill t=127 WUBRGCx4 pos=1
+   bill t=191 Gx1 pos=2
+   bill t=191 WUBRGCx7 pos=2
+jumbo_l2root_s1569001: played=1 avg=4.0000 digest=ec84dd1259889ca4 ms=80 units=2463 cpu=79
+[batch] heartbeat: 0/1 workers busy (0%)  rss=0.1G fsl=0M/0M(of 6434M) plan=0M/0M(of 3200M)  -> logs/batch/heartbeat.txt
+=== BATCH done (1 jobs, 1 games) ===
+[inwin-cache] win_hits=0 nowin_hits=0 win_stores=2 nowin_stores=21 widened=4 full_refusals=0
+[game-line-cache] win_hits=0 nowin_hits=19 stores=27 full_refusals=0 leafless_reads=0
+[id-hint-game] lookups=9 cur_hits=0 prev_hits=0
+[enum-memo] hits=0 misses=29 clears=0
+[solve-memo] hits=0 misses=0 clears=0
+[pb-lazy-cands] lazy_lists=39 clones_not_materialised=543 materialised_on_demand=0 | verify lists=0 entries=0 MISMATCH=0
+[pb-lazy-cands] bp-cache lazy_lists=13 entries_not_materialised=52 m2-memo lazy_lists=0 | bp verify lists=0 entries=0 MISMATCH=0
+[pb-lazy-cands] tutor fans at source=137 clones_not_materialised=543 materialised_mid_axes=0

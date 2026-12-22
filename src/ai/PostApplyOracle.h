@@ -25,6 +25,7 @@
 // unset), a process-exit summary line on stderr, and -- when the census is on -- a "pa" field on the phase record.
 #include "../core/EnvFlags.h"
 #include "../core/GameState.h"
+#include "TurnSolver.h"   // Action in the default-off ordered-line study receipt
 #include <vector>
 
 namespace postapply
@@ -41,6 +42,7 @@ struct PayRec
     GameState pre, post;
     ManaCost  cost;
     ManaCost  line_owed;            // payer's hard line total at this bill (study receipt)
+    std::vector<Action> line_actions; // current cast then remaining ordered casts, study only
     bool      line_opens_unseen = false;
     bool      ok = false;
     bool      for_creature = false;
@@ -57,4 +59,14 @@ inline thread_local const GameState*   t_target = nullptr;
 inline thread_local std::vector<PayRec>* t_recs  = nullptr;
 // TapForCostShared's own nesting (a payment inside a payment is part of the outer one).
 inline thread_local int                t_depth  = 0;
+inline thread_local bool               t_capture_line_actions = false;
+struct LineActionCaptureScope
+{
+    bool saved;
+    explicit LineActionCaptureScope(bool on) : saved(t_capture_line_actions)
+    { t_capture_line_actions = on; }
+    ~LineActionCaptureScope() { t_capture_line_actions = saved; }
+    LineActionCaptureScope(const LineActionCaptureScope&) = delete;
+    LineActionCaptureScope& operator=(const LineActionCaptureScope&) = delete;
+};
 }   // namespace postapply

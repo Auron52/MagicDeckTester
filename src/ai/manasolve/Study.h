@@ -41,6 +41,11 @@ std::optional<manaoracle::PayOption> ObservePricedBill(const postapply::PayRec& 
 std::optional<manaoracle::PayOption> ObservePricedLine(const postapply::PayRec& payment,
     std::uint64_t phase_id, int breakpoint, int site, int seen_before,
     const char* source, const char* job, int game_index);
+// The recorded current cast and ordered remaining casts are one resource-time
+// query, so their in-line mana effects can fund later bills.
+std::optional<manaoracle::PayOption> ObservePricedSequence(const postapply::PayRec& payment,
+    std::uint64_t phase_id, int breakpoint, int site, int seen_before,
+    const char* source, const char* job, int game_index);
 struct ContinuationScore
 {
     int enumerated = 0, checked = 0, legal = 0, lethal = 0, best_eval = -1, thrown = 0;

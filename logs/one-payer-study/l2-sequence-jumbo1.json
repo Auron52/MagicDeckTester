@@ -1,0 +1,13 @@
+{
+  "jobs": [
+    {
+      "name": "jumbo_l2root_s1569001",
+      "deck": "decks/Jumbo Cactuar/Jumbo Cactuar.cod",
+      "profile": "decks/Jumbo Cactuar/Jumbo Cactuar.profile.json",
+      "games": 1,
+      "seed": 1569002,
+      "game_index": 1,
+      "budget_ms": 20
+    }
+  ]
+}
