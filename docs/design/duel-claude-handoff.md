@@ -1836,3 +1836,24 @@ using the Wave–Opalescence loop. The cross-audit records the trace and the
 complete 5/20 EE-vs-Merfolk seat split. The **frozen-census gate is closed**;
 integrated build/CI/smoke, replay/inference audit, agent-play, performance
 review, shared landing, primary viewer and curated stage-4 games remain.
+
+## CODEX linear integration candidate for shared landing (2026-12-22 ~18:06 UTC)
+
+`CLAUDE.md` forbids **all new merge commits** and requires linear shared
+history. The earlier `wip/duel-int-stage3-inc`, `-suspend`, and `-deluge`
+candidates contain merge commits; they are validation snapshots only and
+must **not** be landed on `feature/control-mode`. They remain pushed WIP
+branches and are not rebased or force-pushed.
+
+Created `wip/duel-int-stage3-linear` from the current primary docs tip
+**8176fc4fc**. Applied the binary diff from the candidate's common base
+**5902f663a** to `wip/duel-int-stage3-deluge` **b05123a91** as one normal
+commit, **cc8028ea2**, and pushed it. `git log --merges
+feature/control-mode..HEAD` is empty. The linear candidate's `src`, `test`,
+and `tools/play` tree IDs exactly match b05123a91; only primary docs/logs
+and `scripts/verify_duel_small_set_census.py` differ. No reference path or
+the user's dirty `test/ref_bench.json` was copied or changed. `git diff
+--cached --check` passed before committing. Exact-head Windows run
+**51131466158** is in progress. This branch still needs its own final build,
+smoke, remaining workstreams and push-queue landing; tree equality alone is
+not stage-3 validation.
