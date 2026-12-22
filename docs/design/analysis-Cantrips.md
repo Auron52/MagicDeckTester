@@ -112,6 +112,36 @@ focused+human+CLI checks remain pending after edits during initial refresh.
 Root read-only reviewed source/test diff and scope; no PRIMARY integration.
 Root full-unit build04c98 progress247/458 at07:32.
 
+## Final priority source delivered; root validation active (07:42UTC)
+
+Repair cd69b85815ede4843209fb826ed5958d868e93a5 PUSHED. Settled source
+c5ed25910d223138f3fe8d10b24df4d8f9b31d66/testtree7e855677742fc9818279c92e85e48d608f2c57aa:
+focused40cases/94,892assertions, explicit human1/80assertions, exactCSV priority
+and all5existing protocolgroups PASS. Root read/reviewed source/tests and
+independently verified four-patch temporary-index integration gives exact hashes.
+Export/preview OUTC/priority-repair/{source-test.patch,integration-preview.json}.
+Root preserved fresh CLI SHAabd28fda6d254474064e7b205febb01159fdf9e519403399b4f6ccedcb0f5265.
+
+Required40game viewer rerun ACTIVE PID1367518/session37100/waiter899/twohour900,
+seed96930001/maxT12/defaultpolicy, lane1/cap3. OUTC/viewer-priority-repaired.log
+and .receipt.json. No40game runtime surface PASS yet. Child only closes mandatory
+reference scan/docs; root owns all new work, source/Release frozen.
+
+Root settled-source PGO preparation ACTIVE in child's frozen privateworktree:
+PID1370112/session74261/waiter903/twohour904 due09:39:32UTC, log/pid
+OUTC/settled-source-pgo-build.{log,pid}. Named8established decks (not Cantrips)
+for compiler training only;32threads,2compilejobs,6GiBtrainingcap. OldPRIMARY
+training has13/32busy;17GiBavailable. This follows CLAUDE.md's explicit next-big-
+work long-tail exception and leaves PRIMARYsrc/runtime frozen. Compiler partial
+training optimizes unvisited code normally; analyzer/admission recipes unchanged.
+Exact commands/ownership/timers in continuation.
+
+Root baseline private fullunitbuild04c98 still active. After it finishes, apply
+priority source/test export there, commit, incremental rebuild3unit targets,
+verify finalc5ed/7e85, and execute full default suite plus explicit human case.
+Skip superseded baseline execution; preserve final-source receipts. PRIMARY
+integration remains after independent no-trade study/report.
+
 ## Historical initial coverage and research
 
 ## Stage 1: coverage complete

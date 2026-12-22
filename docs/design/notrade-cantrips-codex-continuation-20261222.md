@@ -1,6 +1,6 @@
 # No-trade handoff and Cantrips continuation
 
-Updated 2026-12-22 07:32 UTC. Active owner: Codex `/root`.
+Updated 2026-12-22 07:42 UTC. Active owner: Codex `/root`.
 Objective: pull; complete `notrade-bound-handoff-20261222-claude.md`; then
 analyze Cantrips through full convergence. The original no-trade measurement is complete; repair assessment and Cantrips
 implementation remain active. Continue the work, not just a summary.
@@ -77,12 +77,16 @@ separate two-hour timer829 VERIFIED live, due09:03:23UTC; root25min timer611
 next07:50:52 and rootbackup24~08:01. Available19GiB at launch,2compilejobs
 beside old PGO22-game tail. No PRIMARY source/runtime changes.
 
-Do not edit the private source/tests during build. After success, run freshly
-built full units (default arms) under small lane and inspect every failure;
-preserve source/test/binary/input receipts. Exact integration preview already
-matches this source/test, so this advances required shared-core verification
-without waiting to mutate PRIMARY. If final integration alters any tested code,
-rebuild/rerun the affected checks. Full Cantrips admission still remains below.
+Do not edit the private source/tests during build. UPDATED next action after
+success: priority repair is now delivered, so apply its exported source/test-only
+patch OUTC/priority-repair/source-test.patch into THIS ROOT-owned private worktree
+(after PID1355026 exits, not during its compile), commit on its existing private
+branch, verify srcc5ed/testtree7e85, then incremental ./build.sh release with
+--target mtg-test mtg-cantrips-test mtg-regression-test under smalllane2/cap4/jobs2.
+Do not execute the superseded04c98 baseline as final evidence. Run fresh FINAL
+full units default plus separate MTG_HUMAN_PLAY=1 focused priority case, inspect
+all failures and preserve hashes/receipts. The four-patch preview below matches
+final source/tests exactly. If any tested code changes, rerun affected checks. Full Cantrips admission still remains below.
 A nonblocking USER question is pending whether to stop and
 restart PGO after repair; absent explicit cancellation leave it running. The repaired private
 full-unit build is active; fresh execution follows its successful completion.
@@ -187,6 +191,60 @@ At07:23 root replaced completion observers646/828 with shared waiter880
 (30-second session polls) and providerobserver875 with879; all replacement
 observers VERIFIED live. Underlying PIDs/sessions remain alive and unchanged;
 no build/game was stopped. Two-hour/status timers remain as above.
+
+## Root-owned settled-source PGO preparation alongside the old long tail
+
+Priority repair cd69b85815ede4843209fb826ed5958d868e93a5 PUSHED. Final frozen
+sourcec5ed25910d223138f3fe8d10b24df4d8f9b31d66,
+testtree7e855677742fc9818279c92e85e48d608f2c57aa. Focused40/94,892assertions,
+human1/80assertions, exactCSV+all5protocolgroups PASS; final log SHA
+c1a5bb8cb15a758d40ecf9ac9ee096535bfa6df1e2de62f6b7579877e1f1b377.
+Root independently preserved CLI OUTC/priority-repair/mtg SHA
+abd28fda6d254474064e7b205febb01159fdf9e519403399b4f6ccedcb0f5265.
+Root40game viewer rerun seed96930001/maxT12/defaultpolicy ACTIVE:
+PID1367518/session37100/waiter899/twohour900 due09:37:39 VERIFIED, lane1/cap3.
+Log/pid/receipt OUTC/viewer-priority-repaired.{log,pid,receipt.json}.
+No actual40game surface PASS yet. Child owns only reference-scan/docs closeout;
+no further source/runtime/build/test writes from child (explicit ACK).
+
+Root is launching NEW PGO build in that frozen private priority-repair worktree,
+under root goal and timer611/backup24. CLAUDE.md explicitly directs starting
+next big work when the current run is in a long tail: at07:35 actual oldPGO
+13/32 workers busy (own train.err and13 runnable workerthreads),17GiB available
+at07:37. Root fullunitbuild2 and viewer1 are the only small jobs. Therefore
+this new build deliberately does not queue on PRIMARYheavy.lock held by the
+old training; this is the documented long-tail exception, not cancellation.
+Compile jobs2 for RAM, training32=nproc, private training RSS cap6GiB; oldPGO
+actualRSS1.3GiB. Watch total memory and both runs; do not start extra heavy work.
+
+Exact launch in .claude/worktrees/cantrips-priority-replay-20261222-codex:
+`ulimit -s 65536; env PGO_THREADS=32 PGO_COMPILE_JOBS=2 MTG_BUILD_JOBS=2
+MTG_RSS_CAP_GB=6 ./build.sh pgo decks/Hinata 'decks/Jumbo Cactuar'
+'decks/Selesnya Lifegain' 'decks/Eldrazi Displacer Flicker'
+'decks/Accomplished Alchemist' decks/Elves 'decks/Wellwisher Elves'
+'decks/Green Stompy'`.
+Started07:39: PID1370112/session74261/completionwaiter903/separate2h904
+(due09:39:32UTC), all VERIFIED. Log/pid OUTC/settled-source-pgo-build.{log,pid}. Source/tests/DB/defaults/deck inputs freeze
+through build; child source/tests/Release are already frozen. Compiler training
+only uses8named established decks; -fprofile-partial-training normally optimizes
+unvisited Cantrips code. This changes NO analyzer/gate/regression recipes.
+Private optimized binaries prepare later Cantrips stages; PRIMARY source/runtime
+still freeze through the independent no-trade study and report.
+
+Root independent final integration preview PASS:
+OUTC/priority-repair/integration-preview.json uses temporary index from
+PRIMARY92f409a0d plus ordered counter/life/labels/priority exports, resulting in
+exactsourcec5ed25910d223138f3fe8d10b24df4d8f9b31d66 and
+testtree7e855677742fc9818279c92e85e48d608f2c57aa. Real index/worktree untouched.
+Priority3file source/test-only export preserved OUTC/priority-repair/source-test.patch,
+SHA81950db220b6ab9d99b94b0fc4cf7bf26fbda166df95d86bfb2fcdff56abcecc.
+Apply all4ordered exports to PRIMARY only AFTER its independent frozen study/report;
+root baseline private build can take just final priority export when complete.
+
+IMPORTANT heartbeat provenance: any --batch writes global logs/batch/heartbeat.txt.
+The one-game provider audit temporarily replaced it with0busy; that was NOT old
+PGO completion. Check oldPGOactualPID and build/pgo-work/train.err/train.log;
+root observed13busy there at07:35. No old PGO completion claimed.
 
 ## Machine and preservation
 
