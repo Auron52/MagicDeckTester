@@ -89705,6 +89705,26 @@ Plan Retain(const GameState& s, const std::vector<Card>& cards, int capacity,
     std::vector<int> chain_values(cards.size(),0);
     for (int i : chains) { chain_values[i] = chain_score(cards[i]); }
     std::stable_sort(chains.begin(),chains.end(),[&](int a,int b) { return chain_values[a] > chain_values[b]; });
+    // An even retained package only earns its immediate cast-count benefit
+    // when the current board can fund the whole completed package. Count fixed
+    // companions too; do not promise four casts from a two-Bolt mana budget.
+    // This remains a retention heuristic, not a future-turn mana valuation.
+    std::vector<std::pair<int,bool>> paid_pairs;
+    auto pair_affordable = [&](const Card& c,int retained)
+    {
+        const int count = retained + (retained % 2 ? 1 : 2);
+        for (const auto& x : paid_pairs) { if (x.first == count) { return x.second; } }
+        const auto* d = Def(c);
+        ManaCost bill;
+        if (d)
+        {
+            const auto one = EffectiveSpellCost(*d,s);
+            for (int n = 0; n < count; ++n) { bill = AddManaCosts(bill,one); }
+        }
+        const bool yes = d && LineBillPayableFor(s,bill,false);
+        paid_pairs.push_back({count,yes});
+        return yes;
+    };
     int retained_bolts = fixed_bolts;
     while (room())
     {
@@ -89717,7 +89737,7 @@ Plan Retain(const GameState& s, const std::vector<Card>& cards, int capacity,
         {
             if (used[i]) { continue; }
             int v = chain_values[i];
-            if (Bolt(cards[i]) && v != 200 && pair_fits) { v += 30; }
+            if (Bolt(cards[i]) && v != 200 && pair_fits && pair_affordable(cards[i],retained_bolts)) { v += 30; }
             if (pick < 0 || v > value) { pick = i; value = v; }
         }
         if (pick < 0) { break; }
