@@ -35,3 +35,17 @@ playout policy beyond the searched horizon. Test multiple simultaneous Rift Bolt
 upkeep triggers before recording the cast-time pin. The existing `CastOffSuspend` call to
 `PrepareFixedBurnPin(..., "", ...)` currently takes the first legal target, so a traced face hit is not evidence of a
 searched choice.
+
+## Partial trace audit while the first census runs (2026-12-22)
+
+The first ten `CEN__Stompy__Merfolk` deals (Stompy seat A) finished on the frozen `duel-int`
+binary. In deal 00, Merfolk attached Spreading Seas to Stompy Forest #22, then attacked with
+Tide Shaper and Merfolk Mistbinder while Stompy had two untapped elves; the trace records no
+blocks and seven damage with Lord of Atlantis present. This exercises the Seas/islandwalk
+path in this seat. In deal 06, Stompy's first Worldly Tutor at an end step was offered against
+pass; Merfolk's later after-cast menu reported four options and chose Hexcatcher, sacrificing
+Master of the Pearl Trident to counter a second Worldly Tutor. The lord left Merfolk's board,
+and that Tutor produced no reveal. These are observed state transitions, not a complete
+decision-surface verdict. None of these ten traces contains a Vial put, a Terastodon put,
+or a Trickster counter from a Stompy shuffle; the reverse seat and those interactions still
+need review or targeted scenarios after the census.
