@@ -940,3 +940,28 @@ Cron b2f6c654 (2-hourly :17, session-only) active. Session close: check_referenc
   vtab/validate.sh in the lane (writes VT.GO), then implement Q9/Q10 rulings. VT A/B queue PID 1387055 waits on
   terastodon/r6/AB.DONE|NOGO + vtab/VT.GO. New USER question (Q14): MTG_NCK_VALUE_TIE default (replay numbers in
   castorder findings.md; A/B queued).
+
+## Pre-compact checkpoint #14 (2026-12-22 ~09:00 UTC)
+
+**USER answers since #13** (all verbatim in `duel-open-questions-2026-12-22.md` "Answered"): Q10 C3 closed (keep);
+Curator/Wraith hard-cast prune = lever OFF with a "blocker needed now" exception, measure; Q11 S1 ON (Craterhoof last),
+S2 implement Apex Altisaur fights; Q12 CNR ON (+ end-step lookahead fix owed); Q13 all four Deluge levers ON +
+PUTBACK/FETCH_KNOWN refinements + "black when life unimportant" (life-danger NEED); Q14 VALUE_TIE ON if A/B good;
+Cosi's Trickster note drops "approved partial"; Sink into Stupor = instant-speed searched windows (Q9). Q9 M1-M3 rest:
+USER answers after this compaction (M1 now = Seas before creatures; M2 = Image last; M3 = Hexcatcher, islandwalk lords,
+Mistbinder).
+
+**Routing:** int handoff addendum (flips P1, STOMPY_NO_TARGET_RANK, CNR, 4 Deluge levers); castorder handoff addendum
+(Curator/Wraith lever, Q14); vial handoff addenda (window (c) fix, greedy put check, Cosi note, Sink windows);
+deluge2 handoff addendum (searched Altisaur put, enrage from combat/burn, defaults ON).
+
+**Live agents:** int (fresh, ~183K, waiting on its flip build in the lane + smoke); ccache (`wip/build-ccache`,
+~174K, waiting on its lane test builds; finding: plain ccache cannot share across worktrees, `unshare -rm` + fixed view
+paths gives direct hits; ccache 4.14.4 binary at build/tools/ccache-dl/); life-danger (~213K, e0436c2c9 black-fetch
+NEED term); WP-A (~210K); deluge2 (handed off ~329K; fresh agent on build1.DONE, waiter on PID 1473113).
+
+**Waiters to act on:** vial BUILD.DONE -> fresh Vial agent from logs/duel/vial/vial-handoff.md; deluge2 build1.DONE ->
+fresh agent from the duel-deluge2 worktree handoff; plus all #13 waiters (castorder units.DONE, threat build.DONE, DPE,
+midburn, terastodon, burn chain6, horizon fcost, WP-L QUEUE.DONE).
+
+**Box at 08:47:** WP-L A/B 120/300, 24/24 busy, ETA ~12:00 UTC; lane: terastodon r6 + burn chain6 running, ~11 queued.
