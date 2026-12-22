@@ -101,12 +101,16 @@ priority. Agent pins state invariance and positive control. Original safe privat
 full-unit build source remains frozen; the repair needs fresh relevant checks
 and full40game runtime rerun. No viewer server.
 
-Provider routing mechanical check queued07:21 on pinned repaired baseline04c98
-CLI: PID1360849/session54454/waiter879/timer876, smalllane1/cap3. Log:
-OUTC/provider-safe-repaired.log; command uses explicit MTG_BIN and Cantrips --check.
-This reports actual provider selection, not speed/admission. Rootfullbuild2 and
-childprioritybuild2 currently occupy the lane. Priority repair build1359442 and
-new state-invariance/payable-trigger/exactCSV tests remain PENDING.
+Provider routing mechanical check COMPLETE0 at07:30 on pinned repaired
+baseline04c98 CLI: actual CantripsProvider, certificateNotAssessed, defaultkeep
+(no profile) PASS. PID1360849/session54454/waiter879 completed, timer876 closed.
+OUTC/provider-safe-repaired.log and .{manifest,receipt}.json preserve source,
+binary/script/header/defaults/database/deck pins. Not speed/admission evidence.
+Child priority build1359442 completed34/34exit0; incremental validation
+PID1363269/session57504/waiter54/timer4 active. Final settled-source rebuild/
+focused+human+CLI checks remain pending after edits during initial refresh.
+Root read-only reviewed source/test diff and scope; no PRIMARY integration.
+Root full-unit build04c98 progress247/458 at07:32.
 
 ## Historical initial coverage and research
 

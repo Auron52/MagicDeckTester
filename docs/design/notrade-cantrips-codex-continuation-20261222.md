@@ -1,6 +1,6 @@
 # No-trade handoff and Cantrips continuation
 
-Updated 2026-12-22 07:23 UTC. Active owner: Codex `/root`.
+Updated 2026-12-22 07:32 UTC. Active owner: Codex `/root`.
 Objective: pull; complete `notrade-bound-handoff-20261222-claude.md`; then
 analyze Cantrips through full convergence. The original no-trade measurement is complete; repair assessment and Cantrips
 implementation remain active. Continue the work, not just a summary.
@@ -9,14 +9,14 @@ Concrete root goal: `01a29b50-a2ee-7de3-a124-459cf5650049` (ACTIVE).
 ## Ownership and continuity
 
 - Root owns primary no-trade validation, these task docs, and later Cantrips stages.
-- Root ownership/progress checked at07:02UTC after timer611 fired07:00:52.
-  Verified recurring25-minute UTC status timer exec611, next07:25:52UTC;
+- Root ownership/progress checked07:25:57 after timer611 fired07:25:52.
+  Verified recurring25-minute UTC status timer exec611, next07:50:52UTC;
   separate two-hour UTC timer exec610 fired07:20:21UTC; current
   PGO/private build checked07:20:32, next09:20:21UTC. Both actually fired process checks at05:20UTC. Timer507 missed its05:05 notification and was replaced by565 (timer only). Timers
   use JS Date.now/setTimeout without external clock-tool dependencies; UTC
   verified against shell date. Active-turn only, no host-failure guarantee.
 - Same-type standby `/root/continuity_backup` has verified tools and ACK; its
-  timer22 fired; replacement30-minute timer23 verified live, next~07:31UTC.
+  timer23 fired07:31; replacement30-minute timer24 verified live, next~08:01UTC.
   Monitor only while root is active. Standby goal:
   `01a29b5d-1098-7881-a47b-415593a98d62`.
 - No timer or standby is verified to survive a closed turn or host failure.
@@ -74,7 +74,7 @@ Started07:02: wrapperPID1355026/session82506; exact command in that worktree:
 MTG_BUILD_JOBS=2 ./build.sh release -- --target mtg-test mtg-regression-test`.
 Log/pid: OUTC/repaired-full-units-build.{log,pid}. Completion waiter880 and
 separate two-hour timer829 VERIFIED live, due09:03:23UTC; root25min timer611
-still due07:25:52 and rootbackup23~07:31. Available19GiB at launch,2compilejobs
+next07:50:52 and rootbackup24~08:01. Available19GiB at launch,2compilejobs
 beside old PGO22-game tail. No PRIMARY source/runtime changes.
 
 Do not edit the private source/tests during build. After success, run freshly
@@ -157,23 +157,31 @@ Root611 monitors both scopes. Review delivered repair, run fresh focused and
 full shared-core checks, then rerun full40game audit/targeted tails. No actual
 human viewer-surface PASS yet.
 
-Root provider-routing mechanical audit queued07:21 with the same preserved
+Root provider-routing mechanical audit COMPLETE0 at07:30 with the preserved
 safe CLI/source04c98 (not a performance result): PID1360849/session54454,
-completion waiter879/twohour876 due09:21:28 VERIFIED. Exact command:
+completion waiter879 reaped/twohour876 closed. Exact command:
 `bash scripts/box_lane.sh --slots 1 --cap-gb 3 -- env
 MTG_BIN=/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/perf-audit/repaired-labels/mtg
 MTG_PGO=0 PYTHONUNBUFFERED=1 python3 scripts/provider_audit.py decks/Cantrips --check`.
-Log/pid OUTC/provider-safe-repaired.{log,pid}. It waits for a small-lane slot
-while rootfullbuild2 and childprioritybuild2 run; do not treat queue as hang.
-Preserve output plus binary/script/manifest/database/source pins. A source change
-to routing inputs requires the appropriate recheck before measurements.
+Log/pid OUTC/provider-safe-repaired.{log,pid}. Actual selection CantripsProvider,
+certificateNotAssessed, defaultkeep/no profile PASS. Preserved copied manifest
+and receipt provider-safe-repaired.{manifest,receipt}.json include
+binary/script/header/defaults/database/deck/source pins. It queued behind the
+2+2slot builds, then finished promptly. Final source/PGO routing recheck remains
+part of the pre-measurement gate; no timing/admission claim.
 
-Child priority repair now implemented privately, buildPID1359442 smalllane2/jobs2/cap4,
-completionwaiter17/timer4 ACK. Failed actual cast reports step_dropped/dropped_casts
-and same-main re-entry; priority suffix narration only on successful cast.
-Focused test pins failed-state invariance and payable Mountain+Guttersnipe
-priority; exactCSV protocol case test/cantrips_protocol_check.py --case priority.
-Tests/build results still PENDING; no source integrated or runtime PASS yet.
+Child priority repair implemented privately, initial buildPID1359442/waiter17
+completed34/34exit0. Incremental refresh+validation chainPID1363269/session57504/
+waiter54/timer4 active, log privatebuild/priority-validation.log; child must run
+one final settled-source build/check after edits during refresh. Failed cast
+reports step_dropped/dropped_casts and same-main re-entry; unexecuted suffix
+reported without phantom priority. Positive casts keep real priority.
+Focused negative fixture includes the actual optimistic Manamorphose-backed
+proposal (loneBolt alone onCascade is not enumerated); payable Mountain+Gutter
+control pins realpriority. ExactCSV protocol case test/cantrips_protocol_check.py
+--case priority checks full board and report. Root read-only source/test review
+PASS direction/scope; actual tests/final hashes PENDING. Rootfullunit build
+source remains frozen04c98; progress247/458 at07:32.
 
 At07:23 root replaced completion observers646/828 with shared waiter880
 (30-second session polls) and providerobserver875 with879; all replacement
@@ -195,7 +203,7 @@ K17 worktree. Early reference scan found250 trees all remotely protected; final
 ## Pull and git state
 
 Primary branch: `wip/notrade-cantrips-20261222`; combined source a7bb2d71;
-last pushed checkpoint7df2ff16c. Delivered private performance docs are imported;
+last pushed checkpointa99ba0819. Delivered private performance docs are imported;
 no child-owned edits remain. Root owns the current viewer-auditor tool change.
 Initial `git pull --rebase` fetched shared `origin/phase-1-2-deck-analyzer`
 da5dd90a0, then hit an old doc conflict. Quit rebase, restore only that conflicted
@@ -254,19 +262,17 @@ MainPreparationPlans41.20% inclusive, TopDispositionCandidates16.97%,
 CollectUpkeepResponses15.12%, new/delete20.13% self (overlapping inclusives).
 Forced singleton menus do enter lookahead, and upkeep prefixes replay from root;
 neither isolated cost is measured. Whole-game trials retain configured depth:
-m_in_rollout is NOT permission to use in-window greedy defaults. Audit agent
-/root/cantrips_perf_audit is now authorized to implement only lossless label-free
-TopDisposition enumeration in a NEW private worktree, with exact sequence/label
-proofs and small-lane2/cap4/jobs2 build. No PRIMARY source mutation, no singleton
-collapse, no big run. Agent has its goal/timer and root backup monitoring.
+m_in_rollout is NOT permission to use in-window greedy defaults. The bounded private label-free enumeration refactor is now delivered and
+validated as recorded above. No singleton collapse or provider narrowing was
+adopted; broad cost/admission measurement still remains.
 
 Provider tool8ccfad93c now uses engine_bin and actually audits decks without a
 profile using default keep. Prior broad old-binary audit is invalid evidence.
 After freshPGO run python3 scripts/provider_audit.py decks/Cantrips --check
 BEFORE measurement. No Cantrips cost/win/admission/profile result yet.
-Full PRIMARY unit build progress277/481 at06:28; source remains frozen.
-This old-source build cannot certify repaired Cantrips: after final repairs,
-rebuild and rerun full/focused units once with the final shared headers.
+Old PRIMARY unit build finished0 at06:59 but cannot certify repaired Cantrips.
+Root repaired private full-unit build and subsequent final-repair incremental
+rebuild/execution provide that required shared-core verification.
 
 ## No-trade: original and guarded studies COMPLETE; life isolation PREPARED
 
