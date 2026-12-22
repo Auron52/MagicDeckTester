@@ -35,8 +35,10 @@ What it means for this work:
   counterfactual alternatives when our line removes one of its starting permanents. Each notional opponent turn applies
   that forecast's burn and attacks; beyond the forecast only its board attacks. It does not react to our line beyond
   the counterfactual switch, and cards it would draw after the forecast are invisible.
-* **Beyond our horizon the leaf is goldfish-shaped**: the opponent's value sidecar / rollouts estimate OUR turns to win
-  and price no opponent (`duel-provider.md` audit row "Value sidecars as the horizon leaf").
+* **Beyond our horizon the leaf is the horizon ROLLOUT** (corrected 2026-12-22 by the horizon census): no small-set
+  deck uses a value sidecar in duels (EE has none; the other four run `leaf: "none"`), and the rollout faces the
+  opponent's board attacking each turn. Depths: EE d5, Merfolk d5, Stompy d6, Cyclone d6, Midrange Burn d5. Each side
+  builds 8 forecasts (K samples) of 3 opponent turns per own turn, at the opponent's 20 ms model budget.
 
 So the danger of low life is visible only when the forecast's own burn or attacks kill us within the horizon.
 
