@@ -33,12 +33,17 @@ Completion988 settled; recurring2h989 retired. Earlier975/976 also retired.
 Isolated provider candidate a5245295c now recalculates pair promotion from fuel
 slots remaining after quotas and earlier higher-ranked fuel, including eligible
 fixed companions; higher-ranked cantrips cannot leave a phantom half-pair.
-This is not yet compiled/qualified. A second fixture7eb035b29 adds the related
+It compiled normally at18:06; policy comparison remains unqualified pending the fixture correction below. A second fixture7eb035b29 adds the related
 case where two Bolts fit but only one red source remains: retaining Opt plus
-Bolt can win, while twoBolts cannot both be paid. This second hypothesis is
-NOT EXECUTED yet. The next bounded build compares original archive vs the
+Bolt can win, while twoBolts cannot both be paid. The first comparison was executed but stopped on six extra fixture assumptions: the collector offers unpaid announcements, so absence from its menu does not prove payability. No second-policy verdict is claimed from that attempt. The next bounded build compares original archive vs the
 capacity-only provider object before deciding its further repair. It does not
 claim the provisional scores optimal or a new full-engine/PGO pass.
+
+First comparison receipt UNEXPECTED_RESULT and original log/binary are preserved under
+OUTR/*.first-unpayable-menu-assumption. Test-only0820a6dea replaces menu absence
+with shared-payer refusal and actual Invalid application of an offered second Bolt.
+Retrywrapper183067/session23546, completion1022/2h1023 due20:09; private frozen
+source/test unchanged.
 
 # Stage5e read-only Bolt-pair capacity review
 
