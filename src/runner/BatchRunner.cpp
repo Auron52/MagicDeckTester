@@ -281,6 +281,19 @@ struct Job
         const DecisionProvider* b_prov = nullptr;
     };
     std::optional<DuelSpec> duel;
+    // DPE (duel "dpe" block; src/duel/DuelDpe.h, docs/design/duel-dpe.md; MEASUREMENT ONLY): the divergence-point control,
+    // and the other arm's job ("arm": played after this one from the same snapshot with the same re-draw) and the
+    // continuation's ("cont": the levers both arms play with after the divergent half-turn; absent = this job's).
+    struct Dpe
+    {
+        duel::DpeCtl ctl;
+        std::shared_ptr<const Job> arm, cont;
+        bool shortcut = true;   // the arm stops where it reaches this job's position after the half-turn (same rest)
+        // VALIDATION ONLY: the arm's own re-draw number (0 = this job's). A different one breaks the common random
+        // numbers on purpose (the no-op check's noise floor); the shortcut is then off.
+        std::uint64_t arm_redraw = 0;
+    };
+    std::optional<Dpe> dpe;
     // SHARED MULLIGAN key of side A (duel jobs only): this job's canonical spec minus every key that cannot change
     // how side A plays (the play-identity dump below, plus "duel" and "ctrl_log_cards"). Empty = never shared.
     std::string     duel_mull_key_a;
@@ -1405,6 +1418,42 @@ Job ParseJob(const json& jspec, ProfileCache& cache)
         perms("a_start_perms", ds.a_start_perms);
         perms("b_start_perms", ds.b_start_perms);
         if (j.max_turns == 8 && !jspec.contains("max_turns")) { j.max_turns = 15; }   // the duel's horizon (plan 3.7)
+        // DPE (Job::Dpe; measurement only). "trace": the [dpe-ht] position line per half-turn (the locate run);
+        // "half" + "redraw" (+ "decider", "keep_top", "arm", "cont", "shortcut", "dec_depth", "dec_budget_ms"): one
+        // re-drawn continuation of both arms from the start of that half-turn (the [dpe] line).
+        if (dj.contains("dpe"))
+        {
+            const json& pj = dj["dpe"];
+            if (!pj.is_object()) { throw std::runtime_error("manifest job \"" + j.name + "\": duel dpe must be an object"); }
+            if (ds.split || ds.peer > 0)
+            { throw std::runtime_error("manifest job \"" + j.name + "\": duel dpe runs in-process only (proc inproc)"); }
+            Job::Dpe d;
+            d.ctl.trace = pj.value("trace", false);
+            d.ctl.half = pj.value("half", -1);
+            d.ctl.redraw = pj.value("redraw", static_cast<std::uint64_t>(0));
+            d.ctl.redraw_other = pj.value("redraw_other", static_cast<std::uint64_t>(0));
+            const std::string dec = pj.value("decider", std::string("a"));
+            if (dec != "a" && dec != "b") { throw std::runtime_error("manifest job \"" + j.name + "\": duel dpe decider must be a / b"); }
+            d.ctl.decider = dec == "b" ? 1 : 0;
+            d.ctl.keep_top = pj.value("keep_top", 0);
+            d.ctl.dec_depth = pj.value("dec_depth", -1);
+            d.ctl.dec_budget_ms = pj.value("dec_budget_ms", -1);
+            d.shortcut = pj.value("shortcut", true);
+            d.arm_redraw = pj.value("arm_redraw", static_cast<std::uint64_t>(0));
+            auto sub = [&](const char* key) -> std::shared_ptr<const Job>
+            {
+                if (!pj.contains(key)) { return nullptr; }
+                const json& sj = pj[key];
+                if (!sj.is_object() || !sj.contains("duel") || (sj["duel"].is_object() && sj["duel"].contains("dpe")))
+                { throw std::runtime_error("manifest job \"" + j.name + "\": duel dpe " + key + " must be a duel job without dpe"); }
+                return std::make_shared<const Job>(ParseJob(sj, cache));
+            };
+            d.arm = sub("arm");
+            d.cont = sub("cont");
+            if ((d.arm || d.cont) && d.ctl.half < 0)
+            { throw std::runtime_error("manifest job \"" + j.name + "\": duel dpe arm / cont need a half"); }
+            j.dpe = std::move(d);
+        }
         j.duel = std::move(ds);
     }
     {
@@ -3048,113 +3097,187 @@ std::vector<BatchJobResult> BatchRunner::RunManifest(
                     // DUEL (docs/design/duel-s1-plan.md): the game is a mirrored duel; `state` and this worker's engine
                     // are not used. win turn = A's winning round, else -1 (B won, a draw, or unresolved).
                     const Job::DuelSpec& ds = *job.duel;
-                    duel::DuelConfig dc;
-                    dc.a.name = "A";
-                    dc.a.deck = &job.deck;
-                    dc.a.profile = profile_cache.get(job.profile_path, job.arm.value_profile, job.exh_profile, job.exh_bottom);
-                    dc.a.depth = job.depth;
-                    dc.a.budget_ms = job.budget_ms;
-                    dc.a.second_main = job.second_main;
-                    dc.a.seed = job.seed + static_cast<uint64_t>(wi.game);
-                    dc.a.blocks = ds.a_blocks;
-                    dc.a.channel = ds.a_channel;
-                    dc.a.life_taken_only = ds.a_life_taken;
-                    dc.a.race = ds.a_race;
-                    dc.a.land_life = ds.a_land_life;
-                    dc.a.gifts = ds.a_gifts;
-                    dc.a.fetch_mode = ds.a_fetch;
-                    dc.a.ee_tutor = ds.a_ee_tutor;
-                    dc.a.ee_cast_draft = ds.a_ee_cast;
-                    dc.a.vexing_defender = ds.a_vexing;
-                    dc.a.block_prune = ds.a_block_prune;
-                    dc.a.respond = ds.a_respond;
-                    dc.a.nc = ds.a_nc;
-                    dc.a.nc_known = ds.a_nc_known;
-                    dc.a.develop = ds.a_develop;
-                    dc.a.develop_turns = ds.develop_turns;
-                    dc.a.fov_turns = ds.fov_window_turns;
-                    dc.a.fov_close_opp = ds.fov_close_opp;
-                    dc.a.fov_k = ds.a_fov_k;
-                    dc.a.nc_k = ds.a_nc_k;
-                    dc.a.start_perms = ds.a_start_perms;
-                    dc.a.develop_alt = ds.a_develop_alt;
-                    dc.a.pitch_res = ds.a_pitch_res;
-                    dc.a.fov_race_ties = ds.a_fov_race;
-                    dc.a.turn_budget_ms = ds.a_turn_budget_ms;
-                    dc.a.arm = job.arm;
-                    dc.a.flags = job.flags;
-                    dc.a.job_name = job.name.c_str();
-                    dc.a.starting_life = job.starting_life;
-                    dc.a.provider = ds.a_prov;
-                    if (!job.duel_mull_key_a.empty())
+                    // One side pair's DuelConfig from a duel job (this job, or a DPE arm / continuation job).
+                    auto make_dc = [&](const Job& jb) -> duel::DuelConfig
                     {
-                        dc.a.share_key = job.duel_mull_key_a + "|seed=" + std::to_string(dc.a.seed) + "|gi="
-                                       + std::to_string(global_gi) + "|mt=" + std::to_string(job.max_turns)
-                                       + "|ab=" + std::to_string(job.abandon_units)
-                                       + (ds.a_nc ? "|nc=1" : "");   // NC: the mulligan's trial games are blind
-                    }
-                    dc.b.name = "B";
-                    dc.b.deck = &ds.deck;
-                    dc.b.profile = profile_cache.get(ds.profile_path, std::string(), ds.exh_profile);
-                    dc.b.depth = ds.depth;
-                    dc.b.budget_ms = ds.budget_ms;
-                    dc.b.second_main = ds.second_main;
-                    dc.b.seed = ds.seed + static_cast<uint64_t>(wi.game);
-                    dc.b.job_name = job.name.c_str();
-                    dc.b.game_index = ds.game_index >= 0 ? ds.game_index + wi.game : -1;
-                    dc.b.blocks = ds.b_blocks;
-                    dc.b.channel = ds.b_channel;
-                    dc.b.life_taken_only = ds.b_life_taken;
-                    dc.b.race = ds.b_race;
-                    dc.b.land_life = ds.b_land_life;
-                    dc.b.gifts = ds.b_gifts;
-                    dc.b.fetch_mode = ds.b_fetch;
-                    dc.b.ee_tutor = ds.b_ee_tutor;
-                    dc.b.ee_cast_draft = ds.b_ee_cast;
-                    dc.b.vexing_defender = ds.b_vexing;
-                    dc.b.block_prune = ds.b_block_prune;
-                    dc.b.respond = ds.b_respond;
-                    dc.b.nc = ds.b_nc;
-                    dc.b.nc_known = ds.b_nc_known;
-                    dc.b.develop = ds.b_develop;
-                    dc.b.develop_turns = ds.develop_turns;
-                    dc.b.fov_turns = ds.fov_window_turns;
-                    dc.b.fov_close_opp = ds.fov_close_opp;
-                    dc.b.fov_k = ds.b_fov_k;
-                    dc.b.nc_k = ds.b_nc_k;
-                    dc.b.start_perms = ds.b_start_perms;
-                    dc.b.develop_alt = ds.b_develop_alt;
-                    dc.b.pitch_res = ds.b_pitch_res;
-                    dc.b.fov_race_ties = ds.b_fov_race;
-                    dc.b.turn_budget_ms = ds.b_turn_budget_ms;
-                    dc.b.starting_life = job.starting_life;
-                    dc.b.flags = ds.b_flags;   // "b_flags" (unset = B's env defaults, as before)
-                    dc.b.provider = ds.b_prov;
-                    if (ds.share_mulligan)
-                    {
-                        // Side B plays with its "b_flags" arms (default: none), so its mulligan is a function of these.
-                        dc.b.share_key = "B|" + ds.deck_path + "|" + ds.profile_path + "|exh=" + ds.exh_profile
-                                       + "|d=" + std::to_string(ds.depth)
-                                       + "|b=" + std::to_string(ds.budget_ms) + "|sm=" + std::to_string(ds.second_main)
-                                       + "|sl=" + std::to_string(job.starting_life) + "|seed=" + std::to_string(dc.b.seed)
-                                       + "|gi=" + std::to_string(dc.b.game_index >= 0 ? dc.b.game_index : global_gi)
-                                       + "|mt=" + std::to_string(job.max_turns) + "|ab=" + std::to_string(job.abandon_units)
-                                       + "|prov=" + (ds.b_prov != nullptr ? ds.b_prov->DuelMulliganKey() : std::string("goldfish"))
-                                       + (ds.b_nc ? "|nc=1" : "")
-                                       + (ds.b_flags_key.empty() ? std::string() : "|bf=" + ds.b_flags_key);
-                    }
-                    dc.game_index = global_gi;
-                    dc.max_turns = job.max_turns;
-                    dc.abandon_units = job.abandon_units;
-                    dc.log = ds.log;
-                    dc.job = job.name.c_str();
-                    if (!trace_dir.empty()) { dc.trace_dir = trace_dir.string(); }
+                        const Job::DuelSpec& ds = *jb.duel;
+                        duel::DuelConfig dc;
+                        dc.a.name = "A";
+                        dc.a.deck = &jb.deck;
+                        dc.a.profile = profile_cache.get(jb.profile_path, jb.arm.value_profile, jb.exh_profile, jb.exh_bottom);
+                        dc.a.depth = jb.depth;
+                        dc.a.budget_ms = jb.budget_ms;
+                        dc.a.second_main = jb.second_main;
+                        dc.a.seed = jb.seed + static_cast<uint64_t>(wi.game);
+                        dc.a.blocks = ds.a_blocks;
+                        dc.a.channel = ds.a_channel;
+                        dc.a.life_taken_only = ds.a_life_taken;
+                        dc.a.race = ds.a_race;
+                        dc.a.land_life = ds.a_land_life;
+                        dc.a.gifts = ds.a_gifts;
+                        dc.a.fetch_mode = ds.a_fetch;
+                        dc.a.ee_tutor = ds.a_ee_tutor;
+                        dc.a.ee_cast_draft = ds.a_ee_cast;
+                        dc.a.vexing_defender = ds.a_vexing;
+                        dc.a.block_prune = ds.a_block_prune;
+                        dc.a.respond = ds.a_respond;
+                        dc.a.nc = ds.a_nc;
+                        dc.a.nc_known = ds.a_nc_known;
+                        dc.a.develop = ds.a_develop;
+                        dc.a.develop_turns = ds.develop_turns;
+                        dc.a.fov_turns = ds.fov_window_turns;
+                        dc.a.fov_close_opp = ds.fov_close_opp;
+                        dc.a.fov_k = ds.a_fov_k;
+                        dc.a.nc_k = ds.a_nc_k;
+                        dc.a.start_perms = ds.a_start_perms;
+                        dc.a.develop_alt = ds.a_develop_alt;
+                        dc.a.pitch_res = ds.a_pitch_res;
+                        dc.a.fov_race_ties = ds.a_fov_race;
+                        dc.a.turn_budget_ms = ds.a_turn_budget_ms;
+                        dc.a.arm = jb.arm;
+                        dc.a.flags = jb.flags;
+                        dc.a.job_name = jb.name.c_str();
+                        dc.a.starting_life = jb.starting_life;
+                        dc.a.provider = ds.a_prov;
+                        if (!jb.duel_mull_key_a.empty())
+                        {
+                            dc.a.share_key = jb.duel_mull_key_a + "|seed=" + std::to_string(dc.a.seed) + "|gi="
+                                           + std::to_string(global_gi) + "|mt=" + std::to_string(jb.max_turns)
+                                           + "|ab=" + std::to_string(jb.abandon_units)
+                                           + (ds.a_nc ? "|nc=1" : "");   // NC: the mulligan's trial games are blind
+                        }
+                        dc.b.name = "B";
+                        dc.b.deck = &ds.deck;
+                        dc.b.profile = profile_cache.get(ds.profile_path, std::string(), ds.exh_profile);
+                        dc.b.depth = ds.depth;
+                        dc.b.budget_ms = ds.budget_ms;
+                        dc.b.second_main = ds.second_main;
+                        dc.b.seed = ds.seed + static_cast<uint64_t>(wi.game);
+                        dc.b.job_name = jb.name.c_str();
+                        dc.b.game_index = ds.game_index >= 0 ? ds.game_index + wi.game : -1;
+                        dc.b.blocks = ds.b_blocks;
+                        dc.b.channel = ds.b_channel;
+                        dc.b.life_taken_only = ds.b_life_taken;
+                        dc.b.race = ds.b_race;
+                        dc.b.land_life = ds.b_land_life;
+                        dc.b.gifts = ds.b_gifts;
+                        dc.b.fetch_mode = ds.b_fetch;
+                        dc.b.ee_tutor = ds.b_ee_tutor;
+                        dc.b.ee_cast_draft = ds.b_ee_cast;
+                        dc.b.vexing_defender = ds.b_vexing;
+                        dc.b.block_prune = ds.b_block_prune;
+                        dc.b.respond = ds.b_respond;
+                        dc.b.nc = ds.b_nc;
+                        dc.b.nc_known = ds.b_nc_known;
+                        dc.b.develop = ds.b_develop;
+                        dc.b.develop_turns = ds.develop_turns;
+                        dc.b.fov_turns = ds.fov_window_turns;
+                        dc.b.fov_close_opp = ds.fov_close_opp;
+                        dc.b.fov_k = ds.b_fov_k;
+                        dc.b.nc_k = ds.b_nc_k;
+                        dc.b.start_perms = ds.b_start_perms;
+                        dc.b.develop_alt = ds.b_develop_alt;
+                        dc.b.pitch_res = ds.b_pitch_res;
+                        dc.b.fov_race_ties = ds.b_fov_race;
+                        dc.b.turn_budget_ms = ds.b_turn_budget_ms;
+                        dc.b.starting_life = jb.starting_life;
+                        dc.b.flags = ds.b_flags;   // "b_flags" (unset = B's env defaults, as before)
+                        dc.b.provider = ds.b_prov;
+                        if (ds.share_mulligan)
+                        {
+                            // Side B plays with its "b_flags" arms (default: none), so its mulligan is a function of these.
+                            dc.b.share_key = "B|" + ds.deck_path + "|" + ds.profile_path + "|exh=" + ds.exh_profile
+                                           + "|d=" + std::to_string(ds.depth)
+                                           + "|b=" + std::to_string(ds.budget_ms) + "|sm=" + std::to_string(ds.second_main)
+                                           + "|sl=" + std::to_string(jb.starting_life) + "|seed=" + std::to_string(dc.b.seed)
+                                           + "|gi=" + std::to_string(dc.b.game_index >= 0 ? dc.b.game_index : global_gi)
+                                           + "|mt=" + std::to_string(jb.max_turns) + "|ab=" + std::to_string(jb.abandon_units)
+                                           + "|prov=" + (ds.b_prov != nullptr ? ds.b_prov->DuelMulliganKey() : std::string("goldfish"))
+                                           + (ds.b_nc ? "|nc=1" : "")
+                                           + (ds.b_flags_key.empty() ? std::string() : "|bf=" + ds.b_flags_key);
+                        }
+                        dc.game_index = global_gi;
+                        dc.max_turns = jb.max_turns;
+                        dc.abandon_units = jb.abandon_units;
+                        dc.log = ds.log;
+                        dc.job = jb.name.c_str();
+                        if (!trace_dir.empty()) { dc.trace_dir = trace_dir.string(); }
+                        return dc;
+                    };
+                    duel::DuelConfig dc = make_dc(job);
                     duel::DuelResult dr;
+                    long long dpe_arm_cpu_us = 0;   // DPE: the other arm's run (Job::Dpe)
                     // A wire failure of the split / peer route (duel::wire::ProtocolGap: an operation the protocol cannot
                     // carry) fails THIS duel only: it is logged, counted as a gap (not comparable) and recorded as
                     // abandoned, and the pooled batch goes on.
                     try {
-                    if (ds.split)
+                    if (job.dpe)
+                    {
+                        // DPE (Job::Dpe): this job's game with the DPE control (the locate trace, or one re-drawn
+                        // continuation), then the other arm's from the same snapshot with the same re-draw. The
+                        // arm switches to the continuation's levers (default: this job's) after the divergent half-turn;
+                        // with the shortcut it stops where its position equals this job's there, and its result is this
+                        // job's (the same position played on with the same levers).
+                        const Job::Dpe& dp = *job.dpe;
+                        std::optional<duel::DuelConfig> dc_cont;
+                        if (dp.cont) { dc_cont.emplace(make_dc(*dp.cont)); }
+                        duel::DpeCtl cx = dp.ctl;
+                        cx.cont = dc_cont ? &*dc_cont : nullptr;
+                        dc.dpe = &cx;
+                        duel::t_scorer_lib_off = ds.scorer_lib_off;
+                        dr = duel::RunDuel(dc);
+                        duel::t_scorer_lib_off = false;
+                        if (dp.arm)
+                        {
+                            if (dp.arm->game_index != job.game_index || dp.arm->seed != job.seed
+                                || dp.arm->duel->seed != ds.seed || dp.arm->duel->game_index != ds.game_index)
+                            { throw std::runtime_error("dpe: arm job " + dp.arm->name + " is not the same deal as " + job.name); }
+                            duel::DuelConfig dcy = make_dc(*dp.arm);
+                            duel::DpeCtl cy = dp.ctl;
+                            cy.cont = dc_cont ? &*dc_cont : &dc;
+                            if (dp.arm_redraw != 0) { cy.redraw = dp.arm_redraw; }
+                            else if (dp.shortcut && dr.dpe_reached && !dr.dpe_after.empty()) { cy.stop_digest = dr.dpe_after; }
+                            dcy.dpe = &cy;
+                            duel::t_scorer_lib_off = dp.arm->duel->scorer_lib_off;
+                            const duel::DuelResult dry = duel::RunDuel(dcy);
+                            duel::t_scorer_lib_off = false;
+                            auto who = [](const duel::DuelResult& r, bool same_as_x, const duel::DuelResult& x) -> const char*
+                            {
+                                const duel::DuelResult& w = same_as_x ? x : r;
+                                return w.abandoned ? "abandoned" : w.draw ? "draw" : w.winner == 1 ? "A" : w.winner == 2 ? "B" : "none";
+                            };
+                            std::fprintf(stderr,
+                                         "[dpe] job=%s arm=%s gi=%d half=%d m=%llu round=%d mover=%s x=%s y=%s same=%d "
+                                         "x_round=%d y_round=%d x_cpu_ms=%lld y_cpu_ms=%lld reached=%d/%d pre=%s/%s drawn=%s/%s "
+                                         "after=%s/%s\n",
+                                         job.name.c_str(), dp.arm->name.c_str(), global_gi, dp.ctl.half,
+                                         static_cast<unsigned long long>(dp.ctl.redraw), dr.dpe_round,
+                                         dr.dpe_mover == 1 ? "A" : dr.dpe_mover == 2 ? "B" : "-", who(dr, false, dr),
+                                         who(dry, dry.dpe_stopped, dr), dry.dpe_stopped ? 1 : 0, dr.round,
+                                         dry.dpe_stopped ? dr.round : dry.round, (dr.a_cpu_us + dr.b_cpu_us) / 1000,
+                                         (dry.a_cpu_us + dry.b_cpu_us) / 1000, dr.dpe_reached ? 1 : 0,
+                                         dry.dpe_reached ? 1 : 0, dr.dpe_pre.c_str(), dry.dpe_pre.c_str(),
+                                         dr.dpe_drawn.c_str(), dry.dpe_drawn.c_str(), dr.dpe_after.c_str(),
+                                         dry.dpe_after.c_str());
+                            dpe_arm_cpu_us = dry.a_cpu_us + dry.b_cpu_us;   // the job's CPU covers both arms
+                        }
+                        else if (dp.ctl.half >= 0)
+                        {
+                            // One arm alone (the recovery replay: "cont" names the levers after the half-turn).
+                            const char* w = dr.abandoned ? "abandoned" : dr.draw ? "draw" : dr.winner == 1 ? "A"
+                                          : dr.winner == 2 ? "B" : "none";
+                            std::fprintf(stderr,
+                                         "[dpe] job=%s arm=- gi=%d half=%d m=%llu round=%d mover=%s x=%s y=- same=0 "
+                                         "x_round=%d y_round=0 x_cpu_ms=%lld y_cpu_ms=0 reached=%d/0 pre=%s/- drawn=%s/- "
+                                         "after=%s/-\n",
+                                         job.name.c_str(), global_gi, dp.ctl.half,
+                                         static_cast<unsigned long long>(dp.ctl.redraw), dr.dpe_round,
+                                         dr.dpe_mover == 1 ? "A" : dr.dpe_mover == 2 ? "B" : "-", w, dr.round,
+                                         (dr.a_cpu_us + dr.b_cpu_us) / 1000, dr.dpe_reached ? 1 : 0, dr.dpe_pre.c_str(),
+                                         dr.dpe_drawn.c_str(), dr.dpe_after.c_str());
+                        }
+                    }
+                    else if (ds.split)
                     {
                         duel::SplitPaths sp;
                         sp.a = duel::SplitSide{ job.deck_path, job.profile_path, job.exh_profile, job.exh_bottom,
@@ -3181,7 +3304,7 @@ std::vector<BatchJobResult> BatchRunner::RunManifest(
                     }
                     wt = dr.abandoned ? GameEngine::kAbandoned : dr.winner == 1 ? dr.round : -1;
                     duel_digest = dr.a_digest * 1099511628211ull ^ dr.b_digest;
-                    duel_cpu_us = dr.a_cpu_us + dr.b_cpu_us;
+                    duel_cpu_us = dr.a_cpu_us + dr.b_cpu_us + dpe_arm_cpu_us;
                     std::fprintf(stderr,
                                  "[duel] job=%s gi=%d a_seed=%llu b_seed=%llu a_play=%d parity=%s winner=%s round=%d "
                                  "a_life=%d b_life=%d a_digest=%016llx b_digest=%016llx msgs=%d blocks=%d units=%lld "

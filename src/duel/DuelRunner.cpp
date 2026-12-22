@@ -14,6 +14,7 @@
 #include "../core/GameSetup.h"
 #include "../core/DuelHooks.h"
 #include "../core/DuelResponseHooks.h"
+#include "DuelDpe.h"      // DPE (measurement only; DuelConfig::dpe)
 #include "DuelCensus.h"   // WP-S0: the priority-point census (logging only; MTG_DUEL_CENSUS=1)
 #include "../ai/duel/DuelResponse.h"   // the generalised windows' menus (WP10a)
 #include "../ai/duel/OpponentResponses.h"   // WP10d: the mana helpers of the tax counters
@@ -4192,6 +4193,73 @@ std::string HalfTurnDigest(const GameState& s)
     return buf;
 }
 
+// DPE (DpeCtl::cont): from the divergent half-turn's end on, side `x` plays with `from`'s LEVERS -- the per-job flags,
+// the value arm and the duel switches read during play -- written into its live config (`live`, which x.cfg points at,
+// so every scratch thread that installs x's settings later reads them too) and into the thread-locals begin() set on
+// x's own thread. A structural difference (what the side IS, or what begin() built once) cannot change mid-game, so it
+// throws: the driver passes a continuation that differs from the arm only in levers.
+static void DpeLevers(Side& x, SideConfig& live, const SideConfig& from, const TrickList& other_tricks)
+{
+    std::string bad;
+    auto need = [&bad](bool same, const char* what) { if (!same) { bad += (bad.empty() ? "" : ", ") + std::string(what); } };
+    need(live.seed == from.seed, "seed");
+    need(live.depth == from.depth, "depth");
+    need(live.budget_ms == from.budget_ms, "budget_ms");
+    need(live.second_main == from.second_main, "second_main");
+    need(live.blocks == from.blocks, "blocks");
+    need(live.channel == from.channel, "channel");
+    need(live.life_taken_only == from.life_taken_only, "life_taken_only");
+    need(live.race == from.race, "race");
+    need(live.nc == from.nc, "nc");
+    need(live.starting_life == from.starting_life, "starting_life");
+    need(live.human == nullptr && from.human == nullptr, "human");
+    need(live.deck != nullptr && from.deck != nullptr && live.deck->mainboard.size() == from.deck->mainboard.size(), "deck");
+    if (!bad.empty())
+    { throw std::runtime_error("dpe: the continuation differs from side " + live.name + " in structure: " + bad); }
+    const bool budget_changed = live.turn_budget_ms != from.turn_budget_ms;
+    live.flags = from.flags;
+    live.arm = from.arm;
+    live.turn_budget_ms = from.turn_budget_ms;
+    live.land_life = from.land_life;
+    live.gifts = from.gifts;
+    live.fetch_mode = from.fetch_mode;
+    live.ee_tutor = from.ee_tutor;
+    live.ee_cast_draft = from.ee_cast_draft;
+    live.vexing_defender = from.vexing_defender;
+    live.block_prune = from.block_prune;
+    live.respond = from.respond;
+    live.develop = from.develop;
+    live.develop_turns = from.develop_turns;
+    live.develop_alt = from.develop_alt;
+    live.pitch_res = from.pitch_res;
+    live.fov_turns = from.fov_turns;
+    live.fov_race_ties = from.fov_race_ties;
+    live.fov_close_opp = from.fov_close_opp;
+    live.fov_k = from.fov_k;
+    live.nc_k = from.nc_k;
+    live.nc_known = from.nc_known;
+    x.thread.Run([&]
+    {
+        const SideConfig& c = live;
+        valuearm::t_arm = c.arm;
+        heurarm::t_arm  = c.flags;
+        t_nc_known = c.nc && c.nc_known;
+        if (budget_changed) { x.ai->SetSearchSettings(c.depth, c.PlayBudgetMs()); }
+        if (c.race)
+        {
+            t_lookahead.unlimited = c.PlayBudgetMs() == 0;
+            t_lookahead.prune = c.block_prune ? BlockPrune{ &other_tricks, &x.tricks } : BlockPrune{};
+            t_lookahead.respond = c.respond;
+        }
+        duelhook::t_land_life = c.land_life;
+        duelhook::t_orchard_tap = c.gifts && x.gift_orchard;
+        duelhook::t_fetch_mode = c.fetch_mode;
+        duelhook::t_ee_tutor = c.ee_tutor;
+        duelhook::t_ee_cast_draft = c.ee_cast_draft;
+        duelhook::t_vexing_defender = c.vexing_defender;
+    });
+}
+
 DuelResult RunDuel(const DuelConfig& cfg)
 {
     DuelResult res;
@@ -4199,6 +4267,17 @@ DuelResult RunDuel(const DuelConfig& cfg)
     Side A, B;
     A.cfg = &cfg.a;
     B.cfg = &cfg.b;
+    // DPE (DuelConfig::dpe, measurement only): each side reads a mutable copy of its config, so the continuation's
+    // levers can replace the arm's at the divergent half-turn's end (DpeLevers). Without DPE the sides read cfg.
+    const DpeCtl* const dpe_ctl = cfg.dpe;
+    std::optional<SideConfig> a_live, b_live;
+    if (dpe_ctl != nullptr)
+    {
+        a_live.emplace(cfg.a);
+        b_live.emplace(cfg.b);
+        A.cfg = &*a_live;
+        B.cfg = &*b_live;
+    }
     A.idx = 0;
     B.idx = 1;
     // THE DUEL REPLAY (log only; ReplayRec): recorded whenever the per-side traces are written.
@@ -4539,6 +4618,62 @@ DuelResult RunDuel(const DuelConfig& cfg)
     // round N, unfinished. The search horizon (cfg.max_turns) is untouched, so every decision made up to round N is the
     // same decision the full game makes -- a cheap way to replay the opening turns of many deals (the EE T1-pass check).
     static const int s_stop_after_round = EnvInt("MTG_DUEL_STOP_AFTER_ROUND", 0);
+    // DPE (DpeCtl): the half-turn counter and the hook run at the start of each half-turn, with both side threads idle.
+    // Returns true to stop the duel there (the other arm reached the same position).
+    int dpe_ht = 0;
+    auto dpe_digest = [&] { return dpe::PositionDigest(A.st, B.st, A.log.Digest(), B.log.Digest()); };
+    auto dpe_search = [&](Side& x, int depth, int budget_ms)
+    {
+        x.thread.Run([&]
+        {
+            x.ai->SetSearchSettings(depth, budget_ms);
+            if (x.cfg->race) { t_lookahead.unlimited = budget_ms == 0; }
+        });
+    };
+    auto dpe_step = [&](int ht, int rnd, Side& X) -> bool
+    {
+        const DpeCtl& c = *dpe_ctl;
+        const std::string d = dpe_digest();
+        if (c.trace)
+        {
+            std::fprintf(stderr, "[dpe-ht] job=%s gi=%d ht=%d round=%d mover=%s pos=%s\n", cfg.job, gi, ht, rnd, name(X),
+                         d.c_str());
+        }
+        Side& dec = c.decider == 0 ? A : B;
+        Side& oth = c.decider == 0 ? B : A;
+        const bool search_override = c.dec_depth >= 0 || c.dec_budget_ms >= 0;
+        if (ht == c.half)
+        {
+            res.dpe_reached = true;
+            res.dpe_round = rnd;
+            res.dpe_mover = (&X == &A) ? 1 : 2;
+            res.dpe_pre = d;
+            if (c.redraw != 0)
+            {
+                dec.thread.Run([&] { dpe::RedrawDecider(dec.st, dpe::RedrawSeed(c.redraw, 0), c.keep_top); });
+                const std::uint64_t mo = c.redraw_other != 0 ? c.redraw_other : c.redraw;
+                oth.thread.Run([&] { dpe::RedrawOther(oth.st, dpe::RedrawSeed(mo, 1)); });
+            }
+            res.dpe_drawn = dpe_digest();
+            if (search_override)
+            {
+                dpe_search(dec, c.dec_depth >= 0 ? c.dec_depth : dec.cfg->depth,
+                           c.dec_budget_ms >= 0 ? c.dec_budget_ms : dec.cfg->PlayBudgetMs());
+            }
+        }
+        else if (ht == c.half + 1)
+        {
+            res.dpe_after = d;
+            if (!c.stop_digest.empty() && d == c.stop_digest) { res.dpe_stopped = true; return true; }
+            if (search_override) { dpe_search(dec, dec.cfg->depth, dec.cfg->PlayBudgetMs()); }
+            if (c.cont != nullptr)
+            {
+                DpeLevers(A, *a_live, c.cont->a, B.tricks);
+                DpeLevers(B, *b_live, c.cont->b, A.tricks);
+            }
+        }
+        return false;
+    };
     for (round = 1; round <= cfg.max_turns && !over && (s_stop_after_round <= 0 || round <= s_stop_after_round); ++round)
     {
         // EXTRA TURNS (E11, duel-deferral-audit.md; CR 500.7): a side whose state holds an extra turn of its own after
@@ -4552,6 +4687,12 @@ DuelResult RunDuel(const DuelConfig& cfg)
             const bool extra_turn = oi > 0 && order[oi - 1] == xp;   // the other side took no turn before this one
             Side& X = *xp;
             Side& Y = (xp == &A) ? B : A;
+            if (dpe_ctl != nullptr && dpe_step(dpe_ht++, round, X))
+            {
+                over = true;
+                res.round = round;
+                break;
+            }
             // WP9 (G5): THE END OF Y'S TURN in X's state -- the notional opponent's end step X's last turn deferred
             // (GameEngine::RunDeferredOpponentEndStep), now after Y's REAL turn. With X's Wave + Opalescence out it runs
             // here, inside an end-step sync, with the searched sweep window, so its exiles reach Y before Y's next
@@ -5092,6 +5233,13 @@ DuelResult RunDuel(const DuelConfig& cfg)
         }
     }
     if (!over) { res.round = cfg.max_turns; }
+    if (dpe_ctl != nullptr && !res.dpe_stopped)
+    {
+        const std::string d = dpe_digest();
+        if (res.dpe_reached && res.dpe_after.empty()) { res.dpe_after = d; }   // the game ended in the divergent half-turn
+        if (dpe_ctl->trace)
+        { std::fprintf(stderr, "[dpe-ht] job=%s gi=%d ht=END n=%d pos=%s\n", cfg.job, gi, dpe_ht, d.c_str()); }
+    }
     finish(A);
     finish(B);
     res.a_life = ViewLife(A);
