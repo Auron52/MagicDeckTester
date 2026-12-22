@@ -1901,3 +1901,28 @@ Image from the off-turn Vial response menu; the cross-audit records this
 remaining stage-2 gap. The combined integration CI and local build still
 run independently. `python3 scripts/check_references_safe.py` passed across
 all **83** checkout/worktree paths, with no unsafe reference.
+
+## CODEX restricted off-turn Vial/Image copy branch (2026-12-22 ~18:42 UTC)
+
+Created and pushed `wip/duel-vial-image-resp` **bc8a03d7b** from the linear
+integration snapshot `cc8028ea2`. This is an isolated WIP branch, not a
+stage-3 or shared-landing candidate. It adds separate off-turn Aether Vial
+response options for Phantasmal Image copying a simple lord or mana creature
+on either side, plus the legal decline. The menu reads newly entered active
+creatures from the active state, copies their printed card into the responder's
+own state, and projects the resulting creature back. It also admits a copied
+lord after blockers. Tests cover an own Lord, a newly entered opposing
+Llanowar Elves, the decline's 0-toughness death, and the after-blockers menu.
+
+Other copied faces remain explicitly unoffered: many enter triggers or
+resolution choices need active-state effects or another searched axis.
+`PutUnsupported` remains unchanged for generic puts and free casts. The
+active side's own after-blockers Vial/Image route is still absent. This is a
+partial repair of the Q9 stage-2 gap, not a completion claim. Source diff
+check passed before commit. Exact-head Windows CI **51138910881** is in
+progress. The first local build queue command returned rc=126 because
+`box_lane.sh` must be invoked with `bash`; a corrected lane build is queued at
+`build/scratch/duel/vial/image_resp/build.DONE`. It still needs build,
+focused/full unit results and an integrated replay before use in the
+stage-3 candidate. The original Vial focused/full units and four preliminary
+fixed-seed replays are also still queued/running.
