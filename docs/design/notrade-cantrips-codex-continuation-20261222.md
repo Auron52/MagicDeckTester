@@ -2963,3 +2963,25 @@ All commands below run from PRIMARY unless stated; paths are relative to it.
    Current Cantrips certNotAssessed, no suiteadmission/finalprofile/overallPASS.
    Finalreference-safety scan and batchedWIPpushes/CI followthrough. Goal stays
    ACTIVE until actually achieved; unansweredUSERchoice is not approval.
+
+
+2026-12-22 22:44 UTC: ROOT integrated the four a162 provider repairs in separate
+commits 6041e718a/d2e9f48de/6c957c56d/cde85000d, plus paid-native Ring tests
+e57b46e50. Runtime source a162c1aa0a2f2d8edf6648788d455ce7c68fee43; test tree
+521a4c6865d595a1250ae369a97d9f049d7863fe. Fresh official all-five-target build
+normal 0. All eight functional checks PASS: Ring 1/240, Cantrips 83 cases default
+and all-four ON, full suite 5483 cases baseline/default/all-four ON (4,000,223 /
+4,000,223 / 4,000,222 assertions), human/unpruned restoration 21 cases each.
+Evidence is under logs/cantrips-private-repairs-20261222-codex. The earlier
+underfunded two-mana Ring fixture's four actual failures remain historical
+evidence; user confirmed three total mana is for casting threats and requested
+no goldfish lethal exception. Replacement uses actual paid native60 history.
+These checks establish functional correctness of listed cases, not convergence
+or adoption. Buckets/cantrip prototype defaults ON, scry/reorder OFF. No phase,
+lethal-response, copy-response prototype is integrated here.
+
+ROOT remains sole owner under the active root goal; canonical primary ledger
+records live old-source cost400 pool and sourcea162 PGO tail, completion and
+two-hour waiters. Next: watch exact pushed Windows head, finish candidate
+response-prune development before expensive quality/profile/viewer/play sweeps.
+Do not touch control-mode, DonateK17, saved references, or frozen run apparatus.
