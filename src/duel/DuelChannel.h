@@ -167,8 +167,9 @@ const char* MsgKindName(MsgKind k);
 // WP6 (G7, duel-audit-round2.md): the whitelist is now ALSO a scan of the card's parameter KEYS
 // (CardDefinition::duel_cross_side, derived at load): enter watchers (Soul / Essence Warden, Soul's Attendant, Auriok
 // Champion, Suture Priest's drain, Hamletback Goliath -- its counters cross as a Counters message), Massacre Wurm's
-// death drain (fired from OnCreatureDies, the death hub) and Pyrohemia's every-end-step sacrifice (crossing as a
-// Sacrifice). A projection watcher sees only the ACTIVE player's events, and Apply marks each object it replays so the
+// death drain (fired from OnCreatureDies, the death hub), Pyrohemia's every-end-step sacrifice (crossing as a
+// Sacrifice), and Chandra's Incinerator's noncombat-damage trigger. A projection watcher sees only the ACTIVE
+// player's events, and Apply marks each object it replays so the
 // projections stay quiet for an event the other side's real watchers already saw (SpellEffects.h, "DUEL CROSS-SIDE
 // WATCHERS").
 bool CrossSideCard(const CardDefinition& d);

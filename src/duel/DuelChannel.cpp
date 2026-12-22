@@ -129,6 +129,7 @@ void ArmCrossSide(GameState& s, const std::vector<Card>& other_mainboard)
         if (d == nullptr) { continue; }
         if (d->params.land_tap_damage_each_player > 0) { s.dmg_events_armed = true; }
         if (d->params.each_player_draw_cap_per_turn > 0) { s.deck_has_draw_cap = true; }
+        if (d->params.incinerator_damage_trigger) { s.deck_tracks_noncombat_damage = true; }
         // WP6: the enter cascade's per-game presence gate, for the other side's enter watchers projected here.
         if (CrossSideCard(*d) && d->enter_watcher) { s.deck_has_creature_enter_watcher = true; }
         if (d->params.static_all_permanents_enchantments || d->params.static_animate_other_nonaura_enchantments_mv)

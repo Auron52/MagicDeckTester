@@ -631,10 +631,14 @@ TEST_CASE("Duel Midrange Burn: off-turn Searing Blaze uses live landfall and res
     Ours(inc_own, inc_X, "Mountain", 20);
     Ours(inc_own, inc_X, "Mountain", 21);
     Ours(inc_own, inc_X, "Chandra's Incinerator", 25);
+    REQUIRE(Find(inc_X, kProjBase + 25) >= 0);
+    CHECK(inc_X.battlefield[static_cast<std::size_t>(Find(inc_X, kProjBase + 25))].card.m_name
+          == "Chandra's Incinerator");  // the cross-side watcher keeps its definition
+    duel::ArmCrossSide(inc_X, { Real("Chandra's Incinerator", 25) });
+    CHECK(inc_X.deck_tracks_noncombat_damage);
     inc_own.players[0].hand.push_back(Real("Searing Blaze", 30));
     Theirs(inc_X, "Bear", 1, 2, 2);
     Theirs(inc_X, "Other", 2, 3, 3);
-    inc_X.deck_tracks_noncombat_damage = true;
     inc_X.players[1].land_entered_this_turn = true;
     const std::vector<Option> inc_menu = MenuAt(inc_X, inc_own, Window::EndStep);
     const Option* inc_blaze = Labelled(inc_menu, "Searing Blaze -> face + Bear");
