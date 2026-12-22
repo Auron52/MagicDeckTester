@@ -286,7 +286,10 @@ TEST_CASE("burn B1 in the duel: the split -- Blood and Blaze on two creatures, b
         Opp(s, "Sterling Grove (opp)", a_num, 2);         // Blood kills it alone
         Opp(s, "Parallax Wave (opp)", b_num, 3);          // Blaze (landfall 3) kills it alone
         bool found = false;
-        for (const TurnSolver::Plan& p : TurnSolver::EnumerateMainPlans(s, /*is_pre_combat=*/true))
+        // The EXHAUSTIVE menu (every group-wave tranche, unlimited budget). Before 2026-12-21 this failed in BOTH forms:
+        // the plan signature did not key a Searing Blaze (Multi) pin, so "Blaze on the Wave" shared a signature with
+        // "Blaze on the Grove" and the dedup kept the higher static plan value (PlanSignatureFast, #BT).
+        for (const TurnSolver::Plan& p : TurnSolver::EnumerateMainPlansExhaustive(s, /*is_pre_combat=*/true, nullptr, nullptr))
         {
             bool blood = false, blaze = false;
             for (const Action& a : p.actions)
