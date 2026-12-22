@@ -1,0 +1,16 @@
+buyback n=1000 old=6.619000 new=6.615000 delta=-0.004000 se=0.001997 slower=0 faster=4 losses=173->169 digest_moved=114
+edf n=1000 old=4.014000 new=4.013000 delta=-0.001000 se=0.001000 slower=0 faster=1 losses=1->1 digest_moved=275
+extraturns n=1000 old=4.740000 new=4.736000 delta=-0.004000 se=0.003464 slower=1 faster=3 losses=10->9 digest_moved=171
+  SLOW seed=1562592 gi=591 old=4 new=5 delta=1
+hinata n=1000 old=5.422000 new=5.423000 delta=+0.001000 se=0.001000 slower=1 faster=0 losses=11->11 digest_moved=226
+  SLOW seed=1562782 gi=781 old=5 new=6 delta=1
+mazesend n=1000 old=5.358000 new=5.360000 delta=+0.002000 se=0.002000 slower=3 faster=1 losses=17->16 digest_moved=179
+  SLOW seed=1562080 gi=79 old=4 new=5 delta=1
+  SLOW seed=1562109 gi=108 old=3 new=4 delta=1
+  SLOW seed=1562193 gi=192 old=7 new=8 delta=1
+niv n=1000 old=4.526000 new=4.526000 delta=+0.000000 se=0.001415 slower=1 faster=1 losses=1->1 digest_moved=223
+  SLOW seed=1562905 gi=904 old=3 new=4 delta=1
+shades n=1000 old=5.316000 new=5.314000 delta=-0.002000 se=0.001414 slower=0 faster=2 losses=4->4 digest_moved=10
+th n=1000 old=4.034000 new=4.028000 delta=-0.006000 se=0.004241 slower=0 faster=3 losses=8->7 digest_moved=92
+th2hg n=1000 old=4.376000 new=4.368000 delta=-0.008000 se=0.003457 slower=0 faster=6 losses=16->15 digest_moved=121
+OVERALL n=9000 old=4.933889 new=4.931444 delta=-0.002444 se=0.000831 slower=6 faster=21
