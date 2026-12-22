@@ -29,6 +29,48 @@ land drop is spent do all hand slots open for cantrips/Bolt. The rule must work
 for Brainstorm and smaller retained hands, keeping very few lands/extra threats.
 
 
+## Four-arm reorder development measurement complete — 2026-12-22 16:39 UTC
+
+Census160218/session31063 normal0; completion777 settled, separate2h778 retired.
+Stage build/runs/cantrips-reorder-dev-census-20261222-codex/comparison.json:
+all4outcomes/runtimepins/BATCHdone verified, seed7006/gi5/d5b20, one worker,
+same Release804202f3b9 (sourcef733/test8c). AllT5; baseline319083units/dgebf292571e5a60d1,
+prototype397522/scry354354/reorder324355, latter3dg9fcae128b500cfb5 and actual
+turns+result EXACTLY equal. All3old control rows reproduced exactly. New reorder
+saves8.4658% versus scry,18.4058% versus first bucket prototype, but STILL costs
+1.6522% MORE work than original baseline. No overall-saving/adoption claim.
+Aggregate all4census children1053161/endpoints266787, SpellResolve313689/236670;
+not per-arm elimination attribution. Realcleanup0/rollout243. No timing proof
+(Release+otherlongprocesses). Original strict-floor Ring negative remains open.
+
+Frozen build/matrix/census are finished. ROOT next installs4scratch fixtures
+(3reorderfollowups +1Brainstorm/Opt response-safety), test-onlycommits/builds,
+executes unpruned legacy-Niv negative against unchanged sourcef733, THEN fixes
+the2legacy reorder guards separately and rebuilds/reverifies all76cases.
+No broad response prune. Root sole source owner; no new big run; baseline scorer
+now in890s, no-trade last3 remain CPU-active. Goal remains ACTIVE.
+
+## Reorder build and full bounded matrix complete — 2026-12-22 16:38 UTC
+
+Official four-target build154459 normal0; completion717 settled, separate2h718
+retired. Qualified matrix154810 normal0; completion721 settled,2h722 retired.
+OUTR/verification-reorder1.json COMPLETE_WITH_ONE_OPEN_QUALITY_REGRESSION;
+bounded_correctness_checks_passed=true, all_checks_passed=false. New5reorder
+cases/1973assertions PASS; prior5scry/672 +3repairs/792 PASS. Baseline all72cases/
+100259assertions PASS. PRIVATE DEFAULT72cases/71pass/1fail,100151assertions/
+4fail ONLY original strict-floor Ring test, body unchanged. CSV1/23,
+human16/4209,unpruned16/5185,priority3/241,debug1/73,Triad4/262,
+ManaOracle72/68820,providerroute andactualCLI8 PASS. Four binaries pinned as
+OUTR/*.reorder1 with hashes in receipt. This is bounded correctness, not full
+shared-unit/suite/Stage5 convergence or quality adoption.
+
+Queued census160218/session31063 has started automatically after qualified
+matrix, first baseline/prototype game bothT5 with priorunits319083/397522.
+Remaining scry/reorder arms still running; do not infer fullresult from partial
+stdout. Sourcef733/test8c stay FROZEN until normal completed census. Completion777
+and2h778 remain active; actual next action is inspect all4outcomes/pins/turns,
+then install scratch followup tests and execute negative before2legacyguards.
+
 ## Reorder development census queued and owned — 2026-12-22 16:24 UTC
 
 Frozen build154459 and qualified matrix154810 continue. ROOT queued wrapper
