@@ -181,6 +181,12 @@ until the USER answers; nothing waits on these. Data sources are named per item.
   rule. Owed checks: the duel's Hexcatcher counter model (duel_hex_search / DuelDefenderModel) covers BOTH sides'
   decisions; hard-cast Flash outside the main phases (cards.json still says "Flash timing is unavailable outside main
   phases" -- a goldfish note to update once the duel offers it).
+  Follow-up, USER 2026-12-22, verbatim: *"Just even the threat of countering force the opponent to play a very tough
+  game when they want to drop 4 or 5 mana enchantments."* -> the THREAT matters as much as the counter: the opponent
+  facing a public Hexcatcher (or open {1}{U} from a hand that may hold one) must keep {1} spare for the tax, which
+  delays a 4-5 mana enchantment by a turn. Owed: the opponent side prices this (its plan search sees the counter when
+  it taps out into a public Hexcatcher; WP-A's `MTG_DUEL_HEX_TAX_ORDER` orders those plans last and its A/B is
+  queued), and the Merfolk side values holding a Merfolk to sacrifice so the threat stays live.
 * **Removal timing, general principle (every deck's removal and bounce, both sides).** USER 2026-12-22, verbatim:
   *"Essentially the best timing for a removal spell is as late as possible, but before the target does something
   negative to us (or positive for the opponent) or becomes untargetable. So that could be damaging us, it could be
