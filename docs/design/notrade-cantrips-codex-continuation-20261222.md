@@ -25,6 +25,25 @@ Concrete root goal: `01a29b50-a2ee-7de3-a124-459cf5650049` (ACTIVE).
   workflow remains root-owned. Private branch pushed70b0fa3ab; no private job.
   Handoff: docs/design/cantrips-implementation-handoff-20261222.md.
 
+## Urgent new Cantrips defect (06:07UTC)
+
+prepcensus::kKinds=9 but UpkeepResponseChoice::Kind RingResolve9/SpellResolve10;
+unconditional increments overflow per-kind arrays even when MTG_PREP_CENSUS=0.
+End-kind writes can pass the Counts object. This invalidates pre-repair Cantrips
+admission evidence; it was found by root reading the new census. Root probe
+PID1322747/session70300 completed0, measured12.91s Release elapsed (not previous
+rough minute estimate). Its per-kind totals are corrupted, not interpretable.
+Logs OUTC/prep-census-7006.{stdout,stderr}. No more old-source Cantrips probes.
+
+Performance agent owns urgent SEPARATE private cardinality/names repair + test,
+then independent label-free refactor commit; wait its current private build
+PID1323280/session55034 before source mutation/rebuild. Root builds remain
+protected/frozen. A nonblocking USER question is pending whether to stop and
+restart PGO after repair; absent explicit cancellation leave it running. The
+full unit build remains active, and will require repaired-source rebuild/rerun.
+Root backup timer18 due06:30 monitors both owners. Study's8decks lack the owned
+stack stamp/new choices; scope must be verified before frozen-engine use.
+
 ## Machine and preservation
 
 This host has 32 available CPUs, 23 GiB RAM and 24 GiB swap. One heavy process

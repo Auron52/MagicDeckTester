@@ -5,7 +5,7 @@ Stage2/3 integrator delivered and stood down; root now owns integrated code and
 all later stages. Private branch `wip/cantrips-implementation-20261222` is preserved. Handoff:
 `cantrips-implementation-handoff-20261222.md`.
 
-Current stage: Stage2/3 implementation and focused verification are complete in
+Historical Stage2/3 implementation and focused verification were delivered in
 private commits `2f644fe9f` (core) and `767584636` (ownership/fallback repair),
 now integrated as PRIMARY d66e6f8d8+7cbda1aae.
 Final production build17 and test-only build18 passed. Exact final focused
@@ -20,6 +20,35 @@ Full measured cost gate, suite tiers, profiles and Stage5 remain UNRUN and
 parent-owned. Parent's guarded no-trade strict report finished with 5120 pairs
 unchanged; its independent PRIMARY life-guard study is ongoing. PRIMARY combined PGO and full unit-target builds are active; runtime measurements
 have not started. Read the scope limits at the end of Stage2/3.
+
+## Active convergence loop: priority census bounds
+
+Root found a correctness defect at06:07UTC while inspecting the development
+preparation census. UpkeepResponseChoice::Kind now includes RingResolve=9 and
+SpellResolve=10, but TurnSolver.cpp prepcensus::kKinds remains9. MainPreparationPlans
+unconditionally increments by_kind/pushed_by_kind/end_by_kind, even with census
+OFF. These out-of-bounds accesses are undefined behavior; end_by_kind can write
+beyond the complete Counts object. Existing focused passes do not certify this
+path, and pre-repair Cantrips timings are diagnostic only, not admissible results.
+
+Root's same-seed Release development census (seed7006/gi5/d5b20/maxT8) wonT5,
+measured12.91s elapsed/10.10s user/0.09s system under training contention, no JSON
+logdir. Prior rough 'about one minute' came from polling, not a measured timer.
+Calls20,866/children218,428 are exploratory; per-kind totals are CORRUPTED by the
+array overflow and must not be interpreted. Artifacts:
+build/scratch/cantrips-analysis-20261222/prep-census-7006.{stdout,stderr}.
+
+Stage5 performance agent /root/cantrips_perf_audit owns a separate private repair
+commit plus the independent lossless label-free enumeration refactor. It must
+finish its already-running private build before source mutation, then rebuild
+and rerun focused evidence on exact repaired source. PRIMARY protected PGO and
+full-unit builds still run on pre-repair source, which is frozen. No PRIMARY
+source change until they finish or USER explicitly cancels. A nonblocking
+question asks whether to stop/restart PGO after the repair; absent a reply leave
+it running under CLAUDE.md's >10min cancellation rule. The no-trade study uses
+8 other decks without Cantrips' owned-stack stamp; verify scope before using the
+frozen engine for that independent measurement. Full Cantrips validation must
+use the repair, not the current builds.
 
 ## Historical initial coverage and research
 
