@@ -191,4 +191,18 @@ void ObserveOptions(const postapply::PayRec& first_payment, int site, int seen_b
         open_lands, open_creatures);
     std::fflush(Output());
 }
+
+void ObservePrefixReplay(const GameState& entry, int real_events, int copied_events,
+                         int shape_match, int exact_match, bool replay_ok, long long micros,
+                         const char* source, const char* job, int game_index)
+{
+    std::lock_guard<std::mutex> lock(g_output_mutex);
+    std::fprintf(Output(),
+        "[l2-prefix-replay] job=%s gi=%d seed=%llu turn=%d src=%s real=%d copied=%d shape=%d exact=%d ok=%d us=%lld\n",
+        job != nullptr ? job : "-", game_index,
+        static_cast<unsigned long long>(entry.game_seed), entry.turn_number,
+        source != nullptr ? source : "-", real_events, copied_events,
+        shape_match, exact_match, replay_ok ? 1 : 0, micros);
+    std::fflush(Output());
+}
 }

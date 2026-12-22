@@ -5568,6 +5568,10 @@ try
             { payer_study_recorder.emplace(state, payer_study_payments); }
             auto& payer_study_recs = _post_apply_audit.active ? _post_apply_audit.recs : payer_study_payments;
             std::size_t payer_study_segment = payer_study_recs.size();
+            std::optional<GameState> payer_study_entry;
+            if (payer_study_real) { payer_study_entry.emplace(state); }
+            struct PayerStudyBpState { GameState board; bool pre; int site; int seen; };
+            std::vector<PayerStudyBpState> payer_study_real_bps;
             struct PayerStudyFirstBill { std::size_t payment; int site; int seen; };
             std::vector<PayerStudyFirstBill> payer_study_first_bills;
             TurnSolver::LiveBreakpointObserveFn payer_study_observer;
@@ -5577,6 +5581,7 @@ try
                 payer_study_observer = [&](const GameState& at_bp, bool pre, int site, int seen,
                                            bool class_on, bool eligible)
                 {
+                    payer_study_real_bps.push_back({at_bp, pre, site, seen});
                     for (std::size_t i = payer_study_segment; i < payer_study_recs.size(); ++i)
                     {
                         if (payer_study_recs[i].ok)
@@ -5673,6 +5678,45 @@ try
                     catch (...) { unmodeled.push_back("oracle threw"); }
                     manasolve::study::ObserveOptions(r, event.site, event.seen, distinct,
                         replayed, native_match, orchard_lag_match, !unmodeled.empty(),
+                        src, escstats::t_job, escstats::t_gi);
+                }
+                // First establish that the one applier can reproduce each
+                // observed breakpoint from this phase's entry with native
+                // payments. The same copied replay can later accept a
+                // certified alternative payment script.
+                if (src != nullptr && std::strcmp(src, "commit") == 0 && !payer_study_real_bps.empty()
+                    && !real_pay && !observed_native)
+                {
+                    std::vector<PayerStudyBpState> copied_bps;
+                    TurnSolver::LiveBreakpointObserveFn copied_observer =
+                        [&](const GameState& at_bp, bool pre, int site, int seen, bool, bool)
+                        { copied_bps.push_back({at_bp, pre, site, seen}); };
+                    bool replay_ok = true;
+                    const auto replay_start = std::chrono::steady_clock::now();
+                    try
+                    {
+                        GameState copy = *payer_study_entry;
+                        TurnSolver::LiveResolveScope copied_resolve(&live_resolve_copy);
+                        TurnSolver::LiveBreakpointObserveScope copied_scope(&copied_observer);
+                        TurnSolver::ApplyPlanLive(copy, plan, is_pre_combat_main, nullptr, playback,
+                                                  0, fd_plan_committed, nullptr, next_committed_actions());
+                    }
+                    catch (...) { replay_ok = false; }
+                    const auto replay_us = std::chrono::duration_cast<std::chrono::microseconds>(
+                        std::chrono::steady_clock::now() - replay_start).count();
+                    int shape_match = 0, exact_match = 0;
+                    const std::size_t paired = std::min(payer_study_real_bps.size(), copied_bps.size());
+                    for (std::size_t i = 0; i < paired; ++i)
+                    {
+                        const auto& a = payer_study_real_bps[i];
+                        const auto& b = copied_bps[i];
+                        if (a.pre != b.pre || a.site != b.site || a.seen != b.seen) { continue; }
+                        ++shape_match;
+                        exact_match += boardid::BoardsEqual(a.board, b.board);
+                    }
+                    manasolve::study::ObservePrefixReplay(*payer_study_entry,
+                        static_cast<int>(payer_study_real_bps.size()), static_cast<int>(copied_bps.size()),
+                        shape_match, exact_match, replay_ok, replay_us,
                         src, escstats::t_job, escstats::t_gi);
                 }
             }

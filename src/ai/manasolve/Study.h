@@ -18,4 +18,7 @@ void ObserveOptions(const postapply::PayRec& first_payment, int site, int seen_b
                     int distinct_results, int replayed, int native_match, int orchard_lag_match,
                     bool unmodeled, const char* source,
                     const char* job, int game_index);
+void ObservePrefixReplay(const GameState& entry, int real_events, int copied_events,
+                         int shape_match, int exact_match, bool replay_ok, long long micros,
+                         const char* source, const char* job, int game_index);
 }
