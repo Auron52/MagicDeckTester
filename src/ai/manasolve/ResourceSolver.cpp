@@ -824,7 +824,6 @@ bool BoardSourceOf(const GameState& s, const Permanent& p, Source& src, std::str
     if (BigSpellOnlySource(q)) { why = "big-spell-only mana: " + src.name; return false; }
     const HumanPreTapOffer o = HumanPreTapOfferFor(s, p);
     using R = HumanPreTapOffer::Route;
-    if (o.route == R::None || o.route == R::SacAction) { return true; }   // not a source (SacAction: only as a step)
     int any_auras = 0;
     std::vector<Lane> bonus = AuraBonusNow(s, p, any_auras);
     src.any_auras_now = any_auras;
@@ -839,6 +838,13 @@ bool BoardSourceOf(const GameState& s, const Permanent& p, Source& src, std::str
         BindUntapperBaseline(s, p, *d, src);
         return true;
     }
+    // The live payer handles Arbor Elf / Voyaging Satyr as untap sources outside
+    // the human pre-tap menu. Route::None therefore cannot discard them here.
+    if (o.route == R::None || o.route == R::SacAction) { return true; }   // not an ordinary source
+    // Wirewood Lodge's mana burst can retap a scaled Elf through a {G} feed.
+    // The plain {C} lane below omits that live supply, so failure is unknown.
+    if (q.untap_creature_cost.has_value() && UntapLandBurstNetFed(s, a, *d) > 0)
+    { why = "untap-creature burst not compiled: " + src.name; }
     if (q.storage_land || q.domain_mana
         || (q.mana_per_creature_feeder_generic > 0 && !IsScaledManaLand(*d)))
     { why = "source shape not built: " + src.name; return false; }

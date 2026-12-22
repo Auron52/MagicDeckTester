@@ -3,6 +3,7 @@
 #include <doctest/doctest.h>
 
 #include "ai/TurnSolver.h"
+#include "ai/ManaPayment.h"
 #include "ai/manasolve/Certificate.h"
 #include "ai/manasolve/LineQuery.h"
 #include "ai/manasolve/ResourceSolver.h"
@@ -154,6 +155,70 @@ TEST_CASE("one-payer study: visible green demand preserves a dual land over Moun
     REQUIRE(manaoracle::ReplayPaymentOption(after, *priced, payment.cost, false));
     CHECK(Open(after, "Stomping Ground") == 1);
     CHECK(Open(after, "Mountain") == 0);
+}
+
+TEST_CASE("one-payer study: Arbor Elf and an enchanted Forest fund a seven-mana bill")
+{
+    EnsureCards();
+    GameState s = Board({"Forest", "Arbor Elf", "Forest", "Overgrowth", "Forest"}, {});
+    s.deck_has_land_aura = true;
+    s.battlefield[3].aura_attached_to = s.battlefield[2].card.m_number;
+    CHECK(HumanPreTapOfferFor(s, s.battlefield[1]).route == HumanPreTapOffer::Route::None);
+
+    ManaCost bill;
+    bill.generic = 5;
+    bill.green = 2;
+    manasolve::LineQuery q;
+    q.board = &s;
+    q.controller = s.active_player_index;
+    q.phase = s.phase;
+    q.pre_combat = true;
+    q.order = manasolve::OrderPolicy::Fixed;
+    manasolve::Step step;
+    step.kind = manasolve::StepKind::Cast;
+    step.action.kind = Action::Kind::CastFromHand;
+    step.action.is_noncreature = false;
+    step.pins.cost = bill;
+    q.steps.push_back(step);
+
+    manasolve::ResourceMemoClear();
+    auto solver = manasolve::MakeResourceSolver();
+    const manasolve::Verdict v = manasolve::SolveChecked(*solver, q);
+    REQUIRE(v.kind == manasolve::Verdict::Payable);
+    const auto script = v.cert.script.empty() ? manasolve::ScriptFromSteps(q, v.cert) : v.cert.script;
+    REQUIRE(script.size() == 1);
+    GameState copy = s;
+    CHECK(manaoracle::ReplayPaymentOption(copy, script[0], bill, true));
+}
+
+TEST_CASE("one-payer study: an uncompiled Wirewood Lodge burst cannot claim unpayable")
+{
+    EnsureCards();
+    GameState s = Board({"Wirewood Lodge", "Priest of Titania", "Llanowar Elves",
+                         "Allosaurus Shepherd", "Allosaurus Shepherd",
+                         "Allosaurus Shepherd", "Allosaurus Shepherd"}, {});
+    s.battlefield[1].tapped = true;
+    ManaCost bill;
+    bill.generic = 4;
+    bill.green = 2;
+    manasolve::LineQuery q;
+    q.board = &s;
+    q.controller = s.active_player_index;
+    q.phase = s.phase;
+    q.pre_combat = true;
+    q.order = manasolve::OrderPolicy::Fixed;
+    manasolve::Step step;
+    step.kind = manasolve::StepKind::Cast;
+    step.action.kind = Action::Kind::CastFromHand;
+    step.action.is_noncreature = false;
+    step.pins.cost = bill;
+    q.steps.push_back(step);
+
+    manasolve::ResourceMemoClear();
+    auto solver = manasolve::MakeResourceSolver();
+    const manasolve::Verdict v = manasolve::SolveChecked(*solver, q);
+    CHECK(v.kind == manasolve::Verdict::Unmodeled);
+    CHECK(v.unmodeled_reason.find("untap-creature burst") != std::string::npos);
 }
 
 TEST_CASE("one-payer study: a same-main hold chooses sources for Counterspell or Bolt intent")
