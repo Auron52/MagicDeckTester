@@ -1,0 +1,190 @@
+# 1v1 small set: open USER questions in detail (2026-12-22)
+
+Written for the USER, who asked: *"For the rest can you define them in significant detail?"* Defaults stay in force
+until the USER answers; nothing waits on these. Data sources are named per item.
+
+## Answered
+
+* **Q1 EE cast order.** USER 2026-12-22: *"My order is probably good, but we do have a bit of an issue right now
+  evaluating such changes in 1v1. I'm not sure of the best way to address that problem."* -> the USER's draft order is
+  adopted for EE duels (wip/duel-castorder, lands with the next batch). The evaluation problem is section E below.
+
+## E. Evaluating changes in 1v1 (proposal, answering Q1's concern)
+
+Why whole-game A/Bs are weak here: a duel game is long (EE-Cyclone ~1,500 CPU-s/game), and most paired games that flip
+are churn: once any decision differs (a fetch shuffle, a different K-sample), every later draw and decision differs too,
+so a flip mostly measures noise from AFTER the change acted. 160 pairs gave a 95% CI of about +-4.6 pp; detecting a
+2 pp effect would need thousands of games.
+
+**Proposed standard: divergence-point evaluation (DPE).**
+1. Run the paired A/B as now (same deals both arms).
+2. For every pair, find the FIRST decision where the arms differ (traces already give this).
+3. Snapshot the game just before that decision. From it, play M continuations (e.g. 16-32) for EACH arm's choice, with
+   the hidden information (library order, opponent's hand where unknown) re-drawn identically across the two arms
+   (common random numbers), both sides on the default engine afterwards.
+4. The win-rate difference between the two choices from that point is that decision's value; averaging over all
+   divergences estimates the change's effect, with a CI, and lists the worst decisions for root-causing.
+
+Why it is better: it removes all variance from before the divergence, gives M samples per divergence instead of one,
+and attributes the effect to the decision the change actually made. It also fits the adoption bar (the d8 b0 recovery
+check runs on the same snapshots).
+
+Needs: a duel state snapshot/resume at a decision point plus a hidden-info re-draw. Partly exists (viewer
+search-from-here, fixtures resumed mid-turn); to be checked and finished.
+
+Complements: (a) seat swap (both decks as side A and B) to remove the seat effect; (b) for pure ORDER changes, an
+agent (claude-play style) judges each divergent decision, which is cheap and catches "obviously worse" choices.
+
+**Default: build DPE next (measurement infrastructure, not a play change), then use it for every user-owned lever
+below.** Tell me if you prefer another route.
+
+## Q2. DUEL-FETCH: when a fetchland is cracked in a duel, take a basic when the dual is not needed
+
+* **Rule (`MTG_DUEL_FETCH_DEFER`, default OFF).** Goldfish always fetches the shock dual (paying 2 life), because life
+  never matters in a goldfish. In a duel the rule fetches a BASIC and defers the dual when the colours the dual would add
+  are already covered, and covered SIMULTANEOUSLY for the spells in hand (board + lands in hand + what the remaining
+  fetches can still reach, one land per turn). Otherwise it takes the dual. A Five Colour duel variant of its fetch
+  doctrine does the same, so it only rarely takes a basic (your words: "Five Colour would be a good example where you
+  can only rarely afford to get a basic"). Goldfish keeps the existing doctrine unchanged (your clarification).
+* **Data (Five Colour vs the review opponents, 97 paired deals):** wins 30 -> 32 (+2.06 pp, 95% CI [-1.98, +6.10]),
+  3 flips to Five Colour / 1 against; basics fetched 0 -> 14 of 112 fetches; total fetch life paid 259 -> 238; CPU 1.045x.
+  On EE it is inert by construction (EE's search already branches over its fetch targets).
+* **Question A:** default ON? **Recommend ON.**
+* **Question B:** against every opponent, or only against opponents that pressure life (burn, aggro)? The deferral only
+  happens when the colours are already covered, so it costs nothing in mana; life saved matters most against pressure
+  but is never worthless. **Recommend every opponent.**
+
+## Q3. Own life in the duel evaluation (design question)
+
+* **Today:** the duel search scores a line by turns-to-win and the leaf grade; our own life only matters if a line
+  shows us dying. So 20 life and 3 life look equal if neither dies within the horizon. Burn exposed it: 8 of 13 EE losses
+  to Burn ended at 0 or -1 life.
+* **Already built (WP-L):** fetched shocks can enter tapped (searched), pain lands pay the least damage, and
+  `MTG_DUEL_LIFE_TIE` (Q-pending, after its A/B) breaks EXACT ties by life kept.
+* **The question:** should I design a real own-life term in the duel evaluation against life-pressure opponents
+  (for example the value of a line minus a penalty that grows with the opponent's visible damage potential: burn in
+  their deck, power on board, versus our life), measured with DPE and adopted by you? It is a heuristic evaluation
+  term, so its default and weight are yours. **Recommend yes, after Midrange Burn is at stage 2** (it is the set's
+  life-pressure deck now that Burn is out).
+
+## Q4. E1: threat tiers for removal and bounce targets (EE's side)
+
+* **What it is (`MTG_DUEL_THREAT_ORDER`, default OFF; an ORDER, nothing removed).** Removal, bounce and exile targets are
+  ordered by a declared threat tier instead of battlefield order. EE's list: T1 Opalescence (when paired),
+  Enchanted Evening, Parallax Wave (value rises with fade counters and with the remover's cards it holds), Oblivion Ring
+  (worth what it holds); T2 Enchantress's Presence, Sterling Grove; T3 Wild Growth / Utopia Sprawl (T2 while EE is
+  short of mana), Exploration, nonbasic lands.
+* **Data (100 EE-Merfolk deals):** E1 on EE's side only: +1.0 pp [-1.0, +3.0], 1 flip, CPU 0.99x. Most of the earlier
+  +4 pp came from Merfolk ALSO using it, and that root-caused to an engine defect (bounce targets were never searched;
+  fixed in plansig, landing).
+* **Amendment (proposed with it):** tiers depend on the kind of answer. Against a TEMPORARY answer (Sink into Stupor's
+  bounce): first a Wave or O-Ring holding the remover's own cards (they come back); a lock piece is T1 only when its pair
+  is on board; an unpaired Opalescence ranks below Enchantress's Presence.
+* **Question:** adopt E1 with the amendment for EE? Default OFF. My read: small positive, cheap, the amendment fixes the
+  one bad case; worth adopting after a DPE check.
+
+## Q5. MER4: Merfolk's land-hate target order
+
+* **What it is (`MTG_DUEL_MER4`, default OFF; an ORDER).** When Spreading Seas or a kicked Tide Shaper turns an opposing
+  land into an Island, rank first an EE land enchanted by Utopia Sprawl (an Island is no longer a legal host, so the
+  Sprawl falls off), then EE's dual (its white source).
+* **Data (100 EE-Merfolk deals, Merfolk side only):** EE -5.0 pp [-10.8, +0.8]; 7 flips to Merfolk, 2 to EE; CPU 0.95x.
+  It makes the OPPONENT play better.
+* **Question:** adopt for Merfolk? Default OFF. **Recommend ON** (a stronger, more honest opponent is the goal for review
+  play, and the rule is sound Magic).
+
+## Q6. P1: EE land-drop prune
+
+* **What it is (`MTG_EE_LANDDROP_P1`, default OFF; a lossy PRUNE).** At a search root where EE has a land in hand, has not
+  played one this turn, the opponent has no hand disruption and EE has fewer than 6 lands, plans that skip the land drop
+  are removed. "Do nothing more" (the idle pass) stays; which land to play stays searched. Your earlier words: "Can you
+  give me an actual reason to hold lands beyond trying to fake out another deck? ... If not, why would we not want to try
+  this?"
+* **Data (83 paired deals):** 37 vs 38 EE wins, -1.2 pp [-5.3, +2.9]; flips 1 to EE / 2 to the opponent, none caused by a
+  pruned better line; duel CPU 0.82x (18% cheaper).
+* **Known reasons to hold a land in EE** (from the land-tie root cause): Enchanted Evening + Opalescence turns lands in
+  hand into the post-wipe mana; Calming Verse needs an untapped land; a fetch costs a life against burn. P1's premise
+  (land count < 6, no disruption) leaves most of these out.
+* **Question:** default ON? **Recommend ON** (cheaper, no measured loss, matches your intuition).
+
+## Q7. K (number of clairvoyant samples per decision): run the A/B?
+
+* **Background.** Each duel decision is scored over K = 8 sampled hidden states (opponent hand, library orders); the
+  plan that wins the most samples is played. Census of 279 root decisions: 88 were decided by sample results; dropping
+  ONE sample flips 28% of those, dropping two flips 43%; 3 of 40 games were derailed by 1-2 bad samples. Bootstrap
+  agreement with the full answer: 0.87 / 0.90 / 0.92 at K = 8 / 12 / 16.
+* **Cost:** the A/B is 600 games (K 8 / 12 / 16), about 214 core-hours, ~9 h of the box. Higher K costs CPU in every
+  game (roughly linear in K).
+* **Your earlier words:** "If there is a tendency to get drawn away by 1-2 bad rollouts it might make sense to have
+  enough that these don't derail sensible play."
+* **Question:** run it? Default: queue it after the current A/Bs. With DPE built first, the same question can be
+  answered much more cheaply (only the decisions where K changes the choice).
+
+## Q8. B1 (Burn's Searing Blood + Searing Blaze) -> propose closing
+
+B1 concerns Searing Blood, which only the agent-built Burn list plays. Midrange Burn does not run it. **Proposal: close
+Q8**; the cap-only lever stays OFF and unused. (Detail kept in logs/duel/burn-order/burn-order-handoff.md.)
+
+## Q9. Merfolk cast order (drafted full list, one item per position)
+
+Today 7 creatures share one rank and Vial / Seas / Sink share another, so hand order decides. The draft:
+1 land drop; 2 Aether Vial put (one per turn, any creature except Phantasmal Image); 3 Silvergill Adept; 4 Spreading
+Seas; 5 Sink into Stupor (main-phase, permanent mode); 6 Vodalian Hexcatcher; 7 Lord of Atlantis; 8 Master of the Pearl
+Trident; 9 Merfolk Mistbinder; 10 Tide Shaper; 11 Cosi's Trickster; 12 Kumena's Speaker; 13 Aether Vial (cast);
+14 Phantasmal Image (cast or Vial put); 15 Waterlogged Grove draw.
+* **M1:** Seas and Sink BEFORE the creatures (draw first; change EE's board first: a bounced O-Ring/Wave returns our
+  exiled creature before the lords and Image arrive). Default yes.
+* **M2:** a Vial put first (free, and a put Silvergill draws before the reveal is needed), Image always last (it copies
+  the best creature on the final board). Default yes.
+* **M3:** Hexcatcher first among the lords (its tax counter is live in the duel and covers a pitched Force of Vigor);
+  the alternative is the four lords by name. Then the islandwalk lords before the +1/+1-only lord (evasion against
+  Opalescence blockers). Default yes.
+
+## Q10. Unpredictable Cyclone cast order (duel)
+
+Draft: 1 Long-Term Plans; 2 Ponder; 3 Brainstorm; 4 Brainsurge; 5 Remand (self-target, riding a spell); 6 land drop;
+7 Seething Song; 8 Toxic Deluge; 9 Unpredictable Cyclone; 10 Curator of Mysteries (hard cast); 11 Street Wraith (hard
+cast); 12 Ulamog, the Ceaseless Hunger; 13 Ulamog, the Infinite Gyre; 14 Emrakul, the Aeons Torn; 15 cycle Curator;
+16 cycle Street Wraith; 17 cycle Xander's Lounge; 18 cycle a surplus Cyclone; 19 Myriad Landscape activation.
+* **C1:** use it in duels (it is your 10-29 draft plus Deluge and Myriad Landscape). It fixes the generic order casting
+  an Eldrazi before the Song that pays for it. Measured neutral in goldfish (Q63). Default yes.
+* **C2:** hard-cast Curator / Street Wraith right after the draws and BEFORE the Song (6.5) instead of after Cyclone?
+  One slower game points that way. Default: keep after Cyclone until measured (DPE).
+* **C3:** draw turns keep a SEARCHED order (your 11-17 ruling), so 2-5 apply only to the playout. Default keep.
+* **C4:** Toxic Deluge after the Song (the float pays {2}) and before Cyclone and every creature (under EE's Opalescence
+  our Cyclone is a 5/5 creature; a creature cast after the Deluge is unaffected). Default yes.
+
+## Q11. Stompy
+
+* **S1:** two Natural Orders with different targets are ordered by target NAME (Craterhoof before Ghalta), which is
+  backwards (a 2HG game lost 29 vs 30 trample damage). `MTG_STOMPY_NO_TARGET_RANK` (default OFF, unmeasured) orders them
+  by the targets' own cast-order slots, then name: the tie-breaking you asked for ("We should do the tie breaking").
+  Default: adopt after a measurement.
+* **S2:** Apex Altisaur's fight is a no-op in the engine. Against Opalescence (EE's enchantments are creatures) the
+  fight + enrage chain is live removal. Should it be implemented for duels? It is a card-model gap (completeness), so
+  my default is YES, implement (no order change). Tell me if you see it otherwise.
+
+## Q12. Cyclone: end-step cycling only while a Cyclone is on the battlefield
+
+* **What it is (`MTG_DUEL_CYCLE_NEEDS_REPLACER`, default OFF; a PRUNE on the opponent's-turn window).** WP-C2 made
+  instant-speed cycling possible at EE's end step. With no Cyclone on the battlefield, cycling is only a draw, and the
+  end-step scorer (1-2 turn lookahead, one sampled library per option) cannot see that a cycler (or a spare Cyclone) is
+  worth far more held for a Cyclone turn. The lever allows end-step cycling only while a Cyclone is out. Decks without a
+  Cyclone-style card are untouched.
+* **Data:** 2 of 5 Cyclone test games flipped Cyclone win -> EE win under WP-C2 (e147 cycled a Street Wraith; e017
+  cycled its only Cyclone); with the lever on both replay their pre-WP-C2 games exactly (Cyclone wins). The census
+  carries an 80-game CNR arm (every Cyclone pairing, both seats) for a wider read.
+* **Longer-term fix:** a better end-step evaluation (more samples per option, or a held-cycler value in Cyclone decks).
+* **Question:** default ON for Cyclone? **Recommend ON** once the census arm confirms.
+
+## Pending data (questions once their runs finish)
+
+* **Deluge levers (ab3, running):** `MTG_DUEL_DELUGE_RANKS` (Deluge's put-back/discard rank from the opponent's board
+  power instead of "dead card"; your ruling asked for this), `_LTP` (Long-Term Plans may fetch Deluge when it is good and
+  a Brainstorm-style card can reach it), `_FETCH` (Scalding Tarn admits a black source when a Deluge in hand has none),
+  `_CYCLE` (Street Wraith may cycle to reach a Deluge known on top).
+* **WP-L item 3 `MTG_DUEL_LIFE_TIE`:** exact ties on win turn and leaf grade broken by own life kept, vs life-pressure
+  opponents.
+* **WP-A:** `MTG_DUEL_HEX_TAX_ORDER` (ordering around Vodalian Hexcatcher's tax), `MTG_DUEL_WAVE_LOOP_HOLD` (attackers
+  hold back from a live Wave + Opalescence loop; attack-trigger creatures still attack).
+* **Terastodon:** Q1 the "worth more than an Elephant" prune; Q3 Call of the Wild / put paths.

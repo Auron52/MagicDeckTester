@@ -862,3 +862,7 @@ Cron b2f6c654 (2-hourly :17, session-only) active. Session close: check_referenc
   int smoke 1375416 (life/QUEUE.DONE) -> census queue_census2.sh 1379473 (int/smoke.DONE; isolates aborting jobs, max 12;
   census/batch.DONE "rc=.. isolated=N"; 280 jobs incl. Midrange Burn) -> WP-A queue_after_census2.sh 1379829
   (census/batch.DONE) -> Terastodon queue_after_wpa4.sh 1379831 (wpa/ab/batch.DONE + r6/AB.GO). LESSON: chain on markers, not PIDs.
+- 2026-12-22 ~04:00: USER answered Q1 (EE draft order ADOPTED; see plan doc) and asked for the rest in detail ->
+  docs/design/duel-open-questions-2026-12-22.md (Q2-Q12 + section E "divergence-point evaluation" proposal; default: build
+  DPE next; Q8 proposed closed since Burn is out; S2 Apex fight default = implement as completeness). Cast-order fresh agent
+  (after vt.DONE, waiter bs0ft391i): flip EE draft default ON, then MTG_NCK_VALUE_TIE work. Then the USER asked to compact.

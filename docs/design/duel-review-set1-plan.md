@@ -263,3 +263,10 @@ only; EAMB = both. The earlier "E" arm had E1 on BOTH sides. EE win-rate deltas,
      O-Ring holding Merfolk's cards first; lock pieces T1 only when paired; an unpaired Opalescence below Enchantress's
      Presence.
   3. Lever hygiene: EE's window menus on Merfolk's turn read Merfolk's levers in-process (split route is right). Same agent.
+
+## USER ruling 2026-12-22 (cast order)
+
+* EE duel cast order (Q1): *"My order is probably good, but we do have a bit of an issue right now evaluating such changes
+  in 1v1. I'm not sure of the best way to address that problem."* -> the USER's draft order is ADOPTED for EE duels
+  (wip/duel-castorder; `t_ee_cast_draft` default ON when it lands). Evaluation problem: proposal "divergence-point
+  evaluation" in docs/design/duel-open-questions-2026-12-22.md section E (default: build it next).
