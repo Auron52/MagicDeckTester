@@ -1104,3 +1104,32 @@ unexecuted causal shuffle fragment. Current prototype HEAD4fe6323ca/source40e6c4
 testce33e6e4 officialfullcorebuild is running; tests notyetexecuted and no saving
 claim. Allthree new experiments remainOFF, outside PRIMARY/a162training.
 Full convergence/profile/largequality/oracle/viewer/costgate remain unfinished.
+
+
+## Fresh repaired-policy full-suite qualification22:44UTC
+
+PRIVATE now integrates all four provider repairs and the native60 paid Ring
+fixture: sourcea162/test521, no phase/lethal/copy experiments. Fresh official
+build of mtg/analyzer/focused/regression/full-unit targets completed normally.
+All eight checks pass: focused83default/allfourON, full5483 baseline/default/
+allfourON, paidRing1/240, human/unpruned21 each. Full assertion counts are
+4,000,223 baseline/default and4,000,222 allfourON. Exact logs/receipt are pushed
+on wip/cantrips-convergence-20261222-codex at a0d6f1676 under
+logs/cantrips-private-repairs-20261222-codex. Windows exactsource/test run
+51189299924 is pending. The historical underfunded Ring negative is retained;
+no goldfish mana-floor exception adopted. These are functional checks only.
+
+Old immutable baseline cost400 actualqueue started22:27 using32workers; current
+measured24.16cores alongside a162 PGOtail7.44cores/17GiBavailable. Both inputs
+frozen; no changedgamecount. Remaining discard/bounds/largequality/profile/
+viewer/oracle/per-deckcost gate still owed.
+
+First-copy v1 fixtures produced15failedassertions across3cases because the
+tests assumed oneOptpayload rather than its two legal scry choices. Negative
+logs/binaries/testce33 preserved. Runtime40e6 unchanged; test-only97b2b7a5f/
+test70e0 fixescounts/namecapture. Freshv2officialbuild+all8qualifications running;
+nativepaid3Opts/replay downstream was UNRUN afterv1fatal, so no result yet.
+Actual shuffle-fragment witness passed, confirming physicalidentity can affect
+future named draws. Copy remains an explicit provider heuristic, DEFAULT_OFF;
+no runtime quality/speed claim. Next bounded four alternating-arm development
+games require all8functional checks green.

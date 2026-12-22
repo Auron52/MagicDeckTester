@@ -1085,3 +1085,65 @@ zero actualfailures; a negative stopsqualification with originallogs preserved.
 No directengine execution untilfreshbuild0. No statistical/adoption inference.
 Solebackup70fire22:18:12auditedROOTlive; replacement72 VERIFIEDdue22:43:28.
 RootgoalACTIVE. Nextadvancebuildcompletion→actualqualification→immutabledev.
+
+
+22:28 both officialbuilds COMPLETE normal0: privateall5targets and copyv1all3.
+Privatefirstactualqualifications: Ring1/240PASS; focused83default108019assertions
+andallfourON108018PASS; fullbaseline5483/4,000,223PASS. Fullprivate default and
+allfourON stillrunning, then human/unpruned21; nofinalfunctionalcertificateyet.
+Combinedsequentialqualificationwrapper248037/session97331/completion1705LIVE,
+separate2h248073/session99160/cell1706 VERIFIEDdue00:23:24.076680. Copy8fixtures
+andfull98/reg987/restore checks notyetstarted whileprivatefullunit runs.
+Copybuildcompletion1681/2h1682 andprivatebuild1690/1691 completed; separate
+buildtimers naturallyretired. Sources/tests remainfrozen throughqualification.
+
+BASELINE COST400games actualSTARTED22:27:16.992998, TWO200gamearms onePGOqueue,
+seed97000001, actualPLAY resolvedbycommonoldprofile, allfourCantripsprunesOFF.
+Exactold5bc/test93 immutableapparatus verified beforelaunch; supportPythonpins
+captured. ROOTfreshnproc32, measureda162tail9.0048CPUcores/2sec/1.1GiBRSS,
+19.3677GiBavailable; newmeasuredlongtailoverlapapproved underCLAUDErule, holds
+cantrips-tail-next-big.lock whilea162 retainsnext-big.lock. No otherbiglaunch.
+DriverOUTR/run-baseline-cost.py, PID249162/session78636/completion1714LIVE;
+engine249238/threads32, no PGORETRAINorchangedgames. Separate2h249167/session40926/
+cell1715 VERIFIEDdue00:27:16.082014. Outputstage/logs/analyze/Cantrips/cost_diag,
+stage/cost.stdout/stderr/rc/result.json; outerbaseline-cost.wrapper.log/rc.
+Completioncell writes baseline-cost.normal-process-exit.json: REQUIRE this
+actualprocess exit0 plus childrc0+finalpins whenqualifying, because driverwrites
+childrc beforepostrunpinasserts. No claimedverdict/results yet; checkfirst10min
+utilization. Discard/bounds/largeprunequality/finalprofile remainowed.
+
+BoundedStage5e read-only performanceagentcantrips_response_cost_review active,
+concretegoal+verified20minactivecelltimer, ROOTbackup, no runtimewrites/sims.
+It confirms MainPreparationContextScope resetsbill/seq/reserves at hotcollect/
+apply/replay sites; do NOTweaken copyambientguards merelyassuminginertia.
+Authoredstage-priority-copy-dev.py/run-priority-copy-dev.py syntaxPASS, notrun;
+requires eightfunctionalchecksPASS, stagesfouralternatingonegameoutcomes only.
+NoTrade/defaultquestionpending; PRIMARYdocs0586e325d pushednormal0. Rootactive.
+
+
+22:43 ROOT status actualfire22:39:13.700385 AUDITED; next23:04:13.711762.
+Ownerlease renewed22:40. Baselinecost400 stilllive: 2s measurement24.1584cores
+engine249238 plus7.4380cores a162PGO212787,17GiBavailable/nproc32. Audit at14min
+was late after context compaction (ten-minute check missed); no run/settings
+changed. Completion1714/status1715 remainowned. Privatefreshqualification now
+all8checks normal0: full5483 baseline/default/allfour4,000,223/4,000,223/
+4,000,222assertions; human/unpruned21 PASS. Exactreceipt/pinnedlogs published
+to PRIVATElogs/cantrips-private-repairs-20261222-codex, WIPpush inprogress.
+Noexperimentalresponseprunes integratedthere; runtimea162/test521 unchanged.
+
+Copyv1 qualification negative8cases/15assertions, allthreefailedfixtures had
+incorrectOptpayloadcounts (Opt2legalpayloads/copy). Originalce33tests/binaries/
+logSHA d56017edc2c12f3359364783233eac592d62a7a637d152fca04eff052c4205ab preserved.
+Runtime40e6 unchanged; TESTONLYcommit97b2b7a5f/test70e0b46a9fbce8e77bdd02bb5c35d5809ea9550d
+updates countassertions/namecapture. Nativepaid3Optfixture previouslyaborted
+beforeitsreplaysteps; these remainUNRUN untilv2actuallypasses. Officialv2
+build+qualificationPID257471/session79763/completion1737 live, smalllane1/6GiB;
+separate2hPID257629/session8260/cell1738 VERIFIEDnext00:41:43.182509. Source/test
+FROZEN throughv2qualification. Driverqualify-priority-copy-v2.py preservesv1
+negative; requires all8currentchecks. Combinedoldwrappernormal1 solelybecause
+itscopyv1observerreusedthenegativeresult, PRIVATEpassedallchecks.
+
+TriggerFirst author agent confirms independent provider-vectorhook block
+beforecopyflagguard, nolethalbool/selfcollection/activationenumerationchanges,
+exactordinaryfaceBoltsonly. Draft/runtime/tests notintegrated/run. Rootgoal
+ACTIVE; fullquality/profile/40viewer/freshCodex-play remainowed.
