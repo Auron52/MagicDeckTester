@@ -151,6 +151,11 @@ add_library(mtg-core STATIC
     src/ai/ProviderHeuristicRequired.cpp
     src/ai/ManaPayment.cpp
     src/ai/ManaOracle.cpp
+    src/ai/manasolve/Certificate.cpp
+    src/ai/manasolve/EngineSolver.cpp
+    src/ai/manasolve/LineQuery.cpp
+    src/ai/manasolve/ResourceSolver.cpp
+    src/ai/manasolve/SolverList.cpp
     src/ai/PlanContext.cpp
     src/ai/LandPlay.cpp
     src/ai/Combat.cpp
@@ -335,6 +340,9 @@ add_executable(mtg-test
     test/unit/test_rgc_widen.cpp
     test/unit/test_shadowborn_lakeprof.cpp
     test/unit/test_mana_oracle.cpp
+    test/unit/test_manasolve_certificate.cpp
+    test/unit/test_manasolve_linequery.cpp
+    test/unit/test_one_payer_study_resource.cpp
     test/unit/test_dragons_eng.cpp
     test/unit/test_board_identity.cpp
     test/unit/test_sac_land_class_pin.cpp
