@@ -1283,6 +1283,7 @@ enum Slot : int
     SHADES_DISCARD_KEEP,      // MTG_SHADES_DISCARD_KEEP  Shades (the USER's cleanup discard order, ledger Checkpoint ruling 8 + amendments): ShadesProvider::CleanupDiscardCandidates. Default ON; =0 the generic highest-MV shed. A slot so the play-change A/B pools both arms
     PAY_REFINE_NOTRADE_BOUND, // MTG_PAY_REFINE_NOTRADE_BOUND  experimental whole-tap bound; DEFAULT OFF, pending soundness/USER decision
     PAY_REFINE_NOTRADE_BOUND_DIAG, // MTG_PAY_REFINE_NOTRADE_BOUND_DIAG  observe eligibility without skipping enumeration
+    PAY_REFINE_NOTRADE_LIFE_GUARD, // MTG_PAY_REFINE_NOTRADE_LIFE_GUARD  DEFAULT ON; experimental =0 isolates life preservation, energy/converter guards remain
     COUNT
 };
 
@@ -2510,6 +2511,7 @@ inline const char* Name(int slot)
         "MTG_SHADES_DISCARD_KEEP",
         "MTG_PAY_REFINE_NOTRADE_BOUND",
         "MTG_PAY_REFINE_NOTRADE_BOUND_DIAG",
+        "MTG_PAY_REFINE_NOTRADE_LIFE_GUARD",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).
