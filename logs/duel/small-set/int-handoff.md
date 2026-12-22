@@ -4,7 +4,76 @@ Brief: `docs/design/duel-small-set-stages.md` "Plan to stage 3", steps 1 (integr
 Worktree `.claude/worktrees/duel-int`, branch `wip/duel-int` (pushed to origin; never push feature/control-mode or
 phase-1-2-deck-analyzer -- the parent lands via the push queue).
 
-## Status (2026-12-22 03:45 UTC)
+## HANDOFF (2026-12-22 04:25 UTC) -- READ THIS FIRST (integration agent stopped at ~250K context)
+
+**Tip:** `wip/duel-int` 9859fdc31 (+ this handoff commit), pushed. Commits on top of df52af967, oldest first:
+4d379a893 (plansig) 7fa9f1a26 (WP-L) d3004c6bb..037b322ec (WP-B x7) 6ff0d7f27 dfd457eb1 (lockmana) afbde2d80 0513d9cfe (ST3)
+453dea9a0..9a97325a5 (WP-C1c x7, incl. 3b2bba71a b_flags) 2120285ae 6d6320067 (fetch-defer) e2a37475b 52a613b71 (landdrop)
+6d2ee7671 fcf2359ee (threat tiers) 5d3a504ce (kcensus docs) 881531d40 399587a5a 6d4b943d9 (WP-A) 8997564eb 5145a69ab
+1df6ec214 (WP-C2) 7477e5f3f (CYCLE_NEEDS_REPLACER -> heurarm slot) 6420afa82 9859fdc31 (integration build fixes), plus
+logs-only commits 306643928 33d43e73f 16886189e.
+
+**Integration build fixes so far** (each found by the lane build, fixed in place, retry marker touched):
+* attempt 1 -> 6420afa82: lockmana's Force of Vigor sites (DecisionProviders.cpp EeNeedsEvening; TurnSolver lock-entrant
+  board's DestroyUpToArtEnchOptions) lacked WP-B's new `src_colors` argument -> pass the spell's colour mask.
+* attempt 2 -> 9859fdc31: Job::DuelSpec::b_flags was declared twice (c20359890 AND WP-L b492cc231 each implemented the
+  side-B key). Kept WP-L's (it also folds the arm into B's shared-mulligan key, b_flags_key); removed c20359890's
+  duplicate declaration, parse block and `dc.b.flags` assignment. Same manifest contract.
+* **attempt 3 RUNNING** (started ~04:20 UTC, lane, 2 jobs). Ninja stops at the FIRST error, so more integration
+  errors may follow. The protocol: build_units.sh writes `build/scratch/duel/int/build.FAIL` and WAITS holding its lane
+  slot; read `build/scratch/duel/int/build.log`, fix + COMMIT in the worktree, then `touch build/scratch/duel/int/retry`
+  (or `giveup`). Logs per attempt: build.<n>.log. After a green build it copies bin/mtg.int (+ .commit, .srctree,
+  .dirty) and runs the FULL unit suite -> units.log, units.DONE, ALL.DONE (rc=...). Lane wrapper PID 1375362.
+  Waiter tip: build.FAIL lingers up to 20 s after `retry` -- a waiter started at once exits immediately; sleep 30 first.
+* If units fail: fix, commit, then a fresh build is needed -- the build job has ENDED by then, so requeue it:
+  `rm build/scratch/duel/int/ALL.DONE; nohup env -C /workspaces/MagicDeckTester bash scripts/box_lane.sh --slots 2 --cap-gb 8 -- bash build/scratch/duel/int/build_units.sh &`
+  (the smoke/census queues re-key automatically, below).
+
+**Queued, both automatic (they pick up the fixed binary by construction):**
+* SMOKE: `build/scratch/duel/int/queue_smoke3.sh`, PID 1375416. Waits for life/QUEUE.DONE (WP-L chain PID 1297724), then
+  `ALL.DONE == rc=0` AND `bin/mtg.int.srctree == git -C <wt> rev-parse HEAD:src` (so a later src commit without a rebuild
+  holds it -- commit only docs/logs until smoke has run, or rebuild). Then both box locks, `env -C <wt> MTG_PGO=0 bash
+  test/regression.sh --smoke` (worktree Release binary) -> smoke.out, smoke.HELD, smoke.DONE (rc=...), smoke.lock.log.
+  NOT --accept. The WP-A A/B (PID 1327527, ~11 h) also waits on life/QUEUE.DONE for the locks: either may go first.
+* CENSUS: `build/scratch/duel/int/census/queue_census2.sh`, PID 1379473 (census/queue.pid). Waits smoke.DONE (any rc),
+  dry-parses census/manifest_dry.json on bin/mtg.int (dry.DONE; failure -> batch.DONE rc=dry-failed), both locks, 280 jobs
+  on bin/mtg.int `--threads $(nproc)` MTG_PGO=0 MTG_RSS_CAP_GB=20 --resume -> census/batch.out, batch.err, logs/, trace/,
+  locks.HELD, lock.log, isolated.txt, batch.DONE ("rc=.. isolated=N"). Abort isolation automatic (see census section).
+
+**Verdict work owed (a FRESH agent):**
+1. Build attempt 3 / units -> fix any further integration break (small, commit, retry).
+2. SMOKE verdict, no accept: attribute EVERY changed config to a branch (per-difference verdict). Expected movers:
+   plansig's Extra Turns configs (4 in its own smoke: #EP Expropriate vote dedup = completeness fix + churn; its held-out
+   Extra Turns A/B passed -13 turns/950, CPU 1.005x -> accepted for landing), and possibly WP-B goldfish-visible items
+   (MDFC Turntimber pay-or-tapped, annihilator sac folds, Force of Vigor protection, land-hate order) and ST3/Toxic
+   Deluge port (goldfish-inert by default per their commits). WP-B / WP-C1 / WP-A / WP-C2 smokes were each 255/0 alone.
+   Any other mover: root-cause it to a commit (single-game repro on mtg.int vs a branch binary). Report to the parent;
+   the parent lands via the push queue (MDT_SHARED_BRANCH=feature/control-mode) and accepts GT there.
+3. CENSUS report -> `logs/duel/small-set/census.md` (commit -f on wip/duel-int): `python3
+   build/scratch/duel/int/census/report.py` gives per ordered pair win counts / on-play / mean win round / CPU mean+max,
+   per pairing seat-independent win % (Wilson CI), per deck, SLOW-GAME lines, abort/unsupported lines, and the CNR
+   paired table (Cyclone wins default vs CNR, flips, identical, CPU ratio). Owed by hand: for each CNR flip the FIRST
+   DIFFERING ROUND (diff census/trace/CEN__X_gi*.json vs CNR__X...), every isolated job (isolated.txt) with its repro,
+   and a first list of 1v1 gaps per NEW pairing (Stompy-Merfolk, Stompy-Cyclone, Stompy-MBurn, Merfolk-Cyclone,
+   Merfolk-MBurn, Cyclone-MBurn, plus EE as side B and EE-MBurn): read a few traces per pairing -- card effects that
+   never fire across sides, answers never used, Midrange Burn's `unsupported:` cards (Chandra, Torch of Defiance as a
+   planeswalker; Chandra's Incinerator; Grim Lavamancer -- its duel provider is a 4-line stub; a separate agent is
+   implementing Midrange Burn 1v1 in parallel).
+4. Keep this file current; session may move to Codex.
+
+**Coordinator rulings received by this agent (2026-12-22, verbatim where quoted):**
+* Add wip/duel-rs1-wpc2 (98f54d196, e24edf1de, 3f989bd2b) "Keep the lever OFF (USER-owned default)."
+* Census CNR arm: "every job that has Unpredictable Cyclone on either side ... repeated with
+  MTG_DUEL_CYCLE_NEEDS_REPLACER=true on the Cyclone side ... same seeds, name prefix CNR. Report it in census.md as a
+  paired comparison vs the default arm (Cyclone wins, flips with first differing round, CPU). This gives the USER data
+  for the default question."
+* USER change 12-22: Midrange Burn replaces Burn in the small set -- USER: "Burn is actually not a real deck we are using,
+  just a one constructed by an agent." Use Midrange Burn's profile play setting (resolves d5 b20); "if a Midrange Burn
+  game aborts the batch, isolate it as with the control-change abort and continue."
+* DUEL-FETCH default: leave as the branch has it (OFF) and REPORT -- a USER question. P1 land-drop prune: lossy, OFF
+  until the USER says. E1 / MER4 OFF. All USER-owned lever defaults untouched (list below).
+
+## Earlier status (2026-12-22 03:45 UTC)
 
 ### Integration (GOAL A) -- picks DONE, build/units/smoke QUEUED
 Base: `df52af967` (= origin/feature/control-mode c40293560 + 35 docs-only commits that are ALREADY in the parent's local
