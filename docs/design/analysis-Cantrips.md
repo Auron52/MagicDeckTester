@@ -1013,3 +1013,17 @@ alone untap; no opponent source funds the forecast. Private5bc/test93 STILL
 frozen until current PGO finishes and immutable cost/discard apparatus is staged.
 PRIMARYa7 runtime remains frozen until strict no-trade final report. PGO/final
 profile/large TRAIN+heldout/Stage5 oracle+viewer/costgate/convergence remain open.
+
+## Qualified native-MM repair and development census19:58UTC
+
+Current a162/f5d full-core qualification completed: baseline83cases/107802
+assertionsPASS, defaultONLYoriginalRing4; paid800/native334/human4625/
+unpruned6169PASS. Actual constructed future-MM scenario with opponentPlains
+alreadyT5 nowbothfull/firmwin6 withIDENTICALentiretraceJSON. Allchecksfalse
+whileRingopen; finalPGO/aggregate/profile/oracle/viewer remainowed.
+
+Matched onegame/fourarm development replay exactlyreproducesprior T5/DGs/work:
+baseline319083, buckets+cantrip397522, +scry354354, +reorder324355 units.
+Combined−18.4058%vsbucketprototype but+1.6522%vsoriginalbaseline; notan
+aggregate orwallclaim. Staging independentqualifieda162 PGO whileold5bc
+traininghasmeasured6CPUtail. Freezeprivateoldapparatus andcandidateclone.

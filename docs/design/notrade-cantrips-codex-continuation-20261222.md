@@ -608,3 +608,25 @@ jobscompleted; onlyCantripsgamesremaining. ObservedcallchainsincludeMainPreparat
 Finite8Kstacks/unknownroot99.97meanpartialobservedattribution, notcompletecost;
 instrumented5bc/concurrentjobs/notfinala162/prunegain/qualityproof. Fullreceipt
 pgo-cantrips-only-dwarf.receipt.json. Training174275continuesnormally.
+
+19:58 ROOT continuation: a162/f5d development census DONE normal0/BATCHdone,
+completion1271settled/1272explicitlyretired19:47. Stage
+build/runs/cantrips-repairs-dev-census-20261222-codex/comparison.json:
+onegame seed7006/gi5/d5b20/max8, allfourarms exactlyreproducepriorunits/DGs/T5.
+Baseline319083, prototype397522, scry354354, reorder324355; reorder−18.4058%
+vsprototype but+1.6522%vsoriginalbaseline. Noaggregate/time/adoptionclaim.
+
+Nextstep STAGED independent sourcea162/testf5d PGO inexisting sparseclone.
+Official ./build.sh pgo same9nameddecks/48each432games, previewEXACToldmanifest,
+44compactruntime/build pins a162-pgo.pre-training-inputs.json; rawgeneration
+statsnotneeded/NOTcopied. Clonegittrackedclean. Newcompile1job/RAMcap, train
+freshnproc32/all4Cantripsflags1. Driver build-a162-pgo.py measuresbotholdtails
+5sec, requirescombinedactive<=halfaffinity and>=12GiBavailable, takesFREE
+next-big.lock whileoldPGO retains tail-next-big.lock; approvalwrittenbefore
+launch. Prior19:53sampleoldPGO6CPU+notrade3CPU,15.31GiBavailable. Noapproval
+inferredbeforeactualdrivermeasurement. Normalfullcoretargets only; experimental
+EXCLUDEcomponentarchiveunused. PRIVATE5bc/test93+PRIMARYa7 remainunchanged.
+CloneFROZENifnewdriverstarts throughnormalPGOcompletion+qualification; noOptAPI
+edits. Newprefixa162-pgo.* separatefromoldpgo.*. NeedrecordactualPID/session/
+completion+separate2htimer immediatelyafterlaunch. Oldimmutable5bcmeasurement
+apparatusstillmuststageBEFOREprivate test93changes; newPGOdoesnotwaivethat.
