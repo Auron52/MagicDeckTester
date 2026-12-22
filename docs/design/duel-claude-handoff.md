@@ -1447,3 +1447,13 @@ Opalescence still needs an explicit rules/engine audit before the EE–Burn cell
 `wip/duel-dpe` Windows run **51077865464** completed successfully at ~15:24 UTC,
 including its unit target (ctest 1/1) and reference-safety check. Its local rebuild
 under the two-slot lane is still queued; the branch is not yet in the integrated tree.
+
+Prepared WIP integration `wip/duel-int-next` at **2c076515b** from
+`wip/duel-int-flips`, merging the Windows-green cast-order and DPE branches.
+Cast-order merged cleanly. The DPE merge required two resolutions: in
+`BatchRunner.cpp`, its `make_dc` builder retained all 76 side-A/side-B config
+assignments from the pre-merge path, including B's flags and mulligan key;
+in `DuelRunner.cpp`, the existing stop-after-round diagnostic was kept with
+DPE's half-turn hook. `git diff --cached --check` passed before the merge
+commit. This branch is pushed for combined CI and remains a validation branch;
+the flips pooled regression and the other workstreams still gate adoption.
