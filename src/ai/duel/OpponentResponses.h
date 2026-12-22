@@ -8,34 +8,56 @@
 // legal actions and prunes, it never picks one):
 //   1. AETHER VIAL puts (any untapped Vial; a creature card in hand with mana value = its charge counters): after
 //      attackers (a flash blocker; only when X attacked), after blockers (only a creature that pumps another creature
-//      of ours: a lord, when we blocked), and at the end step (the deploy that untaps with us and attacks).
+//      of ours: a lord, when we blocked), and at the end step (the deploy that untaps with us and attacks); after a
+//      cast when the spell threatens the Vial, or (Q9 (e), USER 2026-12-22) a Cosi's Trickster when the spell searches
+//      the caster's library (its shuffle then triggers the Trickster). Q9 (d): Vial -> Vodalian Hexcatcher then its
+//      sacrifice counter is section 5's Vial route. Q9 (a): the ACTIVE side's own lord put after blockers is
+//      ActivePuts below. docs/design/duel-vial-instant-speed.md.
 //      INCANDESCENT SOULSTOKE puts (tap_put_from_hand_*: {1}{R}, {T}, an Elemental creature card): after attackers
 //      only (the put creature is sacrificed at the beginning of the NEXT end step, which is this turn's; the
 //      projection carries sac_at_end_step, so the engine's end-step sweep sacrifices it in X's state and the
 //      Sacrifice crosses back).
 //   2. INSTANT BURN (template direct_damage, an Instant in hand: Lightning Bolt, Lightning Helix, Shard Volley,
 //      Searing Blood, Fireblast, Needle Drop, Skullcrack; Boros Charm's damage mode): at a creature of X's after
-//      attackers / after blockers / at the end step, and at X's face at the end step only.
+//      attackers / after blockers / at the end step, and at X's face at the end step only. Searing Blaze pairs
+//      X's player or planeswalker with a creature that player controls; its landfall amount reads the live state
+//      at resolution, and one target can still be hit if the other becomes illegal.
 //   3. PINGS: Pyrohemia's {R} (1 to each creature and each player, repeatable: k = 1..the red mana we can make) after
 //      blockers and at the end step; Grim Lavamancer's {R},{T}, exile two cards from our graveyard: 2 to any target,
 //      in the burn windows.
 //   4. FIREBREATHING BLOCKERS: after blockers, a blocking creature of ours with "{R}: +1/+0" (Scourge of Valkas,
 //      Inferno of the Star Mounts) pumps just enough to kill the attacker it blocks (every count when it shares it).
+//   5. COUNTERSPELLS AND THEIR KIN (WP10d; below).
+//   6. OUR OWN INSTANT-SPEED ACTIONS (WP-C2; OpponentResponses.cpp section 6 states windows, prunes and choices):
+//      CYCLING at the end step and after a cast of a spell that threatens our cycling-draw replacer (Unpredictable
+//      Cyclone's walk and free cast run in our own state; a free-cast Emrakul's extra turn is taken right after the
+//      other side's turn); INSTANT DRAWS AND TUTORS at the end step (Brainstorm, Brainsurge, Long-Term Plans; any
+//      instant draw_spell without a target or another resolution choice); a HORIZON LAND's draw at the end step
+//      (Waterlogged Grove); SINK INTO STUPOR's permanent mode after attackers and at the end step; a FLASH CREATURE
+//      (Vodalian Hexcatcher) after attackers (a blocker) and at the end step; and AETHER VIAL after a cast of a spell
+//      that threatens the Vial. A choice made while the action resolves (a put-back, the tutored card, a cycling
+//      scry, the free cast) is the driver's searched OwnerChoose (DuelResponse.h).
 //
 // THE PRUNES (provider restrictions, each stated where it is applied in OpponentResponses.cpp):
-//   * face damage only at the end step (the same damage earlier in the turn reaches the same total, and the end step
+//   * face-only damage at the end step (the same damage earlier in the turn reaches the same total, and the end step
 //     holds the mana and the card longest: a dominance under the duel's model, where X's own turn cannot gain from
 //     our having cast it earlier);
-//   * a burn spell / Lavamancer at a creature only when that damage kills it now (damage already marked + this
+//   * ordinary burn / Lavamancer at a creature only when that damage kills it now (damage already marked + this
 //     damage >= its lethal toughness), or, after blockers, at a blocked attacker (combat damage may finish it);
+//     Searing Blaze also offers any legal X creature at the end step because its paired player hit is useful;
 //   * identical targets folded (LegendCopiesInterchangeable: a sound identity fold);
 //   * a sacrificed land (Shard Volley, Fireblast's alternative cost) is a tapped one before an untapped one of the
 //     same name (a sound dominance: the remaining lands are then a superset in untapped mana).
 // NOT OFFERED YET (WP10c's remaining list, reported): Vial / Soulstoke puts of a creature whose enter trigger acts on
 // the OTHER side (Skyclave Apparition, White Orchid Phantom, Fury, Foundation Breaker) or that copies (Phantasmal
-// Image); Searing Blaze; end-step tutors and digs; combat tricks (Swords to Plowshares, Invigorate, Heliod, Dina, Unexpectedly Absent).
+// Image), and a flash creature of either kind; Cyclone's free cast of a hit whose cast or enter trigger acts on the
+// other side (the Ulamogs) or carries its own resolution choice (declined to the bottom instead); the active side's
+// own cycling in answer to a response (a second cycle against a Force of Vigor at its cycle point); instant digs with
+// a look (Opt's scry, a cast_reorder) or a target; the split route's responder extra turn (in-process only);
+// combat tricks (Swords to Plowshares, Invigorate, Heliod, Dina, Unexpectedly Absent).
 #include "DuelResponse.h"
 
+#include <string>
 #include <vector>
 
 struct GameState;
@@ -64,6 +86,21 @@ void Answers(const duelresp::CounterCtx& c, std::vector<duelresp::Option>& out);
 // `own`) still pay {n} from its sources usable at this window of `active`; can / does the active side (player 0 of
 // `active`) pay {n} now.
 bool CanPayGeneric(const GameState& active, const GameState& own, int n);
+
+// ---- Q9: AETHER VIAL AT INSTANT SPEED (docs/design/duel-vial-instant-speed.md; USER 2026-12-22) ----------------------
+// (a) THE ACTIVE SIDE'S OWN COMBAT. At the after-blockers site of its real turn the ACTIVE side gets priority first
+// (CR 117.3b): GenericWindow offers it ActivePuts -- each untapped Vial level x each distinct LORD name in hand at that
+// charge (a non-lord put cannot change this combat; main 2 holds it with more information) -- searched beside pass.
+// `pay_active` puts the creature in the active side's own state (player 0). ActiveWindows: the after-blockers bit while
+// such a put exists (ORed into the window mask by the driver).
+unsigned ActiveWindows(const GameState& active);
+void ActivePuts(const GameState& active, const duelhook::PrioritySite& site, std::vector<duelresp::Option>& out);
+// (e) THE OTHER SIDE'S END-OF-TURN FETCH CRACK. Our Vial puts of a creature that watches the other side's shuffles
+// (Cosi's Trickster), one per Vial level and name: (Vial card number, creature card number, name). VialPut taps the
+// Vial and puts the card (player 0 of `own`); false if either is gone or the Vial is tapped.
+struct WatcherPut { int vial = 0; int card = 0; std::string name; };
+std::vector<WatcherPut> ShuffleWatcherPuts(const GameState& own);
+bool VialPut(GameState& own, int vial, int card);
 bool CanPayGenericActive(const GameState& active, int n);
 bool PayGenericActive(GameState& active, int n);
 }  // namespace opresp

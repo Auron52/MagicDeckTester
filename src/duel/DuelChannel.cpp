@@ -107,6 +107,8 @@ const char* MsgKindName(MsgKind k)
     case MsgKind::Counters: return "counters";
     case MsgKind::SearchBasic: return "search-basic";
     case MsgKind::Island:  return "island";
+    case MsgKind::RevealTopLand: return "reveal-top-land";
+    case MsgKind::Loyalty: return "loyalty";
     }
     return "?";
 }
@@ -127,6 +129,7 @@ void ArmCrossSide(GameState& s, const std::vector<Card>& other_mainboard)
         if (d == nullptr) { continue; }
         if (d->params.land_tap_damage_each_player > 0) { s.dmg_events_armed = true; }
         if (d->params.each_player_draw_cap_per_turn > 0) { s.deck_has_draw_cap = true; }
+        if (d->params.incinerator_damage_trigger) { s.deck_tracks_noncombat_damage = true; }
         // WP6: the enter cascade's per-game presence gate, for the other side's enter watchers projected here.
         if (CrossSideCard(*d) && d->enter_watcher) { s.deck_has_creature_enter_watcher = true; }
         if (d->params.static_all_permanents_enchantments || d->params.static_animate_other_nonaura_enchantments_mv)
@@ -332,6 +335,9 @@ PublicView Snapshot(const GameState& s)
                 else if (CreatureHasFirstStrike(p, s))   { c.AddKeyword(Keyword::FirstStrike); }
                 if (CreatureHasDeathtouch(p, s))         { c.AddKeyword(Keyword::Deathtouch); }
                 if (CreatureHasLifelink(p, s))           { c.AddKeyword(Keyword::Lifelink); }
+                // The responder casts instants in this state during the active side's turn.
+                // Keep prowess so that cast-time triggers pump this live projection.
+                if (p.card.HasKeyword(Keyword::Prowess))  { c.AddKeyword(Keyword::Prowess); }
             }
             else if (twin != nullptr && twin->params.creature_requires_devotion > 0)
             {
@@ -348,6 +354,11 @@ PublicView Snapshot(const GameState& s)
             // No definition (unless whitelisted): no triggered, activated or static abilities here. A live twin's
             // definition holds only its conditional statics (WP9).
             q.def_absent = !cross && twin == nullptr;
+            // WP-B item 1 (CR 702.16b): "protection from spells that are one or more colors" (Emrakul) is a static the
+            // other side must see -- its own-turn Force of Vigor may not target it. The projection has no definition,
+            // so it travels as a tag (ProtectedFromSource reads it).
+            if (pd != nullptr && pd->params.protection_from_colored_spells)
+            { q.card.AddKeyword(Keyword::ProtectionFromColoredSpells); }
         }
         // SHROUD (CR 702.18a) as the owner's state computes it -- Lightning Greaves on a creature, Sterling Grove's grant
         // on every other enchantment of its controller (under Enchanted Evening: every permanent, lands included), a
@@ -365,6 +376,9 @@ PublicView Snapshot(const GameState& s)
         q.tapped            = p.tapped;
         q.is_token          = p.is_token;
         q.fade_counters     = p.fade_counters; // public Wave resource, used by the defender's projected leaf
+        // R2-33: a planeswalker's loyalty is public and is what the other side attacks / burns; before this a projected
+        // walker had loyalty 0, so one point of damage there killed the real one (Diff sent its death).
+        q.loyalty           = p.loyalty;
         q.entered_this_turn = false;
         // WP8 (R2-20, R2-49): what this permanent does to a LAND, in the viewer's numbering (an own number n is
         // kProjBase+n there; a projection kProjBase+n is the viewer's own n). A land Aura keeps its host; a Spreading
@@ -440,11 +454,15 @@ Given Project(GameState& s, const PublicView& v)
     {
         if (p.controller_index == 1 && p.card.IsLand() && IsProjection(p.card.m_number) && LandTypeChangedToIsland(s, p))
         { g.island.push_back(p.card.m_number); }
+        // R2-33: each projected walker's loyalty here, the baseline Diff's Loyalty message is measured from.
+        if (p.controller_index == 1 && IsProjection(p.card.m_number) && p.card.HasType(CardType::Planeswalker))
+        { g.loyalty.emplace_back(p.card.m_number, p.loyalty); }
     }
     // E8: the other side's library (empty unless the view carries one): the deck-out gate is live with it.
     s.players[1].library = Library{};
     s.opponent_decked = false;
     s.duel_until_mv_runs = 0;
+    s.duel_guide_reveals = 0;   // WP-B item 3
     s.duel_leaves.clear();   // R2-17: this turn's leave causes start empty
     s.duel_life.clear();     // WP7: this turn's life events start empty
     s.duel_until_mv_threshold = 0;
@@ -658,6 +676,9 @@ std::vector<Msg> Diff(const GameState& s, const Given& g, Channel ch, std::vecto
         if (exiled > 0) { out.push_back(Msg{ MsgKind::ExileTop, 0, exiled, "" }); }
         for (int r = 0; r < s.duel_until_mv_runs; ++r)
         { out.push_back(Msg{ MsgKind::ExileUntilMv, 0, static_cast<int>(s.duel_until_mv_threshold), "" }); }
+        // WP-B item 3: Goblin Guide's reveals, resolved by the owner on its real top card.
+        if (s.duel_guide_reveals > 0)
+        { out.push_back(Msg{ MsgKind::RevealTopLand, 0, static_cast<int>(s.duel_guide_reveals), "Goblin Guide" }); }
         for (const std::string& n : names) { out.push_back(Msg{ MsgKind::ExileName, 0, 0, n }); }
     }
     // Where a projection that is no longer on our battlefield went.
@@ -719,6 +740,15 @@ std::vector<Msg> Diff(const GameState& s, const Given& g, Channel ch, std::vecto
             if (const int pc = PlusCountersOn(p); pc > 0)
             { out.push_back(Msg{ MsgKind::Counters, own, pc, p.card.m_name.str() }); }
             // WP8 (R2-20): the land became an Island here (our Seas / Tide Shaper), or stopped being one.
+            // R2-33: loyalty the projected walker lost here (attacked, burned) and survived; its death crosses as Dies.
+            if (p.card.HasType(CardType::Planeswalker))
+            {
+                for (const auto& [wn, was] : g.loyalty)
+                {
+                    if (wn == num && p.loyalty < was)
+                    { out.push_back(Msg{ MsgKind::Loyalty, own, was - p.loyalty, p.card.m_name.str() }); }
+                }
+            }
             if (p.card.IsLand())
             {
                 const bool now = LandTypeChangedToIsland(s, p);
@@ -835,6 +865,28 @@ bool Apply(GameState& s, const std::vector<Msg>& msgs, std::vector<std::string>*
             for (; applied < m.amount && !p.library.empty(); ++applied) { s.exile.push_back(p.library.DrawTop()); }
             break;
         }
+        case MsgKind::RevealTopLand:
+        {
+            // WP-B item 3 (Goblin Guide's attack trigger): "defending player reveals the top card of their library. If
+            // it's a land card, that player puts it into their hand." Each reveal on the owner's REAL top card, in order:
+            // a land goes to the hand (a nonland stays on top, so a second reveal shows the same card).
+            // The log line names each revealed card (Apply's log; the replay's SYNC step shows it). No play event: the
+            // per-side log's actions are the side's own (the replay checker matches them one to one).
+            Player& p = s.players[static_cast<std::size_t>(s.active_player_index)];
+            name = m.name + " x" + std::to_string(m.amount) + ":";
+            for (int k = 0; k < m.amount && !p.library.empty(); ++k)
+            {
+                const Card top = p.library.front();
+                const CardDefinition* def = CardDatabase::Instance().LookupCached(top);
+                const bool land = def != nullptr ? def->card.IsLand() : top.IsLand();
+                name += std::string(k == 0 ? " " : ", ") + top.m_name.str() + (land ? " to hand" : " stays on top");
+                if (!land) { continue; }
+                p.library.erase(p.library.begin());
+                EnterHand(s, s.active_player_index, top, HandEntryReason::Reveal);
+                ++applied;
+            }
+            break;
+        }
         case MsgKind::ExileUntilMv:
         {
             // E8: the real resolution of the run, on the owner's REAL top cards (the active side counted it on a
@@ -948,6 +1000,29 @@ bool Apply(GameState& s, const std::vector<Msg>& msgs, std::vector<std::string>*
             applied = 1;
             break;
         }
+        case MsgKind::Loyalty:
+        {
+            // R2-33: our planeswalker lost `amount` loyalty in the other state (its projection was attacked or burned
+            // there and survived). 0 loyalty here is a state-based death (CR 704.5i).
+            const int bi = FindBf(s, m.number);
+            if (bi < 0 || s.battlefield[static_cast<std::size_t>(bi)].controller_index != s.active_player_index) { break; }
+            Permanent& q = s.battlefield[static_cast<std::size_t>(bi)];
+            if (!q.card.HasType(CardType::Planeswalker)) { break; }
+            name = q.card.m_name.str();
+            q.loyalty -= m.amount;
+            for (Counter& c : q.counters) { if (c.type == Counter::Type::Loyalty) { c.count = std::max(0, q.loyalty); } }
+            if (q.loyalty <= 0)
+            {
+                const Card dead = q.card;
+                s.players[static_cast<std::size_t>(q.owner_index)].graveyard.push_back(RevealedCard(dead));
+                s.battlefield.erase(s.battlefield.begin() + bi);
+                RefreshDevotionCreatures(s);
+                RefreshTypeStatics(s);
+                RefreshReconfigureCreatures(s);
+            }
+            applied = 1;
+            break;
+        }
         case MsgKind::Counters:
         {
             // WP6: +1/+1 counters put on our permanent's projection in the other state (Hamletback Goliath).
@@ -967,7 +1042,7 @@ bool Apply(GameState& s, const std::vector<Msg>& msgs, std::vector<std::string>*
                            + (name.empty() ? "" : " " + name)
                            + (m.kind == MsgKind::Life || m.kind == MsgKind::Poison || m.kind == MsgKind::Mill
                               || m.kind == MsgKind::ExileTop || m.kind == MsgKind::ExileUntilMv || m.kind == MsgKind::Tuck
-                              || m.kind == MsgKind::Counters || m.kind == MsgKind::Island
+                              || m.kind == MsgKind::Counters || m.kind == MsgKind::Island || m.kind == MsgKind::Loyalty
                               ? " " + std::to_string(m.amount) : "")
                            + (m.link != 0 ? " (until #" + std::to_string(m.link) + " leaves)" : "")
                            + (applied > 0 ? "" : " (no effect)"));
@@ -1045,6 +1120,12 @@ int ChumpAwareTurns(long long life, std::vector<RaceAtk> atks, std::vector<RaceB
 }
 }  // namespace
 
+static bool PwLeafOn()
+{
+    static const bool env = EnvOn("MTG_DUEL_PW_LEAF");
+    return heurarm::Flag(heurarm::DUEL_PW_LEAF, env);
+}
+
 LeafScore DefenderLeaf(const GameState& s, const DecisionProvider* defender_provider)
 {
     const int att = s.active_player_index;
@@ -1063,6 +1144,14 @@ LeafScore DefenderLeaf(const GameState& s, const DecisionProvider* defender_prov
         const Permanent& p = s.battlefield[static_cast<std::size_t>(i)];
         if (p.controller_index == def && defender_provider != nullptr)
         { my_mat += defender_provider->DefenderPermanentValue(s, def, i); }
+        // R2-33 (MTG_DUEL_PW_LEAF, a valuation lever, DEFAULT OFF, USER-owned): a planeswalker counts in its controller's
+        // board as mana value + loyalty, so the block search can defend one the attackers sent damage at. Block / Wave
+        // searches only (they pass the defender's provider); every other user of this leaf keeps its score.
+        if (defender_provider != nullptr && p.card.HasType(CardType::Planeswalker) && p.loyalty > 0 && PwLeafOn())
+        {
+            const long long v = std::max(0, p.card.m_mana_cost.ManaValue()) + p.loyalty;
+            if (p.controller_index == def) { my_mat += v; } else { opp_mat += v; }
+        }
         if (!CreatureNow(p)) { continue; }
         const int pw = std::max(0, CombatPowerOf(p, s));
         const int lt = LethalToughness(p, s);
@@ -2217,9 +2306,109 @@ RespSearchResult SearchResponse(const GameState& s, int n_y, const std::function
     return out;
 }
 
+// The defender's SACRIFICE ORDER and identity classes (SearchAnnihilator's `classes`), cheapest first. It is the order
+// of the candidates, not the choice: SearchAnnihilator resolves and scores every candidate (every one at an unlimited
+// budget; SacCandidateCap of them, in this order, at a finite one), and DefenderLeaf decides every trade that touches the
+// race (a creature, a Wave's counters, a linked exile coming back). The order settles only what the leaf cannot see,
+// which is the noncreature permanents: tokens, then lands (an unenchanted one first, a tapped one first), then the other
+// noncreatures (enchantments, artifacts: EE's lock pieces), then creatures (smallest first). Ties in battlefield order
+// (oldest first, the goldfish rule). A CLASS is a run of interchangeable permanents: same name, tapped state,
+// token-ness, counters and P/T, with no Aura on it, not attached to anything as an Aura, and no exile linked to it (an
+// identity fold). WP-B item 5: an attached Aura is its own class (two Wild Growths on different lands are not
+// interchangeable once a sacrificed host takes its Auras along), and the attachments travel in `attach`.
+// THE VALUE ORDER (WP-B item 5, cyclone audit P2; an ORDER, so a temporary lever, default OFF until its A/B):
+// MTG_DUEL_SAC_VALUE_ORDER=1 orders the other noncreatures by the owner's DefenderPermanentValue (least valuable first),
+// then by name, instead of by name alone (Opalescence sorted before Sterling Grove, Utopia Sprawl and Wild Growth).
+// It changes which candidates a finite budget reaches first and which one wins a tie; nothing at an unlimited budget.
+SacClasses DefenderSacClasses(const GameState& s, const GameState& owner, const DecisionProvider* prov)
+{
+    static const bool s_value_order = EnvOn("MTG_DUEL_SAC_VALUE_ORDER");
+    SacClasses out;
+    // The owner's Auras of its own, by host (owner numbers). Owner state: player 0 is the owner.
+    struct Att { int aura, host; bool fold_ok; };
+    std::vector<Att> atts;
+    const std::uint32_t land_gy_readers = GyR_AllNames | GyR_TypeCounts | GyR_LandsEdgeNames | GyR_DescendCount;
+    const bool gy_blind = (owner.deck_gy_readers & land_gy_readers) == 0;
+    auto linked_in = [](const GameState& st, int num)
+    {
+        for (const Card& c : st.exile)
+        { if (CardIsExileUntilLeaves(c) && ExileUntilLeavesSource(c) == num) { return true; } }
+        return false;
+    };
+    for (const Permanent& q : owner.battlefield)
+    {
+        if (q.aura_attached_to == 0 || q.controller_index != 0 || IsProjection(q.card.m_number)) { continue; }
+        const CardDefinition* ad = q.def_absent ? nullptr : CardDatabase::Instance().LookupCached(q.card);
+        if (ad == nullptr || !ad->params.is_aura) { continue; }
+        const Permanent* host = nullptr;
+        for (const Permanent& h : owner.battlefield) { if (h.card.m_number == q.aura_attached_to) { host = &h; break; } }
+        if (host == nullptr || host->controller_index != 0 || IsProjection(host->card.m_number)) { continue; }
+        const bool fold_ok = gy_blind && host->card.IsLand() && !ad->params.aura_is_bestow_face
+                          && q.counters.empty() && host->counters.empty() && q.fade_counters == 0
+                          && !linked_in(owner, q.card.m_number) && !linked_in(owner, host->card.m_number);
+        atts.push_back({ q.card.m_number, host->card.m_number, fold_ok });
+    }
+    struct E { int rank, auras, untapped, pt, value, idx, num; std::string name; bool single; };
+    std::vector<E> es;
+    for (int i = 0; i < static_cast<int>(s.battlefield.size()); ++i)
+    {
+        const Permanent& p = s.battlefield[static_cast<std::size_t>(i)];
+        if (p.controller_index != 1) { continue; }
+        const bool cr = p.card.IsCreature() || p.is_animated;
+        const int own = IsProjection(p.card.m_number) ? OwnerNumber(p.card.m_number) : 0;
+        int auras = 0;
+        if (own != 0)
+        { for (const Permanent& q : owner.battlefield) { if (q.aura_attached_to == own || q.equipped_to == own) { ++auras; } } }
+        bool attached = false;
+        for (const Att& a : atts) { if (own != 0 && a.aura == own) { attached = true; break; } }
+        const bool linked = linked_in(s, p.card.m_number);
+        E e;
+        e.rank = cr ? 3 : (p.is_token ? 0 : (p.card.IsLand() ? 1 : 2));
+        e.auras = auras;
+        e.untapped = p.tapped ? 0 : 1;
+        e.pt = cr ? p.card.m_power.value_or(0) + p.card.m_toughness.value_or(0) : 0;
+        e.value = (s_value_order && e.rank == 2 && prov != nullptr) ? prov->DefenderPermanentValue(s, 1, i) : 0;
+        e.idx = i;
+        e.num = p.card.m_number;
+        e.name = p.card.m_name.str();
+        e.single = auras > 0 || attached || linked || p.fade_counters > 0 || !p.counters.empty();
+        es.push_back(std::move(e));
+    }
+    std::stable_sort(es.begin(), es.end(), [](const E& a, const E& b)
+    {
+        if (a.rank != b.rank) { return a.rank < b.rank; }
+        if (a.auras != b.auras) { return a.auras < b.auras; }
+        if (a.untapped != b.untapped) { return a.untapped < b.untapped; }
+        if (a.pt != b.pt) { return a.pt < b.pt; }
+        if (a.value != b.value) { return a.value < b.value; }
+        if (a.name != b.name) { return a.name < b.name; }
+        return a.idx < b.idx;
+    });
+    for (std::size_t i = 0; i < es.size(); ++i)
+    {
+        const E& e = es[i];
+        const bool join = i > 0 && !e.single && !es[i - 1].single && es[i - 1].rank == e.rank
+                       && es[i - 1].untapped == e.untapped && es[i - 1].pt == e.pt && es[i - 1].name == e.name;
+        if (join) { out.classes.back().push_back(e.num); } else { out.classes.push_back({ e.num }); }
+    }
+    // The attachments, in `s`'s numbers, for the defender's permanents present there.
+    auto present = [&](int num)
+    {
+        for (const Permanent& p : s.battlefield) { if (p.card.m_number == num && p.controller_index == 1) { return true; } }
+        return false;
+    };
+    for (const Att& a : atts)
+    {
+        const int an = kProjBase + a.aura, hn = kProjBase + a.host;
+        if (present(an) && present(hn)) { out.attach.push_back({ an, hn, a.fold_ok }); }
+    }
+    return out;
+}
+
 SacChoice SearchAnnihilator(const GameState& s, const std::vector<int>& atk_idx, int declared_n, int n,
                             const std::vector<std::vector<int>>& classes, const std::vector<std::pair<int, int>>& waves,
-                            int wave_left, bool unlimited, const BlockPrune* prune)
+                            int wave_left, bool unlimited, const BlockPrune* prune,
+                            const std::vector<SacAttach>* attach, int sac_cap)
 {
     SacChoice out;
     int avail = 0;
@@ -2227,7 +2416,21 @@ SacChoice SearchAnnihilator(const GameState& s, const std::vector<int>& atk_idx,
     const int m = std::min(n, avail);
     // The sacrifice multisets: counts per class summing to m, most of the earlier (cheaper) classes first.
     std::vector<std::vector<int>> sets;
-    const int cap = unlimited ? 1 << 20 : kSacCap;
+    const int cap = unlimited ? 1 << 20 : std::max(1, sac_cap);
+    // THE AURA-HOST DOMINANCE (SacAttach::fold; DuelChannel.h): a set holding a host but not its foldable Aura is
+    // dominated by the same set with the Aura in its place (enumerated too: the Aura is a class of its own). Skipped
+    // before it counts toward the cap, so a finite budget spends its candidates on sets that can be best.
+    auto dominated = [&](const std::vector<int>& set)
+    {
+        if (attach == nullptr) { return false; }
+        for (const SacAttach& a : *attach)
+        {
+            if (!a.fold) { continue; }
+            const bool h = std::find(set.begin(), set.end(), a.host) != set.end();
+            if (h && std::find(set.begin(), set.end(), a.aura) == set.end()) { return true; }
+        }
+        return false;
+    };
     {
         const int k = static_cast<int>(classes.size());
         std::vector<int> suffix(static_cast<std::size_t>(k) + 1, 0);   // members in classes [i, k)
@@ -2237,7 +2440,7 @@ SacChoice SearchAnnihilator(const GameState& s, const std::vector<int>& atk_idx,
         std::function<void(int, int)> rec = [&](int i, int left)
         {
             if (static_cast<int>(sets.size()) >= cap) { return; }
-            if (left == 0) { sets.push_back(pick); return; }
+            if (left == 0) { if (!dominated(pick)) { sets.push_back(pick); } return; }
             if (i >= k || suffix[static_cast<std::size_t>(i)] < left) { return; }
             const std::vector<int>& c = classes[static_cast<std::size_t>(i)];
             const int hi = std::min(left, static_cast<int>(c.size()));
@@ -2325,6 +2528,20 @@ SacChoice SearchAnnihilator(const GameState& s, const std::vector<int>& atk_idx,
                 const bool cr = CreatureNow(probe.battlefield[static_cast<std::size_t>(bi)]);
                 SacrificePermanentAt(probe, 1, bi);
                 if (cr) { FireOppCreatureDies(probe, 1); }
+            }
+            // CR 704.5m (WP-B item 5): the Auras on a sacrificed host go to the graveyard with it. The projections here
+            // carry no attachment, so the owner's (`attach`) says which; the owner's real state does the same.
+            if (attach != nullptr)
+            {
+                for (const SacAttach& a : *attach)
+                {
+                    if (FindBf(probe, a.host) >= 0) { continue; }
+                    const int ai = FindBf(probe, a.aura);
+                    if (ai < 0) { continue; }
+                    const Permanent gone = probe.battlefield[static_cast<std::size_t>(ai)];
+                    probe.battlefield.erase(probe.battlefield.begin() + ai);
+                    if (!gone.is_token) { probe.players[1].graveyard.push_back(RevealedCard(gone.card)); }
+                }
             }
             // An attacker exiled by W0 and returned by the sacrifice is a NEW object (CR 400.7), out of combat.
             std::vector<int> nums2;
@@ -2647,6 +2864,27 @@ bool LookaheadOpponentCombat(GameState& s)
     return !s.players[0].HasLost();
 }
 
+// WP-L item 2: does this duel side's own list (every zone that holds our cards after the mulligan) hold a land or
+// permanent whose mana tap damages us (CardParams::tap_self_damage: pain lands, City of Brass, Ancient Tomb)? Behind
+// MTG_DUEL_PAIN_PAY (HeuristicArm DUEL_PAIN_PAY, default ON). A side with no pain source is left unarmed: the payer
+// would have nothing to minimise, and arming also turns off payment shortcuts that read an unarmed board.
+bool OwnListArmsPainPay(const GameState& s)
+{
+    static const bool env = EnvOn("MTG_DUEL_PAIN_PAY", true);
+    if (!heurarm::Flag(heurarm::DUEL_PAIN_PAY, env)) { return false; }
+    auto pain = [](const Card& c)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        return d != nullptr && d->params.tap_self_damage > 0;
+    };
+    const Player& me = s.players[0];
+    for (const Card& c : me.hand) { if (pain(c)) { return true; } }
+    for (std::size_t i = 0; i < me.library.size(); ++i) { if (pain(me.library[i])) { return true; } }
+    for (const Card& c : me.graveyard) { if (pain(c)) { return true; } }
+    for (const Permanent& p : s.battlefield) { if (p.controller_index == 0 && pain(p.card)) { return true; } }
+    return false;
+}
+
 void PrepareDuelState(GameState& s)
 {
     Player& opp = s.players[1];
@@ -2663,6 +2901,10 @@ void PrepareDuelState(GameState& s)
                                        [](const Permanent& p) { return p.controller_index != 0; }),
                         s.battlefield.end());
     s.own_death_live = true;
+    // WP-L item 2 (2026-12-21): on a duel side our life always matters, so a side whose own list holds a pain source
+    // arms the damage-event model (OwnListArmsPainPay), and the pain-aware minimum-damage payer (dmgev::PainAwarePay)
+    // chooses among the payments that make the same mana (a dominance fold under the mana-payment exemption).
+    if (OwnListArmsPainPay(s)) { s.dmg_events_armed = true; }
     s.ctrl_block = static_cast<std::uint8_t>(1 + static_cast<int>(ctrlblock::Policy::Rule));
     // The own-turn search's Hexcatcher counter model: GameState::duel_hex_search's comment.
     s.duel_hex_search = true;

@@ -28,10 +28,17 @@
 #include <utility>
 #include <vector>
 
+class DecisionProvider;
+
 namespace duelprov
 {
 struct OpponentProfile
 {
+    // The opponent's duel class (the interned probe instance SelectDuelProvider asks for its lock pieces): the OWNER
+    // of the permanents a threat-tier read asks (DecisionProvider::ThreatTier, duel-threat-tiers-draft.md E1). Set by
+    // SelectDuelProvider; nullptr = no declaration (every permanent untagged). Process-lifetime (interned).
+    const DecisionProvider* threat_owner = nullptr;
+
     bool has_sweepers = false;
     bool exile_removal = false;
     bool small_creatures = false;
@@ -40,6 +47,16 @@ struct OpponentProfile
     // prune runs only after the mulligan, so the shared-mulligan key must not split on it.
     bool pressures_life = false;
     static constexpr int kLifePressureCards = 12;
+    // ANY INTERACTION with an opposing threat or swing (ST3, USER 2026-12-20: "we need to consider all removal,
+    // counterspells etc., not even just Parallax Wave"): a counterspell, targeted removal of any kind (destroy, exile,
+    // bounce, tuck, damage that can hit a creature), a sweeper, or a flash creature (a surprise blocker). Read by
+    // StompyDuel's tutor (a "certain lethal" read is not certain against it). NOT in Bits().
+    bool has_interaction = false;
+    // HAND DISRUPTION (the land-drop prune's exception; USER 2026-12-19: "skipping land drops is the kind of thing we
+    // can heuristically prune for many decks as there is little to no benefit except perhaps against discard decks"):
+    // any card that makes US discard from our hand (Sire of Insanity's end-step hand discard, Neheb's combat-damage
+    // discard). NOT in Bits(): read only by the land-drop prune after the mulligan.
+    bool hand_disruption = false;
 
     // Evidence (copies).
     int creature_sweepers = 0;     // mass creature removal (damage / debuff / exile / bounce all, Pyrohemia, Ajani 0)
@@ -51,6 +68,8 @@ struct OpponentProfile
     int art_ench_cards = 0;        // nonland artifacts / enchantments (artifact and enchantment creatures included)
     int lock_pieces = 0;           // copies the deck's duel provider names (IsLockOrComboPiece)
     int life_pressure_cards = 0;   // cheap attackers + cheap player burn + repeating player damage (pressures_life)
+    int interaction_cards = 0;     // counterspells + removal + sweepers + flash creatures (has_interaction)
+    int discard_cards = 0;         // copies that make the other player discard from hand (hand_disruption)
 
     // The opponent's printed MAINBOARD as (name, copies) in first-occurrence order (WP18 / R2-52: Mill's Surgical
     // Extraction ranking reads the REAL opponent's list in a duel, not the goldfish pool's). Not part of Bits() / Key():
@@ -76,7 +95,9 @@ struct OpponentProfile
              + " exile_cards=" + std::to_string(exile_removal_cards) + " creatures=" + std::to_string(creature_cards)
              + " small_t<=2=" + std::to_string(small_creature_cards) + " art_ench_cards=" + std::to_string(art_ench_cards)
              + " lock=" + std::to_string(lock_pieces) + "] pressure=" + b(pressures_life) + "["
-             + std::to_string(life_pressure_cards) + "]";
+             + std::to_string(life_pressure_cards) + "] interaction=" + b(has_interaction) + "["
+             + std::to_string(interaction_cards) + "] discard=" + b(hand_disruption) + "["
+             + std::to_string(discard_cards) + "]";
     }
 };
 }  // namespace duelprov

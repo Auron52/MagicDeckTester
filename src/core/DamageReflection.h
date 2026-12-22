@@ -844,11 +844,59 @@ inline int AttackHoldCode(int number)
     return kAttackHoldPinBase - number;
 }
 inline bool IsAttackHoldCode(int v) { return v < kAttackHoldPinBase && v > kAttackHoldPinBase - (1 << 27); }
+// ATTACKING A PLANESWALKER (CR 506.3, 508.1b; duel-audit-round2.md R2-33, Midrange Burn duel work). Which defender each
+// attacker attacks -- the defending player or a planeswalker that player controls -- is SEARCHED by the combat fan
+// (TurnSolver.cpp, AppendSubdecisionAxes, "ATTACKING A PLANESWALKER"): each assignment is a plan variant whose combat
+// suffix carries, right after the hold codes, one GROUP per attacked walker: AttackPwWalkerCode(walker) followed by an
+// AttackPwAttackerCode(attacker) per creature sent at it. Absent = the player (every combat before this). The codes ride
+// GameState::scripted_combat_reflect like the holds, so the rollout's SimulateCombat and the executor's real combat read
+// the same assignment (ResolveCombatDamage routes the player-bound damage of such an attacker to the walker).
+// Codes: walker kAttackPwWalkerBase - number, attacker kAttackPwAttackerBase - number, number in [1, 2^24): both below
+// every attack-hold code (> -0x38000000) and above every trigger-order code (<= kOrderPinBase = -0x3C000000).
+inline constexpr int kAttackPwWalkerBase   = -0x38000000;
+inline constexpr int kAttackPwAttackerBase = -0x39000000;
+inline int AttackPwCode(int base, int number)
+{
+    if (number <= 0 || number >= (1 << 24))
+    {
+        std::fprintf(stderr, "[rfx] FATAL: attack-walker id %d cannot be encoded\n", number);
+        std::abort();
+    }
+    return base - number;
+}
+inline int AttackPwWalkerCode(int number) { return AttackPwCode(kAttackPwWalkerBase, number); }
+inline int AttackPwAttackerCode(int number) { return AttackPwCode(kAttackPwAttackerBase, number); }
+inline bool IsAttackPwWalkerCode(int v) { return v < kAttackPwWalkerBase && v > kAttackPwWalkerBase - (1 << 24); }
+inline bool IsAttackPwAttackerCode(int v) { return v < kAttackPwAttackerBase && v > kAttackPwAttackerBase - (1 << 24); }
+inline bool IsAttackPwCode(int v) { return IsAttackPwWalkerCode(v) || IsAttackPwAttackerCode(v); }
+// The leading DECLARATION codes of a combat suffix (holds, then walker groups): consumed at the declaration and kept on
+// the state for the turn; the reflection pins come after them.
 inline std::size_t LeadingAttackHolds(const std::vector<int>& combat)
 {
     std::size_t n = 0;
-    while (n < combat.size() && IsAttackHoldCode(combat[n])) { ++n; }
+    while (n < combat.size() && (IsAttackHoldCode(combat[n]) || IsAttackPwCode(combat[n]))) { ++n; }
     return n;
+}
+inline bool HasAttackPwCodes(const std::vector<int>& v)
+{
+    for (int x : v) { if (IsAttackPwCode(x)) { return true; } }
+    return false;
+}
+// The planeswalker (card number) the attacker `number` attacks under the installed combat suffix, 0 = the player.
+// Not gated on reflect_armed: any deck may face a walker.
+inline int AttackPwTarget(const GameState& s, int number)
+{
+    if (s.scripted_combat_reflect.empty() || number <= 0 || number >= (1 << 24)) { return 0; }
+    const int code = kAttackPwAttackerBase - number;
+    int walker = 0;
+    for (int v : s.scripted_combat_reflect)
+    {
+        if (IsAttackHoldCode(v)) { continue; }
+        if (IsAttackPwWalkerCode(v)) { walker = kAttackPwWalkerBase - v; continue; }
+        if (!IsAttackPwAttackerCode(v)) { break; }
+        if (v == code) { return walker; }
+    }
+    return 0;
 }
 // Is this creature held out of this turn's combat by the committed / scored plan? Cheap: false on every
 // unarmed state and on every state whose plan carries no combat suffix.

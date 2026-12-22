@@ -1,6 +1,14 @@
 #include "CycloneDuel.h"
 // Unpredictable Cyclone duel overrides (see CycloneDuel.h). The out-of-line DuelName() anchors the class's vtable in this file.
 
+#include "../HeuristicArm.h"
+#include "../../cards/CardDatabase.h"
+#include "../../core/EnvFlags.h"
+#include "../../core/GameLogger.h"
+#include "../../core/SpellEffects.h"
+
+#include <algorithm>
+
 const char* CycloneDuel::DuelName() const { return "CycloneDuel"; }
 
 // The lock / combo pieces this deck relies on (an OPPONENT's profile reads them: relies_on_art_ench, round-2 Q1 default
@@ -9,4 +17,298 @@ bool CycloneDuel::IsLockOrComboPiece(const CardDefinition& def) const
 {
     const std::string n = def.card.m_name.str();
     return n == "Unpredictable Cyclone";
+}
+
+// ---- WP13: TOXIC DELUGE (USER ruling 2, 2026-12-06, verbatim in duel-audit-round2.md) --------------------------------
+// "Toxic Deluge should indeed be unpruned with a real opponent." / "If they have no creatures, though, it can remain
+// pruned." / "I wouldn't search X most of the time. Usually you just want to wipe everything on their end. The only
+// counterexamples are cases where the life cost is heavy for less benefit, say if we need to pay a lot extra to kill
+// one less-threatening creature or if our own creatures are at risk."
+//
+// The card's sweep is modelled (CardParams::pay_x_life_all_creatures_minus_x), so the duel casts it. A CAPABILITY; the
+// goldfish CycloneProvider keeps the 2026-10-27 ruling (never cast), so goldfish Cyclone is byte-identical.
+bool CycloneDuel::CastsModelledInertCard(const CardDefinition& def) const
+{
+    return def.params.pay_x_life_all_creatures_minus_x;
+}
+
+namespace
+{
+// Does anyone but `controller` control a creature (Opalescence-animated enchantments count: the type static makes them
+// creatures; a man-land animated this turn counts too)?
+bool OpposingCreature(const GameState& s, int controller)
+{
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != controller && (p.card.IsCreature() || p.is_animated)) { return true; }
+    }
+    return false;
+}
+}   // namespace
+
+// Ruling 2's prune: the Deluge is not offered while the opponent controls no creature. Every other card keeps the
+// goldfish provider's answer. A human Cyclone keeps the cast (the viewer is never narrowed).
+bool CycloneDuel::OffersCastNow(const GameState& s, int controller, const CardDefinition& def) const
+{
+    if (def.params.pay_x_life_all_creatures_minus_x)
+    {
+        if (HumanPlayActive() || DecisionUnpruned(UnprunedGate::XSpell)) { return true; }
+        return OpposingCreature(s, controller);
+    }
+    return DuelBase<CycloneProvider>::OffersCastNow(s, controller, def);
+}
+
+// Ruling 2's X set, a RESTRICTION of the engine's menu `xs` (AllCreaturesMinusXCandidates: the smallest X per distinct
+// death set, up to the X that kills every creature; payable X only reach the action list). The search branches over
+// what is left; nothing here picks one.
+//   * X_all: the smallest engine X that kills EVERY opposing creature ("usually you just want to wipe everything on
+//     their end"; the max opposing lethal toughness, read off the predicted death sets so lords, life-dependent
+//     toughness and damage already marked are counted).
+//   * X_spare: only when X_all also kills creatures of ours -- the LARGEST lower opposing breakpoint (an engine X at
+//     which some opposing creature first dies) that kills strictly fewer of ours than X_all and at least one of
+//     theirs ("or if our own creatures are at risk"). One such X, per the ruling's "a lower breakpoint".
+//   * X_all not payable (X <= life - 1): the largest payable opposing breakpoint instead (agent default: the
+//     ruling does not cover an unaffordable wipe; the most of their board the life allows).
+// Every other X (X = 0, own-only breakpoints, a partial wipe that spares nothing of ours) is dropped. If the engine
+// menu holds no opposing breakpoint at all, it is left unchanged.
+// MTG_UNPRUNE=xspell (or MTG_UNPRUNED) restores the engine's menu. Never called in human play (every X is offered).
+void CycloneDuel::SweepXCandidates(const GameState& s, int controller, const CardDefinition& def,
+                                   std::vector<int>& xs) const
+{
+    if (!def.params.pay_x_life_all_creatures_minus_x || xs.empty()) { return; }
+    if (DecisionUnpruned(UnprunedGate::XSpell)) { return; }
+    int opp_total = 0;
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != controller && p.card.IsCreature()) { ++opp_total; }
+    }
+    if (opp_total == 0) { return; }
+    const int life = s.players[static_cast<std::size_t>(controller)].life;
+    auto controller_of = [&](int num) -> int
+    {
+        for (const Permanent& p : s.battlefield) { if (p.card.m_number == num) { return p.controller_index; } }
+        return -1;
+    };
+    struct Row { int x; int opp; int own; bool opp_break; };
+    std::vector<Row> rows;
+    GameState scratch = s;
+    std::vector<int> dead;
+    int prev_opp = 0;
+    std::vector<int> sorted = xs;
+    std::sort(sorted.begin(), sorted.end());
+    sorted.erase(std::unique(sorted.begin(), sorted.end()), sorted.end());
+    for (int x : sorted)
+    {
+        if (x <= 0) { continue; }
+        (void)AllCreaturesMinusXDeaths(s, controller, x, scratch, dead);
+        Row r{ x, 0, 0, false };
+        for (int n : dead)
+        {
+            const int c = controller_of(n);
+            if (c == controller) { ++r.own; }
+            else if (c >= 0)     { ++r.opp; }
+        }
+        r.opp_break = r.opp > prev_opp;
+        prev_opp = std::max(prev_opp, r.opp);
+        rows.push_back(r);
+    }
+    const Row* all = nullptr;
+    for (const Row& r : rows) { if (r.opp >= opp_total) { all = &r; break; } }
+    std::vector<int> keep;
+    if (all != nullptr && all->x <= life - 1)
+    {
+        keep.push_back(all->x);
+        if (all->own > 0)
+        {
+            const Row* spare = nullptr;
+            for (const Row& r : rows)
+            {
+                if (r.x >= all->x) { break; }
+                if (r.opp_break && r.opp > 0 && r.own < all->own) { spare = &r; }
+            }
+            if (spare != nullptr) { keep.push_back(spare->x); }
+        }
+    }
+    else
+    {
+        const Row* best = nullptr;
+        for (const Row& r : rows)
+        {
+            if (r.x > life - 1) { break; }
+            if (r.opp_break && r.opp > 0) { best = &r; }
+        }
+        if (best != nullptr) { keep.push_back(best->x); }
+    }
+    if (keep.empty()) { return; }
+    std::sort(keep.begin(), keep.end());
+    xs = std::move(keep);
+}
+
+// ---- review set 1 WP-C1: THE DELUGE POWER READ (see CycloneDuel.h for the USER's words and the calibration) ---------
+CycloneDuel::DelugeRead CycloneDuel::ReadDelugePower(const GameState& s, int me, const duelprov::OpponentProfile& opp)
+{
+    DelugeRead r;
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index == me) { continue; }
+        if (p.card.IsLand()) { ++r.opp_mana; }
+        if (!p.card.IsCreature() && !p.is_animated) { continue; }
+        const int mv = std::max(1, p.card.m_mana_cost.ManaValue());
+        r.board += mv;
+        if (p.card.HasSupertype(Supertype::Legendary)) { r.board += mv + 2; }   // the lynchpin weight
+    }
+    r.opp_mana = std::max(1, r.opp_mana);
+    r.turns10 = 10 * r.board / r.opp_mana;
+    r.creature_cards = opp.creature_cards;
+    const bool creature_deck = r.creature_cards >= kCreatureDeckCards;
+    if (r.turns10 >= 20 || (creature_deck && r.turns10 >= 10)) { r.level = 2; }
+    else if (r.turns10 >= 10 || creature_deck)                { r.level = 1; }
+    return r;
+}
+
+namespace
+{
+// MTG_DUEL_DELUGE_FETCH (DEFAULT ON, USER Q13 2026-12-22; HeuristicArm.h): the Tarn doctrine's black target for a live Deluge.
+bool DelugeFetchOn()
+{
+    static const bool on = EnvOn("MTG_DUEL_DELUGE_FETCH", true);   // DEFAULT ON (USER Q13); =0 -> not admitted
+    return heurarm::Flag(heurarm::DUEL_DELUGE_FETCH, on);
+}
+bool DefMakesBlack(const CardDefinition& d)
+{
+    return std::find(d.params.produces.begin(), d.params.produces.end(), Color::Black) != d.params.produces.end();
+}
+// MTG_DUEL_DELUGE_FETCH_KNOWN (DEFAULT ON; an AMENDMENT of MTG_DUEL_DELUGE_FETCH, inert while that is off). USER
+// 2026-12-22 (Q13): "For Fetch I don't think that rule is quite enough. Having a known Deluge in the top few cards should
+// be enough."
+bool DelugeFetchKnownOn()
+{
+    static const bool on = EnvOn("MTG_DUEL_DELUGE_FETCH_KNOWN", true);   // DEFAULT ON (amends FETCH); =0 -> hand only
+    return heurarm::Flag(heurarm::DUEL_DELUGE_FETCH_KNOWN, on);
+}
+}   // namespace
+
+// "A known Deluge in the top few cards" (Q13). KNOWN = Library::KnownAt: a card WE put there or looked at (a Brainstorm
+// put-back, a Ponder keep, a Long-Term Plans tutor), never the engine's hidden order, so the blind search reads nothing
+// it should not. "The top few" = the cards we can reach BEFORE the Deluge would want to be cast anyway, i.e. the next
+// draw step plus the draws we hold: each Brainstorm / Brainsurge its draw, each Ponder its look (it draws any one of
+// the cards it sees), each creature cycler one. A deeper known Deluge is not "coming", so the fetch keeps its goldfish
+// doctrine. (The agent's definition of "few"; the USER's words name no number.)
+int CycloneDuel::DelugeReachDepth(const GameState& s, int controller)
+{
+    int reach = 1;   // the next draw step
+    for (const Card& c : s.players[static_cast<std::size_t>(controller)].hand)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        if (d == nullptr || d->card.IsLand()) { continue; }
+        const CardParams& pp = d->params;
+        if (pp.draw > 0 && pp.put_back_from_hand > 0)  { reach += pp.draw; }
+        else if (pp.draw > 0 && pp.cast_reorder > 0)   { reach += std::max(pp.draw, pp.cast_reorder); }
+        else if (d->card.IsCreature() && pp.cycling_cost.has_value()) { reach += 1; }
+    }
+    return reach;
+}
+bool CycloneDuel::KnownDelugeInReach(const GameState& s, int controller)
+{
+    const Library& lib = s.players[static_cast<std::size_t>(controller)].library;
+    const std::size_t reach = std::min<std::size_t>(lib.size(), static_cast<std::size_t>(DelugeReachDepth(s, controller)));
+    for (std::size_t i = 0; i < reach; ++i)
+    {
+        if (!lib.KnownAt(i)) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(lib.RawAt(i));
+        if (d != nullptr && d->params.pay_x_life_all_creatures_minus_x) { return true; }
+    }
+    return false;
+}
+
+// THE DUEL TARN DOCTRINE (MTG_DUEL_DELUGE_FETCH). The goldfish doctrine (CycloneProvider::FetchSearchCandidates: the
+// rule's pick, plus Xander's Lounge when the mana is idle) never looks at black, because the goldfish never casts Toxic
+// Deluge. e017 (review set 1, EE vs Cyclone, set-4 deal g19n): the T2 Tarn took Steam Vents over Watery Grave, no black
+// source ever followed, and Deluge sat uncastable in hand on T6-T7 against an Opalescence board until EE won on T9. The
+// duel variant ADMITS the first black-producing target of the doctrine's own ranking beside its answer when a Toxic
+// Deluge is in hand, no land we control or hold makes black, and the power read rates the Deluge live (level >= 1). A
+// restriction widened by one option; the search branches over the result (and WP21's ruled duel prune applies after it,
+// as for every duel fetch). The fetch-defer work (wip/duel-fetch-defer) does not reach this deck: its own doctrine
+// narrows first.
+std::vector<std::string> CycloneDuel::FetchSearchCandidates(const GameState& s, int controller, const CardParams& fetch_pp,
+                                                            const std::vector<std::string>& ranked) const
+{
+    std::vector<std::string> out = DuelBase<CycloneProvider>::FetchSearchCandidates(s, controller, fetch_pp, ranked);
+    if (!DelugeFetchOn() || ranked.size() <= out.size()) { return out; }
+    bool deluge = false;
+    for (const Card& c : s.players[static_cast<std::size_t>(controller)].hand)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        if (d == nullptr) { continue; }
+        if (d->params.pay_x_life_all_creatures_minus_x) { deluge = true; }
+        if (d->card.IsLand() && d->params.fetch_land_types.empty() && DefMakesBlack(*d)) { return out; }
+    }
+    if (!deluge && DelugeFetchKnownOn()) { deluge = KnownDelugeInReach(s, controller); }
+    // HOOK (USER 2026-12-22, Q13, second half -- owned by the life-danger work, wip/duel-lifedanger, NOT built here):
+    // "Arguably we could be even more aggressive when life is unimportant and just get black when we aren't starved for
+    // other colours and can afford to do so." That clause widens THIS admission: with no Deluge in hand or known in
+    // reach, admit the black target when the life-danger read rates our life unimportant and the doctrine's own pick
+    // is not the only source of a colour we are short of. It belongs here, after the Deluge test and before the
+    // black-source test below (a black source already in hand or play still makes the black target redundant).
+    if (!deluge) { return out; }
+    for (const Permanent& q : s.battlefield)
+    {
+        if (q.controller_index != controller || !q.card.IsLand()) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(q.card);
+        if (d != nullptr && d->params.fetch_land_types.empty() && DefMakesBlack(*d)) { return out; }
+    }
+    if (ReadDelugePower(s, controller, Opp()).level < 1) { return out; }
+    for (const std::string& nm : ranked)
+    {
+        const CardDefinition* d = CardDatabase::Instance().Lookup(nm);
+        if (d == nullptr || !DefMakesBlack(*d)) { continue; }
+        if (std::find(out.begin(), out.end(), nm) == out.end()) { out.push_back(nm); }
+        break;
+    }
+    return out;
+}
+
+// ---- WP-C1 follow-up: THE DUEL CYCLER RULE (MTG_DUEL_DELUGE_CYCLE) ----------------------------------------------------
+// The goldfish CYCLER RULE (CycloneCyclerRuleApply, USER 2026-10-28: "I like to keep Street Wraith for Cyclone when that is
+// an option") drops the FREE creature cycler from a plan's cycle seed while a Cyclone is in hand or known on top and none
+// is out. Against a real board that prune can remove the only route to a sweeper: C1ALL__006 (review set 1 WP-C1 A/B,
+// logs/duel/review-set1/wpc1-deluge-rootcause.md) R5 -- a Ponder kept Street Wraith over Toxic Deluge, Enchanted Evening
+// had 11 power (two Opalescences, Exploration, Sterling Grove; no Parallax Wave), Cyclone sat at 14 life with {2}{B} open
+// and two Cyclones in hand. Cycling the Wraith draws the Deluge and X = 4 wipes the board; the rule left only "pass" and
+// a Cyclone cycle that strands the Deluge without mana, and EE dealt 11 that turn. USER 2026-12-20 on the Deluge
+// heuristics: "we cannot leave those heuristics as-is for 1v1. Instead we should be looking at the board and deck profile
+// of our opponent and deciding the power level of Deluge in that context."
+// Re-admitted only on the no-Cyclone-out side (`if_not`): the rule's Cyclone-out choice between Curator and Wraith is
+// about mana and stays as it is. KNOWN top only (Library::KnownAt(0)), so a blind search never reads a hidden order.
+namespace
+{
+bool DelugeCycleOn()
+{
+    static const bool on = EnvOn("MTG_DUEL_DELUGE_CYCLE", true);   // DEFAULT ON (USER Q13); =0 -> the goldfish rule
+    return heurarm::Flag(heurarm::DUEL_DELUGE_CYCLE, on);
+}
+}   // namespace
+
+bool CycloneDuel::CycleSeedAdmissionSets(const GameState& s, std::vector<std::string>& if_replacer_out,
+                                         std::vector<std::string>& if_not) const
+{
+    const bool on = DuelBase<CycloneProvider>::CycleSeedAdmissionSets(s, if_replacer_out, if_not);
+    if (!on || !DelugeCycleOn()) { return on; }
+    const int me = s.active_player_index;
+    const Player& pl = s.players[static_cast<std::size_t>(me)];
+    if (pl.library.size() == 0 || !pl.library.KnownAt(0)) { return on; }
+    const CardDefinition* top = CardDatabase::Instance().LookupCached(pl.library.RawAt(0));
+    if (top == nullptr || !top->params.pay_x_life_all_creatures_minus_x) { return on; }
+    if (!OpposingCreature(s, me) || ReadDelugePower(s, me, Opp()).level < 1) { return on; }
+    for (const Card& c : pl.hand)
+    {
+        if (c.m_is_staged) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        if (d == nullptr || !d->card.IsCreature() || !d->params.cycling_cost.has_value()
+            || d->params.cycling_cost->ManaValue() != 0 || !CyclingLifePayable(s, me, *d))
+        { continue; }
+        const std::string nm = c.m_name.str();
+        if (std::find(if_not.begin(), if_not.end(), nm) == if_not.end()) { if_not.push_back(nm); }
+    }
+    return on;
 }

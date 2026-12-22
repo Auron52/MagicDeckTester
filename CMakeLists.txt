@@ -155,6 +155,7 @@ add_library(mtg-core STATIC
     src/ai/LandPlay.cpp
     src/ai/Combat.cpp
     src/ai/Blocking.cpp
+    src/ai/DuelDefenderModel.cpp
     src/ai/KeepModel.cpp
     src/runner/GoldFishRunner.cpp
     src/runner/BatchRunner.cpp
@@ -162,6 +163,7 @@ add_library(mtg-core STATIC
     src/duel/DuelChannel.cpp
     src/duel/DuelRunner.cpp
     src/duel/DuelCensus.cpp
+    src/duel/DuelDpe.cpp
     src/duel/DuelWire.cpp
     src/duel/DuelProc.cpp
     # Duel providers (docs/design/duel-provider.md B.1): the shared DuelBase + one class per deck
@@ -415,6 +417,7 @@ add_executable(mtg-test
     test/unit/test_odo_flat_gate_cut.cpp
     test/unit/test_rollout_cut_store.cpp
     test/unit/test_shadowborn_lakeprof.cpp
+    test/unit/test_duel_suspend_burn.cpp
     test/unit/test_mana_oracle.cpp
     test/unit/test_dragons_eng.cpp
     test/unit/test_board_identity.cpp
@@ -432,6 +435,7 @@ add_executable(mtg-test
     test/unit/test_batch_partial.cpp
     test/unit/test_duel.cpp
     test/unit/test_duel_nc.cpp
+    test/unit/test_duel_dpe.cpp
     test/unit/test_duel_wire.cpp
     test/unit/test_duel_proc.cpp
     test/unit/test_duel_nck.cpp
@@ -441,22 +445,33 @@ add_executable(mtg-test
     test/unit/test_duel_leave.cpp
     test/unit/test_duel_provider.cpp
     test/unit/test_duel_wp18a.cpp
+    test/unit/test_duel_deluge.cpp
+    test/unit/test_apex_altisaur.cpp
+    test/unit/test_duel_threat_tiers.cpp
     test/unit/test_duel_wp16.cpp
     test/unit/test_duel_wp18b.cpp
     test/unit/test_duel_wp19e.cpp
+    test/unit/test_plansig_target_keys.cpp
     test/unit/test_duel_wp20.cpp
     test/unit/test_duel_fetch.cpp
+    test/unit/test_duel_life.cpp
+    test/unit/test_duel_fetch_defer.cpp
     test/unit/test_duel_wp22.cpp
     test/unit/test_duel_wp4.cpp
     test/unit/test_duel_wp6.cpp
     test/unit/test_duel_wp7.cpp
     test/unit/test_duel_wp8.cpp
+    test/unit/test_duel_midburn.cpp
     test/unit/test_duel_wp9.cpp
+    test/unit/test_duel_wpa.cpp
     test/unit/test_duel_wp10a.cpp
     test/unit/test_duel_human.cpp
     test/unit/test_duel_wp10b.cpp
+    test/unit/test_duel_landdrop.cpp
     test/unit/test_duel_wp10c.cpp
     test/unit/test_duel_wp10d.cpp
+    test/unit/test_duel_wpc2.cpp
+    test/unit/test_duel_vial_q9.cpp
     test/unit/test_duel_wp10e.cpp
     test/unit/test_duel_census.cpp
     test/unit/test_dup_action_fold.cpp
@@ -503,6 +518,8 @@ add_executable(mtg-test
     test/unit/test_enchanted_evening_lock35.cpp
     test/unit/test_enchanted_evening_lock4.cpp
     test/unit/test_enchanted_evening_grove_prune.cpp
+    test/unit/test_ee_lock_mana.cpp
+    test/unit/test_enchanted_evening_cast_order.cpp
     test/unit/test_spirits_usher.cpp
     test/unit/test_spirits_fetch_rule.cpp
     test/unit/test_spirits_discard.cpp

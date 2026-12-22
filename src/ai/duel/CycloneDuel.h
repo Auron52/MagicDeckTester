@@ -1,13 +1,66 @@
 #pragma once
 // Unpredictable Cyclone: the DUEL provider (docs/design/duel-provider.md B.1; duel-audit-round2.md WP11). It inherits
-// CycloneProvider unchanged: at WP11 it overrides nothing that plays, so a duel plays exactly as under the goldfish
-// provider. This deck's duel overrides land here and in CycloneDuel.cpp. Planned: WP13 (Toxic Deluge: pruned iff no opposing creature; SweepXCandidates), fetch width (duel-provider.md B.0).
+// CycloneProvider; its duel overrides land here and in CycloneDuel.cpp.
+//   * WP13 (USER ruling 2, 2026-12-06): Toxic Deluge is CAST in the duel (CastsModelledInertCard; the goldfish provider
+//     still never casts it, USER ruling 2026-10-27), pruned while the opponent controls no creature (OffersCastNow),
+//     and its X menu restricted to {kill every opposing creature, plus a lower opposing breakpoint that spares our own
+//     creatures that X kills} (SweepXCandidates). The search branches over what is left.
+//   * review set 1 WP-C1 (USER 2026-12-20): THE DELUGE POWER READ (ReadDelugePower: the opponent's committed board and
+//     deck profile) behind three duel levers, DEFAULT ON (USER 2026-12-22, Q13) -- the keep / put-back / discard ranks (MTG_DUEL_DELUGE_RANKS,
+//     read through DuelDelugeLevel in DecisionProviders.cpp), Long-Term Plans' Deluge target (MTG_DUEL_DELUGE_LTP) and
+//     the Tarn doctrine's black target (MTG_DUEL_DELUGE_FETCH, FetchSearchCandidates below).
+// Planned: fetch width (duel-provider.md B.0).
 #include "DuelBase.h"
 
 class CycloneDuel final : public DuelBase<CycloneProvider>
 {
 public:
     using DuelBase<CycloneProvider>::DuelBase;
+
+    // THE DUEL TOXIC DELUGE POWER READ (review set 1 WP-C1). USER 2026-12-20: "we should be looking at the board and deck
+    // profile of our opponent and deciding the power level of Deluge in that context"; "it often does buy 2-3 turns ...
+    // Sometimes it could be even more if the opponent really committed everything to the board"; "this does not apply to
+    // decks without creatures or only a few unimportant ones"; a lynchpin that is hard to replace (Hinata) raises it,
+    // redundancy (several ways to get Tamanoa out) lowers it; "those with just a little help would be worth wiping".
+    //   board          = the opponent's committed creatures (Opalescence bodies and animated lands count): each its mana
+    //                    value (at least 1), a LEGENDARY creature (one copy on the battlefield at a time: the agent's
+    //                    hard-to-replace proxy) counted again plus 2 -- the lynchpin weight;
+    //   opp_mana       = the opponent's lands (at least 1): the mana a turn it has to redeploy;
+    //   turns10        = 10 * board / opp_mana -- the turns the wipe buys, in tenths;
+    //   creature_cards = the opponent profile's bodies (printed creatures + Opalescence-animated enchantments, copies);
+    //   level          = 2 TOP  when turns10 >= 20 (2+ turns bought), or a creature deck (creature_cards >= 16) whose
+    //                           board already buys a turn (turns10 >= 10);
+    //                    1 LIVE when turns10 >= 10, or a creature deck (future targets);
+    //                    0 DEAD otherwise (creatureless or a few unimportant creatures: the goldfish rank).
+    // The thresholds are the AGENT's calibration of the USER's words (reported with the A/B; USER-owned).
+    struct DelugeRead
+    {
+        int board = 0;
+        int opp_mana = 0;
+        int turns10 = 0;
+        int creature_cards = 0;
+        int level = 0;
+    };
+    static constexpr int kCreatureDeckCards = 16;
+    static DelugeRead ReadDelugePower(const GameState& s, int me, const duelprov::OpponentProfile& opp);
+    int DuelDelugeLevel(const GameState& s, int me) const override { return ReadDelugePower(s, me, Opp()).level; }
+    std::vector<std::string> FetchSearchCandidates(const GameState& s, int controller, const CardParams& fetch_pp,
+                                                   const std::vector<std::string>& ranked) const override;
+    // MTG_DUEL_DELUGE_FETCH_KNOWN (USER Q13 2026-12-22): a Toxic Deluge KNOWN to us within the reach of the next draw step
+    // plus the draws / looks we hold (DelugeReachDepth) counts like one in hand for the Tarn's black target.
+    static int  DelugeReachDepth(const GameState& s, int controller);
+    static bool KnownDelugeInReach(const GameState& s, int controller);
+    // THE DUEL CYCLER RULE (MTG_DUEL_DELUGE_CYCLE, DEFAULT ON): the goldfish rule's plan-level admission, plus the free
+    // creature cycler (Street Wraith) re-admitted on the no-Cyclone-out side when the top of our library is a Toxic Deluge
+    // we KNOW is there (Library::KnownAt(0): a Ponder / Brainstorm keep, never the engine's order), an opposing creature
+    // exists and ReadDelugePower rates it live. Widens a restriction by one option; the search decides.
+    bool CycleSeedAdmissionSets(const GameState& s, std::vector<std::string>& if_replacer_out,
+                                std::vector<std::string>& if_not) const override;
+
     const char* DuelName() const override;
     bool IsLockOrComboPiece(const CardDefinition& def) const override;
+    bool CastsModelledInertCard(const CardDefinition& def) const override;
+    bool OffersCastNow(const GameState& s, int controller, const CardDefinition& def) const override;
+    void SweepXCandidates(const GameState& s, int controller, const CardDefinition& def,
+                          std::vector<int>& xs) const override;
 };

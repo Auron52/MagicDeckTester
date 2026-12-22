@@ -9,6 +9,7 @@
 // never call in here.
 #include "../ai/Blocking.h"
 #include "../core/GameState.h"
+#include <algorithm>
 #include <cstdint>
 #include <functional>
 #include <memory>
@@ -61,6 +62,7 @@ struct Given
     std::vector<std::pair<int, int>> linked;
     std::vector<int> library;  // the projected library cards (E8)
     std::vector<int> island;   // WP8: the projected lands that were Islands here at the projection (R2-20)
+    std::vector<std::pair<int, int>> loyalty;   // R2-33: (projected planeswalker number, its loyalty at the projection)
 };
 
 // What a side's effects may do to the other across the channel (spec arm A = Damage: life only).
@@ -124,7 +126,13 @@ enum class Blocks : std::uint8_t { Searched, Rule, None };
 // the owner's player 1 loses life) go BACK in the same exchange as Apply's `reply`, which the driver applies in the
 // sender's state (and so on, until nothing more crosses).
 enum class MsgKind : std::uint8_t { Life, Poison, Destroy, Exile, Bounce, Tap, Gift, Return, Mill, ExileTop,
-                                    ExileUntilMv, ExileName, Sacrifice, Dies, Tuck, Counters, SearchBasic, Island };
+                                    ExileUntilMv, ExileName, Sacrifice, Dies, Tuck, Counters, SearchBasic, Island,
+                                    // WP-B item 3: `amount` Goblin Guide reveals of the OWNER's real top card (a land goes
+                                    // to its hand; a nonland stays on top). GameState::duel_guide_reveals.
+                                    RevealTopLand,
+                                    // R2-33: `amount` loyalty the OWNER's planeswalker lost in the other state (its projection
+                                    // was attacked or burned and survived); a walker that died there crosses as Dies.
+                                    Loyalty };
 struct Msg
 {
     MsgKind kind = MsgKind::Life;
@@ -159,8 +167,9 @@ const char* MsgKindName(MsgKind k);
 // WP6 (G7, duel-audit-round2.md): the whitelist is now ALSO a scan of the card's parameter KEYS
 // (CardDefinition::duel_cross_side, derived at load): enter watchers (Soul / Essence Warden, Soul's Attendant, Auriok
 // Champion, Suture Priest's drain, Hamletback Goliath -- its counters cross as a Counters message), Massacre Wurm's
-// death drain (fired from OnCreatureDies, the death hub) and Pyrohemia's every-end-step sacrifice (crossing as a
-// Sacrifice). A projection watcher sees only the ACTIVE player's events, and Apply marks each object it replays so the
+// death drain (fired from OnCreatureDies, the death hub), Pyrohemia's every-end-step sacrifice (crossing as a
+// Sacrifice), and Chandra's Incinerator's noncombat-damage trigger. A projection watcher sees only the ACTIVE
+// player's events, and Apply marks each object it replays so the
 // projections stay quiet for an event the other side's real watchers already saw (SpellEffects.h, "DUEL CROSS-SIDE
 // WATCHERS").
 bool CrossSideCard(const CardDefinition& d);
@@ -413,7 +422,46 @@ std::vector<int> SearchFov(const GameState& s, const CardDefinition& cycled, std
 // Waves'), blocks included. The best wins; ties go to the earlier candidate (the cheaper sacrifice, then no W0). A
 // searched choice of the DEFENDER, never a pick: every candidate is resolved and scored.
 // `exalted_bonus` is 0 (the trigger resolves before the attacker's exalted is counted; no annihilator deck has exalted).
+// THE CANDIDATE COUNT (WP-B item 5, duel review set 1; CLAUDE.md "COMPLETENESS AT LARGE BUDGET"): a budget RE-PRICES the
+// enumeration, it never makes a sacrifice unfindable. Unlimited (budget 0): every candidate. A finite budget scores
+// kSacCap candidates per kSacCapRefMs of the defender's play budget (at least kSacCap), so a larger budget scores
+// proportionally more and every choice is reached once it is large enough. Before this the cap was kSacCap at every
+// finite budget. Candidates removed by the sound folds below (identity classes, the Aura-host dominance) do not count.
 constexpr int kSacCap = 24;
+constexpr int kSacCapRefMs = 100;
+inline int SacCandidateCap(int play_budget_ms)
+{
+    if (play_budget_ms <= 0) { return 1 << 20; }
+    const long long c = static_cast<long long>(kSacCap) * play_budget_ms / kSacCapRefMs;
+    return static_cast<int>(std::min<long long>(1 << 20, std::max<long long>(kSacCap, c)));
+}
+// An Aura of the defender's attached to another of its permanents, as card numbers in the ATTACKER's state `s` (both are
+// projections there, and a projection carries no attachment: the owner's state says which Aura is on which host).
+//  * The probe (SearchAnnihilator) puts `aura` into the graveyard when `host` is sacrificed (CR 704.5m), so a set that
+//    sacrifices an enchanted land is priced with the Auras it takes along. Before this the probe kept them, so
+//    sacrificing a Wild Growth land looked free.
+//  * `fold` (THE AURA-HOST DOMINANCE, a SOUND fold, default ON -- cyclone audit P1): a set that sacrifices `host` but not
+//    `aura` loses host AND aura; the same set with `aura` in place of `host` loses the aura only. Its board is a
+//    superset, every other permanent identical, so it is never worse, and the set is dropped. Proven only where
+//    keeping the host can cost nothing and losing it gains nothing: the host is a LAND (no land in the card pool has a
+//    leave or dies trigger; its own abilities are optional), the Aura is the defender's own (not a bestowed face), no
+//    exile is linked to either, neither has counters, and the owner's deck reads no graveyard projection a land card
+//    can change (GyR_AllNames / TypeCounts / LandsEdgeNames / DescendCount: a land in the graveyard could matter).
+struct SacAttach
+{
+    int aura = 0;
+    int host = 0;
+    bool fold = false;
+};
+// The defender's SACRIFICE ORDER and identity classes (SearchAnnihilator's `classes`), cheapest first, and its Aura
+// attachments. `s` = the attacker's state (the defender is player 1), `owner` = the defender's real state, `prov` = the
+// defender's provider (the value order, below; may be null).
+struct SacClasses
+{
+    std::vector<std::vector<int>> classes;
+    std::vector<SacAttach> attach;
+};
+SacClasses DefenderSacClasses(const GameState& s, const GameState& owner, const DecisionProvider* prov);
 struct SacChoice
 {
     std::vector<int> sacrifice;                       // the card numbers (in `s`) to sacrifice, in class order
@@ -423,7 +471,8 @@ struct SacChoice
 };
 SacChoice SearchAnnihilator(const GameState& s, const std::vector<int>& atk_idx, int declared_n, int n,
                             const std::vector<std::vector<int>>& classes, const std::vector<std::pair<int, int>>& waves,
-                            int wave_left, bool unlimited, const BlockPrune* prune);
+                            int wave_left, bool unlimited, const BlockPrune* prune,
+                            const std::vector<SacAttach>* attach = nullptr, int sac_cap = kSacCap);
 // ---- FORCE OF VIGOR WINDOWS ON THE ACTIVE SIDE'S TURN (duel-fov-audit.md section 7) -----------------------------
 // The responder (player 1 of the active side's state `s`) may cast Force of Vigor in three windows of the active
 // side's real turn: in response to a cycle Unpredictable Cyclone would replace (SearchFov), at the declare-attackers
@@ -735,6 +784,8 @@ bool LookaheadOpponentCombat(GameState& s);
 // Prepare a freshly set-up goldfish state for a duel (3.3): the pool opponent's library and hand removed, its land
 // turn and spawns off, our own death live, blocking armed (the attacker's lookahead models the defender with RulePlan).
 void PrepareDuelState(GameState& s);
+// WP-L item 2: PrepareDuelState arms the damage-event model (pain-aware payment) iff this is true (see DuelChannel.cpp).
+bool OwnListArmsPainPay(const GameState& s);
 // Option::drop_spell_targets (ai/duel/DuelResponse.h) applied to a spell's fixed-burn pin (DuelChannel.cpp).
 void DropPinTargets(StackEntry& e, const std::vector<int>& drop);
 }  // namespace duel

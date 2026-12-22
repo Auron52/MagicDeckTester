@@ -1064,6 +1064,23 @@ void GameEngine::UpkeepTail(GameState& state)
     m_ai.ResolveUpkeepRevealTop(state);
     if (state.deck_has_dredge) { PerformProviderUpkeepTapDraw(state); }
 
+    // MTG_UPKEEP_TUTOR_TRACE (diagnostic, default off; logging only): at the REAL upkeep's tutor window, the menu's
+    // width (hold + every tutor-to-top instant / Sterling Grove option) and the pin the committed line left for it
+    // (-1 = none decided, 0 = hold, > 0 = an option). One line per real upkeep with a non-trivial menu.
+    static const bool s_upkeep_tutor_trace = EnvOn("MTG_UPKEEP_TUTOR_TRACE");
+    if (s_upkeep_tutor_trace && g_play_tutor_chooser == nullptr)
+    {
+        ResolveStack(state);   // as both branches below do first (nothing happens in between)
+        const auto opts = UpkeepTutorOptions(state);
+        if (opts.size() > 1)
+        {
+            std::string names;
+            for (std::size_t k = 1; k < opts.size(); ++k) { names += (k > 1 ? "," : "") + opts[k].second; }
+            std::fprintf(stderr, "[upkeep-tutor] seed=%llu turn=%d width=%zu pin=%d menu=[%s]\n",
+                         static_cast<unsigned long long>(state.game_seed), state.turn_number, opts.size(),
+                         static_cast<int>(state.scripted_upkeep_tutor), names.c_str());
+        }
+    }
     // Human-play priority window after upkeep triggers and before the draw. A tutor-to-top
     // instant cast here supplies THIS turn's draw. The ordinary cast path pays mana and fires
     // cast triggers; its normal resolution performs the library search and shuffle.
@@ -1290,6 +1307,18 @@ void GameEngine::MainPhase(GameState& state, bool is_pre_combat)
     int nc_unknown_draws = 0;
     std::optional<Library::UnknownDrawScope> nc_draw_watch;
     if (nc_redraw) { nc_draw_watch.emplace(state.ActivePlayer().library, nc_unknown_draws); }
+    // What the policy knows as it decides (MTG_NC_REDRAW_SEEN): taken before EVERY decision of this phase, so a card that
+    // becomes known during the pass (a Ponder's look) and is then drawn still re-opens the phase.
+    const bool nc_seen = nc_redraw && NcRedrawSeenOn();
+    auto nc_mark_decision = [&]()
+    {
+        if (nc_seen)
+        {
+            nc_draw_watch->SeenAtDecision(state.ActivePlayer().library,
+                                          NcLibraryTopRevealed(state, state.active_player_index));
+        }
+    };
+    nc_mark_decision();
     bool may_draw_spells = m_ai.TakeTurn(state, is_pre_combat, resolver);
     ResolveStack(state);  // resolve any trailing entries; usually empty after sequential casts
     if (nc_redraw) { may_draw_spells = nc_unknown_draws > 0; }
@@ -1303,6 +1332,7 @@ void GameEngine::MainPhase(GameState& state, bool is_pre_combat)
     {
         if (nc_redraw && OpponentHasLost(state)) { break; }
         nc_unknown_draws = 0;
+        nc_mark_decision();
         may_draw_spells = m_ai.TakeTurn(state, is_pre_combat, resolver);
         ResolveStack(state);
         if (nc_redraw) { may_draw_spells = nc_unknown_draws > 0; }
@@ -2464,6 +2494,7 @@ void GameEngine::ResolveStack(GameState& state)
 
 void GameEngine::CheckStateBasedActions(GameState& state)
 {
+    ZeroLoyaltySbaCheckpoint(state);
     // Sacrifice depletion lands (e.g. Saprazzan Skerry) whose counters have run out.
     SacrificeDepletedLands(state);
     // Morph CR 708.9 backstop / MTG_FACEDOWN_AUDIT tripwire (no-op without deck_has_morph).

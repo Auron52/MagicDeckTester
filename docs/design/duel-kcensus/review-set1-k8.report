@@ -1,0 +1,158 @@
+decisions with a census line (side A): 119; Pick reproduced 119/119
+side-A NC-K summary lines: 119  (unanimous, no scoring: 20; scored: 99; changed vs sample 0: 78)
+scored decisions with a census line: 119  single entered candidate: 6  all entered candidates the same play (land/order/target variants only): 6  >=2 entered: 107 (decided by the samples: 88; exact tie, tie order decides: 19)
+  of the tie-order decisions, every candidate no-win on every sample: 0
+
+== ALL: 88 sample-decided decisions
+  leave-1-out flips (some single sample removed -> different pick): 25/88 (28%)
+  leave-2-out flips (some pair removed, no single):               13/88 (15%)
+  flip at <= 2 removed:                                            38/88 (43%)
+  carried by <= 2 samples (winner lead rests on 1-2 samples):     60/88 (68%)
+  DERAILMENT shape (runner-up >= as fast wherever both win, loses only on the 1-2 samples that decide): 3/88 (3%)
+    on those deciding samples, share of other candidates that also fail: mean 0.77
+  RAZOR-THIN lead (same samples won and total win-turn lead of 1 turn over K samples): 22/88 (25%)
+  one-sample WIN lead (dW=1): 18/88 (20%)  either: 40/88 (45%)
+  lead in the WINS tier: 34/88 (39%)  dW=1: 18/88 (20%)  dW=2: 7/88 (8%)
+  bootstrap n= 8: mean P(same play) 0.869; decisions with P < 0.8: 27/88; P < 0.6: 8/88
+  bootstrap n=12: mean P(same play) 0.902; decisions with P < 0.8: 19/88; P < 0.6: 2/88
+  bootstrap n=16: mean P(same play) 0.923; decisions with P < 0.8: 12/88; P < 0.6: 3/88
+  mean share of single-sample removals that flip: 0.053
+  candidates entered: mean 8.23, max 61
+
+== burn: 20 sample-decided decisions
+  leave-1-out flips (some single sample removed -> different pick): 5/20 (25%)
+  leave-2-out flips (some pair removed, no single):               4/20 (20%)
+  flip at <= 2 removed:                                            9/20 (45%)
+  carried by <= 2 samples (winner lead rests on 1-2 samples):     16/20 (80%)
+  DERAILMENT shape (runner-up >= as fast wherever both win, loses only on the 1-2 samples that decide): 2/20 (10%)
+    on those deciding samples, share of other candidates that also fail: mean 0.73
+  RAZOR-THIN lead (same samples won and total win-turn lead of 1 turn over K samples): 2/20 (10%)
+  one-sample WIN lead (dW=1): 6/20 (30%)  either: 8/20 (40%)
+  lead in the WINS tier: 9/20 (45%)  dW=1: 6/20 (30%)  dW=2: 2/20 (10%)
+  bootstrap n= 8: mean P(same play) 0.887; decisions with P < 0.8: 6/20; P < 0.6: 0/20
+  bootstrap n=12: mean P(same play) 0.913; decisions with P < 0.8: 5/20; P < 0.6: 0/20
+  bootstrap n=16: mean P(same play) 0.929; decisions with P < 0.8: 3/20; P < 0.6: 0/20
+  mean share of single-sample removals that flip: 0.031
+  candidates entered: mean 7.20, max 11
+
+== cyclone: 30 sample-decided decisions
+  leave-1-out flips (some single sample removed -> different pick): 10/30 (33%)
+  leave-2-out flips (some pair removed, no single):               4/30 (13%)
+  flip at <= 2 removed:                                            14/30 (47%)
+  carried by <= 2 samples (winner lead rests on 1-2 samples):     16/30 (53%)
+  DERAILMENT shape (runner-up >= as fast wherever both win, loses only on the 1-2 samples that decide): 0/30 (0%)
+  RAZOR-THIN lead (same samples won and total win-turn lead of 1 turn over K samples): 13/30 (43%)
+  one-sample WIN lead (dW=1): 0/30 (0%)  either: 13/30 (43%)
+  lead in the WINS tier: 1/30 (3%)  dW=1: 0/30 (0%)  dW=2: 0/30 (0%)
+  bootstrap n= 8: mean P(same play) 0.846; decisions with P < 0.8: 11/30; P < 0.6: 5/30
+  bootstrap n=12: mean P(same play) 0.897; decisions with P < 0.8: 9/30; P < 0.6: 0/30
+  bootstrap n=16: mean P(same play) 0.921; decisions with P < 0.8: 4/30; P < 0.6: 0/30
+  mean share of single-sample removals that flip: 0.075
+  candidates entered: mean 10.37, max 61
+
+== merfolk: 20 sample-decided decisions
+  leave-1-out flips (some single sample removed -> different pick): 2/20 (10%)
+  leave-2-out flips (some pair removed, no single):               3/20 (15%)
+  flip at <= 2 removed:                                            5/20 (25%)
+  carried by <= 2 samples (winner lead rests on 1-2 samples):     13/20 (65%)
+  DERAILMENT shape (runner-up >= as fast wherever both win, loses only on the 1-2 samples that decide): 0/20 (0%)
+  RAZOR-THIN lead (same samples won and total win-turn lead of 1 turn over K samples): 4/20 (20%)
+  one-sample WIN lead (dW=1): 2/20 (10%)  either: 6/20 (30%)
+  lead in the WINS tier: 10/20 (50%)  dW=1: 2/20 (10%)  dW=2: 4/20 (20%)
+  bootstrap n= 8: mean P(same play) 0.939; decisions with P < 0.8: 2/20; P < 0.6: 0/20
+  bootstrap n=12: mean P(same play) 0.953; decisions with P < 0.8: 1/20; P < 0.6: 0/20
+  bootstrap n=16: mean P(same play) 0.961; decisions with P < 0.8: 1/20; P < 0.6: 1/20
+  mean share of single-sample removals that flip: 0.013
+  candidates entered: mean 7.00, max 12
+
+== stompy: 18 sample-decided decisions
+  leave-1-out flips (some single sample removed -> different pick): 8/18 (44%)
+  leave-2-out flips (some pair removed, no single):               2/18 (11%)
+  flip at <= 2 removed:                                            10/18 (56%)
+  carried by <= 2 samples (winner lead rests on 1-2 samples):     15/18 (83%)
+  DERAILMENT shape (runner-up >= as fast wherever both win, loses only on the 1-2 samples that decide): 1/18 (6%)
+    on those deciding samples, share of other candidates that also fail: mean 0.86
+  RAZOR-THIN lead (same samples won and total win-turn lead of 1 turn over K samples): 3/18 (17%)
+  one-sample WIN lead (dW=1): 10/18 (56%)  either: 13/18 (72%)
+  lead in the WINS tier: 14/18 (78%)  dW=1: 10/18 (56%)  dW=2: 1/18 (6%)
+  bootstrap n= 8: mean P(same play) 0.809; decisions with P < 0.8: 8/18; P < 0.6: 3/18
+  bootstrap n=12: mean P(same play) 0.844; decisions with P < 0.8: 4/18; P < 0.6: 2/18
+  bootstrap n=16: mean P(same play) 0.878; decisions with P < 0.8: 4/18; P < 0.6: 2/18
+  mean share of single-sample removals that flip: 0.083
+  candidates entered: mean 7.17, max 12
+
+== by turn (sample-decided): T: n, flip<=2, carried
+  T1  n= 22  flip<=2     6/22 (27%)  carried    16/22 (73%)  L1     4/22 (18%)
+  T2  n= 21  flip<=2    12/21 (57%)  carried    14/21 (67%)  L1     7/21 (33%)
+  T3  n= 21  flip<=2    10/21 (48%)  carried    16/21 (76%)  L1     8/21 (38%)
+  T4  n= 10  flip<=2     2/10 (20%)  carried     5/10 (50%)  L1     1/10 (10%)
+  T5  n=  6  flip<=2      5/6 (83%)  carried      5/6 (83%)  L1      3/6 (50%)
+  T6  n=  5  flip<=2      2/5 (40%)  carried      2/5 (40%)  L1      1/5 (20%)
+  T7  n=  3  flip<=2      1/3 (33%)  carried      2/3 (67%)  L1      1/3 (33%)
+
+== win/no-win disagreement per (pair, sample): same play 463/11800 = 0.039; materially different plays 1898/32208 = 0.059
+   same play AND same land card (order / fetch notation / Aura target only): 137/5376 = 0.025
+
+== per-game CPU (side A / side B), from [duel] lines
+  burn       n=10 A-cpu mean   383.2s  B-cpu   112.9s  EE wins 2  mean round 4.7
+  cyclone    n=10 A-cpu mean   627.1s  B-cpu  1225.1s  EE wins 9  mean round 7.4
+  merfolk    n=10 A-cpu mean   561.0s  B-cpu   522.2s  EE wins 2  mean round 5.4
+  stompy     n=10 A-cpu mean   393.8s  B-cpu   235.6s  EE wins 3  mean round 5.2
+  ALL        n=40 A-cpu mean   491.3s  B-cpu   523.9s  EE wins 16  mean round 5.7
+
+== examples (sample-decided, flip at 1 removal), per-sample win turns (nw = no win)
+
+  KC8__stompy__00 T2 main1  K=8  entered=8 distinct plays=5 derail=True  dW=1 dTurn/sample=+1.00  L1 flips 1/8  L2 6/28
+    WIN wins=4 mean=11.88 tie=0 [7 nw nw 7 10 7 nw nw]  land=Plains + 0:Sterling Grove
+        wins=3 mean=12.88 tie=0 [nw nw nw 7 9 7 nw nw]  land=Plains + 0:Enchantress's Presence
+        wins=1 mean=15.00 tie=0 [nw nw nw nw nw 8 nw nw]  <pass>
+
+  KC8__burn__01 T3 main1  K=8  entered=6 distinct plays=4 derail=True  dW=1 dTurn/sample=+0.50  L1 flips 1/8  L2 6/28
+    WIN wins=8 mean= 9.38 tie=-1 [8 11 12 8 8 8 9 11]  land=Temple Garden
+        wins=7 mean= 9.88 tie=0 [7 nw 12 8 8 8 9 11]  land=Temple Garden + 0:Parallax Wave
+
+  KC8__cyclone__00 T3 main1  K=8  entered=11 distinct plays=11 derail=False  dW=0 dTurn/sample=+0.12  L1 flips 1/8  L2 5/28
+    WIN wins=8 mean= 7.00 tie=0 [7 7 6 7 8 7 6 8]  land=Plains + 0:Enchantress's Presence
+        wins=8 mean= 7.12 tie=0 [7 7 7 7 7 7 8 7]  land=Plains + 0:Idyllic Tutor
+        wins=8 mean= 7.75 tie=0 [8 8 7 8 8 8 7 8]  <pass>
+        wins=8 mean= 8.12 tie=0 [8 8 9 8 8 7 9 8]  land=Plains + 30:Sterling Grove>Opalescence
+
+  KC8__stompy__01 T2 main1  K=8  entered=9 distinct plays=7 derail=False  dW=0 dTurn/sample=+0.38  L1 flips 1/8  L2 6/28
+    WIN wins=4 mean=11.62 tie=0 [nw 8 nw nw 7 7 7 nw]  land=Forest + 0:Enchantress's Presence
+        wins=4 mean=12.00 tie=0 [nw 8 nw nw 7 7 10 nw]  land=Forest + 0:Utopia Sprawl(x1)@41 + 0:Enchantress's Presence
+        wins=3 mean=13.00 tie=0 [nw nw nw nw 7 7 10 nw]  land=Forest
+
+  KC8__stompy__01 T3 main1  K=8  entered=2 distinct plays=2 derail=False  dW=1 dTurn/sample=+0.88  L1 flips 1/8  L2 7/28
+    WIN wins=4 mean=11.88 tie=0 [9 nw nw 8 7 7 nw nw]  <pass>
+        wins=3 mean=12.75 tie=0 [nw nw nw 8 7 7 nw nw]  land= + 30:Parallax Wave
+
+  KC8__cyclone__00 T5 main1  K=8  entered=6 distinct plays=6 derail=False  dW=0 dTurn/sample=+0.12  L1 flips 4/8  L2 10/28
+    WIN wins=8 mean= 9.00 tie=0 [9 9 8 9 10 8 9 10]  <pass>
+        wins=8 mean= 9.12 tie=0 [8 10 9 10 9 9 9 9]  land= + 0:Idyllic Tutor
+        wins=8 mean= 9.62 tie=0 [9 10 10 10 10 9 10 9]  land= + 30:Sterling Grove>Utopia Sprawl
+
+  KC8__cyclone__01 T3 main1  K=8  entered=13 distinct plays=11 derail=False  dW=0 dTurn/sample=+0.12  L1 flips 1/8  L2 7/28
+    WIN wins=8 mean= 6.12 tie=0 [6 6 6 6 7 6 6 6]  land=Temple Garden + 0:Idyllic Tutor
+        wins=8 mean= 6.25 tie=0 [6 6 6 6 7 6 7 6]  land=Forest + 0:Wild Growth@17 + 0:Idyllic Tutor
+        wins=8 mean= 6.50 tie=0 [5 7 7 6 7 6 7 7]  land=Temple Garden + 0:Parallax Wave + 0:Wild Growth@17
+        wins=8 mean= 6.50 tie=0 [5 7 7 6 7 6 7 7]  land=Temple Garden + 0:Parallax Wave
+
+  KC8__burn__01 T4 main1  K=8  entered=8 distinct plays=7 derail=False  dW=1 dTurn/sample=+1.00  L1 flips 1/8  L2 7/28
+    WIN wins=8 mean= 8.00 tie=0 [8 8 8 8 8 8 8 8]  land=Windswept Heath + 0:Parallax Wave
+        wins=7 mean= 9.00 tie=0 [8 8 8 8 nw 8 8 8]  land=Windswept Heath + 30:Windswept Heath(x1) + 0:Enchanted Evening
+        wins=7 mean= 9.12 tie=0 [9 8 8 8 nw 8 8 8]  land=Windswept Heath + 0:Opalescence
+        wins=7 mean= 9.62 tie=0 [8 9 9 9 nw 9 9 8]  land=Windswept Heath
+
+  KC8__merfolk__02 T2 main1  K=8  entered=6 distinct plays=4 derail=False  dW=1 dTurn/sample=+0.50  L1 flips 1/8  L2 7/28
+    WIN wins=8 mean= 7.38 tie=0 [8 6 9 8 7 7 7 7]  land=Wooded Foothills + 0:Enchantress's Presence + 30:Wooded Foothills(x1)
+        wins=7 mean= 7.88 tie=0 [8 7 6 nw 6 6 7 7]  land=Plains + 0:Parallax Wave
+        wins=4 mean=12.12 tie=0 [8 8 8 nw 9 nw nw nw]  <pass>
+
+  KC8__burn__05 T1 main1  K=8  entered=11 distinct plays=4 derail=False  dW=0 dTurn/sample=+0.38  L1 flips 1/8  L2 6/28
+    WIN wins=6 mean= 9.12 tie=0 [6 6 nw 8 6 8 7 nw]  land=Wooded Foothills + 30:Wooded Foothills(x1) + 0:Wild Growth@L:Temple Garden
+        wins=6 mean= 9.50 tie=0 [7 6 nw 8 7 nw 8 8]  land=Windswept Heath
+
+  KC8__merfolk__06 T5 main1  K=8  entered=3 distinct plays=3 derail=False  dW=0 dTurn/sample=+0.25  L1 flips 1/8  L2 6/28
+    WIN wins=1 mean=14.88 tie=0 [7 nw nw nw nw nw nw nw]  land= + 0:Opalescence
+        wins=1 mean=15.12 tie=0 [nw nw nw 9 nw nw nw nw]  land= + 0:Enchantress's Presence
+        wins=1 mean=15.25 tie=0 [nw nw nw 10 nw nw nw nw]  land= + 0:Sterling Grove

@@ -126,10 +126,22 @@ struct CantripReadiness
     bool shuffle_after = false;  // a library shuffle is available AFTER the cantrip this turn
     int  dead_in_hand  = 0;      // hand cards the provider rates as dead (keep need 0)
     std::vector<int> keep_need;  // per HAND index: the provider's cost of removing that card (its scale)
-    int  aux[16] = {};           // provider-private context computed with the readiness (read by its scorer)
+    int  aux[20] = {};           // provider-private context computed with the readiness (read by its scorer)
 };
 // ONE candidate of a put-back / reorder resolution, as its RESULT. The pointers live for the duration of the
 // ScoreTopDisposition call only.
+// One Apex Altisaur fight chain (DecisionProvider::AltisaurFightChainOrder): the opposing creatures fought, in order
+// (card numbers), and its outcome off the board it was computed on.
+struct AltisaurChain
+{
+    std::vector<int> targets;     // card numbers, fought in order (the ETB fight, then each enrage fight)
+    int  killed       = 0;        // opposing creatures that die
+    int  killed_value = 0;        // sum over them of mana value + power (the agent's threat proxy)
+    int  self_damage  = 0;        // damage marked on the Altisaur at the end
+    int  self_left    = 0;        // its lethal toughness minus that damage (0 when it dies)
+    bool self_dies    = false;
+};
+
 struct TopDispositionView
 {
     bool putback  = false;       // Brainstorm-style: cards leave the hand for the library top
@@ -1442,6 +1454,14 @@ public:
     // it." Default false -> every deck without a provider rule is byte-identical.
     virtual bool NeverCast(const CardDefinition& /*def*/) const { return false; }
 
+    // CastsModelledInertCard -- does this deck CAST a goldfish_inert card whose effect IS modelled (today only
+    // CardParams::pay_x_life_all_creatures_minus_x, Toxic Deluge)? goldfish_inert stays the default for every
+    // provider (Unpredictable Cyclone's USER ruling 2026-10-27: "I wouldn't cast Toxic Deluge, personally"), so a
+    // provider opts in here and then restricts the cast with OffersCastNow. Read ONLY by TurnSolver's
+    // castable-on-its-own predicate for such a card (every other goldfish_inert reader is unchanged). A CAPABILITY,
+    // not a prune: it holds in human play too. Default false -> byte-identical for every other deck.
+    virtual bool CastsModelledInertCard(const CardDefinition& /*def*/) const { return false; }
+
     // OffersCastNow / OffersSuspend -- STATE-aware siblings of NeverCast, asked at the same CollectActions
     // choke point (search, breakpoint continuations, rollouts and d0 re-solves inherit them): may `def` be
     // CAST from hand / SUSPENDED from hand in this state? A provider prune (restrict, never pick). Default
@@ -1867,6 +1887,15 @@ public:
     // apply worlds and the walk agree. Default false -> byte-identical for every other deck.
     virtual bool CastOrderTotalByName() const { return false; }
 
+    // SacTutorTopLeadInCastOrder -- Sterling Grove's LEAD activation (TurnSolver::IsSacTutorTopLead: "{1}, sacrifice:
+    // tutor an enchantment to the top" before the casts that draw it) rides the rank-sorted cast sequence instead of
+    // the pre-cast pass ahead of every cast: TurnSolver::PlaceSacTutorTopLeads inserts it immediately before the line's
+    // first enchantment cast that draws (else at its CastOrderActionRank). Read through TurnSolver::
+    // SacTutorTopLeadInSequence by both worlds' main-plan apply (ApplyPlanDirect / AIEngine::TakeTurn, lockstep): the
+    // pre-pass skips it and the canonical cast loops dispatch it there. A searched (explicit) order and every breakpoint
+    // continuation are untouched. Default false -> byte-identical.
+    virtual bool SacTutorTopLeadInCastOrder() const { return false; }
+
     // ArrangeCastOrder -- the SET-level half: `order` (indices into `actions`) arrives sorted by the
     // comparator and may be rearranged where the right position depends on the other casts or on
     // what the line can pay (Dragonstorm: the earliest payable Ruby Medallion slot, Irencrag
@@ -2068,6 +2097,13 @@ public:
     // s14001 gi196: a second Vito into the legend rule, 8 -> 1 life, then locked out for 3 turns;
     // the two lines tied on opponent life and `plan.value` preferred the cast).
     virtual bool NoWinLeafPricesOwnLife() const { return false; }
+
+    // OwnLifeTieBreak -- DEFAULT false (every goldfish deck byte-identical). WP-L item 3 (2026-12-21): the search's
+    // root ranking (SolveWithLookahead's candidate loop) breaks a tie on win turn and on the graded no-win leaf by OUR
+    // LIFE after the candidate's own turn (more kept ranks first), ahead of plan.value. An ORDER among ties, never a
+    // removal. DuelBase answers it: a duel side facing a life-pressure opponent (OpponentProfile::pressures_life) with
+    // MTG_DUEL_LIFE_TIE on (DEFAULT OFF -- the USER's call).
+    virtual bool OwnLifeTieBreak(const GameState&) const { return false; }
 
     // GuardsSelfLethalPayment -- DEFAULT OFF (byte-identical). On an armed damage-event board, drop a
     // cast plan whose FIRST land tap certainly kills us (dmgev::FirstLandTapKills: Manabarbs at low
@@ -3868,6 +3904,20 @@ public:
                                              const std::vector<int>& legal) const
     { (void)s; (void)controller; (void)def; return legal; }
 
+    // APEX ALTISAUR'S FIGHT CHAIN (CardParams::etb_fight_up_to_one_opp_creature; ResolveAltisaurFights, SpellEffects.h).
+    // `chains` is the engine's COMPLETE distinct-outcome list off the board the entry meets (AltisaurFightChains: every
+    // sequence of opposing creatures the ETB fight and the enrage fights it raises can take, identity-folded). A
+    // provider may only ORDER or RESTRICT it -- the decline ("up to one": no target) is always offered by the engine,
+    // never removable here. Base: unchanged (engine order).
+    virtual void AltisaurFightChainOrder(const GameState& s, int controller, int self_index,
+                                         std::vector<AltisaurChain>& chains) const
+    { (void)s; (void)controller; (void)self_index; (void)chains; }
+    // Does an UNPINNED entry (a put path -- Natural Order, Call of the Wild, Ghalta --, a rollout leaf beyond the
+    // horizon, the d0 runner) fight the FRONT of the ordered chain list? Base false: decline. USER 2026-11-11 on the
+    // goldfish: "They do have creatures, but we would always decline the ability since killing them is useless." A duel
+    // class answers true (DuelBase).
+    virtual bool AltisaurFightsUnpinned() const { return false; }
+
     // EtbModalDefault -- the modal ETB's mode when NO searched pin rode the entry (a rollout leaf, a
     // put): 0 = the +1/+1 counter(s), 1 = the life. Only the beyond-horizon / non-cast fallback; a
     // searched cast always carries its own pin. Default: the life when the deck reads lifegain on the
@@ -5629,6 +5679,34 @@ public:
     // card the deck's provider names as a lock or combo piece", round-2 Q1 default). Read only from the deck's duel
     // class at duel setup; never in play. Default false.
     virtual bool IsLockOrComboPiece(const CardDefinition&) const { return false; }
+    // LAND HATE, OPPOSING LANDS FIRST (WP-B item 6, duel review set 1, merfolk audit F1): an islandize effect's land
+    // targets (Spreading Seas' host, a kicked Tide Shaper's land) list the OPPONENT's lands before our own
+    // (OrderLandHateHosts, SpellEffects.h). An ORDER only -- every legal target stays a searched variant; it decides
+    // only which of two equally scored lines is found first. DuelBase: true (a real opponent's lands are the effect's
+    // point: 59/59 Seas casts and 8/8 kicked Shapers in the set-4 corpus hit Merfolk's OWN land, in battlefield order).
+    // Default false: goldfish order unchanged. A deck refinement (MER4, IslandizeHostOrder on wip/duel-threat-tiers)
+    // runs AFTER this partition and keeps it (a stable reorder of the opposing lands).
+    virtual bool LandHateOpposingFirst(const GameState&) const { return false; }
+    // ---- DUEL THREAT TIERS (docs/design/duel-threat-tiers-draft.md section 0 / E1; duel-heuristic-prunes.md item 1) ----
+    // Declared by the deck that OWNS the permanents and read by the OPPONENT (the remover) through DuelBase, from the
+    // REMOVER's state: the permanent at `perm_index` is the owner's, usually a projection there ("<name> (opp)", number
+    // kDuelProjectionBase + n, no definition -- read names through duelprov::BaseName). Public information only.
+    // ThreatTier: larger = answer first. 0 = untagged (falls through to DuelBase::RemovalValue); a tagged permanent is
+    // tier * kThreatTierStep + a within-tier score in [0, kThreatTierStep). T0 = 4, T1 = 3, T2 = 2, T3 = 1, and the
+    // draft's "below T3" (an empty Oblivion Ring) = a score inside tier 0 above untagged. Default: untagged.
+    static constexpr int kThreatTierStep = 100;
+    virtual int ThreatTier(const GameState&, int /*perm_index*/) const { return 0; }
+    // ThreatAnswerFirst: the owner's answer-first class (MER3: Merfolk's lords, an Image copying one, the Island-maker
+    // while a lord is out). While any permanent of the class is on the battlefield, a remover running the MER3 rule
+    // restricts its single-target Oblivion Ring / Parallax Wave answers to the class. Default: none.
+    virtual bool ThreatAnswerFirst(const GameState&, int /*perm_index*/) const { return false; }
+    // ThreatOrderTargets: the REMOVER orders the battlefield indices `idx` (any mix of sides) by the opponent's
+    // declared tier, opposing permanents first, when the duel threat-order lever (MTG_DUEL_THREAT_ORDER) is on. An
+    // ORDER only, never a removal. Default (and lever off): no reorder.
+    virtual void ThreatOrderTargets(const GameState&, int /*controller*/, std::vector<int>& /*idx*/) const {}
+    // IslandizeHostOrder (MER4): ORDER the land targets (card numbers) of an islandize effect we control (Spreading
+    // Seas' host, kicked Tide Shaper). An order only. Default: no reorder.
+    virtual void IslandizeHostOrder(const GameState&, int /*controller*/, std::vector<int>& /*land_numbers*/) const {}
 
     // ---- the duel switches that move INTO DuelBase (duel-provider.md B.1). Today they are thread-locals set by
     // DuelRunner (core/DuelHooks.h) and read at their engine / channel sites; DuelBase answers from the same
@@ -5641,9 +5719,10 @@ public:
     // Fetch targets on a duel side: -1 = not a duel side (the goldfish width), else duelhook::t_fetch_mode's 0/1/2/3.
     virtual int DuelFetchMode(const GameState&) const { return -1; }
     // The "ruled" fetch mode's prune (t_fetch_mode == 3, WP21; DuelBase: duelprov::RuledFetchPrune with the opponent
-    // profile's pressures_life). RESTRICT only. `off_turn` = the end-of-opponent's-turn crack. Default: no prune.
+    // profile's pressures_life). RESTRICT only. `off_turn` = the end-of-opponent's-turn crack; `fetch` = the fetchland
+    // being cracked (DUEL-FETCH does not count it as a remaining fetch). Default: no prune.
     virtual void DuelFetchTargets(const GameState&, int /*controller*/, std::vector<std::string>& /*cands*/,
-                                  bool /*off_turn*/) const {}
+                                  bool /*off_turn*/, const CardDefinition* /*fetch*/) const {}
     // The defender's obvious-no-block prune (USER 2026-12-04 ruling 1b; LOSSY, manifest "block_prune", default off).
     // Default false. (The per-side switch still lives in SideConfig::block_prune until WP-block moves it.)
     virtual bool DuelBlockPruneLive(const GameState&) const { return false; }
@@ -5730,6 +5809,21 @@ public:
     virtual bool OffersPutSubset(const GameState&, int /*controller*/, const CardDefinition&) const { return false; }
     // (The duel's response windows are not here: a duel provider's menus are duelresp::Responder, ai/duel/DuelResponse.h.
     // The dead DuelWindow / DuelResponseMenu / DuelCounterResponseMenu interface was deleted in WP-S0.)
+
+    // ---- THE LAND-DROP PRUNE (USER suggestion 2026-12-19, docs/design/duel-heuristic-prunes.md "a land-drop prune";
+    // MEASUREMENT ONLY, both arms default OFF, adoption is the USER's) ----
+    // LandDropBeforeIdlePass -- arm P2: at a main whose land drop is still open and whose enumerated list holds a plan
+    // that MAKES the drop, the hosts that append the idle pass (IdlePassMissing: FSLineWin, SolveWithLookahead,
+    // NcRootPlans, EnumerateEarliestWins) do NOT append the no-land pass; the land-only plan ("play the land, do nothing
+    // more") is then the phase's "do nothing more", and the K aggregate (AIEngine NC K) drops its "<pass>" candidate on
+    // the same answer. THIS CONFLICTS WITH THE CLAUDE.md HARD RULE "DO NOTHING MORE IS ALWAYS AN OPTION" AS WORDED (the
+    // pure idle pass is offered at every root): it exists ONLY so the USER can see what that pass costs, and whether it
+    // may ever be removed is the USER's decision. Default false: the pass is appended wherever missing.
+    virtual bool LandDropBeforeIdlePass(const GameState&) const { return false; }
+    // LandDropPruneReason -- observability for the census: -1 = this provider has no land-drop prune; 0 = not
+    // applicable on this state (the drop is made, or no land in hand); 1 = the prune's premise holds (it fires when an
+    // arm is on); 2 = exception, the opponent has hand disruption; 3 = exception, enough mana is out. Never read by play.
+    virtual int LandDropPruneReason(const GameState&) const { return -1; }
 };
 
 // ---------------------------------------------------------------------------------------------------

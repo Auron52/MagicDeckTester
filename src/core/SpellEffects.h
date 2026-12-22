@@ -39,6 +39,7 @@
 #include <bit>     // std::popcount -- MSVC has no __builtin_popcount (Windows CI, 2026-11-12)
 #include <cstdint>
 #include <functional>   // EmergeResolveVictim's payable probe (human play)
+#include <set>          // Apex Altisaur's chain enumeration (AltisaurFightChains)
 #include <cstring>   // LandAuraMemo: UntapLandHosts stored by memcpy
 #include <type_traits>
 #include <atomic>
@@ -2822,6 +2823,37 @@ inline int SelectIslandLandTarget(const GameState& state, int requested, int con
     return requested == 0 ? fallback : 0;
 }
 
+// ISLANDIZING THIS LAND CHANGES NOTHING (WP-B item 6, duel review set 1; merfolk audit G2, e173 r3): "target land
+// becomes an Island" on a BASIC land whose only land subtype is Island. It already has exactly the subtype the effect
+// sets (CR 305.7 removes the other land types and their abilities -- it has none) and keeps its supertypes, so the
+// state is identical. Read off the printed definition; a land some effect made an Island is NOT included (the effect may
+// end before ours). Used only where the target is the effect's whole content (a kicked Tide Shaper), never for an
+// Aura's host (Spreading Seas lives on that land and draws a card whatever it enchants).
+inline bool IslandizeIsNoOp(const Permanent& land)
+{
+    if (!land.card.IsLand() || land.def_absent) { return false; }
+    const CardDefinition* d = CardDatabase::Instance().LookupCached(land.card);
+    if (d == nullptr || !d->card.HasSupertype(Supertype::Basic)) { return false; }
+    int n = 0;
+    bool island = false;
+    for (const std::string& st : d->card.m_subtypes) { ++n; island = island || st == "Island"; }
+    return n == 1 && island;
+}
+// THE LAND-HATE ORDER (WP-B item 6; DecisionProvider::LandHateOpposingFirst): a stable partition of `land_numbers`
+// (card numbers; a 0 "no land" entry stays where it is relative to the lands it follows) putting `controller`'s
+// OPPONENTS' lands first. An order only. No-op unless the provider asks for it (every duel side).
+inline void OrderLandHateHosts(const GameState& state, int controller, std::vector<int>& land_numbers)
+{
+    if (land_numbers.size() < 2 || !ResolveProvider(state).LandHateOpposingFirst(state)) { return; }
+    auto opposing = [&](int num)
+    {
+        for (const Permanent& p : state.battlefield)
+        { if (p.card.m_number == num) { return p.controller_index != controller; } }
+        return false;
+    };
+    std::stable_partition(land_numbers.begin(), land_numbers.end(), opposing);
+}
+
 inline bool LandHasSubtypeNow(const GameState& state, const Permanent& land,
                               const std::string& subtype)
 {
@@ -3279,8 +3311,12 @@ inline bool StableShuffleEnabled()
 }
 
 inline void RippleTraceNoteShuffle();   // RIPPLE bottom tripwire (diagnostic; defined at the end)
+inline void FireOpponentShuffleWatchers(GameState& state, int shuffler);   // Cosi's Trickster (defined below)
 inline void ShuffleAfterSearch(GameState& state, int controller_index)
 {
+    // "Whenever an opponent shuffles their library" (Cosi's Trickster): the shuffle happens whether or not the
+    // engine's reshuffle feature reorders the cards, so the watchers fire first, unconditionally.
+    FireOpponentShuffleWatchers(state, controller_index);
     if (!SearchShuffleEnabled()) { return; }
     RippleTraceNoteShuffle();
     // Decoupling instrument: the SEARCH evaluation shuffles with shuffle_salt_search, the real
@@ -5198,6 +5234,23 @@ inline void PutPlusCounters(GameState& state, Permanent& p, int n)
 {
     if (n <= 0) { return; }
     AddPlusCounters(p, n << DoublerShift(state, p.controller_index, /*for_tokens=*/false));
+}
+
+// COSI'S TRICKSTER: "Whenever an opponent shuffles their library, you may put a +1/+1 counter on this creature."
+// (docs/design/duel-vial-instant-speed.md 2(e); USER Q9 2026-12-22.) Called from ShuffleAfterSearch, the one funnel of
+// every search shuffle (fetches, tutors, Natural Order, the goldfish opponent land model's fetch, a duel opponent's
+// searches in its own state, where our Trickster is a projection: the counter crosses back as the channel's COUNTERS
+// message). The "may" is always taken: a +1/+1 counter on our own creature has no downside in this card pool (a sound
+// dominance). Recognised by NAME, as the duel menus recognise Vodalian Hexcatcher: the goldfish card data marks the
+// trigger a USER-approved partial whose premise ("the passive opponent never shuffles") the land model's fetch breaks.
+// One trigger per shuffle per Trickster (each resolves on its own; no stack interaction in the pool).
+inline void FireOpponentShuffleWatchers(GameState& state, int shuffler)
+{
+    for (Permanent& p : state.battlefield)
+    {
+        if (p.controller_index == shuffler || p.card.m_name != "Cosi's Trickster" || !p.card.IsCreature()) { continue; }
+        PutPlusCounters(state, p, 1);
+    }
 }
 
 // Life from the Loam's targets are physical graveyard cards, not names: two
@@ -7724,9 +7777,12 @@ inline bool OppHasArtEnchTarget(const GameState& s, int controller)
 // PROTECTION FROM A SOURCE'S COLOURS (duel R2-4; CR 702.16b): can a spell (`is_spell`) or ability of colours
 // `src_colors` (a Card::Bit(Color) mask) NOT target `q`? Reads `q`'s own definition, so it sees a REAL permanent only (a
 // duel projection has none): the duel's two sites that target a side's own real permanents read it (SearchFov,
-// WaveTargetable). Protection from everything counts too (CR 702.16j).
+// WaveTargetable). Protection from everything counts too (CR 702.16j). A projection of a "protection from colored
+// spells" permanent (Emrakul) carries Keyword::ProtectionFromColoredSpells, baked by the duel snapshot, so the OTHER
+// side's own-turn search sees it too (WP-B item 1: Force of Vigor's own-turn cast under Enchanted Evening).
 inline bool ProtectedFromSource(const Permanent& q, std::uint32_t src_colors, bool is_spell)
 {
+    if (is_spell && src_colors != 0 && q.card.HasKeyword(Keyword::ProtectionFromColoredSpells)) { return true; }
     const CardDefinition* d = q.def_absent ? nullptr : CardDatabase::Instance().LookupCached(q.card);
     if (d == nullptr) { return false; }
     if (d->params.protection_from_everything) { return true; }
@@ -8804,7 +8860,8 @@ struct PaidExileCastScope
     ~PaidExileCastScope() { g_paid_exile_cast = saved; }
 };
 inline void RecordNoncombatDamageToPlayer(GameState&, int source_controller, int damaged_player, int amount);
-inline bool DealPermanentAbilityDamage(GameState&, int, const CardDefinition&, int, int, bool = true);
+inline bool DealPermanentAbilityDamage(GameState&, int, const CardDefinition&, int, int,
+                                       bool = true, bool defer_sba = false);
 inline void ResolveChandraExileCast(GameState& state, int controller, const CardDefinition& source,
                                      const std::string& cast_option, bool take)
 {
@@ -11650,7 +11707,12 @@ inline void FireCreatureEnterWatchers(GameState& state, int entered_controller, 
 // controls dies, that player loses 2"). Call AFTER the dead creature has been removed from the
 // battlefield, at every site that kills an OPPONENT creature (the -2/-2 sweep below, the
 // etb_damage_each_opponent ping prune). Gated on the param -> byte-identical elsewhere.
-inline void FireOppCreatureDies(GameState& state, int dead_controller)
+// `simultaneous_left` (optional): permanents that left the battlefield IN THE SAME EVENT as the dead creature (card,
+// controller). A watcher among them still sees the death -- CR 603.10a: a leaves-the-battlefield trigger, which
+// "whenever a creature an opponent controls dies" is, looks back in time, so a Massacre Wurm that dies in the same
+// Toxic Deluge as the opponent's creatures drains for each of them. nullptr (every other caller) = byte-identical.
+inline void FireOppCreatureDies(GameState& state, int dead_controller,
+                                const std::vector<std::pair<Card, int>>* simultaneous_left = nullptr)
 {
     // Same silent-life-change class as FireCreatureEnterWatchers above (viewer issue #11): log ONE
     // aggregated event, only when a human-play sink is attached (nulled by RevealLogPause in every
@@ -11658,24 +11720,29 @@ inline void FireOppCreatureDies(GameState& state, int dead_controller)
     const bool log = (g_play_event_sink != nullptr) && !g_tap_speculating;
     const int life_before = state.players[dead_controller].life;
     std::vector<std::pair<std::string, int>> on_dead;   // watcher name -> trigger count
-    for (const Permanent& w : state.battlefield)
+    auto fire = [&](const Card& wcard, int wcontroller)
     {
-        if (w.controller_index == dead_controller) { continue; }
+        if (wcontroller == dead_controller) { return; }
         // DUEL (WP6): a PROJECTION's drain fires from OnCreatureDies only (FireProjectionOppDies), never from these
         // explicit opponent-death sites, so one death drains once whichever path removed it.
-        if (IsDuelProjectionNumber(w.card.m_number)) { continue; }
-        const CardDefinition* wd = CardDatabase::Instance().LookupCached(w.card);
-        if (!wd || wd->params.opp_dies_life_loss <= 0) { continue; }
+        if (IsDuelProjectionNumber(wcard.m_number)) { return; }
+        const CardDefinition* wd = CardDatabase::Instance().LookupCached(wcard);
+        if (!wd || wd->params.opp_dies_life_loss <= 0) { return; }
         state.players[dead_controller].life -= wd->params.opp_dies_life_loss;
         if (dead_controller != state.active_player_index)
         { state.opponent_lost_life_this_turn = true; }
         if (log)
         {
-            const std::string nm = w.card.m_name.str();
+            const std::string nm = wcard.m_name.str();
             bool seen = false;
             for (auto& e : on_dead) { if (e.first == nm) { ++e.second; seen = true; break; } }
             if (!seen) { on_dead.emplace_back(nm, 1); }
         }
+    };
+    for (const Permanent& w : state.battlefield) { fire(w.card, w.controller_index); }
+    if (simultaneous_left != nullptr)
+    {
+        for (const auto& [lc, lctl] : *simultaneous_left) { fire(lc, lctl); }
     }
     if (log && !on_dead.empty())
     {
@@ -16016,6 +16083,7 @@ inline void ResolveEachPlayerSacrificeCreatureEtb(GameState& state, int controll
                                                  int entering_number, int pinned_victim);
 namespace dmgrx { inline void EtbChoosePlayer(GameState& s, int controller, int entered_index,
                                               const CardDefinition& def, int etb_kx); }   // DamageReflection.h
+inline void ResolveAltisaurFights(GameState& state, int controller, int self_number, const std::string& pin);
 inline void FireOwnEtbTriggersBody(GameState& state, int controller, int entered_index,
                                    const std::string& chosen_tutor, int etb_kx)
 {
@@ -16396,6 +16464,19 @@ inline void FireOwnEtbTriggersBody(GameState& state, int controller, int entered
                               + std::to_string(added) + ")");
             }
         }
+    }
+
+    // APEX ALTISAUR: "When this creature enters, it fights up to one target creature you don't control." and its Enrage
+    // fights (ResolveAltisaurFights below the shared fight resolver). The chain may kill the entrant: re-find it by its
+    // number before the ETBs below read it, and stop if it is gone (it has no other enter trigger).
+    if (p.etb_fight_up_to_one_opp_creature)
+    {
+        const int self_number = state.battlefield[static_cast<std::size_t>(entered_index)].card.m_number;
+        ResolveAltisaurFights(state, controller, self_number, chosen_tutor);
+        entered_index = -1;
+        for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
+        { if (state.battlefield[static_cast<std::size_t>(i)].card.m_number == self_number) { entered_index = i; break; } }
+        if (entered_index < 0) { return; }
     }
 
     // Breaching Dragonstorm: RECORD the enter trigger for the world-specific drain (executor:
@@ -20907,7 +20988,7 @@ inline std::vector<int> GraveyardDamageFuelSlots(const GameState& s, int control
 inline void CounterPingKillAt(GameState&, std::size_t, const char*);
 // A shared ANY-target primitive. Target pins: 0 opponent, kAbilitySelfTarget self, every other signed id a permanent.
 inline bool DealPermanentAbilityDamage(GameState& s, int controller, const CardDefinition& d,
-                                       int amount, int target, bool ask_human)
+                                       int amount, int target, bool ask_human, bool defer_sba)
 {
     if (ask_human && g_play_target_chooser != nullptr)
     {
@@ -20945,24 +21026,33 @@ inline bool DealPermanentAbilityDamage(GameState& s, int controller, const CardD
     {
         Permanent& p = s.battlefield[i];
         if (p.card.m_number != target) { continue; }
-        if (p.card.HasType(CardType::Planeswalker))
+        const bool walker = p.card.HasType(CardType::Planeswalker);
+        const bool creature = p.card.IsCreature() || p.is_animated;
+        if (walker)
         {
             p.loyalty -= amount;
             for (Counter& c : p.counters)
             { if (c.type == Counter::Type::Loyalty) { c.count = p.loyalty; } }
-            if (p.loyalty <= 0)
+            if (!creature)
             {
-                s.players[p.owner_index].graveyard.push_back(RevealedCard(p.card));
-                s.battlefield.erase(s.battlefield.begin() + static_cast<std::ptrdiff_t>(i));
+                if (!defer_sba && p.loyalty <= 0)
+                {
+                    s.players[p.owner_index].graveyard.push_back(RevealedCard(p.card));
+                    s.battlefield.erase(s.battlefield.begin() + static_cast<std::ptrdiff_t>(i));
+                }
+                return true;
             }
-            return true;
         }
-        if (!p.card.IsCreature() && !p.is_animated) { return false; }
+        if (!creature) { return false; }
         const int before = p.damage;
         p.damage += amount;
         ApplyBurnToCreature(s, p, before, 0, controller);
-        if (p.damage >= LethalToughness(p, s) && !PermanentIndestructible(s, p))
-        { CounterPingKillAt(s, i, "lethal ability damage"); }
+        // A creature planeswalker takes both kinds of damage (CR 120.3c/e). In a
+        // paired spell the same permanent may be chosen for both target words
+        // (CR 115.3), so defer its SBA until the second hit has resolved.
+        if (!defer_sba && ((walker && p.loyalty <= 0)
+            || (p.damage >= LethalToughness(p, s) && !PermanentIndestructible(s, p))))
+        { CounterPingKillAt(s, i, walker && p.loyalty <= 0 ? "zero loyalty" : "lethal ability damage"); }
         return true;
     }
     return false;
@@ -21091,7 +21181,8 @@ inline bool DamagedTargetCastLegal(const GameState& s, int caster, const CardDef
     return DamagedThisTurnPinLegal(s, caster, 0);
 }
 inline std::vector<FixedBurnPin> FixedBurnCandidates(const GameState& s, int caster,
-                                                    const CardDefinition& d, bool pending = false)
+                                                    const CardDefinition& d, bool pending = false,
+                                                    bool all_legal = false)
 {
     std::vector<FixedBurnPin> out;
     std::vector<std::pair<int, int>> creatures, walkers;
@@ -21145,7 +21236,7 @@ inline std::vector<FixedBurnPin> FixedBurnCandidates(const GameState& s, int cas
     // Blaze can target our own surviving Swiftspear without landfall to buy a
     // prowess attack when the goldfish opponent has no creature. Keep its axis.
     if (d.params.targeting != Targeting::Multi
-        && !HumanPlayActive() && !DecisionUnpruned(UnprunedGate::FixedBurnTarget)
+        && !all_legal && !HumanPlayActive() && !DecisionUnpruned(UnprunedGate::FixedBurnTarget)
         && ResolveProvider(s).PrunesOwnFixedBurnTargets())
     {
         out.erase(std::remove_if(out.begin(), out.end(), [&](const FixedBurnPin& pin)
@@ -21159,7 +21250,7 @@ inline std::vector<FixedBurnPin> FixedBurnCandidates(const GameState& s, int cas
             return false;
         }), out.end());
     }
-    if (s.opponent_spawns != nullptr && !HumanPlayActive()
+    if (s.opponent_spawns != nullptr && !all_legal && !HumanPlayActive()
         && !DecisionUnpruned(UnprunedGate::FixedBurnTarget)
         && ResolveProvider(s).PrunesPassiveBurnTargets())
     {
@@ -21264,9 +21355,10 @@ inline int BurnPinForChoice(const GameState& s, int caster, const ChosenTarget& 
         ? s.battlefield[t.index].card.m_number : -3;
 }
 inline bool PrepareFixedBurnPin(const GameState& s, int caster, const CardDefinition& d,
-                               const std::string& token, FixedBurnPin& selected)
+                               const std::string& token, FixedBurnPin& selected,
+                               bool all_legal = false)
 {
-    const auto legal = FixedBurnCandidates(s, caster, d);
+    const auto legal = FixedBurnCandidates(s, caster, d, false, all_legal);
     if (legal.empty()) { return false; }
     const bool pinned = DecodeFixedBurnPin(token, selected);
     if (!pinned) { selected = legal.front(); }
@@ -21318,7 +21410,7 @@ inline bool ResolveFixedBurnPin(GameState& s, int caster, const CardDefinition& 
                                 const FixedBurnPin& p, int damage)
 {
     // Legality is checked independently: losing the creature does not counter the player/walker hit.
-    auto hit = [&](int target, bool creature_only) -> bool
+    auto hit = [&](int target, bool creature_only, bool defer_sba) -> bool
     {
         // Needle Drop: the target must still have been dealt damage this turn on resolution (CR 608.2b).
         if (d.params.target_dealt_damage_this_turn && !creature_only
@@ -21338,7 +21430,7 @@ inline bool ResolveFixedBurnPin(GameState& s, int caster, const CardDefinition& 
             if (!creature_only && (d.params.targeting == Targeting::Multi
                                    || d.params.targeting == Targeting::Player)
                 && !q.card.HasType(CardType::Planeswalker)) { return false; }
-            DealPermanentAbilityDamage(s, caster, d, damage, target, false);
+            DealPermanentAbilityDamage(s, caster, d, damage, target, false, defer_sba);
             return true;
         }
         return false;
@@ -21346,8 +21438,9 @@ inline bool ResolveFixedBurnPin(GameState& s, int caster, const CardDefinition& 
     // Creature first keeps an immediate opponent-damage watcher from consuming that
     // creature between the two components of Blaze's simultaneous damage event.
     bool resolved = false;
-    if (d.params.targeting == Targeting::Multi) { resolved = hit(p.second, true); }
-    return hit(p.first, false) || resolved;
+    if (d.params.targeting == Targeting::Multi)
+    { resolved = hit(p.second, true, p.first > 0 && p.first == p.second); }
+    return hit(p.first, false, false) || resolved;
 }
 
 // Select TARGET then both non-targeting exile costs, validate, pay mana, tap/exile, resolve.
@@ -24055,11 +24148,19 @@ inline void ResolveCalmingVerse(GameState& state, int controller, const CardDefi
 // no target, a legal "up to" choice). An UNPINNED cast (a rollout leaf, the d0 runner) takes
 // DecisionProvider::DestroyUpToArtEnchPick. The off-turn pitch (clause 1) is NOT modelled (hard cast only): its lock
 // step 7 build is on backup/2026-11-26/ee-analysis-lock (docs/design/enchanted-evening-parked.md).
-inline bool DestroyUpToArtEnchTargetLegal(const GameState& state, int controller, const Permanent& q)
+// PROTECTION (CR 702.16b; WP-B item 1, duel review set 1): `src_colors` is the SPELL's colour mask (Force of Vigor:
+// green). A permanent with protection from those colours, or from coloured spells (Emrakul, the Aeons Torn, also as a
+// duel projection: Keyword::ProtectionFromColoredSpells), is not a legal target -- on every route at once (the own-turn
+// cast, the duel after-cast menu, the unpinned pick and the resolution re-check), since all of them read this predicate.
+// Before this only the duel cycle window (FovTargetClasses) checked it, so under Enchanted Evening the after-cast menu
+// and the own-turn cast could target and destroy Emrakul.
+inline bool DestroyUpToArtEnchTargetLegal(const GameState& state, int controller, const Permanent& q,
+                                          std::uint32_t src_colors)
 {
     if (!(q.card.HasType(CardType::Artifact) || q.card.IsEnchantment())) { return false; }
     if (PermanentHasShroud(q, state)) { return false; }
     if (OpposingHexproof(state, q, controller)) { return false; }
+    if (ProtectedFromSource(q, src_colors, /*is_spell=*/true)) { return false; }
     return true;
 }
 // CY2 / CL3 (docs/design/duel-threat-tiers-draft.md): THE SPARED-TARGET FOLD, a SOUND identity fold (default ON, no
@@ -24136,7 +24237,8 @@ inline int FoldSparedDestroyTargets(const GameState& state, std::vector<std::vec
     return static_cast<int>(before - options.size());
 }
 // Every option (battlefield indices; option 0 = the empty set), at most `n_max` targets each.
-inline std::vector<std::vector<int>> DestroyUpToArtEnchOptions(const GameState& state, int controller, int n_max)
+inline std::vector<std::vector<int>> DestroyUpToArtEnchOptions(const GameState& state, int controller, int n_max,
+                                                               std::uint32_t src_colors)
 {
     std::vector<std::vector<int>> classes;
     std::vector<std::uint64_t> keys;
@@ -24145,7 +24247,7 @@ inline std::vector<std::vector<int>> DestroyUpToArtEnchOptions(const GameState& 
     for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
     {
         const Permanent& q = state.battlefield[static_cast<std::size_t>(i)];
-        if (!DestroyUpToArtEnchTargetLegal(state, controller, q)) { continue; }
+        if (!DestroyUpToArtEnchTargetLegal(state, controller, q, src_colors)) { continue; }
         std::uint64_t k = 0;
         const bool foldable = CastTriggerTargetFoldKey(state, q, k, &linked) && k != 0;
         bool placed = false;
@@ -24253,7 +24355,8 @@ inline void ResolveDestroyUpToArtEnch(GameState& state, int controller, const Ca
     if (!DestroyUpToArtEnchPinTargets(pin, chosen))
     {
         // Unpinned: the provider's beyond-horizon pick over the live options.
-        const std::vector<std::vector<int>> opts = DestroyUpToArtEnchOptions(state, controller, n_max);
+        const std::vector<std::vector<int>> opts
+            = DestroyUpToArtEnchOptions(state, controller, n_max, def.card.m_color_mask);
         int k = ResolveProvider(state).DestroyUpToArtEnchPick(state, controller, opts);
         if (k < 0 || k >= static_cast<int>(opts.size())) { k = 0; }
         for (int bi : opts[static_cast<std::size_t>(k)])
@@ -24284,7 +24387,7 @@ inline void ResolveDestroyUpToArtEnch(GameState& state, int controller, const Ca
         if (std::find(live.begin(), live.end(), num) != live.end()) { continue; }
         for (const Permanent& q : state.battlefield)
         {
-            if (q.card.m_number == num && DestroyUpToArtEnchTargetLegal(state, controller, q))
+            if (q.card.m_number == num && DestroyUpToArtEnchTargetLegal(state, controller, q, def.card.m_color_mask))
             { live.push_back(num); break; }
         }
     }
@@ -30436,11 +30539,20 @@ inline std::vector<AttackGoblinGuideTrigger> CaptureAttackGoblinGuideTriggers(
     return out;
 }
 
+// DUEL (WP-B item 3, duel review set 1, burn audit F4): the defender's library is the OTHER side's -- absent here, or a
+// determinised copy (E8) -- so each trigger is RECORDED (GameState::duel_guide_reveals) and the duel Diff sends it as a
+// RevealTopLand message the OWNER resolves on its real library (DuelChannel Apply). Before this the trigger returned at
+// !opponent_library_dealt and never happened in a duel (nor did its priority point). A copy's local reveal still runs
+// (the search's own picture), but its land is the owner's to move: nothing else of it crosses.
+inline void NoteDuelGuideReveal(GameState& state)
+{
+    if (state.duel_hex_search && state.duel_guide_reveals < 255) { ++state.duel_guide_reveals; }
+}
 inline bool ApplyGoblinGuideAttackTriggers(GameState& state, int controller,
                                            const std::vector<int>& attacker_indices, int declared_n = -1,
                                            const std::vector<AttackGoblinGuideTrigger>* captured = nullptr)
 {
-    if (!state.opponent_library_dealt) { return false; }
+    if (!state.opponent_library_dealt && !state.duel_hex_search) { return false; }
     Player& defender = state.players[1 - controller];
     if (captured != nullptr)
     {
@@ -30460,6 +30572,7 @@ inline bool ApplyGoblinGuideAttackTriggers(GameState& state, int controller,
                 priority_changed |= duelhook::t_priority(state, site);
                 if (duelhook::TurnOver()) { return priority_changed; }
             }
+            NoteDuelGuideReveal(state);
             if (defender.library.empty()) { continue; }
             const Card revealed = defender.library.front();
             const CardDefinition* top = CardDatabase::Instance().LookupCached(revealed);
@@ -30484,8 +30597,9 @@ inline bool ApplyGoblinGuideAttackTriggers(GameState& state, int controller,
         const Permanent& attacker = state.battlefield[static_cast<std::size_t>(idx)];
         if (attacker.controller_index != controller) { continue; }
         const CardDefinition* source = CardDatabase::Instance().LookupCached(attacker.card);
-        if (!source || !source->params.attack_defending_player_reveal_land_to_hand
-            || defender.library.empty()) { continue; }
+        if (!source || !source->params.attack_defending_player_reveal_land_to_hand) { continue; }
+        NoteDuelGuideReveal(state);
+        if (defender.library.empty()) { continue; }
         const Card revealed = defender.library.front();
         const CardDefinition* top = CardDatabase::Instance().LookupCached(revealed);
         const bool land = top && top->card.IsLand();
@@ -32529,7 +32643,9 @@ inline std::vector<int> FireblastMountains(const GameState& state, int controlle
     for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
     {
         const Permanent& p = state.battlefield[i];
-        if (p.controller_index == controller && p.card.IsLand() && CardHasSubtype(p.card, "Mountain"))
+        // The land's CURRENT type (CR 305.7): a Mountain under Spreading Seas / a kicked Tide Shaper is an Island and
+        // no longer pays Fireblast's "sacrifice two Mountains" (Midrange Burn vs Merfolk). Unchanged for every other land.
+        if (p.controller_index == controller && p.card.IsLand() && LandHasSubtypeNow(state, p, "Mountain"))
         { out.push_back(i); }
     }
     return out;
@@ -32668,6 +32784,9 @@ inline bool PayFireblastAlternative(GameState& state, int controller, const std:
 }
 
 inline void ResolveSuspendRipple(GameState& state, int controller, const CardDefinition& def);   // RIPPLE (below)
+// The crossing learns the legal target count at EACH off-suspend burn cast, after earlier
+// arrivals and upkeep effects have changed the battlefield. Null outside a searched crossing.
+inline thread_local std::vector<int>* t_suspend_burn_width_probe = nullptr;
 inline void CastOffSuspend(GameState& state, int controller, const Card& card)
 {
     const CardDefinition* def = CardDatabase::Instance().LookupCached(card);
@@ -32694,9 +32813,19 @@ inline void CastOffSuspend(GameState& state, int controller, const Card& card)
             strand();
             return; // remains exiled without time counters; never offered again
         }
-        // Targets are part of CAST, before any on-cast trigger can remove them.
-        // Keep stable IDs across those triggers; do not re-target at resolution.
-        if (!PrepareFixedBurnPin(state, controller, *def, "", suspended_burn_pin))
+        // Targets are part of CAST, before any on-cast trigger can remove them. The
+        // crossing's ordinal is read against THIS cast-time menu, not the prior turn's
+        // battlefield. All legal targets remain available even where a goldfish provider
+        // prunes some hard-cast burn targets. Keep stable IDs across later triggers.
+        const auto legal = FixedBurnCandidates(state, controller, *def, false, true);
+        if (t_suspend_burn_width_probe != nullptr)
+        { t_suspend_burn_width_probe->push_back(static_cast<int>(legal.size())); }
+        const std::size_t at = state.scripted_suspend_burn_cursor++;
+        const int rank = at < state.scripted_suspend_burn_targets.size()
+            ? state.scripted_suspend_burn_targets[at] : 0;
+        const std::string token = rank >= 0 && rank < static_cast<int>(legal.size())
+            ? EncodeFixedBurnPin(legal[static_cast<std::size_t>(rank)]) : std::string();
+        if (!PrepareFixedBurnPin(state, controller, *def, token, suspended_burn_pin, true))
         { strand(); return; }
     }
     if (state.casts_remaining_this_turn > 0) { --state.casts_remaining_this_turn; }
@@ -33199,7 +33328,13 @@ inline void ProcessSuspendArrivals(GameState& state, int controller)
     struct UpkeepPinExpiry
     {
         GameState& st;
-        ~UpkeepPinExpiry() { st.scripted_upkeep_land_search = -1; st.scripted_suspend_tutor = -1; }
+        ~UpkeepPinExpiry()
+        {
+            st.scripted_upkeep_land_search = -1;
+            st.scripted_suspend_tutor = -1;
+            st.scripted_suspend_burn_targets.clear();
+            st.scripted_suspend_burn_cursor = 0;
+        }
     } _upkeep_pin_expiry{ state };
     if (pl.suspended_cards.empty()) { return; }
     std::vector<SuspendedCard> remaining;
@@ -33246,6 +33381,8 @@ inline void FinishSuspendArrivalsForNode(GameState& state, int controller, const
     pl.suspended_cards = std::move(remaining);
     state.scripted_upkeep_land_search = -1;
     state.scripted_suspend_tutor = -1;
+    state.scripted_suspend_burn_targets.clear();
+    state.scripted_suspend_burn_cursor = 0;
 }
 
 // Forbidden Orchard: "{T}: Add one mana of any color. Whenever you tap this land for mana, target
@@ -36707,8 +36844,32 @@ inline void TypeStaticsSbaCheckpoint(GameState& state)
     SweepOrphanedAuras(state);
 }
 
+// A damage spell can reduce a planeswalker to zero loyalty without removing it during resolution.
+// Remove it at the next SBA checkpoint in both the executor and the rollout. The projection's
+// departure must cross the duel wire as an SBA death, as combat damage does.
+inline void ZeroLoyaltySbaCheckpoint(GameState& state)
+{
+    bool removed = false;
+    for (std::size_t i = 0; i < state.battlefield.size(); )
+    {
+        const Permanent& q = state.battlefield[i];
+        if (!q.card.HasType(CardType::Planeswalker) || q.loyalty > 0) { ++i; continue; }
+        state.NoteDuelLeave(q.card.m_number, GameState::DuelLeave::Sba);
+        state.players[q.owner_index].graveyard.push_back(RevealedCard(q.card));
+        state.battlefield.erase(state.battlefield.begin() + static_cast<std::ptrdiff_t>(i));
+        removed = true;
+    }
+    if (removed)
+    {
+        RefreshDevotionCreatures(state);
+        TypeStaticsSbaCheckpoint(state);
+        RefreshReconfigureCreatures(state);
+    }
+}
+
 inline void LegendRuleSbaCheckpoint(GameState& state)
 {
+    ZeroLoyaltySbaCheckpoint(state);
     // The type statics' toughness / orphaned-Aura SBA first (CR 704.3: all SBAs are one check; the legend rule then
     // sees the board after the 0/0s are gone). A no-op without deck_has_type_statics.
     TypeStaticsSbaCheckpoint(state);
@@ -43352,6 +43513,257 @@ inline void DrainPendingZeroToughness(GameState& state)
     }
 }
 
+// ==== TOXIC DELUGE (CardParams::pay_x_life_all_creatures_minus_x; Black Drain, 2026-12-04) ==========================
+// "As an additional cost to cast this spell, pay X life. All creatures get -X/-X until end of turn."
+// THE COST (CR 601.2b / 601.2h): X is chosen as the spell is cast (Action::chosen_x; StackEntry::chosen_x) and the
+// life is paid with the mana, by the CASTER, in both worlds (AIEngine::CastSpellFromHand / TurnSolver's apply_one,
+// beside the Phyrexian-life payment). Paying life is life LOSS (CR 119.4), nothing in the engine triggers on our own
+// life payment (the Phyrexian / cycling-life precedent). CR 119.4 lets a player pay life up to their total, but
+// paying to 0 loses at the next SBA check -- before the sweep can resolve -- so, exactly like Phyrexian mana and
+// cycling_life_cost, a payment must leave the caster ALIVE (X <= life - 1), in human play too.
+// THE EFFECT (CR 611.2c): -X/-X until end of turn on every creature on the battlefield AS IT RESOLVES (a creature
+// that enters later is unaffected), as temp_power_bonus / temp_tough_bonus (cleanup clears them, the Liliana -3
+// precedent). Then the SBA creature-death pass at once (CR 704.5f, 0 toughness kills through indestructible), the
+// SbaKillDeadCreatures shape: simultaneous removal, owner's graveyard (tokens too), Equipment detached, unearth's
+// replacement, OnCreatureDies per death (undying / persist / death triggers) -- PLUS Massacre Wurm's
+// FireOppCreatureDies with the CR 603.10a look-back (a Wurm that dies in the same sweep still sees the others die).
+// Shared by both worlds (EffectHandler::Resolve and apply_one), so the executor's later SBA finds nothing to do.
+inline int AllCreaturesMinusXLifeCost(const CardDefinition& def, int x)
+{
+    return def.params.pay_x_life_all_creatures_minus_x ? std::max(0, x) : 0;
+}
+inline bool AllCreaturesMinusXLifePayable(const GameState& state, int controller, const CardDefinition& def, int x)
+{
+    const int n = AllCreaturesMinusXLifeCost(def, x);
+    return n <= 0 || state.players[static_cast<std::size_t>(controller)].life > n;
+}
+inline void PayAllCreaturesMinusXLife(GameState& state, int controller, const CardDefinition& def, int x)
+{
+    const int n = AllCreaturesMinusXLifeCost(def, x);
+    if (n <= 0) { return; }
+    Player& pl = state.players[static_cast<std::size_t>(controller)];
+    const int before = pl.life;
+    pl.life -= n;
+    if (g_play_event_sink && !g_tap_speculating)
+    {
+        EmitPlayEvent(state.turn_number, "life",
+                      def.card.m_name.str() + " (additional cost): pay " + std::to_string(n) + " life ("
+                      + std::to_string(before) + "\xE2\x86\x92" + std::to_string(pl.life) + ")");
+    }
+}
+
+// Resolve the sweep for `x` (the cost was paid at the cast). Returns the number of creatures that LEFT (died, or
+// were exiled by unearth's replacement), across the whole SBA cascade. X <= 0 is a no-op (nothing to shrink;
+// the X = 0 cast, e.g. a never-resolving Remand-only Deluge, moves nothing).
+inline int ResolveAllCreaturesMinusX(GameState& state, int controller, const CardDefinition& def, int x)
+{
+    (void)controller;
+    if (x <= 0) { return 0; }
+    int affected = 0;
+    for (Permanent& q : state.battlefield)
+    {
+        if (!(q.card.IsCreature() || q.is_animated)) { continue; }
+        q.temp_power_bonus -= x;
+        q.temp_tough_bonus -= x;
+        ++affected;
+    }
+    if (g_play_event_sink && !g_tap_speculating && affected > 0)
+    {
+        EmitPlayEvent(state.turn_number, "ability",
+                      def.card.m_name.str() + ": all creatures get -" + std::to_string(x) + "/-"
+                      + std::to_string(x) + " until end of turn");
+    }
+    const std::string why = def.card.m_name.str() + " -" + std::to_string(x) + "/-" + std::to_string(x);
+    struct Dead { Card card; int controller; bool was_token; int minus_counters; int total_counters; int owner; };
+    int total = 0;
+    for (;;)
+    {
+        std::vector<Dead> died;
+        std::vector<Permanent> unearth_left;
+        for (std::size_t i = 0; i < state.battlefield.size(); )
+        {
+            const Permanent& q = state.battlefield[i];
+            if (!CounterPingSbaDead(q, state)) { ++i; continue; }
+            if (UnearthExileDeferred(state, i, why.c_str(), unearth_left)) { continue; }
+            // DUEL (R2-17, as SbaKillDeadCreatures): a toughness-0 death is an SBA, not a destroy, so the owner's
+            // state replays it as Dies (no indestructible, no umbra armor). Lethal damage stays a destroy.
+            if (LethalToughness(q, state) <= 0) { state.NoteDuelLeave(q.card.m_number, GameState::DuelLeave::Sba); }
+            died.push_back({ q.card, q.controller_index, q.is_token, MinusCountersOn(q), DyingCountersTotal(q),
+                             q.owner_index });
+            state.players[q.owner_index].graveyard.push_back(RevealedCard(q.card));   // OWNER's (CR 400.3)
+            state.battlefield.erase(state.battlefield.begin() + static_cast<std::ptrdiff_t>(i));
+        }
+        FireUnearthedLeaves(state, unearth_left);
+        total += static_cast<int>(unearth_left.size());
+        if (died.empty() && unearth_left.empty()) { break; }
+        for (const Dead& d : died)
+        {
+            for (Permanent& e : state.battlefield)
+            {
+                if (e.equipped_to == d.card.m_number) { e.equipped_to = 0; }
+            }
+        }
+        // Everything that left in THIS pass, for the look-back (CR 603.10a): an opp_dies_life_loss watcher among
+        // them still triggers on the others.
+        std::vector<std::pair<Card, int>> left;
+        left.reserve(died.size() + unearth_left.size());
+        for (const Dead& d : died) { left.emplace_back(d.card, d.controller); }
+        for (const Permanent& u : unearth_left) { left.emplace_back(u.card, u.controller_index); }
+        // Massacre Wurm's drains FIRST, for every death of the pass: they all trigger on this one event, before any
+        // death trigger below can return a creature as a NEW object (an undying return must not watch deaths that
+        // happened before it entered). The look-back list holds the others that left with it.
+        for (std::size_t k = 0; k < died.size(); ++k)
+        {
+            const Dead& d = died[k];
+            if (g_play_event_sink && !g_tap_speculating)
+            {
+                EmitPlayEvent(state.turn_number, "death",
+                              "\xE2\x98\xA0 " + d.card.m_name.str() + " dies (" + why + ")");
+            }
+            std::vector<std::pair<Card, int>> others;
+            others.reserve(left.size());
+            for (std::size_t j = 0; j < left.size(); ++j) { if (j != k) { others.push_back(left[j]); } }
+            FireOppCreatureDies(state, d.controller, others.empty() ? nullptr : &others);
+        }
+        for (const Dead& d : died)
+        {
+            OnCreatureDies(state, d.controller, d.card, d.was_token, d.minus_counters, nullptr, d.total_counters,
+                           d.owner);
+        }
+        total += static_cast<int>(died.size());
+    }
+    return total;
+}
+
+// MTG_TOXIC_DELUGE_X_FOLD (heurarm TOXIC_DELUGE_X_FOLD), DEFAULT ON -- a SOUND fold; =0 offers every X 0..X_top.
+inline bool ToxicDelugeXFoldOn()
+{
+    static const bool env = EnvOn("MTG_TOXIC_DELUGE_X_FOLD", true);
+    return heurarm::Flag(heurarm::TOXIC_DELUGE_X_FOLD, env);
+}
+
+// The DEATH SET of the sweep at `x` (card numbers, sorted) predicted on `scratch` (a copy of `s` the caller owns and
+// reuses: only its battlefield and the caster's life are rewritten here). See AllCreaturesMinusXCandidates for what
+// it models. Returns true when no creature survives. Shared by the candidate menu and a provider's X restriction
+// (SweepXCandidates), so the two can never disagree about what an X kills.
+inline bool AllCreaturesMinusXDeaths(const GameState& s, int controller, int x, GameState& scratch,
+                                     std::vector<int>& dead)
+{
+    scratch.battlefield = s.battlefield;
+    scratch.players[static_cast<std::size_t>(controller)].life = s.players[static_cast<std::size_t>(controller)].life - x;
+    for (Permanent& q : scratch.battlefield)
+    {
+        if (!(q.card.IsCreature() || q.is_animated)) { continue; }
+        q.temp_power_bonus -= x;
+        q.temp_tough_bonus -= x;
+    }
+    dead.clear();
+    for (bool changed = true; changed; )
+    {
+        changed = false;
+        for (std::size_t i = 0; i < scratch.battlefield.size(); )
+        {
+            if (!CounterPingSbaDead(scratch.battlefield[i], scratch)) { ++i; continue; }
+            dead.push_back(scratch.battlefield[i].card.m_number);
+            scratch.battlefield.erase(scratch.battlefield.begin() + static_cast<std::ptrdiff_t>(i));
+            changed = true;
+        }
+    }
+    std::sort(dead.begin(), dead.end());
+    for (const Permanent& q : scratch.battlefield) { if (q.card.IsCreature()) { return false; } }
+    return true;
+}
+
+// THE X MENU of a pay-X-life -X/-X sweep cast by `controller` from `s` (CollectActions; the search branches over
+// every X returned -- nothing here picks one). Legal X is 0..life-1 (see AllCreaturesMinusXLifePayable).
+// For each X the DEATH SET (the creatures the SBA pass kills, by card number) is predicted on one scratch copy:
+// the board as it is now, the caster's life already reduced by X (toughness can read life: Divinity of Pride's
+// +4/+4 at 25 or more life, a life-above-start anthem -- LethalToughness reads them), -X/-X applied, and the
+// CounterPingSbaDead deaths erased until none is left (a lord dying shrinks its tribe). Triggers are not run: a
+// death trigger's results (an undying return, a token) are NEW objects the -X/-X never touches, the same for
+// every X with the same death set.
+//   * X_top = the first X that kills every creature. Every X above it kills nothing more and only pays more life,
+//     so it is never offered (fold or not): with every creature dead the sweep's whole effect is fixed, and the
+//     extra life is pure loss (nothing in any pool rewards a lower own life total). Disclosed dominance.
+//   * fold = true: ONE X per distinct death set, the SMALLEST (the first X of each run; X = 0 included).
+//     THE DOMINANCE ARGUMENT: two X with the same death set produce the same deaths and the same triggers; the
+//     smaller X pays less life and leaves every SURVIVOR with more power and toughness until end of turn. Less
+//     own life never helps (no card rewards it; Divinity of Pride and the life-threshold anthems want MORE), and a
+//     larger survivor never hurts us EXCEPT when a later effect this turn would kill a survivor because it is
+//     smaller (another -N/-N, damage to a creature) -- MinusXSurvivorShrinkMatters, which the caller tests and
+//     which unfolds the menu. Our own survivors attack for more; an opponent survivor's size is read by nothing we
+//     do in a goldfish but such a kill (the passive opponent never blocks), and Consuming Vapors' gain reads the
+//     sacrificed creature's toughness, which a larger survivor only raises. If the death set is not monotone in X
+//     (a creature that GROWS as life falls -- none in any pool) each run still keeps its first X, so the fold only
+//     ever drops an X whose consecutive smaller neighbour has the identical death set.
+//   * fold = false: every X from 0 to X_top.
+
+inline std::vector<int> AllCreaturesMinusXCandidates(const GameState& s, int controller, bool fold)
+{
+    std::vector<int> out{ 0 };
+    const int life = s.players[static_cast<std::size_t>(controller)].life;
+    const int xmax = std::max(0, life - 1);
+    bool any_creature = false;
+    for (const Permanent& q : s.battlefield) { if (q.card.IsCreature()) { any_creature = true; break; } }
+    if (!any_creature || xmax <= 0) { return out; }
+    GameState scratch = s;
+    std::vector<int> prev;   // the X = 0 death set: what is ALREADY dead (normally nothing)
+    {
+        for (const Permanent& q : s.battlefield) { if (CounterPingSbaDead(q, s)) { prev.push_back(q.card.m_number); } }
+        std::sort(prev.begin(), prev.end());
+    }
+    std::vector<int> dead;
+    for (int x = 1; x <= xmax; ++x)
+    {
+        const bool all_dead = AllCreaturesMinusXDeaths(s, controller, x, scratch, dead);
+        if (!fold || dead != prev) { out.push_back(x); }
+        prev.swap(dead);
+        if (all_dead) { break; }   // X_top: every larger X only pays more life
+    }
+    return out;
+}
+
+// Can a LATER effect this turn exploit a survivor's lower toughness -- i.e. kill it because the sweep left it
+// smaller? Then a larger X with the same death set is NOT dominated and the fold must stay off. Read off the
+// caster's hand (a card cast after the sweep) and its battlefield (an ability still to activate this turn): a second
+// -X/-X sweep (one copy in hand is the cast itself), Massacre Wurm's ETB -N/-N, a damage sweep (Pyroclasm, Rolling
+// Earthquake, Gates Ablaze, Call Forth the Tempest), targeted damage (DirectDamage, an ETB ping), a walker's
+// -X/-X or creature-damage loyalty ability (a walker in hand, or one in play that has not activated), Pyrohemia's
+// ping. LIMIT: a card drawn later the same turn is not seen (Black Drain draws nothing mid-main), and a shrink /
+// damage source outside this list is not recognised -- extend it when a pool adds one.
+inline bool MinusXSurvivorShrinkMatters(const GameState& s, int controller)
+{
+    auto loyalty_shrinks = [](const CardDefinition& d)
+    {
+        for (const auto& ab : d.params.loyalty_abilities)
+        {
+            if (ab.effect == "swamps_pump_or_shrink_target" || ab.effect == "damage_target_creature") { return true; }
+        }
+        return false;
+    };
+    int sweeps_in_hand = 0;
+    for (const Card& c : s.players[static_cast<std::size_t>(controller)].hand)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        if (d == nullptr || d->card.IsLand()) { continue; }
+        const CardParams& p = d->params;
+        if (p.pay_x_life_all_creatures_minus_x && ++sweeps_in_hand >= 2) { return true; }
+        if (p.etb_opp_creatures_debuff > 0 || p.x_damage_each_creature_and_player || p.damage_all_creatures > 0
+            || p.damage_all_creatures_count_creatures || !p.damage_all_creatures_x_per_subtype.empty()
+            || p.damage_opp_creatures_mv_cast || p.etb_damage_any > 0 || d->tmpl == CardTemplate::DirectDamage
+            || loyalty_shrinks(*d)) { return true; }
+    }
+    for (const Permanent& q : s.battlefield)
+    {
+        if (q.controller_index != controller || q.def_absent) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(q.card);
+        if (d == nullptr) { continue; }
+        if (d->params.ping_all_cost.has_value()) { return true; }
+        if (!q.loyalty_activated_this_turn && loyalty_shrinks(*d)) { return true; }
+    }
+    return false;
+}
+
 // ---- FIGHT (CR 701.14) -- the shared resolver: Voracious Hydra's fight arithmetic, plus deathtouch and an
 // immediate SBA death pass. `a` and `b` are battlefield indices of two DIFFERENT creatures. Each deals damage
 // equal to its power (CombatPowerOf, read now) to the other, simultaneously (both powers are read before either
@@ -43385,6 +43797,252 @@ inline int ResolveFight(GameState& state, int a, int b, const std::string& why)
                       + " (deals " + std::to_string(pow_a) + ", takes " + std::to_string(pow_b) + ")");
     }
     return SbaKillDeadCreatures(state, "lethal damage (fight)");
+}
+
+// ---- APEX ALTISAUR (USER 2026-12-22, duel Q11 S2: "Yes, we need to implement this. Typically we try to kill enough that
+// our creature doesn't die (and potentially even try to mitigate the possibility of finishing it with burn where that
+// can happen.") ------------------------------------------------------------------------------------------------------
+// "When this creature enters, it fights up to one target creature you don't control." / "Enrage -- Whenever this
+// creature is dealt damage, it fights up to one target creature you don't control." (CardParams::etb_fight_up_to_one_
+// opp_creature / enrage_fight_up_to_one_opp_creature.)
+//   * FIGHT (CR 701.14) is ResolveFight: each deals damage equal to its power to the other at once, deathtouch makes
+//     any nonzero damage lethal, the SBA death pass runs at once (indestructible survives damage).
+//   * A fight in which the target has power > 0 DEALS DAMAGE to the Altisaur, so its Enrage triggers and fights again;
+//     a 0-power target deals none (no trigger), and an Altisaur that died in the fight still triggers but cannot fight
+//     (CR 701.14b: a creature no longer on the battlefield deals and is dealt no damage). "Up to one" (CR 115.4) makes
+//     NO TARGET a legal choice at every link, which is what ends the chain. TERMINATION: every link either kills its
+//     target or marks >= 1 damage on the Altisaur (it dies by its toughness), and kAltisaurChainCap bounds it anyway.
+//   * Target legality: a creature (an Opalescence-animated enchantment, an animated land) we don't control, not
+//     shroud, not an opponent's hexproof (OpposingHexproof), not protection from GREEN (the Altisaur's colour,
+//     ProtectedFromSource: protection forbids the targeting, CR 702.16b). A pinned target that is gone or no longer
+//     legal when its link resolves leaves that trigger with no target (CR 608.2b): the chain stops there.
+//   * THE CHOICE IS SEARCHED: the ETB and every Enrage its own fights raise resolve as ONE chain, so the whole chain is
+//     a cast variant pinned on tutor_target "AF<n>.<n>..." (fight the creature numbered n, then the next on the next
+//     Enrage, ...; "AF" alone = decline), emitted by TurnSolver's Altisaur post-pass off AltisaurFightChains (the
+//     complete distinct-outcome list, identity-folded) in the provider's AltisaurFightChainOrder; the decline is
+//     always among them. Nothing is hidden inside a chain (no draw, no reveal), so fixing it at the entry loses
+//     nothing a link-by-link choice could see.
+//   * UNPINNED entries -- a PUT (Natural Order, Call of the Wild, Ghalta), a rollout leaf beyond the horizon, the d0
+//     runner -- fight the FRONT of the ordered list when the provider says so (AltisaurFightsUnpinned: a duel class),
+//     and DECLINE otherwise: every goldfish game declines (USER 2026-11-11: "we would always decline the ability since
+//     killing them is useless"), computing nothing, so goldfish play is untouched. The put path follows the duel's
+//     opposing-ETB-target precedent (R2-49: "An Aether Vial put of these cards takes the unpinned pick"); an unpinned
+//     fight taken inside the search window is COUNTED (g_altisaur_unpinned_in_window) so the gap is visible.
+//   * HUMAN PLAY asks at every link: fight or not (the modal chooser), then the target (the board target chooser).
+//   * DISCLOSED LIMITS: Enrage from damage OTHER than its own fights (combat damage, the opponent's burn) is not raised
+//     -- the duel's combat and burn do not route creature damage through a dealt-damage event for this card; the
+//     Enrage links run back to back without a priority window between them (the opponent cannot respond mid-chain);
+//     the chain list is computed on a board where dying creatures leave WITHOUT their death triggers (a token a death
+//     trigger makes mid-chain is not a pinned target; the real resolution runs the triggers).
+inline constexpr int kAltisaurChainCap = 64;
+inline std::atomic<long long> g_altisaur_unpinned_in_window{0};
+inline bool AltisaurPinIs(const std::string& pin) { return pin.size() >= 2 && pin[0] == 'A' && pin[1] == 'F'; }
+inline std::string AltisaurPin(const std::vector<int>& targets)
+{
+    std::string out = "AF";
+    for (std::size_t i = 0; i < targets.size(); ++i)
+    {
+        if (i > 0) { out += '.'; }
+        out += std::to_string(targets[i]);
+    }
+    return out;
+}
+inline std::vector<int> AltisaurPinTargets(const std::string& pin)
+{
+    std::vector<int> out;
+    if (!AltisaurPinIs(pin)) { return out; }
+    int n = 0;
+    bool any = false;
+    for (std::size_t i = 2; i <= pin.size(); ++i)
+    {
+        if (i == pin.size() || pin[i] == '.')
+        {
+            if (any) { out.push_back(n); }
+            n = 0;
+            any = false;
+            continue;
+        }
+        if (pin[i] < '0' || pin[i] > '9') { return {}; }
+        n = n * 10 + (pin[i] - '0');
+        any = true;
+    }
+    return out;
+}
+inline std::uint32_t AltisaurSourceColors(const Permanent& self) { return self.card.m_color_mask; }
+// The legal targets of one link: battlefield indices, battlefield order. ONE predicate for the chain enumerator, the
+// resolver and the human prompt.
+inline std::vector<int> AltisaurFightLegal(const GameState& s, int controller, int self_index)
+{
+    std::vector<int> out;
+    if (self_index < 0 || self_index >= static_cast<int>(s.battlefield.size())) { return out; }
+    const std::uint32_t src = AltisaurSourceColors(s.battlefield[static_cast<std::size_t>(self_index)]);
+    for (int i = 0; i < static_cast<int>(s.battlefield.size()); ++i)
+    {
+        const Permanent& q = s.battlefield[static_cast<std::size_t>(i)];
+        if (i == self_index || q.controller_index == controller || q.card.m_number == 0) { continue; }
+        if (!TapTargetPumpTargetLegal(s, q, controller)) { continue; }   // a creature; not shroud / opposing hexproof
+        if (ProtectedFromSource(q, src, false)) { continue; }
+        out.push_back(i);
+    }
+    return out;
+}
+// What a fight can tell apart about a target (the identity fold): two field-identical bodies fought give the same chain.
+inline std::uint64_t AltisaurFoldKey(const GameState& s, const Permanent& q)
+{
+    std::uint64_t h = static_cast<std::uint64_t>(q.card.m_name_hash);
+    auto mix = [&](std::uint64_t v) { h ^= v + 0x9E3779B97F4A7C15ull + (h << 6) + (h >> 2); };
+    mix(static_cast<std::uint64_t>(static_cast<std::int64_t>(CombatPowerOf(q, s))));
+    mix(static_cast<std::uint64_t>(static_cast<std::int64_t>(LethalToughness(q, s))));
+    mix(static_cast<std::uint64_t>(static_cast<std::int64_t>(q.damage)));
+    mix(CreatureHasDeathtouch(q, s) ? 1u : 0u);
+    mix(static_cast<std::uint64_t>(q.controller_index) * 2u + (q.is_token ? 1u : 0u));
+    return h;
+}
+// THE COMPLETE CHAIN LIST off `s` for the Altisaur at `self_index` (decline excluded: the caller always offers it).
+// Depth-first over every legal target at every link; a link whose end board (the opposing bodies left, by fold key,
+// plus the Altisaur's damage and life) was already reached is the SAME outcome and is not offered again, nor explored
+// (its subtree is identical). The simulated deaths leave without triggers (see the disclosed limits above).
+inline std::vector<AltisaurChain> AltisaurFightChains(const GameState& s0, int controller, int self_index)
+{
+    std::vector<AltisaurChain> out;
+    if (self_index < 0 || self_index >= static_cast<int>(s0.battlefield.size())) { return out; }
+    const int self_number = s0.battlefield[static_cast<std::size_t>(self_index)].card.m_number;
+    const CardDefinition* sd = CardDatabase::Instance().LookupCached(s0.battlefield[static_cast<std::size_t>(self_index)].card);
+    const bool enrage = sd != nullptr && sd->params.enrage_fight_up_to_one_opp_creature;
+    const bool saved_spec = g_tap_speculating;
+    g_tap_speculating = true;   // no play event leaves the enumeration
+    std::set<std::vector<std::uint64_t>> ends;
+    std::function<void(const GameState&, const std::vector<int>&, int)> explore =
+        [&](const GameState& s, const std::vector<int>& path, int killed_value)
+    {
+        if (static_cast<int>(path.size()) >= kAltisaurChainCap) { return; }
+        int si = -1;
+        for (int i = 0; i < static_cast<int>(s.battlefield.size()); ++i)
+        { if (s.battlefield[static_cast<std::size_t>(i)].card.m_number == self_number) { si = i; break; } }
+        if (si < 0) { return; }
+        std::set<std::uint64_t> tried;
+        for (int ti : AltisaurFightLegal(s, controller, si))
+        {
+            const Permanent& tq = s.battlefield[static_cast<std::size_t>(ti)];
+            if (!tried.insert(AltisaurFoldKey(s, tq)).second) { continue; }
+            GameState c = s;
+            Permanent& a = c.battlefield[static_cast<std::size_t>(si)];
+            Permanent& b = c.battlefield[static_cast<std::size_t>(ti)];
+            const int pa = std::max(0, CombatPowerOf(a, c));
+            const int pb = std::max(0, CombatPowerOf(b, c));
+            const int tnum = b.card.m_number;
+            const int value = std::max(0, b.card.m_mana_cost.ManaValue()) + pb;
+            b.damage += pa;
+            a.damage += pb;
+            if (pa > 0 && CreatureHasDeathtouch(a, c)) { b.damage = std::max(b.damage, LethalToughness(b, c)); }
+            if (pb > 0 && CreatureHasDeathtouch(b, c)) { a.damage = std::max(a.damage, LethalToughness(a, c)); }
+            const bool b_dies = CounterPingSbaDead(b, c);   // the resolver's own SBA predicate (ResolveFight)
+            const bool a_dies = CounterPingSbaDead(a, c);
+            AltisaurChain ch;
+            ch.targets = path;
+            ch.targets.push_back(tnum);
+            ch.killed_value = killed_value + (b_dies ? value : 0);
+            ch.self_dies = a_dies;
+            ch.self_damage = a.damage;
+            ch.self_left = a_dies ? 0 : std::max(0, LethalToughness(a, c) - a.damage);
+            // Remove the dead WITHOUT triggers (the enumeration's board only), the target first (higher index).
+            const int hi = std::max(si, ti), lo = std::min(si, ti);
+            const bool hi_dies = hi == ti ? b_dies : a_dies, lo_dies = lo == ti ? b_dies : a_dies;
+            if (hi_dies) { c.battlefield.erase(c.battlefield.begin() + hi); }
+            if (lo_dies) { c.battlefield.erase(c.battlefield.begin() + lo); }
+            std::vector<std::uint64_t> end;
+            for (const Permanent& q : c.battlefield)
+            { if (q.controller_index != controller && (q.card.IsCreature() || q.is_animated)) { end.push_back(AltisaurFoldKey(c, q)); } }
+            std::sort(end.begin(), end.end());
+            end.push_back(a_dies ? ~0ull : static_cast<std::uint64_t>(ch.self_damage));
+            if (!ends.insert(end).second) { continue; }
+            int killed = 0;
+            {
+                // opposing bodies gone relative to the root board
+                int root = 0, now = 0;
+                for (const Permanent& q : s0.battlefield)
+                { if (q.controller_index != controller && (q.card.IsCreature() || q.is_animated)) { ++root; } }
+                for (const Permanent& q : c.battlefield)
+                { if (q.controller_index != controller && (q.card.IsCreature() || q.is_animated)) { ++now; } }
+                killed = root - now;
+            }
+            ch.killed = killed;
+            const std::vector<int> next_path = ch.targets;
+            const int next_value = ch.killed_value;
+            out.push_back(std::move(ch));
+            if (enrage && pb > 0 && !a_dies) { explore(c, next_path, next_value); }
+        }
+    };
+    explore(s0, {}, 0);
+    g_tap_speculating = saved_spec;
+    return out;
+}
+// The chain list for an Altisaur that WOULD enter now (the cast post-pass: the emission board plus the entrant).
+inline std::vector<AltisaurChain> AltisaurFightChainsOnEntry(const GameState& s, int controller, const Card& altisaur)
+{
+    GameState c = s;
+    Permanent p;
+    p.card = altisaur;
+    p.card.m_number = 0x3FFF0000;   // a number no real object carries (the enumeration's copy only)
+    p.controller_index = p.owner_index = controller;
+    c.battlefield.push_back(p);
+    return AltisaurFightChains(c, controller, static_cast<int>(c.battlefield.size()) - 1);
+}
+inline void ResolveAltisaurFights(GameState& state, int controller, int self_number, const std::string& pin)
+{
+    auto self_index = [&]()
+    {
+        for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
+        { if (state.battlefield[static_cast<std::size_t>(i)].card.m_number == self_number) { return i; } }
+        return -1;
+    };
+    int si = self_index();
+    if (si < 0) { return; }
+    const CardDefinition* def = CardDatabase::Instance().LookupCached(state.battlefield[static_cast<std::size_t>(si)].card);
+    if (def == nullptr) { return; }
+    const bool enrage = def->params.enrage_fight_up_to_one_opp_creature;
+    const std::string name = def->card.m_name.str();
+    const bool human = g_play_attack_mode_chooser != nullptr && g_play_loyalty_chooser != nullptr && !g_tap_speculating;
+    std::vector<int> chain;
+    if (AltisaurPinIs(pin)) { chain = AltisaurPinTargets(pin); }
+    else if (!human)
+    {
+        const DecisionProvider& prov = ResolveProvider(state);
+        if (!prov.AltisaurFightsUnpinned() || AltisaurFightLegal(state, controller, si).empty()) { return; }
+        std::vector<AltisaurChain> chains = AltisaurFightChains(state, controller, si);
+        prov.AltisaurFightChainOrder(state, controller, si, chains);
+        if (chains.empty()) { return; }
+        chain = chains.front().targets;
+        if (greedywindow::InWindow(0)) { g_altisaur_unpinned_in_window.fetch_add(1, std::memory_order_relaxed); }
+    }
+    for (int step = 0; step < kAltisaurChainCap; ++step)
+    {
+        si = self_index();
+        if (si < 0) { break; }
+        const std::vector<int> legal = AltisaurFightLegal(state, controller, si);
+        if (legal.empty()) { break; }
+        int ti = -1;
+        if (human)
+        {
+            const int go = (*g_play_attack_mode_chooser)(state, controller, name, 0);   // 1 = fight, else no target
+            if (go != 1) { break; }
+            int pick = (*g_play_loyalty_chooser)(state, controller, name,
+                                                 std::string(step == 0 ? "fought as it enters" : "fought by its Enrage")
+                                                 + " (each deals damage equal to its power to the other)", legal, 0);
+            if (pick < 0 || pick >= static_cast<int>(legal.size())) { pick = 0; }
+            ti = legal[static_cast<std::size_t>(pick)];
+        }
+        else
+        {
+            if (step >= static_cast<int>(chain.size())) { break; }
+            for (int li : legal)
+            { if (state.battlefield[static_cast<std::size_t>(li)].card.m_number == chain[static_cast<std::size_t>(step)]) { ti = li; break; } }
+            if (ti < 0) { break; }   // the pinned creature is gone or no longer legal: this link has no target
+        }
+        const int its_pow = std::max(0, CombatPowerOf(state.battlefield[static_cast<std::size_t>(ti)], state));
+        ResolveFight(state, si, ti, name + (step == 0 ? " (enters)" : " (Enrage)"));
+        if (!enrage || its_pow <= 0) { break; }   // no damage dealt to it: no Enrage trigger
+    }
 }
 
 // ---- CONTESTED CLIFFS: "{R}{G}, {T}: Choose target Beast creature you control and target creature an
@@ -60692,6 +61350,47 @@ inline bool LandShockPayPinned(const GameState& state, const CardDefinition& def
     if (GateEntersUntappedByGond(state, def, ctrl)) { return false; }
     return state.players[static_cast<std::size_t>(ctrl)].life > def.params.etb_pay_life_to_untap;
 }
+// THE FETCHED SHOCK'S SEARCHED PAY (WP-L item 1, 2026-12-21; a COMPLETENESS fix, no USER decision). A shock land our own
+// fetch crack puts onto the battlefield has the same "As this land enters, you may pay 2 life. If you don't, it enters
+// tapped." choice as a hand shock (CR 614.12 applies to a put as to a drop), but the put took the engine rule -- pay
+// whenever life stays above 0 (LandWouldEnterTapped) -- an unsearched default inside the search window. Where life can
+// lose the game the pay is NOT dominant (Burn e172 / e186 vs Enchanted Evening: 6 and 5 life spent on fetch + shock,
+// dead at -2 and at exactly 0), so wherever a HAND shock's answer is searched (LandShockPayPinned's exact gate: own
+// death live, and a duel side under the land-timing model or an opted-in provider) the fetched shock offers both
+// answers too: PAY (unpinned, the engine rule, enumerated first) and TAPPED (a crack-on-play's Plan::rad_mode 0; an
+// activation's land-search pin in the shock-tapped region, LandSearchPinDecode). DuelLandTimingFold (TurnSolver.cpp)
+// then keeps PAY only for a line whose actions the tapped entry cannot make, as it does for a hand shock.
+// THE GOLDFISH FOLD STAYS, and it is SOUND there: off a duel side and with no opted-in provider own_death_live is false
+// (it is set only for armed decks, MTG_OWN_DEATH_ALL measurement runs and PrepareDuelState), so a life total cannot lose
+// the game, and an untapped shock is the tapped one plus this turn's mana -- paying weakly dominates. (An armed goldfish
+// deck with own death live and no opt-in, e.g. Prevent Damage, keeps the always-pay rule for its hand shocks too; no
+// such deck runs a fetch.) Not a choice while the payment would put us to 0 (forced tapped), under Blood Sun (no "as
+// enters" ability) or a Gond Gate, nor in human play (the viewer asks at the entry). `ctrl` < 0 = the active player.
+inline bool DuelFetchedShockSearchOn()
+{
+    static const bool v = EnvOn("MTG_DUEL_FETCHED_SHOCK", true);
+    return heurarm::Flag(heurarm::DUEL_FETCHED_SHOCK, v);
+}
+// `life_cost`: life the crack itself still has to pay before the land enters (the enumeration asks before the fetch's 1).
+inline bool FetchedShockTapChoiceLive(const GameState& state, const CardDefinition& def, int ctrl = -1, int life_cost = 0)
+{
+    if (def.params.etb_pay_life_to_untap <= 0 || !def.card.IsLand()) { return false; }
+    if (!state.own_death_live || HumanPlayActive()) { return false; }
+    if (!(duelhook::t_land_life || ResolveProvider(state).SearchesShockLandPay())) { return false; }
+    if (!DuelFetchedShockSearchOn() || LandNonManaAbilitiesSuppressed(state)) { return false; }
+    const int c = ctrl < 0 ? state.active_player_index : ctrl;
+    if (GateEntersUntappedByGond(state, def, c)) { return false; }
+    return state.players[static_cast<std::size_t>(c)].life - life_cost > def.params.etb_pay_life_to_untap;
+}
+// The entry of a land our fetch puts: PreDecidedTapped when the search chose TAPPED for a fetched shock whose choice is
+// live, else `fallback` (the put's own rule: Natural, or ForcedTapped for a tapped search).
+inline LandEntryTap FetchedLandEntry(const GameState& state, const CardDefinition& def, bool shock_tapped,
+                                     LandEntryTap fallback)
+{
+    if (shock_tapped && fallback == LandEntryTap::Natural && FetchedShockTapChoiceLive(state, def))
+    { return LandEntryTap::PreDecidedTapped; }
+    return fallback;
+}
 inline int TakeLandEntryPin(const CardDefinition& def)
 {
     if (!LandHasEntryPinChoice(def)) { return -1; }
@@ -62230,9 +62929,11 @@ inline void FireScryWatchers(GameState& state)
 // nothing should indeed allow for a shuffle"). Before that date a whiff returned before the shuffle.
 // Shared by the real engine (AIEngine) and the rollout (TurnSolver/ApplyPlanDirect) so both fetch
 // alike.
+// `shock_tapped` (WP-L item 1): the searched TAPPED answer for a fetched shock (Plan::rad_mode 0 on a crack-on-play),
+// honoured only while that answer is a real choice when the land enters (FetchedLandEntry); false = the engine rule.
 inline void PerformFetch(GameState& state, int controller_index,
                          const CardParams& fetch_pp, const std::string& target_name = "",
-                         LandEntryTap fetched_entry = LandEntryTap::Natural)
+                         LandEntryTap fetched_entry = LandEntryTap::Natural, bool shock_tapped = false)
 {
     // WP-S0 census (logging only): a fetchland's search is an activated ability (it uses the stack, CR 602.2).
     duelcensus::Note(state, duelcensus::Ev::Activated, duelcensus::EvArgs{ nullptr, controller_index, 1, nullptr });
@@ -62278,7 +62979,7 @@ inline void PerformFetch(GameState& state, int controller_index,
     ap.library.erase(ap.library.begin() + idx);
     const CardDefinition* def = CardDatabase::Instance().LookupCached(lc);
     DeferredLandLooks looks;   // a fetched look-land surveils AFTER the shuffle (F1, see DeferredLandLooks)
-    if (def) { EnterLand(state, *def, lc.m_number, false, true, fetched_entry, -1, &looks); }
+    if (def) { EnterLand(state, *def, lc.m_number, false, true, FetchedLandEntry(state, *def, shock_tapped, fetched_entry), -1, &looks); }
     else
     {
         // Unknown card: still put it onto the battlefield as a plain untapped land.
@@ -65167,22 +65868,24 @@ inline void SacrificeDepletedLands(GameState& state)
     if (sacked) { SweepOrphanedAuras(state); }
 }
 
-// Fires prowess triggers for all Prowess creatures the active player controls.
+// Fires prowess triggers for one controller's Prowess creatures.
 // Called at cast time (when a spell is pushed to the stack or applied directly in
 // lookahead simulation), not at resolution — prowess reads "whenever you cast."
 // Only noncreature spells trigger prowess (CR 702.107a).
-inline void FireProwess(GameState& state, const CardDefinition& def)
+inline void FireProwessFor(GameState& state, int controller, const CardDefinition& def)
 {
     if (def.card.IsCreature()) { return; }
 
     for (Permanent& p : state.battlefield)
     {
-        if (p.controller_index != state.active_player_index) { continue; }
+        if (p.controller_index != controller) { continue; }
         if (!p.card.HasKeyword(Keyword::Prowess)) { continue; }
         ++p.temp_power_bonus;
         ++p.temp_tough_bonus;
     }
 }
+inline void FireProwess(GameState& state, const CardDefinition& def)
+{ FireProwessFor(state, state.active_player_index, def); }
 
 // Pump-then-Swords redirect (Anti-Lifegain combo). Just before Swords to Plowshares
 // (`removal_def`, controller_lifegain_equals_power) exiles the opponent creature at battlefield
@@ -66402,6 +67105,31 @@ inline std::string RemovalSelfTargetFoldKey(const GameState& s, const Permanent&
     }
     std::sort(att.begin(), att.end());
     for (const std::string& a : att) { k += "|att:" + a; }
+    return k;
+}
+
+// THE TARGET IDENTITY FOLD of a single-target removal / bounce / tuck / steal (2026-12-20, the plan-signature target
+// keys #BN / #TK / #MR / #EP in TurnSolver). Two permanents with equal keys are interchangeable AS THE TARGET:
+// bouncing, tucking, destroying or stealing either leaves the same position up to which copy number survives. The
+// key is the controller plus RemovalSelfTargetFoldKey (owner -- a bounce or tuck goes to the OWNER --, every
+// per-permanent field incl. fade / time counters, damage, what it wears by content, what it is attached to, any
+// reference to it), plus FAIL-CLOSED uniqueness for a permanent holding a card in a LINKED exile (Oblivion Ring /
+// Parallax Wave / a duel projection of one, Skyclave Apparition, a champion): its leave returns or spends that card,
+// so two such holders never fold (the held card is part of the identity and this key does not name it).
+inline std::string TargetIdentityFoldKey(const GameState& s, const Permanent& p)
+{
+    std::string k = std::to_string(p.controller_index);
+    k += '#';
+    k += RemovalSelfTargetFoldKey(s, p);
+    const int num = p.card.m_number;
+    for (const Card& c : s.exile)
+    {
+        if ((CardIsExileUntilLeaves(c) && ExileUntilLeavesSource(c) == num)
+            || (CardIsSkyclaveExile(c) && SkyclaveExileSource(c) == num)
+            || (CardIsChampionExile(c) && ChampionExileSource(c) == num)
+            || (IsMerfolkChampionExile(c) && MerfolkChampionSource(c) == num))
+        { k += "|lx#"; k += std::to_string(num); break; }
+    }
     return k;
 }
 

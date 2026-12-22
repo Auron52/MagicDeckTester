@@ -36,19 +36,42 @@ public:
     // The NC play instrument observes UNKNOWN real draws only. Search samples copy the library,
     // so their draw calls have a different `this` and cannot request an executor re-decision.
     // A known top (placed by a prior action) was already visible to the policy before the draw.
+    //
+    // ...UNLESS it became known AFTER the policy decided (SeenAtDecision; MTG_NC_REDRAW_SEEN, default ON). "Known" in
+    // the mask means "placed by the owner", and a Ponder places the cards it looks at and then draws the top one inside
+    // ONE resolution: the drawn card is mask-known, yet the decision that cast the Ponder searched a SAMPLED library and
+    // never saw it. Counting only mask-unknown draws skipped the re-decision there, so the drawn card was never planned
+    // with (review set 1 WP-C1, C1ALL__006 R5: a Ponder kept Street Wraith over a Toxic Deluge, the Ponder-order chooser
+    // picked that order FOR the line "cycle the Wraith, cast the Deluge", and the phase then ended without acting on
+    // it). With a decision snapshot installed, a draw counts unless its card was known WHEN THE POLICY LAST DECIDED.
+    // Without one (the snapshot was never taken), the old rule: the mask alone.
     class UnknownDrawScope
     {
     public:
         UnknownDrawScope(const Library& library, int& count)
-            : m_old_target(s_unknown_draw_target), m_old_count(s_unknown_draw_count)
+            : m_old_target(s_unknown_draw_target), m_old_count(s_unknown_draw_count), m_old_seen(s_seen_at_decision)
         { s_unknown_draw_target = &library; s_unknown_draw_count = &count; }
         ~UnknownDrawScope()
-        { s_unknown_draw_target = m_old_target; s_unknown_draw_count = m_old_count; }
+        { s_unknown_draw_target = m_old_target; s_unknown_draw_count = m_old_count; s_seen_at_decision = m_old_seen; }
         UnknownDrawScope(const UnknownDrawScope&) = delete;
         UnknownDrawScope& operator=(const UnknownDrawScope&) = delete;
+        // THE POLICY'S VIEW AT ITS DECISION: the card numbers of `library`'s known positions now (and of its top, when a
+        // continuous reveal shows it). Called right before each decision; replaces the previous snapshot.
+        void SeenAtDecision(const Library& library, bool top_visible)
+        {
+            m_seen.clear();
+            const std::size_t n = std::min<std::size_t>(library.size(), 32);
+            for (std::size_t i = 0; i < n; ++i)
+            {
+                if (library.KnownAt(i) || (i == 0 && top_visible)) { m_seen.push_back(library.RawAt(i).m_number); }
+            }
+            s_seen_at_decision = &m_seen;
+        }
     private:
         const Library* m_old_target;
         int* m_old_count;
+        const std::vector<std::int32_t>* m_old_seen;
+        std::vector<std::int32_t> m_seen;
     };
 
     // Called only by AttemptDrawIntoHand, before it removes the top card. Library removal for
@@ -56,8 +79,14 @@ public:
     bool WatchingActualDraw() const { return this == s_unknown_draw_target; }
     void NoteActualDraw(bool top_visible = false)
     {
-        if (WatchingActualDraw() && s_unknown_draw_count != nullptr && !KnownAt(0) && !top_visible)
-        { ++*s_unknown_draw_count; }
+        if (!WatchingActualDraw() || s_unknown_draw_count == nullptr || size() == 0) { return; }
+        bool known = KnownAt(0) || top_visible;
+        if (known && s_seen_at_decision != nullptr)   // known now -- but was it known when the policy decided?
+        {
+            const std::int32_t n = RawAt(0).m_number;
+            known = std::find(s_seen_at_decision->begin(), s_seen_at_decision->end(), n) != s_seen_at_decision->end();
+        }
+        if (!known) { ++*s_unknown_draw_count; }
     }
 
     // Copy drops the drawn prefix: a deep-copied state only needs the live library, and
@@ -510,6 +539,7 @@ public:
 private:
     static inline thread_local const Library* s_unknown_draw_target = nullptr;
     static inline thread_local int* s_unknown_draw_count = nullptr;
+    static inline thread_local const std::vector<std::int32_t>* s_seen_at_decision = nullptr;   // UnknownDrawScope
     void NotePlacedBottom() { if (m_bottom_placed < 0xFF) { ++m_bottom_placed; } }
     // Remove live position idx from the known mask (positions below it move up one).
     void KnownErase(std::size_t idx)

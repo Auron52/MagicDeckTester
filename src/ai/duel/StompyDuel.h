@@ -18,4 +18,7 @@ public:
 
 protected:
     bool TutorOffersRefillBody() const override;
+    // ST3 (USER-approved 2026-12-20; docs/design/duel-threat-tiers-draft.md section 7):
+    // the opponent can block, remove, counter or blank the swing (StompyDuel.cpp).
+    bool TutorKillContested(const GameState& s, int controller, int kill_in_turns) const override;
 };

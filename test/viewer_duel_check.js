@@ -19,6 +19,8 @@
 //      per-decision fingerprints + every opponent digest), carry the provenance, go through the reference-
 //      safety path (backup copy, autosave commit, push), and refuse a second save; and a save whose live
 //      opponent digests were tampered with must be REFUSED and kept under logs/play/diverged/.
+//   F. with DUEL_NON_EE_E2E=1 and a binary: Merfolk vs Midrange Burn through the real routes,
+//      including a format-2 save, replay audit, backup push, and overwrite refusal.
 //
 // NEVER writes under any real references/ directory: every save goes to a scratch git repo in os.tmpdir().
 // Usage: node test/viewer_duel_check.js [--verbose]      (exit 0 pass, 1 fail, 2 setup)
@@ -89,6 +91,8 @@ function testPure() {
       'an explicit opp seed (0 included) is kept');
   chk(duel.GAUNTLET.length === 15 && !duel.GAUNTLET.includes('Breaching Dragonstorm'),
       'gauntlet: 15 opponents, Breaching Dragonstorm excluded');
+  chk(duel.SMALL_SET.length === 5 && duel.SMALL_SET.every(h => duel.opponentsFor(h).length >= 4),
+      'each small-set human deck has four small-set opponents');
   // seed_seen_before
   const names = ['duel_s5-6_gi4.json', 'duel_s5-60_gi4.json', 'claude_s5_gi4.json'];
   chk(duel.seedSeenBefore(names, 5, 6) === true, 'seed_seen_before: same pair, same gi');
@@ -154,7 +158,24 @@ function testServerPure() {
   chk(server.buildArgs(duelP({ oppSeed: 77 }), null, null, false).join(' ').includes('--duel-opp-seed 77'), 'duel argv: a picked opp seed');
   let threw = null;
   try { server.buildArgs(duelP({ deck: 'Burn.txt' }), null, null, false); } catch (e) { threw = e.message; }
-  chk(threw && /must be Enchanted Evening/.test(threw), 'a duel refuses any human side but EE');
+  chk(threw && /not a small-set human duel deck/.test(threw), 'a duel refuses a human deck outside the small set');
+  for (const human of duel.SMALL_SET) {
+    for (const opponent of duel.SMALL_SET.filter(n => n !== human)) {
+      const args = server.buildArgs(duelP({ deck: human + '.cod', opponent }), null, null, false);
+      const oppPath = args[args.indexOf('--duel-opponent') + 1];
+      chk(path.basename(args[0]) === human + '.cod' && path.basename(path.dirname(args[0])) === human
+          && path.basename(oppPath) === opponent + '.cod' && path.basename(path.dirname(oppPath)) === opponent,
+          `viewer argv: ${human} vs ${opponent}`);
+    }
+  }
+  threw = null;
+  try { server.buildArgs(duelP({ deck: 'Merfolk.cod', opponent: 'Merfolk' }), null, null, false); }
+  catch (e) { threw = e.message; }
+  chk(threw && /cannot play Merfolk/.test(threw), 'a small-set deck cannot face itself');
+  threw = null;
+  try { server.buildArgs(duelP({ deck: 'Merfolk.cod', opponent: 'Giants' }), null, null, false); }
+  catch (e) { threw = e.message; }
+  chk(threw && /cannot play Giants/.test(threw), 'a non-EE human deck cannot select the legacy gauntlet');
   for (const bad of ['Breaching Dragonstorm', '../Giants', 'Giants/../Burn', 'Nope']) {
     let t = false; try { server.resolveDuelOpponent(bad); } catch (e) { t = true; }
     chk(t, `opponent "${bad}" is refused`);
@@ -162,7 +183,8 @@ function testServerPure() {
   const missing = duel.GAUNTLET.filter(n => { try { server.resolveDuelOpponent(n); return false; } catch (e) { return true; } });
   chk(missing.length === 0, `every gauntlet opponent resolves to its decklist${missing.length ? ' (missing: ' + missing.join(', ') + ')' : ''}`);
   const ch = server.duelChoices();
-  chk(ch && ch.opponents.length === 15 && ch.ee.deck === 'Enchanted Evening.cod', '/api/decks duel block: EE + 15 opponents');
+  chk(ch && ch.humans.length === 5 && ch.opponents.length === 17 && ch.ee.deck === 'Enchanted Evening.cod',
+      '/api/decks duel block: five human decks and the EE gauntlet');
   // the goldfish deck list still hides EE (goldfish-disabled)
   chk(!server.listDecks().some(d => d.name === 'Enchanted Evening'), 'goldfish deck list still hides Enchanted Evening');
 
@@ -212,6 +234,9 @@ function testServerPure() {
       && typeof prov.engine.src_dirty === 'boolean' && /^[0-9a-f]{64}$/.test(prov.engine.cards_json_sha256 || ''),
       'provenance: engine commit/src_tree/src_dirty/cards_json');
   chk(prov.session.seed_seen_before === true && prov.session.undo_events.length === 3, 'provenance: session block');
+  const merfolkProv = server.duelProvenance(duelP({ deck: 'Merfolk.cod', opponent: 'Midrange Burn' }), false);
+  chk(merfolkProv.format_version === 2 && merfolkProv.human.deck === 'Merfolk' && !merfolkProv.ee
+      && merfolkProv.opponent.deck === 'Midrange Burn', 'provenance: non-EE human deck has its own versioned block');
 }
 
 // ---------------------------------------------------------------------------------------------------------
@@ -230,7 +255,8 @@ const get = async (port, route) => JSON.parse((await req(port, 'GET', route)).bo
 async function testRoutes(port, repo) {
   console.log('--- C. the real routes (scratch references repo) ---');
   const decks = await get(port, '/api/decks');
-  chk(decks.serverApi === 6 && decks.duel && decks.duel.opponents.length === 15, '/api/decks offers the duel gauntlet');
+  chk(decks.serverApi === 7 && decks.duel && decks.duel.humans.length === 5 && decks.duel.opponents.length === 17,
+      '/api/decks offers all five human decks and the duel gauntlet');
   const js = await req(port, 'GET', '/duel.js');
   chk(js.status === 200 && /DuelMode/.test(js.body), '/duel.js is served');
   const relDir = path.join(repo, 'references', 'duel', 'Enchanted_Evening', 'vs-Giants');
@@ -245,6 +271,17 @@ async function testRoutes(port, repo) {
   chk(e3.exists === false && e3.seen === false, 'duel-reference-exists: another opp seed = not seen');
   const e4 = await get(port, '/api/duel-reference-exists?opponent=..%2Fx&seed=5&gi=4');
   chk(e4.exists === false && e4.error, 'duel-reference-exists: a non-gauntlet name is refused');
+  const mdir = path.join(repo, 'references', 'duel', 'Merfolk', 'vs-Midrange_Burn');
+  fs.mkdirSync(mdir, { recursive: true });
+  fs.writeFileSync(path.join(mdir, 'duel_s5-6_gi4.json'), '{"user":"merfolk game"}\n');
+  const em = await get(port, '/api/duel-reference-exists?deck=Merfolk.cod&opponent=Midrange%20Burn&seed=5&gi=4');
+  chk(em.exists === true && em.path.includes('duel/Merfolk/vs-Midrange_Burn/'),
+      'duel-reference-exists: selects the human deck reference directory');
+  const ms = await post(port, '/api/save-reference', duelP({ deck: 'Merfolk.cod', opponent: 'Midrange Burn', choices: [1, 0] }));
+  chk(ms.kind === 'error' && ms.exists && !ms.savedAs && /never overwritten/.test(ms.error),
+      'save onto an existing non-EE duel reference is REFUSED');
+  chk(fs.readFileSync(path.join(mdir, 'duel_s5-6_gi4.json'), 'utf8') === '{"user":"merfolk game"}\n',
+      '... and the non-EE reference is untouched');
   const s1 = await post(port, '/api/save-reference', duelP({ choices: [1, 0] }));
   chk(s1.kind === 'error' && s1.exists && !s1.savedAs && /never overwritten/.test(s1.error),
       'save onto an existing duel reference is REFUSED');
@@ -258,7 +295,8 @@ async function testRoutes(port, repo) {
   const r = await post(port, '/api/step', Object.assign({}, sp, { choices: [1] }));
   chk(r.kind === 'error' && r.undoRefused === true, '/api/step: a rewind past the opponent\'s turn is refused');
   const bogus = await post(port, '/api/step', duelP({ opponent: 'Breaching Dragonstorm', seed: 42 }));
-  chk(bogus.kind === 'error' && /not a duel opponent/.test(bogus.error || ''), '/api/step: a non-gauntlet opponent is refused');
+  chk(bogus.kind === 'error' && /cannot play|not a duel opponent/.test(bogus.error || ''),
+      '/api/step: an unsupported pairing is refused');
 }
 
 // ---------------------------------------------------------------------------------------------------------
@@ -387,6 +425,47 @@ async function testE2EChoices(port, repo) {
   chk(taken('duel_wave'), 'E: the saved file holds a duel_wave decision with chosen > 0');
 }
 
+async function testNonEeEndToEnd(port, repo, origin) {
+  if (process.env.DUEL_NON_EE_E2E !== '1') {
+    console.log('--- F. skipped (set DUEL_NON_EE_E2E=1 for a real non-EE duel) ---'); return;
+  }
+  console.log('--- F. Merfolk vs Midrange Burn through the real routes ---');
+  const why = binarySupportsDuel();
+  if (why) { fail('F: ' + why); return; }
+  const p = duelP({ deck: 'Merfolk.cod', opponent: 'Midrange Burn', seed: 990131,
+                    oppSeed: 990132, gameIndex: 0, maxTurns: 5 });
+  let result = null, frames = 0;
+  for (; frames < 1000 && !result; frames++) {
+    const out = await post(port, '/api/step', p);
+    if (out.kind === 'result') { result = out.result; break; }
+    if (out.kind !== 'decision') { fail('F: duel walk: ' + (out.error || out.kind)); return; }
+    if (!out.decision.duel) { fail(`F: frame ${out.decision.decision_index} has no duel state`); return; }
+    p.choices = p.choices.concat(pick(out.decision));
+  }
+  chk(!!result, `F: the duel finished (${frames} frames)`);
+  if (!result) return;
+  chk(result.duel_result && result.duel_result.kind === 'duel'
+      && result.duel_result.opponent_deck === 'Midrange Burn'
+      && Array.isArray(result.duel_result.opponent_log), 'F: the result carries the selected opponent');
+  const s = await post(port, '/api/save-reference', p);
+  const rel = path.join(...duel.relDirSegments('Merfolk', 'Midrange Burn', null),
+                        duel.fileName(p.seed, p.oppSeed, p.gameIndex));
+  chk(s.savedAs && fs.existsSync(path.join(repo, rel)), `F: saved into the scratch repo (${s.savedAs || s.error})`);
+  if (!s.savedAs) { if (s.diverged) s.diverged.slice(0, 5).forEach(x => console.log('    ' + x)); return; }
+  chk(s.liveDuelSource === 'server' && s.duelHalfTurnsVerified === result.duel_result.opponent_log.length,
+      `F: every opponent half-turn was audited (${s.duelHalfTurnsVerified})`);
+  const saved = JSON.parse(fs.readFileSync(path.join(repo, rel), 'utf8'));
+  chk(saved.kind === 'duel' && saved.format_version === 2 && saved.human
+      && saved.human.deck === 'Merfolk' && !saved.ee && saved.opponent.deck === 'Midrange Burn'
+      && Array.isArray(saved.decisions), 'F: format-2 provenance names both decks');
+  chk(s.backup && s.backup.local === 'ok' && s.backup.autosave_commit && s.backup.pushed === true,
+      'F: backup copy and autosave push passed');
+  chk(!!git(origin, 'rev-parse', `refs/heads/references-autosave:${rel.split(path.sep).join('/')}`),
+      'F: the format-2 reference reached origin/references-autosave');
+  const again = await post(port, '/api/save-reference', p);
+  chk(again.kind === 'error' && again.exists, 'F: a second save is refused');
+}
+
 (async () => {
   try {
     testPure();
@@ -400,6 +479,7 @@ async function testE2EChoices(port, repo) {
       await testRoutes(port, repo);
       await testEndToEnd(port, repo, origin);
       await testE2EChoices(port, repo);
+      await testNonEeEndToEnd(port, repo, origin);
     } finally {
       await new Promise(r => srv.close(r));
       server.setReferenceRepoForTest(ROOT);

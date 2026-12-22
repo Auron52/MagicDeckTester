@@ -116,7 +116,8 @@ static bool BpPutLandReaderFromJson(const json& entry, bool& mana_reader)
         // creature / permanent bodies and their non-land triggers
         "attack_double_team_counters", "enters_with_plus_counters", "enters_with_x_dice_sides",
         "enters_with_x_plus_counters", "upkeep_double_self_counters", "etb_modal_double_self_counters",
-        "etb_modal_fight_opp_creature", "reduces_spell_subtype", "reduces_spell_subtype_amount",
+        "etb_modal_fight_opp_creature", "etb_fight_up_to_one_opp_creature", "enrage_fight_up_to_one_opp_creature",
+        "reduces_spell_subtype", "reduces_spell_subtype_amount",
         "prevents_minus_counters", "reduces_minus_counters_by_one", "etb_self_lifegain", "persist", "etb_damage_any",
         "etb_damage_equals_power", "etb_destroy_opp_creature", "dies_token_power", "dies_token_subtypes",
         "dies_token_toughness", "dies_trigger_creates_tokens", "dies_watch_includes_self", "dies_watch_subtype",
@@ -174,14 +175,15 @@ static bool BpPutLandReaderFromJson(const json& entry, bool& mana_reader)
 //     each_player_draw_cap_per_turn (Spirit of the Labyrinth), any_creature_enters_lifegain (the Wardens, Soul's
 //     Attendant, Auriok Champion), opp_creature_enters_life_loss (Suture Priest's drain),
 //     any_creature_enters_self_counters_power (Hamletback Goliath; its counters cross as a Counters message),
-//     opp_dies_life_loss (Massacre Wurm), endstep_sac_if_no_creatures (Pyrohemia: every end step);
+//     opp_dies_life_loss (Massacre Wurm), endstep_sac_if_no_creatures (Pyrohemia: every end step),
+//     incinerator_damage_trigger (Chandra's Incinerator: its controller's noncombat damage to the other player);
 //   kInert -- the ability can never run on a projection, or is right there too: on_cast_trigger_max_mv /
 //     on_cast_trigger_any_mv (qualifiers of the cast watcher), own_creature_enters_lifegain (a projection watches only
 //     the active player's entrants, so "another creature YOU control" never fires there), etb_opp_creatures_debuff
 //     (an enter trigger: a projection never enters the other state -- Project adds it with no cascade, and a linked
 //     return there runs only the other watchers), ping_all_cost / ping_all_amount (an activated ability: the
 //     projection's controller never acts in the other state), protection_from_colors (a static the other state
-//     should see).
+//     should see), cost_less_per_opponent_noncombat_damage (a cast discount that cannot fire on a projection).
 // A non-custom template other than vanilla_creature (Eidolon, Spirit) carries behaviour of its own and fails. Every
 // other key -- including a param added later -- fails toward FALSE: the projection stays vanilla, as before E3.
 static bool DuelCrossSideFromJson(const json& entry)
@@ -192,10 +194,11 @@ static bool DuelCrossSideFromJson(const json& entry)
     static const std::unordered_set<std::string> kWatch = {
         "on_cast_trigger_damage", "land_tap_damage_each_player", "each_player_draw_cap_per_turn",
         "any_creature_enters_lifegain", "opp_creature_enters_life_loss", "any_creature_enters_self_counters_power",
-        "opp_dies_life_loss", "endstep_sac_if_no_creatures" };
+        "opp_dies_life_loss", "endstep_sac_if_no_creatures", "incinerator_damage_trigger" };
     static const std::unordered_set<std::string> kInert = {
         "on_cast_trigger_max_mv", "on_cast_trigger_any_mv", "own_creature_enters_lifegain", "etb_opp_creatures_debuff",
-        "ping_all_cost", "ping_all_amount", "protection_from_colors" };
+        "ping_all_cost", "ping_all_amount", "protection_from_colors",
+        "cost_less_per_opponent_noncombat_damage" };
     bool watcher = false;
     for (auto it = entry["parameters"].begin(); it != entry["parameters"].end(); ++it)
     {
@@ -578,6 +581,7 @@ void CardDatabase::LoadFromJson(const std::filesystem::path& path)
                 "enters_with_plus_counters", "attack_double_team_counters", "enters_with_x_plus_counters",
                 "enters_with_x_dice_sides", "upkeep_double_self_counters", "remove_counter_destroy_art_ench_cost",
                 "etb_modal_double_self_counters", "etb_modal_fight_opp_creature",
+                "etb_fight_up_to_one_opp_creature", "enrage_fight_up_to_one_opp_creature",
                 "chosen_color_pump_power", "chosen_color_pump_tough",
                 "loyalty_start", "loyalty_abilities",
                 "suspend_time_counters", "suspend_cost",
@@ -1843,6 +1847,8 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     p.attack_double_team_counters    = params.value("attack_double_team_counters", false);   // Kalonian Hydra
     p.etb_modal_double_self_counters = params.value("etb_modal_double_self_counters", false);
     p.etb_modal_fight_opp_creature   = params.value("etb_modal_fight_opp_creature", false);
+    p.etb_fight_up_to_one_opp_creature    = params.value("etb_fight_up_to_one_opp_creature", false);
+    p.enrage_fight_up_to_one_opp_creature = params.value("enrage_fight_up_to_one_opp_creature", false);
     if (params.contains("remove_counter_destroy_art_ench_cost"))
         p.remove_counter_destroy_art_ench_cost =
             ManaCostFromString(params["remove_counter_destroy_art_ench_cost"].get<std::string>());
@@ -2335,6 +2341,7 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     p.x_damage_multiplier       = params.value("x_damage_multiplier", 1);
     p.damage_divided            = params.value("damage_divided", false);
     p.goldfish_inert            = params.value("goldfish_inert", false);
+    p.pay_x_life_all_creatures_minus_x = params.value("pay_x_life_all_creatures_minus_x", false);   // Toxic Deluge
     p.counters_target_spell_to_hand = params.value("counters_target_spell_to_hand", false);   // Remand
     p.counters_target_spell_to_graveyard = params.value("counters_target_spell_to_graveyard", false);
     p.cant_be_countered         = params.value("cant_be_countered", false);

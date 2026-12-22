@@ -347,7 +347,7 @@ TEST_CASE("Duel M1: Force of Vigor at AfterCast never offers a set holding our o
     ProjectOwn(b);
     REQUIRE(At(b.act, kP + 15) != nullptr);
     REQUIRE(At(b.act, kP + 16) != nullptr);
-    REQUIRE(DestroyUpToArtEnchTargetLegal(b.act, 1, *At(b.act, kP + 15)));   // a legal target: only the prune drops it
+    REQUIRE(DestroyUpToArtEnchTargetLegal(b.act, 1, *At(b.act, kP + 15), Card::Bit(Color::Green)));   // a legal target: only the prune drops it
     const StackEntry cutter = Spell("Skyshroud Cutter", 60, {});
     duelhook::PrioritySite site;
     site.window = duelhook::Window::AfterCast;
@@ -398,8 +398,8 @@ TEST_CASE("Duel M1: Force reports a persisted target's departure, but not an ind
     Put(s, "Tainted Remedy", 51);
     s.battlefield[static_cast<std::size_t>(Idx(s, 51))].card.AddKeyword(Keyword::Indestructible);
     RefreshTypeStatics(s);
-    REQUIRE(DestroyUpToArtEnchTargetLegal(s, 0, *At(s, 50)));
-    REQUIRE(DestroyUpToArtEnchTargetLegal(s, 0, *At(s, 51)));
+    REQUIRE(DestroyUpToArtEnchTargetLegal(s, 0, *At(s, 50), Card::Bit(Color::Green)));
+    REQUIRE(DestroyUpToArtEnchTargetLegal(s, 0, *At(s, 51), Card::Bit(Color::Green)));
 
     std::vector<int> departed;
     ResolveDestroyUpToArtEnch(s, 0, D10("Force of Vigor"), DestroyUpToArtEnchPin({ 50, 51 }), &departed);
@@ -936,8 +936,8 @@ TEST_CASE("Duel CY2: the after-cast Force menu folds indestructible targets; an 
     b.act.deck_has_type_statics = true;
     duel::ArmCrossSide(b.act, { C10("Enchanted Evening", 91) });
     ProjectOwn(b);
-    for (int n : { 50, 51, 53 }) { REQUIRE(DestroyUpToArtEnchTargetLegal(b.act, 1, *At(b.act, n))); }
-    const bool ulamog_legal = DestroyUpToArtEnchTargetLegal(b.act, 1, *At(b.act, 52));   // only under EE
+    for (int n : { 50, 51, 53 }) { REQUIRE(DestroyUpToArtEnchTargetLegal(b.act, 1, *At(b.act, n), Card::Bit(Color::Green))); }
+    const bool ulamog_legal = DestroyUpToArtEnchTargetLegal(b.act, 1, *At(b.act, 52), Card::Bit(Color::Green));   // only under EE
     CHECK(DestroyTargetSpared(b.act, *At(b.act, 51)));
     CHECK(DestroyTargetSpared(b.act, *At(b.act, 52)));
     CHECK_FALSE(DestroyTargetSpared(b.act, *At(b.act, 53)));   // the Image copy: targeting is observable
@@ -994,4 +994,68 @@ TEST_CASE("Duel CY2: the after-cast Force menu folds indestructible targets; an 
     CHECK_FALSE(holds(folded, 52));
     CHECK(holds(every, 51));
     CHECK(holds(every, 52));
+}
+
+// WP-B item 1 (duel review set 1, cyclone-audit #2; CR 702.16b): Emrakul has protection from spells that are one or more
+// colours, so a green Force of Vigor may never target it -- on the after-cast menu (the real Emrakul in the active
+// state), in the owner's own-turn search (Emrakul as a PROJECTION, which has no definition: the snapshot bakes
+// Keyword::ProtectionFromColoredSpells) and on the resolution re-check. Its abilities-only protection is not a thing:
+// a colourless source or an ABILITY (the Wave) still may.
+TEST_CASE("WP-B 1: Force of Vigor cannot target Emrakul under Enchanted Evening, real or projected")
+{
+    const std::uint32_t green = Card::Bit(Color::Green);
+    Board b = MakeBoard(false);
+    for (int n = 10; n < 14; ++n) { Put(b.own, "Forest", n); }
+    Put(b.own, "Enchanted Evening", 17);
+    b.own.players[0].hand.push_back(C10("Force of Vigor", 30));
+    RefreshTypeStatics(b.own);
+    Put(b.act, "Tainted Remedy", 50);
+    Put(b.act, "Emrakul, the Aeons Torn", 52);
+    b.act.deck_has_type_statics = true;
+    duel::ArmCrossSide(b.act, { C10("Enchanted Evening", 91) });
+    ProjectOwn(b);
+    const Permanent* emr = At(b.act, 52);
+    REQUIRE(emr != nullptr);
+    REQUIRE(emr->card.IsEnchantment());   // under Enchanted Evening: otherwise the test proves nothing
+    CHECK(DestroyUpToArtEnchTargetLegal(b.act, 1, *emr, /*colourless*/ 0));
+    CHECK_FALSE(DestroyUpToArtEnchTargetLegal(b.act, 1, *emr, green));
+    CHECK(DestroyUpToArtEnchTargetLegal(b.act, 1, *At(b.act, 50), green));
+    for (const auto& set : DestroyUpToArtEnchOptions(b.act, 1, 2, green))
+    { for (int bi : set) { CHECK(b.act.battlefield[static_cast<std::size_t>(bi)].card.m_number != 52); } }
+
+    // The after-cast menu (EnchantedEveningDuel ForceMenuOptions) offers Remedy, never Emrakul.
+    const StackEntry cutter = Spell("Skyshroud Cutter", 60, {});
+    duelhook::PrioritySite site;
+    site.window = duelhook::Window::AfterCast;
+    site.spell = &cutter;
+    const std::vector<duelresp::Option> m = Menu(b, site);
+    INFO(Labels(m));
+    bool remedy = false;
+    for (const duelresp::Option& o : m)
+    {
+        if (o.spell_number != 30) { continue; }
+        CHECK(o.label.find("Emrakul") == std::string::npos);
+        remedy = remedy || o.label.find("Tainted Remedy") != std::string::npos;
+    }
+    CHECK(remedy);
+
+    // A pinned resolution naming Emrakul anyway (CR 608.2b re-check) leaves it on the battlefield.
+    GameState r = b.act;
+    ResolveDestroyUpToArtEnch(r, 1, D10("Force of Vigor"), DestroyUpToArtEnchPin({ 52, 50 }));
+    CHECK(At(r, 52) != nullptr);
+    CHECK(At(r, 50) == nullptr);
+
+    // The PROJECTION: Emrakul on the owner's side, seen from the other side's state.
+    Board p = MakeBoard(false);
+    Put(p.own, "Emrakul, the Aeons Torn", 40);
+    ProjectOwn(p);
+    const Permanent* proj = At(p.act, kP + 40);
+    REQUIRE(proj != nullptr);
+    CHECK(proj->def_absent);
+    CHECK(proj->card.HasKeyword(Keyword::ProtectionFromColoredSpells));
+    CHECK(ProtectedFromSource(*proj, green, /*is_spell=*/true));
+    CHECK_FALSE(ProtectedFromSource(*proj, green, /*is_spell=*/false));   // an ability (the Wave) may target it
+    CHECK_FALSE(ProtectedFromSource(*proj, 0, /*is_spell=*/true));        // a colourless spell may
+    // A projection of an unprotected card carries no tag.
+    CHECK_FALSE(At(p.act, kP + 1)->card.HasKeyword(Keyword::ProtectionFromColoredSpells));
 }

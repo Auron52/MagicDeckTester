@@ -1,5 +1,7 @@
 #include "EnchantedEveningDuel.h"
+#include "../HeuristicArm.h"
 #include "../ManaPayment.h"
+#include "../../core/EnvFlags.h"
 #include "../../cards/CardDatabase.h"
 #include "../../core/ControlInject.h"
 #include "../../core/SpellEffects.h"
@@ -33,6 +35,94 @@ int EnchantedEveningDuel::DefenderPermanentValue(const GameState& s, int owner, 
     if (is("Sterling Grove")) { return 18; }
     if (is("Parallax Wave")) { return 8 + 4 * std::max(0, p.fade_counters); }
     return 0;
+}
+
+// ==== E1: THIS DECK'S THREAT TIERS (docs/design/duel-threat-tiers-draft.md section 1) ===================================
+// Read from the REMOVER's state: our permanent there is usually a projection ("<name> (opp)"; fade counters and land-Aura
+// hosts travel, the hidden hand does not). Public information only. Tiers (kThreatTierStep each):
+//   T0  Sterling Grove, the ONLY one we control (USER Q-B 2026-12-19: "Sterling Grove should be something to target
+//       here": under Enchanted Evening it shrouds every other enchantment of ours, so it is the shield).
+//   T1  Opalescence (+20 paired with Enchanted Evening or a Wave on board), Enchanted Evening (+20 with Opalescence on
+//       board), Parallax Wave (4 per fade counter, +10 per card of the REMOVER's it holds: they return when it leaves),
+//       Oblivion Ring holding a card of the remover's (that card comes back).
+//   T2  Enchantress's Presence; a second Sterling Grove (the tutor role); Wild Growth / Utopia Sprawl while we have 3
+//       or fewer lands and neither lock piece (Opalescence, Enchanted Evening) is on the battlefield.
+//   T3  Wild Growth, Utopia Sprawl; Exploration; our nonbasic lands (Temple Garden, Sunpetal Grove, an uncracked fetch).
+//   below T3 (inside tier 0, above untagged): an Oblivion Ring holding nothing of the remover's.
+//   untagged: basic lands, anything else (the generic RemovalValue decides).
+int EnchantedEveningDuel::ThreatTier(const GameState& s, int perm_index) const
+{
+    const Permanent& p = s.battlefield[static_cast<std::size_t>(perm_index)];
+    const int owner = p.controller_index, remover = 1 - owner;
+    const std::string n = duelprov::BaseName(p);
+    constexpr int T = kThreatTierStep;
+    auto owner_has = [&](const char* name)
+    {
+        int c = 0;
+        for (const Permanent& q : s.battlefield)
+        { if (q.controller_index == owner && duelprov::BaseName(q) == name) { ++c; } }
+        return c;
+    };
+    // Cards of the remover's held by our permanent `p` (Wave / O-Ring linked exile, CR 607.2a / 610.3c).
+    auto held = [&]()
+    {
+        int c = 0;
+        for (const Card& e : s.exile)
+        {
+            if (CardIsExileUntilLeaves(e) && ExileUntilLeavesSource(e) == p.card.m_number
+                && ExileUntilLeavesOwner(e) == remover) { ++c; }
+        }
+        return c;
+    };
+    if (n == "Sterling Grove") { return owner_has("Sterling Grove") == 1 ? 4 * T : 2 * T; }
+    if (n == "Opalescence")
+    { return 3 * T + 30 + ((owner_has("Enchanted Evening") > 0 || owner_has("Parallax Wave") > 0) ? 20 : 0); }
+    if (n == "Enchanted Evening") { return 3 * T + 25 + (owner_has("Opalescence") > 0 ? 20 : 0); }
+    if (n == "Parallax Wave") { return 3 * T + std::min(T - 1, 4 * std::max(0, p.fade_counters) + 10 * held()); }
+    if (n == "Oblivion Ring") { return held() > 0 ? 3 * T : 50; }
+    if (n == "Enchantress's Presence") { return 2 * T + 20; }
+    if (n == "Wild Growth" || n == "Utopia Sprawl")
+    {
+        int lands = 0;
+        for (const Permanent& q : s.battlefield) { if (q.controller_index == owner && q.card.IsLand()) { ++lands; } }
+        const bool early = lands <= 3 && owner_has("Opalescence") == 0 && owner_has("Enchanted Evening") == 0;
+        return (early ? 2 * T : 1 * T) + 10;
+    }
+    if (n == "Exploration") { return 1 * T + 5; }
+    if (p.card.IsLand() && !p.card.HasSupertype(Supertype::Basic)) { return 1 * T; }
+    return 0;
+}
+
+void EnchantedEveningDuel::DestroyUpToArtEnchTargetOptions(const GameState& s, int controller,
+                                                           std::vector<std::vector<int>>& options) const
+{
+    EnchantedEveningProvider::DestroyUpToArtEnchTargetOptions(s, controller, options);
+    if (!duelprov::ThreatOrderOn() || Opp().threat_owner == nullptr || options.size() < 2) { return; }
+    // Each set's key: its opposing targets' ThreatKeys, largest first; sets compare lexicographically (a superset with
+    // the same leading targets ranks above the subset). Own targets add nothing. Stable: ties keep the engine order.
+    auto key = [&](const std::vector<int>& set)
+    {
+        std::vector<long long> k;
+        for (int bi : set)
+        {
+            if (bi < 0 || bi >= static_cast<int>(s.battlefield.size())
+                || s.battlefield[static_cast<std::size_t>(bi)].controller_index == controller) { continue; }
+            k.push_back(ThreatKey(s, bi));
+        }
+        std::sort(k.rbegin(), k.rend());
+        return k;
+    };
+    const std::vector<std::vector<int>> before = options;
+    std::vector<std::vector<long long>> keys;
+    for (const auto& o : options) { keys.push_back(key(o)); }
+    std::vector<std::size_t> ord(options.size());
+    for (std::size_t i = 0; i < ord.size(); ++i) { ord[i] = i; }
+    std::stable_sort(ord.begin(), ord.end(), [&](std::size_t a, std::size_t b) { return keys[a] > keys[b]; });
+    std::vector<std::vector<int>> out;
+    out.reserve(options.size());
+    for (std::size_t i : ord) { out.push_back(options[i]); }
+    options.swap(out);
+    if (options != before) { duelprov::ThreatCensus("E1", "force"); }
 }
 
 // ==== WP10b: EE's RESPONSE MENU on the opponent's turn (duel-audit-round2.md R2-13) =====================================
@@ -400,15 +490,28 @@ std::vector<int> MassThreat(const GameState& act, const StackEntry& e, const Car
 {
     std::vector<int> out;
     int dmg = 0;
+    int minus = 0;   // Toxic Deluge's -X/-X (X = the cast's chosen_x, the life it paid)
     bool ench = false;
     if (d.params.damage_all_creatures > 0) { dmg = d.params.damage_all_creatures; }
     else if (d.params.x_damage_each_creature_and_player) { dmg = e.chosen_x.value_or(0); }
     else if (d.params.damage_opp_creatures_mv_cast) { dmg = act.mv_cast_this_turn - d.card.m_mana_cost.ManaValue(); }
     else if (d.params.destroy_all_enchantments) { ench = true; }
-    if (dmg <= 0 && !ench) { return out; }
+    else if (d.params.pay_x_life_all_creatures_minus_x) { minus = e.chosen_x.value_or(0); }
+    if (dmg <= 0 && minus <= 0 && !ench) { return out; }
     for (const Permanent& p : act.battlefield)
     {
-        if (p.controller_index == act.active_player_index || PermanentIndestructible(act, p)) { continue; }
+        if (p.controller_index == act.active_player_index) { continue; }
+        if (minus > 0)
+        {
+            // -X/-X: toughness 0 or less dies through indestructible (CR 704.5f); damage already marked kills a
+            // smaller survivor unless it is indestructible (CR 704.5g). The resolver's own death predicate.
+            if (!CreatureNow(p)) { continue; }
+            const int t = LethalToughness(p, act) - minus;
+            if (t <= 0 || (p.damage > 0 && p.damage >= t && !PermanentIndestructible(act, p)))
+            { out.push_back(p.card.m_number); }
+            continue;
+        }
+        if (PermanentIndestructible(act, p)) { continue; }
         const bool hit = dmg > 0 ? CreatureNow(p) && p.damage + dmg >= LethalToughness(p, act)
                                  : PermanentIsEnchantmentNow(p, act);
         if (hit) { out.push_back(p.card.m_number); }
@@ -509,7 +612,7 @@ void ForceMenuOptions(const duelresp::MenuCtx& c, const DecisionProvider& prov, 
     const GameState& own = *c.owner;
     const CardDefinition* force = CardDatabase::Instance().Lookup("Force of Vigor");
     if (force == nullptr) { return; }
-    auto sets = DestroyUpToArtEnchOptions(act, /*controller=*/1, /*n_max=*/2);
+    auto sets = DestroyUpToArtEnchOptions(act, /*controller=*/1, /*n_max=*/2, force->card.m_color_mask);
     if (!c.human)
     {
         prov.DestroyUpToArtEnchTargetOptions(act, /*controller=*/1, sets);
@@ -1148,4 +1251,77 @@ void EnchantedEveningDuel::DuelResponseMenu(const duelresp::MenuCtx& c, std::vec
         default:
             return;
     }
+}
+
+// ==== THE LAND-DROP PRUNE (USER suggestion 2026-12-19; docs/design/duel-heuristic-prunes.md "a land-drop prune") ========
+// The USER (verbatim): "skipping land drops is the kind of thing we can heuristically prune for many decks as there is
+// little to no benefit except perhaps against discard decks and when we already have a good set of lands out." A
+// heuristic RESTRICTION (the Q3 route: it may fully prune, with supporting data and USER approval), MEASUREMENT ONLY:
+// both arms default OFF, and adopting either is the USER's decision (logs/duel/landdrop/findings.md).
+//   * Premise (reason 1): EE is the active player, has made no land drop this turn, and holds a land card.
+//   * Exceptions, read from public state + our own hand only: (2) the opponent's printed list has hand disruption
+//     (OpponentProfile::hand_disruption: a card that makes us discard -- a held land is fodder); (3) "a good set of
+//     lands out": our mana sources (eeprune::CensusOf().total: each land 1, an uncracked fetch 1, + each land Aura's
+//     extra) reach MTG_EE_LANDDROP_ENOUGH (default 6). Why 6: the deck's dearest card is Enchanted Evening (5) and its
+//     lock pieces cost 4 (Opalescence, Parallax Wave); at 6 every single card is castable with a land Aura / 1-drop
+//     beside it, and from there the hold reasons the land-tie study found (lands in hand as the mana after an
+//     Enchanted Evening + Opalescence wipe, 9 mana; Calming Verse's untapped-land clause) are the turns that matter.
+//   * P1 (MTG_EE_LANDDROP_P1): the no-land CAST plans are dropped (NoLandPlanDominated: the enumeration's no-drop
+//     family). The pure idle pass is still appended by every host (IdlePassMissing), so "do nothing more" stays at every
+//     root: rule-compliant as-is. WHICH land (fetch vs dual vs basic, the Sprawl host, the fetch target, the shock pay)
+//     stays searched: every land-drop plan is still enumerated.
+//   * P2 (MTG_EE_LANDDROP_P2): P1, AND the pure no-land idle pass is not offered while a land-drop plan is
+//     (LandDropBeforeIdlePass): the land drop is treated as made before "do nothing more" is offered; after the land,
+//     ending the phase with nothing further (the land-only plan) is still offered. P2 CONFLICTS with the CLAUDE.md hard
+//     rule "DO NOTHING MORE IS ALWAYS AN OPTION" as currently worded. It is built ONLY to measure what that pass costs;
+//     its adoption is a USER question.
+// Both arms are per job (heurarm, a manifest "flags" block) so one pooled batch runs control, P1 and P2 together.
+// P1 DEFAULT ON (USER 2026-12-22, duel-open-questions Q6); P2 stays OFF (the hard-rule conflict above).
+namespace
+{
+bool LandDropArmP1()
+{
+    static const bool env = EnvOn("MTG_EE_LANDDROP_P1", true);   // DEFAULT ON (USER Q6 2026-12-22); =0 -> off
+    return heurarm::Flag(heurarm::EE_LANDDROP_P1, env);
+}
+bool LandDropArmP2()
+{
+    static const bool env = EnvOn("MTG_EE_LANDDROP_P2");   // DEFAULT OFF (measurement arm; see the hard-rule note above)
+    return heurarm::Flag(heurarm::EE_LANDDROP_P2, env);
+}
+int LandDropEnoughMana()
+{
+    static const int n = EnvInt("MTG_EE_LANDDROP_ENOUGH", 6);   // the "good set of lands out" threshold (mana sources)
+    return n;
+}
+}  // namespace
+
+int EnchantedEveningDuel::LandDropPruneReason(const GameState& s) const
+{
+    if (HumanPlayActive() || DecisionUnpruned()) { return 0; }
+    const int me = s.active_player_index;
+    const Player& ap = s.players[static_cast<std::size_t>(me)];
+    if (ap.lands_played_this_turn > 0) { return 0; }
+    bool land = false;
+    for (const Card& c : ap.hand)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        if (d != nullptr && d->card.IsLand()) { land = true; break; }
+    }
+    if (!land) { return 0; }
+    if (Opp().hand_disruption) { return 2; }
+    if (eeprune::CensusOf(s, me).total >= LandDropEnoughMana()) { return 3; }
+    return 1;
+}
+
+bool EnchantedEveningDuel::NoLandPlanDominated(const GameState& s) const
+{
+    if (!LandDropArmP1() && !LandDropArmP2()) { return false; }
+    return LandDropPruneReason(s) == 1;
+}
+
+bool EnchantedEveningDuel::LandDropBeforeIdlePass(const GameState& s) const
+{
+    if (!LandDropArmP2()) { return false; }
+    return LandDropPruneReason(s) == 1;
 }

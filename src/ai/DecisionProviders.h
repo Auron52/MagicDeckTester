@@ -3070,6 +3070,12 @@ protected:
     // immediate threat."): true when the tutors' contender list also offers the card-refilling big body. The goldfish
     // has no removal: false here, byte-identical; StompyDuel answers from the opponent profile (exile_removal).
     virtual bool TutorOffersRefillBody() const { return false; }
+    // DUEL HOOK (ST3, docs/design/duel-threat-tiers-draft.md section 7; USER-approved 2026-12-20): true
+    // when the tutor's "certain lethal" read must NOT collapse the contender list to the single pick, because the
+    // read's own premise (no blockers: "does that swing close the opponent's CURRENT life") is false on this board.
+    // Consulted only when the read is certain. The goldfish has no defender: false here, byte-identical; StompyDuel
+    // answers from the opponent's untapped creatures and Parallax Waves.
+    virtual bool TutorKillContested(const GameState&, int /*controller*/, int /*kill_in_turns*/) const { return false; }
 };
 
 // Bogle Auras (hexproof voltron): signature is Light-Paws' aura_cast_tutor_attach (unique to
@@ -4831,6 +4837,12 @@ public:
     std::vector<std::string> TutorCandidates(const GameState& s, int controller, const CardParams& pp) const override;
     bool RestrictsCollectedActions() const override { return true; }
     bool CollectedActionAllowed(const GameState& s, const Action& a, bool is_pre_combat) const override;
+    // THE DUEL TOXIC DELUGE LEVEL (review set 1 WP-C1): 0 = dead (the goldfish rank: the goldfish Cyclone never casts
+    // it, USER 2026-10-27), 1 = live, 2 = top. The goldfish provider answers 0 always; CycloneDuel answers from its
+    // power read (the opponent's committed board and deck profile). Read only under MTG_DUEL_DELUGE_RANKS (the keep
+    // need, the discard bucket, the put-back tie-break) and MTG_DUEL_DELUGE_LTP (Long-Term Plans' target), both
+    // DEFAULT OFF, so every caller is byte-identical with the levers off.
+    virtual int DuelDelugeLevel(const GameState& s, int me) const { (void)s; (void)me; return 0; }
     // THE SCORED CANTRIP ORDER (MTG_CYCLONE_CANTRIP_ORDER, DEFAULT ON; an ORDER, inert at unlimited budget):
     // the go-off estimate {k, c} (CycloneGoOff) and the USER's put-back / Ponder rules (2026-10-27) score every
     // Brainstorm / Brainsurge put-back and every Ponder order; the engine stable-sorts the fan by it.
@@ -4916,11 +4928,13 @@ enum CycShedTier : int
     kCycTierCyclerSurplus  = 70,    // creature cyclers beyond three (Curator before Wraith)
     kCycTierDigSurplus     = 80,    // dig beyond its quota of 2 (the reverse of the fill order)
     kCycTierEldrazi1       = 90,    // the first Eldrazi (Emrakul when held): the last non-crucial card
+    kCycTierDelugeLive     = 95,    // DUEL only (MTG_DUEL_DELUGE_RANKS): a LIVE Toxic Deluge -- above every non-crucial card
     kCycTierDigSlot2       = 100,   // ---- quota from here on ----
     kCycTierLandQuota      = 110,   // lands within the go-off need, beyond the minimum
     kCycTierSong           = 120,   // the one Seething Song before Cyclone is out
     kCycTierCycler         = 130,   // creature cyclers within three
     kCycTierDigSlot1       = 140,   // the put-back slot
+    kCycTierDelugeTop      = 145,   // DUEL only (MTG_DUEL_DELUGE_RANKS): a TOP Toxic Deluge (the power read: 2+ turns bought)
     kCycTierLandMin        = 150,   // the minimum land (the next drop)
     kCycTierEngine         = 200,   // the last Cyclone, or Long-Term Plans standing in while none is found
 };
@@ -5381,9 +5395,34 @@ public:
     // Utopia Sprawl's colour fan restricted to {W, G}: a SOUND DOMINANCE fold (proof at the definition), the
     // JumboCactuar / Hydras / Sea Creatures precedent. MTG_UNPRUNE=etbcolor opens the full five-colour fan.
     std::vector<int> EtbChoiceCandidates(const GameState& s, int controller, const CardDefinition& def) const override;
-    // The A6 duel cast-order DRAFT (duelhook::t_ee_cast_draft; USER review pending): DecisionProviders.cpp.
+    // The duel FULL cast order (duelhook::t_ee_cast_draft, manifest "ee_cast": "draft" = the DEFAULT for duels; the USER's
+    // order, ADOPTED by the USER 2026-12-22, Q1): one card per position, ties broken by name, every cast set rank-sorted.
+    // DecisionProviders.cpp. Off (every goldfish / control / mulligan thread, and a duel side with "ee_cast": "generic",
+    // the A/B control arm): the generic order, byte for byte.
     int CastOrderRank(const GameState& s, const CardDefinition& def) const override;
+    int CastOrderRankLatest(const GameState& s, const CardDefinition& def) const override;
+    std::vector<int> CastOrderFallbackRanks(const GameState& s, const CardDefinition& def) const override;
+    int CastOrderActionRank(const GameState& s, const Action& a, int rank) const override;
+    bool CastOrderTotalByName() const override;
+    bool OrderOpaqueCastsByRank() const override;
+    bool SacTutorTopLeadInCastOrder() const override;
+    const char* CastOrderTierName(int rank) const override;
 };
+
+// The Enchanted Evening duel cast-order draft's positions (the table is in DecisionProviders.cpp), exposed for the unit
+// tests. Position 1 is the land drop (the engine's default land-first execution; not a rank). A rank is kStep x the
+// position. DraftPosition: a listed spell's CAST position, 0 for any other card. DraftRungs: a ranged spell's ladder
+// (ideal rank first, then the later rungs), empty for a point. kGroveTutor: an already-out Sterling Grove's lead tutor;
+// kWaveExile: Parallax Wave's exile (label only -- it trails every cast). kUnlisted: every other card ranks above it.
+namespace eecastorder
+{
+constexpr int kStep       = 10;
+constexpr int kGroveTutor = 8 * kStep;
+constexpr int kWaveExile  = 15 * kStep;
+constexpr int kUnlisted   = 1000;
+int DraftPosition(const std::string& name);
+std::vector<int> DraftRungs(const std::string& name);
+}
 
 // The Enchanted Evening tutor prune's census and pick (USER rulings 15 / 16), exposed for the unit tests.
 namespace eeprune

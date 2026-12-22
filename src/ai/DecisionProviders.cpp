@@ -26,6 +26,7 @@
 #include <unordered_map>  // ProvenWinlessThisTurn's per-definition pool memo
 #include <unordered_set>  // MazeIdleFetchAdmit (Maze's End P5d prune)
 #include "DecisionProviders.h"
+#include "DuelDefenderModel.h"   // duel review set 1 WP-A (LoopHoldsAttacker)
 
 #include "../core/SpellEffects.h"   // shared rules helpers + the archetype heuristic free fns
 #include "../core/OpponentDeck.h"   // frozen printed copy counts for Mill's Surgical target rule
@@ -9081,6 +9082,9 @@ bool DecisionProvider::AttackWith(const GameState& s, const Permanent& attacker)
             [this, &s](const Permanent& p) { return AttackWith(s, p); },
             [&s](const Permanent& p) { return AttackHasNonPowerValue(s, p); } };
         if (ctrlblock::HoldBackAttacker(s, attacker, oracle)) { return false; }
+        // DUEL review set 1 WP-A (MTG_DUEL_WAVE_LOOP_HOLD, DEFAULT OFF): the defender's live Wave + Opalescence loop
+        // would exile this attacker for good (ai/DuelDefenderModel.h LoopHoldsAttacker).
+        if (dueldef::LoopHoldsAttacker(s, attacker)) { return false; }
     }
     return ShouldAttackWith(s, attacker);
 }
@@ -27308,7 +27312,7 @@ void NarrowOnPlayFetch(const GameState& state, int controller, const CardDefinit
     if (duelhook::t_land_life && duelhook::t_fetch_mode == 2) { DuelBasicFetchPrune(state, controller, cands); return; }
     // RULED (3, the default; WP21, USER 2026-12-06): the duel provider's prune (DuelProviders.h RuledFetchPrune).
     if (duelhook::t_land_life && duelhook::t_fetch_mode == 3)
-    { prov.DuelFetchTargets(state, controller, cands, duelhook::t_fetch_off_turn); return; }
+    { prov.DuelFetchTargets(state, controller, cands, duelhook::t_fetch_off_turn, &land); return; }
     // Then the land drop's own width (OnPlayFetchWidth, default the top pick -- see its declaration).
     const int w = prov.OnPlayFetchWidth(state, land);
     if (w > 0 && static_cast<int>(cands.size()) > w) { cands.resize(static_cast<std::size_t>(w)); }
@@ -39854,23 +39858,202 @@ EnchantedEveningProvider::TutorCandidates(const GameState& s, int controller, co
     return kept;
 }
 
-// THE A6 DUEL CAST-ORDER DRAFT (duelhook::t_ee_cast_draft; an agent DRAFT for USER review, not adopted). The USER: "the
-// land enchantments do need to be first". So: the mana Auras (Wild Growth, Utopia Sprawl: a land Aura with extra mana)
-// first, then Exploration (an extra land drop: before the turn's later casts it can fund); everything else keeps the
-// generic order (DeckProvider / GenericProvider::CastOrderRank). Off: the generic order, byte for byte.
+// THE DUEL FULL CAST-ORDER DRAFT (duelhook::t_ee_cast_draft, manifest "ee_cast": "draft"). ADOPTED for EE duels by the
+// USER 2026-12-22 (Q1: "My order is probably good, but we do have a bit of an issue right now evaluating such changes in
+// 1v1."): "draft" is the duel DEFAULT (duel::SideConfig::ee_cast_draft), "generic" stays as the A/B control arm. Cast
+// order is USER-owned per deck; the table below is the USER's. It replaces the A6 draft (mana Auras 1, Exploration 3,
+// the rest generic), which left ten of the twelve spells tied at the generic 20 and so ordered by plan (= hand) order.
+// The USER (2026-12-20): "For an order I want a full list with one item per position always." / "ties are broken my
+// hand order or something that isn't useful. We should do the tie breaking." / "We should include abilities in the
+// list. (like Sterling Groves tutor and Parallax Wave)" / "there definitely are games where you want to play
+// Enchantresses Presence and then land enchantments or Exploration." The USER is still iterating: THE TABLE BELOW
+// (kOrder) IS THE ONE PLACE TO CHANGE IT. ONE item per position; abilities are items; WHETHER to use an item stays the
+// search's choice. A rank is kStep x the position; a RANGE is a rung list (CastOrderFallbackRanks) walked LATER by the
+// shared ideal -> cost-efficient ladder (ApplyCastOrderRangeLadder, entered for this deck through OrderOpaqueCastsByRank)
+// only as far as paying for the line requires; CastOrderRankLatest = the last rung, so condemnation never cuts a range.
+//     1  land drop               -- not a rank: the engine plays the plan's land before every cast (LandDropCastOrderRank
+//                                   stays -1: under Evening + Opalescence a land dies as it enters, so HOLDING can pay)
+//     2  Idyllic Tutor           -- range: ideal; then behind Utopia Sprawl / Wild Growth / Exploration as it needs them
+//     3  Enchantress's Presence  -- range: ideal (4-6 each draw); then behind Sprawl / Growth / Exploration likewise
+//     4  Utopia Sprawl
+//     5  Wild Growth
+//     6  Exploration
+//     7  Sterling Grove (cast)
+//     8  Sterling Grove: tutor   -- an ALREADY-OUT Grove's LEAD tutor rides the sequence here (SacTutorTopLeadInCastOrder;
+//                                   TurnSolver::PlaceSacTutorTopLeads). A Grove CAST this turn is activated by the
+//                                   trailing pass (after every cast), as before.
+//     9  Oblivion Ring
+//    10  Parallax Wave (cast)
+//    11  Enchanted Evening
+//    12  Force of Vigor          -- hard cast; after Evening every opposing permanent is an enchantment: the best two
+//    13  Calming Verse
+//    14  Opalescence             -- completes the lock: with Evening every land is a 0/0 and dies
+//    15  Parallax Wave: exile    -- every Wave activation trails every cast already (the trailing pass): a label.
+// Any other card ranks after the list (kUnlisted + its generic rank); CastOrderTotalByName breaks every remaining tie by
+// name. OrderOpaqueCastsByRank makes the order govern every cast set. Off: the generic order, byte for byte.
+namespace eecastorder
+{
+namespace
+{
+// pos = position; late = the range's later rungs (ranks, ascending), empty for a point. Idyllic Tutor's rungs sit just
+// below Enchantress's Presence's at each step so the two keep their relative order when both fall back.
+struct Pos { const char* name; int pos; std::vector<int> late; };
+const std::vector<Pos>& Table()
+{
+    static const std::vector<Pos> kOrder = {
+        { "Idyllic Tutor",          2,  { 44, 54, 64 } },   // behind Sprawl (4) / Growth (5) / Exploration (6)
+        { "Enchantress's Presence", 3,  { 46, 56, 66 } },
+        { "Utopia Sprawl",          4,  {} },
+        { "Wild Growth",            5,  {} },
+        { "Exploration",            6,  {} },
+        { "Sterling Grove",         7,  {} },
+        // 8: Sterling Grove's tutor (kGroveTutor)
+        { "Oblivion Ring",          9,  {} },
+        { "Parallax Wave",          10, {} },
+        { "Enchanted Evening",      11, {} },
+        { "Force of Vigor",         12, {} },
+        { "Calming Verse",          13, {} },
+        { "Opalescence",            14, {} },
+        // 15: Parallax Wave's exile (kWaveExile)
+    };
+    return kOrder;
+}
+const Pos* Find(const std::string& name)
+{
+    for (const Pos& p : Table()) { if (name == p.name) { return &p; } }
+    return nullptr;
+}
+}   // namespace
+
+int DraftPosition(const std::string& name)
+{ const Pos* p = Find(name); return p != nullptr ? p->pos : 0; }
+
+std::vector<int> DraftRungs(const std::string& name)
+{
+    const Pos* p = Find(name);
+    if (p == nullptr || p->late.empty()) { return {}; }
+    std::vector<int> r{ p->pos * kStep };
+    r.insert(r.end(), p->late.begin(), p->late.end());
+    return r;
+}
+}   // namespace eecastorder
+
+// DIAGNOSTIC LEVER MTG_EE_DRAFT_PLAYOUT_GENERIC (default OFF; measurement only, never a play setting): with the
+// draft switch on, the draft reads as OFF inside a beyond-horizon playout (TurnSolver::InRolloutPlayout, i.e.
+// g_rollout_nest > 0), so the playout plays the GENERIC order while the search window keeps the draft. It answers
+// one question: do the draft ranks reach the root decision through the playout? Every draft read in this provider
+// goes through DraftLive(). The diverted reads are counted and printed at exit ("[ee-draft-pg]").
+namespace eecastorder
+{
+namespace
+{
+std::atomic<long long> g_pg_diverted{ 0 };
+std::atomic<long long> g_pg_window{ 0 };
+void PgReport()
+{
+    std::fprintf(stderr, "[ee-draft-pg] draft reads: in the search window %lld, diverted to generic inside playouts %lld\n",
+                 g_pg_window.load(), g_pg_diverted.load());
+}
+}   // namespace
+bool DraftLive()
+{
+    if (!duelhook::t_ee_cast_draft) { return false; }
+    static const bool s_pg = EnvOn("MTG_EE_DRAFT_PLAYOUT_GENERIC");
+    if (!s_pg) { return true; }
+    static const int s_reg = (std::atexit(&PgReport), 0);
+    (void)s_reg;
+    if (TurnSolver::InRolloutPlayout()) { g_pg_diverted.fetch_add(1, std::memory_order_relaxed); return false; }
+    g_pg_window.fetch_add(1, std::memory_order_relaxed);
+    return true;
+}
+}   // namespace eecastorder
+
+// DIAGNOSTIC LEVER MTG_EE_DRAFT_PG_RANGED_LAST (default OFF; measurement only): inside a beyond-horizon playout the two
+// RANGED items (Idyllic Tutor 2, Enchantress's Presence 3) rank as a POINT at their LAST rung (64 / 66: behind Sprawl,
+// Growth and Exploration); everything else keeps the draft. It isolates whether the T1 passes come from the playout
+// casting Presence / Tutor ahead of the mana enchantments (so a held mana enchantment later draws off Presence).
+namespace eecastorder
+{
+bool PgRangedLast(const std::string& name)
+{
+    static const bool on = EnvOn("MTG_EE_DRAFT_PG_RANGED_LAST");
+    return on && TurnSolver::InRolloutPlayout() && !DraftRungs(name).empty();
+}
+}   // namespace eecastorder
+
 int EnchantedEveningProvider::CastOrderRank(const GameState& s, const CardDefinition& def) const
 {
     const int g = DeckProvider::CastOrderRank(s, def);
-    if (!duelhook::t_ee_cast_draft) { return g; }
-    if (eeprune::IsManaAura(&def)) { return 1; }
-    if (def.params.static_extra_land_drops > 0) { return 3; }
-    return g;
+    if (!eecastorder::DraftLive()) { return g; }
+    if (eecastorder::PgRangedLast(def.card.m_name.str())) { return eecastorder::DraftRungs(def.card.m_name.str()).back(); }
+    const int pos = eecastorder::DraftPosition(def.card.m_name.str());
+    return pos > 0 ? pos * eecastorder::kStep : eecastorder::kUnlisted + std::max(g, 0);
+}
+
+std::vector<int> EnchantedEveningProvider::CastOrderFallbackRanks(const GameState& s, const CardDefinition& def) const
+{
+    if (!eecastorder::DraftLive()) { return DeckProvider::CastOrderFallbackRanks(s, def); }
+    if (eecastorder::PgRangedLast(def.card.m_name.str())) { return {}; }
+    return eecastorder::DraftRungs(def.card.m_name.str());
+}
+
+int EnchantedEveningProvider::CastOrderRankLatest(const GameState& s, const CardDefinition& def) const
+{
+    if (eecastorder::DraftLive())
+    {
+        const std::vector<int> r = eecastorder::DraftRungs(def.card.m_name.str());
+        if (!r.empty()) { return r.back(); }
+    }
+    return DeckProvider::CastOrderRankLatest(s, def);
+}
+
+int EnchantedEveningProvider::CastOrderActionRank(const GameState& s, const Action& a, int rank) const
+{
+    if (!eecastorder::DraftLive() || a.kind != Action::Kind::ActivatePermAbility)
+    { return DeckProvider::CastOrderActionRank(s, a, rank); }
+    if (a.ability_mode == Action::AbilityMode::SacTutorTop)       { return eecastorder::kGroveTutor; }
+    if (a.ability_mode == Action::AbilityMode::FadeExileCreature) { return eecastorder::kWaveExile; }
+    return DeckProvider::CastOrderActionRank(s, a, rank);
+}
+
+bool EnchantedEveningProvider::CastOrderTotalByName() const
+{ return eecastorder::DraftLive() || DeckProvider::CastOrderTotalByName(); }
+
+bool EnchantedEveningProvider::OrderOpaqueCastsByRank() const
+{ return eecastorder::DraftLive() || DeckProvider::OrderOpaqueCastsByRank(); }
+
+bool EnchantedEveningProvider::SacTutorTopLeadInCastOrder() const
+{ return eecastorder::DraftLive() || DeckProvider::SacTutorTopLeadInCastOrder(); }
+
+const char* EnchantedEveningProvider::CastOrderTierName(int rank) const
+{
+    if (!eecastorder::DraftLive()) { return DeckProvider::CastOrderTierName(rank); }
+    switch (rank)
+    {
+        case 20:  return "EE DRAFT 2: Idyllic Tutor (range: behind the mana it needs)";
+        case 30:  return "EE DRAFT 3: Enchantress's Presence (range: behind the mana it needs) -- 4-6 then draw";
+        case 40:  return "EE DRAFT 4: Utopia Sprawl";
+        case 50:  return "EE DRAFT 5: Wild Growth";
+        case 60:  return "EE DRAFT 6: Exploration";
+        case 70:  return "EE DRAFT 7: Sterling Grove (cast)";
+        case 80:  return "EE DRAFT 8: Sterling Grove's tutor (an already-out Grove's lead activation)";
+        case 90:  return "EE DRAFT 9: Oblivion Ring";
+        case 100: return "EE DRAFT 10: Parallax Wave (cast)";
+        case 110: return "EE DRAFT 11: Enchanted Evening";
+        case 120: return "EE DRAFT 12: Force of Vigor (hard cast) -- after Evening it can take the best two permanents";
+        case 130: return "EE DRAFT 13: Calming Verse";
+        case 140: return "EE DRAFT 14: Opalescence -- completes the lock (lands die)";
+        case 150: return "EE DRAFT 15: Parallax Wave's exile (trails every cast)";
+        default: return rank > eecastorder::kUnlisted ? "EE DRAFT: unlisted card -- after the list, then by name"
+                                                      : DeckProvider::CastOrderTierName(rank);
+    }
 }
 
 bool EnchantedEveningProvider::TutorNeedsCandidate(const GameState&, int, const CardParams& pp) const
 { return eeprune::On() && eeprune::IsEnchantmentTutor(pp); }
 
-bool EnchantedEveningProvider::PlanListFilterLive(const GameState& s) const
+// (A) of the USER's Grove prune is live (see PlanListAdmit).
+static bool EeGrovePlanPruneLive(const GameState& s)
 {
     if (!eeprune::On()) { return false; }
     const int me = s.active_player_index;
@@ -39887,9 +40070,83 @@ bool EnchantedEveningProvider::PlanListFilterLive(const GameState& s) const
     return false;
 }
 
+// THE LOCK FOLLOW-UP FOLD, per LINE (USER 2026-12-20, the lock mana float: *"Enchanted Evening + Calming Verse should be
+// allowed even if Opalescence is out, since we can float the mana."*). TurnSolver's Verse / Force of Vigor post-pass
+// also builds its variants on the board an Enchanted Evening cast on the same menu makes (every opposing permanent an
+// enchantment): a Verse KEEP CalmingVerseVariants withdrew on the emission board (it would destroy nothing of theirs),
+// and Force of Vigor target sets naming a permanent that is only an enchantment after the Evening. A line that casts
+// such a variant WITHOUT the Evening resolves it on the emission board, where it does nothing more than a variant the
+// menu already holds: the Verse destroys nothing of theirs and (KEEP, every land tapped first) nothing of ours, so
+// not casting it dominates; the Force of Vigor's re-check (CR 608.2b) skips the non-enchantment targets, so it
+// reaches the board of the smaller set (or of not casting it). No opposing permanent can become an enchantment during
+// our own main phase otherwise. A SOUND fold (not the USER's prune lever): without the Evening it removes exactly the
+// variants the emission menu removed before. An Evening reaching the battlefield another way inside one plan (a put)
+// is not a route this deck has. Live while the Evening and a Verse / Force of Vigor are both in hand.
+static bool EeIsVerse(const CardDefinition* d)
+{ return d != nullptr && d->params.destroy_opp_enchantments_then_own_if_untapped_land; }
+static bool EeIsFov(const CardDefinition* d)
+{ return d != nullptr && d->params.destroy_up_to_artifacts_enchantments > 0; }
+static bool EeIsEvening(const CardDefinition* d)
+{ return d != nullptr && d->params.static_all_permanents_enchantments; }
+static bool EeLockFollowUpFoldLive(const GameState& s)
+{
+    const int me = s.active_player_index;
+    bool follow = false, evening = false;
+    for (const Card& h : s.players[static_cast<std::size_t>(me)].hand)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(h);
+        follow = follow || EeIsVerse(d) || EeIsFov(d);
+        evening = evening || EeIsEvening(d);
+    }
+    return follow && evening;
+}
+// The cast `a` resolves to a no-op / a duplicate unless an Evening resolved first (see above).
+static bool EeNeedsEvening(const GameState& s, const Action& a, const CardDefinition* d)
+{
+    if (a.kind != Action::Kind::CastFromHand) { return false; }
+    const int me = s.active_player_index;
+    if (EeIsVerse(d))
+    {
+        for (const Permanent& p : s.battlefield)
+        { if (p.controller_index != me && p.card.IsEnchantment()) { return false; } }
+        return true;
+    }
+    if (!EeIsFov(d)) { return false; }
+    std::vector<int> nums;
+    if (!DestroyUpToArtEnchPinTargets(a.tutor_target.str(), nums)) { return false; }
+    for (int n : nums)
+    {
+        const Permanent* q = nullptr;
+        for (const Permanent& p : s.battlefield) { if (p.card.m_number == n) { q = &p; break; } }
+        if (q == nullptr || !DestroyUpToArtEnchTargetLegal(s, me, *q, d->card.m_color_mask)) { return true; }
+    }
+    return false;
+}
+
+bool EnchantedEveningProvider::PlanListFilterLive(const GameState& s) const
+{
+    return EeGrovePlanPruneLive(s) || EeLockFollowUpFoldLive(s);
+}
+
 void EnchantedEveningProvider::PlanListAdmit(const GameState& s, const std::vector<PlanView>& plans,
                                              std::vector<char>& admit) const
 {
+    if (EeLockFollowUpFoldLive(s))
+    {
+        for (std::size_t i = 0; i < plans.size(); ++i)
+        {
+            if (!admit[i] || plans[i].actions == nullptr) { continue; }
+            bool needs = false, evening = false;
+            for (const Action& a : *plans[i].actions)
+            {
+                const CardDefinition* d = a.def != nullptr ? a.def : CardDatabase::Instance().Lookup(a.card_name);
+                if (EeIsEvening(d)) { evening = true; }
+                else if (!needs) { needs = EeNeedsEvening(s, a, d); }
+            }
+            if (needs && !evening) { admit[i] = 0; }
+        }
+    }
+    if (!EeGrovePlanPruneLive(s)) { return; }
     const int me = s.active_player_index;
     int ours = 0;
     for (const Permanent& p : s.battlefield)
@@ -41351,6 +41608,31 @@ bool CycloneLtpSongOn()
     static const bool on = EnvOn("MTG_CYCLONE_LTP_SONG");   // DEFAULT OFF (the USER's "maybe", measured)
     return heurarm::Flag(heurarm::CYCLONE_LTP_SONG, on);
 }
+// ---- review set 1 WP-C1: TOXIC DELUGE IN A DUEL (USER 2026-12-20) --------------------------------------------------
+// Put-back / discard: "Yes, this is a tricky case but we cannot leave those heuristics as-is for 1v1. Instead we should
+// be looking at the board and deck profile of our opponent and deciding the power level of Deluge in that context."
+// LTP Q5: "Yes in matchups where it is good and we have a way to get it into hand earlier. (like Brainstorm etc.)"
+// The level is CycloneProvider::DuelDelugeLevel (0 for the goldfish provider; CycloneDuel's power read in a duel). Both
+// levers DEFAULT ON (USER 2026-12-22, duel-open-questions Q13: "Yes, they should be on"); =0 -> no read.
+bool CycDuelDelugeRanksOn()
+{
+    static const bool on = EnvOn("MTG_DUEL_DELUGE_RANKS", true);   // DEFAULT ON (USER Q13); =0 -> the goldfish ranks
+    return heurarm::Flag(heurarm::DUEL_DELUGE_RANKS, on);
+}
+bool CycDuelDelugeLtpOn()
+{
+    static const bool on = EnvOn("MTG_DUEL_DELUGE_LTP", true);   // DEFAULT ON (USER Q13); =0 -> LTP never fetches it
+    return heurarm::Flag(heurarm::DUEL_DELUGE_LTP, on);
+}
+// The deck provider's Deluge level for `me` (0 = dead) -- the state's own provider, so a duel side reads its CycloneDuel
+// and every goldfish state reads 0.
+int CycDelugeLevelRaw(const GameState& s, int me)
+{
+    const CycloneProvider* cp = dynamic_cast<const CycloneProvider*>(&ResolveProvider(s));
+    return cp != nullptr ? cp->DuelDelugeLevel(s, me) : 0;
+}
+// The level the RANKS read: 0 unless MTG_DUEL_DELUGE_RANKS.
+int CycDelugeRankLevel(const GameState& s, int me) { return CycDuelDelugeRanksOn() ? CycDelugeLevelRaw(s, me) : 0; }
 bool DefMakes(const CardDefinition& d, Color c)
 {
     for (Color x : d.params.produces) { if (x == c) { return true; } }
@@ -41413,7 +41695,8 @@ bool IsLongTermPlansTutor(const CardParams& pp) { return IsLibraryTutor(pp) && p
 // Emrakul in hand" (the hold is right); "a street wraith might be worth it if we have no cyclers ... and have
 // nothing else missing. I would probably only apply the nothing missing + no cyclers and see how that goes to
 // start. Maybe even consider Seething Song if we have a way to pull it off the top."
-std::vector<std::string> CycloneLtpTargets(const GameState& s, int me, const std::vector<std::string>& all)
+std::vector<std::string> CycloneLtpTargets(const GameState& s, int me, const std::vector<std::string>& all,
+                                           int ltp_pos)
 {
     const Player& pl = s.players[static_cast<std::size_t>(me)];
     bool cyclone_have = false, emrakul_hand = false, putback_hand = false, cycler_hand = false;
@@ -41481,6 +41764,32 @@ std::vector<std::string> CycloneLtpTargets(const GameState& s, int me, const std
     if (!cycler_hand && cyclone_have && !eldrazi_admitted) { out.insert(out.end(), cycler.begin(), cycler.end()); }
     // Seething Song (MTG_CYCLONE_LTP_SONG, OFF): a way to draw it off the top, and none held.
     if (CycloneLtpSongOn() && top_drawer_hand && !song_hand) { out.insert(out.end(), song.begin(), song.end()); }
+    // Toxic Deluge (MTG_DUEL_DELUGE_LTP, DEFAULT ON; a duel only -- the goldfish level is 0). USER 2026-12-20, LTP Q5:
+    // "Yes in matchups where it is good and we have a way to get it into hand earlier. (like Brainstorm etc.)" Admitted
+    // when the power read rates it good (level >= 1), no Deluge is in hand, and a hand card reaches LTP's position
+    // `ltp_pos` (third from the top): a draw that deep (Brainstorm 3, Brainsurge 4) or a reorder that deep that then
+    // draws (Ponder: the Deluge goes on top and is drawn). Appended last: the search branches over every admitted name.
+    if (CycDuelDelugeLtpOn() && CycDelugeLevelRaw(s, me) >= 1)
+    {
+        const int pos = std::max(1, ltp_pos);
+        bool deluge_hand = false, reach = false;
+        for (const Card& c : pl.hand)
+        {
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+            if (d == nullptr || d->card.IsLand()) { continue; }
+            const CardParams& pp = d->params;
+            if (pp.pay_x_life_all_creatures_minus_x) { deluge_hand = true; }
+            if (pp.draw >= pos || (pp.draw > 0 && pp.cast_reorder >= pos)) { reach = true; }
+        }
+        if (!deluge_hand && reach)
+        {
+            for (const std::string& nm : all)
+            {
+                const CardDefinition* d = CardDatabase::Instance().Lookup(nm);
+                if (d != nullptr && d->params.pay_x_life_all_creatures_minus_x) { out.push_back(nm); break; }
+            }
+        }
+    }
     return out;
 }
 }   // namespace
@@ -41609,7 +41918,7 @@ std::vector<std::string> CycloneProvider::TutorCandidates(const GameState& s, in
 {
     std::vector<std::string> all = DeckProvider::TutorCandidates(s, controller, pp);
     if (!IsLongTermPlansTutor(pp) || !CycloneLtpRuleOn() || DecisionUnpruned(UnprunedGate::Tutor)) { return all; }
-    std::vector<std::string> out = CycloneLtpTargets(s, controller, all);
+    std::vector<std::string> out = CycloneLtpTargets(s, controller, all, pp.tutor_library_position);
     // Never a forced whiff: a resolution reached with nothing admitted (the cast was held at enumeration, so only a
     // state the plan changed mid-turn gets here) keeps the full list.
     return out.empty() ? all : out;
@@ -41625,7 +41934,7 @@ bool CycloneProvider::CollectedActionAllowed(const GameState& s, const Action& a
     // HOLD Long-Term Plans when the rule admits no target: a Cyclone is already ours and there is another way to top
     // an Emrakul (or none is left to find).
     const std::vector<std::string> all = DeckProvider::TutorCandidates(s, s.active_player_index, d->params);
-    return !CycloneLtpTargets(s, s.active_player_index, all).empty();
+    return !CycloneLtpTargets(s, s.active_player_index, all, d->params.tutor_library_position).empty();
 }
 
 // ---- CycloneProvider: the CANTRIP PROPOSALS (phase 5; DEFAULT OFF, the USER's call) ----------------------
@@ -41750,6 +42059,88 @@ bool CycLandEntersUntapped(const CardDefinition& d) { return d.card.IsLand() && 
 constexpr int kCycCyclone = 1000, kCycLandNeeded = 300, kCycSongNeeded = 300, kCycFreeCycler = 250,
               kCycManaCycler = 240, kCycPiece = 240, kCycSelection = 60, kCycOther = 50, kCycRemand = 30,
               kCycSong = 25, kCycLandSurplus = 20, kCycCyclerSurplus = 15, kCycEldrazi = 10, kCycDead = 0;
+// DUEL only (MTG_DUEL_DELUGE_RANKS; review set 1 WP-C1): a LIVE Toxic Deluge keeps above every dig / other card; a TOP one
+// just below the go-off pieces (kCycPiece: below it, so putting it back never voids the go-off estimate).
+constexpr int kCycDelugeLive = 70, kCycDelugeTop = 235;
+// THE DELUGE PUT-BACK GUARD (MTG_DUEL_DELUGE_PUTBACK_GUARD; an AMENDMENT of MTG_DUEL_DELUGE_RANKS, read only through the
+// RANKS level, so it is inert whenever RANKS is off and in every goldfish game). USER 2026-12-22 (Q13): "Yes, they should
+// be on, though the cycle one is kind of lacking. (we should just not put it back if we need to waste our cycler to get
+// it)". MTG_DUEL_DELUGE_CYCLE re-admits the free cycler to DIG a Deluge already put back on top; the USER's better rule
+// is not to put it there in the first place when that dig would be the only way to get it in time. So it lives in the
+// put-back ranking (the RANKS path), and the CYCLE re-admission stays as the fallback for a Deluge that is on top anyway
+// (a Ponder look, an earlier put-back). The guard is LIVE when all hold (CycDelugeGuardLive):
+//   * the RANKS level rates the Deluge live (>= 1: the opponent's board / deck profile, CycloneDuel::ReadDelugePower);
+//   * an opposing creature is on the battlefield now (the cast is offered: CycloneDuel::OffersCastNow);
+//   * it is OUR turn: a sorcery put back now can only come back before our next draw step by a cycle (on the
+//     opponent's turn, e.g. an end-step Brainstorm, the next draw step returns the top card for free -- no guard);
+//   * we hold a creature cycler (Street Wraith / Curator / Architects): the cycler we would WASTE to dig it back (no
+//     cycler in hand -> no dig to waste, the scorer's own redraw discount stands);
+//   * the Deluge is castable THIS turn: {2}{B} from the untapped mana now plus the open land drop, a black source among
+//     them (a fetch counts as black: the Tarn reaches Watery Grave / Blood Crypt -- the agent's approximation), and
+//     life >= 2 (X >= 1 payable, X <= life - 1).
+// When live, a Deluge in hand keeps at kCycDelugeGuard -- one above a free cycler, so Brainstorm puts the cycler back
+// before the Deluge and Ponder draws the Deluge before a Wraith (C1ALL__006 R5: Ponder kept Wraith over Deluge with
+// EE at 11 power), and below a needed land / Song / the Cyclone -- and the put-back scorer charges a Deluge put back
+// its FULL need even at a position drawn before the go-off (the redraw discount assumes the next draws return it in
+// time, which is exactly what a cast needed THIS turn does not have). It is an ORDER of the put-back / Ponder fans
+// (CycloneProvider::ScoreTopDisposition); every put-back stays offered and the search branches. DEFAULT ON (the
+// USER's stated rule, amending a lever the USER ruled ON); =0 -> RANKS without the guard.
+constexpr int kCycDelugeGuard = kCycFreeCycler + 1;
+bool CycDuelDelugeGuardOn()
+{
+    static const bool on = EnvOn("MTG_DUEL_DELUGE_PUTBACK_GUARD", true);   // DEFAULT ON (amends RANKS); =0 disables
+    return heurarm::Flag(heurarm::DUEL_DELUGE_PUTBACK_GUARD, on);
+}
+bool CycDelugeGuardLive(const GameState& s, int me, int lvl)
+{
+    if (lvl <= 0 || !CycDuelDelugeGuardOn() || s.active_player_index != me) { return false; }
+    const Player& pl = s.players[static_cast<std::size_t>(me)];
+    if (pl.life < 2) { return false; }
+    bool opp_creature = false;
+    int mana = 0;
+    bool black = false;
+    for (const Permanent& q : s.battlefield)
+    {
+        if (q.controller_index != me)
+        {
+            if (q.card.IsCreature() || q.is_animated) { opp_creature = true; }
+            continue;
+        }
+        if (q.tapped || q.def_absent || !q.card.IsLand()) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(q.card);
+        if (d == nullptr) { continue; }
+        if (!d->params.fetch_land_types.empty()) { ++mana; black = true; continue; }
+        if (d->params.produces.empty()) { continue; }
+        ++mana;
+        if (DefMakes(*d, Color::Black)) { black = true; }
+    }
+    if (!opp_creature) { return false; }
+    bool cycler = false, drop_land = false, drop_black = false;
+    const bool drop_open = pl.lands_played_this_turn < pl.LandDropsAvailable();
+    for (const Card& c : pl.hand)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        if (d == nullptr) { continue; }
+        if (CycIsCreatureCycler(*d)) { cycler = true; }
+        if (drop_open && d->card.IsLand() && !d->params.enters_tapped)
+        {
+            const bool fetch = !d->params.fetch_land_types.empty();
+            if (fetch || !d->params.produces.empty()) { drop_land = true; }
+            if (fetch || DefMakes(*d, Color::Black)) { drop_black = true; }
+        }
+    }
+    if (!cycler) { return false; }
+    if (drop_land) { ++mana; }
+    return mana >= 3 && (black || drop_black);
+}
+// A goldfish_inert card's keep need at Deluge level `lvl` (CycDelugeRankLevel): only the Deluge itself is lifted;
+// `guard` (CycDelugeGuardLive) lifts a live Deluge to kCycDelugeGuard.
+int CycInertNeed(const CardDefinition& d, int lvl, bool guard)
+{
+    if (!d.params.pay_x_life_all_creatures_minus_x || lvl <= 0) { return kCycDead; }
+    if (guard) { return kCycDelugeGuard; }
+    return lvl >= 2 ? kCycDelugeTop : kCycDelugeLive;
+}
 }   // namespace
 int CycloneBucketKeepNeed(int tier, bool free_cycler);   // the bucket model's keep need (defined with the discard)
 namespace
@@ -41760,12 +42151,12 @@ constexpr int kCycEldraziStash = 22, kCycMyriadEarly = 310;
 // aux[] layout of the Cyclone readiness (provider-private).
 enum CycAux { kAuxCycBf = 0, kAuxCycHand, kAuxFree, kAuxManaCyc, kAuxLandsHand, kAuxLandsNeeded, kAuxSongNeeded,
               kAuxSongHand, kAuxEldHand, kAuxBranch, kAuxAvail0, kAuxAvail1, kAuxDropOpen, kAuxAvail3,
-              kAuxPbSpell, kAuxLandDemote };
+              kAuxPbSpell, kAuxLandDemote, kAuxDelugeLevel, kAuxDelugeGuard };
 
 // A library card's keep need if it joined the hand (Ponder's look). Same tiers, judged against the hand as it is.
 int CycNeedOfNew(const CantripReadiness& r, const CardDefinition& d)
 {
-    if (d.params.goldfish_inert) { return kCycDead; }
+    if (d.params.goldfish_inert) { return CycInertNeed(d, r.aux[kAuxDelugeLevel], r.aux[kAuxDelugeGuard] != 0); }
     if (d.params.cycle_draw_exile_shared_type_freecast)
     { return (r.aux[kAuxCycBf] == 0 && r.aux[kAuxCycHand] == 0) ? kCycCyclone : kCycDead; }
     if (CycIsEldrazi(d)) { return r.aux[kAuxPbSpell] != 0 ? kCycEldraziStash : kCycEldrazi; }
@@ -41912,6 +42303,8 @@ void CycloneGoOff(const GameState& s, int me, CantripReadiness& r)
     const bool song_needed = !cyc_bf && total + lands_hand < 5;
     r.keep_need.assign(static_cast<std::size_t>(hn), kCycOther);
     int cyc_seen = 0, lands_given = 0, cyclers_given = 0;
+    const int deluge_lvl = CycDelugeRankLevel(s, me);   // 0 unless MTG_DUEL_DELUGE_RANKS in a duel
+    const bool deluge_guard = CycDelugeGuardLive(s, me, deluge_lvl);   // MTG_DUEL_DELUGE_PUTBACK_GUARD (amends RANKS)
     // MTG_CYCLONE_KEEP_AMEND (a): THE LAST NEEDED LAND IS DEMOTED to the surplus tier when the draws before the go-off
     // are expected to bring a land: E = D * L / N >= 1, D = k draw steps + the kept cantrips' looks (Brainstorm 3,
     // Brainsurge 4, Ponder 3) + one per creature cycler in hand, L / N = the library's land density (its composition,
@@ -42031,7 +42424,7 @@ void CycloneGoOff(const GameState& s, int me, CantripReadiness& r)
         if (d == nullptr) { continue; }
         const CardParams& pp = d->params;
         if (d->card.IsLand() || CycIsCreatureCycler(*d)) { /* assigned above */ }
-        else if (pp.goldfish_inert) { need = kCycDead; }
+        else if (pp.goldfish_inert) { need = CycInertNeed(*d, deluge_lvl, deluge_guard); }
         else if (pp.cycle_draw_exile_shared_type_freecast) { need = (!cyc_bf && cyc_seen++ == 0) ? kCycCyclone : kCycDead; }
         else if (CycIsEldrazi(*d)) { need = (amend && pb_spell) ? kCycEldraziStash : kCycEldrazi; }
         else if (CycIsSong(*d)) { need = song_needed ? kCycSongNeeded : kCycSong; }
@@ -42055,6 +42448,18 @@ void CycloneGoOff(const GameState& s, int me, CantripReadiness& r)
             r.keep_need[static_cast<std::size_t>(i)] = need;
             if (need == kCycDead) { ++dead; }
         }
+        // MTG_DUEL_DELUGE_PUTBACK_GUARD reads this turn's castability, which the bucket model does not: a guarded
+        // Deluge keeps its guard need under the bucket needs too.
+        if (deluge_guard)
+        {
+            for (int i = 0; i < hn; ++i)
+            {
+                const CardDefinition* d = defs[static_cast<std::size_t>(i)];
+                if (d == nullptr || !d->params.pay_x_life_all_creatures_minus_x) { continue; }
+                if (r.keep_need[static_cast<std::size_t>(i)] == kCycDead) { --dead; }
+                r.keep_need[static_cast<std::size_t>(i)] = kCycDelugeGuard;
+            }
+        }
     }
     r.dead_in_hand = dead;
     r.aux[kAuxCycBf]       = cyc_bf ? 1 : 0;
@@ -42072,6 +42477,8 @@ void CycloneGoOff(const GameState& s, int me, CantripReadiness& r)
     r.aux[kAuxAvail3]      = avail_at(3);   // the estimate's last projected turn (read by the cycler rule only)
     r.aux[kAuxPbSpell]     = (amend && pb_spell) ? 1 : 0;
     r.aux[kAuxLandDemote]  = (amend && demote) ? 1 : 0;
+    r.aux[kAuxDelugeLevel] = deluge_lvl;
+    r.aux[kAuxDelugeGuard] = deluge_guard ? 1 : 0;
     if (amend && myr_ramp) { r.aux[kAuxLandsHand] = lands_hand - 1; }   // the ramp Myriad is outside the land need
     // THE SHUFFLE LINE (design §3.2 item 3): admitted only when ALL hold -- go-off 2+ draws away, 1-2 dead cards
     // in hand, a piece missing, and a shuffle available after the cantrip this turn.
@@ -42276,6 +42683,15 @@ bool CycloneProvider::CantripOrderKey(const GameState& s, int controller, std::v
         key.push_back(0xB0C70000ull | 4u | (o.dig_putback_first_after_cyclone ? 1u : 0u) | (o.eldrazi2_over_remand ? 2u : 0u)
                       | (o.eldrazi2_shuffle_early ? 8u : 0u));
     }
+    // MTG_DUEL_DELUGE_RANKS: the Deluge's keep need reads the OPPONENT's board (CycloneDuel's power read), which no
+    // word above covers -- its level is the input.
+    if (CycDuelDelugeRanksOn())
+    {
+        // MTG_DUEL_DELUGE_PUTBACK_GUARD reads the turn, the opposing creatures and the castability: its bit is keyed too.
+        const int lvl = CycDelugeLevelRaw(s, controller);
+        key.push_back(0xDE1A0000ull | static_cast<std::uint64_t>(lvl)
+                      | (CycDelugeGuardLive(s, controller, lvl) ? 0x100ull : 0ull));
+    }
     key.push_back(static_cast<std::uint64_t>(controller));
     key.push_back(static_cast<std::uint64_t>(static_cast<std::int64_t>(pl.life)));
     key.push_back(static_cast<std::uint64_t>(pl.lands_played_this_turn));
@@ -42380,12 +42796,16 @@ bool CycloneProvider::ScoreTopDisposition(const GameState& s, int controller, co
         const int p = j + 1;   // 1-based library position after the put-back
         const int need = need_at(j);
         const CardDefinition* d = CardDatabase::Instance().LookupCached(*v.top[j]);
-        if (p <= k) { score += (usable_rule && d != nullptr && !CycUsableBeforeRedraw(r, *d, p)) ? 0 : need / 4; }
-        else        { score += need; }
+        // MTG_DUEL_DELUGE_PUTBACK_GUARD: a guarded Deluge is wanted THIS turn, so a redraw before the go-off does not
+        // return it in time (only a wasted cycle would): its full need. Not a go-off piece either way.
+        const bool deluge = d != nullptr && d->params.pay_x_life_all_creatures_minus_x;
+        const bool guarded = deluge && r.aux[kAuxDelugeGuard] != 0;
+        if (p <= k && !guarded) { score += (usable_rule && d != nullptr && !CycUsableBeforeRedraw(r, *d, p)) ? 0 : need / 4; }
+        else                    { score += need; }
         if (d != nullptr)
         {
             if (CycIsCreatureCycler(*d)) { ++removed_cyclers; }
-            else if (need >= kCycPiece && p > k) { lost_piece = true; }
+            else if (need >= kCycPiece && p > k && !deluge) { lost_piece = true; }
             if (CycIsEldrazi(*d)) { any_eld = true; }
         }
         if (need == kCycDead) { any_dead = true; }
@@ -43294,6 +43714,7 @@ CycloneBucketRank CycloneBucketRankOf(const GameState& s, int me, const CycloneB
 
     // ---- classify -------------------------------------------------------------------------------------------
     bool engine_given = false, song_seen = false, song_kept = false;
+    int deluge_lvl = -1;   // CycDelugeRankLevel, read on the first Deluge only (0 unless MTG_DUEL_DELUGE_RANKS)
     std::vector<int> lands, cyclers_free, cyclers_mana, dig, eldrazi;
     for (int i = 0; i < hn; ++i)
     {
@@ -43301,7 +43722,17 @@ CycloneBucketRank CycloneBucketRankOf(const GameState& s, int me, const CycloneB
         if (d == nullptr) { set(i, kCycTierRemand, 1000 + i); continue; }
         const CardParams& pp = d->params;
         if (d->card.IsLand()) { lands.push_back(i); continue; }
-        if (pp.goldfish_inert) { set(i, kCycTierDead, 0); continue; }
+        if (pp.goldfish_inert)
+        {
+            int tier = kCycTierDead;
+            if (pp.pay_x_life_all_creatures_minus_x)
+            {
+                if (deluge_lvl < 0) { deluge_lvl = CycDelugeRankLevel(s, me); }
+                tier = deluge_lvl >= 2 ? kCycTierDelugeTop : deluge_lvl == 1 ? kCycTierDelugeLive : kCycTierDead;
+            }
+            set(i, tier, 0);
+            continue;
+        }
         if (pp.cycle_draw_exile_shared_type_freecast)
         {
             if (!cyc_bf && !engine_given) { set(i, kCycTierEngine, 0); engine_given = true; }
@@ -43501,6 +43932,8 @@ int CycloneBucketKeepNeed(int tier, bool free_cycler)
     case kCycTierCyclerSurplus: return 35;
     case kCycTierDigSurplus:    return 50;
     case kCycTierEldrazi1:      return 65;
+    case kCycTierDelugeLive:    return kCycDelugeLive;
+    case kCycTierDelugeTop:     return kCycDelugeTop;
     case kCycTierDigSlot2:      return 70;
     case kCycTierDigSlot1:      return 75;
     case kCycTierLandQuota:     return kCycLandNeeded;
@@ -45560,9 +45993,13 @@ StompyProvider::TutorCandidates(const GameState& s, int controller, const CardPa
             // been keeping the variants alive by accident). Collapse only when the kill
             // survives losing the biggest single attacker to the cost; at RESOLUTION the board
             // is post-payment and the read is real, so collapse freely.
+            // ST3 (duel only, TutorKillContested; goldfish: always false): a certain read against an opponent who can
+            // block, remove, counter or blank the swing is not certain, so it falls to the contender list below (same
+            // order, lethal pick first). best.kill is the swing's turn offset (0 = this turn).
             const bool robust_kill = best.kill < 1000
                 && (g_tutor_at_resolution
-                    || best.tie - (max_atk + n_cre + 1) >= opp_life);
+                    || best.tie - (max_atk + n_cre + 1) >= opp_life)
+                && !TutorKillContested(s, controller, best.kill);
             if (robust_kill)
             {
                 for (const std::string& c : threats)
@@ -45792,11 +46229,11 @@ static bool StompyTopResolveEnabled()
 // ordered such copies by target NAME ("Craterhoof Behemoth" < "Ghalta, Stampede Tyrant"), which is exactly
 // the wrong way round (stompy2hg gi160: 29 trample against 30). With the lever the copies resolve in the
 // order of their TARGETS' own slots -- the USER's order applied to what Natural Order puts (Vaultborn,
-// Ghalta, the fatties, Terastodon, Craterhoof last) -- then by name. Live only with the order. DEFAULT OFF
-// until measured; =1 enables.
+// Ghalta, the fatties, Terastodon, Craterhoof last) -- then by name. Live only with the order. DEFAULT ON
+// (USER 2026-12-22, duel-open-questions Q11 S1: "Craterhoof should be last so we can fix that"); =0 -> by name.
 static bool StompyNoTargetRankEnabled()
 {
-    static const bool on = EnvOn("MTG_STOMPY_NO_TARGET_RANK");   // DEFAULT OFF; =1 enables
+    static const bool on = EnvOn("MTG_STOMPY_NO_TARGET_RANK", true);   // DEFAULT ON (USER Q11); =0 -> by name
     return heurarm::Flag(heurarm::STOMPY_NO_TARGET_RANK, on);
 }
 

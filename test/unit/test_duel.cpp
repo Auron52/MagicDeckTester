@@ -597,6 +597,56 @@ TEST_CASE("Duel land timing: an open extra land drop keeps the crack its continu
     }
 }
 
+// WP-B item 2 (duel review set 1, stompy audit F3): Turntimber Symbiosis's back face "As this land enters, you may pay 3
+// life. If you don't, it enters tapped" is a shock land. In a duel it is two land options (pin 1 = pay, pin 0 = tapped)
+// classified by the BACK face in the timing fold: with nothing to cast only TAPPED stays (set4 e072: Stompy paid 3 at 11
+// life for a land that did nothing), and with a green spell the untapped mana casts, PAY rides beside it. Goldfish (flag
+// off, no opted-in provider): one unpinned back-face option, the engine rule, as before.
+std::set<int> TurntimberBackPins(const GameState& s)
+{
+    std::set<int> out;
+    for (const TurnSolver::Plan& p : TurnSolver::EnumerateMainPlans(s, /*is_pre_combat=*/true))
+    { if (p.land_to_play == "Turntimber Symbiosis") { out.insert(p.rad_mode); } }
+    return out;
+}
+TEST_CASE("WP-B 2: an MDFC back face that pays life is searched pay-or-tapped and folded like a shock")
+{
+    auto base = []
+    {
+        GameState s = LandLifeBase(11);
+        s.players[0].hand.clear();
+        s.players[0].hand.push_back(CardD("Turntimber Symbiosis", 71));
+        Permanent f;
+        f.card = CardD("Forest", 60);
+        f.controller_index = f.owner_index = 0;
+        s.battlefield.push_back(f);
+        return s;
+    };
+    {   // goldfish: the back is one option, unpinned
+        CHECK(TurntimberBackPins(base()) == std::set<int>{ -1 });
+    }
+    DuelFlagScope fl(duelhook::t_land_life, true);
+    {   // duel, nothing to cast: TAPPED only (the pay's twin makes the same actions)
+        CHECK(TurntimberBackPins(base()) == std::set<int>{ 0 });
+    }
+    {   // duel, Priest of Titania in hand ({1}{G}: the Forest + an untapped back) -- the cast needs the paid entry
+        GameState s = base();
+        s.players[0].hand.push_back(CardD("Priest of Titania", 74));
+        CHECK(TurntimberBackPins(s) == std::set<int>{ 0, 1 });
+        for (const TurnSolver::Plan& p : TurnSolver::EnumerateMainPlans(s, /*is_pre_combat=*/true))
+        {
+            if (p.land_to_play != "Turntimber Symbiosis") { continue; }
+            CHECK(p.land_face == "back");
+        }
+    }
+    {   // duel, life 3: paying would kill us, so the land is forced tapped (one option, the engine rule)
+        GameState s = base();
+        s.players[0].life = 3;
+        s.players[0].hand.push_back(CardD("Priest of Titania", 74));
+        CHECK(TurntimberBackPins(s) == std::set<int>{ -1 });
+    }
+}
+
 TEST_CASE("Duel fetch modes: top1 = the goldfish width, basic = the basics that cover the hand's missing colours")
 {
     DuelFlagScope f(duelhook::t_land_life, true);

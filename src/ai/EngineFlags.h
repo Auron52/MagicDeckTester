@@ -1989,6 +1989,14 @@ inline bool NcRedrawOn()
     static const bool env_on = EnvOn("MTG_NC_REDRAW", true);
     return env_on;
 }
+// MTG_NC_REDRAW_SEEN (DEFAULT ON; =0 = the mask-only rule): under MTG_NC_REDRAW, a draw is new information unless its
+// card was known WHEN THE POLICY LAST DECIDED, not merely known by the library mask at the draw (a Ponder places the
+// cards it looks at and draws one in the same resolution). See Library::UnknownDrawScope and HeuristicArm.h's slot.
+inline bool NcRedrawSeenOn()
+{
+    static const bool env_on = EnvOn("MTG_NC_REDRAW_SEEN", true);
+    return heurarm::Flag(heurarm::NC_REDRAW_SEEN, env_on);
+}
 // Fixpoint MODE (USER direction 2026-09-06: "we need to re-evaluate" at the post-draw points;
 // condemnation prunes WHAT gets re-evaluated, not WHETHER):
 //   1 = KILL-SCAN only (probe projected-lethal post-draw plans, commit on a verified win).

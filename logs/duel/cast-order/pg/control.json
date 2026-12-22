@@ -1,0 +1,34 @@
+{
+ "jobs": [
+  {
+   "name": "CTL_draft__burn__05",
+   "deck": "decks/Enchanted Evening/Enchanted Evening.cod",
+   "profile": "decks/Enchanted Evening/Enchanted Evening.profile.json",
+   "games": 1,
+   "seed": 8200306,
+   "game_index": 305,
+   "max_turns": 15,
+   "duel": {
+    "deck": "decks/Burn/Burn.txt",
+    "profile": "decks/Burn/Burn.profile.json",
+    "seed": 8100006,
+    "game_index": 5,
+    "budget_ms": 30,
+    "race": "on",
+    "respond": "on",
+    "develop": "on",
+    "develop_alt": "on",
+    "a_turn_budget_ms": 100,
+    "b_turn_budget_ms": 100,
+    "log": true,
+    "nc": "on",
+    "nc_known": "on",
+    "a_nc_k": 8,
+    "b_nc_k": 8,
+    "a_ee_cast": "draft"
+   },
+   "weight": 40000,
+   "same_seed_inflight": 0
+  }
+ ]
+}

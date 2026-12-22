@@ -777,7 +777,7 @@ inline bool CarriesPostApplyPin(const TurnSolver::Plan& p)
         || p.attack_land_search_choice >= 0 || p.combat_crack_choice >= 0 || p.discard_choice >= 0
         || p.vial_charge_choice >= 0 || p.saga_target_choice >= 0 || p.upkeep_land_search_choice >= 0
         || p.grace_choice >= 0 || p.upkeep_gy_reanimate_choice >= 0 || p.demon_trigger_choice >= 0
-        || p.upkeep_tutor_choice >= 0 || p.upkeep_horn_choice >= 0 || p.upkeep_legend_keep_choice >= 0 || p.miracle_choice >= 0 || p.suspend_tutor_choice >= 0 || p.echo_choice >= 0
+        || p.upkeep_tutor_choice >= 0 || p.upkeep_horn_choice >= 0 || p.upkeep_legend_keep_choice >= 0 || p.miracle_choice >= 0 || p.suspend_tutor_choice >= 0 || !p.suspend_burn_targets.empty() || p.echo_choice >= 0
         || p.doth_put_choice >= 0 || p.eot_face_up_choice >= 0 || p.crossing_land_choice >= 0
         || p.atk_dork_release >= 0 || p.combat_landfall_target_choice >= 0 || p.landfall_target_choice >= 0
         || p.cast_trigger_target_choice >= 0
@@ -846,6 +846,8 @@ inline void RecordReSolveRealized(const GameState& s, const TurnSolver::Plan& p,
     if (p.upkeep_horn_choice >= 0 && s.scripted_upkeep_horn != p.upkeep_horn_choice)               { ok = false; }
     if (p.miracle_choice >= 0 && s.scripted_miracle_choice != p.miracle_choice)                    { ok = false; }
     if (p.suspend_tutor_choice >= 0 && s.scripted_suspend_tutor != p.suspend_tutor_choice)          { ok = false; }
+    if (!p.suspend_burn_targets.empty() && s.scripted_suspend_burn_targets != p.suspend_burn_targets)
+    { ok = false; }
     if (p.demon_trigger_choice >= 0 && s.scripted_demon_trigger != p.demon_trigger_choice)      { ok = false; }
     if (p.upkeep_land_search_choice >= 0 && s.scripted_upkeep_land_search != p.upkeep_land_search_choice) { ok = false; }
     if (p.echo_choice >= 0             && s.scripted_echo != p.echo_choice)                        { ok = false; }
@@ -3526,6 +3528,15 @@ void AIEngine::DecideCrossingFetch(GameState& state)
         state.scripted_suspend_tutor = static_cast<std::int16_t>(pin);
         if (!SuspendTutorPinIsFront(pin)) { m_committed_line.clear(); }
     }
+    const std::vector<int> burn_targets = TurnSolver::ChooseRealCrossingSuspendBurn(
+        view, m_lookahead_depth, m_max_turns, &budget, m_search_post_combat);
+    if (!burn_targets.empty())
+    {
+        state.scripted_suspend_burn_targets = burn_targets;
+        state.scripted_suspend_burn_cursor = 0;
+        if (std::any_of(burn_targets.begin(), burn_targets.end(), [](int rank) { return rank != 0; }))
+        { m_committed_line.clear(); }
+    }
     const auto reanim = TurnSolver::ChooseRealCrossingReanimate(view, m_lookahead_depth, m_max_turns, &budget,
                                                                 m_search_post_combat);
     if (reanim.first != -2)
@@ -3553,6 +3564,22 @@ void AIEngine::DecideCrossingFetch(GameState& state)
     {
         state.scripted_upkeep_horn = static_cast<std::int16_t>(horn_pin);
         if (horn_pin != 0) { m_committed_line.clear(); }
+    }
+    // The next upkeep's tutor-to-top window (a tutor-to-top instant in hand, or a Sterling Grove activation; USER
+    // 2026-12-20), when the committed line's crossing recorded none. The queued line's playout held (rank 0), so any
+    // other pick deviates from it and clears that line.
+    const int tut_pin = TurnSolver::ChooseRealCrossingUpkeepTutor(view, m_lookahead_depth, m_max_turns, &budget,
+                                                                  m_search_post_combat);
+    static const bool s_tut_trace = EnvOn("MTG_UPKEEP_TUTOR_TRACE");   // diagnostic only (stderr), default off
+    if (s_tut_trace && tut_pin != -2)
+    {
+        std::fprintf(stderr, "[upkeep-tutor-node] seed=%llu turn=%d pin=%d\n",
+                     static_cast<unsigned long long>(state.game_seed), state.turn_number, tut_pin);
+    }
+    if (tut_pin != -2)
+    {
+        state.scripted_upkeep_tutor = static_cast<std::int16_t>(tut_pin);
+        if (tut_pin != 0) { m_committed_line.clear(); }
     }
     // The NEXT upkeep's legend-rule keep (Boars LK3), when the committed line's crossing recorded none (no-op without
     // an upkeep entry route beside a legend of ours). A pick other than the provider's deviates from the queued line.
@@ -5188,9 +5215,15 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                         // (duel-nc.md 6.10). MTG_NCK_LONE_PROPOSAL=0 restores the shortcut.
                         static const bool s_nck_lone = EnvOn("MTG_NCK_LONE_PROPOSAL", true);
                         const bool lone = s_nck_lone && n_prop == 1 && own[0] != cand[0];
+                        // THE LAND-DROP PRUNE's arm P2 (DecisionProvider::LandDropBeforeIdlePass; MEASUREMENT ONLY, default
+                        // off): the pure idle pass is not a candidate while a land-drop plan is offered -- the same answer
+                        // every sample's own search gave (TurnSolver IdlePassOwed), read on the blind view (a provider never
+                        // reads our real library). Conflicts with the "do nothing more" hard rule as worded: USER question.
+                        const bool pass_yields = !HumanPlayActive() && !DecisionUnpruned()
+                            && ResolveProvider(views[0]).LandDropBeforeIdlePass(views[0]);
                         if (n_prop > 1 || lone)
                         {
-                            add_cand("<pass>");
+                            if (!pass_yields) { add_cand("<pass>"); }
                             // values[c][k]: candidate c's win turn on sample k; lines_ck holds a playable line for c.
                             std::vector<std::vector<int>> values;
                             std::vector<TurnSolver::SearchLine> cline;
@@ -5315,6 +5348,33 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                     tie.push_back(nck::LandTieKey(tprov.LandPlanTieKey(tv, tp.actions, plays, hold),
                                                                   plays, hold, s_develop_rule));
                                 }
+                                // LEVER MTG_NCK_VALUE_TIE (default OFF; EE duel T1-pass check, logs/duel/cast-order/
+                                // findings.md): within an equal land key, an EXACT aggregate tie keeps the order ONE
+                                // sample's search gives equal-win-turn plans -- Plan::value, higher first (FSLineWin scores
+                                // its root options in that order and an equal win turn never replaces the incumbent).
+                                // Without it the tie goes to the candidate order, i.e. sample 0's own answer, which is
+                                // how a land-only T1 beat land + Utopia Sprawl on the SAME samples-won and summed win
+                                // turns (cyclone 30 / 33, stompy 33, merfolk 33). ORDER only: it never outranks a
+                                // difference in samples won or mean win turn, and every candidate stays scored.
+                                // Per-job (heurarm NCK_VALUE_TIE) so one pooled batch can run both arms. Measured on the
+                                // round-1 replay of the 21 EE T1-pass deals (vt/on, 2026-12-22): EE T1 passes 21 -> 15
+                                // (draft) and 16 -> 12 (generic), exactly the exact-tie deals; game outcome unmeasured.
+                                static const bool s_nck_value_tie_env = EnvOn("MTG_NCK_VALUE_TIE");
+                                if (heurarm::Flag(heurarm::NCK_VALUE_TIE, s_nck_value_tie_env))
+                                {
+                                    std::vector<std::size_t> ord(tie.size());
+                                    for (std::size_t i = 0; i < ord.size(); ++i) { ord[i] = i; }
+                                    auto val = [&](std::size_t i) { return cline[agg_idx[i]].phases.front().plan.value; };
+                                    std::stable_sort(ord.begin(), ord.end(), [&](std::size_t x, std::size_t y)
+                                    { return tie[x] != tie[y] ? tie[x] < tie[y] : val(x) > val(y); });
+                                    std::vector<int> rk(tie.size());
+                                    for (std::size_t r = 0; r < ord.size(); ++r)
+                                    {
+                                        const bool same = r > 0 && tie[ord[r]] == tie[ord[r - 1]] && val(ord[r]) == val(ord[r - 1]);
+                                        rk[ord[r]] = same ? rk[ord[r - 1]] : static_cast<int>(r);
+                                    }
+                                    tie = std::move(rk);
+                                }
                             }
                             const int best = nck::Pick(agg_vals, m_max_turns, {}, tie);
                             landtie = (!tie.empty() && best != nck::Pick(agg_vals, m_max_turns)) ? 1 : 0;
@@ -5338,13 +5398,39 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                         int agree0 = 0;
                         for (const std::string& o : own) { agree0 += (o == own[0]) ? 1 : 0; }
                         std::fprintf(stderr, "[nc-k] seed=%llu T%d pre=%d K=%d agree0=%d proposed=%d cands=%zu rounds=%d dropped=%d "
-                                     "pick=%d changed=%d extra_units=%lld nowin=%d landtie=%d lone=%d\n",
+                                     "pick=%d changed=%d extra_units=%lld nowin=%d landtie=%d lone=%d job=%s\n",
                                      static_cast<unsigned long long>(state.game_seed), state.turn_number,
                                      is_pre_combat_main ? 1 : 0, K, agree0, n_prop, cand.size(), rounds, dropped, picked,
                                      ((n_prop > 1 || lone) && cand[static_cast<std::size_t>(picked)] != own[0]) ? 1 : 0, extra, nowin, landtie,
-                                     lone ? 1 : 0);
+                                     lone ? 1 : 0, heurarm::t_job_name != nullptr ? heurarm::t_job_name : "-");
                         line = std::move(chosen);
                         searched_depth = chosen_depth;
+                    }
+                    // THE LAND-DROP PRUNE census (MTG_LANDDROP_TRACE, diagnostic, default off; never read by play): at each
+                    // real main-phase root of a side whose provider has the prune, its reason code
+                    // (DecisionProvider::LandDropPruneReason: 0 n/a, 1 premise holds, 2 discard exception, 3 enough mana),
+                    // the arms in force, and whether the chosen root plan makes the land drop.
+                    {
+                        static const bool s_ld_trace = EnvOn("MTG_LANDDROP_TRACE");
+                        if (s_ld_trace && !m_in_rollout)
+                        {
+                            const DecisionProvider& lp = ResolveProvider(state);
+                            const int why = lp.LandDropPruneReason(state);
+                            if (why >= 0)
+                            {
+                                const bool has = !line.phases.empty();
+                                const TurnSolver::Plan* rp = has ? &line.phases.front().plan : nullptr;
+                                const bool plays = rp != nullptr && rp->land_decided && !rp->land_to_play.empty();
+                                std::fprintf(stderr, "[landdrop] job=%s seed=%llu T%d pre=%d reason=%d p1=%d p2=%d line=%d "
+                                             "land=%d casts=%zu {%s}\n",
+                                             heurarm::t_job_name != nullptr ? heurarm::t_job_name : "-",
+                                             static_cast<unsigned long long>(state.game_seed), state.turn_number,
+                                             is_pre_combat_main ? 1 : 0, why, lp.NoLandPlanDominated(state) ? 1 : 0,
+                                             lp.LandDropBeforeIdlePass(state) ? 1 : 0, has ? 1 : 0, plays ? 1 : 0,
+                                             rp != nullptr ? rp->actions.size() : static_cast<std::size_t>(0),
+                                             rp != nullptr ? rp->land_to_play.c_str() : "");
+                            }
+                        }
                     }
 
                     // Oracle: track the EARLIEST win the search actually FOUND this game --
@@ -9477,12 +9563,16 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
     // after in both); the trailing pass skips them.
     // MTG_LINE_PAY_AUDIT (Morph INT-14): measurement only -- arms a frame over the rest of this apply.
     LinePayAuditGuard _line_pay_audit(state, plan.actions, m_in_rollout, &plan.breakpoint_actions);
+    // Sterling Grove's LEAD activations at their rank in the canonical cast sequence (TurnSolver::
+    // SacTutorTopLeadInSequence; ApplyPlanDirect's lead_seq twin). Decided once, before the pre-cast pass.
+    const bool exec_lead_seq = TurnSolver::SacTutorTopLeadInSequence(state, plan.searched_order);
     // MORPH -- the plan's LEAD turn-face-up actions, before every cast (lockstep twin of ApplyPlanDirect's).
     if (!(plan.human_sequence && plan.human_action_order && plan.searched_order && HumanPlayActive()))
     {
         TurnSolver::ApplyFaceUpLeadActs(state, plan.actions, m_logger);
-        // Sterling Grove's LEAD activations (SacTutorTop, chosen_x == 1) -- twin of ApplyPlanDirect's.
-        TurnSolver::ApplySacTutorTopLeadActs(state, plan.actions, m_logger);
+        // Sterling Grove's LEAD activations (SacTutorTop, chosen_x == 1) -- twin of ApplyPlanDirect's. Skipped when
+        // they ride the cast sequence at their rank (exec_lead_seq; the cast loops below).
+        if (!exec_lead_seq) { TurnSolver::ApplySacTutorTopLeadActs(state, plan.actions, m_logger); }
     }
     if (plan.land_search_act_slot == 0 && !exec_ls_act_done)
     {
@@ -9786,11 +9876,14 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
     // ETB-Treasure maker first when the line needs its Treasure (MTG_ETB_TREASURE_SPEND; no-op
     // without a stamped maker; MTG_PAYABLE_ORDER generalises it). Mirrors ApplyPlanDirect's opaque branch (lockstep).
     ApplyPayableCastOrder(state, plan.actions, ord);
+    if (exec_lead_seq) { TurnSolver::PlaceSacTutorTopLeads(state, plan.actions, ord); }   // the Grove lead (ApplyPlanDirect twin)
     if (UserOrderTraceOn() && !m_in_rollout)   // MTG_USER_ORDER_TRACE (diagnostic)
     { TraceUserCastOrder(state, plan.actions, ord, "opaque", is_pre_combat_main); }
     for (int oi : ord)
     {
         const Action& a = plan.actions[oi];
+        if (exec_lead_seq && TurnSolver::IsSacTutorTopLead(a))   // the Grove lead at its rank (ApplyPlanDirect twin)
+        { TurnSolver::ApplySacTutorTopLeadActs(state, std::vector<Action>{ a }, m_logger); continue; }
         if (is_put(a)) { exec_karoo_pre_hook(a); deploy_via_vial(a.card_name, a.tutor_target.str()); resolve_now(); fire_unlock(); exec_slot_hook(a); continue; }
         if (a.kind == Action::Kind::CastFromGraveyard) { exec_gy_in_seq_cast(oi); continue; }
         if (a.kind == Action::Kind::GarthActivate)   // only present under MTG_GARTH_ORDERED
@@ -9902,11 +9995,14 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
     // ETB-Treasure maker first when the line needs its Treasure (MTG_ETB_TREASURE_SPEND; no-op
     // without a stamped maker; MTG_PAYABLE_ORDER generalises it). Mirrors ApplyPlanDirect's clean branch (lockstep).
     ApplyPayableCastOrder(state, plan.actions, order);
+    if (exec_lead_seq) { TurnSolver::PlaceSacTutorTopLeads(state, plan.actions, order); }   // the Grove lead (ApplyPlanDirect twin)
     if (UserOrderTraceOn() && !m_in_rollout)   // MTG_USER_ORDER_TRACE (diagnostic)
     { TraceUserCastOrder(state, plan.actions, order, "clean", is_pre_combat_main); }
     for (int oi : order)
     {
         const Action& a = plan.actions[oi];
+        if (exec_lead_seq && TurnSolver::IsSacTutorTopLead(a))   // the Grove lead at its rank (ApplyPlanDirect twin)
+        { TurnSolver::ApplySacTutorTopLeadActs(state, std::vector<Action>{ a }, m_logger); continue; }
         if (is_put(a)) { exec_karoo_pre_hook(a); deploy_via_vial(a.card_name, a.tutor_target.str()); resolve_now(); fire_unlock(); exec_slot_hook(a); continue; }
         if (a.kind == Action::Kind::CastFromGraveyard) { exec_gy_in_seq_cast(oi); continue; }
         if (a.kind == Action::Kind::GarthActivate)   // only present under MTG_GARTH_ORDERED
@@ -12046,6 +12142,8 @@ void AIEngine::CastSpellFromHand(GameState& state, Card& hand_card_in, ManaPool&
         {
             return;
         }
+        // Toxic Deluge's "pay X life" additional cost: the same must-leave-us-alive gate (rollout twin in apply_one).
+        if (!AllCreaturesMinusXLifePayable(state, state.active_player_index, *def, chosen_x)) { return; }
         // "Sacrifice a creature" with NO creature left (the generic route): the spell cannot be cast
         // (CR 601.2h) -- drop it before any mana moves. Twin of the rollout apply's identical gate.
         if ((SacCreatureCostFoldsByReadiness(def->params)
@@ -12174,6 +12272,8 @@ void AIEngine::CastSpellFromHand(GameState& state, Card& hand_card_in, ManaPool&
         // (CR 601.2h; lockstep twin of the rollout apply's deduction).
         if (phyrexian_life > 0)
         { state.players[state.active_player_index].life -= phyrexian_life; }
+        // ...and Toxic Deluge's X life (an additional cost; rollout twin in apply_one).
+        PayAllCreaturesMinusXLife(state, state.active_player_index, *def, chosen_x);
         // Paid, so the line no longer owes it -- the executor half of ApplyPlanDirect's identical
         // decrement, keeping the mid-line replicate gate below in lockstep with the rollout's.
         SubManaCost(g_line_unpaid_cost, effective);
@@ -12212,7 +12312,11 @@ void AIEngine::CastSpellFromHand(GameState& state, Card& hand_card_in, ManaPool&
         // field flowed at all, because absence was ambiguous. GameLogger's digest deliberately
         // keeps folding the OLD expression, so this changes what the log SAYS, never what the
         // engine DID -- every existing fingerprint is preserved byte for byte.
-        int logged_x = def->card.m_mana_cost.has_x ? chosen_x : -1;
+        // Toxic Deluge's X is LIFE (no {X} in its cost) but it is the whole difference between its casts, so it is
+        // logged too -- only when X > 0, so the X = 0 cast (Unpredictable Cyclone's Remand-only Deluge) logs exactly
+        // as before. The digest folds X > 0 here, i.e. two Deluge casts at different X are different play.
+        int logged_x = (def->card.m_mana_cost.has_x
+                        || (def->params.pay_x_life_all_creatures_minus_x && chosen_x > 0)) ? chosen_x : -1;
         // Resolve the spell's targets to stable descriptors (card identity + controller),
         // so the viewer can show e.g. Crackle -> opponent, removal -> a specific creature.
         std::vector<GameLogger::TargetDesc> tgts;

@@ -53,6 +53,7 @@ struct SideConfig
     bool life_taken_only = false;
     valuearm::Arm arm;                                 // the per-job thread-local arms, set on the side's thread
     heurarm::Arm flags = heurarm::Unset();
+    const char* job_name = nullptr;                    // DIAGNOSTIC: the batch job (heurarm::t_job_name on every side thread)
     int starting_life = -1;
     int game_index = -1;                               // this side's game index for SetupGame (-1 = the duel's)
     // SHARED MULLIGAN (L1, docs/design/duel-s1-results.md 4.2). Non-empty = this side's mulligan is a pure function of
@@ -72,10 +73,12 @@ struct SideConfig
     // FETCH TARGETS (WP21; manifest default is "ruled" = 3): "searched" = 0 (this struct's default),
     // "top1" = 1, "basic" = 2. The ruled mode prunes by current mana and opposing life pressure.
     int fetch_mode = 0;
-    // ENCHANTED EVENING ARMS (WP14a; core/DuelHooks.h t_ee_tutor / t_ee_cast_draft; measurement only, DEFAULT OFF):
-    // manifest "ee_tutor": "off" | "after" | "ahead" (USER A5) and "ee_cast": "generic" | "draft" (USER A6).
+    // ENCHANTED EVENING ARMS (WP14a; core/DuelHooks.h t_ee_tutor / t_ee_cast_draft): manifest "ee_tutor": "off" (DEFAULT) |
+    // "after" | "ahead" (USER A5, measurement only) and "ee_cast": "draft" (DEFAULT) | "generic" (USER A6). The draft
+    // is the USER's EE cast order, ADOPTED for EE duels (USER 2026-12-22, Q1: "My order is probably good, but we do have a
+    // bit of an issue right now evaluating such changes in 1v1."); "generic" stays only as the A/B control arm.
     int ee_tutor = 0;
-    bool ee_cast_draft = false;
+    bool ee_cast_draft = true;
     // VEXING DEVIL (USER 2026-12-04 ruling 2c; t_vexing_defender): the Devil's ETB choice is the OTHER side's, by the
     // defender default (SpellEffects.h DuelDefenderLetsDevilThrough). Default ON; "vexing": "rule" = the passive rule.
     bool vexing_defender = true;
@@ -151,9 +154,48 @@ struct SideConfig
     HumanSide* human = nullptr;
 };
 
+// ONE SIDE'S PER-JOB LEVERS for a scope on THIS thread (SideConfig::flags -> heurarm::t_arm), restoring the previous
+// ones on exit. A null config changes nothing. Used where code DECIDING FOR a side runs on the OTHER side's thread:
+// the in-process window menu (BuildWindowMenu) is built on the active side's thread for the responder, while the
+// split builds it in the responder's own process; without the swap a per-side lever (an arm's "b_flags") read the
+// ACTIVE side's value there (logs/duel/threat-tiers/e1-merfolk-flips.md section 0, place 3; fix 3).
+struct ScopedSideFlags
+{
+    heurarm::Arm saved;
+    explicit ScopedSideFlags(const SideConfig* c) : saved(heurarm::t_arm)
+    { if (c != nullptr) { heurarm::t_arm = c->flags; } }
+    ~ScopedSideFlags() { heurarm::t_arm = saved; }
+    ScopedSideFlags(const ScopedSideFlags&) = delete;
+    ScopedSideFlags& operator=(const ScopedSideFlags&) = delete;
+};
+
+struct DuelConfig;
+// DIVERGENCE-POINT EVALUATION (DuelDpe.h, docs/design/duel-dpe.md; MEASUREMENT ONLY): set by a batch job's duel "dpe"
+// block. Null everywhere else, and then RunDuel is byte-identical to a build without it.
+struct DpeCtl
+{
+    bool trace = false;            // one [dpe-ht] line per half-turn start (the position digest) and a final ht=END line
+    int half = -1;                 // the snapshot: the START of half-turn `half` (0-based, in play order; -1 = none)
+    std::uint64_t redraw = 0;      // re-draw number m (0 = no re-draw: the recorded game's hidden information)
+    std::uint64_t redraw_other = 0;   // the other side's re-draw number (validation only; 0 = `redraw`)
+    int decider = 0;               // the side whose hidden information is NOT re-drawn: 0 = A, 1 = B
+    int keep_top = 0;              // the decider's top library cards kept (its draw before the divergent decision)
+    // From half-turn `half` + 1 on, each side plays with these sides' LEVERS (DpeLevers in DuelRunner.cpp: the per-job
+    // flags and the duel switches read during play); null = keep its own. Structural settings (deck, seed, nc, race,
+    // blocks, channel, depth, budget) must match: RunDuel throws when they do not.
+    const DuelConfig* cont = nullptr;
+    // Non-empty: stop at the start of half-turn `half` + 1 when the position digest equals this (the other arm reached
+    // the same position, so the rest of the game is the other arm's; DuelResult::dpe_stopped).
+    std::string stop_digest;
+    // THE RECOVERY REPLAY (the adoption bar's d8 b0 check from the snapshot): the decider's search depth / own-turn
+    // budget for half-turn `half` only (-1 = unchanged).
+    int dec_depth = -1, dec_budget_ms = -1;
+};
+
 struct DuelConfig
 {
     SideConfig a, b;
+    const DpeCtl* dpe = nullptr;   // DPE (above); null = none
     int game_index = 0;        // global game index (log, setup)
     int max_turns = 15;        // rounds; unresolved after this many = not won
     long long abandon_units = 0;   // per-side work ceiling (0 = none)
@@ -230,6 +272,12 @@ struct DuelResult
     };
     SideCost a_cost, b_cost;
     int proc_gaps = 0;         // the two-process duel: decisions not split yet (DuelSplit.inc); > 0 = not comparable
+    // DPE (DpeCtl): whether half-turn `half` was reached, its round and mover (1 A, 2 B), the position digest at its
+    // start before the re-draw (`dpe_pre`: equals the locate run's), after it (`dpe_drawn`), at the start of the next
+    // half-turn (`dpe_after`, the stop comparison), and whether the run stopped there on `stop_digest`.
+    bool dpe_reached = false, dpe_stopped = false;
+    int dpe_round = 0, dpe_mover = 0;
+    std::string dpe_pre, dpe_drawn, dpe_after;
 };
 
 DuelResult RunDuel(const DuelConfig& cfg);

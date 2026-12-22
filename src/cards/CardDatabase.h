@@ -693,6 +693,13 @@ struct CardParams
     // anything else (incl. unpinned) = double; human play is asked at resolution.
     bool etb_modal_double_self_counters = false;
     bool etb_modal_fight_opp_creature   = false;
+    // Apex Altisaur: "When this creature enters, it fights up to one target creature you don't control." /
+    // "Enrage -- Whenever this creature is dealt damage, it fights up to one target creature you don't control."
+    // (ResolveAltisaurFights, SpellEffects.h). The ETB and every enrage that ITS OWN fights raise resolve as one chain;
+    // the chain is a SEARCHED cast axis (tutor_target "AF<n>.<n>..."; "AF" = decline) in a duel, the provider's
+    // beyond-horizon / put-path pick otherwise (decline in every goldfish game, USER 2026-11-11).
+    bool etb_fight_up_to_one_opp_creature    = false;
+    bool enrage_fight_up_to_one_opp_creature = false;
     // Steelbane Hydra: "{2}{G}, Remove a +1/+1 counter from this creature: Destroy target artifact or
     // enchantment." (PermAbilityMode::CounterDestroyArtEnch). No {T}: repeatable, legal while
     // summoning-sick; the counter is part of the COST (CR 602.2b). nullopt = none.
@@ -2424,6 +2431,14 @@ struct CardParams
     // changes nothing for goldfishing" simplification (a counter/tap/bounce vs a do-nothing
     // opponent collapses to a do-nothing card). Default false; gated so other decks unaffected.
     bool goldfish_inert = false;
+
+    // TOXIC DELUGE (Black Drain, 2026-12-04): "As an additional cost to cast this spell, pay X life. All creatures
+    // get -X/-X until end of turn." The MODEL of the card, kept apart from goldfish_inert: the card stays inert
+    // (never cast) for every provider that does not opt in (DecisionProvider::CastsModelledInertCard; Unpredictable
+    // Cyclone's USER ruling 2026-10-27 is unchanged), and an opting-in provider (BlackDrainProvider) casts it with
+    // X searched (Action::chosen_x; AllCreaturesMinusXCandidates). The life is a COST paid at the cast in both
+    // worlds; the sweep resolves through ResolveAllCreaturesMinusX (SpellEffects.h).
+    bool pay_x_life_all_creatures_minus_x = false;
 
     // REMAND (CR 701.5 + its own replacement): "Counter target spell. If that spell is countered this
     // way, put it into its owner's hand instead of into that player's graveyard. Draw a card." The

@@ -8,6 +8,7 @@
 #include "../core/MemBudget.h"
 #include "../core/RouteTape.h"
 #include "TurnSolver.h"
+#include "DuelDefenderModel.h"   // duel review set 1 WP-A: the defender's public Wave in the rollout combat
 #include "EscStats.h"               // per-thread escalation taken/discarded tallies (diagnostic)
 #include "ContPinScope.h"
 #include "ManaPayment.h"
@@ -1770,6 +1771,7 @@ inline void Record(const GameState& s, const TurnSolver::Plan& first, const Turn
     pl("upkhorn", first.upkeep_horn_choice != dup.upkeep_horn_choice);
     pl("miracle", first.miracle_choice != dup.miracle_choice);
     pl("stut", first.suspend_tutor_choice != dup.suspend_tutor_choice);
+    pl("suspend_burn", first.suspend_burn_targets != dup.suspend_burn_targets);
     pl("nextdrawdredge", first.next_draw_dredge_choice != dup.next_draw_dredge_choice);
     pl("boundarydredge", first.next_draw_dredge_pins != dup.next_draw_dredge_pins);
     pl("demontrig", first.demon_trigger_choice != dup.demon_trigger_choice);
@@ -3453,13 +3455,26 @@ static bool GyLandfallHeldLandExempt(const GameState& s)
 // same land in main 1 queues one BEFORE the regular combat, which then does not untap -- one attack fewer. So
 // the held land is a real main-2 line, and the main-2 drop is live, exactly while such a source is ours.
 static bool ExtraCombatMain2Exempt(const GameState& s) { return ExtraCombatSecondMainLive(s); }
+// THE LAND FACE a drop of `d` enters as (LandPlay.cpp's face pick, the one rule): a spell//land MDFC (a nonland front,
+// Turntimber Symbiosis, Sink into Stupor) has only its synthesized BACK as a land face, whatever face is named; a
+// land//land Pathway enters as the named face (LandFaceDefOf without a face). Null when `d` has no land face. WP-B item 2 (duel review set 1, stompy
+// audit F3): the pay-or-tapped rules below classify by THIS definition -- the front of Turntimber is a sorcery with no
+// etb_pay_life_to_untap, so classifying by the front left the back's "you may pay 3 life" outside the duel timing model.
+static const CardDefinition* LandFaceDef(const CardDefinition& d, const std::string& face)
+{
+    if ((face == "back" || !d.card.IsLand()) && !d.params.mdfc_back_name.empty())
+    { return CardDatabase::Instance().Lookup(d.params.mdfc_back_name); }
+    return d.card.IsLand() ? &d : nullptr;
+}
 // THE DUEL TIMING MODEL'S "AS LATE AS LEGAL" (USER 2026-12-05; DuelLandTimingFold): a hand shock whose line does not
-// need it in main 1 is played in the last main, so main 2 offers a shock held since main 1. Duel sides only.
+// need it in main 1 is played in the last main, so main 2 offers a shock held since main 1. Duel sides only. A
+// spell//land MDFC whose land face pays life (Turntimber Symbiosis) is the same land (WP-B item 2): the fold drops its
+// main-1 tapped entry for the no-land twin, so main 2 must offer it.
 static bool DuelShockHeldToMain2(const GameState& s, const Card& c)
 {
     if (!ResolveProvider(s).LandTimingRuleLive(s) || !s.uses_second_main) { return false; }
-    const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
-    return d != nullptr && d->card.IsLand() && d->params.etb_pay_life_to_untap > 0;
+    const CardDefinition* f = LandFaceDefOf(CardDatabase::Instance().LookupCached(c));
+    return f != nullptr && f->params.etb_pay_life_to_untap > 0;
 }
 static bool HeldLandBarredFromMain2(const GameState& s, const Card& c)
 {
@@ -7707,6 +7722,7 @@ static bool M2SkipEmptyApplyOn()
 static bool EchoUncoveredPending(const GameState& state);   // fwd (the searched echo axis, with the axes)
 static bool DothUncoveredPending(const GameState& state);   // fwd (the searched DotH put list, with BoundaryFan)
 static bool SuspendTutorUncoveredPending(const GameState& state);   // fwd (Profane's fetch, with BoundaryFan)
+static bool SuspendBurnUncoveredPending(const GameState& state);    // fwd (Rift Bolt's cast-time target)
 static bool FaceUpUncoveredPending(const GameState& state);   // fwd (morph's opponent-end-step flip, with BoundaryFan)
 static bool HornUncoveredPending(const GameState& state);     // fwd (Herald's Horn's upkeep take/leave, with BoundaryFan)
 static bool SecondMainUnproductive(const GameState& state)
@@ -7723,6 +7739,7 @@ static bool SecondMainUnproductive(const GameState& state)
     if (DothUncoveredPending(state)) { return false; }
     // ...and Profane Tutor's fetch at the next upkeep (MTG_PROFANE_RESOLVE_FAN): decided at the second main's crossing.
     if (SuspendTutorUncoveredPending(state)) { return false; }
+    if (SuspendBurnUncoveredPending(state)) { return false; }
     // ...and morph's opponent-end-step flip (a face-down permanent of ours): decided at the second main's crossing.
     if (FaceUpUncoveredPending(state)) { return false; }
     // Moraug: any landfall main 2 can make (a held land, a ramp spell main 1 could have cast, a fetch to crack)
@@ -12748,6 +12765,8 @@ static std::string FsPlanText(const TurnSolver::Plan& p)
         { land += p.rad_mode ? "[pay]" : "[sacrifice]"; }
         else if (ld != nullptr && LandLotusSacrificeCount(ld->params) > 0)   // a Lotus land's sacrifice pick
         { land += "[sac" + std::to_string(p.rad_mode) + "]"; }
+        else if (ld != nullptr && !ld->params.fetch_land_types.empty())   // WP-L 1: the fetched shock's answer
+        { land += p.rad_mode ? "[shock-pay]" : "[shock-tapped]"; }
         else { land += p.rad_mode ? "[rad]" : "[no-rad]"; }
     }
     if (p.bounce_choice >= 1) { land += "[bounce" + std::to_string(p.bounce_choice) + "]"; }
@@ -15591,6 +15610,25 @@ bool TurnSolver::IsSacTutorTopLead(const Action& a)
         && a.chosen_x == 1;
 }
 
+bool TurnSolver::SacTutorTopLeadInSequence(const GameState& state, bool explicit_order)
+{
+    return !explicit_order && state.deck_has_enchantment_shroud && ResolveProvider(state).SacTutorTopLeadInCastOrder();
+}
+
+void TurnSolver::PlaceSacTutorTopLeads(const GameState& state, const std::vector<Action>& acts, std::vector<int>& order)
+{
+    // Inserted into the FINISHED order at its own rank (CastOrderActionRank; ties go after the casts of that key), after
+    // every ordering pass -- those passes project payments and would price the activation as a cast of its source card.
+    for (int i = 0; i < static_cast<int>(acts.size()); ++i)
+    {
+        if (!IsSacTutorTopLead(acts[static_cast<std::size_t>(i)])) { continue; }
+        const int key = CastOrderKeyOf(state, acts[static_cast<std::size_t>(i)]);
+        std::size_t pos = 0;
+        while (pos < order.size() && CastOrderKeyOf(state, acts[static_cast<std::size_t>(order[pos])]) <= key) { ++pos; }
+        order.insert(order.begin() + static_cast<std::ptrdiff_t>(pos), i);
+    }
+}
+
 void TurnSolver::ApplySacTutorTopLeadActs(GameState& state, const std::vector<Action>& acts, GameLogger* log)
 {
     if (!state.deck_has_enchantment_shroud) { return; }   // the Sterling Grove deck stamp (one bool test)
@@ -15599,12 +15637,14 @@ void TurnSolver::ApplySacTutorTopLeadActs(GameState& state, const std::vector<Ac
     {
         if (!IsSacTutorTopLead(a)) { continue; }
         const SacNamedPinScope _sac_named_pin(0, &a.tutor_target.str());
-        if (!PermAbilitySourceLive(state, me, a.sac_source_id, a.ability_mode)) { continue; }
+        // A HAND-SOURCE lead (EmitGroveHandLeads: a Grove this plan cast) re-resolves its source by name.
+        const int src_id = ResolveHandSourceActivation(state, a);
+        if (!PermAbilitySourceLive(state, me, src_id, a.ability_mode)) { continue; }
         if (!TapForCostDirect(state, a.cost, /*for_creature=*/false)) { continue; }
         if (g_line_hold_has_acts) { SubManaCost(g_line_unpaid_cost, a.cost); }   // joint pay's act hold (ManaPayment.h)
-        ApplyPermAbility(state, me, a.sac_source_id, a.ability_mode);
+        ApplyPermAbility(state, me, src_id, a.ability_mode);
         if (log != nullptr)
-        { log->LogAbility(a.sac_source_id, a.card_name.str(), PermAbilityLabelFor(a.ability_mode, a.def), false); }
+        { log->LogAbility(src_id, a.card_name.str(), PermAbilityLabelFor(a.ability_mode, a.def), false); }
     }
 }
 
@@ -17741,12 +17781,22 @@ static ManaCost EffectiveCost(const CardDefinition& def, const GameState& state,
     return EffectiveSpellCost(def, state, copies);
 }
 
+// CastableOnItsOwn, plus the one provider opt-in: a goldfish_inert card whose effect IS modelled (Toxic Deluge,
+// pay_x_life_all_creatures_minus_x) is castable for a provider that casts it (CastsModelledInertCard: Black Drain)
+// and stays inert for every other (Unpredictable Cyclone). Every TurnSolver reader of "can it be cast on its own"
+// goes through this, so the hand loop, the dig / land-drop castability probes and the Mihail top agree.
+static bool CastableOnItsOwnHere(const GameState& state, const CardDefinition& d)
+{
+    return CastableOnItsOwn(d)
+        || (d.params.pay_x_life_all_creatures_minus_x && ResolveProvider(state).CastsModelledInertCard(d));
+}
+
 // The per-card half of AnyHandCastableNow: is this hand nonland LEGAL to cast (mana aside)?
 // Shared with DropOpenLandEnablesCast so the two can never disagree about what "castable" means.
 static bool HandCardLegalToCast(const GameState& state, const CardDefinition* d)
 {
     if (!d || d->card.IsLand())   { return false; }   // a land drop is not what the re-solve is for
-    if (!CastableOnItsOwn(*d)) { return false; }   // can never be cast at all (inert / Remand: a rider only)
+    if (!CastableOnItsOwnHere(state, *d)) { return false; }   // can never be cast at all (inert / Remand: a rider only)
     // A saturated cost-reducer is castable but changes NOTHING, and this probe feeds
     // DigResolveOnlyWhenCastable -- so counting it as "castable" is what drags the dig loop
     // into a re-solve whose only move is to spend a card and its mana for no effect. Skipping
@@ -17820,7 +17870,7 @@ static bool DigManaWantedInHand(const GameState& state, const ManaCost& act_cost
         const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
         if (!d)                       { continue; }
         if (d->card.IsLand())         { continue; }   // the drop is free; it never rivals the mana
-        if (!CastableOnItsOwn(*d)) { continue; }   // can never be cast at all (inert / Remand: a rider only)
+        if (!CastableOnItsOwnHere(state, *d)) { continue; }   // can never be cast at all (inert / Remand: a rider only)
         const bool draws = d->params.etb_self_draw > 0 || d->params.cast_draw > 0;
         const bool perm  = !(d->card.IsInstant() || d->card.IsSorcery());
         if (!perm && !draws)          { continue; }   // Skred: spends mana, leaves nothing behind
@@ -19676,6 +19726,12 @@ static bool SubsetVampOutletInvalid(const GameState& state, const std::vector<Ac
             }
             if (fd == 0) { return true; }   // 6c
         }
+        // Rule 6d (EE duel cast order): a HAND-SOURCE Sterling Grove LEAD (SacTutorTop, needs_cast_mask bit0 --
+        // EmitGroveHandLeads) without a cast of that name in the selection. SOUND (an identity fold): the source
+        // never enters, so the activation is a no-op and the plan plays as the same selection without it.
+        if (c.kind == Action::Kind::ActivatePermAbility && c.ability_mode == Action::AbilityMode::SacTutorTop
+            && (c.needs_cast_mask & 1) != 0 && puts_name(c.card_name.str()) == 0)
+        { return true; }   // 6d
         if (c.kind == Action::Kind::ActivatePermAbility
             && (c.ability_mode == Action::AbilityMode::TapSubtypeSteal
                 || c.ability_mode == Action::AbilityMode::TransformSelf))
@@ -19897,6 +19953,7 @@ enum : std::uint64_t
     kVfConvPlan = 1ull << 13,   // rule 7: convoke_plan_pip > 0 || convoke_plan_other > 0
     kVfFaceDownCast = 1ull << 14,   // rule 6c: a FACE-DOWN cast (face_down 1)
     kVfFaceUpSrc = 1ull << 15,      // rule 6c: a hand-source TRAIL flip (TurnFaceUpLate, needs_cast_mask bit0)
+    kVfGroveSrc = 1ull << 16,       // rule 6d: a hand-source Sterling Grove LEAD (SacTutorTop, needs_cast_mask bit0)
 };
 struct VampRulePre
 {
@@ -20025,6 +20082,8 @@ static void BuildVampRulePre(const GameState& state, const std::vector<Action>& 
         if (c.kind == Action::Kind::CastFromHand && c.face_down == 1) { b |= kVfFaceDownCast; }
         if (c.kind == Action::Kind::ActivatePermAbility && c.ability_mode == Action::AbilityMode::TurnFaceUpLate
             && (c.needs_cast_mask & 1) != 0) { b |= kVfFaceUpSrc; }
+        if (c.kind == Action::Kind::ActivatePermAbility && c.ability_mode == Action::AbilityMode::SacTutorTop
+            && (c.needs_cast_mask & 1) != 0) { b |= kVfGroveSrc; }
         if (c.kind == Action::Kind::SacCreatureOutlet && c.sac_victim_id == kSameLineSacVictim) { b |= kVfSameSac; }
         // rule 2
         if (c.kind == Action::Kind::SacCreatureOutlet && (c.needs_cast_mask & 2) != 0 && !c.victim_name.empty())
@@ -20295,7 +20354,7 @@ static bool SubsetVampOutletInvalidPre(const GameState& state, const std::vector
             if (!found) { pins[npins++] = PinCount{ x.pin, 1, idx }; }
         }
         if (b & kVfM4) { ++mode4; }
-        if (x.victim != nullptr || (b & (kVfSt6 | kVfR5 | kVfBlood | kVfFaceUpSrc)) != 0) { flagged[nflag++] = static_cast<int>(pi); }
+        if (x.victim != nullptr || (b & (kVfSt6 | kVfR5 | kVfBlood | kVfFaceUpSrc | kVfGroveSrc)) != 0) { flagged[nflag++] = static_cast<int>(pi); }
     }
     const bool bands = (any & kVfSt6) != 0;
     auto puts_of = [&](const std::string* key) -> int
@@ -20383,6 +20442,7 @@ static bool SubsetVampOutletInvalidPre(const GameState& state, const std::vector
             }
             if (fd == 0) { return true; }
         }
+        if ((x.bits & kVfGroveSrc) != 0 && puts_of(x.name) == 0) { return true; }   // rule 6d (the slow rule's twin)
         if (x.bits & kVfSt6)   // rule 6
         {
             if ((x.bits & kVfNeedsSrc) != 0 && puts_of(x.name) == 0) { return true; }   // 6a
@@ -27760,6 +27820,9 @@ static SubsetFilterPre BuildSubsetFilterPre(const GameState& state, const std::v
             // Morph: a hand-source TRAIL flip (rule 6c -- the face-down cast it needs).
             || (a.kind == Action::Kind::ActivatePermAbility && a.ability_mode == Action::AbilityMode::TurnFaceUpLate
                 && (a.needs_cast_mask & 1) != 0)
+            // EE duel cast order: a hand-source Sterling Grove LEAD (rule 6d -- the cast it needs).
+            || (a.kind == Action::Kind::ActivatePermAbility && a.ability_mode == Action::AbilityMode::SacTutorTop
+                && (a.needs_cast_mask & 1) != 0)
             // Vampires sweep items A / B: a creature-spell convoke arm (rule 7, the body books).
             || (a.kind == Action::Kind::CastFromHand && (a.convoke_green > 0 || a.convoke_other > 0)
                 && ConvokeTapsAtCast(d))
@@ -32698,6 +32761,11 @@ static uint64_t BpCandFingerprint(const TurnSolver::Plan& p, int blind = kBlindN
     { fold(0x4D495241ull); fold(static_cast<uint64_t>(p.miracle_choice)); }
     if (p.suspend_tutor_choice >= 0)
     { fold(0x5354555455ull); fold(static_cast<uint64_t>(p.suspend_tutor_choice)); }   // "STUTU"
+    if (!p.suspend_burn_targets.empty())
+    {
+        fold(0x53554255ull); fold(p.suspend_burn_targets.size());
+        for (int rank : p.suspend_burn_targets) { fold(static_cast<uint64_t>(rank + 1)); }
+    }
     if (p.next_draw_dredge_choice >= 0)
     { fold(0xD0ED6E11ull); fold(static_cast<uint64_t>(p.next_draw_dredge_choice)); }
     for (int v : p.next_draw_dredge_pins)
@@ -33164,6 +33232,7 @@ static bool IsApplyEmptyPlan(const TurnSolver::Plan& p)
         && p.athreos_coin_choice == -1
         && p.upkeep_gy_reanimate_choice == -1 && p.upkeep_tutor_choice == -1 && p.upkeep_horn_choice == -1 && p.miracle_choice == -1 && p.demon_trigger_choice == -1
         && p.suspend_tutor_choice == -1
+        && p.suspend_burn_targets.empty()
         && p.next_draw_dredge_choice == -1 && p.next_draw_dredge_pins.empty()
         && p.next_klothys_choice == -1 && p.next_keranos_choice == -1
         && p.eot_face_up_choice == -1 && p.crossing_land_choice == -1
@@ -33196,6 +33265,23 @@ static bool IdlePassMissing(const std::vector<TurnSolver::Plan>& plans)
     for (const TurnSolver::Plan& p : plans) { if (IsApplyEmptyPlan(p)) { return false; } }
     return true;
 }
+// THE LAND-DROP PRUNE'S ARM P2 (DecisionProvider::LandDropBeforeIdlePass; USER suggestion 2026-12-19, MEASUREMENT
+// ONLY, default off for every provider): the provider asks that the land drop be treated as made before "do nothing
+// more" is offered. True only when the provider answers true on this state AND the list holds a plan that makes the
+// drop (land decided, a land named); the land-only plan is then the phase's "do nothing more". An empty list, a list
+// with no land-drop plan, human play and the unpruned audit keep the pass. THIS CONFLICTS WITH THE CLAUDE.md HARD RULE
+// "DO NOTHING MORE IS ALWAYS AN OPTION" as worded; it exists so the USER can see what the pure pass costs.
+static bool IdlePassYieldsToLandDrop(const GameState& state, const std::vector<TurnSolver::Plan>& plans)
+{
+    if (plans.empty() || HumanPlayActive() || DecisionUnpruned()) { return false; }
+    if (!ResolveProvider(state).LandDropBeforeIdlePass(state)) { return false; }
+    for (const TurnSolver::Plan& p : plans)
+    { if (p.land_decided && !p.land_to_play.empty()) { return true; } }
+    return false;
+}
+// The pass is appended where it is missing, unless arm P2 yields it to the land drop (above).
+static bool IdlePassOwed(const GameState& state, const std::vector<TurnSolver::Plan>& plans)
+{ return IdlePassMissing(plans) && !IdlePassYieldsToLandDrop(state, plans); }
 // A SUB-DECISION AXIS VARIANT: a plan that differs from a sibling base plan only by a pinned
 // resolution choice (breakpoint continuation, scry/ponder/tutor/dig pick, discard, Emiel counter,
 // end-of-main-1 sweep, ...). The post-apply state dedup may SKIP such a plan when an earlier
@@ -33246,6 +33332,7 @@ static bool PlanIsAxisVariantExceptOrder(const TurnSolver::Plan& p)
         || p.athreos_coin_choice >= 0
         || p.upkeep_gy_reanimate_choice >= 0 || p.demon_trigger_choice >= 0
         || p.upkeep_tutor_choice >= 0 || p.upkeep_horn_choice >= 0 || p.miracle_choice >= 0 || p.suspend_tutor_choice >= 0
+        || !p.suspend_burn_targets.empty()
         || p.next_draw_dredge_choice >= 0
         || !p.next_draw_dredge_pins.empty()
         || p.next_klothys_choice >= 0
@@ -34260,6 +34347,12 @@ inline std::uint64_t PlanH(const TurnSolver::Plan& p, int ax)
     { h = Mix(h, 0x4D4952ull + static_cast<std::uint64_t>(p.miracle_choice)); }
     if (p.suspend_tutor_choice >= 0)
     { h = Mix(h, 0x535455ull + static_cast<std::uint64_t>(p.suspend_tutor_choice)); }
+    if (!p.suspend_burn_targets.empty())
+    {
+        h = Mix(h, 0x53554255ull + p.suspend_burn_targets.size());
+        for (int rank : p.suspend_burn_targets)
+        { h = Mix(h, static_cast<std::uint64_t>(rank + 1)); }
+    }
     if (p.next_draw_dredge_choice >= 0)
     { h = Mix(h, 0xD0ED6Eull + static_cast<std::uint64_t>(p.next_draw_dredge_choice)); }
     for (int v : p.next_draw_dredge_pins)
@@ -40670,6 +40763,9 @@ static DecisionProvider::MainPhase ClassifyMainPhase(const GameState& state,
             // combat. Deferring it to m2 cost the exalted pump, held whole attack phases, and
             // flipped T1 land picks downstream (gi=76 win 4->5).
             if (def.card.HasKeyword(Keyword::Exalted)) { return MP::Main1; }
+            // APEX ALTISAUR in a DUEL: its ETB fight chain can kill a would-be blocker before this turn's combat, so the
+            // cast is situational (Both). Goldfish (no duel class: SearchesOpposingEtbTargets false) keeps the class below.
+            if (p.etb_fight_up_to_one_opp_creature && ResolveProvider(state).SearchesOpposingEtbTargets()) { return MP::Both; }
             // OWN haste (or a haste lord's static) attacks from m1 unaided -- checked BEFORE
             // the scaling pull (USER 2026-08-19: "Cosmic Spider-Man has haste and can attack
             // for more than or the same as Faeburrow, so it should be Main 1, same with
@@ -43489,6 +43585,55 @@ static void EmitTransformAction(const GameState& state, const Card& src_card, co
     actions.push_back(std::move(a));
 }
 
+// ---- STERLING GROVE CAST THIS PLAN: its LEAD tutor at position 8 of the EE duel cast order --------------------
+// The USER (2026-12-20): "Grove in hand and immediately sacrificing it is a real play." Sterling Grove's
+// "{1}, Sacrifice: tutor an enchantment to the top" has no {T}, so a Grove the plan casts at position 7 can be
+// sacrificed at position 8, and the next enchantment cast takes the card off Enchantress's Presence. A battlefield
+// Grove's LEAD twin (chosen_x == 1) is emitted in the battlefield scan; this emits the same twin for each DISTINCT
+// Grove name in HAND, as a HAND-SOURCE activation (needs_cast_mask bit0; ResolveHandSourceActivation re-resolves the
+// source by name at apply; SubsetVampOutletInvalid rule 6d drops a selection that does not cast it -- an identity
+// fold, the activation would be a no-op). Only where it can ride the cast sequence at its rank
+// (SacTutorTopLeadInCastOrder, the draft switch): elsewhere the pre-cast pass would run it before its own cast.
+// Decision space only (the battlefield twin's gate); one variant per tutor candidate (the searched axis).
+static void EmitGroveHandLeads(const GameState& state, std::vector<Action>& actions)
+{
+    if (!state.deck_has_enchantment_shroud || HumanPlayActive()) { return; }
+    if (!(g_search_candidate_enum || g_condemn_root_turn < 0)) { return; }
+    const DecisionProvider& prov = ResolveProvider(state);
+    if (!prov.SacTutorTopLeadInCastOrder()) { return; }
+    const int me = state.active_player_index;
+    const Player& ap = state.players[static_cast<std::size_t>(me)];
+    std::vector<InternedName> seen;
+    for (const Card& hc : ap.hand)
+    {
+        const CardDefinition* hd = CardDatabase::Instance().LookupCached(hc);
+        if (hd == nullptr || hd->activated_tutor == nullptr || !hd->params.sac_tutor_top_cost.has_value()) { continue; }
+        if (std::find(seen.begin(), seen.end(), hc.m_name) != seen.end()) { continue; }
+        seen.push_back(hc.m_name);
+        const ManaCost cost = EffectiveActivationCost(state, me, hc, *hd->params.sac_tutor_top_cost);
+        std::vector<std::string> uniq;
+        for (const std::string& t : RankedTutorCandidates(prov, state, me, *hd->activated_tutor))
+        { if (std::find(uniq.begin(), uniq.end(), t) == uniq.end()) { uniq.push_back(t); } }
+        for (const std::string& name : uniq)
+        {
+            if (name == kTutorDeclineTarget) { continue; }
+            Action a;
+            a.kind            = Action::Kind::ActivatePermAbility;
+            a.card_name       = hc.m_name;
+            a.def             = hd;
+            a.hand_index      = -1;
+            a.sac_source_id   = hc.m_number;
+            a.ability_mode    = Action::AbilityMode::SacTutorTop;
+            a.tutor_target    = name;
+            a.cost            = cost;
+            a.is_noncreature  = true;
+            a.chosen_x        = 1;   // the LEAD (IsSacTutorTopLead)
+            a.needs_cast_mask = 1;   // a hand source: the plan must cast it (rule 6d)
+            actions.push_back(std::move(a));
+        }
+    }
+}
+
 // ---- MORPH / MEGAMORPH: TURN FACE UP (CR 702.37e special action) -- the main-phase plan's flips ----------
 // Per face-down permanent we control: a LEAD flip (PermAbilityMode::TurnFaceUp, applied before the plan's
 // casts -- ApplyFaceUpLeadActs) and, where the position fold does NOT hold (FaceUpLeadDominates false: Den
@@ -44746,6 +44891,46 @@ static bool LegendKeepOldDominates(const GameState& state, int me, const CardDef
     return true;
 }
 
+// SEARCHED SINGLE TARGETS, IDENTITY-FOLDED (2026-12-20; logs/duel/threat-tiers/e1-merfolk-flips.md fix 1). A
+// single-target removal / bounce / tuck / steal emits one cast variant per IDENTITY CLASS of its legal targets
+// (TargetIdentityFoldKey, SpellEffects.h), the class members taken in `bf_idx` order (battlefield order unless a
+// provider reordered it). The variants are distinct plans (the plan signatures key the target: #BN / #TK / #MR / #EP),
+// so the search compares every class; the fold only drops a target whose removal leaves the same position as one
+// already offered (sound). `rank` = this hand card's rank among the same-family cards earlier in hand: the k-th copy
+// names the k-th member of each class (clamped), so "bounce BOTH Opalescences" stays a plan -- a representative-only
+// fold would aim both copies at one permanent and the second would have no target (the Path to Exile rule).
+// Returns the chosen card numbers, one per class, in first-member order.
+static std::vector<int> FoldedTargetNumbers(const GameState& state, const std::vector<int>& bf_idx, int rank)
+{
+    std::vector<std::string> keys;
+    std::vector<std::vector<int>> members;
+    for (int bi : bf_idx)
+    {
+        const Permanent& p = state.battlefield[static_cast<std::size_t>(bi)];
+        std::string k = TargetIdentityFoldKey(state, p);
+        const auto it = std::find(keys.begin(), keys.end(), k);
+        if (it == keys.end()) { keys.push_back(std::move(k)); members.push_back({ p.card.m_number }); }
+        else { members[static_cast<std::size_t>(it - keys.begin())].push_back(p.card.m_number); }
+    }
+    std::vector<int> out;
+    out.reserve(members.size());
+    for (const std::vector<int>& m : members)
+    { out.push_back(m[std::min<std::size_t>(static_cast<std::size_t>(std::max(0, rank)), m.size() - 1)]); }
+    return out;
+}
+// The k-th-copy rank for FoldedTargetNumbers: how many cards before hand index `i` satisfy `same_family`.
+template <class Pred>
+static int HandFamilyRank(const Player& ap, int i, Pred same_family)
+{
+    int rank = 0;
+    for (int k = 0; k < i && k < static_cast<int>(ap.hand.size()); ++k)
+    {
+        const CardDefinition* kd = CardDatabase::Instance().LookupCached(ap.hand[static_cast<std::size_t>(k)]);
+        if (kd != nullptr && same_family(*kd)) { ++rank; }
+    }
+    return rank;
+}
+
 static std::vector<Action> CollectActions(const GameState& state, bool is_pre_combat)
 {
     CollectMemoScope collect_memo_scope(state);   // per-call memo for the emission helpers (CollectMemo)
@@ -44883,7 +45068,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
         // its only legal target is one of our own spells on the stack, so it has no cast of its own
         // (CR 601.2c) and instead rides another spell's cast -- the REMAND post-pass near the end of
         // this function emits those combined variants (Action::remand_by).
-        if (!CastableOnItsOwn(def)) { continue; }
+        if (!CastableOnItsOwnHere(state, def)) { continue; }
         // Same shape one step further: a cost-reducer whose reduction a copy already in play has
         // SATURATED is castable and legal, but resolves to no change at all -- it spends the card
         // and its mana for nothing. Never offered as an action, so it stays in hand as fodder (and
@@ -45432,6 +45617,59 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
         // games, because it was never cast). Send it to the trick block below, which emits one
         // variant per candidate X. No shipped card is both {X} and a trick, so this is
         // byte-identical for every existing deck.
+        // TOXIC DELUGE ("As an additional cost to cast this spell, pay X life. All creatures get -X/-X until end of
+        // turn."; CardParams::pay_x_life_all_creatures_minus_x). Reached only for a provider that casts it
+        // (CastableOnItsOwnHere) and admits it now (OffersCastNow above: Black Drain's Wurm + opponent-creature gate).
+        // X is LIFE, not mana, so the cost is the printed {2}{B} for every X; one CastFromHand per X (shared
+        // hand_index -> mutually exclusive; the #TD signature key keeps them distinct plans). THE SEARCH CHOOSES X:
+        //   * autonomous: AllCreaturesMinusXCandidates -- every X up to the one that kills every creature, folded to
+        //     the smallest X per distinct death set (the SOUND dominance fold, argued at the helper; DEFAULT ON,
+        //     MTG_TOXIC_DELUGE_X_FOLD=0 -> unfolded) unless a later same-turn shrink makes a survivor's lower
+        //     toughness matter (MinusXSurvivorShrinkMatters -> unfolded);
+        //   * human play: EVERY legal X, 0..life-1 (never narrow the viewer; the sub-label names X and the life).
+        // a.eval is ORDERING only (opponent creatures the X kills x Massacre Wurm's drain), never a pick.
+        if (def.params.pay_x_life_all_creatures_minus_x)
+        {
+            const int me = state.active_player_index;
+            std::vector<int> xs;
+            if (HumanPlayActive())
+            {
+                const int xmax = std::max(0, state.players[static_cast<std::size_t>(me)].life - 1);
+                for (int x = 0; x <= xmax; ++x) { xs.push_back(x); }
+            }
+            else
+            {
+                const bool fold = ToxicDelugeXFoldOn() && !MinusXSurvivorShrinkMatters(state, me);
+                xs = AllCreaturesMinusXCandidates(state, me, fold);
+                // The provider's X restriction (DecisionProvider::SweepXCandidates; CycloneDuel: USER ruling 2's
+                // {kill every opposing creature, plus a lower breakpoint that spares our own}). It restricts the
+                // set the search branches over, never picks one. Default: unchanged.
+                ResolveProvider(state).SweepXCandidates(state, me, def, xs);
+            }
+            const ManaCost base = EffectiveCost(def, state);
+            for (int x : xs)
+            {
+                if (!AllCreaturesMinusXLifePayable(state, me, def, x)) { continue; }
+                int opp_kills = 0;
+                for (const Permanent& q : state.battlefield)
+                {
+                    if (q.controller_index != me && q.card.IsCreature() && LethalToughness(q, state) <= x)
+                    { ++opp_kills; }
+                }
+                Action a;
+                a.kind           = Action::Kind::CastFromHand;
+                a.card_name      = ap.hand[i].m_name;
+                a.hand_index     = i;
+                a.cost           = base;
+                a.chosen_x       = x;
+                a.eval           = opp_kills * 2 - x;   // ordering only
+                a.direct_damage  = 0;
+                a.is_noncreature = true;
+                a.card_mv        = def.card.m_mana_cost.ManaValue();
+                actions.push_back(std::move(a));
+            }
+            continue;
+        }
         if (def.card.m_mana_cost.has_x && !def.params.solo_target_trick)
         {
             // WALKING BALLISTA ({X}{X}, "enters with X +1/+1 counters"): an {X} CREATURE. Without this
@@ -45809,23 +46047,24 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                 // permanents field-identical but for their number (LegendCopiesInterchangeable) are one class:
                 // tucking either leaves the same board up to that number. Only the duel class and the unprune
                 // lever reach here autonomously (the provider gate above), so goldfish play is untouched.
+                // 2026-12-20: the classes are TargetIdentityFoldKey's (FoldedTargetNumbers) -- the former
+                // LegendCopiesInterchangeable test ignored fade counters and linked exiles, so two Parallax Waves
+                // holding different creatures folded -- and the k-th Unexpectedly Absent in hand names the k-th
+                // class member. The plan signatures key the target (#TK); before, they did not, so the dedup kept
+                // the first target emitted (a greedy pick, the Sink defect).
                 std::vector<int> ttargets;
                 if (!HumanPlayActive())
                 {
-                    std::vector<int> reps;
+                    std::vector<int> tidx;
                     for (int bi = 0; bi < static_cast<int>(state.battlefield.size()); ++bi)
                     {
                         const Permanent& bp = state.battlefield[static_cast<std::size_t>(bi)];
                         if (bp.controller_index == state.active_player_index || bp.card.IsLand()) { continue; }
                         if (!SpellCanTargetPermanent(state, state.active_player_index, bp)) { continue; }
-                        bool dup = false;
-                        for (int r : reps)
-                        {
-                            if (state.battlefield[static_cast<std::size_t>(r)].card.m_name != bp.card.m_name) { continue; }
-                            if (LegendCopiesInterchangeable(state, std::vector<int>{ r, bi })) { dup = true; break; }
-                        }
-                        if (!dup) { reps.push_back(bi); ttargets.push_back(bp.card.m_number); }
+                        tidx.push_back(bi);
                     }
+                    ttargets = FoldedTargetNumbers(state, tidx, HandFamilyRank(ap, i, [](const CardDefinition& kd)
+                                                   { return kd.tmpl == CardTemplate::Removal && kd.params.tuck_to_library; }));
                     if (ttargets.empty()) { continue; }   // no legal opposing target (a self-tuck is human-only)
                 }
                 else { ttargets.push_back(0); }
@@ -47054,6 +47293,17 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                     && ResolveProvider(state).UsesLandAuraHostHeuristic())
                 { aura_hosts = PickLandAuraHosts(state, aura_hosts, def); }
             }
+            // WP-B item 6 (duel review set 1, merfolk audit F1): an islandize Aura's hosts (Spreading Seas) list the
+            // opponent's lands first on a duel side (LandHateOpposingFirst; an ORDER, every host stays a variant).
+            // Never under human play (the viewer's order is the battlefield's).
+            if (def.params.is_land_aura && def.params.land_aura_sets_island && !HumanPlayActive())
+            { OrderLandHateHosts(state, state.active_player_index, aura_hosts); }
+            // MER4 (duel-threat-tiers-draft.md): a deck refinement of the islandize host ORDER, run AFTER the WP-B partition
+            // (a stable reorder). The provider may only reorder; every legal host stays a variant. Base / lever off: no
+            // reorder. Never under human play.
+            if (def.params.is_land_aura && def.params.land_aura_sets_island && aura_hosts.size() > 1
+                && !HumanPlayActive())
+            { ResolveProvider(state).IslandizeHostOrder(state, state.active_player_index, aura_hosts); }
             // SAME-TURN KAROO HOST (Bruna sweep D, seed 77001 T2). On the deferred-karoo branch the
             // karoo is not on the battlefield at enumeration (the apply plays it after the casts), so
             // "Wild Growth -> the Azorius Chancery played this turn" was inexpressible at any budget:
@@ -47222,9 +47472,24 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                 {
                     // Human play sees every rules-legal land target. Only a deck provider
                     // may narrow the autonomous choice (Merfolk needs one opponent Island).
-                    const std::vector<int> targets = HumanPlayActive()
+                    std::vector<int> targets = HumanPlayActive()
                         ? GenericProvider().KickedIslandizeTargets(state, state.active_player_index)
                         : ResolveProvider(state).KickedIslandizeTargets(state, state.active_player_index);
+                    if (!HumanPlayActive())
+                    {
+                        // WP-B item 6. THE NO-OP FOLD (SOUND, default ON, no lever: CLAUDE.md "collapse wasted search"):
+                        // islandizing a basic Island changes nothing (IslandizeIsNoOp), and the land is this trigger's
+                        // only content, so that kicked cast reaches the board the plain cast reaches for {1} more --
+                        // dominated; the plain cast is enumerated below. (e173 r3: a kicked Tide Shaper islandized
+                        // Merfolk's own basic Island.) Then the ORDER: opposing lands first on a duel side.
+                        targets.erase(std::remove_if(targets.begin(), targets.end(), [&](int n)
+                                      {
+                                          for (const Permanent& p : state.battlefield)
+                                          { if (n != 0 && p.card.m_number == n) { return IslandizeIsNoOp(p); } }
+                                          return false;
+                                      }), targets.end());
+                        OrderLandHateHosts(state, state.active_player_index, targets);
+                    }
                     for (int target : targets)
                     {
                         Action v = a;
@@ -48867,10 +49132,14 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
         // land on its own -- the value of doing so is the search's to find, inside the window.
         if (def.params.expropriate_vote)
         {
-            std::vector<int> money_targets;
-            for (const Permanent& p : state.battlefield)
-            { if (p.owner_index == 1 - state.active_player_index)
-              { money_targets.push_back(p.card.m_number); } }
+            // The money target: one per IDENTITY CLASS (FoldedTargetNumbers). The vote time and the target are both
+            // keyed by the plan signatures (#EP; before 2026-12-20 neither was, so the dedup kept the first variant).
+            std::vector<int> money_idx;
+            for (int bi = 0; bi < static_cast<int>(state.battlefield.size()); ++bi)
+            { if (state.battlefield[static_cast<std::size_t>(bi)].owner_index == 1 - state.active_player_index)
+              { money_idx.push_back(bi); } }
+            std::vector<int> money_targets = FoldedTargetNumbers(
+                state, money_idx, HandFamilyRank(ap, i, [](const CardDefinition& kd) { return kd.params.expropriate_vote; }));
             if (money_targets.empty()) { money_targets.push_back(0); }
             for (int own_vote_time : {0, 1})
             {
@@ -48894,13 +49163,29 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                 { actions.push_back(a); }
                 continue;
             }
-            for (const Permanent& target : state.battlefield)
+            // The TARGET is a searched axis (the plan signatures key it as #BN): one variant per identity class of
+            // the legal opposing nonland permanents (FoldedTargetNumbers; the k-th Sink in hand names the k-th
+            // class member). Before 2026-12-20 every target was emitted but the signatures had no key for it, so
+            // the dedup kept the FIRST emitted and the search never compared targets (a greedy pick: duel deal 077).
+            // The opposing targets are first put in the provider's threat ORDER (E1, duel-threat-tiers-draft.md: the owner's
+            // declared tiers; base / lever off: battlefield order, unchanged); the fold keeps first-member order.
+            std::vector<int> bounce_idx;
+            for (int bi = 0; bi < static_cast<int>(state.battlefield.size()); ++bi)
             {
+                const Permanent& target = state.battlefield[static_cast<std::size_t>(bi)];
                 if (target.controller_index == state.active_player_index || target.card.IsLand())
                 { continue; }
                 if (!SpellCanTargetPermanent(state, state.active_player_index, target)) { continue; }
+                bounce_idx.push_back(bi);
+            }
+            if (bounce_idx.size() > 1)
+            { ResolveProvider(state).ThreatOrderTargets(state, state.active_player_index, bounce_idx); }
+            const int bounce_rank = HandFamilyRank(ap, i, [](const CardDefinition& kd)
+                                                   { return kd.params.bounce_opponent_nonland_permanent; });
+            for (int tnum : FoldedTargetNumbers(state, bounce_idx, bounce_rank))
+            {
                 Action v = a;
-                v.enchant_target = target.card.m_number;
+                v.enchant_target = tnum;
                 actions.push_back(std::move(v));
             }
             if (def.params.bounce_target_spell
@@ -48930,11 +49215,23 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             }
             else
             {
-                for (const Permanent& p : state.battlefield)
+                // One variant per target IDENTITY CLASS (FoldedTargetNumbers; the signatures key it as #MR -- before
+                // 2026-12-20 they did not, so the dedup kept the first target emitted: a greedy pick).
+                std::vector<int> mr_idx;
+                for (int bi = 0; bi < static_cast<int>(state.battlefield.size()); ++bi)
                 {
-                    if (!MillRemovalTargetLegal(state, me, def, p)) { continue; }
+                    if (!MillRemovalTargetLegal(state, me, def, state.battlefield[static_cast<std::size_t>(bi)])) { continue; }
+                    mr_idx.push_back(bi);
+                }
+                const int mr_rank = HandFamilyRank(ap, i, [](const CardDefinition& kd)
+                {
+                    return kd.params.destroy_target_creature_max_mv > 0
+                        || kd.params.modal_counter_or_destroy_by_controller_graveyard;
+                });
+                for (int tnum : FoldedTargetNumbers(state, mr_idx, mr_rank))
+                {
                     Action v = a;
-                    v.enchant_target = p.card.m_number;
+                    v.enchant_target = tnum;
                     actions.push_back(std::move(v));
                 }
             }
@@ -49478,7 +49775,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
     {
         const Card& top = ap.library.front();
         const CardDefinition* td = CardDatabase::Instance().LookupCached(top);
-        if (td && CastableOnItsOwn(*td)
+        if (td && CastableOnItsOwnHere(state, *td)
             && (td->card.IsInstant() || td->card.HasKeyword(Keyword::Flash) || state.stack.empty())
             && CanRevealAdditionalCost(state, state.active_player_index,
                                        top_num, td->params.reveal_subtype_or_pay))
@@ -52688,6 +52985,8 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
         }
         // ---- MORPH: the plan's turn-face-up actions (EmitFaceUpActions; no-op without deck_has_morph).
         EmitFaceUpActions(state, actions);
+        // ---- STERLING GROVE cast this plan: its LEAD tutor rides the sequence (EmitGroveHandLeads; draft switch only).
+        EmitGroveHandLeads(state, actions);
         // ---- ACTIVATED UNTAPPERS (Action::Kind::ActivateUntap; AccomplishedAlchemist chunk C2a) -----
         // Crab Umbra / Galvanic Alchemist's soulbond grant / Staff of Domination / Seedcradle Witch.
         // Driven from the TARGET side through the one oracle (CollectCreatureUntapAbilities), so each
@@ -58702,6 +59001,44 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
         }
     }
 
+    // APEX ALTISAUR'S FIGHT CHAIN post-pass (USER 2026-12-22, duel Q11 S2; ResolveAltisaurFights, SpellEffects.h). The ETB
+    // fight and every Enrage fight it raises are one chain of "up to one target" choices, so each cast is fanned into
+    // the DECLINE ("AF") plus one variant per chain of AltisaurFightChains (the complete distinct-outcome list off the
+    // emission board with the Altisaur on it, identity-folded), in the provider's AltisaurFightChainOrder (an ORDER /
+    // RESTRICTION; a binding budget tries the front first). The base keeps the EMPTY pin = the provider's unpinned pick
+    // off the LIVE board (the route to a creature entering earlier in the plan; it duplicates a variant otherwise and
+    // the post-apply dedup drops it). #AF keys both plan signatures. Same gate as the R2-49 pass above: a duel class's
+    // decision space only, never human play (the viewer asks at every link), rollout leaves keep the base. A put
+    // (Natural Order, Call of the Wild, Ghalta) takes the unpinned pick, as R2-49's Vial put does. A REMAND variant never
+    // resolves: no variants.
+    if ((g_search_candidate_enum || g_condemn_root_turn < 0) && !HumanPlayActive()
+        && ResolveProvider(state).SearchesOpposingEtbTargets())
+    {
+        const int me = state.active_player_index;
+        const std::size_t af_n = actions.size();
+        for (std::size_t i = 0; i < af_n; ++i)
+        {
+            if (actions[i].kind != Action::Kind::CastFromHand || actions[i].def == nullptr
+                || !actions[i].def->params.etb_fight_up_to_one_opp_creature || !actions[i].tutor_target.str().empty()) { continue; }
+            if (!actions[i].remand_by.empty() && actions[i].remand_chain_by.empty()
+                && !actions[i].def->params.cant_be_countered) { continue; }
+            std::vector<AltisaurChain> chains = AltisaurFightChainsOnEntry(state, me, actions[i].def->card);
+            if (chains.empty()) { continue; }
+            ResolveProvider(state).AltisaurFightChainOrder(state, me, -1, chains);
+            {
+                Action v = actions[i];               // copy BEFORE push_back (reallocation)
+                v.tutor_target = AltisaurPin({});
+                actions.push_back(std::move(v));
+            }
+            for (const AltisaurChain& c : chains)
+            {
+                Action v = actions[i];
+                v.tutor_target = AltisaurPin(c.targets);
+                actions.push_back(std::move(v));
+            }
+        }
+    }
+
     // CALMING VERSE / FORCE OF VIGOR post-pass (Enchanted Evening lock cluster steps 3 / 5, 2026-11-26). NO-GREEDY:
     // each resolution choice of these casts is a SEARCHED axis, so in the DECISION space (and in human play, where
     // the viewer's main_phase menu lists the variants) every option is its own cast variant (same hand_index, so
@@ -58752,6 +59089,36 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
         const int me = state.active_player_index;
         bool fv_built = false, fv_noop_built = false, fv_noop = false;
         std::vector<std::string> fv_pins;
+        // THE LOCK ENTRANT on this menu (USER 2026-12-20, the lock mana float): a cast of a card that makes every
+        // permanent an enchantment (Enchanted Evening, static_all_permanents_enchantments). A Verse / Force of Vigor
+        // cast later in the same line resolves on the board it makes -- every opposing permanent an enchantment -- and
+        // with Opalescence out that cast also kills our lands, so the follow-up can only come in the SAME phase, off
+        // the lock pre-float (no later root has the mana). Each variant menu below is therefore also built on that
+        // board (the entrant added as a hypothetical object, the type statics refreshed; existing battlefield indices
+        // unchanged), and the union is offered. Null for every menu without both: byte-identical.
+        const CardDefinition* lock_entrant = nullptr;
+        for (std::size_t j = 0; j < dv_n && lock_entrant == nullptr; ++j)
+        {
+            const Action& b = actions[j];
+            if (b.kind != Action::Kind::CastFromHand) { continue; }
+            const CardDefinition* bd = b.def != nullptr ? b.def : CardDatabase::Instance().Lookup(b.card_name);
+            if (bd != nullptr && bd->params.static_all_permanents_enchantments) { lock_entrant = bd; }
+        }
+        std::optional<GameState> lock_after;
+        auto after_board = [&]() -> const GameState&
+        {
+            if (!lock_after.has_value())
+            {
+                lock_after.emplace(state);
+                Permanent e;
+                e.card = lock_entrant->card;
+                e.card.m_number = -1;   // hypothetical: no real card carries this number
+                e.controller_index = e.owner_index = me;
+                lock_after->battlefield.push_back(e);
+                RefreshTypeStatics(*lock_after);
+            }
+            return *lock_after;
+        };
         std::vector<std::size_t> dv_drop;   // base casts withdrawn (descending erase after the loop)
         for (std::size_t i = 0; i < dv_n; ++i)
         {
@@ -58771,6 +59138,18 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                 { if (p.controller_index == me && p.card.IsLand() && !p.tapped) { untapped = true; break; } }
                 bool keep = true, sweep = untapped;
                 ResolveProvider(state).CalmingVerseVariants(state, me, keep, sweep);   // restrict only
+                // THE BOARD THE VERSE RESOLVES ON (lock_entrant, above): the provider judged the emission board; a
+                // line that casts the entrant first resolves the Verse where every opposing permanent is an enchantment,
+                // so a variant either board admits is offered (withdrawing KEEP made "Enchanted Evening, then the
+                // Verse" unfindable at every budget with Opalescence out). A line casting the Verse WITHOUT the entrant
+                // stays a no-op: the provider folds it per line (EnchantedEveningProvider::PlanListAdmit).
+                if ((!keep || !sweep) && lock_entrant != nullptr)
+                {
+                    bool keep2 = true, sweep2 = untapped;
+                    ResolveProvider(state).CalmingVerseVariants(after_board(), me, keep2, sweep2);
+                    keep = keep || keep2;
+                    sweep = sweep || sweep2;
+                }
                 sweep = sweep && untapped;
                 if (!dv_space)
                 {
@@ -58796,11 +59175,17 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                 // does not make it.
                 if (!fv_noop_built)
                 {
-                    const std::vector<std::vector<int>> all
-                        = DestroyUpToArtEnchOptions(state, me, pp.destroy_up_to_artifacts_enchantments);
-                    const int k = ResolveProvider(state).DestroyUpToArtEnchPick(state, me, all);
-                    fv_noop = !(k >= 0 && k < static_cast<int>(all.size()))
-                           || all[static_cast<std::size_t>(k)].empty();
+                    auto noop_on = [&](const GameState& b)
+                    {
+                        const std::vector<std::vector<int>> all
+                            = DestroyUpToArtEnchOptions(b, me, pp.destroy_up_to_artifacts_enchantments,
+                                                        actions[i].def->card.m_color_mask);
+                        const int k = ResolveProvider(state).DestroyUpToArtEnchPick(b, me, all);
+                        return !(k >= 0 && k < static_cast<int>(all.size())) || all[static_cast<std::size_t>(k)].empty();
+                    };
+                    // ...and on the lock entrant's board (lock_entrant, above): the unpinned cast resolves on the live
+                    // pick, so after the entrant it has the opposing permanents to take.
+                    fv_noop = noop_on(state) && (lock_entrant == nullptr || noop_on(after_board()));
                     fv_noop_built = true;
                 }
                 if (fv_noop) { dv_drop.push_back(i); }
@@ -58809,7 +59194,8 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             if (!fv_built)
             {
                 const std::vector<std::vector<int>> all
-                    = DestroyUpToArtEnchOptions(state, me, pp.destroy_up_to_artifacts_enchantments);
+                    = DestroyUpToArtEnchOptions(state, me, pp.destroy_up_to_artifacts_enchantments,
+                                                    actions[i].def->card.m_color_mask);
                 std::vector<std::vector<int>> offered = all;
                 // CY2: the spared-target fold (FoldSparedDestroyTargets, SpellEffects.h) -- a sound identity fold, so
                 // it runs before the provider and for every deck; never in human play (every legal set is offered).
@@ -58853,6 +59239,41 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                 }
                 const auto fit = std::find(fv_pins.begin(), fv_pins.end(), front_pin);
                 if (fit != fv_pins.end() && fit != fv_pins.begin()) { std::rotate(fv_pins.begin(), fit, fit + 1); }
+                // THE LOCK ENTRANT's board (lock_entrant, above; USER 2026-12-20: *"we should be using it to destroy
+                // the best permanents when those are cast together"*): the target sets a Force of Vigor cast AFTER
+                // the entrant can take -- every opposing permanent is an enchantment there. Same folds, same provider
+                // restriction, appended after the emission board's (pins are card numbers; the hypothetical entrant,
+                // the last battlefield slot, is never a target). A set cast before the entrant resolves on the
+                // emission board: CR 608.2b's re-check leaves its illegal targets alone.
+                if (lock_entrant != nullptr)
+                {
+                    const GameState& ab = after_board();
+                    const int hypo = static_cast<int>(ab.battlefield.size()) - 1;
+                    std::vector<std::vector<int>> all_a
+                        = DestroyUpToArtEnchOptions(ab, me, pp.destroy_up_to_artifacts_enchantments,
+                                                    actions[i].def->card.m_color_mask);
+                    all_a.erase(std::remove_if(all_a.begin(), all_a.end(), [&](const std::vector<int>& o)
+                                { return std::find(o.begin(), o.end(), hypo) != o.end(); }),
+                                all_a.end());
+                    std::vector<std::vector<int>> offered_a = all_a;
+                    if (fold_spared) { (void)FoldSparedDestroyTargets(ab, offered_a); }
+                    ResolveProvider(state).DestroyUpToArtEnchTargetOptions(ab, me, offered_a);
+                    auto pin_a = [&](const std::vector<int>& opt)
+                    {
+                        std::vector<int> nums;
+                        for (int bi : opt) { nums.push_back(ab.battlefield[static_cast<std::size_t>(bi)].card.m_number); }
+                        return DestroyUpToArtEnchPin(nums);
+                    };
+                    std::vector<std::string> legal_a;
+                    for (const auto& o : all_a) { legal_a.push_back(pin_a(o)); }
+                    for (const auto& o : offered_a)
+                    {
+                        const std::string pin = pin_a(o);
+                        if (std::find(legal_a.begin(), legal_a.end(), pin) == legal_a.end()) { continue; }   // restrict only
+                        if (std::find(fv_pins.begin(), fv_pins.end(), pin) != fv_pins.end()) { continue; }
+                        fv_pins.push_back(pin);
+                    }
+                }
                 fv_built = true;
             }
             // A provider that withheld EVERY option withdrew the cast (not casting covers it). The unpinned base
@@ -64614,6 +65035,7 @@ namespace solvememo
             || a.upkeep_horn_choice != b.upkeep_horn_choice
             || a.miracle_choice != b.miracle_choice
             || a.suspend_tutor_choice != b.suspend_tutor_choice
+            || a.suspend_burn_targets != b.suspend_burn_targets
             || a.demon_trigger_choice != b.demon_trigger_choice
             || a.echo_choice != b.echo_choice
             || a.doth_put_choice != b.doth_put_choice
@@ -69914,7 +70336,7 @@ bool TurnSolver::DropOpenLandEnablesCast(const GameState& state, const std::stri
     for (const Card& c : ap.hand)
     {
         const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
-        if (d && !d->card.IsLand() && CastableOnItsOwn(*d)) { any_nonland = true; break; }
+        if (d && !d->card.IsLand() && CastableOnItsOwnHere(state, *d)) { any_nonland = true; break; }
     }
     if (!any_nonland) { return false; }
     std::vector<std::string> tried;
@@ -74945,6 +75367,7 @@ inline std::size_t ApproxStateKb(const GameState& st)
     }
     b += st.battlefield.capacity() * sizeof(Permanent) + st.exile.capacity() * sizeof(Card);
     b += st.scripted_mihail_pay_choice.bits.capacity();
+    b += st.scripted_suspend_burn_targets.capacity() * sizeof(int);
     return (b >> 10) + 1;
 }
 // Entry cap of ONE node's prefix-resume cache: min(256, MTG_BP_PREFIX_CACHE_KB / snapshot KB), default 32 MB per
@@ -78395,6 +78818,9 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
     // the trailing pass) skip exactly those. Empty for every apply that is not a human sequence.
     bool              human_v2_armed = false;
     std::vector<char> human_v2_done;
+    // Sterling Grove's LEAD activations ride the canonical cast sequence at their rank (TurnSolver::
+    // SacTutorTopLeadInSequence): armed for the top-level committed plan's section only, consumed at entry.
+    bool              lead_seq_top_armed = false;
     // Armed by apply_continuation_plan for an UNBRANCHED-CANON continuation (Plan::cont_canon) and
     // consumed at the entry of the apply_plan_actions call it wraps: that cast section records the
     // Equips its CastSectionUnlock fires into the breakpoint sink. A canon continuation's board
@@ -79890,6 +80316,21 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
                 { SlotPrefixProbeNoteDrop(land_after_deferred && deferred_land_slot > 0, deferred_watchers_seen); }
                 return;
             }
+            // Toxic Deluge's "pay X life" additional cost: the same gate (the payment must leave us alive; life can have
+            // moved since the X was enumerated). Executor twin: CastSpellFromHand's identical gate.
+            if (!AllCreaturesMinusXLifePayable(state, state.active_player_index, def, chosen_x))
+            {
+                if (sink_stack.empty() && g_play_dropped_cast_sink)
+                {
+                    PlayReportDrop(name, PlayDropReasonWanted()
+                        ? name + " needs " + std::to_string(AllCreaturesMinusXLifeCost(def, chosen_x))
+                          + " life for X; you have " + std::to_string(state.players[state.active_player_index].life)
+                        : std::string());
+                }
+                if (sink_stack.empty())   // see SlotPrefixProbe
+                { SlotPrefixProbeNoteDrop(land_after_deferred && deferred_land_slot > 0, deferred_watchers_seen); }
+                return;
+            }
             // "Sacrifice a creature" with NO creature left (the generic route: Diabolic Intent,
             // Culling the Weak): the spell cannot be cast (CR 601.2h), so drop it before any mana
             // moves -- a plan whose same-plan victim never arrived must not cast it for free.
@@ -80012,6 +80453,8 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
             // unobservable -- nothing in this engine triggers on life PAYMENT).
             if (phyrexian_life > 0)
             { state.players[state.active_player_index].life -= phyrexian_life; }
+            // ...and Toxic Deluge's X life (an additional cost, paid with the mana; executor twin in CastSpellFromHand).
+            PayAllCreaturesMinusXLife(state, state.active_player_index, def, chosen_x);
             // This cast is paid, so the line no longer owes it: a mid-line greedy sink (replicate)
             // downstream may now spend it. Clamped at zero per field (see SubManaCost) -- the hold is
             // an upper bound built from the plan's costs, and an alt-cost / free cast owes less.
@@ -81672,6 +82115,12 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
                                                           def.params.damage_all_creatures_x_per_subtype);
             if (x > 0) { PerformDamageAllCreatures(state, state.active_player_index, def, x); }
         }
+        else if (def.params.pay_x_life_all_creatures_minus_x)
+        {
+            // Toxic Deluge: all creatures -X/-X, the SBA deaths at once (shared helper -- executor twin in
+            // EffectHandler's Custom-spell resolution, lockstep). The X life was paid at the cast.
+            ResolveAllCreaturesMinusX(state, state.active_player_index, def, chosen_x);
+        }
         else if (def.params.x_damage_each_creature_and_player)
         {
             // Rolling Earthquake (shared helper -- executor twin in EffectHandler's Custom-spell
@@ -83161,6 +83610,8 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
         // dispatched-step flags (human_v2_done) index both.
         const bool v2_walk = explicit_order && human_v2_armed;
         human_v2_armed = false;
+        const bool lead_seq = lead_seq_top_armed && !explicit_order;
+        lead_seq_top_armed = false;
         // ...and the same hook for a BREAKPOINT CONTINUATION's own positioned land (cont_land), armed
         // by apply_continuation_plan for exactly that continuation's section, consumed here likewise.
         const bool slot_cont = cont_land.armed;
@@ -83914,9 +84365,12 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
                 // (MTG_ETB_TREASURE_SPEND; no-op without a stamped maker; MTG_PAYABLE_ORDER generalises it to
                 // the nearest payable, reveal-aware order). Mirrored in TakeTurn.
                 ApplyPayableCastOrder(state, acts, ord);
+                if (lead_seq) { TurnSolver::PlaceSacTutorTopLeads(state, acts, ord); }   // the Grove lead (TakeTurn twin)
                 for (int i : ord)
                 {
                     const Action& a = acts[i];
+                    if (lead_seq && TurnSolver::IsSacTutorTopLead(a))   // the Grove lead at its rank (TakeTurn twin)
+                    { line_order_trace("activate", a); TurnSolver::ApplySacTutorTopLeadActs(state, std::vector<Action>{ a }); continue; }
                     if (is_ordered_garth(a)) { line_order_trace("garth", a); apply_garth(a); continue; }
                     if (a.kind == Action::Kind::CastFromGraveyard) { apply_gy_in_seq(i); continue; }
                     line_order_trace(is_put(a) ? "vial" : a.sacrifice_land ? "sacland" : "cast", a);
@@ -83977,9 +84431,12 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
                 // no-op without a stamped maker; MTG_PAYABLE_ORDER generalises it). Mirrored in
                 // AIEngine::TakeTurn (lockstep).
                 ApplyPayableCastOrder(state, acts, order);
+                if (lead_seq) { TurnSolver::PlaceSacTutorTopLeads(state, acts, order); }   // the Grove lead (TakeTurn twin)
                 for (int i : order)
                 {
                     const Action& a = acts[i];
+                    if (lead_seq && TurnSolver::IsSacTutorTopLead(a))   // the Grove lead at its rank (TakeTurn twin)
+                    { line_order_trace("activate", a); TurnSolver::ApplySacTutorTopLeadActs(state, std::vector<Action>{ a }); continue; }
                     if (is_ordered_garth(a)) { line_order_trace("garth", a); apply_garth(a); continue; }
                     if (a.kind == Action::Kind::CastFromGraveyard) { apply_gy_in_seq(i); continue; }
                     line_order_trace(is_put(a) ? "vial" : a.sacrifice_land ? "sacland" : "cast", a);
@@ -85476,7 +85933,9 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
         TurnSolver::ApplyFaceUpLeadActs(state, plan.actions);
         // Sterling Grove's LEAD activations (SacTutorTop, chosen_x == 1), at the same point. Executor twin:
         // AIEngine::TakeTurn's pre-cast pass. No-op for a plan without one.
-        TurnSolver::ApplySacTutorTopLeadActs(state, plan.actions);
+        // ...unless they ride the cast sequence at their rank (SacTutorTopLeadInSequence; the cast loops below).
+        if (!TurnSolver::SacTutorTopLeadInSequence(state, plan.searched_order))
+        { TurnSolver::ApplySacTutorTopLeadActs(state, plan.actions); }
         for (std::size_t i = 0; i < lead_live.size(); ++i)
         {
             const Action& a = plan.actions[i];
@@ -85647,7 +86106,10 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
     PlanSoulbondDeclineScope _sbd_top(plan.soulbond_decline);   // Plan::soulbond_decline (executor twin: TakeTurn)
     land_slot_top_armed = true;   // the plan's land position counts THIS section's casts (consumed at entry)
     human_v2_armed      = human_v2;   // the whole-sequence walk, TOP-LEVEL section only (consumed at entry)
+    // Sterling Grove leads at their rank (SacTutorTopLeadInSequence): the TOP-LEVEL section only, consumed at entry.
+    lead_seq_top_armed  = TurnSolver::SacTutorTopLeadInSequence(state, plan.searched_order);
     apply_plan_actions(plan.actions, plan.searched_order);
+    lead_seq_top_armed = false;
     land_slot_top_armed = false;
     human_v2_armed   = false;
     pre_taps_armed   = false;
@@ -86973,6 +87435,14 @@ static void SimulateOneCombatAfterTitan(GameState& state, int active, std::vecto
     // Bloodline Keeper's IN-COMBAT transform (Vampires B). Mirrors GameEngine::CombatPhase (lockstep,
     // ONE shared helper, same position: after every attack trigger, before any power read).
     ApplyCombatTransforms(state, active, atk_idx);
+
+    // DUEL (review set 1 WP-A; ai/DuelDefenderModel.h): the DEFENDING side's public Parallax Wave answers here, after
+    // the declaration and its triggers and before anything else reads power -- the defender's after-attackers window.
+    // SEARCH AND ROLLOUT ONLY, by design (GameState::duel_hex_search's precedent): the executor's real combat meets the
+    // real Wave in that window and re-plans. Every this-turn-kill verification (FSLineWinBody's kill exits,
+    // LethalCutKillIsReal) runs this combat, so a kill is reported only when it survives the defender's visible answer.
+    // Inert outside a duel side's state, and with no fade-exile projection on the other side.
+    if (state.duel_hex_search && !atk_idx.empty()) { (void)dueldef::ApplyDefenderAttackerExile(state, atk_idx, declared_n); }
 
     // Exalted (Ignoble Hierarch): +1/+1 per Exalted ability to a creature attacking ALONE.
     int exalted_bonus = ExaltedBonusForCombat(state, atk_idx, declared_n, exalted_at_declare);   // CR 506.5
@@ -89359,6 +89829,33 @@ static bool TapTutorPutTargetTagged(const Action& act)
 // is an equality partition, so a redundant token splits no class and moves nothing. A completeness fix, no flag.
 static bool CastKeysX(const CardDefinition* d) { return d != nullptr && d->card.m_mana_cost.has_x; }
 
+// THE SEARCHED SINGLE TARGET of a cast (both signature builders; 2026-12-20, logs/duel/threat-tiers/e1-merfolk-flips.md
+// fix 1). CollectActions emits one cast variant per target identity class (FoldedTargetNumbers) for each family
+// below, but the signatures keyed only the name, so every "Sink into Stupor -> X" of one cast set shared a signature
+// and the dedup kept the FIRST target emitted: the search never compared targets, and emission order (battlefield
+// order, or a provider's threat order) was a greedy pick inside the search window (duel deal 077: Merfolk only ever
+// considered one Sink target). The #PX / #TT / #OR lesson again. Keyed on the pinned target (0 = unpinned: the human
+// cast picks at resolution, so no bytes and no human key moves):
+//   #BN Sink into Stupor (bounce_opponent_nonland_permanent; a stack sentinel -1 - si included),
+//   #TK Unexpectedly Absent (tuck_to_library; its X already rides #XV),
+//   #MR Fatal Push / Drown in the Loch's destroy (destroy_target_creature_max_mv, modal_counter_or_destroy_...),
+//   #IS Tide Shaper's kicked islandize land (kicked_etb_target_land_island, kicked casts only),
+//   #EP Expropriate's money target AND vote time (expropriate_vote; both were unkeyed).
+// Sound: every emitted target is a distinct identity class, so the key adds lines and removes none. A redundant token
+// on a plan that cannot vary it splits no class. `put` appends a C string, `put_int` the std::to_string decimal.
+template <class PutS, class PutI>
+static void PlanTargetSigTag(const CardDefinition& d, const Action& act, PutS put, PutI put_int)
+{
+    if (d.params.expropriate_vote)
+    { put("#EP"); put_int(act.chosen_x); put("/"); put_int(act.enchant_target); return; }
+    if (act.enchant_target == 0) { return; }
+    if (d.params.bounce_opponent_nonland_permanent) { put("#BN"); put_int(act.enchant_target); }
+    if (d.tmpl == CardTemplate::Removal && d.params.tuck_to_library) { put("#TK"); put_int(act.enchant_target); }
+    if (d.params.destroy_target_creature_max_mv > 0 || d.params.modal_counter_or_destroy_by_controller_graveyard)
+    { put("#MR"); put_int(act.enchant_target); }
+    if (d.params.kicked_etb_target_land_island && act.kicked) { put("#IS"); put_int(act.enchant_target); }
+}
+
 static std::string PlanSignatureFast(const TurnSolver::Plan& p, bool legacy_bestow_sig, bool host_sig,
                                      bool cre_host_sig, bool rep_sig)
 {
@@ -89431,6 +89928,11 @@ static std::string PlanSignatureFast(const TurnSolver::Plan& p, bool legacy_best
                 }
                 if (d && d->params.etb_blink_permanent) { w.Put("#F"); w.Int(act.chosen_x); }
                 if (d && CastCarriesEtbChoice(*d)) { w.Put("#EC"); w.Int(act.chosen_x); }
+                // An Image/Protege cast may copy a creature that entered earlier in this plan.
+                // Preserve its explicit source or decline (-1); zero keeps the apply-time pick.
+                if (d && (d->params.enter_as_copy_of_creature || d->params.enter_as_copy_of_entrant)
+                    && act.enchant_target != 0)
+                { w.Put("#CP"); w.Int(act.enchant_target); }
                 if (d && d->params.etb_treasurify_each_player) { w.Put("#L"); w.Int(act.chosen_x); }
                 if (d && d->params.etb_each_player_sacrifice_creature) { w.Put("#FB"); w.Int(act.chosen_x); }
                 if (act.devour_count >= 0) { w.Put("#D"); w.Int(act.devour_count); }
@@ -89450,12 +89952,16 @@ static std::string PlanSignatureFast(const TurnSolver::Plan& p, bool legacy_best
                     w.Put('/'); w.Int(act.soulfire_own_targets); w.Put('/'); w.Int(act.chosen_x);
                 }
                 if (d && RemovalSearchesForController(*d)) { w.Put("#PX"); w.Int(act.enchant_target); }
+                // The searched single TARGET of a bounce / tuck / destroy / islandize / steal (see PlanTargetSigTag).
+                if (d) { PlanTargetSigTag(*d, act, [&w](const char* tag) { w.Put(std::string_view(tag)); },
+                                          [&w](int v) { w.Int(v); }); }
                 if (d && d->params.loyalty_start > 0 && act.loyalty_ability >= 0) { w.Put("#L"); w.Int(act.loyalty_ability); }
                 if (act.phyrexian_life > 0) { w.Put("#P"); w.Int(act.phyrexian_life); }
                 if (act.twobrid_colored > 0) { w.Put("#W"); w.Int(act.twobrid_colored); }
                 if (act.browbeat_flip != 0) { w.Put("#BB"); w.Int(act.browbeat_flip); }   // Browbeat pre-ping (set-gated)
                 if (d && d->params.x_damage_each_creature_and_player) { w.Put("#Q"); w.Int(act.chosen_x); }
                 if (CastKeysX(d)) { w.Put("#XV"); w.Int(act.chosen_x); }   // every {X} cast (see CastKeysX)
+                if (d && d->params.pay_x_life_all_creatures_minus_x && act.chosen_x != 0) { w.Put("#TD"); w.Int(act.chosen_x); }   // Toxic Deluge X (X=0 writes nothing: the Cyclone Remand-only cast keys as before)
                 if (d && d->params.enters_with_x_plus_counters) { w.Put("#BX"); w.Int(act.chosen_x); }   // Walking Ballista's X
                 if (d && d->params.etb_modal_fight_opp_creature) { w.Put("#VM"); w.Put(act.tutor_target); }   // Voracious mode
                 if (d && d->params.modal_exile_target_artifact_enchantment) { w.Put("#AX"); w.Put(act.tutor_target); }   // Archdruid's Charm mode
@@ -89471,15 +89977,26 @@ static std::string PlanSignatureFast(const TurnSolver::Plan& p, bool legacy_best
                 if (d && d->params.etb_exile_nonland_until_leaves) { w.Put("#OR"); w.Put(act.tutor_target); }   // Oblivion Ring target
                 if (d && HasOpposingEtbRemoval(d->params) && OpposingEtbPinTarget(act.tutor_target.str()) > 0)
                 { w.Put("#OT"); w.Put(act.tutor_target); }   // the searched opposing ETB target (R2-49, duel only)
+                if (d && d->params.etb_fight_up_to_one_opp_creature && AltisaurPinIs(act.tutor_target.str()))
+                { w.Put("#AF"); w.Put(act.tutor_target); }   // Apex Altisaur's searched fight chain (duel only)
                 // R2-40 (WP18a): a single-target fixed burn pinned at a PERMANENT (or our own face) is a different spell
                 // from the face Bolt; without the key the names-only dedup folded every such pin into the face variant
                 // (the higher-ranked), so the opposing-creature axis a duel class opens was unreachable. The face pin
                 // is not keyed, so a face-only menu (every goldfish burn deck) keeps its signature byte-identical.
                 // Lockstep with plan_signature_legacy (autonomous only there: the human menu keys the cost prefix).
-                if (d && FixedTargetedBurn(*d) && d->params.targeting != Targeting::Multi)
+                // A PAIRED (Multi: Searing Blaze) pin at an OPPOSING creature is keyed the same way (2026-12-21, USER B1's
+                // split "hit different targets with blood and blaze and kill them both"): unkeyed, two Blaze plans that
+                // differ only in WHICH opposing creature they burn shared one signature, and the dedup kept the one with
+                // the higher static plan value -- an unsearched pick inside the search window (the no-greedy rule), which
+                // made Blaze-on-the-second-creature unreachable at every budget. Only {opponent, their creature} pins
+                // (first == 0, second > 0) are keyed: a goldfish board has no opposing creature (a passive spawn is
+                // already one pin, PrunesPassiveBurnTargets), so no goldfish signature moves.
+                if (d && FixedTargetedBurn(*d))
                 {
                     FixedBurnPin bp;
-                    if (DecodeFixedBurnPin(act.tutor_target.str(), bp) && bp.first != 0) { w.Put("#BT"); w.Put(act.tutor_target); }
+                    if (DecodeFixedBurnPin(act.tutor_target.str(), bp)
+                        && (d->params.targeting != Targeting::Multi ? bp.first != 0 : (bp.first == 0 && bp.second > 0)))
+                    { w.Put("#BT"); w.Put(act.tutor_target); }
                 }
                 // R2-46 (WP18a): the UNBACKED free wipe (Reverent Silence as removal, direct_damage 0) and the {3}{G}
                 // hard cast are distinct spells (who pays: the opponent's +6 vs four mana). Only the unbacked alt is
@@ -95146,6 +95663,9 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
                         // without the key the dedup keeps one and the rest are unfindable. Gated on
                         // the params (CastCarriesEtbChoice), so no other deck's signature moves.
                         if (cd && CastCarriesEtbChoice(*cd)) { k += "#EC"; k += std::to_string(act.chosen_x); }
+                        if (cd && (cd->params.enter_as_copy_of_creature || cd->params.enter_as_copy_of_entrant)
+                            && act.enchant_target != 0)
+                        { k += "#CP"; k += std::to_string(act.enchant_target); }
                         // Kitesail Larcenist: distinct Treasure targets (and "none", and the
                         // human-only choose-on-resolution variant) are DISTINCT plans; gated.
                         if (cd && cd->params.etb_treasurify_each_player) { k += "#L"; k += std::to_string(act.chosen_x); }
@@ -95233,6 +95753,14 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
                         // ONE target per subset, the first emitted, i.e. a greedy pick of which
                         // creature to exile. Gated on the param, so no other deck's signature moves.
                         if (cd && RemovalSearchesForController(*cd)) { k += "#PX"; k += std::to_string(act.enchant_target); }
+                        // The searched single TARGET (bounce / tuck / destroy / islandize / steal): lockstep with
+                        // PlanSignatureFast (PlanTargetSigTag). Autonomous only: the human menu keys its targets in
+                        // the sub-decision suffix below, and its casts carry no pin.
+                        if (!s_human_play_sig && cd)
+                        {
+                            PlanTargetSigTag(*cd, act, [&k](const char* t) { k += t; },
+                                             [&k](int v) { k += std::to_string(v); });
+                        }
                         // Planeswalker cast + same-turn loyalty activation (CritterLifegain's Ajani):
                         // the plain cast and each "cast + activate #k" variant are DISTINCT plans
                         // (core invariant; the name-only dedup would keep the first and hide the
@@ -95255,6 +95783,10 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
                         if (cd && cd->params.x_damage_each_creature_and_player) { k += "#Q"; k += std::to_string(act.chosen_x); }
                         // Every {X} cast keys its X (lockstep with PlanSignatureFast; see CastKeysX).
                         if (CastKeysX(cd)) { k += "#XV"; k += std::to_string(act.chosen_x); }
+                        // Toxic Deluge: X (the life paid, the -X/-X) decides which creatures die -- distinct X are
+                        // DISTINCT plans. Not CastKeysX (no printed {X}): keyed only when X != 0, so the X = 0
+                        // cast (Unpredictable Cyclone's Remand-only Deluge) keys exactly as before.
+                        if (cd && cd->params.pay_x_life_all_creatures_minus_x && act.chosen_x != 0) { k += "#TD"; k += std::to_string(act.chosen_x); }
                         // Walking Ballista: X is its body AND its reach -- distinct X are DISTINCT plans.
                         if (cd && cd->params.enters_with_x_plus_counters) { k += "#BX"; k += std::to_string(act.chosen_x); }
                         // Voracious Hydra: double vs fight <target> are DISTINCT plans (the #G precedent).
@@ -95290,11 +95822,16 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
                         // The searched opposing ETB target (R2-49; duel providers only, so no goldfish key moves).
                         if (cd && HasOpposingEtbRemoval(cd->params) && OpposingEtbPinTarget(act.tutor_target.str()) > 0)
                         { k += "#OT"; k += act.tutor_target.str(); }
+                        // Apex Altisaur's searched fight chain (duel only: an empty pin in every goldfish game).
+                        if (cd && cd->params.etb_fight_up_to_one_opp_creature && AltisaurPinIs(act.tutor_target.str()))
+                        { k += "#AF"; k += act.tutor_target.str(); }
                         // R2-40 / R2-46 (WP18a): lockstep with PlanSignatureFast (see there).
-                        if (!s_human_play_sig && cd && FixedTargetedBurn(*cd) && cd->params.targeting != Targeting::Multi)
+                        if (!s_human_play_sig && cd && FixedTargetedBurn(*cd))
                         {
                             FixedBurnPin bp;
-                            if (DecodeFixedBurnPin(act.tutor_target.str(), bp) && bp.first != 0) { k += "#BT"; k += act.tutor_target.str(); }
+                            if (DecodeFixedBurnPin(act.tutor_target.str(), bp)
+                                && (cd->params.targeting != Targeting::Multi ? bp.first != 0 : (bp.first == 0 && bp.second > 0)))
+                            { k += "#BT"; k += act.tutor_target.str(); }
                         }
                         if (cd && act.alt_cost && cd->params.destroy_all_enchantments && act.direct_damage == 0) { k += "#UW"; }
                         // LAND-AURA HOST (MTG_EDF_AURA_HOST_SIG, default ON; 2026-09-15): WHICH land
@@ -97160,9 +97697,18 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCrackFirst(const GameState& s
         crack.sac_source_id = num;
         const CardDefinition* d = CardDatabase::Instance().LookupCached(src->card);
         if (d == nullptr) { continue; }
-        const int w = LandSearchExtendedWidth(LandSearchMemoSlot(state, me, LandSearchSpecOf(d->params)));
+        const LandSearchSpec cf_spec = LandSearchSpecOf(d->params);
+        const int w = LandSearchExtendedWidth(LandSearchMemoSlot(state, me, cf_spec));
+        const int shock_base = LandSearchShockRegionBase(LandSearchMemoSlot(state, me, cf_spec));
         for (int r = 0; r < w; ++r)
         {
+            // WP-L item 1: a fetched shock's TAPPED root (the pin's shock-tapped region) only while that answer is a
+            // real choice once the crack's own life is paid.
+            if (r >= shock_base
+                && (r >= kLandSearchPinMask
+                    || !LandSearchShockEntryLive(state, LandSearchMemoSlot(state, me, cf_spec), cf_spec, r - shock_base,
+                                                 d->params.land_search_activation_life_cost)))
+            { continue; }
             GameState cp;
             if (!CrackFirstApply(state, crack, num, r == 0 ? -1 : r, cp)) { continue; }
             std::vector<TurnSolver::Plan> inner = EnumeratePlansCrackFirst(cp, is_pre_combat, num);
@@ -107187,6 +107733,20 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                                                        spec.tapped, hand_land, /*spend_witness=*/false);
                     for (int b = 1; b < ub; ++b) { v.push_back(LandSearchBouncePinValue(w, r, b)); }
                 }
+                // WP-L item 1: each shock-bearing pick's TAPPED answer (the shock-tapped region; duel sides only).
+                if (LandSearchShockRegionOn())
+                {
+                    const landsearchmemo::Slot& ms2 = LandSearchMemoSlot(state, me, spec);   // `ms` may be stale
+                    const int sb = LandSearchShockRegionBase(ms2);
+                    const int ns = static_cast<int>(ms2.shock_picks.size());
+                    for (int r = 0; r < ns; ++r)
+                    {
+                        if (sb + r >= kLandSearchPinMask) { break; }
+                        if (LandSearchShockEntryLive(state, LandSearchMemoSlot(state, me, spec), spec, r,
+                                                     d->params.land_search_activation_life_cost))
+                        { v.push_back(sb + r); }
+                    }
+                }
             }
             vals_cache.push_back({ PinValsKey{ d, hand_land, credit }, std::move(v) });
             return vals_cache.back().second;
@@ -108799,6 +109359,130 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
         }
     }
 
+    // ---- ATTACKING A PLANESWALKER (CR 506.3, 508.1b; duel-audit-round2.md R2-33) -----------------------------------
+    // Which defender each attacker attacks -- the defending player or a planeswalker that player controls -- is the
+    // attacker's choice, so it is SEARCHED, never picked: every assignment of this turn's attackers (the real
+    // declaration, DeclareAttackerIndices, on the plan's post-apply board) to {player, each opposing walker} is a plan
+    // variant, recorded as walker groups at the front of the plan's combat suffix (dmgrx::AttackPwWalkerCode, after the
+    // hold codes) and read by the shared combat core (ResolveCombatDamage) in the rollout and the executor alike. WHICH
+    // attacks at all stays the provider's AttackWith (the standing attack exemption). SOUND IDENTITY FOLD: attackers
+    // with the same name, power, remaining toughness, counters and attachments are interchangeable, so a class sends a
+    // COUNT (its first k in battlefield order), not a subset. A plan projected to win this turn gets no variant (a
+    // diverted attacker never brings the kill earlier). BUDGET-STAGED, NOT A GATE: the variants are appended after every
+    // base plan, fewest diverted attackers first, so a finite budget prices them last and an unlimited one reaches every
+    // one (completeness at large budget). Inert -- no apply, no probe -- unless an opposing planeswalker is on the
+    // battlefield. Pre-combat top-level lists, never human play (the viewer's attack prompt is the human's), as the hold
+    // fan above.
+    if (is_pre_combat && g_bp_enum_depth == 0 && !HumanPlayActive() && dmgrx::t_combat_probe.probe == nullptr)
+    {
+        const int me = state.active_player_index;
+        auto walker_here = [&](const GameState& g) {
+            for (const Permanent& q : g.battlefield)
+            { if (q.controller_index != me && q.card.HasType(CardType::Planeswalker) && q.loyalty > 0) { return true; } }
+            return false;
+        };
+        if (walker_here(state))
+        {
+            if (pb_lazy && pb_lazy->active) { PbLazyMaterialize(all, *pb_lazy); }
+            std::vector<std::pair<int, TurnSolver::Plan>> extra;   // (attackers diverted, variant)
+            for (const TurnSolver::Plan& p : all)
+            {
+                if (p.wins_this_turn || dmgrx::HasAttackPwCodes(p.reflect_targets)) { continue; }
+                GameState copy = state;
+                std::vector<int> walkers;
+                std::vector<std::vector<int>> classes;   // each: attacker card numbers, battlefield order
+                {
+                    RevealLogPause quiet;
+                    ApplyPlanDirect(copy, p, is_pre_combat);
+                    if (OpponentHasLost(copy)) { continue; }
+                    for (const Permanent& q : copy.battlefield)
+                    {
+                        if (q.controller_index != me && q.card.HasType(CardType::Planeswalker) && q.loyalty > 0)
+                        { walkers.push_back(q.card.m_number); }
+                    }
+                    if (walkers.empty()) { continue; }
+                    const EotHoldCombatScope _eh(p);
+                    const std::vector<int> atk = DeclareAttackerIndices(copy);
+                    std::vector<std::string> keys;
+                    for (int i : atk)
+                    {
+                        const Permanent& q = copy.battlefield[static_cast<std::size_t>(i)];
+                        int attached = 0;
+                        for (const Permanent& r : copy.battlefield) { if (r.aura_attached_to == q.card.m_number) { ++attached; } }
+                        int ctr = 0;
+                        for (const Counter& c : q.counters) { ctr = ctr * 31 + static_cast<int>(c.type) * 7 + c.count; }
+                        const std::string key = q.card.m_name.str() + "|" + std::to_string(CombatPowerOf(q, copy)) + "|"
+                                              + std::to_string(LethalToughness(q, copy) - q.damage) + "|"
+                                              + std::to_string(ctr) + "|" + std::to_string(attached) + "|"
+                                              + std::to_string(q.is_token ? 1 : 0);
+                        const auto it = std::find(keys.begin(), keys.end(), key);
+                        if (it == keys.end()) { keys.push_back(key); classes.push_back({ q.card.m_number }); }
+                        else { classes[static_cast<std::size_t>(it - keys.begin())].push_back(q.card.m_number); }
+                    }
+                }
+                if (classes.empty()) { continue; }
+                // Every distribution of each class's count over {player, walker 0, walker 1, ...}: send[c][w] = how many
+                // of class c attack walker w (the rest attack the player).
+                const std::size_t W = walkers.size();
+                std::vector<std::vector<int>> send(classes.size(), std::vector<int>(W, 0));
+                std::function<void(std::size_t)> rec = [&](std::size_t c)
+                {
+                    if (c == classes.size())
+                    {
+                        int diverted = 0;
+                        for (const auto& row : send) { for (int x : row) { diverted += x; } }
+                        if (diverted == 0) { return; }   // all at the player: the base plan itself
+                        TurnSolver::Plan v = p;
+                        std::vector<int> groups;
+                        for (std::size_t w = 0; w < W; ++w)
+                        {
+                            std::vector<int> nums;
+                            for (std::size_t k = 0; k < classes.size(); ++k)
+                            {
+                                // Class k's first send[k][0..w-1] went to the earlier walkers; the next send[k][w] go here.
+                                int from = 0;
+                                for (std::size_t u = 0; u < w; ++u) { from += send[k][u]; }
+                                for (int j = 0; j < send[k][w]; ++j)
+                                { nums.push_back(classes[k][static_cast<std::size_t>(from + j)]); }
+                            }
+                            if (nums.empty()) { continue; }
+                            groups.push_back(dmgrx::AttackPwWalkerCode(walkers[w]));
+                            for (int n : nums) { groups.push_back(dmgrx::AttackPwAttackerCode(n)); }
+                        }
+                        if (!dmgrx::HasCombatPins(v.reflect_targets))
+                        {
+                            v.reflect_targets.push_back(dmgrx::kCombatPinMark);
+                            v.reflect_targets.insert(v.reflect_targets.end(), groups.begin(), groups.end());
+                        }
+                        else
+                        {
+                            const std::size_t at = dmgrx::MainPinCount(v.reflect_targets) + 1
+                                                 + dmgrx::LeadingAttackHolds(dmgrx::CombatPinsOf(v.reflect_targets));
+                            v.reflect_targets.insert(v.reflect_targets.begin() + static_cast<std::ptrdiff_t>(at),
+                                                     groups.begin(), groups.end());
+                        }
+                        v.bp_wave0 = false;
+                        extra.emplace_back(diverted, std::move(v));
+                        return;
+                    }
+                    // Distribute classes[c].size() over the W walkers + the player (the remainder).
+                    const int n = static_cast<int>(classes[c].size());
+                    std::function<void(std::size_t, int)> part = [&](std::size_t w, int left)
+                    {
+                        if (w == W) { rec(c + 1); return; }
+                        for (int x = 0; x <= left; ++x) { send[c][w] = x; part(w + 1, left - x); }
+                        send[c][w] = 0;
+                    };
+                    part(0, n);
+                };
+                rec(0);
+            }
+            std::stable_sort(extra.begin(), extra.end(),
+                             [](const auto& a, const auto& b) { return a.first < b.first; });
+            for (auto& e : extra) { all.push_back(std::move(e.second)); }
+        }
+    }
+
     // The Lake's early on-demand crack is a payment POLICY branch, not a SacForMana action.
     // It must be present on breakpoint continuations as well as the outer plan: a ripple can
     // expose the casts that need the float only after the first segment has been applied.
@@ -109678,17 +110362,60 @@ static void DuelLandTimingFold(const GameState& state, bool is_pre_combat, std::
     enum Cls : std::uint8_t { kOther, kShockPay, kShockTapped, kCrack, kHold };
     std::vector<Cls> cls(plans.size(), kOther);
     std::vector<char> acts(plans.size(), 0);
+    // THE FETCHED SHOCK'S TWINS (WP-L item 1, the same "needed now" rule as a hand shock): `fshock` = 1 for a crack that
+    // PAYS a fetched shock whose tapped answer was searched (a crack-on-play into a shock with no pin, or a held fetch's
+    // crack-first root whose pick is a shock pick), 2 for its TAPPED twin (pin 0; the shock-tapped pin region), 0 else.
+    // `fkey` = the plan's identity with that answer erased (the crack's pick normalised to the pick index), so a PAY
+    // and its TAPPED twin share it.
+    std::vector<std::uint8_t> fshock(plans.size(), 0);
+    std::vector<std::string> fkey(plans.size());
     for (std::size_t i = 0; i < plans.size(); ++i)
     {
         const TurnSolver::Plan& p = plans[i];
         for (const Action& a : p.actions) { if (is_fetch_act(a)) { acts[i] = 1; break; } }
         if (p.land_to_play.empty()) { continue; }
-        const CardDefinition* d = CardDatabase::Instance().Lookup(p.land_to_play);
-        if (d == nullptr || !d->card.IsLand()) { continue; }
+        const CardDefinition* d0 = CardDatabase::Instance().Lookup(p.land_to_play);
+        // The FACE that enters (WP-B item 2): Turntimber Symbiosis's back pays 3 life or enters tapped, like a shock.
+        const CardDefinition* d = d0 != nullptr ? LandFaceDef(*d0, p.land_face) : nullptr;
+        if (d == nullptr) { continue; }
         if (!d->params.fetch_land_types.empty()) { cls[i] = p.fetch_target.empty() ? kHold : kCrack; }
         else if (d->params.etb_pay_life_to_untap > 0 && p.rad_mode == 1) { cls[i] = kShockPay; }
         else if (d->params.etb_pay_life_to_untap > 0 && p.rad_mode == 0) { cls[i] = kShockTapped; }
     }
+    for (std::size_t i = 0; i < plans.size(); ++i)
+    {
+        const TurnSolver::Plan& p = plans[i];
+        if (cls[i] == kCrack)
+        {
+            const CardDefinition* td = CardDatabase::Instance().Lookup(p.fetch_target);
+            if (td == nullptr || !FetchedShockTapChoiceLive(state, *td, -1, /*life_cost=*/1)) { continue; }
+            fshock[i] = p.rad_mode == 0 ? 2 : 1;
+            fkey[i] = key_of(p, true) + "|F" + p.fetch_target;
+            continue;
+        }
+        // A crack-first root: the held fetch's crack is the FIRST action, in the pre-cast subset (bit 0), its pick the
+        // plan's first land-search ordinal (CrackFirstCompose).
+        if (!acts[i] || p.actions.empty() || !is_fetch_act(p.actions.front())
+            || (TurnSolver::LandSearchActFirstMask(p.land_search_act_slot) & 1) == 0) { continue; }
+        const Action& crack = p.actions.front();
+        const LandSearchSpec spec = LandSearchSpecOf(crack.def->params);
+        const int pin0 = p.land_search_pins.empty() ? -1 : p.land_search_pins.front();
+        const landsearchmemo::Slot& ms = LandSearchMemoSlot(state, state.active_player_index, spec);
+        const LandSearchPinPick pk = LandSearchPinDecode(ms, pin0);
+        if (pk.bounce >= 0) { continue; }
+        int r = -1;
+        for (std::size_t k = 0; k < ms.shock_picks.size(); ++k)
+        { if (ms.shock_picks[k] == pk.pick) { r = static_cast<int>(k); break; } }
+        if (r < 0 || !LandSearchShockEntryLive(state, LandSearchMemoSlot(state, state.active_player_index, spec), spec, r,
+                                               crack.def->params.land_search_activation_life_cost)) { continue; }
+        fshock[i] = pk.shock_tapped ? 2 : 1;
+        std::string k = key_of(p, true) + "|R" + crack.card_name.str() + "#" + std::to_string(crack.sac_source_id) + "@"
+                      + std::to_string(static_cast<int>(p.land_search_act_slot)) + "/" + std::to_string(pk.pick);
+        for (std::size_t j = 1; j < p.land_search_pins.size(); ++j) { k += "," + std::to_string(p.land_search_pins[j]); }
+        fkey[i] = std::move(k);
+    }
+    std::unordered_set<std::string> fshock_tapped;
+    for (std::size_t i = 0; i < plans.size(); ++i) { if (fshock[i] == 2) { fshock_tapped.insert(fkey[i]); } }
     std::unordered_set<std::string> tapped, held, plain_land, plain_noland;
     plain_noland.insert(key_of(TurnSolver::Plan{}, false));   // the pass: "do nothing" is always a twin
     for (std::size_t i = 0; i < plans.size(); ++i)
@@ -109745,6 +110472,8 @@ static void DuelLandTimingFold(const GameState& state, bool is_pre_combat, std::
         if (cls[i] == kShockPay) { d = tapped.count(key_of(p, true)) != 0; }
         else if (cls[i] == kCrack) { d = held.count(key_of(p, true)) != 0; }
         else if (cls[i] == kShockTapped && defer_shock && !acts[i]) { d = plain_noland.count(key_of(p, false)) != 0; }
+        // WP-L item 1: a fetched shock PAID when its TAPPED twin makes the same actions ("needed now" -> paid).
+        if (!d && fshock[i] == 1) { d = fshock_tapped.count(fkey[i]) != 0; }
         if (!d && acts[i] && cls[i] != kCrack)
         { d = (p.land_to_play.empty() ? plain_noland.count(key_of(p, false)) : plain_land.count(key_of(p, true))) != 0; }
         if (d) { drop[i] = 1; ++n_drop; }
@@ -109816,7 +110545,7 @@ static std::vector<TurnSolver::Plan> EnumerateM2PlansBody(const GameState& state
     return plans;
 }
 
-static constexpr std::size_t kPlanDomAssertedSize = 792;   // +0: Plan::combat_dig_choice (Garruk's Harbinger, Beasts D, keyed below; fits padding); +8: Plan::attack_choose_mode_choice (Elder Gargaroth, Beasts C, keyed below); +8: Plan::crossing_land_choice (Maze's End I3, keyed below); +24: Plan::reflect_targets (Stuffy Doll step 3); +8: Plan::sacfod_admit/sacfod_credit (MTG_SAC_FODDER_MENU scheduling/identity tags -- not a play axis, so not keyed).
+static constexpr std::size_t kPlanDomAssertedSize = 824;   // +32 including alignment: Plan::suspend_burn_targets (Rift Bolt cast-time targets, keyed below); earlier changes documented in git history.
 // Recheck after integrating Boars axes with dynamic Mihail choices.
 // ---- PLAN-LEVEL SUBSET DOMINANCE CENSUS (MTG_PLANDOM_CENSUS, default OFF) ----------------------
 //
@@ -110003,6 +110732,9 @@ static void PlanDomCensus(const std::vector<TurnSolver::Plan>& all)
             add(pl.upkeep_horn_choice);   // Herald's Horn (Boars I1): in padding, so the size pin cannot catch it
             add(pl.miracle_choice);
             add(pl.suspend_tutor_choice);   // Profane's crossing-recorded fetch: in padding, so the size pin cannot catch it
+            x += "|suspend_burn";
+            add(static_cast<long long>(pl.suspend_burn_targets.size()));
+            for (int rank : pl.suspend_burn_targets) { add(rank); }
             add(pl.next_draw_dredge_choice);
             for (int v : pl.next_draw_dredge_pins) { add(v); }
             add(pl.next_klothys_choice);
@@ -110312,7 +111044,7 @@ std::vector<TurnSolver::Plan> TurnSolver::IdlePassAppendViewForTest(const GameSt
 {
     PbLazyLayout lz;
     AppendSubdecisionAxes(state, is_pre_combat, plans, /*idle_pass=*/false, lazy ? &lz : nullptr);
-    if (IdlePassMissing(plans)) { AppendSwlIdlePass(state, is_pre_combat, plans); }
+    if (IdlePassOwed(state, plans)) { AppendSwlIdlePass(state, is_pre_combat, plans); }
     lazy_entries = lz.active ? lz.P : 0;   // still lazy after the append: nothing materialised it
     return CandSeq(plans, &lz).Materialised();
 }
@@ -111593,6 +112325,15 @@ static std::vector<TurnSolver::Plan> EnumeratePlansWithLandUncachedBody(const Ga
         }
     };
 
+    // WP-L item 1 (SpellEffects.h FetchedShockTapChoiceLive): does a crack-on-play into `target` offer the fetched
+    // shock's TAPPED answer too? Asked as the land enters, i.e. after the crack's own 1 life (PerformFetch).
+    auto fetched_shock_tapped_live = [&](const std::string& target) -> bool
+    {
+        if (target.empty() || target == kFetchHoldTarget) { return false; }
+        const CardDefinition* td = CardDatabase::Instance().Lookup(target);
+        return td != nullptr && FetchedShockTapChoiceLive(state, *td, -1, /*life_cost=*/1);
+    };
+
     // Rank the land for each actual cast line. A target may enable a line that no
     // other target can pay for; that line stays in the search. When two targets
     // produce the same plan, only their land choice is a heuristic decision.
@@ -111601,7 +112342,11 @@ static std::vector<TurnSolver::Plan> EnumeratePlansWithLandUncachedBody(const Ga
     {
         const std::size_t first = all.size();
         for (const std::string& target : targets)
-        { add_for_land(land_name, target, "", from_top); }
+        {
+            add_for_land(land_name, target, "", from_top);
+            // WP-L item 1: a fetched shock's TAPPED answer (pin 0) beside the paid one (FetchedShockTapChoiceLive).
+            if (fetched_shock_tapped_live(target)) { add_for_land(land_name, target, "", from_top, false, 0); }
+        }
 
         std::vector<TurnSolver::Plan> options;
         options.reserve(all.size() - first);
@@ -111677,7 +112422,19 @@ static std::vector<TurnSolver::Plan> EnumeratePlansWithLandUncachedBody(const Ga
             // play surfaces a "which face?" choose grid (CheckLine 'face' sub). Never a fetchland.
             // A SPELL//land front (Turntimber Symbiosis) has one land face -- the back only.
             if (ld->card.IsLand()) { add_for_land(ln, "", "front"); }
-            add_for_land(ln, "", "back");
+            // A back face with "As this land enters, you may pay N life. If you don't, it enters tapped" (Turntimber
+            // Symbiosis; WP-B item 2, stompy audit F3) is a shock land: where the pay is searched (LandShockPayPinned on
+            // the BACK definition -- the duel, or an opted-in provider with own death live) it is two land options, PAY
+            // (pin 1) and TAPPED (pin 0), as for a hand shock below, and DuelLandTimingFold classifies them by that face.
+            // Before this the back was one option and the engine rule always paid (set4 e072: Stompy at 11 paid 3 for a
+            // land that died at once under Enchanted Evening + Opalescence, and lost to an exact 9-point swing).
+            const CardDefinition* bd = CardDatabase::Instance().Lookup(ld->params.mdfc_back_name);
+            if (bd != nullptr && !HumanPlayActive() && LandShockPayPinned(state, *bd))
+            {
+                add_for_land(ln, "", "back", false, false, 1);
+                add_for_land(ln, "", "back", false, false, 0);
+            }
+            else { add_for_land(ln, "", "back"); }
             continue;
         }
         if (ld && FetchResolvesOnPlay(state, *ld))
@@ -111713,8 +112470,13 @@ static std::vector<TurnSolver::Plan> EnumeratePlansWithLandUncachedBody(const Ga
                 static const int s_fetch_fan_cap = EnvInt("MTG_FETCH_FAN_CAP", 0);
                 if (s_fetch_fan_cap > 0 && static_cast<int>(cands.size()) > s_fetch_fan_cap)
                 { cands.resize(static_cast<std::size_t>(s_fetch_fan_cap)); }
-                // A fetched shock's pay is not a land option (a duel decides it by the line: MarkShockRefundPending).
-                for (const std::string& c : cands) { add_for_land(ln, c); }
+                // A fetched shock's pay is a land option wherever a hand shock's is (WP-L item 1): pin 0 = enter tapped,
+                // beside the unpinned (paid) target; DuelLandTimingFold keeps the pay only where its mana is needed.
+                for (const std::string& c : cands)
+                {
+                    add_for_land(ln, c);
+                    if (fetched_shock_tapped_live(c)) { add_for_land(ln, c, "", false, false, 0); }
+                }
                 continue;
             }
         }
@@ -111739,7 +112501,12 @@ static std::vector<TurnSolver::Plan> EnumeratePlansWithLandUncachedBody(const Ga
             static const int s_fetch_fan_cap_hold = EnvInt("MTG_FETCH_FAN_CAP", 0);
             if (s_fetch_fan_cap_hold > 0 && static_cast<int>(cands.size()) > s_fetch_fan_cap_hold)
             { cands.resize(static_cast<std::size_t>(s_fetch_fan_cap_hold)); }
-            for (const std::string& c : cands) { add_for_land(ln, c); }
+            for (const std::string& c : cands)
+            {
+                add_for_land(ln, c);
+                // WP-L item 1: the crack-on-play's fetched shock may enter TAPPED (pin 0) as well as paid (unpinned).
+                if (fetched_shock_tapped_live(c)) { add_for_land(ln, c, "", false, false, 0); }
+            }
         }
         // A land with a searched as-enters choice (Maze's End I2: a colour, Gateway Plaza's pay/sacrifice): one
         // option per provider-admitted value (LandEntryPinCandidates -- RESTRICT/ORDER only). Human play keeps
@@ -111832,7 +112599,11 @@ static std::vector<TurnSolver::Plan> EnumeratePlansWithLandUncachedBody(const Ga
                         static const int s_fetch_fan_cap_top = EnvInt("MTG_FETCH_FAN_CAP", 0);
                         if (s_fetch_fan_cap_top > 0 && static_cast<int>(cands.size()) > s_fetch_fan_cap_top)
                         { cands.resize(static_cast<std::size_t>(s_fetch_fan_cap_top)); }
-                        for (const std::string& c : cands) { add_for_land(tn, c, "", true); }
+                        for (const std::string& c : cands)
+                        {
+                            add_for_land(tn, c, "", true);
+                            if (fetched_shock_tapped_live(c)) { add_for_land(tn, c, "", true, false, 0); }   // WP-L 1
+                        }
                     }
                 }
                 else { add_for_land(tn, "", "", true); }
@@ -112646,6 +113417,7 @@ inline std::size_t ApproxPlanBytes(const TurnSolver::Plan& p)
     b += p.dredge_pins.capacity() * sizeof(int);
     b += p.keranos_targets.capacity() * sizeof(int);
     b += p.next_draw_dredge_pins.capacity() * sizeof(int);
+    b += p.suspend_burn_targets.capacity() * sizeof(int);
     b += p.incinerator_targets.capacity() * sizeof(int);
     b += p.reflect_targets.capacity() * sizeof(int);
     b += p.bp_pre.capacity() * sizeof(int);   // MTG_BP_DEV_SEQ (empty but on a walker compound variant)
@@ -113291,6 +114063,14 @@ static void FoldPhysicalCards(TranspositionTable::Key& k, const GameState& state
             state.battlefield_at_combat, state.dep_enabler_main1 ? 1 : 0, state.dep_castpayoff_main1 ? 1 : 0,
             state.top_stacked_turn, state.top_stacked_card_number, state.floating_haste_c, state.draw_trigger_mark };
         for (std::int64_t v : sc) { mix(static_cast<std::uint64_t>(v)); }
+        if (state.scripted_suspend_burn_cursor < state.scripted_suspend_burn_targets.size())
+        {
+            mix(0x53554255ull);
+            mix(state.scripted_suspend_burn_targets.size() - state.scripted_suspend_burn_cursor);
+            for (std::size_t j = state.scripted_suspend_burn_cursor;
+                 j < state.scripted_suspend_burn_targets.size(); ++j)
+            { mix(static_cast<std::uint64_t>(state.scripted_suspend_burn_targets[j] + 1)); }
+        }
         if (state.eot_attack_draw_n != 0) { mix(0xE07D4A00ull + state.eot_attack_draw_n); }   // value-gated
         if (state.scripted_attack_choose_mode != -1)   // Elder Gargaroth's mode pin, value-gated
         { mix(0x6A26C000ull + static_cast<std::uint64_t>(static_cast<std::uint16_t>(state.scripted_attack_choose_mode))); }
@@ -118118,6 +118898,14 @@ static TranspositionTable::Key BuildDedupKeyBeforeLandSearchPins(const GameState
         { Fold(k, 0x9e3779b97f4a7c15ULL ^ (static_cast<std::uint64_t>(i + 1) << 40)
                      ^ static_cast<std::uint64_t>(static_cast<std::uint32_t>(pins[i]))); }
     }
+    if (state.scripted_suspend_burn_cursor < state.scripted_suspend_burn_targets.size())
+    {
+        Fold(k, 0x53554255ull);
+        Fold(k, state.scripted_suspend_burn_targets.size() - state.scripted_suspend_burn_cursor);
+        for (std::size_t j = state.scripted_suspend_burn_cursor;
+             j < state.scripted_suspend_burn_targets.size(); ++j)
+        { Fold(k, static_cast<std::uint64_t>(state.scripted_suspend_burn_targets[j] + 1)); }
+    }
     if (state.scripted_early_ondemand_crack) { Fold(k, 0xEA4CCA11ull); }
     for (int v : state.scripted_boundary_dredge)
     { Fold(k, 0xD0ED6E12ull); Fold(k, static_cast<std::uint64_t>(v + 1)); }
@@ -121678,6 +122466,24 @@ static bool SuspendTutorUncoveredPending(const GameState& state)
     }
     return due > SuspendTutorPinCover(state.scripted_suspend_tutor) && !EchoEdgeFoldHere(state);
 }
+// A suspended fixed-burn spell needs its target when it is CAST at the next upkeep, after all
+// earlier arrivals and upkeep effects. The previous turn cannot name a stable legal target yet;
+// its crossing fans the cast-time menus. Beyond the searched horizon the provider's front is
+// the permitted playout choice, exactly as for the suspended tutor's fetch.
+static bool SuspendBurnUncoveredPending(const GameState& state)
+{
+    if (g_bp_enum_depth != 0 || t_rollout_narrow || HumanPlayActive() || EchoEdgeFoldHere(state))
+    { return false; }
+    const Player& ap = state.players[static_cast<std::size_t>(state.active_player_index)];
+    int due = 0;
+    for (const SuspendedCard& sc : ap.suspended_cards)
+    {
+        if (sc.arrive_turn < 0 || sc.arrive_turn > state.TurnSeq() + 1) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(sc.card);
+        if (d != nullptr && FixedTargetedBurn(*d)) { ++due; }
+    }
+    return due > static_cast<int>(state.scripted_suspend_burn_targets.size());
+}
 static bool UpkeepLandUncoveredPending(const GameState& state)
 {
     if (state.scripted_upkeep_land_search >= 0 || g_bp_enum_depth != 0 || t_rollout_narrow
@@ -121816,6 +122622,30 @@ static bool HornUncoveredPending(const GameState& state)
         if (p.controller_index != state.active_player_index || p.def_absent) { continue; }
         const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
         if (d != nullptr && d->params.upkeep_look_top_chosen_type_to_hand) { return true; }
+    }
+    return false;
+}
+// THE NEXT UPKEEP's TUTOR-TO-TOP WINDOW (GameEngine::UpkeepTutorOptions): a tutor-to-top instant in our hand or a
+// Sterling Grove-style activated tutor of ours on the battlefield, and the state's pin does not already cover that
+// upkeep. The BoundaryFan's tutor digit and the executor's crossing node (ChooseRealCrossingUpkeepTutor) share this
+// test. Same scope as the Horn digit (beyond the horizon the hold default is the permitted playout policy; at a
+// constant-leaf edge a deeper pass searches the crossing). The digit's width is learned by the crossing itself
+// (t_upkeep_tutor_width_probe): an upkeep whose menu is only "hold" has width 1 and records nothing.
+static bool UpkeepTutorUncoveredPending(const GameState& pre)
+{
+    if (pre.scripted_upkeep_tutor >= 0 || HumanPlayActive() || t_rollout_narrow || g_bp_enum_depth != 0
+        || EchoEdgeFoldHere(pre)) { return false; }
+    for (const Card& c : pre.ActivePlayer().hand)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        if (d && d->card.IsInstant() && d->params.tutor_to_top) { return true; }
+    }
+    // Sterling Grove's activation shares the window (GameEngine::UpkeepTutorOptions' battlefield half).
+    for (const Permanent& p : pre.battlefield)
+    {
+        if (p.controller_index != pre.active_player_index) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d && d->activated_tutor != nullptr) { return true; }
     }
     return false;
 }
@@ -122013,8 +122843,16 @@ public:
     // which records that pin alone, so no other axis may be iterated beside it).
     BoundaryFan(const GameState& pre, bool with_echo, bool stut_only = false,
                 bool reanim_only = false, bool land_only = false, bool face_up_only = false,
-                bool horn_only = false, bool ulk_only = false, bool cl_only = false)
+                bool horn_only = false, bool ulk_only = false, bool cl_only = false,
+                bool tutor_only = false, bool burn_only = false)
     {
+        if (burn_only)
+        {
+            burn_ = SuspendBurnUncoveredPending(pre);
+            if (burn_) { InitBurnCover(pre); }
+            return;
+        }
+        if (tutor_only) { tutor_ = UpkeepTutorUncoveredPending(pre); return; }
         if (cl_only) { cl_ = CrossingLandUncoveredPending(pre); return; }
         if (ulk_only) { ulk_ = UpkeepLegendUncoveredPending(pre); return; }
         if (horn_only) { horn_ = HornUncoveredPending(pre); return; }
@@ -122059,30 +122897,12 @@ public:
         }
         // The menu is learned at upkeep, after untap and all upkeep triggers. A tutor
         // already pinned by main 1 is covered and must not be decided again in main 2.
-        if (pre.scripted_upkeep_tutor < 0 && !HumanPlayActive() && !t_rollout_narrow
-            && g_bp_enum_depth == 0 && !EchoEdgeFoldHere(pre))
-        {
-            for (const Card& c : pre.ActivePlayer().hand)
-            {
-                const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
-                if (d && d->card.IsInstant() && d->params.tutor_to_top)
-                { tutor_ = true; break; }
-            }
-            // Sterling Grove's activation shares the window (GameEngine::UpkeepTutorOptions' battlefield half).
-            if (!tutor_)
-            {
-                for (const Permanent& p : pre.battlefield)
-                {
-                    if (p.controller_index != pre.active_player_index) { continue; }
-                    const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
-                    if (d && d->activated_tutor != nullptr) { tutor_ = true; break; }
-                }
-            }
-        }
+        tutor_ = UpkeepTutorUncoveredPending(pre);
         // PROFANE TUTOR's fetch (MTG_PROFANE_RESOLVE_FAN): a suspended to-hand tutor arriving at the next upkeep,
         // its fetch not yet covered. Same scope as the tutor-to-top axis above (beyond the horizon -- a narrowed
         // playout, the d0 runner -- and at a constant-leaf edge the provider's front is the permitted policy).
         if (SuspendTutorUncoveredPending(pre)) { stut_ = true; InitStutCover(pre); }
+        if (SuspendBurnUncoveredPending(pre)) { burn_ = true; InitBurnCover(pre); }
         land_ = UpkeepLandUncoveredPending(pre);
         InitReanim(pre);
         if (DothAxisLiveHere(pre))
@@ -122109,7 +122929,7 @@ public:
     }
     // Will the site cross more than once? Decided BEFORE the first crossing, so a live Defense of the Heart counts
     // (its menu is learned on the first crossing): the site then crosses per-crossing copies of its state.
-    bool Copies() const { return echo_.size() > 1 || doth_ || tutor_ || stut_ || miracle_ || land_ || grace_ || emeria_ || dredge_ || klothys_ || keranos_ || fu_ || horn_ || ulk_ || cl_; }
+    bool Copies() const { return echo_.size() > 1 || doth_ || tutor_ || stut_ || burn_ || miracle_ || land_ || grace_ || emeria_ || dredge_ || klothys_ || keranos_ || fu_ || horn_ || ulk_ || cl_; }
     bool CrossingLandLive() const { return cl_; }
     bool FaceUpLive() const { return fu_; }
     bool HornLive() const { return horn_; }
@@ -122117,6 +122937,7 @@ public:
     bool DothLive() const { return doth_; }
     bool TutorLive() const { return tutor_; }
     bool StutLive() const { return stut_; }
+    bool BurnLive() const { return burn_; }
     bool DredgeLive() const { return dredge_; }
     bool MiracleLive() const { return miracle_; }
     bool LandLive() const { return land_; }
@@ -122142,12 +122963,13 @@ public:
     {
         if (!started_)
         {
-            started_ = true; ResetDoth(); ResetDredge();
+            started_ = true; ResetDoth(); ResetBurn(); ResetDredge();
             if (!dredge_) { return true; }
         }
         if (dredge_incomplete_)
         {
             dredge_incomplete_ = false;
+            ResetBurn();
             fu_rank_ = 0; fu_width_ = 1;
             horn_rank_ = 0; horn_width_ = 1;
             ulk_rank_ = 0; ulk_width_ = 1;
@@ -122160,6 +122982,23 @@ public:
                 dredge_pending_.pop_back();
                 return true;
             }
+        }
+        // Each arriving burn spell is an adaptive digit: an earlier target may remove a
+        // creature before the next spell is cast, so later menu widths are re-learned.
+        if (burn_)
+        {
+            for (int j = static_cast<int>(b_nobs_) - 1; j >= b_c0_; --j)
+            {
+                if (b_ranks_[static_cast<std::size_t>(j)] + 1 < b_sizes_[static_cast<std::size_t>(j)])
+                {
+                    ++b_ranks_[static_cast<std::size_t>(j)];
+                    b_ranks_.resize(static_cast<std::size_t>(j + 1));
+                    b_sizes_.resize(static_cast<std::size_t>(j + 1));
+                    b_nobs_ = static_cast<std::size_t>(j + 1);
+                    return true;
+                }
+            }
+            ResetBurn();
         }
         if (fu_ && fu_rank_ + 1 < fu_width_)
         { ++fu_rank_; return true; }
@@ -122298,6 +123137,11 @@ public:
         if (tutor_) { sx.scripted_upkeep_tutor = static_cast<std::int16_t>(tutor_rank_); }
         if (miracle_) { sx.scripted_miracle_choice = static_cast<std::int8_t>(miracle_rank_); }
         if (stut_) { sx.scripted_suspend_tutor = static_cast<std::int16_t>(StutPack(kSuspendTutorPinOrdinals)); }
+        if (burn_)
+        {
+            sx.scripted_suspend_burn_targets = b_ranks_;
+            sx.scripted_suspend_burn_cursor = 0;
+        }
         if (land_) { sx.scripted_upkeep_land_search = LandPack(); }
         if (grace_) { sx.scripted_grace_choice = static_cast<std::int16_t>(GracePack()); }
         if (emeria_) { sx.scripted_upkeep_gy_reanimate = static_cast<std::int16_t>(EmeriaPack()); }
@@ -122327,6 +123171,13 @@ public:
         bool wide = false;
         for (int j = s_c0_; j < std::min(s_nobs_, kSuspendTutorPinOrdinals); ++j) { if (s_sizes_[j] > 1) { wide = true; } }
         return wide ? StutPack(s_nobs_) : -2;
+    }
+    std::vector<int> BurnPins() const
+    {
+        if (!burn_) { return {}; }
+        for (std::size_t j = static_cast<std::size_t>(b_c0_); j < b_nobs_; ++j)
+        { if (b_sizes_[j] > 1) { return b_ranks_; } }
+        return {};
     }
     int LandPin() const
     {
@@ -122368,6 +123219,7 @@ public:
         if (TutorPin() != -2) { p.upkeep_tutor_choice = static_cast<std::int16_t>(TutorPin()); }
         if (MiraclePin() != -2) { p.miracle_choice = static_cast<std::int8_t>(MiraclePin()); }
         if (StutPin() != -2) { p.suspend_tutor_choice = static_cast<std::int16_t>(StutPin()); }
+        if (const std::vector<int> pins = BurnPins(); !pins.empty()) { p.suspend_burn_targets = pins; }
         if (LandPin() != -2) { p.upkeep_land_search_choice = LandPin(); }
         if (GracePin() != -2) { p.grace_choice = GracePin(); }
         if (EmeriaPin() != -2) { p.upkeep_gy_reanimate_choice = static_cast<std::int16_t>(EmeriaPin()); }
@@ -122382,7 +123234,8 @@ public:
     // Write the recorded pins onto a state (the one-rollout hosts re-cross their own copy with the winner).
     void RecordOnState(GameState& sx, int echo_pin, int doth_pin, int tutor_pin, int stut_pin,
                        int miracle_pin, int grace_pin, int emeria_pin, int land_pin,
-                       const std::vector<int>& dredge_pins, int klothys_pin, int keranos_pin,
+                       const std::vector<int>& dredge_pins, const std::vector<int>& burn_pins,
+                       int klothys_pin, int keranos_pin,
                        int face_up_pin = -2, int horn_pin = -2, int ulk_pin = -2,
                        std::int64_t cl_pin = -2) const
     {
@@ -122395,6 +123248,8 @@ public:
         if (tutor_pin != -2) { sx.scripted_upkeep_tutor = static_cast<std::int16_t>(tutor_pin); }
         if (miracle_pin != -2) { sx.scripted_miracle_choice = static_cast<std::int8_t>(miracle_pin); }
         if (stut_pin != -2) { sx.scripted_suspend_tutor = static_cast<std::int16_t>(stut_pin); }
+        if (!burn_pins.empty())
+        { sx.scripted_suspend_burn_targets = burn_pins; sx.scripted_suspend_burn_cursor = 0; }
         if (grace_pin != -2) { sx.scripted_grace_choice = static_cast<std::int16_t>(grace_pin); }
         if (emeria_pin != -2) { sx.scripted_upkeep_gy_reanimate = static_cast<std::int16_t>(emeria_pin); }
         if (land_pin != -2) { sx.scripted_upkeep_land_search = land_pin; }
@@ -122477,6 +123332,19 @@ private:
         s_nobs_ = 0;
         for (int k = s_c0_; k < kSuspendTutorPinOrdinals; ++k) { s_ranks_[k] = 0; s_sizes_[k] = 1; }
     }
+    void ResetBurn()
+    {
+        b_nobs_ = static_cast<std::size_t>(b_c0_);
+        b_ranks_.resize(b_nobs_);
+        b_sizes_.resize(b_nobs_, 1);
+    }
+    void InitBurnCover(const GameState& pre)
+    {
+        b_ranks_ = pre.scripted_suspend_burn_targets;
+        b_c0_ = static_cast<int>(b_ranks_.size());
+        b_sizes_.assign(b_ranks_.size(), 1);
+        b_nobs_ = b_ranks_.size();
+    }
     // The ordinals the state's pin already covers stay fixed (the Defense of the Heart fan's c0_).
     void InitStutCover(const GameState& pre)
     {
@@ -122507,6 +123375,11 @@ private:
     int              tutor_rank_ = 0;
     int              tutor_width_ = 1;
     bool             stut_    = false;                // Profane's fetch is decided at this crossing
+    bool             burn_    = false;                // suspended fixed-burn targets at cast time
+    int              b_c0_    = 0;                    // ordinals covered by the inherited pin
+    std::size_t      b_nobs_  = 0;
+    std::vector<int> b_ranks_;
+    std::vector<int> b_sizes_;
     int              s_c0_    = 0;                    // suspended-tutor ordinals the state's pin already covers
     bool             dredge_  = false;
     bool             dredge_incomplete_ = false;
@@ -122636,7 +123509,7 @@ struct DeadCrossMeter
 
 bool BoundaryFan::Cross(GameState& sx)
 {
-    if (!doth_ && !tutor_ && !stut_ && !miracle_ && !land_ && !grace_ && !emeria_ && !dredge_ && !klothys_ && !keranos_ && !fu_
+    if (!doth_ && !tutor_ && !stut_ && !burn_ && !miracle_ && !land_ && !grace_ && !emeria_ && !dredge_ && !klothys_ && !keranos_ && !fu_
         && !horn_ && !ulk_ && !cl_)
     { return SimulateEndAndStartNextTurn(sx); }
     // The crossing land puts (I3): the probe records each ordinal's width as this crossing resolves it.
@@ -122681,6 +123554,9 @@ bool BoundaryFan::Cross(GameState& sx)
     SuspendTutorProbe* prior_stut_probe = t_suspend_tutor_probe;
     const bool prior_stut_crossing = t_stut_fan_crossing;
     if (stut_) { t_suspend_tutor_probe = &stut_probe; t_stut_fan_crossing = true; }
+    std::vector<int> burn_widths;
+    std::vector<int>* prior_burn_probe = t_suspend_burn_width_probe;
+    if (burn_) { t_suspend_burn_width_probe = &burn_widths; }
     UpkeepLandPickProbe land_probe;
     UpkeepLandPickProbe* prior_land_probe = t_upkeep_land_pick_probe;
     if (land_) { t_upkeep_land_pick_probe = &land_probe; }
@@ -122718,6 +123594,15 @@ bool BoundaryFan::Cross(GameState& sx)
     }
     t_suspend_tutor_probe = prior_stut_probe;
     t_stut_fan_crossing = prior_stut_crossing;
+    t_suspend_burn_width_probe = prior_burn_probe;
+    if (burn_)
+    {
+        b_nobs_ = std::max(static_cast<std::size_t>(b_c0_), burn_widths.size());
+        b_ranks_.resize(b_nobs_, 0);
+        b_sizes_.resize(b_nobs_, 1);
+        for (std::size_t j = static_cast<std::size_t>(b_c0_); j < burn_widths.size(); ++j)
+        { b_sizes_[j] = std::max(1, burn_widths[j]); }
+    }
     t_upkeep_land_pick_probe = prior_land_probe;
     t_grace_pick_probe = prior_grace_probe;
     t_upkeep_reanimate_pick_probe = prior_emeria_probe;
@@ -122856,6 +123741,19 @@ std::vector<std::pair<int, std::string>> TurnSolver::SuspendTutorBoundaryForTest
         fan.Cross(sx);
         const Player& ap = sx.players[static_cast<std::size_t>(state.active_player_index)];
         out.emplace_back(fan.StutPin() == -2 ? -1 : fan.StutPin(), ap.hand.empty() ? std::string() : ap.hand.front().m_name.str());
+    }
+    return out;
+}
+std::vector<std::pair<std::vector<int>, GameState>> TurnSolver::SuspendBurnBoundaryForTest(const GameState& state)
+{
+    std::vector<std::pair<std::vector<int>, GameState>> out;
+    BoundaryFan fan(state, false, false, false, false, false, false, false,
+                    false, false, /*burn_only=*/true);
+    while (fan.Next())
+    {
+        GameState sx = state;
+        fan.Stamp(sx);
+        if (fan.Cross(sx)) { out.emplace_back(fan.BurnPins(), std::move(sx)); }
     }
     return out;
 }
@@ -123007,6 +123905,55 @@ int TurnSolver::ChooseRealCrossingFetch(GameState& state, int depth, int max_tur
     {
         std::fprintf(stderr, "[stut-axis] REAL crossing node: seed=%llu T%d pin=%d\n",
                      static_cast<unsigned long long>(state.game_seed), state.turn_number, chosen);
+    }
+    return chosen;
+}
+std::vector<int> TurnSolver::ChooseRealCrossingSuspendBurn(GameState& state, int depth, int max_turns,
+                                                           SearchBudget* budget, bool second_main)
+{
+    if (depth <= 0 || !SuspendBurnUncoveredPending(state)) { return {}; }
+    RevealLogPause _rlp;
+    TranspositionTable tt;
+    std::vector<int> chosen;
+    auto make_fan = [&]()
+    {
+        return BoundaryFan(state, false, false, false, false, false, false, false,
+                           false, false, /*burn_only=*/true);
+    };
+    if (CrossingWidthProbeOn(/*last_node=*/false))
+    {
+        BoundaryFan f = make_fan();
+        if (!f.BurnLive() || !CrossingFanWide(f, state, [](BoundaryFan& x)
+            { return !x.BurnPins().empty(); })) { return {}; }
+    }
+    for (int sub = 0; sub <= depth - 1; ++sub)
+    {
+        if (sub > 0 && budget != nullptr && (budget->Exhausted() || budget->Overrun())) { break; }
+        CrossingPassCeiling _cpc(budget, sub);
+        BoundaryFan fan = make_fan();
+        int best_wt = max_turns + 2;
+        std::vector<int> best;
+        bool wide = false;
+        while (fan.Next())
+        {
+            GameState ce = state;
+            fan.Stamp(ce);
+            int wt = max_turns + 1;
+            const int cut = best_wt <= max_turns ? best_wt - 1 : max_turns + 1;
+            if (fan.Cross(ce))
+            { wt = SimulateToEnd(std::move(ce), sub, max_turns, budget, cut, second_main, &tt); }
+            std::vector<int> pins = fan.BurnPins();
+            wide |= !pins.empty();
+            if (wt < best_wt) { best_wt = wt; best = std::move(pins); }
+        }
+        if (!wide) { return {}; }
+        if (sub > 0 && budget != nullptr && (budget->Exhausted() || budget->Overrun())) { break; }
+        chosen = std::move(best);
+    }
+    if (!chosen.empty())
+    {
+        state.scripted_suspend_burn_targets = chosen;
+        state.scripted_suspend_burn_cursor = 0;
     }
     return chosen;
 }
@@ -123252,13 +124199,63 @@ int TurnSolver::ChooseRealCrossingHorn(GameState& state, int depth, int max_turn
     if (chosen != -2) { state.scripted_upkeep_horn = static_cast<std::int16_t>(chosen); }
     return chosen;
 }
+// The next upkeep's TUTOR-TO-TOP crossing node (USER 2026-12-20: "we need to allow tutoring in the upkeep with
+// Sterling Grove if we didn't have extra mana last turn"): the ChooseRealCrossingHorn shape exactly. The committed
+// line records the upkeep tutor pick only when its search crossed into the next upkeep; under a small per-turn
+// budget (every duel) it often did not, and the real upkeep then held unsearched (rank 0) -- an in-window default
+// the search never weighed. Here the executor searches that crossing before it happens: iteratively deepened over
+// the tutor digit's crossings (rank 0 = hold first, so ties keep the hold), the winner left on the state and
+// returned (-2 = nothing to decide: no tutor-to-top instant or activated tutor, a pin already covering the upkeep,
+// or a crossing whose upkeep menu is only "hold"). No prune on "spare mana last turn": every menu entry is offered.
+int TurnSolver::ChooseRealCrossingUpkeepTutor(GameState& state, int depth, int max_turns,
+                                              SearchBudget* budget, bool second_main)
+{
+    if (depth <= 0) { return -2; }
+    BoundaryFan check(state, /*with_echo=*/false, false, false, false, false, false, false, false, /*tutor_only=*/true);
+    if (!check.TutorLive()) { return -2; }
+    RevealLogPause _rlp;
+    TranspositionTable tt;
+    int chosen = -2;
+    // Nothing to decide unless some crossing has a pin: answer that from the crossings alone, before any rollout
+    // (CrossingFanWide, an identity -- the pass-0 loop below would return the same thing after its rollouts).
+    if (CrossingWidthProbeOn(/*last_node=*/false))
+    {
+        BoundaryFan f(state, /*with_echo=*/false, false, false, false, false, false, false, false, /*tutor_only=*/true);
+        if (!(f.TutorLive()) || !CrossingFanWide(f, state, [](BoundaryFan& f) { return f.TutorPin() != -2; }))
+        { return -2; }
+    }
+    for (int sub = 0; sub <= depth - 1; ++sub)
+    {
+        if (sub > 0 && budget != nullptr && (budget->Exhausted() || budget->Overrun())) { break; }
+        CrossingPassCeiling _cpc(budget, sub);   // a pass that will be discarded stops where it becomes discardable
+        BoundaryFan fan(state, /*with_echo=*/false, false, false, false, false, false, false, false, /*tutor_only=*/true);
+        int best_wt = max_turns + 2, best_pin = -2;
+        bool wide = false;
+        while (fan.Next())
+        {
+            GameState ce = state;
+            fan.Stamp(ce);
+            int wt = max_turns + 1;
+            const int cut = best_wt <= max_turns ? best_wt - 1 : max_turns + 1;
+            if (fan.Cross(ce)) { wt = SimulateToEnd(std::move(ce), sub, max_turns, budget, cut, second_main, &tt); }
+            if (fan.TutorPin() != -2) { wide = true; }
+            if (wt < best_wt) { best_wt = wt; best_pin = fan.TutorPin(); }
+        }
+        if (!wide) { return -2; }
+        if (sub > 0 && budget != nullptr && (budget->Exhausted() || budget->Overrun())) { break; }
+        chosen = best_pin;
+    }
+    if (chosen != -2) { state.scripted_upkeep_tutor = static_cast<std::int16_t>(chosen); }
+    return chosen;
+}
 std::vector<TurnSolver::Plan> TurnSolver::EnumerateM2HostPlansForTest(const GameState& state)
 { return EnumerateM2PlansBody(state, nullptr); }
 
 bool TurnSolver::HoldPassAppendedForTest(const GameState& state, const std::vector<Plan>& plans)
 {
-    (void)state;   // the pass no longer depends on the board (IdlePassMissing, USER 2026-11-22)
-    return !plans.empty() && IdlePassMissing(plans);
+    // The pass no longer depends on the board (IdlePassMissing, USER 2026-11-22) -- except under the land-drop
+    // prune's measurement arm P2 (IdlePassOwed; off for every provider by default).
+    return !plans.empty() && IdlePassOwed(state, plans);
 }
 std::vector<std::pair<int, int>> TurnSolver::HornBoundaryForTest(const GameState& state)
 {
@@ -123844,7 +124841,8 @@ static TurnSolver::SearchLine FSLineTail(const GameState& state, int depth, int 
         // decide it at its crossing, so it runs the loop.)
         if (m2_deferred_only && M2EmptyFastOn() && M2FixModeFor(state) == 0
             && SecondMainUnproductive(state) && !EchoUncoveredPending(state) && !DothUncoveredPending(state)
-            && !SuspendTutorUncoveredPending(state) && !UpkeepLandUncoveredPending(state)
+            && !SuspendTutorUncoveredPending(state) && !SuspendBurnUncoveredPending(state)
+            && !UpkeepLandUncoveredPending(state)
             && !FaceUpUncoveredPending(state)
             && !state.deck_has_endstep_reanimate && !state.deck_has_upkeep_reanimate)
         {
@@ -125044,6 +126042,7 @@ static TurnSolver::SearchLine FSLineTail(const GameState& state, int depth, int 
             int  best_tutor = -2;
             int  best_miracle = -2;
             int  best_stut = -2;
+            std::vector<int> best_burn;
             int  best_grace = -2;
             int  best_emeria = -2;
             int  best_land = -2;
@@ -125089,6 +126088,7 @@ static TurnSolver::SearchLine FSLineTail(const GameState& state, int depth, int 
                     best_tutor = fan.TutorPin();
                     best_miracle = fan.MiraclePin();
                     best_stut  = fan.StutPin();
+                    best_burn = fan.BurnPins();
                     best_grace = fan.GracePin();
                     best_emeria = fan.EmeriaPin();
                     best_land = fan.LandPin();
@@ -125110,6 +126110,7 @@ static TurnSolver::SearchLine FSLineTail(const GameState& state, int depth, int 
             best_tail.boundary_tutor = best_tutor;
             best_tail.boundary_miracle = best_miracle;
             best_tail.boundary_stut = best_stut;
+            best_tail.boundary_suspend_burn_targets = std::move(best_burn);
             best_tail.boundary_grace = best_grace;
             best_tail.boundary_emeria = best_emeria;
             best_tail.boundary_land = best_land;
@@ -125144,6 +126145,7 @@ static TurnSolver::SearchLine FSLineTail(const GameState& state, int depth, int 
     tail_line.boundary_tutor = -2;
     tail_line.boundary_miracle = -2;
     tail_line.boundary_stut = -2;
+    tail_line.boundary_suspend_burn_targets.clear();
     tail_line.boundary_grace = -2;
     tail_line.boundary_emeria = -2;
     tail_line.boundary_land = -2;
@@ -125164,6 +126166,8 @@ static void StampBoundaryPins(TurnSolver::Plan& p, const TurnSolver::SearchLine&
     if (tail.boundary_tutor != -2) { p.upkeep_tutor_choice = static_cast<std::int16_t>(tail.boundary_tutor); }
     if (tail.boundary_miracle != -2) { p.miracle_choice = static_cast<std::int8_t>(tail.boundary_miracle); }
     if (tail.boundary_stut != -2) { p.suspend_tutor_choice = static_cast<std::int16_t>(tail.boundary_stut); }
+    if (!tail.boundary_suspend_burn_targets.empty())
+    { p.suspend_burn_targets = tail.boundary_suspend_burn_targets; }
     if (tail.boundary_grace != -2) { p.grace_choice = tail.boundary_grace; }
     if (tail.boundary_emeria != -2)
     { p.upkeep_gy_reanimate_choice = static_cast<std::int16_t>(tail.boundary_emeria); }
@@ -126718,7 +127722,7 @@ static TurnSolver::SearchLine FSLineWinBody(const GameState& state, int depth, i
         // ...and the same pass whenever the list has plans but no apply-empty one (IdlePassMissing, USER hard rule
         // 2026-11-22: a mid-turn root with the drop spent -- an interior node is a turn start, whose drop is open
         // and whose DEFER branch already carries the pass). Unconditional: no lever.
-        if (IdlePassMissing(pre))
+        if (IdlePassOwed(state, pre))
         {
             // The pass and its clones go after every plan: appended to the REAL list (after every lazy block) and
             // to the end of the order, so a lazy list stays lazy (PbLazyOrderAppendReal;
@@ -133981,7 +134985,7 @@ TurnSolver::EarliestWinReport TurnSolver::EnumerateEarliestWins(const GameState&
     std::vector<TurnSolver::Plan> pre = EnumeratePlansWithLand(state, true);
     // ...plus the pass wherever the list lacks it (IdlePassMissing, USER hard rule 2026-11-22): a label rooted mid-turn
     // with the drop spent must still see "do nothing more". An EMPTY list keeps its historical empty report.
-    if (!pre.empty() && IdlePassMissing(pre))
+    if (!pre.empty() && IdlePassOwed(state, pre))
     {
         pre.push_back(TurnSolver::Plan{});
         pre.back().land_decided = true;
@@ -134456,7 +135460,7 @@ static std::vector<TurnSolver::Plan> NcRootPlans(const GameState& state, bool is
         // the combat pins -- AppendIdlePassAxes), so each is ranked by the reshuffle average rather
         // than taken. One plan = byte-identical. And wherever the list has plans but no pass (a mid-turn root with
         // the drop spent): the same pass, land decided (IdlePassMissing, USER hard rule 2026-11-22).
-        if (IdlePassMissing(plans))
+        if (IdlePassOwed(state, plans))
         {
             const bool had_plans = !plans.empty();
             plans.push_back(TurnSolver::Plan{});
@@ -134904,6 +135908,7 @@ struct BoundaryChoice
     int klothys = -2, keranos = -2, face_up = -2, horn = -2, ulk = -2;
     std::int64_t crossing_lands = -2;   // Manabond / Burgeoning (I3)
     std::vector<int> dredge;
+    std::vector<int> burn_targets;
 };
 static void RecordBoundaryChoice(TurnSolver::Plan& p, const BoundaryChoice& bc)
 {
@@ -134912,6 +135917,7 @@ static void RecordBoundaryChoice(TurnSolver::Plan& p, const BoundaryChoice& bc)
     if (bc.tutor != -2) { p.upkeep_tutor_choice = static_cast<std::int16_t>(bc.tutor); }
     if (bc.miracle != -2) { p.miracle_choice = static_cast<std::int8_t>(bc.miracle); }
     if (bc.stut != -2) { p.suspend_tutor_choice = static_cast<std::int16_t>(bc.stut); }
+    if (!bc.burn_targets.empty()) { p.suspend_burn_targets = bc.burn_targets; }
     if (bc.grace != -2) { p.grace_choice = bc.grace; }
     if (bc.emeria != -2) { p.upkeep_gy_reanimate_choice = static_cast<std::int16_t>(bc.emeria); }
     if (bc.land != -2) { p.upkeep_land_search_choice = bc.land; }
@@ -134948,6 +135954,7 @@ static BoundaryChoice BoundaryChooseByRollout(GameState& copy, int sub_depth, in
             best_wt = wt;
             best.echo = fan.EchoPin(); best.doth = fan.DothPin(); best.tutor = fan.TutorPin();
             best.stut = fan.StutPin(); best.miracle = fan.MiraclePin(); best.grace = fan.GracePin(); best.emeria = fan.EmeriaPin();
+            best.burn_targets = fan.BurnPins();
             best.land = fan.LandPin();
             best.dredge = fan.DredgePins(); best.klothys = fan.KlothysPin(); best.keranos = fan.KeranosPin();
             best.face_up = fan.FaceUpPin();
@@ -134958,7 +135965,7 @@ static BoundaryChoice BoundaryChooseByRollout(GameState& copy, int sub_depth, in
     }
     fan.RecordOnState(copy, best.echo, best.doth, best.tutor, best.stut,
                       best.miracle, best.grace, best.emeria, best.land,
-                      best.dredge, best.klothys, best.keranos, best.face_up, best.horn, best.ulk,
+                      best.dredge, best.burn_targets, best.klothys, best.keranos, best.face_up, best.horn, best.ulk,
                       best.crossing_lands);
     return best;
 }
@@ -135383,7 +136390,7 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
     // ...and THE PASS WHEREVER IT IS MISSING (IdlePassMissing, USER hard rule 2026-11-22): candidates exist but
     // none is "do nothing more" -- a mid-turn root with the drop spent, or any post-combat main with something
     // castable -- so the pass is appended and SCORED like any candidate. Unconditional: no lever.
-    if (IdlePassMissing(candidates))
+    if (IdlePassOwed(state, candidates))
     {
         // The pass and its clones go after every plan: appended to the REAL list, which puts them after every lazy
         // block, so the list stays lazy (AppendSwlIdlePass; docs/design/pb-lazy-materialize-memory.md).
@@ -135630,6 +136637,7 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
         long long pass_best_tb     = leafeval::kInvalid;   // graded leaf quantity of pass_best
         long long pass_best_life   = leafeval::kInvalid;   // ...and its life term (exposure telemetry)
         int       pass_best_inf    = -1;                   // ...and its winning rollout's inf stamp
+        int       pass_best_own    = INT_MIN;              // ...and our life after its own turn (WP-L item 3)
         bool      pass_has_best    = false;
         if (rt_on) { rt_pass.clear(); }   // the root candidate recorder: this pass's scores
         bool      pass_aborted     = false;
@@ -135709,6 +136717,9 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
         // 2026-10-15: no unbudgeted-only changes); a budget only re-spends the units it frees.
         const bool tie_prune_here = LaTiePruneOn() && !enforce_budget
                                  && !trace_this && !DomActive();
+        // WP-L item 3: the own-life tie-break is live on this node (the provider decides: a duel side, a life-pressure
+        // opponent, the lever on). One virtual call per pass.
+        const bool own_life_tie = ResolveProvider(state).OwnLifeTieBreak(state);
         // THE NESTED ROUND-WIN STOP (DecisionProvider::NestedRoundWinStop; opt-in, Blood Sun): inside a rollout only
         // (g_rollout_nest > 0 -- never a decision root, budgeted or not), where the solve's reader is its win turn.
         // WHY IT IS EXACT FOR EVERY DECK (for the planned shared commit): the pass's best already wins at
@@ -137325,6 +138336,9 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
             // THE BOUNDARY FAN (BoundaryChooseByRollout): an echo obligation this candidate's apply created, or a
             // Defense of the Heart trigger at the next upkeep, is decided here, and the chosen pins ride the plan
             // if it is adopted.
+            // OUR LIFE once this candidate's own turn is applied (WP-L item 3, the own-life tie-break below): what the
+            // plan itself spent (fetches, shocks, pain), before the opponent's notional turn.
+            const int own_after = copy.players[static_cast<std::size_t>(state.active_player_index)].life;
             const BoundaryChoice sla_bc = BoundaryChooseByRollout(copy, sub_depth, max_turns, budget,
                                                                   pass_has_best ? pass_best_win : max_turns + 1,
                                                                   second_main, tt);
@@ -137358,6 +138372,7 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
             }
             else if (tie_prune_here && pass_has_best && pass_best_win <= max_turns
                 && !(plan.value > pass_best.value)
+                && !(own_life_tie && own_after > pass_best_own)   // WP-L 3: it can win a tie on our life
                 && (pass_best_inf >= 0 || !state.inf_life_possible || !leafeval::InfWinTie()))
             {
                 if (pass_best_win <= copy.turn_number)
@@ -137451,12 +138466,14 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
             else if (leafeval::InfWinTie() && win_turn <= max_turns
                      && (leaf_inf >= 0) != (pass_best_inf >= 0))
             { better = leaf_inf >= 0; }
-            else
-            {
-                better = (tb_live && leaf_tb != pass_best_tb)
-                           ? leaf_tb < pass_best_tb
-                           : plan.value > pass_best.value;
-            }
+            else if (tb_live && leaf_tb != pass_best_tb) { better = leaf_tb < pass_best_tb; }
+            // THE OWN-LIFE TIE-BREAK (WP-L item 3; DecisionProvider::OwnLifeTieBreak, a duel side facing a life-pressure
+            // opponent with MTG_DUEL_LIFE_TIE on -- DEFAULT OFF, the USER's call). On an equal win turn and an equal (or
+            // unmeasured) graded leaf, the line that spent less of OUR life this turn ranks first, ahead of the busier
+            // plan.value. An ORDER among ties only: every candidate is still scored, none is removed.
+            else if (own_life_tie && pass_best_own != INT_MIN && own_after != pass_best_own)
+            { better = own_after > pass_best_own; }
+            else { better = plan.value > pass_best.value; }
             if (better)
             {
                 pass_best_win = win_turn;
@@ -137465,6 +138482,7 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
                 pass_best_tb   = leaf_tb;
                 pass_best_life = leaf_life;
                 pass_best_inf  = leaf_inf;
+                pass_best_own  = own_after;
                 pass_has_best  = true;
             }
             esc_pool.push_back(EscEntry{static_cast<int>(ci), win_turn,
@@ -139218,6 +140236,14 @@ static TranspositionTable::Key BuildBreakpointKey(const GameState& state, bool i
     }
     if (fold_upkeep_pins && state.scripted_suspend_tutor >= 0)
     { Fold(k, 0x535455); Fold(k, static_cast<uint64_t>(state.scripted_suspend_tutor)); }
+    if (fold_upkeep_pins && state.scripted_suspend_burn_cursor < state.scripted_suspend_burn_targets.size())
+    {
+        Fold(k, 0x53554255);
+        Fold(k, state.scripted_suspend_burn_targets.size() - state.scripted_suspend_burn_cursor);
+        for (std::size_t j = state.scripted_suspend_burn_cursor;
+             j < state.scripted_suspend_burn_targets.size(); ++j)
+        { Fold(k, static_cast<uint64_t>(state.scripted_suspend_burn_targets[j] + 1)); }
+    }
     if (fold_upkeep_pins && state.scripted_draw_dredge >= 0)
     { Fold(k, 0xD0ED6E); Fold(k, static_cast<uint64_t>(state.scripted_draw_dredge)); }
     if (fold_upkeep_pins)
@@ -145441,6 +146467,16 @@ TurnSolver::LineCheck TurnSolver::CheckLineExact(const GameState& state_in, bool
                 addSub(a.card_name + " \xE2\x86\x92 " + who, a.card_name + " target",
                        who, a.card_name, "modal");
             }
+            // Toxic Deluge's X is LIFE, not mana: name every X (0 included -- the generic branch below skips it, so a
+            // menu holding X = 0 fell back to the flat dialog) with what it costs and does. Only the provider that
+            // casts it on its own reaches here with no Remand rider (Cyclone's Remand-only cast keeps its labels).
+            else if (a.kind == Action::Kind::CastFromHand && tooth_def
+                     && tooth_def->params.pay_x_life_all_creatures_minus_x && a.remand_by.empty() && a.chosen_x >= 0)
+            {
+                const std::string xs = std::to_string(a.chosen_x);
+                const std::string xt = "X=" + xs + " (pay " + xs + " life; all creatures -" + xs + "/-" + xs + ")";
+                addSub(a.card_name + " " + xt, a.card_name + " X", xt, a.card_name.str(), "x");
+            }
             else if (a.chosen_x > 0 && !(tooth_def && (tooth_def->params.tooth_and_nail || tooth_def->params.lens_imprint_land)))
             { addSub(a.card_name + " X=" + std::to_string(a.chosen_x), a.card_name + " X", "X=" + std::to_string(a.chosen_x), a.card_name, "x"); }
             // NOTE: a.ponder_keep is deliberately NOT a variant token. The Ponder reorder (keep-top
@@ -148379,6 +149415,11 @@ void TurnSolver::WritePostApplyStatePins(GameState& s, const Plan& p)
     if (p.miracle_choice >= 0) { s.scripted_miracle_choice = p.miracle_choice; }
     // Profane Tutor's fetch, chosen where the turn's line crossed into the next upkeep (BoundaryFan) -- write-when-set.
     if (p.suspend_tutor_choice >= 0) { s.scripted_suspend_tutor = p.suspend_tutor_choice; }
+    if (!p.suspend_burn_targets.empty())
+    {
+        s.scripted_suspend_burn_targets = p.suspend_burn_targets;
+        s.scripted_suspend_burn_cursor = 0;
+    }
     if (p.next_draw_dredge_choice >= 0) { s.scripted_draw_dredge = p.next_draw_dredge_choice; }
     if (!p.next_draw_dredge_pins.empty())
     { s.scripted_boundary_dredge = p.next_draw_dredge_pins; s.scripted_boundary_dredge_cursor = 0; }

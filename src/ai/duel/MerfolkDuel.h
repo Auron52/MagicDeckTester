@@ -11,4 +11,12 @@ public:
     using DuelBase<MerfolkProvider>::DuelBase;
     const char* DuelName() const override;
     std::vector<int> KickedIslandizeTargets(const GameState& s, int controller) const override;
+    // E1 / MER1 + MER2 (docs/design/duel-threat-tiers-draft.md section 3): this deck's OWN threat tiers, read by the
+    // opponent (DuelBase, MTG_DUEL_THREAT_ORDER; MER2's islandwalk lift behind MTG_DUEL_MER2).
+    int ThreatTier(const GameState& s, int perm_index) const override;
+    // MER3's answer-first class (read by the opponent behind MTG_DUEL_MER3): a +1/+1 Merfolk lord, an Image copying
+    // one, and the Island-maker while one of our lords is on the battlefield.
+    bool ThreatAnswerFirst(const GameState& s, int perm_index) const override;
+    // MER4 (Merfolk's own side; MTG_DUEL_MER4): the islandize-target ORDER.
+    void IslandizeHostOrder(const GameState& s, int controller, std::vector<int>& land_numbers) const override;
 };
