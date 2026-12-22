@@ -8,6 +8,21 @@ until the USER answers; nothing waits on these. Data sources are named per item.
 * **Q1 EE cast order.** USER 2026-12-22: *"My order is probably good, but we do have a bit of an issue right now
   evaluating such changes in 1v1. I'm not sure of the best way to address that problem."* -> the USER's draft order is
   adopted for EE duels (wip/duel-castorder, lands with the next batch). The evaluation problem is section E below.
+* **E (DPE).** USER 2026-12-22 (answering "Q1", read as the evaluation proposal that answered Q1's concern): *"Q1.
+  That seems worth a try."* -> DPE is being built (`logs/duel/dpe/`).
+* **Q2 (DUEL-FETCH).** USER 2026-12-22, verbatim: *"Q2. That option could be better than what we have, but it isn't
+  necessarily correct. What about cards that aren't in hand yet? For example in Cyclone we might not have Unpredictable
+  Cyclone in hand, but still want to ensure we get 2 Red for Cyclone so that when we successfully dig into it we are able
+  to cast it. The opponent is also important for this decision. For example when playing AGAINST EE your life total only
+  matters in the most extreme of cases. Taking 9 damage from lands shouldn't be an issue. On the other hand vs burn taking
+  just 3 might be a problem for you. We could even have a number that we set for how dangerous taking damage is vs a
+  particular deck that we generate from playing goldfish and/or 1v1 games at different life totals. Essentially the
+  question is how much it speeds them up or makes it impractical to stabilize if you take damage. On the other side, the
+  "need" side we should be a bit more aggressive about defining how helpful it is to have that extra colour. Once you can
+  cast and activate everything in the deck more colours are probably only a nice to have and would only be worth it when
+  life truly does not matter."* -> `MTG_DUEL_FETCH_DEFER` is NOT adopted as is. It is replaced by the need-vs-danger
+  design in `docs/design/duel-colour-need-life-danger.md`, which also covers Q3 (the same life-danger number is the
+  own-life term).
 
 ## E. Evaluating changes in 1v1 (proposal, answering Q1's concern)
 
