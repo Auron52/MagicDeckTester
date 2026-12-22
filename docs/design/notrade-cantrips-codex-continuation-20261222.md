@@ -1,6 +1,6 @@
 # No-trade handoff and Cantrips continuation
 
-Updated 2026-12-22 16:17 UTC. Active owner: Codex `/root`.
+Updated 2026-12-22 16:55 UTC. Active owner: Codex `/root`.
 Objective: pull; complete `notrade-bound-handoff-20261222-claude.md`; then
 analyze Cantrips through full convergence. The original no-trade measurement is complete; repair assessment and Cantrips
 implementation remain active. Continue the work, not just a summary.
@@ -28,6 +28,33 @@ three total mana and a threat across board/hand; only when both are out and the
 land drop is spent do all hand slots open for cantrips/Bolt. The rule must work
 for Brainstorm and smaller retained hands, keeping very few lands/extra threats.
 
+
+## Executed unpruned negative; two-guard repair building — 2026-12-22 16:55 UTC
+
+Pre-guard2 wrapper165037/session38762 finished normal0. Receipt
+OUTR/verification-pre-guard2.json: ordinary3followups/470assertions PASS,
+response1/428 PASS, UNPRUNED3followups has EXACT2 expected Niv order failures
+(2vs7 and1vs7), UNPRUNEDresponse1/492 PASS, HUMAN4/416 PASS. Thus this is an
+executed audit bypass defect, not an inference from static code. Immutable bin
+b36f3501baa7583840e01f386e8cd6c3d3660b270b40fd5db44e383e8c2e241b.
+Completion837 settled; separate2h838 explicitly retired.
+
+ROOT source-onlycommit e4a39819d2c4547c522f58d47a6e2595a7b266f9 adds
+DecisionUnpruned bypass to ONLY legacy reorder SingleCandidate and keep/shuffle
+host guards. SOURCE5bc27e0e274e851e462b6bb41055abadc60d021b,
+TEST93adb83c3652737c3d6d39f3375f314c550fd9ed. No response prune, no Niv
+Brainstorm scope claim. OUTR/followup-inputs.json pins this stage.
+ROOT wrapper166679/session81221 builds all4targets via official build.sh,
+lane2/cap3/jobs2, then lane1/cap3 verify-followup.py. Logs build-followup.log,
+followup.wrapper.{pid,log,rc}, verification-followup.json. Source/test FROZEN.
+Completion849 and separate recurring2h850 VERIFIED, next18:55:11UTC.
+
+Manual overnight-chain status audit16:55 confirms no-trade last3CPUactive,
+baseline scoring gi973 already seen/1000 no normal final receipt yet, current
+build active. Old overall591 had no observed16:50 notification and was retired;
+replacement852 VERIFIED, next18:55:39UTC. ROOT lease618 next17:10:25;
+backup43 acknowledged/revalidated tools+repo, due17:12:16. Continue active turn;
+saved automation's local attachment remains unverified. Goal ACTIVE.
 
 ## Fixture repair and executed response counterexample — 2026-12-22 16:46 UTC
 
