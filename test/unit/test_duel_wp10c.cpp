@@ -613,10 +613,13 @@ TEST_CASE("Duel Midrange Burn: off-turn Searing Blaze uses live landfall and res
 
     GameState double_landfall = X, double_landfall_paid = own;
     double_landfall.battlefield.push_back(chandra);
+    double_landfall.battlefield.back().loyalty = 2;  // first hit alone reaches zero loyalty
+    double_landfall.battlefield.back().pending_death_trigger = 3;  // proves second hit reaches lethal damage
     double_landfall.players[1].land_entered_this_turn = true;
     Take(*twice, double_landfall, double_landfall_paid);
     CHECK(Find(double_landfall, 2) < 0);
     CHECK(double_landfall.players[0].graveyard.size() == 1u);
+    CHECK(double_landfall.players[0].life == 17);
 
     GameState missing_walker = X, walker_partial_paid = own;
     Take(*to_walker, missing_walker, walker_partial_paid);
