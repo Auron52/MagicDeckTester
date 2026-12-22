@@ -463,3 +463,19 @@ full regression and timing/cost validation are still required.
 No profile, mulligan table, value leaf, PGO adoption or expensive regression has
 been generated here. Parent owns those later stages after reviewing coherent
 implementation commits. Original 60-card list and no-trade defaults are preserved.
+
+## Later heuristic checks — preparation only, unmeasured
+
+CantripsProvider derives neutral DeckProvider/Generic and currently owns no
+narrowing override. Generic cleanup returns the full hand ranking, historically
+highest MV first; Ring's effect-discard fallback uses that same ranking. Run the
+NONCLEANUP_SHED_WORST bracket on this full baseline BEFORE any proposed one-index
+bucket override, or first and last would become identical without testing the
+underlying choice. Trace real Ring and cleanup sites separately; SHED_STATS
+covers only cleanup. No measurement or heuristic adoption is claimed here.
+After the fixed analyzer's searched discard evidence, author the required full
+quota/role policy (mana colour coverage, cast-damage/token payoffs, cantrip/dig,
+remaining threats; net permanent quotas against the board) from actual labels,
+report a concrete proposal for nonblocking user review, and validate it. Flat
+STATUS_QUO_OK is not a substitute for this mandatory bucket-policy attempt.
+Use the authoritative heuristic-optimization and analyze-deck Stage5i workflows.

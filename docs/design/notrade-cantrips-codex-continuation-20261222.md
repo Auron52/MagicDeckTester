@@ -1,186 +1,172 @@
 # No-trade handoff and Cantrips continuation
 
-Updated 2026-12-22 11:22 UTC. Active owner: Codex `/root`.
+Updated 2026-12-22 11:48 UTC. Active owner: Codex `/root`.
 Objective: pull; complete `notrade-bound-handoff-20261222-claude.md`; then
 analyze Cantrips through full convergence. The original no-trade measurement is complete; repair assessment and Cantrips
 implementation remain active. Continue the work, not just a summary.
 Concrete root goal: `01a29b50-a2ee-7de3-a124-459cf5650049` (ACTIVE).
 
-## Current override: container restart and disk cleanup
+## Current status — cleanup verified, validation active (11:48UTC)
 
-The container restarted before 10:25 UTC. All previously recorded processes
-1312120/1314765 (old PGO), 1355026 (private full units), 1367518 (viewer audit),
-and 1370112 (settled-source PGO) are absent. Their stages are INTERRUPTED, not
-complete; historical “active” claims below are superseded. Preserve their
-logs and inputs. Authorized validation resumed11:10UTC after cleanup. Requested disk cleanup
-completed10:56UTC: C:free14→48GiB, Docker internal net155.918GiB reclaimed;
-34stale source worktrees removed, all source branches/history retained; one
-permission-blocked checkout restored clean and retained. Generation journals,
-current source/evidence and control-mode preserved. Final all221 reference
-safety scan passed rc0, confirmed11:06UTC. Current ownership, verified timers, standby and receipts
-are in `disk-cleanup-20261222-codex.md`.
+ROOT remains the sole active owner; goal above is ACTIVE. USER explicitly chose
+resume validation, then deferred Docker shutdown/compaction unless space gets
+low again. Cleanup is complete: C:free14→48GiB; separately155.918GiB reclaimed
+inside Docker.34safe stale worktrees removed; all221remaining reference trees
+PASS. Source, references, generation journals, Cantrips/no-trade evidence and
+control-mode preserved. See `disk-cleanup-20261222-codex.md` for exact receipts
+and the permission-blocked maze-r1 restored clean and retained. Do not compact
+or shut down Docker now. Current disk usage327GB inside Docker; C:free48GiB.
 
-Cleanup is fully verified. Optional timing question (resume validation versus a
-user-operated Docker restart) received no reply after a reasonable waiting
-window; ROOT stated the default and is resuming already-authorized validation
-with48GiB C: headroom. No host shutdown is authorized or attempted. Next owned
-long run: PRIMARY PGO on the eight audited study decks, excluding Cantrips from
-compiler training only. Old interrupted training files were copied to
-OUT3/interrupted-combined-pgo-20261222 (4files; no TRAIN_SRC_TREE and profdata
-empty, so --resume-use cannot certify completed training). All46 frozen study
-input pins, sourcea7bb and manifest24dea64... revalidated PASS11:09UTC.
-New output OUT3/resumed-eight-deck-pgo.{log,pid}; command:
-`ulimit -s 65536; flock build/heavy.lock env PGO_THREADS="$(nproc)"
-PGO_COMPILE_JOBS=2 MTG_BUILD_JOBS=2 MTG_RSS_CAP_GB=17 ./build.sh pgo
-decks/Hinata 'decks/Jumbo Cactuar' 'decks/Selesnya Lifegain'
-'decks/Eldrazi Displacer Flicker' 'decks/Accomplished Alchemist' decks/Elves
-'decks/Wellwisher Elves' 'decks/Green Stompy'`.
-Capture actual PID/session/waiter and separate two-hour status timer immediately
-on launch. LAUNCHED11:10UTC: wrapperPID35119/session5507 confirmed live;
-instrumented build reused, now training8jobs/384games with32workers. Immediate
-completion observer98 and separate two-hour status timer99 (~13:11UTC)
-verified live. Training384games completed normally; profile-use build30/31
-at11:22UTC. Retired cleanup-only two-hour timer24; root25-minute timer109
-(next11:46:55UTC) and standby12 (next11:41:46UTC) are verified. Preserve PRIMARY source and runtime pins through study/report.
-Beside it, finish repaired full-unit build in ROOT-owned labels private tree:
-apply the delivered priority source/test patch, verify exact c5ed source and
-7e855 test trees, commit/push, then build all full/focused/regression targets
-through two-slot4GiB lane. No duplicated private priority PGO launch.
+The container restart before10:25UTC killed old PIDs1312120/1314765,1355026,
+1367518,1370112. Historical active-process claims below are superseded. No old
+run was inferred successful. ROOT restarted only after verifying preserved
+source/inputs/checkpoints. All current processes are listed here.
 
-After cleanup, inspect partial builds and existing PGO stamps before choosing
-resume commands. Do not mistake previous session handles/PID files for live
-processes or missing success output for successful completion. Read-only restart
-preflight11:02UTC: actual nproc32; PRIMARY sourcea7bb2d71d8e3bc656f051d3d6f5a8d51eeb078d1,
-but build/PGO/SRC_TREE still9d600040cc823f16cd0f322371720ac708cbf470 (stale).
-Private labels source04c98c8eaa66ae59b84557e5c693c63862bf7ccb;
-private priority sourcec5ed25910d223138f3fe8d10b24df4d8f9b31d66. Preserve old
-build/pgo-work/train.{log,err,manifest.json} and training stamps before a new
-PGO launch overwrites them. scripts/build_pgo.sh offers --resume-use only with
-completed BATCH marker, matching TRAIN_SRC_TREE and exact TRAIN_ARGS. The old
-Cantrips training is invalid evidence and need not be repeated: for the frozen
-eight-deck no-trade study, train only its eight audited decks (same named list
-as original command excluding Cantrips), full nproc workers, compiler/LTO jobs2,
-heavy.lock, RSS17GiB, fresh distinct log. Partial-training normally optimizes
-unvisited code; never shrink analyzer/admission measurement recipes. The eight-deck
-restart above is active. After PGO succeeds, run prepared three-arm study
-with existing input pins, report, then integrate source repairs and continue
-full Cantrips workflow. Four ordered
-source/test exports project exactly to final tested source
-`c5ed25910d223138f3fe8d10b24df4d8f9b31d66` and test tree
-`7e855677742fc9818279c92e85e48d608f2c57aa` (receipt
-OUTC/priority-repair/integration-preview.json); final priority fix is delivered
-and pushed `cd69b85815ede4843209fb826ed5958d868e93a5`, closeout `f0ed9c1c879`.
-The root baseline private tree now has the fourth priority patch committed and
-pushed85ef74cd7d3a7b21ee7cbd24d2f21570d85c68bf, sourcec5ed... and test7e855...
-verified exact. Receipt OUTC/final-full-unit-source-receipt.json. At11:15UTC
-ROOT launched independent full/focused/regression unit target build through
-two-slot lane (cap4GiB per slot, compilerjobs2), session99898; log/pid
-OUTC/final-full-units-build.{log,pid}, observer104, two-hour timer105 (~13:15UTC)
-verified live. Build reached normal done marker11:22UTC; original session no longer
-addressable after context transition. Fresh no-op confirmation session40988
-is capturing normal status before testing. Full-unit execution and explicit human-flag focused test remain owed. Existing focused
-evidence is 40 cases / 94,892 assertions plus human case 80 assertions, and
-all five protocol groups. The interrupted 40-game viewer audit is NOT a pass.
+### Ownership and verified monitoring
 
-11:23UTC next-stage update: fresh no-op rebuild confirmation session40988
-returned0. Final focused default40cases/94,892assertions PASS and explicit
-MTG_HUMAN_PLAY=1 priority case1/80 PASS (fresh runs, both rc0), sourcec5ed/test7e855.
-Full default suite wrapperPID39219/session22242 active via one-slot3GiB lane;
-log/pid OUTC/final-full-units-default.{log,pid}. Fresh fixed-CLI40game viewer
-audit wrapperPID39050/session75941 active through one-slot3GiB lane; output
-OUTC/viewer-priority-after-cleanup.{log,pid}, seeds96930001/count40/maxT12.
-Combined immediate completion observer116 and separate two-hour status117
-(next13:23:16UTC) verified. Retire obsolete unit-build timer105 after execution.
-After default suite, global-bound ON full suite remains owed. Viewer completion
-must be inspected for every hard miss/state gate, not assumed clean from exit0.
+At11:47UTC ROOT checked the active goal, exact PIDs/progress, disk and memory.
+Root25min timer193 VERIFIED due12:12:41UTC, replacing fired109. Same-type standby
+`/root/cleanup_continuity_backup` acknowledges repository/tools and full original
+objective, read-only while root runs; its25min timer15 VERIFIED due12:07:03UTC.
+It has no competing build/sweep. No timer or standby is verified to survive a
+closed turn/host failure: keep the owner turn active, never promise autonomous
+overnight continuation. All code/source worktrees are ROOT-owned now; preserve
+control-mode and other agents' unrelated files.
 
-11:27UTC: USER explicitly chose resume validation, then said keep Docker running;
-compaction only if space becomes tight again. No shutdown/compaction now.
-First final-source full default suite FINISHED1:5440cases/5439PASS,3,987,092
-assertions/2failures, solely old mana-oracle already-won-root fixture2217/2222.
-Isolated rerun1case/9assertions reproduced the same2failures. It initializes
-opponent life0, but the new shared cast-trigger terminal check stops after the
-first Sliver, before greedy replicate can drop Plated; oracle correctly sees no
-payment drop. Do not change correct terminal handling or accept the failed run.
-ROOT replaced that invalid terminal root with a live opponent2, same replicate
-payment drop, and alternate life-paid Probe + Fiery Inscription winning menu.
-Added explicit lethal-state/life-cost and no-winning-alternative controls; source
-engine remains c5ed, test tree now dirty pending verification. Rebuild full and
-regression targets session29603, OUTC/full-unit-live-fixture-build.log through
-lane2/cap4/jobs2. Run isolated test, then full default and boundON suites after
-build0. If it passes export a fifth TEST-ONLY patch for PRIMARY integration.
-Do not call original testtree7e855 full-suite green. Fresh viewer stays active
-on unchanged pinned c5ed CLI. Update receipts/hashes after fixture validation.
+OUT3 = `build/scratch/notrade-life-study-20261222`.
+OUTC = `build/scratch/cantrips-analysis-20261222`.
 
-11:29UTC: live-opponent replacement fixture isolated1case/13assertions PASS0.
-Full rebuilt default wrapper42196/session54551 and global-boundON42459/session23864
-are active through lane1/cap3 each, logs/pid/rc OUTC/final-full-units-live-{default,bound-on}.
-Observer146 watches default,149 watches ON; two-hour status117 still covers units.
-No engine edits; fifth test-only export remains owed after full checks.
-PRIMARY PGO normal installation DONE, sourcea7bb matches fresh SRC_TREE. The
-old session handle is unavailable; normal build.sh completion marker plus fresh
-install/source/training stamps are preserved, not a fabricated exit receipt.
-OUT3/resumed-pgo-evidence/receipt.json pins fresh mtgSHA
-f698298b3e10da22eb763392550183acc0cbc68971388d2ebcff60bc4f4296e4 and analyzerSHA
-498d2059376d7a8a1cee9180edcf592dfb7f32c6759ae37403244e694a27de24;
-384traininggames normal marker. Copied binaries, stamps, args, manifest, logs.
-All46 live frozen input pins revalidated, then staged copies verified exactly.
-1024job/18,944game three-arm study LAUNCHED11:28UTC: wrapper42334/session51421,
-heavy.lock, all32actualnproc workers, RSS17, sourcea7bb, standard seeds96800001
-andHG96810001. Runbuild/runs/notrade-life-study-20261222-codex/run.sh; command
-`ulimit -s 65536; flock build/heavy.lock bash <that absolute run.sh>`.
-Wrapperpid/rc OUT3/life-study.{pid,wrapper.rc}; normal batchrc=0 also required.
-OUT3/{batch.stdout,batch.stderr,STAGED.json} are symlinks to staged batch.out,
-batch.err,STAGED.json. Observer146 and separate two-hour147 (13:28:56UTC)
-verified active. Old PGOtimer99/unit-buildtimer105 retired. Root109/standby12
-still own25minute checks. Inspect progress from this stage, not global heartbeat.
-NEXT after normal completion: strict helper report with existing pins and
-ab_wall.py --base off --arms on,relaxed; inspect every outcome/line difference,
-then publish via imported vol_stage.publish explicitvolume/dest. Present default
-tradeoff to USER, continue Cantrips. PRIMARYsource+profiles+matrix frozen until
-report; do not integrate patches while it depends on live input checks.
+### Active frozen no-trade study — the one big local run
 
-11:33UTC: fifth fixture patch committed/pushed private70e3bde6e, engine source
-unchanged c5ed; final testtreec6bdf8020ea237a4a646cdb507c2669c64a9d1f2.
-OUTC/full-unit-live-fixture.tests.patch SHA
-740f22bccb36ca8a4af62ada017585120add6ebf12b62ef13544bd7e1c5fab00;
-append after prior four exports. OUTC/integration-five-preview.json PASS verifies
-all five in a temporary index produce exact sourcec5ed/testc6bd, PRIMARY untouched.
-OUTC/final-live-unit-receipt.json pins current test binaries; full default and
-boundON running, do not claim PASS before normal status+summary. Viewer currently
-at seed96930009/gi8, beyond interrupted old gi6; still no sweep PASS.
+PRIMARY source remains **a7bb2d71d8e3bc656f051d3d6f5a8d51eeb078d1**, unchanged
+through study/report. All46original input pins and manifest SHA
+24dea64d99e633d27104367725f76b5303d4103d4b42a6d08b36ab5a2f958342
+revalidated before staging; staged source/manifest/runtime copies match. Existing
+prepare is complete: do not rerun prepare or overwrite pins.
 
-11:34UTC: final live-fixture full default suite finished normally0:5440cases and
-3,987,096assertions all PASS. Durable .rc/log/source/test/binary receipt updated
-OUTC/final-live-unit-receipt.json. Global-boundON suite remains active; do not
-conflate its status. After both pass, no further full rerun is needed absent new
-changes/failures. Fresh Cantrips CLI/provider audit and mandatory baseline still
-require source integration and final-source PGO after frozen study/report.
+Fresh8deck PGO training384games and normal installation completed. Evidence
+OUT3/resumed-pgo-evidence/receipt.json and copied binaries/stamps/train logs:
+mtgSHAf698298b3e10da22eb763392550183acc0cbc68971388d2ebcff60bc4f4296e4,
+analyzerSHA498d2059376d7a8a1cee9180edcf592dfb7f32c6759ae37403244e694a27de24.
+The old tool session disappeared; normal build.sh completion marker plus fresh
+source/training/install stamps are preserved, not a fabricated exit receipt.
+Old incomplete training (no TRAIN_SRC_TREE, empty profdata) is preserved under
+OUT3/interrupted-combined-pgo-20261222; it cannot certify --resume-use.
 
-11:38UTC: BOTH final full suites PASS0, each5440cases/3,987,096assertions, default
-and MTG_PAY_REFINE_NOTRADE_BOUND=1. Explicit durable rc files and receipt/log
-hashes are saved in OUTC/final-live-unit-receipt.json. Unit observers146/149
-reported0; observer146 continues to watch study. No repeated full suites needed
-without a new change/failure. Focused default40/94,892 + human1/80 remain PASS.
-Study42337 actual engine has32workers/~30cores busy, RSS~6.7GiB,9,168games/533jobs
-completed of18,944/1,024 at11:38UTC. Viewer39050/75941 advancing seed96930011/gi10.
-C:free48GiB; Dockerused327GB, no swap pressure. No queued second big run.
-NEXT waits remain strict three-arm study completion/report and40game audit,
-then source integration/final-source PGO/provider/baseline/suite/Stage5.
+Compiler training omitted Cantrips only. Static owned-stack scope of all eight
+study decks PASS in OUT3/owned-stack-scope.json; old source has Cantrips census
+UB and is NOT valid Cantrips runtime/admission evidence. Partial compiler
+training optimizes unvisited code normally; actual measurement recipes stay full.
 
-One untested follow-up idea for the no-trade ceiling: a life-gaining mana tap
-could raise Accomplished Alchemist's yield during replay, invalidating a sum
-of independently measured positive maxima. First check whether an implemented
-mana source actually provides this dependency (e.g. Pristine Talisman); then
-require executed caller-eligible OFF-accepts/ON-skips evidence before claiming
-a failure. Read-only DB check during cleanup: Pristine Talisman is absent;
-Alchemist's parameter is `mana_per_life_gained`; the direct mana tap/life key
-scan found Grove's opponent gain and life costs, not an implemented own-life
-mana gain source. This does not prove the broader ceiling. No fixture or source
-change has been made for this idea. Existing
-energy, converter and life-consequence fixtures/evidence remain valid.
+Study launched11:28UTC: wrapper**42334**, engine**42337**, session**51421**;
+32actualnproc workers, RSS17GiB, rootheavy.lock. Stage:
+`build/runs/notrade-life-study-20261222-codex`. Exact launch from PRIMARY:
+`ulimit -s 65536; flock build/heavy.lock bash
+/workspaces/MagicDeckTester/build/runs/notrade-life-study-20261222-codex/run.sh`.
+run.sh/STAGED.json pin all env, paths and CLI args. Wrapper pid/rc:
+OUT3/life-study.{pid,wrapper.rc}; also require batch's own finalrc=0. OUT3/
+{batch.stdout,batch.stderr,STAGED.json} symlink to stage's batch.out/batch.err/
+STAGED.json. Immediate completion observer146 VERIFIED; separate2h timer147
+due13:28:56UTC. OldPGOtimer99 retired. At11:47 engine~30cores/RSS6GiB, freeRAM13GiB,
+no swap pressure or allocation errors. No second big local run is queued.
 
-## Ownership and continuity
+Total**1,024jobs/18,944games** =15,360physical A/B arm games +3,584DIAG games.
+**5,120physical seed identities**, shared OFF across strictON and life-relaxedON;
+not10,240independent pairs. Six dispatch rotations;320paired16game chunks per
+comparison. ab_wall.py labels its chunk counts/per-chunk means as games: interpret
+raw320as chunks, use strict report/5120for actual per-game counts and means.
+Both ON arms retain energy and strictly-positive-source guards. std96800001,
+HG96810001; DIAG96700001+offsets. Read only this stage's progress, not global
+heartbeat files overwritten by other jobs.
+
+### Repaired Cantrips source — full unit verification COMPLETE
+
+ROOT private tree `.claude/worktrees/cantrips-disposition-labels-20261222-codex`,
+branch codex/cantrips-disposition-labels-20261222, pushed**70e3bde6e765bcdbe1d81bc411aadce365e7aaaa**.
+Engine source**c5ed25910d223138f3fe8d10b24df4d8f9b31d66**;
+final testtree**c6bdf8020ea237a4a646cdb507c2669c64a9d1f2**.
+Fresh target builds returned0; final full default and global-boundON each PASS0:
+**5440cases/3,987,096assertions**. Durable logs/rc files OUTC/
+final-full-units-live-{default,bound-on}.{log,rc}; source/test/binary/log pins
+OUTC/final-live-unit-receipt.json. Focused default40/94,892 and explicit
+MTG_HUMAN_PLAY=1 priority case1/80 also PASS0. No full rerun absent new changes.
+
+First full run failed one old oracle fixture with opponent already at life0;
+correct terminal handling ends after the first Sliver before its expected
+payment drop. Isolated old fixture reproduced2failures. Test-only70e3bde6e uses
+a live opponent and real Probe/Fiery winning alternative; isolated1/13 PASS.
+No engine change for that fixture and no failed run called green.
+
+Apply **FIVE** ordered source/test-only exports to PRIMARY only AFTER frozen
+study/report. First four are in OUTC/priority-repair/integration-preview.json;
+fifth OUTC/full-unit-live-fixture.tests.patch SHA
+740f22bccb36ca8a4af62ada017585120add6ebf12b62ef13544bd7e1c5fab00.
+OUTC/integration-five-preview.json PASS proves all five in a temporary index
+produce exactly sourcec5ed/testc6bd, PRIMARY/index untouched. Earlier four-patch
+preview testtree7e855 is superseded for final full suites. No child-owned process.
+
+### Active fresh40game human viewer audit
+
+Wrapper**39050**, Python**39064**, session**75941**, lane1/cap3GiB. Sourcec5ed
+preservedCLI OUTC/priority-repair/mtg SHA
+abd28fda6d254474064e7b205febb01159fdf9e519403399b4f6ccedcb0f5265.
+Exact command: `ulimit -s 65536; bash scripts/box_lane.sh --slots 1 --cap-gb 3
+-- env MTG_BIN=/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/priority-repair/mtg
+PYTHONUNBUFFERED=1 python3 scripts/audit_viewer_decisions.py
+decks/Cantrips/Cantrips.cod - 96930001 40 12`.
+OUTC/viewer-priority-after-cleanup.{log,pid}; observer116 VERIFIED, separate2h
+status117 due13:23:16UTC. Old unitbuild timer105 retired. Sourcec5ed/Release
+frozen. Static10decision types/oracle cross-check clean; dynamic passed old
+interruptedgi6 and now advancinggi12. **No40game runtime PASS yet.** Inspect all
+hard misses, driver failures and state-gated/unverified rows after normal completion.
+Observer stores completion-viewer; persist its exit receipt when it fires. No viewer server.
+
+### Provider routing COMPLETE; Windows CI queued
+
+Final-source c5ed provider routing PASS0 with preservedCLI: ownCantripsProvider,
+certNotAssessed, actual defaultkeep/no profile. OUTC/provider-final-source.
+{log,manifest.json,receipt.json,rc} preserve script/header/deck/DB/binary pins.
+Observer187 complete; timer188 retired. This is routing, not speed/admission.
+
+Current source/test Windows CI run**51046515085** (70e3bde6e) is pending behind
+older samebranch85ef74 run51042761702, which is still building. Do NOT cancel
+in-flight CI. Rootwatch wrapper**46130**, session**98774**, command
+`gh run watch 51046515085 --interval 60 --exit-status`; output/pid/rc OUTC/
+windows-final-source-ci.{log,pid,rc}. Observer181 and separate2h timer182
+VERIFIED, next13:43:25UTC. No current Windows PASS claim.
+
+### Next actions, in order
+
+1. After study normal completion, preserve final receipts and run:
+   `python3 docs/design/notrade-bound-validation-20261222.py report --out
+   build/scratch/notrade-life-study-20261222`, then
+   `python3 scripts/ab_wall.py <OUT3/manifest.json> <OUT3/batch.stdout>
+   --base off --arms on,relaxed`. Strict pins, identities, work and normalrc must
+   pass. Inspect EVERY changed outcome/line plus DIAGother; counts above prevent
+   double-counting and chunk/per-game confusion. Publish using imported
+   vol_stage.publish with explicitvolume/stage/dest; no subprocess --publish
+   default points to another checkout. Report actual savings/drawbacks and ask
+   USER nonblocking for the reserved default choice; keep current OFF meanwhile.
+2. Integrate five exports, verify sourcec5ed/testc6bd, commit/push. If USER chooses
+   a default/source change, include it before the final-source optimized build.
+   Build fresh PGO for Cantrips (do not reuse old sourcea7). Avoid a second big
+   run; use rootheavy.lock, actualnproc, compile/LTOjobs2, preserved train evidence.
+3. Complete fresh40game audit/WindowsCI; root-cause all failures. FixedCLI exact
+   failedCSV and all five earlier protocol groups already PASS, not full40coverage.
+4. Full fixed analyzer baseline recipe, cost admission against pinned Hinata same
+   batch, all3suite tiers/GT, full shared-core smoke+regression, Stage5 mismatch /
+   multidepth / leaf / heuristic/discard / same-type Codex-play sweep, blocking
+   verify_deck and Stage6disclosure. Existing instructions/details below remain
+   mandatory. No exhaustive mulligan/value generation. Do not stop at a summary.
+
+Residual no-trade proof scope: all demonstrated energy/converter consequences
+have guards; strict bound is still not globally proved for dynamic source
+contexts. The speculative own-life-gain mana-tap/Alchemist dependency lacks an
+implemented source in this DB (Pristine Talisman absent); do not call it an actual
+counterexample without executed caller-eligible OFF-accepts/ON-skips evidence.
+Existing energy, converter and supplied-payment life-kill fixtures remain valid.
+
+## Historical ownership and continuity (superseded above)
 
 - Root owns primary no-trade validation, these task docs, and later Cantrips stages.
 - Root ownership/progress checked07:25:57 after timer611 fired07:25:52.
