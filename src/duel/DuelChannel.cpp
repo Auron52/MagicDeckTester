@@ -334,6 +334,9 @@ PublicView Snapshot(const GameState& s)
                 else if (CreatureHasFirstStrike(p, s))   { c.AddKeyword(Keyword::FirstStrike); }
                 if (CreatureHasDeathtouch(p, s))         { c.AddKeyword(Keyword::Deathtouch); }
                 if (CreatureHasLifelink(p, s))           { c.AddKeyword(Keyword::Lifelink); }
+                // The responder casts instants in this state during the active side's turn.
+                // Keep prowess so that cast-time triggers pump this live projection.
+                if (p.card.HasKeyword(Keyword::Prowess))  { c.AddKeyword(Keyword::Prowess); }
             }
             else if (twin != nullptr && twin->params.creature_requires_devotion > 0)
             {
