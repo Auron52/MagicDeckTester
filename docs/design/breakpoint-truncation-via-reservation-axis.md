@@ -37,14 +37,13 @@ Replace tail materialization with an explicit per-plan **reservation choice**:
 
 * Enumerate subsets only up to the first information point (the first draw/reveal breakpoint the
   plan's casts open).
-* Attach a small reservation axis to each truncated plan: which mana (colour/amount, possibly
-  which specific sources per the scarcity rules) to HOLD through the prefix's payments. The
-  candidate reservations are derived from what the old tails would have implied — the distinct
-  {cost of a would-be tail cast} set, deduped — so the axis is a handful of options, not a
-  combinatorial space. "Reserve nothing" is always a candidate and reproduces the {Ponder}-alone
-  plan.
-* The tap layer consumes the reservation exactly where it consumes the tail today (the
-  spanning-subset read becomes a reservation read). `UnprunedGate::TapReserve` and
+* Attach a small **intent** axis to each truncated plan: which card or cost shape to keep
+  payable through the prefix. The payer chooses the actual sources and colours. Candidate
+  intents come from the distinct costs the old tails implied, deduped, so the axis is a
+  handful of options rather than a source-allocation search. "Hold nothing" is always a
+  candidate and reproduces the {Ponder}-alone plan.
+* The tap layer consumes the intent where it consumes the tail today (the
+  spanning-subset read becomes an intent read). `UnprunedGate::TapReserve` and
   docs/design/mana-source-reservation.md are the standing machinery/doc this composes with.
 * The continuation at the information point then decides the actual casts on the post-draw
   state, as it already does — but the enumerator no longer pays for tail combinatorics, and

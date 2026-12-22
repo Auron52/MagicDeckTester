@@ -5906,6 +5906,24 @@ try
         // ported: the burn-only HeldDropOpensDrawContinuation land before the re-solve (Solve plays its own drop).
         if (m_lookahead_depth <= 0)
         {
+            // A cast-trigger draw in a d0 post-combat tail hands the new hand to the ordinary
+            // second pass. That pass plays an open land before solving again (Kozilek in
+            // KeepMana). An activated tutor instead resolves inline, so its fetched spell can
+            // still be cast in this main phase (Eye of Ugin).
+            const bool tail_cast_draw = exec_tail && std::any_of(plan.actions.begin(), plan.actions.end(),
+                [](const Action& a)
+                {
+                    if (a.kind != Action::Kind::CastFromHand) { return false; }
+                    const CardDefinition* d = CardDatabase::Instance().Lookup(a.card_name);
+                    return d != nullptr && d->params.cast_trigger_draw > 0;
+                });
+            if (tail_cast_draw)
+            {
+                note("t");
+                out = TurnSolver::Plan{};
+                out.land_decided = true;
+                return true;
+            }
             note("0");
             // NOT PORTED (report 6): the executor's end-of-main held-drop replay before this re-solve. Playing the held land
             // here (TryPlayLandKeeping / TryPlayLand on the live state, mid-apply) fixed mazesend d0 gi 1 T7's order but left
@@ -6196,7 +6214,16 @@ try
     {
         plan = std::move(m2_exec_tail);
         census_arm("tail", false);
-        if (one_apply("tail")) { return false; }
+        const std::vector<int> tail_hand_before = m_lookahead_depth <= 0
+            ? TurnSolver::HandCardNumbers(state) : std::vector<int>{};
+        if (one_apply("tail"))
+        {
+            // A d0 tail can draw during its apply. The executor asks for another pass in this
+            // main phase so its land block can use the new hand (KeepMana's Kozilek draw).
+            // Full-depth tails resolve their continuations inside the applier.
+            return m_lookahead_depth <= 0 && !OpponentHasLost(state) && !SelfHasLost(state)
+                && TurnSolver::HandGainedACard(tail_hand_before, state);
+        }
         if (plan.cast_trigger_target_choice >= 0)
         { cast_trigger_target_exec.emplace(plan.cast_trigger_target_choice, state.TurnSeq(), state.cast_target_trigger_ordinal); }
     }
@@ -7068,11 +7095,16 @@ try
             split_post_combat_tail();
         }
     }
-    // STEP 4b: a phase with NO plan (play_this_phase false: the main 2 of a deck that does not search it) does nothing.
-    // Applying an EMPTY plan through the applier (4a) ran ApplyPlanDirect's dig loop in that main 2 -- the realised cycle
-    // the search never modelled that the executor's main-1-only dig rule exists to prevent (fluctuator d3 gi 8 T2: a
-    // main-2 Canyon Slough chain, T3 -> T4; 12 searched smoke games slower). Under the lever only.
-    if (s_one_applier && !play_this_phase && !exec_tail) { return false; }
+    // An unplanned main 2 still runs the applier's end-of-main effects, including EDF's go-off.
+    // The executor skipped both its land block and its reactive dig in this phase. Suppress the
+    // applier's corresponding defaults so it cannot spend a searched line's future fuel.
+    if (s_one_applier && !play_this_phase && !exec_tail)
+    {
+        plan.dig_choice = 0;
+        plan.land_decided = true;
+        one_apply("empty");
+        return false;
+    }
     if (!pb_keep_captured) { pb_keep_exec = TurnSolver::PutBackKeepNumbers(state, plan); }
 
     // Deploy a creature from hand via Aether Vial (lords boost subsequent spell evals).
