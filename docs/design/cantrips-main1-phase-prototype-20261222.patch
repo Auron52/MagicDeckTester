@@ -1,0 +1,437 @@
+diff --git a/src/ai/DecisionProviders.cpp b/src/ai/DecisionProviders.cpp
+index 72b99c243..cc0f77a95 100644
+--- a/src/ai/DecisionProviders.cpp
++++ b/src/ai/DecisionProviders.cpp
+@@ -89826,6 +89826,78 @@ std::vector<int> Shed(const GameState& s, int retained)
+ bool OwnLook() { return !g_look_target_opponent; }
+ }
+ 
++// USER permits either main for equivalent Cantrips lines. This experiment keeps
++// main 1 complete and opens a full main 2 at conservative native boundaries.
++// Passive goldfish only: revalidate before active-opponent integration.
++bool CantripsMain1PolicyOn()
++{
++    return CantripsMain1PruneFlagOn() && !HumanPlayActive()
++        && !DecisionUnpruned(UnprunedGate::MainPhase);
++}
++namespace {
++const std::map<std::string,int>& CantripsNativePhasePool()
++{
++    static const std::map<std::string,int> pool={{"Brainstorm",4},{"Gitaxian Probe",4},
++        {"Portent",2},{"Ponder",4},{"Opt",4},{"Manamorphose",4},{"Sleight of Hand",3},
++        {"Preordain",4},{"Lightning Bolt",4},{"Fiery Inscription",4},{"Talrand, Sky Summoner",1},
++        {"Guttersnipe",4},{"Cascade Bluffs",1},{"Island",9},{"Izzet Boilerworks",2},
++        {"Steam Vents",2},{"Sulfur Falls",4}};
++    return pool;
++}
++}
++bool CantripsMain1PruneForDeck(const Decklist& deck)
++{
++    if (!CantripsMain1PolicyOn()
++        || dynamic_cast<const CantripsProvider*>(&SelectDecisionProvider(deck))==nullptr)
++    { return false; }
++    std::map<std::string,int> counts;
++    for (const Card& c:deck.mainboard) { ++counts[c.m_name.str()]; }
++    // The public-library fallback is justified for this exact pool's counts;
++    // changing the list restores the full phase until separately qualified.
++    return counts==CantripsNativePhasePool();
++}
++bool CantripsProvider::MayOpenRestrictedSecondMain() const
++{ return CantripsMain1PolicyOn(); }
++bool CantripsProvider::RestrictedSecondMainLive(const GameState& s) const
++{
++    if (!CantripsMain1PolicyOn() || !s.deck_cantrips_main1_pool) { return false; }
++    const Player& me=s.ActivePlayer();
++    // Net hand size cannot detect Ring's draw/discard substitution. Keep the
++    // whole phase once loot is possible, without predicting a bearer/attack.
++    // <=32 is a deliberately generous public-count fallback: the exact pool
++    // has29 net-one cantrips, a temporary Brainstorm draw burst of2 and at most
++    // one newly enabled Ring loot. Never inspect hidden library identities.
++    if (me.ring_level>=2 || me.library.size()<=32
++        || s.hand_size_at_combat<0 || s.battlefield_at_combat<0
++        || static_cast<int>(me.hand.size())>s.hand_size_at_combat
++        || static_cast<int>(s.battlefield.size())>s.battlefield_at_combat
++        || !s.stack.empty() || !s.waiting_declared_attack_triggers.empty()
++        || !s.pending_ring_temptations.empty() || s.m2_tail || s.floating_mana.Total()!=0
++        || !s.stack_rules_observable || me.pending_miracle_card_number!=0
++        || s.triad_rules_observable || s.compressed_opponent_upkeep || s.dmg_events_armed
++        || s.player_lost_on_draw || s.deck_has_cant_lose_lock)
++    { return true; }
++    const auto& native=CantripsNativePhasePool();
++    for (const Card& c:me.hand)
++    {
++        const auto* d=CardDatabase::Instance().LookupCached(c);
++        if (!d || c.m_is_staged || !native.contains(c.m_name.str())
++            || c.m_name=="Fiery Inscription"
++            || (d->card.IsLand() && me.lands_played_this_turn<me.LandDropsAvailable()))
++        { return true; }
++    }
++    for (const Permanent& p:s.battlefield)
++    {
++        if (p.def_absent || p.is_token || p.is_animated || p.pay_sac_eaten) { return true; }
++        const auto& n=p.card.m_name;
++        if (p.controller_index==s.active_player_index)
++        { if (!native.contains(n.str())) { return true; } }
++        else if (n!="Plains" && n!="Island" && n!="Swamp" && n!="Mountain" && n!="Forest")
++        { return true; }
++    }
++    return false;
++}
++
+ // Goldfish-only experiment: the next resolution itself wins, so optional
+ // responses cannot improve the win turn. No lower-stack damage, draw, future
+ // payment or combat projection participates in this certificate. Revalidate or
+diff --git a/src/ai/DecisionProviders.h b/src/ai/DecisionProviders.h
+index cb7af5c7d..dea0aa0ab 100644
+--- a/src/ai/DecisionProviders.h
++++ b/src/ai/DecisionProviders.h
+@@ -467,11 +467,16 @@ public:
+ 
+ // Cantrip chains with instant/sorcery cast payoffs. The bucket prototype is
+ // UNADOPTED: provider policy only, with independent pooled A/B restoration.
++bool CantripsMain1PolicyOn();
++bool CantripsMain1PruneForDeck(const Decklist& deck);
++
+ class CantripsProvider : public DeckProvider
+ {
+ public:
+     const char* Name() const override { return "Cantrips"; }
+     bool SearchOptionalPriorityResponses(const GameState&) const override;
++    bool RestrictedSecondMainLive(const GameState&) const override;
++    bool MayOpenRestrictedSecondMain() const override;
+     std::vector<int> CleanupDiscardCandidates(const GameState&, const std::vector<std::string>*) const override;
+     std::vector<int> CleanupDiscardShedOrder(const GameState&, const std::vector<std::string>*) const override;
+     bool CleanupDiscardShedStable() const override;
+diff --git a/src/ai/Dominance.h b/src/ai/Dominance.h
+index 33fee87aa..df243fb7a 100644
+--- a/src/ai/Dominance.h
++++ b/src/ai/Dominance.h
+@@ -1033,6 +1033,7 @@ inline DomSnap Build(const GameState& s, const DecisionProvider& prov,
+     std::uint64_t e = 0x0D0117ull;
+     auto fold = [&e](std::uint64_t v) { e = Mix(e, v); };
+     FoldTriadRulesState(s, fold);
++    if (s.deck_cantrips_main1_pool) { fold(0xCA4711A101ull); }
+ 
+     fold(static_cast<std::uint64_t>(s.turn_number));
+     // EXTRA TURNS: pending / taken / in_extra_turn are exact-match (more pending is never worse, but the
+diff --git a/src/ai/EngineFlags.h b/src/ai/EngineFlags.h
+index d84beac68..7277566b6 100644
+--- a/src/ai/EngineFlags.h
++++ b/src/ai/EngineFlags.h
+@@ -18,6 +18,14 @@
+ #include <utility>
+ #include <vector>
+ 
++// DEFAULT OFF; native Cantrips first-main experiment. The provider and runner
++// share this per-job reader; human/unpruned bypass is shared in the provider.
++inline bool CantripsMain1PruneFlagOn()
++{
++    static const bool on = EnvOn("MTG_CANTRIPS_MAIN1_PRUNE");
++    return heurarm::Flag(heurarm::CANTRIPS_MAIN1_PRUNE,on);
++}
++
+ // Numeric diagnostic selector, unset=-1. Shared by rollout observation and the
+ // live checkpoint log; it never enables replay or changes a searched choice.
+ inline bool NonconvTraceSeedMatches(std::uint64_t game_seed)
+diff --git a/src/ai/HeuristicArm.h b/src/ai/HeuristicArm.h
+index c6af15191..97bd16ded 100644
+--- a/src/ai/HeuristicArm.h
++++ b/src/ai/HeuristicArm.h
+@@ -1290,6 +1290,7 @@ enum Slot : int
+     CANTRIPS_SCRY_PRUNE,      // MTG_CANTRIPS_SCRY_PRUNE: UNADOPTED whole-look bucket prune, DEFAULT OFF
+     CANTRIPS_REORDER_PRUNE,   // MTG_CANTRIPS_REORDER_PRUNE: UNADOPTED own Ponder/Portent whole-choice prune, DEFAULT OFF
+     CANTRIPS_LETHAL_RESPONSE_PRUNE, // MTG_CANTRIPS_LETHAL_RESPONSE_PRUNE: UNADOPTED native top-object lethal fold, DEFAULT OFF
++    CANTRIPS_MAIN1_PRUNE, // MTG_CANTRIPS_MAIN1_PRUNE: UNADOPTED native first-main policy, DEFAULT OFF
+     COUNT
+ };
+ 
+@@ -2524,6 +2525,7 @@ inline const char* Name(int slot)
+         "MTG_CANTRIPS_SCRY_PRUNE",
+         "MTG_CANTRIPS_REORDER_PRUNE",
+         "MTG_CANTRIPS_LETHAL_RESPONSE_PRUNE",
++        "MTG_CANTRIPS_MAIN1_PRUNE",
+     };
+     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
+     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).
+diff --git a/src/ai/TurnSolver.cpp b/src/ai/TurnSolver.cpp
+index f55eaef47..ebdfd53e1 100644
+--- a/src/ai/TurnSolver.cpp
++++ b/src/ai/TurnSolver.cpp
+@@ -131006,6 +131006,8 @@ static TranspositionTable::Key BuildSimKeyBase(const GameState& state, int max_t
+         canon_items.clear();
+     };
+ 
++    // Active-only policy tag: off/mixed decks keep their exact existing key.
++    if (state.deck_cantrips_main1_pool) { Fold(k,0xCA4711A101ull); }
+     Fold(k, 0x5117); // section tag: scalars
+     Fold(k, static_cast<uint64_t>(max_turns));
+     Fold(k, second_main ? 1u : 0u);
+diff --git a/src/core/GameState.h b/src/core/GameState.h
+index e2d6419be..1de126e6d 100644
+--- a/src/core/GameState.h
++++ b/src/core/GameState.h
+@@ -1699,6 +1699,9 @@ struct GameState
+     // classifier inactive for any state not built through SetupGame (conservative: a filter that
+     // silently narrows nothing beats one that silently deletes casts).
+     bool                     uses_second_main      = false;
++    // Exact native60 Cantrips phase-policy eligibility, stamped once per game.
++    // Default false keeps unstamped/mixed decks on their original phase policy.
++    bool                     deck_cantrips_main1_pool = false;
+     // Does the deck run an attack-untap card (Jorn, God of Winter: attack_untap_snow_permanents)?
+     // (Also stamped for a COMBAT-KEPT-MANA card -- End-Raze Forerunners' team vigilance grant, Boars I3a --
+     // whose clause lives in the same predicate; the name is historical.)
+diff --git a/src/runner/GoldFishRunner.cpp b/src/runner/GoldFishRunner.cpp
+index 57115ecb1..9e2a9a73c 100644
+--- a/src/runner/GoldFishRunner.cpp
++++ b/src/runner/GoldFishRunner.cpp
+@@ -78,7 +78,7 @@ bool GoldFishRunner::DeckUsesSecondMain(const Decklist& deck)
+         const CardDefinition* def = CardDatabase::Instance().LookupCached(c);
+         if (!def) { continue; }
+         if (def->params.spectacle_cost.has_value()) { return true; }
+-        if (def->params.etb_ring_tempts > 0) { return true; }
++        if (def->params.etb_ring_tempts > 0 && !CantripsMain1PruneForDeck(deck)) { return true; }
+         // INDRIK STOMPHOWLER (Green Stompy, 2026-12-20): its MANDATORY "destroy target artifact or enchantment" hits
+         // one of OUR permanents against the goldfish. A lone Lightning Greaves hasting this turn's fresh fatty makes a
+         // pre-combat Indrik cost that attack (the Greaves is its only target), and holding Indrik costs a turn of the
+@@ -1540,6 +1540,7 @@ void GoldFishRunner::StampDeckTraits(GameState& state, const Decklist& deck)
+     // Structural gate for the classifier: a deck that never plays a second main must never have
+     // casts deferred INTO one (defer == delete there). Stamped from the same detector the runner
+     // uses to decide whether to play post-combat mains, so the two can never disagree.
++    state.deck_cantrips_main1_pool = CantripsMain1PruneForDeck(deck);
+     state.uses_second_main     = DeckUsesSecondMain(deck);
+     // Moraug, Fury of Akoum (2026-10-23): extra combats and the per-attack count are only ever live in a deck
+     // that runs an additional-combat landfall card or an attack-count pump. MAINBOARD ONLY, for the Jorn
+diff --git a/test/unit/test_cantrips.cpp b/test/unit/test_cantrips.cpp
+index 8b875a576..6ed82d081 100644
+--- a/test/unit/test_cantrips.cpp
++++ b/test/unit/test_cantrips.cpp
+@@ -71,6 +71,22 @@ struct CBArm
+     }
+     ~CBArm() { heurarm::t_arm = old; }
+ };
++struct CMArm
++{
++    heurarm::Arm old=heurarm::t_arm;
++    explicit CMArm(bool enabled) { heurarm::t_arm[heurarm::CANTRIPS_MAIN1_PRUNE]=enabled; }
++    ~CMArm() { heurarm::t_arm=old; }
++};
++Decklist CMDeck()
++{
++    (void)CD("Guttersnipe");
++    return DeckLoader::LoadFromFile(ResolveHeuristicDefaultsPath("decks/Cantrips/Cantrips.cod"));
++}
++struct CMSearchScope
++{
++    CMSearchScope(){TurnSolver::SetSearchedPlay(true);}
++    ~CMSearchScope(){TurnSolver::SetSearchedPlay(false);}
++};
+ template<class T> struct Hook
+ {
+     T*& slot; T* old;
+@@ -779,10 +795,11 @@ TEST_CASE("Manamorphose: owned stack preserves the selected remaining bill acros
+     ManaCost both;both.red=2;CHECK(AvailableManaPool(s).CanPay(both));
+ }
+ 
+-TEST_CASE("Ring combat: the fresh loot hand replans an admitted second-main tail in both hosts")
++namespace {
++GameState CNPaidRingBase()
+ {
+-    TurnSolver::ClearPerGameCaches();TurnSolver::SetSearchedPlay(true);
+-    auto base=CS();base.turn_number=1;base.stack_rules_observable=true;base.uses_second_main=true;
++    auto base=CS();base.turn_number=1;base.stack_rules_observable=true;
++    GoldFishRunner::StampDeckTraits(base,CMDeck());
+     base.players[0].hand={CC("Steam Vents",3),CC("Island",2),CC("Sulfur Falls",4),
+         CC("Fiery Inscription",10),CC("Fiery Inscription",11),CC("Guttersnipe",1),CC("Lightning Bolt",13)};
+     CL(base.players[0].library,{CC("Island",12),CC("Island",15),CC("Island",31),CC("Island",32),
+@@ -855,9 +872,20 @@ TEST_CASE("Ring combat: the fresh loot hand replans an admitted second-main tail
+     {return p.card.IsLand() && !p.tapped;})==4);
+     CHECK(base.spells_cast_this_turn==0);
+     REQUIRE(!base.players[0].library.empty());CHECK(base.players[0].library[0].m_number==21);
++    return base;
++}
++}
++
++TEST_CASE("Ring combat: the fresh loot hand replans an admitted second-main tail in both hosts")
++{
++    for(bool main1 : {false,true})
++    {
++    CMArm arm(main1);
++    TurnSolver::ClearPerGameCaches();TurnSolver::SetSearchedPlay(true);
++    auto base=CNPaidRingBase();
+     TurnSolver::AttachPostCombatTail(base,TurnSolver::Plan{});
+     auto native=base,rollout=base;
+-    AIEngine ai(MulliganProfile::DefaultProfile(),1,0);ai.SetMaxTurns(base.turn_number);ai.SetSearchPostCombat(true);
++    AIEngine ai(MulliganProfile::DefaultProfile(),1,0);ai.SetMaxTurns(base.turn_number);ai.SetSearchPostCombat(base.uses_second_main);
+     GameEngine game(ai);
+     MtgTestSeam::GeCombatPhase(game,native);
+     native.phase=Phase::PostCombatMain;native.step=Step::MainPhase;
+@@ -873,6 +901,7 @@ TEST_CASE("Ring combat: the fresh loot hand replans an admitted second-main tail
+     CHECK(native.spells_cast_this_turn==2);CHECK(rollout.spells_cast_this_turn==2);
+     CHECK_FALSE(native.m2_tail);CHECK_FALSE(rollout.m2_tail);
+     TurnSolver::SetSearchedPlay(false);
++    }
+ }
+ 
+ TEST_CASE("Cantrips upkeep: inactive non-owned libraries do not admit a new numeric response menu")
+@@ -3510,3 +3539,161 @@ TEST_CASE("Cantrips lethal response: lower Bolt and self target cannot suppress
+         }
+     }
+ }
++
++namespace {
++GameState CMState(int controller=0)
++{
++    // Constructed dispatch state (33 Islands), not a native-deal quality witness.
++    auto s=CS();s.active_player_index=controller;
++    GoldFishRunner::StampDeckTraits(s,CMDeck());
++    s.players[controller].lands_played_this_turn=1;
++    CP(s,"Guttersnipe",1,controller);CP(s,"Steam Vents",2,controller);
++    CP(s,"Island",3,controller);CP(s,"Sulfur Falls",4,controller);
++    s.players[controller].hand={CC("Lightning Bolt",11)};
++    for(int i=0;i<33;++i){s.players[controller].library.push_back(CC("Island",100+i));}
++    s.hand_size_at_combat=static_cast<int>(s.players[controller].hand.size());
++    s.battlefield_at_combat=static_cast<int>(s.battlefield.size());
++    return s;
++}
++}
++
++TEST_CASE("Cantrips main1: exact-pool eligibility and alternating per-job controls")
++{
++    auto deck=CMDeck();REQUIRE(deck.mainboard.size()==60);
++    for(bool enabled : {false,true,false,true})
++    {
++        CMArm arm(enabled);
++        const bool policy=enabled && !HumanPlayActive() && !DecisionUnpruned(UnprunedGate::MainPhase);
++        auto s=CS();GoldFishRunner::StampDeckTraits(s,deck);
++        CHECK(s.deck_cantrips_main1_pool==policy);
++        CHECK(s.uses_second_main==!policy);
++        CHECK(CantripsMain1PruneForDeck(deck)==policy);
++        auto changed=deck;changed.mainboard.push_back(CC("Opt",1000));
++        CHECK_FALSE(CantripsMain1PruneForDeck(changed));
++        auto other=CS();GoldFishRunner::StampDeckTraits(other,changed);
++        CHECK_FALSE(other.deck_cantrips_main1_pool);CHECK(other.uses_second_main);
++        Decklist no_ring;no_ring.mainboard={CC("Guttersnipe",1),CC("Island",2)};
++        GoldFishRunner::StampDeckTraits(other,no_ring);
++        CHECK_FALSE(other.deck_cantrips_main1_pool);
++        CHECK_FALSE(other.uses_second_main);
++        CHECK_FALSE(CantripsProvider{}.RestrictedSecondMainLive(other));
++    }
++}
++
++TEST_CASE("Cantrips main1: Ring substitutions and conservative boundaries reopen a full phase")
++{
++    CMArm enabled(true);
++    if(!CantripsMain1PolicyOn()){return;}
++    for(int controller : {0,1})
++    {
++        auto base=CMState(controller);
++        REQUIRE(base.deck_cantrips_main1_pool);REQUIRE_FALSE(base.uses_second_main);
++        CHECK_FALSE(ProviderSecondMainLive(base));
++        CHECK(CantripsProvider{}.MayOpenRestrictedSecondMain());
++        auto unstamped=base;unstamped.deck_cantrips_main1_pool=false;
++        CHECK(TurnSolver::SimKeyDigestForTest(base)!=TurnSolver::SimKeyDigestForTest(unstamped));
++        for(int variant=0;variant<16;++variant)
++        {
++            CAPTURE(controller);CAPTURE(variant);auto s=base;auto& me=s.players[controller];
++            switch(variant)
++            {
++                case 0:me.ring_level=2;break;
++                case 1:static_cast<void>(me.library.DrawTop());break;
++                case 2:me.hand[0]=CC("Fiery Inscription",11);break;
++                case 3:me.hand.push_back(CC("Opt",12));break;
++                case 4:s.hand_size_at_combat=-1;break;
++                case 5:s.battlefield_at_combat=-1;break;
++                case 6:s.floating_mana.Add(Color::Blue,1);break;
++                case 7:me.pending_miracle_card_number=99;break;
++                case 8:me.hand[0].m_is_staged=true;break;
++                case 9:me.hand[0]=CC("Island",11);me.lands_played_this_turn=0;break;
++                case 10:s.battlefield[0].is_token=true;break;
++                case 11:CP(s,"Manabarbs",99,1-controller);break;
++                case 12:s.stack_rules_observable=false;break;
++                case 13:s.triad_rules_observable=true;break;
++                case 14:s.dmg_events_armed=true;break;
++                case 15:s.deck_has_cant_lose_lock=true;break;
++            }
++            CHECK(ProviderSecondMainLive(s));
++            Action a;a.kind=Action::Kind::CastFromHand;a.def=&CD("Lightning Bolt");
++            CHECK(CantripsProvider{}.RestrictedSecondMainAdmits(s,a));
++        }
++        // Ring loot substitutes one card for another without growing the hand.
++        auto fresh=base;fresh.players[controller].ring_level=2;
++        fresh.players[controller].hand[0]=CC("Opt",12);
++        CHECK(static_cast<int>(fresh.players[controller].hand.size())==fresh.hand_size_at_combat);
++        CHECK(ProviderSecondMainLive(fresh));
++    }
++}
++
++TEST_CASE("Cantrips main1: actual rollout and full search omit an equivalent second main")
++{
++    if(HumanPlayActive() || DecisionUnpruned(UnprunedGate::MainPhase)){return;}
++    CMSearchScope search;
++    for(bool enabled : {false,true,false})
++    {
++        CAPTURE(enabled);CMArm arm(enabled);TurnSolver::ClearPerGameCaches();
++        auto base=CMState();base.players[1].life=10;
++        base.players[0].library[0]=CC("Lightning Bolt",12);
++        REQUIRE_FALSE(base.m2_tail);const int max=base.turn_number+1;
++        TurnSolver::ObservedContinuation trail;
++        CHECK(TurnSolver::SimulateObservedForTest(base,0,max,base.uses_second_main,nullptr,&trail)==max);
++        REQUIRE(trail.Complete());REQUIRE(trail.terminal);
++        CHECK(OpponentHasLost(*trail.terminal));
++        const bool visited=std::any_of(trail.phases.begin(),trail.phases.end(),[&](const auto& phase)
++        {return phase.entry && phase.entry->turn_number==base.turn_number && !phase.phase.is_pre_combat;});
++        CHECK(visited==!enabled);
++        TurnSolver::ClearPerGameCaches();
++        const auto line=TurnSolver::FullSearchLine(base,2,max,base.uses_second_main);
++        CHECK(line.win_turn==max);
++        CHECK(std::any_of(line.phases.begin(),line.phases.end(),[](const auto& phase)
++        {return !phase.is_pre_combat;})==!enabled);
++        // Real executor must follow the same closed/open decision, independently
++        // of the simulated trail. This direct phase probe deliberately holds a
++        // Bolt that could have been cast in the canonical first main.
++        auto native=base;native.players[1].life=6;
++        AIEngine ai(MulliganProfile::DefaultProfile(),1,0);ai.SetMaxTurns(base.turn_number);
++        ai.SetSearchPostCombat(base.uses_second_main);GameEngine game(ai);
++        MtgTestSeam::GeCombatPhase(game,native);
++        native.phase=Phase::PostCombatMain;native.step=Step::MainPhase;
++        for(int pass=0;pass<3 && !OpponentHasLost(native);++pass)
++        {if(!ai.TakeTurn(native,false,[&](GameState& g){MtgTestSeam::GeResolveStack(game,g);})) {break;}}
++        CHECK(OpponentHasLost(native)==!enabled);
++        CHECK(native.spells_cast_this_turn==(enabled?0:1));
++    }
++}
++
++TEST_CASE("Cantrips main1: native paid Ring loot opens ordinary no-tail hosts")
++{
++    if(HumanPlayActive() || DecisionUnpruned(UnprunedGate::MainPhase)){return;}
++    CMSearchScope search;
++    for(bool enabled : {false,true})
++    {
++        CAPTURE(enabled);CMArm arm(enabled);TurnSolver::ClearPerGameCaches();
++        auto base=CNPaidRingBase();REQUIRE_FALSE(base.m2_tail);
++        REQUIRE(base.players[0].library.size()>32);
++        REQUIRE(std::all_of(base.players[0].hand.begin(),base.players[0].hand.end(),[](const auto& card)
++        {const auto* d=CardDatabase::Instance().LookupCached(card);return d && d->card.IsLand();}));
++        CHECK(base.deck_cantrips_main1_pool==enabled);CHECK(base.uses_second_main==!enabled);
++        auto native=base;
++        AIEngine ai(MulliganProfile::DefaultProfile(),1,0);ai.SetMaxTurns(base.turn_number);
++        ai.SetSearchPostCombat(base.uses_second_main);GameEngine game(ai);
++        MtgTestSeam::GeCombatPhase(game,native);
++        CHECK(native.players[0].hand.size()==base.players[0].hand.size());
++        CHECK(ProviderSecondMainLive(native)==enabled);
++        native.phase=Phase::PostCombatMain;native.step=Step::MainPhase;
++        for(int pass=0;pass<4 && !OpponentHasLost(native);++pass)
++        {if(!ai.TakeTurn(native,false,[&](GameState& g){MtgTestSeam::GeResolveStack(game,g);})) {break;}}
++        CHECK(OpponentHasLost(native));CHECK_FALSE(SelfHasLostUnderModel(native));
++        CHECK(native.spells_cast_this_turn==2);
++        TurnSolver::ClearPerGameCaches();TurnSolver::ObservedContinuation trail;
++        CHECK(TurnSolver::SimulateObservedForTest(base,0,base.turn_number,base.uses_second_main,nullptr,&trail)==base.turn_number);
++        REQUIRE(trail.Complete());REQUIRE(trail.terminal);
++        CHECK(OpponentHasLost(*trail.terminal));CHECK_FALSE(SelfHasLostUnderModel(*trail.terminal));
++        CHECK(std::any_of(trail.phases.begin(),trail.phases.end(),[](const auto& p){return !p.phase.is_pre_combat;}));
++        TurnSolver::ClearPerGameCaches();
++        const auto line=TurnSolver::FullSearchLine(base,1,base.turn_number,base.uses_second_main);
++        CHECK(line.win_turn==base.turn_number);
++        CHECK(std::any_of(line.phases.begin(),line.phases.end(),[](const auto& p){return !p.is_pre_combat;}));
++    }
++}

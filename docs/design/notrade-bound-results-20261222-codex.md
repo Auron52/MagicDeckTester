@@ -4,8 +4,52 @@ The original condition is **not exact**. Its held-out sample saves3.4% thread
 wall time with unchanged win turns. Resource-cost and strictly-positive-source
 guards repair all demonstrated payment consequences. Their completed held-out
 study has5,120 identical outcome/turn/digest pairs and balanced wall/CPU ratio
-0.995 (about0.5% saved). Independent life-guard isolation remains ACTIVE; the
-experimental default remains OFF pending that assessment and the USER's choice.
+0.995 (about0.5% saved). The independent life-guard isolation is now COMPLETE:
+5,120 shared-seed triplets have identical win turns, with balanced wall ratios
+0.987 strict /0.988 relaxed. Relaxing life has no clear measured advantage here.
+Its DIAG found63,115 exact life-only improvements and45 other improvements;
+classification of those45 remains open. The experimental default stays OFF.
+
+## Final life-policy isolation (21:36 UTC)
+
+The normal pooled run completed1,024 jobs /18,944 outcomes, including3,584
+DIAG games. Strict report returned0 after checking all46 runtime pins, frozen
+source/binary, manifest, complete game identities, work sums and successful
+completion. Source `a7bb2d71d8e3bc656f051d3d6f5a8d51eeb078d1`, PGO binary
+`f698298b3e10da22eb763392550183acc0cbc68971388d2ebcff60bc4f4296e4`.
+
+All5,120 physical seeds have identical outcomes and win turns in OFF, strict ON
+and life-relaxed ON:5,095 wins per arm, penalized mean4.6279296875 (cap8,
+unwon scored9). Each ON arm changes one actual-play digest, the previously
+replayed Hinata2HGseed96810100/gi99; both still winT4, and their traces are
+identical to one another. That replay finishes one life lower even with the
+strict guard because the search chooses a different line. A local payment guard
+does not guarantee whole-game life equality.
+
+| Arm | Balanced thread wall ratio | Balanced CPU ratio | Work change |
+| --- | ---: | ---: | ---: |
+| Strict ON /OFF |0.987|0.987|−0.004436%|
+| Life-relaxed ON /OFF |0.988|0.988|+0.005911%|
+
+These ratios cover320 paired16-game chunks, representing5,120 physical pairs
+for each ON comparison. They do not show a material additional saving from
+dropping the life guard. Absolute timings are not comparable with the earlier
+independent samples or compiler training.
+
+Strict DIAG actually ran924,815 eligible refinements and found0 improvements.
+Life-relaxed DIAG ran1,608,058 and found63,160:63,115 boards equal after
+normalizing only active-player life, plus45 boards failing that strict test.
+The latter require inspection; “other” alone does not identify a lost mana
+source, and these calls must not be called harmless life-only changes.
+Aggregate eligibility12,939,897 also includes skipped ON calls. Resource
+vetoes3,798,458; zero-net vetoes0 (the constructed converter unit covers that
+case). No interacting1v1 validation or general exactness proof is claimed.
+
+Frozen evidence: `build/runs/notrade-life-study-20261222-codex`; published
+outputs, strict report, totals, timing and hash receipt:
+`logs/notrade-life-study-20261222-codex`. Source remains unchanged while the
+45 other diagnostic improvements are investigated. The USER retains the final
+default choice; Cantrips work continues independently.
 
 ## Proof and executable counterexamples
 

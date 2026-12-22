@@ -1,5 +1,19 @@
 # Handoff: make `MTG_PAY_REFINE_NOTRADE_BOUND` safe to ship (START HERE, 2026-12-22)
 
+**Latest21:52 UTC:** final three-arm life-policy study completed1,024 jobs /
+18,944 outcomes; strict report passed. All5,120 physical seed triplets preserve
+win turn/outcome, mean4.6279296875. Balanced wall/CPU strict0.987/0.987,
+relaxed0.988/0.988: no demonstrated extra gain from removing the life guard.
+Relaxed DIAG found63,115 exact life-only choices plus45 other classifications.
+All45 now reproduced in eight matching EDF/Selesnya games; field-level logging
+is building in an isolated clone. These remain unclassified. A broader
+individual-process attribution stopped on an unrelated Wellwisher work-count
+mismatch (sameWT/digest); preserve its negative receipt. Experimental boundOFF,
+life guardON, USER-owned final default unchanged. Published complete study:
+logs/notrade-life-study-20261222-codex. Earlier progress paragraphs below are
+historical; use the linked continuation and results for current evidence.
+
+
 **Codex continuation (07:12 UTC):** the original5,120-pair held-out A/B
 had no slower win turns and saved3.4% thread wall time. Executed counterexamples
 show spent energy can prevent a later blue payment, and a zero-net converter

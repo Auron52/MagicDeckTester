@@ -904,3 +904,97 @@ throughsmalllane1/cap3. Newtests4cases/full90; human/unprunedrestorepolicyonly,
 notexternalhostcertificate. No compile/sizeof/quality/savingclaimyet.
 AllotherPRIMARYa7/PRIVATE5bc/a162testf5d freezesunchanged. Nextrootstatus21:24:13;
 nextoldPGO2h21:21:26; backup66due21:27:43.
+
+
+21:27 ROOT audited actualoldPGO2hfire21:21:41.161330 (NEXT23:21:41.167142),
+androot25minfire21:24:13.677988 (NEXT21:49:13.678477). Fresh2sCPUaudit21:21
+noTrade3/oldPGO1/a162PGO17active; no newbigrunauthorization. OldPGOgi12+gi16
+finishednormally, onlygi1/seed7002 remains; all8otherdeckscomplete. a162fullunit
+269/426progress. PhasefullcorecurrentlycompilingTurnSolver.cppPID225810~5.6CPU
+minutes/RSS4.3GiB at21:24, normalactivity, sourceFROZEN. Rootlease renewed.
+
+20s49HzDWARF65528singleoldCantripstaildiagnostic normalrecord/report0:
+1003samples,4lostsamples/2lostchunks,62.704MB. ObservedinclusiveMainPrep49.49%,
+CollectUpkeep13.05%, ApplySecondMain9.20%, BuildSimKey9.08%; unknownroot100%
+remains, no completeattribution/finalsource/speedclaim. Receipt
+OUTR/pgo-single-tail-dwarf64.receipt.json. Earlier8192stackprofilepreserved.
+BoundedStage5e read-onlyfollowupcantrips_lethal_response_review goal/timer
+active21:24:02, ROOTbackup, onlyOUTR/cantrips-priority-copy-review.md. It
+confirmsduplicatephysicalnativeinstantsstilllive inprioritymenu; assesssafe
+provider-onlysingle-stepcopyfold(notordinarymulti-copyplans), payload/handorder/
+identityrisks andnativepoolindependence fromphaseeligibilityflag. Noimplementation.
+ShortnearbyassessmentpureGutter/FItriggerresponsepostponementalsorequested;
+no gain/proofclaim. LastWIPdocpushce8d94b32normal0. RootgoalACTIVE.
+
+
+21:44 FinalnoTrade completednormal0 all1024jobs/18944outcomes. STRICTreport0
+verifies46runtimepins/frozena7/f698/completegames/sums/normalcompletion;
+all5120physicaltriplets sameWT/outcome,5095wins/arm,penalizedmean4.6279296875.
+Balancedwall/CPUstrict.987/.987,relaxed.988/.988; workstrict-.004436%,
+relaxed+.005911%. No demonstrated extra savingfromdroppinglife guard.
+BothONchangedonlyknownHinataHG96810100gi99digest, sameT4; exactpriorreplay
+strict==relaxedactions/finallife28vsOFF29. Resultsdocupdated; alloutputs/report/
+timing/hashreceiptpublishedlogs/notrade-life-study-20261222-codex.
+StrictDIAG924815fullcalls0improvements; relaxed1608058fullcalls63115exact
+life-only+45other. These45UNCLASSIFIED, notdismissed; defaultOFF/lifeguardON.
+Read-onlyStage5ereviewOUTR/notrade-other-diagnostic-review.md COMPLETEgoal/timer
+retired: completeequality includescachepointers butrealresourcesalsopossible.
+Originalfirst20counterexamples alllife-only; separateOTHERquota neededlater.
+Boundedper-process originalf698 d0attribution512gamesnormal0,allWT/DG/workexact
+original,43095eligible/124life-only/0other. Searchedoriginal24DIAGjobs1280games
+nowindividual-processattribution2smalllaneworkers toidentifyaffectedgames,
+wrapper233204/session83794, completion1601live; separate2h1600/PID233393/session
+20480 VERIFIEDdue23:43:01.046064. OUT3/isolate-other-searched.py/.log and
+other-searched-individual. Counterclassificationonly/no quality/timingclaim.
+RootPRIMARYa7untouched, proof remainsopen; finalreport no longerblocks eventual
+integration butpreservefrozenruntimeinputswhileattributionruns.
+
+Phasev1 officialfullcore compiledruntimeinclsizeassert/linkedmtg, normalbuild1
+atfocusedtestcompile: unsupportedLibrary.pop_back. Negativejson/logpreserved.
+Test-onlyfixc4955ec8e sourceunchanged0d6/testcb98d633e2bed1ef48b3ae7f353aab123c46a110.
+v2officialincrementalbuildnormal0 andqualificationnormal0: newphasehosts4/1157,
+full90casesbaseline111454/default111454/all6ON111453allPASS; human/unpruned
+policyrestore4/63eachPASS. No externalhumanhost/PGO/fullsuitecertificate.
+Immutable4alternatingOFF/ON/OFF/ONsame7006gi5d5b20devstagecreatedBEFOREmutation,
+build/runs/cantrips-main1-dev-20261222-codex, wrapperPIDinOUTR/main1-phase-dev-v2.wrapper.pid,
+session76068 active; firstOFFexacta162controlT5/DG9fcae128b500cfb5/u324355.
+No ONresult/workclaimyet. PrototypecloneFROZENthroughdev. v2build2h1592retired
+normally. Portablephasepatchtrackednow(basequalifiedRing43a, includesexisting
+DEFAULT_OFFlethalhookprerequisite; noCMake/archive). RootgoalACTIVE.
+
+
+21:52 ROOT audited actual25minfire21:49:13.681429, NEXT22:14:13.681914.
+Phase alternating4dev COMPLETE normal0: controls324355/T5/DG9fcae128b500cfb5;
+ON348375units(+7.405466%), sameT5/turn-actiontraces. Main2census196unchanged,
+deadcross252517→270421. No saving/adoption; phaseleverOFF. Trackedreviewupdated,
+phasepatchbase43a→c495preserved. Debugprototype may now change AFTERimmutabledev.
+
+Searched individual-process originalf698DIAG driver normal1: exactwork assertion
+wwelves_d3gi20, original2882vs2933units, sameT4/DG6fc763824210cb19. Executor
+stoppedpendingwork;1015/1280games actuallynormal0, remaining265UNRUN, NOTfull
+cohortcertificate. Postqualification.json preservesfailure/partialscope. All45
+othercalls neverthelessfound in8 EXACTmatchinggames: EDFHGgi10(21),17(1),23(16),
+31(2); EDFplaygi10(2),46(1); SelesnyaHGgi18(1),playgi12(1). Life-only62991plus
+124d0equalsoriginal63115. No newresourceclassificationyet. No manualcancel.
+
+Firstdiagnostic mutation attemptSTOPPEDbeforewriteonfullManaOraclehashguard:
+clonecontainspriorqualifiedEngineApplyRAIIrepair, PRIMARYdoesnot. Relevant
+refinerprefixup toEngineApply byteidentical verified. Thenisolatedclonecommit
+895ce91535d61a49a051065b05422f63c0dc90e2 SOURCEe4db04fc2bcef8d89ab5704830c8204a5523a461,
+TESTunchangedcb98. AddeddefaultOFFMTG_PAY_REFINE_NOTRADE_OTHER_TRACE68lines,
+finalbest snapshot/separate64quota, exactcompletecache-onlytest afterONLYlife+
+battlefieldm_def normalization onprivatecopy. NeverextraPayOptionOn/pricedwork.
+Officialfullcoremtg+mtg-regression-test+mtg-cantrips-testbuildwrapper238402/session
+84371, completion1616live; separate2h1615/PID238613/session10504 VERIFIEDdue
+23:49:02.997719. CloneFROZENthroughactualqualification+8witnesses. Newbinary
+mustmatchoriginalaffectedgames WT/DG/work/counters before45classification;
+currentinstrumentedsource isNOToriginala7. Sourcepins/negativeevidencepreserved.
+
+BoundedStage5e agentcantrips_lethal_response_reviewgoal/timer49active21:51:13,
+ROOTbackup, authored-onlyindependentprioritycopyprunepatch/testdraftoutsideall
+frozentrees. No actualsource mutation byagent. Currentphasebitmaybereusedas
+nativepooltrait stampedphaseORcopyON; preserveall-offkeys, independentcopyflag,
+strictfullActionpayload+Cardcomparisonafteronlyphysicalindex/numbernormalization,
+snapshotmembershipsameclass, repeatedcopiesstillcastable. Notimplementedyet.
+OldPGOtraining174275endednormally; wrapperinprofile-usebuild(notyetqualified).
+a162fullunit408/426at21:50. Allotherfreezes/control-modeunchanged. RootgoalACTIVE.

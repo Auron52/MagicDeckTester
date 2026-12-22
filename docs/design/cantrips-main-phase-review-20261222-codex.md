@@ -1,3 +1,31 @@
+# Execution update, 2026-12-22 21:52 UTC
+
+The first-main prototype is implemented in an isolated clone and remains default
+OFF. Fresh official fullcore build and focused qualification passed: 90 cases
+with all existing prunes off, defaults, and all six experimental flags on.
+The four new host cases pass 1,157 assertions and cover native execution,
+observed rollouts, full-search lines, and ordinary second-main Ring loot.
+Human/unpruned runs certify policy restoration only, not an external-play sweep.
+
+An actual alternating OFF/ON/OFF/ON development replay of seed7006/gi5/d5b20
+reproduces both controls exactly: turn5, digest9fcae128b500cfb5,324,355 units.
+Both ON repetitions use348,375 units: **7.405% more work**, with identical
+turn/action traces. There is no measured work saving on this game. Main2 census
+work stays196 per arm; dead-cross work rises252,517 to270,421. No attribution,
+aggregate quality, timing benefit or adoption is claimed. The user's permission
+to choose either main does not itself establish a faster implementation.
+
+Qualified source0d6cb03319bf59b61605ffb188a02c4dff69fb8c,
+testcb98d633e2bed1ef48b3ae7f353aab123c46a110;
+OUTR/verification-main1-phase-v2.json and
+build/runs/cantrips-main1-dev-20261222-codex/comparison.json preserve evidence.
+The portable tracked patch is cantrips-main1-phase-prototype-20261222.patch;
+its base43a1b4472 already contains the separate default-OFF lethal prototype
+and qualified paid Ring fixture. Do not copy the clone's experimental CMake.
+The earlier STAGED/UNEXECUTED statements below are historical review notes.
+
+---
+
 # Cantrips phase pruning: candidate review and safeguards
 
 ROOT addendum, 2026-12-22. This remains STAGED / UNEXECUTED, with no savings or
