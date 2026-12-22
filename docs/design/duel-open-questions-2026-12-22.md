@@ -135,6 +135,9 @@ until the USER answers; nothing waits on these. Data sources are named per item.
 * **Q14 (`MTG_NCK_VALUE_TIE`).** USER 2026-12-22, verbatim: *"Q14. Okay, if the results look good then sure."* -> it
   flips default ON once its queued A/B shows no loss (no deck's aggregate worse beyond noise and no non-clairvoyant
   loss left un-root-caused); the numbers are reported either way.
+* **Cosi's Trickster card note.** USER 2026-12-22, verbatim: *"Yes, for Cosi's Trickster it should drop that."* -> once
+  the Vial branch implements the shuffle trigger, the "approved partial" wording leaves its `cards.json` note (the
+  note then describes the implemented trigger).
 
 ## E. Evaluating changes in 1v1 (proposal, answering Q1's concern)
 
