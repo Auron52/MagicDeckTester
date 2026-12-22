@@ -2284,3 +2284,7 @@ gate is queued under `build/scratch/duel/tera_put_4769/gate.sh`. A twenty
 ordered-pair final-tip replay manifest and script are staged in that same
 scratch directory; the replay will start only after the local build and units
 pass and the worktree still points to `4769cf1da`.
+The identical twenty deals with `MTG_DUEL_TERA_MENU_CAP=6` are queued behind
+that default run at `build/scratch/duel/tera_put_4769/replay20_cap6.sh`.
+It first runs the focused Terastodon units under cap 6, then plays the paired
+batch only if they pass. Neither arm has results yet.
