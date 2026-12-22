@@ -140,6 +140,23 @@ then publish via imported vol_stage.publish explicitvolume/dest. Present default
 tradeoff to USER, continue Cantrips. PRIMARYsource+profiles+matrix frozen until
 report; do not integrate patches while it depends on live input checks.
 
+11:33UTC: fifth fixture patch committed/pushed private70e3bde6e, engine source
+unchanged c5ed; final testtreec6bdf8020ea237a4a646cdb507c2669c64a9d1f2.
+OUTC/full-unit-live-fixture.tests.patch SHA
+740f22bccb36ca8a4af62ada017585120add6ebf12b62ef13544bd7e1c5fab00;
+append after prior four exports. OUTC/integration-five-preview.json PASS verifies
+all five in a temporary index produce exact sourcec5ed/testc6bd, PRIMARY untouched.
+OUTC/final-live-unit-receipt.json pins current test binaries; full default and
+boundON running, do not claim PASS before normal status+summary. Viewer currently
+at seed96930009/gi8, beyond interrupted old gi6; still no sweep PASS.
+
+11:34UTC: final live-fixture full default suite finished normally0:5440cases and
+3,987,096assertions all PASS. Durable .rc/log/source/test/binary receipt updated
+OUTC/final-live-unit-receipt.json. Global-boundON suite remains active; do not
+conflate its status. After both pass, no further full rerun is needed absent new
+changes/failures. Fresh Cantrips CLI/provider audit and mandatory baseline still
+require source integration and final-source PGO after frozen study/report.
+
 One untested follow-up idea for the no-trade ceiling: a life-gaining mana tap
 could raise Accomplished Alchemist's yield during replay, invalidating a sum
 of independently measured positive maxima. First check whether an implemented

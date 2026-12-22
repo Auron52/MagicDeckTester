@@ -22,21 +22,23 @@ unchanged; its independent PRIMARY life-guard study is ongoing. PRIMARY combined
 Root repaired-source private full-unit build and pre-profile dynamic viewer audit
 are active; cost/admission measurements have not started. Read the scope limits at the end of Stage2/3.
 
-## Current override — post-cleanup validation11:27UTC
+## Current override — post-cleanup validation11:34UTC
 
 Cleanup complete; USER explicitly resumed validation and deferred Docker
 compaction unless space becomes tight. Older active-process claims below are
 historical: the container restart interrupted them. Root continuation has exact
-current PIDs/receipts. PRIMARY eight-deck PGO training384games completed, LTO
-build active; frozen no-trade study/report precedes PRIMARY source integration.
+current PIDs/receipts. PRIMARY eight-deck PGO normal install completed sourcea7bb;
+1,024job/18,944game OFF/strictON/life-relaxedON study active on32workers. Source
+and live input pins remain frozen until strict report, then integrate repairs.
 Private final sourcec5ed focused40/94,892 and explicit human1/80 PASS. First
-fresh full default suite failed1of5440cases (2of3,987,092assertions), solely an
-old mana-oracle fixture starting with opponent life0; isolated replay confirms.
-Shared terminal handling ends the game before its expected replicate drop.
-Root rebuilt the fixture around a live opponent and actual alternate-menu win;
-rebuild/isolated verification/full default+boundON remain owed. No engine change
-for this fixture; do not count failed full suite as green. Fresh40game fixed-CLI
-viewer audit seeds96930001/maxT12/defaultkeep is active; no runtime PASS yet.
+full suite exposed old mana-oracle test with opponent already at life0; correct
+terminal handling stops before its expected replicate drop. Test-only repair
+70e3bde6e uses a live opponent and actual alternate-menu lethal Probe/FI; isolated
+1/13 PASS. Fresh full default suite now PASS0:5440cases/3,987,096assertions.
+Full global-boundON remains active. Exact sourcec5ed/testtreec6bdf8020ea237a4a646cdb507c2669c64a9d1f2;
+OUTC/final-live-unit-receipt.json pins binaries/logs/status. Five-patch temporary
+index preview PASS; PRIMARY unchanged. Fresh40game fixed-CLI viewer audit
+seeds96930001/maxT12/defaultkeep active beyond old gi6; no runtime PASS yet.
 
 ## Active convergence loop: priority census bounds
 
