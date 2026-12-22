@@ -40,6 +40,8 @@ struct PayRec
 {
     GameState pre, post;
     ManaCost  cost;
+    ManaCost  line_owed;            // payer's hard line total at this bill (study receipt)
+    bool      line_opens_unseen = false;
     bool      ok = false;
     bool      for_creature = false;
     bool      creature_ability = false;

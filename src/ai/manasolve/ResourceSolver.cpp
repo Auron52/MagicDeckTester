@@ -2012,10 +2012,13 @@ void LineKeyTail(const LineQuery& q, std::string& k)
 {
     for (const ReserveDemand& r : q.reserve.demands)
     { KeyInt(k, r.cost.generic | (r.cost.white << 8) | (r.cost.blue << 16) | (r.cost.black << 24)); KeyInt(k, r.cost.red | (r.cost.green << 8) | (r.cost.colorless << 16) | (r.for_creature << 24)); KeyInt(k, r.after_pool_reset ? 1 : 0); }
-    KeyInt(k, -21);
-    KeyInt(k, static_cast<long long>(q.source_prices.size()));
-    for (const auto& [num, price] : q.source_prices)
-    { KeyInt(k, num); KeyInt(k, price); }
+    if (!q.source_prices.empty())
+    {
+        KeyInt(k, -21);
+        KeyInt(k, static_cast<long long>(q.source_prices.size()));
+        for (const auto& [num, price] : q.source_prices)
+        { KeyInt(k, num); KeyInt(k, price); }
+    }
 }
 void AppendLineKey(const LineQuery& q, const std::vector<char>& let, std::string& k)
 {

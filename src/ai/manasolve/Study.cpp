@@ -410,12 +410,15 @@ std::optional<manaoracle::PayOption> ObservePricedBill(const postapply::PayRec& 
     catch (...) { verdict = "exception"; }
     const auto micros = std::chrono::duration_cast<std::chrono::microseconds>(
         std::chrono::steady_clock::now() - start).count();
+    const std::string line_owed = payment.line_owed.ToString();
     std::lock_guard<std::mutex> lock(g_output_mutex);
     std::fprintf(Output(),
-        "[l2-priced-bill] job=%s gi=%d seed=%llu turn=%d src=%s site=%d seen=%d bill=%s scenarios=%zu cards=%d skipped=%d skipped_weight=%d weight=%d payable_weight=%d unknown_weight=%d marginal_unknown=%d priced_sources=%zu prices=%s verdict=%s replay=%d native_raw=%d taps=%s us=%lld\n",
+        "[l2-priced-bill] job=%s gi=%d seed=%llu turn=%d src=%s site=%d seen=%d bill=%s line_owed=%s line_unseen=%d scenarios=%zu cards=%d skipped=%d skipped_weight=%d weight=%d payable_weight=%d unknown_weight=%d marginal_unknown=%d priced_sources=%zu prices=%s verdict=%s replay=%d native_raw=%d taps=%s us=%lld\n",
         job != nullptr ? job : "-", game_index,
         static_cast<unsigned long long>(board.game_seed), board.turn_number,
         source != nullptr ? source : "-", site, seen_before, payment.cost.ToString().c_str(),
+        line_owed.empty() ? "-" : line_owed.c_str(),
+        payment.line_opens_unseen ? 1 : 0,
         scenarios.size(), considered, skipped, skipped_weight, total_weight, payable_weight, unknown_weight,
         marginal_unknown, prices_by_num.size(), price_receipt.c_str(), verdict, replayed, native_raw,
         taps.c_str(),

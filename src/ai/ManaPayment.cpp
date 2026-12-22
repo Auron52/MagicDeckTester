@@ -17711,6 +17711,8 @@ bool TapForCostShared(GameState& state, const ManaCost& cost_in, bool for_creatu
     const bool pa_rec = postapply::t_target == &state && postapply::t_recs != nullptr && postapply::t_depth == 0
                      && !manaoracle::t_float_only && !t_pay_refining;
     std::optional<GameState> pa_pre;
+    const ManaCost pa_line_owed = pa_rec ? g_line_unpaid_cost : ManaCost{};
+    const bool pa_line_unseen = pa_rec && g_line_opens_unseen;
     if (pa_rec) { pa_pre.emplace(state); }
     ++postapply::t_depth;
     struct PaDepth { ~PaDepth() { --postapply::t_depth; } } pa_depth;
@@ -17724,6 +17726,8 @@ bool TapForCostShared(GameState& state, const ManaCost& cost_in, bool for_creatu
         r.pre = std::move(*pa_pre);
         r.post = state;
         r.cost = cost_in;
+        r.line_owed = pa_line_owed;
+        r.line_opens_unseen = pa_line_unseen;
         r.ok = paid;
         r.for_creature = for_creature;
         r.creature_ability = PayingCreatureAbility();

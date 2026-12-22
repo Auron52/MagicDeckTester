@@ -5722,9 +5722,11 @@ try
                 }
                 // First establish that the one applier can reproduce each
                 // observed breakpoint from this phase's entry with native
-                // payments. The same copied replay can later accept a
-                // certified alternative payment script.
-                if (src != nullptr && std::strcmp(src, "commit") == 0 && !payer_study_real_bps.empty()
+                // payments. Both committed and NC-selected plans may use the
+                // copied replay; an alternative still needs exact pre-payment
+                // and draw gates before it is compared.
+                if (src != nullptr && (std::strcmp(src, "commit") == 0 || std::strcmp(src, "nc") == 0)
+                    && !payer_study_real_bps.empty()
                     && !real_pay && !observed_native)
                 {
                     std::vector<PayerStudyBpState> copied_bps;
