@@ -1,5 +1,7 @@
 # Hand-off: one applier + payer redesign, Claude -> Codex (2026-12-22 ~01:00 UTC)
 
+**Status update, 2026-12-22:** Step 4 and its independent mana-oracle untapper correction are complete on `wip/one-applier-20261221`. The Step 5 evidence is in `logs/one-applier/step5-adoption-report.md`; the user deferred the adoption decision until the next check-in. Here, *adoption* means accepting the one-applier refactor and its measured GT label changes, then landing that source on the shared branch through the push queue. The single-payer A comparison is an experimental study on `wip/one-payer-study-20261222` and is not part of that adoption decision. The original handoff below records the state and instructions at transfer time.
+
 Owner from now: the Codex session. Previous owner: the mana-redesign Claude session (it no longer acts on these runs).
 Read CLAUDE.md first. Everything below is on `wip/*` branches. **Never touch the shared branch `phase-1-2-deck-analyzer`,
 defaults, profiles, ground truth (`test/regression_gt.txt`, `test/gt_logs`) or `references/`** without the USER's
