@@ -420,3 +420,23 @@ no timeout. Command bash OUTR/mm-future-retention/wrapper.sh; preserveRC+traces
 and interpretreceipt; no newpolicy or fullproductiondeckdeal/adoption claim.
 Nativeeffect/landnames, max4Opts, legalearlierFIcastingprefix inJSONcomment.
 ActuallaunchPID/session/waiters mustbe recorded next.
+
+InitialMMdiagnostic wrapper195438/session12062 normal0 immediately (<1sec
+completion, no longtimerneeded): BOTHwinT6. Actualtraces refute theinitial
+slowdownhypothesis: passT5/naturaldrawMM T6/MM+3Opt/bottomfourthOpt toIsland/
+playIsland/castheldSleight forlethal. Not a retentionfailure; reportpreserved.
+Followup OUTR/mm-future-retention-no-land-rescue inserts theremaining3FI+1Talrand
+after4Opts beforebasicfiller (physicalFI4/Talrand1/Opt4 total), toremove that
+actualrescuewithout new source. Two bounded d8samebinary scenarios inlane1;
+interpretactualtraces beforeanypolicyclaim. Command bash <stage>/wrapper.sh.
+
+FollowupMM diagnostic ACTUALLYSTARTED19:04 wrapper195669/session62146,
+runner195684; firstfullengine195686 CPUactive(RSS~60M). Completion1148VERIFIED
+live, separate2htimer1149VERIFIEDdue21:05:23.6. FirstarmFULL normal0/T6 at19:07: actualT5paidSleight retainsMM; T6naturalOpt, paidMM+3paidOpts
+lethal. Fulltrace/logSHA savedreceipt, no speculative manaallocationbranch.
+FIRM arm stillrunning; no slowerturn conclusion yet. CurrentMMscore unchanged
+between5bc and3ef, no newsource/candidatefix. Keep exactpositive/norescue
+inputs frozen and don'tcancelunboundedd8. Initialscenario bothT6remains
+refutedbyactualextraIslandrescue; not a failure. Nativecardnames/counts in
+followup butpartialconstructeddeal, notcertifiedproduction60-carddeal.
+At19:08 freshfullcore61/70; privatefullunit391/426.
