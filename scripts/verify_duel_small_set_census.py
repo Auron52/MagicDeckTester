@@ -21,6 +21,7 @@ def main() -> int:
     errors: list[str] = []
     jobs = json.loads(args.manifest.read_text())["jobs"]
     expected = [job["name"] for job in jobs]
+    jobs_by_name = {job["name"]: job for job in jobs}
     if any(job.get("games") != 1 for job in jobs):
         errors.append("this census gate requires one game per named job")
     if len(expected) != len(set(expected)):
@@ -81,8 +82,17 @@ def main() -> int:
         if name not in expected or len(rows) != 1:
             continue
         row = rows[0]
-        if row.get("parity") != "ok" or row.get("winner") not in ("A", "B"):
-            errors.append(f"parity/winner failed: {name}: {row.get('parity')}/{row.get('winner')}")
+        job = jobs_by_name[name]
+        a_seed = job.get("seed")
+        b_seed = job.get("duel", {}).get("seed")
+        if not isinstance(a_seed, int) or not isinstance(b_seed, int):
+            errors.append(f"shuffle seeds missing or invalid: {name}")
+        else:
+            expected_parity = "forced" if a_seed % 2 == b_seed % 2 else "ok"
+            if row.get("parity") != expected_parity:
+                errors.append(f"parity mismatch: {name}: expected {expected_parity}, got {row.get('parity')}")
+        if row.get("winner") not in ("A", "B"):
+            errors.append(f"winner missing or invalid: {name}: {row.get('winner')}")
         if row.get("a_play") not in ("0", "1"):
             errors.append(f"a_play missing or invalid: {name}")
         elif name.startswith("CEN__"):
