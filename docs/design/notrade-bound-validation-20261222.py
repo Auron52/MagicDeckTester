@@ -17,12 +17,13 @@ from analyze_deck import LoadDeckCounts
 OUT = ROOT / "build/scratch/notrade-cantrips-20261222"
 FLAG = "MTG_PAY_REFINE_NOTRADE_BOUND"
 DIAG = FLAG + "_DIAG"
+LIFE_GUARD = "MTG_PAY_REFINE_NOTRADE_LIFE_GUARD"
 PARAMS = ("etb_untap_lands", "untap_x_mana_sources", "mana_requires_land_subtype",
           "untap_creature_cost", "untap_target_creature_cost",
           "soulbond_grants_untap_self_cost", "untap_pump_cost")
 
 
-def prepare(seed_shift=0):
+def prepare(seed_shift=0, life_study=False):
     cards = {c["name"]: c for c in json.loads((ROOT / "src/cards/data/cards.json").read_text())["cards"]}
     files, profiles = suite._read_map("DECK_FILE"), suite._read_map("DECK_PROF")
     decks = []
@@ -32,27 +33,42 @@ def prepare(seed_shift=0):
         if hits:
             decks.append(dict(key=key, deck=path, profile=profiles[key], untappers=hits))
     jobs = []
-    for deck in decks:
+    for deck_index, deck in enumerate(decks):
         common = dict(deck=deck["deck"], profile=deck["profile"], max_turns=8)
         for row, depth, budget, seed, count in (
             ("d0", 0, 0, 96300001, 64), ("d3", 3, 10, 96301001, 64),
             ("play", None, None, 96302001, 64), ("2hg", None, None, 96303001, 32)):
-            job = dict(common, name=f"diag__{deck['key']}_{row}", seed=seed, games=count,
-                       flags={FLAG: False, DIAG: True})
-            if depth is not None:
-                job.update(depth=depth, budget_ms=budget, ignore_play_profile=True)
-            if row == "2hg":
-                job.update(starting_life=30, opponent_heads=2)
-            jobs.append(job)
+            modes = (("strict", True), ("relaxed", False)) if life_study else ((None, True),)
+            for mode, guard in modes:
+                tag = f"{mode}__" if mode else ""
+                job = dict(common, name=f"diag__{tag}{deck['key']}_{row}", seed=seed, games=count,
+                           flags={FLAG: False, DIAG: True})
+                if life_study:
+                    job["flags"][LIFE_GUARD] = guard
+                if depth is not None:
+                    job.update(depth=depth, budget_ms=budget, ignore_play_profile=True)
+                if row == "2hg":
+                    job.update(starting_life=30, opponent_heads=2)
+                jobs.append(job)
         for row, base, count in (("std", 96400001, 512), ("2hg", 96410001, 128)):
             for offset in range(0, count, 16):
                 # Same physical seeds/indices; rotate first arm by chunk. Allow
                 # paired arms to run together so the second cannot inherit a quiet tail.
                 order = ("off", "on") if (offset // 16) % 2 == 0 else ("on", "off")
+                if life_study:
+                    # Opposite permutations in consecutive chunks balance EACH
+                    # ON/OFF comparison, including the final incomplete cycle.
+                    rotations = (("off", "on", "relaxed"), ("relaxed", "on", "off"),
+                                 ("on", "off", "relaxed"), ("relaxed", "off", "on"),
+                                 ("off", "relaxed", "on"), ("on", "relaxed", "off"))
+                    index = deck_index * 40 + (32 if row == "2hg" else 0) + offset // 16
+                    order = rotations[index % len(rotations)]
                 for arm in order:
                     job = dict(common, name=f"{arm}__{deck['key']}_{row}_{offset}",
                                seed=base + offset, game_index=offset, games=16,
-                               same_seed_inflight=0, flags={FLAG: arm == "on", DIAG: False})
+                               same_seed_inflight=0, flags={FLAG: arm != "off", DIAG: False})
+                    if life_study:
+                        job["flags"][LIFE_GUARD] = arm != "relaxed"
                     if row == "2hg":
                         job.update(starting_life=30, opponent_heads=2)
                     jobs.append(job)
@@ -70,7 +86,7 @@ def prepare(seed_shift=0):
             assert identity not in identities[key, fmt, arm]
             identities[key, fmt, arm].add(identity)
     for key, fmt, arm in identities:
-        assert identities[key, fmt, "off"] == identities[key, fmt, "on"]
+        assert identities[key, fmt, "off"] == identities[key, fmt, arm]
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / "manifest.json").write_text(json.dumps({"jobs": jobs}, indent=1) + "\n")
     inputs = [ROOT / "src/cards/data/cards.json", ROOT / "src/ai/data/heuristic_defaults.env",
@@ -83,6 +99,8 @@ def prepare(seed_shift=0):
                    source=subprocess.check_output(["git", "rev-parse", "HEAD:src"], cwd=ROOT, text=True).strip(),
                    manifest_sha256=hashlib.sha256((OUT / "manifest.json").read_bytes()).hexdigest(),
                    decks=decks, jobs=len(jobs), games=sum(j["games"] for j in jobs), inputs=pins)
+    if life_study:
+        receipt["life_study"] = True
     (OUT / "inputs.json").write_text(json.dumps(receipt, indent=2) + "\n")
     print(json.dumps({k: v for k, v in receipt.items() if k != "inputs"}, indent=2))
 
@@ -125,7 +143,9 @@ def report():
     stats = {m[0]: dict(played=int(m[1]), avg=float(m[2]), digest=m[3], ms=int(m[4]), units=int(m[5]))
              for m in re.findall(r"^(\S+): played=(\d+) avg=(\S+) digest=(\S+) ms=(\d+) units=(\d+)", text, re.M)}
     assert len(stats) == len(manifest)
-    groups = defaultdict(lambda: dict(off=[], on=[], slower=[], faster=[], changed=[], stats=defaultdict(int)))
+    arms = sorted({j["name"].split("__", 1)[0] for j in manifest} - {"off", "diag"})
+    groups = defaultdict(lambda: dict(off=[], scores=defaultdict(list), slower=defaultdict(list),
+        faster=defaultdict(list), changed=defaultdict(list), stats=defaultdict(int)))
     for job in manifest:
         arm, rest = job["name"].split("__", 1)
         assert stats[job["name"]]["played"] == job["games"]
@@ -144,25 +164,32 @@ def report():
         for i in range(job["games"]):
             gi = job["game_index"] + i
             old = outcomes[job["name"], gi]
-            new = outcomes["on__" + rest, gi]
-            old_score, new_score = old if old > 0 else 9, new if new > 0 else 9
+            old_score = old if old > 0 else 9
             group["off"].append(old_score)
-            group["on"].append(new_score)
             old_game = per_game[job["name"], gi]
-            new_game = per_game["on__" + rest, gi]
-            if old_game["digest"] != new_game["digest"]:
-                group["changed"].append(dict(seed=job["seed"] + i, game_index=gi,
-                    off=old, on=new, off_detail=old_game, on_detail=new_game))
-            if old_score != new_score:
-                group["slower" if new_score > old_score else "faster"].append(
-                    dict(seed=job["seed"] + i, game_index=gi, off=old, on=new))
+            for candidate in arms:
+                new = outcomes[candidate + "__" + rest, gi]
+                new_score = new if new > 0 else 9
+                group["scores"][candidate].append(new_score)
+                new_game = per_game[candidate + "__" + rest, gi]
+                if old_game["digest"] != new_game["digest"]:
+                    group["changed"][candidate].append(dict(seed=job["seed"] + i, game_index=gi,
+                        off=old, on=new, off_detail=old_game, on_detail=new_game))
+                if old_score != new_score:
+                    group["slower" if new_score > old_score else "faster"][candidate].append(
+                        dict(seed=job["seed"] + i, game_index=gi, off=old, on=new))
     result = {}
     for (key, fmt), group in groups.items():
-        result[f"{key}_{fmt}"] = dict(games=len(group["off"]),
-            off_avg=sum(group["off"]) / len(group["off"]), on_avg=sum(group["on"]) / len(group["on"]),
-            delta=sum(n-o for o, n in zip(group["off"], group["on"])) / len(group["off"]),
-            slower=group["slower"], faster=group["faster"],
-            changed_games=group["changed"], totals=dict(group["stats"]))
+        for arm in arms:
+            scores = group["scores"][arm]
+            assert len(scores) == len(group["off"])
+            name = f"{key}_{fmt}" + (f"__{arm}" if len(arms) > 1 else "")
+            result[name] = dict(games=len(group["off"]),
+                off_avg=sum(group["off"]) / len(group["off"]), on_avg=sum(scores) / len(scores),
+                delta=sum(n-o for o, n in zip(group["off"], scores)) / len(group["off"]),
+                slower=group["slower"][arm], faster=group["faster"][arm],
+                changed_games=group["changed"][arm],
+                totals={k:v for k,v in group["stats"].items() if k.startswith(("off_",arm+"_"))})
     diagnostics = re.findall(r"no-trade bound\): eligible=(\d+) found_among_eligible=(\d+)", err)
     assert len(diagnostics) == 1, diagnostics
     result["diagnostic"] = dict(eligible=int(diagnostics[0][0]), found=int(diagnostics[0][1]))
@@ -174,6 +201,13 @@ def report():
     if zero_net_guard:
         assert len(zero_net_guard) == 1, zero_net_guard
         result["diagnostic"]["zero_net_vetoed"] = int(zero_net_guard[0])
+    details = re.findall(r"no-trade diagnostic\): life_guard=([01]) eligible=(\d+) life_only=(\d+) other=(\d+)", err)
+    if details:
+        assert len(details) == 2 and {x[0] for x in details} == {"0", "1"}
+        result["diagnostic_by_life_guard"] = {mode:dict(eligible=int(eligible),life_only=int(life),other=int(other))
+            for mode,eligible,life,other in details}
+        assert sum(int(life)+int(other) for _,_,life,other in details) == result["diagnostic"]["found"]
+        assert sum(int(eligible) for _,eligible,_,_ in details) <= result["diagnostic"]["eligible"]
     (OUT / "report.json").write_text(json.dumps(result, indent=2) + "\n")
     print(json.dumps(result, indent=2))
 
@@ -185,9 +219,11 @@ if __name__ == "__main__":
                         help="separate evidence directory; preserves the original frozen run")
     parser.add_argument("--seed-shift", type=int, default=0,
                         help="offset every prepared seed for an independent held-out validation")
+    parser.add_argument("--life-study", action="store_true",
+                        help="paired OFF/guarded/life-relaxed arms and both diagnostic policies")
     args = parser.parse_args()
     OUT = args.out if args.out.is_absolute() else ROOT / args.out
     if args.action == "prepare":
-        prepare(args.seed_shift)
+        prepare(args.seed_shift, args.life_study)
     else:
         report()
