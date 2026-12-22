@@ -1225,3 +1225,18 @@ queued q1 build. `git diff HEAD^ --check` passed. q1 and the new Windows run sti
 the other duel worktrees found no second compile-time `b_flags` field duplication; the isolated
 `wip/duel-midburn-codex` base still has a duplicate parser and assignment, but its original `wip/duel-midburn`
 already has the canonical single parser/assignment, so do not carry those isolated base copies into integration.
+
+## CODEX five-deck viewer preparation (2026-12-22 ~12:50 UTC)
+
+Pushed `wip/duel-viewer-five` at **6fd390310** prepares stage 4 without restarting the current viewer. The engine's
+`RunClaudeDuel` already accepts any deck as human side A, but the viewer had hard-coded EE. The branch offers all
+five small-set decks as the human, restricts the opponent menu to the other four (retaining EE's legacy gauntlet),
+validates pairs on the server, keys reference existence and saves by the selected human deck, and keeps existing EE
+reference paths/provenance format unchanged. New non-EE references use format 2 with a `human` provenance block;
+the engine's `duel_result` still names side A `ee` in its legacy wire fields. Both client and server API versions
+move to 7. `test/viewer_duel_check.js` verified all twenty ordered argv pairs, server pairing rejection, API choices
+and reference paths/provenance; `test/viewer_duel_humans_check.js` verified the actual browser controls for all
+twenty pairs, invalid-pair reset and reference lookup. Both passed without a binary; inline JS syntax and
+`git diff --check` passed. **Real binary replay, save/audit round trip for a non-EE human, and Windows CI are still
+owed** before cherry-picking this branch onto the integrated tip or restarting the primary viewer. Windows CI run
+51061797807 was queued at 12:50. The current primary viewer session was left untouched.
