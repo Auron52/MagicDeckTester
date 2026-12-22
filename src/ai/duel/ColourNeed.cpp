@@ -451,6 +451,9 @@ NeedResult ColourNeedRank(const GameState& state, int controller, const std::vec
             }
         }
     }
+    // The castability baselines WITHOUT any target: a target is a NOW / NEXT leader only if it ADDS castability.
+    const double now_base = off_turn ? 0.0 : PlanBest(c, c.hand_demand, hand_total, left_all, c.fixed, {}, 0, 400).cov;
+    const double next_base = PlanBest(c, c.hand_demand, hand_total, left_all, c.fixed, c.hand_units, 1, 400).cov;
     const double danger2 = danger.Cost(life, life - 2);
     const bool life_free = danger2 < kNeedEps;   // life truly does not matter here (USER: "only a nice to have")
     res.evals.resize(cands.size());
@@ -476,6 +479,15 @@ NeedResult ColourNeedRank(const GameState& state, int controller, const std::vec
         if (e.mask != 0) { base.push_back(e.mask); }
         // NOW: this turn's sources (held fetches cracked as needed), hand spells. Off our turn: nothing is cast.
         if (!off_turn) { e.now = PlanBest(c, c.hand_demand, hand_total, left, base_now, {}, 0, 400).cov; }
+        // USER 2b: "we should typically take advantage of cases where we don't need the mana this turn to get Triomes
+        // and tapped shocks." A shock whose untapped mana casts nothing more this turn is valued in its TAPPED mode
+        // (no life; the fetch offers it both ways and DuelLandTimingFold keeps the payment only where the mana is used).
+        if (shock && !off_turn && e.now <= now_base + 1e-9)
+        {
+            e.life_now = 0;
+            e.free_entry = true;
+            e.untapped = false;
+        }
         // NEXT: + one land drop from hand.
         e.next = PlanBest(c, c.hand_demand, hand_total, left, base, c.hand_units, 1, 400).cov;
         // PLAN: the deck-wide demand over the remaining drops, per sampled draw sequence.
@@ -513,6 +525,7 @@ NeedResult ColourNeedRank(const GameState& state, int controller, const std::vec
         if (std::fabs(x.value - y.value) > kNeedEps) { return x.value > y.value; }
         if (off_turn || life_free) { if (x.colours != y.colours) { return x.colours > y.colours; } }
         else if (x.free_entry != y.free_entry) { return x.free_entry; }
+        if (!off_turn && x.untapped != y.untapped) { return x.untapped; }   // equal value: the tempo
         return a < b;
     };
     std::stable_sort(idx.begin(), idx.end(), ord);
@@ -523,11 +536,25 @@ NeedResult ColourNeedRank(const GameState& state, int controller, const std::vec
     {
         const double vbest = res.evals[static_cast<std::size_t>(idx[0])].value;
         for (std::size_t i = 0; i < n; ++i) { if (res.evals[i].value >= vbest - kNeedEps) { keep[i] = 1; } }
-        auto leaders = [&](double TargetEval::*f)
+        // Dominance among the value leaders: a TAPPED free target whose plan is no better than a kept UNTAPPED free one
+        // (and that fetches no fewer future shocks) gives up this turn's mana for nothing.
+        for (std::size_t i = 0; i < n; ++i)
+        {
+            const TargetEval& x = res.evals[i];
+            if (!keep[i] || x.untapped || !x.free_entry) { continue; }
+            for (std::size_t j = 0; j < n; ++j)
+            {
+                const TargetEval& y = res.evals[j];
+                if (j != i && keep[j] && y.untapped && y.free_entry && y.plan >= x.plan - kNeedEps
+                    && y.future_shocks <= x.future_shocks + 1e-9)
+                { keep[i] = 0; break; }
+            }
+        }
+        auto leaders = [&](double TargetEval::*f, double base_cov)
         {
             double m = -1.0;
             for (const TargetEval& e : res.evals) { m = std::max(m, e.*f); }
-            if (m <= 1e-12) { return; }   // nothing castable either way: no castability claim
+            if (m <= base_cov + 1e-9) { return; }   // no target adds castability: no castability claim
             bool free_leads = false;
             for (const TargetEval& e : res.evals) { free_leads = free_leads || (e.*f >= m - 1e-9 && e.free_entry); }
             for (std::size_t i = 0; i < n; ++i)
@@ -536,8 +563,8 @@ NeedResult ColourNeedRank(const GameState& state, int controller, const std::vec
                 if (e.*f >= m - 1e-9 && (!free_leads || e.free_entry)) { keep[i] = 1; }
             }
         };
-        leaders(&TargetEval::now);
-        leaders(&TargetEval::next);
+        leaders(&TargetEval::now, now_base);
+        leaders(&TargetEval::next, next_base);
     }
     for (int i : idx) { if (keep[static_cast<std::size_t>(i)]) { res.order.push_back(i); } }
     res.keep = static_cast<int>(res.order.size());
