@@ -170,6 +170,10 @@ def report():
     if resource_guard:
         assert len(resource_guard) == 1, resource_guard
         result["diagnostic"]["resource_vetoed"] = int(resource_guard[0])
+    zero_net_guard = re.findall(r"no-trade zero-net guard\): vetoed=(\d+)", err)
+    if zero_net_guard:
+        assert len(zero_net_guard) == 1, zero_net_guard
+        result["diagnostic"]["zero_net_vetoed"] = int(zero_net_guard[0])
     (OUT / "report.json").write_text(json.dumps(result, indent=2) + "\n")
     print(json.dumps(result, indent=2))
 

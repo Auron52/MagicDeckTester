@@ -1,6 +1,6 @@
 # No-trade handoff and Cantrips continuation
 
-Updated 2026-12-22 04:02 UTC. Active owner: Codex `/root`.
+Updated 2026-12-22 04:09 UTC. Active owner: Codex `/root`.
 Objective: pull; complete `notrade-bound-handoff-20261222-claude.md`; then
 analyze Cantrips through full convergence. The original no-trade measurement is complete; repair assessment and Cantrips
 implementation remain active. Continue the work, not just a summary.
@@ -38,7 +38,7 @@ K17 worktree. Early reference scan found250 trees all remotely protected; final
 
 ## Pull and git state
 
-Primary branch: `wip/notrade-cantrips-20261222`; last pushed commit 69031f673.
+Primary branch: `wip/notrade-cantrips-20261222`; last pushed commit 01d034a21.
 Initial `git pull --rebase` fetched shared `origin/phase-1-2-deck-analyzer`
 da5dd90a0, then hit an old doc conflict. Quit rebase, restore only that conflicted
 doc from fetched HEAD, and start this WIP. Original branch
@@ -87,6 +87,28 @@ Stronger fixture includes Wild Growth on Forest #1: one green surplus remains,
 meeting PayRefineAfter's automatic two-taps-plus-surplus trigger. Logs
 OUT2/zero-net-surplus-test.log; preserved OUT2/mtg-regression-test.zero-net-surplus. New proof is
 root-owned test/unit/test_mana_oracle.cpp. Protected PGO is in training at 03:57.
+
+Root now prepares the positivity repair in an isolated checkout while protected
+PGO finishes its four Coinflip training-tail jobs (390/394 done at 04:08).
+New branch wip/notrade-positive-guard-20261222, worktree
+PRIMARY/build/scratch/notrade-positive-guard-20261222 at 01d034a21.
+`git worktree add -b wip/notrade-positive-guard-20261222 build/scratch/notrade-positive-guard-20261222 HEAD`
+finished rc0 in session20434. Root owns this tree, no viewer there.
+Positivity repair is drafted in private src/ai/ManaOracle.cpp and its unit test;
+all OFF/ON/DIAG arms now require release and subsequent blue-payment success.
+Isolated build ACTIVE: PID1277426, session65170, verified waiter exec443, command
+`bash scripts/box_lane.sh --slots 2 --cap-gb 4 -- env MTG_BUILD_JOBS=2 ./build.sh release -- --target mtg mtg-regression-test`
+from that private checkout, log OUT2/positive-build.log; pid OUT2/positive-build.pid.
+Two slots allow integrator two slots beside it. Check available memory on progress.
+On completion run focused MTG_PAY_REFINE_NOTRADE_BOUND=1 cases, all regression
+units, then a separate positive.quick.* 128-game Release development DIAG census.
+Commit coherent source/test in the private branch, cherry-pick only after primary
+PGO is finished, then final frozen PGO/census/A-B. Do not confuse private build
+with protected primary source014c. No viewer from either scratch checkout.
+Root backup still covers root's whole objective. Do not cherry-pick new src into
+PRIMARY until protected PGO session14018 finishes. Isolated repair/build/unit and
+quick development census may run in the small lane beside it. Primary helper-only
+change parses the planned zero-net veto counter; no protected source mutation.
 
 NEXT on build completion: add prerequisite all source classes max_net>0; retain
 full refinement otherwise. Update proof test to require recovery in all arms;
