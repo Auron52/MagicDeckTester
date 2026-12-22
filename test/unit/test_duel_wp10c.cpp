@@ -750,6 +750,28 @@ TEST_CASE("Duel Midrange Burn: off-turn Incinerator damage targets are searched 
         CHECK(Find(trial, 2) < 0);
     }
 
+    // A creature can arrive in X's answer after the menu snapshot. The AI
+    // trigger then has a target even though its option had no pin at menu time.
+    GameState no_target = X, no_target_paid = own;
+    no_target.battlefield.erase(no_target.battlefield.begin() + Find(no_target, 2));
+    no_target.battlefield.erase(no_target.battlefield.begin() + Find(no_target, 1));
+    const std::vector<Option> no_target_menu = MenuAt(no_target, own, Window::EndStep);
+    const Option* late_bolt = Labelled(no_target_menu, "Lightning Bolt -> face");
+    REQUIRE(late_bolt != nullptr);
+    Theirs(no_target, "Late", 3, 2, 3);
+    {
+        struct Restore
+        {
+            TargetChooser* saved = g_play_target_chooser;
+            ~Restore() { g_play_target_chooser = saved; }
+        } restore;
+        g_play_target_chooser = &chooser;
+        const int before = prompts;
+        Take(*late_bolt, no_target, no_target_paid);
+        CHECK(prompts == before);
+        CHECK(Find(no_target, 3) < 0);
+    }
+
     // Two simultaneous triggers have dependent legal menus: after the first
     // kills a creature, the second must target the survivor. Both orders exist.
     GameState twice_own = own, twice_X = X;

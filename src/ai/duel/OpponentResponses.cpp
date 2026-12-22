@@ -2028,7 +2028,26 @@ void ExpandIncineratorTargets(const duelresp::MenuCtx& c, std::size_t begin, std
         };
         visit({}, "");
         if (paths.size() == 1 && paths.front().pins.empty())
-        { expanded.push_back(std::move(original)); continue; }
+        {
+            // X may answer the action by adding a creature before it resolves.
+            // Even without a target on the menu's snapshot, that later AI
+            // trigger must never call X's human target chooser.
+            Option choice = std::move(original);
+            if (choice.resolve)
+            {
+                const auto resolve = choice.resolve;
+                choice.resolve = [resolve](GameState& g)
+                { IncineratorAiResponseScope ai_target(1); resolve(g); };
+            }
+            if (choice.resolve_with_departures)
+            {
+                const auto resolve = choice.resolve_with_departures;
+                choice.resolve_with_departures = [resolve](GameState& g, std::vector<int>& departed)
+                { IncineratorAiResponseScope ai_target(1); resolve(g, departed); };
+            }
+            expanded.push_back(std::move(choice));
+            continue;
+        }
         for (const Path& path : paths)
         {
             Option choice = original;
