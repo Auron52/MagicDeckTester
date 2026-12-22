@@ -1443,3 +1443,7 @@ Incinerator ordering. The local one-slot syntax check is queued in `box_lane`; t
 build for the latest head is pending. This branch is not yet validated or merged. A
 creature planeswalker that is chosen as both targets under Enchanted Evening plus
 Opalescence still needs an explicit rules/engine audit before the EE–Burn cell can close.
+
+`wip/duel-dpe` Windows run **51077865464** completed successfully at ~15:24 UTC,
+including its unit target (ctest 1/1) and reference-safety check. Its local rebuild
+under the two-slot lane is still queued; the branch is not yet in the integrated tree.
