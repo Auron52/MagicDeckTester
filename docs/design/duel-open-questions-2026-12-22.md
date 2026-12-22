@@ -252,6 +252,10 @@ until the USER answers; nothing waits on these. Data sources are named per item.
   Brainsurge through the opponent's turn is a real line, offered and searched: Remand if they cast something worth it,
   otherwise Brainsurge at their end step (the "backup plan" to the counter, so the mana is never wasted). The
   provider offers this hold window; it does not force it.
+  Further, USER 2026-12-22, verbatim: *"So holding up mana for Remand does not preclude us from casting something else
+  when it is not useful."* -> holding Remand mana is not a commitment: if no spell worth Remanding comes, that same
+  mana is spent on any instant-speed play at the opponent's end step (Brainsurge, Brainstorm, a Long-Term Plans), so
+  the hold costs nothing but the sorcery-speed options given up on our own turn.
 * **Removal timing, general principle (every deck's removal and bounce, both sides).** USER 2026-12-22, verbatim:
   *"Essentially the best timing for a removal spell is as late as possible, but before the target does something
   negative to us (or positive for the opponent) or becomes untargetable. So that could be damaging us, it could be
