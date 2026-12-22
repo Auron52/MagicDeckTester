@@ -21166,7 +21166,8 @@ inline bool DamagedTargetCastLegal(const GameState& s, int caster, const CardDef
     return DamagedThisTurnPinLegal(s, caster, 0);
 }
 inline std::vector<FixedBurnPin> FixedBurnCandidates(const GameState& s, int caster,
-                                                    const CardDefinition& d, bool pending = false)
+                                                    const CardDefinition& d, bool pending = false,
+                                                    bool all_legal = false)
 {
     std::vector<FixedBurnPin> out;
     std::vector<std::pair<int, int>> creatures, walkers;
@@ -21220,7 +21221,7 @@ inline std::vector<FixedBurnPin> FixedBurnCandidates(const GameState& s, int cas
     // Blaze can target our own surviving Swiftspear without landfall to buy a
     // prowess attack when the goldfish opponent has no creature. Keep its axis.
     if (d.params.targeting != Targeting::Multi
-        && !HumanPlayActive() && !DecisionUnpruned(UnprunedGate::FixedBurnTarget)
+        && !all_legal && !HumanPlayActive() && !DecisionUnpruned(UnprunedGate::FixedBurnTarget)
         && ResolveProvider(s).PrunesOwnFixedBurnTargets())
     {
         out.erase(std::remove_if(out.begin(), out.end(), [&](const FixedBurnPin& pin)
@@ -21234,7 +21235,7 @@ inline std::vector<FixedBurnPin> FixedBurnCandidates(const GameState& s, int cas
             return false;
         }), out.end());
     }
-    if (s.opponent_spawns != nullptr && !HumanPlayActive()
+    if (s.opponent_spawns != nullptr && !all_legal && !HumanPlayActive()
         && !DecisionUnpruned(UnprunedGate::FixedBurnTarget)
         && ResolveProvider(s).PrunesPassiveBurnTargets())
     {
@@ -21339,9 +21340,10 @@ inline int BurnPinForChoice(const GameState& s, int caster, const ChosenTarget& 
         ? s.battlefield[t.index].card.m_number : -3;
 }
 inline bool PrepareFixedBurnPin(const GameState& s, int caster, const CardDefinition& d,
-                               const std::string& token, FixedBurnPin& selected)
+                               const std::string& token, FixedBurnPin& selected,
+                               bool all_legal = false)
 {
-    const auto legal = FixedBurnCandidates(s, caster, d);
+    const auto legal = FixedBurnCandidates(s, caster, d, false, all_legal);
     if (legal.empty()) { return false; }
     const bool pinned = DecodeFixedBurnPin(token, selected);
     if (!pinned) { selected = legal.front(); }
@@ -32767,6 +32769,9 @@ inline bool PayFireblastAlternative(GameState& state, int controller, const std:
 }
 
 inline void ResolveSuspendRipple(GameState& state, int controller, const CardDefinition& def);   // RIPPLE (below)
+// The crossing learns the legal target count at EACH off-suspend burn cast, after earlier
+// arrivals and upkeep effects have changed the battlefield. Null outside a searched crossing.
+inline thread_local std::vector<int>* t_suspend_burn_width_probe = nullptr;
 inline void CastOffSuspend(GameState& state, int controller, const Card& card)
 {
     const CardDefinition* def = CardDatabase::Instance().LookupCached(card);
@@ -32793,9 +32798,19 @@ inline void CastOffSuspend(GameState& state, int controller, const Card& card)
             strand();
             return; // remains exiled without time counters; never offered again
         }
-        // Targets are part of CAST, before any on-cast trigger can remove them.
-        // Keep stable IDs across those triggers; do not re-target at resolution.
-        if (!PrepareFixedBurnPin(state, controller, *def, "", suspended_burn_pin))
+        // Targets are part of CAST, before any on-cast trigger can remove them. The
+        // crossing's ordinal is read against THIS cast-time menu, not the prior turn's
+        // battlefield. All legal targets remain available even where a goldfish provider
+        // prunes some hard-cast burn targets. Keep stable IDs across later triggers.
+        const auto legal = FixedBurnCandidates(state, controller, *def, false, true);
+        if (t_suspend_burn_width_probe != nullptr)
+        { t_suspend_burn_width_probe->push_back(static_cast<int>(legal.size())); }
+        const std::size_t at = state.scripted_suspend_burn_cursor++;
+        const int rank = at < state.scripted_suspend_burn_targets.size()
+            ? state.scripted_suspend_burn_targets[at] : 0;
+        const std::string token = rank >= 0 && rank < static_cast<int>(legal.size())
+            ? EncodeFixedBurnPin(legal[static_cast<std::size_t>(rank)]) : std::string();
+        if (!PrepareFixedBurnPin(state, controller, *def, token, suspended_burn_pin, true))
         { strand(); return; }
     }
     if (state.casts_remaining_this_turn > 0) { --state.casts_remaining_this_turn; }
@@ -33298,7 +33313,13 @@ inline void ProcessSuspendArrivals(GameState& state, int controller)
     struct UpkeepPinExpiry
     {
         GameState& st;
-        ~UpkeepPinExpiry() { st.scripted_upkeep_land_search = -1; st.scripted_suspend_tutor = -1; }
+        ~UpkeepPinExpiry()
+        {
+            st.scripted_upkeep_land_search = -1;
+            st.scripted_suspend_tutor = -1;
+            st.scripted_suspend_burn_targets.clear();
+            st.scripted_suspend_burn_cursor = 0;
+        }
     } _upkeep_pin_expiry{ state };
     if (pl.suspended_cards.empty()) { return; }
     std::vector<SuspendedCard> remaining;
@@ -33345,6 +33366,8 @@ inline void FinishSuspendArrivalsForNode(GameState& state, int controller, const
     pl.suspended_cards = std::move(remaining);
     state.scripted_upkeep_land_search = -1;
     state.scripted_suspend_tutor = -1;
+    state.scripted_suspend_burn_targets.clear();
+    state.scripted_suspend_burn_cursor = 0;
 }
 
 // Forbidden Orchard: "{T}: Add one mana of any color. Whenever you tap this land for mana, target

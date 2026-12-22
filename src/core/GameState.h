@@ -1849,6 +1849,11 @@ struct GameState
     // provider's front (beyond the horizon only: the permitted playout). Consumed in CastOffSuspend; whatever is
     // left expires with the upkeep (ProcessSuspendArrivals). FUTURE-DETERMINING: folded value-gated.
     std::int16_t             scripted_suspend_tutor = -1;
+    // One cast-time target rank per suspended fixed-burn spell arriving this upkeep. The
+    // BoundaryFan learns each legal menu after earlier upkeep effects, then replays the ranks
+    // through CastOffSuspend in resolution order. Empty = provider's front beyond the horizon.
+    std::vector<int>         scripted_suspend_burn_targets;
+    std::size_t              scripted_suspend_burn_cursor = 0;
     // Physical graveyard card number for the next draw step's dredge replacement.
     // 0 means draw normally; -1 means no searched answer is pending.
     std::int16_t             scripted_draw_dredge = -1;

@@ -2123,6 +2123,9 @@ public:
         // ordinal: chosen by the BOUNDARY FAN where the search crosses into that upkeep and recorded on the plan of
         // the turn that crossed (never a main-phase axis variant); written to GameState::scripted_suspend_tutor.
         std::int16_t suspend_tutor_choice = -1;
+        // Cast-time targets for fixed burn spells arriving off suspend at the next upkeep.
+        // Ordinals are learned at that crossing, after earlier upkeep effects have resolved.
+        std::vector<int> suspend_burn_targets;
 
         // Ponder-style REORDER disposition: which candidate of TopDispositionCandidates(Reorder) the
         // reorder takes. -1 == the provider heuristic, byte-identical to no branch. The FULL set
@@ -3237,12 +3240,17 @@ public:
     static void              SoundFoldCounters(long long out[5]);
     // Test hook: every crossing BoundaryFan makes from `state` -> (Profane-fetch pin recorded or -1, hand.front()).
     static std::vector<std::pair<int, std::string>> SuspendTutorBoundaryForTest(const GameState& state);
+    // The complete cast-time target fan (rank stream, crossed state) for suspended burn.
+    static std::vector<std::pair<std::vector<int>, GameState>> SuspendBurnBoundaryForTest(const GameState& state);
     static std::vector<std::pair<int, std::string>> UpkeepLandBoundaryForTest(const GameState& state);
     // The EXECUTOR's crossing node: an unpinned Profane Tutor fetch due at the next upkeep is
     // searched at the end of the real turn, one crossing per resolution-state rank, iteratively deepened under
     // `budget`; the winner is written to state.scripted_suspend_tutor and returned (-2 = nothing to decide).
     static int ChooseRealCrossingFetch(GameState& state, int depth, int max_turns, SearchBudget* budget,
                                        bool second_main);
+    // The corresponding cast-time target stream for suspended fixed burn spells.
+    static std::vector<int> ChooseRealCrossingSuspendBurn(GameState& state, int depth, int max_turns,
+                                                          SearchBudget* budget, bool second_main);
     static std::pair<int, int> ChooseRealCrossingReanimate(GameState& state, int depth, int max_turns,
                                                            SearchBudget* budget, bool second_main);
     static int ChooseRealCrossingLand(GameState& state, int depth, int max_turns,
@@ -4667,6 +4675,7 @@ public:
         int boundary_ulk = -2;     // ...and the next upkeep's legend keep (Plan::upkeep_legend_keep_choice, LK3)
         int boundary_miracle = -2;
         int boundary_stut = -2;   // ...and Profane Tutor's off-suspend fetch (Plan::suspend_tutor_choice)
+        std::vector<int> boundary_suspend_burn_targets;
         int boundary_grace = -2;
         int boundary_emeria = -2;
         int boundary_land = -2;

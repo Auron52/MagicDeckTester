@@ -717,7 +717,9 @@ static_assert(sizeof(Player) == 216,
 // +8 bytes (2026-12-08, duel WP8 / R2-16): GameState::duel_opp_searched, the other side's "searched its library" bit,
 // set by the duel Project and consumed (cleared) by the untap step before any search runs; false in every goldfish and
 // control game. Not folded.
-static_assert(sizeof(GameState) == 1856,   // control-injection lock bytes (Zombies marker and deck constants before)
+// +40 bytes (2026-12-22, duel suspended burn): target ranks, their consumed cursor, and alignment. Unconsumed
+// ranks are future determining and folded in Build(); consumed ranks expire at this upkeep.
+static_assert(sizeof(GameState) == 1896,   // control-injection lock bytes (Zombies marker and deck constants before)
 // Thunderkin's attack pin is future determining and folded in Build(); its deck gate is constant.
               "GameState changed size -- fold any new field into dominance::Build() (see the "
               "MAINTENANCE HAZARD note at the top of Dominance.h) before updating this number.");
@@ -1227,6 +1229,13 @@ inline DomSnap Build(const GameState& s, const DecisionProvider& prov,
     // upkeep -- the same class, value-gated with its own domain tag.
     if (s.scripted_suspend_tutor >= 0)
     { fold(0x5354555400000ull + static_cast<std::uint64_t>(s.scripted_suspend_tutor)); }
+    if (s.scripted_suspend_burn_cursor < s.scripted_suspend_burn_targets.size())
+    {
+        fold(0x5355425500000ull);
+        fold(s.scripted_suspend_burn_targets.size() - s.scripted_suspend_burn_cursor);
+        for (std::size_t j = s.scripted_suspend_burn_cursor; j < s.scripted_suspend_burn_targets.size(); ++j)
+        { fold(static_cast<std::uint64_t>(s.scripted_suspend_burn_targets[j] + 1)); }
+    }
     if (s.scripted_draw_dredge >= 0)
     { fold(0xD0ED6E000000ull + static_cast<std::uint64_t>(s.scripted_draw_dredge)); }
     for (int v : s.scripted_boundary_dredge)
