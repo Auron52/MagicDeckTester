@@ -1,6 +1,6 @@
 # No-trade handoff and Cantrips continuation
 
-Updated 2026-12-22 06:22 UTC. Active owner: Codex `/root`.
+Updated 2026-12-22 06:32 UTC. Active owner: Codex `/root`.
 Objective: pull; complete `notrade-bound-handoff-20261222-claude.md`; then
 analyze Cantrips through full convergence. The original no-trade measurement is complete; repair assessment and Cantrips
 implementation remain active. Continue the work, not just a summary.
@@ -15,7 +15,7 @@ Concrete root goal: `01a29b50-a2ee-7de3-a124-459cf5650049` (ACTIVE).
   use JS Date.now/setTimeout without external clock-tool dependencies; UTC
   verified against shell date. Active-turn only, no host-failure guarantee.
 - Same-type standby `/root/continuity_backup` has verified tools and ACK; its
-  30-minute timer16 is live, next06:00UTC. Monitor only while root is active. Standby goal:
+  30-minute timer18 was last verified live, due06:30UTC. Monitor only while root is active. Standby goal:
   `01a29b5d-1098-7881-a47b-415593a98d62`.
 - No timer or standby is verified to survive a closed turn or host failure.
   Keep this turn active; do not promise autonomous overnight continuation.
@@ -35,17 +35,23 @@ PID1322747/session70300 completed0, measured12.91s Release elapsed (not previous
 rough minute estimate). Its per-kind totals are corrupted, not interpretable.
 Logs OUTC/prep-census-7006.{stdout,stderr}. No more old-source Cantrips probes.
 
-Performance agent owns urgent SEPARATE private cardinality/names repair + test,
-then independent label-free refactor commit; wait its current private build
-PID1323280/session55034 before source mutation/rebuild. Root builds remain
-protected/frozen. A nonblocking USER question is pending whether to stop and
+Performance agent committed SEPARATE private cardinality/names repair19b41c4bc
+and constructed-life test490639d26. Initial unsafe label build1323280 completed0;
+no tests or games used that binary. Labels are saved/removed while the safe
+counter-only mtg+focused build runs: PID1334598/session99883, source490639d26,
+waiter68 and timers27/41 verified by owner. Then run focused tests, preserve the
+repaired baseline, reapply/commit labels separately, rebuild and compare the
+same seed7006/gi5 without JSON logging. Root builds remain protected/frozen.
+A nonblocking USER question is pending whether to stop and
 restart PGO after repair; absent explicit cancellation leave it running. The
 full unit build remains active, and will require repaired-source rebuild/rerun.
-Root backup timer18 due06:30 monitors root/perf and new bounded read-only
-Stage5 verifier /root/cantrips_life_audit (fourthslot); it owns only its life-resource
-audit doc. Wall of Blossoms ETB can draw an otherwise inaccessible Probe after
-the painful payment, making life3vs2 a meaningful cast resource, but verdict is
-not executed. Existing default PAINLESS_AURA_PIP already prevents this exact
+Root backup monitors root/perf; bounded read-only /root/cantrips_life_audit
+finished39fd928de+333566f6e, closed its goal/timer, and verified references safe.
+Its sourced verdict is docs/design/cantrips-life-resource-audit-20261222.md.
+Wall of Blossoms ETB can draw an otherwise inaccessible Probe after the painful
+payment, making life3vs2 a meaningful cast resource; the actual engine outcome
+test is compiling in490639d26, not executed yet.
+Existing default PAINLESS_AURA_PIP already prevents this exact
 painful Brushland+WildGrowth payment in ordinary payer; do not overclaim a normal
 full-game failure. First bill spends life, so one newly tapped source suffices
 PayRefineAfter's caller trigger. Existing deck_life_inert/read_total omit Phyrexian
@@ -71,7 +77,9 @@ K17 worktree. Early reference scan found250 trees all remotely protected; final
 
 ## Pull and git state
 
-Primary branch: `wip/notrade-cantrips-20261222`; combined source a7bb2d71; last pushed checkpoint5669ffbf1. Later documentation and provider-audit tool commits await the next WIP push.
+Primary branch: `wip/notrade-cantrips-20261222`; combined source a7bb2d71;
+last pushed checkpoint333566f6e (push26659 completed0). Performance audit doc
+has an unstaged two-line update owned by the performance agent; preserve it.
 Initial `git pull --rebase` fetched shared `origin/phase-1-2-deck-analyzer`
 da5dd90a0, then hit an old doc conflict. Quit rebase, restore only that conflicted
 doc from fetched HEAD, and start this WIP. Original branch
@@ -121,11 +129,12 @@ Preparedcommit5669ffbf1, sourcea7bb2d71. Command used helper --out build/scratch
 changed outcome and DIAGother before shipping recommendation. No default ruling.
 Then complete Cantrips verification plan, no expensive mulligan/value generation
 in analyze-deck. Performance must be understood before committing the expensive
-fixed analyzer recipe: Cantrips instrumented training has only3/48 completions
-at05:55 after10min, with32 workers occupied. Completed gi23/5/20 cost237/254/361s
-and468496/319083/827080units, allT5. A private Release replay seed7006/gi5/d5b20
-wonT5 in aboutone minute, so overhead is not solely gcov. Receipt is exploratory,
-not an official admission probe. Logs under OUTC/training-replay-7006.*.
+fixed analyzer recipe. At06:28 training still has32/32 workers busy and recently
+completed Cantrips games took2412–2559s, 5.2–6.9million units, T5–6.
+All pre-repair Cantrips receipts are historical/exploratory because of UB.
+The root's measured no-log Release seed7006/gi5/d5b20 replay took12.91s elapsed,
+10.10s user CPU under contention, T5; the earlier roughly-one-minute polling
+estimate was wrong and must not be used. Logs OUTC/prep-census-7006.*.
 
 Stage5 performance audit90516fde0 documents a3s DWARF sample and source findings:
 MainPreparationPlans41.20% inclusive, TopDispositionCandidates16.97%,
@@ -142,7 +151,9 @@ Provider tool8ccfad93c now uses engine_bin and actually audits decks without a
 profile using default keep. Prior broad old-binary audit is invalid evidence.
 After freshPGO run python3 scripts/provider_audit.py decks/Cantrips --check
 BEFORE measurement. No Cantrips cost/win/admission/profile result yet.
-Full PRIMARY unit build progress106/481 at05:59; source remains frozen.
+Full PRIMARY unit build progress277/481 at06:28; source remains frozen.
+This old-source build cannot certify repaired Cantrips: after final repairs,
+rebuild and rerun full/focused units once with the final shared headers.
 
 ## No-trade: original measurement complete; resource repair ACTIVE
 

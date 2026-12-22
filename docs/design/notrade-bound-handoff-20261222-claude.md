@@ -1,6 +1,6 @@
 # Handoff: make `MTG_PAY_REFINE_NOTRADE_BOUND` safe to ship (START HERE, 2026-12-22)
 
-**Codex continuation (05:36 UTC):** the original5,120-pair held-out A/B
+**Codex continuation (06:32 UTC):** the original5,120-pair held-out A/B
 had no slower win turns and saved3.4% thread wall time. Executed counterexamples
 show spent energy can prevent a later blue payment, and a zero-net converter
 can remain needlessly tapped. Both have practical guards: retain refinement
@@ -20,11 +20,17 @@ cost before a default recommendation: independent default-ON life guard lever
 9e53dc447; energy/converter guards stay in both ON arms. New DIAG distinguishes
 life-only improvements using full outcome-board equality after normalizing
 only life, and separately counts full diagnostic checks. Root private focused
-build is active; PRIMARY combined Cantrips/life-policy PGO build is active.
+and full global-boundON units passed (987cases/3,404,959assertions);
+PRIMARY combined Cantrips/life-policy PGO build is active.
 Next three-arm study has5,120 physical seeds shared by OFF/strict/relaxed-life,
 plus two-policy DIAG. No final default ruling yet; experimental bound remains
-OFF while investigation proceeds. Cantrips Stage2/3 integrated and focused
-verified; root owns its remaining full analysis. Original frozen run preserved.
+OFF while investigation proceeds. Cantrips Stage2/3 is integrated, but root
+found unconditional census-array overflow with its new response kinds.
+Private repair19b41c4bc and an executable constructed life-only win consequence
+test490639d26 are compiling; pre-repair Cantrips evidence cannot certify
+admission. The eight no-trade study decks have no enablers of those response
+kinds, so that independent study remains eligible to proceed. Root owns the
+remaining full analysis. Original frozen run preserved.
 
 Results: [`notrade-bound-results-20261222-codex.md`](notrade-bound-results-20261222-codex.md).
 Exact ownership, commands, processes and next stage:
