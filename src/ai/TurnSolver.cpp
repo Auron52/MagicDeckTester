@@ -75241,6 +75241,7 @@ inline std::size_t ApproxStateKb(const GameState& st)
     }
     b += st.battlefield.capacity() * sizeof(Permanent) + st.exile.capacity() * sizeof(Card);
     b += st.scripted_mihail_pay_choice.bits.capacity();
+    b += st.scripted_suspend_burn_targets.capacity() * sizeof(int);
     return (b >> 10) + 1;
 }
 // Entry cap of ONE node's prefix-resume cache: min(256, MTG_BP_PREFIX_CACHE_KB / snapshot KB), default 32 MB per
@@ -110389,7 +110390,7 @@ static std::vector<TurnSolver::Plan> EnumerateM2PlansBody(const GameState& state
     return plans;
 }
 
-static constexpr std::size_t kPlanDomAssertedSize = 792;   // +0: Plan::combat_dig_choice (Garruk's Harbinger, Beasts D, keyed below; fits padding); +8: Plan::attack_choose_mode_choice (Elder Gargaroth, Beasts C, keyed below); +8: Plan::crossing_land_choice (Maze's End I3, keyed below); +24: Plan::reflect_targets (Stuffy Doll step 3); +8: Plan::sacfod_admit/sacfod_credit (MTG_SAC_FODDER_MENU scheduling/identity tags -- not a play axis, so not keyed).
+static constexpr std::size_t kPlanDomAssertedSize = 816;   // +24: Plan::suspend_burn_targets (Rift Bolt cast-time targets, keyed below); earlier changes documented in git history.
 // Recheck after integrating Boars axes with dynamic Mihail choices.
 // ---- PLAN-LEVEL SUBSET DOMINANCE CENSUS (MTG_PLANDOM_CENSUS, default OFF) ----------------------
 //
@@ -110576,6 +110577,8 @@ static void PlanDomCensus(const std::vector<TurnSolver::Plan>& all)
             add(pl.upkeep_horn_choice);   // Herald's Horn (Boars I1): in padding, so the size pin cannot catch it
             add(pl.miracle_choice);
             add(pl.suspend_tutor_choice);   // Profane's crossing-recorded fetch: in padding, so the size pin cannot catch it
+            x += "|suspend_burn";
+            add(static_cast<long long>(pl.suspend_burn_targets.size()));
             for (int rank : pl.suspend_burn_targets) { add(rank); }
             add(pl.next_draw_dredge_choice);
             for (int v : pl.next_draw_dredge_pins) { add(v); }
