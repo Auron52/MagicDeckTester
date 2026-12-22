@@ -18,6 +18,39 @@ legacy Arbor Elf projection can re-use Forest + Wild Growth, while the manual
 face table excludes the untap action. General board-dependent face monotonicity
 is also unproven; see the face-family audit in the continuation checkpoint.
 
+## Constructed energy consequence and repair assessment (03:32 UTC)
+
+The USER clarifies that life is not a goldfish objective, could matter in1v1,
+and that the measured savings merit a serious drawbacks/repair assessment before
+rejecting the shortcut. The developing `control-mode` branches are independent;
+no interactive-opponent validation is claimed here.
+
+New executable test `pay refine: skipped energy preservation prevents the next
+blue payment` runs both original arms using thread-local overrides. Starting with
+one energy, Aether Hub enchanted by Wild Growth pays `{1}{G}` using its green
+face plus the Aura. OFF refines to the Hub's free colorless face plus the Aura,
+preserving one energy; ON skips and leaves zero. Both have identical taps and
+zero float. After the next turn's untap, the actual shared payer
+`TapForCostDirect(..., {U}, false)` succeeds only OFF. Thus this lost energy can
+prevent a subsequent colored play, even in goldfishing. This is a constructed
+payment sequence, not an observed win-turn regression or a full searched game.
+The new test passes **1 case /24 assertions**, both original arms checked.
+
+Reproduce the original condition with the preserved executable
+`build/scratch/notrade-cantrips-20261222/mtg-regression-test.original-bound`
+(SHA256 `9e7e795e42c3dc065402d67c5cf84d8b4cd9ca1cc287bea852c5c2105936ee26`)
+and `--test-case='pay refine: skipped energy preservation prevents the next blue payment'`.
+Build/test logs: `energy-consequence-build.log`, `energy-consequence-test.log` in
+the same scratch directory. Build was through `./build.sh release -- --target
+mtg-regression-test`, two small-lane slots; test one slot.
+
+Next: add a conservative resource-cost guard to the experimental condition:
+if the original payment reduced life or energy, run the full refinement. This
+blocks both known equal-output counterexamples and is also appropriate to1v1.
+It does not prove the independent source-ceiling assumptions. Measure the guarded
+variant separately, preserve the original pooled evidence, and keep the default
+choice pending the USER's assessment of the completed evidence.
+
 ## Frozen pooled measurement
 
 - Source tree: `310f48bb749193b860eba2465b433daa92ef74a0`.

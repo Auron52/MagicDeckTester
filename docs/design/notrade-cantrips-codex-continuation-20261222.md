@@ -1,6 +1,6 @@
 # No-trade handoff and Cantrips continuation
 
-Updated 2026-12-22 03:17 UTC. Active owner: Codex `/root`.
+Updated 2026-12-22 03:34 UTC. Active owner: Codex `/root`.
 Objective: pull; complete `notrade-bound-handoff-20261222-claude.md`; then
 analyze Cantrips through full convergence. The no-trade proof and measurements
 are complete; Cantrips is in implementation. Continue the work, not just a summary.
@@ -12,7 +12,7 @@ Concrete root goal: `01a29b50-a2ee-7de3-a124-459cf5650049` (ACTIVE).
 - Verified root 25-minute status timer: exec313, armed at ~03:17 UTC. Old exec134
   was replaced. Separate two-hour status timer exec321 is verified live, armed ~03:20 UTC; old exec23 was replaced.
 - Same-type standby `/root/continuity_backup` has verified tools and ACK; its
-  30-minute timer8 is live. Monitor only while root is active. Standby goal:
+  30-minute timer10 is live. Monitor only while root is active. Standby goal:
   `01a29b5d-1098-7881-a47b-415593a98d62`.
 - No timer or standby is verified to survive a closed turn or host failure.
   Keep this turn active; do not promise autonomous overnight continuation.
@@ -38,7 +38,7 @@ K17 worktree. Early reference scan found250 trees all remotely protected; final
 
 ## Pull and git state
 
-Primary branch: `wip/notrade-cantrips-20261222`; last pushed commit e9f0c7880.
+Primary branch: `wip/notrade-cantrips-20261222`; last pushed commit a789afa55.
 Initial `git pull --rebase` fetched shared `origin/phase-1-2-deck-analyzer`
 da5dd90a0, then hit an old doc conflict. Quit rebase, restore only that conflicted
 doc from fetched HEAD, and start this WIP. Original branch
@@ -50,10 +50,21 @@ in903205bd0 and unchanged apart from git's line-ending normalization.
 
 Primary source is still frozen and clean: HEAD:src
 `310f48bb749193b860eba2465b433daa92ef74a0`. No Cantrips source changes are here.
-Current uncommitted GT changes are only the two proven stale Modern Auras logs,
-aggregate expectations and harness-generated job costs; docs update follows.
+Modern Auras GT attribution/promotion was committed and pushed in c55b28fd3.
+Root now extends the no-trade investigation per USER steering, independently of
+the Cantrips private tree. New energy-consequence test is root-owned.
 
-## No-trade result: COMPLETE, default remains OFF
+## No-trade: original measurement complete; resource repair ACTIVE
+
+Latest USER: life preservation is not a goldfish objective; assess real drawbacks,
+construct a consequence, and pursue a sensible repair before discarding savings.
+The new two-arm energy consequence test PASS1case/24assertions: after identical
+`{1}{G}` payments and the next untap, only OFF can pay `{U}` through the actual
+shared payer. Original-condition executable preserved under OUT as
+`mtg-regression-test.original-bound`, hash/evidence in results. Root next adds
+resource-cost guard (retain full refinement if original payment spent life or
+energy), validates it, and measures guarded census/A-B without overwriting old run.
+No running root engine/build process at03:34; energy build95617 completedrc0.
 
 Full proof, results and reproduction: `docs/design/notrade-bound-results-20261222-codex.md`.
 Bound is DISPROVEN at equality: Brushland + Wild Growth can save life, and Aether

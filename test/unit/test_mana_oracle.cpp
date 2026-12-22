@@ -1675,6 +1675,54 @@ TEST_CASE("pay refine: no-trade must retain an energy-free face even when every 
     CHECK(Taps(option) == std::vector<std::string>{ "Aether Hub:C" });
 }
 
+TEST_CASE("pay refine: skipped energy preservation prevents the next blue payment")
+{
+    EnsureOracleCards();
+    struct RestoreArm
+    {
+        heurarm::Arm saved = heurarm::t_arm;
+        ~RestoreArm() { heurarm::t_arm = saved; manaoracle::ClearRefineMemoPerGame(); }
+    } restore;
+    heurarm::t_arm[heurarm::PAY_REFINE_NOTRADE_BOUND_DIAG] = 0;
+    for (int bound : { 0, 1 })
+    {
+        INFO("original no-trade bound = ", bound);
+        heurarm::t_arm[heurarm::PAY_REFINE_NOTRADE_BOUND] = static_cast<std::int8_t>(bound);
+        GameState pre = Board({ "Aether Hub", "Wild Growth" });
+        pre.deck_has_mana_untapper = true;
+        pre.deck_has_land_aura = true;
+        pre.players[0].energy_counters = 1;
+        pre.battlefield[1].aura_attached_to = 1;
+        const ManaCost first_bill = Cost(1, 0, 0, 0, 0, 1);
+        GameState paid = pre;
+        TurnSolver::PreTap tap;
+        tap.name = "Aether Hub"; tap.num = 1; tap.color = static_cast<int>(Color::Green);
+        REQUIRE(ApplyEnginePreTap(paid, tap).empty());
+        REQUIRE(PayCostFromFloat(paid, first_bill));
+        REQUIRE(paid.players[0].energy_counters == 0);
+        REQUIRE(paid.floating_mana.Total() == 0);
+        manaoracle::ClearRefineMemoPerGame();
+        manaoracle::PayOption option;
+        const bool refined = manaoracle::RefinePayment(pre, paid, first_bill, false, false, option);
+        REQUIRE(refined == (bound == 0));
+        if (refined)
+        {
+            CHECK(Taps(option) == std::vector<std::string>{ "Aether Hub:C" });
+            paid = pre;
+            REQUIRE(manaoracle::PerformPayTaps(paid, option));
+            REQUIRE(PayCostFromFloat(paid, first_bill));
+        }
+        CHECK(paid.players[0].energy_counters == 1 - bound);
+        CHECK(paid.floating_mana.Total() == 0);
+        // The next turn untaps the Hub. No new source or energy arrives.
+        // Use the actual shared payer: only the preserved energy can supply {U};
+        // the free face and Wild Growth supply {C}{G}, which cannot pay it.
+        ++paid.turn_number;
+        paid.battlefield[0].tapped = false;
+        CHECK(TapForCostDirect(paid, Cost(0, 0, 1), false) == (bound == 0));
+    }
+}
+
 TEST_CASE("pay refine: a legacy untapper payment can exceed the manual-face table's ceiling")
 {
     EnsureOracleCards();
