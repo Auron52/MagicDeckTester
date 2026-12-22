@@ -99,6 +99,11 @@ TEST_CASE("DPE re-draw: the other side keeps its public hand cards and hand size
 {
     EnsureCardsLoaded();
     GameState s = GoldFishRunner::SetupGame(Goblins(), 21, 0);
+    // SetupGame may mulligan this seed to fewer than three cards on another platform.
+    // Move cards from the same hidden library into hand so the fixture always has
+    // two hidden cards and one public card to exercise the re-deal.
+    while (s.players[0].hand.size() < 3 && !s.players[0].library.empty())
+    { s.players[0].hand.push_back(s.players[0].library.DrawTop()); }
     REQUIRE(s.players[0].hand.size() >= 3);
     s.players[0].hand[1].m_public_known = true;   // a card that entered the hand publicly
     s.players[0].library.RawAt(0).m_public_known = true;   // a publicly revealed top
