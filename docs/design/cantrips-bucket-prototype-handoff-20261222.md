@@ -227,3 +227,12 @@ stops pipeline. verification-receipt.json must say COMPLETE_WITH_ONE_OPEN_QUALIT
 and all_checks_passed=false. Final export preview must echo that status; source
 matching alone is not a policy-quality PASS. Timer118 (25min) and separate2h76
 active; root backup acknowledges no silent lethal override pending USER response.
+
+13:36 reference safety ownership: discovered triage global scanner PID100029
+already active (after937originrefs, checkingworktrees); root accepted reusing its
+final log/rc. Stopped ONLY own unstarted lane-queued duplicate box_lane PID105610
+and its sleep child107576; wrapper105608 exited143, waiter147 fired. This143 is
+CANCELLED/UNSTARTED, never a reference-safety PASS. Root requested triage durable
+receipt and will provide it; prior own scanner PASS0/223worktrees remains recorded.
+No references touched. Root fresh viewer audit105449 uses fourth lane slot; own
+build5two + oldviewerone + freshviewerone =4, no additional large job.

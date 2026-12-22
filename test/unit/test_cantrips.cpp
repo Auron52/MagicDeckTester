@@ -1672,3 +1672,43 @@ TEST_CASE("Cantrips buckets OPEN: strict three-mana floor excludes an immediate 
         CHECK(lethal == !narrowed);
     }
 }
+
+TEST_CASE("Cantrips buckets menus: every owned Ponder receipt matches its counted keep or shuffle disposition")
+{
+    const bool bypass = HumanPlayActive() || DecisionUnpruned();
+    for (bool narrowed : {false,true})
+    {
+        CAPTURE(narrowed); CBArm arm(narrowed,narrowed);
+        auto s = CBOnline();
+        CL(s.players[0].library,{CC("Island",601),CC("Ponder",602),CC("Opt",603),CC("Lightning Bolt",604)});
+        CBStack(s,"Ponder");
+        const std::vector<Card> looked{s.players[0].library[0],s.players[0].library[1],s.players[0].library[2]};
+        const int saved_draw = g_reorder_draw_after; g_reorder_draw_after = 1;
+        const auto dispositions = TopDispositionCandidates(s,looked,LookKind::Reorder,-1);
+        g_reorder_draw_after = saved_draw;
+        const auto choices = CBResolutions(s);
+        REQUIRE(choices.size() == (narrowed && !bypass ? 2 : 7));
+        REQUIRE(dispositions.size() == choices.size());
+        int shuffles = 0;
+        for (std::size_t i = 0; i < choices.size(); ++i)
+        {
+            CAPTURE(i); CHECK(choices[i].search_pin == static_cast<int>(i));
+            auto q = s; AIEngine ai; GameEngine game(ai);
+            REQUIRE(ApplyUpkeepResponseStep(q,game,choices[i],true,UpkeepResponseScript::Control::PaymentOwned) != UpkeepResponseResult::Invalid);
+            CHECK(q.stack.empty()); REQUIRE(q.players[0].hand.size() == 1); REQUIRE(q.players[0].library.size() == 3);
+            const auto& d = dispositions[i]; shuffles += d.shuffle;
+            CHECK(q.search_count == s.search_count + (d.shuffle ? 1 : 0));
+            std::set<int> cards{q.players[0].hand[0].m_number};
+            for (const Card& c : q.players[0].library) { cards.insert(c.m_number); }
+            CHECK(cards == std::set<int>{601,602,603,604});
+            if (d.shuffle) { continue; }
+            REQUIRE(d.top_order.size() == 3);
+            CHECK(q.players[0].hand[0].m_number == looked[d.top_order[0]].m_number);
+            CHECK(q.players[0].library[0].m_number == looked[d.top_order[1]].m_number);
+            CHECK(q.players[0].library[1].m_number == looked[d.top_order[2]].m_number);
+            CHECK(q.players[0].library[2].m_number == 604);
+            if (narrowed && !bypass) { CHECK(q.players[0].hand[0].m_number == 602); }
+        }
+        CHECK(shuffles == 1);
+    }
+}
