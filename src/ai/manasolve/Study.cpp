@@ -193,32 +193,34 @@ void ObserveOptions(const postapply::PayRec& first_payment, int site, int seen_b
 }
 
 void ObservePrefixReplay(const GameState& entry, int real_events, int copied_events,
-                         int shape_match, int exact_match, bool replay_ok, long long micros,
+                         int shape_match, int exact_match, bool replay_ok, bool end_equal, long long micros,
                          const char* source, const char* job, int game_index)
 {
     std::lock_guard<std::mutex> lock(g_output_mutex);
     std::fprintf(Output(),
-        "[l2-prefix-replay] job=%s gi=%d seed=%llu turn=%d src=%s real=%d copied=%d shape=%d exact=%d ok=%d us=%lld\n",
+        "[l2-prefix-replay] job=%s gi=%d seed=%llu turn=%d src=%s real=%d copied=%d shape=%d exact=%d ok=%d end_equal=%d us=%lld\n",
         job != nullptr ? job : "-", game_index,
         static_cast<unsigned long long>(entry.game_seed), entry.turn_number,
         source != nullptr ? source : "-", real_events, copied_events,
-        shape_match, exact_match, replay_ok ? 1 : 0, micros);
+        shape_match, exact_match, replay_ok ? 1 : 0, end_equal ? 1 : 0, micros);
     std::fflush(Output());
 }
 
 void ObserveAlternative(const GameState& entry, int site, int seen, int payment_index,
                         bool replay_ok, bool served, bool pre_equal, bool target_reached,
-                        bool same_draw, bool same_board, long long micros,
+                        bool same_draw, bool same_board, int end_same, int native_win, int alt_win,
+                        int native_tail, int alt_tail, int tail_same, long long micros,
                         const char* source, const char* job, int game_index)
 {
     std::lock_guard<std::mutex> lock(g_output_mutex);
     std::fprintf(Output(),
-        "[l2-alternative] job=%s gi=%d seed=%llu turn=%d src=%s site=%d seen=%d pay=%d ok=%d served=%d pre_equal=%d target=%d same_draw=%d same_board=%d us=%lld\n",
+        "[l2-alternative] job=%s gi=%d seed=%llu turn=%d src=%s site=%d seen=%d pay=%d ok=%d served=%d pre_equal=%d target=%d same_draw=%d same_board=%d end_same=%d native_win=%d alt_win=%d native_tail=%d alt_tail=%d tail_same=%d us=%lld\n",
         job != nullptr ? job : "-", game_index,
         static_cast<unsigned long long>(entry.game_seed), entry.turn_number,
         source != nullptr ? source : "-", site, seen, payment_index,
         replay_ok ? 1 : 0, served ? 1 : 0, pre_equal ? 1 : 0,
-        target_reached ? 1 : 0, same_draw ? 1 : 0, same_board ? 1 : 0, micros);
+        target_reached ? 1 : 0, same_draw ? 1 : 0, same_board ? 1 : 0,
+        end_same, native_win, alt_win, native_tail, alt_tail, tail_same, micros);
     std::fflush(Output());
 }
 }

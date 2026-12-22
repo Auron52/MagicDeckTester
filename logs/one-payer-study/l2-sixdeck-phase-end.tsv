@@ -1,0 +1,621 @@
+[l2-prefix-replay] job=elves_l2root_s1569001 gi=3 seed=1569004 turn=4 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=212
+[l2-prefix-replay] job=elves_l2root_s1569001 gi=17 seed=1569018 turn=3 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=217
+[l2-alternative] job=elves_l2root_s1569001 gi=17 seed=1569018 turn=3 src=commit site=9 seen=0 pay=0 ok=1 served=1 pre_equal=1 target=1 same_draw=1 same_board=0 end_same=0 native_win=0 alt_win=0 native_tail=3 alt_tail=3 tail_same=1 us=416
+[l2-prefix-replay] job=elves_l2root_s1569001 gi=35 seed=1569036 turn=4 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=187
+[l2-prefix-replay] job=elves_l2root_s1569001 gi=15 seed=1569016 turn=4 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=1854
+[l2-prefix-replay] job=elves_l2root_s1569001 gi=20 seed=1569021 turn=4 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=380
+[l2-prefix-replay] job=elves_l2root_s1569001 gi=4 seed=1569005 turn=4 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=2284
+[l2-prefix-replay] job=elves_l2root_s1569001 gi=29 seed=1569030 turn=4 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=324
+[l2-prefix-replay] job=elves_l2root_s1569001 gi=39 seed=1569040 turn=3 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=95
+[l2-prefix-replay] job=elves_l2root_s1569001 gi=31 seed=1569032 turn=5 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=140
+[l2-prefix-replay] job=elves_l2root_s1569001 gi=28 seed=1569029 turn=3 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=4691
+[l2-alternative] job=elves_l2root_s1569001 gi=28 seed=1569029 turn=3 src=commit site=10 seen=0 pay=0 ok=1 served=0 pre_equal=0 target=1 same_draw=1 same_board=0 end_same=-1 native_win=-1 alt_win=-1 native_tail=-1 alt_tail=-1 tail_same=-1 us=692
+[l2-prefix-replay] job=elves_l2root_s1569001 gi=24 seed=1569025 turn=4 src=commit real=2 copied=2 shape=2 exact=2 ok=1 end_equal=1 us=367
+[l2-prefix-replay] job=gods_l2root_s1569001 gi=3 seed=1569004 turn=1 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=325
+[l2-prefix-replay] job=gods_l2root_s1569001 gi=3 seed=1569004 turn=3 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=872
+[l2-prefix-replay] job=gods_l2root_s1569001 gi=3 seed=1569004 turn=4 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=2469
+[l2-alternative] job=gods_l2root_s1569001 gi=3 seed=1569004 turn=4 src=commit site=10 seen=-1 pay=0 ok=1 served=1 pre_equal=1 target=1 same_draw=1 same_board=0 end_same=0 native_win=0 alt_win=0 native_tail=0 alt_tail=0 tail_same=1 us=184
+[l2-prefix-replay] job=elves_l2root_s1569001 gi=22 seed=1569023 turn=4 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=376
+[l2-prefix-replay] job=gods_l2root_s1569001 gi=16 seed=1569017 turn=2 src=commit real=2 copied=2 shape=2 exact=2 ok=1 end_equal=1 us=149
+[l2-prefix-replay] job=gods_l2root_s1569001 gi=16 seed=1569017 turn=3 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=194
+[l2-prefix-replay] job=gods_l2root_s1569001 gi=16 seed=1569017 turn=4 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=937
+[l2-alternative] job=gods_l2root_s1569001 gi=16 seed=1569017 turn=4 src=commit site=10 seen=-1 pay=0 ok=1 served=1 pre_equal=1 target=1 same_draw=1 same_board=0 end_same=0 native_win=0 alt_win=0 native_tail=0 alt_tail=0 tail_same=1 us=243
+[l2-prefix-replay] job=gods_l2root_s1569001 gi=27 seed=1569028 turn=4 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=610
+[l2-prefix-replay] job=gods_l2root_s1569001 gi=7 seed=1569008 turn=3 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=615
+[l2-alternative] job=gods_l2root_s1569001 gi=7 seed=1569008 turn=3 src=commit site=3 seen=-1 pay=0 ok=1 served=1 pre_equal=1 target=1 same_draw=1 same_board=0 end_same=0 native_win=0 alt_win=0 native_tail=0 alt_tail=0 tail_same=1 us=128
+[l2-prefix-replay] job=gods_l2root_s1569001 gi=7 seed=1569008 turn=4 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=712
+[l2-alternative] job=gods_l2root_s1569001 gi=7 seed=1569008 turn=4 src=commit site=3 seen=-1 pay=0 ok=1 served=1 pre_equal=1 target=1 same_draw=1 same_board=0 end_same=0 native_win=0 alt_win=0 native_tail=0 alt_tail=0 tail_same=1 us=106
+[l2-prefix-replay] job=gods_l2root_s1569001 gi=7 seed=1569008 turn=5 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=137
+[l2-prefix-replay] job=gods_l2root_s1569001 gi=24 seed=1569025 turn=3 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=123
+[l2-prefix-replay] job=gods_l2root_s1569001 gi=24 seed=1569025 turn=4 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=61
+[l2-prefix-replay] job=gods_l2root_s1569001 gi=24 seed=1569025 turn=5 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=151
+[l2-prefix-replay] job=elves_l2root_s1569001 gi=14 seed=1569015 turn=5 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=250
+[l2-prefix-replay] job=gods_l2root_s1569001 gi=26 seed=1569027 turn=1 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=89
+[l2-prefix-replay] job=gods_l2root_s1569001 gi=26 seed=1569027 turn=4 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=114
+[l2-prefix-replay] job=gods_l2root_s1569001 gi=26 seed=1569027 turn=5 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=776
+[l2-prefix-replay] job=gods_l2root_s1569001 gi=26 seed=1569027 turn=6 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=173
+[l2-prefix-replay] job=elves_l2root_s1569001 gi=23 seed=1569024 turn=5 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=364
+[l2-prefix-replay] job=gods_l2root_s1569001 gi=19 seed=1569020 turn=4 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=158
+[l2-prefix-replay] job=gods_l2root_s1569001 gi=19 seed=1569020 turn=5 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=525
+[l2-prefix-replay] job=gods_l2root_s1569001 gi=11 seed=1569012 turn=2 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=50
+[l2-prefix-replay] job=gods_l2root_s1569001 gi=11 seed=1569012 turn=4 src=commit real=2 copied=2 shape=2 exact=2 ok=1 end_equal=1 us=5210
+[l2-alternative] job=gods_l2root_s1569001 gi=11 seed=1569012 turn=4 src=commit site=3 seen=-1 pay=0 ok=1 served=1 pre_equal=1 target=1 same_draw=1 same_board=0 end_same=0 native_win=0 alt_win=0 native_tail=1 alt_tail=1 tail_same=1 us=340
+[l2-prefix-replay] job=gods_l2root_s1569001 gi=11 seed=1569012 turn=5 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=2743
+[l2-alternative] job=gods_l2root_s1569001 gi=11 seed=1569012 turn=5 src=commit site=10 seen=-1 pay=0 ok=1 served=1 pre_equal=1 target=1 same_draw=1 same_board=0 end_same=0 native_win=0 alt_win=0 native_tail=0 alt_tail=0 tail_same=1 us=185
+[l2-prefix-replay] job=gods_l2root_s1569001 gi=11 seed=1569012 turn=6 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=278
+[l2-prefix-replay] job=gods_l2root_s1569001 gi=30 seed=1569031 turn=4 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=460
+[l2-prefix-replay] job=gods_l2root_s1569001 gi=30 seed=1569031 turn=5 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=1774
+[l2-prefix-replay] job=gods_l2root_s1569001 gi=38 seed=1569039 turn=4 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=86
+[l2-prefix-replay] job=gods_l2root_s1569001 gi=38 seed=1569039 turn=5 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=135
+[l2-alternative] job=gods_l2root_s1569001 gi=38 seed=1569039 turn=5 src=commit site=10 seen=-1 pay=0 ok=1 served=1 pre_equal=1 target=1 same_draw=1 same_board=0 end_same=0 native_win=1 alt_win=1 native_tail=0 alt_tail=0 tail_same=1 us=121
+[l2-prefix-replay] job=gods_l2root_s1569001 gi=37 seed=1569038 turn=2 src=commit real=2 copied=2 shape=2 exact=2 ok=1 end_equal=1 us=161
+[l2-prefix-replay] job=gods_l2root_s1569001 gi=37 seed=1569038 turn=3 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=118
+[l2-alternative] job=gods_l2root_s1569001 gi=37 seed=1569038 turn=3 src=commit site=10 seen=-1 pay=0 ok=1 served=1 pre_equal=1 target=1 same_draw=1 same_board=0 end_same=0 native_win=0 alt_win=0 native_tail=0 alt_tail=0 tail_same=1 us=128
+[l2-prefix-replay] job=gods_l2root_s1569001 gi=37 seed=1569038 turn=4 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=106
+[l2-prefix-replay] job=gods_l2root_s1569001 gi=37 seed=1569038 turn=5 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=115
+[l2-prefix-replay] job=gods_l2root_s1569001 gi=28 seed=1569029 turn=1 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=78
+[l2-prefix-replay] job=gods_l2root_s1569001 gi=28 seed=1569029 turn=3 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=215
+[l2-alternative] job=gods_l2root_s1569001 gi=28 seed=1569029 turn=3 src=commit site=10 seen=-1 pay=0 ok=1 served=1 pre_equal=1 target=1 same_draw=1 same_board=0 end_same=0 native_win=0 alt_win=0 native_tail=0 alt_tail=0 tail_same=1 us=180
+[l2-prefix-replay] job=gods_l2root_s1569001 gi=28 seed=1569029 turn=5 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=282
+[l2-prefix-replay] job=jumbo_l2root_s1569001 gi=1 seed=1569002 turn=2 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=166
+[l2-prefix-replay] job=jumbo_l2root_s1569001 gi=1 seed=1569002 turn=3 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=138
+[l2-alternative] job=jumbo_l2root_s1569001 gi=1 seed=1569002 turn=3 src=commit site=10 seen=-1 pay=0 ok=1 served=1 pre_equal=1 target=1 same_draw=1 same_board=0 end_same=1 native_win=0 alt_win=0 native_tail=1 alt_tail=1 tail_same=1 us=98
+[l2-prefix-replay] job=jumbo_l2root_s1569001 gi=1 seed=1569002 turn=4 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=309
+[l2-prefix-replay] job=gods_l2root_s1569001 gi=1 seed=1569002 turn=3 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=122
+[l2-alternative] job=gods_l2root_s1569001 gi=1 seed=1569002 turn=3 src=commit site=3 seen=-1 pay=0 ok=1 served=1 pre_equal=1 target=1 same_draw=1 same_board=0 end_same=0 native_win=0 alt_win=0 native_tail=0 alt_tail=0 tail_same=1 us=136
+[l2-prefix-replay] job=gods_l2root_s1569001 gi=1 seed=1569002 turn=4 src=commit real=2 copied=2 shape=2 exact=2 ok=1 end_equal=1 us=488
+[l2-prefix-replay] job=gods_l2root_s1569001 gi=1 seed=1569002 turn=5 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=236
+[l2-prefix-replay] job=jumbo_l2root_s1569001 gi=3 seed=1569004 turn=2 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=207
+[l2-prefix-replay] job=jumbo_l2root_s1569001 gi=3 seed=1569004 turn=4 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=358
+[l2-prefix-replay] job=jumbo_l2root_s1569001 gi=4 seed=1569005 turn=2 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=211
+[l2-prefix-replay] job=jumbo_l2root_s1569001 gi=4 seed=1569005 turn=3 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=444
+[l2-prefix-replay] job=gods_l2root_s1569001 gi=9 seed=1569010 turn=1 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=88
+[l2-prefix-replay] job=gods_l2root_s1569001 gi=9 seed=1569010 turn=2 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=60
+[l2-alternative] job=gods_l2root_s1569001 gi=9 seed=1569010 turn=2 src=commit site=3 seen=0 pay=0 ok=1 served=1 pre_equal=1 target=1 same_draw=1 same_board=0 end_same=0 native_win=0 alt_win=0 native_tail=0 alt_tail=0 tail_same=1 us=136
+[l2-prefix-replay] job=gods_l2root_s1569001 gi=9 seed=1569010 turn=4 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=100
+[l2-alternative] job=gods_l2root_s1569001 gi=9 seed=1569010 turn=4 src=commit site=3 seen=-1 pay=0 ok=1 served=1 pre_equal=1 target=1 same_draw=1 same_board=0 end_same=0 native_win=0 alt_win=0 native_tail=0 alt_tail=0 tail_same=1 us=96
+[l2-prefix-replay] job=gods_l2root_s1569001 gi=9 seed=1569010 turn=5 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=221
+[l2-prefix-replay] job=gods_l2root_s1569001 gi=4 seed=1569005 turn=2 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=52
+[l2-prefix-replay] job=gods_l2root_s1569001 gi=4 seed=1569005 turn=3 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=174
+[l2-alternative] job=gods_l2root_s1569001 gi=4 seed=1569005 turn=3 src=commit site=3 seen=-1 pay=0 ok=1 served=1 pre_equal=1 target=1 same_draw=1 same_board=0 end_same=0 native_win=0 alt_win=0 native_tail=0 alt_tail=0 tail_same=1 us=71
+[l2-prefix-replay] job=gods_l2root_s1569001 gi=4 seed=1569005 turn=4 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=106
+[l2-alternative] job=gods_l2root_s1569001 gi=4 seed=1569005 turn=4 src=commit site=3 seen=-1 pay=0 ok=1 served=1 pre_equal=1 target=1 same_draw=1 same_board=0 end_same=0 native_win=0 alt_win=0 native_tail=0 alt_tail=0 tail_same=1 us=65
+[l2-prefix-replay] job=gods_l2root_s1569001 gi=4 seed=1569005 turn=5 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=167
+[l2-prefix-replay] job=jumbo_l2root_s1569001 gi=8 seed=1569009 turn=3 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=170
+[l2-prefix-replay] job=jumbo_l2root_s1569001 gi=9 seed=1569010 turn=3 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=227
+[l2-alternative] job=jumbo_l2root_s1569001 gi=9 seed=1569010 turn=3 src=commit site=10 seen=-1 pay=0 ok=1 served=1 pre_equal=1 target=1 same_draw=1 same_board=0 end_same=1 native_win=0 alt_win=0 native_tail=1 alt_tail=1 tail_same=1 us=183
+[l2-prefix-replay] job=gods_l2root_s1569001 gi=22 seed=1569023 turn=1 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=48
+[l2-prefix-replay] job=jumbo_l2root_s1569001 gi=2 seed=1569003 turn=5 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=338
+[l2-prefix-replay] job=jumbo_l2root_s1569001 gi=12 seed=1569013 turn=4 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=82
+[l2-prefix-replay] job=jumbo_l2root_s1569001 gi=13 seed=1569014 turn=4 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=307
+[l2-prefix-replay] job=gods_l2root_s1569001 gi=20 seed=1569021 turn=1 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=69
+[l2-prefix-replay] job=gods_l2root_s1569001 gi=20 seed=1569021 turn=3 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=419
+[l2-prefix-replay] job=gods_l2root_s1569001 gi=20 seed=1569021 turn=4 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=123
+[l2-alternative] job=gods_l2root_s1569001 gi=20 seed=1569021 turn=4 src=commit site=3 seen=-1 pay=0 ok=1 served=1 pre_equal=1 target=1 same_draw=1 same_board=0 end_same=0 native_win=0 alt_win=0 native_tail=0 alt_tail=0 tail_same=1 us=89
+[l2-prefix-replay] job=gods_l2root_s1569001 gi=20 seed=1569021 turn=5 src=commit real=2 copied=2 shape=2 exact=2 ok=1 end_equal=1 us=1201
+[l2-alternative] job=gods_l2root_s1569001 gi=20 seed=1569021 turn=5 src=commit site=3 seen=1 pay=1 ok=1 served=1 pre_equal=1 target=1 same_draw=1 same_board=0 end_same=0 native_win=0 alt_win=0 native_tail=0 alt_tail=0 tail_same=1 us=206
+[l2-prefix-replay] job=gods_l2root_s1569001 gi=20 seed=1569021 turn=6 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=2514
+[l2-alternative] job=gods_l2root_s1569001 gi=20 seed=1569021 turn=6 src=commit site=10 seen=-1 pay=0 ok=1 served=1 pre_equal=1 target=1 same_draw=1 same_board=0 end_same=0 native_win=1 alt_win=1 native_tail=0 alt_tail=0 tail_same=1 us=110
+[l2-prefix-replay] job=gods_l2root_s1569001 gi=31 seed=1569032 turn=1 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=57
+[l2-prefix-replay] job=gods_l2root_s1569001 gi=31 seed=1569032 turn=3 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=104
+[l2-prefix-replay] job=gods_l2root_s1569001 gi=31 seed=1569032 turn=4 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=156
+[l2-prefix-replay] job=jumbo_l2root_s1569001 gi=17 seed=1569018 turn=3 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=241
+[l2-prefix-replay] job=jumbo_l2root_s1569001 gi=17 seed=1569018 turn=4 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=340
+[l2-prefix-replay] job=jumbo_l2root_s1569001 gi=20 seed=1569021 turn=4 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=287
+[l2-prefix-replay] job=jumbo_l2root_s1569001 gi=21 seed=1569022 turn=4 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=162
+[l2-alternative] job=jumbo_l2root_s1569001 gi=21 seed=1569022 turn=4 src=commit site=10 seen=-1 pay=0 ok=1 served=1 pre_equal=1 target=1 same_draw=1 same_board=0 end_same=1 native_win=0 alt_win=0 native_tail=1 alt_tail=1 tail_same=1 us=122
+[l2-prefix-replay] job=jumbo_l2root_s1569001 gi=10 seed=1569011 turn=3 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=103
+[l2-prefix-replay] job=jumbo_l2root_s1569001 gi=10 seed=1569011 turn=4 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=135
+[l2-prefix-replay] job=jumbo_l2root_s1569001 gi=10 seed=1569011 turn=6 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=266
+[l2-prefix-replay] job=gods_l2root_s1569001 gi=8 seed=1569009 turn=5 src=commit real=2 copied=2 shape=2 exact=2 ok=1 end_equal=1 us=268
+[l2-alternative] job=gods_l2root_s1569001 gi=8 seed=1569009 turn=5 src=commit site=3 seen=-1 pay=0 ok=1 served=1 pre_equal=1 target=1 same_draw=1 same_board=0 end_same=0 native_win=0 alt_win=0 native_tail=1 alt_tail=1 tail_same=1 us=227
+[l2-prefix-replay] job=gods_l2root_s1569001 gi=8 seed=1569009 turn=6 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=100
+[l2-prefix-replay] job=gods_l2root_s1569001 gi=8 seed=1569009 turn=7 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=233
+[l2-alternative] job=gods_l2root_s1569001 gi=8 seed=1569009 turn=7 src=commit site=3 seen=-1 pay=0 ok=1 served=1 pre_equal=1 target=1 same_draw=1 same_board=0 end_same=0 native_win=0 alt_win=0 native_tail=0 alt_tail=0 tail_same=1 us=100
+[l2-prefix-replay] job=gods_l2root_s1569001 gi=8 seed=1569009 turn=8 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=375
+[l2-alternative] job=gods_l2root_s1569001 gi=8 seed=1569009 turn=8 src=commit site=10 seen=-1 pay=0 ok=1 served=1 pre_equal=1 target=1 same_draw=1 same_board=0 end_same=0 native_win=0 alt_win=0 native_tail=0 alt_tail=0 tail_same=1 us=185
+[l2-prefix-replay] job=jumbo_l2root_s1569001 gi=24 seed=1569025 turn=4 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=316
+[l2-alternative] job=jumbo_l2root_s1569001 gi=24 seed=1569025 turn=4 src=commit site=10 seen=-1 pay=0 ok=1 served=1 pre_equal=0 target=1 same_draw=1 same_board=0 end_same=-1 native_win=-1 alt_win=-1 native_tail=-1 alt_tail=-1 tail_same=-1 us=341
+[l2-prefix-replay] job=jumbo_l2root_s1569001 gi=23 seed=1569024 turn=3 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=280
+[l2-alternative] job=jumbo_l2root_s1569001 gi=23 seed=1569024 turn=3 src=commit site=10 seen=-1 pay=0 ok=1 served=1 pre_equal=1 target=1 same_draw=1 same_board=0 end_same=1 native_win=0 alt_win=0 native_tail=1 alt_tail=1 tail_same=1 us=215
+[l2-prefix-replay] job=jumbo_l2root_s1569001 gi=23 seed=1569024 turn=4 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=150
+[l2-alternative] job=jumbo_l2root_s1569001 gi=23 seed=1569024 turn=4 src=commit site=10 seen=-1 pay=0 ok=1 served=0 pre_equal=0 target=1 same_draw=1 same_board=0 end_same=-1 native_win=-1 alt_win=-1 native_tail=-1 alt_tail=-1 tail_same=-1 us=147
+[l2-prefix-replay] job=elves_l2root_s1569001 gi=8 seed=1569009 turn=5 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=123
+[l2-prefix-replay] job=jumbo_l2root_s1569001 gi=25 seed=1569026 turn=2 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=268
+[l2-alternative] job=jumbo_l2root_s1569001 gi=25 seed=1569026 turn=2 src=commit site=10 seen=-1 pay=0 ok=1 served=1 pre_equal=0 target=1 same_draw=1 same_board=0 end_same=-1 native_win=-1 alt_win=-1 native_tail=-1 alt_tail=-1 tail_same=-1 us=263
+[l2-prefix-replay] job=jumbo_l2root_s1569001 gi=28 seed=1569029 turn=3 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=232
+[l2-prefix-replay] job=gods_l2root_s1569001 gi=0 seed=1569001 turn=1 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=183
+[l2-prefix-replay] job=jumbo_l2root_s1569001 gi=22 seed=1569023 turn=2 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=90
+[l2-prefix-replay] job=jumbo_l2root_s1569001 gi=19 seed=1569020 turn=3 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=230
+[l2-prefix-replay] job=jumbo_l2root_s1569001 gi=19 seed=1569020 turn=4 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=506
+[l2-alternative] job=jumbo_l2root_s1569001 gi=19 seed=1569020 turn=4 src=commit site=10 seen=-1 pay=0 ok=1 served=0 pre_equal=0 target=1 same_draw=1 same_board=0 end_same=-1 native_win=-1 alt_win=-1 native_tail=-1 alt_tail=-1 tail_same=-1 us=181
+[l2-prefix-replay] job=jumbo_l2root_s1569001 gi=33 seed=1569034 turn=2 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=221
+[l2-alternative] job=jumbo_l2root_s1569001 gi=33 seed=1569034 turn=2 src=commit site=10 seen=0 pay=0 ok=1 served=1 pre_equal=0 target=1 same_draw=0 same_board=0 end_same=-1 native_win=-1 alt_win=-1 native_tail=-1 alt_tail=-1 tail_same=-1 us=188
+[l2-prefix-replay] job=jumbo_l2root_s1569001 gi=33 seed=1569034 turn=3 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=214
+[l2-alternative] job=jumbo_l2root_s1569001 gi=33 seed=1569034 turn=3 src=commit site=10 seen=-1 pay=0 ok=1 served=1 pre_equal=1 target=1 same_draw=1 same_board=0 end_same=0 native_win=0 alt_win=0 native_tail=0 alt_tail=0 tail_same=1 us=83
+[l2-prefix-replay] job=jumbo_l2root_s1569001 gi=14 seed=1569015 turn=4 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=164
+[l2-alternative] job=jumbo_l2root_s1569001 gi=14 seed=1569015 turn=4 src=commit site=10 seen=-1 pay=0 ok=1 served=1 pre_equal=1 target=1 same_draw=1 same_board=0 end_same=0 native_win=0 alt_win=0 native_tail=1 alt_tail=1 tail_same=1 us=112
+[l2-prefix-replay] job=jumbo_l2root_s1569001 gi=35 seed=1569036 turn=3 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=197
+[l2-alternative] job=jumbo_l2root_s1569001 gi=35 seed=1569036 turn=3 src=commit site=10 seen=-1 pay=0 ok=1 served=1 pre_equal=1 target=1 same_draw=1 same_board=0 end_same=0 native_win=0 alt_win=0 native_tail=0 alt_tail=0 tail_same=1 us=169
+[l2-prefix-replay] job=jumbo_l2root_s1569001 gi=35 seed=1569036 turn=4 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=268
+[l2-alternative] job=jumbo_l2root_s1569001 gi=35 seed=1569036 turn=4 src=commit site=10 seen=-1 pay=0 ok=1 served=1 pre_equal=1 target=1 same_draw=1 same_board=0 end_same=0 native_win=0 alt_win=0 native_tail=0 alt_tail=0 tail_same=1 us=222
+[l2-prefix-replay] job=gods_l2root_s1569001 gi=32 seed=1569033 turn=1 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=47
+[l2-prefix-replay] job=gods_l2root_s1569001 gi=32 seed=1569033 turn=5 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=108
+[l2-prefix-replay] job=gods_l2root_s1569001 gi=33 seed=1569034 turn=1 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=158
+[l2-prefix-replay] job=jumbo_l2root_s1569001 gi=22 seed=1569023 turn=5 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=349
+[l2-prefix-replay] job=jumbo_l2root_s1569001 gi=32 seed=1569033 turn=3 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=476
+[l2-alternative] job=jumbo_l2root_s1569001 gi=32 seed=1569033 turn=3 src=commit site=10 seen=-1 pay=0 ok=1 served=1 pre_equal=1 target=1 same_draw=1 same_board=1 end_same=1 native_win=0 alt_win=0 native_tail=3 alt_tail=3 tail_same=1 us=173
+[l2-prefix-replay] job=jumbo_l2root_s1569001 gi=5 seed=1569006 turn=4 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=275
+[l2-prefix-replay] job=jumbo_l2root_s1569001 gi=39 seed=1569040 turn=2 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=191
+[l2-alternative] job=jumbo_l2root_s1569001 gi=39 seed=1569040 turn=2 src=commit site=10 seen=0 pay=0 ok=1 served=1 pre_equal=1 target=1 same_draw=1 same_board=0 end_same=0 native_win=0 alt_win=0 native_tail=0 alt_tail=0 tail_same=1 us=143
+[l2-prefix-replay] job=jumbo_l2root_s1569001 gi=39 seed=1569040 turn=4 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=150
+[l2-alternative] job=jumbo_l2root_s1569001 gi=39 seed=1569040 turn=4 src=commit site=10 seen=-1 pay=0 ok=1 served=1 pre_equal=1 target=1 same_draw=1 same_board=0 end_same=1 native_win=0 alt_win=0 native_tail=1 alt_tail=1 tail_same=1 us=93
+[l2-prefix-replay] job=jumbo_l2root_s1569001 gi=39 seed=1569040 turn=5 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=198
+[l2-prefix-replay] job=jumbo_l2root_s1569001 gi=36 seed=1569037 turn=2 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=263
+[l2-alternative] job=jumbo_l2root_s1569001 gi=36 seed=1569037 turn=2 src=commit site=10 seen=-1 pay=0 ok=1 served=1 pre_equal=0 target=1 same_draw=1 same_board=0 end_same=-1 native_win=-1 alt_win=-1 native_tail=-1 alt_tail=-1 tail_same=-1 us=201
+[l2-prefix-replay] job=jumbo_l2root_s1569001 gi=36 seed=1569037 turn=4 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=281
+[l2-alternative] job=jumbo_l2root_s1569001 gi=36 seed=1569037 turn=4 src=commit site=10 seen=-1 pay=0 ok=1 served=0 pre_equal=0 target=1 same_draw=1 same_board=0 end_same=-1 native_win=-1 alt_win=-1 native_tail=-1 alt_tail=-1 tail_same=-1 us=375
+[l2-prefix-replay] job=jumbo_l2root_s1569001 gi=18 seed=1569019 turn=4 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=354
+[l2-alternative] job=jumbo_l2root_s1569001 gi=18 seed=1569019 turn=4 src=commit site=3 seen=-1 pay=0 ok=1 served=1 pre_equal=1 target=1 same_draw=1 same_board=1 end_same=1 native_win=0 alt_win=0 native_tail=2 alt_tail=2 tail_same=1 us=292
+[l2-prefix-replay] job=gods_l2root_s1569001 gi=25 seed=1569026 turn=1 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=183
+[l2-prefix-replay] job=gods_l2root_s1569001 gi=25 seed=1569026 turn=2 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=190
+[l2-alternative] job=gods_l2root_s1569001 gi=25 seed=1569026 turn=2 src=commit site=3 seen=0 pay=0 ok=1 served=1 pre_equal=1 target=1 same_draw=1 same_board=0 end_same=0 native_win=0 alt_win=0 native_tail=0 alt_tail=0 tail_same=1 us=142
+[l2-prefix-replay] job=gods_l2root_s1569001 gi=25 seed=1569026 turn=3 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=103
+[l2-prefix-replay] job=gods_l2root_s1569001 gi=25 seed=1569026 turn=4 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=285
+[l2-alternative] job=gods_l2root_s1569001 gi=25 seed=1569026 turn=4 src=commit site=3 seen=-1 pay=0 ok=1 served=1 pre_equal=1 target=1 same_draw=0 same_board=0 end_same=-1 native_win=-1 alt_win=-1 native_tail=-1 alt_tail=-1 tail_same=-1 us=147
+[l2-prefix-replay] job=gods_l2root_s1569001 gi=25 seed=1569026 turn=5 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=223
+[l2-alternative] job=gods_l2root_s1569001 gi=25 seed=1569026 turn=5 src=commit site=10 seen=-1 pay=0 ok=1 served=1 pre_equal=1 target=1 same_draw=1 same_board=0 end_same=0 native_win=0 alt_win=0 native_tail=0 alt_tail=0 tail_same=1 us=143
+[l2-prefix-replay] job=jumbo_l2root_s1569001 gi=30 seed=1569031 turn=2 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=161
+[l2-alternative] job=jumbo_l2root_s1569001 gi=30 seed=1569031 turn=2 src=commit site=10 seen=-1 pay=0 ok=1 served=1 pre_equal=0 target=1 same_draw=1 same_board=0 end_same=-1 native_win=-1 alt_win=-1 native_tail=-1 alt_tail=-1 tail_same=-1 us=125
+[l2-prefix-replay] job=jumbo_l2root_s1569001 gi=30 seed=1569031 turn=4 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=170
+[l2-prefix-replay] job=jumbo_l2root_s1569001 gi=38 seed=1569039 turn=3 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=67
+[l2-prefix-replay] job=jumbo_l2root_s1569001 gi=38 seed=1569039 turn=4 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=210
+[l2-alternative] job=jumbo_l2root_s1569001 gi=38 seed=1569039 turn=4 src=commit site=10 seen=-1 pay=0 ok=1 served=1 pre_equal=1 target=1 same_draw=1 same_board=0 end_same=0 native_win=0 alt_win=0 native_tail=0 alt_tail=0 tail_same=1 us=75
+[l2-prefix-replay] job=gods_l2root_s1569001 gi=17 seed=1569018 turn=1 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=57
+[l2-prefix-replay] job=gods_l2root_s1569001 gi=17 seed=1569018 turn=3 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=162
+[l2-alternative] job=gods_l2root_s1569001 gi=17 seed=1569018 turn=3 src=commit site=3 seen=0 pay=0 ok=1 served=1 pre_equal=1 target=1 same_draw=1 same_board=0 end_same=0 native_win=0 alt_win=0 native_tail=0 alt_tail=0 tail_same=1 us=64
+[l2-prefix-replay] job=gods_l2root_s1569001 gi=17 seed=1569018 turn=4 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=164
+[l2-alternative] job=gods_l2root_s1569001 gi=17 seed=1569018 turn=4 src=commit site=10 seen=-1 pay=0 ok=1 served=1 pre_equal=1 target=1 same_draw=1 same_board=0 end_same=0 native_win=0 alt_win=0 native_tail=0 alt_tail=0 tail_same=1 us=296
+[l2-prefix-replay] job=gods_l2root_s1569001 gi=17 seed=1569018 turn=5 src=commit real=2 copied=2 shape=2 exact=2 ok=1 end_equal=1 us=543
+[l2-alternative] job=gods_l2root_s1569001 gi=17 seed=1569018 turn=5 src=commit site=10 seen=0 pay=0 ok=1 served=1 pre_equal=1 target=1 same_draw=1 same_board=0 end_same=1 native_win=0 alt_win=0 native_tail=1 alt_tail=1 tail_same=1 us=296
+[l2-prefix-replay] job=gods_l2root_s1569001 gi=17 seed=1569018 turn=6 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=541
+[l2-alternative] job=gods_l2root_s1569001 gi=17 seed=1569018 turn=6 src=commit site=10 seen=-1 pay=0 ok=1 served=1 pre_equal=1 target=1 same_draw=1 same_board=0 end_same=0 native_win=1 alt_win=1 native_tail=0 alt_tail=0 tail_same=1 us=105
+[l2-prefix-replay] job=hinata_l2root_s1569001 gi=3 seed=1569004 turn=1 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=82
+[l2-prefix-replay] job=jumbo_l2root_s1569001 gi=27 seed=1569028 turn=5 src=commit real=2 copied=2 shape=2 exact=2 ok=1 end_equal=1 us=431
+[l2-alternative] job=jumbo_l2root_s1569001 gi=27 seed=1569028 turn=5 src=commit site=10 seen=-1 pay=0 ok=1 served=0 pre_equal=0 target=1 same_draw=1 same_board=0 end_same=-1 native_win=-1 alt_win=-1 native_tail=-1 alt_tail=-1 tail_same=-1 us=426
+[l2-prefix-replay] job=hinata_l2root_s1569001 gi=0 seed=1569001 turn=1 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=71
+[l2-prefix-replay] job=jumbo_l2root_s1569001 gi=6 seed=1569007 turn=3 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=421
+[l2-alternative] job=jumbo_l2root_s1569001 gi=6 seed=1569007 turn=3 src=commit site=3 seen=-1 pay=0 ok=1 served=1 pre_equal=1 target=1 same_draw=1 same_board=1 end_same=1 native_win=0 alt_win=0 native_tail=3 alt_tail=3 tail_same=1 us=229
+[l2-prefix-replay] job=jumbo_l2root_s1569001 gi=6 seed=1569007 turn=4 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=215
+[l2-alternative] job=jumbo_l2root_s1569001 gi=6 seed=1569007 turn=4 src=commit site=3 seen=0 pay=0 ok=1 served=1 pre_equal=1 target=1 same_draw=1 same_board=0 end_same=0 native_win=0 alt_win=0 native_tail=3 alt_tail=3 tail_same=1 us=198
+[l2-prefix-replay] job=gods_l2root_s1569001 gi=35 seed=1569036 turn=1 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=85
+[l2-prefix-replay] job=hinata_l2root_s1569001 gi=0 seed=1569001 turn=2 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=68
+[l2-prefix-replay] job=hinata_l2root_s1569001 gi=0 seed=1569001 turn=5 src=commit real=3 copied=3 shape=3 exact=3 ok=1 end_equal=1 us=1900
+[l2-alternative] job=hinata_l2root_s1569001 gi=0 seed=1569001 turn=5 src=commit site=0 seen=-1 pay=2 ok=1 served=0 pre_equal=1 target=1 same_draw=1 same_board=1 end_same=-1 native_win=-1 alt_win=-1 native_tail=-1 alt_tail=-1 tail_same=-1 us=809
+[l2-prefix-replay] job=hinata_l2root_s1569001 gi=5 seed=1569006 turn=1 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=103
+[l2-prefix-replay] job=gods_l2root_s1569001 gi=12 seed=1569013 turn=1 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=97
+[l2-prefix-replay] job=gods_l2root_s1569001 gi=12 seed=1569013 turn=3 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=77
+[l2-alternative] job=gods_l2root_s1569001 gi=12 seed=1569013 turn=3 src=commit site=10 seen=-1 pay=0 ok=1 served=1 pre_equal=1 target=1 same_draw=1 same_board=0 end_same=0 native_win=0 alt_win=0 native_tail=0 alt_tail=0 tail_same=1 us=93
+[l2-prefix-replay] job=gods_l2root_s1569001 gi=12 seed=1569013 turn=5 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=403
+[l2-prefix-replay] job=gods_l2root_s1569001 gi=12 seed=1569013 turn=6 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=136
+[l2-prefix-replay] job=hinata_l2root_s1569001 gi=3 seed=1569004 turn=2 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=102
+[l2-prefix-replay] job=gods_l2root_s1569001 gi=15 seed=1569016 turn=1 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=165
+[l2-prefix-replay] job=gods_l2root_s1569001 gi=15 seed=1569016 turn=3 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=366
+[l2-prefix-replay] job=gods_l2root_s1569001 gi=15 seed=1569016 turn=4 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=642
+[l2-alternative] job=gods_l2root_s1569001 gi=15 seed=1569016 turn=4 src=commit site=3 seen=-1 pay=0 ok=1 served=1 pre_equal=1 target=1 same_draw=1 same_board=0 end_same=0 native_win=0 alt_win=0 native_tail=0 alt_tail=0 tail_same=1 us=155
+[l2-prefix-replay] job=gods_l2root_s1569001 gi=15 seed=1569016 turn=5 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=85
+[l2-alternative] job=gods_l2root_s1569001 gi=15 seed=1569016 turn=5 src=commit site=3 seen=-1 pay=0 ok=1 served=1 pre_equal=1 target=1 same_draw=1 same_board=0 end_same=0 native_win=0 alt_win=0 native_tail=0 alt_tail=0 tail_same=1 us=82
+[l2-prefix-replay] job=gods_l2root_s1569001 gi=15 seed=1569016 turn=6 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=1490
+[l2-alternative] job=gods_l2root_s1569001 gi=15 seed=1569016 turn=6 src=commit site=10 seen=-1 pay=0 ok=1 served=1 pre_equal=1 target=1 same_draw=1 same_board=0 end_same=0 native_win=1 alt_win=1 native_tail=0 alt_tail=0 tail_same=1 us=157
+[l2-prefix-replay] job=gods_l2root_s1569001 gi=2 seed=1569003 turn=1 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=77
+[l2-prefix-replay] job=jumbo_l2root_s1569001 gi=34 seed=1569035 turn=3 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=174
+[l2-prefix-replay] job=hinata_l2root_s1569001 gi=4 seed=1569005 turn=2 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=55
+[l2-alternative] job=hinata_l2root_s1569001 gi=4 seed=1569005 turn=2 src=commit site=3 seen=0 pay=0 ok=1 served=0 pre_equal=0 target=1 same_draw=1 same_board=0 end_same=-1 native_win=-1 alt_win=-1 native_tail=-1 alt_tail=-1 tail_same=-1 us=36
+[l2-prefix-replay] job=hinata_l2root_s1569001 gi=4 seed=1569005 turn=2 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=56
+[l2-alternative] job=hinata_l2root_s1569001 gi=4 seed=1569005 turn=2 src=commit site=3 seen=0 pay=0 ok=1 served=1 pre_equal=1 target=1 same_draw=1 same_board=0 end_same=0 native_win=0 alt_win=0 native_tail=0 alt_tail=0 tail_same=1 us=68
+[l2-prefix-replay] job=hinata_l2root_s1569001 gi=14 seed=1569015 turn=1 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=123
+[l2-prefix-replay] job=hinata_l2root_s1569001 gi=5 seed=1569006 turn=2 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=273
+[l2-alternative] job=hinata_l2root_s1569001 gi=5 seed=1569006 turn=2 src=commit site=3 seen=0 pay=0 ok=1 served=1 pre_equal=1 target=1 same_draw=1 same_board=0 end_same=0 native_win=0 alt_win=0 native_tail=0 alt_tail=0 tail_same=1 us=119
+[l2-prefix-replay] job=hinata_l2root_s1569001 gi=4 seed=1569005 turn=4 src=commit real=2 copied=2 shape=2 exact=2 ok=1 end_equal=1 us=598
+[l2-prefix-replay] job=hinata_l2root_s1569001 gi=5 seed=1569006 turn=4 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=128
+[l2-prefix-replay] job=hinata_l2root_s1569001 gi=5 seed=1569006 turn=5 src=commit real=2 copied=2 shape=2 exact=2 ok=1 end_equal=1 us=549
+[l2-prefix-replay] job=hinata_l2root_s1569001 gi=10 seed=1569011 turn=3 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=64
+[l2-prefix-replay] job=hinata_l2root_s1569001 gi=10 seed=1569011 turn=4 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=312
+[l2-prefix-replay] job=hinata_l2root_s1569001 gi=9 seed=1569010 turn=2 src=commit real=2 copied=2 shape=2 exact=2 ok=1 end_equal=1 us=154
+[l2-alternative] job=hinata_l2root_s1569001 gi=9 seed=1569010 turn=2 src=commit site=0 seen=1 pay=1 ok=1 served=1 pre_equal=1 target=1 same_draw=1 same_board=0 end_same=1 native_win=0 alt_win=0 native_tail=1 alt_tail=1 tail_same=1 us=147
+[l2-prefix-replay] job=hinata_l2root_s1569001 gi=9 seed=1569010 turn=4 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=430
+[l2-alternative] job=hinata_l2root_s1569001 gi=9 seed=1569010 turn=4 src=commit site=0 seen=-1 pay=0 ok=1 served=0 pre_equal=0 target=1 same_draw=1 same_board=0 end_same=-1 native_win=-1 alt_win=-1 native_tail=-1 alt_tail=-1 tail_same=-1 us=430
+[l2-prefix-replay] job=gods_l2root_s1569001 gi=6 seed=1569007 turn=1 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=73
+[l2-prefix-replay] job=hinata_l2root_s1569001 gi=17 seed=1569018 turn=1 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=63
+[l2-prefix-replay] job=hinata_l2root_s1569001 gi=12 seed=1569013 turn=1 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=114
+[l2-prefix-replay] job=hinata_l2root_s1569001 gi=7 seed=1569008 turn=4 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=276
+[l2-prefix-replay] job=hinata_l2root_s1569001 gi=1 seed=1569002 turn=7 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=166
+[l2-prefix-replay] job=hinata_l2root_s1569001 gi=1 seed=1569002 turn=8 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=757
+[l2-alternative] job=hinata_l2root_s1569001 gi=1 seed=1569002 turn=8 src=commit site=3 seen=-1 pay=0 ok=1 served=1 pre_equal=1 target=1 same_draw=1 same_board=0 end_same=1 native_win=0 alt_win=0 native_tail=1 alt_tail=1 tail_same=1 us=727
+[l2-prefix-replay] job=hinata_l2root_s1569001 gi=1 seed=1569002 turn=8 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=1454
+[l2-prefix-replay] job=hinata_l2root_s1569001 gi=1 seed=1569002 turn=8 src=commit real=2 copied=2 shape=2 exact=2 ok=1 end_equal=1 us=3218
+[l2-alternative] job=hinata_l2root_s1569001 gi=1 seed=1569002 turn=8 src=commit site=0 seen=-1 pay=2 ok=1 served=0 pre_equal=1 target=1 same_draw=1 same_board=1 end_same=-1 native_win=-1 alt_win=-1 native_tail=-1 alt_tail=-1 tail_same=-1 us=293
+[l2-prefix-replay] job=hinata_l2root_s1569001 gi=3 seed=1569004 turn=3 src=commit real=2 copied=2 shape=2 exact=2 ok=1 end_equal=1 us=189
+[l2-alternative] job=hinata_l2root_s1569001 gi=3 seed=1569004 turn=3 src=commit site=0 seen=1 pay=1 ok=1 served=1 pre_equal=1 target=1 same_draw=1 same_board=0 end_same=0 native_win=0 alt_win=0 native_tail=0 alt_tail=0 tail_same=1 us=117
+[l2-prefix-replay] job=hinata_l2root_s1569001 gi=17 seed=1569018 turn=2 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=166
+[l2-alternative] job=hinata_l2root_s1569001 gi=17 seed=1569018 turn=2 src=commit site=3 seen=0 pay=0 ok=1 served=1 pre_equal=1 target=1 same_draw=1 same_board=0 end_same=0 native_win=0 alt_win=0 native_tail=0 alt_tail=0 tail_same=1 us=72
+[l2-prefix-replay] job=hinata_l2root_s1569001 gi=17 seed=1569018 turn=5 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=2594
+[l2-alternative] job=hinata_l2root_s1569001 gi=17 seed=1569018 turn=5 src=commit site=3 seen=-1 pay=0 ok=1 served=1 pre_equal=1 target=1 same_draw=1 same_board=0 end_same=1 native_win=1 alt_win=1 native_tail=4 alt_tail=4 tail_same=1 us=2064
+[l2-prefix-replay] job=hinata_l2root_s1569001 gi=14 seed=1569015 turn=2 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=269
+[l2-alternative] job=hinata_l2root_s1569001 gi=14 seed=1569015 turn=2 src=commit site=3 seen=0 pay=0 ok=1 served=1 pre_equal=1 target=0 same_draw=0 same_board=0 end_same=-1 native_win=-1 alt_win=-1 native_tail=-1 alt_tail=-1 tail_same=-1 us=100
+[l2-prefix-replay] job=gods_l2root_s1569001 gi=5 seed=1569006 turn=3 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=435
+[l2-alternative] job=gods_l2root_s1569001 gi=5 seed=1569006 turn=3 src=commit site=3 seen=0 pay=0 ok=1 served=1 pre_equal=1 target=1 same_draw=1 same_board=0 end_same=1 native_win=0 alt_win=0 native_tail=1 alt_tail=1 tail_same=1 us=258
+[l2-prefix-replay] job=gods_l2root_s1569001 gi=5 seed=1569006 turn=4 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=157
+[l2-alternative] job=gods_l2root_s1569001 gi=5 seed=1569006 turn=4 src=commit site=3 seen=-1 pay=0 ok=1 served=1 pre_equal=1 target=1 same_draw=1 same_board=0 end_same=0 native_win=0 alt_win=0 native_tail=0 alt_tail=0 tail_same=1 us=81
+[l2-prefix-replay] job=gods_l2root_s1569001 gi=5 seed=1569006 turn=5 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=283
+[l2-prefix-replay] job=gods_l2root_s1569001 gi=34 seed=1569035 turn=5 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=78
+[l2-alternative] job=gods_l2root_s1569001 gi=34 seed=1569035 turn=5 src=commit site=3 seen=-1 pay=0 ok=1 served=1 pre_equal=1 target=1 same_draw=1 same_board=0 end_same=0 native_win=0 alt_win=0 native_tail=0 alt_tail=0 tail_same=1 us=88
+[l2-prefix-replay] job=gods_l2root_s1569001 gi=34 seed=1569035 turn=6 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=569
+[l2-prefix-replay] job=gods_l2root_s1569001 gi=29 seed=1569030 turn=1 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=59
+[l2-prefix-replay] job=hinata_l2root_s1569001 gi=3 seed=1569004 turn=5 src=commit real=2 copied=2 shape=2 exact=2 ok=1 end_equal=1 us=1626
+[l2-alternative] job=hinata_l2root_s1569001 gi=3 seed=1569004 turn=5 src=commit site=3 seen=0 pay=0 ok=1 served=1 pre_equal=1 target=1 same_draw=1 same_board=0 end_same=1 native_win=1 alt_win=1 native_tail=6 alt_tail=6 tail_same=1 us=1254
+[l2-prefix-replay] job=gods_l2root_s1569001 gi=0 seed=1569001 turn=2 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=208
+[l2-prefix-replay] job=gods_l2root_s1569001 gi=0 seed=1569001 turn=3 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=533
+[l2-alternative] job=gods_l2root_s1569001 gi=0 seed=1569001 turn=3 src=commit site=3 seen=0 pay=0 ok=1 served=0 pre_equal=0 target=1 same_draw=1 same_board=0 end_same=-1 native_win=-1 alt_win=-1 native_tail=-1 alt_tail=-1 tail_same=-1 us=1298
+[l2-prefix-replay] job=gods_l2root_s1569001 gi=0 seed=1569001 turn=4 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=619
+[l2-prefix-replay] job=hinata_l2root_s1569001 gi=15 seed=1569016 turn=1 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=59
+[l2-prefix-replay] job=hinata_l2root_s1569001 gi=15 seed=1569016 turn=2 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=62
+[l2-prefix-replay] job=gods_l2root_s1569001 gi=22 seed=1569023 turn=8 src=commit real=2 copied=2 shape=2 exact=2 ok=1 end_equal=1 us=381
+[l2-prefix-replay] job=hinata_l2root_s1569001 gi=8 seed=1569009 turn=2 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=66
+[l2-prefix-replay] job=hinata_l2root_s1569001 gi=13 seed=1569014 turn=2 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=179
+[l2-prefix-replay] job=hinata_l2root_s1569001 gi=22 seed=1569023 turn=4 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=209
+[l2-alternative] job=hinata_l2root_s1569001 gi=22 seed=1569023 turn=4 src=commit site=3 seen=0 pay=0 ok=1 served=1 pre_equal=1 target=1 same_draw=1 same_board=0 end_same=0 native_win=0 alt_win=0 native_tail=1 alt_tail=1 tail_same=1 us=257
+[l2-prefix-replay] job=hinata_l2root_s1569001 gi=13 seed=1569014 turn=4 src=commit real=2 copied=2 shape=2 exact=2 ok=1 end_equal=1 us=284
+[l2-alternative] job=hinata_l2root_s1569001 gi=13 seed=1569014 turn=4 src=commit site=3 seen=0 pay=0 ok=1 served=1 pre_equal=1 target=1 same_draw=1 same_board=0 end_same=0 native_win=0 alt_win=0 native_tail=1 alt_tail=1 tail_same=1 us=255
+[l2-prefix-replay] job=hinata_l2root_s1569001 gi=13 seed=1569014 turn=5 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=676
+[l2-alternative] job=hinata_l2root_s1569001 gi=13 seed=1569014 turn=5 src=commit site=3 seen=0 pay=0 ok=1 served=1 pre_equal=1 target=1 same_draw=1 same_board=0 end_same=1 native_win=1 alt_win=1 native_tail=2 alt_tail=2 tail_same=1 us=793
+[l2-prefix-replay] job=gods_l2root_s1569001 gi=13 seed=1569014 turn=3 src=commit real=2 copied=2 shape=2 exact=2 ok=1 end_equal=1 us=227
+[l2-prefix-replay] job=gods_l2root_s1569001 gi=13 seed=1569014 turn=4 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=145
+[l2-prefix-replay] job=gods_l2root_s1569001 gi=13 seed=1569014 turn=5 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=177
+[l2-prefix-replay] job=gods_l2root_s1569001 gi=2 seed=1569003 turn=3 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=115
+[l2-prefix-replay] job=gods_l2root_s1569001 gi=2 seed=1569003 turn=4 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=257
+[l2-alternative] job=gods_l2root_s1569001 gi=2 seed=1569003 turn=4 src=commit site=10 seen=0 pay=0 ok=1 served=1 pre_equal=1 target=1 same_draw=1 same_board=0 end_same=0 native_win=0 alt_win=0 native_tail=0 alt_tail=0 tail_same=1 us=174
+[l2-prefix-replay] job=gods_l2root_s1569001 gi=2 seed=1569003 turn=5 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=191
+[l2-alternative] job=gods_l2root_s1569001 gi=2 seed=1569003 turn=5 src=commit site=10 seen=-1 pay=0 ok=1 served=1 pre_equal=1 target=1 same_draw=1 same_board=0 end_same=0 native_win=1 alt_win=1 native_tail=0 alt_tail=0 tail_same=1 us=132
+[l2-prefix-replay] job=hinata_l2root_s1569001 gi=20 seed=1569021 turn=1 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=169
+[l2-prefix-replay] job=hinata_l2root_s1569001 gi=30 seed=1569031 turn=1 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=98
+[l2-prefix-replay] job=hinata_l2root_s1569001 gi=24 seed=1569025 turn=2 src=commit real=2 copied=2 shape=2 exact=2 ok=1 end_equal=1 us=495
+[l2-prefix-replay] job=hinata_l2root_s1569001 gi=27 seed=1569028 turn=3 src=commit real=2 copied=2 shape=2 exact=2 ok=1 end_equal=1 us=180
+[l2-prefix-replay] job=hinata_l2root_s1569001 gi=27 seed=1569028 turn=4 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=60
+[l2-prefix-replay] job=hinata_l2root_s1569001 gi=34 seed=1569035 turn=1 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=231
+[l2-prefix-replay] job=hinata_l2root_s1569001 gi=20 seed=1569021 turn=3 src=commit real=2 copied=2 shape=2 exact=2 ok=1 end_equal=1 us=779
+[l2-alternative] job=hinata_l2root_s1569001 gi=20 seed=1569021 turn=3 src=commit site=10 seen=1 pay=1 ok=1 served=0 pre_equal=1 target=1 same_draw=1 same_board=1 end_same=-1 native_win=-1 alt_win=-1 native_tail=-1 alt_tail=-1 tail_same=-1 us=220
+[l2-prefix-replay] job=hinata_l2root_s1569001 gi=30 seed=1569031 turn=2 src=commit real=2 copied=2 shape=2 exact=2 ok=1 end_equal=1 us=174
+[l2-prefix-replay] job=hinata_l2root_s1569001 gi=34 seed=1569035 turn=2 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=80
+[l2-prefix-replay] job=hinata_l2root_s1569001 gi=35 seed=1569036 turn=2 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=4341
+[l2-prefix-replay] job=hinata_l2root_s1569001 gi=35 seed=1569036 turn=3 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=183
+[l2-prefix-replay] job=hinata_l2root_s1569001 gi=35 seed=1569036 turn=4 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=237
+[l2-alternative] job=hinata_l2root_s1569001 gi=35 seed=1569036 turn=4 src=commit site=3 seen=-1 pay=0 ok=1 served=0 pre_equal=0 target=1 same_draw=1 same_board=0 end_same=-1 native_win=-1 alt_win=-1 native_tail=-1 alt_tail=-1 tail_same=-1 us=217
+[l2-prefix-replay] job=hinata_l2root_s1569001 gi=35 seed=1569036 turn=5 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=253
+[l2-prefix-replay] job=hinata_l2root_s1569001 gi=34 seed=1569035 turn=3 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=196
+[l2-alternative] job=hinata_l2root_s1569001 gi=34 seed=1569035 turn=3 src=commit site=3 seen=0 pay=0 ok=1 served=0 pre_equal=0 target=1 same_draw=1 same_board=0 end_same=-1 native_win=-1 alt_win=-1 native_tail=-1 alt_tail=-1 tail_same=-1 us=140
+[l2-prefix-replay] job=hinata_l2root_s1569001 gi=34 seed=1569035 turn=4 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=142
+[l2-prefix-replay] job=hinata_l2root_s1569001 gi=26 seed=1569027 turn=3 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=59
+[l2-prefix-replay] job=hinata_l2root_s1569001 gi=8 seed=1569009 turn=5 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=294
+[l2-alternative] job=hinata_l2root_s1569001 gi=8 seed=1569009 turn=5 src=commit site=3 seen=0 pay=0 ok=1 served=0 pre_equal=0 target=1 same_draw=1 same_board=0 end_same=-1 native_win=-1 alt_win=-1 native_tail=-1 alt_tail=-1 tail_same=-1 us=596
+[l2-prefix-replay] job=hinata_l2root_s1569001 gi=29 seed=1569030 turn=5 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=120
+[l2-prefix-replay] job=gods_l2root_s1569001 gi=21 seed=1569022 turn=3 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=338
+[l2-prefix-replay] job=gods_l2root_s1569001 gi=10 seed=1569011 turn=1 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=68
+[l2-prefix-replay] job=hinata_l2root_s1569001 gi=19 seed=1569020 turn=2 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=67
+[l2-prefix-replay] job=hinata_l2root_s1569001 gi=37 seed=1569038 turn=1 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=102
+[l2-prefix-replay] job=hinata_l2root_s1569001 gi=21 seed=1569022 turn=2 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=163
+[l2-prefix-replay] job=hinata_l2root_s1569001 gi=11 seed=1569012 turn=6 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=329
+[l2-alternative] job=hinata_l2root_s1569001 gi=11 seed=1569012 turn=6 src=commit site=3 seen=0 pay=0 ok=1 served=0 pre_equal=0 target=1 same_draw=1 same_board=0 end_same=-1 native_win=-1 alt_win=-1 native_tail=-1 alt_tail=-1 tail_same=-1 us=780
+[l2-prefix-replay] job=hinata_l2root_s1569001 gi=11 seed=1569012 turn=7 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=388
+[l2-prefix-replay] job=gods_l2root_s1569001 gi=39 seed=1569040 turn=3 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=30
+[l2-alternative] job=gods_l2root_s1569001 gi=39 seed=1569040 turn=3 src=commit site=3 seen=0 pay=0 ok=1 served=1 pre_equal=1 target=1 same_draw=1 same_board=0 end_same=0 native_win=0 alt_win=0 native_tail=0 alt_tail=0 tail_same=1 us=44
+[l2-prefix-replay] job=gods_l2root_s1569001 gi=39 seed=1569040 turn=5 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=324
+[l2-alternative] job=gods_l2root_s1569001 gi=39 seed=1569040 turn=5 src=commit site=10 seen=-1 pay=0 ok=1 served=1 pre_equal=1 target=1 same_draw=1 same_board=0 end_same=0 native_win=0 alt_win=0 native_tail=0 alt_tail=0 tail_same=1 us=167
+[l2-prefix-replay] job=gods_l2root_s1569001 gi=39 seed=1569040 turn=6 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=1871
+[l2-alternative] job=gods_l2root_s1569001 gi=39 seed=1569040 turn=6 src=commit site=10 seen=-1 pay=0 ok=1 served=1 pre_equal=1 target=1 same_draw=1 same_board=0 end_same=0 native_win=1 alt_win=1 native_tail=0 alt_tail=0 tail_same=1 us=193
+[l2-prefix-replay] job=gods_l2root_s1569001 gi=21 seed=1569022 turn=6 src=commit real=2 copied=2 shape=2 exact=2 ok=1 end_equal=1 us=623
+[l2-alternative] job=gods_l2root_s1569001 gi=21 seed=1569022 turn=6 src=commit site=9 seen=0 pay=0 ok=1 served=1 pre_equal=1 target=1 same_draw=1 same_board=0 end_same=0 native_win=1 alt_win=1 native_tail=0 alt_tail=0 tail_same=1 us=303
+[l2-prefix-replay] job=hinata_l2root_s1569001 gi=25 seed=1569026 turn=2 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=62
+[l2-prefix-replay] job=alchemist_l2root_s1569001 gi=3 seed=1569004 turn=4 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=103
+[l2-prefix-replay] job=hinata_l2root_s1569001 gi=26 seed=1569027 turn=4 src=commit real=3 copied=3 shape=3 exact=3 ok=1 end_equal=1 us=274
+[l2-alternative] job=hinata_l2root_s1569001 gi=26 seed=1569027 turn=4 src=commit site=0 seen=0 pay=0 ok=1 served=1 pre_equal=1 target=1 same_draw=1 same_board=0 end_same=0 native_win=0 alt_win=0 native_tail=2 alt_tail=0 tail_same=0 us=116
+[l2-prefix-replay] job=hinata_l2root_s1569001 gi=2 seed=1569003 turn=2 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=103
+[l2-prefix-replay] job=hinata_l2root_s1569001 gi=26 seed=1569027 turn=7 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=119
+[l2-prefix-replay] job=hinata_l2root_s1569001 gi=26 seed=1569027 turn=8 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=1404
+[l2-alternative] job=hinata_l2root_s1569001 gi=26 seed=1569027 turn=8 src=commit site=3 seen=0 pay=0 ok=1 served=0 pre_equal=0 target=1 same_draw=1 same_board=0 end_same=-1 native_win=-1 alt_win=-1 native_tail=-1 alt_tail=-1 tail_same=-1 us=2439
+[l2-prefix-replay] job=hinata_l2root_s1569001 gi=37 seed=1569038 turn=2 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=203
+[l2-prefix-replay] job=hinata_l2root_s1569001 gi=30 seed=1569031 turn=3 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=249
+[l2-alternative] job=hinata_l2root_s1569001 gi=30 seed=1569031 turn=3 src=commit site=3 seen=0 pay=0 ok=1 served=1 pre_equal=1 target=1 same_draw=1 same_board=0 end_same=0 native_win=0 alt_win=0 native_tail=0 alt_tail=0 tail_same=1 us=174
+[l2-prefix-replay] job=hinata_l2root_s1569001 gi=19 seed=1569020 turn=3 src=commit real=3 copied=3 shape=3 exact=3 ok=1 end_equal=1 us=361
+[l2-alternative] job=hinata_l2root_s1569001 gi=19 seed=1569020 turn=3 src=commit site=3 seen=0 pay=0 ok=1 served=1 pre_equal=1 target=1 same_draw=1 same_board=0 end_same=1 native_win=0 alt_win=0 native_tail=2 alt_tail=2 tail_same=1 us=368
+[l2-prefix-replay] job=hinata_l2root_s1569001 gi=19 seed=1569020 turn=5 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=407
+[l2-alternative] job=hinata_l2root_s1569001 gi=19 seed=1569020 turn=5 src=commit site=3 seen=0 pay=0 ok=1 served=0 pre_equal=0 target=1 same_draw=1 same_board=0 end_same=-1 native_win=-1 alt_win=-1 native_tail=-1 alt_tail=-1 tail_same=-1 us=476
+[l2-prefix-replay] job=hinata_l2root_s1569001 gi=36 seed=1569037 turn=1 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=58
+[l2-prefix-replay] job=hinata_l2root_s1569001 gi=37 seed=1569038 turn=3 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=88
+[l2-alternative] job=hinata_l2root_s1569001 gi=37 seed=1569038 turn=3 src=commit site=3 seen=0 pay=0 ok=1 served=1 pre_equal=1 target=1 same_draw=1 same_board=0 end_same=0 native_win=0 alt_win=0 native_tail=0 alt_tail=0 tail_same=1 us=76
+[l2-prefix-replay] job=alchemist_l2root_s1569001 gi=8 seed=1569009 turn=2 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=108
+[l2-prefix-replay] job=alchemist_l2root_s1569001 gi=5 seed=1569006 turn=3 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=207
+[l2-alternative] job=alchemist_l2root_s1569001 gi=5 seed=1569006 turn=3 src=commit site=3 seen=-1 pay=0 ok=1 served=1 pre_equal=1 target=1 same_draw=0 same_board=0 end_same=-1 native_win=-1 alt_win=-1 native_tail=-1 alt_tail=-1 tail_same=-1 us=239
+[l2-prefix-replay] job=alchemist_l2root_s1569001 gi=5 seed=1569006 turn=4 src=commit real=2 copied=2 shape=2 exact=2 ok=1 end_equal=1 us=349
+[l2-alternative] job=alchemist_l2root_s1569001 gi=5 seed=1569006 turn=4 src=commit site=9 seen=0 pay=0 ok=1 served=1 pre_equal=1 target=0 same_draw=0 same_board=0 end_same=-1 native_win=-1 alt_win=-1 native_tail=-1 alt_tail=-1 tail_same=-1 us=76
+[l2-prefix-replay] job=hinata_l2root_s1569001 gi=30 seed=1569031 turn=4 src=commit real=2 copied=2 shape=2 exact=2 ok=1 end_equal=1 us=387
+[l2-alternative] job=hinata_l2root_s1569001 gi=30 seed=1569031 turn=4 src=commit site=3 seen=0 pay=0 ok=1 served=1 pre_equal=1 target=1 same_draw=1 same_board=0 end_same=0 native_win=0 alt_win=0 native_tail=1 alt_tail=1 tail_same=1 us=242
+[l2-prefix-replay] job=alchemist_l2root_s1569001 gi=11 seed=1569012 turn=4 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=3721
+[l2-alternative] job=alchemist_l2root_s1569001 gi=11 seed=1569012 turn=4 src=commit site=10 seen=-1 pay=0 ok=1 served=1 pre_equal=1 target=1 same_draw=1 same_board=1 end_same=1 native_win=1 alt_win=1 native_tail=73 alt_tail=1 tail_same=0 us=592
+[l2-prefix-replay] job=alchemist_l2root_s1569001 gi=10 seed=1569011 turn=2 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=52
+[l2-prefix-replay] job=alchemist_l2root_s1569001 gi=10 seed=1569011 turn=5 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=2072
+[l2-prefix-replay] job=hinata_l2root_s1569001 gi=30 seed=1569031 turn=6 src=commit real=3 copied=3 shape=3 exact=3 ok=1 end_equal=1 us=583
+[l2-prefix-replay] job=hinata_l2root_s1569001 gi=12 seed=1569013 turn=5 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=15781
+[l2-prefix-replay] job=alchemist_l2root_s1569001 gi=17 seed=1569018 turn=4 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=4478
+[l2-alternative] job=alchemist_l2root_s1569001 gi=17 seed=1569018 turn=4 src=commit site=9 seen=0 pay=0 ok=1 served=0 pre_equal=0 target=1 same_draw=1 same_board=0 end_same=-1 native_win=-1 alt_win=-1 native_tail=-1 alt_tail=-1 tail_same=-1 us=468
+[l2-prefix-replay] job=hinata_l2root_s1569001 gi=37 seed=1569038 turn=5 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=164
+[l2-prefix-replay] job=hinata_l2root_s1569001 gi=37 seed=1569038 turn=6 src=commit real=2 copied=2 shape=2 exact=2 ok=1 end_equal=1 us=1280
+[l2-alternative] job=hinata_l2root_s1569001 gi=37 seed=1569038 turn=6 src=commit site=3 seen=0 pay=0 ok=1 served=0 pre_equal=0 target=1 same_draw=1 same_board=0 end_same=-1 native_win=-1 alt_win=-1 native_tail=-1 alt_tail=-1 tail_same=-1 us=4027
+[l2-prefix-replay] job=hinata_l2root_s1569001 gi=37 seed=1569038 turn=6 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=9814
+[l2-alternative] job=hinata_l2root_s1569001 gi=37 seed=1569038 turn=6 src=commit site=3 seen=0 pay=0 ok=1 served=1 pre_equal=1 target=1 same_draw=1 same_board=0 end_same=0 native_win=1 alt_win=1 native_tail=3 alt_tail=3 tail_same=1 us=10894
+[l2-prefix-replay] job=gods_l2root_s1569001 gi=18 seed=1569019 turn=3 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=253
+[l2-prefix-replay] job=gods_l2root_s1569001 gi=18 seed=1569019 turn=4 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=4373
+[l2-prefix-replay] job=gods_l2root_s1569001 gi=18 seed=1569019 turn=5 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=2057
+[l2-prefix-replay] job=hinata_l2root_s1569001 gi=36 seed=1569037 turn=3 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=105
+[l2-prefix-replay] job=alchemist_l2root_s1569001 gi=14 seed=1569015 turn=2 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=187
+[l2-alternative] job=alchemist_l2root_s1569001 gi=14 seed=1569015 turn=2 src=commit site=3 seen=0 pay=0 ok=1 served=0 pre_equal=0 target=1 same_draw=0 same_board=0 end_same=-1 native_win=-1 alt_win=-1 native_tail=-1 alt_tail=-1 tail_same=-1 us=208
+[l2-prefix-replay] job=hinata_l2root_s1569001 gi=38 seed=1569039 turn=2 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=45
+[l2-prefix-replay] job=alchemist_l2root_s1569001 gi=14 seed=1569015 turn=4 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=4221
+[l2-alternative] job=alchemist_l2root_s1569001 gi=14 seed=1569015 turn=4 src=commit site=10 seen=-1 pay=0 ok=1 served=0 pre_equal=0 target=1 same_draw=1 same_board=0 end_same=-1 native_win=-1 alt_win=-1 native_tail=-1 alt_tail=-1 tail_same=-1 us=601
+[l2-prefix-replay] job=hinata_l2root_s1569001 gi=23 seed=1569024 turn=3 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=237
+[l2-alternative] job=hinata_l2root_s1569001 gi=23 seed=1569024 turn=3 src=commit site=3 seen=0 pay=0 ok=1 served=0 pre_equal=0 target=1 same_draw=1 same_board=0 end_same=-1 native_win=-1 alt_win=-1 native_tail=-1 alt_tail=-1 tail_same=-1 us=247
+[l2-prefix-replay] job=alchemist_l2root_s1569001 gi=6 seed=1569007 turn=5 src=commit real=2 copied=2 shape=2 exact=2 ok=1 end_equal=1 us=3484
+[l2-prefix-replay] job=alchemist_l2root_s1569001 gi=23 seed=1569024 turn=2 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=64
+[l2-alternative] job=alchemist_l2root_s1569001 gi=23 seed=1569024 turn=2 src=commit site=3 seen=0 pay=0 ok=1 served=1 pre_equal=1 target=1 same_draw=1 same_board=0 end_same=0 native_win=0 alt_win=0 native_tail=0 alt_tail=0 tail_same=1 us=107
+[l2-prefix-replay] job=alchemist_l2root_s1569001 gi=22 seed=1569023 turn=4 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=4575
+[l2-prefix-replay] job=alchemist_l2root_s1569001 gi=20 seed=1569021 turn=2 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=80
+[l2-prefix-replay] job=alchemist_l2root_s1569001 gi=20 seed=1569021 turn=5 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=5213
+[l2-alternative] job=alchemist_l2root_s1569001 gi=20 seed=1569021 turn=5 src=commit site=9 seen=0 pay=0 ok=1 served=0 pre_equal=0 target=1 same_draw=1 same_board=0 end_same=-1 native_win=-1 alt_win=-1 native_tail=-1 alt_tail=-1 tail_same=-1 us=7323
+[l2-prefix-replay] job=hinata_l2root_s1569001 gi=25 seed=1569026 turn=3 src=commit real=2 copied=2 shape=2 exact=2 ok=1 end_equal=1 us=244
+[l2-alternative] job=hinata_l2root_s1569001 gi=25 seed=1569026 turn=3 src=commit site=3 seen=0 pay=0 ok=1 served=1 pre_equal=1 target=1 same_draw=1 same_board=0 end_same=0 native_win=0 alt_win=0 native_tail=1 alt_tail=1 tail_same=1 us=204
+[l2-prefix-replay] job=alchemist_l2root_s1569001 gi=26 seed=1569027 turn=2 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=48
+[l2-prefix-replay] job=alchemist_l2root_s1569001 gi=19 seed=1569020 turn=2 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=74
+[l2-prefix-replay] job=alchemist_l2root_s1569001 gi=28 seed=1569029 turn=2 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=182
+[l2-prefix-replay] job=alchemist_l2root_s1569001 gi=28 seed=1569029 turn=4 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=1734
+[l2-prefix-replay] job=alchemist_l2root_s1569001 gi=27 seed=1569028 turn=4 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=410
+[l2-alternative] job=alchemist_l2root_s1569001 gi=27 seed=1569028 turn=4 src=commit site=9 seen=0 pay=0 ok=1 served=0 pre_equal=0 target=1 same_draw=1 same_board=0 end_same=-1 native_win=-1 alt_win=-1 native_tail=-1 alt_tail=-1 tail_same=-1 us=326
+[l2-prefix-replay] job=alchemist_l2root_s1569001 gi=30 seed=1569031 turn=2 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=250
+[l2-prefix-replay] job=alchemist_l2root_s1569001 gi=30 seed=1569031 turn=4 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=1848
+[l2-prefix-replay] job=alchemist_l2root_s1569001 gi=12 seed=1569013 turn=4 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=258
+[l2-alternative] job=alchemist_l2root_s1569001 gi=12 seed=1569013 turn=4 src=commit site=3 seen=-1 pay=0 ok=1 served=0 pre_equal=0 target=1 same_draw=1 same_board=0 end_same=-1 native_win=-1 alt_win=-1 native_tail=-1 alt_tail=-1 tail_same=-1 us=223
+[l2-prefix-replay] job=alchemist_l2root_s1569001 gi=21 seed=1569022 turn=2 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=183
+[l2-prefix-replay] job=alchemist_l2root_s1569001 gi=12 seed=1569013 turn=5 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=3382
+[l2-alternative] job=alchemist_l2root_s1569001 gi=12 seed=1569013 turn=5 src=commit site=10 seen=-1 pay=0 ok=1 served=0 pre_equal=0 target=1 same_draw=1 same_board=0 end_same=-1 native_win=-1 alt_win=-1 native_tail=-1 alt_tail=-1 tail_same=-1 us=15190
+[l2-prefix-replay] job=alchemist_l2root_s1569001 gi=33 seed=1569034 turn=2 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=130
+[l2-prefix-replay] job=alchemist_l2root_s1569001 gi=33 seed=1569034 turn=5 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=672
+[l2-prefix-replay] job=gods_l2root_s1569001 gi=10 seed=1569011 turn=2 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=165
+[l2-alternative] job=gods_l2root_s1569001 gi=10 seed=1569011 turn=2 src=commit site=3 seen=0 pay=0 ok=1 served=1 pre_equal=1 target=1 same_draw=1 same_board=0 end_same=0 native_win=0 alt_win=0 native_tail=0 alt_tail=0 tail_same=1 us=95
+[l2-prefix-replay] job=alchemist_l2root_s1569001 gi=34 seed=1569035 turn=4 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=221
+[l2-prefix-replay] job=gods_l2root_s1569001 gi=10 seed=1569011 turn=3 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=133
+[l2-alternative] job=gods_l2root_s1569001 gi=10 seed=1569011 turn=3 src=commit site=3 seen=0 pay=0 ok=1 served=1 pre_equal=1 target=1 same_draw=1 same_board=0 end_same=0 native_win=0 alt_win=0 native_tail=0 alt_tail=0 tail_same=1 us=94
+[l2-prefix-replay] job=gods_l2root_s1569001 gi=10 seed=1569011 turn=4 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=69
+[l2-alternative] job=gods_l2root_s1569001 gi=10 seed=1569011 turn=4 src=commit site=3 seen=0 pay=0 ok=1 served=1 pre_equal=1 target=1 same_draw=1 same_board=0 end_same=0 native_win=0 alt_win=0 native_tail=0 alt_tail=0 tail_same=1 us=70
+[l2-prefix-replay] job=gods_l2root_s1569001 gi=10 seed=1569011 turn=5 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=92
+[l2-alternative] job=gods_l2root_s1569001 gi=10 seed=1569011 turn=5 src=commit site=10 seen=-1 pay=0 ok=1 served=1 pre_equal=1 target=1 same_draw=1 same_board=0 end_same=0 native_win=1 alt_win=1 native_tail=0 alt_tail=0 tail_same=1 us=105
+[l2-prefix-replay] job=alchemist_l2root_s1569001 gi=35 seed=1569036 turn=2 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=79
+[l2-prefix-replay] job=alchemist_l2root_s1569001 gi=35 seed=1569036 turn=5 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=2170
+[l2-prefix-replay] job=hinata_l2root_s1569001 gi=39 seed=1569040 turn=2 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=101
+[l2-prefix-replay] job=alchemist_l2root_s1569001 gi=37 seed=1569038 turn=3 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=154
+[l2-prefix-replay] job=alchemist_l2root_s1569001 gi=37 seed=1569038 turn=5 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=792
+[l2-alternative] job=alchemist_l2root_s1569001 gi=37 seed=1569038 turn=5 src=commit site=9 seen=0 pay=0 ok=1 served=1 pre_equal=1 target=0 same_draw=0 same_board=0 end_same=-1 native_win=-1 alt_win=-1 native_tail=-1 alt_tail=-1 tail_same=-1 us=118
+[l2-prefix-replay] job=alchemist_l2root_s1569001 gi=31 seed=1569032 turn=5 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=2614
+[l2-alternative] job=alchemist_l2root_s1569001 gi=31 seed=1569032 turn=5 src=commit site=10 seen=-1 pay=0 ok=1 served=0 pre_equal=0 target=1 same_draw=1 same_board=0 end_same=-1 native_win=-1 alt_win=-1 native_tail=-1 alt_tail=-1 tail_same=-1 us=7034
+[l2-prefix-replay] job=alchemist_l2root_s1569001 gi=38 seed=1569039 turn=2 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=171
+[l2-alternative] job=alchemist_l2root_s1569001 gi=38 seed=1569039 turn=2 src=commit site=3 seen=0 pay=0 ok=1 served=0 pre_equal=0 target=1 same_draw=1 same_board=0 end_same=-1 native_win=-1 alt_win=-1 native_tail=-1 alt_tail=-1 tail_same=-1 us=169
+[l2-prefix-replay] job=alchemist_l2root_s1569001 gi=38 seed=1569039 turn=4 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=404
+[l2-alternative] job=alchemist_l2root_s1569001 gi=38 seed=1569039 turn=4 src=commit site=3 seen=-1 pay=0 ok=1 served=0 pre_equal=0 target=1 same_draw=1 same_board=0 end_same=-1 native_win=-1 alt_win=-1 native_tail=-1 alt_tail=-1 tail_same=-1 us=318
+[l2-prefix-replay] job=gods_l2root_s1569001 gi=33 seed=1569034 turn=3 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=507
+[l2-alternative] job=gods_l2root_s1569001 gi=33 seed=1569034 turn=3 src=commit site=3 seen=0 pay=0 ok=1 served=1 pre_equal=1 target=1 same_draw=1 same_board=0 end_same=0 native_win=0 alt_win=0 native_tail=0 alt_tail=0 tail_same=1 us=69
+[l2-prefix-replay] job=alchemist_l2root_s1569001 gi=39 seed=1569040 turn=2 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=159
+[l2-prefix-replay] job=gods_l2root_s1569001 gi=33 seed=1569034 turn=4 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=615
+[l2-alternative] job=gods_l2root_s1569001 gi=33 seed=1569034 turn=4 src=commit site=3 seen=0 pay=0 ok=1 served=1 pre_equal=1 target=1 same_draw=1 same_board=0 end_same=0 native_win=0 alt_win=0 native_tail=0 alt_tail=0 tail_same=1 us=102
+[l2-prefix-replay] job=gods_l2root_s1569001 gi=33 seed=1569034 turn=5 src=commit real=2 copied=2 shape=2 exact=2 ok=1 end_equal=1 us=1163
+[l2-alternative] job=gods_l2root_s1569001 gi=33 seed=1569034 turn=5 src=commit site=10 seen=0 pay=0 ok=1 served=1 pre_equal=1 target=1 same_draw=1 same_board=0 end_same=0 native_win=0 alt_win=0 native_tail=1 alt_tail=1 tail_same=1 us=1224
+[l2-prefix-replay] job=gods_l2root_s1569001 gi=33 seed=1569034 turn=6 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=442
+[l2-prefix-replay] job=alchemist_l2root_s1569001 gi=18 seed=1569019 turn=4 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=202
+[l2-prefix-replay] job=alchemist_l2root_s1569001 gi=36 seed=1569037 turn=5 src=commit real=3 copied=3 shape=3 exact=3 ok=1 end_equal=1 us=990
+[l2-prefix-replay] job=niv_l2root_s1569001 gi=3 seed=1569004 turn=1 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=50
+[l2-prefix-replay] job=niv_l2root_s1569001 gi=0 seed=1569001 turn=1 src=commit real=2 copied=2 shape=2 exact=2 ok=1 end_equal=1 us=448
+[l2-prefix-replay] job=niv_l2root_s1569001 gi=1 seed=1569002 turn=1 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=41
+[l2-prefix-replay] job=niv_l2root_s1569001 gi=1 seed=1569002 turn=5 src=commit real=2 copied=2 shape=2 exact=2 ok=1 end_equal=1 us=165
+[l2-prefix-replay] job=alchemist_l2root_s1569001 gi=32 seed=1569033 turn=2 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=83
+[l2-prefix-replay] job=niv_l2root_s1569001 gi=8 seed=1569009 turn=1 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=119
+[l2-prefix-replay] job=hinata_l2root_s1569001 gi=21 seed=1569022 turn=3 src=commit real=2 copied=2 shape=2 exact=2 ok=1 end_equal=1 us=465
+[l2-prefix-replay] job=niv_l2root_s1569001 gi=9 seed=1569010 turn=1 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=44
+[l2-prefix-replay] job=niv_l2root_s1569001 gi=0 seed=1569001 turn=2 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=238
+[l2-alternative] job=niv_l2root_s1569001 gi=0 seed=1569001 turn=2 src=commit site=3 seen=0 pay=0 ok=1 served=1 pre_equal=1 target=1 same_draw=1 same_board=0 end_same=0 native_win=0 alt_win=0 native_tail=0 alt_tail=0 tail_same=1 us=87
+[l2-prefix-replay] job=niv_l2root_s1569001 gi=0 seed=1569001 turn=4 src=commit real=2 copied=2 shape=2 exact=2 ok=1 end_equal=1 us=294
+[l2-alternative] job=niv_l2root_s1569001 gi=0 seed=1569001 turn=4 src=commit site=9 seen=0 pay=0 ok=1 served=0 pre_equal=0 target=1 same_draw=0 same_board=0 end_same=-1 native_win=-1 alt_win=-1 native_tail=-1 alt_tail=-1 tail_same=-1 us=169
+[l2-prefix-replay] job=niv_l2root_s1569001 gi=0 seed=1569001 turn=5 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=39
+[l2-alternative] job=niv_l2root_s1569001 gi=0 seed=1569001 turn=5 src=commit site=10 seen=-1 pay=0 ok=1 served=1 pre_equal=1 target=1 same_draw=1 same_board=0 end_same=0 native_win=1 alt_win=1 native_tail=1 alt_tail=1 tail_same=1 us=56
+[l2-prefix-replay] job=hinata_l2root_s1569001 gi=39 seed=1569040 turn=3 src=commit real=2 copied=2 shape=2 exact=2 ok=1 end_equal=1 us=131
+[l2-alternative] job=hinata_l2root_s1569001 gi=39 seed=1569040 turn=3 src=commit site=3 seen=0 pay=0 ok=1 served=1 pre_equal=1 target=1 same_draw=1 same_board=0 end_same=1 native_win=0 alt_win=0 native_tail=1 alt_tail=1 tail_same=1 us=139
+[l2-prefix-replay] job=hinata_l2root_s1569001 gi=39 seed=1569040 turn=5 src=commit real=3 copied=3 shape=3 exact=3 ok=1 end_equal=1 us=1419
+[l2-alternative] job=hinata_l2root_s1569001 gi=39 seed=1569040 turn=5 src=commit site=3 seen=0 pay=0 ok=1 served=1 pre_equal=1 target=1 same_draw=1 same_board=0 end_same=1 native_win=1 alt_win=1 native_tail=6 alt_tail=6 tail_same=1 us=961
+[l2-prefix-replay] job=hinata_l2root_s1569001 gi=21 seed=1569022 turn=4 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=201
+[l2-prefix-replay] job=hinata_l2root_s1569001 gi=21 seed=1569022 turn=5 src=commit real=2 copied=2 shape=2 exact=2 ok=1 end_equal=1 us=417
+[l2-alternative] job=hinata_l2root_s1569001 gi=21 seed=1569022 turn=5 src=commit site=3 seen=0 pay=0 ok=1 served=0 pre_equal=0 target=1 same_draw=1 same_board=0 end_same=-1 native_win=-1 alt_win=-1 native_tail=-1 alt_tail=-1 tail_same=-1 us=740
+[l2-prefix-replay] job=hinata_l2root_s1569001 gi=2 seed=1569003 turn=3 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=213
+[l2-alternative] job=hinata_l2root_s1569001 gi=2 seed=1569003 turn=3 src=commit site=3 seen=0 pay=0 ok=1 served=1 pre_equal=1 target=1 same_draw=1 same_board=0 end_same=0 native_win=0 alt_win=0 native_tail=0 alt_tail=0 tail_same=1 us=188
+[l2-prefix-replay] job=hinata_l2root_s1569001 gi=2 seed=1569003 turn=5 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=42159
+[l2-prefix-replay] job=niv_l2root_s1569001 gi=14 seed=1569015 turn=5 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=60
+[l2-alternative] job=niv_l2root_s1569001 gi=14 seed=1569015 turn=5 src=commit site=10 seen=-1 pay=0 ok=1 served=0 pre_equal=0 target=1 same_draw=1 same_board=0 end_same=-1 native_win=-1 alt_win=-1 native_tail=-1 alt_tail=-1 tail_same=-1 us=90
+[l2-prefix-replay] job=niv_l2root_s1569001 gi=15 seed=1569016 turn=4 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=234
+[l2-alternative] job=niv_l2root_s1569001 gi=15 seed=1569016 turn=4 src=commit site=10 seen=-1 pay=0 ok=1 served=1 pre_equal=1 target=1 same_draw=1 same_board=0 end_same=0 native_win=1 alt_win=1 native_tail=1 alt_tail=1 tail_same=1 us=66
+[l2-prefix-replay] job=niv_l2root_s1569001 gi=2 seed=1569003 turn=1 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=79
+[l2-prefix-replay] job=niv_l2root_s1569001 gi=7 seed=1569008 turn=2 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=399
+[l2-prefix-replay] job=niv_l2root_s1569001 gi=7 seed=1569008 turn=4 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=7207
+[l2-prefix-replay] job=hinata_l2root_s1569001 gi=38 seed=1569039 turn=3 src=commit real=2 copied=2 shape=2 exact=2 ok=1 end_equal=1 us=327
+[l2-prefix-replay] job=niv_l2root_s1569001 gi=16 seed=1569017 turn=1 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=45
+[l2-prefix-replay] job=niv_l2root_s1569001 gi=8 seed=1569009 turn=2 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=426
+[l2-alternative] job=niv_l2root_s1569001 gi=8 seed=1569009 turn=2 src=commit site=3 seen=0 pay=0 ok=1 served=1 pre_equal=1 target=1 same_draw=1 same_board=0 end_same=0 native_win=0 alt_win=0 native_tail=1 alt_tail=1 tail_same=1 us=105
+[l2-prefix-replay] job=alchemist_l2root_s1569001 gi=13 seed=1569014 turn=2 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=120
+[l2-prefix-replay] job=alchemist_l2root_s1569001 gi=13 seed=1569014 turn=3 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=73
+[l2-prefix-replay] job=alchemist_l2root_s1569001 gi=25 seed=1569026 turn=2 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=173
+[l2-prefix-replay] job=niv_l2root_s1569001 gi=11 seed=1569012 turn=4 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=231
+[l2-prefix-replay] job=hinata_l2root_s1569001 gi=38 seed=1569039 turn=5 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=244
+[l2-prefix-replay] job=niv_l2root_s1569001 gi=10 seed=1569011 turn=1 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=66
+[l2-prefix-replay] job=hinata_l2root_s1569001 gi=25 seed=1569026 turn=4 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=128
+[l2-prefix-replay] job=hinata_l2root_s1569001 gi=25 seed=1569026 turn=5 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=121
+[l2-prefix-replay] job=hinata_l2root_s1569001 gi=25 seed=1569026 turn=6 src=commit real=2 copied=2 shape=2 exact=2 ok=1 end_equal=1 us=463
+[l2-alternative] job=hinata_l2root_s1569001 gi=25 seed=1569026 turn=6 src=commit site=3 seen=-1 pay=0 ok=1 served=1 pre_equal=1 target=1 same_draw=1 same_board=0 end_same=0 native_win=0 alt_win=0 native_tail=1 alt_tail=1 tail_same=1 us=609
+[l2-prefix-replay] job=hinata_l2root_s1569001 gi=25 seed=1569026 turn=7 src=commit real=2 copied=2 shape=2 exact=2 ok=1 end_equal=1 us=16665
+[l2-prefix-replay] job=hinata_l2root_s1569001 gi=16 seed=1569017 turn=2 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=56
+[l2-prefix-replay] job=hinata_l2root_s1569001 gi=28 seed=1569029 turn=4 src=commit real=2 copied=2 shape=2 exact=2 ok=1 end_equal=1 us=584
+[l2-prefix-replay] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=1 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=170
+[l2-prefix-replay] job=niv_l2root_s1569001 gi=8 seed=1569009 turn=3 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=345
+[l2-alternative] job=niv_l2root_s1569001 gi=8 seed=1569009 turn=3 src=commit site=3 seen=0 pay=0 ok=1 served=0 pre_equal=0 target=1 same_draw=1 same_board=0 end_same=-1 native_win=-1 alt_win=-1 native_tail=-1 alt_tail=-1 tail_same=-1 us=506
+[l2-prefix-replay] job=niv_l2root_s1569001 gi=8 seed=1569009 turn=5 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=104
+[l2-prefix-replay] job=niv_l2root_s1569001 gi=16 seed=1569017 turn=3 src=commit real=2 copied=2 shape=2 exact=2 ok=1 end_equal=1 us=663
+[l2-alternative] job=niv_l2root_s1569001 gi=16 seed=1569017 turn=3 src=commit site=0 seen=1 pay=2 ok=1 served=1 pre_equal=1 target=1 same_draw=1 same_board=0 end_same=1 native_win=0 alt_win=0 native_tail=3 alt_tail=3 tail_same=1 us=481
+[l2-prefix-replay] job=niv_l2root_s1569001 gi=20 seed=1569021 turn=1 src=commit real=2 copied=2 shape=2 exact=2 ok=1 end_equal=1 us=166
+[l2-prefix-replay] job=niv_l2root_s1569001 gi=23 seed=1569024 turn=1 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=118
+[l2-prefix-replay] job=niv_l2root_s1569001 gi=21 seed=1569022 turn=2 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=75
+[l2-prefix-replay] job=niv_l2root_s1569001 gi=21 seed=1569022 turn=3 src=commit real=2 copied=2 shape=2 exact=2 ok=1 end_equal=1 us=420
+[l2-alternative] job=niv_l2root_s1569001 gi=21 seed=1569022 turn=3 src=commit site=0 seen=1 pay=1 ok=1 served=0 pre_equal=1 target=1 same_draw=1 same_board=1 end_same=-1 native_win=-1 alt_win=-1 native_tail=-1 alt_tail=-1 tail_same=-1 us=143
+[l2-prefix-replay] job=niv_l2root_s1569001 gi=23 seed=1569024 turn=2 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=273
+[l2-prefix-replay] job=niv_l2root_s1569001 gi=23 seed=1569024 turn=4 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=138
+[l2-prefix-replay] job=hinata_l2root_s1569001 gi=16 seed=1569017 turn=3 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=50
+[l2-prefix-replay] job=niv_l2root_s1569001 gi=25 seed=1569026 turn=3 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=344
+[l2-alternative] job=niv_l2root_s1569001 gi=25 seed=1569026 turn=3 src=commit site=3 seen=-1 pay=0 ok=1 served=1 pre_equal=1 target=1 same_draw=1 same_board=0 end_same=1 native_win=0 alt_win=0 native_tail=3 alt_tail=3 tail_same=1 us=533
+[l2-prefix-replay] job=niv_l2root_s1569001 gi=17 seed=1569018 turn=1 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=59
+[l2-prefix-replay] job=niv_l2root_s1569001 gi=6 seed=1569007 turn=2 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=123
+[l2-prefix-replay] job=hinata_l2root_s1569001 gi=16 seed=1569017 turn=4 src=commit real=2 copied=2 shape=2 exact=2 ok=1 end_equal=1 us=267
+[l2-alternative] job=hinata_l2root_s1569001 gi=16 seed=1569017 turn=4 src=commit site=0 seen=1 pay=1 ok=1 served=1 pre_equal=1 target=1 same_draw=1 same_board=0 end_same=1 native_win=0 alt_win=0 native_tail=1 alt_tail=1 tail_same=1 us=246
+[l2-prefix-replay] job=hinata_l2root_s1569001 gi=23 seed=1569024 turn=5 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=647
+[l2-prefix-replay] job=niv_l2root_s1569001 gi=24 seed=1569025 turn=1 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=131
+[l2-prefix-replay] job=hinata_l2root_s1569001 gi=28 seed=1569029 turn=6 src=commit real=3 copied=3 shape=3 exact=3 ok=1 end_equal=1 us=25645
+[l2-prefix-replay] job=niv_l2root_s1569001 gi=20 seed=1569021 turn=3 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=142
+[l2-alternative] job=niv_l2root_s1569001 gi=20 seed=1569021 turn=3 src=commit site=3 seen=0 pay=0 ok=1 served=0 pre_equal=0 target=1 same_draw=1 same_board=0 end_same=-1 native_win=-1 alt_win=-1 native_tail=-1 alt_tail=-1 tail_same=-1 us=267
+[l2-prefix-replay] job=niv_l2root_s1569001 gi=20 seed=1569021 turn=4 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=95
+[l2-alternative] job=niv_l2root_s1569001 gi=20 seed=1569021 turn=4 src=commit site=3 seen=-1 pay=0 ok=1 served=0 pre_equal=0 target=0 same_draw=0 same_board=0 end_same=-1 native_win=-1 alt_win=-1 native_tail=-1 alt_tail=-1 tail_same=-1 us=244
+[l2-prefix-replay] job=niv_l2root_s1569001 gi=27 seed=1569028 turn=1 src=commit real=2 copied=2 shape=2 exact=2 ok=1 end_equal=1 us=132
+[l2-prefix-replay] job=alchemist_l2root_s1569001 gi=25 seed=1569026 turn=7 src=commit real=4 copied=4 shape=4 exact=4 ok=1 end_equal=1 us=1122
+[l2-prefix-replay] job=niv_l2root_s1569001 gi=22 seed=1569023 turn=1 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=71
+[l2-prefix-replay] job=niv_l2root_s1569001 gi=12 seed=1569013 turn=4 src=commit real=3 copied=3 shape=3 exact=3 ok=1 end_equal=1 us=280
+[l2-prefix-replay] job=niv_l2root_s1569001 gi=18 seed=1569019 turn=1 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=136
+[l2-prefix-replay] job=gods_l2root_s1569001 gi=14 seed=1569015 turn=6 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=526
+[l2-prefix-replay] job=niv_l2root_s1569001 gi=29 seed=1569030 turn=1 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=48
+[l2-prefix-replay] job=alchemist_l2root_s1569001 gi=0 seed=1569001 turn=4 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=163
+[l2-prefix-replay] job=niv_l2root_s1569001 gi=27 seed=1569028 turn=3 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=510
+[l2-alternative] job=niv_l2root_s1569001 gi=27 seed=1569028 turn=3 src=commit site=3 seen=0 pay=0 ok=1 served=1 pre_equal=1 target=1 same_draw=1 same_board=0 end_same=0 native_win=0 alt_win=0 native_tail=2 alt_tail=2 tail_same=1 us=294
+[l2-prefix-replay] job=niv_l2root_s1569001 gi=27 seed=1569028 turn=4 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=259
+[l2-alternative] job=niv_l2root_s1569001 gi=27 seed=1569028 turn=4 src=commit site=3 seen=-1 pay=0 ok=1 served=0 pre_equal=0 target=1 same_draw=1 same_board=0 end_same=-1 native_win=-1 alt_win=-1 native_tail=-1 alt_tail=-1 tail_same=-1 us=240
+[l2-prefix-replay] job=niv_l2root_s1569001 gi=5 seed=1569006 turn=1 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=60
+[l2-prefix-replay] job=niv_l2root_s1569001 gi=32 seed=1569033 turn=1 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=60
+[l2-prefix-replay] job=niv_l2root_s1569001 gi=32 seed=1569033 turn=4 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=0 us=48
+[l2-prefix-replay] job=niv_l2root_s1569001 gi=33 seed=1569034 turn=1 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=52
+[l2-prefix-replay] job=niv_l2root_s1569001 gi=34 seed=1569035 turn=1 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=324
+[l2-prefix-replay] job=niv_l2root_s1569001 gi=10 seed=1569011 turn=4 src=commit real=2 copied=2 shape=2 exact=2 ok=1 end_equal=1 us=358
+[l2-prefix-replay] job=niv_l2root_s1569001 gi=10 seed=1569011 turn=5 src=commit real=5 copied=5 shape=5 exact=5 ok=1 end_equal=1 us=24372
+[l2-alternative] job=niv_l2root_s1569001 gi=10 seed=1569011 turn=5 src=commit site=3 seen=0 pay=0 ok=1 served=0 pre_equal=0 target=1 same_draw=1 same_board=0 end_same=-1 native_win=-1 alt_win=-1 native_tail=-1 alt_tail=-1 tail_same=-1 us=30239
+[l2-prefix-replay] job=niv_l2root_s1569001 gi=36 seed=1569037 turn=1 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=119
+[l2-prefix-replay] job=niv_l2root_s1569001 gi=37 seed=1569038 turn=1 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=63
+[l2-prefix-replay] job=niv_l2root_s1569001 gi=37 seed=1569038 turn=4 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=49
+[l2-prefix-replay] job=niv_l2root_s1569001 gi=6 seed=1569007 turn=4 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=358
+[l2-prefix-replay] job=niv_l2root_s1569001 gi=6 seed=1569007 turn=5 src=commit real=2 copied=2 shape=2 exact=2 ok=1 end_equal=1 us=638
+[l2-alternative] job=niv_l2root_s1569001 gi=6 seed=1569007 turn=5 src=commit site=0 seen=1 pay=3 ok=1 served=1 pre_equal=1 target=1 same_draw=1 same_board=0 end_same=0 native_win=0 alt_win=0 native_tail=0 alt_tail=0 tail_same=1 us=341
+[l2-prefix-replay] job=niv_l2root_s1569001 gi=35 seed=1569036 turn=1 src=commit real=2 copied=2 shape=2 exact=2 ok=1 end_equal=1 us=192
+[l2-prefix-replay] job=niv_l2root_s1569001 gi=28 seed=1569029 turn=1 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=42
+[l2-prefix-replay] job=alchemist_l2root_s1569001 gi=2 seed=1569003 turn=4 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=115
+[l2-prefix-replay] job=alchemist_l2root_s1569001 gi=2 seed=1569003 turn=5 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=263
+[l2-prefix-replay] job=alchemist_l2root_s1569001 gi=2 seed=1569003 turn=6 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=1839
+[l2-alternative] job=alchemist_l2root_s1569001 gi=2 seed=1569003 turn=6 src=commit site=10 seen=-1 pay=0 ok=1 served=0 pre_equal=0 target=1 same_draw=1 same_board=0 end_same=-1 native_win=-1 alt_win=-1 native_tail=-1 alt_tail=-1 tail_same=-1 us=1197
+[l2-prefix-replay] job=niv_l2root_s1569001 gi=28 seed=1569029 turn=5 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=80
+[l2-alternative] job=niv_l2root_s1569001 gi=28 seed=1569029 turn=5 src=commit site=3 seen=-1 pay=0 ok=1 served=0 pre_equal=0 target=1 same_draw=1 same_board=0 end_same=-1 native_win=-1 alt_win=-1 native_tail=-1 alt_tail=-1 tail_same=-1 us=111
+[l2-prefix-replay] job=niv_l2root_s1569001 gi=31 seed=1569032 turn=2 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=105
+[l2-prefix-replay] job=niv_l2root_s1569001 gi=31 seed=1569032 turn=4 src=commit real=3 copied=3 shape=3 exact=3 ok=1 end_equal=1 us=305
+[l2-prefix-replay] job=niv_l2root_s1569001 gi=33 seed=1569034 turn=2 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=81
+[l2-prefix-replay] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 src=commit real=4 copied=4 shape=4 exact=4 ok=1 end_equal=1 us=536
+[l2-alternative] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=2 src=commit site=0 seen=1 pay=1 ok=1 served=1 pre_equal=1 target=1 same_draw=1 same_board=0 end_same=0 native_win=0 alt_win=0 native_tail=5 alt_tail=3 tail_same=0 us=244
+[l2-prefix-replay] job=niv_l2root_s1569001 gi=33 seed=1569034 turn=4 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=1038
+[l2-prefix-replay] job=niv_l2root_s1569001 gi=13 seed=1569014 turn=3 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=215
+[l2-prefix-replay] job=niv_l2root_s1569001 gi=13 seed=1569014 turn=4 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=152
+[l2-prefix-replay] job=niv_l2root_s1569001 gi=18 seed=1569019 turn=2 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=97
+[l2-prefix-replay] job=niv_l2root_s1569001 gi=38 seed=1569039 turn=1 src=commit real=3 copied=3 shape=3 exact=3 ok=1 end_equal=1 us=208
+[l2-prefix-replay] job=niv_l2root_s1569001 gi=30 seed=1569031 turn=2 src=commit real=2 copied=2 shape=2 exact=2 ok=1 end_equal=1 us=120
+[l2-alternative] job=niv_l2root_s1569001 gi=30 seed=1569031 turn=2 src=commit site=3 seen=0 pay=0 ok=1 served=0 pre_equal=0 target=1 same_draw=1 same_board=0 end_same=-1 native_win=-1 alt_win=-1 native_tail=-1 alt_tail=-1 tail_same=-1 us=193
+[l2-prefix-replay] job=niv_l2root_s1569001 gi=39 seed=1569040 turn=2 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=254
+[l2-prefix-replay] job=niv_l2root_s1569001 gi=39 seed=1569040 turn=4 src=commit real=4 copied=4 shape=4 exact=4 ok=1 end_equal=1 us=363
+[l2-alternative] job=niv_l2root_s1569001 gi=39 seed=1569040 turn=4 src=commit site=3 seen=0 pay=0 ok=1 served=0 pre_equal=0 target=1 same_draw=1 same_board=0 end_same=-1 native_win=-1 alt_win=-1 native_tail=-1 alt_tail=-1 tail_same=-1 us=915
+[l2-prefix-replay] job=niv_l2root_s1569001 gi=24 seed=1569025 turn=2 src=commit real=3 copied=3 shape=3 exact=3 ok=1 end_equal=1 us=279
+[l2-prefix-replay] job=niv_l2root_s1569001 gi=26 seed=1569027 turn=2 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=158
+[l2-prefix-replay] job=niv_l2root_s1569001 gi=34 seed=1569035 turn=5 src=commit real=2 copied=2 shape=2 exact=2 ok=1 end_equal=1 us=336
+[l2-alternative] job=niv_l2root_s1569001 gi=34 seed=1569035 turn=5 src=commit site=0 seen=1 pay=3 ok=1 served=1 pre_equal=1 target=1 same_draw=1 same_board=0 end_same=1 native_win=0 alt_win=0 native_tail=1 alt_tail=1 tail_same=1 us=340
+[l2-prefix-replay] job=niv_l2root_s1569001 gi=26 seed=1569027 turn=3 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=951
+[l2-alternative] job=niv_l2root_s1569001 gi=26 seed=1569027 turn=3 src=commit site=3 seen=0 pay=0 ok=1 served=1 pre_equal=1 target=1 same_draw=1 same_board=0 end_same=1 native_win=0 alt_win=0 native_tail=4 alt_tail=4 tail_same=1 us=710
+[l2-prefix-replay] job=niv_l2root_s1569001 gi=26 seed=1569027 turn=4 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=251
+[l2-alternative] job=niv_l2root_s1569001 gi=26 seed=1569027 turn=4 src=commit site=3 seen=0 pay=0 ok=1 served=0 pre_equal=0 target=1 same_draw=1 same_board=0 end_same=-1 native_win=-1 alt_win=-1 native_tail=-1 alt_tail=-1 tail_same=-1 us=250
+[l2-prefix-replay] job=niv_l2root_s1569001 gi=4 seed=1569005 turn=3 src=commit real=2 copied=2 shape=2 exact=2 ok=1 end_equal=1 us=258
+[l2-prefix-replay] job=niv_l2root_s1569001 gi=24 seed=1569025 turn=4 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=54
+[l2-prefix-replay] job=niv_l2root_s1569001 gi=17 seed=1569018 turn=3 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=257
+[l2-prefix-replay] job=niv_l2root_s1569001 gi=17 seed=1569018 turn=4 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=35
+[l2-alternative] job=niv_l2root_s1569001 gi=17 seed=1569018 turn=4 src=commit site=3 seen=0 pay=0 ok=1 served=0 pre_equal=0 target=1 same_draw=1 same_board=0 end_same=-1 native_win=-1 alt_win=-1 native_tail=-1 alt_tail=-1 tail_same=-1 us=33
+[l2-prefix-replay] job=niv_l2root_s1569001 gi=17 seed=1569018 turn=4 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=204
+[l2-prefix-replay] job=niv_l2root_s1569001 gi=5 seed=1569006 turn=2 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=121
+[l2-prefix-replay] job=niv_l2root_s1569001 gi=22 seed=1569023 turn=3 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=201
+[l2-alternative] job=niv_l2root_s1569001 gi=22 seed=1569023 turn=3 src=commit site=3 seen=0 pay=0 ok=1 served=1 pre_equal=1 target=1 same_draw=1 same_board=0 end_same=0 native_win=0 alt_win=0 native_tail=2 alt_tail=2 tail_same=0 us=188
+[l2-prefix-replay] job=niv_l2root_s1569001 gi=22 seed=1569023 turn=4 src=commit real=2 copied=2 shape=2 exact=2 ok=1 end_equal=1 us=228
+[l2-prefix-replay] job=niv_l2root_s1569001 gi=19 seed=1569020 turn=4 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=53
+[l2-prefix-replay] job=niv_l2root_s1569001 gi=19 seed=1569020 turn=5 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=17
+[l2-alternative] job=niv_l2root_s1569001 gi=19 seed=1569020 turn=5 src=commit site=3 seen=0 pay=0 ok=1 served=1 pre_equal=1 target=1 same_draw=1 same_board=0 end_same=0 native_win=0 alt_win=0 native_tail=0 alt_tail=0 tail_same=1 us=20
+[l2-prefix-replay] job=niv_l2root_s1569001 gi=19 seed=1569020 turn=5 src=commit real=3 copied=3 shape=3 exact=3 ok=1 end_equal=1 us=124
+[l2-prefix-replay] job=niv_l2root_s1569001 gi=18 seed=1569019 turn=3 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=337
+[l2-prefix-replay] job=niv_l2root_s1569001 gi=18 seed=1569019 turn=4 src=commit real=2 copied=2 shape=2 exact=2 ok=1 end_equal=1 us=402
+[l2-alternative] job=niv_l2root_s1569001 gi=18 seed=1569019 turn=4 src=commit site=9 seen=0 pay=0 ok=1 served=0 pre_equal=0 target=1 same_draw=0 same_board=0 end_same=-1 native_win=-1 alt_win=-1 native_tail=-1 alt_tail=-1 tail_same=-1 us=274
+[l2-prefix-replay] job=niv_l2root_s1569001 gi=30 seed=1569031 turn=3 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=39
+[l2-prefix-replay] job=niv_l2root_s1569001 gi=30 seed=1569031 turn=3 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=83
+[l2-prefix-replay] job=niv_l2root_s1569001 gi=30 seed=1569031 turn=5 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=48
+[l2-alternative] job=niv_l2root_s1569001 gi=30 seed=1569031 turn=5 src=commit site=3 seen=-1 pay=0 ok=1 served=0 pre_equal=0 target=1 same_draw=1 same_board=0 end_same=-1 native_win=-1 alt_win=-1 native_tail=-1 alt_tail=-1 tail_same=-1 us=49
+[l2-prefix-replay] job=hinata_l2root_s1569001 gi=33 seed=1569034 turn=2 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=33
+[l2-prefix-replay] job=niv_l2root_s1569001 gi=38 seed=1569039 turn=3 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=12
+[l2-prefix-replay] job=niv_l2root_s1569001 gi=38 seed=1569039 turn=3 src=commit real=2 copied=2 shape=2 exact=2 ok=1 end_equal=1 us=89
+[l2-prefix-replay] job=alchemist_l2root_s1569001 gi=16 seed=1569017 turn=2 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=72
+[l2-alternative] job=alchemist_l2root_s1569001 gi=16 seed=1569017 turn=2 src=commit site=3 seen=0 pay=0 ok=1 served=0 pre_equal=0 target=1 same_draw=1 same_board=0 end_same=-1 native_win=-1 alt_win=-1 native_tail=-1 alt_tail=-1 tail_same=-1 us=106
+[l2-prefix-replay] job=hinata_l2root_s1569001 gi=33 seed=1569034 turn=3 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=253
+[l2-alternative] job=hinata_l2root_s1569001 gi=33 seed=1569034 turn=3 src=commit site=3 seen=0 pay=0 ok=1 served=0 pre_equal=0 target=1 same_draw=1 same_board=0 end_same=-1 native_win=-1 alt_win=-1 native_tail=-1 alt_tail=-1 tail_same=-1 us=173
+[l2-prefix-replay] job=niv_l2root_s1569001 gi=5 seed=1569006 turn=3 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=318
+[l2-alternative] job=niv_l2root_s1569001 gi=5 seed=1569006 turn=3 src=commit site=3 seen=0 pay=0 ok=1 served=0 pre_equal=0 target=1 same_draw=1 same_board=0 end_same=-1 native_win=-1 alt_win=-1 native_tail=-1 alt_tail=-1 tail_same=-1 us=227
+[l2-prefix-replay] job=niv_l2root_s1569001 gi=5 seed=1569006 turn=4 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=196
+[l2-alternative] job=niv_l2root_s1569001 gi=5 seed=1569006 turn=4 src=commit site=3 seen=0 pay=0 ok=1 served=0 pre_equal=0 target=1 same_draw=1 same_board=0 end_same=-1 native_win=-1 alt_win=-1 native_tail=-1 alt_tail=-1 tail_same=-1 us=164
+[l2-prefix-replay] job=hinata_l2root_s1569001 gi=33 seed=1569034 turn=4 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=192
+[l2-alternative] job=hinata_l2root_s1569001 gi=33 seed=1569034 turn=4 src=commit site=3 seen=0 pay=0 ok=1 served=0 pre_equal=0 target=1 same_draw=1 same_board=0 end_same=-1 native_win=-1 alt_win=-1 native_tail=-1 alt_tail=-1 tail_same=-1 us=172
+[l2-prefix-replay] job=hinata_l2root_s1569001 gi=33 seed=1569034 turn=5 src=commit real=2 copied=2 shape=2 exact=2 ok=1 end_equal=1 us=2588
+[l2-alternative] job=hinata_l2root_s1569001 gi=33 seed=1569034 turn=5 src=commit site=3 seen=0 pay=0 ok=1 served=1 pre_equal=1 target=1 same_draw=1 same_board=0 end_same=1 native_win=1 alt_win=1 native_tail=4 alt_tail=4 tail_same=1 us=2704
+[l2-prefix-replay] job=gods_l2root_s1569001 gi=29 seed=1569030 turn=2 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=33
+[l2-prefix-replay] job=alchemist_l2root_s1569001 gi=16 seed=1569017 turn=4 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=206
+[l2-alternative] job=alchemist_l2root_s1569001 gi=16 seed=1569017 turn=4 src=commit site=3 seen=0 pay=0 ok=1 served=1 pre_equal=0 target=1 same_draw=1 same_board=0 end_same=-1 native_win=-1 alt_win=-1 native_tail=-1 alt_tail=-1 tail_same=-1 us=221
+[l2-prefix-replay] job=alchemist_l2root_s1569001 gi=16 seed=1569017 turn=6 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=995
+[l2-prefix-replay] job=alchemist_l2root_s1569001 gi=24 seed=1569025 turn=3 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=79
+[l2-alternative] job=alchemist_l2root_s1569001 gi=24 seed=1569025 turn=3 src=commit site=3 seen=0 pay=0 ok=1 served=0 pre_equal=0 target=1 same_draw=1 same_board=0 end_same=-1 native_win=-1 alt_win=-1 native_tail=-1 alt_tail=-1 tail_same=-1 us=104
+[l2-prefix-replay] job=alchemist_l2root_s1569001 gi=24 seed=1569025 turn=5 src=commit real=3 copied=3 shape=3 exact=3 ok=1 end_equal=1 us=840
+[l2-alternative] job=alchemist_l2root_s1569001 gi=24 seed=1569025 turn=5 src=commit site=9 seen=1 pay=4 ok=1 served=1 pre_equal=1 target=1 same_draw=1 same_board=0 end_same=0 native_win=1 alt_win=0 native_tail=94 alt_tail=11 tail_same=0 us=355
+[l2-prefix-replay] job=hinata_l2root_s1569001 gi=18 seed=1569019 turn=3 src=commit real=2 copied=2 shape=2 exact=2 ok=1 end_equal=1 us=182
+[l2-alternative] job=hinata_l2root_s1569001 gi=18 seed=1569019 turn=3 src=commit site=3 seen=0 pay=0 ok=1 served=0 pre_equal=0 target=1 same_draw=1 same_board=0 end_same=-1 native_win=-1 alt_win=-1 native_tail=-1 alt_tail=-1 tail_same=-1 us=205
+[l2-prefix-replay] job=hinata_l2root_s1569001 gi=18 seed=1569019 turn=4 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=177
+[l2-alternative] job=hinata_l2root_s1569001 gi=18 seed=1569019 turn=4 src=commit site=3 seen=0 pay=0 ok=1 served=0 pre_equal=0 target=1 same_draw=1 same_board=0 end_same=-1 native_win=-1 alt_win=-1 native_tail=-1 alt_tail=-1 tail_same=-1 us=182
+[l2-prefix-replay] job=gods_l2root_s1569001 gi=35 seed=1569036 turn=6 src=commit real=2 copied=2 shape=2 exact=2 ok=1 end_equal=1 us=226
+[l2-alternative] job=gods_l2root_s1569001 gi=35 seed=1569036 turn=6 src=commit site=9 seen=0 pay=0 ok=1 served=1 pre_equal=1 target=1 same_draw=1 same_board=0 end_same=0 native_win=1 alt_win=1 native_tail=0 alt_tail=0 tail_same=1 us=138
+[l2-prefix-replay] job=gods_l2root_s1569001 gi=23 seed=1569024 turn=1 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=25
+[l2-prefix-replay] job=gods_l2root_s1569001 gi=23 seed=1569024 turn=4 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=138
+[l2-alternative] job=gods_l2root_s1569001 gi=23 seed=1569024 turn=4 src=commit site=10 seen=0 pay=0 ok=1 served=1 pre_equal=1 target=1 same_draw=1 same_board=0 end_same=1 native_win=0 alt_win=0 native_tail=1 alt_tail=1 tail_same=1 us=147
+[l2-prefix-replay] job=gods_l2root_s1569001 gi=23 seed=1569024 turn=5 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=460
+[l2-prefix-replay] job=gods_l2root_s1569001 gi=29 seed=1569030 turn=3 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=250
+[l2-alternative] job=gods_l2root_s1569001 gi=29 seed=1569030 turn=3 src=commit site=3 seen=0 pay=0 ok=1 served=1 pre_equal=1 target=1 same_draw=1 same_board=0 end_same=0 native_win=0 alt_win=0 native_tail=0 alt_tail=0 tail_same=1 us=45
+[l2-prefix-replay] job=gods_l2root_s1569001 gi=29 seed=1569030 turn=4 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=336
+[l2-alternative] job=gods_l2root_s1569001 gi=29 seed=1569030 turn=4 src=commit site=3 seen=0 pay=0 ok=1 served=1 pre_equal=1 target=1 same_draw=1 same_board=0 end_same=0 native_win=0 alt_win=0 native_tail=0 alt_tail=0 tail_same=1 us=52
+[l2-prefix-replay] job=gods_l2root_s1569001 gi=29 seed=1569030 turn=5 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=337
+[l2-prefix-replay] job=gods_l2root_s1569001 gi=29 seed=1569030 turn=6 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=102
+[l2-alternative] job=gods_l2root_s1569001 gi=29 seed=1569030 turn=6 src=commit site=3 seen=-1 pay=0 ok=1 served=1 pre_equal=1 target=1 same_draw=1 same_board=0 end_same=0 native_win=0 alt_win=0 native_tail=0 alt_tail=0 tail_same=1 us=48
+[l2-prefix-replay] job=gods_l2root_s1569001 gi=29 seed=1569030 turn=7 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=134
+[l2-prefix-replay] job=gods_l2root_s1569001 gi=36 seed=1569037 turn=5 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=51
+[l2-prefix-replay] job=gods_l2root_s1569001 gi=36 seed=1569037 turn=6 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=1742
+[l2-prefix-replay] job=hinata_l2root_s1569001 gi=6 seed=1569007 turn=5 src=commit real=4 copied=4 shape=4 exact=4 ok=1 end_equal=1 us=760
+[l2-alternative] job=hinata_l2root_s1569001 gi=6 seed=1569007 turn=5 src=commit site=3 seen=0 pay=0 ok=1 served=1 pre_equal=1 target=1 same_draw=1 same_board=0 end_same=0 native_win=0 alt_win=0 native_tail=3 alt_tail=3 tail_same=1 us=386
+[l2-prefix-replay] job=hinata_l2root_s1569001 gi=6 seed=1569007 turn=6 src=commit real=1 copied=1 shape=1 exact=1 ok=1 end_equal=1 us=49863
+[l2-prefix-replay] job=gods_l2root_s1569001 gi=6 seed=1569007 turn=6 src=commit real=2 copied=2 shape=2 exact=2 ok=1 end_equal=1 us=119

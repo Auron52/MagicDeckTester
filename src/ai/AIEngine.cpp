@@ -5713,6 +5713,7 @@ try
                         [&](const GameState& at_bp, bool pre, int site, int seen, bool, bool)
                         { copied_bps.push_back({at_bp, pre, site, seen}); };
                     bool replay_ok = true;
+                    std::optional<GameState> copied_end;
                     const auto replay_start = std::chrono::steady_clock::now();
                     try
                     {
@@ -5721,6 +5722,7 @@ try
                         TurnSolver::LiveBreakpointObserveScope copied_scope(&copied_observer);
                         TurnSolver::ApplyPlanLive(copy, plan, is_pre_combat_main, nullptr, playback,
                                                   0, fd_plan_committed, nullptr, next_committed_actions());
+                        copied_end.emplace(std::move(copy));
                     }
                     catch (...) { replay_ok = false; }
                     const auto replay_us = std::chrono::duration_cast<std::chrono::microseconds>(
@@ -5735,11 +5737,13 @@ try
                         ++shape_match;
                         exact_match += boardid::BoardsEqual(a.board, b.board);
                     }
+                    const bool end_equal = copied_end && boardid::BoardsEqual(*copied_end, state);
                     manasolve::study::ObservePrefixReplay(*payer_study_entry,
                         static_cast<int>(payer_study_real_bps.size()), static_cast<int>(copied_bps.size()),
-                        shape_match, exact_match, replay_ok, replay_us,
+                        shape_match, exact_match, replay_ok, end_equal, replay_us,
                         src, escstats::t_job, escstats::t_gi);
-                    if (replay_ok && exact_match == static_cast<int>(payer_study_real_bps.size())
+                    if (replay_ok && end_equal
+                        && exact_match == static_cast<int>(payer_study_real_bps.size())
                         && copied_bps.size() == payer_study_real_bps.size() && payer_study_alternative)
                     {
                         const PayerStudyAlternative& alt = *payer_study_alternative;
@@ -5754,6 +5758,7 @@ try
                             [&](const GameState& at_bp, bool pre, int site, int seen, bool, bool)
                             { alt_bps.push_back({at_bp, pre, site, seen}); };
                         bool alt_ok = true, served = false;
+                        std::optional<GameState> alt_end;
                         const auto alt_start = std::chrono::steady_clock::now();
                         try
                         {
@@ -5765,6 +5770,7 @@ try
                             TurnSolver::ApplyPlanLive(copy, plan, is_pre_combat_main, nullptr, playback,
                                                       0, fd_plan_committed, nullptr, next_committed_actions());
                             served = !pay_script.h.abandoned && pay_script.h.next > rel_pay;
+                            alt_end.emplace(std::move(copy));
                         }
                         catch (...) { alt_ok = false; }
                         const auto alt_us = std::chrono::duration_cast<std::chrono::microseconds>(
@@ -5788,9 +5794,32 @@ try
                                 && a.players[controller].library == b.players[controller].library;
                             same_board = boardid::BoardsEqual(a, b);
                         }
+                        const bool strict = alt_ok && served && pre_equal && target && same_draw && alt_end;
+                        int end_same = -1, native_win = -1, alt_win = -1;
+                        int native_tail = -1, alt_tail = -1, tail_same = -1;
+                        if (strict)
+                        {
+                            end_same = boardid::BoardsEqual(state, *alt_end);
+                            native_win = OpponentHasLost(state);
+                            alt_win = OpponentHasLost(*alt_end);
+                            native_tail = static_cast<int>(payer_study_recs.size() - alt.payment - 1);
+                            alt_tail = static_cast<int>(alt_payments.size() - rel_pay - 1);
+                            tail_same = native_tail == alt_tail;
+                            for (int i = 0; tail_same && i < native_tail; ++i)
+                            {
+                                const postapply::PayRec& a = payer_study_recs[alt.payment + 1 + i];
+                                const postapply::PayRec& b = alt_payments[rel_pay + 1 + i];
+                                tail_same = a.ok == b.ok && a.cost.ToString() == b.cost.ToString()
+                                    && a.for_creature == b.for_creature
+                                    && a.has_spell == b.has_spell && (!a.has_spell || a.spell == b.spell)
+                                    && a.has_src == b.has_src && (!a.has_src || a.src == b.src);
+                            }
+                        }
                         manasolve::study::ObserveAlternative(*payer_study_entry, alt.site, alt.seen,
                             static_cast<int>(rel_pay), alt_ok, served, pre_equal, target,
-                            same_draw, same_board, alt_us, src, escstats::t_job, escstats::t_gi);
+                            same_draw, same_board, end_same, native_win, alt_win,
+                            native_tail, alt_tail, tail_same, alt_us,
+                            src, escstats::t_job, escstats::t_gi);
                     }
                 }
             }

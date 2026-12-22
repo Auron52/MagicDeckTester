@@ -19,10 +19,11 @@ void ObserveOptions(const postapply::PayRec& first_payment, int site, int seen_b
                     bool unmodeled, const char* source,
                     const char* job, int game_index);
 void ObservePrefixReplay(const GameState& entry, int real_events, int copied_events,
-                         int shape_match, int exact_match, bool replay_ok, long long micros,
+                         int shape_match, int exact_match, bool replay_ok, bool end_equal, long long micros,
                          const char* source, const char* job, int game_index);
 void ObserveAlternative(const GameState& entry, int site, int seen, int payment_index,
                         bool replay_ok, bool served, bool pre_equal, bool target_reached,
-                        bool same_draw, bool same_board, long long micros,
+                        bool same_draw, bool same_board, int end_same, int native_win, int alt_win,
+                        int native_tail, int alt_tail, int tail_same, long long micros,
                         const char* source, const char* job, int game_index);
 }
