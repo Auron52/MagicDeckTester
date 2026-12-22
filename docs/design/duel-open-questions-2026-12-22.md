@@ -138,6 +138,22 @@ until the USER answers; nothing waits on these. Data sources are named per item.
 * **Cosi's Trickster card note.** USER 2026-12-22, verbatim: *"Yes, for Cosi's Trickster it should drop that."* -> once
   the Vial branch implements the shuffle trigger, the "approved partial" wording leaves its `cards.json` note (the
   note then describes the implemented trigger).
+* **Q9 (Merfolk): Sink into Stupor timing.** USER 2026-12-22, verbatim: *"Sink into Stupor should normally be cast on the
+  opponent's turn, but quite honestly it depends on the situation. If the target is something that attacks then you
+  should usually cast it when they are attacking. If it is something that does something in upkeep you want to cast it on
+  your turn. If it reduces costs you want to cast it before they get a chance to cast those reduced spells, so on your
+  turn or in their draw phase. The land side should be used in the place of the land drop as appropriate. You are right
+  that in the EE situation you might want to bounce it on our turn depending on what it has exiled. If it is someting
+  that doesn't contribute to the attack this turn it could wait until their turn. Against EE a suitable time to bounce
+  could be in response to a spell as well. So, for example, you bounce Parallax Wave in response to Opalescence so that
+  the lock cannot land."* -> Sink into Stupor is NOT a fixed main-phase step (position 5 leaves the list, as the Vial put
+  did). It becomes an instant with searched windows beside "hold": (a) the opponent's declare-attackers step, for an
+  attacker; (b) our own turn, for a permanent with an upkeep effect; (c) our turn or the opponent's draw step, for a
+  cost reducer, before its reduced spells can be cast; (d) our main phase, bouncing an EE O-Ring/Wave whose exiled card
+  contributes to this turn's attack, else wait for their turn; (e) in response to an opponent's spell (e.g. bounce
+  Parallax Wave in response to Opalescence so the lock cannot land). The land side (Soporific Springs) competes with
+  the land drop as a searched choice. M1 is therefore reduced to Spreading Seas before the creatures; the USER will
+  answer the rest of M1-M3 after the compaction.
 
 ## E. Evaluating changes in 1v1 (proposal, answering Q1's concern)
 
