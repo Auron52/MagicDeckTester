@@ -298,5 +298,28 @@ Scout returns Rancor, recast T6) accepted 4d5b0e040. Modern Auras' regression an
   net -2). Not a pass per the skill; EXTENSION RUNNING: --seed-base 2200000 --blocks 109 (fresh seeds, so
   12 + 109 = the suggested 121), tag greenstompy-ext -> logs/greenstompy/stage5/tiebreak-ext.log,
   logs/leaf_tiebreak/greenstompy-ext.out. Combine both .out files for the final verdict.
-- NEXT: combined 5c2 verdict over 121 blocks; Stage 6 report with the 6a disclosure. The mulligan profile
+- (superseded by the 2026-12-22 status below) NEXT: combined 5c2 verdict over 121 blocks; Stage 6 report with the 6a disclosure. The mulligan profile
   (keep table) is the next pipeline stage and the cure for the slow tail (bottoming trials).
+
+## Status 2026-12-22 -- analysis PAUSED; everything landed
+
+- **5c2 extension STOPPED by the USER**, verbatim: "Yes, this tie-break change sounds like a waste of time to me."
+  The 109-block extension ran 15:55 -> ~23:50 UTC 12-21 and finished ~53K games, all of them base-arm (the
+  manifest runs every base job before any leaf job), so it paired NOTHING. The 5c2 data is therefore the first
+  12 blocks only: 2 of 12,000 paired games changed, both BETTER (s1400000 gi2 and s1800000 gi800: base unwon ->
+  tie-break T8 win), net -2 turns, 0 worse. `GradesNoWinLeaf` stays at its default ON; no provider override.
+  Not re-queued: the USER called the extension a waste of time. If it is ever wanted, it is far cheaper after the
+  keep table exists (the bottoming trials dominate per-game cost today).
+- **Mulligan profile NOT started**, USER verbatim: "The mulligan profile will need to wait for references and
+  such." The keep table is the next pipeline stage and the cure for the slow tail (bottoming trials, Stage 5f).
+- Stage 5 summary: 5a/5d (claude-play sweep) and verify_deck GATE PASS; 5b monotone (s2002 d0 5.360 / d3 5.080 /
+  d5 5.060); 5c2 above; 5e oracles never faster (SEARCH_ORDER 5.2133, UNPRUNED 5.2200 vs plain 5.2100, 300 games);
+  5f the Sprawl colour fold (sound, ON). Windows CI green on the landing.
+- 6a disclosure (encoded heuristics and assumptions; every item orders or prunes only, the search still branches):
+  the Utopia Sprawl green-only colour fold (sound, `MTG_UNPRUNE=etbcolor` opens it); Indrik's target order
+  (USER ruling, implemented 0efdae554); Overwhelming Stampede ranked after creatures and Rancor; the Bridge
+  activation last among activations; Garruk emblem candidates by projected power; Greaves' host cost counting
+  Indrik's own lost attack; the Indrik non-creature impact constant 3; the emblem stored as a bool; and the six
+  PROVISIONAL deferrals above. The open USER questions above are unchanged.
+- Nothing running; no timers. Worktree `.claude/worktrees/greenstompy` (branch wip/greenstompy-analysis) is
+  kept; its logs (`logs/greenstompy/`) and scratch (`build/scratch/greenstompy/`) are gitignored.
