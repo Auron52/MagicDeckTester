@@ -61,7 +61,8 @@ Cyclone-Burn: never run.** So every deck is at most stage 2 and only against EE.
    census is one input to stage 3; the inference audit, agent-play sweep, performance review and user-owned levers
    still need their own evidence.
 3. **Audit the 6 new pairings** the way review set 1 audited EE's four (a fixed-pick trace read per pairing) ->
-   work packages for 1v1 gaps (stage 1->2 work for those pairings).
+   work packages for 1v1 gaps (stage 1->2 work for those pairings). Start with the concrete interaction checks in
+   `docs/design/duel-small-set-cross-audit.md`, then record which were exercised and what each trace proved.
 4. **Heuristics up front** (below): measure, then USER decides each default.
 5. **Agent-play sweep** per deck in duels (claude-play protocol, duel mode) -> resolve flags.
 6. **Stage-4 setup:** land, restart the viewer from the primary checkout, curated game links per pairing, confirm

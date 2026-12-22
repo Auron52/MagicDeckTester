@@ -1,0 +1,27 @@
+# Five-deck duel cross-pairing preflight (2026-12-22)
+
+This is a static preflight for the six small-set pairings that had not been played as of
+`duel-small-set-stages.md`. It names interactions to inspect in both seat orders when the pooled census finishes.
+It does not establish stage 2 or 3: a rule present on a work branch still needs a build, replay and trace audit on
+the integrated binary. Use the census gate in `scripts/verify_duel_small_set_census.py` first, then read at least one
+fixed-seed trace per ordered pairing and every job with an `unsupported:`, abort or slow-game line.
+
+| Pairing | Decisions and cross-side effects to inspect in both seats | Current work / known gap |
+|---|---|---|
+| Stompy Surprise–Merfolk | Hexcatcher counters Natural Order, Turntimber Symbiosis and World War Hulk; Vial puts a lord or Hexcatcher at useful priority; Spreading Seas / Tide Shaper changes a Forest's current type and enables islandwalk; Terastodon can remove Vial, Seas or a land; Apex Altisaur fights lords; Cosi's Trickster sees Stompy's tutor shuffle. | `wip/duel-vial` handles Vial and Trickster but still has a Vial/Image ordering failure and a put-choice search gap. `wip/duel-deluge2` handles Altisaur fights but reports unsearched put-path picks. Terastodon's Natural Order / Turntimber / Call / Ghalta put paths remain unsearched. |
+| Stompy Surprise–Unpredictable Cyclone | Remand can stop Natural Order / World War Hulk; Toxic Deluge can sweep mana elves at a life cost; Terastodon can remove Cyclone or mana sources; Apex fights Curator; Cyclone's cast Emrakul takes its extra turn and Ulamog removes permanents. | The hold-Remand line with an end-step draw fallback is still owed by cast-order work. Altisaur and Terastodon put-path choice gaps above apply here. Check that a Deluge forced by the board is reachable through the draw/cycle search. |
+| Stompy Surprise–Midrange Burn | Bolt, Blaze and Lavamancer can kill mana creatures before Natural Order; Altisaur chooses fights while retaining enough toughness against burn; Elderscale Wurm's life floor matters; Stompy can attack Chandra; Price of Progress sees Turntimber as a nonbasic land when played as one. | `wip/duel-midburn` is building its first duel batch. Its audit still lists suspend Rift Bolt's target as unsearched, off-turn Blaze and split Lavamancer kills as missing, and only one action per response window. Codex's planeswalker SBA fixes are unbuilt on `wip/duel-midburn-codex`. |
+| Merfolk–Unpredictable Cyclone | Hexcatcher can tax Deluge, Cyclone or a draw spell; Vial can flash in Hexcatcher for that counter; Seas and Tide Shaper change Cyclone duals; islandwalk is live against its Islands; Trickster sees fetches; Remand and Sink have timing choices; Deluge chooses X against lords. | Vial's greedy put, Image ordering and split-route differences remain flagged. The hold-Remand/fallback line remains owed. The Deluge branch has additional known-top and life-danger work still validating. |
+| Merfolk–Midrange Burn | Hexcatcher counters noncreature burn; Bolt/Blaze/Lavamancer choose lords and Island-makers; Price of Progress counts Merfolk's nonbasic lands; Seas / Tide Shaper can remove a Mountain's current subtype, affecting Fireblast's sacrifice cost, and enable islandwalk; attackers can target Chandra; Vial/Sink can answer a threat at the last useful window. | Fireblast's current-Mountain fix and planeswalker attack/loyalty model are on Midrange Burn's branch. Its audit still lists off-turn Blaze, split kills, Rift Bolt suspend targeting and Incinerator's off-turn trigger as gaps. Vial/Sink timing is still validating. |
+| Unpredictable Cyclone–Midrange Burn | Remand can delay Chandra or a burn spell; Price of Progress counts Cyclone's many nonbasics; Deluge can sweep Swiftspear/Incinerator at a life cost; Cyclone's red mana can copy Chain Lightning; Emrakul/Ulamog can attack Chandra or remove Burn's permanents; Burn can race a held Cyclone line. | Midrange Burn's audit says the opponent's {R}{R} Chain Lightning copy is not offered. Its off-turn Incinerator trigger, Swiftspear prowess and response-chain gaps also apply. The hold-Remand/fallback line and deeper end-step evaluation remain owed. |
+
+## After the first census
+
+1. Keep the manifest's twenty ordered cells and the `CNR` arm separate. Run the census gate, then list every cell
+   with missing jobs, unsupported notes, aborts, parity failures or extreme CPU. A clean batch exit alone is not a
+   stage-3 verdict.
+2. Read the two seat orders for each pairing with the interaction list above. For each decision that arose, record
+   the offered alternatives, chosen action, resulting state and whether a legal line was absent. Distinguish an
+   unexercised interaction from a passing one.
+3. Feed each concrete missing line to its owning workstream, rebuild the integrated tip and repeat the affected
+   pairing. Then run the same-agent external-play sweep and curate program games for user review.
