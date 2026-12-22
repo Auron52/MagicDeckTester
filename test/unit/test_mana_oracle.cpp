@@ -103,6 +103,26 @@ TEST_CASE("mana oracle: a painland pays a {G} land Aura cast painlessly through 
     CHECK(HasOption(opts, { "Brushland:C" }));
 }
 
+TEST_CASE("mana oracle: a hybrid filter spends the certificate's named feed colour")
+{
+    EnsureOracleCards();
+    GameState s = Board({ "Island", "Mountain", "Cascade Bluffs" });
+    manaoracle::PayOption option;
+    TurnSolver::PreTap island; island.name = "Island"; island.num = 1; island.color = 1;
+    TurnSolver::PreTap mountain; mountain.name = "Mountain"; mountain.num = 2; mountain.color = 3;
+    TurnSolver::PreTap bluffs; bluffs.name = "Cascade Bluffs"; bluffs.num = 3;
+    bluffs.combo = { 1, 1 }; bluffs.feed_color = 3;
+    option.taps = { island, mountain, bluffs };
+    option.stash.blue = 2;
+    GameState legacy = s;
+    option.taps.back().feed_color = -1;
+    CHECK_FALSE(manaoracle::ReplayPaymentOption(legacy, option, Cost(0, 0, 1), false));
+    option.taps.back().feed_color = 3;
+    REQUIRE(manaoracle::ReplayPaymentOption(s, option, Cost(0, 0, 1), false));
+    CHECK(s.floating_mana.blue == 2);
+    CHECK(s.floating_mana.red == 0);
+}
+
 TEST_CASE("mana oracle: ready land untappers contribute their legal projected mana")
 {
     EnsureOracleCards();

@@ -20193,11 +20193,19 @@ static std::string ApplyPreTapImpl(GameState& state, const TurnSolver::PreTap& t
         bool fed = false;
         if (q.is_filter)
         {
-            // (Cavern-class float, CR 106.6: ConsumeHybridFilterFeed takes only a produced COLOUR, never `wild`, so the
-            // prepay's Cavern-class unit can never feed this activation; PayCostFromFloat below scopes itself.)
-            ManaPool probe = state.floating_mana;
-            if (ConsumeHybridFilterFeed(probe, *def))
-            { fed = ConsumeHybridFilterFeed(state.floating_mana, *def); ClampHasteFloat(state); }
+            // A certificate names the coloured unit its flow gave this filter. The ordinary
+            // pre-tap path retains the payer's historical produced-colour order. In either path,
+            // a hybrid feed consumes only one of the filter's own colours, never wild or {C}.
+            if (t.feed_color >= 0)
+            {
+                const Color chosen = static_cast<Color>(t.feed_color);
+                if (t.feed_color < 6
+                    && std::find(q.produces.begin(), q.produces.end(), chosen) != q.produces.end())
+                { fed = ConsumeFloating(state.floating_mana, chosen); }
+            }
+            else
+            { fed = ConsumeHybridFilterFeed(state.floating_mana, *def); }
+            if (fed) { ClampHasteFloat(state); }
         }
         else
         {
