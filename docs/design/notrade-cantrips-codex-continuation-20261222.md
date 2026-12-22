@@ -89,16 +89,18 @@ All commands below run from PRIMARY unless stated; paths are relative to it.
    CPU-active, heartbeat slowest>5hours, no hang evidence. Heavy.lock retained;
    new big jobs allowed because this is old3CPUtail. Completion **146**,
    separate2h **939 due19:29:41** (432 retired after17:29 manual audit). Read actual outputs on fire.
-2. **Pre-prune1000 card scores**, wrapper88329/engine88332/session80180.
+2. **Pre-prune1000 card scores COMPLETE17:58**, wrapper88329/engine88332/session80180.
    Stage `build/runs/cantrips-card-scores-baseline-20261222-codex`.
    Exact argv `bin/mtg-analyze decks/Cantrips/Cantrips.cod --cards-json
    src/cards/data/cards.json --seed 96900001`.
    Env pinned defaults, RSS6, ANALYZE_DEPTH5/SCALE2/KEEP_MODEL0; fixed1000/d5b20/
    max8/defaultkeep. Sourcee3a012a5055ea78c55f941f6811072fc51018025,
    analyzer3c7b046d988170a00312885eaa1bd84dcb074aa4d1177a846b54382522116b5e.
-   Official950/1000; all assigned through999; last11CPU-consuming threads at
-   17:14sample, still normal final JSON/rc awaited. Holds cantrips-next-big.lock.
-   Completion **352**, separate2h **874 due19:01:16**.
+   Official1000/1000, analyzer/wrapperbothRC0. Importedofficially to
+   OUTC/baseline-profile, 17/17names/no missing, profileSHAedbc2eb0..., scope
+   BASELINE_PROFILE_STAGE_ONLY; no privateinputchange. Completion352settled and
+   2htimer874 retired. Oldbaselinebiglock released; PGOstillownsTAILbiglock.
+   Newbiglaunchers must take BOTHbiglocks orwaitverifiedPGOfinish.
 3. **Current-source PGO**, wrapper170805/helper170807/session33533.
    `bash OUTR/pgo.wrapper.sh`; helper build_pgo_after_baseline.py qualified on
    verification-followup.json. ActuallySTARTED17:14:44 after ROOT5sec measurement
@@ -218,11 +220,10 @@ onecardcase fixedPASS. Actuallylaunched17:57 wrapper180628/session65838; complet
    exact replay alreadymatchesDG/units. Localguard does not prove trajectorylife.
    Executedenergy/zero-net counterexamples +sensible guards documented in history;
    defaultPAINLESS alreadyavoids suppliedlife-kill payment fixture.
-2. On baseline completion require analyzer.rc0 +OUTC/card-scores-baseline.wrapper.rc0,
-   1000progress/validJSON +pins. Execute `python3 OUTC/finish-baseline-score.py`.
-   Preserves rawJSON/C++profile and officialmerges scores into unique
-   OUTC/baseline-profile. Baselineapparatus only, NOT final candidate adoption.
-   Do not restart1000 just toimport. Do not mutate PRIVATE training inputs.
+2. Baselineimport alreadyDONE17:58, allpins/1000progress/bothnormalRC0 and
+   17/17scores verified. OUTC/baseline-profile/receipt.json pins rawJSON, original
+   C++profile andofficialmergedprofile. No restart/reimport/adoption. Do not
+   mutate private training inputs untilPGOends; use for prepared measurements.
 3. Finish PGO normal0/stamp5bc; preserve actual TRAIN_ARGS/TRAINED_ON/manifest/
    binaries/source inputpins. Finish freshfullunits/Windows and inspect actual
    failures; keep only knownRing qualifiednegative. PGO is compilation, not a

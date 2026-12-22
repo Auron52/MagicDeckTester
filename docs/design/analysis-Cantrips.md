@@ -54,6 +54,25 @@ notrade-cantrips-codex-continuation-20261222.md; historical sections do not
 supersede its newest checkpoint.
 
 
+## Pre-prune fixed1000 baseline completed — 17:58 UTC
+
+Analyzer88332/wrapper88329 ended normally, bothRC0; official1000/1000 progress
+and valid finalJSON. ROOT ran finish-baseline-score.py normally0, verified pinned
+staged binary/input hashes and all finite score vectors, then official
+UpdateDeckProfile into unique OUTC/baseline-profile. All17/17 main names scored,
+no missing marginal names. ProfileSHA
+edbc2eb0e5695a3a0636bc20fe87769773ac99566daed67aea33227d57470f20;
+rawJSONSHA15405e06ee41152cbe64dd6fffad2ff9350160e2680eccbf1ff0ff3b58f02e3b.
+Sourcee3a012a5, recipe1000/d5b20/max8/defaultkeep/seed96900001 unchanged.
+ReceiptBASELINE_PROFILE_STAGE_ONLY, not finalsource/adoption/quality/suitepass.
+Completion352 settled and separate2htimer874 explicitlyretired. RawC++profile
+andJSON preserved. No private training input copied/changed while PGO runs.
+
+PGO is now the current big owner under cantrips-tail-next-big.lock; the original
+baseline cantrips-next-big.lock is free. Future big launchers must serialize
+against BOTH locks (or wait for verified PGO completion), not mistake the old
+baseline lock's release for an idle machine. Cost/discard/bounds remain queued.
+
 ## Small-hand Bolt-pair hypothesis — 17:43 UTC, NOT EXECUTED
 
 Source5bc counts every offered Bolt before ranking fuel, granting pair75 rather
