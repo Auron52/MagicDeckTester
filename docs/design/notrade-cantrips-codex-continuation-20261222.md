@@ -1,6 +1,6 @@
 # No-trade handoff and Cantrips continuation
 
-Updated 2026-12-22 06:44 UTC. Active owner: Codex `/root`.
+Updated 2026-12-22 06:49 UTC. Active owner: Codex `/root`.
 Objective: pull; complete `notrade-bound-handoff-20261222-claude.md`; then
 analyze Cantrips through full convergence. The original no-trade measurement is complete; repair assessment and Cantrips
 implementation remain active. Continue the work, not just a summary.
@@ -160,184 +160,60 @@ Full PRIMARY unit build progress277/481 at06:28; source remains frozen.
 This old-source build cannot certify repaired Cantrips: after final repairs,
 rebuild and rerun full/focused units once with the final shared headers.
 
-## No-trade: original measurement complete; resource repair ACTIVE
-
-Latest USER: life preservation is not a goldfish objective; assess real drawbacks,
-construct a consequence, and pursue a sensible repair before discarding savings.
+## No-trade: original and guarded studies COMPLETE; life isolation PREPARED
 
 Latest USER ruling, verbatim:
 > For life the difference doesn't matter because it isn't something we are optimizing for, at least in goldfishing. However, it may matter more in 1v1 and be worth considering in that light. All that said, we need to really get a good idea of the drawbacks, since there are some savings from this. So far greater than a lot of other tradeoffs as the win turns haven't changed. But, if we can construct examples where it fails and can't come up with a sensible way to address the problem we can put it aside.
 
-The first repaired variant retains both life/energy guards conservatively; this
-is a measurement baseline, not a USER ruling that life must be optimized in
-goldfishing. If that cost is material, separate mode-specific life protection
-from the demonstrated energy/converter consequences before a shipping decision.
+Default remains OFF: the original handoff reserves a lossy default choice for
+USER. Current guards retain refinement for spent energy, optionally spent life
+(default guardON), and any class with max_net<=0. They address the executed
+Hub/Brushland/converter consequences; the masked-source ceiling is still unproven.
+Keeping the life guard also addresses the executed Wall/Probe consequence above.
 
-The new two-arm energy consequence test PASS1case/24assertions: after identical
-`{1}{G}` payments and the next untap, only OFF can pay `{U}` through the actual
-shared payer. Original-condition executable preserved under OUT as
-`mtg-regression-test.original-bound`, hash/evidence in results. Root added
-resource-cost guard (retain full refinement if original payment spent life or
-energy). Release mtg+regression target built via./build.sh, session25529 completed
-rc0. Guarded-ON focused4cases/65assertions and full985cases/3,404,780assertions
-PASS; unit session29045 completedrc0. Next quick Release development census, then
-Quick128-game Release development census DONErc0:67,633 guarded eligible,
-zero improvements among them;95,950 resource vetoes;41.34% eligible calls retained.
-No timing claim. OUT2=`build/scratch/notrade-resource-guard-20261222` contains
-quick manifest, SHA pins, stdout/stderr and report. Session24915/waiter363 done.
+- ORIGINAL OUT=build/scratch/notrade-cantrips-20261222;
+  stage build/runs/notrade-bound-20261222-codex, published logs/same-name.
+  Source310f48bb749193b860eba2465b433daa92ef74a0, engineSHA
+  06ddfb31efe0fd5b467037e7288256c3d4eb58c17593cfae8d417e894aeaa428.
+  Census1792games +5120physicalpairs; identical win turns, penalized mean
+  4.639453125, balancedwall0.966/CPU0.965 (~3.4%saved), units~0.033%less.
+  Actual Selesnya96400024/gi23/T5 life26vs25; Hinata96400232/gi231 bothT8
+  different line from priced verification traversal, OFF+DIAG9736eligible0better.
+- GUARDED OUT2=build/scratch/notrade-resource-guard-20261222;
+  stage build/runs/notrade-resource-guard-20261222-codex, published logs/same-name.
+  Source9d600040cc823f16cd0f322371720ac708cbf470, engineSHA
+  c3409e2b8bc6f21bea1808ae95e7accba9c54193293e4ba20ca249c8b1954fcf.
+  Census1792games +5120physicalpairs; all outcomes/turns/digests identical,
+  mean4.652734375, balancedwall/CPU0.995 (~0.5%saved), units0.009027%more.
+  Aggregate eligible4,262,773 includes ONskipcalls, not that many full DIAGs;
+  better0/resourceveto3,767,585/zeroNet0. Strict reportPASS all pins/normalrc0.
+- Both frozen reports were validated before Cantrips runtime inputs changed.
+  Do not rerun their live-input pin checker against changed cards.json and call
+  the expected mismatch a run defect. Original binaries and all traces remain.
+- Executed Hub next-turn blue payment, converter same-phase blue payment,
+  Arbor Elf non-counterexample, guarded focused/fullunits and witness replay
+  details are in notrade-bound-results-20261222-codex.md and the face audit.
+  Full original engine+smoke/regression attribution is preserved below.
 
-Intermediate whole-suite PGO+LTO build COMPLETE, session14018 reaped by waiter464.
-Training394jobs/10,361games complete; both LTO executables installed with source014c.
-Preserved OUT2/intermediate-pgo/{mtg,SRC_TREE,TRAINED_ON,train.manifest.json,
-train.log,train.err,receipt.json}; mtgSHA256
-fc24da9d1ffb636e3aa808af211a29d9afc239d77f7dbdbcc956fa3a4d82b0b4.
-Known converter defect means no full A/B of that intermediate is needed.
+NEXT OUT3=build/scratch/notrade-life-study-20261222, prepared only; fresh seeds
+96800001std/96810001HG/96700001+DIAG offsets. Wait combinedPGO completion; preserve
+build log, train.{manifest.json,log,err}, SRC_TREE/TRAINED_ON and binary hashes.
+Check sourcea7bb and all OUT3/inputs.json pins before staging; no PRIMARY
+source/runtime edits through report. Run1024jobs/18944games:5120physicalseeds
+shared OFF/strictON/life-relaxedON +3584DIAGgames. Do not call shared comparisons
+10240 independent pairs. Dispatch orders verified160off-first/160candidate-first
+for EACH arm; use ab_wall.py --base off --arms on,relaxed after strict report.
 
-Final combined-guard PGO+LTO COMPLETErc0 at05:08UTC, former PID1295883,
-session87221/waiter518 done. Two compile jobs for RAM safety; named-deck training
-32workers,8jobs/384games completed04:56. Build recipe/log remains
-OUT2/final-pgo-build.log. Source9d600; mtg SHA256
-c3409e2b8bc6f21bea1808ae95e7accba9c54193293e4ba20ca249c8b1954fcf;
-analyzer SHA256cff8fb11037abdb5d9271db2224ebfac226d78cb2ee95e150d8a7d0187fd097e.
-Preserved OUT2/final-pgo/{SRC_TREE,TRAINED_ON,train.manifest.json,train.log,
-train.err,build.log,receipt.json}. Named training avoids repeating unrelated
-Coinflip's instrumented tail. Compare ON/OFF ratios within one frozen binary,
-never absolute times across compiler profiles.
-
-Final guarded census/A-B COMPLETErc0, PID1304145/session31616/waiter575 done.
-672jobs/12,032games:1,792DIAG+5,120physicalpairs. Strict report PASS;
-all pairs same outcomes/turns/digests, both means4.652734375. DIAG4,262,773
-eligible/0better, resourceveto3,767,585,zeroNet0. Balancedwall/CPU≈0.995;
-about0.5%saved, work0.009027%moreON. Full figures/evidence in results doc.
-Frozen stage build/runs/notrade-resource-guard-20261222-codex; OUT2/report.json,
-strict-report.stdout, balanced-wall.txt and source/runtimepins retained;
-published logs/notrade-resource-guard-20261222-codex. PRIMARY freeze for this
-measurement is released. Preserve original and repaired binaries/inputs.
-
-CURRENT root stage: isolate life guard (USER goldfish objective), preserving
-energy+positive-source guards. Add default-ON registered experimental life-guard
-lever and diagnostic life-only vs other improvement classification; default
-bound remainsOFF. Focused tests must cover both values, memo separation,
-energy/converter protection. Integrator final15/16 proofs remain private;
-after tested coherent commits can integrate before ONE combinedPGO, then
-three-arm paired/census study. No costly profiles/Cantrips results yet. Update
-exact process/build/manifest commands after launching. Root611/610+backup15live.
-
-NEW executed residual failure: zero-net converter Astrolabe stays tapped ON
-but is released OFF, enabling a second `{U}` payment that phase. No life/energy
-spent. OFF/ON/DIAG proof PASS 1 case / 58 assertions, DIAG eligible=2/found=1.
-Stronger fixture includes Wild Growth on Forest #1: one green surplus remains,
-meeting PayRefineAfter's automatic two-taps-plus-surplus trigger. Logs
-OUT2/zero-net-surplus-test.log; preserved OUT2/mtg-regression-test.zero-net-surplus. New proof is
-root-owned test/unit/test_mana_oracle.cpp. Historical intermediate PGO was training at03:57; it is now complete/preserved.
-
-Positivity repair is IMPLEMENTED AND TESTED in isolated private commit
-`eabb428d45286a911d3085fee950f8be73efe36b`, source tree`9d600040cc823f16cd0f322371720ac708cbf470`.
-Branch`wip/notrade-positive-guard-20261222`, worktree
-PRIMARY/build/scratch/notrade-positive-guard-20261222. Root owns it; no viewer.
-Build command:
-`bash scripts/box_lane.sh --slots 2 --cap-gb 4 -- env MTG_BUILD_JOBS=2 ./build.sh release -- --target mtg mtg-regression-test`.
-Build session65170/PID1277426/waiter443 completedrc0; incremental metadata
-rebuild also completedrc0. Logs OUT2/positive-build.log and positive-metadata-build.log.
-Focused globalON6cases/225assertions PASS; full globalON986cases/3,404,841assertions
-PASS. Logs positive-focused-tests.log and positive-all-on-units.log. Regression
-unit session26010 completedrc0. New source retains refinement for any source
-class with max_net<=0 after the resource-cost veto; defaultOFF unchanged.
-Converter OFF/ON/DIAG now all release Astrolabe and pay the subsequent blue cost.
-
-Combined repair quick128-game development DIAG DONErc0, session80896/PID1281591:
-67,633eligible,0better,95,950resource-veto,0zero-net-veto. All8 case digests,
-outcomes and work exactly equal prior resource-only sample.41.34476% original
-eligible calls retained; NOT runtime-saving measurement or exactness proof.
-Evidence OUT2/positive.quick.{manifest,pins,report}.json and stdout/stderr.
-
-Actual Selesnya witness DONErc0: seed96400024,gi23. Both repaired armsT5,
-life26,work1347,per-game digestbef7c3acc8cc7659. Both entire turns/action/board
-arrays EXACTLY match original frozen OFF. Original ON hadlife25/work1359.
-Evidence OUT2/positive.witness.{manifest.json,stdout,stderr}, positive-witness-traces/.
-Case aggregate digestd3a826693366b75c differs by digest type, not game sequence.
-Private mtg SHA256:c3d1865a301b3907bf9f57816f263827cb9d4c217a721e5701866dce26551afa.
-Regression SHA256:6a0a11df9be3dd19163cb0ae0c91489a044b7c7ed5d23a12785527185dae982b.
-
-The tested private repair was cherry-picked into PRIMARY as6e80b767d; source
-exactly equals tested9d600. Final PGO and strict measurement complete above. Old completion waiter464
-still watches WindowsCIwatch74796; it also reaped finished intermediatePGO14018.
-Timers611/610 and backup15 verified. Strict report/timing/publish are done; zero changed played lines to inspect.
-Continue life-guard isolation above, then full Cantrips convergence.
-
-Stage with vol_stage.VOLUME=PRIMARY/build/runs,
---name notrade-resource-guard-20261222-codex, --bin build/PGO/mtg,
-envRSS17/DUMP_WINS1/ESC_SKIP_LOG1/PAY_REFINE_STATS1, --extra '--threads 32'.
-Do not use automatic --publish: its child process loses the VOLUME override.
-Publish via imported vol_stage.publish with explicit stage/root paths after the
-strict report. Foreground heavy.lock + captured PID/session/waiter. Link OUT2/batch.stdout and
-batch.stderr to batch.out/batch.err and STAGED.json to receipt; strict report
---outOUT2 and balanced ab_wall.py. Independent seeds96600001/96610001. Inspect
-all changed outcomes/lines and residual DIAG found calls. Original stage preserved.
-
-Cantrips implementation core commit2f644fe9f exists in private branch, NOT YET
-ready to cherry-pick. Historical build11 focused32/32cases1,124/1,124assertions PASS,
-including actual MM reservation, whole-combat Ring->freshM2, and repeated
-all5 cantrip fresh SpellResolve receipts. CLIprotocol9 all5groups PASS, final
-rerun pending. Parent review found broad ANY-instant non-owned admission would
-expose numerical Mana branches; that rejected broad draft remains separate.
-Integrator now gates new admission to owned-stack host, adds actual no-hook
-searched ownership tests and nondefault tagged stack key folds (preserve old
-keys when new fields unset), then exact-source rebuild/tests/commits.
-
-Historical parent review at04:58UTC found the Triad-only GameEngine upkeep
-default guard also affected new owned native rollouts; pending Portent loops
-shared the gap. All3 were repaired and the exact native-trial tests pass in
-build14 below. Ring fallback review adds one more source change, so await
-build15 final signoff. Source freeze/no primary runtime changes still apply
-through root no-trade strict report. Integrator CURRENT handoff owns build IDs.
-
-Full proof, results and reproduction: `docs/design/notrade-bound-results-20261222-codex.md`.
-Bound is DISPROVEN at equality: Brushland + Wild Growth can save life, and Aether
-Hub + Wild Growth can save energy, with identical taps and total output. OFF and
-DIAG tests pass; ON fails both. Third unit explains legacy Arbor Elf re-tapping
-below the manual face ceiling. There is no exactness proof.
-
-Frozen pooled PGO run:672 jobs/12,032 games,32 workers,17 GiB cap.
-Census1,792 games; held-out5,120 physical pairs across8 eligible suite decks,
-512 standard +128 2HG per deck. Strict input/manifest/output/work report PASS.
-Both arms win5,099/5,120 and have the same21 nonwins byT8. Penalized mean is
-4.639453125 both. Balanced chunk wall ratio0.966, CPU0.965, work reduction0.033%.
-Actual Selesnya replay loses1 life ON despite matching action digest. Hinata's
-only changed held-out digest still winsT8; OFF+DIAG eligible9,736/found0 proves
-its line change came from priced verification work on the OFF trajectory.
-
-USER replied that extra life is usually irrelevant in goldfishing, asked whether
-there were slower turns/other issues, and about interactive1v1. Root answered:
-all5,120 pairs match outcomes/turns (4,096 standard +1,024 2HG); one same-T8
-Hinata line changes; energy-saving payments are also skipped in a direct test;
-interactive opponents were not tested. A resource-sensitive eligibility guard
-could preserve life/energy without discarding every shortcut, but would need
-validation. No explicit default-ON ruling yet; default remains OFF. Continue
-Cantrips independently.
-Flags and DIAG instrumentation are pooled through appended heurarm slots.
-Focused OFF4 cases/137 assertions PASS; DIAG2 cases/21 assertions PASS.
-Full regression unit executable984 cases/3,404,753 assertions PASS.
-
-ORIGINAL frozen PGO binary stage/bin/mtg SHA256:
-`06ddfb31efe0fd5b467037e7288256c3d4eb58c17593cfae8d417e894aeaa428`.
-Original PGO build completed; jemalloc verified. This describes the ORIGINAL
-run, not the current PRIMARY binaries; use its frozen stage/bin/mtg. Current
-PRIMARY PGO is rebuilding the combined guard as recorded above.
-Scratch: `build/scratch/notrade-cantrips-20261222` (OUT below).
-Frozen stage: `build/runs/notrade-bound-20261222-codex`.
-Published evidence: `logs/notrade-bound-20261222-codex` (ignored but persistent).
-Preserve OUT batch.stdout/stderr/STAGED.json symlinks to the frozen stage.
-
-Current Cantrips private validation checkpoint05:14UTC: build14rc0,
-33cases/1,394assertions and actualCLI5/5 PASS. Owned-only pre-draw admission,
-all3 native upkeep default guards and positive-lookahead/no-hook native-trial
-proofs now pass. A new root review found Ring loot's unpinned fallback chose
-hand-order legal.front(); integrator confirmed d0 can reach it. Its sole-writer
-fix uses provider discard ranking plus existing NONCLEANUP_SHED_WORST arm,
-retains searched physical pins and full human legal menu. Build15 is active in
-private small lane2/cap4/jobs2; final exact-source signoff/commits/audits still
-owed. No primary integration before final guarded strict report.
+Stage using imported vol_stage.VOLUME=PRIMARY/build/runs,
+--name notrade-life-study-20261222-codex, --bin build/PGO/mtg,
+--env MTG_RSS_CAP_GB=17 --env MTG_DUMP_WINS=1 --env MTG_ESC_SKIP_LOG=1
+--env MTG_PAY_REFINE_STATS=1 --extra '--threads 32'. No automatic --publish:
+its subprocess loses VOLUME override. Run stage/run.sh under foreground heavy.lock,
+capture PID/session, arm+verify completion waiter and timers, record exact command.
+Link OUT3/batch.stdout/stderr/STAGED.json to staged batch.out/batch.err/receipt.
+Then helper report --out OUT3, balanced wall/CPU, inspect EVERY changed turn/
+line and DIAGother. Publish via imported vol_stage.publish with explicit paths.
+Keep current turn active and start dependent Cantrips stages when done.
 
 ## Combined validation and Modern Auras attribution: COMPLETE
 
@@ -386,31 +262,45 @@ guard/Cantrips Windows evidence. Current guard source8853bc722 WindowsCI50965119
 03:48UTC to OUT2/ci-watch.log, session74796, completion waiter464.
 Detailed conditional face-family proof audit: notrade-bound-face-audit-20261222-codex.md.
 
-## Cantrips: ACTIVE Stage2/3, next actions
+## Cantrips: ACTIVE repair/performance loop; full analysis remains
 
-All seven live per-card research drafts are tracked in `analysis-Cantrips.md`.
-Integrator owns Opt, Portent, Manamorphose, Sleight, Talrand, Guttersnipe,
-Fiery Inscription, Ring mechanics, dedicated neutral Cantrips provider and the
-general owned-stack native host needed for their legal interactions. Build7 and
-remaining M2/Manamorphose transport proofs described above; private handoff owns
-exact process IDs/results. Root reviews only; await tested coherent commits,
-then integrate serially after the final guarded strict census/A-B report. No expensive mulligan or
-value profile generation. No cost/win numbers claimed for Cantrips yet.
+Implementation/research ledger: docs/design/analysis-Cantrips.md.
+Integrator2f644fe9f+767584636 landed as d66e6f8d8+7cbda1aae; private source
+and artifacts are historical until counter repair integrated and reverified.
+Private final branch70b0fa3ab pushed, no integrator job; paused Donate untouched.
+Root legendary review: cantrips-legendary-review-20261222-codex.md.
+Performance/private source ownership and current builds are in the urgent block.
 
-Later-stage plan: `docs/design/cantrips-verification-plan-20261222-codex.md`.
-After Stage2/3 review: baseline analyzer only, frozen PGO, same-run3x PINNED
-Hinata cost gate, all three tiers including actual overnight and2HG, accepted
-GT with the same filter, Stage5 mismatch/multidepth/outlier/tiebreak/heuristic/
-discard-bucket/Codex-play (~20 agents)/actual human decision verification,
-verify_deck green, Stage6 disclosures. Fix findings and iterate to convergence.
-Do not declare Cantrips analyzed while any mandatory check is UNRUN.
+After frozen study and current PRIMARY builds complete, review/land private
+counter19b41c4bc, life-test490639d26 and label5c2d13749 if final tests/replay pass.
+Their commits modify a private handoff file whose creation1cd47ff76 is not yet
+on PRIMARY: account for that documentation prerequisite when cherry-picking.
+Preserve agent's unstaged PRIMARY performance-doc changes. Rebuild final shared
+headers/full+focused units once; old-source full build cannot certify repairs.
+Then fresh PGO before long Cantrips measurements. Named training may omit the
+costly unprofiled Cantrips case (partial-training keeps unvisited code normally
+optimized); this is compiler training only, never permission to shrink the
+analyzer/admission/validation recipe. Record actual choice and source receipt.
 
-Root read-only legendary review: `cantrips-legendary-review-20261222-codex.md`.
-Integrator requested this review; all implementation fixes remain its writes.
+No profile, admitted suite rows, cost-gate pass, final win measurement or full
+Stage5 result exists. Scoped provider preflight is mandatory before measurement:
+python3 scripts/provider_audit.py decks/Cantrips --check. Tool8ccfad93c now uses
+engine_bin and includes unprofiled decks. Prior old-Release broad audit skipped
+Cantrips and found existing Landfall/Selesnya red flags, not a Cantrips pass.
 
-Provider preflight05:34: broad provider_audit used old Release and reported
-preexisting Landfall/Selesnya policy red flags; Cantrips has no profile yet and
-was explicitly NOT AUDITED. Do not count this as Cantrips routing evidence.
-After fresh combinedPGO, run direct no-profile routing receipt using the actual
-new engine BEFORE baseline measurements; then rerun scoped provider_audit once
-profile exists. Cantrips neutral class/certificate and OR signatures reviewed.
+Full workflow: cantrips-verification-plan-20261222-codex.md, authoritative
+.claude/skills/analyze-deck.md and regression-testing.md. Baseline analyzer only,
+no exhaustive mulligan/value generation. Same-run3x PINNED Hinata gate; all three
+tiers including actual overnight+2HG; inspect/accept with same deck filter;
+shared-core smoke+regression; Stage5 nonconv/multidepth/outlier/tiebreak/mining/
+discard-bucket/Codex-play (~15–20 fresh same-type game agents)/actual human
+protocol decisions; verify_deck all green; Stage6 full assumptions disclosure.
+Any failure loops fix→baseline→verify. Never declare analyzed with mandatory
+checks UNRUN.
+
+Root prepared OUTC/provisional-suite-entry.{patch,json}, not applied:
+4smokejobs/1500games,5regressionjobs/2250games,16overnightjobs/11200games,
+including HG all tiers. Overnight ENTRY: d0 4x2000, d3 4x400b10, d5 4x300b20,
+HGd5 4x100b20. Patch apply-checkPASS; matrix and OUT3pins unchanged. Wait study
+report and baseline profile before provisional cost measurement; adopt only
+with passed gate and actual tier GT. No hand-edited GT and no partial-tier entry.
