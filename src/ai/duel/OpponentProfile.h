@@ -32,8 +32,15 @@ class DecisionProvider;
 
 namespace duelprov
 {
+struct LifeDanger;   // LifeDanger.h
+
 struct OpponentProfile
 {
+    // LIFE DANGER (LifeDanger.h; docs/design/duel-colour-need-life-danger.md section 3): the measured curve of this
+    // opponent (interned, process lifetime), or nullptr = the built-in default by pressures_life (DangerFor). Read only
+    // behind MTG_DUEL_COLOUR_NEED / MTG_DUEL_LIFE_LEAF (both default off). NOT in Bits(): read after the mulligan only.
+    const LifeDanger* life_danger = nullptr;
+
     // The opponent's duel class (the interned probe instance SelectDuelProvider asks for its lock pieces): the OWNER
     // of the permanents a threat-tier read asks (DecisionProvider::ThreatTier, duel-threat-tiers-draft.md E1). Set by
     // SelectDuelProvider; nullptr = no declaration (every permanent untagged). Process-lifetime (interned).

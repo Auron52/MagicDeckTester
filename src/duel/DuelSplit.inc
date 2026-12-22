@@ -2773,6 +2773,7 @@ json SideToJson(const SideConfig& c, const SplitSide& p)
                  { "turn_budget_ms", c.turn_budget_ms }, { "second_main", c.second_main },
                  { "blocks", wire::BlocksWire(c.blocks) }, { "channel", static_cast<int>(c.channel) },
                  { "life_taken_only", c.life_taken_only }, { "starting_life", c.starting_life },
+                 { "self_life", c.self_life }, { "other_life", c.other_life },
                  { "share_key", c.share_key }, { "race", c.race }, { "land_life", c.land_life }, { "gifts", c.gifts },
                  { "fetch", c.fetch_mode }, { "ee_tutor", c.ee_tutor }, { "ee_cast", c.ee_cast_draft },
                  { "vexing", c.vexing_defender }, { "block_prune", c.block_prune }, { "respond", c.respond },
@@ -2806,6 +2807,8 @@ void SideScalarsFromJson(const json& j, SideConfig& c)
     c.channel = static_cast<Channel>(j.at("channel").get<int>());
     c.life_taken_only = j.at("life_taken_only").get<bool>();
     c.starting_life = j.at("starting_life").get<int>();
+    c.self_life = j.value("self_life", -1);
+    c.other_life = j.value("other_life", -1);
     c.share_key = j.at("share_key").get<std::string>();
     c.race = j.at("race").get<bool>();
     c.land_life = j.at("land_life").get<bool>();

@@ -55,6 +55,11 @@ struct SideConfig
     heurarm::Arm flags = heurarm::Unset();
     const char* job_name = nullptr;                    // DIAGNOSTIC: the batch job (heurarm::t_job_name on every side thread)
     int starting_life = -1;
+    // LIFE AT SETUP (manifest duel "a_start_life" / "b_start_life"; core/GameSetup.h self_life / opponent_life): this
+    // side's own life and the other side's, right after SetupGame on this side's threads. -1 = unset (the starting
+    // life, byte-identical). The rules' starting life total stays `starting_life`.
+    int self_life = -1;
+    int other_life = -1;
     int game_index = -1;                               // this side's game index for SetupGame (-1 = the duel's)
     // SHARED MULLIGAN (L1, docs/design/duel-s1-results.md 4.2). Non-empty = this side's mulligan is a pure function of
     // this key (deck, profile, settings, arms, seed, game index, max_turns, work ceiling; RunDuel appends the forced

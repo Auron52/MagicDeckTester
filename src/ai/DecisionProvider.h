@@ -2083,6 +2083,14 @@ public:
     // removal. DuelBase answers it: a duel side facing a life-pressure opponent (OpponentProfile::pressures_life) with
     // MTG_DUEL_LIFE_TIE on (DEFAULT OFF -- the USER's call).
     virtual bool OwnLifeTieBreak(const GameState&) const { return false; }
+    // OwnLifeDangerLeaf / OwnLifeDangerCost -- DEFAULT false / 0 (byte-identical). The Q3 own-life term
+    // (docs/design/duel-colour-need-life-danger.md section 4): on an equal win turn, the root ranking prefers the line
+    // whose life spent this turn (life at the node -> life after the candidate's own turn) costs less win probability
+    // against this opponent, when the two costs differ by more than `*threshold`; above the graded leaf. DuelBase
+    // answers it behind MTG_DUEL_LIFE_LEAF (DEFAULT OFF -- an evaluation weight, the USER's call).
+    virtual bool OwnLifeDangerLeaf(const GameState&, double* threshold) const { (void)threshold; return false; }
+    virtual double OwnLifeDangerCost(const GameState&, int life_before, int life_after) const
+    { (void)life_before; (void)life_after; return 0.0; }
 
     // GuardsSelfLethalPayment -- DEFAULT OFF (byte-identical). On an armed damage-event board, drop a
     // cast plan whose FIRST land tap certainly kills us (dmgev::FirstLandTapKills: Manabarbs at low

@@ -1180,6 +1180,8 @@ enum Slot : int
     DUEL_HEX_TAX_ORDER,       // MTG_DUEL_HEX_TAX_ORDER  duel review set 1 WP-A (merfolk audit F2b / G6): a plan that taps out into the other side's public Vodalian Hexcatcher (casts a counterable noncreature spell with no {1} left for the tax) is tried AFTER its peers (DuelBase::PlanMoveOrderBack). ORDER only, nothing removed at any budget. DEFAULT OFF until its A/B
     DUEL_WAVE_LOOP_HOLD,      // MTG_DUEL_WAVE_LOOP_HOLD  duel review set 1 WP-A: while the DEFENDING side's public Parallax Wave + Opalescence loop is live (ai/DuelDefenderModel.h), an attacker the loop can target stays home (the loop exiles every attacker for good and refunds its counters). Read through DecisionProvider::AttackWith beside the control-mode hold-back, so the executor and every projection hold alike; an attacker with attack-trigger value still attacks. A standing-attack-policy change: DEFAULT OFF until its A/B
     DUEL_CYCLE_NEEDS_REPLACER,  // MTG_DUEL_CYCLE_NEEDS_REPLACER  duel WP-C2 (a LOSSY provider prune, USER-owned): in a deck with a cycling-draw replacer (Unpredictable Cyclone), end-step cycling is offered only while a replacer of ours is on the battlefield (OpponentResponses.cpp OwnActionOptions). Inert in a deck without a replacer, so arming it on both duel sides is safe. DEFAULT OFF until the USER decides
+    DUEL_COLOUR_NEED,         // MTG_DUEL_COLOUR_NEED  Q2 replacement for MTG_DUEL_FETCH_DEFER (docs/design/duel-colour-need-life-danger.md; ai/duel/ColourNeed.h): on a duel side a fetch's targets are ORDERED and RESTRICTED by colour NEED (castability now / next turn first, then a deck-wide plan over the remaining land drops: hand + library weighted by draw probability, activations, fetch reach) against life DANGER (the opponent's measured life-danger curve, LifeDanger.h). Enchanted Evening: ORDER only. Duel only; goldfish byte-identical. DEFAULT OFF (a heuristic restriction: DPE A/B + the USER's approval)
+    DUEL_LIFE_LEAF,           // MTG_DUEL_LIFE_LEAF    Q3 own-life term (docs/design/duel-colour-need-life-danger.md section 4): on a duel side the root ranking, on an equal win turn, prefers the line whose life spent this turn costs less win probability against this opponent (LifeDanger::Cost) when the difference exceeds the threshold (DuelBase::OwnLifeDangerCost), before the graded leaf. DEFAULT OFF (an evaluation weight: the USER's call)
     COUNT
 };
 
@@ -2304,6 +2306,8 @@ inline const char* Name(int slot)
         "MTG_DUEL_HEX_TAX_ORDER",
         "MTG_DUEL_WAVE_LOOP_HOLD",
         "MTG_DUEL_CYCLE_NEEDS_REPLACER",
+        "MTG_DUEL_COLOUR_NEED",
+        "MTG_DUEL_LIFE_LEAF",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).
