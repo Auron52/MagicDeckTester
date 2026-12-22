@@ -174,18 +174,12 @@ binary/script/header/defaults/database/deck/source pins. It queued behind the
 2+2slot builds, then finished promptly. Final source/PGO routing recheck remains
 part of the pre-measurement gate; no timing/admission claim.
 
-Child priority repair implemented privately, initial buildPID1359442/waiter17
-completed34/34exit0. Incremental refresh+validation chainPID1363269/session57504/
-waiter54/timer4 active, log privatebuild/priority-validation.log; child must run
-one final settled-source build/check after edits during refresh. Failed cast
-reports step_dropped/dropped_casts and same-main re-entry; unexecuted suffix
-reported without phantom priority. Positive casts keep real priority.
-Focused negative fixture includes the actual optimistic Manamorphose-backed
-proposal (loneBolt alone onCascade is not enumerated); payable Mountain+Gutter
-control pins realpriority. ExactCSV protocol case test/cantrips_protocol_check.py
---case priority checks full board and report. Root read-only source/test review
-PASS direction/scope; actual tests/final hashes PENDING. Rootfullunit build
-source remains frozen04c98; progress247/458 at07:32.
+Child priority repair final sourcecd69b85815+docscloseoutf0ed9c1c8 PUSHED.
+All final targeted verification PASS as below; mandatory refscanPASS255trees.
+Narrow goal COMPLETE, timer4 retired; no child-owned process remains.
+Imported final handoff: cantrips-priority-replay-handoff-20261222.md (parent
+current-ownership note at top). Root now owns all following scopes; source/test/
+Release stable and private checkout clean. Root final reference scan still owed.
 
 At07:23 root replaced completion observers646/828 with shared waiter880
 (30-second session polls) and providerobserver875 with879; all replacement
@@ -204,8 +198,8 @@ abd28fda6d254474064e7b205febb01159fdf9e519403399b4f6ccedcb0f5265.
 Root40game viewer rerun seed96930001/maxT12/defaultpolicy ACTIVE:
 PID1367518/session37100/waiter899/twohour900 due09:37:39 VERIFIED, lane1/cap3.
 Log/pid/receipt OUTC/viewer-priority-repaired.{log,pid,receipt.json}.
-No actual40game surface PASS yet. Child owns only reference-scan/docs closeout;
-no further source/runtime/build/test writes from child (explicit ACK).
+No actual40game surface PASS yet. Child completed reference-scan/docs closeout, goal and timer retired;
+root owns all following work. Source/test/Release remain frozen.
 
 Root is launching NEW PGO build in that frozen private priority-repair worktree,
 under root goal and timer611/backup24. CLAUDE.md explicitly directs starting
@@ -261,7 +255,7 @@ K17 worktree. Early reference scan found250 trees all remotely protected; final
 ## Pull and git state
 
 Primary branch: `wip/notrade-cantrips-20261222`; combined source a7bb2d71;
-last pushed checkpointa99ba0819. Delivered private performance docs are imported;
+last pushed checkpoint7fc72e97c. Delivered private performance docs are imported;
 no child-owned edits remain. Root owns the current viewer-auditor tool change.
 Initial `git pull --rebase` fetched shared `origin/phase-1-2-deck-analyzer`
 da5dd90a0, then hit an old doc conflict. Quit rebase, restore only that conflicted
