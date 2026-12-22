@@ -228,6 +228,18 @@ Vialed Image can copy a lord in the tested plan, but an off-turn Vialed Image
 is currently unavailable even when legal. This remains a Q9 stage-2 gap;
 the pending local Vial build and replay cannot close it by themselves.
 
+The later isolated WIP `wip/duel-vial-image-active` **4e81353fc** offers
+off-turn Image copies of reviewed simple faces, an opposing Apex Altisaur
+with the engine's fight/Enrage chains pinned (including decline), and opposing
+Emrakul/Ulamog faces without firing their cast triggers. It verifies old
+responder creatures against X's live projections and includes earlier
+same-turn puts whose owner operations are still deferred. The active side's
+after-blockers Vial/Image path can copy a supported lord. These paths are
+not yet built or tested on the exact head, are not in the integrated tip,
+and do not close Image's full legal copy surface: own-legend legend-rule
+choices, animated EE permanents, and copied faces with other cross-side ETB
+effects remain outside the menu. No stage-2 or stage-3 conclusion follows.
+
 All ten first-seat `CEN__Merfolk__MBurn` deals have finished: Merfolk wins
 seven, Midrange Burn three. Deal 07 has a real after-attackers Vial put of
 Kumena's Speaker, which then blocks Monastery Swiftspear. Deal 03 Vials in

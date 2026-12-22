@@ -1943,3 +1943,32 @@ run **51138910881** were in progress. The response branch's corrected local
 build is still queued, and `image_resp/test_after_build.sh` (PID **1763382**)
 waits on its marker without holding a lane slot, then runs focused Q9 and
 full units through a one-slot lane. The active branch has no local build yet.
+
+## CODEX Image copy-source and Apex follow-up (2026-12-22 ~19:14 UTC)
+
+`wip/duel-vial-image-active` advanced to pushed **4e81353fc**. The branch
+now admits reviewed simple creature faces in the five-deck set, including
+Silvergill Adept's own-state draw and an opposing Swiftspear. An Image copy
+of Apex Altisaur fans the shared `AltisaurFightChains` on X's live board:
+the owner put explicitly declines a speculative fight, then the projection
+enters X and the selected fight/Enrage pin resolves there. A focused test
+checks decline and a fight that kills Llanowar Elves while marking one
+damage on the copied Altisaur. Image can also copy an opposing Emrakul or
+Ulamog when Merfolk controls no same-name legend; the put does not run their
+cast triggers. Tests cover Emrakul and the conflict exclusion.
+
+Source review found the first Image menu could offer a dead owner creature
+from its stale snapshot. It now verifies each old owner source against X's
+live projection. Conversely, an earlier same-turn Vial put may already
+exist as an X projection while its owner operation is deferred; the menu
+now admits that source, with a unit for Vialed Lord followed by Image.
+`git diff --check` passed before each pushed commit. The newest exact-head
+Windows run is **51145997755** (pending at this checkpoint). Some earlier
+pending active-branch runs were cancelled by newer pushes; the original
+active run **51141792463** and response run **51138910881** remain in
+progress. This branch has no local build yet and
+none of these new tests has passed; do not integrate it as validated. Full
+Image copy coverage is still owed (own-legend choices, animated EE copy
+values, other cross-side ETBs, and response-chain changes to a source).
+The threat-fix source branch **9df3adef9** passed Windows run **51124263820**;
+the linear combined threat candidate still has its own pending gates.
