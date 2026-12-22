@@ -54,6 +54,22 @@ notrade-cantrips-codex-continuation-20261222.md; historical sections do not
 supersede its newest checkpoint.
 
 
+## Concrete ranking assumptions for later loss inspection — 17:29 UTC
+
+Current source5bc uses live-board payment feasibility for fuel ranking:
+free-life Probe110 (within actual surviving life budget), payable Manamorphose105,
+Brainstorm90/Ponder85/Preordain80, pairedBolt75, ordinarySleight/Opt60,
+delayedPortent50, singletonBolt45; unpayableMM30 and excess/unpayableProbe25.
+Payable immediate lethal Bolt200. These are heuristic proposals, not validated
+optimal scores. In particular tapped-out cleanup can downgrade MM even though
+three deployed sources will untap next turn. Inspect such residuals against the
+full oracle before changing this assumption; no actual slower-turn example for
+it is established. Do not call every MM currently free or count its rebate as
+upfront payment. HeldTalrand may upgrade to Gutter/FI, but a deployedTalrand
+satisfies the one-threat quota; the stated floor remains3, not an extra held
+land automatically reserved for Talrand's4mana cost. These are important scope
+items for final disclosure and oracle inspection, not new USER questions yet.
+
 ## Current PGO and full-unit work owned — 2026-12-22 17:17 UTC
 
 PRIVATE WIP head753bacc3713df53a93fb2a1eca0e4cdbef256b69 pushed; current

@@ -108,3 +108,29 @@ reference either. Different floating colors, released sources, callbacks,
 sacrificing the last Mine counter, or other board changes need separate exact
 fixtures and are not resolved by this reading. No claim that the whole charge/
 storage family is safe or irrelevant in1v1 follows. No source/default changed.
+
+## Gross-life-gain/Alchemist candidate excluded from the automatic caller — 17:38 UTC
+
+Static inspection on PRIMARY sourcea7bb2d71, **not an executed counterexample**.
+A suggested construction used Tamanoa, Manabarbs, two painlands and Accomplished
+Alchemist: resolve damage and compensating life gain between taps, increasing
+`life_gained_this_turn` while current life stays fixed, then tap the Alchemist
+for more than its isolated initial yield. The scalar bound does not itself
+inspect gross life-gain history, so that dependency warrants checking.
+
+This construction does not demonstrate an actual shortcut failure in the current
+automatic payment path. `TapForCostShared` creates its refinement snapshot only
+when `can_snap` includes `!state.dmg_events_armed` (ManaPayment.cpp~14765).
+The damage-event board this construction requires is therefore excluded before
+`PayRefineAfter` can invoke either bound setting. Separately,
+`ManaOracle.cpp::PerformTaps`~1985 applies its named taps consecutively without
+an intervening damage-event flush; `ApplyEnginePreTap`~20250 does not add that
+flush. The ordinary outer armed payment flush is after payment (~14848), not
+between these taps. Manually flushing a hand-built sequence would thus change
+the reference execution as well as bypass the caller's eligibility condition.
+
+The engine's separate end-of-main pain-tapping policy does flush between taps,
+but that is not this refinement call. No fixture was run and no source or
+default changed. This excludes this particular proposed automatic failure; it
+does not prove the life-gain/power-scaled source families generally additive,
+nor certify a future direct caller or an expanded eligibility domain.

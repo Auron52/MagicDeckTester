@@ -1,6 +1,6 @@
 # No-trade and Cantrips — active Codex handoff
 
-Updated 2026-12-22 17:21 UTC. Sole active owner **Codex `/root`**.
+Updated 2026-12-22 17:38 UTC. Sole active owner **Codex `/root`**.
 Goal **01a29b50-a2ee-7de3-a124-459cf5650049 ACTIVE**: pull, finish the
 no-trade bound handoff, then complete Cantrips through analyze-deck convergence.
 Continue authorized work; a status report or running process is not completion.
@@ -14,9 +14,9 @@ the top of [analysis-Cantrips.md](analysis-Cantrips.md).
 
 - ROOT sole source/test/build/run owner. Backup **cleanup_continuity_backup**
   acknowledged repository/tool access and checks ownership every25minutes;
-  timer43 actually fired17:12:15, replacement **46 due17:37:30**. Take over only
+  timer46 actually fired17:37:30, replacement **48 due18:02:37**. Take over only
   if ROOT ended/inactive and work remains; never duplicate active writes/runs.
-- ROOT ownership timer **618 actually fired17:10:25**, next17:35:25; writes
+- ROOT ownership timer **618 live at17:36**, next18:00ish; writes
   `build/scratch/cantrips-analysis-20261222/owner-lease.json`. A heartbeat younger
   than35minutes bars takeover; uncertain ownership means inspect only.
 - Overall recurring2h **852 due18:55:39**. Every long job below has its own
@@ -26,7 +26,7 @@ the top of [analysis-Cantrips.md](analysis-Cantrips.md).
   but local conversation/environment attachment is **UNVERIFIED**. No guarantee
   across ended conversations, host/container death or Docker shutdown.
 - All reviewers/integrators completed. Their goals/timers retired. No other
-  agent owns source. Standby usage147,114 cumulativegoal tokens; no exactcontext
+  agent owns source. Standby usage153,010 cumulativegoal tokens; no exactcontext
   meter/no250K trigger evidence. Follow actual250K trigger, never early150K.
 
 ## Constraints and USER decisions
@@ -64,14 +64,14 @@ PRIMARY `/workspaces/MagicDeckTester`, branch `wip/notrade-cantrips-20261222`.
 **Runtime frozen a7bb2d71d8e3bc656f051d3d6f5a8d51eeb078d1** until STRICT no-trade
 report passes. Docs-only commits allowed. Usual untracked build.lock/run4.pid
 belong to existing runs; preserve. Primary docs last pushed42353af69; newer
-checkpoint323ce18ce and this compaction need batched push later.
+checkpoints throughf6c7aeaa4 and this update need batched push later.
 
 PRIVATE `.claude/worktrees/cantrips-convergence-20261222-codex`, branch
 `wip/cantrips-convergence-20261222-codex`. ROOT owns integrated11exports, human/
 cleanup/Portent repairs, Triad test repair, bucket+scry+reorder experiments.
 **SOURCE5bc27e0e274e851e462b6bb41055abadc60d021b**,
 **TEST93adb83c3652737c3d6d39f3375f314c550fd9ed**. FROZEN through current builds.
-Private currentdoc a0fdf4da9; last pushed753bacc3713df53a93fb2a1eca0e4cdbef256b69.
+Private currentdoc e87bb4b72; last pushed753bacc3713df53a93fb2a1eca0e4cdbef256b69.
 Do not change/copy private training inputs until PGO finishes. Baseline profile
 may import into scratch independently. PRIMARY cards c69f2336; private/staged
 cards a342eb63 (full hashes/other pins in receipts).
@@ -88,7 +88,7 @@ All commands below run from PRIMARY unless stated; paths are relative to it.
    **18941/18944 outcomes**, remaining HinataHG seed96810005/gi4 in all3arms,
    CPU-active, heartbeat slowest>5hours, no hang evidence. Heavy.lock retained;
    new big jobs allowed because this is old3CPUtail. Completion **146**,
-   separate2h **432 due17:28ish**. Read actual outputs on fire.
+   separate2h **939 due19:29:41** (432 retired after17:29 manual audit). Read actual outputs on fire.
 2. **Pre-prune1000 card scores**, wrapper88329/engine88332/session80180.
    Stage `build/runs/cantrips-card-scores-baseline-20261222-codex`.
    Exact argv `bin/mtg-analyze decks/Cantrips/Cantrips.cod --cards-json
@@ -110,15 +110,15 @@ All commands below run from PRIMARY unless stated; paths are relative to it.
    'decks/Green Stompy' decks/Cantrips`. Normal48/deck/432GENgames, not analysis
    counts reduction. Compile2 RAMcap, training fresh32, RSS6, all4Cantrips
    experimentalflags1 for path training. Preview9jobs432 validated. Current
-   instrumented compile. OUTR/pgo.log,STARTED.json,pid,rc and wrapper pid/rc.
+   training since~17:28:40; actual9job432 manifest equals preview and all44 training input pins match. OUTR/pgo.log,STARTED.json,pid,rc and wrapper pid/rc.
    Completion **908**, separate2h **909 due19:14:04**. Timing confounded by tails.
 4. **Fresh full C++unit target**, wrapper171589/session29899.
    `bash OUTR/full-unit.wrapper.sh`: private `bash scripts/box_lane.sh --slots 1
    --cap-gb 3 -- env MTG_BUILD_JOBS=1 ./build.sh release -- --target mtg-test`. Oneunitcompiler beside twoPGO
-   compilers on23GiB RAM; last~6GiBavailable/no swap. Build progressing14/426
-   at17:19. Then lane1/cap3 verify-full-unit.py pins fresh fullbinary and runs
+   compilers on23GiB RAM; last~6GiBavailable/no swap. Build progressing75/426
+   at17:37. Then lane1/cap3 verify-full-unit.py pins fresh fullbinary and runs
    all4flagsOFF allPASS versus PRIVATEdefault ONLYoriginalRing1case/4asserts.
-   Fullcasecounts mustmatch >5440; any unexpected failure stops. No result yet.
+   Fullcasecounts mustmatch >5440; any unexpected failure stops. No result yet. Verifier preserves RSS3 cap; keep whole testtree93 frozen until it finishes.
    OUTR/build-full-unit.log/rc,full-unit.wrapper.pid/log/rc,
    verification-full-unit.json, immutable mtg-test.full-followup.
    Completion **915**, separate2h **916 due19:16:30**.
@@ -157,6 +157,11 @@ All commands below run from PRIMARY unless stated; paths are relative to it.
  51086039325 sourceb71/testd7 buildPASS/fullunits5458/5457pass/4Ringassertfail,
  viewerskipped. OUTR/windows-{menu,cleanup}-ci receipts/logs.562/584 settled,
  563/585 retired. Earlier results/history never certify currentcombined.
+
+Static audit17:38 excluded the proposed Tamanoa/Manabarbs/gross-life-gain
+Alchemist automatic witness: caller can_snap requires !dmg_events_armed and
+reference PerformTaps does not flush between taps. No fixture/run/engine change
+or general family proof. See notrade-bound-face-audit-20261222-codex.md.
 
 ## Exact next actions
 
