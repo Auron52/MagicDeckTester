@@ -356,6 +356,43 @@ notrade-cantrips-codex-continuation-20261222.md; historical sections do not
 supersede its newest checkpoint.
 
 
+## Current PGO and full-unit work owned — 2026-12-22 17:17 UTC
+
+PRIVATE WIP head753bacc3713df53a93fb2a1eca0e4cdbef256b69 pushed; current
+Windows51119555556 watcher170487/session38332, completion903 +separate2h904
+VERIFIED (next19:12:21UTC). Exactheadstatus/log/pid/rc/receipt under
+OUTR/combined-windows-ci.*. ROOT owns followthrough; no currentWindowsverdictyet.
+PRIMARY docs pushed through42353af69; primaryruntime stillfrozen for STRICTstudy.
+
+ROOT current-sourcePGO wrapper170805/helper170807/session33533 actuallySTARTED
+17:14:44 after explicit measured allowedtail overlap. Five-second17:14:33 sample:
+baseline88332 only11CPU-consuming threads of freshnproc32,14.2556GiB available.
+OUTR/pgo-tail-overlap-approval.json and observation-1714.json preserve measurement;
+no change to baseline workers or counts. PGO holds cantrips-tail-next-big.lock,
+while oldbaseline holds cantrips-next-big.lock; this is CLAUDE longtail exception,
+not a second ordinary fullpool. Frozen no-trade3 also stillactive; timingsconfounded.
+Official ./build.sh pgo names9decks inclCantrips, compilejobs2 RAMcap/training32,
+normal48perdeck/432total GEN games. All4Cantrips experimentalflagsON for training
+paths, no policyadoption. Actual recipe/pins in pgo.STARTED.json; training preview
+pgo-training-preview.json9jobs432 validated before actualpool. No counts reduced.
+Logs pgo.log, pgo.{pid,rc},pgo.wrapper.{pid,rc}; completion908 and separate2h909
+VERIFIED (next19:14:04UTC). Source/test5bc/93 remain FROZEN. Do not copy/change
+private training inputs until PGO completes; baseline import may stage elsewhere.
+
+ROOT required freshFULL unit target build wrapper171589/session29899 active
+beside PGO in SMALLlane1/cap3/jobs1, official ./build.sh release -- --target mtg-test.
+Oneunitcompiler avoids four concurrent compilers on23GiB RAM whilePGOuses2.
+OUTR/build-full-unit.{log,rc},full-unit.wrapper.{pid,log,rc}. Then same1slot runs
+verify-full-unit.py: pin freshimmutable fullunit binary, fullflagsall4OFF expected
+allPASS, PRIVATEdefault expectedONLYunchangedRing1case/4asserts, fullcasecounts
+mustmatch (>5440) and everyunexpectedfailure stops. No fullunitresultclaim yet.
+Completion915 and separate recurring2h916 VERIFIED (next19:16:30UTC).
+
+ROOT lease618 fired17:10:25, next17:35:25. Backup43 actuallyfired17:12:15,
+replacement46 VERIFIED due17:37:30, same-typebackupACKtool+repoaccess.
+Overall852 next18:55:39; baseline874 next19:01:16; no-trade432 due17:28ish.
+Prepared future measurements stillNOTRUN; originalRingqualitydecisionOPEN.
+
 ## Combined guard repair verified — 2026-12-22 17:11 UTC
 
 ROOT fourtargetbuild166679/session81221 finished normal0; full qualifiedmatrix
