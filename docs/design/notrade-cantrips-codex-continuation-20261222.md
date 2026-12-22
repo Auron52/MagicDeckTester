@@ -1,6 +1,6 @@
 # No-trade handoff and Cantrips continuation
 
-Updated 2026-12-22 07:04 UTC. Active owner: Codex `/root`.
+Updated 2026-12-22 07:12 UTC. Active owner: Codex `/root`.
 Objective: pull; complete `notrade-bound-handoff-20261222-claude.md`; then
 analyze Cantrips through full convergence. The original no-trade measurement is complete; repair assessment and Cantrips
 implementation remain active. Continue the work, not just a summary.
@@ -84,8 +84,8 @@ matches this source/test, so this advances required shared-core verification
 without waiting to mutate PRIMARY. If final integration alters any tested code,
 rebuild/rerun the affected checks. Full Cantrips admission still remains below.
 A nonblocking USER question is pending whether to stop and
-restart PGO after repair; absent explicit cancellation leave it running. The
-full unit build remains active, and will require repaired-source rebuild/rerun.
+restart PGO after repair; absent explicit cancellation leave it running. The repaired private
+full-unit build is active; fresh execution follows its successful completion.
 Root backup monitors root/perf; bounded read-only /root/cantrips_life_audit
 finished39fd928de+333566f6e, closed its goal/timer, and verified references safe.
 Its sourced verdict is docs/design/cantrips-life-resource-audit-20261222.md.
@@ -104,6 +104,30 @@ No candidate rule-enabler can enter from these decks; new choice kinds are not
 reachable there. Thus the independent frozen-engine life study may proceed if
 PGO completes; Cantrips evidence still requires repaired source.
 
+## Root-owned pre-profile human decision protocol audit
+
+Root added an explicit positional profile sentinel `-` to
+scripts/audit_viewer_decisions.py: omit --profile in the engine command and use
+its defaults. Existing profiled calls are unchanged; the sentinel stays truthy
+so all targeted retries still run. Syntax and mocked profiled/default commands
+PASS. This is a Python tool change, outside frozen PRIMARYsrc/runtime inputs.
+No fabricated empty profile. No profile/admission/performance claim.
+
+Actual required40-game dynamic audit started07:10UTC, seed96930001/maxT12,
+PID1356765/session28115, small lane1/cap3. Exact command:
+`bash scripts/box_lane.sh --slots 1 --cap-gb 3 -- env
+MTG_BIN=/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/perf-audit/repaired-labels/mtg
+PYTHONUNBUFFERED=1 python3 scripts/audit_viewer_decisions.py
+decks/Cantrips/Cantrips.cod - 96930001 40 12`.
+Preserved repaired CLI SHA0602907fcfc2ca94eb3385e079524e2aa19f80a4625e780a552e3da9d8e2f1fe,
+source04c98c8eaa66ae59b84557e5c693c63862bf7ccb. Log/pid/receipt:
+OUTC/viewer-defaults.{log,pid}, viewer-defaults-receipt.json (hashes include
+script/deck/cardsDB/binary). Completion waiter843 and separate two-hour timer844
+VERIFIED live, due09:11:16UTC; root25min611/standby23 also monitor.
+Static self-guard/oracle cross-check clean; actual surface result PENDING.
+Read every HARD_MISS/DRIVER_FAILURE and manufacture any remaining UNVERIFIED
+choices; do not treat static checks as actual human menu coverage.
+
 ## Machine and preservation
 
 This host has 32 available CPUs, 23 GiB RAM and 24 GiB swap. One heavy process
@@ -119,8 +143,8 @@ K17 worktree. Early reference scan found250 trees all remotely protected; final
 ## Pull and git state
 
 Primary branch: `wip/notrade-cantrips-20261222`; combined source a7bb2d71;
-last pushed checkpoint333566f6e (push26659 completed0). Performance audit doc
-has an unstaged two-line update owned by the performance agent; preserve it.
+last pushed checkpointce085c0c3. Delivered private performance docs are imported;
+no child-owned edits remain. Root owns the current viewer-auditor tool change.
 Initial `git pull --rebase` fetched shared `origin/phase-1-2-deck-analyzer`
 da5dd90a0, then hit an old doc conflict. Quit rebase, restore only that conflicted
 doc from fetched HEAD, and start this WIP. Original branch
@@ -147,14 +171,10 @@ Logs OUT2/life-policy-{build,focused,full-units}.log. Regression binary SHA256:
 ec7a497f00e1b6645d387bdc2ca4da3423648822de034fda069962ed99ae8482.
 No private source/build mutation is pending.
 
-Combined PRIMARY Release unit build ACTIVE PID1313155/session6715/verified
-waiter658. Exact command: `ulimit -s 65536; bash scripts/box_lane.sh --slots 2
---cap-gb 4 -- env MTG_BUILD_JOBS=2 ./build.sh release -- --target mtg-test
-mtg-cantrips-test mtg-regression-test`. Log/pid in
-build/scratch/notrade-life-study-20261222/combined-units-build.{log,pid}.
-Includes full shared-core units because Cantrips touches shared priority/upkeep/
-combat. One small-lane2-job build, alongside heavy PGO2-job compile, for RAM.
-Do not mutate PRIMARY source while either compiles.
+Old-source PRIMARY unit build PID1313155/session6715/waiter658 completed0
+at06:59. Its binaries were not executed as repaired Cantrips evidence. Root
+repaired private full-unit build1355026 supersedes that verification scope.
+Do not mutate PRIMARY source until its PGO and frozen no-trade study finish.
 
 Current heavy ACTIVE PID1312120/session68113/verified completion waiter646:
 combined named-deck PGO ./build.sh pgo with the8affected decks plus

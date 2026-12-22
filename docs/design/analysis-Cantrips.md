@@ -18,8 +18,9 @@ independent pre-draw choice available without payoffs. Current catalog matches
 only Opt, present only in Cantrips, so this adds no existing deck workload.
 Full measured cost gate, suite tiers, profiles and Stage5 remain UNRUN and
 parent-owned. Parent's guarded no-trade strict report finished with 5120 pairs
-unchanged; its independent PRIMARY life-guard study is ongoing. PRIMARY combined PGO and full unit-target builds are active; runtime measurements
-have not started. Read the scope limits at the end of Stage2/3.
+unchanged; its independent PRIMARY life-guard study is ongoing. PRIMARY combined PGO remains active; its old-source unit build completed0.
+Root repaired-source private full-unit build and pre-profile dynamic viewer audit
+are active; cost/admission measurements have not started. Read the scope limits at the end of Stage2/3.
 
 ## Active convergence loop: priority census bounds
 
@@ -38,8 +39,8 @@ Calls20,866/children218,428 are exploratory; per-kind totals are CORRUPTED by th
 array overflow and must not be interpreted. Artifacts:
 build/scratch/cantrips-analysis-20261222/prep-census-7006.{stdout,stderr}.
 
-Stage5 performance agent /root/cantrips_perf_audit owns a separate private repair
-commit plus the independent lossless label-free enumeration refactor. Private
+Stage5 performance agent /root/cantrips_perf_audit delivered a separate private
+repair commit plus the independent lossless label-free enumeration refactor. Private
 repair19b41c4bc, constructed-life fixture490639d26 and labels5c2d13749 now PASS:
 counter+life2cases/247assertions; exact label/menu2cases/93,074assertions;
 final focused39cases/94,892assertions. Safe source04c98c8eaa66ae59b84557e5c693c63862bf7ccb,
@@ -60,15 +61,29 @@ One paired Release development replay7006/gi5/d5b20/maxT8/noJSON PASS: bothT5,
 not a general speedup or cost-admission result. Logs/receipts/verification and
 root integration preview are in build/scratch/cantrips-analysis-20261222/perf-audit/.
 
-PRIMARY protected PGO and
-full-unit builds still run on pre-repair source, which is frozen. No PRIMARY
-source change until they finish or USER explicitly cancels. A nonblocking
+PRIMARY protected PGO still runs on pre-repair source, which remains frozen
+through the independent no-trade study. Its old-source full-unit build finished0
+and is superseded for Cantrips by the root repaired private build. A nonblocking
 question asks whether to stop/restart PGO after the repair; absent a reply leave
 it running under CLAUDE.md's >10min cancellation rule. The no-trade study uses
 8 other decks without Cantrips' owned-stack stamp; verify scope before using the
 frozen engine for that independent measurement (PASS static owned-stack scope
 receipt OUT3/owned-stack-scope.json). Full Cantrips validation must
 use the repair, not the current builds.
+
+## Active pre-profile human protocol audit (07:10UTC)
+
+Root added explicit `-` profile sentinel support to audit_viewer_decisions.py,
+so required human protocol checks can use the actual engine default policy
+before analyzer/profile generation. Profiled invocations retain their arguments;
+targeted retries also accept the sentinel. Syntax/command checks PASS.
+Actual40-game sweep seed96930001/maxT12 is active: PID1356765/session28115,
+waiter843/twohour844 verified, small lane1/cap3. It uses the preserved repaired
+source04c98 CLI SHA0602907fcfc2ca94eb3385e079524e2aa19f80a4625e780a552e3da9d8e2f1fe.
+Exact command and ownership are in the continuation. OUTC/viewer-defaults.log
+and viewer-defaults-receipt.json preserve results and script/deck/DB/binary pins.
+Initial static expectations10types and oracle cross-check are clean; actual
+observed types, misses and targeted retries remain PENDING. No viewer server.
 
 ## Historical initial coverage and research
 

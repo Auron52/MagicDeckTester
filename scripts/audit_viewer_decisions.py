@@ -36,6 +36,8 @@ Usage:
   audit_viewer_decisions.py <deck> [profile] [base_seed] [n_games] [max_turns] [--no-sweep]
   audit_viewer_decisions.py <deck> <profile> [base_seed] [budget] [max_turns] --verify-card "<name>"
 
+  profile = -    : explicitly use the engine's default policy before a profile exists.
+                   Applies to both the sweep and its targeted seed-search retries.
   --sideboard     : also audit the .cod "side" zone (a Living Wish deck plays its sideboard).
   --no-sweep      : static analysis only (param expectations + oracle cross-check, no binary).
                     Fast pre-check usable at implementation time, before a profile exists.
@@ -3172,7 +3174,10 @@ def step(deck, prof, seed, gi, choices, max_turns, jitte=None, force_attackers=N
     # the engine silently replays the greedy default -- which reads as a HARD MISS here.
     # Harmless on decks without a Jitte (the chooser never fires). Replies accumulate in
     # `jitte` as "turn:count" pairs, NOT in the positional --choices stream.
-    cmd = [BIN, deck, "--profile", prof, "--claude-play", "--seed", str(seed + gi),
+    cmd = [BIN, deck]
+    if prof != "-":
+        cmd += ["--profile", prof]
+    cmd += ["--claude-play", "--seed", str(seed + gi),
            "--game-index", str(gi), "--max-turns", str(max_turns),
            "--reveal", "6", "--choices", ",".join(map(str, choices)), "--jitte-prompt",
            "--firebreathe-prompt"]
@@ -3748,7 +3753,7 @@ def main():
     # --verify-card mode: seed-search to confirm one card's decision surfaces (targeted repro).
     if verify_name:
         if prof is None:
-            print("ERROR: --verify-card needs a profile path.")
+            print("ERROR: --verify-card needs a profile path (or '-' for the default policy).")
             return 2
         cards, _ = load_deck_cards(deck, include_side=include_side)
         match = next((c for c in cards if c["name"].lower() == verify_name.lower()), None)
@@ -3831,7 +3836,7 @@ def main():
         print("No param-driven interactive decisions expected for this deck. PASS.")
         return 0
     if prof is None:
-        print("ERROR: a profile path is required for the dynamic sweep "
+        print("ERROR: a profile path (or '-' for the default policy) is required for the dynamic sweep "
               "(or pass --no-sweep for static-only).")
         return 2
 
