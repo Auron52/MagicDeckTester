@@ -1532,3 +1532,22 @@ passed Windows run **51086626439** at ~16:03 UTC: Release build, unit target
 (100% pass), viewer checks, and reference-backup check. The correction is now
 validated on that branch; its further Blaze work and combined integration
 still have separate gates.
+
+## CODEX stage-3 WIP integration (2026-12-22 ~16:11 UTC)
+
+Created and pushed `wip/duel-int-stage3` **96133f349** from the combined
+cast-order/DPE/flips preview. It merges the Windows-green five-deck viewer
+branch (`85f7d221c`) and the Windows-green Midrange Burn integrated preview.
+The sole Midrange Burn conflict in `src/ai/HeuristicArm.h` was resolved with
+its generic-discard and PW-leaf slots present and DEFAULT OFF, while retaining
+the USER-approved Cyclone `DUEL_CYCLE_NEEDS_REPLACER` default ON. The adjacent
+slot-name array has the same order. `git diff --cached --check` passed before
+the merge commit. Windows run **51105638264** is active; this branch is WIP,
+not yet the shared or primary tip.
+
+Read-only merge-tree previews against this head show clean merges for both
+`wip/duel-blaze-dual` **68eb9d6a1** and `wip/duel-vial` **a3121d6f3**.
+Those branches still require their own gates before merging. At 140/280
+finished census results the partial verifier reported only missing
+`batch.DONE` and 140 pending results, with no unexpected gate error; the
+census is still running.
