@@ -1318,6 +1318,14 @@ Cyclone #03's ON side B omits a turn-one Ponder; Merfolk #07's ON EE does not cr
 Wooded Foothills or cast Wild Growth; Stompy #24's ON EE chooses Forest instead of Temple Garden.
 Those are changed search decisions, not proof of which sublever caused them.
 
+Card-data check narrows that attribution: `OwnListArmsPainPay` reads `tap_self_damage` on the
+duel side's own list. Of the five A/B lists, only Merfolk has such a source (`Waterlogged Grove`).
+Thus the Cyclone #03 and Stompy #24 negative winner flips, and all Burn outcomes, isolate the
+fetched-shock choice already; Merfolk's three ON/OFF winner flips still need the two sublevers
+separated. The ON trace for Cyclone #03 has B omit a turn-one Ponder; Merfolk #07 has A hold its
+Foothills and Wild Growth; Stompy #24 has A choose Forest over Temple Garden. These show a search
+choice changed, not whether the extra shock answer made the chosen line illegal or missed a line.
+
 The life batch released both big locks. `duel-int` smoke took them at 13:59 UTC (PID 1375416,
 `int/smoke.HELD`); its queued 280-job five-deck census follows the smoke gate. Do not reorder or
 restart that chain merely because its marker has not appeared yet.
