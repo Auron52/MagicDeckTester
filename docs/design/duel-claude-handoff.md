@@ -2047,3 +2047,21 @@ the exact-head gate script now pins `89bc0e1be` and is live as driver PID
 **1792274** (session 68047), with `build.DONE` and `tests.DONE` markers under
 `build/scratch/duel/vial/image_active/`. The response branch itself remains
 red and is superseded by this active follow-up branch for integration.
+
+## CODEX linear Image integration candidate (2026-12-22 ~19:54 UTC)
+
+Created `wip/duel-int-stage3-image` from the repaired linear threat tip
+**8800e61ee**. Cherry-picked the ten Image commits from `bc8a03d7b` through
+`89bc0e1be`, skipping the duplicate Deluge fixture commit already on the
+base. All picks were linear and conflict-free. The pushed candidate is
+**57e5e0365**; its tree **69f5fee590b69b24617ee6bc1537fdd9a39995d6**
+exactly equals `git merge-tree --write-tree 8800e61ee 89bc0e1be`.
+`git diff --check 8800e61ee..HEAD` passed and the worktree is clean.
+
+Exact-head Windows run **51154898579** is in progress. A local exact-head
+Release build, focused `Duel Q9*` tests and full units are queued via
+`build/scratch/duel/int/stage3-image/gate.sh` (driver PID **1797930**,
+session 72413; `build.DONE` and `tests.DONE` markers). This is a WIP
+integration candidate, not a validated or shared landing. The threat and
+Image source CIs, local gate, final-tip smoke and twenty-seat replays still
+control whether it can advance.
