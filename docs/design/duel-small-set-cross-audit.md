@@ -172,6 +172,22 @@ pin is supplied, and the duel response menu supplies no Incinerator pin.
 The response options need to branch over those target choices before
 off-turn Incinerator is stage-3 validated.
 
+`wip/duel-incinerator-choice` 806d4dee5 now enumerates the legal target
+sequences as response options, including a second trigger whose choices depend
+on the first kill. Its unit fixture checks both target outcomes and both
+two-trigger orders; exact-head CI and integration are pending. This branch
+builds on the projection repair above. The existing frozen census binary
+contains neither repair.
+
+All ten reverse `CEN__Merfolk__Stompy` deals are finished: Merfolk wins six
+and Stompy four. The last four add own-turn Vial plays in deals 06 and 08,
+including Cosi's Trickster from Vial in deal 08. They show no off-turn Vial
+put. Stompy casts Natural Order on its following turn in deal 08 while Cosi
+is on the board; the frozen census binary predates the Q9 Cosi shuffle watcher,
+so this deal is a useful seed for a post-integration Cosi replay. The earlier
+Hexcatcher counter of World War Hulk in deal 00 and Terastodon self-Forest
+target choice in deal 02 remain the cross-side evidence for this seat.
+
 Deal 08 exposes a narrower self-target question. Burn's searched turn-4 line
 is `Searing Blaze>@burn/-1/25/0 + Chain Lightning>@burn/0/-2/-1` with no EE
 creature on the board. After Burn plays a Mountain, landfall Blaze targets its
