@@ -2336,3 +2336,202 @@ TEST_CASE("Cantrips reorder experiment: legacy Machinations is independent of th
     }
     CHECK(remaining[0].size() == 16); CHECK(remaining[1].size() == 16);
 }
+
+
+
+TEST_CASE("Cantrips reorder followup: blind Portent single uses the actual owner and restores context")
+{
+    struct RecordingProvider : CantripsProvider
+    {
+        mutable std::vector<std::array<int,3>> looks;
+        TopDisposition TopDispositionPick(const GameState& s,const std::vector<Card>& cards,LookKind kind,int keep) const override
+        {
+            looks.push_back({cards.empty() ? -1 : cards.front().m_number,
+                g_look_target_opponent ? 1 : 0,g_reorder_draw_after});
+            return CantripsProvider::TopDispositionPick(s,cards,kind,keep);
+        }
+    };
+    CBArm arm(true,true,false,true);
+    const bool bypass = HumanPlayActive() || DecisionUnpruned();
+    for (int controller : {0,1})
+    for (bool opponent : {false,true})
+    for (bool explicit_target : {false,true})
+    for (bool outer_owner : {false,true})
+    {
+        RecordingProvider provider; auto s = CS(); s.active_player_index = controller;
+        s.m_provider = &provider; s.stack_rules_observable = true; s.opponent_decked = true;
+        const int who = opponent ? 1-controller : controller;
+        CL(s.players[who].library,{CC("Island",601),CC("Ponder",602),CC("Guttersnipe",603)});
+        CL(s.players[1-who].library,{CC("Forest",701),CC("Mountain",702),CC("Lightning Bolt",703)});
+        StackEntry entry; entry.type = StackEntry::EntryType::Spell; entry.source = CC("Portent",900);
+        entry.controller_index = controller; entry.player_target = opponent ? 1 : 0;
+        if (explicit_target)
+        { entry.player_target = opponent ? 0 : 1; Target t; t.type = Target::Type::Player; t.player_index = who; entry.targets.push_back(t); }
+        ScopedLookOwner owner(outer_owner);
+        const int saved_draw = g_reorder_draw_after; g_reorder_draw_after = 42;
+        AIEngine ai; ai.SetSearchSettings(1,0);
+        const int pick = MtgTestSeam::BlindChooseDrawSpell(ai,s,entry,CD("Portent"));
+        CHECK(g_look_target_opponent == outer_owner); CHECK(g_reorder_draw_after == 42);
+        if (!opponent && !bypass) { CHECK(pick == -1); CHECK(provider.looks.empty()); }
+        else
+        {
+            CHECK(pick >= 0); CHECK(pick < 7); REQUIRE(!provider.looks.empty());
+            CHECK(provider.looks[0][0] == 601); CHECK(provider.looks[0][1] == (opponent ? 1 : 0));
+            CHECK(provider.looks[0][2] == 0);
+        }
+        CHECK(s.players[who].library[0].m_number == 601);
+        CHECK(s.players[1-who].library[0].m_number == 701);
+        g_reorder_draw_after = saved_draw;
+    }
+}
+
+TEST_CASE("Cantrips reorder followup: retained second Guttersnipe enables the actual Probe kill")
+{
+    if (HumanPlayActive() || DecisionUnpruned()) { return; }
+    CBArm arm(true,true,false,true); auto s = CBOnline();
+    CP(s,"Island",5); s.battlefield.back().tapped = true; // Ponder was already paid.
+    s.players[0].life = 3; s.players[1].life = 4; // After the original Guttersnipe's Ponder trigger.
+    CBHand(s,{"Gitaxian Probe"});
+    CL(s.players[0].library,{CC("Guttersnipe",601),CC("Island",602),CC("Island",603),CC("Island",604)});
+    CBStack(s,"Ponder"); const auto choices = CBResolutions(s); REQUIRE(choices.size() == 1);
+    AIEngine ai; GameEngine game(ai);
+    REQUIRE(ApplyUpkeepResponseStep(s,game,choices[0],false,UpkeepResponseScript::Control::PaymentOwned) != UpkeepResponseResult::Invalid);
+    REQUIRE(s.players[0].hand.size() == 2); REQUIRE(s.players[0].hand[1].m_number == 601);
+    CHECK(s.search_count == 0); CHECK(s.players[0].library.size() == 3);
+    Action gutter; gutter.kind = Action::Kind::CastFromHand; gutter.card_name = "Guttersnipe";
+    gutter.def = &CD("Guttersnipe"); gutter.hand_index = 1; gutter.cast_card_number = 601;
+    gutter.cost = gutter.def->card.m_mana_cost;
+    REQUIRE(ai.CastMainSpell(s,gutter,false)); MtgTestSeam::GeResolveStack(game,s);
+    CHECK(s.players[1].life == 4); // Creature cast does not trigger the first Guttersnipe.
+    Action probe; probe.kind = Action::Kind::CastFromHand; probe.card_name = "Gitaxian Probe";
+    probe.def = &CD("Gitaxian Probe"); probe.hand_index = 0; probe.cast_card_number = 500;
+    probe.cost = probe.def->card.m_mana_cost; probe.phyrexian_life = 2;
+    REQUIRE(ai.CastMainSpell(s,probe,false)); CHECK(s.players[0].life == 1);
+    MtgTestSeam::GeResolveStack(game,s); CHECK(OpponentHasLost(s)); CHECK_FALSE(SelfHasLostUnderModel(s));
+    REQUIRE(s.stack.size() == 1); CHECK(s.stack.front().source.m_name == "Gitaxian Probe");
+}
+
+TEST_CASE("Cantrips reorder followup: legacy unpruned overrides an enabled Niv single or pair")
+{
+    if (HumanPlayActive()) { return; }
+    CBArm saved; NivMizzetComboProvider provider;
+    heurarm::t_arm[heurarm::NIV_CANTRIP_RULES] = 1;
+    heurarm::t_arm[heurarm::NIV_PONDER_KEEP_SHUFFLE] = 1;
+    for (bool single : {false,true})
+    {
+        heurarm::t_arm[heurarm::NIV_PONDER_SINGLE] = single;
+        auto s = CS(); s.m_provider = &provider; s.stack_rules_observable = false;
+        s.players[0].lands_played_this_turn = 1;
+        for (int i = 0; i < 3; ++i) { CP(s,"Island",i+1); }
+        CBHand(s,{"Ponder"});
+        CL(s.players[0].library,{CC("Island",601),CC("Ponder",602),CC("Lightning Bolt",603),CC("Opt",604)});
+        std::set<std::vector<int>> results;
+        for (const auto& p : TurnSolver::EnumerateMainPlans(s,true))
+        {
+            if (p.actions.size() != 1 || p.actions[0].kind != Action::Kind::CastFromHand || p.actions[0].card_name != "Ponder") { continue; }
+            auto q = s; TurnSolver::ApplyPlan(q,p,true);
+            REQUIRE(q.players[0].hand.size() == 1); REQUIRE(q.players[0].library.size() == 3);
+            std::vector<int> ids{q.players[0].hand[0].m_number};
+            for (const Card& c : q.players[0].library) { ids.push_back(c.m_number); }
+            // Include shuffle identity even if its physical permutation happens to duplicate a keep.
+            ids.push_back(q.search_count > s.search_count ? 1 : 0); results.insert(ids);
+        }
+        CHECK(results.size() == (DecisionUnpruned() ? 7 : single ? 1 : 2));
+    }
+}
+
+
+TEST_CASE("Cantrips response safety: Opt above paid Brainstorm reaches a Bolt that resolving first cannot")
+{
+    if (HumanPlayActive()) { return; } // This fixture executes autonomous paid announcements.
+    using Kind = UpkeepResponseChoice::Kind;
+    const auto control = UpkeepResponseScript::Control::PaymentOwned;
+    struct Line { GameState state; UpkeepResponseScript script; };
+    auto step = [&](Line line,const UpkeepResponseChoice& choice)
+    {
+        AIEngine ai; GameEngine game(ai);
+        line.script.control = control; line.script.choices.push_back(choice);
+        REQUIRE(ApplyUpkeepResponseStep(line.state,game,choice,true,control) != UpkeepResponseResult::Invalid);
+        return line;
+    };
+    auto announce = [&](const Line& line,const char* name)
+    {
+        const auto menu = CollectUpkeepResponses(line.state,control);
+        const auto it = std::find_if(menu.begin(),menu.end(),[&](const auto& c)
+        { return c.kind == Kind::Spell && c.action.card_name == name; });
+        REQUIRE(it != menu.end()); return step(line,*it);
+    };
+    std::function<std::vector<Line>(const Line&)> resolve_all;
+    resolve_all = [&](const Line& line)
+    {
+        if (line.state.stack.empty()) { return std::vector<Line>{line}; }
+        REQUIRE(line.state.stack.size() <= 2);
+        std::vector<Line> out;
+        for (const auto& choice : CollectUpkeepResponses(line.state,control))
+        {
+            if (choice.kind != Kind::SpellResolve && choice.kind != Kind::Pass) { continue; }
+            const auto resolved = resolve_all(step(line,choice));
+            out.insert(out.end(),resolved.begin(),resolved.end());
+        }
+        REQUIRE(!out.empty()); return out;
+    };
+    auto has_bolt = [](const GameState& s)
+    { const auto& h=s.players[s.active_player_index].hand;
+      return std::any_of(h.begin(),h.end(),[](const Card& c) { return c.m_number == 604; }); };
+    for (int controller : {0,1})
+    for (bool prune : {false,true})
+    {
+        CAPTURE(controller); CAPTURE(prune); CBArm arm(prune,prune,prune,prune);
+        auto initial = CS(); initial.active_player_index = controller;
+        initial.stack_rules_observable = true; initial.players[controller].lands_played_this_turn = 1;
+        initial.players[1-controller].life = 3;
+        CP(initial,"Island",1,controller); CP(initial,"Island",2,controller); CP(initial,"Mountain",3,controller);
+        initial.players[controller].hand={CC("Brainstorm",50),CC("Opt",51)};
+        auto& lib=initial.players[controller].library;
+        CL(lib,{CC("Island",601),CC("Island",602),CC("Island",603),CC("Lightning Bolt",604),CC("Island",605)});
+        for (int i=0;i<15;++i) { lib.push_back(CC("Island",700+i)); }
+        Line start; start.state=initial; start.script.control=control;
+        auto pending=announce(start,"Brainstorm");
+        REQUIRE(pending.state.stack.size()==1); CHECK(pending.state.stack.back().source.m_name=="Brainstorm");
+        REQUIRE(pending.state.players[controller].hand.size()==1);
+        CHECK(pending.state.players[controller].hand[0].m_number==51);
+        CHECK(std::count_if(pending.state.battlefield.begin(),pending.state.battlefield.end(),
+            [](const Permanent& p) { return p.tapped; })==1);
+        CHECK_FALSE(pending.state.battlefield[2].tapped);
+        const auto committed=pending.state; pending.script.choices.clear();
+        int wins=0;
+        for (auto line : resolve_all(announce(pending,"Opt")))
+        {
+            CHECK_FALSE(SelfHasLostUnderModel(line.state));
+            if (!has_bolt(line.state)) { continue; }
+            CHECK(line.state.players[controller].library.size()==18);
+            line=announce(line,"Lightning Bolt");
+            for (auto won : resolve_all(line))
+            {
+                CHECK(OpponentHasLost(won.state)); CHECK_FALSE(SelfHasLostUnderModel(won.state)); ++wins;
+                // The searched-plan apply host must replay the same committed prefix.
+                TurnSolver::Plan plan; plan.main_preparation=std::make_shared<const UpkeepResponseScript>(won.script);
+                auto replay=committed; REQUIRE(TurnSolver::ApplyMainPreparation(replay,plan,true));
+                CHECK(TurnSolver::SimKeyDigestForTest(replay)==TurnSolver::SimKeyDigestForTest(won.state));
+            }
+        }
+        CHECK(wins>0);
+        int delayed_opt=0;
+        for (const auto& after_brainstorm : resolve_all(pending))
+        {
+            CHECK_FALSE(has_bolt(after_brainstorm.state));
+            const auto menu=CollectUpkeepResponses(after_brainstorm.state,control);
+            const auto opt=std::find_if(menu.begin(),menu.end(),[](const auto& c)
+            { return c.kind==Kind::Spell && c.action.card_name=="Opt"; });
+            if (opt==menu.end()) { continue; }
+            for (const auto& after_opt : resolve_all(step(after_brainstorm,*opt)))
+            {
+                ++delayed_opt; CHECK_FALSE(has_bolt(after_opt.state));
+                CHECK_FALSE(OpponentHasLost(after_opt.state)); CHECK_FALSE(SelfHasLostUnderModel(after_opt.state));
+                CHECK(std::any_of(after_opt.state.players[controller].library.begin(),after_opt.state.players[controller].library.end(),
+                    [](const Card& c) { return c.m_number==604; }));
+            }
+        }
+        CHECK(delayed_opt>0);
+    }
+}
