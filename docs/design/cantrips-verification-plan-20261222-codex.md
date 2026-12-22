@@ -48,19 +48,30 @@ Particular cases to insist on in review/runtime:
 - Human prompts mandatorydig, each Manamorphose color, target+reorder, bearer,
   Ringlootdiscard, upkeepcast/pass; source art and context accurate.
 
-## Discard-policy proposal hypotheses (NOT implemented/approved)
+## USER bucket rule and outstanding quality decision
 
-Author complete bucket policy after analyzer searched labels/site-rate pass.
-Potential roles: mana/colorcoverage + nextlanddrop (twoearly), two permanent
-payoffs NET OF BOARD, dig/cantrip reserve, then threats/overflow. Ring-active
-board may promote a needed creature; lethal Bolt is statepromoted. Compare
-Fiery/Gutter stackable damage against Talrand’s delayed tokens from evidence.
-Manamorphose’s mana-neutral cast can be valuable with live payoffs; Brainstorm
-needs look/putback sequencing with later bottom/shuffle. These are hypotheses,
-not rankconstants. Preserve quota-first/netboard/upwardfungibility/distance
-principles; parentauthors bestshot, presents rationale/data toUSER, measures
-noninferiority. Cleanup and Ringloot are DIFFERENT sites: count real trace vs
-cleanup labels; use best-vs-inverse bounds at unlabelled noncleanup sites.
-Do not claim STATUS_QUO_OK flat-order verdict completes mandatory bucketwork.
+Latest USER instructions supersede the earlier two-payoff hypothesis. Reserve
+ONE threat and THREE TOTAL mana across battlefield/hand, allocating only the
+remaining deficit to retained hand slots. Guttersnipe precedes Fiery Inscription,
+Talrand is backup. Once both quotas are deployed and the land drop is spent,
+every hand slot may hold cantrips/Bolt. When the land drop remains open retain a
+useful drop. Use the same allocator for Brainstorm's actual smaller retained
+hand, avoiding duplicate lands/payoffs beyond the quota. Fill remaining space
+with free/strong cantrips and useful Bolts; if those are unavailable keep a
+second payoff, then extra mana. Verbatim USER rulings are in analysis-Cantrips.md.
 
-No simulation result or heuristic approval recorded here yet.
+The private implementation is reviewable at source784260/test97f722; final
+receipt explicitly COMPLETE_WITH_ONE_OPEN_QUALITY_REGRESSION. The original Ring
+combat test still misses a guaranteed same-turn Bolt kill when Sleight instead
+keeps a land to reach three mana from two with the drop spent. USER has been
+asked whether proven immediate lethal overrides that floor; no override is
+implemented pending the answer. Preserve the original test unchanged. Final
+policy adoption/noninferiority remain unestablished; continue independent work.
+
+Cleanup and Ringloot are DIFFERENT sites: count real trace versus cleanup labels;
+use best-versus-inverse bounds at unlabelled noncleanup sites BEFORE narrowing.
+Owned Ring loot currently retains its full physical-hand fan. Scry kept subsets
+remain searched; the prototype narrows their ordering. Human/unpruned choices
+stay complete, and every Ponder kept/shuffle receipt must resolve correctly.
+Do not treat a flat-order STATUS_QUO_OK or this private prototype as completion
+of the required full analysis, quality measurements or final verification.

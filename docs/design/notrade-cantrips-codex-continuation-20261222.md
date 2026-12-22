@@ -1,6 +1,6 @@
 # No-trade handoff and Cantrips continuation
 
-Updated 2026-12-22 13:47 UTC. Active owner: Codex `/root`.
+Updated 2026-12-22 13:55 UTC. Active owner: Codex `/root`.
 Objective: pull; complete `notrade-bound-handoff-20261222-claude.md`; then
 analyze Cantrips through full convergence. The original no-trade measurement is complete; repair assessment and Cantrips
 implementation remain active. Continue the work, not just a summary.
@@ -65,6 +65,30 @@ root can prepare actual small pooled-engine flag/restoration probe with this CLI
 
 Actual13:44audit: study42337 still3activeCPU finalgames; baseline88332 reached
 200/1000 with32workers. RAM12GiBavailable,swap0,nproc32. No PRIMARY runtime edits.
+
+## Ownership/status audit13:55UTC
+
+ROOT actual13:53audit: study42337 remains3activefinalHinataHGgames, baseline88332
+32activeworkers with completedgi255; no-completion claim. Viewer39064 and105449
+still advancing, RAM9GiBavailable/swap0. Recurringroot25min431 still VERIFIED;
+backup24 fired13:47:57/rootactive, replacement26 VERIFIED due14:13:15UTC.
+Freshvalidationowner checkpointd72c6f71c; private officialbuild118903/session40986,
+its completion/2h21 and25min5 VERIFIED. Exactpre-change validation CLI repro runs
+separately; no PRIMARY src/data/script changes. Rootowns fallback if inactive.
+
+Prototype bounded goal COMPLETE, finaldocHEADdb8e35bac pushed, testedsource/test
+unchanged. Prescribed independent prune-review child `/root/cantrips_bucket_review`
+ACKed toolaccess; read-only review of provider/consumer cornercases, owntracked
+docs/design/cantrips-bucket-review-20261222-codex.md. Root backup, no duplicatesuite
+or bigprocess. Knownfloor/lethal case disclosed as alreadyOPEN, not a new finding.
+
+Prototype Windowsrun51073806952 currentbuild remainsactive remotely. Childwatcher
+119685 disappeared without durableci-watch.rc when childfinished; inheritedsession
+1066 was inaccessible fromroot. RootPIDobserver491 detected this (NOT a CIresult).
+Root launched its OWN `gh run watch 51073806952 --interval 60 --exit-status`,
+session81725, durableOUTPROTO/ci-watch-root.{log,pid,rc}; completion495 VERIFIED.
+Separate2h488 remainsVERIFIED due~15:53UTC. Do not rely on a childowned shell
+watcher surviving childcompletion. Originalchildlog preserved; noCIcancel/restart.
 
 ## Prototype delivery and integration preview13:52UTC
 
