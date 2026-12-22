@@ -22,7 +22,7 @@ PARAMS = ("etb_untap_lands", "untap_x_mana_sources", "mana_requires_land_subtype
           "soulbond_grants_untap_self_cost", "untap_pump_cost")
 
 
-def prepare():
+def prepare(seed_shift=0):
     cards = {c["name"]: c for c in json.loads((ROOT / "src/cards/data/cards.json").read_text())["cards"]}
     files, profiles = suite._read_map("DECK_FILE"), suite._read_map("DECK_PROF")
     decks = []
@@ -57,6 +57,8 @@ def prepare():
                         job.update(starting_life=30, opponent_heads=2)
                     jobs.append(job)
     # Verify independence within each deck/format/arm and exact pairing.
+    for job in jobs:
+        job["seed"] += seed_shift
     identities = defaultdict(set)
     for job in jobs:
         arm, rest = job["name"].split("__", 1)
@@ -164,6 +166,10 @@ def report():
     diagnostics = re.findall(r"no-trade bound\): eligible=(\d+) found_among_eligible=(\d+)", err)
     assert len(diagnostics) == 1, diagnostics
     result["diagnostic"] = dict(eligible=int(diagnostics[0][0]), found=int(diagnostics[0][1]))
+    resource_guard = re.findall(r"no-trade resource guard\): vetoed=(\d+)", err)
+    if resource_guard:
+        assert len(resource_guard) == 1, resource_guard
+        result["diagnostic"]["resource_vetoed"] = int(resource_guard[0])
     (OUT / "report.json").write_text(json.dumps(result, indent=2) + "\n")
     print(json.dumps(result, indent=2))
 
@@ -171,5 +177,13 @@ def report():
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("action", choices=("prepare", "report"))
+    parser.add_argument("--out", type=Path, default=OUT,
+                        help="separate evidence directory; preserves the original frozen run")
+    parser.add_argument("--seed-shift", type=int, default=0,
+                        help="offset every prepared seed for an independent held-out validation")
     args = parser.parse_args()
-    (prepare if args.action == "prepare" else report)()
+    OUT = args.out if args.out.is_absolute() else ROOT / args.out
+    if args.action == "prepare":
+        prepare(args.seed_shift)
+    else:
+        report()

@@ -1,6 +1,6 @@
 # No-trade handoff and Cantrips continuation
 
-Updated 2026-12-22 03:34 UTC. Active owner: Codex `/root`.
+Updated 2026-12-22 03:41 UTC. Active owner: Codex `/root`.
 Objective: pull; complete `notrade-bound-handoff-20261222-claude.md`; then
 analyze Cantrips through full convergence. The no-trade proof and measurements
 are complete; Cantrips is in implementation. Continue the work, not just a summary.
@@ -38,7 +38,7 @@ K17 worktree. Early reference scan found250 trees all remotely protected; final
 
 ## Pull and git state
 
-Primary branch: `wip/notrade-cantrips-20261222`; last pushed commit a789afa55.
+Primary branch: `wip/notrade-cantrips-20261222`; last pushed commit8853bc722.
 Initial `git pull --rebase` fetched shared `origin/phase-1-2-deck-analyzer`
 da5dd90a0, then hit an old doc conflict. Quit rebase, restore only that conflicted
 doc from fetched HEAD, and start this WIP. Original branch
@@ -48,8 +48,9 @@ linear rebase; own WIP pushes are allowed. Preexisting untracked build.lock and
 run4.pid are preserved. User's 60-card `decks/Cantrips/Cantrips.cod` is tracked
 in903205bd0 and unchanged apart from git's line-ending normalization.
 
-Primary source is still frozen and clean: HEAD:src
-`310f48bb749193b860eba2465b433daa92ef74a0`. No Cantrips source changes are here.
+Primary source is frozen and clean for resource-guard measurement: HEAD:src
+`014c3e52826911ec57e9702236d524034e858e15`, commit8853bc722. The original
+measured source310f48 remains preserved in its frozen run. No Cantrips code here.
 Modern Auras GT attribution/promotion was committed and pushed in c55b28fd3.
 Root now extends the no-trade investigation per USER steering, independently of
 the Cantrips private tree. New energy-consequence test is root-owned.
@@ -66,10 +67,35 @@ resource-cost guard (retain full refinement if original payment spent life or
 energy). Release mtg+regression target built via./build.sh, session25529 completed
 rc0. Guarded-ON focused4cases/65assertions and full985cases/3,404,780assertions
 PASS; unit session29045 completedrc0. Next quick Release development census, then
-PGO pooled guarded A/B at next stable source (possibly with Cantrips integration
-to avoid duplicate full PGO builds), preserving old evidence. No running root
-engine/build at03:36. Cantrips build3 completed successfully; sole integrator
-runs focused tests then implements concrete internal mana color allocation.
+Quick128-game Release development census DONErc0:67,633 guarded eligible,
+zero improvements among them;95,950 resource vetoes;41.34% eligible calls retained.
+No timing claim. OUT2=`build/scratch/notrade-resource-guard-20261222` contains
+quick manifest, SHA pins, stdout/stderr and report. Session24915/waiter363 done.
+
+ACTIVE whole-suite PGO+LTO build, started03:40UTC: shell/flock PID1269076,
+session14018, verified completion waiter exec377. Two compile jobs for RAM safety
+beside integrator's two-slot build; training32workers. Command:
+`ulimit -s65536; flock build/heavy.lock env MTG_RSS_CAP_GB=17 MTG_BUILD_JOBS=2
+PGO_COMPILE_JOBS=2 PGO_THREADS=32 ./build.sh pgo > OUT2/pgo-build.log 2>&1`.
+Root timers313/321 and backup timer10 remain active. No primary source edits or
+Cantrips cherry-pick until this PGO and guarded pooled A/B finish.
+
+NEXT on completion: stage672-job OUT2/manifest.json with vol_stage.VOLUME set to
+PRIMARY/build/runs (default script names other checkout), name
+`notrade-resource-guard-20261222-codex`, current PGO binary; envRSS17,
+MTG_DUMP_WINS1,MTG_ESC_SKIP_LOG1,MTG_PAY_REFINE_STATS1; --extra '--threads32'
+(as separate actual words). Launch run.sh foreground under heavy.lock with
+PID/session/completion waiter; preserve existing original run. Link OUT2
+batch.stdout->stage/batch.out,batch.stderr->stage/batch.err,STAGED.json->receipt.
+Prepared helper supports --out and --seed-shift200000; independent held-out
+seeds96600001std/96610001HG. Report with same --out, plus balanced ab_wall.py.
+Inspect every changed outcome/line and diagnose residual eligible-found calls.
+
+Cantrips build3 linked successfully, focused14/16cases passed; split W/B mana
+allocation real failure is being replaced by concrete internal payer enumeration;
+Drake token expectation corrected. Agent also fixes confirmed pre-draw/upkeep
+response gap: Bolt or Manamorphose on-cast lethal before empty-library draw,
+including queued Portent draw trigger. Await tested coherent private commits.
 
 Full proof, results and reproduction: `docs/design/notrade-bound-results-20261222-codex.md`.
 Bound is DISPROVEN at equality: Brushland + Wild Growth can save life, and Aether

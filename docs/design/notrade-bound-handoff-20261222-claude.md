@@ -1,22 +1,22 @@
 # Handoff: make `MTG_PAY_REFINE_NOTRADE_BOUND` safe to ship (START HERE, 2026-12-22)
 
-**Codex continuation (2026-12-22):** the original condition is now disproven by
-two executable equality counterexamples: Brushland + Wild Growth saves life,
-and Aether Hub + Wild Growth saves energy, while keeping identical taps and
-mana output. Both pass with the bound OFF and fail with it ON; diagnostic mode
-reports `eligible=2 found_among_eligible=2`. The full current-source regression
-unit target passes all 984 cases / 3,404,753 assertions with the default OFF.
-The pooled census and 5,120-pair held-out A/B are complete: all win turns match,
-balanced wall ratio ON/OFF is 0.966, but an exact Selesnya replay loses one
-avoidable life ON. The default decision remains the USER’s; the question has
-been submitted, with OFF recommended. Default-unset combined validation and an
-independent pulled-base comparison are now complete; two stale Modern Auras
-expectations were attributed to the pulled base and promoted through the harness.
-The USER asks about slower turns and1v1: none of5,120 paired outcomes/turns differ;
-interactive opponents were not tested. Default remains OFF pending a clear ruling.
-Results and reproducible evidence are in
-[`notrade-bound-results-20261222-codex.md`](notrade-bound-results-20261222-codex.md). Current ownership, exact commands,
-processes and evidence are in
+**Codex continuation (03:41UTC):** the original condition skips life- and
+energy-saving payments. Its frozen5,120-pair held-out A/B has no slower turns
+and saves3.4% thread wall time. The USER regards spare life as irrelevant to the
+goldfish objective, raises1v1 and energy consequences, and asks us to assess
+sensible repairs before discarding those savings. A constructed two-payment
+Aether Hub + Wild Growth test proves that the lost energy can prevent a later
+`{U}` payment through the actual shared payer. A guard now retains full refinement
+when the original payment spent life or energy. Guarded-ON resource tests pass;
+all985 regression unit cases pass. Quick128-game development census:67,633
+retained eligible calls, zero improvements found;95,950 calls vetoed. Full
+PGO+LTO guarded census/A-B is ACTIVE with new held-out seeds. This repairs the
+known resource examples, not yet the independent source-ceiling proof obligation.
+Experimental default remains OFF while assessment continues; no rejection or
+new default ruling is inferred. The original frozen run is preserved.
+
+Results: [`notrade-bound-results-20261222-codex.md`](notrade-bound-results-20261222-codex.md).
+Exact ownership, commands, processes and next stage:
 [`notrade-cantrips-codex-continuation-20261222.md`](notrade-cantrips-codex-continuation-20261222.md).
 
 Written for the next agent (Codex). This is the first task, ahead of the new deck. Claude closed its

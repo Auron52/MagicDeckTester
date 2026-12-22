@@ -1,8 +1,9 @@
 # No-trade payment bound: validation results, 2026-12-22
 
-The existing bound is **not exact**. Leave the default OFF pending the USER’s
-decision. The held-out sample shows a modest runtime reduction with unchanged
-win turns, but the shortcut can skip payments that avoid life or energy costs.
+The original condition is **not exact**. Its held-out sample saves3.4% thread
+wall time with unchanged win turns. A resource-cost guard now repairs the two
+known counterexamples; its separate validation and savings measurement is ACTIVE.
+The experimental default remains OFF while that assessment is completed.
 
 ## Proof and executable counterexamples
 
@@ -50,9 +51,20 @@ resource tests now pass ON, and the two-arm continuation test retains the energy
 and pays the next `{U}` in both arms. Focused guarded-ON checks:4cases/65assertions
 PASS; all current regression units:985cases/3,404,780assertions PASS. The guard
 also preserves these resources for1v1; opponent-policy validation remains unrun.
-It does not prove the independent source-ceiling assumptions. Measure the guarded
-variant separately, preserve the original pooled evidence, and keep the default
-choice pending the USER's assessment of the completed evidence.
+It does not prove the independent source-ceiling assumptions.
+
+A quick Release development census (128 games across the eight eligible suite
+decks, shipping play settings) completedrc0. Of163,583 calls that the original
+condition would skip, the guard allows67,633 and vetoes95,950 (41.34% remain).
+Full diagnostic refinement found **zero** improvements among the67,633 retained
+calls. This measures call eligibility, not runtime retention or exactness. Pins,
+manifest, report and outputs: `build/scratch/notrade-resource-guard-20261222/quick.*`.
+
+The guarded engine is frozen at commit8853bc722, src
+`014c3e52826911ec57e9702236d524034e858e15`. Whole-suite PGO+LTO build ACTIVE,
+followed by a separate672-job pooled census/A-B:1,792 diagnostic games plus5,120
+paired games, independent held-out seeds96600001/96610001. Original run stays
+untouched. Exact command/process and continuation are in the root checkpoint.
 
 ## Frozen pooled measurement
 
