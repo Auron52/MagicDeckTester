@@ -1505,6 +1505,12 @@ remain gates before integration. At this checkpoint the five-deck census has
 136/280 duel traces and no `unsupported:`, assertion, or abort marker in its
 batch stderr; it has not finished.
 
+Follow-up **68eb9d6a1** strengthens the off-turn landfall test: the animated
+walker reaches zero loyalty on the first hit, while a delayed creature-death
+effect only fires if Blaze's second hit still marks lethal damage. Its Windows
+run is **51103264761**. The reference-safety script passed again across all
+78 registered checkouts after this worktree was added.
+
 The older `wip/duel-suspend-burn` Windows run **51079074572** built but
 failed one of 4,886 unit cases: its projected Swiftspear did not gain the
 expected +1/+1 from an off-turn cast (`test_duel_wp10c.cpp:561-562`). That is
