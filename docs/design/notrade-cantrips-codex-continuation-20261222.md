@@ -66,6 +66,47 @@ root can prepare actual small pooled-engine flag/restoration probe with this CLI
 Actual13:44audit: study42337 still3activeCPU finalgames; baseline88332 reached
 200/1000 with32workers. RAM12GiBavailable,swap0,nproc32. No PRIMARY runtime edits.
 
+## New independent review defects14:00UTC — ROOT private repair starting
+
+Review child found two distinct correctness defects, independently confirmed by
+ROOT source inspection. Cleanup's retained-count formula subtracts staged-card
+representations AFTER clamping to7, reserving too few actual hand slots. Concrete
+8actual+2staged fixture Gutterx3/Islandx4/Ponder wrongly sheds fourthIsland rather
+than thirdGutter. Correct target clamps actual eligible hand count minus one.
+Legacy non-stack-observable Portent action fan queries owner keep/shuffle policy
+without target-owner context, narrowing opponent order choices as well. Owned
+stack-resolution path already preserves opponent fullwidth; existing test misses
+the legacy host. Fix must also prevent mixing materialized owned keep/shuffle
+clones with lazy full opponent order fans in one M3block.
+
+ROOT coordinates privateprototype source/test repair on branch
+wip/cantrips-buckets-prototype-20261222 atdb8e35bac (testedsourced866c51d0).
+Review child remains READONLY and will document findings. Add exact regressions,
+build/run them against old CPP first, then correct allocator/legacy axis and
+rebuild/reverify focused/baseline/UI tests; no headers changed during a build.
+Original Ring strict-floor missedkill stays OPEN/unchanged, no lethal override.
+No PRIMARY src/runtime or live binary/data pins are modified. Existing census
+uses frozen copied784260/CLIfc68, so remains a valid pre-amendment diagnostic.
+
+Review deliveredaca67ecca88adf162379185d90521ac22b13f6fb, pushed/remoteverified
+backup/cantrips-bucket-review-20261222-codex, bounded goal COMPLETE. Its doc
+cantrips-bucket-review-20261222-codex.md includes two additional consumers of
+these same defects: noncleanup Ring loot above8actualcards needs nActual-1,
+not hardcoded7; BlindChooseDrawSpell builds its count from own library before
+Portent targetscope, then evaluates ordinals against opponent's fullmenu. Fresh
+implementation owner should cover these too; reviewagent must notresume.
+
+Frozen784260 pairedcensus completed0/BATCHdone2; receipt.json verifies allpins.
+BothT5; baseline319083work/digebf292571e5a60d1, prototype397522/dg9fcae128b500cfb5
+(+78439/+24.58%work). No demonstrated saving in this seed. Actualtracecomparison
+trace-differences.json: identical opening/mulligan/allrecords throughT4; T5
+baselinePortentopponent first thenPreordain/Ponder/MM/Preordain, prototype
+Preordain/Ponder/MM/Preordain/Opt thenownPortent. CombatkillsbothT5. This does
+not attribute work delta to a particular hook or the newlyfound Portentbug.
+Aggregatecensus511572children/140488endpoints coversBOTHarms, no perarmremovalrate.
+realcleanup0/rollout141; one-seed noquality/timing/adoption claim. Observer476
+complete0; separate2h477 explicitly retired afteractualcompletion.
+
 ## Ownership/status audit13:55UTC
 
 ROOT actual13:53audit: study42337 remains3activefinalHinataHGgames, baseline88332
