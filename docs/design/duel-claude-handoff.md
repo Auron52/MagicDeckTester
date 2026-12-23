@@ -2686,3 +2686,24 @@ This leaves the combined branch's separate Incinerator trigger-target menu
 intact. Exact-head Windows **51251811789** is queued. The superseded `f97`
 Linux gate was stopped before admission, and the combined `cce` Release,
 focused and full-unit gate is queued under `build/scratch/duel/int/final_cce/`.
+
+## CODEX Windows Image fixture follow-up (2026-12-23 ~06:00 UTC)
+
+The `f97c04362` and `9c5110582` Windows runs failed in test compilation at
+`test_duel_vial_q9.cpp:631`: doctest on MSVC cannot decompose the compound
+`CHECK_FALSE(p.is_token && CardHasSubtype(...))` expression. This is a test
+fixture error. The combined branch `wip/duel-inc-blaze` now has the same check
+through a named Boolean at **`d8fba4b9a`** (pushed, clean). Its exact-head
+Windows run is **51261269398**, initially queued. The old `cceae85da` run
+and the still-building `a31c75143` and `91dd123a6` runs were cancelled because
+they contained the same fixture. The unstarted `cce` Linux gate was stopped;
+the new exact-head Release, Q9/Blaze-focused and full-unit gate is queued at
+`build/scratch/duel/int/final_d8f/gate.sh`. None of these new gates has a
+verdict yet. The provider-owned Terastodon 4/6/8 matched trial remains on its
+unchanged, Windows-green `500583301` source head; no width has been adopted.
+
+The DPE build reached its unit-test objects without a reported error. A
+head-guarded focused/full-unit follow-up is waiting on `dpe/build1.DONE` at
+`build/scratch/duel/dpe/followup_units.sh`; it writes separate `focused.DONE`,
+`full.DONE`, and `followup_units.DONE` markers. DPE no-op and continuation
+validation remain required afterward.
