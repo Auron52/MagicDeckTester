@@ -3075,3 +3075,15 @@ choice; (5) `MTG_UNPRUNED` offers all legal 0/1/2/3-target sets while the
 provider's weak-board fixture still returns one choice; (6) search and
 executor agree on the resulting state and trace. The numeric 2/3/4/6/8
 ceiling trial remains separate from this timing repair.
+
+## CODEX Terastodon integration base (2026-12-23 ~10:05 UTC)
+
+Created and pushed `wip/duel-tera-postput-base` at `9870c0f75`, descending
+from `c29c93dd9` and combining the behavior-neutral trigger-menu extraction
+(`62224e4ce`) with the name-only hand-cost fix (`4c45db388`). The cherry-pick
+was clean; `git diff --check c29c93dd9..9870c0f75` passed. This branch is a
+source integration base for the eventual per-reveal Call change. It does not
+fix Call's early fan or the K-burst trigger choice yet, and it has not passed
+an exact-head Release gate. The individual exact-head gates, Windows checks,
+and the 2/3/4/6/8 cap replays are still in flight; do not treat this branch as
+the final stage-3 source until those results and the Call fix are integrated.
