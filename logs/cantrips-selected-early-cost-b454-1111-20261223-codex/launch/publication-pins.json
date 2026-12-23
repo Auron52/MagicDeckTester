@@ -1,0 +1,54 @@
+{
+  "STAGED.json": {
+    "sha256": "700dc3636aab14febaa2db0fed64dbaa07b87da2fcb0dda6974a73bd96b4aa0c",
+    "origin": "/workspaces/MagicDeckTester/build/runs/cantrips-selected-early-play-cost-b454-1111-20261223-codex/STAGED.json"
+  },
+  "STAGING_ACTUAL_EXIT.json": {
+    "sha256": "dc10c4377d38b65693678cf99cce5c42a3cbe31f22782416b28c1fcb45454e8b",
+    "origin": "/workspaces/MagicDeckTester/build/runs/cantrips-selected-early-play-cost-b454-1111-20261223-codex/STAGING_ACTUAL_EXIT.json"
+  },
+  "manifest.json": {
+    "sha256": "4a6a3e81b8c20c212117e519106a14f92de3294f2cb33087f37fc2877363eadd",
+    "origin": "/workspaces/MagicDeckTester/build/runs/cantrips-selected-early-play-cost-b454-1111-20261223-codex/manifest.json"
+  },
+  "ROOT_PARENT.json": {
+    "sha256": "3be72463bab09dfb016f15e7043ba6db91eadf599fbb3bb6d497676c7aa83c30",
+    "origin": "/workspaces/MagicDeckTester/build/runs/cantrips-selected-early-play-cost-b454-1111-20261223-codex/ROOT_PARENT.json"
+  },
+  "ROOT_GO.json": {
+    "sha256": "e284a5c877b8e416dc48d3ea2ba6803f7d62a03308a078c32b0ebe25bdc118fc",
+    "origin": "/workspaces/MagicDeckTester/build/runs/cantrips-selected-early-play-cost-b454-1111-20261223-codex/ROOT_GO.json"
+  },
+  "ROOT_2H_NEXT.json": {
+    "sha256": "73229f4aee86984db4c95fda73317cddc888860b119295bd738730b7502e4a48",
+    "origin": "/workspaces/MagicDeckTester/build/runs/cantrips-selected-early-play-cost-b454-1111-20261223-codex/ROOT_2H_NEXT.json"
+  },
+  "STARTED.json": {
+    "sha256": "98dd8890809692e6d4c0a9fe9324840fa96fb94ec67b2a157ffdefd134ea3e3e",
+    "origin": "/workspaces/MagicDeckTester/build/runs/cantrips-selected-early-play-cost-b454-1111-20261223-codex/STARTED.json"
+  },
+  "ENGINE_STARTED.json": {
+    "sha256": "568383673e3c5830089e3109d713c7e48cdaccf092bd48887d737391d205f5b8",
+    "origin": "/workspaces/MagicDeckTester/build/runs/cantrips-selected-early-play-cost-b454-1111-20261223-codex/ENGINE_STARTED.json"
+  },
+  "ADMISSION.json": {
+    "sha256": "1bee020dead830f27a62376e95418c1e7088dac789456cad8017cfd3a127efa9",
+    "origin": "/workspaces/MagicDeckTester/build/runs/cantrips-selected-early-play-cost-b454-1111-20261223-codex/ADMISSION.json"
+  },
+  "driver.py": {
+    "sha256": "1aaf81dfaffff15d6059525c2c29db3d3f1ff5a820e0d008a564e9073f63065b",
+    "origin": "/workspaces/MagicDeckTester/build/runs/cantrips-selected-early-play-cost-b454-1111-20261223-codex/driver.py"
+  },
+  "selected-early-cost-b454-1111.input.json": {
+    "sha256": "3cd4162f74d5651ba8c7fee55e0578724f1ca7d01c71efe89f25cbaeeb9b277f",
+    "origin": "/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/selected-early-cost-b454-1111.input.json"
+  },
+  "selected-early-cost-b454-1111.ADMISSION.json": {
+    "sha256": "1bee020dead830f27a62376e95418c1e7088dac789456cad8017cfd3a127efa9",
+    "origin": "/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/selected-early-cost-b454-1111.ADMISSION.json"
+  },
+  "selected-early-cost-b454-1111.RESOURCE-AUDIT.json": {
+    "sha256": "afcdd3f872b094947ee2fc0f6aaa53ebf26f902e0bf6b3f17e7d7868b35ae596",
+    "origin": "/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/selected-early-cost-b454-1111.RESOURCE-AUDIT.json"
+  }
+}

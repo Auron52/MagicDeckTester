@@ -1,6 +1,6 @@
 # Cantrips analysis — 2026-12-22
 
-## Current checkpoint — 08:02 UTC
+## Current checkpoint — 08:05 UTC
 
 The copy-only main-preparation optimization passed its fresh official build and
 all ten functional checks on PRIVATE f5183f749, sourceb4549e20/test26fbc49a.
@@ -15,8 +15,8 @@ All432training outcomes and source/test, libraries, optimized flags, stamps and
 input pins checked. All nine training digests and work totals match prior4dd8.
 Completed evidence is archived in
 `logs/cantrips-selected-source-pgo-b454-20261223-codex/completed`.
-The unchanged full1,700-outcome same-pool cost check is now staging; no engine
-has launched. After strict comparison, compare every physical outcome/playdigest/
+The unchanged full1,700-outcome same-pool cost check started08:04:45 with32workers,
+verified64MiBstack and actual completion/separate2h supervision. After strict comparison, compare every physical outcome/playdigest/
 work count to the original cohort. The prior5.1622054-times negative remains the
 current admission blocker; larger quality and final adoption remain unrun.
 

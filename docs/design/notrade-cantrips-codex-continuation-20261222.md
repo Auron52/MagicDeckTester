@@ -1,6 +1,6 @@
 # No-trade and Cantrips — active Codex handoff
 
-Updated **2026-12-23 08:02 UTC**. Sole owner **Codex `/root`**.
+Updated **2026-12-23 08:05 UTC**. Sole owner **Codex `/root`**.
 Goal **01a29b50-a2ee-7de3-a124-459cf5650049 ACTIVE**: pull, finish the no-trade
 handoff, then complete Cantrips through analyze-deck convergence. Continue the
 remaining authorized work; a status report or running process is not completion.
@@ -123,20 +123,35 @@ historical pins checked. No training timing used as PLAY-cost evidence.
 Completed37files plus publication pins/README archived in
 `logs/cantrips-selected-source-pgo-b454-20261223-codex/completed`.
 
-**Current next stage: new unchanged1,700 early PLAY-cost STAGING**, session52507.
-Input `OUTR/selected-early-cost-b454-1111.input.json`, SHA
-3cd4162f74d5651ba8c7fee55e0578724f1ca7d01c71efe89f25cbaeeb9b277f.
-Newdestination `build/runs/cantrips-selected-early-play-cost-b454-1111-20261223-codex`.
-Uses currentPGO/currentv4functional, allfour1111, original common baseline and
-entire shippedHinata folder. Stager hashes/copies only; no engine launched yet.
-After actual stage0, inspect stage, arrange fresh resource/lock/timer/backup
-admission and verify64MiB parent stack, actual completion waiter and separate2h
-beforeGO. Same8jobs1700 from `early-play-cost-b454.PLAN.json`; nevertrim.
-After strict actual cost comparison, compare all1700 physical outcomes/playdigests/
-deterministicwork to preserved original4dd8 cohort; retain/diagnose any mismatch.
-No large quality while actualcost>3x. All source/test/scripts frozen throughnew
-comparison. Approved noTradeON/lifeGuardON integrates at following source update;
-1v1 staysOFF/control-mode untouched. Other optimization drafts remain unapplied.
+**Current big run: new unchanged1,700 early PLAY-cost RUNNING**.
+Stage `build/runs/cantrips-selected-early-play-cost-b454-1111-20261223-codex`,
+SHA **700dc3636aab14febaa2db0fed64dbaa07b87da2fcb0dda6974a73bd96b4aa0c**.
+Staging actual0/session52507. Input `OUTR/selected-early-cost-b454-1111.input.json`
+SHA3cd4162f74d5651ba8c7fee55e0578724f1ca7d01c71efe89f25cbaeeb9b277f.
+CurrentPGO/currentv4functional, allfour1111, original common baseline and entire
+shippedHinata folder. Same8jobs1700; no sample reduction or settings change.
+
+- Parent381105 / outer381104 session20492 holds globalbox+globalheavy+bothtasklocks.
+  Exact parent64MiB stack verified in /proc/limits. Actualdriver381300,
+  **engine381368 started08:04:45.891358**, --threads32, gate-probe/wins+units+gdg.
+- Actual monitoredGO08:04:19.244980; freshnproc32/MemAvailable20.204GiB/load1.53;
+  onlybaseline400/oneworker alongside, no other build/engine/sampler. Resourceaudit
+  `OUTR/selected-early-cost-b454-1111.RESOURCE-AUDIT.json`; newadmissionSHA
+  1bee020dead830f27a62376e95418c1e7088dac789456cad8017cfd3a127efa9.
+- Actual completion waiter **2706 VERIFIED running BEFORE GO**, observes actual
+  outer20492/381104 return and separately timer79945/381129 return, writes new
+  launcher-exit.json and ROOT_2H_EXIT.json. Separate recurring2h **381129/session79945**,
+  next **10:03:10.977312 UTC**. ROOT25/overall2h/baseline2h and standby remainactive.
+- On actualengine+runner+parent+outer0 and separatelyobservedtimer0, execute pinned
+  `STAGE/driver.py compare STAGE --launcher-exit STAGE/launcher-exit.json`, capture
+  actualtoolreturn in new normalreceipt; preserve any negative. Strict all1700
+  identities/settings/wins/units/streams/aggregates/pins required. Never infer
+  success from a footer or partial output.
+- After strict actual cost comparison, compare all1700 physical outcomes/playdigests/
+  deterministicwork to preserved original4dd8 cohort; retain/diagnose any mismatch.
+  No extra engine run. No larger quality while actualcost>3x. Source/test/scripts
+  FROZEN throughnewcomparison; approved noTradeON/lifeGuardON integrates at following
+  source update. 1v1 staysOFF/control-mode untouched. Other drafts remainunapplied.
 
 Diagnostic strict completion is published; finish baseline evidence on its actual normal exit.
 Baseline separate2h actual07:24:31 audited07:25:38 in
