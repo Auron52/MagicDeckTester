@@ -562,6 +562,11 @@ TEST_CASE("Duel Midrange Burn: off-turn Searing Blaze searches paired targets an
     REQUIRE(Labelled(menu, "Searing Blaze -> Chandra, Torch of Defiance + Elf") != nullptr);
     REQUIRE(Labelled(menu, "Searing Blaze -> Chandra, Torch of Defiance + Bear") != nullptr);
     CHECK(Labelled(MenuAt(X, own, Window::BeginCombat), "Searing Blaze -> face + Elf") == nullptr);
+    GameState same_name = X;
+    Theirs(same_name, "Elf", 4, 1, 1);
+    const std::vector<Option> physical = MenuAt(same_name, own, Window::EndStep);
+    CHECK(Labelled(physical, "Searing Blaze -> face + Elf #1") != nullptr);
+    CHECK(Labelled(physical, "Searing Blaze -> face + Elf #4") != nullptr);
 
     GameState ordinary = X, ordinary_own = own;
     Take(*Labelled(menu, "Searing Blaze -> face + Bear"), ordinary, ordinary_own);

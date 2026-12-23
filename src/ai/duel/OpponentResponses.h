@@ -35,12 +35,12 @@
 //      scry, the free cast) is the driver's searched OwnerChoose (DuelResponse.h).
 //
 // THE PRUNES (provider restrictions, each stated where it is applied in OpponentResponses.cpp):
-//   * face damage only at the end step (the same damage earlier in the turn reaches the same total, and the end step
-//     holds the mana and the card longest: a dominance under the duel's model, where X's own turn cannot gain from
-//     our having cast it earlier);
-//   * a burn spell / Lavamancer at a creature only when that damage kills it now (damage already marked + this
+//   * ordinary face burn only at the end step (the same damage earlier in the turn reaches the same total, and the
+//     end step holds the mana and the card longest); Blaze's paired creature hit can make an earlier cast useful;
+//   * ordinary burn / Lavamancer at a creature only when that damage kills it now (damage already marked + this
 //     damage >= its lethal toughness), or, after blockers, at a blocked attacker (combat damage may finish it);
-//   * identical targets folded (LegendCopiesInterchangeable: a sound identity fold);
+//     Blaze keeps every legal opposing creature, since its player/planeswalker hit can matter independently;
+//   * identical ordinary-burn targets folded (LegendCopiesInterchangeable: a sound identity fold);
 //   * a sacrificed land (Shard Volley, Fireblast's alternative cost) is a tapped one before an untapped one of the
 //     same name (a sound dominance: the remaining lands are then a superset in untapped mana).
 // NOT OFFERED YET (WP10c's remaining list, reported): Vial / Soulstoke puts of a creature whose enter trigger acts on

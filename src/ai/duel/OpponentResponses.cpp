@@ -628,21 +628,14 @@ void PairedBurnOptions(const duelresp::MenuCtx& c, const std::vector<int>& unusa
         if (!CanPayLive(own, unusable, d->card.m_mana_cost)) { continue; }
         std::vector<int> first_targets{0};   // X's player; a planeswalker controlled by X is also legal
         std::vector<int> creatures;
-        std::vector<int> creature_indices;
         for (int i = 0; i < static_cast<int>(X.battlefield.size()); ++i)
         {
             const Permanent& p = X.battlefield[static_cast<std::size_t>(i)];
             if (p.controller_index != 0 || !BurnPermanentTargetLegal(X, 1, p)) { continue; }
             if (p.card.HasType(CardType::Planeswalker)) { first_targets.push_back(p.card.m_number); }
             if (!p.card.IsCreature() && !p.is_animated) { continue; }
-            bool duplicate = false;
-            for (int j : creature_indices)
-            {
-                if (X.battlefield[static_cast<std::size_t>(j)].card.m_name == p.card.m_name
-                    && LegendCopiesInterchangeable(X, { j, i })) { duplicate = true; break; }
-            }
-            if (duplicate) { continue; }
-            creature_indices.push_back(i);
+            // Even same-name creatures can have different combat roles (one blocked, one unblocked). Keep every
+            // legal physical target here; target narrowing, if needed, belongs to a measured Burn provider rule.
             creatures.push_back(p.card.m_number);
         }
         for (int first : first_targets)
@@ -653,8 +646,12 @@ void PairedBurnOptions(const duelresp::MenuCtx& c, const std::vector<int>& unusa
                 const ManaCost cost = d->card.m_mana_cost;
                 const CardDefinition* dd = d;
                 Option o;
+                std::string creature_label = NameOf(X, creature);
+                if (std::count_if(creatures.begin(), creatures.end(), [&](int num)
+                    { return NameOf(X, num) == creature_label; }) > 1)
+                { creature_label += " #" + std::to_string(creature); }
                 o.label = h.m_name.str() + " -> " + (first == 0 ? std::string("face") : NameOf(X, first))
-                        + " + " + NameOf(X, creature);
+                        + " + " + creature_label;
                 o.spell_def = d;
                 o.spell_number = hn;
                 o.pay = [hn, cost, unusable, dd](GameState& g)
