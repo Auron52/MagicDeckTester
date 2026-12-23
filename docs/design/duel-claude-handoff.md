@@ -2861,3 +2861,5 @@ menu is based on the activation board, and generating variants when a hidden
 library contains Terastodon can spend search work before it appears. Treat a
 trigger-time decision boundary as an open follow-up, independent of the
 provider's Terastodon-specific target prune and numeric width trial.
+The post-worktree reference scan passed: 102 checkouts/worktrees scanned, every
+untracked or modified reference protected on origin or the autosave branch.
