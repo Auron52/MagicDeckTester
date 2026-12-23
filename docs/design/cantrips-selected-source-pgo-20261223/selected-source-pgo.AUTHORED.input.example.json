@@ -1,0 +1,35 @@
+{
+  "source_root": "/ABSOLUTE/ROOT_OWNED_FROZEN_SELECTED_CHECKOUT",
+  "source_tree": "REPLACE_WITH_SELECTED_HEAD_SRC_TREE",
+  "test_tree": "REPLACE_WITH_SELECTED_CURRENT_GREEN_HEAD_TEST_TREE",
+  "functional_qualification": {
+    "path": "/ABSOLUTE/CURRENT_EXACT_SOURCE_GREEN_QUALIFICATION.json",
+    "sha256": "REPLACE_WITH_RECEIPT_SHA256",
+    "status": "REPLACE_WITH_ACTUAL_REVIEWED_GREEN_STATUS"
+  },
+  "input_pins": {
+    "/ABSOLUTE/CURRENT_QUALIFICATION_NORMAL_PROCESS_EXIT.json": "REPLACE_WITH_ACTUAL_RECEIPT_SHA256",
+    "/ABSOLUTE/OTHER_SUPPORTING_FUNCTIONAL_INPUT_RECEIPT.json": "REPLACE_WITH_ACTUAL_RECEIPT_SHA256"
+  },
+  "official_script_pins": {
+    "build.sh": "REPLACE_WITH_REVIEWED_CURRENT_SCRIPT_SHA256",
+    "scripts/build_pgo.sh": "REPLACE_WITH_REVIEWED_CURRENT_SCRIPT_SHA256",
+    "scripts/pgo_train_manifest.py": "REPLACE_WITH_REVIEWED_CURRENT_SCRIPT_SHA256",
+    "scripts/suite_gate.py": "REPLACE_WITH_REVIEWED_CURRENT_SCRIPT_SHA256",
+    "scripts/deck_registry.py": "REPLACE_WITH_REVIEWED_CURRENT_SCRIPT_SHA256"
+  },
+  "history_review": {
+    "path": "/ABSOLUTE/ROOT_OUTPUT_HISTORY_PRESERVATION_REVIEW.json",
+    "sha256": "REPLACE_WITH_REVIEW_RECEIPT_SHA256"
+  },
+  "candidate_flags": {
+    "MTG_CANTRIPS_BUCKETS": true,
+    "MTG_CANTRIPS_CANTRIP_PRUNE": true,
+    "MTG_CANTRIPS_SCRY_PRUNE": false,
+    "MTG_CANTRIPS_REORDER_PRUNE": false
+  },
+  "rss_cap_gb": 6,
+  "mem_budget_mb": 8192,
+  "min_available_gib": 14,
+  "jemalloc_required": true
+}

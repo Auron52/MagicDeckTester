@@ -1,0 +1,35 @@
+box_lane: 00:01 running on 2 slot(s), MTG_RSS_CAP_GB=12: bash /workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/pure-prefix-v1-build-qualify.wrapper.sh
+CMake Deprecation Warning at build/_deps/doctest-src/CMakeLists.txt:1 (cmake_minimum_required):
+  Compatibility with CMake < 3.5 will be removed from a future version of
+  CMake.
+
+  Update the VERSION argument <min> value or use a ...<max> suffix to tell
+  CMake that the project does not need compatibility with older versions.
+
+
+>>> build: staging heavy Release objects on 1 job
+ninja: Entering directory `build'
+[1/3] Computing engine fingerprint (MTG_ENGINE_FP)
+[2/3] Generating MTG_* flag registry
+[3/3] Building CXX object CMakeFiles/mtg-core.dir/Release/src/ai/DecisionProviders.cpp.o
+/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/lethal-response-fixture-tree/src/ai/DecisionProviders.cpp: In function ‘constexpr bool {anonymous}::AaV2EveryStepOnce()’:
+/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/lethal-response-fixture-tree/src/ai/DecisionProviders.cpp:68349:35: warning: arithmetic between different enumeration types ‘{anonymous}::AaOrderSlot’ and ‘{anonymous}::AaV2Act’ is deprecated [-Wdeprecated-enum-enum-conversion]
+68349 |     return kAaV2Steps == kAaSlots + kAaActs;
+      |                          ~~~~~~~~~^~~~~~~~~
+>>> build: Release on 2 jobs -> build/Release/
+[1/8] Computing engine fingerprint (MTG_ENGINE_FP)
+[2/8] Generating MTG_* flag registry
+[3/7] Linking CXX static library Release/libmtg-core.a
+[4/7] Linking CXX executable Release/mtg
+[5/7] Linking CXX executable Release/mtg-regression-test
+[6/7] Building CXX object CMakeFiles/mtg-cantrips-test.dir/Release/test/unit/test_cantrips.cpp.o
+FAILED: CMakeFiles/mtg-cantrips-test.dir/Release/test/unit/test_cantrips.cpp.o 
+/usr/bin/c++ -DMTG_HAVE_ZLIB -DCMAKE_INTDIR=\"Release\" -I/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/lethal-response-fixture-tree/src -I/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/lethal-response-fixture-tree/build/generated -I/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/lethal-response-fixture-tree/build/_deps/pugixml-src/src -I/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/lethal-response-fixture-tree/build/_deps/nlohmann_json-src/include -I/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/lethal-response-fixture-tree/build/_deps/doctest-src -O3 -DNDEBUG -std=gnu++20 -MD -MT CMakeFiles/mtg-cantrips-test.dir/Release/test/unit/test_cantrips.cpp.o -MF CMakeFiles/mtg-cantrips-test.dir/Release/test/unit/test_cantrips.cpp.o.d -o CMakeFiles/mtg-cantrips-test.dir/Release/test/unit/test_cantrips.cpp.o -c /workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/lethal-response-fixture-tree/test/unit/test_cantrips.cpp
+/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/lethal-response-fixture-tree/test/unit/test_cantrips.cpp: In function ‘void DOCTEST_ANON_FUNC_610()’:
+/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/lethal-response-fixture-tree/test/unit/test_cantrips.cpp:5001:89: error: ‘class Library’ has no member named ‘clear’
+ 5001 |         auto lethal=native;lethal.Opponent().life=2*heads;lethal.ActivePlayer().library.clear();
+      |                                                                                         ^~~~~
+/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/lethal-response-fixture-tree/test/unit/test_cantrips.cpp:5006:56: error: ‘class Library’ has no member named ‘clear’
+ 5006 |         auto empty=native;empty.ActivePlayer().library.clear();
+      |                                                        ^~~~~
+ninja: build stopped: subcommand failed.

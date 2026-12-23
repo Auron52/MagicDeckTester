@@ -1221,3 +1221,37 @@ in prototype, defaultOFF, firstfresh build/11checks running. New puredev8
 recipe prepared but blocked on allfreshchecks green. MMactions excluded;
 existing Spell-top response counterexamples preserved. No finalquality/profile/
 viewer/Codex-play/suiteadmission or actualsame-runHinata costgate completed.
+
+
+00:19 Dec23: pure-prefix source894b unchanged. Actualv1 failed fixture
+compilation (Library.clear API); test-only Library{} repair. V2 actual11/12pass
+with one fatal from replay helper adding a second complete pass; corrected
+Complete guard preserves full replay assertions. V3/v4 actual11/12pass with80
+library equality failures each. V4 diagnostics classify EVERY difference solely
+mutable Card.m_def on identical Brainstorm position0/physicalid2or3 (40each),
+all otherCardfields exact. Both pending stacks size1. Classification JSON and
+all negative logs retained, no gameplay/policy counterexample claimed. ROOT
+TEST-only3bcc712c6/testa79bcc resolves definition memos on LOCAL library copies
+using real DB, checks LookupCached==Lookup percard, then compares full Card
+vectors/order. Original checkpoints untouched; source894b unchanged. Freshv5
+build/11checks running, no passing qualification implied yet.
+
+Unapplied minimal integration artifacts published under
+cantrips-pure-minimal-integration-20261223/, exactPRIVATEf90/source4dd8/teste7b
+apply-check0 twice. Ten source files/12appended tests, sole defaultOFFTriggerFirst;
+no phase/copy/lethal/CMake. Author transferredprotof351 tests, so ROOT must carry
+freshly proven cache-only helper repair before running current integration.
+Independent static review underway. New selected-source fresh officialPGO
+recipe published in cantrips-selected-source-pgo-20261223/:9nameddecks48each432,
+only TRAININGcopiedCantripsGENd1b3; quality/PLAY profile and counts untouched.
+Author syntax/schema checks pass, stage/build/runtime entirely UNRUN. Fresh
+exact-source functional qualification, reviewed history preservation, measured
+resource admission and actual timers/waiters precede any build.
+
+00:21: freshpurev5 all11functional checks GREEN/actualnormal0, source894b/
+testa79bcc. New12cases/231345assertions, bothreg987/3404963, full110baseline/
+default345854/all8ON345853, paidRing1/484, copy8/3055, diagnostic20/234400,
+human12/106/unpruned12/954. Published40files pluspins in
+logs/cantrips-pure-prefix-qualification-20261223-codex, preserving everyearlier
+negative. Immutable8repeatdev outcomes nowrunning seed7006/gi5/d5b20 withreal
+providercensus. Noaggregatequality/PGO/cost/profile/viewer/adoption claim.

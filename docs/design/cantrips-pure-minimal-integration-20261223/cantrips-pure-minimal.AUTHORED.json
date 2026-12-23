@@ -1,0 +1,105 @@
+{
+  "status": "AUTHORING_COMPLETE_UNAPPLIED_UNCOMPILED_UNRUN",
+  "utc": "2026-12-23T00:09:59.785006+00:00",
+  "base": {
+    "head": "f90f999973138d7532144ec44679cd2a12b04dc0",
+    "source_tree": "4dd8bf680fc7fc145c44fbc91a11b02444cf7944",
+    "test_tree": "e7b70effe5e71d21a5e631d2f7bded71c1d54d34"
+  },
+  "prototype_observed": {
+    "head": "9b2a19dc3b610da22ff5a53ab515565c3c442473",
+    "source_tree": "894b69bb43bc20984d842ad238700033a6ffc279",
+    "test_tree": "f3518dd6788d9fdee901ef525d396db2e8e6b183"
+  },
+  "requested_prototype_head": "db34b9e7141c7a2c7d8b5d1acd8b70deddbc4f2b",
+  "requested_prototype_test_tree": "9fed2a7f97b6fa890a51d0c884bb5c23a872c6b5",
+  "patch_sha256": "a39d9829e59e9dedfc699ba9308bd16e10d0b04d61c112de5cf43db63dbd4099",
+  "source_patch_sha256": "6034627cd856fe1008afed156c8a5b1fc26862275c77548225305dc5e8a3e136",
+  "test_fragment_sha256": "5ba968ee92c8bb280c9b29f22430f28e4e312fec19cf90f0fac197c3fe4dc12c",
+  "files": {
+    "src/ai/DecisionProvider.h": {
+      "base_sha256": "e19e40b934721ef4be4f423c9f22529624ebc70aa4bf6569877be7a8f03305e2",
+      "prototype_sha256": "e47b98850c5b801d23a60d8717737b97a9c95bba686421735372ba544fcc9c31",
+      "desired_sha256": "9d4e070f5c80e8fefcc2dd056b97db7ae544e639ba3705a1df07d96577ed4c29"
+    },
+    "src/ai/DecisionProviders.h": {
+      "base_sha256": "aa6c2b1640dac0dff61e62c2f198b038901919db69c54cf5ce83d6b47e88126f",
+      "prototype_sha256": "0e5d68a851b9a35aaef79cd88b0d3aac67269a211afc60f287e0732e6d546c26",
+      "desired_sha256": "b34d9ba66fb416946d811fa861f225c06ab7c51bc6c6910cbe091a8912dc5f20"
+    },
+    "src/ai/DecisionProviders.cpp": {
+      "base_sha256": "b013e5c59bd97bac54695a68f90361843bc6b59fd87597b1d461ce1878efc5d8",
+      "prototype_sha256": "f37129a53c1f9c81e9a35f3fdbbbcacea86c42eff0dc75189c98bc5aea4a81ee",
+      "desired_sha256": "949a24752fd24c2bd86070e32b7bbd100c14e6ec2a2088cce8eb8e3a75cae968"
+    },
+    "src/ai/EngineFlags.h": {
+      "base_sha256": "1fd7d6b465fb71ed15dba98178dffc71941023d5bf99c8264a9e8c12055e531a",
+      "prototype_sha256": "6ba17434f9408b98c680074ab11b6f3fbea5873c4c060f185496a6c17c730888",
+      "desired_sha256": "87fb55e447f92092341c77b54fcc56f9d67157f3f5dff210d0006b53d60117e6"
+    },
+    "src/ai/HeuristicArm.h": {
+      "base_sha256": "922aac238e30a62f0a9aced64e2b69f12924c9abcaa50b338d4eda6b6189b7b2",
+      "prototype_sha256": "662bdab89c57621f5fa214e6e6daf4a2a464b98ea3804f0a5fa18d311a09c128",
+      "desired_sha256": "6e380e7b5aad759040e662cb1094f962bb34dc58422095be0638dff050cfb523"
+    },
+    "src/core/GameState.h": {
+      "base_sha256": "4af0219418d56b71a03d0a821340925b958d7692dc8d385a2c6cc79cebd42452",
+      "prototype_sha256": "5f7d0f03f84f7661adc0aa0e2dac9b716f465499fcb7c0819e5222e688b3fa37",
+      "desired_sha256": "e4b2dc02b87d7ec0613c53b8d2227384c19ea9fcb2e1001784f85d19c625beba"
+    },
+    "src/core/UpkeepPriority.h": {
+      "base_sha256": "a4884c02f8c219b90cbcb6e713050375deeb3f654083db399756d3a38b06bb94",
+      "prototype_sha256": "37ac3120db5707219a59aced57cf5b84b60030806d53e2591abf8bbe8d1f6e84",
+      "desired_sha256": "c28e7821c2c01d06ae2578513a1cba688733a3f04d63ecd4575056cc3d754d95"
+    },
+    "src/runner/GoldFishRunner.cpp": {
+      "base_sha256": "18e364381bb737b0677e7bef356b38583b0f17245db53b70bfa30244f5d05418",
+      "prototype_sha256": "170df67b8040acfe20f7b924c2075b2d7f2d283aac2ec43f30786adee731a218",
+      "desired_sha256": "a291bf8717672f0cbaaff2f92bdeb7014f0a7d51437db15bb2a40d5ca6a6b1bf"
+    },
+    "src/ai/Dominance.h": {
+      "base_sha256": "ab73b864022ab088d0114977ef0e979b1e6ab774a914d7d695c089ac886b3348",
+      "prototype_sha256": "bad1a99c997d020466da5cccd19857be434e2c22cbf9da6436b4ec87848234b1",
+      "desired_sha256": "9c3e01b6c715d2babb7d7e8ec93adbf704cfcffda7cf83b85f253f01711039e3"
+    },
+    "src/ai/TurnSolver.cpp": {
+      "base_sha256": "487d019f760e34a031793053cf59930ca52bfcb705c891e6cf575067e0e56a33",
+      "prototype_sha256": "311d71d2c0af2232b77bc261e66eb4242f23d198ca70a8a0eab997f3b00b49af",
+      "desired_sha256": "669c07ff78f6e249a344c635894765739a61285b15f15b7c82536e84ee00d23b"
+    },
+    "test/unit/test_cantrips.cpp": {
+      "base_sha256": "91a394ab191d9e800d89fe84f196ababcdab7c7b93b33ff74f8d5c9a3bfd3e56",
+      "prototype_sha256": "c2f82b5a0c6d05abdf430d021f507a04a4b145d3304b1819d569773d6f063043",
+      "desired_sha256": "aa2904c03947df9470292bcf40aa20c1441f757b8f3f0c54f8e9b570fa5d4694"
+    }
+  },
+  "source_files": 10,
+  "new_test_cases": 12,
+  "private_existing_test_cases": 84,
+  "desired_test_cases": 96,
+  "apply_check": {
+    "rc": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  "static_checks": [
+    "exact private HEAD/source/test identities",
+    "prototype source identity894b unchanged",
+    "single added TriggerFirst flag only",
+    "no phase/copy/lethal hooks or policies",
+    "source DP insertion-only preserves spawn-MM repair and all existing buckets",
+    "existing PRIVATE test file exact prefix preserved",
+    "12trigger/pure cases retained",
+    "complete replay-script guard carried from ROOT test-only repair",
+    "empty Library value reset and second native Steam Vents funding preserved"
+  ],
+  "unrun": [
+    "compilation",
+    "unit tests",
+    "engine/census/runtime/replay execution",
+    "oracle/finite-budget quality",
+    "performance",
+    "PGO",
+    "adoption"
+  ]
+}
