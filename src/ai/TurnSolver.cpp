@@ -128485,6 +128485,9 @@ void SetMainPreparationPassCopyForTest(int value)
 { t_prep_pass_copy_override = value; t_prep_pass_borrows = 0; }
 std::uint64_t MainPreparationPassBorrowsForTest();
 std::uint64_t MainPreparationPassBorrowsForTest() { return t_prep_pass_borrows; }
+// Direct enumerator fixtures need independent decision-scoped preparation memos.
+std::uint64_t BeginMainPreparationDecisionForTest();
+std::uint64_t BeginMainPreparationDecisionForTest() { return ++g_decision_epoch; }
 // MTG_PREP_CENSUS=1 (default OFF, diagnostic only): per-kind counts of the main-preparation DFS,
 // printed at exit; =2 also prints every call with more than 200 children; =3 adds the call's RSS and a
 // PROGRESS line every 65536 children (the root board, frontier and memo sizes).

@@ -3425,6 +3425,7 @@ TEST_CASE("Cantrips buckets: passive spawn allowance rejects changed objects and
 
 void SetMainPreparationPassCopyForTest(int value);
 std::uint64_t MainPreparationPassBorrowsForTest();
+std::uint64_t BeginMainPreparationDecisionForTest();
 
 TEST_CASE("Cantrips preparation copies: empty-pass storage preserves ordered plans, endpoints and accounting")
 {
@@ -3440,6 +3441,7 @@ TEST_CASE("Cantrips preparation copies: empty-pass storage preserves ordered pla
         unsigned long long combat_reads = 0, budget_reads = 0, binds = 0;
         std::uint64_t borrows = 0;
         bool searched = false;
+        int mode = 0;
     };
     bool saw_borrow = false, saw_terminal = false;
     for (bool pre : {false,true})
@@ -3471,7 +3473,13 @@ TEST_CASE("Cantrips preparation copies: empty-pass storage preserves ordered pla
             TurnSolver::ClearPerGameCaches();
             TurnSolver::SetSearchedPlay(false);
             SetMainPreparationPassCopyForTest(mode);
-            Result result; result.input=initial;
+            // ClearPerGameCaches does not advance per-decision prep memos.
+            // Keep normal observer depth/caps and start a real fresh epoch.
+            const auto previous_epoch=TurnSolver::DecisionEpoch();
+            const auto epoch=BeginMainPreparationDecisionForTest();
+            REQUIRE(epoch>previous_epoch);
+            CHECK(TurnSolver::DecisionEpoch()==epoch);
+            Result result; result.input=initial; result.mode=mode;
             SearchBudget budget(limit);
             const auto combat0=combatpin::t_reads, reads0=budgetbind::t_reads, binds0=budgetbind::t_binds;
             tutorpin::Witness witness;
@@ -3484,36 +3492,49 @@ TEST_CASE("Cantrips preparation copies: empty-pass storage preserves ordered pla
             result.searched=g_searched_play; result.borrows=MainPreparationPassBorrowsForTest();
             return result;
         };
-        const auto copied=run(0), borrowed=run(1);
-        CHECK(copied.borrows==0); saw_borrow |= borrowed.borrows>0;
-        CHECK(copied.work==borrowed.work); CHECK(copied.priced==borrowed.priced);
-        CHECK(copied.units==borrowed.units); CHECK(copied.tutor_reads==borrowed.tutor_reads);
-        CHECK(copied.combat_reads==borrowed.combat_reads);
-        CHECK(copied.budget_reads==borrowed.budget_reads); CHECK(copied.binds==borrowed.binds);
-        CHECK(copied.searched==borrowed.searched);
-        CHECK(boardid::BoardsEqual(copied.input,borrowed.input));
-        REQUIRE(copied.plans.size()==borrowed.plans.size());
-        REQUIRE_FALSE(copied.plans.empty());
-        for (std::size_t i=0;i<copied.plans.size();++i)
+        const auto a0=run(0), a1=run(0), b0=run(1), b1=run(1), a2=run(0);
+        CHECK(a0.borrows==0); CHECK(a1.borrows==0); CHECK(a2.borrows==0);
+        saw_borrow |= b0.borrows>0 || b1.borrows>0;
+        const auto check_same = [&](const Result& copied,const Result& borrowed)
         {
-            auto a=copied.plans[i], b=borrowed.plans[i];
-            REQUIRE(static_cast<bool>(a.main_preparation)==static_cast<bool>(b.main_preparation));
-            if (a.main_preparation)
+            CAPTURE(copied.mode); CAPTURE(borrowed.mode);
+            CHECK(copied.work==borrowed.work); CHECK(copied.priced==borrowed.priced);
+            CHECK(copied.units==borrowed.units); CHECK(copied.tutor_reads==borrowed.tutor_reads);
+            CHECK(copied.combat_reads==borrowed.combat_reads);
+            CHECK(copied.budget_reads==borrowed.budget_reads); CHECK(copied.binds==borrowed.binds);
+            CHECK(copied.searched==borrowed.searched);
+            CHECK(boardid::BoardsEqual(copied.input,borrowed.input));
+            REQUIRE(copied.plans.size()==borrowed.plans.size());
+            REQUIRE_FALSE(copied.plans.empty());
+            for (std::size_t i=0;i<copied.plans.size();++i)
             {
-                CHECK(a.main_preparation->choices==b.main_preparation->choices);
-                CHECK(a.main_preparation->root_h1==b.main_preparation->root_h1);
-                CHECK(a.main_preparation->root_h2==b.main_preparation->root_h2);
-                CHECK(a.main_preparation->control==b.main_preparation->control);
+                auto a=copied.plans[i], b=borrowed.plans[i];
+                REQUIRE(static_cast<bool>(a.main_preparation)==static_cast<bool>(b.main_preparation));
+                if (a.main_preparation)
+                {
+                    CHECK(a.main_preparation->choices==b.main_preparation->choices);
+                    CHECK(a.main_preparation->root_h1==b.main_preparation->root_h1);
+                    CHECK(a.main_preparation->root_h2==b.main_preparation->root_h2);
+                    CHECK(a.main_preparation->control==b.main_preparation->control);
+                }
+                // The script-reference wrapper compares its complete owned value,
+                // so the full Plan equality also checks independently allocated scripts.
+                CHECK(a==b);
+                auto old_endpoint=initial, new_endpoint=initial;
+                TurnSolver::ClearPerGameCaches(); BeginMainPreparationDecisionForTest();
+                SetMainPreparationPassCopyForTest(copied.mode);
+                REQUIRE(TurnSolver::ApplyMainPreparation(old_endpoint,copied.plans[i],pre));
+                TurnSolver::ClearPerGameCaches(); BeginMainPreparationDecisionForTest();
+                SetMainPreparationPassCopyForTest(borrowed.mode);
+                REQUIRE(TurnSolver::ApplyMainPreparation(new_endpoint,borrowed.plans[i],pre));
+                CHECK(boardid::BoardsEqual(old_endpoint,new_endpoint));
+                saw_terminal |= OpponentHasLost(old_endpoint) || SelfHasLost(old_endpoint);
             }
-            // The script-reference wrapper compares its complete owned value,
-            // so the full Plan equality also checks independently allocated scripts.
-            CHECK(a==b);
-            auto old_endpoint=initial, new_endpoint=initial;
-            REQUIRE(TurnSolver::ApplyMainPreparation(old_endpoint,copied.plans[i],pre));
-            REQUIRE(TurnSolver::ApplyMainPreparation(new_endpoint,borrowed.plans[i],pre));
-            CHECK(boardid::BoardsEqual(old_endpoint,new_endpoint));
-            saw_terminal |= OpponentHasLost(old_endpoint) || SelfHasLost(old_endpoint);
-        }
+        };
+        check_same(a0,a1); // independent original-copy control
+        check_same(a1,b0);
+        check_same(b0,b1); // independent borrowed-storage control
+        check_same(b1,a2); // reverse mode order
     }
     CHECK(saw_borrow); CHECK(saw_terminal);
 }
