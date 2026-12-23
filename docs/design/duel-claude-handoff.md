@@ -2939,3 +2939,23 @@ the missing passive-side `{R}{R}` copy works. A focused payable-copy fixture,
 second-copy case and in-process/split parity remain required. Detail is in
 `docs/design/duel-small-set-cross-audit.md`, root commit `fd589da39` pushed
 to the backup branch.
+
+## CODEX Terastodon pre-enumeration reduction (2026-12-23 ~09:12 UTC)
+
+On scratch integration branch `wip/duel-stage3-combined`, commit
+**`c29c93dd9`** (pushed), the provider's negative target-class verdict is
+now read before the 0–3 target-set recursion. When pruning is active, a class
+the provider would reject from every searched option is skipped before its
+combinations are generated. The `MTG_UNPRUNED` path and any provider that
+declines pruning still generate every legal class combination. The existing
+selector then receives the same surviving option order; its cap and adaptive
+width are unchanged. This reduces construction work on boards full of weak
+lands without changing the Terastodon-specific value rule.
+
+An exact-head gate is queued at
+`build/scratch/duel/tera_prefilter_c29/gate.sh` (live PID 2131108 at 09:12):
+Release build, focused Terastodon units at caps 8 and 4 with menu tracing,
+then full units. Its `ALL.DONE` is the gate marker. The earlier cap trial uses
+the unchanged selector on head `500583301`; after choosing a default cap,
+rerun the integrated exact-head gate on the chosen source. Do not treat this
+new source patch as validated until its gate finishes.
