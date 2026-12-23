@@ -538,6 +538,88 @@ TEST_CASE("Duel Midrange Burn: Price of Progress is an end-step response and dam
     CHECK(Labelled(MenuAt(no_nonbasic, holding, Window::EndStep), "Price of Progress -> each player") == nullptr);
 }
 
+TEST_CASE("Duel Midrange Burn: off-turn Searing Blaze searches paired targets and reads live landfall")
+{
+    Load();
+    GameState own = Fresh(), X = Fresh();
+    own.players[0].hand.push_back(Real("Searing Blaze", 30));
+    Ours(own, X, "Mountain", 20);
+    Ours(own, X, "Mountain", 21);
+    Theirs(X, "Elf", 1, 1, 1);
+    Theirs(X, "Bear", 2, 2, 2);
+    Permanent walker;
+    walker.card = Real("Chandra, Torch of Defiance", 3);
+    walker.controller_index = 0;
+    walker.owner_index = 0;
+    walker.loyalty = 4;
+    X.battlefield.push_back(walker);
+
+    CHECK((opresp::Windows(own) & WindowBit(Window::AfterAttackers)) != 0u);
+    const std::vector<Option> menu = MenuAt(X, own, Window::EndStep);
+    INFO(Labels(menu));
+    REQUIRE(Labelled(menu, "Searing Blaze -> face + Elf") != nullptr);
+    REQUIRE(Labelled(menu, "Searing Blaze -> face + Bear") != nullptr);
+    REQUIRE(Labelled(menu, "Searing Blaze -> Chandra, Torch of Defiance + Elf") != nullptr);
+    REQUIRE(Labelled(menu, "Searing Blaze -> Chandra, Torch of Defiance + Bear") != nullptr);
+    CHECK(Labelled(MenuAt(X, own, Window::BeginCombat), "Searing Blaze -> face + Elf") == nullptr);
+
+    GameState ordinary = X, ordinary_own = own;
+    Take(*Labelled(menu, "Searing Blaze -> face + Bear"), ordinary, ordinary_own);
+    CHECK(ordinary.players[0].life == 19);
+    REQUIRE(Find(ordinary, 2) >= 0);
+    CHECK(ordinary.battlefield[static_cast<std::size_t>(Find(ordinary, 2))].damage == 1);
+    CHECK(ordinary_own.players[0].hand.empty());
+    REQUIRE(ordinary_own.players[0].graveyard.size() == 1u);
+    CHECK(ordinary_own.players[0].graveyard.front().m_name.str() == "Searing Blaze");
+
+    // The responder's own state may still remember its previous turn's land; only X's live turn counts.
+    GameState stale = X, stale_own = own;
+    stale_own.players[0].land_entered_this_turn = true;
+    Take(*Labelled(menu, "Searing Blaze -> face + Bear"), stale, stale_own);
+    REQUIRE(Find(stale, 2) >= 0);
+    CHECK(stale.battlefield[static_cast<std::size_t>(Find(stale, 2))].damage == 1);
+
+    GameState landfall = X, landfall_own = own;
+    landfall.players[1].land_entered_this_turn = true;
+    Take(*Labelled(menu, "Searing Blaze -> Chandra, Torch of Defiance + Bear"), landfall, landfall_own);
+    CHECK(landfall.players[0].life == 20);
+    CHECK(Find(landfall, 2) < 0);
+    REQUIRE(Find(landfall, 3) >= 0);
+    CHECK(landfall.battlefield[static_cast<std::size_t>(Find(landfall, 3))].loyalty == 1);
+
+    // A lost target leaves the other target live; the two-target spell does not fizzle as a whole.
+    GameState no_creature = X, no_creature_own = own;
+    no_creature.battlefield.erase(no_creature.battlefield.begin() + Find(no_creature, 1));
+    Take(*Labelled(menu, "Searing Blaze -> face + Elf"), no_creature, no_creature_own);
+    CHECK(no_creature.players[0].life == 19);
+
+    GameState no_walker = X, no_walker_own = own;
+    no_walker.battlefield.erase(no_walker.battlefield.begin() + Find(no_walker, 3));
+    Take(*Labelled(menu, "Searing Blaze -> Chandra, Torch of Defiance + Bear"), no_walker, no_walker_own);
+    REQUIRE(Find(no_walker, 2) >= 0);
+    CHECK(no_walker.battlefield[static_cast<std::size_t>(Find(no_walker, 2))].damage == 1);
+}
+
+TEST_CASE("Duel Midrange Burn: Searing Blaze's player hit records one Incinerator damage event")
+{
+    Load();
+    GameState own = Fresh(), X = Fresh();
+    own.players[0].hand.push_back(Real("Searing Blaze", 30));
+    Ours(own, X, "Mountain", 20);
+    Ours(own, X, "Mountain", 21);
+    Ours(own, X, "Chandra's Incinerator", 22);
+    X.deck_tracks_noncombat_damage = true;
+    Theirs(X, "Bear", 2, 2, 2);
+    const std::vector<Option> menu = MenuAt(X, own, Window::EndStep);
+    const Option* blaze = Labelled(menu, "Searing Blaze -> face + Bear");
+    INFO(Labels(menu));
+    REQUIRE(blaze != nullptr);
+    Take(*blaze, X, own);
+    CHECK(X.players[0].life == 19);
+    CHECK(X.noncombat_damage_received_this_turn[0] == 1);
+    CHECK(Find(X, 2) < 0);   // Blaze's 1, then Incinerator's trigger finishes the creature
+}
+
 TEST_CASE("Duel Midrange Burn: responder prowess triggers on the active projection when an instant is countered")
 {
     Load();

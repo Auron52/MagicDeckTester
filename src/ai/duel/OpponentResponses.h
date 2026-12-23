@@ -16,6 +16,8 @@
 //   2. INSTANT BURN (template direct_damage, an Instant in hand: Lightning Bolt, Lightning Helix, Shard Volley,
 //      Searing Blood, Fireblast, Needle Drop, Skullcrack; Boros Charm's damage mode): at a creature of X's after
 //      attackers / after blockers / at the end step, and at X's face at the end step only.
+//      Searing Blaze also offers its paired player/planeswalker + creature targets in those three windows; landfall
+//      is read from X's live state when it resolves.
 //   3. PINGS: Pyrohemia's {R} (1 to each creature and each player, repeatable: k = 1..the red mana we can make) after
 //      blockers and at the end step; Grim Lavamancer's {R},{T}, exile two cards from our graveyard: 2 to any target,
 //      in the burn windows.
@@ -47,7 +49,7 @@
 // other side (the Ulamogs) or carries its own resolution choice (declined to the bottom instead); the active side's
 // own cycling in answer to a response (a second cycle against a Force of Vigor at its cycle point); instant digs with
 // a look (Opt's scry, a cast_reorder) or a target; the split route's responder extra turn (in-process only);
-// Searing Blaze; combat tricks (Swords to Plowshares, Invigorate, Heliod, Dina, Unexpectedly Absent).
+// combat tricks (Swords to Plowshares, Invigorate, Heliod, Dina, Unexpectedly Absent).
 #include "DuelResponse.h"
 
 #include <vector>

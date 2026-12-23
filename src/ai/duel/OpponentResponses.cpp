@@ -57,8 +57,8 @@ bool PutterTakes(const CardDefinition& putter, const Card& c)
     return false;
 }
 
-// Instant burn this menu offers: template direct_damage (no X, not divided, no Searing Blaze's paired target), or Boros
-// Charm's damage mode.
+// Instant burn this menu offers: template direct_damage (no X, not divided), Boros Charm's damage mode, and Searing
+// Blaze's paired player/planeswalker + creature targets through PairedBurnOptions below.
 bool IsInstantNonbasicBurn(const CardDefinition* d)   // Price of Progress
 {
     return d != nullptr && d->card.IsInstant() && d->params.damage_per_nonbasic_land > 0;
@@ -72,6 +72,12 @@ bool IsInstantBurn(const CardDefinition* d)
     if (d->params.damage <= 0) { return false; }
     const Targeting t = d->params.targeting;
     return t == Targeting::Any || t == Targeting::Creature || t == Targeting::Player;
+}
+
+bool IsInstantPairedBurn(const CardDefinition* d)
+{
+    return d != nullptr && d->card.IsInstant() && d->tmpl == CardTemplate::DirectDamage
+        && d->params.targeting == Targeting::Multi && d->params.landfall_damage > 0;
 }
 
 // A creature whose enter trigger acts on the OTHER side (its targets live in X's state, which our own state's enter
@@ -594,6 +600,78 @@ void BurnOptions(const duelresp::MenuCtx& c, const std::vector<int>& unusable, c
                     if (death_dmg > 0 && t != 0 && BfIndex(g, t) < 0)
                     { (void)DealPermanentAbilityDamage(g, 1, *dd, death_dmg, 0, false); }
                     if (lifegain > 0 && !g.players_cant_gain_life_this_turn) { g.players[1].life += lifegain; }
+                };
+                out.push_back(std::move(o));
+            }
+        }
+    }
+}
+
+// Searing Blaze has two independently legal targets: a player or planeswalker, and a creature controlled by that
+// target's controller. The other side is player 0 in X; the Burn responder is player 1. Enumerate the real paired
+// choices here so the window search can compare them. Landfall is read from X at resolution: the responder's own
+// state still describes its previous turn. ResolveFixedBurnPin checks each target independently and hits the
+// creature first, preserving Blaze's simultaneous-damage behaviour with Incinerator's damage trigger.
+void PairedBurnOptions(const duelresp::MenuCtx& c, const std::vector<int>& unusable, std::vector<Option>& out)
+{
+    const GameState& X = *c.active;
+    const GameState& own = *c.owner;
+    if (c.window != Window::AfterAttackers && c.window != Window::AfterBlockers && c.window != Window::EndStep)
+    { return; }
+    std::vector<std::string> names;
+    for (const Card& h : own.players[0].hand)
+    {
+        const CardDefinition* d = Def(h);
+        if (!IsInstantPairedBurn(d)) { continue; }
+        if (std::find(names.begin(), names.end(), h.m_name.str()) != names.end()) { continue; }
+        names.push_back(h.m_name.str());
+        if (!CanPayLive(own, unusable, d->card.m_mana_cost)) { continue; }
+        std::vector<int> first_targets{0};   // X's player; a planeswalker controlled by X is also legal
+        std::vector<int> creatures;
+        std::vector<int> creature_indices;
+        for (int i = 0; i < static_cast<int>(X.battlefield.size()); ++i)
+        {
+            const Permanent& p = X.battlefield[static_cast<std::size_t>(i)];
+            if (p.controller_index != 0 || !BurnPermanentTargetLegal(X, 1, p)) { continue; }
+            if (p.card.HasType(CardType::Planeswalker)) { first_targets.push_back(p.card.m_number); }
+            if (!p.card.IsCreature() && !p.is_animated) { continue; }
+            bool duplicate = false;
+            for (int j : creature_indices)
+            {
+                if (LegendCopiesInterchangeable(X, { j, i })) { duplicate = true; break; }
+            }
+            if (duplicate) { continue; }
+            creature_indices.push_back(i);
+            creatures.push_back(p.card.m_number);
+        }
+        for (int first : first_targets)
+        {
+            for (int creature : creatures)
+            {
+                const int hn = h.m_number;
+                const ManaCost cost = d->card.m_mana_cost;
+                const CardDefinition* dd = d;
+                Option o;
+                o.label = h.m_name.str() + " -> " + (first == 0 ? std::string("face") : NameOf(X, first))
+                        + " + " + NameOf(X, creature);
+                o.spell_def = d;
+                o.spell_number = hn;
+                o.pay = [hn, cost, unusable, dd](GameState& g)
+                {
+                    std::vector<Card> gy;
+                    if (!TakeFromHand(g, hn, gy)) { return; }
+                    (void)PayMana(g, unusable, cost);
+                    for (Card& c2 : gy) { g.players[0].graveyard.push_back(std::move(c2)); }
+                    FireOnCastTriggers(g, *dd, cost.ManaValue());
+                };
+                GameState after = own;
+                o.pay(after);
+                o.pay_active = TapProjections(TapsOf(own, after));
+                o.resolve = [dd, first, creature](GameState& g)
+                {
+                    const int amount = LandEnteredUnderControlThisTurn(g, 1)
+                        ? dd->params.landfall_damage : dd->params.damage;
+                    (void)ResolveFixedBurnPin(g, 1, *dd, FixedBurnPin{first, creature, 0}, amount);
                 };
                 out.push_back(std::move(o));
             }
@@ -1771,7 +1849,8 @@ unsigned Windows(const GameState& own)
             && me.graveyard.size() >= 2)
         { m |= aa | ab | es | WindowBit(Window::AfterCast); }   // after a cast: only when it threatens the Lavamancer
     }
-    for (const Card& h : me.hand) { if (IsInstantBurn(Def(h))) { m |= aa | ab | es; break; } }
+    for (const Card& h : me.hand)
+    { if (IsInstantBurn(Def(h)) || IsInstantPairedBurn(Def(h))) { m |= aa | ab | es; break; } }
     for (const Card& h : me.hand) { if (IsInstantNonbasicBurn(Def(h))) { m |= es; break; } }   // Price of Progress
     return m | CounterWindows(own) | OwnActionWindows(own);   // WP10d, WP-C2
 }
@@ -1783,6 +1862,7 @@ void Menu(const duelresp::MenuCtx& c, std::vector<Option>& out)
     const std::vector<int> unusable = Unusable(*c.active, *c.owner);
     PutOptions(c, unusable, out);
     BurnOptions(c, unusable, Gone(*c.active, *c.owner), out);
+    PairedBurnOptions(c, unusable, out);
     NonbasicBurnOptions(c, unusable, out);   // Price of Progress (Midrange Burn duel audit)
     PingOptions(c, unusable, out);
     FirebreathOptions(c, unusable, out);
