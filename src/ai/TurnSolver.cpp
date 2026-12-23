@@ -137023,6 +137023,7 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
     //      AND still expensive to finish. Roll-back is free: each candidate runs on
     //      a GameState copy, so a pass only touches pass-local state.
     Plan best_plan = candidates.front();
+    bool any_pass_committed = false;   // OWN DEATH RANKS LAST, site 2 (after the pass loop)
 
     // CONDEMNATION ESCALATION finalist pool: the committed pass's fully-evaluated candidates,
     // as indexes into `candidates` (value-sorted, so pool order IS the value-tiebreak order),
@@ -139053,11 +139054,12 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
             // not kill us this turn (leafeval::kOwnDeath's note), but the graded tie-break above is live only when BOTH
             // leaves are graded. A line that dies on the OPPONENT'S notional turn (a duel side's lookahead:
             // SimulateEndAndStartNextTurn -> t_opp_combat false) or ends on an ungraded exit publishes kInvalid, so
-            // against it the suicide line fell through to plan.value and the busier plan won: Enchanted Evening at 1
-            // life, facing a forecast that kills it next turn on every line, cracked Windswept Heath (pay 1 life) and
-            // lost on its own turn (PLAY__MBurn__EE, opp T5). Losing NOW is never better than any line that is still
-            // alive at the end of this turn (a forecast is a sample; the real opponent may not kill us). Equal win turn
-            // only: a win inside the horizon still beats everything. DEFAULT ON; =0 restores the old tie-break.
+            // against it the suicide line fell through to plan.value and the busier plan won. (The sweep game itself,
+            // PLAY__MBurn__EE opp T5 -- Enchanted Evening at 1 life paid Windswept Heath's last life for Wild Growth --
+            // is the sibling case where every line dies on the FIRST notional turn and no pass commits: site 2, after
+            // the pass loop.) Losing NOW is never better than any line that is still alive at the end of this turn (a
+            // forecast is a sample; the real opponent may not kill us). Equal win turn only: a win inside the horizon
+            // still beats everything. DEFAULT ON; =0 restores the old tie-break (both sites).
             static const bool s_own_death_last = EnvOn("MTG_OWN_DEATH_RANKS_LAST", true);
             const bool own_dead      = leaf_tb == leafeval::kOwnDeath;
             const bool best_own_dead = pass_best_tb == leafeval::kOwnDeath;
@@ -139127,6 +139129,7 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
             if (rescued)
             {
                 best_plan           = pass_best;
+                any_pass_committed  = true;
                 committed_win       = pass_best_win;
                 if (enforce_budget) { g_solve_committed_tb = pass_best_tb; }
                 committed_sub_depth = sub_depth;
@@ -139552,6 +139555,7 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
         if (pass_has_best)
         {
             best_plan           = pass_best;
+            any_pass_committed  = true;
             committed_win       = pass_best_win;
             if (enforce_budget) { g_solve_committed_tb = pass_best_tb; }
             committed_sub_depth = sub_depth;
@@ -139580,6 +139584,38 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
             have_prev2 = have_prev;
             c_prev     = budget->Used() - used_before;
             have_prev  = true;
+        }
+    }
+
+    // OWN DEATH RANKS LAST, site 2 (duel sweep flag 15, 2026-12-23; the same lever as the pass-loop site). When NO pass
+    // committed a candidate, best_plan is still candidates.front(), the busiest plan: every candidate left the ranking
+    // before its rollout -- in the sweep game every one of Enchanted Evening's 31 candidates died on the opponent's FIRST
+    // notional turn (the root's SimulateEndAndStartNextTurn), so the tie between "dead next turn" lines fell to value
+    // order, and the front plan paid Windswept Heath's last life to cast Wild Growth (PLAY__MBurn__EE, opp T5, life 1 ->
+    // 0). Value order stays the tie-break among the lines still alive at the end of this turn; only a line that kills us
+    // THIS turn drops behind them (front() stands when every line does). Own-death decks only (state.own_death_live).
+    // The check applies candidates until one survives, so it costs one apply in the common case and only runs when
+    // nothing was committed. DEFAULT ON; MTG_OWN_DEATH_RANKS_LAST=0 restores front().
+    {
+        static const bool s_own_death_last_fb = EnvOn("MTG_OWN_DEATH_RANKS_LAST", true);
+        if (s_own_death_last_fb && !any_pass_committed && state.own_death_live && candidates.size() > 1)
+        {
+            auto kills_us_now = [&](const Plan& p)
+            {
+                GameState copy = state;
+                RevealLogPause quiet;
+                ApplyPlanDirect(copy, p, is_pre_combat);
+                if (is_pre_combat && !OpponentHasLost(copy) && !SelfHasLost(copy))
+                { const EotHoldCombatScope _eh(p); SimulateCombat(copy); }
+                return !OpponentHasLost(copy) && SelfHasLost(copy);
+            };
+            if (kills_us_now(candidates.front()))
+            {
+                for (std::size_t i = 1; i < candidates.size(); ++i)
+                {
+                    if (!kills_us_now(candidates[i])) { best_plan = candidates[i]; break; }
+                }
+            }
         }
     }
 
