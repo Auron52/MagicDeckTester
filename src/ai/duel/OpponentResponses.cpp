@@ -2275,6 +2275,73 @@ void ExpandIncineratorTargets(const duelresp::MenuCtx& c, std::size_t begin, std
     out.erase(out.begin() + static_cast<std::ptrdiff_t>(begin), out.end());
     out.insert(out.end(), std::make_move_iterator(expanded.begin()), std::make_move_iterator(expanded.end()));
 }
+
+// ---- CHAIN LIGHTNING'S COPY (OpponentResponses.h) --------------------------------------------------------------------
+// {R}{R} from the sources of player 0 of `g` that are usable (not in `unusable`): the shared payment (which sources is
+// the standing mana-payment exemption), or the executor's real payer when the flat pool cannot express the payment (a
+// filter land: AvailableManaPool models Cascade Bluffs' {U} -> {R}{R} as one wild). False, and `g` untouched, when it
+// cannot be paid.
+bool PayChainCost(GameState& g, const std::vector<int>& unusable)
+{
+    ManaCost rr;
+    rr.red = 2;
+    return WithHeld(g, unusable, [&]
+    {
+        ManaPool pool = AvailableManaPool(g);
+        if (pool.CanPay(rr))
+        { return TapForCostSharedOnce(g, rr, /*for_creature=*/false, 0, &pool, /*honor_legacy_cco=*/false); }
+        GameState trial = g;
+        if (!TapForCostDirect(trial, rr, /*for_creature=*/false)) { return false; }
+        g = std::move(trial);
+        return true;
+    });
+}
+
+bool CanPayChainCost(const GameState& g, const std::vector<int>& unusable)
+{
+    GameState trial = g;
+    return PayChainCost(trial, unusable);
+}
+
+// One Chain Lightning copy controlled by `caster` (an index of `g`) resolving: its damage at `pin` (FixedBurnPin, relative
+// to the caster: 0 its opponent, -1 itself, else a permanent's number). Not a cast. Its own noncombat-damage triggers are
+// flushed when it finishes (they go on the stack above the next copy, which is created during this one's resolution);
+// the resolving original's pending triggers are held aside meanwhile and restored as they were, so the copy does the same
+// thing on the active side's real state (inside the original's resolution) and on a scratch import of it (the split).
+// "An opponent lost life this turn" belongs to the ACTIVE player's opponent: a copy of the responder's that hits the
+// active player does not set it.
+void ResolveChainCopy(GameState& g, int caster, const CardDefinition& def, const FixedBurnPin& pin)
+{
+    std::vector<IncineratorDamageTrigger> held = std::move(g.pending_incinerator_damage);
+    g.pending_incinerator_damage.clear();
+    const int depth = g.noncombat_trigger_depth;
+    g.noncombat_trigger_depth = 0;
+    const bool lost0 = g.opponent_lost_life_this_turn;
+    {
+        NoncombatTriggerScope scope(g);
+        (void)ResolveFixedBurnPin(g, caster, def, pin, def.params.damage);
+    }
+    if (caster != g.active_player_index) { g.opponent_lost_life_this_turn = lost0; }
+    g.noncombat_trigger_depth = depth;
+    for (IncineratorDamageTrigger& t : g.pending_incinerator_damage) { held.push_back(std::move(t)); }
+    g.pending_incinerator_damage = std::move(held);
+}
+
+// The label of a copy's target in the active state `X` (the responder is player 1 there).
+std::string ChainTargetLabel(const GameState& X, int caster, int target)
+{
+    if (target <= 0)
+    {
+        const int who = target == -1 ? caster : 1 - caster;
+        return who == X.active_player_index ? std::string("the active player") : std::string("the responder");
+    }
+    const int i = BfIndex(X, target);
+    if (i < 0) { return "?"; }
+    const Permanent& p = X.battlefield[static_cast<std::size_t>(i)];
+    std::string name = p.card.m_name.str();
+    if (name.size() >= 6 && name.compare(name.size() - 6, 6, " (opp)") == 0) { name.resize(name.size() - 6); }
+    return name + (p.controller_index == X.active_player_index ? " (active)" : " (responder)");
+}
 }  // namespace
 
 unsigned Windows(const GameState& own)
@@ -2501,5 +2568,63 @@ bool PayGenericActive(GameState& active, int n)
     ManaCost c;
     c.generic = n;
     return PayMana(active, {}, c);
+}
+
+unsigned ChainCopyWindows(const GameState& own, const std::vector<Card>& other_mainboard)
+{
+    const bool chain = std::any_of(other_mainboard.begin(), other_mainboard.end(), [](const Card& c)
+    {
+        const CardDefinition* d = Def(c);
+        return d != nullptr && d->params.chain_lightning_copy;
+    });
+    if (!chain || !CanPayChainCost(own, {})) { return 0; }
+    return WindowBit(Window::ChainCopy);
+}
+
+void ChainCopyMenu(const duelresp::MenuCtx& c, const CardDefinition& def, std::vector<Option>& out)
+{
+    if (c.active == nullptr || c.owner == nullptr || !def.params.chain_lightning_copy) { return; }
+    const GameState& X = *c.active;
+    const GameState& own = *c.owner;
+    const std::vector<int> unusable = Unusable(X, own);
+    GameState after = own;
+    if (!PayChainCost(after, unusable)) { return; }
+    const std::function<void(GameState&)> pay = [unusable](GameState& g) { (void)PayChainCost(g, unusable); };
+    const std::function<void(GameState&)> taps = TapProjections(TapsOf(own, after));
+    const std::size_t begin = out.size();
+    const CardDefinition* d = &def;
+    for (const FixedBurnPin& pin : FixedBurnCandidates(X, 1, def, /*pending=*/false, /*all_legal=*/true))
+    {
+        Option o;
+        o.label = def.card.m_name.str() + " copy -> " + ChainTargetLabel(X, 1, pin.first);
+        o.spell_def = d;     // a copy is a spell: the active side's counterspells may answer it
+        o.spell_number = 0;  // ...and a countered copy ceases to exist (nothing returns to a hand)
+        o.chain_hit = BurnTargetController(X, 1, pin.first);
+        o.pay = pay;
+        o.pay_active = taps;
+        o.resolve = [d, pin](GameState& g) { ResolveChainCopy(g, 1, *d, pin); };
+        out.push_back(std::move(o));
+    }
+    // Our Chandra's Incinerator on the board: its trigger's target is branched exactly as for our other damage.
+    ExpandIncineratorTargets(c, begin, out);
+}
+
+void ChainCopyBacks(const GameState& active, const CardDefinition& def, std::vector<Option>& out)
+{
+    if (!def.params.chain_lightning_copy || !CanPayChainCost(active, {})) { return; }
+    const CardDefinition* d = &def;
+    const int me = active.active_player_index;
+    for (const FixedBurnPin& pin : FixedBurnCandidates(active, me, def, /*pending=*/false, /*all_legal=*/true))
+    {
+        const int hit = BurnTargetController(active, me, pin.first);
+        if (hit < 0 || hit == me) { continue; }   // OpponentResponses.h: a copy at our own side is not offered
+        Option o;
+        o.label = def.card.m_name.str() + " copy back -> " + ChainTargetLabel(active, me, pin.first);
+        o.resolves_after = true;
+        o.chain_hit = hit;
+        o.pay_active = [](GameState& g) { (void)PayChainCost(g, {}); };
+        o.resolve = [d, pin, me](GameState& g) { ResolveChainCopy(g, me, *d, pin); };
+        out.push_back(std::move(o));
+    }
 }
 }  // namespace opresp

@@ -2361,6 +2361,18 @@ void GameEngine::CleanupStep(GameState& state)
 // Stack / state-based actions
 // ============================================================
 
+// CHAIN LIGHTNING'S COPY, THE OTHER SIDE'S DECISION (core/DuelHooks.h): the ChainCopy priority site, opened inside the
+// resolution. Declined at once without a duel hook, and by the hook itself on any state but the side's real one.
+int duelhook::ChainCopyPriority(GameState& s, const CardDefinition& def)
+{
+    if (t_priority == nullptr || TurnOver()) { return -1; }
+    PrioritySite site;
+    site.window = Window::ChainCopy;
+    site.chain_def = &def;
+    if (t_priority(s, site)) { t_resolution_changed = true; }
+    return TurnOver() ? -1 : site.chain_next;
+}
+
 void GameEngine::ResolveStack(GameState& state)
 {
     while (!state.stack.empty())
@@ -2459,7 +2471,16 @@ void GameEngine::ResolveStack(GameState& state)
                 ? ctrlsched::ResolveBegin(state, entry.source.m_name.str(), entry.source.m_number, entry.controller_index)
                 : -1;
         EffectHandler::Resolve(state, entry, *def);
+        // A duel window inside the resolution (the Chain Lightning copy: duelhook::ChainCopyPriority) changed the state:
+        // the plan that cast the spell is stale; a copy that ended the game ends the turn here (CR 704.5a). Both are
+        // false (two thread-local reads) everywhere but a duel side's real turn.
+        if (duelhook::t_resolution_changed)
+        {
+            duelhook::t_resolution_changed = false;
+            m_ai.DropCommittedLineForCtrlInject();
+        }
         if (ctrl_sched_tok >= 0) { ctrlsched::ResolveEnd(state, ctrl_sched_tok); }
+        if (duelhook::TurnOver()) { return; }
         // WP10e: a duel response's part that acts on the creature this spell entered (the EtbTrigger window). Empty
         // (one int compare) everywhere else.
         if (duelhook::t_after_resolve.fn && duelhook::t_after_resolve.spell_num == entry.source.m_number)

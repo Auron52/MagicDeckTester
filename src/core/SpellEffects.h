@@ -33151,8 +33151,17 @@ inline int ResolveSingleTargetBurn(GameState& state, int controller, const CardD
     return damaged_controller;
 }
 
-// The passive opponent never exercises this optional payment. A human who targeted
-// themselves/their permanent still receives ALL three choices: pay, copy, new target.
+// "Then that player or that permanent's controller may pay {R}{R}. If the player does, they may copy this spell and
+// may choose a new target for that copy." Shared by the executor (EffectHandler::ResolveDirectDamage) and the rollout
+// (TurnSolver), so both reach the same two cases:
+//   * the ACTIVE player damaged (a human who targeted themselves / their permanent) receives ALL three choices from the
+//     human chooser: pay, copy, new target. An engine-played active side has no chooser here (it never aims at its own
+//     side), so its loop ends;
+//   * the NON-active player damaged: its decision belongs to that player. In a duel it is the ChainCopy window
+//     (duelhook::ChainCopyPriority; the driver searches pass / pay and copy at each legal target, and the active
+//     side's answer to a copy back at it, on the REAL state of a side's real turn only); a copy that hits the responder's
+//     own side again hands the chain back to it (the loop). Everywhere else -- the goldfish's passive opponent, every
+//     search, rollout and forecast copy -- the hook declines at once and the passive player never pays.
 // A copy is not cast: no storm, prowess, Eidolon or Steam-Kin triggers are fired.
 bool TapForCostDirect(GameState& state, const ManaCost& cost_in, bool for_creature);
 inline void ContinueChainLightning(GameState& state, const CardDefinition& def, int damaged_controller)
@@ -33160,8 +33169,14 @@ inline void ContinueChainLightning(GameState& state, const CardDefinition& def, 
     if (!def.params.chain_lightning_copy) { return; }
     const int active = state.active_player_index;
     ManaCost rr; rr.red = 2;
-    while (damaged_controller == active && g_play_free_cast_chooser)
+    while (damaged_controller >= 0)
     {
+        if (damaged_controller != active)
+        {
+            damaged_controller = duelhook::ChainCopyPriority(state, def);
+            continue;
+        }
+        if (!g_play_free_cast_chooser) { break; }
         ManaPool pool = AvailableManaPool(state, nullptr);
         if (!FloatLeftoverManaEnabled()) { pool.AddPool(state.floating_mana); }
         if (!pool.CanPay(rr) || state.players[active].life <= 0) { break; }

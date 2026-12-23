@@ -349,7 +349,7 @@ static_assert(sizeof(kMsgNames) / sizeof(kMsgNames[0]) == static_cast<std::size_
 const char* const kLifeEvNames[] = { "?", "Damage", "Gain", "SourceDealt" };
 const char* const kBlocksNames[] = { "Searched", "Rule", "None" };
 const char* const kWindowNames[] = { "begin-combat", "after-attackers", "after-blockers", "end-step", "after-cast",
-                                     "draw-step", "etb-trigger" };
+                                     "draw-step", "etb-trigger", "chain-copy" };
 static_assert(sizeof(kWindowNames) / sizeof(kWindowNames[0]) == static_cast<std::size_t>(duelhook::kWindowCount),
               "a response Window was added: name it on the duel wire");
 const char* const kEditNames[] = { "fade_exile", "destroy", "exile", "bounce", "sacrifice", "tap", "untap", "damage",

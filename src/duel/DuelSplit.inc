@@ -323,7 +323,10 @@ bool RespInert(const RespCtx& r)
 {
     int wave_left = 0;
     for (const auto& w : r.waves) { wave_left += w.second; }
-    return r.fov.empty() && wave_left <= 0 && r.win_mask == 0;
+    // The ChainCopy window opens only inside a Chain Lightning's resolution (through the window hook, which reads the bit
+    // itself): it changes nothing about the combat / cycle / end-step responses this flag gates.
+    return r.fov.empty() && wave_left <= 0
+        && (r.win_mask & ~duelhook::WindowBit(duelhook::Window::ChainCopy)) == 0;
 }
 
 #include "FcDiagMembers.inc"
@@ -1121,6 +1124,7 @@ json SiteToJson(const GameState& s, const duelhook::PrioritySite& site)
     j["exalted_bonus"] = site.exalted_bonus;
     if (site.blocks != nullptr) { j["blocks"] = *site.blocks; }
     if (site.spell != nullptr) { j["spell"] = wire::PublicStackEntryToJson(s, *site.spell); }
+    if (site.chain_def != nullptr) { j["chain"] = site.chain_def->card.m_name.str(); }   // ChainCopy: the copied card
     return j;
 }
 // A decoded site on the receiver's state `xs` (the attackers re-found by number); `site` points into this object.
@@ -1152,6 +1156,12 @@ struct SiteHold
         {
             spell = wire::StackEntryFromJson(xs, j["spell"]);
             site.spell = &*spell;
+        }
+        if (j.contains("chain"))
+        {
+            const std::string name = j["chain"].get<std::string>();
+            site.chain_def = CardDatabase::Instance().Lookup(name);
+            if (site.chain_def == nullptr) { throw wire::ProtocolGap("window: unknown chain card " + name); }
         }
     }
     SiteHold(const SiteHold&) = delete;
@@ -1200,6 +1210,7 @@ bool ApplyWindowResult(GameState& s, duelhook::PrioritySite& site, const json& r
     if (r.contains("spell_pin") && site.spell != nullptr)
     { const_cast<StackEntry*>(site.spell)->tutor_target = r["spell_pin"].get<std::string>(); }
     if (r.contains("after")) { site.after_resolve = after_fn(r["after"].get<int>()); }
+    site.chain_next = r.value("chain_next", -1);   // ChainCopy: who may continue the chain (absent = nobody)
     if (r.value("turn_over", false))
     {
         duelhook::t_turn_over = true;
@@ -1338,8 +1349,12 @@ public:
             Y.resp.x_view_life = X.view_life;   // WP10c: a one-way-life X's loss in a window (GameOverCheck)
             static const bool s_window_probe = EnvOn("MTG_DUEL_WINDOW_PROBE");
             Y.resp.win_mask = Y.resp.y_menu == nullptr ? 0u
-                            : (s_window_probe ? ((1u << duelhook::kWindowCount) - 1u)
+                            : (s_window_probe ? duelhook::kProviderWindowMask
                                               : Y.resp.y_menu->DuelResponseWindows(Y.st));
+            // The Chain Lightning copy (RunDuel's rule): X's list (the real one, or this process's model of it: its open
+            // list) holds one and Y can pay {R}{R}.
+            if (X.cfg != nullptr && X.cfg->deck != nullptr)
+            { Y.resp.win_mask |= opresp::ChainCopyWindows(Y.st, X.cfg->deck->mainboard); }
             Y.resp.owner = &Y.st;
             if ((Y.cfg->respond && !Y.resp.fov.empty()) || Y.resp.win_mask != 0)
             {
@@ -1811,6 +1826,7 @@ public:
                 out["after"] = static_cast<int>(after_fns_.size());
                 after_fns_.push_back(std::move(site.after_resolve));
             }
+            if (site.chain_next >= 0) { out["chain_next"] = site.chain_next; }
             json added = json::array();
             for (std::size_t i = added0; i < Y.resp.added_perms.size(); ++i)
             { added.push_back(json::array({ Y.resp.added_perms[i].first, Y.resp.added_perms[i].second })); }
@@ -1935,8 +1951,9 @@ private:
         if (site.kind != duelhook::PrioritySite::Kind::Window) { return false; }
         LocalPeer& p = *t_emu;
         RespCtx* rp = t_resp;
-        if (!(rp != nullptr && &s == rp->real && rp->y_menu != nullptr && rp->owner != nullptr && !duelhook::TurnOver()
-              && (rp->win_mask & duelhook::WindowBit(site.window)) != 0))
+        if (!(rp != nullptr && &s == rp->real
+              && (rp->y_menu != nullptr || site.window == duelhook::Window::ChainCopy) && rp->owner != nullptr
+              && !duelhook::TurnOver() && (rp->win_mask & duelhook::WindowBit(site.window)) != 0))
         { return GenericWindow(s, site); }   // declines, as in-process
         // DIAGNOSTIC (MTG_DUEL_WINDOW_DIAG=1; log only): which members of X's real state the scratch import lacks at this
         // window (the hidden zones set equal first), i.e. what the responder's window search reads differently.

@@ -270,6 +270,7 @@ void OnWindow(int w, bool menu_nonempty)
         case duelhook::Window::AfterCast: k = KCast; break;
         case duelhook::Window::DrawStep: k = KDraw; break;
         case duelhook::Window::EtbTrigger: k = KEtbSpell; break;
+        case duelhook::Window::ChainCopy: break;   // inside a resolution: not one of the census's priority points
     }
     if (k < 0) { return; }
     ++c->tally->k[k].named;

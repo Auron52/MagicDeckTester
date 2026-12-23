@@ -323,6 +323,34 @@ executor and rollout transitions aligned. A copy is not a cast, so it must
 not add prowess, storm, Eidolon or Steam-Kin triggers. The existing human
 chooser path remains a distinct case.
 
+Repair (branch `wip/duel-chain-response`, 2026-12-23): `ContinueChainLightning`
+now opens a `ChainCopy` priority site (`duelhook::ChainCopyPriority`) whenever
+the damaged controller is the non-active player. Executor and rollout share the
+call; the duel hook declines every state but the side's real one, and with no
+hook (goldfish, control, mulligan) it returns at once. The driver builds the
+menu itself (`opresp::ChainCopyMenu`): pay `{R}{R}` and copy at every legal
+target (both players, every targetable creature and planeswalker on both
+sides), with pass always offered by `GenericWindow`. The responder searches it
+with the window scorer on its own mana (`Unusable` + its own state; a filter
+land falls back to the executor's payer). Its `pay` is replayed into the
+responder's state (owner ops) and `pay_active` taps the same sources'
+projections. When the copy hits the active side, the active side's answers
+include copying it back at each target on the responder's side
+(`opresp::ChainCopyBacks`, `Option::resolves_after`), searched with its
+counterspells. A copy back at the responder's side returns the chain to it
+(`PrioritySite::chain_next`), and the engine loop reopens the window. Copies
+fire no cast triggers. The split carries the site's card (`"chain"`) and
+`chain_next` over the existing `window` request, and the effect comes back as
+the usual state patch. Stated restrictions: the active side's copy back never
+aims at its own side; the resolving original is in no zone of the scorer's
+probe; the original's own Incinerator triggers resolve after the chain.
+The same change fills `DuelResult::SideCost::gw_*` in `RunDuel` (only the
+split's `CostOf` set them, so an in-process result always read 0 windows).
+Observation for review (not changed): in the unit test's toy duel (d1 b5,
+seed 202), B at 2 life copied at its OWN Goblin Guide because the forecast
+scored that leaf "neither lost" and pass "B lost". The window is searched as
+built; the choice is the scorer's at a 5 ms budget.
+
 ## Phantasmal Image copy-face coverage audit (2026-12-22)
 
 The `wip/duel-vial-image-active` follow-up currently offers reviewed simple
