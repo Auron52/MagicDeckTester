@@ -100,6 +100,15 @@ case, a land entering under Burn's control during the active turn for three dama
 and one target leaving before resolution (the other legal target still takes damage).
 The paired damage must also feed Incinerator's damage history once per actual player hit.
 
+Source update (2026-12-23): `wip/duel-midburn-blaze` `3d6dfd29b` offers
+Searing Blaze's opponent player/planeswalker and creature pairs in response
+windows, reads landfall from the active duel state at resolution, and resolves
+each surviving target independently. It also arms the active state's
+noncombat-damage watcher when a projected opposing Incinerator is present.
+Focused tests cover the ordinary and landfall amounts, either target leaving,
+and the resulting Incinerator hit. Exact-head Windows CI and the Linux build
+are pending; the branch is not yet integrated or a final-tip replay verdict.
+
 `CEN__Cyclone__MBurn__00` exercises Price of Progress on Burn's own turn. At the cast,
 Cyclone has Steam Vents, Xander's Lounge, and an Island; Burn has two basic Mountains.
 Cyclone's life moves from 7 to 3 before the next action, while Burn stays at 18. That is
