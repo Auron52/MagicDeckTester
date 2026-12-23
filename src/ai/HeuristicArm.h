@@ -1290,6 +1290,7 @@ enum Slot : int
     CANTRIPS_SCRY_PRUNE,      // MTG_CANTRIPS_SCRY_PRUNE: whole-look bucket prune (Opt/Preordain), DEFAULT ON (USER 2026-12-23)
     CANTRIPS_REORDER_PRUNE,   // MTG_CANTRIPS_REORDER_PRUNE: own Ponder/Portent whole-choice prune, DEFAULT ON (USER 2026-12-23)
     CANTRIPS_RESPONSE_PRUNE,  // MTG_CANTRIPS_RESPONSE_PRUNE: instants only in an empty-stack main phase (no upkeep / in-response casts). LOSSY, DEFAULT OFF pending its A/B and the USER
+    CANTRIPS_PREP_CAST_PRUNE, // MTG_CANTRIPS_PREP_CAST_PRUNE: no instant casts in the owned priority window at all (main-phase casts come from the plan enumerator, which already casts instants with draw breakpoints). LOSSY until measured, DEFAULT OFF pending its A/B and the USER
     COUNT
 };
 
@@ -2524,6 +2525,7 @@ inline const char* Name(int slot)
         "MTG_CANTRIPS_SCRY_PRUNE",
         "MTG_CANTRIPS_REORDER_PRUNE",
         "MTG_CANTRIPS_RESPONSE_PRUNE",
+        "MTG_CANTRIPS_PREP_CAST_PRUNE",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).
