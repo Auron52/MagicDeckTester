@@ -5,6 +5,7 @@
 // pointer compare) on every goldfish, control and mulligan thread, so nothing outside a duel side can reach it.
 #include <vector>
 struct GameState;
+struct CardDefinition;
 class DecisionProvider;
 
 namespace duelhook
@@ -112,4 +113,13 @@ inline thread_local GiftPin t_gift_pin{};
 using AnnihilatorFn = bool (*)(GameState& s, int defender, int n, std::vector<int>& atk_idx, int& declared_n,
                                std::vector<int>& victims);
 inline thread_local AnnihilatorFn t_annihilator = nullptr;
+// CHAIN LIGHTNING'S COPY, THE OTHER SIDE'S DECISION (docs/design/duel-small-set-cross-audit.md "Chain Lightning's missing
+// copy"; CardParams::chain_lightning_copy). Called by SpellEffects.h ContinueChainLightning -- the executor's and the
+// rollout's shared continuation -- when the resolving Chain Lightning (or a copy of it) damaged the NON-active player or
+// a permanent that player controls. It opens the ChainCopy priority site (core/DuelResponseHooks.h) through
+// duelhook::t_priority, which the duel driver installs for a side's REAL turn only and which declines every other state
+// (a search, rollout or forecast copy); with no hook (every goldfish, control and mulligan thread) it returns -1 at once,
+// so those games are untouched. Returns PrioritySite::chain_next: the player who may continue the chain (the responder
+// again, after a copy that hit its own side), else -1. Defined in GameEngine.cpp, beside the other priority sites.
+int ChainCopyPriority(GameState& s, const CardDefinition& def);
 }  // namespace duelhook

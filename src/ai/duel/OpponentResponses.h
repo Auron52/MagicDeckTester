@@ -62,6 +62,8 @@
 #include <vector>
 
 struct GameState;
+struct CardDefinition;
+struct Card;
 
 namespace opresp
 {
@@ -104,4 +106,29 @@ std::vector<WatcherPut> ShuffleWatcherPuts(const GameState& own);
 bool VialPut(GameState& own, int vial, int card);
 bool CanPayGenericActive(const GameState& active, int n);
 bool PayGenericActive(GameState& active, int n);
+
+// ---- CHAIN LIGHTNING'S COPY (docs/design/duel-small-set-cross-audit.md "Chain Lightning's missing copy") -------------
+// "Chain Lightning deals 3 damage to any target. Then that player or that permanent's controller may pay {R}{R}. If the
+// player does, they may copy this spell and may choose a new target for that copy." The ChainCopy window
+// (core/DuelResponseHooks.h) opens inside the resolution, after the damage, when the damage hit the responder's side; it
+// is the DRIVER's (DuelRunner BuildWindowMenu), not a deck's menu: the option is the card's, so every responder that can
+// pay gets it, and a provider cannot remove "pass" (the driver always offers it).
+//   ChainCopyWindows -- the ChainCopy bit when the other side's list holds a chain_lightning_copy card and we (player 0
+//                       of `own`) can make {R}{R} from our sources now (an over-approximation: the window re-checks the
+//                       live sources); else 0.
+//   ChainCopyMenu    -- as the RESPONDER (player 1 of the active state): pay {R}{R} and copy, one option per legal
+//                       target of the copy (both players, every creature and planeswalker the copy may target, both
+//                       sides). No other prune. `pay` taps our sources in our own state (the shared payment; the
+//                       executor's payer when the flat pool cannot express a filter land), `pay_active` taps the same
+//                       sources' projections, `resolve` resolves the copy (3 damage) in the active state. A copy is a
+//                       spell, so the active side's counterspells may answer it (spell_def set, nothing to return).
+//   ChainCopyBacks   -- as the ACTIVE side (player 0 of `active`), the answer to a copy that hit its own side: pay
+//                       {R}{R} from its sources and copy it back, one option per legal target on the RESPONDER's side
+//                       (Option::resolves_after). A copy at its own side would hand the chain straight back to itself,
+//                       and the window does not model that further turn of it: not offered (a stated restriction).
+// A copy is not cast (CR 707.10): no storm, prowess, Eidolon or Steam-Kin trigger. Its own noncombat-damage triggers
+// (Chandra's Incinerator) resolve right after it.
+unsigned ChainCopyWindows(const GameState& own, const std::vector<Card>& other_mainboard);
+void ChainCopyMenu(const duelresp::MenuCtx& c, const CardDefinition& def, std::vector<duelresp::Option>& out);
+void ChainCopyBacks(const GameState& active, const CardDefinition& def, std::vector<duelresp::Option>& out);
 }  // namespace opresp

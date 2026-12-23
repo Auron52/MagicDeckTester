@@ -157,11 +157,14 @@ Combat {"active":Export, "atk":[56,57,61], "declared_n":2, "exalted_bonus":0,
         "blocks":[[700034],[],[700040]],     // AfterBlockers only: per attacker, its blockers' numbers
         "untapped_lands":3}                    // the attacker's untapped lands (the block prune's trick test)
 Site   {"window":"after-cast","atk":[...],"declared_n":0,"exalted_bonus":0,"blocks":[...],
-        "spell":{"card":Card,"controller":0, ...}}   // AfterCast only: the spell about to resolve
+        "spell":{"card":Card,"controller":0, ...},   // AfterCast only: the spell about to resolve
+        "chain":"Chain Lightning"}                   // chain-copy only: the card being copied
 ```
 
 `atk` and `blocks` hold CARD NUMBERS of the active side's state (never battlefield indices: indices do not survive a
-rebuild). Window names are `duelhook::WindowName`: `begin-combat after-attackers after-blockers end-step after-cast draw-step etb-trigger`.
+rebuild). Window names are `duelhook::WindowName`: `begin-combat after-attackers after-blockers end-step after-cast draw-step etb-trigger chain-copy`.
+`chain-copy` is the driver's window inside a Chain Lightning's resolution (core/DuelResponseHooks.h); its reply carries
+`chain_next` (the player who may continue the chain, an index of the active state; absent = nobody).
 
 ### 3.6 Patch: a decision's effect on the asking side's state
 
@@ -253,7 +256,7 @@ THE WINDOW (WP10; design: `duel-proc-split-plan.md` "The window split under NC",
 
 | `t` | direction | request | reply |
 |---|---|---|---|
-| `window` | X -> Y | `{"site":Site,"active":Export,"given":Given}` | `{"patch":Patch,"taken":bool,"countered":bool,"spell_targets":[n...]?,"after":id?,"added":[[n,tapped]...],"x_dmg":n,"turn_over":true?,"x_dead":bool?,"hand_pool_miss":n?}` |
+| `window` | X -> Y | `{"site":Site,"active":Export,"given":Given}` | `{"patch":Patch,"taken":bool,"countered":bool,"spell_targets":[n...]?,"after":id?,"chain_next":n?,"added":[[n,tapped]...],"x_dmg":n,"turn_over":true?,"x_dead":bool?,"hand_pool_miss":n?}` |
 | `window_hand` | Y -> X, NESTED in `window` or a response request | `{}` | `{"hand":[Card...]}` (X's real hand) |
 | `window_after` | X -> Y, when the spell of a taken enters-trigger option has resolved | `{"after":id,"active":Export}` | `{"patch":Patch}` |
 

@@ -64,9 +64,22 @@ inline thread_local EndStepRespFn t_end_step_response = nullptr;
 //                    be removed before it applies), begin combat, or the end step.
 //                    (cand11: both WP10d's DrawStep and WP10e's EtbTrigger were added last; DrawStep keeps bit 5,
 //                    EtbTrigger takes bit 6.)
+//   ChainCopy      : (the Chain Lightning copy; docs/design/duel-small-set-cross-audit.md "Chain Lightning's missing copy")
+//                    the active side's Chain Lightning (CardParams::chain_lightning_copy), or a copy of it, has just
+//                    dealt its damage to the responder or a permanent the responder controls, inside its resolution
+//                    (SpellEffects.h ContinueChainLightning, through duelhook::ChainCopyPriority): "that player ... may
+//                    pay {R}{R}. If the player does, they may copy this spell and may choose a new target". Not a
+//                    priority point and not a provider's window: the DRIVER builds its menu (pay {R}{R} and copy at
+//                    each legal target; opresp::ChainCopyMenu), and the active side's answer to a copy that hits its
+//                    own side includes copying it back (opresp::ChainCopyBacks). Its bit is set by the driver
+//                    (opresp::ChainCopyWindows), never by DuelResponseWindows. Added last: the other windows keep
+//                    their bits.
 enum class Window : std::uint8_t { BeginCombat = 0, AfterAttackers, AfterBlockers, EndStep, AfterCast, DrawStep,
-                                   EtbTrigger };
-constexpr int kWindowCount = 7;
+                                   EtbTrigger, ChainCopy };
+constexpr int kWindowCount = 8;
+// The windows a duel provider may name (DuelResponseWindows; the MTG_DUEL_WINDOW_PROBE diagnostic opens all of them):
+// every window but the driver's ChainCopy.
+constexpr unsigned kProviderWindowMask = (1u << 7) - 1u;
 constexpr unsigned WindowBit(Window w) { return 1u << static_cast<unsigned>(w); }
 inline const char* WindowName(Window w)
 {
@@ -79,6 +92,7 @@ inline const char* WindowName(Window w)
         case Window::AfterCast:      return "after-cast";
         case Window::DrawStep:       return "draw-step";
         case Window::EtbTrigger:     return "etb-trigger";
+        case Window::ChainCopy:      return "chain-copy";
     }
     return "?";
 }
@@ -103,6 +117,12 @@ struct PrioritySite
     // out, EtbTrigger: the chosen response's part that acts on the entering creature, run on the active state right
     // after the spell (and its inline enters trigger) resolved. Empty = none.
     std::function<void(GameState&)> after_resolve;
+    // ChainCopy: the resolving Chain Lightning's definition (the copies are copies of it).
+    const CardDefinition* chain_def = nullptr;
+    // out, ChainCopy: the player (an index of the active state) whose side the window's LAST copy damaged when that
+    // player may still continue the chain, i.e. the responder after a copy that hit the responder's side; -1 when the
+    // chain is over (nothing taken, the copy countered, or the active side already decided its copy-back in the window).
+    int chain_next = -1;
 };
 // THE PENDING AFTER-RESOLVE (WP10e; EtbTrigger): `fn` runs on whatever state resolves the spell `spell_num` next on this
 // thread (GameEngine::ResolveStack, right after EffectHandler::Resolve), then is cleared. Set by the engine from
@@ -125,6 +145,10 @@ inline thread_local PriorityFn t_priority = nullptr;
 // which no response was taken. The driver clears it after the turn.
 inline thread_local bool t_turn_over = false;
 inline bool TurnOver() { return t_turn_over; }
+// A ChainCopy window changed the active state inside a spell's resolution (duelhook::ChainCopyPriority): the executor
+// (GameEngine::ResolveStack) drops its committed line after that resolution, as the other windows do. False on every
+// goldfish, control, mulligan, search and rollout thread.
+inline thread_local bool t_resolution_changed = false;
 
 // The attackers `nums` (card numbers, in atk_idx order) re-found after a window changed the board: those still on the
 // battlefield attacking under the active player's control keep their order; `declared_n` becomes how many of the first

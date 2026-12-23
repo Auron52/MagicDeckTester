@@ -860,3 +860,200 @@ TEST_CASE("Duel WP10c: nothing to do -- no window named, an empty menu; every du
     CHECK(r->DuelResponseWindows(own2) == opresp::Windows(own2));
     CHECK(r->DuelResponseWindows(own2) != 0u);
 }
+
+// ---- CHAIN LIGHTNING'S COPY (OpponentResponses.h ChainCopyMenu / ChainCopyBacks; docs/design/duel-small-set-cross-audit.md
+// "Chain Lightning's missing copy"). The ChainCopy window's menu is the driver's: pay {R}{R} and copy at each legal
+// target; "pass" is never listed (the driver always offers it, and it wins every tie). The active side's copy back is
+// its answer to a copy that hit its own side.
+namespace
+{
+const CardDefinition& ChainDef()
+{
+    const CardDefinition* d = CardDatabase::Instance().Lookup("Chain Lightning");
+    REQUIRE(d != nullptr);
+    return *d;
+}
+
+// X's own permanent (player 0 of X's state), a real card.
+Permanent& MineReal(GameState& X, const std::string& name, int number)
+{
+    Permanent p;
+    p.card = Real(name, number);
+    p.controller_index = 0;
+    p.owner_index = 0;
+    X.battlefield.push_back(p);
+    return X.battlefield.back();
+}
+
+std::vector<Option> ChainMenu(const GameState& X, const GameState& own)
+{
+    duelresp::MenuCtx c;
+    c.window = Window::ChainCopy;
+    c.active = &X;
+    c.owner = &own;
+    duelhook::PrioritySite site;
+    site.window = Window::ChainCopy;
+    site.chain_def = &ChainDef();
+    c.site = &site;
+    std::vector<Option> out;
+    opresp::ChainCopyMenu(c, ChainDef(), out);
+    return out;
+}
+
+std::vector<Card> ChainList()
+{
+    return { Real("Mountain", 900), Real("Chain Lightning", 901) };
+}
+}  // namespace
+
+TEST_CASE("Duel chain copy: no red mana, no offer -- and no window bit")
+{
+    Load();
+    GameState own = Fresh(), X = Fresh();
+    Ours(own, X, "Island", 20);
+    Ours(own, X, "Island", 21);
+    CHECK(ChainMenu(X, own).empty());
+    CHECK(opresp::ChainCopyWindows(own, ChainList()) == 0u);
+    // One Mountain is one {R}: still no offer.
+    GameState own1 = Fresh(), X1 = Fresh();
+    Ours(own1, X1, "Mountain", 20);
+    Ours(own1, X1, "Island", 21);
+    CHECK(ChainMenu(X1, own1).empty());
+    // {R}{R}, but the Mountains' projections were tapped on X's side (an earlier payment): no offer.
+    GameState own2 = Fresh(), X2 = Fresh();
+    Ours(own2, X2, "Mountain", 20);
+    Ours(own2, X2, "Mountain", 21);
+    X2.battlefield[static_cast<std::size_t>(Find(X2, kProjBase + 21))].tapped = true;
+    CHECK(ChainMenu(X2, own2).empty());
+    // The bit: {R}{R} and the other side's list holds a Chain Lightning; a list without one opens nothing.
+    CHECK(opresp::ChainCopyWindows(own2, ChainList()) == WindowBit(Window::ChainCopy));
+    CHECK(opresp::ChainCopyWindows(own2, { Real("Mountain", 900), Real("Lightning Bolt", 902) }) == 0u);
+    // The provider windows never include the driver's ChainCopy window.
+    CHECK((duelhook::kProviderWindowMask & WindowBit(Window::ChainCopy)) == 0u);
+}
+
+TEST_CASE("Duel chain copy: with {R}{R} the responder may copy at each player and each legal permanent, both sides")
+{
+    Load();
+    GameState own = Fresh(), X = Fresh();
+    Ours(own, X, "Mountain", 20);
+    Ours(own, X, "Mountain", 21);
+    Ours(own, X, "Goblin Guide", 22);
+    MineReal(X, "Monastery Swiftspear", 30);
+    const std::vector<Option> m = ChainMenu(X, own);
+    INFO(Labels(m));
+    REQUIRE(m.size() == 4);   // the active player, the responder, Swiftspear, our Guide
+    const Option* face = Labelled(m, "Chain Lightning copy -> the active player");
+    const Option* self = Labelled(m, "Chain Lightning copy -> the responder");
+    const Option* spear = Labelled(m, "Chain Lightning copy -> Monastery Swiftspear (active)");
+    const Option* guide = Labelled(m, "Chain Lightning copy -> Goblin Guide (responder)");
+    REQUIRE(face != nullptr);
+    REQUIRE(self != nullptr);
+    REQUIRE(spear != nullptr);
+    REQUIRE(guide != nullptr);
+    CHECK(face->chain_hit == 0);
+    CHECK(spear->chain_hit == 0);
+    CHECK(self->chain_hit == 1);
+    CHECK(guide->chain_hit == 1);
+    for (const Option& o : m)
+    {
+        CHECK(o.spell_def == &ChainDef());   // a spell: counterable
+        CHECK(o.spell_number == 0);          // a copy: nothing returns to a hand
+        CHECK_FALSE(o.resolves_after);
+        CHECK(o.counter == Option::Counter::None);
+    }
+    // Paid at the active player: 3 damage there, both Mountains tapped in our state and their projections in X's.
+    {
+        GameState x2 = X, own2 = own;
+        Take(*face, x2, own2);
+        CHECK(x2.players[0].life == 17);
+        CHECK(x2.players[1].life == 20);
+        CHECK(Tapped(own2, 20));
+        CHECK(Tapped(own2, 21));
+        CHECK(Tapped(x2, kProjBase + 20));
+        CHECK(Tapped(x2, kProjBase + 21));
+        CHECK_FALSE(x2.opponent_lost_life_this_turn);   // the active player's OPPONENT lost no life
+    }
+    // At the active side's creature: it dies (Swiftspear is 1/2).
+    {
+        GameState x2 = X, own2 = own;
+        Take(*spear, x2, own2);
+        CHECK(Find(x2, 30) < 0);
+        CHECK(x2.players[0].life == 20);
+    }
+    // At ourselves: our projected life in X's state (it crosses back through the channel).
+    {
+        GameState x2 = X, own2 = own;
+        Take(*self, x2, own2);
+        CHECK(x2.players[1].life == 17);
+        CHECK(x2.players[0].life == 20);
+    }
+}
+
+TEST_CASE("Duel chain copy: the copy back -- the active side pays {R}{R} and aims at the responder's side only")
+{
+    Load();
+    GameState own = Fresh(), X = Fresh();
+    Ours(own, X, "Goblin Guide", 22);
+    // No red mana on X's side: no copy back.
+    {
+        std::vector<Option> backs;
+        opresp::ChainCopyBacks(X, ChainDef(), backs);
+        CHECK(backs.empty());
+    }
+    MineReal(X, "Mountain", 40);
+    MineReal(X, "Mountain", 41);
+    MineReal(X, "Monastery Swiftspear", 30);
+    std::vector<Option> backs;
+    opresp::ChainCopyBacks(X, ChainDef(), backs);
+    INFO(Labels(backs));
+    REQUIRE(backs.size() == 2);   // the responder and its Guide; never the active side's own player or creature
+    const Option* face = Labelled(backs, "Chain Lightning copy back -> the responder");
+    const Option* guide = Labelled(backs, "Chain Lightning copy back -> Goblin Guide (responder)");
+    REQUIRE(face != nullptr);
+    REQUIRE(guide != nullptr);
+    for (const Option& o : backs)
+    {
+        CHECK(o.resolves_after);   // it resolves after the copy it answers
+        CHECK(o.chain_hit == 1);   // the chain goes back to the responder
+        CHECK_FALSE(o.pay);        // nothing in the responder's own state
+    }
+    GameState x2 = X, own2 = own;
+    Take(*face, x2, own2);
+    CHECK(x2.players[1].life == 17);
+    CHECK(Tapped(x2, 40));
+    CHECK(Tapped(x2, 41));
+    GameState x3 = X, own3 = own;
+    Take(*guide, x3, own3);
+    CHECK(Find(x3, kProjBase + 22) < 0);   // Goblin Guide (2/2) dies
+}
+
+TEST_CASE("Duel chain copy: a copy is not cast -- no prowess, no Eidolon, no storm count, on either side")
+{
+    Load();
+    GameState own = Fresh(), X = Fresh();
+    Ours(own, X, "Mountain", 20);
+    Ours(own, X, "Mountain", 21);
+    Ours(own, X, "Monastery Swiftspear", 23);          // the responder's prowess creature
+    Ours(own, X, "Eidolon of the Great Revel", 24);    // a cast of MV <= 3 would deal 2 to its caster
+    MineReal(X, "Monastery Swiftspear", 30);           // the active side's prowess creature
+    MineReal(X, "Mountain", 40);
+    MineReal(X, "Mountain", 41);
+    const std::vector<Option> m = ChainMenu(X, own);
+    const Option* face = Labelled(m, "Chain Lightning copy -> the active player");
+    REQUIRE(face != nullptr);
+    GameState x2 = X, own2 = own;
+    Take(*face, x2, own2);
+    std::vector<Option> backs;
+    opresp::ChainCopyBacks(x2, ChainDef(), backs);
+    const Option* back = Labelled(backs, "Chain Lightning copy back -> the responder");
+    REQUIRE(back != nullptr);
+    Take(*back, x2, own2);
+    CHECK(x2.players[0].life == 17);   // the responder's copy only (no Eidolon trigger)
+    CHECK(x2.players[1].life == 17);   // the copy back only (no Eidolon trigger)
+    CHECK(x2.spells_cast_this_turn == X.spells_cast_this_turn);
+    CHECK(own2.spells_cast_this_turn == own.spells_cast_this_turn);
+    CHECK(x2.battlefield[static_cast<std::size_t>(Find(x2, 30))].temp_power_bonus == 0);
+    CHECK(x2.battlefield[static_cast<std::size_t>(Find(x2, kProjBase + 23))].temp_power_bonus == 0);
+    CHECK(own2.battlefield[static_cast<std::size_t>(Find(own2, 23))].temp_power_bonus == 0);
+}

@@ -85,6 +85,14 @@ struct Option
     // (DuelRunner DropPinTargets), because a blinked permanent comes back under the SAME card number here although it is
     // a new object the spell cannot reach (CR 400.7). Empty = nothing dropped.
     std::vector<int> drop_spell_targets;
+    // CHAIN LIGHTNING'S COPY (the ChainCopy window, core/DuelResponseHooks.h; opresp::ChainCopyMenu / ChainCopyBacks).
+    // An ACTIVE side's answer only: it is not a response on the stack but the decision the answered action's resolution
+    // hands to the active side (the copy back at the responder: "that player may pay {R}{R} ... and copy"), so its
+    // pay_active and resolve run AFTER the answered action resolved (and never when that action was countered).
+    bool resolves_after = false;
+    // A Chain Lightning copy (either side's): the player, an index of the ACTIVE state, whose side the copy damages (who
+    // may continue the chain); -1 for every other option. Read by the driver only (PrioritySite::chain_next).
+    int chain_hit = -1;
 };
 
 // THE RESPONDER'S CHOICES AT RESOLUTION (WP-C2; docs/design/duel-review-set1-plan.md). Some actions carry a decision

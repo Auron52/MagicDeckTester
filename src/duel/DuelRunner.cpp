@@ -2065,6 +2065,13 @@ void BuildWindowMenu(RespCtx& r, const GameState& s, const duelhook::PrioritySit
     mc.owner = &own;
     mc.site = &site;
     mc.human = HumanResponder(&r) != nullptr;
+    // The ChainCopy window's menu is the card's own option (pay {R}{R} and copy at each legal target), built by the driver
+    // for every responder (OpponentResponses.h ChainCopyMenu); every other window asks the responder's duel provider.
+    if (site.window == duelhook::Window::ChainCopy)
+    {
+        if (site.chain_def != nullptr) { opresp::ChainCopyMenu(mc, *site.chain_def, menu); }
+        return;
+    }
     r.y_menu->DuelResponseMenu(mc, menu);
 }
 
@@ -2122,7 +2129,8 @@ static bool ActiveAfterBlockersPut(RespCtx& r, GameState& s, const duelhook::Pri
     for (int i : *site.atk_idx) { nums.push_back(s.battlefield[static_cast<std::size_t>(i)].card.m_number); }
     const std::vector<std::vector<int>> none(nums.size());
     const std::vector<std::vector<int>>& rows = site.blocks != nullptr ? *site.blocks : none;
-    r.win_seed = FovSeed(r, s, 8 + duelhook::kWindowCount, static_cast<std::uint64_t>(r.gw_windows));
+    // 8 + 7: the window count before ChainCopy was added (kept, so this decision's seed did not move).
+    r.win_seed = FovSeed(r, s, 8 + 7, static_cast<std::uint64_t>(r.gw_windows));
     r.fc_n = 2 + static_cast<int>(opts.size());
     r.resolve_stack_first = false;
     const FovScorer scorer = ScorerFor(r);
@@ -2185,7 +2193,8 @@ static bool GenericWindowY(GameState& s, duelhook::PrioritySite& site)
     if (AgreeOn() && rp != nullptr && &s == rp->real && rp->x_acts != nullptr && site.window == duelhook::Window::DrawStep
         && !duelhook::TurnOver())
     { AgreeProbe(*rp, s); }
-    if (rp == nullptr || &s != rp->real || rp->y_menu == nullptr || rp->owner == nullptr) { return false; }
+    const bool chain_copy = site.window == duelhook::Window::ChainCopy;   // the driver's menu: no provider needed
+    if (rp == nullptr || &s != rp->real || (rp->y_menu == nullptr && !chain_copy) || rp->owner == nullptr) { return false; }
     if (duelhook::TurnOver()) { return false; }   // the game already ended in an earlier window
     if ((rp->win_mask & duelhook::WindowBit(site.window)) == 0) { return false; }
     RespCtx& r = *rp;
@@ -2265,6 +2274,19 @@ static bool GenericWindowY(GameState& s, duelhook::PrioritySite& site)
             pay.pay_active = [n](GameState& g) { (void)opresp::PayGenericActive(g, n); };
             pay.counters_answered = true;   // the counter does nothing; Y's cost (the sacrifice) stands
             answers[y].push_back(std::move(pay));
+        }
+        // THE CHAIN LIGHTNING COPY BACK: Y's copy that hits X's side hands the chain to X ("that player ... may pay
+        // {R}{R}"), decided here as X's answer (searched with X's other answers; pass = X does not pay). It resolves
+        // after Y's copy (Option::resolves_after). OpponentResponses.h ChainCopyBacks.
+        if (chain_copy && site.chain_def != nullptr)
+        {
+            for (std::size_t y = 0; y < menu.size(); ++y)
+            {
+                if (menu[y].chain_hit != base.active_player_index) { continue; }
+                GameState cast = base;
+                if (menu[y].pay_active) { menu[y].pay_active(cast); }
+                opresp::ChainCopyBacks(cast, *site.chain_def, answers[y]);
+            }
         }
     };
     // X's REAL answers (X's real hand). In-process they are built here, as always; in the split (RespCtx::x_hand, the
@@ -2351,12 +2373,17 @@ static bool GenericWindowY(GameState& s, duelhook::PrioritySite& site)
         std::vector<int> departed;
         if (yo.pay_active) { yo.pay_active(g); }
         bool y_countered = false;
+        const Option* x_after = nullptr;   // an answer the action's resolution hands to X (the Chain Lightning copy back)
         if (x > 0)
         {
             const Option& xo = (*cur)[static_cast<std::size_t>(y - 1)][static_cast<std::size_t>(x - 1)];
-            if (xo.pay_active) { xo.pay_active(g); }
-            if (xo.resolve) { xo.resolve(g); }
-            y_countered = xo.counters_answered;
+            if (xo.resolves_after) { x_after = &xo; }
+            else
+            {
+                if (xo.pay_active) { xo.pay_active(g); }
+                if (xo.resolve) { xo.resolve(g); }
+                y_countered = xo.counters_answered;
+            }
         }
         bool spell_countered = false;
         if (!y_countered)
@@ -2368,6 +2395,11 @@ static bool GenericWindowY(GameState& s, duelhook::PrioritySite& site)
             if (x_dmg != nullptr && g.players[0].life < life0) { *x_dmg += life0 - g.players[0].life; }
             spell_countered = site.window == duelhook::Window::AfterCast && site.spell != nullptr
                            && yo.counter != Option::Counter::None;
+            if (x_after != nullptr)
+            {
+                if (x_after->pay_active) { x_after->pay_active(g); }
+                if (x_after->resolve) { x_after->resolve(g); }
+            }
         }
         (void)SbaKillDeadCreatures(g, "a duel response");
         if (yo.resolve_with_departures)
@@ -2421,6 +2453,11 @@ static bool GenericWindowY(GameState& s, duelhook::PrioritySite& site)
                 return FovResumeAfter(g);
             case duelhook::Window::DrawStep:
                 return static_cast<int>(GameEngine::ResumeAt::Main1);   // WP10d: the first main phase comes next
+            case duelhook::Window::ChainCopy:
+                // The rest of the resolving spell's stack, then the current phase (the scorer's after-cast shape). A
+                // stated approximation: the resolving original is in no zone of the probe (it reaches its owner's
+                // graveyard in the real game once the chain is done).
+                return FovResumeAfter(g);
         }
         return FovResumeAfter(g);
     };
@@ -2435,7 +2472,8 @@ static bool GenericWindowY(GameState& s, duelhook::PrioritySite& site)
     const FovCpuMark m(r);
     r.win_seed = FovSeed(r, s, 8 + static_cast<int>(site.window), static_cast<std::uint64_t>(r.gw_windows));
     r.fc_n = leaves;
-    r.resolve_stack_first = site.window == duelhook::Window::AfterCast || site.window == duelhook::Window::EtbTrigger;
+    r.resolve_stack_first = site.window == duelhook::Window::AfterCast || site.window == duelhook::Window::EtbTrigger
+                         || chain_copy;
     const FovScorer scorer = ScorerFor(r);
     // ALWAYS-SWEEP (USER 2026-12-11 Q2: "Always sweep makes sense for any opponent creatures."; 2026-12-09: "always
     // sweeping creatures immediately upon combo availability and when new creatures enter is possibly the best option."):
@@ -2659,8 +2697,22 @@ static bool GenericWindowY(GameState& s, duelhook::PrioritySite& site)
         if (xo.pay) { r.owner_ops.push_back(OwnerPayOf(xo.pay)); r.owner_ops_at.push_back(r.wave_ex.size()); }
         ++r.gw_answered;
     }
+    if (chain_copy)
+    {
+        // Who may continue the chain (PrioritySite::chain_next): the side the LAST copy hit, unless that is X, whose
+        // copy-back was its answer here (taken or declined), or the copy was countered.
+        int next = yo.chain_hit;
+        if (res.x > 0)
+        {
+            const Option& xo = answers[static_cast<std::size_t>(res.y - 1)][static_cast<std::size_t>(res.x - 1)];
+            if (xo.resolves_after) { next = xo.chain_hit; }
+            else if (xo.counters_answered) { next = -1; }
+        }
+        site.chain_next = next == s.active_player_index ? -1 : next;
+    }
     ++r.gw_taken;
     GameOverCheck(r, s, site);
+    if (r.turn_over) { site.chain_next = -1; }
     return true;
 }
 
@@ -4903,8 +4955,10 @@ DuelResult RunDuel(const DuelConfig& cfg)
                 // empty) a duel must stay byte-identical.
                 static const bool s_window_probe = EnvOn("MTG_DUEL_WINDOW_PROBE");
                 Y.resp.win_mask = Y.resp.y_menu == nullptr ? 0u
-                                : (s_window_probe ? ((1u << duelhook::kWindowCount) - 1u)
+                                : (s_window_probe ? duelhook::kProviderWindowMask
                                                   : Y.resp.y_menu->DuelResponseWindows(Y.st));
+                // The Chain Lightning copy (the driver's ChainCopy window): X's list holds one and Y can pay {R}{R}.
+                Y.resp.win_mask |= opresp::ChainCopyWindows(Y.st, X.cfg->deck->mainboard);
                 Y.resp.x_win_mask = x_own_windows;
                 Y.resp.owner = &Y.st;
                 if ((Y.cfg->respond && !Y.resp.fov.empty()) || Y.resp.win_mask != 0 || Y.resp.x_win_mask != 0)
@@ -5470,6 +5524,9 @@ DuelResult RunDuel(const DuelConfig& cfg)
         c.extra_turns = x.extra_turns; c.gifts = x.gifts; c.returns = x.returns; c.milled = x.milled;
         c.fov_windows = x.fov_windows; c.fov_scored = x.fov_scored; c.fov_cpu_us = x.fov_cpu_us;
         for (int w = 0; w < 3; ++w) { c.fov_w[w] = x.fov_w[w]; }
+        // The generic windows' counters, as the split's CostOf reports them (they were missing here: an in-process
+        // DuelResult always read 0 windows). Instrumentation only.
+        c.gw_windows = x.gw_windows; c.gw_taken = x.gw_taken; c.gw_scored = x.gw_scored; c.gw_cpu_us = x.gw_cpu_us;
     }
     res.abandoned = res.abandoned || A.abandoned || B.abandoned;
     if (cfg.log)

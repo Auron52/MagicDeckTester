@@ -11,6 +11,9 @@
 #include "ai/Combat.h"
 #include "ai/AIEngine.h"
 #include "ai/HeuristicArm.h"
+#include "ai/MulliganProfile.h"
+#include "ai/duel/DuelResponse.h"
+#include "ai/duel/OpponentResponses.h"
 #include "ai/TurnSolver.h"
 #include "ai/DecisionProviders.h"
 #include "cards/CardDatabase.h"
@@ -26,6 +29,7 @@
 #include "duel/DuelWire.h"
 #include "mtg_test_seam.h"
 
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -359,4 +363,196 @@ TEST_CASE("midburn duel: MTG_DUEL_PW_LEAF values the defender's walker in the bl
     CHECK(duel::DefenderLeaf(s, prov).board == duel::DefenderLeaf(dead, prov).board + 8);   // MV 4 + loyalty 4
     CHECK(duel::DefenderLeaf(dead, prov) < duel::DefenderLeaf(s, prov));
     heurarm::t_arm[heurarm::DUEL_PW_LEAF] = -1;
+}
+
+// ---- CHAIN LIGHTNING'S COPY (docs/design/duel-small-set-cross-audit.md "Chain Lightning's missing copy") ---------------
+// The copy decision of the damaged NON-active player is the duel's ChainCopy window, opened inside the resolution
+// (SpellEffects.h ContinueChainLightning -> duelhook::ChainCopyPriority -> duelhook::t_priority).
+namespace
+{
+GameState ChainOnStack()
+{
+    GameState s = Fresh();
+    s.active_player_index = 0;
+    StackEntry e;
+    e.type = StackEntry::EntryType::Spell;
+    e.source = CardOf("Chain Lightning", 70);
+    e.controller_index = 0;
+    Target t;
+    t.type = Target::Type::Player;
+    t.player_index = 1;
+    e.targets.push_back(t);
+    s.stack.push_back(e);
+    return s;
+}
+int g_chain_calls = 0;
+std::string g_chain_def;
+}  // namespace
+
+TEST_CASE("midburn duel: Chain Lightning's copy opens the damaged non-active player's ChainCopy site; goldfish untouched")
+{
+    LoadCards();
+    AIEngine ai(MulliganProfile::DefaultProfile(), 1, 5);
+    GameEngine eng(ai);
+    duelhook::t_resolution_changed = false;
+    // No duel hook (every goldfish, control and mulligan thread): three damage, and nothing else.
+    {
+        duelhook::t_priority = nullptr;
+        GameState s = ChainOnStack();
+        eng.ResolveStackForDuelWindow(s);
+        CHECK(s.players[1].life == 17);
+        CHECK(s.players[0].life == 20);
+        CHECK_FALSE(duelhook::t_resolution_changed);
+    }
+    // A hook that declines: the site opens once, after the damage, with the copied card; nothing else changes.
+    g_chain_calls = 0;
+    g_chain_def.clear();
+    duelhook::t_priority = [](GameState& st, duelhook::PrioritySite& site) -> bool
+    {
+        if (site.window != duelhook::Window::ChainCopy) { return false; }
+        ++g_chain_calls;
+        g_chain_def = site.chain_def != nullptr ? site.chain_def->card.m_name.str() : std::string();
+        CHECK(st.players[1].life == 17);   // inside the resolution, after the original's damage
+        return false;
+    };
+    {
+        GameState s = ChainOnStack();
+        eng.ResolveStackForDuelWindow(s);
+        CHECK(g_chain_calls == 1);
+        CHECK(g_chain_def == "Chain Lightning");
+        CHECK(s.players[1].life == 17);
+        CHECK(s.players[0].life == 20);
+        CHECK_FALSE(duelhook::t_resolution_changed);
+    }
+    // A taken copy whose chain comes back to the responder (chain_next) opens the site again; the second one ends it.
+    // The executor consumes the "state changed" flag after the resolution (its committed line is dropped).
+    g_chain_calls = 0;
+    duelhook::t_priority = [](GameState& st, duelhook::PrioritySite& site) -> bool
+    {
+        if (site.window != duelhook::Window::ChainCopy) { return false; }
+        ++g_chain_calls;
+        if (g_chain_calls == 1) { st.players[1].life -= 3; site.chain_next = 1; return true; }
+        st.players[0].life -= 3;
+        site.chain_next = -1;
+        return true;
+    };
+    {
+        GameState s = ChainOnStack();
+        eng.ResolveStackForDuelWindow(s);
+        CHECK(g_chain_calls == 2);
+        CHECK(s.players[1].life == 14);
+        CHECK(s.players[0].life == 17);
+        CHECK_FALSE(duelhook::t_resolution_changed);
+    }
+    // A search / rollout copy is the hook's to decline; the shared continuation itself still asks (the executor and the
+    // rollout reach the same call), and a hook that declines leaves the copy untouched.
+    g_chain_calls = 0;
+    duelhook::t_priority = [](GameState&, duelhook::PrioritySite& site) -> bool
+    {
+        if (site.window == duelhook::Window::ChainCopy) { ++g_chain_calls; }
+        return false;
+    };
+    {
+        GameState s = Fresh();
+        s.active_player_index = 0;
+        ContinueChainLightning(s, *CardDatabase::Instance().Lookup("Chain Lightning"), 1);
+        CHECK(g_chain_calls == 1);
+        ContinueChainLightning(s, *CardDatabase::Instance().Lookup("Chain Lightning"), 0);   // the active side: no site
+        CHECK(g_chain_calls == 1);
+        ContinueChainLightning(s, *CardDatabase::Instance().Lookup("Lightning Bolt"), 1);    // not a Chain Lightning
+        CHECK(g_chain_calls == 1);
+    }
+    duelhook::t_priority = nullptr;
+    duelhook::t_resolution_changed = false;
+}
+
+TEST_CASE("midburn duel: a whole duel -- the responder copies Chain Lightning; the split's half-turn code is identical "
+          "and the window split carries it without a gap")
+{
+    LoadCards();
+    Decklist da, db;
+    for (int i = 0; i < 24; ++i) { da.mainboard.push_back(CardOf("Mountain", 0)); }
+    for (int i = 0; i < 36; ++i) { da.mainboard.push_back(CardOf("Chain Lightning", 0)); }
+    // B: 56 Mountains and 4 Goblin Guides, so it usually holds {R}{R} on A's turns. (With 40/20 it taps out for Guides
+    // and the window rarely has a menu.) Seed 203: a copy is taken in-process and through the split.
+    for (int i = 0; i < 56; ++i) { db.mainboard.push_back(CardOf("Mountain", 0)); }
+    for (int i = 0; i < 4; ++i) { db.mainboard.push_back(CardOf("Goblin Guide", 0)); }
+    auto prof = std::make_shared<const MulliganProfile>(MulliganProfile::DefaultProfile());
+    duel::DuelConfig c;
+    c.a.name = "A"; c.a.deck = &da; c.a.profile = prof; c.a.depth = 1; c.a.budget_ms = 5; c.a.seed = 100;
+    c.b.name = "B"; c.b.deck = &db; c.b.profile = prof; c.b.depth = 1; c.b.budget_ms = 5; c.b.seed = 203;
+    c.game_index = 0;
+    c.max_turns = 15;
+    c.job = "unit-chain-copy";
+    const duel::DuelResult r1 = duel::RunDuel(c);
+    INFO("B windows ", r1.b_cost.gw_windows, " taken ", r1.b_cost.gw_taken, "; A windows ", r1.a_cost.gw_windows,
+         " taken ", r1.a_cost.gw_taken, "; winner ", r1.winner, " round ", r1.round);
+    CHECK(r1.b_cost.gw_windows > 0);   // B (only Mountains and Goblin Guides) holds {R}{R} on A's turns
+    CHECK(r1.b_cost.gw_taken > 0);     // ...and copies
+    // Deterministic.
+    const duel::DuelResult r2 = duel::RunDuel(c);
+    CHECK(r2.a_digest == r1.a_digest);
+    CHECK(r2.b_digest == r1.b_digest);
+    CHECK(r2.winner == r1.winner);
+    CHECK(r2.round == r1.round);
+    // The split's half-turn code with the in-process hooks: byte-identical to RunDuel.
+    const duel::DuelResult p0 = duel::RunDuelPeer(c, false, false);
+    CHECK(p0.a_digest == r1.a_digest);
+    CHECK(p0.b_digest == r1.b_digest);
+    CHECK(p0.winner == r1.winner);
+    CHECK(p0.round == r1.round);
+    CHECK(p0.b_cost.gw_taken == r1.b_cost.gw_taken);
+    // The window split, emulated in one process (the ChainCopy window runs in B's "process" on a scratch import of A,
+    // and its effect comes back as a state patch): the copies are offered and taken there too, with no gap.
+    const duel::DuelResult p1 = duel::RunDuelPeer(c, false, true);
+    INFO("split: B windows ", p1.b_cost.gw_windows, " taken ", p1.b_cost.gw_taken, " gaps ", p1.proc_gaps);
+    CHECK(p1.proc_gaps == 0);
+    CHECK(p1.b_cost.gw_windows == r1.b_cost.gw_windows);
+    CHECK(p1.b_cost.gw_taken == r1.b_cost.gw_taken);
+}
+
+TEST_CASE("midburn duel: the Chain Lightning copy and its copy back cross the window split's state patch whole")
+{
+    LoadCards();
+    GameState own = Fresh(), X = Fresh();
+    X.active_player_index = 0;
+    Put(own, "Mountain", 20);
+    Put(own, "Mountain", 21);
+    Put(own, "Goblin Guide", 22);
+    (void)duel::Project(X, duel::Snapshot(own));
+    Put(X, "Mountain", 40);
+    Put(X, "Mountain", 41);
+    Put(X, "Monastery Swiftspear", 30);
+    const CardDefinition& cl = *CardDatabase::Instance().Lookup("Chain Lightning");
+    duelresp::MenuCtx mc;
+    mc.window = duelhook::Window::ChainCopy;
+    mc.active = &X;
+    mc.owner = &own;
+    duelhook::PrioritySite site;
+    site.window = duelhook::Window::ChainCopy;
+    site.chain_def = &cl;
+    mc.site = &site;
+    std::vector<duelresp::Option> menu;
+    opresp::ChainCopyMenu(mc, cl, menu);
+    REQUIRE(menu.size() == 4);
+    for (const duelresp::Option& yo : menu)
+    {
+        INFO(yo.label);
+        GameState post = X;
+        if (yo.pay_active) { yo.pay_active(post); }
+        std::vector<duelresp::Option> backs;
+        if (yo.chain_hit == 0) { opresp::ChainCopyBacks(post, cl, backs); }
+        if (yo.resolve) { yo.resolve(post); }
+        (void)SbaKillDeadCreatures(post, "unit");
+        CHECK(duel::WindowPatchCheck(X, post, false).empty());
+        for (const duelresp::Option& xo : backs)
+        {
+            INFO(xo.label);
+            GameState post2 = post;
+            if (xo.pay_active) { xo.pay_active(post2); }
+            if (xo.resolve) { xo.resolve(post2); }
+            (void)SbaKillDeadCreatures(post2, "unit");
+            CHECK(duel::WindowPatchCheck(X, post2, false).empty());
+        }
+    }
 }
