@@ -2506,3 +2506,28 @@ reach death/leave triggers. `git diff --check` passed. Windows run
 branch; there is no local build or replay verdict yet. The fallback for a
 second original shuffle trigger after a first simultaneous shuffle remains a
 rare copy-identity corner, so do not treat this as a completed Image audit.
+
+## CODEX Vaultborn Image face and width-gate update (2026-12-23 ~02:21 UTC)
+
+The first narrow-menu prototype Windows run **51216632834** passed Release,
+all units and viewer checks at `a76882007`. The provider-owned exact head
+`500583301` run **51219606305** started at ~02:20 UTC; its cap-four focused
+unit step is still pending behind compilation. The local 4/6/8 replay remains
+queued. Its post-run comparator now runs `verify_duel_small_set_census.py`
+and an unsupported scan for each arm before writing the width report; script
+syntax checked. No width default is adopted.
+
+An isolated descendant of the Image zone branch,
+**`wip/duel-image-vaultborn` `b4f4350cf`** (pushed, clean), offers Vaultborn
+Tyrant as a Vialed Phantasmal Image face. It dynamically arms the creature
+enter-watcher presence gate when a copied watcher enters a deck that did not
+start with one. Vaultborn's death-created copy token gets Artifact in addition
+to its copied types; if the source was Image, that token retains Image's
+"sacrifice when targeted" ability. The shared sacrifice path now leaves token
+cards out of graveyards. A focused test checks the copied self-enter life/draw,
+a later power-four entrant, the death token's enter life/draw and public
+Artifact type, and the token's own targeted sacrifice. JSON parses and
+`git diff --check` passed. Windows **51226718343** on the earlier source head
+is compiling; exact-head **51227011492** is pending. There is no local gate or
+replay verdict yet, and this branch must not be integrated until those checks
+pass and the remaining copy-face audit is resolved.
