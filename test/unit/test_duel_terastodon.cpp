@@ -425,6 +425,28 @@ TEST_CASE("Terastodon duel: weak opposing lands leave a very small search menu")
     CHECK(marginal.count({ "TD", 3 }) == 1);
 }
 
+TEST_CASE("Terastodon duel: a narrow desperate menu retains opposing target counts")
+{
+    GameState s = Board();
+    s.m_provider = &StompyVsEE();
+    s.players[0].life = 4;
+    s.players[0].hand.push_back(TCard("Worldspine Wurm", 51));
+    const auto variants = TeraVariants(TurnSolver::EnumerateMainPlans(s, true));
+    REQUIRE(!variants.empty());
+    CHECK(variants.size() <= StompyVsEE().EtbDestroyMenuLimit());
+    CHECK(variants.count({ "TD", 0 }) == 1);
+    std::set<std::size_t> opposing_counts;
+    for (const auto& [pin, k] : variants)
+    {
+        std::vector<int> targets;
+        REQUIRE(TeraOppPinTargets(pin, targets));
+        CHECK(static_cast<int>(targets.size()) + k <= 3);
+        opposing_counts.insert(targets.size());
+    }
+    const std::set<std::size_t> expected = { 0, 1, 2, 3 };
+    CHECK(opposing_counts == expected);
+}
+
 TEST_CASE("Terastodon duel resolution: Elephants go to each destroyed permanent's controller")
 {
     GameState s = Board();

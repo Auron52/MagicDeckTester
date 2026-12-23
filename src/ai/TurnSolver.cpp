@@ -59511,7 +59511,8 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                 }
                 // A large board can still have many admissible 0..3-target sets. Keep a small,
                 // ranked search menu, with one representative for each feasible total and
-                // opposing count. Keep each own-only K too: an Elephant can change lethal.
+                // opposing count. Keep the provider's preferred own-only K first; on a
+                // narrow menu, the other own counts must not crowd out every opposing set.
                 // The hard ceiling is only for crowded boards. On a sparse board the
                 // menu should reflect how many worthwhile choices actually exist:
                 // own-only counts, two alternatives per clearly valuable opposing
@@ -59552,12 +59553,11 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                             if (!chosen[n] && predicate(ranked[n])) { chosen[n] = true; ++count; return; }
                         }
                     };
-                    for (int k = 0; k <= kmax; ++k)
-                    { take([&](const RankedTeraChoice& e) { return e.opposing_count == 0 && e.total_count == k; }); }
-                    for (int n = 0; n <= kmax; ++n)
-                    { take([&](const RankedTeraChoice& e) { return e.total_count == n; }); }
+                    take([](const RankedTeraChoice& e) { return e.opposing_count == 0; });
                     for (int n = 1; n <= kmax; ++n)
                     { take([&](const RankedTeraChoice& e) { return e.opposing_count == n; }); }
+                    for (int n = 0; n <= kmax; ++n)
+                    { take([&](const RankedTeraChoice& e) { return e.total_count == n; }); }
                     for (std::size_t n : order)
                     {
                         if (count >= menu_limit) { break; }
