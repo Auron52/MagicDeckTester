@@ -2443,3 +2443,20 @@ the owner's seven-life damage floor when ten combat damage crosses back
 through the duel channel. `git diff --check` passed; exact-head Windows run
 **51221244901** is in progress. No local build or final-tip replay yet.
 The other Image-face inventory entries remain open.
+
+## CODEX Worldspine Image death follow-up (2026-12-23 ~02:00 UTC)
+
+An isolated descendant of the Elderscale branch,
+**`wip/duel-image-worldspine` `3a956b0a8`** (pushed, clean), offers
+Worldspine Wurm as another Vialed Image copy face. The source audit found that
+the shared death paths put a copied permanent's *copied* face into the
+graveyard. For Image copying Worldspine, that would wrongly shuffle Image
+into the library. The branch adds a `RevealedCard(Permanent)` zone conversion
+and uses it at the shared executor/rollout SBA, simultaneous destroy,
+sacrifice, zero-toughness and cast-trigger removal paths. Last-known copied
+characteristics still reach `OnCreatureDies`. The focused test checks Image's
+targeted sacrifice and an active-side SBA death crossing through the duel
+channel: three Wurm tokens, printed Image in its owner's graveyard. This is
+not a completed all-path copy-zone audit; other death/exile sites still need
+review. `git diff --check` passed. Exact-head Windows run **51222733735** is
+in progress; no local gate or replay yet.
