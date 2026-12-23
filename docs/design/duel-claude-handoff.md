@@ -2550,3 +2550,36 @@ integration test, not a stage-3 or landing verdict: source CI, local gates,
 matched replays, the external-play sweep, and open copy faces remain owed.
 The session-close reference-safety scan passed all 95 checkouts/worktrees:
 every modified or untracked reference is protected on origin or autosave.
+
+## CODEX stage-3 gate repair and Ghalta put WIP (2026-12-23 ~03:18 UTC)
+
+The combined flips candidate completed its local Release build and full unit
+suite (`build/scratch/duel/int/flips/ALL.DONE=rc=0`): 4,872 cases and
+3,742,747 assertions passed. Its separate paired regression still needs a
+verdict. The first Elderscale Image Windows run **51221244901** built but failed
+one unit assertion: the active side correctly names its projected copy
+`Elderscale Wurm (opp)`. The matching Vaultborn assertion had the same stale
+expectation. A test-only fix is pushed on the latest Image source
+`wip/duel-image-vaultborn` **25c8cadd8**, combined integration
+`wip/duel-int-tera-image` **558d144ff**, and Ghalta descendant
+`wip/duel-ghalta-put` **b59d2c682**. Their new exact-head Windows runs are
+**51234626562**, **51234740759**, and **51234762109**. The two combined
+Linux gates were restarted under `build/scratch/duel/int/tera_image_558/`
+and `build/scratch/duel/ghalta_put_b59/`; prior 2d1/de5 gate drivers were
+stopped before their heads changed.
+
+Ghalta's WIP descendant carries a bounded, name-folded hold-back menu through
+casts, Natural Order, Turntimber Symbiosis, and Call of the Wild. It also
+composes a Terastodon ETB target choice when Ghalta deploys one. The branch is
+not ready to land: its exact gates have no verdict, and the search mask still
+re-ranks the hand at trigger resolution after enter watchers may draw a new
+creature. Bind selected physical cards or names in the pin before adoption;
+the Ghalta Image face is still unoffered. The old cast-only branch is superseded.
+
+The pooled WP-A A/B `build/scratch/duel/review-set1/wpa/ab` stopped at
+`batch.DONE=rc=137`: 217/535 `.wins` files had streamed when its 24-thread
+process crossed the 20 GB RSS cap. `resume8.sh` is queued behind the big-box
+lock with the same binary, manifest, card data and output directories,
+`--threads 8 --resume`, and exact hash guards. The partial outcomes cannot
+support an arm verdict. Terastodon's cap 4/6/8 replay and the final-tip
+five-deck stage-3 census still wait for their local binaries.
