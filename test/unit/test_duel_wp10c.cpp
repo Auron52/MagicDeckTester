@@ -609,9 +609,14 @@ TEST_CASE("Duel Midrange Burn: Searing Blaze's player hit records one Incinerato
     Ours(own, X, "Mountain", 21);
     Ours(own, X, "Chandra's Incinerator", 22);
     Theirs(X, "Bear", 2, 2, 2);
+    const CardDefinition* incinerator = CardDatabase::Instance().Lookup("Chandra's Incinerator");
+    REQUIRE(incinerator != nullptr);
+    CHECK(duel::CrossSideCard(*incinerator));
     CHECK_FALSE(X.deck_tracks_noncombat_damage);
     (void)duel::Project(X, duel::Snapshot(own));
     CHECK(X.deck_tracks_noncombat_damage);
+    REQUIRE(Find(X, kProjBase + 22) >= 0);
+    CHECK_FALSE(X.battlefield[static_cast<std::size_t>(Find(X, kProjBase + 22))].def_absent);
     const std::vector<Option> menu = MenuAt(X, own, Window::EndStep);
     const Option* blaze = Labelled(menu, "Searing Blaze -> face + Bear");
     INFO(Labels(menu));
