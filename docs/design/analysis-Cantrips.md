@@ -1,6 +1,26 @@
 # Cantrips analysis — 2026-12-22
 
-## Current checkpoint — 01:32 UTC
+## Current checkpoint — 05:38 UTC
+
+The full searched-play cost check completed all1,700 games normally. Engine,
+launcher and separate timer exited0; the strict comparison exited0 after
+checking all physical identities, saved/streamed wins, units, digests, settings,
+aggregates, runtime and input pins. Current1111 source4dd8/teste7b costs
+304,899.176ms/game in its worst pooled searched shape versus59,063.7433ms/game
+for Hinata: **5.1622054x**, above the3x bar. About41.885% less cost is required.
+This is a negative performance result, not a quality or adoption certificate.
+Completed evidence is archived separately in
+`logs/cantrips-selected-early-cost-4dd8-1111-20261223-codex/completed`.
+
+All current functional checks and exact-source Windows CI remain green.
+Next is bounded profiling of two immutable current1111 games before selecting
+one optimization; full quality remains unrun. The initial diagnostic preparation
+was rejected before runtime because it copied only bundled jemalloc, while the
+explicit-loader host requires the complete pinned library closure. Preserve that
+negative stage. The v2 preparer copies the exact dependency bytes already pinned
+by the completed cost check. No source optimization has been applied.
+
+## Previous checkpoint — 01:32 UTC
 
 The bounded priority-prune sample completed32 outcomes/16 paired physical games.
 All pairs had identical win turns and play digests. Work fell175,269,621 to

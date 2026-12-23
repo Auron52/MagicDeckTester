@@ -1,9 +1,30 @@
 # No-trade and Cantrips — active Codex handoff
 
-Updated **2026-12-23 05:25 UTC**. Sole owner **Codex `/root`**.
+Updated **2026-12-23 05:40 UTC**. Sole owner **Codex `/root`**.
 Goal **01a29b50-a2ee-7de3-a124-459cf5650049 ACTIVE**: pull, finish the no-trade
 handoff, then complete Cantrips through analyze-deck convergence. Continue the
 remaining authorized work; a report or running process is not completion.
+
+**Current stage:** full1,700 cost COMPLETE/strictcompare0. Actual ratio
+**5.1622054x >3x**: Cantrips304,899.176ms/game, Hinata59,063.7433ms/game,
+worst searched std d5 shapes with seeds pooled. About41.885% reduction required
+to clear3x against this reference. Larger quality remains UNRUN/unadmitted.
+Current1111 diagnostic v2 RUNNING: immutable
+`build/runs/cantrips-current-cost-profile-4dd8-1111-v2-20261223-codex`, stageSHA
+2210235b00da05b6281a4198842bd08de357fd4f0adaef786d5c7a40c802f37c.
+Selected expensive seed2469/gi467/T5/u231910796 and lower-median
+seed2378/gi376/T7/u4766693. Prepared actual0/session42589; original v1 stage
+preserved with prelaunch negative (incomplete explicit-loader closure).
+Fresh actual32CPU/20.44GiBavailable admission05:39, baseline1+diagnostic2 smallslots.
+Outer lanePID346735/session51474, host346748, loader346946 actual0/all7staged
+pinned dependencies verified; engine346947 started05:39:25.774793, exact
+Cantrips d5b20/provider/jobs/2workers observed. Actual completion waiter2446
+VERIFIED running before GO; separate2h346709/session2960 next07:37:57.146174.
+No game timeout. First3sec perf sampler window1 launched under one additional
+small-lane slot/session70721; actual result pending. Next: inspect bounded
+samples; choose ONE justified optimization, functional/review/freshPGO/fullcost again.
+PRIVATE source/test comparison freeze released; scripts remain pinned by old
+baseline evidence. No source changes before current profiling.
 
 Previous checkpoints are preserved verbatim in
 [history](notrade-cantrips-codex-continuation-history-20261222.md). Full USER
@@ -13,9 +34,9 @@ rulings and deck evidence are in [analysis-Cantrips.md](analysis-Cantrips.md).
 
 - ROOT is sole source/test/build/run owner. Fresh standby **cantrips_continuity_backup_2**
   verified repository/tool access and ROOT running/fresh lease; goal01a2a049-c5a1-
-  7f83-9418-c0903c00f3c3 ACTIVE. Latest actualcheck05:04:08 verified ROOT running,
-  ACTIVE goal/fresh04:57lease and live cost/baseline processes. Active-cell timer33
-  verified armed05:04:24, next05:29:24 UTC; no ownership transfer.
+  7f83-9418-c0903c00f3c3 ACTIVE. Latest actualcheck05:29:24 verified ROOT running,
+  ACTIVE goal/fresh05:28lease, normal completed cost and live baseline. Active-cell timer35
+  verified armed05:29:39, next05:54:39 UTC; no ownership transfer.
   Outgoing cleanup_continuity_backup reached approximate250K continuous context,
   handoff docs/design/cleanup-continuity-backup-handoff-20261223-codex.md written;
   replacement ACK verified, oldtimer82 retired. Outgoing finalreference scan
@@ -28,7 +49,7 @@ rulings and deck evidence are in [analysis-Cantrips.md](analysis-Cantrips.md).
   PID194307/session1945/cell1136 actual04:57:23.974966 AUDITED04:57:55 via root-2h-status-0457-audit.json;
   next06:57:24.040756. All10PIDs live;1566outcomes, no completed comparison.
   Inspect progress and advance stages on every fire.
-- `OUTC/owner-lease.json` renewed05:19:18; renew while active. A heartbeat younger
+- `OUTC/owner-lease.json` renewed05:37:14; renew while active. A heartbeat younger
   than35minutes bars takeover; uncertain ownership means read-only inspection.
 - Keep the turn active. Active-cell timers and standby are verified only while
   the conversation survives. Local attachment of saved automation is UNVERIFIED;
@@ -123,7 +144,7 @@ and two-game qualification. Host/loader/engine/perf execution remains UNRUN.
   `wip/cantrips-convergence-20261222-codex`: HEAD **f90f999973138d7532144ec44679cd2a12b04dc0**
   NORMAL PUSHED, source **4dd8bf680fc7fc145c44fbc91a11b02444cf7944**,
   test **e7b70effe5e71d21a5e631d2f7bded71c1d54d34**. Fresh official5targets and
-  all10functional checks GREEN, process0; SOURCE/TEST/SCRIPTS/DECKS FROZEN through actual4dd8cost comparison. Published27
+  all10functional checks GREEN, process0; source/test comparison freeze released after actual strict4dd8cost comparison. No edits before current profiling. Published27
   pinned files `logs/cantrips-spawn-mm-repair-20261222-codex`. Scripts remain
   PINNED by oldbaselinejobs; no priority integration. Buckets+cantripON and
   scry+reorderOFF WIP defaults, no adoption. Source-only repair d13c9e8f1.
@@ -160,38 +181,23 @@ and two-game qualification. Host/loader/engine/perf execution remains UNRUN.
    ownershiplock. PRIVATEsrc/test/scripts/decks FROZEN. Onactualnormal0 first
    `python3 STAGE/driver.py qualify STAGE --launcher-exit STAGE/launcher-exit.json`,
    then current samepool1700earlyHinataPLAYcost. Never reuse/restamp oldPGO.
-   The actual1700cost INPUT is written as OUTR/selected-early-cost-4dd8-1111.input.json
-   with allfourON and12supportpins, including actualPGOqualification exit0,
-   wrapper/timer/independentreview/PLAN. Stage preparation actualnormal0 at01:52:02
-   session99343/cell2192. Stage build/runs/cantrips-selected-early-play-cost-4dd8-1111-20261223-codex
+   Actual1700 cost COMPLETE/strictcompare0, source4dd8/teste7 and allfour1111,
+   immutable stage build/runs/cantrips-selected-early-play-cost-4dd8-1111-20261223-codex,
    SHA59f6f46d2a4255dc27e96e7cd5c88a5e6401189f85a5cbe6ecae93417634452b.
-   Parent312952/session9309 holds globalheavy+bothtasklocks and awaitsROOT_GO;
-   actualcompletion2199 verifiedlive, records realstage-bound launcher exit.
-   Separate2h312953/session19624 samecell2199 actual03:52:41.307428 fire
-   AUDITED03:53:31 via selected-early-cost-4dd8-1111.2h-0352-audit.json:
-   allPIDs live/30.93cores/16.58GiB RAMavailable,1145outcomes (497+199Cantrips,
-   449Hinata), all32workersbusy/nohealthfailures. Next05:52:41.308190;
-   its actualexit must precede compare finalpins. Command `ulimit -s 65536 &&
-   exec python3 docs/design/cantrips-early-play-cost-20261222/run-selected-early-cost.py
-   /absolute/STAGE /absolute/OUTR/selected-early-cost-4dd8-1111.ADMISSION.json`.
-   IndependentlaunchreviewPASS/no requiredfixes, published8d3cf0357. FreshROOT
-   resourceaudit01:53:40 verifies32workers,20.18GiBavailable,64MiBstack,
-   onlybaselineevidence273802 at1.0CPUbesidecost, all3locks held. No old tail
-   approval reused. ROOT_GO actual01:54:33; actualdriver313231/engine313291
-   STARTED01:54:59.415339,32workers and64MiBstack/eightactualprovider+depth+budget
-   settings verified. FirstHinataoutcomes streaming, no ratio/quality verdict.
-   Initial13files+pins published logs/cantrips-selected-early-cost-4dd8-1111-20261223-codex/launch.
-   ROOT25min fire01:59 serves first10min utilization check. At05:19:18 audit engine
-   used1.00CPUcore;1699outcomes streamed, ONE finalHG game active.
-   Both500-game Cantripsd5 seeds,100d3 andall450Hinata complete, HG149/150.
-   Disk C35.253GiB/build614.846GiB; no health failures, all10PIDs live. No completed comparison;
-   actualcompletion2199 remains supervised. Read-only progress cell2384
-   returned normally after15 bounded checks; it owns no engine or source.
-   No completed comparison or cost verdict. Freeze remains.
-   Afteractual2199launcher0 AND timer0, run `python3 STAGE/driver.py compare STAGE
-   --launcher-exit STAGE/launcher-exit.json`; requirefull1700 and actualcost<=3
-   beforequality. CurrentpublishedPGOcheckpoint43ccd23d1 normalpush.
-   PRIVATEsrc/test/scripts/decks freeze EXTENDS through actualcostcomparison.
+   Actual engine313291 normal0 at05:26:07.886072; parent312952/session9309 normal0
+   at05:26:35.044; separate2h312953/session19624 actual0 at05:26:41.108.
+   Actualcompletion2199 settled; allcostPIDs absent and all3locks released.
+   Strictcompare session52990 ACTUAL0, comparison.json05:27:33.033057:
+   full1700 wins/units/streamed identities/eight settings/counts/means/FNV/work/
+   timing/allinputoutputpins verified. Metric searched_depth_budget_pooled_seeds_v2,
+   ratio5.1622054236>3, no suite/quality/finalprofile/adoption certificate.
+   Cantrips std d5 pooled1000:304899.176ms/game; Hinata std d5 pooled300:
+   59063.7433ms/game. CantripsHG275274.6 andd3141358.29ms/game.
+   Initial13files+pins remain in logs/.../launch; completed46files/2.43MB+pins
+   archived in logs/cantrips-selected-early-cost-4dd8-1111-20261223-codex/completed.
+   ROOT now follows published current-policy profiling plan, not larger quality.
+   Source/test comparison freeze released; scripts remain pinned by baseline.
+
 1. **Baseline cost400 COMPLETE/qualified normal0**: driver249162/engine249238
    exited; actualexternal receipt normal_exit_code0, completion1714 settled0.
    Strictqualifier baseline-cost.qualified.json verifies all400/200pairs/settings/

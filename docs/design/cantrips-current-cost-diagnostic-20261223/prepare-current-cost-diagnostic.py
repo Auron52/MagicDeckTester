@@ -6,6 +6,7 @@ import hashlib
 import importlib.util
 import json
 from pathlib import Path
+import re
 import shutil
 
 
@@ -97,13 +98,43 @@ def main():
     dest.mkdir(parents=True)
     for directory in ('bin', 'src', 'lib'):
         shutil.copytree(cost / directory, dest / directory)
+    # The timed stage bundles jemalloc and pins the other host dependencies.
+    # The explicit-loader diagnostic needs the entire same-byte closure locally.
+    library_origins = {}
+    for line in st['library_resolution']['ldd'].splitlines():
+        if 'linux-vdso' in line:
+            continue
+        match = re.match(r'\s*(\S+) => (/\S+) \(', line)
+        if match:
+            name, origin = match.groups()
+        else:
+            match = re.match(r'\s*(/\S+) \(', line)
+            require(match is not None, 'Unparsed qualified dependency: ' + line)
+            origin = match[1]
+            name = Path(origin).name
+        resolved = Path(origin).resolve()
+        expected = st['library_resolution']['pins'].get(str(resolved))
+        require(expected is not None and sha(resolved) == expected,
+                'Qualified host dependency changed: ' + origin)
+        target = dest / 'lib' / name
+        if target.exists():
+            require(sha(target) == expected, 'Bundled dependency mismatch: ' + name)
+        else:
+            shutil.copy2(resolved, target)
+        library_origins[str(target.relative_to(dest))] = {
+            'origin': str(resolved), 'sha256': expected}
+    require({item['origin'] for item in library_origins.values()}
+            == set(st['library_resolution']['pins']), 'Incomplete runtime closure')
     shutil.copytree(cost / 'decks/Cantrips', dest / 'decks/Cantrips')
     write(dest / 'manifest.json', manifest)
     shutil.copy2(__file__, dest / 'prepare-current-cost-diagnostic.py')
     pins = driver.tree_files(dest)
     # Verify each copied byte against its immutable timed-run counterpart.
     for relative, expected in pins.items():
-        if relative not in ('manifest.json', 'prepare-current-cost-diagnostic.py'):
+        if relative in library_origins:
+            require(expected == library_origins[relative]['sha256'],
+                    'Runtime closure copy mismatch: ' + relative)
+        elif relative not in ('manifest.json', 'prepare-current-cost-diagnostic.py'):
             require(sha(cost / relative) == expected, 'Copy mismatch: ' + relative)
     driver.verify_stage(cost)
     driver.verify_pins(comparison['final_pins'], cost)
@@ -116,6 +147,7 @@ def main():
         'selected_pooled_shape': worst,
         'selection_metric': 'maximum and lower-median deterministic work units; not per-game CPU time',
         'selected_physical_games': dict(selected), 'pins': pins,
+        'library_origins': library_origins,
         'scope': 'Preparation only. No engine/sampler launched, no admission or completion certificate. '
                  'Fresh small-lane admission, actual PID capture, supervised completion and separate2h timer required. '
                  'Sampling must finish independently while both games continue to normal completion.'})
