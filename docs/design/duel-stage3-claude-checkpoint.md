@@ -98,3 +98,21 @@ Open USER questions: none waiting on input right now (Q2-Q6, Q9-Q15 answered; WP
 * Chain Lightning agent stopped before its tests ran (work UNCOMMITTED in `build/scratch/duel/chain_response_wt`);
   `build/scratch/duel/chain_full.sh` (PID 2363547) waits on its focused test, then runs full mtg-test, writes
   `chain_full.DONE`. Parent then commits + pushes `wip/duel-chain-response`.
+
+## Update 2026-12-23 22:15 UTC (pre-compaction)
+
+* NEW BASE for the combine: `wip/duel-call-watcher` **de7092348** = 3ab32ec33 + colour-need draw sampler seeded from
+  content (it was seeded from object addresses, so the full unit run tied Steam Vents/Island). Gate
+  `build/scratch/duel/call_watcher_seed/` ALL.DONE rc=0, 4975/4975. Pushed; Windows CI run 51447959347 in progress.
+* 18:19 box_lane.sh mv-swap on 9p killed every pre-swap lane waiter at 20:08 (ENODATA). Re-queued: 3ab units (superseded
+  by the seed gate), tera `gate_replay_resume.sh` (PID 2369992; focus4 + units rc=0, replay8 running, then replay4 ->
+  replay6.sh -> width/lower comparisons). Agents told to re-queue.
+* Agents: Chain Lightning (ae478bdc209d6cddc, ~229K) waiting on its verify job (rebuild+focused+full mtg-test) then
+  commits/pushes `wip/duel-chain-response`; found in-process `gw_*` counters never copied to SideCost (fixed). s1
+  (a9d9c04ce15421b62), s2 (a16c72dfb6f5b8f95), s3 (afe199f28d73c9ab0) running. s4 handed off at 214K (tip 1ec9f2686,
+  `.claude/worktrees/duel-sweep-s4/logs/duel/s4-handoff.md`); fresh s4 agent a0fa3da33088412c6 running. s4 fixes:
+  MTG_OWN_DEATH_RANKS_LAST (default ON, may move goldfish GT -> smoke at landing), MTG_NC_BP_RESOLVE (default ON);
+  new levers MTG_DUEL_ATTACK_HOLD / MTG_DUEL_DEATH_RANK default OFF -> A/B pooled with the final census, then USER Q.
+* Horizon Part 2 131/312 at 22:13, 24/24 busy, RSS 17.4G (watch the 20 GB cap; resume if it aborts).
+* Open USER Qs: LH (MTG_DUEL_WAVE_LOOP_HOLD) and HX (MTG_DUEL_HEX_TAX_ORDER) defaults (numbers in section above);
+  MTG_DUEL_LIFE_TIE default; Ghalta choice offering. Terastodon cap numbers pending the trial.
