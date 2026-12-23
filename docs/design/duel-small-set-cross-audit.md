@@ -361,6 +361,15 @@ provider and carried through the two-state put/trigger resolution, including
 the Terastodon target choice of a creature it puts. Merely adding Ghalta to
 `VialImageFaceSupported` would hide legal, potentially better subsets.
 
+2026-12-23 WIP: `wip/duel-ghalta-put` **b59d2c682** offers a bounded,
+name-folded subset menu against sweeper profiles for Ghalta casts and for
+Natural Order, Turntimber Symbiosis, and Call of the Wild puts. Its pin composes
+with a Terastodon target choice. Exact-head Windows and Linux gates are queued;
+this is not a landing verdict. The mask currently ranks names from the hand
+again at trigger resolution; an enter watcher can draw a new creature before
+that trigger and change the rank, so the selected names need a stable carrier
+before adoption. The Image copy face is still unoffered.
+
 `wip/duel-vial-image-faces` **c66a91a5f** adds Craterhoof and Hornet Queen to
 the offered faces, with focused owner-state and active-projection tests for the
 team pump and four tokens. Its exact-head CI and local gates are pending; the
