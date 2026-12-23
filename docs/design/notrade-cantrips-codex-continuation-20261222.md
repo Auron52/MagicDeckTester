@@ -1,6 +1,6 @@
 # No-trade and Cantrips — active Codex handoff
 
-Updated **2026-12-23 01:52 UTC**. Sole owner **Codex `/root`**.
+Updated **2026-12-23 01:56 UTC**. Sole owner **Codex `/root`**.
 Goal **01a29b50-a2ee-7de3-a124-459cf5650049 ACTIVE**: pull, finish the no-trade
 handoff, then complete Cantrips through analyze-deck convergence. Continue the
 remaining authorized work; a report or running process is not completion.
@@ -110,12 +110,26 @@ cleanup C:14→48GiB and155.9GiB internal is not compaction. Actual00:56 df C:36
    then current samepool1700earlyHinataPLAYcost. Never reuse/restamp oldPGO.
    The actual1700cost INPUT is written as OUTR/selected-early-cost-4dd8-1111.input.json
    with allfourON and12supportpins, including actualPGOqualification exit0,
-   wrapper/timer/independentreview/PLAN. Stage preparation active session99343/
-   completion2192 into build/runs/cantrips-selected-early-play-cost-4dd8-1111-20261223-codex;
-   noengine yet. IndependentlaunchreviewPASS/no requiredfixes, published8d3cf0357.
-   ROOTparent must holdglobalheavy+2tasklocks, await explicitGO until actual
-   completionwaiter/separate2h/owner/backup/load admissionverified. Launchinherits
-   64MiBstack asPGO; freshnproc32/available19GiB at01:43 is historical, recheckbeforeGO.
+   wrapper/timer/independentreview/PLAN. Stage preparation actualnormal0 at01:52:02
+   session99343/cell2192. Stage build/runs/cantrips-selected-early-play-cost-4dd8-1111-20261223-codex
+   SHA59f6f46d2a4255dc27e96e7cd5c88a5e6401189f85a5cbe6ecae93417634452b.
+   Parent312952/session9309 holds globalheavy+bothtasklocks and awaitsROOT_GO;
+   actualcompletion2199 verifiedlive, records realstage-bound launcher exit.
+   Separate2h312953/session19624 samecell2199 VERIFIED next03:52:41.307215;
+   its actualexit must precede compare finalpins. Command `ulimit -s 65536 &&
+   exec python3 docs/design/cantrips-early-play-cost-20261222/run-selected-early-cost.py
+   /absolute/STAGE /absolute/OUTR/selected-early-cost-4dd8-1111.ADMISSION.json`.
+   IndependentlaunchreviewPASS/no requiredfixes, published8d3cf0357. FreshROOT
+   resourceaudit01:53:40 verifies32workers,20.18GiBavailable,64MiBstack,
+   onlybaselineevidence273802 at1.0CPUbesidecost, all3locks held. No old tail
+   approval reused. ROOT_GO actual01:54:33; actualdriver313231/engine313291
+   STARTED01:54:59.415339,32workers and64MiBstack/eightactualprovider+depth+budget
+   settings verified. FirstHinataoutcomes streaming, no ratio/quality verdict.
+   Initial13files+pins published logs/cantrips-selected-early-cost-4dd8-1111-20261223-codex/launch.
+   ROOT25min fire01:59 serves first10min utilization check. Freeze remains.
+   Afteractual2199launcher0 AND timer0, run `python3 STAGE/driver.py compare STAGE
+   --launcher-exit STAGE/launcher-exit.json`; requirefull1700 and actualcost<=3
+   beforequality. CurrentpublishedPGOcheckpoint43ccd23d1 normalpush.
    PRIVATEsrc/test/scripts/decks freeze EXTENDS through actualcostcomparison.
 1. **Baseline cost400 COMPLETE/qualified normal0**: driver249162/engine249238
    exited; actualexternal receipt normal_exit_code0, completion1714 settled0.

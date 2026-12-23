@@ -23,7 +23,10 @@ Current PGO completed and strictly qualified at01:50:05: actual build, runner,
 observed launcher and separate qualifier all exited0. All432training games and
 4,175 pins verified; source4dd8/teste7b, Release-O3/profile-use/LTO and jemalloc.
 Published28files+pins in logs/cantrips-selected-source-pgo-4dd8-20261223-codex.
-Actual1700cost input1111 is written and staging is active; no engine yet.
+Actual1700cost input1111 staged0 and engine313291 started01:54:59 with32workers,
+64MiBstack and all eight effective settings verified. Parent312952 holds
+globalheavy+both task locks; completion2199 and separate2htimer312953 active.
+Initial launch snapshots are published separately; no ratio or quality result yet.
 Source/test/scripts/decks remain frozen through that comparison. Independent
 ordinary launch review passed with no required fixes; ROOT admission/monitored
 GO remains required. Compiler training is not a PLAY-cost or quality certificate.
