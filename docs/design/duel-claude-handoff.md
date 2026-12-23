@@ -3001,4 +3001,11 @@ Terastodon menu on the resulting battlefield when that ETB actually occurs,
 in the executor from that post-put state. This is an independent search-node
 change; it must not be folded into the numeric menu-width trial. A clean
 scratch branch `wip/duel-call-trigger` at `c29c93dd9` is reserved for it;
-there is no source change on that branch yet.
+its first source commit is `62224e4ce` (pushed). That commit extracts the
+existing 117-line Terastodon menu body into `TerastodonTriggerMenu` without
+changing its call site. A byte comparison after removing indentation confirms
+the menu body is identical. This is preparation for a post-put call; it does
+**not** yet change Call's activation-time choice or fix the trigger boundary.
+An exact-head Release build, focused Terastodon units and full units are queued
+through the small-job lane at `build/scratch/duel/call_trigger_extract/gate.sh`
+(live PID 2144688 at 09:38). Its `ALL.DONE` marker is the verdict, still absent.
