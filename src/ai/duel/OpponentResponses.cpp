@@ -112,7 +112,8 @@ bool VialImageFaceSupported(const CardDefinition& d)
     return n == "Cosi's Trickster" || n == "Kumena's Speaker" || n == "Silvergill Adept"
         || n == "Tide Shaper" || n == "Curator of Mysteries" || n == "Street Wraith"
         || n == "Grim Lavamancer" || n == "Monastery Swiftspear"
-        || n == "Craterhoof Behemoth" || n == "Hornet Queen" || n == "Elderscale Wurm";
+        || n == "Craterhoof Behemoth" || n == "Hornet Queen" || n == "Elderscale Wurm"
+        || n == "Worldspine Wurm";
 }
 
 // PutResolve projects additions and stat changes, but not the old object's removal when an Image copy of our own

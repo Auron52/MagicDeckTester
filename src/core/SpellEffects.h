@@ -5959,6 +5959,18 @@ inline Card RevealedCard(const Card& c)
     return out;
 }
 
+// A copy keeps its copied face for leaves-the-battlefield and dies triggers,
+// while the card entering another zone has its physical printed face.
+inline Card RevealedCard(const Permanent& p)
+{
+    if (p.copy_printed_name.empty()) { return RevealedCard(p.card); }
+    const CardDefinition* printed = CardDatabase::Instance().Lookup(p.copy_printed_name.str());
+    if (printed == nullptr) { return RevealedCard(p.card); }
+    Card out = printed->card;
+    out.m_number = p.card.m_number;
+    return RevealedCard(out);
+}
+
 // MORPH: the REAL card behind a face-down permanent (its def is a synthesized "<name> (Face-down)" face
 // whose real card carries a morph / megamorph cost), or nullptr for every other permanent.
 inline const CardDefinition* FaceDownRealDef(const Permanent& p)
@@ -22566,7 +22578,7 @@ inline int SweepZeroToughnessSba(GameState& state, const char* why = "a lord lef
         state.NoteDuelLeave(p.card.m_number, GameState::DuelLeave::Sba);   // DUEL (R2-17): CR 704.5f, not a destroy
         died.push_back(Dead{ p.card, p.controller_index, p.is_token, MinusCountersOn(p), DyingCountersTotal(p),
                              p.owner_index });
-        state.players[p.owner_index].graveyard.push_back(RevealedCard(p.card));   // OWNER's (CR 400.3)
+        state.players[p.owner_index].graveyard.push_back(RevealedCard(p));   // OWNER's physical card (CR 400.3)
         state.battlefield.erase(state.battlefield.begin() + static_cast<std::ptrdiff_t>(i));
     }
     for (const Dead& d : died)
@@ -22926,7 +22938,7 @@ inline void SacrificePermanentAt(GameState& state, int controller, int idx)
     // every permanent we own -- i.e. every deck until a control change exists (Bolas's -2 victims are
     // never sacrificed by any suite deck: no outlet shares a list with Bolas).
     const int  dead_owner = state.battlefield[idx].owner_index;
-    state.players[dead_owner].graveyard.push_back(RevealedCard(dead));
+    state.players[dead_owner].graveyard.push_back(RevealedCard(state.battlefield[idx]));
     state.battlefield.erase(state.battlefield.begin() + idx);
     FireSacrificeWatchers(state, controller);   // Slaughter-Priest ("whenever YOU sacrifice ...")
     OnCreatureDies(state, controller, dead, was_tok, dead_m1, nullptr, dead_total, dead_owner);
@@ -24061,8 +24073,8 @@ inline void ResolveCastTriggerTargets(GameState& state, int controller, const st
         if (destroy && UnearthExileInstead(state, static_cast<std::size_t>(bi), "destroyed")) { continue; }   // CR 702.84a
         const Permanent leaving = state.battlefield[bi];
         if (!destroy) { state.NoteDuelLeave(dead.m_number, GameState::DuelLeave::Exile); }   // DUEL (R2-17)
-        if (destroy) { state.players[dead_owner].graveyard.push_back(RevealedCard(dead)); }
-        else if (!was_token) { state.exile.push_back(RevealedCard(dead)); }   // a token ceases to exist (CR 111.7)
+        if (destroy) { state.players[dead_owner].graveyard.push_back(RevealedCard(leaving)); }
+        else if (!was_token) { state.exile.push_back(RevealedCard(leaving)); }   // a token ceases to exist (CR 111.7)
         state.battlefield.erase(state.battlefield.begin() + bi);
         if (!destroy) { ResolveAthreosExile(state, leaving); }
         for (Permanent& o : state.battlefield)
@@ -24156,7 +24168,7 @@ inline int DestroyRemoveTogether(GameState& state, const std::vector<int>& numbe
         DestroyedTogether g{ q.card, q.controller_index, q.owner_index, q.card.IsCreature() || q.is_animated,
                              q.is_token || GameState::IsSpawnNumber(q.card.m_number),
                              MinusCountersOn(q), DyingCountersTotal(q) };
-        if (!g.token) { state.players[static_cast<std::size_t>(g.owner)].graveyard.push_back(RevealedCard(g.card)); }
+        if (!g.token) { state.players[static_cast<std::size_t>(g.owner)].graveyard.push_back(RevealedCard(q)); }
         state.battlefield.erase(state.battlefield.begin() + bi);
         for (Permanent& o : state.battlefield)
         {
@@ -43692,7 +43704,7 @@ inline void CounterPingKillAt(GameState& state, std::size_t i, const char* why)
     // EXACTLY GameEngine::CheckStateBasedActions' death: the card -- a token too, the graveyard vector
     // receives tokens there -- goes to its OWNER's graveyard (CR 400.3: never another player's; a stolen
     // creature goes home), and Equipment falls off (CR 301.5c). An Aura's link is left as that SBA leaves it.
-    state.players[q.owner_index].graveyard.push_back(RevealedCard(q.card));
+    state.players[q.owner_index].graveyard.push_back(RevealedCard(q));
     state.battlefield.erase(state.battlefield.begin() + static_cast<std::ptrdiff_t>(i));
     for (Permanent& e : state.battlefield)
     {
@@ -43731,7 +43743,7 @@ inline int SbaKillDeadCreatures(GameState& state, const char* why)
             if (LethalToughness(q, state) <= 0) { state.NoteDuelLeave(q.card.m_number, GameState::DuelLeave::Sba); }
             died.push_back({ q.card, q.controller_index, q.is_token, MinusCountersOn(q), DyingCountersTotal(q),
                              q.owner_index });
-            state.players[q.owner_index].graveyard.push_back(RevealedCard(q.card));
+            state.players[q.owner_index].graveyard.push_back(RevealedCard(q));
             state.battlefield.erase(state.battlefield.begin() + static_cast<std::ptrdiff_t>(i));
         }
         FireUnearthedLeaves(state, unearth_left);

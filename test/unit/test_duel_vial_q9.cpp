@@ -571,6 +571,59 @@ TEST_CASE("Duel Q9: Vialed Image copying Elderscale Wurm gains life and keeps it
     CHECK(owner_after.players[0].life == 7);   // still at the floor after ten damage
 }
 
+TEST_CASE("Duel Q9: a Vialed Worldspine Image dies into three Wurms but leaves Image in the graveyard")
+{
+    LoadQ9();
+    GameState own = FreshQ9(), X = FreshQ9();
+    OursQ9(own, X, "Aether Vial", 20, false, /*charge=*/2);
+    MineQ9(X, "Worldspine Wurm", 40);
+    own.players[0].hand.push_back(RealQ9("Phantasmal Image", 12));
+
+    const std::vector<Option> menu = MenuQ9(X, own, Window::EndStep);
+    const Option* copy = LabelledQ9(menu, "Aether Vial -> Phantasmal Image (copy Worldspine Wurm");
+    REQUIRE(copy != nullptr);
+    GameState owner_after = own, active_after = X;
+    copy->pay(owner_after);
+    copy->pay_active(active_after);
+    copy->resolve(active_after);
+    const int oi = FindQ9(owner_after, 12), xi = FindQ9(active_after, kProjBase + 12);
+    REQUIRE(oi >= 0);
+    REQUIRE(xi >= 0);
+    CHECK(owner_after.battlefield[static_cast<std::size_t>(oi)].card.m_name == "Worldspine Wurm");
+    CHECK(active_after.battlefield[static_cast<std::size_t>(xi)].copy_printed_name == "Phantasmal Image");
+
+    GameState targeted = owner_after;
+    REQUIRE(SacrificeTargetedImageCopy(targeted, 12));
+    REQUIRE(InZoneQ9(targeted.players[0].graveyard, 12));
+    CHECK(std::find_if(targeted.players[0].graveyard.begin(), targeted.players[0].graveyard.end(),
+        [](const Card& c) { return c.m_number == 12; })->m_name == "Phantasmal Image");
+    int sacrificed_wurms = 0;
+    for (const Permanent& p : targeted.battlefield)
+    { if (p.controller_index == 0 && p.is_token && CardHasSubtype(p.card, "Wurm")) { ++sacrificed_wurms; } }
+    CHECK(sacrificed_wurms == 3);
+
+    GameState dying = FreshQ9();
+    const duel::Given before = duel::Project(dying, duel::Snapshot(owner_after));
+    const int projected_image = FindQ9(dying, kProjBase + 12);
+    REQUIRE(projected_image >= 0);
+    dying.battlefield[static_cast<std::size_t>(projected_image)].temp_tough_bonus = -15;
+    CHECK(SbaKillDeadCreatures(dying, "zero toughness on the active side") == 1);
+    for (const Permanent& p : dying.battlefield)
+    { CHECK_FALSE(p.is_token && CardHasSubtype(p.card, "Wurm")); }   // the projection has no death trigger
+    const std::vector<duel::Msg> events = duel::Diff(dying, before, duel::Channel::Full);
+    CHECK(std::any_of(events.begin(), events.end(), [](const duel::Msg& m)
+    { return m.kind == duel::MsgKind::Dies && m.number == 12; }));
+    duel::Apply(owner_after, events);
+    CHECK(FindQ9(owner_after, 12) < 0);
+    REQUIRE(InZoneQ9(owner_after.players[0].graveyard, 12));
+    CHECK(std::find_if(owner_after.players[0].graveyard.begin(), owner_after.players[0].graveyard.end(),
+        [](const Card& c) { return c.m_number == 12; })->m_name == "Phantasmal Image");
+    int wurms = 0;
+    for (const Permanent& p : owner_after.battlefield)
+    { if (p.controller_index == 0 && p.is_token && CardHasSubtype(p.card, "Wurm")) { ++wurms; } }
+    CHECK(wurms == 3);
+}
+
 TEST_CASE("Duel Q9: off-turn Vialed Image searches Apex Altisaur fight chains on the active board")
 {
     LoadQ9();
