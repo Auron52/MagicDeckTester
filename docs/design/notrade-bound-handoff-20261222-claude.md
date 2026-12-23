@@ -1,5 +1,13 @@
 # Handoff: make `MTG_PAY_REFINE_NOTRADE_BOUND` safe to ship (START HERE, 2026-12-22)
 
+**USER default decision (2026-12-23 06:56 UTC):** adopt guarded ON for
+goldfishing, retain life guard ON, at the next natural integration point. The
+USER explicitly says not to interrupt anything for it. Interacting 1v1 remains
+OFF pending separate validation, as recommended. Current frozen Cantrips build
+and runs continue unchanged; ROOT queues the default integration and its
+required verification. Historical pending-choice statements below predate this
+approval. See the active continuation for exact stage ownership.
+
 **Latest22:09 UTC:** final three-arm life-policy study completed1,024 jobs /
 18,944 outcomes; strict report passed. All5,120 physical seed triplets preserve
 win turn/outcome, mean4.6279296875. Balanced wall/CPU strict0.987/0.987,

@@ -1,6 +1,6 @@
 # No-trade and Cantrips — active Codex handoff
 
-Updated **2026-12-23 06:52 UTC**. Sole owner **Codex `/root`**.
+Updated **2026-12-23 06:56 UTC**. Sole owner **Codex `/root`**.
 Goal **01a29b50-a2ee-7de3-a124-459cf5650049 ACTIVE**: pull, finish the no-trade
 handoff, then complete Cantrips through analyze-deck convergence. Continue the
 remaining authorized work; a status report or running process is not completion.
@@ -141,7 +141,7 @@ ffdb2aa13b8c1cbba5e815d1f82aea47153d33bbfccb24de5300eabf30477aff.
   pushed at52c05af90. Source/test/scripts remain FROZEN throughqualification.
 
 Diagnostic strict completion is published; finish baseline evidence on its actual normal exit.
-No-trade study COMPLETE; boundOFF/lifeGuardON remain unchanged pending user default.
+No-trade study COMPLETE. USER now authorizes guarded ON for goldfishing at the next natural integration point, without interrupting current work. Life guard remains ON; interacting 1v1 stays OFF pending separate validation. Current frozen source is still boundOFF/lifeGuardON until that queued integration.
 
 Previous checkpoints are preserved verbatim in
 [history](notrade-cantrips-codex-continuation-history-20261222.md). Full USER
@@ -199,8 +199,7 @@ actual failures are retained but not a reachable native-goldfish quality loss.
 Future1v1 near-lethal land-destruction exception separate; do not touch the other
 agent's control-mode. Either main phase acceptable for equivalent lines.
 
-No-trade **boundOFF/lifeGuardON** unchanged while USER-owned default question
-pending. Current recommendation guardedON. NoTrade study is complete below.
+No-trade USER decision (2026-12-23): adopt the recommendation, guarded bound ON for goldfishing with life guard ON, when convenient; do not interrupt running work. Keep interacting 1v1 OFF pending separate validation. Queue the runtime/default change for the next natural source integration after the current frozen qualification/cost stage. Existing frozen source remains boundOFF/lifeGuardON until then; no adoption commit yet. NoTrade study is complete below.
 Do not touch paused DonateK17. USER defers Docker compaction until low again;
 cleanup C:14→48GiB and155.9GiB internal is not compaction. Actual03:39 df C:35.24GiB,
 buildvolume614.86GiB; these are separate.
@@ -437,8 +436,7 @@ Receipt `OUTR/verification-notrade-other-v3.json`, final qualifiedJSON,
 published56files `logs/notrade-other-witnesses-v3-20261222-codex`; portable patch
 `docs/design/notrade-other-diagnostic-20261222.patch`. Earlier searched attribution
 stopped normal1 at a Wellwisher work mismatch;265unrun retained, not passed.
-No general exactness or interacting1v1 claim. Default question sent22:10 pending;
-recommend guardedON, no change until USER response.
+No general exactness or interacting1v1 claim. USER has now approved guarded ON for goldfishing with life guard ON at a convenient integration point, explicitly without interrupting current work. Queue the change after the frozen current stage; 1v1 OFF pending separate validation.
 
 ## Cantrips evidence and next actions
 
