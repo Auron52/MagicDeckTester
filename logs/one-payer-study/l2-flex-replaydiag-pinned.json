@@ -1,0 +1,148 @@
+{
+  "jobs": [
+    {
+      "name": "jumbo_l2root_s1569001_replaydiag_gi10",
+      "deck": "decks/Jumbo Cactuar/Jumbo Cactuar.cod",
+      "profile": "decks/Jumbo Cactuar/Jumbo Cactuar.profile.json",
+      "games": 1,
+      "seed": 1569011,
+      "game_index": 10,
+      "budget_ms": 20
+    },
+    {
+      "name": "jumbo_l2root_s2573001_replaydiag_gi8",
+      "deck": "decks/Jumbo Cactuar/Jumbo Cactuar.cod",
+      "profile": "decks/Jumbo Cactuar/Jumbo Cactuar.profile.json",
+      "games": 1,
+      "seed": 2573009,
+      "game_index": 8,
+      "budget_ms": 20
+    },
+    {
+      "name": "hinata_l2root_s1569001_replaydiag_gi4",
+      "deck": "decks/Hinata/Hinata.cod",
+      "profile": "decks/Hinata/Hinata.profile.json",
+      "games": 1,
+      "seed": 1569005,
+      "game_index": 4,
+      "budget_ms": 30
+    },
+    {
+      "name": "hinata_l2root_s2573001_replaydiag_gi1",
+      "deck": "decks/Hinata/Hinata.cod",
+      "profile": "decks/Hinata/Hinata.profile.json",
+      "games": 1,
+      "seed": 2573002,
+      "game_index": 1,
+      "budget_ms": 30
+    },
+    {
+      "name": "hinata_l2root_s2573001_replaydiag_gi24",
+      "deck": "decks/Hinata/Hinata.cod",
+      "profile": "decks/Hinata/Hinata.profile.json",
+      "games": 1,
+      "seed": 2573025,
+      "game_index": 24,
+      "budget_ms": 30
+    },
+    {
+      "name": "niv_l2root_s1569001_replaydiag_gi0",
+      "deck": "decks/NivMizzetCombo/NivMizzetCombo.cod",
+      "profile": "decks/NivMizzetCombo/NivMizzetCombo.profile.json",
+      "games": 1,
+      "seed": 1569001,
+      "game_index": 0,
+      "budget_ms": 20
+    },
+    {
+      "name": "niv_l2root_s1569001_replaydiag_gi20",
+      "deck": "decks/NivMizzetCombo/NivMizzetCombo.cod",
+      "profile": "decks/NivMizzetCombo/NivMizzetCombo.profile.json",
+      "games": 1,
+      "seed": 1569021,
+      "game_index": 20,
+      "budget_ms": 20
+    },
+    {
+      "name": "niv_l2root_s1569001_replaydiag_gi27",
+      "deck": "decks/NivMizzetCombo/NivMizzetCombo.cod",
+      "profile": "decks/NivMizzetCombo/NivMizzetCombo.profile.json",
+      "games": 1,
+      "seed": 1569028,
+      "game_index": 27,
+      "budget_ms": 20
+    },
+    {
+      "name": "niv_l2root_s2573001_replaydiag_gi16",
+      "deck": "decks/NivMizzetCombo/NivMizzetCombo.cod",
+      "profile": "decks/NivMizzetCombo/NivMizzetCombo.profile.json",
+      "games": 1,
+      "seed": 2573017,
+      "game_index": 16,
+      "budget_ms": 20
+    },
+    {
+      "name": "niv_l2root_s2573001_replaydiag_gi36",
+      "deck": "decks/NivMizzetCombo/NivMizzetCombo.cod",
+      "profile": "decks/NivMizzetCombo/NivMizzetCombo.profile.json",
+      "games": 1,
+      "seed": 2573037,
+      "game_index": 36,
+      "budget_ms": 20
+    },
+    {
+      "name": "hinata_l2root_s3573001_replaydiag_gi4",
+      "deck": "decks/Hinata/Hinata.cod",
+      "profile": "decks/Hinata/Hinata.profile.json",
+      "games": 1,
+      "seed": 3573005,
+      "game_index": 4,
+      "budget_ms": 30
+    },
+    {
+      "name": "hinata_l2root_s3573001_replaydiag_gi22",
+      "deck": "decks/Hinata/Hinata.cod",
+      "profile": "decks/Hinata/Hinata.profile.json",
+      "games": 1,
+      "seed": 3573023,
+      "game_index": 22,
+      "budget_ms": 30
+    },
+    {
+      "name": "niv_l2root_s3573001_replaydiag_gi13",
+      "deck": "decks/NivMizzetCombo/NivMizzetCombo.cod",
+      "profile": "decks/NivMizzetCombo/NivMizzetCombo.profile.json",
+      "games": 1,
+      "seed": 3573014,
+      "game_index": 13,
+      "budget_ms": 20
+    },
+    {
+      "name": "niv_l2root_s3573001_replaydiag_gi17",
+      "deck": "decks/NivMizzetCombo/NivMizzetCombo.cod",
+      "profile": "decks/NivMizzetCombo/NivMizzetCombo.profile.json",
+      "games": 1,
+      "seed": 3573018,
+      "game_index": 17,
+      "budget_ms": 20
+    },
+    {
+      "name": "niv_l2root_s3573001_replaydiag_gi36",
+      "deck": "decks/NivMizzetCombo/NivMizzetCombo.cod",
+      "profile": "decks/NivMizzetCombo/NivMizzetCombo.profile.json",
+      "games": 1,
+      "seed": 3573037,
+      "game_index": 36,
+      "budget_ms": 20
+    },
+    {
+      "name": "niv_l2root_s3573001_replaydiag_gi38",
+      "deck": "decks/NivMizzetCombo/NivMizzetCombo.cod",
+      "profile": "decks/NivMizzetCombo/NivMizzetCombo.profile.json",
+      "games": 1,
+      "seed": 3573039,
+      "game_index": 38,
+      "budget_ms": 20
+    }
+  ]
+}
