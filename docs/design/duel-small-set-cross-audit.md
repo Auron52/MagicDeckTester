@@ -18,6 +18,18 @@ fixed-seed trace per ordered pairing and every job with an `unsupported:`, abort
 | Merfolk–Midrange Burn | Hexcatcher counters noncreature burn; Bolt/Blaze/Lavamancer choose lords and Island-makers; Price of Progress counts Merfolk's nonbasic lands; Seas / Tide Shaper can remove a Mountain's current subtype, affecting Fireblast's sacrifice cost, and enable islandwalk; attackers can target Chandra; Vial/Sink can answer a threat at the last useful window. | Fireblast's current-Mountain fix and planeswalker attack/loyalty model are on Midrange Burn's branch. Its audit still lists off-turn Blaze, split kills, Rift Bolt suspend targeting and Incinerator's off-turn trigger as gaps. Vial/Sink timing is still validating. |
 | Unpredictable Cyclone–Midrange Burn | Remand can delay Chandra or a burn spell; Price of Progress counts Cyclone's many nonbasics; Deluge can sweep Swiftspear/Incinerator at a life cost; Cyclone's red mana can copy Chain Lightning; Emrakul/Ulamog can attack Chandra or remove Burn's permanents; Burn can race a held Cyclone line. | Midrange Burn's audit says the opponent's {R}{R} Chain Lightning copy is not offered. Its off-turn Incinerator trigger, Swiftspear prowess and response-chain gaps also apply. The hold-Remand/fallback line and deeper end-step evaluation remain owed. |
 
+Chain Lightning's missing copy is a resolution-time decision. The shared
+`ContinueChainLightning` currently loops only when the damaged player is the
+active player and a human free-cast chooser is installed. An after-cast response
+window occurs before the damage, so it cannot supply Cyclone's later `{R}{R}`
+payment. A duel fix needs a hook at that continuation, with pass and each legal
+new target scored from the defender's own mana state, the chosen payment
+replayed into that state and its projection taps reflected in the active state.
+The copy must remain a copy, not a cast (no prowess, storm or Eidolon trigger).
+The split protocol needs the same decision and effect as the in-process duel.
+Focused checks should cover no red mana, declining with mana, paying to aim at
+each player or legal permanent, a second copy, and in-process/split parity.
+
 ## After the first census
 
 1. Keep the manifest's twenty ordered cells and the `CNR` arm separate. Run the census gate, then list every cell
