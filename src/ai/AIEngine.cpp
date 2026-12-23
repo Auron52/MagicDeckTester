@@ -51,6 +51,8 @@
 #include <chrono>   // MTG_DECISION_PROGRESS wall timing (diagnostic only)
 #include <optional>
 #include <iterator>
+#include <unordered_set>
+#include <unordered_map>
 
 // ---- LIVE PER-DECISION PROGRESS (MTG_DECISION_PROGRESS; DIAGNOSTIC, DEFAULT OFF) -------------
 //
@@ -4329,20 +4331,45 @@ try
     // scoring. This is a diagnostic, not the intended common payer path.
     static const bool one_payer_real_only = EnvOn("MTG_MANA_L2_PAYER_REAL_ONLY");
     static const bool one_payer_counts = EnvOn("MTG_MANA_L2_PAYER_COUNTS");
+    // DEFAULT OFF: exact per-decision memo for the model chooser. A hit still
+    // replays its option under the current paying context before serving it.
+    static const bool one_payer_cache = EnvOn("MTG_MANA_L2_PAYER_CACHE");
+    static const int one_payer_cache_max = std::clamp(EnvInt("MTG_MANA_L2_PAYER_CACHE_MAX", 8192), 1, 32768);
     struct OnePayerCounts
     {
         const GameState& state;
         bool enabled;
         int real_calls = 0, real_choices = 0, search_calls = 0, search_choices = 0;
+        int cache_hits = 0, cache_misses = 0, cache_stores = 0, cache_invalid = 0;
+        std::unordered_set<std::uint64_t> search_board_hashes;
         ~OnePayerCounts()
         {
             if (!enabled) { return; }
             std::fprintf(stderr,
-                "[l2-payer-counts] job=%s gi=%d turn=%d real_calls=%d real_choices=%d search_calls=%d search_choices=%d\n",
+                "[l2-payer-counts] job=%s gi=%d turn=%d real_calls=%d real_choices=%d search_calls=%d search_choices=%d search_board_hashes=%zu cache_hits=%d cache_misses=%d cache_stores=%d cache_invalid=%d\n",
                 escstats::t_job != nullptr ? escstats::t_job : "-", escstats::t_gi,
-                state.turn_number, real_calls, real_choices, search_calls, search_choices);
+                state.turn_number, real_calls, real_choices, search_calls, search_choices,
+                search_board_hashes.size(), cache_hits, cache_misses, cache_stores, cache_invalid);
         }
     } one_payer_stats{state, one_payer_counts && one_payer_prototype};
+    struct CachedPayment
+    {
+        postapply::PayRec request;
+        manaoracle::PayOption option;
+        bool valid = true;
+    };
+    std::unordered_map<std::uint64_t, std::vector<CachedPayment>> one_payer_memo;
+    std::size_t one_payer_memo_size = 0;
+    auto same_payer_request = [](const postapply::PayRec& a, const postapply::PayRec& b)
+    {
+        return boardid::BoardsEqual(a.pre, b.pre) && a.cost == b.cost
+            && a.line_owed == b.line_owed && a.line_actions == b.line_actions
+            && a.reserved_host == b.reserved_host && a.line_opens_unseen == b.line_opens_unseen
+            && a.for_creature == b.for_creature && a.creature_ability == b.creature_ability
+            && a.has_spell == b.has_spell && (!a.has_spell || a.spell == b.spell)
+            && a.has_src == b.has_src && (!a.has_src || a.src == b.src)
+            && a.sac_victim == b.sac_victim;
+    };
     postapply::BeforePaySelectFn one_payer_choose;
     std::optional<postapply::BeforePaySelectScope> one_payer_scope;
     if (one_payer_prototype && !HumanPlayActive() && !EnvOn("MTG_MANA_L2_STUDY"))
@@ -4355,12 +4382,48 @@ try
             int& calls = real_board ? one_payer_stats.real_calls : one_payer_stats.search_calls;
             int& choices = real_board ? one_payer_stats.real_choices : one_payer_stats.search_choices;
             ++calls;
+            const std::uint64_t board_hash = one_payer_stats.enabled || one_payer_cache
+                ? boardid::BoardHash(request.pre) : 0;
+            if (one_payer_stats.enabled && !real_board)
+            { one_payer_stats.search_board_hashes.insert(board_hash); }
             if (one_payer_real_only && !real_board) { return std::nullopt; }
+            if (one_payer_cache)
+            {
+                if (auto found = one_payer_memo.find(board_hash); found != one_payer_memo.end())
+                {
+                    for (CachedPayment& saved : found->second)
+                    {
+                        if (!saved.valid || !same_payer_request(saved.request, request)) { continue; }
+                        oneapply::CopyApplyIsolation isolated;
+                        GameState copy = request.pre;
+                        bool replayed = false;
+                        try { replayed = manaoracle::ReplayPaymentOption(copy, saved.option,
+                                                                         request.cost, request.for_creature); }
+                        catch (...) { replayed = false; }
+                        if (replayed)
+                        {
+                            ++one_payer_stats.cache_hits;
+                            ++choices;
+                            return saved.option;
+                        }
+                        saved.valid = false;
+                        ++one_payer_stats.cache_invalid;
+                        break;
+                    }
+                }
+                ++one_payer_stats.cache_misses;
+            }
             oneapply::CopyApplyIsolation isolated;
             try
             {
                 auto choice = manasolve::study::ChoosePricedFlexBeforePayment(request);
                 if (choice) { ++choices; }
+                if (choice && one_payer_cache && one_payer_memo_size < static_cast<std::size_t>(one_payer_cache_max))
+                {
+                    one_payer_memo[board_hash].push_back(CachedPayment{request, *choice});
+                    ++one_payer_memo_size;
+                    ++one_payer_stats.cache_stores;
+                }
                 return choice;
             }
             catch (...) { return std::nullopt; }
