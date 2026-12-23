@@ -608,8 +608,10 @@ TEST_CASE("Duel Midrange Burn: Searing Blaze's player hit records one Incinerato
     Ours(own, X, "Mountain", 20);
     Ours(own, X, "Mountain", 21);
     Ours(own, X, "Chandra's Incinerator", 22);
-    X.deck_tracks_noncombat_damage = true;
     Theirs(X, "Bear", 2, 2, 2);
+    CHECK_FALSE(X.deck_tracks_noncombat_damage);
+    (void)duel::Project(X, duel::Snapshot(own));
+    CHECK(X.deck_tracks_noncombat_damage);
     const std::vector<Option> menu = MenuAt(X, own, Window::EndStep);
     const Option* blaze = Labelled(menu, "Searing Blaze -> face + Bear");
     INFO(Labels(menu));
