@@ -19,26 +19,35 @@ references has changed; the one-applier adoption is still the USER's open decisi
   `wip/one-payer-study-20261222` (`aa96ff2d8`).
 
 ## Running
-- **Paired mana-oracle census**, the one big process. Launcher PID 556287, script
-  `build/scratch/oa-census/run.sh`, status file `build/scratch/oa-census/status` (DONE marker).
-  - Arms: the one-applier merge-base `c38d98e1f` plus the two oracle-only commits (`acc8fb996`, `f821504a6`), in
-    worktree `.claude/worktrees/oa-base`; versus the one-applier binary. The oracle source is identical, so only the
-    engine differs.
-  - Games: 51 decks x 40 games, seed 7310001.
-  - Reports: `logs/mana_oracle/oa-census-{base,oa}/report.md` and `flags.jsonl` in the one-applier worktree.
-  - Purpose: what one applier removed, and what remains by class (ENUM-GAP / APPLY-DROP / DOMINATED / PHANTOM).
-    This chooses the next redesign step ("two descriptions": the enumerator's gates vs the applier).
-- An old Codex probe, `MTG_NC_SEARCH=1` (PID 313252), is still on its single Hinata game, about 20 h in. ptrace is
-  blocked, so it cannot be inspected; it uses 1 core. Left alone.
+- **Fresh-seed adoption check** (the one big process): chain `build/scratch/one-applier/rp/run-fresh-then-census.sh`.
+  - USER condition: adopt the one-applier if Hinata and Maze's End (held-out means slightly worse) are not worse on
+    fresh seeds; otherwise fix first.
+  - Setup: 10,000 games per deck per arm at the shipped d5 play settings, seeds 1600001+.
+    Manifest: `rp/fresh-play-1600001.json`.
+  - Arms: old = `build/scratch/one-applier/mtg-r8b`; new = the one-applier Release build.
+  - Output: `rp/fresh-{old,new}/wins`; status `rp/fresh.status`; DONE marker `rp/fresh.DONE`.
+  - Compare with `rp/compare-confirm.py` (its glob needs `*_fresh_d5_*`).
+- **Then the same chain runs the heavy-deck census**: `build/scratch/oa-census/run-heavy.sh`.
+  - The 28 decks the 51-deck census did not finish, 20 games each, 20 threads.
+  - The first run hit MTG_RSS_CAP_GB=30 at 32 threads, at about 0.85 GB per in-flight heavy oracle game.
+  - Status `build/scratch/oa-census/heavy-status` (DONE marker).
+- **Census on the 23 lighter decks** (40 games each, both arms complete):
+  - The one-applier leaves every oracle class unchanged, except Worldfire DOMINATED-LAND 42 -> 37.
+  - Residual totals: PHANTOM 6,158 (Cyclone 3,027, Worldfire 1,066); ENUM-GAP 153 (Mirrorwing, Storage Lands);
+    APPLY-DROP(+ORDER) 82 (Stompy, Bruna, Elves); DOMINATED-CREATURE 280 (Elves, Boars, Stompy, Selesnya).
+  - Comparison: `build/scratch/oa-census/cmp/cmp23.txt`.
+- An old Codex NC probe (PID 313252) is still on its Hinata game. Left alone.
+- The haste branch's Windows CI watch (`gh run watch 51333048992`) is still running.
 
-- Watchers (session-only): a PID waiter on 556287; a 2-hourly status cron (`6da8c844`, :07) — CronDelete it once the
-  census is reported; a `gh run watch 51333048992 --interval 60` on the haste branch's Windows CI (log:
-  `build/scratch/one-applier-native-haste/ci-watch.log`). Report the CI result when it lands.
-
-## Open questions for the USER (repeat in closing summaries)
-1. One-applier adoption (unchanged from the handoff).
-2. Single payer: recommend native (A-core 5.2x CPU, no gain).
-3. Native haste: ride along with the one-applier landing? Default: stays on its WIP branch until the USER says.
+## USER decisions (2026-12-23)
+- One-applier: adopt iff the fresh-seed check passes (above); then accept smoke+regression GT and land via the queue.
+- Native haste: lands SEPARATELY, after the one-applier, for attribution.
+- Payer: A-core rejected (5.2x CPU). Native-based, but the USER asks whether we need "something more than native" to
+  converge faster.
+  - My proposal: (1) ONE payability description: the enumerator asks the payer whether a line is payable in some order,
+    instead of ~15 private gates. That targets PHANTOM, ENUM-GAP and APPLY-DROP together. It needs memoisation and a
+    cheap first-try greedy pay, with the cost measured in work units.
+  - (2) A cheap expected-use rank inside native (attackers / planned holds / hand) for DOMINATED-CREATURE.
 
 ## Next
 1. When the census lands: compare per deck and per class, and write `logs/one-applier/oracle-census-report.md`.
