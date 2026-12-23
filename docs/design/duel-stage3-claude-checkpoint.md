@@ -59,3 +59,15 @@ Open USER questions: none waiting on input right now (Q2-Q6, Q9-Q15 answered; WP
   0.97x); recommended ON; stays OFF until the USER answers.
 * Waiter: `logs/duel/claude-watch.sh 6600` (re-arm after each wake); session cron 1b2d44cc (2-hourly :07); CI watch of
   run 51319852890 (3ab32ec33 Windows).
+
+## Update 2026-12-23 13:55 UTC
+
+* 3ab32ec33: Windows CI run 51319852890 GREEN; local gate build.DONE rc=0 (focus/units running in lane).
+* Terastodon cap trial `tera_small_500`: build.DONE rc=0 (head 500583301); gate_replay.sh continues (focus8/4, units, replay8/4).
+* Claude-play sweep LAUNCHED 13:55 UTC: 5 Opus agents (one per pilot deck, 4 cells each from
+  `stage3_current/codex_play_matrix.json`), brief `build/scratch/duel/claude_play/BRIEF.md`, frozen binary
+  `build/scratch/duel/claude_play/bin/mtg.3ab` (+ `cards.3ab.json`, commit 3ab32ec33). Reports land in
+  `logs/duel/claude-play-sweep/<pilot>.md`. Runs OUTSIDE the lane: each agent holds one interactive
+  single-game child that idles on stdin between picks; at most 5 children, opponent searches bursty
+  (<= ~5 cores intermittent, measured box headroom ~10 cores beside WP-A + lane).
+* Chain Lightning agent: build still queued in the lane behind 3ab build + horizon fcost; resumes itself.
