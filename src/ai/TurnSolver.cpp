@@ -59567,10 +59567,11 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
         std::set<std::tuple<int, int, std::string, std::string, bool>> held_tera_seen;
         for (std::size_t i = 0; i < n; ++i)
         {
-            const Action a = actions[i];
-            if (a.kind != Action::Kind::CastFromHand || a.def == nullptr
-                || !a.def->params.etb_put_creature_cards_from_hand || a.chosen_x != 0
-                || !ResolveProvider(state).OffersPutSubset(state, me, *a.def)) { continue; }
+            const Action& candidate = actions[i];
+            if (candidate.kind != Action::Kind::CastFromHand || candidate.def == nullptr
+                || !candidate.def->params.etb_put_creature_cards_from_hand || candidate.chosen_x != 0
+                || !ResolveProvider(state).OffersPutSubset(state, me, *candidate.def)) { continue; }
+            const Action a = candidate;   // the copies below can reallocate actions
             if (!a.remand_by.empty() && a.remand_chain_by.empty() && !a.def->params.cant_be_countered)
             { continue; }
             int total = 0;
