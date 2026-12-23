@@ -55,6 +55,11 @@ std::optional<manaoracle::PayOption> ObservePricedSegment(const postapply::PayRe
 std::optional<manaoracle::PayOption> ObservePricedKnownWish(const postapply::PayRec& payment,
     std::uint64_t phase_id, int breakpoint, int site, int seen_before,
     const char* source, const char* job, int game_index);
+// Copy-only same-payer variants, ranked by visible one-cast demand and
+// residual color capacity after the current hard segment.
+std::optional<manaoracle::PayOption> ObservePricedFlex(const postapply::PayRec& payment,
+    std::uint64_t phase_id, int breakpoint, int site, int seen_before,
+    const char* source, const char* job, int game_index);
 struct ContinuationScore
 {
     int enumerated = 0, checked = 0, legal = 0, lethal = 0, best_eval = -1, thrown = 0;

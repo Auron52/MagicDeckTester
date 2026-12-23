@@ -386,7 +386,8 @@ static std::string ResidualColorCapacity(const GameState& board, int cap)
 static std::optional<manaoracle::PayOption> ObservePricedBillImpl(const postapply::PayRec& payment,
     std::uint64_t phase_id, int breakpoint, int site, int seen_before,
     const char* source, const char* job, int game_index,
-    bool hard_line, bool sequence_line, bool segment_line = false, bool known_wish = false)
+    bool hard_line, bool sequence_line, bool segment_line = false, bool known_wish = false,
+    bool flex = false)
 {
     struct Scenario
     {
@@ -547,9 +548,11 @@ static std::optional<manaoracle::PayOption> ObservePricedBillImpl(const postappl
         return scenario.hand * 200
             + (deck_size > 0 ? (scenario.deck * 100 + deck_size / 2) / deck_size : 0);
     };
-    auto potential = [&](const GameState& after)
+    auto potential = [&](const GameState& after, int* hand_score = nullptr,
+                         int* deck_score = nullptr)
     {
         std::pair<int, int> result{0, skipped_weight};
+        int hand_total = 0, deck_total = 0;
         for (const auto& [key, scenario] : scenarios)
         {
             (void)key;
@@ -558,12 +561,19 @@ static std::optional<manaoracle::PayOption> ObservePricedBillImpl(const postappl
             try
             {
                 const Verdict v = query(after, scenario.cost, scenario.creature, 0, {});
-                if (v.kind == Verdict::Payable) { result.first += weight; }
+                if (v.kind == Verdict::Payable)
+                {
+                    result.first += weight;
+                    hand_total += scenario.hand * 200;
+                    deck_total += weight - scenario.hand * 200;
+                }
                 else if (v.kind == Verdict::Unmodeled || v.kind == Verdict::Capped)
                 { result.second += weight; }
             }
             catch (...) { result.second += weight; }
         }
+        if (hand_score != nullptr) { *hand_score = hand_total; }
+        if (deck_score != nullptr) { *deck_score = deck_total; }
         return result;
     };
     const char* verdict = "exception";
@@ -578,6 +588,8 @@ static std::optional<manaoracle::PayOption> ObservePricedBillImpl(const postappl
     std::string float_native, float_priced, tapped_native, tapped_priced;
     std::string intent_native = "-", intent_priced = "-";
     int native_float_r = -1, priced_float_r = -1;
+    int flex_tried = 0, flex_replayed = 0, flex_chosen_source = 0;
+    int flex_potential = -1, flex_hand = -1, flex_deck = -1, flex_capacity = -1;
     long long residual_us = -1;
     std::optional<manaoracle::PayOption> alternative;
     try
@@ -629,8 +641,93 @@ static std::optional<manaoracle::PayOption> ObservePricedBillImpl(const postappl
             else { price_receipt += ','; }
             price_receipt += std::to_string(num) + ':' + std::to_string(bounded);
         }
-        const Verdict priced = query(board, payment.cost, payment.for_creature, 0, prices,
-                                     hard_line, sequence_line);
+        Verdict priced = query(board, payment.cost, payment.for_creature, 0, prices,
+                               hard_line, sequence_line);
+        if (flex && priced.kind == Verdict::Payable)
+        {
+            // Ask this same payer for a small set of distinct legal source
+            // arrangements. The independent oracle only replays each chosen
+            // payment on a copy; it never supplies a candidate to this arm.
+            auto first_payment = [&](const Verdict& candidate)
+                -> std::optional<GameState>
+            {
+                if (candidate.kind != Verdict::Payable) { return std::nullopt; }
+                LineQuery q;
+                q.board = &board;
+                q.controller = board.active_player_index;
+                q.phase = board.phase;
+                q.pre_combat = q.phase == Phase::PreCombatMain;
+                Step step;
+                step.kind = StepKind::Cast;
+                step.action.kind = Action::Kind::CastFromHand;
+                step.action.is_noncreature = !payment.for_creature;
+                step.pins.cost = payment.cost;
+                q.steps.push_back(std::move(step));
+                Certificate cert = candidate.cert;
+                if (sequence_line && cert.script.empty())
+                {
+                    cert.order.clear();
+                    if (cert.per_step.size() > 1) { cert.per_step.resize(1); }
+                }
+                const auto script = cert.script.empty() ? ScriptFromSteps(q, cert) : cert.script;
+                const bool first_is_bill = !script.empty() && (script[0].what == "step 0"
+                    || script[0].what == payment.cost.ToString());
+                if (!(sequence_line ? first_is_bill : script.size() == 1)
+                    || script[0].engine || script[0].fail) { return std::nullopt; }
+                GameState copy = board;
+                if (!manaoracle::ReplayPaymentOption(copy, script[0], payment.cost,
+                                                      payment.for_creature))
+                { return std::nullopt; }
+                return copy;
+            };
+            auto capacity_score = [&](const GameState& copy)
+            {
+                const std::string spectrum = ResidualColorCapacity(copy, 6);
+                int sum = 0;
+                for (char c : spectrum)
+                { if (c >= '0' && c <= '9') { sum += c - '0'; } }
+                return sum;
+            };
+            if (const auto base = first_payment(priced))
+            {
+                ++flex_replayed;
+                flex_potential = potential(*base, &flex_hand, &flex_deck).first;
+                flex_capacity = capacity_score(*base);
+                std::vector<int> seen_sources;
+                for (const Permanent& permanent : board.battlefield)
+                {
+                    if (flex_tried >= 8) { break; }
+                    const int num = permanent.card.m_number;
+                    if (permanent.controller_index != board.active_player_index || permanent.tapped
+                        || num <= 0 || !(permanent.card.IsLand() || permanent.card.IsCreature())
+                        || std::find(seen_sources.begin(), seen_sources.end(), num) != seen_sources.end())
+                    { continue; }
+                    seen_sources.push_back(num);
+                    ++flex_tried;
+                    Verdict variant = query(board, payment.cost, payment.for_creature,
+                                            num, prices, hard_line, sequence_line);
+                    const auto after = first_payment(variant);
+                    if (!after) { continue; }
+                    ++flex_replayed;
+                    int candidate_hand = 0, candidate_deck = 0;
+                    const int candidate_potential = potential(*after, &candidate_hand,
+                                                              &candidate_deck).first;
+                    const int candidate_capacity = capacity_score(*after);
+                    if (candidate_hand > flex_hand
+                        || (candidate_hand == flex_hand && candidate_deck > flex_deck)
+                        || (candidate_hand == flex_hand && candidate_deck == flex_deck
+                            && candidate_capacity > flex_capacity))
+                    {
+                        priced = std::move(variant);
+                        flex_potential = candidate_potential;
+                        flex_hand = candidate_hand;
+                        flex_deck = candidate_deck;
+                        flex_capacity = candidate_capacity;
+                        flex_chosen_source = num;
+                    }
+                }
+            }
+        }
         verdict = KindName(priced.kind);
         fail_step = priced.fail_step;
         if (!priced.unmodeled_reason.empty())
@@ -673,7 +770,7 @@ static std::optional<manaoracle::PayOption> ObservePricedBillImpl(const postappl
                 if (replayed)
                 {
                     native_raw = copy == payment.post;
-                    if (!native_raw) { alternative = script[0]; }
+                    if (!native_raw || flex) { alternative = script[0]; }
                     if (!native_raw && !hard_line && !sequence_line)
                     {
                         const auto residual_start = std::chrono::steady_clock::now();
@@ -773,8 +870,8 @@ static std::optional<manaoracle::PayOption> ObservePricedBillImpl(const postappl
     const std::string line_owed = payment.line_owed.ToString();
     std::lock_guard<std::mutex> lock(g_output_mutex);
     std::fprintf(Output(),
-        "[%s] job=%s gi=%d seed=%llu turn=%d phase=%llu bp=%d src=%s site=%d seen=%d bill=%s line_owed=%s line_rest=%s line_held=%d line_actions=%zu modeled_actions=%zu reserved_host=%d line_unseen=%d scenarios=%zu cards=%d skipped=%d skipped_weight=%d weight=%d payable_weight=%d unknown_weight=%d marginal_unknown=%d priced_sources=%zu prices=%s verdict=%s fail_step=%d reason=%s replay=%d native_raw=%d taps=%s native_potential=%d priced_potential=%d native_potential_unknown=%d priced_potential_unknown=%d us=%lld\n",
-        known_wish ? "l2-priced-known" : segment_line ? "l2-priced-segment" : sequence_line ? "l2-priced-sequence"
+        "[%s] job=%s gi=%d seed=%llu turn=%d phase=%llu bp=%d src=%s site=%d seen=%d bill=%s line_owed=%s line_rest=%s line_held=%d line_actions=%zu modeled_actions=%zu reserved_host=%d line_unseen=%d scenarios=%zu cards=%d skipped=%d skipped_weight=%d weight=%d payable_weight=%d unknown_weight=%d marginal_unknown=%d priced_sources=%zu prices=%s verdict=%s fail_step=%d reason=%s replay=%d native_raw=%d taps=%s native_potential=%d priced_potential=%d native_potential_unknown=%d priced_potential_unknown=%d flex_tried=%d flex_replayed=%d flex_source=%d flex_potential=%d flex_hand=%d flex_deck=%d flex_capacity=%d us=%lld\n",
+        flex ? "l2-priced-flex" : known_wish ? "l2-priced-known" : segment_line ? "l2-priced-segment" : sequence_line ? "l2-priced-sequence"
         : hard_line ? "l2-priced-line" : "l2-priced-bill",
         job != nullptr ? job : "-", game_index,
         static_cast<unsigned long long>(board.game_seed), board.turn_number,
@@ -789,6 +886,8 @@ static std::optional<manaoracle::PayOption> ObservePricedBillImpl(const postappl
         fail_step, model_reason.c_str(), replayed, native_raw,
         taps.c_str(), native_potential, priced_potential,
         native_potential_unknown, priced_potential_unknown,
+        flex_tried, flex_replayed, flex_chosen_source, flex_potential, flex_hand, flex_deck,
+        flex_capacity,
         static_cast<long long>(micros));
     std::fflush(Output());
     if (!residual_native.empty())
@@ -866,6 +965,14 @@ std::optional<manaoracle::PayOption> ObservePricedKnownWish(const postapply::Pay
     if (!has_wish) { return std::nullopt; }
     return ObservePricedBillImpl(payment, phase_id, breakpoint, site, seen_before,
                                  source, job, game_index, false, true, true, true);
+}
+
+std::optional<manaoracle::PayOption> ObservePricedFlex(const postapply::PayRec& payment,
+    std::uint64_t phase_id, int breakpoint, int site, int seen_before,
+    const char* source, const char* job, int game_index)
+{
+    return ObservePricedBillImpl(payment, phase_id, breakpoint, site, seen_before,
+                                 source, job, game_index, false, true, true, true, true);
 }
 
 ContinuationScore ScoreContinuation(GameState board, bool pre_combat, int cap)

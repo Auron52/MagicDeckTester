@@ -5706,6 +5706,20 @@ try
                             "PRICED_KNOWN", event.payment, event.breakpoint, event.site, event.seen,
                             std::move(*known_option)});
                     }
+                    // DEFAULT OFF: copy-only source-variant capacity probe.
+                    static const bool payer_study_flex = EnvOn("MTG_MANA_L2_STUDY_FLEX");
+                    if (payer_study_flex)
+                    {
+                        auto flex_option = manasolve::study::ObservePricedFlex(r, payer_study_phase_id,
+                            static_cast<int>(event.breakpoint), event.site, event.seen,
+                            src, escstats::t_job, escstats::t_gi);
+                        if (flex_option)
+                        {
+                            payer_study_alternatives.push_back(PayerStudyAlternative{
+                                "PRICED_FLEX", event.payment, event.breakpoint, event.site, event.seen,
+                                std::move(*flex_option)});
+                        }
+                    }
                     std::vector<std::string> unmodeled;
                     int distinct = 0;
                     int replayed = 0;
