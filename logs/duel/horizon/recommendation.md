@@ -44,13 +44,27 @@ creature, no burn and no development, and only attacks with the board it had. Th
 * **Asymmetric by design of today's search (section A below):** EE forecasts for 1-3% of its CPU, so EE at
   `develop_turns` 5 costs EE ~+2-4%. Every opponent spends 78-98% of its CPU forecasting EE (K = 8 forecasts x 3 EE
   turns per own turn, each EE turn a d5 search at the model budget), so an opponent at 5-6 turns costs that side
-  ~x1.6-2 if a forecast turn costs the same at turn 4-6 as at turn 1-3 (an upper-ish guess: forecasts stop when the
-  passive board dies; later boards are bigger).
+  ~x1.6-2 IF a forecast turn cost the same at turn 4-6 as at turn 1-3 (the prior guess; the probe below shows it does
+  not, because forecasts stop when the passive board dies).
 * Per-forecast CPU today (fetch-defer/ab, 25 games per row, `fc_cost_read.py`): Burn forecasting EE 6.8 CPU-s per
   forecast, ~41 forecasts per game (93% of Burn's CPU); EE forecasting Burn 0.19, Merfolk 0.63, Stompy 0.14,
   Cyclone 0.29 CPU-s per forecast.
-* **Measured: pending** -- the forecast cost probe (`fcost.DONE`, 8 deals, forecast 3 vs own depth on both sides, per
-  side CPU per game / per round / per forecast, paired) and then Part 2's S vs Fd vs Fdb over 52 deals.
+* **Measured (forecast cost probe, 2026-12-23, `fcost/`, 8 set-1 deals, both sides 3 turns vs own depth 5/6, shipped
+  depth + budget, frozen bin/mtg.hz, lane 2 slots): symmetric depth costs ~+1-8%, not x1.6-2.**
+  | arm | games | rounds | CPU-s total (A EE / B opp) | CPU-s per round | forecasts (A / B) | forecast CPU-s (A / B) | CPU-s per forecast (A / B) |
+  |---|---|---|---|---|---|---|---|
+  | HF3 (3 turns) | 8 | 47 | 9,881 (4,513 / 5,368) | 210 | 352 / 392 | 1,228 / 2,684 | 3.49 / 6.85 |
+  | HFd (5/6 turns) | 8 | 44 | 10,016 (4,440 / 5,577) | 228 | 328 / 336 | 1,021 / 2,516 | 3.11 / 7.49 |
+  Per side, paired medians (n = 2 per row): the opponents' CPU per forecast of EE x1.30 (Burn, 5 turns), x1.36 (Stompy,
+  6), x1.01 (Merfolk, 5), x1.07 (Cyclone, 6). **Why it is cheap:** a forecast stops when the opponent kills our
+  PASSIVE board, which in these matchups mostly happens by turn 3-5, so turns 4-6 are rarely played out. **Caveats:**
+  n = 8 deals; 4 of 8 games took a different path (digests differ), so totals mix forecast cost with game length;
+  forecast CPU is heavy-tailed (EE forecasting Merfolk in `merfolk__07`: 1,189 CPU-s in one game at 3 turns, 804 at
+  5; EE forecasting Stompy in `stompy__02`: 5.5 -> 188 CPU-s); per-game CPU in the shared lane varies (HBI repeats of
+  identical games read 33 vs 182 CPU-s for EE). Part 2's S vs Fdb over 52 deals is the confirming number
+  (`fc_cost_read.py hz/batch.err hz_manifest.json S Fd Fdb`).
+  Outcomes, same 8 deals: the winner changed in 1 (`cyclone__27`: EE lost at 3 turns, won at 5/6); 4 games were
+  byte-identical (short games, rounds 3-4).
 
 ## A. Where the duel CPU goes today (prong 1 has to pay for depth out of this)
 

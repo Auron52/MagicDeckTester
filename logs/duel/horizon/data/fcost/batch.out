@@ -1,0 +1,20 @@
+=== BATCH (streaming per-job results as each job finishes) ===
+HF3__CO_generic__cyclone__00: played=1 avg=8.0000 digest=77d4e0c10e629045 ms=1484763 units=0 cpu=1484288
+HF3__CO_generic__cyclone__27: played=1 avg=16.0000 digest=1a35b8bee0a43dee ms=2591341 units=0 cpu=2590836
+HFd__CO_generic__cyclone__00: played=1 avg=8.0000 digest=b7ab51aaae71d4a5 ms=1504916 units=0 cpu=1504580
+HBI__CO_generic__burn__28: played=1 avg=16.0000 digest=26c3f94d4d37b480 ms=278640 units=0 cpu=278453
+HBI__CO_generic__stompy__20: played=1 avg=16.0000 digest=9a865d3e3787d4d3 ms=181007 units=0 cpu=180968
+HF3__CO_generic__burn__03: played=1 avg=16.0000 digest=c4ca6f5bc8ab6d89 ms=327057 units=0 cpu=327006
+HF3__CO_generic__burn__28: played=1 avg=16.0000 digest=26c3f94d4d37b480 ms=128976 units=0 cpu=128953
+HFd__CO_generic__cyclone__27: played=1 avg=8.0000 digest=84a733afde5631b5 ms=2122626 units=0 cpu=2122205
+HF3__CO_generic__merfolk__34: played=1 avg=16.0000 digest=e5630efd8ee8cd21 ms=750398 units=0 cpu=750321
+HF3__CO_generic__merfolk__07: played=1 avg=7.0000 digest=572cdd83b5fa9229 ms=2546342 units=0 cpu=2545883
+HF3__CO_generic__stompy__20: played=1 avg=16.0000 digest=9a865d3e3787d4d3 ms=168010 units=0 cpu=167879
+HFd__CO_generic__burn__03: played=1 avg=16.0000 digest=c4ca6f5bc8ab6d89 ms=292530 units=0 cpu=292051
+HFd__CO_generic__burn__28: played=1 avg=16.0000 digest=26c3f94d4d37b480 ms=157159 units=0 cpu=156919
+HF3__CO_generic__stompy__02: played=1 avg=8.0000 digest=a18a14fea5bb3007 ms=1888197 units=0 cpu=1886244
+HFd__CO_generic__merfolk__34: played=1 avg=16.0000 digest=e5630efd8ee8cd21 ms=1045030 units=0 cpu=1044871
+HFd__CO_generic__merfolk__07: played=1 avg=6.0000 digest=c2bdea1865a101c0 ms=2312929 units=0 cpu=2312420
+HFd__CO_generic__stompy__20: played=1 avg=16.0000 digest=9a865d3e3787d4d3 ms=252669 units=0 cpu=252640
+HFd__CO_generic__stompy__02: played=1 avg=7.0000 digest=9d3e7cccccfc8db5 ms=2331489 units=0 cpu=2330953
+=== BATCH done (18 jobs, 18 games) ===

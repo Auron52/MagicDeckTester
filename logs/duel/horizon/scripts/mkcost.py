@@ -20,6 +20,7 @@ for opp, js in sorted(per.items()):
             k = json.loads(json.dumps(j))
             k["name"] = "HC_%s__%s" % (arm, j["name"])
             k["depth"] = 0
+            k["ignore_play_profile"] = True   # v2: Burn's value_play depth lock refused depth 0 (cost.DONE rc=1)
             k.pop("weight", None)
             d = k["duel"]
             for key in ("a_turn_budget_ms", "b_turn_budget_ms"):
@@ -28,7 +29,7 @@ for opp, js in sorted(per.items()):
             jobs.append(k)
         for side in ("A", "B"):
             g = {"name": "HC_G0%s__%s" % (side, j["name"]), "games": 1, "max_turns": 15, "depth": 0,
-                 "budget_ms": 20}
+                 "budget_ms": 20, "ignore_play_profile": True}
             if side == "A":
                 g.update(deck=j["deck"], profile=j["profile"], seed=j["seed"], game_index=j["game_index"])
             else:

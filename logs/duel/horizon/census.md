@@ -177,6 +177,10 @@ first EE loss and the first opponent loss) at shipped settings, `HF3` (forecast 
 play depth, develop_turns 3, fc_real false), whose digests must equal HF3's: the lever byte-identity check. Read with
 `fc_cost_read.py fcost/batch.err fcost_manifest.json HF3 HFd`: per side CPU per game, per round, forecasts made, CPU
 per forecast, and the paired ratio. Marker `fcost.DONE`.
+**Ran 2026-12-23 (rc=0, 18 games).** Lever byte-identity: **PASS** -- `HBI__CO_generic__burn__28` and
+`HBI__CO_generic__stompy__20` (every lever set explicitly to its default) give the same a/b digests as HF3
+(31919369db83292d / 9541f514642f6b40 and 7e9efe041723e4d5 / 29ef342699da9514). Forecast cost: recommendation.md
+section 2 (symmetric depth ~+1% total CPU, ~+8% per round on 8 deals).
 
 A flip counts only above the S2 churn rate; set 2 confirms the set-1 class mix. Class (e) (the opponent's model,
 provider, forecast or card handling responded wrongly) is judged from the traces of the S arm and of any arm whose

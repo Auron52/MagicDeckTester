@@ -40,7 +40,11 @@ to `wip/duel-int`; never push the shared branches. Task design: `docs/design/due
   (src = ff61f5447).
 * The int census finished (batch.DONE rc=0 isolated=0, 17:55Z 12-22): **Midrange Burn static rows DONE** (census.md 1d,
   commit 0ac2e32a5); `fix_sentinel.py` handles the kLostLife sentinel (one MidBurn loss; Part 1 unaffected).
-* Running: leaf cost probe in the lane (from 06:29Z, `cost.DONE`), then `fcost.sh` (`fcost.DONE`). Part 2 `run_hz.sh`
+* 16:05Z: **fcost DONE** (rc=0): lever byte-identity PASS (HBI == HF3 digests); symmetric depth costs ~+1% total /
+  ~+8% per round on 8 deals (recommendation.md section 2). **Leaf cost probe v1 FAILED** (cost.DONE rc=1: Burn's
+  value_play depth lock refused job depth 0; moved to `cost_v1_failed/`). `mkcost.py` v2 sets `ignore_play_profile`;
+  relaunched as `cost2.sh` (dry parse in the lane, then 160 games; marker `cost.DONE` "rc=... dry=...").
+* Running: `cost2.sh` (lane). Part 2 `run_hz.sh`
   waits for the box locks (held by review-set1 wpa A/B at 06:30Z); `hz/locks.HELD` marks its start.
 
 ## USER rulings (verbatim)
