@@ -86532,13 +86532,21 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
         }
         // ONE-APPLIER (report 7): the live apply's RECORD PLAYBACK (g_live_playback): a main-level occurrence of the
         // committed line takes its recorded segment, as the executor's replay_segment does, ahead of the plan's own choice.
-        // The occurrence's ordinal: an occurrence that pushed the top-level sink owns main_bp_ord; one that pushes no sink
-        // (site 9's post-entry activation) records into the NEXT ordinal (main_bp_ord + 1), as the recording apply stamped
-        // it. Only a recorded, not yet played segment is taken: anything else resolves as before.
+        // A main-level SEGMENT is what one occurrence that pushed the top-level sink recorded (bp_sink_push opens it and
+        // owns main_bp_ord), so only such an occurrence plays one back. An occurrence that pushes NO sink (site 9's
+        // post-entry activation, the pod chain, the snow look at main level) records nothing of its own: its land is
+        // played unrecorded and any recorded occurrence nested in its continuation opens its own segment. It used to
+        // take ordinal main_bp_ord + 1 -- the NEXT segment, which belongs to the next sink-pushing occurrence -- so an
+        // untargeted site 9 stole the deferred site 10's segment: Maze's End seed 1604471 T5 played [Selesnya
+        // Guildgate, Exploration] at site 9, where its drop snapshot was then taken AFTER that land, so the
+        // continuation's extra-drop re-arm never fired and the recorded second segment (Citadel Gate) was never
+        // reached; seed 1601891 T4 played the Maze's End segment at site 9 and re-derived site 10. A sinkless
+        // occurrence now resolves exactly as the recording apply resolved it (its own choice, else canon / EMPTY).
+        // Only a recorded, not yet played segment is taken: anything else resolves as before.
         if (!resolved && g_live_playback != nullptr && g_apd_depth == g_live_playback_depth && out_breakpoint != nullptr
-            && (sink_stack.empty() || (sink_stack.size() == 1 && sink_stack.back() == out_breakpoint && main_seg_open)))
+            && sink_stack.size() == 1 && sink_stack.back() == out_breakpoint && main_seg_open)
         {
-            const int ord = sink_stack.empty() ? main_bp_ord + 1 : main_bp_ord;
+            const int ord = main_bp_ord;
             bool any = false;
             for (const Action& r : *g_live_playback) { if (r.rec_bp_ord == ord) { any = true; break; } }
             if (any && ord >= 0 && ord < 64 && (g_live_playback_done & (std::uint64_t{1} << ord)) == 0)
