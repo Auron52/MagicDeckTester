@@ -83,3 +83,18 @@ PRIVATE commit 018b3663f (on top of 7895c35de/e7d2cf7bc; DIAG tests dropped):
   SIGSTOPs the Donate engine and SIGCONTs it on exit (trap). Per-game .wins/.units in prune-cost/wins.
 - NEXT: build -> mtg-cantrips-test -> run.sh 447314 -> per-shape (ms - bottom_ms)/game vs in-run Hinata; units A vs b454
   per game (Portent prune effect) and A vs B (response prune) + win-turn deltas.
+
+## 14:15 UTC — tests + cohort launched
+
+- PRIVATE 48b1a466a: Portent binding tests run on a test provider that re-allows the opponent target; shipped
+  provider asserted to emit none. mtg-cantrips-test 96/97.
+- NEGATIVE (singleton v2 oracle, NOT normalized): with the Keranos fix the OLD forecast oracle passes pre=false
+  0..9 and then FAILS at pre=true variant 2 (TriggerWin; Opt paid, opponent at 2): original arm Applied=0, shortcut
+  Applied=1 (`OFSameActual` REQUIRE a.size()==b.size(), test_cantrips.cpp ~3948). Both arms win. pre=true was never
+  reached before (the fatal pre=false v6 Keranos failure aborted the case), so this is pre-existing, not from the
+  prunes (fixture hand = the cast Opt only; all four bits forced by CBArm; response arm default off). Matches the
+  earlier DIAG note that pre=true mode 0 wins via the old exit drain without an Applied step. Owner: convergence
+  step for the singleton shortcut; do not relax the oracle to pass it.
+- Cost cohort RUNNING: bg b83pj4z89, `prune-cost/run.sh 447314`, Donate engine SIGSTOPped 14:06:09Z (trap resumes).
+- Keranos branch build: bg b68zaftd3 (log build/scratch/claude-cantrips-20261223/build-keranos-branch.log); then a
+  Gods-scoped regression on that branch (GT will move: Keranos face damage now lands in Gods games).
