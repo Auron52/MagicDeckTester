@@ -243,8 +243,11 @@ inline std::vector<UpkeepResponseChoice> CollectUpkeepResponses(const GameState&
         }
     }
     if (first_only && !out.empty()) { out.resize(1); return RankedUpkeepResponses(std::move(out)); }
+    const bool spell_restrict = !HumanPlayActive() && !DecisionUnpruned();
     for (const Action& action : GameEngine::UpkeepSpellOptions(state))
     {
+        // The provider's RESTRICTION (DecisionProvider::OffersPriorityInstantCast). Default true.
+        if (spell_restrict && !ResolveProvider(state).OffersPriorityInstantCast(state, action)) { continue; }
         Choice choice; choice.kind = Choice::Kind::Spell; choice.action = action;
         out.push_back(std::move(choice));
     }

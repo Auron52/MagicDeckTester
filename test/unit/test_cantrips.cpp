@@ -312,6 +312,31 @@ TEST_CASE("Portent: target library only, no immediate draw, one next-upkeep rece
     Decklist d;d.mainboard={CC("Portent",1)}; CHECK(GoldFishRunner::DeckTouchesOpponentZones(d));
 }
 
+TEST_CASE("Portent: goldfish play never offers the opponent's library (USER 2026-12-23)")
+{
+    auto s=CS(); s.opponent_library_dealt=true;
+    CHECK_FALSE(s.m_provider->OffersOpponentLookTarget(s,CD("Portent")));
+    CHECK(s.m_provider->OffersOpponentLookTarget(s,CD("Ponder")));
+}
+
+TEST_CASE("Cantrips response prune: instants only in an empty-stack main phase, default off")
+{
+    auto s=CS(); Action a;
+    for (int on : {-1,0,1})
+    {
+        heurarm::Arm saved=heurarm::t_arm;
+        heurarm::t_arm[heurarm::CANTRIPS_RESPONSE_PRUNE]=static_cast<std::int8_t>(on);
+        const bool pruned = on==1;   // -1 = the env default, OFF
+        s.phase=Phase::PreCombatMain; s.stack.clear();
+        CHECK(s.m_provider->OffersPriorityInstantCast(s,a));
+        StackEntry e; e.source=CC("Brainstorm",50); e.controller_index=0; s.stack.push_back(e);
+        CHECK(s.m_provider->OffersPriorityInstantCast(s,a)==!pruned);
+        s.stack.clear(); s.phase=Phase::Beginning;
+        CHECK(s.m_provider->OffersPriorityInstantCast(s,a)==!pruned);
+        heurarm::t_arm=saved;
+    }
+}
+
 TEST_CASE("Portent: opponent and self deckout stop later delayed receipts")
 {
     auto s=CS(); s.players[1].pending_next_turn_draws=2;

@@ -6044,6 +6044,11 @@ public:
     // inert); false RESTRICTS it to the self target (Blood Sun step 6e, USER B5). Default true -> byte-identical. Never
     // consulted in human play (the target is the person's board click).
     virtual bool OffersOpponentLookTarget(const GameState&, const CardDefinition&) const { return true; }
+    // OffersPriorityInstantCast -- may the owned-stack priority host (CollectUpkeepResponses' Spell section: upkeep,
+    // in-response and other non-plan windows) offer this instant-timing cast? A provider RESTRICTION of an optional
+    // menu section: the pass / resolution receipts are always present, so the menu never empties. Consulted only in
+    // autonomous play (never human play, never under MTG_UNPRUNED). Default true -> byte-identical.
+    virtual bool OffersPriorityInstantCast(const GameState&, const Action&) const { return true; }
     // OffersDiscardSpellTarget -- may autonomous play cast a "target player" discard spell (Hymn to Tourach,
     // Thoughtseize: CardParams::discard_target_player_*) at the given player (`at_opponent` = the opponent, else
     // ourselves)? The ENGINE offers both targets (the Dimir Machinations shape); false RESTRICTS that target away.

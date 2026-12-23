@@ -89907,13 +89907,13 @@ bool CantripsProvider::ReorderKeepShuffleOnly(const GameState&) const
 { return cantripsbuckets::Prune() && cantripsbuckets::OwnLook(); }
 bool CantripsProvider::ReorderSingleCandidate(const GameState&) const
 {
-    static const bool on = EnvOn("MTG_CANTRIPS_REORDER_PRUNE"); // PRIVATE experiment DEFAULT OFF; =1 enables
+    static const bool on = EnvOn("MTG_CANTRIPS_REORDER_PRUNE", true); // DEFAULT ON (USER 2026-12-23: every cantrip gets a prune); =0 keep/shuffle searched
     return cantripsbuckets::On() && cantripsbuckets::Prune() && cantripsbuckets::OwnLook()
         && heurarm::Flag(heurarm::CANTRIPS_REORDER_PRUNE,on);
 }
 bool CantripsProvider::ScrySingleCandidate(const GameState&) const
 {
-    static const bool on = EnvOn("MTG_CANTRIPS_SCRY_PRUNE"); // PRIVATE experiment DEFAULT OFF; =1 enables
+    static const bool on = EnvOn("MTG_CANTRIPS_SCRY_PRUNE", true); // DEFAULT ON (USER 2026-12-23: every cantrip gets a prune); =0 kept set searched
     return cantripsbuckets::Prune() && cantripsbuckets::OwnLook()
         && heurarm::Flag(heurarm::CANTRIPS_SCRY_PRUNE,on);
 }
@@ -89936,6 +89936,33 @@ bool CantripsProvider::ScryKeptOrder(const GameState& s, const std::vector<Card>
     kept.swap(order);
     return true;
 }
+// PORTENT IS NEVER AIMED AT THE OPPONENT'S LIBRARY IN GOLDFISH PLAY. USER 2026-12-23, verbatim: "Yes, we don't need
+// the opponent target when goldfishing." The passive goldfish opponent never draws, and nothing else in this deck
+// reads its library, so every disposition of the opponent's top three (3! orders + shuffle, searched in full because
+// no own-library rule applies there) is the same game. A RESTRICTION of the engine's two-target fan
+// (TurnSolver's "target player" emitter), independent of the prototype policy bits; human play is asked the target
+// at resolution and never consults this, and MTG_UNPRUNED keeps both targets.
+bool CantripsProvider::OffersOpponentLookTarget(const GameState&, const CardDefinition& def) const
+{
+    return DecisionUnpruned() || !def.params.cast_reorder_target_player;
+}
+
+// INSTANTS ONLY IN AN EMPTY-STACK MAIN PHASE (MTG_CANTRIPS_RESPONSE_PRUNE, LOSSY, DEFAULT OFF pending its A/B and the
+// USER). The owned-stack priority host otherwise offers Brainstorm / Opt / Manamorphose / Lightning Bolt in every upkeep
+// and in response to each of our own spells and cast triggers, so a chain of k cantrips fans every interleaving. Against
+// the passive goldfish opponent most of those lines equal casting the same spell after the stack resolves. NOT a
+// dominance: docs/design/cantrips-response-prune-review-20261222-codex.md has concrete counterexamples (Opt above a
+// committed Brainstorm reaching a Bolt; a Bolt before a Brainstorm that would deck us; an upkeep Opt bottoming the
+// draw-step card). The main-phase plan enumerator still casts every instant; only the priority host's Spell section
+// is narrowed. Human play and MTG_UNPRUNED keep the full menu (the host gates both).
+bool CantripsProvider::OffersPriorityInstantCast(const GameState& s, const Action&) const
+{
+    static const bool on = EnvOn("MTG_CANTRIPS_RESPONSE_PRUNE"); // DEFAULT OFF (lossy arm); =1 enables
+    if (!heurarm::Flag(heurarm::CANTRIPS_RESPONSE_PRUNE,on)) { return true; }
+    const bool main = s.phase == Phase::PreCombatMain || s.phase == Phase::PostCombatMain;
+    return main && s.stack.empty() && s.waiting_declared_attack_triggers.empty();
+}
+
 TopDisposition CantripsProvider::TopDispositionPick(const GameState& s, const std::vector<Card>& looked,
                                                    LookKind kind, int keep_decision) const
 {
