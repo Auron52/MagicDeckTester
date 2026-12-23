@@ -1,0 +1,40 @@
+{
+  "jobs": [
+    {
+      "name": "hinata_l2root_s1569001",
+      "deck": "decks/Hinata/Hinata.cod",
+      "profile": "decks/Hinata/Hinata.profile.json",
+      "games": 1,
+      "seed": 1569006,
+      "game_index": 5,
+      "budget_ms": 30
+    },
+    {
+      "name": "niv_l2root_s1569001",
+      "deck": "decks/NivMizzetCombo/NivMizzetCombo.cod",
+      "profile": "decks/NivMizzetCombo/NivMizzetCombo.profile.json",
+      "games": 1,
+      "seed": 1569033,
+      "game_index": 32,
+      "budget_ms": 20
+    },
+    {
+      "name": "hinata_l2root_s2573001",
+      "deck": "decks/Hinata/Hinata.cod",
+      "profile": "decks/Hinata/Hinata.profile.json",
+      "games": 1,
+      "seed": 2573038,
+      "game_index": 37,
+      "budget_ms": 30
+    },
+    {
+      "name": "alchemist_l2root_s2573001",
+      "deck": "decks/Accomplished Alchemist/Accomplished Alchemist.cod",
+      "profile": "decks/Accomplished Alchemist/Accomplished Alchemist.profile.json",
+      "games": 1,
+      "seed": 2573030,
+      "game_index": 29,
+      "budget_ms": 20
+    }
+  ]
+}

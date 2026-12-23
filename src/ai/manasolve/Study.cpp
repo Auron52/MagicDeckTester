@@ -600,6 +600,21 @@ static std::optional<manaoracle::PayOption> ObservePricedBillImpl(const postappl
                 { ++marginal_unknown; }
             }
         }
+        // Copy-only source-preservation probe. A source with no marginal
+        // one-spell price can still matter to a post-breakpoint route (AA gi29:
+        // two open Forests versus two extra floating green). Keep this below
+        // every explicit future-use price and outside the live payer.
+        static const int source_tax = std::clamp(EnvInt("MTG_MANA_L2_STUDY_SOURCE_TAX", 0), 0, 100);
+        if (source_tax > 0)
+        {
+            for (const Permanent& permanent : board.battlefield)
+            {
+                if (permanent.controller_index == board.active_player_index && !permanent.tapped
+                    && permanent.card.m_number > 0
+                    && (permanent.card.IsLand() || permanent.card.IsCreature()))
+                { prices_by_num[permanent.card.m_number] += source_tax; }
+            }
+        }
         std::vector<std::pair<int, int>> prices;
         for (const auto& [num, weight] : prices_by_num)
         {
