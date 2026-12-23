@@ -2781,3 +2781,34 @@ was 19 s median (inside its turn cost). The 0.74–1.00K combined-CPU EE tail is
 thus concentrated in EE's own main-turn search; this narrows the stage-3
 profiling target but is not a full profiler attribution. The scratch audit is
 updated at `build/scratch/duel/midburn/check1/review.md`.
+
+## CODEX combined Windows gate and Ghalta tutor repair (2026-12-23 ~07:52 UTC)
+
+The `wip/duel-inc-blaze` exact-head Windows run **51261269398** compiled, but
+the full unit step failed one case (4,964/4,965 passed):
+`Ghalta duel put: Natural Order and Turntimber carry the subset through the
+trigger` lacked the Natural Order named Ghalta hold-back variants. The older
+Linux gate `int/final_d8f/gate.sh` was cancelled before lane admission because
+that exact source head is already known red. The Windows-green Terastodon width
+trial at `500583301` is on its own source head and remains unaffected.
+
+The cause is in `CollectActions`' tutor-resolution mode: it emitted an unnamed
+Natural Order action and a named Terastodon companion for the target-set
+post-pass, but no named Ghalta companion for the hold-back post-pass. In a new,
+clean worktree/branch `wip/duel-int-stage3-d8`, commit **`c0d2ff679`** adds that
+companion only when the provider offers Ghalta hold-back and the legal tutor
+candidate list contains Ghalta. Its Windows run is **51279966637** (initially
+in progress), and `build/scratch/duel/int/final_c0/gate.sh` is queued for
+Release, focused Ghalta/Terastodon/Q9 units and the full suite. No verdict yet.
+
+A merge preview of `wip/duel-int-stage3-deluge` into the prior combined `d8`
+head resolved to exactly the `d8` tree: its source changes are already present
+or superseded. The empty merge was aborted, so `wip/duel-int-stage3-d8` is a
+single-fix descendant of `d8`, not an extra merge commit.
+
+The five-deck viewer E2E on `wip/duel-viewer-five` passed the pure/route,
+reference-overwrite, and scripted EE-vs-Giants checks. Its optional live
+Merfolk-vs-Midrange-Burn walk then ended with `read ECONNRESET` after about
+eight minutes (`build/scratch/duel/viewer-five/e2e.DONE=rc=1`). This is an
+unresolved stage-4 gate, to rerun against the integrated binary after source
+gates and inspect if it repeats; no non-EE reference was saved by that step.
