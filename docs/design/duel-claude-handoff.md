@@ -2707,3 +2707,26 @@ head-guarded focused/full-unit follow-up is waiting on `dpe/build1.DONE` at
 `build/scratch/duel/dpe/followup_units.sh`; it writes separate `focused.DONE`,
 `full.DONE`, and `followup_units.DONE` markers. DPE no-op and continuation
 validation remain required afterward.
+
+## CODEX Midrange Burn and DPE lane results (2026-12-23 ~06:31 UTC)
+
+The isolated `wip/duel-midburn` `900d2f602` chain completed: Release build,
+4,884-case full units, and all 16 traced duel jobs exited zero
+(`build/scratch/duel/midburn/chain1/DONE`). Every manifest job has a `.wins`
+result and parseable A/B/duel JSON traces; the logs and traces have no
+`unsupported:` line. Its diagnostic two-deal-per-seat sample gave Midrange
+Burn 0/4 against EE, 1/4 Stompy, 0/4 Merfolk, and 4/4 Cyclone. Median
+combined CPU was 775, 141, 300, and 286 seconds respectively, and the
+slowest EE game cost 1,005 combined CPU seconds. Fourteen Chain Lightning
+casts, two Searing Blaze casts, three Price of Progress casts, one Rift Bolt,
+and one Incinerator cast appeared, but no off-turn Blaze action. The complete
+audit is `build/scratch/duel/midburn/check1/review.md`. This is not the
+integrated stage-3 census, and four games per opponent cannot establish a
+win-rate verdict; the EE cost needs performance review.
+
+The `wip/duel-dpe` `5222b0e7d` local Release rebuild completed with
+`build/scratch/duel/dpe/build1.DONE=rc=0`. Its exact-head focused/full-unit
+driver is queued at `dpe/followup_units.sh`; a dependent locate/no-op DPE
+validation driver is queued at `dpe/followup_val.sh`. No DPE no-op or
+continuation verdict exists yet. Terastodon's cap 4/6/8 trial remains queued
+behind the shared lane, unchanged.
