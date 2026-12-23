@@ -2747,6 +2747,15 @@ four opposing-target counts (0, 1, 2, 3) on a contested board, so the paired
 results must be reviewed before any adoption. No width trial has completed or
 changed the shipped default yet.
 
+The earlier 280-job census has 24 traced games that actually show Terastodon
+after opening hands; six overlap the 20-game width manifest. The other 18 are
+frozen as `build/scratch/duel/tera_small_500/heldout_prior_tera.json` for a
+targeted follow-up if the initial sample is inconclusive. They used 8,085
+combined CPU seconds in that earlier run, so choose follow-up caps after the
+first result. This set is selected for reaching Terastodon, not an unbiased
+win-rate sample. The width reports now include engine work units as well as
+CPU, winner flips, state digest flips and effective menus.
+
 ## CODEX Terastodon r6 A/B release (2026-12-23 ~06:48 UTC)
 
 The r6 Midrange Burn sanity game finished `rc=0` with one `[duel]` row, no
