@@ -2430,3 +2430,16 @@ full units, and matched 20-game cap-eight/cap-four replay are queued at
 `build/scratch/duel/tera_small_500/gate_replay.sh` (PID 1924409, with the
 two-slot lane request PID 1924411). No result yet; this queue follows the
 existing main Terastodon and viewer work.
+
+## CODEX Elderscale Image face (2026-12-23 ~01:46 UTC)
+
+The five-deck cross-audit lists Elderscale Wurm among the unoffered
+off-turn Aether Vial → Phantasmal Image copy faces. From the Windows-green
+Terastodon integration tip `1673b2b7f`, an isolated branch
+**`wip/duel-image-elderscale` `cd0dfbd46`** (pushed, clean) adds that face to
+the supported menu. A focused unit checks Image's copied enter trigger
+raising its owner from 3 to 7 life, the public active-side projection, and
+the owner's seven-life damage floor when ten combat damage crosses back
+through the duel channel. `git diff --check` passed; exact-head Windows run
+**51221244901** is in progress. No local build or final-tip replay yet.
+The other Image-face inventory entries remain open.
