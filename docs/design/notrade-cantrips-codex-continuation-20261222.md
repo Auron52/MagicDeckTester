@@ -1,21 +1,22 @@
 # No-trade and Cantrips — active Codex handoff
 
-Updated **2026-12-23 08:51 UTC**. Sole owner **Codex `/root`**.
+Updated **2026-12-23 08:58 UTC**. Sole owner **Codex `/root`**.
 Goal **01a29b50-a2ee-7de3-a124-459cf5650049 ACTIVE**: pull, finish the no-trade
 handoff, then complete Cantrips through analyze-deck convergence. Continue the
 remaining authorized work; a status report or running process is not completion.
 
-**Current blocker:** full 1,700-game cost COMPLETE / strict comparison 0.
-Cantrips is **5.1622054× Hinata**, above the 3× limit: 304,899.176 versus
+**Current blocker:** previous4dd8 full1,700-game cost COMPLETE / strict comparison0;
+currentB454 full1,700-game cost remains LIVE/frozen. The previous Cantrips cost is **5.1622054× Hinata**, above the 3× limit: 304,899.176 versus
 59,063.7433 ms/game, worst searched standard d5 shapes with seeds pooled.
 About 41.885% reduction is needed against this reference. Larger quality testing
 remains UNRUN/unadmitted. No final policy adoption or deck certificate.
 
-**Native prefix negative observed08:39 (fixed run still active):** two work-only
+**Native prefix negative observed08:39/08:57 (fixed run still active):** three work-only
 differences against original4dd8: Cantrips d5s2002 gi62/physical2064,
 3,428,219→3,428,221 (+2), sameT5/DGa0fb42010d7cb396; gi202/physical2204,
-4,202,337→4,202,343 (+6), sameT5/DG21b0ff21c389db4f. All657recorded turn/digest
-fields match so far; this is not full qualification or whole-game equivalence.
+4,202,337→4,202,343 (+6), sameT5/DG21b0ff21c389db4f; gi305/physical2307,
+3,762,698→3,762,722 (+24), sameT6/DG7afe8600804dd472. All773recorded turn/digest
+fields match at actual08:57audit (324Cantrips/449Hinata); this is not full qualification or whole-game equivalence.
 Do not interrupt/trim/restart current1700 or change frozen source. Finish strict
 cost then full physical check, retain ALL differences and diagnose before
 copy-adoption/full-quality admission even if costpasses. No counter normalization
@@ -903,3 +904,5 @@ GO binds stageSHA, parentPID andadmissionSHA. Includewrapper/timerscript hashes
 in futurestager input_pins; freeze throughcomparison. Actualexternallauncher0
 receipt remainsmandatory, marker aloneinsufficient. Full1700/driver/metric/
 comparison unchanged. Waittimeractual0 beforecomparing finalstagepins.
+
+Actual overall2h08:57:24.069486 audited08:57:32.128841: all11PIDs live, cost30.916cores/baseline1.000core, MemAvail16.298GiB, C34.76GiBfree/build614GiBfree. Cost773/1700 partial, third+24unitdifference retained above; baselineheartbeatgi279/buffered274win/16headers. Overall2h next10:57:24.074357; root25next09:04:13.930609. Audit archived logs/cantrips-selected-early-cost-b454-1111-20261223-codex/progress-0857. Exacttarget A/A recipe authored in docs/design/cantrips-native-work-replay-20261223/: original independent STATICPASS_RUNTIME_UNRUN, ROOT assertion-only R1/R2 delta and syntax/purechecks PASSv2; no stage prepared or diagnostic engine launched. Initial2targets do not dispose of third/later fullcohort mismatches.
