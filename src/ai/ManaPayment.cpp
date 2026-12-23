@@ -17785,13 +17785,15 @@ void Observe(const GameState& state, const ManaCost& cost, bool for_creature,
 
 // DEFAULT OFF: sample complete native payments where the exact line already pays (or
 // opens an information breakpoint), then ask whether holding a spent land leaves
-// more of the *visible hand* payable. This is an observational upper bound, not
-// a selector: a payable bill need not be a legal or useful cast at this window.
+// more of the visible hand payable, then (at a breakpoint) a frequency-weighted
+// sample of the remaining deck. This is an observational upper bound, not a
+// selector: a payable bill need not be a legal or useful cast at this window.
 namespace nativesoft
 {
 inline bool On() { static const bool on = EnvOn("MTG_MANA_L2_NATIVE_SOFT_CENSUS"); return on; }
 inline std::atomic<unsigned long long> calls{0}, sampled{0}, eligible{0}, baseline_paid{0},
-    baseline_hard_ok{0}, trials{0}, trial_paid{0}, hard_ok{0}, better{0}, worse{0}, equal{0};
+    baseline_hard_ok{0}, trials{0}, trial_paid{0}, hard_ok{0}, better{0}, worse{0}, equal{0},
+    unseen_eligible{0}, deck_better{0}, deck_worse{0}, deck_equal{0};
 struct Dump
 {
     ~Dump()
@@ -17800,9 +17802,11 @@ struct Dump
         std::fprintf(stderr,
             "[l2-native-soft] calls=%llu sampled=%llu eligible=%llu baseline_paid=%llu "
             "baseline_hard_ok=%llu trials=%llu trial_paid=%llu hard_ok=%llu "
-            "better=%llu worse=%llu equal=%llu\n",
+            "better=%llu worse=%llu equal=%llu unseen_eligible=%llu "
+            "deck_better=%llu deck_worse=%llu deck_equal=%llu\n",
             calls.load(), sampled.load(), eligible.load(), baseline_paid.load(), baseline_hard_ok.load(),
-            trials.load(), trial_paid.load(), hard_ok.load(), better.load(), worse.load(), equal.load());
+            trials.load(), trial_paid.load(), hard_ok.load(), better.load(), worse.load(), equal.load(),
+            unseen_eligible.load(), deck_better.load(), deck_worse.load(), deck_equal.load());
     }
 };
 inline Dump dump;
@@ -17826,8 +17830,9 @@ void Observe(const GameState& state, const ManaCost& cost, bool for_creature,
     if ((sample_index++ & 63u) != 0) { return; }
     sampled.fetch_add(1, std::memory_order_relaxed);
     const Card* current = PayingSpellCard();
-    struct Demand { Card card; const CardDefinition* def; };
+    struct Demand { Card card; const CardDefinition* def; int weight; };
     std::vector<Demand> hand;
+    std::vector<Demand> deck;
     const Player& player = state.players[static_cast<std::size_t>(state.active_player_index)];
     for (const Card& card : player.hand)
     {
@@ -17837,12 +17842,35 @@ void Observe(const GameState& state, const ManaCost& cost, bool for_creature,
             || def->card.m_mana_cost.ManaValue() <= 0) { continue; }
         if (std::any_of(hand.begin(), hand.end(), [&](const Demand& d)
             { return d.card.m_name == card.m_name; })) { continue; }
-        hand.push_back({card, def});
+        hand.push_back({card, def, 1});
         if (hand.size() == 4) { break; }
     }
-    if (hand.empty()) { return; }
+    // At an information breakpoint, use the remaining library as a bag of
+    // card names. Neither the next card nor its position contributes to this
+    // diagnostic score. Four most frequent names bound the copied probes.
+    if (g_line_opens_unseen)
+    {
+        for (const Card& card : player.library)
+        {
+            const CardDefinition* def = CardDatabase::Instance().LookupCached(card);
+            if (def == nullptr || def->card.IsLand() || def->card.m_mana_cost.has_x
+                || def->card.m_mana_cost.ManaValue() <= 0) { continue; }
+            auto it = std::find_if(deck.begin(), deck.end(), [&](const Demand& d)
+                { return d.card.m_name == card.m_name; });
+            if (it != deck.end()) { ++it->weight; }
+            else { deck.push_back({def->card, def, 1}); }
+        }
+        std::sort(deck.begin(), deck.end(), [](const Demand& a, const Demand& b)
+        {
+            if (a.weight != b.weight) { return a.weight > b.weight; }
+            return a.card.m_name.str() < b.card.m_name.str();
+        });
+        if (deck.size() > 4) { deck.resize(4); }
+    }
+    if (hand.empty() && deck.empty()) { return; }
     eligible.fetch_add(1, std::memory_order_relaxed);
     const bool unseen = g_line_opens_unseen;
+    if (unseen) { unseen_eligible.fetch_add(1, std::memory_order_relaxed); }
     const int at = seq->next - 1;
     TurnSolver::ObserverIsolationScope isolated;
     postapply::BeforePayObserveScope no_prepay{nullptr};
@@ -17855,20 +17883,22 @@ void Observe(const GameState& state, const ManaCost& cost, bool for_creature,
         if (!ok) { orchard.Dismiss(); }
         return ok;
     };
-    auto score = [&](const GameState& board) -> int
+    auto score = [&](const GameState& board) -> std::pair<int, int>
     {
-        int n = 0;
+        int hand_payable = 0, deck_weight = 0;
         LineUnpaidCostScope no_line{ManaCost{}};
         LineOpensUnseenScope no_unseen{false};
-        for (const Demand& demand : hand)
+        auto pay_demand = [&](const Demand& demand) -> bool
         {
             GameState probe = board;
             SpellSubtypePayScope spell{&demand.card};
             const ManaCost bill = EffectiveSpellCost(*demand.def, probe, 1);
-            if (bill.has_x || bill.ManaValue() <= 0) { continue; }
-            if (pay(probe, bill, demand.def->card.IsCreature(), nullptr)) { ++n; }
-        }
-        return n;
+            return !bill.has_x && bill.ManaValue() > 0
+                && pay(probe, bill, demand.def->card.IsCreature(), nullptr);
+        };
+        for (const Demand& demand : hand) { if (pay_demand(demand)) { ++hand_payable; } }
+        for (const Demand& demand : deck) { if (pay_demand(demand)) { deck_weight += demand.weight; } }
+        return {hand_payable, deck_weight};
     };
     GameState base = state;
     ManaPool base_avail = available != nullptr ? *available : ManaPool{};
@@ -17876,7 +17906,7 @@ void Observe(const GameState& state, const ManaCost& cost, bool for_creature,
     baseline_paid.fetch_add(1, std::memory_order_relaxed);
     if (!unseen && !LineSeqRestPays(base, at)) { return; }
     baseline_hard_ok.fetch_add(1, std::memory_order_relaxed);
-    const int base_score = score(base);
+    const auto base_score = score(base);
     std::vector<int> tapped;
     PaymentTapped(state, base, tapped, nullptr);
     int tried = 0;
@@ -17900,10 +17930,19 @@ void Observe(const GameState& state, const ManaCost& cost, bool for_creature,
         trial_paid.fetch_add(1, std::memory_order_relaxed);
         if (!unseen && !LineSeqRestPays(alt, at)) { continue; }
         hard_ok.fetch_add(1, std::memory_order_relaxed);
-        const int alt_score = score(alt);
-        if (alt_score > base_score) { better.fetch_add(1, std::memory_order_relaxed); }
-        else if (alt_score < base_score) { worse.fetch_add(1, std::memory_order_relaxed); }
-        else { equal.fetch_add(1, std::memory_order_relaxed); }
+        const auto alt_score = score(alt);
+        if (alt_score.first > base_score.first) { better.fetch_add(1, std::memory_order_relaxed); }
+        else if (alt_score.first < base_score.first) { worse.fetch_add(1, std::memory_order_relaxed); }
+        else
+        {
+            equal.fetch_add(1, std::memory_order_relaxed);
+            if (unseen)
+            {
+                if (alt_score.second > base_score.second) { deck_better.fetch_add(1, std::memory_order_relaxed); }
+                else if (alt_score.second < base_score.second) { deck_worse.fetch_add(1, std::memory_order_relaxed); }
+                else { deck_equal.fetch_add(1, std::memory_order_relaxed); }
+            }
+        }
     }
 }
 } // namespace nativesoft
