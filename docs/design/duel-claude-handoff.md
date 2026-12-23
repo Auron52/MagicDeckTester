@@ -2419,3 +2419,14 @@ GitHub branch concurrency, as expected. The branch-only CI cap-four focused
 unit step remains in place. This is still experimental: the default remains
 eight, and the main `wip/duel-tera-put` width replays remain queued in the
 local lane. The six-weak-land unit requires exactly one menu choice.
+
+The prototype advanced once more to **`500583301`** (pushed, clean): even
+when the admission filter leaves fewer choices than the ceiling, the provider
+now orders them by its relative target score. Its exact-head Windows run
+**51219606305** supersedes the pending `9aa26dab4` run and is queued behind
+the still-compiling first prototype run. The sparse worktree was expanded for
+local testing. A head-guarded Linux build, default/cap-four focused units,
+full units, and matched 20-game cap-eight/cap-four replay are queued at
+`build/scratch/duel/tera_small_500/gate_replay.sh` (PID 1924409, with the
+two-slot lane request PID 1924411). No result yet; this queue follows the
+existing main Terastodon and viewer work.
