@@ -2385,3 +2385,13 @@ A new desperate-board unit expects counts 0, 1, 2, 3 within the menu ceiling.
 `git diff --check` passed; exact-head Windows push run **51216632834** is in
 progress. This is an experiment, not an adopted default. The accidental extra
 manual dispatch **51216665048** was cancelled while pending; it did no work.
+
+The same experimental branch now has **`5b73d8592`** (pushed, clean). Source
+review found the combination ranking/cap selection still inside `TurnSolver`,
+contrary to the repo's provider-only heuristic rule. `DecisionProvider` now
+exposes a Terastodon menu-selection hook; `DuelBase` owns the adaptive width,
+ranking and narrow-cap coverage policy. The engine passes admitted options and
+validates returned indices. Its exact-head Windows push run **51217351892** is
+pending behind the earlier prototype run **51216632834**. Neither head has a
+local cap-4 replay or adoption verdict; the main `wip/duel-tera-put` cap trial
+continues unchanged.
