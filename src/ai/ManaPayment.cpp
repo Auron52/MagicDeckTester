@@ -21301,6 +21301,33 @@ void AddAnyCombinationRitualMana(GameState& state, const CardDefinition& def, in
             std::array<int,2> best{1,1};
             int best_shortfall = std::numeric_limits<int>::max();
             bool found = false;
+            // The payment depends only on the start pool, i.e. on the RELEASED colours as a multiset:
+            // one payment at release 0, five at release 1, fifteen at release 2 -- not one per pair
+            // (was 25 GameState copies + backtracks per level; 14% of a Cantrips game, 2026-12-23).
+            // Each pair is still priced on exactly the state the per-pair copy built (the cached
+            // payment plus the pair's unreleased units, restored afterwards), so the choice is identical.
+            struct Payment { bool ok = false; std::unique_ptr<GameState> paid; };
+            std::map<int, Payment> payments;
+            const auto payment_for = [&](int release, const std::array<int,2>& pair) -> Payment&
+            {
+                int key = 0;
+                if (release == 1) { key = 1 + pair[0]; }
+                else if (release == 2)
+                { key = 10 + std::min(pair[0],pair[1]) * 5 + std::max(pair[0],pair[1]); }
+                auto [it, fresh] = payments.try_emplace(key);
+                if (!fresh) { return it->second; }
+                auto paid = std::make_unique<GameState>(entry);
+                ManaPool start = paid->floating_mana, leftover;
+                for (int n = 0; n < release; ++n) { start.Add(static_cast<Color>(pair[n]),1); }
+                if (TapForCostBacktrack(*paid, g_line_unpaid_cost, false, start,
+                                        nullptr, nullptr, &leftover))
+                {
+                    paid->floating_mana = leftover;
+                    it->second.ok = true;
+                    it->second.paid = std::move(paid);
+                }
+                return it->second;
+            };
             for (int release = 0; release <= units && !found; ++release)
             {
                 // Blue-first gives an otherwise unconstrained cantrip float a
@@ -21311,15 +21338,14 @@ void AddAnyCombinationRitualMana(GameState& state, const CardDefinition& def, in
                 {
                     if (units == 1 && second != 1) { continue; }
                     const std::array<int,2> pair{first,second};
-                    GameState paid = entry;
-                    ManaPool start = paid.floating_mana, leftover;
-                    for (int n = 0; n < release; ++n) { start.Add(static_cast<Color>(pair[n]),1); }
-                    if (!TapForCostBacktrack(paid, g_line_unpaid_cost, false, start,
-                                             nullptr, nullptr, &leftover)) { continue; }
-                    paid.floating_mana = leftover;
+                    Payment& payment = payment_for(release, pair);
+                    if (!payment.ok) { continue; }
+                    GameState& paid = *payment.paid;
+                    const ManaPool settled = paid.floating_mana;
                     for (int n = release; n < units; ++n)
                     { paid.floating_mana.Add(static_cast<Color>(pair[n]),1); }
                     const ManaPool available = AvailableManaPool(paid);
+                    paid.floating_mana = settled;
                     const std::array<int,5> supply{available.white,available.blue,available.black,
                                                    available.red,available.green};
                     int shortfall = 0;
