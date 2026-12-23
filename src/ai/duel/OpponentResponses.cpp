@@ -104,8 +104,10 @@ bool VialImageFaceSupported(const CardDefinition& d)
     const std::string& n = d.card.m_name.str();
     if (d.card.HasSupertype(Supertype::Legendary))
     {
+        // Ghalta, Stampede Tyrant (duel sweep S1): its hand put runs in the owner state and PutResolve projects the
+        // entrants; the hold-back subset is fanned on the option (VialImageGhaltaMasks), never put-all by default.
         return n == "Emrakul, the Aeons Torn" || n == "Ulamog, the Ceaseless Hunger"
-            || n == "Ulamog, the Infinite Gyre";
+            || n == "Ulamog, the Infinite Gyre" || n == "Ghalta, Stampede Tyrant";
     }
     if (d.card.m_name == "Corsair Captain" || d.card.m_name == "Undercellar Myconid") { return false; }
     if (d.tmpl == CardTemplate::LordEffect || d.tmpl == CardTemplate::ManaDork) { return true; }
@@ -252,7 +254,7 @@ bool TakeFromHand(GameState& g, int number, std::vector<Card>& to)
 // A creature card of our hand put onto our battlefield (AIEngine's deploy_via_vial body, the put path: the enter
 // cascade fires, CR 603.6a; it is not cast, so no cast trigger).
 void PutFromHand(GameState& g, int number, bool haste, const std::string& tutor = std::string(),
-                 const Card* copied = nullptr)
+                 const Card* copied = nullptr, int etb_kx = -1)
 {
     Player& me = g.players[0];
     auto it = std::find_if(me.hand.begin(), me.hand.end(), [&](const Card& c) { return c.m_number == number; });
@@ -283,7 +285,7 @@ void PutFromHand(GameState& g, int number, bool haste, const std::string& tutor 
     me.hand.erase(it);
     const int slot = static_cast<int>(g.battlefield.size()) - 1;
     FireEtbWatchers(g, 0, slot);
-    FireOwnEtbTriggers(g, 0, slot, tutor);
+    FireOwnEtbTriggers(g, 0, slot, tutor, etb_kx);
     if (entered != nullptr && entered->params.etb_dig_count > 0)
     {
         const Permanent* self_p = (slot < static_cast<int>(g.battlefield.size())
@@ -294,6 +296,26 @@ void PutFromHand(GameState& g, int number, bool haste, const std::string& tutor 
     if (perm.card.HasSupertype(Supertype::Legendary)) { EnforceLegendRule(g, 0); }
     if (d->params.enter_as_copy_of_creature && copied == nullptr)
     { (void)SbaKillDeadCreatures(g, "a declined Image copy"); }
+}
+
+// A Vialed Image copying a Ghalta: the copied trigger's hold-back axis (the main-phase cast's GHALTA HOLD-BACK post-pass,
+// TurnSolver.cpp), as (etb_kx mask, physical-card pin) pairs. {0, ""} = put all, always first; the provider decides
+// whether the subset is searched at all (OffersPutSubset: against a sweeper-capable opponent). `image_hand_index` is the
+// Image's own slot in our hand (it is on its way to the battlefield, never put by its own trigger).
+std::vector<std::pair<int, std::string>> VialImageGhaltaMasks(const GameState& own, const CardDefinition& face,
+                                                              int image_hand_index)
+{
+    std::vector<std::pair<int, std::string>> out{{0, std::string()}};
+    if (!face.params.etb_put_creature_cards_from_hand
+        || !ResolveProvider(own).OffersPutSubset(own, 0, face)) { return out; }
+    int total = 0;
+    const std::vector<std::string> classes = GhaltaHoldbackClasses(own, 0, image_hand_index, &total);
+    auto add = [&](int mask) { out.emplace_back(mask, GhaltaPutChoicePin(std::string(), mask, own, 0, image_hand_index)); };
+    for (int mask = 1; mask < (1 << classes.size()); ++mask) { add(mask); }
+    for (std::size_t ci = 0; ci < classes.size(); ++ci)
+    { if (GhaltaClassCount(own, 0, classes[ci], image_hand_index) >= 2) { add(9 + static_cast<int>(ci)); } }
+    if (total > static_cast<int>(classes.size())) { add(8); }
+    return out;
 }
 
 // The ETB tutor axis of a put creature (Flamekin Harbinger: "search your library for an Elemental card ... put it on
@@ -627,19 +649,29 @@ void PutOptions(const duelresp::MenuCtx& c, const std::vector<int>& unusable, st
                             }
                             continue;
                         }
+                        int image_slot = -1;
+                        for (int k = 0; k < static_cast<int>(own.players[0].hand.size()); ++k)
+                        { if (own.players[0].hand[static_cast<std::size_t>(k)].m_number == hn) { image_slot = k; break; } }
+                        const std::vector<std::pair<int, std::string>> holds = (copy && copied_def != nullptr)
+                            ? VialImageGhaltaMasks(own, *copied_def, image_slot)
+                            : std::vector<std::pair<int, std::string>>{{0, std::string()}};
                         const std::vector<std::string> tutors = copied_def != nullptr
                             ? PutTutorTargets(own, *copied_def) : std::vector<std::string>{std::string()};
-                        for (const std::string& tut : tutors)
+                        for (const auto& [hold_mask, hold_pin] : holds)
+                        for (const std::string& tut0 : tutors)
                         {
                             Option o;
+                            const std::string tut = hold_mask != 0 ? hold_pin : tut0;
+                            const int kx = hold_mask != 0 ? hold_mask : -1;
                             o.label = "Aether Vial -> " + h.m_name.str() + " (" + label + ")"
-                                + (tut.empty() ? std::string() : " (tutor " + tut + ")");
-                            o.pay = [vial, hn, face, copy, tut](GameState& g)
+                                + (tut0.empty() ? std::string() : " (tutor " + tut0 + ")")
+                                + (hold_mask != 0 ? " (hold " + std::to_string(hold_mask) + ")" : std::string());
+                            o.pay = [vial, hn, face, copy, tut, kx](GameState& g)
                             {
                                 const int vi = BfIndex(g, vial);
                                 if (vi < 0 || g.battlefield[static_cast<std::size_t>(vi)].tapped) { return; }
                                 g.battlefield[static_cast<std::size_t>(vi)].tapped = true;
-                                PutFromHand(g, hn, /*haste=*/false, tut, copy ? &face : nullptr);
+                                PutFromHand(g, hn, /*haste=*/false, tut, copy ? &face : nullptr, kx);
                             };
                             GameState after = own;
                             o.pay(after);

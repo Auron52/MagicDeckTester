@@ -954,3 +954,58 @@ TEST_CASE("Duel Q9: active-side Image can copy an opposing projected lord's prin
     CHECK(after.battlefield[static_cast<std::size_t>(ii)].card.m_name.str() == "Lord of Atlantis");
     CHECK(after.battlefield[static_cast<std::size_t>(ii)].card.m_power == 2);
 }
+
+namespace
+{
+struct SubsetQ9Provider : GenericProvider
+{
+    bool OffersPutSubset(const GameState&, int, const CardDefinition&) const override { return true; }
+};
+}  // namespace
+
+TEST_CASE("Duel sweep S1: a Vialed Image copying Ghalta puts our hand and fans its hold-back")
+{
+    LoadQ9();
+    GameState own = FreshQ9(), X = FreshQ9();
+    OursQ9(own, X, "Aether Vial", 20, false, /*charge=*/2);
+    MineQ9(X, "Ghalta, Stampede Tyrant", 40);
+    own.players[0].hand.push_back(RealQ9("Phantasmal Image", 12));
+    own.players[0].hand.push_back(RealQ9("Kumena's Speaker", 13));
+    own.players[0].hand.push_back(RealQ9("Master of the Pearl Trident", 14));
+
+    // No sweeper (the default provider): the copied trigger puts all, as every goldfish Ghalta does.
+    const std::vector<Option> menu = MenuQ9(X, own, Window::EndStep);
+    CHECK(CountLabelledQ9(menu, "Aether Vial -> Phantasmal Image (copy Ghalta, Stampede Tyrant") == 1);
+    const Option* copy = LabelledQ9(menu, "Aether Vial -> Phantasmal Image (copy Ghalta, Stampede Tyrant");
+    REQUIRE(copy != nullptr);
+    GameState owner_after = own, active_after = X;
+    copy->pay(owner_after);
+    copy->pay_active(active_after);
+    copy->resolve(active_after);
+    const int oi = FindQ9(owner_after, 12);
+    REQUIRE(oi >= 0);
+    CHECK(owner_after.battlefield[static_cast<std::size_t>(oi)].card.m_name == "Ghalta, Stampede Tyrant");
+    CHECK(FindQ9(owner_after, 13) >= 0);
+    CHECK(FindQ9(owner_after, 14) >= 0);
+    CHECK(FindQ9(active_after, kProjBase + 13) >= 0);   // the entrants are projected into the active state
+    CHECK(FindQ9(active_after, kProjBase + 14) >= 0);
+
+    // Against a sweeper (OffersPutSubset): put all plus each held subset, and a held card stays in hand.
+    static const SubsetQ9Provider prov;
+    own.m_provider = &prov;
+    const std::vector<Option> fan = MenuQ9(X, own, Window::EndStep);
+    CHECK(CountLabelledQ9(fan, "Aether Vial -> Phantasmal Image (copy Ghalta, Stampede Tyrant") == 4);
+    const Option* held = nullptr;
+    for (const Option& o : fan)
+    {
+        if (o.label.find("copy Ghalta") != std::string::npos && o.label.find("(hold 3)") != std::string::npos)
+        { held = &o; }
+    }
+    REQUIRE(held != nullptr);
+    GameState held_after = own;
+    held->pay(held_after);
+    CHECK(FindQ9(held_after, 12) >= 0);
+    CHECK(FindQ9(held_after, 13) < 0);
+    CHECK(FindQ9(held_after, 14) < 0);
+    CHECK(held_after.players[0].hand.size() == 2);
+}

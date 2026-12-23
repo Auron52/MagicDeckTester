@@ -110,7 +110,7 @@ void EffectHandler::EnterBattlefield(GameState& state, const StackEntry& entry,
                                                   entry.enchant_target, def);
         if (src_bi >= 0)
         {
-            perm.card          = state.battlefield[src_bi].card;
+            perm.card          = CopiableCardOf(state.battlefield[src_bi]);   // printed card (duel projection too)
             perm.card.m_number = entry.source.m_number;
             if (def.params.enter_as_copy_of_creature)
             { perm.card.m_subtypes.push_back("Illusion"); }
@@ -207,7 +207,8 @@ void EffectHandler::EnterBattlefield(GameState& state, const StackEntry& entry,
     const ChampionPinScope _champ(entry.source.m_number,
                                   edef->params.champion_subtype.empty() ? 0 : entry.enchant_target);
     FireOwnEtbTriggers(state, entry.controller_index, static_cast<int>(state.battlefield.size()) - 1,
-                   entry.tutor_target, entry.chosen_x.value_or(-1));
+                   entry.tutor_target,
+                   CopyFaceEtbKx(def, *edef, entry.tutor_target, entry.chosen_x.value_or(-1)));
     // Devoured creatures' death triggers, per CR: the sacrifices happen as part of the enter, but
     // their triggers wait and resolve once the devouring creature is on the battlefield -- so
     // Tukatongue Thallid's replacement Saproling arrives too late to be devoured itself. No-op for

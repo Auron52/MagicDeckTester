@@ -464,6 +464,7 @@ add_executable(mtg-test
     test/unit/test_duel_wp22.cpp
     test/unit/test_duel_wp4.cpp
     test/unit/test_duel_wp6.cpp
+    test/unit/test_duel_sweep_s1.cpp
     test/unit/test_duel_wp7.cpp
     test/unit/test_duel_wp8.cpp
     test/unit/test_duel_midburn.cpp
