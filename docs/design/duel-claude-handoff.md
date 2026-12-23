@@ -2815,3 +2815,15 @@ Merfolk-vs-Midrange-Burn walk then ended with `read ECONNRESET` after about
 eight minutes (`build/scratch/duel/viewer-five/e2e.DONE=rc=1`). This is an
 unresolved stage-4 gate, to rerun against the integrated binary after source
 gates and inspect if it repeats; no non-EE reference was saved by that step.
+
+## CODEX Vial focused replay and reference scan (2026-12-23 ~08:09 UTC)
+
+The isolated `duel-vial` four-job replay completed `rc=0`: four `.wins`
+results, all 12 A/B/duel JSON traces parseable, and no `unsupported:`, abort,
+or `MISMATCH` in the batch log. The jobs cover EE/Merfolk and Stompy/Merfolk
+in both directions. The full small-set census verifier intentionally rejects
+the `QVIAL` diagnostic manifest because it requires all 20 ordered `CEN`
+pairings, so the focused replay was checked directly against its own manifest.
+The repository reference safety scan passed after creation of the new
+integration worktree: **101** checkouts/worktrees scanned, all references
+protected (`build/scratch/duel/refscan_20261223_0752.log`).
