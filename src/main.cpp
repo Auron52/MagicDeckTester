@@ -13740,6 +13740,10 @@ int main(int argc, char* argv[])
                                   static_cast<double>(r.extra_turns_total) / n);
                     std::cout << ftbuf;
                 }
+                // Bottoming cost split (USER 2026-12-23 cost bar: 0.55x Hinata ignoring bottoming). Appended only
+                // when bottoming ran, so lines of decks with a keep table or no mulligans are unchanged.
+                if (r.bottom_ms != 0 || r.bottom_cpu_ms != 0)
+                { std::cout << " bottom_ms=" << r.bottom_ms << " bottom_cpu=" << r.bottom_cpu_ms; }
                 std::cout << "\n" << std::flush;
             };
             // Per-game partial results go beside the .wins (BatchRunner::PersistOptions). The binary
