@@ -2964,3 +2964,15 @@ marker from this gate as well as the earlier short-head format; its full
 worktree-head check and dry-before-batch checks remain. `bash -n` and the
 wrong-head negative test passed. Do not launch it until the selected final
 source and cap have a successful exact-head gate.
+
+## CODEX final-tip PGO gate preparation (2026-12-23 ~09:26 UTC)
+
+The final 200-game census is a long run. The staged runner now requires a
+PGO+LTO `mtg` binary whose `build/PGO/SRC_TREE` equals the checked-out
+`HEAD:src`, with clean source and both PGO executables present; it rejects a
+Release fallback. `build/scratch/duel/stage3_current/build_final_pgo.sh`
+builds that binary under both big-box locks after a successful exact-head
+Release gate, checks the stamp, and records its SHA-256. Both scripts passed
+`bash -n` and negative head/gate checks. Neither the PGO build nor final-tip
+census has been launched; choose the final Terastodon cap and finish its
+source gate first. The paired cap trial remains Release-pinned on every arm.
