@@ -2489,3 +2489,20 @@ its printed face. An Image copying an Emrakul graveyard-shuffle face could
 therefore request a shuffle for the wrong card. The Worldspine branch corrects
 zone pushes but does not yet correct this trigger input. Keep its Image face
 integration blocked until this path is audited and repaired.
+
+## CODEX Image physical-zone follow-up (2026-12-23 ~02:14 UTC)
+
+An isolated descendant of Worldspine, **`wip/duel-image-gyentry`
+`5c9ce4728`** (pushed, clean), repairs the ordinary copied-Image death
+trigger path. `OnCreatureDies` now looks up the physical card that actually
+entered the owner's graveyard before firing a graveyard-entry trigger, and
+does not fire one for a token. A focused test checks that Vialed Image copying
+Emrakul stays in the graveyard with an existing Forest, while a printed
+Emrakul still shuffles both cards. The branch also changes shared battlefield
+to graveyard, hand, and exile paths to use `RevealedCard(Permanent)` so the
+printed card moves zones while last-known copied characteristics continue to
+reach death/leave triggers. `git diff --check` passed. Windows run
+**51225932516** is pending behind the earlier **51225081505** run on the
+branch; there is no local build or replay verdict yet. The fallback for a
+second original shuffle trigger after a first simultaneous shuffle remains a
+rare copy-identity corner, so do not treat this as a completed Image audit.
