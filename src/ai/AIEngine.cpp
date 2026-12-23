@@ -5559,6 +5559,28 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                     fd_plan_verified = m_committed_line.front().verified;
                     m_committed_line.pop_front();
                     fd_plan_committed = true;
+                    // BLIND MODE NEVER REPLAYS A RECORDED BREAKPOINT CONTINUATION (duel sweep flag 16, 2026-12-23).
+                    // A committed plan's breakpoint records (Plan::breakpoint_actions, Action::breakpoint_casts) are
+                    // the casts the search chose AFTER a draw it made on a SAMPLED library. Replaying them verbatim
+                    // commits that choice whatever the real draw is -- the duel's Burn cracked Fiery Islet and then
+                    // replayed the sample's Fireblast (two Mountains) after drawing a Mountain (PLAY__EE__MBurn T3).
+                    // Blind mode's contract (docs/design/duel-nc.md 2.2) is that breakpoint continuations re-solve
+                    // on a View; the index sites already did (blindsearch::NoReplay), the record replay did not. So
+                    // the plan runs as UNCOMMITTED: each breakpoint takes the re-solve route the no-commit fallback
+                    // uses. Clairvoyant play (NoReplay false) is untouched. DEFAULT ON (a non-clairvoyance fix);
+                    // MTG_NC_BP_RESOLVE=0 restores the replay (A/B and identity checks only).
+                    {
+                        static const bool s_nc_bp_resolve = EnvOn("MTG_NC_BP_RESOLVE", true);
+                        bool has_rec = !plan.breakpoint_actions.empty();
+                        for (const Action& pa : plan.actions) { has_rec = has_rec || !pa.breakpoint_casts.empty(); }
+                        if (s_nc_bp_resolve && has_rec && blindsearch::NoReplay())
+                        {
+                            fd_plan_committed = false;
+                            if (s_fd_trace)
+                            { std::fprintf(stderr, "[fd] T%d pre=%d NC: recorded breakpoint continuation not replayed "
+                                           "(re-solved on the real draw)\n", state.turn_number, is_pre_combat_main ? 1 : 0); }
+                        }
+                    }
                     if (s_fd_trace)
                     { std::fprintf(stderr, "[fd] T%d pre=%d POP committed %s (left %zu)\n", state.turn_number,
                                    is_pre_combat_main ? 1 : 0, FdPlanText(plan).c_str(), m_committed_line.size()); }

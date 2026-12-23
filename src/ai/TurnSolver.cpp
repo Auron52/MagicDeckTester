@@ -8264,6 +8264,14 @@ namespace leafeval
 // tie-break ranks any live no-win line above it. Never published on an unarmed deck.
 inline constexpr long long kOwnDeath = kInvalid - 1;
 static_assert(kInvalid == roottrace::kInvalidTb && kOwnDeath == roottrace::kOwnDeathTb, "RootTrace.h mirrors leafeval");
+// DEATH ON THE OPPONENT'S TURN (duel sides only, MTG_DUEL_DEATH_RANK, heurarm DUEL_DEATH_RANK; DEFAULT OFF -- a
+// valuation, the USER's call; duel Claude-play sweep flags 15 / 17). A duel side's lookahead loses on the projected
+// opponent's notional turn (SimulateEndAndStartNextTurn -> duelhook::t_opp_combat false: its forecast burn or combat).
+// Such a line published kInvalid like an aborted one, so among no-win lines "we are dead next turn" tied with "we are
+// still alive at the horizon" and plan.value decided. With the lever on it publishes kOppDeathBase - <the turn it
+// died on>: worse than every live graded leaf (Quantity is bounded far below), better than kOwnDeath, and a LATER death
+// ranks above an earlier one. Only at the SimulateToEnd exit; every other site is unchanged.
+inline constexpr long long kOppDeathBase = kInvalid - (1LL << 20);
 }   // namespace leafeval
 thread_local std::vector<roottrace::Solve>* roottrace::t_sink = nullptr;   // RootTrace.h (log only)
 thread_local std::vector<roottrace::FdSolve>* roottrace::t_fd_sink = nullptr;   // RootTrace.h (log only)
@@ -109711,6 +109719,92 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
         }
     }
 
+    // ---- DUEL: ATTACK vs HOLD TO BLOCK (duel Claude-play sweep flag 17; duel-provider.md B.2 item 1) ----------------
+    // On a duel side the standing attack exemption declared every would-attack creature, so a creature needed HOME as a
+    // blocker on the defender's next turn could never stay there at any budget (Midrange Burn at 3 life sent its only
+    // Swiftspear into a visible Craterhoof crack-back, PLAY__Stompy__MBurn). With MTG_DUEL_ATTACK_HOLD on
+    // (dueldef::AttackHoldFanOn, DEFAULT OFF -- the exemption is the USER's) each would-attack creature of the plan's
+    // real declaration (DeclareAttackerIndices on the post-apply board) that could block one of the defender's creatures
+    // (dueldef::MayHoldToBlock) may stay home: every hold COUNT per class of interchangeable attackers (same name, power,
+    // remaining toughness, counters, attachments, token-ness: a sound identity fold, the walker fan's key) is a plan
+    // variant, its hold codes on the plan's combat suffix (dmgrx::AttackHoldCode; AttackWith refuses a held creature in
+    // the rollout's SimulateCombat and in the executor's real combat alike, and the defender's notional combat then finds
+    // it untapped as a blocker). BUDGET-STAGED, NOT A GATE: the variants follow every base plan, fewest held first, so a
+    // finite budget prices them last and an unlimited one reaches each. A plan projected to win this turn gets none, a
+    // plan whose combat is already pinned gets none (as the Stuffy fan above). At most four classes (the rest attack).
+    // Cost pre-check (sound): with no creature of the defender's that could attack next turn, MayHoldToBlock is false
+    // for every creature on every plan's board, unless a plan can give the defender one (a gift: Forbidden Orchard).
+    auto defender_may_attack = [&]() {
+        if (state.deck_may_gift_creature) { return true; }
+        for (const Permanent& q : state.battlefield)
+        {
+            if (q.controller_index == state.active_player_index || !(q.card.IsCreature() || q.is_animated)) { continue; }
+            if (!q.card.HasKeyword(Keyword::Defender) && CombatPowerOf(q, state) > 0) { return true; }
+        }
+        return false;
+    };
+    if (is_pre_combat && g_bp_enum_depth == 0 && !HumanPlayActive() && dmgrx::t_combat_probe.probe == nullptr
+        && dueldef::AttackHoldFanOn(state) && defender_may_attack())
+    {
+        if (pb_lazy && pb_lazy->active) { PbLazyMaterialize(all, *pb_lazy); }
+        const int me = state.active_player_index;
+        std::vector<std::pair<int, TurnSolver::Plan>> extra;   // (creatures held, variant)
+        for (const TurnSolver::Plan& p : all)
+        {
+            if (p.wins_this_turn || dmgrx::HasCombatPins(p.reflect_targets)) { continue; }
+            std::vector<std::vector<int>> classes;   // each: holdable attacker card numbers, battlefield order
+            {
+                GameState copy = state;
+                RevealLogPause quiet;
+                ApplyPlanDirect(copy, p, is_pre_combat);
+                if (OpponentHasLost(copy) || (copy.own_death_live && SelfHasLost(copy))) { continue; }
+                const EotHoldCombatScope _eh(p);
+                std::vector<std::string> keys;
+                for (int i : DeclareAttackerIndices(copy))
+                {
+                    const Permanent& q = copy.battlefield[static_cast<std::size_t>(i)];
+                    if (q.controller_index != me || !dueldef::MayHoldToBlock(copy, q)) { continue; }
+                    int attached = 0;
+                    for (const Permanent& r : copy.battlefield) { if (r.aura_attached_to == q.card.m_number) { ++attached; } }
+                    int ctr = 0;
+                    for (const Counter& c : q.counters) { ctr = ctr * 31 + static_cast<int>(c.type) * 7 + c.count; }
+                    const std::string key = q.card.m_name.str() + "|" + std::to_string(CombatPowerOf(q, copy)) + "|"
+                                          + std::to_string(LethalToughness(q, copy) - q.damage) + "|"
+                                          + std::to_string(ctr) + "|" + std::to_string(attached) + "|"
+                                          + std::to_string(q.is_token ? 1 : 0);
+                    const auto it = std::find(keys.begin(), keys.end(), key);
+                    if (it != keys.end()) { classes[static_cast<std::size_t>(it - keys.begin())].push_back(q.card.m_number); }
+                    else if (keys.size() < 4) { keys.push_back(key); classes.push_back({ q.card.m_number }); }
+                }
+            }
+            if (classes.empty()) { continue; }
+            // Every count vector (held[c] in 0..|class c|), the all-zero one being the base plan itself.
+            std::vector<int> held(classes.size(), 0);
+            for (;;)
+            {
+                std::size_t c = 0;
+                while (c < classes.size() && held[c] == static_cast<int>(classes[c].size())) { held[c] = 0; ++c; }
+                if (c == classes.size()) { break; }
+                ++held[c];
+                TurnSolver::Plan v = p;
+                v.reflect_targets.push_back(dmgrx::kCombatPinMark);
+                int n_held = 0;
+                for (std::size_t k = 0; k < classes.size(); ++k)
+                {
+                    for (int j = 0; j < held[k]; ++j)
+                    {
+                        v.reflect_targets.push_back(dmgrx::AttackHoldCode(classes[k][static_cast<std::size_t>(j)]));
+                        ++n_held;
+                    }
+                }
+                v.bp_wave0 = false;
+                extra.emplace_back(n_held, std::move(v));
+            }
+        }
+        std::stable_sort(extra.begin(), extra.end(), [](const auto& a, const auto& b) { return a.first < b.first; });
+        for (auto& e : extra) { all.push_back(std::move(e.second)); }
+    }
+
     // ---- DAMAGE-REFLECTION TARGETS IN COMBAT (step 5b; design section 14) ---------------------------------
     // A Guilty Conscience on an attacking reflector (Boros Reckoner, Screaming Nemesis) raises its trigger in
     // this turn's combat (dmgrx::CombatDamageDealt), and the reflection it causes can be a target CHOICE (the
@@ -118384,7 +118478,19 @@ static int SimulateToEndImplBody(GameState& state, int depth, int max_turns,
             && state.pending_extra_turns <= 0)
         { ++g_fs_trunc_events; leafeval::Publish(leafeval::kInvalid); return max_turns + 1; }
         if (!SimulateEndAndStartNextTurn(state))
-        { leafeval::Publish(leafeval::kInvalid); return max_turns + 1; }
+        {
+            // MTG_DUEL_DEATH_RANK (leafeval::kOppDeathBase; DEFAULT OFF): a duel side that died on the opponent's
+            // notional turn publishes the turn it died on (its own state is still that turn's number here).
+            static const bool s_death_rank_env = EnvOn("MTG_DUEL_DEATH_RANK");   // DEFAULT OFF (a valuation, USER-owned)
+            if (state.duel_hex_search && duelhook::t_opp_combat != nullptr && leafeval::GradeNoWinEnabled()
+                && heurarm::Flag(heurarm::DUEL_DEATH_RANK, s_death_rank_env))
+            {
+                leafeval::Publish(leafeval::kOppDeathBase - std::clamp(state.turn_number, 0, 1000));
+                leafeval::PublishLife(leafeval::kInvalid);
+            }
+            else { leafeval::Publish(leafeval::kInvalid); }
+            return max_turns + 1;
+        }
     }
     // NATURAL horizon exit: the rollout played every turn and found no win, so `state` is a real
     // measured position and its quantity is honest. The cutoff / budget-overrun exits above are NOT
@@ -139043,9 +139149,22 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
             // -- provably the same predicate when neither candidate carries an inf stamp (t_inf
             // is -1 for every deck without the loop detection), so every other deck is
             // byte-identical by construction.
+            // OWN DEATH RANKS LAST (duel sweep flag 15, 2026-12-23). kOwnDeath is meant to rank below EVERY line that does
+            // not kill us this turn (leafeval::kOwnDeath's note), but the graded tie-break above is live only when BOTH
+            // leaves are graded. A line that dies on the OPPONENT'S notional turn (a duel side's lookahead:
+            // SimulateEndAndStartNextTurn -> t_opp_combat false) or ends on an ungraded exit publishes kInvalid, so
+            // against it the suicide line fell through to plan.value and the busier plan won: Enchanted Evening at 1
+            // life, facing a forecast that kills it next turn on every line, cracked Windswept Heath (pay 1 life) and
+            // lost on its own turn (PLAY__MBurn__EE, opp T5). Losing NOW is never better than any line that is still
+            // alive at the end of this turn (a forecast is a sample; the real opponent may not kill us). Equal win turn
+            // only: a win inside the horizon still beats everything. DEFAULT ON; =0 restores the old tie-break.
+            static const bool s_own_death_last = EnvOn("MTG_OWN_DEATH_RANKS_LAST", true);
+            const bool own_dead      = leaf_tb == leafeval::kOwnDeath;
+            const bool best_own_dead = pass_best_tb == leafeval::kOwnDeath;
             bool better;
             if (!pass_has_best)                      { better = true; }
             else if (win_turn != pass_best_win)      { better = win_turn < pass_best_win; }
+            else if (s_own_death_last && own_dead != best_own_dead) { better = !own_dead; }
             else if (fb_strict)                      { better = false; }   // a flip never takes a tie
             else if (plan.atk_dork_release == 4)     { better = false; }   // ...nor a Soulstoke-hold twin
             else if (leafeval::InfWinTie() && win_turn <= max_turns

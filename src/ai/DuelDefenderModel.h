@@ -70,5 +70,15 @@ bool HexTaxOrderOn();
 // when the defender's Wave + Opalescence loop is live and can target `attacker`, so attacking only feeds the loop.
 // DecisionProvider::AttackWith reads it beside the control-mode hold-back (both worlds alike).
 bool LoopHoldsAttacker(const GameState& s, const Permanent& attacker);
+// MTG_DUEL_ATTACK_HOLD (heurarm DUEL_ATTACK_HOLD; DEFAULT OFF -- it replaces the USER's standing attack exemption inside
+// the search window on a duel side, so its default is the USER's call; duel Claude-play sweep flag 17, and
+// docs/design/duel-provider.md B.2 item 1). On a duel side (GameState::duel_hex_search) with the lever on, the plan
+// enumerator SEARCHES keeping home each would-attack creature that could block one of the defender's creatures on the
+// defender's next turn (AttackHoldFanOn / MayHoldToBlock). It only ADMITS branches: the natural attack stays a plan, the
+// hold variants are appended after every base plan (budget-staged), and interchangeable attackers are folded by count.
+bool AttackHoldFanOn(const GameState& s);
+// `q` (the active side's creature) could block a creature the defending side controls now, next turn: the defender has
+// an untapped-next-turn creature with positive combat power that is not a Defender and that `q` may legally block.
+bool MayHoldToBlock(const GameState& s, const Permanent& q);
 bool TapsOutIntoHexTax(const GameState& s, const std::vector<Action>& cands, const std::vector<int>& sel);
 }   // namespace dueldef

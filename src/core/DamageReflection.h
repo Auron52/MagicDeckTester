@@ -899,10 +899,12 @@ inline int AttackPwTarget(const GameState& s, int number)
     return 0;
 }
 // Is this creature held out of this turn's combat by the committed / scored plan? Cheap: false on every
-// unarmed state and on every state whose plan carries no combat suffix.
+// unarmed state and on every state whose plan carries no combat suffix. A duel side (duel_hex_search) reads the holds
+// too: its searched attack-hold fan (MTG_DUEL_ATTACK_HOLD, dueldef::AttackHoldFanOn) writes them; with the lever off
+// no hold code is ever written there, so the wider gate reads nothing new.
 inline bool AttackHeld(const GameState& s, int number)
 {
-    if (!s.reflect_armed || s.scripted_combat_reflect.empty() || number <= 0 || number >= (1 << 27)) { return false; }
+    if ((!s.reflect_armed && !s.duel_hex_search) || s.scripted_combat_reflect.empty() || number <= 0 || number >= (1 << 27)) { return false; }
     const int code = kAttackHoldPinBase - number;
     for (int v : s.scripted_combat_reflect)
     {
