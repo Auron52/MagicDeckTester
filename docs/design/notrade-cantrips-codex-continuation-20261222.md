@@ -1,6 +1,6 @@
 # No-trade and Cantrips — active Codex handoff
 
-Updated **2026-12-23 01:17 UTC**. Sole owner **Codex `/root`**.
+Updated **2026-12-23 01:32 UTC**. Sole owner **Codex `/root`**.
 Goal **01a29b50-a2ee-7de3-a124-459cf5650049 ACTIVE**: pull, finish the no-trade
 handoff, then complete Cantrips through analyze-deck convergence. Continue the
 remaining authorized work; a report or running process is not completion.
@@ -83,7 +83,7 @@ cleanup C:14→48GiB and155.9GiB internal is not compaction. Actual00:56 df C:36
   preserves wholeCard/vector equality. Published40files+pins. Sourcefreeze released
   after exact immutabledevsnapshot. Eight repeated devoutcomes allWT5/DG9fca/
   units324355; triggercontext82/ready0/removed0. Onegame proves no saving there,
-  not global inertia. New32outcome/16pair opportunitysample active below.
+  not global inertia. New32outcome/16pair opportunitysample COMPLETE below.
   All priority experiments DEFAULTOFF. Never copy experimental CMake into PRIVATE.
 - PGO clone `OUTR/small-hand-fixture-tree`: sourcea162, testf5d1ec98de7887702784a54fdf47741e223e3b14,
   HEAD967af1350. FROZEN through PGO. Historical fullunit baseline5483PASS,
@@ -130,16 +130,22 @@ cleanup C:14→48GiB and155.9GiB internal is not compaction. Actual00:56 df C:36
    Receipt `verification-private-repaired-ring-v2.json`; published17files in
    PRIVATE/logs/cantrips-private-repairs-onplay-20261222-codex, normalpush
    e9022f95e. Test18ce provenance correction only, sourcea162 unchanged.
-4. **Pure-prefix-opportunity32** bounded Release development: wrapper288749,
-   helper288750/engine288751, completion2031. Separate2h288733 VERIFIED next
-   02:23:56.900432. `bash scripts/box_lane.sh --slots 2 --cap-gb 3 -- bash
-   OUTR/pure-prefix-opportunity.wrapper.sh`. Stage
-   build/runs/cantrips-pure-prefix-opportunity-20261223-codex, 4games each
-   std/HG x d3b10/d5b20 x OFF/ON =32outcomes/16physicalpairs. Fixed all4oldprunesON,
-   independentcopy/phase/lethalOFF. Realprovidercensus, wins/digests/units.
-   No quality/wall/PGO/adoption certificate. Inspect actualremovals before
-   deciding minimalintegration; no source changes yet. Priorv5functional and
-   eightdev cells2013/2020 actualnormal0, separate timers retired0.
+4. **Pure-prefix-opportunity32 COMPLETE/reconciled** bounded Release development.
+   All16physicalpairs samewin turn AND playdigest; base175,269,621 versus
+   ON174,319,934 work units (−949,687/−0.541843%). Two pairs used less work,
+   fourteen unchanged, none more. Provider actually removed2,634,408 responses
+   across1,386,805 ready nodes, so there is native opportunity but modest saving.
+   Original engine batch.rc0/all32 complete; actual launcher exit1 at01:22:24
+   preserved: ROOT recipe omitted MTG_ESC_SKIP_LOG while requiring redundant gdg.
+   Separate read-only qualifier actualnormal0 verifies all32 saved wins/work,
+   streamed identities, eight summaries/FNV/counts/settings and immutable pins;
+   no games repeated or missing gdg invented. Reconciled status explicitly
+   retains logging-verification negative. Completion2031 settled; timer retired0.
+   Published31files+pins and OPPORTUNITY32.md in
+   logs/cantrips-priority-development-20261223-codex; old dev8 package untouched.
+   SOURCE894b/testa79 prototype lacks latest4dd8 spawn-MM repair. No quality,
+   wall, PGO or adoption certificate. ROOT keeps minimal integration UNAPPLIED
+   for current4dd8 firstcost; no source/PGO churn for this small developer gain.
 5. **Windows exact sourcea162/test521** old pushed head93c53b2ca:
    run51189299924 COMPLETED SUCCESS; watcher258722/session22993/completion1747
    settled; actualGitHubreceipt watch_rc0. Historicalsourcea162/test521 only.
@@ -149,10 +155,10 @@ cleanup C:14→48GiB and155.9GiB internal is not compaction. Actual00:56 df C:36
    wip/cantrips-convergence-20261222-codex`. Later logs-onlya0d6 source/test same.
    Current PRIVATE onplay test change is not covered by that Windows head.
 
-Small lane: opportunity2 + baselineevidence1 =3slots. FreshPGOserialcompile uses biglane; do notlaunch anotherbigpool withoutnewactualmeasuredtailapproval.
+Small lane: baselineevidence1; opportunity finished. FreshPGOserialcompile uses biglane; do notlaunch anotherbigpool withoutnewactualmeasuredtailapproval.
 Baseline evidence wrapper273799/helper273800/session86826/completion1873 isLIVE,
 started23:23:25 usingimmutableoldPGO/allfourOFF. Separate2h273821/session98262/
-cell1874 VERIFIED due01:23:32.369746. Output `baseline-discard-evidence.wrapper.log`;
+cell1874 actualfire01:23:47.110187 AUDITED01:32 via baseline-discard-evidence-2h-0123-audit.json; next03:23:47.110857. Actual59/400 outcomes/currentgi59, no final label/inertia claim. Output `baseline-discard-evidence.wrapper.log`;
 normalexitreceipt required before cachedfollowup.
 Current exactPRIVATEf90/source4dd8/teste7b Windows run51203185523 pending,
 watcher283702/session8646/completion1980, separate2h283699/session21840 VERIFIED
@@ -562,3 +568,13 @@ standardlocks (and ROOTparentglobalbuild/heavy.lock forcross-agentcoordination)
 aftercurrentPGOfullydone+qualified. Conditionaltailrecipe staysunused unlessa
 newactualtail requiresfreshstage-specificapproval. Source/test/scripts/decks
 remainfrozen; nextactualcohort8jobs1700 allfourprunesON, originalcommonprofile.
+
+01:20: new ROOT parent wrapper and separate2htimer authoring syntaxPASS/runtime
+UNRUN, portable3files added in docs/design/cantrips-early-play-cost-20261222/.
+Parent holds globalbuild/heavy.lock plusboth tasklocks, writes actualPID and
+waits ROOT_GO beforedriver/engine. This letsROOT verifyactualcompletionloop,
+separate2htimer/25mintimer/backup andfreshload/admission beforeengine starts.
+GO binds stageSHA, parentPID andadmissionSHA. Includewrapper/timerscript hashes
+in futurestager input_pins; freeze throughcomparison. Actualexternallauncher0
+receipt remainsmandatory, marker aloneinsufficient. Full1700/driver/metric/
+comparison unchanged. Waittimeractual0 beforecomparing finalstagepins.

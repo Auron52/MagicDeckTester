@@ -1,5 +1,26 @@
 # Cantrips analysis — 2026-12-22
 
+## Current checkpoint — 01:32 UTC
+
+The bounded priority-prune sample completed32 outcomes/16 paired physical games.
+All pairs had identical win turns and play digests. Work fell175,269,621 to
+174,319,934 units (−0.541843%): two pairs improved and fourteen were unchanged.
+The provider removed2,634,408 responses at1,386,805 ready nodes. This establishes
+native opportunity, with modest aggregate savings in this small sample.
+
+The engine exited0; the original wrapper exited1 because ROOT's developer recipe
+required redundant gdg logging without enabling it. That original negative is
+preserved. A separate read-only qualifier exited0 after checking all saved wins,
+work, streamed identities, eight aggregate summaries and immutable pins. No games
+were repeated and no missing logs invented. Published evidence is
+`logs/cantrips-priority-development-20261223-codex/opportunity32`, with separate
+publication pins and OPPORTUNITY32.md; the earlier dev8 package stays unchanged.
+This Release prototype uses source894b/testa79, not current4dd8's spawn-MM repair;
+it is not a PGO, quality, wall-time or adoption certificate. The minimal priority
+patch stays unapplied while current4dd8 completes fresh PGO and the actual1700
+same-pool Cantrips/Hinata searched-PLAY cost gate with all four existing prunes ON.
+Current PGO training finished; final optimized compilation is active.
+
 ## Latest USER direction — choose a main phase
 
 > For first vs second main we can just choose either. I don't think it matters which.
