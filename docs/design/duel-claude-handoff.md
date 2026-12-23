@@ -2746,6 +2746,9 @@ diagnostic lower bounds: they cannot simultaneously retain options with all
 four opposing-target counts (0, 1, 2, 3) on a contested board, so the paired
 results must be reviewed before any adoption. No width trial has completed or
 changed the shipped default yet.
+The cap-2/3 game replays use the same trace-off setting as cap 4/6/8; only
+focused menu fixtures enable `MTG_DUEL_TERA_TRACE`. This keeps debug I/O from
+changing a time-budgeted search in just the lower-cap arms.
 
 The earlier 280-job census has 24 traced games that actually show Terastodon
 after opening hands; six overlap the 20-game width manifest. The other 18 are
