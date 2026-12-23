@@ -98,3 +98,27 @@ PRIVATE commit 018b3663f (on top of 7895c35de/e7d2cf7bc; DIAG tests dropped):
 - Cost cohort RUNNING: bg b83pj4z89, `prune-cost/run.sh 447314`, Donate engine SIGSTOPped 14:06:09Z (trap resumes).
 - Keranos branch build: bg b68zaftd3 (log build/scratch/claude-cantrips-20261223/build-keranos-branch.log); then a
   Gods-scoped regression on that branch (GT will move: Keranos face damage now lands in Gods games).
+
+## 15:50 UTC — v1 cost cohort results; v2 sized cohort running
+
+- v1 (first 24/12 games per shape; Release; per-shape, s/game TOTAL / EXCL bottoming):
+  A d5 s2002 565.8/105.4, s3003 504.8/137.4, d3 285.0/72.7, 2hg 458.8/100.4;
+  B d5 s2002 507.8/55.3, s3003 367.2/65.1, d3 250.6/63.8, 2hg 367.0/54.3.
+  BOTTOMING = 73-86% of Cantrips cost. Hinata bottom_ms=47 total (keep table). Hinata d5 s2002 digest/units identical
+  to b454 (engine unchanged for Hinata), wall 1.081x b454's PGO. Subset is 1.34x heavier than b454's 500-game mean
+  by units, so v1 ratios are biased high -> v2.
+- Paired: A vs b454 units 0.81-0.85 (Portent opp-target prune + other diffs), win turns equal 68/72.
+  B vs A units 0.71-0.90; win turns B better 5, worse 2 (d5 s2002 gi19 T5->T7, s3003 gi16 T6->T7).
+- REPRO TRAP (memory batch-game-repro-seed): a 1-game job needs seed=base+gi AND game_index=gi. My first gi19 replay
+  (seed=base) replayed gi0. Fixed: gi19b/ (bg bg304pmcz), v2 manifest.
+- v2 RUNNING bg boqjnv2tv: prune-cost-v2/, every 5th gi of d5 s2002/s3003 x arms A/B (400 games) + Hinata d5 every 3rd
+  gi (100). Donate SIGSTOPped 15:43:10Z; v2's trap resumes it. v1 wrapper SIGKILLed (no trap) at ~15:45.
+- Donate: refine phase 83.3% frozen, ~0.9 buckets/s -> ~14 h left when running.
+- No-trade: probe v2 showed the original fixture's drop premise is gone (no drops either arm; refine never triggered);
+  controlled classifier applied (PRIMARY 3603cc1ce), passes unset/0/1; PRIMARY full units 5435/5435; Windows CI
+  51365007995 watch bv93d1t94.
+- baseline400 DONE (cost.rc 0, COST_NEUTRAL; discard evidence qualified: 400 games, 28 decisions at hand size 8).
+  NEXT (BIG): OUTR/run-baseline-discard-followup.py after v2.
+- Keranos branch: 21/21 focused, full units 5395/5396 (the 1 = Pirates routing counts PRIMARY's decks/ incl. Cantrips
+  because the worktree binary lives under PRIMARY build/wt -- environment artifact). NEXT: Gods smoke/regression.
+- Viewer UP from PRIMARY (bg bbpe579c4, :8080) with Cantrips + Triple Triad.
