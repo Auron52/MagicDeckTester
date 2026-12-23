@@ -1,6 +1,6 @@
 # No-trade and Cantrips — active Codex handoff
 
-Updated **2026-12-23 08:05 UTC**. Sole owner **Codex `/root`**.
+Updated **2026-12-23 08:17 UTC**. Sole owner **Codex `/root`**.
 Goal **01a29b50-a2ee-7de3-a124-459cf5650049 ACTIVE**: pull, finish the no-trade
 handoff, then complete Cantrips through analyze-deck convergence. Continue the
 remaining authorized work; a status report or running process is not completion.
@@ -162,7 +162,9 @@ Prepared follow-up artifacts (UNRUN/UNAPPLIED, current freeze preserved):
   digest/work field and retains every mismatch. No engine or partialcertificate.
 - `docs/design/notrade-guarded-adoption-20261223/` contains prepared default+comments
   patchSHAabd091a1f38f7b5a372c46e23ddac2d0aeeb1dad89b486c52535f08abf328cf3,
-  cleanapply-check onf518 only; actual runtime UNRUN. Read README/PREPARED.json
+  cleanapply-check onf518 only; actual runtime UNRUN. Original PRIMARY apply-check
+  actual1 (different surrounding enum context) preserved; separate PRIMARY-context
+  patch actualapply-check0, likewiseUNAPPLIED. Read README/PREPARED.json/PRIMARY-PREPARED.json
   at nextsourceboundary. Currentglobalreader has noautomatic1v1gate; interacting
   callers must explicitlydisable, control-mode remainsuntouched.
 - Existing `cantrips_forced_singleton_draft` resumed a new bounded actual-main
@@ -195,10 +197,11 @@ rulings and deck evidence are in [analysis-Cantrips.md](analysis-Cantrips.md).
   replacement ACK verified, oldtimer82 retired. Outgoing finalreference scan
   PID289358/session43518 supervised88/89, no taskownership transfer.
 - ROOT25min: PID188084/session94757/completion1084, `OUTC/root-status-watch.py`.
-  Actual fire07:49:13 AUDITED07:49 via root-status-0749-audit.json,
-  all12currentPIDs live. All432training complete/matching9prior digests/work;
-  mtg profile-use link complete; mtg-analyze final LTO link running. Baseline
-  fixed400/oneworker still live. NextROOT25min08:14:13.890861.
+  Actual fire08:14:13 AUDITED08:15:12 via root-status-0814-audit.json;
+  all11currentPIDs live, cost31.0cores+baseline1.0core, MemAvailable15.107GiB.
+  Livecost489records (46Cantrips) all match originalWT/DG/work so far; not final
+  qualification. Baseline nativeheartbeatgi266, buffered251win/15positiveheaders;
+  fixed400/oneworker unchanged. NextROOT25min08:39:13.907138.
   Earlier first10min check01:59 actual31.09cores/nohealthfailures retained.
   Overall2h
   PID194307/session1945/cell1136 actual06:57:24 AUDITED06:58:16 via root-2h-status-0657-audit.json;
