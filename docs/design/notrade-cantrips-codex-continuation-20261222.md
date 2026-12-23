@@ -1,6 +1,6 @@
 # No-trade and Cantrips — active Codex handoff
 
-Updated **2026-12-23 01:37 UTC**. Sole owner **Codex `/root`**.
+Updated **2026-12-23 01:52 UTC**. Sole owner **Codex `/root`**.
 Goal **01a29b50-a2ee-7de3-a124-459cf5650049 ACTIVE**: pull, finish the no-trade
 handoff, then complete Cantrips through analyze-deck convergence. Continue the
 remaining authorized work; a report or running process is not completion.
@@ -92,18 +92,31 @@ cleanup C:14→48GiB and155.9GiB internal is not compaction. Actual00:56 df C:36
 
 ## Live processes — inspect, never duplicate
 
-0. **Fresh selected-source4dd8 PGO ACTIVE**: driver292113/session30677,
-   child292952 since00:31:00, completion2046. Separate2h292092/session10861
-   VERIFIED next02:30:03.692507. Command `python3
+0. **Fresh selected-source4dd8 PGO COMPLETE/qualified0**: actualbuildchild0
+   at01:48:36.886206, actualtoollauncher0 at01:48:56.911491; strictqualifier
+   actualnormal0 at01:50:05 via session49235/cell2189. All432training games,
+   exactsource/test/stamps/manifest/profile-use/LTO/libs/jemalloc and4,175pins
+   verified. Binary75f684a55b3af901b29086405510bbb9e6cc7b8f60a0004505109770b317c1ba.
+   Completion2046 settled; separate2h292092 retired, alloldPGOPIDs absent.
+   Published28files+pins logs/cantrips-selected-source-pgo-4dd8-20261223-codex;
+   binary/profiledata stay persistentbuildvolume. Original command `python3
    build/runs/cantrips-selected-source-pgo-4dd8-20261223-codex/driver.py run
    /workspaces/MagicDeckTester/build/runs/cantrips-selected-source-pgo-4dd8-20261223-codex
    --admission /workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/selected-source-pgo-4dd8.ADMISSION.json`.
-   All432 training games COMPLETE; final official profile-use/LTO link active.
    Officialcompile1/trainfreshnproc32/9x48; CantripsTRAININGCOPYGENd1b3 only.
    ExplicitROOTmeasuredtailapproval, actual6cores/18.54GiBavailable and distinct
    ownershiplock. PRIVATEsrc/test/scripts/decks FROZEN. Onactualnormal0 first
    `python3 STAGE/driver.py qualify STAGE --launcher-exit STAGE/launcher-exit.json`,
    then current samepool1700earlyHinataPLAYcost. Never reuse/restamp oldPGO.
+   The actual1700cost INPUT is written as OUTR/selected-early-cost-4dd8-1111.input.json
+   with allfourON and12supportpins, including actualPGOqualification exit0,
+   wrapper/timer/independentreview/PLAN. Stage preparation active session99343/
+   completion2192 into build/runs/cantrips-selected-early-play-cost-4dd8-1111-20261223-codex;
+   noengine yet. IndependentlaunchreviewPASS/no requiredfixes, published8d3cf0357.
+   ROOTparent must holdglobalheavy+2tasklocks, await explicitGO until actual
+   completionwaiter/separate2h/owner/backup/load admissionverified. Launchinherits
+   64MiBstack asPGO; freshnproc32/available19GiB at01:43 is historical, recheckbeforeGO.
+   PRIVATEsrc/test/scripts/decks freeze EXTENDS through actualcostcomparison.
 1. **Baseline cost400 COMPLETE/qualified normal0**: driver249162/engine249238
    exited; actualexternal receipt normal_exit_code0, completion1714 settled0.
    Strictqualifier baseline-cost.qualified.json verifies all400/200pairs/settings/

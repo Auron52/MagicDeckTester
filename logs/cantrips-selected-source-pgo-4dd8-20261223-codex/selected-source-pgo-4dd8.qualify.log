@@ -1,0 +1,117 @@
+{
+  "status": "SELECTED_SOURCE_OFFICIAL_PGO_COMPLETE_NOT_POLICY_ADOPTED",
+  "utc": "2026-12-23T01:50:05.135891+00:00",
+  "normal_rc": 0,
+  "source_tree": "4dd8bf680fc7fc145c44fbc91a11b02444cf7944",
+  "test_tree": "e7b70effe5e71d21a5e631d2f7bded71c1d54d34",
+  "training_results": {
+    "gen_Green Stompy": {
+      "played": 48,
+      "average": 5.2708,
+      "digest": "a769c8739ac9ca48",
+      "ms": 766578,
+      "units": 1682435,
+      "cpu": 671966
+    },
+    "gen_Selesnya Lifegain": {
+      "played": 48,
+      "average": 4.9167,
+      "digest": "b79637c042ebe8bc",
+      "ms": 51311,
+      "units": 75772,
+      "cpu": 44121
+    },
+    "gen_Accomplished Alchemist": {
+      "played": 48,
+      "average": 5.2083,
+      "digest": "a1569c479aa1639e",
+      "ms": 256242,
+      "units": 278515,
+      "cpu": 223711
+    },
+    "gen_Elves": {
+      "played": 48,
+      "average": 4.1667,
+      "digest": "3ff82b0c76ea5e3c",
+      "ms": 33431,
+      "units": 55819,
+      "cpu": 30050
+    },
+    "gen_Eldrazi Displacer Flicker": {
+      "played": 48,
+      "average": 4.2292,
+      "digest": "1af7229d10101a9a",
+      "ms": 433098,
+      "units": 145775,
+      "cpu": 383613
+    },
+    "gen_Wellwisher Elves": {
+      "played": 48,
+      "average": 4.4583,
+      "digest": "83f0df7283850943",
+      "ms": 34181,
+      "units": 61318,
+      "cpu": 31712
+    },
+    "gen_Jumbo Cactuar": {
+      "played": 48,
+      "average": 4.0833,
+      "digest": "3375d460387e6c20",
+      "ms": 94158,
+      "units": 71225,
+      "cpu": 81516
+    },
+    "gen_Hinata": {
+      "played": 48,
+      "average": 5.3958,
+      "digest": "4e259dba8642ff5a",
+      "ms": 2202025,
+      "units": 2005096,
+      "cpu": 1968322
+    },
+    "gen_Cantrips": {
+      "played": 48,
+      "average": 5.6458,
+      "digest": "aebc11f91fe65e98",
+      "ms": 30367400,
+      "units": 109179907,
+      "cpu": 27767299
+    }
+  },
+  "libraries": {
+    "mtg": {
+      "ldd": "\tlinux-vdso.so.1 (0x00007a4d61a32000)\n\tlibz.so.1 => /lib/x86_64-linux-gnu/libz.so.1 (0x00007a4d61a09000)\n\tlibjemalloc.so.2 => /lib/x86_64-linux-gnu/libjemalloc.so.2 (0x00007a4d5ff16000)\n\tlibstdc++.so.6 => /lib/x86_64-linux-gnu/libstdc++.so.6 (0x00007a4d5fc98000)\n\tlibm.so.6 => /lib/x86_64-linux-gnu/libm.so.6 (0x00007a4d61920000)\n\tlibgcc_s.so.1 => /lib/x86_64-linux-gnu/libgcc_s.so.1 (0x00007a4d618f2000)\n\tlibc.so.6 => /lib/x86_64-linux-gnu/libc.so.6 (0x00007a4d5fa86000)\n\t/lib64/ld-linux-x86-64.so.2 (0x00007a4d61a34000)\n",
+      "pins": {
+        "/usr/lib/x86_64-linux-gnu/libz.so.1.3": "9b64150b28505a33d6bc3ecf709c279f6de97a1c184dbda65d06ee4537f6d286",
+        "/usr/lib/x86_64-linux-gnu/libjemalloc.so.2": "567efa52ecf445d5966025e1dcfd6b927a986472d272be3742f74a4a373baf12",
+        "/usr/lib/x86_64-linux-gnu/libstdc++.so.6.0.33": "a68762c86d371e6041f03f03a33a78fa235809ae7d81c90185940c93c3535aed",
+        "/usr/lib/x86_64-linux-gnu/libm.so.6": "3c24a53ee35c2ce0c67240e62bff699c4bddcd7cf8993d5d7ad29157ba072c99",
+        "/usr/lib/x86_64-linux-gnu/libgcc_s.so.1": "02f3f192bf5f79b811f1e34a650fea443d407408703448906585232383957f60",
+        "/usr/lib/x86_64-linux-gnu/libc.so.6": "de259f5276c4a991f78bf87225d6b40e56edbffe0dcbc0ffca36ec7fe30f3f77",
+        "/usr/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2": "4f961aefd1ecbc91b6de5980623aa389ca56e8bfb5f2a1d2a0b94b54b0fde894"
+      }
+    },
+    "mtg-analyze": {
+      "ldd": "\tlinux-vdso.so.1 (0x000073b92b4c3000)\n\tlibz.so.1 => /lib/x86_64-linux-gnu/libz.so.1 (0x000073b92b49a000)\n\tlibjemalloc.so.2 => /lib/x86_64-linux-gnu/libjemalloc.so.2 (0x000073b929b16000)\n\tlibstdc++.so.6 => /lib/x86_64-linux-gnu/libstdc++.so.6 (0x000073b929898000)\n\tlibm.so.6 => /lib/x86_64-linux-gnu/libm.so.6 (0x000073b9297af000)\n\tlibgcc_s.so.1 => /lib/x86_64-linux-gnu/libgcc_s.so.1 (0x000073b92b46c000)\n\tlibc.so.6 => /lib/x86_64-linux-gnu/libc.so.6 (0x000073b92959d000)\n\t/lib64/ld-linux-x86-64.so.2 (0x000073b92b4c5000)\n",
+      "pins": {
+        "/usr/lib/x86_64-linux-gnu/libz.so.1.3": "9b64150b28505a33d6bc3ecf709c279f6de97a1c184dbda65d06ee4537f6d286",
+        "/usr/lib/x86_64-linux-gnu/libjemalloc.so.2": "567efa52ecf445d5966025e1dcfd6b927a986472d272be3742f74a4a373baf12",
+        "/usr/lib/x86_64-linux-gnu/libstdc++.so.6.0.33": "a68762c86d371e6041f03f03a33a78fa235809ae7d81c90185940c93c3535aed",
+        "/usr/lib/x86_64-linux-gnu/libm.so.6": "3c24a53ee35c2ce0c67240e62bff699c4bddcd7cf8993d5d7ad29157ba072c99",
+        "/usr/lib/x86_64-linux-gnu/libgcc_s.so.1": "02f3f192bf5f79b811f1e34a650fea443d407408703448906585232383957f60",
+        "/usr/lib/x86_64-linux-gnu/libc.so.6": "de259f5276c4a991f78bf87225d6b40e56edbffe0dcbc0ffca36ec7fe30f3f77",
+        "/usr/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2": "4f961aefd1ecbc91b6de5980623aa389ca56e8bfb5f2a1d2a0b94b54b0fde894"
+      }
+    }
+  },
+  "candidate_flags": {
+    "MTG_CANTRIPS_BUCKETS": true,
+    "MTG_CANTRIPS_CANTRIP_PRUNE": true,
+    "MTG_CANTRIPS_REORDER_PRUNE": true,
+    "MTG_CANTRIPS_SCRY_PRUNE": true
+  },
+  "input_receipt_sha256": "c5cfef7694ddfee6d101701d8c010c9b82050d1cca12f174b185ade390701f93",
+  "launcher_exit_sha256": "4501fe0606f5b046d3e2ff2b54e23446894768c00f38fa728c353c20fd990ffd",
+  "scope": "Fresh selected-source official nine-named-deck PGO/LTO compiler training only: 48 games each/432 total, eight actual deck apparatus unchanged, ninth copied Cantrips baseline profile with ONLY GENd1b3 overrides. Not quality, PLAY-cost, suite membership, profile generation, policy adoption or overall convergence.",
+  "overall_certificate": false
+}

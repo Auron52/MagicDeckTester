@@ -19,7 +19,14 @@ This Release prototype uses source894b/testa79, not current4dd8's spawn-MM repai
 it is not a PGO, quality, wall-time or adoption certificate. The minimal priority
 patch stays unapplied while current4dd8 completes fresh PGO and the actual1700
 same-pool Cantrips/Hinata searched-PLAY cost gate with all four existing prunes ON.
-Current PGO training finished; final optimized compilation is active.
+Current PGO completed and strictly qualified at01:50:05: actual build, runner,
+observed launcher and separate qualifier all exited0. All432training games and
+4,175 pins verified; source4dd8/teste7b, Release-O3/profile-use/LTO and jemalloc.
+Published28files+pins in logs/cantrips-selected-source-pgo-4dd8-20261223-codex.
+Actual1700cost input1111 is written and staging is active; no engine yet.
+Source/test/scripts/decks remain frozen through that comparison. Independent
+ordinary launch review passed with no required fixes; ROOT admission/monitored
+GO remains required. Compiler training is not a PLAY-cost or quality certificate.
 
 ## Latest USER direction — choose a main phase
 
