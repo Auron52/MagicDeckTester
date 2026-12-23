@@ -1,0 +1,17 @@
+{
+  "ADMISSION.json": "675e5d87692b632ea157ddabf72b172187fff66f13dfb184479d1f9616e25eb4",
+  "RAW_COLLECTION.json": "6863b93f592e90acc4961876346031f26878776afad02f3d6d494f6718e6a8b6",
+  "ROOT_2H_EXIT.json": "14528be0e5218518fd105763ab4d0fbc69d8faf09955e510c28bab0fdf9e67fe",
+  "ROOT_2H_NEXT.json": "e08383e244a4eb3988e23c88a7e29c41fb1ea84effe6b0770e7d12b39029b0d5",
+  "ROOT_GO.json": "603afae7e6a218537b10ec4f660e96ea79ee1424700918b9406af156b3fb6c88",
+  "ROOT_PARENT.json": "0e63d7a645e16c2d697213da97b5dab5ceb4b794f9ee753207ab6a1470e5c953",
+  "ROOT_PARENT_COMPLETE.json": "431a04e1ed84955bb6aa12df5b2b47713dedf18780d1ffefe19d90cdb1337696",
+  "STAGED.json": "9678f96854ea026439f4d5208bd1292eb881a34853bb6cc2c76dd783a642799b",
+  "build.EXIT.json": "848eeed9b8fe16d7a4d9219d3e908ba7683f93c1d3f1992bab994f131ff5bd26",
+  "build.STARTED.json": "5ed8d7fcca49cb4cd460fcea71690810043dd6527517a28c04ac92629432909f",
+  "build.stderr": "1d11e13b39a0bd99aef5e1b41aab9629cecd27f16a4bce940b80db7f61e32c18",
+  "build.stdout": "5544ff0ad005a8a58e877be537ae6e2eac353c5452b6997ec3445e702dbdd19c",
+  "launcher-exit.json": "aa1a525bce682e42ab0c53f07677f81645fa5db1f897d7e5be27c97232939643",
+  "raw-qualifier.normal-process-exit.json": "0719bf93b8c95c387f47a992ceaf9e3aa352be995f1593dabc95418076387da1",
+  "run-private-singleton-functional.py": "0bcc175b12e982941c3e5ce3dfec869f2dac324f39e5fe192e8c8e055a085380"
+}

@@ -1,0 +1,11 @@
+{
+  "utc": "2026-12-23T12:33:44.846112+00:00",
+  "exit_code": 0,
+  "actual_tool_chunk_id": "5973a5",
+  "original_tool_session_id": 91881,
+  "reference_scanner_pid": 436943,
+  "observed_via": "Actual tools.write_stdin normal process return; last command was python3 scripts/check_references_safe.py",
+  "reference_checkouts_scanned": 224,
+  "reference_result": "Every untracked/modified reference is on origin or on the autosave branch.",
+  "command_scope": "Combined root progress audit then session-close reference scan; no standalone audit-child exit is separately inferred."
+}

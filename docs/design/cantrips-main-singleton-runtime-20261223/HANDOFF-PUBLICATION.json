@@ -1,0 +1,18 @@
+{
+  "utc": "2026-12-23T12:30:58.247098+00:00",
+  "private_head": "f294ec226008520c6a7d9602ec8a63b4577ca34a",
+  "actual_push_tool_chunk_id": "422af3",
+  "exit_code": 0,
+  "remote_branch": "origin/wip/cantrips-convergence-20261222-codex",
+  "scope": "WIP handoff publication only; v2 tests UNCOMPILED/UNRUN, WindowsCI pending",
+  "windows_ci": {
+    "id": 51332658321,
+    "head": "f294ec226008520c6a7d9602ec8a63b4577ca34a",
+    "url": "https://github.com/Auron52/MagicDeckTester/actions/runs/51332658321",
+    "status": "in_progress",
+    "createdAt": "2026-12-23T12:30:29Z",
+    "actual_query_tool_chunk_id": "4591c4",
+    "actual_query_exit_code": 0,
+    "watch_owner": "Claude on takeover; Codex handoff requested"
+  }
+}

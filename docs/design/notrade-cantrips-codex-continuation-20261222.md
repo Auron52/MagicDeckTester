@@ -1,5 +1,10 @@
 # No-trade and Cantrips — active Codex handoff
 
+## User-requested Claude handoff
+
+See [notrade-cantrips-handoff-20261223-claude.md](notrade-cantrips-handoff-20261223-claude.md) for current ownership, live jobs, latest negative build, prepared v2 retry and exact next steps. Codex standby errored with a usage-limit message. No automatic Codex takeover; the objective remains unfinished. Existing PRIMARY and baseline runs remain intact. The active-owner/status text below is historical after this handoff.
+
+
 Updated **2026-12-23 12:03 UTC**. Sole owner **Codex `/root`**.
 Goal **01a29b50-a2ee-7de3-a124-459cf5650049 ACTIVE**: pull, finish the no-trade
 handoff, then complete Cantrips through analyze-deck convergence. Continue the
