@@ -11,9 +11,16 @@ Its DIAG found63,115 exact life-only improvements and45 initially classified
 as other. Follow-up classified all45 as life plus definition-cache differences,
 with no additional game-state resource difference. USER has approved guarded ON for goldfishing with life guard ON at the next
 natural integration point, explicitly without interrupting current runs. The
-implementation is queued after the current frozen Cantrips stage; interacting
-1v1 stays OFF pending separate validation. Current runtime defaults have not
-yet changed.
+PRIMARY source integration is committed as `9ebc48cb8` (source `0d8ddb39`);
+the reader and life guard now default ON. The frozen PRIVATE Cantrips source
+and copied runtime remain unchanged until their separate integration boundary.
+Local current-source validation is pending after the timed cohort. Hosted
+Windows build passed, but one historical already-won DROP-COVERED fixture failed;
+its original negative is retained and an isolated original-fixture diagnostic is
+running. No passing final validation is claimed. Interacting 1v1 callers must
+explicitly disable the global reader until separately validated; control-mode
+has not been modified. Exact ownership and current checks are in
+[`notrade-cantrips-codex-continuation-20261222.md`](notrade-cantrips-codex-continuation-20261222.md).
 
 ## Remaining diagnostic differences classified (22:09 UTC)
 
