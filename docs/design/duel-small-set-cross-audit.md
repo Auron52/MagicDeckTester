@@ -375,6 +375,11 @@ the offered faces, with focused owner-state and active-projection tests for the
 team pump and four tokens. Its exact-head CI and local gates are pending; the
 remaining inventory above still needs implementation and validation.
 
+`wip/duel-image-incinerator` **7bf432693** adds Chandra's Incinerator as an
+off-turn Vialed Image face. The copied creature arms noncombat damage tracking
+in its owner state and active projection; a focused test checks its later
+damage trigger. Exact-head gates are pending, so this is still WIP coverage.
+
 ## Completed frozen census gate (2026-12-22)
 
 The manifest's 200 CEN and 80 CNR jobs are complete. `batch.DONE` reads
