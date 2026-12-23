@@ -46,3 +46,23 @@ session-only) covers every chain below.
   `build/runs/cantrips-selected-early-play-cost-b454-1111-20261223-codex`, games cut per job) with Donate SIGSTOPped
   for its duration, compute per-shape (ms - bottom_ms)/game ratio vs Hinata, report vs 0.55 and old 3x.
 - Viewer still to start from PRIMARY once its functional collection (parent 427601) finishes.
+
+## 13:35 UTC — cantrip prune audit (USER question) + Portent opponent-target ruling
+
+Prune state in PRIVATE (readers in `src/ai/DecisionProviders.cpp`, `cantripsbuckets` / `CantripsProvider`):
+- Brainstorm put-back: `PutBackSingleCandidate` = `Prune()` (CANTRIP_PRUNE, default ON) -> one candidate.
+- Sleight of Hand: `LookTakeSearchCap` = 1 under `Prune()` -> the bucket allocator's pick (`Retain`, the same allocator
+  cleanup discard sheds by).
+- Ponder / Portent (own library): `ReorderKeepShuffleOnly` ON (order fixed, keep vs shuffle searched);
+  whole-choice `ReorderSingleCandidate` needs `MTG_CANTRIPS_REORDER_PRUNE=1` (default OFF).
+- Opt / Preordain: `ScryKeptOrder` ON (order fixed, kept SET searched); whole-look `ScrySingleCandidate` needs
+  `MTG_CANTRIPS_SCRY_PRUNE=1` (default OFF).
+- The b454 cost cohort (305 s/game, 4.98x) ran with ALL FOUR bits = 1 (manifest `flags`), so those prunes were
+  already in the measured cost.
+- GAP found: Portent aimed at the OPPONENT's library skipped every prune (`OwnLook()` false) and searched the full
+  3!-order fan, though no card reads that library in goldfish. USER 2026-12-23: "Yes, we don't need the opponent
+  target when goldfishing." Patch staged (NOT yet applied, PRIVATE build b5s8gn9vv was compiling and the header is
+  shared): `build/scratch/claude-cantrips-20261223/oppfix/opp-target.patch` -- `CantripsProvider::OffersOpponentLookTarget`
+  returns false for `cast_reorder_target_player` unless MTG_UNPRUNED, plus a unit test. `git apply --check` OK.
+- NEXT: build done -> OLD oracle + gods tests -> apply patch, drop DIAG tests, commit, rebuild -> cantrips unit tests ->
+  cost cohort (with the patch).
