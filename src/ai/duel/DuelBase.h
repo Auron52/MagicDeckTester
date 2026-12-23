@@ -238,11 +238,10 @@ public:
         const int k = BestOpposingThreat(s, controller, legal, false);
         return k >= 0 ? k : Base::EtbOptionalExileTargetPick(s, controller, legal);
     }
-    // TERASTODON'S OPPOSING TARGETS (2026-12-20): the search fans every (opposing set, own count) itself (TurnSolver's
-    // Terastodon post-pass, gated on SearchesOpposingEtbTargets above); the duel side only ORDERS the opposing classes,
-    // and, behind the default-on A/B lever MTG_DUEL_TERA_PRUNE, applies the USER-suggested "worth more or less than an
-    // Elephant" prune (DuelProviders.h TeraMenuPrune). Beyond the search window, the unpinned pick takes
-    // only clearly valuable opposing targets from that same verdict.
+    // TERASTODON'S OPPOSING TARGETS (2026-12-20): TurnSolver enumerates legal (opposing set, own count) choices.
+    // This provider orders the opposing classes and, behind the default-on MTG_DUEL_TERA_PRUNE lever, selects a
+    // small searched menu using the USER-suggested "worth more or less than an Elephant" verdict and relative rank.
+    // Beyond the search window, the unpinned pick takes clearly valuable opposing targets from that same verdict.
     void EtbDestroyOpposingOrder(const GameState& s, int controller, std::vector<int>& reps) const override
     { duelprov::TeraOpposingOrder(s, controller, m_opp, reps); }
     int EtbDestroyVictimClass(const GameState& s, int controller, const Permanent& q) const override
@@ -265,20 +264,56 @@ public:
     {
         static const bool s_prune = EnvOn("MTG_DUEL_TERA_PRUNE", true);
         // Numeric A/B lever for the USER's width trial; the state-dependent
-        // useful-width rule in TurnSolver can return far fewer than this ceiling.
+        // useful-width rule below can return far fewer than this ceiling.
         static const int s_ceiling = std::clamp(EnvInt("MTG_DUEL_TERA_MENU_CAP", 8), 1, 16);
         return s_prune ? static_cast<std::size_t>(s_ceiling) : 0;
     }
     std::vector<std::size_t> EtbDestroyMenuSelect(
-        const GameState&, int, const CardDefinition&,
+        const GameState&, int, const CardDefinition& def,
         const std::vector<std::vector<int>>& classes, const std::vector<int>& verdict,
-        int own_kmin, const std::vector<typename Base::EtbDestroyMenuOption>& options) const override
+        int own_kmin, int own_kmax, int own_cap,
+        const std::vector<typename Base::EtbDestroyMenuOption>& options) const override
     {
         const std::size_t ceiling = EtbDestroyMenuLimit();
         if (ceiling == 0 || options.size() <= 1 || verdict.size() != classes.size()) { return {}; }
+        const int kmax = def.params.etb_destroy_own_noncreature_max;
+        std::vector<std::size_t> admitted;
+        admitted.reserve(options.size());
+        for (std::size_t i = 0; i < options.size(); ++i)
+        {
+            const auto& option = options[i];
+            const auto& set = option.opposing_classes;
+            const int k = option.own_k;
+            const bool room = static_cast<int>(set.size()) + k < kmax;
+            bool rejected = false;
+            for (int c : set) { if (verdict[static_cast<std::size_t>(c)] < 0) { rejected = true; break; } }
+            if (rejected) { continue; }
+            bool missing_high = false;
+            for (std::size_t c = 0; c < verdict.size(); ++c)
+            {
+                if (verdict[c] > 0 && std::find(set.begin(), set.end(), static_cast<int>(c)) == set.end())
+                { missing_high = true; break; }
+            }
+            // A middling target cannot displace a clearly valuable one. Keep
+            // competing full sets when the valuable targets alone fill the slots.
+            if (missing_high && !set.empty() && (room || std::any_of(set.begin(), set.end(),
+                [&](int c) { return verdict[static_cast<std::size_t>(c)] == 0; }))) { continue; }
+            if (room && k < std::min(own_kmin, own_cap)) { continue; }
+            if (k > std::max(own_kmax, 0)) { continue; }
+            admitted.push_back(i);
+        }
+        if (admitted.empty())
+        {
+            // The own-only projected choice is always legal. Preserve the cast
+            // without expanding back to the entire combinatorial menu.
+            for (std::size_t i = 0; i < options.size(); ++i)
+            { if (options[i].opposing_classes.empty()) { return { i }; } }
+            return { 0 };
+        }
         std::size_t own_choices = 0, high_targets = 0;
         bool has_margin = false;
-        for (const auto& option : options) { if (option.opposing_classes.empty()) { ++own_choices; } }
+        for (std::size_t i : admitted)
+        { if (options[i].opposing_classes.empty()) { ++own_choices; } }
         for (std::size_t c = 0; c < verdict.size(); ++c)
         {
             if (verdict[c] > 0) { high_targets += classes[c].size(); }
@@ -287,11 +322,11 @@ public:
         const std::size_t useful_width = own_choices + 2 * std::min<std::size_t>(3, high_targets)
                                        + (has_margin ? 1 : 0);
         const std::size_t limit = std::min(ceiling, std::max<std::size_t>(1, useful_width));
-        if (options.size() <= limit) { return {}; }
+        if (admitted.size() <= limit) { return admitted.size() == options.size() ? std::vector<std::size_t>{} : admitted; }
         struct Ranked { std::size_t index; int opposing, total; long long score; };
         std::vector<Ranked> ranked;
-        ranked.reserve(options.size());
-        for (std::size_t i = 0; i < options.size(); ++i)
+        ranked.reserve(admitted.size());
+        for (std::size_t i : admitted)
         {
             const auto& option = options[i];
             long long score = -20LL * std::abs(option.own_k - own_kmin);

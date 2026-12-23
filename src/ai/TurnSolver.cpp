@@ -59429,29 +59429,6 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                                  && ResolveProvider(state).EtbDestroyMenuPrune(state, me, tdef, reps, verdict,
                                                                                pk_min, pk_max)
                                  && verdict.size() == reps.size();
-                auto admit = [&](const std::vector<int>& set, int k)
-                {
-                    if (!pruned) { return true; }
-                    const bool room = static_cast<int>(set.size()) + k < kmax;
-                    for (int c : set) { if (verdict[static_cast<std::size_t>(c)] < 0) { return false; } }
-                    bool missing_high = false;
-                    for (std::size_t c = 0; c < verdict.size(); ++c)
-                    {
-                        if (verdict[c] > 0 && std::find(set.begin(), set.end(), static_cast<int>(c)) == set.end())
-                        { missing_high = true; break; }
-                    }
-                    // A full set of middling targets does not excuse passing over an available
-                    // high-value one. If high-value targets alone fill the slots, keep their
-                    // alternatives so the search can compare them.
-                    if (missing_high && !set.empty() && (room || std::any_of(set.begin(), set.end(),
-                        [&](int c) { return verdict[static_cast<std::size_t>(c)] == 0; })))
-                    { return false; }
-                    if (room)
-                    {
-                        if (k < std::min(pk_min, own_cap)) { return false; }
-                    }
-                    return k <= std::max(pk_max, 0);
-                };
                 std::vector<DecisionProvider::EtbDestroyMenuOption> admitted;
                 std::vector<std::pair<std::string, int>> full;
                 int aura_folded = 0;
@@ -59488,18 +59465,15 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                     for (int k : ks)
                     {
                         full.emplace_back(pin, k);
-                        if (admit(set, k))
-                        {
-                            td_menu.emplace_back(pin, k);
-                            admitted.push_back({ set, k });
-                        }
+                        td_menu.emplace_back(pin, k);
+                        admitted.push_back({ set, k });
                     }
                 }
                 if (pruned)
                 {
-                    // Only the provider decides which admitted, distinct target sets to search.
+                    // Only the provider decides which distinct legal target sets to search.
                     const std::vector<std::size_t> selected = ResolveProvider(state).EtbDestroyMenuSelect(
-                        state, me, tdef, classes, verdict, pk_min, admitted);
+                        state, me, tdef, classes, verdict, pk_min, pk_max, own_cap, admitted);
                     if (!selected.empty())
                     {
                         std::vector<std::pair<std::string, int>> kept;

@@ -2879,12 +2879,11 @@ public:
     //   EtbDestroyOpposingPick -- the UNPINNED entry's opposing targets (a put: Natural Order, Call of the Wild,
     //     Turntimber; a rollout leaf beyond the horizon): card numbers into `out`. Default: none (= the goldfish rule,
     //     own permanents only). The duel provider takes clearly valuable opposing targets when no search is available.
-    //   EtbDestroyMenuPrune -- an optional PRUNE of the searched menu (the USER's "is each target worth more or less than
-    //     an Elephant" suggestion, 2026-12-20; DuelBase, behind the default-on MTG_DUEL_TERA_PRUNE). Fill `verdict` parallel to
-    //     `opp_reps` (+1 = clearly worth hitting, 0 = uncertain: branch, -1 = clearly not) and the own count range
-    //     [own_kmin, own_kmax]; return false to keep the full menu. Restriction only: TurnSolver keeps a menu entry
-    //     unless it holds a -1 target, omits a +1 target while it still has room, or has an own count outside the range
-    //     while it has room.
+    //   EtbDestroyMenuPrune -- the USER's "is each target worth more or less than an Elephant" verdict (2026-12-20;
+    //     DuelBase, default-on MTG_DUEL_TERA_PRUNE). Fill `verdict` parallel to `opp_reps` (+1 clearly worth hitting,
+    //     0 uncertain, -1 clearly not) and the own count range [own_kmin, own_kmax]; false keeps the full menu.
+    //     EtbDestroyMenuSelect interprets that verdict and may restrict/order the complete legal menu. TurnSolver
+    //     never chooses among distinct legal target sets itself.
     virtual void EtbDestroyOpposingOrder(const GameState&, int /*controller*/, std::vector<int>& /*reps*/) const {}
     virtual void EtbDestroyOpposingPick(const GameState&, int /*controller*/, const CardDefinition&,
                                         std::vector<int>& /*out*/) const {}
@@ -2896,13 +2895,14 @@ public:
         std::vector<int> opposing_classes;   // indices in the ordered opposing class list
         int own_k = 0;
     };
-    // The provider may return indices into the admitted menu to RESTRICT and ORDER it.
+    // The provider may return indices into the complete legal menu to RESTRICT and ORDER it.
     // Empty means keep the full menu. TurnSolver checks that every returned index was offered.
     virtual std::vector<std::size_t> EtbDestroyMenuSelect(
         const GameState&, int /*controller*/, const CardDefinition&,
         const std::vector<std::vector<int>>& /*opp_classes*/, const std::vector<int>& /*verdict*/,
-        int /*own_kmin*/, const std::vector<EtbDestroyMenuOption>& /*options*/) const { return {}; }
-    // Provider-owned maximum retained searched choices; zero keeps every admitted choice.
+        int /*own_kmin*/, int /*own_kmax*/, int /*own_cap*/,
+        const std::vector<EtbDestroyMenuOption>& /*options*/) const { return {}; }
+    // Provider-owned maximum retained searched choices; zero keeps the full legal menu.
     virtual std::size_t EtbDestroyMenuLimit() const { return 0; }
 
     // TopDispositionPick -- the autonomous scry / surveil / reorder disposition of the looked-at
