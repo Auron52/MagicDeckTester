@@ -1,6 +1,6 @@
 # No-trade and Cantrips — active Codex handoff
 
-Updated **2026-12-23 06:44 UTC**. Sole owner **Codex `/root`**.
+Updated **2026-12-23 06:52 UTC**. Sole owner **Codex `/root`**.
 Goal **01a29b50-a2ee-7de3-a124-459cf5650049 ACTIVE**: pull, finish the no-trade
 handoff, then complete Cantrips through analyze-deck convergence. Continue the
 remaining authorized work; a status report or running process is not completion.
@@ -67,7 +67,7 @@ Original source0d6f had independent STATICPASS_RUNTIME_PENDING review.
   All earlier negatives retained; normal-context epoch intervention now yields
   equal ALL measured counters/read witnesses, plans/scripts and replayed states.
   No new cost/largequality/profile/viewer/Windows/adoption/full-convergence claim.
-- Current Windows CI **51265403890** at f518 in_progress06:29; fc09 actually
+- Current Windows CI **51265403890** at f518 in_progress06:52; fc09 actually
   cancelled. Older4cda/b198 actuallycancelled.
 
 **Current-policy diagnostic COMPLETE/strict0**, immutable historical4dd8/e7b,
@@ -101,7 +101,7 @@ copied historical binary with PRIVATE scripts pinned; do not alter those scripts
 New pre-PGO history reconfirmation `OUTR/empty-pass-copy-v4-pgo.HISTORY-REVIEW.json`
 SHA3565d3679684aa9a444f46ff121da63278809563fe602648acbdeab807de388d:
 all82preserved historical files byte-verified and no process cwd/writableFD in
-mutable PRIVATE PGO output directories at06:36. Actual staging/build stillUNRUN.
+mutable PRIVATE PGO output directories at06:36. This was the pre-launch review; staging subsequently actual0 and official build is live below.
 Thin GO-gated actual-child supervisor authored/syntaxPASS at
 `docs/design/cantrips-selected-source-pgo-20261223/supervise-selected-source-pgo.py`
 SHA45e41ccfed07450e9558bf1e6dcbe1f2ebacc75126ceb5222789bdd2a8165d00;
@@ -120,8 +120,9 @@ ffdb2aa13b8c1cbba5e815d1f82aea47153d33bbfccb24de5300eabf30477aff.
   docs/design/cantrips-selected-source-pgo-20261223/supervise-selected-source-pgo.py
   STAGE OUTR/selected-source-pgo-b454.ADMISSION.json`.
 - Outer365959/session79253 holds BOTH globalbiglocks, inner365960, host365961,
-  pinned driver366190 started06:42:47.647. Driver source/input preflight still
-  running06:43; no BUILD_PID/actualcompiler/training outcome yet. Official command
+  pinned driver366190 started06:42:47.647. Official build child366393 actually started06:43:47.617456; instrumented
+  TurnSolver object completed by06:51, DecisionProviders compiler367528 live
+  at06:52 (~3.48GiB RSS). Training and overall build outcome still UNRUN. Official command
   is existing `./build.sh pgo` with eight original deckpaths + stagedCantripsCOPY.
 - Actual completion waiter **2593 VERIFIED running beforeGO06:42:47.387988**.
   Separate recurring2h **365925/session31139 next08:41:13.006517**, verified live.
@@ -136,8 +137,8 @@ ffdb2aa13b8c1cbba5e815d1f82aea47153d33bbfccb24de5300eabf30477aff.
   `python3 STAGE/driver.py qualify STAGE --launcher-exit STAGE/launcher-exit.json`.
   Preserve anyactualnegative; no restamping oldPGO. Only current qualification0
   admits new full1,700 early HinataPLAYcost. Larger quality stillblocked by old5.16×.
-- Allv4 functional receipts/logs34files+pins and newPGOlaunch evidence prepared
-  for normalbatchpush. Source/test/scripts remain FROZEN throughqualification.
+- Allv4 functional receipts/logs34files+pins and newPGOlaunch evidence normally
+  pushed at52c05af90. Source/test/scripts remain FROZEN throughqualification.
 
 Diagnostic strict completion is published; finish baseline evidence on its actual normal exit.
 No-trade study COMPLETE; boundOFF/lifeGuardON remain unchanged pending user default.
@@ -150,9 +151,9 @@ rulings and deck evidence are in [analysis-Cantrips.md](analysis-Cantrips.md).
 
 - ROOT is sole source/test/build/run owner. Fresh standby **cantrips_continuity_backup_2**
   verified repository/tool access and ROOT running/fresh lease; goal01a2a049-c5a1-
-  7f83-9418-c0903c00f3c3 ACTIVE. Latest actualcheck06:19:59 verified ROOT running,
-  ACTIVE goal/fresh06:14lease, live diagnostic and baseline. Active-cell timer40
-  verified armed06:20:18, next06:45:18 UTC; no ownership transfer.
+  7f83-9418-c0903c00f3c3 ACTIVE. Latest actualcheck06:45:18 verified ROOT running,
+  ACTIVE goal/fresh06:42lease, live PGO ownership chain and baseline. Active-cell timer42
+  verified armed06:45:32, next07:10:32 UTC; no ownership transfer.
   Outgoing cleanup_continuity_backup reached approximate250K continuous context,
   handoff docs/design/cleanup-continuity-backup-handoff-20261223-codex.md written;
   replacement ACK verified, oldtimer82 retired. Outgoing finalreference scan
@@ -165,7 +166,7 @@ rulings and deck evidence are in [analysis-Cantrips.md](analysis-Cantrips.md).
   PID194307/session1945/cell1136 actual04:57:23.974966 AUDITED04:57:55 via root-2h-status-0457-audit.json;
   next06:57:24.040756. All10PIDs live;1566outcomes, no completed comparison.
   Inspect progress and advance stages on every fire.
-- `OUTC/owner-lease.json` renewed06:42:47; renew while active. A heartbeat younger
+- `OUTC/owner-lease.json` renewed06:52:19; renew while active. A heartbeat younger
   than35minutes bars takeover; uncertain ownership means read-only inspection.
 - Keep the turn active. Active-cell timers and standby are verified only while
   the conversation survives. Local attachment of saved automation is UNVERIFIED;

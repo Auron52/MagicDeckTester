@@ -1,0 +1,41 @@
+{
+  "status": "PLANNED_NOT_STAGED_OR_RUN",
+  "owner": "/root",
+  "utc": "2026-12-23T06:52:52.119153+00:00",
+  "source_tree": "b4549e20006f32cae7b3761d8cab79f10a596aa9",
+  "test_tree": "26fbc49ab9331b418c210d96baacf512ccf4b318",
+  "candidate_flags": {
+    "MTG_CANTRIPS_BUCKETS": true,
+    "MTG_CANTRIPS_CANTRIP_PRUNE": true,
+    "MTG_CANTRIPS_SCRY_PRUNE": true,
+    "MTG_CANTRIPS_REORDER_PRUNE": true
+  },
+  "choice": "Repeat the unchanged full 1700-outcome same-pool Hinata PLAY-cost probe for the copy-only main-preparation optimization, with all four previously selected Cantrips prunes ON. Other response/phase/lethal/singleton drafts remain unapplied.",
+  "reason": "The prior exact-source 4dd8 cohort qualified normally but measured 5.162205423576666 times Hinata, above the 3-times admission bar. Current b454 functional qualification passed all ten checks; its fresh official PGO is still building. Stage and launch only after actual current PGO completion and strict qualification.",
+  "apparatus": "Originalcommonprovisionalbaselineprofile; shippedHinatafullfolder, samefreshcurrentPGObinary",
+  "cohort": {
+    "jobs": 8,
+    "outcomes": 1700,
+    "Cantrips": 1250,
+    "Hinata": 450
+  },
+  "requirements": [
+    "ActualcurrentPGOlauncher0 and strictqualification first",
+    "FreshROOTownership/load/RAM/locks/timers/backup admission",
+    "No qualitycohort unless actualsamepoolcost<=3x",
+    "All5progressivequalityarms2250each remainunchanged",
+    "Onlyquality-qualified policy may lateradopt; ifanotherfinalistselected itsownactualcostevidence is required"
+  ],
+  "no_adoption": true,
+  "prior_cost": {
+    "source_tree": "4dd8bf680fc7fc145c44fbc91a11b02444cf7944",
+    "ratio": 5.162205423576666,
+    "status": "COMPLETE_QUALIFIED_OVER_3X_RETAINED"
+  },
+  "functional_qualification": {
+    "path": "build/scratch/cantrips-analysis-20261222/convergence-reorder/verification-empty-pass-copy-v4.json",
+    "sha256": "6fd66e936178dec70543adc0d7495e09b044fbb81dc0e70d068a36bb85d160fc",
+    "all_ten_checks_passed": true
+  },
+  "pgo_stage": "build/runs/cantrips-selected-source-pgo-b454-20261223-codex"
+}
