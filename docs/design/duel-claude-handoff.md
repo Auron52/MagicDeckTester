@@ -3009,3 +3009,6 @@ the menu body is identical. This is preparation for a post-put call; it does
 An exact-head Release build, focused Terastodon units and full units are queued
 through the small-job lane at `build/scratch/duel/call_trigger_extract/gate.sh`
 (live PID 2144688 at 09:38). Its `ALL.DONE` marker is the verdict, still absent.
+The post-worktree reference scan passed at 09:40: 103 checkouts/worktrees,
+all untracked or modified reference games protected on origin or autosave
+(`build/scratch/duel/refscan_20261223_0934.log`).
