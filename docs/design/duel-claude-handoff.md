@@ -3219,3 +3219,15 @@ matching the production draw representation and exercising the follow-up
 mana-cost lookup. The earlier 5e55 Windows run was cancelled; exact-head
 Windows run 51316985909 is in progress for c7c. The test-only branch remains
 separate from the f7 source gate until this result is known.
+
+Source review found a further boundary case: `ApplyPlanDirect` and the
+executor installed the Call menu hook even for an unpinned plan outside the
+searched decision space, silently replacing the provider's established
+beyond-horizon `EtbDestroyOpposingPick` with menu rank zero. Follow-up
+**`1e7543ae1`** on the same branch installs the hook only for a plan carrying
+Call trigger ranks or for the matching in-window probe. The executor uses it
+only for ranked plans. This preserves the ordinary unpinned rollout and still
+branches every actual post-put trigger during search. `git diff --check`
+passed. The c7 Windows run was cancelled; exact-head run 51317551598 is
+pending. The f7 source gate stays on its own head while this descendant is
+validated.
