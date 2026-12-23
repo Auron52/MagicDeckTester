@@ -1,0 +1,15 @@
+{
+  "status": "SOURCE_AUTHORING_UNCHANGED_TEST_BASE_REPAIRED_UNAPPLIED",
+  "utc": "2026-12-23T00:00:45.925760+00:00",
+  "original_patch_sha256": "fcd81d4c4359826600ee5b4d3e5cc40bfa52b6156ee19a4f521e6c8dfb8ddab0",
+  "rebased_patch_sha256": "33a536d9279908908d90fe63e96d813fe0e87c97cc4ee8049202744c792bc6c9",
+  "base_head": "7b30f46525f1c81d939ba79f6e74271d0bed74ec",
+  "source_tree": "393712bf25ef77ae29a7c48373ea24c21e2f0efd",
+  "test_tree": "5e1656cf4fdeae966edadbe297fd246d4750b000",
+  "strict_qualification_sha256": "458f0905af88a56392ec068106a63b64f81f7a46b41ce8bd0a8966673bdff5b5",
+  "immutable_dev_stage_sha256": "ed11a9da5a20c0a448760cf0778ad2869490977de72a15254ee0d1b240d16065",
+  "root_test_changes": "Carry forward independently built/passed doctest parentheses, exact failure captures, and native second-Steam filter-board funding. Original source preview byte-identical; original authored artifacts unchanged.",
+  "source_preview_sha256": "f37129a53c1f9c81e9a35f3fdbbbcacea86c42eff0dc75189c98bc5aea4a81ee",
+  "independent_review_sha256": "71bbc6de419f1757c719f134c643688ffa2225f9470cc86fce0fe363df79a343",
+  "apply_check_rc": 0
+}

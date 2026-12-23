@@ -1,6 +1,6 @@
 # No-trade and Cantrips — active Codex handoff
 
-Updated **2026-12-22 23:46 UTC**. Sole owner **Codex `/root`**.
+Updated **2026-12-23 00:03 UTC**. Sole owner **Codex `/root`**.
 Goal **01a29b50-a2ee-7de3-a124-459cf5650049 ACTIVE**: pull, finish the no-trade
 handoff, then complete Cantrips through analyze-deck convergence. Continue the
 remaining authorized work; a report or running process is not completion.
@@ -61,25 +61,24 @@ free at22:48 is not C:free.
 ## Trees and frozen inputs
 
 - PRIMARY `/workspaces/MagicDeckTester`, `wip/notrade-cantrips-20261222`, last
-  pushed **0e0dfb8fd**. Runtime a7bb2d71d8e3bc656f051d3d6f5a8d51eeb078d1
+  pushed **b19a11423**. Runtime a7bb2d71d8e3bc656f051d3d6f5a8d51eeb078d1
   unchanged. NoTrade freeze prerequisite released after full qualification.
   Untracked build.lock/run4.pid belong to existing runs; preserve.
 - PRIVATE `.claude/worktrees/cantrips-convergence-20261222-codex`, branch
-  `wip/cantrips-convergence-20261222-codex`: HEAD **d13c9e8f1371d462c280f565441536b9da225aa4**,
-  source **4dd8bf680fc7fc145c44fbc91a11b02444cf7944**,
-  test **e7b70effe5e71d21a5e631d2f7bded71c1d54d34**. FROZEN through current
-  spawn-MM positive build/qualification. Last normal pushed e9022f95e (prior
-  sourcea162/test18ce full8green); newer negative fixtures and source repair
-  stay local until current functional qualification is green. Only provider
-  future-MM forecast changed. Scripts remain PINNED by old baseline jobs.
-  Buckets+cantripON/scry+reorderOFF WIP defaults; no adoption/priority integration.
-- Prototype `OUTR/lethal-response-fixture-tree`: HEAD **11f56331babae57cf68e6c5d8c519819912fdba3**,
-  source **393712bf25ef77ae29a7c48373ea24c21e2f0efd**,
-  test **1c64210ec73c9ce85aad7a9c24f732b0292916f0**. FROZEN through strictv2
-  build/11checks, then immutable dev stage. V1 compile failed on unparenthesized
-  doctest logical expression; exact log/rc preserved, test-only correction11f.
-  Broader pure-prefix authored patch still unapplied/unbuilt/unrun. All priority
-  experiments DEFAULT_OFF. Do not copy experimental CMake into PRIVATE.
+  `wip/cantrips-convergence-20261222-codex`: HEAD **f90f999973138d7532144ec44679cd2a12b04dc0**
+  NORMAL PUSHED, source **4dd8bf680fc7fc145c44fbc91a11b02444cf7944**,
+  test **e7b70effe5e71d21a5e631d2f7bded71c1d54d34**. Fresh official5targets and
+  all10functional checks GREEN, process0, no source/test freeze now. Published27
+  pinned files `logs/cantrips-spawn-mm-repair-20261222-codex`. Scripts remain
+  PINNED by oldbaselinejobs; no priority integration. Buckets+cantripON and
+  scry+reorderOFF WIP defaults, no adoption. Source-only repair d13c9e8f1.
+- Prototype `OUTR/lethal-response-fixture-tree`: HEAD **a9f2143f9e3c3561f09fa2088158429dd9118a0b**,
+  source **894b69bb43bc20984d842ad238700033a6ffc279**,
+  test **3bdc9baf11f4a355846577d0ffb0dfba4353d133**. FROZEN through
+  pure-prefix-v1 official build/11checks. Broader source independently reviewed
+  without must-fix; all execution of new5cases UNRUN. Strict source3937/test5e1656
+  completed11freshchecks and immutable8development outcomes first. All priority
+  experiments DEFAULT_OFF. Never copy experimental CMake into PRIVATE.
 - PGO clone `OUTR/small-hand-fixture-tree`: sourcea162, testf5d1ec98de7887702784a54fdf47741e223e3b14,
   HEAD967af1350. FROZEN through PGO. Historical fullunit baseline5483PASS,
   defaultONLYoldRing4fails retained; corrected scope rejects original native-history
@@ -111,13 +110,16 @@ free at22:48 is not C:free.
    Receipt `verification-private-repaired-ring-v2.json`; published17files in
    PRIVATE/logs/cantrips-private-repairs-onplay-20261222-codex, normalpush
    e9022f95e. Test18ce provenance correction only, sourcea162 unchanged.
-4. **TriggerFirst+census v2 official3target build+11checks**: wrapper278737/
-   session50272, completion1927; separate2h278710/session8048 samecell1927
-   VERIFIED live, next01:45:07.597142. `bash scripts/box_lane.sh --slots 2
-   --cap-gb 6 -- bash OUTR/trigger-first-v2-build-qualify.wrapper.sh`.
-   Source3937/test1c642 frozen. All11checks same scope/counts as v1; no prior
-   fixture execution, v1 failed compilation. Expected full105, new7, copy8,
-   regression987 OFF/ON, diagnostic15, Ring1, human7/unpruned7.
+4. **Pure-prefix-v1 official3target build+11checks**: wrapper283404/session17798,
+   completion1976; separate2h283385/session29945 VERIFIED live, due02:01:04.495244.
+   `bash scripts/box_lane.sh --slots 2 --cap-gb 6 -- bash
+   OUTR/pure-prefix-v1-build-qualify.wrapper.sh`. Current source894b/test3bdc frozen.
+   Expected12prefixcases, Ring1, copy8, reg987 default/triggerON, full110
+   baseline/default/all8ON, diagnostic20, human12/unpruned12. This is a NEW
+   candidate, no old positive proof or saving implied. Prepared fresh8outcome
+   `stage/run/compare-pure-prefix-dev.py` and wrapper+2htimer; UNRUN and requires
+   all11freshcurrentchecks green. New dev stage path
+   `build/runs/cantrips-pure-prefix-dev-20261223-codex` does not yet exist.
 5. **Windows exact sourcea162/test521** old pushed head93c53b2ca:
    run51189299924 pending, watcher258722/session22993/completion1747,
    separate2h258786/session10450/cell1749 due00:43:28.902645.
@@ -315,3 +317,85 @@ Standby76fire23:33:54 ROOTliveverified; replacement78 VERIFIEDdue23:59:12.
 - Small lane fully assigned: strictbuild2 +spawnpositive1 +discardevidence1.
   Existing cost400 and older a162PGO fixed runs unchanged. Both new builds have
   actual completion waiters and separate recurring2h timers in activecell1927.
+
+23:51: independent spawn-MM review COMPLETE/PASS, no concrete unsafe
+admission or default native-spawn rejection found. Artifact
+`cantrips-spawn-mm.independent-review.md` checks constructor parity, exact
+schedule/RawRound/ID mapping, memberwise equality/cache warming and owned mana.
+It does not claim positive execution, quality or savings. Same bounded reviewer
+now owns read-only pure-prefix patch review only; new goal+20min timer cell20
+verified, ROOT backup. Additional artifact-only early-play-cost recipe author
+has own goal+25min timer cell2 verified, ROOTbackup; no runtime ownership.
+Early cost recipe uses full relevant searched regression rows: Cantrips1250+
+Hinata450=1700 outcomes (d0/budget0 omitted only for preliminary searched-cost
+scope, no tier admission claim). All inputs/freshPGO qualification remain caller
+pinned; old baseline profile is explicitly provisional. No run launched.
+Pure-prefix original authored patch no longer applies verbatim because the
+separate doctest parenthesization changed one context line. NEW
+`cantrips-pure-prefix.REBASED-v1.patch/json` changes exactly that context only;
+apply-check0, SHA2c8c4b3d9a7aaf5e07900676e3646f7f6d48dc4367436180af4279bc645a160b.
+Original author artifacts and portable tracked copies unchanged. Prepared NEW
+pure-prefix-v1 official build/11checks recipes (UNRUN); expect12prefix cases,
+full110, reg987, copy8, Ring1, diagnostic20, human/unpruned12. Fresh staged pins
+must be written AFTER independent review/apply/commit, and only after strictv2
+qualification+immutable8dev stage releases current prototype source/test.
+Utilization actual23:49:38: olda162PGO5.01cores+cost6.99cores, nproc32,
+13GiBavailable; both fixed runs unchanged. Cost393/400 (198/195), final7 tails;
+no completion/cost verdict. Discard evidence stream buffered; no zero-label
+conclusion. Rootlease renewed23:48:54.
+
+00:03 Dec23 milestone update (supersedes older pending/identity entries):
+- Spawn-MM source4dd8/teste7b official5targets/all10checks PASS, actual0.
+  Spawn3/22,208assertions; reg987/3,404,963; Ring1/240; focused84 default129,093,
+  allfour129,092; full5484 baseline/default4,021,297, allfour4,021,296;
+  human21/4,625 andunpruned21/6,169. Current receipt
+  `verification-spawn-mm-positive-v1.json`, publication27files in PRIVATElogs,
+  normalpushed f90f99997. Historical v1/v2 negatives/test-only API corrections
+  preserved and scoped. Independent source review PASS; original review citation
+  corrected in appended ROOT footnote (SpellEffects.h:69435–69446 ownership).
+  Linux functional success is not PGO/per-game quality/adoption certification.
+- Strict TriggerFirst v2/v3 actual7cases had6PASS/1FATAL on policyOFF fourthBolt
+  after three paid Bolts on basicIsland/Karoo/Cascade board: everyland tapped,
+  one unusable float, opponent3life; old test assumed totalmana meant four red.
+  Exact failed logs/receipts/process1 preserved. New test-only7b30f4652 uses
+  the second ACTUAL native Steam Vents T3; maintains all4paidcast/lethal/full
+  controller/head/copy/payoff/filter matrix assertions. V4 source3937/test5e1656
+  officialbuild+all11checks PASS, process0. New7cases/21,535assertions, Ring1/484,
+  copy8/3,055, reg987 OFF/ON3,404,963, full105 baseline/default136,044,
+  all8ON136,043, diagnostic15/24,590, human7/106/unpruned7/954.
+- Strict immutable8dev completednormal0 with real aggregatecensus:
+  `build/runs/cantrips-priority-dev-20261222-codex/comparison.json`. Eacharm two
+  repeats; ALLsame WT5/digest9fcae128b500cfb5/324,355units/semantictraces/census.
+  Eacharm794,978calls/46,906raw, context0/trigger_ready0/removed0. This confirms
+  old strict context excludes actualnormalspawn board, NOT a savings result.
+- After strict green+immutable staging released prototypefreeze, ROOT applied
+  independent-reviewed broader source via NEWREBASED-v2 patch33a536d9279908908d90fe63e96d813fe0e87c97cc4ee8049202744c792bc6c9,
+  generated by `rebase-apply-pure-prefix-v2.py`. Source exactly authorpreview
+  f37129a53c1f9c81e9a35f3fdbbbcacea86c42eff0dc75189c98bc5aea4a81ee;
+  only carried ROOTtestparentheses/debugcaptures/fundedfilterfixture into author
+  desiredtest. Originalpatch/previews/history unchanged. Current a9/source894b/
+  test3bdc FROZEN for firstactual build/11checks asabove; defaultOFF. No MMactions
+  postponed, no countcap/folding. Keep existing paid Spell-top negativecontrols.
+- Earlycost artifact author COMPLETE/goalcomplete/timerretired; five
+  `early-play-cost.AUTHORED*` files, driverSHA1aaf81dfaffff15d6059525c2c29db3d3f1ff5a820e0d008a564e9073f63065b.
+  Syntax/JSON/exact8rowcontract checks PASS; ALLstage/run/compare/runtime UNRUN.
+  Requires calleractualPGO/currentqualification and actual ROOTtimers/admission;
+  no suite/cache/adoption write. ROOT must review before use.1700searchedoutcomes.
+- Windows exactf90 source4dd8/teste7b newrun51203185523 pending behind old93
+  run51189299924. Older queued a15 run51197134788 CANCELLED by GitHub's normal
+  concurrency pending replacement, not a test/buildfailure. Its watcher should
+  settleactualrc1/cancelled receipt. NEWwatcher `watch-spawn-mm-ci.py`,
+  session8646/completion1980; separate2h283699/session21840 VERIFIEDlive,
+  dueabout02:02UTC. ExactSTARTED/pid/NEXT files use spawn-mm-windows-ci prefix;
+  inspecttoverifyactualrunattachment. Do not retry cancelled obsoletehead.
+- Root25min actual23:54:13.733522 AUDITED root-status-2354-audit.json,
+  next00:19:13.733975. a162PGO separate2h actual23:55:21.827746 AUDITED
+  a162-pgo-2h-status-2355-audit.json; next01:55:21.835174. Oldtraining still
+  5CPUworkers, nativeCantrips GENd5b20 has multihour tails (gi36 completed
+  70,246,182units at3.36h). Preserve fixed432run; no current-source qualification
+  possible for supersededa162. Next selectedsource freshPGO should use explicit
+  training-only copied Cantripsprofile GENd1b3 +same8otherdecks/48each, no quality
+  sample trim and no restamping oldprofiles. Recipe not authored/launched yet.
+- Standby78 actual23:59:12 ROOTliveverified; replacement80 VERIFIEDdue00:24:29.
+  Cumulativegoal245,891 is not actualcontext; exactmeterunavailable. ROOT lease
+  renewed23:55; backup ownsno runtime. Both bounded reviewers nowcomplete.

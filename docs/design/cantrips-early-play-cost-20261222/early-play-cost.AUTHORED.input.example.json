@@ -1,0 +1,43 @@
+{
+  "source_root": "/ABSOLUTE/FROZEN/QUALIFIED/CANDIDATE/CHECKOUT",
+  "source_tree": "REPLACE_WITH_FINAL_CANDIDATE_HEAD_SRC_TREE",
+  "test_tree": "REPLACE_WITH_CURRENT_QUALIFIED_HEAD_TEST_TREE",
+  "binary_sha256": "REPLACE_WITH_QUALIFIED_BUILD_PGO_MTG_SHA256",
+  "pgo_qualification": {
+    "path": "/ABSOLUTE/EXACT_SOURCE_FRESH_PGO_QUALIFIED.json",
+    "sha256": "REPLACE_WITH_RECEIPT_SHA256",
+    "expect": {
+      "normal_rc": 0,
+      "status": "REPLACE_WITH_ACTUAL_REVIEWED_PGO_COMPLETION_STATUS"
+    },
+    "pin_sets": [
+      {"field": "pins", "root": "/ABSOLUTE/FROZEN/QUALIFIED/CANDIDATE/CHECKOUT"}
+    ]
+  },
+  "functional_qualification": {
+    "path": "/ABSOLUTE/CURRENT_EXACT_SOURCE_GREEN_QUALIFICATION.json",
+    "sha256": "REPLACE_WITH_RECEIPT_SHA256",
+    "expect": {"all_checks_passed": true, "status": "REPLACE_WITH_REVIEWED_GREEN_STATUS"},
+    "pin_sets": []
+  },
+  "apparatus_dirs": {
+    "Cantrips": "/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/baseline-profile/decks/Cantrips",
+    "Hinata": "/workspaces/MagicDeckTester/decks/Hinata"
+  },
+  "profile_is_final": false,
+  "candidate_flags": {
+    "MTG_CANTRIPS_BUCKETS": true,
+    "MTG_CANTRIPS_CANTRIP_PRUNE": true,
+    "MTG_CANTRIPS_SCRY_PRUNE": false,
+    "MTG_CANTRIPS_REORDER_PRUNE": false
+  },
+  "jemalloc_required": true,
+  "rss_cap_gb": 6,
+  "mem_budget_mb": 8192,
+  "min_available_gib": 14,
+  "input_pins": {
+    "/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/baseline-profile/receipt.json": "REPLACE_WITH_CURRENT_RECEIPT_SHA256",
+    "/ABSOLUTE/PGO_PRE_TRAINING_INPUTS.json": "REPLACE_WITH_RECEIPT_SHA256",
+    "/ABSOLUTE/PGO_NORMAL_PROCESS_EXIT.json": "REPLACE_WITH_RECEIPT_SHA256"
+  }
+}

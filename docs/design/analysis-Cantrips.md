@@ -1204,3 +1204,20 @@ Strict trigger-order prototype v1 stopped at a doctest compile expression;
 test-only parenthesization11f56331b/test1c642, unchanged source3937, is rebuilding
 with the same11checks. Broader pure-prefix candidate is authored/unapplied and
 recorded separately under docs/design/cantrips-pure-prefix-prototype-20261222.*.
+
+
+00:03 Dec23: spawn-MM repair source4dd8/teste7b completed official5target
+build and all10functionalchecks, including three full5484case suites, human/
+unpruned restoration, focusedspawn3/reg987/nativeRing1. Actualnormal0 and27
+pinned files published+pushed on privateWIP f90f99997. No aggregate quality or
+saving/adoption certificate. Strict trigger-first sevenfixture replay exposed
+an unpaid fourth-red assumption with policyOFF; corrected nativefilteropening
+uses the deck's secondSteamVents and keeps allfourcast/lethal assertions.
+Historical negatives preserved; strictv4 all11functional checks PASS. Eight
+immutable repeat-development outcomes allsame WT5/DG/324,355units; actualcensus
+zeroeligible/removed actions in everyarm because normalopponentspawnexcluded.
+Independent-reviewed broader pure-prefix source894b/test3bdc nowapplied ONLY
+in prototype, defaultOFF, firstfresh build/11checks running. New puredev8
+recipe prepared but blocked on allfreshchecks green. MMactions excluded;
+existing Spell-top response counterexamples preserved. No finalquality/profile/
+viewer/Codex-play/suiteadmission or actualsame-runHinata costgate completed.
