@@ -2240,15 +2240,16 @@ static bool GenericWindowY(GameState& s, duelhook::PrioritySite& site)
     if (AgreeOn() && rp != nullptr && &s == rp->real && rp->x_acts != nullptr && site.window == duelhook::Window::DrawStep
         && !duelhook::TurnOver())
     { AgreeProbe(*rp, s); }
+    // Duel sweep 9: a HUMAN responder's public log gets the spell the active side cast (public: it is on the stack),
+    // whether or not the window below offers it anything (or the human has a menu at all). Zone diffs alone missed a
+    // spell that came and went in one half (Emrakul cast twice, the second dying to the legend rule) and every instant
+    // or sorcery.
+    if (HumanSide* const hy = HumanResponder(rp); hy != nullptr && &s == rp->real && !duelhook::TurnOver()
+        && site.window == duelhook::Window::AfterCast && site.spell != nullptr)
+    { hy->NotePublic(s, "cast " + site.spell->source.m_name.str()); }
     const bool chain_copy = site.window == duelhook::Window::ChainCopy;   // the driver's menu: no provider needed
     if (rp == nullptr || &s != rp->real || (rp->y_menu == nullptr && !chain_copy) || rp->owner == nullptr) { return false; }
     if (duelhook::TurnOver()) { return false; }   // the game already ended in an earlier window
-    // Duel sweep 9: a HUMAN responder's public log gets the spell the active side cast (public: it is on the stack),
-    // whether or not the window below offers it anything. Zone diffs alone missed a spell that came and went in one
-    // half (Emrakul cast twice, the second dying to the legend rule) and every instant or sorcery.
-    if (HumanSide* const hy = HumanResponder(rp);
-        hy != nullptr && site.window == duelhook::Window::AfterCast && site.spell != nullptr)
-    { hy->NotePublic(s, "cast " + site.spell->source.m_name.str()); }
     if ((rp->win_mask & duelhook::WindowBit(site.window)) == 0) { return false; }
     RespCtx& r = *rp;
     using duelresp::Option;
