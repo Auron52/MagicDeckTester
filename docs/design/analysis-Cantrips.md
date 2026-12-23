@@ -1,6 +1,6 @@
 # Cantrips analysis — 2026-12-22
 
-## Current checkpoint — 08:05 UTC
+## Current checkpoint — 08:29 UTC
 
 The copy-only main-preparation optimization passed its fresh official build and
 all ten functional checks on PRIVATE f5183f749, sourceb4549e20/test26fbc49a.
@@ -19,6 +19,12 @@ The unchanged full1,700-outcome same-pool cost check started08:04:45 with32worke
 verified64MiBstack and actual completion/separate2h supervision. After strict comparison, compare every physical outcome/playdigest/
 work count to the original cohort. The prior5.1622054-times negative remains the
 current admission blocker; larger quality and final adoption remain unrun.
+
+Current exactf518 WindowsCI51265403890 also completedSUCCESS08:10:04UTC:
+Releasebuild, unitCTest, viewerline andreference-safety checks allpassed. Actual
+metadata/logquery exits0 and full logs are published separately in
+`logs/cantrips-current-windows-ci-20261223-codex/b454-f518`. This does not replace
+pending fullcost or final interactiveviewer/quality/profile validation.
 
 USER approved guarded no-trade ON with life guard ON for goldfishing, at a
 natural integration point without interrupting current work. That default

@@ -1,6 +1,6 @@
 # No-trade and Cantrips — active Codex handoff
 
-Updated **2026-12-23 08:27 UTC**. Sole owner **Codex `/root`**.
+Updated **2026-12-23 08:29 UTC**. Sole owner **Codex `/root`**.
 Goal **01a29b50-a2ee-7de3-a124-459cf5650049 ACTIVE**: pull, finish the no-trade
 handoff, then complete Cantrips through analyze-deck convergence. Continue the
 remaining authorized work; a status report or running process is not completion.
@@ -67,8 +67,12 @@ Original source0d6f had independent STATICPASS_RUNTIME_PENDING review.
   All earlier negatives retained; normal-context epoch intervention now yields
   equal ALL measured counters/read witnesses, plans/scripts and replayed states.
   No new cost/largequality/profile/viewer/Windows/adoption/full-convergence claim.
-- Current Windows CI **51265403890** at f518 in_progress06:58; fc09 actually
-  cancelled. Older4cda/b198 actuallycancelled.
+- Current Windows CI **51265403890** at exactf518 **COMPLETE SUCCESS08:10:04UTC**.
+  ROOT actual metadata/log query sessions86508/35489 exited0, observed08:29.
+  Releasebuild, unitCTest, viewerline andrefsafety allgreen; expected refsafety
+  negative-push fixtures retained in full logs. Five completedfiles/pins archived
+  `logs/cantrips-current-windows-ci-20261223-codex/b454-f518`. No cost/profile/
+  finalviewer/adoption claim. fc09/older4cda/b198 actuallycancelled.
 
 **Current-policy diagnostic COMPLETE/strict0**, immutable historical4dd8/e7b,
 `build/runs/cantrips-current-cost-profile-4dd8-1111-v2-20261223-codex`, STAGEDSHA
