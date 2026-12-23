@@ -100,11 +100,12 @@ case, a land entering under Burn's control during the active turn for three dama
 and one target leaving before resolution (the other legal target still takes damage).
 The paired damage must also feed Incinerator's damage history once per actual player hit.
 
-Source update (2026-12-23): `wip/duel-midburn-blaze` `3d6dfd29b` offers
+Source update (2026-12-23): `wip/duel-midburn-blaze` `9b5959251` offers
 Searing Blaze's opponent player/planeswalker and creature pairs in response
 windows, reads landfall from the active duel state at resolution, and resolves
 each surviving target independently. It also arms the active state's
-noncombat-damage watcher when a projected opposing Incinerator is present.
+noncombat-damage watcher when a projected opposing Incinerator is present,
+and preserves Incinerator's trigger definition in the cross-side projection.
 Focused tests cover the ordinary and landfall amounts, either target leaving,
 and the resulting Incinerator hit. Exact-head Windows CI and the Linux build
 are pending; the branch is not yet integrated or a final-tip replay verdict.
