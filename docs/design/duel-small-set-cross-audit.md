@@ -478,3 +478,26 @@ shortlist below uses one seat for review.
 | Merfolk–Cyclone | `CEN__Merfolk__Cyclone__04` | Remand answers a lord and Cyclone follows with Deluge. |
 | Merfolk–Midrange Burn | `CEN__MBurn__Merfolk__07` | Vial puts in a blocker after attackers; Merfolk double-blocks Swiftspear. |
 | Cyclone–Midrange Burn | `CEN__MBurn__Cyclone__04` | Cyclone survives to Ulamog, Emrakul and an annihilator win. |
+
+## Integrated source audit (2026-12-23)
+
+The earlier open-gap notes above describe the source at the time of each audit.
+On the integrated `c0d2ff679` tip, `opresp::Menu` calls
+`ExpandIncineratorTargets` after response construction. It replays each legal
+trigger-target prefix, so the off-turn Incinerator target is now a searched
+response choice, including a second trigger whose choices depend on the first.
+`test_duel_wp10c.cpp` checks distinct targets and suppression of the active
+human chooser for an AI response. This corrects the earlier menu-coverage
+inventory; the exact-head integrated gate is still pending.
+
+The same integrated source offers Vialed Phantasmal Image copies of Elderscale
+Wurm, Worldspine Wurm, Vaultborn Tyrant, Chandra's Incinerator, Craterhoof
+Behemoth and Hornet Queen. Ghalta, Terastodon and animated Enchanted Evening
+enchantments remain unoffered copy faces. The complete two-state behavior of
+the offered faces still needs the final-tip replay and external-play checks.
+
+Terastodon's provider-owned menu is bounded independently of Call of the Wild.
+Its current selector offers one searched choice against six weak opposing
+Plains and at most two against two marginal Plains in focused fixtures. A
+matched cap-2/3/4/6/8 trial on the same 20-game manifest is queued; keep the
+ceiling undecided until that trial and an exact-head integrated gate finish.
