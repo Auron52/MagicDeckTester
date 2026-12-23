@@ -3167,3 +3167,16 @@ continues independently at its exact 500583301 head. Its six-weak-Plains
 fixture offers one searched Terastodon choice and the two-marginal-Plains
 fixture at most two, regardless of the eight-choice ceiling; the 2/3/4/6/8
 paired replay must decide the ceiling before the stage-3 source is frozen.
+
+### Call/Ghalta test follows the trigger boundary (~10:47 UTC)
+
+Source review found that the older Call-reveals-Ghalta test still expected a
+Terastodon target pin on the unrevealed Call action. Pushed **`f7be65aa0`** on
+`wip/duel-call-postput-gold`: that test now checks the Call action has no
+`@TD` pin, Ghalta holds the Elf and puts Terastodon, and the resulting
+Terastodon trigger receives a searched post-put choice that can remove
+Opalescence. The 639 local gate was still queued with a zero-byte build log;
+it was stopped and marked `call_postput_639/SUPERSEDED`, and Windows run
+51312046224 was cancelled. Replacement exact-head Release/focused/full gate:
+`build/scratch/duel/call_postput_f7/gate.sh` (PID 2181918). Windows run
+51312848241 is in progress. Neither has yet passed.
