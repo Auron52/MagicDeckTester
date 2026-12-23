@@ -7,6 +7,7 @@
 // "Pass" is never listed by a menu: the driver always offers it, and it wins ties.
 #include <doctest/doctest.h>
 
+#include "ai/AIEngine.h"
 #include "ai/DecisionProviders.h"
 #include "ai/ManaPayment.h"
 #include "ai/TurnSolver.h"
@@ -15,10 +16,12 @@
 #include "cards/CardDatabase.h"
 #include "core/DuelResponseHooks.h"
 #include "core/GameSetup.h"
+#include "core/GameEngine.h"
 #include "core/GameState.h"
 #include "core/HeuristicDefaults.h"
 #include "core/SpellEffects.h"
 #include "duel/DuelChannel.h"
+#include "mtg_test_seam.h"
 
 #include <algorithm>
 #include <string>
@@ -601,6 +604,21 @@ TEST_CASE("Duel Q9: a Vialed Worldspine Image dies into three Wurms but leaves I
     for (const Permanent& p : targeted.battlefield)
     { if (p.controller_index == 0 && p.is_token && CardHasSubtype(p.card, "Wurm")) { ++sacrificed_wurms; } }
     CHECK(sacrificed_wurms == 3);
+
+    GameState executor = owner_after;
+    const int exec_image = FindQ9(executor, 12);
+    REQUIRE(exec_image >= 0);
+    executor.battlefield[static_cast<std::size_t>(exec_image)].temp_tough_bonus = -15;
+    AIEngine ai(MulliganProfile::DefaultProfile(), 0, 0);
+    GameEngine ge(ai);
+    MtgTestSeam::GeCheckSba(ge, executor);
+    REQUIRE(InZoneQ9(executor.players[0].graveyard, 12));
+    CHECK(std::find_if(executor.players[0].graveyard.begin(), executor.players[0].graveyard.end(),
+        [](const Card& c) { return c.m_number == 12; })->m_name == "Phantasmal Image");
+    int executor_wurms = 0;
+    for (const Permanent& p : executor.battlefield)
+    { if (p.controller_index == 0 && p.is_token && CardHasSubtype(p.card, "Wurm")) { ++executor_wurms; } }
+    CHECK(executor_wurms == 3);
 
     GameState dying = FreshQ9();
     const duel::Given before = duel::Project(dying, duel::Snapshot(owner_after));
