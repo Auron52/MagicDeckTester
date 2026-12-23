@@ -1320,15 +1320,15 @@ void GameEngine::MainPhase(GameState& state, bool is_pre_combat)
     };
     nc_mark_decision();
     bool may_draw_spells = m_ai.TakeTurn(state, is_pre_combat, resolver);
-    const std::size_t lib_after_phase = state.ActivePlayer().library.size();
-    const bool human_mains = m_ai.HumanChoosesMains();   // a hand-back to the search uninstalls the chooser
-    ResolveStack(state);  // resolve any trailing entries; usually empty after sequential casts
-    if (nc_redraw) { may_draw_spells = nc_unknown_draws > 0; }
     // Duel sweep 14: a HUMAN's main phase already re-prompts after every draw (AIEngine::TakeTurn's segment loop: the
     // phase ends only when the human passes), so the non-clairvoyant side's draw re-entry (a duel side, nc_redraw) asked
-    // the identical pre-main question a second time after the human had passed on the post-draw board. Re-enter only
-    // for a draw the human has not seen (one in the trailing stack resolution).
-    if (human_mains && state.ActivePlayer().library.size() == lib_after_phase) { may_draw_spells = false; }
+    // the identical pre-main question a second time after the human had passed on the post-draw board. For a human,
+    // re-enter only for a draw the human has not seen: one in the trailing stack resolution. nc_redraw only, so goldfish
+    // human play (no nc_redraw; its references pick by index) and every AI side are unchanged.
+    const bool human_mains = nc_redraw && m_ai.HumanChoosesMains();   // a hand-back to the search uninstalls the chooser
+    const int draws_seen = nc_unknown_draws;
+    ResolveStack(state);  // resolve any trailing entries; usually empty after sequential casts
+    if (nc_redraw) { may_draw_spells = (human_mains ? nc_unknown_draws - draws_seen : nc_unknown_draws) > 0; }
 
     // Give the AI a second opportunity to cast those newly drawn spells.
     // Each NC re-entry requires an unknown draw from this finite library, so this bound is
@@ -1341,8 +1341,10 @@ void GameEngine::MainPhase(GameState& state, bool is_pre_combat)
         nc_unknown_draws = 0;
         nc_mark_decision();
         may_draw_spells = m_ai.TakeTurn(state, is_pre_combat, resolver);
+        const bool human_pass = nc_redraw && m_ai.HumanChoosesMains();   // duel sweep 14, as above
+        const int pass_draws_seen = nc_unknown_draws;
         ResolveStack(state);
-        if (nc_redraw) { may_draw_spells = nc_unknown_draws > 0; }
+        if (nc_redraw) { may_draw_spells = (human_pass ? nc_unknown_draws - pass_draws_seen : nc_unknown_draws) > 0; }
     }
 
     // M2 FIXPOINT (MTG_M2_FIXPOINT; see AIEngine::HasCommittedPhasePlan and
