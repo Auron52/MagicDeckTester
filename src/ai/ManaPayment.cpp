@@ -17793,6 +17793,7 @@ namespace nativesoft
 {
 inline bool On() { static const bool on = EnvOn("MTG_MANA_L2_NATIVE_SOFT_CENSUS"); return on; }
 inline bool PairsOn() { static const bool on = EnvOn("MTG_MANA_L2_NATIVE_SOFT_PAIRS"); return on; }
+inline bool ImpactOn() { static const bool on = EnvOn("MTG_MANA_L2_NATIVE_SOFT_IMPACT"); return on; }
 inline std::atomic<unsigned long long> calls{0}, sampled{0}, eligible{0}, baseline_paid{0},
     baseline_hard_ok{0}, trials{0}, trial_paid{0}, hard_ok{0}, better{0}, worse{0}, equal{0},
     unseen_eligible{0}, deck_better{0}, deck_worse{0}, deck_equal{0},
@@ -17862,18 +17863,28 @@ void Observe(const GameState& state, const ManaCost& cost, bool for_creature,
     }
     // At an information breakpoint, use the remaining library as a bag of
     // card names. Neither the next card nor its position contributes to this
-    // diagnostic score. Four most frequent names bound the copied probes.
+    // diagnostic score. Four names with the greatest copy-weighted priority
+    // bound the copied probes (plain copy count when the impact arm is off).
     if (g_line_opens_unseen)
     {
         for (const Card& card : player.library)
         {
             const CardDefinition* def = CardDatabase::Instance().LookupCached(card);
-            if (def == nullptr || def->card.IsLand() || def->card.m_mana_cost.has_x
-                || def->card.m_mana_cost.ManaValue() <= 0) { continue; }
+            if (def == nullptr || def->card.IsLand()
+                || (def->card.m_mana_cost.has_x && !ImpactOn())
+                || (def->card.m_mana_cost.ManaValue() <= 0 && !def->card.m_mana_cost.has_x)) { continue; }
             auto it = std::find_if(deck.begin(), deck.end(), [&](const Demand& d)
                 { return d.card.m_name == card.m_name; });
             if (it != deck.end()) { ++it->weight; }
             else { deck.push_back({def->card, def, 1}); }
+        }
+        if (ImpactOn())
+        {
+            const DecisionProvider& provider = ResolveProvider(state);
+            for (Demand& demand : deck)
+            {
+                demand.weight *= std::max(0, provider.SituationalCardRank(state, demand.card));
+            }
         }
         std::sort(deck.begin(), deck.end(), [](const Demand& a, const Demand& b)
         {
@@ -17947,7 +17958,13 @@ void Observe(const GameState& state, const ManaCost& cost, bool for_creature,
         {
             GameState probe = board;
             SpellSubtypePayScope spell{&demand.card};
-            const ManaCost bill = EffectiveSpellCost(*demand.def, probe, 1);
+            ManaCost bill = EffectiveSpellCost(*demand.def, probe, 1);
+            if (bill.has_x && ImpactOn())
+            {
+                bill.generic += std::max(1, bill.x_pips);
+                bill.has_x = false;
+                bill.x_pips = 0;
+            }
             return !bill.has_x && bill.ManaValue() > 0
                 && pay(probe, bill, demand.def->card.IsCreature(), nullptr);
         };
