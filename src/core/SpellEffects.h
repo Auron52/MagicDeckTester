@@ -18415,6 +18415,17 @@ inline bool GyEnterCleanerActive(const GameState& state, int controller, int vic
 // (persist: the counter must be on the body BEFORE its own ETB fires, so a persisted Murderous
 // Redcap's "damage equal to its power" reads the reduced power). Preserves the per-copy m_number
 // like the tutor-to-battlefield put. Returns the new battlefield index, or -1.
+// The event verb of PutCardOntoBattlefield's next play event, for a caller whose put is not a return (null = "returned to
+// the battlefield"). Display only: it changes the viewer's event text, never the state. Set through PutEventVerbScope.
+inline thread_local const char* g_put_event_verb = nullptr;
+struct PutEventVerbScope
+{
+    const char* prev;
+    explicit PutEventVerbScope(const char* v) : prev(g_put_event_verb) { g_put_event_verb = v; }
+    ~PutEventVerbScope() { g_put_event_verb = prev; }
+    PutEventVerbScope(const PutEventVerbScope&) = delete;
+    PutEventVerbScope& operator=(const PutEventVerbScope&) = delete;
+};
 inline int PutCardOntoBattlefield(GameState& state, int controller, const Card& card,
                                   const std::string& source_name, int minus_counters,
                                   bool as_noncreature_enchantment, int owner, bool unearthed,
@@ -18459,9 +18470,12 @@ inline int PutCardOntoBattlefield(GameState& state, int controller, const Card& 
     const int idx = static_cast<int>(state.battlefield.size()) - 1;
     if (g_play_event_sink)   // nulled by RevealLogPause during search/rollout -> byte-identical
     {
+        // Duel sweep 11: a caller whose put is not a return names its own verb (g_put_event_verb): World War Hulk's
+        // chapter I casts the creature (modelled as a put), and it read "returned to the battlefield".
         EmitPlayEvent(state.turn_number, "return",
                       "\xE2\x99\xBB\xEF\xB8\x8F " + card.m_name.str()
-                      + " -- returned to the battlefield (" + source_name + ")"
+                      + " -- " + (g_put_event_verb != nullptr ? g_put_event_verb : "returned to the battlefield")
+                      + " (" + source_name + ")"
                       + (as_noncreature_enchantment ? " as an enchantment (not a creature)" : ""));
     }
     FireEtbWatchers(state, controller, idx);
@@ -21550,7 +21564,13 @@ inline bool DealPermanentAbilityDamage(GameState& s, int controller, const CardD
         // (CR 115.3), so defer its SBA until the second hit has resolved.
         if (!defer_sba && ((walker && p.loyalty <= 0)
             || (p.damage >= LethalToughness(p, s) && !PermanentIndestructible(s, p))))
-        { CounterPingKillAt(s, i, walker && p.loyalty <= 0 ? "zero loyalty" : "lethal ability damage"); }
+        {
+            // Duel sweep 11: name the source -- this path also deals SPELL damage (Chain Lightning, Skewer the Critics),
+            // which the event called "lethal ability damage".
+            const std::string why = walker && p.loyalty <= 0 ? std::string("zero loyalty")
+                                                              : "lethal damage from " + d.card.m_name.str();
+            CounterPingKillAt(s, i, why.c_str());
+        }
         return true;
     }
     return false;
@@ -61623,6 +61643,7 @@ inline void PerformSagaFreeCast(GameState& state, int controller, const CardPara
 
     const Card chosen = pl.hand[pick];
     pl.hand.erase(pl.hand.begin() + pick);
+    const PutEventVerbScope verb("cast without paying its mana cost");   // the event text (duel sweep 11)
     PutCardOntoBattlefield(state, controller, chosen, source_name);
 }
 

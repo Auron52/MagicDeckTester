@@ -472,6 +472,7 @@ std::optional<std::vector<int>> SaveSeq(const GameState& own, const OwnWave& w, 
                               [&](int n) { return std::find(orig.begin(), orig.end(), n) != orig.end(); }))
     { return std::nullopt; }
     TapSpeculationScope spec;   // a legality probe: no play events
+    RevealLogPause pause;       // ...nor the human side's event sink / choosers (duel sweep 10)
     GameState g = own;
     if (!OwnWaveSeq(g, w.num, seq, blink, /*check=*/true)) { return std::nullopt; }
     return seq;
@@ -505,6 +506,7 @@ bool GrovePayLands(const GameState& act, const GameState& own, const ManaCost& c
     lands.clear();
     if (!duel::LiveCanPay(act, own, cost)) { return false; }
     TapSpeculationScope spec;
+    RevealLogPause pause;       // a probe: never the human side's event sink / choosers (duel sweep 10)
     GameState g = own;
     std::vector<int> before;
     for (Permanent& p : g.battlefield)

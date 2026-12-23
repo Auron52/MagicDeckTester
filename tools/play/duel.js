@@ -126,6 +126,9 @@
   // The opponent as the board renders it in a duel: its PUBLIC state from the frame's `duel.opp`, in the
   // shape the goldfish board code already reads (life, poison_counters, hand_size, library_size, battlefield,
   // graveyard, exile). null when the frame has no live duel block (goldfish, or a pregame duel frame).
+  // `duel.opp` is THE opponent block to read: the engine keeps it current at every decision, on both halves (duel sweep
+  // 8, src/duel/DuelView.h); `opponent` is the human state's projection, whose card numbers a board-click target on
+  // your own turn uses.
   function oppView(duelBlock) {
     if (!duelBlock || !duelBlock.opp) return null;
     const o = duelBlock.opp;

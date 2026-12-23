@@ -44,10 +44,21 @@ on EE's own turn. Every frame (goldfish types included) gains one key from the b
 
 * `opp` is the opponent's PUBLIC state (duel-references.md question 3's default: everything public in real MTG). Its
   battlefield is its real state's (during its turn: live, as of this decision); hand and library are sizes only.
+  **It is current at every decision, and it is the opponent block the viewer reads** (duel sweep 8, 2026-12-23): on
+  your own turn it is the opponent's real state brought up to date from yours (the life it lost, creatures that died,
+  counters spent), since its real state catches up only when the half ends. `me` is likewise current on the
+  opponent's turn (your life after a Bolt, your creatures that died or were tapped, a token it gave you), and
+  `opponent` (below) is rebuilt from the opponent's real state. Mechanism: `src/duel/DuelView.h`. The one field not
+  brought forward is your hand after an instant cast in a window on the opponent's turn (it leaves at the turn's end).
 * `opponent_turn` = this decision is made during the opponent's turn (its board is the live one).
 * `log` is the CUMULATIVE public turn log (round, `half` = "ee" | "opp", text). It is a diff of the opponent's public
   zones (entered / left the battlefield, put into the graveyard, exiled, life and poison changes, "mulliganed to N"),
-  so it can never leak a hidden card.
+  so it can never leak a hidden card. Since duel sweep 9 it also carries, on the opponent's halves, the spells it cast
+  ("cast <name>"), its attacks ("attacks with ..."), and what happened to your side ("your <name> left the
+  battlefield", "your life a -> b", "<token> entered the battlefield under your control"); `duel_result.opponent_log`
+  holds the same lines per half (before, a half with a response window kept only the part after it). The engine's
+  own responses in a window reach your `events` as `duel_response` ("Opponent responds: ... -- <spell> is
+  countered"). A `duel_window` frame names the spell or trigger it responds to (`spell`, `spell_num`).
 * Before both sides are set up (EE's own mulligan frames) the key is `{ "opponent_deck": ..., "pregame": true, "log": [] }`.
 * The goldfish `"opponent"` key keeps its meaning: the opponent as EE's state sees it (its projections: life, the
   permanents EE's engine sees).

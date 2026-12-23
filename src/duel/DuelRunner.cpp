@@ -2243,6 +2243,12 @@ static bool GenericWindowY(GameState& s, duelhook::PrioritySite& site)
     const bool chain_copy = site.window == duelhook::Window::ChainCopy;   // the driver's menu: no provider needed
     if (rp == nullptr || &s != rp->real || (rp->y_menu == nullptr && !chain_copy) || rp->owner == nullptr) { return false; }
     if (duelhook::TurnOver()) { return false; }   // the game already ended in an earlier window
+    // Duel sweep 9: a HUMAN responder's public log gets the spell the active side cast (public: it is on the stack),
+    // whether or not the window below offers it anything. Zone diffs alone missed a spell that came and went in one
+    // half (Emrakul cast twice, the second dying to the legend rule) and every instant or sorcery.
+    if (HumanSide* const hy = HumanResponder(rp);
+        hy != nullptr && site.window == duelhook::Window::AfterCast && site.spell != nullptr)
+    { hy->NotePublic(s, "cast " + site.spell->source.m_name.str()); }
     if ((rp->win_mask & duelhook::WindowBit(site.window)) == 0) { return false; }
     RespCtx& r = *rp;
     using duelresp::Option;
@@ -2630,6 +2636,16 @@ static bool GenericWindowY(GameState& s, duelhook::PrioritySite& site)
         a.active = &s;
         a.prompt = std::string("Respond at ") + duelhook::WindowName(site.window) + "?";
         a.extra_json = std::string("\"window\": \"") + duelhook::WindowName(site.window) + "\"";
+        // Duel sweep 11: name what the window responds to (a spell cast, an enters trigger); before this the human was
+        // asked "Respond at after-cast?" with no word of the spell on the stack. Public: the opponent cast it.
+        if (const StackEntry* const obj = site.spell != nullptr ? site.spell : site.object)
+        {
+            const std::string what = obj->source.m_name.str();
+            a.prompt = std::string("Respond at ") + duelhook::WindowName(site.window) + " (" + what + ")?";
+            a.extra_json += ", \"spell\": ";
+            a.extra_json += wire::json(what).dump();
+            a.extra_json += ", \"spell_num\": " + std::to_string(FrameNumber(obj->source.m_number));
+        }
         a.options.push_back(HumanOption{ "Pass", {} });
         for (const Option& o : menu) { a.options.push_back(HumanOption{ o.label, {} }); }
         res.y = human->Ask(a);
@@ -2730,6 +2746,26 @@ static bool GenericWindowY(GameState& s, duelhook::PrioritySite& site)
         } event_sink(event_human, responder_events);
         pair_countered = apply_pair(s, res.y, res.x, &r.added_perms, &r.x_window_dmg);
     }
+    // Duel sweep 9/11: what the ENGINE did in the window, as a play event for a human on the other end -- a human
+    // ACTIVE side saw its spell vanish into the graveyard with no word of Hexcatcher's counter. On X's thread the
+    // human X's event sink is the live one; a human responder's goes through RecordEvents with its own events.
+    {
+        const std::string spell = site.spell != nullptr ? site.spell->source.m_name.str() : std::string();
+        const std::string countered = pair_countered && !spell.empty() ? " -- " + spell + " is countered" : std::string();
+        if (HumanActive(&r) != nullptr)
+        {
+            std::string t = "Opponent responds: " + menu[static_cast<std::size_t>(res.y - 1)].label;
+            if (res.x > 0)
+            { t += " (you answered: " + answers[static_cast<std::size_t>(res.y - 1)][static_cast<std::size_t>(res.x - 1)].label + ")"; }
+            EmitPlayEvent(s.turn_number, "duel_response", t + countered);
+        }
+        else if (event_human != nullptr && res.x > 0)
+        {
+            responder_events.push_back(PlayEvent{ s.turn_number, "duel_response",
+                "Opponent answers your response: "
+                + answers[static_cast<std::size_t>(res.y - 1)][static_cast<std::size_t>(res.x - 1)].label + countered });
+        }
+    }
     if (event_human != nullptr && !responder_events.empty()) { event_human->RecordEvents(responder_events); }
     if (pair_countered) { site.countered = true; }
     // WP10e: the engine's own copy of the spell (ResolveStack's local entry, handed in read-only) keeps its targets.
@@ -2779,6 +2815,13 @@ ctrlblock::Plan BlockHookImpl(const GameState& s, const std::vector<int>& atk_id
     if (c.mode == Blocks::Rule) { return ctrlblock::RulePlan(s, atk_idx); }
     if (c.human != nullptr)
     {
+        // Duel sweep 9: the attack is public; the human's log said nothing of it (only the life it cost, later).
+        {
+            std::string atk;
+            for (int i : atk_idx)
+            { atk += (atk.empty() ? "" : ", ") + PermLabel(s, s.battlefield[static_cast<std::size_t>(i)]); }
+            if (!atk.empty()) { c.human->NotePublic(s, "attacks with " + atk); }
+        }
         // A HUMAN defender declares its own blocks (DuelHuman.h); the Wave exiles were its own too (no preset).
         c.has_preset = false;
         const ctrlblock::Plan p = HumanBlocks(*c.human, s, atk_idx);
@@ -4494,6 +4537,10 @@ bool SweepChanges(const GameState& st)
 {
     if (!SweepEngineOut(st)) { return false; }
     TapSpeculationScope spec;   // a probe: no play events
+    // Duel sweep 10: the probe runs on the sweeper's own thread, which for a HUMAN side carries the viewer's live
+    // event sink and choosers; the copy's sweep returned the exiled cards ("Parallax Wave -- returned to the
+    // battlefield") into the human's event stream although the real Wave never left. Pause them for the probe.
+    RevealLogPause pause;
     GameState g = st;
     return PerformWaveOpalSweep(g) > 0;
 }
@@ -5205,6 +5252,8 @@ DuelResult RunDuel(const DuelConfig& cfg)
             X.thread.Run([&]
             {
                 X.given = Project(X.st, pv);
+                // Duel sweep 8: a human side's frames read the idle side through the live half (DuelHuman.h).
+                for (HumanSide* h : { cfg.a.human, cfg.b.human }) { if (h != nullptr) { h->HalfLive(&X.st, &X.given); } }
                 // TELEPATHY (duel-nc.md 7.8): while Y reveals X's hand, every card in it is seen (and stays known).
                 if (X.cfg->nc) { MarkRevealedHand(X.st, 0); }
                 DuelLifeScope life_rec(X.st);   // WP7: this turn's life events touching Y, for the Diff below
@@ -5408,6 +5457,7 @@ DuelResult RunDuel(const DuelConfig& cfg)
                 // the damage they dealt to a one-way-life X is booked as the channel's would be.
                 X.given.perms.insert(X.given.perms.end(), Y.resp.added_perms.begin(), Y.resp.added_perms.end());
                 if (X.cfg->life_taken_only) { X.dmg_in += Y.resp.x_window_dmg; }
+                for (HumanSide* h : { cfg.a.human, cfg.b.human }) { if (h != nullptr) { h->HalfLive(nullptr, nullptr); } }
                 msgs = Diff(X.st, X.given, X.cfg->channel, &notes);
                 X.last_foreign_sig = ForeignSig(X.st);
                 x_lost = (X.cfg->life_taken_only ? X.st.player_lost_on_draw : SideLost(X.st)) || Y.resp.x_dead;
