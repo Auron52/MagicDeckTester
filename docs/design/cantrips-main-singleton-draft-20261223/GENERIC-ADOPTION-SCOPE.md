@@ -10,6 +10,14 @@ JSON names, predominantly sideboard entries; they are unresolved inventory rows,
 not nineteen demonstrated runtime hits. Setup scans both main and sideboard.
 Deck-local/custom definitions and opponent/constructed scenarios need separate review.
 
+The subsequent all-tracked-lists scan, `GENERIC-ALL-LISTS-SCOPE.json`, expands the
+inventory to 96 lists, including lists outside DECK_FILE. It identifies Cantrips
+and Triple Triad as known parameter-eligible lists, with 21 unknown-only rows and
+no parse errors. ROOT independently verified all 102 list/source pins against
+PRIVATE source b454. This supersedes the narrower scan's apparent single-deck
+scope; neither scan measures actual pending-stack singleton hits. Triple Triad's
+runtime frequency and finite-budget effects remain UNRUN.
+
 The proposed executor shortcut is generic: HasOwnedStackRules admits either Triad
 or stack rules, then further pending-stack/singleton/ownership/depth/script guards
 must succeed. Parameter eligibility does not measure actual singleton frequency.
