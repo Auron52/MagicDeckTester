@@ -3039,3 +3039,39 @@ or the two independent source commits above; their own gates remain pending.
 The post-worktree reference scan passed at 09:54: 104 checkouts/worktrees,
 every untracked or modified reference protected on origin or autosave
 (`build/scratch/duel/refscan_20261223_0950.log`).
+
+## CODEX Call of the Wild trigger audit (2026-12-23 ~10:00 UTC)
+
+The existing main-phase Call action (`ActivateRevealTop`) can pay for K
+sequential activations in one plan action. Both `ApplyPlanDirect` and its
+`AIEngine` executor twin wrap the whole K-reveal loop in one
+`TeraPutChoiceScope`; the scope is consumed by the first Terastodon ETB.
+`ApplyRevealTopDeploy` currently puts a creature, runs its enter watchers,
+then runs its own ETB inline. Thus the prior `td_call` fan is both early and
+incomplete for two Terastodons revealed by one K-burst: its pin can decide
+only the first trigger, and a later one falls to the unpinned pick.
+
+The trigger-boundary change must preserve these ordered events for **each**
+paid activation: reveal, put (or graveyard), enter watchers, Terastodon target
+menu on the resulting battlefield, ETB resolution, then the next activation.
+The same provider-owned `TerastodonTriggerMenu` from `62224e4ce` must be used
+there. The pre-reveal action must not fan based on whether a hidden library
+contains Terastodon; a noncreature reveal should never pay for a target menu.
+For in-window search, the selected menu member must be a scored branch and
+the executor must replay that exact branch after the same reveal, not run a
+fresh heuristic pick. A breakpoint-style post-put search node is the existing
+engine pattern for a state-changing action that creates a new decision; the
+Call site must account for one occurrence per Terastodon ETB, including a
+second one in the same K-burst. Do not replace the early fan with an unpinned
+`FireOwnEtbTriggers` call: that would merely move a greedy choice inside the
+search window.
+
+Acceptance cases for the eventual source patch: (1) Terastodon deeper in the
+library causes no activation-time target fan until revealed; (2) an enter
+watcher that changes the board is visible to the target menu; (3) two
+Terastodons revealed by a K-burst get independent searched menus and executor
+replay; (4) a Ghalta reveal that puts Terastodon reaches the same trigger
+choice; (5) `MTG_UNPRUNED` offers all legal 0/1/2/3-target sets while the
+provider's weak-board fixture still returns one choice; (6) search and
+executor agree on the resulting state and trace. The numeric 2/3/4/6/8
+ceiling trial remains separate from this timing repair.
