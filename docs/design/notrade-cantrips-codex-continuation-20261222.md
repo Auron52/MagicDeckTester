@@ -1,6 +1,6 @@
 # No-trade and Cantrips — active Codex handoff
 
-Updated **2026-12-23 07:36 UTC**. Sole owner **Codex `/root`**.
+Updated **2026-12-23 08:02 UTC**. Sole owner **Codex `/root`**.
 Goal **01a29b50-a2ee-7de3-a124-459cf5650049 ACTIVE**: pull, finish the no-trade
 handoff, then complete Cantrips through analyze-deck convergence. Continue the
 remaining authorized work; a status report or running process is not completion.
@@ -107,47 +107,36 @@ Thin GO-gated actual-child supervisor authored/syntaxPASS at
 SHA45e41ccfed07450e9558bf1e6dcbe1f2ebacc75126ceb5222789bdd2a8165d00;
 pinned official driver retains all fresh functional/source/admission/lock checks.
 
-**Current stage: exact-source official PGO supervisor RUNNING**, immutable
-`build/runs/cantrips-selected-source-pgo-b454-20261223-codex`, pre-trainingSHA
-**0a070ea728fd272cba28448d1891ef7d8ed660ba795702da5292107a517bdf5a**.
-Input staging actual0/session77570 (preparer365570), actual receipt
-STAGING_ACTUAL_EXIT.json; sourceb454/test26fb/currentfunctionalSHA above, allfour1111,
-original9×48=432 preview0. Eight originaldeckfolders untouched; CantripsTRAININGCOPY
-GENd1b3 only. Stage/driverpins frozen; original revieweddriver SHA
-ffdb2aa13b8c1cbba5e815d1f82aea47153d33bbfccb24de5300eabf30477aff.
+**Current exact-source official PGO COMPLETE / strict qualification0**.
+Stage `build/runs/cantrips-selected-source-pgo-b454-20261223-codex`, sourceb454/
+test26fb, pre-trainingSHA0a070ea728fd272cba28448d1891ef7d8ed660ba795702da5292107a517bdf5a.
+Officialbuild366393 actual0; runner366190 and parent365961 actual0. Outer365959/
+session79253 actual0 observed07:58:33.594563; separate2h365925/session31139
+actual0 retired07:59:03.608639. Completion2593 SETTLED. Strict pinned qualifier
+session28281 actual0 observed08:01; actual receipt
+`OUTR/selected-source-pgo-b454.qualify.normal-process-exit.json`.
+QualifiedSHA **18aaeb2ec308eb3c8d1ecc3cc05f2640ba31ce8ba070116605b88859ca6e3793**;
+currentPGOmtgSHA **c60aa7dc21e0e1f845bb4bcf419608297a756bc075b133938bfcc5f409aa3853**.
+All9jobs432training complete and aggregate digest/work equal prior4dd8; official
+Release-O3/profile-use/LTO1, full libraries/jemalloc, stamps and all source/input/
+historical pins checked. No training timing used as PLAY-cost evidence.
+Completed37files plus publication pins/README archived in
+`logs/cantrips-selected-source-pgo-b454-20261223-codex/completed`.
 
-- Command `flock -n build/scratch/claude_box.lock flock -n build/heavy.lock python3
-  docs/design/cantrips-selected-source-pgo-20261223/supervise-selected-source-pgo.py
-  STAGE OUTR/selected-source-pgo-b454.ADMISSION.json`.
-- Outer365959/session79253 holds BOTH globalbiglocks, inner365960, host365961,
-  pinned driver366190 started06:42:47.647. Official build child366393 actually started06:43:47.617456; instrumented
-  build37/37 completed by07:03. Actual training engine370281 observed07:03:18
-  with --threads32, original9jobs/432games. All9jobs/432traininggames finished by07:36, complete footer observed; all9
-  aggregate digests and deterministic work exactly match prior4dd8 training.
-  `OUTR/selected-source-pgo-b454.TRAINING-OBSERVED.json` preserves this observation.
-  Actual profile-use+LTO build phase3/3 is now compiling. Overall build/outer/timer
-  exits and strict qualification remain pending; this is not a cost result. Official command
-  is existing `./build.sh pgo` with eight original deckpaths + stagedCantripsCOPY.
-- Actual completion waiter **2593 VERIFIED running beforeGO06:42:47.387988**.
-  Separate recurring2h **365925/session31139 next08:41:13.006517**, verified live.
-  New supervisor/timer syntaxPASS/published separatepins; actual observer captures
-  launcher/timer toolreturncodes, never inferred markers.
-- Fresh nproc32/MemAvailable20.235GiB admission, compile1 for large TU RAM,
-  training32, RSS6/cache8192/minavail14; baseline1 only alongside. Routeidle driver
-  acquires selected-PGO/next-big/tail-next-big ownershiplocks too. Freshprobe0 on
-  allthree; no process cwd/writableFD in targetPGOdirs; all82historicalcopies intact.
-  Admission/resourceaudit/history references under OUTR; lease06:42:47.
-- On actual officialbuild+runner+outer0 and separatelyobservedtimer0, run
-  `python3 STAGE/driver.py qualify STAGE --launcher-exit STAGE/launcher-exit.json`.
-  Preserve anyactualnegative; no restamping oldPGO. Only current qualification0
-  admits new full1,700 early HinataPLAYcost. Larger quality stillblocked by old5.16×.
-  New cost plan `docs/design/cantrips-early-play-cost-20261222/early-play-cost-b454.PLAN.json`
-  keeps8jobs1700 unchanged. After its actual strict comparison, read-only compare
-  all1700 physical outcomes/playdigests/deterministicwork against preserved4dd8
-  cohort before calling the copy optimization behavior-preserving. No extra engine
-  run. Any mismatch is a retained negative requiring diagnosis.
-- Allv4 functional receipts/logs34files+pins and newPGOlaunch evidence normally
-  pushed at52c05af90. Source/test/scripts remain FROZEN throughqualification.
+**Current next stage: new unchanged1,700 early PLAY-cost STAGING**, session52507.
+Input `OUTR/selected-early-cost-b454-1111.input.json`, SHA
+3cd4162f74d5651ba8c7fee55e0578724f1ca7d01c71efe89f25cbaeeb9b277f.
+Newdestination `build/runs/cantrips-selected-early-play-cost-b454-1111-20261223-codex`.
+Uses currentPGO/currentv4functional, allfour1111, original common baseline and
+entire shippedHinata folder. Stager hashes/copies only; no engine launched yet.
+After actual stage0, inspect stage, arrange fresh resource/lock/timer/backup
+admission and verify64MiB parent stack, actual completion waiter and separate2h
+beforeGO. Same8jobs1700 from `early-play-cost-b454.PLAN.json`; nevertrim.
+After strict actual cost comparison, compare all1700 physical outcomes/playdigests/
+deterministicwork to preserved original4dd8 cohort; retain/diagnose any mismatch.
+No large quality while actualcost>3x. All source/test/scripts frozen throughnew
+comparison. Approved noTradeON/lifeGuardON integrates at following source update;
+1v1 staysOFF/control-mode untouched. Other optimization drafts remain unapplied.
 
 Diagnostic strict completion is published; finish baseline evidence on its actual normal exit.
 Baseline separate2h actual07:24:31 audited07:25:38 in
@@ -164,28 +153,26 @@ rulings and deck evidence are in [analysis-Cantrips.md](analysis-Cantrips.md).
 
 - ROOT is sole source/test/build/run owner. Fresh standby **cantrips_continuity_backup_2**
   verified repository/tool access and ROOT running/fresh lease; goal01a2a049-c5a1-
-  7f83-9418-c0903c00f3c3 ACTIVE. Latest actualcheck07:35:47 verified ROOT running,
-  ACTIVE lease07:25:38 (<11minutes), live PGO chain and baseline; training PID
-  had exited, without inferring success. ROOT subsequently observed432footer
-  and matching9aggregate digests/work plus live phase3 build07:36. Standby
-  timer48 verified armed07:36:11, next08:01:11 UTC; no ownership transfer.
+  7f83-9418-c0903c00f3c3 ACTIVE. Latest actualcheck08:01:11 verified ROOT running,
+  ACTIVE lease08:00:15 (<2minutes), baseline live. Standby timer50 VERIFIED
+  armed08:01:30, next08:26:30 UTC; no ownership transfer. ROOT has observed
+  actualPGOouter/timer0 and strictqualifier0, sent exact receipts to standby.
   Outgoing cleanup_continuity_backup reached approximate250K continuous context,
   handoff docs/design/cleanup-continuity-backup-handoff-20261223-codex.md written;
   replacement ACK verified, oldtimer82 retired. Outgoing finalreference scan
   PID289358/session43518 supervised88/89, no taskownership transfer.
 - ROOT25min: PID188084/session94757/completion1084, `OUTC/root-status-watch.py`.
-  Actual fire07:24:13.886736 AUDITED07:25:38 via root-status-0724-audit.json,
-  all13currentPIDs live. Training tail sampled4.018CPUcores, baseline.9996core,
-  MemAvailable19.836GiB; eight finished training jobs preserve prior digest/work.
-  Nativebaseline heartbeatgi243;229bufferedwins/15positiveheaders are NOT final
-  sample counts. NextROOT25min07:49:13.887001.
+  Actual fire07:49:13 AUDITED07:49 via root-status-0749-audit.json,
+  all12currentPIDs live. All432training complete/matching9prior digests/work;
+  mtg profile-use link complete; mtg-analyze final LTO link running. Baseline
+  fixed400/oneworker still live. NextROOT25min08:14:13.890861.
   Earlier first10min check01:59 actual31.09cores/nohealthfailures retained.
   Overall2h
   PID194307/session1945/cell1136 actual06:57:24 AUDITED06:58:16 via root-2h-status-0657-audit.json;
   next08:57:24.047888. All12currentPIDs live; baseline0.989core, MemAvailable18.322GiB,
   currentPGOstillbuilding, no completion inferred.
   Inspect progress and advance stages on every fire.
-- `OUTC/owner-lease.json` renewed07:36:26; renew while active. A heartbeat younger
+- `OUTC/owner-lease.json` renewed07:49:52; renew while active. A heartbeat younger
   than35minutes bars takeover; uncertain ownership means read-only inspection.
 - Keep the turn active. Active-cell timers and standby are verified only while
   the conversation survives. Local attachment of saved automation is UNVERIFIED;

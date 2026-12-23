@@ -1,0 +1,8 @@
+{
+  "observed_utc": "2026-12-23T06:42:44.045848+00:00",
+  "exit_code": 0,
+  "tool_session_id": 77570,
+  "pid": 365570,
+  "provenance": "Actual tools.write_stdin process exit_code0, not inferred stage markers.",
+  "pre_training_sha256": "0a070ea728fd272cba28448d1891ef7d8ed660ba795702da5292107a517bdf5a"
+}

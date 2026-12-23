@@ -1,6 +1,6 @@
 # Cantrips analysis — 2026-12-22
 
-## Current checkpoint — 07:00 UTC
+## Current checkpoint — 08:02 UTC
 
 The copy-only main-preparation optimization passed its fresh official build and
 all ten functional checks on PRIVATE f5183f749, sourceb4549e20/test26fbc49a.
@@ -10,10 +10,14 @@ states, work, priced units and read witnesses. Original fixture negatives are
 preserved; fresh normal decision epochs fix the demonstrated cache-history
 confound without weakening any comparison. No other draft was integrated.
 
-The exact-source official PGO is now compiling under verified completion and
-separate two-hour supervision; no current PGO or new cost result yet. After
-strict qualification, repeat the unchanged full 1,700-outcome same-pool
-Cantrips/Hinata cost check. The prior 5.1622054-times negative remains the
+The exact-source official PGO completed normally and its strict qualifier exited0.
+All432training outcomes and source/test, libraries, optimized flags, stamps and
+input pins checked. All nine training digests and work totals match prior4dd8.
+Completed evidence is archived in
+`logs/cantrips-selected-source-pgo-b454-20261223-codex/completed`.
+The unchanged full1,700-outcome same-pool cost check is now staging; no engine
+has launched. After strict comparison, compare every physical outcome/playdigest/
+work count to the original cohort. The prior5.1622054-times negative remains the
 current admission blocker; larger quality and final adoption remain unrun.
 
 USER approved guarded no-trade ON with life guard ON for goldfishing, at a
