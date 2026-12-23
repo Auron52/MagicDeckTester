@@ -642,6 +642,37 @@ TEST_CASE("Duel Q9: a Vialed Worldspine Image dies into three Wurms but leaves I
     CHECK(wurms == 3);
 }
 
+TEST_CASE("Duel Q9: a Vialed Emrakul Image has no printed graveyard-shuffle trigger")
+{
+    LoadQ9();
+    GameState own = FreshQ9(), X = FreshQ9();
+    own.deck_has_gy_shuffle = true;
+    own.players[0].graveyard.push_back(RealQ9("Forest", 70));
+    OursQ9(own, X, "Aether Vial", 20, false, /*charge=*/2);
+    MineQ9(X, "Emrakul, the Aeons Torn", 40);
+    own.players[0].hand.push_back(RealQ9("Phantasmal Image", 12));
+
+    const std::vector<Option> menu = MenuQ9(X, own, Window::EndStep);
+    const Option* copy = LabelledQ9(menu, "Aether Vial -> Phantasmal Image (copy Emrakul, the Aeons Torn");
+    REQUIRE(copy != nullptr);
+    GameState owner_after = own;
+    copy->pay(owner_after);
+    REQUIRE(FindQ9(owner_after, 12) >= 0);
+    REQUIRE(SacrificeTargetedImageCopy(owner_after, 12));
+    CHECK(InZoneQ9(owner_after.players[0].graveyard, 12));
+    CHECK(InZoneQ9(owner_after.players[0].graveyard, 70));
+    CHECK(owner_after.players[0].library.empty());
+
+    GameState printed = FreshQ9();
+    printed.deck_has_gy_shuffle = true;
+    printed.players[0].graveyard.push_back(RealQ9("Forest", 71));
+    MineQ9(printed, "Emrakul, the Aeons Torn", 72);
+    SacrificePermanentAt(printed, 0, FindQ9(printed, 72));
+    CHECK(printed.players[0].graveyard.empty());
+    CHECK(InZoneQ9(printed.players[0].library, 71));
+    CHECK(InZoneQ9(printed.players[0].library, 72));
+}
+
 TEST_CASE("Duel Q9: off-turn Vialed Image searches Apex Altisaur fight chains on the active board")
 {
     LoadQ9();

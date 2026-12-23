@@ -19038,7 +19038,19 @@ inline void OnCreatureDies(GameState& state, int dead_controller, const Card& de
     }
     // "Put into a graveyard from anywhere -> its owner shuffles their GRAVEYARD into their library"
     // (Emrakul / Ulamog the Infinite Gyre): the death site pushed the card first. Deck-gated (one bool).
-    FireGraveyardEntryTriggers(state, gy_owner, dead_card);
+    // A copied creature dies with its battlefield characteristics, but the card that
+    // entered the graveyard has its printed face (CR 400.7). In particular, an
+    // Image copying Emrakul does not acquire Emrakul's graveyard trigger. The
+    // death sites have already put that physical card in the owner's graveyard.
+    // Keep the old fallback for a second simultaneous original graveyard-shuffle
+    // trigger after the first one has moved the whole graveyard to the library.
+    if (!dead_was_token)
+    {
+        const auto& gy = state.players[gy_owner].graveyard;
+        const auto found = std::find_if(gy.rbegin(), gy.rend(), [&](const Card& c)
+        { return c.m_number == dead_card.m_number; });
+        FireGraveyardEntryTriggers(state, gy_owner, found != gy.rend() ? *found : dead_card);
+    }
 
     // Persist (Kitchen Finks / Murderous Redcap): "When this creature dies, if it had no -1/-1
     // counters on it, return it to the battlefield under its owner's control with a -1/-1 counter
