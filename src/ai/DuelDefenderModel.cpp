@@ -46,6 +46,26 @@ bool LoopHoldsAttacker(const GameState& s, const Permanent& attacker)
     return DefenderAttackerExile(s).loop && FadeExileTargetLegal(s, attacker, 1 - s.active_player_index);
 }
 
+bool AttackHoldFanOn(const GameState& s)
+{
+    if (!s.duel_hex_search) { return false; }   // a duel side's state only (duel::PrepareDuelState stamps it)
+    static const bool env = EnvOn("MTG_DUEL_ATTACK_HOLD");   // DEFAULT OFF (the standing attack exemption is the USER's)
+    return heurarm::Flag(heurarm::DUEL_ATTACK_HOLD, env);
+}
+
+bool MayHoldToBlock(const GameState& s, const Permanent& q)
+{
+    const int me = s.active_player_index;
+    if (q.controller_index != me || !(q.card.IsCreature() || q.is_animated)) { return false; }
+    for (const Permanent& a : s.battlefield)
+    {
+        if (a.controller_index == me || !(a.card.IsCreature() || a.is_animated)) { continue; }
+        if (a.card.HasKeyword(Keyword::Defender) || CombatPowerOf(a, s) <= 0) { continue; }
+        if (ctrlblock::CanBlock(s, q, a)) { return true; }
+    }
+    return false;
+}
+
 ExileAnswer DefenderAttackerExile(const GameState& s)
 {
     ExileAnswer out;
