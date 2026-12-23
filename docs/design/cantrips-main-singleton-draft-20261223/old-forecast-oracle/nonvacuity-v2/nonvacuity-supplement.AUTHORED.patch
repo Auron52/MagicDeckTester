@@ -1,0 +1,142 @@
+--- a/test/unit/test_cantrips.cpp
++++ b/test/unit/test_cantrips.cpp
+@@ -3838,6 +3838,72 @@
+     std::vector<const OFEvent*> out;
+     for(const auto& event:r.events){if(event.point==point){out.push_back(&event);}}return out;
+ }
++
++// Success evidence is separate from equality: equal failures/empty traces do
++// not qualify an actual-step positive. These checks never normalize receipts.
++enum class OFCompletion { NextMain, TriggerWin, FailedDraw, BoundaryWin };
++void OFRequireCompletion(const OFResult& r,const GameState& initial,
++                         OFCompletion expected,bool require_applied=true)
++{
++    INFO(r.exception);REQUIRE(r.exception.empty());
++    const auto applied=OFAt(r,OFPoint::Applied);
++    if(require_applied)
++    {
++        REQUIRE_FALSE(applied.empty());
++        for(const auto* event:applied)
++        {REQUIRE(event->receipt);REQUIRE(event->receipt->choices.size()==1);}
++    }
++    if(expected==OFCompletion::NextMain)
++    {
++        // PlayOutFrom(N+1) finishes the resumed turn, then RunTurn advances
++        // the round BEFORE upkeep/draw/main1. Outcome -1 alone proves none
++        // of that: observe the exact native AI entering next main1 alive.
++        REQUIRE(r.outcome==-1);
++        REQUIRE_FALSE(r.board.player_lost_on_draw);
++        REQUIRE_FALSE(SelfHasLost(r.board));REQUIRE_FALSE(OpponentHasLost(r.board));
++        REQUIRE(r.board.turn_number==initial.turn_number+1);
++        const auto entries=OFAt(r,OFPoint::Entry);
++        REQUIRE(std::any_of(entries.begin(),entries.end(),[&](const OFEvent* e)
++        {return e->board.turn_number==initial.turn_number+1
++             && e->board.phase==Phase::PreCombatMain && e->board.step==Step::MainPhase
++             && !SelfHasLost(e->board) && !OpponentHasLost(e->board);}));
++        return;
++    }
++    // These fixtures genuinely end in the resumed round, so demanding a
++    // next-turn entry would be incorrect. Raw terminal pins still compare.
++    REQUIRE(r.board.turn_number==initial.turn_number);
++    if(expected==OFCompletion::FailedDraw)
++    {
++        REQUIRE(r.outcome==-1);REQUIRE(r.board.player_lost_on_draw);
++        REQUIRE_FALSE(OpponentHasLost(r.board));
++        REQUIRE(std::any_of(applied.begin(),applied.end(),[](const OFEvent* e)
++        {return e->board.player_lost_on_draw;}));
++        return;
++    }
++    REQUIRE(r.outcome==initial.turn_number);REQUIRE(OpponentHasLost(r.board));
++    REQUIRE_FALSE(r.board.player_lost_on_draw);
++    const auto terminal=expected==OFCompletion::BoundaryWin
++        ? OFAt(r,OFPoint::Invalidated) : applied;
++    REQUIRE(std::any_of(terminal.begin(),terminal.end(),[](const OFEvent* e)
++    {return OpponentHasLost(e->board);}));
++    if(expected==OFCompletion::BoundaryWin)
++    {
++        // The old exit drain can kill BEFORE catch applies anything. This
++        // is an invalidation/terminal control, never Applied-positive credit.
++        const auto unwound=OFAt(r,OFPoint::Unwound);
++        REQUIRE(std::any_of(unwound.begin(),unwound.end(),[](const OFEvent* e)
++        {return OpponentHasLost(e->board);}));
++    }
++}
++void OFRequireFixtureCompletion(const OFResult& r,const GameState& initial,int variant)
++{
++    const auto expected=variant==2 ? OFCompletion::TriggerWin
++        : variant==4 ? OFCompletion::FailedDraw
++        : variant==6 ? OFCompletion::BoundaryWin : OFCompletion::NextMain;
++    // Empty-stack refusal controls also have no forced actual step to credit.
++    OFRequireCompletion(r,initial,expected,variant!=6 && variant!=7 && variant!=9);
++}
++
+ void OFSameActual(const OFResult& original,const OFResult& candidate)
+ {
+     OFSameEnd(original,candidate);
+@@ -3918,6 +3984,8 @@
+         OFSameArm(a0,a1);OFSameArm(a0,a2);OFSameArm(a0,a3);
+         OFSameArm(b0,b1);OFSameArm(b0,b2);
+         OFSameActual(a0,b0);OFSameActual(a2,b2);OFSameActual(a3,b1);
++        for(const auto* run:{&a0,&a1,&a2,&a3,&b0,&b1,&b2})
++        {OFRequireFixtureCompletion(*run,initial,variant);}
+         CHECK(OFAt(a0,OFPoint::Preflight).empty()); // ORIGINAL does not preflight
+         if(variant==0 || variant==2 || variant==3 || variant==4 || variant==5 || variant==6)
+         {
+@@ -3943,6 +4011,7 @@
+         {
+             const auto c0=OFRun(initial,pre,2),c1=OFRun(initial,pre,2);
+             OFSameArm(c0,c1);OFSameActual(a0,c0);OFSameActual(c0,b0);
++            OFRequireFixtureCompletion(c0,initial,variant);OFRequireFixtureCompletion(c1,initial,variant);
+         }
+         if(variant==3)
+         {
+@@ -3984,6 +4053,8 @@
+         const auto a0=OFRun(initial,pre,0),a1=OFRun(initial,pre,0);
+         const auto c0=OFRun(initial,pre,2),c1=OFRun(initial,pre,2),a2=OFRun(initial,pre,0);
+         OFSameArm(a0,a1);OFSameArm(a0,a2);OFSameArm(c0,c1);OFSameActual(a0,c0);
++        for(const auto* run:{&a0,&a1,&a2,&c0,&c1})
++        {OFRequireCompletion(*run,initial,OFCompletion::NextMain);}
+         const auto preflights=OFAt(c0,OFPoint::Preflight);REQUIRE_FALSE(preflights.empty());
+         CHECK_FALSE(preflights[0]->receipt);
+         // C intentionally collects and then uses the complete ORIGINAL path.
+@@ -3995,6 +4066,8 @@
+         const auto warm_a1=OFRun(initial,pre,0,true,false,{},true);
+         const auto warm_c1=OFRun(initial,pre,2,true,false,{},true);
+         OFSameArm(warm_a0,warm_a1);OFSameArm(warm_c0,warm_c1);OFSameActual(warm_a0,warm_c0);
++        for(const auto* run:{&warm_a0,&warm_a1,&warm_c0,&warm_c1})
++        {OFRequireCompletion(*run,initial,OFCompletion::NextMain);}
+         // Cold-versus-warm and A-versus-C work deltas remain recorded, not
+         // asserted equal or removed as an unproved cache-noise exemption.
+ 
+@@ -4020,15 +4093,18 @@
+         const auto a0=OFRun(initial,pre,0,true,true),a1=OFRun(initial,pre,0,true,true);
+         const auto b0=OFRun(initial,pre,1,true,true),a2=OFRun(initial,pre,0,true,true);
+         OFSameArm(a0,a1);OFSameArm(a0,a2);OFSameActual(a0,b0);
++        for(const auto* run:{&a0,&a1,&a2,&b0})
++        {OFRequireCompletion(*run,initial,OFCompletion::NextMain);}
+         const auto no_observer=OFRun(initial,pre,0,false,true);
+-        OFSameEnd(a0,no_observer);
++        REQUIRE(no_observer.exception.empty());
++        OFSameEnd(a0,no_observer); // OFF has no trace; ON above must prove Applied + next main.
+         CHECK(OFDelta(a0.after,a0.before)==OFDelta(no_observer.after,no_observer.before));
+         // Strict comparisons also apply in terminal fixtures above. A residual
+         // terminal-only prediction is reported, not dropped to green this test.
+     }
+ }
+ 
+-TEST_CASE("Cantrips OLD forecast oracle: installed script owners and cursors preserve baseline acceptance")
++TEST_CASE("Cantrips OLD forecast oracle: owner/cursor acceptance negatives never qualify continuation")
+ {
+     if(HumanPlayActive()||DecisionUnpruned()){return;}
+     HumanPlaySuppress autonomous;CBArm arm(true,true,true,true);
+@@ -4046,7 +4122,9 @@
+         const auto before=initial;CHECK_FALSE(MtgTestSeam::CurrentMainSingleton(guard,initial,pre));
+         CHECK(boardid::BoardsEqual(initial,before));
+         const auto a0=OFRun(initial,pre,0),a1=OFRun(initial,pre,0),b0=OFRun(initial,pre,1);
+-        OFSameArm(a0,a1);OFSameActual(a0,b0); // includes identical exceptions, if any
++        // Negative admission control only. Exact baseline type/message stays
++        // compared; an equal rejection earns NO completed-continuation credit.
++        OFSameArm(a0,a1);OFSameActual(a0,b0);
+     }
+     // An already committed owner bypasses the fast step without losing its
+     // plan. Compare the actual host rather than interpreting this as a suffix.
