@@ -2827,3 +2827,8 @@ pairings, so the focused replay was checked directly against its own manifest.
 The repository reference safety scan passed after creation of the new
 integration worktree: **101** checkouts/worktrees scanned, all references
 protected (`build/scratch/duel/refscan_20261223_0752.log`).
+
+The unresolved viewer live walk now has a test-only diagnostic commit on
+`wip/duel-viewer-five` **`3adf7c4be`**: if `/api/step` resets again, its result
+will report the failing decision frame and elapsed time. `node --check`
+passed; the live rerun still waits for the integrated binary.
