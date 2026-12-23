@@ -3367,9 +3367,10 @@ stage-4 primary-viewer review is claimed.
    clean them. Primary branch `feature/control-mode` includes this handoff
    and pushes to `backup/duel-overnight-20261217-0335`.
 
-The post-worktree reference scan `build/scratch/duel/refscan_20261223_1132.log`
-was still running at ~11:38 (PID **2204058**, checking 109 worktrees). Wait
-for its exit and fix any unsafe reference before removing a worktree, restarting
-the viewer or ending a session. The prior scan passed 108 worktrees at
-`refscan_20261223_1112.log`. No new reference was shown by primary
-`git status --short references` at handoff.
+The post-worktree reference scan
+`build/scratch/duel/refscan_20261223_1132.log` completed **rc0** after
+scanning all **109** checkouts/worktrees: every untracked or modified
+reference is protected on origin or the autosave branch. No new reference
+was shown by primary `git status --short references` at handoff. Run the
+scan again before any worktree removal, viewer restart or later session
+close, as required by `CLAUDE.md`.
