@@ -2466,3 +2466,26 @@ state-based-action parity assertion for the printed Image graveyard card and
 three Wurm tokens. Exact-head Windows run **51223152371** is pending; the
 earlier `3a956b0a8` run remains in progress under the branch's no-cancel
 concurrency rule. No result or integration verdict yet.
+
+## CODEX Terastodon matched 4/6/8 width follow-up (2026-12-23 ~02:04 UTC)
+
+USER reiterated that the searched target list should be very small on some
+boards and that the ceiling needs measurement. The revised provider selector
+at `wip/duel-tera-small-menu` `500583301` already has a one-choice test for
+six weak opposing lands and a cap-four desperate-board test preserving
+opposing target counts 0, 1, 2 and 3. Its exact-head Windows run
+**51219606305** is pending behind **51216632834**; the Linux build and
+cap-eight/cap-four paired replay are still queued behind the occupied local
+lane. A head-guarded **cap-six** focus and matched 20-game replay was queued
+after cap four (`build/scratch/duel/tera_small_500/replay6.sh`, PID 1932678).
+The post-run script will check all three arms' completed results and traces,
+then write `build/scratch/duel/tera_small_500/width_comparison.md`. None of
+these arms has run yet; no default-width verdict is justified.
+
+A copy-zone source review also found a further Image face risk: the shared
+`OnCreatureDies` passes the copied battlefield face to
+`FireGraveyardEntryTriggers`, while an Image card entering the graveyard has
+its printed face. An Image copying an Emrakul graveyard-shuffle face could
+therefore request a shuffle for the wrong card. The Worldspine branch corrects
+zone pushes but does not yet correct this trigger input. Keep its Image face
+integration blocked until this path is audited and repaired.
