@@ -38,6 +38,17 @@ upkeep triggers before recording the cast-time pin. The existing `CastOffSuspend
 `PrepareFixedBurnPin(..., "", ...)` currently takes the first legal target, so a traced face hit is not evidence of a
 searched choice.
 
+Source update (2026-12-23): the Windows-green combined candidate
+`wip/duel-tera-put` `1673b2b7f` includes the Rift Bolt upkeep target fan,
+with tests for every legal target, two simultaneous Bolts whose second menu
+changes after the first resolves, and target ranks beyond a four-bit menu
+(`test/unit/test_duel_suspend_burn.cpp`). It also includes the Cosi's Trickster
+opponent-shuffle watcher and Vial window tests
+(`test/unit/test_duel_vial_q9.cpp`). Windows run 51197749449 passed the full
+unit suite. These source gaps are repaired on that candidate; the final
+integrated replay and both-seat audit remain required for stage 3. The
+pre-census table above describes the older frozen binary.
+
 ## Partial trace audit while the first census runs (2026-12-22)
 
 The first ten `CEN__Stompy__Merfolk` deals (Stompy seat A) finished on the frozen `duel-int`
