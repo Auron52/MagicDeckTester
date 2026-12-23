@@ -2873,8 +2873,9 @@ five-deck pairings, with identical job specifications and paired seat-swap
 seeds as the frozen census; each ordered pair has five games on the play. Its
 SHA-256 is `5a83e39cbbf1dfdf36c257c9c15bd8dd8230a4a28774714e4150601115243650`.
 The matching zero-game dry manifest and `run_final_tip.sh` are staged in that
-scratch directory. The runner requires an explicit worktree and full source
-head, dry-parses before play, holds both big-box locks, saves both sides' logs
+scratch directory. The runner requires an explicit worktree, full source head
+and successful exact-head gate marker. It dry-parses before play, holds both
+big-box locks, saves both sides' logs
 and traces, then invokes `scripts/verify_duel_small_set_census.py`. It has not
 been launched: the final integrated source/cap and exact-head gate must settle
 first. No existing census output is reused.
