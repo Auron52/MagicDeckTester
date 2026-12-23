@@ -7,6 +7,12 @@
 # accepted-with-regressions (overnight, 2026-12-09): Keep Mana keep-table adoption (K=17 fast): every changed game attributed by keep_adoption_attribution.py to a mulligan-count/bottom/bottom-order change; the 7 same-hand games reproduce the table-OFF digest under MTG_EXHAUSTIVE_BOTTOM=0 (bottoming-method residue). Net faster on every tier.
 # accepted-with-regressions (overnight, 2026-12-15): CMC Burn K17 user bucket merges: all 25 cases improve; all 14325 physical games replayed, 6968 mull-count + 4212 bottom + 212 order-only changes, 0 unexplained; 581 searched slowdowns all changed starting hands (483 mull-count, 98 bottom). KEEP -0.207750t and confound3 BOTTOM -0.181750t pass. Regression/overnight measured source c9aec00fb0c0af967049a904d9ab6256edc08f6b; current 25e8bfb96a4b328d3ea800ba13ae843796f99181 smoke reproduces all 1175 CMC turns/digests exactly; later Buyback/Anvil/Scepter/Ascension/suspend changes not remeasured in preserved deeper tiers. See docs/design/cmc-burn-mulligan-adoption-20261215-codex.md and physical-parity-reviewed.json.
 # accepted-with-regressions (overnight, 2026-12-15): CMC Burn canonical leafless d6/b20/single/relaxed-alpha play policy: all 25 current-source cases/14325 physical games reviewed; 21 searched slower games all recover at4x/16x, net +15 turns (d0 0/10000, d3 +10/1725, solo play +4/2100, 2HG +1/500). All214 changed games exact proper old/no-sidecar and new paired traces, same openings/mulligans. Smoke units .690x (solo play .561x, 2HG .582x, d3 1.150x); documented cost/quality trade retained. Learned model DISABLED; no trust depth. All25cases now measured on source25e8bfb96a4b328d3ea800ba13ae843796f99181, superseding the previous CMC deeper-tier source limit. See docs/design/cmc-burn-valueleaf-adoption-20261215-codex.md.
+# accepted-with-regressions (smoke, 2026-12-23): one-applier (the real game applies plans through the search's applier): searched 0 slower / 5 faster; d0 541 slower / 1088 faster, net faster; fresh-seed paired A/B passed the USER condition (Hinata, Maze's End not worse; 20/21 slower recover at d8 b0, the 21st is old-engine budget noise)
+# accepted-with-regressions (regression, 2026-12-23): one-applier: searched 3 slower (mazesend d5 s1041 gi72 5->6, gi101 4->5, s3003 gi26 4->5; all recover the old turn at d8 b0) / 6 faster; d0 547 slower / 1157 faster, net faster; refs 0 drift
+# accepted-with-regressions (smoke, 2026-12-22): Firebreathing final-source priority legality fix: d3 gi42 and d5 gi61 one-turn budget churn recovered at 4x/16x; searched net faster.
+# accepted-with-regressions (smoke, 2026-12-23): Firebreathing d3 gi18, d5 gi75, 2HG d5 gi18: one-turn slower at default budget; all recover old turn at 4x and 16x search budget; net averages improve after Snow upkeep canonicalization
+# accepted-with-regressions (regression, 2026-12-23): Firebreathing upkeep search canonicalization: 65 faster and 12 slower vs prior source over 450 searched games; nine slower have changed hand or draws and three same-draw slowdowns recover at 4x/16x; all searched averages improve; same-run cost 0.79x Hinata
+# accepted-with-regressions (smoke, 2026-12-23): Firebreathing upkeep search canonicalization: 60 faster and two slower vs prior smoke; gi55 changed kept hand and gi84 changed draws, all 50 same-score play changes have full old/new legal traces; all searched averages improve
 # accepted-with-regressions (smoke, 2026-12-24): native same-plan haste: only elves/fungusv3 move; searched 0 slower / 0 faster (5 play-changed at same score); d0 unchanged
 # accepted-with-regressions (regression, 2026-12-24): native same-plan haste: only elves/elves2hg/fungusv3 move; searched 0 slower / 7 faster; d0 unchanged; refs 0 drift
 # Key: <deck>_<mode>_d<depth>_s<seed> = <avg>[/<play_digest>]   (avg = mean turn-to-win, unwon = max_turns+1)
@@ -189,8 +195,8 @@ dragons_smoke_d0_s1001=5.8640/6fafb8594380e15d
 dragons_smoke_d3_s1001=5.6400/bdd80c62d1973d2d
 dragons_smoke_d5_s1001=5.6123/edcce14ba52d1c1f
 firebreathing_smoke_d0_s1001=7.3030/4476d3460ea9a6a5
-firebreathing_smoke_d3_s1001=6.3333/6fe25e607d73799d
-firebreathing_smoke_d5_s1001=6.3100/389b16402cab4f70
+firebreathing_smoke_d3_s1001=5.9733/dc0a059f6b2f062b
+firebreathing_smoke_d5_s1001=5.9600/f34ab6478c38d168
 breaching_smoke_d0_s1001=4.8460/eaf9caa357f7a0b6
 breaching_smoke_d3_s1001=3.0800/08e4ac12962ee88c
 breaching_smoke_d5_s1001=3.0971/7e4d20b69ea58e13
@@ -230,7 +236,7 @@ mirrorwing2hg_smoke_d5_s1001=4.6000/7454528d354add43
 stompy2hg_smoke_d5_s1001=4.2200/e8d8cd84a3d6ffe1
 kittyv32hg_smoke_d5_s1001=4.3200/d3b37419aeddb639
 dragons2hg_smoke_d5_s1001=6.1800/7c437fe230d7407f
-firebreathing2hg_smoke_d5_s1001=6.6400/1305efc8e6d7244b
+firebreathing2hg_smoke_d5_s1001=6.2800/930ce2c0aeed9b85
 breaching2hg_smoke_d5_s1001=3.0800/bd10dcdb547310ce
 critter2hg_smoke_d5_s1001=4.6200/45f4ff86597348b9
 lhc2hg_smoke_d5_s1001=4.9600/b568f633f597d402
@@ -666,9 +672,9 @@ dragons_regression_d3_s2002=5.4900/0b662cd3a56d357c
 dragons_regression_d5_s2002=5.5380/0aa3de57e09f9009
 dragons_regression_d5_s3003=5.5080/da9db9f6852fce1f
 firebreathing_regression_d0_s2002=7.3380/b50ff92f80b59787
-firebreathing_regression_d3_s2002=6.4900/22ece724a994478a
-firebreathing_regression_d5_s2002=6.4000/a0aa75fc61927b86
-firebreathing_regression_d5_s3003=6.3533/436ca681a8b5fa0e
+firebreathing_regression_d3_s2002=6.0200/9917592b906b9108
+firebreathing_regression_d5_s2002=6.0467/bd5ed2215414ab8a
+firebreathing_regression_d5_s3003=5.9933/73e32ead61ac1fc7
 breaching_regression_d0_s2002=4.8260/fe9f22b35a9ebf17
 breaching_regression_d3_s2002=3.1200/b34529bf8c6192cb
 breaching_regression_d5_s2002=3.1020/387e47b1e5194183
@@ -703,7 +709,7 @@ whiteknights2hg_regression_d5_s2002=4.5400/b497197b7d3176cb
 fivecolour2hg_regression_d5_s2002=5.2533/ca5e17931ea4a5ff
 fluctuator2hg_regression_d5_s2002=3.5100/b1a2b10306370517
 angels2hg_regression_d5_s2002=5.1400/56adbb4ab4e2bf70
-firebreathing2hg_regression_d5_s2002=7.2000/1cde9f576b21de3b
+firebreathing2hg_regression_d5_s2002=6.7200/1d8c36379cf2658e
 pd2hg_regression_d5_s2002=5.6667/dc4a0871672beb1f
 fluctuator_regression_d0_s2002=5.1080/fed2780615eab08e
 fluctuator_regression_d3_s2002=3.6600/3a78352d83ce984e
