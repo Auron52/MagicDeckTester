@@ -2639,3 +2639,19 @@ stage-3 census still needs all 20 ordered pairings even though the review
 shortlist uses one seat per unordered pair. Local cap 4/6/8 width replays
 remain queued behind the occupied small-job lane; the lane currently has
 active cast-order and Midrange Burn builds, so its waiters are not stalled.
+
+## CODEX Windows test-fixture repair (2026-12-23 ~04:47 UTC)
+
+The stable Ghalta branch's exact-head Windows run **51236964693** failed in
+Release test compilation: new fixtures called `Library::clear()`, which does
+not exist, and passed `Library` to a helper taking `std::vector<Card>`. These
+are test-source errors, not a game-result verdict. The helper now accepts any
+zone with iterators on `wip/duel-int-tera-image` **`a31c75143`**. The Ghalta
+fixtures now reset a library with `Library{}` on `wip/duel-ghalta-stable`
+**`91dd123a6`**. Both fixes are present on the furthest Image/Incinerator
+descendant `wip/duel-image-incinerator` **`f97c04362`**. All three heads are
+pushed and have new exact-head Windows runs **51249723882**, **51249798570**,
+and **51249831860** respectively; none has a verdict yet. An exact-head Linux
+build, focused Q9 units and full units are queued for `f97c04362` under
+`build/scratch/duel/image_incinerator_f97/`. Older unstarted gates for the
+superseded `558d144ff`, `bb0116d26`, and `7bf432693` heads were stopped.
