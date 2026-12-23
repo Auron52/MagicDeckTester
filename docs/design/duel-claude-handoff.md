@@ -3190,3 +3190,10 @@ reference is protected on origin or the autosave branch. The trial head
 predates the later name-only hand-cost fix, so its matched cap comparisons
 measure the earlier source; a final-tip replay will still be needed after the
 cap and post-put trigger change are integrated.
+
+The older `c0d2ff679` integrated Linux gate (`int/final_c0/gate.sh`) was
+still waiting for a lane with a zero-byte build log. Since c0 is an ancestor
+of the exact-head `f7be65aa0` gate, it was stopped and marked
+`int/final_c0/SUPERSEDED` to release that queue position. Its already-passed
+Windows run 51279966637 remains valid for c0 only; the f7 Windows and Linux
+gates are the current source verdicts.
