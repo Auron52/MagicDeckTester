@@ -2531,3 +2531,22 @@ Artifact type, and the token's own targeted sacrifice. JSON parses and
 is compiling; exact-head **51227011492** is pending. There is no local gate or
 replay verdict yet, and this branch must not be integrated until those checks
 pass and the remaining copy-face audit is resolved.
+
+## CODEX Terastodon/Image/viewer WIP integration (2026-12-23 ~02:35 UTC)
+
+Created and pushed **`wip/duel-int-tera-image` `2d1dd956b`** in a separate
+full worktree from Terastodon's provider-owned narrow-menu head `500583301`.
+It merged the Image physical-zone/Vaultborn descendant `b4f4350cf` and the
+five-deck viewer branch `890b89b76` without conflicts; both source heads are
+ancestors of the clean integration tip. The viewer merge brought only docs,
+because the source was already in the linear Terastodon lineage. A read-only
+merge preview confirmed the source pair was clean before the merge;
+`git diff --check 500583301..HEAD` passed afterward. Exact-head Windows run
+**51228583992** is compiling. A head-guarded Linux Release build, focused
+`Terastodon duel*` and `Duel Q9*` units, and full units are queued under
+`build/scratch/duel/int/tera_image_2d1/gate.sh` (PID 1942479). The primary
+viewer is still running its old API and has not been restarted. This is a WIP
+integration test, not a stage-3 or landing verdict: source CI, local gates,
+matched replays, the external-play sweep, and open copy faces remain owed.
+The session-close reference-safety scan passed all 95 checkouts/worktrees:
+every modified or untracked reference is protected on origin or autosave.
