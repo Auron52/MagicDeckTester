@@ -1,0 +1,20 @@
+{
+  "argv": [
+    "/workspaces/MagicDeckTester/build/runs/cantrips-native-work-new-r1-20261223-codex/lib/ld-linux-x86-64.so.2",
+    "--inhibit-cache",
+    "--library-path",
+    "/workspaces/MagicDeckTester/build/runs/cantrips-native-work-new-r1-20261223-codex/lib",
+    "/workspaces/MagicDeckTester/build/runs/cantrips-native-work-new-r1-20261223-codex/bin/mtg",
+    "--batch",
+    "manifest.json",
+    "--threads",
+    "2",
+    "--gate-probe",
+    "--game-log-dir",
+    "wins"
+  ],
+  "parent_pid": 430487,
+  "pid": 430549,
+  "stage_sha256": "3daf1ce445d0beaf29978ee6865ec8aa5054061e075895c4902201895e08ab2a",
+  "utc": "2026-12-23T11:55:16.939931+00:00"
+}

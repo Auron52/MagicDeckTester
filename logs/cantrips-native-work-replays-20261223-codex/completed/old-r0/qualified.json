@@ -1,0 +1,75 @@
+{
+  "final_pins": {
+    "/workspaces/MagicDeckTester/build/runs/cantrips-native-work-old-r0-20261223-codex/qualify-native-work-replay.py": "9e99061cf210862d3704e213a2155b5d74f05a21e719bcb39da84cc530967963",
+    "/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/native-work-old-r0.ADMISSION.json": "41f8dadd1b03d8ed55a6f426f27f13da7ffbe41578f6e8290191f5fd7a4bec02",
+    "ADMISSION.json": "9018a950f8815ac037aacb6e838a8b4f42f7a8cbf25db6db347f793d814fefa3",
+    "ENGINE_EXIT.json": "3081214c3cda5f137018601f7e4b6469225841f9b92ae755a0cf0cd620af0d16",
+    "ENGINE_STARTED.json": "9fc22c0055d67f83330bdd8f9d3dc12e55ccd9457172dc8df411ee87b81ec21f",
+    "LOADER_CHECK.json": "11836bd454dc468e16d633ca4ffa192e9ac3cdf0c94ad851781c0a96260e6cea",
+    "ROOT_2H_EXIT.json": "6d370b39afc10421c4eb3e75768b622d756f7593f5af5e784ab7c62675134234",
+    "ROOT_2H_NEXT.json": "c92967b7e6cc61d762333d750f040bf20b0013d4a6810a3b2d7c897b99fdb9e8",
+    "ROOT_GO.json": "57c865bd1a7d971ee5886db8921f9c6fa132a5f8ab1c4d070ab8d8ff6762228d",
+    "ROOT_PARENT.json": "181e09cb18775652e2e68489ce7d9c7ef83c4f5b8107d7ae8405cb27c0b7de51",
+    "ROOT_PARENT_COMPLETE.json": "717f083ffdb0f6cb4ec5142352bd17f4f4ec5bc5608e5f69ccb11033c1103d38",
+    "STAGED.json": "88fbf2f7d17667e023e295f1f7215191aa6298b5b95329f80585f4ae436c8d72",
+    "STARTED.json": "927dc07db72cadbc7657279543a8034713ccc40f763f7f4bd0b6eda81953fcf3",
+    "__pycache__/run-native-work-replay.cpython-312.pyc": "45378611fba7cc9d52a8ea95baf3f9cbd6751f5502e60c9335c9c0f64e50e4f8",
+    "batch.stderr": "c6a27a32743bbbdf2d3c8e024718cbc9843fa1dd01a79d937d9d06011df02a34",
+    "batch.stdout": "52bcfb9826aa344e5401fd60edae7b40f88e0285a6089dbf66ed1f3afadb8351",
+    "bin/mtg": "75f684a55b3af901b29086405510bbb9e6cc7b8f60a0004505109770b317c1ba",
+    "decks/Cantrips/Cantrips.cod": "fc33778a78dc02854ce56cff3ef360753f49734594dc1912a80c8416b8cebb5e",
+    "decks/Cantrips/Cantrips.profile.json": "edbc2eb0e5695a3a0636bc20fe87769773ac99566daed67aea33227d57470f20",
+    "launcher-exit.json": "8a4b5055dd06e4e26537e607d533ace4367d413324bba8aee56a609bef818872",
+    "lib/ld-linux-x86-64.so.2": "4f961aefd1ecbc91b6de5980623aa389ca56e8bfb5f2a1d2a0b94b54b0fde894",
+    "lib/libc.so.6": "de259f5276c4a991f78bf87225d6b40e56edbffe0dcbc0ffca36ec7fe30f3f77",
+    "lib/libgcc_s.so.1": "02f3f192bf5f79b811f1e34a650fea443d407408703448906585232383957f60",
+    "lib/libjemalloc.so.2": "567efa52ecf445d5966025e1dcfd6b927a986472d272be3742f74a4a373baf12",
+    "lib/libm.so.6": "3c24a53ee35c2ce0c67240e62bff699c4bddcd7cf8993d5d7ad29157ba072c99",
+    "lib/libstdc++.so.6": "a68762c86d371e6041f03f03a33a78fa235809ae7d81c90185940c93c3535aed",
+    "lib/libz.so.1": "9b64150b28505a33d6bc3ecf709c279f6de97a1c184dbda65d06ee4537f6d286",
+    "logs/batch/heartbeat.txt": "12f32e5020d3938edd0c97919dd87d079bae44b066cbdc99f17adde8f82526eb",
+    "manifest.json": "be076db55a1d7a1931a3a68e98fd263a97047204164a24d3a628e86fc7510ddd",
+    "prepare-native-work-replay.py": "3507ab10e222fe5a666b8b9942666f69d973e539a101263f9e05a05164fbc6b1",
+    "qualify-native-work-replay.py": "9e99061cf210862d3704e213a2155b5d74f05a21e719bcb39da84cc530967963",
+    "run-native-work-replay.py": "a97b52dad95cfe49b49209bd371b3c41164018c87daa221f2379e54691d41054",
+    "src/ai/data/heuristic_defaults.env": "b1672df6dff7547c2a3b19d33fbe00ae7d49e1649e1737303daf7cedd01a9c8b",
+    "src/cards/data/cards.json": "a342eb63f2484c6632b332214908acaf3f035d808bbd3a00d9ba42642a959fca",
+    "wins/native_work_gi202.units": "650379de4dcc94950019a8bb12e2337998231bdc557139f1081f594287bdc8db",
+    "wins/native_work_gi202.wins": "63a11f6430dbac592a2cc48dc69876d7ba8a8a81b4a1b190d9e8e698cd8b3e84",
+    "wins/native_work_gi62.units": "b974b2aca4ec1052b1e5ef5488600999817541f56f78ee8d49d7b6f998262e5f",
+    "wins/native_work_gi62.wins": "2bef07853f8fed158ec2709629ced3e2ddbcebc391d449487f92ac38e33ebcd5"
+  },
+  "physical_outcomes": [
+    {
+      "digest": "a0fb42010d7cb396",
+      "game_index": 62,
+      "name": "native_work_gi62",
+      "native32_differences": {
+        "units": {
+          "native32": 3428219,
+          "replay": 3428221
+        }
+      },
+      "original_job": "cantrips_regression_d5_s2002",
+      "seed": 2064,
+      "turn": 5,
+      "units": 3428221
+    },
+    {
+      "digest": "21b0ff21c389db4f",
+      "game_index": 202,
+      "name": "native_work_gi202",
+      "native32_differences": {},
+      "original_job": "cantrips_regression_d5_s2002",
+      "seed": 2204,
+      "turn": 5,
+      "units": 4202337
+    }
+  ],
+  "scope": "Fresh-process two-target diagnostic only; original worker history is not reconstructed. All differences retained. No cost, quality, profile or adoption certificate.",
+  "source_tree": "4dd8bf680fc7fc145c44fbc91a11b02444cf7944",
+  "stage_sha256": "88fbf2f7d17667e023e295f1f7215191aa6298b5b95329f80585f4ae436c8d72",
+  "status": "TWO_TARGET_NATIVE_REPLAY_NORMAL_COMPLETION_DIFFERENCES_RETAINED",
+  "test_tree": "e7b70effe5e71d21a5e631d2f7bded71c1d54d34",
+  "utc": "2026-12-23T11:45:45.449424+00:00"
+}

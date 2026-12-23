@@ -1,0 +1,57 @@
+{
+  "owner": "/root",
+  "admitted": true,
+  "utc": "2026-12-23T11:44:42.722786+00:00",
+  "stage_sha256": "2abe63b32cd37065de89aeb551b72270dec0becb0631e2019f0ac236ceb1e9b3",
+  "runner_sha256": "d326c8b0e7fcde9be2125ef2f1ef1563a3aed138450d288e8592c5f9ed5f2e4e",
+  "actual_nproc": 32,
+  "workers": 1,
+  "completion_waiter_evidence": "functions cell3126 actually armed and functions.wait verified LIVE before GO",
+  "separate_two_hour_timer_evidence": {
+    "pid": 427525,
+    "tool_session_id": 97779,
+    "next_utc": "2026-12-23T13:40:34.122208+00:00"
+  },
+  "ownership_timer_evidence": "ROOT25 PID188084/cell1084 and overall2h PID194307/cell1136 verifiedlive beforeGO; goalACTIVE",
+  "same_type_backup": "Codex /root/cantrips_continuity_backup_2 verifiedrunning via list_agents beforeGO; timer66next11:48:36",
+  "box_load_evidence": {
+    "utc": "2026-12-23T11:44:42.722786+00:00",
+    "actual_nproc": 32,
+    "mem_available_gib": 20.071880340576172,
+    "verified_live_pids": [
+      188084,
+      194307,
+      273799,
+      273800,
+      273802,
+      273821,
+      416430,
+      416451,
+      427581,
+      427582,
+      427601,
+      427608,
+      427525,
+      427526
+    ],
+    "active_engine_compilers": [
+      {
+        "pid": 273802,
+        "comm": "mtg",
+        "argv": [
+          "/workspaces/MagicDeckTester/build/runs/cantrips-baseline-followup-20261222-codex/bin/mtg",
+          "--batch",
+          "/workspaces/MagicDeckTester/build/runs/cantrips-baseline-followup-20261222-codex/logs/discard_analysis/Cantrips/evidence/manifest.json",
+          "--threads",
+          "1",
+          "--game-log-dir",
+          "/workspaces/MagicDeckTester/build/runs/cantrips-baseline-followup-20261222-codex/logs/discard_analysis/Cantrips/evidence/wins"
+        ]
+      }
+    ],
+    "loadavg": "1.33 2.05 9.97 2/1041 428428",
+    "reason": "Only immutable one-worker baseline active; completed fixed1700/strict/native comparisons. PRIMARY1+native2+baseline1 fit four small slots.",
+    "no_big_run": true
+  },
+  "scope": "Functional/raw controls or two-worker determinism only; no performance/adoption certificate"
+}

@@ -1,0 +1,26 @@
+{
+  "argv": [
+    "/workspaces/MagicDeckTester/build/runs/cantrips-native-work-old-r1-20261223-codex/lib/ld-linux-x86-64.so.2",
+    "--inhibit-cache",
+    "--library-path",
+    "/workspaces/MagicDeckTester/build/runs/cantrips-native-work-old-r1-20261223-codex/lib",
+    "--list",
+    "/workspaces/MagicDeckTester/build/runs/cantrips-native-work-old-r1-20261223-codex/bin/mtg"
+  ],
+  "exit_code": 0,
+  "parent_pid": 429290,
+  "pid": 429378,
+  "resolved": [
+    "/workspaces/MagicDeckTester/build/runs/cantrips-native-work-old-r1-20261223-codex/lib/libz.so.1",
+    "/workspaces/MagicDeckTester/build/runs/cantrips-native-work-old-r1-20261223-codex/lib/libjemalloc.so.2",
+    "/workspaces/MagicDeckTester/build/runs/cantrips-native-work-old-r1-20261223-codex/lib/libstdc++.so.6",
+    "/workspaces/MagicDeckTester/build/runs/cantrips-native-work-old-r1-20261223-codex/lib/libm.so.6",
+    "/workspaces/MagicDeckTester/build/runs/cantrips-native-work-old-r1-20261223-codex/lib/libgcc_s.so.1",
+    "/workspaces/MagicDeckTester/build/runs/cantrips-native-work-old-r1-20261223-codex/lib/libc.so.6",
+    "/workspaces/MagicDeckTester/build/runs/cantrips-native-work-old-r1-20261223-codex/lib/ld-linux-x86-64.so.2"
+  ],
+  "started_utc": "2026-12-23T11:49:03.294970+00:00",
+  "stderr": "",
+  "stdout": "\tlinux-vdso.so.1 (0x00007361f691c000)\n\tlibz.so.1 => /workspaces/MagicDeckTester/build/runs/cantrips-native-work-old-r1-20261223-codex/lib/libz.so.1 (0x00007361f68f8000)\n\tlibjemalloc.so.2 => /workspaces/MagicDeckTester/build/runs/cantrips-native-work-old-r1-20261223-codex/lib/libjemalloc.so.2 (0x00007361f4e00000)\n\tlibstdc++.so.6 => /workspaces/MagicDeckTester/build/runs/cantrips-native-work-old-r1-20261223-codex/lib/libstdc++.so.6 (0x00007361f4a00000)\n\tlibm.so.6 => /workspaces/MagicDeckTester/build/runs/cantrips-native-work-old-r1-20261223-codex/lib/libm.so.6 (0x00007361f5117000)\n\tlibgcc_s.so.1 => /workspaces/MagicDeckTester/build/runs/cantrips-native-work-old-r1-20261223-codex/lib/libgcc_s.so.1 (0x00007361f68ca000)\n\tlibc.so.6 => /workspaces/MagicDeckTester/build/runs/cantrips-native-work-old-r1-20261223-codex/lib/libc.so.6 (0x00007361f4600000)\n\t/lib64/ld-linux-x86-64.so.2 => /workspaces/MagicDeckTester/build/runs/cantrips-native-work-old-r1-20261223-codex/lib/ld-linux-x86-64.so.2 (0x00007361f691e000)\n",
+  "utc": "2026-12-23T11:49:03.304587+00:00"
+}

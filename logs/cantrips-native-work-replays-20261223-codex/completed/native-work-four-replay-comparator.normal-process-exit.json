@@ -1,0 +1,7 @@
+{
+  "utc": "2026-12-23T11:57:24.009726+00:00",
+  "exit_code": 0,
+  "actual_tool_chunk_id": "c95305",
+  "report_sha256": "1da538945f8fd9b57116791328ce7288c736760ea5cdca0db8a3ca5b91f5d3bb",
+  "observed_via": "Actual tools.exec_command normal process return; child comparator also actual0"
+}

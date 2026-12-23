@@ -1,0 +1,108 @@
+{
+  "utc": "2026-12-23T11:40:12.284361+00:00",
+  "status": "PRIMARY_RAW_COLLECTION_PREPARED_NOT_RUN",
+  "root": "/workspaces/MagicDeckTester",
+  "source": "0d8ddb39c351f1313d400fed686365dc672ac63c",
+  "tests": "7f77154ada9d43a3476f05efa745efab6e66bccc",
+  "pins": {
+    "src/ai/ManaOracle.cpp": "b27d282680f317755c84d965b52cf84f841b396f9b439e8adf3d3d50d2af13fc",
+    "src/ai/HeuristicArm.h": "4c7f43f6e402b16842b4bb26e27a7dbc39d5ce70cccae33abe9c855a49f2b340",
+    "src/ai/data/heuristic_defaults.env": "b1672df6dff7547c2a3b19d33fbe00ae7d49e1649e1737303daf7cedd01a9c8b",
+    "src/core/EnvFlags.h": "a9d6aedcc53f52d3356bc81a1f7566037148412e04736636dc5a854934446775",
+    "test/unit/test_mana_oracle.cpp": "19dba582b623bb036d920c208d270789cfc21ff3b17c2a5e0c5b4df85ea13a49",
+    "build.sh": "6d5b2247bb32c21e1653615021743a96a790418af0156aedb1611dda1afd7c2f",
+    "test/regression.sh": "d4bd48237728fccbb0370c59317c37c4f6bf850ebdc3293aa541faaaf07628c1"
+  },
+  "runner_sha256": "d326c8b0e7fcde9be2125ef2f1ef1563a3aed138450d288e8592c5f9ed5f2e4e",
+  "cost_strict_actual_exit": "/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/selected-early-cost-b454-1111.compare.normal-process-exit.json",
+  "native_compare_actual_exit": "/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/selected-early-cost-b454-vs4dd8.full1700-equivalence.normal-process-exit.json",
+  "prerequisite_pins": {
+    "/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/selected-early-cost-b454-1111.compare.normal-process-exit.json": "48d1511a1e6c115afaca05a073111fe9aceb11d363b55daa36e84ecbe73c37a4",
+    "/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/selected-early-cost-b454-vs4dd8.full1700-equivalence.normal-process-exit.json": "e8cb95dc03c966abfd404c494209fc04cf9531f13104d831121f90628ed8766b",
+    "/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/selected-early-cost-b454-vs4dd8.full1700-equivalence.json": "d59fb56f55333668180000f1008a05c46099ed01d70939c9a88faf21fd45ff0b",
+    "/workspaces/MagicDeckTester/build/runs/cantrips-selected-early-play-cost-b454-1111-20261223-codex/comparison.json": "969af01b692bacc7221f6fb0a72bc9de60ebab5eb298877ea3174c165919b82a"
+  },
+  "commands": [
+    {
+      "name": "build",
+      "argv": [
+        "./build.sh",
+        "release",
+        "--",
+        "--target",
+        "mtg",
+        "mtg-analyze",
+        "mtg-test",
+        "mtg-regression-test"
+      ],
+      "env": {}
+    },
+    {
+      "name": "pay-refine-unset",
+      "argv": [
+        "build/Release/mtg-test",
+        "--no-colors=true",
+        "--test-case=pay refine:*"
+      ],
+      "env": {}
+    },
+    {
+      "name": "pay-refine-guarded-on",
+      "argv": [
+        "build/Release/mtg-test",
+        "--no-colors=true",
+        "--test-case=pay refine:*"
+      ],
+      "env": {
+        "MTG_PAY_REFINE_NOTRADE_BOUND": "1",
+        "MTG_PAY_REFINE_NOTRADE_LIFE_GUARD": "1"
+      }
+    },
+    {
+      "name": "pay-refine-off",
+      "argv": [
+        "build/Release/mtg-test",
+        "--no-colors=true",
+        "--test-case=pay refine:*"
+      ],
+      "env": {
+        "MTG_PAY_REFINE_NOTRADE_BOUND": "0",
+        "MTG_PAY_REFINE_NOTRADE_LIFE_GUARD": "1"
+      }
+    },
+    {
+      "name": "original-won-unset",
+      "argv": [
+        "build/Release/mtg-test",
+        "--no-colors=true",
+        "--test-case=mana oracle: a drop on a line that has already won is DROP-COVERED"
+      ],
+      "env": {}
+    },
+    {
+      "name": "original-won-guarded-on",
+      "argv": [
+        "build/Release/mtg-test",
+        "--no-colors=true",
+        "--test-case=mana oracle: a drop on a line that has already won is DROP-COVERED"
+      ],
+      "env": {
+        "MTG_PAY_REFINE_NOTRADE_BOUND": "1",
+        "MTG_PAY_REFINE_NOTRADE_LIFE_GUARD": "1"
+      }
+    },
+    {
+      "name": "original-won-off",
+      "argv": [
+        "build/Release/mtg-test",
+        "--no-colors=true",
+        "--test-case=mana oracle: a drop on a line that has already won is DROP-COVERED"
+      ],
+      "env": {
+        "MTG_PAY_REFINE_NOTRADE_BOUND": "0",
+        "MTG_PAY_REFINE_NOTRADE_LIFE_GUARD": "1"
+      }
+    }
+  ],
+  "scope": "Source-bound functional/raw original-fixture collection only. Not final validation or quality."
+}
