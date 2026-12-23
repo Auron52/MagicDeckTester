@@ -5879,7 +5879,8 @@ inline int PrintedSpellManaValue(const CardDefinition& def)
 // is not copiable, so a copy makes no copies. Each copy enters through the universal cascade
 // (CreateTokenCopyOfCard: Doubling Season, Marwyn's watcher). Re-found by m_number: the cascade may have
 // moved the vector. No-op for every card that is not a squad face.
-inline void CreateTokenCopyOfCard(GameState& state, int controller, const Card& src);   // defined below
+inline void CreateTokenCopyOfCard(GameState& state, int controller, const Card& src,
+                                  bool also_artifact = false);   // defined below
 inline void ResolveSquadCopies(GameState& state, int controller, int entrant_number, const CardDefinition& face)
 {
     if (face.params.kick_times <= 0 || face.params.kicked_base_name.empty()) { return; }
@@ -11462,6 +11463,18 @@ inline void FireCreatureEnterWatchers(GameState& state, int entered_controller, 
     // Deliberately a zero TRIP COUNT rather than an early `return`: the Emiel optional-cost scan and
     // the self-inclusive tail below are NOT covered by the six terms, and returning here would drop
     // them. (The Emiel scan carries its own flag; the tail is O(1).)
+    // A copy can bring a watcher into a game whose decklist had none. Arm the
+    // presence gate when that copied face enters, so its later "another creature"
+    // triggers are not skipped. The extra read is only on the no-watcher path.
+    if (!state.deck_has_creature_enter_watcher)
+    {
+        const Permanent& entrant = state.battlefield[static_cast<std::size_t>(entered_index)];
+        if (!entrant.copy_printed_name.empty())
+        {
+            const CardDefinition* copied = CardDatabase::Instance().LookupCached(entrant.card);
+            if (copied != nullptr && copied->enter_watcher) { state.deck_has_creature_enter_watcher = true; }
+        }
+    }
     const int n = state.deck_has_creature_enter_watcher
                 ? static_cast<int>(state.battlefield.size())
                 : 0;
@@ -12966,13 +12979,14 @@ inline void CreateTokens(
 // Doubled by Doubling Season exactly like CreateToken -- this is a SECOND, separate token funnel
 // (it does not route through CreateToken), so it needs its own shift or a copy-token deck would
 // silently miss the doubling.
-inline void CreateTokenCopyOfCard(GameState& state, int controller, const Card& src)
+inline void CreateTokenCopyOfCard(GameState& state, int controller, const Card& src, bool also_artifact)
 {
     const int reps = 1 << DoublerShift(state, controller, /*for_tokens=*/true);
     for (int i = 0; i < reps; ++i)
     {
         Permanent token;
         token.card              = src;
+        if (also_artifact) { token.card.AddType(CardType::Artifact); }
         token.card.m_def        = nullptr;                       // re-resolve by name (same def)
         token.card.m_number     = state.next_token_number++;     // fresh per-copy id
         token.controller_index  = controller;
@@ -19163,7 +19177,7 @@ inline void OnCreatureDies(GameState& state, int dead_controller, const Card& de
         // copy is of dead_card itself. The copy's enter fires the watchers (gain 3 / draw 1).
         if (wp.dies_trigger_copy_self_token && !dead_was_token)
         {
-            CreateTokenCopyOfCard(state, dead_controller, dead_card);
+            CreateTokenCopyOfCard(state, dead_controller, dead_card, /*also_artifact=*/true);
         }
         if (wp.dies_trigger_impulse_exile && !ap.library.empty())
         {
@@ -22954,7 +22968,7 @@ inline void SacrificePermanentAt(GameState& state, int controller, int idx)
     // every permanent we own -- i.e. every deck until a control change exists (Bolas's -2 victims are
     // never sacrificed by any suite deck: no outlet shares a list with Bolas).
     const int  dead_owner = state.battlefield[idx].owner_index;
-    state.players[dead_owner].graveyard.push_back(RevealedCard(state.battlefield[idx]));
+    if (!was_tok) { state.players[dead_owner].graveyard.push_back(RevealedCard(state.battlefield[idx])); }
     state.battlefield.erase(state.battlefield.begin() + idx);
     FireSacrificeWatchers(state, controller);   // Slaughter-Priest ("whenever YOU sacrifice ...")
     OnCreatureDies(state, controller, dead, was_tok, dead_m1, nullptr, dead_total, dead_owner);

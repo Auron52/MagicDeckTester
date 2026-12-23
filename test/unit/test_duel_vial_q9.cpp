@@ -673,6 +673,61 @@ TEST_CASE("Duel Q9: a Vialed Emrakul Image has no printed graveyard-shuffle trig
     CHECK(InZoneQ9(printed.players[0].library, 72));
 }
 
+TEST_CASE("Duel Q9: a Vialed Vaultborn Image keeps its watcher and dies into an artifact copy")
+{
+    LoadQ9();
+    GameState own = FreshQ9(), X = FreshQ9();
+    own.deck_has_creature_enter_watcher = false;   // Merfolk's decklist has no printed watcher
+    for (int n = 80; n < 83; ++n) { own.players[0].library.push_back(RealQ9("Forest", n)); }
+    OursQ9(own, X, "Aether Vial", 20, false, /*charge=*/2);
+    MineQ9(X, "Vaultborn Tyrant", 40);
+    own.players[0].hand.push_back(RealQ9("Phantasmal Image", 12));
+
+    const std::vector<Option> menu = MenuQ9(X, own, Window::EndStep);
+    const Option* copy = LabelledQ9(menu, "Aether Vial -> Phantasmal Image (copy Vaultborn Tyrant");
+    REQUIRE(copy != nullptr);
+    GameState owner_after = own, active_after = X;
+    copy->pay(owner_after);
+    copy->pay_active(active_after);
+    copy->resolve(active_after);
+    CHECK(owner_after.deck_has_creature_enter_watcher);
+    CHECK(owner_after.players[0].life == 23);
+    CHECK(owner_after.players[0].hand.size() == 1);
+    const int xi = FindQ9(active_after, kProjBase + 12);
+    REQUIRE(xi >= 0);
+    CHECK(active_after.battlefield[static_cast<std::size_t>(xi)].card.m_name == "Vaultborn Tyrant");
+
+    MineQ9(owner_after, "Worldspine Wurm", 50);
+    FireEtbWatchers(owner_after, 0, FindQ9(owner_after, 50));
+    CHECK(owner_after.players[0].life == 26);       // later power-four entrant
+    CHECK(owner_after.players[0].hand.size() == 2);
+
+    REQUIRE(SacrificeTargetedImageCopy(owner_after, 12));
+    REQUIRE(InZoneQ9(owner_after.players[0].graveyard, 12));
+    CHECK(std::find_if(owner_after.players[0].graveyard.begin(), owner_after.players[0].graveyard.end(),
+        [](const Card& c) { return c.m_number == 12; })->m_name == "Phantasmal Image");
+    CHECK(owner_after.players[0].life == 29);       // the token's own enter
+    CHECK(owner_after.players[0].hand.size() == 3);
+    int token_number = -1;
+    for (const Permanent& p : owner_after.battlefield)
+    {
+        if (p.controller_index != 0 || !p.is_token || p.card.m_name != "Vaultborn Tyrant") { continue; }
+        CHECK(p.card.HasType(CardType::Artifact));
+        CHECK(CardHasSubtype(p.card, "Illusion"));
+        token_number = p.card.m_number;
+    }
+    REQUIRE(token_number >= 0);
+    const duel::PublicView public_after = duel::Snapshot(owner_after);
+    const auto projected_token = std::find_if(public_after.perms.begin(), public_after.perms.end(),
+        [&](const duel::PubPerm& pp) { return pp.perm.card.m_number == kProjBase + token_number; });
+    REQUIRE(projected_token != public_after.perms.end());
+    CHECK(projected_token->perm.card.HasType(CardType::Artifact));
+    SacrificePermanentAt(owner_after, 0, FindQ9(owner_after, token_number));
+    CHECK(FindQ9(owner_after, token_number) < 0);
+    CHECK_FALSE(InZoneQ9(owner_after.players[0].graveyard, token_number));
+    CHECK(owner_after.players[0].life == 29);       // a token death makes no replacement token
+}
+
 TEST_CASE("Duel Q9: off-turn Vialed Image searches Apex Altisaur fight chains on the active board")
 {
     LoadQ9();
