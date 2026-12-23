@@ -11,7 +11,7 @@ fixed-seed trace per ordered pairing and every job with an `unsupported:`, abort
 | Pairing | Decisions and cross-side effects to inspect in both seats | Current work / known gap |
 |---|---|---|
 | Enchanted Evening–Midrange Burn | Wave can exile Swiftspear or Incinerator; it can exile Chandra only while Opalescence makes her a creature. Burn must time instant removal before Wave or Sterling Grove limits targets; O-Ring can answer Chandra; Force of Vigor can remove two Burn permanents if they are enchantments under Evening; Opalescence changes combat and lets creatures attack Chandra; Price of Progress counts EE's nonbasics and Burn's Fiery Islets; both sides must price life while racing. | No current-set duel had exercised this cell. Midrange Burn's first batch and Codex's planeswalker SBA fixes are still validating. WP-L's 100-deal A/B completed: fetched-shock choice plus pain-aware payment together changed EE wins 51 to 48 (95% paired CI on delta −7.36 to +1.36 pp); the two changes need separate diagnosis before integration. The user's removal-timing prune and Rift Bolt's off-suspend target choice remain open. |
-| Stompy Surprise–Merfolk | Hexcatcher counters Natural Order, Turntimber Symbiosis and World War Hulk; Vial puts a lord or Hexcatcher at useful priority; Spreading Seas / Tide Shaper changes a Forest's current type and enables islandwalk; Terastodon can remove Vial, Seas or a land; Apex Altisaur fights lords; Cosi's Trickster sees Stompy's tutor shuffle. | `wip/duel-vial` handles Vial and Trickster but still has a Vial/Image ordering failure and a put-choice search gap. `wip/duel-deluge2` handles Altisaur fights but reports unsearched put-path picks. Terastodon's Natural Order / Turntimber / Call / Ghalta put paths remain unsearched. |
+| Stompy Surprise–Merfolk | Hexcatcher counters Natural Order, Turntimber Symbiosis and World War Hulk; Vial puts a lord or Hexcatcher at useful priority; Spreading Seas / Tide Shaper changes a Forest's current type and enables islandwalk; Terastodon can remove Vial, Seas or a land; Apex Altisaur fights lords; Cosi's Trickster sees Stompy's tutor shuffle. | `wip/duel-vial` handles Vial and Trickster but still has a Vial/Image ordering failure. `wip/duel-deluge2` handles Altisaur fights. Terastodon's Natural Order / Turntimber / Call / Ghalta put choices are implemented in unvalidated `wip/duel-tera-put`; exact-head gates and final-tip replay are owed. |
 | Stompy Surprise–Unpredictable Cyclone | Remand can stop Natural Order / World War Hulk; Toxic Deluge can sweep mana elves at a life cost; Terastodon can remove Cyclone or mana sources; Apex fights Curator; Cyclone's cast Emrakul takes its extra turn and Ulamog removes permanents. | The hold-Remand line with an end-step draw fallback is still owed by cast-order work. Altisaur and Terastodon put-path choice gaps above apply here. Check that a Deluge forced by the board is reachable through the draw/cycle search. |
 | Stompy Surprise–Midrange Burn | Bolt, Blaze and Lavamancer can kill mana creatures before Natural Order; Altisaur chooses fights while retaining enough toughness against burn; Elderscale Wurm's life floor matters; Stompy can attack Chandra; Price of Progress sees Turntimber as a nonbasic land when played as one. | `wip/duel-midburn` is building its first duel batch. Its audit still lists suspend Rift Bolt's target as unsearched, off-turn Blaze and split Lavamancer kills as missing, and only one action per response window. Codex's planeswalker SBA fixes are unbuilt on `wip/duel-midburn-codex`. |
 | Merfolk–Unpredictable Cyclone | Hexcatcher can tax Deluge, Cyclone or a draw spell; Vial can flash in Hexcatcher for that counter; Seas and Tide Shaper change Cyclone duals; islandwalk is live against its Islands; Trickster sees fetches; Remand and Sink have timing choices; Deluge chooses X against lords. | Vial's greedy put, Image ordering and split-route differences remain flagged. The hold-Remand/fallback line remains owed. The Deluge branch has additional known-top and life-danger work still validating. |
@@ -218,6 +218,28 @@ free-cast continuation and Merfolk's cross-side counter/annihilator paths.
 The Vial casts seen in this seat are Merfolk's own-turn casts; the frozen binary
 cannot validate the later Q9 instant-speed Vial change.
 
+The Q9 branch `wip/duel-vial` **a3121d6f3** passed exact-head Windows CI
+**51089077235**, including its main-phase Vial/Image copy-plan cases.
+Source inspection separates that result from the off-turn surface:
+`OpponentResponses.cpp::PutOptions` offers one response option per supported
+creature and ETB tutor choice, while `PutUnsupported` excludes Phantasmal
+Image and other enter-as-copy creatures from those windows. Thus a main-phase
+Vialed Image can copy a lord in the tested plan, but an off-turn Vialed Image
+is currently unavailable even when legal. This remains a Q9 stage-2 gap;
+the pending local Vial build and replay cannot close it by themselves.
+
+The later isolated WIP `wip/duel-vial-image-active` **4e81353fc** offers
+off-turn Image copies of reviewed simple faces, an opposing Apex Altisaur
+with the engine's fight/Enrage chains pinned (including decline), and opposing
+Emrakul/Ulamog faces without firing their cast triggers. It verifies old
+responder creatures against X's live projections and includes earlier
+same-turn puts whose owner operations are still deferred. The active side's
+after-blockers Vial/Image path can copy a supported lord. These paths are
+not yet built or tested on the exact head, are not in the integrated tip,
+and do not close Image's full legal copy surface: own-legend legend-rule
+choices, animated EE permanents, and copied faces with other cross-side ETB
+effects remain outside the menu. No stage-2 or stage-3 conclusion follows.
+
 All ten first-seat `CEN__Merfolk__MBurn` deals have finished: Merfolk wins
 seven, Midrange Burn three. Deal 07 has a real after-attackers Vial put of
 Kumena's Speaker, which then blocks Monastery Swiftspear. Deal 03 Vials in
@@ -300,6 +322,29 @@ targeted controller of a copy to continue the chain if it can pay, and keep
 executor and rollout transitions aligned. A copy is not a cast, so it must
 not add prowess, storm, Eidolon or Steam-Kin triggers. The existing human
 chooser path remains a distinct case.
+
+## Phantasmal Image copy-face coverage audit (2026-12-22)
+
+The `wip/duel-vial-image-active` follow-up currently offers reviewed simple
+faces, opposing Cyclone legends, and Apex Altisaur through a separate fight
+chain. Comparing its `VialImageFaceSupported` predicate with the five current
+main-deck lists leaves these concrete copy cases unoffered:
+
+* Stompy's Elderscale Wurm (life floor), Vaultborn Tyrant (draw/life and death copy),
+  Terastodon (cross-side targets), Ghalta, Stampede Tyrant (hand puts), and
+  Worldspine Wurm (death tokens and shuffle).
+* Midrange Burn's Chandra's Incinerator (cross-side damage trigger).
+* Enchanted Evening's enchantments animated by Opalescence; their printed
+  noncreature face, copied type and live 7b effect need a separate audit.
+
+This is a menu coverage inventory, not evidence that any offered Image choice
+has passed its exact-head gate. A complete stage-2/3 Image verdict still
+requires those legal copy choices and their two-state enter/death behavior.
+
+`wip/duel-vial-image-faces` **c66a91a5f** adds Craterhoof and Hornet Queen to
+the offered faces, with focused owner-state and active-projection tests for the
+team pump and four tokens. Its exact-head CI and local gates are pending; the
+remaining inventory above still needs implementation and validation.
 
 ## Completed frozen census gate (2026-12-22)
 

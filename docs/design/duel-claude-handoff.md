@@ -1836,3 +1836,496 @@ using the Wave–Opalescence loop. The cross-audit records the trace and the
 complete 5/20 EE-vs-Merfolk seat split. The **frozen-census gate is closed**;
 integrated build/CI/smoke, replay/inference audit, agent-play, performance
 review, shared landing, primary viewer and curated stage-4 games remain.
+
+## CODEX linear integration candidate for shared landing (2026-12-22 ~18:06 UTC)
+
+`CLAUDE.md` forbids **all new merge commits** and requires linear shared
+history. The earlier `wip/duel-int-stage3-inc`, `-suspend`, and `-deluge`
+candidates contain merge commits; they are validation snapshots only and
+must **not** be landed on `feature/control-mode`. They remain pushed WIP
+branches and are not rebased or force-pushed.
+
+Created `wip/duel-int-stage3-linear` from the current primary docs tip
+**8176fc4fc**. Applied the binary diff from the candidate's common base
+**5902f663a** to `wip/duel-int-stage3-deluge` **b05123a91** as one normal
+commit, **cc8028ea2**, and pushed it. `git log --merges
+feature/control-mode..HEAD` is empty. The linear candidate's `src`, `test`,
+and `tools/play` tree IDs exactly match b05123a91; only primary docs/logs
+and `scripts/verify_duel_small_set_census.py` differ. No reference path or
+the user's dirty `test/ref_bench.json` was copied or changed. `git diff
+--cached --check` passed before committing. Exact-head Windows run
+**51131466158** is in progress. This branch still needs its own final build,
+smoke, remaining workstreams and push-queue landing; tree equality alone is
+not stage-3 validation.
+
+## CODEX linear stage-3 follow-up candidate (2026-12-22 ~18:20 UTC)
+
+From the pushed linear snapshot `cc8028ea2`, created and pushed
+`wip/duel-int-stage3-next` **a415f8181** with the three Incinerator
+human-choice follow-ups (`982b6c9ae`, `f94e7d110`, `107862b4a`). They
+cherry-picked without conflicts. This is a WIP validation branch; its
+source branch's Windows run **51122250727** was still pending.
+
+From that tip, created and pushed `wip/duel-int-stage3-threat`
+**71a72e0cc**. It linearly cherry-picks the colour NEED/life DANGER and
+Q4/Q5 threat work (`23609b8af`, `a168f5d14`, `65dc771e1`,
+`9df3adef9`). The first commit had three conflicts: the colour-need design
+file, the heuristic slot list, and the batch runner. The design file's
+longer side was a byte-for-byte extension of the shorter side. The slot
+resolution kept the approved CNR and Deluge defaults/slots and added the
+new NEED/life slots. The batch resolution retained the newer DPE config
+factory and added each seat's starting-life settings and mulligan-key
+suffixes. The later three commits applied cleanly. `git diff --check`
+passed; `git log --merges feature/control-mode..HEAD` is empty; the
+worktree is clean. Exact-head Windows run **51133759860** is in progress.
+The threat source run **51124263820** remains in progress.
+
+An exact-head local Release build is queued through `box_lane.sh` at
+`build/scratch/duel/int/stage3-threat-build.DONE`; the prior Deluge-source
+build at `stage3-deluge-build.DONE` and the Vial build remain ahead of it
+in the small lane. The WP-A A/B still holds the big-job locks, so no new
+smoke or duel batch has started. Do not land this branch on the shared
+branch until exact-head builds, units, smoke, final-tip replays and the
+remaining stage-2/3 gates pass. The primary checkout and user-owned dirty
+files were not changed by these worktree commits.
+
+## CODEX Vial build and reference gate (2026-12-22 ~18:28 UTC)
+
+`wip/duel-vial` **a3121d6f3** completed its local Release `./build.sh`
+with `build/scratch/duel/vial/BUILD.DONE: rc=0` at 18:27:18 UTC. Its
+exact-head Windows CI **51089077235** is green. A focused Q9 and then full
+unit run is queued through the one-slot lane, writing
+`build/scratch/duel/vial/tests.DONE`. Source review found that the main-phase
+Vial/Image copy-plan tests pass, but `PutUnsupported` excludes Phantasmal
+Image from the off-turn Vial response menu; the cross-audit records this
+remaining stage-2 gap. The combined integration CI and local build still
+run independently. `python3 scripts/check_references_safe.py` passed across
+all **83** checkout/worktree paths, with no unsafe reference.
+
+## CODEX restricted off-turn Vial/Image copy branch (2026-12-22 ~18:42 UTC)
+
+Created and pushed `wip/duel-vial-image-resp` **bc8a03d7b** from the linear
+integration snapshot `cc8028ea2`. This is an isolated WIP branch, not a
+stage-3 or shared-landing candidate. It adds separate off-turn Aether Vial
+response options for Phantasmal Image copying a simple lord or mana creature
+on either side, plus the legal decline. The menu reads newly entered active
+creatures from the active state, copies their printed card into the responder's
+own state, and projects the resulting creature back. It also admits a copied
+lord after blockers. Tests cover an own Lord, a newly entered opposing
+Llanowar Elves, the decline's 0-toughness death, and the after-blockers menu.
+
+Other copied faces remain explicitly unoffered: many enter triggers or
+resolution choices need active-state effects or another searched axis.
+`PutUnsupported` remains unchanged for generic puts and free casts. The
+active side's own after-blockers Vial/Image route is still absent. This is a
+partial repair of the Q9 stage-2 gap, not a completion claim. Source diff
+check passed before commit. Exact-head Windows CI **51138910881** is in
+progress. The first local build queue command returned rc=126 because
+`box_lane.sh` must be invoked with `bash`; a corrected lane build is queued at
+`build/scratch/duel/vial/image_resp/build.DONE`. It still needs build,
+focused/full unit results and an integrated replay before use in the
+stage-3 candidate. The original Vial focused/full units and four preliminary
+fixed-seed replays are also still queued/running.
+
+## CODEX active-side Vial/Image follow-up (2026-12-22 ~18:57 UTC)
+
+Created a separate worktree at `.claude/worktrees/duel-vial-image-active`
+from the frozen response branch and pushed `wip/duel-vial-image-active`
+**7a10b5b88**. Its active-side after-blockers menu offers Image copies of
+supported lords as searched Vial puts, with an exact unit for the copied
+Lord and Vial tap. `ActiveWindows` conservatively names the window when an
+Image is in hand. A follow-up excludes legendary copy sources: the current
+two-state `PutResolve` does not project the old permanent's removal from a
+legend-rule choice. This branch remains WIP and inherits the copied-face
+limits above. Exact-head Windows run **51142361408** was pending at this
+checkpoint; the previous head's run **51141792463** and response branch's
+run **51138910881** were in progress. The response branch's corrected local
+build is still queued, and `image_resp/test_after_build.sh` (PID **1763382**)
+waits on its marker without holding a lane slot, then runs focused Q9 and
+full units through a one-slot lane. The active branch has no local build yet.
+
+## CODEX Image copy-source and Apex follow-up (2026-12-22 ~19:14 UTC)
+
+`wip/duel-vial-image-active` advanced to pushed **4e81353fc**. The branch
+now admits reviewed simple creature faces in the five-deck set, including
+Silvergill Adept's own-state draw and an opposing Swiftspear. An Image copy
+of Apex Altisaur fans the shared `AltisaurFightChains` on X's live board:
+the owner put explicitly declines a speculative fight, then the projection
+enters X and the selected fight/Enrage pin resolves there. A focused test
+checks decline and a fight that kills Llanowar Elves while marking one
+damage on the copied Altisaur. Image can also copy an opposing Emrakul or
+Ulamog when Merfolk controls no same-name legend; the put does not run their
+cast triggers. Tests cover Emrakul and the conflict exclusion.
+
+Source review found the first Image menu could offer a dead owner creature
+from its stale snapshot. It now verifies each old owner source against X's
+live projection. Conversely, an earlier same-turn Vial put may already
+exist as an X projection while its owner operation is deferred; the menu
+now admits that source, with a unit for Vialed Lord followed by Image.
+`git diff --check` passed before each pushed commit. The newest exact-head
+Windows run is **51145997755** (pending at this checkpoint). Some earlier
+pending active-branch runs were cancelled by newer pushes; the original
+active run **51141792463** and response run **51138910881** remain in
+progress. This branch has no local build yet and
+none of these new tests has passed; do not integrate it as validated. Full
+Image copy coverage is still owed (own-legend choices, animated EE copy
+values, other cross-side ETBs, and response-chain changes to a source).
+The threat-fix source branch **9df3adef9** passed Windows run **51124263820**;
+the linear combined threat candidate still has its own pending gates.
+
+## CODEX linear threat integration CI repair (2026-12-22 ~19:23 UTC)
+
+The exact-head Windows run **51133759860** for `wip/duel-int-stage3-threat`
+**71a72e0cc** built Release but failed two of 4,933 unit cases. Both failures
+were in `test_duel_deluge.cpp`: the PUTBACK_GUARD test expected Deluge need
+below Remand under RANKS OFF, but read 251 vs 30 with the USER-approved
+RANKS default ON; the FETCH_KNOWN test expected no Watery Grave under FETCH
+OFF, but read it with the USER-approved FETCH default ON. The corresponding
+earlier tests explicitly arm the OFF case; these two used `heurarm::Clear()`
+and accidentally inherited the integrated defaults. No production rule
+failure was observed in that run.
+
+Scoped both OFF assertions with `TdArm(..., 0)`, leaving the ON assertions
+and production defaults intact. Pushed linear candidate **8800e61ee**;
+`git diff --check` passed. Its exact-head Windows run **51147942645** is in
+progress. The candidate's queued local build has not begun; it should read
+the new test-only tip when admitted. Do not treat the old red run as green or
+land the candidate before the new full gate passes.
+
+## CODEX prior-put Image copy-source repair (2026-12-22 ~19:34 UTC)
+
+Source audit found a real failure in the new same-turn Vial/Image menu: a creature
+put by an earlier response exists in X as a `"<name> (opp)"` projection while
+the owner operation is deferred. `Def(projection.card)` cannot recover a normal
+card definition, so the menu omitted the promised copy choice; copying the
+projection card directly would also copy its baked continuous P/T instead of
+the printed copiable values. The `wip/duel-vial-image-active` branch now
+reconstructs the printed face from that public projection name (and preserves
+Image's copied Illusion subtype), only for that deferred-own-source path.
+It also compares a projected legend's underlying name when excluding copy
+choices whose legend-rule removal is not yet modelled. The focused earlier-put
+test now asserts a 2-power copy even when the source projection has 7 baked
+power. Pushed **0fdf7d97a**; `git diff --check` passed. Exact-head Windows
+run **51150346433** is pending. The prior active-branch run was cancelled by
+this push. This repair has not yet passed a build or unit gate.
+
+The same audit found the active side's after-blockers Image menu also read an
+opposing lord's `"(opp)"` projection as though it were a card definition. It
+now reconstructs the public printed face before checking the lord and copying
+it. A focused unit uses a 7-power baked projection and checks the Image's
+printed power is 2. Pushed **5b02a1861**; `git diff --check` passed. Its
+exact-head Windows run **51150871710** is pending and supersedes the earlier
+pending run. No Image-active branch has passed a build or unit gate yet.
+An exact-head local Release build, focused `Duel Q9*` tests and then full
+units are queued through the small-job lane in
+`build/scratch/duel/vial/image_active/gate.sh` (driver PID **1786742**;
+`build.DONE` and `tests.DONE` markers). The script checks the branch SHA
+before build and tests. The first detached launch did not survive the shell;
+the tracked gate process above is live and waiting on the lane. Other
+two-slot builds currently occupy the lane.
+`python3 scripts/check_references_safe.py` passed at ~19:44 UTC: all 84
+registered checkouts were scanned and every untracked or modified reference
+was already protected on origin or the autosave branch.
+
+## CODEX Image CI fixture repair (2026-12-22 ~19:47 UTC)
+
+The off-turn Image branch `wip/duel-vial-image-resp` **bc8a03d7b** built on
+Windows but run **51138910881** failed four of 4,918 unit cases. Two were the
+same Deluge OFF-arm test fixtures already fixed by `8800e61ee`. The other two
+were `test_duel_vial_q9.cpp:453`: the test expected the active state to hold
+the copied card's unsuffixed name, while `duel::Snapshot` correctly sends
+non-cross-side creatures there as `"<name> (opp)"`. Owner-state copy names,
+copy-printed-name tags and Illusion subtypes passed. No new production defect
+was shown by this run.
+
+Cherry-picked the Deluge fixture repair onto `wip/duel-vial-image-active`
+as **3df73e7d7**, and corrected that Image assertion as **89bc0e1be**.
+Both commits are pushed; `git diff --check` passed. The active branch's
+exact-head Windows run is **51153147839** (pending). Its old queued local
+gate was stopped before admission because it was pinned to the previous SHA;
+the exact-head gate script now pins `89bc0e1be` and is live as driver PID
+**1792274** (session 68047), with `build.DONE` and `tests.DONE` markers under
+`build/scratch/duel/vial/image_active/`. The response branch itself remains
+red and is superseded by this active follow-up branch for integration.
+
+## CODEX linear Image integration candidate (2026-12-22 ~19:54 UTC)
+
+Created `wip/duel-int-stage3-image` from the repaired linear threat tip
+**8800e61ee**. Cherry-picked the ten Image commits from `bc8a03d7b` through
+`89bc0e1be`, skipping the duplicate Deluge fixture commit already on the
+base. All picks were linear and conflict-free. The pushed candidate is
+**57e5e0365**; its tree **69f5fee590b69b24617ee6bc1537fdd9a39995d6**
+exactly equals `git merge-tree --write-tree 8800e61ee 89bc0e1be`.
+`git diff --check 8800e61ee..HEAD` passed and the worktree is clean.
+
+Exact-head Windows run **51154898579** is in progress. A local exact-head
+Release build, focused `Duel Q9*` tests and full units are queued via
+`build/scratch/duel/int/stage3-image/gate.sh` (driver PID **1797930**,
+session 72413; `build.DONE` and `tests.DONE` markers). This is a WIP
+integration candidate, not a validated or shared landing. The threat and
+Image source CIs, local gate, final-tip smoke and twenty-seat replays still
+control whether it can advance.
+
+Correction to the initial suspend-branch merge preview: `cc8028ea2`, the
+linear snapshot underneath this candidate, ALREADY contains the searched
+suspended-burn target fields, cast-time legal target enumeration, upkeep
+crossing, plan/cache keys and `test_duel_suspend_burn.cpp`; `git log -S` traces
+that code to the snapshot commit. Its `DuelChannel.cpp` also already retains
+Prowess on responder projections. The exact-head suspend source CI
+**51102929078** passed, but a full-branch merge preview conflicts because it
+compares duplicate, independently linearized history. Do not cherry-pick the
+same suspend or Prowess commits again. Their behavior still needs final-tip
+validation; ancestry or a clean source CI does not prove the new Image tip.
+The zero-loyalty and Counterspell/Price paths likewise need final-tip tests.
+The session-close `python3 scripts/check_references_safe.py` scan passed after
+the new integration worktree was registered: all **85** checkouts were
+scanned and no unprotected reference was found.
+
+## CODEX Image MSVC repair and Terastodon search integration (2026-12-22 ~20:11 UTC)
+
+The first combined Image Windows run **51154898579** failed in Build Release,
+before units: MSVC cannot use `std::find` on `SubtypeSet::const_iterator`
+(`OpponentResponses.cpp:145`). Both new Illusion subtype checks now use the
+existing `CardHasSubtype` reader. Pushed source **3418e53bf** and linear
+integration **0e1de2919**; `git diff --check` passed. Exact-head Windows
+runs are **51157900925** (source, pending at this checkpoint) and
+**51157947842** (integration, in progress). The old local Image gates were
+stopped while queued, before a build started, and restarted with corrected
+SHA pins: active driver PID **1806373** and integration driver PID **1806372**.
+Their `build.DONE` and `tests.DONE` markers retain the same paths.
+
+The linear Image candidate still lacked Terastodon's searched target sets.
+Created `wip/duel-int-stage3-tera` from it, picked the MSVC repair and the
+Terastodon correctness commits `d0adb9604`, `9c253ae34`, `e7dff9557`.
+The only conflict was in two TurnSolver plan-signature sites; both Apex
+fight (`#AF`) and Terastodon target (`#TD`) keys were kept. Pushed clean
+**ff69fb7da**; `git diff --check` passed. `MTG_DUEL_TERA_PRUNE` remains
+default OFF and its USER-owned A/B decision remains open. Exact-head Windows
+run **51158301841** is in progress. A local Release build, focused
+`Terastodon duel*` and full-unit gate is queued under
+`build/scratch/duel/int/stage3-tera/gate.sh` (driver PID **1807092**,
+session 92504; `build.DONE` and `tests.DONE`). This branch is an unvalidated
+WIP. Terastodon put-path choices remain a separate stage-2 gap.
+The session-close reference safety scan passed after this worktree was
+registered: **86** checkouts scanned, no unprotected references.
+
+## CODEX Image copy-face follow-up (2026-12-22 ~20:40 UTC)
+
+The linear threat candidate `wip/duel-int-stage3-threat` **8800e61ee** passed
+its exact-head Windows Release build, full units, viewer line build and
+reference-safety check (run **51147942645**). Image source
+**3418e53bf**, combined Image **0e1de2919**, and combined Terastodon
+**ff69fb7da** were still building on Windows at this checkpoint. Their
+exact-head local gates were live but still queued for the small-job lane.
+
+Created `wip/duel-vial-image-faces` from the Image source tip, committed and
+pushed **c66a91a5f**. It offers Craterhoof Behemoth and Hornet Queen as
+off-turn Vialed Phantasmal Image copy faces; focused tests check the owner
+enter effect and active-side projections for the team pump and four tokens.
+`git diff --check` passed. Exact-head Windows run **51163144325** is in
+progress. The local Release build, focused `Duel Q9*` cases and full units
+are queued under `build/scratch/duel/vial/image_faces/gate.sh` (driver PID
+**1820198**, session **61736**; `build.DONE`/`tests.DONE` markers). This is
+unvalidated WIP and has not been picked onto the integration candidate.
+Elderscale's life floor, Vaultborn's life/draw and death, Terastodon's
+cross-side targets, Ghalta's hand puts, Worldspine's death and shuffle,
+Incinerator's cross-side trigger, and Opalescence animated enchantment faces
+remain open in the Image menu.
+
+## CODEX Terastodon put choices and duel fallback (2026-12-22 ~21:08 UTC)
+
+The USER clarified that Call of the Wild puts the creature in normally and
+Terastodon's ETB then needs its target choice. The same Terastodon-specific
+prune applies to hard casts and all put routes, rather than a Call-only rule:
+high-priority opposing permanents or expendable own permanents should lead.
+This approves the existing `TeraMenuPrune` as the default-on duel rule;
+`MTG_DUEL_TERA_PRUNE=0` remains its full-menu A/B control. The rule orders
+opposing lock pieces first and admits own Forest sacrifices only while the
+remaining mana meets the hand's follow-up need. It is a provider-owned rule.
+
+Created and pushed `wip/duel-tera-put` from `wip/duel-int-stage3-tera`,
+currently **3d63ca55c**. Natural Order, Turntimber Symbiosis, Ghalta's
+hand puts and Call of the Wild now carry searched (opposing target set,
+own count) choices into Terastodon's ETB. Call's existing activation still
+reveals and puts the card; the choice is consumed only when Terastodon
+actually enters, including on a later activation in the same K-count line.
+The ordinary unpinned put remains available. The put post-pass preserves
+Natural Order's tutor-name axis. Both solver and executor apply the same
+Call pin; both plan signatures distinguish its variants.
+
+The unpinned duel fallback now uses the same verdict to take only clearly
+valuable opposing targets in order, covering Call at upkeep and rollout
+leaves beyond the search horizon. Focused tests cover the four put routes,
+Call after a preceding noncreature reveal, default-on pruning and the
+upkeep fallback. `git diff --check` passed; **no build or unit gate has
+passed on this new branch yet**. Exact-head Windows run **51169880656**
+is pending/in progress. Its local Release build, focused
+`Terastodon duel*` and full-unit gate is queued under
+`build/scratch/duel/tera_put_3d63/gate.sh` (driver PID **1832918**;
+`build.DONE`/`tests.DONE` markers). Superseded local gates were stopped
+before lane admission and their Windows runs cancelled. This remains a
+WIP branch and is not a shared landing. Multiple Terastodons entering
+from a single Ghalta or K-count Call action still share one searched pin;
+additional triggers use the unpinned duel fallback.
+
+## CODEX Terastodon target value and bounded menu (2026-12-22 ~21:22 UTC)
+
+The USER clarified two heuristic questions: **whether a target is worth an
+Elephant** controls the number of targets (0, 1, 2 or 3), while **relative
+rank among targets** decides which three to consider first. They also asked
+for land value in particular, a significantly reduced combination set, and
+an own-target Elephant line when it advances lethal. The initial duel
+ceiling is **8** searched Terastodon choices per trigger; it is an
+experimental number to measure. Some boards leave fewer choices after the
+value filter. `MTG_DUEL_TERA_PRUNE=0` and `MTG_UNPRUNE=terak` retain the full
+menu.
+
+Pushed WIP **`wip/duel-tera-put` `8a218ef55`**. The duel provider now ranks
+opposing lands within each tier by mana output and colour flexibility, marks
+productive lands as worth considering against a developing opponent, and
+protects boosted or flexible lands on our side behind plain Forests. It
+protects non-mana engine permanents, yet admits an own-land Elephant count
+that could change next-turn lethal. The solver first filters poor target
+trades and middling choices that displace clear hits, then ranks admitted
+combinations and keeps at most 8. It reserves feasible total-target counts,
+opposing-target counts and each own-only K before filling the remaining
+slots by rank. Focused tests cover land rank, own-land order, lethal K, and
+the bounded menu on a crowded board. `git diff --check` passed; the branch
+is clean and pushed, but **build/tests have not passed yet**.
+
+The old exact-head local gate at `3d63ca55c` was stopped while queued and
+its Windows run **51169880656** cancelled. New exact-head Windows run
+**51173164982** is in progress. The Release build, focused `Terastodon duel*`
+tests and full unit suite are queued in the small-job lane under
+`build/scratch/duel/tera_put_8a21/gate.sh` (driver PID **1840706**;
+`build.DONE`/`tests.DONE` markers). `scripts/check_references_safe.py`
+scanned 88 checkouts/worktrees and found every modified or untracked
+reference protected. This remains a WIP branch, not a shared landing.
+
+## CODEX stage-3 Image/Vial Windows failure and repair (2026-12-22 ~21:27 UTC)
+
+The combined stage-3 Terastodon branch `ff69fb7da` built on Windows but its
+full unit suite failed in two Image/Vial cases (run **51158301841**):
+`test_duel_vial_q9.cpp`'s projected Apex Altisaur copy did not execute the
+pinned fight, and `test_duel_wp10c.cpp` still expected one Vial option after
+the legal Image decline-copy option was added. Both were inherited from the
+Image integration, not caused by the new Terastodon menu. The projected
+copy's active-board name ends in ` (opp)`; the fight resolver and chain
+enumerator now recover its printed definition. The Q9 test expects that
+public projection name, and WP10c expects both legal options.
+
+Repair pushed as **`wip/duel-tera-put` `b0d80c5e8`** on top of the bounded
+menu commit. The prior exact-head `8a218ef55` local gate was stopped while
+queued and Windows run **51173164982** cancelled. New Windows run
+**51174066033** is in progress; exact-head local gate is queued under
+`build/scratch/duel/tera_put_b0d8/gate.sh` (PID **1842228**). Build and tests
+on this repaired head have not passed yet. The Image source/faces branches
+also still have Windows jobs in progress. Do not treat the failed
+`ff69fb7da` run as a Terastodon-specific failure.
+
+## CODEX combined face gate (2026-12-22 ~21:31 UTC)
+
+Cherry-picked the final Image-face source commit `c66a91a5f` (Craterhoof
+Behemoth pump and Hornet Queen tokens) onto the repaired Terastodon WIP,
+producing **`wip/duel-tera-put` `59c7ad7f8`**, clean and pushed. This branch
+now carries the stage-3 Image, Terastodon, put-path, target-prune and
+projected-Apex repair work together. The `b0d80c5e8` local gate was stopped
+while queued and Windows run **51174066033** cancelled. Exact-head Windows
+run **51174848820** is in progress; local Release/focused/full-unit gate
+is queued at `build/scratch/duel/tera_put_59c7/gate.sh` (PID **1843538**).
+No build or test result on `59c7ad7f8` yet. The Image-face source run
+**51163144325** is also still building.
+
+## CODEX combined Windows compile repair (2026-12-22 ~21:45 UTC)
+
+Windows run **51174848820** for `59c7ad7f8` stopped in Release compilation:
+`DuelProviders.h` declared `TeraOwnVictimClass(..., const Permanent&)` without
+forward-declaring `Permanent` (MSVC C4430/C2143). It did not reach the new
+Terastodon tests. The only reported compiler errors were that declaration.
+Added the forward declaration and pushed clean **`wip/duel-tera-put`
+`b0f5507b9`**. Its exact-head Windows run **51177872138** is in progress.
+The old queued local gate was stopped; the new exact-head local
+Release/focused/full-unit gate is queued under
+`build/scratch/duel/tera_put_b0f5/gate.sh` (PID **1847839**).
+
+The Image-face source run **51163144325** finished after the combined
+cherry-pick. Its new Craterhoof and Hornet Queen tests passed; the only
+failures were the same projected-Apex fight and stale WP10c Vial count that
+`b0d80c5e8` repairs on this combined branch. Thus those source failures do
+not indicate a new face-case gap, but the combined head still needs its
+own green gate.
+
+## CODEX Terastodon adaptive menu width (2026-12-22 ~22:18 UTC)
+
+USER clarified that eight is an experimental ceiling and that some boards
+should have a *very small* search menu. Committed and pushed clean
+**`wip/duel-tera-put` `0bfaa8650`**. The Terastodon menu now reserves its
+admissible own-only target counts, then budgets two slots per clearly valuable
+opposing target (up to three) and one for uncertain opposing targets, always
+bounded by the existing eight-choice ceiling. A focused test expects exactly
+one choice with only weak opposing lands and at most two with a couple of
+marginal lands. The existing lock-piece/crowded-board tests still require mixed
+and three-opponent alternatives; these tests have not run on this head yet.
+
+The prior `b0f5507b9` local gate was stopped while still queued, and Windows
+run **51177872138** was cancelled during compile. Exact-head Windows run
+**51184088540** is pending; new local Release/focused/full-unit gate is queued
+at `build/scratch/duel/tera_put_0bfa/gate.sh`. No result on the new head yet.
+
+## CODEX Terastodon width trial lever (2026-12-22 ~22:30 UTC)
+
+Added the numeric `MTG_DUEL_TERA_MENU_CAP` experiment lever (default 8,
+clamped to 1..16) so caps 6 and 8 can be compared on one binary. The adaptive
+quality rule can return fewer choices than this ceiling. Clean WIP head
+**`wip/duel-tera-put` `4769cf1da`** is pushed. The `0bfaa8650` local gate was
+stopped while queued and Windows run **51184088540** cancelled. Exact-head
+Windows run **51186170778** is in progress; local Release/focused/full-unit
+gate is queued under `build/scratch/duel/tera_put_4769/gate.sh`. A twenty
+ordered-pair final-tip replay manifest and script are staged in that same
+scratch directory; the replay will start only after the local build and units
+pass and the worktree still points to `4769cf1da`.
+The identical twenty deals with `MTG_DUEL_TERA_MENU_CAP=6` are queued behind
+that default run at `build/scratch/duel/tera_put_4769/replay20_cap6.sh`.
+It first runs the focused Terastodon units under cap 6, then plays the paired
+batch only if they pass. Neither arm has results yet.
+The 20-job manifest uses census deal `01` for EE–Stompy, `02` for
+Stompy–Merfolk and Stompy–Midrange Burn, and `09` for Stompy–Cyclone;
+the other pairs use `00`. Both seat orders use the same deal. The four
+substitutions raise actual Terastodon entries in the paired sample versus an
+all-`00` selection. The manifest's 20 ordered cells and matched seed swaps
+were checked before either batch starts.
+The frozen trace subset has six actual Terastodon battlefield entries in 20
+games (two EE–Stompy Ghalta puts, four further Stompy matchups). Its baseline
+outcomes and 11,033 CPU-seconds are saved as
+`build/scratch/duel/tera_put_4769/replay20_frozen_baseline.json`.
+`post_replay.sh` waits for the cap-6 arm, validates both arms with
+`scripts/verify_duel_small_set_census.py`, and writes `width_comparison.md`.
+A cap-4 focused-only diagnostic (`cap4_focus.sh`) and default-cap menu trace
+(`trace_focus.sh`) are also queued behind the local unit gate. Cap 4 is not an
+adoption candidate without further coverage: four own-only counts can consume
+all four slots on a desperate board. No replay or width result yet.
+The exact 20-job manifest passed the repository census verifier against the
+matching frozen traces (`frozen_verify`: 20 results, 20 ordered pairs, no
+unsupported), which preflights the replay setup but does not validate the new
+binary.
+
+## CODEX Natural Order resolve-axis repair (2026-12-22 ~23:30 UTC)
+
+Windows run **51186170778** on `4769cf1da` built successfully, then failed
+only one of 4,954 unit cases: the Natural Order Terastodon put test missed both
+searched target pins (two failed assertions). Root cause: the adopted
+`MTG_TUTOR_AXIS_RESOLVE` mode emits Natural Order with an empty creature name
+and binds its tutor choice by index later, so the Terastodon post-pass never
+saw `Terastodon` at action collection. This was a real default-mode coverage
+gap, not just a test expectation.
+
+Committed and pushed clean **`wip/duel-tera-put` `1673b2b7f`**. Resolve-mode
+library tutors now retain the ordinary unnamed action for their full tutor
+axis and add a named Terastodon companion when the provider offers it; the
+existing generic Terastodon post-pass attaches the same target menu to that
+companion. All other tutor candidates keep the original index axis. The old
+local gate and dependent replay waiters were stopped before lane admission.
+New exact-head Windows run **51197749449** is in progress. Local build,
+focused/full units, paired cap-8/cap-6 replay, cap-4 focused diagnostic, menu
+trace, and post-run verifier are queued in
+`build/scratch/duel/tera_put_1673/`. No result on this repaired head yet.
