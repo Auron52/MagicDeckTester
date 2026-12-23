@@ -1,15 +1,20 @@
-# Guarded no-trade adoption — prepared, unapplied
+# Guarded no-trade adoption — PRIMARY source applied, validation pending
 
-USER approved guarded ON with life guard ON for goldfishing, at a natural point
-without interrupting current work. The current B454 full1,700 cost comparison
-must finish and receive its strict qualification and full old/new outcome check
-before this patch is applied. No current runtime/default change is claimed.
+USER approved guarded ON with life guard ON for goldfishing without interrupting current work.
+PRIMARY-only source integration is now committed as **9ebc48cb8859e89eb2e9266482a77759c351eff6**,
+source **0d8ddb39c351f1313d400fed686365dc672ac63c**, tests **7f77154ada9d43a3476f05efa745efab6e66bccc**.
+Only the shared reader default and comments changed. Local official build/units/default-vs-explicit
+checks/smoke/regression remain PENDING until the timed cohort completes. No new local binary or
+engine was launched. The frozen PRIVATE B454 source and copied cost executable remain byte-exact.
+The original plan delayed both patches; PRIMARY is independent, so this integration advances the
+approved default without interrupting the measurement. Separation proof and actual read-only process
+exits are retained here. PRIVATE integration still waits for its source boundary.
 
 `guarded-notrade.UNAPPLIED.patch` targets PRIVATE b454. The separately checked
 `guarded-notrade.PRIMARY-UNAPPLIED.patch` targets PRIMARY a7bb; their runtime
 change is identical, with different surrounding enum context. The first patch
 failed a PRIMARY apply-check on that context; the original static negative is
-retained in primary-apply-check.json. Neither patch has been applied.
+retained in primary-apply-check.json. PRIMARY patch is applied; PRIVATE patch remains unapplied.
 
 The patch changes the shared reader default to ON and
 updates comments. Life guard remains default ON. Spent-energy and strictly
@@ -22,8 +27,7 @@ gate: interacting1v1 callers must explicitly set the bound OFF until separately
 validated. Do not change the other agent's control-mode branch. Carry that
 requirement into any future merge; do not claim this patch detects1v1.
 
-At freeze release: recheck exact files/source and apply in its own behavior
-commit. Build via the official script, run current focused resource/converter/
+PRIMARY behavior change has its own source-only commit. At timed-cohort completion, build it via the official script, run current focused resource/converter/
 life tests and the required full units, and check a normal unset invocation
 against explicit bound1/lifeguard1 plus an explicit bound0 control. Verify the
 existing energy/converter counterexamples still retain later blue payment.

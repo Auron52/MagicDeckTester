@@ -8,6 +8,8 @@ and runs continue unchanged; ROOT queues the default integration and its
 required verification. Historical pending-choice statements below predate this
 approval. See the active continuation for exact stage ownership.
 
+**PRIMARY integration 2026-12-23:** own source-only commit9ebc48cb8 enables the guarded default, life guard remains ON. PRIVATE timed Cantrips source/binary are independently frozen and byte-verified unchanged. Local build/fullunits/default-vs-explicitON/OFF/smoke/regression remain pending until that timed cohort completes; no new local engine/build launched. Interacting1v1/control-mode untouched. See active continuation for exact source/test identities and pending checks.
+
 **Latest22:09 UTC:** final three-arm life-policy study completed1,024 jobs /
 18,944 outcomes; strict report passed. All5,120 physical seed triplets preserve
 win turn/outcome, mean4.6279296875. Balanced wall/CPU strict0.987/0.987,

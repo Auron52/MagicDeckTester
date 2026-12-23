@@ -1,9 +1,11 @@
 # No-trade and Cantrips — active Codex handoff
 
-Updated **2026-12-23 09:04 UTC**. Sole owner **Codex `/root`**.
+Updated **2026-12-23 09:14 UTC**. Sole owner **Codex `/root`**.
 Goal **01a29b50-a2ee-7de3-a124-459cf5650049 ACTIVE**: pull, finish the no-trade
 handoff, then complete Cantrips through analyze-deck convergence. Continue the
 remaining authorized work; a status report or running process is not completion.
+
+**USER-approved noTrade PRIMARY source integration:** own source-only commit9ebc48cb8859e89eb2e9266482a77759c351eff6, source0d8ddb39c351f1313d400fed686365dc672ac63c/test7f77154ada9d43a3476f05efa745efab6e66bccc. Reader DEFAULT ON, life guard DEFAULT ON; energy/positive-net guards unchanged. PRIMARY targets have ZERO overlap with frozen cost origin pins; PRIVATE two target files and staged binary byte-verified unchanged. No local build/engine launched, no current binary restamped. Local current-source officialbuild/fullunits/default-vs-explicitON/OFF/smoke/regression PENDING after timed cohort; hosted WindowsCI may run independently. PRIVATE remainsb454/26fb/defaultOFF until separate source boundary. Interacting1v1/control-mode untouched; global reader is NOT a mode gate and future interacting callers must explicitly disable. Earlier blanket queued/unapplied statements below are historical for PRIMARY, still current for PRIVATE. See docs/design/notrade-guarded-adoption-20261223/.
 
 **Current blocker:** previous4dd8 full1,700-game cost COMPLETE / strict comparison0;
 currentB454 full1,700-game cost remains LIVE/frozen. The previous Cantrips cost is **5.1622054× Hinata**, above the 3× limit: 304,899.176 versus
