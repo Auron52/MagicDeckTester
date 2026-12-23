@@ -500,7 +500,8 @@ static std::optional<manaoracle::PayOption> ObservePricedBillImpl(const postappl
 
     auto query = [&](const GameState& at, const ManaCost& cost, bool creature, int excluded,
                      const std::vector<std::pair<int, int>>& prices,
-                     bool hold_line = false, bool ordered_line = false) -> Verdict
+                     bool hold_line = false, bool ordered_line = false,
+                     int excluded_second = 0) -> Verdict
     {
         LineQuery q;
         GameState released;
@@ -553,6 +554,7 @@ static std::optional<manaoracle::PayOption> ObservePricedBillImpl(const postappl
         q.site = known_wish ? "l2-priced-known" : segment_line ? "l2-priced-segment" : sequence_line ? "l2-priced-sequence"
                  : hard_line ? "l2-priced-line" : "l2-priced-bill";
         if (excluded > 0) { q.keep_untapped.push_back(excluded); }
+        if (excluded_second > 0) { q.keep_untapped.push_back(excluded_second); }
         q.source_prices = prices;
         if (hold_line && line_held)
         { q.reserve.demands.push_back(ReserveDemand{line_rest, false, "recorded current line"}); }
@@ -619,6 +621,8 @@ static std::optional<manaoracle::PayOption> ObservePricedBillImpl(const postappl
     int native_float_r = -1, priced_float_r = -1;
     int flex_tried = 0, flex_replayed = 0, flex_chosen_source = 0;
     int flex_force_hit = 0;
+    int flex_pairs_tried = 0, flex_pairs_replayed = 0, flex_pair_a = 0, flex_pair_b = 0;
+    int flex_pair_force_hit = 0;
     int flex_potential = -1, flex_planned = -1, flex_hand = -1, flex_deck = -1, flex_capacity = -1;
     int planned_variant_higher = 0, planned_variant_lower = 0;
     int script_events = -1, script_bill = -1, script_engine = -1, script_fail = -1;
@@ -751,6 +755,12 @@ static std::optional<manaoracle::PayOption> ObservePricedBillImpl(const postappl
                 // DEFAULT -1: a pinned copied-score probe may select one
                 // independently replayed source variant without changing play.
                 static const int flex_force_source = EnvInt("MTG_MANA_L2_STUDY_FLEX_FORCE_SOURCE", -1);
+                // DEFAULT OFF: bounded pairwise exclusions test whether a
+                // useful payment is absent from the one-source candidate set.
+                static const bool flex_pairs = EnvOn("MTG_MANA_L2_STUDY_FLEX_PAIRS");
+                static const int flex_force_pair_a = EnvInt("MTG_MANA_L2_STUDY_FLEX_FORCE_PAIR_A", 0);
+                static const int flex_force_pair_b = EnvInt("MTG_MANA_L2_STUDY_FLEX_FORCE_PAIR_B", 0);
+                const bool force_pair = flex_force_pair_a > 0 && flex_force_pair_b > 0;
                 for (const Permanent& permanent : board.battlefield)
                 {
                     if (flex_tried >= flex_max) { break; }
@@ -779,7 +789,7 @@ static std::optional<manaoracle::PayOption> ObservePricedBillImpl(const postappl
                         || (candidate_planned == flex_planned && candidate_hand == flex_hand
                             && candidate_deck == flex_deck
                             && candidate_capacity > flex_capacity);
-                    if (flex_force_source >= 0 ? num == flex_force_source : ranked)
+                    if (!force_pair && (flex_force_source >= 0 ? num == flex_force_source : ranked))
                     {
                         priced = std::move(variant);
                         flex_force_hit = flex_force_source >= 0 ? 1 : 0;
@@ -789,6 +799,48 @@ static std::optional<manaoracle::PayOption> ObservePricedBillImpl(const postappl
                         flex_deck = candidate_deck;
                         flex_capacity = candidate_capacity;
                         flex_chosen_source = num;
+                    }
+                }
+                if (flex_pairs)
+                {
+                    for (std::size_t i = 0; i < seen_sources.size(); ++i)
+                    {
+                        for (std::size_t j = i + 1; j < seen_sources.size(); ++j)
+                        {
+                            const int a = seen_sources[i], b = seen_sources[j];
+                            ++flex_pairs_tried;
+                            Verdict variant = query(board, payment.cost, payment.for_creature,
+                                                    a, prices, hard_line, sequence_line, b);
+                            const auto after = first_payment(variant);
+                            if (!after) { continue; }
+                            ++flex_pairs_replayed;
+                            int candidate_planned = 0, candidate_hand = 0, candidate_deck = 0;
+                            const int candidate_potential = potential(*after, &candidate_hand,
+                                                                      &candidate_deck, &candidate_planned).first;
+                            const int candidate_capacity = capacity_score(*after);
+                            const bool ranked = candidate_planned > flex_planned
+                                || (candidate_planned == flex_planned && candidate_hand > flex_hand)
+                                || (candidate_planned == flex_planned && candidate_hand == flex_hand
+                                    && candidate_deck > flex_deck)
+                                || (candidate_planned == flex_planned && candidate_hand == flex_hand
+                                    && candidate_deck == flex_deck
+                                    && candidate_capacity > flex_capacity);
+                            const bool pair_hit = (a == flex_force_pair_a && b == flex_force_pair_b)
+                                || (a == flex_force_pair_b && b == flex_force_pair_a);
+                            if (force_pair ? pair_hit : flex_force_source < 0 && ranked)
+                            {
+                                priced = std::move(variant);
+                                flex_pair_force_hit = force_pair ? 1 : 0;
+                                flex_potential = candidate_potential;
+                                flex_planned = candidate_planned;
+                                flex_hand = candidate_hand;
+                                flex_deck = candidate_deck;
+                                flex_capacity = candidate_capacity;
+                                flex_chosen_source = 0;
+                                flex_pair_a = a;
+                                flex_pair_b = b;
+                            }
+                        }
                     }
                 }
             }
@@ -968,7 +1020,7 @@ static std::optional<manaoracle::PayOption> ObservePricedBillImpl(const postappl
     const std::string line_owed = payment.line_owed.ToString();
     std::lock_guard<std::mutex> lock(g_output_mutex);
     std::fprintf(Output(),
-        "[%s] job=%s gi=%d seed=%llu turn=%d phase=%llu bp=%d src=%s site=%d seen=%d bill=%s line_owed=%s line_rest=%s line_held=%d line_actions=%zu modeled_actions=%zu reserved_host=%d line_unseen=%d scenarios=%zu cards=%d skipped=%d skipped_weight=%d weight=%d payable_weight=%d unknown_weight=%d marginal_unknown=%d priced_sources=%zu prices=%s verdict=%s fail_step=%d reason=%s replay=%d native_raw=%d taps=%s native_potential=%d priced_potential=%d native_potential_unknown=%d priced_potential_unknown=%d script_events=%d script_bill=%d script_engine=%d script_fail=%d script_selected=%d script_what=%s script_taps=%s replay_issue=%s replay_taps_ok=%d flex_tried=%d flex_replayed=%d flex_source=%d flex_force_hit=%d flex_potential=%d planned_demands=%d planned_skipped=%d planned_in_hand=%d planned_variant_higher=%d planned_variant_lower=%d flex_planned=%d flex_hand=%d flex_deck=%d flex_capacity=%d us=%lld\n",
+        "[%s] job=%s gi=%d seed=%llu turn=%d phase=%llu bp=%d src=%s site=%d seen=%d bill=%s line_owed=%s line_rest=%s line_held=%d line_actions=%zu modeled_actions=%zu reserved_host=%d line_unseen=%d scenarios=%zu cards=%d skipped=%d skipped_weight=%d weight=%d payable_weight=%d unknown_weight=%d marginal_unknown=%d priced_sources=%zu prices=%s verdict=%s fail_step=%d reason=%s replay=%d native_raw=%d taps=%s native_potential=%d priced_potential=%d native_potential_unknown=%d priced_potential_unknown=%d script_events=%d script_bill=%d script_engine=%d script_fail=%d script_selected=%d script_what=%s script_taps=%s replay_issue=%s replay_taps_ok=%d flex_tried=%d flex_replayed=%d flex_source=%d flex_force_hit=%d flex_pairs_tried=%d flex_pairs_replayed=%d flex_pair_a=%d flex_pair_b=%d flex_pair_force_hit=%d flex_potential=%d planned_demands=%d planned_skipped=%d planned_in_hand=%d planned_variant_higher=%d planned_variant_lower=%d flex_planned=%d flex_hand=%d flex_deck=%d flex_capacity=%d us=%lld\n",
         flex ? "l2-priced-flex" : known_wish ? "l2-priced-known" : segment_line ? "l2-priced-segment" : sequence_line ? "l2-priced-sequence"
         : hard_line ? "l2-priced-line" : "l2-priced-bill",
         job != nullptr ? job : "-", game_index,
@@ -986,7 +1038,9 @@ static std::optional<manaoracle::PayOption> ObservePricedBillImpl(const postappl
         native_potential_unknown, priced_potential_unknown,
         script_events, script_bill, script_engine, script_fail, script_selected,
         script_what.c_str(), script_taps.c_str(), replay_issue.c_str(), replay_taps_ok,
-        flex_tried, flex_replayed, flex_chosen_source, flex_force_hit, flex_potential,
+        flex_tried, flex_replayed, flex_chosen_source, flex_force_hit,
+        flex_pairs_tried, flex_pairs_replayed, flex_pair_a, flex_pair_b, flex_pair_force_hit,
+        flex_potential,
         planned_demands, planned_skipped, planned_in_hand,
         planned_variant_higher, planned_variant_lower,
         flex_planned, flex_hand, flex_deck,
