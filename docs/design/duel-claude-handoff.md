@@ -2746,3 +2746,16 @@ diagnostic lower bounds: they cannot simultaneously retain options with all
 four opposing-target counts (0, 1, 2, 3) on a contested board, so the paired
 results must be reviewed before any adoption. No width trial has completed or
 changed the shipped default yet.
+
+## CODEX Terastodon r6 A/B release (2026-12-23 ~06:48 UTC)
+
+The r6 Midrange Burn sanity game finished `rc=0` with one `[duel]` row, no
+`unsupported:` or abort, completing the handoff's seven r6 pass criteria.
+All earlier r6 markers (`units`, `parse`, `flagsoff`, `sets_lazy`, `sets_old`,
+`def`, `burn3`, `verify`) are `rc=0`; the source is clean at `144c34eec`, and
+the worktree Release binary is byte-identical to `r6/bin/mtg.cand`. Pushed
+`wip/duel-terastodon` to that exact head and wrote `r6/AB.GO`. The prequeued
+`r6/queue_after_wpa4.sh` is alive; it will run smoke, then the pooled 480-job
+A/B under both big-box locks when the preceding WPA run releases them. The
+width 2/3/4/6/8 trial is separate and remains queued. A 100-checkout reference
+safety scan passed after the new sparse worktree was registered.
