@@ -501,3 +501,14 @@ Its current selector offers one searched choice against six weak opposing
 Plains and at most two against two marginal Plains in focused fixtures. A
 matched cap-2/3/4/6/8 trial on the same 20-game manifest is queued; keep the
 ceiling undecided until that trial and an exact-head integrated gate finish.
+
+The frozen CEN traces have 23 Chain Lightning casts across both
+Cyclone–Midrange Burn seat orders. At the post-cast snapshots, none left
+Cyclone with two untapped red-producing lands while above three life; one
+late cast left Steam Vents and Xander's Lounge untapped but Cyclone at one
+life. No snapshot had an untapped Cascade Bluffs. The public snapshots do
+not show floating mana, so this is evidence that the census does not
+demonstrate a useful opponent `{R}{R}` copy, not proof of payment legality
+at every priority point. A focused payable-copy fixture
+and a post-fix paired replay remain required; the 200-game census cannot
+clear this stage-2 gap by itself.
