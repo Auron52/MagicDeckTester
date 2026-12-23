@@ -3238,3 +3238,15 @@ reference is protected on origin or the autosave branch. At ~11:20 UTC,
 Windows runs 51312848241 (f7) and 51317551598 (1e) were both still in their
 Release build steps. The cap-trial Linux build was progressing through the
 test objects at its frozen 500583301 head; no cap result is available yet.
+
+### Unpinned Call fallback test (~11:24 UTC)
+
+Pushed **`3ab32ec33`** on `wip/duel-call-watcher`. A small test provider
+declares duel Terastodon targeting but deliberately picks Opalescence for an
+unpinned trigger. Applying an unpinned Call plan must destroy that permanent
+and make exactly one opposing Elephant. This distinguishes the provider's
+pick from the menu's rank-zero own-only option and directly guards the
+`1e7543ae1` fallback repair. `git diff --check` passed. The earlier 1e Windows
+run was cancelled; exact-head run **51319852890** is in progress. The f7
+Windows run and its queued Linux gate remain in flight as the predecessor
+build baseline. No final-source gate is green yet.
