@@ -51,3 +51,13 @@ are inclusive and overlapping and cannot supply current attribution or savings.
 No profile, sampler, engine, source edit, cost success or optimization adoption
 was performed by writing this plan. Sole active objective remains the root
 NoTrade/Cantrips convergence goal; current source freeze remains in force.
+
+The [preparation script](cantrips-current-cost-diagnostic-20261223/prepare-current-cost-diagnostic.py)
+is authored and statically checked, with publication pins and a separate static
+receipt. It rejects an incomplete comparison before creating a destination.
+After actual over-3x qualification, it selects the maximum-work and lower-median
+physical games from the worst pooled Cantrips shape and copies the immutable
+runtime inputs. Work is a selection proxy; it is not per-game CPU attribution.
+The script preserves each physical seed and global game index. It never launches
+the engine or perf and supplies no resource admission or runtime certificate.
+Actual diagnostic staging, loader verification, games and sampling remain UNRUN.
