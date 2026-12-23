@@ -535,6 +535,42 @@ TEST_CASE("Duel Q9: Vialed Image copying Hornet Queen projects all four tokens")
     CHECK(active_tokens == 4);
 }
 
+TEST_CASE("Duel Q9: Vialed Image copying Elderscale Wurm gains life and keeps its damage floor")
+{
+    LoadQ9();
+    GameState own = FreshQ9(), X = FreshQ9();
+    own.players[0].life = X.players[1].life = 3;
+    OursQ9(own, X, "Aether Vial", 20, false, /*charge=*/2);
+    MineQ9(X, "Elderscale Wurm", 40);
+    own.players[0].hand.push_back(RealQ9("Phantasmal Image", 12));
+
+    const std::vector<Option> menu = MenuQ9(X, own, Window::EndStep);
+    const Option* copy = LabelledQ9(menu, "Aether Vial -> Phantasmal Image (copy Elderscale Wurm");
+    REQUIRE(copy != nullptr);
+    GameState owner_after = own, active_after = X;
+    copy->pay(owner_after);
+    copy->pay_active(active_after);
+    copy->resolve(active_after);
+    CHECK(owner_after.players[0].life == 7);   // the copied enter trigger
+    const int oi = FindQ9(owner_after, 12), xi = FindQ9(active_after, kProjBase + 12);
+    REQUIRE(oi >= 0);
+    REQUIRE(xi >= 0);
+    CHECK(owner_after.battlefield[static_cast<std::size_t>(oi)].copy_printed_name == "Phantasmal Image");
+    CHECK(active_after.battlefield[static_cast<std::size_t>(xi)].card.m_name == "Elderscale Wurm");
+
+    GameState damaged = FreshQ9();
+    const duel::Given projected = duel::Project(damaged, duel::Snapshot(owner_after));
+    std::vector<duel::Msg> events;
+    {
+        duel::DuelLifeScope rec(damaged);
+        damaged.players[1].life -= 10;
+        damaged.MarkPlayerDealtDamage(1, 10, /*combat=*/true);
+        events = duel::Diff(damaged, projected, duel::Channel::Full);
+    }
+    duel::Apply(owner_after, events);
+    CHECK(owner_after.players[0].life == 7);   // still at the floor after ten damage
+}
+
 TEST_CASE("Duel Q9: off-turn Vialed Image searches Apex Altisaur fight chains on the active board")
 {
     LoadQ9();
