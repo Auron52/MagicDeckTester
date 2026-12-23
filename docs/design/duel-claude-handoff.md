@@ -2926,3 +2926,16 @@ or queued. The WPA big A/B held the big-box locks at 270/535 result files.
 The provider's weak-land fixtures already prove one choice on six weak Plains
 and at most two on two marginal Plains. Do not set a smaller default ceiling
 until the paired results and final exact-head gate are available.
+
+## CODEX Chain Lightning census coverage check (2026-12-23 ~09:12 UTC)
+
+Read all twenty frozen CEN Cyclone–Midrange Burn duel traces. They contain 23
+Chain Lightning casts across both seat orders. At those post-cast snapshots,
+none shows Cyclone above three life with two untapped red-producing lands;
+one late cast has Steam Vents and Xander's Lounge untapped but Cyclone at one
+life. No snapshot has an untapped Cascade Bluffs. Trace boards omit floating
+mana, so this is a bounded coverage finding: the frozen census does not prove
+the missing passive-side `{R}{R}` copy works. A focused payable-copy fixture,
+second-copy case and in-process/split parity remain required. Detail is in
+`docs/design/duel-small-set-cross-audit.md`, root commit `fd589da39` pushed
+to the backup branch.
