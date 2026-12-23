@@ -1,0 +1,8 @@
+{
+  "exit_code": 1,
+  "completed_utc": "2026-12-22T23:27:47.575227+00:00",
+  "head": "e9022f95e05d0cfc7489af735e897c308d1344b2",
+  "status": "NO_RUN_EXPECTED_FOR_LOGS_ONLY_COMMIT",
+  "evidence": "Active completion1879 consumed actual exit1; .github/workflows/build.yml push paths excludes logs. Correct test-only a15 source/test identical and actual Windows run51197134788 is watched separately.",
+  "not_a_build_failure": true
+}

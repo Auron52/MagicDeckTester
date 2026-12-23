@@ -1483,3 +1483,6 @@ All96 tracked decklists now inventoried for generic singleton draft, rather than
 
 
 11:09 ROOT25actualfire11:09:14.013925/audit11:09:27.524053, actual tool16589exit0:1579records/1129C+450H, sameWT/DG and same9units negatives. C500/496/CG130/C3=3.13PIDs live,cost31.008/baseline.999cores,16.701GiB; baselinegi301/.61h,buffered293wins/16headersNOTfinal. NextROOT11:34:14.014786; all other timers unchanged. Exact audit/normalexit/pins archived progress-1109. Fixed1700/source/test/scripts unchanged; no qualification or admission.
+
+
+11:19 continuity cleanup: exact historical timer PIDs274424/274957 stopped via SIGTERM after confirming their original monitor receipts were logs-only no-run / cancelled. Both /proc entries absent; old waiter cells1880/1886 nowclosed with no payload. Original underlying normal-tool return metadata unavailable, so no exit0/143 inferred and no wrapper.rc invented. Request, preserved old receipts/scripts, retirement limitations and pins archived logs/cantrips-continuity-20261223-codex/obsolete-ci-timers. Activecost/baseline/currentCI/root timers untouched; no engine/build/source/test/scripts mutation.
