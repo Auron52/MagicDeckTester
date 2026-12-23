@@ -1,0 +1,8 @@
+source	hit	selected	taps	flex_hand	flex_deck	flex_capacity	flex_win_weight	native_win_weight	live_win_equal
+0	0	0	Island#21,Ornithopter_of_Paradise#36,Mystic_Monastery#34,Cascade_Bluffs#2	0	33	4	0.000000000	0.020833333	True
+2	1	2	Island#21,Ornithopter_of_Paradise#36,Mystic_Monastery#34,Mystic_Monastery#32	0	33	5	0.000000000	0.020833333	True
+21	1	21	Ornithopter_of_Paradise#36,Mystic_Monastery#34,Mystic_Monastery#32,Cascade_Bluffs#2	0	33	2	0.000000000	0.020833333	True
+31	1	31	Island#21,Ornithopter_of_Paradise#36,Mystic_Monastery#34,Cascade_Bluffs#2	0	33	4	0.000000000	0.020833333	True
+32	1	32	Island#21,Ornithopter_of_Paradise#36,Mystic_Monastery#34,Cascade_Bluffs#2	0	33	4	0.000000000	0.020833333	True
+34	1	34	Island#21,Ornithopter_of_Paradise#36,Mystic_Monastery#32,Cascade_Bluffs#2	0	33	4	0.000000000	0.020833333	True
+36	1	36	Island#21,Mystic_Monastery#34,Mystic_Monastery#32,Cascade_Bluffs#2	0	33	6	0.000000000	0.020833333	True

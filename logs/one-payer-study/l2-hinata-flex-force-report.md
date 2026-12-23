@@ -1,0 +1,7 @@
+# Hinata single-source candidate coverage (2026-12-23)
+
+The held-out `hinata_l2root_s2573001` game 17, seed 2573018, has a Soulfire Eruption payment whose native source choice preserves a lethal Magma Opus draw. The copied one-source-exclusion flex study loses that draw. An independent oracle frontier offers 16 alternatives; eight retain the lethal draw. This pinned probe checks whether the flex ranker overlooks a useful generated candidate.
+
+`MTG_MANA_L2_STUDY_FLEX_FORCE_SOURCE` is a default-off, copied-score-only selector. It chooses the independently replayed candidate obtained by excluding the named source, without changing the live payer. Seven one-game runs selected the base payment or each source variant. All seven A payments replayed legally, all live `.wins` files were byte-identical, and each A payment scored zero on the Magma Opus draw. The native payment scored 0.020833333 in every run. Every A option left Mountain #31 untapped; each of the eight oracle options that preserved the draw tapped that Mountain. The flex candidate pool, rather than the final ranker, misses this payment.
+
+The manifest, compressed raw study receipts, score tables, win files, exact tap summary, and oracle-frontier receipt are in `l2-hinata-flex-force/` and `l2-hinata-flexloss-one.json`. The Release binary SHA-256 was `6fa6de7c288fed09ba594752b442136fb66bda8d542577bff36bd73d54ea8265`. The next bounded probe excludes two sources simultaneously to ask the resource solver for a Mountain-tapping candidate.
