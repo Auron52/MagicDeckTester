@@ -1,0 +1,624 @@
+{
+  "seed": 2, "game_index": 1, "win_turn": 7, "won": true,
+  "mulligan": { "count": 1, "bottom": [18] }, "karoo_float": 1, "fetch_activation": 1, "opponent_land_model": 1, "opponent_land_entry": 1, "free_turns": 1, "opponent_spawn_land": 1, "opponent_bounce_opening": 1, "opponent_shuffle_ordinal": 1, "fetch_on_play": 1, "combat_damage_steps": 1, "orchard_tap_trigger": 1, "pain_defer": 1, "gsz_copy_id": 1, "spell_copy_id": 1, "cavern_type": 1, "magus_upkeep_prompt": 1,
+  "decisions": [
+    { "chosen": 0, "decision": {
+  "decision_index": 0,
+  "type": "mulligan",
+  "turn": 0,
+  "me": { "life": 20, "battlefield": [] },
+  "opponent": { "life": 20, "battlefield": [] },
+  "mulligan_count": 0,
+  "on_the_play": true,
+  "to_bottom": 0,
+  "hand": [{ "num": 33, "name": "Snow-Covered Mountain" }, { "num": 34, "name": "Snow-Covered Mountain" }, { "num": 23, "name": "Myriad Landscape" }, { "num": 18, "name": "Lightning Bolt" }, { "num": 35, "name": "Snow-Covered Mountain" }, { "num": 36, "name": "Snow-Covered Mountain" }, { "num": 57, "name": "Wayfarer's Bauble" }],
+  "ai_choice": 1,
+  "note": "reply 1 to KEEP this hand (then bottom 0 card(s)), or 0 to mulligan again"
+}
+},
+    { "chosen": 1, "decision": {
+  "decision_index": 1,
+  "type": "mulligan",
+  "turn": 0,
+  "me": { "life": 20, "battlefield": [] },
+  "opponent": { "life": 20, "battlefield": [] },
+  "mulligan_count": 1,
+  "on_the_play": true,
+  "to_bottom": 1,
+  "hand": [{ "num": 32, "name": "Skyship Stalker" }, { "num": 23, "name": "Myriad Landscape" }, { "num": 51, "name": "Snow-Covered Mountain" }, { "num": 21, "name": "Lightning Bolt" }, { "num": 18, "name": "Lightning Bolt" }, { "num": 9, "name": "Extraplanar Lens" }, { "num": 24, "name": "Myriad Landscape" }],
+  "ai_choice": 1,
+  "note": "reply 1 to KEEP this hand (then bottom 1 card(s)), or 0 to mulligan again"
+}
+},
+    { "chosen": 4, "decision": {
+  "decision_index": 2,
+  "type": "bottom",
+  "turn": 0,
+  "me": { "life": 20, "battlefield": [] },
+  "opponent": { "life": 20, "battlefield": [] },
+  "bottom_step": 0,
+  "bottom_total": 1,
+  "hand": [{ "num": 32, "name": "Skyship Stalker", "win_optimal": true }, { "num": 23, "name": "Myriad Landscape", "win_optimal": true }, { "num": 51, "name": "Snow-Covered Mountain", "win_optimal": true }, { "num": 21, "name": "Lightning Bolt", "win_optimal": true }, { "num": 18, "name": "Lightning Bolt", "win_optimal": true }, { "num": 9, "name": "Extraplanar Lens", "win_optimal": true }, { "num": 24, "name": "Myriad Landscape", "win_optimal": true }],
+  "ai_choice": { "index": 1, "num": 23, "name": "Myriad Landscape" },
+  "ai_set": [],
+  "note": "reply the hand INDEX (0-based) of the card to put on the bottom (step 1 of 1)"
+}
+},
+    { "chosen": 2, "decision": {
+  "decision_index": 3,
+  "main_ordinal": 0,
+  "type": "main_phase",
+  "turn": 1,
+  "phase": "pre_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [], "vial_counters": [], "hand": [{ "num": 9, "name": "Extraplanar Lens", "cost": "{3}", "mv": 3, "kind": "permanent" }, { "num": 21, "name": "Lightning Bolt", "cost": "{R}", "mv": 1, "kind": "nonpermanent" }, { "num": 23, "name": "Myriad Landscape", "cost": "", "mv": 0, "kind": "land" }, { "num": 24, "name": "Myriad Landscape", "cost": "", "mv": 0, "kind": "land" }, { "num": 32, "name": "Skyship Stalker", "cost": "{2}{R}{R}", "mv": 4, "kind": "permanent", "is_creature": true }, { "num": 51, "name": "Snow-Covered Mountain", "cost": "", "mv": 0, "kind": "land" }], "graveyard": [], "library_size": 54, "exile_cards": [], "land_drops_left": 1 },
+  "opponent": { "life": 20, "battlefield": [], "library_size": 53, "hand_size": 7, "graveyard": [] },
+  "plans": [
+    { "index": 0, "summary": "land=Snow-Covered Mountain; cast: Lightning Bolt → opponent", "declared_order_payability": "not_verified", "land": "Snow-Covered Mountain", "casts": ["Lightning Bolt"], "actions": [{ "card": "Lightning Bolt", "free_mana_source_number": 0, "exile_cast_source_number": 0, "cast_card_number": 21, "burn_target": "opponent" }] },
+    { "index": 1, "summary": "land=Snow-Covered Mountain; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Snow-Covered Mountain", "casts": [], "actions": [] },
+    { "index": 2, "summary": "land=Myriad Landscape; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Myriad Landscape", "casts": [], "actions": [] },
+    { "index": 3, "summary": "land=none; cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 4,
+  "type": "main_phase",
+  "turn": 1,
+  "phase": "pre_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Myriad Landscape", "idx": 0, "num": 23, "tapped": true, "is_land": true }], "vial_counters": [], "hand": [{ "num": 9, "name": "Extraplanar Lens", "cost": "{3}", "mv": 3, "kind": "permanent" }, { "num": 21, "name": "Lightning Bolt", "cost": "{R}", "mv": 1, "kind": "nonpermanent" }, { "num": 24, "name": "Myriad Landscape", "cost": "", "mv": 0, "kind": "land" }, { "num": 32, "name": "Skyship Stalker", "cost": "{2}{R}{R}", "mv": 4, "kind": "permanent", "is_creature": true }, { "num": 51, "name": "Snow-Covered Mountain", "cost": "", "mv": 0, "kind": "land" }], "graveyard": [], "library_size": 54, "exile_cards": [], "land_drops_left": 0 },
+  "opponent": { "life": 20, "battlefield": [], "library_size": 53, "hand_size": 7, "graveyard": [] },
+  "plans": [
+    { "index": 0, "summary": "cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 5,
+  "type": "main_phase",
+  "turn": 1,
+  "phase": "post_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Myriad Landscape", "idx": 0, "num": 23, "tapped": true, "is_land": true }], "vial_counters": [], "hand": [{ "num": 9, "name": "Extraplanar Lens", "cost": "{3}", "mv": 3, "kind": "permanent" }, { "num": 21, "name": "Lightning Bolt", "cost": "{R}", "mv": 1, "kind": "nonpermanent" }, { "num": 24, "name": "Myriad Landscape", "cost": "", "mv": 0, "kind": "land" }, { "num": 32, "name": "Skyship Stalker", "cost": "{2}{R}{R}", "mv": 4, "kind": "permanent", "is_creature": true }, { "num": 51, "name": "Snow-Covered Mountain", "cost": "", "mv": 0, "kind": "land" }], "graveyard": [], "library_size": 54, "exile_cards": [], "land_drops_left": 0 },
+  "opponent": { "life": 20, "battlefield": [], "library_size": 53, "hand_size": 7, "graveyard": [] },
+  "plans": [
+    { "index": 0, "summary": "cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": 2, "decision": {
+  "decision_index": 6,
+  "main_ordinal": 1,
+  "type": "main_phase",
+  "turn": 2,
+  "phase": "pre_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "drew": [{ "turn": 2, "card": "Extraplanar Lens" }],
+  "events": [{ "turn": 1, "kind": "land", "text": "opponent plays Bloodstained Mire" }, { "turn": 1, "kind": "fetch", "text": "opponent cracks Bloodstained Mire for Godless Shrine (tapped)" }],
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Myriad Landscape", "idx": 1, "num": 23, "is_land": true, "taps": "C" }], "vial_counters": [], "hand": [{ "num": 9, "name": "Extraplanar Lens", "cost": "{3}", "mv": 3, "kind": "permanent" }, { "num": 8, "name": "Extraplanar Lens", "cost": "{3}", "mv": 3, "kind": "permanent" }, { "num": 21, "name": "Lightning Bolt", "cost": "{R}", "mv": 1, "kind": "nonpermanent" }, { "num": 24, "name": "Myriad Landscape", "cost": "", "mv": 0, "kind": "land" }, { "num": 32, "name": "Skyship Stalker", "cost": "{2}{R}{R}", "mv": 4, "kind": "permanent", "is_creature": true }, { "num": 51, "name": "Snow-Covered Mountain", "cost": "", "mv": 0, "kind": "land" }], "graveyard": [], "library_size": 53, "exile_cards": [], "land_drops_left": 1 },
+  "opponent": { "life": 19, "battlefield": [{ "name": "Godless Shrine", "idx": 0, "num": 100050, "tapped": true, "is_land": true }], "library_size": 51, "hand_size": 7, "graveyard": ["Bloodstained Mire"] },
+  "plans": [
+    { "index": 0, "summary": "land=Snow-Covered Mountain; cast: Lightning Bolt → opponent", "declared_order_payability": "not_verified", "land": "Snow-Covered Mountain", "casts": ["Lightning Bolt"], "actions": [{ "card": "Lightning Bolt", "free_mana_source_number": 0, "exile_cast_source_number": 0, "cast_card_number": 21, "burn_target": "opponent" }] },
+    { "index": 1, "summary": "land=Snow-Covered Mountain; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Snow-Covered Mountain", "casts": [], "actions": [] },
+    { "index": 2, "summary": "land=Myriad Landscape; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Myriad Landscape", "casts": [], "actions": [] },
+    { "index": 3, "summary": "land=none; cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 7,
+  "type": "main_phase",
+  "turn": 2,
+  "phase": "pre_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Myriad Landscape", "idx": 1, "num": 23, "is_land": true, "taps": "C" }, { "name": "Myriad Landscape", "idx": 2, "num": 24, "tapped": true, "is_land": true }], "vial_counters": [], "hand": [{ "num": 9, "name": "Extraplanar Lens", "cost": "{3}", "mv": 3, "kind": "permanent" }, { "num": 8, "name": "Extraplanar Lens", "cost": "{3}", "mv": 3, "kind": "permanent" }, { "num": 21, "name": "Lightning Bolt", "cost": "{R}", "mv": 1, "kind": "nonpermanent" }, { "num": 32, "name": "Skyship Stalker", "cost": "{2}{R}{R}", "mv": 4, "kind": "permanent", "is_creature": true }, { "num": 51, "name": "Snow-Covered Mountain", "cost": "", "mv": 0, "kind": "land" }], "graveyard": [], "library_size": 53, "exile_cards": [], "land_drops_left": 0 },
+  "opponent": { "life": 19, "battlefield": [{ "name": "Godless Shrine", "idx": 0, "num": 100050, "tapped": true, "is_land": true }], "library_size": 51, "hand_size": 7, "graveyard": ["Bloodstained Mire"] },
+  "plans": [
+    { "index": 0, "summary": "cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 8,
+  "type": "main_phase",
+  "turn": 2,
+  "phase": "post_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Myriad Landscape", "idx": 1, "num": 23, "is_land": true, "taps": "C" }, { "name": "Myriad Landscape", "idx": 2, "num": 24, "tapped": true, "is_land": true }], "vial_counters": [], "hand": [{ "num": 9, "name": "Extraplanar Lens", "cost": "{3}", "mv": 3, "kind": "permanent" }, { "num": 8, "name": "Extraplanar Lens", "cost": "{3}", "mv": 3, "kind": "permanent" }, { "num": 21, "name": "Lightning Bolt", "cost": "{R}", "mv": 1, "kind": "nonpermanent" }, { "num": 32, "name": "Skyship Stalker", "cost": "{2}{R}{R}", "mv": 4, "kind": "permanent", "is_creature": true }, { "num": 51, "name": "Snow-Covered Mountain", "cost": "", "mv": 0, "kind": "land" }], "graveyard": [], "library_size": 53, "exile_cards": [], "land_drops_left": 0 },
+  "opponent": { "life": 19, "battlefield": [{ "name": "Godless Shrine", "idx": 0, "num": 100050, "tapped": true, "is_land": true }], "library_size": 51, "hand_size": 7, "graveyard": ["Bloodstained Mire"] },
+  "plans": [
+    { "index": 0, "summary": "cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": 7, "cast_order": ["**", "land=Snow-Covered Mountain", "landsearch=Myriad Landscape#24"], "decision": {
+  "decision_index": 9,
+  "main_ordinal": 2,
+  "type": "main_phase",
+  "turn": 3,
+  "phase": "pre_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "drew": [{ "turn": 3, "card": "Inferno Titan" }],
+  "events": [{ "turn": 2, "kind": "land", "text": "opponent plays Wooded Foothills" }, { "turn": 2, "kind": "fetch", "text": "opponent cracks Wooded Foothills for Forest" }],
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Myriad Landscape", "idx": 2, "num": 23, "is_land": true, "taps": "C" }, { "name": "Myriad Landscape", "idx": 3, "num": 24, "is_land": true, "taps": "C" }], "vial_counters": [], "hand": [{ "num": 9, "name": "Extraplanar Lens", "cost": "{3}", "mv": 3, "kind": "permanent" }, { "num": 8, "name": "Extraplanar Lens", "cost": "{3}", "mv": 3, "kind": "permanent" }, { "num": 12, "name": "Inferno Titan", "cost": "{4}{R}{R}", "mv": 6, "kind": "permanent", "is_creature": true }, { "num": 21, "name": "Lightning Bolt", "cost": "{R}", "mv": 1, "kind": "nonpermanent" }, { "num": 32, "name": "Skyship Stalker", "cost": "{2}{R}{R}", "mv": 4, "kind": "permanent", "is_creature": true }, { "num": 51, "name": "Snow-Covered Mountain", "cost": "", "mv": 0, "kind": "land" }], "graveyard": [], "library_size": 52, "exile_cards": [], "land_drops_left": 1 },
+  "opponent": { "life": 18, "battlefield": [{ "name": "Forest", "idx": 1, "num": 100015, "is_land": true }, { "name": "Godless Shrine", "idx": 0, "num": 100050, "is_land": true }], "library_size": 49, "hand_size": 7, "graveyard": ["Bloodstained Mire", "Wooded Foothills"] },
+  "plans": [
+    { "index": 0, "summary": "land=Snow-Covered Mountain; cast: Lightning Bolt → opponent", "declared_order_payability": "not_verified", "land": "Snow-Covered Mountain", "casts": ["Lightning Bolt"], "actions": [{ "card": "Lightning Bolt", "free_mana_source_number": 0, "exile_cast_source_number": 0, "cast_card_number": 21, "burn_target": "opponent" }] },
+    { "index": 1, "summary": "land=Snow-Covered Mountain; cast: Extraplanar Lens", "declared_order_payability": "not_verified", "land": "Snow-Covered Mountain", "casts": ["Extraplanar Lens"], "actions": [{ "card": "Extraplanar Lens", "free_mana_source_number": 0, "exile_cast_source_number": 0, "cast_card_number": 9 }] },
+    { "index": 2, "summary": "land=Snow-Covered Mountain; cast: Extraplanar Lens", "declared_order_payability": "not_verified", "land": "Snow-Covered Mountain", "casts": ["Extraplanar Lens"], "actions": [{ "card": "Extraplanar Lens", "free_mana_source_number": 0, "exile_cast_source_number": 0, "cast_card_number": 9, "x": 23 }] },
+    { "index": 3, "summary": "land=Snow-Covered Mountain; cast: Extraplanar Lens", "declared_order_payability": "not_verified", "land": "Snow-Covered Mountain", "casts": ["Extraplanar Lens"], "actions": [{ "card": "Extraplanar Lens", "free_mana_source_number": 0, "exile_cast_source_number": 0, "cast_card_number": 9, "x": 51 }] },
+    { "index": 4, "summary": "land=Snow-Covered Mountain; cast: Extraplanar Lens", "declared_order_payability": "not_verified", "land": "Snow-Covered Mountain", "casts": ["Extraplanar Lens"], "actions": [{ "card": "Extraplanar Lens", "free_mana_source_number": 0, "exile_cast_source_number": 0, "cast_card_number": 8 }] },
+    { "index": 5, "summary": "land=Snow-Covered Mountain; cast: Extraplanar Lens", "declared_order_payability": "not_verified", "land": "Snow-Covered Mountain", "casts": ["Extraplanar Lens"], "actions": [{ "card": "Extraplanar Lens", "free_mana_source_number": 0, "exile_cast_source_number": 0, "cast_card_number": 8, "x": 23 }] },
+    { "index": 6, "summary": "land=Snow-Covered Mountain; cast: Extraplanar Lens", "declared_order_payability": "not_verified", "land": "Snow-Covered Mountain", "casts": ["Extraplanar Lens"], "actions": [{ "card": "Extraplanar Lens", "free_mana_source_number": 0, "exile_cast_source_number": 0, "cast_card_number": 8, "x": 51 }] },
+    { "index": 7, "summary": "land=Snow-Covered Mountain; cast: Myriad Landscape: sacrifice it: search for land(s), put them onto the battlefield", "declared_order_payability": "not_verified", "land": "Snow-Covered Mountain", "casts": ["Myriad Landscape"], "actions": [{ "card": "Myriad Landscape", "free_mana_source_number": 0, "exile_cast_source_number": 0, "src_num": 23, "activate": true, "activation_cost": "{2}", "act_label": "sacrifice it: search for land(s), put them onto the battlefield", "verb": "landsearch", "x": 1 }] },
+    { "index": 8, "summary": "land=Snow-Covered Mountain; cast: Myriad Landscape: sacrifice it: search for land(s), put them onto the battlefield", "declared_order_payability": "not_verified", "land": "Snow-Covered Mountain", "casts": ["Myriad Landscape"], "actions": [{ "card": "Myriad Landscape", "free_mana_source_number": 0, "exile_cast_source_number": 0, "src_num": 24, "activate": true, "activation_cost": "{2}", "act_label": "sacrifice it: search for land(s), put them onto the battlefield", "verb": "landsearch", "x": 1 }] },
+    { "index": 9, "summary": "land=Snow-Covered Mountain; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Snow-Covered Mountain", "casts": [], "actions": [] },
+    { "index": 10, "summary": "land=none; cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": 0, "decision": {
+  "decision_index": 10,
+  "type": "tutor_etb",
+  "source": "Myriad Landscape -- basic land onto the battlefield tapped (1 of up to 2)",
+  "turn": 3,
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Myriad Landscape", "idx": 2, "num": 24, "tapped": true, "is_land": true }, { "name": "Snow-Covered Mountain", "idx": 3, "num": 51, "tapped": true, "is_land": true }], "vial_counters": [], "hand": [{ "num": 9, "name": "Extraplanar Lens", "cost": "{3}", "mv": 3, "kind": "permanent" }, { "num": 8, "name": "Extraplanar Lens", "cost": "{3}", "mv": 3, "kind": "permanent" }, { "num": 12, "name": "Inferno Titan", "cost": "{4}{R}{R}", "mv": 6, "kind": "permanent", "is_creature": true }, { "num": 21, "name": "Lightning Bolt", "cost": "{R}", "mv": 1, "kind": "nonpermanent" }, { "num": 32, "name": "Skyship Stalker", "cost": "{2}{R}{R}", "mv": 4, "kind": "permanent", "is_creature": true }], "graveyard": ["Myriad Landscape"], "library_size": 52, "exile_cards": [], "land_drops_left": 0 },
+  "opponent": { "life": 18, "battlefield": [{ "name": "Forest", "idx": 1, "num": 100015, "is_land": true }, { "name": "Godless Shrine", "idx": 0, "num": 100050, "is_land": true }], "library_size": 49, "hand_size": 7, "graveyard": ["Bloodstained Mire", "Wooded Foothills"] },
+  "heuristic_default": 0,
+  "candidates": [{ "index": 0, "name": "Snow-Covered Mountain" }],
+  "note": "reply a candidate index to search that card up, or -1 to decline the optional search. Default = the AI's pick."
+}
+},
+    { "chosen": 0, "decision": {
+  "decision_index": 11,
+  "type": "tutor_etb",
+  "source": "Myriad Landscape -- basic land onto the battlefield tapped (2 of up to 2)",
+  "turn": 3,
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Myriad Landscape", "idx": 2, "num": 24, "tapped": true, "is_land": true }, { "name": "Snow-Covered Mountain", "idx": 3, "num": 51, "tapped": true, "is_land": true }], "vial_counters": [], "hand": [{ "num": 9, "name": "Extraplanar Lens", "cost": "{3}", "mv": 3, "kind": "permanent" }, { "num": 8, "name": "Extraplanar Lens", "cost": "{3}", "mv": 3, "kind": "permanent" }, { "num": 12, "name": "Inferno Titan", "cost": "{4}{R}{R}", "mv": 6, "kind": "permanent", "is_creature": true }, { "num": 21, "name": "Lightning Bolt", "cost": "{R}", "mv": 1, "kind": "nonpermanent" }, { "num": 32, "name": "Skyship Stalker", "cost": "{2}{R}{R}", "mv": 4, "kind": "permanent", "is_creature": true }], "graveyard": ["Myriad Landscape"], "library_size": 52, "exile_cards": [], "land_drops_left": 0 },
+  "opponent": { "life": 18, "battlefield": [{ "name": "Forest", "idx": 1, "num": 100015, "is_land": true }, { "name": "Godless Shrine", "idx": 0, "num": 100050, "is_land": true }], "library_size": 49, "hand_size": 7, "graveyard": ["Bloodstained Mire", "Wooded Foothills"] },
+  "heuristic_default": 0,
+  "candidates": [{ "index": 0, "name": "Snow-Covered Mountain" }],
+  "note": "reply a candidate index to search that card up, or -1 to decline the optional search. Default = the AI's pick."
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 12,
+  "type": "main_phase",
+  "turn": 3,
+  "phase": "pre_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "events": [{ "turn": 3, "kind": "sacrifice", "text": "🔪 Myriad Landscape -- sacrificed (cost)" }, { "turn": 3, "kind": "tutor", "text": "🔎 Myriad Landscape: Snow-Covered Mountain, Snow-Covered Mountain onto the battlefield tapped" }],
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Myriad Landscape", "idx": 2, "num": 24, "tapped": true, "is_land": true }, { "name": "Snow-Covered Mountain", "idx": 3, "num": 51, "tapped": true, "is_land": true }, { "name": "Snow-Covered Mountain", "idx": 4, "num": 43, "tapped": true, "is_land": true }, { "name": "Snow-Covered Mountain", "idx": 5, "num": 41, "tapped": true, "is_land": true }], "vial_counters": [], "hand": [{ "num": 9, "name": "Extraplanar Lens", "cost": "{3}", "mv": 3, "kind": "permanent" }, { "num": 8, "name": "Extraplanar Lens", "cost": "{3}", "mv": 3, "kind": "permanent" }, { "num": 12, "name": "Inferno Titan", "cost": "{4}{R}{R}", "mv": 6, "kind": "permanent", "is_creature": true }, { "num": 21, "name": "Lightning Bolt", "cost": "{R}", "mv": 1, "kind": "nonpermanent" }, { "num": 32, "name": "Skyship Stalker", "cost": "{2}{R}{R}", "mv": 4, "kind": "permanent", "is_creature": true }], "graveyard": ["Myriad Landscape"], "library_size": 50, "exile_cards": [], "land_drops_left": 0 },
+  "opponent": { "life": 18, "battlefield": [{ "name": "Forest", "idx": 1, "num": 100015, "is_land": true }, { "name": "Godless Shrine", "idx": 0, "num": 100050, "is_land": true }], "library_size": 49, "hand_size": 7, "graveyard": ["Bloodstained Mire", "Wooded Foothills"] },
+  "plans": [
+    { "index": 0, "summary": "cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 13,
+  "type": "main_phase",
+  "turn": 3,
+  "phase": "post_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Myriad Landscape", "idx": 2, "num": 24, "tapped": true, "is_land": true }, { "name": "Snow-Covered Mountain", "idx": 3, "num": 51, "tapped": true, "is_land": true }, { "name": "Snow-Covered Mountain", "idx": 4, "num": 43, "tapped": true, "is_land": true }, { "name": "Snow-Covered Mountain", "idx": 5, "num": 41, "tapped": true, "is_land": true }], "vial_counters": [], "hand": [{ "num": 9, "name": "Extraplanar Lens", "cost": "{3}", "mv": 3, "kind": "permanent" }, { "num": 8, "name": "Extraplanar Lens", "cost": "{3}", "mv": 3, "kind": "permanent" }, { "num": 12, "name": "Inferno Titan", "cost": "{4}{R}{R}", "mv": 6, "kind": "permanent", "is_creature": true }, { "num": 21, "name": "Lightning Bolt", "cost": "{R}", "mv": 1, "kind": "nonpermanent" }, { "num": 32, "name": "Skyship Stalker", "cost": "{2}{R}{R}", "mv": 4, "kind": "permanent", "is_creature": true }], "graveyard": ["Myriad Landscape"], "library_size": 50, "exile_cards": [], "land_drops_left": 0 },
+  "opponent": { "life": 18, "battlefield": [{ "name": "Forest", "idx": 1, "num": 100015, "is_land": true }, { "name": "Godless Shrine", "idx": 0, "num": 100050, "is_land": true }], "library_size": 49, "hand_size": 7, "graveyard": ["Bloodstained Mire", "Wooded Foothills"] },
+  "plans": [
+    { "index": 0, "summary": "cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": 9, "cast_order": ["**", "landsearch=Myriad Landscape#24", "cast=Lightning Bolt"], "decision": {
+  "decision_index": 14,
+  "main_ordinal": 3,
+  "type": "main_phase",
+  "turn": 4,
+  "phase": "pre_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "drew": [{ "turn": 4, "card": "Inferno of the Star Mounts" }],
+  "events": [{ "turn": 3, "kind": "land", "text": "opponent plays Wooded Foothills" }, { "turn": 3, "kind": "fetch", "text": "opponent cracks Wooded Foothills for Stomping Ground (tapped)" }],
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Myriad Landscape", "idx": 3, "num": 24, "is_land": true, "taps": "C" }, { "name": "Snow-Covered Mountain", "idx": 4, "num": 51, "is_land": true, "taps": "R" }, { "name": "Snow-Covered Mountain", "idx": 5, "num": 43, "is_land": true, "taps": "R" }, { "name": "Snow-Covered Mountain", "idx": 6, "num": 41, "is_land": true, "taps": "R" }], "vial_counters": [], "hand": [{ "num": 9, "name": "Extraplanar Lens", "cost": "{3}", "mv": 3, "kind": "permanent" }, { "num": 8, "name": "Extraplanar Lens", "cost": "{3}", "mv": 3, "kind": "permanent" }, { "num": 12, "name": "Inferno Titan", "cost": "{4}{R}{R}", "mv": 6, "kind": "permanent", "is_creature": true }, { "num": 17, "name": "Inferno of the Star Mounts", "cost": "{4}{R}{R}", "mv": 6, "kind": "permanent", "is_creature": true }, { "num": 21, "name": "Lightning Bolt", "cost": "{R}", "mv": 1, "kind": "nonpermanent" }, { "num": 32, "name": "Skyship Stalker", "cost": "{2}{R}{R}", "mv": 4, "kind": "permanent", "is_creature": true }], "graveyard": ["Myriad Landscape"], "library_size": 49, "exile_cards": [], "land_drops_left": 1 },
+  "opponent": { "life": 17, "battlefield": [{ "name": "Forest", "idx": 1, "num": 100015, "is_land": true }, { "name": "Godless Shrine", "idx": 0, "num": 100050, "is_land": true }, { "name": "Stomping Ground", "idx": 2, "num": 100041, "tapped": true, "is_land": true }], "library_size": 47, "hand_size": 7, "graveyard": ["Bloodstained Mire", "Wooded Foothills", "Wooded Foothills"] },
+  "plans": [
+    { "index": 0, "summary": "land=none; cast: Skyship Stalker", "declared_order_payability": "not_verified", "land": null, "casts": ["Skyship Stalker"], "actions": [{ "card": "Skyship Stalker", "free_mana_source_number": 0, "exile_cast_source_number": 0, "cast_card_number": 32 }] },
+    { "index": 1, "summary": "land=none; cast: Extraplanar Lens, Lightning Bolt → opponent", "declared_order_payability": "not_verified", "land": null, "casts": ["Extraplanar Lens", "Lightning Bolt"], "cast_order_canonical": ["Extraplanar Lens", "Lightning Bolt"], "actions": [{ "card": "Extraplanar Lens", "free_mana_source_number": 0, "exile_cast_source_number": 0, "cast_card_number": 9 }, { "card": "Lightning Bolt", "free_mana_source_number": 0, "exile_cast_source_number": 0, "cast_card_number": 21, "burn_target": "opponent" }] },
+    { "index": 2, "summary": "land=none; cast: Extraplanar Lens, Lightning Bolt → opponent", "declared_order_payability": "not_verified", "land": null, "casts": ["Extraplanar Lens", "Lightning Bolt"], "cast_order_canonical": ["Extraplanar Lens", "Lightning Bolt"], "actions": [{ "card": "Extraplanar Lens", "free_mana_source_number": 0, "exile_cast_source_number": 0, "cast_card_number": 9, "x": 24 }, { "card": "Lightning Bolt", "free_mana_source_number": 0, "exile_cast_source_number": 0, "cast_card_number": 21, "burn_target": "opponent" }] },
+    { "index": 3, "summary": "land=none; cast: Extraplanar Lens, Lightning Bolt → opponent", "declared_order_payability": "not_verified", "land": null, "casts": ["Extraplanar Lens", "Lightning Bolt"], "cast_order_canonical": ["Extraplanar Lens", "Lightning Bolt"], "actions": [{ "card": "Extraplanar Lens", "free_mana_source_number": 0, "exile_cast_source_number": 0, "cast_card_number": 9, "x": 51 }, { "card": "Lightning Bolt", "free_mana_source_number": 0, "exile_cast_source_number": 0, "cast_card_number": 21, "burn_target": "opponent" }] },
+    { "index": 4, "summary": "land=none; cast: Lightning Bolt → opponent, Extraplanar Lens", "declared_order_payability": "not_verified", "land": null, "casts": ["Lightning Bolt", "Extraplanar Lens"], "cast_order_canonical": ["Lightning Bolt", "Extraplanar Lens"], "actions": [{ "card": "Lightning Bolt", "free_mana_source_number": 0, "exile_cast_source_number": 0, "cast_card_number": 21, "burn_target": "opponent" }, { "card": "Extraplanar Lens", "free_mana_source_number": 0, "exile_cast_source_number": 0, "cast_card_number": 9, "x": 51 }] },
+    { "index": 5, "summary": "land=none; cast: Extraplanar Lens, Lightning Bolt → opponent", "declared_order_payability": "not_verified", "land": null, "casts": ["Extraplanar Lens", "Lightning Bolt"], "cast_order_canonical": ["Extraplanar Lens", "Lightning Bolt"], "actions": [{ "card": "Extraplanar Lens", "free_mana_source_number": 0, "exile_cast_source_number": 0, "cast_card_number": 8 }, { "card": "Lightning Bolt", "free_mana_source_number": 0, "exile_cast_source_number": 0, "cast_card_number": 21, "burn_target": "opponent" }] },
+    { "index": 6, "summary": "land=none; cast: Extraplanar Lens, Lightning Bolt → opponent", "declared_order_payability": "not_verified", "land": null, "casts": ["Extraplanar Lens", "Lightning Bolt"], "cast_order_canonical": ["Extraplanar Lens", "Lightning Bolt"], "actions": [{ "card": "Extraplanar Lens", "free_mana_source_number": 0, "exile_cast_source_number": 0, "cast_card_number": 8, "x": 24 }, { "card": "Lightning Bolt", "free_mana_source_number": 0, "exile_cast_source_number": 0, "cast_card_number": 21, "burn_target": "opponent" }] },
+    { "index": 7, "summary": "land=none; cast: Extraplanar Lens, Lightning Bolt → opponent", "declared_order_payability": "not_verified", "land": null, "casts": ["Extraplanar Lens", "Lightning Bolt"], "cast_order_canonical": ["Extraplanar Lens", "Lightning Bolt"], "actions": [{ "card": "Extraplanar Lens", "free_mana_source_number": 0, "exile_cast_source_number": 0, "cast_card_number": 8, "x": 51 }, { "card": "Lightning Bolt", "free_mana_source_number": 0, "exile_cast_source_number": 0, "cast_card_number": 21, "burn_target": "opponent" }] },
+    { "index": 8, "summary": "land=none; cast: Lightning Bolt → opponent, Extraplanar Lens", "declared_order_payability": "not_verified", "land": null, "casts": ["Lightning Bolt", "Extraplanar Lens"], "cast_order_canonical": ["Lightning Bolt", "Extraplanar Lens"], "actions": [{ "card": "Lightning Bolt", "free_mana_source_number": 0, "exile_cast_source_number": 0, "cast_card_number": 21, "burn_target": "opponent" }, { "card": "Extraplanar Lens", "free_mana_source_number": 0, "exile_cast_source_number": 0, "cast_card_number": 8, "x": 51 }] },
+    { "index": 9, "summary": "land=none; cast: Lightning Bolt → opponent, Myriad Landscape: sacrifice it: search for land(s), put them onto the battlefield", "declared_order_payability": "not_verified", "land": null, "casts": ["Lightning Bolt", "Myriad Landscape"], "actions": [{ "card": "Lightning Bolt", "free_mana_source_number": 0, "exile_cast_source_number": 0, "cast_card_number": 21, "burn_target": "opponent" }, { "card": "Myriad Landscape", "free_mana_source_number": 0, "exile_cast_source_number": 0, "src_num": 24, "activate": true, "activation_cost": "{2}", "act_label": "sacrifice it: search for land(s), put them onto the battlefield", "verb": "landsearch", "x": 1 }] },
+    { "index": 10, "summary": "land=none; cast: Lightning Bolt → opponent", "declared_order_payability": "not_verified", "land": null, "casts": ["Lightning Bolt"], "actions": [{ "card": "Lightning Bolt", "free_mana_source_number": 0, "exile_cast_source_number": 0, "cast_card_number": 21, "burn_target": "opponent" }] },
+    { "index": 11, "summary": "land=none; cast: Extraplanar Lens", "declared_order_payability": "not_verified", "land": null, "casts": ["Extraplanar Lens"], "actions": [{ "card": "Extraplanar Lens", "free_mana_source_number": 0, "exile_cast_source_number": 0, "cast_card_number": 9 }] },
+    { "index": 12, "summary": "land=none; cast: Extraplanar Lens", "declared_order_payability": "not_verified", "land": null, "casts": ["Extraplanar Lens"], "actions": [{ "card": "Extraplanar Lens", "free_mana_source_number": 0, "exile_cast_source_number": 0, "cast_card_number": 9, "x": 24 }] },
+    { "index": 13, "summary": "land=none; cast: Extraplanar Lens", "declared_order_payability": "not_verified", "land": null, "casts": ["Extraplanar Lens"], "actions": [{ "card": "Extraplanar Lens", "free_mana_source_number": 0, "exile_cast_source_number": 0, "cast_card_number": 9, "x": 51 }] },
+    { "index": 14, "summary": "land=none; cast: Extraplanar Lens", "declared_order_payability": "not_verified", "land": null, "casts": ["Extraplanar Lens"], "actions": [{ "card": "Extraplanar Lens", "free_mana_source_number": 0, "exile_cast_source_number": 0, "cast_card_number": 8 }] },
+    { "index": 15, "summary": "land=none; cast: Extraplanar Lens", "declared_order_payability": "not_verified", "land": null, "casts": ["Extraplanar Lens"], "actions": [{ "card": "Extraplanar Lens", "free_mana_source_number": 0, "exile_cast_source_number": 0, "cast_card_number": 8, "x": 24 }] },
+    { "index": 16, "summary": "land=none; cast: Extraplanar Lens", "declared_order_payability": "not_verified", "land": null, "casts": ["Extraplanar Lens"], "actions": [{ "card": "Extraplanar Lens", "free_mana_source_number": 0, "exile_cast_source_number": 0, "cast_card_number": 8, "x": 51 }] },
+    { "index": 17, "summary": "land=none; cast: Myriad Landscape: sacrifice it: search for land(s), put them onto the battlefield", "declared_order_payability": "not_verified", "land": null, "casts": ["Myriad Landscape"], "actions": [{ "card": "Myriad Landscape", "free_mana_source_number": 0, "exile_cast_source_number": 0, "src_num": 24, "activate": true, "activation_cost": "{2}", "act_label": "sacrifice it: search for land(s), put them onto the battlefield", "verb": "landsearch", "x": 1 }] },
+    { "index": 18, "summary": "land=none; cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "plans_hidden": 6,
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": 0, "decision": {
+  "decision_index": 15,
+  "type": "tutor_etb",
+  "source": "Myriad Landscape -- basic land onto the battlefield tapped (1 of up to 2)",
+  "turn": 4,
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Snow-Covered Mountain", "idx": 3, "num": 51, "tapped": true, "is_land": true }, { "name": "Snow-Covered Mountain", "idx": 4, "num": 43, "tapped": true, "is_land": true }, { "name": "Snow-Covered Mountain", "idx": 5, "num": 41, "is_land": true, "taps": "R" }], "vial_counters": [], "hand": [{ "num": 9, "name": "Extraplanar Lens", "cost": "{3}", "mv": 3, "kind": "permanent" }, { "num": 8, "name": "Extraplanar Lens", "cost": "{3}", "mv": 3, "kind": "permanent" }, { "num": 12, "name": "Inferno Titan", "cost": "{4}{R}{R}", "mv": 6, "kind": "permanent", "is_creature": true }, { "num": 17, "name": "Inferno of the Star Mounts", "cost": "{4}{R}{R}", "mv": 6, "kind": "permanent", "is_creature": true }, { "num": 21, "name": "Lightning Bolt", "cost": "{R}", "mv": 1, "kind": "nonpermanent" }, { "num": 32, "name": "Skyship Stalker", "cost": "{2}{R}{R}", "mv": 4, "kind": "permanent", "is_creature": true }], "graveyard": ["Myriad Landscape", "Myriad Landscape"], "library_size": 49, "exile_cards": [], "land_drops_left": 1 },
+  "opponent": { "life": 17, "battlefield": [{ "name": "Forest", "idx": 1, "num": 100015, "is_land": true }, { "name": "Godless Shrine", "idx": 0, "num": 100050, "is_land": true }, { "name": "Stomping Ground", "idx": 2, "num": 100041, "tapped": true, "is_land": true }], "library_size": 47, "hand_size": 7, "graveyard": ["Bloodstained Mire", "Wooded Foothills", "Wooded Foothills"] },
+  "heuristic_default": 0,
+  "candidates": [{ "index": 0, "name": "Snow-Covered Mountain" }],
+  "note": "reply a candidate index to search that card up, or -1 to decline the optional search. Default = the AI's pick."
+}
+},
+    { "chosen": 0, "decision": {
+  "decision_index": 16,
+  "type": "tutor_etb",
+  "source": "Myriad Landscape -- basic land onto the battlefield tapped (2 of up to 2)",
+  "turn": 4,
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Snow-Covered Mountain", "idx": 3, "num": 51, "tapped": true, "is_land": true }, { "name": "Snow-Covered Mountain", "idx": 4, "num": 43, "tapped": true, "is_land": true }, { "name": "Snow-Covered Mountain", "idx": 5, "num": 41, "is_land": true, "taps": "R" }], "vial_counters": [], "hand": [{ "num": 9, "name": "Extraplanar Lens", "cost": "{3}", "mv": 3, "kind": "permanent" }, { "num": 8, "name": "Extraplanar Lens", "cost": "{3}", "mv": 3, "kind": "permanent" }, { "num": 12, "name": "Inferno Titan", "cost": "{4}{R}{R}", "mv": 6, "kind": "permanent", "is_creature": true }, { "num": 17, "name": "Inferno of the Star Mounts", "cost": "{4}{R}{R}", "mv": 6, "kind": "permanent", "is_creature": true }, { "num": 21, "name": "Lightning Bolt", "cost": "{R}", "mv": 1, "kind": "nonpermanent" }, { "num": 32, "name": "Skyship Stalker", "cost": "{2}{R}{R}", "mv": 4, "kind": "permanent", "is_creature": true }], "graveyard": ["Myriad Landscape", "Myriad Landscape"], "library_size": 49, "exile_cards": [], "land_drops_left": 1 },
+  "opponent": { "life": 17, "battlefield": [{ "name": "Forest", "idx": 1, "num": 100015, "is_land": true }, { "name": "Godless Shrine", "idx": 0, "num": 100050, "is_land": true }, { "name": "Stomping Ground", "idx": 2, "num": 100041, "tapped": true, "is_land": true }], "library_size": 47, "hand_size": 7, "graveyard": ["Bloodstained Mire", "Wooded Foothills", "Wooded Foothills"] },
+  "heuristic_default": 0,
+  "candidates": [{ "index": 0, "name": "Snow-Covered Mountain" }],
+  "note": "reply a candidate index to search that card up, or -1 to decline the optional search. Default = the AI's pick."
+}
+},
+    { "chosen": 0, "decision": {
+  "decision_index": 17,
+  "type": "target",
+  "source": "Lightning Bolt",
+  "turn": 4,
+  "per_target_damage": 3, "max_targets": 1, "min_targets": 1,
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Snow-Covered Mountain", "idx": 3, "num": 51, "tapped": true, "is_land": true }, { "name": "Snow-Covered Mountain", "idx": 4, "num": 43, "tapped": true, "is_land": true }, { "name": "Snow-Covered Mountain", "idx": 5, "num": 41, "is_land": true, "taps": "R" }, { "name": "Snow-Covered Mountain", "idx": 6, "num": 53, "tapped": true, "is_land": true }, { "name": "Snow-Covered Mountain", "idx": 7, "num": 46, "tapped": true, "is_land": true }], "vial_counters": [], "hand": [{ "num": 9, "name": "Extraplanar Lens", "cost": "{3}", "mv": 3, "kind": "permanent" }, { "num": 8, "name": "Extraplanar Lens", "cost": "{3}", "mv": 3, "kind": "permanent" }, { "num": 12, "name": "Inferno Titan", "cost": "{4}{R}{R}", "mv": 6, "kind": "permanent", "is_creature": true }, { "num": 17, "name": "Inferno of the Star Mounts", "cost": "{4}{R}{R}", "mv": 6, "kind": "permanent", "is_creature": true }, { "num": 21, "name": "Lightning Bolt", "cost": "{R}", "mv": 1, "kind": "nonpermanent" }, { "num": 32, "name": "Skyship Stalker", "cost": "{2}{R}{R}", "mv": 4, "kind": "permanent", "is_creature": true }], "graveyard": ["Myriad Landscape", "Myriad Landscape"], "library_size": 47, "exile_cards": [], "land_drops_left": 1 },
+  "opponent": { "life": 17, "battlefield": [{ "name": "Forest", "idx": 1, "num": 100015, "is_land": true }, { "name": "Godless Shrine", "idx": 0, "num": 100050, "is_land": true }, { "name": "Stomping Ground", "idx": 2, "num": 100041, "tapped": true, "is_land": true }], "library_size": 47, "hand_size": 7, "graveyard": ["Bloodstained Mire", "Wooded Foothills", "Wooded Foothills"] },
+  "legal_targets": [{ "kind": "player", "index": 1, "label": "Opponent (face)" }, { "kind": "player", "index": 0, "label": "You (face)" }],
+  "heuristic_default": 0,
+  "options": [{ "index": 0, "label": "Opponent (face)", "targets": [{ "kind": "player", "index": 1 }] }, { "index": 1, "label": "You (face)", "targets": [{ "kind": "player", "index": 0 }] }],
+  "note": "reply an option index (options[].index, NOT legal_targets[].index -- that is the game-object index). Each chosen target takes 3 damage (up to 1 target(s)). Default = the AI's pick (face)."
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 18,
+  "main_ordinal": 4,
+  "type": "main_phase",
+  "turn": 4,
+  "phase": "pre_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "events": [{ "turn": 4, "kind": "sacrifice", "text": "🔪 Myriad Landscape -- sacrificed (cost)" }, { "turn": 4, "kind": "tutor", "text": "🔎 Myriad Landscape: Snow-Covered Mountain, Snow-Covered Mountain onto the battlefield tapped" }, { "turn": 4, "kind": "damage", "text": "🔥 Lightning Bolt: 3 to opponent (17→14)" }],
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Snow-Covered Mountain", "idx": 3, "num": 51, "tapped": true, "is_land": true }, { "name": "Snow-Covered Mountain", "idx": 4, "num": 43, "tapped": true, "is_land": true }, { "name": "Snow-Covered Mountain", "idx": 5, "num": 41, "tapped": true, "is_land": true }, { "name": "Snow-Covered Mountain", "idx": 6, "num": 53, "tapped": true, "is_land": true }, { "name": "Snow-Covered Mountain", "idx": 7, "num": 46, "tapped": true, "is_land": true }], "vial_counters": [], "hand": [{ "num": 9, "name": "Extraplanar Lens", "cost": "{3}", "mv": 3, "kind": "permanent" }, { "num": 8, "name": "Extraplanar Lens", "cost": "{3}", "mv": 3, "kind": "permanent" }, { "num": 12, "name": "Inferno Titan", "cost": "{4}{R}{R}", "mv": 6, "kind": "permanent", "is_creature": true }, { "num": 17, "name": "Inferno of the Star Mounts", "cost": "{4}{R}{R}", "mv": 6, "kind": "permanent", "is_creature": true }, { "num": 32, "name": "Skyship Stalker", "cost": "{2}{R}{R}", "mv": 4, "kind": "permanent", "is_creature": true }], "graveyard": ["Lightning Bolt", "Myriad Landscape", "Myriad Landscape"], "library_size": 47, "exile_cards": [], "land_drops_left": 1 },
+  "opponent": { "life": 14, "battlefield": [{ "name": "Forest", "idx": 1, "num": 100015, "is_land": true }, { "name": "Godless Shrine", "idx": 0, "num": 100050, "is_land": true }, { "name": "Stomping Ground", "idx": 2, "num": 100041, "tapped": true, "is_land": true }], "library_size": 47, "hand_size": 7, "graveyard": ["Bloodstained Mire", "Wooded Foothills", "Wooded Foothills"] },
+  "plans": [
+    { "index": 0, "summary": "land=none; cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 19,
+  "type": "main_phase",
+  "turn": 4,
+  "phase": "post_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Snow-Covered Mountain", "idx": 3, "num": 51, "tapped": true, "is_land": true }, { "name": "Snow-Covered Mountain", "idx": 4, "num": 43, "tapped": true, "is_land": true }, { "name": "Snow-Covered Mountain", "idx": 5, "num": 41, "tapped": true, "is_land": true }, { "name": "Snow-Covered Mountain", "idx": 6, "num": 53, "tapped": true, "is_land": true }, { "name": "Snow-Covered Mountain", "idx": 7, "num": 46, "tapped": true, "is_land": true }], "vial_counters": [], "hand": [{ "num": 9, "name": "Extraplanar Lens", "cost": "{3}", "mv": 3, "kind": "permanent" }, { "num": 8, "name": "Extraplanar Lens", "cost": "{3}", "mv": 3, "kind": "permanent" }, { "num": 12, "name": "Inferno Titan", "cost": "{4}{R}{R}", "mv": 6, "kind": "permanent", "is_creature": true }, { "num": 17, "name": "Inferno of the Star Mounts", "cost": "{4}{R}{R}", "mv": 6, "kind": "permanent", "is_creature": true }, { "num": 32, "name": "Skyship Stalker", "cost": "{2}{R}{R}", "mv": 4, "kind": "permanent", "is_creature": true }], "graveyard": ["Lightning Bolt", "Myriad Landscape", "Myriad Landscape"], "library_size": 47, "exile_cards": [], "land_drops_left": 1 },
+  "opponent": { "life": 14, "battlefield": [{ "name": "Forest", "idx": 1, "num": 100015, "is_land": true }, { "name": "Godless Shrine", "idx": 0, "num": 100050, "is_land": true }, { "name": "Stomping Ground", "idx": 2, "num": 100041, "tapped": true, "is_land": true }], "library_size": 47, "hand_size": 7, "graveyard": ["Bloodstained Mire", "Wooded Foothills", "Wooded Foothills"] },
+  "plans": [
+    { "index": 0, "summary": "land=none; cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": 9, "full_enum": ["Extraplanar Lens", "Skyship Stalker"], "decision": {
+  "decision_index": 20,
+  "main_ordinal": 5,
+  "type": "main_phase",
+  "turn": 5,
+  "phase": "pre_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "drew": [{ "turn": 5, "card": "Braid of Fire" }],
+  "events": [{ "turn": 4, "kind": "land", "text": "opponent plays Wooded Foothills" }, { "turn": 4, "kind": "fetch", "text": "opponent cracks Wooded Foothills for Temple Garden (tapped)" }, { "turn": 5, "kind": "search_gap", "text": "⚠ The search did not enumerate your line, so this frame (main ordinal 5) was RE-ENUMERATED with your cards pinned into the plan-space valve's keep set (Extraplanar Lens, Skyship Stalker): 21 plans -> 21. The line is rules-legal and is being played; the valve had dropped the group that carried it. This is recorded as an enumeration gap, not a clean play." }],
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Snow-Covered Mountain", "idx": 4, "num": 51, "is_land": true, "taps": "R" }, { "name": "Snow-Covered Mountain", "idx": 5, "num": 43, "is_land": true, "taps": "R" }, { "name": "Snow-Covered Mountain", "idx": 6, "num": 41, "is_land": true, "taps": "R" }, { "name": "Snow-Covered Mountain", "idx": 7, "num": 53, "is_land": true, "taps": "R" }, { "name": "Snow-Covered Mountain", "idx": 8, "num": 46, "is_land": true, "taps": "R" }], "vial_counters": [], "hand": [{ "num": 3, "name": "Braid of Fire", "cost": "{1}{R}", "mv": 2, "kind": "permanent" }, { "num": 9, "name": "Extraplanar Lens", "cost": "{3}", "mv": 3, "kind": "permanent" }, { "num": 8, "name": "Extraplanar Lens", "cost": "{3}", "mv": 3, "kind": "permanent" }, { "num": 12, "name": "Inferno Titan", "cost": "{4}{R}{R}", "mv": 6, "kind": "permanent", "is_creature": true }, { "num": 17, "name": "Inferno of the Star Mounts", "cost": "{4}{R}{R}", "mv": 6, "kind": "permanent", "is_creature": true }, { "num": 32, "name": "Skyship Stalker", "cost": "{2}{R}{R}", "mv": 4, "kind": "permanent", "is_creature": true }], "graveyard": ["Lightning Bolt", "Myriad Landscape", "Myriad Landscape"], "library_size": 46, "exile_cards": [], "land_drops_left": 1 },
+  "opponent": { "life": 13, "battlefield": [{ "name": "Forest", "idx": 1, "num": 100015, "is_land": true }, { "name": "Godless Shrine", "idx": 0, "num": 100050, "is_land": true }, { "name": "Stomping Ground", "idx": 2, "num": 100041, "is_land": true }, { "name": "Temple Garden", "idx": 3, "num": 100016, "tapped": true, "is_land": true }], "library_size": 45, "hand_size": 7, "graveyard": ["Bloodstained Mire", "Wooded Foothills", "Wooded Foothills", "Wooded Foothills"] },
+  "plans": [
+    { "index": 0, "summary": "land=none; cast: Skyship Stalker", "declared_order_payability": "not_verified", "land": null, "casts": ["Skyship Stalker"], "actions": [{ "card": "Skyship Stalker", "free_mana_source_number": 0, "exile_cast_source_number": 0, "cast_card_number": 32 }] },
+    { "index": 1, "summary": "land=none; cast: Braid of Fire, Extraplanar Lens", "declared_order_payability": "not_verified", "land": null, "casts": ["Braid of Fire", "Extraplanar Lens"], "cast_order_canonical": ["Braid of Fire", "Extraplanar Lens"], "actions": [{ "card": "Braid of Fire", "free_mana_source_number": 0, "exile_cast_source_number": 0, "cast_card_number": 3 }, { "card": "Extraplanar Lens", "free_mana_source_number": 0, "exile_cast_source_number": 0, "cast_card_number": 9 }] },
+    { "index": 2, "summary": "land=none; cast: Extraplanar Lens, Braid of Fire", "declared_order_payability": "not_verified", "land": null, "casts": ["Extraplanar Lens", "Braid of Fire"], "cast_order_canonical": ["Extraplanar Lens", "Braid of Fire"], "actions": [{ "card": "Extraplanar Lens", "free_mana_source_number": 0, "exile_cast_source_number": 0, "cast_card_number": 9 }, { "card": "Braid of Fire", "free_mana_source_number": 0, "exile_cast_source_number": 0, "cast_card_number": 3 }] },
+    { "index": 3, "summary": "land=none; cast: Braid of Fire, Extraplanar Lens", "declared_order_payability": "not_verified", "land": null, "casts": ["Braid of Fire", "Extraplanar Lens"], "cast_order_canonical": ["Braid of Fire", "Extraplanar Lens"], "actions": [{ "card": "Braid of Fire", "free_mana_source_number": 0, "exile_cast_source_number": 0, "cast_card_number": 3 }, { "card": "Extraplanar Lens", "free_mana_source_number": 0, "exile_cast_source_number": 0, "cast_card_number": 9, "x": 51 }] },
+    { "index": 4, "summary": "land=none; cast: Extraplanar Lens, Braid of Fire", "declared_order_payability": "not_verified", "land": null, "casts": ["Extraplanar Lens", "Braid of Fire"], "cast_order_canonical": ["Extraplanar Lens", "Braid of Fire"], "actions": [{ "card": "Extraplanar Lens", "free_mana_source_number": 0, "exile_cast_source_number": 0, "cast_card_number": 9, "x": 51 }, { "card": "Braid of Fire", "free_mana_source_number": 0, "exile_cast_source_number": 0, "cast_card_number": 3 }] },
+    { "index": 5, "summary": "land=none; cast: Braid of Fire, Extraplanar Lens", "declared_order_payability": "not_verified", "land": null, "casts": ["Braid of Fire", "Extraplanar Lens"], "cast_order_canonical": ["Braid of Fire", "Extraplanar Lens"], "actions": [{ "card": "Braid of Fire", "free_mana_source_number": 0, "exile_cast_source_number": 0, "cast_card_number": 3 }, { "card": "Extraplanar Lens", "free_mana_source_number": 0, "exile_cast_source_number": 0, "cast_card_number": 8 }] },
+    { "index": 6, "summary": "land=none; cast: Extraplanar Lens, Braid of Fire", "declared_order_payability": "not_verified", "land": null, "casts": ["Extraplanar Lens", "Braid of Fire"], "cast_order_canonical": ["Extraplanar Lens", "Braid of Fire"], "actions": [{ "card": "Extraplanar Lens", "free_mana_source_number": 0, "exile_cast_source_number": 0, "cast_card_number": 8 }, { "card": "Braid of Fire", "free_mana_source_number": 0, "exile_cast_source_number": 0, "cast_card_number": 3 }] },
+    { "index": 7, "summary": "land=none; cast: Braid of Fire, Extraplanar Lens", "declared_order_payability": "not_verified", "land": null, "casts": ["Braid of Fire", "Extraplanar Lens"], "cast_order_canonical": ["Braid of Fire", "Extraplanar Lens"], "actions": [{ "card": "Braid of Fire", "free_mana_source_number": 0, "exile_cast_source_number": 0, "cast_card_number": 3 }, { "card": "Extraplanar Lens", "free_mana_source_number": 0, "exile_cast_source_number": 0, "cast_card_number": 8, "x": 51 }] },
+    { "index": 8, "summary": "land=none; cast: Extraplanar Lens, Braid of Fire", "declared_order_payability": "not_verified", "land": null, "casts": ["Extraplanar Lens", "Braid of Fire"], "cast_order_canonical": ["Extraplanar Lens", "Braid of Fire"], "actions": [{ "card": "Extraplanar Lens", "free_mana_source_number": 0, "exile_cast_source_number": 0, "cast_card_number": 8, "x": 51 }, { "card": "Braid of Fire", "free_mana_source_number": 0, "exile_cast_source_number": 0, "cast_card_number": 3 }] },
+    { "index": 9, "summary": "land=none; cast: Extraplanar Lens", "declared_order_payability": "not_verified", "land": null, "casts": ["Extraplanar Lens"], "actions": [{ "card": "Extraplanar Lens", "free_mana_source_number": 0, "exile_cast_source_number": 0, "cast_card_number": 9 }] },
+    { "index": 10, "summary": "land=none; cast: Extraplanar Lens", "declared_order_payability": "not_verified", "land": null, "casts": ["Extraplanar Lens"], "actions": [{ "card": "Extraplanar Lens", "free_mana_source_number": 0, "exile_cast_source_number": 0, "cast_card_number": 9, "x": 51 }] },
+    { "index": 11, "summary": "land=none; cast: Extraplanar Lens", "declared_order_payability": "not_verified", "land": null, "casts": ["Extraplanar Lens"], "actions": [{ "card": "Extraplanar Lens", "free_mana_source_number": 0, "exile_cast_source_number": 0, "cast_card_number": 8 }] },
+    { "index": 12, "summary": "land=none; cast: Extraplanar Lens", "declared_order_payability": "not_verified", "land": null, "casts": ["Extraplanar Lens"], "actions": [{ "card": "Extraplanar Lens", "free_mana_source_number": 0, "exile_cast_source_number": 0, "cast_card_number": 8, "x": 51 }] },
+    { "index": 13, "summary": "land=none; cast: Braid of Fire", "declared_order_payability": "not_verified", "land": null, "casts": ["Braid of Fire"], "actions": [{ "card": "Braid of Fire", "free_mana_source_number": 0, "exile_cast_source_number": 0, "cast_card_number": 3 }] },
+    { "index": 14, "summary": "land=none; cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "plans_hidden": 6,
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": 0, "decision": {
+  "decision_index": 21,
+  "type": "flicker",
+  "source": "Extraplanar Lens",
+  "turn": 5,
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Extraplanar Lens", "idx": 9, "num": 9, "is_land": false }, { "name": "Snow-Covered Mountain", "idx": 4, "num": 51, "tapped": true, "is_land": true }, { "name": "Snow-Covered Mountain", "idx": 5, "num": 43, "tapped": true, "is_land": true }, { "name": "Snow-Covered Mountain", "idx": 6, "num": 41, "tapped": true, "is_land": true }, { "name": "Snow-Covered Mountain", "idx": 7, "num": 53, "is_land": true, "taps": "R" }, { "name": "Snow-Covered Mountain", "idx": 8, "num": 46, "is_land": true, "taps": "R" }], "vial_counters": [], "hand": [{ "num": 3, "name": "Braid of Fire", "cost": "{1}{R}", "mv": 2, "kind": "permanent" }, { "num": 8, "name": "Extraplanar Lens", "cost": "{3}", "mv": 3, "kind": "permanent" }, { "num": 12, "name": "Inferno Titan", "cost": "{4}{R}{R}", "mv": 6, "kind": "permanent", "is_creature": true }, { "num": 17, "name": "Inferno of the Star Mounts", "cost": "{4}{R}{R}", "mv": 6, "kind": "permanent", "is_creature": true }, { "num": 32, "name": "Skyship Stalker", "cost": "{2}{R}{R}", "mv": 4, "kind": "permanent", "is_creature": true }], "graveyard": ["Lightning Bolt", "Myriad Landscape", "Myriad Landscape"], "library_size": 46, "exile_cards": [], "land_drops_left": 1 },
+  "opponent": { "life": 13, "battlefield": [{ "name": "Forest", "idx": 1, "num": 100015, "is_land": true }, { "name": "Godless Shrine", "idx": 0, "num": 100050, "is_land": true }, { "name": "Stomping Ground", "idx": 2, "num": 100041, "is_land": true }, { "name": "Temple Garden", "idx": 3, "num": 100016, "tapped": true, "is_land": true }], "library_size": 45, "hand_size": 7, "graveyard": ["Bloodstained Mire", "Wooded Foothills", "Wooded Foothills", "Wooded Foothills"] },
+  "heuristic_default": -1,
+  "options": [{ "index": 0, "perm_index": 4, "tapped": true, "name": "Snow-Covered Mountain", "label": "Snow-Covered Mountain" }, { "index": 1, "perm_index": 5, "tapped": true, "name": "Snow-Covered Mountain", "label": "Snow-Covered Mountain" }, { "index": 2, "perm_index": 6, "tapped": true, "name": "Snow-Covered Mountain", "label": "Snow-Covered Mountain" }, { "index": 3, "perm_index": 7, "tapped": false, "name": "Snow-Covered Mountain", "label": "Snow-Covered Mountain" }, { "index": 4, "perm_index": 8, "tapped": false, "name": "Snow-Covered Mountain", "label": "Snow-Covered Mountain" }],
+  "note": "reply a land option index to exile and imprint on this Lens, or -1 to decline. The Lens adds mana only for lands with that exact name. Default = the searched pick."
+}
+},
+    { "chosen": 0, "decision": {
+  "decision_index": 22,
+  "main_ordinal": 6,
+  "type": "main_phase",
+  "turn": 5,
+  "phase": "pre_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Extraplanar Lens", "idx": 8, "num": 9, "imprinted_land": "Snow-Covered Mountain", "is_land": false }, { "name": "Snow-Covered Mountain", "idx": 4, "num": 43, "tapped": true, "is_land": true }, { "name": "Snow-Covered Mountain", "idx": 5, "num": 41, "tapped": true, "is_land": true }, { "name": "Snow-Covered Mountain", "idx": 6, "num": 53, "is_land": true, "taps": "R" }, { "name": "Snow-Covered Mountain", "idx": 7, "num": 46, "is_land": true, "taps": "R" }], "vial_counters": [], "hand": [{ "num": 3, "name": "Braid of Fire", "cost": "{1}{R}", "mv": 2, "kind": "permanent" }, { "num": 8, "name": "Extraplanar Lens", "cost": "{3}", "mv": 3, "kind": "permanent" }, { "num": 12, "name": "Inferno Titan", "cost": "{4}{R}{R}", "mv": 6, "kind": "permanent", "is_creature": true }, { "num": 17, "name": "Inferno of the Star Mounts", "cost": "{4}{R}{R}", "mv": 6, "kind": "permanent", "is_creature": true }, { "num": 32, "name": "Skyship Stalker", "cost": "{2}{R}{R}", "mv": 4, "kind": "permanent", "is_creature": true }], "graveyard": ["Lightning Bolt", "Myriad Landscape", "Myriad Landscape"], "library_size": 46, "exile_cards": [], "land_drops_left": 1 },
+  "opponent": { "life": 13, "battlefield": [{ "name": "Forest", "idx": 1, "num": 100015, "is_land": true }, { "name": "Godless Shrine", "idx": 0, "num": 100050, "is_land": true }, { "name": "Stomping Ground", "idx": 2, "num": 100041, "is_land": true }, { "name": "Temple Garden", "idx": 3, "num": 100016, "tapped": true, "is_land": true }], "library_size": 45, "hand_size": 7, "graveyard": ["Bloodstained Mire", "Wooded Foothills", "Wooded Foothills", "Wooded Foothills"] },
+  "plans": [
+    { "index": 0, "summary": "land=none; cast: Skyship Stalker", "declared_order_payability": "not_verified", "land": null, "casts": ["Skyship Stalker"], "actions": [{ "card": "Skyship Stalker", "free_mana_source_number": 0, "exile_cast_source_number": 0, "cast_card_number": 32 }] },
+    { "index": 1, "summary": "land=none; cast: Extraplanar Lens", "declared_order_payability": "not_verified", "land": null, "casts": ["Extraplanar Lens"], "actions": [{ "card": "Extraplanar Lens", "free_mana_source_number": 0, "exile_cast_source_number": 0, "cast_card_number": 8 }] },
+    { "index": 2, "summary": "land=none; cast: Extraplanar Lens", "declared_order_payability": "not_verified", "land": null, "casts": ["Extraplanar Lens"], "actions": [{ "card": "Extraplanar Lens", "free_mana_source_number": 0, "exile_cast_source_number": 0, "cast_card_number": 8, "x": 43 }] },
+    { "index": 3, "summary": "land=none; cast: Extraplanar Lens", "declared_order_payability": "not_verified", "land": null, "casts": ["Extraplanar Lens"], "actions": [{ "card": "Extraplanar Lens", "free_mana_source_number": 0, "exile_cast_source_number": 0, "cast_card_number": 8, "x": 53 }] },
+    { "index": 4, "summary": "land=none; cast: Braid of Fire", "declared_order_payability": "not_verified", "land": null, "casts": ["Braid of Fire"], "actions": [{ "card": "Braid of Fire", "free_mana_source_number": 0, "exile_cast_source_number": 0, "cast_card_number": 3 }] },
+    { "index": 5, "summary": "land=none; cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "plans_hidden": 6,
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 23,
+  "type": "main_phase",
+  "turn": 5,
+  "phase": "pre_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Extraplanar Lens", "idx": 8, "num": 9, "imprinted_land": "Snow-Covered Mountain", "is_land": false }, { "name": "Skyship Stalker", "idx": 9, "num": 32, "sick": true, "is_land": false, "power": 3, "toughness": 3 }, { "name": "Snow-Covered Mountain", "idx": 4, "num": 43, "tapped": true, "is_land": true }, { "name": "Snow-Covered Mountain", "idx": 5, "num": 41, "tapped": true, "is_land": true }, { "name": "Snow-Covered Mountain", "idx": 6, "num": 53, "tapped": true, "is_land": true }, { "name": "Snow-Covered Mountain", "idx": 7, "num": 46, "tapped": true, "is_land": true }], "vial_counters": [], "hand": [{ "num": 3, "name": "Braid of Fire", "cost": "{1}{R}", "mv": 2, "kind": "permanent" }, { "num": 8, "name": "Extraplanar Lens", "cost": "{3}", "mv": 3, "kind": "permanent" }, { "num": 12, "name": "Inferno Titan", "cost": "{4}{R}{R}", "mv": 6, "kind": "permanent", "is_creature": true }, { "num": 17, "name": "Inferno of the Star Mounts", "cost": "{4}{R}{R}", "mv": 6, "kind": "permanent", "is_creature": true }], "graveyard": ["Lightning Bolt", "Myriad Landscape", "Myriad Landscape"], "library_size": 46, "exile_cards": [], "land_drops_left": 1 },
+  "opponent": { "life": 13, "battlefield": [{ "name": "Forest", "idx": 1, "num": 100015, "is_land": true }, { "name": "Godless Shrine", "idx": 0, "num": 100050, "is_land": true }, { "name": "Stomping Ground", "idx": 2, "num": 100041, "is_land": true }, { "name": "Temple Garden", "idx": 3, "num": 100016, "tapped": true, "is_land": true }], "library_size": 45, "hand_size": 7, "graveyard": ["Bloodstained Mire", "Wooded Foothills", "Wooded Foothills", "Wooded Foothills"] },
+  "plans": [
+    { "index": 0, "summary": "land=none; cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 24,
+  "type": "main_phase",
+  "turn": 5,
+  "phase": "post_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Extraplanar Lens", "idx": 8, "num": 9, "imprinted_land": "Snow-Covered Mountain", "is_land": false }, { "name": "Skyship Stalker", "idx": 9, "num": 32, "sick": true, "is_land": false, "power": 3, "toughness": 3 }, { "name": "Snow-Covered Mountain", "idx": 4, "num": 43, "tapped": true, "is_land": true }, { "name": "Snow-Covered Mountain", "idx": 5, "num": 41, "tapped": true, "is_land": true }, { "name": "Snow-Covered Mountain", "idx": 6, "num": 53, "tapped": true, "is_land": true }, { "name": "Snow-Covered Mountain", "idx": 7, "num": 46, "tapped": true, "is_land": true }], "vial_counters": [], "hand": [{ "num": 3, "name": "Braid of Fire", "cost": "{1}{R}", "mv": 2, "kind": "permanent" }, { "num": 8, "name": "Extraplanar Lens", "cost": "{3}", "mv": 3, "kind": "permanent" }, { "num": 12, "name": "Inferno Titan", "cost": "{4}{R}{R}", "mv": 6, "kind": "permanent", "is_creature": true }, { "num": 17, "name": "Inferno of the Star Mounts", "cost": "{4}{R}{R}", "mv": 6, "kind": "permanent", "is_creature": true }], "graveyard": ["Lightning Bolt", "Myriad Landscape", "Myriad Landscape"], "library_size": 46, "exile_cards": [], "land_drops_left": 1 },
+  "opponent": { "life": 13, "battlefield": [{ "name": "Forest", "idx": 1, "num": 100015, "is_land": true }, { "name": "Godless Shrine", "idx": 0, "num": 100050, "is_land": true }, { "name": "Stomping Ground", "idx": 2, "num": 100041, "is_land": true }, { "name": "Temple Garden", "idx": 3, "num": 100016, "tapped": true, "is_land": true }], "library_size": 45, "hand_size": 7, "graveyard": ["Bloodstained Mire", "Wooded Foothills", "Wooded Foothills", "Wooded Foothills"] },
+  "plans": [
+    { "index": 0, "summary": "land=none; cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": 2, "decision": {
+  "decision_index": 25,
+  "main_ordinal": 7,
+  "type": "main_phase",
+  "turn": 6,
+  "phase": "pre_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "drew": [{ "turn": 6, "card": "Inferno Titan" }],
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Extraplanar Lens", "idx": 8, "num": 9, "imprinted_land": "Snow-Covered Mountain", "is_land": false }, { "name": "Skyship Stalker", "idx": 9, "num": 32, "is_land": false, "power": 3, "toughness": 3 }, { "name": "Snow-Covered Mountain", "idx": 4, "num": 43, "is_land": true, "taps": "R" }, { "name": "Snow-Covered Mountain", "idx": 5, "num": 41, "is_land": true, "taps": "R" }, { "name": "Snow-Covered Mountain", "idx": 6, "num": 53, "is_land": true, "taps": "R" }, { "name": "Snow-Covered Mountain", "idx": 7, "num": 46, "is_land": true, "taps": "R" }], "vial_counters": [], "hand": [{ "num": 3, "name": "Braid of Fire", "cost": "{1}{R}", "mv": 2, "kind": "permanent" }, { "num": 8, "name": "Extraplanar Lens", "cost": "{3}", "mv": 3, "kind": "permanent" }, { "num": 12, "name": "Inferno Titan", "cost": "{4}{R}{R}", "mv": 6, "kind": "permanent", "is_creature": true }, { "num": 13, "name": "Inferno Titan", "cost": "{4}{R}{R}", "mv": 6, "kind": "permanent", "is_creature": true }, { "num": 17, "name": "Inferno of the Star Mounts", "cost": "{4}{R}{R}", "mv": 6, "kind": "permanent", "is_creature": true }], "graveyard": ["Lightning Bolt", "Myriad Landscape", "Myriad Landscape"], "library_size": 45, "exile_cards": [], "land_drops_left": 1 },
+  "opponent": { "life": 13, "battlefield": [{ "name": "Forest", "idx": 1, "num": 100015, "is_land": true }, { "name": "Godless Shrine", "idx": 0, "num": 100050, "is_land": true }, { "name": "Stomping Ground", "idx": 2, "num": 100041, "is_land": true }, { "name": "Temple Garden", "idx": 3, "num": 100016, "is_land": true }], "library_size": 44, "hand_size": 7, "graveyard": ["Birds of Paradise", "Bloodstained Mire", "Wooded Foothills", "Wooded Foothills", "Wooded Foothills"] },
+  "plans": [
+    { "index": 0, "summary": "land=none; cast: Braid of Fire, Inferno of the Star Mounts", "declared_order_payability": "not_verified", "land": null, "casts": ["Braid of Fire", "Inferno of the Star Mounts"], "cast_order_canonical": ["Braid of Fire", "Inferno of the Star Mounts"], "actions": [{ "card": "Braid of Fire", "free_mana_source_number": 0, "exile_cast_source_number": 0, "cast_card_number": 3 }, { "card": "Inferno of the Star Mounts", "free_mana_source_number": 0, "exile_cast_source_number": 0, "cast_card_number": 17 }] },
+    { "index": 1, "summary": "land=none; cast: Inferno of the Star Mounts, Braid of Fire", "declared_order_payability": "not_verified", "land": null, "casts": ["Inferno of the Star Mounts", "Braid of Fire"], "cast_order_canonical": ["Inferno of the Star Mounts", "Braid of Fire"], "actions": [{ "card": "Inferno of the Star Mounts", "free_mana_source_number": 0, "exile_cast_source_number": 0, "cast_card_number": 17 }, { "card": "Braid of Fire", "free_mana_source_number": 0, "exile_cast_source_number": 0, "cast_card_number": 3 }] },
+    { "index": 2, "summary": "land=none; cast: Inferno of the Star Mounts", "declared_order_payability": "not_verified", "land": null, "casts": ["Inferno of the Star Mounts"], "actions": [{ "card": "Inferno of the Star Mounts", "free_mana_source_number": 0, "exile_cast_source_number": 0, "cast_card_number": 17 }] },
+    { "index": 3, "summary": "land=none; cast: Braid of Fire, Extraplanar Lens", "declared_order_payability": "not_verified", "land": null, "casts": ["Braid of Fire", "Extraplanar Lens"], "cast_order_canonical": ["Braid of Fire", "Extraplanar Lens"], "actions": [{ "card": "Braid of Fire", "free_mana_source_number": 0, "exile_cast_source_number": 0, "cast_card_number": 3 }, { "card": "Extraplanar Lens", "free_mana_source_number": 0, "exile_cast_source_number": 0, "cast_card_number": 8 }] },
+    { "index": 4, "summary": "land=none; cast: Extraplanar Lens, Braid of Fire", "declared_order_payability": "not_verified", "land": null, "casts": ["Extraplanar Lens", "Braid of Fire"], "cast_order_canonical": ["Extraplanar Lens", "Braid of Fire"], "actions": [{ "card": "Extraplanar Lens", "free_mana_source_number": 0, "exile_cast_source_number": 0, "cast_card_number": 8 }, { "card": "Braid of Fire", "free_mana_source_number": 0, "exile_cast_source_number": 0, "cast_card_number": 3 }] },
+    { "index": 5, "summary": "land=none; cast: Braid of Fire, Extraplanar Lens", "declared_order_payability": "not_verified", "land": null, "casts": ["Braid of Fire", "Extraplanar Lens"], "cast_order_canonical": ["Braid of Fire", "Extraplanar Lens"], "actions": [{ "card": "Braid of Fire", "free_mana_source_number": 0, "exile_cast_source_number": 0, "cast_card_number": 3 }, { "card": "Extraplanar Lens", "free_mana_source_number": 0, "exile_cast_source_number": 0, "cast_card_number": 8, "x": 43 }] },
+    { "index": 6, "summary": "land=none; cast: Extraplanar Lens, Braid of Fire", "declared_order_payability": "not_verified", "land": null, "casts": ["Extraplanar Lens", "Braid of Fire"], "cast_order_canonical": ["Extraplanar Lens", "Braid of Fire"], "actions": [{ "card": "Extraplanar Lens", "free_mana_source_number": 0, "exile_cast_source_number": 0, "cast_card_number": 8, "x": 43 }, { "card": "Braid of Fire", "free_mana_source_number": 0, "exile_cast_source_number": 0, "cast_card_number": 3 }] },
+    { "index": 7, "summary": "land=none; cast: Extraplanar Lens", "declared_order_payability": "not_verified", "land": null, "casts": ["Extraplanar Lens"], "actions": [{ "card": "Extraplanar Lens", "free_mana_source_number": 0, "exile_cast_source_number": 0, "cast_card_number": 8 }] },
+    { "index": 8, "summary": "land=none; cast: Extraplanar Lens", "declared_order_payability": "not_verified", "land": null, "casts": ["Extraplanar Lens"], "actions": [{ "card": "Extraplanar Lens", "free_mana_source_number": 0, "exile_cast_source_number": 0, "cast_card_number": 8, "x": 43 }] },
+    { "index": 9, "summary": "land=none; cast: Braid of Fire", "declared_order_payability": "not_verified", "land": null, "casts": ["Braid of Fire"], "actions": [{ "card": "Braid of Fire", "free_mana_source_number": 0, "exile_cast_source_number": 0, "cast_card_number": 3 }] },
+    { "index": 10, "summary": "land=none; cast: Braid of Fire, Inferno Titan", "declared_order_payability": "not_verified", "land": null, "casts": ["Braid of Fire", "Inferno Titan"], "cast_order_canonical": ["Braid of Fire", "Inferno Titan"], "actions": [{ "card": "Braid of Fire", "free_mana_source_number": 0, "exile_cast_source_number": 0, "cast_card_number": 3 }, { "card": "Inferno Titan", "free_mana_source_number": 0, "exile_cast_source_number": 0, "cast_card_number": 12 }] },
+    { "index": 11, "summary": "land=none; cast: Inferno Titan, Braid of Fire", "declared_order_payability": "not_verified", "land": null, "casts": ["Inferno Titan", "Braid of Fire"], "cast_order_canonical": ["Inferno Titan", "Braid of Fire"], "actions": [{ "card": "Inferno Titan", "free_mana_source_number": 0, "exile_cast_source_number": 0, "cast_card_number": 12 }, { "card": "Braid of Fire", "free_mana_source_number": 0, "exile_cast_source_number": 0, "cast_card_number": 3 }] },
+    { "index": 12, "summary": "land=none; cast: Braid of Fire, Inferno Titan", "declared_order_payability": "not_verified", "land": null, "casts": ["Braid of Fire", "Inferno Titan"], "cast_order_canonical": ["Braid of Fire", "Inferno Titan"], "actions": [{ "card": "Braid of Fire", "free_mana_source_number": 0, "exile_cast_source_number": 0, "cast_card_number": 3 }, { "card": "Inferno Titan", "free_mana_source_number": 0, "exile_cast_source_number": 0, "cast_card_number": 13 }] },
+    { "index": 13, "summary": "land=none; cast: Inferno Titan, Braid of Fire", "declared_order_payability": "not_verified", "land": null, "casts": ["Inferno Titan", "Braid of Fire"], "cast_order_canonical": ["Inferno Titan", "Braid of Fire"], "actions": [{ "card": "Inferno Titan", "free_mana_source_number": 0, "exile_cast_source_number": 0, "cast_card_number": 13 }, { "card": "Braid of Fire", "free_mana_source_number": 0, "exile_cast_source_number": 0, "cast_card_number": 3 }] },
+    { "index": 14, "summary": "land=none; cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] },
+    { "index": 15, "summary": "land=none; cast: Inferno Titan", "declared_order_payability": "not_verified", "land": null, "casts": ["Inferno Titan"], "actions": [{ "card": "Inferno Titan", "free_mana_source_number": 0, "exile_cast_source_number": 0, "cast_card_number": 12 }] },
+    { "index": 16, "summary": "land=none; cast: Inferno Titan", "declared_order_payability": "not_verified", "land": null, "casts": ["Inferno Titan"], "actions": [{ "card": "Inferno Titan", "free_mana_source_number": 0, "exile_cast_source_number": 0, "cast_card_number": 13 }] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 26,
+  "main_ordinal": 8,
+  "type": "main_phase",
+  "turn": 6,
+  "phase": "pre_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Extraplanar Lens", "idx": 8, "num": 9, "imprinted_land": "Snow-Covered Mountain", "is_land": false }, { "name": "Inferno of the Star Mounts", "idx": 10, "num": 17, "is_land": false, "power": 6, "toughness": 6 }, { "name": "Skyship Stalker", "idx": 9, "num": 32, "is_land": false, "power": 3, "toughness": 3 }, { "name": "Snow-Covered Mountain", "idx": 4, "num": 43, "tapped": true, "is_land": true }, { "name": "Snow-Covered Mountain", "idx": 5, "num": 41, "tapped": true, "is_land": true }, { "name": "Snow-Covered Mountain", "idx": 6, "num": 53, "tapped": true, "is_land": true }, { "name": "Snow-Covered Mountain", "idx": 7, "num": 46, "is_land": true, "taps": "R" }], "vial_counters": [], "hand": [{ "num": 3, "name": "Braid of Fire", "cost": "{1}{R}", "mv": 2, "kind": "permanent" }, { "num": 8, "name": "Extraplanar Lens", "cost": "{3}", "mv": 3, "kind": "permanent" }, { "num": 12, "name": "Inferno Titan", "cost": "{4}{R}{R}", "mv": 6, "kind": "permanent", "is_creature": true }, { "num": 13, "name": "Inferno Titan", "cost": "{4}{R}{R}", "mv": 6, "kind": "permanent", "is_creature": true }], "graveyard": ["Lightning Bolt", "Myriad Landscape", "Myriad Landscape"], "library_size": 45, "exile_cards": [], "land_drops_left": 1 },
+  "opponent": { "life": 13, "battlefield": [{ "name": "Forest", "idx": 1, "num": 100015, "is_land": true }, { "name": "Godless Shrine", "idx": 0, "num": 100050, "is_land": true }, { "name": "Stomping Ground", "idx": 2, "num": 100041, "is_land": true }, { "name": "Temple Garden", "idx": 3, "num": 100016, "is_land": true }], "library_size": 44, "hand_size": 7, "graveyard": ["Birds of Paradise", "Bloodstained Mire", "Wooded Foothills", "Wooded Foothills", "Wooded Foothills"] },
+  "plans": [
+    { "index": 0, "summary": "land=none; cast: Braid of Fire", "declared_order_payability": "not_verified", "land": null, "casts": ["Braid of Fire"], "actions": [{ "card": "Braid of Fire", "free_mana_source_number": 0, "exile_cast_source_number": 0, "cast_card_number": 3 }] },
+    { "index": 1, "summary": "land=none; cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": 2, "decision": {
+  "decision_index": 27,
+  "type": "firebreathe",
+  "turn": 6,
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Extraplanar Lens", "idx": 8, "num": 9, "imprinted_land": "Snow-Covered Mountain", "is_land": false }, { "name": "Inferno of the Star Mounts", "idx": 10, "num": 17, "tapped": true, "is_land": false, "power": 6, "toughness": 6 }, { "name": "Skyship Stalker", "idx": 9, "num": 32, "tapped": true, "is_land": false, "power": 3, "toughness": 3 }, { "name": "Snow-Covered Mountain", "idx": 4, "num": 43, "tapped": true, "is_land": true }, { "name": "Snow-Covered Mountain", "idx": 5, "num": 41, "tapped": true, "is_land": true }, { "name": "Snow-Covered Mountain", "idx": 6, "num": 53, "tapped": true, "is_land": true }, { "name": "Snow-Covered Mountain", "idx": 7, "num": 46, "is_land": true, "taps": "R" }], "vial_counters": [], "hand": [{ "num": 3, "name": "Braid of Fire", "cost": "{1}{R}", "mv": 2, "kind": "permanent" }, { "num": 8, "name": "Extraplanar Lens", "cost": "{3}", "mv": 3, "kind": "permanent" }, { "num": 12, "name": "Inferno Titan", "cost": "{4}{R}{R}", "mv": 6, "kind": "permanent", "is_creature": true }, { "num": 13, "name": "Inferno Titan", "cost": "{4}{R}{R}", "mv": 6, "kind": "permanent", "is_creature": true }], "graveyard": ["Lightning Bolt", "Myriad Landscape", "Myriad Landscape"], "library_size": 45, "exile_cards": [], "land_drops_left": 1 },
+  "opponent": { "life": 13, "battlefield": [{ "name": "Forest", "idx": 1, "num": 100015, "is_land": true }, { "name": "Godless Shrine", "idx": 0, "num": 100050, "is_land": true }, { "name": "Stomping Ground", "idx": 2, "num": 100041, "is_land": true }, { "name": "Temple Garden", "idx": 3, "num": 100016, "is_land": true }], "library_size": 44, "hand_size": 7, "graveyard": ["Birds of Paradise", "Bloodstained Mire", "Wooded Foothills", "Wooded Foothills", "Wooded Foothills"] },
+  "max_count": 2,
+  "heuristic_default": 2,
+  "attackers": [{ "name": "Skyship Stalker" }, { "name": "Inferno of the Star Mounts" }],
+  "pump_sources": [{ "name": "Skyship Stalker", "effect": "{R}: this creature gets +1/+0" }, { "name": "Inferno of the Star Mounts", "effect": "{R}: this creature gets +1/+0" }],
+  "note": "reply how many pump activations to buy with leftover combat mana (0..2); each is one activation of a pump_sources ability (a team pump hits every matching attacker). Default = spend the maximum."
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 27,
+  "type": "main_phase",
+  "turn": 6,
+  "phase": "post_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "events": [{ "turn": 6, "kind": "combat", "text": "⚔ attacked: Skyship Stalker (5), Inferno of the Star Mounts (6) — 11 to opponent (13→2)" }],
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Extraplanar Lens", "idx": 8, "num": 9, "imprinted_land": "Snow-Covered Mountain", "is_land": false }, { "name": "Inferno of the Star Mounts", "idx": 10, "num": 17, "tapped": true, "is_land": false, "power": 6, "toughness": 6 }, { "name": "Skyship Stalker", "idx": 9, "num": 32, "tapped": true, "is_land": false, "power": 5, "toughness": 3 }, { "name": "Snow-Covered Mountain", "idx": 4, "num": 43, "tapped": true, "is_land": true }, { "name": "Snow-Covered Mountain", "idx": 5, "num": 41, "tapped": true, "is_land": true }, { "name": "Snow-Covered Mountain", "idx": 6, "num": 53, "tapped": true, "is_land": true }, { "name": "Snow-Covered Mountain", "idx": 7, "num": 46, "tapped": true, "is_land": true }], "vial_counters": [], "hand": [{ "num": 3, "name": "Braid of Fire", "cost": "{1}{R}", "mv": 2, "kind": "permanent" }, { "num": 8, "name": "Extraplanar Lens", "cost": "{3}", "mv": 3, "kind": "permanent" }, { "num": 12, "name": "Inferno Titan", "cost": "{4}{R}{R}", "mv": 6, "kind": "permanent", "is_creature": true }, { "num": 13, "name": "Inferno Titan", "cost": "{4}{R}{R}", "mv": 6, "kind": "permanent", "is_creature": true }], "graveyard": ["Lightning Bolt", "Myriad Landscape", "Myriad Landscape"], "library_size": 45, "exile_cards": [], "land_drops_left": 1 },
+  "opponent": { "life": 2, "battlefield": [{ "name": "Forest", "idx": 1, "num": 100015, "is_land": true }, { "name": "Godless Shrine", "idx": 0, "num": 100050, "is_land": true }, { "name": "Stomping Ground", "idx": 2, "num": 100041, "is_land": true }, { "name": "Temple Garden", "idx": 3, "num": 100016, "is_land": true }], "library_size": 44, "hand_size": 7, "graveyard": ["Birds of Paradise", "Bloodstained Mire", "Wooded Foothills", "Wooded Foothills", "Wooded Foothills"] },
+  "plans": [
+    { "index": 0, "summary": "land=none; cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": 39, "decision": {
+  "decision_index": 28,
+  "main_ordinal": 9,
+  "type": "main_phase",
+  "turn": 7,
+  "phase": "pre_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "drew": [{ "turn": 7, "card": "Snow-Covered Mountain" }],
+  "events": [{ "turn": 6, "kind": "land", "text": "opponent plays Windswept Heath" }, { "turn": 6, "kind": "fetch", "text": "opponent cracks Windswept Heath for Overgrown Tomb (tapped)" }],
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Extraplanar Lens", "idx": 9, "num": 9, "imprinted_land": "Snow-Covered Mountain", "is_land": false }, { "name": "Inferno of the Star Mounts", "idx": 11, "num": 17, "is_land": false, "power": 6, "toughness": 6 }, { "name": "Skyship Stalker", "idx": 10, "num": 32, "is_land": false, "power": 3, "toughness": 3 }, { "name": "Snow-Covered Mountain", "idx": 5, "num": 43, "is_land": true, "taps": "R" }, { "name": "Snow-Covered Mountain", "idx": 6, "num": 41, "is_land": true, "taps": "R" }, { "name": "Snow-Covered Mountain", "idx": 7, "num": 53, "is_land": true, "taps": "R" }, { "name": "Snow-Covered Mountain", "idx": 8, "num": 46, "is_land": true, "taps": "R" }], "vial_counters": [], "hand": [{ "num": 3, "name": "Braid of Fire", "cost": "{1}{R}", "mv": 2, "kind": "permanent" }, { "num": 8, "name": "Extraplanar Lens", "cost": "{3}", "mv": 3, "kind": "permanent" }, { "num": 12, "name": "Inferno Titan", "cost": "{4}{R}{R}", "mv": 6, "kind": "permanent", "is_creature": true }, { "num": 13, "name": "Inferno Titan", "cost": "{4}{R}{R}", "mv": 6, "kind": "permanent", "is_creature": true }, { "num": 54, "name": "Snow-Covered Mountain", "cost": "", "mv": 0, "kind": "land" }], "graveyard": ["Lightning Bolt", "Myriad Landscape", "Myriad Landscape"], "library_size": 44, "exile_cards": [], "land_drops_left": 1 },
+  "opponent": { "life": 1, "battlefield": [{ "name": "Forest", "idx": 1, "num": 100015, "is_land": true }, { "name": "Godless Shrine", "idx": 0, "num": 100050, "is_land": true }, { "name": "Overgrown Tomb", "idx": 4, "num": 100017, "tapped": true, "is_land": true }, { "name": "Stomping Ground", "idx": 2, "num": 100041, "is_land": true }, { "name": "Temple Garden", "idx": 3, "num": 100016, "is_land": true }], "library_size": 42, "hand_size": 7, "graveyard": ["Birds of Paradise", "Bloodstained Mire", "Windswept Heath", "Wooded Foothills", "Wooded Foothills", "Wooded Foothills"] },
+  "plans": [
+    { "index": 0, "summary": "land=Snow-Covered Mountain; cast: Braid of Fire, Extraplanar Lens", "declared_order_payability": "not_verified", "land": "Snow-Covered Mountain", "casts": ["Braid of Fire", "Extraplanar Lens"], "cast_order_canonical": ["Braid of Fire", "Extraplanar Lens"], "actions": [{ "card": "Braid of Fire", "free_mana_source_number": 0, "exile_cast_source_number": 0, "cast_card_number": 3 }, { "card": "Extraplanar Lens", "free_mana_source_number": 0, "exile_cast_source_number": 0, "cast_card_number": 8 }] },
+    { "index": 1, "summary": "land=Snow-Covered Mountain; cast: Extraplanar Lens, Braid of Fire", "declared_order_payability": "not_verified", "land": "Snow-Covered Mountain", "casts": ["Extraplanar Lens", "Braid of Fire"], "cast_order_canonical": ["Extraplanar Lens", "Braid of Fire"], "actions": [{ "card": "Extraplanar Lens", "free_mana_source_number": 0, "exile_cast_source_number": 0, "cast_card_number": 8 }, { "card": "Braid of Fire", "free_mana_source_number": 0, "exile_cast_source_number": 0, "cast_card_number": 3 }] },
+    { "index": 2, "summary": "land=Snow-Covered Mountain; cast: Braid of Fire, Extraplanar Lens", "declared_order_payability": "not_verified", "land": "Snow-Covered Mountain", "casts": ["Braid of Fire", "Extraplanar Lens"], "cast_order_canonical": ["Braid of Fire", "Extraplanar Lens"], "actions": [{ "card": "Braid of Fire", "free_mana_source_number": 0, "exile_cast_source_number": 0, "cast_card_number": 3 }, { "card": "Extraplanar Lens", "free_mana_source_number": 0, "exile_cast_source_number": 0, "cast_card_number": 8, "x": 43 }] },
+    { "index": 3, "summary": "land=Snow-Covered Mountain; cast: Extraplanar Lens, Braid of Fire", "declared_order_payability": "not_verified", "land": "Snow-Covered Mountain", "casts": ["Extraplanar Lens", "Braid of Fire"], "cast_order_canonical": ["Extraplanar Lens", "Braid of Fire"], "actions": [{ "card": "Extraplanar Lens", "free_mana_source_number": 0, "exile_cast_source_number": 0, "cast_card_number": 8, "x": 43 }, { "card": "Braid of Fire", "free_mana_source_number": 0, "exile_cast_source_number": 0, "cast_card_number": 3 }] },
+    { "index": 4, "summary": "land=Snow-Covered Mountain; cast: Braid of Fire, Extraplanar Lens", "declared_order_payability": "not_verified", "land": "Snow-Covered Mountain", "casts": ["Braid of Fire", "Extraplanar Lens"], "cast_order_canonical": ["Braid of Fire", "Extraplanar Lens"], "actions": [{ "card": "Braid of Fire", "free_mana_source_number": 0, "exile_cast_source_number": 0, "cast_card_number": 3 }, { "card": "Extraplanar Lens", "free_mana_source_number": 0, "exile_cast_source_number": 0, "cast_card_number": 8, "x": 54 }] },
+    { "index": 5, "summary": "land=Snow-Covered Mountain; cast: Extraplanar Lens, Braid of Fire", "declared_order_payability": "not_verified", "land": "Snow-Covered Mountain", "casts": ["Extraplanar Lens", "Braid of Fire"], "cast_order_canonical": ["Extraplanar Lens", "Braid of Fire"], "actions": [{ "card": "Extraplanar Lens", "free_mana_source_number": 0, "exile_cast_source_number": 0, "cast_card_number": 8, "x": 54 }, { "card": "Braid of Fire", "free_mana_source_number": 0, "exile_cast_source_number": 0, "cast_card_number": 3 }] },
+    { "index": 6, "summary": "land=none; cast: Braid of Fire, Extraplanar Lens", "declared_order_payability": "not_verified", "land": null, "casts": ["Braid of Fire", "Extraplanar Lens"], "cast_order_canonical": ["Braid of Fire", "Extraplanar Lens"], "actions": [{ "card": "Braid of Fire", "free_mana_source_number": 0, "exile_cast_source_number": 0, "cast_card_number": 3 }, { "card": "Extraplanar Lens", "free_mana_source_number": 0, "exile_cast_source_number": 0, "cast_card_number": 8 }] },
+    { "index": 7, "summary": "land=none; cast: Extraplanar Lens, Braid of Fire", "declared_order_payability": "not_verified", "land": null, "casts": ["Extraplanar Lens", "Braid of Fire"], "cast_order_canonical": ["Extraplanar Lens", "Braid of Fire"], "actions": [{ "card": "Extraplanar Lens", "free_mana_source_number": 0, "exile_cast_source_number": 0, "cast_card_number": 8 }, { "card": "Braid of Fire", "free_mana_source_number": 0, "exile_cast_source_number": 0, "cast_card_number": 3 }] },
+    { "index": 8, "summary": "land=none; cast: Braid of Fire, Extraplanar Lens", "declared_order_payability": "not_verified", "land": null, "casts": ["Braid of Fire", "Extraplanar Lens"], "cast_order_canonical": ["Braid of Fire", "Extraplanar Lens"], "actions": [{ "card": "Braid of Fire", "free_mana_source_number": 0, "exile_cast_source_number": 0, "cast_card_number": 3 }, { "card": "Extraplanar Lens", "free_mana_source_number": 0, "exile_cast_source_number": 0, "cast_card_number": 8, "x": 43 }] },
+    { "index": 9, "summary": "land=none; cast: Extraplanar Lens, Braid of Fire", "declared_order_payability": "not_verified", "land": null, "casts": ["Extraplanar Lens", "Braid of Fire"], "cast_order_canonical": ["Extraplanar Lens", "Braid of Fire"], "actions": [{ "card": "Extraplanar Lens", "free_mana_source_number": 0, "exile_cast_source_number": 0, "cast_card_number": 8, "x": 43 }, { "card": "Braid of Fire", "free_mana_source_number": 0, "exile_cast_source_number": 0, "cast_card_number": 3 }] },
+    { "index": 10, "summary": "land=Snow-Covered Mountain; cast: Extraplanar Lens", "declared_order_payability": "not_verified", "land": "Snow-Covered Mountain", "casts": ["Extraplanar Lens"], "actions": [{ "card": "Extraplanar Lens", "free_mana_source_number": 0, "exile_cast_source_number": 0, "cast_card_number": 8 }] },
+    { "index": 11, "summary": "land=Snow-Covered Mountain; cast: Extraplanar Lens", "declared_order_payability": "not_verified", "land": "Snow-Covered Mountain", "casts": ["Extraplanar Lens"], "actions": [{ "card": "Extraplanar Lens", "free_mana_source_number": 0, "exile_cast_source_number": 0, "cast_card_number": 8, "x": 43 }] },
+    { "index": 12, "summary": "land=Snow-Covered Mountain; cast: Extraplanar Lens", "declared_order_payability": "not_verified", "land": "Snow-Covered Mountain", "casts": ["Extraplanar Lens"], "actions": [{ "card": "Extraplanar Lens", "free_mana_source_number": 0, "exile_cast_source_number": 0, "cast_card_number": 8, "x": 54 }] },
+    { "index": 13, "summary": "land=Snow-Covered Mountain; cast: Extraplanar Lens, Inferno Titan", "declared_order_payability": "not_verified", "land": "Snow-Covered Mountain", "casts": ["Extraplanar Lens", "Inferno Titan"], "cast_order_canonical": ["Extraplanar Lens", "Inferno Titan"], "actions": [{ "card": "Extraplanar Lens", "free_mana_source_number": 0, "exile_cast_source_number": 0, "cast_card_number": 8 }, { "card": "Inferno Titan", "free_mana_source_number": 0, "exile_cast_source_number": 0, "cast_card_number": 12 }] },
+    { "index": 14, "summary": "land=Snow-Covered Mountain; cast: Inferno Titan, Extraplanar Lens", "declared_order_payability": "not_verified", "land": "Snow-Covered Mountain", "casts": ["Inferno Titan", "Extraplanar Lens"], "cast_order_canonical": ["Inferno Titan", "Extraplanar Lens"], "actions": [{ "card": "Inferno Titan", "free_mana_source_number": 0, "exile_cast_source_number": 0, "cast_card_number": 12 }, { "card": "Extraplanar Lens", "free_mana_source_number": 0, "exile_cast_source_number": 0, "cast_card_number": 8 }] },
+    { "index": 15, "summary": "land=Snow-Covered Mountain; cast: Extraplanar Lens, Inferno Titan", "declared_order_payability": "not_verified", "land": "Snow-Covered Mountain", "casts": ["Extraplanar Lens", "Inferno Titan"], "cast_order_canonical": ["Extraplanar Lens", "Inferno Titan"], "actions": [{ "card": "Extraplanar Lens", "free_mana_source_number": 0, "exile_cast_source_number": 0, "cast_card_number": 8, "x": 43 }, { "card": "Inferno Titan", "free_mana_source_number": 0, "exile_cast_source_number": 0, "cast_card_number": 12 }] },
+    { "index": 16, "summary": "land=Snow-Covered Mountain; cast: Inferno Titan, Extraplanar Lens", "declared_order_payability": "not_verified", "land": "Snow-Covered Mountain", "casts": ["Inferno Titan", "Extraplanar Lens"], "cast_order_canonical": ["Inferno Titan", "Extraplanar Lens"], "actions": [{ "card": "Inferno Titan", "free_mana_source_number": 0, "exile_cast_source_number": 0, "cast_card_number": 12 }, { "card": "Extraplanar Lens", "free_mana_source_number": 0, "exile_cast_source_number": 0, "cast_card_number": 8, "x": 43 }] },
+    { "index": 17, "summary": "land=Snow-Covered Mountain; cast: Extraplanar Lens, Inferno Titan", "declared_order_payability": "not_verified", "land": "Snow-Covered Mountain", "casts": ["Extraplanar Lens", "Inferno Titan"], "cast_order_canonical": ["Extraplanar Lens", "Inferno Titan"], "actions": [{ "card": "Extraplanar Lens", "free_mana_source_number": 0, "exile_cast_source_number": 0, "cast_card_number": 8, "x": 54 }, { "card": "Inferno Titan", "free_mana_source_number": 0, "exile_cast_source_number": 0, "cast_card_number": 12 }] },
+    { "index": 18, "summary": "land=Snow-Covered Mountain; cast: Inferno Titan, Extraplanar Lens", "declared_order_payability": "not_verified", "land": "Snow-Covered Mountain", "casts": ["Inferno Titan", "Extraplanar Lens"], "cast_order_canonical": ["Inferno Titan", "Extraplanar Lens"], "actions": [{ "card": "Inferno Titan", "free_mana_source_number": 0, "exile_cast_source_number": 0, "cast_card_number": 12 }, { "card": "Extraplanar Lens", "free_mana_source_number": 0, "exile_cast_source_number": 0, "cast_card_number": 8, "x": 54 }] },
+    { "index": 19, "summary": "land=Snow-Covered Mountain; cast: Braid of Fire", "declared_order_payability": "not_verified", "land": "Snow-Covered Mountain", "casts": ["Braid of Fire"], "actions": [{ "card": "Braid of Fire", "free_mana_source_number": 0, "exile_cast_source_number": 0, "cast_card_number": 3 }] },
+    { "index": 20, "summary": "land=Snow-Covered Mountain; cast: Braid of Fire, Inferno Titan", "declared_order_payability": "not_verified", "land": "Snow-Covered Mountain", "casts": ["Braid of Fire", "Inferno Titan"], "cast_order_canonical": ["Braid of Fire", "Inferno Titan"], "actions": [{ "card": "Braid of Fire", "free_mana_source_number": 0, "exile_cast_source_number": 0, "cast_card_number": 3 }, { "card": "Inferno Titan", "free_mana_source_number": 0, "exile_cast_source_number": 0, "cast_card_number": 12 }] },
+    { "index": 21, "summary": "land=Snow-Covered Mountain; cast: Inferno Titan, Braid of Fire", "declared_order_payability": "not_verified", "land": "Snow-Covered Mountain", "casts": ["Inferno Titan", "Braid of Fire"], "cast_order_canonical": ["Inferno Titan", "Braid of Fire"], "actions": [{ "card": "Inferno Titan", "free_mana_source_number": 0, "exile_cast_source_number": 0, "cast_card_number": 12 }, { "card": "Braid of Fire", "free_mana_source_number": 0, "exile_cast_source_number": 0, "cast_card_number": 3 }] },
+    { "index": 22, "summary": "land=Snow-Covered Mountain; cast: Extraplanar Lens, Inferno Titan", "declared_order_payability": "not_verified", "land": "Snow-Covered Mountain", "casts": ["Extraplanar Lens", "Inferno Titan"], "cast_order_canonical": ["Extraplanar Lens", "Inferno Titan"], "actions": [{ "card": "Extraplanar Lens", "free_mana_source_number": 0, "exile_cast_source_number": 0, "cast_card_number": 8 }, { "card": "Inferno Titan", "free_mana_source_number": 0, "exile_cast_source_number": 0, "cast_card_number": 13 }] },
+    { "index": 23, "summary": "land=Snow-Covered Mountain; cast: Inferno Titan, Extraplanar Lens", "declared_order_payability": "not_verified", "land": "Snow-Covered Mountain", "casts": ["Inferno Titan", "Extraplanar Lens"], "cast_order_canonical": ["Inferno Titan", "Extraplanar Lens"], "actions": [{ "card": "Inferno Titan", "free_mana_source_number": 0, "exile_cast_source_number": 0, "cast_card_number": 13 }, { "card": "Extraplanar Lens", "free_mana_source_number": 0, "exile_cast_source_number": 0, "cast_card_number": 8 }] },
+    { "index": 24, "summary": "land=Snow-Covered Mountain; cast: Extraplanar Lens, Inferno Titan", "declared_order_payability": "not_verified", "land": "Snow-Covered Mountain", "casts": ["Extraplanar Lens", "Inferno Titan"], "cast_order_canonical": ["Extraplanar Lens", "Inferno Titan"], "actions": [{ "card": "Extraplanar Lens", "free_mana_source_number": 0, "exile_cast_source_number": 0, "cast_card_number": 8, "x": 43 }, { "card": "Inferno Titan", "free_mana_source_number": 0, "exile_cast_source_number": 0, "cast_card_number": 13 }] },
+    { "index": 25, "summary": "land=Snow-Covered Mountain; cast: Inferno Titan, Extraplanar Lens", "declared_order_payability": "not_verified", "land": "Snow-Covered Mountain", "casts": ["Inferno Titan", "Extraplanar Lens"], "cast_order_canonical": ["Inferno Titan", "Extraplanar Lens"], "actions": [{ "card": "Inferno Titan", "free_mana_source_number": 0, "exile_cast_source_number": 0, "cast_card_number": 13 }, { "card": "Extraplanar Lens", "free_mana_source_number": 0, "exile_cast_source_number": 0, "cast_card_number": 8, "x": 43 }] },
+    { "index": 26, "summary": "land=Snow-Covered Mountain; cast: Extraplanar Lens, Inferno Titan", "declared_order_payability": "not_verified", "land": "Snow-Covered Mountain", "casts": ["Extraplanar Lens", "Inferno Titan"], "cast_order_canonical": ["Extraplanar Lens", "Inferno Titan"], "actions": [{ "card": "Extraplanar Lens", "free_mana_source_number": 0, "exile_cast_source_number": 0, "cast_card_number": 8, "x": 54 }, { "card": "Inferno Titan", "free_mana_source_number": 0, "exile_cast_source_number": 0, "cast_card_number": 13 }] },
+    { "index": 27, "summary": "land=Snow-Covered Mountain; cast: Inferno Titan, Extraplanar Lens", "declared_order_payability": "not_verified", "land": "Snow-Covered Mountain", "casts": ["Inferno Titan", "Extraplanar Lens"], "cast_order_canonical": ["Inferno Titan", "Extraplanar Lens"], "actions": [{ "card": "Inferno Titan", "free_mana_source_number": 0, "exile_cast_source_number": 0, "cast_card_number": 13 }, { "card": "Extraplanar Lens", "free_mana_source_number": 0, "exile_cast_source_number": 0, "cast_card_number": 8, "x": 54 }] },
+    { "index": 28, "summary": "land=Snow-Covered Mountain; cast: Braid of Fire, Inferno Titan", "declared_order_payability": "not_verified", "land": "Snow-Covered Mountain", "casts": ["Braid of Fire", "Inferno Titan"], "cast_order_canonical": ["Braid of Fire", "Inferno Titan"], "actions": [{ "card": "Braid of Fire", "free_mana_source_number": 0, "exile_cast_source_number": 0, "cast_card_number": 3 }, { "card": "Inferno Titan", "free_mana_source_number": 0, "exile_cast_source_number": 0, "cast_card_number": 13 }] },
+    { "index": 29, "summary": "land=Snow-Covered Mountain; cast: Inferno Titan, Braid of Fire", "declared_order_payability": "not_verified", "land": "Snow-Covered Mountain", "casts": ["Inferno Titan", "Braid of Fire"], "cast_order_canonical": ["Inferno Titan", "Braid of Fire"], "actions": [{ "card": "Inferno Titan", "free_mana_source_number": 0, "exile_cast_source_number": 0, "cast_card_number": 13 }, { "card": "Braid of Fire", "free_mana_source_number": 0, "exile_cast_source_number": 0, "cast_card_number": 3 }] },
+    { "index": 30, "summary": "land=none; cast: Extraplanar Lens", "declared_order_payability": "not_verified", "land": null, "casts": ["Extraplanar Lens"], "actions": [{ "card": "Extraplanar Lens", "free_mana_source_number": 0, "exile_cast_source_number": 0, "cast_card_number": 8 }] },
+    { "index": 31, "summary": "land=none; cast: Extraplanar Lens", "declared_order_payability": "not_verified", "land": null, "casts": ["Extraplanar Lens"], "actions": [{ "card": "Extraplanar Lens", "free_mana_source_number": 0, "exile_cast_source_number": 0, "cast_card_number": 8, "x": 43 }] },
+    { "index": 32, "summary": "land=none; cast: Braid of Fire", "declared_order_payability": "not_verified", "land": null, "casts": ["Braid of Fire"], "actions": [{ "card": "Braid of Fire", "free_mana_source_number": 0, "exile_cast_source_number": 0, "cast_card_number": 3 }] },
+    { "index": 33, "summary": "land=none; cast: Braid of Fire, Inferno Titan", "declared_order_payability": "not_verified", "land": null, "casts": ["Braid of Fire", "Inferno Titan"], "cast_order_canonical": ["Braid of Fire", "Inferno Titan"], "actions": [{ "card": "Braid of Fire", "free_mana_source_number": 0, "exile_cast_source_number": 0, "cast_card_number": 3 }, { "card": "Inferno Titan", "free_mana_source_number": 0, "exile_cast_source_number": 0, "cast_card_number": 12 }] },
+    { "index": 34, "summary": "land=none; cast: Inferno Titan, Braid of Fire", "declared_order_payability": "not_verified", "land": null, "casts": ["Inferno Titan", "Braid of Fire"], "cast_order_canonical": ["Inferno Titan", "Braid of Fire"], "actions": [{ "card": "Inferno Titan", "free_mana_source_number": 0, "exile_cast_source_number": 0, "cast_card_number": 12 }, { "card": "Braid of Fire", "free_mana_source_number": 0, "exile_cast_source_number": 0, "cast_card_number": 3 }] },
+    { "index": 35, "summary": "land=none; cast: Braid of Fire, Inferno Titan", "declared_order_payability": "not_verified", "land": null, "casts": ["Braid of Fire", "Inferno Titan"], "cast_order_canonical": ["Braid of Fire", "Inferno Titan"], "actions": [{ "card": "Braid of Fire", "free_mana_source_number": 0, "exile_cast_source_number": 0, "cast_card_number": 3 }, { "card": "Inferno Titan", "free_mana_source_number": 0, "exile_cast_source_number": 0, "cast_card_number": 13 }] },
+    { "index": 36, "summary": "land=none; cast: Inferno Titan, Braid of Fire", "declared_order_payability": "not_verified", "land": null, "casts": ["Inferno Titan", "Braid of Fire"], "cast_order_canonical": ["Inferno Titan", "Braid of Fire"], "actions": [{ "card": "Inferno Titan", "free_mana_source_number": 0, "exile_cast_source_number": 0, "cast_card_number": 13 }, { "card": "Braid of Fire", "free_mana_source_number": 0, "exile_cast_source_number": 0, "cast_card_number": 3 }] },
+    { "index": 37, "summary": "land=Snow-Covered Mountain; cast: Inferno Titan", "declared_order_payability": "not_verified", "land": "Snow-Covered Mountain", "casts": ["Inferno Titan"], "actions": [{ "card": "Inferno Titan", "free_mana_source_number": 0, "exile_cast_source_number": 0, "cast_card_number": 12 }] },
+    { "index": 38, "summary": "land=Snow-Covered Mountain; cast: Inferno Titan", "declared_order_payability": "not_verified", "land": "Snow-Covered Mountain", "casts": ["Inferno Titan"], "actions": [{ "card": "Inferno Titan", "free_mana_source_number": 0, "exile_cast_source_number": 0, "cast_card_number": 13 }] },
+    { "index": 39, "summary": "land=none; cast: Inferno Titan", "declared_order_payability": "not_verified", "land": null, "casts": ["Inferno Titan"], "actions": [{ "card": "Inferno Titan", "free_mana_source_number": 0, "exile_cast_source_number": 0, "cast_card_number": 12 }] },
+    { "index": 40, "summary": "land=none; cast: Inferno Titan", "declared_order_payability": "not_verified", "land": null, "casts": ["Inferno Titan"], "actions": [{ "card": "Inferno Titan", "free_mana_source_number": 0, "exile_cast_source_number": 0, "cast_card_number": 13 }] },
+    { "index": 41, "summary": "land=Snow-Covered Mountain; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Snow-Covered Mountain", "casts": [], "actions": [] },
+    { "index": 42, "summary": "land=none; cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+}
+  ],
+  "final_events": [
+    { "turn": 7, "kind": "damage", "text": "🔥 Inferno Titan: 3 to opponent (1→-2)" }
+  ]
+}
