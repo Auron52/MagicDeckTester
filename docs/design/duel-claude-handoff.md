@@ -3031,3 +3031,8 @@ queued at `build/scratch/duel/tera_zone_cost/gate.sh` (live PID 2148906 at
 not merged into the integration head. Once the c29, Call-extraction and this
 gate pass, combine the two independent source commits, gate the resulting
 exact head, then choose the measured menu ceiling for final stage-3 runs.
+
+The Windows `build` run **51279966637** for integrated base head
+`c0d2ff679` completed `success` at 09:37 (its one job, “Windows build and
+checks”, also reports success). This does not validate the newer c29 prefilter
+or the two independent source commits above; their own gates remain pending.
