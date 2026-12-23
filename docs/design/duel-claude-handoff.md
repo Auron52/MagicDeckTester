@@ -2906,4 +2906,23 @@ F-only rerun on the frozen integrated binary is queued behind the lane as
 `build/scratch/duel/viewer-five/f_only.sh` (live PID 2118707 at 08:45 UTC).
 Its marker is `f_only.DONE`; use the new frame and elapsed report to diagnose
 any repeated reset, then rerun on the final integrated binary. This test uses
-a scratch references repository and does not touch the primary viewer.
+the scratch references repo and does not touch the primary viewer.
+
+## CODEX integrated-option audit correction (2026-12-23 ~08:53 UTC)
+
+The cross-audit's historical Incinerator and Image inventories were stale for
+the integrated `c0d2ff679` tip. `opresp::Menu` already expands off-turn
+Incinerator trigger target prefixes, with distinct-target and human-chooser
+unit coverage; the source commit is an ancestor of that tip. The current
+Vialed Image menu also offers Elderscale Wurm, Worldspine Wurm, Vaultborn
+Tyrant, Incinerator, Craterhoof and Hornet Queen. Ghalta, Terastodon and
+animated Enchanted Evening faces remain open. The corrected inventory is in
+`docs/design/duel-small-set-cross-audit.md`, root commit `fc4b835cb` pushed
+to the backup branch. No source change or gate verdict is implied.
+
+At 08:53, the 2/3/4/6/8 Terastodon matched trial, `c0d2ff679` Linux gate,
+Windows CI 51279966637, DPE units, and F-only viewer rerun were still running
+or queued. The WPA big A/B held the big-box locks at 270/535 result files.
+The provider's weak-land fixtures already prove one choice on six weak Plains
+and at most two on two marginal Plains. Do not set a smaller default ceiling
+until the paired results and final exact-head gate are available.
