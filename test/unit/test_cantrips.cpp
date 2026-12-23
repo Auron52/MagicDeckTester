@@ -3446,7 +3446,7 @@ TEST_CASE("Cantrips preparation copies: empty-pass storage preserves ordered pla
     for (int variant : {0,1,2,3})
     for (long long limit : {0LL,1LL,200LL})
     {
-        CAPTURE(pre,variant,limit);
+        CAPTURE(pre); CAPTURE(variant); CAPTURE(limit);
         auto initial = CBOnline(); initial.stack_rules_observable = true;
         initial.phase = pre ? Phase::PreCombatMain : Phase::PostCombatMain;
         initial.players[0].hand = {CC("Opt",501)};
@@ -3501,9 +3501,9 @@ TEST_CASE("Cantrips preparation copies: empty-pass storage preserves ordered pla
                 CHECK(a.main_preparation->root_h2==b.main_preparation->root_h2);
                 CHECK(a.main_preparation->control==b.main_preparation->control);
             }
-            // Compare the full remaining Plan after checking the owned script's
-            // complete value; its shared_ptr allocation identity is incidental.
-            a.main_preparation.reset(); b.main_preparation.reset(); CHECK(a==b);
+            // The script-reference wrapper compares its complete owned value,
+            // so the full Plan equality also checks independently allocated scripts.
+            CHECK(a==b);
             auto old_endpoint=initial, new_endpoint=initial;
             REQUIRE(TurnSolver::ApplyMainPreparation(old_endpoint,copied.plans[i],pre));
             REQUIRE(TurnSolver::ApplyMainPreparation(new_endpoint,borrowed.plans[i],pre));
