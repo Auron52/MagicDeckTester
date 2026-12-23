@@ -136,3 +136,38 @@ over-weights s3003 gi102, a ~1 h game: 95.7 s). Cantrips d5, every 5th gi of bot
 - Non-bottoming cost is a heavy tail: B top 2 games (s2002 gi115 no-win, gi45 T7) = 24%, top 12 = 48%.
   perf of gi45 (seed 2047 gi45, B flags) RUNNING: build/scratch/claude-cantrips-20261223/perf45/.
 - Windows CI 51365007995 (PRIMARY 3603cc1ce no-trade + controlled classifier): SUCCESS.
+
+## 18:10 UTC — Gods tiers on the Keranos branch; ritual-colour refactor
+- Gods-scoped smoke + regression on `wip/keranos-player-damage-20261223` (`26b0a535d`), logs
+  `build/scratch/claude-cantrips-20261223/keranos-gods/{smoke,regression}.log`: searched rows only FASTER
+  (gods d3 5.68->5.66, d5 5.72->5.70; smoke d3/d5/2hg unchanged), 2HG d5 gi14 play-changed at the same T6,
+  d0 faster (slower=0). References 1132: 0 play-drift / 0 board-diverged. GT accept owed at landing time
+  (scope Gods only, via push_queue -- batch with the next landing).
+- PRIVATE: `AddAnyCombinationRitualMana` (Manamorphose colours; 14% of gi45) now caches the payment per
+  released-colour multiset (1 / 5 / 15) instead of one GameState copy + backtrack per pair (25 per level).
+  Each pair is priced on the identical state, so play must be byte-identical. Check = prune-cost-v3 (v2's 200
+  arm-B jobs, new binary; compare digest+units per job, then wall).
+
+## 19:05 UTC — ritual refactor verified; the tail is the exhausted-budget priority windows
+- PRIVATE `ce3323b48` (ritual colours cached): prune-cost-v3 = v2's 200 arm-B jobs: **200/200 digest+units
+  identical**. CPU s/game 275.7 -> 230.0 (bottoming 206 -> 169, excl 69.7 -> 61.1). Wall excl bottoming
+  72.4 -> 61.3 s = **0.93x Hinata** (66.2 s denominator). Bar 0.55x needs ~36 s.
+- Census (single-thread, `census-tail/c45.tsv`, `c115.tsv`): 16 root=1 decisions ran 135-190x their 18,000-unit
+  budget to the 45 s priced backstop = 70% of both games' units; site `dead_cross` 83-87%.
+  `MTG_PREP_CENSUS=1` on gi45: MainPreparationPlans called **6.93M times, 6.81M truncated by an already-exhausted
+  budget**, ~2.6 nodes each; children Pass 13.6M / Spell 5.9M / SpellResolve 3.6M / RingResolve 2.3M (Fiery
+  Inscription). The windows are the native cast-trigger windows (Talrand / Guttersnipe / Fiery Inscription
+  triggers above each cantrip). Something one level up keeps opening windows after exhaustion.
+- Arm C `MTG_CANTRIPS_PREP_CAST_PRUNE` (uncommitted, built): no instant casts in the owned priority window at all
+  (main-phase instants come from the plan enumerator). Running on gi45/gi115 (`census-tail/c_c*.{out,err}`).
+- gdb stack sampler on gi45 (B) running: `census-tail/gdb/bt*.txt` -- to name the caller that keeps going.
+
+## 20:30 UTC — arm C cohort DONE: 0.72x Hinata excl bottoming
+- PRIVATE `84415ff49` (arm C `MTG_CANTRIPS_PREP_CAST_PRUNE`, default OFF) + `d95f7e8df` (unit test, passes).
+  gi45/gi115 single games: gi115 B no-win 35.2M units -> C T6 5.1M; gi45 B T7 30.9M -> C T6 15.3M. Prep calls under C
+  still 4.76M (gi45) / 1.24M (gi115), ~95% truncated = the FORCED trigger windows (next target).
+- `prune-cost-c/` = v3's 200 arm-B jobs + PREP_CAST_PRUNE: wall excl bottoming **47.7 s = 0.72x** (B 61.3 s 0.93x);
+  CPU excl 47.3 s (B 61.1); total CPU 202 s (B 230); units 5.92M (B 7.48M).
+- Paired C vs B: better 20, worse 4 (s2002 gi65, s3003 gi15/85/115: T5 -> T6 each), same 176, turn-sum -18.
+- Recovery checks RUNNING (small lane): `recover-c/b200.*` (B and C at b200 on the 4), `recover-c/d8b0.*` (C d8 b0).
+- QUESTIONS for USER (data in): adopt RESPONSE_PRUNE default ON; adopt PREP_CAST_PRUNE default ON once recovery lands.
