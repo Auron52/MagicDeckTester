@@ -1,0 +1,1751 @@
+[heuristic-defaults] /workspaces/MagicDeckTester/build/runs/cantrips-baseline-followup-20261222-codex/src/ai/data/heuristic_defaults.env: MTG_STUFFY_ESCAPE_SCRY_LAST=1 MTG_CG_ORCHARD_HOLD_EVAL=1 MTG_HINATA_SOULFIRE_ORCHARD_PREP=1
+[flags] WARNING: MTG_ANALYZE_BIN is set but is not a flag this binary reads -- a typo or a deleted flag? It will have NO effect (`mtg --list-flags` prints the known set).
+[play] costdiag_base depth=5 budget=20ms source=default provider=Cantrips
+[play] costdiag_reframe depth=5 budget=20ms source=default provider=Cantrips
+[batch] workers=32 (hw_concurrency=32, affinity=32, requested=32)
+[batch] mem: total=24027MB budget=12013MB workers=32 -> tt_cap=684885/table fsl_pool=1605MB fsl_cap=2000000 plan_cache=1003MB rss_cap=6.00G (MTG_MEM_BUDGET_MB / MTG_RSS_CAP_GB; each pool's own env var overrides)
+[discard] g97000009 T1 hand=9 cands=9 lip=1 landsinhand=2 tower=0 dropopen=0 -> Guttersnipe
+[discard] g97000005 T2 hand=8 cands=8 lip=1 landsinhand=6 tower=0 dropopen=0 -> Guttersnipe
+[win] job=costdiag_base gi=4 wt=5
+[gdg] job=costdiag_base gi=4 wt=5 dg=8452b50fff9695a7 u=274818
+[discard] g97000018 T1 hand=8 cands=8 lip=1 landsinhand=3 tower=0 dropopen=0 -> Fiery Inscription
+[discard] g97000019 T1 hand=9 cands=9 lip=1 landsinhand=3 tower=0 dropopen=0 -> Fiery Inscription
+[discard] g97000025 T1 hand=9 cands=9 lip=1 landsinhand=1 tower=0 dropopen=0 -> Talrand, Sky Summoner
+[win] job=costdiag_base gi=14 wt=5
+[gdg] job=costdiag_base gi=14 wt=5 dg=650e127c251cb258 u=352910
+[discard] g97000026 T1 hand=8 cands=8 lip=1 landsinhand=3 tower=0 dropopen=0 -> Talrand, Sky Summoner
+[discard] g97000023 T1 hand=9 cands=9 lip=1 landsinhand=3 tower=0 dropopen=0 -> Guttersnipe
+[discard] g97000014 T1 hand=8 cands=8 lip=1 landsinhand=2 tower=0 dropopen=0 -> Fiery Inscription
+[discard] g97000025 T2 hand=9 cands=9 lip=2 landsinhand=1 tower=0 dropopen=0 -> Talrand, Sky Summoner
+[win] job=costdiag_base gi=31 wt=5
+[gdg] job=costdiag_base gi=31 wt=5 dg=fa35179316cc26b8 u=597125
+[win] job=costdiag_base gi=19 wt=4
+[gdg] job=costdiag_base gi=19 wt=4 dg=0654400e8faad718 u=817325
+[discard] g97000028 T1 hand=8 cands=8 lip=1 landsinhand=1 tower=0 dropopen=0 -> Guttersnipe
+[discard] g97000034 T1 hand=8 cands=8 lip=1 landsinhand=1 tower=0 dropopen=0 -> Preordain
+[win] job=costdiag_base gi=20 wt=4
+[gdg] job=costdiag_base gi=20 wt=4 dg=54cac0675311c89f u=794100
+[discard] g97000007 T1 hand=9 cands=9 lip=1 landsinhand=3 tower=0 dropopen=0 -> Manamorphose
+[discard] g97000009 T4 hand=7 cands=7 lip=3 landsinhand=1 tower=0 dropopen=1 -> Fiery Inscription
+[win] job=costdiag_base gi=8 wt=5
+[gdg] job=costdiag_base gi=8 wt=5 dg=92b0d03cf92d8591 u=982745
+[discard] g97000023 T2 hand=9 cands=9 lip=1 landsinhand=4 tower=0 dropopen=1 -> Guttersnipe
+[discard] g97000008 T5 hand=8 cands=8 lip=4 landsinhand=5 tower=0 dropopen=0 -> Lightning Bolt
+[win] job=costdiag_base gi=7 wt=5
+[gdg] job=costdiag_base gi=7 wt=5 dg=2a6332d98d3c3d44 u=1512058
+[discard] g97000037 T1 hand=9 cands=9 lip=1 landsinhand=1 tower=0 dropopen=0 -> Guttersnipe
+[goldfish] SLOW-GAME 30007ms  job=costdiag_base gi=27 wt=5 units=1331553  repro: --seed 97000028 --game-index 27 --games 1
+[win] job=costdiag_base gi=27 wt=5
+[gdg] job=costdiag_base gi=27 wt=5 dg=5915f4bdb685d51b u=1331553
+[goldfish] SLOW-GAME 35456ms  job=costdiag_base gi=0 wt=5 units=1440922  repro: --seed 97000001 --game-index 0 --games 1
+[win] job=costdiag_base gi=0 wt=5
+[gdg] job=costdiag_base gi=0 wt=5 dg=6c1f38ca073f786a u=1440922
+[discard] g97000018 T2 hand=8 cands=8 lip=2 landsinhand=2 tower=0 dropopen=0 -> Fiery Inscription
+[goldfish] SLOW-GAME 37923ms  job=costdiag_base gi=25 wt=5 units=1510188  repro: --seed 97000026 --game-index 25 --games 1
+[win] job=costdiag_base gi=25 wt=5
+[gdg] job=costdiag_base gi=25 wt=5 dg=beaf319591fc1310 u=1510188
+[discard] g97000019 T2 hand=9 cands=9 lip=2 landsinhand=3 tower=0 dropopen=0 -> Fiery Inscription
+[discard] g97000038 T1 hand=8 cands=8 lip=1 landsinhand=3 tower=0 dropopen=0 -> Manamorphose
+[discard] g97000031 T3 hand=9 cands=9 lip=2 landsinhand=2 tower=0 dropopen=1 -> Talrand, Sky Summoner
+[discard] g97000018 T2 hand=8 cands=8 lip=2 landsinhand=3 tower=0 dropopen=0 -> Guttersnipe
+[discard] g97000042 T1 hand=8 cands=8 lip=1 landsinhand=1 tower=0 dropopen=0 -> Talrand, Sky Summoner
+[discard] g97000017 T2 hand=9 cands=9 lip=2 landsinhand=2 tower=0 dropopen=0 -> Fiery Inscription
+[discard] g97000036 T5 hand=7 cands=7 lip=4 landsinhand=3 tower=0 dropopen=1 -> Manamorphose
+[goldfish] SLOW-GAME 33928ms  job=costdiag_base gi=35 wt=5 units=1528782  repro: --seed 97000036 --game-index 35 --games 1
+[win] job=costdiag_base gi=35 wt=5
+[gdg] job=costdiag_base gi=35 wt=5 dg=d76b852870be58e9 u=1528782
+[goldfish] SLOW-GAME 52398ms  job=costdiag_base gi=30 wt=5 units=2266669  repro: --seed 97000031 --game-index 30 --games 1
+[win] job=costdiag_base gi=30 wt=5
+[gdg] job=costdiag_base gi=30 wt=5 dg=17ff194309310a4f u=2266669
+[goldfish] SLOW-GAME 56093ms  job=costdiag_base gi=13 wt=6 units=2538422  repro: --seed 97000014 --game-index 13 --games 1
+[win] job=costdiag_base gi=13 wt=6
+[gdg] job=costdiag_base gi=13 wt=6 dg=6f1fb4283db638c5 u=2538422
+[discard] g97000034 T2 hand=8 cands=8 lip=2 landsinhand=2 tower=0 dropopen=0 -> Fiery Inscription
+[discard] g97000044 T1 hand=8 cands=8 lip=1 landsinhand=3 tower=0 dropopen=0 -> Sleight of Hand
+[discard] g97000040 T2 hand=8 cands=8 lip=2 landsinhand=1 tower=0 dropopen=0 -> Lightning Bolt
+[discard] g97000043 T1 hand=9 cands=9 lip=1 landsinhand=3 tower=0 dropopen=0 -> Sleight of Hand
+[discard] g97000017 T5 hand=7 cands=7 lip=4 landsinhand=0 tower=0 dropopen=1 -> Fiery Inscription
+[goldfish] SLOW-GAME 68259ms  job=costdiag_base gi=16 wt=5 units=3049453  repro: --seed 97000017 --game-index 16 --games 1
+[win] job=costdiag_base gi=16 wt=5
+[gdg] job=costdiag_base gi=16 wt=5 dg=780f748d9fb037b6 u=3049453
+[discard] g97000018 T6 hand=3 cands=3 lip=5 landsinhand=1 tower=0 dropopen=0 -> Fiery Inscription
+[goldfish] SLOW-GAME 69235ms  job=costdiag_base gi=17 wt=6 units=2734382  repro: --seed 97000018 --game-index 17 --games 1
+[win] job=costdiag_base gi=17 wt=6
+[gdg] job=costdiag_base gi=17 wt=6 dg=8e835c45df4dd380 u=2734382
+[goldfish] SLOW-GAME 71137ms  job=costdiag_base gi=22 wt=6 units=3411009  repro: --seed 97000023 --game-index 22 --games 1
+[win] job=costdiag_base gi=22 wt=6
+[gdg] job=costdiag_base gi=22 wt=6 dg=0d72cc0b1d0bf2ef u=3411009
+[discard] g97000037 T2 hand=9 cands=9 lip=2 landsinhand=0 tower=0 dropopen=0 -> Guttersnipe
+[discard] g97000025 T5 hand=6 cands=6 lip=5 landsinhand=3 tower=0 dropopen=0 -> Fiery Inscription
+[goldfish] SLOW-GAME 84994ms  job=costdiag_base gi=24 wt=6 units=3041491  repro: --seed 97000025 --game-index 24 --games 1
+[win] job=costdiag_base gi=24 wt=6
+[gdg] job=costdiag_base gi=24 wt=6 dg=e133995fd24fe3fa u=3041491
+[goldfish] SLOW-GAME 39349ms  job=costdiag_base gi=43 wt=5 units=1835271  repro: --seed 97000044 --game-index 43 --games 1
+[win] job=costdiag_base gi=43 wt=5
+[gdg] job=costdiag_base gi=43 wt=5 dg=6d885785b6650dde u=1835271
+[win] job=costdiag_base gi=46 wt=5
+[gdg] job=costdiag_base gi=46 wt=5 dg=e50e06d6956b5b85 u=896071
+[win] job=costdiag_base gi=49 wt=5
+[gdg] job=costdiag_base gi=49 wt=5 dg=ba2ce82d0d656bbb u=284409
+[discard] g97000038 T2 hand=8 cands=8 lip=2 landsinhand=3 tower=0 dropopen=0 -> Manamorphose
+[discard] g97000052 T1 hand=8 cands=8 lip=1 landsinhand=3 tower=0 dropopen=0 -> Manamorphose
+[discard] g97000037 T3 hand=10 cands=10 lip=2 landsinhand=2 tower=0 dropopen=1 -> Guttersnipe
+[discard] g97000037 T3 hand=8 cands=8 lip=2 landsinhand=2 tower=0 dropopen=0 -> Fiery Inscription
+[goldfish] SLOW-GAME 101323ms  job=costdiag_base gi=36 wt=5 units=4145453  repro: --seed 97000037 --game-index 36 --games 1
+[win] job=costdiag_base gi=36 wt=5
+[gdg] job=costdiag_base gi=36 wt=5 dg=2fec4456e5aeab9b u=4145453
+[discard] g97000042 T4 hand=10 cands=10 lip=2 landsinhand=2 tower=0 dropopen=1 -> Talrand, Sky Summoner
+[goldfish] SLOW-GAME 128634ms  job=costdiag_base gi=26 wt=6 units=5652019  repro: --seed 97000027 --game-index 26 --games 1
+[win] job=costdiag_base gi=26 wt=6
+[gdg] job=costdiag_base gi=26 wt=6 dg=effc98522dfd2824 u=5652019
+[discard] g97000011 T1 hand=8 cands=8 lip=1 landsinhand=2 tower=0 dropopen=0 -> Talrand, Sky Summoner
+[discard] g97000048 T5 hand=8 cands=8 lip=3 landsinhand=2 tower=0 dropopen=1 -> Fiery Inscription
+[discard] g97000048 T5 hand=7 cands=7 lip=4 landsinhand=1 tower=0 dropopen=0 -> Fiery Inscription
+[goldfish] SLOW-GAME 60855ms  job=costdiag_base gi=47 wt=5 units=2857824  repro: --seed 97000048 --game-index 47 --games 1
+[win] job=costdiag_base gi=47 wt=5
+[gdg] job=costdiag_base gi=47 wt=5 dg=d6bd51d40d4bcd08 u=2857824
+[discard] g97000012 T2 hand=8 cands=8 lip=2 landsinhand=3 tower=0 dropopen=0 -> Fiery Inscription
+[goldfish] SLOW-GAME 41242ms  job=costdiag_base gi=51 wt=5 units=1825551  repro: --seed 97000052 --game-index 51 --games 1
+[win] job=costdiag_base gi=51 wt=5
+[gdg] job=costdiag_base gi=51 wt=5 dg=92afa2ddd79d7bf8 u=1825551
+[goldfish] SLOW-GAME 144130ms  job=costdiag_base gi=10 wt=5 units=6147373  repro: --seed 97000011 --game-index 10 --games 1
+[win] job=costdiag_base gi=10 wt=5
+[gdg] job=costdiag_base gi=10 wt=5 dg=198d7e3359574fe0 u=6147373
+[discard] g97000019 T3 hand=9 cands=9 lip=3 landsinhand=4 tower=0 dropopen=0 -> Fiery Inscription
+[discard] g97000042 T6 hand=8 cands=8 lip=4 landsinhand=0 tower=0 dropopen=1 -> Talrand, Sky Summoner
+[discard] g97000033 T2 hand=8 cands=8 lip=1 landsinhand=3 tower=0 dropopen=1 -> Guttersnipe
+[discard] g97000002 T5 hand=8 cands=8 lip=3 landsinhand=1 tower=0 dropopen=1 -> Talrand, Sky Summoner
+[goldfish] SLOW-GAME 145120ms  job=costdiag_base gi=32 wt=5 units=3926478  repro: --seed 97000033 --game-index 32 --games 1
+[win] job=costdiag_base gi=32 wt=5
+[gdg] job=costdiag_base gi=32 wt=5 dg=743fbd9079eef7c3 u=3926478
+[goldfish] SLOW-GAME 121760ms  job=costdiag_base gi=41 wt=-1 units=3354005  repro: --seed 97000042 --game-index 41 --games 1
+[win] job=costdiag_base gi=41 wt=-1
+[gdg] job=costdiag_base gi=41 wt=-1 dg=07ec4f3645a3e5f3 u=3354005
+[discard] g97000056 T5 hand=5 cands=5 lip=5 landsinhand=0 tower=0 dropopen=0 -> Talrand, Sky Summoner
+[discard] g97000056 T5 hand=4 cands=4 lip=5 landsinhand=0 tower=0 dropopen=0 -> Talrand, Sky Summoner
+[discard] g97000056 T5 hand=3 cands=3 lip=5 landsinhand=0 tower=0 dropopen=0 -> Fiery Inscription
+[win] job=costdiag_base gi=55 wt=5
+[gdg] job=costdiag_base gi=55 wt=5 dg=c9e2381d6a591aaf u=1318806
+[discard] g97000055 T3 hand=9 cands=9 lip=3 landsinhand=1 tower=0 dropopen=0 -> Guttersnipe
+[discard] g97000059 T2 hand=8 cands=8 lip=1 landsinhand=2 tower=0 dropopen=0 -> Talrand, Sky Summoner
+[discard] g97000051 T3 hand=8 cands=8 lip=2 landsinhand=4 tower=0 dropopen=1 -> Guttersnipe
+[discard] g97000019 T6 hand=5 cands=5 lip=5 landsinhand=4 tower=0 dropopen=1 -> Sleight of Hand
+[goldfish] SLOW-GAME 191231ms  job=costdiag_base gi=18 wt=6 units=7031643  repro: --seed 97000019 --game-index 18 --games 1
+[win] job=costdiag_base gi=18 wt=6
+[gdg] job=costdiag_base gi=18 wt=6 dg=378fb05c840a4123 u=7031643
+[goldfish] SLOW-GAME 48958ms  job=costdiag_base gi=56 wt=5 units=2344720  repro: --seed 97000057 --game-index 56 --games 1
+[win] job=costdiag_base gi=56 wt=5
+[gdg] job=costdiag_base gi=56 wt=5 dg=cd4ca942cf5208b4 u=2344720
+[discard] g97000055 T3 hand=9 cands=9 lip=3 landsinhand=2 tower=0 dropopen=0 -> Guttersnipe
+[win] job=costdiag_base gi=61 wt=5
+[gdg] job=costdiag_base gi=61 wt=5 dg=b58ba86693adf63c u=369766
+[discard] g97000034 T4 hand=8 cands=8 lip=3 landsinhand=2 tower=0 dropopen=1 -> Talrand, Sky Summoner
+[discard] g97000034 T4 hand=7 cands=7 lip=4 landsinhand=2 tower=0 dropopen=0 -> Talrand, Sky Summoner
+[discard] g97000063 T1 hand=9 cands=9 lip=1 landsinhand=2 tower=0 dropopen=0 -> Manamorphose
+[discard] g97000034 T6 hand=4 cands=4 lip=5 landsinhand=2 tower=0 dropopen=0 -> Sleight of Hand
+[discard] g97000034 T7 hand=4 cands=4 lip=5 landsinhand=2 tower=0 dropopen=0 -> Guttersnipe
+[goldfish] SLOW-GAME 209529ms  job=costdiag_base gi=33 wt=7 units=9637980  repro: --seed 97000034 --game-index 33 --games 1
+[win] job=costdiag_base gi=33 wt=7
+[gdg] job=costdiag_base gi=33 wt=7 dg=8f43184948628f7c u=9637980
+[discard] g97000002 T6 hand=8 cands=8 lip=4 landsinhand=0 tower=0 dropopen=1 -> Talrand, Sky Summoner
+[discard] g97000002 T7 hand=8 cands=8 lip=4 landsinhand=1 tower=0 dropopen=1 -> Talrand, Sky Summoner
+[goldfish] SLOW-GAME 220836ms  job=costdiag_base gi=1 wt=7 units=9672400  repro: --seed 97000002 --game-index 1 --games 1
+[win] job=costdiag_base gi=1 wt=7
+[gdg] job=costdiag_base gi=1 wt=7 dg=a993b5341b8bce3c u=9672400
+[goldfish] SLOW-GAME 91856ms  job=costdiag_base gi=54 wt=5 units=3476732  repro: --seed 97000055 --game-index 54 --games 1
+[win] job=costdiag_base gi=54 wt=5
+[gdg] job=costdiag_base gi=54 wt=5 dg=c4bac0b0edcd33a9 u=3476732
+[discard] g97000066 T1 hand=8 cands=8 lip=1 landsinhand=4 tower=0 dropopen=0 -> Fiery Inscription
+[discard] g97000063 T2 hand=9 cands=9 lip=2 landsinhand=1 tower=0 dropopen=0 -> Guttersnipe
+[discard] g97000043 T2 hand=9 cands=9 lip=2 landsinhand=4 tower=0 dropopen=0 -> Preordain
+[discard] g97000061 T4 hand=6 cands=6 lip=4 landsinhand=2 tower=0 dropopen=0 -> Guttersnipe
+[goldfish] SLOW-GAME 47249ms  job=costdiag_base gi=60 wt=5 units=2251632  repro: --seed 97000061 --game-index 60 --games 1
+[win] job=costdiag_base gi=60 wt=5
+[gdg] job=costdiag_base gi=60 wt=5 dg=6f9c1b72474c0bcb u=2251632
+[discard] g97000006 T3 hand=8 cands=8 lip=3 landsinhand=2 tower=0 dropopen=0 -> Guttersnipe
+[discard] g97000066 T6 hand=6 cands=6 lip=6 landsinhand=3 tower=0 dropopen=0 -> Fiery Inscription
+[discard] g97000066 T6 hand=5 cands=5 lip=6 landsinhand=3 tower=0 dropopen=0 -> Gitaxian Probe
+[discard] g97000066 T7 hand=5 cands=5 lip=7 landsinhand=3 tower=0 dropopen=0 -> Opt
+[win] job=costdiag_base gi=65 wt=7
+[gdg] job=costdiag_base gi=65 wt=7 dg=3cfc520925a9280a u=817735
+[goldfish] SLOW-GAME 251993ms  job=costdiag_base gi=5 wt=6 units=10641927  repro: --seed 97000006 --game-index 5 --games 1
+[win] job=costdiag_base gi=5 wt=6
+[gdg] job=costdiag_base gi=5 wt=6 dg=9ac0a2118a4ada33 u=10641927
+[discard] g97000051 T4 hand=8 cands=8 lip=4 landsinhand=3 tower=0 dropopen=0 -> Guttersnipe
+[discard] g97000068 T1 hand=8 cands=8 lip=1 landsinhand=1 tower=0 dropopen=0 -> Guttersnipe
+[discard] g97000016 T3 hand=9 cands=9 lip=2 landsinhand=4 tower=0 dropopen=1 -> Fiery Inscription
+[discard] g97000064 T2 hand=7 cands=7 lip=2 landsinhand=0 tower=0 dropopen=0 -> Guttersnipe
+[discard] g97000038 T7 hand=3 cands=3 lip=5 landsinhand=2 tower=0 dropopen=0 -> Preordain
+[goldfish] SLOW-GAME 255224ms  job=costdiag_base gi=37 wt=7 units=10093815  repro: --seed 97000038 --game-index 37 --games 1
+[win] job=costdiag_base gi=37 wt=7
+[gdg] job=costdiag_base gi=37 wt=7 dg=7225f6d21dd59c44 u=10093815
+[discard] g97000051 T4 hand=8 cands=8 lip=4 landsinhand=4 tower=0 dropopen=0 -> Guttersnipe
+[discard] g97000064 T3 hand=7 cands=7 lip=2 landsinhand=1 tower=0 dropopen=1 -> Fiery Inscription
+[goldfish] SLOW-GAME 200361ms  job=costdiag_base gi=50 wt=7 units=9331817  repro: --seed 97000051 --game-index 50 --games 1
+[win] job=costdiag_base gi=50 wt=7
+[gdg] job=costdiag_base gi=50 wt=7 dg=f7774afd1682e652 u=9331817
+[discard] g97000067 T2 hand=9 cands=9 lip=2 landsinhand=1 tower=0 dropopen=0 -> Talrand, Sky Summoner
+[discard] g97000060 T5 hand=4 cands=4 lip=5 landsinhand=1 tower=0 dropopen=0 -> Fiery Inscription
+[discard] g97000060 T5 hand=4 cands=4 lip=5 landsinhand=1 tower=0 dropopen=0 -> Fiery Inscription
+[goldfish] SLOW-GAME 130122ms  job=costdiag_base gi=59 wt=5 units=3767975  repro: --seed 97000060 --game-index 59 --games 1
+[win] job=costdiag_base gi=59 wt=5
+[gdg] job=costdiag_base gi=59 wt=5 dg=138a006500066457 u=3767975
+[discard] g97000068 T5 hand=8 cands=8 lip=3 landsinhand=1 tower=0 dropopen=1 -> Fiery Inscription
+[goldfish] SLOW-GAME 52730ms  job=costdiag_base gi=67 wt=5 units=1727148  repro: --seed 97000068 --game-index 67 --games 1
+[win] job=costdiag_base gi=67 wt=5
+[gdg] job=costdiag_base gi=67 wt=5 dg=de64cc6cb3b12dde u=1727148
+[discard] g97000067 T2 hand=9 cands=9 lip=2 landsinhand=1 tower=0 dropopen=0 -> Talrand, Sky Summoner
+[discard] g97000069 T2 hand=10 cands=10 lip=1 landsinhand=5 tower=0 dropopen=1 -> Fiery Inscription
+[discard] g97000035 T1 hand=7 cands=7 lip=1 landsinhand=3 tower=0 dropopen=0 -> Fiery Inscription
+[discard] g97000013 T4 hand=5 cands=5 lip=4 landsinhand=0 tower=0 dropopen=0 -> Fiery Inscription
+[goldfish] SLOW-GAME 316976ms  job=costdiag_base gi=12 wt=4 units=12017238  repro: --seed 97000013 --game-index 12 --games 1
+[win] job=costdiag_base gi=12 wt=4
+[gdg] job=costdiag_base gi=12 wt=4 dg=b6fcd2aad99a728e u=12017238
+[discard] g97000007 T5 hand=7 cands=7 lip=5 landsinhand=1 tower=0 dropopen=0 -> Fiery Inscription
+[goldfish] SLOW-GAME 317871ms  job=costdiag_base gi=6 wt=5 units=14312927  repro: --seed 97000007 --game-index 6 --games 1
+[win] job=costdiag_base gi=6 wt=5
+[gdg] job=costdiag_base gi=6 wt=5 dg=11b30003c8daf685 u=14312927
+[goldfish] SLOW-GAME 82075ms  job=costdiag_base gi=66 wt=5 units=3952247  repro: --seed 97000067 --game-index 66 --games 1
+[win] job=costdiag_base gi=66 wt=5
+[gdg] job=costdiag_base gi=66 wt=5 dg=bdc5ff83dc10f330 u=3952247
+[discard] g97000070 T2 hand=6 cands=6 lip=2 landsinhand=3 tower=0 dropopen=0 -> Opt
+[discard] g97000035 T4 hand=6 cands=6 lip=3 landsinhand=2 tower=0 dropopen=0 -> Talrand, Sky Summoner
+[goldfish] SLOW-GAME 305877ms  job=costdiag_base gi=34 wt=5 units=11204666  repro: --seed 97000035 --game-index 34 --games 1
+[win] job=costdiag_base gi=34 wt=5
+[gdg] job=costdiag_base gi=34 wt=5 dg=e0e74ae167d4e888 u=11204666
+[goldfish] SLOW-GAME 104024ms  job=costdiag_base gi=63 wt=6 units=5074699  repro: --seed 97000064 --game-index 63 --games 1
+[win] job=costdiag_base gi=63 wt=6
+[gdg] job=costdiag_base gi=63 wt=6 dg=5ec06606a837efe5 u=5074699
+[discard] g97000070 T3 hand=6 cands=6 lip=2 landsinhand=3 tower=0 dropopen=1 -> Gitaxian Probe
+[discard] g97000070 T4 hand=6 cands=6 lip=3 landsinhand=4 tower=0 dropopen=0 -> Portent
+[goldfish] SLOW-GAME 63807ms  job=costdiag_base gi=69 wt=5 units=3341174  repro: --seed 97000070 --game-index 69 --games 1
+[win] job=costdiag_base gi=69 wt=5
+[gdg] job=costdiag_base gi=69 wt=5 dg=e22176cebc14aa88 u=3341174
+[discard] g97000073 T2 hand=9 cands=9 lip=2 landsinhand=2 tower=0 dropopen=0 -> Talrand, Sky Summoner
+[discard] g97000075 T1 hand=9 cands=9 lip=1 landsinhand=2 tower=0 dropopen=0 -> Manamorphose
+[discard] g97000072 T6 hand=6 cands=6 lip=5 landsinhand=3 tower=0 dropopen=0 -> Portent
+[goldfish] SLOW-GAME 54836ms  job=costdiag_base gi=71 wt=7 units=2052450  repro: --seed 97000072 --game-index 71 --games 1
+[win] job=costdiag_base gi=71 wt=7
+[gdg] job=costdiag_base gi=71 wt=7 dg=fc739437b52ea0be u=2052450
+[discard] g97000076 T2 hand=8 cands=8 lip=2 landsinhand=1 tower=0 dropopen=0 -> Guttersnipe
+[discard] g97000071 T3 hand=8 cands=8 lip=2 landsinhand=4 tower=0 dropopen=1 -> Fiery Inscription
+[discard] g97000043 T6 hand=5 cands=5 lip=5 landsinhand=4 tower=0 dropopen=0 -> Ponder
+[goldfish] SLOW-GAME 317139ms  job=costdiag_base gi=42 wt=6 units=14377850  repro: --seed 97000043 --game-index 42 --games 1
+[win] job=costdiag_base gi=42 wt=6
+[gdg] job=costdiag_base gi=42 wt=6 dg=5c7b2bcb18f5ae01 u=14377850
+[discard] g97000081 T2 hand=8 cands=8 lip=1 landsinhand=6 tower=0 dropopen=0 -> Guttersnipe
+[win] job=costdiag_base gi=80 wt=5
+[gdg] job=costdiag_base gi=80 wt=5 dg=aa3ec871db2720e5 u=99210
+[discard] g97000071 T3 hand=8 cands=8 lip=3 landsinhand=3 tower=0 dropopen=0 -> Fiery Inscription
+[discard] g97000071 T5 hand=6 cands=6 lip=5 landsinhand=3 tower=0 dropopen=0 -> Gitaxian Probe
+[goldfish] SLOW-GAME 85332ms  job=costdiag_base gi=70 wt=5 units=3424903  repro: --seed 97000071 --game-index 70 --games 1
+[win] job=costdiag_base gi=70 wt=5
+[gdg] job=costdiag_base gi=70 wt=5 dg=03f728e93f6a63ac u=3424903
+[discard] g97000076 T3 hand=8 cands=8 lip=3 landsinhand=4 tower=0 dropopen=0 -> Guttersnipe
+[discard] g97000078 T2 hand=8 cands=8 lip=2 landsinhand=3 tower=0 dropopen=0 -> Lightning Bolt
+[discard] g97000082 T5 hand=4 cands=4 lip=5 landsinhand=1 tower=0 dropopen=0 -> Brainstorm
+[win] job=costdiag_base gi=81 wt=5
+[gdg] job=costdiag_base gi=81 wt=5 dg=7c5888163236e4bb u=789017
+[goldfish] SLOW-GAME 146412ms  job=costdiag_base gi=68 wt=6 units=6174224  repro: --seed 97000069 --game-index 68 --games 1
+[win] job=costdiag_base gi=68 wt=6
+[gdg] job=costdiag_base gi=68 wt=6 dg=2562dc4b6402b3a0 u=6174224
+[goldfish] SLOW-GAME 58868ms  job=costdiag_base gi=78 wt=5 units=3007085  repro: --seed 97000079 --game-index 78 --games 1
+[win] job=costdiag_base gi=78 wt=5
+[gdg] job=costdiag_base gi=78 wt=5 dg=f2900d07ebc9ea8c u=3007085
+[discard] g97000085 T2 hand=8 cands=8 lip=1 landsinhand=5 tower=0 dropopen=0 -> Talrand, Sky Summoner
+[win] job=costdiag_base gi=84 wt=5
+[gdg] job=costdiag_base gi=84 wt=5 dg=ec17c15c97efb05a u=107200
+[goldfish] SLOW-GAME 429418ms  job=costdiag_base gi=15 wt=6 units=14749255  repro: --seed 97000016 --game-index 15 --games 1
+[win] job=costdiag_base gi=15 wt=6
+[gdg] job=costdiag_base gi=15 wt=6 dg=0a96625d530c5ea2 u=14749255
+[discard] g97000010 T4 hand=6 cands=6 lip=3 landsinhand=1 tower=0 dropopen=1 -> Manamorphose
+[goldfish] SLOW-GAME 435132ms  job=costdiag_base gi=9 wt=4 units=19357586  repro: --seed 97000010 --game-index 9 --games 1
+[win] job=costdiag_base gi=9 wt=4
+[gdg] job=costdiag_base gi=9 wt=4 dg=832f4621571ccc10 u=19357586
+[discard] g97000003 T1 hand=8 cands=8 lip=1 landsinhand=2 tower=0 dropopen=0 -> Fiery Inscription
+[discard] g97000029 T1 hand=8 cands=8 lip=1 landsinhand=3 tower=0 dropopen=0 -> Guttersnipe
+[discard] g97000073 T6 hand=5 cands=5 lip=6 landsinhand=2 tower=0 dropopen=0 -> Fiery Inscription
+[goldfish] SLOW-GAME 143650ms  job=costdiag_base gi=72 wt=7 units=4652575  repro: --seed 97000073 --game-index 72 --games 1
+[win] job=costdiag_base gi=72 wt=7
+[gdg] job=costdiag_base gi=72 wt=7 dg=7db2b89ee50d069c u=4652575
+[discard] g97000046 T1 hand=7 cands=7 lip=1 landsinhand=1 tower=0 dropopen=0 -> Lightning Bolt
+[discard] g97000012 T4 hand=7 cands=7 lip=3 landsinhand=2 tower=0 dropopen=1 -> Fiery Inscription
+[discard] g97000003 T5 hand=6 cands=6 lip=5 landsinhand=0 tower=0 dropopen=0 -> Guttersnipe
+[goldfish] SLOW-GAME 485334ms  job=costdiag_base gi=2 wt=5 units=21722343  repro: --seed 97000003 --game-index 2 --games 1
+[win] job=costdiag_base gi=2 wt=5
+[gdg] job=costdiag_base gi=2 wt=5 dg=93e7182059ae6b8f u=21722343
+[discard] g97000090 T3 hand=9 cands=9 lip=2 landsinhand=0 tower=0 dropopen=1 -> Opt
+[discard] g97000075 T4 hand=8 cands=8 lip=4 landsinhand=0 tower=0 dropopen=0 -> Fiery Inscription
+[goldfish] SLOW-GAME 170319ms  job=costdiag_base gi=74 wt=5 units=8203298  repro: --seed 97000075 --game-index 74 --games 1
+[win] job=costdiag_base gi=74 wt=5
+[gdg] job=costdiag_base gi=74 wt=5 dg=ba4d2b1b9e4d6e1a u=8203298
+[discard] g97000078 T4 hand=8 cands=8 lip=3 landsinhand=5 tower=0 dropopen=1 -> Fiery Inscription
+[goldfish] SLOW-GAME 169236ms  job=costdiag_base gi=77 wt=6 units=7567257  repro: --seed 97000078 --game-index 77 --games 1
+[win] job=costdiag_base gi=77 wt=6
+[gdg] job=costdiag_base gi=77 wt=6 dg=adac05bea808824d u=7567257
+[goldfish] SLOW-GAME 431946ms  job=costdiag_base gi=45 wt=5 units=18132440  repro: --seed 97000046 --game-index 45 --games 1
+[win] job=costdiag_base gi=45 wt=5
+[gdg] job=costdiag_base gi=45 wt=5 dg=3bc0a7d13cd64baa u=18132440
+[discard] g97000004 T2 hand=7 cands=7 lip=2 landsinhand=2 tower=0 dropopen=0 -> Fiery Inscription
+[discard] g97000022 T2 hand=7 cands=7 lip=2 landsinhand=3 tower=0 dropopen=0 -> Guttersnipe
+[discard] g97000087 T4 hand=8 cands=8 lip=4 landsinhand=0 tower=0 dropopen=0 -> Fiery Inscription
+[discard] g97000022 T5 hand=4 cands=4 lip=5 landsinhand=1 tower=0 dropopen=0 -> Ponder
+[discard] g97000022 T5 hand=5 cands=5 lip=5 landsinhand=1 tower=0 dropopen=0 -> Fiery Inscription
+[goldfish] SLOW-GAME 521917ms  job=costdiag_base gi=21 wt=5 units=26546709  repro: --seed 97000022 --game-index 21 --games 1
+[win] job=costdiag_base gi=21 wt=5
+[gdg] job=costdiag_base gi=21 wt=5 dg=fb99995da6025218 u=26546709
+[discard] g97000087 T4 hand=8 cands=8 lip=4 landsinhand=1 tower=0 dropopen=0 -> Guttersnipe
+[goldfish] SLOW-GAME 126116ms  job=costdiag_base gi=86 wt=5 units=6032225  repro: --seed 97000087 --game-index 86 --games 1
+[win] job=costdiag_base gi=86 wt=5
+[gdg] job=costdiag_base gi=86 wt=5 dg=f08fc56b1dbdd029 u=6032225
+[goldfish] SLOW-GAME 528587ms  job=costdiag_base gi=11 wt=6 units=20198216  repro: --seed 97000012 --game-index 11 --games 1
+[win] job=costdiag_base gi=11 wt=6
+[gdg] job=costdiag_base gi=11 wt=6 dg=9784656a70ce6586 u=20198216
+[discard] g97000095 T5 hand=5 cands=5 lip=5 landsinhand=2 tower=0 dropopen=0 -> Fiery Inscription
+[win] job=costdiag_base gi=94 wt=5
+[gdg] job=costdiag_base gi=94 wt=5 dg=83b106cd6e95750d u=486707
+[discard] g97000094 T5 hand=6 cands=6 lip=4 landsinhand=3 tower=0 dropopen=0 -> Guttersnipe
+[discard] g97000094 T5 hand=6 cands=6 lip=4 landsinhand=2 tower=0 dropopen=0 -> Guttersnipe
+[goldfish] SLOW-GAME 37280ms  job=costdiag_base gi=93 wt=5 units=1354612  repro: --seed 97000094 --game-index 93 --games 1
+[win] job=costdiag_base gi=93 wt=5
+[gdg] job=costdiag_base gi=93 wt=5 dg=d1998655c729edfb u=1354612
+[goldfish] SLOW-GAME 335942ms  job=costdiag_base gi=62 wt=6 units=14099759  repro: --seed 97000063 --game-index 62 --games 1
+[win] job=costdiag_base gi=62 wt=6
+[gdg] job=costdiag_base gi=62 wt=6 dg=bb26ed1e8cb12a39 u=14099759
+[discard] g97000030 T2 hand=7 cands=7 lip=2 landsinhand=2 tower=0 dropopen=0 -> Guttersnipe
+[discard] g97000093 T3 hand=8 cands=8 lip=3 landsinhand=1 tower=0 dropopen=0 -> Talrand, Sky Summoner
+[discard] g97000040 T3 hand=8 cands=8 lip=2 landsinhand=2 tower=0 dropopen=1 -> Fiery Inscription
+[win] job=costdiag_base gi=99 wt=5
+[gdg] job=costdiag_base gi=99 wt=5 dg=4caf2c8ef221f86e u=573728
+[goldfish] SLOW-GAME 552630ms  job=costdiag_base gi=3 wt=6 units=24285829  repro: --seed 97000004 --game-index 3 --games 1
+[win] job=costdiag_base gi=3 wt=6
+[gdg] job=costdiag_base gi=3 wt=6 dg=69975f2c7957a4df u=24285829
+[discard] g97000030 T2 hand=7 cands=7 lip=2 landsinhand=2 tower=0 dropopen=0 -> Guttersnipe
+[discard] g97000093 T5 hand=8 cands=8 lip=4 landsinhand=1 tower=0 dropopen=1 -> Talrand, Sky Summoner
+[discard] g97000093 T5 hand=7 cands=7 lip=5 landsinhand=0 tower=0 dropopen=0 -> Talrand, Sky Summoner
+[goldfish] SLOW-GAME 67417ms  job=costdiag_base gi=92 wt=5 units=3065513  repro: --seed 97000093 --game-index 92 --games 1
+[win] job=costdiag_base gi=92 wt=5
+[gdg] job=costdiag_base gi=92 wt=5 dg=279c7593d4e26f17 u=3065513
+[discard] g97000088 T3 hand=8 cands=8 lip=3 landsinhand=2 tower=0 dropopen=0 -> Guttersnipe
+[discard] g97000098 T5 hand=7 cands=7 lip=4 landsinhand=3 tower=0 dropopen=0 -> Fiery Inscription
+[goldfish] SLOW-GAME 31431ms  job=costdiag_base gi=97 wt=5 units=722615  repro: --seed 97000098 --game-index 97 --games 1
+[win] job=costdiag_base gi=97 wt=5
+[gdg] job=costdiag_base gi=97 wt=5 dg=560fd5f74716de11 u=722615
+[goldfish] SLOW-GAME 140118ms  job=costdiag_base gi=87 wt=5 units=5914710  repro: --seed 97000088 --game-index 87 --games 1
+[win] job=costdiag_base gi=87 wt=5
+[gdg] job=costdiag_base gi=87 wt=5 dg=4d777d07439ada45 u=5914710
+[discard] g97000105 T1 hand=9 cands=9 lip=1 landsinhand=4 tower=0 dropopen=0 -> Talrand, Sky Summoner
+[goldfish] SLOW-GAME 197738ms  job=costdiag_base gi=82 wt=7 units=4870143  repro: --seed 97000083 --game-index 82 --games 1
+[win] job=costdiag_base gi=82 wt=7
+[gdg] job=costdiag_base gi=82 wt=7 dg=6e1b73904e37819f u=4870143
+[discard] g97000086 T3 hand=7 cands=7 lip=3 landsinhand=2 tower=0 dropopen=0 -> Talrand, Sky Summoner
+[goldfish] SLOW-GAME 582809ms  job=costdiag_base gi=29 wt=5 units=21144902  repro: --seed 97000030 --game-index 29 --games 1
+[win] job=costdiag_base gi=29 wt=5
+[gdg] job=costdiag_base gi=29 wt=5 dg=c08720a246bb2c21 u=21144902
+[goldfish] SLOW-GAME 183568ms  job=costdiag_base gi=85 wt=5 units=5143749  repro: --seed 97000086 --game-index 85 --games 1
+[win] job=costdiag_base gi=85 wt=5
+[gdg] job=costdiag_base gi=85 wt=5 dg=acdce12b1710994b u=5143749
+[win] job=costdiag_base gi=104 wt=6
+[gdg] job=costdiag_base gi=104 wt=6 dg=1e764e2dff47bae5 u=492388
+[goldfish] SLOW-GAME 560610ms  job=costdiag_base gi=38 wt=6 units=23825210  repro: --seed 97000039 --game-index 38 --games 1
+[win] job=costdiag_base gi=38 wt=6
+[gdg] job=costdiag_base gi=38 wt=6 dg=e88602f092ab9341 u=23825210
+[discard] g97000024 T3 hand=6 cands=6 lip=3 landsinhand=1 tower=0 dropopen=0 -> Fiery Inscription
+[discard] g97000108 T1 hand=8 cands=8 lip=1 landsinhand=2 tower=0 dropopen=0 -> Talrand, Sky Summoner
+[discard] g97000107 T1 hand=9 cands=9 lip=1 landsinhand=3 tower=0 dropopen=0 -> Guttersnipe
+[win] job=costdiag_base gi=103 wt=5
+[gdg] job=costdiag_base gi=103 wt=5 dg=54ec8107de02c7e3 u=910116
+[discard] g97000024 T3 hand=6 cands=6 lip=3 landsinhand=1 tower=0 dropopen=0 -> Guttersnipe
+[batch] heartbeat: 32/32 workers busy (100%)  slowest 0.17h costdiag_base  [RUNNING] gi=23  rss=1.8G fsl=0M/0M(of 1605M) plan=50M/154M(of 1003M)  -> logs/batch/heartbeat.txt
+[win] job=costdiag_base gi=107 wt=5
+[gdg] job=costdiag_base gi=107 wt=5 dg=49533f331867efbc u=801228
+[goldfish] SLOW-GAME 602099ms  job=costdiag_base gi=23 wt=5 units=24549353  repro: --seed 97000024 --game-index 23 --games 1
+[win] job=costdiag_base gi=23 wt=5
+[gdg] job=costdiag_base gi=23 wt=5 dg=22faedaf9685d6bc u=24549353
+[discard] g97000076 T5 hand=7 cands=7 lip=5 landsinhand=3 tower=0 dropopen=0 -> Sleight of Hand
+[goldfish] SLOW-GAME 283532ms  job=costdiag_base gi=75 wt=6 units=10883506  repro: --seed 97000076 --game-index 75 --games 1
+[win] job=costdiag_base gi=75 wt=6
+[gdg] job=costdiag_base gi=75 wt=6 dg=75a6f44306b23b2b u=10883506
+[goldfish] SLOW-GAME 172998ms  job=costdiag_base gi=88 wt=5 units=6698354  repro: --seed 97000089 --game-index 88 --games 1
+[win] job=costdiag_base gi=88 wt=5
+[gdg] job=costdiag_base gi=88 wt=5 dg=bb681ff89cc9bae9 u=6698354
+[discard] g97000112 T1 hand=8 cands=8 lip=1 landsinhand=3 tower=0 dropopen=0 -> Manamorphose
+[discard] g97000107 T2 hand=9 cands=9 lip=2 landsinhand=3 tower=0 dropopen=0 -> Guttersnipe
+[discard] g97000112 T2 hand=8 cands=8 lip=2 landsinhand=2 tower=0 dropopen=0 -> Guttersnipe
+[discard] g97000091 T3 hand=10 cands=10 lip=2 landsinhand=6 tower=0 dropopen=1 -> Fiery Inscription
+[discard] g97000053 T5 hand=8 cands=8 lip=4 landsinhand=3 tower=0 dropopen=0 -> Fiery Inscription
+[goldfish] SLOW-GAME 518039ms  job=costdiag_base gi=52 wt=5 units=17802680  repro: --seed 97000053 --game-index 52 --games 1
+[win] job=costdiag_base gi=52 wt=5
+[gdg] job=costdiag_base gi=52 wt=5 dg=bdc85103942efee4 u=17802680
+[discard] g97000114 T2 hand=8 cands=8 lip=2 landsinhand=1 tower=0 dropopen=0 -> Talrand, Sky Summoner
+[discard] g97000091 T3 hand=9 cands=9 lip=3 landsinhand=5 tower=0 dropopen=0 -> Fiery Inscription
+[discard] g97000101 T3 hand=8 cands=8 lip=3 landsinhand=1 tower=0 dropopen=0 -> Talrand, Sky Summoner
+[discard] g97000091 T6 hand=4 cands=4 lip=6 landsinhand=2 tower=0 dropopen=0 -> Guttersnipe
+[goldfish] SLOW-GAME 157450ms  job=costdiag_base gi=90 wt=6 units=6574063  repro: --seed 97000091 --game-index 90 --games 1
+[win] job=costdiag_base gi=90 wt=6
+[gdg] job=costdiag_base gi=90 wt=6 dg=2523a9c6bc7beb8a u=6574063
+[discard] g97000029 T5 hand=5 cands=5 lip=5 landsinhand=1 tower=0 dropopen=0 -> Guttersnipe
+[goldfish] SLOW-GAME 648458ms  job=costdiag_base gi=28 wt=5 units=26669618  repro: --seed 97000029 --game-index 28 --games 1
+[win] job=costdiag_base gi=28 wt=5
+[gdg] job=costdiag_base gi=28 wt=5 dg=192848d72b01538a u=26669618
+[discard] g97000114 T3 hand=8 cands=8 lip=2 landsinhand=2 tower=0 dropopen=1 -> Talrand, Sky Summoner
+[discard] g97000107 T4 hand=7 cands=7 lip=4 landsinhand=3 tower=0 dropopen=0 -> Fiery Inscription
+[goldfish] SLOW-GAME 76307ms  job=costdiag_base gi=106 wt=5 units=3464777  repro: --seed 97000107 --game-index 106 --games 1
+[win] job=costdiag_base gi=106 wt=5
+[gdg] job=costdiag_base gi=106 wt=5 dg=b75c805bbf9c3085 u=3464777
+[goldfish] SLOW-GAME 51882ms  job=costdiag_base gi=114 wt=6 units=2277358  repro: --seed 97000115 --game-index 114 --games 1
+[win] job=costdiag_base gi=114 wt=6
+[gdg] job=costdiag_base gi=114 wt=6 dg=91c4621e93de884d u=2277358
+[discard] g97000116 T1 hand=8 cands=8 lip=1 landsinhand=2 tower=0 dropopen=0 -> Fiery Inscription
+[goldfish] SLOW-GAME 109759ms  job=costdiag_base gi=100 wt=5 units=5962979  repro: --seed 97000101 --game-index 100 --games 1
+[win] job=costdiag_base gi=100 wt=5
+[gdg] job=costdiag_base gi=100 wt=5 dg=82a08530c9f64fab u=5962979
+[discard] g97000114 T6 hand=8 cands=8 lip=4 landsinhand=0 tower=0 dropopen=0 -> Talrand, Sky Summoner
+[goldfish] SLOW-GAME 58402ms  job=costdiag_base gi=113 wt=6 units=2893583  repro: --seed 97000114 --game-index 113 --games 1
+[win] job=costdiag_base gi=113 wt=6
+[gdg] job=costdiag_base gi=113 wt=6 dg=ee11b457399670d6 u=2893583
+[discard] g97000111 T3 hand=8 cands=8 lip=2 landsinhand=2 tower=0 dropopen=0 -> Guttersnipe
+[goldfish] SLOW-GAME 73801ms  job=costdiag_base gi=110 wt=6 units=3102008  repro: --seed 97000111 --game-index 110 --games 1
+[win] job=costdiag_base gi=110 wt=6
+[gdg] job=costdiag_base gi=110 wt=6 dg=d7b4c9fac49fcff8 u=3102008
+[discard] g97000058 T5 hand=4 cands=4 lip=5 landsinhand=1 tower=0 dropopen=0 -> Manamorphose
+[goldfish] SLOW-GAME 521845ms  job=costdiag_base gi=57 wt=5 units=22884571  repro: --seed 97000058 --game-index 57 --games 1
+[win] job=costdiag_base gi=57 wt=5
+[gdg] job=costdiag_base gi=57 wt=5 dg=2666a69983fda20a u=22884571
+[goldfish] SLOW-GAME 32427ms  job=costdiag_base gi=116 wt=5 units=1369216  repro: --seed 97000117 --game-index 116 --games 1
+[win] job=costdiag_base gi=116 wt=5
+[gdg] job=costdiag_base gi=116 wt=5 dg=a7e894bcf8f121f7 u=1369216
+[goldfish] SLOW-GAME 76225ms  job=costdiag_base gi=112 wt=5 units=2473870  repro: --seed 97000113 --game-index 112 --games 1
+[win] job=costdiag_base gi=112 wt=5
+[gdg] job=costdiag_base gi=112 wt=5 dg=162d966432d2d41f u=2473870
+[discard] g97000121 T1 hand=9 cands=9 lip=1 landsinhand=2 tower=0 dropopen=0 -> Fiery Inscription
+[goldfish] SLOW-GAME 553668ms  job=costdiag_base gi=58 wt=6 units=22392387  repro: --seed 97000059 --game-index 58 --games 1
+[win] job=costdiag_base gi=58 wt=6
+[gdg] job=costdiag_base gi=58 wt=6 dg=374fef7c8cf88af5 u=22392387
+[discard] g97000097 T3 hand=8 cands=8 lip=3 landsinhand=0 tower=0 dropopen=0 -> Fiery Inscription
+[goldfish] SLOW-GAME 47180ms  job=costdiag_base gi=122 wt=5 units=2139176  repro: --seed 97000123 --game-index 122 --games 1
+[win] job=costdiag_base gi=122 wt=5
+[gdg] job=costdiag_base gi=122 wt=5 dg=b49251a63ae9c8bd u=2139176
+[win] job=costdiag_base gi=126 wt=5
+[gdg] job=costdiag_base gi=126 wt=5 dg=cb0593c532780117 u=217665
+[discard] g97000119 T2 hand=8 cands=8 lip=2 landsinhand=1 tower=0 dropopen=0 -> Guttersnipe
+[discard] g97000121 T3 hand=10 cands=10 lip=2 landsinhand=2 tower=0 dropopen=1 -> Fiery Inscription
+[goldfish] SLOW-GAME 104679ms  job=costdiag_base gi=118 wt=5 units=3830154  repro: --seed 97000119 --game-index 118 --games 1
+[win] job=costdiag_base gi=118 wt=5
+[gdg] job=costdiag_base gi=118 wt=5 dg=af9762dfd2fa6c34 u=3830154
+[discard] g97000040 T5 hand=6 cands=6 lip=4 landsinhand=2 tower=0 dropopen=0 -> Fiery Inscription
+[goldfish] SLOW-GAME 734593ms  job=costdiag_base gi=39 wt=6 units=26512074  repro: --seed 97000040 --game-index 39 --games 1
+[win] job=costdiag_base gi=39 wt=6
+[gdg] job=costdiag_base gi=39 wt=6 dg=e65148e0e3c7c7b0 u=26512074
+[discard] g97000116 T3 hand=8 cands=8 lip=2 landsinhand=1 tower=0 dropopen=1 -> Fiery Inscription
+[win] job=costdiag_base gi=129 wt=5
+[gdg] job=costdiag_base gi=129 wt=5 dg=22838480ba9b0cd1 u=196542
+[discard] g97000116 T4 hand=8 cands=8 lip=2 landsinhand=2 tower=0 dropopen=1 -> Fiery Inscription
+[discard] g97000129 T3 hand=7 cands=7 lip=2 landsinhand=2 tower=0 dropopen=1 -> Guttersnipe
+[discard] g97000129 T3 hand=7 cands=7 lip=2 landsinhand=2 tower=0 dropopen=1 -> Guttersnipe
+[discard] g97000090 T5 hand=8 cands=8 lip=3 landsinhand=2 tower=0 dropopen=1 -> Talrand, Sky Summoner
+[goldfish] SLOW-GAME 156352ms  job=costdiag_base gi=115 wt=6 units=7241858  repro: --seed 97000116 --game-index 115 --games 1
+[win] job=costdiag_base gi=115 wt=6
+[gdg] job=costdiag_base gi=115 wt=6 dg=b398992a83a057fb u=7241858
+[discard] g97000126 T6 hand=5 cands=5 lip=5 landsinhand=1 tower=0 dropopen=0 -> Fiery Inscription
+[goldfish] SLOW-GAME 117135ms  job=costdiag_base gi=125 wt=6 units=4874680  repro: --seed 97000126 --game-index 125 --games 1
+[win] job=costdiag_base gi=125 wt=6
+[gdg] job=costdiag_base gi=125 wt=6 dg=4760509dd23e155c u=4874680
+[discard] g97000132 T1 hand=8 cands=8 lip=1 landsinhand=2 tower=0 dropopen=0 -> Fiery Inscription
+[win] job=costdiag_base gi=133 wt=5
+[gdg] job=costdiag_base gi=133 wt=5 dg=6852cd0879d6a78e u=128598
+[goldfish] SLOW-GAME 366655ms  job=costdiag_base gi=89 wt=7 units=11645832  repro: --seed 97000090 --game-index 89 --games 1
+[win] job=costdiag_base gi=89 wt=7
+[gdg] job=costdiag_base gi=89 wt=7 dg=1aaf771ae2c8b87f u=11645832
+[discard] g97000121 T4 hand=10 cands=10 lip=3 landsinhand=2 tower=0 dropopen=1 -> Fiery Inscription
+[goldfish] SLOW-GAME 289784ms  job=costdiag_base gi=96 wt=6 units=12685761  repro: --seed 97000097 --game-index 96 --games 1
+[win] job=costdiag_base gi=96 wt=6
+[gdg] job=costdiag_base gi=96 wt=6 dg=e8cca374aba4fac9 u=12685761
+[goldfish] SLOW-GAME 106398ms  job=costdiag_base gi=128 wt=5 units=5138460  repro: --seed 97000129 --game-index 128 --games 1
+[win] job=costdiag_base gi=128 wt=5
+[gdg] job=costdiag_base gi=128 wt=5 dg=92196eb9ffeda1e9 u=5138460
+[discard] g97000132 T2 hand=8 cands=8 lip=2 landsinhand=3 tower=0 dropopen=0 -> Fiery Inscription
+[discard] g97000133 T2 hand=9 cands=9 lip=2 landsinhand=3 tower=0 dropopen=0 -> Guttersnipe
+[goldfish] SLOW-GAME 229849ms  job=costdiag_base gi=111 wt=7 units=9062490  repro: --seed 97000112 --game-index 111 --games 1
+[win] job=costdiag_base gi=111 wt=7
+[gdg] job=costdiag_base gi=111 wt=7 dg=ebfd00064e7dece8 u=9062490
+[goldfish] SLOW-GAME 68143ms  job=costdiag_base gi=131 wt=6 units=2916806  repro: --seed 97000132 --game-index 131 --games 1
+[win] job=costdiag_base gi=131 wt=6
+[gdg] job=costdiag_base gi=131 wt=6 dg=677305e3fe28b0f1 u=2916806
+[discard] g97000140 T1 hand=8 cands=8 lip=1 landsinhand=3 tower=0 dropopen=0 -> Fiery Inscription
+[discard] g97000137 T2 hand=9 cands=9 lip=2 landsinhand=2 tower=0 dropopen=0 -> Guttersnipe
+[discard] g97000110 T4 hand=6 cands=6 lip=4 landsinhand=2 tower=0 dropopen=0 -> Fiery Inscription
+[discard] g97000128 T2 hand=7 cands=7 lip=2 landsinhand=2 tower=0 dropopen=0 -> Talrand, Sky Summoner
+[discard] g97000137 T2 hand=9 cands=9 lip=2 landsinhand=3 tower=0 dropopen=0 -> Fiery Inscription
+[discard] g97000133 T3 hand=9 cands=9 lip=2 landsinhand=5 tower=0 dropopen=1 -> Fiery Inscription
+[discard] g97000074 T6 hand=6 cands=6 lip=5 landsinhand=2 tower=0 dropopen=0 -> Sleight of Hand
+[discard] g97000074 T6 hand=6 cands=6 lip=5 landsinhand=2 tower=0 dropopen=0 -> Guttersnipe
+[goldfish] SLOW-GAME 558973ms  job=costdiag_base gi=73 wt=6 units=19316871  repro: --seed 97000074 --game-index 73 --games 1
+[win] job=costdiag_base gi=73 wt=6
+[gdg] job=costdiag_base gi=73 wt=6 dg=fa7db39ad49c4c86 u=19316871
+[discard] g97000140 T2 hand=8 cands=8 lip=2 landsinhand=2 tower=0 dropopen=0 -> Fiery Inscription
+[goldfish] SLOW-GAME 52969ms  job=costdiag_base gi=139 wt=5 units=2029216  repro: --seed 97000140 --game-index 139 --games 1
+[win] job=costdiag_base gi=139 wt=5
+[gdg] job=costdiag_base gi=139 wt=5 dg=f09e70b22848871c u=2029216
+[discard] g97000121 T5 hand=9 cands=9 lip=4 landsinhand=3 tower=0 dropopen=1 -> Fiery Inscription
+[discard] g97000131 T5 hand=6 cands=6 lip=5 landsinhand=1 tower=0 dropopen=0 -> Fiery Inscription
+[goldfish] SLOW-GAME 138477ms  job=costdiag_base gi=130 wt=5 units=6077617  repro: --seed 97000131 --game-index 130 --games 1
+[win] job=costdiag_base gi=130 wt=5
+[gdg] job=costdiag_base gi=130 wt=5 dg=56fadb3ba1a50723 u=6077617
+[discard] g97000110 T4 hand=6 cands=6 lip=4 landsinhand=2 tower=0 dropopen=0 -> Fiery Inscription
+[goldfish] SLOW-GAME 317622ms  job=costdiag_base gi=109 wt=6 units=12247672  repro: --seed 97000110 --game-index 109 --games 1
+[win] job=costdiag_base gi=109 wt=6
+[gdg] job=costdiag_base gi=109 wt=6 dg=14778615e21f80cc u=12247672
+[discard] g97000138 T4 hand=7 cands=7 lip=4 landsinhand=3 tower=0 dropopen=0 -> Guttersnipe
+[goldfish] SLOW-GAME 85471ms  job=costdiag_base gi=137 wt=5 units=2430968  repro: --seed 97000138 --game-index 137 --games 1
+[win] job=costdiag_base gi=137 wt=5
+[gdg] job=costdiag_base gi=137 wt=5 dg=fe2c3660fd37faad u=2430968
+[goldfish] SLOW-GAME 80542ms  job=costdiag_base gi=138 wt=4 units=2792167  repro: --seed 97000139 --game-index 138 --games 1
+[win] job=costdiag_base gi=138 wt=4
+[gdg] job=costdiag_base gi=138 wt=4 dg=0b7095908fbd829b u=2792167
+[discard] g97000136 T2 hand=8 cands=8 lip=2 landsinhand=2 tower=0 dropopen=0 -> Fiery Inscription
+[discard] g97000144 T1 hand=8 cands=8 lip=1 landsinhand=2 tower=0 dropopen=0 -> Talrand, Sky Summoner
+[discard] g97000128 T5 hand=6 cands=6 lip=4 landsinhand=2 tower=0 dropopen=1 -> Fiery Inscription
+[goldfish] SLOW-GAME 212543ms  job=costdiag_base gi=127 wt=6 units=7110494  repro: --seed 97000128 --game-index 127 --games 1
+[win] job=costdiag_base gi=127 wt=6
+[gdg] job=costdiag_base gi=127 wt=6 dg=a1c58b1513ebaf82 u=7110494
+[goldfish] SLOW-GAME 35909ms  job=costdiag_base gi=141 wt=8 units=1604494  repro: --seed 97000142 --game-index 141 --games 1
+[win] job=costdiag_base gi=141 wt=8
+[gdg] job=costdiag_base gi=141 wt=8 dg=f9830ece7c049096 u=1604494
+[goldfish] SLOW-GAME 135843ms  job=costdiag_base gi=132 wt=6 units=3942397  repro: --seed 97000133 --game-index 132 --games 1
+[win] job=costdiag_base gi=132 wt=6
+[gdg] job=costdiag_base gi=132 wt=6 dg=742c4f7742f6952b u=3942397
+[discard] g97000137 T4 hand=9 cands=9 lip=3 landsinhand=4 tower=0 dropopen=1 -> Fiery Inscription
+[discard] g97000144 T2 hand=8 cands=8 lip=2 landsinhand=1 tower=0 dropopen=0 -> Talrand, Sky Summoner
+[win] job=costdiag_base gi=147 wt=5
+[gdg] job=costdiag_base gi=147 wt=5 dg=f835542b755b4c23 u=363869
+[discard] g97000150 T1 hand=8 cands=8 lip=1 landsinhand=3 tower=0 dropopen=0 -> Talrand, Sky Summoner
+[goldfish] SLOW-GAME 134526ms  job=costdiag_base gi=136 wt=6 units=4969443  repro: --seed 97000137 --game-index 136 --games 1
+[win] job=costdiag_base gi=136 wt=6
+[gdg] job=costdiag_base gi=136 wt=6 dg=7faf1ef6f5308df9 u=4969443
+[goldfish] SLOW-GAME 293295ms  job=costdiag_base gi=120 wt=7 units=12482215  repro: --seed 97000121 --game-index 120 --games 1
+[win] job=costdiag_base gi=120 wt=7
+[gdg] job=costdiag_base gi=120 wt=7 dg=29a89076b3dfd1cf u=12482215
+[goldfish] SLOW-GAME 421133ms  job=costdiag_base gi=98 wt=5 units=16003048  repro: --seed 97000099 --game-index 98 --games 1
+[win] job=costdiag_base gi=98 wt=5
+[gdg] job=costdiag_base gi=98 wt=5 dg=1274dfff68ad104a u=16003048
+[win] job=costdiag_base gi=151 wt=5
+[gdg] job=costdiag_base gi=151 wt=5 dg=61f1835e984e7243 u=174514
+[discard] g97000150 T4 hand=7 cands=7 lip=3 landsinhand=2 tower=0 dropopen=1 -> Talrand, Sky Summoner
+[discard] g97000150 T5 hand=6 cands=6 lip=4 landsinhand=1 tower=0 dropopen=1 -> Talrand, Sky Summoner
+[win] job=costdiag_base gi=149 wt=5
+[gdg] job=costdiag_base gi=149 wt=5 dg=ae5b97fa41412707 u=1336967
+[discard] g97000155 T5 hand=5 cands=5 lip=5 landsinhand=4 tower=0 dropopen=0 -> Ponder
+[win] job=costdiag_base gi=154 wt=5
+[gdg] job=costdiag_base gi=154 wt=5 dg=c69fb24a1765f695 u=491547
+[discard] g97000151 T1 hand=9 cands=9 lip=1 landsinhand=2 tower=0 dropopen=0 -> Fiery Inscription
+[discard] g97000118 T1 hand=7 cands=7 lip=1 landsinhand=3 tower=0 dropopen=0 -> Portent
+[discard] g97000136 T4 hand=7 cands=7 lip=4 landsinhand=1 tower=0 dropopen=0 -> Talrand, Sky Summoner
+[discard] g97000144 T3 hand=7 cands=7 lip=3 landsinhand=1 tower=0 dropopen=0 -> Talrand, Sky Summoner
+[goldfish] SLOW-GAME 195619ms  job=costdiag_base gi=135 wt=5 units=6945378  repro: --seed 97000136 --game-index 135 --games 1
+[win] job=costdiag_base gi=135 wt=5
+[gdg] job=costdiag_base gi=135 wt=5 dg=d62ee9c26fb534a2 u=6945378
+[discard] g97000124 T4 hand=5 cands=5 lip=4 landsinhand=0 tower=0 dropopen=0 -> Sleight of Hand
+[goldfish] SLOW-GAME 330471ms  job=costdiag_base gi=123 wt=4 units=13545012  repro: --seed 97000124 --game-index 123 --games 1
+[win] job=costdiag_base gi=123 wt=4
+[gdg] job=costdiag_base gi=123 wt=4 dg=384f1dd8c2516fff u=13545012
+[goldfish] SLOW-GAME 349466ms  job=costdiag_base gi=124 wt=4 units=16935031  repro: --seed 97000125 --game-index 124 --games 1
+[win] job=costdiag_base gi=124 wt=4
+[gdg] job=costdiag_base gi=124 wt=4 dg=b5f6ba260cbd87a9 u=16935031
+[goldfish] SLOW-GAME 381179ms  job=costdiag_base gi=117 wt=5 units=14474973  repro: --seed 97000118 --game-index 117 --games 1
+[win] job=costdiag_base gi=117 wt=5
+[gdg] job=costdiag_base gi=117 wt=5 dg=77e4643330f66a05 u=14474973
+[goldfish] SLOW-GAME 129318ms  job=costdiag_base gi=143 wt=7 units=5958122  repro: --seed 97000144 --game-index 143 --games 1
+[win] job=costdiag_base gi=143 wt=7
+[gdg] job=costdiag_base gi=143 wt=7 dg=e3c2fb32a5f8e166 u=5958122
+[discard] g97000161 T1 hand=9 cands=9 lip=1 landsinhand=4 tower=0 dropopen=0 -> Guttersnipe
+[win] job=costdiag_base gi=160 wt=5
+[gdg] job=costdiag_base gi=160 wt=5 dg=f15ea78a0f4b28f1 u=500113
+[discard] g97000162 T1 hand=8 cands=8 lip=1 landsinhand=5 tower=0 dropopen=0 -> Fiery Inscription
+[discard] g97000106 T1 hand=7 cands=7 lip=1 landsinhand=2 tower=0 dropopen=0 -> Guttersnipe
+[discard] g97000162 T2 hand=8 cands=8 lip=2 landsinhand=5 tower=0 dropopen=0 -> Fiery Inscription
+[discard] g97000162 T5 hand=4 cands=4 lip=5 landsinhand=2 tower=0 dropopen=0 -> Portent
+[win] job=costdiag_base gi=161 wt=5
+[gdg] job=costdiag_base gi=161 wt=5 dg=78ed4b8ca7a83fb1 u=413351
+[discard] g97000163 T5 hand=7 cands=7 lip=4 landsinhand=4 tower=0 dropopen=1 -> Sleight of Hand
+[win] job=costdiag_base gi=162 wt=5
+[gdg] job=costdiag_base gi=162 wt=5 dg=820b58a94a252f87 u=949640
+[discard] g97000084 T4 hand=6 cands=6 lip=3 landsinhand=0 tower=0 dropopen=1 -> Fiery Inscription
+[discard] g97000084 T4 hand=6 cands=6 lip=3 landsinhand=1 tower=0 dropopen=1 -> Guttersnipe
+[goldfish] SLOW-GAME 698467ms  job=costdiag_base gi=83 wt=5 units=29162330  repro: --seed 97000084 --game-index 83 --games 1
+[win] job=costdiag_base gi=83 wt=5
+[gdg] job=costdiag_base gi=83 wt=5 dg=12a2d78a936fe417 u=29162330
+[goldfish] SLOW-GAME 90756ms  job=costdiag_base gi=156 wt=5 units=4524226  repro: --seed 97000157 --game-index 156 --games 1
+[win] job=costdiag_base gi=156 wt=5
+[gdg] job=costdiag_base gi=156 wt=5 dg=fb886c23ac5a0de7 u=4524226
+[discard] g97000166 T2 hand=8 cands=8 lip=2 landsinhand=3 tower=0 dropopen=0 -> Guttersnipe
+[goldfish] SLOW-GAME 228611ms  job=costdiag_base gi=142 wt=6 units=8124269  repro: --seed 97000143 --game-index 142 --games 1
+[win] job=costdiag_base gi=142 wt=6
+[gdg] job=costdiag_base gi=142 wt=6 dg=910d52d91d1adc1b u=8124269
+[discard] g97000165 T3 hand=10 cands=10 lip=2 landsinhand=2 tower=0 dropopen=1 -> Talrand, Sky Summoner
+[discard] g97000165 T3 hand=10 cands=10 lip=2 landsinhand=2 tower=0 dropopen=1 -> Talrand, Sky Summoner
+[discard] g97000165 T3 hand=8 cands=8 lip=2 landsinhand=2 tower=0 dropopen=0 -> Manamorphose
+[discard] g97000167 T2 hand=8 cands=8 lip=1 landsinhand=4 tower=0 dropopen=0 -> Talrand, Sky Summoner
+[goldfish] SLOW-GAME 66458ms  job=costdiag_base gi=164 wt=5 units=3240590  repro: --seed 97000165 --game-index 164 --games 1
+[win] job=costdiag_base gi=164 wt=5
+[gdg] job=costdiag_base gi=164 wt=5 dg=02553049d97a28fe u=3240590
+[discard] g97000167 T4 hand=8 cands=8 lip=3 landsinhand=2 tower=0 dropopen=0 -> Fiery Inscription
+[discard] g97000167 T4 hand=8 cands=8 lip=3 landsinhand=3 tower=0 dropopen=0 -> Fiery Inscription
+[win] job=costdiag_base gi=166 wt=5
+[gdg] job=costdiag_base gi=166 wt=5 dg=5316650411b269a4 u=1225761
+[discard] g97000054 T2 hand=7 cands=7 lip=2 landsinhand=2 tower=0 dropopen=0 -> Fiery Inscription
+[discard] g97000168 T1 hand=8 cands=8 lip=1 landsinhand=2 tower=0 dropopen=0 -> Guttersnipe
+[discard] g97000146 T1 hand=7 cands=7 lip=1 landsinhand=1 tower=0 dropopen=0 -> Fiery Inscription
+[discard] g97000054 T4 hand=5 cands=5 lip=4 landsinhand=0 tower=0 dropopen=0 -> Fiery Inscription
+[goldfish] SLOW-GAME 1047611ms  job=costdiag_base gi=53 wt=5 units=37684309  repro: --seed 97000054 --game-index 53 --games 1
+[win] job=costdiag_base gi=53 wt=5
+[gdg] job=costdiag_base gi=53 wt=5 dg=257525739f26e0b1 u=37684309
+[discard] g97000106 T4 hand=7 cands=7 lip=3 landsinhand=2 tower=0 dropopen=0 -> Fiery Inscription
+[discard] g97000049 T1 hand=7 cands=7 lip=1 landsinhand=1 tower=0 dropopen=0 -> Manamorphose
+[discard] g97000146 T4 hand=7 cands=7 lip=2 landsinhand=1 tower=0 dropopen=1 -> Fiery Inscription
+[goldfish] SLOW-GAME 611187ms  job=costdiag_base gi=105 wt=5 units=27399102  repro: --seed 97000106 --game-index 105 --games 1
+[win] job=costdiag_base gi=105 wt=5
+[gdg] job=costdiag_base gi=105 wt=5 dg=cc4d67cdeb2728e2 u=27399102
+[discard] g97000146 T4 hand=6 cands=6 lip=3 landsinhand=1 tower=0 dropopen=0 -> Fiery Inscription
+[goldfish] SLOW-GAME 276483ms  job=costdiag_base gi=145 wt=4 units=10023314  repro: --seed 97000146 --game-index 145 --games 1
+[win] job=costdiag_base gi=145 wt=4
+[gdg] job=costdiag_base gi=145 wt=4 dg=575a469d1c462ac1 u=10023314
+[discard] g97000145 T2 hand=8 cands=8 lip=2 landsinhand=1 tower=0 dropopen=0 -> Guttersnipe
+[batch] heartbeat: 32/32 workers busy (100%)  slowest 0.32h costdiag_base  [RUNNING] gi=40  rss=2.0G fsl=0M/0M(of 1605M) plan=76M/196M(of 1003M)  -> logs/batch/heartbeat.txt
+[goldfish] SLOW-GAME 289674ms  job=costdiag_base gi=144 wt=5 units=11377678  repro: --seed 97000145 --game-index 144 --games 1
+[win] job=costdiag_base gi=144 wt=5
+[gdg] job=costdiag_base gi=144 wt=5 dg=72d480272c1ccee8 u=11377678
+[discard] g97000049 T3 hand=7 cands=7 lip=3 landsinhand=0 tower=0 dropopen=0 -> Guttersnipe
+[discard] g97000166 T4 hand=8 cands=8 lip=4 landsinhand=3 tower=0 dropopen=0 -> Talrand, Sky Summoner
+[goldfish] SLOW-GAME 138466ms  job=costdiag_base gi=165 wt=8 units=5575035  repro: --seed 97000166 --game-index 165 --games 1
+[win] job=costdiag_base gi=165 wt=8
+[gdg] job=costdiag_base gi=165 wt=8 dg=d20b8be69b209359 u=5575035
+[goldfish] SLOW-GAME 716855ms  job=costdiag_base gi=95 wt=5 units=32773871  repro: --seed 97000096 --game-index 95 --games 1
+[win] job=costdiag_base gi=95 wt=5
+[gdg] job=costdiag_base gi=95 wt=5 dg=712d7bc15e6ae1ab u=32773871
+[goldfish] SLOW-GAME 65133ms  job=costdiag_base gi=171 wt=6 units=2613481  repro: --seed 97000172 --game-index 171 --games 1
+[win] job=costdiag_base gi=171 wt=6
+[gdg] job=costdiag_base gi=171 wt=6 dg=2611ce89e9f8b8be u=2613481
+[discard] g97000045 T3 hand=8 cands=8 lip=2 landsinhand=0 tower=0 dropopen=0 -> Fiery Inscription
+[discard] g97000141 T1 hand=8 cands=8 lip=1 landsinhand=2 tower=0 dropopen=0 -> Fiery Inscription
+[goldfish] SLOW-GAME 709094ms  job=costdiag_base gi=102 wt=5 units=24420141  repro: --seed 97000103 --game-index 102 --games 1
+[win] job=costdiag_base gi=102 wt=5
+[gdg] job=costdiag_base gi=102 wt=5 dg=5207e7b2e07dc27e u=24420141
+[discard] g97000092 T3 hand=6 cands=6 lip=2 landsinhand=0 tower=0 dropopen=0 -> Fiery Inscription
+[goldfish] SLOW-GAME 808471ms  job=costdiag_base gi=91 wt=6 units=32406269  repro: --seed 97000092 --game-index 91 --games 1
+[win] job=costdiag_base gi=91 wt=6
+[gdg] job=costdiag_base gi=91 wt=6 dg=112515f2bb55905d u=32406269
+[discard] g97000151 T6 hand=9 cands=9 lip=3 landsinhand=2 tower=0 dropopen=1 -> Talrand, Sky Summoner
+[goldfish] SLOW-GAME 353657ms  job=costdiag_base gi=150 wt=6 units=12255484  repro: --seed 97000151 --game-index 150 --games 1
+[win] job=costdiag_base gi=150 wt=6
+[gdg] job=costdiag_base gi=150 wt=6 dg=a9cd879a867a0653 u=12255484
+[discard] g97000149 T3 hand=8 cands=8 lip=1 landsinhand=2 tower=0 dropopen=1 -> Guttersnipe
+[goldfish] SLOW-GAME 434551ms  job=costdiag_base gi=140 wt=5 units=21706030  repro: --seed 97000141 --game-index 140 --games 1
+[win] job=costdiag_base gi=140 wt=5
+[gdg] job=costdiag_base gi=140 wt=5 dg=03af1fe06ba84df7 u=21706030
+[discard] g97000122 T2 hand=7 cands=7 lip=2 landsinhand=1 tower=0 dropopen=0 -> Fiery Inscription
+[goldfish] SLOW-GAME 386778ms  job=costdiag_base gi=148 wt=5 units=17374991  repro: --seed 97000149 --game-index 148 --games 1
+[win] job=costdiag_base gi=148 wt=5
+[gdg] job=costdiag_base gi=148 wt=5 dg=32dd6df8de345c5f u=17374991
+[discard] g97000175 T3 hand=10 cands=10 lip=2 landsinhand=6 tower=0 dropopen=1 -> Fiery Inscription
+[discard] g97000175 T6 hand=6 cands=6 lip=5 landsinhand=4 tower=0 dropopen=0 -> Brainstorm
+[discard] g97000175 T6 hand=6 cands=6 lip=5 landsinhand=4 tower=0 dropopen=0 -> Brainstorm
+[goldfish] SLOW-GAME 77068ms  job=costdiag_base gi=174 wt=6 units=4008597  repro: --seed 97000175 --game-index 174 --games 1
+[win] job=costdiag_base gi=174 wt=6
+[gdg] job=costdiag_base gi=174 wt=6 dg=ccf3b34687146154 u=4008597
+[discard] g97000122 T5 hand=4 cands=4 lip=5 landsinhand=1 tower=0 dropopen=0 -> Sleight of Hand
+[goldfish] SLOW-GAME 664877ms  job=costdiag_base gi=121 wt=5 units=30898891  repro: --seed 97000122 --game-index 121 --games 1
+[win] job=costdiag_base gi=121 wt=5
+[gdg] job=costdiag_base gi=121 wt=5 dg=89ba05df8a0ba08d u=30898891
+[win] job=costdiag_base gi=180 wt=5
+[gdg] job=costdiag_base gi=180 wt=5 dg=45c229525f5a0ae4 u=446962
+[discard] g97000184 T1 hand=8 cands=8 lip=1 landsinhand=4 tower=0 dropopen=0 -> Guttersnipe
+[discard] g97000168 T2 hand=8 cands=8 lip=2 landsinhand=3 tower=0 dropopen=0 -> Guttersnipe
+[discard] g97000156 T1 hand=7 cands=7 lip=1 landsinhand=2 tower=0 dropopen=0 -> Fiery Inscription
+[discard] g97000049 T5 hand=5 cands=5 lip=4 landsinhand=0 tower=0 dropopen=0 -> Portent
+[goldfish] SLOW-GAME 1249899ms  job=costdiag_base gi=48 wt=6 units=53966511  repro: --seed 97000049 --game-index 48 --games 1
+[win] job=costdiag_base gi=48 wt=6
+[gdg] job=costdiag_base gi=48 wt=6 dg=787971c4b6fcf2a5 u=53966511
+[discard] g97000185 T1 hand=9 cands=9 lip=1 landsinhand=1 tower=0 dropopen=0 -> Guttersnipe
+[win] job=costdiag_base gi=183 wt=5
+[gdg] job=costdiag_base gi=183 wt=5 dg=acfa6663d6983c1a u=581915
+[discard] g97000179 T4 hand=8 cands=8 lip=3 landsinhand=3 tower=0 dropopen=1 -> Talrand, Sky Summoner
+[goldfish] SLOW-GAME 40398ms  job=costdiag_base gi=178 wt=5 units=1813214  repro: --seed 97000179 --game-index 178 --games 1
+[win] job=costdiag_base gi=178 wt=5
+[gdg] job=costdiag_base gi=178 wt=5 dg=821f62b19655194e u=1813214
+[discard] g97000186 T2 hand=8 cands=8 lip=2 landsinhand=2 tower=0 dropopen=0 -> Talrand, Sky Summoner
+[goldfish] SLOW-GAME 372365ms  job=costdiag_base gi=155 wt=5 units=13457527  repro: --seed 97000156 --game-index 155 --games 1
+[win] job=costdiag_base gi=155 wt=5
+[gdg] job=costdiag_base gi=155 wt=5 dg=1cf99510b46899be u=13457527
+[discard] g97000186 T5 hand=3 cands=3 lip=5 landsinhand=0 tower=0 dropopen=0 -> Talrand, Sky Summoner
+[win] job=costdiag_base gi=185 wt=5
+[gdg] job=costdiag_base gi=185 wt=5 dg=ae1f55d3cf4e1a89 u=408762
+[discard] g97000189 T1 hand=9 cands=9 lip=1 landsinhand=5 tower=0 dropopen=0 -> Portent
+[discard] g97000180 T2 hand=7 cands=7 lip=2 landsinhand=1 tower=0 dropopen=0 -> Fiery Inscription
+[discard] g97000185 T4 hand=8 cands=8 lip=3 landsinhand=0 tower=0 dropopen=1 -> Guttersnipe
+[win] job=costdiag_base gi=187 wt=5
+[gdg] job=costdiag_base gi=187 wt=5 dg=b277d7c67abeffc4 u=845955
+[discard] g97000185 T5 hand=8 cands=8 lip=3 landsinhand=0 tower=0 dropopen=1 -> Talrand, Sky Summoner
+[discard] g97000135 T2 hand=9 cands=9 lip=1 landsinhand=2 tower=0 dropopen=1 -> Guttersnipe
+[goldfish] SLOW-GAME 590850ms  job=costdiag_base gi=134 wt=5 units=29014138  repro: --seed 97000135 --game-index 134 --games 1
+[win] job=costdiag_base gi=134 wt=5
+[gdg] job=costdiag_base gi=134 wt=5 dg=9ab8aa1e20fa3948 u=29014138
+[discard] g97000189 T2 hand=9 cands=9 lip=2 landsinhand=4 tower=0 dropopen=0 -> Fiery Inscription
+[discard] g97000153 T2 hand=7 cands=7 lip=2 landsinhand=2 tower=0 dropopen=0 -> Guttersnipe
+[discard] g97000177 T3 hand=8 cands=8 lip=3 landsinhand=4 tower=0 dropopen=0 -> Talrand, Sky Summoner
+[goldfish] SLOW-GAME 448128ms  job=costdiag_base gi=152 wt=5 units=16760014  repro: --seed 97000153 --game-index 152 --games 1
+[win] job=costdiag_base gi=152 wt=5
+[gdg] job=costdiag_base gi=152 wt=5 dg=78cbb02c5461aaa2 u=16760014
+[goldfish] SLOW-GAME 249509ms  job=costdiag_base gi=167 wt=6 units=9199488  repro: --seed 97000168 --game-index 167 --games 1
+[win] job=costdiag_base gi=167 wt=6
+[gdg] job=costdiag_base gi=167 wt=6 dg=82ab9bacadd8c0ab u=9199488
+[discard] g97000045 T5 hand=9 cands=9 lip=3 landsinhand=0 tower=0 dropopen=0 -> Fiery Inscription
+[discard] g97000187 T3 hand=8 cands=8 lip=2 landsinhand=5 tower=0 dropopen=1 -> Talrand, Sky Summoner
+[discard] g97000187 T3 hand=8 cands=8 lip=2 landsinhand=5 tower=0 dropopen=0 -> Talrand, Sky Summoner
+[discard] g97000191 T2 hand=8 cands=8 lip=1 landsinhand=2 tower=0 dropopen=0 -> Fiery Inscription
+[goldfish] SLOW-GAME 95311ms  job=costdiag_base gi=184 wt=-1 units=2441882  repro: --seed 97000185 --game-index 184 --games 1
+[win] job=costdiag_base gi=184 wt=-1
+[gdg] job=costdiag_base gi=184 wt=-1 dg=1e6c5e788d73b65f u=2441882
+[goldfish] SLOW-GAME 93381ms  job=costdiag_base gi=188 wt=5 units=4504052  repro: --seed 97000189 --game-index 188 --games 1
+[win] job=costdiag_base gi=188 wt=5
+[gdg] job=costdiag_base gi=188 wt=5 dg=0b3b0c397a3103b9 u=4504052
+[goldfish] SLOW-GAME 101191ms  job=costdiag_base gi=186 wt=6 units=4008191  repro: --seed 97000187 --game-index 186 --games 1
+[win] job=costdiag_base gi=186 wt=6
+[gdg] job=costdiag_base gi=186 wt=6 dg=9d96b8e23d8cff0b u=4008191
+[goldfish] SLOW-GAME 1393167ms  job=costdiag_base gi=44 wt=7 units=56608658  repro: --seed 97000045 --game-index 44 --games 1
+[win] job=costdiag_base gi=44 wt=7
+[gdg] job=costdiag_base gi=44 wt=7 dg=9b5c31022d8bbaa5 u=56608658
+[goldfish] SLOW-GAME 160166ms  job=costdiag_base gi=177 wt=5 units=6120216  repro: --seed 97000178 --game-index 177 --games 1
+[win] job=costdiag_base gi=177 wt=5
+[gdg] job=costdiag_base gi=177 wt=5 dg=260a6ceaa6b55811 u=6120216
+[win] job=costdiag_base gi=193 wt=5
+[gdg] job=costdiag_base gi=193 wt=5 dg=15b47f7b91464686 u=1027530
+[discard] g97000173 T1 hand=8 cands=8 lip=1 landsinhand=4 tower=0 dropopen=0 -> Fiery Inscription
+[discard] g97000183 T5 hand=7 cands=7 lip=5 landsinhand=1 tower=0 dropopen=0 -> Fiery Inscription
+[goldfish] SLOW-GAME 147371ms  job=costdiag_base gi=182 wt=5 units=5979984  repro: --seed 97000183 --game-index 182 --games 1
+[win] job=costdiag_base gi=182 wt=5
+[gdg] job=costdiag_base gi=182 wt=5 dg=9af33bba1ee857d4 u=5979984
+[discard] g97000200 T1 hand=8 cands=8 lip=1 landsinhand=2 tower=0 dropopen=0 -> Fiery Inscription
+[win] job=costdiag_base gi=198 wt=5
+[gdg] job=costdiag_base gi=198 wt=5 dg=7cd070276c664e93 u=1293249
+[discard] g97000197 T2 hand=9 cands=9 lip=2 landsinhand=2 tower=0 dropopen=0 -> Fiery Inscription
+[discard] g97000109 T2 hand=8 cands=8 lip=2 landsinhand=4 tower=0 dropopen=0 -> Fiery Inscription
+[discard] g97000173 T2 hand=8 cands=8 lip=2 landsinhand=4 tower=0 dropopen=0 -> Fiery Inscription
+[goldfish] SLOW-GAME 306577ms  job=costdiag_base gi=172 wt=5 units=12967858  repro: --seed 97000173 --game-index 172 --games 1
+[win] job=costdiag_base gi=172 wt=5
+[gdg] job=costdiag_base gi=172 wt=5 dg=b93246d0138c68bb u=12967858
+[discard] g97000200 T2 hand=8 cands=8 lip=2 landsinhand=2 tower=0 dropopen=0 -> Fiery Inscription
+[win] job=costdiag_reframe gi=0 wt=5
+[gdg] job=costdiag_reframe gi=0 wt=5 dg=6c1f38ca073f786a u=1268487
+[discard] g97000154 T1 hand=7 cands=7 lip=1 landsinhand=2 tower=0 dropopen=0 -> Guttersnipe
+[discard] g97000197 T3 hand=9 cands=9 lip=3 landsinhand=2 tower=0 dropopen=0 -> Fiery Inscription
+[discard] g97000200 T6 hand=4 cands=4 lip=5 landsinhand=3 tower=0 dropopen=0 -> Gitaxian Probe
+[goldfish] SLOW-GAME 50191ms  job=costdiag_base gi=199 wt=6 units=2183493  repro: --seed 97000200 --game-index 199 --games 1
+[win] job=costdiag_base gi=199 wt=6
+[gdg] job=costdiag_base gi=199 wt=6 dg=3264da8d0f0e65f1 u=2183493
+[discard] g97000164 T5 hand=6 cands=6 lip=5 landsinhand=1 tower=0 dropopen=0 -> Lightning Bolt
+[discard] g97000164 T5 hand=6 cands=6 lip=5 landsinhand=1 tower=0 dropopen=0 -> Guttersnipe
+[goldfish] SLOW-GAME 437360ms  job=costdiag_base gi=163 wt=5 units=21556365  repro: --seed 97000164 --game-index 163 --games 1
+[win] job=costdiag_base gi=163 wt=5
+[gdg] job=costdiag_base gi=163 wt=5 dg=5aea8cd474dac936 u=21556365
+[discard] g97000005 T2 hand=8 cands=8 lip=1 landsinhand=6 tower=0 dropopen=0 -> Guttersnipe
+[win] job=costdiag_reframe gi=4 wt=5
+[gdg] job=costdiag_reframe gi=4 wt=5 dg=8452b50fff9695a7 u=272882
+[goldfish] SLOW-GAME 80291ms  job=costdiag_base gi=197 wt=5 units=4083518  repro: --seed 97000198 --game-index 197 --games 1
+[win] job=costdiag_base gi=197 wt=5
+[gdg] job=costdiag_base gi=197 wt=5 dg=23581462607afcf5 u=4083518
+[goldfish] SLOW-GAME 276151ms  job=costdiag_base gi=176 wt=6 units=11857269  repro: --seed 97000177 --game-index 176 --games 1
+[win] job=costdiag_base gi=176 wt=6
+[gdg] job=costdiag_base gi=176 wt=6 dg=56b0761f9c0d739b u=11857269
+[goldfish] SLOW-GAME 965373ms  job=costdiag_base gi=108 wt=5 units=37630032  repro: --seed 97000109 --game-index 108 --games 1
+[win] job=costdiag_base gi=108 wt=5
+[gdg] job=costdiag_base gi=108 wt=5 dg=e5472ce77ea06db8 u=37630032
+[discard] g97000009 T1 hand=9 cands=9 lip=1 landsinhand=2 tower=0 dropopen=0 -> Guttersnipe
+[discard] g97000007 T1 hand=9 cands=9 lip=1 landsinhand=3 tower=0 dropopen=0 -> Manamorphose
+[discard] g97000009 T4 hand=7 cands=7 lip=3 landsinhand=1 tower=0 dropopen=1 -> Fiery Inscription
+[win] job=costdiag_reframe gi=8 wt=5
+[gdg] job=costdiag_reframe gi=8 wt=5 dg=92b0d03cf92d8591 u=908192
+[discard] g97000008 T5 hand=8 cands=8 lip=4 landsinhand=5 tower=0 dropopen=0 -> Lightning Bolt
+[win] job=costdiag_reframe gi=7 wt=5
+[gdg] job=costdiag_reframe gi=7 wt=5 dg=2a6332d98d3c3d44 u=1325379
+[discard] g97000154 T5 hand=4 cands=4 lip=5 landsinhand=0 tower=0 dropopen=0 -> Manamorphose
+[goldfish] SLOW-GAME 617402ms  job=costdiag_base gi=153 wt=5 units=27056865  repro: --seed 97000154 --game-index 153 --games 1
+[win] job=costdiag_base gi=153 wt=5
+[gdg] job=costdiag_base gi=153 wt=5 dg=17fd952e929ff9ac u=27056865
+[discard] g97000197 T6 hand=5 cands=5 lip=5 landsinhand=3 tower=0 dropopen=0 -> Portent
+[discard] g97000197 T7 hand=5 cands=5 lip=6 landsinhand=2 tower=0 dropopen=0 -> Guttersnipe
+[goldfish] SLOW-GAME 140795ms  job=costdiag_base gi=196 wt=7 units=7441223  repro: --seed 97000197 --game-index 196 --games 1
+[win] job=costdiag_base gi=196 wt=7
+[gdg] job=costdiag_base gi=196 wt=7 dg=d96d5d3b25d63bf0 u=7441223
+[discard] g97000180 T3 hand=7 cands=7 lip=3 landsinhand=0 tower=0 dropopen=0 -> Fiery Inscription
+[discard] g97000002 T5 hand=8 cands=8 lip=3 landsinhand=1 tower=0 dropopen=1 -> Talrand, Sky Summoner
+[discard] g97000011 T1 hand=8 cands=8 lip=1 landsinhand=2 tower=0 dropopen=0 -> Talrand, Sky Summoner
+[discard] g97000012 T2 hand=8 cands=8 lip=2 landsinhand=3 tower=0 dropopen=0 -> Fiery Inscription
+[goldfish] SLOW-GAME 133385ms  job=costdiag_reframe gi=10 wt=5 units=5734258  repro: --seed 97000011 --game-index 10 --games 1
+[win] job=costdiag_reframe gi=10 wt=5
+[gdg] job=costdiag_reframe gi=10 wt=5 dg=198d7e3359574fe0 u=5734258
+[discard] g97000002 T6 hand=8 cands=8 lip=4 landsinhand=0 tower=0 dropopen=1 -> Talrand, Sky Summoner
+[discard] g97000002 T7 hand=8 cands=8 lip=4 landsinhand=1 tower=0 dropopen=1 -> Talrand, Sky Summoner
+[goldfish] SLOW-GAME 206118ms  job=costdiag_reframe gi=1 wt=7 units=9665399  repro: --seed 97000002 --game-index 1 --games 1
+[win] job=costdiag_reframe gi=1 wt=7
+[gdg] job=costdiag_reframe gi=1 wt=7 dg=a993b5341b8bce3c u=9665399
+[discard] g97000014 T1 hand=8 cands=8 lip=1 landsinhand=2 tower=0 dropopen=0 -> Fiery Inscription
+[win] job=costdiag_reframe gi=14 wt=5
+[gdg] job=costdiag_reframe gi=14 wt=5 dg=650e127c251cb258 u=338985
+[discard] g97000006 T3 hand=8 cands=8 lip=3 landsinhand=2 tower=0 dropopen=0 -> Guttersnipe
+[goldfish] SLOW-GAME 215971ms  job=costdiag_reframe gi=5 wt=6 units=9871423  repro: --seed 97000006 --game-index 5 --games 1
+[win] job=costdiag_reframe gi=5 wt=6
+[gdg] job=costdiag_reframe gi=5 wt=6 dg=9ac0a2118a4ada33 u=9871423
+[goldfish] SLOW-GAME 54365ms  job=costdiag_reframe gi=13 wt=6 units=2408790  repro: --seed 97000014 --game-index 13 --games 1
+[win] job=costdiag_reframe gi=13 wt=6
+[gdg] job=costdiag_reframe gi=13 wt=6 dg=b4e4fbfde42dc85f u=2408790
+[discard] g97000018 T1 hand=8 cands=8 lip=1 landsinhand=3 tower=0 dropopen=0 -> Fiery Inscription
+[goldfish] SLOW-GAME 396960ms  job=costdiag_base gi=190 wt=5 units=18667693  repro: --seed 97000191 --game-index 190 --games 1
+[win] job=costdiag_base gi=190 wt=5
+[gdg] job=costdiag_base gi=190 wt=5 dg=cb3a34c417ab7376 u=18667693
+[discard] g97000003 T1 hand=8 cands=8 lip=1 landsinhand=2 tower=0 dropopen=0 -> Fiery Inscription
+[discard] g97000017 T2 hand=9 cands=9 lip=2 landsinhand=2 tower=0 dropopen=0 -> Fiery Inscription
+[discard] g97000018 T2 hand=8 cands=8 lip=2 landsinhand=2 tower=0 dropopen=0 -> Fiery Inscription
+[discard] g97000019 T1 hand=9 cands=9 lip=1 landsinhand=3 tower=0 dropopen=0 -> Fiery Inscription
+[batch] heartbeat: 32/32 workers busy (100%)  slowest 0.49h costdiag_base  [RUNNING] gi=40  rss=2.4G fsl=0M/0M(of 1605M) plan=87M/217M(of 1003M)  -> logs/batch/heartbeat.txt
+[discard] g97000018 T2 hand=8 cands=8 lip=2 landsinhand=3 tower=0 dropopen=0 -> Guttersnipe
+[discard] g97000007 T3 hand=8 cands=8 lip=3 landsinhand=1 tower=0 dropopen=0 -> Fiery Inscription
+[discard] g97000003 T5 hand=6 cands=6 lip=5 landsinhand=1 tower=0 dropopen=0 -> Sleight of Hand
+[goldfish] SLOW-GAME 291529ms  job=costdiag_reframe gi=2 wt=5 units=14087676  repro: --seed 97000003 --game-index 2 --games 1
+[win] job=costdiag_reframe gi=2 wt=5
+[gdg] job=costdiag_reframe gi=2 wt=5 dg=662a277a7750ff25 u=14087676
+[discard] g97000017 T5 hand=7 cands=7 lip=4 landsinhand=0 tower=0 dropopen=1 -> Fiery Inscription
+[goldfish] SLOW-GAME 57462ms  job=costdiag_reframe gi=16 wt=5 units=2783240  repro: --seed 97000017 --game-index 16 --games 1
+[win] job=costdiag_reframe gi=16 wt=5
+[gdg] job=costdiag_reframe gi=16 wt=5 dg=780f748d9fb037b6 u=2783240
+[discard] g97000018 T6 hand=3 cands=3 lip=5 landsinhand=1 tower=0 dropopen=0 -> Fiery Inscription
+[goldfish] SLOW-GAME 57747ms  job=costdiag_reframe gi=17 wt=6 units=2443368  repro: --seed 97000018 --game-index 17 --games 1
+[win] job=costdiag_reframe gi=17 wt=6
+[gdg] job=costdiag_reframe gi=17 wt=6 dg=8e835c45df4dd380 u=2443368
+[win] job=costdiag_reframe gi=20 wt=4
+[gdg] job=costdiag_reframe gi=20 wt=4 dg=54cac0675311c89f u=754344
+[discard] g97000019 T2 hand=9 cands=9 lip=2 landsinhand=3 tower=0 dropopen=0 -> Fiery Inscription
+[win] job=costdiag_reframe gi=19 wt=4
+[gdg] job=costdiag_reframe gi=19 wt=4 dg=0654400e8faad718 u=749282
+[discard] g97000023 T1 hand=9 cands=9 lip=1 landsinhand=3 tower=0 dropopen=0 -> Guttersnipe
+[discard] g97000080 T1 hand=7 cands=7 lip=1 landsinhand=1 tower=0 dropopen=0 -> Manamorphose
+[goldfish] SLOW-GAME 534930ms  job=costdiag_base gi=179 wt=7 units=24242835  repro: --seed 97000180 --game-index 179 --games 1
+[win] job=costdiag_base gi=179 wt=7
+[gdg] job=costdiag_base gi=179 wt=7 dg=bfab11afbed1a6f3 u=24242835
+[discard] g97000025 T1 hand=9 cands=9 lip=1 landsinhand=1 tower=0 dropopen=0 -> Talrand, Sky Summoner
+[discard] g97000025 T2 hand=9 cands=9 lip=2 landsinhand=1 tower=0 dropopen=0 -> Talrand, Sky Summoner
+[discard] g97000019 T3 hand=8 cands=8 lip=2 landsinhand=3 tower=0 dropopen=0 -> Fiery Inscription
+[discard] g97000019 T4 hand=9 cands=9 lip=3 landsinhand=3 tower=0 dropopen=0 -> Fiery Inscription
+[discard] g97000023 T2 hand=9 cands=9 lip=2 landsinhand=3 tower=0 dropopen=0 -> Guttersnipe
+[discard] g97000013 T4 hand=5 cands=5 lip=4 landsinhand=0 tower=0 dropopen=0 -> Fiery Inscription
+[goldfish] SLOW-GAME 304972ms  job=costdiag_reframe gi=12 wt=4 units=11263665  repro: --seed 97000013 --game-index 12 --games 1
+[win] job=costdiag_reframe gi=12 wt=4
+[gdg] job=costdiag_reframe gi=12 wt=4 dg=b6fcd2aad99a728e u=11263665
+[discard] g97000026 T1 hand=8 cands=8 lip=1 landsinhand=3 tower=0 dropopen=0 -> Talrand, Sky Summoner
+[discard] g97000025 T5 hand=6 cands=6 lip=5 landsinhand=3 tower=0 dropopen=0 -> Fiery Inscription
+[goldfish] SLOW-GAME 73456ms  job=costdiag_reframe gi=24 wt=6 units=2702491  repro: --seed 97000025 --game-index 24 --games 1
+[win] job=costdiag_reframe gi=24 wt=6
+[gdg] job=costdiag_reframe gi=24 wt=6 dg=e133995fd24fe3fa u=2702491
+[goldfish] SLOW-GAME 35723ms  job=costdiag_reframe gi=25 wt=5 units=1394564  repro: --seed 97000026 --game-index 25 --games 1
+[win] job=costdiag_reframe gi=25 wt=5
+[gdg] job=costdiag_reframe gi=25 wt=5 dg=beaf319591fc1310 u=1394564
+[discard] g97000028 T1 hand=8 cands=8 lip=1 landsinhand=1 tower=0 dropopen=0 -> Guttersnipe
+[goldfish] SLOW-GAME 122166ms  job=costdiag_reframe gi=22 wt=5 units=6001210  repro: --seed 97000023 --game-index 22 --games 1
+[win] job=costdiag_reframe gi=22 wt=5
+[gdg] job=costdiag_reframe gi=22 wt=5 dg=e6aafa1e2a9c186f u=6001210
+[goldfish] SLOW-GAME 156562ms  job=costdiag_reframe gi=18 wt=7 units=7144425  repro: --seed 97000019 --game-index 18 --games 1
+[win] job=costdiag_reframe gi=18 wt=7
+[gdg] job=costdiag_reframe gi=18 wt=7 dg=3ec1816954345fa2 u=7144425
+[discard] g97000012 T4 hand=8 cands=8 lip=3 landsinhand=3 tower=0 dropopen=1 -> Fiery Inscription
+[win] job=costdiag_reframe gi=27 wt=5
+[gdg] job=costdiag_reframe gi=27 wt=5 dg=5915f4bdb685d51b u=1077218
+[discard] g97000010 T4 hand=6 cands=6 lip=3 landsinhand=1 tower=0 dropopen=1 -> Manamorphose
+[goldfish] SLOW-GAME 389080ms  job=costdiag_reframe gi=9 wt=4 units=17080208  repro: --seed 97000010 --game-index 9 --games 1
+[win] job=costdiag_reframe gi=9 wt=4
+[gdg] job=costdiag_reframe gi=9 wt=4 dg=832f4621571ccc10 u=17080208
+[discard] g97000159 T3 hand=8 cands=8 lip=2 landsinhand=1 tower=0 dropopen=1 -> Guttersnipe
+[discard] g97000016 T3 hand=9 cands=9 lip=2 landsinhand=4 tower=0 dropopen=1 -> Fiery Inscription
+[goldfish] SLOW-GAME 944004ms  job=costdiag_base gi=158 wt=6 units=35536810  repro: --seed 97000159 --game-index 158 --games 1
+[win] job=costdiag_base gi=158 wt=6
+[gdg] job=costdiag_base gi=158 wt=6 dg=9e6c11bf143d8448 u=35536810
+[win] job=costdiag_reframe gi=31 wt=5
+[gdg] job=costdiag_reframe gi=31 wt=5 dg=fa35179316cc26b8 u=552554
+[discard] g97000034 T1 hand=8 cands=8 lip=1 landsinhand=1 tower=0 dropopen=0 -> Preordain
+[discard] g97000031 T3 hand=9 cands=9 lip=2 landsinhand=2 tower=0 dropopen=1 -> Talrand, Sky Summoner
+[goldfish] SLOW-GAME 37186ms  job=costdiag_reframe gi=30 wt=5 units=1845519  repro: --seed 97000031 --game-index 30 --games 1
+[win] job=costdiag_reframe gi=30 wt=5
+[gdg] job=costdiag_reframe gi=30 wt=5 dg=17ff194309310a4f u=1845519
+[goldfish] SLOW-GAME 455826ms  job=costdiag_reframe gi=6 wt=6 units=19447408  repro: --seed 97000007 --game-index 6 --games 1
+[win] job=costdiag_reframe gi=6 wt=6
+[gdg] job=costdiag_reframe gi=6 wt=6 dg=056c6f7d9ef64d2c u=19447408
+[discard] g97000004 T2 hand=7 cands=7 lip=2 landsinhand=2 tower=0 dropopen=0 -> Fiery Inscription
+[goldfish] SLOW-GAME 1686584ms  job=costdiag_base gi=76 wt=5 units=64025214  repro: --seed 97000077 --game-index 76 --games 1
+[win] job=costdiag_base gi=76 wt=5
+[gdg] job=costdiag_base gi=76 wt=5 dg=54646890d3d96765 u=64025214
+[discard] g97000037 T1 hand=9 cands=9 lip=1 landsinhand=1 tower=0 dropopen=0 -> Guttersnipe
+[discard] g97000036 T5 hand=7 cands=7 lip=4 landsinhand=3 tower=0 dropopen=1 -> Manamorphose
+[goldfish] SLOW-GAME 32561ms  job=costdiag_reframe gi=35 wt=5 units=1434385  repro: --seed 97000036 --game-index 35 --games 1
+[win] job=costdiag_reframe gi=35 wt=5
+[gdg] job=costdiag_reframe gi=35 wt=5 dg=d76b852870be58e9 u=1434385
+[goldfish] SLOW-GAME 118096ms  job=costdiag_reframe gi=26 wt=6 units=5277646  repro: --seed 97000027 --game-index 26 --games 1
+[win] job=costdiag_reframe gi=26 wt=6
+[gdg] job=costdiag_reframe gi=26 wt=6 dg=effc98522dfd2824 u=5277646
+[goldfish] SLOW-GAME 1687294ms  job=costdiag_base gi=79 wt=6 units=72538027  repro: --seed 97000080 --game-index 79 --games 1
+[win] job=costdiag_base gi=79 wt=6
+[gdg] job=costdiag_base gi=79 wt=6 dg=3547f9061d04af26 u=72538027
+[discard] g97000034 T2 hand=8 cands=8 lip=2 landsinhand=3 tower=0 dropopen=0 -> Fiery Inscription
+[discard] g97000038 T1 hand=8 cands=8 lip=1 landsinhand=3 tower=0 dropopen=0 -> Manamorphose
+[discard] g97000037 T2 hand=9 cands=9 lip=2 landsinhand=0 tower=0 dropopen=0 -> Guttersnipe
+[goldfish] SLOW-GAME 530919ms  job=costdiag_reframe gi=3 wt=5 units=25433793  repro: --seed 97000004 --game-index 3 --games 1
+[win] job=costdiag_reframe gi=3 wt=5
+[gdg] job=costdiag_reframe gi=3 wt=5 dg=4da24661dc14e486 u=25433793
+[discard] g97000040 T2 hand=8 cands=8 lip=2 landsinhand=1 tower=0 dropopen=0 -> Lightning Bolt
+[discard] g97000033 T2 hand=8 cands=8 lip=1 landsinhand=3 tower=0 dropopen=1 -> Guttersnipe
+[discard] g97000038 T2 hand=8 cands=8 lip=2 landsinhand=3 tower=0 dropopen=0 -> Manamorphose
+[goldfish] SLOW-GAME 128962ms  job=costdiag_reframe gi=32 wt=5 units=3851463  repro: --seed 97000033 --game-index 32 --games 1
+[win] job=costdiag_reframe gi=32 wt=5
+[gdg] job=costdiag_reframe gi=32 wt=5 dg=743fbd9079eef7c3 u=3851463
+[discard] g97000037 T3 hand=10 cands=10 lip=2 landsinhand=2 tower=0 dropopen=1 -> Guttersnipe
+[discard] g97000037 T3 hand=8 cands=8 lip=2 landsinhand=2 tower=0 dropopen=0 -> Fiery Inscription
+[goldfish] SLOW-GAME 91001ms  job=costdiag_reframe gi=36 wt=5 units=3932208  repro: --seed 97000037 --game-index 36 --games 1
+[win] job=costdiag_reframe gi=36 wt=5
+[gdg] job=costdiag_reframe gi=36 wt=5 dg=2fec4456e5aeab9b u=3932208
+[discard] g97000042 T1 hand=8 cands=8 lip=1 landsinhand=1 tower=0 dropopen=0 -> Talrand, Sky Summoner
+[goldfish] SLOW-GAME 384952ms  job=costdiag_reframe gi=15 wt=6 units=14360086  repro: --seed 97000016 --game-index 15 --games 1
+[win] job=costdiag_reframe gi=15 wt=6
+[gdg] job=costdiag_reframe gi=15 wt=6 dg=0a96625d530c5ea2 u=14360086
+[discard] g97000043 T1 hand=9 cands=9 lip=1 landsinhand=3 tower=0 dropopen=0 -> Sleight of Hand
+[discard] g97000044 T1 hand=8 cands=8 lip=1 landsinhand=3 tower=0 dropopen=0 -> Sleight of Hand
+[discard] g97000043 T2 hand=9 cands=9 lip=2 landsinhand=4 tower=0 dropopen=0 -> Preordain
+[discard] g97000038 T7 hand=3 cands=3 lip=5 landsinhand=2 tower=0 dropopen=0 -> Preordain
+[goldfish] SLOW-GAME 113756ms  job=costdiag_reframe gi=37 wt=7 units=4748978  repro: --seed 97000038 --game-index 37 --games 1
+[win] job=costdiag_reframe gi=37 wt=7
+[gdg] job=costdiag_reframe gi=37 wt=7 dg=7225f6d21dd59c44 u=4748978
+[goldfish] SLOW-GAME 30033ms  job=costdiag_reframe gi=43 wt=5 units=1542407  repro: --seed 97000044 --game-index 43 --games 1
+[win] job=costdiag_reframe gi=43 wt=5
+[gdg] job=costdiag_reframe gi=43 wt=5 dg=6d885785b6650dde u=1542407
+[discard] g97000034 T4 hand=7 cands=7 lip=4 landsinhand=2 tower=0 dropopen=0 -> Talrand, Sky Summoner
+[discard] g97000034 T5 hand=5 cands=5 lip=5 landsinhand=1 tower=0 dropopen=0 -> Fiery Inscription
+[goldfish] SLOW-GAME 191143ms  job=costdiag_reframe gi=33 wt=7 units=9276920  repro: --seed 97000034 --game-index 33 --games 1
+[win] job=costdiag_reframe gi=33 wt=7
+[gdg] job=costdiag_reframe gi=33 wt=7 dg=8d8c70765c92a4de u=9276920
+[discard] g97000042 T4 hand=10 cands=10 lip=2 landsinhand=2 tower=0 dropopen=1 -> Talrand, Sky Summoner
+[win] job=costdiag_reframe gi=46 wt=5
+[gdg] job=costdiag_reframe gi=46 wt=5 dg=e50e06d6956b5b85 u=828542
+[discard] g97000040 T3 hand=8 cands=8 lip=2 landsinhand=2 tower=0 dropopen=1 -> Fiery Inscription
+[discard] g97000042 T6 hand=8 cands=8 lip=4 landsinhand=0 tower=0 dropopen=1 -> Talrand, Sky Summoner
+[goldfish] SLOW-GAME 104949ms  job=costdiag_reframe gi=41 wt=-1 units=2804141  repro: --seed 97000042 --game-index 41 --games 1
+[win] job=costdiag_reframe gi=41 wt=-1
+[gdg] job=costdiag_reframe gi=41 wt=-1 dg=07ec4f3645a3e5f3 u=2804141
+[discard] g97000022 T2 hand=7 cands=7 lip=2 landsinhand=3 tower=0 dropopen=0 -> Guttersnipe
+[discard] g97000170 T3 hand=7 cands=7 lip=1 landsinhand=3 tower=0 dropopen=1 -> Fiery Inscription
+[discard] g97000170 T3 hand=7 cands=7 lip=1 landsinhand=3 tower=0 dropopen=1 -> Fiery Inscription
+[discard] g97000048 T5 hand=8 cands=8 lip=3 landsinhand=2 tower=0 dropopen=1 -> Fiery Inscription
+[discard] g97000048 T5 hand=7 cands=7 lip=4 landsinhand=1 tower=0 dropopen=0 -> Fiery Inscription
+[goldfish] SLOW-GAME 59314ms  job=costdiag_reframe gi=47 wt=5 units=2522156  repro: --seed 97000048 --game-index 47 --games 1
+[win] job=costdiag_reframe gi=47 wt=5
+[gdg] job=costdiag_reframe gi=47 wt=5 dg=d6bd51d40d4bcd08 u=2522156
+[win] job=costdiag_reframe gi=49 wt=5
+[gdg] job=costdiag_reframe gi=49 wt=5 dg=ba2ce82d0d656bbb u=283249
+[discard] g97000022 T5 hand=4 cands=4 lip=5 landsinhand=1 tower=0 dropopen=0 -> Ponder
+[discard] g97000022 T5 hand=5 cands=5 lip=5 landsinhand=1 tower=0 dropopen=0 -> Fiery Inscription
+[goldfish] SLOW-GAME 429402ms  job=costdiag_reframe gi=21 wt=5 units=23020378  repro: --seed 97000022 --game-index 21 --games 1
+[win] job=costdiag_reframe gi=21 wt=5
+[gdg] job=costdiag_reframe gi=21 wt=5 dg=fb99995da6025218 u=23020378
+[discard] g97000170 T6 hand=6 cands=6 lip=4 landsinhand=1 tower=0 dropopen=0 -> Fiery Inscription
+[goldfish] SLOW-GAME 1083557ms  job=costdiag_base gi=169 wt=6 units=37460615  repro: --seed 97000170 --game-index 169 --games 1
+[win] job=costdiag_base gi=169 wt=6
+[gdg] job=costdiag_base gi=169 wt=6 dg=bb2d7947d52254dc u=37460615
+[discard] g97000052 T1 hand=8 cands=8 lip=1 landsinhand=3 tower=0 dropopen=0 -> Manamorphose
+[discard] g97000043 T6 hand=5 cands=5 lip=5 landsinhand=4 tower=0 dropopen=0 -> Ponder
+[goldfish] SLOW-GAME 162764ms  job=costdiag_reframe gi=42 wt=6 units=7594441  repro: --seed 97000043 --game-index 42 --games 1
+[win] job=costdiag_reframe gi=42 wt=6
+[gdg] job=costdiag_reframe gi=42 wt=6 dg=5c7b2bcb18f5ae01 u=7594441
+[discard] g97000120 T3 hand=6 cands=6 lip=2 landsinhand=2 tower=0 dropopen=1 -> Fiery Inscription
+[discard] g97000035 T1 hand=7 cands=7 lip=1 landsinhand=3 tower=0 dropopen=0 -> Fiery Inscription
+[goldfish] SLOW-GAME 1614847ms  job=costdiag_base gi=119 wt=6 units=61351313  repro: --seed 97000120 --game-index 119 --games 1
+[win] job=costdiag_base gi=119 wt=6
+[gdg] job=costdiag_base gi=119 wt=6 dg=a0d7974da5de1766 u=61351313
+[discard] g97000035 T4 hand=6 cands=6 lip=3 landsinhand=2 tower=0 dropopen=0 -> Talrand, Sky Summoner
+[goldfish] SLOW-GAME 293620ms  job=costdiag_reframe gi=34 wt=5 units=11058025  repro: --seed 97000035 --game-index 34 --games 1
+[win] job=costdiag_reframe gi=34 wt=5
+[gdg] job=costdiag_reframe gi=34 wt=5 dg=e0e74ae167d4e888 u=11058025
+[goldfish] SLOW-GAME 36357ms  job=costdiag_reframe gi=51 wt=5 units=1647642  repro: --seed 97000052 --game-index 51 --games 1
+[win] job=costdiag_reframe gi=51 wt=5
+[gdg] job=costdiag_reframe gi=51 wt=5 dg=92afa2ddd79d7bf8 u=1647642
+[goldfish] SLOW-GAME 708552ms  job=costdiag_reframe gi=11 wt=6 units=28691646  repro: --seed 97000012 --game-index 11 --games 1
+[win] job=costdiag_reframe gi=11 wt=6
+[gdg] job=costdiag_reframe gi=11 wt=6 dg=53aa7daeb2137ed6 u=28691646
+[discard] g97000192 T3 hand=7 cands=7 lip=2 landsinhand=3 tower=0 dropopen=0 -> Brainstorm
+[discard] g97000056 T5 hand=5 cands=5 lip=5 landsinhand=0 tower=0 dropopen=0 -> Talrand, Sky Summoner
+[discard] g97000056 T5 hand=4 cands=4 lip=5 landsinhand=0 tower=0 dropopen=0 -> Talrand, Sky Summoner
+[discard] g97000056 T5 hand=3 cands=3 lip=5 landsinhand=0 tower=0 dropopen=0 -> Fiery Inscription
+[win] job=costdiag_reframe gi=55 wt=5
+[gdg] job=costdiag_reframe gi=55 wt=5 dg=c9e2381d6a591aaf u=1248069
+[discard] g97000059 T2 hand=8 cands=8 lip=1 landsinhand=2 tower=0 dropopen=0 -> Talrand, Sky Summoner
+[discard] g97000051 T3 hand=8 cands=8 lip=2 landsinhand=4 tower=0 dropopen=1 -> Guttersnipe
+[discard] g97000192 T6 hand=5 cands=5 lip=5 landsinhand=1 tower=0 dropopen=0 -> Manamorphose
+[goldfish] SLOW-GAME 920426ms  job=costdiag_base gi=191 wt=6 units=44929091  repro: --seed 97000192 --game-index 191 --games 1
+[win] job=costdiag_base gi=191 wt=6
+[gdg] job=costdiag_base gi=191 wt=6 dg=9e08eae1aa9e603e u=44929091
+[discard] g97000055 T3 hand=9 cands=9 lip=3 landsinhand=1 tower=0 dropopen=0 -> Guttersnipe
+[discard] g97000024 T3 hand=6 cands=6 lip=3 landsinhand=1 tower=0 dropopen=0 -> Fiery Inscription
+[discard] g97000024 T3 hand=6 cands=6 lip=3 landsinhand=1 tower=0 dropopen=0 -> Guttersnipe
+[discard] g97000055 T3 hand=9 cands=9 lip=3 landsinhand=2 tower=0 dropopen=0 -> Guttersnipe
+[goldfish] SLOW-GAME 515909ms  job=costdiag_reframe gi=23 wt=5 units=24320548  repro: --seed 97000024 --game-index 23 --games 1
+[win] job=costdiag_reframe gi=23 wt=5
+[gdg] job=costdiag_reframe gi=23 wt=5 dg=22faedaf9685d6bc u=24320548
+[goldfish] SLOW-GAME 56364ms  job=costdiag_reframe gi=56 wt=5 units=2068579  repro: --seed 97000057 --game-index 56 --games 1
+[win] job=costdiag_reframe gi=56 wt=5
+[gdg] job=costdiag_reframe gi=56 wt=5 dg=cd4ca942cf5208b4 u=2068579
+[discard] g97000029 T1 hand=8 cands=8 lip=1 landsinhand=3 tower=0 dropopen=0 -> Guttersnipe
+[win] job=costdiag_reframe gi=61 wt=5
+[gdg] job=costdiag_reframe gi=61 wt=5 dg=b58ba86693adf63c u=363791
+[goldfish] SLOW-GAME 79018ms  job=costdiag_reframe gi=54 wt=5 units=3368776  repro: --seed 97000055 --game-index 54 --games 1
+[win] job=costdiag_reframe gi=54 wt=5
+[gdg] job=costdiag_reframe gi=54 wt=5 dg=c4bac0b0edcd33a9 u=3368776
+[discard] g97000063 T1 hand=9 cands=9 lip=1 landsinhand=2 tower=0 dropopen=0 -> Manamorphose
+[discard] g97000040 T4 hand=7 cands=7 lip=3 landsinhand=1 tower=0 dropopen=1 -> Fiery Inscription
+[discard] g97000063 T2 hand=9 cands=9 lip=2 landsinhand=1 tower=0 dropopen=0 -> Guttersnipe
+[discard] g97000051 T4 hand=8 cands=8 lip=4 landsinhand=3 tower=0 dropopen=0 -> Guttersnipe
+[goldfish] SLOW-GAME 356925ms  job=costdiag_reframe gi=39 wt=6 units=14137049  repro: --seed 97000040 --game-index 39 --games 1
+[win] job=costdiag_reframe gi=39 wt=6
+[gdg] job=costdiag_reframe gi=39 wt=6 dg=e977ab059e700fdf u=14137049
+[discard] g97000061 T4 hand=6 cands=6 lip=4 landsinhand=2 tower=0 dropopen=0 -> Guttersnipe
+[goldfish] SLOW-GAME 59690ms  job=costdiag_reframe gi=60 wt=5 units=2073766  repro: --seed 97000061 --game-index 60 --games 1
+[win] job=costdiag_reframe gi=60 wt=5
+[gdg] job=costdiag_reframe gi=60 wt=5 dg=6f9c1b72474c0bcb u=2073766
+[discard] g97000066 T1 hand=8 cands=8 lip=1 landsinhand=4 tower=0 dropopen=0 -> Fiery Inscription
+[batch] heartbeat: 32/32 workers busy (100%)  slowest 0.66h costdiag_base  [RUNNING] gi=40  rss=2.2G fsl=0M/0M(of 1605M) plan=140M/217M(of 1003M)  -> logs/batch/heartbeat.txt
+[discard] g97000064 T2 hand=7 cands=7 lip=2 landsinhand=1 tower=0 dropopen=0 -> Guttersnipe
+[discard] g97000058 T5 hand=4 cands=4 lip=5 landsinhand=1 tower=0 dropopen=0 -> Manamorphose
+[goldfish] SLOW-GAME 115162ms  job=costdiag_reframe gi=57 wt=5 units=6960964  repro: --seed 97000058 --game-index 57 --games 1
+[win] job=costdiag_reframe gi=57 wt=5
+[gdg] job=costdiag_reframe gi=57 wt=5 dg=2666a69983fda20a u=6960964
+[discard] g97000030 T2 hand=7 cands=7 lip=2 landsinhand=2 tower=0 dropopen=0 -> Guttersnipe
+[discard] g97000051 T4 hand=8 cands=8 lip=4 landsinhand=4 tower=0 dropopen=0 -> Guttersnipe
+[goldfish] SLOW-GAME 375632ms  job=costdiag_reframe gi=38 wt=6 units=15671346  repro: --seed 97000039 --game-index 38 --games 1
+[win] job=costdiag_reframe gi=38 wt=6
+[gdg] job=costdiag_reframe gi=38 wt=6 dg=e88602f092ab9341 u=15671346
+[discard] g97000030 T2 hand=7 cands=7 lip=2 landsinhand=2 tower=0 dropopen=0 -> Guttersnipe
+[discard] g97000066 T6 hand=6 cands=6 lip=6 landsinhand=3 tower=0 dropopen=0 -> Fiery Inscription
+[discard] g97000066 T6 hand=5 cands=5 lip=6 landsinhand=3 tower=0 dropopen=0 -> Gitaxian Probe
+[discard] g97000066 T7 hand=5 cands=5 lip=7 landsinhand=3 tower=0 dropopen=0 -> Opt
+[win] job=costdiag_reframe gi=65 wt=7
+[gdg] job=costdiag_reframe gi=65 wt=7 dg=3cfc520925a9280a u=801394
+[discard] g97000068 T1 hand=8 cands=8 lip=1 landsinhand=1 tower=0 dropopen=0 -> Guttersnipe
+[goldfish] SLOW-GAME 179447ms  job=costdiag_reframe gi=50 wt=7 units=8908075  repro: --seed 97000051 --game-index 50 --games 1
+[win] job=costdiag_reframe gi=50 wt=7
+[gdg] job=costdiag_reframe gi=50 wt=7 dg=f7774afd1682e652 u=8908075
+[goldfish] SLOW-GAME 70169ms  job=costdiag_reframe gi=63 wt=5 units=3372411  repro: --seed 97000064 --game-index 63 --games 1
+[win] job=costdiag_reframe gi=63 wt=5
+[gdg] job=costdiag_reframe gi=63 wt=5 dg=eabf3e12d936082b u=3372411
+[discard] g97000060 T5 hand=4 cands=4 lip=5 landsinhand=1 tower=0 dropopen=0 -> Fiery Inscription
+[discard] g97000060 T5 hand=4 cands=4 lip=5 landsinhand=1 tower=0 dropopen=0 -> Fiery Inscription
+[goldfish] SLOW-GAME 99062ms  job=costdiag_reframe gi=59 wt=5 units=3731421  repro: --seed 97000060 --game-index 59 --games 1
+[win] job=costdiag_reframe gi=59 wt=5
+[gdg] job=costdiag_reframe gi=59 wt=5 dg=138a006500066457 u=3731421
+[discard] g97000067 T2 hand=9 cands=9 lip=2 landsinhand=1 tower=0 dropopen=0 -> Talrand, Sky Summoner
+[goldfish] SLOW-GAME 496762ms  job=costdiag_reframe gi=29 wt=5 units=19578011  repro: --seed 97000030 --game-index 29 --games 1
+[win] job=costdiag_reframe gi=29 wt=5
+[gdg] job=costdiag_reframe gi=29 wt=5 dg=c08720a246bb2c21 u=19578011
+[discard] g97000068 T5 hand=8 cands=8 lip=3 landsinhand=1 tower=0 dropopen=1 -> Fiery Inscription
+[goldfish] SLOW-GAME 31500ms  job=costdiag_reframe gi=67 wt=5 units=1575352  repro: --seed 97000068 --game-index 67 --games 1
+[win] job=costdiag_reframe gi=67 wt=5
+[gdg] job=costdiag_reframe gi=67 wt=5 dg=de64cc6cb3b12dde u=1575352
+[discard] g97000067 T2 hand=9 cands=9 lip=2 landsinhand=1 tower=0 dropopen=0 -> Talrand, Sky Summoner
+[discard] g97000070 T2 hand=6 cands=6 lip=2 landsinhand=3 tower=0 dropopen=0 -> Opt
+[goldfish] SLOW-GAME 61518ms  job=costdiag_reframe gi=66 wt=5 units=3396527  repro: --seed 97000067 --game-index 66 --games 1
+[win] job=costdiag_reframe gi=66 wt=5
+[gdg] job=costdiag_reframe gi=66 wt=5 dg=bdc5ff83dc10f330 u=3396527
+[discard] g97000069 T2 hand=10 cands=10 lip=1 landsinhand=5 tower=0 dropopen=1 -> Fiery Inscription
+[discard] g97000073 T2 hand=9 cands=9 lip=2 landsinhand=2 tower=0 dropopen=0 -> Talrand, Sky Summoner
+[discard] g97000072 T6 hand=6 cands=6 lip=5 landsinhand=3 tower=0 dropopen=0 -> Portent
+[discard] g97000071 T3 hand=8 cands=8 lip=2 landsinhand=4 tower=0 dropopen=1 -> Fiery Inscription
+[goldfish] SLOW-GAME 56227ms  job=costdiag_reframe gi=71 wt=7 units=1947134  repro: --seed 97000072 --game-index 71 --games 1
+[win] job=costdiag_reframe gi=71 wt=7
+[gdg] job=costdiag_reframe gi=71 wt=7 dg=fc739437b52ea0be u=1947134
+[discard] g97000046 T1 hand=7 cands=7 lip=1 landsinhand=1 tower=0 dropopen=0 -> Lightning Bolt
+[discard] g97000075 T1 hand=9 cands=9 lip=1 landsinhand=2 tower=0 dropopen=0 -> Manamorphose
+[discard] g97000070 T3 hand=7 cands=7 lip=2 landsinhand=4 tower=0 dropopen=1 -> Fiery Inscription
+[discard] g97000071 T3 hand=8 cands=8 lip=3 landsinhand=3 tower=0 dropopen=0 -> Fiery Inscription
+[discard] g97000071 T5 hand=6 cands=6 lip=5 landsinhand=3 tower=0 dropopen=0 -> Gitaxian Probe
+[goldfish] SLOW-GAME 77419ms  job=costdiag_reframe gi=70 wt=5 units=3219653  repro: --seed 97000071 --game-index 70 --games 1
+[win] job=costdiag_reframe gi=70 wt=5
+[gdg] job=costdiag_reframe gi=70 wt=5 dg=03f728e93f6a63ac u=3219653
+[discard] g97000070 T5 hand=6 cands=6 lip=4 landsinhand=2 tower=0 dropopen=0 -> Manamorphose
+[goldfish] SLOW-GAME 84192ms  job=costdiag_reframe gi=69 wt=5 units=4110706  repro: --seed 97000070 --game-index 69 --games 1
+[win] job=costdiag_reframe gi=69 wt=5
+[gdg] job=costdiag_reframe gi=69 wt=5 dg=047fc150c0c667f9 u=4110706
+[goldfish] SLOW-GAME 373410ms  job=costdiag_reframe gi=45 wt=5 units=15449882  repro: --seed 97000046 --game-index 45 --games 1
+[win] job=costdiag_reframe gi=45 wt=5
+[gdg] job=costdiag_reframe gi=45 wt=5 dg=3bc0a7d13cd64baa u=15449882
+[discard] g97000029 T5 hand=5 cands=5 lip=5 landsinhand=1 tower=0 dropopen=0 -> Guttersnipe
+[goldfish] SLOW-GAME 577479ms  job=costdiag_reframe gi=28 wt=5 units=24424297  repro: --seed 97000029 --game-index 28 --games 1
+[win] job=costdiag_reframe gi=28 wt=5
+[gdg] job=costdiag_reframe gi=28 wt=5 dg=192848d72b01538a u=24424297
+[discard] g97000076 T2 hand=8 cands=8 lip=2 landsinhand=1 tower=0 dropopen=0 -> Guttersnipe
+[goldfish] SLOW-GAME 114726ms  job=costdiag_reframe gi=68 wt=6 units=5541412  repro: --seed 97000069 --game-index 68 --games 1
+[win] job=costdiag_reframe gi=68 wt=6
+[gdg] job=costdiag_reframe gi=68 wt=6 dg=1fc06784cac8505e u=5541412
+[discard] g97000081 T2 hand=8 cands=8 lip=1 landsinhand=6 tower=0 dropopen=0 -> Guttersnipe
+[win] job=costdiag_reframe gi=80 wt=5
+[gdg] job=costdiag_reframe gi=80 wt=5 dg=aa3ec871db2720e5 u=95526
+[discard] g97000082 T5 hand=4 cands=4 lip=5 landsinhand=1 tower=0 dropopen=0 -> Brainstorm
+[win] job=costdiag_reframe gi=81 wt=5
+[gdg] job=costdiag_reframe gi=81 wt=5 dg=7c5888163236e4bb u=664545
+[discard] g97000076 T3 hand=8 cands=8 lip=3 landsinhand=4 tower=0 dropopen=0 -> Guttersnipe
+[goldfish] SLOW-GAME 44170ms  job=costdiag_reframe gi=78 wt=5 units=2282109  repro: --seed 97000079 --game-index 78 --games 1
+[win] job=costdiag_reframe gi=78 wt=5
+[gdg] job=costdiag_reframe gi=78 wt=5 dg=f2900d07ebc9ea8c u=2282109
+[discard] g97000073 T6 hand=5 cands=5 lip=6 landsinhand=2 tower=0 dropopen=0 -> Fiery Inscription
+[goldfish] SLOW-GAME 117532ms  job=costdiag_reframe gi=72 wt=7 units=4416899  repro: --seed 97000073 --game-index 72 --games 1
+[win] job=costdiag_reframe gi=72 wt=7
+[gdg] job=costdiag_reframe gi=72 wt=7 dg=7db2b89ee50d069c u=4416899
+[discard] g97000085 T2 hand=8 cands=8 lip=1 landsinhand=5 tower=0 dropopen=0 -> Talrand, Sky Summoner
+[win] job=costdiag_reframe gi=84 wt=5
+[gdg] job=costdiag_reframe gi=84 wt=5 dg=ec17c15c97efb05a u=107076
+[discard] g97000078 T2 hand=8 cands=8 lip=2 landsinhand=3 tower=0 dropopen=0 -> Lightning Bolt
+[discard] g97000041 T1 hand=7 cands=7 lip=1 landsinhand=1 tower=0 dropopen=0 -> Brainstorm
+[discard] g97000195 T3 hand=8 cands=8 lip=2 landsinhand=4 tower=0 dropopen=1 -> Fiery Inscription
+[discard] g97000075 T4 hand=8 cands=8 lip=4 landsinhand=0 tower=0 dropopen=0 -> Fiery Inscription
+[goldfish] SLOW-GAME 173556ms  job=costdiag_reframe gi=74 wt=5 units=8189153  repro: --seed 97000075 --game-index 74 --games 1
+[win] job=costdiag_reframe gi=74 wt=5
+[gdg] job=costdiag_reframe gi=74 wt=5 dg=ba4d2b1b9e4d6e1a u=8189153
+[discard] g97000086 T3 hand=7 cands=7 lip=3 landsinhand=1 tower=0 dropopen=0 -> Talrand, Sky Summoner
+[discard] g97000041 T2 hand=7 cands=7 lip=2 landsinhand=2 tower=0 dropopen=0 -> Guttersnipe
+[discard] g97000078 T4 hand=8 cands=8 lip=3 landsinhand=5 tower=0 dropopen=1 -> Fiery Inscription
+[goldfish] SLOW-GAME 89772ms  job=costdiag_reframe gi=85 wt=5 units=3688104  repro: --seed 97000086 --game-index 85 --games 1
+[win] job=costdiag_reframe gi=85 wt=5
+[gdg] job=costdiag_reframe gi=85 wt=5 dg=2146e0c658702925 u=3688104
+[goldfish] SLOW-GAME 1205189ms  job=costdiag_base gi=194 wt=6 units=48840810  repro: --seed 97000195 --game-index 194 --games 1
+[win] job=costdiag_base gi=194 wt=6
+[gdg] job=costdiag_base gi=194 wt=6 dg=cbbef5c9e2b17628 u=48840810
+[goldfish] SLOW-GAME 146664ms  job=costdiag_reframe gi=77 wt=6 units=7284867  repro: --seed 97000078 --game-index 77 --games 1
+[win] job=costdiag_reframe gi=77 wt=6
+[gdg] job=costdiag_reframe gi=77 wt=6 dg=adac05bea808824d u=7284867
+[goldfish] SLOW-GAME 312067ms  job=costdiag_reframe gi=62 wt=6 units=14103336  repro: --seed 97000063 --game-index 62 --games 1
+[win] job=costdiag_reframe gi=62 wt=6
+[gdg] job=costdiag_reframe gi=62 wt=6 dg=bb26ed1e8cb12a39 u=14103336
+[discard] g97000041 T2 hand=7 cands=7 lip=2 landsinhand=2 tower=0 dropopen=0 -> Guttersnipe
+[discard] g97000090 T3 hand=9 cands=9 lip=2 landsinhand=0 tower=0 dropopen=1 -> Opt
+[discard] g97000169 T2 hand=8 cands=8 lip=2 landsinhand=1 tower=0 dropopen=0 -> Guttersnipe
+[discard] g97000102 T1 hand=7 cands=7 lip=1 landsinhand=1 tower=0 dropopen=0 -> Manamorphose
+[discard] g97000053 T5 hand=8 cands=8 lip=4 landsinhand=3 tower=0 dropopen=0 -> Fiery Inscription
+[goldfish] SLOW-GAME 460689ms  job=costdiag_reframe gi=52 wt=5 units=17620364  repro: --seed 97000053 --game-index 52 --games 1
+[win] job=costdiag_reframe gi=52 wt=5
+[gdg] job=costdiag_reframe gi=52 wt=5 dg=bdc85103942efee4 u=17620364
+[goldfish] SLOW-GAME 182413ms  job=costdiag_reframe gi=82 wt=7 units=4582081  repro: --seed 97000083 --game-index 82 --games 1
+[win] job=costdiag_reframe gi=82 wt=7
+[gdg] job=costdiag_reframe gi=82 wt=7 dg=6e1b73904e37819f u=4582081
+[goldfish] SLOW-GAME 1579315ms  job=costdiag_base gi=168 wt=5 units=55018585  repro: --seed 97000169 --game-index 168 --games 1
+[win] job=costdiag_base gi=168 wt=5
+[gdg] job=costdiag_base gi=168 wt=5 dg=c0875ff11ef3de87 u=55018585
+[discard] g97000076 T5 hand=7 cands=7 lip=5 landsinhand=3 tower=0 dropopen=0 -> Sleight of Hand
+[goldfish] SLOW-GAME 272176ms  job=costdiag_reframe gi=75 wt=6 units=10584076  repro: --seed 97000076 --game-index 75 --games 1
+[win] job=costdiag_reframe gi=75 wt=6
+[gdg] job=costdiag_reframe gi=75 wt=6 dg=75a6f44306b23b2b u=10584076
+[discard] g97000088 T3 hand=8 cands=8 lip=3 landsinhand=2 tower=0 dropopen=0 -> Guttersnipe
+[goldfish] SLOW-GAME 107924ms  job=costdiag_reframe gi=87 wt=5 units=5308672  repro: --seed 97000088 --game-index 87 --games 1
+[win] job=costdiag_reframe gi=87 wt=5
+[gdg] job=costdiag_reframe gi=87 wt=5 dg=4d777d07439ada45 u=5308672
+[discard] g97000087 T4 hand=8 cands=8 lip=4 landsinhand=0 tower=0 dropopen=0 -> Fiery Inscription
+[discard] g97000095 T5 hand=5 cands=5 lip=5 landsinhand=2 tower=0 dropopen=0 -> Fiery Inscription
+[win] job=costdiag_reframe gi=94 wt=5
+[gdg] job=costdiag_reframe gi=94 wt=5 dg=83b106cd6e95750d u=473405
+[discard] g97000087 T4 hand=8 cands=8 lip=4 landsinhand=1 tower=0 dropopen=0 -> Guttersnipe
+[goldfish] SLOW-GAME 132299ms  job=costdiag_reframe gi=86 wt=5 units=6032642  repro: --seed 97000087 --game-index 86 --games 1
+[win] job=costdiag_reframe gi=86 wt=5
+[gdg] job=costdiag_reframe gi=86 wt=5 dg=f08fc56b1dbdd029 u=6032642
+[discard] g97000094 T5 hand=6 cands=6 lip=4 landsinhand=3 tower=0 dropopen=0 -> Guttersnipe
+[discard] g97000094 T5 hand=6 cands=6 lip=4 landsinhand=2 tower=0 dropopen=0 -> Guttersnipe
+[goldfish] SLOW-GAME 30159ms  job=costdiag_reframe gi=93 wt=5 units=1248040  repro: --seed 97000094 --game-index 93 --games 1
+[win] job=costdiag_reframe gi=93 wt=5
+[gdg] job=costdiag_reframe gi=93 wt=5 dg=d1998655c729edfb u=1248040
+[discard] g97000158 T1 hand=6 cands=6 lip=1 landsinhand=1 tower=0 dropopen=0 -> Guttersnipe
+[discard] g97000093 T3 hand=8 cands=8 lip=3 landsinhand=1 tower=0 dropopen=0 -> Talrand, Sky Summoner
+[discard] g97000093 T5 hand=8 cands=8 lip=4 landsinhand=1 tower=0 dropopen=1 -> Talrand, Sky Summoner
+[discard] g97000093 T5 hand=7 cands=7 lip=5 landsinhand=0 tower=0 dropopen=0 -> Talrand, Sky Summoner
+[goldfish] SLOW-GAME 63808ms  job=costdiag_reframe gi=92 wt=5 units=2746819  repro: --seed 97000093 --game-index 92 --games 1
+[win] job=costdiag_reframe gi=92 wt=5
+[gdg] job=costdiag_reframe gi=92 wt=5 dg=279c7593d4e26f17 u=2746819
+[discard] g97000091 T3 hand=10 cands=10 lip=2 landsinhand=6 tower=0 dropopen=1 -> Fiery Inscription
+[discard] g97000098 T5 hand=7 cands=7 lip=4 landsinhand=3 tower=0 dropopen=0 -> Fiery Inscription
+[win] job=costdiag_reframe gi=97 wt=5
+[gdg] job=costdiag_reframe gi=97 wt=5 dg=560fd5f74716de11 u=701090
+[discard] g97000091 T3 hand=9 cands=9 lip=3 landsinhand=5 tower=0 dropopen=0 -> Fiery Inscription
+[goldfish] SLOW-GAME 2763210ms  job=costdiag_base gi=40 wt=5 units=118031837  repro: --seed 97000041 --game-index 40 --games 1
+[win] job=costdiag_base gi=40 wt=5
+[gdg] job=costdiag_base gi=40 wt=5 dg=d6e6b09a57d56704 u=118031837
+[discard] g97000091 T6 hand=4 cands=4 lip=6 landsinhand=2 tower=0 dropopen=0 -> Guttersnipe
+[goldfish] SLOW-GAME 136892ms  job=costdiag_reframe gi=90 wt=6 units=6246043  repro: --seed 97000091 --game-index 90 --games 1
+[win] job=costdiag_reframe gi=90 wt=6
+[gdg] job=costdiag_reframe gi=90 wt=6 dg=2523a9c6bc7beb8a u=6246043
+[win] job=costdiag_reframe gi=99 wt=5
+[gdg] job=costdiag_reframe gi=99 wt=5 dg=4caf2c8ef221f86e u=561884
+[goldfish] SLOW-GAME 514344ms  job=costdiag_reframe gi=58 wt=6 units=21716978  repro: --seed 97000059 --game-index 58 --games 1
+[win] job=costdiag_reframe gi=58 wt=6
+[gdg] job=costdiag_reframe gi=58 wt=6 dg=374fef7c8cf88af5 u=21716978
+[discard] g97000105 T1 hand=9 cands=9 lip=1 landsinhand=4 tower=0 dropopen=0 -> Talrand, Sky Summoner
+[win] job=costdiag_reframe gi=104 wt=6
+[gdg] job=costdiag_reframe gi=104 wt=6 dg=1e764e2dff47bae5 u=484423
+[goldfish] SLOW-GAME 181379ms  job=costdiag_reframe gi=88 wt=5 units=7702885  repro: --seed 97000089 --game-index 88 --games 1
+[win] job=costdiag_reframe gi=88 wt=5
+[gdg] job=costdiag_reframe gi=88 wt=5 dg=17538184bf5b2a9d u=7702885
+[discard] g97000101 T3 hand=9 cands=9 lip=1 landsinhand=3 tower=0 dropopen=1 -> Fiery Inscription
+[discard] g97000107 T1 hand=9 cands=9 lip=1 landsinhand=3 tower=0 dropopen=0 -> Guttersnipe
+[win] job=costdiag_reframe gi=103 wt=5
+[gdg] job=costdiag_reframe gi=103 wt=5 dg=54ec8107de02c7e3 u=841102
+[discard] g97000108 T1 hand=8 cands=8 lip=1 landsinhand=2 tower=0 dropopen=0 -> Talrand, Sky Summoner
+[win] job=costdiag_reframe gi=107 wt=5
+[gdg] job=costdiag_reframe gi=107 wt=5 dg=49533f331867efbc u=621008
+[discard] g97000158 T4 hand=5 cands=5 lip=4 landsinhand=0 tower=0 dropopen=0 -> Manamorphose
+[goldfish] SLOW-GAME 1855294ms  job=costdiag_base gi=157 wt=5 units=82254277  repro: --seed 97000158 --game-index 157 --games 1
+[win] job=costdiag_base gi=157 wt=5
+[gdg] job=costdiag_base gi=157 wt=5 dg=002b85eb6871ba88 u=82254277
+[discard] g97000107 T2 hand=9 cands=9 lip=2 landsinhand=3 tower=0 dropopen=0 -> Guttersnipe
+[discard] g97000102 T4 hand=7 cands=7 lip=2 landsinhand=1 tower=0 dropopen=1 -> Fiery Inscription
+[discard] g97000090 T5 hand=8 cands=8 lip=3 landsinhand=2 tower=0 dropopen=1 -> Talrand, Sky Summoner
+[goldfish] SLOW-GAME 1846843ms  job=costdiag_base gi=159 wt=6 units=64071337  repro: --seed 97000160 --game-index 159 --games 1
+[win] job=costdiag_base gi=159 wt=6
+[gdg] job=costdiag_base gi=159 wt=6 dg=177e73bc45da5851 u=64071337
+[discard] g97000102 T6 hand=6 cands=6 lip=4 landsinhand=0 tower=0 dropopen=0 -> Sleight of Hand
+[goldfish] SLOW-GAME 2329537ms  job=costdiag_base gi=101 wt=6 units=115404296  repro: --seed 97000102 --game-index 101 --games 1
+[win] job=costdiag_base gi=101 wt=6
+[gdg] job=costdiag_base gi=101 wt=6 dg=ecee3e1bd921d1f1 u=115404296
+[discard] g97000193 T1 hand=8 cands=8 lip=1 landsinhand=2 tower=0 dropopen=0 -> Ponder
+[goldfish] SLOW-GAME 234104ms  job=costdiag_reframe gi=89 wt=7 units=8455151  repro: --seed 97000090 --game-index 89 --games 1
+[win] job=costdiag_reframe gi=89 wt=7
+[gdg] job=costdiag_reframe gi=89 wt=7 dg=1aaf771ae2c8b87f u=8455151
+[discard] g97000112 T1 hand=8 cands=8 lip=1 landsinhand=3 tower=0 dropopen=0 -> Manamorphose
+[discard] g97000107 T4 hand=7 cands=7 lip=4 landsinhand=3 tower=0 dropopen=0 -> Fiery Inscription
+[goldfish] SLOW-GAME 62060ms  job=costdiag_reframe gi=106 wt=5 units=3068951  repro: --seed 97000107 --game-index 106 --games 1
+[win] job=costdiag_reframe gi=106 wt=5
+[gdg] job=costdiag_reframe gi=106 wt=5 dg=039fa801b70ecd57 u=3068951
+[discard] g97000112 T2 hand=8 cands=8 lip=2 landsinhand=2 tower=0 dropopen=0 -> Guttersnipe
+[discard] g97000111 T3 hand=8 cands=8 lip=2 landsinhand=2 tower=0 dropopen=0 -> Guttersnipe
+[discard] g97000114 T2 hand=8 cands=8 lip=2 landsinhand=2 tower=0 dropopen=0 -> Talrand, Sky Summoner
+[goldfish] SLOW-GAME 53706ms  job=costdiag_reframe gi=110 wt=6 units=2690584  repro: --seed 97000111 --game-index 110 --games 1
+[win] job=costdiag_reframe gi=110 wt=6
+[gdg] job=costdiag_reframe gi=110 wt=6 dg=d7b4c9fac49fcff8 u=2690584
+[goldfish] SLOW-GAME 140015ms  job=costdiag_reframe gi=100 wt=6 units=6020496  repro: --seed 97000101 --game-index 100 --games 1
+[win] job=costdiag_reframe gi=100 wt=6
+[gdg] job=costdiag_reframe gi=100 wt=6 dg=f8d0ca16ab0f3166 u=6020496
+[discard] g97000097 T3 hand=8 cands=8 lip=3 landsinhand=0 tower=0 dropopen=0 -> Fiery Inscription
+[goldfish] SLOW-GAME 174809ms  job=costdiag_reframe gi=98 wt=5 units=5637622  repro: --seed 97000099 --game-index 98 --games 1
+[win] job=costdiag_reframe gi=98 wt=5
+[gdg] job=costdiag_reframe gi=98 wt=5 dg=1274dfff68ad104a u=5637622
+[discard] g97000116 T1 hand=8 cands=8 lip=1 landsinhand=2 tower=0 dropopen=0 -> Fiery Inscription
+[discard] g97000114 T4 hand=7 cands=7 lip=3 landsinhand=1 tower=0 dropopen=1 -> Talrand, Sky Summoner
+[goldfish] SLOW-GAME 62176ms  job=costdiag_reframe gi=113 wt=6 units=2636481  repro: --seed 97000114 --game-index 113 --games 1
+[win] job=costdiag_reframe gi=113 wt=6
+[gdg] job=costdiag_reframe gi=113 wt=6 dg=7171c647f9bf6c68 u=2636481
+[goldfish] SLOW-GAME 71369ms  job=costdiag_reframe gi=112 wt=5 units=2810161  repro: --seed 97000113 --game-index 112 --games 1
+[win] job=costdiag_reframe gi=112 wt=5
+[gdg] job=costdiag_reframe gi=112 wt=5 dg=162d966432d2d41f u=2810161
+[goldfish] SLOW-GAME 30649ms  job=costdiag_reframe gi=116 wt=5 units=1281609  repro: --seed 97000117 --game-index 116 --games 1
+[win] job=costdiag_reframe gi=116 wt=5
+[gdg] job=costdiag_reframe gi=116 wt=5 dg=a7e894bcf8f121f7 u=1281609
+[goldfish] SLOW-GAME 47917ms  job=costdiag_reframe gi=114 wt=6 units=2023159  repro: --seed 97000115 --game-index 114 --games 1
+[win] job=costdiag_reframe gi=114 wt=6
+[gdg] job=costdiag_reframe gi=114 wt=6 dg=91c4621e93de884d u=2023159
+[discard] g97000121 T1 hand=9 cands=9 lip=1 landsinhand=2 tower=0 dropopen=0 -> Fiery Inscription
+[batch] heartbeat: 32/32 workers busy (100%)  slowest 0.77h costdiag_base  [RUNNING] gi=64  rss=2.3G fsl=0M/0M(of 1605M) plan=100M/246M(of 1003M)  -> logs/batch/heartbeat.txt
+[discard] g97000119 T2 hand=8 cands=8 lip=2 landsinhand=1 tower=0 dropopen=0 -> Guttersnipe
+[goldfish] SLOW-GAME 247544ms  job=costdiag_reframe gi=96 wt=6 units=11560500  repro: --seed 97000097 --game-index 96 --games 1
+[win] job=costdiag_reframe gi=96 wt=6
+[gdg] job=costdiag_reframe gi=96 wt=6 dg=e8cca374aba4fac9 u=11560500
+[goldfish] SLOW-GAME 75039ms  job=costdiag_reframe gi=118 wt=5 units=2967678  repro: --seed 97000119 --game-index 118 --games 1
+[win] job=costdiag_reframe gi=118 wt=5
+[gdg] job=costdiag_reframe gi=118 wt=5 dg=3da8abba425dab14 u=2967678
+[discard] g97000121 T3 hand=10 cands=10 lip=2 landsinhand=2 tower=0 dropopen=1 -> Fiery Inscription
+[discard] g97000074 T6 hand=6 cands=6 lip=5 landsinhand=2 tower=0 dropopen=0 -> Sleight of Hand
+[discard] g97000074 T6 hand=6 cands=6 lip=5 landsinhand=2 tower=0 dropopen=0 -> Guttersnipe
+[goldfish] SLOW-GAME 617026ms  job=costdiag_reframe gi=73 wt=6 units=18421418  repro: --seed 97000074 --game-index 73 --games 1
+[win] job=costdiag_reframe gi=73 wt=6
+[gdg] job=costdiag_reframe gi=73 wt=6 dg=fa7db39ad49c4c86 u=18421418
+[discard] g97000116 T3 hand=8 cands=8 lip=2 landsinhand=1 tower=0 dropopen=1 -> Fiery Inscription
+[goldfish] SLOW-GAME 45522ms  job=costdiag_reframe gi=122 wt=5 units=2146186  repro: --seed 97000123 --game-index 122 --games 1
+[win] job=costdiag_reframe gi=122 wt=5
+[gdg] job=costdiag_reframe gi=122 wt=5 dg=b49251a63ae9c8bd u=2146186
+[discard] g97000116 T4 hand=8 cands=8 lip=2 landsinhand=2 tower=0 dropopen=1 -> Fiery Inscription
+[discard] g97000193 T6 hand=7 cands=7 lip=4 landsinhand=3 tower=0 dropopen=1 -> Guttersnipe
+[goldfish] SLOW-GAME 1674855ms  job=costdiag_base gi=192 wt=6 units=68972829  repro: --seed 97000193 --game-index 192 --games 1
+[win] job=costdiag_base gi=192 wt=6
+[gdg] job=costdiag_base gi=192 wt=6 dg=3183183dcf16d218 u=68972829
+[discard] g97000176 T2 hand=6 cands=6 lip=2 landsinhand=2 tower=0 dropopen=0 -> Manamorphose
+[goldfish] SLOW-GAME 156252ms  job=costdiag_reframe gi=115 wt=6 units=7152193  repro: --seed 97000116 --game-index 115 --games 1
+[win] job=costdiag_reframe gi=115 wt=6
+[gdg] job=costdiag_reframe gi=115 wt=6 dg=b398992a83a057fb u=7152193
+[discard] g97000110 T4 hand=6 cands=6 lip=4 landsinhand=2 tower=0 dropopen=0 -> Fiery Inscription
+[win] job=costdiag_reframe gi=126 wt=5
+[gdg] job=costdiag_reframe gi=126 wt=5 dg=cb0593c532780117 u=205752
+[goldfish] SLOW-GAME 1848765ms  job=costdiag_base gi=175 wt=5 units=77749186  repro: --seed 97000176 --game-index 175 --games 1
+[win] job=costdiag_base gi=175 wt=5
+[gdg] job=costdiag_base gi=175 wt=5 dg=1923803e4ae61567 u=77749186
+[goldfish] SLOW-GAME 238430ms  job=costdiag_reframe gi=111 wt=7 units=8506634  repro: --seed 97000112 --game-index 111 --games 1
+[win] job=costdiag_reframe gi=111 wt=7
+[gdg] job=costdiag_reframe gi=111 wt=7 dg=ebfd00064e7dece8 u=8506634
+[discard] g97000049 T1 hand=7 cands=7 lip=1 landsinhand=1 tower=0 dropopen=0 -> Manamorphose
+[win] job=costdiag_reframe gi=129 wt=5
+[gdg] job=costdiag_reframe gi=129 wt=5 dg=22838480ba9b0cd1 u=195583
+[discard] g97000121 T4 hand=10 cands=10 lip=3 landsinhand=2 tower=0 dropopen=1 -> Fiery Inscription
+[discard] g97000049 T3 hand=7 cands=7 lip=3 landsinhand=0 tower=0 dropopen=0 -> Guttersnipe
+[discard] g97000084 T4 hand=6 cands=6 lip=3 landsinhand=0 tower=0 dropopen=1 -> Fiery Inscription
+[discard] g97000084 T4 hand=6 cands=6 lip=3 landsinhand=1 tower=0 dropopen=1 -> Guttersnipe
+[goldfish] SLOW-GAME 585200ms  job=costdiag_reframe gi=83 wt=5 units=23840772  repro: --seed 97000084 --game-index 83 --games 1
+[win] job=costdiag_reframe gi=83 wt=5
+[gdg] job=costdiag_reframe gi=83 wt=5 dg=12a2d78a936fe417 u=23840772
+[discard] g97000110 T4 hand=6 cands=6 lip=4 landsinhand=2 tower=0 dropopen=0 -> Fiery Inscription
+[goldfish] SLOW-GAME 286697ms  job=costdiag_reframe gi=109 wt=6 units=11256390  repro: --seed 97000110 --game-index 109 --games 1
+[win] job=costdiag_reframe gi=109 wt=6
+[gdg] job=costdiag_reframe gi=109 wt=6 dg=14778615e21f80cc u=11256390
+[discard] g97000132 T1 hand=8 cands=8 lip=1 landsinhand=2 tower=0 dropopen=0 -> Fiery Inscription
+[discard] g97000132 T2 hand=8 cands=8 lip=2 landsinhand=3 tower=0 dropopen=0 -> Fiery Inscription
+[discard] g97000133 T2 hand=9 cands=9 lip=2 landsinhand=3 tower=0 dropopen=0 -> Guttersnipe
+[discard] g97000054 T2 hand=7 cands=7 lip=2 landsinhand=2 tower=0 dropopen=0 -> Fiery Inscription
+[goldfish] SLOW-GAME 36562ms  job=costdiag_reframe gi=131 wt=6 units=2346040  repro: --seed 97000132 --game-index 131 --games 1
+[win] job=costdiag_reframe gi=131 wt=6
+[gdg] job=costdiag_reframe gi=131 wt=6 dg=ebf366dcd27ec799 u=2346040
+[win] job=costdiag_reframe gi=133 wt=5
+[gdg] job=costdiag_reframe gi=133 wt=5 dg=6852cd0879d6a78e u=118161
+[discard] g97000126 T6 hand=5 cands=5 lip=5 landsinhand=1 tower=0 dropopen=0 -> Fiery Inscription
+[goldfish] SLOW-GAME 105360ms  job=costdiag_reframe gi=125 wt=6 units=3867529  repro: --seed 97000126 --game-index 125 --games 1
+[win] job=costdiag_reframe gi=125 wt=6
+[gdg] job=costdiag_reframe gi=125 wt=6 dg=4760509dd23e155c u=3867529
+[discard] g97000054 T4 hand=5 cands=5 lip=4 landsinhand=0 tower=0 dropopen=0 -> Fiery Inscription
+[goldfish] SLOW-GAME 925211ms  job=costdiag_reframe gi=53 wt=5 units=35669354  repro: --seed 97000054 --game-index 53 --games 1
+[win] job=costdiag_reframe gi=53 wt=5
+[gdg] job=costdiag_reframe gi=53 wt=5 dg=257525739f26e0b1 u=35669354
+[discard] g97000121 T5 hand=9 cands=9 lip=4 landsinhand=3 tower=0 dropopen=1 -> Fiery Inscription
+[discard] g97000049 T5 hand=5 cands=5 lip=4 landsinhand=0 tower=0 dropopen=0 -> Portent
+[goldfish] SLOW-GAME 995513ms  job=costdiag_reframe gi=48 wt=6 units=43827862  repro: --seed 97000049 --game-index 48 --games 1
+[win] job=costdiag_reframe gi=48 wt=6
+[gdg] job=costdiag_reframe gi=48 wt=6 dg=787971c4b6fcf2a5 u=43827862
+[discard] g97000133 T3 hand=9 cands=9 lip=2 landsinhand=5 tower=0 dropopen=1 -> Fiery Inscription
+[discard] g97000137 T2 hand=9 cands=9 lip=2 landsinhand=2 tower=0 dropopen=0 -> Guttersnipe
+[discard] g97000129 T4 hand=6 cands=6 lip=4 landsinhand=1 tower=0 dropopen=0 -> Portent
+[discard] g97000129 T4 hand=6 cands=6 lip=4 landsinhand=2 tower=0 dropopen=0 -> Guttersnipe
+[goldfish] SLOW-GAME 118816ms  job=costdiag_reframe gi=128 wt=4 units=5151047  repro: --seed 97000129 --game-index 128 --games 1
+[win] job=costdiag_reframe gi=128 wt=4
+[gdg] job=costdiag_reframe gi=128 wt=4 dg=bceff6758012133f u=5151047
+[discard] g97000118 T1 hand=7 cands=7 lip=1 landsinhand=3 tower=0 dropopen=0 -> Portent
+[discard] g97000128 T2 hand=7 cands=7 lip=2 landsinhand=2 tower=0 dropopen=0 -> Talrand, Sky Summoner
+[discard] g97000131 T5 hand=6 cands=6 lip=5 landsinhand=1 tower=0 dropopen=0 -> Fiery Inscription
+[goldfish] SLOW-GAME 108879ms  job=costdiag_reframe gi=130 wt=5 units=5186728  repro: --seed 97000131 --game-index 130 --games 1
+[win] job=costdiag_reframe gi=130 wt=5
+[gdg] job=costdiag_reframe gi=130 wt=5 dg=56fadb3ba1a50723 u=5186728
+[discard] g97000137 T2 hand=9 cands=9 lip=2 landsinhand=3 tower=0 dropopen=0 -> Fiery Inscription
+[discard] g97000140 T1 hand=8 cands=8 lip=1 landsinhand=3 tower=0 dropopen=0 -> Fiery Inscription
+[discard] g97000106 T1 hand=7 cands=7 lip=1 landsinhand=2 tower=0 dropopen=0 -> Guttersnipe
+[discard] g97000136 T2 hand=8 cands=8 lip=2 landsinhand=2 tower=0 dropopen=0 -> Fiery Inscription
+[goldfish] SLOW-GAME 294655ms  job=costdiag_reframe gi=117 wt=5 units=12948117  repro: --seed 97000118 --game-index 117 --games 1
+[win] job=costdiag_reframe gi=117 wt=5
+[gdg] job=costdiag_reframe gi=117 wt=5 dg=77e4643330f66a05 u=12948117
+[goldfish] SLOW-GAME 277035ms  job=costdiag_reframe gi=120 wt=7 units=12410407  repro: --seed 97000121 --game-index 120 --games 1
+[win] job=costdiag_reframe gi=120 wt=7
+[gdg] job=costdiag_reframe gi=120 wt=7 dg=29a89076b3dfd1cf u=12410407
+[discard] g97000138 T4 hand=7 cands=7 lip=4 landsinhand=3 tower=0 dropopen=0 -> Guttersnipe
+[goldfish] SLOW-GAME 62859ms  job=costdiag_reframe gi=137 wt=5 units=2142164  repro: --seed 97000138 --game-index 137 --games 1
+[win] job=costdiag_reframe gi=137 wt=5
+[gdg] job=costdiag_reframe gi=137 wt=5 dg=fe2c3660fd37faad u=2142164
+[goldfish] SLOW-GAME 117030ms  job=costdiag_reframe gi=132 wt=6 units=3768506  repro: --seed 97000133 --game-index 132 --games 1
+[win] job=costdiag_reframe gi=132 wt=6
+[gdg] job=costdiag_reframe gi=132 wt=6 dg=742c4f7742f6952b u=3768506
+[discard] g97000140 T2 hand=8 cands=8 lip=2 landsinhand=2 tower=0 dropopen=0 -> Fiery Inscription
+[discard] g97000144 T1 hand=8 cands=8 lip=1 landsinhand=2 tower=0 dropopen=0 -> Talrand, Sky Summoner
+[goldfish] SLOW-GAME 43967ms  job=costdiag_reframe gi=139 wt=5 units=1950324  repro: --seed 97000140 --game-index 139 --games 1
+[win] job=costdiag_reframe gi=139 wt=5
+[gdg] job=costdiag_reframe gi=139 wt=5 dg=f09e70b22848871c u=1950324
+[discard] g97000128 T5 hand=6 cands=6 lip=4 landsinhand=2 tower=0 dropopen=1 -> Fiery Inscription
+[goldfish] SLOW-GAME 186430ms  job=costdiag_reframe gi=127 wt=6 units=6664400  repro: --seed 97000128 --game-index 127 --games 1
+[win] job=costdiag_reframe gi=127 wt=6
+[gdg] job=costdiag_reframe gi=127 wt=6 dg=a1c58b1513ebaf82 u=6664400
+[discard] g97000137 T4 hand=9 cands=9 lip=3 landsinhand=4 tower=0 dropopen=1 -> Fiery Inscription
+[goldfish] SLOW-GAME 36034ms  job=costdiag_reframe gi=141 wt=8 units=1458272  repro: --seed 97000142 --game-index 141 --games 1
+[win] job=costdiag_reframe gi=141 wt=8
+[gdg] job=costdiag_reframe gi=141 wt=8 dg=f9830ece7c049096 u=1458272
+[discard] g97000144 T2 hand=8 cands=8 lip=2 landsinhand=1 tower=0 dropopen=0 -> Talrand, Sky Summoner
+[goldfish] SLOW-GAME 82003ms  job=costdiag_reframe gi=138 wt=4 units=2731091  repro: --seed 97000139 --game-index 138 --games 1
+[win] job=costdiag_reframe gi=138 wt=4
+[gdg] job=costdiag_reframe gi=138 wt=4 dg=0b7095908fbd829b u=2731091
+[discard] g97000136 T4 hand=7 cands=7 lip=4 landsinhand=1 tower=0 dropopen=0 -> Talrand, Sky Summoner
+[goldfish] SLOW-GAME 120345ms  job=costdiag_reframe gi=135 wt=5 units=5794016  repro: --seed 97000136 --game-index 135 --games 1
+[win] job=costdiag_reframe gi=135 wt=5
+[gdg] job=costdiag_reframe gi=135 wt=5 dg=d62ee9c26fb534a2 u=5794016
+[discard] g97000124 T4 hand=5 cands=5 lip=4 landsinhand=0 tower=0 dropopen=0 -> Sleight of Hand
+[goldfish] SLOW-GAME 246621ms  job=costdiag_reframe gi=123 wt=4 units=11712631  repro: --seed 97000124 --game-index 123 --games 1
+[win] job=costdiag_reframe gi=123 wt=4
+[gdg] job=costdiag_reframe gi=123 wt=4 dg=384f1dd8c2516fff u=11712631
+[goldfish] SLOW-GAME 119248ms  job=costdiag_reframe gi=136 wt=6 units=4962824  repro: --seed 97000137 --game-index 136 --games 1
+[win] job=costdiag_reframe gi=136 wt=6
+[gdg] job=costdiag_reframe gi=136 wt=6 dg=7faf1ef6f5308df9 u=4962824
+[win] job=costdiag_reframe gi=147 wt=5
+[gdg] job=costdiag_reframe gi=147 wt=5 dg=f835542b755b4c23 u=332289
+[discard] g97000150 T1 hand=8 cands=8 lip=1 landsinhand=3 tower=0 dropopen=0 -> Talrand, Sky Summoner
+[win] job=costdiag_reframe gi=151 wt=5
+[gdg] job=costdiag_reframe gi=151 wt=5 dg=61f1835e984e7243 u=174174
+[discard] g97000150 T4 hand=7 cands=7 lip=3 landsinhand=2 tower=0 dropopen=1 -> Talrand, Sky Summoner
+[discard] g97000150 T5 hand=6 cands=6 lip=4 landsinhand=1 tower=0 dropopen=1 -> Talrand, Sky Summoner
+[win] job=costdiag_reframe gi=149 wt=5
+[gdg] job=costdiag_reframe gi=149 wt=5 dg=ae5b97fa41412707 u=1285268
+[discard] g97000151 T1 hand=9 cands=9 lip=1 landsinhand=2 tower=0 dropopen=0 -> Fiery Inscription
+[discard] g97000144 T3 hand=7 cands=7 lip=3 landsinhand=1 tower=0 dropopen=0 -> Talrand, Sky Summoner
+[discard] g97000106 T4 hand=7 cands=7 lip=3 landsinhand=2 tower=0 dropopen=0 -> Fiery Inscription
+[goldfish] SLOW-GAME 530918ms  job=costdiag_reframe gi=105 wt=5 units=26387475  repro: --seed 97000106 --game-index 105 --games 1
+[win] job=costdiag_reframe gi=105 wt=5
+[gdg] job=costdiag_reframe gi=105 wt=5 dg=cc4d67cdeb2728e2 u=26387475
+[goldfish] SLOW-GAME 604538ms  job=costdiag_reframe gi=95 wt=5 units=27136571  repro: --seed 97000096 --game-index 95 --games 1
+[win] job=costdiag_reframe gi=95 wt=5
+[gdg] job=costdiag_reframe gi=95 wt=5 dg=712d7bc15e6ae1ab u=27136571
+[discard] g97000155 T5 hand=5 cands=5 lip=5 landsinhand=4 tower=0 dropopen=0 -> Ponder
+[win] job=costdiag_reframe gi=154 wt=5
+[gdg] job=costdiag_reframe gi=154 wt=5 dg=c69fb24a1765f695 u=452021
+[discard] g97000045 T3 hand=8 cands=8 lip=2 landsinhand=0 tower=0 dropopen=0 -> Fiery Inscription
+[goldfish] SLOW-GAME 124139ms  job=costdiag_reframe gi=143 wt=7 units=5516507  repro: --seed 97000144 --game-index 143 --games 1
+[win] job=costdiag_reframe gi=143 wt=7
+[gdg] job=costdiag_reframe gi=143 wt=7 dg=efb608758d21797b u=5516507
+[goldfish] SLOW-GAME 309106ms  job=costdiag_reframe gi=124 wt=4 units=15904164  repro: --seed 97000125 --game-index 124 --games 1
+[win] job=costdiag_reframe gi=124 wt=4
+[gdg] job=costdiag_reframe gi=124 wt=4 dg=b5f6ba260cbd87a9 u=15904164
+[discard] g97000092 T3 hand=6 cands=6 lip=2 landsinhand=0 tower=0 dropopen=0 -> Fiery Inscription
+[goldfish] SLOW-GAME 698772ms  job=costdiag_reframe gi=91 wt=6 units=26230611  repro: --seed 97000092 --game-index 91 --games 1
+[win] job=costdiag_reframe gi=91 wt=6
+[gdg] job=costdiag_reframe gi=91 wt=6 dg=112515f2bb55905d u=26230611
+[goldfish] SLOW-GAME 635366ms  job=costdiag_reframe gi=102 wt=5 units=21905485  repro: --seed 97000103 --game-index 102 --games 1
+[win] job=costdiag_reframe gi=102 wt=5
+[gdg] job=costdiag_reframe gi=102 wt=5 dg=5207e7b2e07dc27e u=21905485
+[discard] g97000161 T1 hand=9 cands=9 lip=1 landsinhand=4 tower=0 dropopen=0 -> Guttersnipe
+[goldfish] SLOW-GAME 67867ms  job=costdiag_reframe gi=156 wt=5 units=3588845  repro: --seed 97000157 --game-index 156 --games 1
+[win] job=costdiag_reframe gi=156 wt=5
+[gdg] job=costdiag_reframe gi=156 wt=5 dg=fb886c23ac5a0de7 u=3588845
+[discard] g97000162 T1 hand=8 cands=8 lip=1 landsinhand=5 tower=0 dropopen=0 -> Fiery Inscription
+[win] job=costdiag_reframe gi=160 wt=5
+[gdg] job=costdiag_reframe gi=160 wt=5 dg=f15ea78a0f4b28f1 u=455613
+[discard] g97000162 T2 hand=8 cands=8 lip=2 landsinhand=5 tower=0 dropopen=0 -> Fiery Inscription
+[goldfish] SLOW-GAME 192087ms  job=costdiag_reframe gi=142 wt=6 units=7161901  repro: --seed 97000143 --game-index 142 --games 1
+[win] job=costdiag_reframe gi=142 wt=6
+[gdg] job=costdiag_reframe gi=142 wt=6 dg=910d52d91d1adc1b u=7161901
+[discard] g97000162 T5 hand=4 cands=4 lip=5 landsinhand=2 tower=0 dropopen=0 -> Portent
+[win] job=costdiag_reframe gi=161 wt=5
+[gdg] job=costdiag_reframe gi=161 wt=5 dg=78ed4b8ca7a83fb1 u=401652
+[discard] g97000163 T5 hand=7 cands=7 lip=4 landsinhand=4 tower=0 dropopen=1 -> Sleight of Hand
+[win] job=costdiag_reframe gi=162 wt=5
+[gdg] job=costdiag_reframe gi=162 wt=5 dg=820b58a94a252f87 u=909783
+[discard] g97000166 T2 hand=8 cands=8 lip=2 landsinhand=3 tower=0 dropopen=0 -> Guttersnipe
+[discard] g97000165 T3 hand=10 cands=10 lip=2 landsinhand=2 tower=0 dropopen=1 -> Talrand, Sky Summoner
+[discard] g97000165 T3 hand=10 cands=10 lip=2 landsinhand=2 tower=0 dropopen=1 -> Talrand, Sky Summoner
+[discard] g97000165 T3 hand=8 cands=8 lip=2 landsinhand=2 tower=0 dropopen=0 -> Manamorphose
+[discard] g97000146 T1 hand=7 cands=7 lip=1 landsinhand=1 tower=0 dropopen=0 -> Fiery Inscription
+[goldfish] SLOW-GAME 65327ms  job=costdiag_reframe gi=164 wt=5 units=3106224  repro: --seed 97000165 --game-index 164 --games 1
+[win] job=costdiag_reframe gi=164 wt=5
+[gdg] job=costdiag_reframe gi=164 wt=5 dg=02553049d97a28fe u=3106224
+[discard] g97000045 T5 hand=9 cands=9 lip=3 landsinhand=0 tower=0 dropopen=0 -> Fiery Inscription
+[discard] g97000146 T4 hand=7 cands=7 lip=2 landsinhand=1 tower=0 dropopen=1 -> Fiery Inscription
+[discard] g97000146 T4 hand=6 cands=6 lip=3 landsinhand=1 tower=0 dropopen=0 -> Fiery Inscription
+[goldfish] SLOW-GAME 251662ms  job=costdiag_reframe gi=145 wt=4 units=9411552  repro: --seed 97000146 --game-index 145 --games 1
+[win] job=costdiag_reframe gi=145 wt=4
+[gdg] job=costdiag_reframe gi=145 wt=4 dg=575a469d1c462ac1 u=9411552
+[discard] g97000167 T2 hand=8 cands=8 lip=1 landsinhand=4 tower=0 dropopen=0 -> Talrand, Sky Summoner
+[discard] g97000168 T1 hand=8 cands=8 lip=1 landsinhand=2 tower=0 dropopen=0 -> Guttersnipe
+[discard] g97000167 T4 hand=8 cands=8 lip=3 landsinhand=2 tower=0 dropopen=0 -> Fiery Inscription
+[discard] g97000167 T4 hand=8 cands=8 lip=3 landsinhand=3 tower=0 dropopen=0 -> Fiery Inscription
+[win] job=costdiag_reframe gi=166 wt=5
+[gdg] job=costdiag_reframe gi=166 wt=5 dg=5316650411b269a4 u=1086089
+[goldfish] SLOW-GAME 1419761ms  job=costdiag_reframe gi=44 wt=7 units=59648527  repro: --seed 97000045 --game-index 44 --games 1
+[win] job=costdiag_reframe gi=44 wt=7
+[gdg] job=costdiag_reframe gi=44 wt=7 dg=9b5c31022d8bbaa5 u=59648527
+[discard] g97000145 T2 hand=8 cands=8 lip=2 landsinhand=1 tower=0 dropopen=0 -> Guttersnipe
+[goldfish] SLOW-GAME 289185ms  job=costdiag_reframe gi=144 wt=5 units=10892632  repro: --seed 97000145 --game-index 144 --games 1
+[win] job=costdiag_reframe gi=144 wt=5
+[gdg] job=costdiag_reframe gi=144 wt=5 dg=72d480272c1ccee8 u=10892632
+[discard] g97000141 T1 hand=8 cands=8 lip=1 landsinhand=2 tower=0 dropopen=0 -> Fiery Inscription
+[batch] heartbeat: 32/32 workers busy (100%)  slowest 0.94h costdiag_base  [RUNNING] gi=64  rss=2.4G fsl=0M/0M(of 1605M) plan=107M/246M(of 1003M)  -> logs/batch/heartbeat.txt
+[discard] g97000166 T4 hand=8 cands=8 lip=4 landsinhand=3 tower=0 dropopen=0 -> Talrand, Sky Summoner
+[discard] g97000168 T2 hand=8 cands=8 lip=2 landsinhand=3 tower=0 dropopen=0 -> Guttersnipe
+[goldfish] SLOW-GAME 359195ms  job=costdiag_reframe gi=140 wt=5 units=17353057  repro: --seed 97000141 --game-index 140 --games 1
+[win] job=costdiag_reframe gi=140 wt=5
+[gdg] job=costdiag_reframe gi=140 wt=5 dg=03af1fe06ba84df7 u=17353057
+[discard] g97000151 T6 hand=9 cands=9 lip=3 landsinhand=2 tower=0 dropopen=1 -> Talrand, Sky Summoner
+[goldfish] SLOW-GAME 305903ms  job=costdiag_reframe gi=150 wt=6 units=10028170  repro: --seed 97000151 --game-index 150 --games 1
+[win] job=costdiag_reframe gi=150 wt=6
+[gdg] job=costdiag_reframe gi=150 wt=6 dg=a9cd879a867a0653 u=10028170
+[goldfish] SLOW-GAME 138829ms  job=costdiag_reframe gi=165 wt=8 units=5324991  repro: --seed 97000166 --game-index 165 --games 1
+[win] job=costdiag_reframe gi=165 wt=8
+[gdg] job=costdiag_reframe gi=165 wt=8 dg=d20b8be69b209359 u=5324991
+[discard] g97000149 T3 hand=8 cands=8 lip=1 landsinhand=2 tower=0 dropopen=1 -> Guttersnipe
+[goldfish] SLOW-GAME 42864ms  job=costdiag_reframe gi=171 wt=6 units=1718020  repro: --seed 97000172 --game-index 171 --games 1
+[win] job=costdiag_reframe gi=171 wt=6
+[gdg] job=costdiag_reframe gi=171 wt=6 dg=2611ce89e9f8b8be u=1718020
+[goldfish] SLOW-GAME 354519ms  job=costdiag_reframe gi=148 wt=5 units=15355412  repro: --seed 97000149 --game-index 148 --games 1
+[win] job=costdiag_reframe gi=148 wt=5
+[gdg] job=costdiag_reframe gi=148 wt=5 dg=32dd6df8de345c5f u=15355412
+[discard] g97000109 T2 hand=8 cands=8 lip=2 landsinhand=4 tower=0 dropopen=0 -> Fiery Inscription
+[discard] g97000154 T1 hand=7 cands=7 lip=1 landsinhand=2 tower=0 dropopen=0 -> Guttersnipe
+[discard] g97000156 T1 hand=7 cands=7 lip=1 landsinhand=2 tower=0 dropopen=0 -> Fiery Inscription
+[goldfish] SLOW-GAME 150638ms  job=costdiag_reframe gi=167 wt=6 units=5344393  repro: --seed 97000168 --game-index 167 --games 1
+[win] job=costdiag_reframe gi=167 wt=6
+[gdg] job=costdiag_reframe gi=167 wt=6 dg=82ab9bacadd8c0ab u=5344393
+[goldfish] SLOW-GAME 328257ms  job=costdiag_reframe gi=155 wt=5 units=11508227  repro: --seed 97000156 --game-index 155 --games 1
+[win] job=costdiag_reframe gi=155 wt=5
+[gdg] job=costdiag_reframe gi=155 wt=5 dg=1cf99510b46899be u=11508227
+[discard] g97000135 T2 hand=9 cands=9 lip=1 landsinhand=2 tower=0 dropopen=1 -> Guttersnipe
+[discard] g97000122 T2 hand=7 cands=7 lip=2 landsinhand=1 tower=0 dropopen=0 -> Fiery Inscription
+[goldfish] SLOW-GAME 524211ms  job=costdiag_reframe gi=134 wt=5 units=26273488  repro: --seed 97000135 --game-index 134 --games 1
+[win] job=costdiag_reframe gi=134 wt=5
+[gdg] job=costdiag_reframe gi=134 wt=5 dg=9ab8aa1e20fa3948 u=26273488
+[goldfish] SLOW-GAME 856865ms  job=costdiag_reframe gi=108 wt=5 units=35739046  repro: --seed 97000109 --game-index 108 --games 1
+[win] job=costdiag_reframe gi=108 wt=5
+[gdg] job=costdiag_reframe gi=108 wt=5 dg=e5472ce77ea06db8 u=35739046
+[discard] g97000154 T5 hand=4 cands=4 lip=5 landsinhand=0 tower=0 dropopen=0 -> Manamorphose
+[goldfish] SLOW-GAME 383344ms  job=costdiag_reframe gi=153 wt=5 units=16387844  repro: --seed 97000154 --game-index 153 --games 1
+[win] job=costdiag_reframe gi=153 wt=5
+[gdg] job=costdiag_reframe gi=153 wt=5 dg=17fd952e929ff9ac u=16387844
+[discard] g97000175 T3 hand=10 cands=10 lip=2 landsinhand=6 tower=0 dropopen=1 -> Fiery Inscription
+[discard] g97000175 T6 hand=6 cands=6 lip=5 landsinhand=4 tower=0 dropopen=0 -> Brainstorm
+[discard] g97000175 T6 hand=6 cands=6 lip=5 landsinhand=4 tower=0 dropopen=0 -> Brainstorm
+[goldfish] SLOW-GAME 64077ms  job=costdiag_reframe gi=174 wt=6 units=3462939  repro: --seed 97000175 --game-index 174 --games 1
+[win] job=costdiag_reframe gi=174 wt=6
+[gdg] job=costdiag_reframe gi=174 wt=6 dg=ccf3b34687146154 u=3462939
+[discard] g97000122 T5 hand=4 cands=4 lip=5 landsinhand=1 tower=0 dropopen=0 -> Sleight of Hand
+[goldfish] SLOW-GAME 705018ms  job=costdiag_reframe gi=121 wt=5 units=32179147  repro: --seed 97000122 --game-index 121 --games 1
+[win] job=costdiag_reframe gi=121 wt=5
+[gdg] job=costdiag_reframe gi=121 wt=5 dg=89ba05df8a0ba08d u=32179147
+[win] job=costdiag_reframe gi=180 wt=5
+[gdg] job=costdiag_reframe gi=180 wt=5 dg=45c229525f5a0ae4 u=428797
+[discard] g97000184 T1 hand=8 cands=8 lip=1 landsinhand=4 tower=0 dropopen=0 -> Guttersnipe
+[win] job=costdiag_reframe gi=183 wt=5
+[gdg] job=costdiag_reframe gi=183 wt=5 dg=acfa6663d6983c1a u=530493
+[discard] g97000179 T4 hand=8 cands=8 lip=3 landsinhand=3 tower=0 dropopen=1 -> Talrand, Sky Summoner
+[goldfish] SLOW-GAME 35578ms  job=costdiag_reframe gi=178 wt=5 units=1679626  repro: --seed 97000179 --game-index 178 --games 1
+[win] job=costdiag_reframe gi=178 wt=5
+[gdg] job=costdiag_reframe gi=178 wt=5 dg=821f62b19655194e u=1679626
+[discard] g97000185 T1 hand=9 cands=9 lip=1 landsinhand=1 tower=0 dropopen=0 -> Guttersnipe
+[discard] g97000186 T2 hand=8 cands=8 lip=2 landsinhand=2 tower=0 dropopen=0 -> Talrand, Sky Summoner
+[discard] g97000186 T5 hand=3 cands=3 lip=5 landsinhand=0 tower=0 dropopen=0 -> Talrand, Sky Summoner
+[win] job=costdiag_reframe gi=185 wt=5
+[gdg] job=costdiag_reframe gi=185 wt=5 dg=ae1f55d3cf4e1a89 u=397880
+[discard] g97000153 T2 hand=7 cands=7 lip=2 landsinhand=2 tower=0 dropopen=0 -> Guttersnipe
+[goldfish] SLOW-GAME 440958ms  job=costdiag_reframe gi=152 wt=5 units=16299859  repro: --seed 97000153 --game-index 152 --games 1
+[win] job=costdiag_reframe gi=152 wt=5
+[gdg] job=costdiag_reframe gi=152 wt=5 dg=78cbb02c5461aaa2 u=16299859
+[discard] g97000180 T2 hand=7 cands=7 lip=2 landsinhand=1 tower=0 dropopen=0 -> Fiery Inscription
+[win] job=costdiag_reframe gi=187 wt=5
+[gdg] job=costdiag_reframe gi=187 wt=5 dg=b277d7c67abeffc4 u=740732
+[discard] g97000185 T4 hand=8 cands=8 lip=3 landsinhand=0 tower=0 dropopen=1 -> Guttersnipe
+[discard] g97000189 T1 hand=9 cands=9 lip=1 landsinhand=5 tower=0 dropopen=0 -> Portent
+[discard] g97000185 T5 hand=8 cands=8 lip=3 landsinhand=0 tower=0 dropopen=1 -> Talrand, Sky Summoner
+[discard] g97000080 T1 hand=7 cands=7 lip=1 landsinhand=1 tower=0 dropopen=0 -> Manamorphose
+[goldfish] SLOW-GAME 1290986ms  job=costdiag_reframe gi=76 wt=5 units=51748688  repro: --seed 97000077 --game-index 76 --games 1
+[win] job=costdiag_reframe gi=76 wt=5
+[gdg] job=costdiag_reframe gi=76 wt=5 dg=54646890d3d96765 u=51748688
+[discard] g97000177 T3 hand=8 cands=8 lip=3 landsinhand=4 tower=0 dropopen=0 -> Talrand, Sky Summoner
+[discard] g97000189 T2 hand=9 cands=9 lip=2 landsinhand=4 tower=0 dropopen=0 -> Fiery Inscription
+[discard] g97000187 T3 hand=8 cands=8 lip=2 landsinhand=5 tower=0 dropopen=1 -> Talrand, Sky Summoner
+[discard] g97000187 T3 hand=8 cands=8 lip=2 landsinhand=5 tower=0 dropopen=0 -> Talrand, Sky Summoner
+[goldfish] SLOW-GAME 88681ms  job=costdiag_reframe gi=186 wt=6 units=3158003  repro: --seed 97000187 --game-index 186 --games 1
+[win] job=costdiag_reframe gi=186 wt=6
+[gdg] job=costdiag_reframe gi=186 wt=6 dg=9d96b8e23d8cff0b u=3158003
+[goldfish] SLOW-GAME 110850ms  job=costdiag_reframe gi=184 wt=-1 units=2333998  repro: --seed 97000185 --game-index 184 --games 1
+[win] job=costdiag_reframe gi=184 wt=-1
+[gdg] job=costdiag_reframe gi=184 wt=-1 dg=1e6c5e788d73b65f u=2333998
+[goldfish] SLOW-GAME 162067ms  job=costdiag_reframe gi=177 wt=5 units=5232726  repro: --seed 97000178 --game-index 177 --games 1
+[win] job=costdiag_reframe gi=177 wt=5
+[gdg] job=costdiag_reframe gi=177 wt=5 dg=260a6ceaa6b55811 u=5232726
+[goldfish] SLOW-GAME 90842ms  job=costdiag_reframe gi=188 wt=5 units=4107941  repro: --seed 97000189 --game-index 188 --games 1
+[win] job=costdiag_reframe gi=188 wt=5
+[gdg] job=costdiag_reframe gi=188 wt=5 dg=0b3b0c397a3103b9 u=4107941
+[discard] g97000173 T1 hand=8 cands=8 lip=1 landsinhand=4 tower=0 dropopen=0 -> Fiery Inscription
+[discard] g97000183 T5 hand=7 cands=7 lip=5 landsinhand=1 tower=0 dropopen=0 -> Fiery Inscription
+[goldfish] SLOW-GAME 150404ms  job=costdiag_reframe gi=182 wt=5 units=5756467  repro: --seed 97000183 --game-index 182 --games 1
+[win] job=costdiag_reframe gi=182 wt=5
+[gdg] job=costdiag_reframe gi=182 wt=5 dg=9af33bba1ee857d4 u=5756467
+[discard] g97000191 T2 hand=8 cands=8 lip=1 landsinhand=2 tower=0 dropopen=0 -> Fiery Inscription
+[discard] g97000173 T2 hand=8 cands=8 lip=2 landsinhand=4 tower=0 dropopen=0 -> Fiery Inscription
+[goldfish] SLOW-GAME 283560ms  job=costdiag_reframe gi=172 wt=5 units=11769400  repro: --seed 97000173 --game-index 172 --games 1
+[win] job=costdiag_reframe gi=172 wt=5
+[gdg] job=costdiag_reframe gi=172 wt=5 dg=b93246d0138c68bb u=11769400
+[goldfish] SLOW-GAME 32227ms  job=costdiag_reframe gi=193 wt=5 units=878344  repro: --seed 97000194 --game-index 193 --games 1
+[win] job=costdiag_reframe gi=193 wt=5
+[gdg] job=costdiag_reframe gi=193 wt=5 dg=15b47f7b91464686 u=878344
+[discard] g97000171 T6 hand=3 cands=3 lip=5 landsinhand=1 tower=0 dropopen=0 -> Fiery Inscription
+[goldfish] SLOW-GAME 2718314ms  job=costdiag_base gi=170 wt=6 units=128302044  repro: --seed 97000171 --game-index 170 --games 1
+[win] job=costdiag_base gi=170 wt=6
+[gdg] job=costdiag_base gi=170 wt=6 dg=f935edb51f9e5161 u=128302044
+[discard] g97000164 T5 hand=6 cands=6 lip=5 landsinhand=1 tower=0 dropopen=0 -> Lightning Bolt
+[discard] g97000164 T5 hand=6 cands=6 lip=5 landsinhand=1 tower=0 dropopen=0 -> Guttersnipe
+[goldfish] SLOW-GAME 466774ms  job=costdiag_reframe gi=163 wt=5 units=19165359  repro: --seed 97000164 --game-index 163 --games 1
+[win] job=costdiag_reframe gi=163 wt=5
+[gdg] job=costdiag_reframe gi=163 wt=5 dg=5aea8cd474dac936 u=19165359
+[discard] g97000180 T3 hand=7 cands=7 lip=3 landsinhand=0 tower=0 dropopen=0 -> Fiery Inscription
+[goldfish] SLOW-GAME 242593ms  job=costdiag_reframe gi=176 wt=6 units=10693972  repro: --seed 97000177 --game-index 176 --games 1
+[win] job=costdiag_reframe gi=176 wt=6
+[gdg] job=costdiag_reframe gi=176 wt=6 dg=56b0761f9c0d739b u=10693972
+[discard] g97000200 T1 hand=8 cands=8 lip=1 landsinhand=2 tower=0 dropopen=0 -> Fiery Inscription
+[goldfish] SLOW-GAME 3722682ms  job=costdiag_base gi=64 wt=8 units=144339224  repro: --seed 97000065 --game-index 64 --games 1
+[win] job=costdiag_base gi=64 wt=8
+[gdg] job=costdiag_base gi=64 wt=8 dg=0a380e200354960a u=144339224
+[discard] g97000197 T2 hand=9 cands=9 lip=2 landsinhand=2 tower=0 dropopen=0 -> Fiery Inscription
+[goldfish] SLOW-GAME 34220ms  job=costdiag_reframe gi=198 wt=5 units=1191919  repro: --seed 97000199 --game-index 198 --games 1
+[win] job=costdiag_reframe gi=198 wt=5
+[gdg] job=costdiag_reframe gi=198 wt=5 dg=7cd070276c664e93 u=1191919
+[discard] g97000200 T2 hand=8 cands=8 lip=2 landsinhand=2 tower=0 dropopen=0 -> Fiery Inscription
+[discard] g97000200 T6 hand=4 cands=4 lip=5 landsinhand=3 tower=0 dropopen=0 -> Gitaxian Probe
+[goldfish] SLOW-GAME 39359ms  job=costdiag_reframe gi=199 wt=6 units=1728189  repro: --seed 97000200 --game-index 199 --games 1
+[win] job=costdiag_reframe gi=199 wt=6
+[gdg] job=costdiag_reframe gi=199 wt=6 dg=3264da8d0f0e65f1 u=1728189
+[discard] g97000197 T3 hand=9 cands=9 lip=3 landsinhand=2 tower=0 dropopen=0 -> Fiery Inscription
+[goldfish] SLOW-GAME 1467129ms  job=costdiag_reframe gi=79 wt=6 units=62460407  repro: --seed 97000080 --game-index 79 --games 1
+[win] job=costdiag_reframe gi=79 wt=6
+[gdg] job=costdiag_reframe gi=79 wt=6 dg=79d641df5d0d781c u=62460407
+[goldfish] SLOW-GAME 87992ms  job=costdiag_reframe gi=197 wt=5 units=3706786  repro: --seed 97000198 --game-index 197 --games 1
+[win] job=costdiag_reframe gi=197 wt=5
+[gdg] job=costdiag_reframe gi=197 wt=5 dg=23581462607afcf5 u=3706786
+[discard] g97000190 T5 hand=7 cands=7 lip=3 landsinhand=1 tower=0 dropopen=1 -> Talrand, Sky Summoner
+[discard] g97000190 T5 hand=6 cands=6 lip=4 landsinhand=0 tower=0 dropopen=0 -> Talrand, Sky Summoner
+[discard] g97000190 T5 hand=6 cands=6 lip=4 landsinhand=1 tower=0 dropopen=0 -> Talrand, Sky Summoner
+[discard] g97000190 T6 hand=5 cands=5 lip=5 landsinhand=2 tower=0 dropopen=0 -> Talrand, Sky Summoner
+[goldfish] SLOW-GAME 2660510ms  job=costdiag_base gi=189 wt=6 units=124923327  repro: --seed 97000190 --game-index 189 --games 1
+[win] job=costdiag_base gi=189 wt=6
+[gdg] job=costdiag_base gi=189 wt=6 dg=7ca70422cf030e31 u=124923327
+[discard] g97000197 T6 hand=5 cands=5 lip=5 landsinhand=3 tower=0 dropopen=0 -> Portent
+[discard] g97000197 T7 hand=5 cands=5 lip=6 landsinhand=2 tower=0 dropopen=0 -> Guttersnipe
+[goldfish] SLOW-GAME 139606ms  job=costdiag_reframe gi=196 wt=7 units=7434850  repro: --seed 97000197 --game-index 196 --games 1
+[win] job=costdiag_reframe gi=196 wt=7
+[gdg] job=costdiag_reframe gi=196 wt=7 dg=d96d5d3b25d63bf0 u=7434850
+[goldfish] SLOW-GAME 412245ms  job=costdiag_reframe gi=179 wt=7 units=19236283  repro: --seed 97000180 --game-index 179 --games 1
+[win] job=costdiag_reframe gi=179 wt=7
+[gdg] job=costdiag_reframe gi=179 wt=7 dg=f06a112bbebfa378 u=19236283
+[batch] heartbeat: 24/32 workers busy (75%)  slowest 1.03h costdiag_base gi=64  rss=2.3G fsl=0M/0M(of 1605M) plan=92M/246M(of 1003M)  -> logs/batch/heartbeat.txt
+[goldfish] SLOW-GAME 367808ms  job=costdiag_reframe gi=190 wt=5 units=18612350  repro: --seed 97000191 --game-index 190 --games 1
+[win] job=costdiag_reframe gi=190 wt=5
+[gdg] job=costdiag_reframe gi=190 wt=5 dg=cb3a34c417ab7376 u=18612350
+[discard] g97000041 T1 hand=7 cands=7 lip=1 landsinhand=1 tower=0 dropopen=0 -> Brainstorm
+[discard] g97000041 T2 hand=7 cands=7 lip=2 landsinhand=2 tower=0 dropopen=0 -> Guttersnipe
+[discard] g97000159 T3 hand=8 cands=8 lip=2 landsinhand=1 tower=0 dropopen=1 -> Guttersnipe
+[goldfish] SLOW-GAME 853630ms  job=costdiag_reframe gi=158 wt=6 units=33058722  repro: --seed 97000159 --game-index 158 --games 1
+[win] job=costdiag_reframe gi=158 wt=6
+[gdg] job=costdiag_reframe gi=158 wt=6 dg=9e6c11bf143d8448 u=33058722
+[discard] g97000041 T2 hand=7 cands=7 lip=2 landsinhand=2 tower=0 dropopen=0 -> Guttersnipe
+[goldfish] SLOW-GAME 2267314ms  job=costdiag_reframe gi=40 wt=5 units=97340608  repro: --seed 97000041 --game-index 40 --games 1
+[win] job=costdiag_reframe gi=40 wt=5
+[gdg] job=costdiag_reframe gi=40 wt=5 dg=9e6b486a618115f4 u=97340608
+[discard] g97000102 T1 hand=7 cands=7 lip=1 landsinhand=1 tower=0 dropopen=0 -> Manamorphose
+[discard] g97000102 T4 hand=7 cands=7 lip=2 landsinhand=1 tower=0 dropopen=1 -> Fiery Inscription
+[discard] g97000182 T3 hand=8 cands=8 lip=2 landsinhand=3 tower=0 dropopen=0 -> Sleight of Hand
+[discard] g97000120 T3 hand=6 cands=6 lip=2 landsinhand=2 tower=0 dropopen=1 -> Fiery Inscription
+[discard] g97000102 T6 hand=6 cands=6 lip=4 landsinhand=0 tower=0 dropopen=0 -> Sleight of Hand
+[goldfish] SLOW-GAME 1617822ms  job=costdiag_reframe gi=101 wt=6 units=82906033  repro: --seed 97000102 --game-index 101 --games 1
+[win] job=costdiag_reframe gi=101 wt=6
+[gdg] job=costdiag_reframe gi=101 wt=6 dg=ecee3e1bd921d1f1 u=82906033
+[goldfish] SLOW-GAME 1443256ms  job=costdiag_reframe gi=119 wt=6 units=58822799  repro: --seed 97000120 --game-index 119 --games 1
+[win] job=costdiag_reframe gi=119 wt=6
+[gdg] job=costdiag_reframe gi=119 wt=6 dg=a0d7974da5de1766 u=58822799
+[discard] g97000174 T5 hand=5 cands=5 lip=4 landsinhand=2 tower=0 dropopen=0 -> Talrand, Sky Summoner
+[goldfish] SLOW-GAME 808964ms  job=costdiag_reframe gi=173 wt=5 units=42251655  repro: --seed 97000174 --game-index 173 --games 1
+[win] job=costdiag_reframe gi=173 wt=5
+[gdg] job=costdiag_reframe gi=173 wt=5 dg=c59124017af9c1ca u=42251655
+[discard] g97000192 T3 hand=7 cands=7 lip=2 landsinhand=3 tower=0 dropopen=0 -> Brainstorm
+[discard] g97000182 T6 hand=5 cands=5 lip=5 landsinhand=1 tower=0 dropopen=0 -> Talrand, Sky Summoner
+[goldfish] SLOW-GAME 3126104ms  job=costdiag_base gi=181 wt=6 units=150196713  repro: --seed 97000182 --game-index 181 --games 1
+[win] job=costdiag_base gi=181 wt=6
+[gdg] job=costdiag_base gi=181 wt=6 dg=a2a9043da610626a u=150196713
+[discard] g97000170 T3 hand=7 cands=7 lip=1 landsinhand=3 tower=0 dropopen=1 -> Fiery Inscription
+[discard] g97000170 T3 hand=7 cands=7 lip=1 landsinhand=3 tower=0 dropopen=1 -> Fiery Inscription
+[discard] g97000192 T6 hand=5 cands=5 lip=5 landsinhand=1 tower=0 dropopen=0 -> Manamorphose
+[goldfish] SLOW-GAME 605464ms  job=costdiag_reframe gi=191 wt=6 units=36949929  repro: --seed 97000192 --game-index 191 --games 1
+[win] job=costdiag_reframe gi=191 wt=6
+[gdg] job=costdiag_reframe gi=191 wt=6 dg=9e08eae1aa9e603e u=36949929
+[discard] g97000170 T6 hand=6 cands=6 lip=4 landsinhand=1 tower=0 dropopen=0 -> Fiery Inscription
+[goldfish] SLOW-GAME 909581ms  job=costdiag_reframe gi=169 wt=6 units=35725282  repro: --seed 97000170 --game-index 169 --games 1
+[win] job=costdiag_reframe gi=169 wt=6
+[gdg] job=costdiag_reframe gi=169 wt=6 dg=bb2d7947d52254dc u=35725282
+[discard] g97000169 T2 hand=8 cands=8 lip=2 landsinhand=1 tower=0 dropopen=0 -> Guttersnipe
+[goldfish] SLOW-GAME 993594ms  job=costdiag_reframe gi=168 wt=5 units=43406075  repro: --seed 97000169 --game-index 168 --games 1
+[win] job=costdiag_reframe gi=168 wt=5
+[gdg] job=costdiag_reframe gi=168 wt=5 dg=c0875ff11ef3de87 u=43406075
+[discard] g97000195 T3 hand=8 cands=8 lip=2 landsinhand=4 tower=0 dropopen=1 -> Fiery Inscription
+[goldfish] SLOW-GAME 769790ms  job=costdiag_reframe gi=194 wt=6 units=43330386  repro: --seed 97000195 --game-index 194 --games 1
+[win] job=costdiag_reframe gi=194 wt=6
+[gdg] job=costdiag_reframe gi=194 wt=6 dg=cbbef5c9e2b17628 u=43330386
+[discard] g97000158 T1 hand=6 cands=6 lip=1 landsinhand=1 tower=0 dropopen=0 -> Guttersnipe
+[discard] g97000174 T4 hand=7 cands=7 lip=3 landsinhand=2 tower=0 dropopen=0 -> Talrand, Sky Summoner
+[goldfish] SLOW-GAME 3453691ms  job=costdiag_base gi=173 wt=6 units=173173708  repro: --seed 97000174 --game-index 173 --games 1
+[win] job=costdiag_base gi=173 wt=6
+[gdg] job=costdiag_base gi=173 wt=6 dg=dd4e52e8ab14775e u=173173708
+[discard] g97000158 T4 hand=5 cands=5 lip=4 landsinhand=0 tower=0 dropopen=0 -> Manamorphose
+[goldfish] SLOW-GAME 1321833ms  job=costdiag_reframe gi=157 wt=5 units=73171804  repro: --seed 97000158 --game-index 157 --games 1
+[win] job=costdiag_reframe gi=157 wt=5
+[gdg] job=costdiag_reframe gi=157 wt=5 dg=002b85eb6871ba88 u=73171804
+[discard] g97000193 T1 hand=8 cands=8 lip=1 landsinhand=2 tower=0 dropopen=0 -> Ponder
+[goldfish] SLOW-GAME 1360008ms  job=costdiag_reframe gi=159 wt=6 units=61431664  repro: --seed 97000160 --game-index 159 --games 1
+[win] job=costdiag_reframe gi=159 wt=6
+[gdg] job=costdiag_reframe gi=159 wt=6 dg=177e73bc45da5851 u=61431664
+[batch] heartbeat: 10/32 workers busy (31%)  slowest 1.08h costdiag_base  [RUNNING] gi=146  rss=1.4G fsl=0M/0M(of 1605M) plan=32M/246M(of 1003M)  -> logs/batch/heartbeat.txt
+[goldfish] SLOW-GAME 2408860ms  job=costdiag_reframe gi=64 wt=8 units=111679165  repro: --seed 97000065 --game-index 64 --games 1
+[win] job=costdiag_reframe gi=64 wt=8
+[gdg] job=costdiag_reframe gi=64 wt=8 dg=0a380e200354960a u=111679165
+[discard] g97000193 T6 hand=7 cands=7 lip=4 landsinhand=3 tower=0 dropopen=1 -> Guttersnipe
+[goldfish] SLOW-GAME 976791ms  job=costdiag_reframe gi=192 wt=6 units=59214350  repro: --seed 97000193 --game-index 192 --games 1
+[win] job=costdiag_reframe gi=192 wt=6
+[gdg] job=costdiag_reframe gi=192 wt=6 dg=3183183dcf16d218 u=59214350
+[discard] g97000176 T2 hand=6 cands=6 lip=2 landsinhand=2 tower=0 dropopen=0 -> Manamorphose
+[goldfish] SLOW-GAME 1195028ms  job=costdiag_reframe gi=175 wt=5 units=71300929  repro: --seed 97000176 --game-index 175 --games 1
+[win] job=costdiag_reframe gi=175 wt=5
+[gdg] job=costdiag_reframe gi=175 wt=5 dg=1923803e4ae61567 u=71300929
+[discard] g97000171 T6 hand=3 cands=3 lip=5 landsinhand=1 tower=0 dropopen=0 -> Fiery Inscription
+[goldfish] SLOW-GAME 1474946ms  job=costdiag_reframe gi=170 wt=6 units=103532129  repro: --seed 97000171 --game-index 170 --games 1
+[win] job=costdiag_reframe gi=170 wt=6
+[gdg] job=costdiag_reframe gi=170 wt=6 dg=f935edb51f9e5161 u=103532129
+[goldfish] SLOW-GAME 3709222ms  job=costdiag_base gi=195 wt=5 units=221060967  repro: --seed 97000196 --game-index 195 --games 1
+[win] job=costdiag_base gi=195 wt=5
+[gdg] job=costdiag_base gi=195 wt=5 dg=13dec9126f85b047 u=221060967
+[discard] g97000182 T3 hand=8 cands=8 lip=1 landsinhand=3 tower=0 dropopen=1 -> Sleight of Hand
+[discard] g97000190 T5 hand=7 cands=7 lip=3 landsinhand=1 tower=0 dropopen=1 -> Talrand, Sky Summoner
+[discard] g97000190 T5 hand=6 cands=6 lip=4 landsinhand=0 tower=0 dropopen=0 -> Talrand, Sky Summoner
+[discard] g97000190 T5 hand=6 cands=6 lip=4 landsinhand=1 tower=0 dropopen=0 -> Talrand, Sky Summoner
+[discard] g97000190 T6 hand=5 cands=5 lip=5 landsinhand=2 tower=0 dropopen=0 -> Talrand, Sky Summoner
+[goldfish] SLOW-GAME 1473142ms  job=costdiag_reframe gi=189 wt=6 units=114247819  repro: --seed 97000190 --game-index 189 --games 1
+[win] job=costdiag_reframe gi=189 wt=6
+[gdg] job=costdiag_reframe gi=189 wt=6 dg=7ca70422cf030e31 u=114247819
+[discard] g97000182 T4 hand=8 cands=8 lip=2 landsinhand=3 tower=0 dropopen=1 -> Sleight of Hand
+[goldfish] SLOW-GAME 1572020ms  job=costdiag_reframe gi=181 wt=7 units=116858701  repro: --seed 97000182 --game-index 181 --games 1
+[win] job=costdiag_reframe gi=181 wt=7
+[gdg] job=costdiag_reframe gi=181 wt=7 dg=e80a4334d37aa409 u=116858701
+[batch] heartbeat: 3/32 workers busy (9%)  slowest 1.24h costdiag_base  [RUNNING] gi=146  rss=1.0G fsl=0M/0M(of 1605M) plan=22M/246M(of 1003M)  -> logs/batch/heartbeat.txt
+[batch] heartbeat: 3/32 workers busy (9%)  slowest 1.41h costdiag_base  [RUNNING] gi=146  rss=1.2G fsl=0M/0M(of 1605M) plan=13M/246M(of 1003M)  -> logs/batch/heartbeat.txt
+[goldfish] SLOW-GAME 2145153ms  job=costdiag_reframe gi=195 wt=5 units=217829523  repro: --seed 97000196 --game-index 195 --games 1
+[win] job=costdiag_reframe gi=195 wt=5
+[gdg] job=costdiag_reframe gi=195 wt=5 dg=13dec9126f85b047 u=217829523
+[batch] heartbeat: 2/32 workers busy (6%)  slowest 1.58h costdiag_base  [RUNNING] gi=146  rss=1.0G fsl=0M/0M(of 1605M) plan=0M/246M(of 1003M)  -> logs/batch/heartbeat.txt
+[batch] heartbeat: 2/32 workers busy (6%)  slowest 1.74h costdiag_base  [RUNNING] gi=146  rss=1.0G fsl=0M/0M(of 1605M) plan=0M/246M(of 1003M)  -> logs/batch/heartbeat.txt
+[batch] heartbeat: 2/32 workers busy (6%)  slowest 1.91h costdiag_base  [RUNNING] gi=146  rss=1.0G fsl=0M/0M(of 1605M) plan=2M/246M(of 1003M)  -> logs/batch/heartbeat.txt
+[discard] g97000147 T3 hand=7 cands=7 lip=3 landsinhand=1 tower=0 dropopen=0 -> Fiery Inscription
+[discard] g97000147 T4 hand=8 cands=8 lip=3 landsinhand=1 tower=0 dropopen=1 -> Fiery Inscription
+[discard] g97000147 T4 hand=8 cands=8 lip=3 landsinhand=1 tower=0 dropopen=1 -> Fiery Inscription
+[discard] g97000147 T5 hand=7 cands=7 lip=4 landsinhand=0 tower=0 dropopen=0 -> Fiery Inscription
+[goldfish] SLOW-GAME 7169759ms  job=costdiag_base gi=146 wt=6 units=633858957  repro: --seed 97000147 --game-index 146 --games 1
+[win] job=costdiag_base gi=146 wt=6
+[gdg] job=costdiag_base gi=146 wt=6 dg=3461f6a75d9d14d8 u=633858957
+[discard] g97000147 T3 hand=7 cands=7 lip=3 landsinhand=1 tower=0 dropopen=0 -> Fiery Inscription
+[discard] g97000147 T4 hand=8 cands=8 lip=3 landsinhand=1 tower=0 dropopen=1 -> Fiery Inscription
+[discard] g97000147 T4 hand=8 cands=8 lip=3 landsinhand=1 tower=0 dropopen=1 -> Fiery Inscription
+[discard] g97000147 T5 hand=7 cands=7 lip=4 landsinhand=0 tower=0 dropopen=0 -> Fiery Inscription
+[goldfish] SLOW-GAME 5101178ms  job=costdiag_reframe gi=146 wt=6 units=546253618  repro: --seed 97000147 --game-index 146 --games 1
+[win] job=costdiag_reframe gi=146 wt=6
+[gdg] job=costdiag_reframe gi=146 wt=6 dg=25779d1cd163cc16 u=546253618
+[batch] heartbeat: 0/32 workers busy (0%)  slowest 1.99h costdiag_base gi=146  rss=0.8G fsl=0M/0M(of 1605M) plan=0M/246M(of 1003M)  -> logs/batch/heartbeat.txt
+[inwin-cache] win_hits=0 nowin_hits=590 win_stores=2093 nowin_stores=12814 widened=1866 full_refusals=0
+[game-line-cache] win_hits=7997 nowin_hits=16359 stores=17467 full_refusals=0 leafless_reads=0
+[id-hint-game] lookups=5965 cur_hits=4418 prev_hits=488
+[tier1] refusals (deterministic, per-thread fixed allocations): tt=5361419 (8 MB)
+[rollout-game-cache] lookups=5166211 hits=3298727 win_hits=493635 stores=1283879 full_refusals=0
+[enum-memo] hits=9266231 misses=115185003 clears=10491
+[solve-memo] hits=199114772 misses=27325846 clears=614
+[m2-search-memo] hits=140235844 misses=31608582 clears=1134
+[bp-derive-priced-stop] subset visits refused=47
+[leaf-eval] published=41394951 ties=23245018 flips=1468903 life-equal-ties=16101423
+
+=== SHED STATS: real=27  rollout=2888694 (low-land=2845089)  cleanups-that-shed=2860136  sheds/cleanup=1.01 ===
+=== SHED COST: calls=2860136  cpu=7.687s  (2.688 us/call, summed over threads) ===
+=== SHED HAND SIZE AT ENTRY: 8:2831652 9:28484 ===

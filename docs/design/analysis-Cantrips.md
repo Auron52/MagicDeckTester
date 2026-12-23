@@ -1269,3 +1269,15 @@ ROOTmeasuredtailaudit6cores/18.54GiBavailable; compile1/train32, full9x48/432,
 CantripsTRAININGCOPYonlyGENd1b3. Oldsource/a162training unchanged. Actual1700
 samepoolHinataPLAYcost followsnormal0+qualifiedPGO, thenquality onlyif<=3x.
 No finalprofile/adoption/costsuccess orsuiteadmission claim.
+
+
+00:55 Dec23: baselinecost400 COMPLETE actualnormal0/strictlyqualified all200
+physicalpairs. Base5.480/reframe5.475; foursearchedslower gi6/18/100/181 versus
+fivefaster3/22/63/128/173,27digestchanges. Work4,081,062,978→3,448,854,533
+(15.5087% less), no isolatedwall claim. AnalyzercoarseCOST_NEUTRAL label retained
+verbatim, not pergameequivalence. Immutableoldsource5bc/test93/commonprovisional
+profile/allfourCantripsprunesOFF; no newbucketquality orHinata gateclaim and
+no cost-reframe adoption. Fourlossesneedactuald8b0recovery/rootcause beforeany
+adoption. Published21files+pins logs/cantrips-baseline-cost-20261223-codex.
+Earlierexacta162/test521 Windowsrun51189299924 completedSUCCESS; notcurrent4dd8.
+Current4dd8 officialPGOtraining32workers9x48/432ACTIVE, trainingonlycopyGENd1b3.

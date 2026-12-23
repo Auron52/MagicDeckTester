@@ -1,6 +1,6 @@
 # No-trade and Cantrips — active Codex handoff
 
-Updated **2026-12-23 00:38 UTC**. Sole owner **Codex `/root`**.
+Updated **2026-12-23 00:55 UTC**. Sole owner **Codex `/root`**.
 Goal **01a29b50-a2ee-7de3-a124-459cf5650049 ACTIVE**: pull, finish the no-trade
 handoff, then complete Cantrips through analyze-deck convergence. Continue the
 remaining authorized work; a report or running process is not completion.
@@ -13,17 +13,17 @@ rulings and deck evidence are in [analysis-Cantrips.md](analysis-Cantrips.md).
 
 - ROOT is sole source/test/build/run owner. Fresh standby **cantrips_continuity_backup_2**
   verified repository/tool access and ROOT running/fresh lease; goal01a2a049-c5a1-
-  7f83-9418-c0903c00f3c3 ACTIVE. Active-cell timer5 armed00:25:48 next00:50:48.
+  7f83-9418-c0903c00f3c3 ACTIVE. Actual25min fire00:50:48 inspected ROOT running/fresh lease; active-cell timer12 verified next01:15:58.
   Outgoing cleanup_continuity_backup reached approximate250K continuous context,
   handoff docs/design/cleanup-continuity-backup-handoff-20261223-codex.md written;
   replacement ACK verified, oldtimer82 retired. Outgoing finalreference scan
   PID289358/session43518 supervised88/89, no taskownership transfer.
 - ROOT25min: PID188084/session94757/completion1084, `OUTC/root-status-watch.py`.
-  Actual fire00:19:13.736822 AUDITED via root-status-0019-audit.json;
-  next00:44:13. Overall2h
+  Actual fire00:44:13.743687 AUDITED via root-status-0044-audit.json;
+  next01:09:13.743999. Overall2h
   PID194307/session1945/cell1136 actual22:57:23.920832 AUDITED;
   next00:57:23.921693. Inspect progress and advance stages on every fire.
-- `OUTC/owner-lease.json` renewed00:17; renew while active. A heartbeat younger
+- `OUTC/owner-lease.json` renewed00:52:40; renew while active. A heartbeat younger
   than35minutes bars takeover; uncertain ownership means read-only inspection.
 - Keep the turn active. Active-cell timers and standby are verified only while
   the conversation survives. Local attachment of saved automation is UNVERIFIED;
@@ -42,7 +42,7 @@ Build ONLY `./build.sh`; all long simulations fresh PGO. Fresh nproc at launch
 (last32), one big process plus small lane<=4cores/<=2slots per job. Existing
 measured long-tail overlap is approved; do not cancel/reduce existing runs.
 Viewer ONLY primary. No reference removal/move/reset. Last reference scan by
-reviewer:224checkouts/normal0 at22:47; all new references origin/autosave.
+outgoingstandby:224checkouts/normal0 at00:38; all new references origin/autosave.
 
 ## USER decisions
 
@@ -65,7 +65,7 @@ free at22:48 is not C:free.
 ## Trees and frozen inputs
 
 - PRIMARY `/workspaces/MagicDeckTester`, `wip/notrade-cantrips-20261222`, last
-  pushed **d59a252ca**. Runtime a7bb2d71d8e3bc656f051d3d6f5a8d51eeb078d1
+  pushed **4c5750138**. Runtime a7bb2d71d8e3bc656f051d3d6f5a8d51eeb078d1
   unchanged. NoTrade freeze prerequisite released after full qualification.
   Untracked build.lock/run4.pid belong to existing runs; preserve.
 - PRIVATE `.claude/worktrees/cantrips-convergence-20261222-codex`, branch
@@ -93,21 +93,31 @@ free at22:48 is not C:free.
 
 ## Live processes — inspect, never duplicate
 
-1. **Baseline cost400**: driver249162/session78636, engine249238/32workers,
-   `python3 OUTR/run-baseline-cost.py`, stage
-   `build/runs/cantrips-baseline-followup-20261222-codex`. Completion1714,
-   separate2h249167/session40926/cell1715 due00:27:16.082014. Holds
-   `build/cantrips-tail-next-big.lock`; a162 retainsnext-big lock. Source5bc/test93
-   old immutable PGO plus common baseline1000profile/all4prunesOFF, two200 arms
-   seed97000001 at PLAYd5b20. Last00:22:199base/199reframe=398/400 outcomes. Normal completion
-   needs child cost.rc0, wrapper.rc0 AND `baseline-cost.normal-process-exit.json`
-   actual exit0 plus final pins (wrapper writesrc before final pinasserts).
-   Then run `python3 OUTR/qualify-baseline-cost.py` (syntaxPASS, UNRUN), inspect
-   actual exit receipt field if needed. No cost verdict yet.
+0. **Fresh selected-source4dd8 PGO ACTIVE**: driver292113/session30677,
+   child292952 since00:31:00, completion2046. Separate2h292092/session10861
+   VERIFIED next02:30:03.692507. Command `python3
+   build/runs/cantrips-selected-source-pgo-4dd8-20261223-codex/driver.py run
+   /workspaces/MagicDeckTester/build/runs/cantrips-selected-source-pgo-4dd8-20261223-codex
+   --admission /workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/selected-source-pgo-4dd8.ADMISSION.json`.
+   Officialcompile1/trainfreshnproc32/9x48; CantripsTRAININGCOPYGENd1b3 only.
+   ExplicitROOTmeasuredtailapproval, actual6cores/18.54GiBavailable and distinct
+   ownershiplock. PRIVATEsrc/test/scripts/decks FROZEN. Onactualnormal0 first
+   `python3 STAGE/driver.py qualify STAGE --launcher-exit STAGE/launcher-exit.json`,
+   then current samepool1700earlyHinataPLAYcost. Never reuse/restamp oldPGO.
+1. **Baseline cost400 COMPLETE/qualified normal0**: driver249162/engine249238
+   exited; actualexternal receipt normal_exit_code0, completion1714 settled0.
+   Strictqualifier baseline-cost.qualified.json verifies all400/200pairs/settings/
+   streamedgdg/wins/work/counts/means/sums/runtime+scriptpins. Mean5.480→5.475,
+   4slower(gi6/18/100/181),5faster(3/22/63/128/173),27digestchanges.
+   Work4,081,062,978→3,448,854,533 (−15.5087%); pooledwall not isolated saving.
+   Source5bc/test93/commonbaselineprofile/allfourprunesOFF remains baseline
+   reportONLY. No cost-reframe adoption; every4slower needs recovery/rootcause
+   before adoption. Published21files+pins logs/cantrips-baseline-cost-20261223-codex.
+   Existing cost timer249167 retired naturally; tail-next-big lock released.
 2. **a162 official PGO9decks432**: wrapper206547/helper206548/session1471,
    training212787 since20:19, `python3 OUTR/build-a162-pgo.py`. Completion1288,
    separate2h206576/session14655/cell1289 actual23:55:21.827746 AUDITED, next01:55:21.835174.
-   All4prunes1 training, compile1/train32/RSS6,44pins. Latest tail~5–7cores, <1GiB.
+   All4prunes1 training, compile1/train32/RSS6,44pins. Training actual432 finished; finalLTO linking now active, onecompilelane.
    This source is obsolete versus PRIVATE4dd8/future priority integration. Old
    prepare-candidate-quality-stage.py exact-source assertion must not be relaxed
    or PGO restamped. Fresh selected-source PGO is owed; no mixed-source staging.
@@ -129,23 +139,27 @@ free at22:48 is not C:free.
    deciding minimalintegration; no source changes yet. Priorv5functional and
    eightdev cells2013/2020 actualnormal0, separate timers retired0.
 5. **Windows exact sourcea162/test521** old pushed head93c53b2ca:
-   run51189299924 pending, watcher258722/session22993/completion1747,
-   separate2h258786/session10450/cell1749 due00:43:28.902645.
+   run51189299924 COMPLETED SUCCESS; watcher258722/session22993/completion1747
+   settled; actualGitHubreceipt watch_rc0. Historicalsourcea162/test521 only.
+   00:43timerfire audited aftercompletion; timer258786 explicitlySIGTERM00:52
+   because its oldwaitcondition names nonexistentwrapper.rc; no syntheticrc.
    `python3 OUTR/watch-repaired-ring-ci.py 93c53b2caba3a15aefd5567a744ea5f77cfed57b
    wip/cantrips-convergence-20261222-codex`. Later logs-onlya0d6 source/test same.
    Current PRIVATE onplay test change is not covered by that Windows head.
 
-Small lane: prototype2 + baselineevidence1 =3slots, leave1forprioritydev after11green.
+Small lane: opportunity2 + baselineevidence1 =3slots. FreshPGOserialcompile uses biglane; do notlaunch anotherbigpool withoutnewactualmeasuredtailapproval.
 Baseline evidence wrapper273799/helper273800/session86826/completion1873 isLIVE,
 started23:23:25 usingimmutableoldPGO/allfourOFF. Separate2h273821/session98262/
 cell1874 VERIFIED due01:23:32.369746. Output `baseline-discard-evidence.wrapper.log`;
 normalexitreceipt required before cachedfollowup.
-Fresh exactonplay testhead a15a2a471 Windows watcher completion1885,
-separate2h1886, prefix `onplay-test-windows-ci.*`; verifywaiters/STARTED for
-runid/PID. Logs-onlye902 has exactsame source/test but workflow paths exclude
-logs. Earlier e902 discovery attempt1879 foundnoexpectedrun; preserve negative
-and retire its1880timer after actualexitreceipt, not a buildfailure. No CIpassyet. No additional big launch while cost is busy. Every waiter/status
-cell verified live. Completed copydev/v3 timers naturally retired.
+Current exactPRIVATEf90/source4dd8/teste7b Windows run51203185523 pending,
+watcher283702/session8646/completion1980, separate2h283699/session21840 VERIFIED
+next02:02:14.432949. Prefixspawn-mm-windows-ci.*. Oldonplaya15 run51197134788
+actuallyCANCELLED byGitHub onf90replacement; internalwatchnormal1receipt preserved,
+no build/testfailure andnoexternalnormalexitreceipt fabricated. Old93above may
+stillrun; leavefixedwork unchanged. NoCIpassclaimed. Older completedcells/timers
+retired normally. Existinglatecheck instructions below are historical except
+currentidentity/freeze evidence above.
 
 ## Completed no-trade evidence
 
@@ -504,3 +518,14 @@ Oldcost2hactualfire00:27:30.914292 AUDITED baseline-cost-2h-status-0027-audit.js
 next02:27:30.952745; actual398/400 continues. Outgoing reference scanner normal0
 (log/rc underbuild/scratch/cleanup-continuity-backup-reference-safety-20261223),
 standbyhandoff awaitingagentfinalclose; newstandby5 alreadycoversROOT.
+
+
+00:55 Dec23 progress: selected4dd8 officialPGO instrumentedcompile37steps finished,
+actual32worker training PID300627 now running9x48=432 withCantripsGENd1b3copy;
+newPGOcompletion2046 andseparate2h verified. Olda162training completed432 and
+serialfinalLTO linking, obsolete-source historyonly. Opportunitysample28/32;
+expectedmissinggdg verificationnegative remains documented, newreconciler waits
+actualengine0/originalactuallauncher1 beforeindependent32outcomequalification.
+Conditionalearlycost-tail authored4files publishedportable docs/design/
+cantrips-early-play-cost-tail-20261223/; allstage/runUNRUN, onlynewROOTfresh
+exact-stagePID/load/RAMadmissionafteractualcurrentPGOqualification permitsroute.
