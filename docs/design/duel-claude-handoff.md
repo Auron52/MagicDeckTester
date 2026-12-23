@@ -2403,3 +2403,19 @@ YAML parsing and `git diff --check` passed. Exact-head push run
 older pending **51217351892** before it started. The first prototype run
 **51216632834** is still compiling. The added CI step is scoped to this WIP
 branch and does not change the main Windows workflow on other branches.
+
+## CODEX Terastodon provider-owned prune (2026-12-23 ~01:32 UTC)
+
+The isolated narrow-menu branch advanced to **`wip/duel-tera-small-menu`
+`9aa26dab4`** (pushed, clean). A review found that `TurnSolver` still applied
+the verdict/own-count filter before invoking the provider's menu selector.
+The engine now offers every distinct legal Terastodon target set to the
+provider; `DuelBase` owns both that admission filter and the adaptive
+ranking/width selection. If no candidate satisfies the heuristic, it retains
+the legal projected own-only cast as a one-choice fallback. `git diff --check`
+passed. Exact-head Windows run **51219150481** is pending behind the in-progress
+first prototype run **51216632834**. The earlier pending run was cancelled by
+GitHub branch concurrency, as expected. The branch-only CI cap-four focused
+unit step remains in place. This is still experimental: the default remains
+eight, and the main `wip/duel-tera-put` width replays remain queued in the
+local lane. The six-weak-land unit requires exactly one menu choice.
