@@ -1,6 +1,6 @@
 # Cantrips analysis — 2026-12-22
 
-## Current checkpoint — 05:38 UTC
+## Current checkpoint — 05:57 UTC
 
 The full searched-play cost check completed all1,700 games normally. Engine,
 launcher and separate timer exited0; the strict comparison exited0 after
@@ -18,7 +18,21 @@ one optimization; full quality remains unrun. The initial diagnostic preparation
 was rejected before runtime because it copied only bundled jemalloc, while the
 explicit-loader host requires the complete pinned library closure. Preserve that
 negative stage. The v2 preparer copies the exact dependency bytes already pinned
-by the completed cost check. No source optimization has been applied.
+by the completed cost check. Three current1111 bounded3sec windows completed normally (633/315/322 samples).
+Main preparation accounts for46.41–50.93% inclusive sampled cycles; copying,
+keys and action collection overlap that ancestry. Independent review rejected
+a root-only empty-pass shortcut because native Cantrips cannot reach it.
+
+One conservative storage change is now PRIVATE commit4cda2341f/source0d6f/testd992:
+a drawn empty-stack Pass borrows the current node instead of copying the board.
+It retains actual application, AI/GameEngine constructors, keys/read witnesses,
+all budgets, menus, census, dominance and endpoint handling. A guard requires the
+borrowed step to finish immediately. One24configuration A/B test checks ordered
+plans/scripts, complete replayed states, work/priced units and read witnesses.
+Fresh official development build and10functional checks are running under
+verified actual completion and separate2h supervision. Runtime correctness,
+savings, fresh exact-source PGO and the repeated full cost gate remain pending.
+No other optimization draft was integrated.
 
 ## Previous checkpoint — 01:32 UTC
 

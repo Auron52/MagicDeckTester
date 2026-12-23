@@ -1,0 +1,7 @@
+{
+  "utc": "2026-12-23T05:36:51.950779+00:00",
+  "status": "PRELAUNCH_INPUT_REVIEW_NEGATIVE_NO_RUNTIME",
+  "reason": "v1 preparation copies bundled jemalloc only; explicit-loader host requires whole qualified pinned runtime closure. No host, loader, engine or sampler launched. Preserve v1 stage; prepare fresh v2 with same-byte pinned closure.",
+  "stage_sha256": "73ad3a612d2def9afaea4c2ac87232e7b66580e2fa3ad670527c6a5c37a86946",
+  "missing_loader": true
+}

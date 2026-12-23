@@ -1,0 +1,9 @@
+{
+  "lane_wrapper_pid": 346735,
+  "pid": 346748,
+  "runner_sha256": "b6ee5b35febb860f75d0ca59942c367f647eba39331be94c78aef6a7912d3f3a",
+  "scope": "Two physical games, two small-lane slots. No engine or sampler yet.",
+  "stage_sha256": "2210235b00da05b6281a4198842bd08de357fd4f0adaef786d5c7a40c802f37c",
+  "status": "DIAGNOSTIC_PARENT_AWAITING_MONITORED_GO",
+  "utc": "2026-12-23T05:38:06.693920+00:00"
+}

@@ -1,6 +1,6 @@
 # No-trade and Cantrips — active Codex handoff
 
-Updated **2026-12-23 05:40 UTC**. Sole owner **Codex `/root`**.
+Updated **2026-12-23 05:57 UTC**. Sole owner **Codex `/root`**.
 Goal **01a29b50-a2ee-7de3-a124-459cf5650049 ACTIVE**: pull, finish the no-trade
 handoff, then complete Cantrips through analyze-deck convergence. Continue the
 remaining authorized work; a report or running process is not completion.
@@ -20,9 +20,39 @@ Outer lanePID346735/session51474, host346748, loader346946 actual0/all7staged
 pinned dependencies verified; engine346947 started05:39:25.774793, exact
 Cantrips d5b20/provider/jobs/2workers observed. Actual completion waiter2446
 VERIFIED running before GO; separate2h346709/session2960 next07:37:57.146174.
-No game timeout. First3sec perf sampler window1 launched under one additional
-small-lane slot/session70721; actual result pending. Next: inspect bounded
-samples; choose ONE justified optimization, functional/review/freshPGO/fullcost again.
+No game timeout. Three bounded3sec perf windows completed actual0:633/315/322samples;
+MainPreparation46.41–50.93% inclusive, statecopy8.18–18.32% self, key8.18–10.98%
+self, CollectActions7.71–9.43% self. These percentages overlap and are not savings.
+Representative diagnostic completed exactT7/DG99aaa956beb37d62/u4766693;
+expensive stillrunning normally. Bounded independent Stage5 reviewer
+cantrips_profile_review goal01a2a16b-9c3f-7f62-ac83-a81e28ac8f0e active,
+timer3 due06:07:08, ROOT acknowledged backup. Reviewer and ROOT rejected a
+root-only empty-Pass shortcut: native Cantrips has no admission for empty-root
+main preparation. Selected next candidate for final static review: borrow the
+current node instead of copying GameState for ANY already-drawn empty-stack
+Pass (the step returns Complete immediately), retaining AI/GameEngine constructors,
+actual step call, key/read witnesses, all budgets/census/dominance/endpoint logic.
+PRIVATE copy-only source/test change committed and normally pushed4cda2341f,
+source0d6f1ca852c74e97bffcdbdfc79a9a2795a8b913,
+testd992a72bb558c0d16eaedaf54440738c031d9afc. Independent static approval
+OUTR/current-profile-review.{md,json}; root-only version withdrawn. Optional child
+storage borrows all drawn empty-stack Pass nodes, retaining constructors/actual
+step/key/accounting/endpoint handling; runtime guard requires Complete. One new
+24configuration A/B fixture compares ordered complete plans/scripts, exact replayed
+states, work/priced units and tutor/combat/budget read witnesses. No other draft
+applied. Development official5target build +10functional checks RUNNING
+OUTR/empty-pass-copy-v1-supervision, STAGEDSHA
+3b1706c69a800c05bbd1d50959080cfa4dd561578a89d028dd1a901891d9815f.
+Fresh32CPU/20.20GiBavailable admission05:54:57; lane1/compile1 beside baseline1+
+diagnostic2 =4smallslots, no big engine. Outer354522/session37925, host354546,
+build355395 started05:55:04.405514. Actualcompletion2492 verified beforeGO;
+separate2h354553/session23220 next07:54:15.361394. Build/qualifier scripts
+published docs/design/cantrips-empty-pass-copy-20261223 withpins; scratchqualifier
+SHAa8a6dee8e13160a3e0fbeae5ec29a946cf2176ee4827f335324004cd0c5dad21.
+Post-implementation static reviewer cantrips_profile_review newboundedtask;
+ROOTbackups/source/runtimeowner. Allactualtest outcomes pending. Exact-source PGO/newfull1700 cost UNRUN.
+Diagnostic qualifier authored syntaxPASS, actual final qualification UNRUN.
+Next: ONE reviewed copy optimization, functional/review/freshPGO/fullcost again.
 PRIVATE source/test comparison freeze released; scripts remain pinned by old
 baseline evidence. No source changes before current profiling.
 
@@ -34,22 +64,22 @@ rulings and deck evidence are in [analysis-Cantrips.md](analysis-Cantrips.md).
 
 - ROOT is sole source/test/build/run owner. Fresh standby **cantrips_continuity_backup_2**
   verified repository/tool access and ROOT running/fresh lease; goal01a2a049-c5a1-
-  7f83-9418-c0903c00f3c3 ACTIVE. Latest actualcheck05:29:24 verified ROOT running,
-  ACTIVE goal/fresh05:28lease, normal completed cost and live baseline. Active-cell timer35
-  verified armed05:29:39, next05:54:39 UTC; no ownership transfer.
+  7f83-9418-c0903c00f3c3 ACTIVE. Latest actualcheck05:54:39 verified ROOT running,
+  ACTIVE goal/fresh05:46lease, live diagnostic and baseline. Active-cell timer38
+  verified armed05:54:59, next06:19:59 UTC; no ownership transfer.
   Outgoing cleanup_continuity_backup reached approximate250K continuous context,
   handoff docs/design/cleanup-continuity-backup-handoff-20261223-codex.md written;
   replacement ACK verified, oldtimer82 retired. Outgoing finalreference scan
   PID289358/session43518 supervised88/89, no taskownership transfer.
 - ROOT25min: PID188084/session94757/completion1084, `OUTC/root-status-watch.py`.
-  Actual fire05:19:13.864238 AUDITED05:19:18 via root-status-0519-audit.json,
-  actualcost1.00core/1699outcomes/one HG game remaining; next05:44:13.868938.
+  Actual fire05:44:13.871887 AUDITED05:46:05 via root-status-0544-audit.json,
+  baseline1.01core/diagnostic1.01core, all10currentPIDs live; next06:09:13.872230.
   Earlier first10min check01:59 actual31.09cores/nohealthfailures retained.
   Overall2h
   PID194307/session1945/cell1136 actual04:57:23.974966 AUDITED04:57:55 via root-2h-status-0457-audit.json;
   next06:57:24.040756. All10PIDs live;1566outcomes, no completed comparison.
   Inspect progress and advance stages on every fire.
-- `OUTC/owner-lease.json` renewed05:37:14; renew while active. A heartbeat younger
+- `OUTC/owner-lease.json` renewed05:54:57; renew while active. A heartbeat younger
   than35minutes bars takeover; uncertain ownership means read-only inspection.
 - Keep the turn active. Active-cell timers and standby are verified only while
   the conversation survives. Local attachment of saved automation is UNVERIFIED;
@@ -137,7 +167,7 @@ provide real completion/two-hour supervision, actual launcher exit, samples
 and two-game qualification. Host/loader/engine/perf execution remains UNRUN.
 
 - PRIMARY `/workspaces/MagicDeckTester`, `wip/notrade-cantrips-20261222`, last
-  pushed **5beccf024** including both unapplied drafts, conditional profiling plan and guarded diagnostic preparation/host. Runtime a7bb2d71d8e3bc656f051d3d6f5a8d51eeb078d1
+  pushed **cc57e21e2** including both unapplied drafts, conditional profiling plan and guarded diagnostic preparation/host. Runtime a7bb2d71d8e3bc656f051d3d6f5a8d51eeb078d1
   unchanged. NoTrade freeze prerequisite released after full qualification.
   Untracked build.lock/run4.pid belong to existing runs; preserve.
 - PRIVATE `.claude/worktrees/cantrips-convergence-20261222-codex`, branch

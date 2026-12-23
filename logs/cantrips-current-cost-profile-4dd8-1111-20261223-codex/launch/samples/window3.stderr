@@ -1,0 +1,2 @@
+[ perf record: Woken up 40 times to write data ]
+[ perf record: Captured and wrote 10.156 MB /workspaces/MagicDeckTester/build/runs/cantrips-current-cost-profile-4dd8-1111-v2-20261223-codex/samples/window3.data (322 samples) ]
