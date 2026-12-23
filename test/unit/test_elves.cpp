@@ -610,6 +610,60 @@ TEST_CASE("Concordant Crossroads: a second copy puts the older one into the grav
     }
 }
 
+TEST_CASE("Same-plan haste: Crossroads lets a newly cast Priest fund Clancaller, in both apply worlds")
+{
+    GameState s = EBase();
+    EForests(s, 3);
+    EPut(s, "Llanowar Elves", 10, true); // Priest plus this Elf produce {G}{G} after the grant.
+    EHand(s, "Concordant Crossroads", 20);
+    EHand(s, "Priest of Titania", 21);
+    EHand(s, "Elvish Clancaller", 22);
+    const auto plans = TurnSolver::EnumerateMainPlans(s, true);
+    const TurnSolver::Plan* line = EFind(plans, [](const TurnSolver::Plan& p)
+    {
+        if (ECountCasts(p) != 3) { return false; }
+        const std::array<const char*, 3> names = {
+            "Concordant Crossroads", "Priest of Titania", "Elvish Clancaller" };
+        return std::all_of(names.begin(), names.end(), [&](const char* name)
+        { return std::any_of(p.actions.begin(), p.actions.end(),
+            [&](const Action& a) { return IsCast(a, name); }); });
+    });
+    REQUIRE(line != nullptr);
+    GameState roll, real;
+    EBoth(s, *line, roll, real);
+    for (const GameState* g : { &roll, &real })
+    { CHECK(EN(*g, 20) != nullptr); CHECK(EN(*g, 21) != nullptr); CHECK(EN(*g, 22) != nullptr); }
+}
+
+TEST_CASE("Same-plan haste: Priest counts an earlier Elf cast before paying Magistrate, in both apply worlds")
+{
+    // TWO Forests: tight. The board's two Llanowar are TAPPED (Elves for the count, no mana). Forest pays Mystic, Forest
+    // + the hasted Mystic pay Priest ({1}{G}), and the hasted Priest at FOUR Elves (two Llanowar, Mystic, itself) pays
+    // Magistrate's {3}{G} exactly. A Priest credited only the board's count + itself (3) is one short, so the line
+    // needs the same-plan count (with a third Forest the old credit + that Forest already paid it).
+    GameState s = EBase();
+    EForests(s, 2);
+    EPut(s, "Concordant Crossroads", 10);
+    EPut(s, "Llanowar Elves", 11, true);
+    EPut(s, "Llanowar Elves", 12, true);
+    EHand(s, "Elvish Mystic", 20);
+    EHand(s, "Priest of Titania", 21);
+    EHand(s, "Immaculate Magistrate", 22);
+    const auto plans = TurnSolver::EnumerateMainPlans(s, true);
+    const TurnSolver::Plan* line = EFind(plans, [](const TurnSolver::Plan& p)
+    {
+        if (ECountCasts(p) != 3) { return false; }
+        return std::any_of(p.actions.begin(), p.actions.end(), [](const Action& a) { return IsCast(a, "Elvish Mystic"); })
+            && std::any_of(p.actions.begin(), p.actions.end(), [](const Action& a) { return IsCast(a, "Priest of Titania"); })
+            && std::any_of(p.actions.begin(), p.actions.end(), [](const Action& a) { return IsCast(a, "Immaculate Magistrate"); });
+    });
+    REQUIRE(line != nullptr);
+    GameState roll, real;
+    EBoth(s, *line, roll, real);
+    for (const GameState* g : { &roll, &real })
+    { CHECK(EN(*g, 20) != nullptr); CHECK(EN(*g, 21) != nullptr); CHECK(EN(*g, 22) != nullptr); }
+}
+
 // ---- 8. ELVISH CLANCALLER ------------------------------------------------------------------------------------
 
 TEST_CASE("Elvish Clancaller: the tutor finds only a card named Elvish Clancaller, in BOTH worlds")
@@ -1563,6 +1617,41 @@ TEST_CASE("Elves cast order: Marwyn goes after the 1-drop she needs when she can
     CHECK(ElvesOrderPays(s, acts, { 2, 1, 0 }) == 1);
     EOrderArm on(1);
     CHECK(EArranged(s, acts) == std::vector<std::string>{ "Llanowar Elves", "Marwyn, the Nurturer", "Taunting Elf" });
+}
+
+TEST_CASE("Elves cast order: with Crossroads CAST in the line, the trial judges the forced order (CastOrderPin)")
+{
+    // Two Forests and a non-sick Priest (1 Elf). Hand: Marwyn, Crossroads, Llanowar, Taunting Elf ({2}{G}+{G}x3 = 6).
+    // Marwyn first (the list's "first if paid"): Forest, Forest, Priest(1) pay her and nothing is left -- short.
+    // Crossroads, Marwyn: Forest for Crossroads, then Forest + Priest(1) = 2 < 3 -- short.
+    // Crossroads, Llanowar, Marwyn, Taunting: the Forests pay the 1-drops, the hasted Llanowar + Priest at 2 Elves pay
+    // Marwyn, the hasted Marwyn (power 1) pays Taunting Elf -- the "marwyn-later" rung. The engine trial of a short
+    // order must not be realised as a reorder that pays (the same-line grant's apply order domain yields under the
+    // pin), or the ladder takes "ideal" (Marwyn first) believing it pays.
+    static const ElvesProvider prov;
+    GameState s = EBase();
+    s.m_provider = &prov;
+    EForests(s, 2);
+    EPut(s, "Priest of Titania", 2);
+    EHand(s, "Taunting Elf", 20); EHand(s, "Marwyn, the Nurturer", 21); EHand(s, "Llanowar Elves", 22);
+    EHand(s, "Concordant Crossroads", 23);
+    const std::vector<Action> acts = { ECastAct("Taunting Elf", 0), ECastAct("Marwyn, the Nurturer", 1),
+                                       ECastAct("Llanowar Elves", 2), ECastAct("Concordant Crossroads", 3) };
+    EOrderArm on(1);
+    CHECK(EArranged(s, acts) == std::vector<std::string>{ "Concordant Crossroads", "Llanowar Elves",
+                                                          "Marwyn, the Nurturer", "Taunting Elf" });
+}
+
+TEST_CASE("Same-plan haste: with no haste source, a mana Elf cast this turn funds nothing (CR 302.6)")
+{
+    // Two Forests; hand Llanowar, Elvish Mystic, Taunting Elf. Each summoning-sick 1-drop cannot tap, so at most two
+    // of the three resolve: no menu plan holds all three.
+    GameState s = EBase();
+    EForests(s, 2);
+    EHand(s, "Llanowar Elves", 20); EHand(s, "Elvish Mystic", 21); EHand(s, "Taunting Elf", 22);
+    const auto plans = TurnSolver::EnumerateMainPlans(s, true);
+    CHECK(EFind(plans, [](const TurnSolver::Plan& p) { return ECountCasts(p) == 3; }) == nullptr);
+    CHECK(EFind(plans, [](const TurnSolver::Plan& p) { return ECountCasts(p) == 2; }) != nullptr);
 }
 
 TEST_CASE("Elves cast order: Wellwisher Elves -- Pelt Collector after the mana Elves and before the other 1-drops")

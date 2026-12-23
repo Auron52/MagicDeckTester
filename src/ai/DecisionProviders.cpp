@@ -42,6 +42,7 @@
 #include "TurnCensus.h"             // whole-game trial tag for Gods' bottoming-only Loam A/B
 #include "../core/WorkCounters.h" // immediate-win response previews are real work
 #include "../core/RouteTape.h"     // active route replay/recording blocks native response previews
+#include "CastOrderPin.h"           // the Elves engine trial pins its forced order (castorderpin::Scope)
 #include "BoardIdentity.h"          // BoardHash: the Elves engine pay check's / the coin route's per-board memo
 
 bool FirebreathingProvider::UpkeepManaSourceSearched(const GameState& s, const Permanent& source) const
@@ -87115,6 +87116,7 @@ int ElvesOrderShortfall(const GameState& s, const std::vector<Action>& acts, con
         const std::size_t prev_n = t_elves_forced_n;
         const bool prev_in = t_elves_in_trial;
         t_elves_forced = &forced; t_elves_forced_n = plan.actions.size(); t_elves_in_trial = true;
+        const castorderpin::Scope pin;   // the apply realises THIS order (CastOrderPin.h)
         TurnSolver::ApplyPlan(copy, plan, /*is_pre_combat=*/s.phase != Phase::PostCombatMain);
         t_elves_forced = prev_forced; t_elves_forced_n = prev_n; t_elves_in_trial = prev_in;
     }

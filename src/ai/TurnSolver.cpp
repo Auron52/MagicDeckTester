@@ -41,6 +41,7 @@
 #include "../core/RevelationPackages.h"   // Blood Sun step 6: the Diabolic Revelation package axis
 #include "../core/Trace.h"
 #include "RolloutGameCacheStore.h"   // rgc::E and its widen-on-store rule (unit-tested on its own)
+#include "CastOrderPin.h"            // a provider order trial pins its forced order (the haste apply domain yields)
 #include <algorithm>
 #if defined(__linux__)
 #include <execinfo.h>   // MTG_CROSSING_LAND_STATS=3 caller chain (print-only)
@@ -15589,6 +15590,53 @@ static bool SeqWalkFixedOrder(const GameState& state, const std::vector<Action>&
                 { enter_haste_for_mana = true; break; }
             }
         }
+        // SAME-PLAN HASTE (MTG_SAME_PLAN_HASTE_SEQ, prototype): a static haste GRANT (Concordant Crossroads) joins the
+        // scratch board, so HasHasteFromLords sees it; a mana creature hasted by it, by a board lord or by its own
+        // keyword joins as a tappable source (hand identity, entered this turn); and a creature a scaled dork of the
+        // line or board counts joins too, so the dork's tap reads the line's count (Priest after Llanowar).
+        static const bool s_plan_haste = EnvOn("MTG_SAME_PLAN_HASTE_SEQ", true);
+        bool plan_haste_join = false, plan_haste_source = false;
+        if (s_plan_haste && HasteDorkCreditEnabled())
+        {
+            const int me = cp.active_player_index;
+            if (def.params.grants_haste) { plan_haste_join = true; }
+            else if (def.card.IsCreature() && (def.tmpl == CardTemplate::ManaDork || def.params.mana_rock)
+                     && !def.params.enters_tapped && !def.params.gy_land_exile_mana
+                     && (def.card.HasKeyword(Keyword::Haste) || HasHasteFromLords(def.card, cp.battlefield, me)))
+            { plan_haste_join = plan_haste_source = true; }
+            else if (def.card.IsCreature() && (def.tmpl == CardTemplate::ManaDork || def.params.mana_rock)
+                     && !def.params.enters_tapped && !def.params.gy_land_exile_mana
+                     && [&]
+                        {
+                            // A haste GRANT for every creature in the line or on our board: the dork cast BEFORE it
+                            // joins summoning-sick and taps once the grant lands (CR 302.6 / 702.10; CanTapNow reads
+                            // the grant off the scratch board), as the real game pays.
+                            auto grant = [](const CardDefinition* g)
+                            { return g != nullptr && g->params.grants_haste && g->params.affects_all_creatures; };
+                            for (int k : ord) { if (grant(cands[static_cast<std::size_t>(k)].def)) { return true; } }
+                            for (const Permanent& p : cp.battlefield)
+                            {
+                                if (p.controller_index == me && !p.def_absent
+                                    && grant(CardDatabase::Instance().LookupCached(p.card))) { return true; }
+                            }
+                            return false;
+                        }())
+            { plan_haste_join = true; }
+            else if (def.card.IsCreature())
+            {
+                auto counts = [&](const CardDefinition* sd)
+                { return sd != nullptr && sd->tmpl == CardTemplate::ManaDork && IsScaledManaDork(*sd)
+                         && !sd->params.mana_per_life_gained && !sd->params.mana_per_own_power
+                         && ScaledDorkCountsCard(def.card, sd->params); };
+                for (int k : ord) { if (counts(cands[static_cast<std::size_t>(k)].def)) { plan_haste_join = true; break; } }
+                for (std::size_t q = 0; !plan_haste_join && q < cp.battlefield.size(); ++q)
+                {
+                    const Permanent& p = cp.battlefield[q];
+                    if (p.controller_index == me && !p.def_absent && counts(CardDatabase::Instance().LookupCached(p.card)))
+                    { plan_haste_join = true; }
+                }
+            }
+        }
         bool grows_scaled_land = false;
         bool grows_devotion = false;   // ...through a devotion land: the scratch permanent is the PRINTED card
         // Nykthos (Beasts F): a persisting permanent with a coloured pip grows a devotion land's yield (creature or not).
@@ -15626,7 +15674,7 @@ static bool SeqWalkFixedOrder(const GameState& state, const std::vector<Action>&
                                  || def.params.noncreature_spell_tax > 0
                                  || (HasteDorkCreditEnabled()
                                      && def.params.other_nontoken_enters_counter_haste > 0)
-                                 || enter_haste_for_mana || grows_scaled_land
+                                 || enter_haste_for_mana || grows_scaled_land || plan_haste_join
                                  // A land-tap bonus source (Vernal Bloom / Nissa / Gauntlet): the
                                  // lands still untapped after it tap for more (the Lens note above).
                                  || def.params.land_tap_bonus > 0;
@@ -15664,6 +15712,18 @@ static bool SeqWalkFixedOrder(const GameState& state, const std::vector<Action>&
                 { if (const Card* source = current_hand_source()) { perm.card = *source; } }
                 perm.entered_this_turn = true;
                 perm.temp_haste = true;
+            }
+            else if (plan_haste_join && def.card.IsCreature())
+            {
+                // Hand identity so the scratch payer can tap it once; it entered this turn, so only a haste source
+                // (its keyword, or a lord on this scratch board) lets it tap. A counted non-mana creature just sits.
+                // current_hand_source(), not hand[a.hand_index]: an earlier free cast of this line has already left
+                // the scratch hand, shifting the indices (the enter-haste branch above reads it the same way).
+                if (!permission_card && !a.cast_from_top)
+                { if (const Card* source = current_hand_source()) { perm.card.m_number = source->m_number; } }
+                // (the full definition card: a hand Card may carry no types, and the lord / count scans read them)
+                perm.entered_this_turn = true;
+                (void)plan_haste_source;
             }
             if (def.params.chooses_creature_type)
             { perm.chosen_subtype_id = ResolveProvider(cp).ChosenCreatureSubtypeId(
@@ -16483,6 +16543,17 @@ static bool PoUnlockOrderOn()
     return heurarm::Flag(heurarm::PO_UNLOCK_ORDER, env_on);
 }
 
+// The same-plan haste prototype's ORDER DOMAIN (a grant cast in the line, a mana creature hasted on the board), read
+// at BOTH sites -- the enumeration's walk and the apply's fallback -- through this one gate, so the menu admits exactly
+// what the apply realises: MTG_SAME_PLAN_HASTE_APPLY_ORDER=0 (or SEQ=0) turns it off at both, never at one (an apply
+// that will not reorder beside a walk that still prices other orders promises lines the apply drops). Off while a
+// provider's order trial pins its forced order (CastOrderPin.h): the trial judges THAT order, not a reorder of it.
+static bool SamePlanHasteOrderDomainOn()
+{
+    static const bool on = EnvOn("MTG_SAME_PLAN_HASTE_SEQ", true) && EnvOn("MTG_SAME_PLAN_HASTE_APPLY_ORDER", true);
+    return on && !castorderpin::Pinned();
+}
+
 // Does the line hold a same-line haste for a mana creature? `any_unlock`: an unlock equip rides it. Otherwise an
 // enters-haste watcher cast beside a mana-dork cast it would haste (the walk's enter_haste_for_mana).
 static bool UnlockOrderHasHaste(const std::vector<Action>& acts, const std::vector<int>& order, bool any_unlock)
@@ -16494,10 +16565,28 @@ static bool UnlockOrderHasHaste(const std::vector<Action>& acts, const std::vect
     {
         const CardDefinition* d = acts[static_cast<std::size_t>(j)].def;
         if (d == nullptr) { continue; }
-        watcher |= d->params.other_nontoken_enters_counter_haste > 0;
+        watcher |= d->params.other_nontoken_enters_counter_haste > 0
+                || (d->params.grants_haste && d->params.affects_all_creatures && SamePlanHasteOrderDomainOn());
         dork    |= d->tmpl == CardTemplate::ManaDork;
     }
     return watcher && dork;
+}
+
+// MTG_SAME_PLAN_HASTE_SEQ (prototype): a line holding a mana creature that is hasted the turn it is cast (its keyword,
+// or a haste lord already on the board) is order-sensitive -- cast early it funds the casts after it, and a scaled one
+// (Priest of Titania) counts only the creatures cast before it -- so the walk prices the other orders too.
+static bool PlanHasteOrderDomain(const GameState& state, const std::vector<Action>& acts, const std::vector<int>& order)
+{
+    if (!SamePlanHasteOrderDomainOn() || !HasteDorkCreditEnabled() || order.size() < 2) { return false; }
+    const int me = state.active_player_index;
+    for (int j : order)
+    {
+        const CardDefinition* d = acts[static_cast<std::size_t>(j)].def;
+        if (d == nullptr || !d->card.IsCreature() || (d->tmpl != CardTemplate::ManaDork && !d->params.mana_rock)
+            || d->params.enters_tapped) { continue; }
+        if (d->card.HasKeyword(Keyword::Haste) || HasHasteFromLords(d->card, state.battlefield, me)) { return true; }
+    }
+    return false;
 }
 
 // Two casts of one card the walk cannot tell apart: same definition, kind, cost and cost mode. Swapping them in an
@@ -17022,6 +17111,7 @@ static bool SubsetPayableSequentialTail(const GameState& state, const std::vecto
                         { return cands[static_cast<std::size_t>(j)].kind == Action::Kind::ActivateVial; })
         && (UnlockOrderHasHaste(cands, order, std::any_of(sel.begin(), sel.end(), [&](int j)
                                 { return SeqWalkUnlockEquip(state, cands[static_cast<std::size_t>(j)]); }))
+            || PlanHasteOrderDomain(state, cands, order)
             || DevotionOrderDomain(state, cands, order)
             || LandAuraOrderDomain(state, cands, order)
             || EtbPutReducerOrderDomain(state, cands, order)
@@ -17282,7 +17372,9 @@ bool TurnSolver::UnlockPayableOrder(const GameState& state, const std::vector<Ac
         if (SeqWalkUnlockEquip(state, a)) { sel.push_back(i); any_unlock = true; }
         else if (SeqWalkTrailingEquip(state, a)) { sel.push_back(i); }   // priced at the walk's end, as the apply pays it
     }
-    if (!UnlockOrderHasHaste(*use, order, any_unlock) && !DevotionOrderDomain(state, *use, order)
+    if (!UnlockOrderHasHaste(*use, order, any_unlock)
+        && !PlanHasteOrderDomain(state, *use, order)
+        && !DevotionOrderDomain(state, *use, order)
         && !LandAuraOrderDomain(state, *use, order)
         && !EtbPutReducerOrderDomain(state, *use, order)
         && !BeastsLordReducerOrderDomain(state, *use, order)
@@ -23880,6 +23972,75 @@ static int HastedHandDorkXPotential(const GameState& state, int skip)
         }
     }
     return potential;
+}
+
+// SAME-PLAN HASTE SUPPLY (MTG_SAME_PLAN_HASTE_SEQ, DEFAULT ON; =0 -> as before). Prototype (a-benefit study,
+// 2026-12-20). Two shapes the enumerator's flat gate under-prices -- both a mana creature cast THIS plan that taps
+// the turn it lands -- and nothing rescued them, so the lines were unfindable at every budget (mana-oracle ENUM-GAP;
+// prototype A's augment found them, the source of most of its Elves gain):
+//   (1) a static haste GRANT cast earlier in the same plan (Concordant Crossroads: grants_haste over all creatures
+//       or a covered subtype). The rock stamp (CollectActions' hasted-creature branch) credits the BOARD's lords
+//       only, so "Crossroads, Priest, Visionary" read as if the Priest made nothing;
+//   (2) a hasted SCALED dork (Priest of Titania, Elvish Archdruid) after the plan's other counted creatures: the
+//       stamp is ScaledDorkEntryYield (board count plus itself), a lower bound, so "Mystic, Priest, Visionary"
+//       under a board Crossroads was priced one short.
+// The value is an UPPER bound on what those dorks add beyond their stamps for the selection `sel` (nullptr = every
+// candidate, the odometer's bound). > 0 marks the subset as interacting: SubsetPayableSequential, which pays each
+// cast in order on a real board, is the arbiter (rescue-only), so an over-estimate only costs a walk.
+static bool SamePlanHasteSeqOn()
+{
+    static const bool on = EnvOn("MTG_SAME_PLAN_HASTE_SEQ", true);
+    return on;
+}
+static bool PlanGrantCoversDork(const CardDefinition& g, const CardDefinition& d)
+{
+    if (!g.params.grants_haste) { return false; }
+    if (g.params.affects_all_creatures) { return true; }
+    for (const std::string& sub : g.params.subtypes_affected)
+    { for (const std::string& ds : d.card.m_subtypes) { if (sub == ds) { return true; } } }
+    return false;
+}
+static int SamePlanHasteSupply(const GameState& state, const std::vector<Action>& cands, const std::vector<int>* sel)
+{
+    if (!SamePlanHasteSeqOn() || !RockRampEnumEnabled() || !HasteDorkCastCreditOn()) { return 0; }
+    const int me = state.active_player_index;
+    const std::size_t n = sel != nullptr ? sel->size() : cands.size();
+    auto at = [&](std::size_t i) -> const Action&
+    { return cands[sel != nullptr ? static_cast<std::size_t>((*sel)[i]) : i]; };
+    int supply = 0;
+    for (std::size_t i = 0; i < n; ++i)
+    {
+        const Action& a = at(i);
+        if (a.kind != Action::Kind::CastFromHand || a.def == nullptr) { continue; }
+        const CardDefinition& d = *a.def;
+        if (!d.card.IsCreature() || (d.tmpl != CardTemplate::ManaDork && !d.params.mana_rock)
+            || d.params.enters_tapped || d.params.gy_land_exile_mana
+            || d.params.mana_per_life_gained || d.params.mana_per_own_power) { continue; }
+        const bool board_haste = d.card.HasKeyword(Keyword::Haste) || HasHasteFromLords(d.card, state.battlefield, me);
+        bool plan_grant = false;
+        for (std::size_t k = 0; !board_haste && !plan_grant && k < n; ++k)
+        {
+            if (k == i) { continue; }
+            const Action& g = at(k);
+            plan_grant = g.kind == Action::Kind::CastFromHand && g.def != nullptr && PlanGrantCoversDork(*g.def, d);
+        }
+        if (!board_haste && !plan_grant) { continue; }
+        int y = ManaProducedPerTap(d);
+        if (IsScaledManaDork(d))
+        {
+            y = ScaledDorkEntryYield(state, me, d);
+            for (std::size_t k = 0; k < n; ++k)
+            {
+                if (k == i) { continue; }
+                const Action& c = at(k);
+                if (c.kind == Action::Kind::CastFromHand && c.def != nullptr && c.def->card.IsCreature()
+                    && ScaledDorkCountsCard(c.def->card, d.params)) { ++y; }
+            }
+        }
+        const int extra = y - static_cast<int>(a.rock_mana.Total());
+        if (extra > 0) { supply += extra; }
+    }
+    return supply;
 }
 static int DorkGrowthXPotential(const GameState& state, int skip)
 {
@@ -101204,6 +101365,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCoreOnBoard(const GameState& 
     // that cast it; the cast itself must already be payable from the old pool.
     std::vector<ManaPool> enter_haste_unlock, enter_haste_unlock_nc;
     int pending_enter_haste_bound = 0;
+    const int plan_haste_bound = SamePlanHasteSupply(state, cands, nullptr);   // SAME-PLAN HASTE SUPPLY
     if (HasteDorkCreditEnabled())
     {
         bool live_enter_haste = false;
@@ -103400,19 +103562,21 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCoreOnBoard(const GameState& 
                 }
                 pending_enter_haste = watcher && dork;
             }
+            const int plan_haste_sel = plan_haste_bound > 0 ? SamePlanHasteSupply(state, cands, &sel) : 0;
+            const bool pending_plan_haste = plan_haste_sel > 0;
             // MTG_REDUCER_ORDER_DOMAIN: a same-subset spell reducer beside a cast it discounts (Urza's Incubator). Read
             // only below, and there only when no other interaction already holds (both reads are ORs with these terms),
             // so it is asked last (CPU 2026-11-28; the same verdicts).
             const bool pending_spell_reducer = !((ef_on && any_hinata_credit) || pending_noncombat_discount
-                                                 || pending_enter_haste || pending_devotion_growth
+                                                 || pending_enter_haste || pending_plan_haste || pending_devotion_growth
                                                  || pending_put_reducer || pending_lord_reducer)
                 && SpellReducerOrderDomainSel(state, cands, sel);
             if (!ef_on && !seq_on_etb && !seq_on_aura && !pending_noncombat_discount
-                && !pending_enter_haste && !pending_devotion_growth && !pending_put_reducer
+                && !pending_enter_haste && !pending_plan_haste && !pending_devotion_growth && !pending_put_reducer
                 && !pending_lord_reducer && !pending_spell_reducer)
             { return false; }
             bool interacts = (ef_on && any_hinata_credit) || pending_noncombat_discount
-                          || pending_enter_haste || pending_devotion_growth || pending_put_reducer
+                          || pending_enter_haste || pending_plan_haste || pending_devotion_growth || pending_put_reducer
                           || pending_lord_reducer || pending_spell_reducer;
             int  aura_bonus  = 0;           // new mana a same-subset land Aura brings online
             bool other_inter = interacts;   // any interaction OTHER than a land Aura?
@@ -103606,7 +103770,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCoreOnBoard(const GameState& 
             // pay. EDF seed 1100006 gi5 T2 (Kitchen + Adarkar Wastes, {Trace of Abundance, Cloud of Faeries x2}):
             // four coloured pips against pool 2 + Trace 1, rejected here, where each Cloud's two untaps pay the next
             // cast (mana-oracle ENUM-GAP). Computed only when the ceiling would reject; still an upper bound.
-            int ef_ceiling = static_cast<int>((credited ? eff : pool).Total()) + aura_bonus;
+            int ef_ceiling = static_cast<int>((credited ? eff : pool).Total()) + aura_bonus + plan_haste_sel;
             const int ef_pips = combined.ManaValue() - combined.generic;
             // ...and what the members' RESOLUTIONS add (MTG_EF_SCALAR_MEMBER_SUPPLY, DEFAULT ON; =0 -> as before): Apex's
             // ten, a joining land-tap bonus, Three Tree City growth (EfScalarMemberSupply), plus the Aura bonus once more
@@ -103685,7 +103849,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCoreOnBoard(const GameState& 
               if (EfScalarVerifyOn()) { EfScalarVerifyRefusal(state, cands, sel, "ef-scalar", ef_pips, ef_ceiling); }
               _ct.label = "ef-scalar"; return false; }
             // THE TOTAL CEILING (EfTotalCeilOn, above): demand and supply in total mana, where both are exact bounds.
-            if (EfTotalCeilOn() && !any_hinata_credit && !pending_noncombat_discount && !pending_enter_haste && !any_reveal_cost
+            if (EfTotalCeilOn() && !any_hinata_credit && !pending_noncombat_discount && !pending_enter_haste && !pending_plan_haste && !any_reveal_cost
                 && !EfScalarRefundOn()
                 && EfTotalCeilEligible(state, cands, sel, any_reducer && reducer_attach_safe && CostTricksEnabled()))
             {
@@ -105139,6 +105303,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCoreOnBoard(const GameState& 
     for (const ManaPool& u : haste_unlock) { haste_unlock_bound += u.Total(); }
     for (const ManaPool& u : enter_haste_unlock) { haste_unlock_bound += u.Total(); }
     haste_unlock_bound += pending_enter_haste_bound;
+    haste_unlock_bound += plan_haste_bound;
     // ... and the same addend for the same-turn METALCRAFT credit, for exactly the reason above and
     // under ManaPruneBound's own maintenance breadcrumb ("any FUTURE cost reducer credited per-subset
     // in consider() rather than baked into a.cost"). MEASURED, not anticipated: with the credit on but
@@ -105371,7 +105536,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCoreOnBoard(const GameState& 
     // ...and the FIRST-EQUIP WAIVER (Forge Anew / Kili): the gate's terms bake each equip's printed
     // generic, so the waived equip would be charged in full -- the same bail, to the waiver-aware
     // scalar bound (waiver_bound above). The haste-dork precedent; the gate is default OFF.
-    if (SelectionExactManaGateEnabled() && gate_relevant && !any_haste_dork
+    if (SelectionExactManaGateEnabled() && gate_relevant && !any_haste_dork && plan_haste_bound == 0
         && enter_haste_unlock.empty() && growth_bound == 0 && land_growth_bound == 0
         && !any_hinata_credit && !spec_ctx.live && !any_storied && !manaoracle::t_gate_observe
         && !sacfod.live)   // MTG_SAC_FODDER_MENU: its terms cannot see plan-made fodder -- the same bail
