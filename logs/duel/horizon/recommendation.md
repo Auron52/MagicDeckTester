@@ -103,7 +103,9 @@ player's.
   the share is of damage, not of decisive points. Needs a model change (an opponent-response window inside the
   forecast / our lookahead), not a longer forecast. (Distinct from EE's OWN-turn life loss -- fetches, shocks, pain
   lands, Eidolon triggers: 13% of EE's damage vs Burn, decisive in 77/136 -- which the forecast does not cause.)
-* **G2. The forecast under-stated burn in 144/444 EE-vs-Burn decisions** within 3 rounds of death. Part 2's C arm
+* **G2. The forecast under-stated burn in 144/444 EE-vs-Burn decisions** within 3 rounds of death, and it is general to
+  burn opponents: against Midrange Burn (duel-int census, `census.md` 1d) 42/152 (28%) across EE 23/62, Cyclone 10/54,
+  Stompy 5/19, Merfolk 4/17 (non-burn opponents: 0-6%). Part 2's C arm
   (forecasts on the real hand + library) sizes the sampling share; the rest is the forecast model (what the opponent
   is modelled to cast and when). A burn-reach term per opponent card pool is a prong-2 mitigation, not a fix.
 

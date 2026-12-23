@@ -87,6 +87,50 @@ Scripts: `build/scratch/duel/horizon/{inventory,census_static,agg_static}.py` (c
 * **The opponents' losses to EE** are board kills by Opalescence-animated enchantments (all board-visible); their
   forecast of EE shows the kill 1-2 rounds ahead.
 
+### 1d. The duel-int census pairings incl. Midrange Burn (static, added 2026-12-23)
+
+Source: the duel-int census (`build/scratch/duel/int/census`, binary 44e12994f, 200 `CEN__` jobs = 10 pairings of
+{EE, Stompy, Merfolk, Cyclone, Midrange Burn} x both seats x 10 deals; the 80 `CNR` lever jobs excluded), run through
+the same `inventory.py` -> `census_static.py` -> `agg_static.py` (+ `fix_sentinel.py`, below). Every decided game
+(200/200). **Small n: 1-20 losses per row** -- these rows extend the coverage, they do not replace Part 1's EE rows.
+
+| loser vs opp | n | death rnd | final life | dmg: opp combat / opp noncombat / opp instant on our turn / own turn | kill turn: board-visible only / new attackers / burn in kill turn | fc saw kill at dist 1 | fc saw kill at dist 2 | burn under-forecast (3-turn window, dist<=3) |
+|---|---|---|---|---|---|---|---|---|
+| Cyclone vs Stompy | 20 | 4.3 | -11.7 | 91 / 0 / 0 / 8 % | 8 / 12 / 0 | 17/20 | 7/20 | 0/68 |
+| EE vs MidBurn | 19 | 4.1 | -0.9 | 45 / 42 / 1 / 11 % | 2 / 0 / 17 | 14/19 | 10/19 | 23/62 |
+| Cyclone vs MidBurn | 18 | 3.6 | -1.2 | 54 / 34 / 0 / 12 % | 3 / 0 / 14 | 13/18 | 4/18 | 10/54 |
+| Cyclone vs Merfolk | 16 | 4.2 | -7.1 | 85 / 0 / 0 / 14 % | 16 / 0 / 1 | 13/16 | 9/16 | 3/56 |
+| EE vs Stompy | 16 | 4.1 | -11.7 | 92 / 0 / 0 / 7 % | 10 / 6 / 0 | 15/16 | 6/16 | 0/54 |
+| MidBurn vs Merfolk | 15 | 4.9 | -9.3 | 98 / 0 / 0 / 2 % | 15 / 0 / 0 | 14/15 | 6/15 | 0/52 |
+| EE vs Merfolk | 15 | 5.1 | -8.7 | 92 / 0 / 0 / 7 % | 15 / 0 / 0 | 13/15 | 13/15 | 0/51 |
+| Cyclone vs EE | 14 | 6.6 | -2.4 | 75 / 0 / 1 / 23 % | 14 / 0 / 0 | 9/14 | 6/14 | 3/50 |
+| MidBurn vs Stompy | 14 | 4.4 | -12.6 | 94 / 0 / 0 / 6 % | 8 / 5 / 0 | 10/14 | 5/14 | 0/47 |
+| Stompy vs Merfolk | 12 | 5.2 | -11.3 | 96 / 0 / 0 / 4 % | 12 / 0 / 0 | 12/12 | 10/12 | 0/40 |
+| Merfolk vs Stompy | 8 | 4.4 | -22.8 | 96 / 0 / 0 / 4 % | 5 / 3 / 0 | 7/8 | 5/8 | 0/26 |
+| Stompy vs MidBurn | 6 | 4.0 | -1.5 | 60 / 37 / 0 / 2 % | 2 / 0 / 4 | 3/6 | 3/6 | 5/19 |
+| EE vs Cyclone | 6 | 5.0 | -10.7 | 92 / 0 / 0 / 8 % | 4 / 2 / 0 | 6/6 | 6/6 | 0/22 |
+| Merfolk vs MidBurn | 5 | 5.2 | -0.6 | 48 / 48 / 0 / 5 % | 0 / 0 / 5 | 5/5 | 3/5 | 4/17 |
+| Merfolk vs EE | 5 | 8.2 | -5.0 | 91 / 0 / 0 / 9 % | 5 / 0 / 0 | 5/5 | 4/5 | 0/16 |
+| Merfolk vs Cyclone | 4 | 4.0 | -9.0 | 86 / 0 / 0 / 14 % | 0 / 4 / 0 | 4/4 | 4/4 | 0/14 |
+| Stompy vs EE | 4 | 8.5 | -4.2 | 91 / 0 / 0 / 9 % | 4 / 0 / 0 | 4/4 | 2/4 | 0/15 |
+| MidBurn vs Cyclone | 2 | 6.5 | -13.5 | 91 / 0 / 0 / 9 % | 0 / 2 / 0 | 2/2 | 2/2 | 0/7 |
+| MidBurn vs EE | 1 | 7.0 | -5.0 | 92 / 0 / 0 / 8 % | 1 / 0 / 0 | 1/1 | 1/1 | 0/3 |
+
+* **Midrange Burn as the killer repeats the Burn pattern on every deck:** burn in the kill turn EE 17/19, Cyclone
+  14/18, Stompy 4/6, Merfolk 5/5; noncombat damage 34-48% of what the loser took; final life -0.6 to -1.5 (dies by
+  inches); and **the 3-turn forecast under-stated the burn actually dealt in 42 of 152 decisions within 3 rounds of
+  death (28%: EE 23/62, Cyclone 10/54, Stompy 5/19, Merfolk 4/17)** -- the same gap as EE vs Burn (144/444, 32%), now
+  shown to be general to burn opponents, not EE-specific (recommendation G2).
+* **Midrange Burn as the loser dies to boards:** vs Merfolk 15/15 board-visible, vs Stompy 8 visible / 5 new attackers.
+* Non-EE pairings: Cyclone vs Stompy 12/20 new attackers in the kill turn (Stompy's development, as for EE vs Stompy);
+  Cyclone / Stompy / Midrange Burn vs Merfolk all board-visible.
+* **Sentinel.** `CEN__Stompy__MBurn__08` gi 7068 ended with Midrange Burn's life at -268435456 =
+  `dmgev::kLostLife` (`src/core/DamageEvents.h`: the sticky own-death sentinel), which wrecked the row mean
+  (-19.2 M). Midrange Burn, at 1 life facing Worldspine Wurm with no blockers, cast Monastery Swiftspear in round 7 paying
+  its last life point; the board was lethal next turn anyway, so the outcome does not change. `fix_sentinel.py` maps the
+  sentinel to life 0 (own-turn damage 7, as in the trace). Part 1's 9 sentinel rows are all Prevent Damage (outside the
+  small-set table), so Part 1's tables are unchanged (re-aggregated: identical).
+
 ## 2. Part 2: counterfactual arms (QUEUED; reshaped 2026-12-22 05:00Z before launch)
 
 52 deals sampled with a fixed seed (`mkman.py`, seed 20261222): set 1 = 40 castorder `CO_generic` deals (per EE
