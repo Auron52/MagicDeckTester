@@ -2583,3 +2583,25 @@ lock with the same binary, manifest, card data and output directories,
 `--threads 8 --resume`, and exact hash guards. The partial outcomes cannot
 support an arm verdict. Terastodon's cap 4/6/8 replay and the final-tip
 five-deck stage-3 census still wait for their local binaries.
+
+## CODEX stable Ghalta hold-back pin (2026-12-23 ~03:25 UTC)
+
+The Ghalta descendant is now **`wip/duel-ghalta-stable` `bb0116d26`**
+(pushed, clean). The searched cast/put action carries the physical IDs of
+held hand cards after `@GH<mask>`. The shared trigger uses those IDs, so a
+Vaultborn Tyrant watcher draw before Ghalta resolves cannot move a ranked
+mask onto the newly drawn higher-mana-value creature. Mask 8 still means hold
+every creature present at resolution; unpinned/manual calls retain the old
+class-mask fallback. The cast plan signatures include the pin, and the
+Natural Order, Turntimber, and Call tests now assert the ID-bearing carrier.
+A focused watcher-draw test checks that Terastodon stays in hand while the
+newly drawn Worldspine Wurm enters. `git diff --check` passed. Windows run
+**51236964693** is building; head-guarded local Release, focused and full
+units are queued under `build/scratch/duel/ghalta_stable_bb0/gate.sh`.
+This stable branch descends from the combined Terastodon/Image/viewer tip,
+including the Image assertion repair. It has no gate or replay verdict yet.
+
+Terastodon's provider menu remains at default ceiling 8. Its source run
+**51219606305** is still building and the local cap 4/6/8 trial awaits the
+big-box smoke and queued builds. The source already includes a one-choice
+weak-land board case; there is no measured basis to lower the ceiling yet.
