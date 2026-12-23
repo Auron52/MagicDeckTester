@@ -1486,3 +1486,10 @@ All96 tracked decklists now inventoried for generic singleton draft, rather than
 
 
 11:19 continuity cleanup: exact historical timer PIDs274424/274957 stopped via SIGTERM after confirming their original monitor receipts were logs-only no-run / cancelled. Both /proc entries absent; old waiter cells1880/1886 nowclosed with no payload. Original underlying normal-tool return metadata unavailable, so no exit0/143 inferred and no wrapper.rc invented. Request, preserved old receipts/scripts, retirement limitations and pins archived logs/cantrips-continuity-20261223-codex/obsolete-ci-timers. Activecost/baseline/currentCI/root timers untouched; no engine/build/source/test/scripts mutation.
+
+
+### 2026-12-23 11:29 UTC — timing tail, baseline audit, prepared PRIMARY controls
+
+Actualbaseline2h fire11:25:00.968959/audit11:25:05.706031, actual exec chunkc24c66exit0:1691records/1241C+450H, allWT/DGsame, same9units-only negatives.13PIDs live,cost8.998cores/baseline1.000,17.797GiB. Bufferedbaseline293wins/16headersnotfinal; savedheartbeatnoindividualRUNNINGrow, currentgameunknown. Nextbaseline2h13:25:00.969645. Audit/fire/next/normalexit/pins archived progress-1125.11:28 count1697/C3complete100/Cstd3003=499/CG148 isnotfullqualification. No source/test/scripts/build/enginechange.
+
+Authored postcost PRIMARY functional raw-collection runner docs/design/notrade-primary-functional-20261223/, ASTpass/runtimeUNRUN. Officialfourtarget1compilerbuildthenfreshunset/guardedON/OFF pay-refine and originalalready-won fixture controls; retain everynegative, positivecasecounts separatelyrequired. Exactsource/test/7planpins/currentcleanliness/costactualreceipts checked, freshlane+GO+completion+2h+owner+backup required. No stage prepared or launched. Hostedprobe/fullfixturecorrection/functional/regression/PGO/privateintegration remainseparate. Standbytimer66 next11:48:36, ROOTactive.
