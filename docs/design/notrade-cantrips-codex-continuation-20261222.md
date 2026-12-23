@@ -1,6 +1,6 @@
 # No-trade and Cantrips — active Codex handoff
 
-Updated **2026-12-23 05:20 UTC**. Sole owner **Codex `/root`**.
+Updated **2026-12-23 05:25 UTC**. Sole owner **Codex `/root`**.
 Goal **01a29b50-a2ee-7de3-a124-459cf5650049 ACTIVE**: pull, finish the no-trade
 handoff, then complete Cantrips through analyze-deck convergence. Continue the
 remaining authorized work; a report or running process is not completion.
@@ -116,7 +116,7 @@ provide real completion/two-hour supervision, actual launcher exit, samples
 and two-game qualification. Host/loader/engine/perf execution remains UNRUN.
 
 - PRIMARY `/workspaces/MagicDeckTester`, `wip/notrade-cantrips-20261222`, last
-  pushed **d34c1851b** including both unapplied drafts, conditional profiling plan and guarded diagnostic preparation. Runtime a7bb2d71d8e3bc656f051d3d6f5a8d51eeb078d1
+  pushed **5beccf024** including both unapplied drafts, conditional profiling plan and guarded diagnostic preparation/host. Runtime a7bb2d71d8e3bc656f051d3d6f5a8d51eeb078d1
   unchanged. NoTrade freeze prerequisite released after full qualification.
   Untracked build.lock/run4.pid belong to existing runs; preserve.
 - PRIVATE `.claude/worktrees/cantrips-convergence-20261222-codex`, branch
@@ -248,10 +248,11 @@ Small lane: baselineevidence1; opportunity finished. Actual1700cost uses biglane
 do not launch another big pool without new actual measured-tail approval.
 Baseline evidence wrapper273799/helper273800/session86826/completion1873 isLIVE,
 started23:23:25 usingimmutableoldPGO/allfourOFF. Separate2h273821/session98262/
-cell1874 actualfire03:24:01.860381 AUDITED03:24:38 via
-baseline-discard-evidence-2h-0323-audit.json; next05:24:01.860903. AllfourPIDs
-live, engine0.998CPUcore; bufferedoutput99winnotices/eightpositive traceheaders,
-lastfilewrite02:43:24. Buffering can lag actualprogress; no currentgi/hang/final
+cell1874 actualfire05:24:16.597863 AUDITED05:25:18 via
+baseline-discard-evidence-2h-0524-audit.json; next07:24:16.598241. Both actual
+completion cells1873/1874 reverified LIVE. AllfourPIDs live, engine0.999CPUcore;
+bufferedoutput131winnotices/12positive traceheaders, lastfilewrite05:00:43.
+This advances the earlier99/eight buffer. Buffering can lag actualprogress; no currentgi/hang/final
 label/inertia inference. First audit's exact03:23-minute assertion failed before
 writing a receipt; actual coarse-loop03:24fire retained without restamping.
 Output `baseline-discard-evidence.wrapper.log`; actualnormalexitreceipt and full
