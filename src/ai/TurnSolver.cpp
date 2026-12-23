@@ -15602,6 +15602,24 @@ static bool SeqWalkFixedOrder(const GameState& state, const std::vector<Action>&
                      && !def.params.enters_tapped && !def.params.gy_land_exile_mana
                      && (def.card.HasKeyword(Keyword::Haste) || HasHasteFromLords(def.card, cp.battlefield, me)))
             { plan_haste_join = plan_haste_source = true; }
+            else if (def.card.IsCreature() && (def.tmpl == CardTemplate::ManaDork || def.params.mana_rock)
+                     && !def.params.enters_tapped && !def.params.gy_land_exile_mana
+                     && [&]
+                        {
+                            // A haste GRANT for every creature in the line or on our board: the dork cast BEFORE it
+                            // joins summoning-sick and taps once the grant lands (CR 302.6 / 702.10; CanTapNow reads
+                            // the grant off the scratch board), as the real game pays.
+                            auto grant = [](const CardDefinition* g)
+                            { return g != nullptr && g->params.grants_haste && g->params.affects_all_creatures; };
+                            for (int k : ord) { if (grant(cands[static_cast<std::size_t>(k)].def)) { return true; } }
+                            for (const Permanent& p : cp.battlefield)
+                            {
+                                if (p.controller_index == me && !p.def_absent
+                                    && grant(CardDatabase::Instance().LookupCached(p.card))) { return true; }
+                            }
+                            return false;
+                        }())
+            { plan_haste_join = true; }
             else if (def.card.IsCreature())
             {
                 auto counts = [&](const CardDefinition* sd)
@@ -15697,9 +15715,10 @@ static bool SeqWalkFixedOrder(const GameState& state, const std::vector<Action>&
             {
                 // Hand identity so the scratch payer can tap it once; it entered this turn, so only a haste source
                 // (its keyword, or a lord on this scratch board) lets it tap. A counted non-mana creature just sits.
-                if (a.hand_index >= 0
-                    && a.hand_index < static_cast<int>(cp.players[cp.active_player_index].hand.size()))
-                { perm.card.m_number = cp.players[cp.active_player_index].hand[a.hand_index].m_number; }
+                // current_hand_source(), not hand[a.hand_index]: an earlier free cast of this line has already left
+                // the scratch hand, shifting the indices (the enter-haste branch above reads it the same way).
+                if (!permission_card && !a.cast_from_top)
+                { if (const Card* source = current_hand_source()) { perm.card.m_number = source->m_number; } }
                 // (the full definition card: a hand Card may carry no types, and the lord / count scans read them)
                 perm.entered_this_turn = true;
                 (void)plan_haste_source;
@@ -16522,6 +16541,17 @@ static bool PoUnlockOrderOn()
     return heurarm::Flag(heurarm::PO_UNLOCK_ORDER, env_on);
 }
 
+// The same-plan haste prototype's ORDER DOMAIN (a grant cast in the line, a mana creature hasted on the board), read
+// at BOTH sites -- the enumeration's walk and the apply's fallback -- through this one gate, so the menu admits exactly
+// what the apply realises: MTG_SAME_PLAN_HASTE_APPLY_ORDER=0 (or SEQ=0) turns it off at both, never at one (an apply
+// that will not reorder beside a walk that still prices other orders promises lines the apply drops). Off while a
+// provider's order trial pins its forced order (CastOrderPin.h): the trial judges THAT order, not a reorder of it.
+static bool SamePlanHasteOrderDomainOn()
+{
+    static const bool on = EnvOn("MTG_SAME_PLAN_HASTE_SEQ", true) && EnvOn("MTG_SAME_PLAN_HASTE_APPLY_ORDER", true);
+    return on && !castorderpin::Pinned();
+}
+
 // Does the line hold a same-line haste for a mana creature? `any_unlock`: an unlock equip rides it. Otherwise an
 // enters-haste watcher cast beside a mana-dork cast it would haste (the walk's enter_haste_for_mana).
 static bool UnlockOrderHasHaste(const std::vector<Action>& acts, const std::vector<int>& order, bool any_unlock)
@@ -16534,7 +16564,7 @@ static bool UnlockOrderHasHaste(const std::vector<Action>& acts, const std::vect
         const CardDefinition* d = acts[static_cast<std::size_t>(j)].def;
         if (d == nullptr) { continue; }
         watcher |= d->params.other_nontoken_enters_counter_haste > 0
-                || (EnvOn("MTG_SAME_PLAN_HASTE_SEQ", true) && d->params.grants_haste && d->params.affects_all_creatures);
+                || (d->params.grants_haste && d->params.affects_all_creatures && SamePlanHasteOrderDomainOn());
         dork    |= d->tmpl == CardTemplate::ManaDork;
     }
     return watcher && dork;
@@ -16545,8 +16575,7 @@ static bool UnlockOrderHasHaste(const std::vector<Action>& acts, const std::vect
 // (Priest of Titania) counts only the creatures cast before it -- so the walk prices the other orders too.
 static bool PlanHasteOrderDomain(const GameState& state, const std::vector<Action>& acts, const std::vector<int>& order)
 {
-    static const bool on = EnvOn("MTG_SAME_PLAN_HASTE_SEQ", true);
-    if (!on || !HasteDorkCreditEnabled() || order.size() < 2) { return false; }
+    if (!SamePlanHasteOrderDomainOn() || !HasteDorkCreditEnabled() || order.size() < 2) { return false; }
     const int me = state.active_player_index;
     for (int j : order)
     {
@@ -17342,8 +17371,7 @@ bool TurnSolver::UnlockPayableOrder(const GameState& state, const std::vector<Ac
         else if (SeqWalkTrailingEquip(state, a)) { sel.push_back(i); }   // priced at the walk's end, as the apply pays it
     }
     if (!UnlockOrderHasHaste(*use, order, any_unlock)
-        && !(EnvOn("MTG_SAME_PLAN_HASTE_APPLY_ORDER", true) && !castorderpin::Pinned()
-             && PlanHasteOrderDomain(state, *use, order))
+        && !PlanHasteOrderDomain(state, *use, order)
         && !DevotionOrderDomain(state, *use, order)
         && !LandAuraOrderDomain(state, *use, order)
         && !EtbPutReducerOrderDomain(state, *use, order)
