@@ -21,6 +21,7 @@
 //      opponent digests were tampered with must be REFUSED and kept under logs/play/diverged/.
 //   F. with DUEL_NON_EE_E2E=1 and a binary: Merfolk vs Midrange Burn through the real routes,
 //      including a format-2 save, replay audit, backup push, and overwrite refusal.
+//      DUEL_NON_EE_ONLY=1 skips the slower EE game when diagnosing F.
 //
 // NEVER writes under any real references/ directory: every save goes to a scratch git repo in os.tmpdir().
 // Usage: node test/viewer_duel_check.js [--verbose]      (exit 0 pass, 1 fail, 2 setup)
@@ -483,8 +484,10 @@ async function testNonEeEndToEnd(port, repo, origin) {
     const port = srv.address().port;
     try {
       await testRoutes(port, repo);
-      await testEndToEnd(port, repo, origin);
-      await testE2EChoices(port, repo);
+      if (process.env.DUEL_NON_EE_ONLY !== '1') {
+        await testEndToEnd(port, repo, origin);
+        await testE2EChoices(port, repo);
+      }
       await testNonEeEndToEnd(port, repo, origin);
     } finally {
       await new Promise(r => srv.close(r));
