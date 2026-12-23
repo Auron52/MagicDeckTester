@@ -1,6 +1,6 @@
 # No-trade and Cantrips — active Codex handoff
 
-Updated **2026-12-23 08:17 UTC**. Sole owner **Codex `/root`**.
+Updated **2026-12-23 08:27 UTC**. Sole owner **Codex `/root`**.
 Goal **01a29b50-a2ee-7de3-a124-459cf5650049 ACTIVE**: pull, finish the no-trade
 handoff, then complete Cantrips through analyze-deck convergence. Continue the
 remaining authorized work; a status report or running process is not completion.
@@ -167,11 +167,19 @@ Prepared follow-up artifacts (UNRUN/UNAPPLIED, current freeze preserved):
   patch actualapply-check0, likewiseUNAPPLIED. Read README/PREPARED.json/PRIMARY-PREPARED.json
   at nextsourceboundary. Currentglobalreader has noautomatic1v1gate; interacting
   callers must explicitlydisable, control-mode remainsuntouched.
-- Existing `cantrips_forced_singleton_draft` resumed a new bounded actual-main
-  singleton UNAPPLIED draft objective. Onlynewdocs/design/cantrips-main-singleton-
-  draft-20261223 belongs to that agent; no src/test/engine/build/remote actions.
-  ROOT is acknowledgedbackup; agentgoalactive/timer32verified08:07:22 next08:32:22.
-  Draft is contingent on actualcostnegative, not a savings or integration claim.
+- `docs/design/cantrips-main-singleton-draft-20261223/` now COMPLETE as a bounded
+  UNAPPLIED/UNCOMPILED proposal. Sourcepatch0c0705b5b88af85dbd7ddbc581098a92ec2c522ce03ceffbef81c6b3b811113a;
+  testpatchfa11fe990ef2b63fb42a6251640ce306b713954416563c36a2c492c5a7ceb84e,
+  six proposedcases. Agent17staticassertions and allapplychecks0; ROOT independently
+  verified22source+8stage filepins and combinedapply-check0 in ROOT-REVIEW.json.
+  Actualknown-view main re-entry is source-admissible, but real width1 frequency
+  UNMEASURED. Extra full-menu misses can warm card/payment caches/change later
+  work; six authoredtests are not an old-complete-forecast/pin oracle. Before
+  adoption require actualopportunity/misscensus, old/newunlimitednativecontinuation/
+  futurepin/state/receipt comparison, negativefallback A/A/freshnormalepochs, then
+  functional/finitequality/recovery/freshPGOcost. No guards loosened/no runtime/
+  savings claim. Contingent only if moreoptimization needed aftercurrentcost.
+  Narrow author/followupgoalsCOMPLETE; timer54 actuallyretired08:25:51.301069.
 
 Diagnostic strict completion is published; finish baseline evidence on its actual normal exit.
 Baseline separate2h actual07:24:31 audited07:25:38 in
@@ -188,10 +196,10 @@ rulings and deck evidence are in [analysis-Cantrips.md](analysis-Cantrips.md).
 
 - ROOT is sole source/test/build/run owner. Fresh standby **cantrips_continuity_backup_2**
   verified repository/tool access and ROOT running/fresh lease; goal01a2a049-c5a1-
-  7f83-9418-c0903c00f3c3 ACTIVE. Latest actualcheck08:01:11 verified ROOT running,
-  ACTIVE lease08:00:15 (<2minutes), baseline live. Standby timer50 VERIFIED
-  armed08:01:30, next08:26:30 UTC; no ownership transfer. ROOT has observed
-  actualPGOouter/timer0 and strictqualifier0, sent exact receipts to standby.
+  7f83-9418-c0903c00f3c3 ACTIVE. Latest actualcheck08:26:30 verified ROOT running,
+  ACTIVElease08:15:12 (<12minutes), livecurrentcostchain/timer andbaseline.
+  Costengine~30.77cores/RSS3.05GiB at22minutes. Standby timer52 VERIFIED
+  armed08:26:43, next08:51:43 UTC; noownershiptransfer.
   Outgoing cleanup_continuity_backup reached approximate250K continuous context,
   handoff docs/design/cleanup-continuity-backup-handoff-20261223-codex.md written;
   replacement ACK verified, oldtimer82 retired. Outgoing finalreference scan
