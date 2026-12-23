@@ -89958,6 +89958,14 @@ bool CantripsProvider::OffersOpponentLookTarget(const GameState&, const CardDefi
 bool CantripsProvider::OffersPriorityInstantCast(const GameState& s, const Action&) const
 {
     static const bool on = EnvOn("MTG_CANTRIPS_RESPONSE_PRUNE"); // DEFAULT OFF (lossy arm); =1 enables
+    // MTG_CANTRIPS_PREP_CAST_PRUNE (DEFAULT OFF, lossy until measured): the empty-stack main window's instant
+    // casts are a second route to lines the main plan enumerator already reaches (it casts the same instants,
+    // with a breakpoint re-solve after each draw), and every such cast completes a preparation endpoint that
+    // re-runs the whole base enumeration: k instants in hand open up to sum k!/(k-j)! endpoints. Census
+    // 2026-12-23 (s2002 gi45/gi115, arm B): the window's crossings were 83-87% of the units of the 16
+    // decisions that ran 135-190x their budget to the 45 s priced backstop (70% of both games' units).
+    static const bool prep = EnvOn("MTG_CANTRIPS_PREP_CAST_PRUNE"); // DEFAULT OFF; =1 enables
+    if (heurarm::Flag(heurarm::CANTRIPS_PREP_CAST_PRUNE,prep)) { return false; }
     if (!heurarm::Flag(heurarm::CANTRIPS_RESPONSE_PRUNE,on)) { return true; }
     const bool main = s.phase == Phase::PreCombatMain || s.phase == Phase::PostCombatMain;
     return main && s.stack.empty() && s.waiting_declared_attack_triggers.empty();
