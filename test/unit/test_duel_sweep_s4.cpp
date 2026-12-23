@@ -60,16 +60,32 @@ struct OppCombatScope
     explicit OppCombatScope(duelhook::OppCombatFn f) : saved(duelhook::t_opp_combat) { duelhook::t_opp_combat = f; }
     ~OppCombatScope() { duelhook::t_opp_combat = saved; }
 };
-// The opponent's notional combat kills us on every line (the flag-15 position: a 6-loyalty Chandra and a burn hand
-// against 1 life; the forecast burns us out whatever we do this turn).
+// The flag-15 position (a 6-loyalty Chandra and a burn hand against 1 life): the forecast burns us out whatever we do.
+// The sweep's shape exactly: the opponent's FIRST notional turn kills every line, so every root candidate leaves the
+// ranking at the root's SimulateEndAndStartNextTurn and no pass commits anything.
 bool OpponentKillsUs(GameState& s)
 {
     s.players[0].life = 0;
     return false;
 }
+// The pass-loop shape: the opponent's FIRST notional turn (after our T5) does not finish us, its second (after our
+// T6) does, so every live line survives this turn and dies inside the rollout (an ungraded kInvalid leaf), while the
+// crack at 1 life dies on our own turn (kOwnDeath at SimulateToEnd's loop head).
+bool OpponentKillsUsNextTurn(GameState& s)
+{
+    if (s.turn_number < 6) { return true; }
+    s.players[0].life = 0;
+    return false;
+}
+// Does the plan spend Windswept Heath? Either an explicit crack, or a Wild Growth cast: the Heath's Forest is the only
+// green source, so the mana payer cracks it (pay 1 life) to cast it -- the sweep's own shape (EE committed
+// "spells[Idyllic Tutor,Wild Growth]" and the payment cracked the Heath, life 1 -> 0).
 bool CracksHeath(const TurnSolver::Plan& p)
 {
-    for (const Action& a : p.actions) { if (a.card_name.str() == "Windswept Heath") { return true; } }
+    for (const Action& a : p.actions)
+    {
+        if (a.card_name.str() == "Windswept Heath" || a.card_name.str() == "Wild Growth") { return true; }
+    }
     return false;
 }
 // A duel side (own death live, the land timing model on) at `life`, holding Windswept Heath on the battlefield with a
@@ -206,22 +222,38 @@ TEST_CASE("Duel sweep 17: MTG_DUEL_ATTACK_HOLD searches keeping home a creature 
 TEST_CASE("Duel sweep 15: a life payment that kills us this turn ranks below a line the opponent kills next turn")
 {
     LandLifeScope land_life;
-    // The pre-fix shape: every live line dies on the opponent's notional turn (its leaf is ungraded, kInvalid), the
-    // suicide crack publishes kOwnDeath, the graded tie-break is not live, and plan.value picked the busier crack.
+    OppCombatScope opp(&OpponentKillsUsNextTurn);
+    // The crack IS offered at 1 life (a legal line: Wild Growth, paid by cracking Windswept Heath for its Forest), and it
+    // is the busier plan, so the pre-fix fallback to plan.value took it.
     {
-        OppCombatScope opp(&OpponentKillsUs);
+        GameState s = HeldHeathAt(1);
+        const std::vector<TurnSolver::Plan> plans = TurnSolver::EnumerateMainPlans(s, /*is_pre_combat=*/true);
+        bool offered = false, other = false;
+        for (const TurnSolver::Plan& q : plans) { if (CracksHeath(q)) { offered = true; } else { other = true; } }
+        REQUIRE(offered);
+        REQUIRE(other);   // "do nothing more" (and anything else) stays a plan
+    }
+    // The pre-fix shape: every live line dies on the opponent's notional turn (kInvalid), the suicide crack publishes
+    // kOwnDeath, the graded tie-break is not live, and plan.value picked the crack. With MTG_OWN_DEATH_RANKS_LAST (default
+    // ON) losing now ranks below every line still alive at the end of this turn.
+    {
         GameState s = HeldHeathAt(1);
         const TurnSolver::Plan p = TurnSolver::SolveWithLookahead(s, /*is_pre_combat=*/true, /*depth=*/2, /*max_turns=*/15);
         CHECK_FALSE(CracksHeath(p));
     }
-    // Control: with 2 life the crack is not a suicide, and it stays a candidate the search may take.
+    // Site 2 (the sweep game itself): every line dies on the opponent's FIRST notional turn, no pass commits, and the
+    // fallback was candidates.front() -- the busiest plan, the suicide crack. The fallback skips a line that kills us now.
     {
-        OppCombatScope opp(&OpponentKillsUs);
+        OppCombatScope first(&OpponentKillsUs);
+        GameState s = HeldHeathAt(1);
+        const TurnSolver::Plan p = TurnSolver::SolveWithLookahead(s, /*is_pre_combat=*/true, /*depth=*/2, /*max_turns=*/15);
+        CHECK_FALSE(CracksHeath(p));
+    }
+    // Control: with 2 life the crack is not a suicide, and the search still takes the busier line.
+    {
         GameState s = HeldHeathAt(2);
-        bool offered = false;
-        for (const TurnSolver::Plan& q : TurnSolver::EnumerateMainPlans(s, /*is_pre_combat=*/true))
-        { offered = offered || CracksHeath(q); }
-        CHECK(offered);
+        const TurnSolver::Plan p = TurnSolver::SolveWithLookahead(s, /*is_pre_combat=*/true, /*depth=*/2, /*max_turns=*/15);
+        CHECK(CracksHeath(p));
     }
 }
 
