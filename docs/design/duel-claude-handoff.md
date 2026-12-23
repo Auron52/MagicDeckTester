@@ -3135,3 +3135,17 @@ The e7 local gate was stopped while still waiting for a lane (`build.log` was
 zero bytes), marked `call_postput_e7/SUPERSEDED`. Its replacement exact-head
 Release/focused/full gate is `build/scratch/duel/call_postput_8ff/gate.sh`
 (PID 2173571); Windows run 51309938127 is pending. No passing result yet.
+
+### Queue consolidation (~10:40 UTC)
+
+The intermediate exact-head gates for c29 prefilter, 622 extraction, the
+name-only cost fix, and c57 human zero fix had all waited for a lane without
+starting (`build.log` zero bytes). Those four queued process groups were
+stopped and marked `SUPERSEDED` in their gate directories. The final 8ff
+source includes all four changes and has its own full gate; the separate
+2/3/4/6/8 numeric-cap trial remains queued. Git ancestry checks confirmed
+c29, 622 and c57 are ancestors of 8ff; the 4c45 cost fix was cherry-picked
+into its 987 ancestor. Superseded Windows runs 51294877297, 51301652377,
+51304847204, 51306957146 and 51309753684 received cancellation requests
+so the final 8ff run can start sooner. The e7 Windows build remains live as an
+early compile check. None of these cancellations is a passing gate.
