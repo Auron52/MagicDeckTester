@@ -632,6 +632,25 @@ private:
 
     // --- Turn helpers ---
 
+    // Test-only same-binary oracle: -1/1 = candidate, 0 = original forecast,
+    // 2 = full preflight followed by original forecast. No environment reader.
+    int m_main_singleton_test_mode = -1;
+    enum class MainOraclePoint { Entry, Ready, Preflight, Selected, Unwound, Applied, Invalidated, Reentry };
+    using MainOracleObserver = std::function<void(const AIEngine&, const GameState&, MainOraclePoint,
+        const TurnSolver::Plan*, const UpkeepResponseScript*)>;
+    MainOracleObserver m_main_oracle_observer;
+    void ObserveMainOracle(const GameState& state, MainOraclePoint point,
+        const TurnSolver::Plan* plan = nullptr, const UpkeepResponseScript* script = nullptr) const
+    {
+        // Ordinary whole-game trials share this AI. Keep their instrumentation
+        // out of the actual-root trace; this never controls gameplay.
+        if (m_main_oracle_observer && !m_in_rollout && m_shared_tt == nullptr)
+        { m_main_oracle_observer(*this, state, point, plan, script); }
+    }
+
+    // One actual known-view main response; never a forecast endpoint or suffix.
+    UpkeepResponseScriptRef CurrentMainSingleton(const GameState& state, bool pre) const;
+
     // Play a land from hand -- or from the library top under a play-from-top permanent (Courser of
     // Kruphix; GreedyLandChoice) -- if a land drop is available.
     bool TryPlayLand(GameState& state);
