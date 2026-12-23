@@ -2359,3 +2359,16 @@ set `MTG_DUEL_TERA_TRACE=1` so their actual menu counts can be compared; their
 scripts pass `bash -n`. No cap verdict or default change yet. On a six-weak-land
 board the focused source test requires exactly one target set, so the default
 eight remains only a ceiling, not a fixed menu width.
+
+## CODEX viewer exact-head Windows gate (2026-12-23 ~01:13 UTC)
+
+`wip/duel-viewer-land` **`890b89b76`** passed Windows run **51202324469**:
+Release build, full unit suite, viewer line-build and reference-safety checks.
+Its source files are byte-identical to the already green `wip/duel-viewer-five`
+source. The real Merfolk-vs-Midrange-Burn save/replay E2E remains queued at
+`build/scratch/duel/viewer-five/e2e.sh` behind the occupied local small-job lane.
+The primary viewer has not been changed or restarted: its running server would
+serve new static client files with its old API if the code were copied into the
+primary checkout before a coordinated restart. A fresh reference scan passed:
+90 checkouts/worktrees, every modified/untracked reference protected on origin
+or `references-autosave` (`build/scratch/duel/refscan_20261223_0105.log`).
