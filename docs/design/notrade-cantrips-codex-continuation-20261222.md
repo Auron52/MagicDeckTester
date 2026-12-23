@@ -153,6 +153,24 @@ shippedHinata folder. Same8jobs1700; no sample reduction or settings change.
   FROZEN throughnewcomparison; approved noTradeON/lifeGuardON integrates at following
   source update. 1v1 staysOFF/control-mode untouched. Other drafts remainunapplied.
 
+Prepared follow-up artifacts (UNRUN/UNAPPLIED, current freeze preserved):
+- `docs/design/cantrips-early-play-cost-20261222/compare-copy-only-cohorts.py`,
+  SHA323edc12f38f5182e26e6faf93fafc09776c4e789750e160560bd48c1c6f575a,
+  syntaxPASS. After strict actual newcompare0, invoke with OLD_STAGE NEW_STAGE
+  OLD_QUALIFIER_EXIT NEW_QUALIFIER_EXIT NEW_OUTPUT. It requires both normal0
+  receipts/completed pins/exactsource/test/all1700/8jobs, compares each deck/turn/
+  digest/work field and retains every mismatch. No engine or partialcertificate.
+- `docs/design/notrade-guarded-adoption-20261223/` contains prepared default+comments
+  patchSHAabd091a1f38f7b5a372c46e23ddac2d0aeeb1dad89b486c52535f08abf328cf3,
+  cleanapply-check onf518 only; actual runtime UNRUN. Read README/PREPARED.json
+  at nextsourceboundary. Currentglobalreader has noautomatic1v1gate; interacting
+  callers must explicitlydisable, control-mode remainsuntouched.
+- Existing `cantrips_forced_singleton_draft` resumed a new bounded actual-main
+  singleton UNAPPLIED draft objective. Onlynewdocs/design/cantrips-main-singleton-
+  draft-20261223 belongs to that agent; no src/test/engine/build/remote actions.
+  ROOT is acknowledgedbackup; agentgoalactive/timer32verified08:07:22 next08:32:22.
+  Draft is contingent on actualcostnegative, not a savings or integration claim.
+
 Diagnostic strict completion is published; finish baseline evidence on its actual normal exit.
 Baseline separate2h actual07:24:31 audited07:25:38 in
 `OUTR/baseline-discard-evidence-2h-0724-audit.json`, next09:24:31.386104.
