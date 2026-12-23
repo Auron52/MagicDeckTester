@@ -64,7 +64,7 @@ cleanup C:14→48GiB and155.9GiB internal is not compaction. Actual00:56 df C:36
 ## Trees and frozen inputs
 
 - PRIMARY `/workspaces/MagicDeckTester`, `wip/notrade-cantrips-20261222`, last
-  pushed **ba2454dac**. Runtime a7bb2d71d8e3bc656f051d3d6f5a8d51eeb078d1
+  pushed **f5a390ed4**. Runtime a7bb2d71d8e3bc656f051d3d6f5a8d51eeb078d1
   unchanged. NoTrade freeze prerequisite released after full qualification.
   Untracked build.lock/run4.pid belong to existing runs; preserve.
 - PRIVATE `.claude/worktrees/cantrips-convergence-20261222-codex`, branch
@@ -543,3 +543,11 @@ test/exact8jobs1700 and rationalebeforestaging. Source/default/profile unchanged
 maxcombinedperformance screen only. All5progressivequalityarms2250each unchanged;
 anydifferentfinalqualityselection needsitsownactualcostevidence. CurrentPGO
 qualification andfreshadmission stillrequired, allcostgamesUNRUN.
+
+01:07: previouslycomplete dev8 publication reverified allstage/comparisonpins and
+actualexternallauncher0, copied38boundedfiles+pins into logs/cantrips-priority-
+development-20261223-codex/dev8 (8wins/work/traces, census, recipes, receipts).
+README explicitly onephysicalgame/noaggregatequality/saving. Separate32sample
+still28/32, sixcompletejob summaries show some work changes but no finalverdict;
+all32/actualnormalreceipts/finalcensus/reconciler required. New4dd8training5of9
+full48gamejobs complete; olda162finalanalyzerLTO stillactive.

@@ -4,12 +4,12 @@
 
 > For first vs second main we can just choose either. I don't think it matters which.
 
-ROOT will use first main for equivalent native Cantrips lines. Keep post-combat
-replanning when Ring loot changes the hand. The existing
-`SkipsUnproductiveSecondMain` guard compares net hand/battlefield size, so blindly
-opting in would miss Ring's draw/discard substitution. A bounded read-only review
-is checking a provider-owned state-aware policy and its native timing boundaries.
-No frozen source or current PGO input has been changed for this new policy.
+Either main phase is acceptable. ROOT leaves the current phase choice in place.
+The separate first-main provider prototype passed its functional checks, but its
+bounded paired game used348,375 versus324,355 work units (+7.4055%) with the same
+T5 win and play digest. It remains OFF/unintegrated. Ring loot can change card
+identities without changing hand size, so post-combat replanning must survive.
+This one-game development result is not an aggregate quality or cost certificate.
 
 ## Latest USER clarification — floor purpose and reachability (20:14UTC)
 
@@ -78,15 +78,12 @@ policy with generic ranking or decide a worse USER rule should stay off: find
 the losses and propose an amended rule. Implementation details not yet measured
 are provisional; no pruning or new bucket policy has shipped yet.
 
-Overall overnight-chain timer852 VERIFIED, next18:55:39UTC after manual16:55
-audit; ROOT25min owner618 next17:10:25. Same-type backup43 VERIFIED due17:12:16.
-Baseline recurring2h874 VERIFIED, next19:01:16, after manual17:01 audit (599 retired).
-Current four-target repair build166679/session81221 has completion849 and2h850
-(next18:55:11). Completed run timers are retired. No closed-host/container recovery
-guarantee; keep owner turn active. Canonical exact process/receipt state is in
-notrade-cantrips-codex-continuation-20261222.md; historical sections do not
-supersede its newest checkpoint.
-
+Current ownership, exact source/build identities, live processes, actual exit
+receipts and verified timer deadlines are in
+[the active continuation](notrade-cantrips-codex-continuation-20261222.md).
+ROOT owns the task with a verified same-type standby and active goal. Keep the
+turn active; timers have no verified survival guarantee after a closed turn or
+host failure. Historical timer/PID sections below do not supersede that checkpoint.
 
 ## Pre-prune fixed1000 baseline completed — 17:58 UTC
 
