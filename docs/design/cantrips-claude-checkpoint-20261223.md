@@ -181,3 +181,19 @@ over-weights s3003 gi102, a ~1 h game: 95.7 s). Cantrips d5, every 5th gi of bot
   Census: the 135-190x root=1 SolveWithLookahead decisions have idpass_starts=0 -- all units spent in PASS 0, which
   never arms the 25x ceiling (by design: an aborted pass 0 commits cands[0]). Root=2 decisions stop at 25.0x.
   Per-candidate trace (`ceil-trace/r45.err`) running to see whether one candidate or many hold the units.
+
+## 23:20 UTC — pass-0 cost mechanism found; NATIVE_WINDOW_PASS_FIDELITY lever built (uncommitted, PRIVATE)
+- Per-candidate root trace (B gi45): T2's whole decision sits inside root pass 0, candidate 0, under a nested
+  enforce-budget solve. Cause: SolveWithLookahead opens greedywindow::Frame(depth) at its FULL depth, so a candidate
+  applied in pass k meets every native cast-trigger window (RunNativeMainContinuation -> SolveWithLookahead at
+  greedywindow::t_depth) with a depth-5 nested search, while that pass's stubs are scored at fidelity k+1.
+- PRIVATE worktree, UNCOMMITTED: `MTG_NATIVE_WINDOW_PASS_FIDELITY` (heurarm slot after CANTRIPS_PREP_CAST_PRUNE,
+  DEFAULT OFF): `NativeWindowDepth()` = min(t_depth, t_prep_host->depth) for a kLa host. Last pass unchanged -> a
+  re-price, inert at unlimited budget. Also uncommitted: print-only `MTG_PASS_CEILING_TRACE` diagnostics
+  ([pass-ceiling-lost], [root-cand]) -- strip or keep env-gated before committing.
+- Affects only owned-stack decks (stack_rules_observable: ring tempters, cast-trigger damage, cast_token_keywords;
+  triad_rules_observable: Triple Triad).
+- RUNNING (small lane, Profile binary): `nwf-tail/` = C vs C+NWF on s2002 gi45 and s3003 gi420 (bg bb7j3qwd2).
+  Also RUNNING: `recover-c/d8b0.*` (C d8 b0 on the 4 C-slower games, bg bu5i3mal8).
+- NEXT: if NWF cuts the tail, run the 200-job cohort (C+NWF vs C, Donate paused via run.sh trap), paired quality,
+  slower-game recovery; then Triple Triad check; then surface adoption to USER.
