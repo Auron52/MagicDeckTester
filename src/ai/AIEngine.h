@@ -28,6 +28,17 @@ void ReturnStagedFromHand(GameState& state);
 // aside), 0 = not, -1 = a cost the sum cannot carry.
 int LineJointPayOracleForTest(const GameState& s0, const std::vector<Action>& acts, const std::vector<int>* set_aside);
 
+// BOTTOMING COST SPLIT (measurement only, 2026-12-23). Per-thread running totals of the wall and thread-CPU
+// time spent inside the OUTERMOST AIEngine::BottomCards call (the mulligan bottoming pass, which plays out
+// candidate bottoms as games when the deck has no keep table). The batch runner differences them around
+// each game and reports bottom_ms / bottom_cpu per job, so a cost gate can exclude bottoming (USER
+// 2026-12-23: the 0.55x-Hinata bar ignores bottoming costs). Reads only clocks; play is untouched.
+namespace bottomcost
+{
+long long ThreadWallUs();
+long long ThreadCpuUs();
+}
+
 class AIEngine
 {
 public:

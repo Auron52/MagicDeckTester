@@ -60,6 +60,10 @@ struct BatchJobResult
     // SUM of this job's per-game THREAD CPU, in ms (Linux CLOCK_THREAD_CPUTIME_ID; 0 elsewhere). Unlike elapsed_ms it
     // does not move with the pool's contention mix. Not restored from a partials file (a resumed game adds 0).
     long long             cpu_ms      = 0;
+    // Of elapsed_ms / cpu_ms, the part spent inside the mulligan bottoming pass (AIEngine::BottomCards,
+    // outermost; namespace bottomcost). Measurement only: lets a cost gate exclude bottoming.
+    long long             bottom_ms   = 0;
+    long long             bottom_cpu_ms = 0;
 };
 
 // Runs a whole manifest of goldfish jobs (different decks / seeds / depths /
