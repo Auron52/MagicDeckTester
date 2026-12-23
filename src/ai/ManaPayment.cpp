@@ -17785,15 +17785,17 @@ void Observe(const GameState& state, const ManaCost& cost, bool for_creature,
 
 // DEFAULT OFF: sample complete native payments where the exact line already pays (or
 // opens an information breakpoint), then ask whether holding a spent land leaves
-// more of the visible hand payable, then (at a breakpoint) a frequency-weighted
-// sample of the remaining deck. This is an observational upper bound, not a
-// selector: a payable bill need not be a legal or useful cast at this window.
+// more of the plan's post-breakpoint cast, the visible hand, then (at a
+// breakpoint) a frequency-weighted sample of the remaining deck. This is an
+// observational upper bound, not a selector: a payable bill need not be a
+// legal or useful cast at this window.
 namespace nativesoft
 {
 inline bool On() { static const bool on = EnvOn("MTG_MANA_L2_NATIVE_SOFT_CENSUS"); return on; }
 inline std::atomic<unsigned long long> calls{0}, sampled{0}, eligible{0}, baseline_paid{0},
     baseline_hard_ok{0}, trials{0}, trial_paid{0}, hard_ok{0}, better{0}, worse{0}, equal{0},
-    unseen_eligible{0}, deck_better{0}, deck_worse{0}, deck_equal{0};
+    unseen_eligible{0}, deck_better{0}, deck_worse{0}, deck_equal{0},
+    planned_found{0}, planned_in_hand{0}, planned_better{0}, planned_worse{0}, planned_equal{0};
 struct Dump
 {
     ~Dump()
@@ -17803,10 +17805,13 @@ struct Dump
             "[l2-native-soft] calls=%llu sampled=%llu eligible=%llu baseline_paid=%llu "
             "baseline_hard_ok=%llu trials=%llu trial_paid=%llu hard_ok=%llu "
             "better=%llu worse=%llu equal=%llu unseen_eligible=%llu "
-            "deck_better=%llu deck_worse=%llu deck_equal=%llu\n",
+            "deck_better=%llu deck_worse=%llu deck_equal=%llu "
+            "planned_found=%llu planned_in_hand=%llu planned_better=%llu planned_worse=%llu planned_equal=%llu\n",
             calls.load(), sampled.load(), eligible.load(), baseline_paid.load(), baseline_hard_ok.load(),
             trials.load(), trial_paid.load(), hard_ok.load(), better.load(), worse.load(), equal.load(),
-            unseen_eligible.load(), deck_better.load(), deck_worse.load(), deck_equal.load());
+            unseen_eligible.load(), deck_better.load(), deck_worse.load(), deck_equal.load(),
+            planned_found.load(), planned_in_hand.load(), planned_better.load(), planned_worse.load(),
+            planned_equal.load());
     }
 };
 inline Dump dump;
@@ -17876,6 +17881,42 @@ void Observe(const GameState& state, const ManaCost& cost, bool for_creature,
     postapply::BeforePayObserveScope no_prepay{nullptr};
     postapply::BeforePaySelectScope no_select{nullptr};
     const RevealLogPause quiet;
+    std::optional<Demand> planned;
+    if (unseen)
+    {
+        // The plan already chose this intent. Use the applier's breakpoint
+        // predicate on cast prefixes; do not invent a second draw classifier.
+        const LineSeqView acts = LineSeqActs(*seq);
+        TurnSolver::Plan prefix;
+        prefix.searched_order = true;
+        std::size_t opener = acts.size();
+        for (std::size_t i = static_cast<std::size_t>(at); i < acts.size(); ++i)
+        {
+            const Action& action = acts[i];
+            prefix.actions.push_back(action);
+            const CardDefinition* def = action.def != nullptr ? action.def
+                : CardDatabase::Instance().LookupInterned(action.card_name);
+            if ((def != nullptr && def->params.tutor_to_battlefield_single)
+                || TurnSolver::PlanOpensBreakpointForTest(state, prefix) != 0)
+            { opener = i; break; }
+        }
+        for (std::size_t i = opener + 1; opener < acts.size() && i < acts.size(); ++i)
+        {
+            const Action& action = acts[i];
+            if (!LineSeqIsCast(action)) { continue; }
+            const CardDefinition* def = action.def != nullptr ? action.def
+                : CardDatabase::Instance().LookupInterned(action.card_name);
+            if (def == nullptr || def->card.IsLand() || def->card.m_mana_cost.has_x
+                || def->card.m_mana_cost.ManaValue() <= 0) { continue; }
+            auto hit = std::find_if(player.hand.begin(), player.hand.end(), [&](const Card& card)
+                { return card.m_name == def->card.m_name && (current == nullptr || card.m_number != current->m_number); });
+            const bool visible = hit != player.hand.end();
+            planned = Demand{visible ? *hit : def->card, def, 1};
+            planned_found.fetch_add(1, std::memory_order_relaxed);
+            if (visible) { planned_in_hand.fetch_add(1, std::memory_order_relaxed); }
+            break;
+        }
+    }
     auto pay = [&](GameState& board, const ManaCost& bill, bool creature, ManaPool* av) -> bool
     {
         OrchardPaymentTriggerScope orchard(board);
@@ -17883,7 +17924,8 @@ void Observe(const GameState& state, const ManaCost& cost, bool for_creature,
         if (!ok) { orchard.Dismiss(); }
         return ok;
     };
-    auto score = [&](const GameState& board) -> std::pair<int, int>
+    struct Score { bool planned; int hand; int deck; };
+    auto score = [&](const GameState& board) -> Score
     {
         int hand_payable = 0, deck_weight = 0;
         LineUnpaidCostScope no_line{ManaCost{}};
@@ -17896,9 +17938,10 @@ void Observe(const GameState& state, const ManaCost& cost, bool for_creature,
             return !bill.has_x && bill.ManaValue() > 0
                 && pay(probe, bill, demand.def->card.IsCreature(), nullptr);
         };
+        const bool planned_payable = planned.has_value() && pay_demand(*planned);
         for (const Demand& demand : hand) { if (pay_demand(demand)) { ++hand_payable; } }
         for (const Demand& demand : deck) { if (pay_demand(demand)) { deck_weight += demand.weight; } }
-        return {hand_payable, deck_weight};
+        return {planned_payable, hand_payable, deck_weight};
     };
     GameState base = state;
     ManaPool base_avail = available != nullptr ? *available : ManaPool{};
@@ -17931,15 +17974,21 @@ void Observe(const GameState& state, const ManaCost& cost, bool for_creature,
         if (!unseen && !LineSeqRestPays(alt, at)) { continue; }
         hard_ok.fetch_add(1, std::memory_order_relaxed);
         const auto alt_score = score(alt);
-        if (alt_score.first > base_score.first) { better.fetch_add(1, std::memory_order_relaxed); }
-        else if (alt_score.first < base_score.first) { worse.fetch_add(1, std::memory_order_relaxed); }
+        if (planned.has_value())
+        {
+            if (alt_score.planned && !base_score.planned) { planned_better.fetch_add(1, std::memory_order_relaxed); }
+            else if (!alt_score.planned && base_score.planned) { planned_worse.fetch_add(1, std::memory_order_relaxed); }
+            else { planned_equal.fetch_add(1, std::memory_order_relaxed); }
+        }
+        if (alt_score.hand > base_score.hand) { better.fetch_add(1, std::memory_order_relaxed); }
+        else if (alt_score.hand < base_score.hand) { worse.fetch_add(1, std::memory_order_relaxed); }
         else
         {
             equal.fetch_add(1, std::memory_order_relaxed);
             if (unseen)
             {
-                if (alt_score.second > base_score.second) { deck_better.fetch_add(1, std::memory_order_relaxed); }
-                else if (alt_score.second < base_score.second) { deck_worse.fetch_add(1, std::memory_order_relaxed); }
+                if (alt_score.deck > base_score.deck) { deck_better.fetch_add(1, std::memory_order_relaxed); }
+                else if (alt_score.deck < base_score.deck) { deck_worse.fetch_add(1, std::memory_order_relaxed); }
                 else { deck_equal.fetch_add(1, std::memory_order_relaxed); }
             }
         }
