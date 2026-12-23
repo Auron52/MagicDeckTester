@@ -3250,3 +3250,19 @@ pick from the menu's rank-zero own-only option and directly guards the
 run was cancelled; exact-head run **51319852890** is in progress. The f7
 Windows run and its queued Linux gate remain in flight as the predecessor
 build baseline. No final-source gate is green yet.
+
+### Terastodon menu-width direction (~11:30 UTC)
+
+The user wants the searched target list to be **very small on boards where the
+ranking is confident** and wants lower ceilings tested, not an automatic fixed
+width. The provider already applies a state-dependent useful-width limit under
+the numeric ceiling. Its focused six-weak-Plains board returns exactly one
+choice, and the two-marginal-Plains board returns at most two even when the
+ceiling is eight. The frozen `500583301` matched replay trial covers ceilings
+8, 6, 4, 3, and 2; its Release build was at 162/550 steps with no error at
+~11:30 UTC. Keep the default at eight until the paired outcome/work-unit data
+arrive. Choose a lower ceiling only after checking the actual menu sizes,
+winner/round changes, and whether the choice still represents the important
+opposing target counts on contested boards. The trial head predates later
+Call hand-cost and watcher fixes, so recheck a selected ceiling on the final
+source tip.
