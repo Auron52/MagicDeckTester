@@ -70329,6 +70329,12 @@ bool AccomplishedAlchemistProvider::UntapLoopRouteEnabled() const { return Alche
 int AlchemistComboRouteOffer(const GameState& s, int me)
 {
     manaoracle::GateObserveSuspend _gate_observe;   // a route verdict is a sub-search, not the oracle's observed menu
+    static const bool study_route_probe = EnvOn("MTG_MANA_L2_STUDY_ROUTE_PROBE");
+    if (study_route_probe)
+    {
+        std::fprintf(stderr, "[aa-route-offer] t%d stage=entry nested=%d board=%s\n",
+                     s.turn_number, aaroute::t_in_route, aaroute::BoardText(s, me).c_str());
+    }
     if (!AlchemistComboRouteOn()) { return 0; }
     if (aaroute::t_in_route > 0)
     {
@@ -70341,10 +70347,17 @@ int AlchemistComboRouteOffer(const GameState& s, int me)
     if (aaroute::StatsOn()) { aaroute::g_offers.fetch_add(1, std::memory_order_relaxed); }
     if (!prov.ComboOffPossible(s, me, nullptr))
     {
+        if (study_route_probe) { std::fprintf(stderr, "[aa-route-offer] t%d stage=rule-no\n", s.turn_number); }
         if (aaroute::StatsOn()) { aaroute::g_rule_no.fetch_add(1, std::memory_order_relaxed); }
         return 0;
     }
-    if (aaroute::Trial(s, me, /*priced=*/true).r == 1) { return 1; }
+    const aaroute::Verdict& trial = aaroute::Trial(s, me, /*priced=*/true);
+    if (study_route_probe)
+    {
+        std::fprintf(stderr, "[aa-route-offer] t%d stage=trial result=%d cut=%d links=%zu\n",
+                     s.turn_number, trial.r, trial.cut ? 1 : 0, trial.path.size());
+    }
+    if (trial.r == 1) { return 1; }
     // DISPLAY AGGRESSIVE (human play only): the rule fired and the walk did not prove it -- still offer the
     // button ("not yet proven"); a click that does not win rolls back and says so (AIEngine's combo_off
     // branch). Never in autonomous play: there an unproven route would be a candidate that claims a win.

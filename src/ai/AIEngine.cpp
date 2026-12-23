@@ -6057,6 +6057,43 @@ try
                                                 && target && library_equal;
                                             const bool same_board = strict && boardid::BoardsEqual(
                                                 scenario_bps[0].board, alt_bps[0].board);
+                                            // Copy-only rule diagnosis for payer studies. A pure-color
+                                            // capacity vector can tie while the provider's actual combo
+                                            // gate differs; record both verdicts on the exact breakpoint.
+                                            static const bool route_probe = EnvOn("MTG_MANA_L2_STUDY_ROUTE_PROBE");
+                                            if (route_probe && strict && !same_board && alt.arm == "A0"
+                                                && ResolveProvider(scenario_bps[0].board).UntapLoopRouteEnabled())
+                                            {
+                                                auto describe = [](const GameState& bp)
+                                                {
+                                                    const ManaPool p = AvailableManaPool(bp);
+                                                    std::string rule;
+                                                    const bool yes = ResolveProvider(bp).ComboOffPossible(
+                                                        bp, bp.active_player_index, &rule);
+                                                    return std::to_string(yes ? 1 : 0) + ":"
+                                                        + (rule.empty() ? "-" : rule) + ":pool="
+                                                        + std::to_string(p.white) + "," + std::to_string(p.blue)
+                                                        + "," + std::to_string(p.black) + ","
+                                                        + std::to_string(p.red) + "," + std::to_string(p.green)
+                                                        + "," + std::to_string(p.colorless) + ","
+                                                        + std::to_string(p.wild) + ":float="
+                                                        + std::to_string(bp.floating_mana.white) + ","
+                                                        + std::to_string(bp.floating_mana.blue) + ","
+                                                        + std::to_string(bp.floating_mana.black) + ","
+                                                        + std::to_string(bp.floating_mana.red) + ","
+                                                        + std::to_string(bp.floating_mana.green) + ","
+                                                        + std::to_string(bp.floating_mana.colorless) + ","
+                                                        + std::to_string(bp.floating_mana.wild);
+                                                };
+                                                std::fprintf(stderr,
+                                                    "[l2-route-rule] job=%s gi=%d turn=%d phase=%llu selected=%s native=%s alt=%s\n",
+                                                    escstats::t_job != nullptr ? escstats::t_job : "-",
+                                                    escstats::t_gi, payer_study_entry->turn_number,
+                                                    static_cast<unsigned long long>(phase_id),
+                                                    library[at].m_name.str().c_str(),
+                                                    describe(scenario_bps[0].board).c_str(),
+                                                    describe(alt_bps[0].board).c_str());
+                                            }
                                             manasolve::study::ContinuationScore alt_score;
                                             if (strict && !same_board)
                                             {

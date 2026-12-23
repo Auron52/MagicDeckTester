@@ -28,7 +28,11 @@ def main():
     parser.add_argument("scores", type=Path)
     parser.add_argument("--capacity", action="store_true",
                         help="use six-pip residual capacity instead of one-pip support")
+    parser.add_argument("--source-preserve", action="store_true",
+                        help="on equal capacity, retain native if pricing taps a strict superset of sources")
     args = parser.parse_args()
+    if args.source_preserve and not args.capacity:
+        parser.error("--source-preserve requires --capacity")
 
     vectors = {}
     for line in receipt_lines(args.receipt):
@@ -42,8 +46,13 @@ def main():
         if fields["bp"] != "0":
             continue
         key = fields["job"], fields["gi"], fields["phase"]
+        def tapped(field):
+            raw = fields.get(field)
+            return None if raw is None else frozenset() if raw == "-" else frozenset(raw.split(","))
+
         vectors[key] = (coordinates(fields["native"], args.capacity),
-                        coordinates(fields["priced"], args.capacity))
+                        coordinates(fields["priced"], args.capacity),
+                        tapped("native_tapped"), tapped("priced_tapped"))
 
     scores = defaultdict(dict)
     with args.scores.open(newline="") as source:
@@ -52,13 +61,18 @@ def main():
 
     counts = Counter()
     sums = Counter()
-    for key, (native, priced) in vectors.items():
+    for key, (native, priced, native_tapped, priced_tapped) in vectors.items():
         counts["first_vectors"] += 1
         if native is None or priced is None:
             counts["unknown_vectors"] += 1
             continue
         guard = "N" if all(a >= b for a, b in zip(native, priced)) and native != priced \
             else "PRICED_BILL"
+        source_choice = args.source_preserve and native == priced and native_tapped is not None \
+            and priced_tapped is not None and native_tapped < priced_tapped
+        if source_choice:
+            guard = "N"
+            counts["source_preserve"] += 1
         counts[f"guard_{guard}"] += 1
         arms = scores[key]
         required = "N", "PRICED_BILL", "PRICED_SEGMENT"
@@ -71,6 +85,8 @@ def main():
             continue
         counts["scored_phases"] += 1
         counts[f"scored_guard_{guard}"] += 1
+        if source_choice:
+            counts["scored_source_preserve"] += 1
         for arm in ("N", "PRICED_BILL"):
             sums[arm] += float(arms[arm]["win_weight"])
         sums["GUARD"] += float(arms[guard]["win_weight"])
