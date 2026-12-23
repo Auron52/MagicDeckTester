@@ -2605,3 +2605,24 @@ Terastodon's provider menu remains at default ceiling 8. Its source run
 **51219606305** is still building and the local cap 4/6/8 trial awaits the
 big-box smoke and queued builds. The source already includes a one-choice
 weak-land board case; there is no measured basis to lower the ceiling yet.
+
+## CODEX Terastodon CI and Incinerator Image face (2026-12-23 ~03:41 UTC)
+
+Terastodon's provider-owned adaptive menu **`wip/duel-tera-small-menu`
+`500583301`** passed exact-head Windows **51219606305**: Release build,
+full units, the cap-four Terastodon focused units, viewer line build, and
+reference-safety check all succeeded. The 4/6/8 matched Linux replays are
+still queued behind the shared box lane; this green source gate does not
+choose a default ceiling.
+
+The integrated Ghalta descendant gained an isolated Image follow-up:
+**`wip/duel-image-incinerator` `7bf432693`** (pushed, clean). It offers
+Chandra's Incinerator as a Vialed Image copy face and arms noncombat damage
+tracking when that copy enters a deck without a printed Incinerator. The
+active projection is armed when the copied permanent is projected. A new
+`Duel Q9` test checks the menu, both tracking gates, the projected face,
+and a later trigger killing an opposing creature. `git diff --check` passed.
+Exact-head Windows **51239358082** is building; its local Release, focused
+Q9, and full-unit gate is queued at
+`build/scratch/duel/image_incinerator_7bf/gate.sh`. The branch descends from
+the stable Ghalta/Terastodon/Image/viewer WIP tip but has no gate verdict yet.
