@@ -2768,3 +2768,12 @@ the worktree Release binary is byte-identical to `r6/bin/mtg.cand`. Pushed
 A/B under both big-box locks when the preceding WPA run releases them. The
 width 2/3/4/6/8 trial is separate and remains queued. A 100-checkout reference
 safety scan passed after the new sparse worktree was registered.
+
+## CODEX Midrange Burn cost localization (2026-12-23 ~07:21 UTC)
+
+The 16-game isolated Midrange Burn batch's four EE cells spent median 580 s
+of fresh/live turn CPU on EE and 52 s on Burn. EE's development forecast CPU
+was 19 s median (inside its turn cost). The 0.74–1.00K combined-CPU EE tail is
+thus concentrated in EE's own main-turn search; this narrows the stage-3
+profiling target but is not a full profiler attribution. The scratch audit is
+updated at `build/scratch/duel/midburn/check1/review.md`.
