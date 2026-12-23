@@ -2768,6 +2768,10 @@ the worktree Release binary is byte-identical to `r6/bin/mtg.cand`. Pushed
 A/B under both big-box locks when the preceding WPA run releases them. The
 width 2/3/4/6/8 trial is separate and remains queued. A 100-checkout reference
 safety scan passed after the new sparse worktree was registered.
+The r6 head `144c34eec` is not an ancestor of the width head `500583301`:
+they are divergent workstreams. The r6 A/B measures its forecast/prune changes;
+the width trial measures the newer provider target-set menu. Their combined
+behavior still needs an exact-head integration gate.
 
 ## CODEX Midrange Burn cost localization (2026-12-23 ~07:21 UTC)
 
