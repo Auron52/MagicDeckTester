@@ -448,6 +448,10 @@ static std::optional<manaoracle::PayOption> ObservePricedBillImpl(const postappl
     }
     std::map<std::string, Scenario> scenarios;
     int skipped = 0, skipped_hand = 0, skipped_deck = 0, considered = 0;
+    int x1_hand = 0, x1_deck = 0;
+    // DEFAULT OFF: a minimum useful X=1 bill lets the copied study include
+    // high-impact X spells in its hand/deck one-cast soft demands.
+    static const bool x1_scenarios = EnvOn("MTG_MANA_L2_STUDY_X1_SCENARIOS");
     auto add = [&](const Card& card, bool hand)
     {
         if (hand && payment.has_spell && card.m_number == payment.spell.m_number
@@ -457,11 +461,18 @@ static std::optional<manaoracle::PayOption> ObservePricedBillImpl(const postappl
         { ++skipped; ++(hand ? skipped_hand : skipped_deck); return; }
         const Card& printed = def->card;
         if (printed.IsLand() || printed.m_mana_cost.ManaValue() == 0) { return; }
-        if (printed.m_mana_cost.has_x)
+        if (printed.m_mana_cost.has_x && !x1_scenarios)
         { ++skipped; ++(hand ? skipped_hand : skipped_deck); return; }
         ++considered;
         const bool creature = printed.IsCreature();
-        const ManaCost& cost = printed.m_mana_cost;
+        ManaCost cost = printed.m_mana_cost;
+        if (cost.has_x)
+        {
+            cost.generic += std::max(1, cost.x_pips);
+            cost.has_x = false;
+            cost.x_pips = 0;
+            ++(hand ? x1_hand : x1_deck);
+        }
         const std::string key = cost.ToString() + (creature ? "/C" : "/N");
         Scenario& scenario = scenarios[key];
         scenario.cost = cost;
@@ -1119,7 +1130,7 @@ static std::optional<manaoracle::PayOption> ObservePricedBillImpl(const postappl
     const std::string line_owed = payment.line_owed.ToString();
     std::lock_guard<std::mutex> lock(g_output_mutex);
     std::fprintf(Output(),
-        "[%s] job=%s gi=%d seed=%llu turn=%d phase=%llu bp=%d src=%s site=%d seen=%d bill=%s line_owed=%s line_rest=%s line_held=%d line_actions=%zu modeled_actions=%zu reserved_host=%d line_unseen=%d scenarios=%zu cards=%d skipped=%d skipped_weight=%d weight=%d payable_weight=%d unknown_weight=%d marginal_unknown=%d priced_sources=%zu prices=%s verdict=%s fail_step=%d reason=%s replay=%d native_raw=%d taps=%s native_potential=%d priced_potential=%d native_potential_unknown=%d priced_potential_unknown=%d script_events=%d script_bill=%d script_engine=%d script_fail=%d script_selected=%d script_what=%s script_taps=%s replay_issue=%s replay_taps_ok=%d flex_tried=%d flex_replayed=%d flex_source=%d flex_force_hit=%d flex_pairs_tried=%d flex_pairs_replayed=%d flex_pair_a=%d flex_pair_b=%d flex_pair_force_hit=%d flex_price_tried=%d flex_price_replayed=%d flex_price_source=%d flex_price_force_hit=%d flex_potential=%d planned_demands=%d planned_skipped=%d planned_in_hand=%d planned_variant_higher=%d planned_variant_lower=%d flex_planned=%d flex_hand=%d flex_deck=%d flex_color_demand=%d flex_capacity=%d us=%lld\n",
+        "[%s] job=%s gi=%d seed=%llu turn=%d phase=%llu bp=%d src=%s site=%d seen=%d bill=%s line_owed=%s line_rest=%s line_held=%d line_actions=%zu modeled_actions=%zu reserved_host=%d line_unseen=%d scenarios=%zu cards=%d skipped=%d x1_hand=%d x1_deck=%d skipped_weight=%d weight=%d payable_weight=%d unknown_weight=%d marginal_unknown=%d priced_sources=%zu prices=%s verdict=%s fail_step=%d reason=%s replay=%d native_raw=%d taps=%s native_potential=%d priced_potential=%d native_potential_unknown=%d priced_potential_unknown=%d script_events=%d script_bill=%d script_engine=%d script_fail=%d script_selected=%d script_what=%s script_taps=%s replay_issue=%s replay_taps_ok=%d flex_tried=%d flex_replayed=%d flex_source=%d flex_force_hit=%d flex_pairs_tried=%d flex_pairs_replayed=%d flex_pair_a=%d flex_pair_b=%d flex_pair_force_hit=%d flex_price_tried=%d flex_price_replayed=%d flex_price_source=%d flex_price_force_hit=%d flex_potential=%d planned_demands=%d planned_skipped=%d planned_in_hand=%d planned_variant_higher=%d planned_variant_lower=%d flex_planned=%d flex_hand=%d flex_deck=%d flex_color_demand=%d flex_capacity=%d us=%lld\n",
         flex ? "l2-priced-flex" : known_wish ? "l2-priced-known" : segment_line ? "l2-priced-segment" : sequence_line ? "l2-priced-sequence"
         : hard_line ? "l2-priced-line" : "l2-priced-bill",
         job != nullptr ? job : "-", game_index,
@@ -1130,7 +1141,8 @@ static std::optional<manaoracle::PayOption> ObservePricedBillImpl(const postappl
         line_held ? line_rest.ToString().c_str() : "-", line_held ? 1 : 0,
         payment.line_actions.size(), modeled_actions, payment.reserved_host,
         payment.line_opens_unseen ? 1 : 0,
-        scenarios.size(), considered, skipped, skipped_weight, total_weight, payable_weight, unknown_weight,
+        scenarios.size(), considered, skipped, x1_hand, x1_deck,
+        skipped_weight, total_weight, payable_weight, unknown_weight,
         marginal_unknown, prices_by_num.size(), price_receipt.c_str(), verdict,
         fail_step, model_reason.c_str(), replayed, native_raw,
         taps.c_str(), native_potential, priced_potential,
