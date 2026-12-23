@@ -1314,6 +1314,32 @@ void ObservePrepaymentPair(const postapply::PayRec& payment, std::uint64_t phase
     std::fflush(Output());
 }
 
+void ObservePrepaymentTiming(const std::vector<long long>& micros, std::size_t calls,
+    const char* job, int game_index)
+{
+    std::vector<long long> attempted;
+    attempted.reserve(micros.size());
+    long long sum = 0;
+    for (long long us : micros)
+    {
+        if (us < 0) { continue; }
+        attempted.push_back(us);
+        sum += us;
+    }
+    std::sort(attempted.begin(), attempted.end());
+    auto percentile = [&](std::size_t numerator)
+    {
+        return attempted.empty() ? 0LL
+            : attempted[(attempted.size() - 1) * numerator / 100];
+    };
+    std::lock_guard<std::mutex> lock(g_output_mutex);
+    std::fprintf(Output(),
+        "[l2-prepayment-timing] job=%s gi=%d calls=%zu attempted=%zu sum_us=%lld p50_us=%lld p90_us=%lld p99_us=%lld max_us=%lld\n",
+        job != nullptr ? job : "-", game_index, calls, attempted.size(), sum,
+        percentile(50), percentile(90), percentile(99), percentile(100));
+    std::fflush(Output());
+}
+
 ContinuationScore ScoreContinuation(GameState board, bool pre_combat, int cap)
 {
     ContinuationScore score;

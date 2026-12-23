@@ -67,6 +67,8 @@ void ObservePrepaymentPair(const postapply::PayRec& payment, std::uint64_t phase
     int breakpoint, int site, int seen_before, bool before, bool after,
     bool before_replayed, bool after_replayed, bool same_board,
     const char* source, const char* job, int game_index);
+void ObservePrepaymentTiming(const std::vector<long long>& micros, std::size_t calls,
+    const char* job, int game_index);
 struct ContinuationScore
 {
     int enumerated = 0, checked = 0, legal = 0, lethal = 0, best_eval = -1, thrown = 0;

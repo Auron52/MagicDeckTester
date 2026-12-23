@@ -1,5 +1,9 @@
 # Prepayment flex option probe (2026-12-23)
 
+**Cost correction:** the 11.4% CPU delta below included chooser calls during copied
+alternative replays. `l2-prepay-cost-report.md` measures the corrected observer on
+real payments only. The option-parity and live-result findings below still hold.
+
 `MTG_MANA_L2_STUDY_PREPAY_PROBE=1` is a default-off, copied observer. On each recorded real outer payment, it builds the same flex candidate from the board, bill, cast line, and paying context **before native pays**. The choice runs under `CopyApplyIsolation`; no candidate is served to live play. At the first bill of a recorded breakpoint, the existing postpayment study computes its option separately, and both options are independently replayed from the same prepayment board. The observer and recorder share the same outer-payment guard, so the prepayment callback covers every recorded first bill. The post board is not read by the prepayment chooser.
 
 The focused unit compares prepayment and postpayment options with deliberately different native post boards. The rebuilt Release `mtg-test` target passed **18 one-payer study cases / 226 assertions**. A ten-game, six-deck pinned manifest first found 24 available options with equal replayed boards and six absent on both sides; 10/10 live win files and all 164 copied score rows matched its same-binary probe-off control.

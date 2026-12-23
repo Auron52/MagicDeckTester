@@ -9,7 +9,7 @@ The one-applier source and independent oracle correction are ready for the **sep
 - Source-price perturbation also generates the game 17 payment, but its normal ranker misses that gain and loses a copied win on game 31. The price sweep is not a viable ranked arm (`l2-flex-price-720-report.md`).
 - The model originally skipped X-cost cards in future hand/deck demands. Adding X=1 everywhere improved some bare priced Hinata payments in 720 games but lost two bare priced wins on disjoint fresh seeds. Separating X=1 ranking from the base source-price ledger removes those losses (`l2-flex-x1-fresh-480-report.md`, `l2-x1-rankonly-corpora-report.md`).
 - A fixed sequence that crosses a battlefield tutor cannot be proved payable or unpayable without the fetched creature and its enter effects. The resource model now reports `Unmodeled` there, and the segment study cuts at the tutor even when the payer's `line_opens_unseen` flag is false. In 720 games, 22 Jumbo fixed-sequence verdicts became unknown, all 18 live win files and every flex score row stayed equal, and four zero-win fixed-sequence score rows disappeared (`l2-tutor-boundary-report.md`).
-- A default-off prepayment observer can choose the same copied flex payment **before native pays**. In a matched 720-game corpus, 1,408 first bills had legal, board-identical pre/post options, 152 had no option in either position, and live wins and all copied scores matched probe off. The extra copied work raised whole-batch CPU 11.4% in this instrumented setting (`l2-prepayment-probe-report.md`).
+- A default-off prepayment observer can choose the same copied flex payment **before native pays**. In a matched 720-game corpus, 1,408 first bills had legal, board-identical pre/post options, 152 had no option in either position, and live wins and all copied scores matched probe off. The initial 11.4% CPU increase included unwanted observer calls in copied alternative replays. After isolating those copies, two reverse-order 720-game pairs measured +1.56% and −0.19% whole-batch CPU, with 3.26–3.41 seconds of direct chooser time over 4,677 real payments per arm (`l2-prepay-cost-report.md`).
 
 ## Current best copied arm
 
@@ -19,7 +19,7 @@ The 720-game original corpus has one flex copied-score improvement, fixed Hinata
 
 ## Next gates
 
-1. Bound prepayment cost, then serve a default-off candidate through the existing safe payment hook on both search and real apply. The copied observer has proved the option is available before native pays, but it has not changed live payment. Keep the tutor replan boundary and independent oracle. Compare with native at shipped play settings, including viewer and non-clairvoyant behavior.
+1. Serve a default-off candidate through the existing safe payment hook on both search and real apply. The copied observer has proved the option is available before native pays and bounded its real-apply study cost, but it has not changed live payment or measured search-path cost. Keep the tutor replan boundary and independent oracle. Compare with native at shipped play settings, including viewer and non-clairvoyant behavior.
 2. Model a known fetched creature's mana effect only if a hard line across the tutor becomes necessary. The current static fixed-sequence model honestly reports `Unmodeled`; its segment policy replans after the tutor.
 3. Measure cost on matched workloads and keep the soft demand ranking bounded. Exact scenario continuation ranking is an offline bound, with a heavy tail (`l2-scenario-cost-report.md`).
 

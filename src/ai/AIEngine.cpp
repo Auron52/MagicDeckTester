@@ -952,6 +952,7 @@ struct CopyApplyIsolation
 {
     RevealLogPause quiet;
     TurnSolver::ObserverIsolationScope isolate;
+    postapply::BeforePayObserveScope no_prepay{nullptr};
     const uint32_t hes = g_hand_entry_seq;
     const unsigned long long bpe = g_bp_event_epoch, str = g_summit_tap_resolutions, stbe = g_summit_tap_last_bp_epoch;
     const int sta = g_summit_tap_last_avail, stn = g_summit_tap_last_n;
@@ -5592,6 +5593,8 @@ try
             };
             std::vector<PayerStudyAlternative> payer_study_alternatives;
             std::vector<std::optional<manaoracle::PayOption>> payer_study_prepay_choices;
+            std::vector<long long> payer_study_prepay_us;
+            std::size_t payer_study_prepay_calls = 0;
             postapply::BeforePayObserveFn payer_study_before_pay;
             std::optional<postapply::BeforePayObserveScope> payer_study_before_scope;
             // DEFAULT OFF: compare the same copied flex chooser at the actual
@@ -5601,13 +5604,19 @@ try
             {
                 payer_study_before_pay = [&](const postapply::PayRec& request, std::size_t index)
                 {
+                    ++payer_study_prepay_calls;
+                    const auto start = std::chrono::steady_clock::now();
                     oneapply::CopyApplyIsolation isolated;
                     if (payer_study_prepay_choices.size() <= index)
                     { payer_study_prepay_choices.resize(index + 1); }
+                    if (payer_study_prepay_us.size() <= index)
+                    { payer_study_prepay_us.resize(index + 1, -1); }
                     if (request.line_actions.empty() || request.cost.ManaValue() == 0) { return; }
                     try
                     { payer_study_prepay_choices[index] = manasolve::study::ChoosePricedFlexBeforePayment(request); }
                     catch (...) { payer_study_prepay_choices[index].reset(); }
+                    payer_study_prepay_us[index] = std::chrono::duration_cast<std::chrono::microseconds>(
+                        std::chrono::steady_clock::now() - start).count();
                 };
                 payer_study_before_scope.emplace(&payer_study_before_pay);
             }
@@ -6289,6 +6298,11 @@ try
                         }
                     }
                 }
+            }
+            if (payer_study_real && payer_study_prepay_probe)
+            {
+                manasolve::study::ObservePrepaymentTiming(payer_study_prepay_us,
+                    payer_study_prepay_calls, escstats::t_job, escstats::t_gi);
             }
             if (d0_inline) { d0_inline_fired = TurnSolver::LiveD0InlineFired(); }
             if (d0_dig) { d0_dug = TurnSolver::LiveD0Dug(); }

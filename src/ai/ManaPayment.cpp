@@ -17734,7 +17734,10 @@ bool TapForCostShared(GameState& state, const ManaCost& cost_in, bool for_creatu
         }
     }
     if (pa_rec) { pa_pre.emplace(state); }
-    if (pa_rec && postapply::t_before_pay != nullptr)
+    // Most recorded outer payments are outside a cast line. Reject them
+    // before copying the prepayment board into an observer request.
+    if (pa_rec && postapply::t_before_pay != nullptr
+        && !pa_line_actions.empty() && cost_in.ManaValue() > 0)
     {
         postapply::PayRec request;
         request.pre = *pa_pre;
