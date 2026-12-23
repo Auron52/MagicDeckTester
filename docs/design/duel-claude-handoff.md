@@ -2959,3 +2959,8 @@ then full units. Its `ALL.DONE` is the gate marker. The earlier cap trial uses
 the unchanged selector on head `500583301`; after choosing a default cap,
 rerun the integrated exact-head gate on the chosen source. Do not treat this
 new source patch as validated until its gate finishes.
+The staged `run_final_tip.sh` now accepts the exact full-head `ALL.DONE`
+marker from this gate as well as the earlier short-head format; its full
+worktree-head check and dry-before-batch checks remain. `bash -n` and the
+wrong-head negative test passed. Do not launch it until the selected final
+source and cap have a successful exact-head gate.
