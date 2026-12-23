@@ -3036,3 +3036,6 @@ The Windows `build` run **51279966637** for integrated base head
 `c0d2ff679` completed `success` at 09:37 (its one job, “Windows build and
 checks”, also reports success). This does not validate the newer c29 prefilter
 or the two independent source commits above; their own gates remain pending.
+The post-worktree reference scan passed at 09:54: 104 checkouts/worktrees,
+every untracked or modified reference protected on origin or autosave
+(`build/scratch/duel/refscan_20261223_0950.log`).
