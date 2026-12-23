@@ -3213,3 +3213,9 @@ needs them. The test also checks the Wurm is actually in hand after apply.
 not yet a validated test or integrated source; keep `f7be65aa0`'s existing
 gate running. On a passing test, cherry-pick the fixture into the final
 source branch and run its exact-head incremental Linux gate.
+
+Follow-up **`c7c969070`** makes the Wurm in that library a name-only card,
+matching the production draw representation and exercising the follow-up
+mana-cost lookup. The earlier 5e55 Windows run was cancelled; exact-head
+Windows run 51316985909 is in progress for c7c. The test-only branch remains
+separate from the f7 source gate until this result is known.
