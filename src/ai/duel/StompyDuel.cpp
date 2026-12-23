@@ -16,6 +16,11 @@ std::string StompyDuel::DuelMulliganKey() const
 // unchanged ("Otherwise you probably want the immediate threat").
 bool StompyDuel::TutorOffersRefillBody() const { return Opp().exile_removal; }
 
+// R2-34 / USER ruling 6: Ghalta can hold creatures through a known sweeper.
+// Goldfish and opponents without that profile bit retain the put-all line.
+bool StompyDuel::OffersPutSubset(const GameState&, int, const CardDefinition& def) const
+{ return def.params.etb_put_creature_cards_from_hand && Opp().has_sweepers; }
+
 // ST3 (USER-approved 2026-12-20: "with 1v1 we do need different heuristics for things like the stompy 'lethal' case.
 // That isn't to say we don't go for it in a good number of cases, though."; and: "we need to consider all removal,
 // counterspells etc., not even just Parallax Wave"). The USER-authored tutor ranking collapses Worldly Tutor / Natural

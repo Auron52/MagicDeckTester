@@ -5,7 +5,6 @@
 //        less obvious to me. I suppose if our opponent is known for removal and especially the type that exiles (so
 //        that Worldspine Wurm is not so great) it would be quite good because it refills our hand. Otherwise you
 //        probably want the immediate threat."): TutorOffersRefillBody vs an exile_removal opponent profile.
-// Planned: WP17 (ruling 6: Ghalta OffersPutSubset vs has_sweepers).
 #include "DuelBase.h"
 
 class StompyDuel final : public DuelBase<StompyProvider>
@@ -18,6 +17,7 @@ public:
 
 protected:
     bool TutorOffersRefillBody() const override;
+    bool OffersPutSubset(const GameState& s, int controller, const CardDefinition& def) const override;
     // ST3 (USER-approved 2026-12-20; docs/design/duel-threat-tiers-draft.md section 7):
     // the opponent can block, remove, counter or blank the swing (StompyDuel.cpp).
     bool TutorKillContested(const GameState& s, int controller, int kill_in_turns) const override;

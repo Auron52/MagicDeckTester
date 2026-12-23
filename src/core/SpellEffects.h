@@ -16217,6 +16217,49 @@ inline void ResolveEachPlayerSacrificeCreatureEtb(GameState& state, int controll
 namespace dmgrx { inline void EtbChoosePlayer(GameState& s, int controller, int entered_index,
                                               const CardDefinition& def, int etb_kx); }   // DamageReflection.h
 inline void ResolveAltisaurFights(GameState& state, int controller, int self_number, const std::string& pin);
+// Ghalta's duel hold-back axis uses at most three name classes (eight masks).
+// Duplicates of a name move together; the fourth and later classes deploy in
+// the ordinary masks, while mask 8 holds the whole hand. The same ordering is
+// read when a searched cast resolves, after that Ghalta has left the hand.
+inline std::vector<std::string> GhaltaHoldbackClasses(const GameState& state, int controller,
+                                                      int exclude_hand_index = -1,
+                                                      int* total_classes = nullptr)
+{
+    std::map<std::string, int> by_name;
+    const auto& hand = state.players[static_cast<std::size_t>(controller)].hand;
+    for (int i = 0; i < static_cast<int>(hand.size()); ++i)
+    {
+        if (i == exclude_hand_index || hand[static_cast<std::size_t>(i)].m_is_staged) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(hand[static_cast<std::size_t>(i)]);
+        const Card& c = d ? d->card : hand[static_cast<std::size_t>(i)];
+        if (c.IsCreature()) { by_name[c.m_name.str()] = c.m_mana_cost.ManaValue(); }
+    }
+    if (total_classes != nullptr) { *total_classes = static_cast<int>(by_name.size()); }
+    std::vector<std::pair<std::string, int>> ranked(by_name.begin(), by_name.end());
+    std::sort(ranked.begin(), ranked.end(), [](const auto& a, const auto& b)
+    { return a.second != b.second ? a.second > b.second : a.first < b.first; });
+    std::vector<std::string> out;
+    for (const auto& [name, mv] : ranked)
+    {
+        (void)mv;
+        if (out.size() == 3) { break; }
+        out.push_back(name);
+    }
+    return out;
+}
+inline int GhaltaClassCount(const GameState& state, int controller, const std::string& name,
+                           int exclude_hand_index = -1)
+{
+    int n = 0;
+    const auto& hand = state.players[static_cast<std::size_t>(controller)].hand;
+    for (int i = 0; i < static_cast<int>(hand.size()); ++i)
+    {
+        if (i != exclude_hand_index && !hand[static_cast<std::size_t>(i)].m_is_staged
+            && hand[static_cast<std::size_t>(i)].m_name.str() == name) { ++n; }
+    }
+    return n;
+}
+
 inline void FireOwnEtbTriggersBody(GameState& state, int controller, int entered_index,
                                    const std::string& chosen_tutor, int etb_kx)
 {
@@ -16664,21 +16707,20 @@ inline void FireOwnEtbTriggersBody(GameState& state, int controller, int entered
     // triggering one card at a time would instead make Craterhoof's X depend on where it happened
     // to sit in hand order -- the difference between a lethal swing and a damp one.
     //
-    // "ANY NUMBER" IS MODELLED AS ALL, and that is weakly dominant HERE rather than universally:
-    // the opponent never blocks, never removes and never sweeps, so an extra body is never a
-    // liability, and the one card that could punish a free deploy -- Terastodon, whose live mode in
-    // this sim destroys OUR OWN noncreature permanents -- picks its K at resolution and may pick 0.
-    // [bracket note] A real game absolutely can want a subset (holding a creature for a second
-    // Ghalta, playing around a sweeper), and HUMAN PLAY IS NOT OFFERED THE CHOICE here -- that is a
-    // known narrowing of a legal decision, recorded in docs/design/ rather than papered over.
-    // Deliberately NOT a searched subset axis: 2^|creatures in hand| plan variants is the exact
-    // multiplicative explosion just removed from Turntimber.
+    // Goldfish and unpinned entries still put all, preserving the USER's 2026-09-17 ruling.
+    // A duel search against a sweeper-capable opponent may pin etb_kx=1..7 to hold back
+    // name-folded creature classes, 8 to hold all, or 9..11 to hold one copy of a
+    // duplicated class. The bounded axis is emitted by
+    // TurnSolver only when the duel provider offers it. Human play still has no subset UI.
     if (p.etb_put_creature_cards_from_hand)
     {
         // The cast's searched Terastodon target set is consumed by the first Terastodon
         // among the simultaneous entrants. A second one retains its ordinary rule.
         TeraPutChoiceScope tera_put_scope(chosen_tutor);
         Player& gp = state.players[controller];
+        const std::vector<std::string> hold_classes = etb_kx > 0 && etb_kx < 12 && etb_kx != 8
+            ? GhaltaHoldbackClasses(state, controller) : std::vector<std::string>();
+        bool held_one = false;
         std::vector<Card> deploy;
         for (int hi = static_cast<int>(gp.hand.size()) - 1; hi >= 0; --hi)
         {
@@ -16686,6 +16728,17 @@ inline void FireOwnEtbTriggersBody(GameState& state, int controller, int entered
             const CardDefinition* hd = CardDatabase::Instance().LookupCached(gp.hand[hi]);
             const Card& hc = hd ? hd->card : gp.hand[hi];
             if (!hc.IsCreature()) { continue; }
+            if (etb_kx == 8) { continue; }
+            bool held = false;
+            for (std::size_t ci = 0; ci < hold_classes.size(); ++ci)
+            {
+                if (etb_kx < 8 && (etb_kx & (1 << ci)) != 0 && hc.m_name.str() == hold_classes[ci])
+                { held = true; break; }
+                if (!held_one && etb_kx == 9 + static_cast<int>(ci)
+                    && hc.m_name.str() == hold_classes[ci])
+                { held = held_one = true; break; }
+            }
+            if (held) { continue; }
             Card moved = gp.hand[hi];
             gp.hand.erase(gp.hand.begin() + hi);
             deploy.push_back(std::move(moved));

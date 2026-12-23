@@ -59554,6 +59554,56 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
         }
     }
 
+    // GHALTA HOLD-BACK (duel WP17). Against a sweeper-capable opponent, putting all creature
+    // cards is not always best. The provider offers this axis; the shared resolver groups
+    // same-name copies, searches masks over at most three groups, and adds one all-held
+    // option when more groups exist. Zero remains the old put-all line. A held Terastodon
+    // never fires its ETB, so all of that cast's Terastodon target pins are equivalent;
+    // retain one such variant per mask instead of multiplying two irrelevant axes.
+    if (!HumanPlayActive() && ((g_search_candidate_enum && !t_rollout_narrow) || g_condemn_root_turn < 0))
+    {
+        const int me = state.active_player_index;
+        const std::size_t n = actions.size();
+        std::set<std::tuple<int, int, std::string, std::string, bool>> held_tera_seen;
+        for (std::size_t i = 0; i < n; ++i)
+        {
+            const Action a = actions[i];
+            if (a.kind != Action::Kind::CastFromHand || a.def == nullptr
+                || !a.def->params.etb_put_creature_cards_from_hand || a.chosen_x != 0
+                || !ResolveProvider(state).OffersPutSubset(state, me, *a.def)) { continue; }
+            if (!a.remand_by.empty() && a.remand_chain_by.empty() && !a.def->params.cant_be_countered)
+            { continue; }
+            int total = 0;
+            const std::vector<std::string> classes = GhaltaHoldbackClasses(state, me, a.hand_index, &total);
+            const auto tera = std::find(classes.begin(), classes.end(), "Terastodon");
+            auto held_key = [&](int mask)
+            { return std::make_tuple(a.hand_index, mask, a.remand_by.str(), a.remand_chain_by.str(), a.alt_cost); };
+            for (int mask = 1; mask < (1 << classes.size()); ++mask)
+            {
+                const bool holds_tera = tera != classes.end()
+                    && (mask & (1 << std::distance(classes.begin(), tera))) != 0;
+                if (holds_tera && !held_tera_seen.insert(held_key(mask)).second) { continue; }
+                Action v = a;   // copy before push_back (reallocation)
+                v.chosen_x = mask;
+                actions.push_back(std::move(v));
+            }
+            for (std::size_t ci = 0; ci < classes.size(); ++ci)
+            {
+                if (GhaltaClassCount(state, me, classes[ci], a.hand_index) < 2) { continue; }
+                Action v = a;
+                v.chosen_x = 9 + static_cast<int>(ci);   // one held copy, same-name identities folded
+                actions.push_back(std::move(v));
+            }
+            if (total > static_cast<int>(classes.size())
+                && held_tera_seen.insert(held_key(8)).second)
+            {
+                Action v = a;
+                v.chosen_x = 8;   // hold every creature, including classes outside the three-bit mask
+                actions.push_back(std::move(v));
+            }
+        }
+    }
+
     // ETB CHOICE AXIS post-pass (AccomplishedAlchemist, 2026-10-18). A choice the card makes AS IT
     // ENTERS is part of the play, so the SEARCH owns it: Utopia Sprawl's "As this Aura enters, choose a
     // color" (the colour is LOCKED for the object's life -- a U Sprawl pays Stroke of Genius / Crab

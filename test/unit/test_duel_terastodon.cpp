@@ -73,6 +73,12 @@ const DecisionProvider& StompyVsEE()
     return duelprov::SelectDuelProvider(DetectDecisionProvider(st), ee, DetectDecisionProvider(ee));
 }
 const DecisionProvider& StompyGold() { return DetectDecisionProvider(TDeck(kStompy)); }
+const DecisionProvider& StompyVsMerfolk()
+{
+    const Decklist& st = TDeck(kStompy);
+    const Decklist& mer = TDeck("decks/Merfolk/Merfolk.cod");
+    return duelprov::SelectDuelProvider(DetectDecisionProvider(st), mer, DetectDecisionProvider(mer));
+}
 
 // Our side: nine untapped Forests (Terastodon's {6}{G}{G} castable), Terastodon in hand. The opponent: Opalescence,
 // Parallax Wave (animated by the Opalescence -> a creature, not a target), a Forest wearing Wild Growth, two
@@ -159,6 +165,16 @@ std::set<std::string> PutVariants(const GameState& s, const std::string& spell)
     }
     return out;
 }
+std::set<int> GhaltaMasks(const GameState& s)
+{
+    std::set<int> out;
+    for (const Action& a : TurnSolver::CollectActionsForTest(s, true))
+    {
+        if (a.kind == Action::Kind::CastFromHand && a.card_name.str() == "Ghalta, Stampede Tyrant")
+        { out.insert(a.chosen_x); }
+    }
+    return out;
+}
 
 void ResolvePutSpell(GameState& s, const std::string& spell, const std::string& choice)
 {
@@ -231,6 +247,67 @@ TEST_CASE("Terastodon duel put: Ghalta's simultaneous entrants consume one pin")
     CHECK(Find(s, 100001) == nullptr);
     CHECK(Elephants(s, 1) == 1);
     CHECK(Elephants(s, 0) == 2);
+}
+
+TEST_CASE("Ghalta duel: hold-back masks are offered only against a sweeper and fold same-name cards")
+{
+    GameState s = Board();
+    s.players[0].hand.clear();
+    s.players[0].hand.push_back(TCard("Ghalta, Stampede Tyrant", 51));
+    s.players[0].hand.push_back(TCard("Terastodon", 50));
+    s.players[0].hand.push_back(TCard("Llanowar Elves", 60));
+    s.players[0].hand.push_back(TCard("Llanowar Elves", 61));
+    s.m_provider = &StompyVsEE();
+    CHECK((GhaltaMasks(s) == std::set<int>{ 0, 1, 2, 3, 10 }));
+    int held_tera_options = 0;
+    bool searched_tera_when_deployed = false;
+    for (const Action& a : TurnSolver::CollectActionsForTest(s, true))
+    {
+        if (a.kind != Action::Kind::CastFromHand || a.card_name.str() != "Ghalta, Stampede Tyrant")
+        { continue; }
+        if (a.chosen_x == 1) { ++held_tera_options; }
+        if (a.chosen_x == 10 && a.tutor_target.str().find("@TD") != std::string::npos)
+        { searched_tera_when_deployed = true; }
+    }
+    CHECK(held_tera_options == 1);               // held Terastodon has no target-set axis
+    CHECK(searched_tera_when_deployed);           // holding one Elf still puts Terastodon
+    s.m_provider = &StompyVsMerfolk();
+    CHECK(GhaltaMasks(s) == std::set<int>{ 0 });
+    s.m_provider = &StompyGold();
+    CHECK(GhaltaMasks(s) == std::set<int>{ 0 });
+
+    GameState held = Board();
+    held.players[0].hand.clear();
+    held.players[0].hand.push_back(TCard("Llanowar Elves", 60));
+    held.players[0].hand.push_back(TCard("Llanowar Elves", 61));
+    held.players[0].hand.push_back(TCard("Hornet Queen", 62));
+    TPut(held, "Ghalta, Stampede Tyrant", 51);
+    FireOwnEtbTriggers(held, 0, Slot(held, 51), std::string(), 2);  // hold both Elves, put Queen
+    CHECK(Find(held, 60) == nullptr);
+    CHECK(Find(held, 61) == nullptr);
+    CHECK(Find(held, 62) != nullptr);
+    CHECK(held.players[0].hand.size() == 2);
+
+    GameState one = Board();
+    one.players[0].hand.clear();
+    one.players[0].hand.push_back(TCard("Llanowar Elves", 60));
+    one.players[0].hand.push_back(TCard("Llanowar Elves", 61));
+    one.players[0].hand.push_back(TCard("Hornet Queen", 62));
+    TPut(one, "Ghalta, Stampede Tyrant", 51);
+    FireOwnEtbTriggers(one, 0, Slot(one, 51), std::string(), 10);  // hold one Elf
+    CHECK((Find(one, 60) == nullptr) != (Find(one, 61) == nullptr));
+    CHECK(one.players[0].hand.size() == 1);
+
+    GameState no_put = Board();
+    no_put.players[0].hand.clear();
+    no_put.players[0].hand.push_back(TCard("Terastodon", 50));
+    no_put.players[0].hand.push_back(TCard("Hornet Queen", 62));
+    no_put.players[0].hand.push_back(TCard("Llanowar Elves", 60));
+    no_put.players[0].hand.push_back(TCard("Elvish Mystic", 63));
+    TPut(no_put, "Ghalta, Stampede Tyrant", 51);
+    FireOwnEtbTriggers(no_put, 0, Slot(no_put, 51), std::string(), 8);  // more than 3 classes: hold all
+    CHECK(no_put.players[0].hand.size() == 4);
+    CHECK(Find(no_put, 50) == nullptr);
 }
 
 TEST_CASE("Terastodon duel put: Call reveals, puts, then searches the same pruned ETB menu")
