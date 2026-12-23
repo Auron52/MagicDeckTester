@@ -17701,6 +17701,88 @@ bool PostApplyRefineCheck(const GameState& pre, const GameState& post, const Man
     return found;
 }
 
+// DEFAULT OFF: measure how often the native payer's complete payment strands an exact
+// named continuation when holding one of its spent lands produces a witnessed alternative.
+// This is a copied-board census, never a payment proposer or an oracle query.
+namespace nativealt
+{
+inline bool On() { static const bool on = EnvOn("MTG_MANA_L2_NATIVE_ALT_CENSUS"); return on; }
+inline std::atomic<unsigned long long> calls{0}, eligible{0}, paid{0}, line_ok{0},
+    line_bad{0}, holds{0}, hold_paid{0}, repaired{0};
+struct Dump
+{
+    ~Dump()
+    {
+        if (calls.load() == 0) { return; }
+        std::fprintf(stderr,
+            "[l2-native-alt] calls=%llu eligible=%llu paid=%llu line_ok=%llu line_bad=%llu "
+            "holds=%llu hold_paid=%llu repaired=%llu\n",
+            calls.load(), eligible.load(), paid.load(), line_ok.load(), line_bad.load(),
+            holds.load(), hold_paid.load(), repaired.load());
+    }
+};
+inline Dump dump;
+
+void Observe(const GameState& state, const ManaCost& cost, bool for_creature,
+             const ManaPool* available, bool honor_legacy_cco)
+{
+    if (!On()) { return; }
+    calls.fetch_add(1, std::memory_order_relaxed);
+    const LineSeq* seq = g_line_seq;
+    if (seq == nullptr || !seq->valid || seq->acts == nullptr || seq->next <= 0
+        || g_line_opens_unseen || g_line_unpaid_cost.ManaValue() <= cost.ManaValue()
+        || cost.ManaValue() <= static_cast<int>(state.floating_mana.Total())
+        || cost.ManaValue() <= 0 || state.battlefield.size() > 32
+        || HumanPlayActive() || manaoracle::t_hook != nullptr || manaoracle::t_float_only
+        || t_pay_refining || state.dmg_events_armed)
+    { return; }
+    eligible.fetch_add(1, std::memory_order_relaxed);
+    const int at = seq->next - 1;
+    TurnSolver::ObserverIsolationScope isolated;
+    postapply::BeforePayObserveScope no_prepay{nullptr};
+    postapply::BeforePaySelectScope no_select{nullptr};
+    const RevealLogPause quiet;
+    auto pay = [&](GameState& board, ManaPool* av) -> bool
+    {
+        OrchardPaymentTriggerScope orchard(board);
+        const bool ok = TapForCostSharedBody(board, cost, for_creature, av, honor_legacy_cco);
+        if (!ok) { orchard.Dismiss(); }
+        return ok;
+    };
+    GameState base = state;
+    ManaPool base_avail = available != nullptr ? *available : ManaPool{};
+    if (!pay(base, available != nullptr ? &base_avail : nullptr)) { return; }
+    paid.fetch_add(1, std::memory_order_relaxed);
+    if (LineSeqRestPays(base, at))
+    { line_ok.fetch_add(1, std::memory_order_relaxed); return; }
+    line_bad.fetch_add(1, std::memory_order_relaxed);
+    std::vector<int> tapped;
+    PaymentTapped(state, base, tapped, nullptr);
+    int tried = 0;
+    for (int num : tapped)
+    {
+        const Permanent* source = PermByNumber(const_cast<GameState&>(state), num);
+        if (source == nullptr || !source->card.IsLand() || source->def_absent) { continue; }
+        const CardDefinition* def = CardDatabase::Instance().LookupCached(source->card);
+        if (def == nullptr || IsOnDemandSacDef(*def)) { continue; }
+        if (tried++ >= 4) { break; }
+        holds.fetch_add(1, std::memory_order_relaxed);
+        GameState alt = state;
+        Permanent* held = PermByNumber(alt, num);
+        if (held == nullptr) { continue; }
+        held->tapped = true;
+        ManaPool alt_avail = available != nullptr ? *available : ManaPool{};
+        if (!pay(alt, available != nullptr ? &alt_avail : nullptr)) { continue; }
+        held = PermByNumber(alt, num);
+        if (held == nullptr) { continue; }
+        held->tapped = false;
+        hold_paid.fetch_add(1, std::memory_order_relaxed);
+        if (LineSeqRestPays(alt, at))
+        { repaired.fetch_add(1, std::memory_order_relaxed); break; }
+    }
+}
+} // namespace nativealt
+
 bool TapForCostShared(GameState& state, const ManaCost& cost_in, bool for_creature,
                       ManaPool* available, bool honor_legacy_cco)
 {
@@ -17772,6 +17854,8 @@ bool TapForCostShared(GameState& state, const ManaCost& cost_in, bool for_creatu
     }
     ++postapply::t_depth;
     struct PaDepth { ~PaDepth() { --postapply::t_depth; } } pa_depth;
+    if (nativealt::On() && postapply::t_depth == 1 && !select_model)
+    { nativealt::Observe(state, cost_in, for_creature, available, honor_legacy_cco); }
     OrchardPaymentTriggerScope orchard_trigger(state);
     const bool outer_script = manaoracle::t_hook != nullptr && manaoracle::t_hook->safe_outer
                            && manaoracle::t_hook->target == &state && postapply::t_depth == 1;
