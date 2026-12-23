@@ -71,3 +71,17 @@ Open USER questions: none waiting on input right now (Q2-Q6, Q9-Q15 answered; WP
   single-game child that idles on stdin between picks; at most 5 children, opponent searches bursty
   (<= ~5 cores intermittent, measured box headroom ~10 cores beside WP-A + lane).
 * Chain Lightning agent: build still queued in the lane behind 3ab build + horizon fcost; resumes itself.
+
+## Update 2026-12-23 16:10 UTC
+
+* Claude-play sweep DONE (11W/8L/1 hang): `docs/design/duel-claude-play-sweep-triage.md`. Fix agents on
+  `wip/duel-sweep-s1..s4` (worktrees `.claude/worktrees/duel-sweep-s{1..4}`, brief
+  `build/scratch/duel/claude_play/FIX_BRIEF.md`); s3 handed off at 351K (`logs/duel/s3-handoff.md`, WIP 10610664a) and
+  a fresh s3 agent continues. WP-S5 (identity folds) not yet dispatched.
+* 3ab gate: build + focus rc=0; units queued. Tera trial: build + focus8 rc=0; focus4/units/replays continue.
+* Horizon fcost probe DONE rc=0 (18 games, n=2 per side/matchup, small): develop_turns 5-6 (HFd) vs 3 (HF3) paired
+  CPU/round 0.60x-1.53x, mostly 0.94-1.43x. Readout `build/scratch/duel/horizon/fcost_readout.md`. Horizon Part 2
+  (`run_hz.sh`, 312 jobs, ~10-13 h, both box locks) waits for the locks after WP-A; launch horizon agent #3 from
+  `.claude/worktrees/duel-horizon/logs/duel/horizon/horizon-handoff.md` when `horizon/hz/hz.DONE` lands (its leaf
+  cost probe `cost.DONE` rc=1 needs a rerun with --ignore-play-profile, step 2).
+* Big-lock order: whichever is ready first after WP-A (horizon Part 2 vs final PGO build + final census) takes the box.
