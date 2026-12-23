@@ -694,9 +694,13 @@ static std::optional<manaoracle::PayOption> ObservePricedBillImpl(const postappl
                 flex_potential = potential(*base, &flex_hand, &flex_deck).first;
                 flex_capacity = capacity_score(*base);
                 std::vector<int> seen_sources;
+                // DEFAULT 8: study-only variant cap; widening this lets a
+                // pinned replay check whether source iteration hid a choice.
+                static const int flex_max = std::clamp(
+                    EnvInt("MTG_MANA_L2_STUDY_FLEX_MAX", 8), 1, 32);
                 for (const Permanent& permanent : board.battlefield)
                 {
-                    if (flex_tried >= 8) { break; }
+                    if (flex_tried >= flex_max) { break; }
                     const int num = permanent.card.m_number;
                     if (permanent.controller_index != board.active_player_index || permanent.tapped
                         || num <= 0 || !(permanent.card.IsLand() || permanent.card.IsCreature())

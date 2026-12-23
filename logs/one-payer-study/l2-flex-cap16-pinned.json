@@ -1,0 +1,130 @@
+{
+  "jobs": [
+    {
+      "name": "elves_l2root_s1569001_cap16_gi3",
+      "deck": "decks/Elves/Elves.cod",
+      "profile": "decks/Elves/Elves.profile.json",
+      "games": 1,
+      "seed": 1569004,
+      "game_index": 3,
+      "budget_ms": 20
+    },
+    {
+      "name": "elves_l2root_s1569001_cap16_gi14",
+      "deck": "decks/Elves/Elves.cod",
+      "profile": "decks/Elves/Elves.profile.json",
+      "games": 1,
+      "seed": 1569015,
+      "game_index": 14,
+      "budget_ms": 20
+    },
+    {
+      "name": "elves_l2root_s1569001_cap16_gi8",
+      "deck": "decks/Elves/Elves.cod",
+      "profile": "decks/Elves/Elves.profile.json",
+      "games": 1,
+      "seed": 1569009,
+      "game_index": 8,
+      "budget_ms": 20
+    },
+    {
+      "name": "elves_l2root_s2573001_cap16_gi22",
+      "deck": "decks/Elves/Elves.cod",
+      "profile": "decks/Elves/Elves.profile.json",
+      "games": 1,
+      "seed": 2573023,
+      "game_index": 22,
+      "budget_ms": 20
+    },
+    {
+      "name": "hinata_l2root_s1569001_cap16_gi31",
+      "deck": "decks/Hinata/Hinata.cod",
+      "profile": "decks/Hinata/Hinata.profile.json",
+      "games": 1,
+      "seed": 1569032,
+      "game_index": 31,
+      "budget_ms": 30
+    },
+    {
+      "name": "alchemist_l2root_s2573001_cap16_gi1",
+      "deck": "decks/Accomplished Alchemist/Accomplished Alchemist.cod",
+      "profile": "decks/Accomplished Alchemist/Accomplished Alchemist.profile.json",
+      "games": 1,
+      "seed": 2573002,
+      "game_index": 1,
+      "budget_ms": 20
+    },
+    {
+      "name": "niv_l2root_s2573001_cap16_gi37",
+      "deck": "decks/NivMizzetCombo/NivMizzetCombo.cod",
+      "profile": "decks/NivMizzetCombo/NivMizzetCombo.profile.json",
+      "games": 1,
+      "seed": 2573038,
+      "game_index": 37,
+      "budget_ms": 20
+    },
+    {
+      "name": "elves_l2root_s3573001_cap16_gi20",
+      "deck": "decks/Elves/Elves.cod",
+      "profile": "decks/Elves/Elves.profile.json",
+      "games": 1,
+      "seed": 3573021,
+      "game_index": 20,
+      "budget_ms": 20
+    },
+    {
+      "name": "elves_l2root_s3573001_cap16_gi38",
+      "deck": "decks/Elves/Elves.cod",
+      "profile": "decks/Elves/Elves.profile.json",
+      "games": 1,
+      "seed": 3573039,
+      "game_index": 38,
+      "budget_ms": 20
+    },
+    {
+      "name": "gods_l2root_s3573001_cap16_gi14",
+      "deck": "decks/Gods/Gods.cod",
+      "profile": "decks/Gods/Gods.profile.json",
+      "games": 1,
+      "seed": 3573015,
+      "game_index": 14,
+      "budget_ms": 20
+    },
+    {
+      "name": "hinata_l2root_s3573001_cap16_gi16",
+      "deck": "decks/Hinata/Hinata.cod",
+      "profile": "decks/Hinata/Hinata.profile.json",
+      "games": 1,
+      "seed": 3573017,
+      "game_index": 16,
+      "budget_ms": 30
+    },
+    {
+      "name": "alchemist_l2root_s3573001_cap16_gi18",
+      "deck": "decks/Accomplished Alchemist/Accomplished Alchemist.cod",
+      "profile": "decks/Accomplished Alchemist/Accomplished Alchemist.profile.json",
+      "games": 1,
+      "seed": 3573019,
+      "game_index": 18,
+      "budget_ms": 20
+    },
+    {
+      "name": "alchemist_l2root_s3573001_cap16_gi22",
+      "deck": "decks/Accomplished Alchemist/Accomplished Alchemist.cod",
+      "profile": "decks/Accomplished Alchemist/Accomplished Alchemist.profile.json",
+      "games": 1,
+      "seed": 3573023,
+      "game_index": 22,
+      "budget_ms": 20
+    },
+    {
+      "name": "niv_l2root_s3573001_cap16_gi25",
+      "deck": "decks/NivMizzetCombo/NivMizzetCombo.cod",
+      "profile": "decks/NivMizzetCombo/NivMizzetCombo.profile.json",
+      "games": 1,
+      "seed": 3573026,
+      "game_index": 25,
+      "budget_ms": 20
+    }
+  ]
+}
