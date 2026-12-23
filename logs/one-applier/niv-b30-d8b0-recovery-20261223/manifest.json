@@ -1,0 +1,290 @@
+{
+  "same_seed_inflight": 0,
+  "jobs": [
+    {
+      "name": "niv_b30_later_1541185_d8b0",
+      "deck": "decks/NivMizzetCombo/NivMizzetCombo.cod",
+      "profile": "decks/NivMizzetCombo/NivMizzetCombo.profile.json",
+      "games": 1,
+      "seed": 1541185,
+      "game_index": 1541185,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false
+      },
+      "starting_life": 20,
+      "opponent_heads": 1,
+      "max_turns": 8,
+      "same_seed_inflight": 0,
+      "depth": 8,
+      "budget_ms": 0,
+      "ignore_play_profile": true
+    },
+    {
+      "name": "niv_b30_later_1541998_d8b0",
+      "deck": "decks/NivMizzetCombo/NivMizzetCombo.cod",
+      "profile": "decks/NivMizzetCombo/NivMizzetCombo.profile.json",
+      "games": 1,
+      "seed": 1541998,
+      "game_index": 1541998,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false
+      },
+      "starting_life": 20,
+      "opponent_heads": 1,
+      "max_turns": 8,
+      "same_seed_inflight": 0,
+      "depth": 8,
+      "budget_ms": 0,
+      "ignore_play_profile": true
+    },
+    {
+      "name": "niv_b30_later_1542385_d8b0",
+      "deck": "decks/NivMizzetCombo/NivMizzetCombo.cod",
+      "profile": "decks/NivMizzetCombo/NivMizzetCombo.profile.json",
+      "games": 1,
+      "seed": 1542385,
+      "game_index": 1542385,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false
+      },
+      "starting_life": 20,
+      "opponent_heads": 1,
+      "max_turns": 8,
+      "same_seed_inflight": 0,
+      "depth": 8,
+      "budget_ms": 0,
+      "ignore_play_profile": true
+    },
+    {
+      "name": "niv_b30_later_1542395_d8b0",
+      "deck": "decks/NivMizzetCombo/NivMizzetCombo.cod",
+      "profile": "decks/NivMizzetCombo/NivMizzetCombo.profile.json",
+      "games": 1,
+      "seed": 1542395,
+      "game_index": 1542395,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false
+      },
+      "starting_life": 20,
+      "opponent_heads": 1,
+      "max_turns": 8,
+      "same_seed_inflight": 0,
+      "depth": 8,
+      "budget_ms": 0,
+      "ignore_play_profile": true
+    },
+    {
+      "name": "niv_b30_later_1543653_d8b0",
+      "deck": "decks/NivMizzetCombo/NivMizzetCombo.cod",
+      "profile": "decks/NivMizzetCombo/NivMizzetCombo.profile.json",
+      "games": 1,
+      "seed": 1543653,
+      "game_index": 1543653,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false
+      },
+      "starting_life": 20,
+      "opponent_heads": 1,
+      "max_turns": 8,
+      "same_seed_inflight": 0,
+      "depth": 8,
+      "budget_ms": 0,
+      "ignore_play_profile": true
+    },
+    {
+      "name": "niv_b30_later_1544276_d8b0",
+      "deck": "decks/NivMizzetCombo/NivMizzetCombo.cod",
+      "profile": "decks/NivMizzetCombo/NivMizzetCombo.profile.json",
+      "games": 1,
+      "seed": 1544276,
+      "game_index": 1544276,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false
+      },
+      "starting_life": 20,
+      "opponent_heads": 1,
+      "max_turns": 8,
+      "same_seed_inflight": 0,
+      "depth": 8,
+      "budget_ms": 0,
+      "ignore_play_profile": true
+    },
+    {
+      "name": "niv_b30_later_1545486_d8b0",
+      "deck": "decks/NivMizzetCombo/NivMizzetCombo.cod",
+      "profile": "decks/NivMizzetCombo/NivMizzetCombo.profile.json",
+      "games": 1,
+      "seed": 1545486,
+      "game_index": 1545486,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false
+      },
+      "starting_life": 20,
+      "opponent_heads": 1,
+      "max_turns": 8,
+      "same_seed_inflight": 0,
+      "depth": 8,
+      "budget_ms": 0,
+      "ignore_play_profile": true
+    },
+    {
+      "name": "niv_b30_later_1545567_d8b0",
+      "deck": "decks/NivMizzetCombo/NivMizzetCombo.cod",
+      "profile": "decks/NivMizzetCombo/NivMizzetCombo.profile.json",
+      "games": 1,
+      "seed": 1545567,
+      "game_index": 1545567,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false
+      },
+      "starting_life": 20,
+      "opponent_heads": 1,
+      "max_turns": 8,
+      "same_seed_inflight": 0,
+      "depth": 8,
+      "budget_ms": 0,
+      "ignore_play_profile": true
+    },
+    {
+      "name": "niv_b30_later_1545579_d8b0",
+      "deck": "decks/NivMizzetCombo/NivMizzetCombo.cod",
+      "profile": "decks/NivMizzetCombo/NivMizzetCombo.profile.json",
+      "games": 1,
+      "seed": 1545579,
+      "game_index": 1545579,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false
+      },
+      "starting_life": 20,
+      "opponent_heads": 1,
+      "max_turns": 8,
+      "same_seed_inflight": 0,
+      "depth": 8,
+      "budget_ms": 0,
+      "ignore_play_profile": true
+    },
+    {
+      "name": "niv_b30_later_1551004_d8b0",
+      "deck": "decks/NivMizzetCombo/NivMizzetCombo.cod",
+      "profile": "decks/NivMizzetCombo/NivMizzetCombo.profile.json",
+      "games": 1,
+      "seed": 1551004,
+      "game_index": 1551004,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false
+      },
+      "starting_life": 20,
+      "opponent_heads": 1,
+      "max_turns": 8,
+      "same_seed_inflight": 0,
+      "depth": 8,
+      "budget_ms": 0,
+      "ignore_play_profile": true
+    },
+    {
+      "name": "niv_b30_later_1551097_d8b0",
+      "deck": "decks/NivMizzetCombo/NivMizzetCombo.cod",
+      "profile": "decks/NivMizzetCombo/NivMizzetCombo.profile.json",
+      "games": 1,
+      "seed": 1551097,
+      "game_index": 1551097,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false
+      },
+      "starting_life": 20,
+      "opponent_heads": 1,
+      "max_turns": 8,
+      "same_seed_inflight": 0,
+      "depth": 8,
+      "budget_ms": 0,
+      "ignore_play_profile": true
+    },
+    {
+      "name": "niv_b30_later_1551260_d8b0",
+      "deck": "decks/NivMizzetCombo/NivMizzetCombo.cod",
+      "profile": "decks/NivMizzetCombo/NivMizzetCombo.profile.json",
+      "games": 1,
+      "seed": 1551260,
+      "game_index": 1551260,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false
+      },
+      "starting_life": 20,
+      "opponent_heads": 1,
+      "max_turns": 8,
+      "same_seed_inflight": 0,
+      "depth": 8,
+      "budget_ms": 0,
+      "ignore_play_profile": true
+    },
+    {
+      "name": "niv_b30_later_1551340_d8b0",
+      "deck": "decks/NivMizzetCombo/NivMizzetCombo.cod",
+      "profile": "decks/NivMizzetCombo/NivMizzetCombo.profile.json",
+      "games": 1,
+      "seed": 1551340,
+      "game_index": 1551340,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false
+      },
+      "starting_life": 20,
+      "opponent_heads": 1,
+      "max_turns": 8,
+      "same_seed_inflight": 0,
+      "depth": 8,
+      "budget_ms": 0,
+      "ignore_play_profile": true
+    },
+    {
+      "name": "niv_b30_later_1551703_d8b0",
+      "deck": "decks/NivMizzetCombo/NivMizzetCombo.cod",
+      "profile": "decks/NivMizzetCombo/NivMizzetCombo.profile.json",
+      "games": 1,
+      "seed": 1551703,
+      "game_index": 1551703,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false
+      },
+      "starting_life": 20,
+      "opponent_heads": 1,
+      "max_turns": 8,
+      "same_seed_inflight": 0,
+      "depth": 8,
+      "budget_ms": 0,
+      "ignore_play_profile": true
+    },
+    {
+      "name": "niv_b30_later_1551896_d8b0",
+      "deck": "decks/NivMizzetCombo/NivMizzetCombo.cod",
+      "profile": "decks/NivMizzetCombo/NivMizzetCombo.profile.json",
+      "games": 1,
+      "seed": 1551896,
+      "game_index": 1551896,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false
+      },
+      "starting_life": 20,
+      "opponent_heads": 1,
+      "max_turns": 8,
+      "same_seed_inflight": 0,
+      "depth": 8,
+      "budget_ms": 0,
+      "ignore_play_profile": true
+    }
+  ]
+}

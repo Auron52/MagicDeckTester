@@ -1,0 +1,1205 @@
+== headline: log-stream equality among census phases
+srch fingerprint-equal: phases=  104277  log_eq= 99.88%  digest-stream eq= 99.88%
+srch fingerprint-diff : phases=     846  log_eq= 25.06%  digest-stream eq= 25.06%
+d0   fingerprint-equal: phases=  563471  log_eq= 99.77%  digest-stream eq= 99.77%
+d0   fingerprint-diff : phases=   18928  log_eq= 12.24%  digest-stream eq= 12.24%
+
+== per deck, fingerprint-equal phases: log_eq% / digest-stream eq%
+kittyv3                  d0      4251   90.8   90.8
+th                       d0      4736   96.1   96.1
+jumbo                    d0      4374   98.2   98.2
+hinata                   d0     12079   98.3   98.3
+creature_giving          d0      4507   98.5   98.5
+mazesend                 d0      4639   98.9   98.9
+breaching                d0      3890   99.2   99.2
+buyback                  d0     12415   99.4   99.4
+fivecolour               d0      9851   99.5   99.5
+edf                      d0      4909   99.6   99.6
+cmcburn                  d0      9830   99.7   99.7
+burn                     d0      7812   99.7   99.7
+keepmana                 d0      7301   99.7   99.7
+shades                   d0      6100   99.8   99.8
+niv                      d0     10494   99.8   99.8
+coinflip                 d0      7316   99.8   99.8
+bruna                    d0     10731   99.9   99.9
+donate                   d0     14548   99.9   99.9
+stompy                   d0      4782   99.9   99.9
+vampires                 d0      8087  100.0  100.0
+snow                     d0      5952  100.0  100.0
+colossus                 d0      4356  100.0  100.0
+midrangeburn             d0      9057  100.0  100.0
+elementals               d0      5351  100.0  100.0
+alchemist                d0      5766  100.0  100.0
+stuffy                   d0     10431  100.0  100.0
+melira                   d0     11255  100.0  100.0
+creaturelessburn         d0     12658  100.0  100.0
+scenarios                d0        85  100.0  100.0
+onedropburn              d0      7326  100.0  100.0
+angels                   d0      5249  100.0  100.0
+antilife                 d0      8741  100.0  100.0
+auras                    d0      4147  100.0  100.0
+beasts                   d0     10043  100.0  100.0
+blackdrain               d0     10874  100.0  100.0
+boars                    d0      5437  100.0  100.0
+clerics                  d0      5522  100.0  100.0
+creatureburn             d0     10674  100.0  100.0
+critter                  d0      4530  100.0  100.0
+dragons                  d0      5829  100.0  100.0
+dragonstorm              d0      4770  100.0  100.0
+elves                    d0      4668  100.0  100.0
+extraturns               d0     12791  100.0  100.0
+fluctuator               d0      4006  100.0  100.0
+fungusv3                 d0      9466  100.0  100.0
+galadriel                d0      6773  100.0  100.0
+giants                   d0     10986  100.0  100.0
+goblins                  d0      6958  100.0  100.0
+gods                     d0      7248  100.0  100.0
+hydras                   d0     10507  100.0  100.0
+kithkin                  d0      4964  100.0  100.0
+knights                  d0      4523  100.0  100.0
+landfall                 d0      6755  100.0  100.0
+lhc                      d0      4951  100.0  100.0
+martyr                   d0      6070  100.0  100.0
+merfolkturns             d0     11134  100.0  100.0
+merfolk                  d0      4409  100.0  100.0
+mill                     d0       594  100.0  100.0
+minotaur                 d0      5258  100.0  100.0
+mirrorwing               d0      5576  100.0  100.0
+modernauras              d0      9969  100.0  100.0
+modernrwburn             d0      7053  100.0  100.0
+morph                    d0      8423  100.0  100.0
+pirates                  d0      4693  100.0  100.0
+pd                       d0      6576  100.0  100.0
+redelem                  d0      8496  100.0  100.0
+sea                      d0     11420  100.0  100.0
+selesnyav2               d0      4933  100.0  100.0
+shadowborn               d0     13219  100.0  100.0
+slivers                  d0      4650  100.0  100.0
+soldiers                 d0      4400  100.0  100.0
+spirits                  d0      5064  100.0  100.0
+storagelands             d0      7981  100.0  100.0
+treefolk                 d0      5753  100.0  100.0
+cyclone                  d0      5940  100.0  100.0
+walls                    d0      5262  100.0  100.0
+wwelves                  d0      4977  100.0  100.0
+whiteknights             d0      4578  100.0  100.0
+worldfire                d0      7140  100.0  100.0
+zombies                  d0      4602  100.0  100.0
+breaching2hg             srch     108   97.2   97.2
+breaching                srch     489   97.5   97.5
+th                       srch     893   97.6   97.6
+hinata                   srch    1483   98.0   98.0
+hinata2hg                srch     237   98.3   98.3
+cmcburn                  srch    1124   98.5   98.5
+th2hg                    srch     216   98.6   98.6
+jumbo                    srch     887   98.6   98.6
+niv                      srch     994   98.8   98.8
+cmcburn2hg               srch     188   98.9   98.9
+niv2hg                   srch     191   99.5   99.5
+buyback2hg               srch     244   99.6   99.6
+fivecolour2hg            srch     245   99.6   99.6
+scenarios                srch     811   99.6   99.6
+vampires2hg              srch     436   99.8   99.8
+bruna2hg                 srch     477   99.8   99.8
+buyback                  srch     569   99.8   99.8
+bruna                    srch    1679   99.9   99.9
+fivecolour               srch    1560   99.9   99.9
+donate                   srch     519  100.0  100.0
+donate2hg                srch     268  100.0  100.0
+gods2hg                  srch      58  100.0  100.0
+melira2hg                srch     220  100.0  100.0
+modernauras2hg           srch     210  100.0  100.0
+coinflip                 srch     288  100.0  100.0
+coinflip2hg              srch     116  100.0  100.0
+gods                     srch     170  100.0  100.0
+melira                   srch    1063  100.0  100.0
+modernauras              srch     426  100.0  100.0
+cyclone2hg               srch     162  100.0  100.0
+merfolkturns2hg          srch     132  100.0  100.0
+elementals2hg            srch     124  100.0  100.0
+snow                     srch     916  100.0  100.0
+cyclone                  srch     917  100.0  100.0
+pd2hg                    srch     139  100.0  100.0
+landfall                 srch     724  100.0  100.0
+keepmana2hg              srch     157  100.0  100.0
+pd                       srch     677  100.0  100.0
+creaturelessburn2hg      srch     322  100.0  100.0
+creatureburn2hg          srch     261  100.0  100.0
+beasts                   srch     530  100.0  100.0
+hydras2hg                srch     262  100.0  100.0
+creature_giving2hg       srch     215  100.0  100.0
+modernrwburn2hg          srch     223  100.0  100.0
+midrangeburn2hg          srch     241  100.0  100.0
+merfolkturns             srch    1602  100.0  100.0
+beasts2hg                srch      90  100.0  100.0
+walls2hg                 srch     133  100.0  100.0
+alchemist2hg             srch     124  100.0  100.0
+mazesend                 srch     251  100.0  100.0
+storagelands             srch     304  100.0  100.0
+elementals               srch     765  100.0  100.0
+mazesend2hg              srch     147  100.0  100.0
+worldfire                srch     283  100.0  100.0
+walls                    srch     711  100.0  100.0
+storagelands2hg          srch     113  100.0  100.0
+shadowborn               srch    1330  100.0  100.0
+mill                     srch      47  100.0  100.0
+mill2hg                  srch      23  100.0  100.0
+shadowborn2hg            srch     496  100.0  100.0
+creature_giving          srch     797  100.0  100.0
+redelem2hg               srch     225  100.0  100.0
+goblins2hg               srch     531  100.0  100.0
+worldfire2hg             srch      96  100.0  100.0
+burn2hg                  srch     522  100.0  100.0
+keepmana                 srch     344  100.0  100.0
+martyr                   srch     822  100.0  100.0
+creaturelessburn         srch    1512  100.0  100.0
+sea2hg                   srch     300  100.0  100.0
+hydras                   srch    1487  100.0  100.0
+boars2hg                 srch     134  100.0  100.0
+shades2hg                srch     139  100.0  100.0
+alchemist                srch     916  100.0  100.0
+martyr2hg                srch     135  100.0  100.0
+spirits2hg               srch     263  100.0  100.0
+goblins                  srch     953  100.0  100.0
+morph2hg                 srch     195  100.0  100.0
+edf                      srch     509  100.0  100.0
+midrangeburn             srch    1161  100.0  100.0
+onedropburn2hg           srch     215  100.0  100.0
+shades                   srch     811  100.0  100.0
+kittyv32hg               srch     211  100.0  100.0
+pirates2hg               srch     243  100.0  100.0
+stuffy                   srch    1222  100.0  100.0
+sea                      srch    1593  100.0  100.0
+creatureburn             srch    1257  100.0  100.0
+treefolk2hg              srch      57  100.0  100.0
+edf2hg                   srch      99  100.0  100.0
+treefolk                 srch     785  100.0  100.0
+blackdrain2hg            srch     299  100.0  100.0
+extraturns               srch    1819  100.0  100.0
+fungusv32hg              srch     423  100.0  100.0
+spirits                  srch     698  100.0  100.0
+merfolk2hg               srch     246  100.0  100.0
+stuffy2hg                srch     211  100.0  100.0
+boars                    srch     728  100.0  100.0
+modernrwburn             srch     972  100.0  100.0
+clerics2hg               srch     297  100.0  100.0
+lhc2hg                   srch     247  100.0  100.0
+mirrorwing2hg            srch     223  100.0  100.0
+minotaur2hg              srch     529  100.0  100.0
+wwelves2hg               srch      99  100.0  100.0
+fungusv3                 srch    1799  100.0  100.0
+colossus2hg              srch     211  100.0  100.0
+soldiers2hg              srch     248  100.0  100.0
+kittyv3                  srch     568  100.0  100.0
+vampires                 srch    1673  100.0  100.0
+stompy2hg                srch     211  100.0  100.0
+galadriel2hg             srch     363  100.0  100.0
+redelem                  srch    1138  100.0  100.0
+galadriel                srch    1110  100.0  100.0
+dragons2hg               srch     308  100.0  100.0
+auras2hg                 srch     219  100.0  100.0
+clerics                  srch    1191  100.0  100.0
+morph                    srch    1058  100.0  100.0
+pirates                  srch     976  100.0  100.0
+elves2hg                 srch      96  100.0  100.0
+giants                   srch    2104  100.0  100.0
+wwelves                  srch     232  100.0  100.0
+dragonstorm2hg           srch     227  100.0  100.0
+angels2hg                srch     510  100.0  100.0
+selesnyav22hg            srch     236  100.0  100.0
+slivers2hg               srch     239  100.0  100.0
+antilife                 srch    2970  100.0  100.0
+stompy                   srch     899  100.0  100.0
+burn                     srch    4169  100.0  100.0
+minotaur                 srch    1959  100.0  100.0
+merfolk                  srch     623  100.0  100.0
+knights2hg               srch     383  100.0  100.0
+mirrorwing               srch     724  100.0  100.0
+elves                    srch     225  100.0  100.0
+fluctuator               srch     790  100.0  100.0
+kithkin                  srch    1793  100.0  100.0
+zombies2hg               srch     121  100.0  100.0
+extraturns2hg            srch     316  100.0  100.0
+selesnyav2               srch    1024  100.0  100.0
+onedropburn              srch     922  100.0  100.0
+blackdrain               srch    1535  100.0  100.0
+angels                   srch    1845  100.0  100.0
+knights                  srch    1763  100.0  100.0
+dragons                  srch    2242  100.0  100.0
+fluctuator2hg            srch     260  100.0  100.0
+lhc                      srch    1039  100.0  100.0
+colossus                 srch     748  100.0  100.0
+soldiers                 srch     955  100.0  100.0
+auras                    srch    2233  100.0  100.0
+zombies                  srch     646  100.0  100.0
+slivers                  srch    1691  100.0  100.0
+antilife2hg              srch     695  100.0  100.0
+dragonstorm              srch     872  100.0  100.0
+critter                  srch     971  100.0  100.0
+whiteknights             srch    1654  100.0  100.0
+critter2hg               srch     230  100.0  100.0
+whiteknights2hg          srch     348  100.0  100.0
+
+== label counts (phase-level; a phase can carry several labels)
+    560  [d0] MISSING A
+    488  [d0] MISSING D
+    299  [d0] ORDER
+    133  [d0] MISSING X
+     35  [d0] EXTRA A
+     20  [d0] EXTRA R
+     15  [d0] FORMAT C:mana+x
+      8  [d0] EXTRA K
+      6  [d0] EXTRA C
+      6  [d0] FORMAT R:cards
+      6  [d0] FORMAT C:mana
+      5  [d0] MISSING K
+      4  [d0] MISSING C
+      3  [d0] MISSING R
+      2  [d0] FORMAT A:text
+      2  [d0] FORMAT K:text
+      1  [d0] FORMAT C:targets
+      1  [d0] MISSING US
+      1  [d0] EXTRA ...
+      1  [d0] MISSING ...
+    183  [srch] MISSING D
+     43  [srch] MISSING X
+     18  [srch] MISSING A
+     15  [srch] ORDER
+
+== top labels per source (phase-level; the unit a fix removes)
+     19  [srch] MISSING D [Island]   decks: niv=11, hinata=4, scenarios=3, niv2hg=1
+     15  [srch] ORDER   decks: breaching=12, breaching2hg=3
+     12  [srch] MISSING D [Preordain]   decks: niv=8, hinata=3, niv2hg=1
+     12  [srch] MISSING D [Niv-Mizzet, the Firemind]   decks: niv=11, niv2hg=1
+     11  [srch] MISSING D [Cascade Bluffs]   decks: niv=10, niv2hg=1
+     10  [srch] MISSING D [Curiosity]   decks: niv=9, niv2hg=1
+     10  [srch] MISSING D [Spirebluff Canal]   decks: niv=9, niv2hg=1
+     10  [srch] MISSING D [Tandem Lookout]   decks: niv=9, niv2hg=1
+      9  [srch] MISSING D [Remand]   decks: niv=8, niv2hg=1
+      9  [srch] MISSING X [Reliquary Tower]   decks: th=7, th2hg=2
+      8  [srch] MISSING D [Generator Servant]   decks: niv=7, niv2hg=1
+      8  [srch] MISSING D [Izzet Signet]   decks: niv=7, niv2hg=1
+      8  [srch] MISSING D [Ponder]   decks: niv=7, niv2hg=1
+      8  [srch] MISSING A [Chariot of Victory: equip -> Arbor Elf]   decks: jumbo=8
+      6  [srch] MISSING D [Gitaxian Probe]   decks: niv=5, niv2hg=1
+      6  [srch] MISSING D [Sandstone Needle]   decks: niv=5, niv2hg=1
+      6  [srch] MISSING D [Saprazzan Skerry]   decks: niv=5, niv2hg=1
+      5  [srch] MISSING D [Soulfire Eruption]   decks: hinata=4, hinata2hg=1
+      5  [srch] MISSING X [Zagoth Triome]   decks: cmcburn=5
+      4  [srch] MISSING D [Forbidden Orchard]   decks: hinata=3, hinata2hg=1
+      4  [srch] MISSING D [Brainstorm]   decks: niv=3, niv2hg=1
+      4  [srch] MISSING D [Sulfur Falls]   decks: niv=3, niv2hg=1
+      4  [srch] MISSING D [Sol Ring]   decks: niv=3, niv2hg=1
+      4  [srch] MISSING D [Niv-Mizzet, Parun]   decks: niv=4
+      4  [srch] MISSING X [Lonely Sandbar]   decks: th=3, th2hg=1
+      4  [srch] MISSING A [Lightning Greaves: equip -> Arbor Elf]   decks: jumbo=4
+      3  [srch] MISSING D [Mystic Monastery]   decks: hinata=2, hinata2hg=1
+      3  [srch] MISSING D [Hinata, Dawn-Crowned]   decks: hinata=2, hinata2hg=1
+      3  [srch] MISSING D [Ferrous Lake]   decks: niv=3
+      3  [srch] MISSING X [Temple of Epiphany]   decks: th=3
+      3  [srch] MISSING X [Raugrin Triome]   decks: cmcburn=3
+      3  [srch] MISSING X [Savai Triome]   decks: cmcburn=3
+      2  [srch] MISSING D [Whispers of the Muse]   decks: buyback2hg=1, buyback=1
+      2  [srch] MISSING D [Memory Lapse]   decks: hinata=2
+      2  [srch] MISSING D [Irencrag Feat]   decks: hinata=2
+      2  [srch] MISSING D [Izzet Boilerworks]   decks: hinata=2
+      2  [srch] MISSING X [Cascade Bluffs]   decks: th=2
+      2  [srch] MISSING X [Island]   decks: th=2
+      2  [srch] MISSING X [Boseiju, Who Endures]   decks: cmcburn=2
+      2  [srch] MISSING X [Krosan Verge]   decks: cmcburn=1, cmcburn2hg=1
+      2  [srch] MISSING X [Swamp]   decks: cmcburn=2
+      1  [srch] MISSING D [Lightning Bolt]   decks: scenarios=1
+      1  [srch] MISSING A [Garth One-Eye: conjure + cast Shivan Dragon]   decks: fivecolour2hg=1
+      1  [srch] MISSING D [Magma Opus]   decks: hinata=1
+      1  [srch] MISSING D [Reflecting Pool]   decks: hinata=1
+      1  [srch] MISSING D [Ornithopter of Paradise]   decks: hinata=1
+      1  [srch] MISSING D [Crackle with Power]   decks: hinata=1
+      1  [srch] MISSING D [Mountain]   decks: hinata=1
+      1  [srch] MISSING A [Lightning Greaves: equip -> Birds of Paradise]   decks: bruna2hg=1
+      1  [srch] MISSING A [Garth One-Eye: conjure + cast Braingeyser (X=6)]   decks: fivecolour=1
+      1  [srch] MISSING A [Falkenrath Pit Fighter: discard + sacrifice: draw (discarded]   decks: vampires2hg=1
+      1  [srch] MISSING A [Lightning Greaves: equip -> Somberwald Sage]   decks: bruna=1
+      1  [srch] MISSING A [Lightning Greaves: equip -> Troyan, Gutsy Explorer]   decks: bruna=1
+      1  [srch] MISSING X [Forgotten Cave]   decks: th=1
+      1  [srch] MISSING X [Ferrous Lake]   decks: th=1
+      1  [srch] MISSING X [Thundering Falls]   decks: th=1
+      1  [srch] MISSING X [Fiery Islet]   decks: th=1
+      1  [srch] MISSING X [Ancient Tomb]   decks: cmcburn=1
+      1  [srch] MISSING X [Scalding Tarn]   decks: cmcburn2hg=1
+    396  [d0] MISSING A [Combo Off: combo route: win]   decks: kittyv3=375, edf=18, coinflip=2, alchemist=1
+    299  [d0] ORDER   decks: th=78, creature_giving=55, mazesend=50, buyback=40
+     46  [d0] MISSING A [Chariot of Victory: equip -> Arbor Elf]   decks: jumbo=46
+     41  [d0] MISSING D [Island]   decks: niv=21, hinata=20
+     37  [d0] MISSING D [Ponder]   decks: hinata=21, niv=16
+     34  [d0] MISSING A [Lightning Greaves: equip -> Arbor Elf]   decks: jumbo=34
+     32  [d0] MISSING D [Preordain]   decks: hinata=17, niv=15
+     31  [d0] MISSING D [Whispers of the Muse]   decks: buyback=31
+     27  [d0] MISSING D [Cascade Bluffs]   decks: niv=18, hinata=9
+     23  [d0] MISSING D [Remand]   decks: niv=19, hinata=4
+     20  [d0] MISSING A [Garth One-Eye: conjure + cast Shivan Dragon]   decks: fivecolour=20
+     20  [d0] EXTRA A [Eye of Ugin: search for a colorless creature card and put it]   decks: keepmana=20
+     20  [d0] EXTRA R [Eye of Ugin (searched)]   decks: keepmana=20
+     18  [d0] MISSING X [Krosan Verge]   decks: cmcburn=18
+     18  [d0] MISSING A [Garth One-Eye: conjure + cast Black Lotus]   decks: fivecolour=18
+     18  [d0] MISSING D [Mountain]   decks: hinata=18
+     18  [d0] MISSING D [Spirebluff Canal]   decks: niv=18
+     17  [d0] MISSING D [Forbidden Orchard]   decks: hinata=17
+     17  [d0] MISSING D [Izzet Signet]   decks: niv=17
+     17  [d0] MISSING D [Niv-Mizzet, the Firemind]   decks: niv=17
+     17  [d0] MISSING D [Saprazzan Skerry]   decks: niv=17
+     17  [d0] MISSING X [Temple of Epiphany]   decks: th=17
+     16  [d0] MISSING D [Niv-Mizzet, Parun]   decks: niv=16
+     16  [d0] MISSING X [Saprazzan Skerry]   decks: th=16
+     16  [d0] MISSING X [Sandstone Needle]   decks: th=16
+     15  [d0] EXTRA A [Forbidden Orchard: tap for mana; create opponent Spirit]   decks: creature_giving=14, stuffy=1
+     15  [d0] MISSING D [Generator Servant]   decks: niv=15
+     15  [d0] MISSING D [Tandem Lookout]   decks: niv=15
+     15  [d0] FORMAT C:mana+x [Exsanguinate]   decks: shades=15
+     14  [d0] MISSING D [Curiosity]   decks: niv=14
+     13  [d0] MISSING D [Soulfire Eruption]   decks: hinata=13
+     11  [d0] MISSING D [Crackle with Power]   decks: hinata=11
+     11  [d0] MISSING D [Brainstorm]   decks: niv=11
+     11  [d0] MISSING D [Sol Ring]   decks: niv=11
+     10  [d0] MISSING X [Myriad Landscape]   decks: cmcburn=10
+     10  [d0] MISSING A [Forbidden Orchard: tap for mana; create opponent Spirit]   decks: coinflip=10
+     10  [d0] MISSING D [Reflecting Pool]   decks: hinata=10
+     10  [d0] MISSING D [Mystic Monastery]   decks: hinata=10
+     10  [d0] MISSING X [Thundering Falls]   decks: th=10
+      9  [d0] MISSING X [Island]   decks: th=9
+      8  [d0] MISSING D [Izzet Boilerworks]   decks: hinata=8
+      8  [d0] MISSING D [Magma Opus]   decks: hinata=8
+      8  [d0] MISSING D [Hinata, Dawn-Crowned]   decks: hinata=8
+      8  [d0] EXTRA K []   decks: th=8
+      7  [d0] MISSING D [Ornithopter of Paradise]   decks: hinata=7
+      7  [d0] MISSING D [Reality Spasm]   decks: hinata=7
+      7  [d0] MISSING D [Sulfur Falls]   decks: niv=7
+      6  [d0] MISSING A [Garth One-Eye: conjure + cast Regrowth]   decks: fivecolour=6
+      6  [d0] MISSING A [Bone Saw: equip -> Sram, Senior Edificer]   decks: kittyv3=6
+      6  [d0] MISSING X [Frostboil Snarl]   decks: th=6
+      6  [d0] MISSING X [Forgotten Cave]   decks: th=6
+      6  [d0] MISSING X [Lonely Sandbar]   decks: th=6
+      5  [d0] MISSING A [Lightning Greaves: equip -> Troyan, Gutsy Explorer]   decks: bruna=5
+      5  [d0] MISSING K []   decks: th=5
+      5  [d0] MISSING X [Steam Vents]   decks: th=5
+      4  [d0] MISSING D [Irencrag Feat]   decks: hinata=4
+      4  [d0] MISSING D [Sandstone Needle]   decks: niv=4
+      4  [d0] MISSING X [Ferrous Lake]   decks: th=4
+      3  [d0] FORMAT R:cards [Ponder]   decks: donate=3
+      3  [d0] FORMAT C:mana [Gitaxian Probe ]   decks: donate=3
+
+== classes among fingerprint-equal phases with a log difference (top 150 per source)
+     15  [srch] ORDER   decks: breaching=12, breaching2hg=3
+          e.g. breaching_smoke_d3_s1001 gi=33 T3 m1 src=commit
+          e.g. breaching_smoke_d3_s1001 gi=38 T3 m1 src=commit
+      9  [srch] MISSING X [Reliquary Tower]   decks: th=7, th2hg=2
+          e.g. th2hg_smoke_d5_s1001 gi=37 T4 m1 src=commit
+             exec-only[X 31 Reliquary Tower]
+          e.g. th2hg_smoke_d5_s1001 gi=31 T4 m1 src=commit
+             exec-only[X 33 Reliquary Tower]
+      8  [srch] MISSING A [Chariot of Victory: equip -> Arbor Elf]   decks: jumbo=8
+          e.g. jumbo_smoke_d5_s1001 gi=21 T3 m1 src=commit
+             exec-only[A 5 Chariot of Victory: equip -> Arbor Elf]
+          e.g. jumbo_smoke_d5_s1001 gi=82 T3 m1 src=commit
+             exec-only[A 6 Chariot of Victory: equip -> Arbor Elf]
+      6  [srch] MISSING D [Island]   decks: hinata=4, scenarios=2
+          e.g. - gi=-1 T4 m1 src=commit
+             exec-only[D 10 Island]
+             exec-only[D 11 Island]
+             exec-only[D 12 Island]
+             exec-only[D 13 Island]
+          e.g. - gi=-1 T4 m1 src=commit
+             exec-only[D 8 Island]
+             exec-only[D 9 Island]
+             exec-only[D 10 Island]
+             exec-only[D 11 Island]
+      5  [srch] MISSING D [Soulfire Eruption]   decks: hinata=4, hinata2hg=1
+          e.g. hinata_smoke_d5_s1001 gi=9 T3 m1 src=commit
+             exec-only[D 59 Soulfire Eruption]
+          e.g. hinata_smoke_d5_s1001 gi=27 T5 m1 src=commit
+             exec-only[D 57 Soulfire Eruption]
+      5  [srch] MISSING X [Zagoth Triome]   decks: cmcburn=5
+          e.g. cmcburn_smoke_d3_s1001 gi=25 T4 m1 src=commit
+             exec-only[X 59 Zagoth Triome]
+          e.g. cmcburn_smoke_d3_s1001 gi=23 T4 m1 src=commit
+             exec-only[X 59 Zagoth Triome]
+      4  [srch] MISSING D [Forbidden Orchard]   decks: hinata=3, hinata2hg=1
+          e.g. hinata_smoke_d5_s1001 gi=5 T3 m1 src=commit
+             exec-only[D 10 Forbidden Orchard]
+          e.g. hinata_smoke_d5_s1001 gi=78 T4 m1 src=commit
+             exec-only[D 12 Forbidden Orchard]
+      4  [srch] MISSING X [Lonely Sandbar]   decks: th=3, th2hg=1
+          e.g. th2hg_smoke_d5_s1001 gi=18 T5 m1 src=commit
+             exec-only[X 30 Lonely Sandbar]
+          e.g. th_smoke_d5_s1001 gi=18 T5 m1 src=commit
+             exec-only[X 30 Lonely Sandbar]
+      4  [srch] MISSING A [Lightning Greaves: equip -> Arbor Elf]   decks: jumbo=4
+          e.g. jumbo_smoke_d5_s1001 gi=59 T2 m1 src=commit
+             exec-only[A 37 Lightning Greaves: equip -> Arbor Elf]
+          e.g. jumbo_smoke_d5_s1001 gi=134 T2 m1 src=commit
+             exec-only[A 37 Lightning Greaves: equip -> Arbor Elf]
+      3  [srch] MISSING D [Mystic Monastery]   decks: hinata=2, hinata2hg=1
+          e.g. hinata_smoke_d5_s1001 gi=18 T3 m1 src=commit
+             exec-only[D 32 Mystic Monastery]
+          e.g. hinata_smoke_d3_s1001 gi=18 T3 m1 src=commit
+             exec-only[D 32 Mystic Monastery]
+      3  [srch] MISSING D [Hinata, Dawn-Crowned]   decks: hinata=2, hinata2hg=1
+          e.g. hinata_smoke_d5_s1001 gi=19 T5 m1 src=commit
+             exec-only[D 16 Hinata, Dawn-Crowned]
+          e.g. hinata_smoke_d3_s1001 gi=19 T5 m1 src=commit
+             exec-only[D 16 Hinata, Dawn-Crowned]
+      3  [srch] MISSING D [Preordain]   decks: hinata=3
+          e.g. hinata_smoke_d5_s1001 gi=25 T6 m1 src=commit
+             exec-only[D 45 Preordain]
+          e.g. hinata_smoke_d3_s1001 gi=42 T3 m1 src=commit
+             exec-only[D 44 Preordain]
+      3  [srch] MISSING X [Temple of Epiphany]   decks: th=3
+          e.g. th_smoke_d5_s1001 gi=28 T5 m1 src=commit
+             exec-only[X 48 Temple of Epiphany]
+          e.g. th_smoke_d5_s1001 gi=126 T4 m1 src=commit
+             exec-only[X 51 Temple of Epiphany]
+      3  [srch] MISSING X [Raugrin Triome]   decks: cmcburn=3
+          e.g. cmcburn_smoke_d3_s1001 gi=49 T4 m1 src=commit
+             exec-only[X 45 Raugrin Triome]
+          e.g. cmcburn_smoke_d5_s1001 gi=49 T4 m1 src=commit
+             exec-only[X 45 Raugrin Triome]
+      3  [srch] MISSING X [Savai Triome]   decks: cmcburn=3
+          e.g. cmcburn_smoke_d3_s1001 gi=23 T6 m1 src=commit
+             exec-only[X 47 Savai Triome]
+          e.g. cmcburn_smoke_d5_s1001 gi=23 T6 m1 src=commit
+             exec-only[X 47 Savai Triome]
+      2  [srch] MISSING D [Whispers of the Muse]   decks: buyback2hg=1, buyback=1
+          e.g. buyback2hg_smoke_d5_s1001 gi=15 T6 m1 src=commit
+             exec-only[D 53 Whispers of the Muse]
+          e.g. buyback_smoke_d5_s1001 gi=32 T5 m2 src=commit
+             exec-only[D 54 Whispers of the Muse]
+      2  [srch] MISSING D [Memory Lapse]   decks: hinata=2
+          e.g. hinata_smoke_d5_s1001 gi=12 T5 m1 src=commit
+             exec-only[D 27 Memory Lapse]
+          e.g. hinata_smoke_d3_s1001 gi=12 T5 m1 src=commit
+             exec-only[D 27 Memory Lapse]
+      2  [srch] MISSING D [Irencrag Feat]   decks: hinata=2
+          e.g. hinata_smoke_d5_s1001 gi=51 T3 m1 src=commit
+             exec-only[D 20 Irencrag Feat]
+          e.g. hinata_smoke_d5_s1001 gi=66 T3 m1 src=commit
+             exec-only[D 20 Irencrag Feat]
+      2  [srch] MISSING D [Izzet Boilerworks]   decks: hinata=2
+          e.g. hinata_smoke_d5_s1001 gi=69 T4 m1 src=commit
+             exec-only[D 24 Izzet Boilerworks]
+          e.g. hinata_smoke_d5_s1001 gi=93 T4 m1 src=commit
+             exec-only[D 25 Izzet Boilerworks]
+      2  [srch] MISSING D [Brainstorm] + MISSING D [Curiosity] + MISSING D [Generator Servant] + MISSING D [Gitaxian Probe] + MISSING D [Island] + MISSING D [Izzet Signet] + MISSING D [Niv-Mizzet, the Firemind] + MISSING D [Ponder] + MISSING D [Preordain] + MISSING D [Sandstone Needle] + MISSING D [Spirebluff Canal] + MISSING D [Sulfur Falls]   decks: niv=2
+          e.g. niv_smoke_d5_s1001 gi=23 T5 m1 src=commit
+             exec-only[D 18 Island]
+             exec-only[D 16 Gitaxian Probe]
+             exec-only[D 26 Izzet Signet]
+             exec-only[D 13 Generator Servant]
+          e.g. niv_smoke_d3_s1001 gi=23 T5 m1 src=commit
+             exec-only[D 18 Island]
+             exec-only[D 16 Gitaxian Probe]
+             exec-only[D 26 Izzet Signet]
+             exec-only[D 13 Generator Servant]
+      2  [srch] MISSING D [Cascade Bluffs] + MISSING D [Curiosity] + MISSING D [Island] + MISSING D [Izzet Signet] + MISSING D [Niv-Mizzet, the Firemind] + MISSING D [Ponder] + MISSING D [Preordain] + MISSING D [Remand] + MISSING D [Sol Ring] + MISSING D [Spirebluff Canal] + MISSING D [Tandem Lookout]   decks: niv=2
+          e.g. niv_smoke_d5_s1001 gi=21 T4 m1 src=commit
+             exec-only[D 42 Remand]
+             exec-only[D 22 Island]
+             exec-only[D 23 Island]
+             exec-only[D 30 Niv-Mizzet, the Firemind]
+          e.g. niv_smoke_d3_s1001 gi=21 T4 m1 src=commit
+             exec-only[D 42 Remand]
+             exec-only[D 22 Island]
+             exec-only[D 23 Island]
+             exec-only[D 30 Niv-Mizzet, the Firemind]
+      2  [srch] MISSING X [Cascade Bluffs]   decks: th=2
+          e.g. th_smoke_d5_s1001 gi=85 T5 m1 src=commit
+             exec-only[X 4 Cascade Bluffs]
+          e.g. th_smoke_d5_s1001 gi=173 T5 m1 src=commit
+             exec-only[X 1 Cascade Bluffs]
+      2  [srch] MISSING X [Island]   decks: th=2
+          e.g. th_smoke_d5_s1001 gi=105 T6 m1 src=commit
+             exec-only[X 24 Island]
+          e.g. th_smoke_d5_s1001 gi=141 T5 m1 src=commit
+             exec-only[X 21 Island]
+      2  [srch] MISSING X [Boseiju, Who Endures]   decks: cmcburn=2
+          e.g. cmcburn_smoke_d3_s1001 gi=27 T6 m2 src=commit
+             exec-only[X 12 Boseiju, Who Endures]
+          e.g. cmcburn_smoke_d5_s1001 gi=27 T6 m2 src=commit
+             exec-only[X 12 Boseiju, Who Endures]
+      2  [srch] MISSING X [Krosan Verge]   decks: cmcburn=1, cmcburn2hg=1
+          e.g. cmcburn_smoke_d5_s1001 gi=55 T4 m1 src=commit
+             exec-only[X 35 Krosan Verge]
+          e.g. cmcburn2hg_smoke_d5_s1001 gi=11 T7 m1 src=commit
+             exec-only[X 38 Krosan Verge]
+      2  [srch] MISSING X [Swamp]   decks: cmcburn=2
+          e.g. cmcburn_smoke_d5_s1001 gi=92 T5 m1 src=commit
+             exec-only[X 55 Swamp]
+          e.g. cmcburn_smoke_d5_s1001 gi=74 T8 m1 src=commit
+             exec-only[X 55 Swamp]
+      1  [srch] MISSING D [Island] + MISSING D [Lightning Bolt]   decks: scenarios=1
+          e.g. - gi=-1 T4 m1 src=commit
+             exec-only[D 7 Island]
+             exec-only[D 8 Lightning Bolt]
+             exec-only[D 9 Island]
+             exec-only[D 10 Island]
+      1  [srch] MISSING A [Garth One-Eye: conjure + cast Shivan Dragon]   decks: fivecolour2hg=1
+          e.g. fivecolour2hg_smoke_d5_s1001 gi=10 T6 m1 src=commit
+             exec-only[A 20 Garth One-Eye: conjure + cast Shivan Dragon]
+      1  [srch] MISSING D [Magma Opus]   decks: hinata=1
+          e.g. hinata_smoke_d5_s1001 gi=50 T2 m1 src=commit
+             exec-only[D 26 Magma Opus]
+      1  [srch] MISSING D [Reflecting Pool]   decks: hinata=1
+          e.g. hinata_smoke_d5_s1001 gi=61 T6 m1 src=commit
+             exec-only[D 51 Reflecting Pool]
+      1  [srch] MISSING D [Ornithopter of Paradise]   decks: hinata=1
+          e.g. hinata_smoke_d5_s1001 gi=42 T3 m1 src=commit
+             exec-only[D 37 Ornithopter of Paradise]
+      1  [srch] MISSING D [Crackle with Power]   decks: hinata=1
+          e.g. hinata_smoke_d5_s1001 gi=92 T2 m1 src=commit
+             exec-only[D 4 Crackle with Power]
+      1  [srch] MISSING D [Mountain]   decks: hinata=1
+          e.g. hinata_smoke_d5_s1001 gi=75 T3 m1 src=commit
+             exec-only[D 29 Mountain]
+      1  [srch] MISSING D [Cascade Bluffs] + MISSING D [Island] + MISSING D [Izzet Signet] + MISSING D [Niv-Mizzet, the Firemind] + MISSING D [Ponder] + MISSING D [Remand] + MISSING D [Saprazzan Skerry] + MISSING D [Tandem Lookout]   decks: niv=1
+          e.g. niv_smoke_d5_s1001 gi=51 T4 m1 src=commit
+             exec-only[D 6 Cascade Bluffs]
+             exec-only[D 22 Island]
+             exec-only[D 25 Izzet Signet]
+             exec-only[D 23 Island]
+      1  [srch] MISSING D [Cascade Bluffs] + MISSING D [Curiosity] + MISSING D [Ferrous Lake] + MISSING D [Generator Servant] + MISSING D [Island] + MISSING D [Izzet Signet] + MISSING D [Niv-Mizzet, Parun] + MISSING D [Niv-Mizzet, the Firemind] + MISSING D [Preordain] + MISSING D [Sandstone Needle] + MISSING D [Saprazzan Skerry] + MISSING D [Spirebluff Canal] + MISSING D [Tandem Lookout]   decks: niv=1
+          e.g. niv_smoke_d5_s1001 gi=46 T4 m1 src=commit
+             exec-only[D 28 Niv-Mizzet, Parun]
+             exec-only[D 47 Sandstone Needle]
+             exec-only[D 24 Izzet Signet]
+             exec-only[D 8 Curiosity]
+      1  [srch] MISSING D [Cascade Bluffs] + MISSING D [Generator Servant] + MISSING D [Niv-Mizzet, the Firemind] + MISSING D [Spirebluff Canal] + MISSING D [Sulfur Falls]   decks: niv=1
+          e.g. niv_smoke_d5_s1001 gi=33 T5 m2 src=commit
+             exec-only[D 5 Cascade Bluffs]
+             exec-only[D 55 Spirebluff Canal]
+             exec-only[D 56 Sulfur Falls]
+             exec-only[D 15 Generator Servant]
+      1  [srch] MISSING D [Brainstorm] + MISSING D [Cascade Bluffs] + MISSING D [Curiosity] + MISSING D [Generator Servant] + MISSING D [Gitaxian Probe] + MISSING D [Island] + MISSING D [Niv-Mizzet, Parun] + MISSING D [Niv-Mizzet, the Firemind] + MISSING D [Preordain] + MISSING D [Remand] + MISSING D [Spirebluff Canal] + MISSING D [Tandem Lookout]   decks: niv=1
+          e.g. niv_smoke_d5_s1001 gi=74 T4 m1 src=commit
+             exec-only[D 16 Gitaxian Probe]
+             exec-only[D 10 Curiosity]
+             exec-only[D 20 Island]
+             exec-only[D 29 Niv-Mizzet, Parun]
+      1  [srch] MISSING D [Cascade Bluffs] + MISSING D [Ferrous Lake] + MISSING D [Gitaxian Probe] + MISSING D [Island] + MISSING D [Niv-Mizzet, the Firemind] + MISSING D [Ponder] + MISSING D [Remand] + MISSING D [Sandstone Needle] + MISSING D [Sol Ring] + MISSING D [Tandem Lookout]   decks: niv=1
+          e.g. niv_smoke_d5_s1001 gi=40 T5 m1 src=commit
+             exec-only[D 45 Remand]
+             exec-only[D 19 Island]
+             exec-only[D 4 Cascade Bluffs]
+             exec-only[D 59 Tandem Lookout]
+      1  [srch] MISSING D [Cascade Bluffs] + MISSING D [Curiosity] + MISSING D [Ferrous Lake] + MISSING D [Island] + MISSING D [Izzet Signet] + MISSING D [Niv-Mizzet, Parun] + MISSING D [Remand] + MISSING D [Sandstone Needle] + MISSING D [Saprazzan Skerry] + MISSING D [Spirebluff Canal] + MISSING D [Tandem Lookout]   decks: niv=1
+          e.g. niv_smoke_d5_s1001 gi=79 T4 m1 src=commit
+             exec-only[D 21 Island]
+             exec-only[D 50 Saprazzan Skerry]
+             exec-only[D 25 Izzet Signet]
+             exec-only[D 53 Spirebluff Canal]
+      1  [srch] MISSING D [Cascade Bluffs] + MISSING D [Curiosity] + MISSING D [Generator Servant] + MISSING D [Gitaxian Probe] + MISSING D [Island] + MISSING D [Niv-Mizzet, Parun] + MISSING D [Niv-Mizzet, the Firemind] + MISSING D [Preordain] + MISSING D [Remand] + MISSING D [Saprazzan Skerry] + MISSING D [Spirebluff Canal] + MISSING D [Tandem Lookout]   decks: niv=1
+          e.g. niv_smoke_d5_s1001 gi=92 T4 m1 src=commit
+             exec-only[D 28 Niv-Mizzet, Parun]
+             exec-only[D 58 Tandem Lookout]
+             exec-only[D 6 Cascade Bluffs]
+             exec-only[D 5 Cascade Bluffs]
+      1  [srch] MISSING D [Cascade Bluffs] + MISSING D [Curiosity] + MISSING D [Generator Servant] + MISSING D [Island] + MISSING D [Niv-Mizzet, the Firemind] + MISSING D [Ponder] + MISSING D [Preordain] + MISSING D [Remand] + MISSING D [Saprazzan Skerry] + MISSING D [Tandem Lookout]   decks: niv=1
+          e.g. niv_smoke_d5_s1001 gi=95 T5 m1 src=commit
+             exec-only[D 15 Generator Servant]
+             exec-only[D 59 Tandem Lookout]
+             exec-only[D 31 Niv-Mizzet, the Firemind]
+             exec-only[D 3 Cascade Bluffs]
+      1  [srch] MISSING A [Lightning Greaves: equip -> Birds of Paradise]   decks: bruna2hg=1
+          e.g. bruna2hg_smoke_d5_s1001 gi=42 T3 m1 src=commit
+             exec-only[A 36 Lightning Greaves: equip -> Birds of Paradise]
+      1  [srch] MISSING A [Garth One-Eye: conjure + cast Braingeyser (X=6)]   decks: fivecolour=1
+          e.g. fivecolour_smoke_d5_s1001 gi=63 T5 m1 src=commit
+             exec-only[A 20 Garth One-Eye: conjure + cast Braingeyser (X=6)]
+      1  [srch] MISSING D [Brainstorm] + MISSING D [Cascade Bluffs] + MISSING D [Curiosity] + MISSING D [Generator Servant] + MISSING D [Gitaxian Probe] + MISSING D [Island] + MISSING D [Izzet Signet] + MISSING D [Niv-Mizzet, the Firemind] + MISSING D [Ponder] + MISSING D [Preordain] + MISSING D [Remand] + MISSING D [Sandstone Needle] + MISSING D [Saprazzan Skerry] + MISSING D [Sol Ring] + MISSING D [Spirebluff Canal] + MISSING D [Sulfur Falls] + MISSING D [Tandem Lookout]   decks: niv2hg=1
+          e.g. niv2hg_smoke_d5_s1001 gi=23 T5 m1 src=commit
+             exec-only[D 18 Island]
+             exec-only[D 16 Gitaxian Probe]
+             exec-only[D 26 Izzet Signet]
+             exec-only[D 13 Generator Servant]
+      1  [srch] MISSING A [Falkenrath Pit Fighter: discard + sacrifice: draw (discarded]   decks: vampires2hg=1
+          e.g. vampires2hg_smoke_d5_s1001 gi=9 T3 m2 src=commit
+             exec-only[A 20 Falkenrath Pit Fighter: discard + sacrifice: draw (discarded Bloodghast)]
+      1  [srch] MISSING A [Lightning Greaves: equip -> Somberwald Sage]   decks: bruna=1
+          e.g. bruna_smoke_d5_s1001 gi=18 T4 m1 src=commit
+             exec-only[A 36 Lightning Greaves: equip -> Somberwald Sage]
+      1  [srch] MISSING A [Lightning Greaves: equip -> Troyan, Gutsy Explorer]   decks: bruna=1
+          e.g. bruna_smoke_d5_s1001 gi=87 T4 m1 src=commit
+             exec-only[A 36 Lightning Greaves: equip -> Troyan, Gutsy Explorer]
+      1  [srch] MISSING X [Forgotten Cave]   decks: th=1
+          e.g. th_smoke_d5_s1001 gi=99 T5 m1 src=commit
+             exec-only[X 15 Forgotten Cave]
+      1  [srch] MISSING X [Ferrous Lake]   decks: th=1
+          e.g. th_smoke_d5_s1001 gi=114 T4 m1 src=commit
+             exec-only[X 5 Ferrous Lake]
+      1  [srch] MISSING X [Thundering Falls]   decks: th=1
+          e.g. th_smoke_d5_s1001 gi=172 T5 m1 src=commit
+             exec-only[X 54 Thundering Falls]
+      1  [srch] MISSING X [Fiery Islet]   decks: th=1
+          e.g. th_smoke_d5_s1001 gi=52 T5 m1 src=commit
+             exec-only[X 10 Fiery Islet]
+      1  [srch] MISSING X [Ancient Tomb]   decks: cmcburn=1
+          e.g. cmcburn_smoke_d5_s1001 gi=92 T4 m1 src=commit
+             exec-only[X 4 Ancient Tomb]
+      1  [srch] MISSING X [Scalding Tarn]   decks: cmcburn2hg=1
+          e.g. cmcburn2hg_smoke_d5_s1001 gi=15 T4 m1 src=commit
+             exec-only[X 49 Scalding Tarn]
+    395  [d0] MISSING A [Combo Off: combo route: win]   decks: kittyv3=375, edf=18, coinflip=2
+          e.g. coinflip_smoke_d0_s1001 gi=97 T6 m1 src=d0
+             exec-only[A 0 Combo Off: combo route: win]
+          e.g. coinflip_smoke_d0_s1001 gi=332 T7 m1 src=d0
+             exec-only[A 0 Combo Off: combo route: win]
+    299  [d0] ORDER   decks: th=78, creature_giving=55, mazesend=50, buyback=40, breaching=32
+          e.g. breaching_smoke_d0_s1001 gi=38 T5 m1 src=d0
+          e.g. breaching_smoke_d0_s1001 gi=75 T4 m1 src=d0
+     46  [d0] MISSING A [Chariot of Victory: equip -> Arbor Elf]   decks: jumbo=46
+          e.g. jumbo_smoke_d0_s1001 gi=47 T4 m1 src=d0
+             exec-only[A 5 Chariot of Victory: equip -> Arbor Elf]
+          e.g. jumbo_smoke_d0_s1001 gi=55 T3 m1 src=d0
+             exec-only[A 8 Chariot of Victory: equip -> Arbor Elf]
+     34  [d0] MISSING A [Lightning Greaves: equip -> Arbor Elf]   decks: jumbo=34
+          e.g. jumbo_smoke_d0_s1001 gi=48 T2 m1 src=d0
+             exec-only[A 37 Lightning Greaves: equip -> Arbor Elf]
+          e.g. jumbo_smoke_d0_s1001 gi=69 T2 m1 src=d0
+             exec-only[A 37 Lightning Greaves: equip -> Arbor Elf]
+     31  [d0] MISSING D [Whispers of the Muse]   decks: buyback=31
+          e.g. buyback_smoke_d0_s1001 gi=15 T6 m2 src=d0
+             exec-only[D 53 Whispers of the Muse]
+          e.g. buyback_smoke_d0_s1001 gi=32 T7 m1 src=d0
+             exec-only[D 55 Whispers of the Muse]
+             exec-only[D 55 Whispers of the Muse]
+     21  [d0] MISSING D [Ponder]   decks: hinata=21
+          e.g. hinata_smoke_d0_s1001 gi=6 T3 m1 src=d0
+             exec-only[D 40 Ponder]
+          e.g. hinata_smoke_d0_s1001 gi=62 T2 m1 src=d0
+             exec-only[D 42 Ponder]
+     20  [d0] MISSING A [Garth One-Eye: conjure + cast Shivan Dragon]   decks: fivecolour=20
+          e.g. fivecolour_smoke_d0_s1001 gi=89 T5 m1 src=d0
+             exec-only[A 20 Garth One-Eye: conjure + cast Shivan Dragon]
+          e.g. fivecolour_smoke_d0_s1001 gi=123 T6 m1 src=d0
+             exec-only[A 20 Garth One-Eye: conjure + cast Shivan Dragon]
+     20  [d0] MISSING D [Island]   decks: hinata=20
+          e.g. hinata_smoke_d0_s1001 gi=169 T4 m1 src=d0
+             exec-only[D 22 Island]
+          e.g. hinata_smoke_d0_s1001 gi=223 T4 m1 src=d0
+             exec-only[D 23 Island]
+     19  [d0] EXTRA A [Eye of Ugin: search for a colorless creature card and put it] + EXTRA R [Eye of Ugin (searched)]   decks: keepmana=19
+          e.g. keepmana_smoke_d0_s1001 gi=37 T6 m1 src=d0
+             apply-only[R Eye of Ugin (searched): 12 / Emrakul, the Aeons Torn | kept 12 | bot | to hand]
+             apply-only[A 14 Eye of Ugin: search for a colorless creature card and put it into your hand]
+          e.g. keepmana_smoke_d0_s1001 gi=116 T4 m1 src=d0
+             apply-only[R Eye of Ugin (searched): 9 / Emrakul, the Aeons Torn | kept 9 | bot | to hand]
+             apply-only[A 14 Eye of Ugin: search for a colorless creature card and put it into your hand]
+     18  [d0] MISSING X [Krosan Verge]   decks: cmcburn=18
+          e.g. cmcburn_smoke_d0_s1001 gi=25 T4 m1 src=d0
+             exec-only[X 38 Krosan Verge]
+          e.g. cmcburn_smoke_d0_s1001 gi=130 T4 m1 src=d0
+             exec-only[X 38 Krosan Verge]
+     18  [d0] MISSING A [Garth One-Eye: conjure + cast Black Lotus]   decks: fivecolour=18
+          e.g. fivecolour_smoke_d0_s1001 gi=26 T4 m1 src=d0
+             exec-only[A 20 Garth One-Eye: conjure + cast Black Lotus]
+          e.g. fivecolour_smoke_d0_s1001 gi=119 T4 m1 src=d0
+             exec-only[A 20 Garth One-Eye: conjure + cast Black Lotus]
+     18  [d0] MISSING D [Mountain]   decks: hinata=18
+          e.g. hinata_smoke_d0_s1001 gi=66 T2 m1 src=d0
+             exec-only[D 29 Mountain]
+          e.g. hinata_smoke_d0_s1001 gi=52 T7 m1 src=d0
+             exec-only[D 31 Mountain]
+     17  [d0] MISSING D [Preordain]   decks: hinata=17
+          e.g. hinata_smoke_d0_s1001 gi=25 T4 m1 src=d0
+             exec-only[D 44 Preordain]
+          e.g. hinata_smoke_d0_s1001 gi=134 T4 m1 src=d0
+             exec-only[D 46 Preordain]
+     17  [d0] MISSING D [Forbidden Orchard]   decks: hinata=17
+          e.g. hinata_smoke_d0_s1001 gi=105 T7 m1 src=d0
+             exec-only[D 10 Forbidden Orchard]
+          e.g. hinata_smoke_d0_s1001 gi=192 T3 m1 src=d0
+             exec-only[D 13 Forbidden Orchard]
+     17  [d0] MISSING X [Temple of Epiphany]   decks: th=17
+          e.g. th_smoke_d0_s1001 gi=22 T5 m1 src=d0
+             exec-only[X 48 Temple of Epiphany]
+          e.g. th_smoke_d0_s1001 gi=28 T6 m1 src=d0
+             exec-only[X 49 Temple of Epiphany]
+     15  [d0] EXTRA A [Forbidden Orchard: tap for mana; create opponent Spirit]   decks: creature_giving=14, stuffy=1
+          e.g. creature_giving_smoke_d0_s1001 gi=25 T3 m1 src=d0
+             apply-only[A 25 Forbidden Orchard: tap for mana; create opponent Spirit]
+          e.g. creature_giving_smoke_d0_s1001 gi=79 T3 m1 src=d0
+             apply-only[A 26 Forbidden Orchard: tap for mana; create opponent Spirit]
+     15  [d0] FORMAT C:mana+x [Exsanguinate]   decks: shades=15
+          e.g. shades_smoke_d0_s1001 gi=12 T6 m1 src=d0
+             exec[C 13 Exsanguinate {4}{B}{B} x=4] apply[C 13 Exsanguinate {3}{B}{B} x=3]
+          e.g. shades_smoke_d0_s1001 gi=79 T6 m1 src=d0
+             exec[C 11 Exsanguinate {2}{B}{B} x=2] apply[C 11 Exsanguinate {1}{B}{B} x=1]
+     15  [d0] MISSING X [Sandstone Needle]   decks: th=15
+          e.g. th_smoke_d0_s1001 gi=114 T6 m1 src=d0
+             exec-only[X 38 Sandstone Needle]
+          e.g. th_smoke_d0_s1001 gi=105 T7 m1 src=d0
+             exec-only[X 36 Sandstone Needle]
+     13  [d0] MISSING D [Soulfire Eruption]   decks: hinata=13
+          e.g. hinata_smoke_d0_s1001 gi=9 T3 m1 src=d0
+             exec-only[D 59 Soulfire Eruption]
+          e.g. hinata_smoke_d0_s1001 gi=39 T4 m1 src=d0
+             exec-only[D 58 Soulfire Eruption]
+     13  [d0] MISSING X [Saprazzan Skerry]   decks: th=13
+          e.g. th_smoke_d0_s1001 gi=85 T6 m1 src=d0
+             exec-only[X 42 Saprazzan Skerry]
+          e.g. th_smoke_d0_s1001 gi=128 T4 m1 src=d0
+             exec-only[X 42 Saprazzan Skerry]
+     11  [d0] MISSING D [Crackle with Power]   decks: hinata=11
+          e.g. hinata_smoke_d0_s1001 gi=92 T2 m1 src=d0
+             exec-only[D 4 Crackle with Power]
+          e.g. hinata_smoke_d0_s1001 gi=287 T2 m1 src=d0
+             exec-only[D 5 Crackle with Power]
+     10  [d0] MISSING X [Myriad Landscape]   decks: cmcburn=10
+          e.g. cmcburn_smoke_d0_s1001 gi=187 T5 m1 src=d0
+             exec-only[X 43 Myriad Landscape]
+          e.g. cmcburn_smoke_d0_s1001 gi=192 T4 m1 src=d0
+             exec-only[X 44 Myriad Landscape]
+     10  [d0] MISSING A [Forbidden Orchard: tap for mana; create opponent Spirit]   decks: coinflip=10
+          e.g. coinflip_smoke_d0_s1001 gi=33 T3 m1 src=d0
+             exec-only[A 13 Forbidden Orchard: tap for mana; create opponent Spirit]
+          e.g. coinflip_smoke_d0_s1001 gi=92 T3 m1 src=d0
+             exec-only[A 13 Forbidden Orchard: tap for mana; create opponent Spirit]
+             exec-only[A 14 Forbidden Orchard: tap for mana; create opponent Spirit]
+     10  [d0] MISSING D [Reflecting Pool]   decks: hinata=10
+          e.g. hinata_smoke_d0_s1001 gi=18 T2 m1 src=d0
+             exec-only[D 51 Reflecting Pool]
+          e.g. hinata_smoke_d0_s1001 gi=324 T4 m1 src=d0
+             exec-only[D 51 Reflecting Pool]
+     10  [d0] MISSING D [Mystic Monastery]   decks: hinata=10
+          e.g. hinata_smoke_d0_s1001 gi=193 T2 m1 src=d0
+             exec-only[D 33 Mystic Monastery]
+          e.g. hinata_smoke_d0_s1001 gi=168 T5 m1 src=d0
+             exec-only[D 32 Mystic Monastery]
+     10  [d0] MISSING X [Thundering Falls]   decks: th=10
+          e.g. th_smoke_d0_s1001 gi=141 T5 m1 src=d0
+             exec-only[X 54 Thundering Falls]
+          e.g. th_smoke_d0_s1001 gi=172 T7 m1 src=d0
+             exec-only[X 54 Thundering Falls]
+      9  [d0] MISSING D [Cascade Bluffs]   decks: hinata=9
+          e.g. hinata_smoke_d0_s1001 gi=163 T2 m1 src=d0
+             exec-only[D 1 Cascade Bluffs]
+          e.g. hinata_smoke_d0_s1001 gi=340 T2 m1 src=d0
+             exec-only[D 1 Cascade Bluffs]
+      8  [d0] MISSING D [Izzet Boilerworks]   decks: hinata=8
+          e.g. hinata_smoke_d0_s1001 gi=36 T2 m1 src=d0
+             exec-only[D 24 Izzet Boilerworks]
+          e.g. hinata_smoke_d0_s1001 gi=185 T3 m1 src=d0
+             exec-only[D 24 Izzet Boilerworks]
+      8  [d0] MISSING D [Magma Opus]   decks: hinata=8
+          e.g. hinata_smoke_d0_s1001 gi=50 T2 m1 src=d0
+             exec-only[D 26 Magma Opus]
+          e.g. hinata_smoke_d0_s1001 gi=69 T5 m1 src=d0
+             exec-only[D 26 Magma Opus]
+      8  [d0] MISSING D [Hinata, Dawn-Crowned]   decks: hinata=8
+          e.g. hinata_smoke_d0_s1001 gi=124 T2 m1 src=d0
+             exec-only[D 18 Hinata, Dawn-Crowned]
+          e.g. hinata_smoke_d0_s1001 gi=276 T5 m1 src=d0
+             exec-only[D 17 Hinata, Dawn-Crowned]
+      7  [d0] MISSING D [Ornithopter of Paradise]   decks: hinata=7
+          e.g. hinata_smoke_d0_s1001 gi=19 T6 m2 src=d0
+             exec-only[D 36 Ornithopter of Paradise]
+          e.g. hinata_smoke_d0_s1001 gi=101 T2 m1 src=d0
+             exec-only[D 37 Ornithopter of Paradise]
+      7  [d0] MISSING D [Reality Spasm]   decks: hinata=7
+          e.g. hinata_smoke_d0_s1001 gi=239 T3 m1 src=d0
+             exec-only[D 47 Reality Spasm]
+          e.g. hinata_smoke_d0_s1001 gi=339 T3 m1 src=d0
+             exec-only[D 48 Reality Spasm]
+      6  [d0] MISSING A [Garth One-Eye: conjure + cast Regrowth]   decks: fivecolour=6
+          e.g. fivecolour_smoke_d0_s1001 gi=123 T5 m1 src=d0
+             exec-only[A 20 Garth One-Eye: conjure + cast Regrowth]
+          e.g. fivecolour_smoke_d0_s1001 gi=183 T5 m1 src=d0
+             exec-only[A 20 Garth One-Eye: conjure + cast Regrowth]
+      6  [d0] MISSING A [Bone Saw: equip -> Sram, Senior Edificer]   decks: kittyv3=6
+          e.g. kittyv3_smoke_d0_s1001 gi=120 T3 m1 src=d0
+             exec-only[A 12 Bone Saw: equip -> Sram, Senior Edificer]
+          e.g. kittyv3_smoke_d0_s1001 gi=218 T4 m1 src=d0
+             exec-only[A 12 Bone Saw: equip -> Sram, Senior Edificer]
+      6  [d0] MISSING X [Island]   decks: th=6
+          e.g. th_smoke_d0_s1001 gi=16 T5 m1 src=d0
+             exec-only[X 21 Island]
+          e.g. th_smoke_d0_s1001 gi=207 T6 m1 src=d0
+             exec-only[X 21 Island]
+      6  [d0] MISSING X [Forgotten Cave]   decks: th=6
+          e.g. th_smoke_d0_s1001 gi=125 T5 m1 src=d0
+             exec-only[X 15 Forgotten Cave]
+          e.g. th_smoke_d0_s1001 gi=526 T8 m1 src=d0
+             exec-only[X 16 Forgotten Cave]
+      6  [d0] MISSING X [Lonely Sandbar]   decks: th=6
+          e.g. th_smoke_d0_s1001 gi=161 T6 m1 src=d0
+             exec-only[X 28 Lonely Sandbar]
+          e.g. th_smoke_d0_s1001 gi=505 T7 m1 src=d0
+             exec-only[X 28 Lonely Sandbar]
+      5  [d0] MISSING A [Lightning Greaves: equip -> Troyan, Gutsy Explorer]   decks: bruna=5
+          e.g. bruna_smoke_d0_s1001 gi=60 T6 m1 src=d0
+             exec-only[A 38 Lightning Greaves: equip -> Troyan, Gutsy Explorer]
+          e.g. bruna_smoke_d0_s1001 gi=156 T5 m1 src=d0
+             exec-only[A 36 Lightning Greaves: equip -> Troyan, Gutsy Explorer]
+      5  [d0] MISSING X [Steam Vents]   decks: th=5
+          e.g. th_smoke_d0_s1001 gi=207 T7 m1 src=d0
+             exec-only[X 44 Steam Vents]
+          e.g. th_smoke_d0_s1001 gi=441 T6 m1 src=d0
+             exec-only[X 47 Steam Vents]
+      5  [d0] MISSING X [Frostboil Snarl]   decks: th=5
+          e.g. th_smoke_d0_s1001 gi=213 T7 m1 src=d0
+             exec-only[X 17 Frostboil Snarl]
+          e.g. th_smoke_d0_s1001 gi=332 T5 m1 src=d0
+             exec-only[X 18 Frostboil Snarl]
+      4  [d0] MISSING D [Remand]   decks: hinata=4
+          e.g. hinata_smoke_d0_s1001 gi=241 T5 m1 src=d0
+             exec-only[D 53 Remand]
+          e.g. hinata_smoke_d0_s1001 gi=308 T2 m1 src=d0
+             exec-only[D 54 Remand]
+      4  [d0] MISSING D [Irencrag Feat]   decks: hinata=4
+          e.g. hinata_smoke_d0_s1001 gi=331 T4 m1 src=d0
+             exec-only[D 20 Irencrag Feat]
+          e.g. hinata_smoke_d0_s1001 gi=555 T4 m1 src=d0
+             exec-only[D 20 Irencrag Feat]
+      4  [d0] MISSING X [Ferrous Lake]   decks: th=4
+          e.g. th_smoke_d0_s1001 gi=151 T5 m1 src=d0
+             exec-only[X 6 Ferrous Lake]
+          e.g. th_smoke_d0_s1001 gi=430 T5 m1 src=d0
+             exec-only[X 7 Ferrous Lake]
+      3  [d0] FORMAT R:cards [Ponder]   decks: donate=3
+          e.g. donate_smoke_d0_s1001 gi=2 T6 m1 src=d0
+             exec[R Ponder: 29 33 19 / Innocent Blood Memory Lapse Flooded Strand | kept 29 33 19 | bot] apply[R Ponder: 33 19 15 / Memory Lapse Flooded Strand Drowned Catacomb | kept 33 19 15 | bot]
+          e.g. donate_smoke_d0_s1001 gi=231 T7 m1 src=d0
+             exec[R Ponder: 28 14 41 / Innocent Blood Donate Ponder | kept 28 14 41 | bot] apply[R Ponder: 14 41 39 / Donate Ponder Ponder | kept 14 41 39 | bot]
+      3  [d0] FORMAT C:mana [Gitaxian Probe ] + FORMAT C:mana [Gitaxian Probe]   decks: donate=3
+          e.g. donate_smoke_d0_s1001 gi=47 T6 m1 src=d0
+             exec[C 23 Gitaxian Probe {U} x=-1] apply[C 23 Gitaxian Probe  x=-1]
+             exec[C 20 Gitaxian Probe  x=-1] apply[C 20 Gitaxian Probe {U} x=-1]
+          e.g. donate_smoke_d0_s1001 gi=258 T3 m1 src=d0
+             exec[C 23 Gitaxian Probe {U} x=-1] apply[C 23 Gitaxian Probe  x=-1]
+             exec[C 22 Gitaxian Probe  x=-1] apply[C 22 Gitaxian Probe {U} x=-1]
+      3  [d0] FORMAT R:cards [Preordain]   decks: donate=3
+          e.g. donate_smoke_d0_s1001 gi=406 T6 m1 src=d0
+             exec[R Preordain: 50 6 / Thoughtseize Brainstorm | kept 50 6 | bot] apply[R Preordain: 6 55 / Brainstorm Toxic Deluge | kept 6 55 | bot]
+          e.g. donate_smoke_d0_s1001 gi=674 T5 m1 src=d0
+             exec[R Preordain: 52 49 / Thoughtseize Thoughtseize | kept 52 49 | bot] apply[R Preordain: 49 40 / Thoughtseize Ponder | kept 49 40 | bot]
+      3  [d0] MISSING D [Memory Lapse]   decks: hinata=3
+          e.g. hinata_smoke_d0_s1001 gi=12 T4 m1 src=d0
+             exec-only[D 27 Memory Lapse]
+          e.g. hinata_smoke_d0_s1001 gi=136 T3 m1 src=d0
+             exec-only[D 27 Memory Lapse]
+      3  [d0] MISSING D [Distorting Wake]   decks: hinata=3
+          e.g. hinata_smoke_d0_s1001 gi=209 T3 m1 src=d0
+             exec-only[D 8 Distorting Wake]
+          e.g. hinata_smoke_d0_s1001 gi=298 T3 m1 src=d0
+             exec-only[D 8 Distorting Wake]
+      3  [d0] MISSING X [Remote Isle]   decks: th=3
+          e.g. th_smoke_d0_s1001 gi=271 T7 m1 src=d0
+             exec-only[X 35 Remote Isle]
+          e.g. th_smoke_d0_s1001 gi=338 T7 m1 src=d0
+             exec-only[X 35 Remote Isle]
+      3  [d0] MISSING A [Falkenrath Pit Fighter: discard + sacrifice: draw (discarded]   decks: vampires=3
+          e.g. vampires_smoke_d0_s1001 gi=375 T3 m2 src=d0
+             exec-only[A 23 Falkenrath Pit Fighter: discard + sacrifice: draw (discarded Captivating Vampire)]
+          e.g. vampires_smoke_d0_s1001 gi=642 T4 m2 src=d0
+             exec-only[A 20 Falkenrath Pit Fighter: discard + sacrifice: draw (discarded Secluded Courtyard)]
+      2  [d0] MISSING A [Lightning Greaves: equip -> Somberwald Sage]   decks: bruna=2
+          e.g. bruna_smoke_d0_s1001 gi=160 T4 m1 src=d0
+             exec-only[A 36 Lightning Greaves: equip -> Somberwald Sage]
+          e.g. bruna_smoke_d0_s1001 gi=584 T7 m1 src=d0
+             exec-only[A 38 Lightning Greaves: equip -> Somberwald Sage]
+      2  [d0] MISSING X [Savai Triome]   decks: cmcburn=2
+          e.g. cmcburn_smoke_d0_s1001 gi=226 T4 m1 src=d0
+             exec-only[X 47 Savai Triome]
+          e.g. cmcburn_smoke_d0_s1001 gi=992 T4 m1 src=d0
+             exec-only[X 47 Savai Triome]
+      2  [d0] EXTRA C [Calibrated Blast] + MISSING C [Calibrated Blast]   decks: cmcburn=2
+          e.g. cmcburn_smoke_d0_s1001 gi=370 T7 m1 src=d0
+             exec-only[C 14 Calibrated Blast {2}{R} x=-1]
+             apply-only[C 16 Calibrated Blast {2}{R} x=-1]
+          e.g. cmcburn_smoke_d0_s1001 gi=895 T6 m1 src=d0
+             exec-only[C 16 Calibrated Blast {2}{R} x=-1]
+             apply-only[C 15 Calibrated Blast {2}{R} x=-1]
+      2  [d0] MISSING A [Skateboard: equip -> Puresteel Paladin]   decks: kittyv3=2
+          e.g. kittyv3_smoke_d0_s1001 gi=349 T3 m1 src=d0
+             exec-only[A 52 Skateboard: equip -> Puresteel Paladin]
+          e.g. kittyv3_smoke_d0_s1001 gi=458 T4 m1 src=d0
+             exec-only[A 52 Skateboard: equip -> Puresteel Paladin]
+      2  [d0] MISSING R [Throes of Chaos (cascade)] + MISSING X [Reliquary Tower]   decks: th=2
+          e.g. th_smoke_d0_s1001 gi=122 T8 m1 src=d0
+             exec-only[X 34 Reliquary Tower]
+             exec-only[R Throes of Chaos (cascade): / | kept | bot]
+          e.g. th_smoke_d0_s1001 gi=163 T7 m1 src=d0
+             exec-only[X 31 Reliquary Tower]
+             exec-only[R Throes of Chaos (cascade): / | kept | bot]
+      2  [d0] EXTRA K [] + MISSING K [] + MISSING X [Island]   decks: th=2
+          e.g. th_smoke_d0_s1001 gi=323 T7 m1 src=d0
+             exec-only[X 22 Island]
+             exec-only[K ...]
+             apply-only[K 2 -32]
+             apply-only[K 2 -3...]
+          e.g. th_smoke_d0_s1001 gi=639 T7 m1 src=d0
+             exec-only[X 21 Island]
+             exec-only[K 2...]
+             apply-only[K 2 -40]
+             apply-only[K 2 -42...]
+      1  [d0] EXTRA C [Stroke of Genius] + MISSING A [Combo Off: combo route: win]   decks: alchemist=1
+          e.g. alchemist_smoke_d0_s1001 gi=881 T4 m1 src=d0
+             exec-only[A 0 Combo Off: combo route: win]
+             apply-only[C 51 Stroke of Genius {52}{U} x=50 t:player/opponent/0/]
+      1  [d0] MISSING A [Lightning Greaves: equip -> Bruna, Light of Alabaster]   decks: bruna=1
+          e.g. bruna_smoke_d0_s1001 gi=523 T7 m1 src=d0
+             exec-only[A 36 Lightning Greaves: equip -> Bruna, Light of Alabaster]
+      1  [d0] MISSING A [Lightning Greaves: equip -> Birds of Paradise]   decks: bruna=1
+          e.g. bruna_smoke_d0_s1001 gi=942 T8 m1 src=d0
+             exec-only[A 38 Lightning Greaves: equip -> Birds of Paradise]
+      1  [d0] MISSING X [Swamp]   decks: cmcburn=1
+          e.g. cmcburn_smoke_d0_s1001 gi=54 T5 m1 src=d0
+             exec-only[X 56 Swamp]
+      1  [d0] FORMAT C:targets [Fiery Gambit]   decks: coinflip=1
+          e.g. coinflip_smoke_d0_s1001 gi=926 T5 m1 src=d0
+             exec[C 10 Fiery Gambit {2}{R} x=-1] apply[C 10 Fiery Gambit {2}{R} x=-1 t:permanent/opponent/1002/1/1 Spirit Token]
+      1  [d0] MISSING A [Colossus Hammer: equip -> Kor Duelist]   decks: colossus=1
+          e.g. colossus_smoke_d0_s1001 gi=687 T5 m1 src=d0
+             exec-only[A 5 Colossus Hammer: equip -> Kor Duelist]
+      1  [d0] MISSING D [Boltwave] + MISSING D [Chain Lightning] + MISSING D [Fireblast]   decks: creaturelessburn=1
+          e.g. creaturelessburn_smoke_d0_s1001 gi=313 T5 m1 src=d0
+             exec-only[D 3 Boltwave]
+             exec-only[D 7 Chain Lightning]
+             exec-only[D 12 Fireblast]
+      1  [d0] MISSING A [Emiel the Blessed: blink x1] + MISSING US []   decks: edf=1
+          e.g. edf_smoke_d0_s1001 gi=856 T4 m1 src=d0
+             exec-only[US 6 7]
+             exec-only[A 21 Emiel the Blessed: blink x1]
+      1  [d0] MISSING A [Eldrazi Displacer: blink x54]   decks: edf=1
+          e.g. edf_smoke_d0_s1001 gi=983 T5 m1 src=d0
+             exec-only[A 200003 Eldrazi Displacer: blink x54]
+      1  [d0] MISSING A [Garth One-Eye: conjure + cast Braingeyser (X=9)]   decks: fivecolour=1
+          e.g. fivecolour_smoke_d0_s1001 gi=310 T5 m1 src=d0
+             exec-only[A 20 Garth One-Eye: conjure + cast Braingeyser (X=9)]
+      1  [d0] MISSING D [Icy Blast]   decks: hinata=1
+          e.g. hinata_smoke_d0_s1001 gi=270 T3 m1 src=d0
+             exec-only[D 19 Icy Blast]
+      1  [d0] EXTRA A [Eye of Ugin: search for a colorless creature card and put it] + EXTRA C [Emrakul, the Aeons Torn] + EXTRA R [Eye of Ugin (searched)]   decks: keepmana=1
+          e.g. keepmana_smoke_d0_s1001 gi=461 T8 m1 src=d0
+             apply-only[R Eye of Ugin (searched): 9 / Emrakul, the Aeons Torn | kept 9 | bot | to hand]
+             apply-only[A 14 Eye of Ugin: search for a colorless creature card and put it into your hand]
+             apply-only[C 9 Emrakul, the Aeons Torn {13} x=-1]
+      1  [d0] MISSING A [Dragonfire Blade: equip -> Adelbert Steiner]   decks: kittyv3=1
+          e.g. kittyv3_smoke_d0_s1001 gi=169 T6 m1 src=d0
+             exec-only[A 23 Dragonfire Blade: equip -> Adelbert Steiner]
+      1  [d0] MISSING A [Golem-Skin Gauntlets: equip -> Sram, Senior Edificer]   decks: kittyv3=1
+          e.g. kittyv3_smoke_d0_s1001 gi=323 T5 m1 src=d0
+             exec-only[A 25 Golem-Skin Gauntlets: equip -> Sram, Senior Edificer]
+      1  [d0] MISSING A [Bone Saw: equip -> Puresteel Paladin]   decks: kittyv3=1
+          e.g. kittyv3_smoke_d0_s1001 gi=660 T2 m1 src=d0
+             exec-only[A 11 Bone Saw: equip -> Puresteel Paladin]
+      1  [d0] MISSING A [Colossus Hammer: equip -> Puresteel Paladin]   decks: kittyv3=1
+          e.g. kittyv3_smoke_d0_s1001 gi=700 T3 m1 src=d0
+             exec-only[A 18 Colossus Hammer: equip -> Puresteel Paladin]
+      1  [d0] MISSING A [Dragonfire Blade: equip -> Puresteel Paladin]   decks: kittyv3=1
+          e.g. kittyv3_smoke_d0_s1001 gi=784 T4 m1 src=d0
+             exec-only[A 23 Dragonfire Blade: equip -> Puresteel Paladin]
+      1  [d0] MISSING A [Shadowspear: equip -> Sram, Senior Edificer]   decks: kittyv3=1
+          e.g. kittyv3_smoke_d0_s1001 gi=976 T5 m1 src=d0
+             exec-only[A 49 Shadowspear: equip -> Sram, Senior Edificer]
+      1  [d0] FORMAT A:text [Birthing Pod: pod -> Kitchen Finks] + FORMAT A:text [Birthing Pod: pod -> Murderous Redcap (paid 2 life)]   decks: melira=1
+          e.g. melira_smoke_d0_s1001 gi=390 T6 m1 src=d0
+             exec[A 5 Birthing Pod: pod -> Kitchen Finks] apply[A 5 Birthing Pod: pod -> Murderous Redcap]
+             exec[A 4 Birthing Pod: pod -> Murderous Redcap (paid 2 life)] apply[A 4 Birthing Pod: pod -> Kitchen Finks (paid 2 life)]
+      1  [d0] MISSING D [Brainstorm] + MISSING D [Generator Servant] + MISSING D [Island] + MISSING D [Izzet Signet] + MISSING D [Niv-Mizzet, Parun] + MISSING D [Niv-Mizzet, the Firemind] + MISSING D [Ponder] + MISSING D [Preordain] + MISSING D [Sol Ring] + MISSING D [Spirebluff Canal] + MISSING D [Tandem Lookout]   decks: niv=1
+          e.g. niv_smoke_d0_s1001 gi=4 T5 m1 src=d0
+             exec-only[D 22 Island]
+             exec-only[D 40 Preordain]
+             exec-only[D 1 Brainstorm]
+             exec-only[D 14 Generator Servant]
+      1  [d0] MISSING D [Brainstorm] + MISSING D [Cascade Bluffs] + MISSING D [Island] + MISSING D [Izzet Signet] + MISSING D [Niv-Mizzet, Parun] + MISSING D [Niv-Mizzet, the Firemind] + MISSING D [Preordain] + MISSING D [Saprazzan Skerry] + MISSING D [Spirebluff Canal]   decks: niv=1
+          e.g. niv_smoke_d0_s1001 gi=22 T4 m1 src=d0
+             exec-only[D 28 Niv-Mizzet, Parun]
+             exec-only[D 52 Spirebluff Canal]
+             exec-only[D 53 Spirebluff Canal]
+             exec-only[D 20 Island]
+      1  [d0] MISSING D [Island] + MISSING D [Izzet Signet] + MISSING D [Niv-Mizzet, Parun] + MISSING D [Ponder] + MISSING D [Preordain] + MISSING D [Remand] + MISSING D [Saprazzan Skerry] + MISSING D [Sol Ring] + MISSING D [Spirebluff Canal] + MISSING D [Tandem Lookout]   decks: niv=1
+          e.g. niv_smoke_d0_s1001 gi=128 T5 m1 src=d0
+             exec-only[D 57 Tandem Lookout]
+             exec-only[D 51 Sol Ring]
+             exec-only[D 23 Island]
+             exec-only[D 53 Spirebluff Canal]
+      1  [d0] MISSING D [Curiosity] + MISSING D [Island] + MISSING D [Izzet Signet] + MISSING D [Niv-Mizzet, the Firemind] + MISSING D [Ponder] + MISSING D [Remand] + MISSING D [Saprazzan Skerry] + MISSING D [Sol Ring] + MISSING D [Spirebluff Canal] + MISSING D [Tandem Lookout]   decks: niv=1
+          e.g. niv_smoke_d0_s1001 gi=433 T5 m1 src=d0
+             exec-only[D 25 Izzet Signet]
+             exec-only[D 43 Remand]
+             exec-only[D 8 Curiosity]
+             exec-only[D 9 Curiosity]
+      1  [d0] MISSING D [Cascade Bluffs] + MISSING D [Curiosity] + MISSING D [Generator Servant] + MISSING D [Island] + MISSING D [Izzet Signet] + MISSING D [Niv-Mizzet, Parun] + MISSING D [Niv-Mizzet, the Firemind] + MISSING D [Remand] + MISSING D [Sandstone Needle] + MISSING D [Saprazzan Skerry] + MISSING D [Sol Ring] + MISSING D [Spirebluff Canal]   decks: niv=1
+          e.g. niv_smoke_d0_s1001 gi=438 T5 m1 src=d0
+             exec-only[D 46 Sandstone Needle]
+             exec-only[D 9 Curiosity]
+             exec-only[D 24 Izzet Signet]
+             exec-only[D 45 Remand]
+      1  [d0] MISSING D [Cascade Bluffs] + MISSING D [Curiosity] + MISSING D [Niv-Mizzet, Parun] + MISSING D [Niv-Mizzet, the Firemind] + MISSING D [Ponder] + MISSING D [Preordain] + MISSING D [Remand] + MISSING D [Saprazzan Skerry] + MISSING D [Spirebluff Canal] + MISSING D [Tandem Lookout]   decks: niv=1
+          e.g. niv_smoke_d0_s1001 gi=503 T5 m1 src=d0
+             exec-only[D 59 Tandem Lookout]
+             exec-only[D 9 Curiosity]
+             exec-only[D 42 Remand]
+             exec-only[D 31 Niv-Mizzet, the Firemind]
+      1  [d0] MISSING D [Cascade Bluffs] + MISSING D [Island] + MISSING D [Izzet Signet] + MISSING D [Ponder] + MISSING D [Remand] + MISSING D [Saprazzan Skerry]   decks: niv=1
+          e.g. niv_smoke_d0_s1001 gi=552 T5 m1 src=d0
+             exec-only[D 24 Izzet Signet]
+             exec-only[D 49 Saprazzan Skerry]
+             exec-only[D 45 Remand]
+             exec-only[D 23 Island]
+      1  [d0] MISSING D [Cascade Bluffs] + MISSING D [Island] + MISSING D [Niv-Mizzet, the Firemind] + MISSING D [Ponder] + MISSING D [Preordain] + MISSING D [Remand] + MISSING D [Saprazzan Skerry] + MISSING D [Sol Ring] + MISSING D [Spirebluff Canal] + MISSING D [Tandem Lookout]   decks: niv=1
+          e.g. niv_smoke_d0_s1001 gi=538 T5 m1 src=d0
+             exec-only[D 45 Remand]
+             exec-only[D 5 Cascade Bluffs]
+             exec-only[D 19 Island]
+             exec-only[D 57 Tandem Lookout]
+      1  [d0] MISSING D [Cascade Bluffs] + MISSING D [Curiosity] + MISSING D [Generator Servant] + MISSING D [Island] + MISSING D [Niv-Mizzet, Parun] + MISSING D [Niv-Mizzet, the Firemind] + MISSING D [Sol Ring] + MISSING D [Spirebluff Canal] + MISSING D [Tandem Lookout]   decks: niv=1
+          e.g. niv_smoke_d0_s1001 gi=571 T5 m1 src=d0
+             exec-only[D 4 Cascade Bluffs]
+             exec-only[D 52 Spirebluff Canal]
+             exec-only[D 31 Niv-Mizzet, the Firemind]
+             exec-only[D 13 Generator Servant]
+      1  [d0] MISSING D [Cascade Bluffs] + MISSING D [Generator Servant] + MISSING D [Island] + MISSING D [Izzet Signet] + MISSING D [Niv-Mizzet, the Firemind] + MISSING D [Ponder] + MISSING D [Preordain] + MISSING D [Remand] + MISSING D [Saprazzan Skerry] + MISSING D [Sol Ring] + MISSING D [Spirebluff Canal] + MISSING D [Tandem Lookout]   decks: niv=1
+          e.g. niv_smoke_d0_s1001 gi=573 T5 m1 src=d0
+             exec-only[D 3 Cascade Bluffs]
+             exec-only[D 51 Sol Ring]
+             exec-only[D 55 Spirebluff Canal]
+             exec-only[D 49 Saprazzan Skerry]
+      1  [d0] MISSING D [Brainstorm] + MISSING D [Cascade Bluffs] + MISSING D [Curiosity] + MISSING D [Ferrous Lake] + MISSING D [Generator Servant] + MISSING D [Island] + MISSING D [Izzet Signet] + MISSING D [Niv-Mizzet, the Firemind] + MISSING D [Ponder] + MISSING D [Remand] + MISSING D [Spirebluff Canal]   decks: niv=1
+          e.g. niv_smoke_d0_s1001 gi=601 T5 m1 src=d0
+             exec-only[D 11 Ferrous Lake]
+             exec-only[D 36 Ponder]
+             exec-only[D 9 Curiosity]
+             exec-only[D 24 Izzet Signet]
+      1  [d0] MISSING D [Cascade Bluffs] + MISSING D [Ferrous Lake] + MISSING D [Generator Servant] + MISSING D [Gitaxian Probe] + MISSING D [Island] + MISSING D [Niv-Mizzet, Parun] + MISSING D [Niv-Mizzet, the Firemind] + MISSING D [Remand] + MISSING D [Spirebluff Canal]   decks: niv=1
+          e.g. niv_smoke_d0_s1001 gi=605 T5 m1 src=d0
+             exec-only[D 32 Niv-Mizzet, the Firemind]
+             exec-only[D 13 Generator Servant]
+             exec-only[D 21 Island]
+             exec-only[D 11 Ferrous Lake]
+      1  [d0] MISSING D [Brainstorm] + MISSING D [Cascade Bluffs] + MISSING D [Curiosity] + MISSING D [Generator Servant] + MISSING D [Island] + MISSING D [Izzet Signet] + MISSING D [Niv-Mizzet, the Firemind] + MISSING D [Ponder] + MISSING D [Preordain] + MISSING D [Spirebluff Canal] + MISSING D [Sulfur Falls] + MISSING D [Tandem Lookout]   decks: niv=1
+          e.g. niv_smoke_d0_s1001 gi=677 T5 m1 src=d0
+             exec-only[D 41 Preordain]
+             exec-only[D 19 Island]
+             exec-only[D 13 Generator Servant]
+             exec-only[D 1 Brainstorm]
+      1  [d0] MISSING D [Brainstorm] + MISSING D [Cascade Bluffs] + MISSING D [Generator Servant] + MISSING D [Island] + MISSING D [Niv-Mizzet, Parun] + MISSING D [Niv-Mizzet, the Firemind] + MISSING D [Ponder] + MISSING D [Preordain] + MISSING D [Remand] + MISSING D [Sandstone Needle] + MISSING D [Spirebluff Canal] + MISSING D [Sulfur Falls] + MISSING D [Tandem Lookout]   decks: niv=1
+          e.g. niv_smoke_d0_s1001 gi=702 T5 m1 src=d0
+             exec-only[D 44 Remand]
+             exec-only[D 53 Spirebluff Canal]
+             exec-only[D 47 Sandstone Needle]
+             exec-only[D 5 Cascade Bluffs]
+      1  [d0] MISSING D [Brainstorm] + MISSING D [Cascade Bluffs] + MISSING D [Generator Servant] + MISSING D [Island] + MISSING D [Izzet Signet] + MISSING D [Niv-Mizzet, the Firemind] + MISSING D [Ponder] + MISSING D [Remand] + MISSING D [Saprazzan Skerry] + MISSING D [Sol Ring]   decks: niv=1
+          e.g. niv_smoke_d0_s1001 gi=794 T5 m1 src=d0
+             exec-only[D 44 Remand]
+             exec-only[D 1 Brainstorm]
+             exec-only[D 51 Sol Ring]
+             exec-only[D 13 Generator Servant]
+      1  [d0] MISSING D [Brainstorm] + MISSING D [Cascade Bluffs] + MISSING D [Curiosity] + MISSING D [Ferrous Lake] + MISSING D [Ponder] + MISSING D [Preordain] + MISSING D [Remand] + MISSING D [Tandem Lookout]   decks: niv=1
+          e.g. niv_smoke_d0_s1001 gi=803 T5 m1 src=d0
+             exec-only[D 5 Cascade Bluffs]
+             exec-only[D 40 Preordain]
+             exec-only[D 8 Curiosity]
+             exec-only[D 42 Remand]
+      1  [d0] MISSING D [Brainstorm] + MISSING D [Izzet Signet] + MISSING D [Niv-Mizzet, Parun] + MISSING D [Niv-Mizzet, the Firemind] + MISSING D [Ponder] + MISSING D [Preordain] + MISSING D [Remand] + MISSING D [Saprazzan Skerry] + MISSING D [Spirebluff Canal]   decks: niv=1
+          e.g. niv_smoke_d0_s1001 gi=799 T5 m1 src=d0
+             exec-only[D 28 Niv-Mizzet, Parun]
+             exec-only[D 37 Ponder]
+             exec-only[D 42 Remand]
+             exec-only[D 27 Izzet Signet]
+      1  [d0] MISSING D [Sandstone Needle]   decks: niv=1
+          e.g. niv_smoke_d0_s1001 gi=817 T5 m2 src=d0
+             exec-only[D 47 Sandstone Needle]
+      1  [d0] MISSING D [Brainstorm] + MISSING D [Cascade Bluffs] + MISSING D [Curiosity] + MISSING D [Island] + MISSING D [Izzet Signet] + MISSING D [Niv-Mizzet, Parun] + MISSING D [Niv-Mizzet, the Firemind] + MISSING D [Preordain] + MISSING D [Remand] + MISSING D [Saprazzan Skerry] + MISSING D [Sol Ring] + MISSING D [Spirebluff Canal] + MISSING D [Sulfur Falls] + MISSING D [Tandem Lookout]   decks: niv=1
+          e.g. niv_smoke_d0_s1001 gi=826 T5 m1 src=d0
+             exec-only[D 48 Saprazzan Skerry]
+             exec-only[D 56 Sulfur Falls]
+             exec-only[D 53 Spirebluff Canal]
+             exec-only[D 25 Izzet Signet]
+      1  [d0] MISSING D [Cascade Bluffs] + MISSING D [Curiosity] + MISSING D [Generator Servant] + MISSING D [Island] + MISSING D [Izzet Signet] + MISSING D [Niv-Mizzet, Parun] + MISSING D [Niv-Mizzet, the Firemind] + MISSING D [Ponder] + MISSING D [Preordain] + MISSING D [Remand] + MISSING D [Saprazzan Skerry] + MISSING D [Spirebluff Canal] + MISSING D [Sulfur Falls]   decks: niv=1
+          e.g. niv_smoke_d0_s1001 gi=839 T5 m1 src=d0
+             exec-only[D 9 Curiosity]
+             exec-only[D 31 Niv-Mizzet, the Firemind]
+             exec-only[D 18 Island]
+             exec-only[D 22 Island]
+      1  [d0] MISSING D [Curiosity] + MISSING D [Generator Servant] + MISSING D [Island] + MISSING D [Izzet Signet] + MISSING D [Niv-Mizzet, Parun] + MISSING D [Ponder] + MISSING D [Preordain] + MISSING D [Remand] + MISSING D [Sandstone Needle] + MISSING D [Saprazzan Skerry] + MISSING D [Tandem Lookout]   decks: niv=1
+          e.g. niv_smoke_d0_s1001 gi=862 T5 m1 src=d0
+             exec-only[D 29 Niv-Mizzet, Parun]
+             exec-only[D 24 Izzet Signet]
+             exec-only[D 50 Saprazzan Skerry]
+             exec-only[D 44 Remand]
+      1  [d0] MISSING D [Brainstorm] + MISSING D [Cascade Bluffs] + MISSING D [Curiosity] + MISSING D [Generator Servant] + MISSING D [Island] + MISSING D [Izzet Signet] + MISSING D [Niv-Mizzet, Parun] + MISSING D [Remand] + MISSING D [Saprazzan Skerry] + MISSING D [Sol Ring] + MISSING D [Spirebluff Canal] + MISSING D [Tandem Lookout]   decks: niv=1
+          e.g. niv_smoke_d0_s1001 gi=867 T5 m1 src=d0
+             exec-only[D 18 Island]
+             exec-only[D 43 Remand]
+             exec-only[D 22 Island]
+             exec-only[D 58 Tandem Lookout]
+      1  [d0] MISSING D [Curiosity] + MISSING D [Generator Servant] + MISSING D [Island] + MISSING D [Niv-Mizzet, Parun] + MISSING D [Preordain] + MISSING D [Remand] + MISSING D [Saprazzan Skerry] + MISSING D [Spirebluff Canal] + MISSING D [Sulfur Falls] + MISSING D [Tandem Lookout]   decks: niv=1
+          e.g. niv_smoke_d0_s1001 gi=921 T4 m1 src=d0
+             exec-only[D 43 Remand]
+             exec-only[D 56 Sulfur Falls]
+             exec-only[D 10 Curiosity]
+             exec-only[D 59 Tandem Lookout]
+      1  [d0] MISSING D [Brainstorm] + MISSING D [Cascade Bluffs] + MISSING D [Curiosity] + MISSING D [Generator Servant] + MISSING D [Island] + MISSING D [Izzet Signet] + MISSING D [Niv-Mizzet, Parun] + MISSING D [Niv-Mizzet, the Firemind] + MISSING D [Ponder] + MISSING D [Saprazzan Skerry] + MISSING D [Sulfur Falls]   decks: niv=1
+          e.g. niv_smoke_d0_s1001 gi=889 T5 m1 src=d0
+             exec-only[D 13 Generator Servant]
+             exec-only[D 9 Curiosity]
+             exec-only[D 23 Island]
+             exec-only[D 5 Cascade Bluffs]
+      1  [d0] MISSING D [Cascade Bluffs] + MISSING D [Curiosity] + MISSING D [Generator Servant] + MISSING D [Island] + MISSING D [Izzet Signet] + MISSING D [Niv-Mizzet, Parun] + MISSING D [Preordain] + MISSING D [Remand] + MISSING D [Saprazzan Skerry] + MISSING D [Sol Ring] + MISSING D [Sulfur Falls] + MISSING D [Tandem Lookout]   decks: niv=1
+          e.g. niv_smoke_d0_s1001 gi=964 T5 m1 src=d0
+             exec-only[D 51 Sol Ring]
+             exec-only[D 18 Island]
+             exec-only[D 19 Island]
+             exec-only[D 9 Curiosity]
+      1  [d0] EXTRA K [] + MISSING K [] + MISSING X [Saprazzan Skerry]   decks: th=1
+          e.g. th_smoke_d0_s1001 gi=58 T7 m1 src=d0
+             exec-only[X 41 Saprazzan Skerry]
+             exec-only[K 2...]
+             apply-only[K 2 -64]
+             apply-only[K 2 -66]
+      1  [d0] EXTRA K [] + FORMAT K:text [] + MISSING X [Frostboil Snarl]   decks: th=1
+          e.g. th_smoke_d0_s1001 gi=118 T7 m1 src=d0
+             exec-only[X 20 Frostboil Snarl]
+             exec[K 2 -18 ...] apply[K 2 -18]
+             apply-only[K 2 -20]
+             apply-only[K 2 -22 ;;...]
+      1  [d0] MISSING X [Cascade Bluffs]   decks: th=1
+          e.g. th_smoke_d0_s1001 gi=163 T6 m1 src=d0
+             exec-only[X 4 Cascade Bluffs]
+      1  [d0] EXTRA K [] + MISSING K [] + MISSING X [Sandstone Needle]   decks: th=1
+          e.g. th_smoke_d0_s1001 gi=441 T7 m1 src=d0
+             exec-only[X 39 Sandstone Needle]
+             exec-only[K 2...]
+             apply-only[K 2 -42]
+             apply-only[K 2 -44]
+      1  [d0] EXTRA C [Treasure Hunt] + MISSING C [Treasure Hunt]   decks: th=1
+          e.g. th_smoke_d0_s1001 gi=508 T6 m1 src=d0
+             exec-only[C 57 Treasure Hunt {1}{U} x=-1]
+             apply-only[C 58 Treasure Hunt {1}{U} x=-1]
+      1  [d0] EXTRA C [Land's Edge] + MISSING C [Land's Edge]   decks: th=1
+          e.g. th_smoke_d0_s1001 gi=629 T7 m1 src=d0
+             exec-only[C 25 Land's Edge {1}{R}{R} x=-1]
+             apply-only[C 26 Land's Edge {1}{R}{R} x=-1]
+      1  [d0] EXTRA ... [] + EXTRA K [] + MISSING K [] + MISSING X [Saprazzan Skerry]   decks: th=1
+          e.g. th_smoke_d0_s1001 gi=716 T7 m1 src=d0
+             exec-only[X 40 Saprazzan Skerry]
+             exec-only[K ...]
+             apply-only[K 2 8]
+             apply-only[K 2 6]
+      1  [d0] MISSING R [Throes of Chaos (cascade)]   decks: th=1
+          e.g. th_smoke_d0_s1001 gi=738 T5 m1 src=d0
+             exec-only[R Throes of Chaos (cascade): / | kept | bot]
+      1  [d0] MISSING X [Reliquary Tower]   decks: th=1
+          e.g. th_smoke_d0_s1001 gi=823 T8 m1 src=d0
+             exec-only[X 33 Reliquary Tower]
+      1  [d0] EXTRA K [] + FORMAT K:text [] + MISSING X [Saprazzan Skerry]   decks: th=1
+          e.g. th_smoke_d0_s1001 gi=930 T7 m1 src=d0
+             exec-only[X 43 Saprazzan Skerry]
+             exec[K 2 -22...] apply[K 2 -22]
+             apply-only[K 2 -24]
+             apply-only[K 2 -26 ;;...]
+      1  [d0] EXTRA K [] + MISSING ... [] + MISSING X [Island]   decks: th=1
+          e.g. th_smoke_d0_s1001 gi=991 T7 m1 src=d0
+             exec-only[X 21 Island]
+             exec-only[...]
+             apply-only[K 2 -46]
+             apply-only[K 2 ...]

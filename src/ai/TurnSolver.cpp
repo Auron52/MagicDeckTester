@@ -33891,6 +33891,94 @@ static thread_local int g_apply_caller_line = 0;
 // "the apply the candidate loop is about to make", i.e. depth g_apd_depth + 1, so a nested apply (a
 // breakpoint continuation's trial, a payability probe) can never answer for it. See BounceProbe.
 static thread_local int g_apd_depth = 0;
+// ONE-APPLIER LOG (null in search): AIEngine::TakeTurn's Garth One-Eye activation line, after the conjured copy's cast.
+static inline void ApplyLogGarth(const Action& a)
+{
+    if (g_apply_logger == nullptr) { return; }
+    g_apply_logger->LogAbility(a.sac_source_id, a.card_name.str(),
+                               "conjure + cast " + a.tutor_target.str()
+                               + (a.chosen_x > 0 ? " (X=" + std::to_string(a.chosen_x) + ")" : "")
+                               + (a.draw_target != 0 ? " targeting the opponent" : ""));
+}
+// ONE-APPLIER STEP 3, item 3 (TurnSolver::LiveResolveScope): the executor's
+// breakpoint re-solve for the live apply at g_apd_depth == g_live_resolve_depth (0 = none installed).
+static thread_local const TurnSolver::LiveResolveFn* g_live_resolve = nullptr;
+static thread_local int g_live_resolve_depth = 0;
+static thread_local const TurnSolver::LiveObservedChoiceFn* g_live_observed_choice = nullptr;
+static thread_local const TurnSolver::LiveObservedCloseFn* g_live_observed_close = nullptr;
+static thread_local int g_live_observed_depth = 0;
+// ONE-APPLIER STEP 3, report 6 (TurnSolver::LiveD0InlineScope): the d0 runner's
+// breakpoint semantics for the live apply -- the d0 executor resolves a cast-armed occurrence right after the cast
+// (resolve_draw_breakpoint inline), with the plan's later casts still in hand, where this applier defers it until the
+// list's casts are done. Set: a cast-armed deferral in the live apply's own (top-level) ApplyPlanDirect truncates the
+// rest of the section (bp_truncate), so the deferred re-solve runs next with the leftovers in hand. Counted per arm.
+static thread_local bool g_live_d0_inline = false;
+// ONE-APPLIER (step 4, D0_BP): set around the deferred loop's continuation in the live d0 inline apply when the occurrence
+// was NOT inline-armed (a plain cantrip site 3, a trick site 5, the deferred equip draw site 6). The d0 executor does not
+// resolve those in its first pass at all: its section route sets cast_draw_engine and the SECOND PASS takes the drawn
+// card (its land block plays a drawn land, then the d0 runner's Solve). The applier used to re-solve them inline with the
+// d0 Solve, which plays no land (kittyv3 d0 gi 4 T5: Puresteel's equip draw found Plains, Sram never cast; worldfire
+// d0 gi 10 T2: Ponder found Mercadian Bazaar, never played). So the continuation is EMPTY and counted with the inline
+// occurrences, which ask for the same second pass.
+static thread_local bool g_live_d0_pass2_handoff = false;
+// ONE-APPLIER (report 7, TurnSolver::LiveD0DigScope): the d0 runner's DIG shape in the
+// live apply. The d0 executor's reactive dig (UseSurplusLandAbilities) digs WITHOUT re-solving between draws (only its
+// reanimation rebuy deploys, under DigResolveEvenOnLand) and leaves the drawn cards to the second pass, which it asks for.
+// Set: the playout dig loop of the live apply's own ApplyPlanDirect skips its per-draw re-solve except where
+// DigResolveEvenOnLand holds; g_live_d0_dug counts the digs so the caller can ask for the same second pass.
+static thread_local bool g_live_d0_dig = false;
+static thread_local int  g_live_d0_dug = 0;
+static thread_local int  g_live_d0_inline_fired = 0;
+// ONE-APPLIER STEP 3, report 7 (TurnSolver::ApplyPlanLive's `playback`): the
+// committed line's RECORDED continuations, played back by main-level ordinal in the live apply. The executor replays
+// a committed plan's records verbatim (AIEngine replay_segment / its end-of-main catch-all); a live apply that does not
+// re-make them by itself (the lever's `rec-miss` verdict: hydras d3 gi 3, snow d5 gi 82, ...) takes each main-level
+// occurrence's continuation from the records instead of re-deriving it. Main-level only: a nested occurrence inside a
+// played-back continuation resolves as the applier always does.
+static thread_local const std::vector<Action>* g_live_playback = nullptr;
+static thread_local int g_live_playback_depth = 0;
+static thread_local int g_live_playback_max_ord = -1;   // the highest main-level ordinal played back
+static thread_local int g_live_playback_used = 0;
+static thread_local std::uint64_t g_live_playback_done = 0;   // the ordinals played back
+static thread_local int g_live_record_close_depth = 0;
+static thread_local int g_live_record_close_max_ord = -1;
+static thread_local bool g_live_record_close_fired = false;
+static thread_local const std::vector<Action>* g_live_record_close_future = nullptr;
+// A recorded segment (the records stamped `ord`) as a continuation Plan: its land record becomes the plan's land, every
+// other record an action in recorded order, and the first record's during-cast pins (Action::cont_pins) the plan's own.
+static void LivePlaybackPlan(const std::vector<Action>& recs, int ord, TurnSolver::Plan& out)
+{
+    out = TurnSolver::Plan{};
+    out.land_decided   = true;
+    out.searched_order = true;
+    bool first = true;
+    for (const Action& r : recs)
+    {
+        if (r.rec_bp_ord != ord) { continue; }
+        if (first && r.cont_pins)
+        {
+            const ContPins& c = *r.cont_pins;
+            out.etbdig_choice = c.etbdig; out.saga_ch1_choice = c.saga_ch1; out.ponder_choice = c.ponder;
+            out.etbcounter_choice = c.etbcounter; out.tutor_choice = c.tutor; out.scry_choice = c.scry;
+            out.bounce_choice = c.bounce; out.sac_pins = c.sac; out.land_search_pins = c.land_search;
+            out.champion_pins = c.champion; out.look_top_pins = c.look_top; out.dredge_pins = c.dredge;
+            out.incinerator_targets = c.incinerator_targets; out.reflect_targets = c.reflect_targets;
+            out.putback_choice = c.putback; out.looktake_choice = c.looktake; out.mihail_pay_choice = c.mihail;
+        }
+        first = false;
+        if (r.kind == Action::Kind::PlayLand && out.land_to_play.empty())
+        {
+            out.land_to_play      = r.card_name.str();
+            out.fetch_target      = r.land_fetch_target.str();
+            out.land_face         = r.land_face.str();
+            out.rad_mode          = r.land_rad_mode;
+            out.land_from_top     = r.land_from_top;
+            out.land_exile_number = r.land_exile_number;
+            continue;
+        }
+        out.actions.push_back(r);
+    }
+}
 static thread_local std::vector<int>* g_dredge_probe_offer = nullptr;
 static thread_local int g_dredge_probe_depth = -1;
 static thread_local std::vector<int>* g_dredge_singleton_record = nullptr;
@@ -71195,6 +71283,7 @@ bool TurnSolver::HumanLandShockPay(const GameState& state, const Plan& plan, boo
 // (SimulateLandPlay). A drop already used this turn plays nothing. Quiet: no reveal log, no chooser.
 static GameState WithPlanLandDrop(const GameState& state, const TurnSolver::Plan& plan, std::string* karoo_out)
 {
+    const ApplyLogScope _apply_log_quiet(nullptr);   // ONE-APPLIER LOG: a scratch probe, not the applied line
     GameState base = state;
     const Player& ap = base.ActivePlayer();
     if (ap.lands_played_this_turn >= ap.LandDropsAvailable()) { return base; }
@@ -76775,6 +76864,7 @@ bool TurnSolver::DropOpenLandEnablesCast(const GameState& state, const std::stri
         tried.push_back(nm);
         if (!LandUsableOnEntry(state, *ld)) { continue; }   // adds nothing this turn (an Amulet untaps it)
         GameState scratch = state;
+        const ApplyLogScope _apply_log_quiet(nullptr);   // ONE-APPLIER LOG: a scratch probe, not the applied line
         if (!PlayLandByName(scratch, nm)) { continue; }
         for (const Card& h : scratch.ActivePlayer().hand)
         {
@@ -76796,6 +76886,7 @@ bool TurnSolver::CostPayableWithLand(const GameState& state, const std::string& 
     const Player& ap = state.ActivePlayer();
     if (ap.lands_played_this_turn >= ap.LandDropsAvailable()) { return false; }
     GameState scratch = state;
+    const ApplyLogScope _apply_log_quiet(nullptr);   // ONE-APPLIER LOG: a scratch probe, not the applied line
     if (!PlayLandByName(scratch, land)) { return false; }
     return TapForCostDirect(scratch, cost, for_creature);
 }
@@ -84759,6 +84850,349 @@ struct MainSetupTrialScope
     ~MainSetupTrialScope() { t_main_setup_trial = previous; }
 };
 
+// Kessig Wolf Run: the executor's game-log label for a RESOLVED pump -- the X actually paid and the
+// creature it went to, read off the live pin (TapTargetPumpPay rewrote its X to the paid value).
+// `for_digest`: the text the play digest has always folded (GameLogger::LogAbility's digest_ability), which the
+// display-only Magistrate relabel below leaves untouched.
+std::string TurnSolver::TapTargetPumpPaidLabel(const GameState& s, const CardDefinition& d, bool for_digest)
+{
+    const TapTargetPumpPin pin = g_tap_target_pump_pin;
+    // Immaculate Magistrate: COUNTERS, no {X}, no until-EOT pump -- the resolved count (the resolver's own
+    // CountOtherControlledWithSubtype, read just after it ran), never "X=0 ... +0/+0 until end of turn".
+    if (!for_digest && !d.params.tap_target_counters_per_subtype.empty())
+    {
+        std::string who = "target creature";
+        for (const Permanent& q : s.battlefield) { if (q.card.m_number == pin.target) { who = q.card.m_name.str(); break; } }
+        const int n = CountOtherControlledWithSubtype(s, s.active_player_index, d.params.tap_target_counters_per_subtype,
+                                                      INT_MIN);
+        return std::to_string(n) + " +1/+1 counter" + (n == 1 ? "" : "s") + " on " + who + " (one per "
+             + d.params.tap_target_counters_per_subtype + " you control)";
+    }
+    const int x = pin.x == kTapTargetPumpXAll ? 0 : std::max(0, pin.x);
+    std::string who = "target creature";
+    for (const Permanent& q : s.battlefield) { if (q.card.m_number == pin.target) { who = q.card.m_name.str(); break; } }
+    const int mult = TapTargetPumpSubtypeBothMultiplier(s, s.active_player_index, d);   // Basilisk Gate; 1 otherwise
+    return "X=" + std::to_string(x) + ": " + who + " gets +" + std::to_string(TapTargetPumpPowerAt(d, x) * mult) + "/+"
+         + std::to_string(TapTargetPumpToughAt(d, x) * mult)
+         + (d.params.tap_target_pump_grants_trample ? " and gains trample" : "") + " until end of turn";
+}
+
+std::string TurnSolver::ActivatePumpLogText(const Action& a, int n)
+{
+    const CardDefinition* ad = CardDatabase::Instance().Lookup(a.card_name);
+    std::string what;
+    if (a.gy_exile_mode == 1)      { what = "pump (discard)"; }
+    else if (a.gy_exile_mode == 3) { what = "self pump + lifelink"; }
+    else if (a.gy_exile_mode == 6) { what = "gains haste until end of turn"; }
+    else if (a.gy_exile_mode == 7)
+    {
+        what = "self pump +" + std::to_string((ad ? ad->params.firebreathing_power : 0) * std::max(1, n))
+             + "/+" + std::to_string((ad ? ad->params.firebreathing_tough : 0) * std::max(1, n))
+             + " (removed " + std::to_string((ad ? ad->params.firebreathing_remove_oil_counters : 0) * std::max(1, n))
+             + " oil)";
+    }
+    else if (a.gy_exile_mode == 8) { what = "gains vigilance and menace until end of turn (removed 1 oil)"; }
+    else if (a.gy_exile_mode == 4)
+    {
+        // Stromkirk Condemned's discard-cost team pump (Vampires A2).
+        what = "team +" + std::to_string(ad ? ad->params.discard_team_pump_power : 0) + "/+"
+             + std::to_string(ad ? ad->params.discard_team_pump_toughness : 0)
+             + " (discarded " + (a.discard_name.empty() ? std::string("chosen card")
+                                                        : a.discard_name.str()) + ")";
+    }
+    else if (a.gy_exile_mode == kHumanTeamPumpMode)
+    {
+        // The human's main-phase team pump: one activation, power AND toughness (Formation's +0/+1).
+        what = "team +" + std::to_string(ad ? ad->params.team_pump_power : 0) + "/+"
+             + std::to_string(ad ? ad->params.team_pump_tough : 0);
+    }
+    else
+    {
+        if (ad && ad->params.team_pump_power != 0)
+        { what = "team +" + std::to_string(ad->params.team_pump_power) + "/+0"; }
+        auto add = [&what](const char* kw)
+        { if (!what.empty()) { what += " and "; } what += kw; };
+        if (ad && ad->params.team_pump_grants_haste)         { add("haste"); }
+        if (ad && ad->params.team_pump_grants_double_strike) { add("double strike"); }
+        if (ad && ad->params.team_pump_grants_lifelink)      { add("lifelink"); }
+        if (what.empty()) { what = "team pump"; }
+    }
+    return what;
+}
+
+// The executor's planeswalker loyalty line (AIEngine::TakeTurn's walker_before / log_loyalty_if_fired): snapshot the
+// walker before the activation, log after it only if it fired.
+struct ApplyLogWalker { int number = 0; std::string name; bool was_active = true; };
+static const Permanent* ApplyLogFindWalker(const GameState& state, int number, const std::string& name)
+{
+    for (const Permanent& p : state.battlefield)
+    {
+        if (p.controller_index != state.active_player_index) { continue; }
+        if (number > 0 ? p.card.m_number == number
+                       : (p.card.m_name.str() == name && p.loyalty > 0 && !p.loyalty_activated_this_turn))
+        { return &p; }
+    }
+    return nullptr;
+}
+static ApplyLogWalker ApplyLogWalkerBefore(const GameState& state, int number, const std::string& name)
+{
+    if (g_apply_logger == nullptr) { return {}; }
+    const Permanent* w = ApplyLogFindWalker(state, number, name);
+    if (!w) { return {}; }
+    return { w->card.m_number, w->card.m_name.str(), w->loyalty_activated_this_turn };
+}
+static void ApplyLogLoyaltyIfFired(const GameState& state, const ApplyLogWalker& b, int ability_index, int chosen_x = 0,
+                                   const std::string& pick = std::string())
+{
+    if (g_apply_logger == nullptr || b.number == 0 || b.was_active) { return; }
+    const Permanent* after = ApplyLogFindWalker(state, b.number, "");
+    if (after != nullptr && !after->loyalty_activated_this_turn) { return; }   // did not fire
+    const CardDefinition* d = CardDatabase::Instance().Lookup(b.name);
+    std::string text = "loyalty";
+    if (d && ability_index >= 0 && ability_index < static_cast<int>(d->params.loyalty_abilities.size()))
+    {
+        text = "loyalty " + LoyaltyAbilityText(d->params.loyalty_abilities[ability_index]);
+        const auto& lab = d->params.loyalty_abilities[ability_index];
+        if (lab.effect == "swamps_pump_or_shrink_target" || lab.effect == "search_swamp_to_hand")
+        { text += LoyaltyChoiceSuffix(lab, chosen_x); }
+        text += LoyaltyPutPickSuffix(lab, pick);   // Garruk, Caller of Beasts -3's put card (empty elsewhere)
+    }
+    text += after ? " (loyalty now " + std::to_string(after->loyalty) + ")" : " (loyalty 0 -> graveyard)";
+    g_apply_logger->LogAbility(b.number, b.name, text);
+}
+
+// The executor's bf_name (AIEngine::TakeTurn): a permanent's name by card number, own side first.
+static std::string ApplyLogBfName(const GameState& state, int num)
+{
+    for (const Permanent& p : state.battlefield)
+    { if (p.controller_index == state.active_player_index && p.card.m_number == num) { return p.card.m_name.str(); } }
+    for (const Permanent& p : state.battlefield) { if (p.card.m_number == num) { return p.card.m_name.str(); } }
+    return "#" + std::to_string(num);
+}
+
+// ==== ONE-APPLIER LOG (step 1; g_apply_logger, GameLogger.h) ==========================================================
+// The search's applier emits the game-log events the executor emits for the same action, to g_apply_logger, which is
+// null in every search / rollout scope (RevealLogPause) and unbound by default: no apply logs anything new until a
+// caller binds it. Each helper below mirrors ONE executor site; the executor's copy is deleted in step 4, which
+// leaves these as the only ones.
+
+// GameEngine::ResolveStack's DRAW lines for a resolving spell: the cards that entered the active player's hand
+// during the resolution (hand order), then the put-back flush. Same predicate as ResolveStack's is_draw_spell,
+// evaluated when the spell starts to resolve.
+struct ApplyResolveDrawLog
+{
+    GameState& state;
+    bool armed = false;
+    std::vector<int> before;
+    ApplyResolveDrawLog(GameState& s, const CardDefinition& def) : state(s)
+    {
+        if (g_apply_logger == nullptr) { return; }
+        armed = def.tmpl == CardTemplate::DrawUntilNonland || def.params.draw > 0 || def.params.etb_dig_count > 0
+             || def.params.etb_self_draw > 0 || TurnSolver::EquipmentEtbDrawFires(state, def);
+        if (!armed) { return; }
+        for (const Card& c : state.ActivePlayer().hand) { before.push_back(c.m_number); }
+    }
+    ~ApplyResolveDrawLog() { Flush(); }
+    // Emit now and disarm: the executor's ResolveStack logs these lines as the spell's resolution ENDS, before any
+    // breakpoint continuation this world applies inline (Treasure Hunt's, a cantrip's) -- whose own draws and land
+    // plays would otherwise be diffed into this spell's lines.
+    // A card that returns to hand from this spell's OWN resolution after the flush (a paid buyback: Whispers of the
+    // Muse returns as it finishes resolving, after the draw's breakpoint flushed): the executor's hand diff runs after
+    // the whole resolution, so it lists the returned card too, after the drawn ones.
+    bool flushed = false;
+    void LateReturn(int num, const std::string& name)
+    { if (flushed && g_apply_logger != nullptr) { g_apply_logger->LogDraw(num, name); } }
+    void Flush()
+    {
+        if (!armed || g_apply_logger == nullptr) { armed = false; return; }
+        armed = false;
+        flushed = true;
+        for (const Card& c : state.ActivePlayer().hand)
+        {
+            // A STAGED card (Light Up the Stage's exile, held in this world's hand with m_is_staged) is not in the
+            // executor's hand at all, so its hand-diff never logs it.
+            if (c.m_is_staged) { continue; }
+            if (std::find(before.begin(), before.end(), c.m_number) == before.end())
+            { g_apply_logger->LogDraw(c.m_number, c.m_name); }
+        }
+        g_apply_logger->FlushPutBack(before);
+    }
+    ApplyResolveDrawLog(const ApplyResolveDrawLog&) = delete;
+    ApplyResolveDrawLog& operator=(const ApplyResolveDrawLog&) = delete;
+};
+
+// The stack entry's declared targets, as AIEngine::CastSpellFromHand declares them (its Targeting switch, the
+// autonomous branch: no human chooser), rendered the way its CAST_SPELL line renders them.
+// The own-creature pump target apply_one chose BEFORE payment (CR 601.2c; see pump_pre there): 1 = set, with the
+// permanent's card number and name, so the cast line names the cast-time target as the executor's does.
+static thread_local int         g_apply_log_pump_set = 0;
+static thread_local int         g_apply_log_pump_num = 0;
+static thread_local std::string g_apply_log_pump_name;
+static std::vector<GameLogger::TargetDesc> ApplyLogCastTargets(const GameState& state, const CardDefinition& def,
+                                                               const CastRiders& riders, int enchant_target,
+                                                               const std::string& tutor_target,
+                                                               const std::vector<int>* soulfire)
+{
+    std::vector<GameLogger::TargetDesc> out;
+    const int me = state.active_player_index, opp = 1 - me;
+    auto add_player = [&](int pi)
+    {
+        GameLogger::TargetDesc d; d.kind = "player"; d.who = pi == me ? "you" : "opponent"; out.push_back(std::move(d));
+    };
+    auto add_perm = [&](int idx)
+    {
+        if (idx < 0 || idx >= static_cast<int>(state.battlefield.size())) { return; }
+        const Permanent& tp = state.battlefield[static_cast<std::size_t>(idx)];
+        GameLogger::TargetDesc d; d.kind = "permanent"; d.who = tp.controller_index == me ? "you" : "opponent";
+        d.card_num = tp.card.m_number; d.card_name = tp.card.m_name.str(); out.push_back(std::move(d));
+    };
+    FixedBurnPin pin;
+    if (FixedTargetedBurn(def) && FixedBurnSearchEnabled(state)) {}
+    else if (XBurnPinnable(def) && DecodeFixedBurnPin(tutor_target, pin)) {}
+    else switch (def.params.tap_graveyard_exile_damage > 0 ? Targeting::None : def.params.targeting)
+    {
+        case Targeting::Any:
+        case Targeting::Player:
+        {
+            int pi = opp;
+            if (def.params.extra_turns_on_resolve > 0 || def.params.spell_mill_target_player
+                || def.params.cast_target_player_sacrifices_creature || def.params.donate_own_permanent
+                || def.params.look_top_target_player_exile_reorder > 0 || IsDiscardTargetPlayerSpell(def.params))
+            { pi = riders.player_target != 0 ? opp : me; }
+            else if (def.params.draw_target_player) { pi = riders.draw_target != 0 ? opp : me; }
+            add_player(pi);
+            break;
+        }
+        case Targeting::Creature:
+        {
+            if (IsTargetedDestroy(def.params))
+            { add_perm(MillRemovalTargetIndex(state, me, def, enchant_target)); break; }
+            if (RemovalSearchesForController(def))
+            {
+                add_perm(enchant_target > 0 ? RemovalOwnTargetIndex(state, me, enchant_target)
+                                            : RemovalOpponentTargetIndex(state, me));
+                break;
+            }
+            auto first_opp_creature = [&]() -> int
+            {
+                for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
+                {
+                    const Permanent& p = state.battlefield[static_cast<std::size_t>(i)];
+                    if (p.controller_index != me && p.card.IsCreature()) { return i; }
+                }
+                return -1;
+            };
+            auto pump_pick = [&]() -> int
+            {
+                if (g_apply_log_pump_set == 0) { return FindBestOwnAttacker(state, me); }
+                for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
+                {
+                    const Permanent& p = state.battlefield[static_cast<std::size_t>(i)];
+                    if (g_apply_log_pump_num != 0 && p.card.m_number == g_apply_log_pump_num
+                        && p.card.m_name.str() == g_apply_log_pump_name && p.controller_index == me) { return i; }
+                }
+                return -1;
+            };
+            int idx = def.params.target_own_creature ? pump_pick()
+                    : def.params.controller_lifegain_equals_power ? FindLifegainRemovalTarget(state, me)
+                    : def.params.death_trigger_damage > 0 ? FindBurnKillTarget(state, me, def.params.damage)
+                    : def.params.damage_equals_snow_permanents ? FindBurnKillTarget(state, me, CreatureBurnDamage(def, state))
+                    : first_opp_creature();
+            if (idx < 0 && !def.params.target_own_creature && !def.params.controller_lifegain_equals_power)
+            { idx = FindSurvivingOwnCreature(state, me, CreatureBurnDamage(def, state)); }
+            add_perm(idx);
+            break;
+        }
+        case Targeting::NonlandPermanent:
+        {
+            if (def.params.bounce_opponent_nonland_permanent)
+            {
+                // A spell target (Type::Spell) is not rendered by the executor's line either.
+                add_perm(enchant_target < 0 ? -1 : OpponentNonlandTargetIndex(state, me, enchant_target));
+                break;
+            }
+            int idx = -1, best_pw = -1;
+            for (int bi = 0; bi < static_cast<int>(state.battlefield.size()); ++bi)
+            {
+                const Permanent& bp = state.battlefield[static_cast<std::size_t>(bi)];
+                if (bp.controller_index == me || bp.card.IsLand()) { continue; }
+                const int pw = bp.EffectivePower();
+                if (pw > best_pw) { best_pw = pw; idx = bi; }
+            }
+            add_perm(idx);
+            break;
+        }
+        case Targeting::Multi:
+        {
+            int idx = -1;
+            for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
+            {
+                const Permanent& p = state.battlefield[static_cast<std::size_t>(i)];
+                if (p.controller_index != me && p.card.IsCreature()) { idx = i; break; }
+            }
+            if (idx < 0) { idx = FindSurvivingOwnCreature(state, me, CreatureBurnDamage(def, state)); }
+            if (idx < 0) { break; }
+            add_player(state.battlefield[static_cast<std::size_t>(idx)].controller_index);
+            add_perm(idx);
+            break;
+        }
+        case Targeting::Permanent:
+        {
+            for (int bi = 0; bi < static_cast<int>(state.battlefield.size()); ++bi)
+            {
+                const Permanent& p = state.battlefield[static_cast<std::size_t>(bi)];
+                if ((enchant_target == 0 || p.card.m_number == enchant_target) && SpellCanTargetPermanent(state, me, p))
+                { add_perm(bi); break; }
+            }
+            break;
+        }
+        case Targeting::None:
+        default:
+            break;
+    }
+    if (soulfire != nullptr)
+    {
+        out.clear();
+        for (int target : *soulfire)
+        {
+            if (target < 0) { add_player(target == TARGET_SELF_FACE ? me : opp); continue; }
+            for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
+            { if (state.battlefield[static_cast<std::size_t>(i)].card.m_number == target) { add_perm(i); break; } }
+        }
+    }
+    return out;
+}
+
+// ONE-APPLIER LOG: the mana text of the NEXT committed cast when it is a walk's free cast (Unpredictable Cyclone:
+// AIEngine::PerformDigFull logs "free (<replacer>)" with no X and no targets). Set by cyclone_replaced_draw around
+// its apply_one, only while g_apply_logger is bound; consumed by the cast's log line.
+static thread_local std::string g_apply_log_free_label;
+
+// AIEngine::CastSpellFromHand's CAST_SPELL line (and the graveyard cast's, AIEngine::TakeTurn's flashback/retrace
+// site). `paid` is the applier's effective cost at the point the executor snapshots x_effective; the executor clears
+// {X} from it once X is added (CastSpellFromHand), the applier does not, so that is redone here.
+static void ApplyLogCast(const GameState& state, const CardDefinition& def, int number, const std::string& name,
+                         ManaCost paid, int chosen_x, int alt_lifegain, bool from_graveyard, const CastRiders& riders,
+                         int enchant_target, const std::string& tutor_target, const std::vector<int>* soulfire,
+                         bool mana_waived)
+{
+    if (g_apply_logger == nullptr) { return; }
+    if (chosen_x > 0 && def.card.m_mana_cost.has_x && !mana_waived) { paid.has_x = false; paid.x_pips = 0; }
+    // A graveyard cast WITHOUT a permission source is the executor's cast_from_graveyard (flashback / retrace line); one
+    // under a permission (gy_cast_source_id: Gravecrawler's self-cast, Lurrus-style sources) goes through
+    // CastSpellFromHand and logs the ordinary line below.
+    if (from_graveyard && riders.gy_cast_source_id < 0)
+    {
+        g_apply_logger->LogCastSpell(number, name, paid.ToString() + (def.params.flashback_cost ? " (flashback)" : " (retrace)"));
+        return;
+    }
+    const int logged_x = (def.card.m_mana_cost.has_x || (def.params.pay_x_life_all_creatures_minus_x && chosen_x > 0))
+                         ? chosen_x : -1;
+    g_apply_logger->LogCastSpell(number, name,
+                                 alt_lifegain > 0 ? ("(alt: opp +" + std::to_string(alt_lifegain) + ")") : paid.ToString(),
+                                 logged_x, ApplyLogCastTargets(state, def, riders, enchant_target, tutor_target, soulfire));
+}
+
 static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, const TurnSolver::Plan& plan_in,
                                 bool is_pre_combat, std::vector<Action>* out_breakpoint, BpPrefixSnap* bp_capture,
                                 const BpPrefixSnap* bp_resume, int caller_line, int m2_seen0, int* m2_seen_out,
@@ -85107,7 +85541,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
     // nothing (a continuation keeps the outer plan's policy). Lockstep: AIEngine::TakeTurn.
     ScriptedLandfallTarget _slft(plan.landfall_target_choice, state.TurnSeq());
     // ...and the searched CAST-TRIGGER target policy (Plan::cast_trigger_target_choice; Ulamog), the same
-    // shape: -1 installs nothing. Lockstep: AIEngine::TakeTurn's cast_trigger_target_exec.
+    // shape: -1 installs nothing. Real play uses this same applier scope.
     ScriptedCastTriggerTarget _sctt(plan.cast_trigger_target_choice, state.TurnSeq(), state.cast_target_trigger_ordinal);
     ScriptedSweep _ssw(plan.sweep_choice);            // searched end-of-main-1 sweep; -1 = the rule
     struct LeFirePin { int saved; explicit LeFirePin(int k) : saved(g_le_fire_pin) { g_le_fire_pin = k; }
@@ -85151,6 +85585,14 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
     { state.scripted_early_ondemand_crack = true; }
     if (plan.tapmode_choice == 5 || WorldfireTripleSuspendBlueBankPlan(state, plan))
     { ApplyWorldfireBloomRedBank(state); }
+    // ONE-APPLIER STEP 3, item 3 (TurnSolver::LiveResolveScope): a LIVE breakpoint
+    // re-solve's whole-apply values replace the plan's for the rest of this apply, the executor's rs_pay / rs_last: its
+    // candidates were scored under their own payment pins, sweep, Land's Edge count and dig choice. Declared after the
+    // plan's scopes, so they unwind first.
+    std::optional<PlanPaymentPinScope> live_rs_pay;
+    std::optional<ScriptedSweep>       live_rs_sweep;
+    std::optional<LeFirePin>           live_rs_lefp;
+    std::optional<int>                 live_rs_dig;
     // What this line still owes for casts it has not paid yet, so a mid-line greedy sink (replicate)
     // cannot spend a later cast's mana and get it dropped. Built from the plan's own action costs --
     // the SAME numbers the subset math afforded the plan with -- and decremented in apply_one as each
@@ -85494,6 +85936,21 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
     // by the hand emptying -- each continuation cast consumes a card -- the same argument the
     // executor's kMaxDrawBreakpointDepth makes explicit on its side.
     bool bp_truncate = false;
+    // The pending deferred occurrence was armed by live_d0_inline_arm (the live d0 inline apply only; see
+    // g_live_d0_pass2_handoff). Set at the arming, consumed by the deferred loop.
+    bool live_d0_armed_inline = false;
+    // THE d0 RUNNER'S INLINE BREAKPOINT in the live apply (g_live_d0_inline, see there): called right after a CAST-armed
+    // deferral the d0 executor resolves inline, right after the cast: the put-in-hand site 10 (put_in_hand_armed) and the
+    // acquisition sites (tutor to hand / top, Soulfire's dig, the creature-tutor replan: is_draw_engine, and acq_deferred
+    // is false at depth 0). NOT the plain cantrip (site 3), the trick (site 5) or the deferred equip draw (site 6): the d0
+    // executor does not resolve those at the cast (they are no is_draw_engine class), so they keep the applier's deferral.
+    auto live_d0_inline_arm = [&]()
+    {
+        if (!g_live_d0_inline || g_live_resolve == nullptr || g_apd_depth != g_live_resolve_depth || HumanPlayActive()) { return; }
+        bp_truncate = true;
+        live_d0_armed_inline = true;
+        ++g_live_d0_inline_fired;
+    };
     // DIAGNOSTIC (MTG_EQUIP_ROUTE_TRACE, inside a route playout only): which SECTION of this apply
     // is casting -- the plan's own cast loop, a breakpoint continuation, the deferred re-solve, the
     // trailing pass, the alt-payload auto-fire. The route's DFS keys its branches on the plan's
@@ -85751,7 +86208,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
     {
         if (plan.land_search_before_land && !human_v2)
         {
-            TurnSolver::ApplyLandSearchActs(state, plan.actions);
+            TurnSolver::ApplyLandSearchActs(state, plan.actions, g_apply_logger);
             ls_act_done = true;
         }
         if (plan.land_decided)
@@ -85910,7 +86367,10 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
             const CardDefinition* vdef = CardDatabase::Instance().LookupCached(vp.card);
             if (!vdef || !vdef->params.upkeep_adds_charge) { continue; }
             if (vp.charge_counters != mv) { continue; }
+            // ONE-APPLIER LOG (null in search): the executor's Vial put is a CAST_SPELL line with mana "Vial".
+            if (g_apply_logger != nullptr) { g_apply_logger->LogCastSpell(hand_it->m_number, name, "Vial"); }
             Permanent perm;
+
             perm.card              = copt->card;
             perm.card.m_number     = hand_it->m_number;   // per-copy ID (mirror AIEngine's Vial deploy)
             perm.controller_index  = state.active_player_index;
@@ -86268,6 +86728,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
     // MTG_BP5_TRACE inputs (diagnostic only): what the last bp_searched_plan saw.
     int  dbg_bp_seen_before = -2, dbg_bp_cands = -1;
     bool dbg_bp_eligible = false, dbg_bp_class_on = false;
+    bool live_observed_chosen = false;
     auto bp_searched_plan = [&](int site, TurnSolver::Plan& out) -> bool
     {
         std::size_t passive_event_index = 0;
@@ -86455,7 +86916,49 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
             if (RouteBpTapeNext(site, out, tape_by_plan)) { resolved = true; }
             else { routetape::t_miss = true; }
         }
-        if (tape_by_plan < 0 && eligible && bp_ch == kBpEmptyChoice)
+        if (g_live_playback != nullptr && g_apd_depth == g_live_playback_depth && EnvOn("MTG_LIVE_PB_TRACE"))
+        {
+            std::fprintf(stderr, "[live-pb-occ] T%d site=%d sinks=%zu top=%d open=%d ord=%d seen=%d elig=%d ch=%d resolved=%d\n",
+                         state.turn_number, site, sink_stack.size(),
+                         (!sink_stack.empty() && sink_stack.back() == out_breakpoint) ? 1 : 0, main_seg_open ? 1 : 0,
+                         main_bp_ord, seen_before, eligible ? 1 : 0, bp_ch, resolved ? 1 : 0);
+        }
+        if (!resolved && g_live_observed_choice != nullptr && g_apd_depth == g_live_observed_depth)
+        {
+            resolved = (*g_live_observed_choice)(state, is_pre_combat, site, seen_before,
+                                                 class_on, eligible, out);
+            if (resolved) { live_observed_chosen = true; }
+        }
+        // ONE-APPLIER (report 7): the live apply's RECORD PLAYBACK (g_live_playback): a main-level occurrence of the
+        // committed line takes its recorded segment, as the executor's replay_segment does, ahead of the plan's own choice.
+        // A main-level SEGMENT is what one occurrence that pushed the top-level sink recorded (bp_sink_push opens it and
+        // owns main_bp_ord), so only such an occurrence plays one back. An occurrence that pushes NO sink (site 9's
+        // post-entry activation, the pod chain, the snow look at main level) records nothing of its own: its land is
+        // played unrecorded and any recorded occurrence nested in its continuation opens its own segment. It used to
+        // take ordinal main_bp_ord + 1 -- the NEXT segment, which belongs to the next sink-pushing occurrence -- so an
+        // untargeted site 9 stole the deferred site 10's segment: Maze's End seed 1604471 T5 played [Selesnya
+        // Guildgate, Exploration] at site 9, where its drop snapshot was then taken AFTER that land, so the
+        // continuation's extra-drop re-arm never fired and the recorded second segment (Citadel Gate) was never
+        // reached; seed 1601891 T4 played the Maze's End segment at site 9 and re-derived site 10. A sinkless
+        // occurrence now resolves exactly as the recording apply resolved it (its own choice, else canon / EMPTY).
+        // Only a recorded, not yet played segment is taken: anything else resolves as before.
+        if (!resolved && g_live_playback != nullptr && g_apd_depth == g_live_playback_depth && out_breakpoint != nullptr
+            && sink_stack.size() == 1 && sink_stack.back() == out_breakpoint && main_seg_open)
+        {
+            const int ord = main_bp_ord;
+            bool any = false;
+            for (const Action& r : *g_live_playback) { if (r.rec_bp_ord == ord) { any = true; break; } }
+            if (any && ord >= 0 && ord < 64 && (g_live_playback_done & (std::uint64_t{1} << ord)) == 0)
+            {
+                LivePlaybackPlan(*g_live_playback, ord, out);
+                resolved     = true;
+                tape_by_plan = 1;
+                g_live_playback_done |= std::uint64_t{1} << ord;
+                g_live_playback_max_ord = std::max(g_live_playback_max_ord, ord);
+                ++g_live_playback_used;
+            }
+        }
+        if (!resolved && tape_by_plan < 0 && eligible && bp_ch == kBpEmptyChoice)
         {
             // MTG_BP_NODE's explicit EMPTY continuation: cast nothing more, play no land (the
             // land-carrying continuations are their own cands entries), let the trailing passes
@@ -86464,7 +86967,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
             out.land_decided = true;
             resolved         = true;
         }
-        else if (tape_by_plan < 0 && eligible)
+        else if (!resolved && tape_by_plan < 0 && eligible)
         {
             // Shared with the executor (AIEngine::resolve_draw_breakpoint): both index the SAME list.
             // BY REFERENCE (see EnumerateBreakpointPlansRef's lifetime contract): this block only
@@ -86756,9 +87259,84 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
         // link -- 54 ms per apply, 135 s of a 150 s game (s70001 gi113, MTG_AA_ROUTE_STATS) -- while playing
         // casts the walk did not choose. Trial and replay both run inside the walk, so they agree.
         // ...AND INSIDE THE COIN FLIP ROUTE: each of its links is re-collected on the board the last one left.
+        // ONE-APPLIER (step 3, report 5): IN THE LIVE APPLY, A GAME ALREADY OVER PLAYS NOTHING MORE. The executor stops
+        // acting once the opponent has lost (its continuation routes and second pass all test OpponentHasLost); the
+        // applier reached a site-10 hand entry after a won Combo Off route (AccomplishedAlchemist: the loop's draws)
+        // and played the canon's casts after the win, which moved ~90 searched digests and left a floated {G} the
+        // post-apply oracle reported (scenario aa_staff_in_hand_umbra_loop_seed12345681_t3). Live apply only (the
+        // real game and the census copy): the search's own applies are untouched, so the scored line does not move,
+        // and nothing after a win can change a score anyway.
+        if (!resolved && g_live_resolve != nullptr && g_apd_depth == g_live_resolve_depth
+            && (OpponentHasLost(state) || SelfHasLost(state)))
+        {
+            out              = TurnSolver::Plan{};
+            out.land_decided = true;
+            resolved         = true;
+        }
+        // ONE-APPLIER (step 4, D0_BP): a deferred occurrence the d0 executor leaves to its second pass (see
+        // g_live_d0_pass2_handoff): EMPTY here, and the caller asks for that pass.
+        if (!resolved && g_live_d0_pass2_handoff && g_live_resolve != nullptr && g_apd_depth == g_live_resolve_depth)
+        {
+            out              = TurnSolver::Plan{};
+            out.land_decided = true;
+            resolved         = true;
+            ++g_live_d0_inline_fired;
+        }
+        // ONE-APPLIER STEP 3, item 3: the live apply's breakpoint re-solve (TurnSolver::LiveResolveFn), where the
+        // executor re-solves. Never inside a route walk (the walk is its own continuation search, as above).
+        if (!resolved && g_live_resolve != nullptr && g_apd_depth == g_live_resolve_depth
+            && !EquipRouteDfsActive() && !AlchemistComboRouteInProgress() && !CoinRouteInProgress()
+            && (*g_live_resolve)(state, is_pre_combat, site, seen_before, out))
+        {
+            resolved = true;
+            // The executor's adopt_resolve_post_apply: the re-solve's post-apply state pins, payment pins, and its
+            // end-of-main values (rs_last) for the rest of the phase.
+            TurnSolver::WritePostApplyStatePins(state, out);
+            if (out.discard_choice >= 0)     { state.scripted_discard_choice = out.discard_choice; }
+            if (out.vial_charge_choice >= 0) { state.scripted_vial_charge = out.vial_charge_choice; }
+            live_rs_pay.reset();   live_rs_pay.emplace(out);
+            live_rs_sweep.reset(); live_rs_sweep.emplace(out.sweep_choice);
+            live_rs_lefp.reset();  live_rs_lefp.emplace(out.le_fire_choice);
+            live_rs_dig = out.dig_choice;
+        }
         if (!resolved && !EquipRouteDfsActive() && !AlchemistComboRouteInProgress() && !CoinRouteInProgress()
             && TurnSolver::BpUnbranchedCanon(state, is_pre_combat, plan, seen_before, class_on, out))
-        { resolved = true; canon_used = true; }
+        {
+            resolved = true; canon_used = true;
+            // A committed record script may reach an unrecorded main-level site. The
+            // canon normally remains active there: Cyclone's Ponder and Maze's End's
+            // trailing activation are needed even after an ordinal-0 record. Only
+            // close it when it includes the NEXT committed phase's first cast.
+            // Otherwise a tutor can pull that future action into this phase (Maze's
+            // End seed 1567855: T4 Charm was cast on T3 after Sylvan Scrying).
+            if (g_live_record_close_depth == g_apd_depth && g_live_record_close_future != nullptr
+                && out_breakpoint != nullptr && sink_stack.size() == 1
+                && sink_stack.back() == out_breakpoint && main_seg_open
+                && main_bp_ord >= g_live_record_close_max_ord)
+            {
+                const Action* future = nullptr;
+                for (const Action& a : *g_live_record_close_future)
+                { if (a.kind == Action::Kind::CastFromHand) { future = &a; break; } }
+                const bool future_cast_now = future != nullptr && std::any_of(out.actions.begin(), out.actions.end(),
+                    [&](const Action& a)
+                    {
+                        return a.kind == Action::Kind::CastFromHand && a.card_name == future->card_name
+                            && (a.cast_card_number == 0 || future->cast_card_number == 0
+                                || a.cast_card_number == future->cast_card_number);
+                    });
+                if (future_cast_now)
+                {
+                    out = TurnSolver::Plan{};
+                    out.land_decided = true;
+                    canon_used = false;
+                    g_live_record_close_fired = true;
+                    if (EnvOn("MTG_LIVE_PB_TRACE"))
+                    { std::fprintf(stderr, "[live-rec-close] T%d site=%d ord=%d last=%d future=%s\n",
+                                   state.turn_number, site, main_bp_ord, g_live_record_close_max_ord,
+                                   future->card_name.c_str()); }
+                }
+            }
+        }
         // MTG_BP_DEV_SEQ: an untargeted occurrence whose canon withheld the front's board activations is LATENT (see
         // g_bp_canon_drop_mask). Recorded, never counted, so the numbering stays the executor's. seen_before >= 0 only
         // for a plan carrying a choice at a class-on occurrence, which is the walker's domain.
@@ -87118,8 +87696,9 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
     {
         GameState& state;
         ~MiracleResolutionScope() noexcept(false)
-        { if (ResolutionExitMayDrain()) { ResolvePendingMiracle(state); } }
+        { if (ResolutionExitMayDrain()) { ResolvePendingMiracle(state, g_apply_logger); } }
     };
+    int apply_one_nest = 0;   // apply_one's own recursion depth (1 = a plan-level cast); the live d0 inline arm reads it
     apply_one = [&](const std::string& name, bool is_sacrifice, bool from_graveyard, int discard_lands,
                     bool alt_cost, int alt_lifegain, std::string tutor_target, int chosen_x,
                     int own_targets, int ponder_keep, int crackle_targets, int splice_count,
@@ -87135,6 +87714,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
         // EffectHandler::Resolve. One bool test for every deck without the loop.
         // DEPLETION SBA LOCKSTEP (see DepletionSbaOn): constructed FIRST so it runs LAST at exit, after
         // the draw-trigger flush below -- the executor's SBA follows EffectHandler::Resolve's flush.
+        struct NestScope { int& n; explicit NestScope(int& x) : n(x) { ++n; } ~NestScope() { --n; } } _one_nest(apply_one_nest);
         DepletionSbaAtResolution _sba(state);
         MiracleResolutionScope _miracle_cast{state};
         DrawTriggerFlushScope _dtf_cast(state);
@@ -87439,6 +88019,64 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
         if (IsTargetedDestroy(def.params)
             && MillRemovalTargetIndex(state, state.active_player_index, def, enchant_target) < 0)
         { return; }
+        // ...nor a creature-targeted spell of the remaining Targeting::Creature arm (burn, Searing Blood, Swords to
+        // Plowshares, an own-creature pump) or of Targeting::Multi (Searing Blaze) with no legal target (CR 601.2c).
+        // Refused before any mutation, with the executor's own finders in its order: AIEngine::CastSpellFromHand's
+        // Creature / Multi arms return before paying on the same predicate (an Invigorate-type alternative cast with
+        // a life payload still resolves without a target there, and here). One-applier step 2b: the applier used to
+        // PAY for such a cast and resolve it with no target -- the second Swords after the first exiled the only
+        // creature, a Searing Blaze after an earlier burn killed its creature -- spending mana the executor kept.
+        // Autonomous only: human play keeps its chooser-driven targets at resolution (unchanged).
+        //
+        // CR 601.2c ORDER FOR AN OWN-CREATURE PUMP (Invigorate; one-applier step 3): the target is chosen as the spell
+        // is cast, BEFORE its costs are paid, as AIEngine::CastSpellFromHand chooses it. The pick reads attack
+        // eligibility (FindBestOwnAttacker), so picking it at resolution, after the payment, loses a target the
+        // payment tapped: antilife d5 gi185 paid Invigorate's {2}{G} with Birds of Paradise, its only attacker, and
+        // the pump then had no target. The pre-payment pick is remembered by identity and found again at resolution.
+        int  pump_pre_idx = -1, pump_pre_num = 0;
+        bool pump_pre = false;
+        std::string pump_pre_name;
+        if (def.tmpl == CardTemplate::PumpSpell && def.params.target_own_creature && g_play_target_chooser == nullptr)
+        {
+            pump_pre = true;
+            pump_pre_idx = FindBestOwnAttacker(state, state.active_player_index);
+            if (pump_pre_idx >= 0)
+            {
+                const Permanent& tp = state.battlefield[static_cast<std::size_t>(pump_pre_idx)];
+                pump_pre_num = tp.card.m_number; pump_pre_name = tp.card.m_name.str();
+            }
+        }
+        if (!fixed_burn_targeted && !xburn_pinned && g_play_target_chooser == nullptr
+            && def.params.tap_graveyard_exile_damage <= 0)
+        {
+            const int me = state.active_player_index;
+            auto first_opp_creature = [&]() -> int   // AIEngine::FindOpponentCreature
+            {
+                for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
+                {
+                    const Permanent& p = state.battlefield[static_cast<std::size_t>(i)];
+                    if (p.controller_index != me && p.card.IsCreature()) { return i; }
+                }
+                return -1;
+            };
+            if (def.params.targeting == Targeting::Creature && !IsTargetedDestroy(def.params)
+                && !RemovalSearchesForController(def))
+            {
+                int idx = def.params.target_own_creature ? FindBestOwnAttacker(state, me)
+                        : def.params.controller_lifegain_equals_power ? FindLifegainRemovalTarget(state, me)
+                        : def.params.death_trigger_damage > 0 ? FindBurnKillTarget(state, me, def.params.damage)
+                        : def.params.damage_equals_snow_permanents
+                            ? FindBurnKillTarget(state, me, CreatureBurnDamage(def, state))
+                            : first_opp_creature();
+                if (idx < 0 && !def.params.target_own_creature && !def.params.controller_lifegain_equals_power)
+                { idx = FindSurvivingOwnCreature(state, me, CreatureBurnDamage(def, state)); }
+                if (idx < 0 && !(alt_cost && alt_lifegain > 0)) { return; }
+            }
+            else if (def.params.targeting == Targeting::Multi
+                     && first_opp_creature() < 0
+                     && FindSurvivingOwnCreature(state, me, CreatureBurnDamage(def, state)) < 0)
+            { return; }
+        }
         // Magnetic Theft with no legal (Equipment, creature) pair cannot be cast either (CR 601.2c) -- the
         // creature a Path that resolved first exiled was its only one. Not cast, nothing paid: the card
         // stays in hand with its {R}. The SHARED AttachSpellCastLegal; AIEngine::CastSpellFromHand
@@ -87715,6 +88353,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
         // MANA SPENT (FireOnCastTriggers' contract; executor twin: CastSpellFromHand's x_effective): X's own
         // bill, every reduction applied and {X} folded in, BEFORE the Remand rider joins it. The creature-spell
         // convoke taps below come off it; a free / alternative-cost cast spends none.
+        const ManaCost log_paid_cost = ec;   // the executor's x_effective (the CAST_SPELL line's mana; ApplyLogCast)
         int cast_mana_spent = (free_cast || alt_cost) ? 0 : ec.ManaValue();
         if (remand_def != nullptr)
         { AddRemandRiderCost(ec, state, cast_remand.str(), CounterTargetManaValue(def, chosen_x),
@@ -88062,6 +88701,25 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
                 TurnSolver::ForgetReturningCard(hand_at_cast, rider.m_number);
                 break;
             }
+        }
+        // ONE-APPLIER LOG (g_apply_logger, null in search): the executor's CastSpellFromHand CAST_SPELL line, here at
+        // the same point (paid, BEFORE the additional sacrifice / emerge / pitch costs, the cast triggers and the resolution).
+        // A walk / reveal FREE cast (cascade_hit_free: cascade, ripple, shuffle-reveal, exile-until-nonland) logs no
+        // CAST_SPELL line: the executor puts it on the stack through EffectHandler::PushFreeCast, which logs only the
+        // REVEAL both worlds emit. The one exception is Unpredictable Cyclone's walk (PerformDigFull logs it, as
+        // "free (<replacer>)"): cyclone_replaced_draw sets g_apply_log_free_label for it.
+        if (g_apply_logger != nullptr && !g_apply_log_free_label.empty())
+        {
+            g_apply_logger->LogCastSpell(cast_number, physical_cast_card.m_name.str(), g_apply_log_free_label);
+            g_apply_log_free_label.clear();
+        }
+        else if (g_apply_logger != nullptr && !cascade_hit_free)
+        {
+            if (pump_pre) { g_apply_log_pump_set = 1; g_apply_log_pump_num = pump_pre_num; g_apply_log_pump_name = pump_pre_name; }
+            ApplyLogCast(state, def, cast_number, physical_cast_card.m_name.str(), log_paid_cost, chosen_x, alt_lifegain,
+                         from_graveyard, riders, enchant_target, tutor_target,
+                         def.params.damage_equals_top_mv ? &soulfire_targets : nullptr, mana_waived);
+            g_apply_log_pump_set = 0;
         }
         // "As an additional cost to cast this spell, sacrifice a creature" -- the GENERIC route
         // (sac_additional_creature: Diabolic Intent, Culling the Weak). Paid here, at CAST, with the
@@ -88796,8 +89454,10 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
         // callers: the DrawSpell branch below (byte-identical -- it is that branch's code, moved) and a
         // REMAND's resolution (cast_remand), which IS a plain cantrip draw. `site` is the draw spell
         // that drew (the deferred re-solve's MTG_CANTRIP_ORDER site).
+        ApplyResolveDrawLog* my_draw_log = nullptr;   // ONE-APPLIER LOG: this cast's resolution draw lines (below)
         auto cantrip_breakpoint = [&](const CardDefinition& site, bool plain_cantrip)
         {
+            if (my_draw_log != nullptr) { my_draw_log->Flush(); }   // the resolution has ended (see Flush)
             // THE PARTITION (MTG_BP_PARTITION_CANTRIP): this cast ended our section, so the
             // continuation resolves HERE -- with the drawn card in hand and the turn's remaining
             // mana unspent -- and everything still unapplied in this plan belongs to it.
@@ -88869,9 +89529,30 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
             // the can't-be-countered shape, and its cantrip breakpoint opens at the end of this cast (or
             // X's own, when X is itself a plain cantrip). Shared body with the executor.
             Card a_card;
+            Card b_log_card;   // ONE-APPLIER LOG only
             const std::size_t before_draw =
                 CastAndResolveRemandChain(state, state.active_player_index, *remand_chain_def, *remand_def,
-                                          !is_pre_combat, &a_card, nullptr);
+                                          !is_pre_combat, &a_card, g_apply_logger != nullptr ? &b_log_card : nullptr);
+            // ONE-APPLIER LOG: the executor's two Remand cast lines (CastSpellFromHand's paid rider, or PerformDigFull's
+            // free walk cast's take-and-Remand-on-Remand), then the draw(s).
+            if (g_apply_logger != nullptr)
+            {
+                std::string b_cost = EffectiveSpellCost(*remand_def, state, 1).ToString();
+                if (!riders.free_remand)
+                {
+                    ManaCost rc;
+                    AddRemandRiderCost(rc, state, remand_def->card.m_name.str(), CounterTargetManaValue(def, chosen_x),
+                                       tutor_target == "buyback:counter");
+                    b_cost = rc.ToString();
+                }
+                g_apply_logger->LogCastSpell(a_card.m_number, a_card.m_name.str(),
+                                             EffectiveSpellCost(*remand_chain_def, state, 1).ToString() + " (target: "
+                                             + def.card.m_name.str() + ")");
+                g_apply_logger->LogCastSpell(b_log_card.m_number, b_log_card.m_name.str(),
+                                             b_cost + " (target: " + a_card.m_name.str() + ", countered to hand)");
+                for (std::size_t hi = before_draw; hi < ap.hand.size(); ++hi)
+                { g_apply_logger->LogDraw(ap.hand[hi].m_number, ap.hand[hi].m_name); }
+            }
             if (g_play_draw_sink)
             {
                 for (std::size_t hi = before_draw; hi < ap.hand.size(); ++hi)
@@ -88887,10 +89568,34 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
         }
         else if (remand_def != nullptr)
         {
+            Card r_log_card;   // ONE-APPLIER LOG only
             const std::size_t before_draw =
                 CastAndResolveRemand(state, state.active_player_index, *remand_def, !is_pre_combat,
-                                     remand_countered, remand_x_card, nullptr,
+                                     remand_countered, remand_x_card, g_apply_logger != nullptr ? &r_log_card : nullptr,
                                      CounterTargetManaValue(def, chosen_x), tutor_target == "buyback:counter");
+            // ONE-APPLIER LOG: the executor's Remand cast line (its target in the cost text) and its draw(s).
+            if (g_apply_logger != nullptr)
+            {
+                std::string txt;
+                if (riders.free_remand)   // PerformDigFull's take-and-Remand
+                {
+                    txt = EffectiveSpellCost(*remand_def, state, 1).ToString() + " (target: " + def.card.m_name.str()
+                        + (remand_countered ? ", countered to hand)" : ", can't be countered)");
+                }
+                else                      // CastSpellFromHand's paid rider
+                {
+                    ManaCost rc;
+                    AddRemandRiderCost(rc, state, remand_def->card.m_name.str(), CounterTargetManaValue(def, chosen_x),
+                                       tutor_target == "buyback:counter");
+                    txt = rc.ToString() + " (target: " + def.card.m_name.str()
+                        + (remand_countered ? (remand_def->params.counters_target_spell_to_graveyard
+                                                   ? ", countered to graveyard)" : ", countered to hand)")
+                                            : ", can't be countered)");
+                }
+                g_apply_logger->LogCastSpell(r_log_card.m_number, r_log_card.m_name.str(), txt);
+                for (std::size_t hi = before_draw; hi < ap.hand.size(); ++hi)
+                { g_apply_logger->LogDraw(ap.hand[hi].m_number, ap.hand[hi].m_name); }
+            }
             if (g_play_draw_sink)   // human-play draw reporting (nulled by RevealLogPause in search)
             {
                 for (std::size_t hi = before_draw; hi < ap.hand.size(); ++hi)
@@ -88913,6 +89618,10 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
 
         // A copied Fiery Gambit can kill the original spell's sole target.
         // With every target illegal, the original does not resolve or flip.
+        // ONE-APPLIER LOG (g_apply_logger, null in search): the hand-diff DRAW lines and the put-back flush that
+        // GameEngine::ResolveStack logs around this spell's EffectHandler::Resolve (same predicate, same order).
+        ApplyResolveDrawLog _apply_draw_log(state, def);
+        my_draw_log = &_apply_draw_log;
         bool fiery_target_legal = !def.params.fiery_gambit;
         if (def.params.fiery_gambit)
         {
@@ -88994,7 +89703,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
                 // (AcqResolveEnabled / MTG_ACQ_RESOLVE, same family as the tutor fetch above).
                 if (AcqResolveEnabled() && !s_human_play && acq_arm_ok())
                 { note_passive_deferred(); deferred_cantrip_resolve = true; deferred_cantrip_site = &def;
-                  deferred_hand_before = deferred_snapshot(hand_at_cast); note_acq_nest_rearm(); }
+                  deferred_hand_before = deferred_snapshot(hand_at_cast); note_acq_nest_rearm(); live_d0_inline_arm(); }
             }
             if (def.params.damage_reveal_nonland_mv)
             { dmg = RevealNonlandMvAndBottomRandom(state, state.active_player_index); }
@@ -89006,12 +89715,14 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
                 std::vector<std::pair<int, InternedName>> actual_draws;
                 const DrawBatchResult draws = DrawIntoHandDetailed(
                     state, state.active_player_index, def.params.cast_draw,
-                    HandEntryReason::Draw, g_play_draw_sink ? &actual_draws : nullptr);
+                    HandEntryReason::Draw, (g_play_draw_sink || g_apply_logger) ? &actual_draws : nullptr);
                 ap.cards_drawn_this_turn += draws.drawn;
                 if (draws.satisfied < def.params.cast_draw) { state.player_lost_on_draw = true; }
                 if (g_play_draw_sink)
                 { for (const auto& draw : actual_draws)
                   { g_play_draw_sink->push_back({ state.turn_number, draw.second.str() }); } }
+                if (g_apply_logger != nullptr)   // ONE-APPLIER LOG: EffectHandler's cast_draw DRAW lines
+                { for (const auto& draw : actual_draws) { g_apply_logger->LogDraw(draw.first, draw.second); } }
                 ResolvePutBackFromHand(state, state.active_player_index, 1,
                                        def.card.m_name.str(), true, &dmg);
             }
@@ -89329,7 +90040,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
                 std::vector<std::pair<int, InternedName>> actual_draws;
                 const DrawBatchResult draws = DrawIntoHandDetailed(
                     state, state.active_player_index, def.params.cast_draw,
-                    HandEntryReason::Draw, g_play_draw_sink ? &actual_draws : nullptr);
+                    HandEntryReason::Draw, (g_play_draw_sink || g_apply_logger) ? &actual_draws : nullptr);
                 ap.cards_drawn_this_turn += draws.drawn;
                 if (draws.satisfied < def.params.cast_draw) { state.player_lost_on_draw = true; }
                 // Human-play accurate draw reporting (nulled by RevealLogPause during search).
@@ -89338,6 +90049,8 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
                     for (const auto& draw : actual_draws)
                     { g_play_draw_sink->push_back({ state.turn_number, draw.second.str() }); }
                 }
+                if (g_apply_logger != nullptr)   // ONE-APPLIER LOG: EffectHandler's cast_draw DRAW lines
+                { for (const auto& draw : actual_draws) { g_apply_logger->LogDraw(draw.first, draw.second); } }
             }
             if (def.params.fiery_gambit)
             { ResolveFieryGambitRiders(state, state.active_player_index, fiery_wins); }
@@ -89498,7 +90211,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
             if (AcqResolveEnabled() && def.params.tutor_to_hand && !s_human_play
                 && acq_arm_ok())
             { note_passive_deferred(); deferred_cantrip_resolve = true; deferred_cantrip_site = &def;
-              deferred_hand_before = deferred_snapshot(hand_at_cast); note_acq_nest_rearm(); }
+              deferred_hand_before = deferred_snapshot(hand_at_cast); note_acq_nest_rearm(); live_d0_inline_arm(); }
 
             // Breaching Dragonstorm enter trigger (recorded just above when this creature IS a
             // copy of it): resolve now, lockstep with the executor's post-resolution drain.
@@ -89635,6 +90348,13 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
                     remaining = AvailableManaPool(state);
                     ++made;
                 }
+                // ONE-APPLIER LOG: the executor's replicate line (CastSpellFromHand logs it at the cast; the copies
+                // are made here, at the resolution, so a cast trigger logged in between would reorder it).
+                if (g_apply_logger != nullptr && made > 0)
+                {
+                    g_apply_logger->LogAbility(def.card.m_number, def.card.m_name.str(),
+                                               "replicate \xc3\x97" + std::to_string(made));
+                }
                 // Path attribution (diagnostic only) -- the twin of the AIEngine trace. Printed only
                 // at REAL resolution so the millions of rollout applies stay silent; MTG_REPLICATE_TRACE
                 // off => one bool test.
@@ -89705,7 +90425,11 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
                     cantripattr::NoteResolution(scry ? cantripattr::kPreordain : cantripattr::kPonderCard, w, pinned);
                 }
             }
-            if (!is_ei && def.params.cast_scry > 0)    { ScryTop(state, def.params.cast_scry); }
+            // ONE-APPLIER LOG: the executor's resolution (EffectHandler) names the look after the spell; with the
+            // in-apply logger bound, so does this one (the REVEAL line's source; the label is log/prompt-only).
+            if (!is_ei && def.params.cast_scry > 0)
+            { ScryTop(state, def.params.cast_scry, g_apply_logger != nullptr ? def.card.m_name.str() : std::string("Scry")); }
+
             if (!is_ei && def.params.cast_reorder > 0) { ReorderTopOrShuffle(state, def.params.cast_reorder, def.card.m_name, ponder_keep, def.params.draw); }
             if (def.params.wheel_discard_hands_then_draw)
             { PerformWheelDiscardHands(state, state.active_player_index); }
@@ -89841,6 +90565,10 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
         else if (def.tmpl == CardTemplate::DrawUntilNonland)
         {
             // Draw cards from the top until a nonland is found (inclusive) into hand.
+            // ONE-APPLIER LOG (step 1): the executor's resolver (EffectHandler's DrawUntilNonland) emits ONE
+            // reveal of every card, all kept; mirrored only while g_apply_logger is bound.
+            std::vector<int>         th_nums;
+            std::vector<std::string> th_names;
             while (!ap.library.empty())
             {
                 Card c = ap.library.DrawTop();
@@ -89848,10 +90576,14 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
                 bool is_land = cdef ? cdef->card.IsLand() : c.IsLand();
                 // Human-play accurate draw reporting (nulled by RevealLogPause during search).
                 if (g_play_draw_sink) { g_play_draw_sink->push_back({ state.turn_number, c.m_name.str() }); }
+                if (g_apply_logger != nullptr) { th_nums.push_back(c.m_number); th_names.push_back(c.m_name.str()); }
                 EnterHand(state, state.active_player_index, std::move(c),
                           HandEntryReason::Reveal);
                 if (!is_land) { break; }
             }
+            if (g_apply_logger != nullptr && !th_nums.empty())
+            { EmitReveal(state.turn_number, def.card.m_name.str(), th_nums, th_names, th_nums, std::vector<int>{}); }
+            _apply_draw_log.Flush();   // ONE-APPLIER LOG: the resolution's DRAW lines precede the breakpoint below
             // Draw breakpoint: play a DEFERRED land now that the draw is seen, then re-solve
             // so new castables are played with remaining mana. The flood-keep land play (part
             // B) plays a drawn Reliquary Tower as the open land drop so a flooded draw is KEPT
@@ -90300,7 +91032,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
             if (AcqResolveEnabled() && def.params.tutor_to_hand && !s_human_play
                 && acq_arm_ok())
             { note_passive_deferred(); deferred_cantrip_resolve = true; deferred_cantrip_site = &def;
-              deferred_hand_before = deferred_snapshot(hand_at_cast); note_acq_nest_rearm(); }
+              deferred_hand_before = deferred_snapshot(hand_at_cast); note_acq_nest_rearm(); live_d0_inline_arm(); }
             // Tutor-to-TOP reset (TopResolveEnabled / MTG_TOP_RESOLVE, EngineFlags.h -- the
             // USER's combo, 2026-08-21): the tutor is a LIBRARY WRITE that re-arms every
             // top-of-library consumer, so arm the same deferred re-solve -- the continuation
@@ -90319,7 +91051,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
             // the committed script and the scored line diverge on multi-tutor chains.
             if (TopResolveActive(state) && def.params.tutor_to_top && !s_human_play)
             { note_passive_deferred(); deferred_cantrip_resolve = true; deferred_top_rearm = true;
-              deferred_cantrip_site = &def; deferred_hand_before.clear(); }
+              deferred_cantrip_site = &def; deferred_hand_before.clear(); live_d0_inline_arm(); }
         }
         else if (def.params.return_up_to_gy_lands > 0)
         {
@@ -90394,6 +91126,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
                 deferred_cantrip_site = &def;
                 deferred_hand_before = deferred_snapshot(hand_at_cast);
                 note_acq_nest_rearm();
+                live_d0_inline_arm();
             }
         }
         else if (def.params.tutor_to_battlefield)
@@ -90560,9 +91293,29 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
         {
             // "+N/+M until end of turn" (Invigorate) on the controller's best attacker, so the
             // rollout's combat reflects the pump. Mirrors EffectHandler::ResolvePumpSpell.
-            int ti = def.params.target_own_creature
-                     ? FindBestOwnAttacker(state, state.active_player_index)
-                     : -1;
+            int ti = -1;
+            if (pump_pre)
+            {
+                // The cast-time target (above), found again by identity: still on the battlefield, still a creature
+                // its controller controls (tapped is fine: "target creature" does not ask for an untapped one).
+                auto ok_at = [&](int i)
+                {
+                    if (i < 0 || i >= static_cast<int>(state.battlefield.size())) { return false; }
+                    const Permanent& p = state.battlefield[static_cast<std::size_t>(i)];
+                    return p.card.m_number == pump_pre_num && p.card.m_name.str() == pump_pre_name
+                        && p.controller_index == state.active_player_index && p.card.IsCreature();
+                };
+                if (pump_pre_idx >= 0)
+                {
+                    if (ok_at(pump_pre_idx)) { ti = pump_pre_idx; }
+                    else
+                    {
+                        for (int i = 0; i < static_cast<int>(state.battlefield.size()) && ti < 0; ++i)
+                        { if (ok_at(i)) { ti = i; } }
+                    }
+                }
+            }
+            else if (def.params.target_own_creature) { ti = FindBestOwnAttacker(state, state.active_player_index); }
             // Human-play: let the player pick which of their creatures to pump (default = the best
             // attacker). Only surface it when there's a genuine choice (>= 2 own creatures). The
             // chooser is nulled by RevealLogPause for the search/rollout, so this stays byte-identical
@@ -90827,8 +91580,10 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
             // AFTER the legend rule, exactly where the real game's priority window falls.
             if (cast_loyalty >= 0 && def.params.loyalty_start > 0)
             {
+                const ApplyLogWalker log_walker = ApplyLogWalkerBefore(state, 0, def.card.m_name.str());   // ONE-APPLIER LOG
                 ApplyCastLoyaltyActivation(state, state.active_player_index, cast_number,
                                            def.card.m_name.str(), cast_loyalty);
+                ApplyLogLoyaltyIfFired(state, log_walker, cast_loyalty);
             }
         }
 
@@ -91010,7 +91765,10 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
                 if (physical_cast_card.m_origin_head != Card::OriginHead::Legacy)
                 { self.PreservePhysicalIdentityFrom(physical_cast_card); }
                 self.m_number = cast_number;
+                const std::string self_name = self.m_name.str();
                 EnterCardOwnersHand(state, state.active_player_index, self, HandEntryReason::Recur);
+                // ONE-APPLIER LOG: the executor's resolution hand diff lists the returned card (see LateReturn).
+                if (my_draw_log != nullptr) { my_draw_log->LateReturn(cast_number, self_name); }
             }
             else if (def.params.exiles_self_on_resolve && !awaken_failed)
             {
@@ -91146,8 +91904,28 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
                                   || TurnSolver::EquipmentReturnedFromGraveyard(gyeq_at_cast, state);
             deferred_hand_before     = deferred_snapshot(other_half ? hand_at_cast : kNoHand);
             deferred_put_armed       = true;   // site 10, its own bit (see deferred_site_index)
+            live_d0_inline_arm();
             if (bpputcensus::On() && !other_half)
             { bpputcensus::NoteArming(bfput_at_cast, state, name); deferred_put_only_src = name; }
+        }
+        // THE d0 EXECUTOR'S OTHER INLINE CLASSES (live d0 inline mode only; g_live_d0_inline): a PLAN-LEVEL cast of a
+        // cascade / Breaching Dragonstorm enter-walk / shuffle-reveal card is a draw engine to the d0 executor
+        // (is_draw_engine), which re-solves right after it with the plan's later casts still in hand. This applier
+        // resolves those walks as nested free casts and opens no breakpoint, so the live d0 apply arms one here (site 10,
+        // the generic re-solve) and truncates. breaching_protege_after_dragonstorm: Dragonstorm free-casts Boarding Party,
+        // the re-solve casts Sakashima's Protege as a copy of it (T6); the plan's own Protege was its decline variant.
+        // A nested free cast (apply_one_nest > 1: the cascade hit, the walk's free cast) is not a plan cast and arms none.
+        else if (g_live_d0_inline && apply_one_nest == 1 && !deferred_cantrip_resolve && semantic_sink_empty()
+                 && !s_human_play
+                 && (def.params.cascade_max_mv > 0 || def.params.etb_exile_until_nonland
+                     || def.params.shuffle_reveal_freecast)
+                 && g_live_resolve != nullptr && g_apd_depth == g_live_resolve_depth)
+        {
+            note_passive_deferred(); deferred_cantrip_resolve = true;
+            deferred_cantrip_site    = &def;
+            deferred_hand_before     = deferred_snapshot(hand_at_cast);
+            deferred_put_armed       = true;
+            live_d0_inline_arm();
         }
     };
     // RIPPLE -- the rollout's (and the viewer's) twin of EffectHandler::ResolveRippleTrigger (Shadowborn INT-3).
@@ -91362,8 +92140,10 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
         cascade_free         = true;   // free cast (one-shot, consumed by the recursion)
         suppress_cast_record = true;   // R2: the DigDraw record replays this cast
         if (nest != nullptr) { bp_sink_push(nest); }
+        if (g_apply_logger != nullptr) { g_apply_log_free_label = "free (" + rep->card.m_name.str() + ")"; }
         apply_one(hname, false, false, 0, false, 0, std::string{}, 0, 0, -1, -1, 0,
                   std::string{}, 0, false, -1, 0, 0, 0, false, false, false);
+        g_apply_log_free_label.clear();   // a cast that never committed leaves no label behind
         if (nest != nullptr) { bp_sink_pop(); }
         return true;
     };
@@ -91413,6 +92193,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
         ++cycle_chain_depth;
         apd_dug = true;
         PayCyclingLife(state, me, *sd);
+        if (g_apply_logger != nullptr) { g_apply_logger->LogDiscard(it->m_number, it->m_name); }   // PerformDigFull's
         {   // THE SHARED DISCARD HOOK -- lockstep with the executor's D1 site.
             std::vector<MadnessPending> mq;
             const CycleDiscardScope _cds;
@@ -91456,10 +92237,24 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
             const DrawAttemptResult draw = AttemptDrawIntoHand(state, me, HandEntryReason::Draw);
             if (!draw.satisfied) { state.player_lost_on_draw = true; }
             ap.cards_drawn_this_turn += draw.drawn_count;
+            if (g_apply_logger != nullptr && draw.satisfied)   // PerformDigFull's DRAW line(s)
+            { ForEachActualDraw(draw, [&](int number, const InternedName& name, bool)
+                { g_apply_logger->LogDraw(number, name); }); }
             if (state.deck_has_draw_ping) { ResolveDrawTriggers(state); }
-            ResolvePendingMiracle(state);
+            ResolvePendingMiracle(state, g_apply_logger);
         }
         if (DigCensusOn()) { g_dig_applied_seed.fetch_add(1, std::memory_order_relaxed); }
+        // ONE-APPLIER (report 8, the d0 runner's dig shape, LiveD0DigScope): the
+        // d0 executor cycles a plan's seed with PerformDigFull and does NOT re-solve after it (a CyclesAreSearched provider
+        // returns right there, UseSurplusLandAbilities); the drawn card waits for the second pass it asks for. Without this
+        // the live d0 apply's site-4 re-solve (the d0 runner's greedy Solve) chained cycle after cycle: cyclone d0 gi 21 T5
+        // on the applier's d0 second pass cycled Street Wraith and then Unpredictable Cyclone itself (T7 -> T9).
+        if (g_live_d0_dig && g_live_resolve != nullptr && g_apd_depth == g_live_resolve_depth)
+        {
+            ++g_live_d0_dug;
+            --cycle_chain_depth;
+            return;
+        }
         // The re-solve (site 4): this plan's searched continuation at this occurrence, else its canon / EMPTY.
         std::vector<Action>* const sink = rec_idx != std::numeric_limits<std::size_t>::max() ? step_sink() : nullptr;
         if (out_breakpoint != nullptr && sink != nullptr) { bp_sink_push(sink); }
@@ -91801,7 +92596,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
             if (acts_pending && watcher && ++ls_act_seen == plan.land_search_act_slot)
             {
                 for (const Action& la : plan.actions) { if (TurnSolver::IsLandSearchActivation(la)) { line_order_trace("landsearch", la); } }
-                TurnSolver::ApplyLandSearchActs(state, TurnSolver::LandSearchActsMasked(plan.actions, ls_act_first_mask, false));
+                TurnSolver::ApplyLandSearchActs(state, TurnSolver::LandSearchActsMasked(plan.actions, ls_act_first_mask, false), g_apply_logger);
                 ls_act_done = true;
             }
         };
@@ -92209,7 +93004,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
                     else if (TurnSolver::IsLandSearchActivation(a))
                     {
                         line_order_trace("landsearch", a);
-                        TurnSolver::ApplyLandSearchActs(state, std::vector<Action>{ a });
+                        TurnSolver::ApplyLandSearchActs(state, std::vector<Action>{ a }, g_apply_logger);
                     }
                     else if (a.kind == Action::Kind::GarthActivate && GarthOrderedEnabled())
                     {
@@ -92220,7 +93015,8 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
                         line_order_trace("garth", a);
                         if (TapForCostDirect(state, a.cost, /*for_creature=*/a.tutor_target == "Shivan Dragon"))
                         { ApplyGarthActivate(state, me, a.sac_source_id, a.tutor_target, a.chosen_x,
-                                              TurnSolver::GarthLotusCrackColor(state, acts, a), a.draw_target); }
+                                              TurnSolver::GarthLotusCrackColor(state, acts, a), a.draw_target);
+                          ApplyLogGarth(a); }
                     }
                     else if (TurnSolver::IsTrailingActivation(a.kind))
                     {
@@ -92380,6 +93176,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
                 {
                     ApplyGarthActivate(state, state.active_player_index, a.sac_source_id, a.tutor_target, a.chosen_x,
                                        TurnSolver::GarthLotusCrackColor(state, acts, a), a.draw_target);
+                    ApplyLogGarth(a);
                     // ACQUISITION RE-SOLVE (USER 2026-08-19: "we want to encode a way to take
                     // advantage of the cards in hand ... Regrowth is a very similar story"):
                     // Braingeyser's draws and Regrowth's returned card compete for this turn's
@@ -92691,6 +93488,8 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
                 state.battlefield[idx].tapped = true;   // {T}: the source can't pay its own cost
                 if (!TapForCostDirect(state, sd->params.sacrifice_draw_cost.value(), false))
                 { state.battlefield[idx].tapped = false; continue; }
+                // ONE-APPLIER LOG (null in search): AIEngine::PerformDigFull logs the sacrificed source as a DISCARD.
+                if (g_apply_logger != nullptr) { g_apply_logger->LogDiscard(src_num, a.card_name.str()); }
                 // RE-FOUND after the payment: a payment that cracks a Treasure (or eats a body) ERASES a permanent,
                 // so an index taken before it can point past the source -- Pirates s30049175 T4 sacrificed Daring
                 // Buccaneer and left the tapped Fiery Islet in play (Treasure #34 sat ahead of the Islet).
@@ -92720,6 +93519,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
                 if (it == ap.hand.end()) { continue; }
                 _cycle_resolved.emplace(*sd);   // human cycle uses the same paid-seed lifetime
                 PayCyclingLife(state, state.active_player_index, *sd);
+                if (g_apply_logger != nullptr) { g_apply_logger->LogDiscard(it->m_number, it->m_name); }   // PerformDigFull's
                 {   // THE SHARED DISCARD HOOK (Vampires A1) -- see the executor's D1 site.
                     std::vector<MadnessPending> mq;
                     const CycleDiscardScope _cds;   // the cycle fires Curator's trigger itself (below)
@@ -92747,8 +93547,12 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
                 // Human-play accurate draw reporting (nulled by RevealLogPause during search).
                 if (g_play_draw_sink) { ForEachActualDraw(draw, [&](int, const InternedName& name, bool)
                     { g_play_draw_sink->push_back({ state.turn_number, name.str() }); }); }
+                if (g_apply_logger != nullptr && draw.satisfied)   // PerformDigFull's DRAW line(s)
+                { ForEachActualDraw(draw, [&](int number, const InternedName& name, bool)
+                    { g_apply_logger->LogDraw(number, name); }); }
                 if (state.deck_has_draw_ping) { ResolveDrawTriggers(state); }   // the Niv loop (executor twin: PerformDig)
-                ResolvePendingMiracle(state);
+
+                ResolvePendingMiracle(state, g_apply_logger);
             }
         }
 
@@ -92978,6 +93782,12 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
                                        ResolvePodSourceId(state, state.active_player_index,
                                                           a.sac_source_id, a.card_name),
                                        a.sac_victim_id, a.tutor_target.str());
+                if (g_apply_logger != nullptr && pod_did)   // ONE-APPLIER LOG: the executor's ActivatePod line
+                {
+                    g_apply_logger->LogAbility(a.sac_source_id, a.card_name.str(),
+                                               "pod -> " + a.tutor_target.str()
+                                                   + (a.phyrexian_life > 0 ? " (paid 2 life)" : ""));
+                }
                 // BREAKPOINT SITE 7 -- the Birthing Pod same-phase CHAIN (header note at
                 // TurnSolver::PodBreakpointClassOn). The fetch that just entered is a new sac
                 // victim no pre-fetch ActivatePod variant could carry, so with a second Pod
@@ -93030,27 +93840,46 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
         }
         else if (a.kind == Action::Kind::TapMillToughness)
         {
-            if (a.sac_source_id == -1)
-            { ApplyPhenaxGodsMassMill(state, state.active_player_index); }
-            else
-            { ApplyPhenaxTapMill(state, state.active_player_index, a.sac_source_id, a.player_target); }
+            // ONE-APPLIER LOG (g_apply_logger, null in search): this arm and the ones below log the ABILITY line
+            // the executor's twin arm (AIEngine::TakeTurn's trailing activations) logs, same text, same success.
+            const bool applied = a.sac_source_id == -1
+                ? ApplyPhenaxGodsMassMill(state, state.active_player_index) > 0
+                : ApplyPhenaxTapMill(state, state.active_player_index, a.sac_source_id, a.player_target);
+            if (applied && g_apply_logger != nullptr)
+            { g_apply_logger->LogAbility(a.sac_source_id, a.card_name.str(),
+                                         a.sac_source_id == -1 ? "mass mill opponent"
+                                         : (a.player_target == state.active_player_index ? "mill self" : "mill opponent")); }
         }
         else if (a.kind == Action::Kind::PharikaExile)
         {
-            if (TapForCostDirect(state, a.cost, /*for_creature=*/false))
-            { ApplyPharikaExile(state, state.active_player_index, a.sac_source_id,
-                                a.player_target, a.sac_victim_id); }
+            if (TapForCostDirect(state, a.cost, /*for_creature=*/false)
+                && ApplyPharikaExile(state, state.active_player_index, a.sac_source_id,
+                                     a.player_target, a.sac_victim_id) && g_apply_logger != nullptr)
+            {
+                g_apply_logger->LogAbility(a.sac_source_id, a.card_name.str(),
+                    a.def && a.def->params.gy_exile_creature_zombie_cost.has_value()
+                        ? "exile creature; Zombie token" : "exile creature; Snake token");
+            }
         }
         else if (a.kind == Action::Kind::BronzePut)
         {
             if (PutFromHandLegalIndex(state, state.active_player_index, a.sac_source_id,
                                       a.card_name.str()) >= 0
                 && TapForCostDirect(state, a.cost, /*for_creature=*/false))
-            { ApplyPutFromHand(state, state.active_player_index, a.sac_source_id, a.card_name.str(), a.enchant_target); }
+            {
+                if (ApplyPutFromHand(state, state.active_player_index, a.sac_source_id, a.card_name.str(), a.enchant_target)
+                    && g_apply_logger != nullptr)
+                { g_apply_logger->LogAbility(a.sac_source_id, "Purphoros, Bronze-Blooded", "put creature; sacrifice at end step"); }
+            }
         }
         else if (a.kind == Action::Kind::BankManaTap)
-        { ApplyKruphixBankTap(state, a.sac_source_id,
-                              TurnSolver::OrchardFloatColorFor(state, plan.actions, a).c_str()[0]); }
+        {
+            if (ApplyKruphixBankTap(state, a.sac_source_id,
+                                    TurnSolver::OrchardFloatColorFor(state, plan.actions, a).c_str()[0])
+                && g_apply_logger != nullptr)
+            { g_apply_logger->LogAbility(a.sac_source_id, a.card_name.str(),
+                a.card_name == "Forbidden Orchard" ? "tap for mana; create opponent Spirit" : "bank mana with Kruphix"); }
+        }
         else if (a.kind == Action::Kind::Eternalize)
         {
             // Timeless Witness: the card must still be in the graveyard (a stale plan is a no-op,
@@ -93060,7 +93889,11 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
             for (const Card& gc : state.players[state.active_player_index].graveyard)
             { if (gc.m_name == a.card_name) { present = true; break; } }
             if (present && TapForCostDirect(state, a.cost, /*for_creature=*/false))
-            { ApplyEternalize(state, state.active_player_index, a.card_name.str()); }
+            {
+                ApplyEternalize(state, state.active_player_index, a.card_name.str());
+                if (g_apply_logger != nullptr)
+                { g_apply_logger->LogAbility(0, a.card_name.str(), "eternalize (4/4 black Zombie token)"); }
+            }
         }
         else if (a.kind == Action::Kind::Unearth)
         {
@@ -93069,7 +93902,17 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
             // and return it (lockstep with AIEngine's trailing pass; one shared ApplyUnearth).
             if (UnearthGraveyardIndex(state, state.active_player_index, a.card_name.str(), a.sac_source_id) >= 0
                 && TapForCostDirect(state, a.cost, /*for_creature=*/false))
-            { ApplyUnearth(state, state.active_player_index, a.card_name.str(), a.sac_source_id); }
+            {
+                ApplyUnearth(state, state.active_player_index, a.card_name.str(), a.sac_source_id);
+                if (g_apply_logger != nullptr)
+                {
+                    const CardDefinition* ud = CardDatabase::Instance().Lookup(a.card_name.str());
+                    g_apply_logger->LogAbility(a.sac_source_id, a.card_name.str(),
+                        ud && ud->params.gy_self_return_battlefield_cost.has_value()
+                            ? "return from graveyard"
+                            : "unearth from graveyard (haste; exiled at end step or if it would leave)");
+                }
+            }
         }
         else if (a.kind == Action::Kind::ComboRoute)
         {
@@ -93086,8 +93929,20 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
                 AlchemistComboRouteNoteApplyContext(other);
                 AlchemistComboRouteNoteApplyOrigin(a.sac_source_id);
             }
-            ComboRouteApplyFor(state, state.active_player_index);
+            int combo_r = 0;
+            {
+                // ONE-APPLIER LOG: the route is ONE "Combo Off" line, as the executor logs it; the casts and
+                // activations the route applies inside are not the executor's log events.
+                const ApplyLogScope _route_quiet(nullptr);
+                combo_r = ComboRouteApplyFor(state, state.active_player_index);
+            }
             AlchemistComboRouteNoteApplyContext(0);
+            if (g_apply_logger != nullptr)
+            {
+                g_apply_logger->LogAbility(0, "Combo Off", combo_r == 1 ? "combo route: win"
+                                                          : combo_r == 2 ? "loop: banked and deployed" : "combo route: no-op");
+            }
+
         }
         else if (a.kind == Action::Kind::ActivateBlink)
         {
@@ -93105,7 +93960,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
                 static const StateManaPayer probe =
                     [](GameState& s, const ManaCost& c)
                     { return TapForCostDirect(s, c, /*for_creature=*/false); };
-                ApplyBlinkLoop(state, state.active_player_index,
+                const int blink_done = ApplyBlinkLoop(state, state.active_player_index,
                                ResolveBlinkPieceId(state, state.active_player_index,
                                                    a.sac_source_id, a.card_name, /*outlet=*/true),
                                ResolveBlinkPieceId(state, state.active_player_index,
@@ -93114,6 +93969,8 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
                                [&state](const ManaCost& c)
                                { return TapForCostDirect(state, c, /*for_creature=*/false); },
                                &probe);
+                if (g_apply_logger != nullptr && blink_done > 0)   // ONE-APPLIER LOG: the executor's blink line
+                { g_apply_logger->LogAbility(a.sac_source_id, a.card_name.str(), "blink x" + std::to_string(blink_done)); }
             }
         }
         else if (a.kind == Action::Kind::ActivatePermAbility)
@@ -93249,6 +94106,20 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
                     else if (a.ability_mode == Action::AbilityMode::TavernFlip)
                     { ResolveTavernFlip(state, state.active_player_index, src_id, a.sac_victim_id); }
                     else { ApplyPermAbility(state, state.active_player_index, src_id, a.ability_mode); }
+                    // ONE-APPLIER LOG (null in search): the executor's ActivatePermAbility ABILITY line(s).
+                    if (g_apply_logger != nullptr)
+                    {
+                        const std::string shown = snow_look ? std::string("look at top; put a snow card into hand")
+                                                : tpump     ? TurnSolver::TapTargetPumpPaidLabel(state, *a.def)
+                                                            : PermAbilityLabelFor(a.ability_mode, a.def);
+                        const std::string folded = snow_look ? shown
+                                                 : tpump     ? TurnSolver::TapTargetPumpPaidLabel(state, *a.def, /*for_digest=*/true)
+                                                             : PermAbilityLabelForDigest(a.ability_mode, a.def);
+                        g_apply_logger->LogAbility(src_id, a.card_name.str(), shown, true,
+                                                   folded == shown ? nullptr : &folded);
+                    }
+                    int log_extra = 0;
+                    std::string log_extra_prefix;
                     // Repeatable {T}-less sinks: the plan asked for K activations and only the FIRST
                     // is on the subset's books, so pay the rest here out of what the turn actually
                     // produced. Shared with the executor (SpendRepeatActivations), which also
@@ -93261,25 +94132,25 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
                         // firing zero extras with no error.
                         if (a.ability_mode == Action::AbilityMode::SporeSaproling)
                         {
-                            SpendSporeActivations(state, state.active_player_index, src_id,
-                                                  *a.def, a.chosen_x - 1);
+                            log_extra = SpendSporeActivations(state, state.active_player_index, src_id,
+                                                              *a.def, a.chosen_x - 1);
                         }
                         // Walking Ballista's ping: the cost is a COUNTER too (executor twin: AIEngine).
                         else if (a.ability_mode == Action::AbilityMode::CounterPing)
                         {
-                            SpendCounterPingActivations(state, state.active_player_index, src_id,
-                                                        a.chosen_x - 1);
+                            log_extra = SpendCounterPingActivations(state, state.active_player_index, src_id,
+                                                                    a.chosen_x - 1);
                         }
                         else if (a.ability_mode == Action::AbilityMode::FadeSaproling)
                         {
-                            SpendFadeActivations(state, state.active_player_index, src_id,
-                                                 *a.def, a.chosen_x - 1);
+                            log_extra = SpendFadeActivations(state, state.active_player_index, src_id,
+                                                             *a.def, a.chosen_x - 1);
                         }
                         else
                         {
                             // MTG_REPEAT_EXTRAS_RESERVE: the extras never take what the pass still owes
                             // its later named activations (executor twin: AIEngine, same helper).
-                            SpendRepeatActivations(state, state.active_player_index, src_id,
+                            log_extra = SpendRepeatActivations(state, state.active_player_index, src_id,
                                                    a.ability_mode, *a.def,
                                                    TurnSolver::RepeatExtrasBesideOwed(
                                                        state, src_id, a, a.chosen_x - 1, trailing_acts));
@@ -93289,9 +94160,17 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
                     // artifact" (SpendSelfUntapRepeats). Lockstep twin of AIEngine's branch.
                     else if (taps && a.chosen_x > 1 && a.def->params.self_untap_cost.has_value())
                     {
-                        SpendSelfUntapRepeats(state, state.active_player_index, a.sac_source_id,
-                                              a.ability_mode, *a.def, a.chosen_x - 1);
+                        log_extra = SpendSelfUntapRepeats(state, state.active_player_index, a.sac_source_id,
+                                                          a.ability_mode, *a.def, a.chosen_x - 1);
+                        log_extra_prefix = "untap; ";
                     }
+                    if (g_apply_logger != nullptr)
+                    {
+                        for (int i = 0; i < log_extra; ++i)
+                        { g_apply_logger->LogAbility(src_id, a.card_name.str(),
+                                                     log_extra_prefix + PermAbilityLabelFor(a.ability_mode, a.def)); }
+                    }
+
                     // BREAKPOINT SITE 8 -- the found snow card must be castable/playable THIS turn
                     // (USER 2026-09-06; the trailing-pass "next turn" collapse is rejected). Site-7
                     // shape: trailing pass, no sink push (the executor twin re-derives the same
@@ -93589,8 +94468,13 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
             if (pump_ok && TapForCostDirect(state, pump_cost, /*for_creature=*/false))
             {
                 const MadnessHostScope _mh(&RolloutMadnessPayer(), MadnessPinOf(a));   // A1 (executor twin)
-                ApplyActivatePump(state, state.active_player_index, a.sac_source_id,
-                                  a.gy_exile_mode == 5 ? 2 : a.gy_exile_mode, pump_k, a.discard_name.str());
+                const int pump_n = ApplyActivatePump(state, state.active_player_index, a.sac_source_id,
+                                                     a.gy_exile_mode == 5 ? 2 : a.gy_exile_mode, pump_k, a.discard_name.str());
+                if (g_apply_logger != nullptr && pump_n > 0)   // ONE-APPLIER LOG: the executor's ActivatePump line
+                {
+                    g_apply_logger->LogAbility(a.sac_source_id, ApplyLogBfName(state, a.sac_source_id),
+                                               TurnSolver::ActivatePumpLogText(a, pump_n));
+                }
             }
             else
             {
@@ -93618,10 +94502,15 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
                                                           /*for_creature=*/false))
                     {
                         ApplyUntapCreatureTarget(state, state.active_player_index, a.sac_source_id, a.sac_victim_id);
+                        if (g_apply_logger != nullptr)   // ONE-APPLIER LOG: the executor's UntapCreature lines
+                        { g_apply_logger->LogAbility(a.sac_source_id, ApplyLogBfName(state, a.sac_source_id),
+                                                     "untap " + a.victim_name.str()); }
                         if (ActDropAuditOn()) { g_act_fired.fetch_add(1, std::memory_order_relaxed); }
-                        FireTapTokenActivation(state, state.active_player_index, a.sac_victim_id, *vd,
-                                               vd->params.tap_token_cost.value(), [] {},
-                                               [&](const ManaCost& c) { return TapForCostDirect(state, c, false); });
+                        if (FireTapTokenActivation(state, state.active_player_index, a.sac_victim_id, *vd,
+                                                   vd->params.tap_token_cost.value(), [] {},
+                                                   [&](const ManaCost& c) { return TapForCostDirect(state, c, false); })
+                            && g_apply_logger != nullptr)
+                        { g_apply_logger->LogAbility(a.sac_victim_id, ApplyLogBfName(state, a.sac_victim_id), "create token"); }
                     }
                     else if (ActDropAuditOn())
                     { NoteActDrop(3, a.card_name.str().c_str(), state.turn_number, a.cost.ManaValue()); }
@@ -93662,6 +94551,13 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
             // K-activation resolver otherwise -- the executor calls the identical dispatch.
             const int done = ApplyUntapAction(state, state.active_player_index, a.gy_exile_mode,
                                               a.sac_source_id, a.sac_victim_id, a.chosen_x);
+            if (g_apply_logger != nullptr && done > 0)   // ONE-APPLIER LOG: the executor's ActivateUntap line
+            {
+                g_apply_logger->LogAbility(a.sac_source_id, ApplyLogBfName(state, a.sac_source_id),
+                                           "untap " + a.victim_name.str()
+                                           + (done > 1 ? " x" + std::to_string(done) : std::string())
+                                           + (a.chosen_x >= kUntapLoopToNeed ? " (loop)" : ""));
+            }
             if (ActDropAuditOn())
             {
                 if (done > 0) { g_act_fired.fetch_add(1, std::memory_order_relaxed); }
@@ -93744,7 +94640,13 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
                 if (p.controller_index != state.active_player_index) { continue; }
                 if (p.card.m_number != a.sac_source_id) { continue; }
                 if (p.tapped || p.is_animated) { break; }
-                if (TapForCostDirect(state, a.cost, /*for_creature=*/false)) { p.is_animated = true; }
+                if (TapForCostDirect(state, a.cost, /*for_creature=*/false))
+                {
+                    p.is_animated = true;
+                    const int num = p.card.m_number;
+                    if (g_apply_logger != nullptr)   // ONE-APPLIER LOG: the executor's AnimateLand line
+                    { g_apply_logger->LogAbility(num, ApplyLogBfName(state, num), "animate"); }
+                }
                 break;
             }
         }
@@ -93763,8 +94665,11 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
             // worlds and for Wirewood Lodge's retoken untap: FireTapTokenActivation (SpellEffects.h).
             if (td != nullptr)
             {
-                FireTapTokenActivation(state, state.active_player_index, a.sac_source_id, *td, a.cost, [] {},
-                                       [&](const ManaCost& c) { return TapForCostDirect(state, c, /*for_creature=*/false); });
+                if (FireTapTokenActivation(state, state.active_player_index, a.sac_source_id, *td, a.cost, [] {},
+                                           [&](const ManaCost& c) { return TapForCostDirect(state, c, /*for_creature=*/false); })
+                    && g_apply_logger != nullptr)   // ONE-APPLIER LOG: the executor's TapForTokenPay line
+                { g_apply_logger->LogAbility(a.sac_source_id, ApplyLogBfName(state, a.sac_source_id), "create token"); }
+
             }
         }
         else if (a.kind == Action::Kind::AttachAllEquipment)
@@ -93840,7 +94745,12 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
             }
             if (put_paid)
             {
-                ApplyPutFromHand(state, state.active_player_index, a.sac_source_id, a.card_name.str(), a.enchant_target);
+                if (ApplyPutFromHand(state, state.active_player_index, a.sac_source_id, a.card_name.str(), a.enchant_target)
+                    && g_apply_logger != nullptr)   // ONE-APPLIER LOG: the executor's PutFromHandAbility line
+                {
+                    g_apply_logger->LogAbility(a.sac_source_id, ApplyLogBfName(state, a.sac_source_id),
+                                               "put " + a.card_name.str() + " onto the battlefield");
+                }
                 if (put_draws)
                 {
                     static const bool s_sfput_trial = EnvOn("MTG_SF_PUT_TRIAL");
@@ -93877,7 +94787,12 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
             if (a.chosen_x <= 1)
             {
                 if (hi >= 0 && TapForCostDirect(state, a.cost, /*for_creature=*/false))
-                { ApplyAuraSwap(state, state.active_player_index, a.sac_source_id, hi, /*respond_window=*/true); }
+                {
+                    const std::string in_name = a.card_name.str();   // ONE-APPLIER LOG: the executor's swap line
+                    if (ApplyAuraSwap(state, state.active_player_index, a.sac_source_id, hi, /*respond_window=*/true)
+                        && g_apply_logger != nullptr)
+                    { g_apply_logger->LogAbility(a.sac_source_id, "Aura swap", "swap in " + in_name); }
+                }
             }
             else
             {
@@ -93913,7 +94828,9 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
                     }
                     const int pick = AuraSwapPick(state, me, a.sac_source_id, /*host_attacking=*/false);
                     if (pick < 0 || !TapForCostDirect(state, *wd->params.aura_swap_cost, /*for_creature=*/false)) { break; }
-                    ApplyAuraSwap(state, me, a.sac_source_id, pick, /*respond_window=*/true);
+                    const std::string in_name = state.players[me].hand[static_cast<std::size_t>(pick)].m_name.str();
+                    if (ApplyAuraSwap(state, me, a.sac_source_id, pick, /*respond_window=*/true) && g_apply_logger != nullptr)
+                    { g_apply_logger->LogAbility(a.sac_source_id, "Aura swap", "swap in " + in_name); }
                 }
             }
         }
@@ -93923,6 +94840,20 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
             // chosen_x is the repeat COUNT (mode 3 only; 0 elsewhere -> exactly one application, so
             // modes 1 and 2 are byte-identical). Each pass re-checks the counter, so a Jitte that
             // runs out mid-burst simply stops.
+            if (g_apply_logger != nullptr)   // ONE-APPLIER LOG: the executor's Jitte line, logged BEFORE the apply
+            {
+                const int reps = std::max(1, a.chosen_x);
+                int host = 0;
+                for (const Permanent& jp : state.battlefield)
+                { if (jp.card.m_number == a.sac_source_id) { host = jp.equipped_to; break; } }
+                g_apply_logger->LogAbility(a.sac_source_id, ApplyLogBfName(state, a.sac_source_id),
+                                           a.gy_exile_mode == 1
+                                               ? "-1/-1 -> " + ApplyLogBfName(state, a.sac_victim_id)
+                                           : a.gy_exile_mode == 3
+                                               ? "+2/+2 -> " + ApplyLogBfName(state, host)
+                                                 + (reps > 1 ? " x" + std::to_string(reps) : "")
+                                               : "gain 2 life");
+            }
             for (int k = 0; k < std::max(1, a.chosen_x); ++k)
             {
                 ApplyJitteMode(state, state.active_player_index, a.sac_source_id,
@@ -93956,6 +94887,13 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
                 continue;
             }
             const bool reconf = IsReconfigureAttach(state, state.active_player_index, a.sac_source_id);
+            // ONE-APPLIER LOG (null in search): the executor's Equip lines -- one when the equipment is already on
+            // the host (it logs the attach the plan names even though nothing is paid), one per real attach.
+            const char* attach_verb = reconf ? "reconfigure -> " : "equip -> ";
+            if (g_apply_logger != nullptr
+                && EquipmentAttachedTo(state, state.active_player_index, a.sac_source_id, a.sac_victim_id))
+            { g_apply_logger->LogAbility(a.sac_source_id, a.card_name.str(),
+                                         attach_verb + ApplyLogBfName(state, a.sac_victim_id)); }
             if ((!EquipPayGuardEnabled()
                  || CanAttachEquip(state, state.active_player_index, a.sac_source_id, a.sac_victim_id))
                 && !EquipmentAttachedTo(state, state.active_player_index, a.sac_source_id, a.sac_victim_id)
@@ -93965,15 +94903,22 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
                                                       _storied_waived),
                                     /*for_creature=*/false))
             {
+                const bool will_attach = g_apply_logger != nullptr
+                    && (!EquipLogTruthEnabled()
+                        || CanAttachEquip(state, state.active_player_index, a.sac_source_id, a.sac_victim_id));
                 ApplyEquip(state, state.active_player_index, a.sac_source_id, a.sac_victim_id);
                 // The turn's first equip is now spent, whichever one it was (lockstep twin in
                 // AIEngine). Set unconditionally: the waiver is "the FIRST equip you activate",
                 // so an equip that was already free still consumes it. A RECONFIGURE attach is not
                 // an equip activation at all, so it leaves the flag alone.
                 if (!reconf) { state.players[state.active_player_index].equip_activated_this_turn = true; }
+                if (will_attach)
+                { g_apply_logger->LogAbility(a.sac_source_id, a.card_name.str(),
+                                             attach_verb + ApplyLogBfName(state, a.sac_victim_id)); }
             }
         }
         else if (a.kind == Action::Kind::ActivateLoyalty)
+
         {
             // Planeswalker loyalty: no mana cost (the cost is the loyalty delta, paid inside).
             const PaidExileCastFn chandra_cast = [&](GameState& live, int controller,
@@ -93997,8 +94942,10 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
                 return cast;
             };
             const PaidExileCastScope chandra_host(&chandra_cast);
+            const ApplyLogWalker log_walker = ApplyLogWalkerBefore(state, a.sac_source_id, "");   // ONE-APPLIER LOG
             ApplyLoyaltyAbility(state, state.active_player_index, a.sac_source_id, a.loyalty_ability,
                                 a.enchant_target, a.tutor_target, a.ponder_keep == 1, a.chosen_x - 1);
+            ApplyLogLoyaltyIfFired(state, log_walker, a.loyalty_ability, a.chosen_x, a.tutor_target.str());
         }
         else if (a.kind == Action::Kind::GarthActivate)
         {
@@ -94008,7 +94955,8 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
             if (!GarthOrderedEnabled()
                 && TapForCostDirect(state, a.cost, /*for_creature=*/a.tutor_target == "Shivan Dragon"))
             { ApplyGarthActivate(state, state.active_player_index, a.sac_source_id, a.tutor_target, a.chosen_x,
-                                 TurnSolver::GarthLotusCrackColor(state, trailing_acts, a), a.draw_target); }
+                                 TurnSolver::GarthLotusCrackColor(state, trailing_acts, a), a.draw_target);
+              ApplyLogGarth(a); }
         }
     }
     };
@@ -94078,7 +95026,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
         {
             const auto cracks = TurnSolver::LandSearchActsMasked(plan.actions, required & ~ls_act_first_mask, true);
             for (const Action& a : cracks) { line_order_trace("landsearch", a); }
-            TurnSolver::ApplyLandSearchActs(state, cracks);
+            TurnSolver::ApplyLandSearchActs(state, cracks, g_apply_logger);
             ls_act_first_mask |= required;
         }
         for (const Action& a : plan.orchard_collection_prefix->taps)
@@ -94137,10 +95085,10 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
                                     && PermAbilitySourceLive(state, state.active_player_index, a.sac_source_id, a.ability_mode));
             }
         }
-        TurnSolver::ApplyFaceUpLeadActs(state, plan.actions);
+        TurnSolver::ApplyFaceUpLeadActs(state, plan.actions, g_apply_logger);
         // Sterling Grove's LEAD activations (SacTutorTop, chosen_x == 1), at the same point. Executor twin:
         // AIEngine::TakeTurn's pre-cast pass. No-op for a plan without one.
-        TurnSolver::ApplySacTutorTopLeadActs(state, plan.actions);
+        TurnSolver::ApplySacTutorTopLeadActs(state, plan.actions, g_apply_logger);
         for (std::size_t i = 0; i < lead_live.size(); ++i)
         {
             const Action& a = plan.actions[i];
@@ -94152,14 +95100,14 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
     else if (plan.land_search_act_slot == 0 && !ls_act_done)
     {
         for (const Action& a : plan.actions) { if (TurnSolver::IsLandSearchActivation(a)) { line_order_trace("landsearch", a); } }
-        TurnSolver::ApplyLandSearchActs(state, TurnSolver::LandSearchActsMasked(plan.actions, ls_act_first_mask, false));
+        TurnSolver::ApplyLandSearchActs(state, TurnSolver::LandSearchActsMasked(plan.actions, ls_act_first_mask, false), g_apply_logger);
         ls_act_done = true;
     }
     // ...the PRE-CAST SUBSET (slot <= -2): only the masked activations run here, the rest keep the
     // trailing pass. Executor twin: AIEngine::TakeTurn's pre-cast pass, the same two helpers.
     else if (const int fm = TurnSolver::LandSearchActFirstMask(plan.land_search_act_slot); fm != 0)
     {
-        TurnSolver::ApplyLandSearchActs(state, TurnSolver::LandSearchActsMasked(plan.actions, fm & ~ls_act_first_mask, true));
+        TurnSolver::ApplyLandSearchActs(state, TurnSolver::LandSearchActsMasked(plan.actions, fm & ~ls_act_first_mask, true), g_apply_logger);
         ls_act_first_mask |= fm;
     }
     // The plan's reveal outlets at position 0 (Martyr of Sands: reveal and sacrifice BEFORE every cast),
@@ -94535,7 +95483,37 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
         std::optional<PassiveBpEventScope> bp_event_8;
         bp_event_8.emplace(passive_events, passive_event_path, TurnSolver::PassiveBreakpointOrigin::MainPostEntry, main_seg_open ? main_bp_ord : -1, out_breakpoint, nullptr);
         TurnSolver::Plan extra;
+        // AN UNTARGETED FIRST OCCURRENCE IS COUNTED, NOTHING MORE (Maze's End played != scored, 2026-12-23). This
+        // occurrence exists only for a plan carrying a choice: a BASE plan never reaches bp_searched_plan here (it only
+        // counts it, bp_seen_shadow above), so its section window still holds every card that entered the hand before
+        // this point, and the deferred site 10 arms on it after the trailing pass. The node's children (bp_at =
+        // bp_seen_shadow) are scored by resuming that base's capture. A from-scratch apply of the same child -- the
+        // real game's, the fd-pred replay, any re-score -- came through here instead, and bp_searched_plan's
+        // section-window reset erased the hand entry, so the child's site 10 (the occurrence its choice targets)
+        // never opened: Maze's End seed 1604471 T5 scored [Selesnya Guildgate, Exploration] then Citadel Gate at
+        // site 10 (bp_choice 6@1); the real game's copy apply re-made none of it, so it fell back to record playback
+        // (and lost Citadel Gate there, see the playback note in bp_searched_plan). When the plan does not
+        // target this occurrence and it applied nothing, the window is restored, so the from-scratch apply sees
+        // exactly the base's window. A targeted occurrence (or one the live re-solve resolved) keeps the reset: its
+        // continuation decided on that hand. The re-open loop below already skips untargeted re-opens for this reason.
+        const bool s9_targeted = (BpSiteMask() & (1 << 9)) != 0
+                              && (plan.bp_all || TurnSolver::BpChoiceAt(plan, bp_seen) >= 0);
+        std::vector<int>       s9_win_hand  = hand_at_section;
+        const uint32_t         s9_win_seq   = seq_at_section;
+        const int              s9_win_top   = top_at_section;
+        const int              s9_win_stop  = spell_top_at_section;
+        const int              s9_win_drops = drops_at_section;
+        std::vector<int>       s9_win_gyeq  = gyeq_at_section;
         bool s9_applied = bp_searched_plan(9, extra);
+        if (!s9_applied && !s9_targeted)
+        {
+            hand_at_section      = std::move(s9_win_hand);
+            seq_at_section       = s9_win_seq;
+            top_at_section       = s9_win_top;
+            spell_top_at_section = s9_win_stop;
+            drops_at_section     = s9_win_drops;
+            gyeq_at_section      = std::move(s9_win_gyeq);
+        }
         for (int reopen = 0; ; ++reopen)
         {
             if (!s9_applied) { bp_event_8->Finish(state); break; }
@@ -94798,7 +95776,16 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
         const bool s9d_on = !s_human_play && plan.bp_choice >= 0 && bp_seen == 0 && Site9AfterDeferredOn();
         std::vector<uint64_t> s9d_keys;
         if (s9d_on) { s9d_keys = TurnSolver::SnapshotActivatableAbilities(state); }
-        const bool bp5_from_rank = bp_searched_plan(deferred_site_index(), extra);   // plan-carried, else EMPTY
+        // The d0 executor's second-pass handoff (g_live_d0_pass2_handoff): a deferred occurrence no inline arming made.
+        const bool d0_pass2 = g_live_d0_inline && !live_d0_armed_inline && g_live_resolve != nullptr
+                           && g_apd_depth == g_live_resolve_depth && !s_human_play;
+        live_d0_armed_inline = false;
+        bool bp5_from_rank = false;
+        {
+            const bool saved_p2 = std::exchange(g_live_d0_pass2_handoff, d0_pass2);
+            bp5_from_rank = bp_searched_plan(deferred_site_index(), extra);   // plan-carried, else EMPTY
+            g_live_d0_pass2_handoff = saved_p2;
+        }
         if (bpputcensus::On() && !deferred_put_only_src.empty() && deferred_site_index() == 10)
         {
             bpputcensus::NoteCont(out_breakpoint != nullptr, plan.bp_choice >= 0, !extra.actions.empty(),
@@ -95006,6 +95993,12 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
             deferred_hand_before     = hand_at_section;
         }
         bp_event_10.Finish(state);
+        if (live_observed_chosen && g_live_observed_close != nullptr
+            && g_apd_depth == g_live_observed_depth)
+        {
+            (*g_live_observed_close)(state);
+            live_observed_chosen = false;
+        }
     }
 
     // Dig when stuck (cycling / sacrifice-to-draw lands, e.g. Lonely Sandbar, Forgotten
@@ -95046,7 +96039,8 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
     // SelectDigSource picks one of several. The legacy loop stays its PLAYOUT policy (the horizon leaf's
     // greedy plan -- the permitted greedy). Every other provider: unchanged.
     const bool legacy_dig_ok = plan.horizon_leaf || !ResolveProvider(state).CyclesAreSearched();
-    if (!s_human_play && plan.dig_choice != 0 && legacy_dig_ok
+    const int dig_choice_eff = live_rs_dig ? *live_rs_dig : plan.dig_choice;   // a live re-solve's (item 3)
+    if (!s_human_play && dig_choice_eff != 0 && legacy_dig_ok
         && ResolveProvider(state).HasAnyDigSource(state))
     {
         bool dig_census_counted = !DigCensusOn();   // MTG_DIG_CENSUS: count this apply once, if it digs
@@ -95070,7 +96064,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
         for (;;)   // the chain; then, at most once per apply, its chain-end land re-solve
         {
         while (dig_guard++ < dig_cap
-               && (plan.dig_choice == 1 || ResolveProvider(state).ShouldConsiderDig(state))
+               && (dig_choice_eff == 1 || ResolveProvider(state).ShouldConsiderDig(state))
                && !ap.library.empty())
         {
             ManaPool pool = AvailableManaPool(state);
@@ -95109,6 +96103,8 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
                     state.battlefield[idx].tapped = false;
                     break;
                 }
+                // ONE-APPLIER LOG (null in search): AIEngine::PerformDigFull logs the sacrificed source as a DISCARD.
+                if (g_apply_logger != nullptr) { g_apply_logger->LogDiscard(src_num, src); }
                 // RE-FOUND after the payment: a payment that cracks a Treasure (or eats a body) ERASES a permanent,
                 // so an index taken before it can point past the source -- Pirates s30049175 T4 sacrificed Daring
                 // Buccaneer and left the tapped Fiery Islet in play (Treasure #34 sat ahead of the Islet).
@@ -95133,6 +96129,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
                     [&src](const Card& c) { return c.m_name == src; });
                 if (it == ap.hand.end()) { break; }
                 PayCyclingLife(state, state.active_player_index, *sd);
+                if (g_apply_logger != nullptr) { g_apply_logger->LogDiscard(it->m_number, it->m_name); }   // PerformDigFull's
                 {   // THE SHARED DISCARD HOOK (Vampires A1) -- lockstep with the executor's D1 site.
                     std::vector<MadnessPending> mq;
                     const CycleDiscardScope _cds;   // the cycle fires Curator's trigger itself (below)
@@ -95183,6 +96180,9 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
                                                                 HandEntryReason::Draw);
             if (!draw.satisfied) { state.player_lost_on_draw = true; break; }
             ap.cards_drawn_this_turn += draw.drawn_count;
+            if (g_apply_logger != nullptr)   // PerformDigFull's DRAW line(s)
+            { ForEachActualDraw(draw, [&](int number, const InternedName& name, bool)
+                { g_apply_logger->LogDraw(number, name); }); }
             drew_land = false;
             ForEachActualDraw(draw, [&](int number, const InternedName& name, bool is_land)
             {
@@ -95192,7 +96192,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
                 { chain_lands.push_back(number); drawn_land_name = name.str(); }
             });
             if (state.deck_has_draw_ping) { ResolveDrawTriggers(state); }   // the Niv loop (executor twin: PerformDig)
-            ResolvePendingMiracle(state);
+            ResolvePendingMiracle(state, g_apply_logger);
             }
             if (!dig_census_counted)
             {
@@ -95304,6 +96304,12 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
             // Unearth/Stinger deploy re-solves run) and false when the library cannot finish (so
             // the second-threat deploys run). Site-gated by MTG_DIG_HOLD_FUEL for the isolating
             // A/B; the provider method carries its own rule lever.
+            if (g_live_d0_dig && g_live_resolve != nullptr && g_apd_depth == g_live_resolve_depth) { ++g_live_d0_dug; }
+            if (resolve_now && g_live_d0_dig && g_live_resolve != nullptr && g_apd_depth == g_live_resolve_depth
+                && !ResolveProvider(state).DigResolveEvenOnLand(state))
+            {
+                continue;   // the d0 executor's dig shape: the drawn card waits for the second pass
+            }
             if (resolve_now && DigHoldFuelEnabled()
                 && ResolveProvider(state).HoldFuelWhileComboing(state, state.active_player_index))
             {
@@ -95441,6 +96447,8 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
                     life_losses.push_back(lost);
                     if (lost > 0) { state.opponent_lost_life_this_turn = true; }
                     state.MarkPlayerDealtDamage(opp_idx, rate);
+                    // ONE-APPLIER LOG (step 1): the executor's DoActivateLandsEdge logs one ATTACK per pitched land.
+                    if (g_apply_logger != nullptr) { g_apply_logger->LogAttack(rate, state.players[opp_idx].life); }
                     ++fired;
                 }
                 else { keep.push_back(std::move(c)); }
@@ -97004,6 +98012,8 @@ static bool PlayLandByName(GameState& state, const std::string& name,
         o.rad_mode = rad_mode;
         o.allow_shock_pay = allow_shock_pay;
         o.honor_entry_chooser = true;
+        o.logger = g_apply_logger;   // one-applier log: the executor's PLAY_LAND (null in search)
+        o.label_look_source = g_apply_logger != nullptr;   // as the executor's drop: a land's look names it
         const bool played = PlayLandFromExile(state, exile_number, *definition, o);
         if (played) { landdrop::RecordAnyLandPlay(); }
         return played;
@@ -97020,6 +98030,8 @@ static bool PlayLandByName(GameState& state, const std::string& name,
         o.allow_shock_pay     = allow_shock_pay;
         o.rad_mode            = rad_mode;
         o.honor_entry_chooser = true;
+        o.logger = g_apply_logger;   // one-applier log: the executor's PLAY_LAND (null in search)
+        o.label_look_source = g_apply_logger != nullptr;   // as the executor's drop: a land's look names it
         const bool ok = PlayLandFromLibraryTop(state, *tdef, o);
         if (ok) { landdrop::RecordAnyLandPlay(); }
         return ok;
@@ -97059,6 +98071,8 @@ static bool PlayLandByName(GameState& state, const std::string& name,
     // the shock life / reveal to enter untapped; otherwise the autonomous heuristic stands
     // (byte-identical for the search, which nulls the chooser via RevealLogPause).
     o.honor_entry_chooser  = true;
+    o.logger = g_apply_logger;   // one-applier log: the executor's PLAY_LAND (null in search)
+    o.label_look_source = g_apply_logger != nullptr;   // as the executor's drop: a land's look names it
     const bool ok = PlayLandFromHand(state, static_cast<std::size_t>(pick - ap.hand.begin()), *def, o);
     if (ok) { landdrop::RecordAnyLandPlay(); }   // instrument's positive control (see the namespace)
     return ok;
@@ -114198,6 +115212,7 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                     if (axis_postland && land_before_casts)
                     {
                         GameState ls = state;
+                        const ApplyLogScope _apply_log_quiet(nullptr);   // ONE-APPLIER LOG: a scratch probe, not the applied line
                         PlayLandByName(ls, p.land_to_play, p.fetch_target, true, p.land_face, -1,
                                        p.land_from_top, p.land_exile_number);
                         cands = RankedTutorCandidates(ResolveProvider(ls), ls, ls.active_player_index,
@@ -119109,6 +120124,7 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                     if (it == land_pool.end())
                     {
                         GameState ls = state;
+                        const ApplyLogScope _apply_log_quiet(nullptr);   // ONE-APPLIER LOG: a scratch probe, not the applied line
                         PlayLandByName(ls, p.land_to_play, p.fetch_target, true, p.land_face, -1, p.land_from_top);
                         it = land_pool.emplace(std::move(key), AvailableManaPool(ls).Total()).first;
                     }
@@ -124906,6 +125922,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansWithLandUncachedBody(const Ga
     {
         PROF_INC(gamestate_copies);
         GameState copy = state;
+        const ApplyLogScope _apply_log_quiet(nullptr);   // ONE-APPLIER LOG: a scratch probe, not the applied line
         if (float_old_city) { SetLegendKeepNow(copy, kLegendKeepNewFloatCity); }
         if (!land_name.empty()
             && !PlayLandByName(copy, land_name, fetch_target, true, land_face, entry_pin, from_top, exile_number)) { return; }
@@ -166499,6 +167516,88 @@ TurnSolver::LineCheck TurnSolver::CheckLineExact(const GameState& state_in, bool
 void TurnSolver::ApplyPlan(GameState& state, const Plan& plan, bool is_pre_combat)
 {
     ApplyPlanDirect(state, plan, is_pre_combat);
+}
+
+TurnSolver::LiveResolveScope::LiveResolveScope(const LiveResolveFn* fn)
+    : saved_fn(g_live_resolve), saved_depth(g_live_resolve_depth)
+{
+    g_live_resolve = fn;
+    g_live_resolve_depth = fn != nullptr ? g_apd_depth + 1 : 0;   // the next ApplyPlanDirectBody's depth
+}
+TurnSolver::LiveResolveScope::~LiveResolveScope() { g_live_resolve = saved_fn; g_live_resolve_depth = saved_depth; }
+TurnSolver::LiveObservedNodeScope::LiveObservedNodeScope(const LiveObservedChoiceFn* choice,
+                                                        const LiveObservedCloseFn* close)
+    : saved_choice(g_live_observed_choice), saved_close(g_live_observed_close), saved_depth(g_live_observed_depth)
+{
+    g_live_observed_choice = choice;
+    g_live_observed_close = close;
+    g_live_observed_depth = choice != nullptr ? g_apd_depth + 1 : 0;
+}
+TurnSolver::LiveObservedNodeScope::~LiveObservedNodeScope()
+{
+    g_live_observed_choice = saved_choice;
+    g_live_observed_close = saved_close;
+    g_live_observed_depth = saved_depth;
+}
+TurnSolver::LiveD0InlineScope::LiveD0InlineScope() : saved(g_live_d0_inline) { g_live_d0_inline = true; g_live_d0_inline_fired = 0; }
+TurnSolver::LiveD0InlineScope::~LiveD0InlineScope() { g_live_d0_inline = saved; }
+int TurnSolver::LiveD0InlineFired() { return g_live_d0_inline_fired; }
+TurnSolver::LiveD0DigScope::LiveD0DigScope() : saved(g_live_d0_dig) { g_live_d0_dig = true; g_live_d0_dug = 0; }
+TurnSolver::LiveD0DigScope::~LiveD0DigScope() { g_live_d0_dig = saved; }
+int TurnSolver::LiveD0Dug() { return g_live_d0_dug; }
+
+void TurnSolver::ApplyPlanLive(GameState& state, const Plan& plan, bool is_pre_combat, std::vector<Action>* replayed,
+                               bool playback, int tail_seen0, bool close_recorded_tail,
+                               bool* out_closed_recorded_tail,
+                               const std::vector<Action>* next_committed_actions)
+{
+    // A post-combat tail continues its head's breakpoint numbering (FinishCombatMain2Head's twin; the executor's
+    // bp_seen_exec starts at the same M2DeferredTail::bp_seen0).
+    t_m2_tail_seen0_in = tail_seen0;
+    if (out_closed_recorded_tail != nullptr) { *out_closed_recorded_tail = false; }
+    if (plan.breakpoint_actions.empty()) { ApplyPlanDirect(state, plan, is_pre_combat); return; }
+    std::vector<Action> scratch;
+    struct PlaybackArm
+    {
+        const std::vector<Action>* saved; int saved_depth;
+        PlaybackArm(const std::vector<Action>* recs)
+            : saved(g_live_playback), saved_depth(g_live_playback_depth)
+        {
+            g_live_playback = recs; g_live_playback_depth = recs != nullptr ? g_apd_depth + 1 : 0;
+            g_live_playback_max_ord = -1; g_live_playback_used = 0; g_live_playback_done = 0;
+        }
+        ~PlaybackArm() { g_live_playback = saved; g_live_playback_depth = saved_depth; }
+    } arm(playback ? &plan.breakpoint_actions : nullptr);
+    struct RecordCloseArm
+    {
+        int saved_depth; int saved_max_ord; bool saved_fired;
+        const std::vector<Action>* saved_future;
+        RecordCloseArm(const std::vector<Action>* recs, const std::vector<Action>* future)
+            : saved_depth(g_live_record_close_depth), saved_max_ord(g_live_record_close_max_ord),
+              saved_fired(g_live_record_close_fired), saved_future(g_live_record_close_future)
+        {
+            g_live_record_close_depth = recs != nullptr ? g_apd_depth + 1 : 0;
+            g_live_record_close_max_ord = -1;
+            g_live_record_close_fired = false;
+            g_live_record_close_future = recs != nullptr ? future : nullptr;
+            if (recs != nullptr)
+            { for (const Action& r : *recs) { g_live_record_close_max_ord = std::max(g_live_record_close_max_ord, r.rec_bp_ord); } }
+        }
+        ~RecordCloseArm()
+        { g_live_record_close_depth = saved_depth; g_live_record_close_max_ord = saved_max_ord;
+          g_live_record_close_fired = saved_fired; g_live_record_close_future = saved_future; }
+    } close_arm(close_recorded_tail ? &plan.breakpoint_actions : nullptr, next_committed_actions);
+    ApplyPlanDirect(state, plan, is_pre_combat, &scratch);
+    if (out_closed_recorded_tail != nullptr) { *out_closed_recorded_tail = g_live_record_close_fired; }
+    if (playback && EnvOn("MTG_LIVE_PB_TRACE"))
+    {
+        int max_rec = -1;
+        for (const Action& r : plan.breakpoint_actions) { max_rec = std::max(max_rec, r.rec_bp_ord); }
+        std::fprintf(stderr, "[live-pb] T%d %s used=%d max_played=%d max_rec=%d recs=%zu remade=%zu\n", state.turn_number,
+                     is_pre_combat ? "m1" : "m2", g_live_playback_used, g_live_playback_max_ord, max_rec,
+                     plan.breakpoint_actions.size(), scratch.size());
+    }
+    if (replayed != nullptr) { *replayed = std::move(scratch); }
 }
 
 TurnSolver::PassiveBreakpointRecords TurnSolver::ApplyPlanWithPassiveRecords(

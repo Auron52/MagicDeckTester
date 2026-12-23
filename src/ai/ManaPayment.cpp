@@ -11,6 +11,7 @@
 #include "PayLedger.h"            // MTG_PAY_ROLLBACK_AUDIT: the rollback's count-only instrument
 #include "PayRollback.h"          // MTG_PAY_ROLLBACK: the rollback itself (ledger on the state)
 #include "ManaOracle.h"           // MTG_MANA_ORACLE: the scripted-payment hook (null unless the oracle runs)
+#include "PostApplyOracle.h"      // MTG_POST_APPLY_ORACLE: the real board's payment recorder (null unless armed)
 #include "EngineFlags.h"          // shared executor/rollout reader for the triple-suspend trial
 #include "../cards/CardDatabase.h"
 #include "../core/SpellEffects.h"
@@ -14746,9 +14747,18 @@ static bool TapForCostSharedCore(GameState& state, const ManaCost& cost_in, bool
     // Where the trial's quiet scope would change nothing, it is paid first instead (PayProviderHoldUp, below).
     HoldTargets phu_targets;
     bool phu_pay_first = false;
+    // Whether the hold-up rung DECIDED this payment (it had targets), in either route. The rungs below that stand down
+    // "under another rung's decision" read this, never phu_pay_first: which route decides depends only on whether the
+    // quiet scope is a no-op (the search vs the real game), and the decision must be the same in both. Gating the line
+    // keep on phu_pay_first let the REAL game -- the trial route, where a hold-up that holds nothing leaves afr_held 0
+    // -- run MTG_LINE_REDUCER_KEEP on payments the search never ran it on: Maze's End seed 1601365 gi 1364 T5, the
+    // real Sylvan Scrying's {1}{G} was re-paid through Baldur's Gate's fed mode (floating 8) so that the canon's Guild
+    // Summit, unpayable in every scored apply, was cast too, tapping the Sea Gate the scored T5 win kept up.
+    bool phu_engaged = false;
     if (t_pay_nest == 1 && !_ramp_route && haste_keep == 0 && afr_held == 0 && !fed_over
         && ProviderHoldUpTargets(state, cost_in, phu_targets))
     {
+        phu_engaged = true;
         bool quiet;
         { const RevealLogPause probe; quiet = probe.noop; }
         if (quiet) { phu_pay_first = true; }
@@ -14772,7 +14782,7 @@ static bool TapForCostSharedCore(GameState& state, const ManaCost& cost_in, bool
     // MTG_LINE_REDUCER_KEEP (see LineReducerKeepHold): a reducer line's payment that strands the rest of the line.
     // Off, outside such a line, or under another rung's decision: a counter test and out.
     LineKeepPlan lrk;
-    if (t_pay_nest == 1 && t_lrk_depth == 0 && !_ramp_route && haste_keep == 0 && afr_held == 0 && !phu_pay_first
+    if (t_pay_nest == 1 && t_lrk_depth == 0 && !_ramp_route && haste_keep == 0 && afr_held == 0 && !phu_engaged
         && !fed_over && (g_line_reducer_credit > 0 ? LineReducerKeepOn() : g_line_keep_bound != 0)
         && !state.dmg_events_armed && !manaoracle::t_float_only)
     { lrk = LineReducerKeepHold(state, cost_in, for_creature, available, honor_legacy_cco); }
@@ -17685,16 +17695,51 @@ OrchardPaymentTriggerScope::~OrchardPaymentTriggerScope()
     }
 }
 
+// MTG_POST_APPLY_ORACLE's dominance question (PostApplyOracle.h): the oracle's RefinePayment on a recorded real
+// payment, asked the way PayRefineAfter asks it (scratch copies only, no [tapdbg] line). The oracle answers from its own
+// payment tables; nothing here is the payer's choice.
+bool PostApplyRefineCheck(const GameState& pre, const GameState& post, const ManaCost& cost, bool for_creature,
+                          bool creature_ability, manaoracle::PayOption& out)
+{
+    t_pay_refining = true;
+    ++t_refine_probe;
+    const bool found = manaoracle::RefinePayment(pre, post, cost, for_creature, creature_ability, out);
+    --t_refine_probe;
+    t_pay_refining = false;
+    return found;
+}
+
 bool TapForCostShared(GameState& state, const ManaCost& cost_in, bool for_creature,
                       ManaPool* available, bool honor_legacy_cco)
 {
     // A mana payment may try and roll back several source assignments. Resolve Orchard's
     // trigger only for the committed taps, after the payer releases battlefield references.
     // The outer scope also covers payment refinements that call this payer recursively.
+    // MTG_POST_APPLY_ORACLE (PostApplyOracle.h, diagnostic, default off): record the real board's OUTERMOST payment
+    // for the post-apply audit. Null target on every thread unless TakeTurn armed it for the real board.
+    const bool pa_rec = postapply::t_target == &state && postapply::t_recs != nullptr && postapply::t_depth == 0
+                     && !manaoracle::t_float_only && !t_pay_refining;
+    std::optional<GameState> pa_pre;
+    if (pa_rec) { pa_pre.emplace(state); }
+    ++postapply::t_depth;
+    struct PaDepth { ~PaDepth() { --postapply::t_depth; } } pa_depth;
     OrchardPaymentTriggerScope orchard_trigger(state);
     const bool paid = TapForCostSharedBody(state, cost_in, for_creature,
                                            available, honor_legacy_cco);
     if (!paid) { orchard_trigger.Dismiss(); }
+    if (pa_rec)
+    {
+        postapply::PayRec& r = postapply::t_recs->emplace_back();
+        r.pre = std::move(*pa_pre);
+        r.post = state;
+        r.cost = cost_in;
+        r.ok = paid;
+        r.for_creature = for_creature;
+        r.creature_ability = PayingCreatureAbility();
+        if (const Card* c = PayingSpellCard()) { r.has_spell = true; r.spell = *c; }
+        if (const Card* c = PayingAbilitySource()) { r.has_src = true; r.src = *c; }
+        r.sac_victim = g_pay_sac_victim;
+    }
     return paid;
 }
 
@@ -18390,6 +18435,53 @@ static bool LineFloatTapFirstPlan(const GameState& state, const ManaCost& cost_i
     for (int c = 0; c < 5; ++c)
     { owed_spend += std::max(0, (rp[c] - ra[c]) - std::max(0, rp[c] - later[c])); }
     if (owed_spend <= 0) { return false; }
+    // Spending the float is already enough when ordinary untapped lands can
+    // make the one colour the remainder of the line needs. Tapping those lands
+    // now only moves their mana into the pool, leaving the same later capacity
+    // with fewer untapped permanents (Hydras T4 after Three Visits).
+    if (r_all.wild == 0)
+    {
+        const int remaining[5] = { r_all.white, r_all.blue, r_all.black, r_all.red, r_all.green };
+        int short_colour = -1, short_units = 0;
+        for (int ci = 0; ci < 5; ++ci)
+        {
+            const int need = std::max(0, later[ci] - remaining[ci]);
+            if (need == 0) { continue; }
+            if (short_colour >= 0) { short_colour = -2; break; }
+            short_colour = ci; short_units = need;
+        }
+        if (short_colour >= 0)
+        {
+            int land_units = 0;
+            bool has_special_land = false;
+            for (const Permanent& land : state.battlefield)
+            {
+                if (land.controller_index != state.active_player_index || land.tapped || !land.card.IsLand()) { continue; }
+                const CardDefinition* d = CardDatabase::Instance().LookupCached(land.card);
+                if (d == nullptr) { has_special_land = true; continue; }
+                if (IsManaConversionSource(d->params)
+                    || d->params.storage_land || d->params.enters_tapped_with_depletion > 0
+                    || d->params.tap_self_damage > 0 || d->params.tap_self_damage_any_mode > 0
+                    || d->params.energy_per_colored_tap > 0 || d->params.creature_mana_only
+                    || d->params.colored_creature_only)
+                { has_special_land = true; continue; }
+                const auto& produces = ProducesForPayment(state, state.active_player_index, *d, for_creature, &land);
+                if (std::find(produces.begin(), produces.end(), static_cast<Color>(short_colour)) == produces.end())
+                { continue; }
+                // A land Aura can add a different colour, so count only the
+                // printed unit. The global land-tap bonuses have exact colours.
+                ManaPool bonus;
+                LandTapBonusAddToPool(bonus, state, land);
+                const int by_colour[5] = { bonus.white, bonus.blue, bonus.black, bonus.red, bonus.green };
+                land_units += 1 + by_colour[short_colour];
+            }
+            // A banked or restricted land changes which source the later
+            // payment should preserve. The simple capacity check does not
+            // model that choice (Dragonstorm's Sandstone Needle and
+            // Worldfire's Mercadian Bazaar), so leave the original hold plan.
+            if (!has_special_land && land_units >= short_units) { return false; }
+        }
+    }
     auto colour_idx = [](Color c) -> int
     {
         switch (c)

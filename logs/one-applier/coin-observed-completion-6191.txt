@@ -1,0 +1,128 @@
+[heuristic-defaults] /workspaces/MagicDeckTester/.claude/worktrees/one-applier/src/ai/data/heuristic_defaults.env: MTG_STUFFY_ESCAPE_SCRY_LAST=1 MTG_CG_ORCHARD_HOLD_EVAL=1 MTG_HINATA_SOULFIRE_ORCHARD_PREP=1
+[flags] WARNING: MTG_LANE_SLOTS is set but is not a flag this binary reads -- a typo or a deleted flag? It will have NO effect (`mtg --list-flags` prints the known set).
+[play] coin_observed_seed6191 depth=5 budget=20ms source=default(depth)+cli(budget) provider=CoinFlip
+[batch] workers=1 (hw_concurrency=32, affinity=32, requested=1)
+[batch] mem: total=48171MB budget=24085MB workers=32 -> tt_cap=2745173/table fsl_pool=6434MB fsl_cap=2000000 plan_cache=3200MB rss_cap=8.00G (MTG_MEM_BUDGET_MB / MTG_RSS_CAP_GB; each pool's own env var overrides)
+[observed-suffix] selected round=1 seq=1 pre=1 complete=0 win=0 phases=0
+[observed-suffix] selected round=2 seq=2 pre=1 complete=0 win=0 phases=0
+[observed-suffix] selected round=1 seq=1 pre=1 complete=0 win=0 phases=0
+[observed-suffix] selected round=2 seq=2 pre=1 complete=0 win=0 phases=0
+[observed-suffix] selected round=3 seq=3 pre=1 complete=0 win=0 phases=0
+[observed-suffix] selected round=4 seq=4 pre=1 complete=0 win=0 phases=0
+[observed-suffix] selected round=5 seq=5 pre=1 complete=0 win=0 phases=0
+[observed-suffix] selected round=6 seq=6 pre=1 complete=0 win=0 phases=0
+[observed-suffix] selected round=7 seq=7 pre=1 complete=0 win=0 phases=0
+[observed-suffix] selected round=1 seq=1 pre=1 complete=0 win=0 phases=0
+[observed-suffix] selected round=2 seq=2 pre=1 complete=0 win=0 phases=0
+[observed-suffix] selected round=3 seq=3 pre=1 complete=0 win=0 phases=0
+[observed-suffix] selected round=4 seq=4 pre=1 complete=0 win=0 phases=0
+[observed-suffix] selected round=5 seq=5 pre=1 complete=0 win=0 phases=0
+[observed-suffix] selected round=6 seq=6 pre=1 complete=0 win=0 phases=0
+[observed-suffix] selected round=7 seq=7 pre=1 complete=0 win=0 phases=0
+[observed-suffix] selected round=1 seq=1 pre=1 complete=0 win=0 phases=0
+[observed-suffix] selected round=2 seq=2 pre=1 complete=0 win=0 phases=0
+[observed-suffix] selected round=3 seq=3 pre=1 complete=0 win=0 phases=0
+[observed-suffix] selected round=4 seq=4 pre=1 complete=0 win=0 phases=0
+[observed-suffix] selected round=5 seq=5 pre=1 complete=0 win=0 phases=0
+[observed-suffix] selected round=6 seq=6 pre=1 complete=0 win=0 phases=0
+[observed-suffix] selected round=7 seq=7 pre=1 complete=0 win=0 phases=0
+[observed-suffix] selected round=1 seq=1 pre=1 complete=0 win=0 phases=0
+[observed-suffix] selected round=2 seq=2 pre=1 complete=0 win=0 phases=0
+[observed-suffix] selected round=3 seq=3 pre=1 complete=0 win=0 phases=0
+[observed-suffix] selected round=4 seq=4 pre=1 complete=0 win=0 phases=0
+[observed-suffix] selected round=5 seq=5 pre=1 complete=0 win=0 phases=0
+[observed-suffix] selected round=6 seq=6 pre=1 complete=0 win=0 phases=0
+[observed-suffix] selected round=7 seq=7 pre=1 complete=0 win=0 phases=0
+[observed-suffix] selected round=1 seq=1 pre=1 complete=0 win=0 phases=0
+[observed-suffix] selected round=2 seq=2 pre=1 complete=0 win=0 phases=0
+[observed-suffix] selected round=3 seq=3 pre=1 complete=0 win=0 phases=0
+[observed-suffix] selected round=4 seq=4 pre=1 complete=0 win=0 phases=0
+[observed-suffix] selected round=5 seq=5 pre=1 complete=0 win=0 phases=0
+[observed-suffix] selected round=6 seq=6 pre=1 complete=0 win=0 phases=0
+[observed-suffix] selected round=7 seq=7 pre=1 complete=0 win=0 phases=0
+[observed-suffix] selected round=1 seq=1 pre=1 complete=0 win=0 phases=0
+[observed-suffix] selected round=2 seq=2 pre=1 complete=0 win=0 phases=0
+[observed-suffix] selected round=3 seq=3 pre=1 complete=0 win=0 phases=0
+[observed-suffix] selected round=4 seq=4 pre=1 complete=0 win=0 phases=0
+[observed-suffix] selected round=5 seq=5 pre=1 complete=0 win=0 phases=0
+[observed-suffix] selected round=6 seq=6 pre=1 complete=0 win=0 phases=0
+[observed-suffix] selected round=7 seq=7 pre=1 complete=0 win=0 phases=0
+[observed-suffix] declined round=2 pre=1 context=1 records=0 plan_ctx=0 traits=0 line=0 apd=0 hand_pin=0 pay_need=0 budget_pin=0 land_pin=-1 draw_observer=0 dredge=0 flips=0
+[observed-suffix] declined round=7 pre=1 context=1 records=0 plan_ctx=0 traits=0 line=0 apd=0 hand_pin=0 pay_need=0 budget_pin=0 land_pin=-1 draw_observer=0 dredge=0 flips=0
+[observed-suffix] declined round=8 pre=1 context=1 records=0 plan_ctx=0 traits=0 line=0 apd=0 hand_pin=0 pay_need=0 budget_pin=0 land_pin=-1 draw_observer=0 dredge=0 flips=0
+[observed-suffix] declined round=2 pre=1 context=1 records=0 plan_ctx=0 traits=0 line=0 apd=0 hand_pin=0 pay_need=0 budget_pin=0 land_pin=-1 draw_observer=0 dredge=0 flips=0
+[observed-suffix] declined round=7 pre=1 context=1 records=0 plan_ctx=0 traits=0 line=0 apd=0 hand_pin=0 pay_need=0 budget_pin=0 land_pin=-1 draw_observer=0 dredge=0 flips=0
+[observed-suffix] declined round=8 pre=1 context=1 records=0 plan_ctx=0 traits=0 line=0 apd=0 hand_pin=0 pay_need=0 budget_pin=0 land_pin=-1 draw_observer=0 dredge=0 flips=0
+[observed-suffix] declined round=2 pre=1 context=1 records=0 plan_ctx=0 traits=0 line=0 apd=0 hand_pin=0 pay_need=0 budget_pin=0 land_pin=-1 draw_observer=0 dredge=0 flips=0
+[observed-suffix] declined round=3 pre=1 context=1 records=0 plan_ctx=0 traits=0 line=0 apd=0 hand_pin=0 pay_need=0 budget_pin=0 land_pin=-1 draw_observer=0 dredge=0 flips=0
+[observed-suffix] declined round=7 pre=1 context=1 records=0 plan_ctx=0 traits=0 line=0 apd=0 hand_pin=0 pay_need=0 budget_pin=0 land_pin=-1 draw_observer=0 dredge=0 flips=0
+[observed-suffix] declined round=8 pre=1 context=1 records=0 plan_ctx=0 traits=0 line=0 apd=0 hand_pin=0 pay_need=0 budget_pin=0 land_pin=-1 draw_observer=0 dredge=0 flips=0
+[observed-suffix] selected round=1 seq=1 pre=1 complete=1 win=8 phases=8
+[observed-suffix]   index=0 round=2 seq=2 pre=1 verified=0 land=Sulfur Falls + Krark's Thumb
+[observed-suffix]   events=0 limits=1 closed=0
+[observed-suffix]   index=1 round=3 seq=3 pre=1 verified=0 land=(defer)
+[observed-suffix]   events=0 limits=1 closed=0
+[observed-suffix]   index=2 round=4 seq=4 pre=1 verified=0 land=(defer)
+[observed-suffix]   events=0 limits=1 closed=0
+[observed-suffix]   index=3 round=5 seq=5 pre=1 verified=0 land=(defer)
+[observed-suffix]   events=0 limits=1 closed=0
+[observed-suffix]   index=4 round=6 seq=6 pre=1 verified=0 land=(defer)
+[observed-suffix]   events=0 limits=1 closed=0
+[observed-suffix]   index=5 round=7 seq=7 pre=1 verified=0 land=Sulfur Falls + Stitch in Time
+[observed-suffix]   events=0 limits=1 closed=0
+[observed-suffix]   index=6 round=7 seq=8 pre=1 verified=0 land=Sulfur Falls + Imperial Recruiter
+[observed-suffix]   events=1 limits=1 closed=0
+[observed-suffix]     origin=11 site=3 occurrence=0 site_occ=0 seen=-1 ordinal=0 class=1 eligible=0 by_plan=0 path=0 sink=1:root range=0:0 returned=1 closed=1
+[observed-suffix]   index=7 round=8 seq=9 pre=1 verified=0 land=Island + Combo Off(x999)
+[observed-suffix]   events=0 limits=1 closed=0
+[traj] seed=6191 turn=1 committed_win=8 sub_depth=4 opp_life=20 opp_creatures=1 my_creatures=0 | hand=Krark's Thumb, Fiery Gambit, Steam Vents, Frenetic Efreet, Imperial Recruiter, Sulfur Falls, Muddle the Mixture | staged= | libtop=Frenetic Efreet#18; Frenetic Efreet#15; Chance Encounter#8; Chance Encounter#7; Stitch in Time#49; Sulfur Falls#53; Sulfur Falls#52; Krark's Thumb#27; Shivan Reef#42; Fiery Gambit#12; Braingeyser#1; Stitch in Time#48;  | plan=[land Steam Vents] (idle)
+[observed-suffix] shadow index=0 round=2 seq=2 pre=1 exact=1 players=1 battlefield=1 phased=1 phase=1 step=1 flips=1
+[observed-suffix] mismatch: board=equal
+[observed-suffix] POP index=0 round=2 seq=2 pre=1 verified=0 land=Sulfur Falls + Krark's Thumb
+[traj] seed=6191 turn=2 committed_win=9 sub_depth=0 opp_life=20 opp_creatures=1 my_creatures=0 | hand=Krark's Thumb, Fiery Gambit, Frenetic Efreet, Imperial Recruiter, Sulfur Falls, Muddle the Mixture, Frenetic Efreet | staged= | libtop=Frenetic Efreet#15; Chance Encounter#8; Chance Encounter#7; Stitch in Time#49; Sulfur Falls#53; Sulfur Falls#52; Krark's Thumb#27; Shivan Reef#42; Fiery Gambit#12; Braingeyser#1; Stitch in Time#48; Imperial Recruiter#22;  | plan=[land Sulfur Falls] Krark's Thumb
+[observed-suffix] COMPLETE index=0 exact=1
+[observed-suffix] shadow index=1 round=3 seq=3 pre=1 exact=1 players=1 battlefield=1 phased=1 phase=1 step=1 flips=1
+[observed-suffix] mismatch: board=equal
+[observed-suffix] POP index=1 round=3 seq=3 pre=1 verified=0 land=(defer)
+[traj] seed=6191 turn=3 committed_win=9 sub_depth=0 opp_life=20 opp_creatures=1 my_creatures=0 | hand=Fiery Gambit, Frenetic Efreet, Imperial Recruiter, Muddle the Mixture, Frenetic Efreet, Frenetic Efreet | staged= | libtop=Chance Encounter#8; Chance Encounter#7; Stitch in Time#49; Sulfur Falls#53; Sulfur Falls#52; Krark's Thumb#27; Shivan Reef#42; Fiery Gambit#12; Braingeyser#1; Stitch in Time#48; Imperial Recruiter#22; Mountain#35;  | plan=(idle)
+[observed-suffix] COMPLETE index=1 exact=1
+[observed-suffix] shadow index=2 round=4 seq=4 pre=1 exact=1 players=1 battlefield=1 phased=1 phase=1 step=1 flips=1
+[observed-suffix] mismatch: board=equal
+[observed-suffix] POP index=2 round=4 seq=4 pre=1 verified=0 land=(defer)
+[traj] seed=6191 turn=4 committed_win=9 sub_depth=0 opp_life=20 opp_creatures=1 my_creatures=0 | hand=Fiery Gambit, Frenetic Efreet, Imperial Recruiter, Muddle the Mixture, Frenetic Efreet, Frenetic Efreet, Chance Encounter | staged= | libtop=Chance Encounter#7; Stitch in Time#49; Sulfur Falls#53; Sulfur Falls#52; Krark's Thumb#27; Shivan Reef#42; Fiery Gambit#12; Braingeyser#1; Stitch in Time#48; Imperial Recruiter#22; Mountain#35; Sulfur Falls#55;  | plan=(idle)
+[observed-suffix] COMPLETE index=2 exact=1
+[observed-suffix] shadow index=3 round=5 seq=5 pre=1 exact=1 players=1 battlefield=1 phased=1 phase=1 step=1 flips=1
+[observed-suffix] mismatch: board=equal
+[observed-suffix] POP index=3 round=5 seq=5 pre=1 verified=0 land=(defer)
+[traj] seed=6191 turn=5 committed_win=9 sub_depth=0 opp_life=20 opp_creatures=1 my_creatures=0 | hand=Fiery Gambit, Frenetic Efreet, Imperial Recruiter, Muddle the Mixture, Frenetic Efreet, Frenetic Efreet, Chance Encounter, Chance Encounter | staged= | libtop=Stitch in Time#49; Sulfur Falls#53; Sulfur Falls#52; Krark's Thumb#27; Shivan Reef#42; Fiery Gambit#12; Braingeyser#1; Stitch in Time#48; Imperial Recruiter#22; Mountain#35; Sulfur Falls#55; Gamble#20;  | plan=(idle)
+[observed-suffix] COMPLETE index=3 exact=1
+[observed-suffix] shadow index=4 round=6 seq=6 pre=1 exact=1 players=1 battlefield=1 phased=1 phase=1 step=1 flips=1
+[observed-suffix] mismatch: board=equal
+[observed-suffix] POP index=4 round=6 seq=6 pre=1 verified=0 land=(defer)
+[traj] seed=6191 turn=6 committed_win=9 sub_depth=0 opp_life=20 opp_creatures=1 my_creatures=0 | hand=Fiery Gambit, Frenetic Efreet, Imperial Recruiter, Muddle the Mixture, Frenetic Efreet, Frenetic Efreet, Chance Encounter, Stitch in Time | staged= | libtop=Sulfur Falls#53; Sulfur Falls#52; Krark's Thumb#27; Shivan Reef#42; Fiery Gambit#12; Braingeyser#1; Stitch in Time#48; Imperial Recruiter#22; Mountain#35; Sulfur Falls#55; Gamble#20; Shivan Reef#43;  | plan=(idle)
+[observed-suffix] COMPLETE index=4 exact=1
+[observed-suffix] shadow index=5 round=7 seq=7 pre=1 exact=1 players=1 battlefield=1 phased=1 phase=1 step=1 flips=1
+[observed-suffix] mismatch: board=equal
+[observed-suffix] POP index=5 round=7 seq=7 pre=1 verified=0 land=Sulfur Falls + Stitch in Time
+[traj] seed=6191 turn=7 committed_win=9 sub_depth=0 opp_life=20 opp_creatures=1 my_creatures=0 | hand=Fiery Gambit, Frenetic Efreet, Imperial Recruiter, Muddle the Mixture, Frenetic Efreet, Chance Encounter, Stitch in Time, Sulfur Falls | staged= | libtop=Sulfur Falls#52; Krark's Thumb#27; Shivan Reef#42; Fiery Gambit#12; Braingeyser#1; Stitch in Time#48; Imperial Recruiter#22; Mountain#35; Sulfur Falls#55; Gamble#20; Shivan Reef#43; Krark's Thumb#26;  | plan=[land Sulfur Falls] Stitch in Time
+[observed-suffix] COMPLETE index=5 exact=1
+[observed-suffix] shadow index=6 round=7 seq=8 pre=1 exact=1 players=1 battlefield=1 phased=1 phase=1 step=1 flips=1
+[observed-suffix] mismatch: board=equal
+[observed-suffix] POP index=6 round=7 seq=8 pre=1 verified=0 land=Sulfur Falls + Imperial Recruiter
+[traj] seed=6191 turn=7 committed_win=9 sub_depth=0 opp_life=20 opp_creatures=1 my_creatures=0 | hand=Fiery Gambit, Frenetic Efreet, Imperial Recruiter, Muddle the Mixture, Frenetic Efreet, Chance Encounter, Sulfur Falls | staged= | libtop=Krark's Thumb#27; Shivan Reef#42; Fiery Gambit#12; Braingeyser#1; Stitch in Time#48; Imperial Recruiter#22; Mountain#35; Sulfur Falls#55; Gamble#20; Shivan Reef#43; Krark's Thumb#26; Chance Encounter#6;  | plan=[land Sulfur Falls] Imperial Recruiter
+[observed-suffix] COMPLETE index=6 exact=1
+[observed-suffix] shadow index=7 round=8 seq=9 pre=1 exact=1 players=1 battlefield=1 phased=1 phase=1 step=1 flips=1
+[observed-suffix] mismatch: board=equal
+[observed-suffix] POP index=7 round=8 seq=9 pre=1 verified=0 land=Island + Combo Off(x999)
+[traj] seed=6191 turn=8 committed_win=9 sub_depth=0 opp_life=20 opp_creatures=1 my_creatures=1 | hand=Fiery Gambit, Frenetic Efreet, Muddle the Mixture, Frenetic Efreet, Chance Encounter, Tavern Scoundrel, Island | staged= | libtop=Steam Vents#46; Braingeyser#4; Mountain#34; Krark's Thumb#28; Fiery Gambit#11; Mountain#33; Tavern Scoundrel#56; Krark, the Thumbless#30; Island#24; Krark's Thumb#27; Braingeyser#2; Mountain#37;  | plan=[land Island] Combo Off
+[observed-suffix] COMPLETE index=7 exact=1
+[observed-suffix] TERMINAL exact=1 phases=8 verified=0
+[batch] heartbeat: 0/1 workers busy (0%)  rss=0.1G fsl=0M/0M(of 6434M) plan=0M/0M(of 3200M)  -> logs/batch/heartbeat.txt
+[inwin-cache] win_hits=0 nowin_hits=0 win_stores=4 nowin_stores=206 widened=257 full_refusals=0
+[game-line-cache] win_hits=1 nowin_hits=370 stores=467 full_refusals=0 leafless_reads=0
+[id-hint-game] lookups=227 cur_hits=0 prev_hits=2
+[rollout-game-cache] lookups=584 hits=266 win_hits=2 stores=1003 full_refusals=0
+[enum-memo] hits=435 misses=1581 clears=0
+[solve-memo] hits=1477 misses=1568 clears=0
+[m2-search-memo] hits=354 misses=352 clears=0
+[leaf-eval] published=20462 ties=16262 flips=360 life-equal-ties=15163

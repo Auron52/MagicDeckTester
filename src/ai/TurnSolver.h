@@ -3337,6 +3337,79 @@ public:
     // flips run at their queued steps). Read by both plan summaries (LineSummaryOfPlan, main.cpp SummarizePlan).
     static std::vector<std::size_t> FaceUpDisplayOrder(const GameState* state, const Plan& plan);
     static void              ApplyPlan(GameState& state, const Plan& plan, bool is_pre_combat);
+    // ONE-APPLIER STEP 3, item 2 (the real game's apply, AIEngine::TakeTurn):
+    // ApplyPlan, except that a plan carrying RECORDED continuations (breakpoint_actions, the committed line) is applied
+    // in the RECORDING world the records were made in -- a scratch out_breakpoint, so the sink stack is live and every
+    // apply decision that reads it (a plain cantrip's nested re-solve inline, its records' nesting) is the one the
+    // committing apply made. `replayed` (optional) receives the scratch records, for TakeTurn's record-playback check.
+    // `playback` (report 7): each MAIN-LEVEL occurrence takes the records stamped with its
+    // ordinal (Action::rec_bp_ord) as its continuation, as the executor's replay_segment does, instead of re-deriving it.
+    // `tail_seen0`: a post-combat tail's apply continues its head's breakpoint numbering (M2DeferredTail::bp_seen0).
+    // `close_recorded_tail`: a committed line's unrecorded canon cannot cast the next
+    // committed phase's first spell early. `next_committed_actions` supplies that phase.
+    // `out_closed_recorded_tail` reports that this boundary was reached by the probe.
+    static void              ApplyPlanLive(GameState& state, const Plan& plan, bool is_pre_combat,
+                                           std::vector<Action>* replayed = nullptr, bool playback = false,
+                                           int tail_seen0 = 0, bool close_recorded_tail = false,
+                                           bool* out_closed_recorded_tail = nullptr,
+                                           const std::vector<Action>* next_committed_actions = nullptr);
+    // ONE-APPLIER STEP 3, item 3: the (former executor's) BREAKPOINT RE-SOLVE as a hook of the live apply.
+    // AIEngine::TakeTurn installs it (LiveResolveScope) around ApplyPlanLive on the real state and around the
+    // record-playback check's copy. bp_searched_plan calls it at an occurrence of THAT apply (never a nested search's apply) which the plan
+    // did not resolve -- untargeted, or a target whose rank overran its list -- where the executor's
+    // resolve_draw_breakpoint would re-solve. True = `out` is the re-solve's continuation (the apply then adopts its
+    // payment pins, sweep, Land's Edge count, dig choice and state pins for the rest of the apply, as the executor's
+    // adopt_resolve_post_apply / rs_last do); false = the applier's own canon / EMPTY (the executor's committed-line
+    // mirror, TurnSolver::ExecMirrorsUnreplayedBp, plays the same default).
+    using LiveResolveFn = std::function<bool(GameState& state, bool is_pre_combat, int site, int seen_before, Plan& out)>;
+    struct LiveResolveScope
+    {
+        explicit LiveResolveScope(const LiveResolveFn* fn);
+        ~LiveResolveScope();
+        LiveResolveScope(const LiveResolveScope&) = delete;
+        LiveResolveScope& operator=(const LiveResolveScope&) = delete;
+        const LiveResolveFn* saved_fn;
+        int saved_depth;
+    };
+    // A saved native breakpoint decision is selected at the same site as the
+    // search applier's ordinary choice. The close callback checks the board at
+    // the deferred node's actual end, before the rest of the main continues.
+    using LiveObservedChoiceFn = std::function<bool(GameState&, bool, int, int, bool, bool, Plan&)>;
+    using LiveObservedCloseFn = std::function<void(const GameState&)>;
+    struct LiveObservedNodeScope
+    {
+        LiveObservedNodeScope(const LiveObservedChoiceFn* choice, const LiveObservedCloseFn* close);
+        ~LiveObservedNodeScope();
+        LiveObservedNodeScope(const LiveObservedNodeScope&) = delete;
+        LiveObservedNodeScope& operator=(const LiveObservedNodeScope&) = delete;
+        const LiveObservedChoiceFn* saved_choice;
+        const LiveObservedCloseFn* saved_close;
+        int saved_depth;
+    };
+    // ONE-APPLIER STEP 3, report 6: around the live apply of a d0 runner plan
+    // that opens a breakpoint, give it the d0 executor's INLINE breakpoint: a cast-armed occurrence in the top-level
+    // apply truncates the rest of its section, so the live hook's re-solve runs next with the later casts in hand.
+    // LiveD0InlineFired() = how many such occurrences the last scope's apply truncated at.
+    struct LiveD0InlineScope
+    {
+        LiveD0InlineScope();
+        ~LiveD0InlineScope();
+        LiveD0InlineScope(const LiveD0InlineScope&) = delete;
+        LiveD0InlineScope& operator=(const LiveD0InlineScope&) = delete;
+        const bool saved;
+    };
+    static int LiveD0InlineFired();
+    // ONE-APPLIER (report 7): around the live apply of a d0 runner plan, the d0
+    // executor's dig shape (no per-draw re-solve; LiveD0Dug() = digs made, so the caller asks for the second pass).
+    struct LiveD0DigScope
+    {
+        LiveD0DigScope();
+        ~LiveD0DigScope();
+        LiveD0DigScope(const LiveD0DigScope&) = delete;
+        LiveD0DigScope& operator=(const LiveD0DigScope&) = delete;
+        const bool saved;
+    };
+    static int LiveD0Dug();
     // Mechanical transport only; callers must certify the no-reveal setup before
     // recollection. A tail with a new phase-entry action is not a flat cast tail.
     static std::optional<Plan> ComposeMainSetupPlan(const GameState& entry, const Plan& head,
@@ -4338,6 +4411,12 @@ public:
     // (liveness, then the plain payer -- a special action, no creature-ability scope -- then the shared
     // TurnFaceDownPermanentUp). No-op for a plan without one.
     static void ApplyFaceUpLeadActs(GameState& state, const std::vector<Action>& acts, GameLogger* log = nullptr);
+    // ONE-APPLIER LOG (step 1): the ABILITY text of an ActivatePump action that applied `n` times -- ONE text for
+    // the executor's trailing activations and the search's applier (logged only when g_apply_logger is bound).
+    static std::string ActivatePumpLogText(const Action& a, int n);
+    // Kessig Wolf Run / Immaculate Magistrate: the RESOLVED tap-target pump label (paid X + target, read off the
+    // live pin). Shared by the executor and the applier's log mirror; `for_digest` = the digest-folded text.
+    static std::string TapTargetPumpPaidLabel(const GameState& s, const CardDefinition& d, bool for_digest = false);
     // STERLING GROVE's LEAD activation (PermAbilityMode::SacTutorTop with chosen_x == 1 -- IsSacTutorTopLead):
     // "{1}, sacrifice: tutor an enchantment to the top" BEFORE every cast, so a later enchantment cast's
     // Enchantress's Presence draw takes the tutored card the same turn (the COMPLETENESS rule: that line is

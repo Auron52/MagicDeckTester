@@ -1,0 +1,7 @@
+# Niv b30 slower-game d8 b0 recovery (completed 2026-12-23)
+
+The handoff's seven-block, 7,000-game Niv comparison found 169 earlier and 15 later games at d5 b30 versus the original d5 b20, for 155 net turns saved. I reconstructed the 15 later seeds from the original per-game `.wins` files and the native-budget batch files. The recomputed earlier/later/net counts exactly match the published result. `baseline.tsv` lists each seed and both d5 turns; `manifest.json` pins those 15 games at d8 b0. `source-meta.json` records the exact source binary SHA and environment flags.
+
+The d8 b0 replay uses the original native-budget comparison binary, changes only each job's depth to 8 and budget to 0, and writes individual win files. Its scratch output is `build/scratch/one-applier/niv-b30-recovery-20261223/` in the shared workspace. The batch was launched with two box-lane slots. A result is called recovered only when its d8 b0 turn is no later than that seed's original d5 b20 turn. No shipped budget, play profile, default, ground truth, or shared branch changed.
+
+The batch finished with exit 0 at 01:27 UTC. All **15/15** slower d5 b30 seeds recovered their original d5 b20 win turn exactly at d8 b0. The longest replay, seed 1541998, won T5 after 2,213,698 ms of engine wall time, equal to its original d5 b20 turn and one turn earlier than its d5 b30 result. `recovery-results.tsv`, `batch.log`, `stderr.log`, and `wins/` are the complete archived receipt. This closes the handoff's Niv b30 slower-game recoverability question, without changing the shipped Niv budget.

@@ -1,0 +1,8 @@
+mazesend n=5000 old=5.360000 new=5.361000 delta=+0.001000 se=0.000721 slower=9 faster=4 losses=51->50
+hinata n=5000 old=5.435400 new=5.435600 delta=+0.000200 se=0.000200 slower=1 faster=0 losses=81->81
+SLOW mazesend seed=1567121 gi=1120 old=4 new=5
+SLOW mazesend seed=1567193 gi=1192 old=5 new=6
+SLOW mazesend seed=1567585 gi=1584 old=5 new=6
+SLOW mazesend seed=1567817 gi=1816 old=7 new=8
+SLOW mazesend seed=1567855 gi=1854 old=4 new=5
+SLOW mazesend seed=1568853 gi=2852 old=5 new=6

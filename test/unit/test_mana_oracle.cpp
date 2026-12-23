@@ -103,6 +103,55 @@ TEST_CASE("mana oracle: a painland pays a {G} land Aura cast painlessly through 
     CHECK(HasOption(opts, { "Brushland:C" }));
 }
 
+TEST_CASE("mana oracle: ready land untappers contribute their legal projected mana")
+{
+    EnsureOracleCards();
+    for (const char* untapper : { "Arbor Elf", "Voyaging Satyr" })
+    {
+        GameState s = Board({ "Forest", untapper });
+        const TurnSolver::PreTap tap{ untapper, 2, static_cast<int>(Color::Green) };
+        GameState paid = s;
+        REQUIRE(ApplyEnginePreTap(paid, tap).empty());
+        CHECK(paid.floating_mana.green == 1);
+        CHECK(HasOption(manaoracle::MinimalPayments(s, Cost(0, 0, 0, 0, 0, 2), false, nullptr),
+                        { "Forest:G", std::string(untapper) + ":G" }));
+
+        s.battlefield[1].entered_this_turn = true;
+        CHECK_FALSE(ApplyEnginePreTap(s, tap).empty());
+        CHECK(manaoracle::MinimalPayments(s, Cost(0, 0, 0, 0, 0, 2), false, nullptr).empty());
+    }
+
+    GameState aura = Board({ "Forest", "Arbor Elf", "Wild Growth" });
+    aura.battlefield[2].aura_attached_to = aura.battlefield[0].card.m_number;
+    CHECK(HasOption(manaoracle::MinimalPayments(aura, Cost(0, 0, 0, 0, 0, 4), false, nullptr),
+                    { "Forest:G", "Arbor Elf:G" }));
+
+    for (const char* untapper : { "Arbor Elf", "Voyaging Satyr" })
+    {
+        GameState no_forest = Board({ "Island", untapper });
+        CHECK_FALSE(ApplyEnginePreTap(no_forest,
+            TurnSolver::PreTap{ untapper, 2, static_cast<int>(Color::Green) }).empty());
+        CHECK(manaoracle::MinimalPayments(no_forest, Cost(0, 0, 0, 0, 0, 2), false, nullptr).empty());
+    }
+}
+
+TEST_CASE("mana oracle: Lodge creature-untap burst is unknown until it has a replayable certificate")
+{
+    EnsureOracleCards();
+    // Priest makes {G}{G}{G}; the two one-mana Elves plus Lodge's plain {C}
+    // supply only six. Lodge can spend {G} to untap and re-tap Priest for
+    // seven total. A PreTap script cannot name that target yet.
+    const GameState s = Board({ "Wirewood Lodge", "Priest of Titania",
+                                "Llanowar Elves", "Elvish Mystic" });
+    GameState paid = s;
+    REQUIRE(TapForCostDirect(paid, Cost(7), /*for_creature=*/false));
+    std::vector<std::string> unknown;
+    CHECK(manaoracle::MinimalPayments(s, Cost(7), false, &unknown).empty());
+    CHECK(std::find_if(unknown.begin(), unknown.end(), [](const std::string& note)
+        { return note.find("creature-untap burst on Wirewood Lodge") != std::string::npos; })
+        != unknown.end());
+}
+
 TEST_CASE("mana oracle: an advance blue tap can fund the next creature after a two-white opener")
 {
     EnsureOracleCards();

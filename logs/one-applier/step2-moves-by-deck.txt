@@ -1,0 +1,60 @@
+    3  antilife_smoke_d0_s1001            hidden: m1_hand_turn
+    1  antilife_smoke_d0_s1001            hidden: m1_hand m1_hand_n m1_hand_turn
+    1  antilife_smoke_d5_s1001            other: counters
+    1  antilife_smoke_d5_s1001            executor left a planned cast in hand (applier cast it)
+    1  beasts_smoke_d0_s1001              executor re-entered the phase (2nd TakeTurn pass)
+   16  boars_smoke_d0_s1001               equipment/aura on a different host (or attached on one side only)
+    3  breaching2hg_smoke_d5_s1001        hidden: p0.graveyard
+   30  breaching_smoke_d0_s1001           hidden: p0.graveyard
+    3  breaching_smoke_d3_s1001           hidden: p0.graveyard
+    9  breaching_smoke_d5_s1001           hidden: p0.graveyard
+    4  bruna_smoke_d0_s1001               executor re-entered the phase (2nd TakeTurn pass)
+    4  burn_smoke_d0_s1001                hidden: battlefield
+    3  burn_smoke_d0_s1001                executor re-entered the phase (2nd TakeTurn pass)
+    2  burn_smoke_d0_s1001                executor left a planned cast in hand (applier cast it)
+    2  burn_smoke_d0_s1001                hidden: p0.hand p0.staged_cards
+    1  burn_smoke_d0_s1001                hidden: delayed_death_nodes
+    1  burn_smoke_d5_s1001                hidden: delayed_death_nodes
+   27  buyback_smoke_d0_s1001             executor re-entered the phase (2nd TakeTurn pass)
+    1  clerics_smoke_d0_s1001             executor re-entered the phase (2nd TakeTurn pass)
+  148  creature_giving_smoke_d0_s1001     executor re-entered the phase (2nd TakeTurn pass)
+   13  creature_giving_smoke_d0_s1001     hidden: battlefield
+    1  creature_giving_smoke_d0_s1001     log only
+    1  creaturelessburn_smoke_d0_s1001    executor left a planned cast in hand (applier cast it)
+  235  cyclone_smoke_d0_s1001             executor cast beyond the plan (executor-only extra action) [nobp]
+    9  cyclone_smoke_d0_s1001             executor drew more with no cast difference (cycling / dig activations) [nobp]
+    5  cyclone_smoke_d0_s1001             other: hand+graveyard+tapped
+    2  cyclone_smoke_d0_s1001             depletion land at 0 counters: applier sacrificed, executor kept
+    1  cyclone_smoke_d0_s1001             other: life+hand+graveyard
+   17  donate_smoke_d0_s1001              executor re-entered the phase (2nd TakeTurn pass)
+    7  dragons_smoke_d0_s1001             executor re-entered the phase (2nd TakeTurn pass)
+    5  dragons_smoke_d0_s1001             equipment/aura on a different host (or attached on one side only)
+    8  elementals_smoke_d0_s1001          executor re-entered the phase (2nd TakeTurn pass)
+  432  extraturns_smoke_d0_s1001          executor re-entered the phase (2nd TakeTurn pass)
+    1  fivecolour2hg_smoke_d5_s1001       log only
+   27  fivecolour_smoke_d0_s1001          hidden: m1_hand_turn
+  106  fluctuator_smoke_d0_s1001          executor drew more with no cast difference (cycling / dig activations) [nobp]
+   76  fluctuator_smoke_d0_s1001          executor left a planned cast in hand (applier cast it)
+    1  fluctuator_smoke_d0_s1001          other: hand+battlefield+tapped
+    1  giants_smoke_d0_s1001              hidden: p0.hand p0.staged_cards
+  116  gods_smoke_d0_s1001                executor left a planned cast in hand (applier cast it)
+    9  gods_smoke_d0_s1001                depletion land at 0 counters: applier sacrificed, executor kept
+    6  gods_smoke_d0_s1001                executor re-entered the phase (2nd TakeTurn pass)
+    3  hinata_smoke_d0_s1001              executor re-entered the phase (2nd TakeTurn pass)
+    9  keepmana_smoke_d0_s1001            executor re-entered the phase (2nd TakeTurn pass)
+    2  keepmana_smoke_d0_s1001            hidden: m2_tail
+    8  landfall_smoke_d0_s1001            executor re-entered the phase (2nd TakeTurn pass)
+    4  martyr_smoke_d0_s1001              executor re-entered the phase (2nd TakeTurn pass)
+   57  mazesend_smoke_d0_s1001            executor re-entered the phase (2nd TakeTurn pass)
+    5  mazesend_smoke_d0_s1001            hidden: battlefield
+   20  melira_smoke_d0_s1001              executor re-entered the phase (2nd TakeTurn pass)
+   10  minotaur_smoke_d0_s1001            executor re-entered the phase (2nd TakeTurn pass)
+    3  mirrorwing_smoke_d0_s1001          executor re-entered the phase (2nd TakeTurn pass)
+    9  morph_smoke_d0_s1001               hidden: p1.hand
+    1  morph_smoke_d0_s1001               depletion land at 0 counters: applier sacrificed, executor kept
+    1  stompy_smoke_d0_s1001              other: life+hand+battlefield
+   27  stuffy_smoke_d0_s1001              executor re-entered the phase (2nd TakeTurn pass)
+   39  th_smoke_d0_s1001                  executor re-entered the phase (2nd TakeTurn pass)
+   14  th_smoke_d0_s1001                  hidden: battlefield
+   50  treefolk_smoke_d0_s1001            other: hand+graveyard+tapped
+    6  treefolk_smoke_d0_s1001            other: hand+graveyard+float

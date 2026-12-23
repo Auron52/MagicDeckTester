@@ -12,6 +12,7 @@
 using json = nlohmann::json;
 
 thread_local GameLogger*   g_reveal_logger = nullptr;
+thread_local GameLogger*   g_apply_logger = nullptr;   // one-applier step 1: null unless bound (ApplyLogScope)
 thread_local TopChooser*    g_play_top_chooser = nullptr;
 // Search-scripted scry/surveil/reorder disposition; -1 = the provider heuristic decides at
 // resolution (the default, byte-identical). See SpellEffects.h ChooseTopDisposition.
@@ -427,6 +428,11 @@ void GameLogger::LogOpeningHand(const std::vector<int>& card_nums,
 void GameLogger::LogPlayLand(int card_num, const std::string& card_name, bool from_library_top, int exile_source_number)
 {
     if (!m_in_phase) { return; }
+    if (m_tap)
+    {
+        m_tap->push_back("L " + std::to_string(card_num) + " " + card_name + (from_library_top ? " T" : "")
+                         + (exile_source_number > 0 ? " E" + std::to_string(exile_source_number) : std::string()));
+    }
     FoldStr("L"); FoldInt(card_num);
     // The SOURCE is a decision (a top Forest and a hand Forest are different plays), so it is in
     // the digest -- but only when it is the new one, so every hand land keeps its exact fold.
@@ -452,6 +458,13 @@ void GameLogger::LogCastSpell(int card_num, const std::string& card_name,
     // rather than elided (see AIEngine's logged_x), which is a change to what the log SAYS, not
     // to what was played -- so the fold keeps the old expression and every recorded fingerprint,
     // GT number and reference digest stays byte-identical.
+    if (m_tap)
+    {
+        std::string l = "C " + std::to_string(card_num) + " " + card_name + " " + mana_paid + " x=" + std::to_string(chosen_x);
+        for (const TargetDesc& t : targets)
+        { l += " t:" + t.kind + "/" + t.who + "/" + std::to_string(t.card_num) + "/" + t.card_name; }
+        m_tap->push_back(std::move(l));
+    }
     FoldStr("C"); FoldInt(card_num); FoldStr(mana_paid); FoldInt(chosen_x > 0 ? chosen_x : -1);
     for (const TargetDesc& t : targets) { FoldStr(t.kind); FoldStr(t.who); FoldStr(t.card_name); }
     if (CardSummaryOn() && card_num) { m_cast_nums.push_back(card_num); }
@@ -473,6 +486,12 @@ void GameLogger::LogUntapSources(const std::vector<int>& nums,
     // Folded into the play digest like every other action: the event only fires under
     // MTG_SPASM_UNTAP_LITERAL (and only when something actually untapped), so every recorded
     // fingerprint, GT number and reference digest stays byte-identical with the flag off.
+    if (m_tap)
+    {
+        std::string l = "US";
+        for (int n : nums) { l += " " + std::to_string(n); }
+        m_tap->push_back(std::move(l));
+    }
     FoldStr("US");
     for (int n : nums) { FoldInt(n); }
     if (m_digest_only) { return; }
@@ -491,6 +510,19 @@ void GameLogger::LogReveal(const std::string& source_name,
                             const std::vector<std::string>& dispositions)
 {
     if (!m_in_phase) { return; }
+    if (m_tap)
+    {
+        std::string l = "R " + source_name + ":";
+        for (std::size_t i = 0; i < looked_at_nums.size(); ++i) { l += " " + std::to_string(looked_at_nums[i]); }
+        l += " /";
+        for (const std::string& n : looked_at_names) { l += " " + n; }
+        l += " | kept";
+        for (int n : kept_nums) { l += " " + std::to_string(n); }
+        l += " | bot";
+        for (int n : bottomed_nums) { l += " " + std::to_string(n); }
+        for (const std::string& d : dispositions) { l += " | " + d; }
+        m_tap->push_back(std::move(l));
+    }
     FoldStr("R"); FoldStr(source_name);
     for (const std::string& n : looked_at_names) { FoldStr(n); }
     for (const std::string& n : dispositions)    { FoldStr(n); }
@@ -553,6 +585,12 @@ void GameLogger::LogAbility(int source_card_num, const std::string& source_card_
                              const std::string* digest_ability)
 {
     if (!m_in_phase) { return; }
+    if (m_tap)
+    {
+        m_tap->push_back(std::string(fold_digest ? "" : "~") + "A " + std::to_string(source_card_num) + " "
+                         + source_card_name + ": " + ability
+                         + (digest_ability != nullptr ? " [d=" + *digest_ability + "]" : std::string()));
+    }
     if (fold_digest) { FoldStr("A"); FoldInt(source_card_num); FoldStr(digest_ability ? *digest_ability : ability); }
     if (m_digest_only) { return; }
     Action a;
@@ -572,6 +610,7 @@ void GameLogger::LogDraw(int card_num, const std::string& card_name)
     // everything that does.
     if (CardSummaryOn() && card_num) { m_seen_nums.push_back(card_num); }
     if (!m_in_phase) { return; }
+    if (m_tap) { m_tap->push_back("D " + std::to_string(card_num) + " " + card_name); }
     FoldStr("D"); FoldInt(card_num);
     if (m_digest_only) { return; }
     Action a;
@@ -584,6 +623,13 @@ void GameLogger::LogDraw(int card_num, const std::string& card_name)
 void GameLogger::NotePutBack(const std::string& source, const std::vector<int>& nums,
                              const std::vector<std::string>& names)
 {
+    if (m_tap && m_in_phase)
+    {
+        std::string l = "~PB " + source + ":";
+        for (int n : nums) { l += " " + std::to_string(n); }
+        m_tap->push_back(std::move(l));
+        m_tap_pb = true;
+    }
     if (m_digest_only || !m_in_phase) { return; }   // log only: nothing here touches the digest
     if (!m_pb_source.empty()) { FlushPutBack({}); }  // a second put-back before a flush: keep both
     m_pb_source = source;
@@ -612,6 +658,13 @@ std::vector<std::string> GameLogger::ActionLines() const
 
 void GameLogger::FlushPutBack(const std::vector<int>& hand_before_nums)
 {
+    if (m_tap && m_tap_pb)
+    {
+        std::string l = "~FPB before:";
+        for (int n : hand_before_nums) { l += " " + std::to_string(n); }
+        m_tap->push_back(std::move(l));
+        m_tap_pb = false;
+    }
     if (m_pb_source.empty()) { return; }
     if (!m_digest_only && m_in_phase)
     {
@@ -645,6 +698,7 @@ void GameLogger::FlushPutBack(const std::vector<int>& hand_before_nums)
 void GameLogger::LogDiscard(int card_num, const std::string& card_name)
 {
     if (!m_in_phase) { return; }
+    if (m_tap) { m_tap->push_back("X " + std::to_string(card_num) + " " + card_name); }
     FoldStr("X"); FoldInt(card_num);
     if (m_digest_only) { return; }
     Action a;
@@ -657,6 +711,7 @@ void GameLogger::LogDiscard(int card_num, const std::string& card_name)
 void GameLogger::LogAttack(int damage, int opp_life_after)
 {
     if (!m_in_phase) { return; }
+    if (m_tap) { m_tap->push_back("K " + std::to_string(damage) + " " + std::to_string(opp_life_after)); }
     FoldStr("K"); FoldInt(damage); FoldInt(opp_life_after);
     if (m_digest_only) { return; }
     Action a;

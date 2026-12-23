@@ -1,0 +1,14 @@
+OFF: DOMINATED=965, END-FLOAT=24345, UNPAYABLE=3771   by path: exec/DOMINATED=965, exec/END-FLOAT=24345, exec/UNPAYABLE=3771
+ON: DOMINATED=965, END-FLOAT=24145, UNPAYABLE=3788   by path: apply/DOMINATED=527, apply/END-FLOAT=13444, apply/UNPAYABLE=2009, exec/DOMINATED=438, exec/END-FLOAT=10701, exec/UNPAYABLE=1779
+
+lever-ON applier findings NOT in the lever-OFF run at the same phase (introduced by the applier):
+  DOMINATED: 1
+      extraturns_smoke_d0_s1001 seed=1283 T5 m1: DOMINATED Temporal Manipulation {3}{U}{U} taps[Oboro, Palace in the Clouds#100055,Snow-Covered Island#24,Snow-Covered Island#30]
+  END-FLOAT: 252
+      alchemist2hg_smoke_d5_s1001 seed=1012 T4 m1: END-FLOAT +1 w0 u0 b0 r0 g1 c0 *0
+      alchemist_smoke_d5_s1001 seed=1030 T5 m1: END-FLOAT +4 w0 u0 b0 r0 g4 c0 *0
+  UNPAYABLE: 14
+      alchemist2hg_smoke_d5_s1001 seed=1018 T3 m1: UNPAYABLE Accomplished Alchemist {3}{G} taps[Forest#24,Arbor Elf#6,Forest#37,Forest#25]
+      alchemist2hg_smoke_d5_s1001 seed=1012 T2 m1: UNPAYABLE Utopia Sprawl {G} taps[Arbor Elf#6]
+
+lever-OFF findings absent with the lever ON (same phase): DOMINATED=1, END-FLOAT=481, UNPAYABLE=1
