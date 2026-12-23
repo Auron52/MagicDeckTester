@@ -171,3 +171,13 @@ over-weights s3003 gi102, a ~1 h game: 95.7 s). Cantrips d5, every 5th gi of bot
 - Paired C vs B: better 20, worse 4 (s2002 gi65, s3003 gi15/85/115: T5 -> T6 each), same 176, turn-sum -18.
 - Recovery checks RUNNING (small lane): `recover-c/b200.*` (B and C at b200 on the 4), `recover-c/d8b0.*` (C d8 b0).
 - QUESTIONS for USER (data in): adopt RESPONSE_PRUNE default ON; adopt PREP_CAST_PRUNE default ON once recovery lands.
+
+## 22:30 UTC — C recovery at b200; the 190x decisions are PASS 0
+- b200 (`recover-c/b200.stdout`): all four C-slower games recover T5 under C (gi65 T5, s3003 gi115 T5, gi15 T5,
+  gi85 T5). B at b200 finds **T4 on s3003 gi15** where C finds T5 -- d8 b0 on C (running) says whether C can find T4.
+- PRIVATE CI 51431104847 (Windows): 5496/5497, the only failure the known OLD oracle negative (test_cantrips.cpp:3967).
+  Keranos red is fixed.
+- Lost-ceiling hypothesis REFUTED (Profile + `MTG_PASS_CEILING_TRACE`, B gi45: 0 lost ceilings, byte-identical 30.86M).
+  Census: the 135-190x root=1 SolveWithLookahead decisions have idpass_starts=0 -- all units spent in PASS 0, which
+  never arms the 25x ceiling (by design: an aborted pass 0 commits cands[0]). Root=2 decisions stop at 25.0x.
+  Per-candidate trace (`ceil-trace/r45.err`) running to see whether one candidate or many hold the units.
