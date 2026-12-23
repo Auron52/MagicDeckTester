@@ -17797,7 +17797,9 @@ inline std::atomic<unsigned long long> calls{0}, sampled{0}, eligible{0}, baseli
     baseline_hard_ok{0}, trials{0}, trial_paid{0}, hard_ok{0}, better{0}, worse{0}, equal{0},
     unseen_eligible{0}, deck_better{0}, deck_worse{0}, deck_equal{0},
     planned_found{0}, planned_in_hand{0}, planned_better{0}, planned_worse{0}, planned_equal{0},
-    pair_sites{0}, pair_trials{0}, pair_paid{0}, pair_better{0}, pair_sites_better{0};
+    pair_sites{0}, pair_trials{0}, pair_paid{0}, pair_better{0}, pair_sites_better{0},
+    pair_full_witness{0}, pair_sites_full_witness{0},
+    pair_segment_witness{0}, pair_sites_segment_witness{0};
 struct Dump
 {
     ~Dump()
@@ -17809,13 +17811,17 @@ struct Dump
             "better=%llu worse=%llu equal=%llu unseen_eligible=%llu "
             "deck_better=%llu deck_worse=%llu deck_equal=%llu "
             "planned_found=%llu planned_in_hand=%llu planned_better=%llu planned_worse=%llu planned_equal=%llu "
-            "pair_sites=%llu pair_trials=%llu pair_paid=%llu pair_better=%llu pair_sites_better=%llu\n",
+            "pair_sites=%llu pair_trials=%llu pair_paid=%llu pair_better=%llu pair_sites_better=%llu "
+            "pair_full_witness=%llu pair_sites_full_witness=%llu "
+            "pair_segment_witness=%llu pair_sites_segment_witness=%llu\n",
             calls.load(), sampled.load(), eligible.load(), baseline_paid.load(), baseline_hard_ok.load(),
             trials.load(), trial_paid.load(), hard_ok.load(), better.load(), worse.load(), equal.load(),
             unseen_eligible.load(), deck_better.load(), deck_worse.load(), deck_equal.load(),
             planned_found.load(), planned_in_hand.load(), planned_better.load(), planned_worse.load(),
             planned_equal.load(), pair_sites.load(), pair_trials.load(), pair_paid.load(),
-            pair_better.load(), pair_sites_better.load());
+            pair_better.load(), pair_sites_better.load(), pair_full_witness.load(),
+            pair_sites_full_witness.load(), pair_segment_witness.load(),
+            pair_sites_segment_witness.load());
     }
 };
 inline Dump dump;
@@ -17886,6 +17892,8 @@ void Observe(const GameState& state, const ManaCost& cost, bool for_creature,
     postapply::BeforePaySelectScope no_select{nullptr};
     const RevealLogPause quiet;
     std::optional<Demand> planned;
+    bool planned_visible = false;
+    std::vector<Action> hard_segment;
     if (unseen)
     {
         // The plan already chose this intent. Use the applier's breakpoint
@@ -17902,7 +17910,7 @@ void Observe(const GameState& state, const ManaCost& cost, bool for_creature,
                 : CardDatabase::Instance().LookupInterned(action.card_name);
             if ((def != nullptr && def->params.tutor_to_battlefield_single)
                 || TurnSolver::PlanOpensBreakpointForTest(state, prefix) != 0)
-            { opener = i; break; }
+            { opener = i; hard_segment = prefix.actions; break; }
         }
         for (std::size_t i = opener + 1; opener < acts.size() && i < acts.size(); ++i)
         {
@@ -17915,6 +17923,7 @@ void Observe(const GameState& state, const ManaCost& cost, bool for_creature,
             auto hit = std::find_if(player.hand.begin(), player.hand.end(), [&](const Card& card)
                 { return card.m_name == def->card.m_name && (current == nullptr || card.m_number != current->m_number); });
             const bool visible = hit != player.hand.end();
+            planned_visible = visible;
             planned = Demand{visible ? *hit : def->card, def, 1};
             planned_found.fetch_add(1, std::memory_order_relaxed);
             if (visible) { planned_in_hand.fetch_add(1, std::memory_order_relaxed); }
@@ -18020,6 +18029,8 @@ void Observe(const GameState& state, const ManaCost& cost, bool for_creature,
     if (open_sources < 6) { return; }
     pair_sites.fetch_add(1, std::memory_order_relaxed);
     bool site_better = false;
+    bool site_full_witness = false;
+    bool site_segment_witness = false;
     for (std::size_t i = 0; i < pair_sources.size(); ++i)
     {
         for (std::size_t j = i + 1; j < pair_sources.size(); ++j)
@@ -18039,11 +18050,44 @@ void Observe(const GameState& state, const ManaCost& cost, bool for_creature,
             a->tapped = false;
             b->tapped = false;
             pair_paid.fetch_add(1, std::memory_order_relaxed);
-            if (better_score(score(alt), best_single))
-            { pair_better.fetch_add(1, std::memory_order_relaxed); site_better = true; }
+            const Score pair_score = score(alt);
+            if (better_score(pair_score, best_single))
+            {
+                pair_better.fetch_add(1, std::memory_order_relaxed);
+                site_better = true;
+                // This is stronger than the pre-breakpoint hard segment and
+                // may refuse a valid replan; it is a conservative witness for
+                // an unseen-line candidate, never its candidate generator.
+                const bool full_witness = LineSeqRestPays(alt, at);
+                if (full_witness)
+                { pair_full_witness.fetch_add(1, std::memory_order_relaxed); site_full_witness = true; }
+                bool segment_witness = false;
+                if (hard_segment.size() == 1) { segment_witness = true; }
+                else if (!hard_segment.empty())
+                {
+                    LineSeqScope segment{hard_segment};
+                    segment_witness = LineSeqRestPays(alt, 0);
+                }
+                if (segment_witness)
+                { pair_segment_witness.fetch_add(1, std::memory_order_relaxed); site_segment_witness = true; }
+                std::fprintf(stderr,
+                    "[l2-native-pair-hit] seed=%llu turn=%d phase=%d spell=%s held=%d,%d "
+                    "planned=%s visible=%d best=%d,%d,%d pair=%d,%d,%d full_witness=%d "
+                    "segment_witness=%d segment_casts=%zu\n",
+                    static_cast<unsigned long long>(state.game_seed), state.turn_number,
+                    static_cast<int>(state.phase), current != nullptr ? current->m_name.str().c_str() : "-",
+                    pair_sources[i], pair_sources[j],
+                    planned.has_value() ? planned->card.m_name.str().c_str() : "-",
+                    planned_visible ? 1 : 0,
+                    best_single.planned ? 1 : 0, best_single.hand, best_single.deck,
+                    pair_score.planned ? 1 : 0, pair_score.hand, pair_score.deck,
+                    full_witness ? 1 : 0, segment_witness ? 1 : 0, hard_segment.size());
+            }
         }
     }
     if (site_better) { pair_sites_better.fetch_add(1, std::memory_order_relaxed); }
+    if (site_full_witness) { pair_sites_full_witness.fetch_add(1, std::memory_order_relaxed); }
+    if (site_segment_witness) { pair_sites_segment_witness.fetch_add(1, std::memory_order_relaxed); }
 }
 } // namespace nativesoft
 
