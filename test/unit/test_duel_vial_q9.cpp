@@ -729,6 +729,38 @@ TEST_CASE("Duel Q9: a Vialed Vaultborn Image keeps its watcher and dies into an 
     CHECK(owner_after.players[0].life == 29);       // a token death makes no replacement token
 }
 
+TEST_CASE("Duel Q9: a Vialed Incinerator Image arms damage tracking and keeps its trigger")
+{
+    LoadQ9();
+    GameState own = FreshQ9(), X = FreshQ9();
+    OursQ9(own, X, "Aether Vial", 20, false, /*charge=*/2);
+    MineQ9(X, "Chandra's Incinerator", 40);
+    own.players[0].hand.push_back(RealQ9("Phantasmal Image", 12));
+    REQUIRE_FALSE(own.deck_tracks_noncombat_damage);
+    REQUIRE_FALSE(X.deck_tracks_noncombat_damage);
+
+    const std::vector<Option> menu = MenuQ9(X, own, Window::EndStep);
+    const Option* copy = LabelledQ9(menu, "Aether Vial -> Phantasmal Image (copy Chandra's Incinerator");
+    REQUIRE(copy != nullptr);
+    GameState owner_after = own, active_after = X;
+    copy->pay(owner_after);
+    copy->pay_active(active_after);
+    copy->resolve(active_after);
+    CHECK(owner_after.deck_tracks_noncombat_damage);
+    CHECK(active_after.deck_tracks_noncombat_damage);
+    const int xi = FindQ9(active_after, kProjBase + 12);
+    REQUIRE(xi >= 0);
+    CHECK(active_after.battlefield[static_cast<std::size_t>(xi)].card.m_name == "Chandra's Incinerator");
+    CHECK(active_after.battlefield[static_cast<std::size_t>(xi)].copy_printed_name == "Phantasmal Image");
+
+    Permanent victim;
+    victim.card = RealQ9("Llanowar Elves", 61);
+    victim.controller_index = victim.owner_index = 1;
+    owner_after.battlefield.push_back(victim);
+    RecordNoncombatDamageToPlayer(owner_after, 0, 1, 3);
+    CHECK(FindQ9(owner_after, 61) < 0);   // the copied Incinerator's trigger killed the opponent's Elf
+}
+
 TEST_CASE("Duel Q9: off-turn Vialed Image searches Apex Altisaur fight chains on the active board")
 {
     LoadQ9();

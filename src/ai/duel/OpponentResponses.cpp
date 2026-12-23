@@ -113,7 +113,8 @@ bool VialImageFaceSupported(const CardDefinition& d)
         || n == "Tide Shaper" || n == "Curator of Mysteries" || n == "Street Wraith"
         || n == "Grim Lavamancer" || n == "Monastery Swiftspear"
         || n == "Craterhoof Behemoth" || n == "Hornet Queen" || n == "Elderscale Wurm"
-        || n == "Worldspine Wurm" || n == "Vaultborn Tyrant";
+        || n == "Worldspine Wurm" || n == "Vaultborn Tyrant"
+        || n == "Chandra's Incinerator";
 }
 
 // PutResolve projects additions and stat changes, but not the old object's removal when an Image copy of our own
@@ -274,6 +275,10 @@ void PutFromHand(GameState& g, int number, bool haste, const std::string& tutor 
     if (haste) { perm.temp_haste = true; }
     const CardDefinition* entered = Def(perm.card);
     if (entered != nullptr && entered->params.enters_tapped) { perm.tapped = true; }
+    // A copied Incinerator can enter a deck without a printed Incinerator.
+    // Arm its per-game damage history before any later noncombat hit.
+    if (entered != nullptr && entered->params.incinerator_damage_trigger)
+    { g.deck_tracks_noncombat_damage = true; }
     g.battlefield.push_back(perm);
     me.hand.erase(it);
     const int slot = static_cast<int>(g.battlefield.size()) - 1;
@@ -376,7 +381,14 @@ std::function<void(GameState&)> PutResolve(const GameState& own, const GameState
             q.temp_power_bonus = p.temp_power_bonus;
             q.temp_tough_bonus = p.temp_tough_bonus;
         }
-        for (const Permanent& p : fresh) { if (BfIndex(X, p.card.m_number) < 0) { X.battlefield.push_back(p); } }
+        for (const Permanent& p : fresh)
+        {
+            if (BfIndex(X, p.card.m_number) >= 0) { continue; }
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+            if (d != nullptr && d->params.incinerator_damage_trigger)
+            { X.deck_tracks_noncombat_damage = true; }
+            X.battlefield.push_back(p);
+        }
         if (X.deck_has_type_statics) { (void)RefreshTypeStatics(X); }
     };
 }
