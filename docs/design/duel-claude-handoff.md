@@ -2626,3 +2626,16 @@ Exact-head Windows **51239358082** is building; its local Release, focused
 Q9, and full-unit gate is queued at
 `build/scratch/duel/image_incinerator_7bf/gate.sh`. The branch descends from
 the stable Ghalta/Terastodon/Image/viewer WIP tip but has no gate verdict yet.
+
+## CODEX stage-4 seed shortlist (2026-12-23 ~03:55 UTC)
+
+The frozen 200-game five-deck census has now supplied one candidate job per
+unordered pairing in `docs/design/duel-small-set-cross-audit.md` (commit
+**da88ee3dc**, backed up). The ten-row table gives an interaction to inspect
+on each final-tip replay: Wave/Force, Vial/Hexcatcher, Remand/Deluge,
+Ghalta/Hornet Queen, and the Burn race all appear. These are only starting
+seeds; no final-tip game, viewer link, or user review is claimed. The full
+stage-3 census still needs all 20 ordered pairings even though the review
+shortlist uses one seat per unordered pair. Local cap 4/6/8 width replays
+remain queued behind the occupied small-job lane; the lane currently has
+active cast-order and Midrange Burn builds, so its waiters are not stalled.
