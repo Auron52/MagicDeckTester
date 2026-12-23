@@ -610,6 +610,56 @@ TEST_CASE("Concordant Crossroads: a second copy puts the older one into the grav
     }
 }
 
+TEST_CASE("Same-plan haste: Crossroads lets a newly cast Priest fund Clancaller, in both apply worlds")
+{
+    GameState s = EBase();
+    EForests(s, 3);
+    EPut(s, "Llanowar Elves", 10, true); // Priest plus this Elf produce {G}{G} after the grant.
+    EHand(s, "Concordant Crossroads", 20);
+    EHand(s, "Priest of Titania", 21);
+    EHand(s, "Elvish Clancaller", 22);
+    const auto plans = TurnSolver::EnumerateMainPlans(s, true);
+    const TurnSolver::Plan* line = EFind(plans, [](const TurnSolver::Plan& p)
+    {
+        if (ECountCasts(p) != 3) { return false; }
+        const std::array<const char*, 3> names = {
+            "Concordant Crossroads", "Priest of Titania", "Elvish Clancaller" };
+        return std::all_of(names.begin(), names.end(), [&](const char* name)
+        { return std::any_of(p.actions.begin(), p.actions.end(),
+            [&](const Action& a) { return IsCast(a, name); }); });
+    });
+    REQUIRE(line != nullptr);
+    GameState roll, real;
+    EBoth(s, *line, roll, real);
+    for (const GameState* g : { &roll, &real })
+    { CHECK(EN(*g, 20) != nullptr); CHECK(EN(*g, 21) != nullptr); CHECK(EN(*g, 22) != nullptr); }
+}
+
+TEST_CASE("Same-plan haste: Priest counts an earlier Elf cast before paying Magistrate, in both apply worlds")
+{
+    GameState s = EBase();
+    EForests(s, 3);
+    EPut(s, "Concordant Crossroads", 10);
+    EPut(s, "Llanowar Elves", 11, true);
+    EPut(s, "Llanowar Elves", 12, true);
+    EHand(s, "Elvish Mystic", 20);
+    EHand(s, "Priest of Titania", 21);
+    EHand(s, "Immaculate Magistrate", 22);
+    const auto plans = TurnSolver::EnumerateMainPlans(s, true);
+    const TurnSolver::Plan* line = EFind(plans, [](const TurnSolver::Plan& p)
+    {
+        if (ECountCasts(p) != 3) { return false; }
+        return std::any_of(p.actions.begin(), p.actions.end(), [](const Action& a) { return IsCast(a, "Elvish Mystic"); })
+            && std::any_of(p.actions.begin(), p.actions.end(), [](const Action& a) { return IsCast(a, "Priest of Titania"); })
+            && std::any_of(p.actions.begin(), p.actions.end(), [](const Action& a) { return IsCast(a, "Immaculate Magistrate"); });
+    });
+    REQUIRE(line != nullptr);
+    GameState roll, real;
+    EBoth(s, *line, roll, real);
+    for (const GameState* g : { &roll, &real })
+    { CHECK(EN(*g, 20) != nullptr); CHECK(EN(*g, 21) != nullptr); CHECK(EN(*g, 22) != nullptr); }
+}
+
 // ---- 8. ELVISH CLANCALLER ------------------------------------------------------------------------------------
 
 TEST_CASE("Elvish Clancaller: the tutor finds only a card named Elvish Clancaller, in BOTH worlds")

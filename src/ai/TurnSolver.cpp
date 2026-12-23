@@ -105041,7 +105041,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCoreOnBoard(const GameState& 
     // ...and the FIRST-EQUIP WAIVER (Forge Anew / Kili): the gate's terms bake each equip's printed
     // generic, so the waived equip would be charged in full -- the same bail, to the waiver-aware
     // scalar bound (waiver_bound above). The haste-dork precedent; the gate is default OFF.
-    if (SelectionExactManaGateEnabled() && gate_relevant && !any_haste_dork
+    if (SelectionExactManaGateEnabled() && gate_relevant && !any_haste_dork && plan_haste_bound == 0
         && enter_haste_unlock.empty() && growth_bound == 0 && land_growth_bound == 0
         && !any_hinata_credit && !spec_ctx.live && !any_storied && !manaoracle::t_gate_observe
         && !sacfod.live)   // MTG_SAC_FODDER_MENU: its terms cannot see plan-made fodder -- the same bail
