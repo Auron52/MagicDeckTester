@@ -44932,6 +44932,133 @@ static int HandFamilyRank(const Player& ap, int i, Pred same_family)
     return rank;
 }
 
+// The one Terastodon target menu, on the battlefield where its ETB is being
+// decided. The cast and named-put action fans use it now; a trigger-time Call
+// decision will call it after reveal/put instead of predicting the library.
+static std::vector<std::pair<std::string, int>> TerastodonTriggerMenu(
+    const GameState& state, int me, const CardDefinition& tdef)
+{
+    std::vector<std::pair<std::string, int>> td_menu;
+    const int kmax = tdef.params.etb_destroy_own_noncreature_max;
+    const int own_cap = std::min(kmax, CountEtbDestroyTargets(state, me));
+    const int proj = std::clamp(ResolveProvider(state).EtbDestroyK(state, me, tdef), 0, own_cap);
+    std::vector<std::vector<int>> classes;
+    TeraOppTargetClasses(state, me, classes);
+    std::vector<int> reps;
+    for (const auto& c : classes) { reps.push_back(c.front()); }
+    std::vector<int> verdict;
+    int pk_min = 0, pk_max = kmax;
+    const bool pruned = !DecisionUnpruned(UnprunedGate::TeraK)
+                     && ResolveProvider(state).EtbDestroyMenuPrune(state, me, tdef, reps, verdict,
+                                                                   pk_min, pk_max)
+                     && verdict.size() == reps.size();
+    // Every multiset of classes of size <= kmax (a class used at most its size), as sorted class indices.
+    // A provider-rejected class can never survive EtbDestroyMenuSelect. Skip it before the combinatorial
+    // fan, not after constructing all its 0..3-target sets. MTG_UNPRUNED and the unpruned provider path
+    // still enumerate every legal class combination.
+    std::vector<std::vector<int>> sets;
+    std::vector<int> cur;
+    std::function<void(std::size_t)> rec = [&](std::size_t ci)
+    {
+        sets.push_back(cur);
+        if (static_cast<int>(cur.size()) >= kmax) { return; }
+        for (std::size_t c = ci; c < classes.size(); ++c)
+        {
+            if (pruned && verdict[c] < 0) { continue; }
+            const int used = static_cast<int>(std::count(cur.begin(), cur.end(), static_cast<int>(c)));
+            if (used >= static_cast<int>(classes[c].size())) { continue; }
+            cur.push_back(static_cast<int>(c));
+            rec(c);
+            cur.pop_back();
+        }
+    };
+    rec(0);
+    std::sort(sets.begin(), sets.end());   // lexicographic: {} first, then sets holding the front class
+    std::vector<DecisionProvider::EtbDestroyMenuOption> admitted;
+    std::vector<std::pair<std::string, int>> full;
+    int aura_folded = 0;
+    for (const auto& set : sets)
+    {
+        std::vector<int> nums;
+        std::vector<int> hosts;   // what each chosen permanent is enchanting (0 = nothing)
+        for (std::size_t j = 0; j < set.size(); ++j)
+        {
+            const int c = set[j];
+            const int nth = static_cast<int>(std::count(set.begin(), set.begin() + static_cast<std::ptrdiff_t>(j), c));
+            const Permanent& q = state.battlefield[static_cast<std::size_t>(
+                classes[static_cast<std::size_t>(c)][static_cast<std::size_t>(nth)])];
+            nums.push_back(q.card.m_number);
+            hosts.push_back(q.aura_attached_to);
+        }
+        // DOMINATED-SET FOLD (sound): an Aura targeted together with the permanent it enchants. The host's
+        // destruction takes the Aura anyway (CR 704.5m), so the set without the Aura leaves the same board
+        // except that the opponent gets one FEWER Elephant (an Aura put into the graveyard by the SBA is not
+        // "put into a graveyard this way"), and it frees a slot. Both sets stay legal or illegal together
+        // up to the Aura's own targetability, which the smaller set does not need.
+        bool aura_with_host = false;
+        for (std::size_t j = 0; j < nums.size() && !aura_with_host; ++j)
+        {
+            if (hosts[j] != 0 && std::find(nums.begin(), nums.end(), hosts[j]) != nums.end())
+            { aura_with_host = true; }
+        }
+        if (aura_with_host) { ++aura_folded; continue; }
+        const std::string pin = TeraOppPin(nums);
+        const int kcap = std::min(own_cap, kmax - static_cast<int>(set.size()));
+        std::vector<int> ks;
+        if (set.empty()) { ks.push_back(proj); }
+        for (int k = 0; k <= kcap; ++k) { if (!set.empty() || k != proj) { ks.push_back(k); } }
+        for (int k : ks)
+        {
+            full.emplace_back(pin, k);
+            td_menu.emplace_back(pin, k);
+            admitted.push_back({ set, k });
+        }
+    }
+    if (pruned)
+    {
+        // Only the provider decides which distinct legal target sets to search.
+        const std::vector<std::size_t> selected = ResolveProvider(state).EtbDestroyMenuSelect(
+            state, me, tdef, classes, verdict, pk_min, pk_max, own_cap, admitted);
+        if (!selected.empty())
+        {
+            std::vector<std::pair<std::string, int>> kept;
+            std::vector<bool> seen(td_menu.size(), false);
+            for (std::size_t n : selected)
+            {
+                if (n >= td_menu.size() || seen[n]) { continue; }
+                seen[n] = true;
+                kept.push_back(td_menu[n]);
+            }
+            if (!kept.empty()) { td_menu.swap(kept); }
+        }
+    }
+    if (td_menu.empty()) { td_menu = full; }   // a prune must never withdraw the cast
+    static const bool s_trace = EnvOn("MTG_DUEL_TERA_TRACE");   // diagnostic only
+    if (s_trace)
+    {
+        static thread_local std::string t_last;
+        std::string line = "[tera] T" + std::to_string(state.turn_number) + " side=" + std::to_string(me)
+                         + " classes=" + std::to_string(classes.size()) + " own_cap="
+                         + std::to_string(own_cap) + " proj=" + std::to_string(proj) + " full="
+                         + std::to_string(full.size()) + " menu=" + std::to_string(td_menu.size())
+                         + " aura_fold=" + std::to_string(aura_folded)
+                         + (pruned ? " PRUNED" : "") + " opp:";
+        for (const auto& c : classes)
+        {
+            const Permanent& q = state.battlefield[static_cast<std::size_t>(c.front())];
+            line += " " + q.card.m_name.str() + (q.tapped ? "(t)" : "") + "x" + std::to_string(c.size());
+        }
+        if (pruned)
+        {
+            line += " verdict:";
+            for (int v : verdict) { line += " " + std::to_string(v); }
+            line += " k=[" + std::to_string(pk_min) + "," + std::to_string(pk_max) + "]";
+        }
+        if (line != t_last) { std::fprintf(stderr, "%s\n", line.c_str()); t_last = line; }
+    }
+    return td_menu;
+}
+
 static std::vector<Action> CollectActions(const GameState& state, bool is_pre_combat)
 {
     CollectMemoScope collect_memo_scope(state);   // per-call memo for the emission helpers (CollectMemo)
@@ -59415,127 +59542,10 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             if (!td_built)
             {
                 td_built = true;
-                const CardDefinition* tdef_ptr = td_cast ? actions[i].def
+                const CardDefinition* tdef = td_cast ? actions[i].def
                     : CardDatabase::Instance().Lookup("Terastodon");
-                if (tdef_ptr == nullptr) { continue; }
-                const CardDefinition& tdef = *tdef_ptr;
-                const int kmax = tdef.params.etb_destroy_own_noncreature_max;
-                const int own_cap = std::min(kmax, CountEtbDestroyTargets(state, me));
-                const int proj = std::clamp(ResolveProvider(state).EtbDestroyK(state, me, tdef), 0, own_cap);
-                std::vector<std::vector<int>> classes;
-                TeraOppTargetClasses(state, me, classes);
-                std::vector<int> reps;
-                for (const auto& c : classes) { reps.push_back(c.front()); }
-                std::vector<int> verdict;
-                int pk_min = 0, pk_max = kmax;
-                const bool pruned = !DecisionUnpruned(UnprunedGate::TeraK)
-                                 && ResolveProvider(state).EtbDestroyMenuPrune(state, me, tdef, reps, verdict,
-                                                                               pk_min, pk_max)
-                                 && verdict.size() == reps.size();
-                // Every multiset of classes of size <= kmax (a class used at most its size), as sorted class indices.
-                // A provider-rejected class can never survive EtbDestroyMenuSelect. Skip it before the combinatorial
-                // fan, not after constructing all its 0..3-target sets. MTG_UNPRUNED and the unpruned provider path
-                // still enumerate every legal class combination.
-                std::vector<std::vector<int>> sets;
-                std::vector<int> cur;
-                std::function<void(std::size_t)> rec = [&](std::size_t ci)
-                {
-                    sets.push_back(cur);
-                    if (static_cast<int>(cur.size()) >= kmax) { return; }
-                    for (std::size_t c = ci; c < classes.size(); ++c)
-                    {
-                        if (pruned && verdict[c] < 0) { continue; }
-                        const int used = static_cast<int>(std::count(cur.begin(), cur.end(), static_cast<int>(c)));
-                        if (used >= static_cast<int>(classes[c].size())) { continue; }
-                        cur.push_back(static_cast<int>(c));
-                        rec(c);
-                        cur.pop_back();
-                    }
-                };
-                rec(0);
-                std::sort(sets.begin(), sets.end());   // lexicographic: {} first, then sets holding the front class
-                std::vector<DecisionProvider::EtbDestroyMenuOption> admitted;
-                std::vector<std::pair<std::string, int>> full;
-                int aura_folded = 0;
-                for (const auto& set : sets)
-                {
-                    std::vector<int> nums;
-                    std::vector<int> hosts;   // what each chosen permanent is enchanting (0 = nothing)
-                    for (std::size_t j = 0; j < set.size(); ++j)
-                    {
-                        const int c = set[j];
-                        const int nth = static_cast<int>(std::count(set.begin(), set.begin() + static_cast<std::ptrdiff_t>(j), c));
-                        const Permanent& q = state.battlefield[static_cast<std::size_t>(
-                            classes[static_cast<std::size_t>(c)][static_cast<std::size_t>(nth)])];
-                        nums.push_back(q.card.m_number);
-                        hosts.push_back(q.aura_attached_to);
-                    }
-                    // DOMINATED-SET FOLD (sound): an Aura targeted together with the permanent it enchants. The host's
-                    // destruction takes the Aura anyway (CR 704.5m), so the set without the Aura leaves the same board
-                    // except that the opponent gets one FEWER Elephant (an Aura put into the graveyard by the SBA is not
-                    // "put into a graveyard this way"), and it frees a slot. Both sets stay legal or illegal together
-                    // up to the Aura's own targetability, which the smaller set does not need.
-                    bool aura_with_host = false;
-                    for (std::size_t j = 0; j < nums.size() && !aura_with_host; ++j)
-                    {
-                        if (hosts[j] != 0 && std::find(nums.begin(), nums.end(), hosts[j]) != nums.end())
-                        { aura_with_host = true; }
-                    }
-                    if (aura_with_host) { ++aura_folded; continue; }
-                    const std::string pin = TeraOppPin(nums);
-                    const int kcap = std::min(own_cap, kmax - static_cast<int>(set.size()));
-                    std::vector<int> ks;
-                    if (set.empty()) { ks.push_back(proj); }
-                    for (int k = 0; k <= kcap; ++k) { if (!set.empty() || k != proj) { ks.push_back(k); } }
-                    for (int k : ks)
-                    {
-                        full.emplace_back(pin, k);
-                        td_menu.emplace_back(pin, k);
-                        admitted.push_back({ set, k });
-                    }
-                }
-                if (pruned)
-                {
-                    // Only the provider decides which distinct legal target sets to search.
-                    const std::vector<std::size_t> selected = ResolveProvider(state).EtbDestroyMenuSelect(
-                        state, me, tdef, classes, verdict, pk_min, pk_max, own_cap, admitted);
-                    if (!selected.empty())
-                    {
-                        std::vector<std::pair<std::string, int>> kept;
-                        std::vector<bool> seen(td_menu.size(), false);
-                        for (std::size_t n : selected)
-                        {
-                            if (n >= td_menu.size() || seen[n]) { continue; }
-                            seen[n] = true;
-                            kept.push_back(td_menu[n]);
-                        }
-                        if (!kept.empty()) { td_menu.swap(kept); }
-                    }
-                }
-                if (td_menu.empty()) { td_menu = full; }   // a prune must never withdraw the cast
-                static const bool s_trace = EnvOn("MTG_DUEL_TERA_TRACE");   // diagnostic only
-                if (s_trace)
-                {
-                    static thread_local std::string t_last;
-                    std::string line = "[tera] T" + std::to_string(state.turn_number) + " side=" + std::to_string(me)
-                                     + " classes=" + std::to_string(classes.size()) + " own_cap="
-                                     + std::to_string(own_cap) + " proj=" + std::to_string(proj) + " full="
-                                     + std::to_string(full.size()) + " menu=" + std::to_string(td_menu.size())
-                                     + " aura_fold=" + std::to_string(aura_folded)
-                                     + (pruned ? " PRUNED" : "") + " opp:";
-                    for (const auto& c : classes)
-                    {
-                        const Permanent& q = state.battlefield[static_cast<std::size_t>(c.front())];
-                        line += " " + q.card.m_name.str() + (q.tapped ? "(t)" : "") + "x" + std::to_string(c.size());
-                    }
-                    if (pruned)
-                    {
-                        line += " verdict:";
-                        for (int v : verdict) { line += " " + std::to_string(v); }
-                        line += " k=[" + std::to_string(pk_min) + "," + std::to_string(pk_max) + "]";
-                    }
-                    if (line != t_last) { std::fprintf(stderr, "%s\n", line.c_str()); t_last = line; }
-                }
+                if (tdef == nullptr) { continue; }
+                td_menu = TerastodonTriggerMenu(state, me, *tdef);
             }
             if (td_menu.empty()) { continue; }
             if (k_fanned)
