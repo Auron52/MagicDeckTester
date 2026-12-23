@@ -1,0 +1,625 @@
+{
+  "status": "READ_ONLY_GENERIC_ADOPTION_SCOPE_NOT_RUNTIME_HITS",
+  "utc": "2026-12-23T10:16:22.009570+00:00",
+  "base": [
+    "f5183f74983a81e2ff32055c3d01a58f51d043fe",
+    "b4549e20006f32cae7b3761d8cab79f10a596aa9",
+    "26fbc49ab9331b418c210d96baacf512ccf4b318"
+  ],
+  "draft_patch_sha256": "0c0705b5b88af85dbd7ddbc581098a92ec2c522ce03ceffbef81c6b3b811113a",
+  "decks_examined": 81,
+  "potential_declared_stamp_rows": [
+    {
+      "key": "boars",
+      "deck": "decks/Boars/Boars.cod",
+      "declared_stamp_hits": [],
+      "unknown_json_names": [
+        {
+          "zone": "side",
+          "card": "Territorial Boar"
+        },
+        {
+          "zone": "side",
+          "card": "Nessian Boar"
+        },
+        {
+          "zone": "side",
+          "card": "Archetype of Endurance"
+        }
+      ]
+    },
+    {
+      "key": "cantrips_unadmitted",
+      "deck": "decks/Cantrips/Cantrips.cod",
+      "declared_stamp_hits": [
+        {
+          "zone": "main",
+          "card": "Portent",
+          "count": 2,
+          "stamp_conditions": [
+            "draw_next_turn_upkeep"
+          ]
+        },
+        {
+          "zone": "main",
+          "card": "Opt",
+          "count": 4,
+          "stamp_conditions": [
+            "instant_draw_spell_cast_scry"
+          ]
+        },
+        {
+          "zone": "main",
+          "card": "Fiery Inscription",
+          "count": 4,
+          "stamp_conditions": [
+            "etb_ring_tempts",
+            "cast_trigger_instant_sorcery_damage_each_opponent"
+          ]
+        },
+        {
+          "zone": "main",
+          "card": "Talrand, Sky Summoner",
+          "count": 1,
+          "stamp_conditions": [
+            "cast_token_keywords"
+          ]
+        },
+        {
+          "zone": "main",
+          "card": "Guttersnipe",
+          "count": 4,
+          "stamp_conditions": [
+            "cast_trigger_instant_sorcery_damage_each_opponent"
+          ]
+        }
+      ],
+      "unknown_json_names": []
+    },
+    {
+      "key": "colossus",
+      "deck": "decks/Colossus Hammer/Colossus Hammer.cod",
+      "declared_stamp_hits": [],
+      "unknown_json_names": [
+        {
+          "zone": "side",
+          "card": "Beloved Princess"
+        },
+        {
+          "zone": "side",
+          "card": "Danitha Capashen, Paragon"
+        },
+        {
+          "zone": "side",
+          "card": "Outlaw Medic"
+        },
+        {
+          "zone": "side",
+          "card": "Giott, King of the Dwarves"
+        },
+        {
+          "zone": "side",
+          "card": "Rabbit Battery"
+        }
+      ]
+    },
+    {
+      "key": "cyclone",
+      "deck": "decks/Unpredictable Cyclone/Unpredictable Cyclone.cod",
+      "declared_stamp_hits": [],
+      "unknown_json_names": [
+        {
+          "zone": "side",
+          "card": "Architects of Will"
+        }
+      ]
+    },
+    {
+      "key": "elementals",
+      "deck": "decks/Landfall Elementals/Landfall Elementals.cod",
+      "declared_stamp_hits": [],
+      "unknown_json_names": [
+        {
+          "zone": "side",
+          "card": "Mulldrifter"
+        }
+      ]
+    },
+    {
+      "key": "giants",
+      "deck": "decks/Giants/Giants.cod",
+      "declared_stamp_hits": [],
+      "unknown_json_names": [
+        {
+          "zone": "side",
+          "card": "Dragon Breath"
+        }
+      ]
+    },
+    {
+      "key": "goblins",
+      "deck": "decks/Goblins/Goblins.cod",
+      "declared_stamp_hits": [],
+      "unknown_json_names": [
+        {
+          "zone": "side",
+          "card": "Experimental Frenzy"
+        }
+      ]
+    },
+    {
+      "key": "gods",
+      "deck": "decks/Gods/Gods.cod",
+      "declared_stamp_hits": [],
+      "unknown_json_names": [
+        {
+          "zone": "side",
+          "card": "Heliod, God of the Sun"
+        },
+        {
+          "zone": "side",
+          "card": "Thassa, Deep-Dwelling"
+        },
+        {
+          "zone": "side",
+          "card": "Thassa, God of the Sea"
+        },
+        {
+          "zone": "side",
+          "card": "Erebos, Bleak-Hearted"
+        },
+        {
+          "zone": "side",
+          "card": "Erebos, God of the Dead"
+        },
+        {
+          "zone": "side",
+          "card": "Nylea, Keen-Eyed"
+        }
+      ]
+    },
+    {
+      "key": "hinata",
+      "deck": "decks/Hinata/Hinata.cod",
+      "declared_stamp_hits": [],
+      "unknown_json_names": [
+        {
+          "zone": "side",
+          "card": "Aether Gale"
+        },
+        {
+          "zone": "side",
+          "card": "Dregs of Sorrow"
+        },
+        {
+          "zone": "side",
+          "card": "Profane Command"
+        },
+        {
+          "zone": "side",
+          "card": "Kozilek's Command"
+        },
+        {
+          "zone": "side",
+          "card": "Inscription of Insight"
+        },
+        {
+          "zone": "side",
+          "card": "Mystic Confluence"
+        },
+        {
+          "zone": "side",
+          "card": "Sublime Epiphany"
+        },
+        {
+          "zone": "side",
+          "card": "Illithid Harvester // Plant Tadpoles"
+        }
+      ]
+    },
+    {
+      "key": "jumbo",
+      "deck": "decks/Jumbo Cactuar/Jumbo Cactuar.cod",
+      "declared_stamp_hits": [],
+      "unknown_json_names": [
+        {
+          "zone": "side",
+          "card": "Haunted Cloak"
+        }
+      ]
+    },
+    {
+      "key": "kittyv3",
+      "deck": "decks/Kitty Equipment/Kitty Equipment.cod",
+      "declared_stamp_hits": [],
+      "unknown_json_names": [
+        {
+          "zone": "side",
+          "card": "Bloodforged Battle-Axe"
+        },
+        {
+          "zone": "side",
+          "card": "Eater of Virtue"
+        },
+        {
+          "zone": "side",
+          "card": "Lavaspur Boots"
+        },
+        {
+          "zone": "side",
+          "card": "Bureau Headmaster"
+        },
+        {
+          "zone": "side",
+          "card": "Wrecking Ball Arm"
+        },
+        {
+          "zone": "side",
+          "card": "Greataxe"
+        },
+        {
+          "zone": "side",
+          "card": "Halvar, God of Battle"
+        },
+        {
+          "zone": "side",
+          "card": "Danitha Capashen, Paragon"
+        },
+        {
+          "zone": "side",
+          "card": "Sokka, Swordmaster"
+        },
+        {
+          "zone": "side",
+          "card": "Swordsman's Steel"
+        },
+        {
+          "zone": "side",
+          "card": "Team Pennant"
+        },
+        {
+          "zone": "side",
+          "card": "Leyline Axe"
+        },
+        {
+          "zone": "side",
+          "card": "Thran Power Suit"
+        },
+        {
+          "zone": "side",
+          "card": "Masterwork of Ingenuity"
+        }
+      ]
+    },
+    {
+      "key": "knights",
+      "deck": "decks/Knights/Knights.cod",
+      "declared_stamp_hits": [],
+      "unknown_json_names": [
+        {
+          "zone": "side",
+          "card": "Student of Warfare"
+        }
+      ]
+    },
+    {
+      "key": "minotaur",
+      "deck": "decks/Minotaur/Minotaur.cod",
+      "declared_stamp_hits": [],
+      "unknown_json_names": [
+        {
+          "zone": "side",
+          "card": "Dragonskull Summit"
+        },
+        {
+          "zone": "side",
+          "card": "Boros Strike-Captain"
+        }
+      ]
+    },
+    {
+      "key": "modernauras",
+      "deck": "decks/Modern Auras/Modern Auras.cod",
+      "declared_stamp_hits": [],
+      "unknown_json_names": [
+        {
+          "zone": "side",
+          "card": "Leyline of Sanctity"
+        },
+        {
+          "zone": "side",
+          "card": "Stony Silence"
+        },
+        {
+          "zone": "side",
+          "card": "Nature's Claim"
+        },
+        {
+          "zone": "side",
+          "card": "Suppression Field"
+        },
+        {
+          "zone": "side",
+          "card": "Gaddock Teeg"
+        }
+      ]
+    },
+    {
+      "key": "modernrwburn",
+      "deck": "decks/Modern RW Burn/Modern RW Burn.cod",
+      "declared_stamp_hits": [],
+      "unknown_json_names": [
+        {
+          "zone": "side",
+          "card": "Keening Apparition"
+        },
+        {
+          "zone": "side",
+          "card": "War Priest of Thune"
+        },
+        {
+          "zone": "side",
+          "card": "Wear // Tear"
+        },
+        {
+          "zone": "side",
+          "card": "Smash to Smithereens"
+        },
+        {
+          "zone": "side",
+          "card": "Blood Moon"
+        },
+        {
+          "zone": "side",
+          "card": "Kor Firewalker"
+        }
+      ]
+    },
+    {
+      "key": "snow",
+      "deck": "decks/Snow/Snow.cod",
+      "declared_stamp_hits": [],
+      "unknown_json_names": [
+        {
+          "zone": "side",
+          "card": "Into the North"
+        },
+        {
+          "zone": "side",
+          "card": "Spirit of the Aldergard"
+        },
+        {
+          "zone": "side",
+          "card": "On Thin Ice"
+        },
+        {
+          "zone": "side",
+          "card": "Search for Glory"
+        }
+      ]
+    },
+    {
+      "key": "soldiers",
+      "deck": "decks/Soldiers/Soldiers.cod",
+      "declared_stamp_hits": [],
+      "unknown_json_names": [
+        {
+          "zone": "side",
+          "card": "Savior of Ollenbock"
+        },
+        {
+          "zone": "side",
+          "card": "Myrel, Shield of Argive"
+        },
+        {
+          "zone": "side",
+          "card": "Soldier of the Pantheon"
+        },
+        {
+          "zone": "side",
+          "card": "General's Enforcer"
+        },
+        {
+          "zone": "side",
+          "card": "Descendant of Storms"
+        },
+        {
+          "zone": "side",
+          "card": "Kytheon, Hero of Akros"
+        }
+      ]
+    },
+    {
+      "key": "storagelands",
+      "deck": "decks/Storage Lands/Storage Lands.cod",
+      "declared_stamp_hits": [],
+      "unknown_json_names": [
+        {
+          "zone": "side",
+          "card": "Villainous Wealth"
+        },
+        {
+          "zone": "side",
+          "card": "Comet Storm"
+        },
+        {
+          "zone": "side",
+          "card": "Sand Silos"
+        },
+        {
+          "zone": "side",
+          "card": "Bottomless Vault"
+        },
+        {
+          "zone": "side",
+          "card": "Subterranean Hangar"
+        },
+        {
+          "zone": "side",
+          "card": "Saprazzan Cove"
+        }
+      ]
+    },
+    {
+      "key": "vampires",
+      "deck": "decks/Vampires/Vampires.cod",
+      "declared_stamp_hits": [],
+      "unknown_json_names": [
+        {
+          "zone": "side",
+          "card": "Anje Falkenrath"
+        },
+        {
+          "zone": "side",
+          "card": "Anje's Ravager"
+        }
+      ]
+    },
+    {
+      "key": "wwelves",
+      "deck": "decks/Wellwisher Elves/Wellwisher Elves.cod",
+      "declared_stamp_hits": [],
+      "unknown_json_names": [
+        {
+          "zone": "side",
+          "card": "Elvish Visionary"
+        }
+      ]
+    }
+  ],
+  "input_pins": {
+    "decks/Accomplished Alchemist/Accomplished Alchemist.cod": "1cde952eaddbd627331098609e1a5839878a72acb0baff0547534b5a627d4644",
+    "decks/Angels/Angels.cod": "7e5d40bf940c4923f9cbd41b2e1196159cc551f7556eb3e4da61f345128ed668",
+    "decks/Anti-Lifegain/Anti-Lifegain.cod": "6ce39378aa859aca02afebb6a2bb6668a631d83693cfee42694c7fdd6568392b",
+    "decks/Auras/Auras.cod": "4fc58b4189286208ddfd61cccbbd0ab6038645c3777b05530a51a4b049f20c24",
+    "decks/Beasts/Beasts.cod": "59bda8c4f399e83243719dde192dc8d70d6ad4b2e56b6d271fe3af6b7a4d74d2",
+    "decks/Black Drain/Black Drain.cod": "078b6f26c145687bfec7e278b3b472be842b9307bb1985d0ecaa98ad9389085f",
+    "decks/Boars/Boars.cod": "6e7938d38a4b2089ab4bbe0e77937c397a992fd1e28120871f5505eb441acfb6",
+    "decks/Breaching Dragonstorm/Breaching Dragonstorm.cod": "f1133e02249b32a3ef6eeb1c604fb3d91cf92425022090d60f04e6549e2c4797",
+    "decks/Bruna/Bruna.cod": "cac8747928292d7c5dc6e23bd75be0421aa37c714a4e31fc935deb97c92dd1f9",
+    "decks/Burn/Burn.txt": "558751d2c6ab731578110967682110b96428f01273921a08e56d605f89a1ed4b",
+    "decks/Buyback/Buyback.cod": "a014c0a987aeffb504f6e677d1d2bb5e6797523601a46c5966d69596ee1b31eb",
+    "decks/Cantrips/Cantrips.cod": "fc33778a78dc02854ce56cff3ef360753f49734594dc1912a80c8416b8cebb5e",
+    "decks/Clerics/Clerics.cod": "b04e8a2b67dff46f4f983abc946835c91b15cdf0b23268075a2dc547f2bfc462",
+    "decks/CMC Burn/CMC Burn.cod": "0a2bc7805ba91186dc7d98f65fde88b888155c569d68b53f7f0ee5114343c165",
+    "decks/Coin Flip/Coin Flip.cod": "b30f14df929fe24dda725410437b7b50103449f2ed6f3158144b5d42b51b1241",
+    "decks/Colossus Hammer/Colossus Hammer.cod": "0cafe03c0935623dabf0004686e49911fa5af10489d77bbb6911145e996d365a",
+    "decks/Creature Giving/Creature Giving.cod": "8408efb7318bed99fbccc06fdcfa75f95fd24777348f8410c36aa50b429b903b",
+    "decks/Creature Burn/Creature Burn.cod": "55de157b8b10eb1b22c37e0d641c669d8e6211708f3cfbb0c839ae9e25636298",
+    "decks/Creatureless Burn/Creatureless Burn.cod": "4c323150609abe3a99cdc84b4dbf5495d2b33ffbe0e64bc0bd9c45cade20faa1",
+    "decks/Critter Lifegain/Critter Lifegain.cod": "69259459d8c82cf1db1e7dea9b147a37c32ee9588334d959ec8ed48da0e683fb",
+    "decks/Unpredictable Cyclone/Unpredictable Cyclone.cod": "42cf2378bb2ccdf0ba955332ec000e54ee368c912964fb5f4185f9df1ae15e33",
+    "decks/Donate/Donate.cod": "4f0015e563a3dabd5691a03f2452c3b40d9616be7af6322a533ef533818ec9c0",
+    "decks/Dragons/Dragons.cod": "ea930388b332e9fe96c79d098f0849e477a0cf11d2a2abf5dbe8880d3d35e68e",
+    "decks/Dragonstorm/Dragonstorm.cod": "04f24e598ac8bcde46dcd79e28ca737c5afafe03ec3b65da323b6e5d7e32e225",
+    "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod": "7d630e251899e8cc4a5655217b49708b3dd73f7a5807020d53645635e691ca98",
+    "decks/Landfall Elementals/Landfall Elementals.cod": "6186bcdc5ba2d3117e98cf005d970ae62b8751c90cbbc54dcbcbf4da6c38316d",
+    "decks/Elves/Elves.cod": "57e51dfb688ada3a5aa9aae5d11e35f5751b2fd03da7b337e1bc10da5300f7da",
+    "decks/Extra Turns/Extra Turns.cod": "decddbc658fb50540b6d25271c36e419a18f0d122dbe7d60d2d4653738a6ad47",
+    "decks/Five Colour/Five Colour.cod": "c183f1d9acc9d2445d2750458fa7d7b8c774a6df801f48a0ec3a25fddef41eaa",
+    "decks/Fluctuator/Fluctuator.cod": "7b7ad8a671f35d131c041291f8c3b78616c3aa7b244f28d7f0634c95a48f88c0",
+    "decks/Fungus/Fungus.cod": "2d6dcdb29cf39d193285404d6c74b54d69b1a70a610a3a0b6a4e80b58f31d3b1",
+    "decks/Galadriel/Galadriel.cod": "f3e99b05df807e4c32293ed1f6f56202b4153054c95e82a0477f0048a31eeef2",
+    "decks/Giants/Giants.cod": "807fc5a55ee817bfbb185489abef69e648a9748f39575481b80b428633679e2c",
+    "decks/Goblins/Goblins.cod": "a01a4a57834342af2a10c7ee9cfbcfaec0dfc791729d832a44ed255c4f757ed6",
+    "decks/Gods/Gods.cod": "dfed9e5e10c909492dd92da803d6bb1c65a72113e89fbafcd1073b8ac2bc6a6b",
+    "decks/Green Stompy/Green Stompy.cod": "98e61db77397edfd87888488d1434c6d277ce66bab5907b0d01ce2ea4639d46b",
+    "decks/Hinata/Hinata.cod": "80a9d113fb2ec8bcc7ada6758cc0fa292b0142f0d78565f60527d0874e04edfe",
+    "decks/Hydras/Hydras.cod": "927720568fc951a3a5d1b88e2110145fe256b12fda3358019b51189807cde566",
+    "decks/Jumbo Cactuar/Jumbo Cactuar.cod": "ec9591a1b23bfc83b5bd9f190606cc6b7b82a6468521d4595302edbbd020ae1a",
+    "decks/Keep Mana/Keep Mana.cod": "6466a7193240f47607191bc480a936189b99f6d0aa9d1cc5abd711cc0ade9a11",
+    "decks/Kithkin/Kithkin.cod": "83fcdc7512a0517ae93cffcc60fa5fb148b4611bd98095a8383f926a858d2bec",
+    "decks/Kitty Equipment/Kitty Equipment.cod": "f963b1b66789f7dc60b1eb6020ea38a003bd4d36534ed7b29b6953f70ee55a6d",
+    "decks/Knights/Knights.cod": "f879cec8445f8a285bb365f998983d8c4f4d2d7f646ad3527eda443d2ffe6be2",
+    "decks/Landfall/Landfall.cod": "69e7e8fb6c3b3475ba648ff4697fde99ee419ca6195445fadd8418b5a02cf89e",
+    "decks/Lifegain Heliod Combo/Lifegain Heliod Combo.cod": "cecd99a05bd842fe4aa403e139f841fd03e1ea777a8e3254ad2f3f8f8111f4c4",
+    "decks/Martyr Lifegain/Martyr Lifegain.cod": "b00b69194ff8b357431ede4a2513379dddbe42f1bdde8d0cfdeadcf75598616c",
+    "decks/Maze's End/Maze's End.cod": "e0fc6e919b8cf9dcf6fee620df87b34141ef41c1f3cd8e773721312d176a92cd",
+    "decks/Melira Pod/Melira Pod.cod": "f4f0e8a627fc985e093acb1f4a25b32766e9fd5a8a9b07d9b1d8c4d1e06b273e",
+    "decks/Merfolk/Merfolk.cod": "899a0a448cb795f1aafbf26539c0c21fd505df5ac620e863cdca56ad9ed5cdf7",
+    "decks/Merfolk Turns/Merfolk Turns.cod": "23d4e7000ce1f39177959938628da0dd12155740f1befed8b79e071c859d79ff",
+    "decks/Midrange Burn/Midrange Burn.cod": "e3eba5a3bc2117e6c4d03cce2f4dfc0b20e623d0c15825d394e3d23353c65fc1",
+    "decks/Mill/Mill.cod": "3ffcd9a7ec2f61d9dd3bed779120c00e87209b0e5385f326a48818e3aee6c8d5",
+    "decks/Minotaur/Minotaur.cod": "9b7ddbf9b9ef18fcdc9e847d7ccfb5fb04799bf6fb281deb6af71a4a5455c7ae",
+    "decks/Mirrorwing Dragon/Mirrorwing Dragon.cod": "6fc5d163411985a27996028e691ec5cf015aafcdbdcaac8f5cd2c4bb67839a68",
+    "decks/Modern Auras/Modern Auras.cod": "8373198051c465c5197e1e00f2e4e0cc68392c975d074da5693b279ab2529708",
+    "decks/Modern RW Burn/Modern RW Burn.cod": "ac30d4978e6050abd95360ba05157e02414cac02c57422b0742eb95318478f84",
+    "decks/Morph/Morph.cod": "b325c724126d271097904e21d9e1f7c1746f79f62d3a6aa597f0aab235a245c7",
+    "decks/NivMizzetCombo/NivMizzetCombo.cod": "113e81009af06822bc98da4b7e700e07049f0c1b8d689add701010243463da1d",
+    "decks/1 Drop Burn/1 Drop Burn.cod": "1a17414402f8a6b0cbf73f3daa6b02ba77e99d5c52efc75a67a821dcc2bd5f70",
+    "decks/Prevent Damage/Prevent Damage.cod": "482ff7f1f1a501e4e94ddfbaaa488afab35ebfe82a9be5391c4fea22190213af",
+    "decks/Pirates/Pirates.cod": "adeff593e571dfc277f9b89d1fac9f9380ab1ba2a66110b8b4a2109d076b0cca",
+    "decks/Red Elementals/Red Elementals.cod": "f48c86caf2db1ffa7e25c3e4203c0c8feb9896b81051a7fc4057b030124f1ff1",
+    "decks/Sea Creatures/Sea Creatures.cod": "a4ec450247a6f38363f96b8ff47dcbf83fff54f1331ba50f491efc0c88008903",
+    "decks/Selesnya Lifegain/Selesnya Lifegain.cod": "317c7a65da672a82b30055459f2ff618d9c4c568df81ab419efaef4045c21f20",
+    "decks/Shades/Shades.cod": "fb5ffc5b00edeccb41264aefefea9a8ed000adeb2afd5722d4ee1b2b192668fa",
+    "decks/Shadowborn Apostle/Shadowborn Apostle.cod": "a3e033bd41777f752c2ef2bb9bef78904f9a26352581d3afb184a41837294c2d",
+    "decks/Slivers/Slivers.txt": "ed8524bf8cb237a1d4fe70a390f6b3f531c3ff8603c856cc8fee056503682e43",
+    "decks/Snow/Snow.cod": "f74421fb9dea92642dc0ba9c801295fc00e6bb505306e684edf8bd4f4e582011",
+    "decks/Soldiers/Soldiers.cod": "45f7788d2613bb09c9610effe5ba6972764f143cbda85661f7fe59bcea4acada",
+    "decks/Spirits/Spirits.cod": "a3aee5d455b1b4b0e5c3cc9a160989ef8e1a1f738baa1abc1b754a8c8930e0bf",
+    "decks/Stompy Surprise/Stompy Surprise.cod": "96ff573826cae3c7487b33217387aaa71819cee75f61a3aa794cd60beffdea6f",
+    "decks/Storage Lands/Storage Lands.cod": "e6ac648b4f7a109c734e303013f2df9cb469626cfcab86717b2e0581899074ee",
+    "decks/Stuffy Doll/Stuffy Doll.cod": "f8d3869a33814ce0c7677a2335bf1b877476dd81bbf8690fe7df071fea28a48d",
+    "decks/Treasure Hunt/Treasure Hunt.txt": "f01d4197e54241f659e00c65515b9649b940cd9947717681d4a75c9db7093727",
+    "decks/Treefolk/Treefolk.cod": "09f3b04ad101b7c88686cbfafbb0e411a2034f56e1988d11e9795490ff3b89af",
+    "decks/Vampires/Vampires.cod": "5ac0163e9d8f6ddbf8c3059d2edb41a0c945769bf5fa427e30a850775f26a6d4",
+    "decks/Walls/Walls.cod": "f152c6dfa3d77d5cd3d32c9ac53c361deb3713002ace0e809ec87edd97296c85",
+    "decks/White Knights/White Knights.cod": "d18763f1afc6b657a3fc4254cf1403a00fbec606b4b3260294f1f1022c6627de",
+    "decks/Worldfire/Worldfire.cod": "9efda90d0279159fc083ae886c4111026d080838ed85baa2c23397b34fed4567",
+    "decks/Wellwisher Elves/Wellwisher Elves.cod": "ec3ef944a8accd486afec8a5dca02302c5a86b77592913f3766c10d0184b72e0",
+    "decks/Zombies/Zombies.cod": "6b203b6e01fee5d033a320c6cc5665ac463a6d99fd0a779f69faf61869887dd8",
+    "src/runner/GoldFishRunner.cpp": "18e364381bb737b0677e7bef356b38583b0f17245db53b70bfa30244f5d05418",
+    "src/core/GameState.h": "4af0219418d56b71a03d0a821340925b958d7692dc8d385a2c6cc79cebd42452",
+    "src/cards/data/cards.json": "a342eb63f2484c6632b332214908acaf3f035d808bbd3a00d9ba42642a959fca",
+    "src/ai/AIEngine.cpp": "96a9a09c7df5b8e87b4333df222cc156a313a82d769c011214d43c97ee21659b",
+    "src/ai/AIEngine.h": "1bbf773fd9227c41726cd47fd5c9d46273157c7bf60f8fd8259c3ebe24459e4b",
+    "scripts/analyze_deck.py": "207fb3368874333bc2f4ea11751fd53ddcefb20d9ce7d572f86d019f8f5c949d",
+    "test/regression_cases.sh": "247a022173cd12450a1a4cba261be1407fd7dd381db47111434516072e11db90"
+  },
+  "predicate": "CurrentMainSingleton is generic AIEngine code. HasOwnedStackRules is triad_rules_observable OR stack_rules_observable. Setup scans own main AND side with stated parameters; scenario/opponent stamping can arm additional lists. Remaining singleton/main/ownership/depth/script guards still required.",
+  "limitations": [
+    "Declared JSON stamp conditions are potential eligibility, not actual pending-stack/singleton hit frequency or search cost.",
+    "Unknown JSON/custom definitions and constructed/opponent-staged scenarios require review; list is not an exhaustive runtime affected-deck certificate.",
+    "Current 25-row Cantrips TRAIN/HELDOUT matrix cannot alone certify a generic executor change. Fresh full units/affected scenarios/all tiers and per-deck finite-budget held-out/recovery for moved decks remain owed.",
+    "Do not add a lossy provider restriction merely to keep global validation green. No engine/build/test/sampler/staged-source mutation performed."
+  ],
+  "next": "Finish frozen cost and native work diagnosis. Before any generic-singleton integration, close existing compile/original oracle/observer/owner gaps, establish actual affected scope and extend independent quality evidence beyond Cantrips as required.",
+  "summary": {
+    "decklists_examined": 81,
+    "positive_known_json_decklist_count": 1,
+    "positive_known_json_decklist_keys": [
+      "cantrips_unadmitted"
+    ],
+    "unknown_names_only_decklist_count": 19,
+    "unknown_names_only_decklist_keys": [
+      "boars",
+      "colossus",
+      "cyclone",
+      "elementals",
+      "giants",
+      "goblins",
+      "gods",
+      "hinata",
+      "jumbo",
+      "kittyv3",
+      "knights",
+      "minotaur",
+      "modernauras",
+      "modernrwburn",
+      "snow",
+      "soldiers",
+      "storagelands",
+      "vampires",
+      "wwelves"
+    ],
+    "interpretation": "Twenty inventory rows include unknown JSON names; this is NOT twenty confirmed affected decks. Only Cantrips has known positive main cards.json stamp conditions among these lists. Unknown/custom/deck-local definitions and constructed/opponent scenarios remain unresolved."
+  },
+  "root_static_review": {
+    "utc": "2026-12-23T10:26:39.602270+00:00",
+    "verified_input_files": 88,
+    "status": "STATIC_SCOPE_INVENTORY_ONLY_NO_RUNTIME_FREQUENCY_OR_ADOPTION",
+    "runtime": "UNRUN",
+    "no_competing_engine_or_build": true
+  }
+}
