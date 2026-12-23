@@ -3124,3 +3124,14 @@ focused Terastodon units, full units (`build/scratch/duel/call_postput_e7/gate.s
 PID 2169763) and Windows run 51308841559 pass. Do not integrate into the
 stage-3 final source on the strength of the code review alone. The broader
 Call/Ghalta hold-back timing and full executor trace parity still need audit.
+
+### Follow-up: preserve goldfish Call's resolution path (~10:35 UTC)
+
+`wip/duel-call-postput-gold` at pushed `8ff6e9e17` descends from e7 and
+installs the post-put menu hook only when the provider searches opposing
+Terastodon targets. A goldfish Call keeps its previous unpinned ETB path; a
+focused test checks it gets no duel trigger-rank fan and still puts Terastodon.
+The e7 local gate was stopped while still waiting for a lane (`build.log` was
+zero bytes), marked `call_postput_e7/SUPERSEDED`. Its replacement exact-head
+Release/focused/full gate is `build/scratch/duel/call_postput_8ff/gate.sh`
+(PID 2173571); Windows run 51309938127 is pending. No passing result yet.
