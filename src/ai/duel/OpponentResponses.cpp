@@ -638,7 +638,8 @@ void PairedBurnOptions(const duelresp::MenuCtx& c, const std::vector<int>& unusa
             bool duplicate = false;
             for (int j : creature_indices)
             {
-                if (LegendCopiesInterchangeable(X, { j, i })) { duplicate = true; break; }
+                if (X.battlefield[static_cast<std::size_t>(j)].card.m_name == p.card.m_name
+                    && LegendCopiesInterchangeable(X, { j, i })) { duplicate = true; break; }
             }
             if (duplicate) { continue; }
             creature_indices.push_back(i);
