@@ -2444,7 +2444,7 @@ through the duel channel. `git diff --check` passed; exact-head Windows run
 **51221244901** is in progress. No local build or final-tip replay yet.
 The other Image-face inventory entries remain open.
 
-## CODEX Worldspine Image death follow-up (2026-12-23 ~02:00 UTC)
+## CODEX Worldspine Image death follow-up (2026-12-23 ~01:54 UTC)
 
 An isolated descendant of the Elderscale branch,
 **`wip/duel-image-worldspine` `3a956b0a8`** (pushed, clean), offers
@@ -2460,3 +2460,9 @@ channel: three Wurm tokens, printed Image in its owner's graveyard. This is
 not a completed all-path copy-zone audit; other death/exile sites still need
 review. `git diff --check` passed. Exact-head Windows run **51222733735** is
 in progress; no local gate or replay yet.
+
+The branch advanced to **`79d48c6cc`** (pushed, clean) with an executor
+state-based-action parity assertion for the printed Image graveyard card and
+three Wurm tokens. Exact-head Windows run **51223152371** is pending; the
+earlier `3a956b0a8` run remains in progress under the branch's no-cancel
+concurrency rule. No result or integration verdict yet.
