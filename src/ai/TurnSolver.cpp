@@ -78303,8 +78303,11 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
     ScriptedProphetsChampion _spc(plan.champion_pins);
                                                       // ordinal (core/LandSearch.h); empty inert
     IncineratorPinScope _incinerator_pins(plan.incinerator_targets);
+    const bool call_tera_search = !plan.call_tera_choices.empty()
+        || (g_tera_call_probe != nullptr && g_tera_call_probe_owner == &plan.call_tera_choices);
     TeraCallPinScope _call_tera_pins(plan.call_tera_choices,
-        ResolveProvider(state).SearchesOpposingEtbTargets() ? &TurnSolver::CallTerastodonMenu : nullptr);
+        ResolveProvider(state).SearchesOpposingEtbTargets() && call_tera_search
+            ? &TurnSolver::CallTerastodonMenu : nullptr);
     dmgrx::PinScope _reflect_pins(plan.reflect_targets);   // damage-reflection targets (empty inert)
     ScriptedLookTop _slt(plan.look_top_pins);   // searched Risen Reef land / trigger-order entries (two
                                                 // per-ordinal streams, core/SpellEffects.h); empty inert
