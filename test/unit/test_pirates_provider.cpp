@@ -418,6 +418,9 @@ TEST_CASE("Pirates routing: every deck in decks/ resolves exactly as before, Pir
         // Green Stompy (2026-12-20): GreenStompyProvider, routed FIRST on Primalcrux / Overwhelming Stampede /
         // Indrik Stomphowler params (without it the list would ride HydrasProvider: Primordial Hydra).
         {"Green Stompy", "GreenStompy"},
+        // Firebreathing (2026-12-23): FirebreathingProvider, routed above Dragons on Braid's cumulative red upkeep or
+        // Comet Storm's per-kick targets plus a Phyrexian firebreather; its folder landed profiled in 560305171.
+        {"Firebreathing", "Firebreathing"},
     };
 
     namespace fs = std::filesystem;
