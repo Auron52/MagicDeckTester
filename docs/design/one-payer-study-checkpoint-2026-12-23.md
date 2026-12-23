@@ -37,3 +37,18 @@ The 720-game original corpus has one flex copied-score improvement, fixed Hinata
 3. Measure cost on matched workloads and keep the soft demand ranking bounded. Exact scenario continuation ranking is an offline bound, with a heavy tail (`l2-scenario-cost-report.md`).
 
 The one-applier adoption review and the choice of native-upgraded versus A-core as the single payer remain distinct decisions.
+
+## Recommendation for the payer decision (Claude, 2026-12-23)
+
+The USER's Dec 22 plan: "Which payer is decided after the applier: native upgraded, or A's core." The data is in.
+
+- **A-core as the single payer: reject on cost.** 5.20x native CPU on 15 matched jobs (worse with the censored Gods
+  tail), and no quality gain: 717 paired games +0.0028 +- 0.0044 (4 faster, 6 slower, losses equal).
+- **Native as the single payer: recommended.** With one applier the executor already pays through the same code the
+  search scores, so the search-vs-execution payment class is gone by construction. Every native flexibility probe since
+  (tier ranker, witnessed holdouts, hand/deck/planned soft tiers, two-land pairs) moved no win turn at clairvoyant play
+  settings, which is what you would expect: clairvoyant search plans past the cantrip and its tail already acts as the
+  hold. So there is no measured gain left on the table for A-core to buy.
+- **Where the soft ranking should matter, and is not measured yet:** non-clairvoyant play (the viewer, `MTG_NC_SEARCH`,
+  the 1v1 branch). The held-mana interface (`duel-held-mana-interface-2026-12-22.md`) is the native payer's ranking
+  input there. The next payer measurement belongs in NC mode, not in more clairvoyant probes.
