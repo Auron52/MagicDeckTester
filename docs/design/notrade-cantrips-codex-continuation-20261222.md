@@ -1,6 +1,6 @@
 # No-trade and Cantrips — active Codex handoff
 
-Updated **2026-12-23 03:24 UTC**. Sole owner **Codex `/root`**.
+Updated **2026-12-23 03:39 UTC**. Sole owner **Codex `/root`**.
 Goal **01a29b50-a2ee-7de3-a124-459cf5650049 ACTIVE**: pull, finish the no-trade
 handoff, then complete Cantrips through analyze-deck convergence. Continue the
 remaining authorized work; a report or running process is not completion.
@@ -21,13 +21,13 @@ rulings and deck evidence are in [analysis-Cantrips.md](analysis-Cantrips.md).
   replacement ACK verified, oldtimer82 retired. Outgoing finalreference scan
   PID289358/session43518 supervised88/89, no taskownership transfer.
 - ROOT25min: PID188084/session94757/completion1084, `OUTC/root-status-watch.py`.
-  Actual fire03:14:13.803689 AUDITED03:14:58 via root-status-0314-audit.json,
-  actualcost30.99cores/962outcomes/all32workers busy; next03:39:13.808544.
+  Actual fire03:39:13.819661 AUDITED03:39:36 via root-status-0339-audit.json,
+  actualcost30.90cores/1083outcomes/all32workers busy; next04:04:13.824347.
   Earlier first10min check01:59 actual31.09cores/nohealthfailures retained.
   Overall2h
   PID194307/session1945/cell1136 actual02:57:23.952012 AUDITED via root-2h-status-0257-audit.json;
   next04:57:23.963462. Inspect progress and advance stages on every fire.
-- `OUTC/owner-lease.json` renewed03:14:58; renew while active. A heartbeat younger
+- `OUTC/owner-lease.json` renewed03:39:36; renew while active. A heartbeat younger
   than35minutes bars takeover; uncertain ownership means read-only inspection.
 - Keep the turn active. Active-cell timers and standby are verified only while
   the conversation survives. Local attachment of saved automation is UNVERIFIED;
@@ -63,8 +63,8 @@ agent's control-mode. Either main phase acceptable for equivalent lines.
 No-trade **boundOFF/lifeGuardON** unchanged while USER-owned default question
 pending. Current recommendation guardedON. NoTrade study is complete below.
 Do not touch paused DonateK17. USER defers Docker compaction until low again;
-cleanup C:14→48GiB and155.9GiB internal is not compaction. Actual02:25 df C:35.42GiB,
-buildvolume614.85GiB at03:14; these are separate.
+cleanup C:14→48GiB and155.9GiB internal is not compaction. Actual03:39 df C:35.24GiB,
+buildvolume614.86GiB; these are separate.
 
 ## Trees and frozen inputs
 
@@ -97,9 +97,13 @@ a time based on that profile. Singleton misses add full-menu overhead; count
 skipping removes incidental memo warming as well as ranking work. Exact gameplay
 and finite-budget quality need real checks. Existing minimal pure-trigger patch
 remains a separate unapplied candidate with its recorded modest opportunity.
+The [conditional current-policy profiling plan](cantrips-current-cost-profile-plan-20261223.md)
+records representative physical-game selection, small-lane admission, separate
+bounded perf windows and normal-completion supervision. All profiling remains
+UNRUN; this plan does not alter or sample the running timed comparison.
 
 - PRIMARY `/workspaces/MagicDeckTester`, `wip/notrade-cantrips-20261222`, last
-  pushed **cae592b5d** including both unapplied drafts. Runtime a7bb2d71d8e3bc656f051d3d6f5a8d51eeb078d1
+  pushed **9b1e986a3** including both unapplied drafts and03:24 continuity checkpoint. Runtime a7bb2d71d8e3bc656f051d3d6f5a8d51eeb078d1
   unchanged. NoTrade freeze prerequisite released after full qualification.
   Untracked build.lock/run4.pid belong to existing runs; preserve.
 - PRIVATE `.claude/worktrees/cantrips-convergence-20261222-codex`, branch
@@ -161,9 +165,9 @@ remains a separate unapplied candidate with its recorded modest opportunity.
    STARTED01:54:59.415339,32workers and64MiBstack/eightactualprovider+depth+budget
    settings verified. FirstHinataoutcomes streaming, no ratio/quality verdict.
    Initial13files+pins published logs/cantrips-selected-early-cost-4dd8-1111-20261223-codex/launch.
-   ROOT25min fire01:59 serves first10min utilization check. At03:14 audit engine
-   used30.99CPUcores/all32busy;962outcomes streamed. Latest03:24 count1012,
-   including492/500 firstCantripsseed and71/500 secondseed plus449Hinata.
+   ROOT25min fire01:59 serves first10min utilization check. At03:39 audit engine
+   used30.90CPUcores/all32busy;1083outcomes streamed,
+   including495/500 firstCantripsseed and139/500 secondseed plus449Hinata.
    No completed comparison or cost verdict. Freeze remains.
    Afteractual2199launcher0 AND timer0, run `python3 STAGE/driver.py compare STAGE
    --launcher-exit STAGE/launcher-exit.json`; requirefull1700 and actualcost<=3
