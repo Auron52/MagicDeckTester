@@ -1,3 +1,12 @@
 {
- "entries": []
+ "entries": [
+  {
+   "branch": "land/one-applier-20261223",
+   "head_since": "2026-12-23T20:14:53Z",
+   "host": "839667a3a15d",
+   "id": "839667a3a15d:land/one-applier-20261223",
+   "joined": "2026-12-23T20:14:53Z",
+   "note": ""
+  }
+ ]
 }
