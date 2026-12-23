@@ -4,10 +4,11 @@ The one-applier source and independent oracle correction are ready for the **sep
 
 ## What the study has established
 
-- A's ordered resource model can pay many recorded current-line sequences, but its coverage is incomplete. The six-deck screen found 25 later-cast refusals despite a payable current bill; Jumbo game 1's `Overgrowth → Surrak and Goreclaw → Green Sun's Zenith` remains a concrete model question (`l2-sequence-sixdeck-report.md`). The deferred Aura-host first-payment timing bug has been fixed and independently replayed (`l2-jumbo-hostfix-report.md`).
+- A's ordered resource model can pay many recorded current-line sequences, but its coverage is incomplete. The six-deck screen initially found 25 later-cast refusals despite a payable current bill. Releasing the temporarily reserved Aura host between casts resolved 17, including Jumbo game 1's `Overgrowth → Surrak and Goreclaw → Green Sun's Zenith`; the old diagnosis in `l2-sequence-sixdeck-report.md` is superseded by `l2-reserved-host-report.md`. The separate first-payment Aura-host timing bug has also been fixed and independently replayed (`l2-jumbo-hostfix-report.md`). Of the eight remaining ordered refusals, seven recorded continuations differ from execution. Jumbo game 6's `Green Sun's Zenith X=1 → Finale of Devastation X=1` is the remaining realized line: the tutor fetches Arbor Elf, which is equipped with Lightning Greaves before the later bill. The static model omits that fetched source (`l2-remaining-sequence-audit.md`).
 - The base source-price estimate can lose complete copied Hinata wins. One-source exclusions restore two earlier directional losses, but miss held-out game 17 because every candidate leaves Mountain #31 open. Two-source exclusion finds a legal Mountain-tapping payment; a pair gate on unseen lines with at least six open sources retains the observed gain without a copied-score loss in 720 games (`l2-flex-pair-gates-720-report.md`).
 - Source-price perturbation also generates the game 17 payment, but its normal ranker misses that gain and loses a copied win on game 31. The price sweep is not a viable ranked arm (`l2-flex-price-720-report.md`).
 - The model originally skipped X-cost cards in future hand/deck demands. Adding X=1 everywhere improved some bare priced Hinata payments in 720 games but lost two bare priced wins on disjoint fresh seeds. Separating X=1 ranking from the base source-price ledger removes those losses (`l2-flex-x1-fresh-480-report.md`, `l2-x1-rankonly-corpora-report.md`).
+- A fixed sequence that crosses a battlefield tutor cannot be proved payable or unpayable without the fetched creature and its enter effects. The resource model now reports `Unmodeled` there, and the segment study cuts at the tutor even when the payer's `line_opens_unseen` flag is false. In 720 games, 22 Jumbo fixed-sequence verdicts became unknown, all 18 live win files and every flex score row stayed equal, and four zero-win fixed-sequence score rows disappeared (`l2-tutor-boundary-report.md`).
 
 ## Current best copied arm
 
@@ -17,8 +18,8 @@ The 720-game original corpus has one flex copied-score improvement, fixed Hinata
 
 ## Next gates
 
-1. Localize the remaining ordered-line refusals against the native/applier trace, beginning with Jumbo game 1. A payer that refuses a legal line cannot replace native.
-2. Build a default-off live-path prototype only after the model can cover its intended calls and the independent oracle catches payment defects. Compare it with native at shipped play settings, including viewer and non-clairvoyant behavior.
+1. Build a prepayment option interface and a default-off live-path prototype. The current scorer chooses from a postpayment receipt; the live candidate must be computed before native pays and served by the existing safe hook. Keep the tutor replan boundary and the independent oracle. Compare with native at shipped play settings, including viewer and non-clairvoyant behavior.
+2. Model a known fetched creature's mana effect only if a hard line across the tutor becomes necessary. The current static fixed-sequence model honestly reports `Unmodeled`; its segment policy replans after the tutor.
 3. Measure cost on matched workloads and keep the soft demand ranking bounded. Exact scenario continuation ranking is an offline bound, with a heavy tail (`l2-scenario-cost-report.md`).
 
 The one-applier adoption review and the choice of native-upgraded versus A-core as the single payer remain distinct decisions.

@@ -400,7 +400,7 @@ static std::optional<manaoracle::PayOption> ObservePricedBillImpl(const postappl
     const GameState& board = payment.pre;
     const auto& player = board.ActivePlayer();
     std::size_t modeled_actions = payment.line_actions.size();
-    if (segment_line && payment.line_opens_unseen && modeled_actions > 1)
+    if (segment_line && modeled_actions > 1)
     {
         // A draw/search changes the options available to the continuation.
         // The actual applier re-plans there. Use its existing breakpoint
@@ -424,7 +424,8 @@ static std::optional<manaoracle::PayOption> ObservePricedBillImpl(const postappl
             // replan; a draw still ends the hard segment.
             const bool known_target = known_wish && def != nullptr
                 && def->params.tutor_to_hand && def->params.wish_from_sideboard;
-            if (creature_tutor || (!known_target && TurnSolver::PlanOpensBreakpointForTest(board, prefix) != 0))
+            if (creature_tutor || (payment.line_opens_unseen && !known_target
+                                   && TurnSolver::PlanOpensBreakpointForTest(board, prefix) != 0))
             { modeled_actions = i + 1; break; }
         }
     }

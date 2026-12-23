@@ -1,0 +1,40 @@
+{
+  "jobs": [
+    {
+      "name": "jumbo_l2root_s1569001",
+      "deck": "decks/Jumbo Cactuar/Jumbo Cactuar.cod",
+      "profile": "decks/Jumbo Cactuar/Jumbo Cactuar.profile.json",
+      "games": 1,
+      "seed": 1569034,
+      "game_index": 33,
+      "budget_ms": 20
+    },
+    {
+      "name": "jumbo_l2root_s2573001",
+      "deck": "decks/Jumbo Cactuar/Jumbo Cactuar.cod",
+      "profile": "decks/Jumbo Cactuar/Jumbo Cactuar.profile.json",
+      "games": 1,
+      "seed": 2573021,
+      "game_index": 20,
+      "budget_ms": 20
+    },
+    {
+      "name": "jumbo_l2root_s2573001",
+      "deck": "decks/Jumbo Cactuar/Jumbo Cactuar.cod",
+      "profile": "decks/Jumbo Cactuar/Jumbo Cactuar.profile.json",
+      "games": 1,
+      "seed": 2573017,
+      "game_index": 16,
+      "budget_ms": 20
+    },
+    {
+      "name": "jumbo_l2root_s3573001",
+      "deck": "decks/Jumbo Cactuar/Jumbo Cactuar.cod",
+      "profile": "decks/Jumbo Cactuar/Jumbo Cactuar.profile.json",
+      "games": 1,
+      "seed": 3573018,
+      "game_index": 17,
+      "budget_ms": 20
+    }
+  ]
+}

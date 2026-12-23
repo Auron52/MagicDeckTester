@@ -121,6 +121,52 @@ TEST_CASE("one-payer study: isolated resource core spends a spell-created Treasu
           == manasolve::Verdict::Payable);
 }
 
+TEST_CASE("one-payer study: later bill after a battlefield tutor needs the fetched source model")
+{
+    EnsureCards();
+    GameState state = Board({"Forest", "Forest", "Concordant Crossroads"},
+                            {"Green Sun's Zenith", "Elvish Mystic"});
+    const CardDefinition* elf = CardDatabase::Instance().Lookup("Arbor Elf");
+    REQUIRE(elf != nullptr);
+    Card fetched = elf->card;
+    fetched.m_number = 200;
+    state.players[0].library.push_back(fetched);
+    Action zenith = Cast(state, "Green Sun's Zenith");
+    zenith.chosen_x = 1;
+    zenith.cost.generic = 1;
+    zenith.tutor_target = "Arbor Elf";
+    const auto line = Run(state, {zenith, Cast(state, "Elvish Mystic")});
+    CHECK(line.kind == manasolve::Verdict::Unmodeled);
+    CHECK(line.unmodeled_reason.find("battlefield tutor") != std::string::npos);
+}
+
+TEST_CASE("one-payer study: segment stops at a battlefield tutor without an unseen-line flag")
+{
+    EnsureCards();
+    GameState state = Board({"Forest", "Forest", "Forest"},
+                            {"Green Sun's Zenith", "Elvish Mystic"});
+    const CardDefinition* elf = CardDatabase::Instance().Lookup("Arbor Elf");
+    REQUIRE(elf != nullptr);
+    Card fetched = elf->card;
+    fetched.m_number = 200;
+    state.players[0].library.push_back(fetched);
+    Action zenith = Cast(state, "Green Sun's Zenith");
+    zenith.chosen_x = 1;
+    zenith.cost.generic = 1;
+    zenith.tutor_target = "Arbor Elf";
+    postapply::PayRec payment;
+    payment.pre = state;
+    payment.post = state; // an unchanged marker makes a legal option observable
+    payment.cost = zenith.cost;
+    payment.line_actions = {zenith, Cast(state, "Elvish Mystic")};
+    payment.has_spell = true;
+    payment.spell = state.players[0].hand.front();
+    CHECK_FALSE(manasolve::study::ObservePricedSequence(payment, 0, 0, 0, 0,
+                                                        "test", "sequence", 0).has_value());
+    CHECK(manasolve::study::ObservePricedSegment(payment, 0, 0, 0, 0,
+                                                 "test", "segment", 0).has_value());
+}
+
 TEST_CASE("one-payer study: priced source remains open after a legal payment")
 {
     EnsureCards();

@@ -1526,7 +1526,7 @@ void EffectOfHandCycle(const GameState& s, const Step& st, int pos, LineModel& m
 
 // The in-line effects NOT modelled yet. "hard": the line cannot be answered. "soft": an effect that can only ADD
 // supply, so a line payable without it is still payable (the certificate does not use it).
-void CastUnmodeled(const GameState& s, const Step& st, int pos, LineModel& m)
+void CastUnmodeled(const GameState& s, const Step& st, int pos, LineModel& m, bool countered)
 {
     const CardParams& q = st.def->params;
     const std::string nm = st.def->card.m_name.str();
@@ -1538,6 +1538,12 @@ void CastUnmodeled(const GameState& s, const Step& st, int pos, LineModel& m)
     if (q.creates_treasures > 0 && q.solo_target_trick)
     { omitted("possible copied treasure trigger: " + nm); }
     if (q.untap_x_mana_sources) { omitted("untap ritual: " + nm); }
+    // The fetched creature and its enter effects can change later supply in
+    // either direction. A static line that omits that resolution cannot prove
+    // either Payable or Unpayable for a later step. A lone tutor bill is fine.
+    if (q.tutor_to_battlefield_single && !countered
+        && pos + 1 < static_cast<int>(m.pays.size()))
+    { m.hard_unmodeled = "battlefield tutor outcome before later step: " + nm; return; }
     if (q.cost_less_per_basic_land_type > 0 || q.cost_less_controlled_dragon_mv || q.cost_less_per_life_below_start)
     { if (pos > 0) { m.hard_unmodeled = "dynamic cost after earlier steps: " + nm; } }
     (void)s; (void)pos;
@@ -2380,7 +2386,7 @@ LineModel BuildLineCore(const LineQuery& q, const BoardModel& bm, const std::vec
             if (countered)
             {
                 if (cast_card != nullptr) { declared_hand.push_back(cast_card); }
-                CastUnmodeled(s, st, ip, m); break;
+                CastUnmodeled(s, st, ip, m, countered); break;
             }
             if (cp.is_land_aura && cp.land_aura_extra_mana > 0) { EffectOfLandAura(s, st, ip, m); }
             if (cp.land_tap_bonus > 0) { EffectOfLandTapBonus(s, st, ip, m); }
@@ -2422,7 +2428,7 @@ LineModel BuildLineCore(const LineQuery& q, const BoardModel& bm, const std::vec
                 m.enabler_effect[pos] = true;
             }
             EffectOfScalerGrowth(s, st, ip, m);
-            CastUnmodeled(s, st, ip, m);
+            CastUnmodeled(s, st, ip, m, countered);
             // A normal hand cast resolves to the graveyard before a later flashback.
             // Exile/buyback/alternative destinations do not supply this receipt.
             if (!order_free && !flashback && cast_card != nullptr && cp.flashback_cost.has_value()
