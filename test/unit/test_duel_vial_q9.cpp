@@ -754,6 +754,20 @@ TEST_CASE("Duel Q9: a Vialed Incinerator Image arms damage tracking and keeps it
     CHECK(active_after.battlefield[static_cast<std::size_t>(xi)].card.m_name == "Chandra's Incinerator");
     CHECK(active_after.battlefield[static_cast<std::size_t>(xi)].copy_printed_name == "Phantasmal Image");
 
+    // On the next turn, rebuilding the active projection must arm the watcher
+    // even though Merfolk's printed decklist has no Incinerator.
+    GameState next_active = FreshQ9();
+    REQUIRE_FALSE(next_active.deck_tracks_noncombat_damage);
+    (void)duel::Project(next_active, duel::Snapshot(owner_after));
+    CHECK(next_active.deck_tracks_noncombat_damage);
+    REQUIRE(FindQ9(next_active, kProjBase + 12) >= 0);
+    Permanent projected_victim;
+    projected_victim.card = RealQ9("Llanowar Elves", 62);
+    projected_victim.controller_index = projected_victim.owner_index = 0;
+    next_active.battlefield.push_back(projected_victim);
+    RecordNoncombatDamageToPlayer(next_active, 1, 0, 3);
+    CHECK(FindQ9(next_active, 62) < 0);
+
     Permanent victim;
     victim.card = RealQ9("Llanowar Elves", 61);
     victim.controller_index = victim.owner_index = 1;

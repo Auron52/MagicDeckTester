@@ -436,6 +436,11 @@ Given Project(GameState& s, const PublicView& v)
         s.battlefield.push_back(pp.perm);
         g.perms.emplace_back(pp.perm.card.m_number, pp.perm.tapped);
         if (pp.perm.islandize_target != 0) { s.deck_has_islandize = true; }   // a stamp: true is always sound
+        // An Image can copy Incinerator even when the opponent's deck has no printed copy.
+        // Its projected trigger needs damage history on this active side.
+        const CardDefinition* projected_def = CardDatabase::Instance().LookupCached(pp.perm.card);
+        if (projected_def != nullptr && projected_def->params.incinerator_damage_trigger)
+        { s.deck_tracks_noncombat_damage = true; }
         // WP9 (R2-23): a devotion god's live twin needs RefreshDevotionCreatures here (the stamp's default is true).
         if (!pp.perm.def_absent)
         {
@@ -2607,6 +2612,9 @@ int DevelopTo(GameState& s, const PublicView& v, const std::vector<int>& prev, c
         if (const Permanent* f = InView(v, p.card.m_number))
         {
             p.card = f->card;
+            const CardDefinition* projected_def = CardDatabase::Instance().LookupCached(p.card);
+            if (projected_def != nullptr && projected_def->params.incinerator_damage_trigger)
+            { s.deck_tracks_noncombat_damage = true; }
             // WP5c. ... and the view's until-end-of-turn pumps. Against a type-statics deck (Enchanted Evening /
             // Opalescence: ArmCrossSide) Snapshot sends a creature's PRINTED base (+ its static 7c/7d modifiers) and
             // carries its owner's until-end-of-turn pumps -- prowess, firebreathing -- in temp_power_bonus /
@@ -2627,6 +2635,9 @@ int DevelopTo(GameState& s, const PublicView& v, const std::vector<int>& prev, c
         q.damage = 0;
         // A forecast Hexcatcher is not one the own-turn counter model may read (GameState::duel_fc_hex).
         if (DuelIsHexcatcher(q.card) && s.duel_fc_hex < 255) { ++s.duel_fc_hex; }
+        const CardDefinition* projected_def = CardDatabase::Instance().LookupCached(q.card);
+        if (projected_def != nullptr && projected_def->params.incinerator_damage_trigger)
+        { s.deck_tracks_noncombat_damage = true; }
         s.battlefield.push_back(std::move(q));
         ++added;
     }
