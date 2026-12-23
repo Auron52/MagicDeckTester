@@ -29,6 +29,14 @@ def fold(digest):
     return f'{value:016x}'
 
 
+def saved_row(path, fields, game_index):
+    rows = [line.split() for line in path.read_text().splitlines()
+            if line.strip() and not line.startswith('#')]
+    require(len(rows) == 1 and len(rows[0]) == fields
+            and rows[0][0] == str(game_index), 'Wrong saved physical identity')
+    return rows[0][1:]
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('stage', type=Path)
@@ -110,11 +118,8 @@ def main():
         require(len(settings) == 1, 'Wrong effective play settings')
         saved = {}
         for extension, fields in (('wins', 3), ('units', 2)):
-            rows = [line.split() for line in (stage / 'wins' / f'{name}.{extension}')
-                    .read_text().splitlines() if line.strip() and not line.startswith('#')]
-            require(len(rows) == 1 and len(rows[0]) == fields and rows[0][0] == '0',
-                    'Wrong saved local identity')
-            saved[extension] = rows[0][1:]
+            saved[extension] = saved_row(stage / 'wins' / f'{name}.{extension}',
+                                         fields, job['game_index'])
         wt, digest = int(saved['wins'][0]), saved['wins'][1]
         units = int(saved['units'][0])
         require((wt, digest, units) == (expected['turn'], expected['digest'], expected['units']),
@@ -128,6 +133,11 @@ def main():
         physical.append(dict(name=name, seed=job['seed'], game_index=job['game_index'],
                              turn=wt, digest=digest, units=units))
     require(not list((stage / 'wins').glob('*.partial')), 'Persisted partials remain')
+    expected_files = {f'{job["name"]}.{extension}' for job in jobs
+                      for extension in ('wins', 'units')}
+    require({path.name for path in (stage / 'wins').iterdir()
+             if not path.name.endswith('.abandoned')} == expected_files,
+            'Unexpected persisted outcome inventory')
     require(not any(line.strip() and not line.startswith('#')
             for path in (stage / 'wins').glob('*.abandoned')
             for line in path.read_text().splitlines()), 'Abandoned diagnostic games')
