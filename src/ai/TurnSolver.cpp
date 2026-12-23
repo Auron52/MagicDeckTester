@@ -128477,7 +128477,7 @@ static thread_local int t_prep_run_fold_override = -1;
 void SetMainPreparationFoldsForTest(int unspent, int run);
 void SetMainPreparationFoldsForTest(int unspent, int run)
 { t_prep_unspent_fold_override = unspent; t_prep_run_fold_override = run; }
-// Storage-only A/B seam: -1 is production, 0 copies every child, 1 borrows no-op passes.
+// Test-only storage comparison: -1 (production) and 0 copy every child; 1 borrows no-op passes.
 static thread_local int t_prep_pass_copy_override = -1;
 static thread_local std::uint64_t t_prep_pass_borrows = 0;
 void SetMainPreparationPassCopyForTest(int value);
@@ -130157,12 +130157,14 @@ static std::vector<TurnSolver::Plan> MainPreparationPlans(const GameState& state
                 if (reorderable) { ++census.run_skip; continue; }
             }
             ConsumeAt(budget, unitsite::kDeadCross);
+            // Production retains the original copy: the borrowing candidate showed no useful timed gain.
+            // Explicit test mode 1 remains available to reproduce its bounded comparisons.
             // An already-drawn empty-stack Pass returns Complete immediately,
             // without touching the board. It is rank zero (visited last), so
             // this node can serve as that endpoint without copying every zone.
             // Keep constructors, the actual step, keys/read witnesses, accounting
             // and endpoint handling identical; only changing steps own a child.
-            const bool borrowed = t_prep_pass_copy_override != 0
+            const bool borrowed = t_prep_pass_copy_override == 1
                 && it->kind == RKind::Pass && node.state.stack.empty();
             std::optional<GameState> owned_child;
             if (!borrowed) { owned_child.emplace(node.state); }
