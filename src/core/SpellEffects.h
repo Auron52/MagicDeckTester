@@ -5880,7 +5880,7 @@ inline int PrintedSpellManaValue(const CardDefinition& def)
 // (CreateTokenCopyOfCard: Doubling Season, Marwyn's watcher). Re-found by m_number: the cascade may have
 // moved the vector. No-op for every card that is not a squad face.
 inline void CreateTokenCopyOfCard(GameState& state, int controller, const Card& src,
-                                  bool also_artifact = false);   // defined below
+                                  bool also_artifact = false, bool image_target_sac = false);   // defined below
 inline void ResolveSquadCopies(GameState& state, int controller, int entrant_number, const CardDefinition& face)
 {
     if (face.params.kick_times <= 0 || face.params.kicked_base_name.empty()) { return; }
@@ -12979,7 +12979,8 @@ inline void CreateTokens(
 // Doubled by Doubling Season exactly like CreateToken -- this is a SECOND, separate token funnel
 // (it does not route through CreateToken), so it needs its own shift or a copy-token deck would
 // silently miss the doubling.
-inline void CreateTokenCopyOfCard(GameState& state, int controller, const Card& src, bool also_artifact)
+inline void CreateTokenCopyOfCard(GameState& state, int controller, const Card& src,
+                                  bool also_artifact, bool image_target_sac)
 {
     const int reps = 1 << DoublerShift(state, controller, /*for_tokens=*/true);
     for (int i = 0; i < reps; ++i)
@@ -12987,6 +12988,7 @@ inline void CreateTokenCopyOfCard(GameState& state, int controller, const Card& 
         Permanent token;
         token.card              = src;
         if (also_artifact) { token.card.AddType(CardType::Artifact); }
+        if (image_target_sac) { token.copy_printed_name = "Phantasmal Image"; }
         token.card.m_def        = nullptr;                       // re-resolve by name (same def)
         token.card.m_number     = state.next_token_number++;     // fresh per-copy id
         token.controller_index  = controller;
@@ -18959,6 +18961,16 @@ inline void OnCreatureDies(GameState& state, int dead_controller, const Card& de
     if (duelcensus::On() && dead_card.IsCreature())   // WP-S0 census (logging only): its dies trigger and dies watchers
     { duelcensus::Note(state, duelcensus::Ev::Dies, duelcensus::EvArgs{ &dead_card, dead_controller, 1, nullptr }); }
     const int gy_owner = dead_owner >= 0 ? dead_owner : dead_controller;
+    // The token created by a dying Vaultborn Image copies the Image's copied
+    // characteristics, including its acquired "sacrifice when targeted" ability.
+    // Its physical printed face in the graveyard identifies that source.
+    bool dead_was_image_copy = false;
+    if (!dead_was_token && dead_card.m_name == "Vaultborn Tyrant")
+    {
+        const auto& gy = state.players[gy_owner].graveyard;
+        dead_was_image_copy = std::any_of(gy.begin(), gy.end(), [&](const Card& c)
+        { return c.m_number == dead_card.m_number && c.m_name == "Phantasmal Image"; });
+    }
     if (dead_controller == state.active_player_index)
     { state.permanent_left_under_control_this_turn = true; }
     // MORBID (GameState::creature_died_this_turn). Only a CREATURE dying counts: the shared
@@ -19177,7 +19189,8 @@ inline void OnCreatureDies(GameState& state, int dead_controller, const Card& de
         // copy is of dead_card itself. The copy's enter fires the watchers (gain 3 / draw 1).
         if (wp.dies_trigger_copy_self_token && !dead_was_token)
         {
-            CreateTokenCopyOfCard(state, dead_controller, dead_card, /*also_artifact=*/true);
+            CreateTokenCopyOfCard(state, dead_controller, dead_card,
+                                  /*also_artifact=*/true, dead_was_image_copy);
         }
         if (wp.dies_trigger_impulse_exile && !ap.library.empty())
         {

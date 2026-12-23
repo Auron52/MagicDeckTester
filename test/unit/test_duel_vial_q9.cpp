@@ -714,6 +714,7 @@ TEST_CASE("Duel Q9: a Vialed Vaultborn Image keeps its watcher and dies into an 
         if (p.controller_index != 0 || !p.is_token || p.card.m_name != "Vaultborn Tyrant") { continue; }
         CHECK(p.card.HasType(CardType::Artifact));
         CHECK(CardHasSubtype(p.card, "Illusion"));
+        CHECK(p.copy_printed_name == "Phantasmal Image");
         token_number = p.card.m_number;
     }
     REQUIRE(token_number >= 0);
@@ -722,7 +723,7 @@ TEST_CASE("Duel Q9: a Vialed Vaultborn Image keeps its watcher and dies into an 
         [&](const duel::PubPerm& pp) { return pp.perm.card.m_number == kProjBase + token_number; });
     REQUIRE(projected_token != public_after.perms.end());
     CHECK(projected_token->perm.card.HasType(CardType::Artifact));
-    SacrificePermanentAt(owner_after, 0, FindQ9(owner_after, token_number));
+    REQUIRE(SacrificeTargetedImageCopy(owner_after, token_number));
     CHECK(FindQ9(owner_after, token_number) < 0);
     CHECK_FALSE(InZoneQ9(owner_after.players[0].graveyard, token_number));
     CHECK(owner_after.players[0].life == 29);       // a token death makes no replacement token
