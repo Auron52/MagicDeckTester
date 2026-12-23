@@ -1,6 +1,6 @@
 # No-trade and Cantrips — active Codex handoff
 
-Updated **2026-12-23 05:57 UTC**. Sole owner **Codex `/root`**.
+Updated **2026-12-23 06:04 UTC**. Sole owner **Codex `/root`**.
 Goal **01a29b50-a2ee-7de3-a124-459cf5650049 ACTIVE**: pull, finish the no-trade
 handoff, then complete Cantrips through analyze-deck convergence. Continue the
 remaining authorized work; a report or running process is not completion.
@@ -9,6 +9,16 @@ remaining authorized work; a report or running process is not completion.
 **5.1622054x >3x**: Cantrips304,899.176ms/game, Hinata59,063.7433ms/game,
 worst searched std d5 shapes with seeds pooled. About41.885% reduction required
 to clear3x against this reference. Larger quality remains UNRUN/unadmitted.
+Latest build stage: v1 source compiled but newtest failed API compilation; actual
+build/launcher1, separate timer0, completion2492 settled, negative archived intact.
+Test-only correction b198cd12e normallypushed; source0d6f unchanged, testd96e.
+V2 officialbuild+10functional checks admitted fresh32CPU/20.095GiBavailable06:03,
+OUTR/empty-pass-copy-v2-supervision STAGEDSHA
+28976f4961031d1a6b1211a8643ac504e3ff699122b1ed95b6a3b5e3216ddf3d.
+Outer358273/session53743, host358287 awaiting sourcepinverification/build.
+Completion2515 VERIFIED beforeGO; separate2h358292/session36271 next08:03:07.324072.
+No runtime outcomes yet. Publishedv2 host/qualifier have separatepins; oldv1 untouched.
+
 Current1111 diagnostic v2 RUNNING: immutable
 `build/runs/cantrips-current-cost-profile-4dd8-1111-v2-20261223-codex`, stageSHA
 2210235b00da05b6281a4198842bd08de357fd4f0adaef786d5c7a40c802f37c.
@@ -89,7 +99,7 @@ rulings and deck evidence are in [analysis-Cantrips.md](analysis-Cantrips.md).
   PID194307/session1945/cell1136 actual04:57:23.974966 AUDITED04:57:55 via root-2h-status-0457-audit.json;
   next06:57:24.040756. All10PIDs live;1566outcomes, no completed comparison.
   Inspect progress and advance stages on every fire.
-- `OUTC/owner-lease.json` renewed05:54:57; renew while active. A heartbeat younger
+- `OUTC/owner-lease.json` renewed06:03:57; renew while active. A heartbeat younger
   than35minutes bars takeover; uncertain ownership means read-only inspection.
 - Keep the turn active. Active-cell timers and standby are verified only while
   the conversation survives. Local attachment of saved automation is UNVERIFIED;
@@ -181,13 +191,20 @@ and two-game qualification. Host/loader/engine/perf execution remains UNRUN.
   unchanged. NoTrade freeze prerequisite released after full qualification.
   Untracked build.lock/run4.pid belong to existing runs; preserve.
 - PRIVATE `.claude/worktrees/cantrips-convergence-20261222-codex`, branch
-  `wip/cantrips-convergence-20261222-codex`: HEAD **f90f999973138d7532144ec44679cd2a12b04dc0**
-  NORMAL PUSHED, source **4dd8bf680fc7fc145c44fbc91a11b02444cf7944**,
-  test **e7b70effe5e71d21a5e631d2f7bded71c1d54d34**. Fresh official5targets and
-  all10functional checks GREEN, process0; source/test comparison freeze released after actual strict4dd8cost comparison. No edits before current profiling. Published27
-  pinned files `logs/cantrips-spawn-mm-repair-20261222-codex`. Scripts remain
-  PINNED by oldbaselinejobs; no priority integration. Buckets+cantripON and
-  scry+reorderOFF WIP defaults, no adoption. Source-only repair d13c9e8f1.
+  `wip/cantrips-convergence-20261222-codex`: HEAD **b198cd12e72f299c170a6ec8bc9ccaf29c903b7a**
+  (test-only compile API repair after4cda2341f), source
+  **0d6f1ca852c74e97bffcdbdfc79a9a2795a8b913**, tests
+  **d96e464763fa56d2b89a4501acb228fd4ee21481**. Copy-only source optimization;
+  current functional/PGO/cost qualification pending. Preserve v1 actual build1
+  compile negative (CAPTURE arity and script wrapper reset); actualparent1/timer0,
+  completion2492 settled. Source compiled; no runtime tests executed in v1.
+  V2 uses three separate CAPTURE calls and complete Plan equality (the existing
+  script wrapper already compares owned values); source unchanged. Fresh v2
+  stage/workers/admission/waiter/timer pending below. Source/test freeze through
+  this qualification; scripts remain pinned by oldbaseline jobs.
+  Historical f90/source4dd8/teste7b had all10functional checks/currentPGO/WindowsCI
+  GREEN and actual full1700 cost5.1622054x; it does not qualify this new source.
+  Buckets+cantripON and scry+reorderOFF WIP defaults, no policy adoption.
 - Prototype `OUTR/lethal-response-fixture-tree`: HEAD **3bcc712c67589b994ef63dfbba2d74a5da15aea1**,
   source **894b69bb43bc20984d842ad238700033a6ffc279**,
   test **a79bcc667749cf451c380013216a39932f9a54ab**. Pure-prefix-v5 all11checks

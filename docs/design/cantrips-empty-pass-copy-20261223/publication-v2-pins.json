@@ -1,0 +1,9 @@
+{
+  "utc": "2026-12-23T06:04:18.477065+00:00",
+  "scope": "V2 host/qualifier differ only in new stage tag. Test-only b198 fixes CAPTURE arity and uses existing value-comparing script wrapper; source0d6f unchanged. Original source review at4cda remains historical exactpins. Runtime pending.",
+  "pins": {
+    "run-development-build-v2.py": "2b2a03f7911c95273cb9becbf4ef6ba2bf0c762347d6e8d9d915f0b2832999fd",
+    "qualify-functional-v2.py": "d0831bbab7fb8291d82267e41bf7ba691804ad1d1305c6b88aeeb80a02631feb",
+    "watch-development-build.py": "5b1250b588de35886b42ad4e4873f45244a45c0b75027a0c8bbfecac54952841"
+  }
+}
