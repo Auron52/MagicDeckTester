@@ -2863,3 +2863,29 @@ trigger-time decision boundary as an open follow-up, independent of the
 provider's Terastodon-specific target prune and numeric width trial.
 The post-worktree reference scan passed: 102 checkouts/worktrees scanned, every
 untracked or modified reference protected on origin or the autosave branch.
+
+## CODEX final-tip census and Codex-play staging (2026-12-23 ~08:39 UTC)
+
+`build/scratch/duel/stage3_current/manifest.json` freezes the 200 CEN jobs
+from the completed census, excluding the 80 CNR repeats now that Q12's cycle
+rule is default on. This gives ten deals for each of the twenty ordered
+five-deck pairings, with identical job specifications and paired seat-swap
+seeds as the frozen census; each ordered pair has five games on the play. Its
+SHA-256 is `5a83e39cbbf1dfdf36c257c9c15bd8dd8230a4a28774714e4150601115243650`.
+The matching zero-game dry manifest and `run_final_tip.sh` are staged in that
+scratch directory. The runner requires an explicit worktree and full source
+head, dry-parses before play, holds both big-box locks, saves both sides' logs
+and traces, then invokes `scripts/verify_duel_small_set_census.py`. It has not
+been launched: the final integrated source/cap and exact-head gate must settle
+first. No existing census output is reused.
+
+`codex_play_matrix.json` stages twenty distinct same-agent external-play duel
+cells: each of the five decks pilots against each of the other four, with two
+play and two draw seeds per pilot, disjoint from the census. All deck and
+profile files exist. The eventual Codex-play sweep will read each deck's
+`cards.json` definitions, use the integrated binary, check every flagged
+state/legality issue, and record the actual Codex driver. No sweep game has
+run yet. The Terastodon menu selector in the width-trial head `500583301` is
+text-identical to the one in the integrated `c0d2ff679` head, so the matched
+cap experiment measures the same selector that stage 3 will use; any adopted
+default still needs a fresh exact-head integrated gate.
