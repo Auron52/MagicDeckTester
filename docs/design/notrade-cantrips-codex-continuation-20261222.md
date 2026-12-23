@@ -1,6 +1,6 @@
 # No-trade and Cantrips — active Codex handoff
 
-Updated **2026-12-23 01:56 UTC**. Sole owner **Codex `/root`**.
+Updated **2026-12-23 02:02 UTC**. Sole owner **Codex `/root`**.
 Goal **01a29b50-a2ee-7de3-a124-459cf5650049 ACTIVE**: pull, finish the no-trade
 handoff, then complete Cantrips through analyze-deck convergence. Continue the
 remaining authorized work; a report or running process is not completion.
@@ -19,11 +19,12 @@ rulings and deck evidence are in [analysis-Cantrips.md](analysis-Cantrips.md).
   replacement ACK verified, oldtimer82 retired. Outgoing finalreference scan
   PID289358/session43518 supervised88/89, no taskownership transfer.
 - ROOT25min: PID188084/session94757/completion1084, `OUTC/root-status-watch.py`.
-  Actual fire01:34:13.751009 AUDITED via root-status-0134-audit.json;
-  next01:59:13.751376. Overall2h
+  Actual fire01:59:13.758004 AUDITED via root-status-0159-audit.json, including
+  first10min costutilization actual31.09cores/nohealthfailures;
+  next02:24:13.767031. Overall2h
   PID194307/session1945/cell1136 actual00:57:23.939278 AUDITED via root-2h-status-0057-audit.json;
   next02:57:23. Inspect progress and advance stages on every fire.
-- `OUTC/owner-lease.json` renewed01:34:23; renew while active. A heartbeat younger
+- `OUTC/owner-lease.json` renewed01:59:47; renew while active. A heartbeat younger
   than35minutes bars takeover; uncertain ownership means read-only inspection.
 - Keep the turn active. Active-cell timers and standby are verified only while
   the conversation survives. Local attachment of saved automation is UNVERIFIED;
@@ -64,7 +65,7 @@ cleanup C:14→48GiB and155.9GiB internal is not compaction. Actual00:56 df C:36
 ## Trees and frozen inputs
 
 - PRIMARY `/workspaces/MagicDeckTester`, `wip/notrade-cantrips-20261222`, last
-  pushed **0b91fe30d**. Runtime a7bb2d71d8e3bc656f051d3d6f5a8d51eeb078d1
+  pushed **aa2f0e86a**. Runtime a7bb2d71d8e3bc656f051d3d6f5a8d51eeb078d1
   unchanged. NoTrade freeze prerequisite released after full qualification.
   Untracked build.lock/run4.pid belong to existing runs; preserve.
 - PRIVATE `.claude/worktrees/cantrips-convergence-20261222-codex`, branch
@@ -191,12 +192,17 @@ normalexitreceipt required before cachedfollowup.
 At01:36 actual81/400 completed and eight offline cleanup trace blocks observed;
 partial-positive-0136.json records this positive observation. No final label count,
 current-policy quality loss or inertness conclusion. Finish original400 unchanged.
-Current exactPRIVATEf90/source4dd8/teste7b Windows run51203185523 pending,
-watcher283702/session8646/completion1980, separate2h283699/session21840 VERIFIED
-next02:02:14.432949. Prefixspawn-mm-windows-ci.*. Oldonplaya15 run51197134788
+Current exactPRIVATEf90/source4dd8/teste7b Windows run51203185523 COMPLETED SUCCESS:
+Releasebuild/unit/viewerline/refsafe allPASS, actualwatcher0 at01:50:37.796100.
+Completion1980 settled. Legacytimer283699 waited nonexistentwrapper.rc;
+identitycheckedSIGTERM02:01:15/actualPIDabsent, no fabricatedwrapperrc or timerexitcode.
+Published9files+pins logs/cantrips-current-windows-ci-20261223-codex.
+Read-only next-prune-audit agent active, ROOT acknowledgedbackup; no source/test/
+runtime ownershipdelegated. Threefuturecandidates only ifcostrequires, no edits/runs.
+Prefixspawn-mm-windows-ci.*. Oldonplaya15 run51197134788
 actuallyCANCELLED byGitHub onf90replacement; internalwatchnormal1receipt preserved,
-no build/testfailure andnoexternalnormalexitreceipt fabricated. Old93above may
-stillrun; leavefixedwork unchanged. NoCIpassclaimed. Older completedcells/timers
+no build/testfailure andnoexternalnormalexitreceipt fabricated. Historicalold93
+also complete above. CurrentCIpass is exactf90 only. Older completedcells/timers
 retired normally. Existinglatecheck instructions below are historical except
 currentidentity/freeze evidence above.
 

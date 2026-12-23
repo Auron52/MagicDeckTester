@@ -1,0 +1,91 @@
+{
+  "conclusion": "success",
+  "headSha": "f90f999973138d7532144ec44679cd2a12b04dc0",
+  "jobs": [
+    {
+      "completedAt": "2026-12-23T01:49:54Z",
+      "conclusion": "success",
+      "databaseId": 158169707978,
+      "name": "Windows build and checks",
+      "startedAt": "2026-12-23T00:29:58Z",
+      "status": "completed",
+      "steps": [
+        {
+          "completedAt": "2026-12-23T00:29:59Z",
+          "conclusion": "success",
+          "name": "Set up job",
+          "number": 1,
+          "startedAt": "2026-12-23T00:29:58Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-23T00:30:22Z",
+          "conclusion": "success",
+          "name": "Run actions/checkout@v4",
+          "number": 2,
+          "startedAt": "2026-12-23T00:29:59Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-23T00:31:19Z",
+          "conclusion": "success",
+          "name": "Configure",
+          "number": 3,
+          "startedAt": "2026-12-23T00:30:22Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-23T01:46:25Z",
+          "conclusion": "success",
+          "name": "Build (Release)",
+          "number": 4,
+          "startedAt": "2026-12-23T00:31:19Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-23T01:49:34Z",
+          "conclusion": "success",
+          "name": "Unit tests",
+          "number": 5,
+          "startedAt": "2026-12-23T01:46:25Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-23T01:49:38Z",
+          "conclusion": "success",
+          "name": "Viewer line-build check",
+          "number": 6,
+          "startedAt": "2026-12-23T01:49:34Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-23T01:49:51Z",
+          "conclusion": "success",
+          "name": "Viewer reference-safety check",
+          "number": 7,
+          "startedAt": "2026-12-23T01:49:38Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-23T01:49:53Z",
+          "conclusion": "success",
+          "name": "Post Run actions/checkout@v4",
+          "number": 14,
+          "startedAt": "2026-12-23T01:49:51Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-23T01:49:53Z",
+          "conclusion": "success",
+          "name": "Complete job",
+          "number": 15,
+          "startedAt": "2026-12-23T01:49:53Z",
+          "status": "completed"
+        }
+      ],
+      "url": "https://github.com/Auron52/MagicDeckTester/actions/runs/51203185523/job/158169707978"
+    }
+  ],
+  "status": "completed",
+  "url": "https://github.com/Auron52/MagicDeckTester/actions/runs/51203185523"
+}

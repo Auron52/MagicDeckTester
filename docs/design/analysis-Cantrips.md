@@ -27,6 +27,11 @@ Actual1700cost input1111 staged0 and engine313291 started01:54:59 with32workers,
 64MiBstack and all eight effective settings verified. Parent312952 holds
 globalheavy+both task locks; completion2199 and separate2htimer312953 active.
 Initial launch snapshots are published separately; no ratio or quality result yet.
+Current Windows CI run51203185523 completed SUCCESS for exactf90/source4dd8/teste7b:
+Releasebuild, unit tests, viewerline and reference safety allPASS. Actual observed
+watcher0 at01:50:37; published9files+pins logs/cantrips-current-windows-ci-20261223-codex.
+The old timer's wrong completion filename was explicitly retired with no invented
+wrapper receipt; the current cost watcher uses the actual launcher receipt.
 Source/test/scripts/decks remain frozen through that comparison. Independent
 ordinary launch review passed with no required fixes; ROOT admission/monitored
 GO remains required. Compiler training is not a PLAY-cost or quality certificate.
