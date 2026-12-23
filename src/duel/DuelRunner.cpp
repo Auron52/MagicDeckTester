@@ -25,6 +25,7 @@
 #include "../runner/GoldFishRunner.h"
 #include <nlohmann/json.hpp>
 #include <atomic>
+#include <chrono>
 #include <condition_variable>
 #include "../ai/NcK.h"
 #include <cstdarg>
@@ -3124,6 +3125,30 @@ static std::vector<ForecastTurn> PlayForecast(const SideConfig& ycfg, const AIEn
     lg.StartGame(std::string(), 0, std::string(), seed, {});
     eng.SetLogger(&lg);
     gamework::Begin(abandon_units);
+    // MTG_DUEL_FC_TRACE (DIAGNOSTIC, default off): the forecast game's units and wall, per turn and every 5 s from a
+    // watchdog (the game's unit meter is published through gamework::PublishTo, which nothing else arms here).
+    static const bool s_fc_trace = EnvOn("MTG_DUEL_FC_TRACE");
+    std::atomic<long long> fc_units{0};
+    std::atomic<bool> fc_done{false};
+    std::atomic<int> fc_turn{0};
+    std::thread fc_watch;
+    const auto fc_t0 = std::chrono::steady_clock::now();
+    if (s_fc_trace)
+    {
+        gamework::PublishTo(&fc_units, nullptr);
+        fc_watch = std::thread([&] {
+            int ticks = 0;
+            while (!fc_done.load())
+            {
+                std::this_thread::sleep_for(std::chrono::milliseconds(100));
+                if (++ticks % 50 != 0) { continue; }
+                std::fprintf(stderr, "[fc-trace] seed=%llu sample=%d turn=%d wall=%.1fs units=%lld\n",
+                             static_cast<unsigned long long>(seed), sample, fc_turn.load(),
+                             std::chrono::duration<double>(std::chrono::steady_clock::now() - fc_t0).count(),
+                             fc_units.load());
+            }
+        });
+    }
     Capture cap;
     ctrlblock::SetDuelBlockHook(&st, &CaptureHook, &cap);
     for (int k = 0; k < turns; ++k)
@@ -3132,7 +3157,15 @@ static std::vector<ForecastTurn> PlayForecast(const SideConfig& ycfg, const AIEn
         cap.ft = &ft;
         cap.combat_dmg = 0;
         const int life0 = st.players[1].life;
+        fc_turn.store(k);
         eng.RunDuelTurn(st);
+        if (s_fc_trace)
+        {
+            std::fprintf(stderr, "[fc-trace] seed=%llu sample=%d turn %d done wall=%.2fs units=%lld\n",
+                         static_cast<unsigned long long>(seed), sample, k,
+                         std::chrono::duration<double>(std::chrono::steady_clock::now() - fc_t0).count(),
+                         gamework::Used());
+        }
         cap.ft = nullptr;
         ft.end = Snapshot(st);
         ft.burn = std::max(0, life0 - st.players[1].life - cap.combat_dmg);
@@ -3141,6 +3174,7 @@ static std::vector<ForecastTurn> PlayForecast(const SideConfig& ycfg, const AIEn
         if (SideLost(st) || OpponentHasLost(st) || gamework::Abandoned()) { break; }
     }
     ctrlblock::SetDuelBlockHook(nullptr, nullptr, nullptr);
+    if (s_fc_trace) { fc_done.store(true); fc_watch.join(); gamework::PublishTo(nullptr, nullptr); }
     gamework::End();
     eng.SetLogger(nullptr);
     return out;
