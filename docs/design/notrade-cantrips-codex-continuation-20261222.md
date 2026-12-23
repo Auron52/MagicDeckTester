@@ -1,6 +1,6 @@
 # No-trade and Cantrips — active Codex handoff
 
-Updated **2026-12-23 00:17 UTC**. Sole owner **Codex `/root`**.
+Updated **2026-12-23 00:38 UTC**. Sole owner **Codex `/root`**.
 Goal **01a29b50-a2ee-7de3-a124-459cf5650049 ACTIVE**: pull, finish the no-trade
 handoff, then complete Cantrips through analyze-deck convergence. Continue the
 remaining authorized work; a report or running process is not completion.
@@ -11,9 +11,13 @@ rulings and deck evidence are in [analysis-Cantrips.md](analysis-Cantrips.md).
 
 ## Ownership and continuity
 
-- ROOT is sole source/test/build/run owner. Standby **cleanup_continuity_backup**
-  has acknowledged repository/tool access; check78 fired23:59:12 and ROOT live verified; replacement80
-  VERIFIED due00:24:29. One active owner only; no duplicate runs.
+- ROOT is sole source/test/build/run owner. Fresh standby **cantrips_continuity_backup_2**
+  verified repository/tool access and ROOT running/fresh lease; goal01a2a049-c5a1-
+  7f83-9418-c0903c00f3c3 ACTIVE. Active-cell timer5 armed00:25:48 next00:50:48.
+  Outgoing cleanup_continuity_backup reached approximate250K continuous context,
+  handoff docs/design/cleanup-continuity-backup-handoff-20261223-codex.md written;
+  replacement ACK verified, oldtimer82 retired. Outgoing finalreference scan
+  PID289358/session43518 supervised88/89, no taskownership transfer.
 - ROOT25min: PID188084/session94757/completion1084, `OUTC/root-status-watch.py`.
   Actual fire00:19:13.736822 AUDITED via root-status-0019-audit.json;
   next00:44:13. Overall2h
@@ -61,30 +65,27 @@ free at22:48 is not C:free.
 ## Trees and frozen inputs
 
 - PRIMARY `/workspaces/MagicDeckTester`, `wip/notrade-cantrips-20261222`, last
-  pushed **3c459be4c**. Runtime a7bb2d71d8e3bc656f051d3d6f5a8d51eeb078d1
+  pushed **d59a252ca**. Runtime a7bb2d71d8e3bc656f051d3d6f5a8d51eeb078d1
   unchanged. NoTrade freeze prerequisite released after full qualification.
   Untracked build.lock/run4.pid belong to existing runs; preserve.
 - PRIVATE `.claude/worktrees/cantrips-convergence-20261222-codex`, branch
   `wip/cantrips-convergence-20261222-codex`: HEAD **f90f999973138d7532144ec44679cd2a12b04dc0**
   NORMAL PUSHED, source **4dd8bf680fc7fc145c44fbc91a11b02444cf7944**,
   test **e7b70effe5e71d21a5e631d2f7bded71c1d54d34**. Fresh official5targets and
-  all10functional checks GREEN, process0, no source/test freeze now. Published27
+  all10functional checks GREEN, process0; SOURCE/TEST/SCRIPTS/DECKS FROZEN through new4dd8PGO. Published27
   pinned files `logs/cantrips-spawn-mm-repair-20261222-codex`. Scripts remain
   PINNED by oldbaselinejobs; no priority integration. Buckets+cantripON and
   scry+reorderOFF WIP defaults, no adoption. Source-only repair d13c9e8f1.
-- Prototype `OUTR/lethal-response-fixture-tree`: HEAD **beec6d129f4429306d3bc12db178f39bf22e95a8**,
+- Prototype `OUTR/lethal-response-fixture-tree`: HEAD **3bcc712c67589b994ef63dfbba2d74a5da15aea1**,
   source **894b69bb43bc20984d842ad238700033a6ffc279**,
-  test **cca9396e34315483f50b633346361f4aff550642**. FROZEN through pure-prefix-v4
-  official build/diagnostic12cases. Source unchanged since a9f2143f9.
-  V1 fixture compile failure (`Library.clear`); v2 actual11PASS/1fatal from
-  duplicate terminal pass in replay helper. ROOT test-only Library{} and Complete
-  guard fixes retained. V3 actual11PASS/1FAIL,170545 assertions/80 failures: every
-  failure is library whole-Card equality, responseOpt/two copies. Other gameplay
-  and digest comparisons pass, but cache-only hypothesis is UNPROVEN until v4
-  diagnostics classify all80. Do not remove assertions or claim gameplay parity.
-  Exact negative receipts/logs preserved. Strict precursor3937/test5e1656
-  completed11checks and immutable8dev outcomes, all context/removal counts zero.
-  Every priority experiment DEFAULT_OFF; never copy experimental CMake into PRIVATE.
+  test **a79bcc667749cf451c380013216a39932f9a54ab**. Pure-prefix-v5 all11checks
+  GREEN actualnormal0. All v1-v4 fixture negatives retained; v4 all80 library
+  differences provenONLYm_def, then test-only realDB memo warming onLOCALcopies
+  preserves wholeCard/vector equality. Published40files+pins. Sourcefreeze released
+  after exact immutabledevsnapshot. Eight repeated devoutcomes allWT5/DG9fca/
+  units324355; triggercontext82/ready0/removed0. Onegame proves no saving there,
+  not global inertia. New32outcome/16pair opportunitysample active below.
+  All priority experiments DEFAULTOFF. Never copy experimental CMake into PRIVATE.
 - PGO clone `OUTR/small-hand-fixture-tree`: sourcea162, testf5d1ec98de7887702784a54fdf47741e223e3b14,
   HEAD967af1350. FROZEN through PGO. Historical fullunit baseline5483PASS,
   defaultONLYoldRing4fails retained; corrected scope rejects original native-history
@@ -98,7 +99,7 @@ free at22:48 is not C:free.
    separate2h249167/session40926/cell1715 due00:27:16.082014. Holds
    `build/cantrips-tail-next-big.lock`; a162 retainsnext-big lock. Source5bc/test93
    old immutable PGO plus common baseline1000profile/all4prunesOFF, two200 arms
-   seed97000001 at PLAYd5b20. Last00:04:199base/198reframe outcomes. Normal completion
+   seed97000001 at PLAYd5b20. Last00:22:199base/199reframe=398/400 outcomes. Normal completion
    needs child cost.rc0, wrapper.rc0 AND `baseline-cost.normal-process-exit.json`
    actual exit0 plus final pins (wrapper writesrc before final pinasserts).
    Then run `python3 OUTR/qualify-baseline-cost.py` (syntaxPASS, UNRUN), inspect
@@ -117,15 +118,16 @@ free at22:48 is not C:free.
    Receipt `verification-private-repaired-ring-v2.json`; published17files in
    PRIVATE/logs/cantrips-private-repairs-onplay-20261222-codex, normalpush
    e9022f95e. Test18ce provenance correction only, sourcea162 unchanged.
-4. **Pure-prefix-v4 official3target build+diagnostic12cases**: wrapper286573,
-   completion2001; separate2h286557 VERIFIED live, due02:15:14.941587.
-   `bash scripts/box_lane.sh --slots 2 --cap-gb 6 -- bash
-   OUTR/pure-prefix-v4-build-qualify.wrapper.sh`. Source894b/testcca939 frozen.
-   Actual library diagnostics, no adopted policy or savings implied. V4 may fail
-   the same80 assertions by design; inspect every difference before a test repair.
-   Prepared stage/run/compare-pure-prefix-dev.py and wrapper+2htimer remain UNRUN,
-   require fresh11checks allgreen and stager qualification version refresh.
-   New stage `build/runs/cantrips-pure-prefix-dev-20261223-codex` does not exist.
+4. **Pure-prefix-opportunity32** bounded Release development: wrapper288749,
+   helper288750/engine288751, completion2031. Separate2h288733 VERIFIED next
+   02:23:56.900432. `bash scripts/box_lane.sh --slots 2 --cap-gb 3 -- bash
+   OUTR/pure-prefix-opportunity.wrapper.sh`. Stage
+   build/runs/cantrips-pure-prefix-opportunity-20261223-codex, 4games each
+   std/HG x d3b10/d5b20 x OFF/ON =32outcomes/16physicalpairs. Fixed all4oldprunesON,
+   independentcopy/phase/lethalOFF. Realprovidercensus, wins/digests/units.
+   No quality/wall/PGO/adoption certificate. Inspect actualremovals before
+   deciding minimalintegration; no source changes yet. Priorv5functional and
+   eightdev cells2013/2020 actualnormal0, separate timers retired0.
 5. **Windows exact sourcea162/test521** old pushed head93c53b2ca:
    run51189299924 pending, watcher258722/session22993/completion1747,
    separate2h258786/session10450/cell1749 due00:43:28.902645.
@@ -455,3 +457,50 @@ PGO/cost/adoption claim. New8immutable dev stage created from v5green/currentpin
 run cell2020 wrapper288104, separate2h288086 VERIFIED due02:20:59.173376.
 Sourcefreeze RELEASED after immutable snapshot; run readsONLYstage. Smalllane
 now dev1+baselineevidence1. Review minimal pending beforePRIVATEapplication.
+
+00:28: independent minimal review COMPLETE artifacts-only, sourceSTATICPASS,
+sole mustfix MF1 stale rawlibrary cachecomparison; ROOT proven3bcc localcopy
+repair owed ifintegrating. Review files OUTR/cantrips-pure-minimal.independent-review.*,
+rootpublication pending. New quality immutable-stager artifact author ACTIVE,
+no runtimeownership; ROOTbackup. CurrentPRIVATE4dd8 PGO reviewedinput created
+OUTR/selected-source-pgo.CURRENT4DD8.input.json, stagePREPARATION session49362
+(driver289297) ongoing; BUILD UNRUN and sourcechoice pendingopportunity sample.
+PRIVATE oldPGO historycopied44files/65,209,051bytes to
+build/runs/cantrips-baseline-pgo-history-20261223-codex; allold15qualifiedpins
+rechecked beforecopy plusfullprofdata, CMakeCache/build.ninja. Historicalreceipt
+OUTR/selected-source-pgo.HISTORY-REVIEW.json. Current selectedstage path
+build/runs/cantrips-selected-source-pgo-4dd8-20261223-codex. Don'tchangePRIVATE
+source/test/scripts whileprepared inputspinned. No reuse/restamp old/a162training.
+
+00:38 ROOT checkpoint: exactcurrent4dd8/teste7b PGO ACTIVE, driver292113/
+session30677, child292952 since00:31:00.037890, completion2046 VERIFIED. Separate
+2h292092/session10861 VERIFIED next02:30:03.692507. Stage
+build/runs/cantrips-selected-source-pgo-4dd8-20261223-codex pretrainingSHA
+c5cfef7694ddfee6d101701d8c010c9b82050d1cca12f174b185ade390701f93.
+Official ./build.sh pgo eightunchangednameddecks plus TRAININGCOPYCantripsGENd1b3,
+9x48/432. Compile1/trainfreshnproc32/RSS6/cache8192; actualresourceaudit combined
+6cores (oldPGO1,cost2,evidence1,opportunity2),18.54GiBavailable, distinctselected-
+source ownershiplock andexplicitmeasuredtailROOTapproval. Oldfixedruns retained.
+PRIVATE src/test/scripts/decks FROZEN throughnewPGO qualification. Current
+policy flags all4ON for compilertraining; PLAY selection remainsseparate.
+NO purepriorityintegration pendingactualopportunity/costneed; minimalcandidate
+remainsunapplied. Earliestnextbig is actual1700searched PLAYcost probe after
+newPGOnormal0+exactqualification. Newquality immutable-stager authored/static
+checkedONLY, portable docs/design/cantrips-selected-quality-stage-20261223/;
+requires ACTUALearlycost<=3x green beforegiantqualitystage, full11250TRAIN/
+22400HELDOUT recipes unchanged, allstage/runtimeUNRUN. Authorgoal/timer retired.
+Earlycost-tail bounded artifactauthor ACTIVE freshgoal/timer2, ROOTbackup;
+preparingexplicitmeasured-tail route ONLYif botholdlocks stillheldafternewPGO.
+No existingearlycostrecipe altered orcostgames launched.
+
+Boundedpureopportunity actual16/32 winnotices, stillACTIVE fixedsample. Its
+recipe omitted MTG_ESC_SKIP_LOG, so no redundant[gdg]records; actualwins+units
+files/[win]/batchsummary remain. Originalrecipe will fail its overstrict gdg
+assertion after actualnormal0; preserve that negative and qualify allactual
+persisted identities/summary/digest/work/pins with a separately disclosed
+postprocessor, without repeating games or claiming missinglogexisted.
+This developer logging omission changes no engine/search flag or outcome.
+Oldcost2hactualfire00:27:30.914292 AUDITED baseline-cost-2h-status-0027-audit.json,
+next02:27:30.952745; actual398/400 continues. Outgoing reference scanner normal0
+(log/rc underbuild/scratch/cleanup-continuity-backup-reference-safety-20261223),
+standbyhandoff awaitingagentfinalclose; newstandby5 alreadycoversROOT.

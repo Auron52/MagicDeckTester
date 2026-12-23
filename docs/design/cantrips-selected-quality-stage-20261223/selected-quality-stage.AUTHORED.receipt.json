@@ -1,0 +1,56 @@
+{
+  "status": "AUTHORED_ONLY_STATIC_CHECKS_PASS_ALL_STAGING_AND_RUNTIME_UNRUN",
+  "utc": "2026-12-23T00:35:07.292018+00:00",
+  "authored_files": {
+    "/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/selected-quality-stage.AUTHORED.py": "767d0332cc425da2476b298226e2f910c8ea718a79b6d2cfe2f6184878b3772e",
+    "/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/selected-quality-stage.AUTHORED.md": "66e010a2e189c5011a9935fb98dfcf34ebeadb2d45002825ddfc96e22c2eb767",
+    "/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/selected-quality-stage.AUTHORED.input.example.json": "9c2012dd10822dade5050739f4e97300f86d2b222a0528b908fc70bd906e7d00"
+  },
+  "read_only_contract_inputs": {
+    "/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/selected-source-pgo.AUTHORED.py": "ffdb2aa13b8c1cbba5e815d1f82aea47153d33bbfccb24de5300eabf30477aff",
+    "/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/early-play-cost.AUTHORED.py": "1aaf81dfaffff15d6059525c2c29db3d3f1ff5a820e0d008a564e9073f63065b",
+    "/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/prepare-prune-quality.py": "4d7a18d26b8b5605e4846f9d334da42e4f358163d16df01256ed500027b23f9b",
+    "/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/provisional-suite-entry.json": "c20b526d7c53b0c5933539e802f04eee48f740945129123bc3e05a4da629a498",
+    "/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/prepare-candidate-quality-stage.py": "637a03210bd3309013b18026b49ef7171821f749a78f01d4c92db7d121a81064",
+    "/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/baseline-profile/receipt.json": "d42cfc936039528f2b4283d00cc61b1728b8ded41c5432f42fd21ae4e4b8df85",
+    "/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/verification-spawn-mm-positive-v1.json": "d830287003755cc3c651607d078096ebd8cea940c2404b292c6c6d722c265158"
+  },
+  "checks": [
+    "Python AST parse and compile without import/execution or pycache",
+    "Example JSON parse and exact current4dd8/e7b identity, four flags, provisional profile",
+    "STAGED source_tree/test_tree/pins AST compatibility",
+    "No build/sim/launcher subprocess route; only read-only git/ldd/readelf check_output",
+    "Actual cost-status and finite<=3 guards occur before any destination creation",
+    "Exact copied binaries, PGO library pins, staged loader and original baseline-profile guards present",
+    "Unchanged proposed matrix25rows; train5rows2250perarm/11250total and heldout16rows11200perarm/22400total",
+    "PGO and early-cost authored contracts AST parse",
+    "Reviewed compiler-training flags kept distinct from actual selected PLAY flags",
+    "Functional-build source/test/head and runtime/source pin-set contract present",
+    "ELF RPATH/RUNPATH closure ambiguity rejected without rewriting exact qualified binary bytes"
+  ],
+  "runtime": {
+    "stage": "UNRUN",
+    "verify_stage": "UNRUN",
+    "loader_resolution": "UNRUN",
+    "PGO_build": "UNRUN",
+    "early_PLAY_gate": "UNRUN_BY_THIS_AUTHOR",
+    "quality_manifests": "UNRUN",
+    "quality_games": "UNRUN"
+  },
+  "author_goal": "01a2a04c-070d-7810-88b8-5c873656bd22",
+  "timer": {
+    "active_cell": 3,
+    "interval_minutes": 25,
+    "verified_running": true,
+    "survives_closed_conversation": false,
+    "status": "RETIRED_AFTER_BOUNDED_ARTIFACT_HANDOFF_READY",
+    "retired_utc": "2026-12-23T00:35:19.028843+00:00"
+  },
+  "ownership": "ROOT owns canonical tracked ledger, same-type backup, selection, publication, resources and all remaining runs. No recursive standby for this narrow artifact task.",
+  "limitations": [
+    "Syntax/static contracts do not demonstrate successful staging or loader resolution.",
+    "PGO4dd8 and actual earlyPLAY qualification must complete before staging; example placeholders intentionally reject.",
+    "No exact continuous host context meter available; cumulative goal tokens are not context size.",
+    "ROOT must review actual functional launcher binding and preserve all required historical evidence; Python cannot authenticate ROOT or verify host timer/waiter cells."
+  ]
+}
