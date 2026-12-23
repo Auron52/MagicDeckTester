@@ -3630,9 +3630,9 @@ TEST_CASE("Cantrips main singleton draft: full cardinality, script owners and li
     for(std::size_t cursor:{std::size_t{0},std::size_t{1},std::size_t{2}})
     {
         auto script=std::make_shared<UpkeepResponseScript>();script->choices=one;script->control=control;
-        s.scripted_upkeep_responses=script;s.upkeep_response_cursor=cursor;
+        s.scripted_upkeep_responses=UpkeepResponseScriptRef{script};s.upkeep_response_cursor=cursor;
         CHECK_FALSE(MtgTestSeam::CurrentMainSingleton(ai,s,false));
-        CHECK(s.scripted_upkeep_responses==script);CHECK(s.upkeep_response_cursor==cursor);
+        CHECK(s.scripted_upkeep_responses==UpkeepResponseScriptRef{script});CHECK(s.upkeep_response_cursor==cursor);
     }
     s.scripted_upkeep_responses={};s.upkeep_response_cursor=0;
     UpkeepResponseChooser chooser=[](const GameState&,const auto&){return 0;};
@@ -3653,7 +3653,7 @@ TEST_CASE("Cantrips main singleton draft: one-step real re-entry matches an inde
         CAPTURE(pre);CAPTURE(variant);CAPTURE(budget);
         auto initial=CMSPaidSpell(pre);
         if(variant==1){initial.players[1].life=2;}
-        if(variant==2){initial.players[0].library.clear();}
+        if(variant==2){CL(initial.players[0].library,{});}
         const auto run=[&](bool manual)
         {
             TurnSolver::ClearPerGameCaches();BeginMainPreparationDecisionForTest();
@@ -3942,7 +3942,7 @@ GameState OFFixture(bool pre,int variant)
     if(variant==1){s.players[0].hand={CC("Lightning Bolt",502)};} // negative preflight
     if(variant==2){s.players[1].life=2;} // terminal trigger before the spell draws
     if(variant==3){CL(s.players[0].library,{CC("Lightning Bolt",601),CC("Island",602)});}
-    if(variant==4){s.players[0].library.clear();} // terminal failed draw
+    if(variant==4){CL(s.players[0].library,{});} // terminal failed draw
     if(variant==5 || variant==6)
     {
         // Constructed boundary-host checkpoints, explicitly NOT native Cantrips
@@ -4117,7 +4117,7 @@ TEST_CASE("Cantrips OLD forecast oracle: owner/cursor acceptance negatives never
         owned->choices=CollectUpkeepResponses(initial,control,false);
         const auto root=TurnSolver::MainPreparationStateKey(initial,pre);
         owned->root_h1=root.first;owned->root_h2=root.second;
-        initial.scripted_upkeep_responses=owned;initial.upkeep_response_cursor=cursor;
+        initial.scripted_upkeep_responses=UpkeepResponseScriptRef{owned};initial.upkeep_response_cursor=cursor;
         AIEngine guard(MulliganProfile::DefaultProfile(),1,0);guard.SetSearchPostCombat(true);
         const auto before=initial;CHECK_FALSE(MtgTestSeam::CurrentMainSingleton(guard,initial,pre));
         CHECK(boardid::BoardsEqual(initial,before));
