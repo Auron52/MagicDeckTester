@@ -1,0 +1,3 @@
+arm	taps	flex_price_tried	flex_price_replayed	flex_price_source	flex_price_force_hit	flex_hand	flex_deck	flex_capacity	flex_win_weight	native_win_weight
+forced_31	Island#21,Ornithopter_of_Paradise#36,Mountain#31,Cascade_Bluffs#2	6	6	31	1	0	33	6	0.020833333	0.020833333
+ranked	Island#21,Mystic_Monastery#34,Mystic_Monastery#32,Cascade_Bluffs#2	6	6	0	0	0	33	6	0.000000000	0.020833333
