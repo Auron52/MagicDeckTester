@@ -37,6 +37,7 @@
 #include "ai/DecisionProviders.h"   // SelectDecisionProvider for --scenario
 #include "ai/duel/DuelProviders.h"  // --duel-opponent: each side's duel provider
 #include "duel/DuelRunner.h"        // --duel-opponent: the human duel (duel-references.md stage 1c)
+#include "duel/DuelView.h"          // duel sweep 8/9: the human frames' current views and public log
 #include "ai/ManaPayment.h"      // CastOrderKey for the --cast-order-report sort; the pre-tap API
 #include "ai/EngineFlags.h"      // HumanPreTapEnabled (the decision JSON's `taps` affordance)
 #include "ai/ManaOracle.h"       // AuditLine: the validation's "can the search find this line"
@@ -861,6 +862,14 @@ static std::string SummarizePlan(const TurnSolver::Plan& plan, const GameState& 
                 else if (a.awaken)
                 { tag += " (awaken " + AuraHostLabel(s, a.enchant_target) + ")"; }
                 else if (a.enchant_target > 0) { tag += " \xE2\x86\x92 " + AuraHostLabel(s, a.enchant_target); }
+                // Duel sweep 13: a copy entrant's (Phantasmal Image, Wanderer) enchant_target -1 is its DECLINE variant --
+                // "enter as the printed card" (TurnSolver's copy-target enumeration) -- which shares the value of
+                // kTrickOpponentTarget, so it was labelled "-> opponent's creature": a phantom option with no opposing
+                // creature, and a seeming duplicate of the named ones beside them.
+                else if (const CardDefinition* cd = a.def ? a.def : CardDatabase::Instance().Lookup(a.card_name);
+                         a.enchant_target == -1 && cd
+                         && (cd->params.enter_as_copy_of_creature || cd->params.enter_as_copy_of_entrant))
+                { tag += " (no copy: enters as itself)"; }
                 // The no-own-creature "cash the cantrip off their body" variant (kTrickOpponentTarget).
                 else if (a.enchant_target == kTrickOpponentTarget)
                 { tag += " \xE2\x86\x92 opponent's creature"; }
@@ -1060,7 +1069,11 @@ static std::string SummarizePlan(const TurnSolver::Plan& plan, const GameState& 
                 if (a.enchant_target > 0) { tag += " \xE2\x86\x92 " + EnchantTargetName(s, a.enchant_target); }
                 if (a.card_name == "Chandra, Torch of Defiance" && a.loyalty_ability == 0)
                 {
-                    if (a.ponder_keep == 0) { tag += " (decline cast; deal 2)"; }
+                    // Duel sweep 12: a human duel side sees ONE +1 (TurnSolver never fans it out by the library's top
+                    // card there); whether to cast the exiled card is asked when it resolves.
+                    if (a.ponder_keep == 0 && g_human_play_one_thread && a.tutor_target.empty())
+                    { tag += " (cast the exiled card or deal 2: chosen at resolution)"; }
+                    else if (a.ponder_keep == 0) { tag += " (decline cast; deal 2)"; }
                     else
                     {
                         const Action nested = TurnSolver::ChandraNestedCastOption(a.tutor_target.str());
@@ -1305,6 +1318,10 @@ static std::string SummarizePlan(const TurnSolver::Plan& plan, const GameState& 
                 { tag += " (discard " + a.discard_name.str() + ")"; }
                 if (a.ability_mode == Action::AbilityMode::ThresholdLoot)
                 { tag += a.draw_target ? " (opponent draws)" : " (you draw)"; }
+                // Duel sweep 11: Sterling Grove's variants differ ONLY by the enchantment put on top (tutor_target, the
+                // searched axis -- TapTutorPutTargetTagged); unnamed, up to ten identical lines per plan shape.
+                if (a.ability_mode == Action::AbilityMode::SacTutorTop && !a.tutor_target.empty())
+                { tag += " \xE2\x86\x92 " + a.tutor_target.str(); }
                 // Kessig Wolf Run's pump: the X and the TARGET are the whole decision (the blink lesson).
                 // Immaculate Magistrate has no {X}: name its counter COUNT instead of "X=0" (display only).
                 if (a.ability_mode == Action::AbilityMode::TapTargetPump && a.def != nullptr
@@ -10401,47 +10418,13 @@ static int RunClaudePlay(const Decklist& deck, const MulliganProfile& profile,
 // are duel::HumanSide::Ask frames (duel/DuelHuman.h). Every frame carries a "duel" key: B's PUBLIC zones (battlefield,
 // graveyard, exile, life, poison, hand and library sizes: duel-references.md question 3's default) and the public turn
 // log. Hidden zones never reach a frame. B plays exactly as in an engine-vs-engine duel (HumanPlayThreadOff).
-struct DuelPublicSnap
-{
-    int life = 0, poison = 0;
-    std::size_t hand = 0, library = 0;
-    std::vector<std::pair<int, std::string>> bf, gy, ex;   // (card number, name), the side's OWN cards only
-};
-static DuelPublicSnap SnapPublic(const GameState& o)
-{
-    DuelPublicSnap p;
-    p.life = o.players[0].life;
-    p.poison = o.players[0].poison_counters;
-    p.hand = o.players[0].hand.size();
-    p.library = o.players[0].library.size();
-    for (const Permanent& q : o.battlefield)
-    { if (q.controller_index == 0 && q.card.m_number < duel::kProjBase) { p.bf.emplace_back(q.card.m_number, q.card.m_name.str()); } }
-    for (const Card& c : o.players[0].graveyard) { p.gy.emplace_back(c.m_number, c.m_name.str()); }
-    for (const Card& c : o.exile) { if (c.m_number < duel::kProjBase) { p.ex.emplace_back(c.m_number, c.m_name.str()); } }
-    return p;
-}
-static bool HasNum(const std::vector<std::pair<int, std::string>>& v, int n)
-{
-    for (const auto& e : v) { if (e.first == n) { return true; } }
-    return false;
-}
-// What changed in the opponent's public zones between two snapshots, as log lines (never a hidden card).
-static void PublicDiff(const DuelPublicSnap& a, const DuelPublicSnap& b, std::vector<std::string>& out)
-{
-    for (const auto& e : b.bf) { if (!HasNum(a.bf, e.first)) { out.push_back(e.second + " entered the battlefield"); } }
-    for (const auto& e : a.bf)
-    {
-        if (HasNum(b.bf, e.first)) { continue; }
-        const char* to = HasNum(b.gy, e.first) ? "the graveyard" : HasNum(b.ex, e.first) ? "exile" : "its hand or library";
-        out.push_back(e.second + " left the battlefield (to " + to + ")");
-    }
-    for (const auto& e : b.gy)
-    { if (!HasNum(a.gy, e.first) && !HasNum(a.bf, e.first)) { out.push_back(e.second + " was put into the graveyard"); } }
-    for (const auto& e : b.ex)
-    { if (!HasNum(a.ex, e.first) && !HasNum(a.bf, e.first)) { out.push_back(e.second + " was exiled"); } }
-    if (a.life != b.life) { out.push_back("life " + std::to_string(a.life) + " -> " + std::to_string(b.life)); }
-    if (a.poison != b.poison) { out.push_back("poison " + std::to_string(a.poison) + " -> " + std::to_string(b.poison)); }
-}
+using duelview::DuelPublicSnap;
+using duelview::SnapPublic;
+using duelview::PublicDiff;
+using duelview::SnapMineFromActive;
+using duelview::SnapMineFromOwn;
+using duelview::IdleSideNow;
+using duelview::RefreshOpponentView;
 class ClaudeDuelHuman final : public duel::HumanSide
 {
 public:
@@ -10462,12 +10445,32 @@ public:
         m_own = own;
         m_opp = opp;
         m_last = SnapPublic(*opp);
+        SnapMineFromOwn(m_last, *own);
         m_opp_mull = 7 - static_cast<int>(opp->players[0].hand.size());   // its London bottoms are public in count
         if (m_opp_mull > 0) { m_log.push_back(Line{ 0, "opp", "mulliganed to " + std::to_string(7 - m_opp_mull) }); }
+        m_pending_from = m_log.size();
         if (m_ai != nullptr) { CaptureMulligan(); }
     }
-    int Ask(const duel::HumanAsk& a) override
+    void HalfLive(const GameState* act, const duel::Given* given) override { m_act = act; m_given = given; }
+    void NotePublic(const GameState& live, const std::string& line) override
     {
+        NoteLive(live);   // the zone changes before it first, in order
+        m_log.push_back(Line{ static_cast<int>(m_halves.size() / 2) + 1, "opp", line });
+    }
+    int Ask(const duel::HumanAsk& asked) override
+    {
+        // Duel sweep 11: an ask made in the OPPONENT's state (a.active) labels the human's own permanents as that
+        // state names them -- projections, "<name> (opp)" -- so "Block with Llanowar Elves (opp)" meant the human's
+        // own elf. Say whose they are.
+        duel::HumanAsk relabelled;
+        const bool relabel = asked.active != nullptr;
+        if (relabel)
+        {
+            relabelled = asked;
+            duelview::RelabelOwnProjections(relabelled.prompt);
+            for (duel::HumanOption& o : relabelled.options) { duelview::RelabelOwnProjections(o.label); }
+        }
+        const duel::HumanAsk& a = relabel ? relabelled : asked;
         if (a.active != nullptr) { NoteLive(*a.active); }
         m_live = a.active;
         const int di = static_cast<int>(m_h.cursor);
@@ -10511,6 +10514,14 @@ public:
         os << "  \"duel\": { \"opponent_deck\": ";
         JsonStr(os, m_opp_name);
         const GameState* o = m_live != nullptr ? m_live : m_opp;
+        // Duel sweep 8: on the human's own live half the opponent's real state is stale; show it as the human's state
+        // has it now. THE VIEWER READS THIS BLOCK for the opponent (tools/play/duel.js oppView), so it must be current.
+        std::optional<GameState> now;
+        if (m_live == nullptr && m_opp != nullptr && m_own != nullptr && m_act == m_own)
+        {
+            now.emplace(IdleSideNow(*m_opp, *m_own, m_given));
+            o = &*now;
+        }
         os << ", \"opponent_turn\": " << (m_live != nullptr ? "true" : "false");
         if (o != nullptr)
         {
@@ -10543,11 +10554,27 @@ public:
                     const std::string& opp_digest)
     {
         if (m_ai != nullptr && m_mulligan_json.empty()) { CaptureMulligan(); }
-        const DuelPublicSnap now = SnapPublic(opp);
+        DuelPublicSnap now = SnapPublic(opp);
         std::vector<std::string> lines;
+        // Duel sweep 9: the human's own side is logged only on the opponent's halves (the human did the rest itself).
+        if (ee_moved) { m_last.my_life = DuelPublicSnap::kNoMine; }
+        else { SnapMineFromOwn(now, ee); }
         PublicDiff(m_last, now, lines);
+        SnapMineFromOwn(now, ee);
         m_last = now;
+        // Duel sweep 9: what the frames' log already showed of this half (NoteLive at a decision on the opponent's
+        // turn, NotePublic) belongs to it too; it used to reach only the live log, so a half with a response window
+        // ended in opponent_log with just its remainder (often nothing).
+        std::vector<std::string> events;
+        for (std::size_t i = m_pending_from; i < m_log.size(); ++i)
+        {
+            m_log[i].round = round;
+            events.push_back(m_log[i].text);
+        }
         for (const std::string& l : lines) { m_log.push_back(Line{ round, ee_moved ? "ee" : "opp", l }); }
+        m_pending_from = m_log.size();
+        events.insert(events.end(), lines.begin(), lines.end());
+        lines = std::move(events);
         Half h;
         h.round = round;
         h.half = ee_moved ? "ee" : "opp";
@@ -10577,14 +10604,15 @@ public:
     bool HaveFinal() const { return m_have_final; }
     GameState& EeFinal() { return m_ee_final; }
     const GameState& OppFinal() const { return m_opp_final; }
-    void EndGame() { m_live = nullptr; m_own = nullptr; m_opp = m_have_final ? &m_opp_final : nullptr; }
+    void EndGame() { m_live = nullptr; m_act = nullptr; m_given = nullptr; m_own = nullptr; m_opp = m_have_final ? &m_opp_final : nullptr; }
 
 private:
     struct Line { int round; std::string half; std::string text; };
     struct Half { int round = 0; std::string half; std::vector<std::string> events; std::string ee_digest, opp_digest; };
     void NoteLive(const GameState& live)
     {
-        const DuelPublicSnap now = SnapPublic(live);
+        DuelPublicSnap now = SnapPublic(live);
+        SnapMineFromActive(now, live);
         std::vector<std::string> lines;
         PublicDiff(m_last, now, lines);
         m_last = now;
@@ -10617,7 +10645,25 @@ private:
         os << "],\n";
         if (!a.extra_json.empty()) { os << "  " << a.extra_json << ",\n"; }
         d.HeuristicDefault(a.default_index);
-        if (m_own != nullptr) { d.Board(*m_own); }
+        if (m_own != nullptr)
+        {
+            // Duel sweep 8: the human's own state is stale on the opponent's live half (its life, its creatures that
+            // died or were tapped, a token it was given), and its view of the opponent is the one projected at the
+            // human's last turn. `me` comes from the opponent's live state; `opponent` from the opponent's real one.
+            if (a.active != nullptr)
+            {
+                GameState g = IdleSideNow(*m_own, *a.active, m_act == m_opp ? m_given : nullptr);
+                RefreshOpponentView(g, *a.active);
+                d.Board(g);
+            }
+            else if (m_act != m_own && m_opp != nullptr)
+            {
+                GameState g = *m_own;   // between halves: both real states are current for their own side
+                RefreshOpponentView(g, *m_opp);
+                d.Board(g);
+            }
+            else { d.Board(*m_own); }
+        }
         d.Note(a.prompt + " Reply with an option index (0 = " + a.options[0].label + ").");
     }
 
@@ -10627,6 +10673,9 @@ private:
     const GameState* m_own = nullptr;
     const GameState* m_opp = nullptr;
     const GameState* m_live = nullptr;
+    const GameState* m_act = nullptr;        // duel sweep 8: the live half's active real state (HalfLive), or null
+    const duel::Given* m_given = nullptr;    // ...and its projection baseline
+    std::size_t m_pending_from = 0;          // duel sweep 9: m_log lines of the half in progress start here
     DuelPublicSnap m_last;
     int m_opp_mull = 0;
     std::vector<Line> m_log;

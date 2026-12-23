@@ -2587,6 +2587,7 @@ HalfOut Half(Side& X, Peer& Y, int round, int oi, bool extra_turn, const DuelCon
     X.thread.Run([&]
     {
         X.given = Project(X.st, pv);
+        if (X.cfg->human != nullptr) { X.cfg->human->HalfLive(&X.st, &X.given); }   // duel sweep 8 (as RunDuel)
         // TELEPATHY (duel-nc.md 7.8; as RunDuel): while Y reveals X's hand, every card in it is seen (and stays known).
         if (X.cfg->nc) { MarkRevealedHand(X.st, 0); }
         DuelLifeScope life_rec(X.st);
@@ -2669,6 +2670,7 @@ HalfOut Half(Side& X, Peer& Y, int round, int oi, bool extra_turn, const DuelCon
         X.st.proven_no_win = false;
         X.abandoned = X.abandoned || gamework::Abandoned();
         Y.AfterXTurn(X);
+        if (X.cfg->human != nullptr) { X.cfg->human->HalfLive(nullptr, nullptr); }
         msgs = Diff(X.st, X.given, X.cfg->channel, &notes);
         X.last_foreign_sig = ForeignSig(X.st);
         x_lost = (X.cfg->life_taken_only ? X.st.player_lost_on_draw : SideLost(X.st)) || Y.XDead();

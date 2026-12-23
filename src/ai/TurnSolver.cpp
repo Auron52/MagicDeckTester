@@ -52243,6 +52243,17 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                     a.hand_index = -1; a.sac_source_id = p.card.m_number; a.loyalty_ability = li;
                     a.tutor_target = ""; a.ponder_keep = 0; a.eval = 2 * gamesetup::OpponentHeads() * DMG;
                     a.is_noncreature = true;
+                    // Duel sweep 12 (hidden information): the variants below read the LIBRARY'S TOP CARD -- each
+                    // "prefer paid cast: <card> <cost>" names it, and their presence says whether it is castable. On a
+                    // HUMAN duel side's menu (the viewer's play-vs-deck) that is a leak, and the variants are redundant:
+                    // the resolution asks the human whether to cast the exiled card (ResolveChandraExileCast, through
+                    // the free-cast chooser) whatever the plan pinned. So the human gets the one +1. Goldfish human play
+                    // is unchanged here (its saved references pick these menus by index).
+                    if (HumanPlayActive() && g_human_play_one_thread)
+                    {
+                        actions.push_back(a);
+                        continue;
+                    }
                     std::vector<std::string> options;
                     if (!ap.library.empty())
                     {

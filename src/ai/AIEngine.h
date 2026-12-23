@@ -238,6 +238,8 @@ public:
     using ExternalChooser =
         std::function<int(const GameState&, std::vector<TurnSolver::Plan>&, bool)>;
     void SetExternalChooser(ExternalChooser chooser) { m_external_chooser = std::move(chooser); }
+    // A human (the claude-play / viewer chooser) is choosing this side's main-phase plans right now (not a rollout).
+    bool HumanChoosesMains() const { return m_external_chooser != nullptr && !m_in_rollout; }
     // HAND-BACK sentinel (--choices-then-auto): the external chooser returns this instead of a plan
     // index to say "the scripted picks are exhausted -- the SEARCH plays from here". TakeTurn then
     // uninstalls the chooser and falls through to its ordinary autonomous path for THIS main phase

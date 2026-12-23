@@ -19,6 +19,8 @@ struct PlayEvent;
 
 namespace duel
 {
+struct Given;   // DuelChannel.h: a side's projection baseline
+
 struct HumanOption
 {
     std::string label;          // what the viewer shows
@@ -54,5 +56,13 @@ public:
     // A committed response belongs in the human side's play history regardless of which thread
     // resolved it. Both in-process and split routes deliver their response events here.
     virtual void RecordEvents(const std::vector<PlayEvent>&) {}
+    // DUEL SWEEP 8 (current frames): the half-turn being played. `act` is the ACTIVE side's real state -- the only one
+    // the turn mutates; it holds the other side as projections -- and `given` its projection baseline (Project's
+    // return). Both null between halves, when each real state is current for its own side. The duel driver calls it
+    // when a half starts (after Project) and ends (before Diff); the frames read the idle side through it.
+    virtual void HalfLive(const GameState* act, const Given* given) { (void)act; (void)given; }
+    // DUEL SWEEP 9 (public log): a public event of the OTHER side's turn that no zone change shows (a spell cast, an
+    // attack), seen in its real state `live`. Goes to the frames' public turn log and the duel result's opponent_log.
+    virtual void NotePublic(const GameState& live, const std::string& line) { (void)live; (void)line; }
 };
 }  // namespace duel
