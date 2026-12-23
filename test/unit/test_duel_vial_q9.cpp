@@ -141,7 +141,8 @@ int CountLabelledQ9(const std::vector<Option>& m, const std::string& prefix)
     return n;
 }
 
-bool InZoneQ9(const std::vector<Card>& z, int number)
+template <typename Zone>
+bool InZoneQ9(const Zone& z, int number)
 { return std::any_of(z.begin(), z.end(), [&](const Card& c) { return c.m_number == number; }); }
 
 int PlusOn(const GameState& s, int number)
