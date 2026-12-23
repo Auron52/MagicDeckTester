@@ -2730,3 +2730,19 @@ driver is queued at `dpe/followup_units.sh`; a dependent locate/no-op DPE
 validation driver is queued at `dpe/followup_val.sh`. No DPE no-op or
 continuation verdict exists yet. Terastodon's cap 4/6/8 trial remains queued
 behind the shared lane, unchanged.
+
+## CODEX Terastodon lower-width trial (2026-12-23 ~06:38 UTC)
+
+The user wants the provider's searched target-set list to be very small on
+some boards and asked to test lower ceilings. The `500583301` selector already
+returns exactly one option on its six-weak-Plains fixture, while its default
+ceiling is 8 on genuinely contested boards. The matched cap-4/6/8 run remains
+queued at `build/scratch/duel/tera_small_500/gate_replay.sh`. A dependent
+cap-3/2 run, `replay_lower.sh`, now uses the same exact source head, binary,
+20-game manifest and seed pairs; `compare_lower.py` verifies trace completeness,
+unsupported lines, CPU, winner/digest changes and effective menu widths. Its
+focused check is the one-choice weak-board fixture. Cap 2 and cap 3 are
+diagnostic lower bounds: they cannot simultaneously retain options with all
+four opposing-target counts (0, 1, 2, 3) on a contested board, so the paired
+results must be reviewed before any adoption. No width trial has completed or
+changed the shipped default yet.
