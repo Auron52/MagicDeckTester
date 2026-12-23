@@ -3149,3 +3149,21 @@ into its 987 ancestor. Superseded Windows runs 51294877297, 51301652377,
 51304847204, 51306957146 and 51309753684 received cancellation requests
 so the final 8ff run can start sooner. The e7 Windows build remains live as an
 early compile check. None of these cancellations is a passing gate.
+
+### Call post-put Plan size guard repair (~10:45 UTC)
+
+Windows run 51308841559 for e7 failed in the Release compile at the
+`TurnSolver::Plan` size assertion. The new `call_tera_choices` vector was
+already included in `PlanDomCensus`'s Xaxes key, but the explicit size pin
+still described the prior layout. Pushed follow-up **`63927b7cf`** on
+`wip/duel-call-postput-gold` updates the asserted size from 824 to 848 and
+documents the new field. The 8ff local gate was still queued with a zero-byte
+build log, so it was stopped and marked `call_postput_8ff/SUPERSEDED`; its
+Windows run 51309938127 received a cancellation request. The replacement
+exact-head Release/focused/full gate is
+`build/scratch/duel/call_postput_639/gate.sh` (PID 2180456), and Windows run
+51312046224 is in progress. Neither is yet a pass. The numeric-cap trial
+continues independently at its exact 500583301 head. Its six-weak-Plains
+fixture offers one searched Terastodon choice and the two-marginal-Plains
+fixture at most two, regardless of the eight-choice ceiling; the 2/3/4/6/8
+paired replay must decide the ceiling before the stage-3 source is frozen.
