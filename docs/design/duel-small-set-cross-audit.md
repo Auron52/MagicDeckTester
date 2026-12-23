@@ -421,3 +421,26 @@ heuristic. The existing H5 proposal (Cyclone duel cost) is the first target;
 H4's Wave-loop attack-frame ordering is a plausible second target to measure
 in the EE creature matchups. These are measurements and proposals, not an
 authorized default change.
+
+## Stage-4 review seed shortlist from the frozen census
+
+These ten jobs give one starting game per unordered pair for a final-tip
+replay. They are **seed candidates**, not review links: the frozen census
+predates later Vial, Terastodon, Burn and Image work. Replay each selected
+job on the eventual integrated binary, inspect its new trace, and replace a
+candidate if the named interaction disappears or the game becomes a poor
+example. Keep both seat orders in the full stage-3 census even when the
+shortlist below uses one seat for review.
+
+| Pair | Frozen job to replay | Interaction worth reviewing on the final tip |
+|---|---|---|
+| EE–Stompy | `CEN__Stompy__EE__05` | Wave exiles attacking Craterhoof; Force of Vigor removes two creatures under Evening. |
+| EE–Merfolk | `CEN__Merfolk__EE__09` | Force removes Vial, then Wave and Opalescence answer the lords. |
+| EE–Cyclone | `CEN__Cyclone__EE__09` | Remand returns Opalescence; Wave–Opalescence later exiles Cyclone. |
+| EE–Midrange Burn | `CEN__EE__MBurn__09` | EE's rare win uses Wave and Oblivion Ring against Burn's attacks and Blaze. |
+| Stompy–Merfolk | `CEN__Merfolk__Stompy__00` | Hexcatcher sacrifices Silvergill Adept to counter World War Hulk. |
+| Stompy–Cyclone | `CEN__Cyclone__Stompy__08` | Remand returns Natural Order after its sacrifice cost. |
+| Stompy–Midrange Burn | `CEN__Stompy__MBurn__06` | Ghalta puts Hornet Queen into a lethal attack against Burn. |
+| Merfolk–Cyclone | `CEN__Merfolk__Cyclone__04` | Remand answers a lord and Cyclone follows with Deluge. |
+| Merfolk–Midrange Burn | `CEN__MBurn__Merfolk__07` | Vial puts in a blocker after attackers; Merfolk double-blocks Swiftspear. |
+| Cyclone–Midrange Burn | `CEN__MBurn__Cyclone__04` | Cyclone survives to Ulamog, Emrakul and an annihilator win. |
