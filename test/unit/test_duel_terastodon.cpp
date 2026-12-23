@@ -419,7 +419,7 @@ TEST_CASE("Ghalta duel put: Call's reveal consumes the Ghalta subset and leaves 
     s.players[0].library = Library{};
     s.players[0].library.push_back(TCard("Ghalta, Stampede Tyrant", 52));
     TPut(s, "Call of the Wild", 70);
-    const std::string choice = GhaltaPutChoicePin(TeraPutChoicePin("", "TD", 3), 1, s, 0, -1);
+    const std::string choice = GhaltaPutChoicePin("", 1, s, 0, -1);
     bool offered = false;
     for (const Action& a : TurnSolver::CollectActionsForTest(s, true))
     {
@@ -428,7 +428,6 @@ TEST_CASE("Ghalta duel put: Call's reveal consumes the Ghalta subset and leaves 
     }
     CHECK(offered);
     {
-        TeraPutChoiceScope tera(choice);
         GhaltaPutChoiceScope ghalta(choice);
         REQUIRE(ApplyRevealTopDeploy(s, 0));
     }
@@ -444,17 +443,30 @@ TEST_CASE("Ghalta duel put: Call's reveal consumes the Ghalta subset and leaves 
     deployed.players[0].hand.push_back(TCard("Llanowar Elves", 60));
     deployed.players[0].library = Library{};
     deployed.players[0].library.push_back(TCard("Ghalta, Stampede Tyrant", 52));
-    const std::string mixed = GhaltaPutChoicePin(
-        TeraPutChoicePin("", TeraOppPin({ 100001 }), 2), 2, deployed, 0, -1);
+    TPut(deployed, "Call of the Wild", 70);
+    const std::string deploy_tera = GhaltaPutChoicePin("", 2, deployed, 0, -1);
+    TurnSolver::Plan base;
+    for (const Action& a : TurnSolver::CollectActionsForTest(deployed, true))
     {
-        TeraPutChoiceScope tera(mixed);
-        GhaltaPutChoiceScope ghalta(mixed);
-        REQUIRE(ApplyRevealTopDeploy(deployed, 0));
-        CHECK_FALSE(g_tera_put_choice.armed);    // Ghalta's inner unpinned scope did not rearm it
-        CHECK_FALSE(g_ghalta_put_choice.armed);
+        if (a.kind == Action::Kind::ActivateRevealTop && a.tutor_target.str() == deploy_tera
+            && a.chosen_x == 1) { base.actions.push_back(a); break; }
     }
-    CHECK(Find(deployed, 50) != nullptr);
-    CHECK(Find(deployed, 100001) == nullptr);
+    REQUIRE(base.actions.size() == 1);
+    CHECK(base.actions.front().tutor_target.str().find("@TD") == std::string::npos);
+    const auto options = TurnSolver::SubdecisionAxesForTest(deployed, true, { base });
+    REQUIRE(!options.empty());
+    bool hit_opalescence = false;
+    for (const TurnSolver::Plan& plan : options)
+    {
+        CHECK(plan.call_tera_choices.size() == 1);
+        GameState after = deployed;
+        TurnSolver::ApplyPlan(after, plan, true);
+        CHECK(Find(after, 50) != nullptr);
+        CHECK(Find(after, 60) == nullptr); // Ghalta held the Elf
+        if (Find(after, 100001) == nullptr && Elephants(after, 1) == 1)
+        { hit_opalescence = true; }
+    }
+    CHECK(hit_opalescence);
 }
 
 TEST_CASE("Terastodon duel put: Call chooses targets after each reveal and put")
