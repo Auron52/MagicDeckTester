@@ -1,0 +1,5 @@
+# Niv b30 slower-game d8 b0 recovery (started 2026-12-23)
+
+The handoff's seven-block, 7,000-game Niv comparison found 169 earlier and 15 later games at d5 b30 versus the original d5 b20, for 155 net turns saved. I reconstructed the 15 later seeds from the original per-game `.wins` files and the native-budget batch files. The recomputed earlier/later/net counts exactly match the published result. `baseline.tsv` lists each seed and both d5 turns; `manifest.json` pins those 15 games at d8 b0. `source-meta.json` records the exact source binary SHA and environment flags.
+
+The d8 b0 replay uses the original native-budget comparison binary, changes only each job's depth to 8 and budget to 0, and writes individual win files. Its scratch output is `build/scratch/one-applier/niv-b30-recovery-20261223/` in the shared workspace. The batch was launched with two box-lane slots. A result is called recovered only when its d8 b0 turn is no later than that seed's original d5 b20 turn. The run is in progress; a completed result table will be added here. No shipped budget, play profile, default, ground truth, or shared branch changed.
