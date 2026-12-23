@@ -437,7 +437,15 @@ NeedResult ColourNeedRank(const GameState& state, int controller, const std::vec
     const int future_drops = kNeedHorizonTurns - 1;
     std::vector<std::vector<int>> draws(static_cast<std::size_t>(kNeedDrawSamples));
     {
-        std::uint64_t rng = Mix(key ^ 0xD4A3ull);
+        // Seeded from CONTENT only (the library's class names and counts, its size, the side and its life). The memo
+        // `key` mixes in object ADDRESSES (card definitions, the danger curve, the hooks), which move with heap layout
+        // and ASLR: seeding from it made the sampled draws -- and so the ranking -- differ between processes and between
+        // test selections (Claude 2026-12-23: the full unit run tied Steam Vents with Island at 3.89374 while the test
+        // alone passed).
+        std::uint64_t seed = Mix(static_cast<std::uint64_t>(controller) * 31 + static_cast<std::uint64_t>(life + 1000));
+        for (const LibClass& lc : c.lib) { seed = Mix(seed ^ StrKey(lc.name) ^ static_cast<std::uint64_t>(lc.count)); }
+        seed = Mix(seed ^ static_cast<std::uint64_t>(pl.library.size()));
+        std::uint64_t rng = Mix(seed ^ 0xD4A3ull);
         for (int s = 0; s < kNeedDrawSamples; ++s)
         {
             std::vector<int> seq = c.lib_seq;
