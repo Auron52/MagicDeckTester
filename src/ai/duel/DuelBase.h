@@ -322,7 +322,6 @@ public:
         const std::size_t useful_width = own_choices + 2 * std::min<std::size_t>(3, high_targets)
                                        + (has_margin ? 1 : 0);
         const std::size_t limit = std::min(ceiling, std::max<std::size_t>(1, useful_width));
-        if (admitted.size() <= limit) { return admitted.size() == options.size() ? std::vector<std::size_t>{} : admitted; }
         struct Ranked { std::size_t index; int opposing, total; long long score; };
         std::vector<Ranked> ranked;
         ranked.reserve(admitted.size());
@@ -340,6 +339,13 @@ public:
         }
         std::stable_sort(ranked.begin(), ranked.end(), [](const Ranked& a, const Ranked& b)
         { return a.score > b.score; });
+        if (admitted.size() <= limit)
+        {
+            std::vector<std::size_t> ordered;
+            ordered.reserve(ranked.size());
+            for (const Ranked& e : ranked) { ordered.push_back(e.index); }
+            return ordered;
+        }
         std::vector<bool> chosen(options.size(), false);
         std::size_t count = 0;
         auto take = [&](auto predicate)
