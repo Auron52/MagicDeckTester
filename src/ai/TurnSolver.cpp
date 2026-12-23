@@ -128477,6 +128477,14 @@ static thread_local int t_prep_run_fold_override = -1;
 void SetMainPreparationFoldsForTest(int unspent, int run);
 void SetMainPreparationFoldsForTest(int unspent, int run)
 { t_prep_unspent_fold_override = unspent; t_prep_run_fold_override = run; }
+// Storage-only A/B seam: -1 is production, 0 copies every child, 1 borrows no-op passes.
+static thread_local int t_prep_pass_copy_override = -1;
+static thread_local std::uint64_t t_prep_pass_borrows = 0;
+void SetMainPreparationPassCopyForTest(int value);
+void SetMainPreparationPassCopyForTest(int value)
+{ t_prep_pass_copy_override = value; t_prep_pass_borrows = 0; }
+std::uint64_t MainPreparationPassBorrowsForTest();
+std::uint64_t MainPreparationPassBorrowsForTest() { return t_prep_pass_borrows; }
 // MTG_PREP_CENSUS=1 (default OFF, diagnostic only): per-kind counts of the main-preparation DFS,
 // printed at exit; =2 also prints every call with more than 200 children; =3 adds the call's RSS and a
 // PROGRESS line every 65536 children (the root board, frontier and memo sizes).
@@ -130146,13 +130154,25 @@ static std::vector<TurnSolver::Plan> MainPreparationPlans(const GameState& state
                 if (reorderable) { ++census.run_skip; continue; }
             }
             ConsumeAt(budget, unitsite::kDeadCross);
-            GameState child = node.state;
+            // An already-drawn empty-stack Pass returns Complete immediately,
+            // without touching the board. It is rank zero (visited last), so
+            // this node can serve as that endpoint without copying every zone.
+            // Keep constructors, the actual step, keys/read witnesses, accounting
+            // and endpoint handling identical; only changing steps own a child.
+            const bool borrowed = t_prep_pass_copy_override != 0
+                && it->kind == RKind::Pass && node.state.stack.empty();
+            std::optional<GameState> owned_child;
+            if (!borrowed) { owned_child.emplace(node.state); }
+            GameState& child = borrowed ? node.state : *owned_child;
+            if (borrowed) { ++t_prep_pass_borrows; }
             AIEngine response_ai(MulliganProfile::DefaultProfile(), 1);
             GameEngine game(response_ai);
             // *it comes from the menu of node.state and child is an exact copy, so the prefix runner's
             // re-collect-and-compare validation is the same menu; apply the step directly.
             const auto result = [&]
             { MainPreparationContextScope context; return ApplyUpkeepResponseStep(child, game, *it, true, control); }();
+            if (borrowed && result != UpkeepResponseResult::Complete)
+            { throw std::logic_error("borrowed preparation pass changed its window"); }
             const std::size_t length = (node.tail ? node.tail->length : 0) + 1;
             const int census_kind = static_cast<int>(it->kind);
             ++census.children; ++census.by_kind[census_kind];
