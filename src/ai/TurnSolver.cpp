@@ -84865,7 +84865,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
                 // Buccaneer and left the tapped Fiery Islet in play (Treasure #34 sat ahead of the Islet).
                 for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
                 { if (state.battlefield[i].card.m_number == src_num) { idx = i; break; } }
-                state.players[state.battlefield[idx].owner_index].graveyard.push_back(RevealedCard(state.battlefield[idx].card));
+                state.players[state.battlefield[idx].owner_index].graveyard.push_back(RevealedCard(state.battlefield[idx]));
                 state.battlefield.erase(state.battlefield.begin() + idx);
             }
             else
@@ -87189,7 +87189,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
                 // Buccaneer and left the tapped Fiery Islet in play (Treasure #34 sat ahead of the Islet).
                 for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
                 { if (state.battlefield[i].card.m_number == src_num) { idx = i; break; } }
-                state.players[state.battlefield[idx].owner_index].graveyard.push_back(RevealedCard(state.battlefield[idx].card));
+                state.players[state.battlefield[idx].owner_index].graveyard.push_back(RevealedCard(state.battlefield[idx]));
                 state.battlefield.erase(state.battlefield.begin() + idx);
             }
             else
@@ -88048,7 +88048,7 @@ static bool SimulateEndAndStartNextTurn(GameState& state)
         if (state.battlefield[i].exile_at_end)
         {
             const Permanent leaving = state.battlefield[i];
-            state.exile.push_back(RevealedCard(leaving.card));
+            state.exile.push_back(RevealedCard(leaving));
             state.battlefield.erase(state.battlefield.begin() + i);
             ResolveAthreosExile(state, leaving);
         }
@@ -88669,7 +88669,8 @@ static bool SimulateUpkeepAfterArrivals(GameState& state)
         const bool tok  = p.is_token;
         const int  m1   = MinusCountersOn(p);
         const int total_counters = DyingCountersTotal(p);
-        state.players[owner].graveyard.push_back(RevealedCard(dead));
+        const Card zone = RevealedCard(p);
+        state.players[owner].graveyard.push_back(zone);
         state.battlefield.erase(state.battlefield.begin() + static_cast<std::ptrdiff_t>(i));
         OnCreatureDies(state, ctrl, dead, tok, m1, nullptr, total_counters, owner);   // may append a token at the end -> safe (no echo_cost)
         // Do not advance i: the erased slot now holds the next permanent.
