@@ -758,6 +758,11 @@ static std::optional<manaoracle::PayOption> ObservePricedBillImpl(const postappl
                 // DEFAULT OFF: bounded pairwise exclusions test whether a
                 // useful payment is absent from the one-source candidate set.
                 static const bool flex_pairs = EnvOn("MTG_MANA_L2_STUDY_FLEX_PAIRS");
+                // DEFAULT 2 / OFF: study the cost of restricting pair probes
+                // to wider boards and to lines that open unseen information.
+                static const int flex_pair_min_sources = std::clamp(
+                    EnvInt("MTG_MANA_L2_STUDY_FLEX_PAIR_MIN_SOURCES", 2), 2, 8);
+                static const bool flex_pairs_unseen_only = EnvOn("MTG_MANA_L2_STUDY_FLEX_PAIRS_UNSEEN_ONLY");
                 static const int flex_force_pair_a = EnvInt("MTG_MANA_L2_STUDY_FLEX_FORCE_PAIR_A", 0);
                 static const int flex_force_pair_b = EnvInt("MTG_MANA_L2_STUDY_FLEX_FORCE_PAIR_B", 0);
                 const bool force_pair = flex_force_pair_a > 0 && flex_force_pair_b > 0;
@@ -801,7 +806,8 @@ static std::optional<manaoracle::PayOption> ObservePricedBillImpl(const postappl
                         flex_chosen_source = num;
                     }
                 }
-                if (flex_pairs)
+                if (flex_pairs && seen_sources.size() >= static_cast<std::size_t>(flex_pair_min_sources)
+                    && (!flex_pairs_unseen_only || payment.line_opens_unseen))
                 {
                     for (std::size_t i = 0; i < seen_sources.size(); ++i)
                     {
