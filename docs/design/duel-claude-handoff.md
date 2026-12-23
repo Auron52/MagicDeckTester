@@ -3197,3 +3197,19 @@ of the exact-head `f7be65aa0` gate, it was stopped and marked
 `int/final_c0/SUPERSEDED` to release that queue position. Its already-passed
 Windows run 51279966637 remains valid for c0 only; the f7 Windows and Linux
 gates are the current source verdicts.
+
+### Call watcher-draw acceptance fixture (~11:05 UTC)
+
+The post-put Call handoff also requires a target menu after enter watchers.
+Pushed test-only descendant **`5e55bd7e4`** on `wip/duel-call-watcher`
+(worktree `build/scratch/duel/call_watcher_wt`, on the build volume). The
+fixture reveals Terastodon under Call while our Vaultborn Tyrant is on board;
+its enter watcher draws a name-only Worldspine Wurm before Terastodon's
+trigger. Before the reveal, the provider menu admits destroying three own
+Forests. After the draw, every searched Call trigger variant must preserve
+all nine Forests and give us no Elephant, because the eleven-mana follow-up
+needs them. The test also checks the Wurm is actually in hand after apply.
+`git diff --check` passed. Windows run 51316458735 is in progress. This is
+not yet a validated test or integrated source; keep `f7be65aa0`'s existing
+gate running. On a passing test, cherry-pick the fixture into the final
+source branch and run its exact-head incremental Linux gate.
