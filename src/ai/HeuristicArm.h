@@ -1281,7 +1281,7 @@ enum Slot : int
     GREEDY_ORCHARD_FLAT_FOLD, // DEFAULT ON; collect greedy Orchard banks once, on their real post-trigger board.
     SHADES_RITUAL_WASTE_FOLD, // MTG_SHADES_RITUAL_WASTE_FOLD  Shades (sound fold, USER 2026-12-18: "Either way this fold should be on at the end."): a plan casting a Dark Ritual its own line never spends is dominated by the same plan without it (ShadesProvider::PlanListAdmit). Default ON; =0 keeps those plans. A slot so the play-change A/B pools both arms
     SHADES_DISCARD_KEEP,      // MTG_SHADES_DISCARD_KEEP  Shades (the USER's cleanup discard order, ledger Checkpoint ruling 8 + amendments): ShadesProvider::CleanupDiscardCandidates. Default ON; =0 the generic highest-MV shed. A slot so the play-change A/B pools both arms
-    PAY_REFINE_NOTRADE_BOUND, // MTG_PAY_REFINE_NOTRADE_BOUND  experimental whole-tap bound; DEFAULT OFF, pending soundness/USER decision
+    PAY_REFINE_NOTRADE_BOUND, // MTG_PAY_REFINE_NOTRADE_BOUND  guarded whole-tap bound; DEFAULT ON for goldfish (USER 2026-12-23)
     PAY_REFINE_NOTRADE_BOUND_DIAG, // MTG_PAY_REFINE_NOTRADE_BOUND_DIAG  observe eligibility without skipping enumeration
     PAY_REFINE_NOTRADE_LIFE_GUARD, // MTG_PAY_REFINE_NOTRADE_LIFE_GUARD  DEFAULT ON; experimental =0 isolates life preservation, energy/converter guards remain
     COUNT

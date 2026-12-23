@@ -3547,7 +3547,7 @@ static bool RefineVictimSpentOn()
 // counted apart by whether either enumeration hit the probe cap. The recompute pays, so the priced meter moves.
 static thread_local bool t_refine_eager_fed = false;   // the verify's recompute
 static thread_local bool t_refine_capped    = false;   // the last RefinePaymentImpl's enumeration hit the probe cap
-// MTG_PAY_REFINE_NOTRADE_BOUND (DEFAULT OFF; a measured lever, not proven exact -- USER decision). In a deck with a
+// MTG_PAY_REFINE_NOTRADE_BOUND (DEFAULT ON; guarded goldfish heuristic, USER 2026-12-23). In a deck with a
 // same-phase untapper (no_trade) a candidate must keep the engine's float outright, so it must make at least the mana
 // the engine's payment made (E = float growth + the bill). When the table's whole-tap ceiling (suffix_max[0], every
 // tapped source on its largest net face) is no more than E and no face raises life or energy, only the engine's own
@@ -3562,7 +3562,8 @@ static thread_local bool t_refine_capped    = false;   // the last RefinePayment
 // (including a subsequent blue payment possible only with the saved energy), not the independent ceiling proof.
 // A zero-net converter can be released without lowering the total ceiling: Forest + Astrolabe can pay {1}
 // with Astrolabe needlessly tapped. Retain refinement unless every class contributes strictly positive net mana.
-// The experimental bound remains DEFAULT OFF pending validation and the USER's decision.
+// USER adopted guarded ON for goldfishing after the paired study; life/energy/positive-net guards remain.
+// Interacting 1v1 is unvalidated and must explicitly disable this flag until separately qualified.
 static thread_local bool t_ntb_eligible = false;
 static thread_local bool t_ntb_life_only = false;
 static thread_local bool t_ntb_life_guard = true;
@@ -3571,7 +3572,7 @@ static std::atomic<long long> g_ntb_resource_veto{0}, g_ntb_zero_net_veto{0};
 static std::atomic<long long> g_ntb_diag_eligible[2]{}, g_ntb_diag_life_only[2]{}, g_ntb_diag_other[2]{};
 static bool NotradeBoundOn()
 {
-    static const bool on = EnvOn("MTG_PAY_REFINE_NOTRADE_BOUND"); // DEFAULT OFF; experimental
+    static const bool on = EnvOn("MTG_PAY_REFINE_NOTRADE_BOUND", true); // DEFAULT ON; =0 disables
     return heurarm::Flag(heurarm::PAY_REFINE_NOTRADE_BOUND, on);
 }
 static bool NotradeBoundDiagOn()
