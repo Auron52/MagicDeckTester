@@ -652,6 +652,30 @@ TEST_CASE("Duel Midrange Burn: off-turn Searing Blaze uses live landfall and res
     CHECK(Find(inc_X, 2) < 0);   // then Incinerator's player-damage trigger can hit the other creature
 }
 
+TEST_CASE("Duel Midrange Burn: Blaze keeps physical and nonlethal creature targets in combat windows")
+{
+    Load();
+    GameState own = Fresh(), X = Fresh();
+    Ours(own, X, "Mountain", 20);
+    Ours(own, X, "Mountain", 21);
+    own.players[0].hand.push_back(Real("Searing Blaze", 30));
+    Theirs(X, "Bear", 1, 2, 2);
+    Theirs(X, "Bear", 2, 2, 2);
+    const std::vector<int> one_attacker{ Find(X, 1) };
+    duelhook::PrioritySite site;
+    site.window = Window::AfterAttackers;
+    site.atk_idx = &one_attacker;
+    const std::vector<Option> after_attackers = MenuAt(X, own, Window::AfterAttackers, &site);
+    INFO(Labels(after_attackers));
+    const Option* second = Labelled(after_attackers, "Searing Blaze -> face + Bear #2");
+    REQUIRE(Labelled(after_attackers, "Searing Blaze -> face + Bear #1") != nullptr);
+    REQUIRE(second != nullptr);
+    GameState chosen = X, paid = own;
+    Take(*second, chosen, paid);
+    CHECK(chosen.battlefield[static_cast<std::size_t>(Find(chosen, 1))].damage == 0);
+    CHECK(chosen.battlefield[static_cast<std::size_t>(Find(chosen, 2))].damage == 1);
+}
+
 TEST_CASE("Duel Midrange Burn: responder prowess triggers on the active projection when an instant is countered")
 {
     Load();

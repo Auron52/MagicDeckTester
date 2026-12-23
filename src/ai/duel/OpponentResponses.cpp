@@ -845,20 +845,16 @@ void PairedBurnOptions(const duelresp::MenuCtx& c, const std::vector<int>& unusa
         names.push_back(h.m_name.str());
         if (!CanPayLive(own, unusable, d->card.m_mana_cost)) { continue; }
 
-        const int amount = d->params.landfall_damage > 0 && LandEnteredUnderControlThisTurn(X, 1)
-            ? d->params.landfall_damage : d->params.damage;
         std::vector<int> targets;
-        if (c.window == Window::EndStep)
+        // Blaze needs a creature target even when its damage is not lethal.
+        // Keep physical creatures distinct: equal names can have different
+        // combat roles, damage, counters, or attachments.
+        for (const Permanent& p : X.battlefield)
         {
-            // The player hit makes the spell useful even when one damage does not kill the creature.
-            for (const Permanent& p : X.battlefield)
-            {
-                if (p.controller_index == 0 && (p.card.IsCreature() || p.is_animated)
-                    && BurnPermanentTargetLegal(X, 1, p))
-                { targets.push_back(p.card.m_number); }
-            }
+            if (p.controller_index == 0 && (p.card.IsCreature() || p.is_animated)
+                && BurnPermanentTargetLegal(X, 1, p))
+            { targets.push_back(p.card.m_number); }
         }
-        else { targets = CreatureTargets(c, amount, false); }
         std::vector<int> player_targets{ 0 };   // X's face
         for (const Permanent& p : X.battlefield)
         {
@@ -874,8 +870,12 @@ void PairedBurnOptions(const duelresp::MenuCtx& c, const std::vector<int>& unusa
                 const ManaCost cost = d->card.m_mana_cost;
                 const CardDefinition* dd = d;
                 Option o;
+                std::string target_label = NameOf(X, t);
+                if (std::count_if(targets.begin(), targets.end(), [&](int number)
+                    { return NameOf(X, number) == target_label; }) > 1)
+                { target_label += " #" + std::to_string(t); }
                 o.label = h.m_name.str() + " -> "
-                    + (player_target == 0 ? std::string("face") : NameOf(X, player_target)) + " + " + NameOf(X, t);
+                    + (player_target == 0 ? std::string("face") : NameOf(X, player_target)) + " + " + target_label;
                 o.spell_def = d;
                 o.spell_number = hn;
                 o.pay = [hn, cost, unusable, dd](GameState& g)
