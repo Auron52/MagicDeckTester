@@ -950,6 +950,8 @@ std::vector<int> GameEngine::UpkeepFirebreathOptions(const GameState& state)
         if (!d || !d->params.firebreathing_cost.has_value() || d->params.firebreathing_power <= 0
             || d->params.firebreathing_discard || d->params.firebreathing_grants_lifelink
             || d->params.firebreathing_remove_oil_counters > 0) { continue; }
+        if (!HumanPlayActive() && !ResolveProvider(state).UpkeepFirebreathSearched(state, source))
+        { continue; }
         GameState trial = state;
         bool payable = false;
         {

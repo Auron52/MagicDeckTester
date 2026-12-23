@@ -3489,6 +3489,7 @@ class FirebreathingProvider : public DeckProvider
 public:
     const char* Name() const override { return "Firebreathing"; }
     bool UpkeepManaSourceSearched(const GameState& s, const Permanent& source) const override;
+    bool UpkeepFirebreathSearched(const GameState& s, const Permanent& source) const override;
     CertStance Certificate() const override
     { return { CertState::NotAssessed, "Braid upkeep casts and life-paid pumps require reachable-state proof before pruning." }; }
 };

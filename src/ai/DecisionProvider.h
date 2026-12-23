@@ -257,6 +257,11 @@ public:
     // in an owned upkeep window. Human play and the unpruned audit retain all.
     virtual bool UpkeepManaSourceSearched(const GameState&, const Permanent&) const { return true; }
 
+    // A deck may defer a plain power pump until combat when upkeep has no
+    // expiring mana and that creature cannot use the power before then.
+    // Human play always receives every legal activation.
+    virtual bool UpkeepFirebreathSearched(const GameState&, const Permanent&) const { return true; }
+
     virtual ~DecisionProvider() = default;
 
     // A provider may omit an early on-demand land-payment policy only when its

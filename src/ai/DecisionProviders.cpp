@@ -47,23 +47,44 @@
 
 bool FirebreathingProvider::UpkeepManaSourceSearched(const GameState& s, const Permanent& source) const
 {
-    static const bool canon = EnvOn("MTG_FB_UPKEEP_SNOW_CANON", true); // DEFAULT ON; =0 restores every tap source
-    if (!canon || source.card.m_name != "Snow-Covered Mountain" || source.is_animated
+    static const bool payer_owned = EnvOn("MTG_FB_UPKEEP_SNOW_CANON", true); // DEFAULT ON; =0 restores every tap source
+    if (!payer_owned || source.card.m_name != "Snow-Covered Mountain" || source.is_animated
         || source.def_absent || source.tapped) { return true; }
     const auto offer = HumanPreTapOfferFor(s, source);
-    if (offer.route != HumanPreTapOffer::Route::Plain || offer.free_faces != "R"
+    if (offer.route != HumanPreTapOffer::Route::Plain || offer.free_faces.empty()
+        || !std::all_of(offer.free_faces.begin(), offer.free_faces.end(), [](char c) { return c == 'R'; })
         || !offer.fed_faces.empty() || !HumanPreTapAuraFaces(s, source, offer).empty()) { return true; }
-    for (const Permanent& earlier : s.battlefield)
+    // The shared payer taps these plain red sources for every upkeep spell or
+    // activation. Banking them manually creates no effect and the mana expires
+    // at the step boundary, so the searched tap is redundant. Human play keeps it.
+    return false;
+}
+
+bool FirebreathingProvider::UpkeepFirebreathSearched(const GameState& s, const Permanent& source) const
+{
+    static const bool prune = EnvOn("MTG_FB_UPKEEP_PUMP_PRUNE", true); // DEFAULT ON; =0 restores every legal pump
+    if (!prune || DecisionUnpruned()) { return true; }
+    // This deck has no precombat power payoff. Without floating upkeep mana,
+    // waiting until combat retains the same lands and every pump opportunity.
+    // A creature unable to attack this turn cannot turn the expiring mana into
+    // damage, so its upkeep pump has no value in this goldfish.
+    if (s.floating_mana.Total() == 0
+        || !CanAttackFull(source, s.battlefield, s.active_player_index)) { return false; }
+    // These plain power pumps have no upkeep trigger or target. For creatures
+    // already face up, the final board after pumping A then B equals B then A;
+    // search only increasing source numbers to avoid the repeated prefixes.
+    // Akroma can turn face up during this same window, so it is excluded: an
+    // earlier pump on another source need not have been reorderable before it.
+    if (source.card.m_name == "Akroma, Angel of Fury") { return true; }
+    for (const Permanent& prior : s.battlefield)
     {
-        if (earlier.card.m_number <= 0 || earlier.card.m_number >= source.card.m_number
-            || earlier.card.m_name != source.card.m_name || earlier.controller_index != source.controller_index
-            || earlier.owner_index != source.owner_index || earlier.tapped || earlier.is_animated
-            || earlier.def_absent || NativePreparationLandPayerOwned(s, earlier.card.m_number)) { continue; }
-        const auto other = HumanPreTapOfferFor(s, earlier);
-        if (other.route == offer.route && other.free_faces == offer.free_faces
-            && other.fed_faces == offer.fed_faces && other.feed == offer.feed
-            && other.sacrifice == offer.sacrifice && other.sac_amount == offer.sac_amount
-            && HumanPreTapAuraFaces(s, earlier, other).empty()) { return false; }
+        if (prior.controller_index != s.active_player_index || prior.card.m_number <= source.card.m_number
+            || prior.def_absent || prior.temp_power_bonus <= 0
+            || prior.card.m_name == "Akroma, Angel of Fury") { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(prior.card);
+        if (d && d->params.firebreathing_cost.has_value() && d->params.firebreathing_power > 0
+            && !d->params.firebreathing_discard && !d->params.firebreathing_grants_lifelink
+            && d->params.firebreathing_remove_oil_counters == 0) { return false; }
     }
     return true;
 }
