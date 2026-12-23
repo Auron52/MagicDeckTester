@@ -20,6 +20,13 @@ verified64MiBstack and actual completion/separate2h supervision. After strict co
 work count to the original cohort. The prior5.1622054-times negative remains the
 current admission blocker; larger quality and final adoption remain unrun.
 
+At08:39, partial native cost outcomes exposed2work-only differences: physical2064
++2units and2204+6units, eachsameT5 andplaydigest. All657recordedturn/digest fields
+stillmatch; fullrun/qualification pending. Retain and diagnose all final work
+mismatches before claiming copy-only equivalence or admitting largerquality,
+even if the newcostpasses. Fixed1700/sourcefreeze continueunchanged. A bounded
+read-only source/diagnosis-plan review is active; no additionalruntime started.
+
 Current exactf518 WindowsCI51265403890 also completedSUCCESS08:10:04UTC:
 Releasebuild, unitCTest, viewerline andreference-safety checks allpassed. Actual
 metadata/logquery exits0 and full logs are published separately in

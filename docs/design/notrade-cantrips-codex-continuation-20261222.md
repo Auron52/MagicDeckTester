@@ -1,6 +1,6 @@
 # No-trade and Cantrips — active Codex handoff
 
-Updated **2026-12-23 08:29 UTC**. Sole owner **Codex `/root`**.
+Updated **2026-12-23 08:41 UTC**. Sole owner **Codex `/root`**.
 Goal **01a29b50-a2ee-7de3-a124-459cf5650049 ACTIVE**: pull, finish the no-trade
 handoff, then complete Cantrips through analyze-deck convergence. Continue the
 remaining authorized work; a status report or running process is not completion.
@@ -10,6 +10,17 @@ Cantrips is **5.1622054× Hinata**, above the 3× limit: 304,899.176 versus
 59,063.7433 ms/game, worst searched standard d5 shapes with seeds pooled.
 About 41.885% reduction is needed against this reference. Larger quality testing
 remains UNRUN/unadmitted. No final policy adoption or deck certificate.
+
+**Native prefix negative observed08:39 (fixed run still active):** two work-only
+differences against original4dd8: Cantrips d5s2002 gi62/physical2064,
+3,428,219→3,428,221 (+2), sameT5/DGa0fb42010d7cb396; gi202/physical2204,
+4,202,337→4,202,343 (+6), sameT5/DG21b0ff21c389db4f. All657recorded turn/digest
+fields match so far; this is not full qualification or whole-game equivalence.
+Do not interrupt/trim/restart current1700 or change frozen source. Finish strict
+cost then full physical check, retain ALL differences and diagnose before
+copy-adoption/full-quality admission even if costpasses. No counter normalization
+or unsupported cache-noise explanation. Read-only diagnosis-plan reviewer active
+below; no further runtime/source action until this fixed stage completes.
 
 **Active development:** one copy-only optimization of main preparation. An
 already-drawn empty-stack Pass borrows its disposable node instead of copying
@@ -185,6 +196,15 @@ Prepared follow-up artifacts (UNRUN/UNAPPLIED, current freeze preserved):
   savings claim. Contingent only if moreoptimization needed aftercurrentcost.
   Narrow author/followupgoalsCOMPLETE; timer54 actuallyretired08:25:51.301069.
 
+New bounded read-only `cantrips_profile_review` diagnosis task ACTIVE; ROOT is
+same-typebackup/sole source/runtimeowner. Agenttimer64 VERIFIED next09:06:13.
+Only `docs/design/cantrips-copy-native-work-review-20261223/` belongs to it.
+Review actualsource delta/AA evidence and existing exacttwo-game diagnostic's
+worker/cache/loader settings; propose post-cost nativeold/new/A-A/history controls.
+No build/engine/tests/sampler/source/coststage/index/remote actions authorized.
+Fullcohort may addmismatches; diagnoses must use retained final list, not erase
+counts or infer cache noise. The fresh complete cost run remains unchanged.
+
 Diagnostic strict completion is published; finish baseline evidence on its actual normal exit.
 Baseline separate2h actual07:24:31 audited07:25:38 in
 `OUTR/baseline-discard-evidence-2h-0724-audit.json`, next09:24:31.386104.
@@ -209,11 +229,11 @@ rulings and deck evidence are in [analysis-Cantrips.md](analysis-Cantrips.md).
   replacement ACK verified, oldtimer82 retired. Outgoing finalreference scan
   PID289358/session43518 supervised88/89, no taskownership transfer.
 - ROOT25min: PID188084/session94757/completion1084, `OUTC/root-status-watch.py`.
-  Actual fire08:14:13 AUDITED08:15:12 via root-status-0814-audit.json;
-  all11currentPIDs live, cost31.0cores+baseline1.0core, MemAvailable15.107GiB.
-  Livecost489records (46Cantrips) all match originalWT/DG/work so far; not final
-  qualification. Baseline nativeheartbeatgi266, buffered251win/15positiveheaders;
-  fixed400/oneworker unchanged. NextROOT25min08:39:13.907138.
+  Actual fire08:39:13.929972 AUDITED08:39:14.988077 via root-status-0839-audit.json;
+  all11currentPIDs live, cost30.936cores+baseline0.990core, MemAvailable15.993GiB.
+  Livecost657records (208Cantrips), allturn/digest same but2work-only mismatches
+  detailedabove. Notfullqualification. Baseline nativeheartbeatgi275, buffered
+  274wins/16positiveheaders; fixed400/oneworker unchanged. NextROOT25min09:04:13.930609.
   Earlier first10min check01:59 actual31.09cores/nohealthfailures retained.
   Overall2h
   PID194307/session1945/cell1136 actual06:57:24 AUDITED06:58:16 via root-2h-status-0657-audit.json;
