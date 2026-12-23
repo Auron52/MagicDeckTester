@@ -95065,7 +95065,37 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
         std::optional<PassiveBpEventScope> bp_event_8;
         bp_event_8.emplace(passive_events, passive_event_path, TurnSolver::PassiveBreakpointOrigin::MainPostEntry, main_seg_open ? main_bp_ord : -1, out_breakpoint, nullptr);
         TurnSolver::Plan extra;
+        // AN UNTARGETED FIRST OCCURRENCE IS COUNTED, NOTHING MORE (Maze's End played != scored, 2026-12-23). This
+        // occurrence exists only for a plan carrying a choice: a BASE plan never reaches bp_searched_plan here (it only
+        // counts it, bp_seen_shadow above), so its section window still holds every card that entered the hand before
+        // this point, and the deferred site 10 arms on it after the trailing pass. The node's children (bp_at =
+        // bp_seen_shadow) are scored by resuming that base's capture. A from-scratch apply of the same child -- the
+        // real game's, the fd-pred replay, any re-score -- came through here instead, and bp_searched_plan's
+        // section-window reset erased the hand entry, so the child's site 10 (the occurrence its choice targets)
+        // never opened: Maze's End seed 1604471 T5 scored [Selesnya Guildgate, Exploration] then Citadel Gate at
+        // site 10 (bp_choice 6@1); the real game's copy apply re-made none of it, so it fell back to record playback
+        // (and lost Citadel Gate there, see the playback note in bp_searched_plan). When the plan does not
+        // target this occurrence and it applied nothing, the window is restored, so the from-scratch apply sees
+        // exactly the base's window. A targeted occurrence (or one the live re-solve resolved) keeps the reset: its
+        // continuation decided on that hand. The re-open loop below already skips untargeted re-opens for this reason.
+        const bool s9_targeted = (BpSiteMask() & (1 << 9)) != 0
+                              && (plan.bp_all || TurnSolver::BpChoiceAt(plan, bp_seen) >= 0);
+        std::vector<int>       s9_win_hand  = hand_at_section;
+        const uint32_t         s9_win_seq   = seq_at_section;
+        const int              s9_win_top   = top_at_section;
+        const int              s9_win_stop  = spell_top_at_section;
+        const int              s9_win_drops = drops_at_section;
+        std::vector<int>       s9_win_gyeq  = gyeq_at_section;
         bool s9_applied = bp_searched_plan(9, extra);
+        if (!s9_applied && !s9_targeted)
+        {
+            hand_at_section      = std::move(s9_win_hand);
+            seq_at_section       = s9_win_seq;
+            top_at_section       = s9_win_top;
+            spell_top_at_section = s9_win_stop;
+            drops_at_section     = s9_win_drops;
+            gyeq_at_section      = std::move(s9_win_gyeq);
+        }
         for (int reopen = 0; ; ++reopen)
         {
             if (!s9_applied) { bp_event_8->Finish(state); break; }
