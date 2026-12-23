@@ -1,5 +1,6 @@
 #include <doctest/doctest.h>
 #include "ai/AIEngine.h"
+#include "ai/BoardIdentity.h"
 #include "ai/Combat.h"
 #include "ai/DecisionProviders.h"
 #include "ai/ManaPayment.h"
@@ -14,6 +15,7 @@
 #include "core/HeuristicDefaults.h"
 #include "core/SpellEffects.h"
 #include "core/UpkeepPriority.h"
+#include "core/WorkCounters.h"
 #include "deck/DeckLoader.h"
 #include "runner/GoldFishRunner.h"
 #include "mtg_test_seam.h"
@@ -3419,4 +3421,95 @@ TEST_CASE("Cantrips buckets: passive spawn allowance rejects changed objects and
         REQUIRE(replay.players[controller].hand.size()==1);
         CHECK(replay.players[controller].hand.front().m_name==(mutation==0 ? "Manamorphose" : "Opt"));
     }
+}
+
+void SetMainPreparationPassCopyForTest(int value);
+std::uint64_t MainPreparationPassBorrowsForTest();
+
+TEST_CASE("Cantrips preparation copies: empty-pass storage preserves ordered plans, endpoints and accounting")
+{
+    HumanPlaySuppress autonomous;
+    CBArm arm(true,true,true,true);
+    struct Restore { ~Restore() { SetMainPreparationPassCopyForTest(-1); } } restore;
+    struct Result
+    {
+        GameState input;
+        std::vector<TurnSolver::Plan> plans;
+        std::array<long long,workctr::kKinds> work{};
+        long long priced = 0, units = 0, tutor_reads = 0;
+        unsigned long long combat_reads = 0, budget_reads = 0, binds = 0;
+        std::uint64_t borrows = 0;
+        bool searched = false;
+    };
+    bool saw_borrow = false, saw_terminal = false;
+    for (bool pre : {false,true})
+    for (int variant : {0,1,2,3})
+    for (long long limit : {0LL,1LL,200LL})
+    {
+        CAPTURE(pre,variant,limit);
+        auto initial = CBOnline(); initial.stack_rules_observable = true;
+        initial.phase = pre ? Phase::PreCombatMain : Phase::PostCombatMain;
+        initial.players[0].hand = {CC("Opt",501)};
+        if (variant == 1) { initial.players[0].hand.push_back(CC("Lightning Bolt",502)); }
+        if (variant == 2) { initial.players[1].life = 2; }
+        if (variant != 3)
+        { CL(initial.players[0].library,{CC("Island",601),CC("Island",602),CC("Mountain",603)}); }
+        // Pay the actual instant and retain its pending cast trigger. These are
+        // resource checkpoints for storage equivalence, not quality samples.
+        AIEngine setup_ai;
+        Action cast; cast.kind=Action::Kind::CastFromHand; cast.def=&CD("Opt");
+        cast.card_name="Opt"; cast.cast_card_number=501; cast.hand_index=0;
+        cast.cost=cast.def->card.m_mana_cost;
+        REQUIRE(setup_ai.CastMainSpell(initial,cast,pre));
+        REQUIRE_FALSE(initial.stack.empty());
+        const auto run = [&](int mode)
+        {
+            TurnSolver::ClearPerGameCaches();
+            TurnSolver::SetSearchedPlay(false);
+            SetMainPreparationPassCopyForTest(mode);
+            Result result; result.input=initial;
+            SearchBudget budget(limit);
+            const auto combat0=combatpin::t_reads, reads0=budgetbind::t_reads, binds0=budgetbind::t_binds;
+            tutorpin::Witness witness;
+            result.plans=TurnSolver::EnumerateMainPreparationForTest(result.input,pre,limit ? &budget : nullptr);
+            result.tutor_reads=witness.Close();
+            result.combat_reads=combatpin::t_reads-combat0;
+            result.budget_reads=budgetbind::t_reads-reads0; result.binds=budgetbind::t_binds-binds0;
+            std::copy(std::begin(workctr::t_n),std::end(workctr::t_n),result.work.begin());
+            result.priced=workctr::t_priced; result.units=budget.Used();
+            result.searched=g_searched_play; result.borrows=MainPreparationPassBorrowsForTest();
+            return result;
+        };
+        const auto copied=run(0), borrowed=run(1);
+        CHECK(copied.borrows==0); saw_borrow |= borrowed.borrows>0;
+        CHECK(copied.work==borrowed.work); CHECK(copied.priced==borrowed.priced);
+        CHECK(copied.units==borrowed.units); CHECK(copied.tutor_reads==borrowed.tutor_reads);
+        CHECK(copied.combat_reads==borrowed.combat_reads);
+        CHECK(copied.budget_reads==borrowed.budget_reads); CHECK(copied.binds==borrowed.binds);
+        CHECK(copied.searched==borrowed.searched);
+        CHECK(boardid::BoardsEqual(copied.input,borrowed.input));
+        REQUIRE(copied.plans.size()==borrowed.plans.size());
+        REQUIRE_FALSE(copied.plans.empty());
+        for (std::size_t i=0;i<copied.plans.size();++i)
+        {
+            auto a=copied.plans[i], b=borrowed.plans[i];
+            REQUIRE(static_cast<bool>(a.main_preparation)==static_cast<bool>(b.main_preparation));
+            if (a.main_preparation)
+            {
+                CHECK(a.main_preparation->choices==b.main_preparation->choices);
+                CHECK(a.main_preparation->root_h1==b.main_preparation->root_h1);
+                CHECK(a.main_preparation->root_h2==b.main_preparation->root_h2);
+                CHECK(a.main_preparation->control==b.main_preparation->control);
+            }
+            // Compare the full remaining Plan after checking the owned script's
+            // complete value; its shared_ptr allocation identity is incidental.
+            a.main_preparation.reset(); b.main_preparation.reset(); CHECK(a==b);
+            auto old_endpoint=initial, new_endpoint=initial;
+            REQUIRE(TurnSolver::ApplyMainPreparation(old_endpoint,copied.plans[i],pre));
+            REQUIRE(TurnSolver::ApplyMainPreparation(new_endpoint,borrowed.plans[i],pre));
+            CHECK(boardid::BoardsEqual(old_endpoint,new_endpoint));
+            saw_terminal |= OpponentHasLost(old_endpoint) || SelfHasLost(old_endpoint);
+        }
+    }
+    CHECK(saw_borrow); CHECK(saw_terminal);
 }
