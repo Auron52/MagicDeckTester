@@ -17076,9 +17076,9 @@ inline void FireOwnEtbTriggersBody(GameState& state, int controller, int entered
         }
     }
     // Human play picks WHICH permanents (AskHumanEtbDestroyVictims); the loop below is the rule.
-    const bool tera_human = p.etb_destroy_own_noncreature_max > 0 && etb_kx > 0
+    const bool tera_human = p.etb_destroy_own_noncreature_max > 0
                          && g_play_loyalty_chooser != nullptr && !g_tap_speculating;
-    if (tera_human)
+    if (tera_human && etb_kx > 0)
     { AskHumanEtbDestroyVictims(state, controller, *def, std::min(etb_kx, p.etb_destroy_own_noncreature_max)); }
     // DUEL: Terastodon's OPPOSING targets (2026-12-20). A searched duel variant pins them ("TD<n>,..."; TurnSolver's
     // Terastodon post-pass) with its own-permanent count K in etb_kx; an unpinned entry (a put, a rollout leaf beyond

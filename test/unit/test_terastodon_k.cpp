@@ -289,7 +289,48 @@ struct ScopedLoyaltyChooser
     { g_play_loyalty_chooser = &fn; }
     ~ScopedLoyaltyChooser() { g_play_loyalty_chooser = saved; }
 };
+struct ScopedXChooser
+{
+    XValueChooser fn;
+    XValueChooser* saved;
+    explicit ScopedXChooser(XValueChooser f) : fn(std::move(f)), saved(g_play_x_value_chooser)
+    { g_play_x_value_chooser = &fn; }
+    ~ScopedXChooser() { g_play_x_value_chooser = saved; }
+};
+struct OpposingPickProvider : FixedKProvider
+{
+    OpposingPickProvider() : FixedKProvider(2) {}
+    void EtbDestroyOpposingPick(const GameState&, int, const CardDefinition&,
+                                std::vector<int>& out) const override
+    { out.push_back(204); }
+};
 }   // namespace
+
+TEST_CASE("Terastodon victims (human): choosing zero does not invoke the duel fallback")
+{
+    EnsureCardsLoadedTK();
+    OpposingPickProvider provider;
+    GameState s = MixedTerastodonBoard();
+    s.m_provider = &provider;
+    const std::vector<int> before = Numbers(s);
+    int x_prompts = 0, target_prompts = 0;
+    {
+        ScopedXChooser choose([&](const GameState&, int, const std::string&, int kind,
+                                  int, int, int) -> int
+        { ++x_prompts; CHECK(kind == 3); return 0; });
+        ScopedLoyaltyChooser target([&](const GameState&, int, const std::string&,
+                                       const std::string&, const std::vector<int>&, int def) -> int
+        { ++target_prompts; return def; });
+        FireOwnEtbTriggers(s, 0, 5, std::string(), kEtbKxHeuristic);
+    }
+    CHECK(x_prompts == 1);
+    CHECK(target_prompts == 0);
+    CHECK(Numbers(s) == before);
+    CHECK(s.players[0].graveyard.empty());
+    CHECK(s.players[1].graveyard.empty());
+    CHECK(Elephants(s, 0) == 0);
+    CHECK(Elephants(s, 1) == 0);
+}
 
 TEST_CASE("Terastodon victims (human): an unanswered prompt destroys exactly what the rule destroys")
 {
