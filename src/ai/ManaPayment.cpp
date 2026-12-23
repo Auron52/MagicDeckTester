@@ -14747,9 +14747,18 @@ static bool TapForCostSharedCore(GameState& state, const ManaCost& cost_in, bool
     // Where the trial's quiet scope would change nothing, it is paid first instead (PayProviderHoldUp, below).
     HoldTargets phu_targets;
     bool phu_pay_first = false;
+    // Whether the hold-up rung DECIDED this payment (it had targets), in either route. The rungs below that stand down
+    // "under another rung's decision" read this, never phu_pay_first: which route decides depends only on whether the
+    // quiet scope is a no-op (the search vs the real game), and the decision must be the same in both. Gating the line
+    // keep on phu_pay_first let the REAL game -- the trial route, where a hold-up that holds nothing leaves afr_held 0
+    // -- run MTG_LINE_REDUCER_KEEP on payments the search never ran it on: Maze's End seed 1601365 gi 1364 T5, the
+    // real Sylvan Scrying's {1}{G} was re-paid through Baldur's Gate's fed mode (floating 8) so that the canon's Guild
+    // Summit, unpayable in every scored apply, was cast too, tapping the Sea Gate the scored T5 win kept up.
+    bool phu_engaged = false;
     if (t_pay_nest == 1 && !_ramp_route && haste_keep == 0 && afr_held == 0 && !fed_over
         && ProviderHoldUpTargets(state, cost_in, phu_targets))
     {
+        phu_engaged = true;
         bool quiet;
         { const RevealLogPause probe; quiet = probe.noop; }
         if (quiet) { phu_pay_first = true; }
@@ -14773,7 +14782,7 @@ static bool TapForCostSharedCore(GameState& state, const ManaCost& cost_in, bool
     // MTG_LINE_REDUCER_KEEP (see LineReducerKeepHold): a reducer line's payment that strands the rest of the line.
     // Off, outside such a line, or under another rung's decision: a counter test and out.
     LineKeepPlan lrk;
-    if (t_pay_nest == 1 && t_lrk_depth == 0 && !_ramp_route && haste_keep == 0 && afr_held == 0 && !phu_pay_first
+    if (t_pay_nest == 1 && t_lrk_depth == 0 && !_ramp_route && haste_keep == 0 && afr_held == 0 && !phu_engaged
         && !fed_over && (g_line_reducer_credit > 0 ? LineReducerKeepOn() : g_line_keep_bound != 0)
         && !state.dmg_events_armed && !manaoracle::t_float_only)
     { lrk = LineReducerKeepHold(state, cost_in, for_creature, available, honor_legacy_cco); }
