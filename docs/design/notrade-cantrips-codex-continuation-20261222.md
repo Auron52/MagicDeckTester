@@ -1,6 +1,6 @@
 # No-trade and Cantrips — active Codex handoff
 
-Updated **2026-12-23 06:56 UTC**. Sole owner **Codex `/root`**.
+Updated **2026-12-23 07:00 UTC**. Sole owner **Codex `/root`**.
 Goal **01a29b50-a2ee-7de3-a124-459cf5650049 ACTIVE**: pull, finish the no-trade
 handoff, then complete Cantrips through analyze-deck convergence. Continue the
 remaining authorized work; a status report or running process is not completion.
@@ -159,14 +159,15 @@ rulings and deck evidence are in [analysis-Cantrips.md](analysis-Cantrips.md).
   replacement ACK verified, oldtimer82 retired. Outgoing finalreference scan
   PID289358/session43518 supervised88/89, no taskownership transfer.
 - ROOT25min: PID188084/session94757/completion1084, `OUTC/root-status-watch.py`.
-  Actual fire06:34:13.879113 AUDITED06:34:25 via root-status-0634-audit.json,
-  baseline1.01core, all9currentPIDs live, first5v4checksPASS; next06:59:13.879429.
+  Actual fire06:59:13.882984 AUDITED06:59:38 via root-status-0659-audit.json,
+  all12currentPIDs live, instrumented build18/37, baseline fixed400 continues; next07:24:13.883309.
   Earlier first10min check01:59 actual31.09cores/nohealthfailures retained.
   Overall2h
-  PID194307/session1945/cell1136 actual04:57:23.974966 AUDITED04:57:55 via root-2h-status-0457-audit.json;
-  next06:57:24.040756. All10PIDs live;1566outcomes, no completed comparison.
+  PID194307/session1945/cell1136 actual06:57:24 AUDITED06:58:16 via root-2h-status-0657-audit.json;
+  next08:57:24.047888. All12currentPIDs live; baseline0.989core, MemAvailable18.322GiB,
+  currentPGOstillbuilding, no completion inferred.
   Inspect progress and advance stages on every fire.
-- `OUTC/owner-lease.json` renewed06:52:19; renew while active. A heartbeat younger
+- `OUTC/owner-lease.json` renewed06:58:16; renew while active. A heartbeat younger
   than35minutes bars takeover; uncertain ownership means read-only inspection.
 - Keep the turn active. Active-cell timers and standby are verified only while
   the conversation survives. Local attachment of saved automation is UNVERIFIED;

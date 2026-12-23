@@ -9,8 +9,11 @@ study has5,120 identical outcome/turn/digest pairs and balanced wall/CPU ratio
 0.987 strict /0.988 relaxed. Relaxing life has no clear measured advantage here.
 Its DIAG found63,115 exact life-only improvements and45 initially classified
 as other. Follow-up classified all45 as life plus definition-cache differences,
-with no additional game-state resource difference. The experimental default
-stays OFF pending the USER's default choice.
+with no additional game-state resource difference. USER has approved guarded ON for goldfishing with life guard ON at the next
+natural integration point, explicitly without interrupting current runs. The
+implementation is queued after the current frozen Cantrips stage; interacting
+1v1 stays OFF pending separate validation. Current runtime defaults have not
+yet changed.
 
 ## Remaining diagnostic differences classified (22:09 UTC)
 

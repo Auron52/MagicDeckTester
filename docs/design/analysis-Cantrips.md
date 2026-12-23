@@ -1,6 +1,29 @@
 # Cantrips analysis — 2026-12-22
 
-## Current checkpoint — 05:57 UTC
+## Current checkpoint — 07:00 UTC
+
+The copy-only main-preparation optimization passed its fresh official build and
+all ten functional checks on PRIVATE f5183f749, sourceb4549e20/test26fbc49a.
+This includes the 5,485-case full suite in baseline/default/all-four modes and
+2,834 direct equivalence assertions covering ordered plans, full replayed
+states, work, priced units and read witnesses. Original fixture negatives are
+preserved; fresh normal decision epochs fix the demonstrated cache-history
+confound without weakening any comparison. No other draft was integrated.
+
+The exact-source official PGO is now compiling under verified completion and
+separate two-hour supervision; no current PGO or new cost result yet. After
+strict qualification, repeat the unchanged full 1,700-outcome same-pool
+Cantrips/Hinata cost check. The prior 5.1622054-times negative remains the
+current admission blocker; larger quality and final adoption remain unrun.
+
+USER approved guarded no-trade ON with life guard ON for goldfishing, at a
+natural integration point without interrupting current work. That default
+change is queued after the current frozen stage; interacting 1v1 remains OFF
+pending separate validation. Current runtime defaults are still unchanged.
+Exact process IDs, receipts and next actions are in the
+[active continuation](notrade-cantrips-codex-continuation-20261222.md).
+
+## Previous checkpoint — 05:57 UTC
 
 The full searched-play cost check completed all1,700 games normally. Engine,
 launcher and separate timer exited0; the strict comparison exited0 after
