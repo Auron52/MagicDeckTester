@@ -2976,3 +2976,29 @@ Release gate, checks the stamp, and records its SHA-256. Both scripts passed
 `bash -n` and negative head/gate checks. Neither the PGO build nor final-tip
 census has been launched; choose the final Terastodon cap and finish its
 source gate first. The paired cap trial remains Release-pinned on every arm.
+
+## CODEX Terastodon menu width and Call trigger boundary (2026-12-23 ~09:35 UTC)
+
+The USER's latest width ruling is that the ceiling may be lower, but the more
+important property is a *very small list on some boards*. The existing
+Terastodon-specific selector already returns exactly one searched choice on
+six weak opposing Plains and at most two on two marginal Plains, independent
+of the eight-choice ceiling; `test_duel_terastodon.cpp` asserts both cases.
+The cap-2/3/4/6/8 matched replay and the integrated exact-head gate are still
+queued behind earlier lane work. Do not adopt a smaller default from intuition
+alone. Four is the smallest ceiling that can retain a representative of all
+four opposing-target counts (0, 1, 2, 3) on a contested board; the cap-2 and
+cap-3 arms intentionally test the quality cost of dropping some counts.
+
+Call of the Wild needs a genuine post-reveal trigger decision. Its current
+`ActivateRevealTop` post-pass reads whether *any* Terastodon or Ghalta exists in
+the library, fans target pins before activation, and carries one pin through
+all reveals. Merely deleting those variants would leave an unpinned provider
+pick inside the in-window rollout, contrary to the no-greedy rule. A complete
+fix must (1) reveal and put first, (2) enumerate the same provider-pruned
+Terastodon menu on the resulting battlefield when that ETB actually occurs,
+(3) branch and score its surviving choices, then (4) replay the chosen trigger
+in the executor from that post-put state. This is an independent search-node
+change; it must not be folded into the numeric menu-width trial. A clean
+scratch branch `wip/duel-call-trigger` at `c29c93dd9` is reserved for it;
+there is no source change on that branch yet.
