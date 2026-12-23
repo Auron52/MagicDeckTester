@@ -1,6 +1,6 @@
 # No-trade and Cantrips — active Codex handoff
 
-Updated **2026-12-23 07:00 UTC**. Sole owner **Codex `/root`**.
+Updated **2026-12-23 07:17 UTC**. Sole owner **Codex `/root`**.
 Goal **01a29b50-a2ee-7de3-a124-459cf5650049 ACTIVE**: pull, finish the no-trade
 handoff, then complete Cantrips through analyze-deck convergence. Continue the
 remaining authorized work; a status report or running process is not completion.
@@ -67,7 +67,7 @@ Original source0d6f had independent STATICPASS_RUNTIME_PENDING review.
   All earlier negatives retained; normal-context epoch intervention now yields
   equal ALL measured counters/read witnesses, plans/scripts and replayed states.
   No new cost/largequality/profile/viewer/Windows/adoption/full-convergence claim.
-- Current Windows CI **51265403890** at f518 in_progress06:52; fc09 actually
+- Current Windows CI **51265403890** at f518 in_progress06:58; fc09 actually
   cancelled. Older4cda/b198 actuallycancelled.
 
 **Current-policy diagnostic COMPLETE/strict0**, immutable historical4dd8/e7b,
@@ -121,8 +121,10 @@ ffdb2aa13b8c1cbba5e815d1f82aea47153d33bbfccb24de5300eabf30477aff.
   STAGE OUTR/selected-source-pgo-b454.ADMISSION.json`.
 - Outer365959/session79253 holds BOTH globalbiglocks, inner365960, host365961,
   pinned driver366190 started06:42:47.647. Official build child366393 actually started06:43:47.617456; instrumented
-  TurnSolver object completed by06:51, DecisionProviders compiler367528 live
-  at06:52 (~3.48GiB RSS). Training and overall build outcome still UNRUN. Official command
+  build37/37 completed by07:03. Actual training engine370281 observed07:03:18
+  with --threads32, original9jobs/432games. At07:16 seven jobs/336games have final summaries; Cantrips/Hinata remain
+  running. Final profile-use build and overall result still pending; no success
+  inferred from live training. Official command
   is existing `./build.sh pgo` with eight original deckpaths + stagedCantripsCOPY.
 - Actual completion waiter **2593 VERIFIED running beforeGO06:42:47.387988**.
   Separate recurring2h **365925/session31139 next08:41:13.006517**, verified live.
@@ -137,11 +139,16 @@ ffdb2aa13b8c1cbba5e815d1f82aea47153d33bbfccb24de5300eabf30477aff.
   `python3 STAGE/driver.py qualify STAGE --launcher-exit STAGE/launcher-exit.json`.
   Preserve anyactualnegative; no restamping oldPGO. Only current qualification0
   admits new full1,700 early HinataPLAYcost. Larger quality stillblocked by old5.16×.
+  New cost plan `docs/design/cantrips-early-play-cost-20261222/early-play-cost-b454.PLAN.json`
+  keeps8jobs1700 unchanged. After its actual strict comparison, read-only compare
+  all1700 physical outcomes/playdigests/deterministicwork against preserved4dd8
+  cohort before calling the copy optimization behavior-preserving. No extra engine
+  run. Any mismatch is a retained negative requiring diagnosis.
 - Allv4 functional receipts/logs34files+pins and newPGOlaunch evidence normally
   pushed at52c05af90. Source/test/scripts remain FROZEN throughqualification.
 
 Diagnostic strict completion is published; finish baseline evidence on its actual normal exit.
-No-trade study COMPLETE. USER now authorizes guarded ON for goldfishing at the next natural integration point, without interrupting current work. Life guard remains ON; interacting 1v1 stays OFF pending separate validation. Current frozen source is still boundOFF/lifeGuardON until that queued integration.
+No-trade study COMPLETE. USER now authorizes guarded ON for goldfishing at the next natural integration point, without interrupting current work. Life guard remains ON; interacting 1v1 stays OFF pending separate validation. Current frozen source is still boundOFF/lifeGuardON until that queued integration. The primary checkout currently runs goldfishing; do not edit the other agent's control-mode branch. Any later merge into an interacting runner must explicitly retain bound=0 until that mode is validated; a global reader default is not an automatic mode gate.
 
 Previous checkpoints are preserved verbatim in
 [history](notrade-cantrips-codex-continuation-history-20261222.md). Full USER
@@ -151,9 +158,10 @@ rulings and deck evidence are in [analysis-Cantrips.md](analysis-Cantrips.md).
 
 - ROOT is sole source/test/build/run owner. Fresh standby **cantrips_continuity_backup_2**
   verified repository/tool access and ROOT running/fresh lease; goal01a2a049-c5a1-
-  7f83-9418-c0903c00f3c3 ACTIVE. Latest actualcheck06:45:18 verified ROOT running,
-  ACTIVE goal/fresh06:42lease, live PGO ownership chain and baseline. Active-cell timer42
-  verified armed06:45:32, next07:10:32 UTC; no ownership transfer.
+  7f83-9418-c0903c00f3c3 ACTIVE. Latest actualcheck07:10:32 verified ROOT running,
+  ACTIVE lease07:03:37 (<8minutes), live PGO chain including actualtraining370281
+  (~30.85CPUcores/.51GiB) and baseline. Active-cell timer44 verified armed07:10:47,
+  next07:35:47 UTC; no ownership transfer.
   Outgoing cleanup_continuity_backup reached approximate250K continuous context,
   handoff docs/design/cleanup-continuity-backup-handoff-20261223-codex.md written;
   replacement ACK verified, oldtimer82 retired. Outgoing finalreference scan
@@ -167,7 +175,7 @@ rulings and deck evidence are in [analysis-Cantrips.md](analysis-Cantrips.md).
   next08:57:24.047888. All12currentPIDs live; baseline0.989core, MemAvailable18.322GiB,
   currentPGOstillbuilding, no completion inferred.
   Inspect progress and advance stages on every fire.
-- `OUTC/owner-lease.json` renewed06:58:16; renew while active. A heartbeat younger
+- `OUTC/owner-lease.json` renewed07:11:22; renew while active. A heartbeat younger
   than35minutes bars takeover; uncertain ownership means read-only inspection.
 - Keep the turn active. Active-cell timers and standby are verified only while
   the conversation survives. Local attachment of saved automation is UNVERIFIED;
