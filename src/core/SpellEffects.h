@@ -24845,6 +24845,27 @@ inline bool DestroyUpToArtEnchPinTargets(const std::string& pin, std::vector<int
     if (any) { numbers.push_back(n); }
     return true;
 }
+// WP-S2 (duel Claude-play sweep flag 7): does the Force of Vigor pin `pin` ("FV<n>[,<m>]") name a permanent of `state`
+// that is NOT a legal target there? True for a set the lock-entrant board offers (creatures and lands under Enchanted
+// Evening) read on a board without the entrant: a cast with an illegal target (CR 601.2c). Numbers not on the
+// battlefield are ignored; a malformed or empty pin is never illegal. TurnSolver's human main-phase menu drops a plan
+// with such a cast unless the plan also casts the entrant (EnumerateMainPlans).
+inline bool DestroyUpToArtEnchPinIllegalOn(const GameState& state, int controller, const CardDefinition& def,
+                                           const std::string& pin)
+{
+    std::vector<int> nums;
+    if (!DestroyUpToArtEnchPinTargets(pin, nums)) { return false; }
+    for (int n : nums)
+    {
+        for (const Permanent& q : state.battlefield)
+        {
+            if (q.card.m_number != n) { continue; }
+            if (!DestroyUpToArtEnchTargetLegal(state, controller, q, def.card.m_color_mask)) { return true; }
+            break;
+        }
+    }
+    return false;
+}
 inline void ResolveDestroyUpToArtEnch(GameState& state, int controller, const CardDefinition& def,
                                       const std::string& pin, std::vector<int>* departed = nullptr)
 {
