@@ -342,7 +342,7 @@ chain. Comparing its `VialImageFaceSupported` predicate with the five current
 main-deck lists leaves these concrete copy cases unoffered:
 
 * Stompy's Elderscale Wurm (life floor), Vaultborn Tyrant (draw/life and death copy),
-  Terastodon (cross-side targets), Ghalta, Stampede Tyrant (hand puts), and
+  Terastodon (cross-side targets), `Ghalta, Stampede Tyrant` (hand puts), and
   Worldspine Wurm (death tokens and shuffle).
 * Midrange Burn's Chandra's Incinerator (cross-side damage trigger).
 * Enchanted Evening's enchantments animated by Opalescence; their printed
@@ -351,6 +351,15 @@ main-deck lists leaves these concrete copy cases unoffered:
 This is a menu coverage inventory, not evidence that any offered Image choice
 has passed its exact-head gate. A complete stage-2/3 Image verdict still
 requires those legal copy choices and their two-state enter/death behavior.
+
+`Ghalta, Stampede Tyrant` needs an actual duel subset decision before its
+Image face can be offered. `FireOwnEtbTriggers` currently puts every creature
+card from its controller's hand. The card's goldfish ruling treats that as
+dominant only while the opponent cannot block, remove, or sweep; all three
+premises change in a 1v1 duel. The subset choice must be bounded by a duel
+provider and carried through the two-state put/trigger resolution, including
+the Terastodon target choice of a creature it puts. Merely adding Ghalta to
+`VialImageFaceSupported` would hide legal, potentially better subsets.
 
 `wip/duel-vial-image-faces` **c66a91a5f** adds Craterhoof and Hornet Queen to
 the offered faces, with focused owner-state and active-projection tests for the
