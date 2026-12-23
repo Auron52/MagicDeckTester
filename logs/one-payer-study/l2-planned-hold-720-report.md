@@ -1,0 +1,11 @@
+# Planned cast tail as a soft payment hold (2026-12-23)
+
+The default-off, copy-only `MTG_MANA_L2_STUDY_PLANNED_HOLD=1` arm treats a cast that the search already placed after the first draw/search breakpoint as a planned soft demand. A source variant must still pay the current recorded hard segment. Among independently replayed variants, the arm ranks one-cast payability of those planned cards before other hand cards, deck-weighted cards, and residual pure-color capacity. It uses the card's printed cost and treats each planned cast equally; X costs and other unrepresentable cards are skipped. No live payer or search decision changed.
+
+The same `l2-flex-single-event-720.json` manifest and study settings as `l2-jumbo-hostfix-report.md` were run with this one additional flag: six decks, three seed blocks, 720 games. The 18 live `.wins` files are byte-identical to the host-fix baseline. The 8,063-row copied score table is also byte-identical: no added, removed, or changed rows. All 1,560 flex event keys match. Verdicts, replay status, selected taps, source holds, hand/deck scores, and copied potential remain unchanged.
+
+Of 1,560 flex events, 298 have a recorded planned cast tail beyond the first information breakpoint. The arm recognizes 324 planned demands across 278 events; 22 tail actions are skipped by the probe’s card and cost gate. Of those 278 events, 262 have a replayed payment, 213 preserve at least one planned demand, and 140 have multiple replayable source variants. **None selects a different source** from the baseline ranking.
+
+This is a measured null result for a one-cast planned tier on this corpus. The receipt does not identify whether every variant preserved the same planned card or whether the hand tier already favored it. A next probe needs to expose per-variant planned payability or test multi-cast/mixed-color future demand before using planned holds to choose a live payer. The planned tier stays default-off.
+
+The batch summary, score table, compressed raw receipt, and all 18 `.wins` files are archived beside this report under `l2-planned-hold-720-*`. Reproduce with the pooled manifest and the flags from `l2-flex-after-tapahead-report.md`, plus `MTG_MANA_L2_STUDY_PLANNED_HOLD=1`. The Release binary SHA-256 was `21a759d7123b53c27ac784087fff04bc3109031e795638918ce254e551f1294b`.
