@@ -70,6 +70,14 @@ jobs:
       - name: Unit tests
         run: ctest --test-dir build -C Release --output-on-failure
 
+      # This WIP branch is testing whether a four-choice Terastodon menu still
+      # covers distinct opposing-target counts on a desperate board.
+      - name: Terastodon cap-4 focused units
+        if: github.ref == 'refs/heads/wip/duel-tera-small-menu'
+        env:
+          MTG_DUEL_TERA_MENU_CAP: '4'
+        run: .\build\Release\mtg-test.exe '-tc=Terastodon duel*'
+
       # Pure-Node, no npm install: it only require()s tools/play/linebuild.js and reads the
       # committed references/. Guards the viewer's client layer, which the engine-side checks
       # are structurally blind to.
