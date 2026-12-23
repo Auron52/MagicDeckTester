@@ -1,6 +1,6 @@
 # No-trade and Cantrips — active Codex handoff
 
-Updated **2026-12-23 00:55 UTC**. Sole owner **Codex `/root`**.
+Updated **2026-12-23 00:58 UTC**. Sole owner **Codex `/root`**.
 Goal **01a29b50-a2ee-7de3-a124-459cf5650049 ACTIVE**: pull, finish the no-trade
 handoff, then complete Cantrips through analyze-deck convergence. Continue the
 remaining authorized work; a report or running process is not completion.
@@ -21,8 +21,8 @@ rulings and deck evidence are in [analysis-Cantrips.md](analysis-Cantrips.md).
 - ROOT25min: PID188084/session94757/completion1084, `OUTC/root-status-watch.py`.
   Actual fire00:44:13.743687 AUDITED via root-status-0044-audit.json;
   next01:09:13.743999. Overall2h
-  PID194307/session1945/cell1136 actual22:57:23.920832 AUDITED;
-  next00:57:23.921693. Inspect progress and advance stages on every fire.
+  PID194307/session1945/cell1136 actual00:57:23.939278 AUDITED via root-2h-status-0057-audit.json;
+  next02:57:23. Inspect progress and advance stages on every fire.
 - `OUTC/owner-lease.json` renewed00:52:40; renew while active. A heartbeat younger
   than35minutes bars takeover; uncertain ownership means read-only inspection.
 - Keep the turn active. Active-cell timers and standby are verified only while
@@ -59,13 +59,12 @@ agent's control-mode. Either main phase acceptable for equivalent lines.
 No-trade **boundOFF/lifeGuardON** unchanged while USER-owned default question
 pending. Current recommendation guardedON. NoTrade study is complete below.
 Do not touch paused DonateK17. USER defers Docker compaction until low again;
-cleanup C:14→48GiB and155.9GiB internal is not compaction. Build volume617GiB
-free at22:48 is not C:free.
+cleanup C:14→48GiB and155.9GiB internal is not compaction. Actual00:56 df C:36GiB, buildvolume615GiB; these are separate.
 
 ## Trees and frozen inputs
 
 - PRIMARY `/workspaces/MagicDeckTester`, `wip/notrade-cantrips-20261222`, last
-  pushed **4c5750138**. Runtime a7bb2d71d8e3bc656f051d3d6f5a8d51eeb078d1
+  pushed **ba2454dac**. Runtime a7bb2d71d8e3bc656f051d3d6f5a8d51eeb078d1
   unchanged. NoTrade freeze prerequisite released after full qualification.
   Untracked build.lock/run4.pid belong to existing runs; preserve.
 - PRIVATE `.claude/worktrees/cantrips-convergence-20261222-codex`, branch
@@ -529,3 +528,18 @@ actualengine0/originalactuallauncher1 beforeindependent32outcomequalification.
 Conditionalearlycost-tail authored4files publishedportable docs/design/
 cantrips-early-play-cost-tail-20261223/; allstage/runUNRUN, onlynewROOTfresh
 exact-stagePID/load/RAMadmissionafteractualcurrentPGOqualification permitsroute.
+
+00:58: selected-quality-stage independentstaticreview PASS/no requiredfixes,
+all10functionallog/fivebinary/driver/sixbuildpin checks verified, exactproducer
+schemas and originalmatrix11,250TRAIN/22,400HELDOUT unchanged. Portabletwofile
+review added to docs/design/cantrips-selected-quality-stage-20261223/. ROOT
+actualfunctionalexitbindingreview documented in review; actualstaging/loader/
+qualitygames remainUNRUN untilcurrentPGOqualified andactual1700cost<=3x.
+Boundedreviewer complete, timer retired, ROOTsoleowner/freshstandby unchanged.
+
+01:00 ROOT selects firstearlyPLAYcost policy allfour existingprunesON (1111),
+notjustcurrentWIP1100defaults. New early-play-cost-4dd8.PLAN.json records source/
+test/exact8jobs1700 and rationalebeforestaging. Source/default/profile unchanged;
+maxcombinedperformance screen only. All5progressivequalityarms2250each unchanged;
+anydifferentfinalqualityselection needsitsownactualcostevidence. CurrentPGO
+qualification andfreshadmission stillrequired, allcostgamesUNRUN.
