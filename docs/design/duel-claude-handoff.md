@@ -3231,3 +3231,10 @@ branches every actual post-put trigger during search. `git diff --check`
 passed. The c7 Windows run was cancelled; exact-head run 51317551598 is
 pending. The f7 source gate stays on its own head while this descendant is
 validated.
+
+The post-worktree reference-safety scan passed **108** checkouts/worktrees
+(`build/scratch/duel/refscan_20261223_1112.log`): every untracked or modified
+reference is protected on origin or the autosave branch. At ~11:20 UTC,
+Windows runs 51312848241 (f7) and 51317551598 (1e) were both still in their
+Release build steps. The cap-trial Linux build was progressing through the
+test objects at its frozen 500583301 head; no cap result is available yet.
