@@ -1,0 +1,62 @@
+box_lane: 00:50 running on 2 slot(s), MTG_RSS_CAP_GB=12: /workspaces/MagicDeckTester/build/scratch/mana-proto-a/inner/mtg.inner10 --batch /workspaces/MagicDeckTester/build/scratch/one-applier/niv-b30-recovery-20261223/manifest.json --threads 2 --game-log-dir /workspaces/MagicDeckTester/build/scratch/one-applier/niv-b30-recovery-20261223/wins
+[flags] WARNING: MTG_MANA_COMPOUND_EARLY is set but is not a flag this binary reads -- a typo or a deleted flag? It will have NO effect (`mtg --list-flags` prints the known set).
+[flags] WARNING: MTG_MANA_WAVE_EARLY_PCT is set but is not a flag this binary reads -- a typo or a deleted flag? It will have NO effect (`mtg --list-flags` prints the known set).
+[flags] WARNING: MTG_MANA_COMPOUND_NOW_ONLY is set but is not a flag this binary reads -- a typo or a deleted flag? It will have NO effect (`mtg --list-flags` prints the known set).
+[flags] WARNING: MTG_BP_WAVE_RESERVE_MAX_TURN is set but is not a flag this binary reads -- a typo or a deleted flag? It will have NO effect (`mtg --list-flags` prints the known set).
+[flags] WARNING: MTG_MANA_WAVE_CADENCE is set but is not a flag this binary reads -- a typo or a deleted flag? It will have NO effect (`mtg --list-flags` prints the known set).
+[flags] WARNING: MTG_MANA_WAVE_TAIL is set but is not a flag this binary reads -- a typo or a deleted flag? It will have NO effect (`mtg --list-flags` prints the known set).
+[flags] WARNING: MTG_BP_WAVE_RESERVE_MAX_UNSCANNED is set but is not a flag this binary reads -- a typo or a deleted flag? It will have NO effect (`mtg --list-flags` prints the known set).
+[flags] WARNING: MTG_BP_WAVE_RESERVE_MAX_SLOTS is set but is not a flag this binary reads -- a typo or a deleted flag? It will have NO effect (`mtg --list-flags` prints the known set).
+[flags] WARNING: MTG_MANA_WAVE_BURST is set but is not a flag this binary reads -- a typo or a deleted flag? It will have NO effect (`mtg --list-flags` prints the known set).
+[flags] WARNING: MTG_BP_DEPTH_ONLY_TURN is set but is not a flag this binary reads -- a typo or a deleted flag? It will have NO effect (`mtg --list-flags` prints the known set).
+[flags] WARNING: MTG_LANE_SLOTS is set but is not a flag this binary reads -- a typo or a deleted flag? It will have NO effect (`mtg --list-flags` prints the known set).
+[play] niv_b30_later_1541185_d8b0 depth=8 budget=0ms source=cli(--ignore-play-profile) provider=NivMizzetCombo
+[play] niv_b30_later_1541998_d8b0 depth=8 budget=0ms source=cli(--ignore-play-profile) provider=NivMizzetCombo
+[play] niv_b30_later_1542385_d8b0 depth=8 budget=0ms source=cli(--ignore-play-profile) provider=NivMizzetCombo
+[play] niv_b30_later_1542395_d8b0 depth=8 budget=0ms source=cli(--ignore-play-profile) provider=NivMizzetCombo
+[play] niv_b30_later_1543653_d8b0 depth=8 budget=0ms source=cli(--ignore-play-profile) provider=NivMizzetCombo
+[play] niv_b30_later_1544276_d8b0 depth=8 budget=0ms source=cli(--ignore-play-profile) provider=NivMizzetCombo
+[play] niv_b30_later_1545486_d8b0 depth=8 budget=0ms source=cli(--ignore-play-profile) provider=NivMizzetCombo
+[play] niv_b30_later_1545567_d8b0 depth=8 budget=0ms source=cli(--ignore-play-profile) provider=NivMizzetCombo
+[play] niv_b30_later_1545579_d8b0 depth=8 budget=0ms source=cli(--ignore-play-profile) provider=NivMizzetCombo
+[play] niv_b30_later_1551004_d8b0 depth=8 budget=0ms source=cli(--ignore-play-profile) provider=NivMizzetCombo
+[play] niv_b30_later_1551097_d8b0 depth=8 budget=0ms source=cli(--ignore-play-profile) provider=NivMizzetCombo
+[play] niv_b30_later_1551260_d8b0 depth=8 budget=0ms source=cli(--ignore-play-profile) provider=NivMizzetCombo
+[play] niv_b30_later_1551340_d8b0 depth=8 budget=0ms source=cli(--ignore-play-profile) provider=NivMizzetCombo
+[play] niv_b30_later_1551703_d8b0 depth=8 budget=0ms source=cli(--ignore-play-profile) provider=NivMizzetCombo
+[play] niv_b30_later_1551896_d8b0 depth=8 budget=0ms source=cli(--ignore-play-profile) provider=NivMizzetCombo
+[batch] workers=2 (hw_concurrency=32, affinity=32, requested=2)
+[batch] mem: total=48171MB budget=24085MB workers=32 -> tt_cap=2745173/table fsl_pool=6434MB fsl_cap=2000000 plan_cache=3200MB rss_cap=12.00G (MTG_MEM_BUDGET_MB / MTG_RSS_CAP_GB; each pool's own env var overrides)
+[aug-allow] job=niv_b30_later_1541185_d8b0 gi=1541185 units=303320 allow=0 base=303320 scopes=0 refused=0 moved_ms=0 priced_bill=0
+[aug-allow] job=niv_b30_later_1542385_d8b0 gi=1542385 units=97629 allow=0 base=97629 scopes=0 refused=0 moved_ms=0 priced_bill=0
+[aug-allow] job=niv_b30_later_1542395_d8b0 gi=1542395 units=1330021 allow=0 base=1330021 scopes=0 refused=0 moved_ms=0 priced_bill=0
+[goldfish] SLOW-GAME 48798ms  job=niv_b30_later_1542395_d8b0 gi=1542395 wt=5 units=1330021  repro: --seed 1542395 --game-index 1542395 --games 1
+[aug-allow] job=niv_b30_later_1543653_d8b0 gi=1543653 units=119824 allow=0 base=119824 scopes=0 refused=0 moved_ms=0 priced_bill=0
+[aug-allow] job=niv_b30_later_1544276_d8b0 gi=1544276 units=6294 allow=0 base=6294 scopes=0 refused=0 moved_ms=0 priced_bill=0
+[aug-allow] job=niv_b30_later_1545486_d8b0 gi=1545486 units=122593 allow=0 base=122593 scopes=0 refused=0 moved_ms=0 priced_bill=0
+[aug-allow] job=niv_b30_later_1545567_d8b0 gi=1545567 units=1768664 allow=0 base=1768664 scopes=0 refused=0 moved_ms=0 priced_bill=0
+[goldfish] SLOW-GAME 118187ms  job=niv_b30_later_1545567_d8b0 gi=1545567 wt=5 units=1768664  repro: --seed 1545567 --game-index 1545567 --games 1
+[aug-allow] job=niv_b30_later_1545579_d8b0 gi=1545579 units=827856 allow=0 base=827856 scopes=0 refused=0 moved_ms=0 priced_bill=0
+[goldfish] SLOW-GAME 31061ms  job=niv_b30_later_1545579_d8b0 gi=1545579 wt=4 units=827856  repro: --seed 1545579 --game-index 1545579 --games 1
+[aug-allow] job=niv_b30_later_1551004_d8b0 gi=1551004 units=2005716 allow=0 base=2005716 scopes=0 refused=0 moved_ms=0 priced_bill=0
+[goldfish] SLOW-GAME 63735ms  job=niv_b30_later_1551004_d8b0 gi=1551004 wt=6 units=2005716  repro: --seed 1551004 --game-index 1551004 --games 1
+[aug-allow] job=niv_b30_later_1551097_d8b0 gi=1551097 units=33726 allow=0 base=33726 scopes=0 refused=0 moved_ms=0 priced_bill=0
+[batch] heartbeat: 2/2 workers busy (100%)  slowest 0.17h niv_b30_later_1541998_d8b0  [RUNNING] gi=1541998  rss=0.7G fsl=0M/0M(of 6434M) plan=47M/417M(of 3200M) t2=60.1MB/1024.0MB  -> logs/batch/heartbeat.txt
+[aug-allow] job=niv_b30_later_1551260_d8b0 gi=1551260 units=18441465 allow=0 base=18441465 scopes=0 refused=0 moved_ms=0 priced_bill=0
+[goldfish] SLOW-GAME 764200ms  job=niv_b30_later_1551260_d8b0 gi=1551260 wt=5 units=18441465  repro: --seed 1551260 --game-index 1551260 --games 1
+[aug-allow] job=niv_b30_later_1551340_d8b0 gi=1551340 units=28525 allow=0 base=28525 scopes=0 refused=0 moved_ms=0 priced_bill=0
+[batch] heartbeat: 2/2 workers busy (100%)  slowest 0.33h niv_b30_later_1541998_d8b0  [RUNNING] gi=1541998  rss=0.7G fsl=0M/0M(of 6434M) plan=38M/417M(of 3200M) t2=68.1MB/1024.0MB  -> logs/batch/heartbeat.txt
+[aug-allow] job=niv_b30_later_1551703_d8b0 gi=1551703 units=4686226 allow=0 base=4686226 scopes=0 refused=0 moved_ms=0 priced_bill=0
+[goldfish] SLOW-GAME 212269ms  job=niv_b30_later_1551703_d8b0 gi=1551703 wt=5 units=4686226  repro: --seed 1551703 --game-index 1551703 --games 1
+[aug-allow] job=niv_b30_later_1551896_d8b0 gi=1551896 units=7964642 allow=0 base=7964642 scopes=0 refused=0 moved_ms=0 priced_bill=0
+[goldfish] SLOW-GAME 276185ms  job=niv_b30_later_1551896_d8b0 gi=1551896 wt=6 units=7964642  repro: --seed 1551896 --game-index 1551896 --games 1
+[batch] heartbeat: 1/2 workers busy (50%)  slowest 0.50h niv_b30_later_1541998_d8b0  [RUNNING] gi=1541998  rss=0.6G fsl=0M/0M(of 6434M) plan=6M/417M(of 3200M) t2=73.3MB/1024.0MB  -> logs/batch/heartbeat.txt
+[aug-allow] job=niv_b30_later_1541998_d8b0 gi=1541998 units=46367351 allow=0 base=46367351 scopes=0 refused=0 moved_ms=0 priced_bill=0
+[goldfish] SLOW-GAME 2213698ms  job=niv_b30_later_1541998_d8b0 gi=1541998 wt=5 units=46367351  repro: --seed 1541998 --game-index 1541998 --games 1
+[batch] heartbeat: 0/2 workers busy (0%)  slowest 0.61h niv_b30_later_1541998_d8b0 gi=1541998  rss=0.3G fsl=0M/0M(of 6434M) plan=0M/417M(of 3200M) t2=0.0MB/1024.0MB  -> logs/batch/heartbeat.txt
+[tier2-overflow] on=1 budget=1024.0MB peak=89.4MB | mana: stores=1007243 refused=0 lookups=879105 hits=289073 ctx_misses=354087 dropped_at_game_end=397534 peak=89.4MB
+[inwin-cache] win_hits=0 nowin_hits=316 win_stores=0 nowin_stores=40050 widened=2519 full_refusals=0
+[game-line-cache] win_hits=39 nowin_hits=535163 stores=57953 full_refusals=0 leafless_reads=0
+[id-hint-game] lookups=4396 cur_hits=0 prev_hits=0
+[enum-memo] hits=155512 misses=3037383 clears=305
+[solve-memo] hits=0 misses=0 clears=0
