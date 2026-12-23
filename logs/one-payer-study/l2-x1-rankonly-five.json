@@ -1,0 +1,49 @@
+{
+  "jobs": [
+    {
+      "deck": "decks/Hinata/Hinata.cod",
+      "profile": "decks/Hinata/Hinata.profile.json",
+      "games": 1,
+      "budget_ms": 30,
+      "name": "hinata_rankonly_fixed_gi5",
+      "seed": 1569006,
+      "game_index": 5
+    },
+    {
+      "deck": "decks/Hinata/Hinata.cod",
+      "profile": "decks/Hinata/Hinata.profile.json",
+      "games": 1,
+      "budget_ms": 30,
+      "name": "hinata_rankonly_heldout_gi17",
+      "seed": 2573018,
+      "game_index": 17
+    },
+    {
+      "deck": "decks/Hinata/Hinata.cod",
+      "profile": "decks/Hinata/Hinata.profile.json",
+      "games": 1,
+      "budget_ms": 30,
+      "name": "hinata_rankonly_heldout_gi37",
+      "seed": 2573038,
+      "game_index": 37
+    },
+    {
+      "deck": "decks/Hinata/Hinata.cod",
+      "profile": "decks/Hinata/Hinata.profile.json",
+      "games": 1,
+      "budget_ms": 30,
+      "name": "hinata_rankonly_fresh_gi33",
+      "seed": 5573034,
+      "game_index": 33
+    },
+    {
+      "deck": "decks/Hinata/Hinata.cod",
+      "profile": "decks/Hinata/Hinata.profile.json",
+      "games": 1,
+      "budget_ms": 30,
+      "name": "hinata_rankonly_fresh_gi39",
+      "seed": 5573040,
+      "game_index": 39
+    }
+  ]
+}

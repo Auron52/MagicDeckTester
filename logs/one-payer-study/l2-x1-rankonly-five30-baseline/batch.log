@@ -1,0 +1,7 @@
+=== BATCH (streaming per-job results as each job finishes) ===
+hinata_rankonly_heldout_gi17: played=1 avg=5.0000 digest=cb1833e0865d6288 ms=722 units=9921 cpu=682
+hinata_rankonly_fixed_gi5: played=1 avg=5.0000 digest=cefd0ad77fa69e93 ms=1270 units=18371 cpu=1202
+hinata_rankonly_fresh_gi33: played=1 avg=5.0000 digest=b50f5ef2ea961f77 ms=1674 units=33514 cpu=1586
+hinata_rankonly_heldout_gi37: played=1 avg=5.0000 digest=83e966d42fc50ccc ms=5305 units=150701 cpu=5026
+hinata_rankonly_fresh_gi39: played=1 avg=5.0000 digest=43f33aae013e4c19 ms=23945 units=219344 cpu=22685
+=== BATCH done (5 jobs, 5 games) ===

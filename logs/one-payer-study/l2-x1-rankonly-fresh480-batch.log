@@ -1,0 +1,14 @@
+=== BATCH (streaming per-job results as each job finishes) ===
+elves_l2root_s4573001: played=40 avg=4.2000 digest=0f4bde15c58f9384 ms=3069 units=35264 cpu=2692
+elves_l2root_s5573001: played=40 avg=4.2750 digest=8dfd2128517de1be ms=3959 units=43958 cpu=3440
+jumbo_l2root_s5573001: played=40 avg=4.1750 digest=fa7a812b9e8302f1 ms=15156 units=249590 cpu=12820
+jumbo_l2root_s4573001: played=40 avg=4.0000 digest=e94afdd7cca4729d ms=24842 units=315047 cpu=20375
+alchemist_l2root_s4573001: played=40 avg=4.8750 digest=39671f60e89606ad ms=100936 units=719745 cpu=87848
+alchemist_l2root_s5573001: played=40 avg=4.5250 digest=58df577e8f6c3940 ms=142647 units=708821 cpu=124029
+niv_l2root_s4573001: played=40 avg=4.5000 digest=b0bdf8ac599edf91 ms=116057 units=1021860 cpu=100014
+niv_l2root_s5573001: played=40 avg=4.4500 digest=4cfbea8a63c8c4a6 ms=115313 units=1137906 cpu=103221
+hinata_l2root_s4573001: played=40 avg=5.4500 digest=d8376fcfc07da0b8 ms=466370 units=3102799 cpu=402356
+hinata_l2root_s5573001: played=40 avg=5.5000 digest=d2948416d1e49495 ms=425623 units=2660875 cpu=367779
+gods_l2root_s4573001: played=40 avg=5.4500 digest=c54cfbb0f879d2a8 ms=362013 units=1753899 cpu=318471
+gods_l2root_s5573001: played=40 avg=5.4250 digest=7e7b847ca37aac50 ms=503304 units=1470232 cpu=444569
+=== BATCH done (12 jobs, 480 games) ===

@@ -394,6 +394,7 @@ static std::optional<manaoracle::PayOption> ObservePricedBillImpl(const postappl
         ManaCost cost;
         bool creature = false;
         int hand = 0, deck = 0, planned = 0;
+        int x1_hand = 0, x1_deck = 0;
     };
     const auto start = std::chrono::steady_clock::now();
     const GameState& board = payment.pre;
@@ -466,6 +467,7 @@ static std::optional<manaoracle::PayOption> ObservePricedBillImpl(const postappl
         ++considered;
         const bool creature = printed.IsCreature();
         ManaCost cost = printed.m_mana_cost;
+        const bool x1 = cost.has_x;
         if (cost.has_x)
         {
             cost.generic += std::max(1, cost.x_pips);
@@ -478,6 +480,7 @@ static std::optional<manaoracle::PayOption> ObservePricedBillImpl(const postappl
         scenario.cost = cost;
         scenario.creature = creature;
         (hand ? scenario.hand : scenario.deck)++;
+        if (x1) { ++(hand ? scenario.x1_hand : scenario.x1_deck); }
     };
     for (const Card& card : player.hand) { add(card, true); }
     for (const Card& card : player.library) { add(card, false); }
@@ -583,6 +586,9 @@ static std::optional<manaoracle::PayOption> ObservePricedBillImpl(const postappl
     int unknown_weight = skipped_weight, marginal_unknown = 0;
     std::map<int, int> prices_by_num;
     const int deck_size = static_cast<int>(player.library.size());
+    // DEFAULT OFF: keep X=1 demands for flex ranking but exclude them from
+    // the base marginal source-price ledger, isolating those two mechanisms.
+    static const bool x1_rank_only = EnvOn("MTG_MANA_L2_STUDY_X1_RANK_ONLY");
     auto weight_of = [&](const Scenario& scenario)
     {
         return scenario.hand * 200
@@ -650,6 +656,13 @@ static std::optional<manaoracle::PayOption> ObservePricedBillImpl(const postappl
         {
             (void)key;
             const int weight = weight_of(scenario);
+            Scenario priced_scenario = scenario;
+            if (x1_rank_only)
+            {
+                priced_scenario.hand -= scenario.x1_hand;
+                priced_scenario.deck -= scenario.x1_deck;
+            }
+            const int price_weight = weight_of(priced_scenario);
             total_weight += weight;
             if (weight <= 0) { continue; }
             const Verdict base = query(board, scenario.cost, scenario.creature, 0, {});
@@ -663,8 +676,8 @@ static std::optional<manaoracle::PayOption> ObservePricedBillImpl(const postappl
                     || permanent.card.m_number <= 0) { continue; }
                 const Verdict without = query(board, scenario.cost, scenario.creature,
                     permanent.card.m_number, {});
-                if (without.kind == Verdict::Unpayable)
-                { prices_by_num[permanent.card.m_number] += weight; }
+                if (without.kind == Verdict::Unpayable && price_weight > 0)
+                { prices_by_num[permanent.card.m_number] += price_weight; }
                 else if (without.kind == Verdict::Unmodeled || without.kind == Verdict::Capped)
                 { ++marginal_unknown; }
             }
