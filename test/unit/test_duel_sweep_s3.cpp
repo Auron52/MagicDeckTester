@@ -258,15 +258,25 @@ TEST_CASE("Duel sweep 10: the sweep window's probe writes nothing into the human
     Put(o, "Opalescence", 1);
     Put(o, "Parallax Wave", 2);
     Put(o, "Plains", 6);
+    Put(o, "Goblin Guide", kP + 7, 1);   // an opposing creature: the sweep exiles it and the Wave blinks itself
     RefreshTypeStatics(o);
     std::vector<PlayEvent> ev;
     {
         SinkScope sink(ev);
-        CHECK(duel::SweepChanges(o));   // the probe's sweep does something (the Wave exiles and returns itself) ...
+        CHECK(duel::SweepChanges(o));   // the probe's sweep does something ...
     }
     CHECK_FALSE(AnyEvent(ev, "returned to the battlefield"));   // ... on its copy, silently
     CHECK(ev.empty());
     CHECK(At(o, 2) != nullptr);
+    CHECK(At(o, kP + 7) != nullptr);
+    // The test has power: the same sweep run for real under the sink does emit the Wave's return.
+    std::vector<PlayEvent> real;
+    {
+        SinkScope sink(real);
+        GameState g = o;
+        CHECK(PerformWaveOpalSweep(g) > 0);
+    }
+    CHECK(AnyEvent(real, "returned to the battlefield"));
 }
 
 TEST_CASE("Duel sweep 11: event texts name what happened")
@@ -278,14 +288,14 @@ TEST_CASE("Duel sweep 11: event texts name what happened")
         GameState s = Fresh();
         {
             const PutEventVerbScope verb("cast without paying its mana cost");
-            (void)PutCardOntoBattlefield(s, 0, C("Ghalta, Primal Hunger", 30), "World War Hulk");
+            (void)PutCardOntoBattlefield(s, 0, C("Kitchen Finks", 30), "World War Hulk");
         }
         (void)PutCardOntoBattlefield(s, 0, C("Llanowar Elves", 31), "Parallax Wave");
         // A spell's lethal damage names the spell, not "ability damage".
         Put(s, "Elvish Mystic", kP + 5, 1);
         (void)DealPermanentAbilityDamage(s, 0, D("Chain Lightning"), 3, kP + 5, false);
     }
-    CHECK(AnyEvent(ev, "Ghalta, Primal Hunger -- cast without paying its mana cost (World War Hulk)"));
+    CHECK(AnyEvent(ev, "Kitchen Finks -- cast without paying its mana cost (World War Hulk)"));
     CHECK(AnyEvent(ev, "Llanowar Elves -- returned to the battlefield (Parallax Wave)"));   // the default verb stays
     CHECK(AnyEvent(ev, "dies (lethal damage from Chain Lightning)"));
     CHECK_FALSE(AnyEvent(ev, "lethal ability damage"));
