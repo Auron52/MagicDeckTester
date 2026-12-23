@@ -39158,8 +39158,25 @@ inline void FlushKeranosTriggers(GameState& state)
         state.scripted_boundary_keranos = -1;
         if (target.kind == 0)
         {
-            dmgev::DealDamageEvent(state, me, false, false, target.index == me ? 3 : 0,
-                            target.index == opp ? 3 : 0, 0, "Keranos, God of Storms");
+            if (state.dmg_events_armed)
+            {
+                dmgev::DealDamageEvent(state, me, false, false, target.index == me ? 3 : 0,
+                                target.index == opp ? 3 : 0, 0, "Keranos, God of Storms");
+            }
+            else
+            {
+                // UNARMED deck (Gods carries no damage-event card): DealDamageEvent is a no-op there, so
+                // the 3 damage must be dealt here, the DealEachOpponentAbilityDamage pattern. Before
+                // 2026-12-23 this branch called only DealDamageEvent, and every Keranos face hit in an
+                // unarmed deck was silently dropped (found by the Cantrips OLD-oracle boundary fixture).
+                const int victim = target.index == me ? me : opp;
+                const int lost = -lifechange::ChangeNoEvents(state, victim, -3);
+                if (victim == opp)
+                {
+                    if (lost > 0) { state.opponent_lost_life_this_turn = true; }
+                    FireOppLifeLossWatchers(state, opp, lost);
+                }
+            }
         }
         else if (target.index >= 0 && target.index < static_cast<int>(state.battlefield.size()))
         {
