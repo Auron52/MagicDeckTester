@@ -1,6 +1,6 @@
 # Mana redesign handoff: Codex → Claude (2026-12-23)
 
-Read `CLAUDE.md` and the applicable `.claude/skills/*.md` before continuing. This handoff supersedes the work queue in `handoff-one-applier-to-codex-2026-12-22.md`; that file remains the detailed history. The user's latest instruction is to hand this work to Claude. The earlier overnight instruction means the redesign should continue in the Claude session, not wait for an adoption decision before investigating new items.
+Read `CLAUDE.md` and the applicable `.claude/skills/*.md` before continuing. This handoff supersedes the work queue in `handoff-one-applier-to-codex-2026-12-22.md`; that file remains the detailed history. The user asked for a document to use when opening Claude. No Claude background session is running. Once the user opens Claude, continue investigating new items without waiting for the one-applier adoption decision.
 
 ## Boundary and decisions
 
@@ -24,13 +24,13 @@ Single-payer evidence: the original copied A study has one known Hinata immediat
 
 The native haste branch cherry-picked prototype `04ceda0c8`, preserved the current one-applier mana bound in the conflict, and added the exact mana gate bypass when `plan_haste_bound == 0`. It has two focused Elves unit tests in `test/unit/test_elves.cpp`: a same-plan `Concordant Crossroads → Priest of Titania → Elvish Clancaller` line, and a scaled-dork line with Crossroads already on the board. Both require the full plan and successful application in both search and real apply worlds. The feature controls are `MTG_SAME_PLAN_HASTE_SEQ` and `MTG_SAME_PLAN_HASTE_APPLY_ORDER` (default on in this prototype). Earlier prototype evidence is `logs/mana-proto-a/a-benefit/report.md` on `wip/mana-proto-a-20261210`: 35 of 37 earlier gains recovered, with no A-off worse, but without current ground-truth validation.
 
-At handoff, the cold Release build was running in `.claude/worktrees/one-applier-native-haste`:
+The cold Release build in `.claude/worktrees/one-applier-native-haste` was interrupted at 309/448 compile steps, with no error before interruption, when the user requested a document-only handoff. Resume it with:
 
 ```
 bash scripts/box_lane.sh --slots 2 -- ./build.sh release -- --target mtg-test mtg
 ```
 
-It had reached approximately 250/448 compile steps without an error at 11:37 UTC. Build wrapper PID was 529986, Ninja PID 530427; these are ephemeral. Check the processes and built binary timestamps, and rerun the command through `build.sh` if needed. **The tests and matched haste holdout have not yet run.** Once built, run the two focused unit tests and then the full unit target. The disjoint 1,000-game Elves/Fungus manifest is `logs/one-applier-native-haste/heldout-1000.json` on that branch; compare the same binary with the haste flags off/on at the shipped play settings. Preserve per-game wins, means by deck, slower cases, and work/CPU cost. Investigate every slower game before considering any landing.
+The partial build is reusable by `build.sh`. **The tests and matched haste holdout have not yet run.** Once built, run the two focused unit tests and then the full unit target. The disjoint 1,000-game Elves/Fungus manifest is `logs/one-applier-native-haste/heldout-1000.json` on that branch; compare the same binary with the haste flags off/on at the shipped play settings. Preserve per-game wins, means by deck, slower cases, and work/CPU cost. Investigate every slower game before considering any landing.
 
 An 80-game control on the old one-applier binary finished at `build/scratch/one-applier-native-haste/control-80-old/`. Its first seed block gave Elves 40 games avg 4.1750 and Fungus 40 games avg 4.7500. The old binary hash was `757939be0142879778f49a656866b5014242260cc621ff4a553e435716f941eb`. Use this small control only as a byte-equality check against the new binary with both haste flags off; the full holdout should use same-binary flag off/on. The old run used `MTG_PGO=0`, `MTG_DUMP_WINS=1`, `MTG_RSS_CAP_GB=12`, and `--threads 4` as a deliberately small check; the full holdout should use the machine's available concurrency while respecting the one-big-job lock.
 
