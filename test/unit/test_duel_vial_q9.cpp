@@ -559,7 +559,7 @@ TEST_CASE("Duel Q9: Vialed Image copying Elderscale Wurm gains life and keeps it
     REQUIRE(oi >= 0);
     REQUIRE(xi >= 0);
     CHECK(owner_after.battlefield[static_cast<std::size_t>(oi)].copy_printed_name == "Phantasmal Image");
-    CHECK(active_after.battlefield[static_cast<std::size_t>(xi)].card.m_name == "Elderscale Wurm");
+    CHECK(active_after.battlefield[static_cast<std::size_t>(xi)].card.m_name == "Elderscale Wurm (opp)");
 
     GameState damaged = FreshQ9();
     const duel::Given projected = duel::Project(damaged, duel::Snapshot(owner_after));
@@ -695,7 +695,7 @@ TEST_CASE("Duel Q9: a Vialed Vaultborn Image keeps its watcher and dies into an 
     CHECK(owner_after.players[0].hand.size() == 1);
     const int xi = FindQ9(active_after, kProjBase + 12);
     REQUIRE(xi >= 0);
-    CHECK(active_after.battlefield[static_cast<std::size_t>(xi)].card.m_name == "Vaultborn Tyrant");
+    CHECK(active_after.battlefield[static_cast<std::size_t>(xi)].card.m_name == "Vaultborn Tyrant (opp)");
 
     MineQ9(owner_after, "Worldspine Wurm", 50);
     FireEtbWatchers(owner_after, 0, FindQ9(owner_after, 50));
