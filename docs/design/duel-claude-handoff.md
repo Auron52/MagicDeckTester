@@ -3102,3 +3102,25 @@ Terastodon units and full units are queued in
 `build/scratch/duel/tera_postput_c57/gate.sh` (PID 2166945); Windows run
 51306957146 is pending. Neither is a pass yet. Call's trigger-time search is
 still outstanding.
+
+## CODEX Call post-put trigger search candidate (2026-12-23 ~10:25 UTC)
+
+Pushed scratch branch `wip/duel-call-postput` at `e7cd9354d`, descending
+from `c57e815e7`. It removes the `ActivateRevealTop` Terastodon target fan
+that inspected the library before reveal. The Call action now puts each
+revealed creature, fires enter watchers, then lets its Terastodon trigger ask
+for the provider-pruned menu on the resulting board. The search's existing
+probe-and-fan pattern replays the plan, branches the first unpinned trigger,
+and repeats for every later trigger in the same K-burst; the plan records one
+menu rank per actual Terastodon ETB. `ApplyPlanDirect` and `AIEngine` install
+the same scoped pin stream. A Terastodon put by a revealed Ghalta is inside
+that Call scope. The original direct cast and named-put target fans remain.
+
+The focused test now requires Call actions to have no pre-reveal `@TD` pin,
+then applies post-put ranked plans; it covers a noncreature reveal followed
+by Terastodon and a burst revealing two Terastodons. `git diff --check`
+passed, but this is **unvalidated source** until its exact-head Release build,
+focused Terastodon units, full units (`build/scratch/duel/call_postput_e7/gate.sh`,
+PID 2169763) and Windows run 51308841559 pass. Do not integrate into the
+stage-3 final source on the strength of the code review alone. The broader
+Call/Ghalta hold-back timing and full executor trace parity still need audit.
