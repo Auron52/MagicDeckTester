@@ -73,6 +73,10 @@ struct CBArm
     }
     ~CBArm() { heurarm::t_arm = old; }
 };
+// The shipped CantripsProvider never aims Portent at the opponent's library (USER 2026-12-23). The vector/lazy
+// sequence-binding tests still need a provider that offers that target, as MTG_UNPRUNED does.
+struct OpponentPortentProvider : CantripsProvider
+{ bool OffersOpponentLookTarget(const GameState&, const CardDefinition&) const override { return true; } };
 template<class T> struct Hook
 {
     T*& slot; T* old;
@@ -2001,6 +2005,13 @@ TEST_CASE("Cantrips repair: legacy self and opponent Portent preserve vector seq
         CP(s,"Island",1); CP(s,"Island",2); CP(s,"Island",3); CBHand(s,{"Portent"});
         CL(s.players[0].library,{CC("Ponder",601),CC("Island",602),CC("Guttersnipe",603)});
         CL(s.players[1].library,{CC("Forest",701),CC("Lightning Bolt",702),CC("Mountain",703)});
+        if (!DecisionUnpruned())
+        {
+            // The shipped provider: no opponent-target Portent plan at all.
+            for (const auto& p : TurnSolver::EnumerateMainPlans(s,true))
+            { for (const auto& a : p.actions) { CHECK_FALSE((a.card_name == "Portent" && a.player_target != 0)); } }
+        }
+        static const OpponentPortentProvider opp_portent; s.m_provider = &opp_portent;
         const auto plans = TurnSolver::EnumerateMainPlans(s,true);
         const auto seq = TurnSolver::EnumerateMainPlansSeq(s,true);
         REQUIRE(seq.size() == plans.size());
@@ -2386,6 +2397,7 @@ TEST_CASE("Cantrips reorder experiment: legacy single is scoped to the first reo
     for (bool single : {false,true})
     {
         CBArm arm(true,true,false,single); auto s = CS(); s.stack_rules_observable = false;
+        static const OpponentPortentProvider opp_portent; s.m_provider = &opp_portent;
         s.opponent_library_dealt = true; s.players[0].lands_played_this_turn = 1;
         CP(s,"Island",1); CP(s,"Island",2); CP(s,"Island",3); CBHand(s,{"Portent"});
         CL(s.players[0].library,{CC("Ponder",601),CC("Island",602),CC("Guttersnipe",603)});
