@@ -41,6 +41,7 @@
 #include "../core/RevelationPackages.h"   // Blood Sun step 6: the Diabolic Revelation package axis
 #include "../core/Trace.h"
 #include "RolloutGameCacheStore.h"   // rgc::E and its widen-on-store rule (unit-tested on its own)
+#include "CastOrderPin.h"            // a provider order trial pins its forced order (the haste apply domain yields)
 #include <algorithm>
 #if defined(__linux__)
 #include <execinfo.h>   // MTG_CROSSING_LAND_STATS=3 caller chain (print-only)
@@ -17341,7 +17342,8 @@ bool TurnSolver::UnlockPayableOrder(const GameState& state, const std::vector<Ac
         else if (SeqWalkTrailingEquip(state, a)) { sel.push_back(i); }   // priced at the walk's end, as the apply pays it
     }
     if (!UnlockOrderHasHaste(*use, order, any_unlock)
-        && !(EnvOn("MTG_SAME_PLAN_HASTE_APPLY_ORDER", true) && PlanHasteOrderDomain(state, *use, order))
+        && !(EnvOn("MTG_SAME_PLAN_HASTE_APPLY_ORDER", true) && !castorderpin::Pinned()
+             && PlanHasteOrderDomain(state, *use, order))
         && !DevotionOrderDomain(state, *use, order)
         && !LandAuraOrderDomain(state, *use, order)
         && !EtbPutReducerOrderDomain(state, *use, order)

@@ -1,0 +1,94 @@
+{
+ "jobs": [
+  {
+   "name": "wwelves_haste_s3700001",
+   "deck": "decks/Wellwisher Elves/Wellwisher Elves.cod",
+   "profile": "decks/Wellwisher Elves/Wellwisher Elves.profile.json",
+   "games": 100,
+   "seed": 3700001,
+   "game_index": 0,
+   "budget_ms": 20
+  },
+  {
+   "name": "wwelves_haste_s4700001",
+   "deck": "decks/Wellwisher Elves/Wellwisher Elves.cod",
+   "profile": "decks/Wellwisher Elves/Wellwisher Elves.profile.json",
+   "games": 100,
+   "seed": 4700001,
+   "game_index": 0,
+   "budget_ms": 20
+  },
+  {
+   "name": "wwelves_haste_s5700001",
+   "deck": "decks/Wellwisher Elves/Wellwisher Elves.cod",
+   "profile": "decks/Wellwisher Elves/Wellwisher Elves.profile.json",
+   "games": 100,
+   "seed": 5700001,
+   "game_index": 0,
+   "budget_ms": 20
+  },
+  {
+   "name": "wwelves_haste_s6700001",
+   "deck": "decks/Wellwisher Elves/Wellwisher Elves.cod",
+   "profile": "decks/Wellwisher Elves/Wellwisher Elves.profile.json",
+   "games": 100,
+   "seed": 6700001,
+   "game_index": 0,
+   "budget_ms": 20
+  },
+  {
+   "name": "wwelves_haste_s7700001",
+   "deck": "decks/Wellwisher Elves/Wellwisher Elves.cod",
+   "profile": "decks/Wellwisher Elves/Wellwisher Elves.profile.json",
+   "games": 100,
+   "seed": 7700001,
+   "game_index": 0,
+   "budget_ms": 20
+  },
+  {
+   "name": "wwelves_haste_s8700001",
+   "deck": "decks/Wellwisher Elves/Wellwisher Elves.cod",
+   "profile": "decks/Wellwisher Elves/Wellwisher Elves.profile.json",
+   "games": 100,
+   "seed": 8700001,
+   "game_index": 0,
+   "budget_ms": 20
+  },
+  {
+   "name": "wwelves_haste_s9700001",
+   "deck": "decks/Wellwisher Elves/Wellwisher Elves.cod",
+   "profile": "decks/Wellwisher Elves/Wellwisher Elves.profile.json",
+   "games": 100,
+   "seed": 9700001,
+   "game_index": 0,
+   "budget_ms": 20
+  },
+  {
+   "name": "wwelves_haste_s10700001",
+   "deck": "decks/Wellwisher Elves/Wellwisher Elves.cod",
+   "profile": "decks/Wellwisher Elves/Wellwisher Elves.profile.json",
+   "games": 100,
+   "seed": 10700001,
+   "game_index": 0,
+   "budget_ms": 20
+  },
+  {
+   "name": "wwelves_haste_s11700001",
+   "deck": "decks/Wellwisher Elves/Wellwisher Elves.cod",
+   "profile": "decks/Wellwisher Elves/Wellwisher Elves.profile.json",
+   "games": 100,
+   "seed": 11700001,
+   "game_index": 0,
+   "budget_ms": 20
+  },
+  {
+   "name": "wwelves_haste_s12700001",
+   "deck": "decks/Wellwisher Elves/Wellwisher Elves.cod",
+   "profile": "decks/Wellwisher Elves/Wellwisher Elves.profile.json",
+   "games": 100,
+   "seed": 12700001,
+   "game_index": 0,
+   "budget_ms": 20
+  }
+ ]
+}
