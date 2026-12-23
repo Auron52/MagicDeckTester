@@ -3087,3 +3087,18 @@ fix Call's early fan or the K-burst trigger choice yet, and it has not passed
 an exact-head Release gate. The individual exact-head gates, Windows checks,
 and the 2/3/4/6/8 cap replays are still in flight; do not treat this branch as
 the final stage-3 source until those results and the Call fix are integrated.
+
+## CODEX human Terastodon zero-target correction (2026-12-23 ~10:15 UTC)
+
+Follow-up `c57e815e7` on pushed `wip/duel-tera-postput-base` fixes a viewer
+choice leak: with the human board chooser installed, choosing zero Terastodon
+targets previously made `tera_human` false and let the duel provider's unpinned
+opposing-target fallback destroy a permanent anyway. Now human mode covers zero
+as well as positive counts; only positive counts open target prompts. A focused
+unit stages a provider that would destroy the opponent's Mountain, chooses
+zero at the human K prompt, and checks the board, graveyards and Elephant counts
+stay unchanged. `git diff --check` passed. Exact-head Release build, focused
+Terastodon units and full units are queued in
+`build/scratch/duel/tera_postput_c57/gate.sh` (PID 2166945); Windows run
+51306957146 is pending. Neither is a pass yet. Call's trigger-time search is
+still outstanding.
