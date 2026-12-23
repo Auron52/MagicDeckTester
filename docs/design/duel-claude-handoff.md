@@ -2345,3 +2345,17 @@ prepares the primary-checkout landing without changing the running viewer;
 its process is still on the primary checkout, and no restart has occurred.
 `python3 scripts/check_references_safe.py` passed after the cherry-pick:
 89 checkouts/worktrees scanned, all modified/untracked references protected.
+
+## CODEX Terastodon exact-head Windows gate (2026-12-23 ~00:48 UTC)
+
+`wip/duel-tera-put` **`1673b2b7f`** passed Windows run **51197749449**:
+Release build, all 4,954 unit cases (including the Natural Order target-axis
+repair), viewer line build, and reference-safety check. The local exact-head
+Release/full-unit gate is still queued at
+`build/scratch/duel/tera_put_1673/gate.sh` behind the occupied four-slot lane.
+The paired 20-game cap-8/cap-6 replay, cap-4 focused diagnostic, and focused
+menu traces remain queued behind that gate. Cap-4 and cap-6 focused checks now
+set `MTG_DUEL_TERA_TRACE=1` so their actual menu counts can be compared; their
+scripts pass `bash -n`. No cap verdict or default change yet. On a six-weak-land
+board the focused source test requires exactly one target set, so the default
+eight remains only a ceiling, not a fixed menu width.
