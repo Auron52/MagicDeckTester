@@ -144,9 +144,29 @@ sized AFTER sections 1-3, for the positions still past 5-6 turns (long games: EE
   decisions are made) are the weak part (AUC 0.64-0.69): crude features, no card identity, no hand content.
   Data is cheap: every traced A/B adds ~10 positions per game; logging every searched leaf position with its game's
   outcome would add orders of magnitude more.
-* **Two-sided playout leaf (cost probe running, `cost/`).** Measures a depth-0 vs depth-0 duel through the channel
-  (both sides' beyond-horizon policy) against a one-sided depth-0 goldfish game (today's rollout leaf), per turn.
-  Binomial: a win% to +-0.10 (1 se) needs ~25 playouts per leaf, +-0.05 needs ~100.
+* **Two-sided playout leaf: cost probe DONE (2026-12-23, `cost/`, 160 games, frozen bin/mtg.hz, lane 2 slots; v1 died on
+  Burn's depth lock and v2 on a lane-script swap, both relaunched unchanged in substance).** 10 castorder deals per EE
+  matchup, whole games from the deal at depth 0 on both sides through the duel channel (P0 responses on, P0r off), vs
+  each deck's one-sided depth-0 goldfish game (today's rollout-leaf shape). CPU from `[duel] a_cpu_ms + b_cpu_ms`
+  (ms resolution: the numbers are a few ms, so read them as orders of magnitude); mulligan CPU was 0 at depth 0.
+  | arm | vs | rounds | CPU-ms/game (both sides) | CPU-ms per round (2 side-turns) | EE wins / 10 |
+  |---|---|---|---|---|---|
+  | P0 | Burn | 4.8 | 7 | 1.5 | 2 |
+  | P0 | Cyclone | 8.5 | 22 | 2.6 | 9 |
+  | P0 | Merfolk | 4.9 | 12 | 2.4 | 1 |
+  | P0 | Stompy | 4.6 | 4 | 0.9 | 0 |
+  | P0r | Burn / Cyclone / Merfolk / Stompy | 4.8 / 8.5 / 4.4 / 4.6 | 5 / 21 / 10 / 4 | 1.0 / 2.4 / 2.3 / 0.8 | 2 / 9 / 0 / 0 |
+  Goldfish depth 0, CPU-ms per own turn: EE 0.16-0.20; Burn 0.29, Merfolk 0.39, Cyclone 0.59, Stompy 0.70.
+  * **Per side-turn the two-sided playout costs ~0.5-1.3 ms, about 2-4x a one-sided rollout turn**; responses on (P0
+    vs P0r) add 5-50%.
+  * **Per leaf:** remaining rounds (~5) x ~2 ms x 25-100 playouts = **~0.25-1 CPU-s per leaf**. That is far too dear
+    per search-tree leaf (today's EE turn is ~90 CPU-s over many leaves), but affordable at the ROOT: K = 8 samples x
+    ~20 candidates x 25 playouts ~= 40 CPU-s per turn, the same order as today's own-turn search. So the two-sided
+    playout fits as a root / candidate-level evaluator, or as the label generator for a learned value (cheap data:
+    ~10 ms per labelled game), not as an in-tree leaf.
+  * **Bias caveat:** depth-0 vs depth-0 outcomes are skewed (EE wins 0-2 / 10 vs Burn, Merfolk, Stompy, 9 / 10 vs
+    Cyclone), not a calibrated win probability; it would need calibration against shipped-play outcomes (or the
+    learned value, trained on shipped-play outcomes, instead).
 * **Objective.** Per-sample value = estimated win probability (from either leaf), aggregate = mean over the K samples,
   win turn only as a tie-break: a play change the USER adopts after a DPE measurement.
 

@@ -44,7 +44,13 @@ to `wip/duel-int`; never push the shared branches. Task design: `docs/design/due
   ~+8% per round on 8 deals (recommendation.md section 2). **Leaf cost probe v1 FAILED** (cost.DONE rc=1: Burn's
   value_play depth lock refused job depth 0; moved to `cost_v1_failed/`). `mkcost.py` v2 sets `ignore_play_profile`;
   relaunched as `cost2.sh` (dry parse in the lane, then 160 games; marker `cost.DONE` "rc=... dry=...").
-* Running: `cost2.sh` (lane). Part 2 `run_hz.sh`
+* 20:09Z cost2 attempt 1 died (another session replaced `scripts/box_lane.sh` at 18:19Z, ccef14128, while our lane job
+  waited inside it: "error reading input file"); moved to `cost_v2_lanecrash/`, relaunched. **21:07Z leaf cost probe
+  DONE** (rc=0, 160 games): two-sided d0 playout ~0.5-1.3 ms per side-turn (2-4x a goldfish rollout turn), ~0.25-1
+  CPU-s per leaf at 25-100 playouts -> root-level only (recommendation.md D).
+* **Part 2 RUNNING** since 18:55:04Z (`hz/locks.HELD`), 24/24 busy at the first heartbeat, 113/416 at 21:07Z. Waiting
+  on `hz/hz.DONE`. Readout: winners per arm from `[duel] job=HZ_<arm>__<set>__<deal> ... winner= round=` in
+  `hz/batch.err`, losers in `hz_manifest_picked.json`; cost `fc_cost_read.py hz/batch.err hz_manifest.json S Fd Fdb`. Part 2 `run_hz.sh`
   waits for the box locks (held by review-set1 wpa A/B at 06:30Z); `hz/locks.HELD` marks its start.
 
 ## USER rulings (verbatim)
