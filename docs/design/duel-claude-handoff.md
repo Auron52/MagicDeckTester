@@ -2372,3 +2372,16 @@ serve new static client files with its old API if the code were copied into the
 primary checkout before a coordinated restart. A fresh reference scan passed:
 90 checkouts/worktrees, every modified/untracked reference protected on origin
 or `references-autosave` (`build/scratch/duel/refscan_20261223_0105.log`).
+
+## CODEX Terastodon narrow-menu prototype (2026-12-23 ~01:17 UTC)
+
+An isolated branch **`wip/duel-tera-small-menu` `a76882007`** (pushed) explores
+the USER's lower-cap preference without changing `wip/duel-tera-put` or its
+queued cap-8/cap-6 comparison. In the old selector, four admissible own-only
+counts could consume a cap-4 menu before any opposing choice. The prototype
+reserves the provider's preferred own-only count, then the best admissible set
+for each opposing count 1, 2, 3, then total-count coverage and remaining rank.
+A new desperate-board unit expects counts 0, 1, 2, 3 within the menu ceiling.
+`git diff --check` passed; exact-head Windows push run **51216632834** is in
+progress. This is an experiment, not an adopted default. The accidental extra
+manual dispatch **51216665048** was cancelled while pending; it did no work.
