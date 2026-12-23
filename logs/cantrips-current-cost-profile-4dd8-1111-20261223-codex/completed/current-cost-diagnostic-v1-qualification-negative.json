@@ -1,0 +1,12 @@
+{
+  "observed_utc": "2026-12-23T06:21:58.151744+00:00",
+  "actual_tool_exit_code": 1,
+  "stage_sha256": "2210235b00da05b6281a4198842bd08de357fd4f0adaef786d5c7a40c802f37c",
+  "qualifier_sha256": "0df8e204e3764ddb6c8a8fadfd12df357ef216117e44ba7a514154382d3e580c",
+  "failure": "ValueError: Admission mismatch",
+  "diagnosis": "Host hashes exact original admission input bytes, then writes stage copy with sorted keys. Same parsed JSON, different serializations. V2 verifies original bytes against STARTED+ROOT_GO, semantic equality with copied admission, and exact original process/stage/worker identities. No run receipts rewritten or games repeated.",
+  "original_admission_sha256": "320e9f7bd4fdbddacb4bda62066eea7787fe56177eb630d64763ebd8cafcbc47",
+  "copied_admission_sha256": "b166c96f432d962948cf528a2e7000fc1ddf1ff3009f557de7da5bd5a90c1632",
+  "json_equal": true,
+  "v2_sha256": "ccc9d06dd22b657759327b11827cafb62a3982beea7e5cf497e11b1d688afa85"
+}

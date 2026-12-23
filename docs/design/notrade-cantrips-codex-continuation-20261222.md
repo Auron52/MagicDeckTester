@@ -1,6 +1,6 @@
 # No-trade and Cantrips — active Codex handoff
 
-Updated **2026-12-23 06:15 UTC**. Sole owner **Codex `/root`**.
+Updated **2026-12-23 06:26 UTC**. Sole owner **Codex `/root`**.
 Goal **01a29b50-a2ee-7de3-a124-459cf5650049 ACTIVE**: pull, finish the no-trade
 handoff, then complete Cantrips through analyze-deck convergence. Continue the
 remaining authorized work; a status report or running process is not completion.
@@ -13,53 +13,72 @@ remains UNRUN/unadmitted. No final policy adoption or deck certificate.
 
 **Active development:** one copy-only optimization of main preparation. An
 already-drawn empty-stack Pass borrows its disposable node instead of copying
-GameState. Actual step call, AI/GameEngine constructors, full state keys, read
-witnesses, work accounting, traversal and endpoints remain. Root-only shortcut
-was rejected: native Cantrips does not admit empty-root preparation. Production
-source **0d6f1ca852c74e97bffcdbdfc79a9a2795a8b913** is unchanged since 4cda.
-Independent implementation review STATICPASS_RUNTIME_PENDING found no required
-source fix. Review exact pins are original 4cda/testd992, before test-only repairs.
-No other draft is applied. Runtime equivalence, fresh PGO and new full cost are owed.
+GameState. Actual step call, constructors, keys/read witnesses, accounting,
+traversal and endpoints remain. Root-only shortcut rejected; no other draft applied.
+Original source0d6f had independent STATICPASS_RUNTIME_PENDING review.
 
-- V1 actual build/launcher 1, timer 0: new fixture used wrong CAPTURE arity and
-  unsupported wrapper reset. Source compiled; no runtime. Preserved `negative-v1`.
-- V2 at b198/testd96e: official five-target build **actual 0** at 06:05:52.528;
-  qualifier **actual 1** at 06:06:05.042. First equivalence fixture passed 145
-  assertions then threw for held Bolt: missing native main continuation horizon.
-  Other nine checks UNRUN. Launcher358273/session53743 actual1, timer358292/
-  session36271 actual0, completion2515 settled. All receipts/logs archived in
-  `logs/cantrips-empty-pass-copy-20261223-codex/negative-v2` with pins.
-- Test-only correction **fc09e6684196e265cf9c51fe4236f9f002fcc8ea**, normally pushed:
-  existing `greedywindow::Frame(1)` and `MainContinuationScope(current turn,true,
-  nullptr)` cover enumeration and replay, retaining held-Bolt variant and engine
-  tripwire. Tests **e3a90830c10ad935b207834ab607698d787fe552**; source unchanged.
-- **V3 official build + ten functional checks RUNNING**. Stage
-  `OUTR/empty-pass-copy-v3-supervision`, SHA
-  **d54bf19f6e98120920bdc202152507cd155f55e61efcb7549614559de23d3831**.
-  Outer360440/session5471, host360455. Completion2535 verified running before GO;
-  separate2h360441/session86412 next08:13:54.391506. Fresh admission06:14:35.951,
-  actual nproc32/MemAvailable20.084GiB, lane1/compile1 beside baseline1+diagnostic2.
-  Published v3 scripts have separate pins, old v1/v2 unchanged. No v3 result yet.
-- Windows CI current fc09 **51263645346** pending at 06:13. Old 4cda run51260287696
-  actually cancelled; cancellation request for superseded b198 run51261790758
-  submitted, no final cancellation observed yet. No current Windows success claim.
+- V1 actual build/launcher1/timer0: fixture compile API errors, source compiled,
+  runtimeUNRUN; preserved `logs/cantrips-empty-pass-copy-20261223-codex/negative-v1`.
+- V2 b198/testd96e official five-target build0 then fixture exception1: held Bolt
+  lacked native search horizon (145assertions passed). Later nine checks UNRUN.
+  Completion2515settled, outer358273/session53743 actual1, timer358292/session36271
+  actual0; preserved `negative-v2`. Test-only fc09 adds real Frame1 and same-turn
+  MainContinuationScope, keeping tripwire and held-Bolt variant.
+- V3 fc09/source0d6f/teste3a908 officialbuild0 at06:16:27.484; firstfixture1 at
+  06:16:40.538:998assertions/984pass/14failed, only work/priced/combat/budget-read
+  differences across four unlimited-budget configs. Full ordered plans/scripts and
+  replayed states match. Other nine checks UNRUN. Completion2535settled;
+  outer360440/session5471 actual1/timer360441/session86412 actual0. Full negative
+  and independent accounting review preserved in `negative-v3`.
+- Actual same-mode A/A diagnostic officialbuild0/case1/outer1/timer0, completion2551
+  settled: original-copy versus repeated-original-copy reproduces12 work/priced/
+  budget-read failures in same four configs; original14 A/B recur; all72 repeated-A
+  versusB comparisons of those three fields PASS. Combat A/A was not checked in
+  this diagnostic. This proves a fixture history effect for those observed fields;
+  normal-context all-field A/A/A-B/reverse controls still owed. Source review:
+  direct enumerator does not advance decision epoch; ClearPerGameCaches omits
+  epoch-scoped prepply Map/Order. Evidence/patch pinned in
+  `logs/cantrips-empty-pass-copy-20261223-codex/accounting-aa-diagnostic`.
+- **Current PRIVATE f5183f74983a81e2ff32055c3d01a58f51d043fe**, normally pushed.
+  Source **b4549e20006f32cae7b3761d8cab79f10a596aa9**, test
+  **26fbc49ab9331b418c210d96baacf512ccf4b318**. Only production-source delta since
+  0d6f is three-line test-only free epoch-bump seam. Production storage code is
+  unchanged. Fixture uses fresh monotonic epochs at NORMAL observer depth/cache
+  caps for A0/A1/B0/B1/A2; all work/priced/units/read/searched/input/ordered complete
+  plan/script/replayed-state checks cover A/A,A/B,B/B,reverseB/A. Each replay uses
+  its respective actual storage mode and fresh normal epoch. Original24configs kept.
+  Independent static review STATICPASS_RUNTIME_PENDING, no required fixes; exact
+  f518/source/test and AA receipts pinned. Narrow reviewer goalcomplete/timer57
+  actuallyretired; ROOT retains source/runtime ownership.
+- **V4 official five-target build + ten functional checks RUNNING**. Stage
+  `OUTR/empty-pass-copy-v4-supervision`, SHA
+  **474a1b6f8a182380492e5015eb4d79e94be9fd31015be6a5c0c884c49d10dddb**.
+  Outer362992/session73416, host363005; completion2566 VERIFIED beforeGO06:25:29.790.
+  Separate2h362993/session57969 next08:24:50.354726. Freshnproc32/MemAvail19.747GiB;
+  lane1/compile1 besidebaseline1; no big job. Source/test frozen until completion.
+  No v4 runtime success, PGO or new cost claim. Published v4 scripts separatepins.
+- Current Windows CI **51265403890** at f518 pending06:25; fc09 cancellation
+  requested but final not observed. Older4cda/b198 actuallycancelled.
 
-**Current-policy profiling** continues normally from immutable historical
-4dd8/e7b (not new source), stage
-`build/runs/cantrips-current-cost-profile-4dd8-1111-v2-20261223-codex`, SHA
+**Current-policy diagnostic COMPLETE/strict0**, immutable historical4dd8/e7b,
+`build/runs/cantrips-current-cost-profile-4dd8-1111-v2-20261223-codex`, STAGEDSHA
 2210235b00da05b6281a4198842bd08de357fd4f0adaef786d5c7a40c802f37c.
-Outer346735/session51474, host346748, engine346947 started05:39:25.775;
-actual staged loader346946 returned0 and all seven dependencies verified.
-Completion2446 verified running before GO, separate2h346709/session2960 next
-07:37:57.146174. No timeout. Representative seed2378/globalgi376 completed exact
-T7/DG99aaa956beb37d62/u4766693. Expensive seed2469/gi467 expectedT5/u231910796
-still running normally ~1CPU at06:12; two-game final qualification UNRUN.
-Three bounded perf windows completed actual0 (633/315/322samples): MainPreparation
-46.41–50.93% inclusive, state copy8.18–18.32% self, key8.18–10.98% self,
-CollectActions7.71–9.43% self. These overlap and are not a savings estimate.
-Reports/receipts/reviews pinned and published; raw samples retained on buildvolume.
-Diagnostic qualifier corrected against actual representative saved GLOBALgi376
-(wronggi0 rejected), parser static/negative checks pass; actual final qualifier UNRUN.
+Engine346947 actual0 at06:20:13.215 (2447.571s), host346748 actual0,
+outer346735/session51474 actual0 at06:20:13.316; separate2h346709/session2960
+actual0 retired06:20:27.123; completion2446 settled. Both physical games exactly
+match original cost WT/DG/work: expensive seed2469/globalgi467 T5/DG7482f85254aec2f4/
+u231910796; representative2378/gi376 T7/DG99aaa956beb37d62/u4766693.
+Three bounded perf windows actual0 (633/315/322samples): MainPreparation46.41–50.93%
+inclusive, statecopy8.18–18.32% self, key8.18–10.98% self, CollectActions7.71–9.43%
+self. Overlapping percentages are not a savings estimate. All rawsamples retained.
+Qualifier v1 actual1 retained: original admission bytes and sorted copied JSON
+have different SHA but identical objects. V2 pins original bytes to STARTED+GO and
+checks copied object equality/process/stage/worker identities, without rewriting
+receipts. Actual v2 qualifier0 at06:21:58.450; qualifiedSHA
+efcfb56a50d85bbb622c675339d6d0303506a02d281c77c0f22e69eff1102d5c.
+Full completed receipts/wins/reviews/qualifier negative and pins published in
+`logs/cantrips-current-cost-profile-4dd8-1111-20261223-codex/completed`.
+No diagnostic timing is a new cost/quality/profile/adoption certificate.
 
 Before future PGO, old 4dd8 compiler outputs preserved 38files/64,200,623bytes in
 `build/runs/cantrips-4dd8-pgo-history-20261223-codex`; byte-pinned history receipt
@@ -69,8 +88,8 @@ Future official PGO must first obtain fresh functional GREEN and recheck no live
 writer to either compiler output directory. Existing baseline400 continues on
 copied historical binary with PRIVATE scripts pinned; do not alter those scripts.
 
-Next: settle v3 functional evidence; if GREEN, official exact-source PGO then full
-1,700 cost again. Finish diagnostic and baseline evidence on actual normal exits.
+Next: settle v4 functional evidence; if GREEN, official exact-source PGO then full
+1,700 cost again. Diagnostic strict completion is published; finish baseline evidence on its actual normal exit.
 No-trade study COMPLETE; boundOFF/lifeGuardON remain unchanged pending user default.
 
 Previous checkpoints are preserved verbatim in
@@ -81,9 +100,9 @@ rulings and deck evidence are in [analysis-Cantrips.md](analysis-Cantrips.md).
 
 - ROOT is sole source/test/build/run owner. Fresh standby **cantrips_continuity_backup_2**
   verified repository/tool access and ROOT running/fresh lease; goal01a2a049-c5a1-
-  7f83-9418-c0903c00f3c3 ACTIVE. Latest actualcheck05:54:39 verified ROOT running,
-  ACTIVE goal/fresh05:46lease, live diagnostic and baseline. Active-cell timer38
-  verified armed05:54:59, next06:19:59 UTC; no ownership transfer.
+  7f83-9418-c0903c00f3c3 ACTIVE. Latest actualcheck06:19:59 verified ROOT running,
+  ACTIVE goal/fresh06:14lease, live diagnostic and baseline. Active-cell timer40
+  verified armed06:20:18, next06:45:18 UTC; no ownership transfer.
   Outgoing cleanup_continuity_backup reached approximate250K continuous context,
   handoff docs/design/cleanup-continuity-backup-handoff-20261223-codex.md written;
   replacement ACK verified, oldtimer82 retired. Outgoing finalreference scan
@@ -96,7 +115,7 @@ rulings and deck evidence are in [analysis-Cantrips.md](analysis-Cantrips.md).
   PID194307/session1945/cell1136 actual04:57:23.974966 AUDITED04:57:55 via root-2h-status-0457-audit.json;
   next06:57:24.040756. All10PIDs live;1566outcomes, no completed comparison.
   Inspect progress and advance stages on every fire.
-- `OUTC/owner-lease.json` renewed06:14:35; renew while active. A heartbeat younger
+- `OUTC/owner-lease.json` renewed06:25:29; renew while active. A heartbeat younger
   than35minutes bars takeover; uncertain ownership means read-only inspection.
 - Keep the turn active. Active-cell timers and standby are verified only while
   the conversation survives. Local attachment of saved automation is UNVERIFIED;
@@ -167,37 +186,30 @@ skipping removes incidental memo warming as well as ranking work. Exact gameplay
 and finite-budget quality need real checks. Existing minimal pure-trigger patch
 remains a separate unapplied candidate with its recorded modest opportunity.
 The [conditional current-policy profiling plan](cantrips-current-cost-profile-plan-20261223.md)
-records representative physical-game selection, small-lane admission, separate
-bounded perf windows and normal-completion supervision. All profiling remains
-UNRUN; this plan does not alter or sample the running timed comparison.
-The linked diagnostic preparation script is now published with static checks
-and pins at e7efee73e. It rejects the current incomplete comparison before
-creating a destination, preserves physical seed/global game index, and copies
-the qualified runtime inputs only after an actual over-3x result. Its actual
-staging, engine, loader and perf work remain UNRUN. Maximum and median work
-select games; they do not supply per-game CPU attribution.
-The separate diagnostic host is authored with static input-inventory and
-admission rejection checks. It requires lane2/cap3 (6GiB process cap), ROOT
-admission/monitored GO, verifies the explicit staged loader closure, captures
-actual loader/engine PIDs and waits for normal completion. ROOT must still
-provide real completion/two-hour supervision, actual launcher exit, samples
-and two-game qualification. Host/loader/engine/perf execution remains UNRUN.
+was executed after actual cost>3. Current-policy two-game diagnostic completed
+normally with exact WT/DG/work matches, explicit seven-library closure, three
+bounded perf windows and strict final qualification. See current front checkpoint
+and completed publication. Original v1 prelaunch incomplete-loader negative and
+v1 qualifier admission-serialization negative are preserved; no game repeated.
+Maximum/median work selected physical games; samples provide bounded CPU evidence,
+not per-game profiling census or an adopted savings claim.
 
 - PRIMARY `/workspaces/MagicDeckTester`, `wip/notrade-cantrips-20261222`, last
-  pushed **cc57e21e2** including both unapplied drafts, conditional profiling plan and guarded diagnostic preparation/host. Runtime a7bb2d71d8e3bc656f051d3d6f5a8d51eeb078d1
+  pushed **bfd274c97** before this checkpoint; includes immutable prior negatives and guarded diagnostic tooling. Runtime a7bb2d71d8e3bc656f051d3d6f5a8d51eeb078d1
   unchanged. NoTrade freeze prerequisite released after full qualification.
   Untracked build.lock/run4.pid belong to existing runs; preserve.
 - PRIVATE `.claude/worktrees/cantrips-convergence-20261222-codex`, branch
-  `wip/cantrips-convergence-20261222-codex`: HEAD **fc09e6684196e265cf9c51fe4236f9f002fcc8ea**
-  (test-only native searched-context repair after b198 compile API repair), source
-  **0d6f1ca852c74e97bffcdbdfc79a9a2795a8b913**, tests
-  **e3a90830c10ad935b207834ab607698d787fe552**. Copy-only source optimization;
+  `wip/cantrips-convergence-20261222-codex`: HEAD **f5183f74983a81e2ff32055c3d01a58f51d043fe**
+  (test-only normal fresh-decision epoch seam after fc09 searched-context repair), source
+  **b4549e20006f32cae7b3761d8cab79f10a596aa9**, tests
+  **26fbc49ab9331b418c210d96baacf512ccf4b318**. Copy-only production optimization;
   current functional/PGO/cost qualification pending. Preserve v1 actual build1
   compile negative (CAPTURE arity and script wrapper reset); actualparent1/timer0,
   completion2492 settled. Source compiled; no runtime tests executed in v1.
   V2 uses three separate CAPTURE calls and complete Plan equality; officialbuild0
   then missing native search-context fixture exception actual1. V3 adds existing
-  real Frame/continuation scope in fixture only; active stage/waiters above. Source/test freeze through
+  real Frame/continuation scope; v3 accounting negative and AA controls are retained.
+  V4 adds test-only epoch seam and full normal-context controls; active waiters above. Source/test freeze through
   this qualification; scripts remain pinned by oldbaseline jobs.
   Historical f90/source4dd8/teste7b had all10functional checks/currentPGO/WindowsCI
   GREEN and actual full1700 cost5.1622054x; it does not qualify this new source.

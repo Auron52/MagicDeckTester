@@ -1,0 +1,8 @@
+{
+  "observed_utc": "2026-12-23T06:22:18.941402+00:00",
+  "exit_code": 0,
+  "provenance": "Actual tools.exec_command exit_code0 for v2 qualifier; no inferred engine exits.",
+  "stage_sha256": "2210235b00da05b6281a4198842bd08de357fd4f0adaef786d5c7a40c802f37c",
+  "qualified_sha256": "efcfb56a50d85bbb622c675339d6d0303506a02d281c77c0f22e69eff1102d5c",
+  "qualifier_sha256": "ccc9d06dd22b657759327b11827cafb62a3982beea7e5cf497e11b1d688afa85"
+}
