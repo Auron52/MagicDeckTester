@@ -484,6 +484,8 @@ public:
     bool ScrySingleCandidate(const GameState&) const override;
     bool ScryKeptOrder(const GameState&, const std::vector<Card>&, std::vector<int>&) const override;
     TopDisposition TopDispositionPick(const GameState&, const std::vector<Card>&, LookKind, int) const override;
+    bool OffersOpponentLookTarget(const GameState&, const CardDefinition&) const override;
+    bool OffersPriorityInstantCast(const GameState&, const Action&) const override;
     CertStance Certificate() const override
     { return {CertState::NotAssessed,
         "Cast damage, token production, mana bursts and Ring combat require a reachable-state bound."}; }
