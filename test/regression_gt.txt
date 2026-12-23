@@ -1,4 +1,4 @@
-# Regression ground truth -- commit ab1fdb423  date 2026-12-22
+# Regression ground truth -- commit 4e2ffb9c6  date 2026-12-23
 # Promoted from accepted runs by 'regression.sh --accept' -- do not hand-edit.
 # accepted-with-regressions (overnight, 2026-12-05): Beasts exhaustive keep adoption (fast K=23): ~6000 changed games attributed to mulligan count / bottom choice / bottom order; 19 same-hand games (smoke 1, regression 1, overnight 17) all reproduce their old play with lookahead bottoming (MTG_EXHAUSTIVE_BOTTOM=0), i.e. bottoming-method residue; searched slower/faster smoke 6/4, regression 17/13, overnight 288/276; paired keep A/B -0.077t 4/4 seeds and confounded bottoming A/B -0.025t 7/7
 # accepted-with-regressions (overnight, 2026-12-05): Beasts play setting d5/b30 (USER 2026-12-05; sparse ladder; play rows re-tuned 20->30 in all tiers): searched slower 0 / faster 19 (smoke 1, regression 3, overnight 15), 60 play changes; held-out b30 vs b20 std -0.0055 t/g (44/0) at 1.34x units, 2HG -0.0085 (17/0) at 1.47x. Overnight d3 s5005/s7007: 3 same-turn digest changes reproduce with the old sidecar on this binary = upstream engine (storage-lands/Worldfire commits), not b30
@@ -10,6 +10,7 @@
 # accepted-with-regressions (smoke, 2026-12-20): batch 5 (overrun cut K=25 + float counted once): searched 0 slower; d0 3 slower/9 faster, net better
 # accepted-with-regressions (regression, 2026-12-20): batch 5 (overrun cut K=25 + float counted once): searched 1 slower (niv d5 s2002 gi80 7->8, identical draws, recovers T7 at b100 = churn) / 3 faster; d0 7 slower/15 faster (edf gi58 d0 7->8 checked)
 # accepted-with-regressions (smoke, 2026-12-22): Firebreathing final-source priority legality fix: d3 gi42 and d5 gi61 one-turn budget churn recovered at 4x/16x; searched net faster.
+# accepted-with-regressions (smoke, 2026-12-23): Firebreathing d3 gi18, d5 gi75, 2HG d5 gi18: one-turn slower at default budget; all recover old turn at 4x and 16x search budget; net averages improve after Snow upkeep canonicalization
 # Key: <deck>_<mode>_d<depth>_s<seed> = <avg>[/<play_digest>]   (avg = mean turn-to-win, unwon = max_turns+1)
 # Modes: smoke (<15m), regression (<45m), overnight (full sweep; host-dependent); seeds disjoint.
 
@@ -190,8 +191,8 @@ dragons_smoke_d0_s1001=5.8630/c2b82ac0d1fd282f
 dragons_smoke_d3_s1001=5.6400/bdd80c62d1973d2d
 dragons_smoke_d5_s1001=5.6123/edcce14ba52d1c1f
 firebreathing_smoke_d0_s1001=7.3030/4476d3460ea9a6a5
-firebreathing_smoke_d3_s1001=6.4667/49519e6e7a0b53ec
-firebreathing_smoke_d5_s1001=6.4800/6716f35bd1a75f21
+firebreathing_smoke_d3_s1001=6.3333/6fe25e607d73799d
+firebreathing_smoke_d5_s1001=6.3100/389b16402cab4f70
 breaching_smoke_d0_s1001=4.8460/bed1769d27e250a0
 breaching_smoke_d3_s1001=3.0800/b97862b3c0d152c4
 breaching_smoke_d5_s1001=3.0971/e8bb48b60d28c408
@@ -231,7 +232,7 @@ mirrorwing2hg_smoke_d5_s1001=4.6000/f1b79d9c69a6e599
 stompy2hg_smoke_d5_s1001=4.2200/e8d8cd84a3d6ffe1
 kittyv32hg_smoke_d5_s1001=4.3200/51c4bcb55068f9c2
 dragons2hg_smoke_d5_s1001=6.1800/7c437fe230d7407f
-firebreathing2hg_smoke_d5_s1001=6.8400/19114b5e38356830
+firebreathing2hg_smoke_d5_s1001=6.6400/1305efc8e6d7244b
 breaching2hg_smoke_d5_s1001=3.0800/906bf36e0d298f8c
 critter2hg_smoke_d5_s1001=4.6200/45f4ff86597348b9
 lhc2hg_smoke_d5_s1001=4.9600/b568f633f597d402
