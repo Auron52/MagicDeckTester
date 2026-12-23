@@ -1,0 +1,94 @@
+{
+  "jobs": [
+    {
+      "name": "elves_haste_s3700001",
+      "deck": "decks/Elves/Elves.cod",
+      "profile": "decks/Elves/Elves.profile.json",
+      "games": 100,
+      "seed": 3700001,
+      "game_index": 0,
+      "budget_ms": 20
+    },
+    {
+      "name": "fungus_haste_s3700001",
+      "deck": "decks/Fungus/Fungus.cod",
+      "profile": "decks/Fungus/Fungus.profile.json",
+      "games": 100,
+      "seed": 3700001,
+      "game_index": 0,
+      "budget_ms": 20
+    },
+    {
+      "name": "elves_haste_s4700001",
+      "deck": "decks/Elves/Elves.cod",
+      "profile": "decks/Elves/Elves.profile.json",
+      "games": 100,
+      "seed": 4700001,
+      "game_index": 0,
+      "budget_ms": 20
+    },
+    {
+      "name": "fungus_haste_s4700001",
+      "deck": "decks/Fungus/Fungus.cod",
+      "profile": "decks/Fungus/Fungus.profile.json",
+      "games": 100,
+      "seed": 4700001,
+      "game_index": 0,
+      "budget_ms": 20
+    },
+    {
+      "name": "elves_haste_s5700001",
+      "deck": "decks/Elves/Elves.cod",
+      "profile": "decks/Elves/Elves.profile.json",
+      "games": 100,
+      "seed": 5700001,
+      "game_index": 0,
+      "budget_ms": 20
+    },
+    {
+      "name": "fungus_haste_s5700001",
+      "deck": "decks/Fungus/Fungus.cod",
+      "profile": "decks/Fungus/Fungus.profile.json",
+      "games": 100,
+      "seed": 5700001,
+      "game_index": 0,
+      "budget_ms": 20
+    },
+    {
+      "name": "elves_haste_s6700001",
+      "deck": "decks/Elves/Elves.cod",
+      "profile": "decks/Elves/Elves.profile.json",
+      "games": 100,
+      "seed": 6700001,
+      "game_index": 0,
+      "budget_ms": 20
+    },
+    {
+      "name": "fungus_haste_s6700001",
+      "deck": "decks/Fungus/Fungus.cod",
+      "profile": "decks/Fungus/Fungus.profile.json",
+      "games": 100,
+      "seed": 6700001,
+      "game_index": 0,
+      "budget_ms": 20
+    },
+    {
+      "name": "elves_haste_s7700001",
+      "deck": "decks/Elves/Elves.cod",
+      "profile": "decks/Elves/Elves.profile.json",
+      "games": 100,
+      "seed": 7700001,
+      "game_index": 0,
+      "budget_ms": 20
+    },
+    {
+      "name": "fungus_haste_s7700001",
+      "deck": "decks/Fungus/Fungus.cod",
+      "profile": "decks/Fungus/Fungus.profile.json",
+      "games": 100,
+      "seed": 7700001,
+      "game_index": 0,
+      "budget_ms": 20
+    }
+  ]
+}
