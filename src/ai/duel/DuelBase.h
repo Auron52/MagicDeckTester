@@ -22,6 +22,7 @@
 #include "OpponentResponses.h"
 #include "OpponentProfile.h"
 #include <algorithm>
+#include <cstdlib>
 #include <cstdio>
 #include <map>
 #include <string>
@@ -267,6 +268,68 @@ public:
         // useful-width rule in TurnSolver can return far fewer than this ceiling.
         static const int s_ceiling = std::clamp(EnvInt("MTG_DUEL_TERA_MENU_CAP", 8), 1, 16);
         return s_prune ? static_cast<std::size_t>(s_ceiling) : 0;
+    }
+    std::vector<std::size_t> EtbDestroyMenuSelect(
+        const GameState&, int, const CardDefinition&,
+        const std::vector<std::vector<int>>& classes, const std::vector<int>& verdict,
+        int own_kmin, const std::vector<typename Base::EtbDestroyMenuOption>& options) const override
+    {
+        const std::size_t ceiling = EtbDestroyMenuLimit();
+        if (ceiling == 0 || options.size() <= 1 || verdict.size() != classes.size()) { return {}; }
+        std::size_t own_choices = 0, high_targets = 0;
+        bool has_margin = false;
+        for (const auto& option : options) { if (option.opposing_classes.empty()) { ++own_choices; } }
+        for (std::size_t c = 0; c < verdict.size(); ++c)
+        {
+            if (verdict[c] > 0) { high_targets += classes[c].size(); }
+            else if (verdict[c] == 0) { has_margin = true; }
+        }
+        const std::size_t useful_width = own_choices + 2 * std::min<std::size_t>(3, high_targets)
+                                       + (has_margin ? 1 : 0);
+        const std::size_t limit = std::min(ceiling, std::max<std::size_t>(1, useful_width));
+        if (options.size() <= limit) { return {}; }
+        struct Ranked { std::size_t index; int opposing, total; long long score; };
+        std::vector<Ranked> ranked;
+        ranked.reserve(options.size());
+        for (std::size_t i = 0; i < options.size(); ++i)
+        {
+            const auto& option = options[i];
+            long long score = -20LL * std::abs(option.own_k - own_kmin);
+            for (int c : option.opposing_classes)
+            {
+                score += verdict[static_cast<std::size_t>(c)] > 0 ? 10000 : 2000;
+                score += std::max(0, 100 - 5 * c);
+            }
+            const int opposing = static_cast<int>(option.opposing_classes.size());
+            ranked.push_back({ i, opposing, opposing + option.own_k, score });
+        }
+        std::stable_sort(ranked.begin(), ranked.end(), [](const Ranked& a, const Ranked& b)
+        { return a.score > b.score; });
+        std::vector<bool> chosen(options.size(), false);
+        std::size_t count = 0;
+        auto take = [&](auto predicate)
+        {
+            if (count >= limit) { return; }
+            for (const Ranked& e : ranked)
+            {
+                if (chosen[e.index] || !predicate(e)) { continue; }
+                chosen[e.index] = true; ++count; return;
+            }
+        };
+        take([](const Ranked& e) { return e.opposing == 0; });
+        for (int n = 1; n <= 3; ++n)
+        { take([&](const Ranked& e) { return e.opposing == n; }); }
+        for (int n = 0; n <= 3; ++n)
+        { take([&](const Ranked& e) { return e.total == n; }); }
+        for (const Ranked& e : ranked)
+        {
+            if (count >= limit) { break; }
+            if (!chosen[e.index]) { chosen[e.index] = true; ++count; }
+        }
+        std::vector<std::size_t> selected;
+        selected.reserve(count);
+        for (const Ranked& e : ranked) { if (chosen[e.index]) { selected.push_back(e.index); } }
+        return selected;
     }
     // Oblivion Ring's unpinned pick defaults to EtbDestroyTargetPick; it is Enchanted Evening's (WP14's) to change, so it
     // keeps exactly the deck's goldfish ladder here (the qualified call skips the override above). With the E1 lever on

@@ -2873,7 +2873,7 @@ public:
 
     // TERASTODON'S OPPOSING TARGETS (duel, 2026-12-20; SpellEffects.h TeraOppPin / ResolveTerastodonMixed). In a duel
     // (SearchesOpposingEtbTargets) the search fans every (opposing target set, own count K) with at most three targets
-    // in all (TurnSolver's Terastodon post-pass). These three hooks are the provider's only say in it:
+    // in all (TurnSolver's Terastodon post-pass). The provider owns the ordering and any loss of choices:
     //   EtbDestroyOpposingOrder -- ORDER the opposing target classes (battlefield indices of each class's first member;
     //     reorder in place, never add or drop). A binding budget tries the front first. Default: engine order.
     //   EtbDestroyOpposingPick -- the UNPINNED entry's opposing targets (a put: Natural Order, Call of the Wild,
@@ -2891,8 +2891,18 @@ public:
     virtual bool EtbDestroyMenuPrune(const GameState&, int /*controller*/, const CardDefinition&,
                                      const std::vector<int>& /*opp_reps*/, std::vector<int>& /*verdict*/,
                                      int& /*own_kmin*/, int& /*own_kmax*/) const { return false; }
-    // Maximum retained searched choices after the Terastodon verdict/rank pass. Zero keeps
-    // every admitted choice. The duel provider supplies its small experimental ceiling.
+    struct EtbDestroyMenuOption
+    {
+        std::vector<int> opposing_classes;   // indices in the ordered opposing class list
+        int own_k = 0;
+    };
+    // The provider may return indices into the admitted menu to RESTRICT and ORDER it.
+    // Empty means keep the full menu. TurnSolver checks that every returned index was offered.
+    virtual std::vector<std::size_t> EtbDestroyMenuSelect(
+        const GameState&, int /*controller*/, const CardDefinition&,
+        const std::vector<std::vector<int>>& /*opp_classes*/, const std::vector<int>& /*verdict*/,
+        int /*own_kmin*/, const std::vector<EtbDestroyMenuOption>& /*options*/) const { return {}; }
+    // Provider-owned maximum retained searched choices; zero keeps every admitted choice.
     virtual std::size_t EtbDestroyMenuLimit() const { return 0; }
 
     // TopDispositionPick -- the autonomous scry / surveil / reorder disposition of the looked-at

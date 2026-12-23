@@ -59452,14 +59452,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                     }
                     return k <= std::max(pk_max, 0);
                 };
-                struct RankedTeraChoice
-                {
-                    std::pair<std::string, int> choice;
-                    int opposing_count = 0;
-                    int total_count = 0;
-                    int rank = 0;
-                };
-                std::vector<RankedTeraChoice> ranked;
+                std::vector<DecisionProvider::EtbDestroyMenuOption> admitted;
                 std::vector<std::pair<std::string, int>> full;
                 int aura_folded = 0;
                 for (const auto& set : sets)
@@ -59498,74 +59491,27 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                         if (admit(set, k))
                         {
                             td_menu.emplace_back(pin, k);
-                            int rank = -20 * std::abs(k - pk_min);
-                            for (int c : set)
-                            {
-                                rank += verdict[static_cast<std::size_t>(c)] > 0 ? 10000 : 2000;
-                                rank += std::max(0, 100 - 5 * c); // provider order breaks ties within a verdict
-                            }
-                            ranked.push_back({ { pin, k }, static_cast<int>(set.size()),
-                                               static_cast<int>(set.size()) + k, rank });
+                            admitted.push_back({ set, k });
                         }
                     }
                 }
-                // A large board can still have many admissible 0..3-target sets. Keep a small,
-                // ranked search menu, with one representative for each feasible total and
-                // opposing count. Keep the provider's preferred own-only K first; on a
-                // narrow menu, the other own counts must not crowd out every opposing set.
-                // The hard ceiling is only for crowded boards. On a sparse board the
-                // menu should reflect how many worthwhile choices actually exist:
-                // own-only counts, two alternatives per clearly valuable opposing
-                // target (at most three), and one uncertain opposing alternative.
-                // This keeps a board of weak lands at one choice while leaving room
-                // for mixed and opposing-only sets against several engine pieces.
-                std::size_t menu_limit = 0;
                 if (pruned)
                 {
-                    const std::size_t own_choices = static_cast<std::size_t>(std::count_if(
-                        ranked.begin(), ranked.end(), [](const RankedTeraChoice& e)
-                        { return e.opposing_count == 0; }));
-                    std::size_t high_targets = 0;
-                    bool has_margin = false;
-                    for (std::size_t c = 0; c < verdict.size(); ++c)
+                    // Only the provider decides which admitted, distinct target sets to search.
+                    const std::vector<std::size_t> selected = ResolveProvider(state).EtbDestroyMenuSelect(
+                        state, me, tdef, classes, verdict, pk_min, admitted);
+                    if (!selected.empty())
                     {
-                        if (verdict[c] > 0) { high_targets += classes[c].size(); }
-                        else if (verdict[c] == 0) { has_margin = true; }
-                    }
-                    const std::size_t useful_width = own_choices
-                        + 2 * std::min<std::size_t>(3, high_targets) + (has_margin ? 1 : 0);
-                    menu_limit = std::min(ResolveProvider(state).EtbDestroyMenuLimit(),
-                                          std::max<std::size_t>(1, useful_width));
-                }
-                if (menu_limit > 0 && ranked.size() > menu_limit)
-                {
-                    std::vector<std::size_t> order(ranked.size());
-                    std::iota(order.begin(), order.end(), 0);
-                    std::stable_sort(order.begin(), order.end(), [&](std::size_t a, std::size_t b)
-                    { return ranked[a].rank > ranked[b].rank; });
-                    std::vector<bool> chosen(ranked.size(), false);
-                    std::size_t count = 0;
-                    auto take = [&](auto predicate)
-                    {
-                        if (count >= menu_limit) { return; }
-                        for (std::size_t n : order)
+                        std::vector<std::pair<std::string, int>> kept;
+                        std::vector<bool> seen(td_menu.size(), false);
+                        for (std::size_t n : selected)
                         {
-                            if (!chosen[n] && predicate(ranked[n])) { chosen[n] = true; ++count; return; }
+                            if (n >= td_menu.size() || seen[n]) { continue; }
+                            seen[n] = true;
+                            kept.push_back(td_menu[n]);
                         }
-                    };
-                    take([](const RankedTeraChoice& e) { return e.opposing_count == 0; });
-                    for (int n = 1; n <= kmax; ++n)
-                    { take([&](const RankedTeraChoice& e) { return e.opposing_count == n; }); }
-                    for (int n = 0; n <= kmax; ++n)
-                    { take([&](const RankedTeraChoice& e) { return e.total_count == n; }); }
-                    for (std::size_t n : order)
-                    {
-                        if (count >= menu_limit) { break; }
-                        if (!chosen[n]) { chosen[n] = true; ++count; }
+                        if (!kept.empty()) { td_menu.swap(kept); }
                     }
-                    td_menu.clear();
-                    for (std::size_t n : order)
-                    { if (chosen[n]) { td_menu.push_back(ranked[n].choice); } }
                 }
                 if (td_menu.empty()) { td_menu = full; }   // a prune must never withdraw the cast
                 static const bool s_trace = EnvOn("MTG_DUEL_TERA_TRACE");   // diagnostic only
