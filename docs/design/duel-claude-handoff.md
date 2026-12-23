@@ -3266,3 +3266,110 @@ winner/round changes, and whether the choice still represents the important
 opposing target counts on contested boards. The trial head predates later
 Call hand-cost and watcher fixes, so recheck a selected ceiling on the final
 source tip.
+
+## CODEX HANDOFF -- checkpoint #16 (2026-12-23 ~11:38 UTC)
+
+The user asked to hand this work to Claude. Codex is stopping source work and
+pausing its persistent 1v1 goal after this checkpoint. The authoritative
+stage requirements are `docs/design/duel-small-set-stages.md` and
+`docs/design/duel-small-set-cross-audit.md`; checkpoint #15 and the updates
+above describe the earlier work. **Stage 3 is not yet complete.** No final
+integrated tip, final 200-game census, same-agent external-play sweep, or
+stage-4 primary-viewer review is claimed.
+
+### Source heads and exact-head gates
+
+- `wip/duel-call-postput-gold` is pushed at **`f7be65aa0`**. Its exact-head
+  Release/focused/full Linux gate is
+  `build/scratch/duel/call_postput_f7/gate.sh` (PID **2181918**); as of
+  ~11:36 its `build.log` was still zero bytes, queued for the small-job lane.
+  Windows run **51312848241** was still `in_progress`. Do not advance this
+  worktree's HEAD before its gate exits or deliberately retire that gate.
+- Its pushed descendant `wip/duel-call-watcher` is **`3ab32ec33`** in
+  `build/scratch/duel/call_watcher_wt`. It adds the watcher-draw fixture,
+  name-only follow-up cost lookup, ranked-plan-only Call menu hook and direct
+  unpinned provider-fallback fixture (commits `5e55bd7e4`, `c7c969070`,
+  `1e7543ae1`, `3ab32ec33`). Windows run **51319852890** remained
+  `in_progress`. This descendant needs an exact-head local gate after f7's
+  gate and, if CI reveals a failure, a repair before integration.
+- `wip/duel-tera-small-menu` is pushed/frozen at **`500583301`** in
+  `.claude/worktrees/duel-chain-copy`. Its exact-head Linux
+  `build/scratch/duel/tera_small_500/gate_replay.sh` (PID **1924409**) was
+  compiling at **182/550** steps, no error, ~11:36. The dependent cap-6
+  runner (PID **1932678**) and cap-3/2 runner (PID **2098423**) are waiting
+  for the build, focused/full units and preceding replay arms. Results are
+  recorded as `*.DONE` and `width_comparison.md` / `lower_comparison.md` in
+  that directory. None existed at handoff. The default ceiling remains 8.
+  This trial head predates the later Call name-only fix; replay the selected
+  width on the final source tip. The user explicitly prioritizes a **very
+  small list on some boards** and wants the lower widths explored. Existing
+  focused boards produce exactly one option with six weak opposing Plains
+  and at most two with two marginal Plains under the eight-choice ceiling.
+  Cap 4 is the smallest ordinary ceiling that can retain one option for
+  each opposing target count 0/1/2/3 on a contested board; caps 2/3 expose
+  that tradeoff.
+- A clean, unpushed `wip/duel-chain-response` worktree was created at
+  `build/scratch/duel/chain_response_wt`, based on `3ab32ec33`. **It has no
+  source edits.** Codex inspected the Chain Lightning gap but did not land a
+  partial fix. `ContinueChainLightning` in `src/core/SpellEffects.h` only
+  enters its payment loop for `damaged_controller == active_player_index`
+  with a human free-cast chooser. The cross-audit's post-damage passive-side
+  `{R}{R}` copy remains missing. `DuelResponseHooks.h` hooks are real-turn
+  only; `DuelRunner.cpp`'s `GenericWindow`, `SearchResponse`,
+  `PaidOwnerState`, `LiveCanPay` and owner operation replay show the pattern
+  for a resolution-time hook. The split route in `DuelSplit.inc` needs a
+  matching request/patch: an in-process-only repair would not clear the gap.
+
+### Running measurements and other lanes
+
+- WP-A pooled A/B is still live at PID **2019984**, **328/535** `.wins`
+  at ~11:36, under the big locks in
+  `build/scratch/duel/review-set1/wpa/ab`. Its earlier 24-thread attempt
+  ended rc137; the 8-thread resumed process is the active one. Do not start
+  the final PGO build while it holds the big lane.
+- Image-face branch gate `build/scratch/duel/vial/image_faces/gate.sh` PID
+  **1820198** was at **365/545** Release steps, no error. Other queued lanes
+  include DPE, horizon, and classifiers. Check their own markers rather than
+  inferring completion from the parent PID.
+- Primary viewer PID **2748753** is still live from the primary checkout.
+  `build/scratch/duel/viewer-five/e2e.DONE=rc1` (EE–Giants passed;
+  Merfolk–Midrange Burn hit `ECONNRESET` after ~8 minutes). The F-only
+  diagnostic retry `viewer-five/f_only.sh` PID **2118707** is queued, with
+  zero-byte `f_only.out`/`.err`. Do not restart the viewer until the stage-4
+  primary-checkout plan and reference-safety check permit it.
+- `build/scratch/duel/int/flips/ALL.DONE=rc0`, but `both.DONE=rc1` due
+  nine Extra Turns GT differences (`review.md`). Classifiers are queued.
+  Do not call the flip workstream fully clear from `ALL.DONE` alone.
+
+### Next actions and protected state
+
+1. Poll both Windows runs and the exact-head Linux gates. Once f7's gate
+   finishes, fast-forward its worktree/branch to the validated descendant
+   `3ab32ec33` (or a repaired descendant), then run an exact-head incremental
+   Release/focused/full gate. Avoid changing a worktree under an active
+   exact-head gate.
+2. Read the matched cap trial's `*.DONE` markers and comparison files, not
+   just its queue scripts. Compare effective menu widths, winner/round,
+   digests and work units. If a lower cap is selected, verify it on the
+   final source. Keep the state-dependent one-choice weak-board behavior.
+3. Close the remaining cross-audit gaps, especially Chain Lightning's
+   passive-side copy and its in-process/split parity, then run the final
+   exact-head gate. The staged PGO/census scripts in
+   `build/scratch/duel/stage3_current/` require a validated full source SHA.
+   `manifest.json` has 200 jobs: five decks, all 20 ordered pairings, ten
+   games each. `codex_play_matrix.json` has 20 cells for the same-agent
+   external-play sweep (Claude should use Claude agents and record it as
+   Claude-play). Verify the census with
+   `scripts/verify_duel_small_set_census.py` and inspect each interaction;
+   a batch exit alone is insufficient.
+4. Preserve the user's dirty primary files: `test/ref_bench.json`,
+   `o1.txt`, `r1.txt`, `r2.txt`, `r2.txt.err`, `r8_*.txt`. Do not stage or
+   clean them. Primary branch `feature/control-mode` includes this handoff
+   and pushes to `backup/duel-overnight-20261217-0335`.
+
+The post-worktree reference scan `build/scratch/duel/refscan_20261223_1132.log`
+was still running at ~11:38 (PID **2204058**, checking 109 worktrees). Wait
+for its exit and fix any unsafe reference before removing a worktree, restarting
+the viewer or ending a session. The prior scan passed 108 worktrees at
+`refscan_20261223_1112.log`. No new reference was shown by primary
+`git status --short references` at handoff.
