@@ -1,0 +1,52 @@
+{
+  "status": "ROOT_STATIC_REVIEW_PASS_RUNTIME_UNRUN",
+  "utc": "2026-12-23T02:59:09.299302+00:00",
+  "base_identity": [
+    "f90f999973138d7532144ec44679cd2a12b04dc0",
+    "4dd8bf680fc7fc145c44fbc91a11b02444cf7944",
+    "e7b70effe5e71d21a5e631d2f7bded71c1d54d34"
+  ],
+  "original_file_byte_hashes_verified": {
+    "src/core/SpellEffects.h": "11659c3f11d36398609a087e52ac66c19e2c8c4dd7bd931aa8a2bcb7863d32fb",
+    "src/core/UpkeepPriority.h": "a4884c02f8c219b90cbcb6e713050375deeb3f654083db399756d3a38b06bb94",
+    "test/unit/test_cantrips.cpp": "91a394ab191d9e800d89fe84f196ababcdab7c7b93b33ff74f8d5c9a3bfd3e56"
+  },
+  "patch_hashes": {
+    "menu-count.UNAPPLIED.patch": "0e9512b24f1559377134295a27ebf0caffcb817ae847348c0935af04e9b9b6ed"
+  },
+  "actual_read_only_checks": [
+    {
+      "argv": [
+        "git",
+        "-C",
+        "/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex",
+        "apply",
+        "--check",
+        "/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/menu-count-draft/menu-count.UNAPPLIED.patch"
+      ],
+      "actual_exit_code": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "argv": [
+        "git",
+        "-C",
+        "/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex",
+        "apply",
+        "--numstat",
+        "/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/menu-count-draft/menu-count.UNAPPLIED.patch"
+      ],
+      "actual_exit_code": 0,
+      "stdout": "26\t9\tsrc/core/SpellEffects.h\n4\t4\tsrc/core/UpkeepPriority.h\n49\t0\ttest/unit/test_cantrips.cpp\n",
+      "stderr": ""
+    }
+  ],
+  "source_test_unchanged": true,
+  "review_scope": "Source-backed draft only; no implementation, compilation, functional, profiling, PGO, quality, cost or saving claim. Finish fixed1700 then current1111 profile before selecting any one change.",
+  "findings": [
+    "Existing singleton guards shared without changing their result; all actual override predicates inspected are flags/ownership only. Width-only sites retain owner/draw scopes and full fallback.",
+    "Test uses existing six LookKinds; 1080 configurations arithmetic verified, runtime UNRUN.",
+    "Skipping payload construction removes helper work and incidental cache warming; generic fallback may evaluate pure predicate twice. Exact gameplay/state/logger and finite-budget paired quality still owed."
+  ]
+}

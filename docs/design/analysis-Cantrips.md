@@ -1329,3 +1329,18 @@ Current exact4dd8/e7b fresh officialPGO is qualified0 and Windows f90 CI51203185
 SUCCESS; these qualify source, not full Cantrips convergence. No source/default/
 profile/GT/suite/adoption change. Author goal complete/timer retired; ROOT goal
 and runtime ownership remain ACTIVE.
+
+02:59 Dec23: two bounded optimization drafts saved under docs/design/
+cantrips-menu-count-draft-20261223/ and cantrips-singleton-upkeep-draft-20261223/.
+Both UNAPPLIED, static apply-check0 and original source/test byte hashes unchanged;
+ROOT static review only. Count-only shares the existing provider singleton guard
+and avoids ranked payload construction in two width calculations; proposed test
+covers1080 configurations. Singleton uses full actual menu size1 at known-view
+upkeep and normal one-current-receipt executor/recollection, preserving blind,
+main-preparation and all live/unpruned/script guards; five proposed basic tests
+plus extended adversarial matrix. Compilation/runtime/profile/PGO/quality/cost
+UNRUN, no saving/adoption claim. Actual1700 fixed comparison remains frozen;
+ROOT02:56 audit830 outcomes/all32busy/30.77cores, no finalratio. Completed comparison
+and then current1111 profiling, if cost>3, precede selection/integration. User's
+either-main ruling retained, no phase-placement change. Current Windows CI and
+PGO source qualification remain valid because no runtime source changed.

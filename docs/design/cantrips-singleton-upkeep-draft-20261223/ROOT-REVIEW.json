@@ -1,0 +1,56 @@
+{
+  "status": "ROOT_STATIC_REVIEW_PASS_RUNTIME_UNRUN",
+  "utc": "2026-12-23T02:59:13.011206+00:00",
+  "base_identity": [
+    "f90f999973138d7532144ec44679cd2a12b04dc0",
+    "4dd8bf680fc7fc145c44fbc91a11b02444cf7944",
+    "e7b70effe5e71d21a5e631d2f7bded71c1d54d34"
+  ],
+  "original_file_byte_hashes_verified": {
+    "src/ai/AIEngine.cpp": "96a9a09c7df5b8e87b4333df222cc156a313a82d769c011214d43c97ee21659b",
+    "src/ai/TurnSolver.h": "8e4419f97003e4286d61b771ac3a35a28ea35411951c05e2bfa6a6d78b7c7e71",
+    "src/ai/TurnSolver.cpp": "487d019f760e34a031793053cf59930ca52bfcb705c891e6cf575067e0e56a33",
+    "test/unit/test_cantrips.cpp": "91a394ab191d9e800d89fe84f196ababcdab7c7b93b33ff74f8d5c9a3bfd3e56"
+  },
+  "patch_hashes": {
+    "singleton-upkeep.AUTHORED.patch": "b1c5021eb113f39a019338ef9fc4d4497806ab29a039e28817a337005281a4d1",
+    "singleton-upkeep-tests.AUTHORED.patch": "5423a441061727714612d4d6a0318a2b78b58971ec82ab625f79d717637de0cb"
+  },
+  "actual_read_only_checks": [
+    {
+      "argv": [
+        "git",
+        "-C",
+        "/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex",
+        "apply",
+        "--check",
+        "/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/forced-singleton-draft/singleton-upkeep.AUTHORED.patch",
+        "/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/forced-singleton-draft/singleton-upkeep-tests.AUTHORED.patch"
+      ],
+      "actual_exit_code": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "argv": [
+        "git",
+        "-C",
+        "/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex",
+        "apply",
+        "--numstat",
+        "/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/forced-singleton-draft/singleton-upkeep.AUTHORED.patch",
+        "/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/forced-singleton-draft/singleton-upkeep-tests.AUTHORED.patch"
+      ],
+      "actual_exit_code": 0,
+      "stdout": "8\t2\tsrc/ai/AIEngine.cpp\n4\t0\tsrc/ai/TurnSolver.h\n29\t0\tsrc/ai/TurnSolver.cpp\n80\t0\ttest/unit/test_cantrips.cpp\n",
+      "stderr": ""
+    }
+  ],
+  "source_test_unchanged": true,
+  "review_scope": "Source-backed draft only; no implementation, compilation, functional, profiling, PGO, quality, cost or saving claim. Finish fixed1700 then current1111 profile before selecting any one change.",
+  "findings": [
+    "Full actual PaymentOwned collection explicitly first_only=false and exact size1; blind/human/external/unpruned/live chooser and pending scripts retain baseline.",
+    "Current one-choice receipt follows existing semantic rebind, installation, continuation invalidation and executor/recollection. Existing normalized-root key scope copied.",
+    "Only known-view actual upkeep; main preparation unchanged. A miss adds full collection overhead; measure both hits and misses. Authored five basic tests leave extended host-loop/trigger/payment/terminal/logger matrix owed."
+  ]
+}

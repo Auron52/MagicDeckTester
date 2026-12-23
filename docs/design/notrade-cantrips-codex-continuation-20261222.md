@@ -1,6 +1,6 @@
 # No-trade and Cantrips — active Codex handoff
 
-Updated **2026-12-23 02:25 UTC**. Sole owner **Codex `/root`**.
+Updated **2026-12-23 02:59 UTC**. Sole owner **Codex `/root`**.
 Goal **01a29b50-a2ee-7de3-a124-459cf5650049 ACTIVE**: pull, finish the no-trade
 handoff, then complete Cantrips through analyze-deck convergence. Continue the
 remaining authorized work; a report or running process is not completion.
@@ -13,21 +13,21 @@ rulings and deck evidence are in [analysis-Cantrips.md](analysis-Cantrips.md).
 
 - ROOT is sole source/test/build/run owner. Fresh standby **cantrips_continuity_backup_2**
   verified repository/tool access and ROOT running/fresh lease; goal01a2a049-c5a1-
-  7f83-9418-c0903c00f3c3 ACTIVE. Latest actualcheck02:06:27 verified ROOT running,
-  ACTIVE goal/fresh01:59lease and live cost/baseline processes. Active-cell timer19
-  verified armed02:06:46, next02:31:46 UTC; no ownership transfer.
+  7f83-9418-c0903c00f3c3 ACTIVE. Latest actualcheck02:56:58 verified ROOT running,
+  ACTIVE goal/fresh02:56lease and live cost/baseline processes. Active-cell timer23
+  verified armed02:57:12, next03:22:12 UTC; no ownership transfer.
   Outgoing cleanup_continuity_backup reached approximate250K continuous context,
   handoff docs/design/cleanup-continuity-backup-handoff-20261223-codex.md written;
   replacement ACK verified, oldtimer82 retired. Outgoing finalreference scan
   PID289358/session43518 supervised88/89, no taskownership transfer.
 - ROOT25min: PID188084/session94757/completion1084, `OUTC/root-status-watch.py`.
-  Actual fire02:24:13.773244 AUDITED02:25 via root-status-0224-audit.json,
-  actualcost30.87cores/632outcomes/all32workers busy; next02:49:13.777826.
+  Actual fire02:49:13.783901 AUDITED02:56 via root-status-0249-audit.json,
+  actualcost30.77cores/830outcomes/all32workers busy; next03:14:13.792585.
   Earlier first10min check01:59 actual31.09cores/nohealthfailures retained.
   Overall2h
-  PID194307/session1945/cell1136 actual00:57:23.939278 AUDITED via root-2h-status-0057-audit.json;
-  next02:57:23. Inspect progress and advance stages on every fire.
-- `OUTC/owner-lease.json` renewed02:25:10; renew while active. A heartbeat younger
+  PID194307/session1945/cell1136 actual02:57:23.952012 AUDITED via root-2h-status-0257-audit.json;
+  next04:57:23.963462. Inspect progress and advance stages on every fire.
+- `OUTC/owner-lease.json` renewed02:56:17; renew while active. A heartbeat younger
   than35minutes bars takeover; uncertain ownership means read-only inspection.
 - Keep the turn active. Active-cell timers and standby are verified only while
   the conversation survives. Local attachment of saved automation is UNVERIFIED;
@@ -64,12 +64,42 @@ No-trade **boundOFF/lifeGuardON** unchanged while USER-owned default question
 pending. Current recommendation guardedON. NoTrade study is complete below.
 Do not touch paused DonateK17. USER defers Docker compaction until low again;
 cleanup C:14→48GiB and155.9GiB internal is not compaction. Actual02:25 df C:35.42GiB,
-buildvolume614.86GiB; these are separate.
+buildvolume614.85GiB at02:56; these are separate.
 
 ## Trees and frozen inputs
 
+### Unapplied optimization drafts, static review only
+
+Two external drafts are now saved without touching frozen PRIVATE source/test:
+
+- [Count-only disposition draft](cantrips-menu-count-draft-20261223/README.md):
+  shared existing singleton predicate lets two upkeep width calculations avoid
+  constructing the ranked payload when its width is already one. Full payload
+  construction and full fallback menus remain. Patch SHA0e9512b24f1559377134295a27ebf0caffcb817ae847348c0935af04e9b9b6ed;
+  one proposed appended test covers1,080 flag/owner/kind/size configurations.
+- [Known-view actual-upkeep singleton draft](cantrips-singleton-upkeep-draft-20261223/README.md):
+  full actual menu with first_only=false and exact size1 supplies one current
+  receipt through existing rebind/install/invalidation/executor/recollection.
+  Blind/main-preparation/human/external/unpruned/live chooser and pending scripts
+  retain baseline. Source patch SHAb1c5021eb113f39a019338ef9fc4d4497806ab29a039e28817a337005281a4d1;
+  separate proposed five-test patch SHA5423a441061727714612d4d6a0318a2b78b58971ec82ab625f79d717637de0cb.
+  Bounded author cantrips_forced_singleton_draft goal01a2a0cb-c924-77a1-9500-
+  9f458420ccc2 COMPLETE after delivery, actualtimer27 retired02:54:47; ROOT
+  acknowledged backup through delivery, no runtime ownership transferred.
+
+Each publication includes actual read-only apply-check0, byte-pinned original
+files unchanged, ROOT static review and publication pins. All application,
+compilation, functional, profiling, PGO, quality and cost remain UNRUN. No saving
+or policy-adoption claim. ROOT permitted external drafts during cost freeze;
+integration still requires completed strict1700 comparison and, if cost>3,
+fresh profiling of qualified current1111 first. Select one bounded change at
+a time based on that profile. Singleton misses add full-menu overhead; count
+skipping removes incidental memo warming as well as ranking work. Exact gameplay
+and finite-budget quality need real checks. Existing minimal pure-trigger patch
+remains a separate unapplied candidate with its recorded modest opportunity.
+
 - PRIMARY `/workspaces/MagicDeckTester`, `wip/notrade-cantrips-20261222`, last
-  pushed **ba838b854**. Runtime a7bb2d71d8e3bc656f051d3d6f5a8d51eeb078d1
+  pushed **2b4fa20c9** before this draft checkpoint. Runtime a7bb2d71d8e3bc656f051d3d6f5a8d51eeb078d1
   unchanged. NoTrade freeze prerequisite released after full qualification.
   Untracked build.lock/run4.pid belong to existing runs; preserve.
 - PRIVATE `.claude/worktrees/cantrips-convergence-20261222-codex`, branch

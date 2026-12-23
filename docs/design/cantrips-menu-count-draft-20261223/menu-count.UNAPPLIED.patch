@@ -1,0 +1,137 @@
+--- a/src/core/SpellEffects.h
++++ b/src/core/SpellEffects.h
+@@ -61323,6 +61323,23 @@
+     return ResolveProvider(state).TopDispositionPick(state, looked, kind, keep_decision);
+ }
+ 
++// One shared dispatch for payload construction and width-only owned menus.
++// The count path need not rank/pay a retained package when this existing
++// provider policy already guarantees one disposition. The payload is still
++// constructed normally when the resolution consumes its selected pin.
++inline bool TopDispositionProviderSingleton(const GameState& state,
++    const DecisionProvider& provider, LookKind kind)
++{
++    if (kind == LookKind::Scry || kind == LookKind::Surveil)
++    {
++        return !HumanPlayActive() && !DecisionUnpruned()
++            && provider.ScrySingleCandidate(state);
++    }
++    return kind == LookKind::Reorder && state.stack_rules_observable
++        && !HumanPlayActive() && !DecisionUnpruned()
++        && provider.ReorderSingleCandidate(state);
++}
++
+ // The heuristic pick first, then every OTHER legal disposition in EnumerateTopDispositions order.
+ // Deduped against the heuristic by top_order + shuffle so candidate 0 is never repeated later.
+ inline std::vector<TopDisposition> TopDispositionCandidates(const GameState& state,
+@@ -61334,15 +61351,7 @@
+     // axis already interprets this provider hook through ponder_keep, so leave
+     // its ordinal space alone. Every owned receipt keeps its whole-plan trial.
+     const DecisionProvider& provider = ResolveProvider(state);
+-    if ((kind == LookKind::Scry || kind == LookKind::Surveil)
+-        && !HumanPlayActive() && !DecisionUnpruned()
+-        && provider.ScrySingleCandidate(state))
+-    {
+-        return {provider.TopDispositionPick(state,looked,kind,keep_decision)};
+-    }
+-    if (kind == LookKind::Reorder && state.stack_rules_observable
+-        && !HumanPlayActive() && !DecisionUnpruned()
+-        && provider.ReorderSingleCandidate(state))
++    if (TopDispositionProviderSingleton(state, provider, kind))
+     {
+         return {provider.TopDispositionPick(state,looked,kind,keep_decision)};
+     }
+@@ -61461,6 +61470,14 @@
+         out.swap(folded);
+     }
+     return out;
++}
++
++inline std::size_t TopDispositionCandidateCount(const GameState& state,
++    const std::vector<Card>& looked, LookKind kind, int keep_decision)
++{
++    const DecisionProvider& provider = ResolveProvider(state);
++    if (TopDispositionProviderSingleton(state, provider, kind)) { return 1; }
++    return TopDispositionCandidates(state, looked, kind, keep_decision).size();
+ }
+ 
+ // Searched Ponder-style REORDER disposition: an index into TopDispositionCandidates(Reorder), pinned by the
+--- a/src/core/UpkeepPriority.h
++++ b/src/core/UpkeepPriority.h
+@@ -183,8 +183,8 @@
+                 const bool saved_owner = g_look_target_opponent;
+                 g_reorder_draw_after = pp.draw;
+                 g_look_target_opponent = who != state.active_player_index;
+-                if (look > 0) { width = static_cast<int>(TopDispositionCandidates(state,
+-                    std::vector<Card>(lib.begin(),lib.begin()+look),scry ? LookKind::Scry : LookKind::Reorder,-1).size()); }
++                if (look > 0) { width = static_cast<int>(TopDispositionCandidateCount(state,
++                    std::vector<Card>(lib.begin(),lib.begin()+look),scry ? LookKind::Scry : LookKind::Reorder,-1)); }
+                 g_reorder_draw_after = saved_draw; g_look_target_opponent = saved_owner;
+             }
+             for (int pin=0;pin<std::max(1,width);++pin)
+@@ -209,8 +209,8 @@
+                 const ScopedLookOwner owner_scope(top->controller_index != state.active_player_index);
+                 const auto& lib = state.players[top->controller_index].library;
+                 const int look = std::min(top->chosen_x.value_or(3),static_cast<int>(lib.size()));
+-                const int width = look == 0 ? 1 : static_cast<int>(TopDispositionCandidates(state,
+-                    std::vector<Card>(lib.begin(),lib.begin()+look),LookKind::Scry,-1).size());
++                const int width = look == 0 ? 1 : static_cast<int>(TopDispositionCandidateCount(state,
++                    std::vector<Card>(lib.begin(),lib.begin()+look),LookKind::Scry,-1));
+                 for (int pin=0;pin<width;++pin)
+                 { Choice c; c.kind=Choice::Kind::RingResolve; c.search_pin=pin; out.push_back(std::move(c)); }
+             }
+--- a/test/unit/test_cantrips.cpp
++++ b/test/unit/test_cantrips.cpp
+@@ -3420,3 +3420,52 @@
+         CHECK(replay.players[controller].hand.front().m_name==(mutation==0 ? "Manamorphose" : "Opt"));
+     }
+ }
++
++
++TEST_CASE("Cantrips human priority: count-only dispositions preserve full widths and avoid singleton payloads")
++{
++    struct CountingProvider : CantripsProvider
++    {
++        mutable int picks = 0;
++        TopDisposition TopDispositionPick(const GameState& state, const std::vector<Card>& looked,
++            LookKind kind, int keep) const override
++        {
++            ++picks;
++            return CantripsProvider::TopDispositionPick(state, looked, kind, keep);
++        }
++    } provider;
++    const std::vector<Card> all{CC("Island",901),CC("Ponder",902),CC("Opt",903)};
++    for (int bits : {0,1,3,7,15})
++    for (bool owned : {false,true})
++    for (bool other : {false,true})
++    for (int keep : {-1,0,1})
++    for (LookKind kind : {LookKind::Scry,LookKind::Surveil,LookKind::Reorder,
++                          LookKind::ReorderNoShuffle,LookKind::ExileThenReorder,LookKind::BottomPick})
++    for (int look : {0,1,3})
++    {
++        CAPTURE(bits,owned,other,keep,kind,look);
++        CBArm arm((bits&1)!=0,(bits&2)!=0,(bits&4)!=0,(bits&8)!=0);
++        auto state = CBOnline(); state.m_provider = &provider; state.stack_rules_observable = owned;
++        const ScopedLookOwner owner(other);
++        const std::vector<Card> looked(all.begin(),all.begin()+look);
++        const bool singleton = TopDispositionProviderSingleton(state,provider,kind);
++        provider.picks = 0;
++        const auto full = TopDispositionCandidates(state,looked,kind,keep);
++        const int full_picks = provider.picks;
++        provider.picks = 0;
++        const auto count = TopDispositionCandidateCount(state,looked,kind,keep);
++        CHECK(count == full.size());
++        if (singleton)
++        {
++            CHECK(count == 1); CHECK(full_picks == 1); CHECK(provider.picks == 0);
++        }
++    }
++    // A provider without this policy always gets its original complete fan.
++    auto generic = CBOnline(); static const GenericProvider neutral; generic.m_provider = &neutral;
++    for (LookKind kind : {LookKind::Scry,LookKind::Reorder,LookKind::ExileThenReorder})
++    {
++        CHECK_FALSE(TopDispositionProviderSingleton(generic,neutral,kind));
++        CHECK(TopDispositionCandidateCount(generic,all,kind,-1)
++            == TopDispositionCandidates(generic,all,kind,-1).size());
++    }
++}

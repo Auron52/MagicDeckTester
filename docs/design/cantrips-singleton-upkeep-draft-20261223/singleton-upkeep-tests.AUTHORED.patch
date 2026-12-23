@@ -1,0 +1,86 @@
+--- a/test/unit/test_cantrips.cpp
++++ b/test/unit/test_cantrips.cpp
+@@ -3420,3 +3420,83 @@
+         CHECK(replay.players[controller].hand.front().m_name==(mutation==0 ? "Manamorphose" : "Opt"));
+     }
+ }
++
++
++TEST_CASE("Cantrips singleton upkeep draft: an empty pass is one current receipt and completes")
++{
++    auto s=CS();s.stack_rules_observable=true;s.phase=Phase::Beginning;s.step=Step::Upkeep;
++    CL(s.players[0].library,{CC("Island",21)});
++    const auto menu=CollectUpkeepResponses(s,UpkeepResponseScript::Control::PaymentOwned,false);
++    REQUIRE(menu.size()==1);REQUIRE(menu[0].kind==UpkeepResponseChoice::Kind::Pass);
++    const auto current=TurnSolver::SingletonRealUpkeepResponse(s,nullptr);
++    REQUIRE(current);REQUIRE(current->choices==menu);
++    CHECK(current->control==UpkeepResponseScript::Control::PaymentOwned);
++    CHECK_FALSE(s.scripted_upkeep_responses);CHECK(s.upkeep_response_cursor==0);
++    const auto complete=TurnSolver::ChooseRealUpkeepResponses(s,1,s.turn_number,nullptr,false);
++    REQUIRE(complete);CHECK(current->root_h1==complete->root_h1);CHECK(current->root_h2==complete->root_h2);
++    AIEngine ai;GameEngine game(ai);
++    REQUIRE(ApplyUpkeepResponsePrefix(s,game,*current)==UpkeepResponseResult::Complete);
++    CHECK(s.players[0].library.size()==1);CHECK(s.players[0].hand.empty());CHECK(s.stack.empty());
++}
++
++TEST_CASE("Cantrips singleton upkeep draft: first-only does not prove full-menu cardinality")
++{
++    auto s=CS();s.stack_rules_observable=true;s.phase=Phase::Beginning;s.step=Step::Upkeep;
++    CP(s,"Mountain",1);s.players[0].hand={CC("Lightning Bolt",11)};
++    const auto first=CollectUpkeepResponses(s,UpkeepResponseScript::Control::PaymentOwned,true);
++    const auto full=CollectUpkeepResponses(s,UpkeepResponseScript::Control::PaymentOwned,false);
++    REQUIRE(first.size()==1);REQUIRE(full.size()>1);CHECK(first[0]==full[0]);
++    CHECK_FALSE(TurnSolver::SingletonRealUpkeepResponse(s,nullptr));
++}
++
++TEST_CASE("Cantrips singleton upkeep draft: forced draw exposes a fresh payable response")
++{
++    auto s=CS();s.stack_rules_observable=true;s.phase=Phase::Beginning;s.step=Step::Upkeep;
++    CP(s,"Mountain",1);CL(s.players[0].library,{CC("Lightning Bolt",21),CC("Island",22)});
++    s.players[0].pending_next_turn_draws=1;REQUIRE(QueueNextTurnUpkeepDraws(s));
++    const auto current=TurnSolver::SingletonRealUpkeepResponse(s,nullptr);
++    REQUIRE(current);REQUIRE(current->choices.size()==1);
++    CHECK(current->choices[0].kind==UpkeepResponseChoice::Kind::Pass);
++    AIEngine ai;GameEngine game(ai);
++    REQUIRE(ApplyUpkeepResponsePrefix(s,game,*current)==UpkeepResponseResult::NeedChoice);
++    REQUIRE(s.players[0].hand.size()==1);CHECK(s.players[0].hand[0].m_number==21);
++    const auto next=CollectUpkeepResponses(s,UpkeepResponseScript::Control::PaymentOwned,false);
++    REQUIRE(next.size()>1);
++    CHECK(std::any_of(next.begin(),next.end(),[](const auto& c){
++        return c.kind==UpkeepResponseChoice::Kind::Spell&&c.action.card_name=="Lightning Bolt";}));
++    CHECK_FALSE(TurnSolver::SingletonRealUpkeepResponse(s,nullptr));
++}
++
++TEST_CASE("Cantrips singleton upkeep draft: preserve Explicit receipts and unconsumed suffixes")
++{
++    auto s=CS();s.stack_rules_observable=true;s.phase=Phase::Beginning;s.step=Step::Upkeep;
++    const auto menu=CollectUpkeepResponses(s,UpkeepResponseScript::Control::PaymentOwned,false);
++    REQUIRE(menu.size()==1);
++    auto script=std::make_shared<UpkeepResponseScript>();script->choices={menu[0],menu[0]};
++    script->control=UpkeepResponseScript::Control::PaymentOwned;script->root_h1=123;script->root_h2=456;
++    s.scripted_upkeep_responses=script;
++    for(std::size_t cursor : {std::size_t{0},std::size_t{1},std::size_t{3}})
++    {
++        s.upkeep_response_cursor=cursor;
++        CHECK_FALSE(TurnSolver::SingletonRealUpkeepResponse(s,nullptr));
++        CHECK(s.scripted_upkeep_responses==script);CHECK(s.upkeep_response_cursor==cursor);
++    }
++    s.upkeep_response_cursor=2;CHECK(TurnSolver::SingletonRealUpkeepResponse(s,nullptr));
++    script->control=UpkeepResponseScript::Control::Explicit;
++    CHECK_FALSE(TurnSolver::SingletonRealUpkeepResponse(s,nullptr));
++    CHECK(script->root_h1==123);CHECK(script->root_h2==456);CHECK(s.upkeep_response_cursor==2);
++}
++
++TEST_CASE("Cantrips singleton upkeep draft: terminal empty pass keeps normal completion")
++{
++    for(bool opponent : {false,true})
++    {
++        auto s=CS();s.stack_rules_observable=true;s.phase=Phase::Beginning;s.step=Step::Upkeep;
++        s.players[opponent?1:0].life=0;
++        const auto current=TurnSolver::SingletonRealUpkeepResponse(s,nullptr);
++        REQUIRE(current);REQUIRE(current->choices.size()==1);
++        AIEngine ai;GameEngine game(ai);
++        CHECK(ApplyUpkeepResponsePrefix(s,game,*current)==UpkeepResponseResult::Complete);
++        CHECK(s.players[opponent?1:0].life==0);CHECK(s.stack.empty());
++    }
++}

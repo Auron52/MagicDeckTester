@@ -1,0 +1,119 @@
+{
+  "checked_utc": "2026-12-23T02:54:31.439830+00:00",
+  "status": "STATIC_APPLY_CHECK_PASS",
+  "checks": [
+    {
+      "argv": [
+        "git",
+        "apply",
+        "--check",
+        "--verbose",
+        "/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/forced-singleton-draft/singleton-upkeep.AUTHORED.patch"
+      ],
+      "returncode": 0,
+      "stdout": "",
+      "stderr": "Checking patch src/ai/AIEngine.cpp...\nChecking patch src/ai/TurnSolver.h...\nChecking patch src/ai/TurnSolver.cpp...\n"
+    },
+    {
+      "argv": [
+        "git",
+        "apply",
+        "--check",
+        "--verbose",
+        "/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/forced-singleton-draft/singleton-upkeep-tests.AUTHORED.patch"
+      ],
+      "returncode": 0,
+      "stdout": "",
+      "stderr": "Checking patch test/unit/test_cantrips.cpp...\n"
+    },
+    {
+      "argv": [
+        "git",
+        "apply",
+        "--check",
+        "--verbose",
+        "/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/forced-singleton-draft/singleton-upkeep.AUTHORED.patch",
+        "/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/forced-singleton-draft/singleton-upkeep-tests.AUTHORED.patch"
+      ],
+      "returncode": 0,
+      "stdout": "",
+      "stderr": "Checking patch src/ai/AIEngine.cpp...\nChecking patch src/ai/TurnSolver.h...\nChecking patch src/ai/TurnSolver.cpp...\nChecking patch test/unit/test_cantrips.cpp...\n"
+    },
+    {
+      "argv": [
+        "git",
+        "apply",
+        "--numstat",
+        "/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/forced-singleton-draft/singleton-upkeep.AUTHORED.patch",
+        "/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/forced-singleton-draft/singleton-upkeep-tests.AUTHORED.patch"
+      ],
+      "returncode": 0,
+      "stdout": "8\t2\tsrc/ai/AIEngine.cpp\n4\t0\tsrc/ai/TurnSolver.h\n29\t0\tsrc/ai/TurnSolver.cpp\n80\t0\ttest/unit/test_cantrips.cpp\n",
+      "stderr": ""
+    }
+  ],
+  "identity": {
+    "argv": [
+      "git",
+      "rev-parse",
+      "HEAD",
+      "HEAD:src",
+      "HEAD:test"
+    ],
+    "returncode": 0,
+    "stdout": "f90f999973138d7532144ec44679cd2a12b04dc0\n4dd8bf680fc7fc145c44fbc91a11b02444cf7944\ne7b70effe5e71d21a5e631d2f7bded71c1d54d34\n",
+    "stderr": ""
+  },
+  "text_checks": {
+    "source_hash_bound": true,
+    "test_hash_bound": true,
+    "full_collection_explicit": true,
+    "exact_singleton": true,
+    "blind_caller_guard": true,
+    "no_new_env_flag": true,
+    "no_core_prefix_changes": true,
+    "no_main_changes": true,
+    "authored_test_cases": true,
+    "base_file_hashes_unchanged": true,
+    "base_identity_unchanged": true
+  },
+  "before_sha256": {
+    "src/ai/AIEngine.cpp": "96a9a09c7df5b8e87b4333df222cc156a313a82d769c011214d43c97ee21659b",
+    "src/ai/TurnSolver.h": "8e4419f97003e4286d61b771ac3a35a28ea35411951c05e2bfa6a6d78b7c7e71",
+    "src/ai/TurnSolver.cpp": "487d019f760e34a031793053cf59930ca52bfcb705c891e6cf575067e0e56a33",
+    "test/unit/test_cantrips.cpp": "91a394ab191d9e800d89fe84f196ababcdab7c7b93b33ff74f8d5c9a3bfd3e56"
+  },
+  "after_sha256": {
+    "src/ai/AIEngine.cpp": "96a9a09c7df5b8e87b4333df222cc156a313a82d769c011214d43c97ee21659b",
+    "src/ai/TurnSolver.h": "8e4419f97003e4286d61b771ac3a35a28ea35411951c05e2bfa6a6d78b7c7e71",
+    "src/ai/TurnSolver.cpp": "487d019f760e34a031793053cf59930ca52bfcb705c891e6cf575067e0e56a33",
+    "test/unit/test_cantrips.cpp": "91a394ab191d9e800d89fe84f196ababcdab7c7b93b33ff74f8d5c9a3bfd3e56"
+  },
+  "patch_sha256": "b1c5021eb113f39a019338ef9fc4d4497806ab29a039e28817a337005281a4d1",
+  "test_patch_sha256": "5423a441061727714612d4d6a0318a2b78b58971ec82ab625f79d717637de0cb",
+  "build": "UNRUN",
+  "unit_tests": "UNRUN",
+  "runtime": "UNRUN",
+  "ast_or_compile_check": "UNRUN",
+  "saving_qualification_or_adoption_claim": false,
+  "timer": {
+    "initial_cell": "3",
+    "initial_verified_running": true,
+    "initial_armed_utc_estimate": "2026-12-23T02:47:31Z",
+    "initial_exact_utc_unrecorded": true,
+    "initial_retired_utc": "2026-12-23T02:53:55Z",
+    "cell": "27",
+    "interval_minutes": 25,
+    "armed_utc": "2026-12-23T02:54:02Z",
+    "next_utc": "2026-12-23T03:19:02Z",
+    "guarantee": "verified active-turn only; no post-turn or host-failure guarantee",
+    "retired_utc": "2026-12-23T02:54:47.609432+00:00",
+    "retirement_result": "functions.wait cell27 terminate: Script terminated; initial cell3 also terminated"
+  },
+  "goal": "01a2a0cb-c924-77a1-9500-9f458420ccc2",
+  "narrow_delivery": "COMPLETE; all runtime verification and wider convergence remain ROOT work",
+  "goal_status": "complete",
+  "goal_completion_elapsed_seconds": 436,
+  "goal_cumulative_tokens_used": 168153,
+  "goal_tokens_are_not_actual_context": true
+}

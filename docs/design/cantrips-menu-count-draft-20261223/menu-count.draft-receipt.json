@@ -1,0 +1,32 @@
+{
+  "status": "UNAPPLIED_COUNT_ONLY_DRAFT_STATIC_APPLY_CHECK_ONLY",
+  "utc": "2026-12-23T02:50:29.461637+00:00",
+  "base_head": "f90f999973138d7532144ec44679cd2a12b04dc0",
+  "source_tree": "4dd8bf680fc7fc145c44fbc91a11b02444cf7944",
+  "test_tree": "e7b70effe5e71d21a5e631d2f7bded71c1d54d34",
+  "input_pins": {
+    "src/core/SpellEffects.h": "11659c3f11d36398609a087e52ac66c19e2c8c4dd7bd931aa8a2bcb7863d32fb",
+    "src/core/UpkeepPriority.h": "a4884c02f8c219b90cbcb6e713050375deeb3f654083db399756d3a38b06bb94",
+    "test/unit/test_cantrips.cpp": "91a394ab191d9e800d89fe84f196ababcdab7c7b93b33ff74f8d5c9a3bfd3e56"
+  },
+  "patch_sha256": "0e9512b24f1559377134295a27ebf0caffcb817ae847348c0935af04e9b9b6ed",
+  "apply_check": {
+    "exit_code": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  "source_files": 2,
+  "appended_test_cases": 1,
+  "cross_context_configs": 1080,
+  "private_tracked_clean_after": true,
+  "runtime": {
+    "apply": "UNRUN",
+    "compile": "UNRUN",
+    "functional": "UNRUN",
+    "quality": "UNRUN",
+    "PGO": "UNRUN",
+    "cost": "UNRUN",
+    "profile": "UNRUN"
+  },
+  "scope": "No provider rule, flag, choice, payload, menu order, source/test worktree or running cost input changed. This draft avoids payload creation only in a count path with the shared existing singleton dispatch. Profile current1111 after completed actual cost before any integration/saving claim."
+}
