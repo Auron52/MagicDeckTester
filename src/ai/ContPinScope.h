@@ -20,6 +20,7 @@ struct ContPinScope
     std::optional<ScriptedLandSearch> land_search;
     std::optional<ScriptedProphetsChampion> champion;
     std::optional<IncineratorPinScope> incinerator;
+    std::optional<TeraCallPinScope> call_tera;
     std::optional<dmgrx::PinScope>     reflect;      // the continuation's damage-reflection targets
     std::optional<ScriptedLookTop>    look_top;     // the continuation's Risen Reef looks / trigger orders
     std::optional<ScriptedDredge>     dredge;
@@ -58,6 +59,8 @@ struct ContPinScope
         if (!p->land_search.empty()) { land_search.emplace(p->land_search); }
         if (!p->champion.empty()) { champion.emplace(p->champion); }
         if (!p->incinerator_targets.empty()) { incinerator.emplace(p->incinerator_targets); }
+        if (!p->call_tera_choices.empty())
+        { call_tera.emplace(p->call_tera_choices, &TurnSolver::CallTerastodonMenu); }
         if (!p->reflect_targets.empty()) { reflect.emplace(p->reflect_targets); }
         if (!p->look_top.empty())    { look_top.emplace(p->look_top); }
         if (!p->dredge.empty())      { dredge.emplace(p->dredge); }
@@ -85,6 +88,7 @@ inline ContPins ContPinsOf(const TurnSolver::Plan& p)
     c.look_top    = p.look_top_pins;
     c.dredge      = p.dredge_pins;
     c.incinerator_targets = p.incinerator_targets;
+    c.call_tera_choices = p.call_tera_choices;
     c.reflect_targets = p.reflect_targets;
     c.put_bounce  = PutBouncePinOf(p.bounce_choice, p.land_decided, p.land_to_play);
     c.putback     = p.putback_choice;

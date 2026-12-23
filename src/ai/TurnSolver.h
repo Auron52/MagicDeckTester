@@ -53,6 +53,7 @@ struct ContPins
     std::vector<int> land_search;   // Plan::land_search_pins (the continuation's own land searches)
     std::vector<int> champion;      // Prophets ETB choices inside a continuation
     std::vector<int> incinerator_targets;
+    std::vector<int> call_tera_choices; // one live menu rank per Call-created Terastodon trigger
     std::vector<int> reflect_targets;   // Plan::reflect_targets (the continuation's own sweeper's reflections)
     std::vector<int> look_top;      // Plan::look_top_pins (the continuation's own Risen Reef looks / orders)
     std::vector<int> dredge;        // physical graveyard card number per optional draw; 0 = normal draw
@@ -69,6 +70,7 @@ struct ContPins
         return etbdig >= 0 || saga_ch1 >= 0 || ponder >= 0 || etbcounter >= 0 || tutor >= 0
             || scry >= 0 || bounce >= 1 || !sac.empty() || !land_search.empty() || put_bounce >= 1
             || putback >= 0 || !look_top.empty() || !dredge.empty() || !incinerator_targets.empty()
+            || !call_tera_choices.empty()
             || !reflect_targets.empty()
             || !champion.empty() || mihail.IsPinned();
     }
@@ -1875,6 +1877,7 @@ public:
         int next_klothys_choice = -1; // resolution-time graveyard card and mana mode
         int next_keranos_choice = -1; // resolution-time damage target
         std::vector<int> incinerator_targets; // stable target id per actual queued trigger ordinal
+        std::vector<int> call_tera_choices; // live post-put menu rank per Call-created Terastodon ETB
         // Damage-reflection trigger targets (core/DamageReflection.h, dmgrx::t_pins): one stable target id
         // (player p = -1 - p, a permanent its m_number) per reflection CHOICE (a target list of size > 1)
         // in resolution order. Empty == every choice takes the list's front. A DURING-CAST axis
@@ -4103,6 +4106,8 @@ public:
     // The raw candidate list CollectActions emits for `state` (test hook; what both subset walkers index).
     static Action ChandraNestedCastOption(const std::string& option);
     static std::vector<Action> CollectActionsForTest(const GameState& state, bool is_pre_combat);
+    static std::vector<std::pair<std::string, int>> CallTerastodonMenu(
+        const GameState& state, int controller, const CardDefinition& def);
     // Blood Sun step 6: the Diabolic Revelation wave phase's instrumentation (revwave, TurnSolver.cpp) -- packages
     // emitted by wave phases, and wave phases the generator-stop ended. Reset zeroes both.
     static long long RevelationWavePackagesForTest();

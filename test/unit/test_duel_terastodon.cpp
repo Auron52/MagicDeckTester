@@ -457,34 +457,40 @@ TEST_CASE("Ghalta duel put: Call's reveal consumes the Ghalta subset and leaves 
     CHECK(Find(deployed, 100001) == nullptr);
 }
 
-TEST_CASE("Terastodon duel put: Call reveals, puts, then searches the same pruned ETB menu")
+TEST_CASE("Terastodon duel put: Call chooses targets after each reveal and put")
 {
     GameState s = Board();
     s.m_provider = &StompyVsEE();
     s.players[0].hand.clear();
     s.players[0].library.insert(s.players[0].library.begin(), TCard("Terastodon", 50));
     TPut(s, "Call of the Wild", 60);
-    const std::string chosen = TeraPutChoicePin("", TeraOppPin({ 100001 }), 2);
-    bool offered = false, pruned = true;
+    Action call;
+    bool found = false;
     for (const Action& a : TurnSolver::CollectActionsForTest(s, true))
     {
         if (a.kind != Action::Kind::ActivateRevealTop || a.chosen_x != 1) { continue; }
-        if (a.tutor_target.str() == chosen) { offered = true; }
-        if (a.tutor_target.str() == TeraPutChoicePin("", "TD", 0)) { pruned = false; }
+        CHECK(a.tutor_target.str().find("@TD") == std::string::npos);
+        call = a; found = true;
+    }
+    REQUIRE(found);
+    TurnSolver::Plan base;
+    base.actions.push_back(call);
+    const auto options = TurnSolver::SubdecisionAxesForTest(s, true, { base });
+    CHECK(options.size() <= StompyVsEE().EtbDestroyMenuLimit());
+    bool offered = false;
+    for (const TurnSolver::Plan& p : options)
+    {
+        CHECK(p.call_tera_choices.size() == 1);
+        GameState copy = s;
+        TurnSolver::ApplyPlan(copy, p, true);
+        if (Find(copy, 50) != nullptr && Find(copy, 100001) == nullptr
+            && Elephants(copy, 1) == 1 && Elephants(copy, 0) == 2)
+        { offered = true; }
     }
     CHECK(offered);
-    CHECK(pruned);
-    {
-        TeraPutChoiceScope choice(chosen);
-        REQUIRE(ApplyRevealTopDeploy(s, 0));
-    }
-    CHECK(Find(s, 50) != nullptr);
-    CHECK(Find(s, 100001) == nullptr);
-    CHECK(Elephants(s, 1) == 1);
-    CHECK(Elephants(s, 0) == 2);
 
-    // A preceding noncreature reveal goes to the graveyard; the choice stays armed
-    // until the later activation actually puts Terastodon onto the battlefield.
+    // A preceding noncreature reveal creates no target choice. The later
+    // Terastodon is the first trigger ordinal, after its own put.
     GameState late = Board();
     late.m_provider = &StompyVsEE();
     late.players[0].hand.clear();
@@ -495,18 +501,25 @@ TEST_CASE("Terastodon duel put: Call reveals, puts, then searches the same prune
     bool k2_offered = false;
     for (const Action& a : TurnSolver::CollectActionsForTest(late, true))
     {
-        if (a.kind == Action::Kind::ActivateRevealTop && a.chosen_x == 2
-            && a.tutor_target.str() == chosen) { k2_offered = true; }
+        if (a.kind == Action::Kind::ActivateRevealTop && a.chosen_x == 2)
+        {
+            CHECK(a.tutor_target.str().find("@TD") == std::string::npos);
+            call = a; k2_offered = true;
+        }
     }
-    CHECK(k2_offered);
+    REQUIRE(k2_offered);
+    base.actions = { call };
+    const auto late_options = TurnSolver::SubdecisionAxesForTest(late, true, { base });
+    bool late_offered = false;
+    for (const TurnSolver::Plan& p : late_options)
     {
-        TeraPutChoiceScope choice(chosen);
-        REQUIRE(ApplyRevealTopDeploy(late, 0));
-        REQUIRE(ApplyRevealTopDeploy(late, 0));
+        CHECK(p.call_tera_choices.size() == 1);
+        GameState copy = late;
+        TurnSolver::ApplyPlan(copy, p, true);
+        if (Find(copy, 50) != nullptr && Find(copy, 100001) == nullptr
+            && Elephants(copy, 1) == 1) { late_offered = true; }
     }
-    CHECK(Find(late, 50) != nullptr);
-    CHECK(Find(late, 100001) == nullptr);
-    CHECK(Elephants(late, 1) == 1);
+    CHECK(late_offered);
 
     // Upkeep Call has no main-phase search. Its unpinned trigger still uses the
     // duel rule's clearly valuable targets in priority order.
@@ -525,6 +538,39 @@ TEST_CASE("Terastodon duel put: Call reveals, puts, then searches the same prune
     CHECK(Find(upkeep, 100001) == nullptr);
     CHECK(Find(upkeep, 100003) == nullptr);
     CHECK(Elephants(upkeep, 1) == 2);
+}
+
+TEST_CASE("Terastodon duel put: a Call burst records both Terastodon trigger choices")
+{
+    GameState s = Board();
+    s.m_provider = &StompyVsEE();
+    s.players[0].hand.clear();
+    s.players[0].library = {};
+    s.players[0].library.push_back(TCard("Terastodon", 50));
+    s.players[0].library.push_back(TCard("Terastodon", 51));
+    s.battlefield.erase(std::remove_if(s.battlefield.begin(), s.battlefield.end(),
+                                      [](const Permanent& q) { return q.controller_index == 1; }),
+                        s.battlefield.end());
+    for (int n = 0; n < 6; ++n) { TPut(s, "Plains", 120000 + n, 1); }
+    TPut(s, "Call of the Wild", 60);
+    RefreshTypeStatics(s);
+    TurnSolver::Plan base;
+    for (const Action& a : TurnSolver::CollectActionsForTest(s, true))
+    {
+        if (a.kind == Action::Kind::ActivateRevealTop && a.chosen_x == 2)
+        { base.actions.push_back(a); break; }
+    }
+    REQUIRE(base.actions.size() == 1);
+    const auto options = TurnSolver::SubdecisionAxesForTest(s, true, { base });
+    REQUIRE(!options.empty());
+    for (const TurnSolver::Plan& p : options)
+    {
+        CHECK(p.call_tera_choices.size() == 2);
+        GameState copy = s;
+        TurnSolver::ApplyPlan(copy, p, true);
+        CHECK(Find(copy, 50) != nullptr);
+        CHECK(Find(copy, 51) != nullptr);
+    }
 }
 
 TEST_CASE("Terastodon duel: legality reads current characteristics (Opalescence animates the Wave, not itself)")

@@ -6040,6 +6040,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                                     // sac-land picks (one entry per sac ordinal,
                                                     // resolved at the true state); empty inert
     IncineratorPinScope _incinerator_pins_exec(plan.incinerator_targets);
+    TeraCallPinScope _call_tera_pins_exec(plan.call_tera_choices, &TurnSolver::CallTerastodonMenu);
     dmgrx::PinScope _reflect_pins_exec(plan.reflect_targets);   // lockstep: searched damage-reflection targets
     ScriptedLookTop _slt_exec(plan.look_top_pins);   // executor/rollout lockstep for the searched Risen
     ScriptedDredge _sdredge_exec(plan.dredge_pins);
@@ -8097,7 +8098,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
             ManaPool avail = AvailableManaPool(state);
             if (TapForCost(state, a.cost, avail, /*for_creature=*/false))
             {
-                TeraPutChoiceScope tera_put_scope(a.tutor_target.str());
+                TeraCallActiveScope call_tera_scope;
                 GhaltaPutChoiceScope ghalta_put_scope(a.tutor_target.str());
                 for (int k = 0; k < std::max(1, a.chosen_x); ++k)
                 { if (!ApplyRevealTopDeploy(state, state.active_player_index)) { break; } }

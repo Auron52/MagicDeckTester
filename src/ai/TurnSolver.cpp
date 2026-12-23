@@ -32858,6 +32858,11 @@ static uint64_t BpCandFingerprint(const TurnSolver::Plan& p, int blind = kBlindN
         fold(0x1C1DE + p.incinerator_targets.size());
         for (int id : p.incinerator_targets) { fold(static_cast<uint64_t>(id)); }
     }
+    if (!p.call_tera_choices.empty())
+    {
+        fold(0xCA117EAAull + p.call_tera_choices.size());
+        for (int rank : p.call_tera_choices) { fold(static_cast<uint64_t>(rank + 1)); }
+    }
     if (!p.reflect_targets.empty())   // damage-reflection targets; value-gated (empty on every other deck)
     {
         fold(0x8EF1EC70ull + p.reflect_targets.size());
@@ -33225,6 +33230,7 @@ static bool IsApplyEmptyPlan(const TurnSolver::Plan& p)
         && p.land_search_act_slot == -1
         && !p.land_search_before_land
         && p.look_top_pins.empty() && p.dredge_pins.empty() && p.keranos_targets.empty() && p.incinerator_targets.empty()
+        && p.call_tera_choices.empty()
         && p.reflect_targets.empty()
         && p.lackey_choice == -1 && p.ponder_choice == -1 && p.discard_choice == -1
         && p.putback_choice == -1
@@ -33344,6 +33350,7 @@ static bool PlanIsAxisVariantExceptOrder(const TurnSolver::Plan& p)
         // order entry, and an entry past the decisions the apply actually reaches (a nonland top, a
         // look that never happened) leaves it on its base plan's state -- the inert-duplicate shape.
         || !p.look_top_pins.empty() || !p.dredge_pins.empty() || !p.keranos_targets.empty() || !p.incinerator_targets.empty()
+        || !p.call_tera_choices.empty()
         || !p.reflect_targets.empty()
         // The cycle / sac-draw dig variants (0 = the no-dig twin / never, 1 = dig-while-affordable) --
         // NOT the 2 mark, which is a base plan. Missing from the 9d widening: a dig variant whose world
@@ -45058,6 +45065,10 @@ static std::vector<std::pair<std::string, int>> TerastodonTriggerMenu(
     }
     return td_menu;
 }
+
+std::vector<std::pair<std::string, int>> TurnSolver::CallTerastodonMenu(
+    const GameState& state, int controller, const CardDefinition& def)
+{ return TerastodonTriggerMenu(state, controller, def); }
 
 static std::vector<Action> CollectActions(const GameState& state, bool is_pre_combat)
 {
@@ -59515,11 +59526,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             if (actions[i].def == nullptr) { continue; }
             const bool hand_tera = std::any_of(state.players[me].hand.begin(), state.players[me].hand.end(),
                                                [](const Card& c) { return c.m_name == "Terastodon"; });
-            const bool td_call = actions[i].kind == Action::Kind::ActivateRevealTop
-                && std::any_of(state.players[me].library.begin(), state.players[me].library.end(),
-                               [&](const Card& c) { return c.m_name == "Terastodon"
-                                   || (hand_tera && c.m_name == "Ghalta, Stampede Tyrant"); });
-            if (actions[i].kind != Action::Kind::CastFromHand && !td_call) { continue; }
+            if (actions[i].kind != Action::Kind::CastFromHand) { continue; }
             const CardDefinition& action_def = *actions[i].def;
             const std::string put_name = actions[i].tutor_target.str();
             const bool td_cast = action_def.params.etb_destroy_own_noncreature_max > 0 && put_name.empty();
@@ -59531,7 +59538,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             const bool td_ghalta_put = (action_def.params.tutor_to_battlefield_single
                                         || action_def.params.look_top_put_creature_count > 0)
                                        && put_name == "Ghalta, Stampede Tyrant" && hand_tera;
-            if (!td_cast && !td_named_put && !td_hand_put && !td_ghalta_put && !td_call) { continue; }
+            if (!td_cast && !td_named_put && !td_hand_put && !td_ghalta_put) { continue; }
             // The unpruned K fan (MTG_UNPRUNE's TeraK gate, or human play's, which never reaches here) already carries
             // every own-only K explicitly: keep those as they are and hang the opposing sets off its K = 0 member.
             const bool k_fanned = td_cast && actions[i].chosen_x >= 0;
@@ -59569,8 +59576,8 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             else
             {
                 // Preserve the ordinary put for the later tutor-name axis and for its
-                // existing resolution-time K rule. Call likewise reveals and puts normally;
-                // the pin is consumed only if a Terastodon ETB actually fires.
+                // existing resolution-time K rule. Call is decided separately at
+                // each post-reveal Terastodon trigger, never in this action fan.
                 for (const auto& e : td_menu)
                 {
                     Action v = actions[i];
@@ -65342,6 +65349,7 @@ namespace solvememo
             || a.look_top_pins != b.look_top_pins || a.dredge_pins != b.dredge_pins
             || a.keranos_targets != b.keranos_targets
             || a.incinerator_targets != b.incinerator_targets
+            || a.call_tera_choices != b.call_tera_choices
             || a.reflect_targets != b.reflect_targets
             || a.next_draw_dredge_choice != b.next_draw_dredge_choice
             || a.next_draw_dredge_pins != b.next_draw_dredge_pins
@@ -78295,6 +78303,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
     ScriptedProphetsChampion _spc(plan.champion_pins);
                                                       // ordinal (core/LandSearch.h); empty inert
     IncineratorPinScope _incinerator_pins(plan.incinerator_targets);
+    TeraCallPinScope _call_tera_pins(plan.call_tera_choices, &TurnSolver::CallTerastodonMenu);
     dmgrx::PinScope _reflect_pins(plan.reflect_targets);   // damage-reflection targets (empty inert)
     ScriptedLookTop _slt(plan.look_top_pins);   // searched Risen Reef land / trigger-order entries (two
                                                 // per-ordinal streams, core/SpellEffects.h); empty inert
@@ -85140,7 +85149,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
             // ETB cascade). Stranded (cost unpayable) -> full no-op, both worlds.
             if (TapForCostDirect(state, a.cost, /*for_creature=*/false))
             {
-                TeraPutChoiceScope tera_put_scope(a.tutor_target.str());
+                TeraCallActiveScope call_tera_scope;
                 GhaltaPutChoiceScope ghalta_put_scope(a.tutor_target.str());
                 for (int k = 0; k < std::max(1, a.chosen_x); ++k)
                 { if (!ApplyRevealTopDeploy(state, state.active_player_index)) { break; } }
@@ -108916,6 +108925,7 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                 // a land-search position twin IS a base here (2026-10-19): a crack before the look
                 // changes the card it sees, so the land / order answer and the position interact
                 && p.look_top_pins.empty() && p.dredge_pins.empty() && p.keranos_targets.empty() && p.incinerator_targets.empty()
+                && p.call_tera_choices.empty()
         && p.reflect_targets.empty()
                 && p.sac_pins.empty() && p.rad_mode == -1
                 && p.saga_target_choice == -1 && p.grace_choice == -1 && p.upkeep_gy_reanimate_choice == -1 && p.demon_trigger_choice == -1 && p.saga_ch1_choice == -1
@@ -109313,6 +109323,54 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
         all[t.first].dig_choice = 2;
         all[t.first].dig_group  = t.second;   // the dig fold's sibling identity (DigFoldMemo)
     }
+    // CALL OF THE WILD -> TERASTODON. The action reveals and puts first; only
+    // then does the trigger have a target menu. Probe the actual apply, branch
+    // the first unpinned trigger, and repeat. This also covers two Terastodons
+    // in one K-activation burst and one put by a revealed Ghalta. A plan whose
+    // reveals contain no Terastodon adds no branch. The duel provider owns the
+    // menu restriction; the enumerator only visits each admitted option.
+    if (ResolveProvider(state).SearchesOpposingEtbTargets() && !HumanPlayActive()
+        && (!g_tera_call_probe || g_apd_depth > g_tera_call_probe_depth))
+    {
+        auto has_call = [](const TurnSolver::Plan& p) {
+            return std::any_of(p.actions.begin(), p.actions.end(), [](const Action& a)
+            { return a.kind == Action::Kind::ActivateRevealTop; });
+        };
+        bool any = std::any_of(all.begin(), all.end(), has_call);
+        if (!any && pb_lazy && pb_lazy->active)
+        { any = std::any_of(pb_lazy->protos.begin(), pb_lazy->protos.end(), has_call); }
+        if (any)
+        {
+            if (pb_lazy && pb_lazy->active) { PbLazyMaterialize(all, *pb_lazy); }
+            std::vector<TurnSolver::Plan> expanded;
+            std::reverse(all.begin(), all.end());
+            std::vector<TurnSolver::Plan> work = std::move(all);
+            while (!work.empty())
+            {
+                TurnSolver::Plan p = std::move(work.back()); work.pop_back();
+                if (!has_call(p)) { expanded.push_back(std::move(p)); continue; }
+                std::size_t ordinal = 0, width = 0;
+                TeraCallProbe probe = [&](std::size_t offered) {
+                    if (ordinal++ == p.call_tera_choices.size()) { width = offered; }
+                };
+                GameState copy = state;
+                {
+                    RevealLogPause quiet;
+                    TeraCallProbeScope probing(probe, p.call_tera_choices, g_apd_depth);
+                    ApplyPlanDirect(copy, p, is_pre_combat);
+                }
+                if (width == 0) { expanded.push_back(std::move(p)); continue; }
+                for (std::size_t rank = width; rank-- > 0; )
+                {
+                    TurnSolver::Plan v = p;
+                    v.call_tera_choices.push_back(static_cast<int>(rank));
+                    work.push_back(std::move(v));
+                }
+            }
+            all = std::move(expanded);
+        }
+    }
+
     if (state.deck_tracks_noncombat_damage && !HumanPlayActive()
         && (!g_incinerator_target_probe || g_apd_depth > g_incinerator_probe_fan_depth))
     {
@@ -111183,6 +111241,11 @@ static void PlanDomCensus(const std::vector<TurnSolver::Plan>& all)
             {
                 add(0x1C1DE); add(static_cast<int>(pl.incinerator_targets.size()));
                 for (int id : pl.incinerator_targets) { add(id); }
+            }
+            if (!pl.call_tera_choices.empty())
+            {
+                add(0xCA117EAA); add(static_cast<int>(pl.call_tera_choices.size()));
+                for (int rank : pl.call_tera_choices) { add(rank); }
             }
             if (!pl.reflect_targets.empty())
             {
@@ -113824,6 +113887,7 @@ inline std::size_t ApproxPlanBytes(const TurnSolver::Plan& p)
     b += p.next_draw_dredge_pins.capacity() * sizeof(int);
     b += p.suspend_burn_targets.capacity() * sizeof(int);
     b += p.incinerator_targets.capacity() * sizeof(int);
+    b += p.call_tera_choices.capacity() * sizeof(int);
     b += p.reflect_targets.capacity() * sizeof(int);
     b += p.bp_pre.capacity() * sizeof(int);   // MTG_BP_DEV_SEQ (empty but on a walker compound variant)
     b += p.land_to_play.capacity() + p.fetch_target.capacity() + p.land_face.capacity();
@@ -136942,6 +137006,8 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
                 { mix(0x50524F50ull); for (int v : p.prophets_sac_choice) { mix(static_cast<std::uint64_t>(v + 7)); } }
                 if (!p.incinerator_targets.empty())
                 { mix(0x1C1DE); for (int id : p.incinerator_targets) { mix(static_cast<std::uint64_t>(id)); } }
+                if (!p.call_tera_choices.empty())
+                { mix(0xCA117EAA); for (int rank : p.call_tera_choices) { mix(static_cast<std::uint64_t>(rank + 1)); } }
                 if (!p.reflect_targets.empty())
                 { mix(0x8EF1EC70ull); for (int id : p.reflect_targets) { mix(static_cast<std::uint64_t>(static_cast<std::int64_t>(id) + 0x40000000LL)); } }
                 if (!p.look_top_pins.empty())   // value-gated: every other deck's bucket hash unchanged

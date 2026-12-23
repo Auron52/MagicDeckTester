@@ -1764,6 +1764,55 @@ struct TeraPutChoiceScope
     }
     ~TeraPutChoiceScope() { if (installed) { g_tera_put_choice = std::move(saved); } }
 };
+// Call of the Wild reveals and puts before its Terastodon trigger asks for targets.
+// The AI supplies the menu at that boundary; core only replays an ordinal stream.
+using TeraCallMenuFn = std::vector<std::pair<std::string, int>> (*)(
+    const GameState&, int, const CardDefinition&);
+using TeraCallProbe = std::function<void(std::size_t)>;
+inline thread_local TeraCallMenuFn g_tera_call_menu = nullptr;
+inline thread_local const std::vector<int>* g_tera_call_pins = nullptr;
+inline thread_local std::size_t g_tera_call_cursor = 0;
+inline thread_local bool g_tera_call_active = false;
+inline thread_local TeraCallProbe* g_tera_call_probe = nullptr;
+inline thread_local const std::vector<int>* g_tera_call_probe_owner = nullptr;
+inline thread_local int g_tera_call_probe_depth = -1;
+struct TeraCallPinScope
+{
+    TeraCallMenuFn old_menu = g_tera_call_menu;
+    const std::vector<int>* old_pins = g_tera_call_pins;
+    std::size_t old_cursor = g_tera_call_cursor;
+    TeraCallProbe* old_probe = g_tera_call_probe;
+    const std::vector<int>* old_owner = g_tera_call_probe_owner;
+    int old_depth = g_tera_call_probe_depth;
+    TeraCallPinScope(const std::vector<int>& pins, TeraCallMenuFn menu)
+    {
+        g_tera_call_menu = menu; g_tera_call_pins = &pins; g_tera_call_cursor = 0;
+        if (g_tera_call_probe && g_tera_call_probe_owner != &pins)
+        { g_tera_call_probe = nullptr; g_tera_call_probe_owner = nullptr; g_tera_call_probe_depth = -1; }
+    }
+    ~TeraCallPinScope()
+    {
+        g_tera_call_menu = old_menu; g_tera_call_pins = old_pins; g_tera_call_cursor = old_cursor;
+        g_tera_call_probe = old_probe; g_tera_call_probe_owner = old_owner;
+        g_tera_call_probe_depth = old_depth;
+    }
+};
+struct TeraCallProbeScope
+{
+    TeraCallProbe* old_probe = g_tera_call_probe;
+    const std::vector<int>* old_owner = g_tera_call_probe_owner;
+    int old_depth = g_tera_call_probe_depth;
+    TeraCallProbeScope(TeraCallProbe& probe, const std::vector<int>& pins, int depth)
+    { g_tera_call_probe = &probe; g_tera_call_probe_owner = &pins; g_tera_call_probe_depth = depth; }
+    ~TeraCallProbeScope()
+    { g_tera_call_probe = old_probe; g_tera_call_probe_owner = old_owner; g_tera_call_probe_depth = old_depth; }
+};
+struct TeraCallActiveScope
+{
+    bool old = g_tera_call_active;
+    TeraCallActiveScope() { g_tera_call_active = true; }
+    ~TeraCallActiveScope() { g_tera_call_active = old; }
+};
 struct GhaltaPutChoice
 {
     int hold_mask = 0;
@@ -17056,6 +17105,22 @@ inline void FireOwnEtbTriggersBody(GameState& state, int controller, int entered
         etb_kx = g_tera_put_choice.own_k;
         g_tera_put_choice.armed = false;
     }
+    if (p.etb_destroy_own_noncreature_max > 0 && g_tera_call_active && g_tera_call_menu != nullptr
+        && g_play_loyalty_chooser == nullptr)
+    {
+        const auto menu = g_tera_call_menu(state, controller, *def);
+        if (!menu.empty())
+        {
+            const std::size_t ordinal = g_tera_call_cursor++;
+            if (g_tera_call_probe != nullptr) { (*g_tera_call_probe)(menu.size()); }
+            int rank = 0;
+            if (g_tera_call_pins != nullptr && ordinal < g_tera_call_pins->size())
+            { rank = (*g_tera_call_pins)[ordinal]; }
+            rank = std::clamp(rank, 0, static_cast<int>(menu.size()) - 1);
+            tera_chosen = menu[static_cast<std::size_t>(rank)].first;
+            etb_kx = menu[static_cast<std::size_t>(rank)].second;
+        }
+    }
     if (p.etb_destroy_own_noncreature_max > 0 && etb_kx == kEtbKxHeuristic)
     {
         etb_kx = ResolveProvider(state).EtbDestroyK(state, controller, *def);
@@ -26734,8 +26799,8 @@ inline bool ApplyRevealTopDeploy(GameState& state, int controller)
         state.battlefield.push_back(perm);
         const int slot = static_cast<int>(state.battlefield.size()) - 1;
         FireEtbWatchers(state, controller, slot);
-        // A searched Call pin, when present, is consumed by Terastodon's ETB below.
-        // Otherwise the resolution-time K heuristic remains the default; inert for other creatures.
+        // The Call scope asks for Terastodon's menu inside its ETB, after these
+        // watchers and this put. Upkeep Call has no plan pin and uses the default.
         FireOwnEtbTriggers(state, controller, slot, std::string(), kEtbKxHeuristic);
     }
     else
