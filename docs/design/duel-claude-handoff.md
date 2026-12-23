@@ -3180,3 +3180,13 @@ it was stopped and marked `call_postput_639/SUPERSEDED`, and Windows run
 51312046224 was cancelled. Replacement exact-head Release/focused/full gate:
 `build/scratch/duel/call_postput_f7/gate.sh` (PID 2181918). Windows run
 51312848241 is in progress. Neither has yet passed.
+
+The cap-trial `500583301` Release build entered the small-job lane at about
+10:48 UTC (`tera_small_500/build.log`, 550 build steps); the replay arms remain
+dependent on that build and its units. The new reference-safety scan passed
+all **107** checkouts/worktrees at about 10:55 UTC
+(`build/scratch/duel/refscan_20261223_1048.log`): every modified or untracked
+reference is protected on origin or the autosave branch. The trial head
+predates the later name-only hand-cost fix, so its matched cap comparisons
+measure the earlier source; a final-tip replay will still be needed after the
+cap and post-put trigger change are integrated.
