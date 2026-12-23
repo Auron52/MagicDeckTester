@@ -1,0 +1,66 @@
+{
+  "comment": "User-reported Firebreathing seed 2 game 1 turn 5 line, reduced to its exact mana board: five untapped Snow-Covered Mountains, cast Lens for three, imprint one, then the two remaining lands each produce {R}{R} for Skyship Stalker. This guards the red-Lens enumeration gate independently of plan-index drift in the saved viewer prefix.",
+  "deck": "decks/Firebreathing/Firebreathing.cod",
+  "env": {
+    "MTG_HUMAN_PLAY": "1"
+  },
+  "turn": 5,
+  "on_the_play": true,
+  "active_life": 20,
+  "opponent_life": 20,
+  "resume_at": "main1",
+  "lands_played_this_turn": 1,
+  "battlefield": [
+    {
+      "name": "Snow-Covered Mountain",
+      "controller": 0,
+      "tapped": false
+    },
+    {
+      "name": "Snow-Covered Mountain",
+      "controller": 0,
+      "tapped": false
+    },
+    {
+      "name": "Snow-Covered Mountain",
+      "controller": 0,
+      "tapped": false
+    },
+    {
+      "name": "Snow-Covered Mountain",
+      "controller": 0,
+      "tapped": false
+    },
+    {
+      "name": "Snow-Covered Mountain",
+      "controller": 0,
+      "tapped": false
+    }
+  ],
+  "hand": [
+    "Extraplanar Lens",
+    "Skyship Stalker"
+  ],
+  "library_filler": "Snow-Covered Mountain",
+  "library_size": 30,
+  "depth": 1,
+  "budget_ms": 50,
+  "max_turns": 5,
+  "human_lines": [
+    "cast=Extraplanar Lens;cast=Skyship Stalker;seq=cast=Extraplanar Lens|cast=Skyship Stalker"
+  ],
+  "expect_human_summary_contains": "Extraplanar Lens, Skyship Stalker",
+  "human_cast_orders": [
+    [
+      "**",
+      "cast=Extraplanar Lens",
+      "cast=Skyship Stalker"
+    ]
+  ],
+  "expect_dropped": [],
+  "expect_line_order": [
+    "cast Extraplanar Lens",
+    "cast Skyship Stalker"
+  ],
+  "expect_no_win": true
+}

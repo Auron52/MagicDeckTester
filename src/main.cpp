@@ -6127,6 +6127,28 @@ static void WriteUpkeepPriorityDecisionJson(std::ostream& os, const GameState& s
                 { label += " (One with the Multiverse #" + std::to_string(choice.action.free_mana_source_number) + ")"; }
                 break;
             }
+            case Kind::Firebreath:
+            {
+                kind = "activation";
+                const auto source = std::find_if(state.battlefield.begin(), state.battlefield.end(),
+                    [&](const Permanent& p)
+                    { return p.controller_index == state.active_player_index
+                        && p.card.m_number == choice.card_number; });
+                if (source != state.battlefield.end())
+                {
+                    card = source->card.m_name.str();
+                    const CardDefinition* d = CardDatabase::Instance().LookupCached(source->card);
+                    if (d && d->params.firebreathing_cost.has_value())
+                    {
+                        label = "Firebreathing — " + card + " #" + std::to_string(choice.card_number)
+                            + " — pay " + d->params.firebreathing_cost->ToString()
+                            + " for +" + std::to_string(d->params.firebreathing_power)
+                            + "/+" + std::to_string(d->params.firebreathing_tough)
+                            + " until end of turn";
+                    }
+                }
+                break;
+            }
             case Kind::Mana:
             {
                 kind = "mana"; card = choice.mana.name;
@@ -6241,6 +6263,13 @@ static void WriteUpkeepPriorityDecisionJson(std::ostream& os, const GameState& s
         os << "{\"index\":" << i << ",\"kind\":"; JsonStr(os,kind);
         os << ",\"name\":"; JsonStr(os,card);
         os << ",\"label\":"; JsonStr(os,label);
+        FixedBurnPin burn_target;
+        const bool pinned_burn_target = choice.kind == Kind::Spell
+            && DecodeFixedBurnPin(choice.action.tutor_target.str(), burn_target);
+        const int board_target = choice.kind == Kind::Spell ? choice.action.enchant_target : 0;
+        os << ",\"target_first\":" << (pinned_burn_target ? burn_target.first
+                                             : board_target > 0 ? board_target : -2)
+           << ",\"target_second\":" << (pinned_burn_target ? burn_target.second : -2);
         os << ",\"card_number\":" << (choice.kind == Kind::Mana ? choice.mana.num : choice.kind == Kind::AttackTrigger
                ? choice.attack_trigger.source.m_number : choice.card_number)
            << ",\"activation_source_number\":" << choice.action.sac_source_id

@@ -345,6 +345,33 @@ TEST_CASE("Extra Turns second Lens setup credit requires current-turn mana payba
     CHECK(policy.LensImprintValueBonus(s, s.battlefield[1]) >= 0);
 }
 
+TEST_CASE("Firebreathing enumerates Lens into Skyship Stalker off five Snow Mountains")
+{
+    Load();
+    GameState s;
+    static const FirebreathingProvider firebreathing;
+    s.m_provider = &firebreathing;
+    s.turn_number = 5;
+    for (int i = 0; i < 5; ++i) { Put(s, "Snow-Covered Mountain", 100 + i); }
+    s.players[0].hand.push_back(Copy("Extraplanar Lens", 200));
+    s.players[0].hand.push_back(Copy("Skyship Stalker", 201));
+
+    const auto plans = TurnSolver::EnumerateMainPlans(s, true);
+    bool found = false;
+    for (const auto& plan : plans)
+    {
+        int lens = -1, stalker = -1;
+        for (int i = 0; i < static_cast<int>(plan.actions.size()); ++i)
+        {
+            const Action& a = plan.actions[static_cast<std::size_t>(i)];
+            if (a.card_name == "Extraplanar Lens" && a.chosen_x > 0) { lens = i; }
+            if (a.card_name == "Skyship Stalker") { stalker = i; }
+        }
+        if (lens >= 0 && lens < stalker) { found = true; break; }
+    }
+    CHECK(found);
+}
+
 TEST_CASE("Extra Turns Horn draws on a played land and not a put land")
 {
     Load();

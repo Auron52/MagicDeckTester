@@ -106,7 +106,7 @@ function makeFetch() {
 }
 
 // ---- build a jsdom window running index.html's real script -----------------------
-function buildDom() {
+function buildDom(pendingReferenceSnapshot) {
   let html = fs.readFileSync(path.join(PLAY, 'index.html'), 'utf8');
   const lb = fs.readFileSync(path.join(PLAY, 'linebuild.js'), 'utf8');
   // Inline linebuild.js (browser loads it via <script src="/linebuild.js">); jsdom won't fetch it.
@@ -116,6 +116,7 @@ function buildDom() {
     url: 'http://localhost/',
     beforeParse(window) {
       window.fetch = makeFetch();
+      if (pendingReferenceSnapshot) window.localStorage.setItem('mdt_pending_references_v1', pendingReferenceSnapshot);
       // scryfall image loads / localStorage are already inert-safe under jsdom; nothing else to stub.
     },
   });
@@ -153,6 +154,49 @@ function buildDom() {
   // the MDFC test below drives them directly against a synthetic decision.
   win.document.body.appendChild(acc);
   return win;
+}
+
+async function testReferenceSaveRecovery() {
+  const fails = [], check = (ok, message) => { if (!ok) fails.push(message); };
+  const key = 'mdt_pending_references_v1';
+  const first = buildDom(); await settle(first);
+  const state = S(first);
+  first.document.getElementById('seed').value = '9';
+  state.choices = [0, 0, 1, -1, 2];
+  const originalFetch = first.fetch;
+  first.fetch = (url, opts) => url === '/api/save-reference'
+    ? Promise.reject(new Error('viewer stopped')) : originalFetch(url, opts);
+  await first.saveRef(false);
+  const snapshot = first.localStorage.getItem(key);
+  const pending = JSON.parse(snapshot || '[]');
+  check(pending.length === 1, 'failed save keeps one pending reference');
+  check(pending[0]?.payload?.seed === 9 &&
+        JSON.stringify(pending[0]?.payload?.choices) === JSON.stringify(state.choices),
+        'pending reference preserves the submitted seed and choices');
+  check(!!first.document.querySelector('#pendingrefs [data-pending-ref]'),
+        'failed save offers a visible retry button');
+  first.close();
+
+  const second = buildDom(snapshot); await settle(second);
+  const retry = second.document.querySelector('#pendingrefs [data-pending-ref]');
+  check(!!retry, 'retry button survives a page reload');
+  let submitted;
+  const secondFetch = second.fetch;
+  second.fetch = (url, opts) => {
+    if (url === '/api/save-reference') {
+      submitted = JSON.parse(opts.body);
+      return Promise.resolve({ok:true,json:()=>Promise.resolve({savedAs:'references/Firebreathing/recovered.json'})});
+    }
+    return secondFetch(url, opts);
+  };
+  if (retry) await retry.onclick();
+  check(JSON.stringify(submitted) === JSON.stringify(pending[0]?.payload),
+        'retry posts the original payload, even after a reload');
+  check(JSON.parse(second.localStorage.getItem(key) || '[]').length === 0 &&
+        !second.document.querySelector('#pendingrefs [data-pending-ref]'),
+        'successful retry clears the pending reference');
+  second.close();
+  return fails;
 }
 
 // Graveyard cards share one line verb, but only Retrace pays the additional land discard.
@@ -1544,6 +1588,148 @@ function testBlinkBoardTargeting(win) {
   return fails;
 }
 
+function testBraidUpkeepSegment(win) {
+  const S=win.__getS(), fails=[];
+  const chk=(ok,message)=>{ if(!ok) fails.push(message); };
+  const base={type:'upkeep_priority',decision_index:991,priority_window:'upkeep',turn:4,phase:'upkeep',
+    stack_size:0,me:{life:20,library_size:40,graveyard:['Lightning Bolt'],floating_mana:{R:3},
+      hand:[{name:'Comet Storm',num:20,kind:'nonpermanent'},
+            {name:'Skyship Stalker',num:21,kind:'permanent'},
+            {name:'Lightning Bolt',num:22,kind:'nonpermanent'}],
+      battlefield:[{name:'Braid of Fire',num:10,idx:0,is_land:false},
+                   {name:'Inferno Titan',num:11,idx:1,is_land:false},
+                   {name:'Snow-Covered Mountain',num:12,idx:2,is_land:true}]},
+    opponent:{life:20,battlefield:[{name:'1/1 Creature',num:77,idx:3,is_land:false}]},options:[
+      {index:0,kind:'pass',label:'Pass — end upkeep'},
+      {index:1,kind:'spell',name:'Comet Storm',cast_card_number:20,label:'Cast Comet Storm'},
+      {index:2,kind:'activation',name:'Inferno Titan',card_number:11,label:'Firebreathing — Inferno Titan'},
+      {index:3,kind:'activation',name:'Inferno Titan',activation_source_number:11,label:'Other instant ability'},
+      {index:4,kind:'mana',name:'Snow-Covered Mountain',card_number:12,label:'Activate mana: Snow-Covered Mountain'},
+      {index:5,kind:'spell',name:'Lightning Bolt',cast_card_number:22,target_first:0,target_second:-2,label:'Lightning Bolt → opponent'},
+      {index:6,kind:'spell',name:'Lightning Bolt',cast_card_number:22,target_first:77,target_second:-2,label:'Lightning Bolt → 1/1 Creature'},
+      {index:7,kind:'spell',name:'Lightning Bolt',cast_card_number:22,target_first:-1,target_second:-2,label:'Lightning Bolt → you'},
+    ]};
+  S.decision=base; S.over=false; S.plan=[]; S.busy=false; S.upkeepFocus=null; S.upkeepPlan=[]; S.upkeepRun=null;
+  win.renderBoard();
+  chk(win.document.getElementById('decpanel').classList.contains('prompt'), 'Braid upkeep is not a bottom prompt');
+  chk(win.document.getElementById('decback').style.display==='none', 'Braid upkeep still blocks the board');
+  chk(!!win.document.querySelector('.zone.hand .thumb[data-upkeep-hand="20"].selectable'), 'legal instant is not clickable in hand');
+  chk(!!win.document.querySelector('.zone.hand .thumb[data-name="Skyship Stalker"].handdim'), 'main-phase creature is not dimmed');
+  chk(!!win.document.querySelector('#playfield .thumb[data-num="11"].selectable'), 'legal ability source is not highlighted');
+  chk(!!win.document.querySelector('#playfield .thumb[data-num="10"].handdim'), 'Braid itself is not inaccessible');
+  chk(!!win.document.querySelector('.zone.gy .thumb.handdim'), 'inaccessible graveyard card is not dimmed');
+  chk(!win.document.querySelector('#tapmana'), 'manual mana tap is offered during Braid upkeep');
+  chk(!win.document.querySelector('#decpanel [data-upkeep="4"]'), 'Braid segment displays a mana-tap choice');
+  const beforeChoices=S.choices.length;
+  win.document.querySelector('.zone.hand .thumb[data-upkeep-hand="20"]').click();
+  chk((S.upkeepPlan||[]).length===1 && S.upkeepPlan[0].label==='Cast Comet Storm', 'hand spell did not enter the upkeep plan');
+  chk(S.choices.length===beforeChoices, 'staging an upkeep action resolved it before confirmation');
+  chk(!!win.document.querySelector('#upkeep-resolve:not([disabled])'), 'staged upkeep plan cannot be resolved');
+  chk(win.upkeepPlanKey({kind:'pass',label:'Pass — end upkeep'})===
+      win.upkeepPlanKey({kind:'pass',label:'Pass — resolve Comet Storm'}), 'queued pass cannot resolve a staged spell');
+  win.document.querySelector('#playfield .thumb[data-num="11"]').click();
+  chk(!!win.document.querySelector('#decpanel [data-upkeep-stage="2"]') &&
+      !!win.document.querySelector('#decpanel [data-upkeep-stage="3"]'), 'source click does not reveal both legal abilities');
+  win.document.querySelector('#decpanel [data-upkeep-stage="2"]').click();
+  chk((S.upkeepPlan||[]).length===2, 'board ability did not append to the upkeep plan');
+  win.document.querySelector('#upkeep-clear').click();
+  chk((S.upkeepPlan||[]).length===0 && !!win.document.querySelector('#upkeep-resolve[disabled]'), 'clearing the upkeep plan failed');
+  win.document.querySelector('.zone.hand .thumb[data-upkeep-hand="22"]').click();
+  chk(!!S.upkeepAim && !!win.document.querySelector('.life b.opp.selectable') &&
+      !!win.document.querySelector('.zone.oppz .thumb[data-num="77"].selectable'),
+      'a targeted upkeep spell does not offer targets on the board');
+  chk(!win.document.querySelector('#decpanel [data-upkeep-stage="5"]'),
+      'targeted upkeep spell reverted to a target button list');
+  win.document.querySelector('.zone.oppz .thumb[data-num="77"]').click();
+  chk((S.upkeepPlan||[]).length===1 && S.upkeepPlan[0].label==='Lightning Bolt → 1/1 Creature'
+      && !S.upkeepAim, 'clicking a board target did not stage the exact Bolt variant');
+  win.document.querySelector('#upkeep-clear').click();
+  win.document.querySelector('.zone.hand .thumb[data-upkeep-hand="22"]').click();
+  win.document.querySelector('.life b.opp').click();
+  chk((S.upkeepPlan||[]).length===1 && S.upkeepPlan[0].label==='Lightning Bolt → opponent'
+      && !S.upkeepAim, 'clicking the opponent life total did not stage Bolt to opponent');
+  win.document.querySelector('#upkeep-clear').click();
+  win.document.querySelector('.zone.hand .thumb[data-upkeep-hand="20"]').click();
+  win.document.querySelector('#playfield .thumb[data-num="11"]').click();
+  win.document.querySelector('#decpanel [data-upkeep-stage="2"]').click();
+  const committed=[];
+  const fakeCommit=(frame,index)=>committed.push({index,auto:!!frame._autoStep});
+  win.resolveUpkeepPlan(base,fakeCommit);
+  chk(committed.length===1 && committed[0].index===1 && !committed[0].auto,
+      'Resolve plan did not commit the first staged response as the user step');
+  const next={...base,decision_index:992,options:[
+    {...base.options[0],label:'Pass — resolve Comet Storm'},
+    {...base.options[2],index:8}]};
+  win.continueUpkeepPlan(next,fakeCommit);
+  chk(committed.length===2 && committed[1].index===8 && committed[1].auto && !S.upkeepRun,
+      'Resolve plan did not rematch and commit the second response as one undo group');
+  S.decision=base; S.upkeepPlan=[]; win.renderBoard();
+  win.document.querySelector('.zone.hand .thumb[data-upkeep-hand="22"]').click();
+  win.document.querySelector('.zone.oppz .thumb[data-num="77"]').click();
+  win.resolveUpkeepPlan(base,fakeCommit);
+  chk(committed.at(-1)?.index===6 && S.upkeepRun?.pendingTarget===77,
+      'Resolve plan lost its chosen board target');
+  const spellPriority={...base,decision_index:995,options:[
+    {...base.options[0],label:'Pass — resolve Lightning Bolt'}]};
+  chk(!win.continueUpkeepPlan(spellPriority,fakeCommit) && S.upkeepRun?.pendingTarget===77,
+      'intervening spell priority cleared the selected board target');
+  const target={type:'target',turn:4,me:base.me,opponent:base.opponent,options:[
+    {index:40,label:'Opponent (face)',targets:[{kind:'player',index:1}]},
+    {index:41,label:'1/1 Creature',targets:[{kind:'permanent',index:3}]}]};
+  win.continueUpkeepTarget(target,fakeCommit);
+  chk(committed.at(-1)?.index===41 && committed.at(-1)?.auto && !S.upkeepRun,
+      'Resolve plan did not auto-confirm the chosen target');
+  S.decision=base; S.upkeepPlan=[];
+  win.stageUpkeepOption(base,6); // creature-targeted Bolt, then a face-targeted Bolt on the stack
+  win.stageUpkeepOption(base,5);
+  win.resolveUpkeepPlan(base,fakeCommit);
+  win.continueUpkeepPlan({...base,decision_index:996},fakeCommit);
+  chk(S.upkeepRun?.targetStack?.join(',')==='77,0',
+      'stacked targeted spells did not preserve both board picks');
+  win.continueUpkeepTarget(target,fakeCommit);
+  chk(committed.at(-1)?.index===40 && S.upkeepRun?.pendingTarget===77,
+      'the top spell did not use its own face target first: '+JSON.stringify({last:committed.at(-1),run:S.upkeepRun}));
+  win.continueUpkeepTarget(target,fakeCommit);
+  chk(committed.at(-1)?.index===41 && !S.upkeepRun,
+      'the lower spell did not retain its creature target: '+JSON.stringify({last:committed.at(-1),run:S.upkeepRun}));
+  const multi={...base,decision_index:997,
+    me:{...base.me,hand:[...base.me.hand,{name:'Searing Blaze',num:24,kind:'nonpermanent'}]},
+    options:[base.options[0],
+    {index:30,kind:'spell',name:'Searing Blaze',cast_card_number:24,
+      target_first:0,target_second:77,label:'Searing Blaze → opponent, 1/1 Creature'},
+    {index:31,kind:'spell',name:'Searing Blaze',cast_card_number:24,
+      target_first:-1,target_second:11,label:'Searing Blaze → you, Inferno Titan'}]};
+  S.decision=multi; S.upkeepPlan=[]; win.renderBoard();
+  win.document.querySelector('.zone.hand .thumb[data-upkeep-hand="24"]').click();
+  win.document.querySelector('.life b.opp').click();
+  chk(S.upkeepAim?.step===2 && !S.upkeepPlan.length,
+      'first Searing Blaze board target staged the spell before the second target');
+  win.document.querySelector('.zone.oppz .thumb[data-num="77"]').click();
+  chk(S.upkeepPlan[0]?.key===win.upkeepPlanKey(multi.options[1]) && !S.upkeepAim,
+      'second Searing Blaze board target did not stage the exact two-target spell');
+  win.resolveUpkeepPlan(multi,fakeCommit);
+  win.continueUpkeepTarget(target,fakeCommit);
+  chk(committed.at(-1)?.index===40 && S.upkeepRun?.pendingTarget===77,
+      'paired burn did not confirm its first board target');
+  win.continueUpkeepTarget(target,fakeCommit);
+  chk(committed.at(-1)?.index===41 && !S.upkeepRun,
+      'paired burn did not confirm its second board target');
+  const rage={...base,decision_index:994,
+    me:{...base.me,hand:[...base.me.hand,{name:'Temur Battle Rage',num:23,kind:'nonpermanent'}]},
+    options:[base.options[0],{index:9,kind:'spell',name:'Temur Battle Rage',
+      cast_card_number:23,target_first:11,target_second:-2,label:'Temur Battle Rage → Inferno Titan'}]};
+  S.decision=rage; S.upkeepPlan=[]; win.renderBoard();
+  win.document.querySelector('.zone.hand .thumb[data-upkeep-hand="23"]').click();
+  chk(!!S.upkeepAim, 'one legal Rage target did not enter board target mode');
+  win.document.querySelector('#playfield .thumb[data-num="11"]').click();
+  chk(S.upkeepPlan[0]?.label==='Temur Battle Rage → Inferno Titan',
+      'one legal Rage target was not staged from its board creature');
+  S.decision={...base,decision_index:993,me:{...base.me,battlefield:base.me.battlefield.slice(1)}};
+  win.renderBoard();
+  chk(win.document.getElementById('decpanel').classList.contains('modal'), 'non-Braid upkeep lost its existing modal');
+  return fails;
+}
+
 // MORPH hand badges, DOM-only (Den Protector: the face-down cast, down+up at once, and the hand-source
 // "↑ flip it" that turns the face-down copy queued THIS line face up where it sits in the queue).
 function testMorphHandBadges(win) {
@@ -2620,6 +2806,19 @@ async function testMorph() {
 }
 
 (async () => {
+  if (process.argv.includes('--only-ref-recovery')) {
+    const fails = await testReferenceSaveRecovery();
+    fails.forEach(m => console.error('reference recovery: ' + m));
+    if (!fails.length) console.log('✓ reference save survives server failure and page reload');
+    process.exit(fails.length ? 1 : 0);
+  }
+  if (process.argv.includes('--only-braid-upkeep')) {
+    const w=buildDom(); await settle(w);
+    const fails=testBraidUpkeepSegment(w); w.close();
+    fails.forEach(m=>console.error('Braid upkeep: '+m));
+    if(!fails.length) console.log('✓ Braid upkeep staged plan and board controls');
+    process.exit(fails.length?1:0);
+  }
   if (process.argv.includes('--only-morph')) {
     let fails;
     { const w = buildDom(); await settle(w); fails = testMorphHandBadges(w); await settle(w); w.close();
@@ -2764,6 +2963,9 @@ async function testMorph() {
     const emFails = testEquipMoveRendersOnce(win);
     if (emFails.length) { anyFail = true; console.log(`✗ equip move: ${emFails.length} fail`); emFails.forEach(m => console.log('  - ' + m)); }
     else { console.log('✓ equip move (re-host to the SECOND same-named creature; drawn once, not in two places)'); }
+    const buFails = testBraidUpkeepSegment(win);
+    if (buFails.length) { anyFail = true; console.log(`✗ Braid upkeep segment: ${buFails.length} fail`); buFails.forEach(m => console.log('  - ' + m)); }
+    else { console.log('✓ Braid upkeep uses highlighted hand/board actions and a bottom prompt'); }
   }
   // The primary button must not pass the phase because a commit emptied the queue under it
   // (needs a real frame with a floating pool, so it runs on its own).

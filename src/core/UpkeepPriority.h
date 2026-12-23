@@ -17,7 +17,7 @@
 // decision, and an empty prefix never silently supplies a default pass.
 struct UpkeepResponseChoice
 {
-    enum class Kind { Pass, Spell, Activation, Mana, MiracleAccept, MiracleDecline, LandSearch, TutorResolve, AttackTrigger };
+    enum class Kind { Pass, Spell, Activation, Mana, MiracleAccept, MiracleDecline, LandSearch, TutorResolve, AttackTrigger, Firebreath };
     Kind kind = Kind::Pass;
     int menu_rank = -1; // exact ordinal in the deterministic current menu
     Action action;
@@ -130,6 +130,25 @@ inline std::vector<UpkeepResponseChoice> CollectUpkeepResponses(const GameState&
         Choice choice; choice.kind = Choice::Kind::Activation; choice.action = action;
         out.push_back(std::move(choice));
     }
+    for (const int source_number : GameEngine::UpkeepFirebreathOptions(state))
+    {
+        Choice choice; choice.kind = Choice::Kind::Firebreath; choice.card_number = source_number;
+        out.push_back(std::move(choice));
+    }
+    // Braid's upkeep mana is spent by the chosen spell or ability's ordinary
+    // payment path. Manual source taps clutter the human response menu and do
+    // not offer another way to use the expiring Braid mana.
+    bool braid_window = false;
+    if (HumanPlayActive() && state.phase == Phase::Beginning && state.step == Step::Upkeep)
+    {
+        for (const Permanent& source : state.battlefield)
+        {
+            if (source.controller_index != state.active_player_index || source.def_absent) { continue; }
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(source.card);
+            if (d && d->params.cumulative_upkeep_add_red > 0) { braid_window = true; break; }
+        }
+    }
+    if (braid_window) { return RankedUpkeepResponses(std::move(out)); }
     for (const Permanent& source : state.battlefield)
     {
         if (source.controller_index != state.active_player_index || source.card.m_number <= 0) { continue; }
@@ -227,6 +246,7 @@ inline UpkeepResponseResult ApplyUpkeepResponseStep(GameState& state, GameEngine
             ok = game.PassUpkeepPriority(state); break;
         case Kind::Spell: ok = game.AnnounceUpkeepSpell(state, choice.action); break;
         case Kind::Activation: ok = game.ActivateUpkeepResponse(state, choice.action); break;
+        case Kind::Firebreath: ok = game.ActivateUpkeepFirebreath(state, choice.card_number); break;
         case Kind::Mana: ok = ApplyEnginePreTap(state, choice.mana).empty(); break;
         case Kind::MiracleAccept: ok = game.AnnounceUpkeepMiracle(state, choice.card_number); break;
         case Kind::MiracleDecline: ok = game.ChooseUpkeepMiracle(state, choice.card_number, false); break;

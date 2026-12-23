@@ -33545,6 +33545,41 @@ inline std::vector<int> RebuildDeclaredAttackersAfterPriority(GameState& state, 
 // of TapForCostShared -- the same hazard SpendSurplusOnDamageSinks documents), which shifts every
 // battlefield index. When that happens the indices are re-derived by per-copy id (Card::m_number)
 // IN PLACE, so the caller's post-pump uses (FireAttackDigAttach, ResolveCombatDamage) stay correct.
+inline bool ApplyPlainSelfFirebreathingBonus(GameState& state, int controller, int source_id)
+{
+    const auto source = std::find_if(state.battlefield.begin(), state.battlefield.end(),
+        [&](const Permanent& p) { return p.controller_index == controller && p.card.m_number == source_id; });
+    if (source == state.battlefield.end()) { return false; }
+    const CardDefinition* d = CardDatabase::Instance().LookupCached(source->card);
+    if (!d || !d->params.firebreathing_cost.has_value() || d->params.firebreathing_power <= 0
+        || d->params.firebreathing_discard || d->params.firebreathing_grants_lifelink
+        || d->params.firebreathing_remove_oil_counters > 0) { return false; }
+    Permanent& pumped = *source;
+    pumped.temp_power_bonus += d->params.firebreathing_power;
+    pumped.temp_tough_bonus += d->params.firebreathing_tough;
+    if (d->params.firebreathing_threshold_power > 0
+        && d->params.firebreathing_threshold_damage > 0
+        && pumped.EffectivePower() == d->params.firebreathing_threshold_power)
+    {
+        const int opp = 1 - controller;
+        const int before = state.players[opp].life;
+        const int damage_lost = -lifechange::ChangeNoEvents(state, opp,
+            -(d->params.firebreathing_threshold_damage));
+        if (damage_lost > 0) { state.opponent_lost_life_this_turn = true; }
+        state.MarkPlayerDealtDamage(opp, d->params.firebreathing_threshold_damage);
+        FireOppLifeLossWatchers(state, opp, damage_lost);
+        if (g_play_event_sink && !g_tap_speculating)
+        {
+            EmitPlayEvent(state.turn_number, "damage", pumped.card.m_name.str()
+                + " (power " + std::to_string(d->params.firebreathing_threshold_power)
+                + "): " + std::to_string(d->params.firebreathing_threshold_damage)
+                + " to opponent (" + std::to_string(before) + "\xE2\x86\x92"
+                + std::to_string(before - damage_lost) + ")");
+        }
+    }
+    return true;
+}
+
 inline int ApplyFirebreathing(GameState& state, int controller,
                               std::vector<int>& attacker_indices, ManaPool pool,
                               int max_activations = std::numeric_limits<int>::max(),
@@ -33710,38 +33745,8 @@ inline int ApplyFirebreathing(GameState& state, int controller,
             const CardDefinition* d =
                 CardDatabase::Instance().LookupCached(state.battlefield[best_self_idx].card);
             PayFromPool(pool, d->params.firebreathing_cost.value());
-            state.battlefield[best_self_idx].temp_power_bonus += d->params.firebreathing_power;
-            // "+1/+1" (Nirkana Revenant's {B}): the toughness half too. 0 for every +N/+0 firebreather
-            // (Scourge, Shivan, Inferno), so only a +P/+T self pump moves (USER 2026-12-16: Nirkana was
-            // pumped as +1/+0 in combat).
-            state.battlefield[best_self_idx].temp_tough_bonus += d->params.firebreathing_tough;
-            // Inferno of the Star Mounts: "When its power becomes 20 THIS WAY, it deals 20 damage
-            // to any target." The crossing increment came from this ability (we are inside its
-            // activation), so the equality test here is exactly the trigger condition; other pumps
-            // that contributed to the total legitimately count. "Any target" collapses to the
-            // opponent's face (the Scourge precedent) and is dealt as LIFE LOSS, so the rollout's
-            // win projection counts it. Inert (threshold 0) for every other firebreather.
-            if (d->params.firebreathing_threshold_power > 0
-                && d->params.firebreathing_threshold_damage > 0
-                && state.battlefield[best_self_idx].EffectivePower()
-                       == d->params.firebreathing_threshold_power)
-            {
-                const int opp = 1 - controller;
-                const int before = state.players[opp].life;
-                const int damage_lost = -lifechange::ChangeNoEvents(state, opp, -(d->params.firebreathing_threshold_damage));
-                if (damage_lost > 0) { state.opponent_lost_life_this_turn = true; }
-                state.MarkPlayerDealtDamage(opp, d->params.firebreathing_threshold_damage);
-                FireOppLifeLossWatchers(state, opp, damage_lost);   // Exquisite Blood
-                if (g_play_event_sink && !g_tap_speculating)
-                {
-                    EmitPlayEvent(state.turn_number, "damage",
-                                  state.battlefield[best_self_idx].card.m_name.str()
-                                  + " (power " + std::to_string(d->params.firebreathing_threshold_power)
-                                  + "): " + std::to_string(d->params.firebreathing_threshold_damage)
-                                  + " to opponent (" + std::to_string(before) + "\xE2\x86\x92"
-                                  + std::to_string(before - damage_lost) + ")");
-                }
-            }
+            ApplyPlainSelfFirebreathingBonus(state, controller,
+                state.battlefield[best_self_idx].card.m_number);
         }
         else
         {

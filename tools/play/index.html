@@ -101,6 +101,11 @@
       font-size:11px; font-weight:700; display:flex; align-items:center; justify-content:center; }
   #planbar .chip.land .nm { color:var(--land); } #planbar .chip.spell .nm { color:var(--spell); }
   #planbar .chip .x { cursor:pointer; color:var(--muted); margin-left:2px; } #planbar .chip .x:hover { color:var(--bad); }
+  #decpanel .chips { display:flex; gap:6px; flex-wrap:wrap; margin:8px 0; }
+  #decpanel .chip { display:inline-flex; align-items:center; gap:6px; padding:5px 7px;
+    border:1px solid var(--line); border-radius:6px; background:#2a313b; font-size:12px; }
+  #decpanel .chip button { padding:0 3px; border:0; background:none; color:var(--muted); cursor:pointer; }
+  #decpanel .chip button:hover { color:var(--bad); }
   #planbar .chip.aura { cursor:grab; } #planbar .chip.aura:active { cursor:grabbing; }   /* drag onto a creature to (re)aim */
   .enchgroup .aura-plan { cursor:grab; }
   #planbar .empty { color:var(--muted); font-size:12px; flex:1; }
@@ -670,6 +675,7 @@
      (the startup scan protected files that were only in the working tree, or the backup dir is on
      storage that will not survive a container rebuild). -->
 <div id="refsafety" class="staleserver" style="display:none"></div>
+<div id="pendingrefs" class="staleserver" style="display:none"></div>
 
 <main>
   <section id="board"><div class="hint">Start a new game.</div></section>
@@ -2663,6 +2669,78 @@ function wireComboOffButton(){
 function renderComboOff(){
   const el = $('combooff'); if (el) { el.style.display='none'; el.innerHTML=''; }
 }
+function braidUpkeepSegment(d){
+  return !!(d && d.type==='upkeep_priority' && d.priority_window==='upkeep' &&
+    (d.me?.battlefield||[]).some(p=>p.name==='Braid of Fire'));
+}
+function upkeepPlanKey(o){
+  if(o.kind==='pass') return 'pass'; // the label changes when a spell is on the stack
+  return [o.kind,o.cast_card_number||0,o.activation_source_number||o.card_number||0,
+    o.target_first??-2,o.target_second??-2,o.name||'',o.label||''].join('|');
+}
+function stageUpkeepOption(d,index){
+  const option=(d.options||[]).find(o=>o.index===index);
+  if(!option || option.kind==='mana') return;
+  S.upkeepPlan=S.upkeepPlan||[];
+  S.upkeepPlan.push({key:upkeepPlanKey(option),kind:option.kind,
+    targetFirst:option.target_first??-2,targetSecond:option.target_second??-2,
+    label:option.kind==='pass'?'Pass priority':(option.label||option.name||'Action')});
+  S.upkeepFocus=null;
+  S.upkeepAim=null;
+  renderBoard();
+}
+function resolveUpkeepPlan(d, commit=pushChoice){
+  if(S.busy || S.decision!==d || !(S.upkeepPlan||[]).length) return;
+  S.upkeepRun={turn:turnKey(d),items:S.upkeepPlan.slice()};
+  S.upkeepPlan=[];
+  continueUpkeepPlan(d, commit);
+}
+function continueUpkeepPlan(d, commit=pushChoice){
+  const run=S.upkeepRun;
+  if(!run) return false;
+  // Announcing a spell can open another priority menu (Pass to resolve) before
+  // the engine asks for its target. Keep the board pick through that menu.
+  if(!run.items.length){ if(!(run.targetStack||[]).length) S.upkeepRun=null; return false; }
+  if(!braidUpkeepSegment(d) || turnKey(d)!==run.turn){ S.upkeepRun=null; return false; }
+  const next=run.items[0];
+  const option=(d.options||[]).find(o=>upkeepPlanKey(o)===next.key);
+  if(!option){
+    S.upkeepRun=null;
+    flashHint('The next upkeep action is no longer legal. Choose a new plan from this board.');
+    return false;
+  }
+  run.items.shift();
+  if(next.targetFirst!==-2){
+    run.targetStack=run.targetStack||[];
+    if(next.targetSecond!==-2) run.targetStack.push(next.targetSecond);
+    run.targetStack.push(next.targetFirst);
+    run.pendingTarget=next.targetFirst;
+  }
+  d._autoStep=!!run.started;
+  run.started=true;
+  commit(d,option.index,option.label||option.name||'Upkeep response');
+  if(!run.items.length && !(run.targetStack||[]).length) S.upkeepRun=null;
+  return true;
+}
+function continueUpkeepTarget(d, commit=pushChoice){
+  const run=S.upkeepRun;
+  if(!run || !(run.targetStack||[]).length || d.type!=='target') return false;
+  const number=run.targetStack.at(-1);
+  const picked=number===0 ? {kind:'player',index:1}
+              : number===-1 ? {kind:'player',index:0}
+              : (()=>{const p=[...(d.me?.battlefield||[]),...(d.opponent?.battlefield||[])]
+                         .find(p=>p.num===number);
+                       return p ? {kind:'permanent',index:p.idx} : null;})();
+  const option=picked && (d.options||[]).find(o=>o.targets?.length===1 &&
+    o.targets[0].kind===picked.kind && o.targets[0].index===picked.index);
+  if(!option){ S.upkeepRun=null; return false; }
+  run.targetStack.pop();
+  run.pendingTarget=run.targetStack.at(-1)??null;
+  d._autoStep=true;
+  if(!run.items.length && !run.targetStack.length) S.upkeepRun=null;
+  commit(d,option.index,option.label||'Upkeep target');
+  return true;
+}
 function renderBoard() {
   renderComboOff();
   const d = S.decision, board = $('board');
@@ -2672,6 +2750,7 @@ function renderBoard() {
   // clickable) underneath.
   const isMain = !S.over && d.type === 'main_phase';
   const dec = (!S.over && SUBDECISIONS.includes(d.type)) ? d.type : null;
+  const upkeepSegment = braidUpkeepSegment(d);
   const boardClick = dec==='target' || dec==='bounce' || dec==='sacrifice' || dec==='legend_keep' || dec==='vial_charge' || dec==='attach_host' || dec==='flicker' || dec==='champion' || dec==='face_up' || dec==='treasurify';
   if (boardClick && S._selFor !== d.decision_index) initBoardSel(d);
   // HAND-CLICK decisions -- the hand's answer to boardClick. The objects being chosen among are
@@ -2922,6 +3001,13 @@ function renderBoard() {
     let hrow = hnorm.map(c=>{
       const nm = typeof c==='string' ? c : c.name;
       const t  = bfThumb({name:nm, is_land:(c&&c.kind==='land')});
+      if (upkeepSegment) {
+        const num = (c&&c.num)||0;
+        const legal = (d.options||[]).some(o=>o.kind==='spell' &&
+          ((num>0 && o.cast_card_number===num) || (!o.cast_card_number && o.name===nm)));
+        return legal ? t.replace('class="thumb ', `data-upkeep-hand="${num}" data-upkeep-name="${esc(nm)}" class="thumb selectable `)
+                     : t.replace('class="thumb ', 'class="thumb handdim ');
+      }
       if (!handClick) return t;
       const oi = fcByName[nm];
       if (oi===undefined) return t.replace('class="thumb ', 'class="thumb handdim ');
@@ -2950,7 +3036,8 @@ function renderBoard() {
       hrow += `<span class="stagedsep">⟂ exiled<br>playable</span>`+stg;
     }
     h += `<div class="zone hand"><h3>Hand (${hnorm.length})`+
-         (handClick?` <span class="help">click a highlighted card to cast it for free — ✓ marks your pick</span>`:'')+
+         (handClick?` <span class="help">click a highlighted card to cast it for free — ✓ marks your pick</span>`
+         : upkeepSegment?` <span class="help">highlighted instants can be cast during upkeep</span>`:'')+
          `</h3><div class="row">`+(hrow||'<span class="hint">none</span>')+`</div></div>`;
   }
   if (me.graveyard && me.graveyard.length) {
@@ -4853,6 +4940,69 @@ function toggleSel(d, key, max){
 // Add highlight classes + click handlers to the real board for an active target/bounce/vial decision.
 function wireDecisionBoard(d, dec){
   const board=$('board');
+  if (braidUpkeepSegment(d)) {
+    if (S._upkeepFor!==d.decision_index) { S._upkeepFor=d.decision_index; S.upkeepFocus=null; }
+    const opts=d.options||[];
+    const choose=(matches,zone,num,name)=>{
+      // Fixed burn and Aura options already own their targets in this menu.
+      // Select them on the battlefield, one click per target.
+      if(zone==='hand' && matches.length && matches.every(o=>o.target_first!=null
+          && o.target_first!==-2)) {
+        S.upkeepAim={num,name,options:matches,step:1}; S.upkeepFocus=null; renderBoard(); return;
+      }
+      if (matches.length===1) { stageUpkeepOption(d,matches[0].index); return; }
+      S.upkeepAim=null;
+      S.upkeepFocus={zone,num,name}; renderBoard();
+    };
+    board.querySelectorAll('.zone.hand .thumb[data-upkeep-hand]').forEach(t=>{
+      const num=+t.dataset.upkeepHand, name=t.dataset.upkeepName;
+      const matches=opts.filter(o=>o.kind==='spell' &&
+        ((num>0 && o.cast_card_number===num) || (!o.cast_card_number && o.name===name)));
+      if((S.upkeepPlan||[]).some(p=>matches.some(o=>p.key===upkeepPlanKey(o)))) t.classList.add('selected');
+      if(S.upkeepAim && S.upkeepAim.num===num) t.classList.add('selected');
+      t.onclick=e=>{ e.stopPropagation(); choose(matches,'hand',num,name); };
+    });
+    board.querySelectorAll('#playfield .thumb[data-num]').forEach(t=>{
+      const num=+t.dataset.num;
+      const matches=opts.filter(o=>o.kind==='activation' &&
+        (o.activation_source_number===num || o.card_number===num));
+      t.draggable=false;
+      t.onclick=e=>{ e.stopPropagation(); if(matches.length) choose(matches,'board',num,t.dataset.name); };
+      if (matches.length) {
+        t.classList.add('selectable');
+        if((S.upkeepPlan||[]).some(p=>matches.some(o=>p.key===upkeepPlanKey(o)))) t.classList.add('selected');
+      }
+      else t.classList.add('handdim');
+    });
+    board.querySelectorAll('.zone.gy .thumb, .zone.exiledead .thumb, .zone.suspend .thumb').forEach(t=>{
+      t.draggable=false; t.onclick=e=>e.stopPropagation(); t.classList.add('handdim');
+    });
+    if(S.upkeepAim){
+      const aim=S.upkeepAim;
+      const target=number=>aim.options.filter(o=>
+        (aim.step===2 ? o.target_second : o.target_first)===number);
+      const pick=(matches,number)=>{
+        if(aim.step!==2 && matches.some(o=>o.target_second!=null && o.target_second!==-2)) {
+          S.upkeepAim={...aim,options:matches,step:2}; renderBoard(); return;
+        }
+        if(matches.length===1) stageUpkeepOption(d,matches[0].index);
+        else { S.upkeepFocus={zone:'target',num:number,name:aim.name,
+          optionIndices:matches.map(o=>o.index)}; S.upkeepAim=null; renderBoard(); }
+      };
+      for(const [selector,number] of [['.life b.opp',0],['.life b.you',-1]]){
+        const t=board.querySelector(selector), matches=target(number);
+        if(t && matches.length){ t.classList.add('facetgt','selectable');
+          t.onclick=e=>{e.stopPropagation();pick(matches,number);}; }
+      }
+      board.querySelectorAll('.zone.oppz .thumb[data-num], #playfield .thumb[data-num]').forEach(t=>{
+        const matches=target(+t.dataset.num);
+        if(matches.length){ t.classList.remove('handdim'); t.classList.add('selectable');
+          t.onclick=e=>{e.stopPropagation();pick(matches,+t.dataset.num);}; }
+        else {t.classList.remove('selectable');t.classList.add('handdim');}
+      });
+    }
+    return;
+  }
   // Hand-click decisions (free_cast with zone:"hand"): the read-only hand row rendered its candidate
   // thumbs with data-hpick, so clicking one IS the pick. Clicking the current pick again clears it,
   // which is the same gesture as declining -- the Decline button in the prompt says so explicitly.
@@ -4958,7 +5108,7 @@ function renderDecisionPanel(d, dec){
   const panelScroll=sameDecision ? panel.scrollTop : 0;
   const gridScroll=sameDecision ? [...panel.querySelectorAll('.tutgrid')].map(g=>g.scrollTop) : [];
   const isLook = dec==='scry'||dec==='surveil'||dec==='reorder'||dec==='exile_reorder'||dec==='bottom_order';
-  const isModal = isLook || dec==='attack_defender' || dec==='upkeep_priority' || dec==='dig' || dec==='discard' || dec==='dredge' || dec==='expressive_iteration' || dec==='retrace_discard'
+  const isModal = isLook || dec==='attack_defender' || (dec==='upkeep_priority' && !braidUpkeepSegment(d)) || dec==='dig' || dec==='discard' || dec==='dredge' || dec==='expressive_iteration' || dec==='retrace_discard'
                 || dec==='replicate' || dec==='mulligan' || dec==='bottom' || dec==='land_entry' || dec==='dragon' || dec==='sac_tutor' || dec==='revive' || dec==='rummage'
                 || dec==='lightpaws' || dec==='firebreathe' || dec==='storage_hold' || dec==='jitte' || dec==='choose_color' || dec==='choose_creature_type' || dec==='choose_abilities' || dec==='creature_type'
                 || dec==='lackey_put' || dec==='demonstrate' || dec==='echo' || dec==='tutor_etb' // centered card-image modals
@@ -5732,6 +5882,33 @@ function commitAttackDefender(d,index){
 }
 function upkeepPriorityPanelHtml(d){
   const attack=d.priority_window==='attack', cleanup=d.priority_window==='cleanup', main=d.priority_window==='main';
+  if (braidUpkeepSegment(d)) {
+    const opts=d.options||[];
+    const focus=S.upkeepFocus;
+    const aim=S.upkeepAim;
+    const pass=opts.find(o=>o.kind==='pass');
+    const focused=focus ? opts.filter(o=>focus.zone==='hand'
+      ? o.kind==='spell' && ((focus.num>0 && o.cast_card_number===focus.num) || (!o.cast_card_number && o.name===focus.name))
+      : focus.zone==='target' ? o.kind==='spell' && focus.optionIndices?.includes(o.index)
+      : o.kind==='activation' && (o.activation_source_number===focus.num || o.card_number===focus.num)) : [];
+    const hand=(d.me?.hand||[]).filter(c=>!c.is_staged);
+    const other=opts.filter(o=>o.kind!=='pass' && o.kind!=='activation' && o.kind!=='mana' &&
+      (o.kind!=='spell' || !hand.some(c=>(o.cast_card_number>0 && c.num===o.cast_card_number) ||
+        (!o.cast_card_number && c.name===o.name))));
+    const plan=S.upkeepPlan||[];
+    let html='<h3>Upkeep plan</h3><div class="sub">Click highlighted cards and abilities to add them in order. Add Pass to resolve a spell or advance; choose targets on the board when prompted.</div>';
+    if(plan.length) html+=`<div class="chips">${plan.map((p,i)=>`<span class="chip"><b>${i+1}.</b> ${esc(p.label)} <button type="button" data-upkeep-remove="${i}" title="Remove from plan">×</button></span>`).join('')}</div>`;
+    if(aim) html+=`<div class="sub">${esc(aim.name)} — click ${aim.step===2?'the second':'a highlighted'} target on the board or life total.</div>`;
+    if(focus && focused.length) html+=`<div class="sub">${esc(focus.name)} — add an action</div>`;
+    html+='<div class="pbtns">';
+    for(const o of focused.concat(other))
+      html+=`<button type="button" data-upkeep-stage="${o.index}" class="ghost">${esc(o.label||o.name)}</button>`;
+    if(pass) html+=`<button type="button" data-upkeep-stage="${pass.index}" class="ghost">Add pass</button>`;
+    if(aim) html+='<button type="button" id="upkeep-cancel-target" class="ghost">Cancel target</button>';
+    html+=`<button type="button" id="upkeep-resolve" class="primary" ${plan.length?'':'disabled'}>Resolve plan</button>`;
+    if(plan.length) html+='<button type="button" id="upkeep-clear" class="ghost">Clear</button>';
+    return html+'</div>';
+  }
   const ordering=attack && (d.options||[]).length>0 && d.options.every(option=>option.kind==='attack_trigger');
   const title=ordering?'Order attack triggers':attack?'Declare attackers':cleanup?'Cleanup':main?'Main phase':'Upkeep';
   const finish=attack?'Pass to continue combat.':cleanup?'Pass to start another cleanup step.':main?'Pass to continue your main phase.':'You may act now, or pass to move to the draw step.';
@@ -6524,8 +6701,18 @@ function wireDecisionPanel(d, dec){
     panel.querySelectorAll('[data-mad]').forEach(b=>b.onclick=()=>commitMadness(d, +b.dataset.mad));
   else if (dec==='attack_defender')
     panel.querySelectorAll('[data-defender]').forEach(b=>b.onclick=()=>commitAttackDefender(d,+b.dataset.defender));
-  else if (dec==='upkeep_priority')
+  else if (dec==='upkeep_priority') {
     panel.querySelectorAll('[data-upkeep]').forEach(b=>b.onclick=()=>commitUpkeepPriority(d,+b.dataset.upkeep));
+    panel.querySelectorAll('[data-upkeep-stage]').forEach(b=>b.onclick=()=>stageUpkeepOption(d,+b.dataset.upkeepStage));
+    panel.querySelectorAll('[data-upkeep-remove]').forEach(b=>b.onclick=()=>{
+      S.upkeepPlan.splice(+b.dataset.upkeepRemove,1); renderBoard();
+    });
+    const resolve=panel.querySelector('#upkeep-resolve'); if(resolve) resolve.onclick=()=>resolveUpkeepPlan(d);
+    const cancel=panel.querySelector('#upkeep-cancel-target'); if(cancel) cancel.onclick=()=>{ S.upkeepAim=null; renderBoard(); };
+    const clear=panel.querySelector('#upkeep-clear'); if(clear) clear.onclick=()=>{
+      S.upkeepPlan=[]; S.upkeepFocus=null; S.upkeepAim=null; renderBoard();
+    };
+  }
   else if (dec==='tutor_etb')
     panel.querySelectorAll('[data-opt]').forEach(b=>b.onclick=()=>commitTutor(d, +b.dataset.opt));
   else if (dec==='echo')
@@ -7756,13 +7943,16 @@ function advanceTo(dec) { (dec&&dec.mdfc_backs||[]).forEach(n=>MDFC_BACKS.add(n)
   // ...and so does an armed MANUAL TAP/PAY mode or a half-open face picker: `taps` is computed
   // per frame off the board the engine just sent, so carrying either across a decision would
   // offer a tap of a permanent that may already be tapped.
-  S.tapMode=false; S.tapPick=null;
+  S.tapMode=false; S.tapPick=null; S.upkeepAim=null;
   // When this decision was reached by an UNDO (user stepping back), suppress the forward-play
   // auto-advance below for THIS one decision: the dead-opponent auto-pass / commit-turn skip exist to
   // spare a FORWARD player clicking through a decided game, but on undo they would instantly re-commit
   // back to the win -- so you could never land INSIDE the winning turn to inspect the board (e.g. "where
   // did Lathliss go"). Consume the flag so normal forward interaction resumes on the next decision.
   const undoing = S.undoing; S.undoing = false;
+  if (undoing || (S.upkeepRun && dec &&
+      (turnKey(dec)!==S.upkeepRun.turn || dec.type==='main_phase')))
+  { S.upkeepRun=null; S.upkeepPlan=[]; }
   // Undo checkpoint: snapshot the history length + graveyard/hand diff state BEFORE this decision's
   // draws/gy are logged. A single forward step appends a VARIABLE number of history lines (draw
   // lines + gy lines + the action), so undo can't just pop one -- it truncates back to this
@@ -7794,6 +7984,7 @@ function advanceTo(dec) { (dec&&dec.mdfc_backs||[]).forEach(n=>MDFC_BACKS.add(n)
   if (!undoing && gyExileBurstAuto(dec)) return;
   if (undoing) { S.sacBurst=null; S.gyExBurst=null; S.coinFlipBatch=null; }
   if (!undoing && coinFlipBatchAuto(dec)) return;
+  if (!undoing && continueUpkeepTarget(dec)) return;
   // Options-menu "let AI decide": auto-reply the heuristic default without surfacing the modal
   // (default for the repetitive shock/reveal land-entry choice). Short-circuits before rendering.
   if (autoResolveDecision(dec)) return;
@@ -7805,6 +7996,10 @@ function advanceTo(dec) { (dec&&dec.mdfc_backs||[]).forEach(n=>MDFC_BACKS.add(n)
   // step()'s S.choices test is the same question only while no side-channel-only steps exist.
   $('undo').disabled = !(S.steps && S.steps.length);
   $('endcontrols').style.display='none'; renderBoard();
+  // An upkeep plan is a sequence of legal priority responses. Recheck each
+  // action against the newly reached engine menu; targeting prompts stay on
+  // the board and resume the sequence after the player answers them.
+  if (!undoing && S.upkeepRun && dec?.type==='upkeep_priority' && continueUpkeepPlan(dec)) return;
   // Game already decided: the lethal spell/combat dropped the opponent to <=0 life, but the engine
   // still offers another main-phase decision (a post-combat Main 2, or a post-lethal draw-breakpoint
   // re-prompt in the SAME main -- e.g. Anti-Lifegain seed 1 game 0, which re-prompts a pre_main at
@@ -7855,7 +8050,7 @@ function flashHint(msg) { const ve=$('verdict'); ve.className=''; ve.style.displ
 function showResult(r) {
   if($('coinbatchstop')) hideDecPanel();
   S.coinFlipBatch=null;
-  S.over=true; S.result=r; S.commitTurn=null;   // game over -> end any in-progress turn-skip
+  S.over=true; S.result=r; S.commitTurn=null; S.upkeepRun=null; S.upkeepPlan=[];   // game over -> end queued runs
   // Keep Undo usable AFTER a win (the win can arrive via commitLine/showResult, which bypasses step()
   // where the button state is otherwise set) so the user can step back into the winning turn to inspect.
   $('undo').disabled = !(S.steps && S.steps.length);
@@ -8025,19 +8220,58 @@ async function rollbackLine(names, reasons) {
   renderHistory(); await step();   // re-fetch the pre-commit decision (board fully restored)
   notifyDropped(names, reasons);   // then surface why the line was rejected
 }
-async function saveRef(suboptimal) {
+const PENDING_REF_KEY='mdt_pending_references_v1';
+function pendingReferences(){
+  try { const entries=JSON.parse(localStorage.getItem(PENDING_REF_KEY)||'[]');
+    return Array.isArray(entries) ? entries.filter(e=>e?.id && e.payload?.deck && Array.isArray(e.payload.choices)) : []; }
+  catch(e){ return []; }
+}
+function writePendingReferences(entries){
+  try { localStorage.setItem(PENDING_REF_KEY,JSON.stringify(entries)); return true; }
+  catch(e){ return false; }
+}
+function renderPendingReferences(){
+  const el=$('pendingrefs'), entries=pendingReferences();
+  if(!el) return;
+  if(!entries.length){ el.style.display='none'; el.innerHTML=''; return; }
+  el.style.display='';
+  el.innerHTML='<b>Reference save awaiting server</b> — this browser kept your game choices. Retry after the viewer is running.'+
+    entries.map((e,i)=>`<div>${esc(e.payload.deck)} seed ${esc(e.payload.seed)} game ${esc(e.payload.gameIndex)}`+
+      `${e.suboptimal?' (suboptimal)':''} <button type="button" data-pending-ref="${i}">Retry save</button></div>`).join('');
+  el.querySelectorAll('[data-pending-ref]').forEach(button=>{
+    button.onclick=()=>submitPendingReference(entries[+button.dataset.pendingRef]);
+  });
+}
+async function submitPendingReference(entry){
   $('saveinfo').textContent='saving…';
-  // A suboptimal save is a clean line flagged "should be faster" -> always the reference endpoint
-  // (with suboptimal:true), never the had-reject log path.
-  // Always the reference endpoint: a saved rejection no longer demotes the game to a logs/play/ game
-  // log (see showResult). /api/save stays for any other caller.
-  const route = '/api/save-reference';
-  const res=await post(route, suboptimal ? {...cfg(), suboptimal:true} : cfg());
+  let res;
+  try { res=await post('/api/save-reference',entry.payload); }
+  catch(e){
+    const retained=pendingReferences().some(p=>p.id===entry.id);
+    $('saveinfo').innerHTML=retained
+      ? '<span class="err">Save could not reach the viewer. Your choices are held in this browser; retry above after it restarts.</span>'
+      : '<span class="err">Save could not reach the viewer and browser storage is unavailable. Keep this page open and retry.</span>';
+    renderPendingReferences(); return;
+  }
   $('saveinfo').innerHTML = res.savedAs ? `Saved:<br><b>${esc(res.savedAs)}</b><br>Open it in <code>tools/replay/</code>.`
       + (res.backup ? `<br><small>${backupSummary(res.backup)}</small>` : '')
-    : `<span class="err">save failed: ${esc(res.error||'unknown')}</span>`;
-  if (res.backup) showRefSafety(Object.assign({}, REF_SAFETY, { lastSave: res.backup }));
-  if (res.savedAs) checkReference();   // saving updates the badge (verified or suboptimal)
+    : `<span class="err">save failed: ${esc(res.error||'unknown')}; your choices remain in this browser.</span>`;
+  if(res.backup) showRefSafety(Object.assign({},REF_SAFETY,{lastSave:res.backup}));
+  if(res.savedAs){
+    writePendingReferences(pendingReferences().filter(e=>e.id!==entry.id));
+    renderPendingReferences(); checkReference();
+  }
+}
+async function saveRef(suboptimal){
+  // Keep the exact submitted trace before contacting the server. A server restart or page reload
+  // must not discard a game after the player has pressed Save.
+  const payload=suboptimal ? {...cfg(),suboptimal:true} : cfg();
+  const entry={id:`${Date.now()}-${Math.random()}`,payload,suboptimal};
+  if(!writePendingReferences([...pendingReferences(),entry])){
+    $('saveinfo').innerHTML='<span class="err">Browser storage is unavailable; keep this page open until Save succeeds.</span>';
+  }
+  renderPendingReferences();
+  await submitPendingReference(entry);
 }
 // Top-bar badge: does this (deck, seed, game#) already have a saved reference game? Informational
 // only -- the user can still start it. Refreshed whenever the deck/seed/game# changes.
@@ -8252,6 +8486,7 @@ $('newgame').onclick=newGame; $('nextgame').onclick=nextGame; $('undo').onclick=
 $('newgame2').onclick=newGame; $('nextgame2').onclick=nextGame;   // end-of-game mirrors (side panel)
 $('optbtn').onclick=toggleOptMenu;
 $('saveref').onclick=()=>saveRef(false); $('saveref-sub').onclick=()=>saveRef(true);
+renderPendingReferences();
 // Refresh the reference badge whenever the game selector changes.
 $('deck').addEventListener('change', ()=>{ fillVersions(); showBetaNote(); checkReference(); });
 $('version').addEventListener('change', ()=>{ showBetaNote(); checkReference(); });

@@ -404,6 +404,11 @@ function main() {
         }
         const hc = hand.find(c => c.name === nm);
         built = LB.queueCard(d, built, nm, vialFlag[i] ? 'vial' : hc.kind);
+        // A morph is still the printed card in the hand and plan's `casts` list.
+        // Preserve the recorded alternate cast mode when rebuilding the human
+        // line; otherwise Akroma's {3} face-down cast is rechecked as {5}{R}{R}{R}.
+        if (a && a.face_down && built.length)
+        { built[built.length - 1].faceDown = a.face_down; }
       });
       const line = LB.encodeLine(built);
       // The resolver's prefix: replaying it leaves the engine offering exactly THIS frame.

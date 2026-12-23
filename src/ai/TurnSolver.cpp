@@ -67753,6 +67753,33 @@ static int MintHeroismBonus(const Action& a, int heroism_copies, int heroism_bod
                                a.mint_magnet, heroism_bodies);
 }
 
+// A Lens cast in this main can add one ordinary (non-snow) mana when each
+// remaining land with the imprinted name taps. This is an upper bound until the
+// sequential payment walk chooses which lands paid for the Lens itself.
+static ManaPool SameLineLensBonus(const GameState& state, int imprint_number)
+{
+    ManaPool bonus;
+    const Permanent* imprint = nullptr;
+    for (const Permanent& p : state.battlefield)
+    {
+        if (p.controller_index == state.active_player_index && p.card.IsLand()
+            && p.card.m_number == imprint_number) { imprint = &p; break; }
+    }
+    if (imprint == nullptr) { return bonus; }
+    for (const Permanent& p : state.battlefield)
+    {
+        if (&p == imprint || p.controller_index != state.active_player_index || p.tapped
+            || !p.card.IsLand() || p.card.m_name != imprint->card.m_name) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d == nullptr) { continue; }
+        const auto& produces = EffectiveProducesFor(state, p.controller_index, *d, &p);
+        if (produces.empty()) { continue; }
+        const Color made = produces.size() == 1 ? produces.front() : Color::Colorless;
+        AddLensMana(bonus, state, p, *d, made, 1);
+    }
+    return bonus;
+}
+
 // `extra_credit` = same-turn mana the bound cannot derive from `cands` alone. Today that is only
 // EnumeratePlans' hasted-dork unlock (a dork cast this turn taps once this plan equips haste onto
 // it); Solve passes 0, so its bound is byte-identical. This is an UPPER bound on the turn's mana, so
@@ -67833,22 +67860,13 @@ static int ManaPruneBound(const ManaPool& pool, const std::vector<Action>& cands
         b += LandAuraBoundCredit(etb_state, a);   // Aura may be tapped again by ready untappers
         b += UntapLandActionBoundCredit(etb_state, a);
         // A Lens cast and imprinted this turn raises the yield of each still-untapped
-        // Snow Island. The scalar odometer bound must admit that gain before the
+        // land with the imprinted name. The scalar odometer bound must admit that gain before the
         // subset's exact Lens credit can price it. This is an upper bound across
         // candidates; mutually exclusive imprint variants may over-credit safely.
         if (etb_state && a.kind == Action::Kind::CastFromHand
             && a.def && a.def->params.lens_imprint_land && a.chosen_x > 0)
         {
-            const Permanent* target = nullptr;
-            int live = 0;
-            for (const Permanent& p : etb_state->battlefield)
-            {
-                if (p.controller_index != etb_state->active_player_index) { continue; }
-                if (p.card.m_number == a.chosen_x) { target = &p; }
-                if (!p.tapped && p.card.m_name == "Snow-Covered Island") { ++live; }
-            }
-            if (target && target->card.m_name == "Snow-Covered Island")
-            { b += live - (!target->tapped ? 1 : 0); }
+            b += SameLineLensBonus(*etb_state, a.chosen_x).Total();
         }
         if (a.def && a.def->params.ritual_float_gy_self_bonus) { ++gy; }
     }
@@ -68057,6 +68075,9 @@ static bool BuildManaGateIndex(const ManaPool& pool, const std::vector<Action>& 
                + UntapLandActionBoundCredit(etb_state, a)
                + WidenBoundGain(a, w_dom, w_live)
                + LandTapCrossBoundCredit(ltb_sum, a);
+        if (etb_state && a.kind == Action::Kind::CastFromHand && a.def
+            && a.def->params.lens_imprint_land && a.chosen_x > 0)
+        { t.gain += SameLineLensBonus(*etb_state, a.chosen_x).Total(); }
         // The selection-exact gate supersedes ManaPruneBound on ritual hands. Its term
         // needs the same two-Apex upper credit, or it skips the payable row
         // before the sequential walk can check the actual order.
@@ -76465,9 +76486,12 @@ TurnSolver::Plan TurnSolver::SolveUncachedBody(const GameState& state, bool is_p
     // mana (0 unless that credit is live -> byte-identical).
     // ...plus the first-equip waiver's addend (0 unless leaf_waiver; see its declaration).
     // ...plus the Nykthos devotion growth (DevotionGrowthBound; 0 without an untapped devotion land).
+    const bool same_line_lens = std::any_of(cands.begin(), cands.end(), [](const Action& a)
+    { return a.kind == Action::Kind::CastFromHand && a.def && a.def->params.lens_imprint_land; });
     const int mana_bound = ManaPruneBound(pool, cands, spec_ctx.bound_credit + leaf_waiver_bound
                                                        + DevotionGrowthBound(state, cands),
-                                          /*etb_state=*/nullptr, /*put_state=*/&state);   // Bellower's library
+                                          /*etb_state=*/same_line_lens ? &state : nullptr,
+                                          /*put_state=*/&state);   // Bellower's library
     // Both indices are allocated ONLY when the deck actually uses them. Solve is the rollout leaf --
     // called once per node -- so even default-constructing their (empty) vectors on every call cost a
     // measurable ~1% on decks that use neither (Hinata/TH/burn A/B, 2026-07-29). A null pointer plus a
@@ -76478,7 +76502,8 @@ TurnSolver::Plan TurnSolver::SolveUncachedBody(const GameState& state, bool is_p
     if (SelectionExactManaGateEnabled() && gate_relevant && !spec_ctx.live && !leaf_waiver)
     {
         auto idx = std::make_unique<ManaGateIndex>();
-        if (BuildManaGateIndex(pool, cands, independent, *idx, /*etb_state=*/nullptr, /*put_state=*/&state))
+        if (BuildManaGateIndex(pool, cands, independent, *idx,
+                               /*etb_state=*/same_line_lens ? &state : nullptr, /*put_state=*/&state))
         { gate_owned = std::move(idx); }
     }
     const ManaGateIndex* gate    = gate_owned.get();      // null -> legacy scalar path
@@ -103215,8 +103240,8 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCoreOnBoard(const GameState& 
                 credited = true;
             }
         }
-        // A newly cast Extraplanar Lens can double the Islands that have not paid for it.
-        // Credit only a pinned Snow-Island imprint that the unboosted board can cast. This is
+        // A newly cast Extraplanar Lens can double lands with the imprinted name that have
+        // not paid for it. Credit only a pinned imprint that the unboosted board can cast. This is
         // an upper bound: a searched branch's rollout (and a human line's committed apply)
         // pays each spell and verifies what resolves.
         // The imprinted physical land is removed, even when it was still untapped.
@@ -103231,20 +103256,9 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCoreOnBoard(const GameState& 
             }
             if (lens_j >= 0 && cands[lens_j].chosen_x > 0 && pool.CanPay(cands[lens_j].cost))
             {
-                const Permanent* imprint = nullptr;
-                int live_islands = 0;
-                for (const Permanent& p : state.battlefield)
-                {
-                    if (p.controller_index != state.active_player_index) { continue; }
-                    if (p.card.m_number == cands[lens_j].chosen_x) { imprint = &p; }
-                    if (!p.tapped && p.card.m_name == "Snow-Covered Island") { ++live_islands; }
-                }
-                if (imprint && imprint->card.m_name == "Snow-Covered Island")
-                {
-                    const int bonus = live_islands - (!imprint->tapped ? 1 : 0);
-                    if (bonus > 0)
-                    { eff.blue += bonus; eff_nc.blue += bonus; credited = true; }
-                }
+                const ManaPool bonus = SameLineLensBonus(state, cands[lens_j].chosen_x);
+                if (bonus.Total() > 0)
+                { eff.AddPool(bonus); eff_nc.AddPool(bonus); credited = true; }
             }
         }
         // MTG_SAC_FODDER_MENU: the fodder this subset makes available (see SacFodderMenuCtx). Unrestricted

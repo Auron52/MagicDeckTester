@@ -99,6 +99,8 @@ public:
     // triggers and all lower objects pending for the next explicit response.
     bool PassUpkeepPriority(GameState& state);
     static std::vector<Action> UpkeepActivationOptions(const GameState& state);
+    static std::vector<int> UpkeepFirebreathOptions(const GameState& state);
+    bool ActivateUpkeepFirebreath(GameState& state, int source_number);
     bool ActivateUpkeepResponse(GameState& state, const Action& action);
     // Selection is made on the actual resolution state, after intervening responses.
     static std::vector<std::pair<int, std::vector<std::string>>> UpkeepLandSearchOptions(const GameState& state);

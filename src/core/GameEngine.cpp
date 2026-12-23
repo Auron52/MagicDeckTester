@@ -828,7 +828,20 @@ std::vector<Action> GameEngine::UpkeepSpellOptions(const GameState& state)
     // the current floating mana and available sources can actually pay.
     const ManaPool now = AvailableManaPool(state);
     std::erase_if(options, [&](const Action& a)
-    { return a.card_name == "Comet Storm" && !now.CanPay(a.cost); });
+    {
+        if (a.card_name == "Comet Storm" && !now.CanPay(a.cost)) { return true; }
+        // Main-phase planning may include a burn target still in hand when a
+        // preceding cast brings it onto the battlefield. An upkeep response is
+        // a single action, so that target is not legal in this menu.
+        FixedBurnPin pin;
+        if (!DecodeFixedBurnPin(a.tutor_target.str(), pin)) { return false; }
+        const auto on_battlefield = [&](int number)
+        {
+            return number <= 0 || std::any_of(state.battlefield.begin(), state.battlefield.end(),
+                [&](const Permanent& p) { return p.card.m_number == number && !p.def_absent; });
+        };
+        return !on_battlefield(pin.first) || !on_battlefield(pin.second);
+    });
     return options;
 }
 
@@ -922,6 +935,56 @@ std::vector<Action> GameEngine::UpkeepActivationOptions(const GameState& state)
         }
     }
     return out;
+}
+
+std::vector<int> GameEngine::UpkeepFirebreathOptions(const GameState& state)
+{
+    if (state.phase != Phase::Beginning || state.step != Step::Upkeep
+        || !OwnedResponseWindow(state)) { return {}; }
+    std::vector<int> out;
+    for (const Permanent& source : state.battlefield)
+    {
+        if (source.controller_index != state.active_player_index || source.def_absent
+            || source.pay_sac_eaten || source.card.m_number <= 0) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(source.card);
+        if (!d || !d->params.firebreathing_cost.has_value() || d->params.firebreathing_power <= 0
+            || d->params.firebreathing_discard || d->params.firebreathing_grants_lifelink
+            || d->params.firebreathing_remove_oil_counters > 0) { continue; }
+        GameState trial = state;
+        bool payable = false;
+        {
+            RevealLogPause pause;
+            payable = TapForCostShared(trial,
+                EffectiveActivationCost(state, state.active_player_index, source.card,
+                    *d->params.firebreathing_cost), false, nullptr, false);
+        }
+        if (payable) { out.push_back(source.card.m_number); }
+    }
+    return out;
+}
+
+bool GameEngine::ActivateUpkeepFirebreath(GameState& state, int source_number)
+{
+    if (state.phase != Phase::Beginning || state.step != Step::Upkeep
+        || !OwnedResponseWindow(state) || !state.waiting_declared_attack_triggers.empty()
+        || UpkeepMiracleChoicePending(state)) { return false; }
+    const auto source = std::find_if(state.battlefield.begin(), state.battlefield.end(),
+        [&](const Permanent& p)
+        { return p.controller_index == state.active_player_index && p.card.m_number == source_number; });
+    if (source == state.battlefield.end() || source->def_absent
+        || source->pay_sac_eaten) { return false; }
+    const CardDefinition* d = CardDatabase::Instance().LookupCached(source->card);
+    if (!d || !d->params.firebreathing_cost.has_value() || d->params.firebreathing_power <= 0
+        || d->params.firebreathing_discard || d->params.firebreathing_grants_lifelink
+        || d->params.firebreathing_remove_oil_counters > 0) { return false; }
+    const std::string name = source->card.m_name.str();
+    const ManaCost cost = EffectiveActivationCost(state, state.active_player_index, source->card,
+        *d->params.firebreathing_cost);
+    if (!TapForCostShared(state, cost, false, nullptr, false)
+        || !ApplyPlainSelfFirebreathingBonus(state, state.active_player_index, source_number))
+    { return false; }
+    if (m_logger) { m_logger->LogAbility(source_number, name, "firebreathing", false); }
+    return true;
 }
 
 bool GameEngine::ActivateUpkeepResponse(GameState& state, const Action& action)

@@ -8,8 +8,10 @@
 #include <doctest/doctest.h>
 
 #include "ai/DecisionProviders.h"
+#include "ai/AIEngine.h"
 #include "ai/TurnSolver.h"
 #include "cards/CardDatabase.h"
+#include "core/GameEngine.h"
 #include "core/GameState.h"
 #include "core/HeuristicDefaults.h"
 #include "core/SpellEffects.h"
@@ -125,4 +127,73 @@ TEST_CASE("Upkeep priority does not offer a trick aimed at a creature still in h
     { return a.card_name == "Temur Battle Rage" && a.enchant_target == 105; }));
     CHECK(std::none_of(after.begin(), after.end(), [](const Action& a)
     { return a.card_name == "Temur Battle Rage" && !a.trick_hand_target.empty(); }));
+}
+
+TEST_CASE("Braid upkeep mana can pump a creature before the draw step")
+{
+    EnsureCardsLoadedCU();
+    GameState s;
+    s.active_player_index = 0;
+    s.turn_number = 5;
+    s.phase = Phase::Beginning;
+    s.step = Step::Upkeep;
+    s.m_provider = &DefaultProvider();
+    auto put = [&](const std::string& name, int number)
+    {
+        const CardDefinition* d = CardDatabase::Instance().Lookup(name);
+        REQUIRE(d != nullptr);
+        Permanent p;
+        p.card = d->card;
+        p.card.m_number = number;
+        p.controller_index = 0;
+        p.owner_index = 0;
+        s.battlefield.push_back(p);
+    };
+    put("Braid of Fire", 101);
+    put("Inferno Titan", 102);
+    put("Akroma, Angel of Fury", 103);
+    const CardDefinition* faced = CardDatabase::Instance().Lookup("Akroma, Angel of Fury (Face-down)");
+    REQUIRE(faced != nullptr);
+    s.battlefield.back().card = faced->card;
+    s.battlefield.back().card.m_number = 103;
+    PerformUpkeepCumulativeRedMana(s);
+    REQUIRE(s.floating_mana.red == 1);
+    const auto offered = GameEngine::UpkeepFirebreathOptions(s);
+    REQUIRE(std::find(offered.begin(), offered.end(), 102) != offered.end());
+    CHECK(std::find(offered.begin(), offered.end(), 103) == offered.end());
+    AIEngine ai(MulliganProfile::DefaultProfile(), 0);
+    GameEngine game(ai);
+    CHECK_FALSE(game.ActivateUpkeepFirebreath(s, 103));
+    REQUIRE(game.ActivateUpkeepFirebreath(s, 102));
+    CHECK(s.battlefield[1].temp_power_bonus == 1);
+    CHECK(s.floating_mana.red == 0);
+    CrossManaBoundary(s, 0);
+    CHECK(s.battlefield[1].temp_power_bonus == 1);
+}
+
+TEST_CASE("Moltensteel can pay life for a Firebreathing activation in upkeep")
+{
+    EnsureCardsLoadedCU();
+    GameState s;
+    s.active_player_index = 0;
+    s.turn_number = 5;
+    s.phase = Phase::Beginning;
+    s.step = Step::Upkeep;
+    s.m_provider = &DefaultProvider();
+    s.players[0].life = 20;
+    const CardDefinition* d = CardDatabase::Instance().Lookup("Moltensteel Dragon");
+    REQUIRE(d != nullptr);
+    Permanent p;
+    p.card = d->card;
+    p.card.m_number = 201;
+    p.controller_index = 0;
+    p.owner_index = 0;
+    s.battlefield.push_back(p);
+    const auto offered = GameEngine::UpkeepFirebreathOptions(s);
+    REQUIRE(std::find(offered.begin(), offered.end(), 201) != offered.end());
+    AIEngine ai(MulliganProfile::DefaultProfile(), 0);
+    GameEngine game(ai);
+    REQUIRE(game.ActivateUpkeepFirebreath(s, 201));
+    CHECK(s.players[0].life == 18);
+    CHECK(s.battlefield[0].temp_power_bonus == 1);
 }
