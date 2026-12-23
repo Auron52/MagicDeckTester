@@ -167,6 +167,35 @@ TEST_CASE("one-payer study: segment stops at a battlefield tutor without an unse
                                                  "test", "segment", 0).has_value());
 }
 
+TEST_CASE("one-payer study: prepayment flex choice is independent of the native post board")
+{
+    EnsureCards();
+    GameState state = Board({"Stomping Ground", "Mountain"},
+                            {"Sol Ring", "Elvish Mystic"});
+    const CardDefinition* bolt = CardDatabase::Instance().Lookup("Lightning Bolt");
+    REQUIRE(bolt != nullptr);
+    Card draw = bolt->card;
+    draw.m_number = 200;
+    state.players[0].library.push_back(draw);
+    postapply::PayRec payment;
+    payment.pre = state;
+    payment.post = state;
+    payment.post.battlefield[0].tapped = true; // a different native payment
+    payment.cost = Cast(state, "Sol Ring").cost;
+    payment.line_actions = {Cast(state, "Sol Ring")};
+    payment.has_spell = true;
+    payment.spell = state.players[0].hand.front();
+    const auto before = manasolve::study::ChoosePricedFlexBeforePayment(payment);
+    const auto after = manasolve::study::ObservePricedFlex(payment, 0, 0, 0, 0,
+                                                          "test", "priced", 0);
+    REQUIRE(before.has_value());
+    REQUIRE(after.has_value());
+    GameState from_before = state, from_after = state;
+    REQUIRE(manaoracle::ReplayPaymentOption(from_before, *before, payment.cost, false));
+    REQUIRE(manaoracle::ReplayPaymentOption(from_after, *after, payment.cost, false));
+    CHECK(from_before == from_after);
+}
+
 TEST_CASE("one-payer study: priced source remains open after a legal payment")
 {
     EnsureCards();

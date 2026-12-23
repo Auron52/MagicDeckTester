@@ -26,6 +26,7 @@
 #include "../core/EnvFlags.h"
 #include "../core/GameState.h"
 #include "TurnSolver.h"   // Action in the default-off ordered-line study receipt
+#include <functional>
 #include <vector>
 
 namespace postapply
@@ -58,6 +59,19 @@ struct PayRec
 // Armed by AIEngine::TakeTurn for the real board only; null everywhere else (every search, rollout and probe).
 inline thread_local const GameState*   t_target = nullptr;
 inline thread_local std::vector<PayRec>* t_recs  = nullptr;
+// Default-off prepayment probe: called synchronously on the real outer bill,
+// before the payer changes the board. The observer may only inspect copies.
+using BeforePayObserveFn = std::function<void(const PayRec&, std::size_t)>;
+inline thread_local BeforePayObserveFn* t_before_pay = nullptr;
+struct BeforePayObserveScope
+{
+    BeforePayObserveFn* saved;
+    explicit BeforePayObserveScope(BeforePayObserveFn* fn) : saved(t_before_pay)
+    { t_before_pay = fn; }
+    ~BeforePayObserveScope() { t_before_pay = saved; }
+    BeforePayObserveScope(const BeforePayObserveScope&) = delete;
+    BeforePayObserveScope& operator=(const BeforePayObserveScope&) = delete;
+};
 // TapForCostShared's own nesting (a payment inside a payment is part of the outer one).
 inline thread_local int                t_depth  = 0;
 inline thread_local bool               t_capture_line_actions = false;

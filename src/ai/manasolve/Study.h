@@ -60,6 +60,13 @@ std::optional<manaoracle::PayOption> ObservePricedKnownWish(const postapply::Pay
 std::optional<manaoracle::PayOption> ObservePricedFlex(const postapply::PayRec& payment,
     std::uint64_t phase_id, int breakpoint, int site, int seen_before,
     const char* source, const char* job, int game_index);
+// The same flex choice on the prepayment board, before native pays. `post` is
+// not read. The caller must isolate the copied solver/replay from real play.
+std::optional<manaoracle::PayOption> ChoosePricedFlexBeforePayment(const postapply::PayRec& request);
+void ObservePrepaymentPair(const postapply::PayRec& payment, std::uint64_t phase_id,
+    int breakpoint, int site, int seen_before, bool before, bool after,
+    bool before_replayed, bool after_replayed, bool same_board,
+    const char* source, const char* job, int game_index);
 struct ContinuationScore
 {
     int enumerated = 0, checked = 0, legal = 0, lethal = 0, best_eval = -1, thrown = 0;

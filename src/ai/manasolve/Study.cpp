@@ -387,7 +387,7 @@ static std::optional<manaoracle::PayOption> ObservePricedBillImpl(const postappl
     std::uint64_t phase_id, int breakpoint, int site, int seen_before,
     const char* source, const char* job, int game_index,
     bool hard_line, bool sequence_line, bool segment_line = false, bool known_wish = false,
-    bool flex = false)
+    bool flex = false, bool prepayment = false)
 {
     struct Scenario
     {
@@ -969,6 +969,39 @@ static std::optional<manaoracle::PayOption> ObservePricedBillImpl(const postappl
                 }
             }
         }
+        if (prepayment)
+        {
+            if (priced.kind != Verdict::Payable) { return std::nullopt; }
+            LineQuery one;
+            one.board = &board;
+            one.controller = board.active_player_index;
+            one.phase = board.phase;
+            one.pre_combat = one.phase == Phase::PreCombatMain;
+            Step step;
+            step.kind = StepKind::Cast;
+            step.action.kind = Action::Kind::CastFromHand;
+            step.action.is_noncreature = !payment.for_creature;
+            step.pins.cost = payment.cost;
+            one.steps.push_back(std::move(step));
+            Certificate first = priced.cert;
+            if (sequence_line && first.script.empty())
+            {
+                first.order.clear();
+                if (first.per_step.size() > 1) { first.per_step.resize(1); }
+            }
+            const auto script = first.script.empty() ? ScriptFromSteps(one, first) : first.script;
+            const auto selected = payment_event(script);
+            const bool first_is_bill = !script.empty() && (selected == 1
+                || script[selected].what == "step 0"
+                || script[selected].what == payment.cost.ToString()
+                || (single_event_replay && script.size() == 1));
+            if (!(sequence_line ? first_is_bill : script.size() == 1 || selected == 1)
+                || script[selected].engine || script[selected].fail) { return std::nullopt; }
+            GameState copy = board;
+            if (!manaoracle::ReplayPaymentOption(copy, script[selected], payment.cost,
+                                                  payment.for_creature)) { return std::nullopt; }
+            return script[selected];
+        }
         verdict = KindName(priced.kind);
         fail_step = priced.fail_step;
         if (!priced.unmodeled_reason.empty())
@@ -1139,6 +1172,7 @@ static std::optional<manaoracle::PayOption> ObservePricedBillImpl(const postappl
         }
     }
     catch (...) { verdict = "exception"; }
+    if (prepayment) { return std::nullopt; }
     const auto micros = std::chrono::duration_cast<std::chrono::microseconds>(
         std::chrono::steady_clock::now() - start).count();
     const std::string line_owed = payment.line_owed.ToString();
@@ -1256,6 +1290,28 @@ std::optional<manaoracle::PayOption> ObservePricedFlex(const postapply::PayRec& 
 {
     return ObservePricedBillImpl(payment, phase_id, breakpoint, site, seen_before,
                                  source, job, game_index, false, true, true, true, true);
+}
+
+std::optional<manaoracle::PayOption> ChoosePricedFlexBeforePayment(const postapply::PayRec& request)
+{
+    return ObservePricedBillImpl(request, 0, 0, 0, 0, "prepay", "-", 0,
+                                 false, true, true, true, true, true);
+}
+
+void ObservePrepaymentPair(const postapply::PayRec& payment, std::uint64_t phase_id,
+    int breakpoint, int site, int seen_before, bool before, bool after,
+    bool before_replayed, bool after_replayed, bool same_board,
+    const char* source, const char* job, int game_index)
+{
+    std::lock_guard<std::mutex> lock(g_output_mutex);
+    std::fprintf(Output(),
+        "[l2-prepayment-pair] job=%s gi=%d turn=%d phase=%llu bp=%d src=%s site=%d seen=%d bill=%s before=%d after=%d before_replay=%d after_replay=%d same_board=%d\n",
+        job != nullptr ? job : "-", game_index, payment.pre.turn_number,
+        static_cast<unsigned long long>(phase_id), breakpoint,
+        source != nullptr ? source : "-", site, seen_before,
+        payment.cost.ToString().c_str(), before ? 1 : 0, after ? 1 : 0,
+        before_replayed ? 1 : 0, after_replayed ? 1 : 0, same_board ? 1 : 0);
+    std::fflush(Output());
 }
 
 ContinuationScore ScoreContinuation(GameState board, bool pre_combat, int cap)

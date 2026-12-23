@@ -5591,6 +5591,26 @@ try
                 manaoracle::PayOption option;
             };
             std::vector<PayerStudyAlternative> payer_study_alternatives;
+            std::vector<std::optional<manaoracle::PayOption>> payer_study_prepay_choices;
+            postapply::BeforePayObserveFn payer_study_before_pay;
+            std::optional<postapply::BeforePayObserveScope> payer_study_before_scope;
+            // DEFAULT OFF: compare the same copied flex chooser at the actual
+            // prepayment entry with the postpayment study's first-bill choice.
+            static const bool payer_study_prepay_probe = EnvOn("MTG_MANA_L2_STUDY_PREPAY_PROBE");
+            if (payer_study_real && payer_study_prepay_probe)
+            {
+                payer_study_before_pay = [&](const postapply::PayRec& request, std::size_t index)
+                {
+                    oneapply::CopyApplyIsolation isolated;
+                    if (payer_study_prepay_choices.size() <= index)
+                    { payer_study_prepay_choices.resize(index + 1); }
+                    if (request.line_actions.empty() || request.cost.ManaValue() == 0) { return; }
+                    try
+                    { payer_study_prepay_choices[index] = manasolve::study::ChoosePricedFlexBeforePayment(request); }
+                    catch (...) { payer_study_prepay_choices[index].reset(); }
+                };
+                payer_study_before_scope.emplace(&payer_study_before_pay);
+            }
             bool payer_study_oracle_selected = false;
             TurnSolver::LiveBreakpointObserveFn payer_study_observer;
             std::optional<TurnSolver::LiveBreakpointObserveScope> payer_study_scope;
@@ -5713,6 +5733,23 @@ try
                         auto flex_option = manasolve::study::ObservePricedFlex(r, payer_study_phase_id,
                             static_cast<int>(event.breakpoint), event.site, event.seen,
                             src, escstats::t_job, escstats::t_gi);
+                        if (payer_study_prepay_probe)
+                        {
+                            const auto* before = event.payment < payer_study_prepay_choices.size()
+                                ? &payer_study_prepay_choices[event.payment] : nullptr;
+                            GameState before_board = r.pre, after_board = r.pre;
+                            const bool before_ok = before != nullptr && before->has_value()
+                                && manaoracle::ReplayPaymentOption(before_board, **before,
+                                                                    r.cost, r.for_creature);
+                            const bool after_ok = flex_option.has_value()
+                                && manaoracle::ReplayPaymentOption(after_board, *flex_option,
+                                                                    r.cost, r.for_creature);
+                            manasolve::study::ObservePrepaymentPair(r, payer_study_phase_id,
+                                static_cast<int>(event.breakpoint), event.site, event.seen,
+                                before != nullptr && before->has_value(), flex_option.has_value(),
+                                before_ok, after_ok, before_ok && after_ok && before_board == after_board,
+                                src, escstats::t_job, escstats::t_gi);
+                        }
                         if (flex_option)
                         {
                             payer_study_alternatives.push_back(PayerStudyAlternative{

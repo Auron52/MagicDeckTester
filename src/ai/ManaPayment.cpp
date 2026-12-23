@@ -17734,6 +17734,22 @@ bool TapForCostShared(GameState& state, const ManaCost& cost_in, bool for_creatu
         }
     }
     if (pa_rec) { pa_pre.emplace(state); }
+    if (pa_rec && postapply::t_before_pay != nullptr)
+    {
+        postapply::PayRec request;
+        request.pre = *pa_pre;
+        request.cost = cost_in;
+        request.line_owed = pa_line_owed;
+        request.line_actions = pa_line_actions;
+        request.reserved_host = pa_reserved_host;
+        request.line_opens_unseen = pa_line_unseen;
+        request.for_creature = for_creature;
+        request.creature_ability = PayingCreatureAbility();
+        if (const Card* c = PayingSpellCard()) { request.has_spell = true; request.spell = *c; }
+        if (const Card* c = PayingAbilitySource()) { request.has_src = true; request.src = *c; }
+        request.sac_victim = g_pay_sac_victim;
+        (*postapply::t_before_pay)(request, postapply::t_recs->size());
+    }
     ++postapply::t_depth;
     struct PaDepth { ~PaDepth() { --postapply::t_depth; } } pa_depth;
     OrchardPaymentTriggerScope orchard_trigger(state);
