@@ -39,3 +39,5 @@ Publish normally without changing any frozen source/test/scripts early.
 
 Static validation: patch applies cleanly to PRIVATE sourceb454, test26fb; runtime
 UNRUN. Exact source-file and patch hashes are recorded in PREPARED.json.
+
+Hosted WindowsCI51295020888 is RUNNING for exactheade043a95d6 (source0d8d/test7f77); actual initial ghlist session97364 exit0. CIhost393907/session86035, completion2826 verified live, separate2h393929/session26256 next11:13:48.970279. Watcher command: `exec python3 build/scratch/cantrips-analysis-20261222/convergence-reorder/notrade-primary-default-windows-ci/watch-ci.py`; separate timer uses sibling watch-2h.py. Actual terminal metadata/log query results and host/timer exits are still pending. Launch snapshots/pins under logs/notrade-guarded-default-20261223-codex/windows-launch.
