@@ -2832,3 +2832,32 @@ The unresolved viewer live walk now has a test-only diagnostic commit on
 `wip/duel-viewer-five` **`3adf7c4be`**: if `/api/step` resets again, its result
 will report the failing decision frame and elapsed time. `node --check`
 passed; the live rerun still waits for the integrated binary.
+
+## CODEX stage-3 integration preflight and Call target timing (2026-12-23 ~08:27 UTC)
+
+Created clean `wip/duel-stage3-combined` from `c0d2ff679` to check the
+remaining isolated DPE and Midrange Burn heads without changing the exact-head
+gate. The DPE script, core files and unit file in `c0d2ff679` are byte-identical
+to `5222b0e7d`; its cherry-pick was aborted because `c0d2ff679` also carries
+newer duel runner and batch changes. Midrange Burn's Searing Blaze plan pin is
+already present (its cherry-pick was empty); its planeswalker and response
+changes are likewise already present, with later first-strike/SBA and paired
+burn tests on `c0d2ff679`. That cherry-pick was aborted too. The new worktree
+is clean at `c0d2ff679`; no source was merged or overwritten. Keep it as the
+scratch integration branch for a measured Terastodon cap decision after the
+queued replays. The DPE and Midrange Burn isolated runs remain useful as
+validation; they are not pending source merges.
+
+The Terastodon provider selector already returns exactly one searched choice
+on six weak opposing Plains and at most two on the two-Plains fixture, although
+its contested-board ceiling remains 8. `MTG_DUEL_TERA_MENU_CAP` can lower the
+ceiling without widening those weak boards. The cap-2/3/4/6/8 paired replays
+remain the evidence for choosing a shipped ceiling.
+
+Call of the Wild currently generates the same Terastodon target menu at
+activation and carries a pin until a Terastodon ETB fires. Its reveal/put rule
+is correct, but this is not yet a separate trigger-time search decision: the
+menu is based on the activation board, and generating variants when a hidden
+library contains Terastodon can spend search work before it appears. Treat a
+trigger-time decision boundary as an open follow-up, independent of the
+provider's Terastodon-specific target prune and numeric width trial.
