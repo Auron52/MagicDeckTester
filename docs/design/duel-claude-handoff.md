@@ -2395,3 +2395,11 @@ validates returned indices. Its exact-head Windows push run **51217351892** is
 pending behind the earlier prototype run **51216632834**. Neither head has a
 local cap-4 replay or adoption verdict; the main `wip/duel-tera-put` cap trial
 continues unchanged.
+
+The prototype branch advanced to **`58eae9b46`** with a branch-only Windows
+step running the Terastodon focused units under `MTG_DUEL_TERA_MENU_CAP=4`.
+YAML parsing and `git diff --check` passed. Exact-head push run
+**51218063109** is pending; GitHub's per-branch concurrency cancelled the
+older pending **51217351892** before it started. The first prototype run
+**51216632834** is still compiling. The added CI step is scoped to this WIP
+branch and does not change the main Windows workflow on other branches.
