@@ -185,6 +185,13 @@ void ResolvePutSpell(GameState& s, const std::string& spell, const std::string& 
     e.tutor_target = choice;
     REQUIRE(EffectHandler::Resolve(s, e, TDef(spell)));
 }
+struct UnpinnedCallProvider : GenericProvider
+{
+    bool SearchesOpposingEtbTargets() const override { return true; }
+    void EtbDestroyOpposingPick(const GameState&, int, const CardDefinition&,
+                                std::vector<int>& out) const override
+    { out.push_back(100001); }
+};
 }  // namespace
 
 TEST_CASE("Terastodon duel put: Natural Order searches opposing target and own count")
@@ -591,6 +598,29 @@ TEST_CASE("Terastodon duel put: Call targets after an enter watcher draws a cost
         CHECK(OwnForests(after) == 9);
         CHECK(Elephants(after, 0) == 0);
     }
+}
+
+TEST_CASE("Terastodon duel put: an unpinned Call uses the provider's trigger pick")
+{
+    UnpinnedCallProvider provider;
+    GameState s = Board();
+    s.m_provider = &provider;
+    s.players[0].hand.clear();
+    s.players[0].library = {};
+    s.players[0].library.push_back(TCard("Terastodon", 50));
+    TPut(s, "Call of the Wild", 70);
+    TurnSolver::Plan base;
+    for (const Action& a : TurnSolver::CollectActionsForTest(s, true))
+    {
+        if (a.kind == Action::Kind::ActivateRevealTop && a.chosen_x == 1)
+        { base.actions.push_back(a); break; }
+    }
+    REQUIRE(base.actions.size() == 1);
+    CHECK(base.call_tera_choices.empty());
+    TurnSolver::ApplyPlan(s, base, true);
+    CHECK(Find(s, 50) != nullptr);
+    CHECK(Find(s, 100001) == nullptr);
+    CHECK(Elephants(s, 1) == 1);
 }
 
 TEST_CASE("Terastodon duel put: a Call burst records both Terastodon trigger choices")
