@@ -31,6 +31,15 @@ references has changed; the one-applier adoption is still the USER's open decisi
 - An old Codex probe, `MTG_NC_SEARCH=1` (PID 313252), is still on its single Hinata game, about 20 h in. ptrace is
   blocked, so it cannot be inspected; it uses 1 core. Left alone.
 
+- Watchers (session-only): a PID waiter on 556287; a 2-hourly status cron (`6da8c844`, :07) — CronDelete it once the
+  census is reported; a `gh run watch 51333048992 --interval 60` on the haste branch's Windows CI (log:
+  `build/scratch/one-applier-native-haste/ci-watch.log`). Report the CI result when it lands.
+
+## Open questions for the USER (repeat in closing summaries)
+1. One-applier adoption (unchanged from the handoff).
+2. Single payer: recommend native (A-core 5.2x CPU, no gain).
+3. Native haste: ride along with the one-applier landing? Default: stays on its WIP branch until the USER says.
+
 ## Next
 1. When the census lands: compare per deck and per class, and write `logs/one-applier/oracle-census-report.md`.
 2. Pick the next redesign step from the residual classes.
